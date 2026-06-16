@@ -1,0 +1,93 @@
+/* Button — design.md §5 hiyerarşisi */
+.base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background var(--duration-base) ease, border-color var(--duration-base) ease,
+    color var(--duration-base) ease;
+  white-space: nowrap;
+}
+
+.base:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.base:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Primary — amber solid (tek ana CTA, ghost CTA YASAK: design-rules §3) */
+.primary {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+.primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+/* Secondary — border + metin, bg yok */
+.secondary {
+  background: transparent;
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+.secondary:hover:not(:disabled) {
+  border-color: var(--color-text-secondary);
+}
+
+/* Ghost — sadece metin, hover'da hafif bg (nav/subtle aksiyon, CTA değil) */
+.ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+}
+
+/* Danger — kırmızı solid (silme, bağlantı kesme) */
+.danger {
+  background: var(--color-error);
+  color: var(--color-text-inverse);
+}
+.danger:hover:not(:disabled) {
+  background: #dc2626;
+}
+
+/* Icon — kare, sadece ikon (toolbar) */
+.icon {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+.icon:hover:not(:disabled) {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+}
+
+/* Boyutlar */
+.sm {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+}
+.lg {
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-base);
+}
+
+.fullWidth {
+  width: 100%;
+}

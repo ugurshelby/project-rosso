@@ -13,7 +13,10 @@ export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
-  // next-themes SSR'da temayı bilmez — hydration sonrası göster
+  // next-themes SSR'da temayı bilmez — hydration sonrası göster.
+  // Mount-guard pattern'i (next-themes resmi önerisi): istemci-yalnızca durumu
+  // işaretler, kademeli render'a yol açmaz. Lint kuralı burada yanlış-pozitif.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), [])
 
   const isDark = resolvedTheme === 'dark'

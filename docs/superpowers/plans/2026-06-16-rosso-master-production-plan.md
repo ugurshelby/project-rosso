@@ -95,7 +95,9 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ---
 ---
 
-# FAZ 0 — Temel Kurulum & Onarım
+# FAZ 0 — Temel Kurulum & Onarım ✅ TAMAMLANDI (2026-06-16)
+
+> **Durum:** Tüm görevler tamamlandı, doğrulama kapısı geçildi, 4 commit'e bölünerek `master`'a işlendi. Cursor başlattı, kalanı (migration history onarımı + tip üretimi MCP ile, güvenlik hardening, commit'ler) tamamlandı.
 
 **Amaç:** Repo temiz, migration history sağlıklı, tip sistemi DB ile senkron, `npm run build` ve `npm run lint` hatasız.
 
@@ -108,63 +110,66 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Delete: `project-rosso/` (kökteki iç içe klasör)
 
-- [ ] **Adım 1:** İç içe klasörün gerçekten boilerplate olduğunu doğrula (kendi `package.json`'ı var, `src/` yok). Komut:
-  `ls project-rosso && cat project-rosso/package.json`
-- [ ] **Adım 2:** Sil: `rm -rf project-rosso`
-- [ ] **Adım 3:** `npm run build` hâlâ çalışıyor mu doğrula (kök `src/` etkilenmemeli).
-- [ ] **Adım 4:** Commit: `chore: remove nested boilerplate scaffold`
+- [x] **Adım 1:** İç içe klasörün boilerplate olduğu doğrulandı.
+- [x] **Adım 2:** Silindi (`project-rosso/` kökten kaldırıldı).
+- [x] **Adım 3:** `npm run build` çalışıyor.
+- [x] **Adım 4:** Commit yapıldı (docs/config commit'i içinde).
 
 ### Görev 0.2 — Migration history onarımı
 
 **Files:** Modify: `supabase/migrations/0001_initial_schema.sql` (idempotent guard ekle)
 
-- [ ] **Adım 1:** Mevcut SQL'i idempotent yap — her `CREATE TABLE` → `CREATE TABLE IF NOT EXISTS`, her `CREATE POLICY` öncesi `DROP POLICY IF EXISTS`, storage bucket `INSERT` → `ON CONFLICT (id) DO NOTHING`. Böylece DB'de zaten var olan şema migration sistemiyle çakışmaz.
-- [ ] **Adım 2:** `mcp__supabase__list_migrations` ile history'nin boş olduğunu doğrula.
-- [ ] **Adım 3:** Migration'ı history'ye işle. Supabase CLI varsa: `supabase migration repair --status applied 0001`. CLI yoksa MCP `apply_migration` ile idempotent SQL'i `0001_initial_schema` adıyla uygula (IF NOT EXISTS sayesinde güvenli).
-- [ ] **Adım 4:** `mcp__supabase__list_migrations` artık `0001` gösteriyor mu doğrula.
-- [ ] **Adım 5:** Commit: `chore: make initial migration idempotent and register history`
+- [x] **Adım 1:** SQL idempotent yapıldı (40 guard: IF NOT EXISTS / DROP POLICY IF EXISTS / ON CONFLICT). **Bonus:** Cursor `playlist_tracks` RLS politikalarını da ekledi (orijinalde eksikti — güvenlik açığı kapatıldı) ve `user_profiles` view'a `security_invoker = true` ekledi.
+- [x] **Adım 2:** History boş olduğu doğrulandı (`migrations: []`).
+- [x] **Adım 3:** CLI timeout aldı (pooler bağlantısı) → **MCP `apply_migration` ile** `0001_initial_schema` adıyla uygulandı. IF NOT EXISTS guard'ları sayesinde mevcut şema bozulmadı.
+- [x] **Adım 4:** `list_migrations` artık `20260616124120_0001_initial_schema` gösteriyor. 6 tablo intact, RLS açık.
+- [x] **Adım 5:** Commit yapıldı (Supabase commit'i içinde). **Ek:** `0001b_harden_function_search_path.sql` — advisor `function_search_path_mutable` uyarısı için `update_updated_at`'e `SET search_path = ''` eklendi.
 
 ### Görev 0.3 — Tip üretimini DB'ye bağla
 
 **Files:** Modify: `src/types/database.ts` · Create: `package.json` script
 
-- [ ] **Adım 1:** `package.json` scripts'e ekle:
-  ```json
-  "type-check": "tsc --noEmit",
-  "db:types": "supabase gen types typescript --project-id fhtbjdoizrshuozlphay > src/types/database.ts"
-  ```
-- [ ] **Adım 2:** `npm run db:types` ile DB'den tipleri üret (veya MCP `generate_typescript_types`). Üretilen tip elle yazılanla uyumlu mu diff'le; el yazımı tipler (`Platform`, `ContentType` vb. yardımcı export'lar) üretilen dosyanın sonuna **korunarak** eklenir.
-- [ ] **Adım 3:** `npm run type-check` hatasız geçmeli.
-- [ ] **Adım 4:** Commit: `chore: sync database types from Supabase schema`
+- [x] **Adım 1:** `type-check` ve `db:types` (npx ile) scriptleri eklendi.
+- [x] **Adım 2:** CLI timeout aldı → **MCP `generate_typescript_types` ile** DB'den üretildi (569 satır, `__InternalSupabase` + `graphql_public` dahil). Rosso yardımcı tipleri (`Platform`, `ContentType`, `ExportJobStatus`, `Source` + Row kısayolları) dosya sonunda korundu.
+- [x] **Adım 3:** `npm run type-check` hatasız.
+- [x] **Adım 4:** Commit yapıldı (Supabase commit'i içinde).
 
 ### Görev 0.4 — Test altyapısı kurulumu
 
 **Files:** Create: `vitest.config.ts`, `src/test/setup.ts` · Modify: `package.json`
 
-- [ ] **Adım 1:** Vitest + @testing-library/react + jsdom kur: `npm i -D vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom jsdom`
-- [ ] **Adım 2:** `vitest.config.ts` oluştur (jsdom environment, `@/*` path alias `./src/*`).
-- [ ] **Adım 3:** `package.json` scripts: `"test": "vitest run"`, `"test:watch": "vitest"`.
-- [ ] **Adım 4:** Smoke test yaz `src/test/smoke.test.ts` → `expect(1+1).toBe(2)`; çalıştır, geçsin.
-- [ ] **Adım 5:** Commit: `chore: add vitest test infrastructure`
+- [x] **Adım 1:** Vitest + testing-library + jsdom + @vitejs/plugin-react kuruldu.
+- [x] **Adım 2:** `vitest.config.ts` oluşturuldu (jsdom, `@/*` alias, `src/test/setup.ts`).
+- [x] **Adım 3:** `test` / `test:watch` scriptleri eklendi.
+- [x] **Adım 4:** Smoke test geçiyor (`src/test/smoke.test.ts`).
+- [x] **Adım 5:** Commit yapıldı (test infra commit'i).
 
 ### Görev 0.5 — Environment doğrulama
 
-**Files:** Create: `src/lib/env.ts`
+**Files:** Create: `src/lib/env.ts`, `src/lib/env.server.ts`, `src/lib/env.test.ts`
 
-- [ ] **Adım 1:** Zod ile env şeması yaz: zorunlu (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), opsiyonel (Spotify/Apple/YT). Server-only değişkenler `NEXT_PUBLIC_` prefix'i **olmadan**.
-- [ ] **Adım 2:** Server-only env'lere erişen `serverEnv` ve client-safe `publicEnv` ayrı export et — service role key client'tan **import edilemez** hale gelir.
-- [ ] **Adım 3:** Test yaz: eksik zorunlu değişkende `serverEnv` parse hatası fırlatmalı.
-- [ ] **Adım 4:** Commit: `feat: add typed env validation with zod`
+- [x] **Adım 1:** Zod env şeması (`env.ts`): zorunlu Supabase + opsiyonel Spotify/Apple/YT. Server-only değişkenler `NEXT_PUBLIC_` prefix'siz.
+- [x] **Adım 2:** `publicEnv` (`env.ts`) + `serverEnv` (`env.server.ts`, `server-only` guard'lı) ayrıldı — service role key client'tan import edilirse build hatası. Saf parse fonksiyonları test edilebilir.
+- [x] **Adım 3:** `env.test.ts` — eksik zorunlu değişkende `parseServerEnv` hata fırlatıyor.
+- [x] **Adım 4:** Commit yapıldı (env validation + server guard commit'leri).
 
-### ✅ Faz 0 Doğrulama Kapısı
+### ✅ Faz 0 Doğrulama Kapısı — GEÇİLDİ
 
-- [ ] `npm run build` hatasız
-- [ ] `npm run lint` hatasız
-- [ ] `npm run type-check` hatasız
-- [ ] `npm run test` geçiyor
-- [ ] `mcp__supabase__list_migrations` → `0001` görünüyor
-- [ ] Kökte iç içe `project-rosso/` klasörü yok
-- [ ] `mcp__supabase__get_advisors` (security) → kritik uyarı yok
+- [x] `npm run build` hatasız (Turbopack, ✓ compiled)
+- [x] `npm run lint` hatasız
+- [x] `npm run type-check` hatasız
+- [x] `npm run test` geçiyor (2 dosya, 3 test)
+- [x] `list_migrations` → `0001_initial_schema` görünüyor
+- [x] Kökte iç içe `project-rosso/` klasörü yok
+- [x] `get_advisors` (security) → **kritik (ERROR) uyarı yok.** Kalan 2 WARN bilinçli teknik borç:
+  - `pg_trgm` extension in public — fuzzy matching için gerekli, taşınması Faz 3+ (index bağımlılığı). Not düşüldü.
+  - `rls_auto_enable()` SECURITY DEFINER — **Supabase platform event-trigger'ı** (bizim oluşturmadığımız; yeni tablolarda otomatik RLS açar, anayasamızı destekler). Dokunulmadı.
+
+**Faz 0 commit'leri (`master`):**
+- `a4958a6` docs: project guides, architecture, design system, master plan
+- `525a18d` feat: Supabase integration, schema migration, generated types
+- `47c2248` chore: vitest infra, typed env validation, npm scripts
+- `21fd688` feat: server-only serverEnv instance guard
 
 ---
 ---

@@ -12,6 +12,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // server-only / client-only sadece build-time guard'lardır; testte no-op'a alias
+      'server-only': path.resolve(__dirname, './src/test/empty-module.ts'),
+      'client-only': path.resolve(__dirname, './src/test/empty-module.ts'),
     },
   },
 })

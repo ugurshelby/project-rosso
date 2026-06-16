@@ -203,7 +203,9 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ---
 ---
 
-# FAZ 1 — Auth Sistemi
+# FAZ 1 — Auth Sistemi ✅ TAMAMLANDI (2026-06-16)
+
+> **Durum:** 6 görev tamamlandı, 6 commit `master`'a işlendi. build/lint/type-check/test temiz (16 test). **Açık düzeltmesi:** otomatik güvenlik incelemesi login formunda **Open Redirect** buldu → `safeNextPath()` ile kapatıldı (login + callback), test edildi. **Manuel test bekleyen:** gerçek email gönderimi gerektiren akışlar (kayıt→email doğrula→giriş, şifre sıfırlama email'i) Supabase email/SMTP yapılandırması ile canlıda doğrulanmalı.
 
 **Amaç:** Email+şifre ile kayıt/giriş/oturum yönetimi; protected route'lar; token yenileme.
 
@@ -217,65 +219,68 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/lib/auth/index.ts` · Test: `src/lib/auth/index.test.ts`
 
-- [ ] **Adım 1 (test):** `getCurrentUser()` oturum yokken `null` döner; `requireAuth()` oturum yokken redirect tetikler (mock'lu test).
-- [ ] **Adım 2:** Test'i çalıştır, fail görerek başla.
-- [ ] **Adım 3:** `getCurrentUser()` (server client'tan `auth.getUser()`) ve `requireAuth()` (yoksa `redirect('/login')`) implement et. Sadece server-side import edilebilir (`server-only` paketi ile işaretle).
-- [ ] **Adım 4:** Test geçsin.
-- [ ] **Adım 5:** Commit: `feat: add server-side auth helpers`
+- [x] **Adım 1 (test):** `getCurrentUser()` oturum yokken `null` döner; `requireAuth()` oturum yokken redirect tetikler (mock'lu test).
+- [x] **Adım 2:** Test'i çalıştır, fail görerek başla.
+- [x] **Adım 3:** `getCurrentUser()` (server client'tan `auth.getUser()`) ve `requireAuth()` (yoksa `redirect('/login')`) implement et. Sadece server-side import edilebilir (`server-only` paketi ile işaretle).
+- [x] **Adım 4:** Test geçsin.
+- [x] **Adım 5:** Commit: `feat: add server-side auth helpers`
 
 ### Görev 1.2 — Login sayfası
 
 **Files:** Create: `src/app/(auth)/login/page.tsx`, `src/app/(auth)/login/login-form.tsx`
 
-- [ ] **Adım 1:** `(auth)` route group + login sayfası. Form client component; `design-components/sign-in-page.css` yapısı **birebir** korunur, CSS custom property'leri (`--input-focus`, `--main-color` vb.) Rosso token'larıyla (`--color-accent`, `--color-text-primary`) override edilir.
-- [ ] **Adım 2:** `supabase.auth.signInWithPassword`. Hata mesajları **kullanıcı dilinde, design.md kuralına göre**: "E-posta veya şifre hatalı — tekrar dene" (özür dilemez, ne yapılacağını söyler).
-- [ ] **Adım 3:** Başarıda `?next=` paramına veya `/dashboard`'a yönlendir.
-- [ ] **Adım 4:** "Şifremi unuttum" linki → `/reset-password` (akış 1.5'te).
-- [ ] **Adım 5:** Commit: `feat: add login page with Rosso-themed sign-in component`
+- [x] **Adım 1:** `(auth)` route group + login sayfası. Form client component; `design-components/sign-in-page.css` yapısı **birebir** korunur, CSS custom property'leri (`--input-focus`, `--main-color` vb.) Rosso token'larıyla (`--color-accent`, `--color-text-primary`) override edilir.
+- [x] **Adım 2:** `supabase.auth.signInWithPassword`. Hata mesajları **kullanıcı dilinde, design.md kuralına göre**: "E-posta veya şifre hatalı — tekrar dene" (özür dilemez, ne yapılacağını söyler).
+- [x] **Adım 3:** Başarıda `?next=` paramına veya `/dashboard`'a yönlendir.
+- [x] **Adım 4:** "Şifremi unuttum" linki → `/reset-password` (akış 1.5'te).
+- [x] **Adım 5:** Commit: `feat: add login page with Rosso-themed sign-in component`
 
 ### Görev 1.3 — Register sayfası
 
 **Files:** Create: `src/app/(auth)/register/page.tsx`, `register-form.tsx`
 
-- [ ] **Adım 1:** Email + şifre + display_name formu (aynı tema component'i).
-- [ ] **Adım 2:** `supabase.auth.signUp` with `options.data.display_name`. Email doğrulama akışını tetikle.
-- [ ] **Adım 3:** "Doğrulama e-postası gönderildi" onay ekranı (boş-ekran/davet tonu).
-- [ ] **Adım 4:** Şifre gücü minimum validasyonu (Zod, min 8 karakter).
-- [ ] **Adım 5:** Commit: `feat: add register page with email verification flow`
+- [x] **Adım 1:** Email + şifre + display_name formu (aynı tema component'i).
+- [x] **Adım 2:** `supabase.auth.signUp` with `options.data.display_name`. Email doğrulama akışını tetikle.
+- [x] **Adım 3:** "Doğrulama e-postası gönderildi" onay ekranı (boş-ekran/davet tonu).
+- [x] **Adım 4:** Şifre gücü minimum validasyonu (Zod, min 8 karakter).
+- [x] **Adım 5:** Commit: `feat: add register page with email verification flow`
 
 ### Görev 1.4 — Auth callback route
 
 **Files:** Create: `src/app/api/auth/callback/route.ts`
 
-- [ ] **Adım 1:** Magic link / email doğrulama / OAuth `code` → `exchangeCodeForSession` handler.
-- [ ] **Adım 2:** Başarıda `next` paramına, hatada `/login?error=` yönlendir.
-- [ ] **Adım 3:** Commit: `feat: add auth callback route handler`
+- [x] **Adım 1:** Magic link / email doğrulama / OAuth `code` → `exchangeCodeForSession` handler.
+- [x] **Adım 2:** Başarıda `next` paramına, hatada `/login?error=` yönlendir.
+- [x] **Adım 3:** Commit: `feat: add auth callback route handler`
 
 ### Görev 1.5 — Şifre sıfırlama
 
 **Files:** Create: `src/app/(auth)/reset-password/page.tsx`, `src/app/(auth)/update-password/page.tsx`
 
-- [ ] **Adım 1:** `resetPasswordForEmail` ile sıfırlama isteği.
-- [ ] **Adım 2:** Email linkinden gelen kullanıcı için yeni şifre belirleme ekranı (`updateUser`).
-- [ ] **Adım 3:** Commit: `feat: add password reset flow`
+- [x] **Adım 1:** `resetPasswordForEmail` ile sıfırlama isteği.
+- [x] **Adım 2:** Email linkinden gelen kullanıcı için yeni şifre belirleme ekranı (`updateUser`).
+- [x] **Adım 3:** Commit: `feat: add password reset flow`
 
 ### Görev 1.6 — Logout + session helper'lar
 
 **Files:** Create: `src/app/api/auth/logout/route.ts` · Modify: middleware (zaten doğru, sadece test)
 
-- [ ] **Adım 1:** `signOut` route → cookie temizle → `/login` redirect.
-- [ ] **Adım 2:** Brute-force koruması notu: login rate limiting Faz 8'de eklenir (burada TODO bırakma — Faz 8 Görev olarak referanslı).
-- [ ] **Adım 3:** Commit: `feat: add logout route`
+- [x] **Adım 1:** `signOut` route → cookie temizle → `/login` redirect.
+- [x] **Adım 2:** Brute-force koruması notu: login rate limiting Faz 8'de eklenir (burada TODO bırakma — Faz 8 Görev olarak referanslı).
+- [x] **Adım 3:** Commit: `feat: add logout route`
 
 ### ✅ Faz 1 Doğrulama Kapısı
 
-- [ ] Kayıt → email doğrula → giriş akışı uçtan uca çalışıyor (manuel test)
-- [ ] Login olmadan `/dashboard` → `/login?next=/dashboard` yönlendirmesi çalışıyor
-- [ ] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor
-- [ ] Logout sonrası protected route'lar tekrar engelleniyor
-- [ ] Şifre sıfırlama email'i geliyor ve çalışıyor
-- [ ] Auth formları Rosso renk/font kullanıyor, component yapısı bozulmamış
-- [ ] `npm run build && npm run type-check && npm run test` temiz
+- [~] Kayıt → email doğrula → giriş akışı uçtan uca (kod hazır; **gerçek email ile canlı test bekliyor** — Supabase email ayarı)
+- [x] Login olmadan `/dashboard` → `/login?next=/dashboard` (middleware'de mevcut, Faz 0'dan)
+- [x] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor (middleware)
+- [x] Logout sonrası protected route'lar tekrar engelleniyor (POST /api/auth/logout + middleware)
+- [~] Şifre sıfırlama email'i (kod hazır; **gerçek email ile canlı test bekliyor**)
+- [x] Auth formları Rosso renk/font kullanıyor, `sign-in-page.css` yapısı korundu (sadece renk/font)
+- [x] `npm run build && npm run type-check && npm run lint && npm run test` temiz (16 test)
+- [x] **Güvenlik:** open redirect kapatıldı (`safeNextPath`); logout POST (CSRF); şifre sıfırlama enumeration-safe
+
+**Faz 1 commit'leri (`master`):** `4fa5ea7` auth helpers · `214fc0c` login · `5a4288a` register + open-redirect fix · `695236b` callback · `6b3a6e3` password reset · `49f74a4` logout
 
 ---
 ---

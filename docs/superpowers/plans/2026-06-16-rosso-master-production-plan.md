@@ -10,9 +10,19 @@
 
 ---
 
+## Platform Araştırma Kaynakları (Faz 3/5/6/7 için zorunlu okuma)
+
+`docs/Developer-docs/` altındaki üç araştırma resmi Spotify/Apple Music/ytmusicapi dokümantasyonundan ve gerçek export verisinden çıkarılmıştır. İlgili faz başlarken **önce okunur**, plandaki kararlar bunlardan türemiştir:
+
+- **`spotify-export-research.md`** → Faz 3 (parser: classify önceliği, ms_played, dedup, ip_addr; incognito toggle → Faz 7).
+- **`platform-limits-research.md`** → Faz 5 (Apple pagination/subscription/storefront, YT quota/OAuth/videoType) + Faz 6/7.
+- **`track-matching-sync-research.md`** → Faz 3 matcher (ISRC/fuzzy/featuring/versiyon) + Faz 6 sync (snapshot_id, Apple append-only, YT 0-quota silme).
+
+> **Araştırma denetimi (2026-06-16):** Plan bu üç belgeye karşı denetlendi. Kapatılan kritik açıklar: (1) **YT Music quota patlaması** (Monthly Top 50 × 5 kullanıcı > günlük limit → quota tracker + deferred kuyruk, Faz 5.7/6.7/7.2); (2) **Apple Music append-only** (silme API'si yok → sync platform-özel strateji, Faz 6.7); (3) **Spotify snapshot_id no-op** (Faz 6.7); (4) **YT'de ISRC yok** (title+artist+videoType AT>OMV>UGC, Faz 5.4); (5) Apple subscription guard, 401 re-auth, storefront fallback, Türkçe normalize, versiyon fallback, incognito toggle.
+
 ## 0. Bu Planın Anayasası (Her Fazda Geçerli)
 
-Bu kurallar `CLAUDE.md`, `docs/architecture.md`, `docs/design-rules.md`, `docs/design.md` belgelerinden türetilmiştir ve **pazarlık konusu değildir**:
+Bu kurallar `CLAUDE.md`, `docs/architecture.md`, `docs/design-rules.md`, `docs/design.md` + `docs/Developer-docs/*` belgelerinden türetilmiştir ve **pazarlık konusu değildir**:
 
 - [ ] **Mimari önce, kod sonra** — her faz başında "Mimari Kararlar" bölümü okunmadan kod yazılmaz.
 - [ ] **TypeScript strict, `any` yasak** — her tip tanımlanır; `unknown` + daraltma kullanılır.
@@ -417,25 +427,39 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/lib/services/spotify/export-parser.ts` · Test: `export-parser.test.ts` · Fixtures: `src/lib/services/spotify/__fixtures__/`
 
-- [ ] **Adım 1 (test):** Gerçekçi fixture JSON'larla:
-  - `classifyEvent()` → music/podcast/audiobook/unknown (track_name null + episode dolu = podcast)
-  - `isValidPlay()` → `ms_played < 5000` → false
-  - `deduplicate()` → aynı `ts`+`uri` → tek kayıt
-  - `stripSensitive()` → `ip_addr` çıktıda **yok** (kritik assertion)
+> **Araştırma referansı:** `docs/Developer-docs/spotify-export-research.md` (gerçek export verisinden doğrulanmış kararlar).
+
+- [ ] **Adım 1 (test):** Gerçekçi fixture JSON'larla (research §1-§7):
+  - `classifyEvent()` → **öncelik sırası kritik (research §5):** `audiobook_title` varsa → audiobook, sonra `episode_name` → podcast, sonra `master_metadata_track_name` → music, hiçbiri yoksa → unknown. (Audiobook önce — eski/yeni format farkı.)
+  - `isValidPlay()` → `ms_played = 0` → at; `ms_played < 5000` → at; `ms_played >= 5000 && skipped = true` → **SAKLA** (skip istatistiği için, research §2).
+  - `deduplicate()` → key = `(ts, spotify_track_uri || spotify_episode_uri)`. **Aynı ts + farklı uri = farklı kayıt, KORUNUR** (research §4 — yaygın yanlış varsayım).
+  - `stripSensitive()` → `ip_addr` çıktıda **yok** (kritik assertion, research özet).
+  - Dosya sırası: dosya adındaki yıl/numaraya **güvenme** — tüm `StreamingHistory_*.json` birleştirilip `ts`'e göre kronolojik sıralanır (research §1).
 - [ ] **Adım 2:** Test'leri fail ettir.
-- [ ] **Adım 3:** Saf fonksiyonları implement et (yan etkisiz; DB/Storage bilmez — Edge Function ve route paylaşır). `ip_addr` alanı tip seviyesinde dışlanır.
-- [ ] **Adım 4:** Testler geçsin (özellikle `ip_addr` assertion).
+- [ ] **Adım 3:** Saf fonksiyonları implement et (yan etkisiz; DB/Storage bilmez — Edge Function ve route paylaşır). `ip_addr` alanı tip seviyesinde dışlanır. `reason_start`/`reason_end`/`platform` TEXT olarak korunur, enum yapılmaz (bilinmeyen değerler kaybolmasın — research §3, §7). `reason_end = 'fwdbtn'` skip sinyali olarak not edilir ama tek başına güvenilmez (skipped ile birlikte).
+- [ ] **Adım 4:** Testler geçsin (özellikle `ip_addr` ve dedup farklı-uri assertion'ları).
 - [ ] **Adım 5:** Commit: `feat: add pure Spotify export parser with filtering`
 
 ### Görev 3.3 — Track matching servisi
 
-**Files:** Create: `src/lib/services/track-matcher.ts` · Test: `track-matcher.test.ts`
+**Files:** Create: `src/lib/services/track-matcher.ts`, `src/lib/services/match-normalize.ts` · Test: `track-matcher.test.ts`, `match-normalize.test.ts`
 
-- [ ] **Adım 1 (test):** Eşleştirme önceliği: 1) Spotify URI→spotify_id, 2) ISRC, 3) title+artist fuzzy (pg_trgm), 4) eşleşmezse `track_id=null` + raw saklanır. Batch (1000 event = az sorgu).
+> **Araştırma referansı:** `track-matching-sync-research.md` §1-§4 + `platform-limits-research.md` §11. Bu matcher hem Faz 3 (export) hem Faz 6 (migration/sync) tarafından kullanılır — bir kez doğru yapılır.
+
+- [ ] **Adım 1a (normalize testleri):** `match-normalize.ts` saf fonksiyonları (research §3, §4, §5):
+  - `normalizeTitle()` → lowercase → noktalama sil → aksan/Türkçe ASCII'ye (`şğıöüç`→`sgiouc`) → çoklu boşluk tek (research §4).
+  - `extractFeaturing()` → `"Song (feat. X, Y)"` → `["Song", ["X","Y"]]`; featuring sanatçıları title'dan çıkar, artist listesine ekle (research §3 — "feat." sorunu).
+  - `calculateMatchScore()` → title 0.5 + artist overlap 0.4 + duration (±10sn) 0.1; **eşik 0.85** (research §3).
+- [ ] **Adım 1b (matcher testleri):** Eşleştirme önceliği (research §1):
+  1. Spotify URI → spotify_id (local file/podcast'te URI yoksa atla)
+  2. ISRC → isrc kolonu (research §1: local files `{}`, podcast/audiobook'ta ISRC **yok** → fuzzy'ye düş)
+  3. title+artist fuzzy (pg_trgm + `calculateMatchScore` ≥ 0.85)
+  4. eşleşmezse `track_id=null` + raw saklanır (silinmez). Batch (1000 event = az sorgu).
+  - **Versiyon eşleştirme (research §2):** ISRC birebir (Remastered→Remastered) → bulunamazsa orijinale fallback → o da yoksa unmatched. Versiyon farkı `confidence`/`method` ile işaretlenir.
 - [ ] **Adım 2:** Fail ettir.
-- [ ] **Adım 3:** Implement: batch'li sorgu (tek `IN` ile spotify_id/ISRC topla), fuzzy fallback. Eşleşmeyen event **silinmez**.
+- [ ] **Adım 3:** Implement: batch'li sorgu (tek `IN` ile spotify_id/ISRC topla), fuzzy fallback. Dönüş `{ track, confidence: 'high'|'medium'|'none', method: 'uri'|'isrc'|'fuzzy'|'unmatched' }`. Eşleşmeyen event **silinmez**.
 - [ ] **Adım 4:** Testler geçsin.
-- [ ] **Adım 5:** Commit: `feat: add batched ISRC-first track matcher`
+- [ ] **Adım 5:** Commit: `feat: add batched ISRC-first track matcher with fuzzy normalization`
 
 ### Görev 3.4 — Upload API route
 
@@ -588,10 +612,16 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Amaç:** Apple Music ve YT Music bağlanır; real-time veri gelir; her servis izole.
 
+> **Araştırma referansı:** `docs/Developer-docs/platform-limits-research.md` (resmi Apple Music API + ytmusicapi dokümantasyonu).
+
 **Mimari Kararlar:**
 - **Token'lar uygulama seviyesinde şifreli** (AES-256-GCM, key `SUPABASE_VAULT` veya env). DB'de plain text yasak.
-- Apple: MusicKit JS (web) + ES256 JWT (server-side, private key client'a **asla**).
-- YT Music: resmi API yok → `ytmusicapi` izole **Edge Function** veya ayrı küçük servis; **down olursa sistem çökmez** (health check + graceful).
+- Apple: MusicKit JS (web) + ES256 JWT (server-side, private key client'a **asla**). Developer token max 6 ay → **cron ile 5. ayda otomatik yenile** (research §2).
+- **Apple subscription kontrolü (research §7):** Sadece developer token ile catalog erişimi ücretsiz; library/playlist/sync için **Music User Token = abonelik şart**. Abonesi olmayan kullanıcıda library/sync/auto-playlist **kapalı**, net mesaj gösterilir.
+- **musicUserToken süresi belirsiz (research §2):** expiry'ye güvenme — her çağrıda **401 yakala → kullanıcıdan yeniden auth iste** (MusicKit unauthorize→authorize).
+- YT Music: resmi API yok → `ytmusicapi` izole **Edge Function** veya ayrı küçük servis; **down olursa sistem çökmez** (health check + graceful, research §8). **Auth = OAuth** (Browser Auth değil — research §14: cookie ToS sınırında + Kasım 2024 breaking change OAuth'u zorunlu kıldı, Client ID+Secret gerekli).
+- **YT Music quota = günlük 10.000 unit (research §9) — KRİTİK:** her playlist yazımı `50 + (şarkı × 50)` unit. Monthly Top 50 = 2.550 unit/kullanıcı → 5 kullanıcı = 12.750 > limit. **Kullanıcı başına günlük quota tracker zorunlu** (Görev 5.7). Auto-playlist/sync quota'yı aşarsa kuyruğa alınıp ertesi güne ötelenir.
+- **YT Music'te ISRC yok (research §11):** YT eşleştirme her zaman title+artist + `videoType` tercih sırası `ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC` (research §10) + duration ±10sn.
 - Her platform servisi bağımsız modül (`spotify`, `apple-music`, `yt-music`).
 
 ### Görev 5.1 — Token şifreleme katmanı
@@ -617,19 +647,21 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/lib/services/apple-music/index.ts`, `src/app/api/apple-music/connect/route.ts` + test
 
-- [ ] **Adım 1:** `getLibrary`, `getRecentPlayed`, `searchCatalog`, `createPlaylist`. musicUserToken şifreli saklanır.
-- [ ] **Adım 2:** Recent played → `play_events` normalize (source=`api_realtime`).
-- [ ] **Adım 3:** Her çağrı try/catch + rate limit farkındalığı; hata izole.
-- [ ] **Adım 4:** Commit: `feat: add Apple Music service and sync`
+- [ ] **Adım 1:** `getLibrary`, `getRecentPlayed`, `searchCatalog`, `createPlaylist`, `getAllPlaylistTracks`. musicUserToken şifreli saklanır.
+- [ ] **Adım 2:** **Subscription guard (research §7):** bağlanırken `/v1/me/subscription` kontrol; abone değilse `APPLE_MUSIC_NO_SUBSCRIPTION` → library/sync kapalı, net mesaj. Recent played → `play_events` normalize (source=`api_realtime`).
+- [ ] **Adım 3:** **Pagination (research §10, limits §1):** `getAllPlaylistTracks`/`getAllLibrarySongs` `next` linkini takip eder (limit=100, batch arası `sleep`). **Storefront fallback (research §11):** ISRC ile önce `catalog/tr`, bulunamazsa `catalog/us` + `include=equivalents`. **Katalog dışı/kullanıcı yüklemesi (limits §3):** geçersiz ID sessizce ignore edilir → response'taki **gerçek track count'u** kontrol et, sadece 200 OK'e güvenme.
+- [ ] **Adım 4:** **401 handling (research §2):** her çağrıda 401 → re-auth gerekli flag'i (token expiry'ye güvenme). Her çağrı try/catch + 429 exponential backoff; hata izole.
+- [ ] **Adım 5:** Commit: `feat: add Apple Music service with subscription guard and pagination`
 
 ### Görev 5.4 — YT Music izole servis
 
 **Files:** Create: `supabase/functions/ytmusic/index.ts` (veya `services/ytmusic/`), `src/lib/services/yt-music/index.ts` + test
 
-- [ ] **Adım 1:** `ytmusicapi` wrapper'a HTTP istek atan client. **Health check**: servis down → `{available:false}` döner, exception fırlatmaz.
-- [ ] **Adım 2:** `getPlaylists`, `getLibrary`, `searchSong`, `createPlaylist`. Down durumunda UI "YT Music geçici olarak kullanılamıyor" gösterir (sistem çalışır).
-- [ ] **Adım 3:** Test: servis 503 verince client graceful döner, çağıran kod patlamaz.
-- [ ] **Adım 4:** Commit: `feat: add isolated YT Music service with graceful degradation`
+- [ ] **Adım 1:** `ytmusicapi` wrapper'a HTTP istek atan client. **OAuth ile auth** (research §14 — Browser Auth değil; Client ID+Secret, TV/Limited Input flow; token şifreli AES-256). **Health check**: servis down → `{available:false}` döner, exception fırlatmaz.
+- [ ] **Adım 2:** `getPlaylists`, `getLibrary` (`limit` büyük ver, research §12), `getHistory` (limit yok), `searchSong`, `createPlaylist` (privacy=PRIVATE default, research §16), `addPlaylistItems(duplicates=False)` (research §13). **`getAllPlaylistTracks` → `get_playlist(id, limit=None)`** (research §13). Down durumunda UI "YT Music geçici olarak kullanılamıyor" gösterir (sistem çalışır).
+- [ ] **Adım 3:** **Track seçimi (research §10, §11):** ISRC yok → title+artist search → `videoType` tercih `ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC` + duration ±10sn → ilk uygun. `selectBestResult()` saf fonksiyon + test.
+- [ ] **Adım 4:** Test: servis 503 verince client graceful döner, çağıran kod patlamaz; `selectBestResult` ATV'yi UGC'ye tercih eder.
+- [ ] **Adım 5:** Commit: `feat: add isolated YT Music service with OAuth and videoType selection`
 
 ### Görev 5.5 — Settings: platform bağlantıları UI
 
@@ -641,17 +673,30 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 ### Görev 5.6 — Token yenileme
 
-**Files:** Create: `src/lib/services/token-refresh.ts` + test
+**Files:** Create: `src/lib/services/token-refresh.ts`, `supabase/migrations/0003a_apple_jwt_refresh_cron.sql` + test
 
-- [ ] **Adım 1:** Her platform request'inde expiry kontrol; expire'a yakınsa refresh. Apple JWT 6 ay → otomatik yenileme.
-- [ ] **Adım 2:** Test: expire yakınken refresh tetikleniyor.
-- [ ] **Adım 3:** Commit: `feat: add token refresh middleware`
+- [ ] **Adım 1:** Spotify/YT refresh-token akışı: expiry'ye yakınsa refresh. **Apple developer JWT: pg_cron ile 5. ayda otomatik yenile** (research §2 — max 6 ay); yenileme başarısızsa log/alert.
+- [ ] **Adım 2:** **musicUserToken için expiry'ye güvenme (research §2):** 401 → kullanıcıdan re-auth iste flag'i. (Token-refresh sadece refresh-token'ı olan platformlar için; Apple user token'ı 401-driven.)
+- [ ] **Adım 3:** Test: expire yakınken refresh tetikleniyor; 401 re-auth flag'i set ediliyor.
+- [ ] **Adım 4:** Commit: `feat: add token refresh with Apple JWT cron and 401 re-auth`
+
+### Görev 5.7 — YT Music quota tracker (KRİTİK — research §9)
+
+**Files:** Create: `supabase/migrations/0003b_yt_quota_tracker.sql`, `src/lib/services/yt-music/quota.ts` + test
+
+- [ ] **Adım 1:** `yt_quota_usage` tablo (user_id, date YYYY-MM-DD, units_used, units_limit DEFAULT 10000) + RLS + `UNIQUE(user_id, date)`.
+- [ ] **Adım 2 (test):** `estimateCost(trackCount)` → `50 + trackCount*50`. `canAfford(userId, cost)` → günlük kalan ≥ cost. `recordUsage(userId, units)` → atomik artır (gece 00:00 sıfırlanır — yeni gün yeni satır).
+- [ ] **Adım 3:** Fail ettir → implement. Her YT yazımından **önce** `canAfford` kontrol; yetmezse `QuotaExceeded` → çağıran kuyruğa alır/erteler (Faz 6/7 kullanır).
+- [ ] **Adım 4:** Testler geçsin (50 şarkı = 2.550 unit hesabı; limit aşımında red).
+- [ ] **Adım 5:** Commit: `feat: add YT Music per-user daily quota tracker`
 
 ### ✅ Faz 5 Doğrulama Kapısı
 
-- [ ] Apple Music bağlanıyor, library çekiliyor
-- [ ] YT Music bağlanıyor (servis çalışıyorsa)
+- [ ] Apple Music bağlanıyor, library çekiliyor (abone ise); abone değilse net mesaj + library kapalı
+- [ ] YT Music OAuth ile bağlanıyor (servis çalışıyorsa)
 - [ ] **YT Music down olduğunda sistem çalışmaya devam ediyor** (izolasyon kanıtlandı)
+- [ ] YT quota tracker: 50 şarkı = 2.550 unit doğru hesaplıyor; limit aşımında `QuotaExceeded` (test)
+- [ ] `selectBestResult` ATV'yi UGC'ye tercih ediyor (test)
 - [ ] Token'lar DB'de **plain text değil** (SQL ile bak: şifreli blob)
 - [ ] Apple private key client bundle'ında yok
 - [ ] Bir servis hatası diğerlerini etkilemiyor
@@ -664,12 +709,20 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Amaç:** Playlist'leri platformlar arası **bir kez taşıma** (migration) + işaretli playlist'leri her gece **3 platformda senkron tutma** (library sync). Playlist liste & detay sayfaları. Kısmi başarı + taşınamayan raporu.
 
+> **Araştırma referansı:** `track-matching-sync-research.md` §5-§16 + `platform-limits-research.md` §6, §9 (resmi kaynaklardan).
+
 **Mimari Kararlar:**
-- Track matching: ISRC önce, sonra title+artist fuzzy (Faz 3 matcher yeniden kullanılır).
+- Track matching: Faz 3 matcher yeniden kullanılır (ISRC önce, fuzzy fallback; YT'de ISRC yok → title+artist+ATV).
 - Her migration bir `migration_jobs` kaydı; kısmi başarı kabul ("127/134").
 - Migration ve sync mantığı server-side.
 - **Migration ≠ Sync (sitemap v2):** Migration = tek seferlik kopya (kullanıcı tetikler). Sync = sürekli güncel tutma (gece cron, otomatik).
-- **Library Sync mimarisi (yeni karar):** `sync_rules` tablosu işaretli playlist'leri tutar. **pg_cron her gece 02:00** `nightly-sync` Edge Function'ını tetikler. Edge Function her aktif kural için **platform diff** hesaplar (kaynak playlist vs hedef platformlar) ve **sadece değişen** track'leri yazar (full rewrite değil — verimli + rate-limit dostu). Conflict politikası kural bazında (`source_wins` / `union` / `manual`).
+- **Library Sync mimarisi:** `sync_rules` tablosu işaretli playlist'leri tutar. **pg_cron her gece 02:00** `nightly-sync` Edge Function'ını tetikler. Her aktif kural için diff hesaplanır ve **sadece değişen** track'ler yazılır. Conflict politikası kural bazında (`source_wins` / `union` / `manual`).
+- **⚠️ Platform-özel sync davranışı (araştırmadan zorunlu — yaygın yanlış varsayım):**
+  - **Spotify (research §5):** sync öncesi DB `snapshot_id` ↔ API `snapshot_id` karşılaştır. **Eşitse içerik çekmeden no-op** (maliyet sıfır). Ekle/sil/reorder destekli.
+  - **Apple Music (research §9 + limits §6): APPEND-ONLY — silme API'si yok.** "Replace" stratejisi **KULLANILAMAZ**. Sadece yeni şarkı **sona eklenir**; silinecekler için **otomatik silme YOK**, kullanıcıya bildirilir ("1 şarkı Spotify'da silindi, Apple'da korundu").
+  - **YT Music (research §14, §15):** silme `ytmusicapi.remove_playlist_items` ile **0 quota** (YouTube Data API v3 ASLA — 50 unit/şarkı). Sync başında `get_playlist(limit=None)` ile **fresh snapshot** al (ETag yok), **önce ekle sonra sil** (kayıp riski azalır), `duplicates=False`. **Quota tracker (Görev 5.7) ile bütçe kontrolü.**
+- **Position sync v1'de YOK (research §6):** içerik senkronlanır, sıra korunmaz (hedefe append). Kullanıcıya "şarkı sırası korunmadı" bildirilir. v2 opsiyonel.
+- **Collaborative playlist'ler v1'de sync DIŞINDA (research §7):** varsayılan kapalı; Settings'te toggle ile açılabilir.
 - **Sync toggle yeri (sitemap v2):** Settings'te DEĞİL — **playlist detay sayfasında** (`/playlists/[id]`) bir switch: "Bu playlist'i tüm platformlarda senkronize et."
 
 ### Görev 6.1 — Migration job tablosu
@@ -728,25 +781,33 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 ### Görev 6.7 — Library Sync engine + gece cron
 
-**Files:** Create: `src/lib/sync/diff.ts` + test, `supabase/functions/nightly-sync/index.ts`, `supabase/migrations/0006_nightly_sync_cron.sql`
+**Files:** Create: `src/lib/sync/diff.ts` + test, `src/lib/sync/strategy.ts` + test, `supabase/functions/nightly-sync/index.ts`, `supabase/migrations/0006_nightly_sync_cron.sql`
 
-- [ ] **Adım 1 (test):** `computePlaylistDiff(source, target)` → `{toAdd, toRemove}` ISRC bazlı; aynıysa boş diff (no-op). Conflict politikası uygulanır.
-- [ ] **Adım 2:** Fail ettir → implement (matcher yeniden kullanılır; sadece fark yazılır).
-- [ ] **Adım 3:** `nightly-sync` Edge Function: aktif `sync_rules` üzerinde döner, diff hesaplar, hedef platformlara **sadece değişeni** yazar (Faz 5 servisleri), `sync_runs` log'lar, `last_synced_at` günceller. Servis down → o platform atlanır, diğerleri devam (izolasyon).
-- [ ] **Adım 4:** pg_cron migration: **her gece 02:00** `nightly-sync` tetikle.
-- [ ] **Adım 5:** Deploy + manuel tetikle, `get_logs` ile diff'in doğru çalıştığını doğrula (değişiklik yoksa no-op).
-- [ ] **Adım 6:** Commit: `feat: add nightly library sync with diff engine`
+> **Araştırma referansı:** §5 (snapshot), §6 (position), §9 (Apple append-only), §14-§15 (YT).
+
+- [ ] **Adım 1 (diff test):** `computePlaylistDiff(source, target)` → `{toAdd, toRemove}` ISRC/videoId bazlı; aynıysa boş diff (no-op). Conflict politikası (`source_wins`/`union`/`manual`) uygulanır.
+- [ ] **Adım 2 (strategy test):** `applyDiff(platform, diff)` platform-özel davranış:
+  - **Spotify:** önce `snapshot_id` eşitse **hiç içerik çekme, no-op** (research §5); değilse toAdd + toRemove uygula.
+  - **Apple:** **append-only (research §9)** — sadece `toAdd` sona eklenir; `toRemove` **uygulanmaz**, `sync_runs.skipped_removals`'a yazılır + kullanıcıya bildirilir.
+  - **YT Music:** fresh `get_playlist(limit=None)` (research §15) → **önce ekle (duplicates=False), sonra sil** (`remove_playlist_items`, 0 quota); **quota tracker (5.7) ile `canAfford` kontrol** — yetmezse o platform ertelenir.
+- [ ] **Adım 3:** Fail ettir → implement (matcher + Faz 5 servisleri + quota tracker yeniden kullanılır).
+- [ ] **Adım 4:** `nightly-sync` Edge Function: aktif `sync_rules` üzerinde döner, her hedef platform için `applyDiff`, `sync_runs` log'lar (added/removed/skipped_removals/deferred/errors), `last_synced_at` günceller. Servis down veya quota yetersiz → o platform atlanır, diğerleri devam (izolasyon).
+- [ ] **Adım 5:** pg_cron migration: **her gece 02:00** `nightly-sync` tetikle.
+- [ ] **Adım 6:** Deploy + manuel tetikle, `get_logs` ile doğrula: Spotify no-op (snapshot eşit), Apple removal atlanıp bildirildi, YT önce-ekle-sonra-sil.
+- [ ] **Adım 7:** Commit: `feat: add nightly library sync with platform-specific strategy`
 
 ### ✅ Faz 6 Doğrulama Kapısı
 
 - [ ] Spotify→Apple Music playlist taşıma çalışıyor
 - [ ] Apple Music→YT Music taşıma çalışıyor
-- [ ] ISRC eşleşmesi title+artist'ten önce deneniyor (test)
-- [ ] Kısmi başarı doğru gösteriliyor; taşınamayanlar listeleniyor
+- [ ] ISRC eşleşmesi title+artist'ten önce deneniyor (test); YT'de title+artist+ATV kullanılıyor
+- [ ] Kısmi başarı doğru gösteriliyor; taşınamayanlar + versiyon farkları listeleniyor
 - [ ] Playlist liste + detay sayfaları çalışıyor
 - [ ] Playlist detayında sync toggle açılıp kapanıyor; `sync_rules` güncelleniyor
-- [ ] Gece sync **sadece değişeni** yazıyor (no-op test: fark yoksa yazma yok)
-- [ ] Bir platform down olunca sync diğerlerinde devam ediyor (izolasyon)
+- [ ] **Spotify sync: snapshot_id eşitse no-op** (içerik çekilmiyor — test/log)
+- [ ] **Apple sync: append-only** — silinecekler uygulanmıyor, kullanıcıya bildiriliyor (test)
+- [ ] **YT sync: önce ekle sonra sil, 0 quota silme, quota yetmezse erteleme** (test/log)
+- [ ] Bir platform down/quota-dolu olunca sync diğerlerinde devam ediyor (izolasyon)
 - [ ] Migration + sync mantığı client'ta yok
 - [ ] `build && type-check && test` temiz
 
@@ -757,9 +818,13 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Amaç:** Kullanıcı hiçbir şey yapmadan, **her ayın 1'i** sistem "Nisan 2025 — Top 50" gibi bir playlist oluşturup seçili platformlara ekler. Tüm otomasyon ayarları (auto-playlist + sync kuralları) `/settings/automations`'ta yönetilir.
 
+> **Araştırma referansı:** `platform-limits-research.md` §9 (YT quota), §16 (playlist görünümü).
+
 **Mimari Kararlar:**
 - Faz 4 analytics + Faz 6 migration/createOnTarget'a bağlı.
-- **Auto-playlist scheduler (yeni karar):** **pg_cron her ayın 1'i 01:00** `auto-playlist-generator` Edge Function'ını tetikler. (Sync 02:00, auto-playlist 01:00 — çakışmaz.) O aya ait top tracks çekilir, isim formatı **şimdilik sabit** `"<Ay> <Yıl> — Top <N>"` (örn. "Nisan 2025 — Top 50"), seçili platformlara push edilir.
+- **Auto-playlist scheduler:** **pg_cron her ayın 1'i 01:00** `auto-playlist-generator` Edge Function'ını tetikler. (Sync 02:00, auto-playlist 01:00 — çakışmaz.) O aya ait top tracks çekilir, isim formatı **şimdilik sabit** `"<Ay> <Yıl> — Top <N>"` (örn. "Nisan 2025 — Top 50"), seçili platformlara push edilir.
+- **⚠️ YT Music quota (research §9) — KRİTİK:** Monthly Top 50 = 2.550 unit/kullanıcı; 5 kullanıcı = 12.750 > 10.000 günlük limit → **tek gecede hepsi olmaz.** Çözüm: (1) generator kullanıcıları **sıralı** işler ve her YT yazımından önce **quota tracker `canAfford`** (Görev 5.7) kontrol eder; (2) quota yetmeyen kullanıcı **ertesi güne ötelenir** (kuyruğa `deferred`); (3) ertelenenler için ek pg_cron her gün 01:00 kalanları işler. Spotify/Apple etkilenmez (quota'sı YT'ye özel). Kullanıcıya: "YT Music playlist'in yarın eklenecek (quota)".
+- **YT playlist görünümü (research §16):** `privacy=PRIVATE` default; kapak otomatik kolaj (özel kapak yok) — kabul edilebilir.
 - **`/settings/automations` iki bölüm (sitemap v2):**
   1. **Monthly Top 50 kuralı:** açık/kapalı · şarkı sayısı (20/50/100) · hedef platformlar · isim formatı (şimdilik sabit, UI'da "yakında özelleştirilebilir" notu).
   2. **Sync kuralları yönetimi:** Faz 6'da playlist detayında açılan `sync_rules`'un merkezi listesi — hangi playlist sync ediliyor, sıklık (şimdilik gece sabit), conflict politikası düzenleme.
@@ -777,11 +842,11 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `supabase/migrations/0007_auto_playlists.sql`, `supabase/functions/auto-playlist-generator/index.ts`
 
-- [ ] **Adım 1:** `auto_playlist_rules` (id, user_id, rule_type, track_count, target_platforms TEXT[], name_format, enabled, last_run_at) + RLS. `auto_playlist_runs` (id, rule_id, generated_playlist_id, status, ran_at) + RLS.
-- [ ] **Adım 2:** Edge Function: aktif kurallar üzerinde dön, rule engine ile track seç, isim formatla ("Nisan 2025 — Top 50"), Rosso playlist oluştur + seçili platformlara `createOnTarget` (Faz 6). Sonuç `auto_playlist_runs`'a log. Platform down → atla, diğerleri devam.
-- [ ] **Adım 3:** pg_cron migration: **her ayın 1'i 01:00** tetikle.
-- [ ] **Adım 4:** Deploy + manuel tetikle, log ile playlist üretimini doğrula.
-- [ ] **Adım 5:** Commit: `feat: add monthly auto-playlist scheduler edge function`
+- [ ] **Adım 1:** `auto_playlist_rules` (id, user_id, rule_type, track_count, target_platforms TEXT[], name_format, enabled, last_run_at) + RLS. `auto_playlist_runs` (id, rule_id, generated_playlist_id, status `completed`/`partial`/`deferred`/`failed`, deferred_platforms TEXT[], ran_at) + RLS.
+- [ ] **Adım 2:** Edge Function: aktif kurallar üzerinde **sıralı** dön (quota için), rule engine ile track seç, isim formatla ("Nisan 2025 — Top 50"), Rosso playlist oluştur + seçili platformlara `createOnTarget` (Faz 6). **YT yazımından önce quota tracker `canAfford` (5.7) kontrol — yetmezse o platform `deferred`** (research §9), Spotify/Apple devam. Platform down → atla. Sonuç `auto_playlist_runs`'a log.
+- [ ] **Adım 3:** pg_cron: **her ayın 1'i 01:00** ana tetikleme + **her gün 01:00** `deferred` kalanları işleyen ikinci job (quota yenilenince tamamla).
+- [ ] **Adım 4:** Deploy + manuel tetikle, log ile doğrula: playlist üretiliyor, YT quota aşımında `deferred` + ertesi gün tamamlanıyor.
+- [ ] **Adım 5:** Commit: `feat: add quota-aware monthly auto-playlist scheduler`
 
 ### Görev 7.3 — /settings/automations sayfası
 
@@ -797,19 +862,22 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Modify: `src/app/(dashboard)/settings/page.tsx` · Create: `src/app/(dashboard)/settings/{export,account,privacy}/page.tsx` veya sekme yapısı
 
-- [ ] **Adım 1:** Settings 4 bölüm (sitemap v2): **Platforms** (Faz 5 bağlantı kartları), **Export** (Faz 3 ZIP upload UI), **Account** (profil, şifre, hesap silme → Faz 8), **Privacy** (incognito açıklaması, veri politikası linki, "verilerimi indir/sil"). `/settings/automations` ayrı rota (link ile).
-- [ ] **Adım 2:** Sekme/alt-nav; her bölüm kendi içeriğini gösterir.
-- [ ] **Adım 3:** Commit: `feat: organize settings into Platforms/Export/Account/Privacy`
+- [ ] **Adım 1:** Settings 4 bölüm (sitemap v2): **Platforms** (Faz 5 bağlantı kartları), **Export** (Faz 3 ZIP upload UI), **Account** (profil, şifre, hesap silme → Faz 8), **Privacy** (veri politikası linki, "verilerimi indir/sil" + **incognito toggle**).
+- [ ] **Adım 2:** **Incognito toggle (export research §6):** "Gizli oturum dinlemelerini istatistiklere dahil et" (varsayılan **kapalı**). Bir `user_preferences.include_incognito` tercihi (Faz 4 analytics sorguları bu flag'i okur — açıksa `incognito_mode` filtresi kalkar). Collaborative sync toggle'ı da burada (research §7, varsayılan kapalı).
+- [ ] **Adım 3:** Sekme/alt-nav; her bölüm kendi içeriğini gösterir. `/settings/automations` ayrı rota (link ile).
+- [ ] **Adım 4:** Commit: `feat: organize settings into Platforms/Export/Account/Privacy`
 
 ### ✅ Faz 7 Doğrulama Kapısı
 
 - [ ] Aylık kural açıkken cron playlist üretiyor ("Nisan 2025 — Top 50" formatı doğru)
 - [ ] Üretilen playlist seçili platformlara ekleniyor
+- [ ] **YT quota aşımında o kullanıcı/platform `deferred` + ertesi gün tamamlanıyor** (Spotify/Apple etkilenmiyor — test/log)
 - [ ] `/settings/automations`'tan Monthly Top 50 açılıp ayarlanıyor (sayı/platform)
 - [ ] Sync kuralları merkezi listede görünüp düzenlenebiliyor
+- [ ] Privacy: incognito toggle çalışıyor (açınca analytics gizli dinlemeleri sayıyor)
 - [ ] Auto-playlist (01:00) ve sync (02:00) cron'ları çakışmıyor
 - [ ] Settings 4 bölüme ayrılmış (Platforms/Export/Account/Privacy)
-- [ ] Bir platform down olunca üretim diğerlerinde devam ediyor
+- [ ] Bir platform down/quota-dolu olunca üretim diğerlerinde devam ediyor
 - [ ] Kural/otomasyon mantığı client'ta yok
 - [ ] `build && type-check && test` temiz
 
@@ -827,7 +895,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Modify: tüm API route'lar · Create: `src/lib/security/{rate-limit,validate}.ts` + test
 
-- [ ] **Adım 1:** Rate limiting middleware: login brute-force (IP+email bazlı, hafıza/Postgres sayaç), Spotify 429 Retry-After, YouTube quota tracker, Apple per-user limit.
+- [ ] **Adım 1:** Rate limiting middleware: login brute-force (IP+email bazlı, hafıza/Postgres sayaç), Spotify 429 Retry-After backoff, Apple 429 exponential backoff. (**YT quota tracker zaten Faz 5.7'de**; burada sadece HTTP rate-limit/backoff katmanı — mükerrer yapma.)
 - [ ] **Adım 2:** Tüm route'larda Zod input validation (yoksa ekle) — eksiksiz tarama.
 - [ ] **Adım 3:** **Service role key client bundle testi:** build çıktısında `SUPABASE_SERVICE_ROLE_KEY` / Apple private key **aranır, bulunmamalı** (otomatik test).
 - [ ] **Adım 4:** Commit: `feat: add server-side rate limiting and input validation`

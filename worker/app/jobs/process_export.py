@@ -1,0 +1,176 @@
+"""Export işleme job'u — ZIP → play_events.
+
+Saf helper'lar (test-edilebilir) + I/O orkestrasyon. Bellek-dostu:
+büyük StreamingHistory JSON'ları ijson ile akış halinde okunur
+(YT-critical §3: tek seferde JSON.parse Edge'i patlatır).
+"""
+from __future__ import annotations
+
+import io
+import logging
+import zipfile
+from typing import Any, Iterable, Iterator
+
+from app.parser.spotify_export import (
+    deduplicate,
+    is_valid_play,
+    normalize_event,
+    sort_events_chronologically,
+    strip_sensitive,
+)
+
+logger = logging.getLogger("rosso.worker.export")
+
+
+# ─────────────────────────── saf helper'lar ───────────────────────────
+
+def classify_zip_entry(name: str) -> str:
+    """ZIP içindeki dosyayı tipine göre sınıflandır."""
+    base = name.rsplit("/", 1)[-1]
+    if base.startswith("StreamingHistory_"):
+        return "streaming"
+    if base.startswith("Playlist") and base.endswith(".json"):
+        return "playlist"
+    if base == "YourLibrary.json":
+        return "library"
+    if base == "identity.json":
+        return "identity"  # işlenmez, silinir (güvenlik)
+    return "ignore"
+
+
+def chunked(items: Iterable[Any], size: int) -> Iterator[list[Any]]:
+    """Listeyi `size` boyutlu parçalara böl."""
+    batch: list[Any] = []
+    for item in items:
+        batch.append(item)
+        if len(batch) >= size:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+
+def build_play_event_rows(
+    raw_events: Iterable[dict[str, Any]], *, user_id: str
+) -> list[dict[str, Any]]:
+    """Ham streaming event'leri play_events satırlarına dönüştür.
+
+    Filtre (research): geçersiz play'leri ele, dedup, ip_addr çıkar,
+    normalize et, user_id ekle. track_id eşleştirme ayrıca yapılır.
+    """
+    cleaned = [strip_sensitive(e) for e in raw_events]
+    valid = [e for e in cleaned if is_valid_play(e)]
+    deduped = deduplicate(valid)
+    ordered = sort_events_chronologically(deduped)
+    rows = []
+    for e in ordered:
+        row = normalize_event(e, source="spotify_export")
+        row["user_id"] = user_id
+        rows.append(row)
+    return rows
+
+
+# ─────────────────────────── I/O orkestrasyon ───────────────────────────
+
+def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
+    """Tüm StreamingHistory_*.json dosyalarındaki event'leri akış halinde ver."""
+    import ijson  # geç import — test ortamı ijson gerektirmesin
+
+    for name in zf.namelist():
+        if classify_zip_entry(name) != "streaming":
+            continue
+        with zf.open(name) as fp:
+            # StreamingHistory dosyaları tek bir JSON dizisidir
+            for event in ijson.items(fp, "item"):
+                yield event
+
+
+def process_export(message: dict[str, Any]) -> None:
+    """pgmq mesajını işle: ZIP indir → parse → match → batch insert.
+
+    message: {"jobId": str, "userId": str, "path": str}
+    """
+    from app.config import get_settings
+    from app.db import get_client
+    from app.matching.matcher import match_track
+    from app.matching.repo import SupabaseTrackRepo
+
+    settings = get_settings()
+    client = get_client()
+    job_id = message["jobId"]
+    user_id = message["userId"]
+    path = message["path"]
+
+    logger.info("Export işleniyor: job=%s", job_id)
+    client.table("export_jobs").update(
+        {"status": "processing", "started_at": "now()"}
+    ).eq("id", job_id).execute()
+
+    try:
+        # ZIP'i Storage'dan indir (worker belleğinde; gerçek streaming için
+        # büyük dosyada chunk indirme ileride — şimdilik tek indirme + ijson akış)
+        blob = client.storage.from_(settings.export_bucket).download(path)
+        zf = zipfile.ZipFile(io.BytesIO(blob))
+
+        repo = SupabaseTrackRepo(client)
+        rows = build_play_event_rows(
+            _iter_streaming_events(zf), user_id=user_id
+        )
+
+        total = len(rows)
+        processed = matched = skipped = errors = 0
+
+        for batch in chunked(rows, settings.batch_size):
+            # track_id eşleştir (research §1)
+            for row in batch:
+                result = match_track(
+                    {
+                        "spotify_track_uri": row.get("spotify_track_uri"),
+                        "raw_track_name": row.get("raw_track_name"),
+                        "raw_artist_name": row.get("raw_artist_name"),
+                    },
+                    repo,
+                )
+                row["track_id"] = result.track_id
+                if result.track_id:
+                    matched += 1
+                if row.get("skipped"):
+                    skipped += 1
+            try:
+                client.table("play_events").insert(batch).execute()
+            except Exception:  # noqa: BLE001 — bir batch hatası tüm işi çökertmez
+                errors += len(batch)
+                logger.exception("Batch insert hatası (job=%s); devam", job_id)
+            processed += len(batch)
+            client.table("export_jobs").update(
+                {
+                    "total_events": total,
+                    "processed_events": processed,
+                    "matched_events": matched,
+                    "skipped_events": skipped,
+                    "error_count": errors,
+                }
+            ).eq("id", job_id).execute()
+
+        # identity.json güvenlik: dosyayı Storage'dan sil (ham veri kalmasın)
+        _cleanup_storage(client, settings.export_bucket, path)
+
+        client.table("export_jobs").update(
+            {"status": "completed", "completed_at": "now()"}
+        ).eq("id", job_id).execute()
+        logger.info("Export tamamlandı: job=%s (%s event)", job_id, total)
+
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Export başarısız: job=%s", job_id)
+        client.table("export_jobs").update(
+            {"status": "failed", "error_message": str(exc)[:500]}
+        ).eq("id", job_id).execute()
+        raise
+
+
+def _cleanup_storage(client: Any, bucket: str, path: str) -> None:
+    """İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)."""
+    try:
+        client.storage.from_(bucket).remove([path])
+    except Exception:  # noqa: BLE001
+        logger.warning("Storage temizliği başarısız: %s", path)

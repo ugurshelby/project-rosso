@@ -24,10 +24,7 @@ export function useExportProgress(jobId: string | null): ExportJobState | null {
   const [job, setJob] = useState<ExportJobState | null>(null)
 
   useEffect(() => {
-    if (!jobId) {
-      setJob(null)
-      return
-    }
+    if (!jobId) return
     const supabase = createClient()
     let cancelled = false
 
@@ -61,7 +58,8 @@ export function useExportProgress(jobId: string | null): ExportJobState | null {
     }
   }, [jobId])
 
-  return job
+  // jobId yokken eski job sızmasın (türetilmiş — effect'te setState yok)
+  return jobId ? job : null
 }
 
 /** İlerleme yüzdesi (0-100). total yoksa 0. */

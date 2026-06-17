@@ -1,0 +1,71 @@
+.dropzone,
+.dropzoneActive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-sunken);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color var(--duration-base) ease, background var(--duration-base) ease;
+}
+.dropzone:hover,
+.dropzoneActive {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+}
+.dropzone:focus-visible,
+.dropzoneActive:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.dropIcon {
+  color: var(--color-text-tertiary);
+}
+.dropText {
+  font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+}
+.dropHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.hiddenInput {
+  display: none;
+}
+
+.error {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+.statusBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-6);
+}
+.processing {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.doneIcon {
+  color: var(--color-success);
+}

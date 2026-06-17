@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card } from '@/components/ui/card'
 import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
+import { SpotifyExport } from './spotify-export'
 import { requireAuth } from '@/lib/auth'
 import { getConnectionStatus as getAppleStatus } from '@/lib/services/apple-music'
 import { createClient } from '@/lib/supabase/server'
@@ -64,12 +65,10 @@ export default async function SettingsPage() {
           <PlatformConnectionsSection platforms={platforms} />
         </section>
 
-        {/* Diğer bölümler — Faz 7/8'de doldurulacak */}
+        {/* Export — Spotify dinleme geçmişi ZIP yükleme (Faz 3) */}
         <Card>
-          <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Export</h2>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)' }}>
-            Spotify dinleme geçmişi ZIP yükleme — Faz 3'te eklendi, ayarlar burada
-          </p>
+          <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600, marginBottom: 'var(--space-3)' }}>Export</h2>
+          <SpotifyExport />
         </Card>
 
         <Card>

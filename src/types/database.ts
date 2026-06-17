@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       export_jobs: {
@@ -104,6 +79,7 @@ export type Database = {
       platform_connections: {
         Row: {
           access_token: string | null
+          apple_reauth_required: boolean
           connected_at: string | null
           export_covers_from: string | null
           export_covers_until: string | null
@@ -112,13 +88,17 @@ export type Database = {
           id: string
           is_active: boolean | null
           last_synced_at: string | null
+          music_user_token: string | null
           platform: string
           refresh_token: string | null
+          storefront: string | null
+          subscription_active: boolean | null
           token_expires: string | null
           user_id: string
         }
         Insert: {
           access_token?: string | null
+          apple_reauth_required?: boolean
           connected_at?: string | null
           export_covers_from?: string | null
           export_covers_until?: string | null
@@ -127,13 +107,17 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_synced_at?: string | null
+          music_user_token?: string | null
           platform: string
           refresh_token?: string | null
+          storefront?: string | null
+          subscription_active?: boolean | null
           token_expires?: string | null
           user_id: string
         }
         Update: {
           access_token?: string | null
+          apple_reauth_required?: boolean
           connected_at?: string | null
           export_covers_from?: string | null
           export_covers_until?: string | null
@@ -142,8 +126,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_synced_at?: string | null
+          music_user_token?: string | null
           platform?: string
           refresh_token?: string | null
+          storefront?: string | null
+          subscription_active?: boolean | null
           token_expires?: string | null
           user_id?: string
         }
@@ -548,9 +535,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },

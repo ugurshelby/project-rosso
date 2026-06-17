@@ -102,3 +102,20 @@ def test_apple_fetch_returns_track_on_success() -> None:
 
     assert result is not None
     assert result["id"] == "tr-001"
+
+
+def test_apple_fetch_returns_none_on_401() -> None:
+    """401 yanıtında hemen None döner, retry yapılmaz."""
+    mock_session = MagicMock()
+    mock_session.get.return_value = _make_response(401, headers={})
+
+    from app.jobs.metadata_enrichment import fetch_apple_track_metadata
+    result = fetch_apple_track_metadata(
+        isrc="USUM71900001",
+        storefront="us",
+        developer_token="invalid-token",
+        session=mock_session,
+    )
+
+    assert result is None
+    assert mock_session.get.call_count == 1  # 401: retry yapılmamalı

@@ -575,12 +575,12 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **Araştırma referansı:** Apple Music Catalog API ISRC desteği. **Kullanıcı oturumu/Apple bağlantısı GEREKTİRMEZ.** Sistem kendi Developer Token'ı ile global kataloğu tarar.
 
-- [ ] **Adım 1:** `0002b_enrichment_cron.sql` -> `tracks` tablosunda `genres TEXT[]` kolonu olduğundan emin ol. pg_cron ile her saat başı (veya Faz 3 export tamamlandığında tetiklenecek şekilde) kuyruğa bir `enrich_metadata` job'u bırak.
-- [ ] **Adım 2:** Python worker'da `metadata_enrichment.py` job'unu oluştur. Veritabanından `isrc IS NOT NULL AND genres IS NULL` olan track'leri bul.
-- [ ] **Adım 3 (Batching & Storefront):** Şarkıları tek tek DEĞİL, ISRC'leri 50'şerli virgülle birleştirerek (`filter[isrc]=ISRC1,ISRC2...`) toplu (batch) sorgula. İlk sorguyu `tr` storefront'unda yap.
-- [ ] **Adım 4 (Fallback & Equivalencies):** 50 ISRC sorgulayıp 45 sonuç alırsan, eksik olan 5 ISRC'yi tespit et ve Apple API'nin `equivalencies` özelliğini kullanarak `us` veya global storefront'ta tekrar sorgula.
-- [ ] **Adım 5 (Rate Limit & Backoff):** Apple Music API 429 Too Many Requests dönerse çökme; **exponential backoff** (artan süreli bekleme) uygula ve retry yap. Bulunan `genreNames` dizilerini `tracks.genres` alanına UPDATE et.
-- [ ] **Adım 6:** Commit: `feat: add ISRC bridge metadata enrichment pipeline via Apple Catalog`
+- [x] **Adım 1:** `0002b_enrichment_cron.sql` → `tracks.genres TEXT[]` mevcut doğrulandı. pg_cron kurulu değil → `metadata_queue_send` RPC ile export tamamlanınca kuyruğa iş bırakılır.
+- [x] **Adım 2:** Python worker'da `metadata_enrichment.py` job'u tamamlandı. `isrc IS NOT NULL AND genres IS NULL` track'ler DB'den alınır.
+- [x] **Adım 3 (Batching & Storefront):** 25'lik ISRC batch'leri (`filter[isrc]=X,Y...`), ilk `tr` storefront.
+- [x] **Adım 4 (Fallback & Equivalencies):** `tr`'de bulunamayanlar `us` storefront + `include=equivalents` ile tekrar sorgulanır.
+- [x] **Adım 5 (Rate Limit & Backoff):** 429 → exponential backoff (5s→10s→20s) + Retry-After header desteği. Bulunan `genreNames` → `tracks.genres` UPDATE.
+- [x] **Adım 6:** Commit: `e0471ba feat: Görev 3.8 — ISRC bridge metadata enrichment pipeline via Apple Catalog`
 
 ### ✅ Faz 3 Doğrulama Kapısı
 

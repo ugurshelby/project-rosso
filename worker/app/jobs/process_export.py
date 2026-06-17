@@ -167,6 +167,13 @@ def process_export(message: dict[str, Any]) -> None:
             {"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()}
         ).eq("id", job_id).execute()
         logger.info("Export tamamlandı: job=%s (%s event)", job_id, total)
+        # Export tamamlandı → metadata enrichment kuyruğuna tetikleme mesajı bırak
+        try:
+            from app.queue import send_metadata_message
+            send_metadata_message({"trigger": "export_complete", "job_id": job_id})
+            logger.info("Metadata enrichment kuyruğa alındı (job=%s)", job_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("Metadata enrichment kuyruğa alınamadı (devam ediliyor)")
 
     except Exception as exc:  # noqa: BLE001
         logger.exception("Export başarısız: job=%s", job_id)

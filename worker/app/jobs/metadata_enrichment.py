@@ -106,3 +106,146 @@ def fetch_apple_track_metadata(
             return None
 
     return None
+
+
+_BATCH_SIZE = 50  # Apple Music filter[isrc] maks. 25 kabul eder pratikte; 25 güvenli
+
+
+def fetch_batch_apple_metadata(
+    isrcs: list[str],
+    storefront: str,
+    developer_token: str,
+    *,
+    session: Any = None,
+) -> dict[str, dict[str, Any]]:
+    """50'lik batch ISRC sorgusu → {isrc: track_data} dict döner.
+
+    Apple Music filter[isrc]=X,Y,Z ile toplu sorgular.
+    Eksik ISRC'ler için `us` storefront'ta equivalencies ile fallback yapar.
+    """
+    import httpx
+
+    http = session or httpx.Client(timeout=30)
+    results: dict[str, dict[str, Any]] = {}
+
+    def _query(sf: str, isrc_list: list[str], include_equivalencies: bool = False) -> dict[str, dict[str, Any]]:
+        """Verilen storefront'ta ISRC listesini sorgula."""
+        batch_results: dict[str, dict[str, Any]] = {}
+        url = f"https://api.music.apple.com/v1/catalog/{sf}/songs"
+        params: dict[str, str] = {"filter[isrc]": ",".join(isrc_list)}
+        if include_equivalencies:
+            params["include"] = "equivalents"
+        headers = {"Authorization": f"Bearer {developer_token}"}
+
+        for attempt in range(1, _APPLE_MAX_RETRIES + 1):
+            try:
+                resp = http.get(url, params=params, headers=headers)
+
+                if resp.status_code == 429:
+                    if attempt >= _APPLE_MAX_RETRIES:
+                        logger.error("Apple Music 429 — batch sorgu maks. deneme aşıldı")
+                        return batch_results
+                    retry_after = resp.headers.get("Retry-After")
+                    if retry_after:
+                        try:
+                            time.sleep(float(retry_after))
+                        except ValueError:
+                            _apple_backoff_sleep(attempt)
+                    else:
+                        _apple_backoff_sleep(attempt)
+                    continue
+
+                if resp.status_code == 401:
+                    logger.error("Apple Music 401 — developer token geçersiz")
+                    return batch_results
+
+                resp.raise_for_status()
+                data = resp.json()
+                for track in data.get("data", []):
+                    attrs = track.get("attributes", {})
+                    isrc_val = attrs.get("isrc")
+                    if isrc_val:
+                        batch_results[isrc_val] = track
+                return batch_results
+
+            except Exception:  # noqa: BLE001
+                logger.exception("Apple Music batch fetch hatası")
+                return batch_results
+
+        return batch_results
+
+    # İlk geçiş: `tr` storefront
+    primary = _query(storefront, isrcs)
+    results.update(primary)
+
+    # Fallback: bulunamayan ISRC'ler için `us` storefront + equivalencies
+    missing = [i for i in isrcs if i not in results]
+    if missing:
+        fallback = _query("us", missing, include_equivalencies=True)
+        results.update(fallback)
+
+    return results
+
+
+def run_metadata_enrichment(*, developer_token: str, storefront: str = "tr") -> dict[str, int]:
+    """DB'den genres=NULL track'leri al, Apple API'den tür bilgisi çek, güncelle.
+
+    Döner: {"found": int, "updated": int, "missing": int}
+    """
+    from app.db import get_client
+
+    client = get_client()
+
+    # genres NULL olan ISRC'li track'leri al (1000 limit — her çalıştırmada batch)
+    res = (
+        client.table("tracks")
+        .select("id, isrc")
+        .not_.is_("isrc", "null")
+        .is_("genres", "null")
+        .limit(1000)
+        .execute()
+    )
+    tracks = res.data or []
+
+    if not tracks:
+        logger.info("Metadata enrichment: tüm track'ler güncel")
+        return {"found": 0, "updated": 0, "missing": 0}
+
+    logger.info("Metadata enrichment: %d track işlenecek", len(tracks))
+
+    # ISRC → track_id eşleme
+    isrc_to_id: dict[str, str] = {t["isrc"]: t["id"] for t in tracks}
+    isrc_list = list(isrc_to_id.keys())
+
+    updated = 0
+    missing = 0
+
+    # 25'lik batch'ler halinde sorgula (Apple'ın güvenli limiti)
+    for i in range(0, len(isrc_list), 25):
+        batch_isrcs = isrc_list[i : i + 25]
+        apple_data = fetch_batch_apple_metadata(
+            batch_isrcs, storefront, developer_token
+        )
+
+        for isrc, track_data in apple_data.items():
+            genres = track_data.get("attributes", {}).get("genreNames", [])
+            if genres and isrc in isrc_to_id:
+                try:
+                    client.table("tracks").update({"genres": genres}).eq(
+                        "id", isrc_to_id[isrc]
+                    ).execute()
+                    updated += 1
+                except Exception:  # noqa: BLE001
+                    logger.exception("Track genre güncelleme hatası: isrc=%s", isrc)
+
+        missing += len(batch_isrcs) - len(apple_data)
+        # Batch arası kısa throttle (Apple rate-limit önleme)
+        if i + 25 < len(isrc_list):
+            time.sleep(0.5)
+
+    logger.info(
+        "Metadata enrichment tamamlandı: updated=%d missing=%d",
+        updated,
+        missing,
+    )
+    return {"found": len(tracks), "updated": updated, "missing": missing}

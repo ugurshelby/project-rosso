@@ -45,19 +45,19 @@ Zaman serisi `play_events` şimdilik **düz Postgres + index + materialized view
 
 Bu kurallar `CLAUDE.md`, `docs/architecture.md`, `docs/design-rules.md`, `docs/design.md` + `docs/Developer-docs/`* belgelerinden türetilmiştir ve **pazarlık konusu değildir**:
 
-- [ ] **Mimari önce, kod sonra** — her faz başında "Mimari Kararlar" bölümü okunmadan kod yazılmaz.
-- [ ] **TypeScript strict, `any` yasak** — her tip tanımlanır; `unknown` + daraltma kullanılır.
-- [ ] **Supabase erişimi sadece `src/lib/supabase/` helper'larından** — bileşenlerde doğrudan `createClient` çağrısı yasak.
-- [ ] **Servis izolasyonu** — bir platform servisi (Spotify/Apple/YT) çökerse diğerleri ve çekirdek sistem etkilenmez (try/catch + graceful degradation).
-- [ ] **RLS her zaman açık** — yeni tablo eklenince RLS politikası aynı migration'da yazılır.
-- [ ] `**ip_addr` hiçbir tabloya, log'a, hata mesajına yazılmaz.** `identity.json` işlenir ve **silinir**.
-- [ ] **Service role key sadece server-side** — client bundle'ında asla görünmez (Faz 8'de otomatik test ile doğrulanır).
-- [ ] **Her API çağrısı try/catch + Zod input validation** ile sarılır.
-- [ ] **Frontend: `docs/design-rules.md` anayasa (1. öncelik), `docs/design.md` uygulama kılavuzu (2. öncelik).** Çatışmada design-rules kazanır.
-- [ ] `**design-components/` hazır elementleri** gerekli yerlerde **doğrudan** kullanılır.
-- [ ] **Commit sık ve küçük** — her tamamlanan adımdan sonra. Commit mesajı sonu:
+- [x] **Mimari önce, kod sonra** — her faz başında "Mimari Kararlar" bölümü okunmadan kod yazılmaz.
+- [x] **TypeScript strict, `any` yasak** — her tip tanımlanır; `unknown` + daraltma kullanılır.
+- [x] **Supabase erişimi sadece `src/lib/supabase/` helper'larından** — bileşenlerde doğrudan `createClient` çağrısı yasak.
+- [x] **Servis izolasyonu** — bir platform servisi (Spotify/Apple/YT) çökerse diğerleri ve çekirdek sistem etkilenmez (try/catch + graceful degradation).
+- [x] **RLS her zaman açık** — yeni tablo eklenince RLS politikası aynı migration'da yazılır.
+- [x] `**ip_addr` hiçbir tabloya, log'a, hata mesajına yazılmaz.** `identity.json` işlenir ve **silinir**.
+- [x] **Service role key sadece server-side** — client bundle'ında asla görünmez (Faz 8'de otomatik test ile doğrulanır).
+- [x] **Her API çağrısı try/catch + Zod input validation** ile sarılır.
+- [x] **Frontend: `docs/design-rules.md` anayasa (1. öncelik), `docs/design.md` uygulama kılavuzu (2. öncelik).** Çatışmada design-rules kazanır.
+- [x] `**design-components/` hazır elementleri** gerekli yerlerde **doğrudan** kullanılır.
+- [x] **Commit sık ve küçük** — her tamamlanan adımdan sonra. Commit mesajı sonu:
   `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
-- [ ] **Her faz sonunda Doğrulama Kapısı** geçilmeden ilerlenmez.
+- [x] **Her faz sonunda Doğrulama Kapısı** geçilmeden ilerlenmez.
 
 ---
 
@@ -729,29 +729,29 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/lib/crypto/token-cipher.ts` · Test: `token-cipher.test.ts`
 
-- [ ] **Adım 1 (test):** `encrypt`/`decrypt` round-trip; aynı plaintext farklı IV → farklı ciphertext; yanlış key → hata.
-- [ ] **Adım 2:** Fail ettir.
-- [ ] **Adım 3:** Node `crypto` AES-256-GCM implement; key env'den (`server-only`). Tüm platform token yazımları bundan geçer.
-- [ ] **Adım 4:** Testler geçsin.
-- [ ] **Adım 5:** Commit: `feat: add AES-256-GCM token cipher`
+- [x] **Adım 1 (test):** `encrypt`/`decrypt` round-trip; aynı plaintext farklı IV → farklı ciphertext; yanlış key → hata.
+- [x] **Adım 2:** Fail ettir.
+- [x] **Adım 3:** Node `crypto` AES-256-GCM implement; key env'den (`server-only`). Tüm platform token yazımları bundan geçer.
+- [x] **Adım 4:** Testler geçsin.
+- [x] **Adım 5:** Commit: `feat: add AES-256-GCM token cipher`
 
 ### Görev 5.2 — Apple JWT üretimi (TS ve Python)
 
 **Files:** Create: `src/lib/services/apple-music/jwt.ts`, `worker/services/apple_jwt.py`, `src/app/api/apple-music/token/route.ts`
 
-- [ ] **Adım 1:** ES256 imzalı JWT. **Stateless — `.p8` key ile anlık imzalanır.**
-- [ ] **Adım 2:** Hem Next.js ortamında (`jose` ile) hem de **Python Worker ortamında** (`PyJWT` ile) bu private key'i okuyup stateless token üretecek util fonksiyonları yaz (Python'daki ISRC enrichment pipeline'ının API'ye erişebilmesi için şart).
-- [ ] **Adım 3:** Commit: `feat: add stateless Apple Music JWT generators in TS and Python`
+- [x] **Adım 1:** ES256 imzalı JWT. **Stateless — `.p8` key ile anlık imzalanır.**
+- [x] **Adım 2:** Hem Next.js ortamında (`jose` ile) hem de **Python Worker ortamında** (`PyJWT` ile) bu private key'i okuyup stateless token üretecek util fonksiyonları yaz (Python'daki ISRC enrichment pipeline'ının API'ye erişebilmesi için şart).
+- [x] **Adım 3:** Commit: `feat: add stateless Apple Music JWT generators in TS and Python`
 
 ### Görev 5.3 — Apple Music servisi + sync
 
 **Files:** Create: `src/lib/services/apple-music/index.ts`, `src/app/api/apple-music/connect/route.ts` + test
 
-- [ ] **Adım 1:** Hafif çağrılar (`getRecentPlayed`, `searchCatalog`, `createPlaylist`, küçük `getPlaylistTracks`) Apple servis TS'te. musicUserToken şifreli saklanır.
-- [ ] **Adım 2:** **Subscription guard (limits §7):** bağlanırken `/v1/me/subscription` kontrol; abone değilse `APPLE_MUSIC_NO_SUBSCRIPTION` → library/sync kapalı, net mesaj. Recent played → `play_events` normalize (source=`api_realtime`).
-- [ ] **Adım 3:** **⚠️ Büyük kütüphane taraması worker'da (apple-critical §4):** `getAllLibrarySongs`/büyük `getAllPlaylistTracks` (15k+ şarkı, 150+ sayfa + sleep) **Edge/route'ta timeout'a düşer** → bu işler **Python worker'a kuyruğa alınır** (Faz 3 worker). Pagination: `next` takibi (limit=100). **Storefront fallback (limits §11):** ISRC ile önce `catalog/tr`, yoksa `catalog/us` + `include=equivalents`. **Katalog dışı (limits §3):** geçersiz ID sessizce ignore → response'taki **gerçek track count'u** kontrol et.
-- [ ] **Adım 4:** **401 handling (apple-critical §2):** 401 → `apple_reauth_required` flag (refresh akışı YOK; kullanıcı yeniden giriş yapmalı). Her çağrı try/catch + 429 backoff; hata izole.
-- [ ] **Adım 5:** Commit: `feat: add Apple Music service with subscription guard and worker-offloaded library scan`
+- [x] **Adım 1:** Hafif çağrılar (`getRecentPlayed`, `searchCatalog`, `createPlaylist`, küçük `getPlaylistTracks`) Apple servis TS'te. musicUserToken şifreli saklanır.
+- [x] **Adım 2:** **Subscription guard (limits §7):** bağlanırken `/v1/me/subscription` kontrol; abone değilse `APPLE_MUSIC_NO_SUBSCRIPTION` → library/sync kapalı, net mesaj. Recent played → `play_events` normalize (source=`api_realtime`).
+- [x] **Adım 3:** **⚠️ Büyük kütüphane taraması worker'da (apple-critical §4):** `getAllLibrarySongs`/büyük `getAllPlaylistTracks` (15k+ şarkı, 150+ sayfa + sleep) **Edge/route'ta timeout'a düşer** → bu işler **Python worker'a kuyruğa alınır** (Faz 3 worker). Pagination: `next` takibi (limit=100). **Storefront fallback (limits §11):** ISRC ile önce `catalog/tr`, yoksa `catalog/us` + `include=equivalents`. **Katalog dışı (limits §3):** geçersiz ID sessizce ignore → response'taki **gerçek track count'u** kontrol et.
+- [x] **Adım 4:** **401 handling (apple-critical §2):** 401 → `apple_reauth_required` flag (refresh akışı YOK; kullanıcı yeniden giriş yapmalı). Her çağrı try/catch + 429 backoff; hata izole.
+- [x] **Adım 5:** Commit: `feat: add Apple Music service with subscription guard and worker-offloaded library scan`
 
 ### Görev 5.4 — YT Music servisi (Python worker)
 
@@ -759,28 +759,28 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **⚠️ ytmusicapi Python — worker'da koşar (yt-critical §1), Edge'de DEĞİL.**
 
-- [ ] **Adım 1:** Worker'da `ytmusicapi` wrapper. **OAuth (limits §14 — Browser Auth değil; Client ID+Secret; token şifreli).** TS `client.ts` worker'a HTTP atar. **Health check**: worker/YT down → `{available:false}`, exception yok.
-- [ ] **Adım 2:** `get_playlists`, `get_library` (limit büyük, limits §12), `get_history`, `search_song`, `create_playlist` (privacy=PRIVATE, limits §16), `add_playlist_items(duplicates=False)` (limits §13), `get_all_playlist_tracks` → `get_playlist(id, limit=None)`. **Throttle: istekler arası sleep + HTTP 429 exponential backoff** (yt-critical §2 — formül-tabanlı quota DEĞİL). Down → UI "YT Music geçici kullanılamıyor".
-- [ ] **Adım 3:** **Track seçimi (limits §10, §11):** ISRC yok → title+artist → `videoType` `ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC` + duration ±10sn. `select_best_result()` saf fonksiyon + test.
-- [ ] **Adım 4:** Test: worker/YT down'da graceful; `select_best_result` ATV'yi UGC'ye tercih eder; 429'da backoff.
-- [ ] **Adım 5:** Commit: `feat: add YT Music service in python worker with OAuth and 429 backoff`
+- [x] **Adım 1:** Worker'da `ytmusicapi` wrapper. **OAuth (limits §14 — Browser Auth değil; Client ID+Secret; token şifreli).** TS `client.ts` worker'a HTTP atar. **Health check**: worker/YT down → `{available:false}`, exception yok.
+- [x] **Adım 2:** `get_playlists`, `get_library` (limit büyük, limits §12), `get_history`, `search_song`, `create_playlist` (privacy=PRIVATE, limits §16), `add_playlist_items(duplicates=False)` (limits §13), `get_all_playlist_tracks` → `get_playlist(id, limit=None)`. **Throttle: istekler arası sleep + HTTP 429 exponential backoff** (yt-critical §2 — formül-tabanlı quota DEĞİL). Down → UI "YT Music geçici kullanılamıyor".
+- [x] **Adım 3:** **Track seçimi (limits §10, §11):** ISRC yok → title+artist → `videoType` `ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC` + duration ±10sn. `select_best_result()` saf fonksiyon + test.
+- [x] **Adım 4:** Test: worker/YT down'da graceful; `select_best_result` ATV'yi UGC'ye tercih eder; 429'da backoff.
+- [x] **Adım 5:** Commit: `feat: add YT Music service in python worker with OAuth and 429 backoff`
 
 ### Görev 5.5 — Settings: platform bağlantıları UI
 
 **Files:** Modify: `src/app/(dashboard)/settings/page.tsx` · Create: `src/components/settings/platform-connection-card.tsx`
 
-- [ ] **Adım 1:** design.md §8 connection badge: bağlı (platform rengi nokta + son sync), bağlı değil (muted + amber "Bağlan"). `design-components/subscription-plan-card.html` yapısı bağlantı kartı için (renk/font uyarlanmış).
-- [ ] **Adım 2:** Bağlan/Kes aksiyonları; kesince token derhal temizlenir.
-- [ ] **Adım 3:** Commit: `feat: add platform connections settings UI`
+- [x] **Adım 1:** design.md §8 connection badge: bağlı (platform rengi nokta + son sync), bağlı değil (muted + amber "Bağlan"). `design-components/subscription-plan-card.html` yapısı bağlantı kartı için (renk/font uyarlanmış).
+- [x] **Adım 2:** Bağlan/Kes aksiyonları; kesince token derhal temizlenir.
+- [x] **Adım 3:** Commit: `feat: add platform connections settings UI`
 
 ### Görev 5.6 — Token yenileme
 
 **Files:** Create: `src/lib/services/token-refresh.ts` + test
 
-- [ ] **Adım 1:** Spotify/YT **refresh-token akışı** (bunlarda var): expiry'ye yakınsa refresh, şifreli güncelle. **Apple JWT burada YOK** — stateless, anlık imzalanır (Görev 5.2).
-- [ ] **Adım 2:** **Apple musicUserToken refresh akışı YOK (apple-critical §2):** 401 → `apple_reauth_required` flag; kullanıcı yeniden giriş yapana kadar Apple işleri atlanır (background sessizce başarısız olmaz, bildirilir).
-- [ ] **Adım 3:** Test: Spotify/YT expire yakınken refresh tetikleniyor; Apple 401 → flag + bildirim.
-- [ ] **Adım 4:** Commit: `feat: add token refresh (Spotify/YT) and Apple re-auth flag`
+- [x] **Adım 1:** Spotify/YT **refresh-token akışı** (bunlarda var): expiry'ye yakınsa refresh, şifreli güncelle. **Apple JWT burada YOK** — stateless, anlık imzalanır (Görev 5.2).
+- [x] **Adım 2:** **Apple musicUserToken refresh akışı YOK (apple-critical §2):** 401 → `apple_reauth_required` flag; kullanıcı yeniden giriş yapana kadar Apple işleri atlanır (background sessizce başarısız olmaz, bildirilir).
+- [x] **Adım 3:** Test: Spotify/YT expire yakınken refresh tetikleniyor; Apple 401 → flag + bildirim.
+- [x] **Adım 4:** Commit: `feat: add token refresh (Spotify/YT) and Apple re-auth flag`
 
 ### Görev 5.7 — YT Music throttle & sync kuralı sınırı (düzeltildi — yt-critical §2, apple-critical §5)
 
@@ -788,10 +788,10 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **⚠️ Formül-tabanlı `yt_quota_usage` tracker KALDIRILDI.** `ytmusicapi` resmi Data API kotasına tabi değil (yt-critical §2). Onun yerine 429 backoff + throttle + snowball önleme.
 
-- [ ] **Adım 1:** `yt_throttle.py`: istekler arası makul `sleep` + **HTTP 429 exponential backoff** (429 → bekle, tekrar dene; ardışık 429'da süreyi artır). Resmi unit hesabı **yok**.
-- [ ] **Adım 2 (snowball önleme — apple-critical §5):** `0003a_sync_rule_limit.sql` + uygulama kuralı: **kullanıcı başına maks. aktif sync kuralı sınırı** (örn. 10). Gece sync bu sınırla işler; kuyruk sonsuza birikmez. Sync kuralı eklerken limit aşılırsa kullanıcı uyarılır.
-- [ ] **Adım 3 (test):** ardışık 429'da backoff süresi artıyor; aktif sync kuralı limiti aşılınca yeni kural reddediliyor.
-- [ ] **Adım 4:** Commit: `feat: add YT throttle/backoff and active sync-rule limit`
+- [x] **Adım 1:** `yt_throttle.py`: istekler arası makul `sleep` + **HTTP 429 exponential backoff** (429 → bekle, tekrar dene; ardışık 429'da süreyi artır). Resmi unit hesabı **yok**.
+- [x] **Adım 2 (snowball önleme — apple-critical §5):** `0003a_sync_rule_limit.sql` + uygulama kuralı: **kullanıcı başına maks. aktif sync kuralı sınırı** (örn. 10). Gece sync bu sınırla işler; kuyruk sonsuza birikmez. Sync kuralı eklerken limit aşılırsa kullanıcı uyarılır.
+- [x] **Adım 3 (test):** ardışık 429'da backoff süresi artıyor; aktif sync kuralı limiti aşılınca yeni kural reddediliyor.
+- [x] **Adım 4:** Commit: `feat: add YT throttle/backoff and active sync-rule limit`
 
 ### ✅ Faz 5 Doğrulama Kapısı — GEÇİLDİ (2026-06-17)
 

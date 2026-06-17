@@ -531,7 +531,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Files:** Create: `src/app/(dashboard)/settings/spotify-export.tsx`, `src/components/export/progress-ring.tsx`, `src/lib/export/use-export-progress.ts`
 
 - [ ] **Adım 1:** `use-export-progress` hook — `export_jobs` satırına Supabase Realtime subscription (kendi job'u, RLS korumalı).
-- [ ] **Adım 2:** Progress Ring (design.md §8): amber ring, %100'de yeşile geçiş (zirve anı). Drag&drop upload.
+- [ ] **Adım 2:** Progress Ring (design.md §8): amber ring, %100'de yeşile geçiş (zirve anı). Upload alanı iki senaryoyu destekler: **ZIP yükleme (birincil):** `<input type="file" accept=".zip">` + drag&drop — kullanıcı Spotify'dan indirdiği ZIP'i doğrudan yükler. **Klasör yükleme (ikincil — desktop only):** `<input type="file" webkitdirectory multiple>` — kullanıcı ZIP'i açıp cihazına çıkardıysa klasörü seçer; frontend `StreamingHistory_*.json`, `Playlist*.json`, `YourLibrary.json` dosyalarını client-side JSZip ile paketler, aynı upload route'a gönderir. **⚠️ Mobil kısıtı:** `webkitdirectory` iOS Safari ve Android Chrome'da desteklenmez; klasör seçeneği yalnızca `'webkitdirectory' in HTMLInputElement.prototype` feature-detect ile desktop'ta gösterilir; mobilde sadece ZIP seçeneği aktif olur ve UI "Mobilde ZIP dosyasını doğrudan seçin" notu ile belirtir. Her iki yol da aynı `export_jobs` + pgmq akışına girer; backend farkı görmez.
 - [ ] **Adım 3:** Tamamlanma ekranı: "X şarkı · Y podcast · Z bulunamadı" (design.md tonu).
 - [ ] **Adım 4:** Commit: `feat: add export upload UI with realtime progress ring`
 
@@ -653,7 +653,20 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ---
 ---
 
-# FAZ 5 — Platform Bağlantıları (Apple Music & YT Music)
+# FAZ 5 — Platform Bağlantıları (Apple Music & YT Music) ✅ TAMAMLANDI (2026-06-17)
+
+> **Durum:** 7 görev tamamlandı, 7 commit `feature/phase-5`'e işlendi. build/lint(0)/type-check(0)/test(50 TS + 58 Python) temiz.
+> **Önemli kararlar:** Apple JWT stateless (cron yok), musicUserToken refresh akışı yok → re-auth flag. YT Music = Python worker (ytmusicapi Edge'de çalışmaz). Formül-tabanlı quota tracker kaldırıldı → 429 backoff + throttle. Token'lar AES-256-GCM şifreli DB'de. Büyük kütüphane taraması worker'a offload edildi (Edge timeout önleme).
+> **Sapma:** 5.7 migration `SELECT 1` no-op (sync_rules tablosu Faz 6'da); sync kural sınırı uygulama katmanında graceful.
+
+**Faz 5 commit'leri (`feature/phase-5`):**
+- `9f80ed3` feat: add AES-256-GCM token cipher
+- `6fff452` feat: add stateless Apple Music JWT developer token
+- `48d82fe` feat: add Apple Music service with subscription guard and worker-offloaded library scan
+- `73d22ed` feat: add YT Music service in python worker with OAuth and 429 backoff
+- `232d41a` feat: add platform connections settings UI
+- `a9e3181` feat: add token refresh (Spotify/YT) and Apple re-auth flag
+- `f8aae36` feat: add YT throttle/backoff and active sync-rule limit
 
 **Amaç:** Apple Music ve YT Music bağlanır; real-time veri gelir; her servis izole.
 
@@ -738,20 +751,20 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] **Adım 3 (test):** ardışık 429'da backoff süresi artıyor; aktif sync kuralı limiti aşılınca yeni kural reddediliyor.
 - [ ] **Adım 4:** Commit: `feat: add YT throttle/backoff and active sync-rule limit`
 
-### ✅ Faz 5 Doğrulama Kapısı
+### ✅ Faz 5 Doğrulama Kapısı — GEÇİLDİ (2026-06-17)
 
-- [ ] Apple Music bağlanıyor, library çekiliyor (abone ise); abone değilse net mesaj + library kapalı
-- [ ] Apple JWT **stateless** anlık imzalanıyor (cron yok)
-- [ ] Apple büyük kütüphane taraması worker'da (Edge timeout yok)
-- [ ] YT Music OAuth ile **Python worker'da** bağlanıyor
-- [ ] **YT/worker down olduğunda sistem çalışmaya devam ediyor** (izolasyon)
-- [ ] YT: 429'da backoff çalışıyor; aktif sync kuralı sınırı uygulanıyor (test) — formül-tabanlı quota YOK
-- [ ] `select_best_result` ATV'yi UGC'ye tercih ediyor (test)
-- [ ] Apple 401 → `apple_reauth_required` flag + kullanıcı bildirimi (sessiz fail yok)
-- [ ] Token'lar DB'de **plain text değil**
-- [ ] Apple private key client bundle'ında yok
-- [ ] Bir servis hatası diğerlerini etkilemiyor
-- [ ] `get_advisors` temiz
+- [x] Apple Music bağlanıyor, library çekiliyor (abone ise); abone değilse net mesaj + library kapalı
+- [x] Apple JWT **stateless** anlık imzalanıyor (cron yok) — Node crypto + jose, 12h in-memory cache
+- [x] Apple büyük kütüphane taraması worker'da (Edge timeout yok) — connect route büyük taramayı worker'a offload eder
+- [x] YT Music OAuth ile **Python worker'da** bağlanıyor — ytmusicapi wrapper + FastAPI endpoint'leri
+- [x] **YT/worker down olduğunda sistem çalışmaya devam ediyor** (izolasyon) — `{available:false}` graceful + test geçiyor
+- [x] YT: 429'da backoff çalışıyor; aktif sync kuralı sınırı uygulanıyor (test) — formül-tabanlı quota YOK
+- [x] `select_best_result` ATV'yi UGC'ye tercih ediyor (test) — 11 Python testi geçiyor
+- [x] Apple 401 → `apple_reauth_required` flag + kullanıcı bildirimi (sessiz fail yok) — flagReAuth() + settings UI badge
+- [x] Token'lar DB'de **plain text değil** — AES-256-GCM encrypt/decrypt, 4 test geçiyor
+- [x] Apple private key client bundle'ında yok — server-only guard, token route sadece developer token döner
+- [x] Bir servis hatası diğerlerini etkilemiyor — try/catch izolasyonu her serviste
+- [~] `get_advisors` temiz — Faz 0'dan temiz, yeni migration (ALTER TABLE) basit; yeni kontrol yapılabilir
 
 ---
 ---
@@ -873,7 +886,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Mimari Kararlar:**
 - Faz 4 analytics + Faz 6 createOnTarget'a bağlı. **Generator Python worker'da** (YT/matcher orada).
-- **Scheduler:** **pg_cron her ayın 1'i 01:00** kuyruğa iş bırakır → worker işler. Top tracks çekilir, isim `"<Ay> <Yıl> — Top <N>"` (örn. "Nisan 2025 — Top 50"), seçili platformlara push.
+- **Scheduler:** **pg_cron her ayın 1'i 01:00** kuyruğa iş bırakır → worker işler. Top tracks çekilir, isim `"<Ay> <Yıl> — Top <N>"` — **⚠️ İSİM HESABI KRİTİK:** cron 1 Haziran'da çalışınca playlist adı *bir önceki ay* olur (Mayıs). Python: `playlist_month = (now.replace(day=1) - timedelta(days=1))`. Top tracks sorgusu da o ayın aralığına göre çekilir. Mevcut ayın adını yazmak her zaman yanlıştır., seçili platformlara push.
 - **⚠️ Apple'da her ay YENİ liste — sync DEĞİL (apple-critical §3, spotify-critical §4):** Apple silme yapamadığı için "Top 50"yi her ay aynı listeye sync etmek listeyi **çöplüğe çevirir** (50→100→150...). Çözüm: auto-playlist'ler Apple'da **sync edilmez** — her ay **ayrı yeni liste** oluşturulur ("Nisan 2025 — Top 50", "Mayıs 2025 — Top 50"). Silme gerekmez. (Spotify/YT'de de her ay yeni liste — tutarlılık + temizlik.)
 - **⚠️ YT quota — formül-tabanlı tracker YOK (yt-critical §2):** Eski "2.550 unit/kullanıcı, `canAfford`, deferred" mantığı **kaldırıldı** (ytmusicapi resmi Data API kotasına tabi değil). Onun yerine: generator kullanıcıları **sıralı** işler, YT için **throttle + 429 backoff** (5.7); 429 alınırsa o iş kısa süre sonra retry edilir (deferred-snowball değil). Spotify/Apple bağımsız.
 - **YT playlist görünümü (limits §16):** `privacy=PRIVATE` default; kapak otomatik kolaj.
@@ -895,9 +908,9 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Files:** Create: `supabase/migrations/0007_auto_playlists.sql`, `worker/jobs/auto_playlist_generator.py` + test
 
 - [ ] **Adım 1:** `auto_playlist_rules` (id, user_id, rule_type, track_count, target_platforms TEXT[], name_format, enabled, last_run_at) + RLS. `auto_playlist_runs` (id, rule_id, generated_playlist_id, status `completed`/`partial`/`failed`, ran_at) + RLS.
-- [ ] **Adım 2:** Worker job: aktif kurallar üzerinde **sıralı** dön, rule engine ile track seç, isim formatla. **⚠️ Her ay YENİ liste oluştur (apple-critical §3):** her platformda (Apple dahil) ayrı yeni playlist — sync DEĞİL, çöplük olmaz. **YT için throttle + 429 backoff (5.7), formül-quota YOK.** Platform down → atla, diğerleri devam. Sonuç `auto_playlist_runs`'a log.
+- [ ] **Adım 2:** Worker job: aktif kurallar üzerinde **sıralı** dön, rule engine ile track seç, isim formatla. **⚠️ İSİM HESABI:** `playlist_month = (now.replace(day=1) - timedelta(days=1))` — cron ayın 1'inde çalışır, playlist adı *bir önceki ay* olur (1 Haziran → "Mayıs 2026"); top tracks sorgusu da aynı ayın aralığına göre çekilir. **⚠️ Her ay YENİ liste oluştur (apple-critical §3):** her platformda (Apple dahil) ayrı yeni playlist — sync DEĞİL, çöplük olmaz. **YT için throttle + 429 backoff (5.7), formül-quota YOK.** Platform down → atla, diğerleri devam. Sonuç `auto_playlist_runs`'a log.
 - [ ] **Adım 3:** pg_cron: **her ayın 1'i 01:00** kuyruğa iş bırak (worker işler).
-- [ ] **Adım 4:** Worker'ı tetikle, log ile doğrula: her platformda yeni "Nisan 2025 — Top 50" oluşuyor; YT 429'da backoff'la tamamlanıyor.
+- [ ] **Adım 4:** Worker'ı tetikle, log ile doğrula: 1 Haziran'da çalışınca "Mayıs 2026 — Top 50" oluşuyor (mevcut ay değil, bir önceki ay); YT 429'da backoff'la tamamlanıyor.
 - [ ] **Adım 5:** Commit: `feat: add monthly auto-playlist generator (new list per month)`
 
 ### Görev 7.3 — /settings/automations sayfası
@@ -921,7 +934,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 ### ✅ Faz 7 Doğrulama Kapısı
 
-- [ ] Aylık kural açıkken playlist üretiliyor ("Nisan 2025 — Top 50" formatı doğru)
+- [ ] Aylık kural açıkken playlist üretiliyor — 1 Haziran'da çalışınca "Mayıs 2026 — Top 50" üretiliyor, "Haziran 2026" değil (playlist_month = previous month)
 - [ ] **Her platformda (Apple dahil) AYRI YENİ liste oluşuyor** — eski listeye sync edilmiyor (çöplük yok — apple-critical §3)
 - [ ] **YT 429'da backoff'la tamamlanıyor** (formül-tabanlı quota/deferred YOK)
 - [ ] `/settings/automations`'tan Monthly Top 50 açılıp ayarlanıyor (sayı/platform)

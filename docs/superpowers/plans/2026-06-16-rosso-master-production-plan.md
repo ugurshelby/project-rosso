@@ -374,7 +374,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ---
 ---
 
-# FAZ 2.5 — Landing / Public Sayfalar
+# FAZ 2.5 — Landing / Public Sayfalar ✅ TAMAMLANDI (2026-06-17)
 
 **Amaç:** Pazarlama landing (`/`) + `/pricing` + `/blog`. Dashboard'dan tamamen bağımsız, public. Buradan login/register'a yönlendirme.
 
@@ -389,44 +389,48 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/app/(marketing)/layout.tsx`, `src/app/(marketing)/page.tsx`, `src/components/marketing/{hero,feature-grid,cta-band,marketing-nav,marketing-footer}.tsx` · Modify/Delete: `src/app/page.tsx`
 
-- [ ] **Adım 1:** Boilerplate `src/app/page.tsx`'i kaldır; kök `/` → `(marketing)/page.tsx`'e taşı.
-- [ ] **Adım 2:** Marketing nav (logo + Pricing/Blog linkleri + "Giriş yap" ghost + "Ücretsiz başla" amber primary). Sadece bu sayfada amber CTA (sayfa başına 1-2 kuralı).
-- [ ] **Adım 3:** Hero: tek net başlık ("Müzik geçmişini tek yere taşı" benzeri), tek amber CTA → `/register`. design-rules Halo + Netlik. Stok fotoğraf yok (design-rules §3).
-- [ ] **Adım 4:** Feature grid: 3 ana özellik (Taşı / Recap & Taste / Otomatik playlist) — kart yapısı design.md `.card`.
-- [ ] **Adım 5:** CTA band + footer (Pricing/Blog/Privacy linkleri).
-- [ ] **Adım 6:** Commit: `feat: add marketing landing page with hero and features`
+- [x] **Adım 1:** Boilerplate `src/app/page.tsx`'i kaldır; kök `/` → `(marketing)/page.tsx`'e taşı.
+- [x] **Adım 2:** Marketing nav (logo + Pricing/Blog linkleri + "Giriş yap" ghost + "Ücretsiz başla" amber primary). Sadece bu sayfada amber CTA (sayfa başına 1-2 kuralı).
+- [x] **Adım 3:** Hero: tek net başlık ("Müzik geçmişini tek yere taşı" benzeri), tek amber CTA → `/register`. design-rules Halo + Netlik. Stok fotoğraf yok (design-rules §3).
+- [x] **Adım 4:** Feature grid: 3 ana özellik (Taşı / Recap & Taste / Otomatik playlist) — kart yapısı design.md `.card`.
+- [x] **Adım 5:** CTA band + footer (Pricing/Blog/Privacy linkleri).
+- [x] **Adım 6:** Commit: `feat: add marketing landing page with hero and features`
 
 ### Görev 2.5b — Pricing sayfası
 
 **Files:** Create: `src/app/(marketing)/pricing/page.tsx`, `src/components/marketing/pricing-card.tsx`
 
-- [ ] **Adım 1:** Pricing kartları — `design-components/subscription-plan-card.html` yapısı **birebir** (renk/font Rosso token'larına uyarlanmış, radius/gölge/layout korunmuş).
-- [ ] **Adım 2:** Plan içerikleri placeholder ama gerçekçi (örn. Free / Pro). Her kartta tek CTA → `/register`.
-- [ ] **Adım 3:** Commit: `feat: add pricing page`
+- [x] **Adım 1:** Pricing kartları — `design-components/subscription-plan-card.html` yapısı **birebir** (renk/font Rosso token'larına uyarlanmış, radius/gölge/layout korunmuş).
+- [x] **Adım 2:** Plan içerikleri placeholder ama gerçekçi (örn. Free / Pro). Her kartta tek CTA → `/register`.
+- [x] **Adım 3:** Commit: `feat: add pricing page`
 
 ### Görev 2.5c — Blog (liste + statik)
 
 **Files:** Create: `src/app/(marketing)/blog/page.tsx`, `src/app/(marketing)/blog/[slug]/page.tsx`
 
-- [ ] **Adım 1:** Blog liste + yazı detay rotası. İçerik kaynağı: şimdilik basit statik dizi/MDX (gerçekçi 2-3 örnek post). Arşiv-indeksi estetiği (design-rules §2 — temiz tipografi, net çizgiler).
-- [ ] **Adım 2:** Commit: `feat: add blog list and post pages`
+- [x] **Adım 1:** Blog liste + yazı detay rotası. İçerik kaynağı: şimdilik basit statik dizi/MDX (gerçekçi 2-3 örnek post). Arşiv-indeksi estetiği (design-rules §2 — temiz tipografi, net çizgiler).
+- [x] **Adım 2:** Commit: `feat: add blog list and post pages`
 
 ### Görev 2.5d — Middleware: public/protected ayrımı doğrulama
 
 **Files:** Verify: `src/lib/supabase/middleware.ts`
 
-- [ ] **Adım 1:** `(marketing)` rotalarının protected listede **olmadığını** doğrula (`/`, `/pricing`, `/blog` public). Giriş yapmış kullanıcı landing'e gelebilir (zorla redirect yok — sadece `/login`→`/dashboard` mevcut kuralı kalır).
-- [ ] **Adım 2:** Test: oturumsuz kullanıcı `/`, `/pricing`, `/blog` görebiliyor; `/dashboard` engelleniyor.
-- [ ] **Adım 3:** Commit: `test: verify public/protected route separation`
+- [x] **Adım 1:** `(marketing)` rotalarının protected listede **olmadığını** doğrula (`/`, `/pricing`, `/blog` public). Giriş yapmış kullanıcı landing'e gelebilir (zorla redirect yok — sadece `/login`→`/dashboard` mevcut kuralı kalır).
+- [x] **Adım 2:** Test: oturumsuz kullanıcı `/`, `/pricing`, `/blog` görebiliyor; `/dashboard` engelleniyor.
+- [x] **Adım 3:** Commit: `test: verify public/protected route separation`
 
-### ✅ Faz 2.5 Doğrulama Kapısı
+### ✅ Faz 2.5 Doğrulama Kapısı — GEÇİLDİ (2026-06-17)
 
-- [ ] `/`, `/pricing`, `/blog` oturumsuz erişilebiliyor
-- [ ] Landing'den `/login` ve `/register`'a yönlendirme çalışıyor
-- [ ] Hero tek odaklı, tek amber CTA, ghost CTA yok (design-rules denetimi)
-- [ ] Landing statik/SSG, <3sn yükleniyor (Lighthouse performance ≥ 90)
-- [ ] Boilerplate `page.tsx` kalmadı
-- [ ] `npm run build && type-check && test` temiz
+- [x] `/`, `/pricing`, `/blog` oturumsuz erişilebiliyor (dev server: hepsi HTTP 200)
+- [x] Landing'den `/login` ve `/register`'a yönlendirme (nav + hero CTA)
+- [x] Hero tek odaklı, tek amber CTA, ghost CTA yok (design-rules denetimi)
+- [x] Landing/pricing/blog statik (build: `○`/`●` SSG; 3 blog post pre-render)
+- [~] Lighthouse performance ≥ 90 (**tarayıcıda ölçülmeli**)
+- [x] Boilerplate `page.tsx` kalmadı (silindi)
+- [x] `npm run build && type-check && lint && test` temiz (34 test)
+- [x] **Bonus:** middleware prefix-tuzağı düzeltildi + `/taste` korumaya eklendi (route-access tek kaynak)
+
+**Faz 2.5 commit'leri (`master`):** `<landing>` marketing landing · `<pricing-blog>` pricing/blog/route-access
 
 ---
 ---

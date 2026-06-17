@@ -25,6 +25,13 @@ class Settings(BaseModel):
     # play_events batch insert boyutu
     batch_size: int = 1000
 
+    # YT Music OAuth (Faz 5)
+    youtube_client_id: str = ""
+    youtube_client_secret: str = ""
+
+    # Token şifreleme (Faz 5) — Python worker token'ları çözmek için
+    token_encryption_key: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
@@ -34,4 +41,10 @@ def get_settings() -> Settings:
         raise RuntimeError(
             "SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY zorunlu (worker server-side)."
         )
-    return Settings(supabase_url=url, supabase_service_role_key=key)
+    return Settings(
+        supabase_url=url,
+        supabase_service_role_key=key,
+        youtube_client_id=os.environ.get("YOUTUBE_CLIENT_ID", ""),
+        youtube_client_secret=os.environ.get("YOUTUBE_CLIENT_SECRET", ""),
+        token_encryption_key=os.environ.get("TOKEN_ENCRYPTION_KEY", ""),
+    )

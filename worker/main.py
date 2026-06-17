@@ -73,3 +73,8 @@ app = FastAPI(title="Rosso Worker", version="0.1.0", lifespan=lifespan)
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "rosso-worker"}
+
+
+# YT Music endpoint'leri (Faz 5)
+from app.routers.ytmusic_router import router as yt_router  # noqa: E402
+app.include_router(yt_router)

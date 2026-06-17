@@ -52,6 +52,17 @@ def _yt_call(fn: Any, *args: Any, **kwargs: Any) -> Any:
                     raise
                 backoff_sleep(attempt)
             else:
+                try:
+                    from app.services.logger import log_event
+                    log_event(
+                        operation="ytmusic_api_call",
+                        platform="yt_music",
+                        severity="error",
+                        error_code="YTMUSIC_API_CALL_FAILED",
+                        error_message=str(exc)[:2000],
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
                 raise
     return None  # unreachable
 

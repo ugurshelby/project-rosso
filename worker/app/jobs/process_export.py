@@ -27,14 +27,20 @@ logger = logging.getLogger("rosso.worker.export")
 def classify_zip_entry(name: str) -> str:
     """ZIP içindeki dosyayı tipine göre sınıflandır."""
     base = name.rsplit("/", 1)[-1]
-    if base.startswith("StreamingHistory_"):
+    
+    # Spotify'ın eski ve yeni isimlendirme formatlarını (convention) destekler
+    if base.startswith("StreamingHistory_") or base.startswith("Streaming_History_"):
         return "streaming"
+        
     if base.startswith("Playlist") and base.endswith(".json"):
         return "playlist"
+        
     if base == "YourLibrary.json":
         return "library"
+        
     if base == "identity.json":
         return "identity"  # işlenmez, silinir (güvenlik)
+        
     return "ignore"
 
 
@@ -74,7 +80,7 @@ def build_play_event_rows(
 
 def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
     """Tüm StreamingHistory_*.json dosyalarındaki event'leri akış halinde ver."""
-    import ijson  # geç import — test ortamı ijson gerektirmesin
+    import json  # geç import — test ortamı ijson gerektirmesin
 
     for name in zf.namelist():
         if classify_zip_entry(name) != "streaming":
@@ -162,6 +168,20 @@ def process_export(message: dict[str, Any]) -> None:
 
     except Exception as exc:  # noqa: BLE001
         logger.exception("Export başarısız: job=%s", job_id)
+
+        try:
+            from app.services.logger import log_event
+            log_event(
+                operation="process_export",
+                severity="critical",
+                user_id=user_id,
+                error_code="EXPORT_PROCESS_FAILED",
+                error_message=str(exc)[:2000],
+                related_id=job_id,
+            )
+        except Exception:  # noqa: BLE001
+            pass  # logger failure must not mask original exception
+
         client.table("export_jobs").update(
             {"status": "failed", "error_message": str(exc)[:500]}
         ).eq("id", job_id).execute()

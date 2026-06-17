@@ -1,4 +1,4 @@
--- Görev 3.8: Metadata enrichment altyapısı
+-- Görev 3.8: Metadata enrichment altyapısı — UYGULANDIM (2026-06-17, SQL editor)
 -- pg_cron kurulu değil; metadata kuyruğu (0002e) poll-based tetikleme kullanır.
 -- tracks.genres TEXT[] zaten mevcut (0001_initial_schema).
 

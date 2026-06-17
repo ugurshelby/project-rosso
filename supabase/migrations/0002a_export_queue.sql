@@ -68,3 +68,14 @@ REVOKE EXECUTE ON FUNCTION public.export_queue_delete(BIGINT) FROM PUBLIC, anon,
 GRANT EXECUTE ON FUNCTION public.export_queue_send(JSONB)    TO service_role;
 GRANT EXECUTE ON FUNCTION public.export_queue_read(INTEGER)  TO service_role;
 GRANT EXECUTE ON FUNCTION public.export_queue_delete(BIGINT) TO service_role;
+
+-- ─── export_jobs Realtime publication (progress UI için) ───
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'export_jobs'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.export_jobs;
+  END IF;
+END $$;

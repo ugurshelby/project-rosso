@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/types/database'
+import { isProtectedPath } from '@/lib/auth/route-access'
 
 // Her request'te session token'ını yeniler
 // Auth korumalı sayfaları yönetir
@@ -31,13 +32,8 @@ export async function updateSession(request: NextRequest) {
   // Session'ı yenile
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Auth gerektiren sayfalar — login değilse yönlendir
-  const protectedPaths = ['/dashboard', '/recap', '/migrate', '/playlists', '/settings']
-  const isProtected = protectedPaths.some(path =>
-    request.nextUrl.pathname.startsWith(path)
-  )
-
-  if (isProtected && !user) {
+  // Auth gerektiren sayfalar — login değilse yönlendir (tek kaynak: route-access)
+  if (isProtectedPath(request.nextUrl.pathname) && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('next', request.nextUrl.pathname)

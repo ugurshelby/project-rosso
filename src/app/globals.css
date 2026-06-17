@@ -12,13 +12,13 @@
   --color-accent-muted:    rgba(245, 158, 11, 0.12);
 
   /* ─── Light Mode ─── */
-  --color-bg:              #FAFAFA;
+  --color-bg:              #F5F5F7;
   --color-bg-elevated:     #FFFFFF;
   --color-bg-sunken:       #F4F4F5;
   --color-border:          #E4E4E7;
   --color-border-strong:   #D4D4D8;
 
-  --color-text-primary:    #18181B;
+  --color-text-primary:    #1D1D1F;
   --color-text-secondary:  #71717A;
   --color-text-tertiary:   #A1A1AA;
   --color-text-inverse:    #FFFFFF;

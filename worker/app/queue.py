@@ -60,3 +60,9 @@ def delete_metadata_message(msg_id: int) -> None:
     """Metadata enrichment mesajını kuyruktan sil."""
     client = get_client()
     client.rpc("metadata_queue_delete", {"message_id": msg_id}).execute()
+
+
+def send_metadata_message(payload: dict[str, Any]) -> None:
+    """Metadata enrichment kuyruğuna iş bırak."""
+    client = get_client()
+    client.rpc("metadata_queue_send", {"payload": payload}).execute()

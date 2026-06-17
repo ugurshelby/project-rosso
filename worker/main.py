@@ -64,15 +64,29 @@ async def _metadata_loop() -> None:
             if msg is None:
                 await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
                 continue
-            logger.warning(
-                "Metadata işi alındı ama işleyici henüz yok (Faz 4.5); "
-                "mesaj kuyrukta bırakıldı: msg_id=%s",
-                msg["msg_id"],
-            )
-            # Faz 4.5'te process_metadata_enrichment buraya eklenir ve
-            # başarı sonrası delete_metadata_message çağrılır.
-            # Şimdilik visibility timeout dolunca mesaj yeniden görünür.
-            await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
+            logger.info("Metadata enrichment işi başlıyor: msg_id=%s", msg["msg_id"])
+            try:
+                from app.config import get_settings
+                from app.services.apple_jwt import generate_developer_token
+                from app.jobs.metadata_enrichment import run_metadata_enrichment
+
+                settings = get_settings()
+                if not settings.apple_private_key:
+                    logger.warning("Apple private key yapılandırılmamış — metadata enrichment atlandı")
+                    await asyncio.to_thread(delete_metadata_message, msg["msg_id"])
+                    continue
+
+                token = generate_developer_token(
+                    settings.apple_team_id,
+                    settings.apple_key_id,
+                    settings.apple_private_key,
+                )
+                result = await asyncio.to_thread(run_metadata_enrichment, developer_token=token)
+                logger.info("Metadata enrichment sonucu: %s", result)
+            except Exception:  # noqa: BLE001
+                logger.exception("Metadata enrichment hatası; döngü devam ediyor")
+            finally:
+                await asyncio.to_thread(delete_metadata_message, msg["msg_id"])
         except Exception:  # noqa: BLE001
             logger.exception("Metadata işi hatası; döngü devam ediyor")
             await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)

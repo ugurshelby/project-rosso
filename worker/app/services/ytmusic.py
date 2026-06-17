@@ -1,0 +1,217 @@
+"""YT Music servisi — ytmusicapi wrapper (Python worker'da çalışır).
+
+⚠️  ytmusicapi Deno/Node'da çalışmaz — sadece bu Python worker'da koşar.
+    TS tarafındaki client.ts, bu worker'a HTTP atar.
+
+Auth: OAuth (Client ID + Secret) — Browser Auth değil.
+Throttle: istekler arası sleep + HTTP 429 exponential backoff.
+Track seçimi: ISRC yok → title+artist → videoType önceliği (ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC).
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from .yt_throttle import throttle_sleep, backoff_sleep
+
+logger = logging.getLogger("rosso.ytmusic")
+
+# videoType öncelik sırası (yüksek = iyi)
+_VIDEO_TYPE_RANK: dict[str, int] = {
+    "ATV": 4,
+    "OMV": 3,
+    "OFFICIAL_SOURCE_MUSIC": 2,
+    "UGC": 1,
+}
+_MAX_RETRIES = 3
+_DURATION_TOLERANCE_MS = 10_000  # ±10 saniye
+
+
+def _get_ytmusic(oauth_token_dict: dict[str, Any]) -> Any:
+    """ytmusicapi YTMusic örneği oluşturur (OAuth headers)."""
+    try:
+        from ytmusicapi import YTMusic  # type: ignore[import-untyped]
+        return YTMusic(auth=oauth_token_dict)
+    except Exception as exc:
+        logger.error("ytmusicapi başlatılamadı: %s", exc)
+        raise
+
+
+def _yt_call(fn: Any, *args: Any, **kwargs: Any) -> Any:
+    """429 backoff ile YT Music çağrısı yapar."""
+    attempt = 0
+    while attempt < _MAX_RETRIES:
+        try:
+            throttle_sleep()
+            return fn(*args, **kwargs)
+        except Exception as exc:
+            msg = str(exc).lower()
+            if "429" in msg or "too many" in msg:
+                attempt += 1
+                if attempt >= _MAX_RETRIES:
+                    raise
+                backoff_sleep(attempt)
+            else:
+                raise
+    return None  # unreachable
+
+
+def select_best_result(
+    results: list[dict[str, Any]],
+    title: str,
+    artist: str,
+    duration_ms: int | None = None,
+) -> dict[str, Any] | None:
+    """videoType önceliğine ve süre toleransına göre en iyi sonucu seçer.
+
+    Öncelik: ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC.
+    Birden fazla aynı tipte varsa süre ±10sn içinde olanı tercih eder.
+    """
+    if not results:
+        return None
+
+    def score(r: dict[str, Any]) -> tuple[int, int]:
+        vtype = r.get("videoType", "UGC")
+        type_rank = _VIDEO_TYPE_RANK.get(vtype, 0)
+
+        duration_score = 0
+        if duration_ms is not None:
+            r_duration = r.get("duration_seconds", 0) * 1000
+            if abs(r_duration - duration_ms) <= _DURATION_TOLERANCE_MS:
+                duration_score = 1
+
+        return (type_rank, duration_score)
+
+    return max(results, key=score)
+
+
+def get_playlists(oauth_token_dict: dict[str, Any]) -> list[dict[str, Any]]:
+    """Kullanıcının YT Music playlist'lerini döner."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        return _yt_call(yt.get_library_playlists, limit=100) or []
+    except Exception as exc:
+        logger.warning("get_playlists başarısız: %s", exc)
+        return []
+
+
+def get_library_songs(oauth_token_dict: dict[str, Any]) -> list[dict[str, Any]]:
+    """Kullanıcının YT Music kütüphanesindeki tüm şarkıları döner."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        return _yt_call(yt.get_library_songs, limit=10000) or []
+    except Exception as exc:
+        logger.warning("get_library_songs başarısız: %s", exc)
+        return []
+
+
+def get_history(oauth_token_dict: dict[str, Any]) -> list[dict[str, Any]]:
+    """Son dinleme geçmişini döner."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        return _yt_call(yt.get_history) or []
+    except Exception as exc:
+        logger.warning("get_history başarısız: %s", exc)
+        return []
+
+
+def search_song(
+    oauth_token_dict: dict[str, Any],
+    title: str,
+    artist: str,
+    duration_ms: int | None = None,
+) -> dict[str, Any] | None:
+    """YT Music'te şarkı arar; en iyi sonucu (ATV önceliği) döner."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        query = f"{title} {artist}"
+        results = _yt_call(yt.search, query, filter="songs", limit=10) or []
+        return select_best_result(results, title, artist, duration_ms)
+    except Exception as exc:
+        logger.warning("search_song başarısız '%s - %s': %s", title, artist, exc)
+        return None
+
+
+def create_playlist(
+    oauth_token_dict: dict[str, Any],
+    title: str,
+    description: str = "",
+) -> str | None:
+    """YT Music'te PRIVATE playlist oluşturur; playlist ID döner."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        result = _yt_call(
+            yt.create_playlist,
+            title=title,
+            description=description,
+            privacy_status="PRIVATE",
+        )
+        # create_playlist playlistId string döner
+        return result if isinstance(result, str) else None
+    except Exception as exc:
+        logger.warning("create_playlist başarısız '%s': %s", title, exc)
+        return None
+
+
+def add_playlist_items(
+    oauth_token_dict: dict[str, Any],
+    playlist_id: str,
+    video_ids: list[str],
+) -> bool:
+    """Playlist'e video ekler (duplicates=False). Başarı → True."""
+    if not video_ids:
+        return True
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        _yt_call(
+            yt.add_playlist_items,
+            playlistId=playlist_id,
+            videoIds=video_ids,
+            duplicates=False,
+        )
+        return True
+    except Exception as exc:
+        logger.warning("add_playlist_items başarısız '%s': %s", playlist_id, exc)
+        return False
+
+
+def get_all_playlist_tracks(
+    oauth_token_dict: dict[str, Any],
+    playlist_id: str,
+) -> list[dict[str, Any]]:
+    """Playlist'teki tüm track'leri döner (limit=None → tam liste)."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        result = _yt_call(yt.get_playlist, playlistId=playlist_id, limit=None)
+        if result and "tracks" in result:
+            return result["tracks"] or []
+        return []
+    except Exception as exc:
+        logger.warning("get_all_playlist_tracks başarısız '%s': %s", playlist_id, exc)
+        return []
+
+
+def remove_playlist_items(
+    oauth_token_dict: dict[str, Any],
+    playlist_id: str,
+    tracks: list[dict[str, Any]],
+) -> bool:
+    """Playlist'ten track'leri siler. Başarı → True."""
+    if not tracks:
+        return True
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        _yt_call(yt.remove_playlist_items, playlistId=playlist_id, videos=tracks)
+        return True
+    except Exception as exc:
+        logger.warning("remove_playlist_items başarısız '%s': %s", playlist_id, exc)
+        return False
+
+
+def is_available() -> bool:
+    """ytmusicapi kurulu mu kontrol eder (worker down → False)."""
+    try:
+        import ytmusicapi  # noqa: F401  # type: ignore[import-untyped]
+        return True
+    except ImportError:
+        return False

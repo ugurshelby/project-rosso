@@ -23,6 +23,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("rosso.worker")
 
 POLL_INTERVAL_SECONDS = 5
+METADATA_POLL_INTERVAL_SECONDS = 30  # Arka plan — düşük öncelik
 # Arka plan döngüsü yalnızca açıkça etkinleştirilince koşar (test/CI'da kapalı).
 WORKER_ENABLED = os.environ.get("RUN_WORKER", "1") != "0"
 
@@ -49,19 +50,42 @@ async def _worker_loop() -> None:
             await asyncio.sleep(POLL_INTERVAL_SECONDS)
 
 
+async def _metadata_loop() -> None:
+    """Metadata enrichment kuyruğunu poll eder (düşük öncelik, 30s aralık).
+
+    Export loop'dan izole — metadata job'ları export'u asla bloke etmez.
+    """
+    from app.queue import read_metadata_message, delete_metadata_message
+
+    logger.info("Metadata enrichment döngüsü başladı (poll %ss)", METADATA_POLL_INTERVAL_SECONDS)
+    while True:
+        try:
+            msg = await asyncio.to_thread(read_metadata_message)
+            if msg is None:
+                await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
+                continue
+            logger.info("Metadata işi alındı: msg_id=%s", msg["msg_id"])
+            # Faz 4.5'te process_metadata_enrichment buraya eklenir
+            await asyncio.to_thread(delete_metadata_message, msg["msg_id"])
+        except Exception:  # noqa: BLE001
+            logger.exception("Metadata işi hatası; döngü devam ediyor")
+            await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
-    # Başlangıç: worker döngüsünü (etkinse) başlat
+    # Başlangıç: worker döngülerini (etkinse) başlat
+    tasks: list[asyncio.Task[None]] = []
     if WORKER_ENABLED:
-        task = asyncio.create_task(_worker_loop())
+        tasks.append(asyncio.create_task(_worker_loop()))
+        tasks.append(asyncio.create_task(_metadata_loop()))
     else:
-        task = None
-        logger.info("RUN_WORKER=0 — arka plan döngüsü kapalı (test modu)")
+        logger.info("RUN_WORKER=0 — arka plan döngüleri kapalı (test modu)")
     try:
         yield
     finally:
-        # Kapanış: döngüyü temiz durdur
-        if task:
+        # Kapanış: tüm döngüleri temiz durdur
+        for task in tasks:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task

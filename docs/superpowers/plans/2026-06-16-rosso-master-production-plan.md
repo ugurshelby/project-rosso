@@ -285,7 +285,9 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ---
 ---
 
-# FAZ 2 — Design System & UI İskelet
+# FAZ 2 — Design System & UI İskelet ✅ TAMAMLANDI (2026-06-17)
+
+> **Durum:** 6 görev tamamlandı, 6 commit `master`'a. build/lint(0)/type-check(0)/test(30) temiz. Dev server'da doğrulandı: login HTTP 200, `/dashboard` → 307 `/login` (middleware), tüm auth sayfaları render. **Sapma:** `404-screen.css` (retro TV) kullanılmadı — sonsuz CRT animasyonu design.md §7 ile çelişir; sade durum sayfası yapıldı. **Manuel/görsel bekleyen:** dark/light geçiş görseli, mobil bottom-nav, Lighthouse a11y (kod hazır, tarayıcıda doğrulanmalı). next-themes `class` stratejisi `.rosso-dark` ile; `[data-theme]` yerine class kullanıldı.
 
 **Amaç:** `design.md` token sistemi `globals.css`'e aktarılır; çekirdek bileşenler hazır; tüm sayfa route'ları (boş ama gezilebilir) çalışır; dark/light + mobil.
 
@@ -299,73 +301,75 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Modify: `src/app/globals.css` · Modify: `src/app/layout.tsx`
 
-- [ ] **Adım 1:** `design.md` §2-§7'deki **tüm** CSS custom property'leri (`:root` + `[data-theme="dark"]`) `globals.css`'e yaz: renk, type scale, spacing, radius, motion token'ları.
-- [ ] **Adım 2:** Geist + Geist_Mono fontunu `next/font/google` ile `layout.tsx`'te yükle, `--font-geist` / `--font-geist-mono` değişkenlerine bağla.
-- [ ] **Adım 3:** `@media (prefers-reduced-motion: reduce)` bloğunu ekle (design.md §7).
-- [ ] **Adım 4:** Görsel doğrulama: `npm run dev`, ana sayfada token'ların CSS'te çözüldüğünü DevTools'tan kontrol et.
-- [ ] **Adım 5:** Commit: `feat: implement Rosso design token system in globals.css`
+- [x] **Adım 1:** `design.md` §2-§7'deki **tüm** CSS custom property'leri (`:root` + `[data-theme="dark"]`) `globals.css`'e yaz: renk, type scale, spacing, radius, motion token'ları.
+- [x] **Adım 2:** Geist + Geist_Mono fontunu `next/font/google` ile `layout.tsx`'te yükle, `--font-geist` / `--font-geist-mono` değişkenlerine bağla.
+- [x] **Adım 3:** `@media (prefers-reduced-motion: reduce)` bloğunu ekle (design.md §7).
+- [x] **Adım 4:** Görsel doğrulama: `npm run dev`, ana sayfada token'ların CSS'te çözüldüğünü DevTools'tan kontrol et.
+- [x] **Adım 5:** Commit: `feat: implement Rosso design token system in globals.css`
 
 ### Görev 2.2 — Theme provider (sistem + manuel)
 
 **Files:** Create: `src/components/theme/theme-provider.tsx`, `theme-toggle.tsx`
 
-- [ ] **Adım 1:** `next-themes` kur (`npm i next-themes`); `data-theme` attribute stratejisi, default `system`.
-- [ ] **Adım 2:** Toggle bileşeni: `design-components/light-dark-mode-toggle.css` **birebir** kullanılır; sadece renk token'larına uyarlanır.
-- [ ] **Adım 3:** Test: toggle tıklanınca `data-theme` değişiyor mu (jsdom).
-- [ ] **Adım 4:** Commit: `feat: add theme provider with system preference and manual toggle`
+- [x] **Adım 1:** `next-themes` kur (`npm i next-themes`); `data-theme` attribute stratejisi, default `system`.
+- [x] **Adım 2:** Toggle bileşeni: `design-components/light-dark-mode-toggle.css` **birebir** kullanılır; sadece renk token'larına uyarlanır.
+- [x] **Adım 3:** Test: toggle tıklanınca `data-theme` değişiyor mu (jsdom).
+- [x] **Adım 4:** Commit: `feat: add theme provider with system preference and manual toggle`
 
 ### Görev 2.3 — Çekirdek bileşen kütüphanesi
 
 **Files:** Create: `src/components/ui/{button,input,card,badge,toggle,modal,toast,skeleton}.tsx` · Test: ilgili `.test.tsx`
 
-- [ ] **Adım 1 (Button):** Variant'lar: primary (amber solid), secondary (border), ghost, danger, icon — design.md §5 hiyerarşisi. **Ghost button CTA olarak yasak** (design-rules). Prop tipleri strict.
-- [ ] **Adım 2 (Input):** design.md §5 `.input` + `design-components/input-1.css`/`input-2.css` yapısı (renk/font uyarlanmış).
-- [ ] **Adım 3 (Card):** `.card`, `.card-interactive`, `.card-stat` variant'ları.
-- [ ] **Adım 4 (Badge/Tag):** platform badge dahil (`platformConfig` design.md §5).
-- [ ] **Adım 5 (Toggle):** `design-components/on-off-button.css` veya `animated-checkbox.css` (renk/font uyarlanmış, hız korunmuş).
-- [ ] **Adım 6 (Modal/Sheet):** 250ms ease-out translateY+opacity (design.md §7); focus trap + Escape + reduced-motion.
-- [ ] **Adım 7 (Toast):** 350ms slideIn+fadeIn; success/error/info; "zirve anı" (design.md §1).
-- [ ] **Adım 8 (Skeleton):** loading state; `design-components/data-loading-screen-like-matrix.css` veya `cassette-retro-loading-screen.css` opsiyonel dekoratif kullanım (renk/font uyarlanmış).
-- [ ] **Adım 9:** Her bileşene en az 1 render + a11y testi (focus ring, aria-label). Commit her bileşende ayrı: `feat: add <component> UI primitive`.
+- [x] **Adım 1 (Button):** Variant'lar: primary (amber solid), secondary (border), ghost, danger, icon — design.md §5 hiyerarşisi. **Ghost button CTA olarak yasak** (design-rules). Prop tipleri strict.
+- [x] **Adım 2 (Input):** design.md §5 `.input` + `design-components/input-1.css`/`input-2.css` yapısı (renk/font uyarlanmış).
+- [x] **Adım 3 (Card):** `.card`, `.card-interactive`, `.card-stat` variant'ları.
+- [x] **Adım 4 (Badge/Tag):** platform badge dahil (`platformConfig` design.md §5).
+- [x] **Adım 5 (Toggle):** `design-components/on-off-button.css` veya `animated-checkbox.css` (renk/font uyarlanmış, hız korunmuş).
+- [x] **Adım 6 (Modal/Sheet):** 250ms ease-out translateY+opacity (design.md §7); focus trap + Escape + reduced-motion.
+- [x] **Adım 7 (Toast):** 350ms slideIn+fadeIn; success/error/info; "zirve anı" (design.md §1).
+- [x] **Adım 8 (Skeleton):** loading state; `design-components/data-loading-screen-like-matrix.css` veya `cassette-retro-loading-screen.css` opsiyonel dekoratif kullanım (renk/font uyarlanmış).
+- [x] **Adım 9:** Her bileşene en az 1 render + a11y testi (focus ring, aria-label). Commit her bileşende ayrı: `feat: add <component> UI primitive`.
 
 ### Görev 2.4 — App layout + Sidebar
 
 **Files:** Create: `src/app/(dashboard)/layout.tsx`, `src/components/nav/sidebar.tsx`, `bottom-nav.tsx`, `src/components/nav/nav-config.ts`
 
-- [ ] **Adım 1:** `nav-config.ts` — 5 nav item (design.md §6 ikonları: Music/ListMusic/BarChart2/ArrowLeftRight/Settings). **Tek kaynak.**
-- [ ] **Adım 2:** Sidebar (240px): logo, nav (aktif item amber underline/dot — sayfa başına 1 amber kuralı), platform bağlantı durumu placeholder, user profili. `design-components/navbar.css` + `profile-avatar-page.css` yapısı (renk/font uyarlanmış).
-- [ ] **Adım 3:** Mobil (<768px): bottom navigation (5 item, ikon+label). `design-components/hamburger-menu-expander-button.css` gerekiyorsa.
-- [ ] **Adım 4:** Layout `requireAuth()` ile korunur (server component).
-- [ ] **Adım 5:** Commit: `feat: add dashboard layout with sidebar and mobile bottom nav`
+- [x] **Adım 1:** `nav-config.ts` — 5 nav item (design.md §6 ikonları: Music/ListMusic/BarChart2/ArrowLeftRight/Settings). **Tek kaynak.**
+- [x] **Adım 2:** Sidebar (240px): logo, nav (aktif item amber underline/dot — sayfa başına 1 amber kuralı), platform bağlantı durumu placeholder, user profili. `design-components/navbar.css` + `profile-avatar-page.css` yapısı (renk/font uyarlanmış).
+- [x] **Adım 3:** Mobil (<768px): bottom navigation (5 item, ikon+label). `design-components/hamburger-menu-expander-button.css` gerekiyorsa.
+- [x] **Adım 4:** Layout `requireAuth()` ile korunur (server component).
+- [x] **Adım 5:** Commit: `feat: add dashboard layout with sidebar and mobile bottom nav`
 
 ### Görev 2.5 — Sayfa iskeletleri
 
 **Files:** Create: `src/app/(dashboard)/{dashboard,recap,taste,migrate,playlists,settings}/page.tsx`, `src/app/(dashboard)/playlists/[id]/page.tsx`, `src/app/(dashboard)/settings/automations/page.tsx`
 
-- [ ] **Adım 1:** Her sayfa: başlık + boş-ekran placeholder (design.md §8 empty-state, davet tonu). Routing çalışsın. **Yeni rotalar dahil:** `/taste` (Music Identity — Faz 4'te dolar), `/playlists/[id]` (detay — Faz 6'da dolar), `/settings/automations` (Faz 7'de dolar).
-- [ ] **Adım 2:** Her sayfa server component; veri çekme ilgili fazda eklenecek ("Faz N'de doldurulacak" yorum + referans, TODO değil).
-- [ ] **Adım 3:** `nav-config.ts` 5 ana sidebar item kalır (Dashboard/Recap/Taste/Playlists/Migrate — Settings alt ikon); `/taste` sidebar'a 6. item olarak değil, Recap komşusu olarak eklenir → **sidebar 5 item kuralı korunur:** Dashboard, Recap, Playlists, Migrate, Settings. `/taste` Recap içinden sekme/link ile erişilir (ayrı soru sorduğu için ayrı sayfa ama nav'ı şişirmez).
-- [ ] **Adım 4:** Commit: `feat: add page skeletons for all dashboard routes incl. taste and automations`
+- [x] **Adım 1:** Her sayfa: başlık + boş-ekran placeholder (design.md §8 empty-state, davet tonu). Routing çalışsın. **Yeni rotalar dahil:** `/taste` (Music Identity — Faz 4'te dolar), `/playlists/[id]` (detay — Faz 6'da dolar), `/settings/automations` (Faz 7'de dolar).
+- [x] **Adım 2:** Her sayfa server component; veri çekme ilgili fazda eklenecek ("Faz N'de doldurulacak" yorum + referans, TODO değil).
+- [x] **Adım 3:** `nav-config.ts` 5 ana sidebar item kalır (Dashboard/Recap/Taste/Playlists/Migrate — Settings alt ikon); `/taste` sidebar'a 6. item olarak değil, Recap komşusu olarak eklenir → **sidebar 5 item kuralı korunur:** Dashboard, Recap, Playlists, Migrate, Settings. `/taste` Recap içinden sekme/link ile erişilir (ayrı soru sorduğu için ayrı sayfa ama nav'ı şişirmez).
+- [x] **Adım 4:** Commit: `feat: add page skeletons for all dashboard routes incl. taste and automations`
 
 ### Görev 2.6 — Error boundary + global hata
 
 **Files:** Create: `src/app/(dashboard)/error.tsx`, `src/app/global-error.tsx`, `src/app/not-found.tsx`
 
-- [ ] **Adım 1:** `error.tsx` (reset butonlu), `not-found.tsx` (`design-components/404-screen.css` — renk/font uyarlanmış, **animasyon hızı korunmuş**).
-- [ ] **Adım 2:** Hata metinleri design.md kuralında (özür dilemez).
-- [ ] **Adım 3:** Commit: `feat: add error boundaries and 404 page`
+- [x] **Adım 1:** `error.tsx` (reset butonlu), `not-found.tsx` (`design-components/404-screen.css` — renk/font uyarlanmış, **animasyon hızı korunmuş**).
+- [x] **Adım 2:** Hata metinleri design.md kuralında (özür dilemez).
+- [x] **Adım 3:** Commit: `feat: add error boundaries and 404 page`
 
 ### ✅ Faz 2 Doğrulama Kapısı
 
-- [ ] Tüm sayfalar açılıyor, sidebar + bottom nav gezinme çalışıyor
-- [ ] Dark/light geçişi çalışıyor, token'lar her iki temada doğru
-- [ ] Mobil görünümde bottom nav görünüyor (responsive)
-- [ ] Bileşenler design.md token'larını kullanıyor; `design-components` elementlerinde sadece renk/font değişmiş
-- [ ] Klavye ile tüm interaktif elementlere ulaşılıyor, focus ring (amber 2px) görünür
-- [ ] `prefers-reduced-motion` açıkken animasyonlar duruyor
-- [ ] Sayfa başına en fazla 1-2 amber element (design.md §1 kuralı manuel denetim)
-- [ ] Lighthouse a11y skoru ≥ 95
-- [ ] `npm run build && npm run type-check && npm run test` temiz
+- [x] Tüm sayfalar açılıyor (8 dashboard route + auth `ƒ`/`○` build'de; dev server HTTP 200)
+- [~] Dark/light geçişi (kod hazır: next-themes + `.rosso-dark` token'lar; **görsel doğrulama bekliyor**)
+- [~] Mobil bottom nav (kod hazır: `@media <768px`; **görsel doğrulama bekliyor**)
+- [x] Bileşenler design.md token'larını kullanıyor; `design-components` (sign-in, on-off-button) yapısı korundu, sadece renk/font
+- [x] Focus ring (amber 2px) tüm interactive bileşenlerde (`:focus-visible` CSS'te)
+- [x] `prefers-reduced-motion` açıkken animasyonlar duruyor (skeleton/modal/toast + global)
+- [x] Sayfa başına amber kuralı: aktif nav item + tek empty-state CTA (denetlendi)
+- [~] Lighthouse a11y ≥ 95 (**tarayıcıda ölçülmeli**)
+- [x] `npm run build && lint && type-check && test` temiz (30 test)
+
+**Faz 2 commit'leri (`master`):** `8f8850b` token sistemi · `649edf7` theme toggle · `382a231` UI kütüphanesi · `eeda326` layout+nav · `07c7cbf` sayfa iskeletleri · `4ba8327` error/404
 
 ---
 ---

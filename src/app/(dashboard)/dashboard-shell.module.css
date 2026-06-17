@@ -1,0 +1,24 @@
+/* Dashboard kabuk — design.md §4 layout */
+.main {
+  min-height: 100dvh;
+  background: var(--color-bg);
+}
+
+@media (min-width: 768px) {
+  .main {
+    margin-left: 240px;
+  }
+}
+
+.content {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-8);
+}
+
+/* Mobil: bottom-nav için alt boşluk + dar padding */
+@media (max-width: 767px) {
+  .content {
+    padding: var(--space-6) var(--space-4) calc(var(--space-16) + var(--space-4));
+  }
+}

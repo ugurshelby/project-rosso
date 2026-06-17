@@ -407,6 +407,10 @@ export type Database = {
     Functions: {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      export_queue_send: {
+        Args: { payload: { jobId: string; userId: string; path: string } }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

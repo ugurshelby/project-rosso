@@ -1,0 +1,75 @@
+"""Rosso worker — FastAPI uygulaması + arka plan iş döngüsü.
+
+Sorumluluklar:
+  - GET /health → ayakta mı kontrolü (Railway/Render health check).
+  - Arka plan loop → pgmq'dan export işlerini alıp işler.
+  - (Faz 5) ytmusicapi servis endpoint'leri buraya eklenecek.
+
+Worker down olursa çekirdek sistem (auth, recap, görüntüleme) etkilenmez;
+`export_jobs` `queued` kalır, worker ayağa kalkınca kaldığı yerden işler.
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("rosso.worker")
+
+POLL_INTERVAL_SECONDS = 5
+# Arka plan döngüsü yalnızca açıkça etkinleştirilince koşar (test/CI'da kapalı).
+WORKER_ENABLED = os.environ.get("RUN_WORKER", "1") != "0"
+
+
+async def _worker_loop() -> None:
+    """pgmq'yı poll eder; iş varsa işler, yoksa kısa uyur."""
+    # Geç import: DB/config olmadan da /health ayakta kalsın.
+    from app.queue import read_message, delete_message
+    from app.jobs.process_export import process_export
+
+    logger.info("Worker döngüsü başladı (poll %ss)", POLL_INTERVAL_SECONDS)
+    while True:
+        try:
+            msg = await asyncio.to_thread(read_message)
+            if msg is None:
+                await asyncio.sleep(POLL_INTERVAL_SECONDS)
+                continue
+            logger.info("İş alındı: msg_id=%s", msg["msg_id"])
+            await asyncio.to_thread(process_export, msg["message"])
+            await asyncio.to_thread(delete_message, msg["msg_id"])
+            logger.info("İş tamamlandı: msg_id=%s", msg["msg_id"])
+        except Exception:  # noqa: BLE001 — loop hiçbir işte ölmemeli
+            logger.exception("İş işlenirken hata; döngü devam ediyor")
+            await asyncio.sleep(POLL_INTERVAL_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
+    # Başlangıç: worker döngüsünü (etkinse) başlat
+    if WORKER_ENABLED:
+        task = asyncio.create_task(_worker_loop())
+    else:
+        task = None
+        logger.info("RUN_WORKER=0 — arka plan döngüsü kapalı (test modu)")
+    try:
+        yield
+    finally:
+        # Kapanış: döngüyü temiz durdur
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
+
+app = FastAPI(title="Rosso Worker", version="0.1.0", lifespan=lifespan)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "rosso-worker"}

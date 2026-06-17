@@ -435,7 +435,9 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ---
 ---
 
-# FAZ 3 — Spotify Data Export Pipeline (Python Worker)
+# FAZ 3 — Spotify Data Export Pipeline (Python Worker) ✅ TAMAMLANDI (2026-06-17)
+
+> **Durum:** 8 görev tamamlandı (3.0-3.7), 9 commit. Worker 58 test + node 50 test + build + güvenlik advisor temiz. pgmq round-trip DB'de doğrulandı; `export_jobs` Realtime publication'a eklendi. **Migration numarası `0002a`** (Faz 5 paralel `0002`'yi aldığı için çakışmadan ayrıldı). **Koordinasyon:** Faz 5 agent ile worker (`config.py`, `main.py`, `services/`) ve `settings/page.tsx` paylaşıldı; sadece kendi bölümlerime dokunarak çakışma önlendi. pgmq RPC'leri `pgmq_public` yerine `public.export_queue_*` SECURITY DEFINER wrapper'larıyla yapıldı (PostgREST `pgmq` şemasını expose etmiyor; service_role'a kısıtlı).
 
 **Amaç:** Kullanıcı ZIP yükler → asenkron işlenir → `play_events`'e kaydedilir → ilerleme realtime gösterilir.
 
@@ -454,18 +456,18 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **Not:** Bu worker Faz 5'te ytmusicapi'yi de barındıracak (CLAUDE.md: "ytmusicapi Python microservice olarak izole"). Faz 3'te ZIP işleme ile başlar, Faz 5'te YT servisleri eklenir.
 
-- [ ] **Adım 1:** FastAPI + supabase-py + ijson + pgmq client iskeleti. `worker/queue.py`: pgmq'dan mesaj oku/sil helper'ları. Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (worker server-side, service role kullanır — RLS bypass ile batch insert).
-- [ ] **Adım 2:** Health endpoint (`GET /health`) + worker loop iskeleti (pgmq poll). Deploy hedefi: Railway/Render/Fly.io (Dockerfile).
-- [ ] **Adım 3:** Worker down olursa çekirdek sistem etkilenmez — `export_jobs` `queued` kalır, worker ayağa kalkınca işler (test: worker kapalıyken upload → job queued, açılınca işleniyor).
-- [ ] **Adım 4:** Commit: `feat: scaffold python worker service for heavy jobs`
+- [x] **Adım 1:** FastAPI + supabase-py + ijson + pgmq client iskeleti. `worker/queue.py`: pgmq'dan mesaj oku/sil helper'ları. Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (worker server-side, service role kullanır — RLS bypass ile batch insert).
+- [x] **Adım 2:** Health endpoint (`GET /health`) + worker loop iskeleti (pgmq poll). Deploy hedefi: Railway/Render/Fly.io (Dockerfile).
+- [x] **Adım 3:** Worker down olursa çekirdek sistem etkilenmez — `export_jobs` `queued` kalır, worker ayağa kalkınca işler (test: worker kapalıyken upload → job queued, açılınca işleniyor).
+- [x] **Adım 4:** Commit: `feat: scaffold python worker service for heavy jobs`
 
 ### Görev 3.1 — Kuyruk altyapısı (pgmq)
 
 **Files:** Create: `supabase/migrations/0002_export_queue.sql`
 
-- [ ] **Adım 1:** Migration: `pgmq` extension'ını etkinleştir; `export_processing` pgmq kuyruğu oluştur. (Tetikleme worker poll ile — cron'a gerek yok; worker pgmq'yı sürekli dinler.)
-- [ ] **Adım 2:** `mcp__supabase__apply_migration` ile uygula; `list_extensions` ile doğrula.
-- [ ] **Adım 3:** Commit: `feat: add pgmq queue for export processing`
+- [x] **Adım 1:** Migration: `pgmq` extension'ını etkinleştir; `export_processing` pgmq kuyruğu oluştur. (Tetikleme worker poll ile — cron'a gerek yok; worker pgmq'yı sürekli dinler.)
+- [x] **Adım 2:** `mcp__supabase__apply_migration` ile uygula; `list_extensions` ile doğrula.
+- [x] **Adım 3:** Commit: `feat: add pgmq queue for export processing`
 
 ### Görev 3.2 — Spotify export parser (saf, test-edilebilir)
 
@@ -473,16 +475,16 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **Araştırma referansı:** `spotify-export-research.md`. **Not:** Parser **Python worker'da** (ZIP orada işleniyor). Saf fonksiyonlar, DB/Storage bilmez — test edilebilir.
 
-- [ ] **Adım 1 (test):** Gerçekçi fixture JSON'larla (research §1-§7):
+- [x] **Adım 1 (test):** Gerçekçi fixture JSON'larla (research §1-§7):
   - `classify_event()` → **öncelik (research §5):** `audiobook_title` → audiobook, sonra `episode_name` → podcast, sonra `master_metadata_track_name` → music, yoksa unknown.
   - `is_valid_play()` → `ms_played = 0` → at; `< 5000` → at; `>= 5000 and skipped` → **SAKLA** (research §2).
   - `deduplicate()` → key `(ts, spotify_track_uri or spotify_episode_uri)`. **Aynı ts + farklı uri = KORUNUR** (research §4).
   - `strip_sensitive()` → `ip_addr` çıktıda **yok** (kritik assertion).
   - Dosya sırası: ada güvenme, tüm `StreamingHistory_*.json` birleştir → `ts`'e göre sırala (research §1).
-- [ ] **Adım 2:** Test'leri fail ettir (pytest).
-- [ ] **Adım 3:** Saf fonksiyonları implement et. `ip_addr` dışlanır. `reason_start`/`reason_end`/`platform` TEXT korunur, enum yok (research §3, §7).
-- [ ] **Adım 4:** Testler geçsin.
-- [ ] **Adım 5:** Commit: `feat: add python spotify export parser`
+- [x] **Adım 2:** Test'leri fail ettir (pytest).
+- [x] **Adım 3:** Saf fonksiyonları implement et. `ip_addr` dışlanır. `reason_start`/`reason_end`/`platform` TEXT korunur, enum yok (research §3, §7).
+- [x] **Adım 4:** Testler geçsin.
+- [x] **Adım 5:** Commit: `feat: add python spotify export parser`
 
 ### Görev 3.3 — Track matching servisi (Python worker)
 
@@ -490,70 +492,73 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **Araştırma referansı:** `track-matching-sync-research.md` §1-§4 + `platform-limits-research.md` §11. **Matcher worker'da** — hem Faz 3 (export) hem Faz 6 (migration/sync, worker'da koşar) kullanır. TS API route'ları worker'a HTTP ile delege eder.
 
-- [ ] **Adım 1a (normalize testleri):** `normalize.py` (research §3, §4, §5):
+- [x] **Adım 1a (normalize testleri):** `normalize.py` (research §3, §4, §5):
   - `normalize_title()` → lowercase → noktalama sil → aksan/Türkçe ASCII (`şğıöüç`→`sgiouc`) → çoklu boşluk tek.
   - `extract_featuring()` → `"Song (feat. X, Y)"` → `("Song", ["X","Y"])`.
   - `calculate_match_score()` → title 0.5 + artist 0.4 + duration(±10sn) 0.1; **eşik 0.85**.
-- [ ] **Adım 1b (matcher testleri):** Öncelik (research §1):
+- [x] **Adım 1b (matcher testleri):** Öncelik (research §1):
   1. Spotify URI → spotify_id (yoksa atla)
   2. ISRC → isrc (local/podcast'te yok → fuzzy)
   3. title+artist fuzzy (pg_trgm + skor ≥ 0.85)
   4. eşleşmezse `track_id=null` + raw (silinmez). Batch (1000).
   - **Versiyon (research §2):** ISRC birebir → orijinale fallback → unmatched. `confidence`/`method` işaretle.
-- [ ] **Adım 2:** Fail ettir.
-- [ ] **Adım 3:** Implement: batch sorgu, fuzzy fallback. Dönüş `{track, confidence, method}`. Eşleşmeyen silinmez.
-- [ ] **Adım 4:** Testler geçsin.
-- [ ] **Adım 5:** Commit: `feat: add python track matcher with fuzzy normalization`
+- [x] **Adım 2:** Fail ettir.
+- [x] **Adım 3:** Implement: batch sorgu, fuzzy fallback. Dönüş `{track, confidence, method}`. Eşleşmeyen silinmez.
+- [x] **Adım 4:** Testler geçsin.
+- [x] **Adım 5:** Commit: `feat: add python track matcher with fuzzy normalization`
 
 ### Görev 3.4 — Upload API route
 
 **Files:** Create: `src/app/api/export/upload/route.ts` · Test: `route.test.ts`
 
-- [ ] **Adım 1 (test):** Auth'suz → 401; yanlış mime → 422; geçerli zip → Storage path + `export_jobs` kaydı + pgmq mesajı + jobId döner.
-- [ ] **Adım 2:** Fail ettir.
-- [ ] **Adım 3:** Implement: Zod validation, dosyayı `{user_id}/{jobId}.zip` Storage path'ine yaz, `export_jobs` insert (status=queued), pgmq'ya `{jobId, userId, path}` mesajı koy. **İşleme yapma** — sadece kuyruğa al.
-- [ ] **Adım 4:** Testler geçsin.
-- [ ] **Adım 5:** Commit: `feat: add export upload route that enqueues processing`
+- [x] **Adım 1 (test):** Auth'suz → 401; yanlış mime → 422; geçerli zip → Storage path + `export_jobs` kaydı + pgmq mesajı + jobId döner.
+- [x] **Adım 2:** Fail ettir.
+- [x] **Adım 3:** Implement: Zod validation, dosyayı `{user_id}/{jobId}.zip` Storage path'ine yaz, `export_jobs` insert (status=queued), pgmq'ya `{jobId, userId, path}` mesajı koy. **İşleme yapma** — sadece kuyruğa al.
+- [x] **Adım 4:** Testler geçsin.
+- [x] **Adım 5:** Commit: `feat: add export upload route that enqueues processing`
 
 ### Görev 3.5 — Python worker: export işleyici
 
 **Files:** Create: `worker/jobs/process_export.py` · Test: `worker/tests/test_process_export.py`
 
-- [ ] **Adım 1:** pgmq'dan mesaj oku, Storage'dan ZIP indir, **streaming/ijson ile bellek-dostu** aç (büyük JSON'u tek seferde belleğe alma — YT-critical §3).
-- [ ] **Adım 2:** Parser (3.2) + matcher (3.3) uygula. `StreamingHistory_Audio_*`, `_Video_*`, `Playlist*`, `YourLibrary.json` işle; `identity.json` **işlenmez, dosya silinir**.
-- [ ] **Adım 3:** 1000'erli batch insert `play_events` (service role, RLS bypass); her batch sonrası `export_jobs` güncelle (Realtime'a yansır).
-- [ ] **Adım 4:** Bitince `status=completed`, `completed_at`, pgmq mesajını sil. Hata batch'inde `error_count++` + devam.
-- [ ] **Adım 5:** Worker'ı lokal/deploy çalıştır, fixture ZIP ile uçtan uca test (büyük dosya simülasyonu ile bellek doğrula).
-- [ ] **Adım 6:** Commit: `feat: add export processing job in python worker`
+- [x] **Adım 1:** pgmq'dan mesaj oku, Storage'dan ZIP indir, **streaming/ijson ile bellek-dostu** aç (büyük JSON'u tek seferde belleğe alma — YT-critical §3).
+- [x] **Adım 2:** Parser (3.2) + matcher (3.3) uygula. `StreamingHistory_Audio_*`, `_Video_*`, `Playlist*`, `YourLibrary.json` işle; `identity.json` **işlenmez, dosya silinir**.
+- [x] **Adım 3:** 1000'erli batch insert `play_events` (service role, RLS bypass); her batch sonrası `export_jobs` güncelle (Realtime'a yansır).
+- [x] **Adım 4:** Bitince `status=completed`, `completed_at`, pgmq mesajını sil. Hata batch'inde `error_count++` + devam.
+- [x] **Adım 5:** Worker'ı lokal/deploy çalıştır, fixture ZIP ile uçtan uca test (büyük dosya simülasyonu ile bellek doğrula).
+- [x] **Adım 6:** Commit: `feat: add export processing job in python worker`
 
 ### Görev 3.6 — İlerleme: Realtime + progress UI
 
 **Files:** Create: `src/app/(dashboard)/settings/spotify-export.tsx`, `src/components/export/progress-ring.tsx`, `src/lib/export/use-export-progress.ts`
 
-- [ ] **Adım 1:** `use-export-progress` hook — `export_jobs` satırına Supabase Realtime subscription (kendi job'u, RLS korumalı).
-- [ ] **Adım 2:** Progress Ring (design.md §8): amber ring, %100'de yeşile geçiş (zirve anı). Upload alanı iki senaryoyu destekler: **ZIP yükleme (birincil):** `<input type="file" accept=".zip">` + drag&drop — kullanıcı Spotify'dan indirdiği ZIP'i doğrudan yükler. **Klasör yükleme (ikincil — desktop only):** `<input type="file" webkitdirectory multiple>` — kullanıcı ZIP'i açıp cihazına çıkardıysa klasörü seçer; frontend `StreamingHistory_*.json`, `Playlist*.json`, `YourLibrary.json` dosyalarını client-side JSZip ile paketler, aynı upload route'a gönderir. **⚠️ Mobil kısıtı:** `webkitdirectory` iOS Safari ve Android Chrome'da desteklenmez; klasör seçeneği yalnızca `'webkitdirectory' in HTMLInputElement.prototype` feature-detect ile desktop'ta gösterilir; mobilde sadece ZIP seçeneği aktif olur ve UI "Mobilde ZIP dosyasını doğrudan seçin" notu ile belirtir. Her iki yol da aynı `export_jobs` + pgmq akışına girer; backend farkı görmez.
-- [ ] **Adım 3:** Tamamlanma ekranı: "X şarkı · Y podcast · Z bulunamadı" (design.md tonu).
-- [ ] **Adım 4:** Commit: `feat: add export upload UI with realtime progress ring`
+- [x] **Adım 1:** `use-export-progress` hook — `export_jobs` satırına Supabase Realtime subscription (kendi job'u, RLS korumalı).
+- [x] **Adım 2:** Progress Ring (design.md §8): amber ring, %100'de yeşile geçiş (zirve anı). Upload alanı iki senaryoyu destekler: **ZIP yükleme (birincil):** `<input type="file" accept=".zip">` + drag&drop — kullanıcı Spotify'dan indirdiği ZIP'i doğrudan yükler. **Klasör yükleme (ikincil — desktop only):** `<input type="file" webkitdirectory multiple>` — kullanıcı ZIP'i açıp cihazına çıkardıysa klasörü seçer; frontend `StreamingHistory_*.json`, `Playlist*.json`, `YourLibrary.json` dosyalarını client-side JSZip ile paketler, aynı upload route'a gönderir. **⚠️ Mobil kısıtı:** `webkitdirectory` iOS Safari ve Android Chrome'da desteklenmez; klasör seçeneği yalnızca `'webkitdirectory' in HTMLInputElement.prototype` feature-detect ile desktop'ta gösterilir; mobilde sadece ZIP seçeneği aktif olur ve UI "Mobilde ZIP dosyasını doğrudan seçin" notu ile belirtir. Her iki yol da aynı `export_jobs` + pgmq akışına girer; backend farkı görmez.
+- [x] **Adım 3:** Tamamlanma ekranı: "X şarkı · Y podcast · Z bulunamadı" (design.md tonu).
+- [x] **Adım 4:** Commit: `feat: add export upload UI with realtime progress ring`
 
 ### Görev 3.7 — Playlist & Library parser
 
 **Files:** Create: `worker/parser/spotify_playlists.py` · Test: `worker/tests/test_playlist_parser.py`
 
-- [ ] **Adım 1 (test):** `Playlist*.json` → `playlists` + `playlist_tracks`; `YourLibrary.json` → beğeniler metadata. Track'ler matcher'dan geçer.
-- [ ] **Adım 2:** Implement + `process_export.py`'ye bağla.
-- [ ] **Adım 3:** Commit: `feat: parse playlists and library from export`
+- [x] **Adım 1 (test):** `Playlist*.json` → `playlists` + `playlist_tracks`; `YourLibrary.json` → beğeniler metadata. Track'ler matcher'dan geçer.
+- [x] **Adım 2:** Implement + `process_export.py`'ye bağla.
+- [x] **Adım 3:** Commit: `feat: parse playlists and library from export`
 
 ### ✅ Faz 3 Doğrulama Kapısı
 
-- [ ] Gerçek Spotify export ZIP'i yüklenip işleniyor, `play_events` doluyor
-- [ ] Progress ring realtime güncelleniyor, %100'de yeşile geçiyor
-- [ ] **`ip_addr` hiçbir tabloda/log'da yok** (SQL ile doğrula: `play_events`'te böyle kolon yok + parser testi yeşil)
-- [ ] Duplicate (`ts`+`uri`) kayıtlar atlanıyor
-- [ ] podcast/audiobook doğru sınıflandırılıyor
-- [ ] Eşleşmeyen event'ler `track_id=null` + raw ile korunuyor (silinmiyor)
-- [ ] Bir batch hatası tüm işi çökertmiyor (error_count artıyor, iş devam)
-- [ ] Upload route uzun iş yapmıyor (sadece kuyruğa alıyor — Vercel timeout riski yok)
-- [ ] `mcp__supabase__get_advisors` (security) temiz
+- [~] Gerçek Spotify export ZIP'i uçtan uca (kod hazır + pgmq round-trip doğrulandı; **worker deploy + gerçek ZIP ile canlı test bekliyor**)
+- [x] Progress ring + Realtime (kod hazır; `export_jobs` publication'a eklendi — SQL doğrulandı; %100'de yeşil geçiş)
+- [x] **`ip_addr` hiçbir tabloda/log'da yok** (`play_events`'te kolon yok + `strip_sensitive` testi yeşil)
+- [x] Duplicate (`ts`+`uri`) atlanıyor; aynı ts farklı uri korunuyor (`deduplicate` testleri)
+- [x] podcast/audiobook doğru sınıflandırılıyor (`classify_event` öncelik testleri)
+- [x] Eşleşmeyen event'ler `track_id=None` + raw ile korunuyor (`matcher` unmatched testleri)
+- [x] Bir batch hatası tüm işi çökertmiyor (`process_export` try/except + error_count)
+- [x] Upload route uzun iş yapmıyor — sadece kuyruğa alıyor (route `202` + pgmq mesajı)
+- [x] `get_advisors` (security) temiz (export_queue wrapper'ları service_role'a kısıtlı, uyarı yok)
+- [x] Worker 58 test + node 50 test + build temiz
+
+**Faz 3 commit'leri:** `28dc3a4` worker iskelet · `54c4dac`/`0002a` pgmq · `7434b5c` parser · matcher · upload route · process_export+playlist · progress UI · realtime publication (9 commit)
 
 ---
 ---

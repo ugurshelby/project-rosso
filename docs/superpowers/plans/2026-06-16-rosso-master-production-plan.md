@@ -5,6 +5,7 @@
 **Goal:** Spotify · YouTube Music · Apple Music arası müzik kütüphanesi taşıma, dinleme istatistikleri ve recap sunan, production-grade, güvenli ve reverse-engineering'e karşı dengeli korunaklı bir web uygulaması inşa etmek.
 
 **Architecture:** Next.js 16 (App Router, React 19) + Supabase (Postgres + Auth + Storage + Realtime + Edge Functions) + **bir adet izole Python (FastAPI) worker servisi**. İş dağılımı:
+
 - **Hafif/kısa işler** (auth, API route, hafif tetikleyiciler, Spotify/Apple HTTP çağrıları) → Next.js + Supabase Edge Functions.
 - **Ağır/uzun işler** (500MB ZIP export parse — Deno Edge'in bellek/timeout limitini aşar; `ytmusicapi` — **Python kütüphanesi, Deno'da çalışmaz**; büyük Apple/YT kütüphane taraması) → **Python worker** (pgmq kuyruğunu dinler, Railway/Render/Fly.io'da koşar). Bu, CLAUDE.md'nin "ytmusicapi Python microservice olarak izole edilir" kuralıyla **hizalıdır**. Worker çökerse çekirdek sistem (auth, recap, görüntüleme) ayakta kalır.
 
@@ -18,18 +19,19 @@ Zaman serisi `play_events` şimdilik **düz Postgres + index + materialized view
 
 `docs/Developer-docs/` altındaki üç araştırma resmi Spotify/Apple Music/ytmusicapi dokümantasyonundan ve gerçek export verisinden çıkarılmıştır. İlgili faz başlarken **önce okunur**, plandaki kararlar bunlardan türemiştir:
 
-- **`spotify-export-research.md`** → Faz 3 (parser: classify önceliği, ms_played, dedup, ip_addr; incognito toggle → Faz 7).
-- **`platform-limits-research.md`** → Faz 5 (Apple pagination/subscription/storefront, YT auth/videoType) + Faz 6/7.
-- **`track-matching-sync-research.md`** → Faz 3 matcher (ISRC/fuzzy/featuring/versiyon) + Faz 6 sync (snapshot_id, Apple append-only, YT silme).
-- **`spotify-critical-points.md` · `apple-music-critical-points.md` · `youtubemusic-critical-points.md`** → plana karşı yapılan **şüpheci eleştiri raporları** (aşağıdaki 2. denetim bunlardan çıktı).
+- `**spotify-export-research.md`** → Faz 3 (parser: classify önceliği, ms_played, dedup, ip_addr; incognito toggle → Faz 7).
+- `**platform-limits-research.md`** → Faz 5 (Apple pagination/subscription/storefront, YT auth/videoType) + Faz 6/7.
+- `**track-matching-sync-research.md**` → Faz 3 matcher (ISRC/fuzzy/featuring/versiyon) + Faz 6 sync (snapshot_id, Apple append-only, YT silme).
+- `**spotify-critical-points.md` · `apple-music-critical-points.md` · `youtubemusic-critical-points.md**` → plana karşı yapılan **şüpheci eleştiri raporları** (aşağıdaki 2. denetim bunlardan çıktı).
 
 > **1. Araştırma denetimi (2026-06-16):** Kapatılan açıklar: Apple append-only, Spotify snapshot_id no-op, YT'de ISRC yok (title+artist+videoType), Apple subscription guard / 401 re-auth / storefront fallback, Türkçe normalize, versiyon fallback, incognito toggle.
 
 > **2. Kritik-noktalar denetimi (2026-06-16):** Platform-özel eleştiri raporları planın **temelinde** hatalar buldu; düzeltildi:
-> - **`ytmusicapi` Python — Deno Edge'de çalışmaz** → mimari **ayrı Python (FastAPI) worker** ile düzeltildi (yukarı).
+>
+> - `**ytmusicapi` Python — Deno Edge'de çalışmaz** → mimari **ayrı Python (FastAPI) worker** ile düzeltildi (yukarı).
 > - **500MB ZIP Edge Function'da bellek/timeout patlatır** → ZIP işleme **Python worker'a** taşındı (Faz 3).
-> - **YT kota karmaşası:** resmi Data API v3 kotası (10.000 unit, 50/yazma) `ytmusicapi`'ye **uygulanamaz** — ytmusicapi resmi API değil, kendi HTTP 429 rate-limit'i var. **`yt_quota_usage` formül-tabanlı tracker kaldırıldı**, yerine 429 backoff + makul throttle + **maks. aktif sync kuralı sınırı** (snowball önleme) geldi (Faz 5.7/6/7).
-> - **`tracks.genres` Spotify'da YOK** (genre artist'e atanır, album'de deprecated) → tür haritası **artist-bazlı genre** ile beslenir (Faz 4.5).
+> - **YT kota karmaşası:** resmi Data API v3 kotası (10.000 unit, 50/yazma) `ytmusicapi`'ye **uygulanamaz** — ytmusicapi resmi API değil, kendi HTTP 429 rate-limit'i var. `**yt_quota_usage` formül-tabanlı tracker kaldırıldı**, yerine 429 backoff + makul throttle + **maks. aktif sync kuralı sınırı** (snowball önleme) geldi (Faz 5.7/6/7).
+> - `**tracks.genres` Spotify'da YOK** (genre artist'e atanır, album'de deprecated) → tür haritası **artist-bazlı genre** ile beslenir (Faz 4.5).
 > - **Apple JWT cron'la yenileme over-engineering** (JWT stateless, .p8 ile anlık imzalanır) → cron kaldırıldı, **lazy/anlık imzalama** (Faz 5.2/5.6).
 > - **Apple append-only auto-playlist'i çöplüğe çevirir** → Apple'da dinamik listeler **her ay yeni liste** olarak oluşturulur, sync hedefi olmaz; `source_wins` Apple'da desteklenmez (Faz 6/7).
 > - **Apple/YT büyük kütüphane taraması Edge timeout** → worker'a taşındı (Faz 5).
@@ -41,18 +43,18 @@ Zaman serisi `play_events` şimdilik **düz Postgres + index + materialized view
 
 ## 0. Bu Planın Anayasası (Her Fazda Geçerli)
 
-Bu kurallar `CLAUDE.md`, `docs/architecture.md`, `docs/design-rules.md`, `docs/design.md` + `docs/Developer-docs/*` belgelerinden türetilmiştir ve **pazarlık konusu değildir**:
+Bu kurallar `CLAUDE.md`, `docs/architecture.md`, `docs/design-rules.md`, `docs/design.md` + `docs/Developer-docs/`* belgelerinden türetilmiştir ve **pazarlık konusu değildir**:
 
 - [ ] **Mimari önce, kod sonra** — her faz başında "Mimari Kararlar" bölümü okunmadan kod yazılmaz.
 - [ ] **TypeScript strict, `any` yasak** — her tip tanımlanır; `unknown` + daraltma kullanılır.
 - [ ] **Supabase erişimi sadece `src/lib/supabase/` helper'larından** — bileşenlerde doğrudan `createClient` çağrısı yasak.
 - [ ] **Servis izolasyonu** — bir platform servisi (Spotify/Apple/YT) çökerse diğerleri ve çekirdek sistem etkilenmez (try/catch + graceful degradation).
 - [ ] **RLS her zaman açık** — yeni tablo eklenince RLS politikası aynı migration'da yazılır.
-- [ ] **`ip_addr` hiçbir tabloya, log'a, hata mesajına yazılmaz.** `identity.json` işlenir ve **silinir**.
+- [ ] `**ip_addr` hiçbir tabloya, log'a, hata mesajına yazılmaz.** `identity.json` işlenir ve **silinir**.
 - [ ] **Service role key sadece server-side** — client bundle'ında asla görünmez (Faz 8'de otomatik test ile doğrulanır).
 - [ ] **Her API çağrısı try/catch + Zod input validation** ile sarılır.
 - [ ] **Frontend: `docs/design-rules.md` anayasa (1. öncelik), `docs/design.md` uygulama kılavuzu (2. öncelik).** Çatışmada design-rules kazanır.
-- [ ] **`design-components/` hazır elementleri** gerekli yerlerde **doğrudan** kullanılır. **İzinli tek değişiklik: renk, font.** Köşe yuvarlaklığı (radius), animasyon hızı/easing, boyut, gölge, layout, box-shadow offset gibi diğer tüm detaylara **dokunulmaz**.
+- [ ] `**design-components/` hazır elementleri** gerekli yerlerde **doğrudan** kullanılır.
 - [ ] **Commit sık ve küçük** — her tamamlanan adımdan sonra. Commit mesajı sonu:
   `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`
 - [ ] **Her faz sonunda Doğrulama Kapısı** geçilmeden ilerlenmez.
@@ -63,19 +65,21 @@ Bu kurallar `CLAUDE.md`, `docs/architecture.md`, `docs/design-rules.md`, `docs/d
 
 Plan yazılmadan önce repo gerçek durumu denetlendi. Aşağıdakiler **doğrulanmış gerçeklerdir**, taslak prompt'taki varsayımlar değil:
 
-| Konu | Taslak/Belge ne diyor | **Gerçek durum** | Karar |
-|---|---|---|---|
-| Job queue | CLAUDE.md: pg-boss · architecture.md: Redis+Worker | Hiçbiri kurulu değil; stack serverless | **Supabase Edge Functions + pgmq/pg_cron** |
-| Zaman serisi DB | architecture.md: TimescaleDB | Supabase'de extension kurulu değil, kullanılmıyor | **Düz Postgres + index + MV** (TimescaleDB = teknik borç) |
-| Backend dili | architecture.md: Python/FastAPI | Next.js API Routes (TS) | **Next.js + Edge Functions (hafif) + Python/FastAPI worker (ağır: ZIP, ytmusicapi)** — 2. denetimde düzeltildi |
-| Migration durumu | — | DB'de 6 tablo var **ama** `supabase_migrations` history **boş** (SQL elle uygulanmış) | **Faz 0'da migration history onarılır** |
-| İç içe klasör | — | Kökte gereksiz `project-rosso/` scaffold kopyası var (kendi package.json'ı ile) | **Faz 0'da silinir** |
-| `src/app/page.tsx` | — | Hâlâ Next.js boilerplate | **Faz 2'de değişir** |
-| `globals.css` | design.md token sistemi | Hâlâ boilerplate (sadece 2 renk) | **Faz 2'de token sistemi yazılır** |
-| Klasör yapısı | CLAUDE.md `app/`, `lib/`, `types/` kökte | Gerçekte `src/app/`, `src/lib/`, `src/types/` (tsconfig `@/*` → `./src/*`) | **`src/` prefix'i korunur** (tsconfig ile uyumlu) |
-| `Source` tipi | database.ts: `'spotify_export' | 'api_realtime'` | DB CHECK ile uyumlu | OK |
-| Rota kapsamı | İlk taslak: 5 dashboard sayfası | **sitemap v2** ek: landing/pricing/blog, `/taste`, `/playlists/[id]`+sync toggle, `/settings/automations`, settings 4 alt bölüm | **Faz 2.5/4/6/7'ye işlendi** |
-| Zamanlanmış iş | — | sitemap v2: gece sync 02:00 (diff) + aylık auto-playlist 01:00 | **pg_cron — Faz 6/7** |
+
+| Konu               | Taslak/Belge ne diyor                              | **Gerçek durum**                                                                                                                | Karar                                                                                                          |
+| ------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Job queue          | CLAUDE.md: pg-boss · architecture.md: Redis+Worker | Hiçbiri kurulu değil; stack serverless                                                                                          | **Supabase Edge Functions + pgmq/pg_cron**                                                                     |
+| Zaman serisi DB    | architecture.md: TimescaleDB                       | Supabase'de extension kurulu değil, kullanılmıyor                                                                               | **Düz Postgres + index + MV** (TimescaleDB = teknik borç)                                                      |
+| Backend dili       | architecture.md: Python/FastAPI                    | Next.js API Routes (TS)                                                                                                         | **Next.js + Edge Functions (hafif) + Python/FastAPI worker (ağır: ZIP, ytmusicapi)** — 2. denetimde düzeltildi |
+| Migration durumu   | —                                                  | DB'de 6 tablo var **ama** `supabase_migrations` history **boş** (SQL elle uygulanmış)                                           | **Faz 0'da migration history onarılır**                                                                        |
+| İç içe klasör      | —                                                  | Kökte gereksiz `project-rosso/` scaffold kopyası var (kendi package.json'ı ile)                                                 | **Faz 0'da silinir**                                                                                           |
+| `src/app/page.tsx` | —                                                  | Hâlâ Next.js boilerplate                                                                                                        | **Faz 2'de değişir**                                                                                           |
+| `globals.css`      | design.md token sistemi                            | Hâlâ boilerplate (sadece 2 renk)                                                                                                | **Faz 2'de token sistemi yazılır**                                                                             |
+| Klasör yapısı      | CLAUDE.md `app/`, `lib/`, `types/` kökte           | Gerçekte `src/app/`, `src/lib/`, `src/types/` (tsconfig `@/`* → `./src/`*)                                                      | `**src/` prefix'i korunur** (tsconfig ile uyumlu)                                                              |
+| `Source` tipi      | database.ts: `'spotify_export'                     | 'api_realtime'`                                                                                                                 | DB CHECK ile uyumlu                                                                                            |
+| Rota kapsamı       | İlk taslak: 5 dashboard sayfası                    | **sitemap v2** ek: landing/pricing/blog, `/taste`, `/playlists/[id]`+sync toggle, `/settings/automations`, settings 4 alt bölüm | **Faz 2.5/4/6/7'ye işlendi**                                                                                   |
+| Zamanlanmış iş     | —                                                  | sitemap v2: gece sync 02:00 (diff) + aylık auto-playlist 01:00                                                                  | **pg_cron — Faz 6/7**                                                                                          |
+
 
 > **Not:** `docs/architecture.md` tarihsel/ideal mimariyi anlatır. Çatışmada **bu plan + CLAUDE.md geçerlidir.** architecture.md silinmez ama "kavramsal referans, deployment değil" olarak ele alınır.
 
@@ -122,6 +126,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ```
 
 ---
+
 ---
 
 # FAZ 0 — Temel Kurulum & Onarım ✅ TAMAMLANDI (2026-06-16)
@@ -131,6 +136,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Amaç:** Repo temiz, migration history sağlıklı, tip sistemi DB ile senkron, `npm run build` ve `npm run lint` hatasız.
 
 **Mimari Kararlar:**
+
 - Kök dizindeki iç içe `project-rosso/` scaffold kopyası **gereksizdir ve silinir** (gerçek kod `src/` altında).
 - DB'de tablolar var ama migration history yok → `0001_initial_schema.sql` Supabase migration sistemine **idempotent** şekilde tanıtılır.
 - TypeScript tipleri elle yazılmış; `supabase gen types` ile **DB'den üretilen** sürümle değiştirilir (drift önlenir).
@@ -195,12 +201,14 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
   - `rls_auto_enable()` SECURITY DEFINER — **Supabase platform event-trigger'ı** (bizim oluşturmadığımız; yeni tablolarda otomatik RLS açar, anayasamızı destekler). Dokunulmadı.
 
 **Faz 0 commit'leri (`master`):**
+
 - `a4958a6` docs: project guides, architecture, design system, master plan
 - `525a18d` feat: Supabase integration, schema migration, generated types
 - `47c2248` chore: vitest infra, typed env validation, npm scripts
 - `21fd688` feat: server-only serverEnv instance guard
 
 ---
+
 ---
 
 # FAZ 1 — Auth Sistemi ✅ TAMAMLANDI (2026-06-16)
@@ -210,6 +218,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Amaç:** Email+şifre ile kayıt/giriş/oturum yönetimi; protected route'lar; token yenileme.
 
 **Mimari Kararlar:**
+
 - Supabase Auth (JWT). Email+şifre ilk sürüm; OAuth (Spotify/Google) Faz 5'te.
 - Server-side session, `@supabase/ssr` + middleware (zaten kurulu, `src/lib/supabase/middleware.ts`).
 - Protected path listesi middleware'de **tek kaynak** (zaten var: dashboard, recap, migrate, playlists, settings).
@@ -272,10 +281,13 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ### ✅ Faz 1 Doğrulama Kapısı
 
 - [~] Kayıt → email doğrula → giriş akışı uçtan uca (kod hazır; **gerçek email ile canlı test bekliyor** — Supabase email ayarı)
+
 - [x] Login olmadan `/dashboard` → `/login?next=/dashboard` (middleware'de mevcut, Faz 0'dan)
 - [x] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor (middleware)
 - [x] Logout sonrası protected route'lar tekrar engelleniyor (POST /api/auth/logout + middleware)
+
 - [~] Şifre sıfırlama email'i (kod hazır; **gerçek email ile canlı test bekliyor**)
+
 - [x] Auth formları Rosso renk/font kullanıyor, `sign-in-page.css` yapısı korundu (sadece renk/font)
 - [x] `npm run build && npm run type-check && npm run lint && npm run test` temiz (16 test)
 - [x] **Güvenlik:** open redirect kapatıldı (`safeNextPath`); logout POST (CSRF); şifre sıfırlama enumeration-safe
@@ -283,6 +295,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Faz 1 commit'leri (`master`):** `4fa5ea7` auth helpers · `214fc0c` login · `5a4288a` register + open-redirect fix · `695236b` callback · `6b3a6e3` password reset · `49f74a4` logout
 
 ---
+
 ---
 
 # FAZ 2 — Design System & UI İskelet ✅ TAMAMLANDI (2026-06-17)
@@ -292,6 +305,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Amaç:** `design.md` token sistemi `globals.css`'e aktarılır; çekirdek bileşenler hazır; tüm sayfa route'ları (boş ama gezilebilir) çalışır; dark/light + mobil.
 
 **Mimari Kararlar:**
+
 - `design-rules.md` = anayasa, `design.md` = uygulama. Çatışmada design-rules kazanır.
 - `design-components/` elementleri React bileşenine sarılır; **renk/font dışında hiçbir CSS değeri değişmez** (radius, hız, gölge, boyut korunur).
 - Tailwind 4 `@theme` + CSS custom property'ler birlikte; token'lar tek kaynak.
@@ -360,18 +374,23 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 ### ✅ Faz 2 Doğrulama Kapısı
 
 - [x] Tüm sayfalar açılıyor (8 dashboard route + auth `ƒ`/`○` build'de; dev server HTTP 200)
+
 - [~] Dark/light geçişi (kod hazır: next-themes + `.rosso-dark` token'lar; **görsel doğrulama bekliyor**)
 - [~] Mobil bottom nav (kod hazır: `@media <768px`; **görsel doğrulama bekliyor**)
+
 - [x] Bileşenler design.md token'larını kullanıyor; `design-components` (sign-in, on-off-button) yapısı korundu, sadece renk/font
 - [x] Focus ring (amber 2px) tüm interactive bileşenlerde (`:focus-visible` CSS'te)
 - [x] `prefers-reduced-motion` açıkken animasyonlar duruyor (skeleton/modal/toast + global)
 - [x] Sayfa başına amber kuralı: aktif nav item + tek empty-state CTA (denetlendi)
+
 - [~] Lighthouse a11y ≥ 95 (**tarayıcıda ölçülmeli**)
+
 - [x] `npm run build && lint && type-check && test` temiz (30 test)
 
 **Faz 2 commit'leri (`master`):** `8f8850b` token sistemi · `649edf7` theme toggle · `382a231` UI kütüphanesi · `eeda326` layout+nav · `07c7cbf` sayfa iskeletleri · `4ba8327` error/404
 
 ---
+
 ---
 
 # FAZ 2.5 — Landing / Public Sayfalar ✅ TAMAMLANDI (2026-06-17)
@@ -379,6 +398,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Amaç:** Pazarlama landing (`/`) + `/pricing` + `/blog`. Dashboard'dan tamamen bağımsız, public. Buradan login/register'a yönlendirme.
 
 **Mimari Kararlar:**
+
 - `(marketing)` route group — middleware'de **protected değil** (public erişim). `src/app/(marketing)/`.
 - Landing ana sayfa olur → mevcut boilerplate `src/app/page.tsx` **silinir/taşınır**, kök `/` landing'e bağlanır.
 - **Halo Etkisi (design-rules §1):** hero ilk 50ms'de kalite hissi vermeli — karmaşadan uzak, tek odak, tek amber CTA.
@@ -425,7 +445,9 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] Landing'den `/login` ve `/register`'a yönlendirme (nav + hero CTA)
 - [x] Hero tek odaklı, tek amber CTA, ghost CTA yok (design-rules denetimi)
 - [x] Landing/pricing/blog statik (build: `○`/`●` SSG; 3 blog post pre-render)
+
 - [~] Lighthouse performance ≥ 90 (**tarayıcıda ölçülmeli**)
+
 - [x] Boilerplate `page.tsx` kalmadı (silindi)
 - [x] `npm run build && type-check && lint && test` temiz (34 test)
 - [x] **Bonus:** middleware prefix-tuzağı düzeltildi + `/taste` korumaya eklendi (route-access tek kaynak)
@@ -433,17 +455,19 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Faz 2.5 commit'leri (`master`):** `<landing>` marketing landing · `<pricing-blog>` pricing/blog/route-access
 
 ---
+
 ---
 
 # FAZ 3 — Spotify Data Export Pipeline (Python Worker) ✅ TAMAMLANDI (2026-06-17)
 
-> **Durum:** 8 görev tamamlandı (3.0-3.7), 9 commit. Worker 58 test + node 50 test + build + güvenlik advisor temiz. pgmq round-trip DB'de doğrulandı; `export_jobs` Realtime publication'a eklendi. **Migration numarası `0002a`** (Faz 5 paralel `0002`'yi aldığı için çakışmadan ayrıldı). **Koordinasyon:** Faz 5 agent ile worker (`config.py`, `main.py`, `services/`) ve `settings/page.tsx` paylaşıldı; sadece kendi bölümlerime dokunarak çakışma önlendi. pgmq RPC'leri `pgmq_public` yerine `public.export_queue_*` SECURITY DEFINER wrapper'larıyla yapıldı (PostgREST `pgmq` şemasını expose etmiyor; service_role'a kısıtlı).
+> **Durum:** 8 görev tamamlandı (3.0-3.7), 9 commit. Worker 58 test + node 50 test + build + güvenlik advisor temiz. pgmq round-trip DB'de doğrulandı; `export_jobs` Realtime publication'a eklendi. **Migration numarası `0002a`** (Faz 5 paralel `0002`'yi aldığı için çakışmadan ayrıldı). **Koordinasyon:** Faz 5 agent ile worker (`config.py`, `main.py`, `services/`) ve `settings/page.tsx` paylaşıldı; sadece kendi bölümlerime dokunarak çakışma önlendi. pgmq RPC'leri `pgmq_public` yerine `public.export_queue_`* SECURITY DEFINER wrapper'larıyla yapıldı (PostgREST `pgmq` şemasını expose etmiyor; service_role'a kısıtlı).
 
 **Amaç:** Kullanıcı ZIP yükler → asenkron işlenir → `play_events`'e kaydedilir → ilerleme realtime gösterilir.
 
 > **Araştırma referansı:** `youtubemusic-critical-points.md §3` (500MB ZIP Edge'de bellek/timeout patlatır) + `spotify-export-research.md`.
 
 **Mimari Kararlar (KRİTİK — düzeltildi):**
+
 - **⚠️ ZIP işleme Edge Function'da DEĞİL — Python worker'da.** 500MB ZIP içindeki büyük `StreamingHistory.json` dosyalarını Deno Edge Function'da `JSON.parse` etmek **bellek limitini (256-512MB) ve timeout'u patlatır** (YT-critical §3). Bu yüzden işleme **Python worker servisinde** (FastAPI, pgmq dinler) **streaming/ijson ile bellek-dostu** parse edilir.
 - Next.js API route sadece: upload kabul → Storage'a yaz → `export_jobs` kaydı aç → pgmq'ya mesaj koy. **Uzun iş route'ta/Edge'de çalışmaz.**
 - Python worker: pgmq'dan iş alır, ZIP'i Storage'dan indirir, **streaming JSON parser** (ijson) ile bellek-dostu okur, batch (1000) işler, her batch sonrası `export_jobs` günceller → Supabase Realtime frontend'e yayar.
@@ -522,7 +546,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Files:** Create: `worker/jobs/process_export.py` · Test: `worker/tests/test_process_export.py`
 
 - [x] **Adım 1:** pgmq'dan mesaj oku, Storage'dan ZIP indir, **streaming/ijson ile bellek-dostu** aç (büyük JSON'u tek seferde belleğe alma — YT-critical §3).
-- [x] **Adım 2:** Parser (3.2) + matcher (3.3) uygula. `StreamingHistory_Audio_*`, `_Video_*`, `Playlist*`, `YourLibrary.json` işle; `identity.json` **işlenmez, dosya silinir**.
+- [x] **Adım 2:** Parser (3.2) + matcher (3.3) uygula. `StreamingHistory_Audio_`*, `_Video_`*, `Playlist*`, `YourLibrary.json` işle; `identity.json` **işlenmez, dosya silinir**.
 - [x] **Adım 3:** 1000'erli batch insert `play_events` (service role, RLS bypass); her batch sonrası `export_jobs` güncelle (Realtime'a yansır).
 - [x] **Adım 4:** Bitince `status=completed`, `completed_at`, pgmq mesajını sil. Hata batch'inde `error_count++` + devam.
 - [x] **Adım 5:** Worker'ı lokal/deploy çalıştır, fixture ZIP ile uçtan uca test (büyük dosya simülasyonu ile bellek doğrula).
@@ -545,11 +569,25 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 2:** Implement + `process_export.py`'ye bağla.
 - [x] **Adım 3:** Commit: `feat: parse playlists and library from export`
 
+### Görev 3.8 — Metadata Enrichment Pipeline (ISRC Bridge - Python Worker)
+
+**Files:** Create: `worker/jobs/metadata_enrichment.py`, `supabase/migrations/0002b_enrichment_cron.sql`
+
+> **Araştırma referansı:** Apple Music Catalog API ISRC desteği. **Kullanıcı oturumu/Apple bağlantısı GEREKTİRMEZ.** Sistem kendi Developer Token'ı ile global kataloğu tarar.
+
+- [ ] **Adım 1:** `0002b_enrichment_cron.sql` -> `tracks` tablosunda `genres TEXT[]` kolonu olduğundan emin ol. pg_cron ile her saat başı (veya Faz 3 export tamamlandığında tetiklenecek şekilde) kuyruğa bir `enrich_metadata` job'u bırak.
+- [ ] **Adım 2:** Python worker'da `metadata_enrichment.py` job'unu oluştur. Veritabanından `isrc IS NOT NULL AND genres IS NULL` olan track'leri bul.
+- [ ] **Adım 3 (Batching & Storefront):** Şarkıları tek tek DEĞİL, ISRC'leri 50'şerli virgülle birleştirerek (`filter[isrc]=ISRC1,ISRC2...`) toplu (batch) sorgula. İlk sorguyu `tr` storefront'unda yap.
+- [ ] **Adım 4 (Fallback & Equivalencies):** 50 ISRC sorgulayıp 45 sonuç alırsan, eksik olan 5 ISRC'yi tespit et ve Apple API'nin `equivalencies` özelliğini kullanarak `us` veya global storefront'ta tekrar sorgula.
+- [ ] **Adım 5 (Rate Limit & Backoff):** Apple Music API 429 Too Many Requests dönerse çökme; **exponential backoff** (artan süreli bekleme) uygula ve retry yap. Bulunan `genreNames` dizilerini `tracks.genres` alanına UPDATE et.
+- [ ] **Adım 6:** Commit: `feat: add ISRC bridge metadata enrichment pipeline via Apple Catalog`
+
 ### ✅ Faz 3 Doğrulama Kapısı
 
 - [~] Gerçek Spotify export ZIP'i uçtan uca (kod hazır + pgmq round-trip doğrulandı; **worker deploy + gerçek ZIP ile canlı test bekliyor**)
+
 - [x] Progress ring + Realtime (kod hazır; `export_jobs` publication'a eklendi — SQL doğrulandı; %100'de yeşil geçiş)
-- [x] **`ip_addr` hiçbir tabloda/log'da yok** (`play_events`'te kolon yok + `strip_sensitive` testi yeşil)
+- [x] `**ip_addr` hiçbir tabloda/log'da yok** (`play_events`'te kolon yok + `strip_sensitive` testi yeşil)
 - [x] Duplicate (`ts`+`uri`) atlanıyor; aynı ts farklı uri korunuyor (`deduplicate` testleri)
 - [x] podcast/audiobook doğru sınıflandırılıyor (`classify_event` öncelik testleri)
 - [x] Eşleşmeyen event'ler `track_id=None` + raw ile korunuyor (`matcher` unmatched testleri)
@@ -561,6 +599,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Faz 3 commit'leri:** `28dc3a4` worker iskelet · `54c4dac`/`0002a` pgmq · `7434b5c` parser · matcher · upload route · process_export+playlist · progress UI · realtime publication (9 commit)
 
 ---
+
 ---
 
 # FAZ 4 — Analytics Engine, Recap & Music Identity (/taste)
@@ -568,19 +607,20 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Amaç:** Dinleme istatistikleri (recap) + müzikal kimlik analizi (taste). Sorgular <2sn.
 
 **Mimari Kararlar:**
+
 - Tüm hesaplama **server-side** (analytics mantığı reverse-engineering hedefi → client'a gitmez).
 - Ağır sorgular için **materialized view** `daily_listening_stats` (düz Postgres; TimescaleDB değil).
 - `incognito_mode=true` event'ler analytics'ten **filtrelenir**.
 - Chart: Recharts (lightweight); renkler design.md token'ları + platform renkleri.
 - **Recap vs Taste ayrımı (sitemap v2):** Recap "ne kadar dinledin" (nicelik, period'lu). Taste "müzikal olarak kimsin" (örüntü, tür dağılımı, sadakat, dönemsel değişim). Ayrı sayfa, ayrı soru — engine fonksiyonları paylaşılır ama UI ve sorular farklı.
-- **⚠️ Tür verisi — artist-bazlı (spotify-critical §2):** Spotify'da **`tracks.genres` YOK** — genre `Track`'e değil `Artist` objesine atanır (album.genres deprecated, hep boş). Tür dağılımı **artist'lerin genre'lerinden** türetilir: `/me/top/artists` (açık endpoint) veya `/artists/{id}` ile sanatçı genre'leri çekilir, yeni bir `artists` tablosu/`artist_genres` ile cache'lenir, kullanıcının çok dinlediği sanatçıların genre'leri ağırlıklı toplanır. `tracks.genres` alanına **güvenilmez**. Genre hiç yoksa graceful empty-state (uydurma yok).
+- **⚠️ Tür verisi Stratejisi (ISRC Köprüsü + Artist Fallback):** Spotify `tracks.genres` sağlamadığı için birincil tür kaynağımız **Faz 3.8'deki Apple ISRC Köprüsüdür**. `tracks.genres` alanı doluysa doğrudan bu kullanılır. Şarkının ISRC'si yoksa veya Apple'da bulunamadıysa, **fallback (yedek) olarak** sanatçı bazlı türe (`artist_genres` cache tablosuna) düşülür. Böylece hem şarkı bazında isabetli (Pop/Akustik) hem de genel (Rock) türleri harmanlayabiliriz. Tür hiç yoksa graceful empty-state (uydurma yok).
 
 ### Görev 4.1 — Materialized view + artist genre cache + refresh
 
 **Files:** Create: `supabase/migrations/0003_analytics_views.sql`
 
 - [ ] **Adım 1:** `daily_listening_stats` MV: user/gün/content_type bazında toplam ms, count; `WHERE incognito_mode = false`. İndeksli.
-- [ ] **Adım 2:** **`artist_genres` cache tablosu (spotify-critical §2):** (`artist_name` veya `spotify_artist_id` PK, `genres TEXT[]`, `fetched_at`). Genre artist'e ait — `tracks.genres` değil burası kullanılır. RLS gerekmez (global cache, herkes okur; sadece service role/worker yazar).
+- [ ] **Adım 2:** `**artist_genres` cache tablosu (spotify-critical §2):** (`artist_name` veya `spotify_artist_id` PK, `genres TEXT[]`, `fetched_at`). Genre artist'e ait — `tracks.genres` değil burası kullanılır. RLS gerekmez (global cache, herkes okur; sadece service role/worker yazar).
 - [ ] **Adım 3:** pg_cron ile günlük `REFRESH MATERIALIZED VIEW CONCURRENTLY`.
 - [ ] **Adım 4:** Uygula + doğrula.
 - [ ] **Adım 5:** Commit: `feat: add daily stats MV and artist_genres cache`
@@ -617,13 +657,8 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/lib/analytics/identity.ts` · Test: `identity.test.ts` (seed verili)
 
-- [ ] **Adım 1 (test):** Seed `play_events` ile:
-  - `getListeningChronotype()` → sabah/akşam örüntüsü (saatlik dağılımdan dominant pencere)
-  - `getGenreDistribution()` → **artist-bazlı (spotify-critical §2):** `artist_genres` cache tablosundan, kullanıcının çok dinlediği sanatçıların genre'leri ağırlıklı toplanır. Sanatçı genre'leri Spotify `/artists/{id}` veya `/me/top/artists`'ten (açık endpoint) doldurulur. Veri yoksa `{available:false}` (uydurma yok). **`tracks.genres` kullanma.**
-  - `getLoyalArtists()` → yıllar boyu süreklilik (ilk-son dinleme aralığı + tekrar) ile "en sadık sanatçılar"
-  - `getEraShift()` → dönemsel değişim (örn. 2021 ağırlık türü vs 2023) — yıl bazlı tür/sanatçı kayması
-  - `getPlatformPreference()` → platform tercih dağılımı
-  Hepsi `incognito` hariç.
+- [ ] **Adım 1 (test):** Seed `play_events` ve `tracks` ile:
+  - `getGenreDistribution()` → ÖNCE `tracks.genres` (ISRC köprüsünden gelen) array'ini topla. Eğer o satır için `tracks.genres` NULL ise, sanatçının `artist_genres` cache tablosundaki türlerini kullan. Veri yoksa `{available:false}`.
 - [ ] **Adım 2:** Fail ettir.
 - [ ] **Adım 3:** Implement (Görev 4.2 engine'ini yeniden kullan; yeni türetmeler server-side). Yetersiz veri durumunda her fonksiyon graceful `{available:false}` döner.
 - [ ] **Adım 4:** Testler geçsin; her sorgu <2sn.
@@ -656,6 +691,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] `npm run build && type-check && test` temiz
 
 ---
+
 ---
 
 # FAZ 5 — Platform Bağlantıları (Apple Music & YT Music) ✅ TAMAMLANDI (2026-06-17)
@@ -665,6 +701,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 > **Sapma:** 5.7 migration `SELECT 1` no-op (sync_rules tablosu Faz 6'da); sync kural sınırı uygulama katmanında graceful.
 
 **Faz 5 commit'leri (`feature/phase-5`):**
+
 - `9f80ed3` feat: add AES-256-GCM token cipher
 - `6fff452` feat: add stateless Apple Music JWT developer token
 - `48d82fe` feat: add Apple Music service with subscription guard and worker-offloaded library scan
@@ -678,12 +715,13 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 > **Araştırma referansı:** `docs/Developer-docs/platform-limits-research.md` (resmi Apple Music API + ytmusicapi dokümantasyonu).
 
 **Mimari Kararlar:**
+
 - **Token'lar uygulama seviyesinde şifreli** (AES-256-GCM, key env). DB'de plain text yasak.
 - Apple: MusicKit JS (web) + ES256 JWT (server-side, private key client'a **asla**). **⚠️ JWT cron'la yenilenmez (apple-critical §1):** JWT **stateless** — `.p8` private key ile ES256 ile **anlık imzalanır** (milisaniyeler). Cron/DB job **YOK**; server her çağrıda (veya kısa-ömürlü cache ile) elindeki key'le yeni JWT üretir. (Over-engineering kaldırıldı.)
 - **Apple subscription kontrolü (limits §7):** developer token ile catalog ücretsiz; library/playlist/sync için **Music User Token = abonelik şart**. Abonesi olmayanda library/sync/auto-playlist **kapalı**, net mesaj.
 - **⚠️ Apple musicUserToken refresh akışı YOK (apple-critical §2):** Spotify/YT'deki gibi refresh-token yoktur. Token düşerse kullanıcının **uygulamayı açıp MusicKit ile yeniden giriş** yapması zorunlu. **Sonuç:** background auto-playlist/sync Apple için token düşmüşse **sessizce başarısız olmaz** → `apple_reauth_required` flag set edilir, kullanıcıya dashboard'da bildirilir, o iş atlanır (graceful). 401 → flag.
 - **⚠️ YT Music = Python worker'da (yt-critical §1):** `ytmusicapi` **Python kütüphanesi**, Deno Edge Function'da **çalışmaz**. YT servisleri **Faz 3'teki Python worker'a** eklenir (FastAPI endpoint'leri). **down olursa sistem çökmez** (health check + graceful, limits §8). **Auth = OAuth** (Client ID+Secret, limits §14).
-- **⚠️ YT quota — resmi formül DEĞİL (yt-critical §2):** Günlük 10.000 unit / `50+(şarkı×50)` kuralı **resmi YouTube Data API v3'e aittir**. `ytmusicapi` resmi API'yi kullanmaz — web/youtubei taklidi yapar, bu kotaya **tabi değildir**. Onun yerine **`ytmusicapi`'nin kendi HTTP 429 rate-limit'i** vardır. **Formül-tabanlı `yt_quota_usage` tracker kaldırıldı.** Yerine: **429 exponential backoff** + makul throttle (istekler arası sleep) + **maks. aktif sync kuralı sınırı** (snowball önleme, yt-critical/apple-critical §5).
+- **⚠️ YT quota — resmi formül DEĞİL (yt-critical §2):** Günlük 10.000 unit / `50+(şarkı×50)` kuralı **resmi YouTube Data API v3'e aittir**. `ytmusicapi` resmi API'yi kullanmaz — web/youtubei taklidi yapar, bu kotaya **tabi değildir**. Onun yerine `**ytmusicapi`'nin kendi HTTP 429 rate-limit'i** vardır. **Formül-tabanlı `yt_quota_usage` tracker kaldırıldı.** Yerine: **429 exponential backoff** + makul throttle (istekler arası sleep) + **maks. aktif sync kuralı sınırı** (snowball önleme, yt-critical/apple-critical §5).
 - **YT'de ISRC yok (limits §11):** title+artist + `videoType` `ATV > OMV > OFFICIAL_SOURCE_MUSIC > UGC` (limits §10) + duration ±10sn.
 - Her platform servisi bağımsız modül; Apple HTTP TS'te (hafif), YT worker'da (Python).
 
@@ -697,14 +735,13 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] **Adım 4:** Testler geçsin.
 - [ ] **Adım 5:** Commit: `feat: add AES-256-GCM token cipher`
 
-### Görev 5.2 — Apple JWT üretimi
+### Görev 5.2 — Apple JWT üretimi (TS ve Python)
 
-**Files:** Create: `src/lib/services/apple-music/jwt.ts`, `src/app/api/apple-music/token/route.ts` · Test
+**Files:** Create: `src/lib/services/apple-music/jwt.ts`, `worker/services/apple_jwt.py`, `src/app/api/apple-music/token/route.ts`
 
-- [ ] **Adım 1 (test):** ES256 imzalı JWT, `iss`=team, `kid`=key_id, kısa-orta exp. **Stateless — `.p8` key ile anlık imzalanır (apple-critical §1), cron/DB job YOK.** Private key client'a sızmaz (route sadece developer token döner). Kısa-ömürlü in-memory cache (örn. 12 saat) kabul; süre dolunca anında yeniden imzala.
-- [ ] **Adım 2:** Fail ettir → implement (`jose` ES256).
-- [ ] **Adım 3:** Token route auth-korumalı.
-- [ ] **Adım 4:** Commit: `feat: add stateless Apple Music JWT developer token`
+- [ ] **Adım 1:** ES256 imzalı JWT. **Stateless — `.p8` key ile anlık imzalanır.**
+- [ ] **Adım 2:** Hem Next.js ortamında (`jose` ile) hem de **Python Worker ortamında** (`PyJWT` ile) bu private key'i okuyup stateless token üretecek util fonksiyonları yaz (Python'daki ISRC enrichment pipeline'ının API'ye erişebilmesi için şart).
+- [ ] **Adım 3:** Commit: `feat: add stateless Apple Music JWT generators in TS and Python`
 
 ### Görev 5.3 — Apple Music servisi + sync
 
@@ -769,9 +806,11 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] Token'lar DB'de **plain text değil** — AES-256-GCM encrypt/decrypt, 4 test geçiyor
 - [x] Apple private key client bundle'ında yok — server-only guard, token route sadece developer token döner
 - [x] Bir servis hatası diğerlerini etkilemiyor — try/catch izolasyonu her serviste
+
 - [~] `get_advisors` temiz — Faz 0'dan temiz, yeni migration (ALTER TABLE) basit; yeni kontrol yapılabilir
 
 ---
+
 ---
 
 # FAZ 6 — Migration Engine & Library Sync
@@ -781,13 +820,14 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 > **Araştırma referansı:** `track-matching-sync-research.md` §5-§16 + `platform-limits-research.md` §6, §9 (resmi kaynaklardan).
 
 **Mimari Kararlar:**
+
 - Track matching: Faz 3 matcher (Python worker'da) yeniden kullanılır (ISRC önce, fuzzy; YT'de ISRC yok → title+artist+ATV).
 - Her migration bir `migration_jobs` kaydı; kısmi başarı kabul ("127/134"). Migration/sync mantığı server-side.
 - **Migration ≠ Sync:** Migration = tek seferlik kopya (kullanıcı tetikler). Sync = sürekli güncel tutma (gece, otomatik).
 - **Library Sync mimarisi:** `sync_rules` işaretli playlist'leri tutar. **pg_cron her gece 02:00** kuyruğa iş bırakır → **Python worker** işler (YT/matcher orada). Her aktif kural için diff → **sadece değişen** yazılır. Conflict: `source_wins` / `union` / `manual`.
 - **⚠️ Platform-özel sync davranışı (araştırmadan zorunlu):**
   - **Spotify (sync §5):** sync öncesi `snapshot_id` eşitse **içerik çekmeden no-op**. **Şubat 2026 endpoint'leri (spotify-critical §5):** `/playlists/{id}/items` + `/me/playlists` kullan — eski `/playlists/{id}/tracks` ve `/users/{id}/playlists` **kaldırıldı (404)**.
-  - **Apple Music (sync §9): APPEND-ONLY — silme yok.** Kullanıcının **kendi playlist'leri** için sync: yeni şarkı eklenir, silinecekler **uygulanmaz** + bildirilir; **`source_wins` Apple hedefinde DESTEKLENMEZ** (spotify-critical §4 — mantık hatası önleme), kural eklenirken engellenmiş/uyarılmış olur.
+  - **Apple Music (sync §9): APPEND-ONLY — silme yok.** Kullanıcının **kendi playlist'leri** için sync: yeni şarkı eklenir, silinecekler **uygulanmaz** + bildirilir; `**source_wins` Apple hedefinde DESTEKLENMEZ** (spotify-critical §4 — mantık hatası önleme), kural eklenirken engellenmiş/uyarılmış olur.
   - **⚠️ Apple'da dinamik liste = ÇÖPLÜK riski (apple-critical §3, spotify-critical §4):** "Top 50" gibi auto-playlist'ler Apple'a **sync edilmez** — Faz 7'de **her ay yeni liste** olarak oluşturulur (silme gerekmez). Sadece kullanıcının kendi statik listeleri append-only sync edilir.
   - **YT Music (sync §14, §15):** silme `remove_playlist_items` (resmi Data API ASLA). Sync başında `get_playlist(limit=None)` **fresh snapshot**, **önce ekle sonra sil**, `duplicates=False`. **Throttle/backoff (5.7), formül-quota YOK.** **ETag yok (yt-critical §5):** uzun sync sırasında kullanıcı manuel değişiklik yaparsa kayıp riski — sync penceresi kısa tutulur, fresh snapshot sync'in **hemen başında** alınır (kabul edilen kalıntı risk, not düşülür).
 - **Position sync v1'de YOK (sync §6):** içerik senkronlanır, sıra korunmaz (append). "Sıra korunmadı" bildirilir.
@@ -854,7 +894,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > **Araştırma referansı:** sync §5 (snapshot), §6 (position), §9 (Apple append-only), §14-§15 (YT) + yt-critical §5 (ETag).
 
-- [ ] **Adım 1 (diff test):** `compute_playlist_diff(source, target)` → `{to_add, to_remove}` ISRC/videoId bazlı; aynıysa boş (no-op). Conflict (`source_wins`/`union`/`manual`). **`source_wins` + hedef Apple → ValueError** (spotify-critical §4: Apple silemez, desteklenmez).
+- [ ] **Adım 1 (diff test):** `compute_playlist_diff(source, target)` → `{to_add, to_remove}` ISRC/videoId bazlı; aynıysa boş (no-op). Conflict (`source_wins`/`union`/`manual`). `**source_wins` + hedef Apple → ValueError** (spotify-critical §4: Apple silemez, desteklenmez).
 - [ ] **Adım 2 (strategy test):** `apply_diff(platform, diff)`:
   - **Spotify:** `snapshot_id` eşitse **no-op** (sync §5); değilse to_add+to_remove (`/playlists/{id}/items`, Şubat 2026 endpoint).
   - **Apple:** **append-only (sync §9)** — sadece `to_add`; `to_remove` **uygulanmaz** → `sync_runs.skipped_removals` + kullanıcıya bildir. (Dinamik "Top N" listeleri burada sync edilmez; Faz 7'de her ay yeni liste.)
@@ -874,13 +914,14 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] Kısmi başarı + taşınamayanlar + versiyon farkları listeleniyor
 - [ ] Playlist liste + detay sayfaları çalışıyor; sync toggle `sync_rules` günceller
 - [ ] **Spotify sync: snapshot_id eşitse no-op** (test/log)
-- [ ] **Apple sync: append-only** — silinecekler uygulanmıyor, bildiriliyor; **`source_wins`+Apple reddediliyor** (test)
+- [ ] **Apple sync: append-only** — silinecekler uygulanmıyor, bildiriliyor; `**source_wins`+Apple reddediliyor** (test)
 - [ ] **YT sync: önce ekle sonra sil, 429 backoff** (formül-quota yok — test/log)
 - [ ] Bir platform down olunca sync diğerlerinde devam ediyor (izolasyon)
 - [ ] Migration + sync mantığı client'ta yok
 - [ ] `build && type-check && test` temiz (TS) + `pytest` temiz (worker)
 
 ---
+
 ---
 
 # FAZ 7 — Auto-Playlist Engine & /settings/automations
@@ -890,12 +931,13 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 > **Araştırma referansı:** `platform-limits-research.md` §16 + `apple-music-critical-points.md §3` + `youtubemusic-critical-points.md §2`.
 
 **Mimari Kararlar:**
+
 - Faz 4 analytics + Faz 6 createOnTarget'a bağlı. **Generator Python worker'da** (YT/matcher orada).
 - **Scheduler:** **pg_cron her ayın 1'i 01:00** kuyruğa iş bırakır → worker işler. Top tracks çekilir, isim `"<Ay> <Yıl> — Top <N>"` — **⚠️ İSİM HESABI KRİTİK:** cron 1 Haziran'da çalışınca playlist adı *bir önceki ay* olur (Mayıs). Python: `playlist_month = (now.replace(day=1) - timedelta(days=1))`. Top tracks sorgusu da o ayın aralığına göre çekilir. Mevcut ayın adını yazmak her zaman yanlıştır., seçili platformlara push.
 - **⚠️ Apple'da her ay YENİ liste — sync DEĞİL (apple-critical §3, spotify-critical §4):** Apple silme yapamadığı için "Top 50"yi her ay aynı listeye sync etmek listeyi **çöplüğe çevirir** (50→100→150...). Çözüm: auto-playlist'ler Apple'da **sync edilmez** — her ay **ayrı yeni liste** oluşturulur ("Nisan 2025 — Top 50", "Mayıs 2025 — Top 50"). Silme gerekmez. (Spotify/YT'de de her ay yeni liste — tutarlılık + temizlik.)
 - **⚠️ YT quota — formül-tabanlı tracker YOK (yt-critical §2):** Eski "2.550 unit/kullanıcı, `canAfford`, deferred" mantığı **kaldırıldı** (ytmusicapi resmi Data API kotasına tabi değil). Onun yerine: generator kullanıcıları **sıralı** işler, YT için **throttle + 429 backoff** (5.7); 429 alınırsa o iş kısa süre sonra retry edilir (deferred-snowball değil). Spotify/Apple bağımsız.
 - **YT playlist görünümü (limits §16):** `privacy=PRIVATE` default; kapak otomatik kolaj.
-- **`/settings/automations` iki bölüm (sitemap v2):**
+- `**/settings/automations` iki bölüm (sitemap v2):**
   1. **Monthly Top 50 kuralı:** açık/kapalı · şarkı sayısı (20/50/100) · hedef platformlar · isim formatı (şimdilik sabit, UI'da "yakında özelleştirilebilir" notu).
   2. **Sync kuralları yönetimi:** Faz 6'da playlist detayında açılan `sync_rules`'un merkezi listesi — hangi playlist sync ediliyor, sıklık (şimdilik gece sabit), conflict politikası düzenleme.
 - Diğer kural tipleri (morning_routine, nostalgia, most_skipped) **engine'de hazır** ama ilk sürümde UI'da sadece Monthly Top 50 açık; gerisi "yakında".
@@ -952,6 +994,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] `build && type-check && test` temiz + worker `pytest` temiz
 
 ---
+
 ---
 
 # FAZ 8 — Production Hazırlığı, Güvenlik & Anti-Reverse-Engineering
@@ -959,6 +1002,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 **Amaç:** Güvenli, hızlı, izlenebilir, dengeli korunaklı production.
 
 **Mimari Kararlar (Koruma = dengeli: sunucu-taraflı mantık ana hat + makul frontend sertleştirme):**
+
 - Gerçek koruma server-side'dadır. Frontend obfuscation caydırıcıdır, tek savunma değildir.
 
 ### Görev 8.1 — Sunucu-taraflı güvenlik (ana hat)
@@ -974,7 +1018,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Modify: `next.config.ts`
 
-- [ ] **Adım 1:** Production'da `productionBrowserSourceMaps: false`; build'de `console.*` temizliği (compiler `removeConsole`).
+- [ ] **Adım 1:** Production'da `productionBrowserSourceMaps: false`; build'de `console.`* temizliği (compiler `removeConsole`).
 - [ ] **Adım 2:** `next.config.ts` headers: CSP, HSTS, X-Frame-Options=DENY, X-Content-Type-Options=nosniff, Referrer-Policy.
 - [ ] **Adım 3:** Hassas client mantığı yok denetimi (analytics/matching server'da — Faz 4/6 garantisi).
 - [ ] **Adım 4:** Commit: `feat: add security headers and frontend hardening`
@@ -983,7 +1027,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 **Files:** Create: `src/lib/observability/logger.ts` · Modify: route'lar
 
-- [ ] **Adım 1:** Structured logger; **`ip_addr` ve token'lar log'lanmaz** (redaction).
+- [ ] **Adım 1:** Structured logger; `**ip_addr` ve token'lar log'lanmaz** (redaction).
 - [ ] **Adım 2:** Sentry (opsiyonel, env varsa) + redaction kuralı (PII maskeleme).
 - [ ] **Adım 3:** Commit: `feat: add structured logging with PII redaction`
 
@@ -1020,13 +1064,14 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] Production'da source map kapalı, console temiz
 - [ ] Güvenlik header'ları yanıtlarda mevcut (curl ile doğrula)
 - [ ] Kullanıcı silme → tüm veri cascade siliniyor (test)
-- [ ] **`ip_addr` hiçbir tabloda/log'da yok** (final denetim sorgusu)
+- [ ] `**ip_addr` hiçbir tabloda/log'da yok** (final denetim sorgusu)
 - [ ] CI pipeline her PR'da yeşil
 - [ ] Playwright E2E geçiyor
 - [ ] `mcp__supabase__get_advisors` (security + performance) temiz
 - [ ] Lighthouse: performance ≥ 90, a11y ≥ 95
 
 ---
+
 ---
 
 ## Teknik Borç & Gelecek (Kapsam Dışı — İzlenir)
@@ -1044,24 +1089,40 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 > Kural: **sadece renk + font** değiştir. Radius, animasyon hızı/easing, boyut, gölge, layout **korunur**.
 
-| design-components dosyası | Kullanım yeri | Faz |
-|---|---|---|
-| `sign-in-page.css`, `login-button.css` | Login/Register formları | 1 |
-| `input-1.css`, `input-2.css` | Input bileşeni | 2 |
-| `light-dark-mode-toggle.css`, `animated-checkbox.css` | Theme toggle, checkbox | 2 |
-| `on-off-button.css` | Theme toggle (2) · **playlist sync toggle (6)** · automations toggle (7) | 2/6/7 |
-| `navbar.css`, `hamburger-menu-expander-button.css` | Sidebar / mobil nav · marketing nav | 2/2.5 |
-| `profile-avatar-page.css` | User profil (sidebar alt) | 2 |
-| `404-screen.css` | not-found sayfası | 2 |
-| `error-massage-card.html` | Error boundary / toast | 2 |
-| `data-loading-screen-like-matrix.css`, `cassette-retro-loading-screen.css` | Skeleton / yükleme | 2/3 |
-| `subscription-plan-card.html` | **Pricing kartları (2.5)** · platform connection kartı (5) | 2.5/5 |
-| `save-button.css`, `download-button.css`, `delete-button.css`, `copy-button.css` | İlgili aksiyon butonları | 2-7 |
-| `like-button.css` | Beğeni / favori | 4 |
-| `image-card-hover-effect.css` | Album art / track row / playlist kartı hover | 4/6 |
-| `credit-card*.css`, `payment-screen.css`, `unlock-pro-button.css` | İleride (premium/ödeme) | sonra |
-| `acceptcookies.html` | Cookie banner (landing) | 2.5/8 |
-| `colour-picker.css`, `animated-sphere.css`, `night-moon-background.css` | **Kullanılmaz** — design.md "amber tek accent" + "3D/dekoratif animasyon yasağı" ile çelişir | — |
+
+| design-components dosyası                                                        | Kullanım yeri                                                                                | Faz   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----- |
+| `sign-in-page.css`, `login-button.css`                                           | Login/Register formları                                                                      | 1     |
+| `input-1.css`, `input-2.css`                                                     | Input bileşeni                                                                               | 2     |
+| `light-dark-mode-toggle.css`, `animated-checkbox.css`                            | Theme toggle, checkbox                                                                       | 2     |
+| `on-off-button.css`                                                              | Theme toggle (2) · **playlist sync toggle (6)** · automations toggle (7)                     | 2/6/7 |
+| `navbar.css`, `hamburger-menu-expander-button.css`                               | Sidebar / mobil nav · marketing nav                                                          | 2/2.5 |
+| `profile-avatar-page.css`                                                        | User profil (sidebar alt)                                                                    | 2     |
+| `404-screen.css`                                                                 | not-found sayfası                                                                            | 2     |
+| `error-massage-card.html`                                                        | Error boundary / toast                                                                       | 2     |
+| `data-loading-screen-like-matrix.css`, `cassette-retro-loading-screen.css`       | Skeleton / yükleme                                                                           | 2/3   |
+| `subscription-plan-card.html`                                                    | **Pricing kartları (2.5)** · platform connection kartı (5)                                   | 2.5/5 |
+| `save-button.css`, `download-button.css`, `delete-button.css`, `copy-button.css` | İlgili aksiyon butonları                                                                     | 2-7   |
+| `like-button.css`                                                                | Beğeni / favori                                                                              | 4     |
+| `image-card-hover-effect.css`                                                    | Album art / track row / playlist kartı hover                                                 | 4/6   |
+| `credit-card*.css`, `payment-screen.css`, `unlock-pro-button.css`                | İleride (premium/ödeme)                                                                      | sonra |
+| `acceptcookies.html`                                                             | Cookie banner (landing)                                                                      | 2.5/8 |
+| `colour-picker.css`, `animated-sphere.css`, `night-moon-background.css`          | **Kullanılmaz** — design.md "amber tek accent" + "3D/dekoratif animasyon yasağı" ile çelişir | —     |
+
+
+---
+
+## Altyapı Güçlendirme Notları (Faz 0.x — 2026-06-17)
+
+> Tüm değişiklikler `feature/phase-5` branch'inde, plan `docs/superpowers/plans/2026-06-17-master-prompt-tasks.md` ile yürütüldü.
+
+- **Token yaşam döngüsü:** Refresh eşikleri (5dk), Apple reauth flag, JWT stateless garantisi doğrulandı. `token-refresh.test.ts`'e 3 eksik test eklendi (threshold trigger, 401 null-return, Apple type guard).
+- **Merkezi log sistemi:** `system_logs` tablosu (`0002d_system_logs.sql` — RLS, 2 index), server-side logger (`src/lib/logging/system-logger.ts` — fire-and-forget), Python worker logger (`worker/app/services/logger.py`). Export upload route ve process_export/ytmusic catch bloklarına entegre edildi.
+- **Dev portu:** 3847 (`package.json`, `supabase/config.toml`, `.env.example` güncellendi). **Supabase Dashboard'da da güncellenmeli:** Authentication → URL Configuration → Site URL: `http://localhost:3847`.
+- **Export pipeline fix:** `process_export.py` — `_iter_streaming_events` içinde `import json` → `import ijson` (NameError düzeltildi); `started_at`/`completed_at` literal `"now()"` string → `datetime.now(timezone.utc).isoformat()` (TIMESTAMPTZ uyumu).
+- **Apple Music 429 backoff:** `worker/app/jobs/metadata_enrichment.py` oluşturuldu. Strateji: 5s → 10s → 20s exponential (maks. 3 deneme). `Retry-After` header varsa öncelikli. 5 test (max retry, Retry-After, backoff, success, 401).
+- **Queue önceliklendirmesi:** Export (5s poll) ve metadata enrichment (30s poll) ayrı kuyruklara ayrıldı. `0002e_metadata_queue.sql` + worker `_metadata_loop` eklendi. Kullanıcı export'ları arka plan metadata job'larından artık bloke edilemez.
+- **UI Redesign (Faz 2.7):** `globals.css` light mode bg `#F5F5F7`, text `#1D1D1F`. Card `rounded-xl` + 300ms ease-out transition + elevated hover shadow. Button secondary soft border + `rounded-lg`. Sidebar: pasif öğeler `opacity-0.5`, aktif öğe tam opak + 4px amber dot (amber arka plan kaldırıldı). Empty state: 64px ikon `opacity-0.2`, geniş CTA padding.
 
 ---
 

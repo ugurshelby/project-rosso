@@ -80,7 +80,7 @@ def build_play_event_rows(
 
 def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
     """Tüm StreamingHistory_*.json dosyalarındaki event'leri akış halinde ver."""
-    import json  # geç import — test ortamı ijson gerektirmesin
+    import ijson  # geç import — test ortamı ijson gerektirmesin
 
     for name in zf.namelist():
         if classify_zip_entry(name) != "streaming":
@@ -96,6 +96,8 @@ def process_export(message: dict[str, Any]) -> None:
 
     message: {"jobId": str, "userId": str, "path": str}
     """
+    from datetime import datetime, timezone
+
     from app.config import get_settings
     from app.db import get_client
     from app.matching.matcher import match_track
@@ -109,7 +111,7 @@ def process_export(message: dict[str, Any]) -> None:
 
     logger.info("Export işleniyor: job=%s", job_id)
     client.table("export_jobs").update(
-        {"status": "processing", "started_at": "now()"}
+        {"status": "processing", "started_at": datetime.now(timezone.utc).isoformat()}
     ).eq("id", job_id).execute()
 
     try:
@@ -162,7 +164,7 @@ def process_export(message: dict[str, Any]) -> None:
         _cleanup_storage(client, settings.export_bucket, path)
 
         client.table("export_jobs").update(
-            {"status": "completed", "completed_at": "now()"}
+            {"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()}
         ).eq("id", job_id).execute()
         logger.info("Export tamamlandı: job=%s (%s event)", job_id, total)
 

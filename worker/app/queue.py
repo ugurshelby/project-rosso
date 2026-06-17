@@ -40,3 +40,23 @@ def send_message(payload: dict[str, Any]) -> int:
     client = get_client()
     res = client.rpc("export_queue_send", {"payload": payload}).execute()
     return res.data
+
+
+# ─── Metadata enrichment kuyruk helper'ları ──────────────────────────────────
+
+
+def read_metadata_message(visibility_timeout: int = 120) -> dict[str, Any] | None:
+    """Metadata enrichment kuyruğundan mesaj oku."""
+    client = get_client()
+    res = client.rpc("metadata_queue_read", {"vt": visibility_timeout}).execute()
+    rows = res.data or []
+    if not rows:
+        return None
+    row = rows[0]
+    return {"msg_id": row["msg_id"], "message": row["message"]}
+
+
+def delete_metadata_message(msg_id: int) -> None:
+    """Metadata enrichment mesajını kuyruktan sil."""
+    client = get_client()
+    client.rpc("metadata_queue_delete", {"message_id": msg_id}).execute()

@@ -64,9 +64,15 @@ async def _metadata_loop() -> None:
             if msg is None:
                 await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
                 continue
-            logger.info("Metadata işi alındı: msg_id=%s", msg["msg_id"])
-            # Faz 4.5'te process_metadata_enrichment buraya eklenir
-            await asyncio.to_thread(delete_metadata_message, msg["msg_id"])
+            logger.warning(
+                "Metadata işi alındı ama işleyici henüz yok (Faz 4.5); "
+                "mesaj kuyrukta bırakıldı: msg_id=%s",
+                msg["msg_id"],
+            )
+            # Faz 4.5'te process_metadata_enrichment buraya eklenir ve
+            # başarı sonrası delete_metadata_message çağrılır.
+            # Şimdilik visibility timeout dolunca mesaj yeniden görünür.
+            await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
         except Exception:  # noqa: BLE001
             logger.exception("Metadata işi hatası; döngü devam ediyor")
             await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)

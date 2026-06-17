@@ -4,7 +4,6 @@ import { Card } from '@/components/ui/card'
 import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
 import { SpotifyExport } from './spotify-export'
 import { requireAuth } from '@/lib/auth'
-import { getConnectionStatus as getAppleStatus } from '@/lib/services/apple-music'
 import { createClient } from '@/lib/supabase/server'
 
 async function getPlatformStatuses(userId: string) {

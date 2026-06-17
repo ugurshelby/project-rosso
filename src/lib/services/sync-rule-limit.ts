@@ -14,10 +14,9 @@ export async function checkSyncRuleLimit(
 ): Promise<{ allowed: boolean; current: number; max: number }> {
   try {
     const supabase = await createClient()
-    // sync_rules tablosu Faz 6'da oluşturulacak; tablo yoksa graceful
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { count, error } = await (supabase as any)
-      .from('sync_rules')
+    // sync_rules tablosu Faz 6'da oluşturulacak; tablo yoksa error branch izin verir
+    const { count, error } = await supabase
+      .from('sync_rules' as 'export_jobs')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('enabled', true)

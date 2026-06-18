@@ -14,7 +14,6 @@ export interface ProfileAvatarProps {
   bio?: string
   stats?: ProfileAvatarStat[]
   onFollow?: () => void
-  onMessage?: () => void
 }
 
 export function ProfileAvatar({

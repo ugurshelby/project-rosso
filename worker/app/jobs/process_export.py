@@ -21,6 +21,11 @@ from app.parser.spotify_export import (
 
 logger = logging.getLogger("rosso.worker.export")
 
+# httpx/httpcore her Supabase isteğinde INFO log basar → terminal spam.
+# Sadece WARNING ve üzeri göster.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+
 
 # ─────────────────────────── saf helper'lar ───────────────────────────
 
@@ -91,6 +96,27 @@ def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
                 yield event
 
 
+def _get_latest_played_at(client: Any, user_id: str) -> str | None:
+    """Bu kullanıcı için DB'deki en son played_at timestamp'ini döndür.
+
+    Smart deduplication: bu tarihten eski event'ler işlenmez → tekrar yükleme hızlanır.
+    """
+    try:
+        res = (
+            client.table("play_events")
+            .select("played_at")
+            .eq("user_id", user_id)
+            .order("played_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        rows = res.data or []
+        return rows[0]["played_at"] if rows else None
+    except Exception:  # noqa: BLE001
+        logger.warning("En son played_at alınamadı; tüm event'ler işlenecek")
+        return None
+
+
 def process_export(message: dict[str, Any]) -> None:
     """pgmq mesajını işle: ZIP indir → parse → match → batch insert.
 
@@ -120,10 +146,24 @@ def process_export(message: dict[str, Any]) -> None:
         blob = client.storage.from_(settings.export_bucket).download(path)
         zf = zipfile.ZipFile(io.BytesIO(blob))
 
+        # Smart deduplication: bu kullanıcı daha önce yükledi ise eski event'leri atla
+        latest_played_at = _get_latest_played_at(client, user_id)
+        if latest_played_at:
+            logger.info("Smart dedup aktif: %s öncesi event'ler atlanacak", latest_played_at)
+
         repo = SupabaseTrackRepo(client)
-        rows = build_play_event_rows(
+        all_rows = build_play_event_rows(
             _iter_streaming_events(zf), user_id=user_id
         )
+
+        # Eski event'leri filtrele (smart deduplication)
+        if latest_played_at:
+            rows = [r for r in all_rows if r.get("played_at", "") > latest_played_at]
+            skipped_old = len(all_rows) - len(rows)
+            if skipped_old:
+                logger.info("Smart dedup: %d eski event atlandı", skipped_old)
+        else:
+            rows = all_rows
 
         total = len(rows)
         processed = matched = skipped = errors = 0
@@ -159,6 +199,8 @@ def process_export(message: dict[str, Any]) -> None:
                     "error_count": errors,
                 }
             ).eq("id", job_id).execute()
+            if processed % 5000 == 0 or processed == total:
+                logger.info("%d/%d işlendi (eşleşti: %d, hata: %d)", processed, total, matched, errors)
 
         # identity.json güvenlik: dosyayı Storage'dan sil (ham veri kalmasın)
         _cleanup_storage(client, settings.export_bucket, path)

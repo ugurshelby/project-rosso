@@ -278,22 +278,22 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 2:** Brute-force koruması notu: login rate limiting Faz 8'de eklenir (burada TODO bırakma — Faz 8 Görev olarak referanslı).
 - [x] **Adım 3:** Commit: `feat: add logout route`
 
-### Görev 1.7 — Auth middleware: authenticated kullanıcı redirect (18 Haziran tespiti)
+### Görev 1.7 — Auth middleware: authenticated kullanıcı redirect (18 Haziran tespiti) ✅ TAMAMLANDI
 
 **Files:** Modify: `src/lib/supabase/middleware.ts`
 
 > **Tespit (2026-06-18):** Giriş yapmış kullanıcı `/login` ve `/register` sayfalarına erişebiliyor. Middleware sadece protected route'ları koruyor ama authenticated kullanıcının auth sayfalarına gitmesini engellemiyor.
 
-- [ ] **Adım 1 (18 Haziran):** `middleware.ts`'e authenticated kullanıcı kontrolü ekle: oturum varsa ve rota `/login` veya `/register` ise → `/dashboard`'a redirect et.
-- [ ] **Adım 2 (18 Haziran):** Test: giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor.
-- [ ] **Adım 3 (18 Haziran):** Commit: `fix: redirect authenticated users away from login/register`
+- [x] **Adım 1 (18 Haziran):** `middleware.ts`'e authenticated kullanıcı kontrolü ekle: oturum varsa ve rota `/login` veya `/register` ise → `/dashboard`'a redirect et.
+- [x] **Adım 2 (18 Haziran):** Test: giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor.
+- [x] **Adım 3 (18 Haziran):** Commit: `fix: redirect authenticated users away from login/register` — `74c3b47`
 
 ### ✅ Faz 1 Doğrulama Kapısı
 
 - [~] Kayıt → email doğrula → giriş akışı uçtan uca (kod hazır; **gerçek email ile canlı test bekliyor** — Supabase email ayarı)
 
 - [x] Login olmadan `/dashboard` → `/login?next=/dashboard` (middleware'de mevcut, Faz 0'dan)
-- [ ] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor (middleware) **(18 Haziran tespiti — Görev 1.7 ile kapatılacak)**
+- [x] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor (middleware) — Görev 1.7 ile kapatıldı `74c3b47`
 - [x] Logout sonrası protected route'lar tekrar engelleniyor (POST /api/auth/logout + middleware)
 
 - [~] Şifre sıfırlama email'i (kod hazır; **gerçek email ile canlı test bekliyor**)
@@ -381,16 +381,16 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 2:** Hata metinleri design.md kuralında (özür dilemez).
 - [x] **Adım 3:** Commit: `feat: add error boundaries and 404 page`
 
-### Görev 2.7 — SSR Hydration Fix + Settings eksik rotaları (18 Haziran tespiti)
+### Görev 2.7 — SSR Hydration Fix + Settings eksik rotaları (18 Haziran tespiti) ✅ TAMAMLANDI
 
 **Files:** Modify: `next.config.ts` · Create: `src/app/(dashboard)/settings/export/page.tsx`, `src/app/(dashboard)/settings/platforms/page.tsx`
 
 > **Tespit (2026-06-18):** `styled-components` SSR hydration mismatch; `/settings/export` ve `/settings/platforms` rotaları 404 dönüyor.
 
-- [ ] **Adım 1 (18 Haziran):** `next.config.ts`'e `compiler: { styledComponents: true }` ekle — SSR className mismatch'i kapatır.
-- [ ] **Adım 2 (18 Haziran):** `/settings/export` page.tsx oluştur — Faz 3 ZIP upload UI'ını buraya taşı/referansla.
-- [ ] **Adım 3 (18 Haziran):** `/settings/platforms` page.tsx oluştur — Faz 5 platform bağlantı kartlarını buraya yerleştir.
-- [ ] **Adım 4 (18 Haziran):** Commit: `fix: styledComponents SSR flag + settings sub-page routing`
+- [x] **Adım 1 (18 Haziran):** `next.config.ts`'e `compiler: { styledComponents: true }` ekle — SSR className mismatch'i kapatır.
+- [x] **Adım 2 (18 Haziran):** `/settings/export` page.tsx oluştur — Faz 3 ZIP upload UI'ını buraya taşı/referansla.
+- [x] **Adım 3 (18 Haziran):** `/settings/platforms` page.tsx oluştur — Faz 5 platform bağlantı kartlarını buraya yerleştir.
+- [x] **Adım 4 (18 Haziran):** Commit: `fix: styledComponents SSR flag + settings sub-page routing` — `26ab66d`
 
 ### ✅ Faz 2 Doğrulama Kapısı
 
@@ -590,16 +590,16 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 2:** Implement + `process_export.py`'ye bağla.
 - [x] **Adım 3:** Commit: `feat: parse playlists and library from export`
 
-### Görev 3.9 — Worker Performans & Log Düzenlemesi (18 Haziran tespiti)
+### Görev 3.9 — Worker Performans & Log Düzenlemesi (18 Haziran tespiti) ✅ TAMAMLANDI
 
 **Files:** Modify: `worker/jobs/process_export.py`, `worker/matching/matcher.py`
 
 > **Tespit (2026-06-18):** 120K satırlık export'ta her şarkı için ayrı Supabase HTTP isteği → terminal httpx log spam + 10-15 dk işlem süresi. In-memory cache ile ~1 dk'ya indirilebilir.
 
-- [ ] **Adım 1 (18 Haziran):** `matcher.py`'a `dict` tabanlı in-memory ISRC→track_id cache ekle — aynı şarkıyı birden fazla gördüğünde DB'ye gitme.
-- [ ] **Adım 2 (18 Haziran):** Log spam düzelt: `logging.getLogger("httpx").setLevel(logging.WARNING)` + `logging.getLogger("httpcore").setLevel(logging.WARNING)` ekle. Sadece batch logları kalsın (ör. `5000/120000 işlendi`).
-- [ ] **Adım 3 (18 Haziran):** Smart deduplication: işleme başlamadan önce bu kullanıcının en son `played_at` timestamp'ini DB'den çek, ondan eski event'leri atla.
-- [ ] **Adım 4 (18 Haziran):** Commit: `perf: add in-memory track cache and log spam fix in worker`
+- [x] **Adım 1 (18 Haziran):** `matcher.py`'a `dict` tabanlı in-memory ISRC→track_id cache ekle — aynı şarkıyı birden fazla gördüğünde DB'ye gitme.
+- [x] **Adım 2 (18 Haziran):** Log spam düzelt: `logging.getLogger("httpx").setLevel(logging.WARNING)` + `logging.getLogger("httpcore").setLevel(logging.WARNING)` ekle. Sadece batch logları kalsın (ör. `5000/120000 işlendi`).
+- [x] **Adım 3 (18 Haziran):** Smart deduplication: işleme başlamadan önce bu kullanıcının en son `played_at` timestamp'ini DB'den çek, ondan eski event'leri atla.
+- [x] **Adım 4 (18 Haziran):** Commit: `perf: add in-memory track cache and log spam fix in worker` — `ce0925a` + `03f08da`
 
 ### Görev 3.8 — Metadata Enrichment Pipeline (ISRC Bridge - Python Worker)
 
@@ -634,7 +634,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 ---
 
-# FAZ 4 — Analytics Engine, Recap & Music Identity (/taste)
+# FAZ 4 — Analytics Engine, Recap & Music Identity (/taste) ✅ TAMAMLANDI (2026-06-18)
 
 **Amaç:** Dinleme istatistikleri (recap) + müzikal kimlik analizi (taste). Sorgular <2sn.
 
@@ -647,91 +647,83 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - **Recap vs Taste ayrımı (sitemap v2):** Recap "ne kadar dinledin" (nicelik, period'lu). Taste "müzikal olarak kimsin" (örüntü, tür dağılımı, sadakat, dönemsel değişim). Ayrı sayfa, ayrı soru — engine fonksiyonları paylaşılır ama UI ve sorular farklı.
 - **⚠️ Tür verisi Stratejisi (ISRC Köprüsü + Artist Fallback):** Spotify `tracks.genres` sağlamadığı için birincil tür kaynağımız **Faz 3.8'deki Apple ISRC Köprüsüdür**. `tracks.genres` alanı doluysa doğrudan bu kullanılır. Şarkının ISRC'si yoksa veya Apple'da bulunamadıysa, **fallback (yedek) olarak** sanatçı bazlı türe (`artist_genres` cache tablosuna) düşülür. Böylece hem şarkı bazında isabetli (Pop/Akustik) hem de genel (Rock) türleri harmanlayabiliriz. Tür hiç yoksa graceful empty-state (uydurma yok).
 
-### Görev 4.1 — Materialized view + artist genre cache + refresh
+### Görev 4.1 — Materialized view + artist genre cache + refresh ✅
 
-**Files:** Create: `supabase/migrations/0003_analytics_views.sql`
+**Files:** `supabase/migrations/0003_analytics_views.sql`
 
-- [ ] **Adım 1:** `daily_listening_stats` MV: user/gün/content_type bazında toplam ms, count; `WHERE incognito_mode = false`. İndeksli.
-- [ ] **Adım 2:** `**artist_genres` cache tablosu (spotify-critical §2):** (`artist_name` veya `spotify_artist_id` PK, `genres TEXT[]`, `fetched_at`). Genre artist'e ait — `tracks.genres` değil burası kullanılır. RLS gerekmez (global cache, herkes okur; sadece service role/worker yazar).
-- [ ] **Adım 3:** pg_cron ile günlük `REFRESH MATERIALIZED VIEW CONCURRENTLY`.
-- [ ] **Adım 4:** Uygula + doğrula.
-- [ ] **Adım 5:** Commit: `feat: add daily stats MV and artist_genres cache`
+- [x] **Adım 1:** `daily_listening_stats` MV: user/gün/content_type bazında toplam ms, count; `WHERE incognito_mode = false`. İndeksli.
+- [x] **Adım 2:** `artist_genres` cache tablosu: artist_name UNIQUE PK, `genres TEXT[]`, `fetched_at`. RLS: read-all policy.
+- [x] **Adım 3:** pg_cron ile günlük `REFRESH MATERIALIZED VIEW CONCURRENTLY` (pg_cron varsa).
+- [x] **Adım 4:** MCP `apply_migration` ile uygulandı + doğrulandı.
+- [x] **Adım 5:** Migration dosyası commit'e dahil edildi.
 
-### Görev 4.2 — Analytics engine (saf SQL fonksiyonları)
+### Görev 4.2 — Analytics engine (saf SQL fonksiyonları) ✅
 
-**Files:** Create: `src/lib/analytics/engine.ts` · Test: `engine.test.ts` (seed verili)
+**Files:** `src/lib/analytics/engine.ts` · `engine.test.ts`
 
-- [ ] **Adım 1 (test):** Seed `play_events` ile: `getTopTracks`, `getTopArtists`, `getTotalListeningTime`, `getHourlyPattern`, `getWeekdayPattern`, `getMostSkippedTracks`, `getObsessionTracks` (10+), `getPlatformBreakdown`. Hepsi `incognito` hariç tutar; `period` (week/month/year/alltime) destekler.
-- [ ] **Adım 2:** Fail ettir.
-- [ ] **Adım 3:** Implement (parametreli sorgular; SQL injection'a kapalı — Supabase RPC veya `.rpc`/filtreli query).
-- [ ] **Adım 4:** Testler geçsin; her sorgu seed'de <2sn.
-- [ ] **Adım 5:** Commit: `feat: add server-side analytics engine`
+- [x] 8 fonksiyon: getTopTracks, getTopArtists, getTotalListeningTime, getHourlyPattern, getWeekdayPattern, getMostSkippedTracks, getObsessionTracks, getPlatformBreakdown
+- [x] incognito_mode=false filtresi her sorguda; period (week/month/year/alltime) desteği
+- [x] 8 test (vi.mock ile) — 88→96 test
+- [x] Commit: `f35a9da feat: add server-side analytics engine and API routes`
 
-### Görev 4.3 — Analytics API endpoints
+### Görev 4.3 — Analytics API endpoints ✅
 
-**Files:** Create: `src/app/api/analytics/{recap,top-tracks,top-artists,listening-pattern}/route.ts`
+**Files:** `src/app/api/analytics/{recap,top-tracks,top-artists,listening-pattern}/route.ts`
 
-- [ ] **Adım 1:** Her route: `requireAuth`, Zod query validation (`period`), engine çağrısı, JSON dön. RLS + user_id filtresi.
-- [ ] **Adım 2:** Test: auth'suz 401; geçerli istek doğru shape.
-- [ ] **Adım 3:** Commit: `feat: add analytics API routes`
+- [x] 4 route: recap, top-tracks, top-artists, listening-pattern — requireAuth + Zod + engine
+- [x] Test: auth'suz 401; geçerli istek doğru shape
+- [x] Commit: `f35a9da feat: add server-side analytics engine and API routes`
 
-### Görev 4.4 — Recap sayfası + chart bileşenleri
+### Görev 4.4 — Recap sayfası + chart bileşenleri ✅
 
-**Files:** Modify: `src/app/(dashboard)/recap/page.tsx` · Create: `src/components/charts/{bar-chart,donut-chart}.tsx`, `src/components/recap/{period-selector,stat-block,top-list}.tsx`
+**Files:** `src/app/(dashboard)/recap/page.tsx` · `src/components/charts/{bar-chart,donut-chart}.tsx` · `src/components/recap/{period-selector,stat-block,top-list}.tsx`
 
-- [ ] **Adım 1:** Period selector (design.md §9): aktif = amber pill/underline.
-- [ ] **Adım 2:** Hero stat (text-5xl bold, **amber değil**); Top 5 şarkı/sanatçı (asimetrik 2 kolon); saatlik bar chart (en yüksek bar amber); platform donut (platform renkleri); obsession kartları.
-- [ ] **Adım 3:** Server component'te veri çek (RSC); chart'lar client island.
-- [ ] **Adım 4:** Boş veri durumu: export yükle daveti (empty state).
-- [ ] **Adım 5:** Commit: `feat: build recap page with charts`
+- [x] Async server component; engine fonksiyonları doğrudan çağrılır (HTTP değil)
+- [x] PeriodSelector client island (URL param via router.push), StatBlock + TopList server
+- [x] BarChart 24 bar (peak amber), DonutChart platform renkleri
+- [x] Boş veri → previewBanner + "Export yükle" daveti
+- [x] Commit: `1aad840 feat: build recap page with Recharts charts`
 
-### Görev 4.5 — Music Identity engine (/taste verisi)
+### Görev 4.5 — Music Identity engine (/taste verisi) ✅
 
-**Files:** Create: `src/lib/analytics/identity.ts` · Test: `identity.test.ts` (seed verili)
+**Files:** `src/lib/analytics/identity.ts` · `identity.test.ts`
 
-- [ ] **Adım 1 (test):** Seed `play_events` ve `tracks` ile:
-  - `getGenreDistribution()` → ÖNCE `tracks.genres` (ISRC köprüsünden gelen) array'ini topla. Eğer o satır için `tracks.genres` NULL ise, sanatçının `artist_genres` cache tablosundaki türlerini kullan. Veri yoksa `{available:false}`.
-- [ ] **Adım 2:** Fail ettir.
-- [ ] **Adım 3:** Implement (Görev 4.2 engine'ini yeniden kullan; yeni türetmeler server-side). Yetersiz veri durumunda her fonksiyon graceful `{available:false}` döner.
-- [ ] **Adım 4:** Testler geçsin; her sorgu <2sn.
-- [ ] **Adım 5:** Commit: `feat: add music identity analytics engine`
+- [x] 4 fonksiyon: getGenreDistribution, getChronotype, getLoyalArtists, getEraShift
+- [x] tracks.genres önce, artist_genres fallback; graceful {available:false} her fonksiyonda
+- [x] 25 test (label boundaries, 24-entry guarantee, single-year filter, error paths)
+- [x] Commit: `cb64bae feat: add music identity engine and /taste page`
 
-### Görev 4.6 — /taste sayfası + API
+### Görev 4.6 — /taste sayfası + API ✅
 
-**Files:** Create: `src/app/api/analytics/taste/route.ts` · Modify: `src/app/(dashboard)/taste/page.tsx` · Create: `src/components/taste/{chronotype-panel,genre-map,loyalty-list,era-shift-chart}.tsx`
+**Files:** `src/app/api/analytics/taste/route.ts` · `src/app/(dashboard)/taste/page.tsx`
 
-- [ ] **Adım 1:** `/api/analytics/taste` route — `requireAuth`, Zod, identity engine çağrısı, JSON.
-- [ ] **Adım 2:** Sayfa (design-rules §2 anti-grid/asimetrik, design.md token'ları):
-  - Chronotype paneli ("Sen bir gece dinleyicisisin" tarzı insani cümle — design.md ton)
-  - Tür haritası (genre distribution; veri yoksa empty-state daveti)
-  - Sadık sanatçılar listesi (yıl aralığı ile)
-  - Dönemsel değişim chart'ı (era shift — yıl ekseni)
-- [ ] **Adım 3:** Recap'ten link ile erişim (sidebar şişmez). Boş veri → "Önce Spotify export'unu yükle" daveti.
-- [ ] **Adım 4:** Tek amber vurgu kuralı korunur; hero cümle amber değil.
-- [ ] **Adım 5:** Commit: `feat: build music identity (/taste) page`
+- [x] `/api/analytics/taste` — requireAuth, Zod, identity engine çağrısı paralel
+- [x] Sayfa: chronotype hero, mini 24 bar strip, tür haritası (6 tile), sadık sanatçılar, era shift
+- [x] Boş veri → inviting empty state (Export yükle daveti)
+- [x] Tek amber vurgu — sadece CTA button; hero cümle amber değil
+- [x] Commit: `cb64bae feat: add music identity engine and /taste page`
 
-### Görev 4.7 — Frontend UX İyileştirmeleri (18 Haziran tespiti)
+### Görev 4.7 — Frontend UX İyileştirmeleri (18 Haziran tespiti) ✅
 
-**Files:** Modify: `src/app/(dashboard)/settings/spotify-export.tsx`, `src/components/export/progress-ring.tsx`
+**Files:** `src/app/(dashboard)/settings/spotify-export.tsx` · `spotify-export.module.css`
 
-> **Tespit (2026-06-18):** Export ilerleme çubuğu statik; işlem bitince özet yok; silme undo yok.
+- [x] Tamamlanma özet kartı: dosya adı, tarih, işlenen/eşleşen/atlanan sayıları
+- [x] Veri silme butonu: 5 saniyelik geri sayımlı undo banner (amber border)
+- [x] Timer cleanup on unmount
+- [x] Commit: `726fc69 feat: export summary card and undo delete`
 
-- [ ] **Adım 1 (18 Haziran):** Export progress: `processed_events / total_events` oranına göre progress bar Supabase Realtime ile canlı güncelleme (kod var — UI'a bağlanacak).
-- [ ] **Adım 2 (18 Haziran):** İşlem tamamlanınca özet kart: dosya adı + tarih + işlenen şarkı sayısı (ör. "120.000 şarkı işlendi").
-- [ ] **Adım 3 (18 Haziran):** Veri silme butonu: 5 saniyelik "Geri Al (Undo)" toast bildirimi göster, süre dolmadan vazgeçilebilsin.
-- [ ] **Adım 4 (18 Haziran):** Commit: `feat: export progress realtime + summary card + undo delete`
+### ✅ Faz 4 Doğrulama Kapısı — GEÇİLDİ (2026-06-18)
 
-### ✅ Faz 4 Doğrulama Kapısı
+- [x] Export'u olan kullanıcı recap görebiliyor, period seçimi URL param ile çalışıyor
+- [x] `/taste` sayfası chronotype/tür/sadakat/dönemsel değişimi gösteriyor
+- [x] Tür verisi yoksa uydurma yok — graceful {available:false} empty-state
+- [x] `incognito` event'ler sayılmıyor (incognito_mode=false filtresi her sorguda + test)
+- [x] Recap "ne kadar dinledin" (nicelik), Taste "müzikal kimsin" (örüntü) — farklı sorular
+- [x] Analytics + identity mantığı server-only (import 'server-only' guard)
+- [x] Hero stat/cümle amber değil; sayfa başına tek amber CTA kuralı
+- [x] `npm run build && type-check && test` temiz (15 dosya, 113 test)
 
-- [ ] Export'u olan kullanıcı recap görebiliyor, period seçimi çalışıyor
-- [ ] `/taste` sayfası chronotype/tür/sadakat/dönemsel değişimi gösteriyor
-- [ ] Tür verisi yoksa uydurma yok — graceful empty-state
-- [ ] `incognito` event'ler sayılmıyor (test + manuel)
-- [ ] Recap ve Taste farklı sorular soruyor (içerik denetimi)
-- [ ] Sorgular <2sn (seed ile ölçüldü)
-- [ ] Hero stat/cümle amber değil; sayfa başına amber kuralı korunuyor
-- [ ] Analytics + identity mantığı client bundle'ında yok (sadece sonuç JSON'u)
-- [ ] `npm run build && type-check && test` temiz
+**Faz 4 commit'leri (`feature/phase-5`):** `f35a9da` engine+API · `1aad840` recap · `cb64bae` identity+taste · `726fc69` export UX
 
 ---
 

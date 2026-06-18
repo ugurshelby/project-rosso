@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import styled from 'styled-components'
 
 export interface HamburgerMenuProps {
@@ -13,17 +14,20 @@ export function HamburgerMenu({
   onToggle,
   'aria-label': ariaLabel = 'Menüyü aç/kapat',
 }: HamburgerMenuProps) {
+  const checkboxId = useId()
+
   return (
     <StyledWrapper>
       <div>
         <input
-          id="hamburger-checkbox"
+          id={checkboxId}
+          className="hamburger-checkbox"
           type="checkbox"
           checked={isOpen}
           onChange={onToggle}
           aria-label={ariaLabel}
         />
-        <label className="toggle" htmlFor="hamburger-checkbox">
+        <label className="toggle" htmlFor={checkboxId}>
           <div id="bar1" className="bars" />
           <div id="bar2" className="bars" />
           <div id="bar3" className="bars" />
@@ -34,7 +38,7 @@ export function HamburgerMenu({
 }
 
 const StyledWrapper = styled.div`
-  #hamburger-checkbox {
+  .hamburger-checkbox {
     display: none;
   }
 
@@ -59,7 +63,7 @@ const StyledWrapper = styled.div`
     transition-duration: .3s;
   }
 
-  #hamburger-checkbox:checked + .toggle #bar2 {
+  .hamburger-checkbox:checked + .toggle #bar2 {
     transform: translateY(14px) rotate(60deg);
     margin-left: 0;
     transform-origin: right;
@@ -67,14 +71,14 @@ const StyledWrapper = styled.div`
     z-index: 2;
   }
 
-  #hamburger-checkbox:checked + .toggle #bar1 {
+  .hamburger-checkbox:checked + .toggle #bar1 {
     transform: translateY(28px) rotate(-60deg);
     transition-duration: .3s;
     transform-origin: left;
     z-index: 1;
   }
 
-  #hamburger-checkbox:checked + .toggle {
+  .hamburger-checkbox:checked + .toggle {
     transform: rotate(-90deg);
   }
 `

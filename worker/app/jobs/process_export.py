@@ -117,6 +117,12 @@ def _get_latest_played_at(client: Any, user_id: str) -> str | None:
         return None
 
 
+def _parse_ts(ts: str) -> "Any":
+    """ISO 8601 timestamp → datetime (tz-aware). Handles both Z and +00:00 suffixes."""
+    from datetime import datetime
+    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+
 def process_export(message: dict[str, Any]) -> None:
     """pgmq mesajını işle: ZIP indir → parse → match → batch insert.
 
@@ -158,7 +164,10 @@ def process_export(message: dict[str, Any]) -> None:
 
         # Eski event'leri filtrele (smart deduplication)
         if latest_played_at:
-            rows = [r for r in all_rows if r.get("played_at", "") > latest_played_at]
+            rows = [
+                r for r in all_rows
+                if r.get("played_at") and _parse_ts(r["played_at"]) > _parse_ts(latest_played_at)
+            ]
             skipped_old = len(all_rows) - len(rows)
             if skipped_old:
                 logger.info("Smart dedup: %d eski event atlandı", skipped_old)

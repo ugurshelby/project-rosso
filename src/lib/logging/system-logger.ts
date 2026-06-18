@@ -22,7 +22,8 @@ export interface LogEntry {
 export async function systemLog(entry: LogEntry): Promise<void> {
   try {
     const service = await createServiceClient()
-    await service.from('system_logs').insert({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (service as any).from('system_logs').insert({
       user_id: entry.userId ?? null,
       operation: entry.operation,
       platform: entry.platform ?? null,

@@ -12,6 +12,22 @@
   justify-content: center;
   padding: 1.5rem;
   background: var(--color-bg);
+  position: relative;
+}
+
+/* Subtle ambient glow, auth sayfası için */
+.wrapper::before {
+  content: '';
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,158,11,0.07) 0%, transparent 65%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .form {
@@ -21,17 +37,19 @@
   --bg-color: var(--color-bg-elevated);
   --main-color: var(--color-border-strong);
 
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 320px;
-  padding: 24px;
+  max-width: 360px;
+  padding: 32px 28px;
   background: var(--color-bg-elevated);
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 18px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   border: 1px solid var(--main-color);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12), 0 1px 0 rgba(255,255,255,0.04) inset;
 }
 
 .brand {
@@ -95,15 +113,24 @@
   border-radius: var(--radius-md);
   border: none;
   background: var(--color-accent);
-  color: var(--color-text-inverse);
+  color: #000;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--duration-base) ease;
+  transition: background var(--duration-base) ease,
+              transform var(--duration-slow) var(--ease-default),
+              box-shadow var(--duration-slow) ease;
 }
 
 .submit:hover:not(:disabled) {
   background: var(--color-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(245,158,11,0.35);
+}
+
+.submit:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .submit:focus-visible {
@@ -112,8 +139,12 @@
 }
 
 .submit:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submit:hover:not(:disabled) { transform: none; }
 }
 
 .error {

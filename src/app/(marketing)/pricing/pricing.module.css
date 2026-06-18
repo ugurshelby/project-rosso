@@ -7,18 +7,31 @@
 
 .header {
   text-align: center;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-14);
 }
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: var(--font-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-accent);
+  margin-bottom: var(--space-4);
+}
+
 .title {
   font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: var(--font-bold);
-  letter-spacing: var(--tracking-tight);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
   color: var(--color-text-primary);
 }
 .lead {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   font-size: var(--text-lg);
   color: var(--color-text-secondary);
+  line-height: 1.6;
 }
 
 .grid {
@@ -27,4 +40,21 @@
   gap: var(--space-6);
   max-width: 760px;
   margin: 0 auto;
+}
+
+.note {
+  margin-top: var(--space-10);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.noteLink {
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--duration-base) ease;
+}
+.noteLink:hover {
+  color: var(--color-text-primary);
 }

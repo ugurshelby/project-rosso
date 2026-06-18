@@ -278,12 +278,22 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 2:** Brute-force koruması notu: login rate limiting Faz 8'de eklenir (burada TODO bırakma — Faz 8 Görev olarak referanslı).
 - [x] **Adım 3:** Commit: `feat: add logout route`
 
+### Görev 1.7 — Auth middleware: authenticated kullanıcı redirect (18 Haziran tespiti)
+
+**Files:** Modify: `src/lib/supabase/middleware.ts`
+
+> **Tespit (2026-06-18):** Giriş yapmış kullanıcı `/login` ve `/register` sayfalarına erişebiliyor. Middleware sadece protected route'ları koruyor ama authenticated kullanıcının auth sayfalarına gitmesini engellemiyor.
+
+- [ ] **Adım 1 (18 Haziran):** `middleware.ts`'e authenticated kullanıcı kontrolü ekle: oturum varsa ve rota `/login` veya `/register` ise → `/dashboard`'a redirect et.
+- [ ] **Adım 2 (18 Haziran):** Test: giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor.
+- [ ] **Adım 3 (18 Haziran):** Commit: `fix: redirect authenticated users away from login/register`
+
 ### ✅ Faz 1 Doğrulama Kapısı
 
 - [~] Kayıt → email doğrula → giriş akışı uçtan uca (kod hazır; **gerçek email ile canlı test bekliyor** — Supabase email ayarı)
 
 - [x] Login olmadan `/dashboard` → `/login?next=/dashboard` (middleware'de mevcut, Faz 0'dan)
-- [x] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor (middleware)
+- [ ] Giriş yapmış kullanıcı `/login`'e gidince `/dashboard`'a yönleniyor (middleware) **(18 Haziran tespiti — Görev 1.7 ile kapatılacak)**
 - [x] Logout sonrası protected route'lar tekrar engelleniyor (POST /api/auth/logout + middleware)
 
 - [~] Şifre sıfırlama email'i (kod hazır; **gerçek email ile canlı test bekliyor**)
@@ -370,6 +380,17 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 1:** `error.tsx` (reset butonlu), `not-found.tsx` (`design-components/404-screen.css` — renk/font uyarlanmış, **animasyon hızı korunmuş**).
 - [x] **Adım 2:** Hata metinleri design.md kuralında (özür dilemez).
 - [x] **Adım 3:** Commit: `feat: add error boundaries and 404 page`
+
+### Görev 2.7 — SSR Hydration Fix + Settings eksik rotaları (18 Haziran tespiti)
+
+**Files:** Modify: `next.config.ts` · Create: `src/app/(dashboard)/settings/export/page.tsx`, `src/app/(dashboard)/settings/platforms/page.tsx`
+
+> **Tespit (2026-06-18):** `styled-components` SSR hydration mismatch; `/settings/export` ve `/settings/platforms` rotaları 404 dönüyor.
+
+- [ ] **Adım 1 (18 Haziran):** `next.config.ts`'e `compiler: { styledComponents: true }` ekle — SSR className mismatch'i kapatır.
+- [ ] **Adım 2 (18 Haziran):** `/settings/export` page.tsx oluştur — Faz 3 ZIP upload UI'ını buraya taşı/referansla.
+- [ ] **Adım 3 (18 Haziran):** `/settings/platforms` page.tsx oluştur — Faz 5 platform bağlantı kartlarını buraya yerleştir.
+- [ ] **Adım 4 (18 Haziran):** Commit: `fix: styledComponents SSR flag + settings sub-page routing`
 
 ### ✅ Faz 2 Doğrulama Kapısı
 
@@ -569,6 +590,17 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 2:** Implement + `process_export.py`'ye bağla.
 - [x] **Adım 3:** Commit: `feat: parse playlists and library from export`
 
+### Görev 3.9 — Worker Performans & Log Düzenlemesi (18 Haziran tespiti)
+
+**Files:** Modify: `worker/jobs/process_export.py`, `worker/matching/matcher.py`
+
+> **Tespit (2026-06-18):** 120K satırlık export'ta her şarkı için ayrı Supabase HTTP isteği → terminal httpx log spam + 10-15 dk işlem süresi. In-memory cache ile ~1 dk'ya indirilebilir.
+
+- [ ] **Adım 1 (18 Haziran):** `matcher.py`'a `dict` tabanlı in-memory ISRC→track_id cache ekle — aynı şarkıyı birden fazla gördüğünde DB'ye gitme.
+- [ ] **Adım 2 (18 Haziran):** Log spam düzelt: `logging.getLogger("httpx").setLevel(logging.WARNING)` + `logging.getLogger("httpcore").setLevel(logging.WARNING)` ekle. Sadece batch logları kalsın (ör. `5000/120000 işlendi`).
+- [ ] **Adım 3 (18 Haziran):** Smart deduplication: işleme başlamadan önce bu kullanıcının en son `played_at` timestamp'ini DB'den çek, ondan eski event'leri atla.
+- [ ] **Adım 4 (18 Haziran):** Commit: `perf: add in-memory track cache and log spam fix in worker`
+
 ### Görev 3.8 — Metadata Enrichment Pipeline (ISRC Bridge - Python Worker)
 
 **Files:** Create: `worker/jobs/metadata_enrichment.py`, `supabase/migrations/0002b_enrichment_cron.sql`
@@ -678,6 +710,17 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [ ] **Adım 4:** Tek amber vurgu kuralı korunur; hero cümle amber değil.
 - [ ] **Adım 5:** Commit: `feat: build music identity (/taste) page`
 
+### Görev 4.7 — Frontend UX İyileştirmeleri (18 Haziran tespiti)
+
+**Files:** Modify: `src/app/(dashboard)/settings/spotify-export.tsx`, `src/components/export/progress-ring.tsx`
+
+> **Tespit (2026-06-18):** Export ilerleme çubuğu statik; işlem bitince özet yok; silme undo yok.
+
+- [ ] **Adım 1 (18 Haziran):** Export progress: `processed_events / total_events` oranına göre progress bar Supabase Realtime ile canlı güncelleme (kod var — UI'a bağlanacak).
+- [ ] **Adım 2 (18 Haziran):** İşlem tamamlanınca özet kart: dosya adı + tarih + işlenen şarkı sayısı (ör. "120.000 şarkı işlendi").
+- [ ] **Adım 3 (18 Haziran):** Veri silme butonu: 5 saniyelik "Geri Al (Undo)" toast bildirimi göster, süre dolmadan vazgeçilebilsin.
+- [ ] **Adım 4 (18 Haziran):** Commit: `feat: export progress realtime + summary card + undo delete`
+
 ### ✅ Faz 4 Doğrulama Kapısı
 
 - [ ] Export'u olan kullanıcı recap görebiliyor, period seçimi çalışıyor
@@ -696,7 +739,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 # FAZ 5 — Platform Bağlantıları (Apple Music & YT Music) ✅ TAMAMLANDI (2026-06-17)
 
-> **Durum:** 7 görev tamamlandı, 7 commit `feature/phase-5`'e işlendi. build/lint(0)/type-check(0)/test(50 TS + 58 Python) temiz.
+> **Durum:** 7 görev tamamlandı, 7 commit `feature/phase-5`'e işlendi. build/lint(0)/type-check(0)/test(50 TS + 58 Python) temiz. **18 Haziran:** Design components (Görev 5.8) eklendi — 22 component barrel export, SSR registry, Google Fonts.
 > **Önemli kararlar:** Apple JWT stateless (cron yok), musicUserToken refresh akışı yok → re-auth flag. YT Music = Python worker (ytmusicapi Edge'de çalışmaz). Formül-tabanlı quota tracker kaldırıldı → 429 backoff + throttle. Token'lar AES-256-GCM şifreli DB'de. Büyük kütüphane taraması worker'a offload edildi (Edge timeout önleme).
 > **Sapma:** 5.7 migration `SELECT 1` no-op (sync_rules tablosu Faz 6'da); sync kural sınırı uygulama katmanında graceful.
 
@@ -782,6 +825,23 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] **Adım 3:** Test: Spotify/YT expire yakınken refresh tetikleniyor; Apple 401 → flag + bildirim.
 - [x] **Adım 4:** Commit: `feat: add token refresh (Spotify/YT) and Apple re-auth flag`
 
+### Görev 5.8 — Design Components Entegrasyonu ✅ TAMAMLANDI (2026-06-18)
+
+**Files:** `src/lib/styled-registry.tsx`, `src/app/layout.tsx`, `src/components/design/*` (22 component)
+
+> **Kapsam (2026-06-18):** `design-components/` altındaki tüm 25 bileşen TypeScript+styled-components ile Next.js'e entegre edildi; SSR FlushEffect registry + Google Fonts (Bangers, Bebas Neue, Montserrat) layout'a eklendi; barrel export tüm bileşenleri `@/components/design`'dan erişilebilir kıldı.
+
+- [x] **Adım 1 (18 Haziran):** `src/lib/styled-registry.tsx` — SSR FlushEffect (styled-components SSR desteği).
+- [x] **Adım 2 (18 Haziran):** `src/app/layout.tsx` — Google Fonts eklendi, StyledRegistry sarıldı.
+- [x] **Adım 3 (18 Haziran):** `HamburgerMenu` — controlled toggle, TypeScript props.
+- [x] **Adım 4 (18 Haziran):** `AnimatedCheckbox`, `AnimatedSphere` (useId fix), `CassetteLoader`, `MatrixLoader`, `NightMoon`.
+- [x] **Adım 5 (18 Haziran):** `WaveInput`, `ColourPicker`, `DeleteButton`, `DownloadButton`, `LikeButton`, `SaveButton`, `UnlockProButton`.
+- [x] **Adım 6 (18 Haziran):** `LoginButton`, `CreditCard`.
+- [x] **Adım 7 (18 Haziran):** `AcceptCookies`, `ErrorCard`, `PaymentScreen`, `ProfileAvatar`, `SignInForm`, `SubscriptionCard`, `LightDarkToggle`.
+- [x] **Adım 8 (18 Haziran):** `src/components/design/index.ts` barrel — 22 component export.
+
+**Commit'ler (`feature/phase-5`):** `cb2f2b9` useId fix · `0f24af5` barrel · `a726145` ProfileAvatar fix · `db44825` screens · `b7330bf` auth components
+
 ### Görev 5.7 — YT Music throttle & sync kuralı sınırı (düzeltildi — yt-critical §2, apple-critical §5)
 
 **Files:** Create: `worker/services/yt_throttle.py` + test, `supabase/migrations/0003a_sync_rule_limit.sql`
@@ -808,6 +868,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - [x] Bir servis hatası diğerlerini etkilemiyor — try/catch izolasyonu her serviste
 
 - [~] `get_advisors` temiz — Faz 0'dan temiz, yeni migration (ALTER TABLE) basit; yeni kontrol yapılabilir
+- [x] **Design components entegrasyonu (Görev 5.8) — 22 component `@/components/design` barrel'dan erişilebilir (2026-06-18)**
 
 ---
 

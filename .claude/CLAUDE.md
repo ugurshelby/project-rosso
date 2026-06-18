@@ -167,6 +167,23 @@ track_name = null   → classify et (podcast/audiobook olabilir)
 duplicate ts + uri  → at
 ip_addr             → veritabanına yazma
 ```
+## DESIGN TOKENS & TASTE SKILL PRESETS (CRITICAL)
+
+Mevcut projede generic/slop tasarımları engellemek için "Taste Skill" ve "Frontend Design Skill" kuralları devrededir. Kod yazarken aşağıdaki anayasal estetik kurallara UYULACAKTIR:
+
+### 1. Görsel Hiyerarşi & Boşluk (Premium Spacing)
+- **Whitespace (Negatif Alan):** Sayfalarda elemanları sıkıştırma. Bölümler arası padding alt sınıra değil, üst sınıra yakın olmalı (`py-12 md:py-16`). 
+- **Typography:** Başlıklar (Geist) nefes almalı. `tracking-tight` veya `tracking-tighter` kullanarak karakter aralıklarını daralt. Açıklama metinlerinde `text-muted-foreground` (antrasit/gri) kullanırken font ağırlığını `font-normal` veya `font-light` tut.
+- **Card Layout:** `design-components/subscription-plan-card.html` yapısındaki border ve gölgeleri modern flex/grid elementlerine map ederken eleman içi padding değerlerini `p-6` veya `p-8` olarak geniş tut.
+
+### 2. Frontend Component Eşleme Serbestisi
+- `design-components/` klasöründeki CSS'leri Next.js React componentlerine sararken **sabit boyut (width/height) dayatmasını kır**.
+- Bileşenlerin **animasyon hızı, easing eğrileri, gölge derinlikleri (blur/radius) ve mikro-etkileşim border'ları** kesinlikle korunacaktır.
+- Ancak bileşenin Tailwind tabanlı responsive layout esnekliği, flex-direction, iç padding ve font hiyerarşisi sayfanın premium dengesine göre yeniden yapılandırılacaktır.
+
+### 3. Light/Dark Kontrast Anayasası
+- **Karanlık Mod:** Derin siyahlar (`#0A0A0A`) ve rafine kart arka planları (`#121212`), sınır çizgileri (`#1F1F1F`).
+- **Aydınlık Mod:** Yumuşak kağıt tonları (`#FBFBFA`), antrasit metinler (`#111111`), sınır çizgileri (`#E5E5E5`). Beyaz üzerine açık gri metin kullanımı ERİŞİLEBİLİRLİK (A11y) ihlalidir, yasaktır.
 
 ## Geliştirme Komutları
 

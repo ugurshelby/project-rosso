@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Disc3 } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { ThemeToggle } from '@/components/theme/theme-toggle'
 import styles from '@/app/(marketing)/marketing.module.css'
 
 export function MarketingNav() {
@@ -17,6 +18,7 @@ export function MarketingNav() {
         <Link href="/blog" className={cn(styles.navLink, styles.navLinkHideMobile)}>
           Blog
         </Link>
+        <ThemeToggle />
         <Link href="/login" className={styles.navLink}>
           Giriş yap
         </Link>

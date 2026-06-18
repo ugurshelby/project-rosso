@@ -20,14 +20,14 @@ describe('ThemeToggle', () => {
   it('açık temada koyu temaya geçiş etiketini gösterir', () => {
     render(<ThemeToggle />)
     expect(
-      screen.getByRole('button', { name: 'Koyu temaya geç' })
+      screen.getByRole('checkbox', { name: 'Koyu temaya geç' })
     ).toBeInTheDocument()
   })
 
   it('tıklayınca dark temaya geçer', async () => {
     const user = userEvent.setup()
     render(<ThemeToggle />)
-    await user.click(screen.getByRole('button'))
+    await user.click(screen.getByRole('checkbox'))
     expect(setThemeMock).toHaveBeenCalledWith('dark')
   })
 
@@ -35,7 +35,7 @@ describe('ThemeToggle', () => {
     currentResolved = 'dark'
     const user = userEvent.setup()
     render(<ThemeToggle />)
-    await user.click(screen.getByRole('button', { name: 'Açık temaya geç' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Açık temaya geç' }))
     expect(setThemeMock).toHaveBeenCalledWith('light')
   })
 })

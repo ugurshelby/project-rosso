@@ -30,11 +30,16 @@ WORKER_ENABLED = os.environ.get("RUN_WORKER", "1") != "0"
 
 async def _worker_loop() -> None:
     """pgmq'yı poll eder; iş varsa işler, yoksa kısa uyur."""
-    # Geç import: DB/config olmadan da /health ayakta kalsın.
-    from app.queue import read_message, delete_message
-    from app.jobs.process_export import process_export
+    logger.info("Worker döngüsü başlatılıyor...")
+    try:
+        # Geç import: DB/config olmadan da /health ayakta kalsın.
+        from app.queue import read_message, delete_message
+        from app.jobs.process_export import process_export
+        logger.info("Worker kütüphaneleri yüklendi (poll %ss)", POLL_INTERVAL_SECONDS)
+    except Exception as e:
+        logger.error("Worker başlatılamadı, kritik import hatası: %s", e)
+        return
 
-    logger.info("Worker döngüsü başladı (poll %ss)", POLL_INTERVAL_SECONDS)
     while True:
         try:
             msg = await asyncio.to_thread(read_message)
@@ -55,9 +60,14 @@ async def _metadata_loop() -> None:
 
     Export loop'dan izole — metadata job'ları export'u asla bloke etmez.
     """
-    from app.queue import read_metadata_message, delete_metadata_message
+    logger.info("Metadata döngüsü başlatılıyor...")
+    try:
+        from app.queue import read_metadata_message, delete_metadata_message
+        logger.info("Metadata kütüphaneleri yüklendi (poll %ss)", METADATA_POLL_INTERVAL_SECONDS)
+    except Exception as e:
+        logger.error("Metadata döngüsü başlatılamadı, kritik import hatası: %s", e)
+        return
 
-    logger.info("Metadata enrichment döngüsü başladı (poll %ss)", METADATA_POLL_INTERVAL_SECONDS)
     while True:
         try:
             msg = await asyncio.to_thread(read_metadata_message)
@@ -120,5 +130,14 @@ def health() -> dict[str, str]:
 
 
 # YT Music endpoint'leri (Faz 5)
-from app.routers.ytmusic_router import router as yt_router  # noqa: E402
-app.include_router(yt_router)
+try:
+    from app.routers.ytmusic_router import router as yt_router  # noqa: E402
+    app.include_router(yt_router)
+except Exception as e:
+    logger.error("YT Router yüklenirken hata: %s", e)
+
+
+if __name__ == "__main__":
+    import uvicorn
+    # Worker sessiz kalmasın diye log_level=info ekledik
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True, log_level="info")

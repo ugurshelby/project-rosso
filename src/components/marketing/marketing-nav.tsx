@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { Disc3 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import styles from '@/app/(marketing)/marketing.module.css'
@@ -8,8 +7,10 @@ export function MarketingNav() {
   return (
     <nav className={styles.nav} aria-label="Site menüsü">
       <Link href="/" className={styles.brand}>
-        <Disc3 className={styles.brandMark} size={22} aria-hidden />
-        Rosso
+        <span className={styles.brandMark} aria-hidden>
+          <span className={styles.brandDot} />
+        </span>
+        ROSSO
       </Link>
       <div className={styles.navLinks}>
         <Link href="/pricing" className={cn(styles.navLink, styles.navLinkHideMobile)}>

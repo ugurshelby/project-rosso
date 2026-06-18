@@ -1,22 +1,194 @@
 /*
-  Auth form stilleri — design-components/sign-in-page.css yapısından türetildi.
-  Kural (master plan): yapı/radius/gölge/boyut KORUNUR; sadece renk + font Rosso token'larına uyarlanır.
-  Orijinal: --background #d3d3d3, --input-focus #2d8cf0, --main-color #323232, box-shadow 4px 4px
-  Rosso: nötr zeminler + amber focus/accent; brutalist offset shadow yapısı korunur.
+  Auth form stilleri — google ai studio design/Auth.tsx referansı
+  Split-screen: sol negatif alan / sağ borderless form
+  Token sistemi: globals.css custom properties
 */
 
+/* ─── Wrapper: tam ekran grid ─── */
 .wrapper {
   min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr;
   background: var(--color-bg);
   position: relative;
 }
 
-/* Subtle ambient glow, auth sayfası için */
-.wrapper::before {
+@media (min-width: 1024px) {
+  .wrapper {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ─── Sol negatif alan paneli (lg+) ─── */
+.leftPanel {
+  display: none;
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 3rem;
+  border-right: 1px solid var(--color-border);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+/* Dark modda sol panel daha dramatik — OLED siyah zemin */
+:global(.rosso-dark) .leftPanel {
+  background: #0A0A0A;
+}
+
+@media (min-width: 1024px) {
+  .leftPanel {
+    display: flex;
+    min-height: 100dvh;
+  }
+}
+
+/* Amber ambient glow */
+.leftPanel::before {
+  content: '';
+  position: absolute;
+  top: -300px;
+  left: -300px;
+  width: 700px;
+  height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.10) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* ─── Sol panel bileşenleri ─── */
+.leftPanelBadge {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: relative;
+  z-index: 1;
+}
+
+/* 44x44 border box, pulsing dot inside */
+.leftPanelIcon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Amber pulsing dot */
+.leftPanelDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.25; }
+}
+
+/* font-mono eyebrow — uppercase tracking */
+.leftPanelEyebrow {
+  font-size: 0.625rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: var(--font-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.4em;
+  color: var(--color-text-tertiary);
+  margin-top: var(--space-8);
+}
+
+/* Ghost başlık — border-strong rengi, çok büyük, uppercase */
+.leftPanelTitle {
+  font-size: clamp(3.5rem, 6vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.88;
+  color: var(--color-border-strong);
+  opacity: 0.6;
+  text-transform: uppercase;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+  z-index: 1;
+}
+
+/* Horizontal rule above title */
+.leftPanelRule {
+  width: 100%;
+  height: 1px;
+  background: var(--color-border);
+  border: none;
+  margin-bottom: var(--space-6);
+  flex-shrink: 0;
+}
+
+/* Feature list below title */
+.leftPanelFeatures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: relative;
+  z-index: 1;
+}
+
+.leftPanelFeatureItem {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+}
+
+.leftPanelFeatureItem::before {
+  content: "✓";
+  color: var(--color-accent);
+  margin-right: var(--space-2);
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+/* Absolute footer: border-top çizgisi + mono text */
+.leftPanelFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: 0.625rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: var(--font-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-text-tertiary);
+  position: relative;
+  z-index: 1;
+}
+
+.leftPanelFooterLine {
+  width: 32px;
+  height: 1px;
+  background: var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+/* ─── Sağ panel: form alanı ─── */
+.rightPanel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem;
+  min-height: 100dvh;
+  position: relative;
+}
+
+/* Mobil: subtle amber glow (lg'de sol panel ambiance var) */
+.rightPanel::before {
   content: '';
   position: fixed;
   top: -200px;
@@ -25,107 +197,125 @@
   width: 600px;
   height: 600px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245,158,11,0.07) 0%, transparent 65%);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.05) 0%, transparent 65%);
   pointer-events: none;
   z-index: 0;
 }
 
+@media (min-width: 1024px) {
+  .rightPanel::before { display: none; }
+}
+
+/* ─── Form kart: minimal, ince border, flat (no heavy shadow) ─── */
 .form {
   --input-focus: var(--color-accent);
   --font-color: var(--color-text-primary);
   --font-color-sub: var(--color-text-secondary);
   --bg-color: var(--color-bg-elevated);
-  --main-color: var(--color-border-strong);
+  --main-color: var(--color-border);
 
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 360px;
-  padding: 32px 28px;
+  max-width: 400px;
+  padding: 2.5rem 2rem;
   background: var(--color-bg-elevated);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 18px;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--main-color);
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12), 0 1px 0 rgba(255,255,255,0.04) inset;
+  gap: 1.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  /* Zarif derinlik — dark'ta görünmez, light'ta minimal */
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
+/* ─── Brand / başlık alanı ─── */
 .brand {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 4px;
+  margin-bottom: 0.5rem;
 }
 
 .title {
   color: var(--font-color);
   font-weight: 700;
-  font-size: 20px;
-  letter-spacing: -0.025em;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  -webkit-font-smoothing: antialiased;
 }
 
 .subtitle {
   color: var(--font-color-sub);
   font-weight: 400;
-  font-size: 14px;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
+/* ─── Field wrapper ─── */
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
+/* Label: küçük, muted */
 .label {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--font-color-sub);
+  letter-spacing: 0.02em;
 }
 
+/* ─── Input: sadece alt border — referans Auth.tsx stili ─── */
 .input {
   width: 100%;
-  height: 40px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--main-color);
-  background-color: var(--color-bg-sunken);
-  font-size: 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  padding: 0.75rem 0;
+  font-size: 0.9375rem;
   font-weight: 400;
   color: var(--font-color);
-  padding: 5px 12px;
   outline: none;
-  transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+  transition: border-color var(--duration-base) ease;
+  -webkit-appearance: none;
 }
 
 .input::placeholder {
   color: var(--color-text-tertiary);
+  font-weight: 300;
 }
 
 .input:focus {
-  border-color: var(--input-focus);
-  box-shadow: 0 0 0 3px var(--color-accent-muted);
+  border-bottom-color: var(--color-accent);
 }
 
-/* Primary CTA — login-button.css yapısı, solid amber (Ghost button yasak: design-rules §3) */
+/* ─── Submit: solid amber, uppercase, tracking ─── */
 .submit {
-  height: 44px;
+  height: 48px;
+  margin-top: 0.25rem;
   border-radius: var(--radius-md);
   border: none;
   background: var(--color-accent);
   color: #000;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: background var(--duration-base) ease,
-              transform var(--duration-slow) var(--ease-default),
-              box-shadow var(--duration-slow) ease;
+  transition:
+    background var(--duration-base) ease,
+    transform var(--duration-slow) var(--ease-default),
+    box-shadow var(--duration-slow) ease;
 }
 
 .submit:hover:not(:disabled) {
   background: var(--color-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(245,158,11,0.35);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
 }
 
 .submit:active:not(:disabled) {
@@ -139,7 +329,7 @@
 }
 
 .submit:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -147,24 +337,27 @@
   .submit:hover:not(:disabled) { transform: none; }
 }
 
+/* ─── Mesaj durumları ─── */
 .error {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--color-error);
-  margin: -4px 0 0;
+  margin: -0.25rem 0 0;
+  line-height: 1.4;
 }
 
 .success {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--font-color-sub);
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
+/* ─── Alt meta: "Şifremi unuttum / Hesap oluştur" ─── */
 .meta {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  margin-top: 2px;
+  font-size: 0.8125rem;
+  padding-top: 0.25rem;
 }
 
 .link {

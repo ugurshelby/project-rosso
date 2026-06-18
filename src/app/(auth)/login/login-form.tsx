@@ -41,7 +41,7 @@ export function LoginForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Giriş formu">
       <div className={styles.brand}>
         <span className={styles.title}>Tekrar hoş geldin</span>
         <span className={styles.subtitle}>Müzik arşivine giriş yap</span>

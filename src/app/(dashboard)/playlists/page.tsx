@@ -1,73 +1,99 @@
-'use client'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Music } from 'lucide-react'
+import styles from './playlists.module.css'
 
-import { useState, useCallback } from 'react'
-import { ListMusic } from 'lucide-react'
-import { PageHeader } from '@/components/ui/page-header'
-import { EmptyState } from '@/components/ui/empty-state'
-import { LikeButton } from '@/components/design/like-button'
-import { SaveButton } from '@/components/design/save-button'
-import { DownloadButton } from '@/components/design/download-button'
-import { DeleteButton } from '@/components/design/delete-button'
-import { useToast } from '@/components/ui/toast'
+export const metadata: Metadata = {
+  title: "Playlist'ler -- Rosso",
+}
 
 export default function PlaylistsPage() {
-  const [liked, setLiked] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const { toast } = useToast()
-
-  const handleDelete = useCallback(() => {
-    let cancelled = false
-    const timer = setTimeout(() => {
-      if (!cancelled) {
-        toast('success', 'Playlist silindi.')
-      }
-    }, 5000)
-
-    toast('info', 'Playlist siliniyor — 5 sn içinde geri alabilirsin.')
-
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [toast])
-
-  const handleSave = useCallback(() => {
-    setSaved((prev) => !prev)
-    toast('success', saved ? 'Kaydetme geri alındı.' : 'Playlist kaydedildi.')
-  }, [saved, toast])
-
   return (
-    <>
-      <PageHeader title="Playlist'ler" subtitle="Tüm platformlardaki listeler" />
-
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--space-4)',
-          flexWrap: 'wrap',
-          padding: 'var(--space-6)',
-          marginBottom: 'var(--space-6)',
-          background: 'var(--color-bg-elevated)',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--color-border)',
-        }}
-      >
-        <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-tertiary)', marginRight: 'var(--space-2)' }}>
-          Aksiyonlar:
-        </span>
-        <LikeButton liked={liked} onToggle={setLiked} label="Beğen" />
-        <SaveButton label="Kaydet" onClick={handleSave} />
-        <DownloadButton tooltip="Dışa aktar" label="Dışa aktar" />
-        <DeleteButton aria-label="Playlist sil" onClick={handleDelete} />
+    <div className={styles.page}>
+      {/* Page header */}
+      <div className={styles.header}>
+        <p className={styles.eyebrow}>Kutuphane</p>
+        <h1 className={styles.title}>Playlist&apos;ler</h1>
       </div>
 
-      <EmptyState
-        icon={ListMusic}
-        title="Henüz playlist yok"
-        description="Export yükle ya da bir platform bağla; playlist'lerin burada toplansın."
-        action={{ label: 'Platform bağla', href: '/settings/platforms' }}
-      />
-    </>
+      {/* Stat bar */}
+      <div className={styles.statBar}>
+        <div className={styles.statItem}>
+          <span className={styles.statValue}>0</span>
+          <span className={styles.statLabel}>Playlist</span>
+        </div>
+        <div className={styles.statItem}>
+          <span className={styles.statValue}>0</span>
+          <span className={styles.statLabel}>Platform</span>
+        </div>
+        <div className={styles.statItem}>
+          <span className={styles.statValue}>0</span>
+          <span className={styles.statLabel}>Sarki</span>
+        </div>
+      </div>
+
+      {/* Platform status strip */}
+      <div className={styles.platformStrip}>
+        <p className={styles.sectionEyebrow}>Platform Durumu</p>
+        <ul className={styles.platformList} aria-label="Platform baglanti durumu">
+          <li className={styles.platformItem}>
+            <span
+              className={styles.platformDot}
+              style={{ background: '#1DB954' }}
+              aria-hidden
+            />
+            <span className={styles.platformName}>Spotify</span>
+            <span className={styles.platformStatus}>Bagli degil</span>
+            <Link href="/settings/platforms" className={styles.platformConnect}>
+              Baglan
+            </Link>
+          </li>
+          <li className={styles.platformItem}>
+            <span
+              className={styles.platformDot}
+              style={{ background: '#FC3C44' }}
+              aria-hidden
+            />
+            <span className={styles.platformName}>Apple Music</span>
+            <span className={styles.platformStatus}>Bagli degil</span>
+            <Link href="/settings/platforms" className={styles.platformConnect}>
+              Baglan
+            </Link>
+          </li>
+          <li className={styles.platformItem}>
+            <span
+              className={styles.platformDot}
+              style={{ background: '#FF0000' }}
+              aria-hidden
+            />
+            <span className={styles.platformName}>YouTube Music</span>
+            <span className={styles.platformStatus}>Bagli degil</span>
+            <Link href="/settings/platforms" className={styles.platformConnect}>
+              Baglan
+            </Link>
+          </li>
+        </ul>
+      </div>
+
+      {/* Playlist grid section */}
+      <div className={styles.playlistSection}>
+        <p className={styles.sectionEyebrow}>Playlist&apos;ler</p>
+        <div className={styles.playlistGrid} aria-label="Playlist yer tutucular">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={styles.placeholderCard} aria-hidden>
+              <div className={styles.placeholderIcon}>
+                <Music size={16} />
+              </div>
+              <span className={styles.placeholderTitle}>---</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom note */}
+      <p className={styles.bottomNote}>
+        Platform baglandiginda playlist&apos;lerin burada gorunur
+      </p>
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import styled from 'styled-components'
 
 export interface AnimatedSphereProps {
@@ -7,12 +8,17 @@ export interface AnimatedSphereProps {
 }
 
 export function AnimatedSphere({ className }: AnimatedSphereProps) {
+  const maskId = useId()
+
   return (
-    <StyledWrapper className={className}>
+    <StyledWrapper
+      className={className}
+      style={{ '--mask-id': `url(#${maskId})` } as React.CSSProperties}
+    >
       <div className="loader">
         <svg width={100} height={100} viewBox="0 0 100 100">
           <defs>
-            <mask id="clipping">
+            <mask id={maskId}>
               <polygon points="0,0 100,0 100,100 0,100" fill="black" />
               <polygon points="25,25 75,25 50,75" fill="white" />
               <polygon points="50,25 75,75 25,75" fill="white" />
@@ -71,56 +77,56 @@ const StyledWrapper = styled.div`
       var(--color-one) 30%,
       var(--color-two) 70%
     );
-    mask: url(#clipping);
-    -webkit-mask: url(#clipping);
+    mask: var(--mask-id);
+    -webkit-mask: var(--mask-id);
   }
 
   .loader svg {
     position: absolute;
   }
 
-  .loader svg #clipping {
+  .loader svg [id$="clipping"] {
     filter: contrast(15);
     animation: roundness calc(var(--time-animation) / 2) linear infinite;
   }
 
-  .loader svg #clipping polygon {
+  .loader svg [id$="clipping"] polygon {
     filter: blur(7px);
   }
 
-  .loader svg #clipping polygon:nth-child(1) {
+  .loader svg [id$="clipping"] polygon:nth-child(1) {
     transform-origin: 75% 25%;
     transform: rotate(90deg);
   }
 
-  .loader svg #clipping polygon:nth-child(2) {
+  .loader svg [id$="clipping"] polygon:nth-child(2) {
     transform-origin: 50% 50%;
     animation: rotation var(--time-animation) linear infinite reverse;
   }
 
-  .loader svg #clipping polygon:nth-child(3) {
+  .loader svg [id$="clipping"] polygon:nth-child(3) {
     transform-origin: 50% 60%;
     animation: rotation var(--time-animation) linear infinite;
     animation-delay: calc(var(--time-animation) / -3);
   }
 
-  .loader svg #clipping polygon:nth-child(4) {
+  .loader svg [id$="clipping"] polygon:nth-child(4) {
     transform-origin: 40% 40%;
     animation: rotation var(--time-animation) linear infinite reverse;
   }
 
-  .loader svg #clipping polygon:nth-child(5) {
+  .loader svg [id$="clipping"] polygon:nth-child(5) {
     transform-origin: 40% 40%;
     animation: rotation var(--time-animation) linear infinite reverse;
     animation-delay: calc(var(--time-animation) / -2);
   }
 
-  .loader svg #clipping polygon:nth-child(6) {
+  .loader svg [id$="clipping"] polygon:nth-child(6) {
     transform-origin: 60% 40%;
     animation: rotation var(--time-animation) linear infinite;
   }
 
-  .loader svg #clipping polygon:nth-child(7) {
+  .loader svg [id$="clipping"] polygon:nth-child(7) {
     transform-origin: 60% 40%;
     animation: rotation var(--time-animation) linear infinite;
     animation-delay: calc(var(--time-animation) / -1.5);

@@ -1,0 +1,515 @@
+import 'server-only'
+
+import { createClient } from '@/lib/supabase/server'
+
+// ---------------------------------------------------------------------------
+// Period types & date range helper
+// ---------------------------------------------------------------------------
+
+export type Period = 'week' | 'month' | 'year' | 'alltime'
+
+export interface DateRange {
+  from: Date | null
+  to: Date
+}
+
+export function getDateRange(period: Period): DateRange {
+  const to = new Date()
+  if (period === 'alltime') {
+    return { from: null, to }
+  }
+  const from = new Date(to)
+  if (period === 'week') {
+    from.setDate(from.getDate() - 7)
+  } else if (period === 'month') {
+    from.setDate(from.getDate() - 30)
+  } else {
+    // year
+    from.setDate(from.getDate() - 365)
+  }
+  return { from, to }
+}
+
+// ---------------------------------------------------------------------------
+// Return types
+// ---------------------------------------------------------------------------
+
+export interface TopTrack {
+  track_id: string | null
+  raw_track_name: string | null
+  raw_artist_name: string | null
+  play_count: number
+  total_ms: number
+  skip_count: number
+}
+
+export interface TopArtist {
+  artist_name: string
+  play_count: number
+  total_ms: number
+}
+
+export interface ListeningTimeSummary {
+  total_ms: number
+  total_tracks: number
+  total_artists: number
+  total_playlists: number
+}
+
+export interface HourlyPattern {
+  hour: number // 0-23
+  play_count: number
+  total_ms: number
+}
+
+export interface WeekdayPattern {
+  weekday: number // 0=Sunday, 6=Saturday
+  play_count: number
+  total_ms: number
+}
+
+export interface PlatformBreakdown {
+  source: string
+  play_count: number
+  percentage: number
+}
+
+export interface ObsessionTrack extends TopTrack {
+  streak_days: number
+}
+
+// ---------------------------------------------------------------------------
+// Internal helpers
+// ---------------------------------------------------------------------------
+
+function buildEmptyHours(): HourlyPattern[] {
+  return Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    play_count: 0,
+    total_ms: 0,
+  }))
+}
+
+function buildEmptyWeekdays(): WeekdayPattern[] {
+  return Array.from({ length: 7 }, (_, weekday) => ({
+    weekday,
+    play_count: 0,
+    total_ms: 0,
+  }))
+}
+
+// ---------------------------------------------------------------------------
+// getTopTracks
+// ---------------------------------------------------------------------------
+
+export async function getTopTracks(
+  userId: string,
+  period: Period,
+  limit = 5
+): Promise<TopTrack[]> {
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('track_id, raw_track_name, raw_artist_name, ms_played, skipped')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return []
+
+    const map = new Map<
+      string,
+      {
+        track_id: string | null
+        raw_track_name: string | null
+        raw_artist_name: string | null
+        play_count: number
+        total_ms: number
+        skip_count: number
+      }
+    >()
+
+    for (const row of data) {
+      const key = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
+      const existing = map.get(key)
+      if (existing) {
+        existing.play_count += 1
+        existing.total_ms += row.ms_played ?? 0
+        if (row.skipped) existing.skip_count += 1
+      } else {
+        map.set(key, {
+          track_id: row.track_id ?? null,
+          raw_track_name: row.raw_track_name ?? null,
+          raw_artist_name: row.raw_artist_name ?? null,
+          play_count: 1,
+          total_ms: row.ms_played ?? 0,
+          skip_count: row.skipped ? 1 : 0,
+        })
+      }
+    }
+
+    return Array.from(map.values())
+      .sort((a, b) => b.play_count - a.play_count)
+      .slice(0, limit)
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getTopArtists
+// ---------------------------------------------------------------------------
+
+export async function getTopArtists(
+  userId: string,
+  period: Period,
+  limit = 5
+): Promise<TopArtist[]> {
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('raw_artist_name, ms_played')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return []
+
+    const map = new Map<string, { play_count: number; total_ms: number }>()
+
+    for (const row of data) {
+      const key = row.raw_artist_name ?? '(Unknown)'
+      const existing = map.get(key)
+      if (existing) {
+        existing.play_count += 1
+        existing.total_ms += row.ms_played ?? 0
+      } else {
+        map.set(key, { play_count: 1, total_ms: row.ms_played ?? 0 })
+      }
+    }
+
+    return Array.from(map.entries())
+      .map(([artist_name, stats]) => ({ artist_name, ...stats }))
+      .sort((a, b) => b.play_count - a.play_count)
+      .slice(0, limit)
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getTotalListeningTime
+// ---------------------------------------------------------------------------
+
+export async function getTotalListeningTime(
+  userId: string,
+  period: Period
+): Promise<ListeningTimeSummary> {
+  const zero: ListeningTimeSummary = {
+    total_ms: 0,
+    total_tracks: 0,
+    total_artists: 0,
+    total_playlists: 0,
+  }
+
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('ms_played, track_id, raw_artist_name')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return zero
+
+    let total_ms = 0
+    const trackSet = new Set<string>()
+    const artistSet = new Set<string>()
+
+    for (const row of data) {
+      total_ms += row.ms_played ?? 0
+      if (row.track_id) trackSet.add(row.track_id)
+      if (row.raw_artist_name) artistSet.add(row.raw_artist_name)
+    }
+
+    return {
+      total_ms,
+      total_tracks: trackSet.size,
+      total_artists: artistSet.size,
+      // play_events has no playlist_id column — 0 as placeholder
+      total_playlists: 0,
+    }
+  } catch {
+    return zero
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getHourlyPattern — always returns 24 entries
+// ---------------------------------------------------------------------------
+
+export async function getHourlyPattern(
+  userId: string,
+  period: Period
+): Promise<HourlyPattern[]> {
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('played_at, ms_played')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return buildEmptyHours()
+
+    const hourMap = new Map<number, { play_count: number; total_ms: number }>()
+
+    for (const row of data) {
+      const hour = new Date(row.played_at).getUTCHours()
+      const existing = hourMap.get(hour)
+      if (existing) {
+        existing.play_count += 1
+        existing.total_ms += row.ms_played ?? 0
+      } else {
+        hourMap.set(hour, { play_count: 1, total_ms: row.ms_played ?? 0 })
+      }
+    }
+
+    return Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      play_count: hourMap.get(hour)?.play_count ?? 0,
+      total_ms: hourMap.get(hour)?.total_ms ?? 0,
+    }))
+  } catch {
+    return buildEmptyHours()
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getWeekdayPattern
+// ---------------------------------------------------------------------------
+
+export async function getWeekdayPattern(
+  userId: string,
+  period: Period
+): Promise<WeekdayPattern[]> {
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('played_at, ms_played')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return buildEmptyWeekdays()
+
+    const weekdayMap = new Map<number, { play_count: number; total_ms: number }>()
+
+    for (const row of data) {
+      const weekday = new Date(row.played_at).getUTCDay()
+      const existing = weekdayMap.get(weekday)
+      if (existing) {
+        existing.play_count += 1
+        existing.total_ms += row.ms_played ?? 0
+      } else {
+        weekdayMap.set(weekday, { play_count: 1, total_ms: row.ms_played ?? 0 })
+      }
+    }
+
+    return Array.from({ length: 7 }, (_, weekday) => ({
+      weekday,
+      play_count: weekdayMap.get(weekday)?.play_count ?? 0,
+      total_ms: weekdayMap.get(weekday)?.total_ms ?? 0,
+    }))
+  } catch {
+    return buildEmptyWeekdays()
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getMostSkippedTracks
+// ---------------------------------------------------------------------------
+
+export async function getMostSkippedTracks(
+  userId: string,
+  period: Period,
+  limit = 5
+): Promise<TopTrack[]> {
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('track_id, raw_track_name, raw_artist_name, ms_played, skipped')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .eq('skipped', true)
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return []
+
+    const map = new Map<
+      string,
+      {
+        track_id: string | null
+        raw_track_name: string | null
+        raw_artist_name: string | null
+        play_count: number
+        total_ms: number
+        skip_count: number
+      }
+    >()
+
+    for (const row of data) {
+      const key = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
+      const existing = map.get(key)
+      if (existing) {
+        existing.play_count += 1
+        existing.total_ms += row.ms_played ?? 0
+        existing.skip_count += 1
+      } else {
+        map.set(key, {
+          track_id: row.track_id ?? null,
+          raw_track_name: row.raw_track_name ?? null,
+          raw_artist_name: row.raw_artist_name ?? null,
+          play_count: 1,
+          total_ms: row.ms_played ?? 0,
+          skip_count: 1,
+        })
+      }
+    }
+
+    return Array.from(map.values())
+      .sort((a, b) => b.skip_count - a.skip_count)
+      .slice(0, limit)
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getObsessionTracks
+// ---------------------------------------------------------------------------
+
+export async function getObsessionTracks(
+  userId: string,
+  period: Period,
+  limit = 5
+): Promise<ObsessionTrack[]> {
+  try {
+    const tracks = await getTopTracks(userId, period, 50)
+    return tracks
+      .filter((t) => t.play_count >= 10)
+      .slice(0, limit)
+      .map((t) => ({ ...t, streak_days: 0 }))
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getPlatformBreakdown
+// ---------------------------------------------------------------------------
+
+export async function getPlatformBreakdown(
+  userId: string,
+  period: Period
+): Promise<PlatformBreakdown[]> {
+  try {
+    const supabase = await createClient()
+    const range = getDateRange(period)
+
+    let query = supabase
+      .from('play_events')
+      .select('source')
+      .eq('user_id', userId)
+      .eq('incognito_mode', false)
+      .eq('content_type', 'music')
+      .lte('played_at', range.to.toISOString())
+
+    if (range.from !== null) {
+      query = query.gte('played_at', range.from.toISOString())
+    }
+
+    const { data, error } = await query
+
+    if (error || !data) return []
+
+    const sourceMap = new Map<string, number>()
+    let total = 0
+
+    for (const row of data) {
+      const src = row.source ?? 'unknown'
+      sourceMap.set(src, (sourceMap.get(src) ?? 0) + 1)
+      total += 1
+    }
+
+    if (total === 0) return []
+
+    return Array.from(sourceMap.entries()).map(([source, play_count]) => ({
+      source,
+      play_count,
+      percentage: Math.round((play_count / total) * 10000) / 100,
+    }))
+  } catch {
+    return []
+  }
+}

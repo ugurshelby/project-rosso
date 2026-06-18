@@ -23,7 +23,7 @@ export function ColourPicker({ onSelect }: ColourPickerProps) {
                 key={color}
                 className="item-color"
                 style={{ '--color': color } as React.CSSProperties}
-                aria-color={color}
+                data-color={color}
                 aria-label={`Renk seç: ${color}`}
                 onClick={() => onSelect?.(color)}
               />
@@ -91,7 +91,7 @@ const StyledWrapper = styled.div`
 
   .item-color::before {
     position: absolute;
-    content: attr(aria-color);
+    content: attr(data-color);
     left: 50%;
     bottom: 60px;
     font-size: 16px;

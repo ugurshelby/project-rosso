@@ -14,6 +14,8 @@ export type ExportJobState = Pick<
   | 'skipped_events'
   | 'error_count'
   | 'error_message'
+  | 'file_name'
+  | 'completed_at'
 >
 
 /**
@@ -32,7 +34,7 @@ export function useExportProgress(jobId: string | null): ExportJobState | null {
     void supabase
       .from('export_jobs')
       .select(
-        'id, status, total_events, processed_events, matched_events, skipped_events, error_count, error_message'
+        'id, status, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, completed_at'
       )
       .eq('id', jobId)
       .single()

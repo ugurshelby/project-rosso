@@ -32,20 +32,20 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 def classify_zip_entry(name: str) -> str:
     """ZIP içindeki dosyayı tipine göre sınıflandır."""
     base = name.rsplit("/", 1)[-1]
-    
+
     # Spotify'ın eski ve yeni isimlendirme formatlarını (convention) destekler
     if base.startswith("StreamingHistory_") or base.startswith("Streaming_History_"):
         return "streaming"
-        
+
     if base.startswith("Playlist") and base.endswith(".json"):
         return "playlist"
-        
+
     if base == "YourLibrary.json":
         return "library"
-        
+
     if base == "identity.json":
         return "identity"  # işlenmez, silinir (güvenlik)
-        
+
     return "ignore"
 
 
@@ -147,8 +147,7 @@ def process_export(message: dict[str, Any]) -> None:
     ).eq("id", job_id).execute()
 
     try:
-        # ZIP'i Storage'dan indir (worker belleğinde; gerçek streaming için
-        # büyük dosyada chunk indirme ileride — şimdilik tek indirme + ijson akış)
+        # ZIP'i Storage'dan indir
         blob = client.storage.from_(settings.export_bucket).download(path)
         zf = zipfile.ZipFile(io.BytesIO(blob))
 
@@ -158,6 +157,23 @@ def process_export(message: dict[str, Any]) -> None:
             logger.info("Smart dedup aktif: %s öncesi event'ler atlanacak", latest_played_at)
 
         repo = SupabaseTrackRepo(client)
+
+        # ── Track count kontrolü — boş tabloda matching'i atla ──────────
+        try:
+            count_res = client.table("tracks").select("id", count="exact").limit(1).execute()
+            track_count = count_res.count or 0
+        except Exception:  # noqa: BLE001
+            track_count = 0
+            logger.warning("tracks tablosu count alınamadı; matching atlanacak")
+
+        skip_matching = track_count == 0
+        if skip_matching:
+            logger.warning(
+                "tracks tablosu boş, matching atlanıyor — "
+                "tüm eventler track_id=None olarak kaydedilecek"
+            )
+        # ─────────────────────────────────────────────────────────────────
+
         all_rows = build_play_event_rows(
             _iter_streaming_events(zf), user_id=user_id
         )
@@ -178,26 +194,31 @@ def process_export(message: dict[str, Any]) -> None:
         processed = matched = skipped = errors = 0
 
         for batch in chunked(rows, settings.batch_size):
-            # track_id eşleştir (research §1)
+            # track_id eşleştir — tracks tablosu doluysa, boşsa atla
             for row in batch:
-                result = match_track(
-                    {
-                        "spotify_track_uri": row.get("spotify_track_uri"),
-                        "raw_track_name": row.get("raw_track_name"),
-                        "raw_artist_name": row.get("raw_artist_name"),
-                    },
-                    repo,
-                )
-                row["track_id"] = result.track_id
-                if result.track_id:
-                    matched += 1
+                if skip_matching:
+                    row["track_id"] = None
+                else:
+                    result = match_track(
+                        {
+                            "spotify_track_uri": row.get("spotify_track_uri"),
+                            "raw_track_name": row.get("raw_track_name"),
+                            "raw_artist_name": row.get("raw_artist_name"),
+                        },
+                        repo,
+                    )
+                    row["track_id"] = result.track_id
+                    if result.track_id:
+                        matched += 1
                 if row.get("skipped"):
                     skipped += 1
+
             try:
                 client.table("play_events").insert(batch).execute()
             except Exception:  # noqa: BLE001 — bir batch hatası tüm işi çökertmez
                 errors += len(batch)
                 logger.exception("Batch insert hatası (job=%s); devam", job_id)
+
             processed += len(batch)
             client.table("export_jobs").update(
                 {
@@ -208,16 +229,21 @@ def process_export(message: dict[str, Any]) -> None:
                     "error_count": errors,
                 }
             ).eq("id", job_id).execute()
-            if processed % 5000 == 0 or processed == total:
-                logger.info("%d/%d işlendi (eşleşti: %d, hata: %d)", processed, total, matched, errors)
 
-        # identity.json güvenlik: dosyayı Storage'dan sil (ham veri kalmasın)
+            if processed % 5000 == 0 or processed == total:
+                logger.info(
+                    "%d/%d işlendi (eşleşti: %d, hata: %d)",
+                    processed, total, matched, errors,
+                )
+
+        # İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)
         _cleanup_storage(client, settings.export_bucket, path)
 
         client.table("export_jobs").update(
             {"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()}
         ).eq("id", job_id).execute()
         logger.info("Export tamamlandı: job=%s (%s event)", job_id, total)
+
         # Export tamamlandı → metadata enrichment kuyruğuna tetikleme mesajı bırak
         try:
             from app.queue import send_metadata_message

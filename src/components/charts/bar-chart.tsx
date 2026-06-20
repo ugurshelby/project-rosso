@@ -8,6 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
+  LabelList,
 } from 'recharts'
 import { useEffect, useState } from 'react'
 
@@ -41,11 +42,37 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
         fontSize: 'var(--text-xs)',
         color: 'var(--color-text-primary)',
         letterSpacing: '0.04em',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
       }}
     >
-      <div>{hourStr}</div>
-      <div style={{ color: 'var(--color-text-tertiary)' }}>{count} dinleme</div>
+      <div style={{ fontWeight: 600 }}>{hourStr}</div>
+      <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>{count} dinleme</div>
     </div>
+  )
+}
+
+interface PeakLabelProps {
+  x?: number
+  y?: number
+  value?: number
+  isPeak?: boolean
+}
+
+function PeakLabel({ x = 0, y = 0, value, isPeak }: PeakLabelProps) {
+  if (!isPeak || !value) return null
+  return (
+    <text
+      x={x}
+      y={y - 5}
+      textAnchor="middle"
+      fill="#F59E0B"
+      fontSize={9}
+      fontFamily="var(--font-geist-mono, monospace)"
+      letterSpacing="0.04em"
+      aria-label={`Zirve: ${value} dinleme`}
+    >
+      ★
+    </text>
   )
 }
 
@@ -64,12 +91,26 @@ export function HourlyBarChart({
   }, [])
 
   const maxCount = Math.max(...data.map((d) => d.play_count), 1)
-
   const xAxisTicks = [0, 6, 12, 18]
+  const gradientId = 'barGradient'
+  const peakGradientId = 'barGradientPeak'
 
   return (
-    <ResponsiveContainer width="100%" height={120}>
-      <BarChart data={data} barCategoryGap="10%" margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+    <ResponsiveContainer width="100%" height={130}>
+      <BarChart data={data} barCategoryGap="12%" margin={{ top: 16, right: 0, bottom: 0, left: 0 }}>
+        <defs>
+          {/* Regular bar: muted bottom to slightly more visible top */}
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-bg-elevated)" stopOpacity={0.9} />
+            <stop offset="100%" stopColor="var(--color-bg-elevated)" stopOpacity={0.4} />
+          </linearGradient>
+          {/* Peak bar: amber gradient */}
+          <linearGradient id={peakGradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={accentColor} stopOpacity={1} />
+            <stop offset="100%" stopColor={accentColor} stopOpacity={0.55} />
+          </linearGradient>
+        </defs>
+
         <XAxis
           dataKey="hour"
           ticks={xAxisTicks}
@@ -87,21 +128,45 @@ export function HourlyBarChart({
         <YAxis hide />
         <Tooltip
           content={<CustomTooltip />}
-          cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+          cursor={{ fill: 'rgba(245,158,11,0.06)' }}
         />
         <Bar
           dataKey="play_count"
-          radius={[2, 2, 0, 0]}
+          radius={[3, 3, 0, 0]}
           isAnimationActive={!reducedMotion}
-          animationDuration={600}
+          animationDuration={800}
+          animationEasing="ease-out"
         >
+          <LabelList
+            dataKey="play_count"
+            content={(props) => {
+              const { x, y, value, index } = props as {
+                x?: number
+                y?: number
+                value?: number
+                index?: number
+              }
+              const idx = index ?? 0
+              const entry = data.length > 0 ? data[idx] : undefined
+              const isPeak = entry != null && entry.play_count === maxCount && maxCount > 0
+              return (
+                <PeakLabel
+                  key={`peak-${index ?? 0}`}
+                  x={x}
+                  y={y}
+                  value={value as number}
+                  isPeak={isPeak}
+                />
+              )
+            }}
+          />
           {data.map((entry) => (
             <Cell
               key={entry.hour}
               fill={
-                entry.play_count === maxCount
-                  ? accentColor
-                  : 'var(--color-bg-elevated)'
+                entry.play_count === maxCount && maxCount > 0
+                  ? `url(#${peakGradientId})`
+                  : `url(#${gradientId})`
               }
             />
           ))}

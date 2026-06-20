@@ -13,6 +13,9 @@ export function MarketingFooter() {
           <Link href="/blog" className={styles.footerLink}>
             Blog
           </Link>
+          <Link href="/privacy" className={styles.footerLink}>
+            Gizlilik
+          </Link>
           <Link href="/login" className={styles.footerLink}>
             Giriş yap
           </Link>

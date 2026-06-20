@@ -3,13 +3,13 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Card } from '@/components/ui/card'
 import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
 import { SpotifyExport } from './spotify-export'
+import { PrivacyToggles } from '@/components/settings/privacy-toggles'
+import { DeleteAccount } from '@/components/settings/delete-account'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
-
-  // Tüm platform bağlantılarını tek sorguda al
   const { data: connections } = await supabase
     .from('platform_connections')
     .select('platform, is_active, last_synced_at, apple_reauth_required, subscription_active')
@@ -50,45 +50,80 @@ async function getPlatformStatuses(userId: string) {
 
 export default async function SettingsPage() {
   const user = await requireAuth()
-  const platforms = await getPlatformStatuses(user.id)
+  const supabase = await createClient()
+
+  const [platforms, prefsResp] = await Promise.all([
+    getPlatformStatuses(user.id),
+    supabase
+      .from('user_preferences')
+      .select('include_incognito, collaborative_sync')
+      .eq('user_id', user.id)
+      .single(),
+  ])
+
+  const preferences = prefsResp.data ?? {
+    include_incognito: false,
+    collaborative_sync: false,
+  }
 
   return (
     <>
       <PageHeader title="Ayarlar" subtitle="Hesap ve platform tercihleri" />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-        {/* Platform bağlantıları */}
+      <div className="space-y-6 max-w-2xl">
+
+        {/* ── Platformlar ─────────────────────────────────────────────────── */}
         <section>
-          <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600, marginBottom: 'var(--space-3)' }}>
+          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
             Platformlar
           </h2>
           <PlatformConnectionsSection platforms={platforms} />
         </section>
 
-        {/* Export — Spotify dinleme geçmişi ZIP yükleme (Faz 3) */}
-        <Card>
-          <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600, marginBottom: 'var(--space-3)' }}>Export</h2>
-          <SpotifyExport />
-        </Card>
+        {/* ── Export ──────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
+            Export
+          </h2>
+          <Card>
+            <SpotifyExport />
+          </Card>
+        </section>
 
-        <Card>
-          <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Hesap</h2>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)' }}>
-            Profil, şifre ve hesap silme — Faz 8'de eklenecek
-          </p>
-        </Card>
+        {/* ── Hesap ───────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
+            Hesap
+          </h2>
+          <Card>
+            <div className="space-y-4">
+              <p className="text-sm text-(--color-text-primary)">
+                {user.email}
+              </p>
+              <hr className="border-(--color-border)" />
+              <DeleteAccount />
+            </div>
+          </Card>
+        </section>
 
-        <Card>
-          <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Gizlilik</h2>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)' }}>
-            Gizli dinlemeler ve veri politikası — Faz 8'de eklenecek
-          </p>
-        </Card>
+        {/* ── Gizlilik ────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
+            Gizlilik
+          </h2>
+          <PrivacyToggles
+            includeIncognito={preferences.include_incognito}
+            collaborativeSync={preferences.collaborative_sync}
+          />
+        </section>
 
+        {/* ── Otomasyonlar → ──────────────────────────────────────────────── */}
         <Card interactive>
-          <Link href="/settings/automations" style={{ textDecoration: 'none', color: 'inherit' }}>
-            <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 600 }}>Otomasyonlar →</h2>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-1)' }}>
-              Aylık Top 50 ve senkronizasyon kuralları — Faz 7'de eklenecek
+          <Link href="/settings/automations" className="block no-underline text-inherit">
+            <h2 className="text-lg font-semibold text-(--color-text-primary)">
+              Otomasyonlar →
+            </h2>
+            <p className="text-sm text-(--color-text-secondary) mt-1">
+              Aylık Top 50 listesi ve senkronizasyon kuralları
             </p>
           </Link>
         </Card>

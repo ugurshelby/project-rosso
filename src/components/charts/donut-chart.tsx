@@ -1,6 +1,7 @@
 'use client'
 
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { useState } from 'react'
 
 interface DonutChartProps {
   data: Array<{ source: string; play_count: number; percentage: number }>
@@ -45,17 +46,22 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
         fontSize: 'var(--text-xs)',
         color: 'var(--color-text-primary)',
         letterSpacing: '0.04em',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
       }}
     >
-      <div>{item.source}</div>
-      <div style={{ color: 'var(--color-text-tertiary)' }}>
-        {item.percentage}% · {item.play_count} dinleme
+      <div style={{ fontWeight: 600 }}>{item.source}</div>
+      <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>
+        {item.percentage}% · {item.play_count.toLocaleString('tr-TR')} dinleme
       </div>
     </div>
   )
 }
 
 export function DonutChart({ data }: DonutChartProps) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+
+  const total = data.reduce((s, d) => s + d.play_count, 0)
+
   if (data.length === 0) {
     return (
       <div
@@ -75,6 +81,14 @@ export function DonutChart({ data }: DonutChartProps) {
     )
   }
 
+  const activeEntry = activeIndex !== null ? data[activeIndex] : null
+  const centerValue = activeEntry
+    ? `${activeEntry.percentage}%`
+    : total.toLocaleString('tr-TR')
+  const centerLabel = activeEntry
+    ? activeEntry.source
+    : 'dinleme'
+
   return (
     <ResponsiveContainer width={160} height={160}>
       <PieChart>
@@ -82,16 +96,56 @@ export function DonutChart({ data }: DonutChartProps) {
           data={data}
           dataKey="play_count"
           nameKey="source"
-          innerRadius="55%"
-          outerRadius="80%"
+          cx="50%"
+          cy="50%"
+          innerRadius="52%"
+          outerRadius="78%"
           strokeWidth={0}
-          isAnimationActive={false}
+          isAnimationActive={true}
+          animationBegin={200}
+          animationDuration={600}
+          animationEasing="ease-out"
+          onMouseEnter={(_, index) => setActiveIndex(index)}
+          onMouseLeave={() => setActiveIndex(null)}
+          style={{ cursor: 'pointer', outline: 'none' }}
+          label={false}
+          labelLine={false}
         >
-          {data.map((entry) => (
-            <Cell key={entry.source} fill={getPlatformColor(entry.source)} />
+          {data.map((entry, index) => (
+            <Cell
+              key={entry.source}
+              fill={getPlatformColor(entry.source)}
+              opacity={activeIndex === null || activeIndex === index ? 1 : 0.5}
+            />
           ))}
+          {/* Center label via SVG text inside PieChart */}
         </Pie>
         <Tooltip content={<CustomTooltip />} />
+        {/* SVG center label — rendered as a custom label on the Pie */}
+        <text
+          x="50%"
+          y="47%"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fill="var(--color-text-primary)"
+          fontSize={14}
+          fontWeight={600}
+          fontFamily="var(--font-geist, sans-serif)"
+        >
+          {centerValue}
+        </text>
+        <text
+          x="50%"
+          y="60%"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fill="var(--color-text-tertiary)"
+          fontSize={8}
+          fontFamily="var(--font-geist-mono, monospace)"
+          letterSpacing="0.06em"
+        >
+          {centerLabel.toUpperCase()}
+        </text>
       </PieChart>
     </ResponsiveContainer>
   )

@@ -1,6 +1,8 @@
 Project Rosso — AI Assistant Guidelines
 1. Core Workflow & Directives
-Daily Logging: Her prompt sonrasında, yapılan işlemleri kısa ve net bir şekilde günün tarihiyle 0.logs/ klasörüne kaydet.
+Daily Logging: Her prompt sonrasında, yapılan işlemleri kısa ve net bir şekilde günün tarihiyle logs/ klasörüne kaydet (proje kökü: logs/YYYY-AA-GG.md). Dosya zaten varsa içine ekle, yoksa oluştur.
+
+Context Mode (ZORUNLU): Her prompt başlangıcında context-mode MCP server aktif edilmelidir. Bu araç, AI ajanlarının context window kullanımını %98'e kadar azaltır; token maliyetini minimum düzeyde tutar. Kurulum: Visual Studio Build Tools gerektirir (bkz. aşağıdaki kurulum talimatları). Aktif etmek için Claude Code settings.json dosyasına MCP server olarak eklenmeli ve her oturumda /context-mode komutu ile başlatılmalıdır. GitHub: https://github.com/mksglu/context-mode
 
 Strict Typing: Yalnızca TypeScript kullan. any kullanımı kesinlikle yasaktır; eksiksiz interface ve type tanımlamaları yap.
 
@@ -43,10 +45,6 @@ track_name = null olan verileri classification sürecine sok (podcast veya audio
 identity.json dosyasını sadece işle ve ardından güvenli bir şekilde sil.
 
 6. Design Tokens & Taste Skill (CRITICAL)
-Arayüz bileşenlerinde generic tasarımlardan kaçınılacak, aşağıdaki katı premium estetik kuralları uygulanacaktır:
-
-Premium Spacing & Negative Space: Elementleri sıkıştırma. Bölümler arası padding'leri üst sınırlarda tut (py-12, md:py-16). Card yapılarında iç padding'leri geniş bırak (p-6, p-8).
-
-Minimalist Typography: Geist font ailesi kullanılacaktır. Karakter aralıklarını daralt (tracking-tight). İkincil metinlerde (text-muted-foreground) ağırlığı düşür (font-normal veya font-light).
+Arayüz bileşenlerinde generic tasarımlardan kaçınılacak, .claude/design.md dosyasındaki tasarım yönergelerine uyulacaktır.
 
 Component Fluidity: design-components/ içindeki bileşenleri React'e aktarırken, sabit genişlik/yükseklik (width/height) dayatmalarını kaldır. Tailwind'in responsive layout esnekliğini kullan ancak animasyon hızlarını, easing eğrilerini ve gölge (blur/radius) derinliklerini birebir koru.

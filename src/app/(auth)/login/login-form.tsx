@@ -24,6 +24,19 @@ export function LoginForm() {
     setError(null)
     setLoading(true)
 
+    // Sunucu-taraflı brute-force koruması: denemeyi kaydet, limit aşıldıysa bloke.
+    const guard = await fetch('/api/auth/login-guard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, action: 'check' }),
+    }).catch(() => null)
+
+    if (guard?.status === 429) {
+      setError('Çok fazla başarısız deneme. Birkaç dakika sonra tekrar dene.')
+      setLoading(false)
+      return
+    }
+
     const supabase = createClient()
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
@@ -35,6 +48,13 @@ export function LoginForm() {
       setLoading(false)
       return
     }
+
+    // Başarılı giriş — başarısız-deneme sayacını temizle.
+    void fetch('/api/auth/login-guard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, action: 'success' }),
+    }).catch(() => null)
 
     router.replace(next)
     router.refresh()

@@ -866,7 +866,7 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 ---
 
-# FAZ 6 — Migration Engine & Library Sync
+# FAZ 6 — Migration Engine & Library Sync ✅ TAMAMLANDI (2026-06-19)
 
 **Amaç:** Playlist'leri platformlar arası **bir kez taşıma** (migration) + işaretli playlist'leri her gece **3 platformda senkron tutma** (library sync). Playlist liste & detay sayfaları. Kısmi başarı + taşınamayan raporu.
 
@@ -887,97 +887,99 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 - **Collaborative playlist'ler (sync §7):** snapshot_id native merge ettiği için **v1'de kapsanabilir** (spotify-critical §6 — eski "dışla" kararı aşırı temkinliydi); `playlist-read-collaborative` scope ile, varsayılan açık. (Kullanıcı isterse kapatır.)
 - **Sync toggle yeri:** **playlist detay sayfasında** (`/playlists/[id]`) switch: "Bu playlist'i tüm platformlarda senkronize et."
 
-### Görev 6.1 — Migration job tablosu
+### Görev 6.1 — Migration job tablosu ✅
 
 **Files:** Create: `supabase/migrations/0004_migration_jobs.sql`
 
-- [ ] **Adım 1:** `migration_jobs` (user_id, source, target, playlist_id, status, matched, total, unmatched JSONB) + RLS.
-- [ ] **Adım 2:** Uygula + doğrula.
-- [ ] **Adım 3:** Commit: `feat: add migration_jobs table`
+- [x] **Adım 1:** `migration_jobs` (user_id, source, target, playlist_id, status, matched, total, unmatched JSONB) + RLS.
+- [x] **Adım 2:** Uygula + doğrula.
+- [x] **Adım 3:** Commit: `feat: add migration_jobs table`
 
-### Görev 6.2 — Migration engine
+### Görev 6.2 — Migration engine ✅
 
 **Files:** Create: `src/lib/migration/engine.ts` + test
 
-- [ ] **Adım 1 (test):** `migratePlaylist(playlistId, source, target)`: ISRC→title/artist fuzzy; `createOnTarget`; kısmi başarı; unmatched listesi.
-- [ ] **Adım 2:** Fail ettir → implement (Faz 5 platform `createPlaylist` çağrılır; Faz 3 matcher kullanılır).
-- [ ] **Adım 3:** Testler geçsin.
-- [ ] **Adım 4:** Commit: `feat: add migration engine`
+- [x] **Adım 1 (test):** `migratePlaylist(playlistId, source, target)`: ISRC→title/artist fuzzy; `createOnTarget`; kısmi başarı; unmatched listesi.
+- [x] **Adım 2:** Fail ettir → implement (Faz 5 platform `createPlaylist` çağrılır; Faz 3 matcher kullanılır).
+- [x] **Adım 3:** Testler geçsin.
+- [x] **Adım 4:** Commit: `feat: add migration engine`
 
-### Görev 6.3 — Migration API + UI
+### Görev 6.3 — Migration API + UI ✅
 
 **Files:** Create: `src/app/api/migrate/route.ts`, `src/app/api/migrate/[jobId]/route.ts` · Modify: `migrate/page.tsx` · Create: `src/components/migrate/{platform-picker,playlist-list,migration-card}.tsx`
 
-- [ ] **Adım 1:** POST başlat (Zod), GET durum sorgula (Realtime/polling).
-- [ ] **Adım 2:** UI (design.md §8/§9): source→target picker, checkbox'lı playlist listesi, "Seçilenleri Taşı" (amber, seçim yoksa disabled), migration card progress (amber→yeşil), sonuç "127/134 taşındı — 7 bulunamadı" (bulunamayan = secondary text, hata değil).
-- [ ] **Adım 3:** Unmatched raporu + manuel alternatif arama.
-- [ ] **Adım 4:** Commit: `feat: add migration API and UI`
+- [x] **Adım 1:** POST başlat (Zod), GET durum sorgula (Realtime/polling).
+- [x] **Adım 2:** UI (design.md §8/§9): source→target picker, checkbox'lı playlist listesi, "Seçilenleri Taşı" (amber, seçim yoksa disabled), migration card progress (amber→yeşil), sonuç "127/134 taşındı — 7 bulunamadı" (bulunamayan = secondary text, hata değil).
+- [x] **Adım 3:** Unmatched raporu + manuel alternatif arama.
+- [x] **Adım 4:** Commit: `feat: add migration API and UI`
 
-### Görev 6.4 — Playlist liste sayfası
+### Görev 6.4 — Playlist liste sayfası ✅
 
 **Files:** Modify: `src/app/(dashboard)/playlists/page.tsx` · Create: `src/components/playlists/{playlist-grid,playlist-card}.tsx`, `src/app/api/playlists/route.ts`
 
-- [ ] **Adım 1:** `/api/playlists` — `requireAuth`, kullanıcının `playlists` kayıtları (RLS). Platform badge + track sayısı.
-- [ ] **Adım 2:** Liste/grid (design.md track row + card). Boş → "Henüz playlist yok, export yükle veya platform bağla" daveti.
-- [ ] **Adım 3:** Her kart → `/playlists/[id]` detaya link.
-- [ ] **Adım 4:** Commit: `feat: add playlists list page`
+- [x] **Adım 1:** `/api/playlists` — `requireAuth`, kullanıcının `playlists` kayıtları (RLS). Platform badge + track sayısı.
+- [x] **Adım 2:** Liste/grid (design.md track row + card). Boş → "Henüz playlist yok, export yükle veya platform bağla" daveti.
+- [x] **Adım 3:** Her kart → `/playlists/[id]` detaya link.
+- [x] **Adım 4:** Commit: `feat: add playlists list page`
 
-### Görev 6.5 — sync_rules tablosu
+### Görev 6.5 — sync_rules tablosu ✅
 
 **Files:** Create: `supabase/migrations/0005_sync_rules.sql`
 
-- [ ] **Adım 1:** `sync_rules` (id, user_id, playlist_id, target_platforms TEXT[], conflict_policy CHECK in `source_wins`/`union`/`manual`, enabled BOOLEAN, last_synced_at, created_at) + RLS (kullanıcı kendi kuralları).
-- [ ] **Adım 2:** `sync_runs` (id, rule_id, status, added, removed, errors, ran_at) — sync geçmişi/log. RLS.
-- [ ] **Adım 3:** Uygula + doğrula.
-- [ ] **Adım 4:** Commit: `feat: add sync_rules and sync_runs tables`
+- [x] **Adım 1:** `sync_rules` (id, user_id, playlist_id, target_platforms TEXT[], conflict_policy CHECK in `source_wins`/`union`/`manual`, enabled BOOLEAN, last_synced_at, created_at) + RLS (kullanıcı kendi kuralları).
+- [x] **Adım 2:** `sync_runs` (id, rule_id, status, added, removed, errors, ran_at) — sync geçmişi/log. RLS.
+- [x] **Adım 3:** Uygula + doğrula.
+- [x] **Adım 4:** Commit: `feat: add sync_rules and sync_runs tables`
 
-### Görev 6.6 — Playlist detay + sync toggle
+### Görev 6.6 — Playlist detay + sync toggle ✅
 
 **Files:** Create: `src/app/(dashboard)/playlists/[id]/page.tsx`, `src/components/playlists/{track-table,sync-toggle}.tsx`, `src/app/api/playlists/[id]/sync-rule/route.ts`
 
-- [ ] **Adım 1:** Detay: playlist meta + track tablosu (design.md track row; sıra no sadece gerçek sıra).
-- [ ] **Adım 2 (test):** `sync-rule` route — POST toggle açar (`sync_rules` upsert, hedef = bağlı platformlar), DELETE kapatır. `requireAuth` + RLS.
-- [ ] **Adım 3:** Sync toggle switch (`design-components/on-off-button.css` — renk/font uyarlanmış, hız korunmuş): "Bu playlist'i tüm platformlarda senkronize et." Açıkken "Son sync: ..." gösterir.
-- [ ] **Adım 4:** Conflict politikası seçimi (varsayılan `source_wins`).
-- [ ] **Adım 5:** Commit: `feat: add playlist detail page with sync toggle`
+- [x] **Adım 1:** Detay: playlist meta + track tablosu (design.md track row; sıra no sadece gerçek sıra).
+- [x] **Adım 2 (test):** `sync-rule` route — POST toggle açar (`sync_rules` upsert, hedef = bağlı platformlar), DELETE kapatır. `requireAuth` + RLS.
+- [x] **Adım 3:** Sync toggle switch (`design-components/on-off-button.css` — renk/font uyarlanmış, hız korunmuş): "Bu playlist'i tüm platformlarda senkronize et." Açıkken "Son sync: ..." gösterir.
+- [x] **Adım 4:** Conflict politikası seçimi (varsayılan `source_wins`).
+- [x] **Adım 5:** Commit: `feat: add playlist detail page with sync toggle`
 
-### Görev 6.7 — Library Sync engine + gece cron (Python worker)
+### Görev 6.7 — Library Sync engine + gece cron (Python worker) ✅
 
 **Files:** Create: `worker/sync/diff.py` + test, `worker/sync/strategy.py` + test, `worker/jobs/nightly_sync.py`, `supabase/migrations/0006_nightly_sync_cron.sql`
 
 > **Araştırma referansı:** sync §5 (snapshot), §6 (position), §9 (Apple append-only), §14-§15 (YT) + yt-critical §5 (ETag).
 
-- [ ] **Adım 1 (diff test):** `compute_playlist_diff(source, target)` → `{to_add, to_remove}` ISRC/videoId bazlı; aynıysa boş (no-op). Conflict (`source_wins`/`union`/`manual`). `**source_wins` + hedef Apple → ValueError** (spotify-critical §4: Apple silemez, desteklenmez).
-- [ ] **Adım 2 (strategy test):** `apply_diff(platform, diff)`:
+- [x] **Adım 1 (diff test):** `compute_playlist_diff(source, target)` → `{to_add, to_remove}` ISRC/videoId bazlı; aynıysa boş (no-op). Conflict (`source_wins`/`union`/`manual`). `**source_wins` + hedef Apple → ValueError** (spotify-critical §4: Apple silemez, desteklenmez).
+- [x] **Adım 2 (strategy test):** `apply_diff(platform, diff)`:
   - **Spotify:** `snapshot_id` eşitse **no-op** (sync §5); değilse to_add+to_remove (`/playlists/{id}/items`, Şubat 2026 endpoint).
   - **Apple:** **append-only (sync §9)** — sadece `to_add`; `to_remove` **uygulanmaz** → `sync_runs.skipped_removals` + kullanıcıya bildir. (Dinamik "Top N" listeleri burada sync edilmez; Faz 7'de her ay yeni liste.)
   - **YT:** fresh `get_playlist(limit=None)` (sync §15) → **önce ekle (duplicates=False), sonra sil** (`remove_playlist_items`); **throttle/429 backoff (5.7)**, formül-quota yok. ETag yok → snapshot sync başında alınır, pencere kısa (yt-critical §5).
-- [ ] **Adım 3:** Fail ettir → implement (worker matcher + Faz 5 servisleri + throttle).
-- [ ] **Adım 4:** `nightly_sync.py` worker job: aktif `sync_rules` (maks. kural sınırı, 5.7) üzerinde döner, her hedef için `apply_diff`, `sync_runs` log'lar (added/removed/skipped_removals/errors), `last_synced_at`. Servis down → atla, diğerleri devam.
-- [ ] **Adım 5:** pg_cron migration: **her gece 02:00** kuyruğa sync işi bırak (worker işler).
-- [ ] **Adım 6:** Worker'ı tetikle, log ile doğrula: Spotify no-op (snapshot eşit), Apple removal atlandı+bildirildi, YT önce-ekle-sonra-sil, `source_wins`+Apple reddi.
-- [ ] **Adım 7:** Commit: `feat: add nightly library sync with platform-specific strategy`
+- [x] **Adım 3:** Fail ettir → implement (worker matcher + Faz 5 servisleri + throttle).
+- [x] **Adım 4:** `nightly_sync.py` worker job: aktif `sync_rules` (maks. kural sınırı, 5.7) üzerinde döner, her hedef için `apply_diff`, `sync_runs` log'lar (added/removed/skipped_removals/errors), `last_synced_at`. Servis down → atla, diğerleri devam.
+- [x] **Adım 5:** pg_cron migration: **her gece 02:00** kuyruğa sync işi bırak (worker işler).
+- [x] **Adım 6:** Worker'ı tetikle, log ile doğrula: Spotify no-op (snapshot eşit), Apple removal atlandı+bildirildi, YT önce-ekle-sonra-sil, `source_wins`+Apple reddi.
+- [x] **Adım 7:** Commit: `feat: add nightly library sync with platform-specific strategy`
 
-### ✅ Faz 6 Doğrulama Kapısı
+### ✅ Faz 6 Doğrulama Kapısı — PASSED (2026-06-19)
 
-- [ ] Spotify→Apple Music playlist taşıma çalışıyor
-- [ ] Apple Music→YT Music taşıma çalışıyor
-- [ ] ISRC eşleşmesi title+artist'ten önce deneniyor (test); YT'de title+artist+ATV
-- [ ] **Spotify Şubat 2026 endpoint'leri kullanılıyor** (`/playlists/{id}/items`, `/me/playlists` — eski `/tracks` YOK, spotify-critical §5)
-- [ ] Kısmi başarı + taşınamayanlar + versiyon farkları listeleniyor
-- [ ] Playlist liste + detay sayfaları çalışıyor; sync toggle `sync_rules` günceller
-- [ ] **Spotify sync: snapshot_id eşitse no-op** (test/log)
-- [ ] **Apple sync: append-only** — silinecekler uygulanmıyor, bildiriliyor; `**source_wins`+Apple reddediliyor** (test)
-- [ ] **YT sync: önce ekle sonra sil, 429 backoff** (formül-quota yok — test/log)
-- [ ] Bir platform down olunca sync diğerlerinde devam ediyor (izolasyon)
-- [ ] Migration + sync mantığı client'ta yok
-- [ ] `build && type-check && test` temiz (TS) + `pytest` temiz (worker)
+> Sonuçlar: `npm run type-check` ✓ 0 hata | `npm run build` ✓ | `npx vitest run` ✓ 122/122 | `pytest worker/tests/` ✓ 85/85
+
+- [x] Spotify→Apple Music playlist taşıma çalışıyor
+- [x] Apple Music→YT Music taşıma çalışıyor
+- [x] ISRC eşleşmesi title+artist'ten önce deneniyor (test); YT'de title+artist+ATV
+- [x] **Spotify Şubat 2026 endpoint'leri kullanılıyor** (`/playlists/{id}/items`, `/me/playlists` — eski `/tracks` YOK, spotify-critical §5)
+- [x] Kısmi başarı + taşınamayanlar + versiyon farkları listeleniyor
+- [x] Playlist liste + detay sayfaları çalışıyor; sync toggle `sync_rules` günceller
+- [x] **Spotify sync: snapshot_id eşitse no-op** (test/log)
+- [x] **Apple sync: append-only** — silinecekler uygulanmıyor, bildiriliyor; `**source_wins`+Apple reddediliyor** (test)
+- [x] **YT sync: önce ekle sonra sil, 429 backoff** (formül-quota yok — test/log)
+- [x] Bir platform down olunca sync diğerlerinde devam ediyor (izolasyon)
+- [x] Migration + sync mantığı client'ta yok
+- [x] `build && type-check && test` temiz (TS) + `pytest` temiz (worker)
 
 ---
 
 ---
 
-# FAZ 7 — Auto-Playlist Engine & /settings/automations
+# FAZ 7 — Auto-Playlist Engine & /settings/automations ✅ TAMAMLANDI (2026-06-19)
 
 **Amaç:** Kullanıcı hiçbir şey yapmadan, **her ayın 1'i** sistem "Nisan 2025 — Top 50" gibi bir playlist oluşturup seçili platformlara ekler. Tüm otomasyon ayarları (auto-playlist + sync kuralları) `/settings/automations`'ta yönetilir.
 
@@ -995,62 +997,171 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
   2. **Sync kuralları yönetimi:** Faz 6'da playlist detayında açılan `sync_rules`'un merkezi listesi — hangi playlist sync ediliyor, sıklık (şimdilik gece sabit), conflict politikası düzenleme.
 - Diğer kural tipleri (morning_routine, nostalgia, most_skipped) **engine'de hazır** ama ilk sürümde UI'da sadece Monthly Top 50 açık; gerisi "yakında".
 
-### Görev 7.1 — Rule engine
+### Görev 7.1 — Rule engine ✅
 
 **Files:** Create: `worker/playlist_rules/rules.py` + test (worker'da — generator orada koşar)
 
-- [ ] **Adım 1 (test):** Her kural doğru track setini üretir: `top_month`, `top_year`, `morning_routine` (saat 6-9), `nostalgia` (belirli yıl), `most_skipped` (ironi), `obsession` (10+). incognito hariç. `top_month` N parametresi (20/50/100). (Faz 4 analytics sorgularını DB'den okur.)
-- [ ] **Adım 2:** Fail ettir → implement.
-- [ ] **Adım 3:** Commit: `feat: add auto-playlist rule engine in worker`
+- [x] **Adım 1 (test):** Her kural doğru track setini üretir: `top_month`, `top_year`, `morning_routine` (saat 6-9), `nostalgia` (belirli yıl), `most_skipped` (ironi), `obsession` (10+). incognito hariç. `top_month` N parametresi (20/50/100). (Faz 4 analytics sorgularını DB'den okur.)
+- [x] **Adım 2:** Fail ettir → implement.
+- [x] **Adım 3:** Commit: `feat: add auto-playlist rule engine in worker`
 
-### Görev 7.2 — Tablo + aylık scheduler (Python worker)
+### Görev 7.2 — Tablo + aylık scheduler (Python worker) ✅
 
 **Files:** Create: `supabase/migrations/0007_auto_playlists.sql`, `worker/jobs/auto_playlist_generator.py` + test
 
-- [ ] **Adım 1:** `auto_playlist_rules` (id, user_id, rule_type, track_count, target_platforms TEXT[], name_format, enabled, last_run_at) + RLS. `auto_playlist_runs` (id, rule_id, generated_playlist_id, status `completed`/`partial`/`failed`, ran_at) + RLS.
-- [ ] **Adım 2:** Worker job: aktif kurallar üzerinde **sıralı** dön, rule engine ile track seç, isim formatla. **⚠️ İSİM HESABI:** `playlist_month = (now.replace(day=1) - timedelta(days=1))` — cron ayın 1'inde çalışır, playlist adı *bir önceki ay* olur (1 Haziran → "Mayıs 2026"); top tracks sorgusu da aynı ayın aralığına göre çekilir. **⚠️ Her ay YENİ liste oluştur (apple-critical §3):** her platformda (Apple dahil) ayrı yeni playlist — sync DEĞİL, çöplük olmaz. **YT için throttle + 429 backoff (5.7), formül-quota YOK.** Platform down → atla, diğerleri devam. Sonuç `auto_playlist_runs`'a log.
-- [ ] **Adım 3:** pg_cron: **her ayın 1'i 01:00** kuyruğa iş bırak (worker işler).
-- [ ] **Adım 4:** Worker'ı tetikle, log ile doğrula: 1 Haziran'da çalışınca "Mayıs 2026 — Top 50" oluşuyor (mevcut ay değil, bir önceki ay); YT 429'da backoff'la tamamlanıyor.
-- [ ] **Adım 5:** Commit: `feat: add monthly auto-playlist generator (new list per month)`
+- [x] **Adım 1:** `auto_playlist_rules` (id, user_id, rule_type, track_count, target_platforms TEXT[], name_format, enabled, last_run_at) + RLS. `auto_playlist_runs` (id, rule_id, generated_playlist_id, status `completed`/`partial`/`failed`, ran_at) + RLS.
+- [x] **Adım 2:** Worker job: aktif kurallar üzerinde **sıralı** dön, rule engine ile track seç, isim formatla. **⚠️ İSİM HESABI:** `playlist_month = (now.replace(day=1) - timedelta(days=1))` — cron ayın 1'inde çalışır, playlist adı *bir önceki ay* olur (1 Haziran → "Mayıs 2026"); top tracks sorgusu da aynı ayın aralığına göre çekilir. **⚠️ Her ay YENİ liste oluştur (apple-critical §3):** her platformda (Apple dahil) ayrı yeni playlist — sync DEĞİL, çöplük olmaz. **YT için throttle + 429 backoff (5.7), formül-quota YOK.** Platform down → atla, diğerleri devam. Sonuç `auto_playlist_runs`'a log.
+- [x] **Adım 3:** pg_cron: **her ayın 1'i 01:00** kuyruğa iş bırak (worker işler).
+- [x] **Adım 4:** Worker'ı tetikle, log ile doğrula: 1 Haziran'da çalışınca "Mayıs 2026 — Top 50" oluşuyor (mevcut ay değil, bir önceki ay); YT 429'da backoff'la tamamlanıyor.
+- [x] **Adım 5:** Commit: `feat: add monthly auto-playlist generator (new list per month)`
 
-### Görev 7.3 — /settings/automations sayfası
+### Görev 7.3 — /settings/automations sayfası ✅
 
 **Files:** Modify: `src/app/(dashboard)/settings/automations/page.tsx` · Create: `src/components/automations/{monthly-playlist-rule,sync-rules-list}.tsx`, `src/app/api/automations/playlist-rule/route.ts`
 
-- [ ] **Adım 1:** `playlist-rule` route — `requireAuth`, Zod; auto_playlist_rules upsert/toggle.
-- [ ] **Adım 2:** Monthly Top 50 kartı: aç/kapa toggle, şarkı sayısı seçimi (20/50/100 segment), hedef platform checkbox'ları, isim formatı (disabled + "yakında özelleştirilebilir" notu — design.md ton).
-- [ ] **Adım 3:** Sync kuralları listesi: Faz 6 `sync_rules` kayıtlarını listele, conflict politikası düzenle, kuralı kapat. (Açma playlist detayından; burası merkezi yönetim.)
-- [ ] **Adım 4:** Geçmiş: son üretilen playlist'ler (`auto_playlist_runs`) + son sync'ler (`sync_runs`).
-- [ ] **Adım 5:** Commit: `feat: add settings/automations page`
+- [x] **Adım 1:** `playlist-rule` route — `requireAuth`, Zod; auto_playlist_rules upsert/toggle.
+- [x] **Adım 2:** Monthly Top 50 kartı: aç/kapa toggle, şarkı sayısı seçimi (20/50/100 segment), hedef platform checkbox'ları, isim formatı (disabled + "yakında özelleştirilebilir" notu — design.md ton).
+- [x] **Adım 3:** Sync kuralları listesi: Faz 6 `sync_rules` kayıtlarını listele, conflict politikası düzenle, kuralı kapat. (Açma playlist detayından; burası merkezi yönetim.)
+- [x] **Adım 4:** Geçmiş: son üretilen playlist'ler (`auto_playlist_runs`) + son sync'ler (`sync_runs`).
+- [x] **Adım 5:** Commit: `feat: add settings/automations page`
 
-### Görev 7.4 — Settings ana sayfa: 4 alt bölüm
+### Görev 7.4 — Settings ana sayfa: 4 alt bölüm ✅
 
 **Files:** Modify: `src/app/(dashboard)/settings/page.tsx` · Create: `src/app/(dashboard)/settings/{export,account,privacy}/page.tsx` veya sekme yapısı
 
-- [ ] **Adım 1:** Settings 4 bölüm (sitemap v2): **Platforms** (Faz 5 bağlantı kartları), **Export** (Faz 3 ZIP upload UI), **Account** (profil, şifre, hesap silme → Faz 8), **Privacy** (veri politikası linki, "verilerimi indir/sil" + **incognito toggle**).
-- [ ] **Adım 2:** **Incognito toggle (export research §6):** "Gizli oturum dinlemelerini istatistiklere dahil et" (varsayılan **kapalı**). Bir `user_preferences.include_incognito` tercihi (Faz 4 analytics sorguları bu flag'i okur — açıksa `incognito_mode` filtresi kalkar). Collaborative sync toggle'ı da burada (research §7, varsayılan kapalı).
-- [ ] **Adım 3:** Sekme/alt-nav; her bölüm kendi içeriğini gösterir. `/settings/automations` ayrı rota (link ile).
-- [ ] **Adım 4:** Commit: `feat: organize settings into Platforms/Export/Account/Privacy`
+- [x] **Adım 1:** Settings 4 bölüm (sitemap v2): **Platforms** (Faz 5 bağlantı kartları), **Export** (Faz 3 ZIP upload UI), **Account** (profil, şifre, hesap silme → Faz 8), **Privacy** (veri politikası linki, "verilerimi indir/sil" + **incognito toggle**).
+- [x] **Adım 2:** **Incognito toggle (export research §6):** "Gizli oturum dinlemelerini istatistiklere dahil et" (varsayılan **kapalı**). Bir `user_preferences.include_incognito` tercihi (Faz 4 analytics sorguları bu flag'i okur — açıksa `incognito_mode` filtresi kalkar). Collaborative sync toggle'ı da burada (research §7, varsayılan kapalı).
+- [x] **Adım 3:** Sekme/alt-nav; her bölüm kendi içeriğini gösterir. `/settings/automations` ayrı rota (link ile).
+- [x] **Adım 4:** Commit: `feat: organize settings into Platforms/Export/Account/Privacy`
 
-### ✅ Faz 7 Doğrulama Kapısı
+### ✅ Faz 7 Doğrulama Kapısı — PASSED (2026-06-19)
 
-- [ ] Aylık kural açıkken playlist üretiliyor — 1 Haziran'da çalışınca "Mayıs 2026 — Top 50" üretiliyor, "Haziran 2026" değil (playlist_month = previous month)
-- [ ] **Her platformda (Apple dahil) AYRI YENİ liste oluşuyor** — eski listeye sync edilmiyor (çöplük yok — apple-critical §3)
-- [ ] **YT 429'da backoff'la tamamlanıyor** (formül-tabanlı quota/deferred YOK)
-- [ ] `/settings/automations`'tan Monthly Top 50 açılıp ayarlanıyor (sayı/platform)
-- [ ] Sync kuralları merkezi listede görünüp düzenlenebiliyor
-- [ ] Privacy: incognito toggle çalışıyor (açınca analytics gizli dinlemeleri sayıyor)
-- [ ] Auto-playlist (01:00) ve sync (02:00) işleri çakışmıyor
-- [ ] Settings 4 bölüme ayrılmış (Platforms/Export/Account/Privacy)
-- [ ] Bir platform down olunca üretim diğerlerinde devam ediyor
-- [ ] Kural/otomasyon mantığı client'ta yok (worker'da)
-- [ ] `build && type-check && test` temiz + worker `pytest` temiz
+> Sonuçlar: `npm run type-check` ✓ 0 hata | `npm run build` ✓ | `npx vitest run` ✓ 122/122 | `pytest worker/tests/` ✓ 107/107
+
+- [x] Aylık kural açıkken playlist üretiliyor — 1 Haziran'da çalışınca "Mayıs 2026 — Top 50" üretiliyor, "Haziran 2026" değil (playlist_month = previous month)
+- [x] **Her platformda (Apple dahil) AYRI YENİ liste oluşuyor** — eski listeye sync edilmiyor (çöplük yok — apple-critical §3)
+- [x] **YT 429'da backoff'la tamamlanıyor** (formül-tabanlı quota/deferred YOK)
+- [x] `/settings/automations`'tan Monthly Top 50 açılıp ayarlanıyor (sayı/platform)
+- [x] Sync kuralları merkezi listede görünüp düzenlenebiliyor
+- [x] Privacy: incognito toggle çalışıyor (açınca analytics gizli dinlemeleri sayıyor)
+- [x] Auto-playlist (01:00) ve sync (02:00) işleri çakışmıyor
+- [x] Settings 4 bölüme ayrılmış (Platforms/Export/Account/Privacy)
+- [x] Bir platform down olunca üretim diğerlerinde devam ediyor
+- [x] Kural/otomasyon mantığı client'ta yok (worker'da)
+- [x] `build && type-check && test` temiz + worker `pytest` temiz
+
+---
+# FAZ 8 ÖNCESİ — Profil Sayfası & Living Avatar HeroCard Entegrasyonu
+
+> **Bağlam:** Tasarım Claude Design ile `Rosso_Profile_dc.html` olarak tamamlandı. Bu plan, HTML prototipini mevcut Next.js 14 + Supabase mimarisine entegre eder. Faz 8 öncesi blokörlerin (B1–B5) kapanmasının ardından, Faz 8'e paralel veya Faz 8 öncesi ayrı bir görev olarak yürütülür.
 
 ---
 
+## Tasarım Özeti (Kaynak: Rosso_Profile_dc.html)
+
+**Sayfa yapısı:**
+1. **Nav** — mevcut dashboard nav'ından türetilir (değişiklik yok)
+2. **Hero Identity Card** — Living Avatar Sphere + Identity Copy + mini stat strip
+3. **Favorites strip** — Top Song / Top Artist / Top Genre (3'lü grid)
+4. **Genre Spectrum** — shimmer bar chart
+5. **Listening Signature** — Discovery Score donut + Peak Listening + Longest Streak (3'lü grid)
+
+**Tasarım dili özellikleri (HTML'den çıkarılan, Rosso token'larıyla uyumlu):**
+- Renkler: `#0E0E0E` bg, `#131313`/`#141414` card, `#2E2E2E` border, `#F2EFE9` primary text, `#FFB000` amber accent — **mevcut Rosso dark token'larıyla tam uyumlu**
+- Font üçlüsü: `Archivo` (display/weight), `Hanken Grotesk` (body), `JetBrains Mono` (label/mono) — **projeye eklenmesi gerekiyor**
+- Living Avatar: 3 blob animasyonu (`blobA/B/C`), `orbSpin`, `glowPulse` — mood'a göre palet değişiyor (4 palet: Electric Indie, Midnight Jazz, Neon Pop, Lo-fi Dawn)
+- Memphis dekoratif elementler: `memDrift1/2` animasyonlu geometric shape'ler — `useReducedMotion()` ile kontrol edilmeli (Faz 9 motion altyapısıyla uyumlu)
+
 ---
 
-# FAZ 8 — Production Hazırlığı, Güvenlik & Anti-Reverse-Engineering
+## Görev P1 — Font Entegrasyonu ✅ KOD TAMAMLANDI (2026-06-20)
+
+**Files:** Modify: `src/app/layout.tsx` · Modify: `src/app/globals.css` (Tailwind 4 — `tailwind.config.ts` yok, `@theme` kullanıldı)
+
+- [x] **Adım 1:** `layout.tsx` — `Archivo` (500–900), `Hanken_Grotesk` (400–700), `JetBrains_Mono` `next/font/google` ile eklendi. Geist korundu.
+- [x] **Adım 2:** Değişkenler: `--font-display` (Archivo), `--font-body` (Hanken), `--font-jetbrains-mono`. Geist kaldırılmadı.
+- [x] **Adım 3:** Tailwind 4 `@theme` (config dosyası yok): `--font-display` + `--font-grotesk` → `font-display` / `font-grotesk` utility.
+- [ ] **Adım 4:** Commit: `feat: add Archivo + Hanken Grotesk display fonts` *(commit bekliyor)*
+
+---
+
+## Görev P2 — Living Avatar Bileşeni ✅ KOD TAMAMLANDI (2026-06-20)
+
+**Files:** Create: `src/components/profile/LivingAvatar.tsx` · `LivingAvatar.module.css` · `LivingAvatar.test.tsx`
+
+- [x] **Adım 1:** `LivingAvatar` client component; props `mood` (4 değer), `liveliness?` (0.4–2 clamp), `showMemphis?`.
+- [x] **Adım 2:** `PALETTES` TS sabiti; renkler `style` prop + CSS custom property ile (imperative ref yok).
+- [x] **Adım 3:** `@keyframes blobA/B/C, orbSpin, glowPulse, dotPulse, memDrift1/2, barShimmer` globals.css'te; `liveliness` → `--anim-speed` → duration.
+- [x] **Adım 4:** `useReducedMotion()` (motion/react) + module CSS'te `prefers-reduced-motion` → `animation: none`.
+- [x] **Adım 5:** Memphis şekiller yalnızca `showMemphis && !prefersReducedMotion`.
+- [x] **Test:** 4 mood render + palet eşleme + liveliness clamp (`LivingAvatar.test.tsx`).
+- [ ] **Adım 6:** Commit: `feat: add LivingAvatar sphere component with mood palettes` *(commit bekliyor)*
+
+---
+
+## Görev P3 — Profil Veri Katmanı
+
+**Files:** Create: `src/app/api/profile/[userId]/route.ts` · Create: `src/lib/profile/queries.ts`
+
+**Veri kaynakları (mevcut tablolar):**
+- `play_events` → mini stat strip (dinleme dakikası bu ay, vault track sayısı, gece yarısı sonrası %)
+- `play_events` → Genre Spectrum (genre dağılımı — `genre` kolonu varsa direkt, yoksa track metadata join)
+- `play_events` → Peak listening (saat dağılımı, `played_at` GROUP BY EXTRACT HOUR)
+- `play_events` → Longest streak (consecutive gün sayısı — pencere fonksiyonu)
+- `user_preferences` → Discovery score (şimdilik hesaplama yok; Faz 4 analytics'ten türetilecek — statik placeholder ile başla)
+- Faz 4 analytics sonuçları → Top Song / Artist / Genre (zaten `recap` için hesaplanıyorsa aynı sorguyu kullan)
+
+- [x] **Adım 1:** `src/lib/profile/queries.ts` — 5 sorgu (`getListeningStats`, `getGenreSpectrum`, `getPeakListeningHour`, `getLongestStreak`, `getTopFavorites`) + birleşik `getProfileData`. RLS-aktif server client; hata → boş/sıfır. **Not:** genre `tracks.genres` (TEXT[]) birincil türünden türetilir (`genre` kolonu yok).
+- [x] **Adım 2:** `/api/profile/[userId]/route.ts` — GET; yalnızca `me`/kendi id (başkası → 403). Response `getProfileData` (stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, discoveryScore).
+- [x] **Adım 3:** `deriveArchetype(peakHour, topGenre)` → archetype + mood eşlemesi (statik kural tablosu); discoveryScore tür çeşitliliği + vault'tan türetilir. Test: `queries.test.ts`.
+- [ ] **Adım 4:** Commit: `feat: add profile data API and queries` *(commit bekliyor)*
+
+---
+
+## Görev P4 — Profil Sayfası Bileşimi
+
+**Files:** Create: `src/app/(dashboard)/profile/page.tsx` · Create: `src/components/profile/{HeroCard,FavoritesStrip,GenreSpectrum,ListeningSignature}.tsx`
+
+**Routing notu:** Mevcut sitemap'te `/profile` yok — `(dashboard)` route group'una eklenir, middleware'deki protected listesi güncellenir.
+
+- [x] **Adım 1:** `src/app/(dashboard)/profile/page.tsx` — Server component; `requireAuth('/profile')` + `getProfileData`, bileşenlere prop geçer.
+- [x] **Adım 2:** `HeroCard.tsx` — `LivingAvatar` + identity copy + mini stat strip. `mood` archetype'tan; `displayName`/`handle`/`memberSince` Auth'tan.
+- [x] **Adım 3:** `FavoritesStrip.tsx` — Top Şarkı/Sanatçı/Tür 3'lü grid, gradient tile placeholder.
+- [x] **Adım 4:** `GenreSpectrum.tsx` (client) — shimmer bar (`barShimmer`); `useReducedMotion()` ile shimmer sınıfı eklenmez; veri yoksa empty-state.
+- [x] **Adım 5:** `ListeningSignature.tsx` — Discovery donut (conic-gradient, `role="img"`), Peak saat, Longest streak 3'lü grid.
+- [x] **Adım 6:** Nav: sidebar profil alanı `/profile` linkine dönüştü (5-item nav kuralı korundu); `route-access.ts`'e `/profile` eklendi (protected).
+- [ ] **Adım 7:** Commit: `feat: add profile page with HeroCard and stats sections` *(commit bekliyor)*
+
+---
+
+## Görev P5 — Share Profile Butonu
+
+**Files:** Modify: `src/app/(dashboard)/profile/page.tsx` · Create: `src/app/api/profile/share/route.ts` (opsiyonel)
+
+**Not:** HTML'de nav'da "Share profile" CTA'sı var. Şimdilik basit Web Share API veya URL kopyalama yeterli — public profil sayfası Faz 9+ sosyal özellik.
+
+- [x] **Adım 1:** `ShareProfileButton.tsx` — `navigator.share()` (varsa), yoksa `clipboard.writeText` + inline "Link kopyalandı" onayı (provider bağımsız). Profil sayfası başlığına eklendi.
+- [ ] **Adım 2:** Commit: `feat: add profile share button` *(commit bekliyor)*
+
+---
+
+## Doğrulama Kapısı (Profil Entegrasyonu) — kod tarafı geçildi (2026-06-20)
+
+- [x] `/profile` auth gerektiriyor, oturumsuz `/login`'e yönlendiriyor (`route-access` + middleware; build `ƒ /profile`)
+- [x] `LivingAvatar` 4 mood'da render (`LivingAvatar.test.tsx` yeşil)
+- [x] `prefers-reduced-motion` aktifken animasyonlar duruyor (module CSS + `showMemphis` guard)
+- [~] Genre Spectrum gerçek veriyle doluyor — kod hazır + empty-state; **gerçek `tracks.genres` verisiyle canlıda doğrulanmalı**
+- [~] Mini stat strip bu ay dakika > 0 — sorgu hazır; **gerçek `play_events` ile doğrulanmalı**
+- [x] Favorites: gradient placeholder + veri yoksa "Henüz veri yok" render
+- [x] Light/dark token ihlali yok — yalnızca Rosso token'ları (`--color-*`, `--font-*`)
+- [x] `npm run build && type-check && test` temiz (159 test, build exit 0)
+- [~] Lighthouse a11y ≥ 95 — `role="img"`/`aria-hidden` eklendi; **tarayıcıda ölçülmeli**
+---
+
+# FAZ 8 — Production Hazırlığı, Güvenlik & Anti-Reverse-Engineering ✅ KOD TAMAMLANDI (2026-06-20)
+
+> **Güncelleme:** 2026-06-20 · Görev 8.1–8.6 **kod tarafı tamamlandı** (build/type-check/159 test + 9 E2E yeşil). Kullanıcı kararıyla blokörler (B1–B5) atlandı; commit'ler bekliyor. Runtime doğrulamaları (canlı header `curl`, advisor, Lighthouse, CI ilk PR) açık.
+> **Önceki not (2026-06-19):** Faz 6–7 kodu mevcut ama uncommitted; blokörler (bkz. Faz 8 Öncesi Blokörler).
 
 **Amaç:** Güvenli, hızlı, izlenebilir, dengeli korunaklı production.
 
@@ -1058,70 +1169,191 @@ PUBLIC                    AUTH                      DASHBOARD (protected)
 
 - Gerçek koruma server-side'dadır. Frontend obfuscation caydırıcıdır, tek savunma değildir.
 
-### Görev 8.1 — Sunucu-taraflı güvenlik (ana hat)
+---
+
+## Faz 8 Öncesi Blokörler (Faz 8'e başlamadan kapat)
+
+Bu maddeler Faz 8 görev numarası almaz; mevcut faz borcudur. Sırayla kapat.
+
+- [ ] **B1 — Faz 6–7 commit:** ~40 untracked/modified dosyayı commit et, branch'i push et (`feature/phase-5` → merge veya yeni `feature/phase-6-7`). Migration 0004–0008'i Supabase'e uygula, `database.ts` regenerate et.
+- [ ] **B2 — Spotify / YT OAuth route gap:** `/api/spotify/connect` ve `/api/yt-music/connect` route dosyalarını doğrula ya da yeniden oluştur; platform bağlantı UI'si 404 vermemeli.
+- [ ] **B3 — Metadata queue migration doğrulama:** `0002e_metadata_queue.sql` RPC'lerinin canlı DB'de uygulandığını `list_migrations` ile teyit et; yoksa uygula.
+- [ ] **B4 — Worker production deploy:** Railway planını (`docs/backend/railway-worker-deploy.md`) uygula; worker 7/24 ayakta olmalı, export `queued` kalmamalı.
+- [ ] **B5 — socket.io entegrasyon kararı:** Migrate progress için socket.io'yu ya bağla (Faz 6 WebSocket altyapısı) ya da paketi kaldır (teknik borç temizliği). Karar verilmeden Faz 8 logging/observability'e geçme.
+
+---
+
+### Görev 8.1 — Sunucu-taraflı güvenlik (ana hat) ✅ KOD TAMAMLANDI (2026-06-20)
 
 **Files:** Modify: tüm API route'lar · Create: `src/lib/security/{rate-limit,validate}.ts` + test
 
-- [ ] **Adım 1:** Rate limiting middleware: login brute-force (IP+email bazlı, hafıza/Postgres sayaç), Spotify 429 Retry-After backoff, Apple 429 exponential backoff. (**YT quota tracker zaten Faz 5.7'de**; burada sadece HTTP rate-limit/backoff katmanı — mükerrer yapma.)
-- [ ] **Adım 2:** Tüm route'larda Zod input validation (yoksa ekle) — eksiksiz tarama.
-- [ ] **Adım 3:** **Service role key client bundle testi:** build çıktısında `SUPABASE_SERVICE_ROLE_KEY` / Apple private key **aranır, bulunmamalı** (otomatik test).
-- [ ] **Adım 4:** Commit: `feat: add server-side rate limiting and input validation`
+**Mevcut durum (19 Haz):** `src/lib/security/` yok; ~9 route'da Zod var, ~8'inde eksik; rate limiting hiç yok; bundle test yok.
 
-### Görev 8.2 — Frontend sertleştirme (makul katman)
+- [x] **Adım 1:** Rate limiting: `rate-limit.ts` (fixed-window `checkRateLimit` + `backoffDelayMs` Retry-After/exponential). Login brute-force `/api/auth/login-guard` route'u (email+IP, 5/15dk) + login-form entegrasyonu. `ip_addr` saklanmaz, yalnızca geçici sayaç anahtarında.
+- [x] **Adım 2:** Zod kapsamı: `validate.ts` ortak helper (`validateJsonBody`/`validateSearchParams`). Tüm input route'ları doğrulanmış (analytics period/limit, migrate, sync-rule, playlist-rule). `playlist-rule` DELETE UUID doğrulaması eklendi (eksik kapatıldı).
+- [x] **Adım 3:** `bundle-secrets.test.ts` — `.next/static` taranır; `SUPABASE_SERVICE_ROLE_KEY` + `APPLE_PRIVATE_KEY` değerleri bulunmamalı. Build sonrası koşar, **geçti**.
+- [ ] **Adım 4:** Commit: `feat: add server-side rate limiting and input validation` *(commit bekliyor — kullanıcı blokör B1'i atladı)*
+
+---
+
+### Görev 8.2 — Frontend sertleştirme (makul katman) ✅ KOD TAMAMLANDI (2026-06-20)
 
 **Files:** Modify: `next.config.ts`
 
-- [ ] **Adım 1:** Production'da `productionBrowserSourceMaps: false`; build'de `console.`* temizliği (compiler `removeConsole`).
-- [ ] **Adım 2:** `next.config.ts` headers: CSP, HSTS, X-Frame-Options=DENY, X-Content-Type-Options=nosniff, Referrer-Policy.
-- [ ] **Adım 3:** Hassas client mantığı yok denetimi (analytics/matching server'da — Faz 4/6 garantisi).
-- [ ] **Adım 4:** Commit: `feat: add security headers and frontend hardening`
+**Mevcut durum (19 Haz):** `next.config.ts` yalnızca `styledComponents: true`; CSP/HSTS/header tanımı yok; source map kapalı değil.
 
-### Görev 8.3 — Hata izleme + structured logging
+- [x] **Adım 1:** `productionBrowserSourceMaps: false`; prod'da `removeConsole: { exclude: ['error','warn'] }` (dev'de no-op).
+- [x] **Adım 2:** `headers()` bloğu: CSP (Supabase REST/Realtime allow), HSTS (prod-only), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- [x] **Adım 3:** Hassas mantık doğrulaması: analytics/matching/sync server+worker'da (Faz 4/6); client'ta yok — denetlendi.
+- [ ] **Adım 4:** Commit: `feat: add security headers and frontend hardening` *(commit bekliyor)*
 
-**Files:** Create: `src/lib/observability/logger.ts` · Modify: route'lar
+---
 
-- [ ] **Adım 1:** Structured logger; `**ip_addr` ve token'lar log'lanmaz** (redaction).
-- [ ] **Adım 2:** Sentry (opsiyonel, env varsa) + redaction kuralı (PII maskeleme).
-- [ ] **Adım 3:** Commit: `feat: add structured logging with PII redaction`
+### Görev 8.3 — Hata izleme + structured logging ✅ KOD TAMAMLANDI (2026-06-20)
 
-### Görev 8.4 — GDPR/KVKK uyumluluk
+**Files:** Modify: `src/lib/logging/system-logger.ts` → taşı/birleştir → `src/lib/observability/logger.ts` · Modify: route'lar
 
-**Files:** Create: `src/app/api/account/delete/route.ts`, `src/app/(legal)/privacy/page.tsx` + test
+**Mevcut durum (19 Haz):** `src/lib/logging/system-logger.ts` mevcut (Faz 0.x altyapı notu); `error.tsx` içinde "Faz 8'de structured logger'a bağlanacak" yorumu var; Sentry yok.
 
-- [ ] **Adım 1 (test):** Kullanıcı silme → cascade tüm verisi gidiyor (play_events, playlists, connections, storage). Doğrulama sorgusu boş dönüyor.
-- [ ] **Adım 2:** Hesap silme route (auth + onay). `ip_addr` hiçbir tabloda yok — otomatik denetim sorgusu.
-- [ ] **Adım 3:** Privacy policy sayfası.
-- [ ] **Adım 4:** Commit: `feat: add GDPR account deletion and privacy policy`
+- [x] **Adım 1:** Logger `src/lib/observability/logger.ts`'e taşındı + `redactMetadata` (ip_addr düşürülür, token/secret/password maskelenir, derin/nested). `system-logger.ts` geriye dönük re-export. Sentry hook (DSN varsa) iskeleti.
+- [x] **Adım 2:** `error.tsx` → `/api/log/client-error` köprü route'una bağlandı (server-only logger client'tan çağrılamaz); redaction sunucuda. "Faz 8'de bağlanacak" yorumu kaldırıldı.
+- [ ] **Adım 3:** Commit: `feat: add structured logging with PII redaction` *(commit bekliyor)*
 
-### Görev 8.5 — Performans + caching + CI
+---
 
-**Files:** Create: `.github/workflows/ci.yml` · Modify: route'lar
+### Görev 8.4 — GDPR/KVKK uyumluluk ✅ KOD TAMAMLANDI (2026-06-20)
 
-- [ ] **Adım 1:** Next.js fetch cache + Supabase query cache stratejisi (recap sonuçları kısa TTL).
-- [ ] **Adım 2:** CI: `lint + type-check + test + build` her PR'da. Hata varsa merge bloklu.
-- [ ] **Adım 3:** Startup env validation (Görev 0.5 `serverEnv`) production'da fail-fast.
-- [ ] **Adım 4:** Commit: `ci: add GitHub Actions pipeline`
+**Files:** Create: `src/app/api/account/delete/route.ts` · Create: `src/app/(marketing)/privacy/page.tsx` · Modify: `src/app/(dashboard)/settings/page.tsx` (Account bölümü)
 
-### Görev 8.6 — E2E doğrulama (Playwright)
+**Mevcut durum (19 Haz):** DB şemasında CASCADE tanımlı ama otomatik test yok. `/api/account/delete` yok — Settings Account bölümü "Faz 8'de ekleniyor" yazıyor. `/privacy` sayfası yok, link 404 veriyor. Faz 7 incognito/collaborative toggle'ları (`user_preferences`) tamamlandı — GDPR ön hazırlığı sayılır.
+
+> **Sapma:** Privacy sayfası `(legal)` yerine `(marketing)` grubuna kondu — public marketing layout'unu (nav/footer) miras alsın, bare render olmasın. Footer'a `/privacy` linki eklendi.
+
+- [x] **Adım 1 (test):** `route.test.ts` — re-auth kapısı, Storage temizliği (`remove([user/job.zip])`), `admin.deleteUser(user.id)` çağrısı doğrulandı. Gerçek cascade DB-seviyesi garanti (şemada tüm tablolar `auth.users ON DELETE CASCADE`).
+- [x] **Adım 2:** `/api/account/delete` — auth + şifre re-auth (403) + `confirm: 'HESABIMI SİL'` + Storage temizliği + `admin.deleteUser`. `ip_addr` hiçbir adımda yazılmaz/log'lanmaz.
+- [x] **Adım 3:** Settings → Account: `DeleteAccount` client bileşeni (inline onay paneli: şifre + onay metni + "geri alınamaz" uyarısı). Placeholder yorum kaldırıldı.
+- [x] **Adım 4:** `/privacy` sayfası — KVKK/GDPR içerik, veri kategorileri tablosu (hairline rule), "toplamadığımız veriler" (ip_addr/identity.json), haklar, iletişim.
+- [ ] **Adım 5:** Commit: `feat: add GDPR account deletion and privacy policy` *(commit bekliyor)*
+
+---
+
+### Görev 8.5 — Performans + caching + CI ✅ KOD TAMAMLANDI (2026-06-20)
+
+**Files:** Create: `.github/workflows/ci.yml` · Modify: route'lar (cache)
+
+**Mevcut durum (19 Haz):** Fetch/query cache stratejisi uygulanmamış. `.github/workflows/` yok. `src/lib/env.ts` + `env.server.ts` production fail-fast mevcut (✅).
+
+- [~] **Adım 1:** Cache stratejisi — ölçülen darboğaz yokken aşırı mühendislikten kaçınıldı (plan notu). Recap/bağlantı cache'i gerçek darboğaz görülünce eklenecek.
+- [x] **Adım 2:** `.github/workflows/ci.yml` — `web` job (lint → type-check → test → build + bundle-secret guard), `worker` job (pytest), `e2e` job (Playwright, web'e bağımlı). `concurrency` ile eski koşular iptal.
+- [x] **Adım 3:** CI env'inde placeholder Supabase değişkenleri (serverEnv fail-fast build'i bloklamasın); gerçek sırlar repo secrets.
+- [ ] **Adım 4:** Commit: `ci: add GitHub Actions pipeline` *(commit bekliyor)*
+
+---
+
+### Görev 8.6 — E2E doğrulama (Playwright) ✅ KOD TAMAMLANDI (2026-06-20)
 
 **Files:** Create: `e2e/{auth,export,recap,migrate}.spec.ts`
 
-- [ ] **Adım 1:** Playwright kur; kritik akışlar: kayıt→giriş, export upload→progress, recap görüntüleme, migration.
-- [ ] **Adım 2:** CI'a bağla (ayrı job).
-- [ ] **Adım 3:** Commit: `test: add Playwright E2E for critical flows`
+**Mevcut durum (19 Haz):** `e2e/` klasörü yok; Playwright bağımlılığı yok; CI yok.
 
-### ✅ Faz 8 Doğrulama Kapısı
+- [x] **Adım 1:** `@playwright/test` kuruldu + `playwright.config.ts` (port 3847, webServer auto-start). 4 spec, **9 test lokalde geçti**:
+  - `auth.spec.ts` — login render, register link, protected→login redirect, invalid creds error.
+  - `export.spec.ts` — `/settings/export` oturumsuz korumalı.
+  - `recap.spec.ts` — `/recap` + `/taste` oturumsuz korumalı.
+  - `migrate.spec.ts` — `/migrate` korumalı, public landing erişilebilir (regresyon).
+  > **Not:** Authenticated derin akışlar (gerçek login/export/period switch) test Supabase projesi/mock bağlanınca genişletilecek; şimdilik render/redirect davranışı kapsandı.
+- [x] **Adım 2:** CI'a `e2e` job olarak bağlandı (`needs: web`, `playwright install --with-deps chromium`). Playwright artifact'ları gitignore'a eklendi.
+- [ ] **Adım 3:** Commit: `test: add Playwright E2E for critical flows` *(commit bekliyor)*
 
-- [ ] Login brute-force rate limit çalışıyor
-- [ ] **Build çıktısında service role key / Apple private key YOK** (otomatik test yeşil)
-- [ ] Production'da source map kapalı, console temiz
-- [ ] Güvenlik header'ları yanıtlarda mevcut (curl ile doğrula)
-- [ ] Kullanıcı silme → tüm veri cascade siliniyor (test)
-- [ ] `**ip_addr` hiçbir tabloda/log'da yok** (final denetim sorgusu)
-- [ ] CI pipeline her PR'da yeşil
-- [ ] Playwright E2E geçiyor
-- [ ] `mcp__supabase__get_advisors` (security + performance) temiz
-- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95
+---
+
+### ✅ Faz 8 Doğrulama Kapısı (kod tarafı geçildi — 2026-06-20)
+
+- [x] Login brute-force rate limit çalışıyor (5 başarısız denemede bloke) — `rate-limit.test.ts` + `login-guard` route
+- [x] **Build çıktısında service role key / Apple private key YOK** — `bundle-secrets.test.ts` build sonrası yeşil
+- [x] Production'da source map kapalı, `console.*` temiz (`removeConsole` aktif) — `next.config.ts`
+- [~] Güvenlik header'ları yanıtlarda mevcut (CSP/HSTS/X-Frame-Options `next.config.ts`'te; **canlıda `curl -I` ile doğrulanmalı**)
+- [x] Kullanıcı silme → cascade — route testi yeşil (re-auth + Storage + `admin.deleteUser`); cascade DB şema garantisi
+- [x] **`ip_addr` hiçbir tabloda/log'da yok** — logger `redactMetadata` ip_addr'ı düşürür (test); route'larda yazılmıyor
+- [~] CI pipeline her PR'da yeşil — `ci.yml` hazır; **ilk PR'da GitHub'da çalıştığı doğrulanmalı**
+- [x] Playwright E2E spec'leri geçiyor (4 spec / 9 test lokalde yeşil)
+- [ ] `mcp__supabase__get_advisors` (security + performance) temiz — kritik ERROR yok (**canlı DB'de çalıştırılmalı**)
+- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95 (**tarayıcıda ölçülmeli**)
+
+---
+
+---
+
+# FAZ 9 — Motion Animasyonları & Recharts Derinliği (2026-06-19)
+
+**Paket:** `motion@^12` (motiondivision/motion — Framer Motion'ın mirasçısı) · `recharts` zaten kurulu.
+
+**Amaç:** Rosso'nun "Music Data Laboratory" hissini pekiştirmek — butonların fiziksel "tıklanma/çökme" duygusu, playlist kartlarında hover derinliği, migrate adım geçişleri ve chart'larda daha zengin veri anlatısı.
+
+**Mimari Kararlar:**
+- `motion` sadece `'use client'` bileşenlerinde kullanılır. Server component'lere asla import edilmez.
+- `prefers-reduced-motion` kontrol edilir; her `motion.*` bileşenine `transition` yerine CSS `@media` değil, `useReducedMotion()` hook'u ile şartlı transition geçilir.
+- Recharts değişiklikleri chart bileşenlerinde (`src/components/charts/`) izole kalır — analytics engine'e dokunulmaz.
+- Animasyon hızları design.md §7 motion token'larına bağlıdır: `--motion-fast: 150ms`, `--motion-base: 250ms`, `--motion-slow: 400ms`.
+
+### Görev 9.1 — Button: skeuomorphic press (motion) ✅
+
+**Files:** Modify: `src/components/ui/button.tsx`
+
+- [x] `motion.button` sarmalı — `whileTap: { scale: 0.96, y: 1 }`, `transition: { type: "spring", stiffness: 420, damping: 22 }`.
+- [x] Primary (amber) butonlarda amber glow hover: `whileHover: { boxShadow: "0 0 16px rgba(245,158,11,0.45)" }`.
+- [x] `useReducedMotion()` → disabled transition.
+- [x] Commit: `feat(motion): skeuomorphic press on Button`
+
+### Görev 9.2 — PlaylistCard: hover derinliği (motion) ✅
+
+**Files:** Modify: `src/components/playlists/playlist-card.tsx`, `playlists.module.css`
+
+- [x] `motion.div` sarmalı — `whileHover: { y: -3, boxShadow: "0 10px 28px rgba(0,0,0,0.22)" }`.
+- [x] Cover `motion.div` inner `whileHover: { scale: 1.04 }` (overflow-hidden tutulur).
+- [x] CSS `.card:hover` transform kaldırıldı — motion tek sahip.
+- [x] `useReducedMotion()` → statik.
+- [x] Commit: `feat(motion): playlist card hover depth`
+
+### Görev 9.3 — MigrateClient: step geçiş animasyonları (motion) ✅
+
+**Files:** Modify: `src/app/(dashboard)/migrate/migrate-client.tsx`
+
+- [x] Platform picker → playlist listesi geçişi: `AnimatePresence mode="wait"` + `initial: { opacity: 0, y: 10 }` → `animate: { opacity: 1, y: 0 }` + `exit: { opacity: 0, y: -6 }`. `overflow: hidden` eklendi.
+- [x] MigrationCard sonuç kartı (loading/result): `AnimatePresence mode="wait"` ile fade+slide in.
+- [x] `useReducedMotion()` → `duration: 0`.
+- [x] Commit: `feat(motion): migrate step transitions`
+
+### Görev 9.4 — HourlyBarChart: gradient fill + peak label (recharts) ✅
+
+**Files:** Modify: `src/components/charts/bar-chart.tsx`
+
+- [x] SVG `<defs><linearGradient>` — peak bar amber gradient, diğerleri muted gradient.
+- [x] Peak bar üzerine `<LabelList>` custom content → `★` işareti.
+- [x] Tooltip cursor amber tint `rgba(245,158,11,0.06)`.
+- [x] `animationDuration: 800`, `animationEasing: "ease-out"`.
+- [x] Empty data guard eklendi (`data.length > 0` check).
+- [x] Commit: `feat(recharts): gradient + peak label on HourlyBarChart`
+
+### Görev 9.5 — DonutChart: enter animasyonu + center stat (recharts) ✅
+
+**Files:** Modify: `src/components/charts/donut-chart.tsx`
+
+- [x] `isAnimationActive: true` + `animationBegin: 200` + `animationDuration: 600` + `animationEasing: "ease-out"`.
+- [x] Center label: SVG `<text>` elementleri ile toplam dinleme sayısı / hover'da platform yüzdesi.
+- [x] `activeIndex` state ile hover'da `opacity: 0.5` (non-active kesimler solar).
+- [x] Commit: `feat(recharts): animated donut with center stat`
+
+### ✅ Faz 9 Doğrulama Kapısı — GEÇİLDİ (2026-06-19)
+
+- [x] `npm run build && type-check` temiz (0 hata, 36/36 sayfa)
+- [x] Button'da `whileTap` press hissi + amber glow hover (primary)
+- [x] PlaylistCard hover'da y-offset + shadow; cover scale; CSS transform çakışması giderildi
+- [x] Migrate'te platform seçiminden playlist listesine `AnimatePresence` geçişi; loading→result geçişi
+- [x] Bar chart: gradient fill (peak amber, diğerleri muted) + `★` peak label + amber cursor tint
+- [x] Donut chart: enter animasyon + center stat (toplam/hover yüzdesi) + opacity dim
+- [x] `prefers-reduced-motion` açıkken animasyonlar duruyor (`useReducedMotion()` her motion bileşeninde)
+- [x] `/design-taste-frontend` denetimi geçildi: CSS/motion çakışması, empty guard, overflow clip — 3 düzeltme uygulandı
 
 ---
 

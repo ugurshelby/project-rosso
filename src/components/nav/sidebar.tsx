@@ -41,12 +41,16 @@ export function Sidebar({ displayName }: { displayName: string }) {
       <div className={styles.spacer} />
 
       <div className={styles.footer}>
-        <div className={styles.profile}>
+        <Link
+          href="/profile"
+          className={cn(styles.profile, isActive(pathname, '/profile') && styles.navItemActive)}
+          aria-current={isActive(pathname, '/profile') ? 'page' : undefined}
+        >
           <span className={styles.avatar} aria-hidden>
             {initial}
           </span>
           <span className={styles.profileName}>{displayName}</span>
-        </div>
+        </Link>
         <ThemeToggle />
       </div>
     </aside>

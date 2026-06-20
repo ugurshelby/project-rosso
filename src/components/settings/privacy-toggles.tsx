@@ -1,0 +1,92 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+
+interface Props {
+  includeIncognito: boolean
+  collaborativeSync: boolean
+}
+
+export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
+  const [prefs, setPrefs] = useState({ includeIncognito, collaborativeSync })
+  const [, startTransition] = useTransition()
+
+  async function toggle(key: 'includeIncognito' | 'collaborativeSync') {
+    const next = { ...prefs, [key]: !prefs[key] }
+    setPrefs(next)
+    startTransition(async () => {
+      await fetch('/api/settings/preferences', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          include_incognito: next.includeIncognito,
+          collaborative_sync: next.collaborativeSync,
+        }),
+      })
+    })
+  }
+
+  return (
+    <div className="card space-y-4">
+      {/* Incognito toggle */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium text-(--color-text-primary)">
+            Gizli dinlemeleri istatistiklere dahil et
+          </p>
+          <p className="text-xs text-(--color-text-secondary) mt-0.5">
+            Spotify incognito modunda dinlediğin şarkılar recap ve taste analizine katılmaz.
+            Açarsan bu filtre kalkar.
+          </p>
+        </div>
+        <label className="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
+          <input
+            type="checkbox"
+            className="sr-only peer"
+            checked={prefs.includeIncognito}
+            onChange={() => toggle('includeIncognito')}
+          />
+          <div className="w-11 h-6 bg-[var(--color-border)] rounded-full peer
+            peer-checked:bg-[var(--color-accent)]
+            after:content-[''] after:absolute after:top-0.5 after:left-0.5
+            after:bg-white after:rounded-full after:h-5 after:w-5
+            after:transition-all peer-checked:after:translate-x-5" />
+        </label>
+      </div>
+
+      <hr className="border-[var(--color-border)]" />
+
+      {/* Collaborative sync toggle */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium text-(--color-text-primary)">
+            Ortak playlist sync
+          </p>
+          <p className="text-xs text-(--color-text-secondary) mt-0.5">
+            Spotify&apos;da başkalarıyla ortak düzenlediğin playlistler senkronizasyona dahil edilir.
+          </p>
+        </div>
+        <label className="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
+          <input
+            type="checkbox"
+            className="sr-only peer"
+            checked={prefs.collaborativeSync}
+            onChange={() => toggle('collaborativeSync')}
+          />
+          <div className="w-11 h-6 bg-[var(--color-border)] rounded-full peer
+            peer-checked:bg-[var(--color-accent)]
+            after:content-[''] after:absolute after:top-0.5 after:left-0.5
+            after:bg-white after:rounded-full after:h-5 after:w-5
+            after:transition-all peer-checked:after:translate-x-5" />
+        </label>
+      </div>
+
+      <p className="text-xs text-(--color-text-secondary)">
+        Veri politikası →{' '}
+        <a href="/privacy" className="underline hover:text-(--color-accent)">
+          gizlilik sayfası
+        </a>
+      </p>
+    </div>
+  )
+}

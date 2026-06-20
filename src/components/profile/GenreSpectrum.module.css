@@ -1,0 +1,27 @@
+.track {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), #ff5e7e);
+  transition: width var(--duration-slow, 600ms) ease-out;
+}
+
+/* Shimmer geçişi — reduced-motion'da uygulanmaz (sınıf eklenmez). */
+.shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-accent) 0%,
+    #ffd27a 40%,
+    #ff5e7e 60%,
+    var(--color-accent) 100%
+  );
+  background-size: 200% 100%;
+  animation: barShimmer 2.4s linear infinite;
+}

@@ -1,99 +1,81 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Music } from 'lucide-react'
-import styles from './playlists.module.css'
+import { requireAuth } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState } from '@/components/ui/empty-state'
+import { PlaylistCard } from '@/components/playlists/playlist-card'
+import styles from '@/components/playlists/playlists.module.css'
 
 export const metadata: Metadata = {
-  title: "Playlist'ler -- Rosso",
+  title: "Playlist'ler — Rosso",
 }
 
-export default function PlaylistsPage() {
+export default async function PlaylistsPage() {
+  const user = await requireAuth()
+  const supabase = await createClient()
+
+  const { data: playlists } = await supabase
+    .from('playlists')
+    .select('id, name, platform, track_count, cover_url, synced_at')
+    .eq('user_id', user.id)
+    .order('name')
+
+  const { data: connections } = await supabase
+    .from('platform_connections')
+    .select('platform')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+
+  const list = playlists ?? []
+  const totalTracks = list.reduce((sum, p) => sum + (p.track_count ?? 0), 0)
+  const platformCount = new Set(list.map((p) => p.platform)).size
+
   return (
-    <div className={styles.page}>
-      {/* Page header */}
-      <div className={styles.header}>
-        <p className={styles.eyebrow}>Kutuphane</p>
-        <h1 className={styles.title}>Playlist&apos;ler</h1>
-      </div>
+    <>
+      <PageHeader title="Playlist'ler" subtitle="Tüm platformlardaki kütüphanene" />
 
-      {/* Stat bar */}
-      <div className={styles.statBar}>
-        <div className={styles.statItem}>
-          <span className={styles.statValue}>0</span>
-          <span className={styles.statLabel}>Playlist</span>
+      {/* Stats */}
+      {list.length > 0 && (
+        <div className={styles.statBar}>
+          <div className={styles.statItem}>
+            <span className={styles.statValue}>{list.length}</span>
+            <span className={styles.statLabel}>Playlist</span>
+          </div>
+          <div className={styles.statItem}>
+            <span className={styles.statValue}>{platformCount}</span>
+            <span className={styles.statLabel}>Platform</span>
+          </div>
+          <div className={styles.statItem}>
+            <span className={styles.statValue}>{totalTracks.toLocaleString('tr-TR')}</span>
+            <span className={styles.statLabel}>Şarkı</span>
+          </div>
         </div>
-        <div className={styles.statItem}>
-          <span className={styles.statValue}>0</span>
-          <span className={styles.statLabel}>Platform</span>
-        </div>
-        <div className={styles.statItem}>
-          <span className={styles.statValue}>0</span>
-          <span className={styles.statLabel}>Sarki</span>
-        </div>
-      </div>
+      )}
 
-      {/* Platform status strip */}
-      <div className={styles.platformStrip}>
-        <p className={styles.sectionEyebrow}>Platform Durumu</p>
-        <ul className={styles.platformList} aria-label="Platform baglanti durumu">
-          <li className={styles.platformItem}>
-            <span
-              className={styles.platformDot}
-              style={{ background: '#1DB954' }}
-              aria-hidden
-            />
-            <span className={styles.platformName}>Spotify</span>
-            <span className={styles.platformStatus}>Bagli degil</span>
-            <Link href="/settings/platforms" className={styles.platformConnect}>
-              Baglan
-            </Link>
-          </li>
-          <li className={styles.platformItem}>
-            <span
-              className={styles.platformDot}
-              style={{ background: '#FC3C44' }}
-              aria-hidden
-            />
-            <span className={styles.platformName}>Apple Music</span>
-            <span className={styles.platformStatus}>Bagli degil</span>
-            <Link href="/settings/platforms" className={styles.platformConnect}>
-              Baglan
-            </Link>
-          </li>
-          <li className={styles.platformItem}>
-            <span
-              className={styles.platformDot}
-              style={{ background: '#FF0000' }}
-              aria-hidden
-            />
-            <span className={styles.platformName}>YouTube Music</span>
-            <span className={styles.platformStatus}>Bagli degil</span>
-            <Link href="/settings/platforms" className={styles.platformConnect}>
-              Baglan
-            </Link>
-          </li>
-        </ul>
-      </div>
-
-      {/* Playlist grid section */}
-      <div className={styles.playlistSection}>
-        <p className={styles.sectionEyebrow}>Playlist&apos;ler</p>
-        <div className={styles.playlistGrid} aria-label="Playlist yer tutucular">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={styles.placeholderCard} aria-hidden>
-              <div className={styles.placeholderIcon}>
-                <Music size={16} />
-              </div>
-              <span className={styles.placeholderTitle}>---</span>
-            </div>
+      {list.length === 0 ? (
+        (connections?.length ?? 0) === 0 ? (
+          <EmptyState
+            icon={Music}
+            title="Platform bağla"
+            description="Playlist'lerini burada görmek için en az bir platform bağlamalısın."
+            action={{ label: 'Platform bağla', href: '/settings' }}
+          />
+        ) : (
+          <EmptyState
+            icon={Music}
+            title="Henüz playlist yok"
+            description="Export yükle veya platform kütüphanesini tara — playlist'lerin burada görünür."
+            action={{ label: 'Export yükle', href: '/settings/export' }}
+          />
+        )
+      ) : (
+        <div className={styles.grid}>
+          {list.map((p) => (
+            <PlaylistCard key={p.id} playlist={p} />
           ))}
         </div>
-      </div>
-
-      {/* Bottom note */}
-      <p className={styles.bottomNote}>
-        Platform baglandiginda playlist&apos;lerin burada gorunur
-      </p>
-    </div>
+      )}
+    </>
   )
 }

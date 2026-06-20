@@ -1,5 +1,14 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono, Bangers, Bebas_Neue, Montserrat } from 'next/font/google'
+import {
+  Geist,
+  Geist_Mono,
+  Bangers,
+  Bebas_Neue,
+  Montserrat,
+  Archivo,
+  Hanken_Grotesk,
+  JetBrains_Mono,
+} from 'next/font/google'
 import { ThemeProvider } from '@/components/theme/theme-provider'
 import { StyledRegistry } from '@/lib/styled-registry'
 import './globals.css'
@@ -31,6 +40,25 @@ const montserrat = Montserrat({
   subsets: ['latin'],
 })
 
+// Profil sayfası (Faz 8 öncesi) — Living Avatar HeroCard tasarım üçlüsü.
+// Geist kaldırılmaz; bunlar yalnızca yeni değişkenler olarak eklenir.
+const archivo = Archivo({
+  variable: '--font-display',
+  weight: ['500', '600', '700', '800', '900'],
+  subsets: ['latin'],
+})
+
+const hankenGrotesk = Hanken_Grotesk({
+  variable: '--font-body',
+  weight: ['400', '500', '600', '700'],
+  subsets: ['latin'],
+})
+
+const jetBrainsMono = JetBrains_Mono({
+  variable: '--font-jetbrains-mono',
+  subsets: ['latin'],
+})
+
 export const metadata: Metadata = {
   title: 'Rosso',
   description:
@@ -46,7 +74,7 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} ${archivo.variable} ${hankenGrotesk.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <StyledRegistry>

@@ -1,45 +1,39 @@
 @import "tailwindcss";
 
 /*
-  Rosso Design Token Sistemi — editorial dark-first
-  Referans: Google AI Studio design (dark OLED + amber accent)
-  Light mode: çok ısıtılmış krem/parşömen — göz yorgunluğunu önler, #FFFFFF yasak
-
-  Palet Sistemi:
-    .palette-v1  — Amber/Dark (default, mevcut)
-    .palette-v2  — Corrected Green Butter
-    .palette-v3  — Vanilla Cola
-  Palet class'ı html elementine eklenir; light/dark (rosso-dark/rosso-light) ile bağımsız çalışır.
+  Rosso Design Token Sistemi — dark-first, palette seçimi
+  3 sabit palet: V1 Amber Dark, V2 Green Butter, V3 Cherry Cola
+  Light/dark toggle yok — her palet kendi içinde tek görünüm.
+  Palet class'ı html elementine eklenir (palette-provider.tsx).
 */
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE V1 — Amber/Dark (default)
-   Light: warm parchment  |  Dark: OLED black + amber
+   PALETTE V1 — Amber Dark (default)
+   OLED siyah zemin + amber vurgu — Rosso orijinal dark kimliği
    ═══════════════════════════════════════════════════════════════ */
 :root,
 html.palette-v1 {
   /* ─── Amber Accent ─── */
   --color-accent:          #F59E0B;
   --color-accent-hover:    #D97706;
-  --color-accent-subtle:   #FEF3C7;
-  --color-accent-muted:    rgba(245, 158, 11, 0.12);
-  --color-accent-fg:       #3D1F00;   /* metin rengi accent zemin üzerinde — WCAG AA: #3D1F00 on #F59E0B ~5.6:1 pass */
+  --color-accent-subtle:   rgba(245, 158, 11, 0.15);
+  --color-accent-muted:    rgba(245, 158, 11, 0.10);
+  --color-accent-fg:       #3D1F00;   /* WCAG AA 5.6:1 on #F59E0B */
 
-  /* ─── Light Mode — warm parchment ─── */
-  --color-bg:              #ECEAE3;
-  --color-bg-elevated:     #F5F2EB;
-  --color-bg-sunken:       #E2DED6;
-  --color-border:          #CFC9BF;
-  --color-border-strong:   #B8B0A3;
+  /* ─── Dark surfaces ─── */
+  --color-bg:              #0A0A0A;
+  --color-bg-elevated:     #111110;
+  --color-bg-sunken:       #050505;
+  --color-border:          #242420;
+  --color-border-strong:   #333330;
 
-  --color-text-primary:    #18160F;
-  --color-text-secondary:  #524D44;
-  --color-text-tertiary:   #6E6860;
-  --color-text-inverse:    #F7F5F0;
+  --color-text-primary:    #FAFAF8;
+  --color-text-secondary:  #A0998E;
+  --color-text-tertiary:   #6B6560;
+  --color-text-inverse:    #111110;
 
-  /* ─── Nav (dark override için) ─── */
-  --color-nav-bg:          #F5F2EB;
-  --color-nav-border:      #CFC9BF;
+  --color-nav-bg:          #0D0D0B;
+  --color-nav-border:      #1C1C18;
 
   /* ─── Semantik ─── */
   --color-success:         #10B981;
@@ -52,45 +46,23 @@ html.palette-v1 {
   --color-spotify:         #1DB954;
   --color-apple:           #FC3C44;
   --color-yt-music:        #FF0000;
-}
-
-/* V1 Dark */
-html.palette-v1 .rosso-dark,
-.rosso-dark {
-  --color-bg:              #0A0A0A;
-  --color-bg-elevated:     #111110;
-  --color-bg-sunken:       #1A1A18;
-  --color-border:          #242420;
-  --color-border-strong:   #333330;
-
-  --color-text-primary:    #FAFAF8;
-  --color-text-secondary:  #A0998E;
-  --color-text-tertiary:   #6B6560;
-  --color-text-inverse:    #111110;
-
-  --color-accent-subtle:   rgba(245, 158, 11, 0.15);
-
-  /* Nav: true black — daha dramatik */
-  --color-nav-bg:          #0D0D0B;
-  --color-nav-border:      #1C1C18;
 
   --background: var(--color-bg);
   --foreground: var(--color-text-primary);
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE V2 — Green Butter (swapped: green bg + butter accent)
-   Light: deep green bg + butter yellow accent
-   Dark: deep charcoal + butter accent
+   PALETTE V2 — Green Butter
+   Koyu yeşil zemin (#013e37) + tereyağı sarısı vurgu (#ffefb3)
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v2 {
-  --color-accent:          #ffefb3;   /* butter sarı vurgu */
+  --color-accent:          #ffefb3;
   --color-accent-hover:    #ffe580;
   --color-accent-subtle:   rgba(255, 239, 179, 0.20);
   --color-accent-muted:    rgba(255, 239, 179, 0.12);
   --color-accent-fg:       #013e37;   /* yeşil metin butter zemin üzerinde */
 
-  --color-bg:              #013e37;   /* koyu yeşil zemin */
+  --color-bg:              #013e37;
   --color-bg-elevated:     #025549;
   --color-bg-sunken:       #012e2a;
   --color-border:          #024d43;
@@ -113,99 +85,46 @@ html.palette-v2 {
   --color-spotify:         #1DB954;
   --color-apple:           #FC3C44;
   --color-yt-music:        #CC0000;
-}
-
-/* V2 Dark */
-html.palette-v2 .rosso-dark {
-  --color-bg:              #0a1410;
-  --color-bg-elevated:     #0f1e18;
-  --color-bg-sunken:       #071009;
-  --color-border:          #1a3028;
-  --color-border-strong:   #254438;
-
-  --color-accent:          #34d399;
-  --color-accent-hover:    #10b981;
-  --color-accent-subtle:   rgba(52, 211, 153, 0.15);
-  --color-accent-muted:    rgba(52, 211, 153, 0.10);
-  --color-accent-fg:       #0a1410;
-
-  --color-text-primary:    #e6f7f3;
-  --color-text-secondary:  #8abfb4;
-  --color-text-tertiary:   #5a9089;
-  --color-text-inverse:    #0a1410;
-
-  --color-nav-bg:          #060e0b;
-  --color-nav-border:      #152820;
 
   --background: var(--color-bg);
   --foreground: var(--color-text-primary);
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE V3 — Vanilla Cola
-   Light: warm creamy white + cherry cola red
-   Dark: deep warm charcoal + cherry accent
+   PALETTE V3 — Cherry Cola
+   Koyu kiraz kola zemin + vanilla vurgu (ters çevrildi)
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v3 {
-  --color-accent:          #C41E3A;
-  --color-accent-hover:    #A8172F;
-  --color-accent-subtle:   #fde8ec;
-  --color-accent-muted:    rgba(196, 30, 58, 0.10);
-  --color-accent-fg:       #ffffff;
+  --color-accent:          #FAF0E6;   /* vanilla */
+  --color-accent-hover:    #F5E6D3;
+  --color-accent-subtle:   rgba(250, 240, 230, 0.15);
+  --color-accent-muted:    rgba(250, 240, 230, 0.10);
+  --color-accent-fg:       #3D0010;   /* koyu kırmızı metin vanilla zemin — WCAG AA */
 
-  --color-bg:              #FAF6F0;
-  --color-bg-elevated:     #FFFFFF;
-  --color-bg-sunken:       #F0EBE3;
-  --color-border:          #DDD5C8;
-  --color-border-strong:   #C8BDAF;
+  --color-bg:              #1A0008;   /* çok koyu kiraz */
+  --color-bg-elevated:     #2A0010;
+  --color-bg-sunken:       #0F0005;
+  --color-border:          #4A0018;
+  --color-border-strong:   #6B0024;
 
-  --color-text-primary:    #1C1917;
-  --color-text-secondary:  #57534E;
-  --color-text-tertiary:   #78716C;
-  --color-text-inverse:    #FAF6F0;
+  --color-text-primary:    #FAF0E6;   /* vanilla */
+  --color-text-secondary:  #D4A8B0;
+  --color-text-tertiary:   #A07080;
+  --color-text-inverse:    #1A0008;
 
-  --color-nav-bg:          #FFFFFF;
-  --color-nav-border:      #DDD5C8;
+  --color-nav-bg:          #0F0005;
+  --color-nav-border:      #3A0012;
 
   --color-success:         #16a34a;
   --color-warning:         #d97706;
-  --color-error:           #dc2626;
-  --color-error-hover:     #b91c1c;
-  --color-info:            #2563eb;
+  --color-error:           #ff6b6b;
+  --color-error-hover:     #ff4444;
+  --color-info:            #60a5fa;
 
   --color-spotify:         #1DB954;
   --color-apple:           #FC3C44;
   --color-yt-music:        #FF0000;
-}
 
-/* V3 Dark */
-html.palette-v3 .rosso-dark {
-  --color-bg:              #0F0E0D;
-  --color-bg-elevated:     #1A1816;
-  --color-bg-sunken:       #0A0908;
-  --color-border:          #2A2522;
-  --color-border-strong:   #3D3833;
-
-  --color-accent:          #E8455C;
-  --color-accent-hover:    #CC3350;
-  --color-accent-subtle:   rgba(232, 69, 92, 0.15);
-  --color-accent-muted:    rgba(232, 69, 92, 0.10);
-  --color-accent-fg:       #ffffff;
-
-  --color-text-primary:    #F5F0EB;
-  --color-text-secondary:  #A89E96;
-  --color-text-tertiary:   #78706A;
-  --color-text-inverse:    #0F0E0D;
-
-  --color-nav-bg:          #0A0908;
-  --color-nav-border:      #211F1D;
-
-  --background: var(--color-bg);
-  --foreground: var(--color-text-primary);
-}
-
-/* ─── Shared dark mode base (V1 default, palette-specific overrides above) ─── */
-.rosso-dark {
   --background: var(--color-bg);
   --foreground: var(--color-text-primary);
 }

@@ -1,50 +1,115 @@
-Project Rosso — AI Assistant Guidelines
-1. Core Workflow & Directives
-Daily Logging: Her prompt sonrasında, yapılan işlemleri kısa ve net bir şekilde günün tarihiyle logs/ klasörüne kaydet (proje kökü: logs/YYYY-AA-GG.md). Dosya zaten varsa içine ekle, yoksa oluştur.
+# Project Rosso — AI Assistant Guidelines
 
-Context Mode (ZORUNLU): Her prompt başlangıcında context-mode MCP server aktif edilmelidir. Bu araç, AI ajanlarının context window kullanımını %98'e kadar azaltır; token maliyetini minimum düzeyde tutar. Kurulum: Visual Studio Build Tools gerektirir (bkz. aşağıdaki kurulum talimatları). Aktif etmek için Claude Code settings.json dosyasına MCP server olarak eklenmeli ve her oturumda /context-mode komutu ile başlatılmalıdır. GitHub: https://github.com/mksglu/context-mode
+> Bu dosya Claude Code ve diğer agentlar için projenin temel çalışma
+> kurallarını tanımlar.
+> Frontend ve tasarımla ilgili **tek otorite** `docs/design.md` dosyasıdır
+> (bkz. Bölüm 7).
 
-Strict Typing: Yalnızca TypeScript kullan. any kullanımı kesinlikle yasaktır; eksiksiz interface ve type tanımlamaları yap.
+---
 
-Service Isolation: Platform entegrasyonları izole edilmiş microservice mantığıyla çalışmalıdır. Herhangi bir platform servisi (ör. YT Music) çökerse fail-safe devreye girmeli ve ana sistem çalışmaya devam etmelidir.
+## 1. Günlük Operasyon
 
-Database Actions: Doğrudan şema değişikliği yapma. Tüm veritabanı operasyonları için supabase/migrations/ altında yeni bir migration dosyası oluştur.
+**Log tutma.** Her görev sonrası yapılan işlemler `logs/YYYY-AA-GG.md`
+dosyasına kısa ve net şekilde eklenir. Dosya o gün için zaten varsa
+sonuna ekleme yapılır, yoksa oluşturulur.
 
-2. Architecture & Data Model
-Universal Identification: Şarkılar platform bağımsız olarak ISRC kodları ile eşleştirilir. Cross-platform matching sürecinin tek kaynağı (SSOT) budur.
+---
 
-Event Structure: play_events tablosunda content_type (music, podcast, audiobook, unknown) ayrımı zorunludur.
+## 2. Kod Standartları
 
-Fault-Tolerant Ingestion: track_id alanı nullable tutulmalıdır. Eğer ISRC veya metin eşleşmesi başarısız olursa, event silinmez; raw_track_name ve raw_artist_name kaydedilerek daha sonra retry mekanizması için bekletilir.
+- **TypeScript strict mode.** `any` kullanımı yasak — tüm değişkenler,
+  fonksiyon parametreleri ve dönüş tipleri için eksiksiz `interface`/`type`
+  tanımı yapılır.
+- **Veritabanı değişiklikleri yalnızca migration ile.** Doğrudan şema
+  değişikliği yapılmaz; her değişiklik `supabase/migrations/` altında
+  yeni bir dosya olarak eklenir. Kullanıcıya yapması gereken manuel işlemler adım adım anlatılır.
+- **Servis izolasyonu.** Her platform entegrasyonu (Spotify, YT Music,
+  Apple Music) bağımsız çalışır. Bir platform servisi çökerse ana sistem
+  ayakta kalmalı — fail-safe / graceful degradation zorunlu.
 
-Analytic Integrity: Atlanan şarkılar veritabanından silinmez, skipped=true flag'i ile işaretlenir (İstatistiksel analizler için gereklidir).
+---
 
-3. Platform Integrations & Limitations
-Her platformun API çağrıları try/catch blokları ile sarılmalı ve spesifik rate limit kurallarına göre yönetilmelidir:
+## 3. Veri Modeli — Temel Kurallar
 
-Spotify: Development Mode kısıtlamaları altındadır. Sadece açık endpoint'ler (/me/top, /me/playlists, vb.) ve data export kullanılır.
+| Kural | Açıklama |
+|---|---|
+| **ISRC = tek doğru kaynak** | Cross-platform track eşleştirmesi ISRC üzerinden yapılır. Platform-spesifik ID'ler (Spotify URI vb.) ikincil. |
+| **`content_type` zorunlu** | `play_events` tablosunda her satır `music` / `podcast` / `audiobook` / `unknown` olarak sınıflandırılır. |
+| **`track_id` nullable** | Eşleştirme başarısız olursa event silinmez. `raw_track_name` + `raw_artist_name` saklanır, ileride retry için bekletilir. |
+| **Atlanan şarkılar silinmez** | `skipped=true` flag'i ile işaretlenir — istatistiksel bütünlük için gerekli. |
 
-YouTube Music: Resmi API yoktur. ytmusicapi (Python) izole bir servis olarak çalışır. Günlük 10.000 unit quota limitine (YouTube Data API v3) dikkat edilmelidir.
+---
 
-Apple Music: MusicKit JS ve JWT Developer Token gerektirir. Kullanıcının aktif aboneliği kontrol edilmeli ve maksimum 6 aylık JWT token için otomatik yenileme (auto-refresh) mantığı kurulmalıdır.
+## 4. Platform Entegrasyonları
 
-4. Security & Compliance
-Data Privacy (GDPR): Cascade delete zorunludur. Kullanıcı silindiğinde ona ait tüm veriler (tokenlar, loglar, eventler) yok edilmelidir. Spotify export'undan gelen ip_addr gibi kişisel veriler asla veritabanına yazılmaz.
+Her platform çağrısı `try/catch` ile sarılır ve kendi rate-limit kuralına
+göre yönetilir.
 
-Key Management: Service role key ve Apple JWT private key kesinlikle client-side'a sızdırılmamalıdır. Yalnızca anon key client tarafında, katı RLS (Row Level Security) kuralları ile kullanılabilir.
+**Spotify**
+Development Mode kısıtlaması altında — yalnızca açık endpoint'ler
+(`/me/top`, `/me/playlists` vb.) ve data export kullanılabilir.
 
-5. Data Processing (Spotify ZIP Exports)
-pg-boss ile yönetilen işleme kuyruğunda aşağıdaki filtreleme kuralları geçerlidir:
+**YouTube Music**
+Resmi API yok. `ytmusicapi` (Python) izole bir servis olarak çalışır.
+YouTube Data API v3 günlük 10.000 unit quota limiti gözetilmeli.
 
-ms_played < 5000 (5 saniyeden kısa) dinlemeleri discard et.
+**Apple Music**
+MusicKit JS + JWT Developer Token gerektirir. Aktif abonelik kontrolü
+şart. JWT token maksimum 6 ay geçerli — otomatik yenileme mantığı
+kurulmalı.
 
-Aynı timestamp ve uri değerine sahip duplicate kayıtları discard et.
+---
 
-track_name = null olan verileri classification sürecine sok (podcast veya audiobook kontrolü).
+## 5. Güvenlik & Uyumluluk
 
-identity.json dosyasını sadece işle ve ardından güvenli bir şekilde sil.
+- **Cascade delete zorunlu.** Kullanıcı silindiğinde tüm ilişkili veri
+  (token, log, event) kaskad olarak silinir.
+- **Hassas kişisel veri DB'ye yazılmaz.** Spotify export'undaki `ip_addr`
+  gibi alanlar asla kaydedilmez.
+- **Key ayrımı net.** Service role key ve Apple JWT private key yalnızca
+  server-side. Client'ta yalnızca `anon` key, katı RLS politikalarıyla
+  birlikte kullanılır.
 
-6. Design Tokens & Taste Skill (CRITICAL)
-Arayüz bileşenlerinde generic tasarımlardan kaçınılacak, .claude/design.md dosyasındaki tasarım yönergelerine uyulacaktır.
+---
 
-Component Fluidity: design-components/ içindeki bileşenleri React'e aktarırken, sabit genişlik/yükseklik (width/height) dayatmalarını kaldır. Tailwind'in responsive layout esnekliğini kullan ancak animasyon hızlarını, easing eğrilerini ve gölge (blur/radius) derinliklerini birebir koru.
+## 6. Spotify ZIP Export İşleme
+
+`pgmq` tabanlı işleme kuyruğunda (worker servisi) şu filtreler geçerli:
+
+1. `ms_played < 5000` (5 saniyeden kısa dinlemeler) → discard.
+2. Aynı `timestamp` + `uri` kombinasyonuna sahip kayıtlar → dedup, discard.
+3. `track_name = null` olan kayıtlar → podcast/audiobook classification
+   sürecine yönlendirilir.
+4. `identity.json` → yalnızca işlenir, ardından güvenli şekilde silinir
+   (kalıcı saklanmaz).
+
+> Worker servisinin operasyonel detayları, bilinen sınırlamalar ve
+> production deploy bilgisi için `docs/worker-system.md`'ye
+> bakılmalı.
+
+---
+
+## 7. Tasarım Sistemi — Tek Otorite
+
+**`docs/design.md` projedeki frontend ve tasarımla ilgili TEK ve nihai
+otoritedir** (single source of truth). Tüm layout, styling (Tailwind),
+renk, tipografi, motion, bileşen ve routing kararları bu dosyaya uyar.
+
+> **Not (deprecated):** Eski `.claude/design-rules.md` ve
+> `docs/rosso-design-system.md` dosyaları `docs/design.md` içinde
+> birleştirilmiş ve çelişkileri giderilmiştir. O iki dosya artık
+> referans alınmaz; varsa silinmeli veya yalnızca arşiv olarak tutulmalıdır.
+> Çelişki durumunda `docs/design.md` Bölüm 0'daki öncelik sırası geçerlidir.
+
+**Component fluidity.** `design-components/` altındaki bileşenler
+React'e aktarılırken:
+- Sabit `width`/`height` dayatmaları kaldırılır, Tailwind'in responsive
+  layout esnekliği kullanılır.
+- Animasyon hızları, easing eğrileri ve gölge (blur/radius) derinlikleri
+  birebir korunur — bunlar tasarımın kimliğidir, optimize edilirken
+  feda edilmez.
+
+**Genel ilke:** Generic / template ("AI slop") hissi veren tasarımlardan
+kaçınılır. Rosso hem veri laboratuvarı/Hi-Fi ciddiyetini hem de bir müzik
+platformu (Spotify/Apple Music ergonomisi) kimliğini her ekranda taşır —
+detaylar için `docs/design.md`.

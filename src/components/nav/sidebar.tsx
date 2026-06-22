@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/cn'
-import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { NAV_ITEMS } from './nav-config'
 import styles from './nav.module.css'
 
@@ -51,7 +50,6 @@ export function Sidebar({ displayName }: { displayName: string }) {
           </span>
           <span className={styles.profileName}>{displayName}</span>
         </Link>
-        <ThemeToggle />
       </div>
     </aside>
   )

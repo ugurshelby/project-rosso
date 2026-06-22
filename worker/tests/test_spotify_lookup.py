@@ -42,6 +42,57 @@ def test_retry_exhausts_on_generic_error():
     assert fn.call_count == 2
 
 
+def test_retry_after_over_cap_aborts_without_sleeping():
+    """429 Retry-After cap'i aşıyorsa worker SAATLERCE sleep etmemeli.
+
+    Gerçek olay (2026-06-22): Spotify Retry-After=70771 (~19.6 saat) döndürdü,
+    worker time.sleep(70771) ile saatlerce bloke oldu → tüm job asılı kaldı.
+    Doğru davranış: cap aşılırsa retry bırakılır (raise) → çağıran None alır →
+    track_id=None ile devam (project rules §2 servis izolasyonu, §3 event silinmez).
+    """
+    import httpx
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 429
+    mock_resp.headers = {"Retry-After": "70771"}  # ~19.6 saat
+    err = httpx.HTTPStatusError("rate limited", request=MagicMock(), response=mock_resp)
+    fn = MagicMock(side_effect=err)
+
+    with patch("app.services.spotify_lookup._MAX_RETRIES", 3), \
+         patch("app.services.spotify_lookup._RETRY_BASE_DELAY", 0.0), \
+         patch("time.sleep") as mock_sleep:
+        with pytest.raises(httpx.HTTPStatusError):
+            _with_retry(fn)
+
+    # Kritik: cap'i aşan Retry-After için HİÇ sleep yapılmamalı (saatlerce bloke yok)
+    mock_sleep.assert_not_called()
+    # Ve absürt bekleme için boşuna tekrar denenmemeli
+    assert fn.call_count == 1
+
+
+def test_retry_after_within_cap_sleeps_capped_value():
+    """429 Retry-After cap içindeyse normal retry: bekle ve tekrar dene."""
+    import httpx
+    from app.services.spotify_lookup import _MAX_RETRY_AFTER
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 429
+    mock_resp.headers = {"Retry-After": "5"}  # cap (60) altında
+    err = httpx.HTTPStatusError("rate limited", request=MagicMock(), response=mock_resp)
+    # İlk 429, sonra başarı
+    fn = MagicMock(side_effect=[err, "ok"])
+
+    with patch("app.services.spotify_lookup._MAX_RETRIES", 3), \
+         patch("app.services.spotify_lookup._RETRY_BASE_DELAY", 0.0), \
+         patch("time.sleep") as mock_sleep:
+        result = _with_retry(fn)
+
+    assert result == "ok"
+    slept = [call.args[0] for call in mock_sleep.call_args_list]
+    assert slept == [5.0]
+    assert all(s <= _MAX_RETRY_AFTER for s in slept)
+
+
 # ─── search_track ────────────────────────────────────────────────────────────
 
 def _mock_http(json_data: dict) -> MagicMock:

@@ -17,6 +17,11 @@ from typing import Any
 import os as _os
 _MAX_RETRIES = int(_os.environ.get("SPOTIFY_LOOKUP_MAX_RETRIES", "3"))
 _RETRY_BASE_DELAY = float(_os.environ.get("SPOTIFY_LOOKUP_RETRY_BASE_DELAY", "1.0"))
+# 429 Retry-After üst sınırı (saniye). Spotify bazen absürt değerler döndürür
+# (gerçek olay 2026-06-22: Retry-After=70771 ≈ 19.6 saat → worker saatlerce bloke).
+# Cap'i aşan bekleme talebinde retry'dan vazgeçilir; track_id=None ile devam edilir
+# (project rules §3: event silinmez; §2: tek track tüm job'u kilitlemez).
+_MAX_RETRY_AFTER = float(_os.environ.get("SPOTIFY_LOOKUP_MAX_RETRY_AFTER", "60.0"))
 
 
 def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
@@ -30,6 +35,13 @@ def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
             status = exc.response.status_code
             if status == 429:
                 retry_after = float(exc.response.headers.get("Retry-After", delay))
+                if retry_after > _MAX_RETRY_AFTER:
+                    # Absürt bekleme talebi → tüm job'u kilitlememek için retry'dan vazgeç.
+                    logger.warning(
+                        "Spotify 429 Retry-After=%ss cap'i (%ss) aşıyor — retry bırakıldı, track atlanıyor",
+                        retry_after, _MAX_RETRY_AFTER,
+                    )
+                    raise
                 logger.warning("Spotify 429 rate-limit, %ss bekleniyor (deneme %d)", retry_after, attempt)
                 time.sleep(retry_after)
             elif status >= 500:

@@ -1,0 +1,53 @@
+import { NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+
+const SPOTIFY_SCOPES = [
+  'user-top-read',
+  'playlist-read-private',
+  'user-library-read',
+].join(' ')
+
+export async function GET(): Promise<NextResponse> {
+  const user = await getCurrentUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const clientId = process.env.SPOTIFY_CLIENT_ID
+  const redirectUri = process.env.SPOTIFY_REDIRECT_URI
+  if (!clientId || !redirectUri) {
+    return NextResponse.json({ error: 'Spotify credentials not configured' }, { status: 500 })
+  }
+
+  const state = crypto.randomUUID()
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    scope: SPOTIFY_SCOPES,
+    redirect_uri: redirectUri,
+    state,
+  })
+
+  return NextResponse.redirect(
+    `https://accounts.spotify.com/authorize?${params.toString()}`,
+    { status: 302 }
+  )
+}
+
+export async function DELETE(): Promise<NextResponse> {
+  const user = await getCurrentUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase
+      .from('platform_connections')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('platform', 'spotify')
+    if (error) throw error
+    return NextResponse.json({ success: true })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Disconnect failed'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
+}

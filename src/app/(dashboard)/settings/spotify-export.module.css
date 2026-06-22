@@ -1,3 +1,4 @@
+/* ── Drop zone ─────────────────────────────────────────────────── */
 .dropzone,
 .dropzoneActive {
   display: flex;
@@ -11,12 +12,18 @@
   background: var(--color-bg-sunken);
   cursor: pointer;
   text-align: center;
-  transition: border-color var(--duration-base) ease, background var(--duration-base) ease;
+  transition: border-color var(--duration-base) ease,
+              background var(--duration-base) ease,
+              transform var(--duration-base) ease;
 }
 .dropzone:hover,
 .dropzoneActive {
   border-color: var(--color-accent);
   background: var(--color-accent-muted);
+}
+/* Signal 1 — active drag scale feedback */
+.dropzoneActive {
+  transform: scale(1.01);
 }
 .dropzone:focus-visible,
 .dropzoneActive:focus-visible {
@@ -26,11 +33,38 @@
 
 .dropIcon {
   color: var(--color-text-tertiary);
+  transition: color var(--duration-base) ease;
+}
+.dropzoneActive .dropIcon {
+  color: var(--color-accent);
 }
 .dropText {
   font-size: var(--text-base);
   font-weight: var(--font-medium);
   color: var(--color-text-primary);
+}
+/* Signal 1 — drag active text */
+.dropTextActive {
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-accent);
+}
+/* Signal 1 — dragged filename chip */
+.dragPreview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-family: var(--font-geist-mono), monospace;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dropHint {
   font-size: var(--text-sm);
@@ -40,10 +74,122 @@
   display: none;
 }
 
-.error {
+/* Signal 3 — inline retry error box */
+.errorBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-error) 8%, transparent);
+}
+.errorContent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--color-error);
+  flex: 1;
+  min-width: 0;
+}
+.errorFile {
+  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.retryButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--duration-base) ease, background var(--duration-base) ease;
+  flex-shrink: 0;
+}
+.retryButton:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+}
+
+/* Signal 2 — honest upload progress */
+.uploadingBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-elevated);
+}
+.uploadingHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.fileIcon {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+.uploadingFileName {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.uploadingSize {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono), monospace;
+  flex-shrink: 0;
+}
+.progressBarTrack {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  overflow: hidden;
+}
+.progressBarFill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  transition: width 0.2s ease;
+}
+.uploadingMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.uploadingPercent {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-family: var(--font-geist-mono), monospace;
+  color: var(--color-text-primary);
+}
+.uploadingStats {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono), monospace;
 }
 
 .statusBox {
@@ -68,6 +214,34 @@
 }
 .doneIcon {
   color: var(--color-success);
+}
+
+/* Signal 4 — file preview in completed card */
+.filePreviewRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.filePreviewInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.filePreviewName {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filePreviewMeta {
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono), monospace;
 }
 
 .summaryCard {

@@ -1,12 +1,18 @@
-"""Spotify batch /tracks?ids= servisi testleri (I/O'suz)."""
-from unittest.mock import MagicMock, patch
+"""Spotify per-track /tracks/{id} servisi testleri (I/O'suz).
+
+NOT: /tracks?ids= (batch) Dev Mode'da 403 Forbidden veriyor; /tracks/{id} (tekil)
+200 çalışıyor. Bu yüzden servis tekil çağrı + throttle kullanır (2026-06-22 bulgusu).
+"""
+from unittest.mock import MagicMock, patch, call
 import pytest
 
-from app.services.spotify_batch import get_tracks_by_ids, _chunk_ids
+from app.services.spotify_batch import get_tracks_by_ids
 
 
-def _track_obj(tid: str, isrc: str = "USRC1700001") -> dict:
-    return {
+def _track_resp(tid: str, isrc: str = "USRC1700001") -> MagicMock:
+    """Tek bir /tracks/{id} 200 yanıtı (tek track objesi döndürür)."""
+    resp = MagicMock()
+    resp.json.return_value = {
         "id": tid,
         "name": "Test Track",
         "external_ids": {"isrc": isrc},
@@ -14,71 +20,90 @@ def _track_obj(tid: str, isrc: str = "USRC1700001") -> dict:
         "duration_ms": 180000,
         "album": {"name": "Test Album"},
     }
-
-
-def _mock_http_tracks(tracks: list[dict]) -> MagicMock:
-    http = MagicMock()
-    resp = MagicMock()
-    resp.json.return_value = {"tracks": tracks}
     resp.raise_for_status = MagicMock()
-    http.get.return_value = resp
-    return http
-
-
-def test_chunk_ids_groups_by_50():
-    ids = [str(i) for i in range(120)]
-    chunks = list(_chunk_ids(ids, 50))
-    assert [len(c) for c in chunks] == [50, 50, 20]
+    return resp
 
 
 def test_get_tracks_by_ids_returns_metadata_keyed_by_id():
-    http = _mock_http_tracks([_track_obj("abc"), _track_obj("def")])
+    http = MagicMock()
+    http.get.side_effect = [_track_resp("abc"), _track_resp("def")]
     import app.services.spotify_lookup as mod
     mod._token_cache["access_token"] = "fake-token"
     mod._token_cache["expires_at"] = 9999999999.0
 
-    out = get_tracks_by_ids(["abc", "def"], "cid", "csec", http)
+    with patch("app.services.spotify_batch.time.sleep"):
+        out = get_tracks_by_ids(["abc", "def"], "cid", "csec", http)
 
     assert set(out.keys()) == {"abc", "def"}
     assert out["abc"]["isrc"] == "USRC1700001"
     assert out["abc"]["artists"] == ["Artist A"]
     assert out["abc"]["spotify_id"] == "abc"
+    # tekil endpoint: her ID için ayrı GET çağrısı
+    assert http.get.call_count == 2
 
 
-def test_get_tracks_by_ids_skips_null_entries():
-    # Spotify returns null for unknown ids
-    http = _mock_http_tracks([_track_obj("abc"), None])
+def test_get_tracks_by_ids_uses_single_track_endpoint():
+    http = MagicMock()
+    http.get.side_effect = [_track_resp("abc")]
     import app.services.spotify_lookup as mod
     mod._token_cache["access_token"] = "fake-token"
     mod._token_cache["expires_at"] = 9999999999.0
 
-    out = get_tracks_by_ids(["abc", "bad"], "cid", "csec", http)
-    assert set(out.keys()) == {"abc"}
+    with patch("app.services.spotify_batch.time.sleep"):
+        get_tracks_by_ids(["abc"], "cid", "csec", http)
+
+    # /tracks?ids= (batch, 403) DEĞİL, /tracks/{id} (tekil) kullanılmalı
+    url = http.get.call_args.args[0]
+    assert url == "https://api.spotify.com/v1/tracks/abc"
+
+
+def test_get_tracks_by_ids_throttles_between_calls():
+    http = MagicMock()
+    http.get.side_effect = [_track_resp("a"), _track_resp("b"), _track_resp("c")]
+    import app.services.spotify_lookup as mod
+    mod._token_cache["access_token"] = "fake-token"
+    mod._token_cache["expires_at"] = 9999999999.0
+
+    with patch("app.services.spotify_batch.time.sleep") as mock_sleep:
+        get_tracks_by_ids(["a", "b", "c"], "cid", "csec", http)
+
+    # her çağrı arası throttle uygulanmalı (kota dostu)
+    assert mock_sleep.call_count >= 1
+
+
+def test_get_tracks_by_ids_skips_failed_single_lookup():
+    # bir track 404/None dönerse atlanır, diğerleri devam eder
+    bad = MagicMock()
+    bad.json.return_value = None
+    http = MagicMock()
+    http.get.side_effect = [_track_resp("ok"), None]  # ikincisi None döner
+    import app.services.spotify_lookup as mod
+    mod._token_cache["access_token"] = "fake-token"
+    mod._token_cache["expires_at"] = 9999999999.0
+
+    with patch("app.services.spotify_batch.time.sleep"):
+        out = get_tracks_by_ids(["ok", "bad"], "cid", "csec", http)
+    assert set(out.keys()) == {"ok"}
 
 
 def test_get_tracks_by_ids_returns_partial_on_quota_exhausted():
     # _with_retry, 429 cap aşımında SpotifyQuotaExhausted fırlatır (gerçek mekanizma).
-    # İlk grup başarılı, ikinci grup kota tükenmesiyle fırlatır → kısmi sonuç dönmeli.
+    # İlk track başarılı, ikinci kota tükenmesiyle fırlatır → kısmi sonuç dönmeli.
     from app.services.spotify_lookup import SpotifyQuotaExhausted
     import app.services.spotify_lookup as mod
     mod._token_cache["access_token"] = "fake-token"
     mod._token_cache["expires_at"] = 9999999999.0
 
-    ok = MagicMock()
-    ok.json.return_value = {"tracks": [_track_obj("a1")]}
-    ok.raise_for_status = MagicMock()
-
-    http = MagicMock()  # token cache dolu olduğu için http.get çağrılmaz
-    ids = [f"a{i}" for i in range(60)]  # 2 grup (50 + 10)
+    http = MagicMock()  # token cache dolu → http.get çağrılmaz (mock _with_retry)
 
     with patch(
         "app.services.spotify_batch._with_retry",
-        side_effect=[ok, SpotifyQuotaExhausted("cap")],
-    ):
-        out = get_tracks_by_ids(ids, "cid", "csec", http)
+        side_effect=[_track_resp("a1"), SpotifyQuotaExhausted("cap")],
+    ), patch("app.services.spotify_batch.time.sleep"):
+        out = get_tracks_by_ids(["a1", "a2"], "cid", "csec", http)
 
-    assert "a1" in out  # ilk grup toplandı
-    # ikinci grup atlandı, çökme yok
+    assert "a1" in out  # ilk track toplandı
+    assert "a2" not in out  # kota tükendi, kalan atlandı
 
 
 def test_get_tracks_by_ids_empty_input_returns_empty():

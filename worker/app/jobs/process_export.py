@@ -347,8 +347,9 @@ def process_export(message: dict[str, Any]) -> None:
                     processed, total, matched, errors,
                 )
 
-        # ── Spotify batch enrichment: URI'lerden eşsiz ID → /tracks?ids= ──────────
-        # %99.8 event spotify_track_uri taşır → /search yerine batch (~30 istek).
+        # ── Spotify enrichment: URI'lerden eşsiz ID → tekil /tracks/{id} ──────────
+        # %99.8 event spotify_track_uri taşır → /search yerine ID lookup.
+        # NOT: /tracks?ids= (batch) Dev Mode'da 403; tekil /tracks/{id} kullanılır (throttle'lı).
         if _spotify_enabled:
             unique_ids: list[str] = []
             seen: set[str] = set()
@@ -359,7 +360,7 @@ def process_export(message: dict[str, Any]) -> None:
                     unique_ids.append(sid)
 
             if unique_ids:
-                logger.info("Spotify batch: %d eşsiz track çekiliyor", len(unique_ids))
+                logger.info("Spotify: %d eşsiz track çekiliyor (tekil /tracks/{id})", len(unique_ids))
                 fetched = get_tracks_by_ids(
                     unique_ids,
                     settings.spotify_client_id,

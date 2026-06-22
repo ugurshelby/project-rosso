@@ -177,6 +177,7 @@ def process_export(message: dict[str, Any]) -> None:
         all_rows = build_play_event_rows(
             _iter_streaming_events(zf), user_id=user_id
         )
+        total_in_zip = len(all_rows)
 
         # Eski event'leri filtrele (smart deduplication)
         if latest_played_at:
@@ -184,14 +185,34 @@ def process_export(message: dict[str, Any]) -> None:
                 r for r in all_rows
                 if r.get("played_at") and _parse_ts(r["played_at"]) > _parse_ts(latest_played_at)
             ]
-            skipped_old = len(all_rows) - len(rows)
-            if skipped_old:
-                logger.info("Smart dedup: %d eski event atlandı", skipped_old)
+            skipped_old = total_in_zip - len(rows)
+            logger.info(
+                "Smart dedup: ZIP'te %d event, %d yeni, %d eski atlandı (latest_played_at=%s)",
+                total_in_zip, len(rows), skipped_old, latest_played_at,
+            )
         else:
             rows = all_rows
+            skipped_old = 0
 
         total = len(rows)
         processed = matched = skipped = errors = 0
+
+        # ZIP'te hiç yeni event yoksa: dedup tamamlandı olarak işaretle ve çık
+        if total == 0:
+            _cleanup_storage(client, settings.export_bucket, path)
+            client.table("export_jobs").update({
+                "status": "completed",
+                "total_events": total_in_zip,
+                "processed_events": 0,
+                "skipped_events": skipped_old,
+                "completed_at": datetime.now(timezone.utc).isoformat(),
+                "error_message": f"Tüm {total_in_zip} event zaten mevcut (smart dedup — yeni event yok).",
+            }).eq("id", job_id).execute()
+            logger.info(
+                "Export tamamlandı (dedup): job=%s — ZIP'teki %d event zaten kayıtlı, yeni event yok.",
+                job_id, total_in_zip,
+            )
+            return
 
         for batch in chunked(rows, settings.batch_size):
             # track_id eşleştir — tracks tablosu doluysa, boşsa atla
@@ -222,10 +243,10 @@ def process_export(message: dict[str, Any]) -> None:
             processed += len(batch)
             client.table("export_jobs").update(
                 {
-                    "total_events": total,
+                    "total_events": total_in_zip,
                     "processed_events": processed,
                     "matched_events": matched,
-                    "skipped_events": skipped,
+                    "skipped_events": skipped + skipped_old,
                     "error_count": errors,
                 }
             ).eq("id", job_id).execute()
@@ -240,9 +261,17 @@ def process_export(message: dict[str, Any]) -> None:
         _cleanup_storage(client, settings.export_bucket, path)
 
         client.table("export_jobs").update(
-            {"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()}
+            {
+                "status": "completed",
+                "completed_at": datetime.now(timezone.utc).isoformat(),
+                "total_events": total_in_zip,
+                "skipped_events": skipped + skipped_old,
+            }
         ).eq("id", job_id).execute()
-        logger.info("Export tamamlandı: job=%s (%s event)", job_id, total)
+        logger.info(
+            "Export tamamlandı: job=%s — ZIP'te %d event, %d yeni işlendi, %d eski atlandı",
+            job_id, total_in_zip, processed, skipped_old,
+        )
 
         # Export tamamlandı → metadata enrichment kuyruğuna tetikleme mesajı bırak
         try:

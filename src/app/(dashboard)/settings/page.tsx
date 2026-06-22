@@ -5,6 +5,7 @@ import { PlatformConnectionsSection } from '@/components/settings/platform-conne
 import { SpotifyExport } from './spotify-export'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { DeleteAccount } from '@/components/settings/delete-account'
+import { PalettePicker } from '@/components/settings/palette-picker'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
@@ -70,6 +71,19 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Ayarlar" subtitle="Hesap ve platform tercihleri" />
       <div className="space-y-6 max-w-2xl">
+
+        {/* ── Görünüm ─────────────────────────────────────────────────────── */}
+        <section>
+          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
+            Görünüm
+          </h2>
+          <Card>
+            <p className="text-sm text-(--color-text-secondary) mb-4">
+              Renk paleti seç. Seçim kaydedilir ve her oturumda korunur.
+            </p>
+            <PalettePicker />
+          </Card>
+        </section>
 
         {/* ── Platformlar ─────────────────────────────────────────────────── */}
         <section>

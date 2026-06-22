@@ -25,10 +25,10 @@
   cursor: not-allowed;
 }
 
-/* Primary — amber solid (tek ana CTA, ghost CTA YASAK: design-rules §3) */
+/* Primary — accent solid (tek ana CTA, ghost CTA YASAK: design-rules §3) */
 .primary {
   background: var(--color-accent);
-  color: var(--color-text-inverse);
+  color: var(--color-accent-fg);
 }
 .primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
@@ -61,7 +61,7 @@
   color: var(--color-text-inverse);
 }
 .danger:hover:not(:disabled) {
-  background: #dc2626;
+  background: var(--color-error-hover);
 }
 
 /* Icon — kare, sadece ikon (toolbar) */

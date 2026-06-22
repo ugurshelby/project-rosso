@@ -56,16 +56,17 @@ interface PeakLabelProps {
   y?: number
   value?: number
   isPeak?: boolean
+  accentColor?: string
 }
 
-function PeakLabel({ x = 0, y = 0, value, isPeak }: PeakLabelProps) {
+function PeakLabel({ x = 0, y = 0, value, isPeak, accentColor = 'var(--color-accent)' }: PeakLabelProps) {
   if (!isPeak || !value) return null
   return (
     <text
       x={x}
       y={y - 5}
       textAnchor="middle"
-      fill="#F59E0B"
+      fill={accentColor}
       fontSize={9}
       fontFamily="var(--font-geist-mono, monospace)"
       letterSpacing="0.04em"
@@ -78,7 +79,7 @@ function PeakLabel({ x = 0, y = 0, value, isPeak }: PeakLabelProps) {
 
 export function HourlyBarChart({
   data,
-  accentColor = '#F59E0B',
+  accentColor = 'var(--color-accent)',
 }: HourlyBarChartProps) {
   const [reducedMotion, setReducedMotion] = useState(false)
 
@@ -156,6 +157,7 @@ export function HourlyBarChart({
                   y={y}
                   value={value as number}
                   isPeak={isPeak}
+                  accentColor={accentColor}
                 />
               )
             }}

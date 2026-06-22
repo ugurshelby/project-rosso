@@ -4,38 +4,223 @@
   Rosso Design Token Sistemi — editorial dark-first
   Referans: Google AI Studio design (dark OLED + amber accent)
   Light mode: çok ısıtılmış krem/parşömen — göz yorgunluğunu önler, #FFFFFF yasak
+
+  Palet Sistemi:
+    .palette-v1  — Amber/Dark (default, mevcut)
+    .palette-v2  — Corrected Green Butter
+    .palette-v3  — Vanilla Cola
+  Palet class'ı html elementine eklenir; light/dark (rosso-dark/rosso-light) ile bağımsız çalışır.
 */
-:root {
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE V1 — Amber/Dark (default)
+   Light: warm parchment  |  Dark: OLED black + amber
+   ═══════════════════════════════════════════════════════════════ */
+:root,
+html.palette-v1 {
   /* ─── Amber Accent ─── */
   --color-accent:          #F59E0B;
   --color-accent-hover:    #D97706;
   --color-accent-subtle:   #FEF3C7;
   --color-accent-muted:    rgba(245, 158, 11, 0.12);
+  --color-accent-fg:       #000000;   /* metin rengi accent zemin üzerinde */
 
-  /* ─── Light Mode — warm parchment (göz yorgunluğu: saf beyaz yasak) ─── */
-  --color-bg:              #ECEAE3;   /* koyu parşömen — göz stresi yok */
-  --color-bg-elevated:     #F5F2EB;   /* kart yüzeyi */
-  --color-bg-sunken:       #E2DED6;   /* input, inset */
+  /* ─── Light Mode — warm parchment ─── */
+  --color-bg:              #ECEAE3;
+  --color-bg-elevated:     #F5F2EB;
+  --color-bg-sunken:       #E2DED6;
   --color-border:          #CFC9BF;
   --color-border-strong:   #B8B0A3;
 
-  --color-text-primary:    #18160F;   /* neredeyse siyah, warm toned */
+  --color-text-primary:    #18160F;
   --color-text-secondary:  #524D44;
-  --color-text-tertiary:   #6E6860;   /* WCAG AA 5.2:1 on #ECEAE3 */
+  --color-text-tertiary:   #6E6860;
   --color-text-inverse:    #F7F5F0;
+
+  /* ─── Nav (dark override için) ─── */
+  --color-nav-bg:          #F5F2EB;
+  --color-nav-border:      #CFC9BF;
 
   /* ─── Semantik ─── */
   --color-success:         #10B981;
   --color-warning:         #F59E0B;
   --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
   --color-info:            #3B82F6;
 
-  /* ─── Platform Renkleri ─── */
+  /* ─── Platform ─── */
   --color-spotify:         #1DB954;
   --color-apple:           #FC3C44;
   --color-yt-music:        #FF0000;
+}
 
-  /* ─── Type Scale ─── */
+/* V1 Dark */
+html.palette-v1 .rosso-dark,
+.rosso-dark {
+  --color-bg:              #0A0A0A;
+  --color-bg-elevated:     #111110;
+  --color-bg-sunken:       #1A1A18;
+  --color-border:          #242420;
+  --color-border-strong:   #333330;
+
+  --color-text-primary:    #FAFAF8;
+  --color-text-secondary:  #A0998E;
+  --color-text-tertiary:   #6B6560;
+  --color-text-inverse:    #111110;
+
+  --color-accent-subtle:   rgba(245, 158, 11, 0.15);
+
+  /* Nav: true black — daha dramatik */
+  --color-nav-bg:          #0D0D0B;
+  --color-nav-border:      #1C1C18;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE V2 — Corrected Green Butter
+   Light: deep butter bg + dark green accent
+   Dark: deep charcoal + green accent
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-v2 {
+  --color-accent:          #013e37;
+  --color-accent-hover:    #025549;
+  --color-accent-subtle:   #d4f0ec;
+  --color-accent-muted:    rgba(1, 62, 55, 0.10);
+  --color-accent-fg:       #ffefb3;   /* sarı metin yeşil zemin üzerinde */
+
+  --color-bg:              #ffefb3;
+  --color-bg-elevated:     #fff8d6;
+  --color-bg-sunken:       #f5e48a;
+  --color-border:          #d4c97a;
+  --color-border-strong:   #b8ad5e;
+
+  --color-text-primary:    #013e37;
+  --color-text-secondary:  #2a5a52;
+  --color-text-tertiary:   #4a7a70;
+  --color-text-inverse:    #ffefb3;
+
+  --color-nav-bg:          #fff8d6;
+  --color-nav-border:      #d4c97a;
+
+  --color-success:         #16a34a;
+  --color-warning:         #ca8a04;
+  --color-error:           #dc2626;
+  --color-error-hover:     #b91c1c;
+  --color-info:            #0369a1;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #CC0000;
+}
+
+/* V2 Dark */
+html.palette-v2 .rosso-dark {
+  --color-bg:              #0a1410;
+  --color-bg-elevated:     #0f1e18;
+  --color-bg-sunken:       #071009;
+  --color-border:          #1a3028;
+  --color-border-strong:   #254438;
+
+  --color-accent:          #34d399;
+  --color-accent-hover:    #10b981;
+  --color-accent-subtle:   rgba(52, 211, 153, 0.15);
+  --color-accent-muted:    rgba(52, 211, 153, 0.10);
+  --color-accent-fg:       #0a1410;
+
+  --color-text-primary:    #e6f7f3;
+  --color-text-secondary:  #8abfb4;
+  --color-text-tertiary:   #5a9089;
+  --color-text-inverse:    #0a1410;
+
+  --color-nav-bg:          #060e0b;
+  --color-nav-border:      #152820;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE V3 — Vanilla Cola
+   Light: warm creamy white + cherry cola red
+   Dark: deep warm charcoal + cherry accent
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-v3 {
+  --color-accent:          #C41E3A;
+  --color-accent-hover:    #A8172F;
+  --color-accent-subtle:   #fde8ec;
+  --color-accent-muted:    rgba(196, 30, 58, 0.10);
+  --color-accent-fg:       #ffffff;
+
+  --color-bg:              #FAF6F0;
+  --color-bg-elevated:     #FFFFFF;
+  --color-bg-sunken:       #F0EBE3;
+  --color-border:          #DDD5C8;
+  --color-border-strong:   #C8BDAF;
+
+  --color-text-primary:    #1C1917;
+  --color-text-secondary:  #57534E;
+  --color-text-tertiary:   #78716C;
+  --color-text-inverse:    #FAF6F0;
+
+  --color-nav-bg:          #FFFFFF;
+  --color-nav-border:      #DDD5C8;
+
+  --color-success:         #16a34a;
+  --color-warning:         #d97706;
+  --color-error:           #dc2626;
+  --color-error-hover:     #b91c1c;
+  --color-info:            #2563eb;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+}
+
+/* V3 Dark */
+html.palette-v3 .rosso-dark {
+  --color-bg:              #0F0E0D;
+  --color-bg-elevated:     #1A1816;
+  --color-bg-sunken:       #0A0908;
+  --color-border:          #2A2522;
+  --color-border-strong:   #3D3833;
+
+  --color-accent:          #E8455C;
+  --color-accent-hover:    #CC3350;
+  --color-accent-subtle:   rgba(232, 69, 92, 0.15);
+  --color-accent-muted:    rgba(232, 69, 92, 0.10);
+  --color-accent-fg:       #ffffff;
+
+  --color-text-primary:    #F5F0EB;
+  --color-text-secondary:  #A89E96;
+  --color-text-tertiary:   #78706A;
+  --color-text-inverse:    #0F0E0D;
+
+  --color-nav-bg:          #0A0908;
+  --color-nav-border:      #211F1D;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ─── Shared dark mode base (V1 default, palette-specific overrides above) ─── */
+.rosso-dark {
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+  --font-grotesk: var(--font-body);
+}
+
+/* ─── Type Scale ─── */
+:root {
   --text-xs:    0.75rem;
   --text-sm:    0.875rem;
   --text-base:  1rem;
@@ -101,35 +286,6 @@
   --foreground: var(--color-text-primary);
 }
 
-/* ─── Dark Mode — editorial OLED black (referans: Google AI Studio) ─── */
-.rosso-dark {
-  --color-bg:              #0A0A0A;   /* true OLED black */
-  --color-bg-elevated:     #111110;   /* kart yüzeyi */
-  --color-bg-sunken:       #1A1A18;   /* input, inset */
-  --color-border:          #242420;
-  --color-border-strong:   #333330;
-
-  --color-text-primary:    #FAFAF8;
-  --color-text-secondary:  #A0998E;
-  --color-text-tertiary:   #6B6560;
-  --color-text-inverse:    #111110;
-
-  --color-accent-subtle:   rgba(245, 158, 11, 0.15);
-
-  --background: var(--color-bg);
-  --foreground: var(--color-text-primary);
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  /* Profil HeroCard tipografi üçlüsü (Faz 8 öncesi) — Tailwind: font-display / font-grotesk */
-  --font-display: var(--font-display);
-  --font-grotesk: var(--font-body);
-}
-
 body {
   background: var(--color-bg);
   color: var(--color-text-primary);
@@ -137,14 +293,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Noise texture — premium tactile feel (referans: AI Studio index.css) */
+/* Noise texture — premium tactile feel */
 .bg-noise {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 150px;
 }
 
-/* ── Living Avatar (Profil HeroCard) animasyonları ───────────────────────── */
+/* ── Living Avatar (Profil HeroCard) animasyonları ─── */
 @keyframes blobA {
   0%, 100% { transform: translate(-12%, -8%) scale(1); }
   50%      { transform: translate(10%, 6%) scale(1.18); }

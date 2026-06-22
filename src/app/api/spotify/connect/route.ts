@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
@@ -8,7 +8,7 @@ const SPOTIFY_SCOPES = [
   'user-library-read',
 ].join(' ')
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(_req: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -41,7 +41,7 @@ export async function GET(): Promise<NextResponse> {
   return res
 }
 
-export async function DELETE(): Promise<NextResponse> {
+export async function DELETE(_req?: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

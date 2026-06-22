@@ -14,4 +14,4 @@ EXPOSE 8000
 # uvicorn ile FastAPI + arka plan worker döngüsü
 # --no-access-log: HTTP logları zaten JSON worker loglarında görünüyor, duplikasyon önlenir
 # --log-level warning: uvicorn'un kendi INFO logları Railway'de error severity'e düşmesin
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--log-level", "warning"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --log-level warning"]

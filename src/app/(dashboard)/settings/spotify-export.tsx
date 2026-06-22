@@ -1,11 +1,13 @@
 'use client'
 
 import { useRef, useState, useEffect, useCallback } from 'react'
-import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive } from 'lucide-react'
+import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCircle, Trash2, CalendarRange } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ProgressRing } from '@/components/export/progress-ring'
 import { useExportProgress, progressPercent } from '@/lib/export/use-export-progress'
 import { useToast } from '@/components/ui/toast'
+import { createClient } from '@/lib/supabase/client'
+import type { ExportJobState } from '@/lib/export/use-export-progress'
 import styles from './spotify-export.module.css'
 
 function formatBytes(bytes: number): string {
@@ -15,51 +17,336 @@ function formatBytes(bytes: number): string {
 }
 
 function formatDate(dateString: string | null | undefined): string {
-  if (!dateString) return 'Bilinmiyor'
+  if (!dateString) return '—'
   return new Date(dateString).toLocaleDateString('tr-TR', {
     year: 'numeric', month: 'long', day: 'numeric',
   })
 }
 
+function formatPeriod(start: string | null | undefined, end: string | null | undefined): string {
+  if (!start && !end) return ''
+  if (start && end) {
+    const s = new Date(start).toLocaleDateString('tr-TR', { year: 'numeric', month: 'short' })
+    const e = new Date(end).toLocaleDateString('tr-TR', { year: 'numeric', month: 'short' })
+    return s === e ? s : `${s} – ${e}`
+  }
+  if (end) return `… – ${formatDate(end)}`
+  return `${formatDate(start)} – …`
+}
+
+// ── Geçmiş Job Satırı ────────────────────────────────────────────────────────
+function PastJobRow({
+  job,
+  onDelete,
+}: {
+  job: ExportJobState
+  onDelete: (id: string) => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const [countdown, setCountdown] = useState(5)
+  const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => { if (timer) clearTimeout(timer) }
+  }, [timer])
+
+  useEffect(() => {
+    if (!confirming || countdown <= 0) return
+    const t = setTimeout(() => setCountdown(p => p - 1), 1000)
+    return () => clearTimeout(t)
+  }, [confirming, countdown])
+
+  function startDelete() {
+    setConfirming(true)
+    setCountdown(5)
+    const t = setTimeout(() => onDelete(job.id), 5000)
+    setTimer(t)
+  }
+
+  function cancelDelete() {
+    if (timer) clearTimeout(timer)
+    setTimer(null)
+    setConfirming(false)
+    setCountdown(5)
+  }
+
+  const failed = job.status === 'failed'
+  const period = formatPeriod(job.period_start, job.period_end)
+
+  return (
+    <div className={styles.pastJobRow}>
+      <div className={styles.pastJobIcon}>
+        {failed
+          ? <XCircle size={16} style={{ color: 'var(--color-error)' }} aria-hidden />
+          : <CheckCircle2 size={16} style={{ color: 'var(--color-success)' }} aria-hidden />
+        }
+      </div>
+      <div className={styles.pastJobInfo}>
+        <span className={styles.pastJobName}>
+          {job.file_name?.replace('.zip', '') ?? 'Spotify Export'}
+        </span>
+        <div className={styles.pastJobMeta}>
+          {period && (
+            <span className={styles.pastJobPeriod}>
+              <CalendarRange size={10} aria-hidden />
+              {period}
+            </span>
+          )}
+          <span>{formatDate(job.completed_at ?? job.created_at)}</span>
+          {job.file_size && <span>{formatBytes(job.file_size)}</span>}
+          {!failed && job.processed_events != null && (
+            <span>{job.processed_events.toLocaleString('tr-TR')} şarkı</span>
+          )}
+          {failed && (
+            <span style={{ color: 'var(--color-error)' }}>Başarısız</span>
+          )}
+        </div>
+      </div>
+      <div className={styles.pastJobActions}>
+        {confirming ? (
+          <>
+            <span className={styles.pastJobCountdown}>{countdown}s</span>
+            <button className={styles.pastJobUndoBtn} onClick={cancelDelete}>Geri al</button>
+          </>
+        ) : (
+          <button className={styles.pastJobDeleteBtn} onClick={startDelete} aria-label="Sil">
+            <Trash2 size={13} aria-hidden />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Processing Progress View ──────────────────────────────────────────────────
+function ProcessingView({ job, percent }: { job: ExportJobState | null; percent: number }) {
+  const period = formatPeriod(job?.period_start, job?.period_end)
+  return (
+    <div className={styles.statusBox}>
+      <ProgressRing
+        percent={percent}
+        caption={
+          job?.total_events
+            ? `${(job.processed_events ?? 0).toLocaleString('tr-TR')} / ${job.total_events.toLocaleString('tr-TR')}`
+            : 'Hazırlanıyor…'
+        }
+      />
+      <div className={styles.processingInfo}>
+        {job?.file_name && (
+          <span className={styles.processingFileName}>
+            <FileArchive size={13} aria-hidden />
+            {job.file_name.replace('.zip', '')}
+          </span>
+        )}
+        {period && (
+          <span className={styles.processingPeriod}>
+            <CalendarRange size={12} aria-hidden />
+            {period}
+          </span>
+        )}
+        <span className={styles.processing}>Dinleme geçmişin işleniyor…</span>
+      </div>
+    </div>
+  )
+}
+
+// ── Completed Summary View ────────────────────────────────────────────────────
+function CompletedView({
+  job,
+  onNewUpload,
+  onDelete,
+}: {
+  job: ExportJobState
+  onNewUpload: () => void
+  onDelete: (id: string) => void
+}) {
+  const [deleting, setDeleting] = useState(false)
+  const [countdown, setCountdown] = useState(5)
+  const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => { if (timer) clearTimeout(timer) }
+  }, [timer])
+
+  useEffect(() => {
+    if (!deleting || countdown <= 0) return
+    const t = setTimeout(() => setCountdown(p => p - 1), 1000)
+    return () => clearTimeout(t)
+  }, [deleting, countdown])
+
+  const period = formatPeriod(job.period_start, job.period_end)
+
+  function handleDeleteRequest() {
+    setDeleting(true)
+    setCountdown(5)
+    const t = setTimeout(() => onDelete(job.id), 5000)
+    setTimer(t)
+  }
+
+  function handleUndo() {
+    if (timer) clearTimeout(timer)
+    setTimer(null)
+    setDeleting(false)
+    setCountdown(5)
+  }
+
+  return (
+    <div className={styles.statusBox}>
+      <CheckCircle2 size={20} className={styles.doneIcon} aria-hidden />
+
+      <div className={styles.summaryCard}>
+        {/* Signal 4 — upload preview */}
+        <div className={styles.filePreviewRow}>
+          <FileArchive size={18} className={styles.fileIcon} aria-hidden />
+          <div className={styles.filePreviewInfo}>
+            <span className={styles.filePreviewName}>
+              {job.file_name?.replace('.zip', '') ?? 'Spotify Export'}
+            </span>
+            <span className={styles.filePreviewMeta}>
+              ZIP · Tamamlandı {formatDate(job.completed_at)}
+              {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
+            </span>
+          </div>
+        </div>
+
+        {/* Dönem bilgisi */}
+        {period && (
+          <div className={styles.periodBadge}>
+            <CalendarRange size={13} aria-hidden />
+            <span>{period}</span>
+          </div>
+        )}
+
+        <div className={styles.summaryGrid}>
+          <div className={styles.summaryGridItem}>
+            <div className={styles.summaryTitle}>İşlenen</div>
+            <div className={styles.summaryValue}>
+              {(job.processed_events ?? 0).toLocaleString('tr-TR')}
+            </div>
+            <div className={styles.summaryMeta}>şarkı</div>
+          </div>
+          <div className={styles.summaryGridItem}>
+            <div className={styles.summaryTitle}>Eşleşti</div>
+            <div className={styles.summaryValue}>
+              {(job.matched_events ?? 0).toLocaleString('tr-TR')}
+            </div>
+            <div className={styles.summaryMeta}>şarkı</div>
+          </div>
+          {(job.skipped_events ?? 0) > 0 && (
+            <div className={styles.summaryGridItem}>
+              <div className={styles.summaryTitle}>Atlandı</div>
+              <div className={styles.summaryValue}>
+                {(job.skipped_events ?? 0).toLocaleString('tr-TR')}
+              </div>
+              <div className={styles.summaryMeta}>şarkı</div>
+            </div>
+          )}
+          {(job.error_count ?? 0) > 0 && (
+            <div className={styles.summaryGridItem}>
+              <div className={styles.summaryTitle}>Hata</div>
+              <div className={styles.summaryValue} style={{ color: 'var(--color-error)' }}>
+                {(job.error_count ?? 0).toLocaleString('tr-TR')}
+              </div>
+              <div className={styles.summaryMeta}>event</div>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.summaryActions}>
+          <Button variant="secondary" onClick={onNewUpload}>
+            Yeni dosya yükle
+          </Button>
+          <Button variant="danger" onClick={handleDeleteRequest} disabled={deleting}>
+            Verileri sil
+          </Button>
+        </div>
+      </div>
+
+      {deleting && (
+        <div className={styles.undoBanner}>
+          <span className={styles.undoBannerText}>
+            Veriler {countdown} saniye içinde silinecek
+          </span>
+          <button className={styles.undoButton} onClick={handleUndo} aria-label="İptal et">
+            Geri Al
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Ana Bileşen ───────────────────────────────────────────────────────────────
 export function SpotifyExport() {
-  const [jobId, setJobId] = useState<string | null>(null)
+  // Tüm export_jobs kullanıcı bazında
+  const [allJobs, setAllJobs] = useState<ExportJobState[] | null>(null)
+  const [loadingJobs, setLoadingJobs] = useState(true)
+
+  // Aktif (queued/processing) job ID — Realtime takibi için
+  const [activeJobId, setActiveJobId] = useState<string | null>(null)
+
+  // Yeni yükleme başlatıldığında geçici olarak takip edilen job
+  const [newJobId, setNewJobId] = useState<string | null>(null)
+
   const [error, setError] = useState<string | null>(null)
-
-  // Signal 2 — upload progress state
-  const [uploadProgress, setUploadProgress] = useState(0)      // 0-100
-  const [uploadSpeed, setUploadSpeed] = useState<number | null>(null)  // bytes/sec
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [uploadSpeed, setUploadSpeed] = useState<number | null>(null)
   const [uploadStartedAt, setUploadStartedAt] = useState<number | null>(null)
-
-  // Signal 3 — keep file in memory for retry
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
-
-  // Signal 1 — drag feedback with filename preview
   const [dragOver, setDragOver] = useState(false)
   const [draggedFileName, setDraggedFileName] = useState<string | null>(null)
 
-  // Delete / undo
-  const [deleteTimer, setDeleteTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteCountdown, setDeleteCountdown] = useState(5)
-
   const inputRef = useRef<HTMLInputElement>(null)
   const { toast } = useToast()
-  const job = useExportProgress(jobId)
-  const percent = progressPercent(job)
-  const completed = job?.status === 'completed'
 
+  // İzlenen job ID: yeni yükleme öncelikli, yoksa DB'deki aktif
+  const watchJobId = newJobId ?? activeJobId
+  const liveJob = useExportProgress(watchJobId)
+  const percent = progressPercent(liveJob)
+
+  // Sayfa açılınca DB'den tüm export_jobs'ları çek
   useEffect(() => {
-    return () => { if (deleteTimer) clearTimeout(deleteTimer) }
-  }, [deleteTimer])
+    async function loadJobs() {
+      const supabase = createClient()
+      const { data } = await supabase
+        .from('export_jobs')
+        .select('id, status, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end')
+        .order('created_at', { ascending: false })
+        .limit(20)
 
+      if (data) {
+        setAllJobs(data as ExportJobState[])
+        // Aktif (queued/processing) en yeni job var mı?
+        const active = (data as ExportJobState[]).find(
+          j => j.status === 'queued' || j.status === 'processing'
+        )
+        if (active) setActiveJobId(active.id)
+      }
+      setLoadingJobs(false)
+    }
+    void loadJobs()
+  }, [])
+
+  // liveJob değiştiğinde allJobs listesini güncelle
   useEffect(() => {
-    if (!deleting || deleteCountdown <= 0) return
-    const t = setTimeout(() => setDeleteCountdown(p => p - 1), 1000)
-    return () => clearTimeout(t)
-  }, [deleting, deleteCountdown])
+    if (!liveJob) return
+    setAllJobs(prev => {
+      if (!prev) return [liveJob]
+      const idx = prev.findIndex(j => j.id === liveJob.id)
+      if (idx === -1) return [liveJob, ...prev]
+      const next = [...prev]
+      next[idx] = liveJob
+      return next
+    })
+    // Tamamlandı/başarısız → aktif job takibini temizle
+    if (liveJob.status === 'completed' || liveJob.status === 'failed') {
+      setActiveJobId(null)
+      setNewJobId(null)
+    }
+  }, [liveJob])
 
-  // Signal 2 — XHR upload with real progress + speed
+  // Signal 2 — XHR upload with real progress
   const uploadWithProgress = useCallback((file: File): Promise<{ jobId: string }> => {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest()
@@ -74,8 +361,7 @@ export function SpotifyExport() {
         const now = Date.now()
         const dt = (now - lastTime) / 1000
         if (dt > 0.2) {
-          const speed = (e.loaded - lastLoaded) / dt
-          setUploadSpeed(speed)
+          setUploadSpeed((e.loaded - lastLoaded) / dt)
           lastLoaded = e.loaded
           lastTime = now
         }
@@ -88,8 +374,8 @@ export function SpotifyExport() {
           catch { reject(new Error('Sunucu yanıtı okunamadı.')) }
         } else {
           try {
-            const data = JSON.parse(xhr.responseText)
-            reject(new Error(data.error ?? 'Yükleme başarısız — tekrar dene.'))
+            const d = JSON.parse(xhr.responseText)
+            reject(new Error(d.error ?? 'Yükleme başarısız — tekrar dene.'))
           } catch { reject(new Error('Yükleme başarısız — tekrar dene.')) }
         }
       })
@@ -107,71 +393,53 @@ export function SpotifyExport() {
     setUploadProgress(0)
     setUploadSpeed(null)
     setUploadStartedAt(Date.now())
-    setPendingFile(file)  // Signal 3 — keep in memory
+    setPendingFile(file)
     try {
       const data = await uploadWithProgress(file)
-      setJobId(data.jobId)
+      setNewJobId(data.jobId)
       setPendingFile(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Yükleme başarısız — tekrar dene.')
-      // Signal 3 — don't clear pendingFile, allow retry
     } finally {
       setUploading(false)
       setUploadStartedAt(null)
     }
   }, [uploadWithProgress])
 
-  // Signal 3 — one-tap retry
   function handleRetry() {
     if (!pendingFile) return
     void handleFile(pendingFile)
   }
 
-  function handleDeleteRequest() {
-    if (!jobId) return
-    setDeleting(true)
-    setDeleteCountdown(5)
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch('/api/export/delete', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jobId }),
-        })
-        if (res.ok) {
-          toast('success', 'Veriler silindi.')
-          setJobId(null)
-          setDeleting(false)
-          setDeleteTimer(null)
-        } else {
-          toast('error', 'Verileri silerken hata oluştu.')
-          setDeleting(false)
-          setDeleteTimer(null)
-        }
-      } catch {
-        toast('error', 'Verileri silerken hata oluştu.')
-        setDeleting(false)
-        setDeleteTimer(null)
+  async function handleDelete(jobId: string) {
+    const res = await fetch('/api/export/delete', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobId }),
+    })
+    if (res.ok) {
+      toast('success', 'Veriler silindi.')
+      setAllJobs(prev => prev?.filter(j => j.id !== jobId) ?? null)
+      if (watchJobId === jobId) {
+        setNewJobId(null)
+        setActiveJobId(null)
       }
-    }, 5000)
-    setDeleteTimer(timer)
+    } else {
+      toast('error', 'Silerken hata oluştu.')
+    }
   }
 
-  function handleUndoDelete() {
-    if (deleteTimer) clearTimeout(deleteTimer)
-    setDeleteTimer(null)
-    setDeleting(false)
-    setDeleteCountdown(5)
+  function handleNewUpload() {
+    setNewJobId(null)
+    setActiveJobId(null)
   }
 
   function onDragOver(e: React.DragEvent) {
     e.preventDefault()
     setDragOver(true)
-    // Signal 1 — show dragged filename
     const item = e.dataTransfer.items?.[0]
     if (item?.kind === 'file') {
-      const name = e.dataTransfer.files?.[0]?.name ?? null
-      setDraggedFileName(name)
+      setDraggedFileName(e.dataTransfer.files?.[0]?.name ?? null)
     }
   }
 
@@ -188,138 +456,76 @@ export function SpotifyExport() {
     if (file) void handleFile(file)
   }
 
-  // ── Upload in progress (Signal 2) ─────────────────────────────────────────
+  // Geçmiş: completed veya failed olan ve aktif izlenenin dışındaki job'lar
+  const pastJobs = (allJobs ?? []).filter(
+    j => (j.status === 'completed' || j.status === 'failed') && j.id !== watchJobId
+  )
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  // Upload devam ediyor
   if (uploading && pendingFile) {
-    const elapsed = uploadStartedAt ? (Date.now() - uploadStartedAt) / 1000 : 0
     const loaded = (uploadProgress / 100) * pendingFile.size
     const remaining = uploadSpeed && uploadSpeed > 0
       ? Math.ceil((pendingFile.size - loaded) / uploadSpeed)
       : null
 
     return (
-      <div className={styles.uploadingBox}>
-        <div className={styles.uploadingHeader}>
-          <FileArchive size={16} className={styles.fileIcon} aria-hidden />
-          <span className={styles.uploadingFileName}>{pendingFile.name}</span>
-          <span className={styles.uploadingSize}>{formatBytes(pendingFile.size)}</span>
-        </div>
-
-        <div className={styles.progressBarTrack} role="progressbar" aria-valuenow={uploadProgress} aria-valuemin={0} aria-valuemax={100}>
-          <div className={styles.progressBarFill} style={{ width: `${uploadProgress}%` }} />
-        </div>
-
-        <div className={styles.uploadingMeta}>
-          <span className={styles.uploadingPercent}>{uploadProgress}%</span>
-          <div className={styles.uploadingStats}>
-            {uploadSpeed !== null && (
-              <span>{formatBytes(Math.round(uploadSpeed))}/s</span>
-            )}
-            {remaining !== null && remaining > 0 && (
-              <span>{remaining}s kaldı</span>
-            )}
-            {elapsed > 0 && uploadProgress === 100 && (
-              <span>Sunucuda işleniyor…</span>
-            )}
+      <div>
+        <div className={styles.uploadingBox}>
+          <div className={styles.uploadingHeader}>
+            <FileArchive size={16} className={styles.fileIcon} aria-hidden />
+            <span className={styles.uploadingFileName}>{pendingFile.name}</span>
+            <span className={styles.uploadingSize}>{formatBytes(pendingFile.size)}</span>
+          </div>
+          <div className={styles.progressBarTrack} role="progressbar" aria-valuenow={uploadProgress} aria-valuemin={0} aria-valuemax={100}>
+            <div className={styles.progressBarFill} style={{ width: `${uploadProgress}%` }} />
+          </div>
+          <div className={styles.uploadingMeta}>
+            <span className={styles.uploadingPercent}>{uploadProgress}%</span>
+            <div className={styles.uploadingStats}>
+              {uploadSpeed !== null && <span>{formatBytes(Math.round(uploadSpeed))}/s</span>}
+              {remaining !== null && remaining > 0 && <span>{remaining}s kaldı</span>}
+              {uploadProgress === 100 && <span>Sunucuda işleniyor…</span>}
+            </div>
           </div>
         </div>
+        {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
       </div>
     )
   }
 
-  // ── Processing / completed (job alındı) ───────────────────────────────────
-  if (jobId) {
+  // Aktif job işleniyor (queued/processing)
+  if (watchJobId && liveJob && (liveJob.status === 'queued' || liveJob.status === 'processing')) {
+    return (
+      <div>
+        <ProcessingView job={liveJob} percent={percent} />
+        {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
+      </div>
+    )
+  }
+
+  // Aktif job tamamlandı
+  if (watchJobId && liveJob && liveJob.status === 'completed') {
+    return (
+      <div>
+        <CompletedView job={liveJob} onNewUpload={handleNewUpload} onDelete={handleDelete} />
+        {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
+      </div>
+    )
+  }
+
+  // Sayfa ilk açılışta yükleniyor
+  if (loadingJobs) {
     return (
       <div className={styles.statusBox}>
-        <ProgressRing
-          percent={percent}
-          caption={
-            job?.total_events
-              ? `${(job.processed_events ?? 0).toLocaleString('tr')} / ${(job.total_events ?? 0).toLocaleString('tr')} event`
-              : 'Hazırlanıyor…'
-          }
-        />
-        {completed ? (
-          <div className={styles.done}>
-            <CheckCircle2 size={20} className={styles.doneIcon} aria-hidden />
-
-            {/* Signal 4 — upload preview with file info */}
-            <div className={styles.summaryCard}>
-              <div className={styles.filePreviewRow}>
-                <FileArchive size={18} className={styles.fileIcon} aria-hidden />
-                <div className={styles.filePreviewInfo}>
-                  <span className={styles.filePreviewName}>
-                    {job?.file_name?.replace('.zip', '') ?? 'Spotify Export'}
-                  </span>
-                  <span className={styles.filePreviewMeta}>
-                    ZIP · Tamamlandı {formatDate(job?.completed_at)}
-                  </span>
-                </div>
-              </div>
-
-              <div className={styles.summaryGrid}>
-                <div className={styles.summaryGridItem}>
-                  <div className={styles.summaryTitle}>İşlenen</div>
-                  <div className={styles.summaryValue}>
-                    {(job?.processed_events ?? 0).toLocaleString('tr')}
-                  </div>
-                  <div className={styles.summaryMeta}>şarkı</div>
-                </div>
-                <div className={styles.summaryGridItem}>
-                  <div className={styles.summaryTitle}>Eşleşti</div>
-                  <div className={styles.summaryValue}>
-                    {(job?.matched_events ?? 0).toLocaleString('tr')}
-                  </div>
-                  <div className={styles.summaryMeta}>şarkı</div>
-                </div>
-                {(job?.skipped_events ?? 0) > 0 && (
-                  <div className={styles.summaryGridItem}>
-                    <div className={styles.summaryTitle}>Atlandı</div>
-                    <div className={styles.summaryValue}>
-                      {(job.skipped_events ?? 0).toLocaleString('tr')}
-                    </div>
-                    <div className={styles.summaryMeta}>şarkı</div>
-                  </div>
-                )}
-                {(job?.error_count ?? 0) > 0 && (
-                  <div className={styles.summaryGridItem}>
-                    <div className={styles.summaryTitle}>Hata</div>
-                    <div className={styles.summaryValue} style={{ color: 'var(--color-error)' }}>
-                      {(job.error_count ?? 0).toLocaleString('tr')}
-                    </div>
-                    <div className={styles.summaryMeta}>event</div>
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.summaryActions}>
-                <Button variant="secondary" onClick={() => setJobId(null)}>
-                  Yeni dosya yükle
-                </Button>
-                <Button variant="danger" onClick={handleDeleteRequest} disabled={deleting}>
-                  Verileri sil
-                </Button>
-              </div>
-            </div>
-
-            {deleting && (
-              <div className={styles.undoBanner}>
-                <span className={styles.undoBannerText}>
-                  Veriler {deleteCountdown} saniye içinde silinecek
-                </span>
-                <button className={styles.undoButton} onClick={handleUndoDelete} aria-label="Silme işlemini iptal et">
-                  Geri Al
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className={styles.processing}>Dinleme geçmişin işleniyor…</p>
-        )}
+        <Clock size={20} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
+        <p className={styles.processing}>Yükleme geçmişi alınıyor…</p>
       </div>
     )
   }
 
-  // ── Drop zone (Signal 1 + Signal 3) ──────────────────────────────────────
+  // Drop zone (hiç aktif job yok)
   return (
     <div>
       <div
@@ -335,7 +541,6 @@ export function SpotifyExport() {
       >
         <Upload size={32} strokeWidth={1.5} className={styles.dropIcon} aria-hidden />
 
-        {/* Signal 1 — drag feedback: dosya adı önizlemesi */}
         {dragOver && draggedFileName ? (
           <>
             <p className={styles.dropTextActive}>Bırak, yüklemeye başlayalım</p>
@@ -363,15 +568,12 @@ export function SpotifyExport() {
         />
       </div>
 
-      {/* Signal 3 — inline retry on error */}
       {error && (
         <div className={styles.errorBox} role="alert">
           <div className={styles.errorContent}>
             <AlertTriangle size={14} aria-hidden />
             <span>{error}</span>
-            {pendingFile && (
-              <span className={styles.errorFile}>{pendingFile.name}</span>
-            )}
+            {pendingFile && <span className={styles.errorFile}>{pendingFile.name}</span>}
           </div>
           {pendingFile && (
             <button className={styles.retryButton} onClick={handleRetry}>
@@ -381,6 +583,25 @@ export function SpotifyExport() {
           )}
         </div>
       )}
+
+      {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
+    </div>
+  )
+}
+
+function PastJobList({
+  jobs,
+  onDelete,
+}: {
+  jobs: ExportJobState[]
+  onDelete: (id: string) => void
+}) {
+  return (
+    <div className={styles.pastJobsSection}>
+      <p className={styles.pastJobsTitle}>Geçmiş Yüklemeler</p>
+      {jobs.map(j => (
+        <PastJobRow key={j.id} job={j} onDelete={onDelete} />
+      ))}
     </div>
   )
 }

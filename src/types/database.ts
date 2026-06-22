@@ -134,11 +134,14 @@ export type Database = {
           file_size: number | null
           id: string
           matched_events: number | null
+          period_end: string | null
+          period_start: string | null
           processed_events: number | null
           skipped_events: number | null
           started_at: string | null
           status: string
           total_events: number | null
+          updated_at: string | null
           user_id: string
         }
         Insert: {
@@ -151,11 +154,14 @@ export type Database = {
           file_size?: number | null
           id?: string
           matched_events?: number | null
+          period_end?: string | null
+          period_start?: string | null
           processed_events?: number | null
           skipped_events?: number | null
           started_at?: string | null
           status?: string
           total_events?: number | null
+          updated_at?: string | null
           user_id: string
         }
         Update: {
@@ -168,11 +174,14 @@ export type Database = {
           file_size?: number | null
           id?: string
           matched_events?: number | null
+          period_end?: string | null
+          period_start?: string | null
           processed_events?: number | null
           skipped_events?: number | null
           started_at?: string | null
           status?: string
           total_events?: number | null
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: [

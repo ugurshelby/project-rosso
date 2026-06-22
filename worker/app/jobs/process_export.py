@@ -255,6 +255,16 @@ def process_export(message: dict[str, Any]) -> None:
         )
         total_in_zip = len(all_rows)
 
+        # ZIP'teki tüm event'lerin tarih aralığını hesapla (dedup'tan bağımsız)
+        _played_dates = [r["played_at"] for r in all_rows if r.get("played_at")]
+        _period_start = min(_played_dates) if _played_dates else None
+        _period_end   = max(_played_dates) if _played_dates else None
+        if _period_start:
+            client.table("export_jobs").update({
+                "period_start": _period_start,
+                "period_end": _period_end,
+            }).eq("id", job_id).execute()
+
         # Eski event'leri filtrele (smart deduplication)
         if latest_played_at:
             rows = [
@@ -276,14 +286,18 @@ def process_export(message: dict[str, Any]) -> None:
         # ZIP'te hiç yeni event yoksa: dedup tamamlandı olarak işaretle ve çık
         if total == 0:
             _cleanup_storage(client, settings.export_bucket, path)
-            client.table("export_jobs").update({
+            _dedup_update: dict[str, Any] = {
                 "status": "completed",
                 "total_events": total_in_zip,
                 "processed_events": 0,
                 "skipped_events": skipped_old,
                 "completed_at": datetime.now(timezone.utc).isoformat(),
                 "error_message": f"Tüm {total_in_zip} event zaten mevcut (smart dedup — yeni event yok).",
-            }).eq("id", job_id).execute()
+            }
+            if _period_start:
+                _dedup_update["period_start"] = _period_start
+                _dedup_update["period_end"] = _period_end
+            client.table("export_jobs").update(_dedup_update).eq("id", job_id).execute()
             logger.info(
                 "Export tamamlandı (dedup): job=%s — ZIP'teki %d event zaten kayıtlı, yeni event yok.",
                 job_id, total_in_zip,
@@ -364,14 +378,16 @@ def process_export(message: dict[str, Any]) -> None:
         # İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)
         _cleanup_storage(client, settings.export_bucket, path)
 
-        client.table("export_jobs").update(
-            {
-                "status": "completed",
-                "completed_at": datetime.now(timezone.utc).isoformat(),
-                "total_events": total_in_zip,
-                "skipped_events": skipped + skipped_old,
-            }
-        ).eq("id", job_id).execute()
+        _final_update: dict[str, Any] = {
+            "status": "completed",
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "total_events": total_in_zip,
+            "skipped_events": skipped + skipped_old,
+        }
+        if _period_start:
+            _final_update["period_start"] = _period_start
+            _final_update["period_end"] = _period_end
+        client.table("export_jobs").update(_final_update).eq("id", job_id).execute()
         logger.info(
             "Export tamamlandı: job=%s — ZIP'te %d event, %d yeni işlendi, %d eski atlandı",
             job_id, total_in_zip, processed, skipped_old,

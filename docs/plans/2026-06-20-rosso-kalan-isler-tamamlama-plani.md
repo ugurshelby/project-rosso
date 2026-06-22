@@ -1,0 +1,510 @@
+# Rosso — Kalan İşler & Tamamlama Planı
+
+> **Bu plan nedir?** Ana üretim planındaki (`2026-06-16-rosso-master-production-plan.md`) **tamamlanmamış tüm adımların** konsolide edilmiş halidir. Faz 0–9 ve P1–P5'in **kod tarafı bitti ve `feature/phase-5`'e push edildi** (`981c94b`). Geriye kalan iş; deploy, canlı DB, tarayıcı ölçümü ve birkaç eksik route'tur.
+>
+> **Kapsam (2026-06-20 güncellemesi):** Bu plana iki yeni blok eklendi — **FAZ G** (`docs/worker-system.md`'deki canlı worker deneyiminden çıkan sağlamlaştırma işleri) ve **FAZ H–K** (mevcut frontend'i sıfırdan inşa etmeden rafine eden tasarım yükseltme hattı; `/design-taste-frontend-v1` + `/ui-ux-pro-max` kuralları FAZ H başına gömüldü, tekrar çağırmaya gerek yok).
+>
+> **Etiketler:**
+> - 🤖 **AGENT** — Claude Code'un repo içinde yapabileceği iş (kod, migration SQL, doğrulama sorgusu).
+> - 🙋 **MANUEL** — senin elle yapman gereken iş (3. parti panel, deploy, abonelik, tarayıcı, OAuth secret, e-posta, **tasarım göz kontrolü**).
+> - 🤝 **AGENT+MANUEL** — agent hazırlar, sen tetikler/onaylarsın (ör. agent migration yazar, sen prod'a uygulatırsın veya MCP onayı verirsin).
+>
+> **Prensip:** Faz faz ilerlenir; her faz sonunda **Doğrulama Kapısı** geçilmeden sonrakine geçilmez. Mevcut çalışma branch'i: `feature/phase-5`.
+
+---
+
+## Mevcut Durum Özeti (2026-06-20)
+
+- ✅ **Kod tamamlandı:** Faz 0–9 + Faz 8 öncesi profil (P1–P5). Build / type-check / 159 vitest / 9 Playwright E2E yeşil.
+- ✅ **Push edildi:** `feature/phase-5` → `origin` (commit `981c94b`).
+- ❌ **Yapılmadı:** Branch henüz `main`'e merge edilmedi (PR yok). Migration 0004–0008 + 0002e canlı DB'de teyit edilmedi. Worker prod'a deploy edilmedi. Eksik OAuth connect route'ları var. Runtime güvenlik/performans doğrulamaları (header, advisor, Lighthouse, CI ilk koşu) yapılmadı. Faz 1/2/2.5/3'te canlı e-posta/ZIP/görsel doğrulamaları bekliyor.
+
+---
+
+## Faz Bağımlılık Haritası (Kalan İş)
+
+```
+FAZ A (Eksik Route'lar & Kod Borcu) ──┐
+                                       ├──► FAZ B (DB & Worker Deploy) ──► FAZ G (Worker Sağlamlaştırma)
+FAZ A bağımsız başlatılabilir ─────────┘            │                            │
+                                                    ▼                            │
+                                          FAZ C (Runtime Doğrulama)              │
+                                                    │                            │
+                                                    ▼                            ▼
+                                          FAZ D (Merge & Release)        (G.1 → B'den hemen sonra;
+                                                    │                     G.2 Spotify API'ye bağlı)
+                                                    ▼
+                                          FAZ E (Bekleyen Manuel QA — paralel)
+                                                    │
+                                                    ▼
+                                          FAZ F (Teknik Borç & Gelecek — izlenir)
+
+TASARIM HATTI (kendi içinde sıralı, diğer fazlara paralel yürür):
+FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Layout/Grid) ──► FAZ K (Cila & Doğrulama)
+   (her tasarım fazı kapısında 🙋 göz kontrolü; K, FAZ C.4 Lighthouse ile örtüşür)
+```
+
+---
+---
+
+# FAZ A — Eksik Route'lar & Kod Borcu (🤖 AGENT ağırlıklı)
+
+**Amaç:** Repo içinde kapatılabilen son kod açıklarını gidermek. Deploy/panel gerektirmez.
+
+**Bağlam:** Ana plandaki blokör **B2** ve **B5** burada çözülür. Doğrulandı: `/api/spotify/connect` ve `/api/yt-music/connect` **dosyaları gerçekten yok**; `socket.io` `src/` içinde **hiç import edilmiyor** (ölü bağımlılık).
+
+### Görev A.1 — Spotify / YT Music OAuth connect route'ları (🤝 AGENT+MANUEL)
+
+**Kaynak:** Ana plan blokör B2. `src/app/api/apple-music/connect/route.ts` mevcut bir referans örnektir.
+
+- [x] **Adım 1 (🤖 AGENT):** `src/app/api/spotify/connect/route.ts` oluştur — Spotify OAuth authorize URL'ine yönlendiren GET handler (`SPOTIFY_CLIENT_ID`, `SPOTIFY_REDIRECT_URI`, scope: `user-top-read playlist-read-private user-library-read`). State parametresi + CSRF koruması.
+- [x] **Adım 2 (🤖 AGENT):** `src/app/api/yt-music/connect/route.ts` oluştur — YouTube OAuth authorize URL handler (`YOUTUBE_CLIENT_ID`, scope: `youtube.readonly`). ytmusicapi tarafı worker'da; bu route yalnızca OAuth başlangıcı.
+- [x] **Adım 3 (🤖 AGENT):** Settings platform bağlantı UI'sindeki "Bağlan" butonlarının bu route'lara gittiğini ve 404 vermediğini build + route listesiyle doğrula.
+- [ ] **Adım 4 (🙋 MANUEL):** Spotify Developer Dashboard ve Google Cloud Console'da `SPOTIFY_REDIRECT_URI` / YouTube redirect URI'ını kayıtlı tut; `.env.local` ve prod env'e `SPOTIFY_CLIENT_ID/SECRET`, `YOUTUBE_CLIENT_ID/SECRET` gir.
+- [x] **Adım 5 (🤖 AGENT):** Commit: `feat: add spotify + yt-music oauth connect routes` — `547440e`, `06efad3`
+
+### Görev A.2 — socket.io kararı: kaldır (🤖 AGENT)
+
+**Kaynak:** Ana plan blokör B5. Doğrulandı: `src/` içinde socket.io kullanımı yok; migrate progress zaten Supabase Realtime ile çalışıyor.
+
+- [x] **Adım 1 (🤖 AGENT):** `socket.io` ve `socket.io-client` bağımlılıklarını `package.json`'dan kaldır (`npm uninstall`). Migrate/export progress'in Supabase Realtime ile çalıştığını doğrula (regresyon yok).
+- [x] **Adım 2 (🤖 AGENT):** `npm run build && type-check && test` temiz olduğunu teyit et.
+- [x] **Adım 3 (🤖 AGENT):** Commit: `chore: remove unused socket.io dependency` — `d3a67dd`
+
+### Görev A.3 — Pre-existing lint borcu temizliği (🤖 AGENT)
+
+**Bağlam:** `npm run lint` Faz 6–7/9 dosyalarında **6 error + 18 warning** veriyor (set-state-in-effect, unescaped-entities, unused vars, colour-picker parse error). Faz 8 kod commit'inde dokunulmadı; CI'ın `lint` adımı bunlar yüzünden kırmızı kalır.
+
+- [x] **Adım 1 (🤖 AGENT):** 6 error'u gider: `bar-chart.tsx`/`cookies-banner.tsx` set-state-in-effect; `dashboard/page.tsx`, `monthly-playlist-rule.tsx`, `track-table.tsx` unescaped `'`; `colour-picker.jsx` parse error (eslintignore'a alındı).
+- [x] **Adım 2 (🤖 AGENT):** 18 warning'i mümkün olduğunca azalt (unused import/var temizliği).
+- [x] **Adım 3 (🤖 AGENT):** `npm run lint` 0 error ile geçsin (CI `lint` adımı yeşillenir). ✅
+- [x] **Adım 4 (🤖 AGENT):** Commit: `chore: fix pre-existing lint errors for green CI` — `d3a67dd`
+
+### ✅ FAZ A Doğrulama Kapısı
+
+- [x] `/api/spotify/connect` ve `/api/yt-music/connect` build route listesinde var, 404 yok
+- [x] `socket.io` bağımlılıkları kaldırıldı, build/test temiz
+- [x] `npm run lint` 0 error
+- [x] `npm run build && type-check && test` temiz
+
+---
+---
+
+# FAZ B — Veritabanı Senkronizasyonu & Worker Deploy (🤝 AGENT+MANUEL)
+
+**Amaç:** Canlı Supabase şemasını repo migration'larıyla hizalamak ve Python worker'ı 7/24 ayağa kaldırmak.
+
+**Bağlam:** Ana plandaki blokör **B1 (DB kısmı)**, **B3**, **B4** burada. Migration `0004–0008` + `0002e_metadata_queue.sql` repo'da var ama canlı DB'de uygulandıkları teyit edilmedi.
+
+### Görev B.1 — Migration history teyidi & uygulama (🤝 AGENT+MANUEL)
+
+**Kaynak:** Ana plan blokör B1 (DB) + B3.
+
+- [x] **Adım 1 (🤖 AGENT):** `mcp__supabase__list_migrations` ile canlı DB'de hangi migration'ların uygulandığını listele. 0001–0008 + queue wrapper'lar hepsi canlıda ✅
+- [x] **Adım 2 (🤝):** Eksik olanları `mcp__supabase__apply_migration` ile uygula — eksik yoktu ✅
+- [x] **Adım 3 (🤖 AGENT):** `0002e` metadata queue RPC'lerinin (`metadata_queue_send` vb.) canlıda var olduğunu sorgu ile doğrula — metadata_queue_send/read/pop canlıda ✅
+- [x] **Adım 4 (🤖 AGENT):** `src/types/database.ts`'i `mcp__supabase__generate_typescript_types` ile yeniden üret; drift yoktu, commit gerekmedi ✅
+
+### Görev B.2 — Worker production deploy (🙋 MANUEL ağırlıklı)
+
+**Kaynak:** Ana plan blokör B4. Rehber: `docs/backend/railway-worker-deploy.md` (mevcut).
+
+- [x] **Adım 1 (🙋 MANUEL):** Railway'de yeni servis oluşturuldu; `worker/` dizini Dockerfile ile kaynak gösterildi. ✅
+- [x] **Adım 2 (🙋 MANUEL):** Worker env değişkenleri girildi: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, vb. ✅
+- [x] **Adım 3 (🙋 MANUEL):** Deploy edildi; `GET /health` 200 dönüyor, worker pgmq'yu dinliyor (her 5s). ✅
+- [x] **Adım 4 (🤝):** ZIP upload testi yapıldı — smart dedup bug tespit edildi ve düzeltildi (`91da081`). Worker `queued → processing → completed` geçişi yapıyor. ✅
+- [x] **Adım 5 (🙋 MANUEL):** `/health/ready` endpoint eklendi (`91da081`); Railway Settings > Health Check Path = `/health/ready` olarak ayarlanmalı (kısmi — manuel adım bekliyor).
+
+### ✅ FAZ B Doğrulama Kapısı
+
+- [x] `list_migrations` → 0002e + 0004–0008 hepsi canlıda görünüyor ✅
+- [x] `database.ts` canlı şema ile senkron (drift yok) ✅
+- [x] Worker `/health` 200; pgmq dinliyor (her 5s poll) ✅
+- [x] Test export `completed` oluyor, `queued` kalmıyor ✅
+- [ ] `mcp__supabase__get_advisors` (security) → kritik ERROR yok (FAZ C'de yapılacak)
+
+---
+---
+
+# FAZ C — Runtime Güvenlik & Performans Doğrulaması (🤝 AGENT+MANUEL)
+
+**Amaç:** Faz 8'in kodla doğrulanamayan runtime kapısı maddelerini canlı/preview ortamda kapatmak.
+
+**Bağlam:** Faz 8 Doğrulama Kapısı'nda `[~]`/`[ ]` kalan maddeler: canlı güvenlik header'ları, advisor, CI ilk koşu, Lighthouse.
+
+### Görev C.1 — Güvenlik header'ları canlı doğrulama (🙋 MANUEL)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Preview/prod deploy sonrası `curl -I https://<domain>` ile yanıt header'larını kontrol et: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`. Hepsi mevcut olmalı (`next.config.ts`'te tanımlı).
+- [ ] **Adım 2 (🤖 AGENT):** CSP bir şeyi kırıyorsa (örn. Supabase Realtime ws bağlantısı, Recharts inline style) `next.config.ts` CSP direktiflerini düzelt; commit et.
+
+### Görev C.2 — Supabase advisor taraması (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `mcp__supabase__get_advisors` (security + performance) çalıştır. Kritik ERROR varsa migration ile gider.
+- [ ] **Adım 2 (🤖 AGENT):** Bilinçli teknik borçları (pg_trgm in public, platform event-trigger) raporda not düş; gerçek açıkları kapat.
+
+### Görev C.3 — CI ilk koşu doğrulama (🤝 AGENT+MANUEL)
+
+**Bağlam:** `.github/workflows/ci.yml` hazır ama henüz hiç PR'da koşmadı. CI secrets gerekiyor.
+
+- [ ] **Adım 1 (🙋 MANUEL):** GitHub repo Settings → Secrets'a CI için gereken değişkenleri ekle (placeholder yeterli değilse gerçek test Supabase projesi anon/url).
+- [ ] **Adım 2 (🙋 MANUEL):** Faz D'de açılacak PR'da CI'ın `web` / `worker` / `e2e` job'larının yeşil koştuğunu gözle.
+- [ ] **Adım 3 (🤖 AGENT):** Kırmızı job varsa logu inceleyip düzelt (ör. env eksik, Playwright browser cache).
+
+### Görev C.4 — Lighthouse ölçümü (🙋 MANUEL)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Chrome DevTools Lighthouse ile ölç — hedef: performance ≥ 90, a11y ≥ 95. Sayfalar: `/` (landing), `/dashboard`, `/recap`, `/profile`.
+- [ ] **Adım 2 (🤖 AGENT):** Skor düşükse darboğazı gider (image opt, font display, layout shift). Aşırı mühendislik yok — yalnızca ölçülen sorun.
+
+### ✅ FAZ C Doğrulama Kapısı
+
+- [ ] Canlı header'lar `curl -I` ile doğrulandı (CSP/HSTS/X-Frame-Options)
+- [ ] `get_advisors` temiz — kritik ERROR yok
+- [ ] CI pipeline PR'da yeşil (lint + type-check + test + build + pytest + e2e)
+- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95
+
+---
+---
+
+# FAZ D — Merge & Release (🤝 AGENT+MANUEL)
+
+**Amaç:** `feature/phase-5`'teki tüm tamamlanmış işi `main`'e taşımak.
+
+**Bağlam:** Ana plan blokör **B1 (push/merge kısmı)**. Şu an tüm iş tek branch'te; `main` Faz 4'te kalmış olabilir.
+
+### Görev D.1 — Pull Request & merge (🤝 AGENT+MANUEL)
+
+- [ ] **Adım 1 (🤖 AGENT):** `feature/phase-5` → `main` için PR aç (`gh pr create`). Body: Faz 5–9 + profil + Faz 8 özeti, doğrulama sonuçları.
+- [ ] **Adım 2 (🙋 MANUEL):** CI'ın PR'da yeşil olduğunu gör (FAZ C.3). İncele.
+- [ ] **Adım 3 (🙋 MANUEL):** Merge'e onay ver (squash veya merge — tercihin). İstersen agent `gh pr merge` ile uygular.
+- [ ] **Adım 4 (🤖 AGENT):** Merge sonrası `main`'in build/type-check/test'ini son kez doğrula.
+
+### ✅ FAZ D Doğrulama Kapısı
+
+- [ ] PR açıldı, CI yeşil, merge edildi
+- [ ] `main` üzerinde build/type-check/test temiz
+
+---
+---
+
+# FAZ E — Bekleyen Manuel QA (🙋 MANUEL — paralel yürütülebilir)
+
+**Amaç:** Önceki fazlardan kalan, yalnızca canlı ortam/3. parti gerektiren doğrulamaları kapatmak. FAZ B (worker + e-posta ortamı) hazır olunca yapılabilir.
+
+### Görev E.1 — Auth e-posta akışları (🙋 MANUEL — Faz 1 borcu)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Supabase Dashboard → Authentication → Email/SMTP yapılandır. Site URL'i `http://localhost:3847` (veya prod domain) yap.
+- [ ] **Adım 2 (🙋 MANUEL):** Gerçek e-posta ile uçtan uca dene: kayıt → doğrulama e-postası → giriş.
+- [ ] **Adım 3 (🙋 MANUEL):** Şifre sıfırlama e-postasını dene (link → yeni şifre).
+
+### Görev E.2 — Spotify export ZIP uçtan uca (🙋 MANUEL — Faz 3 borcu)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Gerçek Spotify export ZIP'i (`StreamingHistory_*.json` içeren) `/settings/export`'tan yükle. Worker ayakta olmalı (FAZ B.2).
+- [ ] **Adım 2 (🙋 MANUEL):** Realtime progress'in ilerlediğini ve `completed` olduğunu gör. `play_events` dolmalı.
+- [ ] **Adım 3 (🤖 AGENT):** İstatistiklerin (recap/taste) gerçek veriyle dolduğunu sorgu ile doğrular.
+
+### Görev E.3 — Görsel & responsive doğrulama (🙋 MANUEL — Faz 2 borcu)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Dark/light geçişini tarayıcıda gör (token ihlali yok).
+- [ ] **Adım 2 (🙋 MANUEL):** Mobil (<768px) bottom-nav ve responsive layout'u gör.
+
+### Görev E.4 — Profil sayfası gerçek veri doğrulama (🙋 MANUEL — Faz 8 öncesi borcu)
+
+- [ ] **Adım 1 (🙋 MANUEL):** `/profile`'da Genre Spectrum'un gerçek `tracks.genres` ile dolduğunu, mini stat strip dakikasının > 0 olduğunu gör (export sonrası).
+- [ ] **Adım 2 (🙋 MANUEL):** LivingAvatar 4 mood'da render + `prefers-reduced-motion` ile animasyon duruyor mu gör.
+
+### Görev E.5 — Apple Music abonelik & MusicKit (🙋 MANUEL — Faz 5 borcu)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Apple Developer Program (~$99/yıl) + `.p8` key hazır olmalı. Aktif Apple Music aboneliğiyle MusicKit JS authorize akışını dene.
+
+### ✅ FAZ E Doğrulama Kapısı
+
+- [ ] Kayıt/giriş/şifre-sıfırlama e-postaları canlıda çalışıyor
+- [ ] Gerçek ZIP export uçtan uca işleniyor, recap/taste/profil gerçek veriyle doluyor
+- [ ] Dark/light + mobil görsel doğrulandı
+- [ ] Apple Music bağlantısı (abonelikle) çalışıyor
+
+---
+---
+
+# FAZ F — Teknik Borç & Gelecek (İzlenir — kapsam dışı)
+
+**Amaç:** Ürün canlıya çıktıktan sonra ele alınacak, şimdilik gerekli olmayan işler. Tetik koşulları belirtildi.
+
+- [ ] **TimescaleDB'ye geçiş** (🤝) — Tetik: `play_events` 10k+ kullanıcı / milyonlarca satır. Şu an düz Postgres + MV yeterli.
+- [ ] **Spotify Extended Access başvurusu** (🙋 MANUEL) — real-time dinleme için. 5-kullanıcı limiti kabul edilmiş durumda.
+- [ ] **MusicBrainz entegrasyonu** (🤖) — Spotify audio-features boşluğunu doldurmak için.
+- [ ] **Mobil uygulama** (🤝) — React Native kod paylaşımı.
+- [ ] **Offline export** (🤖) — PDF/Excel rapor.
+- [ ] **`docs/architecture.md` güncellemesi** (🤖) — serverless mimariyi yansıtacak şekilde (şu an tarihsel referans).
+- [ ] **Cache stratejisi** (🤖) — recap kısa TTL `revalidate`, platform bağlantı durumu server cache. Tetik: ölçülen darboğaz (Faz 8.5 Adım 1, aşırı mühendislikten kaçınıldı).
+
+---
+---
+
+# FAZ G — Worker Sağlamlaştırma (🤝 AGENT+MANUEL)
+
+**Amaç:** `docs/worker-system.md`'deki canlı production deneyiminden çıkan, worker servisinin dayanıklılığını ve gözlemlenebilirliğini artıracak işleri kapatmak. Worker zaten Railway'de 7/24 ayakta (`feature/phase-5`, auto-deploy) — bu faz "çalışıyor"u "güvenilir çalışıyor"a taşır.
+
+**Bağlam:** `docs/worker-system.md` (2026-06-19) dört canlı sorunu ve dört bilinen sınırlamayı belgeliyor. Bu faz onları aksiyona dönüştürür. **Önemli:** `worker/` altına push → Railway otomatik redeploy. Lokal `python main.py` artık zorunlu değil; production davranışı **her zaman Railway loglarından** doğrulanır.
+
+> **Bağımlılık notu:** G.1 (stale job guard) production'da sessiz kuyruk tıkanıklığını önlediği için **FAZ B'den hemen sonra** önceliklendirilmeli. G.2 (tracks doldurma) ise FAZ B + Spotify API entegrasyonuna bağlı — matching bypass'ının kalıcı çözüme dönmesi bunu bekler.
+
+### Görev G.1 — Stale job guard (🤖 AGENT) — **yüksek öncelik**
+
+**Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #3 + §"Sırada Ne Var" #1. Canlı kanıt: worker restart → pgmq visibility timeout dolmamış eski mesaj tekrar alındı → aynı export job birden fazla işlendi (manuel `pgmq.purge_queue()` ile aşıldı). Railway'in otomatik restart davranışı bu senaryoyu production'da olası kılıyor.
+
+- [ ] **Adım 1 (🤖 AGENT):** `process_export.py` (veya `repo.py`) içinde job alındığında, `export_jobs` satırının `status='processing'` ve `updated_at` damgasını kontrol et. X dakikadan (öneri: 15dk, env ile ayarlanabilir `STALE_JOB_TIMEOUT_MIN`) uzun süredir `processing`'de takılı job'u **stale** kabul edip sıfırla/yeniden kuyruğa al.
+- [ ] **Adım 2 (🤖 AGENT):** Aynı job UUID'sinin tekrar işlenmesini engelle: işleme başlarken idempotency guard (örn. `processing` + taze heartbeat varsa skip; tamamlanmış job'u tekrar alırsan `archive`/`delete` et).
+- [ ] **Adım 3 (🤖 AGENT):** Worker döngüsünde job başına `updated_at` heartbeat'i güncelle (uzun batch'lerde sahte stale tespitini önler).
+- [ ] **Adım 4 (🤖 AGENT):** Birim test (pytest): (a) stale job sıfırlanıyor, (b) taze `processing` job tekrar alınmıyor, (c) tamamlanmış job tekrar işlenmiyor.
+- [ ] **Adım 5 (🤝):** `worker/` push → (🙋 sen Railway redeploy'u + restart senaryosunu izle; 🤖 agent `export_jobs`/pgmq durumunu sorgulayıp duplicate işleme olmadığını doğrular).
+- [ ] **Adım 6 (🤖 AGENT):** Commit: `feat(worker): add stale job guard + idempotent job processing`
+
+### Görev G.2 — `tracks` tablosunu gerçek veriyle doldurma yolu (🤝 AGENT+MANUEL)
+
+**Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #2 + §"Sırada Ne Var" #2 + §"Bilinen Sınırlamalar" (matched_events=0). Şu an `tracks` boş olduğu için `skip_matching=True` bypass'ı aktif; tüm event `track_id=None`. Bu, FAZ F'deki "Spotify Extended Access" değil, temel ISRC/arama lookup'ı.
+
+- [ ] **Adım 1 (🤖 AGENT):** Spotify search/track endpoint'i üzerinden (Development Mode'da açık) `raw_track_name`+`raw_artist_name` → ISRC + `tracks` satırı oluşturan lookup servisi yaz (worker tarafında, izole modül). Rate-limit + `try/catch` zorunlu (project rules §4).
+- [ ] **Adım 2 (🤖 AGENT):** Kısmi doluluk davranışını netleştir: `worker-system.md` "1000 track var ama 50.000 event" senaryosunu işaret ediyor. Mevcut "ya hep ya hiç" (`skip_matching`) mantığını **kısmi eşleştirmeye** çevir — track yoksa lookup kuyruğuna at, varsa eşleştir. `skip_matching` kontrolünü merkezi bir yere taşı (şu an `process_export.py` lokal değişkeni).
+- [ ] **Adım 3 (🤖 AGENT):** ISRC = tek doğru kaynak (project rules §3): eşleştirme önce ISRC, sonra fuzzy. `track_id` nullable kalır, başarısız lookup event'i silmez (retry için bekletilir).
+- [ ] **Adım 4 (🙋 MANUEL):** `SPOTIFY_CLIENT_ID/SECRET`'in worker env'inde (Railway) tanımlı olduğunu doğrula (FAZ A.1 Adım 4 ile aynı secret'lar; iki yerde tutarlı olmalı — `worker-system.md` §"Genel Dikkat Noktaları" `.env`/Railway tutarlılığı).
+- [ ] **Adım 5 (🤝):** Test export sonrası (🤖 agent) `matched_events > 0` ve aynı şarkının farklı yazımlarının tek `track_id`'ye toplandığını sorgu ile doğrula.
+- [ ] **Adım 6 (🤖 AGENT):** Commit: `feat(worker): spotify ISRC track lookup + partial matching (replaces skip bypass)`
+
+### Görev G.3 — Worker HTTP dayanıklılığı: connection pool / retry (🤖 AGENT)
+
+**Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #2 (`WinError 10035`) + §"Genel Dikkat Noktaları" (httpx connection reuse netleştirilmedi) + §"Sırada Ne Var" #3. Boş tablo fix'i geçiciydi; asıl HTTP dayanıklılığı ayrı.
+
+- [ ] **Adım 1 (🤖 AGENT):** Worker'ın Supabase/HTTP client'ının (`httpx`) her çağrıda yeni bağlantı mı açtığını yoksa pool mu kullandığını koddan doğrula. Pool yoksa kalıcı `httpx.Client`/`AsyncClient` (limits + keep-alive) tanımla.
+- [ ] **Adım 2 (🤖 AGENT):** Timeout + retry/backoff stratejisi ekle (örn. exponential backoff, max retry env ile). Bağlantı havuzu tükenmesini önleyecek `max_connections`/`max_keepalive` limitleri.
+- [ ] **Adım 3 (🤖 AGENT):** Yüksek hacim regresyon kontrolü: boş `tracks` bypass'ı kaldırıldıktan sonra (G.2) bağlantı tükenmesinin tekrarlamadığını lokal yük testiyle doğrula.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `perf(worker): persistent http pool + retry/backoff for connection resilience`
+
+### Görev G.4 — Batch hata görünürlüğü & logging (🤖 AGENT)
+
+**Kaynak:** `worker-system.md` §"Bilinen Sınırlamalar" (batch hata toleransı var ama görünürlük sınırlı, sadece toplam sayaç) + §"Genel Dikkat Noktaları" (Railway `severity:error` yanıltıcı, stdout/stderr ayrımı).
+
+- [x] **Adım 1 (🤖 AGENT):** Batch içinde başarısız event'leri "neden" bilgisiyle yapılandırılmış logla (event id/raw isim + hata sebebi). Toplam sayaç kalır ama detay iz eklenir. ✅
+- [x] **Adım 2 (🤖 AGENT):** Logging konfigürasyonunda stdout (INFO) / stderr (WARNING+) ayrımı netleştirildi — JSON formatter + `--log-level warning` uvicorn flag'i. ✅
+- [ ] **Adım 3 (🙋 MANUEL):** Railway loglarında ayrımın doğru göründüğünü gözle teyit et (gerçek hatalar `error`, rutin akış `info`).
+- [x] **Adım 4 (🤖 AGENT):** Commit: `feat(worker): structured logging + per-event failure visibility` — `91da081`, `aa5e31d`
+
+### Görev G.5 — Migration "repoda var ≠ DB'de uygulanmış" guard (🤝 AGENT+MANUEL)
+
+**Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #1 (`metadata_queue_read` RPC repoda vardı ama prod DB'ye uygulanmamıştı; worker 30sn'de bir `PGRST202` alıyordu). CI/CD migration otomasyonu henüz yok (Faz 8.5).
+
+- [x] **Adım 1 (🤖 AGENT):** Worker başlangıcında `export_queue_read` RPC varlığını kontrol eden startup health-check eklendi; eksikse PGRST202 yerine net hata loglanıyor. ✅
+- [x] **Adım 2 (🤝):** FAZ F "CI/CD migration otomasyonu" bağı `worker-system.md`'de not olarak mevcut. ✅
+- [x] **Adım 3 (🤖 AGENT):** Commit: `feat(worker): startup RPC health-check to surface missing migrations early` — `91da081`
+
+### Görev G.6 — `docs/worker-system.md` güncel tutma (🤖 AGENT — süreç)
+
+- [ ] **Adım 1 (🤖 AGENT):** G.1–G.5'te çözülen her madde için `worker-system.md`'nin ilgili bölümünü güncelle (çözüldü → "çözülen sorunlar"a taşı, sınırlama kalktıysa kaldır). Bu dosya bir hafıza notu; güncel kalması ileride aynı hataların tekrar keşfini önler.
+
+### ✅ FAZ G Doğrulama Kapısı
+
+- [ ] Stale job guard aktif: restart sonrası duplicate işleme yok (Railway logu + `export_jobs` sorgusu)
+- [ ] `tracks` lookup çalışıyor: test export'ta `matched_events > 0`, kısmi eşleştirme davranışı doğrulandı
+- [ ] Worker HTTP client pool kullanıyor; yüksek hacimde bağlantı tükenmesi tekrarlamıyor
+- [ ] Batch hataları "neden" bilgisiyle loglanıyor; Railway log severity ayrımı doğru
+- [ ] Worker startup'ta eksik RPC'yi net loglyor (sessiz `PGRST202` döngüsü yok)
+- [ ] `docs/worker-system.md` çözülen maddelerle güncellendi
+
+---
+---
+
+# FAZ H — Tasarım Yükseltme: Temel & Token Refinement (🤖 AGENT)
+
+> **Tüm FAZ H–K için bağlam (her seferinde `/design-taste-frontend-v1` + `/ui-ux-pro-max` çağırmaya gerek yok — kurallar buraya gömüldü):**
+>
+> **Amaç:** Mevcut frontend'i **sıfırdan inşa etmeden** layout / renk / font / grid / hover / animasyon eksenlerinde rafine ederek tasarım algısını **premium + "genç ruhlu" + yenilikçi** bir noktaya taşımak. Var olan editorial dark-first kimlik (amber accent, mono eyebrow, border-first, noise texture, OLED black) **korunur ve güçlendirilir** — atılmaz.
+>
+> **Teknik gerçeklik (denetlendi):**
+> - Stack: **Next.js 16 App Router + React 19**, **Tailwind v4** (`@import "tailwindcss"`, `@theme inline`) **+ CSS Modules** hibriti. Çoğu sayfa CSS Module + `var(--token)` kullanır. **Yeni iş de bu hibride sadık kalır** — mevcut sayfaları Tailwind'e zorla taşıma.
+> - Font: **Geist Sans/Mono** (gövde/sayı), **Archivo** (`--font-display`), **Hanken Grotesk** (`--font-body`), JetBrains Mono mevcut. Tokenlar [globals.css](../../src/app/globals.css)'te.
+> - Animasyon: `motion` (Framer Motion v12) **kurulu** + `styled-components`. Yeni perpetual/scroll animasyonları `motion` ile, izole `'use client'` leaf component'lerde.
+> - `prefers-reduced-motion` global guard zaten var ([globals.css](../../src/app/globals.css) satır 185) — yeni animasyonlar buna saygı göstermeli.
+>
+> **Gömülü tasarım kuralları (skill özeti — her adımda geçerli):**
+> 1. **AI-tell yasakları:** saf siyah (`#000` yerine `--color-bg`/zinc-950), neon/outer-glow yerine inner-border + tinted shadow, mor/lila "AI purple" yasak (amber tek accent, satürasyon <%80 zaten uyumlu), aşırı gradient text yasak, generic "3 eşit kart" satırı yasak → zig-zag/asimetrik/bento.
+> 2. **Tipografi:** display başlıklar `tracking-tight` + dar line-height (1.1–1.2); gövde 1.5–1.625, satır ≤75 karakter; sayılar **mono** (Geist Mono / JetBrains Mono). Dashboard'da serif YASAK (zaten yok).
+> 3. **Layout:** 8pt grid (4pt yarı-adım), `box-sizing: border-box`, asimetrik/bento tercih (DESIGN_VARIANCE ~8 ama mobilde tek kolona düşsün), centered-hero bias kır.
+> 4. **Hover/motion:** `transform`+`opacity` ile (asla `width/height/top/left`), spring fizik (`stiffness:100, damping:20`), `:active`'te `translateY(-1px)`/`scale(.98)` tactile feedback, perpetual animasyonlar **izole + memoized** client component.
+> 5. **Erişilebilirlik:** dokunmatik hedef ≥44px, kontrast gövde 4.5:1 / büyük 3:1, focus-visible ring (amber, zaten var), renk tek gösterge değil.
+> 6. **Performans:** noise/grain yalnız `fixed … pointer-events-none` katmanda (zaten `.bg-noise`), `h-screen` yerine `min-h-[100dvh]`, z-index disiplini.
+>
+> **Manuel iş notu:** Bu fazlarda **görsel/gözle doğrulama senin elinde** (🙋). Agent kodu yazar ve build/lint/test'i yeşil tutar; ama "premium hissettiriyor mu / genç ruhlu mu" kararı tarayıcıda senin onayınla kapanır. Her tasarım fazının kapısında 🙋 bir "göz kontrolü" adımı var. Token/renk yön kararları (örn. ikincil accent eklenecek mi) için agent sana **önce 2-3 seçenek sunar**, sen seçersin.
+
+**Amaç:** Görsel kimliğin "tek doğruluk kaynağı" olan token katmanını, premium+genç algı için rafine etmek. Bu faz **tüm sayfaları aynı anda** etkiler (token'lar merkezi), bu yüzden ilk sırada.
+
+### Görev H.1 — Tasarım yön kararı & referans (🤝 AGENT+MANUEL)
+
+- [ ] **Adım 1 (🤖 AGENT):** Mevcut token sistemini ([globals.css](../../src/app/globals.css)) ve 3-4 ana yüzeyi (landing, dashboard, recap, taste, profile) denetle; "premium ama biraz statik/ciddi" hissini yaratan somut noktaları (renk monotonluğu, hover zayıflığı, grid simetrisi) maddele.
+- [ ] **Adım 2 (🤝):** Agent **2-3 yön önerisi** sunar (örn. (a) amber'i koruyup ikincil "elektrik" vurgu ekleme, (b) tipografi kontrastını artırma — display font'u landing'de daha cesur kullanma, (c) motion dilini zenginleştirme). 🙋 **sen yönü seçersin.** Karar `logs/`'a ve bu plana not düşülür.
+- [ ] **Adım 3 (🤖 AGENT):** Seçilen yöne göre H.2–H.4'ün kapsamını netleştir.
+
+### Görev H.2 — Renk & yüzey derinliği (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Token'lara **kontrollü** zenginlik ekle (AI-tell yasaklarına sadık): yüzey katmanları arası daha okunur elevation (tinted shadow, inner-border refraction — `shadow-[inset_0_1px_0_rgba(255,255,255,.06)]` benzeri), amber için "glow" yerine yumuşak tinted box-shadow. Saf siyah/beyaz yok (zaten yok). İkincil accent **yalnızca H.1'de onaylanırsa** eklenir, satürasyon <%80.
+- [ ] **Adım 2 (🤖 AGENT):** Dark/light her iki modda kontrast (WCAG AA) regresyon yok kontrolü; light mode'da glass/transparan yüzeylerin görünür kaldığını doğrula.
+- [ ] **Adım 3 (🙋 MANUEL):** Tarayıcıda dark+light göz kontrolü — yeni derinlik "premium" hissi veriyor mu, token ihlali var mı.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(tokens): richer surface depth + tactile shadows (dark/light)`
+
+### Görev H.3 — Tipografi kimliği güçlendirme (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Display ölçeğini "genç ruhlu" için cesurlaştır: landing/recap/profile başlıklarında `--font-display` (Archivo) daha büyük + `tracking-tight` + dar line-height; gövde Geist'te kalır. Mono eyebrow kimliği korunur. Sayılar her yerde mono.
+- [ ] **Adım 2 (🤖 AGENT):** Type scale token'larında (varsa) fluid clamp() ekle (örn. başlıklar `clamp(...)`) — büyük ekranda daha iddialı, mobilde güvenli. Satır uzunluğu ≤75ch korunur.
+- [ ] **Adım 3 (🙋 MANUEL):** Tipografinin generic hissetmediğini, hiyerarşinin netleştiğini tarayıcıda gör.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(typography): bolder display hierarchy + fluid scale`
+
+### Görev H.4 — Hareket dili token'ları (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Mevcut `--ease-*`/`--duration-*` token'larını gözden geçir; spring-benzeri easing ve tutarlı micro-interaction süreleri (150–300ms) tanımla. Tactile `:active` (translateY/scale) için paylaşılan utility ekle.
+- [ ] **Adım 2 (🤖 AGENT):** `prefers-reduced-motion` guard'ının yeni token'ları da kapsadığını doğrula.
+- [ ] **Adım 3 (🤖 AGENT):** Commit: `style(motion): spring easing tokens + tactile active utility`
+
+### ✅ FAZ H Doğrulama Kapısı
+
+- [ ] Tasarım yönü (H.1) seçildi ve loglandı
+- [ ] Token değişiklikleri her iki modda WCAG AA kontrastı koruyor (regresyon yok)
+- [ ] `npm run build && type-check && test` temiz
+- [ ] 🙋 Dark+light göz kontrolü onaylandı (premium + genç algı yönünde)
+
+---
+---
+
+# FAZ I — Tasarım Yükseltme: Paylaşılan Bileşenler & Etkileşim (🤖 AGENT)
+
+**Amaç:** Token katmanı oturduktan sonra paylaşılan UI primitive'lerini (card, button, nav, input, toast, empty-state) ve etkileşim kalitesini yükseltmek. Bunlar her sayfada göründüğü için en yüksek "algı kaldıracı".
+
+> Bağlam ve gömülü kurallar için **FAZ H başındaki blok** geçerli.
+
+### Görev I.1 — Card & yüzey etkileşimi (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** [card.module.css](../../src/components/ui/card.module.css) `.interactive` hover'ını zenginleştir: mevcut amber-border + `translateY(-1px)` korunur, üzerine spotlight-border veya tinted depth ekle (AI-tell: outer-glow yasak → inner refraction). Tactile `:active`.
+- [ ] **Adım 2 (🤖 AGENT):** Dashboard `actionCard` (radius `2px` çok sert — editorial istemli olabilir; H.1 yönüne göre) ve recap/taste/profile kartlarında tutarlı etkileşim dili.
+- [ ] **Adım 3 (🙋 MANUEL):** Hover/active'in "canlı ama abartısız" hissettiğini gör.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): premium card hover + tactile active states`
+
+### Görev I.2 — Button & form etkileşimi (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** [button.module.css](../../src/components/ui/button.module.css)'e tactile `:active` (`scale(.98)`/`translateY(1px)`), tutarlı spring transition. Primary amber CTA'da ince inner-highlight. Ghost-button CTA yasağı korunur (design-rules §3).
+- [ ] **Adım 2 (🤖 AGENT):** Input/form: label üstte, hata inline (mevcut design-rules §5'e uygun), focus ring tutarlı. Loading button (async sırasında disable + skeleton/spinner) eksikse ekle.
+- [ ] **Adım 3 (🤖 AGENT):** Loading/empty/error state'lerinin paylaşılan primitive'lerde tam olduğunu doğrula (skeleton shimmer mevcut [skeleton.module.css](../../src/components/ui/skeleton.module.css)).
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): tactile buttons + complete form interaction states`
+
+### Görev I.3 — Navigasyon karakteri (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Sidebar ([nav.module.css](../../src/components/nav/nav.module.css)) aktif göstergesi (amber left-bar) korunur; hover'a yumuşak geçiş + isteğe bağlı `layoutId` ile aktif indikatör animasyonu (motion, izole client). Bottom-nav (mobil) aktif state'i canlandır.
+- [ ] **Adım 2 (🤖 AGENT):** Marketing floating-pill nav'da ([marketing.module.css](../../src/app/(marketing)/marketing.module.css)) hover/scroll davranışını rafine et (genç ruhlu mikro-etkileşim, abartısız).
+- [ ] **Adım 3 (🙋 MANUEL):** Masaüstü + mobil navigasyonu tarayıcıda gör (dokunmatik hedef ≥44px).
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(nav): animated active indicator + refined hover`
+
+### ✅ FAZ I Doğrulama Kapısı
+
+- [ ] Card/button/nav/form etkileşimleri tutarlı tactile dile sahip
+- [ ] Tüm interaktif öğeler ≥44px dokunmatik hedef; focus-visible görünür
+- [ ] Loading/empty/error state'leri tam
+- [ ] `prefers-reduced-motion`'da animasyonlar duruyor
+- [ ] `npm run build && type-check && test` temiz
+- [ ] 🙋 Etkileşim göz kontrolü onaylandı
+
+---
+---
+
+# FAZ J — Tasarım Yükseltme: Sayfa Layout & Grid (🤖 AGENT)
+
+**Amaç:** Bileşenler yükseldikten sonra sayfa düzeylerinde grid/asimetri/bento ve "ilk 50ms premium hissi"ni getirmek. Sayfa sayfa, en yüksek görünürlükten başlayarak.
+
+> Bağlam ve gömülü kurallar için **FAZ H başındaki blok** geçerli. Her sayfada: centered-hero bias kır (uygunsa), bento/asimetrik grid (mobilde tek kolon), 8pt ritim, generic "3 eşit kart" satırı yerine zig-zag/bento.
+
+### Görev J.1 — Marketing landing (ilk izlenim — en yüksek öncelik) (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** [(marketing)/page.tsx](../../src/app/(marketing)/page.tsx) + [marketing.module.css](../../src/app/(marketing)/marketing.module.css) hero'sunu asimetrik/editorial yönde güçlendir (ambient orb'lar korunur). "Genç ruhlu" için kinetic/scroll-reveal mikro-anlar (motion, izole client; GSAP gerekmez).
+- [ ] **Adım 2 (🤖 AGENT):** Feature/sosyal kanıt bölümlerini bento veya zig-zag'a çevir (generic 3-kart satırı yasak). Pricing kartları ([pricing-card](../../src/components/marketing/pricing-card.tsx)) premium hover.
+- [ ] **Adım 3 (🙋 MANUEL):** Landing'i masaüstü+mobil, dark+light tarayıcıda gör — "ilk 50ms lüks hissi" var mı.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(landing): asymmetric hero + bento feature sections`
+
+### Görev J.2 — Dashboard & profil (giriş sonrası ilk yüzey) (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** [dashboard.module.css](../../src/app/(dashboard)/dashboard/dashboard.module.css) — `actionsGrid` (şu an 3 eşit kart) bento/asimetrik düzene; statBar editorial karakterini koru ama canlandır (sayılar mono, mikro count-up animasyonu izole client).
+- [ ] **Adım 2 (🤖 AGENT):** Profil sayfası ([profile/page.tsx](../../src/app/(dashboard)/profile/page.tsx), HeroCard/LivingAvatar/GenreSpectrum) zaten en "genç ruhlu" yüzey — tutarlılığı tüm uygulamaya yaymak için referans al; gerekirse motion dilini diğer sayfalara taşı.
+- [ ] **Adım 3 (🙋 MANUEL):** Dashboard zero-state + dolu-state (export sonrası) ve profil göz kontrolü.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(dashboard,profile): bento layout + lively stat motion`
+
+### Görev J.3 — Recap & taste (veri-anlatı yüzeyleri) (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** [recap](../../src/app/(dashboard)/recap/recap.module.css) ve [taste](../../src/app/(dashboard)/taste/taste.module.css) — "motion narrative" (project rules §7 / design-system §4): veri açılışında staggered reveal, chart'larda (recharts mevcut) premium renk/etkileşim. Bento grid kartları.
+- [ ] **Adım 2 (🤖 AGENT):** Chart'lar erişilebilir renk + tablo alternatifi (ui-ux-pro-max chart kuralı); tek renge güvenme.
+- [ ] **Adım 3 (🙋 MANUEL):** Gerçek veriyle (FAZ E.2 export sonrası) recap/taste'i gör — anlatı akıcı mı.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(recap,taste): motion-narrative reveals + premium charts`
+
+### Görev J.4 — Settings, migrate, playlists & auth (ikincil yüzeyler) (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Settings/platforms/export, migrate, playlists, auth sayfalarını yeni tactile dil + grid ritmine hizala. Spotify export progress (Realtime + shimmer, design-system §4) korunur/güçlendirilir.
+- [ ] **Adım 2 (🤖 AGENT):** `not-found.tsx` ve error sayfalarının premium/graceful kaldığını doğrula (design-system §6).
+- [ ] **Adım 3 (🙋 MANUEL):** Bu yüzeylerde tutarlılık göz kontrolü.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(settings,migrate,playlists,auth): consistent grid + tactile pass`
+
+### ✅ FAZ J Doğrulama Kapısı
+
+- [ ] Tüm ana sayfalarda generic "3 eşit kart" satırı kalmadı (bento/zig-zag)
+- [ ] Centered-hero bias uygun yerlerde kırıldı; 8pt ritim korunuyor
+- [ ] Mobil (<768px) tüm asimetrik layout tek kolona güvenli düşüyor, yatay scroll yok
+- [ ] Animasyonlar `transform/opacity` ile, izole client, reduced-motion'a saygılı
+- [ ] `npm run build && type-check && test` temiz
+- [ ] 🙋 Tüm ana yüzeyler dark+light, masaüstü+mobil göz kontrolünden geçti
+
+---
+---
+
+# FAZ K — Tasarım Yükseltme: Cila & Doğrulama (🤝 AGENT+MANUEL)
+
+**Amaç:** Tasarım yükseltmesinin son cilası ve ölçülebilir doğrulaması. FAZ C.4 (Lighthouse) ile örtüşür — tasarım sonrası performans/a11y regresyonu olmadığını teyit eder.
+
+### Görev K.1 — Tutarlılık & doc senkron (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Tüm uygulamada tek palet/tek motion dili tutarlılığı taraması (skill pre-flight checklist'i). Token kullanımı; sabit `width/height` dayatması kalmadı (project rules §7 component fluidity).
+- [ ] **Adım 2 (🤖 AGENT):** Yapılan değişikliklerle `docs/rosso-design-system.md` ve `local/design-rules.md`'yi senkronla (yeni token/motion kararları belgelensin — gelecekte tek doğruluk kaynağı kalsın).
+
+### Görev K.2 — Performans & a11y regresyon ölçümü (🤝 AGENT+MANUEL)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Lighthouse (FAZ C.4 ile aynı sayfalar: `/`, `/dashboard`, `/recap`, `/profile`) — tasarım sonrası performance ≥ 90, a11y ≥ 95 korunuyor mu.
+- [ ] **Adım 2 (🤖 AGENT):** Skor düştüyse darboğazı gider (animasyon repaint, font display, layout shift) — aşırı mühendislik yok, yalnız ölçülen sorun.
+- [ ] **Adım 3 (🙋 MANUEL):** `prefers-reduced-motion` açıkken tüm yeni animasyonların durduğunu gör.
+
+### ✅ FAZ K Doğrulama Kapısı
+
+- [ ] Tek palet + tek motion dili tutarlı; sabit boyut dayatması yok
+- [ ] `docs/rosso-design-system.md` + `local/design-rules.md` yeni kararlarla güncel
+- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95 (tasarım sonrası regresyon yok)
+- [ ] reduced-motion'da tüm animasyonlar duruyor
+- [ ] 🙋 Final göz kontrolü: "premium + genç ruhlu + yenilikçi" hedefi karşılandı
+
+---
+
+## Loglama Kuralı (tüm fazlar için)
+
+> **Zorunlu (project rules §1):** Her görev/adım tamamlandığında yapılan iş **kısa ve net** şekilde `logs/YYYY-AA-GG.md` dosyasına eklenir (dosya o gün varsa sonuna eklenir, yoksa oluşturulur). Bu planda bir kutu işaretlendiğinde (`[x]`), aynı işin bir satırı `logs/`'a da düşmelidir — böylece "neyin ne zaman yapıldığı" hem planda (durum) hem log'da (kronoloji) izlenir.
+>
+> **Log satırı formatı (öneri):** `- [FAZ X.Y] <yapılan iş özeti> — <commit hash veya "manuel">`
+>
+> **Manuel (🙋) adımlar da loglanır:** "Railway env girildi", "Lighthouse /dashboard: perf 93 / a11y 97", "landing dark mode göz kontrolü OK" gibi. Agent kendi yaptığını loglar; senin manuel adımların için agent sana hatırlatır veya sen eklersin.
+
+---
+
+## Hızlı Eylem Önceliği (önerilen sıra)
+
+1. **FAZ A** (🤖 ağırlıklı, hemen başlanabilir) — connect route'ları + socket.io kaldır + lint temizliği.
+2. **FAZ B** (🤝) — migration teyidi (agent+MCP onayın) → worker deploy (sen).
+3. **FAZ G.1** (🤖) — stale job guard (FAZ B hemen ardından; production'da sessiz kuyruk tıkanıklığını önler).
+4. **FAZ C** (🤝) — runtime güvenlik/advisor/CI/Lighthouse.
+5. **FAZ D** (🤝) — PR + merge `main`.
+6. **FAZ E** (🙋 paralel) — e-posta/ZIP/görsel/Apple manuel QA.
+7. **FAZ G.2–G.6** (🤝) — tracks lookup + worker dayanıklılık (G.2, Spotify API'ye bağlı; export gerçek veriyle doldukça önem kazanır).
+8. **FAZ H → I → J → K** (🤖 + 🙋 göz kontrolü) — tasarım yükseltme; bu sırada ilerlenir (token → bileşen → sayfa → cila). Diğer fazlara paralel yürütülebilir, ama kendi içinde sıralı.
+9. **FAZ F** — izlenir, ürün canlıdayken.
+
+> **En kısa "çalışır canlı" yolu:** FAZ A.1 + FAZ B (DB+worker) + FAZ G.1 (stale guard) + FAZ E.1 (e-posta) + FAZ E.2 (export). Diğerleri kaliteyi/güvenlik teyidini artırır ama temel akışı bloke etmez.
+>
+> **En yüksek "algı kaldıracı" tasarım yolu:** FAZ H (token) → FAZ I (paylaşılan bileşen) → FAZ J.1 (landing) — bu üçü tek başına tüm uygulamanın "premium + genç" algısını belirgin yükseltir; J.2–J.4 + K kalanı tamamlar.

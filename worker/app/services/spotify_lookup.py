@@ -109,60 +109,6 @@ def _get_access_token(client_id: str, client_secret: str, http_client: Any) -> s
         return None
 
 
-def search_track(
-    track_name: str,
-    artist_name: str,
-    client_id: str,
-    client_secret: str,
-    http_client: Any,
-) -> dict[str, Any] | None:
-    """Spotify Search API ile track ara; ilk sonucun metadata'sını döndür.
-
-    Dönüş: {"spotify_id": str, "isrc": str|None, "title": str,
-             "artists": list[str], "duration_ms": int|None, "album": str|None}
-    veya None (bulunamazsa / hata).
-    """
-    token = _get_access_token(client_id, client_secret, http_client)
-    if not token:
-        return None
-
-    query = f"track:{track_name[:60]} artist:{artist_name[:40]}"
-
-    def _do_search() -> Any:
-        resp = http_client.get(
-            "https://api.spotify.com/v1/search",
-            headers={"Authorization": f"Bearer {token}"},
-            params={"q": query, "type": "track", "limit": 1, "market": "US"},
-            timeout=10,
-        )
-        resp.raise_for_status()
-        return resp
-
-    try:
-        resp = _with_retry(_do_search)
-        if resp is None:
-            return None
-        items = resp.json().get("tracks", {}).get("items", [])
-        if not items:
-            return None
-
-        item = items[0]
-        isrc: str | None = (item.get("external_ids") or {}).get("isrc")
-        return {
-            "spotify_id": item["id"],
-            "isrc": isrc,
-            "title": item["name"],
-            "artists": [a["name"] for a in item.get("artists", [])],
-            "duration_ms": item.get("duration_ms"),
-            "album": (item.get("album") or {}).get("name"),
-        }
-    except SpotifyQuotaExhausted:
-        raise  # circuit-breaker sinyali — yukarı geçir, None'a çevirme
-    except Exception:  # noqa: BLE001
-        logger.warning("Spotify search başarısız: %r – %r", track_name, artist_name)
-        return None
-
-
 def upsert_track(track_data: dict[str, Any], supabase_client: Any) -> str | None:
     """tracks tablosuna kayıt ekle veya güncelle; satır ID'sini döndür.
 
@@ -191,18 +137,3 @@ def upsert_track(track_data: dict[str, Any], supabase_client: Any) -> str | None
     except Exception:  # noqa: BLE001
         logger.warning("Track upsert başarısız: spotify_id=%s", track_data.get("spotify_id"))
         return None
-
-
-def lookup_and_upsert(
-    raw_track_name: str,
-    raw_artist_name: str,
-    client_id: str,
-    client_secret: str,
-    http_client: Any,
-    supabase_client: Any,
-) -> str | None:
-    """Arama + upsert pipeline: track_id döndür, başarısızsa None."""
-    track_data = search_track(raw_track_name, raw_artist_name, client_id, client_secret, http_client)
-    if not track_data:
-        return None
-    return upsert_track(track_data, supabase_client)

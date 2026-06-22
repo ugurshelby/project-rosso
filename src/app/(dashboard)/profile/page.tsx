@@ -1,10 +1,14 @@
+import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
 import { getProfileData } from '@/lib/profile/queries'
 import { HeroCard } from '@/components/profile/HeroCard'
 import { FavoritesStrip } from '@/components/profile/FavoritesStrip'
-import { GenreSpectrum } from '@/components/profile/GenreSpectrum'
 import { ListeningSignature } from '@/components/profile/ListeningSignature'
 import { ShareProfileButton } from '@/components/profile/ShareProfileButton'
+
+const GenreSpectrum = dynamic(
+  () => import('@/components/profile/GenreSpectrum').then(m => ({ default: m.GenreSpectrum }))
+)
 
 export const metadata = {
   title: 'Profil — Rosso',

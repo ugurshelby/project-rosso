@@ -7,12 +7,18 @@ import {
   getPlatformBreakdown,
   type Period,
 } from '@/lib/analytics/engine'
+import dynamic from 'next/dynamic'
 import { PeriodSelector } from '@/components/recap/period-selector'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
-import { HourlyBarChart } from '@/components/charts/bar-chart'
-import { DonutChart } from '@/components/charts/donut-chart'
 import styles from './recap.module.css'
+
+const HourlyBarChart = dynamic(
+  () => import('@/components/charts/bar-chart').then(m => ({ default: m.HourlyBarChart }))
+)
+const DonutChart = dynamic(
+  () => import('@/components/charts/donut-chart').then(m => ({ default: m.DonutChart }))
+)
 
 interface RecapPageProps {
   searchParams: Promise<{ period?: string }>

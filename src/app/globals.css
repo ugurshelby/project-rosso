@@ -23,7 +23,7 @@ html.palette-v1 {
   --color-accent-hover:    #D97706;
   --color-accent-subtle:   #FEF3C7;
   --color-accent-muted:    rgba(245, 158, 11, 0.12);
-  --color-accent-fg:       #000000;   /* metin rengi accent zemin üzerinde */
+  --color-accent-fg:       #3D1F00;   /* metin rengi accent zemin üzerinde — WCAG AA: #3D1F00 on #F59E0B ~5.6:1 pass */
 
   /* ─── Light Mode — warm parchment ─── */
   --color-bg:              #ECEAE3;
@@ -79,30 +79,30 @@ html.palette-v1 .rosso-dark,
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE V2 — Corrected Green Butter
-   Light: deep butter bg + dark green accent
-   Dark: deep charcoal + green accent
+   PALETTE V2 — Green Butter (swapped: green bg + butter accent)
+   Light: deep green bg + butter yellow accent
+   Dark: deep charcoal + butter accent
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v2 {
-  --color-accent:          #013e37;
-  --color-accent-hover:    #025549;
-  --color-accent-subtle:   #d4f0ec;
-  --color-accent-muted:    rgba(1, 62, 55, 0.10);
-  --color-accent-fg:       #ffefb3;   /* sarı metin yeşil zemin üzerinde */
+  --color-accent:          #ffefb3;   /* butter sarı vurgu */
+  --color-accent-hover:    #ffe580;
+  --color-accent-subtle:   rgba(255, 239, 179, 0.20);
+  --color-accent-muted:    rgba(255, 239, 179, 0.12);
+  --color-accent-fg:       #013e37;   /* yeşil metin butter zemin üzerinde */
 
-  --color-bg:              #ffefb3;
-  --color-bg-elevated:     #fff8d6;
-  --color-bg-sunken:       #f5e48a;
-  --color-border:          #d4c97a;
-  --color-border-strong:   #b8ad5e;
+  --color-bg:              #013e37;   /* koyu yeşil zemin */
+  --color-bg-elevated:     #025549;
+  --color-bg-sunken:       #012e2a;
+  --color-border:          #024d43;
+  --color-border-strong:   #036b5d;
 
-  --color-text-primary:    #013e37;
-  --color-text-secondary:  #2a5a52;
-  --color-text-tertiary:   #4a7a70;
-  --color-text-inverse:    #ffefb3;
+  --color-text-primary:    #ffefb3;
+  --color-text-secondary:  #b8d4cf;
+  --color-text-tertiary:   #7aada6;
+  --color-text-inverse:    #013e37;
 
-  --color-nav-bg:          #fff8d6;
-  --color-nav-border:      #d4c97a;
+  --color-nav-bg:          #012e2a;
+  --color-nav-border:      #024d43;
 
   --color-success:         #16a34a;
   --color-warning:         #ca8a04;

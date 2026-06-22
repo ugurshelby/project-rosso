@@ -25,8 +25,6 @@
     "react-dom": "19.2.4",
     "recharts": "^3.8.1",
     "server-only": "^0.0.1",
-    "socket.io": "^4.8.3",
-    "socket.io-client": "^4.8.3",
     "styled-components": "^6.4.2",
     "zod": "^4.4.3"
   },

@@ -75,7 +75,7 @@ export function MonthlyPlaylistRule({ initialRule }: Props) {
             Aylık Top Playlist
           </h3>
           <p className="text-sm text-[var(--color-text-secondary)] mt-0.5">
-            Her ayın 1'i çalışır, bir önceki ayın en çok dinlenen şarkılarını listeler
+            Her ayın 1&apos;i çalışır, bir önceki ayın en çok dinlenen şarkılarını listeler
           </p>
         </div>
 

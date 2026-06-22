@@ -34,7 +34,7 @@ describe('GET /api/spotify/connect', () => {
     expect(res.status).toBe(401)
   })
 
-  it('redirects to spotify authorize URL when authenticated', async () => {
+  it('redirects to spotify authorize URL and sets state cookie when authenticated', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
     const req = new NextRequest('http://localhost/api/spotify/connect')
     const res = await GET(req)
@@ -43,6 +43,9 @@ describe('GET /api/spotify/connect', () => {
     expect(location).toContain('accounts.spotify.com/authorize')
     expect(location).toContain('test-client-id')
     expect(location).toContain('state=')
+    const cookie = res.cookies.get('spotify_oauth_state')
+    expect(cookie?.value).toBeDefined()
+    expect(cookie?.httpOnly).toBe(true)
   })
 
   it('returns 500 when SPOTIFY_CLIENT_ID missing', async () => {

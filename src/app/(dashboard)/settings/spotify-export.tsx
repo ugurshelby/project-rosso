@@ -3,8 +3,8 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCircle, Trash2, CalendarRange } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ProgressRing } from '@/components/export/progress-ring'
-import { useExportProgress, progressPercent } from '@/lib/export/use-export-progress'
+import { MatrixLoader } from '@/components/export/matrix-loader'
+import { useExportProgress } from '@/lib/export/use-export-progress'
 import { useToast } from '@/components/ui/toast'
 import { createClient } from '@/lib/supabase/client'
 import type { ExportJobState } from '@/lib/export/use-export-progress'
@@ -118,20 +118,24 @@ function PastJobRow({
   )
 }
 
-// ── Processing Progress View ──────────────────────────────────────────────────
-function ProcessingView({ job, percent }: { job: ExportJobState | null; percent: number }) {
+// ── Processing View ───────────────────────────────────────────────────────────
+// İşleme süresi öngörülemez (Spotify lookup + büyük ZIP) — yanıltıcı yüzde yerine
+// dürüst bir bekleme deneyimi: Matrix animasyonu + "analiz ediliyor" mesajı.
+function ProcessingView({ job }: { job: ExportJobState | null }) {
   const period = formatPeriod(job?.period_start, job?.period_end)
+  const queued = job?.status === 'queued'
   return (
     <div className={styles.statusBox}>
-      <ProgressRing
-        percent={percent}
-        caption={
-          job?.total_events
-            ? `${(job.processed_events ?? 0).toLocaleString('tr-TR')} / ${job.total_events.toLocaleString('tr-TR')}`
-            : 'Hazırlanıyor…'
-        }
-      />
+      <MatrixLoader />
       <div className={styles.processingInfo}>
+        <span className={styles.processingHeadline}>
+          {queued ? 'Sıraya alındı' : 'Verilerin analiz ediliyor'}
+        </span>
+        <span className={styles.processingMessage}>
+          {queued
+            ? 'Yüklemen alındı, işleme birazdan başlayacak.'
+            : 'Bu işlem biraz sürebilir — tamamlandığında burada göreceksin. Sayfadan ayrılabilirsin.'}
+        </span>
         {job?.file_name && (
           <span className={styles.processingFileName}>
             <FileArchive size={13} aria-hidden />
@@ -144,7 +148,6 @@ function ProcessingView({ job, percent }: { job: ExportJobState | null; percent:
             {period}
           </span>
         )}
-        <span className={styles.processing}>Dinleme geçmişin işleniyor…</span>
       </div>
     </div>
   )
@@ -303,7 +306,6 @@ export function SpotifyExport() {
   // İzlenen job ID: yeni yükleme öncelikli, yoksa DB'deki aktif
   const watchJobId = newJobId ?? activeJobId
   const liveJob = useExportProgress(watchJobId)
-  const percent = progressPercent(liveJob)
 
   // Sayfa açılınca DB'den tüm export_jobs'ları çek
   useEffect(() => {
@@ -499,7 +501,7 @@ export function SpotifyExport() {
   if (watchJobId && liveJob && (liveJob.status === 'queued' || liveJob.status === 'processing')) {
     return (
       <div>
-        <ProcessingView job={liveJob} percent={percent} />
+        <ProcessingView job={liveJob} />
         {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
       </div>
     )

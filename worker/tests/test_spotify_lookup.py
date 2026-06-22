@@ -47,10 +47,12 @@ def test_retry_after_over_cap_aborts_without_sleeping():
 
     Gerçek olay (2026-06-22): Spotify Retry-After=70771 (~19.6 saat) döndürdü,
     worker time.sleep(70771) ile saatlerce bloke oldu → tüm job asılı kaldı.
-    Doğru davranış: cap aşılırsa retry bırakılır (raise) → çağıran None alır →
-    track_id=None ile devam (project rules §2 servis izolasyonu, §3 event silinmez).
+    Doğru davranış: cap aşılırsa hiç sleep yapmadan SpotifyQuotaExhausted fırlatır
+    (circuit-breaker sinyali) → çağıran o job için lookup'ı bırakır
+    (project rules §2 servis izolasyonu, §3 event silinmez).
     """
     import httpx
+    from app.services.spotify_lookup import SpotifyQuotaExhausted
 
     mock_resp = MagicMock()
     mock_resp.status_code = 429
@@ -61,7 +63,7 @@ def test_retry_after_over_cap_aborts_without_sleeping():
     with patch("app.services.spotify_lookup._MAX_RETRIES", 3), \
          patch("app.services.spotify_lookup._RETRY_BASE_DELAY", 0.0), \
          patch("time.sleep") as mock_sleep:
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(SpotifyQuotaExhausted):
             _with_retry(fn)
 
     # Kritik: cap'i aşan Retry-After için HİÇ sleep yapılmamalı (saatlerce bloke yok)
@@ -223,3 +225,46 @@ def test_lookup_and_upsert_returns_none_when_search_fails():
          patch("time.sleep"):
         result = lookup_and_upsert("T", "A", "cid", "csecret", http, MagicMock())
     assert result is None
+
+
+# ─── Circuit breaker: kota tükenmesi sinyali ────────────────────────────────
+
+def test_lookup_raises_quota_exhausted_on_over_cap_429():
+    """Cap'i aşan 429 (kota tükendi) → SpotifyQuotaExhausted fırlat.
+
+    Çağıran (process_export) bunu yakalayıp circuit'i açar: o job boyunca
+    Spotify lookup'ı tamamen bırakır → binlerce boşuna istek + HTTP/2 çöküşü önlenir.
+    """
+    import httpx
+    from app.services.spotify_lookup import SpotifyQuotaExhausted
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 429
+    mock_resp.headers = {"Retry-After": "70771"}  # cap üstü → kota tükendi
+    err = httpx.HTTPStatusError("rate limited", request=MagicMock(), response=mock_resp)
+
+    http = MagicMock()
+    http.get.side_effect = err
+
+    import app.services.spotify_lookup as mod
+    mod._token_cache["access_token"] = "fake-token"
+    mod._token_cache["expires_at"] = 9999999999.0
+
+    with patch("app.services.spotify_lookup._MAX_RETRIES", 3), \
+         patch("app.services.spotify_lookup._RETRY_BASE_DELAY", 0.0), \
+         patch("time.sleep"):
+        with pytest.raises(SpotifyQuotaExhausted):
+            lookup_and_upsert("Track", "Artist", "cid", "csecret", http, MagicMock())
+
+
+def test_lookup_returns_none_on_normal_not_found():
+    """Sonuç yoksa (normal 'bulunamadı') None döner — quota exhausted DEĞİL."""
+    payload = {"tracks": {"items": []}}
+    http = _mock_http(payload)
+
+    import app.services.spotify_lookup as mod
+    mod._token_cache["access_token"] = "fake-token"
+    mod._token_cache["expires_at"] = 9999999999.0
+
+    result = lookup_and_upsert("Unknown", "Nobody", "cid", "csecret", http, MagicMock())
+    assert result is None  # exception YOK, sadece None

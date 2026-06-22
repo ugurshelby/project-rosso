@@ -24,6 +24,15 @@ _RETRY_BASE_DELAY = float(_os.environ.get("SPOTIFY_LOOKUP_RETRY_BASE_DELAY", "1.
 _MAX_RETRY_AFTER = float(_os.environ.get("SPOTIFY_LOOKUP_MAX_RETRY_AFTER", "60.0"))
 
 
+class SpotifyQuotaExhausted(Exception):
+    """Spotify kotası tükendi (cap'i aşan Retry-After ile 429).
+
+    Bu, normal "track bulunamadı" (None) durumundan ayrıdır. Çağıran (process_export)
+    bunu yakalayıp circuit breaker açar: o job boyunca Spotify lookup'ı tamamen bırakır,
+    böylece binlerce boşuna istek + HTTP/2 bağlantı çöküşü (last_stream_id) önlenir.
+    """
+
+
 def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
     """Exponential backoff retry (429 + 5xx için). Diğer hataları hemen re-raise eder."""
     import httpx
@@ -36,12 +45,15 @@ def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
             if status == 429:
                 retry_after = float(exc.response.headers.get("Retry-After", delay))
                 if retry_after > _MAX_RETRY_AFTER:
-                    # Absürt bekleme talebi → tüm job'u kilitlememek için retry'dan vazgeç.
+                    # Absürt bekleme talebi = kota tükendi. Tüm job'u kilitlememek için
+                    # retry'dan vazgeç ve circuit-breaker sinyali fırlat (çağıran lookup'ı bırakır).
                     logger.warning(
-                        "Spotify 429 Retry-After=%ss cap'i (%ss) aşıyor — retry bırakıldı, track atlanıyor",
+                        "Spotify 429 Retry-After=%ss cap'i (%ss) aşıyor — kota tükendi, lookup bırakılıyor",
                         retry_after, _MAX_RETRY_AFTER,
                     )
-                    raise
+                    raise SpotifyQuotaExhausted(
+                        f"Retry-After={retry_after}s > cap={_MAX_RETRY_AFTER}s"
+                    ) from exc
                 logger.warning("Spotify 429 rate-limit, %ss bekleniyor (deneme %d)", retry_after, attempt)
                 time.sleep(retry_after)
             elif status >= 500:
@@ -144,6 +156,8 @@ def search_track(
             "duration_ms": item.get("duration_ms"),
             "album": (item.get("album") or {}).get("name"),
         }
+    except SpotifyQuotaExhausted:
+        raise  # circuit-breaker sinyali — yukarı geçir, None'a çevirme
     except Exception:  # noqa: BLE001
         logger.warning("Spotify search başarısız: %r – %r", track_name, artist_name)
         return None

@@ -208,7 +208,10 @@ def process_export(message: dict[str, Any]) -> None:
 
     import os as _os
     import httpx
-    from app.services.spotify_lookup import lookup_and_upsert as _spotify_lookup
+    from app.services.spotify_lookup import (
+        lookup_and_upsert as _spotify_lookup,
+        SpotifyQuotaExhausted,
+    )
 
     stale_timeout_min = int(_os.environ.get("STALE_JOB_TIMEOUT_MIN", "15"))
 
@@ -237,6 +240,11 @@ def process_export(message: dict[str, Any]) -> None:
     # Job içi lookup cache: (track_name, artist) → track_id veya None
     # Aynı kombinasyonu tekrar API'ye sormayı önler (rate limit koruması)
     _lookup_cache: dict[tuple[str, str], str | None] = {}
+
+    # Circuit breaker: Spotify kotası bir kez tükendiğinde (cap'i aşan 429),
+    # bu job boyunca lookup'ı tamamen bırak. Aksi halde kalan binlerce track için
+    # boşuna istek atılır → HTTP/2 bağlantı çöküşü (last_stream_id) + log spam.
+    _spotify_circuit_open = False
 
     try:
         # ZIP'i Storage'dan indir
@@ -319,26 +327,42 @@ def process_export(message: dict[str, Any]) -> None:
                 if result.track_id:
                     row["track_id"] = result.track_id
                     matched += 1
-                elif _spotify_enabled and row.get("raw_track_name") and row.get("raw_artist_name"):
+                elif (
+                    _spotify_enabled
+                    and not _spotify_circuit_open  # kota tükendiyse lookup'a hiç gitme
+                    and row.get("raw_track_name")
+                    and row.get("raw_artist_name")
+                ):
                     cache_key = (row["raw_track_name"], row.get("raw_artist_name", ""))
                     if cache_key in _lookup_cache:
                         # Daha önce bu kombinasyon için arama yapıldı — cache'den al
                         track_id = _lookup_cache[cache_key]
                     else:
                         # Yerel catalog'da yok → Spotify API'ye git (ilk kez)
-                        track_id = _spotify_lookup(
-                            row["raw_track_name"],
-                            row["raw_artist_name"],
-                            settings.spotify_client_id,
-                            settings.spotify_client_secret,
-                            _http,
-                            client,
-                        )
-                        _lookup_cache[cache_key] = track_id
-                        if track_id:
-                            # Yeni eklenen track için repo cache'i sıfırla
-                            repo._spotify_cache.clear()
-                            repo._isrc_cache.clear()
+                        try:
+                            track_id = _spotify_lookup(
+                                row["raw_track_name"],
+                                row["raw_artist_name"],
+                                settings.spotify_client_id,
+                                settings.spotify_client_secret,
+                                _http,
+                                client,
+                            )
+                        except SpotifyQuotaExhausted:
+                            # Kota tükendi → circuit'i aç, bu ve sonraki tüm track'ler
+                            # track_id=None. Job çökmez, devam eder (project rules §2/§3).
+                            _spotify_circuit_open = True
+                            logger.warning(
+                                "Spotify kotası tükendi — circuit açıldı, "
+                                "kalan track'ler için lookup atlanıyor (job=%s)", job_id,
+                            )
+                            track_id = None
+                        else:
+                            _lookup_cache[cache_key] = track_id
+                            if track_id:
+                                # Yeni eklenen track için repo cache'i sıfırla
+                                repo._spotify_cache.clear()
+                                repo._isrc_cache.clear()
                     row["track_id"] = track_id
                     if track_id:
                         matched += 1

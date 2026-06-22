@@ -244,13 +244,27 @@
   font-family: var(--font-geist-mono), monospace;
 }
 
-/* Processing info (file name + period during processing) */
+/* Processing info (headline + message + file name + period during processing) */
 .processingInfo {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  margin-top: var(--space-2);
+  margin-top: var(--space-4);
+  text-align: center;
+  max-width: 32rem;
+}
+.processingHeadline {
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+.processingMessage {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
 }
 .processingFileName {
   display: flex;

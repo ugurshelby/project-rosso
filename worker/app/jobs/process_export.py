@@ -208,10 +208,9 @@ def process_export(message: dict[str, Any]) -> None:
 
     import os as _os
     import httpx
-    from app.services.spotify_lookup import (
-        lookup_and_upsert as _spotify_lookup,
-        SpotifyQuotaExhausted,
-    )
+    from app.services.spotify_batch import get_tracks_by_ids
+    from app.services.spotify_lookup import upsert_track
+    from app.matching.matcher import _spotify_id_from_uri
 
     stale_timeout_min = int(_os.environ.get("STALE_JOB_TIMEOUT_MIN", "15"))
 
@@ -237,15 +236,6 @@ def process_export(message: dict[str, Any]) -> None:
             "SPOTIFY_CLIENT_ID/SECRET yapılandırılmamış — "
             "lookup yapılamaz, bilinmeyen track'ler track_id=None kalır"
         )
-    # Job içi lookup cache: (track_name, artist) → track_id veya None
-    # Aynı kombinasyonu tekrar API'ye sormayı önler (rate limit koruması)
-    _lookup_cache: dict[tuple[str, str], str | None] = {}
-
-    # Circuit breaker: Spotify kotası bir kez tükendiğinde (cap'i aşan 429),
-    # bu job boyunca lookup'ı tamamen bırak. Aksi halde kalan binlerce track için
-    # boşuna istek atılır → HTTP/2 bağlantı çöküşü (last_stream_id) + log spam.
-    _spotify_circuit_open = False
-
     try:
         # ZIP'i Storage'dan indir
         blob = client.storage.from_(settings.export_bucket).download(path)
@@ -313,7 +303,8 @@ def process_export(message: dict[str, Any]) -> None:
             return
 
         for batch in chunked(rows, settings.batch_size):
-            # Kısmi eşleştirme (G.2): önce yerel catalog, bulamazsa Spotify lookup
+            # Yalnızca yerel katalog eşleştirmesi. Spotify eşleştirmesi artık
+            # job sonunda batch /tracks?ids= + backfill ile yapılır (per-track /search yok).
             for row in batch:
                 result = match_track(
                     {
@@ -323,52 +314,9 @@ def process_export(message: dict[str, Any]) -> None:
                     },
                     repo,
                 )
-
+                row["track_id"] = result.track_id if result.track_id else None
                 if result.track_id:
-                    row["track_id"] = result.track_id
                     matched += 1
-                elif (
-                    _spotify_enabled
-                    and not _spotify_circuit_open  # kota tükendiyse lookup'a hiç gitme
-                    and row.get("raw_track_name")
-                    and row.get("raw_artist_name")
-                ):
-                    cache_key = (row["raw_track_name"], row.get("raw_artist_name", ""))
-                    if cache_key in _lookup_cache:
-                        # Daha önce bu kombinasyon için arama yapıldı — cache'den al
-                        track_id = _lookup_cache[cache_key]
-                    else:
-                        # Yerel catalog'da yok → Spotify API'ye git (ilk kez)
-                        try:
-                            track_id = _spotify_lookup(
-                                row["raw_track_name"],
-                                row["raw_artist_name"],
-                                settings.spotify_client_id,
-                                settings.spotify_client_secret,
-                                _http,
-                                client,
-                            )
-                        except SpotifyQuotaExhausted:
-                            # Kota tükendi → circuit'i aç, bu ve sonraki tüm track'ler
-                            # track_id=None. Job çökmez, devam eder (project rules §2/§3).
-                            _spotify_circuit_open = True
-                            logger.warning(
-                                "Spotify kotası tükendi — circuit açıldı, "
-                                "kalan track'ler için lookup atlanıyor (job=%s)", job_id,
-                            )
-                            track_id = None
-                        else:
-                            _lookup_cache[cache_key] = track_id
-                            if track_id:
-                                # Yeni eklenen track için repo cache'i sıfırla
-                                repo._spotify_cache.clear()
-                                repo._isrc_cache.clear()
-                    row["track_id"] = track_id
-                    if track_id:
-                        matched += 1
-                else:
-                    row["track_id"] = None
-
                 if row.get("skipped"):
                     skipped += 1
 
@@ -399,6 +347,39 @@ def process_export(message: dict[str, Any]) -> None:
                     processed, total, matched, errors,
                 )
 
+        # ── Spotify batch enrichment: URI'lerden eşsiz ID → /tracks?ids= ──────────
+        # %99.8 event spotify_track_uri taşır → /search yerine batch (~30 istek).
+        if _spotify_enabled:
+            unique_ids: list[str] = []
+            seen: set[str] = set()
+            for r in rows:
+                sid = _spotify_id_from_uri(r.get("spotify_track_uri"))
+                if sid and sid not in seen:
+                    seen.add(sid)
+                    unique_ids.append(sid)
+
+            if unique_ids:
+                logger.info("Spotify batch: %d eşsiz track çekiliyor", len(unique_ids))
+                fetched = get_tracks_by_ids(
+                    unique_ids,
+                    settings.spotify_client_id,
+                    settings.spotify_client_secret,
+                    _http,
+                )
+                for meta in fetched.values():
+                    upsert_track(meta, client)
+
+                # Set-based backfill: play_events.track_id'leri yeni track'lere bağla
+                try:
+                    res = client.rpc(
+                        "backfill_play_events_track_ids", {"p_user_id": user_id}
+                    ).execute()
+                    backfilled = res.data if isinstance(res.data, int) else 0
+                    matched += backfilled or 0
+                    logger.info("Backfill: %s event track'e bağlandı", backfilled)
+                except Exception:  # noqa: BLE001
+                    logger.warning("Backfill RPC başarısız (job=%s)", job_id)
+
         # İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)
         _cleanup_storage(client, settings.export_bucket, path)
 
@@ -406,6 +387,7 @@ def process_export(message: dict[str, Any]) -> None:
             "status": "completed",
             "completed_at": datetime.now(timezone.utc).isoformat(),
             "total_events": total_in_zip,
+            "matched_events": matched,  # batch backfill sonrası nihai eşleşme sayısı
             "skipped_events": skipped + skipped_old,
         }
         if _period_start:

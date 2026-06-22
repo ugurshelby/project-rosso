@@ -134,7 +134,7 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 
 ### Görev C.1 — Güvenlik header'ları canlı doğrulama (🙋 MANUEL)
 
-- [ ] **Adım 1 (🙋 MANUEL):** Preview/prod deploy sonrası `curl -I https://<domain>` ile yanıt header'larını kontrol et: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`. Hepsi mevcut olmalı (`next.config.ts`'te tanımlı).
+- [x] **Adım 1 (🙋 MANUEL):** Preview/prod deploy sonrası `curl -I https://<domain>` ile yanıt header'larını kontrol et: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`. Hepsi mevcut olmalı (`next.config.ts`'te tanımlı). ✅ 2026-06-22 `project-rosso.vercel.app` üzerinde doğrulandı — tüm header'lar mevcut.
 - [ ] **Adım 2 (🤖 AGENT):** CSP bir şeyi kırıyorsa (örn. Supabase Realtime ws bağlantısı, Recharts inline style) `next.config.ts` CSP direktiflerini düzelt; commit et.
 
 ### Görev C.2 — Supabase advisor taraması (🤖 AGENT)

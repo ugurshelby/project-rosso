@@ -9,7 +9,6 @@ import {
   Hanken_Grotesk,
   JetBrains_Mono,
 } from 'next/font/google'
-import { ThemeProvider } from '@/components/theme/theme-provider'
 import { PaletteProvider } from '@/components/theme/palette-provider'
 import { StyledRegistry } from '@/lib/styled-registry'
 import './globals.css'
@@ -87,9 +86,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <StyledRegistry>
-          <ThemeProvider>
-            <PaletteProvider>{children}</PaletteProvider>
-          </ThemeProvider>
+          <PaletteProvider>{children}</PaletteProvider>
         </StyledRegistry>
       </body>
     </html>

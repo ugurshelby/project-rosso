@@ -32,10 +32,6 @@
   background: var(--color-bg);
 }
 
-/* Dark modda sol panel daha dramatik — OLED siyah zemin */
-:global(.rosso-dark) .leftPanel {
-  background: var(--color-nav-bg);
-}
 
 @media (min-width: 1024px) {
   .leftPanel {

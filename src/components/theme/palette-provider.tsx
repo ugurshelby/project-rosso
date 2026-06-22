@@ -61,11 +61,11 @@ export function usePalette() {
 
 export const PALETTE_META: Record<Palette, { label: string; description: string; bg: string; accent: string; text: string }> = {
   'palette-v1': {
-    label: 'Amber / Dark',
+    label: 'Amber Dark',
     description: 'OLED siyah zemin, amber vurgu. Orijinal Rosso.',
-    bg: '#ECEAE3',
+    bg: '#0A0A0A',
     accent: '#F59E0B',
-    text: '#18160F',
+    text: '#FAFAF8',
   },
   'palette-v2': {
     label: 'Green Butter',
@@ -75,10 +75,10 @@ export const PALETTE_META: Record<Palette, { label: string; description: string;
     text: '#ffefb3',
   },
   'palette-v3': {
-    label: 'Vanilla Cola',
-    description: 'Kremsi beyaz zemin, kiraz kola kırmızısı vurgu.',
-    bg: '#FAF6F0',
-    accent: '#C41E3A',
-    text: '#1C1917',
+    label: 'Cherry Cola',
+    description: 'Koyu kiraz zemin, vanilla vurgu.',
+    bg: '#1A0008',
+    accent: '#FAF0E6',
+    text: '#FAF0E6',
   },
 }

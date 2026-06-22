@@ -40,8 +40,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Login sayfasına giden auth kullanıcıyı dashboard'a yönlendir
-  if (user && request.nextUrl.pathname === '/login') {
+  // Login/register sayfalarına giden auth kullanıcıyı dashboard'a yönlendir
+  const AUTH_ONLY_PATHS = ['/login', '/register']
+  if (user && AUTH_ONLY_PATHS.includes(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

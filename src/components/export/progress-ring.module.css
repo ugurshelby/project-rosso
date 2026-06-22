@@ -1,0 +1,56 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.svg {
+  display: block;
+}
+
+.track {
+  stroke: var(--color-border);
+}
+
+.progress {
+  stroke: var(--color-accent);
+  transition: stroke-dashoffset var(--duration-slower) var(--ease-out),
+    stroke var(--duration-slower) ease;
+}
+
+/* %100 — yeşile geçiş (zirve anı, design.md §8) */
+.progressDone {
+  stroke: var(--color-success);
+  transition: stroke-dashoffset var(--duration-slower) var(--ease-out),
+    stroke var(--duration-slower) ease;
+}
+
+.center {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.percent {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+}
+
+.caption {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  max-width: 100px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress,
+  .progressDone {
+    transition: none;
+  }
+}

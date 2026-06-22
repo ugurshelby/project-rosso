@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
+import { ErrorCard } from '@/components/design/error-card'
+import { WaveInput } from '@/components/design/wave-input'
 import styles from '../auth.module.css'
 
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  // Open redirect koruması: yalnızca aynı-origin göreli yol
   const next = safeNextPath(searchParams.get('next'))
 
   const [email, setEmail] = useState('')
@@ -23,6 +24,19 @@ export function LoginForm() {
     setError(null)
     setLoading(true)
 
+    // Sunucu-taraflı brute-force koruması: denemeyi kaydet, limit aşıldıysa bloke.
+    const guard = await fetch('/api/auth/login-guard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, action: 'check' }),
+    }).catch(() => null)
+
+    if (guard?.status === 429) {
+      setError('Çok fazla başarısız deneme. Birkaç dakika sonra tekrar dene.')
+      setLoading(false)
+      return
+    }
+
     const supabase = createClient()
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
@@ -30,60 +44,59 @@ export function LoginForm() {
     })
 
     if (signInError) {
-      // design.md: hata mesajı özür dilemez, ne yapılacağını söyler
       setError('E-posta veya şifre hatalı — tekrar dene.')
       setLoading(false)
       return
     }
 
-    // Başarı: middleware oturumu görür; hedefe git
+    // Başarılı giriş — başarısız-deneme sayacını temizle.
+    void fetch('/api/auth/login-guard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, action: 'success' }),
+    }).catch(() => null)
+
     router.replace(next)
     router.refresh()
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
+    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Giriş formu">
       <div className={styles.brand}>
         <span className={styles.title}>Tekrar hoş geldin</span>
         <span className={styles.subtitle}>Müzik arşivine giriş yap</span>
       </div>
 
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="email">
-          E-posta
-        </label>
-        <input
-          id="email"
-          className={styles.input}
-          type="email"
-          autoComplete="email"
-          required
+        <WaveInput
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="sen@ornek.com"
+          onChange={setEmail}
+          label="E-posta"
+          name="email"
+          type="email"
+          required
         />
       </div>
 
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="password">
-          Şifre
-        </label>
-        <input
-          id="password"
-          className={styles.input}
-          type="password"
-          autoComplete="current-password"
-          required
+        <WaveInput
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
+          onChange={setPassword}
+          label="Şifre"
+          name="password"
+          type="password"
+          required
         />
       </div>
 
       {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
+        <div role="alert">
+          <ErrorCard
+            message="Giriş başarısız"
+            description={error}
+            onDismiss={() => setError(null)}
+          />
+        </div>
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>

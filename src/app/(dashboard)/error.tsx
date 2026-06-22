@@ -12,8 +12,18 @@ export default function DashboardError({
   reset: () => void
 }) {
   useEffect(() => {
-    // Faz 8'de structured logger'a bağlanacak (PII redaction'lı).
-    console.error(error)
+    // Structured logger'a ilet (PII redaction sunucu tarafında uygulanır).
+    void fetch('/api/log/client-error', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        message: error.message,
+        digest: error.digest,
+        path: typeof window !== 'undefined' ? window.location.pathname : undefined,
+      }),
+    }).catch(() => {
+      // Log iletimi başarısız olursa kullanıcı akışı etkilenmez.
+    })
   }, [error])
 
   return (

@@ -1,27 +1,28 @@
 @import "tailwindcss";
 
 /*
-  Rosso Design Token Sistemi — tam set.
-  Kaynak: docs/design.md §2-§7. Anayasa: docs/design-rules.md.
+  Rosso Design Token Sistemi — editorial dark-first
+  Referans: Google AI Studio design (dark OLED + amber accent)
+  Light mode: çok ısıtılmış krem/parşömen — göz yorgunluğunu önler, #FFFFFF yasak
 */
 :root {
-  /* ─── Amber Accent (design.md §2) ─── */
+  /* ─── Amber Accent ─── */
   --color-accent:          #F59E0B;
   --color-accent-hover:    #D97706;
   --color-accent-subtle:   #FEF3C7;
   --color-accent-muted:    rgba(245, 158, 11, 0.12);
 
-  /* ─── Light Mode ─── */
-  --color-bg:              #FAFAFA;
-  --color-bg-elevated:     #FFFFFF;
-  --color-bg-sunken:       #F4F4F5;
-  --color-border:          #E4E4E7;
-  --color-border-strong:   #D4D4D8;
+  /* ─── Light Mode — warm parchment (göz yorgunluğu: saf beyaz yasak) ─── */
+  --color-bg:              #ECEAE3;   /* koyu parşömen — göz stresi yok */
+  --color-bg-elevated:     #F5F2EB;   /* kart yüzeyi */
+  --color-bg-sunken:       #E2DED6;   /* input, inset */
+  --color-border:          #CFC9BF;
+  --color-border-strong:   #B8B0A3;
 
-  --color-text-primary:    #18181B;
-  --color-text-secondary:  #71717A;
-  --color-text-tertiary:   #A1A1AA;
-  --color-text-inverse:    #FFFFFF;
+  --color-text-primary:    #18160F;   /* neredeyse siyah, warm toned */
+  --color-text-secondary:  #524D44;
+  --color-text-tertiary:   #6E6860;   /* WCAG AA 5.2:1 on #ECEAE3 */
+  --color-text-inverse:    #F7F5F0;
 
   /* ─── Semantik ─── */
   --color-success:         #10B981;
@@ -34,7 +35,7 @@
   --color-apple:           #FC3C44;
   --color-yt-music:        #FF0000;
 
-  /* ─── Type Scale (design.md §3) ─── */
+  /* ─── Type Scale ─── */
   --text-xs:    0.75rem;
   --text-sm:    0.875rem;
   --text-base:  1rem;
@@ -58,7 +59,7 @@
   --tracking-normal: 0;
   --tracking-wide:   0.05em;
 
-  /* ─── Spacing — 4px grid (design.md §4) ─── */
+  /* ─── Spacing — 4px grid ─── */
   --space-1:   0.25rem;
   --space-2:   0.5rem;
   --space-3:   0.75rem;
@@ -86,7 +87,7 @@
   --container-xl:  1280px;
   --container-max: 1440px;
 
-  /* ─── Motion (design.md §7) ─── */
+  /* ─── Motion ─── */
   --duration-fast:   100ms;
   --duration-base:   150ms;
   --duration-slow:   250ms;
@@ -96,23 +97,22 @@
   --ease-in:      cubic-bezier(0.4, 0, 1, 1);
   --ease-out:     cubic-bezier(0, 0, 0.2, 1);
 
-  /* Tailwind tema köprüsü */
   --background: var(--color-bg);
   --foreground: var(--color-text-primary);
 }
 
-/* ─── Dark Mode token override'ları (design.md §2) ─── */
+/* ─── Dark Mode — editorial OLED black (referans: Google AI Studio) ─── */
 .rosso-dark {
-  --color-bg:              #09090B;
-  --color-bg-elevated:     #18181B;
-  --color-bg-sunken:       #27272A;
-  --color-border:          #27272A;
-  --color-border-strong:   #3F3F46;
+  --color-bg:              #0A0A0A;   /* true OLED black */
+  --color-bg-elevated:     #111110;   /* kart yüzeyi */
+  --color-bg-sunken:       #1A1A18;   /* input, inset */
+  --color-border:          #242420;
+  --color-border-strong:   #333330;
 
-  --color-text-primary:    #FAFAFA;
-  --color-text-secondary:  #A1A1AA;
-  --color-text-tertiary:   #71717A;
-  --color-text-inverse:    #18181B;
+  --color-text-primary:    #FAFAF8;
+  --color-text-secondary:  #A0998E;
+  --color-text-tertiary:   #6B6560;
+  --color-text-inverse:    #111110;
 
   --color-accent-subtle:   rgba(245, 158, 11, 0.15);
 
@@ -125,15 +125,63 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Profil HeroCard tipografi üçlüsü (Faz 8 öncesi) — Tailwind: font-display / font-grotesk */
+  --font-display: var(--font-display);
+  --font-grotesk: var(--font-body);
 }
 
 body {
   background: var(--color-bg);
   color: var(--color-text-primary);
   font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Erişilebilirlik — reduced motion (design.md §7, design-rules §4) */
+/* Noise texture — premium tactile feel (referans: AI Studio index.css) */
+.bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 150px;
+}
+
+/* ── Living Avatar (Profil HeroCard) animasyonları ───────────────────────── */
+@keyframes blobA {
+  0%, 100% { transform: translate(-12%, -8%) scale(1); }
+  50%      { transform: translate(10%, 6%) scale(1.18); }
+}
+@keyframes blobB {
+  0%, 100% { transform: translate(8%, 10%) scale(1.1); }
+  50%      { transform: translate(-10%, -6%) scale(0.9); }
+}
+@keyframes blobC {
+  0%, 100% { transform: translate(6%, -10%) scale(0.95); }
+  50%      { transform: translate(-8%, 8%) scale(1.2); }
+}
+@keyframes orbSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50%      { opacity: 0.9; transform: scale(1.06); }
+}
+@keyframes dotPulse {
+  0%, 100% { opacity: 0.4; }
+  50%      { opacity: 1; }
+}
+@keyframes memDrift1 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50%      { transform: translate(14px, -18px) rotate(22deg); }
+}
+@keyframes memDrift2 {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50%      { transform: translate(-16px, 12px) rotate(-18deg); }
+}
+@keyframes barShimmer {
+  0%   { background-position: -150% 0; }
+  100% { background-position: 250% 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -141,7 +189,6 @@ body {
   }
 }
 
-/* Screen reader only (design.md §10) */
 .sr-only {
   position: absolute;
   width: 1px;

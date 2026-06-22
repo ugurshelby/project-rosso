@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# vendor / external repos
+/ytmusicapi-repository/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/

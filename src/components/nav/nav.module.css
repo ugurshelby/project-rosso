@@ -1,68 +1,112 @@
-/* Sidebar + bottom nav — design.md §4 layout */
+/* Sidebar + bottom nav — editorial dark-first design */
 
 /* ─── Sidebar (≥768px) ─── */
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 240px;
+  width: 220px;
   display: flex;
   flex-direction: column;
   padding: var(--space-6) var(--space-4);
   background: var(--color-bg-elevated);
   border-right: 1px solid var(--color-border);
+  z-index: 40;
 }
 
+/* Dark mode sidebar: true black */
+:global(.rosso-dark) .sidebar {
+  background: #0D0D0B;
+  border-right-color: #1C1C18;
+}
+
+/* ─── Logo / Brand ─── */
 .logo {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: var(--font-bold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-text-primary);
-  padding: 0 var(--space-2) var(--space-6);
+  padding: 0 var(--space-2) var(--space-8);
+  text-decoration: none;
 }
+
+.logoWordmark {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  font-family: var(--font-geist-mono), monospace;
+}
+
 .logoMark {
   color: var(--color-accent);
 }
 
+/* ─── Nav section label ─── */
+.navLabel {
+  font-size: 0.575rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  font-family: var(--font-geist-mono), monospace;
+}
+
+/* ─── Nav ─── */
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .navItem {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
+  padding: 9px var(--space-3);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
   text-decoration: none;
-  transition: background var(--duration-base) ease, color var(--duration-base) ease;
+  transition: color var(--duration-base) ease, background var(--duration-base) ease;
+  position: relative;
+  letter-spacing: -0.01em;
 }
+
 .navItem:hover {
-  background: var(--color-bg-sunken);
   color: var(--color-text-primary);
+  background: var(--color-bg-sunken);
 }
+
 .navItem:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-/* Aktif item — amber (design.md §2: aktif nav item amber izinli) */
+/* Aktif: amber left bar indicator */
 .navItemActive {
-  color: var(--color-accent);
-  background: var(--color-accent-muted);
+  color: var(--color-text-primary);
+  font-weight: var(--font-semibold);
+}
+
+.navItemActive::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  background: var(--color-accent);
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
 }
 
 .spacer {
   flex: 1;
 }
 
+/* ─── Footer ─── */
 .footer {
   display: flex;
   align-items: center;
@@ -78,25 +122,31 @@
   gap: var(--space-2);
   min-width: 0;
 }
+
 .avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent-muted);
-  color: var(--color-accent-hover);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: var(--color-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
+  font-size: 0.65rem;
+  font-weight: var(--font-bold);
+  font-family: var(--font-geist-mono), monospace;
   flex-shrink: 0;
+  letter-spacing: 0;
 }
+
 .profileName {
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: -0.01em;
 }
 
 /* ─── Bottom nav (<768px) ─── */
@@ -111,34 +161,42 @@
   z-index: 40;
 }
 
+:global(.rosso-dark) .bottomNav {
+  background: #0D0D0B;
+  border-top-color: #1C1C18;
+}
+
 .bottomItem {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
   padding: var(--space-1) var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+  font-size: 0.625rem;
+  font-weight: var(--font-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
   text-decoration: none;
   min-width: 56px;
+  font-family: var(--font-geist-mono), monospace;
+  transition: color var(--duration-base) ease;
 }
+
 .bottomItem:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
   border-radius: var(--radius-sm);
 }
+
 .bottomItemActive {
   color: var(--color-accent);
 }
 
-/* Görünürlük: sidebar masaüstü, bottom-nav mobil */
+/* Görünürlük */
 @media (max-width: 767px) {
-  .sidebar {
-    display: none;
-  }
+  .sidebar { display: none; }
 }
 @media (min-width: 768px) {
-  .bottomNav {
-    display: none;
-  }
+  .bottomNav { display: none; }
 }

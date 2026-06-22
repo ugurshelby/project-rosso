@@ -1,5 +1,6 @@
 import { MarketingNav } from '@/components/marketing/marketing-nav'
 import { MarketingFooter } from '@/components/marketing/marketing-footer'
+import { CookiesBanner } from '@/components/marketing/cookies-banner'
 import styles from './marketing.module.css'
 
 export default function MarketingLayout({
@@ -12,6 +13,7 @@ export default function MarketingLayout({
       <MarketingNav />
       {children}
       <MarketingFooter />
+      <CookiesBanner />
     </div>
   )
 }

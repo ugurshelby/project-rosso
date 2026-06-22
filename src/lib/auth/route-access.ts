@@ -9,6 +9,7 @@ export const PROTECTED_PATHS = [
   '/playlists',
   '/migrate',
   '/settings',
+  '/profile',
 ] as const
 
 /** Verilen path korumalı bir alt-ağaca mı düşüyor? */

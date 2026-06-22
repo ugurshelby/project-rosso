@@ -1,0 +1,71 @@
+"""YT Music FastAPI router — TS tarafından HTTP ile çağrılır."""
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from app.services import ytmusic as yt_svc
+
+router = APIRouter(prefix="/yt", tags=["ytmusic"])
+
+
+class OAuthBody(BaseModel):
+    oauth_token: dict[str, Any]
+
+
+class SearchBody(BaseModel):
+    oauth_token: dict[str, Any]
+    title: str
+    artist: str
+    duration_ms: int | None = None
+
+
+class PlaylistCreateBody(BaseModel):
+    oauth_token: dict[str, Any]
+    title: str
+    description: str = ""
+
+
+class PlaylistItemsBody(BaseModel):
+    oauth_token: dict[str, Any]
+    playlist_id: str
+    video_ids: list[str]
+
+
+class PlaylistTracksBody(BaseModel):
+    oauth_token: dict[str, Any]
+    playlist_id: str
+
+
+@router.post("/playlists")
+def list_playlists(body: OAuthBody) -> dict[str, Any]:
+    data = yt_svc.get_playlists(body.oauth_token)
+    return {"data": data}
+
+
+@router.post("/search")
+def search_song(body: SearchBody) -> dict[str, Any]:
+    result = yt_svc.search_song(
+        body.oauth_token, body.title, body.artist, body.duration_ms
+    )
+    return {"data": result}
+
+
+@router.post("/playlists/create")
+def create_playlist(body: PlaylistCreateBody) -> dict[str, Any]:
+    playlist_id = yt_svc.create_playlist(body.oauth_token, body.title, body.description)
+    return {"playlistId": playlist_id}
+
+
+@router.post("/playlists/add-items")
+def add_items(body: PlaylistItemsBody) -> dict[str, Any]:
+    success = yt_svc.add_playlist_items(body.oauth_token, body.playlist_id, body.video_ids)
+    return {"success": success}
+
+
+@router.post("/playlists/tracks")
+def get_tracks(body: PlaylistTracksBody) -> dict[str, Any]:
+    tracks = yt_svc.get_all_playlist_tracks(body.oauth_token, body.playlist_id)
+    return {"data": tracks}

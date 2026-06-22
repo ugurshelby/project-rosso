@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Disc3 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { NAV_ITEMS } from './nav-config'
@@ -18,9 +17,8 @@ export function Sidebar({ displayName }: { displayName: string }) {
 
   return (
     <aside className={styles.sidebar}>
-      <Link href="/dashboard" className={styles.logo}>
-        <Disc3 className={styles.logoMark} size={24} aria-hidden />
-        Rosso
+      <Link href="/dashboard" className={styles.logo} aria-label="Rosso — Ana sayfa">
+        <span className={styles.logoWordmark}>Rosso</span>
       </Link>
 
       <nav className={styles.nav} aria-label="Ana menü">
@@ -33,7 +31,7 @@ export function Sidebar({ displayName }: { displayName: string }) {
               className={cn(styles.navItem, active && styles.navItemActive)}
               aria-current={active ? 'page' : undefined}
             >
-              <Icon size={20} aria-hidden />
+              <Icon size={17} aria-hidden />
               {label}
             </Link>
           )
@@ -43,12 +41,16 @@ export function Sidebar({ displayName }: { displayName: string }) {
       <div className={styles.spacer} />
 
       <div className={styles.footer}>
-        <div className={styles.profile}>
+        <Link
+          href="/profile"
+          className={cn(styles.profile, isActive(pathname, '/profile') && styles.navItemActive)}
+          aria-current={isActive(pathname, '/profile') ? 'page' : undefined}
+        >
           <span className={styles.avatar} aria-hidden>
             {initial}
           </span>
           <span className={styles.profileName}>{displayName}</span>
-        </div>
+        </Link>
         <ThemeToggle />
       </div>
     </aside>

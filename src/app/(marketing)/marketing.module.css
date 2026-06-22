@@ -214,15 +214,15 @@
 .heroAccent {
   background: linear-gradient(
     160deg,
-    #FBBF24 0%,
-    #F59E0B 35%,
-    #FDE68A 60%,
-    #D97706 100%
+    var(--color-accent) 0%,
+    var(--color-accent-hover) 35%,
+    var(--color-accent-subtle) 60%,
+    var(--color-accent-hover) 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  filter: drop-shadow(0 0 48px rgba(245,158,11,0.60));
+  filter: drop-shadow(0 0 48px var(--color-accent-muted));
 }
 
 .heroSubTitle {

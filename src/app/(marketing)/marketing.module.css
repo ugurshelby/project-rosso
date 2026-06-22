@@ -133,7 +133,7 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   background: var(--color-accent);
-  color: #000;
+  color: var(--color-accent-fg);
   border-radius: var(--radius-full);
   text-decoration: none;
   transition: background var(--duration-base) ease,
@@ -336,7 +336,7 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   background: var(--color-accent);
-  color: #000;
+  color: var(--color-accent-fg);
   border-radius: 2px; /* sharp editorial */
   text-decoration: none;
   transition: background var(--duration-base) ease,

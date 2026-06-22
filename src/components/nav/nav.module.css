@@ -15,8 +15,8 @@
 
 /* Dark mode sidebar: true black */
 :global(.rosso-dark) .sidebar {
-  background: #0D0D0B;
-  border-right-color: #1C1C18;
+  background: var(--color-nav-bg);
+  border-right-color: var(--color-nav-border);
 }
 
 /* ─── Logo / Brand ─── */
@@ -162,8 +162,8 @@
 }
 
 :global(.rosso-dark) .bottomNav {
-  background: #0D0D0B;
-  border-top-color: #1C1C18;
+  background: var(--color-nav-bg);
+  border-top-color: var(--color-nav-border);
 }
 
 .bottomItem {

@@ -10,6 +10,7 @@ import {
   JetBrains_Mono,
 } from 'next/font/google'
 import { ThemeProvider } from '@/components/theme/theme-provider'
+import { PaletteProvider } from '@/components/theme/palette-provider'
 import { StyledRegistry } from '@/lib/styled-registry'
 import './globals.css'
 
@@ -76,9 +77,19 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} ${archivo.variable} ${hankenGrotesk.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Palet flash önleyici — hydration öncesi localStorage'dan okur */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=localStorage.getItem('rosso-palette');if(p&&['palette-v1','palette-v2','palette-v3'].includes(p)){document.documentElement.classList.add(p);}else{document.documentElement.classList.add('palette-v1');}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <StyledRegistry>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            <PaletteProvider>{children}</PaletteProvider>
+          </ThemeProvider>
         </StyledRegistry>
       </body>
     </html>

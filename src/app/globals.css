@@ -54,24 +54,26 @@ html.palette-v1 {
 /* ═══════════════════════════════════════════════════════════════
    PALETTE V2 — Green Butter
    Koyu yeşil zemin (#013e37) + tereyağı sarısı vurgu (#ffefb3)
+   Aged Brass (#caa751) jewel accent — progress, premium badge
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v2 {
   --color-accent:          #ffefb3;
   --color-accent-hover:    #ffe580;
   --color-accent-subtle:   rgba(255, 239, 179, 0.20);
   --color-accent-muted:    rgba(255, 239, 179, 0.12);
-  --color-accent-fg:       #013e37;   /* yeşil metin butter zemin üzerinde */
+  --color-accent-fg:       #002622;   /* derin yeşil metin butter zemin — daha zengin */
+  --color-accent-gold:     #caa751;   /* Aged Brass — progress bar, premium badge, hairline */
 
   --color-bg:              #013e37;
   --color-bg-elevated:     #025549;
   --color-bg-sunken:       #012e2a;
   --color-border:          #024d43;
-  --color-border-strong:   #036b5d;
+  --color-border-strong:   #1a4f47;  /* daha okunur sage-green border */
 
   --color-text-primary:    #ffefb3;
-  --color-text-secondary:  #b8d4cf;
-  --color-text-tertiary:   #7aada6;
-  --color-text-inverse:    #013e37;
+  --color-text-secondary:  #9cd1c7;  /* #9cd1c7 — daha zengin teal-sage */
+  --color-text-tertiary:   #76a9a0;  /* #76a9a0 — muted sage */
+  --color-text-inverse:    #002622;
 
   --color-nav-bg:          #012e2a;
   --color-nav-border:      #024d43;
@@ -92,7 +94,8 @@ html.palette-v2 {
 
 /* ═══════════════════════════════════════════════════════════════
    PALETTE V3 — Cherry Cola
-   Koyu kiraz kola zemin + vanilla vurgu (ters çevrildi)
+   Koyu kiraz zemin + vanilla vurgu
+   Matte Copper (#d5b594) jewel accent — badge, hairline, icon
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v3 {
   --color-accent:          #FAF0E6;   /* vanilla */
@@ -100,20 +103,21 @@ html.palette-v3 {
   --color-accent-subtle:   rgba(250, 240, 230, 0.15);
   --color-accent-muted:    rgba(250, 240, 230, 0.10);
   --color-accent-fg:       #3D0010;   /* koyu kırmızı metin vanilla zemin — WCAG AA */
+  --color-accent-copper:   #d5b594;   /* Matte Copper — badge, hairline border, icon accent */
 
-  --color-bg:              #1A0008;   /* çok koyu kiraz */
-  --color-bg-elevated:     #2A0010;
+  --color-bg:              #1A0008;   /* koyu kiraz */
+  --color-bg-elevated:     #270010;
   --color-bg-sunken:       #0F0005;
-  --color-border:          #4A0018;
-  --color-border-strong:   #6B0024;
+  --color-border:          #5C2030;   /* sıcak rose-gray, saf kiraz yerine organik */
+  --color-border-strong:   #7A2840;   /* daha belirgin ama yine sıcak */
 
   --color-text-primary:    #FAF0E6;   /* vanilla */
-  --color-text-secondary:  #D4A8B0;
-  --color-text-tertiary:   #A07080;
+  --color-text-secondary:  #c4938b;   /* sıcak gül-kiraz, öncekinden daha organik */
+  --color-text-tertiary:   #8f706b;   /* warm rose-gray — Stitch outline tonundan */
   --color-text-inverse:    #1A0008;
 
   --color-nav-bg:          #0F0005;
-  --color-nav-border:      #3A0012;
+  --color-nav-border:      #4A1828;   /* sıcak border, koyu nav için */
 
   --color-success:         #16a34a;
   --color-warning:         #d97706;

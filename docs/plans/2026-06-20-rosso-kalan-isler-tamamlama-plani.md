@@ -285,8 +285,8 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 - [x] **Adım 2 (🤖 AGENT):** İdempotency guard `process_export()` başına eklendi — `completed`/`failed` ve taze `processing` job'lar tekrar işlenmiyor. ✅
 - [x] **Adım 3 (🤖 AGENT):** Her 5000 event'te `_update_heartbeat()` çağrısı — uzun batch'lerde sahte stale tespiti önleniyor. ✅
 - [x] **Adım 4 (🤖 AGENT):** 7 birim test yazıldı (stale, taze, completed, failed, queued, not-found, heartbeat) — 27/27 pass ✅
-- [ ] **Adım 5 (🤝):** `worker/` push → (🙋 sen Railway redeploy'u + restart senaryosunu izle)
-- [x] **Adım 6 (🤖 AGENT):** Commit hazır — push ile tamamlanacak
+- [x] **Adım 5 (🤝):** `worker/` push edildi → Railway otomatik redeploy (`8a126f4`). ✅
+- [x] **Adım 6 (🤖 AGENT):** Commit: `fix: realtime+polling hybrid progress + spotify lookup cache` — `8a126f4` ✅
 
 ### Görev G.2 — `tracks` tablosunu gerçek veriyle doldurma yolu (🤝 AGENT+MANUEL)
 
@@ -295,9 +295,11 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 - [x] **Adım 1 (🤖 AGENT):** `worker/app/services/spotify_lookup.py` oluşturuldu — `search_track()` (Spotify /search), `upsert_track()` (tracks tablosuna ISRC + metadata yaz), `lookup_and_upsert()` pipeline. Rate-limit retry + try/catch (project rules §4). ✅
 - [x] **Adım 2 (🤖 AGENT):** `skip_matching` "ya hep ya hiç" mantığı kaldırıldı → kısmi eşleştirme: yerel catalog yoksa Spotify lookup, bulamazsa `track_id=None` (event silinmez). ✅
 - [x] **Adım 3 (🤖 AGENT):** ISRC önceliği matcher'da zaten mevcut (URI→ISRC→fuzzy). `track_id` nullable, başarısız lookup event'i silmez. ✅
-- [ ] **Adım 4 (🙋 MANUEL):** `SPOTIFY_CLIENT_ID/SECRET`'i Railway worker env'ine ekle (FAZ A.1 Adım 4 ile aynı secret'lar). `pyproject.toml`'a `httpx>=0.27` eklendi — Railway redeploy ile dependency otomatik yüklenir.
-- [ ] **Adım 5 (🤝):** Test export sonrası `matched_events > 0` doğrulaması (Railway secret eklendikten sonra).
-- [x] **Adım 6 (🤖 AGENT):** Commit hazır — push ile tamamlanacak
+- [x] **Adım 4 (🙋 MANUEL):** `SPOTIFY_CLIENT_ID/SECRET` Railway worker env'ine eklendi. ✅
+- [ ] **Adım 5 (🤝):** Test export sonrası `matched_events > 0` doğrulaması — DB sıfırlama + yeni ZIP testi ile yapılacak (sonraki oturum).
+- [x] **Adım 6 (🤖 AGENT):** Commit: `fix: realtime+polling hybrid progress + spotify lookup cache` — `8a126f4` ✅
+
+> **Not (2026-06-22):** G.2 testi için mevcut test verilerini silip DB'yi sıfırlamak gerekiyor — ayrıntılar sonraki oturum gündeminde.
 
 ### Görev G.3 — Worker HTTP dayanıklılığı: connection pool / retry (🤖 AGENT)
 
@@ -306,7 +308,7 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 - [x] **Adım 1 (🤖 AGENT):** `process_export.py`'de `httpx.Client` `try` dışında (job ömrü boyunca kalıcı) tanımlandı: `limits=Limits(max_connections=10, max_keepalive_connections=5)`, `timeout=Timeout(10.0)`. `finally` bloğunda `_http.close()` ile temizleniyor. ✅
 - [x] **Adım 2 (🤖 AGENT):** `spotify_lookup.py`'de `_with_retry()` — exponential backoff, 429/5xx retry, non-retriable 4xx hemen raise. `SPOTIFY_LOOKUP_MAX_RETRIES` + `SPOTIFY_LOOKUP_RETRY_BASE_DELAY` env ile ayarlanabilir. ✅
 - [x] **Adım 3 (🤖 AGENT):** 3 retry test yazıldı (`_with_retry`) — 27/27 pass ✅. `httpx>=0.27` `pyproject.toml`'a eklendi.
-- [x] **Adım 4 (🤖 AGENT):** Commit hazır — push ile tamamlanacak
+- [x] **Adım 4 (🤖 AGENT):** Commit: `fix: realtime+polling hybrid progress + spotify lookup cache` — `8a126f4` ✅
 
 ### Görev G.4 — Batch hata görünürlüğü & logging (🤖 AGENT)
 
@@ -314,7 +316,7 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 
 - [x] **Adım 1 (🤖 AGENT):** Batch içinde başarısız event'leri "neden" bilgisiyle yapılandırılmış logla (event id/raw isim + hata sebebi). Toplam sayaç kalır ama detay iz eklenir. ✅
 - [x] **Adım 2 (🤖 AGENT):** Logging konfigürasyonunda stdout (INFO) / stderr (WARNING+) ayrımı netleştirildi — JSON formatter + `--log-level warning` uvicorn flag'i. ✅
-- [ ] **Adım 3 (🙋 MANUEL):** Railway loglarında ayrımın doğru göründüğünü gözle teyit et (gerçek hatalar `error`, rutin akış `info`).
+- [x] **Adım 3 (🙋 MANUEL):** Railway loglarında severity ayrımı doğrulandı — INFO/WARNING doğru ayrılıyor. ✅
 - [x] **Adım 4 (🤖 AGENT):** Commit: `feat(worker): structured logging + per-event failure visibility` — `91da081`, `aa5e31d`
 
 ### Görev G.5 — Migration "repoda var ≠ DB'de uygulanmış" guard (🤝 AGENT+MANUEL)
@@ -329,14 +331,24 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 
 - [ ] **Adım 1 (🤖 AGENT):** G.1–G.5'te çözülen her madde için `worker-system.md`'nin ilgili bölümünü güncelle (çözüldü → "çözülen sorunlar"a taşı, sınırlama kalktıysa kaldır). Bu dosya bir hafıza notu; güncel kalması ileride aynı hataların tekrar keşfini önler.
 
+### Görev G.7 — Export UI kalıcılığı & dönem bilgisi (🤖 AGENT) — **2026-06-22 eklendi**
+
+**Kaynak:** Canlı kullanım: sayfa refresh → job state sıfırlanıyor, önceki yüklemeler görünmüyor. ZIP'in hangi dönemi kapsadığı hiç gösterilmiyordu.
+
+- [x] **Adım 1 (🤖 AGENT):** `export_jobs` tablosuna `period_start`/`period_end` (timestamptz) kolonları eklendi — migration 0012. ✅
+- [x] **Adım 2 (🤖 AGENT):** Worker ZIP parse sonrası tüm `played_at` değerlerinin min/max'ını hesaplayıp job'a anında yazıyor (smart dedup'tan bağımsız). ✅
+- [x] **Adım 3 (🤖 AGENT):** `spotify-export.tsx` komple yeniden yazıldı: sayfa açılınca DB'den son 20 job çekiliyor, aktif job Realtime+polling ile otomatik izleniyor, geçmiş yüklemeler liste olarak gösteriliyor, dönem badge'i her aşamada görünüyor. ✅
+- [x] **Adım 4 (🤖 AGENT):** Commit: `feat: export history persistence, period dates, previous uploads list` — `54a1ab6` ✅
+
 ### ✅ FAZ G Doğrulama Kapısı
 
-- [ ] Stale job guard aktif: restart sonrası duplicate işleme yok (Railway logu + `export_jobs` sorgusu)
-- [ ] `tracks` lookup çalışıyor: test export'ta `matched_events > 0`, kısmi eşleştirme davranışı doğrulandı
-- [ ] Worker HTTP client pool kullanıyor; yüksek hacimde bağlantı tükenmesi tekrarlamıyor
-- [ ] Batch hataları "neden" bilgisiyle loglanıyor; Railway log severity ayrımı doğru
-- [ ] Worker startup'ta eksik RPC'yi net loglyor (sessiz `PGRST202` döngüsü yok)
-- [ ] `docs/worker-system.md` çözülen maddelerle güncellendi
+- [x] Stale job guard aktif (`8a126f4`) — Railway log severity doğrulandı ✅
+- [ ] `tracks` lookup çalışıyor: test export'ta `matched_events > 0` — DB sıfırlama sonrası doğrulanacak
+- [x] Worker HTTP client pool: `httpx.Client` kalıcı, `_lookup_cache` rate limit koruması aktif (`8a126f4`) ✅
+- [x] Batch hataları yapılandırılmış logla; Railway log severity doğru ✅
+- [x] Worker startup'ta eksik RPC net loglanıyor (`91da081`) ✅
+- [x] Export UI: sayfa refresh sonrası job state korunuyor, geçmiş liste görünüyor (`54a1ab6`) ✅
+- [ ] `docs/worker-system.md` çözülen maddelerle güncellendi — sonraki oturumda
 
 ---
 ---

@@ -1,0 +1,126 @@
+import 'server-only'
+
+/**
+ * YT Music TS client — Python worker'a HTTP atar.
+ * Worker down olursa { available: false } döner, exception atmaz.
+ *
+ * ⚠️ ytmusicapi Python kütüphanesi — worker'da koşar, Edge/Node'da değil.
+ */
+
+const WORKER_URL = process.env.YT_WORKER_URL ?? 'http://localhost:8000'
+
+interface WorkerResponse<T> {
+  available: true
+  data: T
+}
+
+interface WorkerUnavailable {
+  available: false
+  error?: string
+}
+
+type WorkerResult<T> = WorkerResponse<T> | WorkerUnavailable
+
+async function workerFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<WorkerResult<T>> {
+  try {
+    const res = await fetch(`${WORKER_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(30_000),
+    })
+
+    if (!res.ok) {
+      return { available: false, error: `Worker HTTP ${res.status}` }
+    }
+
+    const data = (await res.json()) as T
+    return { available: true, data }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Worker unavailable'
+    return { available: false, error: message }
+  }
+}
+
+export interface YtPlaylist {
+  playlistId: string
+  title: string
+  count?: number
+}
+
+export interface YtTrack {
+  videoId: string
+  title: string
+  artists?: Array<{ name: string }>
+  duration_seconds?: number
+  videoType?: string
+}
+
+/** Checks if the YT Music worker is reachable. */
+export async function checkYtWorkerHealth(): Promise<boolean> {
+  const result = await workerFetch<{ status: string }>('/health')
+  return result.available && result.data.status === 'ok'
+}
+
+/** Gets user's YT Music playlists. */
+export async function getYtPlaylists(
+  oauthToken: object,
+): Promise<WorkerResult<YtPlaylist[]>> {
+  return workerFetch<YtPlaylist[]>('/yt/playlists', {
+    method: 'POST',
+    body: JSON.stringify({ oauth_token: oauthToken }),
+  })
+}
+
+/** Searches YT Music for a song (ATV preference). */
+export async function searchYtSong(
+  oauthToken: object,
+  title: string,
+  artist: string,
+  durationMs?: number,
+): Promise<WorkerResult<YtTrack | null>> {
+  return workerFetch<YtTrack | null>('/yt/search', {
+    method: 'POST',
+    body: JSON.stringify({ oauth_token: oauthToken, title, artist, duration_ms: durationMs }),
+  })
+}
+
+/** Creates a YT Music PRIVATE playlist. */
+export async function createYtPlaylist(
+  oauthToken: object,
+  title: string,
+  description?: string,
+): Promise<WorkerResult<{ playlistId: string | null }>> {
+  return workerFetch<{ playlistId: string | null }>('/yt/playlists/create', {
+    method: 'POST',
+    body: JSON.stringify({ oauth_token: oauthToken, title, description }),
+  })
+}
+
+/** Adds video IDs to a YT Music playlist. */
+export async function addYtPlaylistItems(
+  oauthToken: object,
+  playlistId: string,
+  videoIds: string[],
+): Promise<WorkerResult<{ success: boolean }>> {
+  return workerFetch<{ success: boolean }>('/yt/playlists/add-items', {
+    method: 'POST',
+    body: JSON.stringify({ oauth_token: oauthToken, playlist_id: playlistId, video_ids: videoIds }),
+  })
+}
+
+/** Gets all tracks in a YT Music playlist. */
+export async function getYtPlaylistTracks(
+  oauthToken: object,
+  playlistId: string,
+): Promise<WorkerResult<YtTrack[]>> {
+  return workerFetch<YtTrack[]>('/yt/playlists/tracks', {
+    method: 'POST',
+    body: JSON.stringify({ oauth_token: oauthToken, playlist_id: playlistId }),
+  })
+}

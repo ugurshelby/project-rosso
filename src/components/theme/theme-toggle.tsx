@@ -2,42 +2,32 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
-import { Moon, Sun } from 'lucide-react'
-import styles from './theme-toggle.module.css'
+import { LightDarkToggle } from '@/components/design/light-dark-toggle'
 
 /**
- * Açık/koyu tema değiştirici — icon button (design.md §5 Icon variant, §6 ikon standardı).
- * Sistem tercihiyle başlar; tıklayınca light↔dark manuel override.
+ * Açık/koyu tema değiştirici — design LightDarkToggle + next-themes
  */
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
-  // next-themes SSR'da temayı bilmez — hydration sonrası göster.
-  // Mount-guard pattern'i (next-themes resmi önerisi): istemci-yalnızca durumu
-  // işaretler, kademeli render'a yol açmaz. Lint kuralı burada yanlış-pozitif.
+  // next-themes SSR mount-guard standardı.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), [])
 
-  const isDark = resolvedTheme === 'dark'
+  const isDark = mounted && resolvedTheme === 'dark'
+  const label = !mounted
+    ? 'Tema yükleniyor...'
+    : isDark
+      ? 'Açık temaya geç'
+      : 'Koyu temaya geç'
 
   return (
-    <button
-      type="button"
-      className={styles.toggle}
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-    >
-      {mounted ? (
-        isDark ? (
-          <Sun size={20} aria-hidden />
-        ) : (
-          <Moon size={20} aria-hidden />
-        )
-      ) : (
-        // hydration öncesi sabit ikon (layout shift önleme)
-        <Sun size={20} aria-hidden />
-      )}
-    </button>
+    <LightDarkToggle
+      label={label}
+      checked={isDark}
+      disabled={!mounted}
+      onChange={(e) => setTheme(e.target.checked ? 'dark' : 'light')}
+    />
   )
 }

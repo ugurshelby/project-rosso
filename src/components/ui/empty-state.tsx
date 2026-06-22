@@ -14,7 +14,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
   return (
     <div className={styles.wrapper}>
-      <Icon className={styles.icon} size={48} strokeWidth={1.5} aria-hidden />
+      <Icon className={styles.icon} size={64} strokeWidth={1.25} aria-hidden />
       <h2 className={styles.title}>{title}</h2>
       <p className={styles.description}>{description}</p>
       {action && (

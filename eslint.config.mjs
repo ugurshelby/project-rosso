@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design reference components — not production code, may contain invalid JSX syntax
+    "design-components/**",
   ]),
 ]);
 

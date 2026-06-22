@@ -69,10 +69,10 @@ export const PALETTE_META: Record<Palette, { label: string; description: string;
   },
   'palette-v2': {
     label: 'Green Butter',
-    description: 'Derin tereyağı sarısı zemin, koyu yeşil vurgu.',
-    bg: '#ffefb3',
-    accent: '#013e37',
-    text: '#013e37',
+    description: 'Koyu yeşil zemin, tereyağı sarısı vurgu.',
+    bg: '#013e37',
+    accent: '#ffefb3',
+    text: '#ffefb3',
   },
   'palette-v3': {
     label: 'Vanilla Cola',

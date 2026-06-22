@@ -12,4 +12,7 @@ def test_health_ok():
     with TestClient(app) as client:
         res = client.get("/health")
         assert res.status_code == 200
-        assert res.json() == {"status": "ok", "service": "rosso-worker"}
+        data = res.json()
+        assert data["status"] == "ok"
+        assert data["service"] == "rosso-worker"
+        assert data["worker_enabled"] is False  # RUN_WORKER=0

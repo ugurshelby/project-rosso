@@ -234,6 +234,9 @@ def process_export(message: dict[str, Any]) -> None:
             "SPOTIFY_CLIENT_ID/SECRET yapılandırılmamış — "
             "lookup yapılamaz, bilinmeyen track'ler track_id=None kalır"
         )
+    # Job içi lookup cache: (track_name, artist) → track_id veya None
+    # Aynı kombinasyonu tekrar API'ye sormayı önler (rate limit koruması)
+    _lookup_cache: dict[tuple[str, str], str | None] = {}
 
     try:
         # ZIP'i Storage'dan indir
@@ -303,21 +306,28 @@ def process_export(message: dict[str, Any]) -> None:
                     row["track_id"] = result.track_id
                     matched += 1
                 elif _spotify_enabled and row.get("raw_track_name") and row.get("raw_artist_name"):
-                    # Yerel catalog'da yok → Spotify'dan çek, tracks'e ekle, tekrar eşleştir
-                    track_id = _spotify_lookup(
-                        row["raw_track_name"],
-                        row["raw_artist_name"],
-                        settings.spotify_client_id,
-                        settings.spotify_client_secret,
-                        _http,
-                        client,
-                    )
+                    cache_key = (row["raw_track_name"], row.get("raw_artist_name", ""))
+                    if cache_key in _lookup_cache:
+                        # Daha önce bu kombinasyon için arama yapıldı — cache'den al
+                        track_id = _lookup_cache[cache_key]
+                    else:
+                        # Yerel catalog'da yok → Spotify API'ye git (ilk kez)
+                        track_id = _spotify_lookup(
+                            row["raw_track_name"],
+                            row["raw_artist_name"],
+                            settings.spotify_client_id,
+                            settings.spotify_client_secret,
+                            _http,
+                            client,
+                        )
+                        _lookup_cache[cache_key] = track_id
+                        if track_id:
+                            # Yeni eklenen track için repo cache'i sıfırla
+                            repo._spotify_cache.clear()
+                            repo._isrc_cache.clear()
                     row["track_id"] = track_id
                     if track_id:
                         matched += 1
-                        # In-memory cache'i temizle ki aynı iş içinde tekrar aranabilsin
-                        repo._spotify_cache.clear()
-                        repo._isrc_cache.clear()
                 else:
                     row["track_id"] = None
 

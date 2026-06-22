@@ -123,6 +123,71 @@ def _parse_ts(ts: str) -> "Any":
     return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
 
+def _check_idempotency(client: Any, job_id: str, stale_timeout_min: int) -> str | None:
+    """Job'un mevcut durumunu kontrol et; işleme devam edilmeli mi karar ver.
+
+    Dönüş:
+    - "proceed"  → yeni/stale job, işlemeye devam et
+    - "skip"     → taze processing (başkası işliyor) veya zaten completed/failed → atla
+    """
+    from datetime import datetime, timezone
+
+    try:
+        res = (
+            client.table("export_jobs")
+            .select("status, updated_at, started_at")
+            .eq("id", job_id)
+            .limit(1)
+            .execute()
+        )
+        rows = res.data or []
+        if not rows:
+            logger.warning("Job bulunamadı: %s — atlanıyor", job_id)
+            return "skip"
+
+        job = rows[0]
+        status = job.get("status")
+
+        # Zaten tamamlanmış veya başarısız → tekrar işleme
+        if status in ("completed", "failed"):
+            logger.warning("Job zaten %s durumunda: %s — atlanıyor", status, job_id)
+            return "skip"
+
+        # processing → stale mi kontrol et
+        if status == "processing":
+            updated_raw = job.get("updated_at") or job.get("started_at")
+            if updated_raw:
+                updated_at = datetime.fromisoformat(updated_raw.replace("Z", "+00:00"))
+                age_min = (datetime.now(timezone.utc) - updated_at).total_seconds() / 60
+                if age_min < stale_timeout_min:
+                    logger.warning(
+                        "Job zaten aktif işleniyor (%.1f dk, limit %d dk): %s — atlanıyor",
+                        age_min, stale_timeout_min, job_id,
+                    )
+                    return "skip"
+                logger.warning(
+                    "Stale job tespit edildi (%.1f dk > %d dk): %s — sıfırlanıyor",
+                    age_min, stale_timeout_min, job_id,
+                )
+            # stale → devam et (aşağıda processing'e alınacak)
+
+        return "proceed"
+    except Exception:  # noqa: BLE001
+        logger.warning("İdempotency kontrol hatası (job=%s); ihtiyatla devam ediliyor", job_id)
+        return "proceed"
+
+
+def _update_heartbeat(client: Any, job_id: str) -> None:
+    """Uzun batch'lerde stale tespitini önlemek için updated_at damgasını yenile."""
+    from datetime import datetime, timezone
+    try:
+        client.table("export_jobs").update(
+            {"updated_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("id", job_id).execute()
+    except Exception:  # noqa: BLE001
+        logger.warning("Heartbeat güncellemesi başarısız (job=%s)", job_id)
+
+
 def process_export(message: dict[str, Any]) -> None:
     """pgmq mesajını işle: ZIP indir → parse → match → batch insert.
 
@@ -141,10 +206,34 @@ def process_export(message: dict[str, Any]) -> None:
     user_id = message["userId"]
     path = message["path"]
 
+    import os as _os
+    import httpx
+    from app.services.spotify_lookup import lookup_and_upsert as _spotify_lookup
+
+    stale_timeout_min = int(_os.environ.get("STALE_JOB_TIMEOUT_MIN", "15"))
+
+    # ── İdempotency guard (G.1) ───────────────────────────────────────────────
+    decision = _check_idempotency(client, job_id, stale_timeout_min)
+    if decision == "skip":
+        return
+    # ─────────────────────────────────────────────────────────────────────────
+
     logger.info("Export işleniyor: job=%s", job_id)
     client.table("export_jobs").update(
         {"status": "processing", "started_at": datetime.now(timezone.utc).isoformat()}
     ).eq("id", job_id).execute()
+
+    # HTTP client try dışında tanımla → finally'de her zaman erişilebilir (G.3)
+    _http = httpx.Client(
+        limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+        timeout=httpx.Timeout(10.0),
+    )
+    _spotify_enabled = bool(settings.spotify_client_id and settings.spotify_client_secret)
+    if not _spotify_enabled:
+        logger.warning(
+            "SPOTIFY_CLIENT_ID/SECRET yapılandırılmamış — "
+            "lookup yapılamaz, bilinmeyen track'ler track_id=None kalır"
+        )
 
     try:
         # ZIP'i Storage'dan indir
@@ -157,22 +246,6 @@ def process_export(message: dict[str, Any]) -> None:
             logger.info("Smart dedup aktif: %s öncesi event'ler atlanacak", latest_played_at)
 
         repo = SupabaseTrackRepo(client)
-
-        # ── Track count kontrolü — boş tabloda matching'i atla ──────────
-        try:
-            count_res = client.table("tracks").select("id", count="exact").limit(1).execute()
-            track_count = count_res.count or 0
-        except Exception:  # noqa: BLE001
-            track_count = 0
-            logger.warning("tracks tablosu count alınamadı; matching atlanacak")
-
-        skip_matching = track_count == 0
-        if skip_matching:
-            logger.warning(
-                "tracks tablosu boş, matching atlanıyor — "
-                "tüm eventler track_id=None olarak kaydedilecek"
-            )
-        # ─────────────────────────────────────────────────────────────────
 
         all_rows = build_play_event_rows(
             _iter_streaming_events(zf), user_id=user_id
@@ -215,22 +288,39 @@ def process_export(message: dict[str, Any]) -> None:
             return
 
         for batch in chunked(rows, settings.batch_size):
-            # track_id eşleştir — tracks tablosu doluysa, boşsa atla
+            # Kısmi eşleştirme (G.2): önce yerel catalog, bulamazsa Spotify lookup
             for row in batch:
-                if skip_matching:
-                    row["track_id"] = None
-                else:
-                    result = match_track(
-                        {
-                            "spotify_track_uri": row.get("spotify_track_uri"),
-                            "raw_track_name": row.get("raw_track_name"),
-                            "raw_artist_name": row.get("raw_artist_name"),
-                        },
-                        repo,
-                    )
+                result = match_track(
+                    {
+                        "spotify_track_uri": row.get("spotify_track_uri"),
+                        "raw_track_name": row.get("raw_track_name"),
+                        "raw_artist_name": row.get("raw_artist_name"),
+                    },
+                    repo,
+                )
+
+                if result.track_id:
                     row["track_id"] = result.track_id
-                    if result.track_id:
+                    matched += 1
+                elif _spotify_enabled and row.get("raw_track_name") and row.get("raw_artist_name"):
+                    # Yerel catalog'da yok → Spotify'dan çek, tracks'e ekle, tekrar eşleştir
+                    track_id = _spotify_lookup(
+                        row["raw_track_name"],
+                        row["raw_artist_name"],
+                        settings.spotify_client_id,
+                        settings.spotify_client_secret,
+                        _http,
+                        client,
+                    )
+                    row["track_id"] = track_id
+                    if track_id:
                         matched += 1
+                        # In-memory cache'i temizle ki aynı iş içinde tekrar aranabilsin
+                        repo._spotify_cache.clear()
+                        repo._isrc_cache.clear()
+                else:
+                    row["track_id"] = None
+
                 if row.get("skipped"):
                     skipped += 1
 
@@ -250,6 +340,10 @@ def process_export(message: dict[str, Any]) -> None:
                     "error_count": errors,
                 }
             ).eq("id", job_id).execute()
+
+            # Heartbeat: her 5000 event'te updated_at yenile → stale tespiti önle (G.1)
+            if processed % 5000 == 0:
+                _update_heartbeat(client, job_id)
 
             if processed % 5000 == 0 or processed == total:
                 logger.info(
@@ -301,6 +395,12 @@ def process_export(message: dict[str, Any]) -> None:
             {"status": "failed", "error_message": str(exc)[:500]}
         ).eq("id", job_id).execute()
         raise
+
+    finally:
+        try:
+            _http.close()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _cleanup_storage(client: Any, bucket: str, path: str) -> None:

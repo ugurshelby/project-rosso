@@ -1,8 +1,13 @@
 """process_export saf yardımcı testleri (I/O'suz çekirdek)."""
+from unittest.mock import MagicMock, patch
+from datetime import datetime, timezone, timedelta
+
 from app.jobs.process_export import (
     classify_zip_entry,
     chunked,
     build_play_event_rows,
+    _check_idempotency,
+    _update_heartbeat,
 )
 
 
@@ -69,3 +74,78 @@ def test_build_rows_dedups():
     ]
     rows = build_play_event_rows(raw, user_id="u1")
     assert len(rows) == 1
+
+
+# ─── G.1 — _check_idempotency ───────────────────────────────────────────────
+
+def _make_client(status: str, updated_at_offset_min: float = 0.0) -> MagicMock:
+    """Sahte Supabase client — export_jobs sorgusu için."""
+    client = MagicMock()
+    updated_at = (
+        datetime.now(timezone.utc) - timedelta(minutes=updated_at_offset_min)
+    ).isoformat()
+    mock_res = MagicMock()
+    mock_res.data = [{"status": status, "updated_at": updated_at, "started_at": updated_at}]
+    (
+        client.table.return_value
+        .select.return_value
+        .eq.return_value
+        .limit.return_value
+        .execute.return_value
+    ) = mock_res
+    return client
+
+
+def test_idempotency_completed_job_skipped():
+    client = _make_client("completed")
+    result = _check_idempotency(client, "job-1", stale_timeout_min=15)
+    assert result == "skip"
+
+
+def test_idempotency_failed_job_skipped():
+    client = _make_client("failed")
+    result = _check_idempotency(client, "job-1", stale_timeout_min=15)
+    assert result == "skip"
+
+
+def test_idempotency_fresh_processing_skipped():
+    # 2 dakika önce güncellendi, limit 15 dk → atla
+    client = _make_client("processing", updated_at_offset_min=2.0)
+    result = _check_idempotency(client, "job-1", stale_timeout_min=15)
+    assert result == "skip"
+
+
+def test_idempotency_stale_processing_proceeds():
+    # 20 dakika önce güncellendi, limit 15 dk → devam et (stale)
+    client = _make_client("processing", updated_at_offset_min=20.0)
+    result = _check_idempotency(client, "job-1", stale_timeout_min=15)
+    assert result == "proceed"
+
+
+def test_idempotency_queued_job_proceeds():
+    client = _make_client("queued")
+    result = _check_idempotency(client, "job-1", stale_timeout_min=15)
+    assert result == "proceed"
+
+
+def test_idempotency_not_found_skips():
+    client = MagicMock()
+    mock_res = MagicMock()
+    mock_res.data = []
+    (
+        client.table.return_value
+        .select.return_value
+        .eq.return_value
+        .limit.return_value
+        .execute.return_value
+    ) = mock_res
+    result = _check_idempotency(client, "job-missing", stale_timeout_min=15)
+    assert result == "skip"
+
+
+def test_heartbeat_calls_update():
+    client = MagicMock()
+    mock_chain = MagicMock()
+    client.table.return_value.update.return_value.eq.return_value.execute = mock_chain
+    _update_heartbeat(client, "job-1")
+    client.table.assert_called_once_with("export_jobs")

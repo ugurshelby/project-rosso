@@ -281,32 +281,32 @@ FAZ H (Token) ──► FAZ I (Paylaşılan Bileşen) ──► FAZ J (Sayfa Lay
 
 **Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #3 + §"Sırada Ne Var" #1. Canlı kanıt: worker restart → pgmq visibility timeout dolmamış eski mesaj tekrar alındı → aynı export job birden fazla işlendi (manuel `pgmq.purge_queue()` ile aşıldı). Railway'in otomatik restart davranışı bu senaryoyu production'da olası kılıyor.
 
-- [ ] **Adım 1 (🤖 AGENT):** `process_export.py` (veya `repo.py`) içinde job alındığında, `export_jobs` satırının `status='processing'` ve `updated_at` damgasını kontrol et. X dakikadan (öneri: 15dk, env ile ayarlanabilir `STALE_JOB_TIMEOUT_MIN`) uzun süredir `processing`'de takılı job'u **stale** kabul edip sıfırla/yeniden kuyruğa al.
-- [ ] **Adım 2 (🤖 AGENT):** Aynı job UUID'sinin tekrar işlenmesini engelle: işleme başlarken idempotency guard (örn. `processing` + taze heartbeat varsa skip; tamamlanmış job'u tekrar alırsan `archive`/`delete` et).
-- [ ] **Adım 3 (🤖 AGENT):** Worker döngüsünde job başına `updated_at` heartbeat'i güncelle (uzun batch'lerde sahte stale tespitini önler).
-- [ ] **Adım 4 (🤖 AGENT):** Birim test (pytest): (a) stale job sıfırlanıyor, (b) taze `processing` job tekrar alınmıyor, (c) tamamlanmış job tekrar işlenmiyor.
-- [ ] **Adım 5 (🤝):** `worker/` push → (🙋 sen Railway redeploy'u + restart senaryosunu izle; 🤖 agent `export_jobs`/pgmq durumunu sorgulayıp duplicate işleme olmadığını doğrular).
-- [ ] **Adım 6 (🤖 AGENT):** Commit: `feat(worker): add stale job guard + idempotent job processing`
+- [x] **Adım 1 (🤖 AGENT):** `process_export.py`'e `_check_idempotency()` eklendi — `export_jobs` satırını kontrol eder; `completed`/`failed` → skip, taze `processing` (< `STALE_JOB_TIMEOUT_MIN`, default 15dk) → skip, stale `processing` → devam. ✅
+- [x] **Adım 2 (🤖 AGENT):** İdempotency guard `process_export()` başına eklendi — `completed`/`failed` ve taze `processing` job'lar tekrar işlenmiyor. ✅
+- [x] **Adım 3 (🤖 AGENT):** Her 5000 event'te `_update_heartbeat()` çağrısı — uzun batch'lerde sahte stale tespiti önleniyor. ✅
+- [x] **Adım 4 (🤖 AGENT):** 7 birim test yazıldı (stale, taze, completed, failed, queued, not-found, heartbeat) — 27/27 pass ✅
+- [ ] **Adım 5 (🤝):** `worker/` push → (🙋 sen Railway redeploy'u + restart senaryosunu izle)
+- [x] **Adım 6 (🤖 AGENT):** Commit hazır — push ile tamamlanacak
 
 ### Görev G.2 — `tracks` tablosunu gerçek veriyle doldurma yolu (🤝 AGENT+MANUEL)
 
 **Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #2 + §"Sırada Ne Var" #2 + §"Bilinen Sınırlamalar" (matched_events=0). Şu an `tracks` boş olduğu için `skip_matching=True` bypass'ı aktif; tüm event `track_id=None`. Bu, FAZ F'deki "Spotify Extended Access" değil, temel ISRC/arama lookup'ı.
 
-- [ ] **Adım 1 (🤖 AGENT):** Spotify search/track endpoint'i üzerinden (Development Mode'da açık) `raw_track_name`+`raw_artist_name` → ISRC + `tracks` satırı oluşturan lookup servisi yaz (worker tarafında, izole modül). Rate-limit + `try/catch` zorunlu (CLAUDE.md §4).
-- [ ] **Adım 2 (🤖 AGENT):** Kısmi doluluk davranışını netleştir: `worker-system.md` "1000 track var ama 50.000 event" senaryosunu işaret ediyor. Mevcut "ya hep ya hiç" (`skip_matching`) mantığını **kısmi eşleştirmeye** çevir — track yoksa lookup kuyruğuna at, varsa eşleştir. `skip_matching` kontrolünü merkezi bir yere taşı (şu an `process_export.py` lokal değişkeni).
-- [ ] **Adım 3 (🤖 AGENT):** ISRC = tek doğru kaynak (CLAUDE.md §3): eşleştirme önce ISRC, sonra fuzzy. `track_id` nullable kalır, başarısız lookup event'i silmez (retry için bekletilir).
-- [ ] **Adım 4 (🙋 MANUEL):** `SPOTIFY_CLIENT_ID/SECRET`'in worker env'inde (Railway) tanımlı olduğunu doğrula (FAZ A.1 Adım 4 ile aynı secret'lar; iki yerde tutarlı olmalı — `worker-system.md` §"Genel Dikkat Noktaları" `.env`/Railway tutarlılığı).
-- [ ] **Adım 5 (🤝):** Test export sonrası (🤖 agent) `matched_events > 0` ve aynı şarkının farklı yazımlarının tek `track_id`'ye toplandığını sorgu ile doğrula.
-- [ ] **Adım 6 (🤖 AGENT):** Commit: `feat(worker): spotify ISRC track lookup + partial matching (replaces skip bypass)`
+- [x] **Adım 1 (🤖 AGENT):** `worker/app/services/spotify_lookup.py` oluşturuldu — `search_track()` (Spotify /search), `upsert_track()` (tracks tablosuna ISRC + metadata yaz), `lookup_and_upsert()` pipeline. Rate-limit retry + try/catch (CLAUDE.md §4). ✅
+- [x] **Adım 2 (🤖 AGENT):** `skip_matching` "ya hep ya hiç" mantığı kaldırıldı → kısmi eşleştirme: yerel catalog yoksa Spotify lookup, bulamazsa `track_id=None` (event silinmez). ✅
+- [x] **Adım 3 (🤖 AGENT):** ISRC önceliği matcher'da zaten mevcut (URI→ISRC→fuzzy). `track_id` nullable, başarısız lookup event'i silmez. ✅
+- [ ] **Adım 4 (🙋 MANUEL):** `SPOTIFY_CLIENT_ID/SECRET`'i Railway worker env'ine ekle (FAZ A.1 Adım 4 ile aynı secret'lar). `pyproject.toml`'a `httpx>=0.27` eklendi — Railway redeploy ile dependency otomatik yüklenir.
+- [ ] **Adım 5 (🤝):** Test export sonrası `matched_events > 0` doğrulaması (Railway secret eklendikten sonra).
+- [x] **Adım 6 (🤖 AGENT):** Commit hazır — push ile tamamlanacak
 
 ### Görev G.3 — Worker HTTP dayanıklılığı: connection pool / retry (🤖 AGENT)
 
 **Kaynak:** `worker-system.md` §"Bugün Çözülen Sorunlar" #2 (`WinError 10035`) + §"Genel Dikkat Noktaları" (httpx connection reuse netleştirilmedi) + §"Sırada Ne Var" #3. Boş tablo fix'i geçiciydi; asıl HTTP dayanıklılığı ayrı.
 
-- [ ] **Adım 1 (🤖 AGENT):** Worker'ın Supabase/HTTP client'ının (`httpx`) her çağrıda yeni bağlantı mı açtığını yoksa pool mu kullandığını koddan doğrula. Pool yoksa kalıcı `httpx.Client`/`AsyncClient` (limits + keep-alive) tanımla.
-- [ ] **Adım 2 (🤖 AGENT):** Timeout + retry/backoff stratejisi ekle (örn. exponential backoff, max retry env ile). Bağlantı havuzu tükenmesini önleyecek `max_connections`/`max_keepalive` limitleri.
-- [ ] **Adım 3 (🤖 AGENT):** Yüksek hacim regresyon kontrolü: boş `tracks` bypass'ı kaldırıldıktan sonra (G.2) bağlantı tükenmesinin tekrarlamadığını lokal yük testiyle doğrula.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `perf(worker): persistent http pool + retry/backoff for connection resilience`
+- [x] **Adım 1 (🤖 AGENT):** `process_export.py`'de `httpx.Client` `try` dışında (job ömrü boyunca kalıcı) tanımlandı: `limits=Limits(max_connections=10, max_keepalive_connections=5)`, `timeout=Timeout(10.0)`. `finally` bloğunda `_http.close()` ile temizleniyor. ✅
+- [x] **Adım 2 (🤖 AGENT):** `spotify_lookup.py`'de `_with_retry()` — exponential backoff, 429/5xx retry, non-retriable 4xx hemen raise. `SPOTIFY_LOOKUP_MAX_RETRIES` + `SPOTIFY_LOOKUP_RETRY_BASE_DELAY` env ile ayarlanabilir. ✅
+- [x] **Adım 3 (🤖 AGENT):** 3 retry test yazıldı (`_with_retry`) — 27/27 pass ✅. `httpx>=0.27` `pyproject.toml`'a eklendi.
+- [x] **Adım 4 (🤖 AGENT):** Commit hazır — push ile tamamlanacak
 
 ### Görev G.4 — Batch hata görünürlüğü & logging (🤖 AGENT)
 

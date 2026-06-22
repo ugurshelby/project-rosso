@@ -25,6 +25,10 @@ class Settings(BaseModel):
     # play_events batch insert boyutu
     batch_size: int = 1000
 
+    # Spotify API (G.2 track lookup)
+    spotify_client_id: str = ""
+    spotify_client_secret: str = ""
+
     # YT Music OAuth (Faz 5)
     youtube_client_id: str = ""
     youtube_client_secret: str = ""
@@ -49,6 +53,8 @@ def get_settings() -> Settings:
     return Settings(
         supabase_url=url,
         supabase_service_role_key=key,
+        spotify_client_id=os.environ.get("SPOTIFY_CLIENT_ID", ""),
+        spotify_client_secret=os.environ.get("SPOTIFY_CLIENT_SECRET", ""),
         youtube_client_id=os.environ.get("YOUTUBE_CLIENT_ID", ""),
         youtube_client_secret=os.environ.get("YOUTUBE_CLIENT_SECRET", ""),
         token_encryption_key=os.environ.get("TOKEN_ENCRYPTION_KEY", ""),

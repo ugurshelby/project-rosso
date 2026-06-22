@@ -34,7 +34,7 @@ export function TrackTable({ rows }: TrackTableProps) {
   if (rows.length === 0) {
     return (
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
-        Bu playlist'te henüz şarkı yok.
+        Bu playlist&apos;te henüz şarkı yok.
       </p>
     )
   }

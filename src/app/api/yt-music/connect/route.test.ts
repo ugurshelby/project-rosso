@@ -34,7 +34,7 @@ describe('GET /api/yt-music/connect', () => {
     expect(res.status).toBe(401)
   })
 
-  it('redirects to google oauth URL when authenticated', async () => {
+  it('redirects to google oauth URL and sets state cookie when authenticated', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
     const req = new NextRequest('http://localhost/api/yt-music/connect')
     const res = await GET(req)
@@ -43,6 +43,9 @@ describe('GET /api/yt-music/connect', () => {
     expect(location).toContain('accounts.google.com/o/oauth2/v2/auth')
     expect(location).toContain('yt-client-id')
     expect(location).toContain('state=')
+    const cookie = res.cookies.get('yt_oauth_state')
+    expect(cookie?.value).toBeDefined()
+    expect(cookie?.httpOnly).toBe(true)
   })
 
   it('returns 500 when YOUTUBE_CLIENT_ID missing', async () => {

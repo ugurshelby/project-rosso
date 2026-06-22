@@ -82,7 +82,7 @@ export default async function DashboardPage() {
               <BarChart2 size={16} />
             </div>
             <div className={styles.actionBody}>
-              <span className={styles.actionTitle}>Recap'ini gor</span>
+              <span className={styles.actionTitle}>Recap&apos;ini gor</span>
               <span className={styles.actionDesc}>
                 Kisisel dinleme ozeti ve yil sonu istatistiklerin burada gorunecek.
               </span>

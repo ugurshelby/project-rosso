@@ -24,10 +24,18 @@ export async function GET(): Promise<NextResponse> {
     state,
   })
 
-  return NextResponse.redirect(
+  const res = NextResponse.redirect(
     `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
     { status: 302 }
   )
+  res.cookies.set('yt_oauth_state', state, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 600,
+    path: '/api/yt-music',
+  })
+  return res
 }
 
 export async function DELETE(): Promise<NextResponse> {

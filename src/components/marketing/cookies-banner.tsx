@@ -10,7 +10,7 @@ export function CookiesBanner() {
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY)
-    if (!stored) setVisible(true)
+    if (!stored) setVisible(true) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   function dismiss() {

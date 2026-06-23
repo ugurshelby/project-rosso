@@ -24,7 +24,8 @@
 }
 
 .welcomeTitle {
-  font-size: var(--text-4xl);
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: var(--font-bold);
   letter-spacing: var(--tracking-tight);
   line-height: var(--leading-tight);

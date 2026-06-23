@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, ArrowLeftRight, BarChart3, Sparkles, Check, Play } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
+import { HeroReveal } from '@/components/marketing/HeroReveal'
 import styles from './marketing.module.css'
 
 const FEATURES = [
@@ -10,18 +11,21 @@ const FEATURES = [
     title: "Kütüphaneni taşı",
     text: "Spotify, Apple Music ve YouTube Music arasında playlist'lerini ISRC eşleştirmesiyle taşı. Bulunamayanlar tek tek raporlanır.",
     tag: 'Migration',
+    size: 'large',
   },
   {
     icon: BarChart3,
     title: "Recap ve müzikal kimlik",
-    text: "Ne kadar dinlediğini değil, kim olduğunu gör: dinleme örüntülerin, en sadık sanatçıların, yıllar içindeki değişimin.",
+    text: "Dinleme örüntülerin, en sadık sanatçıların, yıllar içindeki değişimin.",
     tag: 'Analytics',
+    size: 'small',
   },
   {
     icon: Sparkles,
     title: "Otomatik playlist",
-    text: "Her ayın 1'inde \"Nisan 2025 — Top 50\" gibi listeler otomatik oluşur ve seçtiğin platformlara eklenir. Sen hiçbir şey yapmazsın.",
+    text: "Her ayın 1'inde \"Nisan 2025 — Top 50\" listeler otomatik oluşur ve platformlara eklenir.",
     tag: 'Automation',
+    size: 'small',
   },
 ]
 
@@ -59,63 +63,82 @@ export default function LandingPage() {
 
       {/* ── Hero ── */}
       <section className={styles.hero}>
-        <div className={styles.eyebrowWrap}>
-          <span className={styles.eyebrowDot} aria-hidden />
-          <span className={styles.eyebrow}>Müzik hafizasın, tek yerde</span>
-        </div>
+        <HeroReveal delay={0}>
+          <div className={styles.eyebrowWrap}>
+            <span className={styles.eyebrowDot} aria-hidden />
+            <span className={styles.eyebrow}>Müzik hafızasın, tek yerde</span>
+          </div>
+        </HeroReveal>
 
-        <h1 className={styles.heroTitle}>
-          <span className={styles.heroAccent}>ROSSO</span>
-        </h1>
+        <HeroReveal delay={0.06}>
+          <h1 className={styles.heroTitle}>
+            <span className={styles.heroAccent}>ROSSO</span>
+          </h1>
+        </HeroReveal>
 
-        <p className={styles.heroLead}>
-          Rosso, üç platform arasında kütüphaneni taşır, dinleme geçmişini
-          okunabilir bir hikayeye dönüştürür ve müzikal kimliğini ortaya çıkarır.
-        </p>
+        <HeroReveal delay={0.12}>
+          <p className={styles.heroLead}>
+            Rosso, üç platform arasında kütüphaneni taşır, dinleme geçmişini
+            okunabilir bir hikayeye dönüştürür ve müzikal kimliğini ortaya çıkarır.
+          </p>
+        </HeroReveal>
 
-        <div className={styles.heroActions}>
-          <Link href="/register" className={styles.ctaPrimary}>
-            Ücretsiz başla
-            <ArrowRight size={18} aria-hidden />
-          </Link>
-          <Link href="/pricing" className={styles.ctaSecondary}>
-            <Play size={15} aria-hidden />
-            Nasıl çalışır?
-          </Link>
-        </div>
+        <HeroReveal delay={0.18}>
+          <div className={styles.heroActions}>
+            <Link href="/register" className={styles.ctaPrimary}>
+              Ücretsiz başla
+              <ArrowRight size={18} aria-hidden />
+            </Link>
+            <Link href="/pricing" className={styles.ctaSecondary}>
+              <Play size={15} aria-hidden />
+              Nasıl çalışır?
+            </Link>
+          </div>
+        </HeroReveal>
 
-        <div className={styles.platformStrip}>
-          {PLATFORMS.map((p) => (
-            <span key={p} className={styles.platformItem}>
-              <span
-                className={styles.platformDot}
-                style={{ background: platformConfig[p].color }}
-                aria-hidden
-              />
-              {platformConfig[p].label}
-            </span>
-          ))}
-        </div>
+        <HeroReveal delay={0.24}>
+          <div className={styles.platformStrip}>
+            {PLATFORMS.map((p) => (
+              <span key={p} className={styles.platformItem}>
+                <span
+                  className={styles.platformDot}
+                  style={{ background: platformConfig[p].color }}
+                  aria-hidden
+                />
+                {platformConfig[p].label}
+              </span>
+            ))}
+          </div>
+        </HeroReveal>
 
-        <div className={styles.statsRow} aria-label="Rakamlarla Rosso">
-          {STATS.map(({ value, label }) => (
-            <div key={label} className={styles.statItem}>
-              <span className={styles.statValue}>{value}</span>
-              <span className={styles.statLabel}>{label}</span>
-            </div>
-          ))}
-        </div>
+        <HeroReveal delay={0.30}>
+          <div className={styles.statsRow} aria-label="Rakamlarla Rosso">
+            {STATS.map(({ value, label }) => (
+              <div key={label} className={styles.statItem}>
+                <span className={styles.statValue}>{value}</span>
+                <span className={styles.statLabel}>{label}</span>
+              </div>
+            ))}
+          </div>
+        </HeroReveal>
       </section>
 
-      {/* ── Feature grid ── */}
+      {/* ── Feature bento ── */}
       <section className={styles.features} aria-label="Özellikler">
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Özellikler</span>
           <h2 className={styles.sectionTitle}>Her şey bir arada</h2>
         </div>
-        <div className={styles.featureGrid}>
-          {FEATURES.map(({ icon: Icon, title, text, tag }, i) => (
-            <article key={title} className={styles.feature} data-index={i}>
+        <div className={styles.featureBento}>
+          {FEATURES.map(({ icon: Icon, title, text, tag, size }, i) => (
+            <article
+              key={title}
+              className={[
+                styles.feature,
+                size === 'large' ? styles.featureLarge : styles.featureSmall,
+              ].join(' ')}
+              data-index={i}
+            >
               <div className={styles.featureTopRow}>
                 <div className={styles.featureIconWrap}>
                   <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />
@@ -124,7 +147,6 @@ export default function LandingPage() {
               </div>
               <h3 className={styles.featureTitle}>{title}</h3>
               <p className={styles.featureText}>{text}</p>
-              <div className={styles.featureGlow} aria-hidden />
             </article>
           ))}
         </div>
@@ -155,7 +177,7 @@ export default function LandingPage() {
         <div className={styles.ctaBandInner}>
           <div className={styles.ctaBandBadge}>
             <Check size={13} aria-hidden />
-            Ücrestsiz &middot; Kayıt gerektirmez
+            Ücretsiz &middot; Kayıt gerektirmez
           </div>
           <h2 className={styles.ctaBandTitle}>Müzik geçmişin seni bekliyor.</h2>
           <p className={styles.ctaBandSub}>

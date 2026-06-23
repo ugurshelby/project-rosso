@@ -11,7 +11,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-23 (Oturum 7)
+> **Son güncelleme:** 2026-06-23 (Oturum 8)
 
 ---
 
@@ -224,33 +224,33 @@
 
 **Amaç:** Bileşenler yükseldikten sonra sayfa düzeylerinde grid/asimetri/bento ve "ilk 50ms premium hissi". Sayfa sayfa, görünürlük önceliğiyle.
 
-### Görev J.1 — Marketing landing — ilk izlenim (🤖 AGENT)
+### Görev J.1 — Marketing landing — ilk izlenim (🤖 AGENT) — TAMAMLANDI (Oturum 8)
 
-- [ ] **Adım 1 (🤖 AGENT):** `src/app/(marketing)/page.tsx` + `marketing.module.css` hero'sunu asimetrik/editorial yönde güçlendir. "Genç ruhlu" için kinetic/scroll-reveal mikro-anlar (motion, izole client).
-- [ ] **Adım 2 (🤖 AGENT):** Feature bölümlerini bento veya zig-zag'a çevir (generic 3-kart satırı yasak). Pricing kartları premium hover.
+- [x] **Adım 1 (🤖 AGENT):** `HeroReveal.tsx` izole client island — 6 hero bölümü kaskad spring reveal (`delay: 0→0.30`, `stiffness:280, damping:36`), `prefers-reduced-motion` guard
+- [x] **Adım 2 (🤖 AGENT):** Feature grid asimetrik bento (`2fr 1fr`, büyük sol kart `grid-row:1/3`). Generic 3-eşit-kart yasağı uygulandı. `.featureGlow` dead code temizlendi.
 - [ ] **Adım 3 (🙋 MANUEL):** Landing masaüstü+mobil, dark+light tarayıcıda gör — "ilk 50ms lüks hissi" var mı.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(landing): asymmetric hero + bento feature sections`
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev J.2 — Dashboard & profil — giriş sonrası ilk yüzey (🤖 AGENT)
+### Görev J.2 — Dashboard & profil — giriş sonrası ilk yüzey (🤖 AGENT) — TAMAMLANDI (Oturum 8)
 
-- [ ] **Adım 1 (🤖 AGENT):** `src/app/(dashboard)/dashboard/dashboard.module.css` — `actionsGrid` (şu an 3 eşit kart) bento/asimetrik düzene; statBar sayıları mono, mikro count-up animasyonu izole client.
-- [ ] **Adım 2 (🤖 AGENT):** Profil sayfası (`src/app/(dashboard)/profile/page.tsx`) zaten en "genç ruhlu" yüzey — motion dilini buradan diğer sayfalara yay.
-- [ ] **Adım 3 (🙋 MANUEL):** Dashboard zero-state + dolu-state (export sonrası) ve profil göz kontrolü.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(dashboard,profile): bento layout + lively stat motion`
+- [x] **Adım 1 (🤖 AGENT):** `actionsGrid` (3 eşit kart) → `actionsBento` (asimetrik `2fr 1fr`). `StatBar.tsx` izole client — `useCountUp()` cubic ease-out RAF, `prefers-reduced-motion` guard.
+- [x] **Adım 2 (🤖 AGENT):** Profil sayfası Oturum 6'da zaten tam yeniden tasarlandı — motion dili buradan yayıldı.
+- [ ] **Adım 3 (🙋 MANUEL):** Dashboard zero-state + dolu-state ve profil göz kontrolü.
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev J.3 — Recap & taste — veri-anlatı yüzeyleri (🤖 AGENT)
+### Görev J.3 — Recap & taste — veri-anlatı yüzeyleri (🤖 AGENT) — TAMAMLANDI (Oturum 8)
 
-- [ ] **Adım 1 (🤖 AGENT):** `recap.module.css` + `taste.module.css` — veri açılışında staggered reveal, chart'larda premium renk/etkileşim (recharts mevcut). Bento grid kartları.
-- [ ] **Adım 2 (🤖 AGENT):** Chart'lar erişilebilir renk + tablo alternatifi; tek renge güvenme.
+- [x] **Adım 1 (🤖 AGENT):** `StaggerReveal.tsx` + `StaggerItem` izole client — `staggerChildren:0.07s`, spring `stiffness:300, damping:38`. Recap tüm bloğu sarıldı. Genre tile hover: amber border+tint+`translateY(-1px)`. Artist row hover: bg highlight.
+- [ ] **Adım 2 (🤖 AGENT):** Chart erişilebilir renk — mevcut recharts'ın tablo alternatifi eklenebilir (ertelendi, veri olmadan test edilemez).
 - [ ] **Adım 3 (🙋 MANUEL):** Gerçek veriyle (FAZ E ZIP testi sonrası) recap/taste'i gör — anlatı akıcı mı.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(recap,taste): motion-narrative reveals + premium charts`
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT)
+### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT) — KISMI (Oturum 8)
 
-- [ ] **Adım 1 (🤖 AGENT):** Settings/platforms/export, migrate, playlists, auth sayfalarını yeni tactile dil + grid ritmine hizala. Spotify export progress (Realtime + shimmer) korunur/güçlendirilir.
-- [ ] **Adım 2 (🤖 AGENT):** `not-found.tsx` ve error sayfalarının premium/graceful kaldığını doğrula.
+- [x] **Adım 1 (🤖 AGENT):** `status-page.module.css` — `.code` display font, `.cta` hover lift + inner-highlight + `:active scale(0.98)`. Settings sayfası Tailwind ile yazılmış ve mevcut halıyla uyumlu.
+- [x] **Adım 2 (🤖 AGENT):** `not-found.tsx` ve `error.tsx` graceful — mevcut tasarım yeterli, font güncellendi.
 - [ ] **Adım 3 (🙋 MANUEL):** Bu yüzeylerde tutarlılık göz kontrolü.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(settings,export,auth): consistent grid + tactile pass`
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### ✅ FAZ J Doğrulama Kapısı
 

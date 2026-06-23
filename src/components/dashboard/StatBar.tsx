@@ -1,0 +1,73 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
+import styles from '@/app/(dashboard)/dashboard/dashboard.module.css'
+
+interface Stat {
+  raw: number
+  display: string
+  label: string
+}
+
+interface StatBarProps {
+  stats: Stat[]
+}
+
+function useCountUp(target: number, enabled: boolean, duration = 900) {
+  const [current, setCurrent] = useState(0)
+  const raf = useRef<number>(0)
+
+  useEffect(() => {
+    if (!enabled || target === 0) {
+      setCurrent(target)
+      return
+    }
+    const start = performance.now()
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3) // cubic ease-out
+      setCurrent(Math.round(eased * target))
+      if (progress < 1) raf.current = requestAnimationFrame(tick)
+    }
+    raf.current = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf.current)
+  }, [target, enabled, duration])
+
+  return current
+}
+
+function StatItem({ raw, display, label, animate }: Stat & { animate: boolean }) {
+  const numeric = /^\d+$/.test(String(raw))
+  const count = useCountUp(raw, animate && numeric)
+
+  return (
+    <div className={styles.statItem}>
+      <span className={styles.statValue}>
+        {animate && numeric ? count : display}
+      </span>
+      <span className={styles.statLabel}>{label}</span>
+    </div>
+  )
+}
+
+export function StatBar({ stats }: StatBarProps) {
+  const reduced = useReducedMotion()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    // trigger count-up on mount
+    const id = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  const animate = mounted && !reduced
+
+  return (
+    <div className={styles.statBar}>
+      {stats.map((s) => (
+        <StatItem key={s.label} {...s} animate={animate} />
+      ))}
+    </div>
+  )
+}

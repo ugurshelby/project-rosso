@@ -500,38 +500,65 @@
   padding-top: clamp(4rem, 8vw, 6rem);
 }
 
-.featureGrid {
+/* Bento: sol büyük (2/3 genişlik) + sağda üst üste 2 küçük kart */
+.featureBento {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: auto auto;
   gap: 0;
   border: 1px solid var(--color-border);
 }
 
-@media (max-width: 900px) {
-  .featureGrid { grid-template-columns: 1fr; }
+.featureLarge {
+  grid-row: 1 / 3;
+  border-right: 1px solid var(--color-border);
 }
 
-@media (min-width: 600px) and (max-width: 900px) {
-  .featureGrid { grid-template-columns: repeat(2, 1fr); }
+.featureSmall {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.featureSmall:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 760px) {
+  .featureBento {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+  .featureLarge {
+    grid-row: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .featureSmall {
+    border-bottom: 1px solid var(--color-border);
+  }
+  .featureSmall:last-child {
+    border-bottom: none;
+  }
 }
 
 .feature {
   position: relative;
   background: transparent;
-  border-right: 1px solid var(--color-border);
   padding: var(--space-8);
   overflow: hidden;
   transition: border-color 200ms ease, background 200ms ease;
   cursor: default;
 }
 
-.feature:last-child {
-  border-right: none;
+.featureLarge {
+  padding: var(--space-10) var(--space-8);
 }
 
 .feature:hover {
   background: color-mix(in srgb, var(--color-bg-elevated) 60%, transparent);
-  border-color: var(--color-accent);
+}
+
+.feature:hover .featureIconWrap {
+  border-color: rgba(245, 158, 11, 0.4);
 }
 
 .featureTopRow {
@@ -583,8 +610,6 @@
   font-weight: 300;
 }
 
-/* Removed featureGlow for editorial look — no soft glows on cards */
-.featureGlow { display: none; }
 
 /* ════════════════════════════════════════════
    HOW IT WORKS

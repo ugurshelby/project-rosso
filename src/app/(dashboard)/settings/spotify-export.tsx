@@ -153,6 +153,74 @@ function ProcessingView({ job }: { job: ExportJobState | null }) {
   )
 }
 
+// ── Failed View ───────────────────────────────────────────────────────────────
+function FailedView({
+  job,
+  onRetry,
+  onDelete,
+}: {
+  job: ExportJobState
+  onRetry: () => void
+  onDelete: (id: string) => void
+}) {
+  const period = formatPeriod(job.period_start, job.period_end)
+
+  const friendlyMessage = (() => {
+    const msg = job.error_message ?? ''
+    if (msg.includes('ConnectionTerminated') || msg.includes('RemoteProtocolError')) {
+      return 'Spotify servisine bağlantı kesildi. Veriler kısmen kaydedildi — tekrar yükleyince kalan kısım işlenecek.'
+    }
+    if (msg.includes('403')) {
+      return 'Spotify API erişim hatası (403). Lütfen tekrar yükle.'
+    }
+    if (msg.includes('429')) {
+      return 'Spotify kota sınırına ulaşıldı. Birkaç dakika bekleyip tekrar yükle.'
+    }
+    return 'İşleme sırasında bir hata oluştu. Tekrar yüklersen kaldığı yerden devam eder.'
+  })()
+
+  return (
+    <div className={styles.statusBox}>
+      <AlertTriangle size={20} style={{ color: 'var(--color-error)' }} aria-hidden />
+
+      <div className={styles.summaryCard}>
+        <div className={styles.filePreviewRow}>
+          <FileArchive size={18} className={styles.fileIcon} aria-hidden />
+          <div className={styles.filePreviewInfo}>
+            <span className={styles.filePreviewName}>
+              {job.file_name?.replace('.zip', '') ?? 'Spotify Export'}
+            </span>
+            <span className={styles.filePreviewMeta}>
+              {period ? `${period} · ` : ''}Başarısız · {formatDate(job.created_at)}
+              {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
+            </span>
+          </div>
+        </div>
+
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+          {friendlyMessage}
+        </p>
+
+        {job.processed_events != null && job.processed_events > 0 && (
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-text-tertiary)', fontFamily: 'var(--font-geist-mono)', marginTop: 0 }}>
+            {job.processed_events.toLocaleString('tr-TR')} event kaydedildi, geri kalanlar için tekrar yükle
+          </p>
+        )}
+
+        <div className={styles.summaryActions}>
+          <Button variant="primary" onClick={onRetry}>
+            <RotateCcw size={14} aria-hidden />
+            Tekrar yükle
+          </Button>
+          <Button variant="danger" onClick={() => onDelete(job.id)}>
+            Sil
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Completed Summary View ────────────────────────────────────────────────────
 function CompletedView({
   job,
@@ -319,9 +387,9 @@ export function SpotifyExport() {
 
       if (data) {
         setAllJobs(data as ExportJobState[])
-        // Aktif (queued/processing) en yeni job var mı?
+        // Aktif (queued/processing) veya en son failed job'u izle
         const active = (data as ExportJobState[]).find(
-          j => j.status === 'queued' || j.status === 'processing'
+          j => j.status === 'queued' || j.status === 'processing' || j.status === 'failed'
         )
         if (active) setActiveJobId(active.id)
       }
@@ -341,8 +409,8 @@ export function SpotifyExport() {
       next[idx] = liveJob
       return next
     })
-    // Tamamlandı/başarısız → aktif job takibini temizle
-    if (liveJob.status === 'completed' || liveJob.status === 'failed') {
+    // Tamamlandı → aktif job takibini temizle (failed görünür kalsın)
+    if (liveJob.status === 'completed') {
       setActiveJobId(null)
       setNewJobId(null)
     }
@@ -512,6 +580,16 @@ export function SpotifyExport() {
     return (
       <div>
         <CompletedView job={liveJob} onNewUpload={handleNewUpload} onDelete={handleDelete} />
+        {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
+      </div>
+    )
+  }
+
+  // Aktif job başarısız
+  if (watchJobId && liveJob && liveJob.status === 'failed') {
+    return (
+      <div>
+        <FailedView job={liveJob} onRetry={handleNewUpload} onDelete={handleDelete} />
         {pastJobs.length > 0 && <PastJobList jobs={pastJobs} onDelete={handleDelete} />}
       </div>
     )

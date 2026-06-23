@@ -103,18 +103,30 @@ def _get_existing_fingerprints(
 
     Smart dedup: sadece aynı dönem aralığındaki duplicate'ler atlanır.
     Farklı yıl/dönem arşivleri birbirini etkilemez.
+
+    Supabase varsayılan limiti 1000 — tüm event'leri almak için sayfalama gerekli.
     """
     try:
-        res = (
-            client.table("play_events")
-            .select("played_at, spotify_track_uri")
-            .eq("user_id", user_id)
-            .gte("played_at", period_start)
-            .lte("played_at", period_end)
-            .execute()
-        )
-        rows = res.data or []
-        return {(r["played_at"], r.get("spotify_track_uri", "")) for r in rows}
+        fingerprints: set[tuple[str, str]] = set()
+        page_size = 1000
+        offset = 0
+        while True:
+            res = (
+                client.table("play_events")
+                .select("played_at, spotify_track_uri")
+                .eq("user_id", user_id)
+                .gte("played_at", period_start)
+                .lte("played_at", period_end)
+                .range(offset, offset + page_size - 1)
+                .execute()
+            )
+            rows = res.data or []
+            for r in rows:
+                fingerprints.add((r["played_at"], r.get("spotify_track_uri", "")))
+            if len(rows) < page_size:
+                break
+            offset += page_size
+        return fingerprints
     except Exception:  # noqa: BLE001
         logger.warning("Mevcut fingerprint'ler alınamadı; tüm event'ler işlenecek")
         return set()

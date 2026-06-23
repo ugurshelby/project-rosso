@@ -335,7 +335,14 @@ def process_export(message: dict[str, Any]) -> None:
                     skipped += 1
 
             try:
-                client.table("play_events").insert(batch).execute()
+                # upsert with ignore: DB'deki unique index (migration 0014) ile
+                # çakışan satırlar sessizce atlanır — fingerprint seti eksik kalsa bile
+                # duplicate yazılmaz.
+                client.table("play_events").upsert(
+                    batch,
+                    on_conflict="user_id,played_at,spotify_track_uri",
+                    ignore_duplicates=True,
+                ).execute()
             except Exception:  # noqa: BLE001 — bir batch hatası tüm işi çökertmez
                 errors += len(batch)
                 logger.exception("Batch insert hatası (job=%s); devam", job_id)

@@ -1,0 +1,528 @@
+# Rosso — Production Continuous Plan
+
+> **Bu plan nedir?** Rosso'nun aktif geliştirme planıdır. Tamamlanmış fazlar
+> özetlenmiş halde, devam eden ve sıradaki tüm iş burada izlenir.
+>
+> **Etiketler:**
+> - 🤖 **AGENT** — Claude Code'un repo içinde yapabileceği iş.
+> - 🙋 **MANUEL** — senin elle yapman gereken iş (panel, tarayıcı, deploy, göz kontrolü).
+> - 🤝 **AGENT+MANUEL** — agent hazırlar, sen tetikler/onaylarsın.
+>
+> **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
+>
+> **Son güncelleme:** 2026-06-23
+
+---
+
+## Tamamlanmış Fazlar — Özet
+
+| Faz | İçerik | Commit |
+|---|---|---|
+| **FAZ A** | Spotify + YT Music OAuth connect route'ları, socket.io kaldırıldı, lint temizliği | `547440e`, `d3a67dd` |
+| **FAZ B** | Migration 0001–0014 canlı DB'de ✅, worker Railway'e deploy edildi, `/health` 200 | `8a126f4` |
+| **FAZ C** | Güvenlik header'ları doğrulandı (CSP/HSTS/X-Frame), Supabase advisor temizlendi (migration 0009+0010), Lighthouse a11y ≥ 95 | `be5df1b`, `79b8874` |
+| **FAZ D** | `feature/phase-5` → `master` merge edildi | — |
+| **FAZ G.1** | Stale job guard + idempotency (`_check_idempotency`), heartbeat | `8a126f4` |
+| **FAZ G.2** | `spotify_lookup.py` oluşturuldu, ISRC/arama pipeline, skip_matching kaldırıldı | `8a126f4` |
+| **FAZ G.3** | `httpx.Client` kalıcı, exponential backoff retry, connection pool | `8a126f4` |
+| **FAZ G.4** | Yapılandırılmış logging, stdout/stderr ayrımı | `91da081` |
+| **FAZ G.5** | Worker startup RPC health-check | `91da081` |
+| **FAZ G.7** | Export UI kalıcılığı, dönem tarihleri, geçmiş listesi | `54a1ab6` |
+| **Genre enrichment** | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP | `13e129b` |
+| **Smart dedup** | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu | `ba91ec4`, `3a4318b`, `371c26c` |
+| **Circuit-breaker** | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI | `bdedcbd`, `8b9bd72` |
+| **Unique index** | Migration 0014: `(user_id, played_at, spotify_track_uri)` unique, idempotent upsert | `200bbe6` |
+
+**Mevcut DB durumu (2026-06-23):**
+- `play_events`: ~16.781 unique event (Ara 2024 – May 2026)
+- `tracks`: boş — Spotify Dev Mode kotası günlük tükeniyor, enrichment bir kez tamamlanamadı
+- `play_events.track_id`: tümü NULL (tracks boş olduğu için backfill çalışmıyor)
+
+---
+
+## Faz Bağımlılık Haritası (Kalan İş)
+
+```
+ŞİMDİ → FAZ H (UI Token) ──► FAZ I (UI Bileşen) ──► FAZ J (UI Sayfa) ──► FAZ K (UI Cila)
+                                                                              │
+         FAZ E (Manuel QA — paralel, UI fazlarından bağımsız)                │
+                │                                                             │
+                ▼                                                             ▼
+         FAZ G.2 validation (tracks tablosu dolduktan sonra)         FAZ K Lighthouse
+                │
+                ▼
+         FAZ P6 (Taste modeli — tracks.genres dolduktan sonra)
+                │
+                ▼
+         FAZ P7 (Sosyal altyapı) ──► FAZ P8 (Eşleşme motoru)
+                │
+         FAZ P9+P10 (Mesajlaşma + KVKK — paralel başlamalı, hukuki süreç uzun)
+```
+
+**Öncelik sırası:**
+1. **FAZ H → I → J → K** (UI yükseltme — hemen başlanabilir, diğer fazlara paralel)
+2. **FAZ E** (manuel QA — ZIP yükle, enrichment doğrula)
+3. **FAZ G.2 validation + G.6** (G.2 testi + worker-system.md güncelleme)
+4. **FAZ P6** (Taste modeli — tracks dolunca)
+5. **FAZ P7 → P8 → P9+P10** (Sosyal platform)
+
+---
+---
+
+# FAZ H — UI Yükseltme: Token & Temel (🤖 AGENT)
+
+> **Tüm H–K fazları için geçerli gömülü kurallar:**
+>
+> **Stack:** Next.js App Router + React 19, Tailwind v4 + CSS Modules hibrit.
+> Çoğu sayfa CSS Module + `var(--token)` kullanır. Mevcut sayfaları Tailwind'e
+> zorla taşıma yok — hibride sadık kal.
+>
+> **Fontlar:** Geist Sans/Mono (gövde/sayı), Archivo (`--font-display`),
+> Hanken Grotesk (`--font-body`). Tokenlar `src/app/globals.css`'te.
+>
+> **Animasyon:** `motion` (Framer Motion v12) kurulu. Yeni animasyonlar
+> izole `'use client'` leaf component'lerde. `prefers-reduced-motion` guard
+> `globals.css` satır 185'te — yeni animasyonlar buna saygı göstermeli.
+>
+> **AI-tell yasakları:**
+> - Saf siyah `#000` yasak → `--color-bg` / zinc-950 kullan
+> - Neon / outer-glow yasak → inner-border + tinted shadow
+> - Mor/lila "AI purple" yasak — amber tek accent
+> - Aşırı gradient text yasak
+> - Generic "3 eşit kart" satırı yasak → bento/asimetrik/zig-zag
+>
+> **Tipografi kuralları:**
+> - Display başlıklar: `tracking-tight` + line-height 1.1–1.2
+> - Gövde: 1.5–1.625, satır ≤75ch
+> - Sayılar her yerde mono (Geist Mono / JetBrains Mono)
+> - Dashboard'da serif YASAK
+>
+> **Layout:** 8pt grid (4pt yarı-adım), `box-sizing: border-box`,
+> bento/asimetrik tercih (mobilde tek kolona düşsün), centered-hero bias kır.
+>
+> **Hover/motion:** `transform`+`opacity` (asla `width/height/top/left`),
+> spring fizik (`stiffness:100, damping:20`), `:active`'te `translateY(-1px)`/`scale(.98)`
+> tactile feedback, perpetual animasyonlar izole + memoized client component.
+>
+> **Erişilebilirlik:** dokunmatik hedef ≥44px, kontrast gövde 4.5:1 / büyük 3:1,
+> focus-visible ring (amber, zaten var), renk tek gösterge değil.
+>
+> **Tek otorite:** `docs/design.md` — tüm token/renk/motion kararları oraya uyar.
+
+**Amaç:** Token katmanını rafine etmek. Bu faz tüm sayfaları aynı anda etkiler — önce yapılmalı.
+
+### Görev H.1 — Tasarım yön kararı (🤝 AGENT+MANUEL)
+
+- [ ] **Adım 1 (🤖 AGENT):** `src/app/globals.css` token sistemini ve 3-4 ana yüzeyi (landing, dashboard, recap, profile) denetle. "Premium ama biraz statik/ciddi" hissini yaratan somut noktaları maddele: renk monotonluğu, hover zayıflığı, grid simetrisi.
+- [ ] **Adım 2 (🤝):** Agent **2-3 yön önerisi** sunar:
+  - (a) Amber'i koruyup yüzey derinliği artırma (inner refraction, tinted shadow)
+  - (b) Tipografi kontrastını artırma — Archivo'yu landing'de daha cesur kullanma
+  - (c) Motion dilini zenginleştirme — spring easing + tactile active
+  - 🙋 **Sen yönü seçersin.** Karar `logs/`'a not düşülür.
+- [ ] **Adım 3 (🤖 AGENT):** Seçilen yöne göre H.2–H.4 kapsamını netleştir.
+
+### Görev H.2 — Renk & yüzey derinliği (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Token'lara kontrollü zenginlik ekle:
+  - Yüzey katmanları arası okunur elevation: `shadow-[inset_0_1px_0_rgba(255,255,255,.06)]`
+  - Amber için outer-glow değil yumuşak tinted box-shadow
+  - İkincil accent yalnızca H.1'de onaylanırsa eklenir, satürasyon <%80
+- [ ] **Adım 2 (🤖 AGENT):** Dark/light her iki modda WCAG AA kontrast regresyon kontrolü.
+- [ ] **Adım 3 (🙋 MANUEL):** Tarayıcıda dark+light göz kontrolü — "premium" hissi var mı, token ihlali var mı.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(tokens): richer surface depth + tactile shadows`
+
+### Görev H.3 — Tipografi kimliği güçlendirme (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Display ölçeğini cesurlaştır: landing/recap/profile başlıklarında Archivo daha büyük + `tracking-tight` + dar line-height. Mono eyebrow kimliği korunur.
+- [ ] **Adım 2 (🤖 AGENT):** Başlıklarda fluid `clamp()` ekle — büyük ekranda iddialı, mobilde güvenli. ≤75ch korunur.
+- [ ] **Adım 3 (🙋 MANUEL):** Tipografinin generic hissetmediğini, hiyerarşinin netleştiğini gör.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(typography): bolder display hierarchy + fluid scale`
+
+### Görev H.4 — Hareket dili token'ları (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Mevcut `--ease-*`/`--duration-*` token'larını gözden geçir. Spring-benzeri easing + tutarlı micro-interaction süreleri (150–300ms) tanımla. Tactile `:active` için paylaşılan utility ekle.
+- [ ] **Adım 2 (🤖 AGENT):** `prefers-reduced-motion` guard'ının yeni token'ları kapsadığını doğrula.
+- [ ] **Adım 3 (🤖 AGENT):** Commit: `style(motion): spring easing tokens + tactile active utility`
+
+### ✅ FAZ H Doğrulama Kapısı
+
+- [ ] Tasarım yönü seçildi ve `logs/`'a loglandı
+- [ ] Her iki modda WCAG AA kontrastı koruyor (regresyon yok)
+- [ ] `npm run build && type-check && test` temiz
+- [ ] 🙋 Dark+light göz kontrolü onaylandı
+
+---
+---
+
+# FAZ I — UI Yükseltme: Paylaşılan Bileşenler & Etkileşim (🤖 AGENT)
+
+**Amaç:** Token oturduktan sonra paylaşılan UI primitive'lerini (card, button, nav, input) yükseltmek. Her sayfada göründüğü için en yüksek "algı kaldıracı".
+
+### Görev I.1 — Card & yüzey etkileşimi (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `src/components/ui/card.module.css` `.interactive` hover'ını zenginleştir: mevcut amber-border + `translateY(-1px)` korunur, spotlight-border veya tinted depth ekle (outer-glow yasak → inner refraction). Tactile `:active`.
+- [ ] **Adım 2 (🤖 AGENT):** Dashboard `actionCard` ve recap/taste/profile kartlarında tutarlı etkileşim dili.
+- [ ] **Adım 3 (🙋 MANUEL):** Hover/active'in "canlı ama abartısız" hissettiğini gör.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): premium card hover + tactile active states`
+
+### Görev I.2 — Button & form etkileşimi (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `src/components/ui/button.module.css`'e tactile `:active` (`scale(.98)` / `translateY(1px)`), tutarlı spring transition. Primary amber CTA'da ince inner-highlight. Ghost-button CTA yasağı korunur.
+- [ ] **Adım 2 (🤖 AGENT):** Input/form: label üstte, hata inline, focus ring tutarlı. Loading button (async sırasında disable + spinner) eksikse ekle.
+- [ ] **Adım 3 (🤖 AGENT):** Loading/empty/error state'lerin paylaşılan primitive'lerde tam olduğunu doğrula (skeleton shimmer `src/components/ui/skeleton.module.css`'te mevcut).
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): tactile buttons + complete form interaction states`
+
+### Görev I.3 — Navigasyon karakteri (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `src/components/nav/nav.module.css` — aktif indikatör (amber left-bar) korunur; hover'a yumuşak geçiş + opsiyonel `layoutId` ile animasyon (motion, izole client). Bottom-nav (mobil) aktif state'i canlandır.
+- [ ] **Adım 2 (🤖 AGENT):** `src/app/(marketing)/marketing.module.css` floating-pill nav'da hover/scroll davranışını rafine et (genç ruhlu mikro-etkileşim, abartısız).
+- [ ] **Adım 3 (🙋 MANUEL):** Masaüstü + mobil navigasyonu gör (dokunmatik hedef ≥44px).
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(nav): animated active indicator + refined hover`
+
+### ✅ FAZ I Doğrulama Kapısı
+
+- [ ] Card/button/nav/form etkileşimleri tutarlı tactile dile sahip
+- [ ] Tüm interaktif öğeler ≥44px; focus-visible görünür
+- [ ] Loading/empty/error state'leri tam
+- [ ] `prefers-reduced-motion`'da animasyonlar duruyor
+- [ ] `npm run build && type-check && test` temiz
+- [ ] 🙋 Etkileşim göz kontrolü onaylandı
+
+---
+---
+
+# FAZ J — UI Yükseltme: Sayfa Layout & Grid (🤖 AGENT)
+
+**Amaç:** Bileşenler yükseldikten sonra sayfa düzeylerinde grid/asimetri/bento ve "ilk 50ms premium hissi". Sayfa sayfa, görünürlük önceliğiyle.
+
+### Görev J.1 — Marketing landing — ilk izlenim (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `src/app/(marketing)/page.tsx` + `marketing.module.css` hero'sunu asimetrik/editorial yönde güçlendir. "Genç ruhlu" için kinetic/scroll-reveal mikro-anlar (motion, izole client).
+- [ ] **Adım 2 (🤖 AGENT):** Feature bölümlerini bento veya zig-zag'a çevir (generic 3-kart satırı yasak). Pricing kartları premium hover.
+- [ ] **Adım 3 (🙋 MANUEL):** Landing masaüstü+mobil, dark+light tarayıcıda gör — "ilk 50ms lüks hissi" var mı.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(landing): asymmetric hero + bento feature sections`
+
+### Görev J.2 — Dashboard & profil — giriş sonrası ilk yüzey (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `src/app/(dashboard)/dashboard/dashboard.module.css` — `actionsGrid` (şu an 3 eşit kart) bento/asimetrik düzene; statBar sayıları mono, mikro count-up animasyonu izole client.
+- [ ] **Adım 2 (🤖 AGENT):** Profil sayfası (`src/app/(dashboard)/profile/page.tsx`) zaten en "genç ruhlu" yüzey — motion dilini buradan diğer sayfalara yay.
+- [ ] **Adım 3 (🙋 MANUEL):** Dashboard zero-state + dolu-state (export sonrası) ve profil göz kontrolü.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(dashboard,profile): bento layout + lively stat motion`
+
+### Görev J.3 — Recap & taste — veri-anlatı yüzeyleri (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `recap.module.css` + `taste.module.css` — veri açılışında staggered reveal, chart'larda premium renk/etkileşim (recharts mevcut). Bento grid kartları.
+- [ ] **Adım 2 (🤖 AGENT):** Chart'lar erişilebilir renk + tablo alternatifi; tek renge güvenme.
+- [ ] **Adım 3 (🙋 MANUEL):** Gerçek veriyle (FAZ E ZIP testi sonrası) recap/taste'i gör — anlatı akıcı mı.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(recap,taste): motion-narrative reveals + premium charts`
+
+### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Settings/platforms/export, migrate, playlists, auth sayfalarını yeni tactile dil + grid ritmine hizala. Spotify export progress (Realtime + shimmer) korunur/güçlendirilir.
+- [ ] **Adım 2 (🤖 AGENT):** `not-found.tsx` ve error sayfalarının premium/graceful kaldığını doğrula.
+- [ ] **Adım 3 (🙋 MANUEL):** Bu yüzeylerde tutarlılık göz kontrolü.
+- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(settings,export,auth): consistent grid + tactile pass`
+
+### ✅ FAZ J Doğrulama Kapısı
+
+- [ ] Tüm ana sayfalarda generic "3 eşit kart" satırı kalmadı
+- [ ] Centered-hero bias uygun yerlerde kırıldı; 8pt ritim korunuyor
+- [ ] Mobil (<768px) tüm asimetrik layout tek kolona güvenli düşüyor, yatay scroll yok
+- [ ] Animasyonlar `transform/opacity`, izole client, reduced-motion'a saygılı
+- [ ] `npm run build && type-check && test` temiz
+- [ ] 🙋 Tüm ana yüzeyler dark+light, masaüstü+mobil göz kontrolünden geçti
+
+---
+---
+
+# FAZ K — UI Yükseltme: Cila & Doğrulama (🤝 AGENT+MANUEL)
+
+**Amaç:** Tasarım yükseltmesinin son cilası + ölçülebilir doğrulama.
+
+### Görev K.1 — Tutarlılık & doc senkron (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Tüm uygulamada tek palet/tek motion dili taraması. Token kullanımı; sabit `width/height` dayatması kalmadı (CLAUDE.md §7 component fluidity).
+- [ ] **Adım 2 (🤖 AGENT):** `docs/design.md`'yi yeni token/motion kararlarıyla senkronla.
+
+### Görev K.2 — Performans & a11y ölçümü (🤝 AGENT+MANUEL)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Production build üzerinden Lighthouse (`npm run build && npm run start`): `/`, `/dashboard`, `/recap`, `/profile`. **Hedef: performance ≥ 90, a11y ≥ 95.**
+  - Baz: dev mode ölçümü perf 37–57 (unminified) → prod build'de önemli ölçüde iyileşmeli
+  - a11y 95-96 zaten sağlanmış (regresyon olmasın)
+- [ ] **Adım 2 (🤖 AGENT):** Skor düştüyse darboğazı gider (animasyon repaint, font display, layout shift).
+- [ ] **Adım 3 (🙋 MANUEL):** `prefers-reduced-motion` açıkken tüm yeni animasyonların durduğunu gör.
+
+### ✅ FAZ K Doğrulama Kapısı
+
+- [ ] Tek palet + tek motion dili tutarlı; sabit boyut dayatması yok
+- [ ] `docs/design.md` güncel
+- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95 (prod build)
+- [ ] reduced-motion'da animasyonlar duruyor
+- [ ] 🙋 Final göz kontrolü: "premium + genç ruhlu + yenilikçi" hedefi karşılandı
+
+---
+---
+
+# FAZ E — Manuel QA (🙋 MANUEL — UI fazlarına paralel yürütülebilir)
+
+**Amaç:** Yalnızca canlı ortam/3. parti gerektiren doğrulamaları kapatmak.
+
+### Görev E.1 — Auth e-posta akışları
+
+- [ ] **Adım 1 (🙋 MANUEL):** Supabase Dashboard → Authentication → Email/SMTP yapılandır. Site URL `http://localhost:3847` veya prod domain.
+- [ ] **Adım 2 (🙋 MANUEL):** Gerçek e-posta ile uçtan uca dene: kayıt → doğrulama → giriş → şifre sıfırlama.
+
+### Görev E.2 — Spotify export ZIP uçtan uca + enrichment doğrulama
+
+> **Önkoşul:** Spotify Dev Mode günlük kotası sıfırlanmış olmalı (UTC gece yarısı).
+
+- [ ] **Adım 1 (🙋 MANUEL):** Spotify export ZIP'i (`StreamingHistory_*.json` içeren) `/settings/export`'tan yükle.
+- [ ] **Adım 2 (🙋 MANUEL):** Realtime progress'in `completed` olduğunu gör. `play_events` dolmalı.
+- [ ] **Adım 3 (🤖 AGENT):** `tracks` tablosunun dolduğunu + `tracks.genres`'ın Deezer enrichment ile doldurulduğunu sorgu ile doğrula.
+- [ ] **Adım 4 (🤖 AGENT):** `backfill_play_events_track_ids` RPC çalışır → `play_events.track_id` bağlanır. Doğrula: `matched_events > 0`.
+- [ ] **Adım 5 (🤖 AGENT):** Genre enrichment istatistiklerini Railway loglarında gör (processed / enriched / failed).
+
+### Görev E.3 — Görsel & responsive doğrulama
+
+- [ ] **Adım 1 (🙋 MANUEL):** Dark/light geçişini tarayıcıda gör (token ihlali yok).
+- [ ] **Adım 2 (🙋 MANUEL):** Mobil (<768px) bottom-nav ve responsive layout.
+
+### Görev E.4 — Profil sayfası gerçek veri doğrulama
+
+- [ ] **Adım 1 (🙋 MANUEL):** `/profile`'da Genre Spectrum'un gerçek `tracks.genres` ile dolduğunu, dinleme dakikasının > 0 olduğunu gör (E.2 sonrası).
+- [ ] **Adım 2 (🙋 MANUEL):** LivingAvatar 4 mood'da render + `prefers-reduced-motion` ile animasyon duruyor mu.
+
+### Görev E.5 — Apple Music abonelik & MusicKit (ertelenebilir)
+
+- [ ] **Adım 1 (🙋 MANUEL):** Apple Developer Program (~$99/yıl) + `.p8` key hazır olunca MusicKit JS authorize akışını dene.
+
+### ✅ FAZ E Doğrulama Kapısı
+
+- [ ] E-posta akışları canlıda çalışıyor
+- [ ] ZIP export uçtan uca işleniyor: `play_events` doluyor, `tracks.genres` zenginleşiyor, `track_id` bağlanıyor
+- [ ] Dark/light + mobil görsel doğrulandı
+- [ ] Genre enrichment: `matched_events > 0` ve Railway loglarında enrichment stats görünüyor
+
+---
+---
+
+# FAZ G (devam) — Worker Sağlamlaştırma
+
+### Görev G.2 Adım 5 — tracks validation (🤝 AGENT+MANUEL)
+
+**Önkoşul:** FAZ E.2 tamamlanmış olmalı (ZIP yüklenmiş, tracks tablosu dolmuş).
+
+- [ ] **Adım 1 (🤖 AGENT):** `tracks` tablosunda ISRC dolu satır sayısını sorgula. `play_events.track_id` bağlantı oranını ölç (`matched_events / total_events`).
+- [ ] **Adım 2 (🤖 AGENT):** `tracks.genres` null olmayan satır oranını sorgula (Deezer enrichment coverage).
+- [ ] **Adım 3 (🤖 AGENT):** Commit: G.2 doğrulama notu `worker-system.md`'ye eklenir.
+
+### Görev G.6 — `docs/worker-system.md` güncelleme (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** G.1–G.5'te çözülen maddeler "çözülen sorunlar"a taşınır, bilinen sınırlamalar güncellenir. Apple Music uyarısı kaldırılır (config değişti). Genre enrichment eklenir.
+
+---
+---
+
+# FAZ P6 — Taste Modeli (🤖 AGENT ağırlıklı)
+
+**Önkoşul:** `tracks.genres` dolu olmalı (FAZ E.2 + G.2 doğrulandı).
+
+> **Referans:** `docs/rosso-social-media.md` Modül 1 — Müzik Zevki Modeli.
+> Taksonomı araştırması: `docs/reports/kanonik-müzik-türü-research.md`.
+> Genre enrichment mimarisi: `docs/reports/genre-dış-kaynak-araştırması.md`.
+
+**Not:** Ham ağırlık hesabı + evergreen flag, enrichment tamamlanmadan da çalıştırılabilir
+(`play_events.played_at` + `ms_played` bazlı). Enrichment bitmeden P6'ya başlanabilir ama
+tür vektörü için `tracks.genres` gerekli.
+
+### Görev P6.1 — Ham şarkı ağırlığı + decay hesabı (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `play_events` üzerinden şarkı ağırlığı hesaplayan SQL / Python batch yaz:
+  ```
+  şarkı_ağırlığı = Σ (tamamlanma% × decay)
+  tamamlanma%    = ms_played ÷ track_duration_ms  (Spotify; yoksa 1.0)
+  decay          = 0.5 ^ (ay_farkı / 3)            (half-life 3 ay)
+  ```
+- [ ] **Adım 2 (🤖 AGENT):** Migration: `user_track_weights` tablosu — `(user_id, track_id, weight, play_count, avg_completion, last_played_at)`.
+- [ ] **Adım 3 (🤖 AGENT):** Kapı filtresi: `play_count < 10` → vektöre girmiyor ("yeni keşif" veya "pek sevilmeyen" kovası).
+
+### Görev P6.2 — Evergreen flag (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Evergreen koşulu: ilk dinlemeden 3+ ay sonra başlayan 2+ yılda ≥50 dinleme.
+  - Evergreen track: `decay = 1.0` (decay uygulanmaz) + `2×` çarpan.
+  - `user_track_weights.is_evergreen boolean` kolonu.
+- [ ] **Adım 2 (🤖 AGENT):** Export 2 yıldan kısaysa kullanıcının evergreen'i olmaz — normal, hata değil.
+
+### Görev P6.3 — Sanatçı ağırlığı & tür vektörü (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Şarkı ağırlıkları → sanatçı ağırlığına roll-up.
+- [ ] **Adım 2 (🤖 AGENT):** Sanatçının `tracks.genres` değerleri → **tür vektörü** (alt-tür seviyesinde, L2-normalize, dinleme oranıyla ağırlıklı).
+- [ ] **Adım 3 (🤖 AGENT):** Migration: `user_genre_vectors` tablosu — `pgvector` extension kullanılıyor (Supabase'de mevcut).
+
+### Görev P6.4 — Davranışsal skalerler (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Entropi `H = -Σ P(gᵢ)·log₂ P(gᵢ)`, mainstream-ness, exploration rate hesapla.
+- [ ] **Adım 2 (🤖 AGENT):** `user_taste_profile` tablosu: `(user_id, entropy, mainstream_score, exploration_rate, updated_at)`.
+
+### Görev P6.5 — Identity kelimeleri (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Deterministik kural tablosu: entropi × mainstream-ness × baskın tür → identity token seç ("Eklektik Gezgin", "Yeraltı Avcısı" vb.).
+- [ ] **Adım 2 (🤖 AGENT):** `user_taste_profile.identity_words text[]` kolonu.
+- [ ] **Adım 3:** LLM son cila → v2'ye ertelendi (sınıflandırma deterministik).
+
+### Görev P6.6 — Top-20 materializasyonu (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Haftalık cron: zaman-ağırlıklı skor ile top-20 artist + top-20 track materialize et. Histerezis ~%10 eşik (A-B-A zıplaması engellenir).
+- [ ] **Adım 2 (🤖 AGENT):** `user_top_items` tablosu: `(user_id, item_type, item_id, rank, score, hidden bool)`. Kullanıcı silince `hidden=true` (silinmez), 6. otomatik kayar.
+
+### ✅ FAZ P6 Doğrulama Kapısı
+
+- [ ] `user_track_weights` doldu, decay doğru çalışıyor (eski track'ler düşük skor)
+- [ ] Evergreen flag mantığı doğrulandı (export 2 yıl altıysa sıfır evergreen — normal)
+- [ ] `user_genre_vectors` pgvector'da kayıtlı, L2-normalize
+- [ ] Identity kelimeleri tutarlı (aynı user → aynı sonuç, deterministik)
+- [ ] Top-20 materialize edildi, `hidden_set` çıkarılıyor
+
+---
+---
+
+# FAZ P7 — Sosyal Altyapı (🤖 AGENT ağırlıklı)
+
+**Önkoşul:** P6 tamamlanmış olmalı.
+
+> **Referans:** `docs/rosso-social-media.md` Modül 3 + 4.
+
+### Görev P7.1 — DB şeması: sosyal tablolar (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Migration: `follows (follower_id, following_id, created_at)` — çift yönlü takip, RLS her kullanıcı kendi satırını yazar.
+- [ ] **Adım 2 (🤖 AGENT):** Migration: `match_requests (from_user_id, to_user_id, status, created_at)` — status: pending/accepted/rejected.
+- [ ] **Adım 3 (🤖 AGENT):** Migration: `comments (from_user_id, to_user_id, body, visible_to_sender bool, status, created_at)` — ret sayacı kişi-bazlı (2. ret'te gönderme kilidi).
+- [ ] **Adım 4 (🤖 AGENT):** Migration: `blocks (blocker_id, blocked_id, created_at)` — cascade: takipler iki yönlü kopar.
+- [ ] **Adım 5 (🤖 AGENT):** Migration: `reports (reporter_id, target_type, target_id, category, note, created_at)` — moderasyon kuyruğu.
+- [ ] **Adım 6 (🤖 AGENT):** RLS: tüm tablolarda `auth.uid()` wrap'li; block-filtreleme SECURITY DEFINER helper ile.
+
+### Görev P7.2 — Fotoğraf pipeline (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Storage bucket: private (mevcut `spotify-exports` gibi). UUID path + per-user klasör RLS. Enumerate engellenir.
+- [ ] **Adım 2 (🤖 AGENT):** Upload API: Server Action → EXIF/GPS strip → WebP/AVIF re-encode → private bucket. Süreli signed URL dönülür.
+- [ ] **Adım 3 (🤖 AGENT):** Fotoğraf moderasyon placeholder'ı: upload sonrası `moderation_status: pending` — v1'de manuel; v2'de otomatik (Cloudflare/AWS Rekognition).
+- [ ] **Adım 4 (🙋 MANUEL):** CSAM hash-matching servisi seçimi (Microsoft PhotoDNA / Cloudflare CSAM / Thorn Safer) — bkz. `docs/rosso-social-media.md` §4.7 Araştırma Sorusu #21.
+
+### Görev P7.3 — Kayıt/onboarding genişletme (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `profiles` tablosuna ekle: `username`, `gender`, `gender_preference`, `birth_date`, `photos text[]`, `photo_main_idx int`.
+- [ ] **Adım 2 (🤖 AGENT):** 18+ doğum tarihi kapısı (checkbox değil, gerçek tarih doğrulama).
+- [ ] **Adım 3 (🤖 AGENT):** Granular rıza akışı: müzik verisi işleme / taste profili / eşleşme için cinsiyet-tercih kullanımı ayrı ayrı onaylanır. Aydınlatma metni ayrı.
+- [ ] **Adım 4 (🤖 AGENT):** Onboarding UI: username + fotoğraf + cinsiyet + tercih + doğum tarihi.
+
+### ✅ FAZ P7 Doğrulama Kapısı
+
+- [ ] `follows`, `match_requests`, `comments`, `blocks`, `reports` tabloları + RLS aktif
+- [ ] Fotoğraf upload: EXIF strip, signed URL, per-user RLS
+- [ ] 18+ doğum tarihi kapısı çalışıyor
+- [ ] Granular rıza formu mevcut
+
+---
+---
+
+# FAZ P8 — Eşleşme Motoru (🤖 AGENT ağırlıklı)
+
+**Önkoşul:** P7 tamamlanmış; `user_genre_vectors` dolu; yeterli kullanıcı (`≥100 farklı şarkı` eşiği).
+
+> **Referans:** `docs/rosso-social-media.md` Modül 2 + §1.11 + §1.12.
+
+### Görev P8.1 — pgvector HNSW index (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** `user_genre_vectors` üzerinde HNSW index: Kanal A için en yakın k₁≈150 kullanıcı retrieval.
+- [ ] **Adım 2 (🤖 AGENT):** Kanal B: kullanıcının yüksek IDF şarkı+sanatçılarını paylaşan k₂≈50 kullanıcı — düz SQL, vektörsüz.
+- [ ] **Adım 3 (🤖 AGENT):** Union ~200 aday → %40/30/30 ağır skorlama.
+
+### Görev P8.2 — Eşleşme skoru hesabı (🤖 AGENT)
+
+```
+S = 0.40·şarkı + 0.30·sanatçı + 0.30·tür
+w(rank) = 1 / √rank
+IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
+```
+
+- [ ] **Adım 1 (🤖 AGENT):** Şarkı + sanatçı: top-100 örtüşme, sıra-ağırlıklı + IDF.
+- [ ] **Adım 2 (🤖 AGENT):** Tür: alt-tür cosine benzerliği.
+- [ ] **Adım 3 (🤖 AGENT):** Percentile-tabanlı "uyum %" dönüştürme (kullanıcıya gösterim).
+- [ ] **Adım 4 (🙋 MANUEL):** Percentile cold-start bootstrap stratejisi — havuz <100 kullanıcıyken sabit eğri mi, sentetik dağılım mı? Bkz. `docs/rosso-social-media.md` Araştırma Sorusu #8.
+
+### Görev P8.3 — Günlük batch & filtre sırası (🤖 AGENT)
+
+- [ ] **Adım 1 (🤖 AGENT):** Hard filter sırası: cinsiyet (çift taraflı) → uygunluk eşiği → block → anti-tekrar (eşleşmiş, beklemede, geçilmiş).
+- [ ] **Adım 2 (🤖 AGENT):** Günlük 5 eşleşme kova mantığı: bekleyenler + taze adaylar = 5.
+- [ ] **Adım 3 (🤖 AGENT):** Öneri havuzu: reddedilenler ikinci şansa düşer, MMR çeşitlilik enjeksiyonu.
+- [ ] **Adım 4 (🤖 AGENT):** Haftalık reindex: IDF tablosu + HNSW (düşük trafik saatinde).
+
+### ✅ FAZ P8 Doğrulama Kapısı
+
+- [ ] HNSW retrieval çalışıyor, recall@k makul
+- [ ] %40/30/30 skor hesabı doğrulandı (birkaç kullanıcıyla test)
+- [ ] Günlük 5 kova doluyor ve yenileniyor
+- [ ] Cinsiyet filtresi çift taraflı çalışıyor
+
+---
+---
+
+# FAZ P9+P10 — Mesajlaşma & KVKK (Paralel Başlamalı)
+
+> **Kritik:** KVKK/GDPR hukuki süreci uzun. Teknik geliştirme tamamlanmadan
+> avukat sürecini başlatmak launch'ı bloke etmez; geç bırakmak eder.
+>
+> **Referans:** `docs/rosso-social-media.md` Modül 3 + Modül 4 + Araştırma Soruları #16–23.
+
+### FAZ P9 — Mesajlaşma (🤖 AGENT)
+
+- [ ] **P9.1 (🤖 AGENT):** `conversations (id, status active/ended, opened_via, created_at)` + `messages (conversation_id, sender_id, body, created_at, read_at)` tabloları, RLS.
+- [ ] **P9.2 (🤖 AGENT):** Sohbet açılış koşulları: karşılıklı takip / comment kabulü / match isteği kabulü.
+- [ ] **P9.3 (🤖 AGENT):** `ended` durum: mesajlar silinmez, yeni mesaj yazılamaz. Yeniden açılış → aynı thread `active`.
+- [ ] **P9.4 (🤖 AGENT):** Realtime: Supabase Realtime subscription. Mesajlaşma sayfası + Comments tab.
+- [ ] **P9.5 (🤖 AGENT):** Rate limiting: comment/intro per gün, mesaj per dakika. Ret sayacı kişi-bazlı (2. ret → gönderme kilidi).
+
+### FAZ P10 — KVKK/GDPR (🙋 MANUEL ağırlıklı)
+
+- [ ] **P10.1 (🙋 MANUEL):** Türk veri-koruma avukatına danış: cross-border barındırma mekanizması, VERBİS, cinsiyet tercihinin özel-nitelikli sayılıp sayılmayacağı, DPIA zorunlu mu.
+- [ ] **P10.2 (🙋 MANUEL):** Supabase/Vercel ile KVKK Standart Sözleşme — bkz. Araştırma Sorusu #17.
+- [ ] **P10.3 (🤖 AGENT):** Veri indirme (portability) ve erişim uçları: `/api/user/export-data`.
+- [ ] **P10.4 (🤖 AGENT):** Aydınlatma metni + granular açık rıza UI (P7.3'te başlandı, P10'da hukuken onaylanır).
+
+---
+---
+
+# FAZ F — Teknik Borç & Gelecek (İzlenir — kapsam dışı)
+
+Ürün canlıya çıktıktan sonra ele alınacak. Tetik koşulları belirtildi.
+
+- [ ] **Spotify Extended Access başvurusu** (🙋) — real-time dinleme; tetik: ilk 10 gerçek kullanıcı.
+- [ ] **TimescaleDB'ye geçiş** (🤝) — tetik: `play_events` 10M+ satır.
+- [ ] **YT Music enrichment** — `ytmusicapi` ToS riski; izole servis çökerse sistem ayakta (CLAUDE.md fail-safe).
+- [ ] **CI/CD migration otomasyonu** — migration'ların prod'a otomatik uygulanması.
+- [ ] **Railway çoklu replica** — concurrent kullanıcı; pgmq kilitleme davranışı önceden test edilmeli.
+- [ ] **GitHub Actions billing** — çözülünce CI pipeline aktif hale gelir (lokal build/lint/test yeşil, CI atlandı).
+- [ ] **AcoustID entegrasyonu** — entity resolution son çare fallback.
+- [ ] **Tastebuds.fm rakip analizi** — bkz. `docs/rosso-social-media.md` Araştırma Sorusu #24.
+
+---
+
+## Referans Dosyalar
+
+| Dosya | İçerik |
+|---|---|
+| `docs/design.md` | Frontend & tasarım TEK otorite |
+| `docs/rosso-social-media.md` | Sosyal platform mimari kararları (Modül 1–4) |
+| `docs/worker-system.md` | Worker production bağlamı + bilinen sınırlamalar |
+| `docs/reports/genre-dış-kaynak-araştırması.md` | Deezer/MusicBrainz/Last.fm karar raporu |
+| `docs/reports/kanonik-müzik-türü-research.md` | GENRE_MAP taksonomisi araştırması |
+| `docs/platform-dev-docs/spotify-critical-points.md` | Spotify Dev Mode kısıtları |
+| `docs/platform-dev-docs/platform-limits-research.md` | Tüm platform rate limit'leri |
+
+---
+
+## Loglama Kuralı
+
+> **CLAUDE.md §1 zorunlu:** Her görev tamamlandığında `logs/YYYY-AA-GG.md`'ye
+> kısa bir satır eklenir. Format: `- [FAZ X.Y] <özet> — <commit hash / "manuel">`.
+> Manuel adımlar da loglanır: "Lighthouse /dashboard: perf 94 / a11y 97".

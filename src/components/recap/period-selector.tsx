@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import type { Period } from '@/lib/analytics/engine'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -21,6 +21,7 @@ const PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
 
 export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
   const router = useRouter()
+  const reduced = useReducedMotion()
 
   function handleClick(p: Period) {
     if (onChange) {
@@ -49,7 +50,11 @@ export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
             <motion.span
               layoutId="period-indicator"
               className={styles.periodIndicator}
-              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 380, damping: 34 }
+              }
               aria-hidden
             />
           )}

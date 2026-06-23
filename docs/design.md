@@ -17,6 +17,14 @@
 
 ## 0. ÇELİŞKİ ÇÖZÜMÜ & ÖNCELİK SIRASI
 
+### Kullanıcı UI Notlarının Önceliği
+
+> **Kritik kural:** Kullanıcının doğrudan verdiği UI notları bu dosyadaki her kuraldan
+> **daha otoritedir**. UI not → codebase'e işlenir → ardından bu dosya notlara göre
+> güncellenir. "design.md ne diyor?" sorusu değil, "kullanıcı ne dedi?" sorusu geçerlidir.
+>
+> Commit `7c86f1b`'deki 6 UI notu bu prensiple işlenmiş ve design.md'ye kanonikleştirilmiştir.
+
 Bu doküman içindeki kurallar arasında bir gerilim hissedersen, aşağıdaki ilkeler
 nihai hakemdir. Bunlar projenin "ruhu"dur; tek tek kurallar bunlara hizmet eder:
 
@@ -66,8 +74,13 @@ yorgunluğu) yaratır ve ucuz görünür. Onun yerine çok koyu, hafif sıcak k�
 ### 2.1 60-30-10 Dağılımı
 *   **%60 — Nötr zemin:** `--bg-base` ve yüzey tonları.
 *   **%30 — İkincil / grafit:** Kartlar, kenarlıklar, ikincil metin (marka nötralleri).
-*   **%10 — Accent (Rosso Garnet):** Birincil aksiyon, aktif durum, vurgular.
+*   **%10 — Accent (Amber):** Birincil aksiyon, aktif durum, vurgular. `--color-accent: #F59E0B`
     Asla bu orandan fazla kullanma; aksi halde "premium" hissi kaybolur.
+
+> **Codebase kanonik accent'i:** `--color-accent: #F59E0B` (amber). Tasarım dökümanındaki
+> "Rosso Garnet" (`--rosso-500: #D23B2E`) gelecekteki palet seçeneği olarak saklanır,
+> ancak **aktif production accent AMBER'dir**. globals.css'teki `--color-accent` her
+> şeyin single source of truth'udur.
 
 ### 2.2 Canonical Tokens (CSS Variables)
 Tüm renkler CSS değişkeni olarak tanımlanır; bileşenlerde hardcoded hex **yasak**.
@@ -108,13 +121,19 @@ ama hiyerarşi/oranlar korunur):
 
   /* Yarıçap & gölge ölçeği */
   --radius-sm:      8px;
-  --radius-md:      12px;
+  --radius-md:      12px;   /* BUTON & GENEL UI tokeni — her bileşende bu */
   --radius-lg:      16px;
   --radius-xl:      24px;
+  --radius-full:    9999px; /* pill nav, badge */
   --shadow-card:    0 1px 0 rgba(255,255,255,0.04) inset, 0 8px 24px rgba(0,0,0,0.45);
   --shadow-glow:    0 0 0 1px var(--glass-border), 0 0 24px var(--rosso-glow);
 }
 ```
+
+> **Önemli (7c86f1b):** `--radius-md` artık **tüm butonların** tek border-radius
+> tokenidir. Landing CTA, sistem butonu, ikon butonu fark etmez — hepsi
+> `--radius-md` kullanır. Tek istisna: pill nav/badge için `--radius-full`.
+> Bileşen özelinde farklı radius kullanmak bu kuralı ihlal eder.
 
 ### 2.3 Platform Kaynak Renkleri (Source Colors)
 Rosso bir müzik platformu olduğunu **kaynak rozetleriyle** belli eder. Her
@@ -139,12 +158,21 @@ bileşen (Bölüm 5 — shimmer), veya data-viz vurgusu. Kalıcı/amaçsız glow
 
 ---
 
-## 3. TİPOGRAFİ — GEIST + GEIST MONO
+## 3. TİPOGRAFİ — ÜÇLÜ FONT SİSTEMİ
 
-Tipografi Next.js'in varsayılanı **Geist** etrafında kurulur. Sayısal/teknik veri
-için **Geist Mono** kullanılır — bu, "veri laboratuvarı" kimliğinin temel taşıdır.
+Rosso, **üç font ailesiyle** çalışır. Her birinin rolü katı olarak ayrılmıştır;
+birbirlerinin yerine kullanılmaz.
 
-*   **Geist Sans:** Tüm UI metni, başlıklar, body, butonlar.
+| Değişken | Font | Rol |
+|---|---|---|
+| `--font-display` (Tailwind `font-display`) | **Archivo** | Hero başlıkları, büyük sayfa H1, sayı metric display'leri |
+| `--font-body` (Tailwind `font-body`) | **Hanken Grotesk** | Genel UI metni, paragraf, buton etiketleri |
+| `--font-mono` (Tailwind `font-mono`) | **Geist Mono** | ISRC, timestamp, süre (`3:42`), teknik veri |
+
+> **Migration notu:** Eski dokümanda "Geist Sans tüm UI" yazıyordu. Bu güncel değil.
+> Codebase'de `--font-body = Hanken Grotesk` ve `--font-display = Archivo` aktif.
+> Geist Sans korunabilir ama birincil UI font'u değildir.
+
 *   **Geist Mono + `font-variant-numeric: tabular-nums`:** ISRC kodları, timestamp'ler,
     süreler (`3:42`), sayaçlar, play count, dosya boyutları. Tablo/liste içindeki
     tüm sayılar hizalı (tabular) olmalı ki zıplama olmasın — müzik platformu
@@ -194,6 +222,22 @@ için **Geist Mono** kullanılır — bu, "veri laboratuvarı" kimliğinin temel
 *   Farklı boyutlar 8pt span'lerle kurulur (örn. CSS grid `grid-template-columns`
     + `col-span`), keyfi piksellerle değil.
 
+**Kanonik bento pattern (commit 84ad4ed):**
+```css
+/* Büyük sol (2/3) + sağda dikey iki küçük kart */
+.bento {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+}
+.bentoLarge  { grid-row: 1 / 3; }   /* sol kart tüm yüksekliği kaplar */
+.bentoSmall  { /* sağ iki küçük kart */ }
+```
+Mobil ≤ 768px: `grid-template-columns: 1fr` ile tek kolona düşer.
+
+**3 eşit kart yasağı (kanonik):** Marketing landing, dashboard hızlı başlangıç ve
+benzeri bölümlerde `grid-template-columns: repeat(3, 1fr)` ile 3 eşit kart satırı
+kullanılmaz. Asimetrik `2fr 1fr` veya zig-zag tercih edilir.
+
 ### 4.3 İKİ YOĞUNLUK MODU (kritik — müzik platformu uzlaşması)
 "Lüks = whitespace" ile "müzik platformu = yoğun listeler" çelişkisi **iki mod** ile çözülür:
 
@@ -225,23 +269,98 @@ Derinlik, gerçek fiziksel katmanlar gibi kurgulanır:
     + iç gölge ile "basıldı" hisseder (Bölüm 8 — motion).
 *   **Saf siyah / saf beyaz yok:** zeminde charcoal, metinde off-white.
 
+### 5.1 Glassmorphism Navbar Kuralları (kanonik — commit 7c86f1b)
+
+Hem landing hem dashboard navbar'ı **glassmorphism** kullanır. Spec:
+
+```css
+backdrop-filter: blur(24px) saturate(1.4);
+background: color-mix(in srgb, var(--color-bg-elevated) 72%, transparent);
+border: 1px solid rgba(255, 255, 255, 0.07);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+```
+
+**Landing Navbar (marketing):**
+- **Desktop:** Sayfanın üst kısmında sabit, pill-şekilli glassmorphism nav.
+- **Fade efekti:** Nav'ın arkasında `position: fixed`, z-index 49, `top→bottom` yönünde
+  gradient (`navFade`). Kullanıcı kaydırdıkça içerik fade ile nav'ın altından girer.
+- **Mobile:** Nav **alta** taşınır (bottom fixed). `navFade` yönü tersine döner (`bottom→top`).
+
+**Dashboard Sidebar:**
+- **Glassmorphism** + sol→sağ yönlü gradient fade: sol kenardan şeffaflık açılır.
+- **Genişlik:** Açık `220px` ↔ Kapalı `60px` — CSS `transition: width` ile.
+- **Hamburger → X animasyonu:** 3 çizgi CSS transform ile X'e dönüşür (JS animasyon kütüphanesi gerekmez).
+- **Durum senkronu:** `SidebarContext` (React Context) — sidebar ile `DashboardShell` margin'i birlikte güncellenir.
+- **Collapsed ikonlar:** Yalnız ikon görünür, `title` prop ile tooltip. Label'lar `collapsed` state'de saklanır.
+
+**Dashboard Bottom Nav (mobile):**
+- Glassmorphism + `backdrop-filter: blur(20px)` + inner border.
+- Items arası `border-left` separator.
+
+### 5.2 Frame & Separator Sistemi (kanonik — commit 7c86f1b)
+
+> **Kural:** Hiçbir UI bileşeni yalnızca "zemin rengi + metin" olarak varolamaz.
+> Her nav item, kart, ve interaktif yüzey; inner border, separator veya hafif yüzey
+> yükseltmesi ile **çerçevelenmiş** olmalıdır.
+
+Uygulaması:
+- Nav item hover/aktif: `box-shadow: inset 0 0 0 1px var(--color-border)`
+- Kart/bento bileşenleri: `border: 1px solid var(--color-border)` veya `--shadow-card`
+- Bölüm sonu ayraçları: `border-bottom: 1px solid var(--color-border)`
+- Track row: hover'da `border-radius` + `background: var(--color-bg-elevated)`
+
 ---
 
 ## 6. BİLEŞENLER
 
-### 6.1 Buton Hiyerarşisi (Ghost Button kuralı net çözüldü)
-Eski "Hayalet Buton Yasağı" ile "Liquid Glass" çelişkisi şöyle çözülür: yasak olan,
-**dolgusuz** (yalnız outline) butonun **birincil/ikincil** aksiyon olarak
-kullanılmasıdır. Liquid Glass yüzeyler ghost buton değildir (dolgusu vardır).
+### 6.0 Büyük Harf (uppercase) Kuralı — YASAK (commit 7c86f1b)
+
+> **Kural:** CSS `text-transform: uppercase` UI etiketlerinde **kesinlikle yasaktır**.
+> Büyük/küçük harf kararı içerikten (yazıdan) gelir; CSS'ten dayatılmaz.
+
+**Yasak yerler:** Nav item etiketleri, kart stat label'ları, period/tab seçici etiketleri,
+bölüm eyebrow metinleri, buton içi tüm metinler, track satırı metadata metinleri.
+
+**İstisna (marka kimliği — değiştirilemez):**
+- `.logoWordmark` / logo marka adı
+- Mono eyebrow etiketler (CSS class'ı `.eyebrow` veya `.brand` ile özellikle işaretlenmiş)
+- Platform-spesifik rozet isimleri (SPOTIFY, APPLE MUSIC gibi — marka standardı)
+
+Bu istisnaların dışında uppercase görmek **bir bug'dur**, stil tercihi değil.
+
+### 6.1 Buton Hiyerarşisi
+
+**Tüm butonlar `border-radius: var(--radius-md)` kullanır.** İstisna yoktur.
+Pill buton yalnızca `--radius-full` ile nav/badge kontekstinde kabul edilir.
 
 | Seviye | Görünüm | Kullanım |
 |---|---|---|
-| **Primary** | Dolu `--rosso-500`, hafif glow, skeuomorfik press | Sayfadaki ana aksiyon (tek olmalı) |
-| **Secondary** | Liquid Glass (dolgulu cam + iç kenarlık) | İkincil aksiyonlar |
+| **Primary CTA** | Dolu amber (`--color-accent`), `translateY(-1px)` hover, amber glow, `::after` ring, `:active scale(0.98)` | Sayfadaki tek ana aksiyon |
+| **Secondary** | Şeffaf + ince border, hover: amber border + muted bg, `:active scale(0.98)` | İkincil aksiyonlar |
 | **Tertiary / text** | Yalnız metin, dolgu yok | SADECE düşük öncelikli inline aksiyon (toast içindeki "Vazgeç" vb.) |
+
+**Primary CTA animasyon spec (kanonik):**
+```css
+/* hover */
+transform: translateY(-1px);
+box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+
+/* ::after ring */
+content: '';
+position: absolute;
+inset: -3px;
+border-radius: calc(var(--radius-md) + 3px);
+border: 2px solid var(--color-accent);
+opacity: 0;
+/* hover'da opacity: 0.4 */
+
+/* :active */
+transform: scale(0.98);
+```
 
 *   Outline-only "ghost" stili **birincil dönüşüm butonlarında asla** kullanılmaz.
 *   Tüm butonlar min. 44×44px dokunmatik hedef (Bölüm 7).
+*   **Hover davranışı tüm buton tipleride uniform** — yalnızca primary CTA özel animasyon alır.
 
 ### 6.2 Formlar & Etkileşim Maliyeti
 Etkileşim maliyeti düştükçe dönüşüm artar:
@@ -274,6 +393,87 @@ Bunlar Rosso'yu "bir veri uygulaması" değil "bir müzik platformu" yapan parç
 *   **İstatistik / Data-Viz:** dinleme metrikleri Bento kartlarda; sayılar Geist
     Mono tabular. Grafik vurguları `--amber-glow` / `--info-glow`. Müzik türü/zaman
     dağılımı gibi grafiklerde renk **tek başına** anlam taşımaz; etiket/legend zorunlu.
+
+### 6.3b Tab / Period Selector Paterni (Framer Motion layoutId — kanonik)
+
+Period ve tab seçiciler **statik underline veya border-bottom ile yapılmaz.**
+Aktif gösterge olarak Framer Motion `layoutId` ile **animasyonlu kayan pill** kullanılır.
+
+```tsx
+import { motion } from 'motion/react'
+
+// Pill container — `position: relative`
+<div className={styles.periodStrip}>
+  {PERIODS.map(p => (
+    <button key={p} className={styles.periodTab} onClick={() => setValue(p)}>
+      {p === value && (
+        <motion.span
+          layoutId="period-indicator"  // benzersiz ID — her selector instance farklı olmalı
+          className={styles.periodIndicator}
+          transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+          aria-hidden
+        />
+      )}
+      <span className={styles.periodTabLabel}>{LABELS[p]}</span>
+    </button>
+  ))}
+</div>
+```
+
+**CSS spec:**
+```css
+.periodIndicator {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 3px rgba(0,0,0,0.3);
+  z-index: 0;
+}
+.periodTabLabel { position: relative; z-index: 1; }
+```
+
+**Spring spec:** `{ type: 'spring', stiffness: 380, damping: 34 }`
+Bu değerler Rosso'nun motion kimliğidir — değiştirilemez.
+
+### 6.3c Profile Sphere — Genre→Palette Sistemi (kanonik — commit 7c86f1b)
+
+`LivingAvatar` bileşeni kullanıcının dominant genre'sine göre 2-renk palette seçer.
+Bu palette sphere gradient renkleri belirler.
+
+**Mimari:**
+- `GENRE_PALETTES: Record<string, Palette>` — 15 genre → `{ from: string, to: string }`
+- `resolveGenrePalette(genre: string | null | undefined): Palette` utility
+- `genre` prop: `LivingAvatar`'a dominant genre geçilince `mood`'dan önce işlenir
+- Pipeline: `getProfileData()` → `dominantGenre` → `HeroCard` → `LivingAvatar genre=`
+
+**Aktif 15 genre → palette mapping:**
+
+| Genre | Palette |
+|---|---|
+| Electronic | Deep Ocean (mavi→turkuaz) |
+| Metal | Crimson Eclipse (koyu kırmızı→gece) |
+| Classical | Frozen Mist (buz mavisi→lavanta) |
+| Folk | Earth & Stone (toprak→taş gri) |
+| Hip-Hop | Monochrome Shadow (koyu gri→siyah) |
+| Indie | Minimal Espresso (koyu kahve→krem) |
+| Pop | Desert Rose (pembe→kum) |
+| R&B | Sweet Cream (krem→pudra) |
+| Reggae | Sage & Churn (adaçayı→lime) |
+| Jazz | Eclipse Glow (gece→kehribar) |
+| Turkish Classical | Amber Haze (amber→altın) |
+| Arabesque | Midnight Teal+Gold |
+| Turkish Rock | Dusty Rose |
+| Rock | Velvet Violet |
+| Country | Warm Smoke |
+
+**Animasyon hızları (sphere — kanonik):**
+- `orbSpin`: 14s (eski: 22s — %36 hızlı)
+- `blobA/B/C`: 4.5s / 5.5s / 6.5s (eski: 7s / 9s / 11s)
+- `glowPulse`: 3.2s (eski: 5s)
+- `dotPulse`: 1.6s (eski: 2.4s)
+
+Bu hız değerleri tasarımın kimliğidir; optimize ederken yavaşlatılmaz.
 
 ### 6.4 Source Attribution (Kaynak Rozeti) — çift amaçlı kural
 Her track/event/istatistik, verinin hangi platformdan (Spotify/YT Music/Apple Music)
@@ -319,6 +519,69 @@ gölge derinlikleri tasarımın kimliğidir — optimize ederken feda edilmez.
     **amaçlı geri bildirim** için. `transform`/`opacity` üzerinden çalış (GPU);
     layout-trigger animasyonlardan kaçın. Sayfa performansı tasarımın çekirdek
     parçasıdır — yavaşlatan, anlamsız animasyon yok. `prefers-reduced-motion`'a saygı göster.
+
+### 8.1 Kanonik Spring Spec (Framer Motion / layoutId)
+
+Tab slider, pill indicator ve shared element geçişlerinde Rosso'nun standart spring'i:
+
+```ts
+{ type: 'spring', stiffness: 380, damping: 34 }
+```
+
+Daha dramatik geçişler için `stiffness` düşürülebilir, ama `damping: 34` alt sınırdır
+(salınımsız spring — Rosso'nun "ağır, otoriter" hissini korur).
+
+### 8.2 Skeleton Shimmer Sistemi (kanonik — commit a745492)
+
+Tüm yükleme placeholder'ları tek global `@keyframes shimmer` ile çalışır. Her bileşen kendi keyframe'ini **yazmaz** — böylece tüm sayfa aynı anda nefes alır.
+
+```css
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0.03) 25%,
+    rgba(255,255,255,0.08) 50%,
+    rgba(255,255,255,0.03) 75%
+  );
+  background-size: 200% 100%;
+  background-color: var(--color-bg-elevated);
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+```
+
+**Kural:**
+- Skeleton zemin rengi: `--color-bg-elevated` (`#1C1C20`) — asla açık gri (`#e0e0e0` vb.)
+- Typed bileşenler: `<SkeletonCard />`, `<SkeletonTrackRow />`, `<SkeletonStatBento />`
+- `prefers-reduced-motion`: animasyon durur, statik `--color-bg-elevated` kalır
+
+### 8.3 Sayfa Reveal Animasyonları (kanonik — commit 84ad4ed)
+
+**Hero Reveal (marketing landing):**
+- `HeroReveal` izole client bileşeni, 6 hero bölümü `delay: 0 → 0.30s` kaskad
+- Spring: `{ stiffness: 280, damping: 36 }` — landing için biraz yavaş/ağır
+- `initial: { opacity: 0, y: 18 }` → `animate: { opacity: 1, y: 0 }`
+
+**Stagger Reveal (recap / veri sayfaları):**
+- `StaggerReveal` + `StaggerItem` izole client bileşenleri
+- `staggerChildren: 0.07s`, `delayChildren: 0.04s`
+- Item spring: `{ stiffness: 300, damping: 38 }`
+- `initial: { opacity: 0, y: 14 }` — daha sıkı (data sayfası ritmi)
+
+Her iki durumda `prefers-reduced-motion` aktifse static render, animasyon sıfırlama.
+
+### 8.4 Perpetual Animasyonlar için Kural
+
+Sonsuz döngü animasyonları (sphere blob, glow pulse, equalizer bar) **izole `'use client'`
+yaprak bileşenlerde** ve **`React.memo`** ile sarılmış olarak yaşar. Parent layout
+re-render'larından etkilenmemesi zorunludur.
+
+CSS-only perpetual animasyonlar için globals.css'teki `@keyframes` bloğu kullanılır
+(`blobA`, `blobB`, `blobC`, `orbSpin`, `glowPulse`, `dotPulse`).
+Kanonik hız değerleri için bkz. Bölüm 6.3c.
 
 ---
 
@@ -381,6 +644,11 @@ Rosso'nun arayüzü cezalandırıcı değil, affedici ve destekleyicidir:
 - [ ] Durum bilgisi renk + ikon + metin mi?
 - [ ] Bu ekran Canvas mı Index mi — yoğunluk doğru mu?
 - [ ] Primary buton tek mi? Ghost buton birincil aksiyonda kullanılmamış mı?
+- [ ] **Tüm butonlar `--radius-md` mi?** Marka istisnası dışında `--radius-full` yok mu?
 - [ ] Track/data'da kaynak rozeti + tabular-nums var mı?
 - [ ] İşlem bitince shimmer durdu mu? Yıkıcı işlemde 5sn Undo var mı?
 - [ ] Animasyonlar amaçlı mı, `prefers-reduced-motion`'a saygılı mı?
+- [ ] **`text-transform: uppercase` CSS'e yazılmamış mı?** (Marka istisnası hariç)
+- [ ] **Her nav item/kart/bileşen: inner border veya separator var mı?** (Bölüm 5.2)
+- [ ] **Tab/period seçici:** border-bottom değil Framer Motion `layoutId` pill mi? (Bölüm 6.3b)
+- [ ] **Navbar glassmorphism** spec'e uyuyor mu? (Bölüm 5.1)

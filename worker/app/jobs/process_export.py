@@ -383,9 +383,18 @@ def process_export(message: dict[str, Any]) -> None:
                     processed, total, matched, errors,
                 )
 
-        # ── Spotify enrichment: URI'lerden eşsiz ID → tekil /tracks/{id} ──────────
-        # %99.8 event spotify_track_uri taşır → /search yerine ID lookup.
-        # NOT: /tracks?ids= (batch) Dev Mode'da 403; tekil /tracks/{id} kullanılır (throttle'lı).
+        # ── Track metadata enrichment ─────────────────────────────────────────
+        # Adım 1: Spotify'dan ISRC + temel metadata çek (title, artists, duration_ms).
+        #   tracks tablosunu doldurmak için Spotify hâlâ primary kaynak çünkü
+        #   play_events'te spotify_track_uri var → ID zaten biliniyor, /search yok.
+        #   NOT: /tracks?ids= Dev Mode'da 403; tekil /tracks/{id} kullanılır.
+        #
+        # Adım 2: Genre enrichment — Deezer→MusicBrainz→Last.fm (Spotify kota bağımsız).
+        #   tracks.genres alanı bu adımda doldurulur. Spotify bu adımda kullanılmaz.
+        #
+        # Spotify başarısız/kota biterse: play_events yazıldı, track_id=NULL kalır;
+        # event silinmez (CLAUDE.md §3). Sonraki ZIP yüklemesinde backfill devam eder.
+
         if _spotify_enabled:
             unique_ids: list[str] = []
             seen: set[str] = set()
@@ -416,6 +425,26 @@ def process_export(message: dict[str, Any]) -> None:
                     logger.info("Backfill: %s event track'e bağlandı", backfilled)
                 except Exception:  # noqa: BLE001
                     logger.warning("Backfill RPC başarısız (job=%s)", job_id)
+        else:
+            logger.info("Spotify devre dışı — track metadata atlandı, genre enrichment yine çalışır")
+
+        # ── Genre enrichment: Deezer primary, MusicBrainz + Last.fm fallback ───
+        # Spotify kotasından bağımsız çalışır. tracks tablosundaki ISRC'li ama
+        # genre'siz kayıtları zenginleştirir. API key yok = Deezer tek katman.
+        try:
+            from app.services.deezer_enrichment import run_genre_enrichment_batch
+            genre_stats = run_genre_enrichment_batch(
+                client,
+                _http,
+                lastfm_api_key=settings.lastfm_api_key,
+                batch_limit=500,
+            )
+            logger.info(
+                "Genre enrichment: %d işlendi, %d zenginleşti, %d başarısız",
+                genre_stats["processed"], genre_stats["enriched"], genre_stats["failed"],
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("Genre enrichment başarısız — işleme devam ediyor (job=%s)", job_id)
 
         # İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)
         _cleanup_storage(client, settings.export_bucket, path)

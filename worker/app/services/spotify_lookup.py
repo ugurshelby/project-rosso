@@ -40,13 +40,17 @@ def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
     for attempt in range(1, _MAX_RETRIES + 1):
         try:
             return fn(*args, **kwargs)
+        except httpx.RemoteProtocolError as exc:
+            # HTTP/2 ConnectionTerminated: Spotify kota bitince bağlantıyı kesiyor.
+            # Bu durumu SpotifyQuotaExhausted'a çevir → circuit-breaker devreye girer,
+            # job çökmez, o ana kadar toplanan track'ler korunur.
+            logger.warning("Spotify HTTP/2 bağlantısı kesildi — kota tükendi sinyali: %s", exc)
+            raise SpotifyQuotaExhausted(f"HTTP/2 ConnectionTerminated: {exc}") from exc
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             if status == 429:
                 retry_after = float(exc.response.headers.get("Retry-After", delay))
                 if retry_after > _MAX_RETRY_AFTER:
-                    # Absürt bekleme talebi = kota tükendi. Tüm job'u kilitlememek için
-                    # retry'dan vazgeç ve circuit-breaker sinyali fırlat (çağıran lookup'ı bırakır).
                     logger.warning(
                         "Spotify 429 Retry-After=%ss cap'i (%ss) aşıyor — kota tükendi, lookup bırakılıyor",
                         retry_after, _MAX_RETRY_AFTER,

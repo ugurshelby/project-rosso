@@ -15,44 +15,44 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  animation: orbSpin calc(22s / var(--anim-speed)) linear infinite;
+  animation: orbSpin calc(14s / var(--anim-speed)) linear infinite;
 }
 
 .blob {
   position: absolute;
-  width: 70%;
-  height: 70%;
+  width: 72%;
+  height: 72%;
   border-radius: 50%;
-  filter: blur(18px);
+  filter: blur(16px);
   mix-blend-mode: screen;
   will-change: transform;
 }
 .blobA {
-  top: 6%;
-  left: 8%;
+  top: 4%;
+  left: 6%;
   background: var(--blob-a);
-  animation: blobA calc(7s / var(--anim-speed)) ease-in-out infinite;
+  animation: blobA calc(4.5s / var(--anim-speed)) ease-in-out infinite;
 }
 .blobB {
-  bottom: 4%;
-  right: 6%;
+  bottom: 3%;
+  right: 5%;
   background: var(--blob-b);
-  animation: blobB calc(9s / var(--anim-speed)) ease-in-out infinite;
+  animation: blobB calc(5.5s / var(--anim-speed)) ease-in-out infinite;
 }
 .blobC {
-  top: 20%;
-  right: 18%;
+  top: 22%;
+  right: 16%;
   background: var(--blob-c);
-  animation: blobC calc(11s / var(--anim-speed)) ease-in-out infinite;
+  animation: blobC calc(6.5s / var(--anim-speed)) ease-in-out infinite;
 }
 
 /* Yumuşak iç parıltı */
 .glow {
   position: absolute;
-  inset: -10%;
+  inset: -14%;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, var(--glow) 0%, transparent 60%);
-  animation: glowPulse calc(5s / var(--anim-speed)) ease-in-out infinite;
+  background: radial-gradient(circle at 48% 38%, var(--glow) 0%, transparent 62%);
+  animation: glowPulse calc(3.2s / var(--anim-speed)) ease-in-out infinite;
   pointer-events: none;
   z-index: 2;
 }
@@ -90,7 +90,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--blob-a);
-  animation: dotPulse calc(2.4s / var(--anim-speed)) ease-in-out infinite;
+  animation: dotPulse calc(1.6s / var(--anim-speed)) ease-in-out infinite;
 }
 
 /* Memphis dekoratif şekiller */

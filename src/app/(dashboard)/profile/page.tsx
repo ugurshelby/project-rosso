@@ -42,6 +42,7 @@ export default async function ProfilePage() {
         memberSince={memberSince}
         archetype={profile.archetype}
         mood={profile.mood}
+        dominantGenre={profile.dominantGenre}
         stats={profile.stats}
       />
 

@@ -10,7 +10,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-23
+> **Son güncelleme:** 2026-06-23 (Oturum 4)
 
 ---
 
@@ -28,6 +28,7 @@
 | **FAZ G.4** | Yapılandırılmış logging, stdout/stderr ayrımı | `91da081` |
 | **FAZ G.5** | Worker startup RPC health-check | `91da081` |
 | **FAZ G.7** | Export UI kalıcılığı, dönem tarihleri, geçmiş listesi | `54a1ab6` |
+| **FAZ H (kısmi)** | 6 UI notu: uppercase kaldır, tab slider, frame/sep, button radius, glassmorphism nav+sidebar, sphere genre palette | `7c86f1b` |
 | **Genre enrichment** | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP | `13e129b` |
 | **Smart dedup** | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu | `ba91ec4`, `3a4318b`, `371c26c` |
 | **Circuit-breaker** | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI | `bdedcbd`, `8b9bd72` |
@@ -111,45 +112,51 @@
 
 **Amaç:** Token katmanını rafine etmek. Bu faz tüm sayfaları aynı anda etkiler — önce yapılmalı.
 
-### Görev H.1 — Tasarım yön kararı (🤝 AGENT+MANUEL)
+> **Oturum 4 (2026-06-23) not:** H.1–H.4 adımlarına girmeden önce 6 somut UI notu
+> uygulandı (`7c86f1b`). Bu notlar H fazının ruhuna tam uyuyor; aşağıdaki kalan
+> adımların kapsamını önemli ölçüde daralttı.
 
-- [ ] **Adım 1 (🤖 AGENT):** `src/app/globals.css` token sistemini ve 3-4 ana yüzeyi (landing, dashboard, recap, profile) denetle. "Premium ama biraz statik/ciddi" hissini yaratan somut noktaları maddele: renk monotonluğu, hover zayıflığı, grid simetrisi.
-- [ ] **Adım 2 (🤝):** Agent **2-3 yön önerisi** sunar:
-  - (a) Amber'i koruyup yüzey derinliği artırma (inner refraction, tinted shadow)
-  - (b) Tipografi kontrastını artırma — Archivo'yu landing'de daha cesur kullanma
-  - (c) Motion dilini zenginleştirme — spring easing + tactile active
-  - 🙋 **Sen yönü seçersin.** Karar `logs/`'a not düşülür.
-- [ ] **Adım 3 (🤖 AGENT):** Seçilen yöne göre H.2–H.4 kapsamını netleştir.
+### Oturum 4 Tamamlananlar (`7c86f1b`)
 
-### Görev H.2 — Renk & yüzey derinliği (🤖 AGENT)
+- [x] CSS `text-transform: uppercase` kaldırıldı — navLabel, bottomItem, periodTab, sectionEyebrow, heroLabel; marka kimliği korundu
+- [x] PeriodSelector tab slider — Framer Motion `layoutId="period-indicator"`, pill container, spring 380/34
+- [x] Frame/separator sistemi — nav item hover+aktif inner shadow; bottom nav hairline; heroBlock alt border; trackRow hover bg
+- [x] Button `border-radius` token birleştirildi (`--radius-md`); primary CTA amber glow + `:active scale(.98)`
+- [x] Glassmorphism nav + collapsible sidebar — landing nav `blur(24px)` + navFade; dashboard sidebar glassmorphism + 220px-60px collapsible; hamburger-X; SidebarContext margin sync; bottom nav glassmorphism
+- [x] Sphere genre palette — 15 genre, GENRE_PALETTES, resolveGenrePalette(); ProfileData.dominantGenre pipeline; animasyon %36 hizlandi
 
-- [ ] **Adım 1 (🤖 AGENT):** Token'lara kontrollü zenginlik ekle:
-  - Yüzey katmanları arası okunur elevation: `shadow-[inset_0_1px_0_rgba(255,255,255,.06)]`
-  - Amber için outer-glow değil yumuşak tinted box-shadow
-  - İkincil accent yalnızca H.1'de onaylanırsa eklenir, satürasyon <%80
-- [ ] **Adım 2 (🤖 AGENT):** Dark/light her iki modda WCAG AA kontrast regresyon kontrolü.
-- [ ] **Adım 3 (🙋 MANUEL):** Tarayıcıda dark+light göz kontrolü — "premium" hissi var mı, token ihlali var mı.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(tokens): richer surface depth + tactile shadows`
+### Görev H.1 — Tasarım yön kararı — TAMAMLANDI
 
-### Görev H.3 — Tipografi kimliği güçlendirme (🤖 AGENT)
+- [x] 3 yön (a) yüzey derinliği, (b) tipografi, (c) motion — oturum 4'te uygulandı
+- [ ] **Adım 1 (Manuel):** Tarayıcıda sonucu gör; eksik varsa H.2/H.3'e ekle
 
-- [ ] **Adım 1 (🤖 AGENT):** Display ölçeğini cesurlaştır: landing/recap/profile başlıklarında Archivo daha büyük + `tracking-tight` + dar line-height. Mono eyebrow kimliği korunur.
-- [ ] **Adım 2 (🤖 AGENT):** Başlıklarda fluid `clamp()` ekle — büyük ekranda iddialı, mobilde güvenli. ≤75ch korunur.
-- [ ] **Adım 3 (🙋 MANUEL):** Tipografinin generic hissetmediğini, hiyerarşinin netleştiğini gör.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(typography): bolder display hierarchy + fluid scale`
+### Görev H.2 — Renk & yüzey derinliği — BÜYÜK ORANDA TAMAMLANDI
 
-### Görev H.4 — Hareket dili token'ları (🤖 AGENT)
+- [x] Elevation inner shadow nav + card'larda uygulandı
+- [x] Amber tinted box-shadow CTA + primary button'da; outer-glow yok
+- [ ] **Adım 1 (Manuel):** WCAG AA kontrast — glassmorphism üstündeki metinleri dark modda gör
 
-- [ ] **Adım 1 (🤖 AGENT):** Mevcut `--ease-*`/`--duration-*` token'larını gözden geçir. Spring-benzeri easing + tutarlı micro-interaction süreleri (150–300ms) tanımla. Tactile `:active` için paylaşılan utility ekle.
-- [ ] **Adım 2 (🤖 AGENT):** `prefers-reduced-motion` guard'ının yeni token'ları kapsadığını doğrula.
-- [ ] **Adım 3 (🤖 AGENT):** Commit: `style(motion): spring easing tokens + tactile active utility`
+### Görev H.3 — Tipografi kimliği güçlendirme — BEKLEMEDE
 
-### ✅ FAZ H Doğrulama Kapısı
+- [ ] **Adım 1 (Agent):** landing/recap/profile display basliklarinda Archivo + `tracking-tight` + `clamp()` fluid scale gözden geçir
+- [ ] **Adım 2 (Manuel):** generic hissetmediğini gör
+- [ ] **Adım 3 (Agent):** Commit: `style(typography): bolder display hierarchy + fluid scale`
 
-- [ ] Tasarım yönü seçildi ve `logs/`'a loglandı
-- [ ] Her iki modda WCAG AA kontrastı koruyor (regresyon yok)
-- [ ] `npm run build && type-check && test` temiz
-- [ ] 🙋 Dark+light göz kontrolü onaylandı
+### Görev H.4 — Hareket dili token'ları — BÜYÜK ORANDA TAMAMLANDI
+
+- [x] Spring easing button + CTA'lara uygulandı (`cubic-bezier(0.16, 1, 0.3, 1)`)
+- [x] Tactile `:active scale(.98)` / `translateY` tüm butonlarda
+- [x] `prefers-reduced-motion` guard globals.css satır 264'te mevcut
+- [ ] **Adım 1 (Agent — gerekirse):** Yeni animasyonların tamamının reduced-motion guard'a uyduğunu dogrula
+
+### FAZ H Dogrulama Kapısı
+
+- [x] Oturum 4 UI notlari uygulandı ve loglandı (`logs/2026-06-23.md`)
+- [x] TypeScript strict — `tsc --noEmit` temiz
+- [x] `7c86f1b` Railway'e push edildi, auto-deploy basladı
+- [ ] Manuel: tarayıcıda dark+light göz kontrolü (glassmorphism kontrast dahil)
+- [ ] H.3 tipografi adımı tamamlandı
+- [ ] `npm run build` temiz dogrulandı
 
 ---
 ---

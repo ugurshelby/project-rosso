@@ -10,7 +10,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-23 (Oturum 4)
+> **Son güncelleme:** 2026-06-23 (Oturum 6)
 
 ---
 
@@ -29,6 +29,9 @@
 | **FAZ G.5** | Worker startup RPC health-check | `91da081` |
 | **FAZ G.7** | Export UI kalıcılığı, dönem tarihleri, geçmiş listesi | `54a1ab6` |
 | **FAZ H (kısmi)** | 6 UI notu: uppercase kaldır, tab slider, frame/sep, button radius, glassmorphism nav+sidebar, sphere genre palette | `7c86f1b` |
+| **Profil sayfası yeniden tasarım** | Google AI Studio tasarımından birebir 2-sütun layout: ProfileHeader, PinnedPlaylist, TopTracksCard, LastPlayedCard, ListeningIntensityCard, StreakGenreCard | Oturum 6 |
+| **Recap slide transition** | PeriodSelector'da periyot değişince soldan-sağa AnimatePresence slide efekti (RecapSlideWrapper) | Oturum 6 |
+| **Sidebar logo fix** | "R Rosso" çift gösterimi düzeltildi: expanded'da sadece "ROSSO" logoWordmark | Oturum 6 |
 | **Genre enrichment** | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP | `13e129b` |
 | **Smart dedup** | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu | `ba91ec4`, `3a4318b`, `371c26c` |
 | **Circuit-breaker** | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI | `bdedcbd`, `8b9bd72` |
@@ -176,7 +179,15 @@
 
 - [ ] **Adım 1 (🤖 AGENT):** `src/components/ui/button.module.css`'e tactile `:active` (`scale(.98)` / `translateY(1px)`), tutarlı spring transition. Primary amber CTA'da ince inner-highlight. Ghost-button CTA yasağı korunur.
 - [ ] **Adım 2 (🤖 AGENT):** Input/form: label üstte, hata inline, focus ring tutarlı. Loading button (async sırasında disable + spinner) eksikse ekle.
-- [ ] **Adım 3 (🤖 AGENT):** Loading/empty/error state'lerin paylaşılan primitive'lerde tam olduğunu doğrula (skeleton shimmer `src/components/ui/skeleton.module.css`'te mevcut).
+- [ ] **Adım 3 (🤖 AGENT):** **Skeleton shimmer sistemi** — tüm kart ve içerik bileşenleri için senkronize skeleton placeholder uygula:
+  - `src/components/ui/skeleton.module.css`'te tek global `@keyframes shimmer` tanımla; her bileşen kendi animasyonu **yazmaz**, bu tek keyframe'i kullanır → tüm sayfa aynı anda nefes alır.
+  - Shimmer gradient Rosso dark temasına uygun: `linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%)`, `background-size: 200% 100%`, `animation: shimmer 1.6s ease-in-out infinite`.
+  - Skeleton şekilleri gerçek layout ile birebir eşleşmeli — aynı `width`, `height`, `border-radius`. Tahmini değil, gerçek bileşenin boyutları.
+  - Skeleton arka plan rengi: `--color-bg-elevated` (`#1C1C20`) — `#e0e0e0` gibi açık renkler Rosso dark temasını bozar; yasak.
+  - Skeleton `<SkeletonCard />`, `<SkeletonTrackRow />`, `<SkeletonStatBento />` gibi typed React bileşenleri olarak `src/components/ui/` altına ekle. `any` yasak — TypeScript strict uyumlu.
+  - Veri gelince skeleton → gerçek içerik: `opacity: 0 → 1`, `transition: opacity 300ms ease`, skeleton unmount edilir.
+  - `prefers-reduced-motion` aktifken animasyon durur, skeleton statik kalır (shimmer kapatılır).
+  - Kullanım yerleri öncelik sırasıyla: Dashboard stat kartları, Recap track listesi, Profile HeroCard + FavoritesStrip, GenreSpectrum dilimleri.
 - [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): tactile buttons + complete form interaction states`
 
 ### Görev I.3 — Navigasyon karakteri (🤖 AGENT)

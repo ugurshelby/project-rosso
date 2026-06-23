@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic'
 import { PeriodSelector } from '@/components/recap/period-selector'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
+import { RecapSlideWrapper } from '@/components/recap/RecapSlideWrapper'
 import styles from './recap.module.css'
 
 const HourlyBarChart = dynamic(
@@ -60,6 +61,8 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
     <>
       {/* ── Period selector (client island) ── */}
       <PeriodSelector value={period} />
+
+      <RecapSlideWrapper period={period}>
 
       {/* ── Preview banner — shown when no data ── */}
       {!hasData && (
@@ -222,6 +225,8 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
           </Link>
         </div>
       </div>
+
+      </RecapSlideWrapper>
     </>
   )
 }

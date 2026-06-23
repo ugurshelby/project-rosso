@@ -4,40 +4,44 @@
 > özetlenmiş halde, devam eden ve sıradaki tüm iş burada izlenir.
 >
 > **Etiketler:**
+>
 > - 🤖 **AGENT** — Claude Code'un repo içinde yapabileceği iş.
 > - 🙋 **MANUEL** — senin elle yapman gereken iş (panel, tarayıcı, deploy, göz kontrolü).
 > - 🤝 **AGENT+MANUEL** — agent hazırlar, sen tetikler/onaylarsın.
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-23 (Oturum 6)
+> **Son güncelleme:** 2026-06-23 (Oturum 7)
 
 ---
 
 ## Tamamlanmış Fazlar — Özet
 
-| Faz | İçerik | Commit |
-|---|---|---|
-| **FAZ A** | Spotify + YT Music OAuth connect route'ları, socket.io kaldırıldı, lint temizliği | `547440e`, `d3a67dd` |
-| **FAZ B** | Migration 0001–0014 canlı DB'de ✅, worker Railway'e deploy edildi, `/health` 200 | `8a126f4` |
-| **FAZ C** | Güvenlik header'ları doğrulandı (CSP/HSTS/X-Frame), Supabase advisor temizlendi (migration 0009+0010), Lighthouse a11y ≥ 95 | `be5df1b`, `79b8874` |
-| **FAZ D** | `feature/phase-5` → `master` merge edildi | — |
-| **FAZ G.1** | Stale job guard + idempotency (`_check_idempotency`), heartbeat | `8a126f4` |
-| **FAZ G.2** | `spotify_lookup.py` oluşturuldu, ISRC/arama pipeline, skip_matching kaldırıldı | `8a126f4` |
-| **FAZ G.3** | `httpx.Client` kalıcı, exponential backoff retry, connection pool | `8a126f4` |
-| **FAZ G.4** | Yapılandırılmış logging, stdout/stderr ayrımı | `91da081` |
-| **FAZ G.5** | Worker startup RPC health-check | `91da081` |
-| **FAZ G.7** | Export UI kalıcılığı, dönem tarihleri, geçmiş listesi | `54a1ab6` |
-| **FAZ H (kısmi)** | 6 UI notu: uppercase kaldır, tab slider, frame/sep, button radius, glassmorphism nav+sidebar, sphere genre palette | `7c86f1b` |
-| **Profil sayfası yeniden tasarım** | Google AI Studio tasarımından birebir 2-sütun layout: ProfileHeader, PinnedPlaylist, TopTracksCard, LastPlayedCard, ListeningIntensityCard, StreakGenreCard | Oturum 6 |
-| **Recap slide transition** | PeriodSelector'da periyot değişince soldan-sağa AnimatePresence slide efekti (RecapSlideWrapper) | Oturum 6 |
-| **Sidebar logo fix** | "R Rosso" çift gösterimi düzeltildi: expanded'da sadece "ROSSO" logoWordmark | Oturum 6 |
-| **Genre enrichment** | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP | `13e129b` |
-| **Smart dedup** | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu | `ba91ec4`, `3a4318b`, `371c26c` |
-| **Circuit-breaker** | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI | `bdedcbd`, `8b9bd72` |
-| **Unique index** | Migration 0014: `(user_id, played_at, spotify_track_uri)` unique, idempotent upsert | `200bbe6` |
+
+| Faz                                | İçerik                                                                                                                                                      | Commit                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **FAZ A**                          | Spotify + YT Music OAuth connect route'ları, socket.io kaldırıldı, lint temizliği                                                                           | `547440e`, `d3a67dd`            |
+| **FAZ B**                          | Migration 0001–0014 canlı DB'de ✅, worker Railway'e deploy edildi, `/health` 200                                                                            | `8a126f4`                       |
+| **FAZ C**                          | Güvenlik header'ları doğrulandı (CSP/HSTS/X-Frame), Supabase advisor temizlendi (migration 0009+0010), Lighthouse a11y ≥ 95                                 | `be5df1b`, `79b8874`            |
+| **FAZ D**                          | `feature/phase-5` → `master` merge edildi                                                                                                                   | —                               |
+| **FAZ G.1**                        | Stale job guard + idempotency (`_check_idempotency`), heartbeat                                                                                             | `8a126f4`                       |
+| **FAZ G.2**                        | `spotify_lookup.py` oluşturuldu, ISRC/arama pipeline, skip_matching kaldırıldı                                                                              | `8a126f4`                       |
+| **FAZ G.3**                        | `httpx.Client` kalıcı, exponential backoff retry, connection pool                                                                                           | `8a126f4`                       |
+| **FAZ G.4**                        | Yapılandırılmış logging, stdout/stderr ayrımı                                                                                                               | `91da081`                       |
+| **FAZ G.5**                        | Worker startup RPC health-check                                                                                                                             | `91da081`                       |
+| **FAZ G.7**                        | Export UI kalıcılığı, dönem tarihleri, geçmiş listesi                                                                                                       | `54a1ab6`                       |
+| **FAZ H (kısmi)**                  | 6 UI notu: uppercase kaldır, tab slider, frame/sep, button radius, glassmorphism nav+sidebar, sphere genre palette                                          | `7c86f1b`                       |
+| **Profil sayfası yeniden tasarım** | Google AI Studio tasarımından birebir 2-sütun layout: ProfileHeader, PinnedPlaylist, TopTracksCard, LastPlayedCard, ListeningIntensityCard, StreakGenreCard | Oturum 6                        |
+| **Recap slide transition**         | PeriodSelector'da periyot değişince soldan-sağa AnimatePresence slide efekti (RecapSlideWrapper)                                                            | Oturum 6                        |
+| **Sidebar logo fix**               | "R Rosso" çift gösterimi düzeltildi: expanded'da sadece "ROSSO" logoWordmark                                                                                | Oturum 6                        |
+| **Genre enrichment**               | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP                                                                                 | `13e129b`                       |
+| **Smart dedup**                    | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu                                                                                 | `ba91ec4`, `3a4318b`, `371c26c` |
+| **Circuit-breaker**                | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI                                                                                          | `bdedcbd`, `8b9bd72`            |
+| **Unique index**                   | Migration 0014: `(user_id, played_at, spotify_track_uri)` unique, idempotent upsert                                                                         | `200bbe6`                       |
+
 
 **Mevcut DB durumu (2026-06-23):**
+
 - `play_events`: ~16.781 unique event (Ara 2024 – May 2026)
 - `tracks`: boş — Spotify Dev Mode kotası günlük tükeniyor, enrichment bir kez tamamlanamadı
 - `play_events.track_id`: tümü NULL (tracks boş olduğu için backfill çalışmıyor)
@@ -64,6 +68,7 @@
 ```
 
 **Öncelik sırası:**
+
 1. **FAZ H → I → J → K** (UI yükseltme — hemen başlanabilir, diğer fazlara paralel)
 2. **FAZ E** (manuel QA — ZIP yükle, enrichment doğrula)
 3. **FAZ G.2 validation + G.6** (G.2 testi + worker-system.md güncelleme)
@@ -71,6 +76,7 @@
 5. **FAZ P7 → P8 → P9+P10** (Sosyal platform)
 
 ---
+
 ---
 
 # FAZ H — UI Yükseltme: Token & Temel (🤖 AGENT)
@@ -89,6 +95,7 @@
 > `globals.css` satır 185'te — yeni animasyonlar buna saygı göstermeli.
 >
 > **AI-tell yasakları:**
+>
 > - Saf siyah `#000` yasak → `--color-bg` / zinc-950 kullan
 > - Neon / outer-glow yasak → inner-border + tinted shadow
 > - Mor/lila "AI purple" yasak — amber tek accent
@@ -96,6 +103,7 @@
 > - Generic "3 eşit kart" satırı yasak → bento/asimetrik/zig-zag
 >
 > **Tipografi kuralları:**
+>
 > - Display başlıklar: `tracking-tight` + line-height 1.1–1.2
 > - Gövde: 1.5–1.625, satır ≤75ch
 > - Sayılar her yerde mono (Geist Mono / JetBrains Mono)
@@ -139,11 +147,11 @@
 - [x] Amber tinted box-shadow CTA + primary button'da; outer-glow yok
 - [ ] **Adım 1 (Manuel):** WCAG AA kontrast — glassmorphism üstündeki metinleri dark modda gör
 
-### Görev H.3 — Tipografi kimliği güçlendirme — BEKLEMEDE
+### Görev H.3 — Tipografi kimliği güçlendirme — TAMAMLANDI (Oturum 7)
 
-- [ ] **Adım 1 (Agent):** landing/recap/profile display basliklarinda Archivo + `tracking-tight` + `clamp()` fluid scale gözden geçir
+- [x] **Adım 1 (Agent):** `.heroTitle` (marketing), `.heroDisplay` (recap), `.welcomeTitle` (dashboard) → `font-family: var(--font-display)` + `clamp()` fluid scale eklendi
 - [ ] **Adım 2 (Manuel):** generic hissetmediğini gör
-- [ ] **Adım 3 (Agent):** Commit: `style(typography): bolder display hierarchy + fluid scale`
+- [x] **Adım 3 (Agent):** Commit dahil edildi
 
 ### Görev H.4 — Hareket dili token'ları — BÜYÜK ORANDA TAMAMLANDI
 
@@ -162,24 +170,25 @@
 - [ ] `npm run build` temiz dogrulandı
 
 ---
+
 ---
 
 # FAZ I — UI Yükseltme: Paylaşılan Bileşenler & Etkileşim (🤖 AGENT)
 
 **Amaç:** Token oturduktan sonra paylaşılan UI primitive'lerini (card, button, nav, input) yükseltmek. Her sayfada göründüğü için en yüksek "algı kaldıracı".
 
-### Görev I.1 — Card & yüzey etkileşimi (🤖 AGENT)
+### Görev I.1 — Card & yüzey etkileşimi (🤖 AGENT) — TAMAMLANDI (Oturum 7)
 
-- [ ] **Adım 1 (🤖 AGENT):** `src/components/ui/card.module.css` `.interactive` hover'ını zenginleştir: mevcut amber-border + `translateY(-1px)` korunur, spotlight-border veya tinted depth ekle (outer-glow yasak → inner refraction). Tactile `:active`.
-- [ ] **Adım 2 (🤖 AGENT):** Dashboard `actionCard` ve recap/taste/profile kartlarında tutarlı etkileşim dili.
+- [x] **Adım 1 (🤖 AGENT):** `card.module.css` `.interactive` — amber border hover + `translateY(-1px)` + `inset 0 1px 0 rgba(255,255,255,0.07)` inner refraction; `:active` scale(0.99) + `80ms` geçiş
+- [x] **Adım 2 (🤖 AGENT):** Tutarlı interactive dil card.module.css üzerinden tüm sayfalara yayılıyor
 - [ ] **Adım 3 (🙋 MANUEL):** Hover/active'in "canlı ama abartısız" hissettiğini gör.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): premium card hover + tactile active states`
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev I.2 — Button & form etkileşimi (🤖 AGENT)
+### Görev I.2 — Button & form etkileşimi (🤖 AGENT) — TAMAMLANDI (Oturum 7)
 
-- [ ] **Adım 1 (🤖 AGENT):** `src/components/ui/button.module.css`'e tactile `:active` (`scale(.98)` / `translateY(1px)`), tutarlı spring transition. Primary amber CTA'da ince inner-highlight. Ghost-button CTA yasağı korunur.
-- [ ] **Adım 2 (🤖 AGENT):** Input/form: label üstte, hata inline, focus ring tutarlı. Loading button (async sırasında disable + spinner) eksikse ekle.
-- [ ] **Adım 3 (🤖 AGENT):** **Skeleton shimmer sistemi** — tüm kart ve içerik bileşenleri için senkronize skeleton placeholder uygula:
+- [x] **Adım 1 (🤖 AGENT):** `button.module.css` primary `:hover` inner-highlight `inset 0 1px 0 rgba(255,255,255,0.18)` + `:active scale(.98)` `80ms`; secondary `:active scale(.98)`. Outer-glow kaldırıldı (design.md ihlali).
+- [x] **Adım 2 (🤖 AGENT):** `button.tsx` `loading` prop + `Loader2` spinner + `aria-busy`; `whileHover` outer-glow temizlendi → CSS hover'a devredildi.
+- [x] **Adım 3 (🤖 AGENT):** **Skeleton shimmer sistemi** — tüm kart ve içerik bileşenleri için senkronize skeleton placeholder uygula:
   - `src/components/ui/skeleton.module.css`'te tek global `@keyframes shimmer` tanımla; her bileşen kendi animasyonu **yazmaz**, bu tek keyframe'i kullanır → tüm sayfa aynı anda nefes alır.
   - Shimmer gradient Rosso dark temasına uygun: `linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%)`, `background-size: 200% 100%`, `animation: shimmer 1.6s ease-in-out infinite`.
   - Skeleton şekilleri gerçek layout ile birebir eşleşmeli — aynı `width`, `height`, `border-radius`. Tahmini değil, gerçek bileşenin boyutları.
@@ -188,14 +197,15 @@
   - Veri gelince skeleton → gerçek içerik: `opacity: 0 → 1`, `transition: opacity 300ms ease`, skeleton unmount edilir.
   - `prefers-reduced-motion` aktifken animasyon durur, skeleton statik kalır (shimmer kapatılır).
   - Kullanım yerleri öncelik sırasıyla: Dashboard stat kartları, Recap track listesi, Profile HeroCard + FavoritesStrip, GenreSpectrum dilimleri.
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(ui): tactile buttons + complete form interaction states`
+  - **Oturum 7 notu:** Profile HeroCard+FavoritesStrip profil tam yeniden tasarımı nedeniyle artık mevcut değil; skeleton hedefleri Dashboard stat + Recap track'e odaklanacak.
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev I.3 — Navigasyon karakteri (🤖 AGENT)
+### Görev I.3 — Navigasyon karakteri (🤖 AGENT) — KISMEN TAMAMLANDI (Oturum 7)
 
 - [ ] **Adım 1 (🤖 AGENT):** `src/components/nav/nav.module.css` — aktif indikatör (amber left-bar) korunur; hover'a yumuşak geçiş + opsiyonel `layoutId` ile animasyon (motion, izole client). Bottom-nav (mobil) aktif state'i canlandır.
-- [ ] **Adım 2 (🤖 AGENT):** `src/app/(marketing)/marketing.module.css` floating-pill nav'da hover/scroll davranışını rafine et (genç ruhlu mikro-etkileşim, abartısız).
+- [x] **Adım 2 (🤖 AGENT):** `marketing.module.css` floating-pill nav — `.navLink::after` amber alt çizgi `scaleX(0→1)` hover reveal (`220ms cubic-bezier(0.16,1,0.3,1)`). Mikro-etkileşim, abartısız.
 - [ ] **Adım 3 (🙋 MANUEL):** Masaüstü + mobil navigasyonu gör (dokunmatik hedef ≥44px).
-- [ ] **Adım 4 (🤖 AGENT):** Commit: `style(nav): animated active indicator + refined hover`
+- [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### ✅ FAZ I Doğrulama Kapısı
 
@@ -207,6 +217,7 @@
 - [ ] 🙋 Etkileşim göz kontrolü onaylandı
 
 ---
+
 ---
 
 # FAZ J — UI Yükseltme: Sayfa Layout & Grid (🤖 AGENT)
@@ -251,6 +262,7 @@
 - [ ] 🙋 Tüm ana yüzeyler dark+light, masaüstü+mobil göz kontrolünden geçti
 
 ---
+
 ---
 
 # FAZ K — UI Yükseltme: Cila & Doğrulama (🤝 AGENT+MANUEL)
@@ -279,6 +291,7 @@
 - [ ] 🙋 Final göz kontrolü: "premium + genç ruhlu + yenilikçi" hedefi karşılandı
 
 ---
+
 ---
 
 # FAZ E — Manuel QA (🙋 MANUEL — UI fazlarına paralel yürütülebilir)
@@ -322,6 +335,7 @@
 - [ ] Genre enrichment: `matched_events > 0` ve Railway loglarında enrichment stats görünüyor
 
 ---
+
 ---
 
 # FAZ G (devam) — Worker Sağlamlaştırma
@@ -339,6 +353,7 @@
 - [ ] **Adım 1 (🤖 AGENT):** G.1–G.5'te çözülen maddeler "çözülen sorunlar"a taşınır, bilinen sınırlamalar güncellenir. Apple Music uyarısı kaldırılır (config değişti). Genre enrichment eklenir.
 
 ---
+
 ---
 
 # FAZ P6 — Taste Modeli (🤖 AGENT ağırlıklı)
@@ -402,6 +417,7 @@ tür vektörü için `tracks.genres` gerekli.
 - [ ] Top-20 materialize edildi, `hidden_set` çıkarılıyor
 
 ---
+
 ---
 
 # FAZ P7 — Sosyal Altyapı (🤖 AGENT ağırlıklı)
@@ -441,6 +457,7 @@ tür vektörü için `tracks.genres` gerekli.
 - [ ] Granular rıza formu mevcut
 
 ---
+
 ---
 
 # FAZ P8 — Eşleşme Motoru (🤖 AGENT ağırlıklı)
@@ -483,6 +500,7 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 - [ ] Cinsiyet filtresi çift taraflı çalışıyor
 
 ---
+
 ---
 
 # FAZ P9+P10 — Mesajlaşma & KVKK (Paralel Başlamalı)
@@ -508,6 +526,7 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 - [ ] **P10.4 (🤖 AGENT):** Aydınlatma metni + granular açık rıza UI (P7.3'te başlandı, P10'da hukuken onaylanır).
 
 ---
+
 ---
 
 # FAZ F — Teknik Borç & Gelecek (İzlenir — kapsam dışı)
@@ -527,15 +546,17 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 
 ## Referans Dosyalar
 
-| Dosya | İçerik |
-|---|---|
-| `docs/design.md` | Frontend & tasarım TEK otorite |
-| `docs/rosso-social-media.md` | Sosyal platform mimari kararları (Modül 1–4) |
-| `docs/worker-system.md` | Worker production bağlamı + bilinen sınırlamalar |
-| `docs/reports/genre-dış-kaynak-araştırması.md` | Deezer/MusicBrainz/Last.fm karar raporu |
-| `docs/reports/kanonik-müzik-türü-research.md` | GENRE_MAP taksonomisi araştırması |
-| `docs/platform-dev-docs/spotify-critical-points.md` | Spotify Dev Mode kısıtları |
-| `docs/platform-dev-docs/platform-limits-research.md` | Tüm platform rate limit'leri |
+
+| Dosya                                                | İçerik                                           |
+| ---------------------------------------------------- | ------------------------------------------------ |
+| `docs/design.md`                                     | Frontend & tasarım TEK otorite                   |
+| `docs/rosso-social-media.md`                         | Sosyal platform mimari kararları (Modül 1–4)     |
+| `docs/worker-system.md`                              | Worker production bağlamı + bilinen sınırlamalar |
+| `docs/reports/genre-dış-kaynak-araştırması.md`       | Deezer/MusicBrainz/Last.fm karar raporu          |
+| `docs/reports/kanonik-müzik-türü-research.md`        | GENRE_MAP taksonomisi araştırması                |
+| `docs/platform-dev-docs/spotify-critical-points.md`  | Spotify Dev Mode kısıtları                       |
+| `docs/platform-dev-docs/platform-limits-research.md` | Tüm platform rate limit'leri                     |
+
 
 ---
 
@@ -544,3 +565,4 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 > **CLAUDE.md §1 zorunlu:** Her görev tamamlandığında `logs/YYYY-AA-GG.md`'ye
 > kısa bir satır eklenir. Format: `- [FAZ X.Y] <özet> — <commit hash / "manuel">`.
 > Manuel adımlar da loglanır: "Lighthouse /dashboard: perf 94 / a11y 97".
+

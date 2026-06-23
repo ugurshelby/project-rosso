@@ -36,11 +36,14 @@
 .primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.30);
+  box-shadow:
+    0 4px 20px rgba(245, 158, 11, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .primary:active:not(:disabled) {
   transform: translateY(0) scale(0.98);
-  box-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  transition-duration: 80ms;
 }
 
 /* Secondary — border + metin, bg yok */
@@ -52,6 +55,10 @@
 .secondary:hover:not(:disabled) {
   background: var(--color-bg-sunken);
   border-color: var(--color-border-strong);
+}
+.secondary:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
 }
 
 /* Ghost — sadece metin, hover'da hafif bg (nav/subtle aksiyon, CTA değil) */
@@ -99,4 +106,20 @@
 
 .fullWidth {
   width: 100%;
+}
+
+.spinner {
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    opacity: 0.6;
+  }
 }

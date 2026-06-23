@@ -10,6 +10,7 @@ export default function MarketingLayout({
 }) {
   return (
     <div className={styles.page}>
+      <div className={styles.navFade} aria-hidden />
       <MarketingNav />
       {children}
       <MarketingFooter />

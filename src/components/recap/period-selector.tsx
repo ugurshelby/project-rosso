@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { motion } from 'motion/react'
 import type { Period } from '@/lib/analytics/engine'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -10,10 +11,10 @@ interface PeriodSelectorProps {
 }
 
 const PERIOD_LABELS: Record<Period, string> = {
-  week: 'Hafta',
-  month: 'Ay',
-  year: 'Yil',
-  alltime: 'Tum Zamanlar',
+  week: 'Haftalık',
+  month: 'Aylık',
+  year: 'Yıllık',
+  alltime: 'Tüm Zamanlar',
 }
 
 const PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
@@ -44,7 +45,15 @@ export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
           aria-current={p === value ? 'true' : undefined}
           onClick={() => handleClick(p)}
         >
-          {PERIOD_LABELS[p]}
+          {p === value && (
+            <motion.span
+              layoutId="period-indicator"
+              className={styles.periodIndicator}
+              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              aria-hidden
+            />
+          )}
+          <span className={styles.periodTabLabel}>{PERIOD_LABELS[p]}</span>
         </button>
       ))}
     </nav>

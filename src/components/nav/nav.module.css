@@ -1,16 +1,48 @@
 /* Sidebar + bottom nav — editorial dark-first design */
 
-/* ─── Sidebar (≥768px) ─── */
+/* ─── Sidebar (≥768px) — glassmorphism left-to-right fade ─── */
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   width: 220px;
   display: flex;
   flex-direction: column;
-  padding: var(--space-6) var(--space-4);
-  background: var(--color-nav-bg);
-  border-right: 1px solid var(--color-nav-border);
+  padding: var(--space-4) var(--space-3) var(--space-6);
+  /* Glassmorphism: left-to-right fade */
+  background:
+    linear-gradient(to right,
+      color-mix(in srgb, var(--color-nav-bg) 92%, transparent) 0%,
+      color-mix(in srgb, var(--color-nav-bg) 78%, transparent) 100%
+    );
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset -1px 0 0 var(--color-nav-border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
   z-index: 40;
+  transition: width var(--duration-slow) cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+/* Collapsed state — icon-only rail */
+.sidebarCollapsed {
+  width: 60px;
+}
+
+.sidebarCollapsed .navItem {
+  justify-content: center;
+  padding: 9px;
+}
+
+.sidebarCollapsed .logo {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sidebarCollapsed .profile {
+  justify-content: center;
 }
 
 /* ─── Logo / Brand ─── */
@@ -31,16 +63,11 @@
   font-family: var(--font-geist-mono), monospace;
 }
 
-.logoMark {
-  color: var(--color-accent);
-}
-
 /* ─── Nav section label ─── */
 .navLabel {
   font-size: 0.575rem;
   font-weight: 700;
   letter-spacing: 0.25em;
-  text-transform: uppercase;
   color: var(--color-text-tertiary);
   padding: var(--space-4) var(--space-2) var(--space-2);
   font-family: var(--font-geist-mono), monospace;
@@ -71,6 +98,7 @@
 .navItem:hover {
   color: var(--color-text-primary);
   background: var(--color-bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .navItem:focus-visible {
@@ -78,10 +106,12 @@
   outline-offset: 2px;
 }
 
-/* Aktif: amber left bar indicator */
+/* Aktif: amber left bar indicator + inner border */
 .navItemActive {
   color: var(--color-text-primary);
   font-weight: var(--font-semibold);
+  background: var(--color-bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .navItemActive::before {
@@ -143,14 +173,82 @@
   letter-spacing: -0.01em;
 }
 
-/* ─── Bottom nav (<768px) ─── */
+/* ─── Hamburger toggle button ─── */
+.hamburger {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-3);
+  flex-shrink: 0;
+  transition: background var(--duration-base) ease;
+}
+
+.hamburger:hover {
+  background: var(--color-bg-sunken);
+}
+
+.hamburger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hLine {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  background: var(--color-text-tertiary);
+  border-radius: 2px;
+  transform-origin: center;
+  transition:
+    transform var(--duration-slow) cubic-bezier(0.16, 1, 0.3, 1),
+    opacity var(--duration-base) ease,
+    background var(--duration-base) ease;
+}
+
+.hamburger:hover .hLine {
+  background: var(--color-text-primary);
+}
+
+/* Collapsed → X morph */
+.hLine1Open {
+  transform: translateY(6.5px) rotate(45deg);
+}
+.hLine2Open {
+  opacity: 0;
+  transform: scaleX(0);
+}
+.hLine3Open {
+  transform: translateY(-6.5px) rotate(-45deg);
+}
+
+/* ─── Logo mark (collapsed icon) ─── */
+.logoMark {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--color-accent);
+  font-family: var(--font-geist-mono), monospace;
+  flex-shrink: 0;
+}
+
+/* ─── Bottom nav (<768px) — glassmorphism top-to-bottom collapse ─── */
 .bottomNav {
   position: fixed;
   inset: auto 0 0 0;
   display: flex;
   justify-content: space-around;
-  background: var(--color-nav-bg);
-  border-top: 1px solid var(--color-nav-border);
+  background: color-mix(in srgb, var(--color-nav-bg) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
   z-index: 40;
 }
@@ -164,7 +262,6 @@
   font-size: 0.625rem;
   font-weight: var(--font-medium);
   letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--color-text-tertiary);
   text-decoration: none;
   min-width: 56px;
@@ -180,6 +277,11 @@
 
 .bottomItemActive {
   color: var(--color-accent);
+}
+
+/* Separator hairline between bottom nav items */
+.bottomItem + .bottomItem {
+  border-left: 1px solid var(--color-nav-border);
 }
 
 /* Görünürlük */

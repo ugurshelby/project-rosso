@@ -53,6 +53,8 @@ export interface ProfileData {
   favorites: ProfileFavorites
   archetype: string
   mood: Mood
+  /** Baskın müzik türü — LivingAvatar palet seçimi için */
+  dominantGenre: string | null
   discoveryScore: number
 }
 
@@ -290,5 +292,7 @@ export async function getProfileData(userId: string): Promise<ProfileData> {
   const vaultBonus = Math.min(Math.floor(stats.vaultTracks / 25), 40)
   const discoveryScore = Math.min(100, diversity + vaultBonus)
 
-  return { stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, discoveryScore }
+  const dominantGenre = favorites.topGenre?.label ?? genreSpectrum[0]?.genre ?? null
+
+  return { stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, dominantGenre, discoveryScore }
 }

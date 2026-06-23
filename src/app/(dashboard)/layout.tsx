@@ -2,7 +2,8 @@ import { requireAuth } from '@/lib/auth'
 import { Sidebar } from '@/components/nav/sidebar'
 import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
-import styles from './dashboard-shell.module.css'
+import { SidebarProvider } from '@/lib/sidebar-context'
+import { DashboardShell } from './dashboard-shell'
 
 export default async function DashboardLayout({
   children,
@@ -17,11 +18,11 @@ export default async function DashboardLayout({
 
   return (
     <ToastProvider>
-      <Sidebar displayName={displayName} />
-      <main className={styles.main}>
-        <div className={styles.content}>{children}</div>
-      </main>
-      <BottomNav />
+      <SidebarProvider>
+        <Sidebar displayName={displayName} />
+        <DashboardShell>{children}</DashboardShell>
+        <BottomNav />
+      </SidebarProvider>
     </ToastProvider>
   )
 }

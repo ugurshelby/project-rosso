@@ -11,7 +11,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-23 (Oturum 9)
+> **Son güncelleme:** 2026-06-24 (Oturum 10)
 
 ---
 
@@ -271,8 +271,8 @@
 
 ### Görev K.1 — Tutarlılık & doc senkron (🤖 AGENT)
 
-- [ ] **Adım 1 (🤖 AGENT):** Tüm uygulamada tek palet/tek motion dili taraması. Token kullanımı; sabit `width/height` dayatması kalmadı (CLAUDE.md §7 component fluidity).
-- [ ] **Adım 2 (🤖 AGENT):** `docs/design.md`'yi yeni token/motion kararlarıyla senkronla.
+- [x] **Adım 1 (🤖 AGENT):** Tüm uygulamada tek palet/tek motion dili taraması. Token kullanımı; sabit `width/height` dayatması kalmadı (CLAUDE.md §7 component fluidity). RecapSlideWrapper + period-selector `prefers-reduced-motion` eksiklikleri giderildi.
+- [x] **Adım 2 (🤖 AGENT):** `docs/design.md`'yi yeni token/motion kararlarıyla senkronla. (Bölüm 4.2 bento, 8.2 skeleton, 8.3 reveal animasyonları eklendi)
 
 ### Görev K.2 — Performans & a11y ölçümü (🤝 AGENT+MANUEL)
 
@@ -284,10 +284,11 @@
 
 ### ✅ FAZ K Doğrulama Kapısı
 
-- [ ] Tek palet + tek motion dili tutarlı; sabit boyut dayatması yok
-- [ ] `docs/design.md` güncel
-- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95 (prod build)
-- [ ] reduced-motion'da animasyonlar duruyor
+- [x] Tek palet + tek motion dili tutarlı; sabit boyut dayatması yok
+- [x] `docs/design.md` güncel (Bölüm 4.2, 8.2, 8.3 eklendi)
+- [x] `npm run build` temiz — TypeScript + derleme hatasız (`b1124aa`)
+- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95 (prod build) — MANUEL bekliyor
+- [ ] reduced-motion'da animasyonlar duruyor — MANUEL bekliyor
 - [ ] 🙋 Final göz kontrolü: "premium + genç ruhlu + yenilikçi" hedefi karşılandı
 
 ---

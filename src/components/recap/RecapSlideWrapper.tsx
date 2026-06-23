@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import type { Period } from '@/lib/analytics/engine'
 
 const PERIOD_ORDER: Period[] = ['week', 'month', 'year', 'alltime']
@@ -12,23 +12,21 @@ interface RecapSlideWrapperProps {
 }
 
 export function RecapSlideWrapper({ period, children }: RecapSlideWrapperProps) {
+  const reduced = useReducedMotion()
   const prevPeriodRef = useRef<Period>(period)
   const prevPeriod = prevPeriodRef.current
 
   const prevIdx = PERIOD_ORDER.indexOf(prevPeriod)
   const currIdx = PERIOD_ORDER.indexOf(period)
-  // Yeni period öncekinin sağındaysa (aylık → yıllık), içerik sağdan girer
-  // Solundaysa (yıllık → aylık), soldan girer
   const direction = currIdx >= prevIdx ? 1 : -1
 
-  // Period değiştiğinde ref'i güncelle
   if (prevPeriod !== period) {
     prevPeriodRef.current = period
   }
 
   const variants = {
     enter: (dir: number) => ({
-      x: dir * 40,
+      x: reduced ? 0 : dir * 40,
       opacity: 0,
     }),
     center: {
@@ -36,7 +34,7 @@ export function RecapSlideWrapper({ period, children }: RecapSlideWrapperProps) 
       opacity: 1,
     },
     exit: (dir: number) => ({
-      x: dir * -40,
+      x: reduced ? 0 : dir * -40,
       opacity: 0,
     }),
   }
@@ -52,8 +50,8 @@ export function RecapSlideWrapper({ period, children }: RecapSlideWrapperProps) 
           animate="center"
           exit="exit"
           transition={{
-            x: { type: 'spring', stiffness: 320, damping: 38 },
-            opacity: { duration: 0.18 },
+            x: reduced ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 38 },
+            opacity: { duration: reduced ? 0.1 : 0.18 },
           }}
           style={{ width: '100%' }}
         >

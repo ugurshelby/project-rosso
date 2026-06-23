@@ -96,6 +96,20 @@ def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
                 yield event
 
 
+def _normalize_ts(ts: str) -> str:
+    """Timestamp'i karşılaştırılabilir ISO formata normalize et.
+
+    DB → "2025-01-15 20:30:00+00", ZIP → "2025-01-15T20:30:00Z" gibi farklı
+    formatlar gelebilir. İkisi de UTC datetime'a parse edilip aynı stringe
+    dönüştürülür → set karşılaştırması doğru çalışır.
+    """
+    from datetime import datetime, timezone
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat()
+    except Exception:  # noqa: BLE001
+        return ts  # parse edilemezse orijinali kullan
+
+
 def _get_existing_fingerprints(
     client: Any, user_id: str, period_start: str, period_end: str
 ) -> set[tuple[str, str]]:
@@ -105,6 +119,7 @@ def _get_existing_fingerprints(
     Farklı yıl/dönem arşivleri birbirini etkilemez.
 
     Supabase varsayılan limiti 1000 — tüm event'leri almak için sayfalama gerekli.
+    Timestamp'ler normalize edilir: DB ve ZIP format farkı karşılaştırmayı bozmasın.
     """
     try:
         fingerprints: set[tuple[str, str]] = set()
@@ -122,7 +137,7 @@ def _get_existing_fingerprints(
             )
             rows = res.data or []
             for r in rows:
-                fingerprints.add((r["played_at"], r.get("spotify_track_uri", "")))
+                fingerprints.add((_normalize_ts(r["played_at"]), r.get("spotify_track_uri", "")))
             if len(rows) < page_size:
                 break
             offset += page_size
@@ -278,7 +293,7 @@ def process_export(message: dict[str, Any]) -> None:
                 )
                 rows = [
                     r for r in all_rows
-                    if (r.get("played_at"), r.get("spotify_track_uri", "")) not in existing
+                    if (_normalize_ts(r["played_at"]), r.get("spotify_track_uri", "")) not in existing
                 ]
                 skipped_old = total_in_zip - len(rows)
                 logger.info(

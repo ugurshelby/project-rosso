@@ -36,8 +36,9 @@ export function Sidebar({ displayName }: { displayName: string }) {
         className={styles.logo}
         aria-label="Rosso — Ana sayfa"
       >
-        <span className={styles.logoMark} aria-hidden>R</span>
-        {!collapsed && (
+        {collapsed ? (
+          <span className={styles.logoMark} aria-hidden>R</span>
+        ) : (
           <span className={styles.logoWordmark}>Rosso</span>
         )}
       </Link>

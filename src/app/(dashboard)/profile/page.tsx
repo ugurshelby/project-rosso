@@ -1,14 +1,13 @@
-import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
 import { getProfileData } from '@/lib/profile/queries'
-import { HeroCard } from '@/components/profile/HeroCard'
-import { FavoritesStrip } from '@/components/profile/FavoritesStrip'
-import { ListeningSignature } from '@/components/profile/ListeningSignature'
-import { ShareProfileButton } from '@/components/profile/ShareProfileButton'
-
-const GenreSpectrum = dynamic(
-  () => import('@/components/profile/GenreSpectrum').then(m => ({ default: m.GenreSpectrum }))
-)
+import { getTopTracks, getTopArtists } from '@/lib/analytics/engine'
+import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
+import { TopTracksCard } from '@/components/profile/TopTracksCard'
+import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
+import { ListeningIntensityCard } from '@/components/profile/ListeningIntensityCard'
+import { StreakGenreCard } from '@/components/profile/StreakGenreCard'
+import styles from './profile.module.css'
 
 export const metadata = {
   title: 'Profil — Rosso',
@@ -16,45 +15,67 @@ export const metadata = {
 
 export default async function ProfilePage() {
   const user = await requireAuth('/profile')
-  const profile = await getProfileData(user.id)
+  const [profile, topTracks, topArtists] = await Promise.all([
+    getProfileData(user.id),
+    getTopTracks(user.id, 'alltime', 5),
+    getTopArtists(user.id, 'alltime', 5),
+  ])
 
   const displayName =
     (user.user_metadata?.display_name as string | undefined) ??
     user.email?.split('@')[0] ??
     'Dinleyici'
+
   const handle = `@${user.email?.split('@')[0] ?? 'rosso'}`
   const memberSince = user.created_at
     ? new Date(user.created_at).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long' })
     : null
 
-  return (
-    <div className="space-y-8 max-w-4xl">
-      <div className="flex items-start justify-between gap-4">
-        <h1 className="font-display text-2xl font-bold text-(--color-text-primary)">
-          Müzik Kimliğin
-        </h1>
-        <ShareProfileButton handle={handle} />
-      </div>
+  const trackRows = topTracks.map((t, i) => ({
+    rank: i + 1,
+    trackName: t.raw_track_name ?? 'Bilinmeyen',
+    artistName: t.raw_artist_name ?? null,
+    playCount: t.play_count,
+  }))
 
-      <HeroCard
+  const artistRows = topArtists.map((a, i) => ({
+    rank: i + 1,
+    artistName: a.artist_name,
+    playCount: a.play_count,
+  }))
+
+  return (
+    <div className={styles.page}>
+      {/* ── Profil header (tam genişlik) ── */}
+      <ProfileHeader
         displayName={displayName}
         handle={handle}
         memberSince={memberSince}
         archetype={profile.archetype}
-        mood={profile.mood}
-        dominantGenre={profile.dominantGenre}
         stats={profile.stats}
       />
 
-      <FavoritesStrip favorites={profile.favorites} />
+      {/* ── 2 sütun içerik grid ── */}
+      <div className={styles.grid}>
+        {/* Sol sütun */}
+        <div className={styles.leftCol}>
+          <PinnedPlaylist favorites={profile.favorites} topTracks={trackRows} />
+          <TopTracksCard tracks={trackRows} artists={artistRows} />
+        </div>
 
-      <GenreSpectrum slices={profile.genreSpectrum} />
-
-      <ListeningSignature
-        discoveryScore={profile.discoveryScore}
-        peakHour={profile.peakHour}
-        streak={profile.streak}
-      />
+        {/* Sağ sütun */}
+        <div className={styles.rightCol}>
+          <LastPlayedCard track={profile.lastPlayed} />
+          <ListeningIntensityCard
+            buckets={profile.hourlyBuckets}
+            peakHour={profile.peakHour?.hour ?? null}
+          />
+          <StreakGenreCard
+            streak={profile.streak}
+            genreSpectrum={profile.genreSpectrum}
+          />
+        </div>
+      </div>
     </div>
   )
 }

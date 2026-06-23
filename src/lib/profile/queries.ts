@@ -34,6 +34,17 @@ export interface Streak {
   longestDays: number
 }
 
+export interface LastPlayedTrack {
+  trackName: string
+  artistName: string | null
+  playedAt: string
+}
+
+export interface HourlyBucket {
+  hour: number  // 0-23
+  count: number
+}
+
 export interface Favorite {
   label: string
   sublabel: string | null
@@ -56,6 +67,8 @@ export interface ProfileData {
   /** Baskın müzik türü — LivingAvatar palet seçimi için */
   dominantGenre: string | null
   discoveryScore: number
+  lastPlayed: LastPlayedTrack | null
+  hourlyBuckets: HourlyBucket[]
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +254,63 @@ export async function getTopFavorites(userId: string): Promise<ProfileFavorites>
 }
 
 // ---------------------------------------------------------------------------
+// getLastPlayedTrack — en son çalınan şarkı
+// ---------------------------------------------------------------------------
+
+export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrack | null> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('play_events')
+      .select('raw_track_name, raw_artist_name, played_at')
+      .eq('user_id', userId)
+      .eq('content_type', 'music')
+      .not('raw_track_name', 'is', null)
+      .order('played_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    if (error || !data) return null
+    return {
+      trackName: data.raw_track_name ?? 'Bilinmeyen',
+      artistName: data.raw_artist_name ?? null,
+      playedAt: data.played_at,
+    }
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getHourlyBuckets — günün 24 saati dinleme yoğunluğu
+// ---------------------------------------------------------------------------
+
+export async function getHourlyBuckets(userId: string): Promise<HourlyBucket[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('play_events')
+      .select('played_at')
+      .eq('user_id', userId)
+      .eq('content_type', 'music')
+      .limit(20000)
+
+    if (error || !data || data.length === 0) return []
+
+    const buckets = new Array<number>(24).fill(0)
+    for (const row of data) {
+      buckets[new Date(row.played_at).getHours()] += 1
+    }
+    const max = Math.max(...buckets)
+    if (max === 0) return []
+
+    return buckets.map((count, hour) => ({ hour, count }))
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Archetype + mood eşlemesi (statik kural; gerçek ML sonrası)
 // ---------------------------------------------------------------------------
 
@@ -273,13 +343,16 @@ export function deriveArchetype(
 // ---------------------------------------------------------------------------
 
 export async function getProfileData(userId: string): Promise<ProfileData> {
-  const [stats, genreSpectrum, peakHour, streak, favorites] = await Promise.all([
-    getListeningStats(userId),
-    getGenreSpectrum(userId),
-    getPeakListeningHour(userId),
-    getLongestStreak(userId),
-    getTopFavorites(userId),
-  ])
+  const [stats, genreSpectrum, peakHour, streak, favorites, lastPlayed, hourlyBuckets] =
+    await Promise.all([
+      getListeningStats(userId),
+      getGenreSpectrum(userId),
+      getPeakListeningHour(userId),
+      getLongestStreak(userId),
+      getTopFavorites(userId),
+      getLastPlayedTrack(userId),
+      getHourlyBuckets(userId),
+    ])
 
   const { archetype, mood } = deriveArchetype(
     peakHour,
@@ -294,5 +367,5 @@ export async function getProfileData(userId: string): Promise<ProfileData> {
 
   const dominantGenre = favorites.topGenre?.label ?? genreSpectrum[0]?.genre ?? null
 
-  return { stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, dominantGenre, discoveryScore }
+  return { stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, dominantGenre, discoveryScore, lastPlayed, hourlyBuckets }
 }

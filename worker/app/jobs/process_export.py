@@ -96,31 +96,28 @@ def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
                 yield event
 
 
-def _get_latest_played_at(client: Any, user_id: str) -> str | None:
-    """Bu kullanıcı için DB'deki en son played_at timestamp'ini döndür.
+def _get_existing_fingerprints(
+    client: Any, user_id: str, period_start: str, period_end: str
+) -> set[tuple[str, str]]:
+    """ZIP'in tarih aralığındaki mevcut (played_at, spotify_track_uri) çiftlerini döndür.
 
-    Smart deduplication: bu tarihten eski event'ler işlenmez → tekrar yükleme hızlanır.
+    Smart dedup: sadece aynı dönem aralığındaki duplicate'ler atlanır.
+    Farklı yıl/dönem arşivleri birbirini etkilemez.
     """
     try:
         res = (
             client.table("play_events")
-            .select("played_at")
+            .select("played_at, spotify_track_uri")
             .eq("user_id", user_id)
-            .order("played_at", desc=True)
-            .limit(1)
+            .gte("played_at", period_start)
+            .lte("played_at", period_end)
             .execute()
         )
         rows = res.data or []
-        return rows[0]["played_at"] if rows else None
+        return {(r["played_at"], r.get("spotify_track_uri", "")) for r in rows}
     except Exception:  # noqa: BLE001
-        logger.warning("En son played_at alınamadı; tüm event'ler işlenecek")
-        return None
-
-
-def _parse_ts(ts: str) -> "Any":
-    """ISO 8601 timestamp → datetime (tz-aware). Handles both Z and +00:00 suffixes."""
-    from datetime import datetime
-    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        logger.warning("Mevcut fingerprint'ler alınamadı; tüm event'ler işlenecek")
+        return set()
 
 
 def _check_idempotency(client: Any, job_id: str, stale_timeout_min: int) -> str | None:
@@ -241,11 +238,6 @@ def process_export(message: dict[str, Any]) -> None:
         blob = client.storage.from_(settings.export_bucket).download(path)
         zf = zipfile.ZipFile(io.BytesIO(blob))
 
-        # Smart deduplication: bu kullanıcı daha önce yükledi ise eski event'leri atla
-        latest_played_at = _get_latest_played_at(client, user_id)
-        if latest_played_at:
-            logger.info("Smart dedup aktif: %s öncesi event'ler atlanacak", latest_played_at)
-
         repo = SupabaseTrackRepo(client)
 
         all_rows = build_play_event_rows(
@@ -253,7 +245,7 @@ def process_export(message: dict[str, Any]) -> None:
         )
         total_in_zip = len(all_rows)
 
-        # ZIP'teki tüm event'lerin tarih aralığını hesapla (dedup'tan bağımsız)
+        # ZIP'teki tüm event'lerin tarih aralığını hesapla
         _played_dates = [r["played_at"] for r in all_rows if r.get("played_at")]
         _period_start = min(_played_dates) if _played_dates else None
         _period_end   = max(_played_dates) if _played_dates else None
@@ -263,17 +255,27 @@ def process_export(message: dict[str, Any]) -> None:
                 "period_end": _period_end,
             }).eq("id", job_id).execute()
 
-        # Eski event'leri filtrele (smart deduplication)
-        if latest_played_at:
-            rows = [
-                r for r in all_rows
-                if r.get("played_at") and _parse_ts(r["played_at"]) > _parse_ts(latest_played_at)
-            ]
-            skipped_old = total_in_zip - len(rows)
-            logger.info(
-                "Smart dedup: ZIP'te %d event, %d yeni, %d eski atlandı (latest_played_at=%s)",
-                total_in_zip, len(rows), skipped_old, latest_played_at,
-            )
+        # Smart deduplication: sadece ZIP'in kendi tarih aralığındaki duplicate'leri atla.
+        # Farklı yıl/dönem arşivleri birbirini etkilemez — her dönem bağımsız işlenir.
+        if _period_start and _period_end:
+            existing = _get_existing_fingerprints(client, user_id, _period_start, _period_end)
+            if existing:
+                logger.info(
+                    "Smart dedup aktif: %s–%s aralığında %d mevcut event var",
+                    _period_start, _period_end, len(existing),
+                )
+                rows = [
+                    r for r in all_rows
+                    if (r.get("played_at"), r.get("spotify_track_uri", "")) not in existing
+                ]
+                skipped_old = total_in_zip - len(rows)
+                logger.info(
+                    "Smart dedup: ZIP'te %d event, %d yeni, %d duplicate atlandı",
+                    total_in_zip, len(rows), skipped_old,
+                )
+            else:
+                rows = all_rows
+                skipped_old = 0
         else:
             rows = all_rows
             skipped_old = 0

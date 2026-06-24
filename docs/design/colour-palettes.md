@@ -6,7 +6,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 1. Deep Ocean → Coastal Sand
 
-*Navy Blue → Stone Beige*
+*Navy Blue → Stone Beige* · **Genre: Jazz**
 
 | Adım | Hex |
 |------|-----|
@@ -25,7 +25,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 2. Crimson Eclipse
 
-*Maroon → Black*
+*Maroon → Black* · **Genre: Blues**
 
 | Adım | Hex |
 |------|-----|
@@ -44,7 +44,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 3. Frozen Mist
 
-*Light Blue → White*
+*Light Blue → White* · **Genre: Metal** (gümüş-krom paleti)
 
 | Adım | Hex |
 |------|-----|
@@ -63,7 +63,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 4. Earth & Stone
 
-*Brown → Stone Beige*
+*Brown → Stone Beige* · **Genre: Folk**
 
 | Adım | Hex |
 |------|-----|
@@ -82,7 +82,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 5. Monochrome Shadow
 
-*Black → Gray*
+*Black → Gray* · **Genre: Alternative**
 
 | Adım | Hex |
 |------|-----|
@@ -101,7 +101,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 6. Minimal Espresso
 
-*White → Brown*
+*White → Brown* · **Genre: Classical**
 
 | Adım | Hex |
 |------|-----|
@@ -120,7 +120,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 7. Desert Rose
 
-*Pink → Stone Beige*
+*Pink → Stone Beige* · **Genre: Pop**
 
 | Adım | Hex |
 |------|-----|
@@ -139,7 +139,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 8. Sweet Cream
 
-*Cherry → Vanilla*
+*Cherry → Vanilla* · **Genre: Latin**
 
 | Adım | Hex |
 |------|-----|
@@ -158,7 +158,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 9. Sage & Churn
 
-*Green → Butter*
+*Green → Butter* · **Genre: Reggae**
 
 | Adım | Hex |
 |------|-----|
@@ -177,7 +177,7 @@ Her palet Start → End yönünde 10 adımlık geçiş içerir.
 
 ## 10. Eclipse Glow
 
-*Dark Gray → Amber*
+*Dark Gray → Amber* · **Genre: Country**
 
 | Adım | Hex |
 |------|-----|

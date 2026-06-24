@@ -26,12 +26,13 @@ const GENRE_GRADIENTS: Record<string, GenreGradient> = {
     accentBottom: '#E0C8FF',
   },
   Metal: {
-    colorTop: '#0A0000',
-    colorBottom: '#6B0000',
-    onTop: 'rgba(255,255,255,0.95)',
-    onBottom: 'rgba(255,220,200,0.92)',
-    accentTop: '#FF8A80',
-    accentBottom: '#FFCCBC',
+    // Frozen Mist — gümüş/krom palet: açık mavi → beyaz
+    colorTop: '#ADD8E6',
+    colorBottom: '#F4F8FB',
+    onTop: 'rgba(10,20,30,0.92)',
+    onBottom: 'rgba(10,20,30,0.88)',
+    accentTop: '#546E7A',
+    accentBottom: '#37474F',
   },
   Electronic: {
     colorTop: '#00020F',
@@ -42,12 +43,13 @@ const GENRE_GRADIENTS: Record<string, GenreGradient> = {
     accentBottom: '#BBDEFB',
   },
   Classical: {
-    colorTop: '#F8F4F0',
-    colorBottom: '#B8D8E8',
-    onTop: 'rgba(20,30,40,0.92)',
-    onBottom: 'rgba(10,20,35,0.88)',
-    accentTop: '#4A7090',
-    accentBottom: '#2A5070',
+    // Minimal Espresso — white → brown: zarif, krem, akademik
+    colorTop: '#FFFFFF',
+    colorBottom: '#A52A2A',
+    onTop: 'rgba(30,15,10,0.90)',
+    onBottom: 'rgba(255,240,230,0.95)',
+    accentTop: '#5D4037',
+    accentBottom: '#FFCCBC',
   },
   Folk: {
     colorTop: '#1A0800',
@@ -74,12 +76,13 @@ const GENRE_GRADIENTS: Record<string, GenreGradient> = {
     accentBottom: '#FFCCBC',
   },
   Pop: {
-    colorTop: '#18000A',
-    colorBottom: '#880044',
-    onTop: 'rgba(255,220,235,0.95)',
-    onBottom: 'rgba(255,190,220,0.92)',
-    accentTop: '#FF80AB',
-    accentBottom: '#FFCCE0',
+    // Desert Rose — pink → stone beige: parlak, enerjik, feminen
+    colorTop: '#FFC0CB',
+    colorBottom: '#D1B28F',
+    onTop: 'rgba(60,10,20,0.90)',
+    onBottom: 'rgba(40,20,5,0.88)',
+    accentTop: '#C2185B',
+    accentBottom: '#6D4C41',
   },
   'R&B': {
     colorTop: '#100018',
@@ -98,12 +101,13 @@ const GENRE_GRADIENTS: Record<string, GenreGradient> = {
     accentBottom: '#FFD740',
   },
   Jazz: {
-    colorTop: '#100C00',
-    colorBottom: '#7A4000',
-    onTop: 'rgba(255,235,180,0.95)',
-    onBottom: 'rgba(255,220,140,0.92)',
-    accentTop: '#FFD54F',
-    accentBottom: '#FFE082',
+    // Deep Ocean — navy → stone beige: derin, sofistike, dingin
+    colorTop: '#000080',
+    colorBottom: '#C4A87A',
+    onTop: 'rgba(255,255,255,0.95)',
+    onBottom: 'rgba(20,12,4,0.90)',
+    accentTop: '#82B1FF',
+    accentBottom: '#5D4037',
   },
   'Turkish Classical': {
     colorTop: '#001218',
@@ -130,12 +134,40 @@ const GENRE_GRADIENTS: Record<string, GenreGradient> = {
     accentBottom: '#F8C8DC',
   },
   Country: {
-    colorTop: '#100800',
-    colorBottom: '#8A5A00',
-    onTop: 'rgba(255,240,200,0.95)',
-    onBottom: 'rgba(255,245,160,0.92)',
-    accentTop: '#FFD54F',
-    accentBottom: '#FFF176',
+    // Eclipse Glow — dark gray → amber: toz, prairie, altın gün batımı
+    colorTop: '#333333',
+    colorBottom: '#FFBF00',
+    onTop: 'rgba(255,245,220,0.95)',
+    onBottom: 'rgba(20,12,0,0.90)',
+    accentTop: '#FFF9C4',
+    accentBottom: '#4E342E',
+  },
+  Blues: {
+    // Crimson Eclipse — maroon → black: ağır, derin, kırık kırmızı
+    colorTop: '#800000',
+    colorBottom: '#0D0000',
+    onTop: 'rgba(255,210,200,0.95)',
+    onBottom: 'rgba(255,200,190,0.92)',
+    accentTop: '#EF9A9A',
+    accentBottom: '#FFCDD2',
+  },
+  Latin: {
+    // Sweet Cream — cherry → vanilla: sıcak, enerjik, dansçı
+    colorTop: '#D2143A',
+    colorBottom: '#F3E5AB',
+    onTop: 'rgba(255,240,240,0.95)',
+    onBottom: 'rgba(60,20,10,0.88)',
+    accentTop: '#FFCDD2',
+    accentBottom: '#795548',
+  },
+  Alternative: {
+    // Monochrome Shadow — black → gray: kasvetli, angular, belirsiz
+    colorTop: '#000000',
+    colorBottom: '#808080',
+    onTop: 'rgba(255,255,255,0.95)',
+    onBottom: 'rgba(255,255,255,0.88)',
+    accentTop: '#BDBDBD',
+    accentBottom: '#E0E0E0',
   },
 }
 

@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { deriveArchetype } from './queries'
-import { GENRE_PALETTES } from '@/components/profile/LivingAvatar'
 
 describe('deriveArchetype', () => {
   it('maps jazz to Midnight Jazz mood', () => {
@@ -21,9 +20,8 @@ describe('deriveArchetype', () => {
     expect(deriveArchetype({ hour: 2, playCount: 5 }, 'Ambient').mood).toBe('Lo-fi Dawn')
   })
 
-  it('falls back to a valid mood when data is missing', () => {
+  it('falls back to a valid archetype when data is missing', () => {
     const out = deriveArchetype(null, null)
     expect(out.archetype.length).toBeGreaterThan(0)
-    expect(Object.keys(GENRE_PALETTES).length).toBeGreaterThan(0)
   })
 })

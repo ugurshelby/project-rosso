@@ -62,7 +62,8 @@ export default async function ProfilePage() {
         memberSince={memberSince}
         archetype={profile.archetype}
         dominantGenre={profile.dominantGenre ?? 'Rock'}
-        timeTag={timeTag}
+        timeTag={timeTag as 'Gece Dinleyicisi' | 'Sabah Dinleyicisi' | 'Akşam Dinleyicisi' | 'Gün Boyu Dinleyici'}
+        peakHour={profile.peakHour?.hour ?? null}
         stats={profile.stats}
       />
 

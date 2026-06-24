@@ -1,36 +1,206 @@
 'use client'
 
-import { Share2, UserPlus, MessageSquare, Check } from 'lucide-react'
+import { Share2, UserPlus, MessageSquare, Check, Moon, Sun, Sunrise, Clock } from 'lucide-react'
 import { useState } from 'react'
-import { LivingAvatar } from './LivingAvatar'
 import styles from './ProfileHeader.module.css'
 
+// ── Genre → gradyan paleti ──────────────────────────────────────────────────
+// colorTop: kartın üst kısmı, colorBottom: alt kısım
+// onTop / onBottom: o bölgedeki metin/ikon rengi (kontrast garantili)
+interface GenreGradient {
+  colorTop: string
+  colorBottom: string
+  onTop: string      // üstte metin rengi
+  onBottom: string   // altta metin rengi
+  accentTop: string  // üstte badge/ikon vurgu rengi
+  accentBottom: string
+}
+
+const GENRE_GRADIENTS: Record<string, GenreGradient> = {
+  Rock: {
+    colorTop: '#0A0018',
+    colorBottom: '#3D00A8',
+    onTop: 'rgba(255,255,255,0.95)',
+    onBottom: 'rgba(255,255,255,0.92)',
+    accentTop: '#B388FF',
+    accentBottom: '#E0C8FF',
+  },
+  Metal: {
+    colorTop: '#0A0000',
+    colorBottom: '#6B0000',
+    onTop: 'rgba(255,255,255,0.95)',
+    onBottom: 'rgba(255,220,200,0.92)',
+    accentTop: '#FF8A80',
+    accentBottom: '#FFCCBC',
+  },
+  Electronic: {
+    colorTop: '#00020F',
+    colorBottom: '#0033AA',
+    onTop: 'rgba(255,255,255,0.95)',
+    onBottom: 'rgba(200,230,255,0.92)',
+    accentTop: '#82B1FF',
+    accentBottom: '#BBDEFB',
+  },
+  Classical: {
+    colorTop: '#F8F4F0',
+    colorBottom: '#B8D8E8',
+    onTop: 'rgba(20,30,40,0.92)',
+    onBottom: 'rgba(10,20,35,0.88)',
+    accentTop: '#4A7090',
+    accentBottom: '#2A5070',
+  },
+  Folk: {
+    colorTop: '#1A0800',
+    colorBottom: '#8B3A00',
+    onTop: 'rgba(255,230,200,0.95)',
+    onBottom: 'rgba(255,210,160,0.92)',
+    accentTop: '#FFCC80',
+    accentBottom: '#FFE0B2',
+  },
+  'Hip-Hop': {
+    colorTop: '#050508',
+    colorBottom: '#1A1A3A',
+    onTop: 'rgba(255,255,255,0.95)',
+    onBottom: 'rgba(200,200,255,0.90)',
+    accentTop: '#9090D0',
+    accentBottom: '#C0C0FF',
+  },
+  Indie: {
+    colorTop: '#100200',
+    colorBottom: '#8B1A00',
+    onTop: 'rgba(255,230,210,0.95)',
+    onBottom: 'rgba(255,200,170,0.92)',
+    accentTop: '#FF8A65',
+    accentBottom: '#FFCCBC',
+  },
+  Pop: {
+    colorTop: '#18000A',
+    colorBottom: '#880044',
+    onTop: 'rgba(255,220,235,0.95)',
+    onBottom: 'rgba(255,190,220,0.92)',
+    accentTop: '#FF80AB',
+    accentBottom: '#FFCCE0',
+  },
+  'R&B': {
+    colorTop: '#100018',
+    colorBottom: '#6A0080',
+    onTop: 'rgba(255,210,255,0.95)',
+    onBottom: 'rgba(240,180,255,0.92)',
+    accentTop: '#EA80FC',
+    accentBottom: '#F8C8FF',
+  },
+  Reggae: {
+    colorTop: '#001A00',
+    colorBottom: '#005500',
+    onTop: 'rgba(200,255,200,0.95)',
+    onBottom: 'rgba(255,240,140,0.92)',
+    accentTop: '#69F0AE',
+    accentBottom: '#FFD740',
+  },
+  Jazz: {
+    colorTop: '#100C00',
+    colorBottom: '#7A4000',
+    onTop: 'rgba(255,235,180,0.95)',
+    onBottom: 'rgba(255,220,140,0.92)',
+    accentTop: '#FFD54F',
+    accentBottom: '#FFE082',
+  },
+  'Turkish Classical': {
+    colorTop: '#001218',
+    colorBottom: '#004455',
+    onTop: 'rgba(200,240,255,0.95)',
+    onBottom: 'rgba(255,210,100,0.92)',
+    accentTop: '#80DEEA',
+    accentBottom: '#FFD54F',
+  },
+  Arabesque: {
+    colorTop: '#001010',
+    colorBottom: '#005048',
+    onTop: 'rgba(180,255,240,0.95)',
+    onBottom: 'rgba(255,220,100,0.92)',
+    accentTop: '#64FFDA',
+    accentBottom: '#FFD740',
+  },
+  'Turkish Rock': {
+    colorTop: '#12000A',
+    colorBottom: '#6E0A38',
+    onTop: 'rgba(255,200,230,0.95)',
+    onBottom: 'rgba(255,180,210,0.92)',
+    accentTop: '#F48FB1',
+    accentBottom: '#F8C8DC',
+  },
+  Country: {
+    colorTop: '#100800',
+    colorBottom: '#8A5A00',
+    onTop: 'rgba(255,240,200,0.95)',
+    onBottom: 'rgba(255,245,160,0.92)',
+    accentTop: '#FFD54F',
+    accentBottom: '#FFF176',
+  },
+}
+
+const FALLBACK_GRADIENT: GenreGradient = {
+  colorTop: '#060C14',
+  colorBottom: '#1B3A6B',
+  onTop: 'rgba(255,255,255,0.95)',
+  onBottom: 'rgba(200,220,255,0.92)',
+  accentTop: '#82B1FF',
+  accentBottom: '#BBDEFB',
+}
+
+function resolveGradient(genre: string | null | undefined): GenreGradient {
+  if (!genre) return FALLBACK_GRADIENT
+  const g = GENRE_GRADIENTS[genre.trim()]
+  if (g) return g
+  const lower = genre.trim().toLowerCase()
+  const found = Object.entries(GENRE_GRADIENTS).find(([k]) => k.toLowerCase() === lower)
+  return found ? found[1] : FALLBACK_GRADIENT
+}
+
+// ── Time-of-day ikon seçimi ──────────────────────────────────────────────────
+type TimeTag = 'Gece Dinleyicisi' | 'Sabah Dinleyicisi' | 'Akşam Dinleyicisi' | 'Gün Boyu Dinleyici'
+
+function TimeIcon({ tag, color }: { tag: string; color: string }) {
+  const size = 15
+  const props = { size, color, strokeWidth: 1.5, 'aria-hidden': true as const }
+  if (tag === 'Gece Dinleyicisi') return <Moon {...props} />
+  if (tag === 'Sabah Dinleyicisi') return <Sunrise {...props} />
+  if (tag === 'Akşam Dinleyicisi') return <Sun {...props} />
+  return <Clock {...props} />
+}
+
+// ── Props ────────────────────────────────────────────────────────────────────
 interface ProfileHeaderProps {
   displayName: string
   handle: string
   memberSince: string | null
   archetype: string
   dominantGenre?: string | null
-  timeTag?: string
-  matchPct?: number
+  timeTag?: TimeTag
+  peakHour?: number | null
   stats: {
     minutesThisMonth: number
     vaultTracks: number
     afterMidnightPct: number
   }
+  followers?: number
+  following?: number
+  avatarUrl?: string | null
 }
 
 export function ProfileHeader({
   displayName,
   handle,
-  memberSince,
   archetype,
   dominantGenre,
-  timeTag = 'Gece Dinleyicisi',
-  matchPct,
+  timeTag = 'Gün Boyu Dinleyici',
   stats,
+  followers = 0,
+  following = 0,
+  avatarUrl,
 }: ProfileHeaderProps) {
   const [copied, setCopied] = useState(false)
+  const grad = resolveGradient(dominantGenre)
 
   async function handleShare() {
     const url = typeof window !== 'undefined' ? `${window.location.origin}/profile` : '/profile'
@@ -44,65 +214,96 @@ export function ProfileHeader({
     } catch { /* silent */ }
   }
 
-  return (
-    <section className={styles.header}>
-      {/* ── Sol: tüm metin içeriği ── */}
-      <div className={styles.content}>
-        {/* İsim */}
-        <h1 className={styles.displayName}>{displayName}</h1>
+  const minutesFmt = stats.minutesThisMonth.toLocaleString('tr-TR')
 
-        {/* Badge'ler — archetype önce (kişilik), genre glassmorphism, timeTag ikincil */}
-        <div className={styles.badges}>
-          <span className={`${styles.badge} ${styles.badgeArchetype}`}>{archetype}</span>
-          {dominantGenre && (
-            <span className={`${styles.badge} ${styles.badgeGenreGlass}`}>{dominantGenre}</span>
-          )}
-          <span className={`${styles.badge} ${styles.badgeSecondary}`}>{timeTag}</span>
-          {matchPct != null && (
-            <span className={`${styles.badge} ${styles.badgeAccent}`}>+{matchPct}% Uyum</span>
-          )}
+  return (
+    <section
+      className={styles.hero}
+      style={{
+        '--grad-top': grad.colorTop,
+        '--grad-bottom': grad.colorBottom,
+        '--on-top': grad.onTop,
+        '--on-bottom': grad.onBottom,
+        '--accent-top': grad.accentTop,
+        '--accent-bottom': grad.accentBottom,
+      } as React.CSSProperties}
+    >
+      {/* Noise texture overlay — sadece bu kart, fixed değil */}
+      <div className={styles.noise} aria-hidden />
+
+      {/* ── Üst alan: avatar + isim + tag'ler ── */}
+      <div className={styles.top}>
+        {/* Profil fotoğrafı */}
+        <div className={styles.avatarShell}>
+          <div className={styles.avatarCore}>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={`${displayName} profil fotoğrafı`} className={styles.avatarImg} />
+            ) : (
+              <span className={styles.avatarInitial} aria-hidden>
+                {displayName.charAt(0).toUpperCase()}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Stat strip */}
-        <div className={styles.statStrip}>
-          <StatPill label="Bu ay (dk)" value={stats.minutesThisMonth.toLocaleString('tr-TR')} />
-          <span className={styles.statDivider} />
-          <StatPill label="Vault şarkı" value={stats.vaultTracks.toLocaleString('tr-TR')} />
-          <span className={styles.statDivider} />
-          <StatPill label="Gece yarısı" value={`%${stats.afterMidnightPct}`} />
+        {/* İsim + handle */}
+        <div className={styles.identity}>
+          <h1 className={styles.displayName}>{displayName}</h1>
+          <p className={styles.handle}>{handle}</p>
+        </div>
+      </div>
+
+      {/* ── Orta: archetype + time tag ── */}
+      <div className={styles.tags}>
+        {/* Archetype — kişilik kimliği, en belirgin */}
+        <span className={styles.tagArchetype}>{archetype}</span>
+
+        {/* Dinleme zamanı — ikon bazlı */}
+        <span className={styles.tagTime} title={timeTag}>
+          <TimeIcon tag={timeTag} color={grad.accentBottom} />
+          <span className={styles.tagTimeLabel}>{timeTag}</span>
+        </span>
+      </div>
+
+      {/* ── Alt alan: stat + takipçi + butonlar ── */}
+      <div className={styles.bottom}>
+        {/* Monthly Listening */}
+        <div className={styles.statBlock}>
+          <span className={styles.statValue}>{minutesFmt}</span>
+          <span className={styles.statLabel}>dk / bu ay</span>
+        </div>
+
+        {/* Takipçi / Takip */}
+        <div className={styles.socialBlock}>
+          <div className={styles.socialPill}>
+            <span className={styles.socialValue}>{followers.toLocaleString('tr-TR')}</span>
+            <span className={styles.socialLabel}>Takipçi</span>
+          </div>
+          <div className={styles.socialDivider} aria-hidden />
+          <div className={styles.socialPill}>
+            <span className={styles.socialValue}>{following.toLocaleString('tr-TR')}</span>
+            <span className={styles.socialLabel}>Takip</span>
+          </div>
         </div>
 
         {/* Aksiyon butonları */}
         <div className={styles.actions}>
-          <button type="button" disabled className={styles.btnFollow} title="Sosyal özellikler yakında">
-            <UserPlus size={14} aria-hidden />
+          <button type="button" disabled className={styles.btnFollow} title="Yakında">
+            <UserPlus size={13} strokeWidth={1.75} aria-hidden />
             Takip Et
           </button>
-          <button type="button" disabled className={styles.btnMessage} title="Mesajlaşma yakında">
-            <MessageSquare size={14} aria-hidden />
+          <button type="button" disabled className={styles.btnMessage} title="Yakında">
+            <MessageSquare size={13} strokeWidth={1.75} aria-hidden />
             Mesaj
           </button>
           <button type="button" onClick={handleShare} className={styles.btnShare} aria-label="Profili paylaş">
-            {copied ? <Check size={14} aria-hidden /> : <Share2 size={14} aria-hidden />}
+            {copied
+              ? <Check size={13} strokeWidth={1.75} aria-hidden />
+              : <Share2 size={13} strokeWidth={1.75} aria-hidden />}
             {copied ? 'Kopyalandı' : 'Paylaş'}
           </button>
-          <p className={styles.comingSoon}>Sosyal özellikler · Yakında</p>
         </div>
       </div>
-
-      {/* ── Sağ: Dekoratif sphere ── */}
-      <div className={styles.sphereWrap} aria-hidden>
-        <LivingAvatar genre={dominantGenre} liveliness={1.4} hero />
-      </div>
     </section>
-  )
-}
-
-function StatPill({ label, value }: { label: string; value: string }) {
-  return (
-    <div className={styles.statPill}>
-      <span className={styles.statValue}>{value}</span>
-      <span className={styles.statLabel}>{label}</span>
-    </div>
   )
 }

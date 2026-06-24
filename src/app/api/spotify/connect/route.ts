@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 
 const SPOTIFY_SCOPES = [
   'user-top-read',
@@ -13,11 +14,11 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const clientId = process.env.SPOTIFY_CLIENT_ID
-  const redirectUri = process.env.SPOTIFY_REDIRECT_URI
-  if (!clientId || !redirectUri) {
+  if (!clientId) {
     return NextResponse.json({ error: 'Spotify credentials not configured' }, { status: 500 })
   }
 
+  const redirectUri = `${getAppOrigin()}/api/spotify/callback`
   const state = crypto.randomUUID()
   const params = new URLSearchParams({
     response_type: 'code',
@@ -29,15 +30,9 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
 
   const res = NextResponse.redirect(
     `https://accounts.spotify.com/authorize?${params.toString()}`,
-    { status: 302 }
+    { status: 302 },
   )
-  res.cookies.set('spotify_oauth_state', state, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 600,
-    path: '/api/spotify',
-  })
+  res.cookies.set('spotify_oauth_state', state, oauthCookieOptions('/'))
   return res
 }
 

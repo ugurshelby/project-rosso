@@ -1,9 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  const { searchParams, origin } = new URL(req.url)
+  const origin = getAppOrigin()
+  const { searchParams } = new URL(req.url)
   const code = searchParams.get('code')
   const state = searchParams.get('state')
   const error = searchParams.get('error')
@@ -11,12 +13,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (error) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=yt_denied`)
   }
-
   if (!code || !state) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=yt_invalid`)
   }
 
-  // CSRF koruması: state cookie ile karşılaştır
   const storedState = req.cookies.get('yt_oauth_state')?.value
   if (!storedState || storedState !== state) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=yt_state_mismatch`)
@@ -29,12 +29,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   const clientId = process.env.YOUTUBE_CLIENT_ID
   const clientSecret = process.env.YOUTUBE_CLIENT_SECRET
-  const redirectUri = process.env.YOUTUBE_REDIRECT_URI
-  if (!clientId || !clientSecret || !redirectUri) {
+  if (!clientId || !clientSecret) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=yt_config`)
   }
 
-  // Authorization code → access + refresh token
+  const redirectUri = `${origin}/api/yt-music/callback`
+
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -80,7 +80,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const res = NextResponse.redirect(`${origin}/settings/platforms?connected=yt_music`)
-  // State cookie'yi temizle
-  res.cookies.set('yt_oauth_state', '', { maxAge: 0, path: '/api/yt-music' })
+  res.cookies.set('yt_oauth_state', '', { ...oauthCookieOptions('/'), maxAge: 0 })
   return res
 }

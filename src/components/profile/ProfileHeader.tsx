@@ -1,8 +1,7 @@
 'use client'
 
-import { Share2, UserPlus, MessageSquare } from 'lucide-react'
+import { Share2, UserPlus, MessageSquare, Check } from 'lucide-react'
 import { useState } from 'react'
-import { Check } from 'lucide-react'
 import { LivingAvatar } from './LivingAvatar'
 import styles from './ProfileHeader.module.css'
 
@@ -11,7 +10,6 @@ interface ProfileHeaderProps {
   handle: string
   memberSince: string | null
   archetype: string
-  /** Dominant genre — sphere palette seçimi için */
   dominantGenre?: string | null
   timeTag?: string
   matchPct?: number
@@ -37,10 +35,7 @@ export function ProfileHeader({
   async function handleShare() {
     const url = typeof window !== 'undefined' ? `${window.location.origin}/profile` : '/profile'
     if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({ title: `Rosso — ${handle}`, url })
-        return
-      } catch { /* user cancelled */ }
+      try { await navigator.share({ title: `Rosso — ${handle}`, url }); return } catch { /* cancelled */ }
     }
     try {
       await navigator.clipboard.writeText(url)
@@ -51,72 +46,59 @@ export function ProfileHeader({
 
   return (
     <section className={styles.header}>
-      {/* Sphere avatar */}
-      <div className={styles.sphereWrap}>
-        <LivingAvatar genre={dominantGenre} liveliness={1.2} />
-      </div>
+      {/* ── Sol: tüm metin içeriği ── */}
+      <div className={styles.content}>
+        {/* Eyebrow */}
+        <p className={styles.eyebrow}>
+          <span className={styles.eyebrowDot} />
+          {handle}{memberSince ? ` · ${memberSince}'den beri` : ''}
+        </p>
 
-      {/* Meta */}
-      <div className={styles.meta}>
-        {/* Top row: name + share */}
-        <div className={styles.nameRow}>
-          <div className={styles.nameBlock}>
-            <h1 className={styles.displayName}>{displayName}</h1>
-            <p className={styles.handle}>{handle}{memberSince ? ` · ${memberSince}'den beri` : ''}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleShare}
-            className={styles.shareBtn}
-            aria-label="Profili paylaş"
-          >
-            {copied ? <Check size={15} aria-hidden /> : <Share2 size={15} aria-hidden />}
-            {copied ? 'Kopyalandı' : 'Paylaş'}
-          </button>
-        </div>
+        {/* İsim */}
+        <h1 className={styles.displayName}>{displayName}</h1>
 
-        {/* Badges — hiyerarşi: genre > time */}
+        {/* Badge'ler */}
         <div className={styles.badges}>
           <span className={`${styles.badge} ${styles.badgeGenre}`}>{archetype}</span>
+          {dominantGenre && (
+            <span className={`${styles.badge} ${styles.badgeSecondary}`}>{dominantGenre}</span>
+          )}
           <span className={styles.badge}>{timeTag}</span>
           {matchPct != null && (
-            <span className={`${styles.badge} ${styles.badgeAccent}`}>
-              +{matchPct}% Uyum Modu
-            </span>
+            <span className={`${styles.badge} ${styles.badgeAccent}`}>+{matchPct}% Uyum</span>
           )}
         </div>
 
         {/* Stat strip */}
         <div className={styles.statStrip}>
           <StatPill label="Bu ay (dk)" value={stats.minutesThisMonth.toLocaleString('tr-TR')} />
-          <div className={styles.statDivider} />
+          <span className={styles.statDivider} />
           <StatPill label="Vault şarkı" value={stats.vaultTracks.toLocaleString('tr-TR')} />
-          <div className={styles.statDivider} />
+          <span className={styles.statDivider} />
           <StatPill label="Gece yarısı" value={`%${stats.afterMidnightPct}`} />
         </div>
 
-        {/* Action buttons */}
+        {/* Aksiyon butonları */}
         <div className={styles.actions}>
-          <button
-            type="button"
-            disabled
-            className={styles.btnFollow}
-            title="Sosyal özellikler yakında"
-          >
-            <UserPlus size={15} aria-hidden />
+          <button type="button" disabled className={styles.btnFollow} title="Sosyal özellikler yakında">
+            <UserPlus size={14} aria-hidden />
             Takip Et
           </button>
-          <button
-            type="button"
-            disabled
-            className={styles.btnMessage}
-            title="Mesajlaşma yakında"
-          >
-            <MessageSquare size={15} aria-hidden />
+          <button type="button" disabled className={styles.btnMessage} title="Mesajlaşma yakında">
+            <MessageSquare size={14} aria-hidden />
             Mesaj
+          </button>
+          <button type="button" onClick={handleShare} className={styles.btnShare} aria-label="Profili paylaş">
+            {copied ? <Check size={14} aria-hidden /> : <Share2 size={14} aria-hidden />}
+            {copied ? 'Kopyalandı' : 'Paylaş'}
           </button>
           <p className={styles.comingSoon}>Sosyal özellikler · Yakında</p>
         </div>
+      </div>
+
+      {/* ── Sağ: Dekoratif sphere ── */}
+      <div className={styles.sphereWrap} aria-hidden>
+        <LivingAvatar genre={dominantGenre} liveliness={1.4} hero />
       </div>
     </section>
   )

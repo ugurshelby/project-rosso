@@ -21,10 +21,10 @@ describe('LivingAvatar', () => {
     expect(style).toContain(PALETTES['Electric Indie'].blobA)
   })
 
-  it('clamps liveliness into the 0.4–2 range', () => {
+  it('clamps liveliness into the 0.5–2.0 range', () => {
     const { getByRole } = render(<LivingAvatar mood="Neon Pop" liveliness={9} />)
     const style = getByRole('img').getAttribute('style') ?? ''
-    expect(style).toContain('--anim-speed: 2')
+    expect(style).toContain('--sp: 2')
   })
 
   it('exposes a palette for every mood', () => {

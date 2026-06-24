@@ -1,296 +1,342 @@
-/* ProfileHeader — Editorial split: sol metin, sağ dekoratif sphere */
+/* ─────────────────────────────────────────────────────────────────────────────
+   ProfileHeader — Genre-gradient hero card
+   Arka plan: üstten alta var(--grad-top) → var(--grad-bottom)
+   Metin: üst yarıda var(--on-top), alt yarıda var(--on-bottom)
+   Tema seçiminden bağımsız — sadece dominantGenre değiştirir
+   ───────────────────────────────────────────────────────────────────────────── */
 
-.header {
+.hero {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0;
-  padding: 2.5rem 2.5rem 2.5rem 2.75rem;
-  background: color-mix(in srgb, var(--color-bg-elevated) 85%, transparent);
-  backdrop-filter: blur(28px) saturate(1.5);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
-    0 8px 40px rgba(0, 0, 0, 0.25);
   border-radius: var(--radius-lg, 16px);
   overflow: hidden;
-}
-
-/* Subtle gradient overlay — sol taraf daha koyu, sphere tarafı açılıyor */
-.header::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    rgba(0, 0, 0, 0.18) 0%,
-    transparent 55%,
-    rgba(0, 0, 0, 0.08) 100%
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* ── Sol içerik ── */
-.content {
-  position: relative;
-  z-index: 1;
+  isolation: isolate;
+  background: linear-gradient(180deg, var(--grad-top) 0%, var(--grad-bottom) 100%);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-  padding-right: 2rem;
+  gap: 1.5rem;
+  padding: 2rem 2.25rem 1.875rem;
+
+  /* Outer shell border — içeriden parlak, dışarıdan mat */
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.12),
+    inset 0 -1px 0 rgba(0,0,0,0.20),
+    0 12px 48px rgba(0,0,0,0.30);
 }
 
-/* İsim — büyük, otoriter */
+/* CSS noise doku — fixed değil, sadece bu kart içinde */
+.noise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Tüm içerik gürültünün üstünde */
+.top,
+.tags,
+.bottom {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Üst: avatar + isim ── */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* Double-bezel avatar */
+.avatarShell {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  padding: 3px;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.20),
+    0 4px 20px rgba(0,0,0,0.30);
+}
+
+.avatarCore {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.12);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatarInitial {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--on-top);
+  line-height: 1;
+  opacity: 0.9;
+}
+
+/* İsim + handle */
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
 .displayName {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  font-size: clamp(1.875rem, 4vw, 2.875rem);
   font-weight: 800;
-  color: var(--color-text-primary);
+  color: var(--on-top);
   letter-spacing: -0.04em;
-  line-height: 1.00;
+  line-height: 1.0;
+  margin: 0;
+  text-shadow: 0 1px 12px rgba(0,0,0,0.25);
+}
+
+.handle {
+  font-size: 0.75rem;
+  font-family: var(--font-jetbrains-mono, monospace);
+  color: var(--on-top);
+  opacity: 0.50;
+  letter-spacing: 0.04em;
   margin: 0;
 }
 
-/* ── Badge'ler ── */
-.badges {
+/* ── Tag'ler ── */
+.tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
-.badge {
+/* Archetype — kişilik kimliği */
+.tagArchetype {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.3125rem 0.875rem;
+  border-radius: 999px;
+  color: var(--on-top);
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+}
+
+/* Time-of-day tag — ikon + metin */
+.tagTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   font-size: 0.6875rem;
   font-weight: 500;
   letter-spacing: 0.02em;
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--color-text-secondary);
-  transition:
-    background 200ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 0.25rem 0.625rem 0.25rem 0.5rem;
+  border-radius: 999px;
+  color: var(--on-top);
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
 }
 
-/* Genre badge — glassmorphism, en belirgin */
-.badgeGenreGlass {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  padding: 0.3rem 0.875rem;
-  background: rgba(255, 255, 255, 0.10);
-  backdrop-filter: blur(12px) saturate(1.4);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  color: rgba(255, 255, 255, 0.95);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-    0 4px 16px rgba(0, 0, 0, 0.20);
+.tagTimeLabel {
+  opacity: 0.75;
 }
 
-/* Archetype badge — amber vurgulu, ikincil ama özel */
-.badgeArchetype {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  padding: 0.25rem 0.75rem;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.06) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.22);
-  color: #F5C842;
-}
-
-/* Time tag — en ikincil */
-.badgeSecondary {
-  color: var(--color-text-tertiary);
-  font-size: 0.625rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.badgeAccent {
-  background: var(--color-accent-muted);
-  border-color: rgba(245, 158, 11, 0.25);
-  color: var(--color-accent);
-}
-
-/* ── Stat strip ── */
-.statStrip {
+/* ── Alt alan ── */
+.bottom {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
 }
 
-.statDivider {
-  display: block;
-  width: 1px;
-  height: 32px;
-  background: rgba(255, 255, 255, 0.08);
-  flex-shrink: 0;
-}
-
-.statPill {
+/* Monthly Listening stat */
+.statBlock {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 0.1rem;
+  flex-shrink: 0;
 }
 
 .statValue {
   font-family: var(--font-display);
-  font-size: 1.375rem;
+  font-size: 1.625rem;
   font-weight: 700;
-  color: var(--color-text-primary);
+  color: var(--on-bottom);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.20);
+}
+
+.statLabel {
+  font-size: 0.5625rem;
+  color: var(--on-bottom);
+  opacity: 0.55;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Takipçi / Takip */
+.socialBlock {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.socialDivider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255,255,255,0.12);
+  flex-shrink: 0;
+}
+
+.socialPill {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.socialValue {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--on-bottom);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.statLabel {
-  font-size: 0.625rem;
-  color: var(--color-text-tertiary);
+.socialLabel {
+  font-size: 0.5625rem;
+  color: var(--on-bottom);
+  opacity: 0.50;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
-/* ── Aksiyon butonları ── */
+/* Aksiyon butonları */
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
-.btnFollow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1.125rem;
-  cursor: not-allowed;
-}
-
-.btnMessage {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.25);
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1.125rem;
-  cursor: not-allowed;
-}
-
+/* Tüm butonlarda ortak taban */
+.btnFollow,
+.btnMessage,
 .btnShare {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.4375rem 0.875rem;
-  background: transparent;
-  cursor: pointer;
+  gap: 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: var(--radius-md, 8px);
+  padding: 0.375rem 0.75rem;
   transition:
-    border-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-    color 180ms cubic-bezier(0.32, 0.72, 0, 1),
-    transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+    background 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
+  white-space: nowrap;
+}
+
+.btnFollow {
+  color: var(--on-bottom);
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.22);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btnMessage {
+  color: var(--on-bottom);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.14);
+  cursor: not-allowed;
+  opacity: 0.40;
+}
+
+.btnShare {
+  color: var(--on-bottom);
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.18);
+  cursor: pointer;
 }
 
 .btnShare:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.32);
   transform: translateY(-1px);
 }
 
 .btnShare:active {
   transform: scale(0.97);
-}
-
-.comingSoon {
-  font-size: 0.6875rem;
-  color: var(--color-text-tertiary);
-  margin-left: 0.25rem;
-}
-
-/* ── Sağ: Sphere sarıcı ── */
-.sphereWrap {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  /* Sphere'in üst/alt kısmı header'dan hafifçe taşsın */
-  margin: -1.5rem -1.5rem -1.5rem 0;
-  padding-right: 0.5rem;
-  /* Sağ taraftaki overflow'u maskele */
-  clip-path: inset(-100% -100% -100% 0);
+  background: rgba(255,255,255,0.08);
 }
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
-  .header {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-    padding: 1.75rem 1.5rem;
-    gap: 0;
+  .hero {
+    padding: 1.5rem 1.375rem 1.5rem;
+    gap: 1.25rem;
+    border-radius: var(--radius-lg, 14px);
   }
 
-  .content {
-    padding-right: 0;
-    gap: 0.875rem;
-    order: 2;
-  }
-
-  .sphereWrap {
-    order: 1;
-    margin: -1.75rem -1.5rem 1.5rem -1.5rem;
-    padding-right: 0;
-    clip-path: none;
-    display: flex;
-    justify-content: center;
-    /* Sphere mobile'da tam genişlik — ambient efekt */
-    overflow: hidden;
-    height: 180px;
-  }
-
-  /* Mobile'da sphere'i ortala ve crop et */
-  .sphereWrap > * {
-    margin-top: -30px;
+  .avatarShell {
+    width: 60px;
+    height: 60px;
   }
 
   .displayName {
-    font-size: clamp(2rem, 8vw, 2.75rem);
-    text-align: center;
+    font-size: clamp(1.5rem, 7vw, 2.25rem);
   }
 
-  .eyebrow {
-    justify-content: center;
-  }
-
-  .badges {
-    justify-content: center;
-  }
-
-  .statStrip {
-    justify-content: center;
+  .bottom {
+    gap: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .actions {
-    justify-content: center;
+    margin-left: 0;
+    flex-wrap: wrap;
   }
 
-  .comingSoon {
-    display: none;
+  .socialBlock {
+    gap: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btnShare:hover {
+    transform: none;
+  }
+  .btnShare:active {
+    transform: none;
   }
 }

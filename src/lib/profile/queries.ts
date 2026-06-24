@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getDateRange, getTopTracks, getTopArtists } from '@/lib/analytics/engine'
-import type { Mood } from '@/components/profile/LivingAvatar'
+export type Mood = 'Electric Indie' | 'Midnight Jazz' | 'Neon Pop' | 'Lo-fi Dawn'
 
 /**
  * Profil sayfası veri katmanı (Faz 8 öncesi).

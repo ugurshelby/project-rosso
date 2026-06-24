@@ -13,7 +13,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-24 (Oturum 15)
+> **Son güncelleme:** 2026-06-24 (Oturum 16)
 
 ---
 
@@ -39,6 +39,7 @@
 | **Sidebar logo fix**               | "R Rosso" çift gösterimi düzeltildi: expanded'da sadece "ROSSO" logoWordmark                                                                                | Oturum 6                        |
 | **Sphere yeniden tasarım**         | LivingAvatar WebGL ShaderMaterial Perlin Noise vertex displacement; ProfileHeader editorial split layout (içerik sol / sphere sağ); Lo-fi Dawn fallback | `f4fd316`, `a820c56`            |
 | **Profil Hero + Sphere v2**        | Sphere: Simplex Noise + icosahedronGeometry + Blinn-Phong + Float; hero eyebrow kaldırıldı; badge hiyerarşisi glassmorphism; colour-palettes.md 15 palet; PinnedPlaylist "Türkçe Rock" | `9f8b7cc` |
+| **Profil Hero Gradient v3**        | Sphere tamamen kaldırıldı (LivingAvatar, HeroCard silindi); genre-gradient hero: 15 genre için `GENRE_GRADIENTS` map, `--grad-top/bottom/on-top/on-bottom` CSS değişkenleri, double-bezel avatar, time-of-day ikon (Moon/Sunrise/Sun/Clock), takipçi/takip sayıları, butonlar; `Mood` tipi queries.ts'e taşındı | pending |
 | **Genre enrichment**               | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP                                                                                 | `13e129b`                       |
 | **Smart dedup**                    | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu                                                                                 | `ba91ec4`, `3a4318b`, `371c26c` |
 | **Circuit-breaker**                | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI                                                                                          | `bdedcbd`, `8b9bd72`            |
@@ -388,7 +389,7 @@
 
 **Önkoşul:** `tracks.genres` dolu olmalı (FAZ E.2 + G.2 doğrulandı).
 
-> **Referans:** `docs/rosso-social-media.md` Modül 1 — Müzik Zevki Modeli.
+> **Referans:** `docs/vision/rosso-social-media.md` Modül 1 — Müzik Zevki Modeli.
 > Taksonomı araştırması: `docs/reports/kanonik-müzik-türü-research.md`.
 > Genre enrichment mimarisi: `docs/reports/genre-dış-kaynak-araştırması.md`.
 
@@ -452,7 +453,7 @@ tür vektörü için `tracks.genres` gerekli.
 
 **Önkoşul:** P6 tamamlanmış olmalı.
 
-> **Referans:** `docs/rosso-social-media.md` Modül 3 + 4.
+> **Referans:** `docs/vision/rosso-social-media.md` Modül 3 + 4.
 
 ### Görev P7.1 — DB şeması: sosyal tablolar (🤖 AGENT)
 
@@ -468,7 +469,7 @@ tür vektörü için `tracks.genres` gerekli.
 - [ ] **Adım 1 (🤖 AGENT):** Storage bucket: private (mevcut `spotify-exports` gibi). UUID path + per-user klasör RLS. Enumerate engellenir.
 - [ ] **Adım 2 (🤖 AGENT):** Upload API: Server Action → EXIF/GPS strip → WebP/AVIF re-encode → private bucket. Süreli signed URL dönülür.
 - [ ] **Adım 3 (🤖 AGENT):** Fotoğraf moderasyon placeholder'ı: upload sonrası `moderation_status: pending` — v1'de manuel; v2'de otomatik (Cloudflare/AWS Rekognition).
-- [ ] **Adım 4 (🙋 MANUEL):** CSAM hash-matching servisi seçimi (Microsoft PhotoDNA / Cloudflare CSAM / Thorn Safer) — bkz. `docs/rosso-social-media.md` §4.7 Araştırma Sorusu #21.
+- [ ] **Adım 4 (🙋 MANUEL):** CSAM hash-matching servisi seçimi (Microsoft PhotoDNA / Cloudflare CSAM / Thorn Safer) — bkz. `docs/vision/rosso-social-media.md` §4.7 Araştırma Sorusu #21.
 
 ### Görev P7.3 — Kayıt/onboarding genişletme (🤖 AGENT)
 
@@ -492,7 +493,7 @@ tür vektörü için `tracks.genres` gerekli.
 
 **Önkoşul:** P7 tamamlanmış; `user_genre_vectors` dolu; yeterli kullanıcı (`≥100 farklı şarkı` eşiği).
 
-> **Referans:** `docs/rosso-social-media.md` Modül 2 + §1.11 + §1.12.
+> **Referans:** `docs/vision/rosso-social-media.md` Modül 2 + §1.11 + §1.12.
 
 ### Görev P8.1 — pgvector HNSW index (🤖 AGENT)
 
@@ -511,7 +512,7 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 - [ ] **Adım 1 (🤖 AGENT):** Şarkı + sanatçı: top-100 örtüşme, sıra-ağırlıklı + IDF.
 - [ ] **Adım 2 (🤖 AGENT):** Tür: alt-tür cosine benzerliği.
 - [ ] **Adım 3 (🤖 AGENT):** Percentile-tabanlı "uyum %" dönüştürme (kullanıcıya gösterim).
-- [ ] **Adım 4 (🙋 MANUEL):** Percentile cold-start bootstrap stratejisi — havuz <100 kullanıcıyken sabit eğri mi, sentetik dağılım mı? Bkz. `docs/rosso-social-media.md` Araştırma Sorusu #8.
+- [ ] **Adım 4 (🙋 MANUEL):** Percentile cold-start bootstrap stratejisi — havuz <100 kullanıcıyken sabit eğri mi, sentetik dağılım mı? Bkz. `docs/vision/rosso-social-media.md` Araştırma Sorusu #8.
 
 ### Görev P8.3 — Günlük batch & filtre sırası (🤖 AGENT)
 
@@ -536,7 +537,7 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 > **Kritik:** KVKK/GDPR hukuki süreci uzun. Teknik geliştirme tamamlanmadan
 > avukat sürecini başlatmak launch'ı bloke etmez; geç bırakmak eder.
 >
-> **Referans:** `docs/rosso-social-media.md` Modül 3 + Modül 4 + Araştırma Soruları #16–23.
+> **Referans:** `docs/vision/rosso-social-media.md` Modül 3 + Modül 4 + Araştırma Soruları #16–23.
 
 ### FAZ P9 — Mesajlaşma (🤖 AGENT)
 
@@ -568,22 +569,25 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 - [ ] **Railway çoklu replica** — concurrent kullanıcı; pgmq kilitleme davranışı önceden test edilmeli.
 - [ ] **GitHub Actions billing** — çözülünce CI pipeline aktif hale gelir (lokal build/lint/test yeşil, CI atlandı).
 - [ ] **AcoustID entegrasyonu** — entity resolution son çare fallback.
-- [ ] **Tastebuds.fm rakip analizi** — bkz. `docs/rosso-social-media.md` Araştırma Sorusu #24.
+- [ ] **Tastebuds.fm rakip analizi** — bkz. `docs/vision/rosso-social-media.md` Araştırma Sorusu #24.
 
 ---
 
 ## Referans Dosyalar
 
 
-| Dosya                                                | İçerik                                           |
-| ---------------------------------------------------- | ------------------------------------------------ |
-| `docs/design.md`                                     | Frontend & tasarım TEK otorite                   |
-| `docs/rosso-social-media.md`                         | Sosyal platform mimari kararları (Modül 1–4)     |
-| `docs/worker-system.md`                              | Worker production bağlamı + bilinen sınırlamalar |
-| `docs/reports/genre-dış-kaynak-araştırması.md`       | Deezer/MusicBrainz/Last.fm karar raporu          |
-| `docs/reports/kanonik-müzik-türü-research.md`        | GENRE_MAP taksonomisi araştırması                |
-| `docs/platform-dev-docs/spotify-critical-points.md`  | Spotify Dev Mode kısıtları                       |
-| `docs/platform-dev-docs/platform-limits-research.md` | Tüm platform rate limit'leri                     |
+| Dosya                                                 | İçerik                                              |
+| ----------------------------------------------------- | --------------------------------------------------- |
+| `docs/design.md`                                      | Frontend & tasarım TEK otorite                      |
+| `docs/vision/rosso-identity.md`                       | Ürün kimliği, ilkeler, marka tonu                   |
+| `docs/vision/rosso-technical.md`                      | Stack, mimari, API yüzeyi, veri modeli              |
+| `docs/vision/rosso-narrative.md`                      | Vizyon, narratif, konumlandırma (kurucuya ait)      |
+| `docs/vision/rosso-social-media.md`                   | Sosyal platform mimari kararları (Modül 1–4)        |
+| `docs/worker-system.md`                               | Worker production bağlamı + bilinen sınırlamalar    |
+| `docs/reports/genre-dış-kaynak-araştırması.md`        | Deezer/MusicBrainz/Last.fm karar raporu             |
+| `docs/reports/kanonik-müzik-türü-research.md`         | GENRE_MAP taksonomisi araştırması                   |
+| `docs/platform-dev-docs/spotify-critical-points.md`   | Spotify Dev Mode kısıtları                          |
+| `docs/platform-dev-docs/platform-limits-research.md`  | Tüm platform rate limit'leri                        |
 
 
 ---

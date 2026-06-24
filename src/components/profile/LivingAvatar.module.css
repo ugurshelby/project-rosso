@@ -17,9 +17,9 @@
   flex-shrink: 0;
 }
 
-/* Hero mod: dekoratif, büyük */
+/* Hero mod: dekoratif, büyük — ai-studio referansına göre */
 .hero {
-  width: clamp(165px, 22.5vw, 255px);
+  width: clamp(220px, 28vw, 340px);
 }
 
 /* Canvas doldurucu — Three.js canvas'ı tam sphere'i kaplar */

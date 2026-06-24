@@ -2,389 +2,357 @@
 
 import { useRef, useMemo, Suspense } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
+import { Float } from '@react-three/drei'
 import { useReducedMotion } from 'motion/react'
 import * as THREE from 'three'
-import type { Mesh, ShaderMaterial } from 'three'
+import type { ShaderMaterial } from 'three'
 import styles from './LivingAvatar.module.css'
 
 export type Mood = 'Electric Indie' | 'Midnight Jazz' | 'Neon Pop' | 'Lo-fi Dawn'
 
 interface Palette {
   bg: string
-  colorA: string
-  colorB: string
-  colorC: string
+  colorBase: string
+  colorMix: string
+  light1Color: string
+  light2Color: string
   glow: string
-  rimColor: string
 }
 
-// Renkleri THREE.Vector3'e çevir
-function hexToVec3(hex: string): THREE.Vector3 {
-  const c = new THREE.Color(hex)
-  return new THREE.Vector3(c.r, c.g, c.b)
+function hexToColor(hex: string): THREE.Color {
+  return new THREE.Color(hex)
 }
 
-export const PALETTES: Record<Mood, Palette> = {
-  'Electric Indie': {
-    bg: '#080608',
-    colorA: '#FFB000',
-    colorB: '#FF5E7E',
-    colorC: '#7C3AED',
-    glow: 'rgba(255, 176, 0, 0.55)',
-    rimColor: 'rgba(255, 176, 0, 0.18)',
-  },
-  'Midnight Jazz': {
-    bg: '#060810',
-    colorA: '#3B82F6',
-    colorB: '#9333EA',
-    colorC: '#1E3A8A',
-    glow: 'rgba(59, 130, 246, 0.50)',
-    rimColor: 'rgba(59, 130, 246, 0.18)',
-  },
-  'Neon Pop': {
-    bg: '#08060C',
-    colorA: '#F472B6',
-    colorB: '#22D3EE',
-    colorC: '#FACC15',
-    glow: 'rgba(244, 114, 182, 0.55)',
-    rimColor: 'rgba(244, 114, 182, 0.18)',
-  },
-  'Lo-fi Dawn': {
-    // Deep Ocean → Coastal Sand: Navy Blue → Stone Beige (null genre fallback)
-    bg: '#060C14',
-    colorA: '#1B3A6B',
-    colorB: '#4A7FB5',
-    colorC: '#C4A882',
-    glow: 'rgba(74, 127, 181, 0.45)',
-    rimColor: 'rgba(74, 127, 181, 0.18)',
-  },
-}
-
+// Genre → iki ana renk + ışık rengi eşleşmesi
+// colorBase: sphere'in ana tonu, colorMix: karışım rengi
 export const GENRE_PALETTES: Record<string, Palette> = {
-  Electronic: {
-    bg: '#03030E',
-    colorA: '#4040FF',
-    colorB: '#D1B28F',
-    colorC: '#8080FF',
-    glow: 'rgba(64, 64, 255, 0.55)',
-    rimColor: 'rgba(80, 80, 255, 0.20)',
+  Rock: {
+    bg: '#04000A',
+    colorBase: '#6200EA',
+    colorMix: '#B388FF',
+    light1Color: '#AA00FF',
+    light2Color: '#6200EA',
+    glow: 'rgba(98, 0, 234, 0.55)',
   },
   Metal: {
     bg: '#080000',
-    colorA: '#CC0000',
-    colorB: '#FF4400',
-    colorC: '#660000',
+    colorBase: '#CC0000',
+    colorMix: '#111111',
+    light1Color: '#FF4400',
+    light2Color: '#660000',
     glow: 'rgba(200, 0, 0, 0.60)',
-    rimColor: 'rgba(200, 0, 0, 0.20)',
+  },
+  Electronic: {
+    bg: '#03030E',
+    colorBase: '#0044AA',
+    colorMix: '#00CCFF',
+    light1Color: '#4040FF',
+    light2Color: '#00AAEE',
+    glow: 'rgba(0, 68, 170, 0.55)',
   },
   Classical: {
     bg: '#06080E',
-    colorA: '#90C8E0',
-    colorB: '#E8F4FF',
-    colorC: '#5090B0',
+    colorBase: '#90C8E0',
+    colorMix: '#E8F4FF',
+    light1Color: '#5090B0',
+    light2Color: '#ADD8E6',
     glow: 'rgba(144, 200, 224, 0.45)',
-    rimColor: 'rgba(144, 200, 224, 0.18)',
   },
   Folk: {
     bg: '#0C0600',
-    colorA: '#C84B00',
-    colorB: '#E8C08A',
-    colorC: '#8B3A00',
+    colorBase: '#C84B00',
+    colorMix: '#E8C08A',
+    light1Color: '#8B3A00',
+    light2Color: '#E8A050',
     glow: 'rgba(200, 75, 0, 0.50)',
-    rimColor: 'rgba(200, 75, 0, 0.18)',
   },
   'Hip-Hop': {
-    bg: '#060606',
-    colorA: '#FFFFFF',
-    colorB: '#A0A0A0',
-    colorC: '#505050',
-    glow: 'rgba(160, 160, 160, 0.45)',
-    rimColor: 'rgba(180, 180, 180, 0.15)',
+    bg: '#0A0A0A',
+    colorBase: '#282842',
+    colorMix: '#8888B8',
+    light1Color: '#46466A',
+    light2Color: '#5C5C84',
+    glow: 'rgba(40, 40, 66, 0.55)',
   },
   Indie: {
     bg: '#0A0505',
-    colorA: '#FF8C69',
-    colorB: '#C2185B',
-    colorC: '#FF5722',
+    colorBase: '#FF8C69',
+    colorMix: '#C2185B',
+    light1Color: '#FF5722',
+    light2Color: '#FF8C69',
     glow: 'rgba(255, 140, 105, 0.52)',
-    rimColor: 'rgba(255, 140, 105, 0.18)',
   },
   Pop: {
     bg: '#0A0408',
-    colorA: '#FF80AB',
-    colorB: '#EA80FC',
-    colorC: '#FF6D00',
+    colorBase: '#FF80AB',
+    colorMix: '#EA80FC',
+    light1Color: '#FF6D00',
+    light2Color: '#EA80FC',
     glow: 'rgba(255, 128, 171, 0.55)',
-    rimColor: 'rgba(255, 128, 171, 0.20)',
   },
   'R&B': {
-    bg: '#08030A',
-    colorA: '#E040FB',
-    colorB: '#FF1744',
-    colorC: '#AA00FF',
-    glow: 'rgba(224, 64, 251, 0.52)',
-    rimColor: 'rgba(224, 64, 251, 0.18)',
+    bg: '#1A0022',
+    colorBase: '#720090',
+    colorMix: '#EAD2D2',
+    light1Color: '#E040FB',
+    light2Color: '#AA00FF',
+    glow: 'rgba(114, 0, 144, 0.52)',
   },
   Reggae: {
     bg: '#020800',
-    colorA: '#00C853',
-    colorB: '#FFD600',
-    colorC: '#DD2C00',
+    colorBase: '#00C853',
+    colorMix: '#FFD600',
+    light1Color: '#DD2C00',
+    light2Color: '#00C853',
     glow: 'rgba(0, 200, 83, 0.50)',
-    rimColor: 'rgba(0, 200, 83, 0.18)',
   },
   Jazz: {
     bg: '#080700',
-    colorA: '#FFB300',
-    colorB: '#FF6F00',
-    colorC: '#E65100',
+    colorBase: '#FFB300',
+    colorMix: '#E65100',
+    light1Color: '#FF6F00',
+    light2Color: '#FFB300',
     glow: 'rgba(255, 179, 0, 0.55)',
-    rimColor: 'rgba(255, 179, 0, 0.20)',
   },
   'Turkish Classical': {
-    bg: '#0A0600',
-    colorA: '#FF8F00',
-    colorB: '#FFCA28',
-    colorC: '#E65100',
-    glow: 'rgba(255, 143, 0, 0.55)',
-    rimColor: 'rgba(255, 143, 0, 0.20)',
+    bg: '#00111A',
+    colorBase: '#004455',
+    colorMix: '#FFAA00',
+    light1Color: '#FF8F00',
+    light2Color: '#FFCA28',
+    glow: 'rgba(0, 68, 85, 0.55)',
   },
   Arabesque: {
     bg: '#000808',
-    colorA: '#00897B',
-    colorB: '#FFB300',
-    colorC: '#00695C',
+    colorBase: '#00897B',
+    colorMix: '#FFB300',
+    light1Color: '#00695C',
+    light2Color: '#FFB300',
     glow: 'rgba(0, 137, 123, 0.52)',
-    rimColor: 'rgba(0, 137, 123, 0.20)',
   },
   'Turkish Rock': {
     bg: '#080008',
-    colorA: '#AD1457',
-    colorB: '#F06292',
-    colorC: '#880E4F',
+    colorBase: '#AD1457',
+    colorMix: '#F06292',
+    light1Color: '#880E4F',
+    light2Color: '#F06292',
     glow: 'rgba(173, 20, 87, 0.55)',
-    rimColor: 'rgba(173, 20, 87, 0.20)',
-  },
-  Rock: {
-    bg: '#04000A',
-    colorA: '#6200EA',
-    colorB: '#B388FF',
-    colorC: '#AA00FF',
-    glow: 'rgba(98, 0, 234, 0.58)',
-    rimColor: 'rgba(98, 0, 234, 0.22)',
   },
   Country: {
     bg: '#080500',
-    colorA: '#F9A825',
-    colorB: '#FFF176',
-    colorC: '#F57F17',
+    colorBase: '#F9A825',
+    colorMix: '#FFF176',
+    light1Color: '#F57F17',
+    light2Color: '#F9A825',
     glow: 'rgba(249, 168, 37, 0.52)',
-    rimColor: 'rgba(249, 168, 37, 0.18)',
   },
 }
 
-// Deep Ocean → Coastal Sand: null genre fallback
-const DEEP_OCEAN_PALETTE: Palette = {
+const FALLBACK_PALETTE: Palette = {
   bg: '#060C14',
-  colorA: '#1B3A6B',
-  colorB: '#4A7FB5',
-  colorC: '#C4A882',
+  colorBase: '#1B3A6B',
+  colorMix: '#C4A882',
+  light1Color: '#4A7FB5',
+  light2Color: '#1B3A6B',
   glow: 'rgba(74, 127, 181, 0.45)',
-  rimColor: 'rgba(74, 127, 181, 0.18)',
 }
 
 export function resolveGenrePalette(genre: string | null | undefined): Palette {
-  if (!genre) return DEEP_OCEAN_PALETTE
+  if (!genre) return FALLBACK_PALETTE
   const normalized = genre.trim()
   if (GENRE_PALETTES[normalized]) return GENRE_PALETTES[normalized]
   const lower = normalized.toLowerCase()
   const found = Object.entries(GENRE_PALETTES).find(([k]) => k.toLowerCase() === lower)
-  if (found) return found[1]
-  return DEEP_OCEAN_PALETTE
+  return found ? found[1] : FALLBACK_PALETTE
 }
 
-// ── Perlin Noise + Vertex Displacement + Gradient Fragment Shader ──
+// ── Simplex 3D Noise (Ian McEwan / Ashima Arts) — GPU'da koşar ──
+const SIMPLEX_GLSL = /* glsl */ `
+vec4 _permute(vec4 x){return mod(((x*34.0)+1.0)*x,289.0);}
+vec4 _taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+
+float snoise(vec3 v){
+  const vec2 C=vec2(1.0/6.0,1.0/3.0);
+  const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy));
+  vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz);
+  vec3 l=1.0-g;
+  vec3 i1=min(g.xyz,l.zxy);
+  vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx;
+  vec3 x2=x0-i2+C.yyy;
+  vec3 x3=x0-D.yyy;
+  i=mod(i,289.0);
+  vec4 p=_permute(_permute(_permute(
+    i.z+vec4(0.0,i1.z,i2.z,1.0))
+    +i.y+vec4(0.0,i1.y,i2.y,1.0))
+    +i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=1.0/7.0;
+  vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z);
+  vec4 x_=floor(j*ns.z);
+  vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy;
+  vec4 y=y_*ns.x+ns.yyyy;
+  vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy);
+  vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.0+1.0;
+  vec4 s1=floor(b1)*2.0+1.0;
+  vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;
+  vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x);
+  vec3 p1=vec3(a0.zw,h.y);
+  vec3 p2=vec3(a1.xy,h.z);
+  vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=_taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+  p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);
+  m=m*m;
+  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}
+`
+
 const vertexShader = /* glsl */ `
-  // Classic Perlin Noise 3D — GPU'da çalışır, CPU'ya dokunmaz
-  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-  vec4 permute(vec4 x) { return mod289(((x*34.0)+10.0)*x); }
-  vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-  vec3 fade(vec3 t) { return t*t*t*(t*(t*6.0-15.0)+10.0); }
+${SIMPLEX_GLSL}
 
-  float cnoise(vec3 P) {
-    vec3 Pi0 = floor(P);
-    vec3 Pi1 = Pi0 + vec3(1.0);
-    Pi0 = mod289(Pi0); Pi1 = mod289(Pi1);
-    vec3 Pf0 = fract(P);
-    vec3 Pf1 = Pf0 - vec3(1.0);
-    vec4 ix = vec4(Pi0.x, Pi1.x, Pi0.x, Pi1.x);
-    vec4 iy = vec4(Pi0.yy, Pi1.yy);
-    vec4 iz0 = Pi0.zzzz;
-    vec4 iz1 = Pi1.zzzz;
-    vec4 ixy = permute(permute(ix) + iy);
-    vec4 ixy0 = permute(ixy + iz0);
-    vec4 ixy1 = permute(ixy + iz1);
-    vec4 gx0 = ixy0 * (1.0/7.0);
-    vec4 gy0 = fract(floor(gx0) * (1.0/7.0)) - 0.5;
-    gx0 = fract(gx0);
-    vec4 gz0 = vec4(0.5) - abs(gx0) - abs(gy0);
-    vec4 sz0 = step(gz0, vec4(0.0));
-    gx0 -= sz0 * (step(0.0, gx0) - 0.5);
-    gy0 -= sz0 * (step(0.0, gy0) - 0.5);
-    vec4 gx1 = ixy1 * (1.0/7.0);
-    vec4 gy1 = fract(floor(gx1) * (1.0/7.0)) - 0.5;
-    gx1 = fract(gx1);
-    vec4 gz1 = vec4(0.5) - abs(gx1) - abs(gy1);
-    vec4 sz1 = step(gz1, vec4(0.0));
-    gx1 -= sz1 * (step(0.0, gx1) - 0.5);
-    gy1 -= sz1 * (step(0.0, gy1) - 0.5);
-    vec3 g000 = vec3(gx0.x,gy0.x,gz0.x);
-    vec3 g100 = vec3(gx0.y,gy0.y,gz0.y);
-    vec3 g010 = vec3(gx0.z,gy0.z,gz0.z);
-    vec3 g110 = vec3(gx0.w,gy0.w,gz0.w);
-    vec3 g001 = vec3(gx1.x,gy1.x,gz1.x);
-    vec3 g101 = vec3(gx1.y,gy1.y,gz1.y);
-    vec3 g011 = vec3(gx1.z,gy1.z,gz1.z);
-    vec3 g111 = vec3(gx1.w,gy1.w,gz1.w);
-    vec4 norm0 = taylorInvSqrt(vec4(dot(g000,g000),dot(g010,g010),dot(g100,g100),dot(g110,g110)));
-    vec4 norm1 = taylorInvSqrt(vec4(dot(g001,g001),dot(g011,g011),dot(g101,g101),dot(g111,g111)));
-    g000 *= norm0.x; g010 *= norm0.z; g100 *= norm0.y; g110 *= norm0.w;
-    g001 *= norm1.x; g011 *= norm1.z; g101 *= norm1.y; g111 *= norm1.w;
-    float n000 = dot(g000, Pf0);
-    float n100 = dot(g100, vec3(Pf1.x, Pf0.yz));
-    float n010 = dot(g010, vec3(Pf0.x, Pf1.y, Pf0.z));
-    float n110 = dot(g110, vec3(Pf1.xy, Pf0.z));
-    float n001 = dot(g001, vec3(Pf0.xy, Pf1.z));
-    float n101 = dot(g101, vec3(Pf1.x, Pf0.y, Pf1.z));
-    float n011 = dot(g011, vec3(Pf0.x, Pf1.yz));
-    float n111 = dot(g111, Pf1);
-    vec3 fade_xyz = fade(Pf0);
-    vec4 n_z = mix(vec4(n000,n100,n010,n110), vec4(n001,n101,n011,n111), fade_xyz.z);
-    vec2 n_yz = mix(n_z.xy, n_z.zw, fade_xyz.y);
-    float n_xyz = mix(n_yz.x, n_yz.y, fade_xyz.x);
-    return 2.2 * n_xyz;
-  }
+uniform float uTime;
+uniform float uNoiseFreq;
+uniform float uNoiseAmp;
 
-  uniform float uTime;
-  uniform float uNoiseScale;
-  uniform float uDisplacement;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying float vNoise;
+varying vec3 vWorldPosition;
 
-  varying vec3 vNormal;
-  varying vec3 vPosition;
-  varying float vNoise;
-
-  void main() {
-    vNormal = normalize(normalMatrix * normal);
-
-    // Kaotik: birden fazla noise frekansı üst üste (oktav)
-    float noise1 = cnoise(position * uNoiseScale + vec3(uTime * 0.31, uTime * 0.17, uTime * 0.23));
-    float noise2 = cnoise(position * uNoiseScale * 2.1 + vec3(-uTime * 0.19, uTime * 0.28, -uTime * 0.11)) * 0.5;
-    float noise3 = cnoise(position * uNoiseScale * 4.3 + vec3(uTime * 0.43, -uTime * 0.37, uTime * 0.29)) * 0.25;
-    float totalNoise = noise1 + noise2 + noise3;
-
-    vNoise = totalNoise;
-
-    // Vertex'leri normal yönünde kaydır
-    vec3 displaced = position + normal * totalNoise * uDisplacement;
-    vPosition = displaced;
-
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
-  }
+void main() {
+  vUv = uv;
+  float noise = snoise(position * uNoiseFreq + uTime * 0.5);
+  vNoise = noise;
+  vec3 newPosition = position + normal * noise * uNoiseAmp;
+  vNormal = normalize(normalMatrix * normal);
+  vec4 worldPos = modelMatrix * vec4(newPosition, 1.0);
+  vWorldPosition = worldPos.xyz;
+  gl_Position = projectionMatrix * viewMatrix * worldPos;
+}
 `
 
 const fragmentShader = /* glsl */ `
-  uniform vec3 uColorA;
-  uniform vec3 uColorB;
-  uniform vec3 uColorC;
-  uniform float uTime;
+uniform float uTime;
+uniform vec3 uColorBase;
+uniform vec3 uColorMix;
+uniform vec3 uLight1Pos;
+uniform vec3 uLight1Color;
+uniform vec3 uLight2Pos;
+uniform vec3 uLight2Color;
 
-  varying vec3 vNormal;
-  varying vec3 vPosition;
-  varying float vNoise;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying float vNoise;
+varying vec3 vWorldPosition;
 
-  void main() {
-    // Noise'a göre üç rengi kademeli karıştır
-    float t1 = smoothstep(-0.6, 0.4, vNoise);
-    float t2 = smoothstep(0.1, 0.9, vNoise + 0.3);
+void main() {
+  float mixValue = smoothstep(-0.2, 1.2, vNoise * 0.5 + 0.5);
+  vec3 color = mix(uColorBase, uColorMix, mixValue);
 
-    vec3 col = mix(uColorA, uColorB, t1);
-    col = mix(col, uColorC, t2);
+  vec3 normal = normalize(vNormal);
+  vec3 viewDir = normalize(cameraPosition - vWorldPosition);
 
-    // Zamana göre hafif renk kayması — kaotik hissini artırır
-    float drift = sin(uTime * 0.41 + vPosition.y * 1.7) * 0.12;
-    col = mix(col, uColorB, drift + 0.12);
+  // Directional light
+  vec3 dirLight = normalize(vec3(5.0, 5.0, 5.0));
+  float diff1 = max(dot(normal, dirLight), 0.0);
+  vec3 h1 = normalize(dirLight + viewDir);
+  float spec1 = pow(max(dot(normal, h1), 0.0), 32.0);
 
-    // Fresnel rim glow — kenarlarda parıltı
-    float fresnel = pow(1.0 - abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 2.8);
-    col += uColorA * fresnel * 0.35;
+  // Point light 1
+  vec3 pl1Dir = normalize(uLight1Pos - vWorldPosition);
+  float d1 = length(uLight1Pos - vWorldPosition);
+  float att1 = 1.0 / (1.0 + 0.1 * d1 + 0.05 * d1 * d1);
+  float diff2 = max(dot(normal, pl1Dir), 0.0);
+  vec3 h2 = normalize(pl1Dir + viewDir);
+  float spec2 = pow(max(dot(normal, h2), 0.0), 64.0);
 
-    // Speküler highlight — sol üst köşe
-    vec3 lightDir = normalize(vec3(-0.6, 0.8, 1.0));
-    float spec = pow(max(0.0, dot(normalize(vNormal), lightDir)), 18.0);
-    col += vec3(0.9, 0.95, 1.0) * spec * 0.28;
+  // Point light 2
+  vec3 pl2Dir = normalize(uLight2Pos - vWorldPosition);
+  float d2 = length(uLight2Pos - vWorldPosition);
+  float att2 = 1.0 / (1.0 + 0.1 * d2 + 0.05 * d2 * d2);
+  float diff3 = max(dot(normal, pl2Dir), 0.0);
+  vec3 h3 = normalize(pl2Dir + viewDir);
+  float spec3 = pow(max(dot(normal, h3), 0.0), 64.0);
 
-    gl_FragColor = vec4(col, 1.0);
-  }
+  // Fresnel rim
+  float fresnel = 1.0 - max(dot(viewDir, normal), 0.0);
+  float rim = smoothstep(0.5, 1.0, fresnel);
+
+  vec3 ambient = color * 0.2;
+  vec3 diffuse = color * (diff1 * 0.5 + diff2 * att1 * 0.3 + diff3 * att2 * 0.3);
+  vec3 specular = (color * spec1 * 0.3)
+    + (uLight1Color * spec2 * att1 * 2.0)
+    + (uLight2Color * spec3 * att2 * 2.0);
+  vec3 rimLight = color * rim * 0.6;
+
+  gl_FragColor = vec4(ambient + diffuse + specular + rimLight, 1.0);
+}
 `
 
-interface NoiseSphereProps {
+interface SphereInnerProps {
   palette: Palette
-  liveliness: number
   reducedMotion: boolean
 }
 
-function NoiseSphere({ palette, liveliness, reducedMotion }: NoiseSphereProps) {
-  const meshRef = useRef<Mesh>(null)
+function SphereInner({ palette, reducedMotion }: SphereInnerProps) {
   const matRef = useRef<ShaderMaterial>(null)
 
-  const colorA = useMemo(() => hexToVec3(palette.colorA), [palette.colorA])
-  const colorB = useMemo(() => hexToVec3(palette.colorB), [palette.colorB])
-  const colorC = useMemo(() => hexToVec3(palette.colorC), [palette.colorC])
+  const baseColor = useMemo(() => hexToColor(palette.colorBase), [palette.colorBase])
+  const mixColor = useMemo(() => hexToColor(palette.colorMix), [palette.colorMix])
+  const l1Color = useMemo(() => hexToColor(palette.light1Color), [palette.light1Color])
+  const l2Color = useMemo(() => hexToColor(palette.light2Color), [palette.light2Color])
 
-  // liveliness 1.4 gelirse: %40 yavaşlat → 1.4 * 0.6 = 0.84; sonra genel %40 daha yavaş
-  // Kullanıcı: animasyon hızını %40 azalt → speed * 0.6
-  const speed = liveliness * 0.6
+  const light1Pos = useMemo(() => new THREE.Vector3(-3, -1, 2), [])
+  const light2Pos = useMemo(() => new THREE.Vector3(2, 3, 3), [])
 
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uColorA: { value: colorA },
-      uColorB: { value: colorB },
-      uColorC: { value: colorC },
-      uNoiseScale: { value: 1.4 },
-      uDisplacement: { value: 0.32 },
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  )
+  const uniforms = useRef({
+    uTime: { value: 0 },
+    uNoiseFreq: { value: 1.2 },
+    uNoiseAmp: { value: 0.22 },
+    uColorBase: { value: baseColor.clone() },
+    uColorMix: { value: mixColor.clone() },
+    uLight1Pos: { value: light1Pos },
+    uLight1Color: { value: l1Color.clone() },
+    uLight2Pos: { value: light2Pos },
+    uLight2Color: { value: l2Color.clone() },
+  })
 
-  // Renk değiştiğinde uniform'ları güncelle
+  // Renk değişince uniform'ları güncelle
   useMemo(() => {
-    uniforms.uColorA.value = colorA
-    uniforms.uColorB.value = colorB
-    uniforms.uColorC.value = colorC
-  }, [colorA, colorB, colorC, uniforms])
+    const u = uniforms.current
+    u.uColorBase.value.copy(baseColor)
+    u.uColorMix.value.copy(mixColor)
+    u.uLight1Color.value.copy(l1Color)
+    u.uLight2Color.value.copy(l2Color)
+  }, [baseColor, mixColor, l1Color, l2Color])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!matRef.current || reducedMotion) return
-    matRef.current.uniforms.uTime.value = clock.getElapsedTime() * speed
-    // Çok hafif küre rotasyonu — kaotik hissi tamamlar
-    if (meshRef.current) {
-      meshRef.current.rotation.y = clock.getElapsedTime() * speed * 0.07
-      meshRef.current.rotation.x = Math.sin(clock.getElapsedTime() * speed * 0.11) * 0.04
-    }
+    matRef.current.uniforms.uTime.value += delta * 0.5
+    // Clamp delta'yı — tab hidden sonrası büyük jump engelle
+    matRef.current.uniforms.uTime.value = Math.min(
+      matRef.current.uniforms.uTime.value,
+      clock.getElapsedTime() * 0.55
+    )
   })
 
   return (
-    <mesh ref={meshRef}>
-      {/* 128 segment: pürüzsüz + vertex displacement için yeterli */}
-      <sphereGeometry args={[1, 128, 128]} />
+    <mesh>
+      {/* icosahedron detail 64 → ~24k vertex, sphere 128² → ~33k vertex. Görsel fark yok. */}
+      <icosahedronGeometry args={[1, 64]} />
       <shaderMaterial
         ref={matRef}
         vertexShader={vertexShader}
         fragmentShader={fragmentShader}
-        uniforms={uniforms}
+        uniforms={uniforms.current}
       />
     </mesh>
   )
@@ -393,52 +361,48 @@ function NoiseSphere({ palette, liveliness, reducedMotion }: NoiseSphereProps) {
 interface LivingAvatarProps {
   mood?: Mood
   genre?: string | null
-  /** 0.5–2.0 arası. Default 1.0. */
   liveliness?: number
-  /** Büyük dekoratif mod — hero section için */
   hero?: boolean
 }
 
 export function LivingAvatar({
-  mood = 'Lo-fi Dawn',
   genre,
-  liveliness = 1,
   hero = false,
 }: LivingAvatarProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
-  const palette = genre != null ? resolveGenrePalette(genre) : DEEP_OCEAN_PALETTE
-
-  const speed = Math.min(2.0, Math.max(0.5, liveliness))
-
-  const bgColor = new THREE.Color(palette.bg)
+  const palette = resolveGenrePalette(genre)
+  const bgColor = useMemo(() => new THREE.Color(palette.bg), [palette.bg])
 
   return (
     <div
       className={`${styles.sphere} ${hero ? styles.hero : ''}`}
       role="img"
-      aria-label={`Müzik kimliği görseli — ${genre ?? mood}`}
+      aria-label={`Müzik kimliği görseli — ${genre ?? 'varsayılan'}`}
       aria-hidden={hero}
     >
       <Canvas
-        camera={{ position: [0, 0, 2.6], fov: 42 }}
-        gl={{ antialias: true, alpha: false }}
-        style={{ borderRadius: '50%' }}
-        dpr={[1, 2]}
+        camera={{ position: [0, 0, 4.5], fov: 45 }}
+        gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
+        dpr={[1, 1.5]}
+        frameloop={prefersReducedMotion ? 'demand' : 'always'}
       >
         <color attach="background" args={[bgColor.r, bgColor.g, bgColor.b]} />
+        <ambientLight intensity={0.2} />
+        <directionalLight position={[5, 5, 5]} intensity={1.5} />
+        <pointLight position={[-3, -1, 2]} color={palette.light1Color} intensity={4} distance={10} />
+        <pointLight position={[2, 3, 3]} color={palette.light2Color} intensity={4} distance={10} />
         <Suspense fallback={null}>
-          <NoiseSphere
-            palette={palette}
-            liveliness={speed}
-            reducedMotion={prefersReducedMotion}
-          />
+          <Float
+            speed={prefersReducedMotion ? 0 : 2}
+            rotationIntensity={0.5}
+            floatIntensity={1}
+          >
+            <SphereInner palette={palette} reducedMotion={prefersReducedMotion} />
+          </Float>
         </Suspense>
-        {/* Ambient + directional ışık — shader'ı destekler */}
-        <ambientLight intensity={0.15} />
-        <directionalLight position={[-1.5, 2, 2]} intensity={0.4} />
       </Canvas>
 
-      {/* Dış parıltı — CSS ile, shader'ı bozmadan */}
+      {/* Dış parıltı — CSS, GPU'yu etkilemez */}
       <div
         className={styles.outerGlow}
         style={{ '--glow': palette.glow } as React.CSSProperties}

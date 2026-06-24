@@ -48,22 +48,16 @@ export function ProfileHeader({
     <section className={styles.header}>
       {/* ── Sol: tüm metin içeriği ── */}
       <div className={styles.content}>
-        {/* Eyebrow */}
-        <p className={styles.eyebrow}>
-          <span className={styles.eyebrowDot} />
-          {handle}{memberSince ? ` · ${memberSince}'den beri` : ''}
-        </p>
-
         {/* İsim */}
         <h1 className={styles.displayName}>{displayName}</h1>
 
-        {/* Badge'ler */}
+        {/* Badge'ler — archetype önce (kişilik), genre glassmorphism, timeTag ikincil */}
         <div className={styles.badges}>
-          <span className={`${styles.badge} ${styles.badgeGenre}`}>{archetype}</span>
+          <span className={`${styles.badge} ${styles.badgeArchetype}`}>{archetype}</span>
           {dominantGenre && (
-            <span className={`${styles.badge} ${styles.badgeSecondary}`}>{dominantGenre}</span>
+            <span className={`${styles.badge} ${styles.badgeGenreGlass}`}>{dominantGenre}</span>
           )}
-          <span className={styles.badge}>{timeTag}</span>
+          <span className={`${styles.badge} ${styles.badgeSecondary}`}>{timeTag}</span>
           {matchPct != null && (
             <span className={`${styles.badge} ${styles.badgeAccent}`}>+{matchPct}% Uyum</span>
           )}

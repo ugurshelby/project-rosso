@@ -558,6 +558,35 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 
 ---
 
+# Üzerinde Çalışılacak — Henüz Fazlanmamış
+
+> Bu bölümdeki konular netleştirilmiş ama plana faz olarak girmemiş.
+> Kararlar olgunlaştıkça uygun faza dönüştürülür.
+
+## Recap & Musical Journey Modülü
+
+**Belge:** `docs/vision/rosso-recap-module.md`
+
+İki anlatı modülünün mimari ve ürün kararlarını içeriyor. Açık tercih noktaları (C5'te
+11 madde) kurucu onayını bekliyor. Onaylar tamamlanınca plana yeni bir faz olarak girer.
+
+**Önkoşul:** FAZ P6 (Taste modeli) + `tracks.genres` dolu olmalı.
+
+**Açık kararlar (onay bekleniyor):**
+- Haftalık recap hafta başı günü ve cron saati
+- Daha eski export gelince frozen geçmiş: dokunma (varsayılan) vs tümünü yeniden üret
+- Skip içgörüsü recap'te gösterilsin mi?
+- Çerçeve cümleleri: deterministik mi, LLM cilası eklensin mi?
+- Story export render: server-side (kalite) vs client-side (hız)
+- ≥30 eşiği sabit mi, adaptif mi?
+- Journey metaforu: dikey zaman çizelgesi vs yatay "yol" şeridi
+- Tür evrimi grafiği: streamgraph vs basit alan grafiği
+- Journey nerede yaşasın: `/journey` · `/profile` gömülü · `/recap` sekmesi
+- Journey görünürlüğü: herkese açık mı, yalnız sahibine mi?
+- Plana hangi sırayla girsin?
+
+---
+
 # FAZ F — Teknik Borç & Gelecek (İzlenir — kapsam dışı)
 
 Ürün canlıya çıktıktan sonra ele alınacak. Tetik koşulları belirtildi.
@@ -583,6 +612,7 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 | `docs/vision/rosso-technical.md`                      | Stack, mimari, API yüzeyi, veri modeli              |
 | `docs/vision/rosso-narrative.md`                      | Vizyon, narratif, konumlandırma (kurucuya ait)      |
 | `docs/vision/rosso-social-media.md`                   | Sosyal platform mimari kararları (Modül 1–4)        |
+| `docs/vision/rosso-recap-module.md`                   | Recap & Musical Journey modül kararları (taslak)    |
 | `docs/worker-system.md`                               | Worker production bağlamı + bilinen sınırlamalar    |
 | `docs/reports/genre-dış-kaynak-araştırması.md`        | Deezer/MusicBrainz/Last.fm karar raporu             |
 | `docs/reports/kanonik-müzik-türü-research.md`         | GENRE_MAP taksonomisi araştırması                   |

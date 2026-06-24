@@ -23,7 +23,7 @@ export function HeroCard({
   return (
     <section className="card flex flex-col md:flex-row items-center gap-8 p-6 md:p-8">
       <div className="shrink-0 pb-8 md:pb-0">
-        <LivingAvatar mood={mood} genre={dominantGenre} liveliness={1.4} showMemphis />
+        <LivingAvatar mood={mood} genre={dominantGenre} liveliness={1.4} />
       </div>
 
       <div className="flex-1 text-center md:text-left">

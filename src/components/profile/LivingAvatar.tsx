@@ -12,238 +12,244 @@ interface Palette {
   blobB: string
   blobC: string
   glow: string
+  rimColor: string
 }
 
-/** Mood → renk paleti (geriye dönük uyumluluk için) */
 export const PALETTES: Record<Mood, Palette> = {
   'Electric Indie': {
-    bg: '#0E0E0E',
+    bg: '#080608',
     blobA: '#FFB000',
     blobB: '#FF5E7E',
     blobC: '#7C3AED',
-    glow: 'rgba(255, 176, 0, 0.35)',
+    glow: 'rgba(255, 176, 0, 0.55)',
+    rimColor: 'rgba(255, 176, 0, 0.18)',
   },
   'Midnight Jazz': {
-    bg: '#0B0D12',
+    bg: '#060810',
     blobA: '#3B82F6',
-    blobB: '#1E3A8A',
-    blobC: '#9333EA',
-    glow: 'rgba(59, 130, 246, 0.32)',
+    blobB: '#9333EA',
+    blobC: '#1E3A8A',
+    glow: 'rgba(59, 130, 246, 0.50)',
+    rimColor: 'rgba(59, 130, 246, 0.18)',
   },
   'Neon Pop': {
-    bg: '#0E0A12',
+    bg: '#08060C',
     blobA: '#F472B6',
     blobB: '#22D3EE',
     blobC: '#FACC15',
-    glow: 'rgba(244, 114, 182, 0.35)',
+    glow: 'rgba(244, 114, 182, 0.55)',
+    rimColor: 'rgba(244, 114, 182, 0.18)',
   },
   'Lo-fi Dawn': {
-    bg: '#12100C',
-    blobA: '#FBBF24',
-    blobB: '#FB7185',
-    blobC: '#34D399',
-    glow: 'rgba(251, 191, 36, 0.3)',
+    bg: '#080608',
+    blobA: '#F5A623',
+    blobB: '#E84393',
+    blobC: '#A259FF',
+    glow: 'rgba(245, 166, 35, 0.55)',
+    rimColor: 'rgba(245, 166, 35, 0.18)',
   },
 }
 
-/**
- * Genre → 2-color palette mapping (colour-palettes.md'den çekilen 10 palet
- * + 5 yeni palet). Her genre için: blobA = start rengi, blobB = end rengi,
- * blobC = blend tonu. bg ve glow bu 2 ana renkten türetilir.
- */
 export const GENRE_PALETTES: Record<string, Palette> = {
-  /* 1. Deep Ocean → Coastal Sand — elektronik, ambient */
   Electronic: {
-    bg: '#050510',
-    blobA: '#000080',
+    bg: '#03030E',
+    blobA: '#4040FF',
     blobB: '#D1B28F',
-    blobC: '#5D5186',
-    glow: 'rgba(0, 0, 128, 0.38)',
+    blobC: '#8080FF',
+    glow: 'rgba(64, 64, 255, 0.55)',
+    rimColor: 'rgba(80, 80, 255, 0.20)',
   },
-  /* 2. Crimson Eclipse — metal, rock */
   Metal: {
-    bg: '#0A0000',
-    blobA: '#800000',
-    blobB: '#3A0000',
-    blobC: '#550000',
-    glow: 'rgba(128, 0, 0, 0.45)',
+    bg: '#080000',
+    blobA: '#CC0000',
+    blobB: '#FF4400',
+    blobC: '#660000',
+    glow: 'rgba(200, 0, 0, 0.60)',
+    rimColor: 'rgba(200, 0, 0, 0.20)',
   },
-  /* 3. Frozen Mist — klasik müzik, enstrümantal */
   Classical: {
-    bg: '#0A0E14',
-    blobA: '#ADD8E6',
-    blobB: '#E8F4F8',
-    blobC: '#C9E6F5',
-    glow: 'rgba(173, 216, 230, 0.28)',
+    bg: '#06080E',
+    blobA: '#90C8E0',
+    blobB: '#E8F4FF',
+    blobC: '#5090B0',
+    glow: 'rgba(144, 200, 224, 0.45)',
+    rimColor: 'rgba(144, 200, 224, 0.18)',
   },
-  /* 4. Earth & Stone — folk, akustik */
   Folk: {
-    bg: '#130A06',
-    blobA: '#A52A2A',
-    blobB: '#D1B28F',
-    blobC: '#BA6757',
-    glow: 'rgba(165, 42, 42, 0.35)',
+    bg: '#0C0600',
+    blobA: '#C84B00',
+    blobB: '#E8C08A',
+    blobC: '#8B3A00',
+    glow: 'rgba(200, 75, 0, 0.50)',
+    rimColor: 'rgba(200, 75, 0, 0.18)',
   },
-  /* 5. Monochrome Shadow — hip-hop, rap */
   'Hip-Hop': {
-    bg: '#0A0A0A',
-    blobA: '#303030',
-    blobB: '#808080',
-    blobC: '#474747',
-    glow: 'rgba(80, 80, 80, 0.40)',
+    bg: '#060606',
+    blobA: '#FFFFFF',
+    blobB: '#A0A0A0',
+    blobC: '#505050',
+    glow: 'rgba(160, 160, 160, 0.45)',
+    rimColor: 'rgba(180, 180, 180, 0.15)',
   },
-  /* 6. Minimal Espresso — indie, alternatif */
   Indie: {
-    bg: '#0E0808',
-    blobA: '#F0E0E0',
-    blobB: '#A52A2A',
-    blobC: '#C07676',
-    glow: 'rgba(240, 224, 224, 0.22)',
+    bg: '#0A0505',
+    blobA: '#FF8C69',
+    blobB: '#C2185B',
+    blobC: '#FF5722',
+    glow: 'rgba(255, 140, 105, 0.52)',
+    rimColor: 'rgba(255, 140, 105, 0.18)',
   },
-  /* 7. Desert Rose — pop */
   Pop: {
-    bg: '#100810',
-    blobA: '#FFC0CB',
-    blobB: '#D1B28F',
-    blobC: '#E66787',
-    glow: 'rgba(255, 192, 203, 0.30)',
+    bg: '#0A0408',
+    blobA: '#FF80AB',
+    blobB: '#EA80FC',
+    blobC: '#FF6D00',
+    glow: 'rgba(255, 128, 171, 0.55)',
+    rimColor: 'rgba(255, 128, 171, 0.20)',
   },
-  /* 8. Sweet Cream — R&B, soul */
   'R&B': {
-    bg: '#100510',
-    blobA: '#D2143A',
-    blobB: '#F3E5AB',
-    blobC: '#E797A4',
-    glow: 'rgba(210, 20, 58, 0.32)',
+    bg: '#08030A',
+    blobA: '#E040FB',
+    blobB: '#FF1744',
+    blobC: '#AA00FF',
+    glow: 'rgba(224, 64, 251, 0.52)',
+    rimColor: 'rgba(224, 64, 251, 0.18)',
   },
-  /* 9. Sage & Churn — reggae, world */
   Reggae: {
-    bg: '#030E03',
-    blobA: '#008000',
-    blobB: '#F3E5AB',
-    blobC: '#66BD76',
-    glow: 'rgba(0, 128, 0, 0.30)',
+    bg: '#020800',
+    blobA: '#00C853',
+    blobB: '#FFD600',
+    blobC: '#DD2C00',
+    glow: 'rgba(0, 200, 83, 0.50)',
+    rimColor: 'rgba(0, 200, 83, 0.18)',
   },
-  /* 10. Eclipse Glow — jazz */
   Jazz: {
-    bg: '#0C0C08',
-    blobA: '#333333',
-    blobB: '#FFBF00',
-    blobC: '#C4A818',
-    glow: 'rgba(255, 191, 0, 0.28)',
+    bg: '#080700',
+    blobA: '#FFB300',
+    blobB: '#FF6F00',
+    blobC: '#E65100',
+    glow: 'rgba(255, 179, 0, 0.55)',
+    rimColor: 'rgba(255, 179, 0, 0.20)',
   },
-  /* 11. Amber Haze — Türk Sanat Müziği, klasik Türk */
   'Turkish Classical': {
-    bg: '#0E0A04',
-    blobA: '#E8820C',
-    blobB: '#D1B28F',
-    blobC: '#C4913A',
-    glow: 'rgba(232, 130, 12, 0.32)',
+    bg: '#0A0600',
+    blobA: '#FF8F00',
+    blobB: '#FFCA28',
+    blobC: '#E65100',
+    glow: 'rgba(255, 143, 0, 0.55)',
+    rimColor: 'rgba(255, 143, 0, 0.20)',
   },
-  /* 12. Midnight Teal — arabesk */
   Arabesque: {
-    bg: '#020E0E',
-    blobA: '#005F5F',
-    blobB: '#C4913A',
-    blobC: '#1A6E6E',
-    glow: 'rgba(0, 95, 95, 0.38)',
+    bg: '#000808',
+    blobA: '#00897B',
+    blobB: '#FFB300',
+    blobC: '#00695C',
+    glow: 'rgba(0, 137, 123, 0.52)',
+    rimColor: 'rgba(0, 137, 123, 0.20)',
   },
-  /* 13. Dusty Rose — Anadolu Rock, Türk Rock */
   'Turkish Rock': {
-    bg: '#100C10',
-    blobA: '#8B2252',
-    blobB: '#E8A0B0',
-    blobC: '#C44878',
-    glow: 'rgba(139, 34, 82, 0.38)',
+    bg: '#080008',
+    blobA: '#AD1457',
+    blobB: '#F06292',
+    blobC: '#880E4F',
+    glow: 'rgba(173, 20, 87, 0.55)',
+    rimColor: 'rgba(173, 20, 87, 0.20)',
   },
-  /* 14. Velvet Violet — punk, grunge */
   Rock: {
-    bg: '#0A0814',
-    blobA: '#4B0082',
-    blobB: '#C0B0FF',
-    blobC: '#7C3AED',
-    glow: 'rgba(75, 0, 130, 0.40)',
+    bg: '#04000A',
+    blobA: '#6200EA',
+    blobB: '#B388FF',
+    blobC: '#AA00FF',
+    glow: 'rgba(98, 0, 234, 0.58)',
+    rimColor: 'rgba(98, 0, 234, 0.22)',
   },
-  /* 15. Warm Smoke — country, bluegrass */
   Country: {
-    bg: '#0E0C08',
-    blobA: '#8B6914',
-    blobB: '#E8D08C',
-    blobC: '#C4A850',
-    glow: 'rgba(139, 105, 20, 0.35)',
+    bg: '#080500',
+    blobA: '#F9A825',
+    blobB: '#FFF176',
+    blobC: '#F57F17',
+    glow: 'rgba(249, 168, 37, 0.52)',
+    rimColor: 'rgba(249, 168, 37, 0.18)',
   },
 }
 
-/** Normalize genre string to palette key (case/spacing insensitive) */
 export function resolveGenrePalette(genre: string | null | undefined): Palette {
   if (!genre) return PALETTES['Lo-fi Dawn']
   const normalized = genre.trim()
   if (GENRE_PALETTES[normalized]) return GENRE_PALETTES[normalized]
   const lower = normalized.toLowerCase()
-  const found = Object.entries(GENRE_PALETTES).find(([k]) =>
-    k.toLowerCase() === lower
-  )
+  const found = Object.entries(GENRE_PALETTES).find(([k]) => k.toLowerCase() === lower)
   if (found) return found[1]
   return PALETTES['Lo-fi Dawn']
 }
 
 interface LivingAvatarProps {
   mood?: Mood
-  /** Baskın kullanıcı türü — genre paleti için kullanılır (mood'dan öncelikli). */
   genre?: string | null
-  /** Animasyon hızı çarpanı (0.4–2). Yüksek = daha canlı. */
+  /** 0.5–2.0 arası. Default 1.0. Yüksek = daha canlı. */
   liveliness?: number
-  /** Memphis dekoratif şekilleri göster. */
-  showMemphis?: boolean
+  /** Büyük dekoratif mod — hero section için */
+  hero?: boolean
 }
 
 export function LivingAvatar({
   mood = 'Lo-fi Dawn',
   genre,
   liveliness = 1,
-  showMemphis = false,
+  hero = false,
 }: LivingAvatarProps) {
   const prefersReducedMotion = useReducedMotion()
   const palette = genre != null ? resolveGenrePalette(genre) : PALETTES[mood]
-  const speed = Math.min(2.5, Math.max(0.6, liveliness))
+  const speed = Math.min(2.0, Math.max(0.5, liveliness))
 
   const style = {
-    '--anim-speed': speed,
-    '--avatar-bg': palette.bg,
-    '--blob-a': palette.blobA,
-    '--blob-b': palette.blobB,
-    '--blob-c': palette.blobC,
+    '--sp': speed,
+    '--bg': palette.bg,
+    '--a': palette.blobA,
+    '--b': palette.blobB,
+    '--c': palette.blobC,
     '--glow': palette.glow,
+    '--rim': palette.rimColor,
   } as CSSProperties
-
-  const label = genre ?? mood
 
   return (
     <div
-      className={styles.avatar}
+      className={`${styles.sphere} ${hero ? styles.hero : ''}`}
       style={style}
       role="img"
-      aria-label={`Müzik kimliği görseli — ${label}`}
+      aria-label={`Müzik kimliği görseli — ${genre ?? mood}`}
+      aria-hidden={hero}
     >
-      <div className={styles.orb} aria-hidden>
+      {/* Derin arka plan katmanı */}
+      <div className={styles.depthBg} aria-hidden />
+
+      {/* Blob'lar */}
+      <div className={styles.blobLayer} aria-hidden>
         <span className={`${styles.blob} ${styles.blobA}`} />
         <span className={`${styles.blob} ${styles.blobB}`} />
         <span className={`${styles.blob} ${styles.blobC}`} />
+        <span className={`${styles.blob} ${styles.blobD}`} />
       </div>
-      <span className={styles.glow} aria-hidden />
-      <span className={styles.rim} aria-hidden />
 
-      {showMemphis && !prefersReducedMotion && (
-        <>
-          <span className={`${styles.memphis} ${styles.mem1}`} aria-hidden />
-          <span className={`${styles.memphis} ${styles.mem2}`} aria-hidden />
-        </>
+      {/* Dış parıltı halkası */}
+      <div className={styles.glowRing} aria-hidden />
+
+      {/* İç cam efekti */}
+      <div className={styles.glassInner} aria-hidden />
+
+      {/* Speküler highlight — güneş yansıması */}
+      <div className={styles.specular} aria-hidden />
+
+      {/* Çerçeve rim */}
+      <div className={styles.rim} aria-hidden />
+
+      {/* Dönen yüzey katmanı */}
+      {!prefersReducedMotion && (
+        <div className={styles.rotationLayer} aria-hidden>
+          <span className={styles.rotA} />
+          <span className={styles.rotB} />
+        </div>
       )}
-
-      <span className={styles.moodLabel} aria-hidden>
-        <span className={styles.moodDot} />
-        {label}
-      </span>
     </div>
   )
 }

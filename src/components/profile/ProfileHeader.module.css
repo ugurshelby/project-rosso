@@ -1,103 +1,92 @@
-/* ProfileHeader — sphere + hero typography */
+/* ProfileHeader — Editorial split: sol metin, sağ dekoratif sphere */
 
 .header {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 2.5rem;
-  padding: 2rem 2.25rem;
-  background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
-  backdrop-filter: blur(24px) saturate(1.4);
+  gap: 0;
+  padding: 2.5rem 2.5rem 2.5rem 2.75rem;
+  background: color-mix(in srgb, var(--color-bg-elevated) 85%, transparent);
+  backdrop-filter: blur(28px) saturate(1.5);
   border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),
+    0 8px 40px rgba(0, 0, 0, 0.25);
   border-radius: var(--radius-lg, 16px);
-  overflow: visible;
+  overflow: hidden;
 }
 
-/* ── Sphere ── */
-.sphereWrap {
-  flex-shrink: 0;
-  /* LivingAvatar kendi clamp(160px,28vw,240px) boyutuna sahip.
-     Profil header'ında 120–160px arasında tutuyoruz. */
-  width: clamp(108px, 14vw, 148px);
-  aspect-ratio: 1;
+/* Subtle gradient overlay — sol taraf daha koyu, sphere tarafı açılıyor */
+.header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(0, 0, 0, 0.18) 0%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
 }
 
-/* LivingAvatar'ın kendi boyutunu override etmek için sarıcı scale kullan */
-.sphereWrap > * {
-  width: 100% !important;
-  height: 100% !important;
-  /* clamp override'ı: parent width'e otur */
-  --avatar-size-override: 100%;
-}
-
-/* ── Meta ── */
-.meta {
-  flex: 1;
-  min-width: 0;
+/* ── Sol içerik ── */
+.content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
-}
-
-.nameRow {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: 1rem;
-}
-
-.nameBlock {
   min-width: 0;
+  padding-right: 2rem;
 }
 
-/* HERO: büyük, otoriter kullanıcı adı */
+/* Eyebrow — handle + tarih */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-family: var(--font-jetbrains-mono, monospace);
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+}
+
+.eyebrowDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent, #F5A623);
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+  animation: dotPulse 2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.55; transform: scale(0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyebrowDot { animation: none; }
+}
+
+/* İsim — büyük, otoriter */
 .displayName {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
   font-weight: 800;
   color: var(--color-text-primary);
   letter-spacing: -0.04em;
-  line-height: 1.05;
+  line-height: 1.00;
+  margin: 0;
 }
 
-.handle {
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-  margin-top: 0.3rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── Share button ── */
-.shareBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.375rem 0.75rem;
-  background: transparent;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    border-color 200ms cubic-bezier(0.32, 0.72, 0, 1),
-    color 200ms cubic-bezier(0.32, 0.72, 0, 1),
-    transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.shareBtn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text-primary);
-  transform: translateY(-1px);
-}
-
-.shareBtn:active {
-  transform: scale(0.97);
-}
-
-/* ── Badges — genre > time hiyerarşi ── */
+/* ── Badge'ler ── */
 .badges {
   display: flex;
   flex-wrap: wrap;
@@ -105,7 +94,6 @@
   gap: 0.5rem;
 }
 
-/* Base badge: zaman / secondary */
 .badge {
   font-size: 0.6875rem;
   font-weight: 500;
@@ -115,41 +103,26 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: var(--color-text-secondary);
-  transition: background 200ms ease, border-color 200ms ease;
+  transition:
+    background 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 200ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.badge:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-/* Genre badge: dominant genre renklenmiş, daha büyük, vurgulu */
+/* Archetype badge — en önemli, amber vurgulu */
 .badgeGenre {
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   padding: 0.3rem 0.875rem;
-  /* Amber aksan — gerçek genre rengi LivingAvatar'dan geliyor,
-     burada ambient amber gradient kullanıyoruz */
-  background: linear-gradient(
-    135deg,
-    rgba(245, 158, 11, 0.18) 0%,
-    rgba(245, 158, 11, 0.08) 100%
-  );
-  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.08) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.30);
   color: #F5C842;
-  box-shadow:
-    inset 0 1px 0 rgba(245, 200, 66, 0.12),
-    0 2px 8px rgba(245, 158, 11, 0.08);
+  box-shadow: inset 0 1px 0 rgba(245, 200, 66, 0.12), 0 2px 8px rgba(245, 158, 11, 0.10);
 }
 
-.badgeGenre:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(245, 158, 11, 0.26) 0%,
-    rgba(245, 158, 11, 0.12) 100%
-  );
-  border-color: rgba(245, 158, 11, 0.42);
+.badgeSecondary {
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .badgeAccent {
@@ -162,13 +135,14 @@
 .statStrip {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1.5rem;
 }
 
 .statDivider {
+  display: block;
   width: 1px;
-  height: 28px;
-  background: var(--color-border);
+  height: 32px;
+  background: rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
 }
 
@@ -180,7 +154,7 @@
 
 .statValue {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1;
@@ -190,14 +164,15 @@
 .statLabel {
   font-size: 0.625rem;
   color: var(--color-text-tertiary);
-  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
-/* ── Action buttons ── */
+/* ── Aksiyon butonları ── */
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   flex-wrap: wrap;
 }
 
@@ -207,14 +182,12 @@
   gap: 0.375rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--color-bg);
-  background: var(--color-text-primary);
-  border: none;
+  color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: var(--radius-md);
   padding: 0.5rem 1.125rem;
   cursor: not-allowed;
-  opacity: 0.4;
-  transition: opacity 150ms ease;
 }
 
 .btnMessage {
@@ -223,14 +196,40 @@
   gap: 0.375rem;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--color-text-secondary);
+  color: rgba(255, 255, 255, 0.25);
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: var(--radius-md);
   padding: 0.5rem 1.125rem;
   cursor: not-allowed;
-  opacity: 0.4;
-  transition: opacity 150ms ease;
+}
+
+.btnShare {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.4375rem 0.875rem;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    border-color 180ms cubic-bezier(0.32, 0.72, 0, 1),
+    color 180ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.btnShare:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+  transform: translateY(-1px);
+}
+
+.btnShare:active {
+  transform: scale(0.97);
 }
 
 .comingSoon {
@@ -239,23 +238,57 @@
   margin-left: 0.25rem;
 }
 
+/* ── Sağ: Sphere sarıcı ── */
+.sphereWrap {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  /* Sphere'in üst/alt kısmı header'dan hafifçe taşsın */
+  margin: -1.5rem -1.5rem -1.5rem 0;
+  padding-right: 0.5rem;
+  /* Sağ taraftaki overflow'u maskele */
+  clip-path: inset(-100% -100% -100% 0);
+}
+
 /* ── Responsive ── */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .header {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1.5rem;
-    padding: 1.5rem;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    padding: 1.75rem 1.5rem;
+    gap: 0;
+  }
+
+  .content {
+    padding-right: 0;
+    gap: 0.875rem;
+    order: 2;
   }
 
   .sphereWrap {
-    width: 120px;
+    order: 1;
+    margin: -1.75rem -1.5rem 1.5rem -1.5rem;
+    padding-right: 0;
+    clip-path: none;
+    display: flex;
+    justify-content: center;
+    /* Sphere mobile'da tam genişlik — ambient efekt */
+    overflow: hidden;
+    height: 180px;
   }
 
-  .nameRow {
-    flex-direction: column;
-    align-items: center;
+  /* Mobile'da sphere'i ortala ve crop et */
+  .sphereWrap > * {
+    margin-top: -30px;
+  }
+
+  .displayName {
+    font-size: clamp(2rem, 8vw, 2.75rem);
+    text-align: center;
+  }
+
+  .eyebrow {
+    justify-content: center;
   }
 
   .badges {

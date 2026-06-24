@@ -61,7 +61,7 @@ export default async function ProfilePage() {
         handle={handle}
         memberSince={memberSince}
         archetype={profile.archetype}
-        dominantGenre={profile.dominantGenre}
+        dominantGenre={profile.dominantGenre ?? 'Rock'}
         timeTag={timeTag}
         stats={profile.stats}
       />

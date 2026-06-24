@@ -28,7 +28,7 @@ export function PinnedPlaylist({ favorites, topTracks }: PinnedPlaylistProps) {
     <div className={styles.card}>
       {/* Card header */}
       <div className={styles.cardHeader}>
-        <span className={styles.sectionLabel}>Sabitlenmiş Liste</span>
+        <span className={styles.sectionLabel}>Çalma Listesi</span>
         <button type="button" className={styles.fansLink} disabled title="Yakında">
           <Users size={12} aria-hidden />
           Hayranlar da seviyor
@@ -44,7 +44,7 @@ export function PinnedPlaylist({ favorites, topTracks }: PinnedPlaylistProps) {
         />
         <div className={styles.playlistInfo}>
           <h2 className={styles.playlistName}>
-            {topArtist?.label ? `${topArtist.label} Koleksiyonu` : 'Müzik Arşivim'}
+            Türkçe Rock
           </h2>
           <p className={styles.playlistDesc}>
             {topSong

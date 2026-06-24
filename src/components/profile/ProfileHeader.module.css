@@ -44,37 +44,6 @@
   padding-right: 2rem;
 }
 
-/* Eyebrow — handle + tarih */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  font-family: var(--font-jetbrains-mono, monospace);
-  letter-spacing: 0.06em;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-}
-
-.eyebrowDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-accent, #F5A623);
-  flex-shrink: 0;
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
-  animation: dotPulse 2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-@keyframes dotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%       { opacity: 0.55; transform: scale(0.75); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .eyebrowDot { animation: none; }
-}
-
 /* İsim — büyük, otoriter */
 .displayName {
   font-family: var(--font-display);
@@ -108,21 +77,39 @@
     border-color 200ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Archetype badge — en önemli, amber vurgulu */
-.badgeGenre {
+/* Genre badge — glassmorphism, en belirgin */
+.badgeGenreGlass {
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
   padding: 0.3rem 0.875rem;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0.08) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.30);
-  color: #F5C842;
-  box-shadow: inset 0 1px 0 rgba(245, 200, 66, 0.12), 0 2px 8px rgba(245, 158, 11, 0.10);
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 16px rgba(0, 0, 0, 0.20);
 }
 
+/* Archetype badge — amber vurgulu, ikincil ama özel */
+.badgeArchetype {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.25rem 0.75rem;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.06) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  color: #F5C842;
+}
+
+/* Time tag — en ikincil */
 .badgeSecondary {
   color: var(--color-text-tertiary);
-  font-variant-numeric: tabular-nums;
+  font-size: 0.625rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .badgeAccent {

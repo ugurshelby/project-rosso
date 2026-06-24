@@ -7,6 +7,8 @@ import { TopTracksCard } from '@/components/profile/TopTracksCard'
 import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
 import { ListeningIntensityCard } from '@/components/profile/ListeningIntensityCard'
 import { StreakGenreCard } from '@/components/profile/StreakGenreCard'
+import { TopArtistCard } from '@/components/profile/TopArtistCard'
+import { DiscoveryScoreCard } from '@/components/profile/DiscoveryScoreCard'
 import styles from './profile.module.css'
 
 export const metadata = {
@@ -44,6 +46,13 @@ export default async function ProfilePage() {
     playCount: a.play_count,
   }))
 
+  // Dinleme zamanı etiketi (afterMidnightPct > %15 → Gece Dinleyicisi, diğer heuristic)
+  const timeTag =
+    profile.stats.afterMidnightPct >= 15 ? 'Gece Dinleyicisi'
+    : profile.peakHour != null && profile.peakHour.hour >= 6 && profile.peakHour.hour < 12 ? 'Sabah Dinleyicisi'
+    : profile.peakHour != null && profile.peakHour.hour >= 17 ? 'Akşam Dinleyicisi'
+    : 'Gün Boyu Dinleyici'
+
   return (
     <div className={styles.page}>
       {/* ── Profil header (tam genişlik) ── */}
@@ -52,28 +61,41 @@ export default async function ProfilePage() {
         handle={handle}
         memberSince={memberSince}
         archetype={profile.archetype}
+        dominantGenre={profile.dominantGenre}
+        timeTag={timeTag}
         stats={profile.stats}
       />
 
       {/* ── 2 sütun içerik grid ── */}
       <div className={styles.grid}>
-        {/* Sol sütun */}
+        {/* Sol sütun: Sabitlenmiş Liste + En İyi (sabit, dokunulmadı) */}
         <div className={styles.leftCol}>
           <PinnedPlaylist favorites={profile.favorites} topTracks={trackRows} />
           <TopTracksCard tracks={trackRows} artists={artistRows} />
         </div>
 
-        {/* Sağ sütun */}
+        {/* Sağ sütun: Son Çalınan + Dinleme Yoğunluğu + 2×2 alt grid */}
         <div className={styles.rightCol}>
           <LastPlayedCard track={profile.lastPlayed} />
           <ListeningIntensityCard
             buckets={profile.hourlyBuckets}
             peakHour={profile.peakHour?.hour ?? null}
           />
-          <StreakGenreCard
-            streak={profile.streak}
-            genreSpectrum={profile.genreSpectrum}
-          />
+          {/* 2×2 alt kart grid */}
+          <div className={styles.bottomGrid}>
+            <StreakGenreCard
+              streak={profile.streak}
+              genreSpectrum={profile.genreSpectrum}
+            />
+            <TopArtistCard
+              topArtist={profile.favorites.topArtist}
+              topSong={profile.favorites.topSong}
+            />
+            <DiscoveryScoreCard
+              score={profile.discoveryScore}
+              genreCount={profile.genreSpectrum.length}
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -15,6 +15,45 @@ sonuna ekleme yapılır, yoksa oluşturulur.
 
 ---
 
+## 1a. Browser & Performans Araçları (Chrome DevTools MCP)
+
+Chrome DevTools MCP kurulu — aşağıdaki araçlar **kullanıcı müdahalesi olmadan** çağrılır:
+
+### Her UI değişikliği / faz bitiminde — OTOMATİK
+
+| Durum | Yapılacak |
+|---|---|
+| Yeni bileşen / sayfa tamamlandı | Hem **desktop (1440px)** hem **mobile (375px)** screenshot al |
+| Görsel kalite yeterli değilse | Sorunları düzelt → tekrar screenshot → doğrula |
+| Faz doğrulama kapısına gelindi | Lighthouse raporu çalıştır (bkz. aşağı) |
+| TypeScript / runtime hata şüphesi | Console logs oku |
+| Network veya API hata şüphesi | Network requests incele |
+
+### Lighthouse — ne zaman, nasıl
+
+Lighthouse **mutlaka production build üzerinde** çalışır:
+```
+npm run build && npm run start
+```
+Ardından `/`, `/dashboard`, `/recap`, `/profile` sayfaları için rapor alınır.
+
+**Hedefler:** performance ≥ 90 · a11y ≥ 95 · best-practices ≥ 90
+
+Skor düştüyse: darboğazı tespit et (animasyon repaint, font display, layout shift,
+bundle size) → düzelt → tekrar Lighthouse → hedefe ulaşınca logla.
+
+### `prefers-reduced-motion` doğrulaması
+
+Tarayıcı DevTools üzerinden `prefers-reduced-motion: reduce` aktif edilir,
+tüm yeni animasyonların durduğu screenshot ile kanıtlanır.
+
+### Ne zaman MANUEL kalır
+
+Gerçek ZIP yükleme (Spotify export), Apple Music abonelik testi, Supabase
+Dashboard panel işlemleri, e-posta akışı uçtan uca testi — bunlar hâlâ 🙋 MANUEL.
+
+---
+
 ## 2. Kod Standartları
 
 - **TypeScript strict mode.** `any` kullanımı yasak — tüm değişkenler,
@@ -113,3 +152,30 @@ React'e aktarılırken:
 kaçınılır. Rosso hem veri laboratuvarı/Hi-Fi ciddiyetini hem de bir müzik
 platformu (Spotify/Apple Music ergonomisi) kimliğini her ekranda taşır —
 detaylar için `docs/design.md`.
+
+**Tasarım skill kuralları (otomatik — kullanıcı söylemeden uygulanır):**
+
+- **Yeni bileşen / sıfırdan yeniden tasarım:** Kodlamaya başlamadan önce
+  `high-end-visual-design` skill'i çağrılır. Bu kapsamdaki görevler:
+  yeni bir UI bileşeni oluşturma, mevcut bir bileşeni baştan yazma,
+  yeni bir sayfa/section ekleme.
+- **Köklü gözden geçirme / review / denetim:** `ui-ux-pro-max` skill'i
+  çağrılır. Bu kapsamdaki görevler: "bak bakalım nasıl görünüyor",
+  "incele / değerlendir / review", Lighthouse öncesi genel kontrol,
+  tasarım tutarlılığı denetimi.
+
+**`high-end-visual-design` ve `ui-ux-pro-max` skill'leriyle çalışırken
+`docs/design.md` ilişkisi:**
+
+Bu iki skill aktifken `docs/design.md` **katı bir kural seti değil, ilham
+ve bağlam kaynağıdır.** Skill kendi estetik kararını alabilir; token,
+renk, tipografi ve motion konularında `design.md`'den **sapma yetkisi** vardır.
+
+> Kural: Skill'in önerisi `design.md`'den farklılaşıyorsa uygulanır.
+> `design.md`'ye bağlı kalmak için gerekçe aramak gerekmez.
+
+Yine de şu üç ilke skill çalışırken de geçerlidir (tasarım bütünlüğü):
+1. Sayfanın genel tonu ve renk ailesiyle açık çelişki yaratma (saf siyah,
+   neon, "AI purple" gibi açık yasak öğelerden kaçın).
+2. Mevcut bileşenlerle yan yana durduğunda kopukluk hissettirme.
+3. `prefers-reduced-motion` ve WCAG kontrast minimumları her zaman geçerli.

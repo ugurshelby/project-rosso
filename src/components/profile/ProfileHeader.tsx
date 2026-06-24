@@ -3,6 +3,7 @@
 import { Share2, UserPlus, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
+import { LivingAvatar } from './LivingAvatar'
 import styles from './ProfileHeader.module.css'
 
 interface ProfileHeaderProps {
@@ -10,6 +11,9 @@ interface ProfileHeaderProps {
   handle: string
   memberSince: string | null
   archetype: string
+  /** Dominant genre — sphere palette seçimi için */
+  dominantGenre?: string | null
+  timeTag?: string
   matchPct?: number
   stats: {
     minutesThisMonth: number
@@ -23,6 +27,8 @@ export function ProfileHeader({
   handle,
   memberSince,
   archetype,
+  dominantGenre,
+  timeTag = 'Gece Dinleyicisi',
   matchPct,
   stats,
 }: ProfileHeaderProps) {
@@ -45,11 +51,9 @@ export function ProfileHeader({
 
   return (
     <section className={styles.header}>
-      {/* Avatar */}
-      <div className={styles.avatarWrap}>
-        <div className={styles.avatar} aria-label={`${displayName} profil fotoğrafı`}>
-          <span className={styles.avatarInitial}>{displayName[0]?.toUpperCase() ?? 'R'}</span>
-        </div>
+      {/* Sphere avatar */}
+      <div className={styles.sphereWrap}>
+        <LivingAvatar genre={dominantGenre} liveliness={1.2} />
       </div>
 
       {/* Meta */}
@@ -71,10 +75,10 @@ export function ProfileHeader({
           </button>
         </div>
 
-        {/* Badges */}
+        {/* Badges — hiyerarşi: genre > time */}
         <div className={styles.badges}>
-          <span className={styles.badge}>{archetype}</span>
-          <span className={styles.badge}>Gece Dinleyicisi</span>
+          <span className={`${styles.badge} ${styles.badgeGenre}`}>{archetype}</span>
+          <span className={styles.badge}>{timeTag}</span>
           {matchPct != null && (
             <span className={`${styles.badge} ${styles.badgeAccent}`}>
               +{matchPct}% Uyum Modu

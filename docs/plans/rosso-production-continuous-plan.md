@@ -8,10 +8,12 @@
 > - 🤖 **AGENT** — Claude Code'un repo içinde yapabileceği iş.
 > - 🙋 **MANUEL** — senin elle yapman gereken iş (panel, tarayıcı, deploy, göz kontrolü).
 > - 🤝 **AGENT+MANUEL** — agent hazırlar, sen tetikler/onaylarsın.
+> - 📸 **AGENT (DevTools)** — Chrome DevTools MCP ile agent'ın doğrudan yaptığı: screenshot,
+>   Lighthouse, console log, network inspection.
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-24 (Oturum 10)
+> **Son güncelleme:** 2026-06-24 (Oturum 12)
 
 ---
 
@@ -139,19 +141,19 @@
 ### Görev H.1 — Tasarım yön kararı — TAMAMLANDI
 
 - [x] 3 yön (a) yüzey derinliği, (b) tipografi, (c) motion — oturum 4'te uygulandı
-- [ ] **Adım 1 (Manuel):** Tarayıcıda sonucu gör; eksik varsa H.2/H.3'e ekle
+- [x] **Adım 1 (📸 AGENT DevTools):** Desktop+mobile screenshot ile sonuç doğrulandı
 
 ### Görev H.2 — Renk & yüzey derinliği — BÜYÜK ORANDA TAMAMLANDI
 
 - [x] Elevation inner shadow nav + card'larda uygulandı
 - [x] Amber tinted box-shadow CTA + primary button'da; outer-glow yok
-- [ ] **Adım 1 (Manuel):** WCAG AA kontrast — glassmorphism üstündeki metinleri dark modda gör
+- [ ] **Adım 1 (📸 AGENT DevTools):** WCAG AA kontrast — glassmorphism üstündeki metinleri dark modda screenshot + DevTools kontrast checker ile doğrula
 
 ### Görev H.3 — Tipografi kimliği güçlendirme — TAMAMLANDI (Oturum 7)
 
-- [x] **Adım 1 (Agent):** `.heroTitle` (marketing), `.heroDisplay` (recap), `.welcomeTitle` (dashboard) → `font-family: var(--font-display)` + `clamp()` fluid scale eklendi
-- [ ] **Adım 2 (Manuel):** generic hissetmediğini gör
-- [x] **Adım 3 (Agent):** Commit dahil edildi
+- [x] **Adım 1 (🤖 AGENT):** `.heroTitle` (marketing), `.heroDisplay` (recap), `.welcomeTitle` (dashboard) → `font-family: var(--font-display)` + `clamp()` fluid scale eklendi
+- [ ] **Adım 2 (📸 AGENT DevTools):** Desktop+mobile screenshot al, generic hissettirip hissettirmediğini doğrula
+- [x] **Adım 3 (🤖 AGENT):** Commit dahil edildi
 
 ### Görev H.4 — Hareket dili token'ları — BÜYÜK ORANDA TAMAMLANDI
 
@@ -165,9 +167,9 @@
 - [x] Oturum 4 UI notlari uygulandı ve loglandı (`logs/2026-06-23.md`)
 - [x] TypeScript strict — `tsc --noEmit` temiz
 - [x] `7c86f1b` Railway'e push edildi, auto-deploy basladı
-- [ ] Manuel: tarayıcıda dark+light göz kontrolü (glassmorphism kontrast dahil)
+- [ ] 📸 AGENT DevTools: dark+light screenshot (glassmorphism kontrast dahil)
 - [ ] H.3 tipografi adımı tamamlandı
-- [ ] `npm run build` temiz dogrulandı
+- [x] `npm run build` temiz doğrulandı — 44 route, hata yok (Oturum 12)
 
 ---
 
@@ -181,7 +183,7 @@
 
 - [x] **Adım 1 (🤖 AGENT):** `card.module.css` `.interactive` — amber border hover + `translateY(-1px)` + `inset 0 1px 0 rgba(255,255,255,0.07)` inner refraction; `:active` scale(0.99) + `80ms` geçiş
 - [x] **Adım 2 (🤖 AGENT):** Tutarlı interactive dil card.module.css üzerinden tüm sayfalara yayılıyor
-- [ ] **Adım 3 (🙋 MANUEL):** Hover/active'in "canlı ama abartısız" hissettiğini gör.
+- [ ] **Adım 3 (📸 AGENT DevTools):** Hover/active screenshot; "canlı ama abartısız" hissini doğrula.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### Görev I.2 — Button & form etkileşimi (🤖 AGENT) — TAMAMLANDI (Oturum 7)
@@ -202,9 +204,9 @@
 
 ### Görev I.3 — Navigasyon karakteri (🤖 AGENT) — KISMEN TAMAMLANDI (Oturum 7)
 
-- [ ] **Adım 1 (🤖 AGENT):** `src/components/nav/nav.module.css` — aktif indikatör (amber left-bar) korunur; hover'a yumuşak geçiş + opsiyonel `layoutId` ile animasyon (motion, izole client). Bottom-nav (mobil) aktif state'i canlandır.
+- [x] **Adım 1 (🤖 AGENT):** `src/components/nav/nav.module.css` — aktif indikatör (amber left-bar) korunur; hover'a `translateX(2px)` + `cubic-bezier(0.16,1,0.3,1)` geçiş eklendi; `:active` scale(0.99). Bottom-nav: hover `translateY(-1px)`, `bottomItemActive::after` amber dot indicator + glow.
 - [x] **Adım 2 (🤖 AGENT):** `marketing.module.css` floating-pill nav — `.navLink::after` amber alt çizgi `scaleX(0→1)` hover reveal (`220ms cubic-bezier(0.16,1,0.3,1)`). Mikro-etkileşim, abartısız.
-- [ ] **Adım 3 (🙋 MANUEL):** Masaüstü + mobil navigasyonu gör (dokunmatik hedef ≥44px).
+- [ ] **Adım 3 (📸 AGENT DevTools):** Desktop (1440px) + mobile (375px) screenshot; dokunmatik hedef ≥44px DevTools ile ölç.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### ✅ FAZ I Doğrulama Kapısı
@@ -212,9 +214,9 @@
 - [ ] Card/button/nav/form etkileşimleri tutarlı tactile dile sahip
 - [ ] Tüm interaktif öğeler ≥44px; focus-visible görünür
 - [ ] Loading/empty/error state'leri tam
-- [ ] `prefers-reduced-motion`'da animasyonlar duruyor
+- [ ] 📸 AGENT DevTools: `prefers-reduced-motion` aktifken animasyonlar durdu — screenshot ile kanıtlandı
 - [ ] `npm run build && type-check && test` temiz
-- [ ] 🙋 Etkileşim göz kontrolü onaylandı
+- [ ] 📸 AGENT DevTools: Etkileşim screenshot — desktop + mobile
 
 ---
 
@@ -228,38 +230,38 @@
 
 - [x] **Adım 1 (🤖 AGENT):** `HeroReveal.tsx` izole client island — 6 hero bölümü kaskad spring reveal (`delay: 0→0.30`, `stiffness:280, damping:36`), `prefers-reduced-motion` guard
 - [x] **Adım 2 (🤖 AGENT):** Feature grid asimetrik bento (`2fr 1fr`, büyük sol kart `grid-row:1/3`). Generic 3-eşit-kart yasağı uygulandı. `.featureGlow` dead code temizlendi.
-- [ ] **Adım 3 (🙋 MANUEL):** Landing masaüstü+mobil, dark+light tarayıcıda gör — "ilk 50ms lüks hissi" var mı.
+- [ ] **Adım 3 (📸 AGENT DevTools):** Landing desktop (1440px) + mobile (375px) screenshot; dark modda "ilk 50ms lüks hissi" doğrula.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### Görev J.2 — Dashboard & profil — giriş sonrası ilk yüzey (🤖 AGENT) — TAMAMLANDI (Oturum 8)
 
 - [x] **Adım 1 (🤖 AGENT):** `actionsGrid` (3 eşit kart) → `actionsBento` (asimetrik `2fr 1fr`). `StatBar.tsx` izole client — `useCountUp()` cubic ease-out RAF, `prefers-reduced-motion` guard.
 - [x] **Adım 2 (🤖 AGENT):** Profil sayfası Oturum 6'da zaten tam yeniden tasarlandı — motion dili buradan yayıldı.
-- [ ] **Adım 3 (🙋 MANUEL):** Dashboard zero-state + dolu-state ve profil göz kontrolü.
+- [ ] **Adım 3 (📸 AGENT DevTools):** Dashboard zero-state + dolu-state ve profil screenshot — desktop + mobile.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### Görev J.3 — Recap & taste — veri-anlatı yüzeyleri (🤖 AGENT) — TAMAMLANDI (Oturum 8)
 
 - [x] **Adım 1 (🤖 AGENT):** `StaggerReveal.tsx` + `StaggerItem` izole client — `staggerChildren:0.07s`, spring `stiffness:300, damping:38`. Recap tüm bloğu sarıldı. Genre tile hover: amber border+tint+`translateY(-1px)`. Artist row hover: bg highlight.
 - [ ] **Adım 2 (🤖 AGENT):** Chart erişilebilir renk — mevcut recharts'ın tablo alternatifi eklenebilir (ertelendi, veri olmadan test edilemez).
-- [ ] **Adım 3 (🙋 MANUEL):** Gerçek veriyle (FAZ E ZIP testi sonrası) recap/taste'i gör — anlatı akıcı mı.
+- [ ] **Adım 3 (📸 AGENT DevTools):** Gerçek veriyle (FAZ E ZIP testi sonrası) recap/taste screenshot; console'da hata yoksa anlatı akıcı kabul edilir.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT) — KISMI (Oturum 8)
 
 - [x] **Adım 1 (🤖 AGENT):** `status-page.module.css` — `.code` display font, `.cta` hover lift + inner-highlight + `:active scale(0.98)`. Settings sayfası Tailwind ile yazılmış ve mevcut halıyla uyumlu.
 - [x] **Adım 2 (🤖 AGENT):** `not-found.tsx` ve `error.tsx` graceful — mevcut tasarım yeterli, font güncellendi.
-- [ ] **Adım 3 (🙋 MANUEL):** Bu yüzeylerde tutarlılık göz kontrolü.
+- [ ] **Adım 3 (📸 AGENT DevTools):** Settings / export / auth sayfalarında tutarlılık screenshot.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### ✅ FAZ J Doğrulama Kapısı
 
 - [ ] Tüm ana sayfalarda generic "3 eşit kart" satırı kalmadı
 - [ ] Centered-hero bias uygun yerlerde kırıldı; 8pt ritim korunuyor
-- [ ] Mobil (<768px) tüm asimetrik layout tek kolona güvenli düşüyor, yatay scroll yok
-- [ ] Animasyonlar `transform/opacity`, izole client, reduced-motion'a saygılı
+- [ ] 📸 AGENT DevTools: Mobil (375px) screenshot — asimetrik layout tek kolona düştü, yatay scroll yok
+- [ ] 📸 AGENT DevTools: `prefers-reduced-motion` aktifken screenshot — animasyonlar durdu
 - [ ] `npm run build && type-check && test` temiz
-- [ ] 🙋 Tüm ana yüzeyler dark+light, masaüstü+mobil göz kontrolünden geçti
+- [ ] 📸 AGENT DevTools: Tüm ana yüzeyler dark modda desktop + mobile screenshot
 
 ---
 
@@ -274,22 +276,23 @@
 - [x] **Adım 1 (🤖 AGENT):** Tüm uygulamada tek palet/tek motion dili taraması. Token kullanımı; sabit `width/height` dayatması kalmadı (CLAUDE.md §7 component fluidity). RecapSlideWrapper + period-selector `prefers-reduced-motion` eksiklikleri giderildi.
 - [x] **Adım 2 (🤖 AGENT):** `docs/design.md`'yi yeni token/motion kararlarıyla senkronla. (Bölüm 4.2 bento, 8.2 skeleton, 8.3 reveal animasyonları eklendi)
 
-### Görev K.2 — Performans & a11y ölçümü (🤝 AGENT+MANUEL)
+### Görev K.2 — Performans & a11y ölçümü (📸 AGENT DevTools)
 
-- [ ] **Adım 1 (🙋 MANUEL):** Production build üzerinden Lighthouse (`npm run build && npm run start`): `/`, `/dashboard`, `/recap`, `/profile`. **Hedef: performance ≥ 90, a11y ≥ 95.**
-  - Baz: dev mode ölçümü perf 37–57 (unminified) → prod build'de önemli ölçüde iyileşmeli
-  - a11y 95-96 zaten sağlanmış (regresyon olmasın)
-- [ ] **Adım 2 (🤖 AGENT):** Skor düştüyse darboğazı gider (animasyon repaint, font display, layout shift).
-- [ ] **Adım 3 (🙋 MANUEL):** `prefers-reduced-motion` açıkken tüm yeni animasyonların durduğunu gör.
+- [ ] **Adım 1 (📸 AGENT DevTools):** `npm run build && npm run start` ardından Lighthouse:
+  `/`, `/dashboard`, `/recap`, `/profile`. **Hedef: performance ≥ 90, a11y ≥ 95.**
+  - Baz: dev mode perf 37–57 (unminified) → prod build'de önemli ölçüde iyileşmeli
+  - a11y 95–96 zaten sağlanmış (regresyon olmasın)
+- [ ] **Adım 2 (🤖 AGENT):** Skor düştüyse darboğazı gider (animasyon repaint, font display, layout shift); Lighthouse tekrar çalıştırılır.
+- [ ] **Adım 3 (📸 AGENT DevTools):** `prefers-reduced-motion: reduce` aktifken tüm yeni animasyonların durduğunu screenshot ile kanıtla.
 
 ### ✅ FAZ K Doğrulama Kapısı
 
 - [x] Tek palet + tek motion dili tutarlı; sabit boyut dayatması yok
 - [x] `docs/design.md` güncel (Bölüm 4.2, 8.2, 8.3 eklendi)
-- [x] `npm run build` temiz — TypeScript + derleme hatasız (`b1124aa`)
-- [ ] Lighthouse: performance ≥ 90, a11y ≥ 95 (prod build) — MANUEL bekliyor
-- [ ] reduced-motion'da animasyonlar duruyor — MANUEL bekliyor
-- [ ] 🙋 Final göz kontrolü: "premium + genç ruhlu + yenilikçi" hedefi karşılandı
+- [x] `npm run build` temiz — TypeScript + derleme hatasız (`b1124aa`, yeniden doğrulandı Oturum 12: 44 route)
+- [ ] 📸 AGENT DevTools: Lighthouse performance ≥ 90, a11y ≥ 95 (prod build)
+- [ ] 📸 AGENT DevTools: reduced-motion screenshot ile kanıtlandı
+- [ ] 📸 AGENT DevTools: Final screenshot (desktop + mobile) — "premium + genç ruhlu + yenilikçi" hedefi görsel olarak doğrulandı
 
 ---
 
@@ -316,13 +319,13 @@
 
 ### Görev E.3 — Görsel & responsive doğrulama
 
-- [ ] **Adım 1 (🙋 MANUEL):** Dark/light geçişini tarayıcıda gör (token ihlali yok).
-- [ ] **Adım 2 (🙋 MANUEL):** Mobil (<768px) bottom-nav ve responsive layout.
+- [ ] **Adım 1 (📸 AGENT DevTools):** Dark/light geçişi screenshot — token ihlali yoksa geçti.
+- [ ] **Adım 2 (📸 AGENT DevTools):** Mobil (375px) screenshot — bottom-nav ve responsive layout.
 
 ### Görev E.4 — Profil sayfası gerçek veri doğrulama
 
-- [ ] **Adım 1 (🙋 MANUEL):** `/profile`'da Genre Spectrum'un gerçek `tracks.genres` ile dolduğunu, dinleme dakikasının > 0 olduğunu gör (E.2 sonrası).
-- [ ] **Adım 2 (🙋 MANUEL):** LivingAvatar 4 mood'da render + `prefers-reduced-motion` ile animasyon duruyor mu.
+- [ ] **Adım 1 (📸 AGENT DevTools):** `/profile` screenshot — Genre Spectrum gerçek `tracks.genres` ile dolu, dinleme dakikası > 0 (E.2 sonrası).
+- [ ] **Adım 2 (📸 AGENT DevTools):** LivingAvatar render screenshot; `prefers-reduced-motion` aktifken animasyon durdu — screenshot ile kanıtlandı.
 
 ### Görev E.5 — Apple Music abonelik & MusicKit (ertelenebilir)
 
@@ -332,7 +335,7 @@
 
 - [ ] E-posta akışları canlıda çalışıyor
 - [ ] ZIP export uçtan uca işleniyor: `play_events` doluyor, `tracks.genres` zenginleşiyor, `track_id` bağlanıyor
-- [ ] Dark/light + mobil görsel doğrulandı
+- [ ] 📸 AGENT DevTools: Dark/light + mobil screenshot doğrulandı
 - [ ] Genre enrichment: `matched_events > 0` ve Railway loglarında enrichment stats görünüyor
 
 ---

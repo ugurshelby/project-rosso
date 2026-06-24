@@ -27,6 +27,20 @@
   gap: 0.875rem;
 }
 
+/* 2×2 alt kart grid: StreakGenre (tam genişlik) + TopArtist + Discovery */
+.bottomGrid {
+  display: grid;
+  /* StreakGenre kendi içinde zaten 2 sütun (streak + genre),
+     TopArtist ve Discovery yan yana */
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* StreakGenreCard kendi grid'i var, tam genişlik kaplasın */
+.bottomGrid > :first-child {
+  grid-column: 1 / -1;
+}
+
 /* Tablet — single column */
 @media (max-width: 1024px) {
   .grid {
@@ -34,8 +48,8 @@
   }
 
   .rightCol {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 0.875rem;
   }
 }
@@ -55,5 +69,13 @@
     display: flex;
     flex-direction: column;
     gap: 0.875rem;
+  }
+
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .bottomGrid > :first-child {
+    grid-column: 1;
   }
 }

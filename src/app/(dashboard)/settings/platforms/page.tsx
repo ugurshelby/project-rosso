@@ -44,9 +44,16 @@ async function getPlatformStatuses(userId: string) {
   ]
 }
 
-export default async function PlatformsPage() {
+interface PlatformsPageProps {
+  searchParams: Promise<{ connected?: string; error?: string }>
+}
+
+export default async function PlatformsPage({ searchParams }: PlatformsPageProps) {
   const user = await requireAuth()
-  const platforms = await getPlatformStatuses(user.id)
+  const [platforms, params] = await Promise.all([
+    getPlatformStatuses(user.id),
+    searchParams,
+  ])
 
   return (
     <>
@@ -54,7 +61,11 @@ export default async function PlatformsPage() {
         title="Platform Bağlantıları"
         subtitle="Spotify, Apple Music ve YouTube Music hesaplarını bağla"
       />
-      <PlatformConnectionsSection platforms={platforms} />
+      <PlatformConnectionsSection
+        platforms={platforms}
+        connectedPlatform={params.connected}
+        errorCode={params.error}
+      />
     </>
   )
 }

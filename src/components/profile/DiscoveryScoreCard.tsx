@@ -1,0 +1,78 @@
+'use client'
+
+import { useReducedMotion } from 'motion/react'
+import styles from './DiscoveryScoreCard.module.css'
+
+interface DiscoveryScoreCardProps {
+  score: number
+  genreCount: number
+}
+
+function getScoreLabel(score: number): string {
+  if (score >= 80) return 'Kaşif'
+  if (score >= 60) return 'Meraklı'
+  if (score >= 40) return 'Seçici'
+  if (score >= 20) return 'Sadık'
+  return 'Odaklı'
+}
+
+function getScoreColor(score: number): string {
+  if (score >= 80) return '#10B981'
+  if (score >= 60) return '#3B82F6'
+  if (score >= 40) return '#F59E0B'
+  return '#9333EA'
+}
+
+export function DiscoveryScoreCard({ score, genreCount }: DiscoveryScoreCardProps) {
+  const reduced = useReducedMotion()
+  const label = getScoreLabel(score)
+  const color = getScoreColor(score)
+  const circumference = 2 * Math.PI * 22
+  const dash = (score / 100) * circumference
+
+  return (
+    <div className={styles.card}>
+      <span className={styles.cardLabel}>Keşif Skoru</span>
+
+      <div className={styles.body}>
+        {/* Ring */}
+        <div className={styles.ringWrap} aria-hidden>
+          <svg viewBox="0 0 52 52" className={styles.ringSvg} aria-hidden>
+            {/* Track */}
+            <circle
+              cx="26" cy="26" r="22"
+              fill="none"
+              stroke="rgba(255,255,255,0.07)"
+              strokeWidth="3.5"
+            />
+            {/* Progress */}
+            <circle
+              cx="26" cy="26" r="22"
+              fill="none"
+              stroke={color}
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeDasharray={`${dash} ${circumference}`}
+              strokeDashoffset={circumference * 0.25}
+              style={{
+                filter: `drop-shadow(0 0 4px ${color}88)`,
+                transition: reduced ? 'none' : 'stroke-dasharray 1s cubic-bezier(0.16,1,0.3,1)',
+              }}
+            />
+          </svg>
+          <span className={styles.ringScore} style={{ color }}>
+            {score}
+          </span>
+        </div>
+
+        <div className={styles.info}>
+          <p className={styles.scoreLabel} style={{ color }}>{label}</p>
+          <p className={styles.genreCount}>
+            <span className={styles.genreNum}>{genreCount}</span>
+            <span className={styles.genreSub}>tür</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}

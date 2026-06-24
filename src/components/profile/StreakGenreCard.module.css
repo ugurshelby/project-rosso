@@ -4,44 +4,152 @@
   gap: 0.75rem;
 }
 
+/* ── Base card ── */
 .card {
+  position: relative;
   background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
   backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-lg, 12px);
-  padding: 1.125rem;
+  padding: 1.25rem 1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  overflow: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* ── Streak ── */
-.flameIcon {
-  color: var(--color-accent);
-  margin-bottom: 0.25rem;
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
+/* ── Streak kart: flame tonları glassmorphism ── */
+.streakCard {
+  background: linear-gradient(
+    160deg,
+    rgba(251, 191, 36, 0.13) 0%,
+    rgba(249, 115, 22, 0.10) 45%,
+    rgba(220, 38, 38, 0.08) 100%
+  );
+  border-color: rgba(251, 191, 36, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 191, 36, 0.14),
+    0 4px 20px rgba(249, 115, 22, 0.10);
+}
+
+.streakCard:hover {
+  background: linear-gradient(
+    160deg,
+    rgba(251, 191, 36, 0.20) 0%,
+    rgba(249, 115, 22, 0.16) 45%,
+    rgba(220, 38, 38, 0.12) 100%
+  );
+  border-color: rgba(251, 191, 36, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(251, 191, 36, 0.20),
+    0 8px 28px rgba(249, 115, 22, 0.20);
+  transform: translateY(-2px);
+}
+
+/* Alev glow zemini */
+.flameGlow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgba(249, 115, 22, 0.22) 0%,
+    rgba(220, 38, 38, 0.10) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: flameGlowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes flameGlowPulse {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.08); }
+}
+
+/* Animated flame SVG wrapper */
+.flameWrap {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 0.2rem;
+  animation: flameDance 1.8s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.flameStatic {
+  animation: none !important;
+}
+
+.flameSvg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 6px rgba(249, 115, 22, 0.55));
+}
+
+.flamePathOuter {
+  animation: flameShimmer 1.4s ease-in-out infinite;
+}
+
+.flamePathInner {
+  animation: flameShimmer 1.1s ease-in-out infinite reverse;
+}
+
+@keyframes flameDance {
+  0%, 100% { transform: scaleX(1) skewX(0deg); }
+  25%       { transform: scaleX(0.95) skewX(-2deg); }
+  75%       { transform: scaleX(1.04) skewX(2deg); }
+}
+
+@keyframes flameShimmer {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.82; }
+}
+
+/* ── Streak text ── */
 .streakValue {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 2.25rem;
   font-weight: 800;
-  color: var(--color-text-primary);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  background: linear-gradient(160deg, #FEF08A 0%, #FBBF24 40%, #F97316 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 1px 4px rgba(249, 115, 22, 0.35));
 }
 
 .streakLabel {
+  position: relative;
+  z-index: 1;
   font-size: 0.625rem;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--color-text-tertiary);
+  color: rgba(251, 191, 36, 0.7);
 }
 
-/* ── Genre ── */
+/* ── Genre card ── */
+.genreCard {
+  gap: 0.25rem;
+}
+
 .genreHeader {
   width: 100%;
   display: flex;
@@ -72,7 +180,7 @@
 }
 
 .topGenreName {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-primary);
 }
@@ -86,4 +194,13 @@
 .empty {
   font-size: 0.75rem;
   color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flameGlow,
+  .flameWrap,
+  .flamePathOuter,
+  .flamePathInner {
+    animation: none !important;
+  }
 }

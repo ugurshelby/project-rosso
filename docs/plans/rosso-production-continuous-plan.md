@@ -313,17 +313,17 @@
 
 **Amaç:** Yalnızca canlı ortam/3. parti gerektiren doğrulamaları kapatmak.
 
-### Görev E.0 — Platform OAuth bağlantı testi (🙋 MANUEL)
+### Görev E.0 — Platform OAuth bağlantı testi (🙋 MANUEL) — TAMAMLANDI (Oturum 16)
 
 > **Önkoşul:** Auth hardening tamamlandı (`3e302c2`). Manuel adımlar:
 > 1. Vercel → `NEXT_PUBLIC_APP_URL=https://project-rosso.vercel.app` eklendi mi?
 > 2. Spotify Dashboard → `https://project-rosso.vercel.app/api/spotify/callback` eklendi mi?
 > 3. Google Cloud Console → `https://project-rosso.vercel.app/api/yt-music/callback` eklendi mi?
 
-- [ ] **Adım 1 (🙋 MANUEL):** `/settings/platforms` sayfasına git → Spotify "Bağlan" tıkla → Spotify onay sayfası açılıyor mu?
-- [ ] **Adım 2 (🙋 MANUEL):** Spotify onayladıktan sonra `/settings/platforms?connected=spotify` yönlendirmesi + başarı banner görünüyor mu?
-- [ ] **Adım 3 (🙋 MANUEL):** YouTube Music "Bağlan" tıkla → Google hesap seçim sayfası → onay → `?connected=yt_music` başarı banner.
-- [ ] **Adım 4 (🤖 AGENT):** Supabase `platform_connections` tablosunda her iki platform için satır var + `is_active=true` doğrula.
+- [x] **Adım 1 (🙋 MANUEL):** `/settings/platforms` sayfasına git → Spotify "Bağlan" tıkla → Spotify onay sayfası açılıyor mu?
+- [x] **Adım 2 (🙋 MANUEL):** Spotify onayladıktan sonra `/settings/platforms?connected=spotify` yönlendirmesi + başarı banner görünüyor mu?
+- [x] **Adım 3 (🙋 MANUEL):** YouTube Music "Bağlan" tıkla → Google hesap seçim sayfası → onay → `?connected=yt_music` başarı banner.
+- [x] **Adım 4 (🤖 AGENT):** Supabase `platform_connections` tablosunda her iki platform için satır var + `is_active=true` doğrula.
 
 ### Görev E.1 — Auth e-posta akışları
 

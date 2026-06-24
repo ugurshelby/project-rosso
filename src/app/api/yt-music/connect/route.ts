@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 
 const YOUTUBE_SCOPES = 'https://www.googleapis.com/auth/youtube.readonly'
 
@@ -9,32 +10,28 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const clientId = process.env.YOUTUBE_CLIENT_ID
-  const redirectUri = process.env.YOUTUBE_REDIRECT_URI
-  if (!clientId || !redirectUri) {
+  if (!clientId) {
     return NextResponse.json({ error: 'YouTube credentials not configured' }, { status: 500 })
   }
 
+  const redirectUri = `${getAppOrigin()}/api/yt-music/callback`
   const state = crypto.randomUUID()
+
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: clientId,
     redirect_uri: redirectUri,
     scope: YOUTUBE_SCOPES,
     access_type: 'offline',
+    prompt: 'consent',
     state,
   })
 
   const res = NextResponse.redirect(
     `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
-    { status: 302 }
+    { status: 302 },
   )
-  res.cookies.set('yt_oauth_state', state, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 600,
-    path: '/api/yt-music',
-  })
+  res.cookies.set('yt_oauth_state', state, oauthCookieOptions('/'))
   return res
 }
 

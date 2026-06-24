@@ -13,7 +13,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-24 (Oturum 13)
+> **Son güncelleme:** 2026-06-24 (Oturum 15)
 
 ---
 
@@ -22,6 +22,7 @@
 
 | Faz                                | İçerik                                                                                                                                                      | Commit                          |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **Platform Auth Hardening**        | `platform-auth.ts` helper (getAppOrigin, oauthCookieOptions, refresh), Spotify+YT callback route'ları, token refresh + token-status endpoint'leri, settings UI banner | `3e302c2`              |
 | **FAZ A**                          | Spotify + YT Music OAuth connect route'ları, socket.io kaldırıldı, lint temizliği                                                                           | `547440e`, `d3a67dd`            |
 | **FAZ B**                          | Migration 0001–0014 canlı DB'de ✅, worker Railway'e deploy edildi, `/health` 200                                                                            | `8a126f4`                       |
 | **FAZ C**                          | Güvenlik header'ları doğrulandı (CSP/HSTS/X-Frame), Supabase advisor temizlendi (migration 0009+0010), Lighthouse a11y ≥ 95                                 | `be5df1b`, `79b8874`            |
@@ -36,6 +37,8 @@
 | **Profil sayfası yeniden tasarım** | Google AI Studio tasarımından birebir 2-sütun layout: ProfileHeader, PinnedPlaylist, TopTracksCard, LastPlayedCard, ListeningIntensityCard, StreakGenreCard | Oturum 6                        |
 | **Recap slide transition**         | PeriodSelector'da periyot değişince soldan-sağa AnimatePresence slide efekti (RecapSlideWrapper)                                                            | Oturum 6                        |
 | **Sidebar logo fix**               | "R Rosso" çift gösterimi düzeltildi: expanded'da sadece "ROSSO" logoWordmark                                                                                | Oturum 6                        |
+| **Sphere yeniden tasarım**         | LivingAvatar WebGL ShaderMaterial Perlin Noise vertex displacement; ProfileHeader editorial split layout (içerik sol / sphere sağ); Lo-fi Dawn fallback | `f4fd316`, `a820c56`            |
+| **Profil Hero + Sphere v2**        | Sphere: Simplex Noise + icosahedronGeometry + Blinn-Phong + Float; hero eyebrow kaldırıldı; badge hiyerarşisi glassmorphism; colour-palettes.md 15 palet; PinnedPlaylist "Türkçe Rock" | `9f8b7cc` |
 | **Genre enrichment**               | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP                                                                                 | `13e129b`                       |
 | **Smart dedup**                    | Tarih aralığı bazlı dedup, fingerprint pagination, timestamp normalizasyonu                                                                                 | `ba91ec4`, `3a4318b`, `371c26c` |
 | **Circuit-breaker**                | HTTP/2 ConnectionTerminated → SpotifyQuotaExhausted, FailedView UI                                                                                          | `bdedcbd`, `8b9bd72`            |
@@ -309,6 +312,18 @@
 
 **Amaç:** Yalnızca canlı ortam/3. parti gerektiren doğrulamaları kapatmak.
 
+### Görev E.0 — Platform OAuth bağlantı testi (🙋 MANUEL)
+
+> **Önkoşul:** Auth hardening tamamlandı (`3e302c2`). Manuel adımlar:
+> 1. Vercel → `NEXT_PUBLIC_APP_URL=https://project-rosso.vercel.app` eklendi mi?
+> 2. Spotify Dashboard → `https://project-rosso.vercel.app/api/spotify/callback` eklendi mi?
+> 3. Google Cloud Console → `https://project-rosso.vercel.app/api/yt-music/callback` eklendi mi?
+
+- [ ] **Adım 1 (🙋 MANUEL):** `/settings/platforms` sayfasına git → Spotify "Bağlan" tıkla → Spotify onay sayfası açılıyor mu?
+- [ ] **Adım 2 (🙋 MANUEL):** Spotify onayladıktan sonra `/settings/platforms?connected=spotify` yönlendirmesi + başarı banner görünüyor mu?
+- [ ] **Adım 3 (🙋 MANUEL):** YouTube Music "Bağlan" tıkla → Google hesap seçim sayfası → onay → `?connected=yt_music` başarı banner.
+- [ ] **Adım 4 (🤖 AGENT):** Supabase `platform_connections` tablosunda her iki platform için satır var + `is_active=true` doğrula.
+
 ### Görev E.1 — Auth e-posta akışları
 
 - [ ] **Adım 1 (🙋 MANUEL):** Supabase Dashboard → Authentication → Email/SMTP yapılandır. Site URL `http://localhost:3847` veya prod domain.
@@ -333,6 +348,7 @@
 
 - [ ] **Adım 1 (📸 AGENT DevTools):** `/profile` screenshot — Genre Spectrum gerçek `tracks.genres` ile dolu, dinleme dakikası > 0 (E.2 sonrası).
 - [ ] **Adım 2 (📸 AGENT DevTools):** LivingAvatar render screenshot; `prefers-reduced-motion` aktifken animasyon durdu — screenshot ile kanıtlandı.
+  - **Not (Oturum 15):** Sphere v2 aktif (`9f8b7cc`). `dominantGenre ?? 'Rock'` fallback profile/page.tsx'te var — gerçek veri gelince kaldırılacak.
 
 ### Görev E.5 — Apple Music abonelik & MusicKit (ertelenebilir)
 
@@ -340,6 +356,7 @@
 
 ### ✅ FAZ E Doğrulama Kapısı
 
+- [ ] Spotify + YouTube OAuth bağlantısı uçtan uca çalışıyor (dev + Vercel)
 - [ ] E-posta akışları canlıda çalışıyor
 - [ ] ZIP export uçtan uca işleniyor: `play_events` doluyor, `tracks.genres` zenginleşiyor, `track_id` bağlanıyor
 - [ ] 📸 AGENT DevTools: Dark/light + mobil screenshot doğrulandı

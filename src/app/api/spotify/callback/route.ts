@@ -18,8 +18,6 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const storedState = req.cookies.get('spotify_oauth_state')?.value
-  console.log('[spotify/callback] cookies:', req.cookies.getAll().map(c => c.name))
-  console.log('[spotify/callback] storedState:', storedState ? 'present' : 'missing', '| stateMatch:', storedState === state)
   if (!storedState || storedState !== state) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_state_mismatch`)
   }

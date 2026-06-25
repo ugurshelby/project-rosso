@@ -93,37 +93,503 @@ html.palette-v2 {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE V3 — Cherry Cola
-   Koyu kiraz zemin + vanilla vurgu
-   Matte Copper (#d5b594) jewel accent — badge, hairline, icon
+   PALETTE JAZZ — Deep Ocean → Coastal Sand
+   Navy Blue (#000080) → Stone Beige (#D1B28F)
    ═══════════════════════════════════════════════════════════════ */
-html.palette-v3 {
-  --color-accent:          #FAF0E6;   /* vanilla */
-  --color-accent-hover:    #F5E6D3;
-  --color-accent-subtle:   rgba(250, 240, 230, 0.15);
-  --color-accent-muted:    rgba(250, 240, 230, 0.10);
-  --color-accent-fg:       #3D0010;   /* koyu kırmızı metin vanilla zemin — WCAG AA */
-  --color-accent-copper:   #d5b594;   /* Matte Copper — badge, hairline border, icon accent */
+html.palette-jazz {
+  --color-accent:          #D1B28F;
+  --color-accent-hover:    #C4A07A;
+  --color-accent-subtle:   rgba(209, 178, 143, 0.18);
+  --color-accent-muted:    rgba(209, 178, 143, 0.10);
+  --color-accent-fg:       #000060;
 
-  --color-bg:              #1A0008;   /* koyu kiraz */
-  --color-bg-elevated:     #270010;
-  --color-bg-sunken:       #0F0005;
-  --color-border:          #5C2030;   /* sıcak rose-gray, saf kiraz yerine organik */
-  --color-border-strong:   #7A2840;   /* daha belirgin ama yine sıcak */
+  --color-bg:              #000833;
+  --color-bg-elevated:     #0a1040;
+  --color-bg-sunken:       #000520;
+  --color-border:          #1a2460;
+  --color-border-strong:   #2a3470;
 
-  --color-text-primary:    #FAF0E6;   /* vanilla */
-  --color-text-secondary:  #c4938b;   /* sıcak gül-kiraz, öncekinden daha organik */
-  --color-text-tertiary:   #8f706b;   /* warm rose-gray — Stitch outline tonundan */
-  --color-text-inverse:    #1A0008;
+  --color-text-primary:    #D1B28F;
+  --color-text-secondary:  #8B7A8A;
+  --color-text-tertiary:   #5D5186;
+  --color-text-inverse:    #000833;
 
-  --color-nav-bg:          #0F0005;
-  --color-nav-border:      #4A1828;   /* sıcak border, koyu nav için */
+  --color-nav-bg:          #000520;
+  --color-nav-border:      #1a2460;
+
+  --color-success:         #10B981;
+  --color-warning:         #D1B28F;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #8888B8;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE BLUES — Crimson Eclipse
+   Maroon (#800000) → Black (#000000)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-blues {
+  --color-accent:          #c4938b;
+  --color-accent-hover:    #b07870;
+  --color-accent-subtle:   rgba(196, 147, 139, 0.18);
+  --color-accent-muted:    rgba(196, 147, 139, 0.10);
+  --color-accent-fg:       #3D0000;
+
+  --color-bg:              #1a0000;
+  --color-bg-elevated:     #2a0000;
+  --color-bg-sunken:       #0d0000;
+  --color-border:          #550000;
+  --color-border-strong:   #6a0000;
+
+  --color-text-primary:    #f0d8d0;
+  --color-text-secondary:  #c4938b;
+  --color-text-tertiary:   #8f6060;
+  --color-text-inverse:    #1a0000;
+
+  --color-nav-bg:          #0d0000;
+  --color-nav-border:      #3a0000;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE METAL — Frozen Mist (Krom/Gümüş)
+   Light Blue (#ADD8E6) → White (#FFFFFF)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-metal {
+  --color-accent:          #C0E1F1;
+  --color-accent-hover:    #ADD8E6;
+  --color-accent-subtle:   rgba(192, 225, 241, 0.20);
+  --color-accent-muted:    rgba(192, 225, 241, 0.12);
+  --color-accent-fg:       #0a1520;
+
+  --color-bg:              #1a2a35;
+  --color-bg-elevated:     #22333f;
+  --color-bg-sunken:       #111f28;
+  --color-border:          #2c4050;
+  --color-border-strong:   #3a5060;
+
+  --color-text-primary:    #E5F3FC;
+  --color-text-secondary:  #ADD8E6;
+  --color-text-tertiary:   #7aaabb;
+  --color-text-inverse:    #1a2a35;
+
+  --color-nav-bg:          #111f28;
+  --color-nav-border:      #2c4050;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #60a5fa;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE FOLK — Earth & Stone
+   Brown (#A52A2A) → Stone Beige (#D1B28F)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-folk {
+  --color-accent:          #D1B28F;
+  --color-accent-hover:    #C4A07A;
+  --color-accent-subtle:   rgba(209, 178, 143, 0.18);
+  --color-accent-muted:    rgba(209, 178, 143, 0.10);
+  --color-accent-fg:       #3D1010;
+
+  --color-bg:              #2a0808;
+  --color-bg-elevated:     #381010;
+  --color-bg-sunken:       #1c0505;
+  --color-border:          #6a3020;
+  --color-border-strong:   #8a4030;
+
+  --color-text-primary:    #D1B28F;
+  --color-text-secondary:  #BF7662;
+  --color-text-tertiary:   #8a5040;
+  --color-text-inverse:    #2a0808;
+
+  --color-nav-bg:          #1c0505;
+  --color-nav-border:      #5a2818;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE ALTERNATIVE — Monochrome Shadow
+   Black (#000000) → Gray (#808080)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-alternative {
+  --color-accent:          #808080;
+  --color-accent-hover:    #969696;
+  --color-accent-subtle:   rgba(128, 128, 128, 0.18);
+  --color-accent-muted:    rgba(128, 128, 128, 0.10);
+  --color-accent-fg:       #000000;
+
+  --color-bg:              #000000;
+  --color-bg-elevated:     #0e0e0e;
+  --color-bg-sunken:       #000000;
+  --color-border:          #2a2a2a;
+  --color-border-strong:   #474747;
+
+  --color-text-primary:    #ffffff;
+  --color-text-secondary:  #808080;
+  --color-text-tertiary:   #555555;
+  --color-text-inverse:    #000000;
+
+  --color-nav-bg:          #000000;
+  --color-nav-border:      #1c1c1c;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE CLASSICAL — Minimal Espresso
+   White (#FFFFFF) → Chestnut Brown (#A52A2A)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-classical {
+  --color-accent:          #A52A2A;
+  --color-accent-hover:    #8a2020;
+  --color-accent-subtle:   rgba(165, 42, 42, 0.12);
+  --color-accent-muted:    rgba(165, 42, 42, 0.07);
+  --color-accent-fg:       #FFFFFF;
+
+  --color-bg:              #FAFAFA;
+  --color-bg-elevated:     #FFFFFF;
+  --color-bg-sunken:       #F0EDED;
+  --color-border:          #E0D0D0;
+  --color-border-strong:   #C8B0B0;
+
+  --color-text-primary:    #1a0808;
+  --color-text-secondary:  #6a3030;
+  --color-text-tertiary:   #9a6060;
+  --color-text-inverse:    #FFFFFF;
+
+  --color-nav-bg:          #F5F0F0;
+  --color-nav-border:      #DDD0D0;
 
   --color-success:         #16a34a;
   --color-warning:         #d97706;
-  --color-error:           #ff6b6b;
-  --color-error-hover:     #ff4444;
-  --color-info:            #60a5fa;
+  --color-error:           #dc2626;
+  --color-error-hover:     #b91c1c;
+  --color-info:            #2563eb;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE POP — Desert Rose
+   Pink (#FFC0CB) → Stone Beige (#D1B28F)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-pop {
+  --color-accent:          #FFC0CB;
+  --color-accent-hover:    #FFB0BC;
+  --color-accent-subtle:   rgba(255, 192, 203, 0.20);
+  --color-accent-muted:    rgba(255, 192, 203, 0.12);
+  --color-accent-fg:       #3D0020;
+
+  --color-bg:              #2a0a14;
+  --color-bg-elevated:     #38101c;
+  --color-bg-sunken:       #1c0609;
+  --color-border:          #6a2040;
+  --color-border-strong:   #8a3050;
+
+  --color-text-primary:    #FFC0CB;
+  --color-text-secondary:  #E66787;
+  --color-text-tertiary:   #a03060;
+  --color-text-inverse:    #2a0a14;
+
+  --color-nav-bg:          #1c0609;
+  --color-nav-border:      #5a1a30;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE LATIN — Sweet Cream
+   Cherry (#D2143A) → Vanilla (#F3E5AB)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-latin {
+  --color-accent:          #F3E5AB;
+  --color-accent-hover:    #EDD990;
+  --color-accent-subtle:   rgba(243, 229, 171, 0.20);
+  --color-accent-muted:    rgba(243, 229, 171, 0.12);
+  --color-accent-fg:       #5a0010;
+
+  --color-bg:              #6a0018;
+  --color-bg-elevated:     #800020;
+  --color-bg-sunken:       #4e0010;
+  --color-border:          #a03040;
+  --color-border-strong:   #c04050;
+
+  --color-text-primary:    #F3E5AB;
+  --color-text-secondary:  #ECB1BA;
+  --color-text-tertiary:   #c07080;
+  --color-text-inverse:    #6a0018;
+
+  --color-nav-bg:          #4e0010;
+  --color-nav-border:      #8a2030;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE HIP-HOP — Midnight Static
+   Near-Black (#0A0A0A) → Electric Indigo (#8888B8)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-hip-hop {
+  --color-accent:          #8888B8;
+  --color-accent-hover:    #9999CC;
+  --color-accent-subtle:   rgba(136, 136, 184, 0.18);
+  --color-accent-muted:    rgba(136, 136, 184, 0.10);
+  --color-accent-fg:       #0a0a14;
+
+  --color-bg:              #0A0A0A;
+  --color-bg-elevated:     #111118;
+  --color-bg-sunken:       #050508;
+  --color-border:          #202034;
+  --color-border-strong:   #303050;
+
+  --color-text-primary:    #d4d4e8;
+  --color-text-secondary:  #8888B8;
+  --color-text-tertiary:   #5C5C84;
+  --color-text-inverse:    #0A0A0A;
+
+  --color-nav-bg:          #050508;
+  --color-nav-border:      #181826;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #8888B8;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE ELECTRONIC — Neon Circuit
+   Deep Navy (#000814) → Electric Cyan (#00CCFF)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-electronic {
+  --color-accent:          #00CCFF;
+  --color-accent-hover:    #00AAEE;
+  --color-accent-subtle:   rgba(0, 204, 255, 0.18);
+  --color-accent-muted:    rgba(0, 204, 255, 0.10);
+  --color-accent-fg:       #000814;
+
+  --color-bg:              #000814;
+  --color-bg-elevated:     #001433;
+  --color-bg-sunken:       #000510;
+  --color-border:          #002C71;
+  --color-border-strong:   #0044AA;
+
+  --color-text-primary:    #b8f0ff;
+  --color-text-secondary:  #00AAEE;
+  --color-text-tertiary:   #0077DD;
+  --color-text-inverse:    #000814;
+
+  --color-nav-bg:          #000510;
+  --color-nav-border:      #001433;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #00CCFF;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE R&B — Velvet Dusk
+   Deep Plum (#1A0022) → Dusty Rose (#EAD2D2)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-rnb {
+  --color-accent:          #EAD2D2;
+  --color-accent-hover:    #D8BFBF;
+  --color-accent-subtle:   rgba(234, 210, 210, 0.18);
+  --color-accent-muted:    rgba(234, 210, 210, 0.10);
+  --color-accent-fg:       #1A0022;
+
+  --color-bg:              #1A0022;
+  --color-bg-elevated:     #2D0040;
+  --color-bg-sunken:       #0f0018;
+  --color-border:          #5A007A;
+  --color-border-strong:   #8A2A8A;
+
+  --color-text-primary:    #EAD2D2;
+  --color-text-secondary:  #BA7E7E;
+  --color-text-tertiary:   #8a5050;
+  --color-text-inverse:    #1A0022;
+
+  --color-nav-bg:          #0f0018;
+  --color-nav-border:      #40005E;
+
+  --color-success:         #10B981;
+  --color-warning:         #F59E0B;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #A25484;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE ARABESQUE — Anatolian Dusk
+   Deep Teal (#00111A) → Warm Saffron (#FFAA00)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-arabesque {
+  --color-accent:          #FFAA00;
+  --color-accent-hover:    #E09500;
+  --color-accent-subtle:   rgba(255, 170, 0, 0.18);
+  --color-accent-muted:    rgba(255, 170, 0, 0.10);
+  --color-accent-fg:       #00111A;
+
+  --color-bg:              #00111A;
+  --color-bg-elevated:     #002233;
+  --color-bg-sunken:       #000d12;
+  --color-border:          #004455;
+  --color-border-strong:   #336655;
+
+  --color-text-primary:    #ffe8b0;
+  --color-text-secondary:  #CC9922;
+  --color-text-tertiary:   #667744;
+  --color-text-inverse:    #00111A;
+
+  --color-nav-bg:          #000d12;
+  --color-nav-border:      #003344;
+
+  --color-success:         #10B981;
+  --color-warning:         #FFAA00;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
+
+  --color-spotify:         #1DB954;
+  --color-apple:           #FC3C44;
+  --color-yt-music:        #FF0000;
+
+  --background: var(--color-bg);
+  --foreground: var(--color-text-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PALETTE COUNTRY — Eclipse Glow
+   Dark Gray (#333333) → Amber (#FFBF00)
+   ═══════════════════════════════════════════════════════════════ */
+html.palette-country {
+  --color-accent:          #FFBF00;
+  --color-accent-hover:    #E0A800;
+  --color-accent-subtle:   rgba(255, 191, 0, 0.18);
+  --color-accent-muted:    rgba(255, 191, 0, 0.10);
+  --color-accent-fg:       #1a1000;
+
+  --color-bg:              #1a1a1a;
+  --color-bg-elevated:     #242424;
+  --color-bg-sunken:       #111111;
+  --color-border:          #4B462E;
+  --color-border-strong:   #7B6D25;
+
+  --color-text-primary:    #F4CF0F;
+  --color-text-secondary:  #C4A818;
+  --color-text-tertiary:   #8a7010;
+  --color-text-inverse:    #1a1a1a;
+
+  --color-nav-bg:          #111111;
+  --color-nav-border:      #333322;
+
+  --color-success:         #10B981;
+  --color-warning:         #FFBF00;
+  --color-error:           #EF4444;
+  --color-error-hover:     #DC2626;
+  --color-info:            #3B82F6;
 
   --color-spotify:         #1DB954;
   --color-apple:           #FC3C44;

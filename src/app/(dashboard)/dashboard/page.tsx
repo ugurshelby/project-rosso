@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Upload, Link2, BarChart2, Clock } from 'lucide-react'
+import { ArrowRight, Upload, Link2, BarChart2, Clock, Music2 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { getDashboardStats, getRecentActivity } from '@/lib/analytics/engine'
@@ -35,7 +35,7 @@ export default async function DashboardPage() {
 
   const [dashStats, recentPlays] = await Promise.all([
     getDashboardStats(user.id),
-    getRecentActivity(user.id, 3),
+    getRecentActivity(user.id, 4),
   ])
 
   const stats = [
@@ -76,12 +76,33 @@ export default async function DashboardPage() {
       {/* ── Stat bar — client count-up ── */}
       <StatBar stats={stats} />
 
+      {/* ── Son Çalınan kart ── */}
+      {recentPlays.length > 0 && (() => {
+        const last = recentPlays[0]
+        return (
+          <div className={styles.lastPlayedCard}>
+            <div className={styles.lastPlayedIcon} aria-hidden="true">
+              <Music2 size={18} strokeWidth={1.5} />
+            </div>
+            <div className={styles.lastPlayedBody}>
+              <span className={styles.lastPlayedEyebrow}>Son Çalınan</span>
+              <span className={styles.lastPlayedTrack}>{last.raw_track_name ?? '—'}</span>
+              <span className={styles.lastPlayedArtist}>{last.raw_artist_name ?? '—'}</span>
+            </div>
+            <span className={styles.lastPlayedTime}>
+              <Clock size={11} />
+              {formatRelativeTime(last.played_at)}
+            </span>
+          </div>
+        )
+      })()}
+
       {/* ── Recent activity strip ── */}
       <div className={styles.activityStrip}>
         <span className={styles.sectionLabel}>Son Aktivite</span>
-        {recentPlays.length > 0 ? (
+        {recentPlays.length > 1 ? (
           <div className={styles.recentList}>
-            {recentPlays.map((play, i) => (
+            {recentPlays.slice(1).map((play, i) => (
               <div key={i} className={styles.recentItem}>
                 <div className={styles.recentInfo}>
                   <span className={styles.recentTrack}>

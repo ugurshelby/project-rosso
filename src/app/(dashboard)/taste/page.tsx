@@ -247,9 +247,9 @@ export default async function TastePage() {
           </p>
         </div>
         <Link
-          href="/settings/export"
+          href="/data"
           className={styles.ctaButton}
-          aria-label="Export yükleme sayfasına git"
+          aria-label="Veri sayfasına git"
         >
           Export yükle
           <svg

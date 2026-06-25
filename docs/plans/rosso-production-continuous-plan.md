@@ -13,7 +13,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-24 (Oturum 16)
+> **Son güncelleme:** 2026-06-25 (Oturum 20)
 
 ---
 
@@ -46,11 +46,11 @@
 | **Unique index**                   | Migration 0014: `(user_id, played_at, spotify_track_uri)` unique, idempotent upsert                                                                         | `200bbe6`                       |
 
 
-**Mevcut DB durumu (2026-06-23):**
+**Mevcut DB durumu (2026-06-25 — Oturum 20 sonrası):**
 
-- `play_events`: ~16.781 unique event (Ara 2024 – May 2026)
-- `tracks`: boş — Spotify Dev Mode kotası günlük tükeniyor, enrichment bir kez tamamlanamadı
-- `play_events.track_id`: tümü NULL (tracks boş olduğu için backfill çalışmıyor)
+- `play_events`: 123.657 event (tüm zamanlar, Spotify ZIP)
+- `tracks`: 588 unique track — 536 enrich edildi (%91 Deezer+Last.fm), 52 başarısız (ISRC yok)
+- `play_events.track_id`: kısmen bağlı (backfill çalışıyor)
 
 ---
 
@@ -244,17 +244,23 @@
 - [x] **Adım 3 (📸 AGENT DevTools):** Dashboard zero-state + profil dolu-state screenshot alındı (Oturum 13) — desktop + mobile, LivingAvatar sphere, streak flame, dinleme yoğunluğu chart doğrulandı
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev J.3 — Recap & taste — veri-anlatı yüzeyleri (🤖 AGENT) — TAMAMLANDI (Oturum 8)
+### Görev J.3 — Recap & taste — veri-anlatı yüzeyleri (🤖 AGENT) — TAMAMLANDI (Oturum 8+20)
 
 - [x] **Adım 1 (🤖 AGENT):** `StaggerReveal.tsx` + `StaggerItem` izole client — `staggerChildren:0.07s`, spring `stiffness:300, damping:38`. Recap tüm bloğu sarıldı. Genre tile hover: amber border+tint+`translateY(-1px)`. Artist row hover: bg highlight.
+- [x] **Adım 1b (🤖 AGENT — Oturum 20):** Supabase 1000-satır limiti aşıldı — `engine.ts` (5 fonksiyon) + `identity.ts` (4 fonksiyon) `while(true)` + `.range()` pagination (PAGE_SIZE=10000). Yıllık/tüm zamanlar süre verileri düzeldi.
+- [x] **Adım 1c (🤖 AGENT — Oturum 20):** Recap: Dinleme Dağılımı → zirve saat insight kart; Platform Dağılımı → 1:1 kare (`aspect-ratio: 1/1`, 220px). `recap.module.css` güncellendi.
+- [x] **Adım 1d (🤖 AGENT — Oturum 20):** Taste: Kronotype → sinematik hero (radial glow, büyük tip, 24-bar strip). Tür Haritası → genre renkleri CSS var (`--genre-color`), glassmorphism tile grid. Sadık Sanatçılar → Yılın En İyileri (eraShift.years verisinden). Dönemsel Değişim → genre bazlı soldan-sağa gradient bant + glassmorphism timeline pill. `taste.module.css` büyük güncelleme.
 - [ ] **Adım 2 (🤖 AGENT):** Chart erişilebilir renk — mevcut recharts'ın tablo alternatifi eklenebilir (ertelendi, veri olmadan test edilemez).
-- [ ] **Adım 3 (📸 AGENT DevTools):** Gerçek veriyle (FAZ E ZIP testi sonrası) recap/taste screenshot; console'da hata yoksa anlatı akıcı kabul edilir.
+- [ ] **Adım 3 (📸 AGENT DevTools):** Gerçek veriyle recap/taste screenshot; console'da hata yoksa anlatı akıcı kabul edilir.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
-### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT) — TAMAMLANDI (Oturum 8+13)
+### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT) — TAMAMLANDI (Oturum 8+13+20)
 
 - [x] **Adım 1 (🤖 AGENT):** `status-page.module.css` — `.code` display font, `.cta` hover lift + inner-highlight + `:active scale(0.98)`. Settings sayfası Tailwind ile yazılmış ve mevcut halıyla uyumlu.
 - [x] **Adım 2 (🤖 AGENT):** `not-found.tsx` ve `error.tsx` graceful — mevcut tasarım yeterli, font güncellendi.
+- [x] **Adım 2b (🤖 AGENT — Oturum 20):** Settings sayfası bento grid layout (`settings.module.css`) — 2 kolon: Palet geniş kart, Profil+Gizlilik sağ kolon, Otomasyon+Veri link kartları alt satır.
+- [x] **Adım 2c (🤖 AGENT — Oturum 20):** PalettePicker sıkıcı liste → responsive `auto-fill` grid — her palet 56px gradient swatch kart, active checkmark overlay, accent glow.
+- [x] **Adım 2d (🤖 AGENT — Oturum 20):** Veri sayfası: PlatformConnectionsGrid (3 yan yana kart, brand renk, bağlantı durumu dot). Spotify export dropzone glassmorphism + `backdrop-filter: blur(12px)` + `::before` glow + spring-physics hover.
 - [x] **Adım 3 (📸 AGENT DevTools):** Login/auth sayfası screenshot alındı (Oturum 13) — split-screen vault design, amber CTA, tutarlı dil doğrulandı
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 

@@ -416,13 +416,27 @@ export function SpotifyExport() {
     }
   }, [liveJob])
 
-  // Signal 2 — XHR upload with real progress
-  const uploadWithProgress = useCallback((file: File): Promise<{ jobId: string }> => {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      const form = new FormData()
-      form.append('file', file)
+  // İki aşamalı upload: Vercel 4.5MB body limitini bypass etmek için
+  // browser ZIP'i Supabase Storage'a direkt yükler (signed URL üzerinden).
+  // Faz 1: /api/export/upload → jobId + signedUrl
+  // Faz 2: XHR ile ZIP → signedUrl (Vercel'den geçmez)
+  // Faz 3: /api/export/queue → worker'a mesaj
+  const uploadWithProgress = useCallback(async (file: File): Promise<{ jobId: string }> => {
+    // Faz 1 — job kaydı + signed URL al
+    const initRes = await fetch('/api/export/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: file.name, fileSize: file.size, fileType: file.type }),
+    })
+    if (!initRes.ok) {
+      const d = await initRes.json().catch(() => ({})) as { error?: string }
+      throw new Error(d.error ?? 'Yükleme başlatılamadı.')
+    }
+    const { jobId, signedUrl } = await initRes.json() as { jobId: string; signedUrl: string; path: string; token: string }
 
+    // Faz 2 — ZIP'i Storage'a direkt yükle (XHR ile progress takibi)
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
       let lastLoaded = 0
       let lastTime = Date.now()
 
@@ -439,22 +453,29 @@ export function SpotifyExport() {
       })
 
       xhr.addEventListener('load', () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try { resolve(JSON.parse(xhr.responseText)) }
-          catch { reject(new Error('Sunucu yanıtı okunamadı.')) }
-        } else {
-          try {
-            const d = JSON.parse(xhr.responseText)
-            reject(new Error(d.error ?? 'Yükleme başarısız — tekrar dene.'))
-          } catch { reject(new Error('Yükleme başarısız — tekrar dene.')) }
-        }
+        if (xhr.status >= 200 && xhr.status < 300) resolve()
+        else reject(new Error(`Storage yükleme hatası (${xhr.status}) — tekrar dene.`))
       })
       xhr.addEventListener('error', () => reject(new Error('Bağlantı kurulamadı — tekrar dene.')))
       xhr.addEventListener('abort', () => reject(new Error('Yükleme iptal edildi.')))
 
-      xhr.open('POST', '/api/export/upload')
-      xhr.send(form)
+      xhr.open('PUT', signedUrl)
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+      xhr.send(file)
     })
+
+    // Faz 3 — Worker kuyruğuna ekle
+    const queueRes = await fetch('/api/export/queue', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobId }),
+    })
+    if (!queueRes.ok) {
+      const d = await queueRes.json().catch(() => ({})) as { error?: string }
+      throw new Error(d.error ?? 'İşleme kuyruğa alınamadı.')
+    }
+
+    return { jobId }
   }, [])
 
   const handleFile = useCallback(async (file: File) => {

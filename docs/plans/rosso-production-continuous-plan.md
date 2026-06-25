@@ -615,6 +615,53 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 
 ---
 
+# FAZ P1 — Spotify Playlist Sync (🤖 AGENT + 🙋) — DETAYLANDIRILACAK
+
+> **Amaç:** Kullanıcının Spotify playlist'lerini DB'ye çek, UI'da göster ve yönetilir hale getir.
+> **Önkoşul:** Spotify token aktif, `/me/playlists` endpoint'i Dev Mode'da açık.
+> **Detaylandırma:** Müzakere edilecek — kapsam, DB şeması, sync frekansı, UI tasarımı.
+
+- [ ] Detaylandırma müzakeresi tamamlanacak
+- [ ] Backend: `/api/playlists/sync` route — Spotify'dan playlist listesi + track'leri çek, DB'ye yaz
+- [ ] DB: `playlists` + `playlist_tracks` tabloları mevcut, yeterli mi kontrol et
+- [ ] Periyodik sync stratejisi (manual tetik mi, otomatik cron mu?)
+- [ ] UI: Playlist sayfası (boş durum, liste, kart, track listesi)
+- [ ] UI: Taşı sayfası (`docs/design/playlist-tasi-feature.md` detayları)
+
+---
+
+# FAZ P2 — Spotify Real-Time Veri (🤖 AGENT + 🙋) — DETAYLANDIRILACAK
+
+> **Amaç:** Export'a gerek kalmadan Spotify'ın son 50 çalmayı `/me/player/recently-played`
+> endpoint'inden periyodik olarak çekip `play_events` tablosuna yazmak.
+> **Sonuç:** Kullanıcı ZIP yüklemeden sürekli güncellenen veri; recap her zaman taze.
+> **Detaylandırma:** Müzakere edilecek — polling frekansı, dedup stratejisi, worker vs cron.
+
+- [ ] Detaylandırma müzakeresi tamamlanacak
+- [ ] `/me/player/recently-played` endpoint'inin Dev Mode'da çalıştığını doğrula
+- [ ] Worker'a yeni job tipi: `spotify_recent_sync` (her X dakikada bir)
+- [ ] Dedup: mevcut `(user_id, played_at, spotify_track_uri)` unique index yeterli
+- [ ] `platform_connections.last_synced_at` alanı bu iş için kullanılacak
+- [ ] UI: Dashboard'da "son güncelleme" zamanı göster
+
+---
+
+# FAZ P3 — YT Music Dinleme Geçmişi (🤖 AGENT + 🙋) — DETAYLANDIRILACAK
+
+> **Amaç:** `ytmusicapi.get_history()` ile YT Music dinleme geçmişini çekip
+> `play_events` tablosuna yazmak. Sadece YT Music kullanan kullanıcıya da recap göstermek.
+> **Risk:** ytmusicapi resmi API değil; Google değişikliği kırabilir. Fail-safe zorunlu.
+> **Detaylandırma:** Müzakere edilecek — veri kalitesi, ISRC eksikliği, genre enrichment yolu.
+
+- [ ] Detaylandırma müzakeresi tamamlanacak
+- [ ] `get_history()` çıktısını incele: hangi alanlar var, ISRC var mı?
+- [ ] Worker'a yeni job tipi: `ytmusic_history_sync`
+- [ ] `play_events.source` = `'ytmusic_api'` olarak işaretle
+- [ ] Genre enrichment: ISRC yoksa Last.fm artist+title yolu (FAZ P3 ile entegre)
+- [ ] Hata durumunda sistem ayakta kalmalı (fail-safe, CLAUDE.md §4)
+
+---
+
 # FAZ F — Teknik Borç & Gelecek (İzlenir — kapsam dışı)
 
 Ürün canlıya çıktıktan sonra ele alınacak. Tetik koşulları belirtildi.

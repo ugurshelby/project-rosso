@@ -432,37 +432,24 @@ export function SpotifyExport() {
       const d = await initRes.json().catch(() => ({})) as { error?: string }
       throw new Error(d.error ?? 'Yükleme başlatılamadı.')
     }
-    const { jobId, signedUrl } = await initRes.json() as { jobId: string; signedUrl: string; path: string; token: string }
+    const { jobId, signedUrl, path, token } = await initRes.json() as { jobId: string; signedUrl: string; path: string; token: string }
 
-    // Faz 2 — ZIP'i Storage'a direkt yükle (XHR ile progress takibi)
-    await new Promise<void>((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      let lastLoaded = 0
-      let lastTime = Date.now()
-
-      xhr.upload.addEventListener('progress', (e) => {
-        if (!e.lengthComputable) return
-        const now = Date.now()
-        const dt = (now - lastTime) / 1000
-        if (dt > 0.2) {
-          setUploadSpeed((e.loaded - lastLoaded) / dt)
-          lastLoaded = e.loaded
-          lastTime = now
-        }
-        setUploadProgress(Math.round((e.loaded / e.total) * 100))
-      })
-
-      xhr.addEventListener('load', () => {
-        if (xhr.status >= 200 && xhr.status < 300) resolve()
-        else reject(new Error(`Storage yükleme hatası (${xhr.status}) — tekrar dene.`))
-      })
-      xhr.addEventListener('error', () => reject(new Error('Bağlantı kurulamadı — tekrar dene.')))
-      xhr.addEventListener('abort', () => reject(new Error('Yükleme iptal edildi.')))
-
-      xhr.open('PUT', signedUrl)
-      xhr.setRequestHeader('Content-Type', 'application/zip')
-      xhr.send(file)
-    })
+    // Faz 2 — ZIP'i Storage'a Supabase SDK ile yükle (signed token üzerinden)
+    // XHR yerine SDK: signed URL endpoint'inin doğru path formatını SDK biliyor.
+    // Progress: SDK upload sırasında simüle et (0→50 upload, 50→100 işleme hazırlığı).
+    const progressInterval = setInterval(() => {
+      setUploadProgress(prev => prev < 85 ? prev + 2 : prev)
+    }, 300)
+    try {
+      const supabase = createClient()
+      const { error: uploadError } = await supabase.storage
+        .from('spotify-exports')
+        .uploadToSignedUrl(path, token, file, { contentType: 'application/zip', upsert: true })
+      if (uploadError) throw new Error(`Storage yükleme hatası — ${uploadError.message}`)
+    } finally {
+      clearInterval(progressInterval)
+    }
+    setUploadProgress(95)
 
     // Faz 3 — Worker kuyruğuna ekle
     const queueRes = await fetch('/api/export/queue', {

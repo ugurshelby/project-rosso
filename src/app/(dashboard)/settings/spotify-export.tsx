@@ -388,8 +388,11 @@ export function SpotifyExport() {
       if (data) {
         setAllJobs(data as ExportJobState[])
         // Aktif (queued/processing) veya en son failed job'u izle
-        const active = (data as ExportJobState[]).find(
-          j => j.status === 'queued' || j.status === 'processing' || j.status === 'failed'
+        const jobs = data as ExportJobState[]
+        const hasCompleted = jobs.some(j => j.status === 'completed')
+        // Başarılı bir job varsa failed'ı aktif gösterme — geçmişe düş
+        const active = jobs.find(
+          j => j.status === 'queued' || j.status === 'processing' || (!hasCompleted && j.status === 'failed')
         )
         if (active) setActiveJobId(active.id)
       }

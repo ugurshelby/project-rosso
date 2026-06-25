@@ -284,8 +284,6 @@ def process_export(message: dict[str, Any]) -> None:
 
     import os as _os
     import httpx
-    from app.services.spotify_batch import get_tracks_by_ids
-    from app.services.spotify_lookup import upsert_track
     from app.matching.matcher import _spotify_id_from_uri
 
     stale_timeout_min = int(_os.environ.get("STALE_JOB_TIMEOUT_MIN", "15"))
@@ -362,17 +360,6 @@ def process_export(message: dict[str, Any]) -> None:
         total = len(rows)
         processed = matched = skipped = errors = 0
 
-        # tracks tablosu boşsa matching tamamen atla — boş tabloya 113k sorgu = EAGAIN.
-        # tracks dolmaya başlayınca (Spotify enrichment sonrası) otomatik devreye girer.
-        try:
-            _tracks_count_res = client.table("tracks").select("id", count="exact").limit(1).execute()
-            skip_matching = (_tracks_count_res.count or 0) == 0
-            if skip_matching:
-                logger.info("tracks tablosu boş — matching atlanıyor, track_id=None kalacak")
-        except Exception:  # noqa: BLE001
-            skip_matching = True
-            logger.warning("tracks count sorgusu başarısız — matching atlanıyor")
-
         # ZIP'te hiç yeni event yoksa: dedup tamamlandı olarak işaretle ve çık
         if total == 0:
             _cleanup_storage(client, settings.export_bucket, path)
@@ -398,20 +385,7 @@ def process_export(message: dict[str, Any]) -> None:
             # Yalnızca yerel katalog eşleştirmesi. tracks tablosu doluysa çalışır.
             # tracks boşken skip_matching=True → her row için track_id=None, sıfır DB sorgusu.
             for row in batch:
-                if skip_matching:
-                    row["track_id"] = None
-                else:
-                    result = match_track(
-                        {
-                            "spotify_track_uri": row.get("spotify_track_uri"),
-                            "raw_track_name": row.get("raw_track_name"),
-                            "raw_artist_name": row.get("raw_artist_name"),
-                        },
-                        repo,
-                    )
-                    row["track_id"] = result.track_id if result.track_id else None
-                    if result.track_id:
-                        matched += 1
+                row["track_id"] = None  # eşleştirme export sonrası DB içi SQL ile yapılır
                 if row.get("skipped"):
                     skipped += 1
 
@@ -476,68 +450,55 @@ def process_export(message: dict[str, Any]) -> None:
                     processed, total, matched, errors,
                 )
 
-        # ── Track metadata enrichment ─────────────────────────────────────────
-        # Adım 1: Spotify'dan ISRC + temel metadata çek (title, artists, duration_ms).
-        #   tracks tablosunu doldurmak için Spotify hâlâ primary kaynak çünkü
-        #   play_events'te spotify_track_uri var → ID zaten biliniyor, /search yok.
-        #   NOT: /tracks?ids= Dev Mode'da 403; tekil /tracks/{id} kullanılır.
-        #
-        # Adım 2: Genre enrichment — Deezer→MusicBrainz→Last.fm (Spotify kota bağımsız).
-        #   tracks.genres alanı bu adımda doldurulur. Spotify bu adımda kullanılmaz.
-        #
-        # Spotify başarısız/kota biterse: play_events yazıldı, track_id=NULL kalır;
-        # event silinmez (project rules §3). Sonraki ZIP yüklemesinde backfill devam eder.
-
-        if _spotify_enabled:
-            unique_ids: list[str] = []
-            seen: set[str] = set()
-            for r in rows:
-                sid = _spotify_id_from_uri(r.get("spotify_track_uri"))
-                if sid and sid not in seen:
-                    seen.add(sid)
-                    unique_ids.append(sid)
-
-            if unique_ids:
-                logger.info("Spotify: %d eşsiz track çekiliyor (tekil /tracks/{id})", len(unique_ids))
-                fetched = get_tracks_by_ids(
-                    unique_ids,
-                    settings.spotify_client_id,
-                    settings.spotify_client_secret,
-                    _http,
-                )
-                for meta in fetched.values():
-                    upsert_track(meta, client)
-
-                # Set-based backfill: play_events.track_id'leri yeni track'lere bağla
-                try:
-                    res = client.rpc(
-                        "backfill_play_events_track_ids", {"p_user_id": user_id}
-                    ).execute()
-                    backfilled = res.data if isinstance(res.data, int) else 0
-                    matched += backfilled or 0
-                    logger.info("Backfill: %s event track'e bağlandı", backfilled)
-                except Exception:  # noqa: BLE001
-                    logger.warning("Backfill RPC başarısız (job=%s)", job_id)
-        else:
-            logger.info("Spotify devre dışı — track metadata atlandı, genre enrichment yine çalışır")
-
-        # ── Genre enrichment: Deezer primary, MusicBrainz + Last.fm fallback ───
-        # Spotify kotasından bağımsız çalışır. tracks tablosundaki ISRC'li ama
-        # genre'siz kayıtları zenginleştirir. API key yok = Deezer tek katman.
+        # ── Adım 1: ZIP URI'lerinden tracks kataloğu oluştur (DB içi, API yok) ──
+        # play_events'teki tüm benzersiz spotify_track_uri'leri tracks tablosuna ekle.
+        # title + artists raw veriden gelir; ISRC NULL (metadata_loop'ta Spotify API ile doldurulur).
+        # Bu adım anında tamamlanır (~saniyeler) — kullanıcı istatistikleri hemen görebilir.
         try:
-            from app.services.deezer_enrichment import run_genre_enrichment_batch
-            genre_stats = run_genre_enrichment_batch(
-                client,
-                _http,
-                lastfm_api_key=settings.lastfm_api_key,
-                batch_limit=500,
-            )
+            insert_res = client.rpc(
+                "insert_tracks_from_play_events", {"p_user_id": user_id}
+            ).execute()
+            tracks_inserted = insert_res.data if isinstance(insert_res.data, int) else 0
+            logger.info("tracks kataloğu: %d yeni track eklendi (job=%s)", tracks_inserted, job_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("tracks insert RPC başarısız — fallback SQL deneniyor (job=%s)", job_id)
+            try:
+                # RPC yoksa doğrudan SQL
+                client.postgrest.session.execute(  # type: ignore[attr-defined]
+                    """
+                    INSERT INTO tracks (spotify_id, title, artists)
+                    SELECT DISTINCT ON (SPLIT_PART(spotify_track_uri, ':', 3))
+                        SPLIT_PART(spotify_track_uri, ':', 3),
+                        raw_track_name,
+                        ARRAY[raw_artist_name]
+                    FROM play_events
+                    WHERE user_id = %s
+                      AND content_type = 'music'
+                      AND spotify_track_uri IS NOT NULL
+                      AND raw_track_name IS NOT NULL
+                    ORDER BY SPLIT_PART(spotify_track_uri, ':', 3), played_at DESC
+                    ON CONFLICT (spotify_id) DO NOTHING
+                    """,
+                    (user_id,),
+                )
+            except Exception:
+                logger.warning("tracks insert fallback da başarısız (job=%s) — devam", job_id)
+
+        # ── Adım 2: play_events.track_id eşleştirme (DB içi, API yok) ──────────
+        # spotify_track_uri → tracks.spotify_id üzerinden track_id bağla.
+        # Tek SQL UPDATE, saniyeler içinde tamamlanır.
+        try:
+            match_res = client.rpc(
+                "match_play_events_to_tracks", {"p_user_id": user_id}
+            ).execute()
+            newly_matched = match_res.data if isinstance(match_res.data, int) else 0
+            matched = newly_matched
             logger.info(
-                "Genre enrichment: %d işlendi, %d zenginleşti, %d başarısız",
-                genre_stats["processed"], genre_stats["enriched"], genre_stats["failed"],
+                "play_events eşleştirme: %d event track'e bağlandı (job=%s)",
+                newly_matched, job_id,
             )
         except Exception:  # noqa: BLE001
-            logger.warning("Genre enrichment başarısız — işleme devam ediyor (job=%s)", job_id)
+            logger.warning("play_events eşleştirme RPC başarısız (job=%s) — devam", job_id)
 
         # İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)
         _cleanup_storage(client, settings.export_bucket, path)
@@ -558,11 +519,19 @@ def process_export(message: dict[str, Any]) -> None:
             job_id, total_in_zip, processed, skipped_old,
         )
 
-        # Export tamamlandı → metadata enrichment kuyruğuna tetikleme mesajı bırak
+        # Export tamamlandı → arka plan pipeline'ı başlat:
+        # 1. ISRC backfill: Spotify API'den ISRC + metadata çek (arka planda ~20dk)
+        # 2. Genre enrichment: Deezer→Last.fm zinciri (arka planda ~40dk)
+        # İkisi sıralı: isrc_backfill kendi içinde genre'yi de tetikler.
         try:
             from app.queue import send_metadata_message
-            send_metadata_message({"trigger": "export_complete", "job_id": job_id})
-            logger.info("Metadata enrichment kuyruğa alındı (job=%s)", job_id)
+            send_metadata_message({
+                "action": "isrc_backfill",
+                "trigger": "export_complete",
+                "job_id": job_id,
+                "user_id": user_id,
+            })
+            logger.info("ISRC backfill + genre enrichment kuyruğa alındı (job=%s)", job_id)
         except Exception:  # noqa: BLE001
             logger.warning("Metadata enrichment kuyruğa alınamadı (devam ediliyor)")
 

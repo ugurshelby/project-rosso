@@ -367,6 +367,34 @@
 
 ---
 
+# FAZ E.2b — Track Backfill (Mevcut ZIP için) (🤖 AGENT)
+
+> **Bağlam:** 2026-06-25'te yüklenen ZIP'te 123.715 event işlendi. Export sırasında
+> `tracks` tablosu boştu → `skip_matching=True` → tüm `play_events.track_id = NULL`.
+> Sonradan 588 track eklendi ama eşleştirme yapılmadı. Bu faz eksik 3 katmanı tamamlar:
+> (1) ZIP URI'lerinden tracks kataloğu, (2) play_events eşleştirme, (3) ISRC+genre backfill.
+
+### Görev E.2b.1 — ZIP URI'lerinden tracks kataloğu oluştur (🤖 AGENT)
+
+- [ ] **Adım 1:** `play_events`'teki tüm benzersiz `spotify_track_uri`'leri çek, `tracks`'te olmayan 10.6k URI'yi belirle
+- [ ] **Adım 2:** Bu URI'lerden `tracks` satırı oluştur (`spotify_id`, `title`=raw_track_name, `artists`=raw_artist_name) — Spotify API yok, tamamen DB
+- [ ] **Adım 3:** Süre ve hata ölçümü, doğrulama
+
+### Görev E.2b.2 — play_events → tracks eşleştirme (🤖 AGENT)
+
+- [ ] **Adım 1:** `spotify_track_uri` üzerinden `UPDATE play_events SET track_id = ...` — tamamen DB içi
+- [ ] **Adım 2:** Eşleşme oranı doğrula (`with_track / total_events`)
+
+### Görev E.2b.3 — Spotify API ISRC backfill (🤖 AGENT, arka plan)
+
+- [ ] **Adım 1:** Worker'a `isrc_backfill` job tipi ekle — `tracks WHERE isrc IS NULL` için `/tracks/{id}` tekil çağrı, 10 req/s
+- [ ] **Adım 2:** ISRC gelince Deezer genre zinciri otomatik tetiklenir
+- [ ] **Adım 3:** İlerleme izleme (her 100 track'te log)
+
+---
+
+---
+
 # FAZ G (devam) — Worker Sağlamlaştırma
 
 ### Görev G.2 Adım 5 — tracks validation (🤝 AGENT+MANUEL)

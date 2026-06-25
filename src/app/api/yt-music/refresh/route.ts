@@ -36,12 +36,18 @@ export async function POST(_req: NextRequest): Promise<NextResponse> {
 
   const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString()
 
+  // Google genellikle yeni refresh_token döndürmez — döndürürse güncelle, yoksa eskiyi koru
+  const updatePayload: Record<string, string> = {
+    access_token: tokens.access_token,
+    token_expires: expiresAt,
+  }
+  if (tokens.refresh_token) {
+    updatePayload.refresh_token = tokens.refresh_token
+  }
+
   const { error: updateError } = await supabase
     .from('platform_connections')
-    .update({
-      access_token: tokens.access_token,
-      token_expires: expiresAt,
-    })
+    .update(updatePayload)
     .eq('user_id', user.id)
     .eq('platform', 'yt_music')
 

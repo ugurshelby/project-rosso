@@ -28,10 +28,12 @@ export function oauthCookieOptions(path: string): Partial<ResponseCookie> {
   }
 }
 
-/** Spotify access token'ı refresh token ile yeniler. Hata → null döner. */
+/** Spotify access token'ı refresh token ile yeniler. Hata → null döner.
+ *  Spotify bazen yeni refresh_token döndürmez — döndürürse sakla, yoksa eskiyi koru.
+ */
 export async function refreshSpotifyToken(
   refreshToken: string,
-): Promise<{ access_token: string; expires_in: number } | null> {
+): Promise<{ access_token: string; expires_in: number; refresh_token?: string } | null> {
   const clientId = process.env.SPOTIFY_CLIENT_ID
   const clientSecret = process.env.SPOTIFY_CLIENT_SECRET
   if (!clientId || !clientSecret) return null
@@ -49,17 +51,23 @@ export async function refreshSpotifyToken(
       }),
     })
     if (!res.ok) return null
-    const data = (await res.json()) as { access_token: string; expires_in: number }
-    return { access_token: data.access_token, expires_in: data.expires_in }
+    const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }
+    return {
+      access_token: data.access_token,
+      expires_in: data.expires_in,
+      ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}),
+    }
   } catch {
     return null
   }
 }
 
-/** Google/YT Music access token'ı refresh token ile yeniler. Hata → null döner. */
+/** Google/YT Music access token'ı refresh token ile yeniler. Hata → null döner.
+ *  Google genellikle yeni refresh_token döndürmez — döndürürse sakla, yoksa eskiyi koru.
+ */
 export async function refreshYouTubeToken(
   refreshToken: string,
-): Promise<{ access_token: string; expires_in: number } | null> {
+): Promise<{ access_token: string; expires_in: number; refresh_token?: string } | null> {
   const clientId = process.env.YOUTUBE_CLIENT_ID
   const clientSecret = process.env.YOUTUBE_CLIENT_SECRET
   if (!clientId || !clientSecret) return null
@@ -76,8 +84,12 @@ export async function refreshYouTubeToken(
       }),
     })
     if (!res.ok) return null
-    const data = (await res.json()) as { access_token: string; expires_in: number }
-    return { access_token: data.access_token, expires_in: data.expires_in }
+    const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }
+    return {
+      access_token: data.access_token,
+      expires_in: data.expires_in,
+      ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}),
+    }
   } catch {
     return null
   }

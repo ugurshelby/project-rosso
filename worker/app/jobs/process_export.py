@@ -285,6 +285,7 @@ def process_export(message: dict[str, Any]) -> None:
     import os as _os
     import httpx
     from app.matching.matcher import _spotify_id_from_uri
+    from app.services.pipeline import tracked_step, step_start, step_complete, step_fail
 
     stale_timeout_min = int(_os.environ.get("STALE_JOB_TIMEOUT_MIN", "15"))
 
@@ -295,9 +296,11 @@ def process_export(message: dict[str, Any]) -> None:
     # ─────────────────────────────────────────────────────────────────────────
 
     logger.info("Export işleniyor: job=%s", job_id)
-    client.table("export_jobs").update(
-        {"status": "processing", "started_at": datetime.now(timezone.utc).isoformat()}
-    ).eq("id", job_id).execute()
+    client.table("export_jobs").update({
+        "status": "processing",
+        "pipeline_step": "parsing",
+        "started_at": datetime.now(timezone.utc).isoformat(),
+    }).eq("id", job_id).execute()
 
     # HTTP client try dışında tanımla → finally'de her zaman erişilebilir (G.3)
     _http = httpx.Client(
@@ -359,6 +362,8 @@ def process_export(message: dict[str, Any]) -> None:
 
         total = len(rows)
         processed = matched = skipped = errors = 0
+
+        _parse_started = step_start(client, job_id, user_id, "parsing")
 
         # ZIP'te hiç yeni event yoksa: dedup tamamlandı olarak işaretle ve çık
         if total == 0:
@@ -450,54 +455,39 @@ def process_export(message: dict[str, Any]) -> None:
                     processed, total, matched, errors,
                 )
 
-        # ── Adım 1: ZIP URI'lerinden tracks kataloğu oluştur (DB içi, API yok) ──
-        # play_events'teki tüm benzersiz spotify_track_uri'leri tracks tablosuna ekle.
-        # title + artists raw veriden gelir; ISRC NULL (metadata_loop'ta Spotify API ile doldurulur).
-        # Bu adım anında tamamlanır (~saniyeler) — kullanıcı istatistikleri hemen görebilir.
+        step_complete(client, job_id, user_id, "parsing", _parse_started, {
+            "total_in_zip": total_in_zip,
+            "new_events": processed,
+            "skipped": skipped + skipped_old,
+            "errors": errors,
+        })
+
+        # ── Adım 1: tracks kataloğu (DB içi, API yok) ───────────────────────────
+        _t1 = step_start(client, job_id, user_id, "inserting_tracks")
+        tracks_inserted = 0
         try:
             insert_res = client.rpc(
                 "insert_tracks_from_play_events", {"p_user_id": user_id}
             ).execute()
             tracks_inserted = insert_res.data if isinstance(insert_res.data, int) else 0
-            logger.info("tracks kataloğu: %d yeni track eklendi (job=%s)", tracks_inserted, job_id)
-        except Exception:  # noqa: BLE001
-            logger.warning("tracks insert RPC başarısız — fallback SQL deneniyor (job=%s)", job_id)
-            try:
-                # RPC yoksa doğrudan SQL
-                client.postgrest.session.execute(  # type: ignore[attr-defined]
-                    """
-                    INSERT INTO tracks (spotify_id, title, artists)
-                    SELECT DISTINCT ON (SPLIT_PART(spotify_track_uri, ':', 3))
-                        SPLIT_PART(spotify_track_uri, ':', 3),
-                        raw_track_name,
-                        ARRAY[raw_artist_name]
-                    FROM play_events
-                    WHERE user_id = %s
-                      AND content_type = 'music'
-                      AND spotify_track_uri IS NOT NULL
-                      AND raw_track_name IS NOT NULL
-                    ORDER BY SPLIT_PART(spotify_track_uri, ':', 3), played_at DESC
-                    ON CONFLICT (spotify_id) DO NOTHING
-                    """,
-                    (user_id,),
-                )
-            except Exception:
-                logger.warning("tracks insert fallback da başarısız (job=%s) — devam", job_id)
+            step_complete(client, job_id, user_id, "inserting_tracks", _t1,
+                          {"inserted": tracks_inserted})
+        except Exception as _exc:  # noqa: BLE001
+            step_fail(client, job_id, user_id, "inserting_tracks", _t1, str(_exc))
+            logger.warning("tracks insert RPC başarısız (job=%s) — devam", job_id)
 
-        # ── Adım 2: play_events.track_id eşleştirme (DB içi, API yok) ──────────
-        # spotify_track_uri → tracks.spotify_id üzerinden track_id bağla.
-        # Tek SQL UPDATE, saniyeler içinde tamamlanır.
+        # ── Adım 2: play_events eşleştirme (DB içi, API yok) ────────────────────
+        _t2 = step_start(client, job_id, user_id, "matching_events")
         try:
             match_res = client.rpc(
                 "match_play_events_to_tracks", {"p_user_id": user_id}
             ).execute()
             newly_matched = match_res.data if isinstance(match_res.data, int) else 0
             matched = newly_matched
-            logger.info(
-                "play_events eşleştirme: %d event track'e bağlandı (job=%s)",
-                newly_matched, job_id,
-            )
-        except Exception:  # noqa: BLE001
+            step_complete(client, job_id, user_id, "matching_events", _t2,
+                          {"matched": newly_matched})
+        except Exception as _exc:  # noqa: BLE001
+            step_fail(client, job_id, user_id, "matching_events", _t2, str(_exc))
             logger.warning("play_events eşleştirme RPC başarısız (job=%s) — devam", job_id)
 
         # İşlenen ZIP'i Storage'dan sil (ham kişisel veri tutulmaz)
@@ -505,9 +495,10 @@ def process_export(message: dict[str, Any]) -> None:
 
         _final_update: dict[str, Any] = {
             "status": "completed",
+            "pipeline_step": "completed",
             "completed_at": datetime.now(timezone.utc).isoformat(),
             "total_events": total_in_zip,
-            "matched_events": matched,  # batch backfill sonrası nihai eşleşme sayısı
+            "matched_events": matched,
             "skipped_events": skipped + skipped_old,
         }
         if _period_start:
@@ -519,10 +510,7 @@ def process_export(message: dict[str, Any]) -> None:
             job_id, total_in_zip, processed, skipped_old,
         )
 
-        # Export tamamlandı → arka plan pipeline'ı başlat:
-        # 1. ISRC backfill: Spotify API'den ISRC + metadata çek (arka planda ~20dk)
-        # 2. Genre enrichment: Deezer→Last.fm zinciri (arka planda ~40dk)
-        # İkisi sıralı: isrc_backfill kendi içinde genre'yi de tetikler.
+        # ── Adım 3: arka plan pipeline başlat (isrc_backfill → genre_enrichment) ─
         try:
             from app.queue import send_metadata_message
             send_metadata_message({
@@ -531,6 +519,10 @@ def process_export(message: dict[str, Any]) -> None:
                 "job_id": job_id,
                 "user_id": user_id,
             })
+            # pipeline_step'i isrc_backfill'e güncelle (arka plan başladı sinyali)
+            client.table("export_jobs").update(
+                {"pipeline_step": "isrc_backfill"}
+            ).eq("id", job_id).execute()
             logger.info("ISRC backfill + genre enrichment kuyruğa alındı (job=%s)", job_id)
         except Exception:  # noqa: BLE001
             logger.warning("Metadata enrichment kuyruğa alınamadı (devam ediliyor)")

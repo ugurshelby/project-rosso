@@ -29,6 +29,8 @@ def run_isrc_backfill(
     spotify_client_secret: str,
     lastfm_api_key: str | None = None,
     batch_limit: int = 500,
+    job_id: str | None = None,
+    user_id: str | None = None,
 ) -> dict[str, int]:
     """ISRC eksik track'leri Spotify'dan tamamla, ardından genre enrichment başlat.
 
@@ -37,6 +39,7 @@ def run_isrc_backfill(
     from app.services.spotify_batch import get_tracks_by_ids
     from app.services.spotify_lookup import upsert_track
     from app.services.deezer_enrichment import run_genre_enrichment_batch
+    from app.services.pipeline import step_start, step_complete, step_fail
 
     # ISRC'siz ama spotify_id'si olan track'leri çek
     try:
@@ -58,6 +61,7 @@ def run_isrc_backfill(
         return {"processed": 0, "updated": 0, "failed": 0, "quota_exhausted": False}
 
     logger.info("ISRC backfill başlıyor: %d track", len(pending))
+    _t_isrc = step_start(client, job_id, user_id, "isrc_backfill") if job_id and user_id else None
 
     spotify_ids = [t["spotify_id"] for t in pending]
     processed = updated = failed = 0
@@ -104,17 +108,32 @@ def run_isrc_backfill(
         processed, updated, failed, quota_exhausted,
     )
 
-    # ISRC'ler dolunca genre enrichment başlat (sadece yeni doldurulanlar için)
+    if _t_isrc:
+        step_complete(client, job_id, user_id, "isrc_backfill", _t_isrc,  # type: ignore[arg-type]
+                      {"processed": processed, "updated": updated, "failed": failed})
+
+    # ISRC'ler dolunca genre enrichment başlat
     if updated > 0:
+        _t_genre = step_start(client, job_id, user_id, "genre_enrichment") if job_id and user_id else None
         try:
             genre_stats = run_genre_enrichment_batch(
                 client, http,
                 lastfm_api_key=lastfm_api_key,
-                batch_limit=updated + 50,  # yeni ISRC'liler + biraz tampon
+                batch_limit=updated + 50,
             )
             logger.info("ISRC→genre enrichment sonucu: %s", genre_stats)
-        except Exception:
+            if _t_genre:
+                step_complete(client, job_id, user_id, "genre_enrichment", _t_genre,  # type: ignore[arg-type]
+                              genre_stats)
+                # Tüm pipeline bitti — enrichment_done
+                if job_id:
+                    client.table("export_jobs").update(
+                        {"pipeline_step": "enrichment_done"}
+                    ).eq("id", job_id).execute()
+        except Exception as _exc:
             logger.warning("ISRC backfill sonrası genre enrichment başarısız (devam ediliyor)")
+            if _t_genre:
+                step_fail(client, job_id, user_id, "genre_enrichment", _t_genre, str(_exc))  # type: ignore[arg-type]
 
     return {
         "processed": processed,

@@ -185,22 +185,29 @@ async def _metadata_loop() -> None:
             logger.info("Metadata enrichment işi başlıyor: msg_id=%s", msg["msg_id"])
             try:
                 from app.config import get_settings
-                from app.services.apple_jwt import generate_developer_token
-                from app.jobs.metadata_enrichment import run_metadata_enrichment
 
                 settings = get_settings()
-                if not settings.apple_private_key:
-                    logger.warning("Apple private key yapılandırılmamış — metadata enrichment atlandı")
-                    await asyncio.to_thread(delete_metadata_message, msg["msg_id"])
-                    continue
 
-                token = generate_developer_token(
-                    settings.apple_team_id,
-                    settings.apple_key_id,
-                    settings.apple_private_key,
-                )
-                result = await asyncio.to_thread(run_metadata_enrichment, developer_token=token)
-                logger.info("Metadata enrichment sonucu: %s", result)
+                # Genre enrichment: Deezer→MusicBrainz→Last.fm (Apple kaldırıldı).
+                # tracks tablosundaki genres=NULL & ISRC'li kayıtları zenginleştirir.
+                import httpx
+                from app.db import get_client
+                from app.services.deezer_enrichment import run_genre_enrichment_batch
+
+                def _run_deezer() -> dict[str, int]:
+                    client = get_client()
+                    with httpx.Client(
+                        limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+                        timeout=httpx.Timeout(10.0),
+                    ) as http:
+                        return run_genre_enrichment_batch(
+                            client, http,
+                            lastfm_api_key=settings.lastfm_api_key,
+                            batch_limit=1000,
+                        )
+
+                result = await asyncio.to_thread(_run_deezer)
+                logger.info("Deezer genre enrichment sonucu: %s", result)
             except Exception:
                 logger.exception("Metadata enrichment hatası; döngü devam ediyor")
             finally:

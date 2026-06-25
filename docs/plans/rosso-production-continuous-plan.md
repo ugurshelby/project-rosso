@@ -662,6 +662,54 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 
 ---
 
+# FAZ UI-1 — Kapsamlı UI Güncellemeleri (🤖 AGENT) — 2026-06-25
+
+> **Amaç:** Kullanıcı geri bildirimlerine dayalı kapsamlı UI iyileştirmeleri: navigasyon yeniden yapılanması,
+> dashboard gerçek veri, recap düzeltmeleri, profil fotoğrafı, ayarlar temizliği, playlist/taşı sayfaları.
+
+### Görev UI-1.1 — Navigasyon yeniden yapılanması (🤖 AGENT)
+- [ ] `nav-config.ts`: Taste eklendi, Veri sayfası eklendi
+- [ ] `/data` yeni sayfası: export + platform bağlantıları birlikte (settings'ten taşındı)
+- [ ] `settings/page.tsx`: export ve platform bağlantıları section'ları kaldırıldı
+
+### Görev UI-1.2 — Dashboard gerçek istatistikler (🤖 AGENT)
+- [ ] `/api/dashboard/stats` route: unique tracks, unique artists, favori genre, toplam dinleme dakikası
+- [ ] `dashboard/page.tsx`: 4 gerçek stat kartı, son 3 şarkı, quick start alta taşındı
+- [ ] `StatBar.tsx`: yeni stat yapısına uyarlandı
+
+### Görev UI-1.3 — Recap düzeltmeleri (🤖 AGENT)
+- [ ] Period selector: "Aylık" / "Yıllık" seçilince "Mayıs 2026" formatında tarih göster
+- [ ] Platform Dağılımı: küçük kart, sadece pie chart + platform renkleri (legend içeride)
+- [ ] Müzikal Kimlik: hero text + CTA button olan tam genişlik kart
+
+### Görev UI-1.4 — Profil fotoğrafı (🤖 AGENT)
+- [ ] Supabase Storage bucket: profil fotoğrafları için
+- [ ] Profil sayfası: hover edit button, fotoğraf yükleme
+- [ ] Sidebar: avatar'da gerçek fotoğraf (varsa)
+
+### Görev UI-1.5 — Ayarlar temizliği (🤖 AGENT)
+- [ ] Export ve platform bağlantıları `/data` sayfasına taşındı (kaldırıldı settings'ten)
+- [ ] Genre-palette picker: 10-renk yatay gradient gösterimi, genre adı palette font renginde
+
+### Görev UI-1.6 — Playlist sayfası (🤖 AGENT)
+- [ ] Empty state: drag & drop görseli ile
+- [ ] Loading skeleton
+- [ ] Platform micro logolar kart üzerinde
+- [ ] Mismatch (!) uyarısı + tooltip
+
+### Görev UI-1.7 — Taşı sayfası (🤖 AGENT)
+- [ ] Adım adım flow: kaynak → playlist seç → hedef → onay modal
+- [ ] Kaynak, hedef'te devre dışı (aynı platform seçilemesin)
+- [ ] Sync On/Off toggle (yeşil=açık/kırmızı=kapalı)
+- [ ] Gece yarısı otomatik sync, conflict resolution (son timestamp kazanır)
+
+### ✅ FAZ UI-1 Doğrulama Kapısı
+- [ ] TypeScript `tsc --noEmit` temiz
+- [ ] `npm run build` hatasız
+- [ ] 📸 AGENT DevTools: desktop + mobile screenshot
+
+---
+
 # FAZ F — Teknik Borç & Gelecek (İzlenir — kapsam dışı)
 
 Ürün canlıya çıktıktan sonra ele alınacak. Tetik koşulları belirtildi.

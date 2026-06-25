@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import { Music } from 'lucide-react'
+import { Music, FolderOpen, Plus } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
-import { EmptyState } from '@/components/ui/empty-state'
 import { PlaylistCard } from '@/components/playlists/playlist-card'
+import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
 
 export const metadata: Metadata = {
@@ -15,21 +15,24 @@ export default async function PlaylistsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  const { data: playlists } = await supabase
-    .from('playlists')
-    .select('id, name, platform, track_count, cover_url, synced_at')
-    .eq('user_id', user.id)
-    .order('name')
-
-  const { data: connections } = await supabase
-    .from('platform_connections')
-    .select('platform')
-    .eq('user_id', user.id)
-    .eq('is_active', true)
+  const [{ data: playlists }, { data: connections }] = await Promise.all([
+    supabase
+      .from('playlists')
+      .select('id, name, platform, track_count, cover_url, synced_at')
+      .eq('user_id', user.id)
+      .order('name'),
+    supabase
+      .from('platform_connections')
+      .select('platform')
+      .eq('user_id', user.id)
+      .eq('is_active', true),
+  ])
 
   const list = playlists ?? []
+  const connectedPlatforms = new Set((connections ?? []).map((c) => c.platform))
   const totalTracks = list.reduce((sum, p) => sum + (p.track_count ?? 0), 0)
   const platformCount = new Set(list.map((p) => p.platform)).size
+  const hasConnections = connectedPlatforms.size > 0
 
   return (
     <>
@@ -54,25 +57,47 @@ export default async function PlaylistsPage() {
       )}
 
       {list.length === 0 ? (
-        (connections?.length ?? 0) === 0 ? (
-          <EmptyState
-            icon={Music}
-            title="Platform bağla"
-            description="Playlist'lerini burada görmek için en az bir platform bağlamalısın."
-            action={{ label: 'Platform bağla', href: '/settings' }}
-          />
-        ) : (
-          <EmptyState
-            icon={Music}
-            title="Henüz playlist yok"
-            description="Export yükle veya platform kütüphanesini tara — playlist'lerin burada görünür."
-            action={{ label: 'Export yükle', href: '/settings/export' }}
-          />
-        )
+        <div className={styles.emptyState}>
+          <div className={styles.emptyIcon}>
+            {hasConnections ? (
+              <FolderOpen size={40} strokeWidth={1} />
+            ) : (
+              <Music size={40} strokeWidth={1} />
+            )}
+          </div>
+          <h2 className={styles.emptyTitle}>
+            {hasConnections ? 'Henüz playlist yok' : 'Platform bağlantısı gerekli'}
+          </h2>
+          <p className={styles.emptyDesc}>
+            {hasConnections
+              ? 'Playlist\'lerini buraya taşımak için Taşı sayfasını kullan ya da veri bölümünden senkronizasyonu başlat.'
+              : 'Playlist\'lerini burada yönetmek için en az bir platformu bağlamalısın.'}
+          </p>
+          <div className={styles.emptyActions}>
+            {hasConnections ? (
+              <Link href="/migrate" className={styles.emptyActionPrimary}>
+                <Plus size={14} />
+                Playlist taşı
+              </Link>
+            ) : (
+              <Link href="/data" className={styles.emptyActionPrimary}>
+                Platform bağla
+              </Link>
+            )}
+          </div>
+          <div className={styles.dropZone} aria-label="Playlist sürükle bırak alanı">
+            <span className={styles.dropZoneText}>Playlist dosyası sürükle & bırak</span>
+            <span className={styles.dropZoneSubtext}>yakında</span>
+          </div>
+        </div>
       ) : (
         <div className={styles.grid}>
           {list.map((p) => (
-            <PlaylistCard key={p.id} playlist={p} />
+            <PlaylistCard
+              key={p.id}
+              playlist={p}
+              hasMismatch={!connectedPlatforms.has(p.platform)}
+            />
           ))}
         </div>
       )}

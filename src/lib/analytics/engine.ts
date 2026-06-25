@@ -466,6 +466,113 @@ export async function getObsessionTracks(
 }
 
 // ---------------------------------------------------------------------------
+// getDashboardStats — all-time summary for dashboard homepage
+// ---------------------------------------------------------------------------
+
+export interface DashboardStats {
+  uniqueTracks: number
+  uniqueArtists: number
+  favoriteGenre: string | null
+  totalMinutes: number
+}
+
+export async function getDashboardStats(userId: string): Promise<DashboardStats> {
+  const empty: DashboardStats = {
+    uniqueTracks: 0,
+    uniqueArtists: 0,
+    favoriteGenre: null,
+    totalMinutes: 0,
+  }
+
+  try {
+    const supabase = await createClient()
+
+    const [eventsResp, genreResp] = await Promise.all([
+      supabase
+        .from('play_events')
+        .select('raw_track_name, raw_artist_name, ms_played')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music'),
+      supabase
+        .from('tracks')
+        .select('genres')
+        .not('genres', 'is', null),
+    ])
+
+    if (!eventsResp.data) return empty
+
+    const trackSet = new Set<string>()
+    const artistSet = new Set<string>()
+    let totalMs = 0
+
+    for (const row of eventsResp.data) {
+      if (row.raw_track_name) trackSet.add(row.raw_track_name)
+      if (row.raw_artist_name) artistSet.add(row.raw_artist_name)
+      totalMs += row.ms_played ?? 0
+    }
+
+    // Most common genre from tracks table
+    let favoriteGenre: string | null = null
+    if (genreResp.data && genreResp.data.length > 0) {
+      const genreCounts = new Map<string, number>()
+      for (const row of genreResp.data) {
+        const genres = row.genres as string[] | null
+        if (!genres) continue
+        for (const g of genres) {
+          genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1)
+        }
+      }
+      let maxCount = 0
+      for (const [genre, count] of genreCounts) {
+        if (count > maxCount) {
+          maxCount = count
+          favoriteGenre = genre
+        }
+      }
+    }
+
+    return {
+      uniqueTracks: trackSet.size,
+      uniqueArtists: artistSet.size,
+      favoriteGenre,
+      totalMinutes: Math.round(totalMs / 60000),
+    }
+  } catch {
+    return empty
+  }
+}
+
+// ---------------------------------------------------------------------------
+// getRecentActivity — last N play events for dashboard feed
+// ---------------------------------------------------------------------------
+
+export interface RecentPlay {
+  raw_track_name: string | null
+  raw_artist_name: string | null
+  played_at: string
+  source: string | null
+}
+
+export async function getRecentActivity(userId: string, limit = 3): Promise<RecentPlay[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('play_events')
+      .select('raw_track_name, raw_artist_name, played_at, source')
+      .eq('user_id', userId)
+      .eq('content_type', 'music')
+      .order('played_at', { ascending: false })
+      .limit(limit)
+
+    if (error || !data) return []
+    return data
+  } catch {
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
 // getPlatformBreakdown
 // ---------------------------------------------------------------------------
 

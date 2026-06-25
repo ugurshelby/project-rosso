@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from './nav-config'
@@ -11,7 +12,12 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function Sidebar({ displayName }: { displayName: string }) {
+interface SidebarProps {
+  displayName: string
+  avatarUrl?: string | null
+}
+
+export function Sidebar({ displayName, avatarUrl }: SidebarProps) {
   const pathname = usePathname()
   const { collapsed, setCollapsed } = useSidebar()
   const initial = displayName.trim().charAt(0).toUpperCase() || '?'
@@ -74,7 +80,18 @@ export function Sidebar({ displayName }: { displayName: string }) {
           title={collapsed ? displayName : undefined}
         >
           <span className={styles.avatar} aria-hidden>
-            {initial}
+            {avatarUrl ? (
+              <Image
+                src={avatarUrl}
+                alt={displayName}
+                width={28}
+                height={28}
+                className={styles.avatarImg}
+                unoptimized
+              />
+            ) : (
+              initial
+            )}
           </span>
           {!collapsed && (
             <span className={styles.profileName}>{displayName}</span>

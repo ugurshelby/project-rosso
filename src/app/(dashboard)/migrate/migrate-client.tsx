@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check, RefreshCw } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { PlatformPicker } from '@/components/migrate/platform-picker'
@@ -27,6 +27,12 @@ const slideUp = {
   exit: { opacity: 0, y: -6 },
 }
 
+const CONFLICT_OPTIONS = [
+  { value: 'latest_wins', label: 'Son değişiklik kazanır (önerilen)' },
+  { value: 'source_wins', label: 'Kaynak her zaman kazanır' },
+  { value: 'union', label: 'Birleştir (her iki tarafı koru)' },
+]
+
 export function MigrateClient({ playlists }: MigrateClientProps) {
   const [source, setSource] = useState<MigrationPlatform | null>(null)
   const [target, setTarget] = useState<MigrationPlatform | null>(null)
@@ -34,6 +40,9 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [result, setResult] = useState<MigrationResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [syncEnabled, setSyncEnabled] = useState(false)
+  const [conflictPolicy, setConflictPolicy] = useState('latest_wins')
   const reducedMotion = useReducedMotion()
 
   const transition = reducedMotion
@@ -61,15 +70,15 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
     }
   }
 
-  const canMigrate =
+  const canProceed =
     source !== null &&
     target !== null &&
     source !== target &&
-    selectedIds.size > 0 &&
-    !isLoading
+    selectedIds.size > 0
 
   const handleMigrate = async () => {
     if (!source || !target) return
+    setShowConfirm(false)
     setIsLoading(true)
     setError(null)
     setResult(null)
@@ -93,6 +102,8 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
             playlistName: playlist.name,
             source,
             target,
+            conflictPolicy,
+            syncEnabled,
           }),
         })
 
@@ -130,8 +141,29 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
     setIsLoading(false)
   }
 
+  // Step indicator
+  const step = !source ? 1 : !target || selectedIds.size === 0 ? 2 : showConfirm ? 3 : 2
+
   return (
     <div className={styles.migrateForm}>
+
+      {/* ── Adım göstergesi ── */}
+      <div className={styles.stepBar}>
+        {[
+          { n: 1, label: 'Kaynak' },
+          { n: 2, label: 'Playlist & Hedef' },
+          { n: 3, label: 'Onayla' },
+        ].map((s) => (
+          <div key={s.n} className={`${styles.stepItem} ${step >= s.n ? styles.stepActive : ''}`}>
+            <span className={styles.stepNum}>
+              {step > s.n ? <Check size={11} /> : s.n}
+            </span>
+            <span className={styles.stepLabel}>{s.label}</span>
+            {s.n < 3 && <span className={styles.stepLine} />}
+          </div>
+        ))}
+      </div>
+
       {/* Platform selection */}
       <div className={styles.pickerRow}>
         <PlatformPicker
@@ -158,7 +190,7 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
         />
       </div>
 
-      {/* Playlist selection — animates in when source is chosen */}
+      {/* Playlist selection */}
       <AnimatePresence mode="wait">
         {source && (
           <motion.div
@@ -212,27 +244,112 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
         )}
       </AnimatePresence>
 
+      {/* Sync ayarları */}
+      <AnimatePresence mode="wait">
+        {canProceed && !showConfirm && !result && (
+          <motion.div
+            key="sync-settings"
+            {...slideUp}
+            transition={transition}
+          >
+            <div className={styles.syncCard}>
+              <div className={styles.syncRow}>
+                <div className={styles.syncInfo}>
+                  <span className={styles.syncLabel}>
+                    <RefreshCw size={13} />
+                    Otomatik senkronizasyon
+                  </span>
+                  <span className={styles.syncDesc}>
+                    Her gece yarısı kaynak playlist ile senkronize edilir. Conflict resolution seçili politikaya göre çözülür.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={syncEnabled}
+                  className={`${styles.syncToggle} ${syncEnabled ? styles.syncToggleOn : styles.syncToggleOff}`}
+                  onClick={() => setSyncEnabled(!syncEnabled)}
+                  aria-label="Otomatik sync aç/kapat"
+                >
+                  <span className={styles.syncThumb} />
+                </button>
+              </div>
+
+              {syncEnabled && (
+                <div className={styles.conflictRow}>
+                  <label className={styles.conflictLabel} htmlFor="conflict-policy">
+                    Çakışma çözümü
+                  </label>
+                  <select
+                    id="conflict-policy"
+                    className={styles.conflictSelect}
+                    value={conflictPolicy}
+                    onChange={(e) => setConflictPolicy(e.target.value)}
+                  >
+                    {CONFLICT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Action bar */}
-      {source && target && (
+      {canProceed && !showConfirm && !result && (
         <div className={styles.actionBar}>
           <Button
             variant="primary"
-            disabled={!canMigrate}
-            onClick={handleMigrate}
+            disabled={isLoading}
+            onClick={() => setShowConfirm(true)}
           >
-            {isLoading
-              ? 'Taşınıyor...'
-              : `${selectedIds.size} playlist taşı`}
+            {`${selectedIds.size} playlist taşı →`}
           </Button>
         </div>
       )}
+
+      {/* ── Onay Modali ── */}
+      <AnimatePresence>
+        {showConfirm && (
+          <motion.div
+            key="confirm"
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={transition}
+            className={styles.confirmModal}
+          >
+            <h3 className={styles.confirmTitle}>Taşımayı onayla</h3>
+            <p className={styles.confirmBody}>
+              <strong>{selectedIds.size} playlist</strong>, <strong>{source}</strong> platformundan{' '}
+              <strong>{target}</strong> platformuna taşınacak.
+              {syncEnabled && ' Gece yarısı otomatik sync etkinleştirilecek.'}
+            </p>
+            <div className={styles.confirmActions}>
+              <Button variant="secondary" size="sm" onClick={() => setShowConfirm(false)}>
+                Geri dön
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleMigrate}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Taşınıyor...' : 'Evet, taşı'}
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Error */}
       {error && !result && (
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-error)' }}>{error}</p>
       )}
 
-      {/* Result — AnimatePresence for loading → result transition */}
+      {/* Result */}
       <AnimatePresence mode="wait">
         {(isLoading || result) && (
           <motion.div

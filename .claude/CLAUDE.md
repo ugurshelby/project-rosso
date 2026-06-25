@@ -271,3 +271,55 @@ Skill'ler `~/.claude/skills/` altında user-level kurulu — tüm projelerde ge�
 | `full-output-enforcement` | Kodun kesilmeden, placeholder olmadan tam çıktısını almak. Uzun dosya üretiminde. |
 | `bencium-innovative-ux-designer` | Yenilikçi UX tasarımı; alışılmışın dışında, cesur arayüz kararları. |
 | `bencium-controlled-ux-designer` | Kontrollü UX tasarımı; kullanıcı dostu, dengeli, temkinli yaklaşım. |
+
+---
+
+## 9. Çalışma Döngüsü & Doğrulama Disiplini
+
+Bir sorun, hata, istek veya hedef geldiğinde — kullanıcı ayrıca söylemese bile —
+şu döngü işletilir:
+
+```
+KEŞFET → PLANLA → UYGULA → DOĞRULA → YİNELE (gerekirse)
+```
+
+- **Keşfet:** İlgili dosyaları, geçmişi ve bağlamı oku. Hafızadaki (memory) geçmiş
+  hata ve kararları göz önüne al. Kullanıcının kısıtlarını çıkar.
+- **Planla:** Adımları ve **dokunulmayacak yerleri** belirle. Büyük/çok adımlı işlerde
+  planı göster; kısa işlerde onay beklemeden ilerle (§1 "Plan önce" kuralı geçerli —
+  uygulama/geliştirme görevleri önce plana eklenir).
+- **Uygula:** Planı uygula, her adımı kısaca logla.
+- **Doğrula:** Testler/lint/type geçiyor mu? Belirtilen kısıtlara uyuldu mu?
+- **Yinele:** Kriter karşılanmadıysa neyin eksik olduğunu açıkla ve döngüyü tekrarla.
+
+### Hedef formatı
+
+Kullanıcı bir hedef belirttiğinde içinden şu bilgileri çıkar (belirsizse makul bir
+öneri sun ve devam etmeden önce netleştir):
+
+```
+HEDEF: [ne yapılacak]
+ÖLÇÜT: [nasıl doğrulanacak — test, lint, metrik, gözlem]
+SINIR: [ne yapılMAyacak, hangi dosyalara dokunulmayacak]
+```
+
+### Bağımsız hakem kontrolü
+
+Her döngünün sonunda **ayrı bir gözle** — *"yapan gözle değil, denetleyen gözle"* —
+şunları kontrol et (kullanıcı istemese bile):
+1. Değişiklikler hedefle tutarlı mı?
+2. Beklenmedik yan etki var mı?
+3. Hangi varsayım test edilmedi?
+4. Kriterlerin **tamamı** mı karşılandı, yoksa yalnızca bir kısmı mı?
+
+### Durakla ve sor
+
+Şu durumlarda döngüyü durdur, kullanıcıya sor:
+- **Production'ı etkileyen** bir değişiklik (Vercel/Railway/Supabase canlı).
+- `package.json`, `tsconfig.json`, `.env` gibi **kritik config** değişikliği.
+- **Silme** işlemi (dosya, tablo, kayıt, Storage objesi).
+- Birden fazla çözüm yolu var ve tercih belirsiz.
+
+> **Not:** Memory yönetimi, skill yükleme ve push-için-onay kuralları harness/memory
+> sistemi ve §1–§8'de zaten tanımlı — bu bölüm yalnızca çalışma disiplinini netleştirir,
+> onları tekrarlamaz.

@@ -13,6 +13,17 @@
 dosyasına kısa ve net şekilde eklenir. Dosya o gün için zaten varsa
 sonuna ekleme yapılır, yoksa oluşturulur.
 
+**Plan önce, sonra uygula.** Kullanıcı planda bulunmayan bir uygulama/geliştirme
+görevi istediğinde şu sıra izlenir:
+1. `docs/plans/rosso-production-continuous-plan.md`'e uygun bir faz/görev/adım olarak eklenir.
+2. İş yapılır.
+3. Tamamlanınca o adım `[x]` olarak işaretlenir ve log'a eklenir.
+Plana ekleme yapılmadan doğrudan uygulama başlatılmaz.
+
+**Teknik referans güncellemesi.** Yeni bir platform entegrasyonu, kalıcı API
+endpoint veya DB tablosu eklendikten sonra `docs/vision/rosso-technical.md`
+ilgili bölümü güncellenir (§3 Mevcut Özellikler, §2 API yüzeyi, §6 Veri Modeli).
+
 ---
 
 ## 1a. Browser & Performans Araçları (Chrome DevTools MCP)
@@ -179,3 +190,84 @@ Yine de şu üç ilke skill çalışırken de geçerlidir (tasarım bütünlüğ
    neon, "AI purple" gibi açık yasak öğelerden kaçın).
 2. Mevcut bileşenlerle yan yana durduğunda kopukluk hissettirme.
 3. `prefers-reduced-motion` ve WCAG kontrast minimumları her zaman geçerli.
+
+---
+
+## 8. Yüklü Skill Kataloğu
+
+Bu projede erişilebilir tüm skill'ler aşağıda kategorilere göre listelenmiştir.
+Skill'ler `~/.claude/skills/` altında user-level kurulu — tüm projelerde geçerlidir.
+
+### 🎨 UI Tasarım & Görsel Kalite
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `high-end-visual-design` | **Yeni bileşen / sıfırdan tasarım.** Ajans kalitesi UI; generic AI görünümünü engeller, premium font/shadow/animasyon sistemi uygular. |
+| `ui-ux-pro-max` | **Review / denetim / genel iyileştirme.** 67 stil, 96 palet, 57 font pair bilgisiyle kapsamlı UI/UX değerlendirmesi. |
+| `redesign-existing-projects` | Mevcut sayfayı / uygulamayı premium kaliteye yükseltmek. Önce audit yapar, generic kalıpları tespit eder. |
+| `frontend-design` | Yeni UI veya yeniden şekillendirmede estetik yön, tipografi ve "templated değil" kararlar almak. |
+| `design-taste-frontend` | Landing page, portföy, yeniden tasarım için anti-slop tasarım yönlendirmesi (v2). |
+| `design-taste-frontend-v1` | `design-taste-frontend` v1 — geriye dönük uyumluluk gerektiğinde. |
+| `gpt-taste` | Elite GSAP motion + editorial tipografi. ScrollTrigger, bento grid, büyük section spacing. |
+| `industrial-brutalist-ui` | İsviçre tipografisi + askeri terminal estetiği. Data-heavy dashboard ve editorial için. |
+| `minimalist-ui` | Temiz editorial arayüz. Sıcak monokrom palet, düz bento grid, degradesiz. |
+| `impeccable` | Mükemmeliyetçi UI üretimi için yüksek kalite çıktı zorlaması. |
+
+### 🖼️ Görsel Üretim (Image Generation)
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `imagegen-frontend-web` | Web landing page için premium tasarım referans görseli üretmek. Her section için ayrı yatay görsel çıkarır. |
+| `imagegen-frontend-mobile` | iOS/Android ekran konsepti ve flow görseli üretmek. Telefon mockup çerçevesiyle. |
+| `image-to-code` | Tasarım görselinden (screenshot/mockup) birebir kod üretmek. |
+| `brandkit` | Marka kimliği panoları, logo sistem, identity deck görselleri üretmek. |
+| `brand-guidelines` | Anthropic marka rengini ve tipografisini artifact'lara uygulamak. |
+
+### ⚡ Animasyon & Motion
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `react-view-transitions` | React View Transition API ile sayfa geçişi, route animasyonu, shared element animasyonu. |
+| `design-motion-principles` | Animasyon ilkeleri ve motion tasarım kararları. |
+
+### ⚛️ React & Next.js
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `react-best-practices` | React/Next.js bileşen yazımı, veri çekme, bundle optimizasyonu, performans review. |
+| `composition-patterns` | Boolean prop patlaması olan bileşenleri refactor etmek, compound component, render props mimarisi. React 19 dahil. |
+| `react-native-skills` | React Native / Expo ile mobil uygulama, liste performansı, native animasyon. |
+
+### 🎨 Tasarım Sistemi
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `stitch-design-taste` | Google Stitch için DESIGN.md üretmek. Premium, anti-generic tasarım sistemi kuralları. |
+| `stitch-skill` | `stitch-design-taste` ile aynı — Stitch entegrasyonları için. |
+| `web-design-guidelines` | UI kodu Web Interface Guidelines'a uygunluk denetimi. "UI'ı review et / accessibility kontrol et" komutlarında. |
+| `graphify` | Grafik / veri görselleştirme tasarımı. |
+| `taste-skills` | Genel tasarım zevki ve estetik yönlendirme. |
+
+### ♿ Erişilebilirlik (Accessibility)
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `accesslint-audit` | WCAG 2.2 sorunlarını bulmak ve düzeltmek. Report modu (yalnızca rapor) veya fix modu (audit→düzelt→doğrula). |
+| `accesslint-scan` | Canlı sayfada accessibility sorunlarını tespit etmek. DOM selector + kaynak dosya:satır bilgisiyle. |
+| `accesslint-diff` | Uncommitted değişikliklerin veya branch'in erişilebilirlik farkını görmek. Sadece yeni ihlalleri raporlar. |
+
+### 🏗️ Mimari & Altyapı
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `supabase` | Herhangi bir Supabase görevi: DB, Auth, Edge Functions, Storage, RLS, migrations, supabase-js. |
+| `supabase-postgres-best-practices` | Postgres sorgu optimizasyonu, schema tasarımı, index stratejisi. |
+| `mcp-builder` | MCP (Model Context Protocol) sunucusu inşa etmek. Python FastMCP veya TypeScript MCP SDK. |
+
+### 🛠️ Genel Yardımcılar
+
+| Skill | Ne zaman kullanılır |
+|---|---|
+| `full-output-enforcement` | Kodun kesilmeden, placeholder olmadan tam çıktısını almak. Uzun dosya üretiminde. |
+| `bencium-innovative-ux-designer` | Yenilikçi UX tasarımı; alışılmışın dışında, cesur arayüz kararları. |
+| `bencium-controlled-ux-designer` | Kontrollü UX tasarımı; kullanıcı dostu, dengeli, temkinli yaklaşım. |

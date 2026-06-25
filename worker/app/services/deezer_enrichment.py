@@ -136,6 +136,18 @@ GENRE_MAP: dict[str, str] = {
     "avant-garde": "Experimental", "abstract": "Experimental",
     "meditation": "Ambient", "new age": "New Age",
     "christmas": "Holiday", "holiday": "Holiday",
+
+    # ── Deezer'a özgü tür adları (TR/lokalize) ────────────────────────────────
+    # Deezer genre listesi kendi taksonomisini kullanır ve bölgeye göre
+    # lokalize gelir. Bunları kanonik türlere map'le (2026-06-25 bulgusu).
+    "alternatif": "Alternative",
+    "rap/hip hop": "Hip-Hop", "rap/hiphop": "Hip-Hop",
+    "films/games": "Soundtrack", "film/tv": "Soundtrack",
+    "musiques du monde": "World Music",
+    "dance": "Dance",
+    "musique turque": "Turkish Music",
+    "türkçe pop": "Pop", "türkçe rap": "Turkish Hip-Hop",
+    "arabe": "Arabesk",
 }
 
 
@@ -167,6 +179,11 @@ def _map_tags_to_genres(tags: list[dict[str, Any]]) -> list[str]:
 def _deezer_genres_by_isrc(isrc: str, http: Any) -> list[str] | None:
     """Deezer'dan ISRC ile tür listesi çek.
 
+    İKİ ÇAĞRI gerekir (2026-06-25 bulgusu):
+      1. track/isrc:<ISRC> → yanıtta album.id var ama album.genres YOK
+         (track endpoint genre listesini nested vermez, sadece album.id).
+      2. album/<album_id> → genres.data[] burada gelir.
+
     Döner: genre adları listesi (boş liste = eşleşme var ama genre yok),
            None = track bulunamadı / hata.
     """
@@ -183,10 +200,26 @@ def _deezer_genres_by_isrc(isrc: str, http: Any) -> list[str] | None:
         if data.get("error"):
             return None
 
-        genres: list[str] = []
-        # Deezer genre album-level hiyerarşisinden gelir
         album = data.get("album") or {}
-        genre_data = album.get("genres") or data.get("genres") or {}
+        album_id = album.get("id")
+        if not album_id:
+            return []
+
+        # 2. çağrı: album genre'si album endpoint'inden gelir
+        time.sleep(_DEEZER_DELAY_S)
+        album_resp = http.get(
+            f"https://api.deezer.com/2.0/album/{album_id}",
+            timeout=8,
+        )
+        if album_resp.status_code == 404:
+            return []
+        album_resp.raise_for_status()
+        album_data = album_resp.json()
+        if album_data.get("error"):
+            return []
+
+        genre_data = album_data.get("genres") or {}
+        genres: list[str] = []
         for g in genre_data.get("data", []):
             name = g.get("name", "").strip()
             if name:

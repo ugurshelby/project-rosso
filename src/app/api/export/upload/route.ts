@@ -3,127 +3,60 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { validateUpload } from '@/lib/export/validate-upload'
 import { systemLog } from '@/lib/logging/system-logger'
 
+export const dynamic = 'force-dynamic'
+
 /**
- * Spotify export ZIP upload — yalnızca kuyruğa alır, işlemez.
- * İşleme Python worker'da olur (Deno/Edge 500MB ZIP'i kaldıramaz).
+ * Spotify export ZIP upload — Phase 1: job kaydı + signed upload URL üret.
+ * Dosya bu route'dan GEÇMİYOR — browser Supabase Storage'a direkt yükler (Vercel 4.5MB limitini bypass eder).
  *
- * Akış: auth → doğrula → Storage'a yaz → export_jobs kaydı → file_path güncelle → pgmq'ya mesaj → jobId.
+ * Akış:
+ *   POST {fileName, fileSize, fileType} → export_jobs kaydı → createSignedUploadUrl → {jobId, signedUrl, path, token}
+ *   Browser → fetch(signedUrl, ZIP) → Storage
+ *   POST /api/export/queue {jobId} → pgmq mesajı → worker işler
  */
 export async function POST(request: NextRequest) {
-  // 1. Auth (Kullanıcı bağlamı)
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
-  }
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
 
-  // 2. Dosyayı al + doğrula
-  const form = await request.formData().catch(() => null)
-  const file = form?.get('file')
-  
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: 'Dosya bulunamadı.' }, { status: 400 })
-  }
-  
-  const check = validateUpload({ name: file.name, type: file.type, size: file.size })
-  if (!check.ok) {
-    return NextResponse.json({ error: check.error }, { status: check.status })
-  }
+  const body = await request.json().catch(() => null) as { fileName?: string; fileSize?: number; fileType?: string } | null
+  if (!body?.fileName) return NextResponse.json({ error: 'Dosya bilgisi eksik.' }, { status: 400 })
 
-  // 3. export_jobs kaydı aç
+  const check = validateUpload({ name: body.fileName, type: body.fileType ?? '', size: body.fileSize ?? 0 })
+  if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status })
+
+  // export_jobs kaydı aç (queued — worker file_path dolmadan işlemez, idempotency guard var)
   const { data: job, error: jobError } = await supabase
     .from('export_jobs')
     .insert({
       user_id: user.id,
       status: 'queued',
-      file_name: file.name,
-      file_size: file.size,
+      file_name: body.fileName,
+      file_size: body.fileSize ?? 0,
     })
     .select('id')
     .single()
-    
+
   if (jobError || !job) {
-    console.error("[DB INSERT ERROR]:", jobError)
-    void systemLog({
-      userId: user.id,
-      operation: 'export_upload',
-      severity: 'error',
-      errorCode: 'EXPORT_JOB_INSERT_FAILED',
-      errorMessage: jobError?.message,
-    })
+    void systemLog({ userId: user.id, operation: 'export_upload', severity: 'error', errorCode: 'EXPORT_JOB_INSERT_FAILED', errorMessage: jobError?.message })
     return NextResponse.json({ error: 'İş kaydı oluşturulamadı.' }, { status: 500 })
   }
 
-  // Service client'ı oluştur (Bundan sonraki DB Update ve RPC işlemleri RLS bypass için Service Role ile yapılacak)
   const service = await createServiceClient()
-
-  // 4. Storage'a yaz: {user_id}/{jobId}.zip
   const path = `${user.id}/${job.id}.zip`
-  const { error: uploadError } = await supabase.storage
+
+  // file_path kaydet
+  await service.from('export_jobs').update({ file_path: path }).eq('id', job.id)
+
+  // Signed upload URL üret (2 saat geçerli)
+  const { data: signed, error: signError } = await service.storage
     .from('spotify-exports')
-    .upload(path, file, { contentType: 'application/zip', upsert: true })
-    
-  if (uploadError) {
-    console.error("[STORAGE UPLOAD ERROR]:", uploadError)
-    void systemLog({
-      userId: user.id,
-      operation: 'export_upload',
-      severity: 'error',
-      errorCode: 'EXPORT_UPLOAD_FAILED',
-      errorMessage: uploadError.message,
-      relatedId: job.id,
-    })
-    await service.from('export_jobs').update({
-      status: 'failed',
-      error_message: 'Yükleme başarısız.',
-    }).eq('id', job.id)
-    return NextResponse.json({ error: 'Dosya yüklenemedi.' }, { status: 500 })
+    .createSignedUploadUrl(path)
+
+  if (signError || !signed) {
+    await service.from('export_jobs').update({ status: 'failed', error_message: 'Signed URL üretilemedi.' }).eq('id', job.id)
+    return NextResponse.json({ error: 'Yükleme başlatılamadı.' }, { status: 500 })
   }
 
-  // 5. file_path'i güncelle ve hatayı yakala
-  const { error: pathError } = await service
-    .from('export_jobs')
-    .update({ file_path: path })
-    .eq('id', job.id)
-
-  if (pathError) {
-    console.error("[DB UPDATE ERROR]:", pathError)
-    await service.from('export_jobs').update({
-      status: 'failed',
-      error_message: 'Dosya yolu güncellenemedi.',
-    }).eq('id', job.id)
-    return NextResponse.json({ error: 'Kayıt güncellenemedi.' }, { status: 500 })
-  }
-
-  // 6. pgmq'ya iş bırak (Queue Wrapper)
-  const { error: queueError } = await service.rpc('export_queue_send', {
-    payload: { jobId: job.id, userId: user.id, path },
-  })
-  
-  if (queueError) {
-    console.error("[RPC QUEUE ERROR]:", queueError)
-    void systemLog({
-      userId: user.id,
-      operation: 'export_queue_send',
-      severity: 'critical',
-      errorCode: 'EXPORT_QUEUE_SEND_FAILED',
-      errorMessage: queueError.message,
-      relatedId: job.id,
-    })
-    await service.from('export_jobs').update({
-      status: 'failed',
-      error_message: queueError.message || 'Kuyruğa alınamadı.',
-    }).eq('id', job.id)
-    
-    return NextResponse.json(
-      { error: 'İşleme kuyruğa alınamadı, tekrar dene.' },
-      { status: 500 }
-    )
-  }
-
-  // 7. Başarılı yanıt
-  return NextResponse.json({ jobId: job.id }, { status: 202 })
+  return NextResponse.json({ jobId: job.id, signedUrl: signed.signedUrl, path, token: signed.token }, { status: 200 })
 }

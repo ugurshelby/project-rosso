@@ -4,12 +4,23 @@ import { Card } from '@/components/ui/card'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
+import { AvatarUpload } from '@/components/settings/avatar-upload'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
+
+  const displayName =
+    (user.user_metadata?.display_name as string | undefined) ??
+    user.email?.split('@')[0] ??
+    'U'
+
+  const avatarUrl =
+    (user.user_metadata?.avatar_url as string | undefined) ??
+    (user.user_metadata?.picture as string | undefined) ??
+    null
 
   const prefsResp = await supabase
     .from('user_preferences')
@@ -47,6 +58,9 @@ export default async function SettingsPage() {
           </h2>
           <Card>
             <div className="space-y-4">
+              {/* Profil fotoğrafı */}
+              <AvatarUpload currentUrl={avatarUrl} displayName={displayName} />
+              <hr className="border-(--color-border)" />
               <p className="text-sm text-(--color-text-primary)">
                 {user.email}
               </p>

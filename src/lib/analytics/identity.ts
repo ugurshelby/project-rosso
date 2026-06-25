@@ -60,10 +60,8 @@ interface PlayEventForEra {
   raw_artist_name: string | null
 }
 
-// artist_genres is a future table not yet in the typed schema.
-// We use `as never` to bypass the type-level table check and
-// cast the result shape manually.
 interface ArtistGenreRow {
+  artist_name: string
   genres: string[] | null
 }
 
@@ -83,37 +81,41 @@ function formatHourLabel(hour: number): string {
 }
 
 /**
- * Fetch genres for a given artist from the artist_genres table.
- * Returns empty array if the table doesn't exist or no data found.
- * Uses `as never` cast to bypass typed schema (table pending migration).
+ * Batch-fetch genres for a set of artist names from the artist_genres table.
+ * Returns a Map<artistName, string[]>. One single DB query instead of N queries.
  */
-async function fetchArtistGenres(
+async function batchFetchArtistGenres(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: Awaited<ReturnType<typeof createClient>>,
-  artistName: string
-): Promise<string[]> {
+  artistNames: string[]
+): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>()
+  if (artistNames.length === 0) return result
+
   try {
     const { data } = await (supabase as unknown as {
       from: (table: string) => {
         select: (cols: string) => {
-          eq: (col: string, val: string) => {
-            maybeSingle: () => Promise<{ data: ArtistGenreRow | null; error: unknown }>
-          }
+          in: (col: string, vals: string[]) => Promise<{ data: ArtistGenreRow[] | null; error: unknown }>
         }
       }
     })
       .from('artist_genres')
-      .select('genres')
-      .eq('artist_name', artistName)
-      .maybeSingle()
+      .select('artist_name, genres')
+      .in('artist_name', artistNames)
 
-    if (data && Array.isArray(data.genres) && data.genres.length > 0) {
-      return data.genres
+    if (data) {
+      for (const row of data) {
+        if (row.artist_name && Array.isArray(row.genres) && row.genres.length > 0) {
+          result.set(row.artist_name, row.genres)
+        }
+      }
     }
-    return []
   } catch {
-    return []
+    // artist_genres table may not exist yet — silently return empty
   }
+
+  return result
 }
 
 // ---------------------------------------------------------------------------
@@ -138,35 +140,39 @@ export async function getGenreDistribution(
 
     if (playError || !playData || playData.length < 10) return empty
 
+    const rows = playData as unknown as PlayEventWithTrack[]
+
+    // Collect artists that have no track genres — batch fetch those
+    const artistsNeedingGenres = new Set<string>()
+    for (const row of rows) {
+      const hasTrackGenres =
+        Array.isArray(row.tracks?.genres) && (row.tracks?.genres?.length ?? 0) > 0
+      if (!hasTrackGenres && row.raw_artist_name) {
+        artistsNeedingGenres.add(row.raw_artist_name)
+      }
+    }
+
+    // Single batch query instead of N individual queries
+    const artistGenreMap = await batchFetchArtistGenres(supabase, Array.from(artistsNeedingGenres))
+
     const genreCount = new Map<string, number>()
     let hasAnyGenre = false
 
-    // Cast to our internal type — the Supabase join returns tracks as object
-    const rows = playData as unknown as PlayEventWithTrack[]
-
     for (const row of rows) {
       const trackGenres: string[] =
-        Array.isArray(row.tracks?.genres) &&
-        (row.tracks?.genres?.length ?? 0) > 0
+        Array.isArray(row.tracks?.genres) && (row.tracks?.genres?.length ?? 0) > 0
           ? (row.tracks!.genres as string[])
           : []
 
-      if (trackGenres.length > 0) {
+      const genres =
+        trackGenres.length > 0
+          ? trackGenres
+          : (row.raw_artist_name ? (artistGenreMap.get(row.raw_artist_name) ?? []) : [])
+
+      if (genres.length > 0) {
         hasAnyGenre = true
-        for (const g of trackGenres) {
+        for (const g of genres) {
           genreCount.set(g, (genreCount.get(g) ?? 0) + 1)
-        }
-      } else {
-        // Fall back to artist_genres table
-        const artistName = row.raw_artist_name
-        if (artistName) {
-          const artistGenreList = await fetchArtistGenres(supabase, artistName)
-          if (artistGenreList.length > 0) {
-            hasAnyGenre = true
-            for (const g of artistGenreList) {
-              genreCount.set(g, (genreCount.get(g) ?? 0) + 1)
-            }
-          }
         }
       }
     }
@@ -306,7 +312,6 @@ export async function getLoyalArtists(
     const loyalArtists: LoyalArtist[] = []
 
     for (const [artist_name, stats] of artistMap.entries()) {
-      // Must appear in at least 2 different calendar years
       if (stats.maxYear <= stats.minYear) continue
 
       const years_active =
@@ -351,7 +356,6 @@ export async function getEraShift(userId: string): Promise<EraShift> {
 
     const rows = data as unknown as PlayEventForEra[]
 
-    // Group by year → artist → count
     const yearArtistMap = new Map<string, Map<string, number>>()
 
     for (const row of rows) {
@@ -368,13 +372,8 @@ export async function getEraShift(userId: string): Promise<EraShift> {
 
     if (yearArtistMap.size < 2) return empty
 
-    // For each year, find top artist
-    const yearResults: Array<{
-      year: number
-      top_artist: string
-      top_genre: string | null
-    }> = []
-
+    // Find top artist per year
+    const topArtistsByYear: { year: number; topArtist: string }[] = []
     for (const [yearStr, artistMap] of yearArtistMap.entries()) {
       let topArtist = ''
       let topCount = 0
@@ -384,22 +383,18 @@ export async function getEraShift(userId: string): Promise<EraShift> {
           topArtist = artist
         }
       }
-
-      // Look up first genre for this artist
-      let top_genre: string | null = null
-      if (topArtist) {
-        const artistGenreList = await fetchArtistGenres(supabase, topArtist)
-        if (artistGenreList.length > 0) {
-          top_genre = artistGenreList[0]
-        }
-      }
-
-      yearResults.push({
-        year: parseInt(yearStr, 10),
-        top_artist: topArtist,
-        top_genre,
-      })
+      topArtistsByYear.push({ year: parseInt(yearStr, 10), topArtist })
     }
+
+    // Batch-fetch genres for all top artists in one query
+    const uniqueTopArtists = [...new Set(topArtistsByYear.map((r) => r.topArtist).filter(Boolean))]
+    const artistGenreMap = await batchFetchArtistGenres(supabase, uniqueTopArtists)
+
+    const yearResults = topArtistsByYear.map(({ year, topArtist }) => ({
+      year,
+      top_artist: topArtist,
+      top_genre: artistGenreMap.get(topArtist)?.[0] ?? null,
+    }))
 
     yearResults.sort((a, b) => a.year - b.year)
 

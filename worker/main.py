@@ -82,7 +82,19 @@ _worker_state: dict[str, Any] = {
     "jobs_processed": 0,
     "jobs_failed": 0,
     "loop_healthy": True,
+    "pipeline": None,  # {"job_id", "step", "status", "updated_at"}
 }
+
+
+def _set_pipeline_state(job_id: str | None, step: str, status: str) -> None:
+    """Process_export ve metadata_loop'tan çağrılır — /health'te görünür."""
+    import datetime
+    _worker_state["pipeline"] = {
+        "job_id": job_id,
+        "step": step,
+        "status": status,
+        "updated_at": datetime.datetime.utcnow().isoformat() + "Z",
+    }
 
 
 # ─── Startup RPC health check ─────────────────────────────────────────────────
@@ -114,9 +126,112 @@ def _check_required_rpcs() -> list[str]:
 
 # ─── Worker döngüleri ─────────────────────────────────────────────────────────
 
+def _recover_stale_jobs() -> int:
+    """Startup'ta processing/inserting_tracks/matching_events durumunda kalan job'ları
+    tespit et, pipeline adımlarına göre kuyruğa geri al.
+
+    Railway deploy'da worker restart olursa yarım kalan job'lar 'processing' veya
+    bir pipeline_step'te kalabilir. Stale timeout geçmişse kuyruğa yeni mesaj bırak.
+    Dönüş: kurtarılan job sayısı.
+    """
+    from datetime import datetime, timezone
+    from app.db import get_client
+    from app.queue import send_message, send_metadata_message
+
+    STALE_MIN = int(os.environ.get("STALE_JOB_TIMEOUT_MIN", "15"))
+    recovered = 0
+    try:
+        client = get_client()
+        res = client.table("export_jobs").select(
+            "id, user_id, file_path, status, pipeline_step, updated_at, started_at"
+        ).in_("status", ["processing", "queued"]).execute()
+
+        jobs = res.data or []
+        now = datetime.now(timezone.utc)
+
+        for job in jobs:
+            updated_raw = job.get("updated_at") or job.get("started_at")
+            if not updated_raw:
+                continue
+            updated_at = datetime.fromisoformat(updated_raw.replace("Z", "+00:00"))
+            age_min = (now - updated_at).total_seconds() / 60
+
+            if age_min < STALE_MIN:
+                continue  # hâlâ taze — başka bir worker işliyor olabilir
+
+            step = job.get("pipeline_step", "queued")
+            job_id = job["id"]
+            user_id = job.get("user_id")
+
+            if step in ("queued", "parsing"):
+                # ZIP parse yarım kalmış → export kuyruğuna geri al
+                file_path = job.get("file_path")
+                if file_path and user_id:
+                    send_message({"jobId": job_id, "userId": user_id, "path": file_path})
+                    logger.warning(
+                        "RECOVERY: export job kuyruğa geri alındı (step=%s age=%.1fdak): %s",
+                        step, age_min, job_id,
+                    )
+                    recovered += 1
+
+            elif step in ("inserting_tracks", "matching_events"):
+                # play_events yazıldı ama tracks/matching yarım kaldı → metadata kuyruğuna
+                # isrc_backfill başlatmak yerine önce tracks+matching tamamlanmalı.
+                # Bu durumu "completed" e çekerek isrc_backfill'i tetikle.
+                if user_id:
+                    try:
+                        client.rpc("insert_tracks_from_play_events", {"p_user_id": user_id}).execute()
+                        client.rpc("match_play_events_to_tracks", {"p_user_id": user_id}).execute()
+                        client.table("export_jobs").update({
+                            "status": "completed",
+                            "pipeline_step": "isrc_backfill",
+                        }).eq("id", job_id).execute()
+                        send_metadata_message({
+                            "action": "isrc_backfill",
+                            "trigger": "recovery",
+                            "job_id": job_id,
+                            "user_id": user_id,
+                        })
+                        logger.warning(
+                            "RECOVERY: tracks+matching tamamlandı, isrc_backfill kuyruğa alındı (step=%s): %s",
+                            step, job_id,
+                        )
+                        recovered += 1
+                    except Exception:
+                        logger.exception("RECOVERY: tracks+matching tamamlanamadı: %s", job_id)
+
+            elif step == "isrc_backfill":
+                # ISRC backfill yarım kaldı → metadata kuyruğuna yeniden al
+                if user_id:
+                    send_metadata_message({
+                        "action": "isrc_backfill",
+                        "trigger": "recovery",
+                        "job_id": job_id,
+                        "user_id": user_id,
+                    })
+                    logger.warning(
+                        "RECOVERY: isrc_backfill yeniden kuyruğa alındı: %s", job_id
+                    )
+                    recovered += 1
+
+    except Exception:
+        logger.exception("RECOVERY: stale job taraması başarısız")
+
+    if recovered:
+        logger.info("RECOVERY: %d stale job kurtarıldı", recovered)
+    else:
+        logger.info("RECOVERY: stale job yok")
+    return recovered
+
+
 async def _worker_loop() -> None:
     """pgmq'yı poll eder; iş varsa işler, yoksa kısa uyur."""
     logger.info("Export worker döngüsü başlatılıyor (poll=%ss)", POLL_INTERVAL_SECONDS)
+
+    # Startup'ta yarım kalan job'ları kurtar
+    recovered = await asyncio.to_thread(_recover_stale_jobs)
+    if recovered:
+        logger.info("Startup recovery: %d job kurtarıldı", recovered)
 
     # Startup RPC kontrolü (FAZ G.5)
     missing = await asyncio.to_thread(_check_required_rpcs)
@@ -150,11 +265,13 @@ async def _worker_loop() -> None:
 
             job_id = msg["message"].get("jobId", "?")
             logger.info("Export işi alındı: msg_id=%s job_id=%s", msg["msg_id"], job_id)
+            _set_pipeline_state(job_id, "parsing", "running")
             t0 = time.time()
             await asyncio.to_thread(process_export, msg["message"])
             await asyncio.to_thread(delete_message, msg["msg_id"])
             elapsed = round(time.time() - t0, 1)
             _worker_state["jobs_processed"] += 1
+            _set_pipeline_state(job_id, "completed", "done")
             logger.info(
                 "Export işi tamamlandı: msg_id=%s job_id=%s elapsed=%ss",
                 msg["msg_id"], job_id, elapsed,
@@ -198,6 +315,7 @@ async def _metadata_loop() -> None:
 
                     _msg_job_id  = msg["message"].get("job_id")
                     _msg_user_id = msg["message"].get("user_id")
+                    _set_pipeline_state(_msg_job_id, "isrc_backfill", "running")
 
                     def _run_backfill() -> dict[str, int]:
                         client = get_client()
@@ -217,6 +335,7 @@ async def _metadata_loop() -> None:
 
                     result = await asyncio.to_thread(_run_backfill)
                     logger.info("ISRC backfill sonucu: %s", result)
+                    _set_pipeline_state(_msg_job_id, "isrc_backfill", "done")
 
                     # Kota tükenirse kalan track'ler için yeni mesaj bırak
                     if result.get("quota_exhausted"):
@@ -293,6 +412,9 @@ def health() -> dict[str, Any]:
     if _worker_state["last_poll_at"]:
         last_poll_ago = round(time.time() - _worker_state["last_poll_at"])
 
+    # Pipeline durumu: son job'un pipeline_step ve status bilgisi (DB'ye gitmez, bellek)
+    pipeline_info = _worker_state.get("pipeline")  # set by _update_pipeline_state() below
+
     return {
         "status": "ok" if _worker_state["loop_healthy"] else "degraded",
         "service": "rosso-worker",
@@ -302,7 +424,45 @@ def health() -> dict[str, Any]:
         "last_poll_seconds_ago": last_poll_ago,
         "jobs_processed": _worker_state["jobs_processed"],
         "jobs_failed": _worker_state["jobs_failed"],
+        "pipeline": pipeline_info,
     }
+
+
+@app.get("/health/pipeline")
+def health_pipeline() -> JSONResponse:
+    """Pipeline durumu — DB'den son 5 job'u gerçek zamanlı döner.
+
+    Log izleme ve dashboard için kullanılır; Railway health check'e bağlanmaz.
+    """
+    try:
+        from app.db import get_client
+        client = get_client()
+        res = client.table("export_jobs").select(
+            "id, status, pipeline_step, total_events, processed_events, matched_events, "
+            "created_at, started_at, completed_at, error_message"
+        ).order("created_at", desc=True).limit(5).execute()
+
+        jobs = res.data or []
+
+        # Her job için son pipeline_event'i de ekle
+        enriched = []
+        for job in jobs:
+            try:
+                pe_res = client.table("pipeline_events").select(
+                    "step, status, duration_ms, counts, error, created_at"
+                ).eq("job_id", job["id"]).order("created_at", desc=True).limit(10).execute()
+                job["pipeline_events"] = pe_res.data or []
+            except Exception:
+                job["pipeline_events"] = []
+            enriched.append(job)
+
+        return JSONResponse({
+            "status": "ok",
+            "jobs": enriched,
+        })
+    except Exception as e:
+        logger.error("Pipeline health check başarısız: %s", e)
+        return JSONResponse({"status": "error", "error": str(e)}, status_code=503)
 
 
 @app.get("/health/ready")

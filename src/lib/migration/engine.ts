@@ -92,11 +92,16 @@ async function createTargetPlaylist(
   if (target === 'yt_music') {
     const { createYtPlaylist } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
-    if (!tokens.refresh_token) throw new Error('YT Music not connected')
-    const result = await createYtPlaylist(
-      JSON.parse(tokens.refresh_token) as object,
-      name,
-    )
+    if (!tokens.access_token || !tokens.refresh_token) throw new Error('YT Music not connected')
+    const oauthToken = {
+      token_type: 'Bearer',
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+      client_id: process.env.YOUTUBE_CLIENT_ID ?? '',
+      client_secret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
+      scope: 'https://www.googleapis.com/auth/youtube',
+    }
+    const result = await createYtPlaylist(oauthToken, name)
     if (!result.available || !result.data.playlistId) {
       throw new Error('YT Music worker unavailable or playlist creation failed')
     }
@@ -184,12 +189,16 @@ async function addTracksToTarget(
   if (target === 'yt_music') {
     const { addYtPlaylistItems } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
-    if (!tokens.refresh_token) return
-    await addYtPlaylistItems(
-      JSON.parse(tokens.refresh_token) as object,
-      targetPlaylistId,
-      trackIds,
-    )
+    if (!tokens.access_token || !tokens.refresh_token) return
+    const oauthToken = {
+      token_type: 'Bearer',
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+      client_id: process.env.YOUTUBE_CLIENT_ID ?? '',
+      client_secret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
+      scope: 'https://www.googleapis.com/auth/youtube',
+    }
+    await addYtPlaylistItems(oauthToken, targetPlaylistId, trackIds)
   }
 }
 
@@ -335,9 +344,18 @@ export async function migratePlaylist(
 
     let ytOauthToken: object | null = null
     if (target === 'yt_music') {
-      ytOauthToken = targetTokens?.refresh_token
-        ? (JSON.parse(targetTokens.refresh_token) as object)
-        : null
+      // refresh_token plain Google OAuth refresh token string'i.
+      // ytmusicapi, tam OAuth token objesi bekler (access_token + refresh_token + client bilgileri).
+      if (targetTokens?.access_token && targetTokens?.refresh_token) {
+        ytOauthToken = {
+          token_type: 'Bearer',
+          access_token: targetTokens.access_token,
+          refresh_token: targetTokens.refresh_token,
+          client_id: process.env.YOUTUBE_CLIENT_ID ?? '',
+          client_secret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
+          scope: 'https://www.googleapis.com/auth/youtube',
+        }
+      }
     }
 
     for (const row of rows) {

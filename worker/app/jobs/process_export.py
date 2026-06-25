@@ -410,24 +410,51 @@ def process_export(message: dict[str, Any]) -> None:
                     on_conflict="user_id,played_at,spotify_track_uri",
                     ignore_duplicates=True,
                 ).execute()
-            except Exception:  # noqa: BLE001 — bir batch hatası tüm işi çökertmez
-                errors += len(batch)
-                logger.exception("Batch insert hatası (job=%s); devam", job_id)
+            except Exception as batch_exc:  # noqa: BLE001 — bir batch hatası tüm işi çökertmez
+                err_str = str(batch_exc)
+                if "ConnectionTerminated" in err_str or "RemoteProtocolError" in err_str:
+                    # HTTP/2 stream limiti doldu — client'ı yenile ve aynı batch'i tekrar dene
+                    logger.warning(
+                        "ConnectionTerminated: client yenileniyor ve batch tekrar deneniyor (job=%s, processed=%d)",
+                        job_id, processed,
+                    )
+                    try:
+                        from app.db import get_client as _get_client
+                        import app.db as _db_module
+                        _db_module.get_client.cache_clear()  # type: ignore[attr-defined]
+                        client = _get_client()
+                        client.table("play_events").upsert(
+                            batch,
+                            on_conflict="user_id,played_at,spotify_track_uri",
+                            ignore_duplicates=True,
+                        ).execute()
+                        logger.info("Batch yeniden deneme başarılı (job=%s)", job_id)
+                    except Exception:
+                        errors += len(batch)
+                        logger.exception("Batch yeniden deneme başarısız (job=%s); devam", job_id)
+                else:
+                    errors += len(batch)
+                    logger.exception("Batch insert hatası (job=%s); devam", job_id)
 
             processed += len(batch)
-            client.table("export_jobs").update(
-                {
-                    "total_events": total_in_zip,
-                    "processed_events": processed,
-                    "matched_events": matched,
-                    "skipped_events": skipped + skipped_old,
-                    "error_count": errors,
-                }
-            ).eq("id", job_id).execute()
 
-            # Heartbeat: her 5000 event'te updated_at yenile → stale tespiti önle (G.1)
-            if processed % 5000 == 0:
-                _update_heartbeat(client, job_id)
+            # export_jobs güncelleme + heartbeat: her 5000 event'te bir yap.
+            # Her batch'te yapmak HTTP/2 stream limitini (20k) tüketiyor → ConnectionTerminated.
+            if processed % 5000 == 0 or processed == total:
+                try:
+                    from datetime import datetime, timezone
+                    client.table("export_jobs").update(
+                        {
+                            "total_events": total_in_zip,
+                            "processed_events": processed,
+                            "matched_events": matched,
+                            "skipped_events": skipped + skipped_old,
+                            "error_count": errors,
+                            "updated_at": datetime.now(timezone.utc).isoformat(),
+                        }
+                    ).eq("id", job_id).execute()
+                except Exception:  # noqa: BLE001
+                    logger.warning("export_jobs progress güncellemesi başarısız (job=%s)", job_id)
 
             if processed % 5000 == 0 or processed == total:
                 logger.info(

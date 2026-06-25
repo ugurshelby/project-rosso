@@ -136,6 +136,7 @@ export type Database = {
           matched_events: number | null
           period_end: string | null
           period_start: string | null
+          pipeline_step: string | null
           processed_events: number | null
           skipped_events: number | null
           started_at: string | null
@@ -156,6 +157,7 @@ export type Database = {
           matched_events?: number | null
           period_end?: string | null
           period_start?: string | null
+          pipeline_step?: string | null
           processed_events?: number | null
           skipped_events?: number | null
           started_at?: string | null
@@ -176,6 +178,7 @@ export type Database = {
           matched_events?: number | null
           period_end?: string | null
           period_start?: string | null
+          pipeline_step?: string | null
           processed_events?: number | null
           skipped_events?: number | null
           started_at?: string | null
@@ -254,6 +257,63 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      pipeline_events: {
+        Row: {
+          completed_at: string | null
+          counts: Json | null
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          id: string
+          job_id: string
+          started_at: string | null
+          status: string
+          step: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          counts?: Json | null
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          id?: string
+          job_id: string
+          started_at?: string | null
+          status: string
+          step: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          counts?: Json | null
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          id?: string
+          job_id?: string
+          started_at?: string | null
+          status?: string
+          step?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "export_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pipeline_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "job_pipeline_summary"
+            referencedColumns: ["job_id"]
           },
         ]
       }
@@ -599,6 +659,53 @@ export type Database = {
           },
         ]
       }
+      system_logs: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          id: string
+          metadata: Json | null
+          operation: string
+          platform: string | null
+          related_id: string | null
+          severity: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          operation: string
+          platform?: string | null
+          related_id?: string | null
+          severity?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          operation?: string
+          platform?: string | null
+          related_id?: string | null
+          severity?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tracks: {
         Row: {
           album: string | null
@@ -697,6 +804,29 @@ export type Database = {
           },
         ]
       }
+      job_pipeline_summary: {
+        Row: {
+          current_step: string | null
+          job_completed_at: string | null
+          job_created_at: string | null
+          job_id: string | null
+          job_status: string | null
+          matched_events: number | null
+          processed_events: number | null
+          steps: Json | null
+          total_events: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "export_jobs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_profiles: {
         Row: {
           avatar_url: string | null
@@ -723,6 +853,14 @@ export type Database = {
       }
     }
     Functions: {
+      backfill_play_events_track_ids: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+      cleanup_old_export_jobs: {
+        Args: { older_than_days?: number }
+        Returns: number
+      }
       export_queue_delete: { Args: { message_id: number }; Returns: boolean }
       export_queue_read: {
         Args: { vt?: number }
@@ -750,7 +888,35 @@ export type Database = {
           track_id: string
         }[]
       }
+      insert_tracks_from_play_events: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+      match_play_events_to_tracks: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+      metadata_queue_delete: { Args: { message_id: number }; Returns: boolean }
+      metadata_queue_read: {
+        Args: { vt?: number }
+        Returns: {
+          message: Json
+          msg_id: number
+        }[]
+      }
       metadata_queue_send: { Args: { payload?: Json }; Returns: undefined }
+      pipeline_step_update: {
+        Args: {
+          p_counts?: Json
+          p_error?: string
+          p_job_id: string
+          p_started_at?: string
+          p_status: string
+          p_step: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
@@ -886,7 +1052,8 @@ export const Constants = {
   },
 } as const
 
-// ── Rosso yardımcı tipleri (elle korunur — db:types sonrası eklenir) ──
+// ─── Convenience types ────────────────────────────────────────────────────────
+
 export type Platform = 'spotify' | 'apple_music' | 'yt_music'
 export type ContentType = 'music' | 'podcast' | 'audiobook' | 'unknown'
 export type ExportJobStatus = 'queued' | 'processing' | 'completed' | 'failed'
@@ -895,11 +1062,7 @@ export type Source = 'spotify_export' | 'api_realtime'
 export type PlatformConnection = Database['public']['Tables']['platform_connections']['Row']
 export type Track = Database['public']['Tables']['tracks']['Row']
 export type Playlist = Database['public']['Tables']['playlists']['Row']
-export type PlayEvent = Database['public']['Tables']['play_events']['Row']
 export type ExportJob = Database['public']['Tables']['export_jobs']['Row']
 export type MigrationJob = Database['public']['Tables']['migration_jobs']['Row']
 export type SyncRule = Database['public']['Tables']['sync_rules']['Row']
-export type SyncRun = Database['public']['Tables']['sync_runs']['Row']
-export type AutoPlaylistRule = Database['public']['Tables']['auto_playlist_rules']['Row']
-export type AutoPlaylistRun = Database['public']['Tables']['auto_playlist_runs']['Row']
-export type UserPreferences = Database['public']['Tables']['user_preferences']['Row']
+export type PipelineEvent = Database['public']['Tables']['pipeline_events']['Row']

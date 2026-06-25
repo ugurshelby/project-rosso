@@ -391,19 +391,43 @@ def enrich_track_genres(
 # Toplu enrichment — tracks tablosundaki ISRC'siz/genresiz kayıtları zenginleştir
 # ──────────────────────────────────────────────────────────────────────────────
 
+def enrich_track_genres_no_isrc(
+    artist: str,
+    title: str,
+    http: Any,
+    lastfm_api_key: str = "",
+) -> list[str]:
+    """ISRC olmayan track'ler için doğrudan Last.fm → artist+title ile genre çek.
+
+    MusicBrainz'i atlar (ISRC gerektiriyor); sadece Last.fm artist.getInfo kullanır.
+    Döner: kanonik genre listesi (boş = başarısız).
+    """
+    if not artist or not lastfm_api_key:
+        return []
+    return _lastfm_genres(artist, title, lastfm_api_key, http)
+
+
 def run_genre_enrichment_batch(
     supabase_client: Any,
     http: Any,
     lastfm_api_key: str = "",
     *,
     batch_limit: int = 500,
+    include_isrc_less: bool = True,
 ) -> dict[str, int]:
     """tracks tablosundaki genre'siz kayıtları toplu zenginleştir.
 
-    Döner: {"processed": int, "enriched": int, "failed": int}
+    İki grup işlenir:
+      1. ISRC'li tracks: Deezer→MusicBrainz→Last.fm zinciri (tam 3 katman)
+      2. ISRC'siz tracks (include_isrc_less=True): doğrudan Last.fm artist+title
+
+    Döner: {"processed": int, "enriched": int, "failed": int,
+            "isrc_enriched": int, "no_isrc_enriched": int}
     """
     processed = enriched = failed = 0
+    isrc_enriched = no_isrc_enriched = 0
 
+    # ── Grup 1: ISRC'li, genre'siz ────────────────────────────────────────────
     try:
         res = (
             supabase_client.table("tracks")
@@ -413,14 +437,14 @@ def run_genre_enrichment_batch(
             .limit(batch_limit)
             .execute()
         )
-        tracks = res.data or []
-    except Exception:  # noqa: BLE001
-        logger.exception("tracks sorgusu başarısız")
-        return {"processed": 0, "enriched": 0, "failed": 0}
+        isrc_tracks = res.data or []
+    except Exception:
+        logger.exception("tracks (ISRC'li) sorgusu başarısız")
+        isrc_tracks = []
 
-    logger.info("Genre enrichment başlıyor: %d track", len(tracks))
+    logger.info("Genre enrichment (ISRC'li) başlıyor: %d track", len(isrc_tracks))
 
-    for track in tracks:
+    for track in isrc_tracks:
         processed += 1
         isrc = track.get("isrc")
         if not isrc:
@@ -441,14 +465,69 @@ def run_genre_enrichment_batch(
                     {"genres": genres}
                 ).eq("id", track["id"]).execute()
                 enriched += 1
-            except Exception:  # noqa: BLE001
+                isrc_enriched += 1
+            except Exception:
                 logger.warning("tracks.genres yazılamadı: id=%s", track["id"])
                 failed += 1
         else:
             failed += 1
 
+    # ── Grup 2: ISRC'siz, genre'siz ───────────────────────────────────────────
+    if include_isrc_less and lastfm_api_key:
+        no_isrc_limit = max(50, batch_limit // 5)  # fazla quota yememek için sınırlı
+        try:
+            res2 = (
+                supabase_client.table("tracks")
+                .select("id, title, artists")
+                .is_("genres", "null")
+                .is_("isrc", "null")
+                .not_.is_("title", "null")
+                .not_.is_("artists", "null")
+                .limit(no_isrc_limit)
+                .execute()
+            )
+            no_isrc_tracks = res2.data or []
+        except Exception:
+            logger.exception("tracks (ISRC'siz) sorgusu başarısız")
+            no_isrc_tracks = []
+
+        logger.info("Genre enrichment (ISRC'siz, Last.fm) başlıyor: %d track", len(no_isrc_tracks))
+
+        for track in no_isrc_tracks:
+            processed += 1
+            artists = track.get("artists") or []
+            artist = artists[0] if artists else ""
+            title  = track.get("title", "")
+
+            if not artist:
+                failed += 1
+                continue
+
+            time.sleep(_LASTFM_DELAY_S)
+            genres = enrich_track_genres_no_isrc(artist, title, http, lastfm_api_key)
+
+            if genres:
+                try:
+                    supabase_client.table("tracks").update(
+                        {"genres": genres}
+                    ).eq("id", track["id"]).execute()
+                    enriched += 1
+                    no_isrc_enriched += 1
+                except Exception:
+                    logger.warning("tracks.genres yazılamadı (ISRC'siz): id=%s", track["id"])
+                    failed += 1
+            else:
+                failed += 1
+
     logger.info(
-        "Genre enrichment tamamlandı: %d işlendi, %d zenginleşti, %d başarısız",
-        processed, enriched, failed,
+        "Genre enrichment tamamlandı: %d işlendi, %d zenginleşti "
+        "(isrc=%d no_isrc=%d), %d başarısız",
+        processed, enriched, isrc_enriched, no_isrc_enriched, failed,
     )
-    return {"processed": processed, "enriched": enriched, "failed": failed}
+    return {
+        "processed": processed,
+        "enriched": enriched,
+        "failed": failed,
+        "isrc_enriched": isrc_enriched,
+        "no_isrc_enriched": no_isrc_enriched,
+    }

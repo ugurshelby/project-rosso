@@ -362,6 +362,17 @@ def process_export(message: dict[str, Any]) -> None:
         total = len(rows)
         processed = matched = skipped = errors = 0
 
+        # tracks tablosu boşsa matching tamamen atla — boş tabloya 113k sorgu = EAGAIN.
+        # tracks dolmaya başlayınca (Spotify enrichment sonrası) otomatik devreye girer.
+        try:
+            _tracks_count_res = client.table("tracks").select("id", count="exact").limit(1).execute()
+            skip_matching = (_tracks_count_res.count or 0) == 0
+            if skip_matching:
+                logger.info("tracks tablosu boş — matching atlanıyor, track_id=None kalacak")
+        except Exception:  # noqa: BLE001
+            skip_matching = True
+            logger.warning("tracks count sorgusu başarısız — matching atlanıyor")
+
         # ZIP'te hiç yeni event yoksa: dedup tamamlandı olarak işaretle ve çık
         if total == 0:
             _cleanup_storage(client, settings.export_bucket, path)
@@ -384,20 +395,23 @@ def process_export(message: dict[str, Any]) -> None:
             return
 
         for batch in chunked(rows, settings.batch_size):
-            # Yalnızca yerel katalog eşleştirmesi. Spotify eşleştirmesi artık
-            # job sonunda batch /tracks?ids= + backfill ile yapılır (per-track /search yok).
+            # Yalnızca yerel katalog eşleştirmesi. tracks tablosu doluysa çalışır.
+            # tracks boşken skip_matching=True → her row için track_id=None, sıfır DB sorgusu.
             for row in batch:
-                result = match_track(
-                    {
-                        "spotify_track_uri": row.get("spotify_track_uri"),
-                        "raw_track_name": row.get("raw_track_name"),
-                        "raw_artist_name": row.get("raw_artist_name"),
-                    },
-                    repo,
-                )
-                row["track_id"] = result.track_id if result.track_id else None
-                if result.track_id:
-                    matched += 1
+                if skip_matching:
+                    row["track_id"] = None
+                else:
+                    result = match_track(
+                        {
+                            "spotify_track_uri": row.get("spotify_track_uri"),
+                            "raw_track_name": row.get("raw_track_name"),
+                            "raw_artist_name": row.get("raw_artist_name"),
+                        },
+                        repo,
+                    )
+                    row["track_id"] = result.track_id if result.track_id else None
+                    if result.track_id:
+                        matched += 1
                 if row.get("skipped"):
                     skipped += 1
 

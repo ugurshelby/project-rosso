@@ -196,6 +196,9 @@ async def _metadata_loop() -> None:
                     # ISRC backfill: Spotify API → ISRC + metadata → Deezer genre zinciri
                     from app.services.isrc_backfill import run_isrc_backfill
 
+                    _msg_job_id  = msg["message"].get("job_id")
+                    _msg_user_id = msg["message"].get("user_id")
+
                     def _run_backfill() -> dict[str, int]:
                         client = get_client()
                         with httpx.Client(
@@ -208,6 +211,8 @@ async def _metadata_loop() -> None:
                                 spotify_client_secret=settings.spotify_client_secret or "",
                                 lastfm_api_key=settings.lastfm_api_key,
                                 batch_limit=500,
+                                job_id=_msg_job_id,
+                                user_id=_msg_user_id,
                             )
 
                     result = await asyncio.to_thread(_run_backfill)

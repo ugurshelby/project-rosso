@@ -24,6 +24,12 @@ Plana ekleme yapılmadan doğrudan uygulama başlatılmaz.
 endpoint veya DB tablosu eklendikten sonra `docs/vision/rosso-technical.md`
 ilgili bölümü güncellenir (§3 Mevcut Özellikler, §2 API yüzeyi, §6 Veri Modeli).
 
+**Veritabanı şema dokümantasyonu.** `supabase/migrations/` altına yapısal bir
+değişiklik eklendiğinde (yeni tablo, kolon, view, index, RLS politikası) —
+yani her yeni migration dosyası sonrası — `docs/platform-dev-docs/database-schema.md`
+ilgili bölümü güncellenir. Yalnızca veri girişi (INSERT/UPDATE) bu güncellemeyi
+tetiklemez.
+
 ---
 
 ## 1a. Browser & Performans Araçları (Chrome DevTools MCP)

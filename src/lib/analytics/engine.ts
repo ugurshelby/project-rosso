@@ -110,24 +110,8 @@ export async function getTopTracks(
   try {
     const supabase = await createClient()
     const range = getDateRange(period)
-
-    let query = supabase
-      .from('play_events')
-      .select('track_id, raw_track_name, raw_artist_name, ms_played, skipped')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
-      .neq('skipped', true)
-      .gte('ms_played', 5000)
-      .lte('played_at', range.to.toISOString())
-
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
-    }
-
-    const { data, error } = await query
-
-    if (error || !data) return []
+    const PAGE_SIZE = 10000
+    let offset = 0
 
     const map = new Map<
       string,
@@ -141,22 +125,46 @@ export async function getTopTracks(
       }
     >()
 
-    for (const row of data) {
-      const key = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
-      const existing = map.get(key)
-      if (existing) {
-        existing.play_count += 1
-        existing.total_ms += row.ms_played ?? 0
-      } else {
-        map.set(key, {
-          track_id: row.track_id ?? null,
-          raw_track_name: row.raw_track_name ?? null,
-          raw_artist_name: row.raw_artist_name ?? null,
-          play_count: 1,
-          total_ms: row.ms_played ?? 0,
-          skip_count: 0,
-        })
+    while (true) {
+      let query = supabase
+        .from('play_events')
+        .select('track_id, raw_track_name, raw_artist_name, ms_played, skipped')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .neq('skipped', true)
+        .gte('ms_played', 5000)
+        .lte('played_at', range.to.toISOString())
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (range.from !== null) {
+        query = query.gte('played_at', range.from.toISOString())
       }
+
+      const { data, error } = await query
+
+      if (error || !data) break
+
+      for (const row of data) {
+        const key = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
+        const existing = map.get(key)
+        if (existing) {
+          existing.play_count += 1
+          existing.total_ms += row.ms_played ?? 0
+        } else {
+          map.set(key, {
+            track_id: row.track_id ?? null,
+            raw_track_name: row.raw_track_name ?? null,
+            raw_artist_name: row.raw_artist_name ?? null,
+            play_count: 1,
+            total_ms: row.ms_played ?? 0,
+            skip_count: 0,
+          })
+        }
+      }
+
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
     }
 
     return Array.from(map.values())
@@ -179,34 +187,41 @@ export async function getTopArtists(
   try {
     const supabase = await createClient()
     const range = getDateRange(period)
-
-    let query = supabase
-      .from('play_events')
-      .select('raw_artist_name, ms_played')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
-      .lte('played_at', range.to.toISOString())
-
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
-    }
-
-    const { data, error } = await query
-
-    if (error || !data) return []
-
+    const PAGE_SIZE = 10000
+    let offset = 0
     const map = new Map<string, { play_count: number; total_ms: number }>()
 
-    for (const row of data) {
-      const key = row.raw_artist_name ?? '(Unknown)'
-      const existing = map.get(key)
-      if (existing) {
-        existing.play_count += 1
-        existing.total_ms += row.ms_played ?? 0
-      } else {
-        map.set(key, { play_count: 1, total_ms: row.ms_played ?? 0 })
+    while (true) {
+      let query = supabase
+        .from('play_events')
+        .select('raw_artist_name, ms_played')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .lte('played_at', range.to.toISOString())
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (range.from !== null) {
+        query = query.gte('played_at', range.from.toISOString())
       }
+
+      const { data, error } = await query
+
+      if (error || !data) break
+
+      for (const row of data) {
+        const key = row.raw_artist_name ?? '(Unknown)'
+        const existing = map.get(key)
+        if (existing) {
+          existing.play_count += 1
+          existing.total_ms += row.ms_played ?? 0
+        } else {
+          map.set(key, { play_count: 1, total_ms: row.ms_played ?? 0 })
+        }
+      }
+
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
     }
 
     return Array.from(map.entries())
@@ -237,36 +252,45 @@ export async function getTotalListeningTime(
     const supabase = await createClient()
     const range = getDateRange(period)
 
-    let query = supabase
-      .from('play_events')
-      .select('ms_played, raw_track_name, raw_artist_name')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
-      .neq('skipped', true)
-      .gte('ms_played', 5000)
-      .lte('played_at', range.to.toISOString())
-
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
-    }
-
-    const { data, error } = await query
-
-    if (error || !data) return zero
-
+    // Fetch in pages of 10k to avoid Supabase 1k default limit
+    // For alltime with 100k+ rows this is essential
+    const PAGE_SIZE = 10000
+    let offset = 0
     let total_ms = 0
     const trackSet = new Set<string>()
     const artistSet = new Set<string>()
 
-    for (const row of data) {
-      total_ms += row.ms_played ?? 0
-      // Use raw_track_name for unique count — track_id is null when matching failed
-      if (row.raw_artist_name) {
-        const trackKey = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
-        trackSet.add(trackKey)
-        artistSet.add(row.raw_artist_name)
+    while (true) {
+      let query = supabase
+        .from('play_events')
+        .select('ms_played, raw_track_name, raw_artist_name')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .neq('skipped', true)
+        .gte('ms_played', 5000)
+        .lte('played_at', range.to.toISOString())
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (range.from !== null) {
+        query = query.gte('played_at', range.from.toISOString())
       }
+
+      const { data, error } = await query
+
+      if (error || !data) break
+
+      for (const row of data) {
+        total_ms += row.ms_played ?? 0
+        if (row.raw_artist_name) {
+          const trackKey = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
+          trackSet.add(trackKey)
+          artistSet.add(row.raw_artist_name)
+        }
+      }
+
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
     }
 
     return {
@@ -291,36 +315,43 @@ export async function getHourlyPattern(
   try {
     const supabase = await createClient()
     const range = getDateRange(period)
-
-    let query = supabase
-      .from('play_events')
-      .select('played_at, ms_played')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
-      .neq('skipped', true)
-      .gte('ms_played', 5000)
-      .lte('played_at', range.to.toISOString())
-
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
-    }
-
-    const { data, error } = await query
-
-    if (error || !data) return buildEmptyHours()
-
+    const PAGE_SIZE = 10000
+    let offset = 0
     const hourMap = new Map<number, { play_count: number; total_ms: number }>()
 
-    for (const row of data) {
-      const hour = new Date(row.played_at).getUTCHours()
-      const existing = hourMap.get(hour)
-      if (existing) {
-        existing.play_count += 1
-        existing.total_ms += row.ms_played ?? 0
-      } else {
-        hourMap.set(hour, { play_count: 1, total_ms: row.ms_played ?? 0 })
+    while (true) {
+      let query = supabase
+        .from('play_events')
+        .select('played_at, ms_played')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .neq('skipped', true)
+        .gte('ms_played', 5000)
+        .lte('played_at', range.to.toISOString())
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (range.from !== null) {
+        query = query.gte('played_at', range.from.toISOString())
       }
+
+      const { data, error } = await query
+
+      if (error || !data) break
+
+      for (const row of data) {
+        const hour = new Date(row.played_at).getUTCHours()
+        const existing = hourMap.get(hour)
+        if (existing) {
+          existing.play_count += 1
+          existing.total_ms += row.ms_played ?? 0
+        } else {
+          hourMap.set(hour, { play_count: 1, total_ms: row.ms_played ?? 0 })
+        }
+      }
+
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
     }
 
     return Array.from({ length: 24 }, (_, hour) => ({
@@ -593,32 +624,39 @@ export async function getPlatformBreakdown(
   try {
     const supabase = await createClient()
     const range = getDateRange(period)
-
-    let query = supabase
-      .from('play_events')
-      .select('source')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
-      .neq('skipped', true)
-      .gte('ms_played', 5000)
-      .lte('played_at', range.to.toISOString())
-
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
-    }
-
-    const { data, error } = await query
-
-    if (error || !data) return []
-
+    const PAGE_SIZE = 10000
+    let offset = 0
     const sourceMap = new Map<string, number>()
     let total = 0
 
-    for (const row of data) {
-      const src = row.source ?? 'unknown'
-      sourceMap.set(src, (sourceMap.get(src) ?? 0) + 1)
-      total += 1
+    while (true) {
+      let query = supabase
+        .from('play_events')
+        .select('source')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .neq('skipped', true)
+        .gte('ms_played', 5000)
+        .lte('played_at', range.to.toISOString())
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (range.from !== null) {
+        query = query.gte('played_at', range.from.toISOString())
+      }
+
+      const { data, error } = await query
+
+      if (error || !data) break
+
+      for (const row of data) {
+        const src = row.source ?? 'unknown'
+        sourceMap.set(src, (sourceMap.get(src) ?? 0) + 1)
+        total += 1
+      }
+
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
     }
 
     if (total === 0) return []

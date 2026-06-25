@@ -28,7 +28,11 @@ async function refreshPlatformTokensIfNeeded(userId: string): Promise<void> {
     if (conn.platform === 'spotify') {
       const tokens = await refreshSpotifyToken(conn.refresh_token)
       if (!tokens) continue
-      const payload: Record<string, string> = {
+      const payload: {
+        access_token: string
+        token_expires: string
+        refresh_token?: string
+      } = {
         access_token: tokens.access_token,
         token_expires: new Date(now + tokens.expires_in * 1000).toISOString(),
       }
@@ -40,7 +44,11 @@ async function refreshPlatformTokensIfNeeded(userId: string): Promise<void> {
     if (conn.platform === 'yt_music') {
       const tokens = await refreshYouTubeToken(conn.refresh_token)
       if (!tokens) continue
-      const payload: Record<string, string> = {
+      const payload: {
+        access_token: string
+        token_expires: string
+        refresh_token?: string
+      } = {
         access_token: tokens.access_token,
         token_expires: new Date(now + tokens.expires_in * 1000).toISOString(),
       }

@@ -37,7 +37,11 @@ export async function POST(_req: NextRequest): Promise<NextResponse> {
   const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString()
 
   // Spotify bazen yeni refresh_token döndürmez — döndürürse güncelle, yoksa eskiyi koru
-  const updatePayload: Record<string, string> = {
+  const updatePayload: {
+    access_token: string
+    token_expires: string
+    refresh_token?: string
+  } = {
     access_token: tokens.access_token,
     token_expires: expiresAt,
   }

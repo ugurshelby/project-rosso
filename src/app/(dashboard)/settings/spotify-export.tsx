@@ -460,7 +460,7 @@ export function SpotifyExport() {
       xhr.addEventListener('abort', () => reject(new Error('Yükleme iptal edildi.')))
 
       xhr.open('PUT', signedUrl)
-      xhr.setRequestHeader('Content-Type', 'application/octet-stream')
+      xhr.setRequestHeader('Content-Type', 'application/zip')
       xhr.send(file)
     })
 

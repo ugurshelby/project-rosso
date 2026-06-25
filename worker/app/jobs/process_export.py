@@ -30,10 +30,15 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 # ─────────────────────────── saf helper'lar ───────────────────────────
 
 def classify_zip_entry(name: str) -> str:
-    """ZIP içindeki dosyayı tipine göre sınıflandır."""
+    """ZIP içindeki dosyayı tipine göre sınıflandır.
+
+    Önce dosya adına göre hızlı karar verilir (bilinen Spotify formatları).
+    .json uzantılı ama adı tanınmayan dosyalar "unknown_json" döner —
+    içerik taraması _iter_streaming_events'te yapılır.
+    """
     base = name.rsplit("/", 1)[-1]
 
-    # Spotify'ın eski ve yeni isimlendirme formatlarını (convention) destekler
+    # Spotify'ın bilinen isimlendirme formatları
     if base.startswith("StreamingHistory_") or base.startswith("Streaming_History_"):
         return "streaming"
 
@@ -46,7 +51,24 @@ def classify_zip_entry(name: str) -> str:
     if base == "identity.json":
         return "identity"  # işlenmez, silinir (güvenlik)
 
+    # Adı tanınmayan .json → içerik taramasına bırak
+    if base.endswith(".json"):
+        return "unknown_json"
+
     return "ignore"
+
+
+# Bir JSON dosyasının Spotify streaming history olduğunu doğrulayan alan seti.
+# Bu alanların tamamı olmak zorunda değil — herhangi biri yeterliyse streaming sayılır.
+_STREAMING_SIGNAL_KEYS = frozenset({
+    "ts", "ms_played", "master_metadata_track_name",
+    "spotify_track_uri", "reason_start", "reason_end",
+})
+
+
+def _looks_like_streaming_json(first_item: dict[str, Any]) -> bool:
+    """İlk JSON objesinin streaming history formatında olup olmadığını kontrol et."""
+    return bool(_STREAMING_SIGNAL_KEYS & first_item.keys())
 
 
 def chunked(items: Iterable[Any], size: int) -> Iterator[list[Any]]:
@@ -84,16 +106,46 @@ def build_play_event_rows(
 # ─────────────────────────── I/O orkestrasyon ───────────────────────────
 
 def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
-    """Tüm StreamingHistory_*.json dosyalarındaki event'leri akış halinde ver."""
+    """Tüm streaming history JSON dosyalarındaki event'leri akış halinde ver.
+
+    Dosya adı tanınmayan .json dosyalar için içerik taraması yapılır:
+    ilk öğe Spotify streaming formatındaysa (bilinen alanlar varsa) işlenir,
+    değilse atlanır. Bu sayede ZIP alt klasör adı veya dosya adı farklı
+    olsa bile veri kaybolmaz; bozuk/farklı format dosyalar sessizce atlanır.
+    """
     import ijson  # geç import — test ortamı ijson gerektirmesin
 
     for name in zf.namelist():
-        if classify_zip_entry(name) != "streaming":
+        entry_type = classify_zip_entry(name)
+
+        if entry_type == "ignore" or entry_type in ("playlist", "library", "identity"):
             continue
-        with zf.open(name) as fp:
-            # StreamingHistory dosyaları tek bir JSON dizisidir
-            for event in ijson.items(fp, "item"):
-                yield event
+
+        if entry_type == "streaming":
+            # Adı bilinen format — doğrudan işle
+            with zf.open(name) as fp:
+                try:
+                    for event in ijson.items(fp, "item"):
+                        yield event
+                except Exception:
+                    logger.warning("Streaming dosyası okunamadı, atlanıyor: %s", name)
+            continue
+
+        if entry_type == "unknown_json":
+            # Adı bilinmiyor — ilk öğeyi okuyup içerik doğrula
+            with zf.open(name) as fp:
+                try:
+                    parser = ijson.items(fp, "item")
+                    first = next(parser, None)
+                    if first is None or not _looks_like_streaming_json(first):
+                        logger.debug("Streaming formatı değil, atlanıyor: %s", name)
+                        continue
+                    logger.info("İçerik taramasıyla streaming tespit edildi: %s", name)
+                    yield first
+                    for event in parser:
+                        yield event
+                except Exception:
+                    logger.warning("Unknown JSON dosyası okunamadı, atlanıyor: %s", name)
 
 
 def _normalize_ts(ts: str) -> str:

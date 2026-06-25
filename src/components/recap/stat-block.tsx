@@ -37,15 +37,15 @@ export function StatBlock({
 
       <div className={styles.heroSecondaryRow} role="list">
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalTracks}</span>
-          <span className={styles.heroSecondaryLabel}>Sarki</span>
+          <span className={styles.heroSecondaryValue}>{totalTracks.toLocaleString('tr-TR')}</span>
+          <span className={styles.heroSecondaryLabel}>Şarkı</span>
         </div>
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalArtists}</span>
-          <span className={styles.heroSecondaryLabel}>Sanatci</span>
+          <span className={styles.heroSecondaryValue}>{totalArtists.toLocaleString('tr-TR')}</span>
+          <span className={styles.heroSecondaryLabel}>Sanatçı</span>
         </div>
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalPlaylists}</span>
+          <span className={styles.heroSecondaryValue}>{totalPlaylists.toLocaleString('tr-TR')}</span>
           <span className={styles.heroSecondaryLabel}>Playlist</span>
         </div>
       </div>

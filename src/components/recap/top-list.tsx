@@ -9,13 +9,6 @@ interface TopListProps {
   }>
 }
 
-function formatMsToMinSec(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000)
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
-
 function formatRank(index: number): string {
   return String(index + 1).padStart(2, '0')
 }
@@ -23,7 +16,7 @@ function formatRank(index: number): string {
 export function TopList({ tracks }: TopListProps) {
   return (
     <section className={styles.section} aria-label="En cok dinlenen sarkilar">
-      <p className={styles.sectionEyebrow}>En Cok Dinlenen</p>
+      <p className={styles.sectionEyebrow}>En Çok Dinlenen</p>
 
       <ol className={styles.trackList}>
         {tracks.map((track, i) => (
@@ -43,7 +36,7 @@ export function TopList({ tracks }: TopListProps) {
               </span>
             </div>
             <span className={styles.trackDuration}>
-              {formatMsToMinSec(track.total_ms)}
+              {track.play_count.toLocaleString('tr-TR')} kez
             </span>
           </li>
         ))}

@@ -20,12 +20,12 @@ export function getDateRange(period: Period): DateRange {
   }
   const from = new Date(to)
   if (period === 'week') {
-    from.setDate(from.getDate() - 7)
+    from.setUTCDate(from.getUTCDate() - 7)
   } else if (period === 'month') {
-    from.setDate(from.getDate() - 30)
+    from.setUTCMonth(from.getUTCMonth() - 1)
   } else {
     // year
-    from.setDate(from.getDate() - 365)
+    from.setUTCFullYear(from.getUTCFullYear() - 1)
   }
   return { from, to }
 }
@@ -117,6 +117,8 @@ export async function getTopTracks(
       .eq('user_id', userId)
       .eq('incognito_mode', false)
       .eq('content_type', 'music')
+      .neq('skipped', true)
+      .gte('ms_played', 5000)
       .lte('played_at', range.to.toISOString())
 
     if (range.from !== null) {
@@ -145,7 +147,6 @@ export async function getTopTracks(
       if (existing) {
         existing.play_count += 1
         existing.total_ms += row.ms_played ?? 0
-        if (row.skipped) existing.skip_count += 1
       } else {
         map.set(key, {
           track_id: row.track_id ?? null,
@@ -153,7 +154,7 @@ export async function getTopTracks(
           raw_artist_name: row.raw_artist_name ?? null,
           play_count: 1,
           total_ms: row.ms_played ?? 0,
-          skip_count: row.skipped ? 1 : 0,
+          skip_count: 0,
         })
       }
     }
@@ -238,10 +239,12 @@ export async function getTotalListeningTime(
 
     let query = supabase
       .from('play_events')
-      .select('ms_played, track_id, raw_artist_name')
+      .select('ms_played, raw_track_name, raw_artist_name')
       .eq('user_id', userId)
       .eq('incognito_mode', false)
       .eq('content_type', 'music')
+      .neq('skipped', true)
+      .gte('ms_played', 5000)
       .lte('played_at', range.to.toISOString())
 
     if (range.from !== null) {
@@ -258,15 +261,18 @@ export async function getTotalListeningTime(
 
     for (const row of data) {
       total_ms += row.ms_played ?? 0
-      if (row.track_id) trackSet.add(row.track_id)
-      if (row.raw_artist_name) artistSet.add(row.raw_artist_name)
+      // Use raw_track_name for unique count — track_id is null when matching failed
+      if (row.raw_artist_name) {
+        const trackKey = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
+        trackSet.add(trackKey)
+        artistSet.add(row.raw_artist_name)
+      }
     }
 
     return {
       total_ms,
       total_tracks: trackSet.size,
       total_artists: artistSet.size,
-      // play_events has no playlist_id column — 0 as placeholder
       total_playlists: 0,
     }
   } catch {
@@ -292,6 +298,8 @@ export async function getHourlyPattern(
       .eq('user_id', userId)
       .eq('incognito_mode', false)
       .eq('content_type', 'music')
+      .neq('skipped', true)
+      .gte('ms_played', 5000)
       .lte('played_at', range.to.toISOString())
 
     if (range.from !== null) {
@@ -343,6 +351,8 @@ export async function getWeekdayPattern(
       .eq('user_id', userId)
       .eq('incognito_mode', false)
       .eq('content_type', 'music')
+      .neq('skipped', true)
+      .gte('ms_played', 5000)
       .lte('played_at', range.to.toISOString())
 
     if (range.from !== null) {
@@ -590,6 +600,8 @@ export async function getPlatformBreakdown(
       .eq('user_id', userId)
       .eq('incognito_mode', false)
       .eq('content_type', 'music')
+      .neq('skipped', true)
+      .gte('ms_played', 5000)
       .lte('played_at', range.to.toISOString())
 
     if (range.from !== null) {

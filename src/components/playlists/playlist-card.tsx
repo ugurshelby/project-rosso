@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { Music } from 'lucide-react'
+import { Music, AlertTriangle } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { PlatformBadge } from '@/components/ui/badge'
+import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
 import styles from './playlists.module.css'
 
@@ -16,14 +16,40 @@ export interface PlaylistCardData {
   synced_at: string | null
 }
 
-export function PlaylistCard({ playlist }: { playlist: PlaylistCardData }) {
+function PlatformMicroLogo({ platform }: { platform: string }) {
+  const config = platformConfig[platform as Platform]
+  if (!config) return null
+  return (
+    <span
+      className={styles.platformMicro}
+      style={{ background: config.color }}
+      title={config.label}
+      aria-label={config.label}
+    />
+  )
+}
+
+interface PlaylistCardProps {
+  playlist: PlaylistCardData
+  hasMismatch?: boolean
+}
+
+export function PlaylistCard({ playlist, hasMismatch }: PlaylistCardProps) {
   const reducedMotion = useReducedMotion()
 
   return (
     <motion.div
       whileHover={reducedMotion ? undefined : { y: -3, boxShadow: '0 10px 28px rgba(0,0,0,0.22)' }}
       transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+      style={{ position: 'relative' }}
     >
+      {/* Mismatch uyarısı */}
+      {hasMismatch && (
+        <div className={styles.mismatchBadge} title="Bu platform bağlı değil — sync etkinleştirmek için Veri sayfasına git" role="img" aria-label="Platform bağlantısı eksik">
+          <AlertTriangle size={11} />
+        </div>
+      )}
+
       <Link href={`/playlists/${playlist.id}`} className={styles.card} aria-label={playlist.name}>
         <motion.div
           className={styles.cover}
@@ -39,11 +65,14 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistCardData }) {
               <Music size={20} />
             </div>
           )}
+          {/* Platform micro logo — sağ alt köşe */}
+          <div className={styles.coverPlatformLogo}>
+            <PlatformMicroLogo platform={playlist.platform} />
+          </div>
         </motion.div>
         <div className={styles.cardBody}>
           <p className={styles.cardName}>{playlist.name}</p>
           <div className={styles.cardMeta}>
-            <PlatformBadge platform={playlist.platform as Platform} />
             {playlist.track_count != null && (
               <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
             )}

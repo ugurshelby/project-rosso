@@ -4,6 +4,127 @@
   gap: var(--space-4);
 }
 
+/* ─── Empty state ─── */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-16) var(--space-8);
+  text-align: center;
+}
+
+.emptyIcon {
+  color: var(--color-text-tertiary);
+  opacity: 0.4;
+}
+
+.emptyTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.emptyDesc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  max-width: 360px;
+  line-height: var(--leading-normal);
+  margin: 0;
+}
+
+.emptyActions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.emptyActionPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-accent);
+  color: #000;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.emptyActionPrimary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.dropZone {
+  margin-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-8) var(--space-12);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  transition: border-color 150ms ease;
+}
+
+.dropZone:hover {
+  border-color: var(--color-accent);
+}
+
+.dropZoneText {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.dropZoneSubtext {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+
+/* ─── Mismatch badge ─── */
+.mismatchBadge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #f59e0b 15%, var(--color-bg-elevated));
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #f59e0b;
+  cursor: help;
+}
+
+/* ─── Platform micro logo (cover corner) ─── */
+.coverPlatformLogo {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+.platformMicro {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0,0,0,0.3);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+
 /* Playlist card */
 .card {
   display: flex;
@@ -33,6 +154,7 @@
   aspect-ratio: 1;
   background: var(--color-border);
   overflow: hidden;
+  position: relative;
 }
 
 .coverImg {

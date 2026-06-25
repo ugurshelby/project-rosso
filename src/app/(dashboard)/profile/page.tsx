@@ -28,6 +28,11 @@ export default async function ProfilePage() {
     user.email?.split('@')[0] ??
     'Dinleyici'
 
+  const avatarUrl =
+    (user.user_metadata?.avatar_url as string | undefined) ??
+    (user.user_metadata?.picture as string | undefined) ??
+    null
+
   const handle = `@${user.email?.split('@')[0] ?? 'rosso'}`
   const memberSince = user.created_at
     ? new Date(user.created_at).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long' })
@@ -65,6 +70,7 @@ export default async function ProfilePage() {
         timeTag={timeTag as 'Gece Dinleyicisi' | 'Sabah Dinleyicisi' | 'Akşam Dinleyicisi' | 'Gün Boyu Dinleyici'}
         peakHour={profile.peakHour?.hour ?? null}
         stats={profile.stats}
+        avatarUrl={avatarUrl}
       />
 
       {/* ── 2 sütun içerik grid ── */}

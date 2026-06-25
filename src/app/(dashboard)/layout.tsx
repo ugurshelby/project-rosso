@@ -70,13 +70,18 @@ export default async function DashboardLayout({
     user.email?.split('@')[0] ??
     'Kullanıcı'
 
+  const avatarUrl =
+    (user.user_metadata?.avatar_url as string | undefined) ??
+    (user.user_metadata?.picture as string | undefined) ??
+    null
+
   // Token 10 dakika içinde dolacaksa arka planda sessizce yenile
   void refreshPlatformTokensIfNeeded(user.id)
 
   return (
     <ToastProvider>
       <SidebarProvider>
-        <Sidebar displayName={displayName} />
+        <Sidebar displayName={displayName} avatarUrl={avatarUrl} />
         <DashboardShell>{children}</DashboardShell>
         <BottomNav />
       </SidebarProvider>

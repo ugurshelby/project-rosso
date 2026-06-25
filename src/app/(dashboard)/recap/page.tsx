@@ -35,6 +35,20 @@ function parsePeriod(raw: string | undefined): Period {
   return 'month'
 }
 
+const PLATFORM_COLORS: Record<string, string> = {
+  spotify: '#1DB954',
+  apple_music: '#fc3c44',
+  apple: '#fc3c44',
+  yt_music: '#FF0000',
+  ytmusic: '#FF0000',
+  youtube: '#FF0000',
+}
+
+function getPlatformColor(source: string): string {
+  const key = source.toLowerCase().replace(/[\s-_]/g, '')
+  return PLATFORM_COLORS[key] ?? 'var(--color-text-tertiary)'
+}
+
 function getPlatformDotClass(source: string): string {
   const key = source.toLowerCase().replace(/[\s-]/g, '')
   if (key === 'spotify') return styles.platformDotSpotify
@@ -73,8 +87,8 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
           <div className={styles.previewBanner} role="note" aria-label="Veri yok">
             <p className={styles.previewBannerText}>
               Henüz veri yok &mdash; export yüklediğinde gerçek istatistiklerin burada belirsin.{' '}
-              <Link href="/settings/export" className={styles.previewBannerLink}>
-                Export yükle
+              <Link href="/data" className={styles.previewBannerLink}>
+                Veri sayfasına git
               </Link>
             </p>
           </div>
@@ -120,21 +134,59 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
         </StaggerItem>
       )}
 
-      {/* ── Listening pattern chart ── */}
+      {/* ── Listening pattern chart + Platform Dağılımı (yan yana) ── */}
       <StaggerItem>
-        <section className={styles.section} aria-label="Dinleme dağılımı saatlik">
-          <p className={styles.sectionEyebrow}>Dinleme Dağılımı</p>
+        <div className={styles.bottomRow}>
+          {/* Dinleme Dağılımı */}
+          <section className={styles.sectionFlex} aria-label="Dinleme dağılımı saatlik">
+            <p className={styles.sectionEyebrow}>Dinleme Dağılımı</p>
+            <div className={styles.chartWrap}>
+              {hasData ? (
+                <HourlyBarChart data={hourlyPattern} />
+              ) : (
+                <div
+                  className={styles.barGroup}
+                  role="img"
+                  aria-label="Saatlik dinleme dağılımı grafiği - veri bekleniyor"
+                  style={{ alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-geist-mono, monospace)',
+                      fontSize: 'var(--text-xs)',
+                      color: 'var(--color-text-tertiary)',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    Veri bekleniyor
+                  </span>
+                </div>
+              )}
+            </div>
+          </section>
 
-          <div className={styles.chartWrap}>
-            {hasData ? (
-              <HourlyBarChart data={hourlyPattern} />
+          {/* Platform Dağılımı — küçük kart, sadece pie */}
+          <section className={styles.platformCard} aria-label="Platform dağılımı">
+            <p className={styles.sectionEyebrow}>Platform Dağılımı</p>
+            {hasData && platformBreakdown.length > 0 ? (
+              <div className={styles.platformCardInner}>
+                <DonutChart data={platformBreakdown} />
+                <div className={styles.platformLegend} role="list">
+                  {platformBreakdown.map((item) => (
+                    <div key={item.source} className={styles.platformLegendItem} role="listitem">
+                      <span
+                        className={styles.platformDot}
+                        style={{ background: getPlatformColor(item.source) }}
+                        aria-hidden="true"
+                      />
+                      <span className={styles.platformPercent}>{item.percentage}%</span>
+                      <span className={styles.platformName}>{item.source}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             ) : (
-              <div
-                className={styles.barGroup}
-                role="img"
-                aria-label="Saatlik dinleme dağılımı grafiği - veri bekleniyor"
-                style={{ alignItems: 'center', justifyContent: 'center' }}
-              >
+              <div className={styles.platformCardEmpty}>
                 <span
                   style={{
                     fontFamily: 'var(--font-geist-mono, monospace)',
@@ -147,97 +199,46 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
                 </span>
               </div>
             )}
-          </div>
-        </section>
+          </section>
+        </div>
       </StaggerItem>
 
-      {/* ── Platform distribution ── */}
+      {/* ── Müzikal Kimlik — hero kart ── */}
       <StaggerItem>
-        <section className={styles.section} aria-label="Platform dağılımı">
-          <p className={styles.sectionEyebrow}>Platform Dağılımı</p>
-
-          {hasData && platformBreakdown.length > 0 ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
-              <DonutChart data={platformBreakdown} />
-              <div className={styles.platformRow} role="list">
-                {platformBreakdown.map((item) => (
-                  <div key={item.source} className={styles.platformItem} role="listitem">
-                    <span
-                      className={[styles.platformDot, getPlatformDotClass(item.source)]
-                        .filter(Boolean)
-                        .join(' ')}
-                      aria-hidden="true"
-                    />
-                    <span className={styles.platformPercent}>{item.percentage}%</span>
-                    <span className={styles.platformName}>{item.source}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className={styles.platformRow} role="list">
-              <div className={styles.platformItem} role="listitem">
-                <span
-                  className={[styles.platformDot, styles.platformDotSpotify].join(' ')}
-                  aria-hidden="true"
-                />
-                <span className={styles.platformPercent}>0%</span>
-                <span className={styles.platformName}>Spotify</span>
-              </div>
-              <div className={styles.platformItem} role="listitem">
-                <span
-                  className={[styles.platformDot, styles.platformDotApple].join(' ')}
-                  aria-hidden="true"
-                />
-                <span className={styles.platformPercent}>0%</span>
-                <span className={styles.platformName}>Apple Music</span>
-              </div>
-              <div className={styles.platformItem} role="listitem">
-                <span
-                  className={[styles.platformDot, styles.platformDotYT].join(' ')}
-                  aria-hidden="true"
-                />
-                <span className={styles.platformPercent}>0%</span>
-                <span className={styles.platformName}>YouTube Music</span>
-              </div>
-            </div>
-          )}
-        </section>
-      </StaggerItem>
-
-      {/* ── Taste link band ── */}
-      <StaggerItem>
-        <div className={styles.tasteBand}>
-          <div className={styles.tasteBandLeft}>
+        <div className={styles.musicalIdentityCard}>
+          <div className={styles.musicalIdentityContent}>
             <p className={styles.sectionEyebrow} style={{ margin: 0 }}>
               Müzikal Kimlik
             </p>
-            <p className={styles.tasteBandBody}>
-              Dinleme örüntülerinden kim olduğunu gör
+            <p className={styles.musicalIdentityHero}>
+              Dinleme örüntülerinden<br />kim olduğunu gör.
             </p>
-            <Link
-              href="/taste"
-              className={styles.tasteBandLink}
-              aria-label="Taste sayfasına git"
-            >
-              Taste sayfasına git{' '}
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2 6h8M7 3l3 3-3 3"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Link>
+            <p className={styles.musicalIdentityBody}>
+              Taste, dinleme alışkanlıklarını analiz ederek müzik kişiliğini ortaya çıkarır.
+            </p>
           </div>
+          <Link
+            href="/taste"
+            className={styles.musicalIdentityCTA}
+            aria-label="Taste sayfasına git"
+          >
+            Taste&apos;ini keşfet
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 12 12"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 6h8M7 3l3 3-3 3"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </Link>
         </div>
       </StaggerItem>
 

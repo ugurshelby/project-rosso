@@ -95,6 +95,7 @@ def _check_required_rpcs() -> list[str]:
     required = [
         "export_queue_read", "export_queue_delete", "export_queue_send",
         "metadata_queue_read", "metadata_queue_delete", "metadata_queue_send",
+        "insert_tracks_from_play_events", "match_play_events_to_tracks",
     ]
     missing: list[str] = []
     try:
@@ -182,32 +183,66 @@ async def _metadata_loop() -> None:
                 await asyncio.sleep(METADATA_POLL_INTERVAL_SECONDS)
                 continue
 
-            logger.info("Metadata enrichment işi başlıyor: msg_id=%s", msg["msg_id"])
+            action = msg["message"].get("action", "enrich_genres")
+            logger.info("Metadata enrichment işi başlıyor: msg_id=%s action=%s", msg["msg_id"], action)
             try:
                 from app.config import get_settings
+                import httpx
+                from app.db import get_client
 
                 settings = get_settings()
 
-                # Genre enrichment: Deezer→MusicBrainz→Last.fm (Apple kaldırıldı).
-                # tracks tablosundaki genres=NULL & ISRC'li kayıtları zenginleştirir.
-                import httpx
-                from app.db import get_client
-                from app.services.deezer_enrichment import run_genre_enrichment_batch
+                if action == "isrc_backfill":
+                    # ISRC backfill: Spotify API → ISRC + metadata → Deezer genre zinciri
+                    from app.services.isrc_backfill import run_isrc_backfill
 
-                def _run_deezer() -> dict[str, int]:
-                    client = get_client()
-                    with httpx.Client(
-                        limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
-                        timeout=httpx.Timeout(10.0),
-                    ) as http:
-                        return run_genre_enrichment_batch(
-                            client, http,
-                            lastfm_api_key=settings.lastfm_api_key,
-                            batch_limit=1000,
-                        )
+                    def _run_backfill() -> dict[str, int]:
+                        client = get_client()
+                        with httpx.Client(
+                            limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+                            timeout=httpx.Timeout(15.0),
+                        ) as http:
+                            return run_isrc_backfill(
+                                client, http,
+                                spotify_client_id=settings.spotify_client_id or "",
+                                spotify_client_secret=settings.spotify_client_secret or "",
+                                lastfm_api_key=settings.lastfm_api_key,
+                                batch_limit=500,
+                            )
 
-                result = await asyncio.to_thread(_run_deezer)
-                logger.info("Deezer genre enrichment sonucu: %s", result)
+                    result = await asyncio.to_thread(_run_backfill)
+                    logger.info("ISRC backfill sonucu: %s", result)
+
+                    # Kota tükenirse kalan track'ler için yeni mesaj bırak
+                    if result.get("quota_exhausted"):
+                        try:
+                            from app.queue import send_metadata_message
+                            send_metadata_message({
+                                "action": "isrc_backfill",
+                                "trigger": "quota_retry",
+                            })
+                            logger.info("Kota tükendi — ISRC backfill yeniden kuyruğa alındı")
+                        except Exception:
+                            logger.warning("ISRC backfill yeniden kuyruğa alınamadı")
+
+                else:
+                    # enrich_genres: Deezer→MusicBrainz→Last.fm, ISRC'li tracks için
+                    from app.services.deezer_enrichment import run_genre_enrichment_batch
+
+                    def _run_deezer() -> dict[str, int]:
+                        client = get_client()
+                        with httpx.Client(
+                            limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+                            timeout=httpx.Timeout(10.0),
+                        ) as http:
+                            return run_genre_enrichment_batch(
+                                client, http,
+                                lastfm_api_key=settings.lastfm_api_key,
+                                batch_limit=1000,
+                            )
+
+                    result = await asyncio.to_thread(_run_deezer)
+                    logger.info("Deezer genre enrichment sonucu: %s", result)
             except Exception:
                 logger.exception("Metadata enrichment hatası; döngü devam ediyor")
             finally:

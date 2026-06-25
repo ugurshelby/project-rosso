@@ -130,17 +130,30 @@ export async function getGenreDistribution(
   try {
     const supabase = await createClient()
 
-    const { data: playData, error: playError } = await supabase
-      .from('play_events')
-      .select('raw_artist_name, track_id, tracks(genres)')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
-      .not('track_id', 'is', null)
+    // Paginate to avoid 1000-row default limit
+    const PAGE_SIZE = 10000
+    let offset = 0
+    const allRows: PlayEventWithTrack[] = []
 
-    if (playError || !playData || playData.length < 10) return empty
+    while (true) {
+      const { data: playData, error: playError } = await supabase
+        .from('play_events')
+        .select('raw_artist_name, track_id, tracks(genres)')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .not('track_id', 'is', null)
+        .range(offset, offset + PAGE_SIZE - 1)
 
-    const rows = playData as unknown as PlayEventWithTrack[]
+      if (playError || !playData) break
+      allRows.push(...(playData as unknown as PlayEventWithTrack[]))
+      if (playData.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    if (allRows.length < 10) return empty
+
+    const rows = allRows
 
     // Collect artists that have no track genres — batch fetch those
     const artistsNeedingGenres = new Set<string>()
@@ -216,16 +229,28 @@ export async function getChronotype(userId: string): Promise<ChronotypeSummary> 
   try {
     const supabase = await createClient()
 
-    const { data, error } = await supabase
-      .from('play_events')
-      .select('played_at')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
+    const PAGE_SIZE = 10000
+    let offset = 0
+    const allRows: PlayEventForChrono[] = []
 
-    if (error || !data || data.length < 20) return empty
+    while (true) {
+      const { data, error } = await supabase
+        .from('play_events')
+        .select('played_at')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .range(offset, offset + PAGE_SIZE - 1)
 
-    const rows = data as unknown as PlayEventForChrono[]
+      if (error || !data) break
+      allRows.push(...(data as unknown as PlayEventForChrono[]))
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    if (allRows.length < 20) return empty
+
+    const rows = allRows
     const hourMap = new Map<number, number>()
 
     for (const row of rows) {
@@ -272,16 +297,28 @@ export async function getLoyalArtists(
   try {
     const supabase = await createClient()
 
-    const { data, error } = await supabase
-      .from('play_events')
-      .select('raw_artist_name, ms_played, played_at')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
+    const PAGE_SIZE = 10000
+    let offset = 0
+    const allRows: PlayEventForLoyal[] = []
 
-    if (error || !data) return []
+    while (true) {
+      const { data, error } = await supabase
+        .from('play_events')
+        .select('raw_artist_name, ms_played, played_at')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .range(offset, offset + PAGE_SIZE - 1)
 
-    const rows = data as unknown as PlayEventForLoyal[]
+      if (error || !data) break
+      allRows.push(...(data as unknown as PlayEventForLoyal[]))
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    if (allRows.length === 0) return []
+
+    const rows = allRows
 
     const artistMap = new Map<
       string,
@@ -345,16 +382,28 @@ export async function getEraShift(userId: string): Promise<EraShift> {
   try {
     const supabase = await createClient()
 
-    const { data, error } = await supabase
-      .from('play_events')
-      .select('played_at, raw_artist_name')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('content_type', 'music')
+    const PAGE_SIZE = 10000
+    let offset = 0
+    const allRows: PlayEventForEra[] = []
 
-    if (error || !data) return empty
+    while (true) {
+      const { data, error } = await supabase
+        .from('play_events')
+        .select('played_at, raw_artist_name')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .eq('content_type', 'music')
+        .range(offset, offset + PAGE_SIZE - 1)
 
-    const rows = data as unknown as PlayEventForEra[]
+      if (error || !data) break
+      allRows.push(...(data as unknown as PlayEventForEra[]))
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    if (allRows.length === 0) return empty
+
+    const rows = allRows
 
     const yearArtistMap = new Map<string, Map<string, number>>()
 

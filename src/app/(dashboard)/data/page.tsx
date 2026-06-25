@@ -1,9 +1,8 @@
 import { PageHeader } from '@/components/ui/page-header'
-import { Card } from '@/components/ui/card'
-import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
 import { SpotifyExport } from '../settings/spotify-export'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { PlatformConnectionsGrid } from '@/components/settings/platform-connections-grid'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
@@ -63,13 +62,21 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         subtitle="Platform bağlantıları ve dinleme verisi"
       />
 
-      <div className="space-y-8 max-w-2xl">
-        {/* ── Platform Bağlantıları ── */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-10)', maxWidth: '100%' }}>
+        {/* ── Platform Bağlantıları — 3 yan yana kart ── */}
         <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
+          <h2 style={{
+            fontSize: 'var(--text-sm)',
+            fontFamily: 'var(--font-geist-mono, monospace)',
+            fontWeight: 'var(--font-bold)',
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: 'var(--color-text-tertiary)',
+            marginBottom: 'var(--space-4)',
+          }}>
             Platform Bağlantıları
           </h2>
-          <PlatformConnectionsSection
+          <PlatformConnectionsGrid
             platforms={platforms}
             connectedPlatform={params.connected}
             errorCode={params.error}
@@ -78,12 +85,18 @@ export default async function DataPage({ searchParams }: DataPageProps) {
 
         {/* ── Spotify Export ── */}
         <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
+          <h2 style={{
+            fontSize: 'var(--text-sm)',
+            fontFamily: 'var(--font-geist-mono, monospace)',
+            fontWeight: 'var(--font-bold)',
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+            color: 'var(--color-text-tertiary)',
+            marginBottom: 'var(--space-4)',
+          }}>
             Spotify Export
           </h2>
-          <Card>
-            <SpotifyExport />
-          </Card>
+          <SpotifyExport />
         </section>
       </div>
     </>

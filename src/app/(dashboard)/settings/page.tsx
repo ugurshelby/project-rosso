@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/page-header'
-import { Card } from '@/components/ui/card'
-import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
 import { AvatarUpload } from '@/components/settings/avatar-upload'
+import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import styles from './settings.module.css'
 
 export default async function SettingsPage() {
   const user = await requireAuth()
@@ -36,74 +36,75 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Ayarlar" subtitle="Hesap tercihleri" />
-      <div className="space-y-6 max-w-2xl">
 
-        {/* ── Görünüm ─────────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Görünüm
-          </h2>
-          <Card>
-            <p className="text-sm text-(--color-text-secondary) mb-4">
-              Renk paleti seç. Seçim kaydedilir ve her oturumda korunur.
-            </p>
+      <div className={styles.bentoGrid}>
+
+        {/* ── Görünüm / Palet — büyük kart (col-span 2) ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardWide}>
+          <p className={styles.bentoEyebrow}>Görünüm</p>
+          <h2 className={styles.bentoTitle}>Renk Paleti</h2>
+          <p className={styles.bentoDesc}>
+            Seçim kaydedilir ve her oturumda korunur.
+          </p>
+          <div className={styles.bentoContent}>
             <PalettePicker />
-          </Card>
-        </section>
+          </div>
+        </div>
 
-        {/* ── Hesap ───────────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Hesap
-          </h2>
-          <Card>
-            <div className="space-y-4">
-              {/* Profil fotoğrafı */}
-              <AvatarUpload currentUrl={avatarUrl} displayName={displayName} />
-              <hr className="border-(--color-border)" />
-              <p className="text-sm text-(--color-text-primary)">
-                {user.email}
-              </p>
-              <hr className="border-(--color-border)" />
-              <DeleteAccount />
-            </div>
-          </Card>
-        </section>
+        {/* ── Hesap — sağ kart ── */}
+        <div className={styles.bentoCard}>
+          <p className={styles.bentoEyebrow}>Hesap</p>
+          <h2 className={styles.bentoTitle}>Profil</h2>
 
-        {/* ── Gizlilik ────────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Gizlilik
-          </h2>
-          <PrivacyToggles
-            includeIncognito={preferences.include_incognito}
-            collaborativeSync={preferences.collaborative_sync}
-          />
-        </section>
+          <div className={styles.accountContent}>
+            <AvatarUpload currentUrl={avatarUrl} displayName={displayName} />
+            <div className={styles.accountDivider} />
+            <p className={styles.accountEmail}>{user.email}</p>
+            <div className={styles.accountDivider} />
+            <DeleteAccount />
+          </div>
+        </div>
 
-        {/* ── Otomasyonlar → ──────────────────────────────────────────────── */}
-        <Card interactive>
-          <Link href="/settings/automations" className="block no-underline text-inherit">
-            <h2 className="text-lg font-semibold text-(--color-text-primary)">
-              Otomasyonlar →
-            </h2>
-            <p className="text-sm text-(--color-text-secondary) mt-1">
-              Aylık Top 50 listesi ve senkronizasyon kuralları
-            </p>
-          </Link>
-        </Card>
+        {/* ── Gizlilik ── */}
+        <div className={styles.bentoCard}>
+          <p className={styles.bentoEyebrow}>Gizlilik</p>
+          <h2 className={styles.bentoTitle}>Tercihler</h2>
+          <div className={styles.bentoContent}>
+            <PrivacyToggles
+              includeIncognito={preferences.include_incognito}
+              collaborativeSync={preferences.collaborative_sync}
+            />
+          </div>
+        </div>
 
-        {/* ── Veri & Bağlantılar → ────────────────────────────────────────── */}
-        <Card interactive>
-          <Link href="/data" className="block no-underline text-inherit">
-            <h2 className="text-lg font-semibold text-(--color-text-primary)">
-              Veri & Bağlantılar →
-            </h2>
-            <p className="text-sm text-(--color-text-secondary) mt-1">
-              Platform bağlantıları ve Spotify export
-            </p>
-          </Link>
-        </Card>
+        {/* ── Otomasyonlar → link kart ── */}
+        <Link href="/settings/automations" className={styles.bentoCardLink}>
+          <p className={styles.bentoEyebrow}>Otomasyon</p>
+          <h2 className={styles.bentoTitle}>Otomasyonlar →</h2>
+          <p className={styles.bentoDesc}>
+            Aylık Top 50 listesi ve senkronizasyon kuralları
+          </p>
+          <div className={styles.bentoArrow} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+        </Link>
+
+        {/* ── Veri & Bağlantılar → link kart ── */}
+        <Link href="/data" className={styles.bentoCardLink}>
+          <p className={styles.bentoEyebrow}>Veri</p>
+          <h2 className={styles.bentoTitle}>Veri & Bağlantılar →</h2>
+          <p className={styles.bentoDesc}>
+            Platform bağlantıları ve Spotify export
+          </p>
+          <div className={styles.bentoArrow} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+        </Link>
+
       </div>
     </>
   )

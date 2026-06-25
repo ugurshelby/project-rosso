@@ -2,8 +2,6 @@
 
 import { usePalette, PALETTE_META, type Palette } from '@/components/theme/palette-provider'
 
-// colour-palettes.md'deki 10 adımlı gradyanlardan ilk (bg) ve son (accent) renk alınarak
-// tek pürüzsüz linear-gradient CSS string üretiliyor
 const PALETTE_GRADIENT: Record<Palette, { from: string; to: string }> = {
   'palette-v1':          { from: '#0A0A0A', to: '#F59E0B' },
   'palette-v2':          { from: '#013e37', to: '#ffefb3' },
@@ -26,12 +24,18 @@ export function PalettePicker() {
   const { palette, setPalette } = usePalette()
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+        gap: 'var(--space-3)',
+      }}
+    >
       {(Object.keys(PALETTE_META) as Palette[]).map((key) => {
         const meta = PALETTE_META[key]
         const grad = PALETTE_GRADIENT[key]
         const isActive = palette === key
-        const gradientCss = `linear-gradient(to right, ${grad.from}, ${grad.to})`
+        const gradientCss = `linear-gradient(135deg, ${grad.from} 0%, ${grad.to} 100%)`
 
         return (
           <button
@@ -39,55 +43,90 @@ export function PalettePicker() {
             type="button"
             onClick={() => setPalette(key)}
             aria-pressed={isActive}
+            title={meta.label}
             style={{
+              position: 'relative',
               display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '10px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: `1.5px solid ${isActive ? 'var(--color-accent)' : 'var(--color-border)'}`,
-              background: isActive
-                ? 'color-mix(in srgb, var(--color-accent) 8%, var(--color-bg-elevated))'
-                : 'var(--color-bg-elevated)',
+              flexDirection: 'column',
+              alignItems: 'stretch',
+              gap: 0,
+              padding: 0,
+              borderRadius: 'var(--radius-md)',
+              border: `2px solid ${isActive ? 'var(--color-accent)' : 'var(--color-border)'}`,
+              background: 'var(--color-bg-base)',
               cursor: 'pointer',
-              transition: 'border-color 150ms ease, background 150ms ease',
-              textAlign: 'left',
+              overflow: 'hidden',
+              transition: 'border-color 200ms cubic-bezier(0.32, 0.72, 0, 1), transform 150ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
+              boxShadow: isActive
+                ? '0 0 0 1px var(--color-accent), 0 4px 16px color-mix(in srgb, var(--color-accent) 25%, transparent)'
+                : '0 1px 4px rgba(0,0,0,0.2)',
+              transform: isActive ? 'translateY(-1px)' : undefined,
             }}
           >
-            {/* Pürüzsüz gradient şerit */}
+            {/* Gradient swatch — büyük, card üstü */}
             <span
               aria-hidden="true"
               style={{
                 display: 'block',
-                flexShrink: 0,
-                width: '48px',
-                height: '28px',
-                borderRadius: '4px',
+                width: '100%',
+                height: '56px',
                 background: gradientCss,
-                border: '1px solid rgba(255,255,255,0.08)',
+                position: 'relative',
               }}
-            />
+            >
+              {/* Active check mark overlay */}
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(0,0,0,0.28)',
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M3 8.5l3.5 3.5 6.5-7" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              )}
+            </span>
 
-            {/* İsim + açıklama */}
-            <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+            {/* Label + description */}
+            <span
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                padding: '8px 10px',
+                background: isActive
+                  ? 'color-mix(in srgb, var(--color-accent) 8%, var(--color-bg-elevated))'
+                  : 'var(--color-bg-elevated)',
+                transition: 'background 200ms ease',
+                textAlign: 'left',
+              }}
+            >
               <span
                 style={{
-                  fontSize: 'var(--text-xs)',
+                  fontSize: '11px',
                   fontWeight: 'var(--font-semibold)',
-                  fontFamily: 'var(--font-geist-mono)',
-                  letterSpacing: '0.04em',
+                  fontFamily: 'var(--font-geist-mono, monospace)',
+                  letterSpacing: '0.03em',
                   color: isActive ? 'var(--color-accent)' : 'var(--color-text-primary)',
                   lineHeight: 1.2,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
+                  transition: 'color 200ms ease',
                 }}
               >
                 {meta.label}
               </span>
               <span
                 style={{
-                  fontSize: 'var(--text-xs)',
+                  fontSize: '10px',
                   color: 'var(--color-text-tertiary)',
                   lineHeight: 1.3,
                   whiteSpace: 'nowrap',

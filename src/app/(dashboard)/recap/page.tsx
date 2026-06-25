@@ -140,32 +140,52 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
           {/* Dinleme Dağılımı */}
           <section className={styles.sectionFlex} aria-label="Dinleme dağılımı saatlik">
             <p className={styles.sectionEyebrow}>Dinleme Dağılımı</p>
-            <div className={styles.chartWrap}>
-              {hasData ? (
-                <HourlyBarChart data={hourlyPattern} />
-              ) : (
+            {hasData ? (() => {
+              const peakHour = hourlyPattern.reduce(
+                (best, h) => (h.play_count > best.play_count ? h : best),
+                hourlyPattern[0]
+              )
+              const peakLabel = peakHour
+                ? `${String(peakHour.hour).padStart(2, '0')}:00 – ${String((peakHour.hour + 1) % 24).padStart(2, '0')}:00`
+                : '—'
+              return (
+                <div className={styles.listeningCard}>
+                  <div className={styles.listeningCardHeader}>
+                    <div className={styles.listeningCardInsight}>
+                      <span className={styles.listeningCardPeak}>Zirve saat</span>
+                      <span className={styles.listeningCardTime}>{peakLabel}</span>
+                      <span className={styles.listeningCardLabel}>
+                        {peakHour?.play_count.toLocaleString('tr-TR')} dinleme
+                      </span>
+                    </div>
+                  </div>
+                  <HourlyBarChart data={hourlyPattern} />
+                </div>
+              )
+            })() : (
+              <div className={styles.listeningCard}>
+                <div className={styles.listeningCardHeader}>
+                  <div className={styles.listeningCardInsight}>
+                    <span className={styles.listeningCardPeak}>Zirve saat</span>
+                    <span className={styles.listeningCardTime}>—</span>
+                    <span className={styles.listeningCardLabel}>Veri bekleniyor</span>
+                  </div>
+                </div>
                 <div
                   className={styles.barGroup}
                   role="img"
                   aria-label="Saatlik dinleme dağılımı grafiği - veri bekleniyor"
-                  style={{ alignItems: 'center', justifyContent: 'center' }}
+                  style={{ alignItems: 'flex-end', height: 130 }}
                 >
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-geist-mono, monospace)',
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--color-text-tertiary)',
-                      letterSpacing: '0.06em',
-                    }}
-                  >
-                    Veri bekleniyor
-                  </span>
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <div key={i} className={styles.bar} style={{ height: `${8 + Math.random() * 15}%` }} />
+                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </section>
 
-          {/* Platform Dağılımı — küçük kart, sadece pie */}
+          {/* Platform Dağılımı — 1:1 kare kart */}
           <section className={styles.platformCard} aria-label="Platform dağılımı">
             <p className={styles.sectionEyebrow}>Platform Dağılımı</p>
             {hasData && platformBreakdown.length > 0 ? (

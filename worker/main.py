@@ -21,7 +21,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.responses import JSONResponse
 
 # ─── Structured logging ──────────────────────────────────────────────────────
@@ -429,17 +429,21 @@ def health() -> dict[str, Any]:
 
 
 @app.get("/health/pipeline")
-def health_pipeline() -> JSONResponse:
+def health_pipeline(x_internal_token: str | None = Header(default=None)) -> JSONResponse:
     """Pipeline durumu — DB'den son 5 job'u gerçek zamanlı döner.
 
-    Log izleme ve dashboard için kullanılır; Railway health check'e bağlanmaz.
+    Internal-only endpoint: INTERNAL_API_TOKEN env değişkeniyle korunur.
+    Header: X-Internal-Token: <token>
     """
+    _expected = os.environ.get("INTERNAL_API_TOKEN", "")
+    if not _expected or x_internal_token != _expected:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
     try:
         from app.db import get_client
         client = get_client()
         res = client.table("export_jobs").select(
             "id, status, pipeline_step, total_events, processed_events, matched_events, "
-            "created_at, started_at, completed_at, error_message"
+            "created_at, started_at, completed_at"
         ).order("created_at", desc=True).limit(5).execute()
 
         jobs = res.data or []

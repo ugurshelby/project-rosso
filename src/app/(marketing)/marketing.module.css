@@ -3,7 +3,7 @@
 /* ─── Page shell ─── */
 .page {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -34,7 +34,7 @@
 .ambientOrb2 {
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 4%, transparent) 0%, transparent 65%);
   bottom: 10%;
   right: -200px;
 }
@@ -715,7 +715,7 @@
   letter-spacing: 0.25em;
   text-transform: uppercase;
   color: var(--color-success);
-  border: 1px solid rgba(16,185,129,0.25);
+  border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
   padding: var(--space-1) var(--space-4);
   margin-bottom: var(--space-8);
   /* sharp: no border-radius */

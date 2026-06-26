@@ -23,21 +23,27 @@ from app.services.spotify_lookup import (
 
 logger = logging.getLogger("rosso.worker.spotify_batch")
 
-# Tekil çağrılar arası throttle (saniye). Dev Mode 30sn rolling window'u
-# patlatmamak için her istekten sonra kısa bekleme. Env ile ayarlanabilir.
-_TRACK_LOOKUP_DELAY_S = float(_os.environ.get("SPOTIFY_TRACK_LOOKUP_DELAY_S", "0.15"))
+# Tekil çağrılar arası throttle (saniye).
+# Spotify Dev Mode: ~20 req/30sn rolling window (resmi dökümante edilmemiş, pratikte bu sınır).
+# 1.5s → 30sn'de 20 istek → sınırın tam altında, katlanan ceza riski yok.
+# Env ile override edilebilir (SPOTIFY_TRACK_LOOKUP_DELAY_S).
+_TRACK_LOOKUP_DELAY_S = float(_os.environ.get("SPOTIFY_TRACK_LOOKUP_DELAY_S", "1.5"))
 
 
 def _track_to_metadata(item: dict[str, Any]) -> dict[str, Any]:
     """Spotify /tracks/{id} yanıtını tracks tablosu metadata'sına dönüştür."""
     isrc: str | None = (item.get("external_ids") or {}).get("isrc")
+    album = item.get("album") or {}
+    images = album.get("images") or []
+    album_image_url: str | None = images[0].get("url") if images else None
     return {
         "spotify_id": item["id"],
         "isrc": isrc,
         "title": item["name"],
         "artists": [a["name"] for a in item.get("artists", [])],
         "duration_ms": item.get("duration_ms"),
-        "album": (item.get("album") or {}).get("name"),
+        "album": album.get("name"),
+        "album_image_url": album_image_url,
     }
 
 

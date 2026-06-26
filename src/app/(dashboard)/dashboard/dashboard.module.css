@@ -316,33 +316,22 @@
   flex-shrink: 0;
 }
 
-/* ─── Recent activity strip ─── */
-.activityStrip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+/* ─── Recently Played section ─── */
+.recentPlayedSection {
   padding-top: var(--space-8);
   border-top: 1px solid var(--color-border);
-}
-
-.activityEmpty {
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-normal);
-  padding: var(--space-2) 0;
 }
 
 .recentList {
   display: flex;
   flex-direction: column;
-  gap: 0;
 }
 
 .recentItem {
-  display: flex;
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-border);
 }
@@ -351,10 +340,19 @@
   border-bottom: none;
 }
 
+.recentCoverPlaceholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
 .recentInfo {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
 }
 
@@ -378,13 +376,327 @@
 }
 
 .recentTime {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
   font-family: var(--font-geist-mono);
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
   letter-spacing: 0.02em;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* ─── Your Recaps quick access ─── */
+.recapsSection {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+}
+
+.recapCardGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+@media (max-width: 480px) {
+  .recapCardGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recapQuickCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--duration-base) ease,
+              background var(--duration-base) ease,
+              transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.recapQuickCard:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--color-bg-elevated) 80%, var(--color-accent) 3%);
+  transform: translateY(-1px);
+}
+
+.recapQuickEyebrow {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  opacity: 0.8;
+}
+
+.recapQuickTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.recapQuickSub {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin-top: auto;
+}
+
+.recapQuickArrow {
+  position: absolute;
+  bottom: var(--space-5);
+  right: var(--space-5);
+  color: var(--color-text-tertiary);
+}
+
+/* ─── Your Listenings section ─── */
+.listeningsSection {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+}
+
+.listeningSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+
+/* ─── Empty state ─── */
+.emptyState {
+  padding: var(--space-8) 0;
+}
+
+.emptyStateText {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  color: var(--color-text-tertiary);
+  line-height: var(--leading-relaxed);
+}
+
+.emptyStateLink {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.emptyStateLink:hover {
+  text-decoration: underline;
+}
+
+/* ─── Insight row (Dinleme Dağılımı + Platform Dağılımı) ─── */
+.insightRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 680px) {
+  .insightRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.insightCard {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  overflow: hidden;
+}
+
+.insightCardEyebrow {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  letter-spacing: 0.15em;
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--space-5);
+}
+
+.insightPeakRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+}
+
+.insightPeakLabel {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+  font-weight: var(--font-bold);
+}
+
+.insightPeakValue {
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.insightPeakCount {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin-top: var(--space-1);
+}
+
+.insightChartWrap {
+  flex: 1;
+  min-height: 100px;
+}
+
+.insightDonutWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-4);
+}
+
+.insightEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 120px;
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+}
+
+/* ─── CTA Grid — Taste / Playlists / Profile ─── */
+.ctaGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--space-4);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 768px) {
+  .ctaGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .ctaGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ctaCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--duration-base) ease,
+              transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 140px;
+}
+
+.ctaCard:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  transform: translateY(-1px);
+}
+
+.ctaCardAccent {
+  border-top: 2px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-bg-elevated) 85%, var(--color-accent) 5%);
+}
+
+@media (max-width: 768px) {
+  .ctaCardAccent {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 480px) {
+  .ctaCardAccent {
+    grid-column: span 1;
+  }
+}
+
+.ctaCardContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ctaEyebrow {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  opacity: 0.8;
+}
+
+.ctaHero {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+  line-height: 1;
+}
+
+.ctaTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.ctaBody {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.ctaCTA {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  border-radius: var(--radius-sm);
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+.ctaArrow {
+  margin-top: auto;
+  align-self: flex-end;
+  color: var(--color-text-tertiary);
 }

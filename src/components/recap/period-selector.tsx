@@ -8,6 +8,7 @@ import styles from '@/app/(dashboard)/recap/recap.module.css'
 interface PeriodSelectorProps {
   value: Period
   onChange?: (p: Period) => void
+  basePath?: string
 }
 
 const PERIOD_LABELS: Record<Period, string> = {
@@ -37,7 +38,7 @@ function getPeriodSubLabel(period: Period): string | null {
   return null
 }
 
-export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
+export function PeriodSelector({ value, onChange, basePath = '/recap' }: PeriodSelectorProps) {
   const router = useRouter()
   const reduced = useReducedMotion()
   const subLabel = getPeriodSubLabel(value)
@@ -46,7 +47,7 @@ export function PeriodSelector({ value, onChange }: PeriodSelectorProps) {
     if (onChange) {
       onChange(p)
     } else {
-      router.push(`/recap?period=${p}`)
+      router.push(`${basePath}?period=${p}`, { scroll: false })
     }
   }
 

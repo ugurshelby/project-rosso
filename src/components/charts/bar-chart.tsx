@@ -100,10 +100,10 @@ export function HourlyBarChart({
     <ResponsiveContainer width="100%" height={130}>
       <BarChart data={data} barCategoryGap="12%" margin={{ top: 16, right: 0, bottom: 0, left: 0 }}>
         <defs>
-          {/* Regular bar: muted bottom to slightly more visible top */}
+          {/* Regular bar: subtle white/grey gradient — görünür ama mütevazı */}
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-bg-elevated)" stopOpacity={0.9} />
-            <stop offset="100%" stopColor="var(--color-bg-elevated)" stopOpacity={0.4} />
+            <stop offset="0%" stopColor="rgba(255,255,255,0.18)" stopOpacity={1} />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.06)" stopOpacity={1} />
           </linearGradient>
           {/* Peak bar: amber gradient */}
           <linearGradient id={peakGradientId} x1="0" y1="0" x2="0" y2="1">

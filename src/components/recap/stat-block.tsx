@@ -8,13 +8,12 @@ interface StatBlockProps {
 }
 
 function formatMs(ms: number): string {
-  const totalMinutes = Math.floor(ms / 60000)
-  const hours = Math.floor(totalMinutes / 60)
-  const minutes = totalMinutes % 60
+  const hours = Math.floor(ms / 3600000)
   if (hours === 0) {
-    return `${minutes}dak`
+    const minutes = Math.floor(ms / 60000)
+    return `${minutes} Dak`
   }
-  return `${hours}saat ${minutes}dak`
+  return `${hours} Saat`
 }
 
 export function StatBlock({

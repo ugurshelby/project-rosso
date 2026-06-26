@@ -1,17 +1,34 @@
 import Link from 'next/link'
-import { ArrowRight, Upload, Link2, BarChart2, Clock, Music2 } from 'lucide-react'
+import { ArrowRight, Upload, Link2 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { StatBar } from '@/components/dashboard/StatBar'
-import { getDashboardStats, getRecentActivity } from '@/lib/analytics/engine'
+import {
+  getDashboardStats,
+  getRecentActivity,
+  getTopTracks,
+  getTopArtists,
+  getTotalListeningTime,
+  getHourlyPattern,
+  getPlatformBreakdown,
+  type Period,
+} from '@/lib/analytics/engine'
+import { PeriodSelector } from '@/components/recap/period-selector'
+import { ListeningsContent } from './listenings-content'
+import dynamic from 'next/dynamic'
 import styles from './dashboard.module.css'
 
-function formatMinutes(minutes: number): string {
-  if (minutes === 0) return '0'
-  if (minutes < 60) return `${minutes}dk`
-  const h = Math.floor(minutes / 60)
-  if (h < 24) return `${h}s`
-  const d = Math.floor(h / 24)
-  return `${d}g`
+const HourlyBarChart = dynamic(
+  () => import('@/components/charts/bar-chart').then(m => ({ default: m.HourlyBarChart }))
+)
+const DonutChart = dynamic(
+  () => import('@/components/charts/donut-chart').then(m => ({ default: m.DonutChart }))
+)
+
+const VALID_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
+
+function parsePeriod(raw: string | undefined): Period {
+  if (raw && (VALID_PERIODS as string[]).includes(raw)) return raw as Period
+  return 'month'
 }
 
 function formatRelativeTime(isoString: string): string {
@@ -25,18 +42,39 @@ function formatRelativeTime(isoString: string): string {
   return `${d}g önce`
 }
 
-export default async function DashboardPage() {
+function formatMinutes(minutes: number): string {
+  if (minutes === 0) return '0'
+  if (minutes < 60) return `${minutes}dk`
+  const h = Math.floor(minutes / 60)
+  if (h < 24) return `${h}s`
+  const d = Math.floor(h / 24)
+  return `${d}g`
+}
+
+interface DashboardPageProps {
+  searchParams: Promise<{ period?: string }>
+}
+
+export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const user = await requireAuth()
+  const resolvedParams = await searchParams
+  const period = parsePeriod(resolvedParams.period)
 
   const email = user.email ?? ''
   const namePart = email.split('@')[0] ?? ''
   const displayName = user.user_metadata?.display_name as string | undefined
   const name = displayName ?? namePart
 
-  const [dashStats, recentPlays] = await Promise.all([
-    getDashboardStats(user.id),
-    getRecentActivity(user.id, 4),
-  ])
+  const [dashStats, recentPlays, summary, topTracks, topArtists, hourlyPattern, platformBreakdown] =
+    await Promise.all([
+      getDashboardStats(user.id),
+      getRecentActivity(user.id, 5),
+      getTotalListeningTime(user.id, period),
+      getTopTracks(user.id, period, 5),
+      getTopArtists(user.id, period, 5),
+      getHourlyPattern(user.id, period),
+      getPlatformBreakdown(user.id, period),
+    ])
 
   const stats = [
     {
@@ -62,6 +100,14 @@ export default async function DashboardPage() {
   ]
 
   const hasData = dashStats.uniqueTracks > 0
+  const hasPeriodData = summary.total_ms > 0 // insight row kontrolü için
+
+  const peakHour = hourlyPattern.length > 0
+    ? hourlyPattern.reduce((best, h) => (h.play_count > best.play_count ? h : best), hourlyPattern[0])
+    : null
+  const peakLabel = peakHour
+    ? `${String(peakHour.hour).padStart(2, '0')}:00 – ${String((peakHour.hour + 1) % 24).padStart(2, '0')}:00`
+    : '—'
 
   return (
     <div className={styles.page}>
@@ -73,65 +119,14 @@ export default async function DashboardPage() {
         </h1>
       </header>
 
-      {/* ── Stat bar — client count-up ── */}
+      {/* ── Alltime stat bar ── */}
       <StatBar stats={stats} />
 
-      {/* ── Son Çalınan kart ── */}
-      {recentPlays.length > 0 && (() => {
-        const last = recentPlays[0]
-        return (
-          <div className={styles.lastPlayedCard}>
-            <div className={styles.lastPlayedIcon} aria-hidden="true">
-              <Music2 size={18} strokeWidth={1.5} />
-            </div>
-            <div className={styles.lastPlayedBody}>
-              <span className={styles.lastPlayedEyebrow}>Son Çalınan</span>
-              <span className={styles.lastPlayedTrack}>{last.raw_track_name ?? '—'}</span>
-              <span className={styles.lastPlayedArtist}>{last.raw_artist_name ?? '—'}</span>
-            </div>
-            <span className={styles.lastPlayedTime}>
-              <Clock size={11} />
-              {formatRelativeTime(last.played_at)}
-            </span>
-          </div>
-        )
-      })()}
-
-      {/* ── Recent activity strip ── */}
-      <div className={styles.activityStrip}>
-        <span className={styles.sectionLabel}>Son Aktivite</span>
-        {recentPlays.length > 1 ? (
-          <div className={styles.recentList}>
-            {recentPlays.slice(1).map((play, i) => (
-              <div key={i} className={styles.recentItem}>
-                <div className={styles.recentInfo}>
-                  <span className={styles.recentTrack}>
-                    {play.raw_track_name ?? '—'}
-                  </span>
-                  <span className={styles.recentArtist}>
-                    {play.raw_artist_name ?? '—'}
-                  </span>
-                </div>
-                <span className={styles.recentTime}>
-                  <Clock size={11} />
-                  {formatRelativeTime(play.played_at)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className={styles.activityEmpty}>Henüz aktivite yok.</p>
-        )}
-      </div>
-
-      {/* ── Quick actions — asimetrik bento (alta taşındı) ── */}
+      {/* ── Hızlı Başlangıç (sadece veri yoksa) ── */}
       {!hasData && (
         <section>
-          <div className={styles.sectionHeader}>
-            <span className={styles.sectionLabel}>Hızlı Başlangıç</span>
-          </div>
-          <div className={styles.actionsBento}>
-            {/* Büyük kart: Spotify export — sol, tam yükseklik */}
+          <span className={styles.sectionLabel}>Hızlı Başlangıç</span>
+          <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
             <Link href="/data" className={`${styles.actionCard} ${styles.actionCardLarge}`}>
               <div className={styles.actionIcon}>
                 <Upload size={18} strokeWidth={1.5} />
@@ -139,49 +134,162 @@ export default async function DashboardPage() {
               <div className={styles.actionBody}>
                 <span className={styles.actionTitle}>Spotify export yükle</span>
                 <span className={styles.actionDesc}>
-                  Dinleme geçmişini ZIP formatında yükle. İstatistiklerin otomatik işlenir ve analiz edilir.
+                  Dinleme geçmişini ZIP formatında yükle. İstatistiklerin otomatik işlenir.
                 </span>
               </div>
-              <div className={styles.actionArrow}>
-                <ArrowRight size={16} />
-              </div>
+              <div className={styles.actionArrow}><ArrowRight size={16} /></div>
             </Link>
-
-            {/* Sağ kolon: iki küçük kart */}
             <div className={styles.actionsBentoRight}>
               <Link href="/data" className={styles.actionCard}>
-                <div className={styles.actionIcon}>
-                  <Link2 size={16} strokeWidth={1.5} />
-                </div>
+                <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
                 <div className={styles.actionBody}>
                   <span className={styles.actionTitle}>Platform bağla</span>
-                  <span className={styles.actionDesc}>
-                    Spotify, Apple Music veya YouTube Music bağla.
-                  </span>
+                  <span className={styles.actionDesc}>Spotify, Apple Music veya YouTube Music bağla.</span>
                 </div>
-                <div className={styles.actionArrow}>
-                  <ArrowRight size={14} />
-                </div>
+                <div className={styles.actionArrow}><ArrowRight size={14} /></div>
               </Link>
-
               <Link href="/recap" className={styles.actionCard}>
                 <div className={styles.actionIcon}>
-                  <BarChart2 size={16} strokeWidth={1.5} />
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                  </svg>
                 </div>
                 <div className={styles.actionBody}>
-                  <span className={styles.actionTitle}>Recap&apos;ini gör</span>
-                  <span className={styles.actionDesc}>
-                    Kişisel dinleme özeti ve istatistiklerin.
-                  </span>
+                  <span className={styles.actionTitle}>Recaplerini gör</span>
+                  <span className={styles.actionDesc}>Aylık ve yıllık dinleme özetlerin.</span>
                 </div>
-                <div className={styles.actionArrow}>
-                  <ArrowRight size={14} />
-                </div>
+                <div className={styles.actionArrow}><ArrowRight size={14} /></div>
               </Link>
             </div>
           </div>
         </section>
       )}
+
+      {/* ── Recently Played — Son 5 şarkı ── */}
+      {recentPlays.length > 0 && (
+        <section className={styles.recentPlayedSection}>
+          <span className={styles.sectionLabel}>Son Dinlenenler</span>
+          <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
+            {recentPlays.map((play, i) => (
+              <div key={i} className={styles.recentItem}>
+                <div className={styles.recentCoverPlaceholder} aria-hidden="true" />
+                <div className={styles.recentInfo}>
+                  <span className={styles.recentTrack}>{play.raw_track_name ?? '—'}</span>
+                  <span className={styles.recentArtist}>{play.raw_artist_name ?? '—'}</span>
+                </div>
+                <span className={styles.recentTime}>
+                  {formatRelativeTime(play.played_at)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── Your Recaps — hızlı erişim ── */}
+      <section className={styles.recapsSection}>
+        <span className={styles.sectionLabel}>Recaplerın</span>
+        <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
+          <Link href="/recap" className={styles.recapQuickCard}>
+            <span className={styles.recapQuickEyebrow}>Son Aylık</span>
+            <span className={styles.recapQuickTitle}>Mayıs 2026</span>
+            <span className={styles.recapQuickSub}>Recap'ı aç</span>
+            <ArrowRight size={14} className={styles.recapQuickArrow} />
+          </Link>
+          <Link href="/recap" className={styles.recapQuickCard}>
+            <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
+            <span className={styles.recapQuickTitle}>2025</span>
+            <span className={styles.recapQuickSub}>Recap'ı aç</span>
+            <ArrowRight size={14} className={styles.recapQuickArrow} />
+          </Link>
+        </div>
+      </section>
+
+      {/* ── Your Listenings — period-selectable ── */}
+      <section className={styles.listeningsSection}>
+        <div className={styles.listeningSectionHeader}>
+          <span className={styles.sectionLabel}>Dinlemelerim</span>
+          <PeriodSelector value={period} basePath="/dashboard" />
+        </div>
+
+        <ListeningsContent
+          period={period}
+          summary={summary}
+          topTracks={topTracks}
+          topArtists={topArtists}
+        />
+      </section>
+
+      {/* ── Dinleme Dağılımı + Platform Dağılımı ── */}
+      {hasData && (
+        <div className={styles.insightRow}>
+          <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
+            <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
+            {hasPeriodData ? (
+              <>
+                <div className={styles.insightPeakRow}>
+                  <span className={styles.insightPeakLabel}>Zirve Saat</span>
+                  <span className={styles.insightPeakValue}>{peakLabel}</span>
+                  <span className={styles.insightPeakCount}>
+                    {peakHour?.play_count.toLocaleString('tr-TR')} dinleme
+                  </span>
+                </div>
+                <div className={styles.insightChartWrap}>
+                  <HourlyBarChart data={hourlyPattern} />
+                </div>
+              </>
+            ) : (
+              <div className={styles.insightEmpty}>Veri bekleniyor</div>
+            )}
+          </section>
+
+          <section className={styles.insightCard} aria-label="Platform dağılımı">
+            <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
+            {hasPeriodData && platformBreakdown.length > 0 ? (
+              <div className={styles.insightDonutWrap}>
+                <DonutChart data={platformBreakdown} />
+              </div>
+            ) : (
+              <div className={styles.insightEmpty}>Veri bekleniyor</div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* ── CTA kartları — Taste / Recap / Playlists / Profile ── */}
+      <div className={styles.ctaGrid}>
+        <Link href="/taste" className={`${styles.ctaCard} ${styles.ctaCardAccent}`}>
+          <div className={styles.ctaCardContent}>
+            <span className={styles.ctaEyebrow}>Müzik Zevkin</span>
+            <span className={styles.ctaHero}>TASTE</span>
+            <span className={styles.ctaBody}>Sana özel hazırlanmış müzik zevki haritası</span>
+          </div>
+          <span className={styles.ctaCTA}>
+            Keşfet
+            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </span>
+        </Link>
+
+        <Link href="/playlists" className={styles.ctaCard}>
+          <div className={styles.ctaCardContent}>
+            <span className={styles.ctaEyebrow}>Playlistlerim</span>
+            <span className={styles.ctaTitle}>Playlistler</span>
+            <span className={styles.ctaBody}>Otomatik playlist&apos;lerin ve geçişlerin</span>
+          </div>
+          <ArrowRight size={16} className={styles.ctaArrow} />
+        </Link>
+
+        <Link href="/profile" className={styles.ctaCard}>
+          <div className={styles.ctaCardContent}>
+            <span className={styles.ctaEyebrow}>Profilim</span>
+            <span className={styles.ctaTitle}>Profil</span>
+            <span className={styles.ctaBody}>Dinleme geçmişin ve müzikal kimliğin</span>
+          </div>
+          <ArrowRight size={16} className={styles.ctaArrow} />
+        </Link>
+      </div>
     </div>
   )
 }

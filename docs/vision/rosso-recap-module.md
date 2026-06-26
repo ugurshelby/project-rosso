@@ -1,669 +1,394 @@
-# PROJECT ROSSO — RECAP & MUSICAL JOURNEY MODÜLÜ (rosso-recap-module.md)
+# PROJECT ROSSO — RECAP & MUSICAL JOURNEY MODÜLÜ
 
 > **Amaç:** Rosso'nun iki anlatı modülünün — **Recap** (dönemsel dinleme özeti) ve
 > **Musical Journey** (müzik zevkinin zaman içindeki evrimi) — backend mimarisi ve
 > frontend tasarımı için verilmiş/verilecek kararların tek kaynağı.
 >
+> **Son güncelleme:** 2026-06-26 — Oturum 22: ideas doc (1-10 madde) entegre edildi,
+> sayfa mimarisi kararlaştırıldı, plan formatına dönüştürüldü.
+>
 > **Bu dosya nedir / ne değildir:**
-> - Bu dosya *kararları ve gerekçeleri* tutar.
 > - UI token/motion/bileşen kuralları için **tek otorite** `docs/design.md`'dir.
 > - Zevk modeli / skor formülü / enrichment için **tek otorite** `docs/vision/rosso-social-media.md`'dir.
 > - Stack / API yüzeyi / veri modeli için **tek otorite** `docs/vision/rosso-technical.md`'dir.
-> - Bu dosya o otoritelere **atıf yapar, onları yeniden tanımlamaz.** Çelişki olursa
->   ilgili otorite kazanır; bu dosya güncellenir.
->
-> **Durum:** TASLAK — temel mimari ve kararlar oturmuş, `⚙ TERCİH` etiketli noktalar
-> kurucunun onayını bekliyor. Karar verildikçe ilgili not kaldırılır.
->
-> **Son güncelleme:** 2026-06-25 (haftalık→aylık birincil, export 3-kart varsayılan,
-> adaptif ≥30 sinyali, müzikal dönem isimleri, milestone/hayat notları, donma riski notu)
+> - Bu dosya o otoritelere **atıf yapar, onları yeniden tanımlamaz.**
 
 ---
 
-## 0. Kapsam & İki Modülün İlişkisi
+## 0. Tasarım Felsefesi (Değişmez)
 
-İki modül ayrı ürünler değil; aynı veri katmanından beslenen iki **anlatı yüzeyi**:
-
-| Modül | Soru | Zaman ekseni | Ana duygu |
-|-------|------|--------------|-----------|
-| **Recap** | "Bu dönemde *ne* dinledim?" | Sabit pencere (hafta/ay/yıl) | Kutlama, özet, "vay be" |
-| **Musical Journey** | "Zaman içinde *nasıl değiştim*?" | Sürekli akış (tüm geçmiş) | İçgörü, kimlik, "demek buymuşum" |
-
-Recap **fotoğraf**, Journey **film**. Recap bir dönemi dondurur ve paylaşılabilir
-kılar; Journey dönemleri birbirine bağlayıp bir hikâye anlatır. İkisi `play_events`
-+ `tracks` + `enrichment_cache` üzerinde çalışır, ayrı materialized tablolarda saklanır.
-
-> **Tasarım ilkesi bağlantısı (`rosso-identity.md` §2):** Her iki modül de "Kullanıcı
-> kahramandır" (#7) ve "Lehine çerçeveleme" (#8) ilkelerine tabidir. Hiçbir metrik
-> kullanıcıyı küçümsemez; her sayı bir kutlamaya çevrilir.
+- **Temel Motto:** *"Wrapped bir parti, Rosso bir günlük."*
+- **Lehine Çerçeveleme:** Veriler kullanıcıyı yargılamak için değil, müzikal tercihlerini
+  kutlamak için kullanılır. Hiçbir metrik olumsuz çerçevelenmez.
+- **Tasarım Bağımsızlığı:** `/recap` ve `/journey` modülleri Rosso'nun ana
+  uygulamasından görsel olarak bağımsızdır — dinamik tipografi, gradient, animasyon.
+- **Yan kaydırma yasağı:** Tüm recap sayfaları dikey akışta çözülür (bento grid).
 
 ---
 
-# BÖLÜM A — RECAP MODÜLÜ
+## 1. SAYFA MİMARİSİ KARARLARI ✅ KARAR VERİLDİ (2026-06-26)
 
-## A1. Erişim & Zaman Modeli (⚙ KARAR VERİLDİ — omurga)
+### 1.1 Dashboard (/dashboard) — Yeni mimari
 
-Bu, modülün en belirleyici kararı. Spotify Wrapped'in "yılda bir gelir, kaçırırsan
-gider" modelini **reddediyoruz**. Rosso'da iki rejim bir arada yaşar:
+Dashboard şu sectionları içerir (recap sayfasından taşındı):
 
-### A1.1 İki rejim
-
-```
-GEÇMİŞ YILLAR (dondurulmuş arşiv)
-  Kullanıcı export yüklediğinde, en eski veri yılından bir önceki tam yıla kadar
-  her yıl için BİR yıllık recap üretilir — kalıcı, değişmez, her zaman erişilebilir.
-
-  Örnek: 10 Haziran 2026'da yükleyen, en eski verisi 2017 olan kullanıcı:
-    2017 · 2018 · 2019 · 2020 · 2021 · 2022 · 2023 · 2024 · 2025
-    → 9 adet dondurulmuş yıllık recap. Hepsi arşivde, istediğinde açılır.
-
-İÇİNDE BULUNULAN YIL (canlı feed)
-  2026 boyunca: haftalık ve aylık recap'ler "event" olarak gelir.
-  Her biri 2026 düğümünün altında toplanır (haftalar → aylar → yıl).
-  Bunlar "taze", bildirimli, hafif kutlama anı taşır.
-
-YIL DÖNÜMÜ (rollover)
-  2027 geldiğinde: 2026 artık dondurulur. 2026'nın haftalık/aylık event'leri
-  arşive iner (silinmez, ama öne çıkmaz); 2026 için yalnızca YILLIK recap
-  birincil görünür hale gelir. Yeni canlı feed 2027 olur.
-```
-
-### A1.2 Neden bu model? (gerekçe — `Opus 4.8 eleştirisi` §8 boşluğunu kapatır)
-
-- **Wrapped'in çözemediği:** Geçmişe erişim yok, FOMO yaratır, tek seferlik.
-  Rosso geçmişi **iade eder** — kullanıcı 2017'sine her zaman dönebilir.
-- **Canlı feed'in değeri:** Haftalık/aylık recap, ürünü "yılda bir açılan" değil
-  "düzenli dönülen" hale getirir → retention. Ama event mantığı sayesinde "her gün
-  bak" baskısı da yaratmaz (Bölüm 7'deki "kıyas yok" ruhuna uygun).
-- **Rollover'ın anlamı:** Geçmiş yıllar sadeleşir (9 yıl × 52 hafta = kaos olmaz);
-  her geçmiş yıl tek temiz bir hikâyeye iner.
-
-### A1.3 Veri modeli sonucu
-
-```
-recaps tablosu (materialized)
-  id, user_id
-  period_type   : 'week' | 'month' | 'year'
-  period_start  : date
-  period_end    : date
-  status        : 'frozen' | 'live'        -- geçmiş yıl = frozen, içinde bulunulan = live
-  payload       : jsonb                     -- hesaplanmış kart verileri (aşağıda A4)
-  generated_at  : timestamptz
-  schema_version: int                       -- payload şeması versiyonu (migration için)
-  UNIQUE(user_id, period_type, period_start)
-```
-
-- `frozen` recap'ler **yeniden hesaplanmaz** (kullanıcı yeni export yüklese bile
-  geçmiş yıl payload'ı sabit kalır → tutarlılık, "geçen sefer farklıydı" şikâyetini önler).
-  - ⚙ TERCİH: Kullanıcı **daha eski** bir export yüklerse (örn. önceden 2017'ye
-    iniyordu, şimdi 2015 verisi geldi) → eksik geçmiş yıllar **eklenir**, mevcut
-    frozen'lara **dokunulmaz**. Bu varsayılan; istersen "tümünü yeniden üret" de seçilebilir.
-- `live` recap'ler her sync/yeni veri sonrası **incremental** güncellenir.
-
----
-
-## A2. Recap Türleri & Tetiklenme
-
-| Tür | Pencere | Ne zaman üretilir | Durum |
-|-----|---------|-------------------|-------|
-| **Haftalık** | Pzt–Paz (⚙ TERCİH: hafta başı günü) | Hafta kapanınca cron (Pzt 06:00 yerel) | `live` (sadece içinde bulunulan yıl) |
-| **Aylık** | Takvim ayı | Ay kapanınca cron | `live` — **birincil canlı dönem** |
-| **Yıllık** | Takvim yılı | Geçmiş: export anında batch · İçinde bulunulan: yıl dönümünde | `frozen` / yıl içi `live` önizleme |
-
-> **Haftalık recap'in rolü (⚙ KARAR — 2026-06-25):** Haftalık recap **üretilir ama
-> feed'de öne çıkarılmaz**; kullanıcı isterse arşivden erişir. **Birincil canlı dönem
-> aylıktır** — feed'in "taze" nabzını aylık recap tutar. Gerekçe: haftalık tempo "her
-> hafta bak" baskısı yaratıp A1.2'deki "kıyas yok / baskı yok" ruhunu zedeliyordu;
-> aylık ritim hem yeterli içerik birikimi hem nazik tempo sağlar.
-
-**Cron altyapısı:** `pg_cron` (zaten `rosso-technical.md` §1'de mevcut) + pgmq job →
-Python worker hesaplama. Hesaplama worker'da, çünkü ağır roll-up + enrichment lookup gerekir.
-
-> **Eşik kuralı (`rosso-social-media.md` §1.10 ile hizalı):** Haftalık recap için
-> o hafta **≥ birkaç gerçek dinleme** (örn. ≥10 `music` event) yoksa recap **üretilmez**
-> ama feed'de "bu hafta sessizdi 🤫 — geçen haftana bak" gibi nazik bir kart durur
-> (asla boş ekran — A6).
-
----
-
-## A3. Recap'in İçi — Kart Sistemi (frontend omurgası)
-
-Recap, **kaydırılabilir kart destesi** olarak ilerler (story format). Her kart tek bir
-içgörü taşır. Sıralama bir **anlatı yayı** izler: ısınma → zirve → kişisel → kapanış/paylaşım.
-
-### A3.1 Kanonik kart sırası (yıllık örnek)
-
-```
-1.  KAPAK        → "2024'ün" · dönem · toplam dakika (Archivo display, büyük)
-2.  HACİM        → toplam dinleme dakikası + "X güne denk" karşılaştırması
-3.  TOP SANATÇI  → #1 sanatçı, dinleme sayısı, cover, "dinlemelerinin %Y'si"
-4.  TOP 5 ŞARKI  → sıralı liste (Index yoğunluk modu, tabular-nums)
-5.  TÜR KİMLİĞİ  → dominant genre + Living Avatar paleti (genre→palette §6.3c)
-6.  ZAMAN DESENİ → saatlik/günlük ısı haritası ("sen bir gece kuşusun")
-7.  OBSESYON     → o dönemin en takıntılı şarkısı (en yüksek tek-şarkı yoğunluğu)
-8.  KEŞİF        → o dönem ilk kez dinlediğin + tuttuğun sanatçı/şarkı
-9.  IDENTITY     → identity kelimesi ("Eklektik Gezgin" — §1.8) + paylaşım kartı
-10. KAPANIŞ      → özet + "paylaş" CTA + "başka dönem keşfet"
-```
-
-> **Not:** Haftalık/aylık recap daha kısa deste (5–7 kart); yıllık tam deste (10+).
-> Kart havuzu modülerdir; veri yoksa o kart **atlanır** (boş kart gösterilmez — A6).
-
-### A3.2 Her kartın iskeleti
-
-Her kart 3 katmandan oluşur (tasarımın "düz soğuk veri değil, anlamlı" hedefi için):
-
-```
-[ HAM VERİ ]      → sayı/isim (Geist Mono tabular nerede sayı varsa)
-[ ÇERÇEVE ]       → o sayıyı insana çeviren cümle ("X dakika = 12 tam gün")
-[ DUYGU/GÖRSEL ]  → palet, animasyon, cover art, mikro-etkileşim
-```
-
-Örnek — HACİM kartı:
-- Ham: `87.412 dakika`
-- Çerçeve: "Bu, 60 tam günden fazla. Yılın altıda birini müzikle geçirdin."
-- Görsel: sayı sayaç animasyonu (count-up), arka planda yoğunluğa göre nabız atan glow.
-
-### A3.3 "Lehine çerçeveleme" zorunluluğu (`identity.md` #8)
-
-Her çerçeve cümlesi kullanıcıyı **kutlar**, etiketlemez:
-
-| Ham metrik | ❌ Yanlış çerçeve | ✅ Doğru çerçeve |
-|-----------|-------------------|------------------|
-| Düşük exploration rate | "Keşif oranın düşük" | "Sevdiğine sadıksın — tutarlı bir zevkin var" |
-| Yüksek tek-şarkı tekrarı | "Bunu 400 kez dinledin (saplantı)" | "Bu şarkı senin marşın oldu — 400 kez" |
-| Yüksek mainstream-ness | "Mainstream dinliyorsun" | "Zamanın nabzını tutuyorsun" |
-| Düşük mainstream-ness | — | "Yeraltının sesini buluyorsun" |
-
-> Bu tabloyu çerçeve-cümle üreten servisin (A4.3) **kural sözlüğü** olarak kullan.
-
----
-
-## A4. Recap Backend Mimarisi
-
-### A4.1 Hesaplama hattı (pipeline)
-
-```
-Tetikleyici (cron / export tamamlandı / yeni sync)
-        ↓
-pgmq job: { user_id, period_type, period_start, period_end }
-        ↓
-Python Worker (Railway)
-  1. play_events çek (pencere + content_type='music' + skipped dahil ama işaretli)
-  2. Roll-up: şarkı → sanatçı → tür (rosso-social-media.md §1.2–1.4 ağırlıklandırması)
-  3. Enrichment lookup (enrichment_cache; eksikse Deezer→MB→Last.fm zinciri §1.5)
-  4. Metrikleri hesapla (A4.2)
-  5. Çerçeve cümlelerini üret (A4.3)
-  6. payload jsonb → recaps tablosuna upsert (schema_version damgalı)
-        ↓
-Supabase Realtime → frontend "recap hazır" event'i
-```
-
-> **Decay kuralı:** Recap **dönem-içi** ölçümdür → genelde decay UYGULANMAZ
-> (2024 recap'i 2024 içindeki ham ağırlıkları gösterir). Decay yalnızca Musical
-> Journey'de "şu anki zevk" ölçülürken devreye girer (B bölümü). Bu ayrım kritik.
-
-### A4.2 Recap metrik kataloğu
-
-| Metrik | Kaynak | Not |
-|--------|--------|-----|
-| Toplam dakika | `Σ ms_played / 60000` | Ham, decay yok |
-| Top sanatçı/şarkı/albüm | dönem-içi ağırlıklı sıralama | Histerezis YOK (dönem sabit) |
-| Tür dağılımı | enrichment → tür vektörü | Pie/treemap için |
-| Saatlik/günlük desen | `ts` → yerel saat dökümü | Isı haritası |
-| Obsesyon | en yüksek tek-şarkı dönem-içi yoğunluğu | "marşın" kartı |
-| Keşif | dönemde ilk-görülen + ≥N tekrar tutan | "yeni favori" |
-| Skip içgörüsü | `skipped=true` oranı | ⚙ TERCİH: gösterilsin mi? (hassas olabilir) |
-| Streak | ardışık dinleme günleri | varsa kutla, yoksa atla |
-
-> **Platform farkındalığı (`platform-veri-haritasi.md`):** Yalnız YT Music bağlayan
-> kullanıcının dinleme geçmişi YOK → recap üretilmez, "playlist manager" moduna düşer.
-> Yalnız Spotify export → tam recap ama genre/cover sınırlı (placeholder + enrichment).
-> Recap üretmeden önce worker, kullanıcının veri profilini kontrol eder ve **hangi
-> kartların mümkün olduğunu** belirler (A6 ile bağlantılı).
-
-### A4.3 Çerçeve cümle üretimi
-
-- **Deterministik şablonlar** birincil (kontrol + tutarlılık + maliyet sıfır):
-  `"{dakika} dakika = {gün} tam gün"` gibi parametrik şablonlar + A3.3 kural sözlüğü.
-- **Opsiyonel LLM cilası** (identity kelimeleri §1.8'deki gibi): yalnızca son akıcılık
-  için, sınıflandırma değil. ⚙ TERCİH: ilk sürümde tamamen deterministik mi gidelim?
-
----
-
-## A5. Recap Frontend Tasarımı
-
-> **Otorite:** Tüm token/motion/bileşen kuralları `docs/design.md`. Aşağıdakiler o
-> kurallların recap'e **uygulanışıdır**, yeni kural değil.
-
-### A5.1 Yüzey & navigasyon
-
-- **Giriş noktası:** `/recap` rotası (zaten `rosso-technical.md` §2'de mevcut).
-- **Arşiv görünümü:** Yıllar dikey zaman çizelgesi olarak; içinde bulunulan yıl en üstte
-  "canlı" rozetiyle, altında hafta/ay event'leri; geçmiş yıllar dondurulmuş kart yığını.
-- **Recap görünümü:** Bir döneme tıklayınca → tam ekran **story-deck** açılır.
-
-### A5.2 Kart destesi etkileşimi
-
-- **Kaydırma:** Yatay swipe (mobil) / ok tuşu + tıklama (desktop). Dikey scroll fallback
-  (erişilebilirlik — klavye + reduced-motion kullanıcıları için tek sayfa akış da çalışır).
-- **İlerleme:** Üstte story-bar (Instagram tarzı segment), her kartta ilerler.
-- **Animasyon:** Kart geçişleri kanonik spring `{ stiffness: 380, damping: 34 }` (§8.1).
-  Sayı sayaçları count-up; giriş `StaggerReveal` (§8.3). `prefers-reduced-motion` → statik.
-- **Yoğunluk modu (§4.3):** Kapak/hacim/identity kartları **Canvas** (nefes alan);
-  top-5 liste kartı **Index** (yoğun, ritmik, tabular-nums).
-
-### A5.3 Görsel kimlik
-
-- Her recap'in **dominant genre paletinden** (§6.3c, 15 palet) renk alır → her dönem
-  farklı "renkte" hisseder. 2019'un bambaşka, 2024'ün bambaşka görünür.
-- Living Avatar sphere recap kapağında ve identity kartında yaşar.
-- Cover art (varsa platform API), yoksa nötr shimmer placeholder + tür-paleti dolgu.
-- Saf siyah yasak, 60-30-10, glassmorphism kartlar — hepsi `design.md` standardı.
-
-### A5.4 Paylaşım çıktısı (⚙ KARAR: Story serisi)
-
-- Her recap kartının **paylaşılabilir bir export sürümü** var → 1080×1920 (story oranı).
-- Kullanıcı tüm desteyi veya seçtiği kartları **çoklu kart story serisi** olarak export eder.
-- **Varsayılan seçim (⚙ KARAR — 2026-06-25):** Export ekranı açıldığında **3 kart
-  varsayılan seçili** gelir:
-  1. **Identity kartı** (kim olduğun — §1.8 identity kelimesi)
-  2. **Top Artist veya Top Şarkı kartı** (kullanıcının seçimine göre — biri varsayılan işaretli)
-  3. **Journey hero kartı** (ilk → son yolculuk — B4.3)
-  
-  Kullanıcı kartları tek tek seçebilir veya "tümünü seç" ile tam seriyi export edebilir.
-  Tam seri içerik olarak **her zaman mevcuttur**; varsayılanın 3'e indirilmesi yalnızca
-  ilk açılışta seçim yükünü azaltır (paralizi önler, en güçlü 3 kartı öne çıkarır).
-- Export render: client-side canvas/SVG → PNG (veya worker-side render — ⚙ TERCİH:
-  kalite/tutarlılık için server-side mi, hız için client-side mi?).
-- Rosso watermark + (opsiyonel) profil linki → organik büyüme motoru (narrative §7).
-- **Gizlilik:** Export'ta hassas hiçbir şey yok (ip yok, cinsiyet tercihi yok — §4.2).
-  Kullanıcı neyi paylaşacağını seçer; varsayılan minimal.
-
----
-
-## A6. Boş/Yetersiz Veri Durumu (⚙ KARAR: asla boş bırakma)
-
-`identity.md` #3 (Affedici UI) + senin kararın gereği, her durumda anlamlı bir şey gösterilir:
-
-| Durum | Gösterilen |
-|-------|-----------|
-| Hiç veri yok | Onboarding: "ZIP yükle → ilk recap'in doğsun" + örnek/blur önizleme |
-| Az veri (eşik altı) | Kısmi recap + "verin büyüdükçe bu zenginleşecek" ilerleme çubuğu |
-| Sessiz hafta | "Bu hafta sakin geçti — geçen haftana göz at" nazik kart |
-| Genre çözülemedi | O kart atlanır VEYA "türlerini hâlâ keşfediyoruz" durumu |
-| Yalnız YT Music | "Playlist'lerin hazır, ama dinleme geçmişin için Spotify export gerekli" |
-
----
-
-# BÖLÜM B — MUSICAL JOURNEY MODÜLÜ
-
-## B1. Konsept (⚙ KARAR: üçü harmanlı, eşit ağırlık)
-
-Musical Journey, kullanıcıyı **ilk dinlediği müzikten son dinlediğine** götüren, zevkinin
-nasıl evrildiğini gösteren sürekli bir anlatı. Üç eşit omurga:
-
-```
-1. KRONOLOJİK AKIŞ   → ilk şarkı → ... → son şarkı, zaman çizgisinde
-2. ZEVK EVRİMİ       → tür/ses profilinin zaman içinde kayması (drift)
-3. DÖNEM OBSESYONLARI → her dönemin "takıntıları" (şarkı/sanatçı/albüm/tür/liste)
-```
-
-Recap "bir dönemi" anlatır; Journey "dönemler arası değişimi" anlatır. Bu modülün
-asıl değeri: **kullanıcı kendi müzikal otobiyografisini görür.** Spotify'ın asla
-yapmadığı şey budur (B6).
-
-## B2. Uygunluk & Filtreler (kritik kurallar)
-
-### B2.1 ≥30 dinleme kuralı (senin koşulun)
-
-Journey'de gösterilen **her** müzik/sanatçı/albüm en az **30 kez** dinlenmiş olmalı.
-
-> **Gerekçe:** Bir-iki kez dinlenip bırakılan şey "zevk" değil "gürültü". 30 eşiği,
-> "gerçekten senin parçan olmuş" olanı ayıklar. Bu, `rosso-social-media.md` §1.3'teki
-> `tekrar < 10 → vektöre girmez` kapısından daha katı ve Journey'e özel.
-
-```
-journey_eligible(item) = total_plays(item) >= 30
-```
-
-- Eşik **ayarlanabilir knob** (config).
-  > **⚙ TERCİH güçlendirildi (2026-06-25):** İki bağımsız kullanıcı araştırması da
-  > sabit ≥30 eşiğinin **mekanik hissettirdiğini** vurguladı — özellikle az verili
-  > kullanıcıda Journey'i boşaltıp duygusal değeri öldürüyor. **Adaptif eşik** güçlü
-  > kullanıcı sinyaliyle destekleniyor: veri hacmine göre **az veri ≈ 15, normal ≈ 20–25,
-  > ağır kullanıcı ≈ 30**. Karar: **v1'de sabit başlanabilir (20–30 arası), v1.1'de
-  > adaptif geçiş.** Eşiğin _mantığı_ (gürültüyü ayıklama) değişmedi; yalnızca tek sabit
-  > sayının her kullanıcıya uymadığı kabul edildi.
-- Şarkı/sanatçı/albüm için ayrı sayılır (bir sanatçı 30+ ama tek şarkısı 30 değilse,
-  sanatçı Journey'de görünür, o şarkı görünmeyebilir).
-
-### B2.2 Evergreen & obsesyon ayrımı
-
-- **Evergreen** (`rosso-social-media.md` §1.3): ilk keşif + 3 ay sonrası, 2+ yılda
-  ≥50 dinleme → "asla eskimeyen". Journey'de **özel rozet** ("yıllardır seninle").
-- **Obsesyon:** kısa pencerede aşırı yoğunluk → o dönemin "takıntısı". Geçici ama yoğun.
-- Bu ikisi Journey'nin en güçlü duygusal kartlarıdır: kalıcı aşk vs anlık tutku.
-
-## B3. Zevk Evrimini Ölçmek (backend — drift)
-
-### B3.1 Zaman dilimli tür vektörleri
-
-```
-Kullanıcının geçmişi N döneme bölünür (örn. çeyrek veya yıl — adaptif).
-Her dönem için: o dönemin dinlemelerinden TÜR VEKTÖRÜ hesaplanır
-  (rosso-social-media.md §1.4 — alt-tür, L2-normalize, dinleme-oranlı).
-
-Vektör_2017, Vektör_2018, ... , Vektör_2026
-```
-
-### B3.2 Drift (değişim) metrikleri
-
-| Metrik | Hesap | Anlatı |
-|--------|-------|--------|
-| Dönemler arası mesafe | `1 - cosine(V_t, V_{t+1})` | "2019→2020 arası en sert dönüşün" |
-| Kümülatif drift | başlangıç vektöründen toplam uzaklaşma | "ilk yılından bugüne %X değiştin" |
-| Yeni tür girişi | dönemde ilk kez baskınlaşan alt-tür | "2021'de elektronik hayatına girdi" |
-| Terk edilen tür | önceden baskın, sonra kaybolan | "rock'ı 2022'de geride bıraktın" |
-| Entropi trendi (§1.7) | çeşitliliğin zaman serisi | "zevkin giderek genişledi/odaklandı" |
-
-> **Decay BURADA devreye girer:** "Şu anki zevk profili" = decay'li (son aylar ağırlıklı,
-> §1.2 half-life 3 ay). Ama "tarihsel dönem vektörleri" = o dönem-içi ham (Recap gibi).
-> Yani Journey iki tür vektör kullanır: **tarihsel (ham, dönemsel)** + **güncel (decay'li)**.
-
-### B3.3 Veri modeli
-
-```
-journey_snapshots tablosu (materialized)
-  id, user_id
-  period_label   : text        -- '2017', '2024-Q3' vb.
-  period_start/end
-  genre_vector   : jsonb / vector  -- pgvector (alt-tür boyutunda)
-  top_items      : jsonb       -- o dönemin 30+ şarkı/sanatçı/albüm/tür
-  scalars        : jsonb       -- entropi, mainstream, exploration (§1.7)
-  generated_at
-
-journey_arc tablosu (kullanıcı başına tek satır — anlatı özeti)
-  user_id
-  first_track / last_track     -- kronolojik uçlar (≥30 filtreli ilk anlamlı)
-  biggest_shift_period         -- en sert drift dönemi
-  evergreen_set                -- asla eskimeyenler
-  arc_payload    : jsonb       -- frontend anlatı kartları
-  schema_version
-
-journey_milestones tablosu (⚙ KARAR — 2026-06-25, yeni özellik)
-  id, user_id
-  milestone_date  : date          -- kullanıcının belirlediği tarih
-  label           : text          -- "Ankara'ya taşındım", "üniversite bitti" vb.
-  created_at      : timestamptz
-  INDEX(user_id, milestone_date)
-  -- RLS: yalnızca sahibi (auth.uid() = user_id) okur/yazar; paylaşılmaz (v1)
-```
-
-> **Yeniden hesaplama:** Journey, Recap'in aksine **canlı** doğası gereği yeni veri
-> geldikçe güncellenir (özellikle "son şarkı" ucu ve güncel vektör kayar). Tarihsel
-> snapshot'lar dondurulabilir (değişmezler), `arc` katmanı taze tutulur.
-
-## B4. Journey Frontend Tasarımı
-
-### B4.1 Ana metafor: bir yol / nehir / çizgi
-
-Journey görsel olarak bir **akış** olmalı (kronolojik omurga). Öneri (⚙ TERCİH):
-
-- **Dikey kaydırmalı zaman çizgisi** (scroll = zamanda ilerleme) — mobil-dostu, doğal.
-  Kullanıcı yukarıdan (ilk dinleme) aşağıya (son dinleme) kaydırır; her dönem bir durak.
-- Alternatif: yatay "yolculuk" şeridi (harita/yol metaforu, daha oyunsu).
-
-Her durakta:
-```
-[ dönem etiketi ]  2019 · "Indie Dönemi"   (yıl + müzikal dönem ismi)
-[ o dönemin paleti ]  (genre→palette §6.3c, dönem rengiyle)
-[ obsesyonlar ]  o dönemin 30+ takıntıları (cover art kartları)
-[ drift göstergesi ]  bir öncekine göre ne değişti (renk kayması görsel)
-[ anlatı cümlesi ]  "Bu yıl elektronikle tanıştın..."
-```
-
-#### Dönem isimlendirmesi (⚙ KARAR — 2026-06-25)
-
-Her Journey durağı, takvim etiketinin (2019) yanında otomatik bir **müzikal dönem
-etiketi** alır. Etiket, o dönemin **baskın alt-türünden deterministik kural tablosuyla**
-üretilir — `rosso-social-media.md` §1.8 identity-kelime sistemiyle **paralel mantıkta**
-(LLM sınıflandırması değil, kural sözlüğü).
-
-| Dönem profili | Üretilen etiket |
+| Section | İçerik |
 |---|---|
-| Baskın tür: indie rock | "Indie Dönemi" |
-| Baskın tür: elektronik | "Elektronik Dönemi" |
-| Baskın tür: türkçe rap | "Türkçe Rap Dönemi" |
-| Baskın tür: arabesk / türkçe sanat | "Anadolu Dönemi" |
-| Çok yüksek entropi (§1.7) | "Eklektik Dönem" |
+| **Stat Bar** | All-time toplam: Şarkı · Artist · Favori Tür · Dinleme süresi |
+| **Recently Played** | Son 5 şarkı — dikey, kompakt, cover placeholder |
+| **Your Recaps** | 2 quick-access kart: son aylık recap + son yıllık recap |
+| **Your Listenings** | Period selector + StatBlock + Top 5 songs/artists toggle |
+| **Dinleme Dağılımı** | Saatlik bar chart (period'a bağlı) |
+| **Platform Dağılımı** | Donut chart (period'a bağlı) |
+| **CTA Kartları** | Taste · Playlists · Profile yönlendirme kartları |
 
-- Etiket zaman çizgisinde **her durağın başlığı** olarak görünür → kullanıcı kendi
-  müzikal otobiyografisini "bölümlere" ayrılmış görür.
-- Kullanıcı etiketi **düzenleyemez (v1)**; manuel düzenleme v2 değerlendirmesi.
-- Kural tablosu config'te tutulur; yeni baskın tür kategorileri eklenebilir (identity
-  kelime sözlüğüyle aynı bakım noktası).
+### 1.2 Recap (/recap) — Yeni mimari ✅ KARAR VERİLDİ
 
-### B4.2 Evrim görselleştirme
+Recap sayfası artık **arşiv ve erişim** sayfasıdır — canlı istatistikler dashboard'da.
 
-- **Renk akışı:** Her dönemin paleti yan yana gelince bir **gradient nehir** oluşur →
-  zevk değişimi görsel olarak "renk geçişi" gibi hissedilir (`colour-palettes.md`'deki
-  15 gradyan tam buraya oturur — her tür kendi renk ailesini taşır).
-- **Tür akış grafiği:** Streamgraph / akış alanı (recharts) — hangi türün ne zaman
-  kabarıp söndüğü. ⚙ TERCİH: streamgraph mu, basit alan grafiği mi (okunabilirlik)?
-- **Drift "an"ları:** En sert dönüşler vurgulu birer kart ("işte zevkinin döndüğü an").
+| Section | İçerik |
+|---|---|
+| **En Son** | İkili kart: Son aylık recap + Son yıllık recap |
+| **Arşiv** | Bento grid, aylık/yıllık toggle, her recap bir kart |
+| **Musical Journey** | Kilitli section — kilit açılınca kendi rotasına yönlendirir |
 
-### B4.3 İlk → Son yolculuk kartı (duygusal zirve)
+**Kilit kuralı:** Arşiv section'ındaki kartlar tıklanınca tam ekran story-deck açılır.
+Kapatıldığında `/recap` sayfasına döner (dashboard'a değil).
 
-```
-"Yolculuğun şu şarkıyla başladı:"   → ilk ≥30 anlamlı dinleme
-            ↓ (zaman akışı animasyonu)
-"...ve bugün buradasın:"            → son dönem güncel favori
-```
+### 1.3 Playlists (/playlists) — Değişti
 
-Bu kart, modülün **paylaşılabilir hero'su** — Recap'in story serisine de eklenebilir.
+- Playlist listesi + stat bar (mevcut)
+- **Yeni:** "Platformlar Arası Taşı" section'ı (`id="tasi"`)
+- `/migrate` rotası → `/playlists#tasi` yönlendirmesi
 
-### B4.3b Milestone — hayat notları (⚙ KARAR — 2026-06-25, yeni özellik)
+### 1.4 Taşı (/migrate) — Kaldırıldı
 
-Kullanıcı, Journey zaman çizgisindeki **herhangi bir noktaya kendi hayat notunu**
-ekleyebilir. Zaman çizgisinde milestone'lar küçük bir **bayrak/pin** olarak görünür.
-Müzikal drift ile hayat olayı **aynı anda görülünce bağlam kendiliğinden oluşur** —
-"2021'de elektronikle tanıştın" ile "2021: Ankara'ya taşındım" yan yana gelince
-kullanıcı kendi hikâyesini kurar. Bu, modülün "müzikal otobiyografi" iddiasını
-(B1) doğrudan güçlendiren özelliktir.
-
-**Kapsam (v1):**
-- Serbest metin — kullanıcı yazar (etiket: "Ankara'ya taşındım", "üniversite bitti")
-- Tarih seçimi: takvimden veya "bu döneme ekle" kısayolu (durağa tıklayıp not düşme)
-- Görünürlük: **yalnızca kullanıcının kendisi** (paylaşılmaz, v1)
-- Silme / düzenleme mevcut
-
-**Kapsam dışı (v1):**
-- **Otomatik hayat olayı tespiti** (konum, sosyal medya vb.) — Rosso yalnızca müzik
-  verisiyle konuşur; otomatik çıkarım ilkesel olarak yapılmaz (gizlilik + ton).
-- Milestone paylaşımı → v2 değerlendirmesi (paylaşılırsa hassas veri sızabilir, dikkat).
-
-> **Tasarım notu:** Pin'ler drift görselinin _üstüne_ binmemeli; ayrı bir ince şeritte
-> (timeline gutter) durmalı ki müzikal anlatı ile hayat notu görsel olarak ayrışsın
-> ama hizalı kalsın. `design.md` motion kuralları geçerli.
-
-### B4.4 Erişim & yer
-
-- ⚙ TERCİH: Journey nerede yaşasın?
-  - (a) `/journey` ayrı rota — "büyük anlatı", ara sıra dönülen.
-  - (b) `/profile` içinde gömülü — kimliğin parçası, hep orada.
-  - (c) `/recap` arşivinin üstünde "tüm zamanların" sekmesi.
-- **Öneri:** Journey "her zaman erişilebilir" olmalı (Recap event'lerin aksine), çünkü
-  bir kimlik aynası — kaybolması anlamsız. Profil veya kendi rotası mantıklı.
-
-## B5. Journey Backend Pipeline
-
-```
-Tetikleyici: export tamamlandı / büyük sync / haftalık batch
-        ↓
-pgmq job: { user_id, recompute: 'full' | 'incremental' }
-        ↓
-Worker
-  1. ≥30 filtre uygula → journey-eligible item havuzu
-  2. Geçmişi dönemlere böl (adaptif: veri hacmine göre yıl/çeyrek)
-  3. Her dönem: tür vektörü + top items + skalerler → journey_snapshots
-  4. Drift metrikleri (dönemler arası cosine) → arc
-  5. Kronolojik uçlar (ilk/son anlamlı) + evergreen set → arc
-  6. Anlatı cümleleri (deterministik şablon + ops. LLM cila) → arc_payload
-  7. upsert
-        ↓
-Realtime → frontend
-```
-
-- pgvector HNSW (zaten §1.12'de sosyal eşleşme için var) burada da kullanılabilir —
-  benzer dönemleri/kullanıcıları bulmak için ilerde (v2).
-- Maliyet: enrichment çoğu zaman `enrichment_cache`'ten gelir (recap ile paylaşımlı).
-- **Milestone'lar pipeline'a girmez** → kullanıcı tarafından yazılır, worker hesaplamaz.
-  Frontend `journey_milestones`'ı doğrudan okur (RLS altında) ve timeline'a bindirir.
-  Yeni milestone eklenince `arc` yeniden hesaplanmaz; yalnızca görsel katman güncellenir.
-
-> **⚠️ Journey "donma" riski (⚙ KARAR — 2026-06-25):** Recap her ay yeni içerik üretir;
-> Journey aynı kalırsa kullanıcı ikinci açılışta "değişmemiş" der ve kapatır → modül ölür.
-> Bunu önlemek için:
-> - **(a)** "son dönem" ucu yeni veri geldikçe **her zaman güncellenir** (arc'ın `last_track`
->   ve güncel decay'li vektörü kayar — B3.3'teki "arc taze tutulur" kuralı bunu garantiler).
-> - **(b)** Yeni **milestone** eklendiğinde Journey görsel olarak değişir → kullanıcı kendi
->   etkileşimiyle modülü "canlı" tutar.
-> - **(c)** İleride (v2): "Bu ay zevkinde şunu fark ettik" micro-notification → pasif
->   kullanıcıyı Journey'e geri çeken sinyal.
-
-## B6. Spotify Wrapped'in Yapamadığı (konumlandırma)
-
-Bu tablo hem ürün kararı hem pazarlama silahı (`narrative.md` §9 boşluğunu besler):
-
-| Yetenek | Spotify Wrapped | Rosso |
-|---------|:---------------:|:-----:|
-| Geçmiş yıllara erişim | ❌ (yılda bir, kaybolur) | ✅ (dondurulmuş arşiv, hepsi) |
-| Haftalık/aylık ara recap | ❌ | ✅ (canlı feed) |
-| Zaman içinde zevk evrimi | ❌ | ✅ (Musical Journey) |
-| İlk→son yolculuk anlatısı | ❌ | ✅ |
-| Drift / dönüş anları | ❌ | ✅ |
-| Cross-platform birleşik | ❌ (sadece Spotify) | ✅ (ISRC ile, §platform-veri) |
-| ms bazında gerçek dinleme | kısmi | ✅ (export ms_played) |
-| Skip/shuffle/cihaz içgörüsü | ❌ | ✅ (export verisi) |
-| Lehine çerçeveleme (yargısız) | kısmi | ✅ (ilke #8) |
-| **Yapamadığımız:** canlı "şu an" sosyal hype | ✅ (kültürel an) | ⚠️ (tek kullanıcı odaklı, v1) |
-| **Yapamadığımız:** Spotify-içi algoritmik tavsiye | ✅ | ❌ (API kapalı §4) |
-
-> **Dürüst sınır:** Wrapped'in kültürel/viral "herkes aynı anda paylaşıyor" anını
-> tek başımıza yaratamayız (ağ etkisi). Bizim avantajımız **derinlik ve süreklilik**,
-> onların avantajı **anlık kültürel kütle**. Konumumuz: "Wrapped bir parti, Rosso bir günlük."
+`/migrate` → `/playlists#tasi` redirect. Nav'dan kaldırılacak (ayrı madde D.1 planında).
 
 ---
 
-# BÖLÜM C — ENTEGRASYON & ORTAK KARARLAR
+## 2. AYLIK RECAP MİMARİSİ ✅ KARAR VERİLDİ
 
-## C1. İki modülün buluştuğu yer
+### 2.1 Story-Deck Kart Sırası
 
-- **Paylaşımlı veri katmanı:** `play_events`, `tracks`, `enrichment_cache` ortak.
-  Enrichment bir kez yapılır, ikisi de kullanır.
-- **Paylaşımlı görsel dil:** genre→palette (§6.3c), Living Avatar, story export formatı.
-- **Çapraz linkler:** Recap kartından ilgili Journey dönemine atlama ("bu yılı yolculukta gör");
-  Journey durağından o dönemin tam recap'ine inme.
-- **Identity kelimeleri** (§1.8): Recap'te dönemsel ("2024'te Eklektik Gezgindin"),
-  Journey'de evrimsel ("Yeraltı Avcısı'ndan Eklektik Gezgin'e dönüştün").
+```
+1. KAPAK          → Takvim adı ("Mayıs 2026") + Karakteristik Füzyon Başlığı
+2. HACİM          → Toplam dakika + insani çerçeve cümlesi
+3. TOP SONGS      → Dönemin en çok dinlenen 5 şarkısı (cover art dahil)
+4. TOP ARTISTS    → Dönemin en çok dinlenen 5 sanatçısı
+5. TÜR KİMLİĞİ   → Dominant türün gradyan paleti + soyut geometrik şekil
+6. KAPANIŞ        → Top song + top artist özeti + paylaşım CTA
+```
 
-## C2. Performans & maliyet
+### 2.2 Kart iskeleti (3 katman)
 
-- Tüm hesaplama **worker'da batch** → frontend sadece hazır `payload` okur (hızlı render).
-- `frozen` recap'ler bir kez hesaplanır, sonsuza dek cache (en büyük tasarruf).
-- Enrichment kotası: Deezer/MB/Last.fm zinciri + cache → §1.5 kurallarına tabi.
-- Frontend: ağır animasyonlar izole `'use client'` + `React.memo` (§8.4); export
-  render'ı kullanıcı tetikleyince (her zaman değil).
-
-## C3. Güvenlik & KVKK (Modül 4 ile hizalı)
-
-- Recap/Journey payload'ı **türetilmiş veri** — yine de `user_id` RLS altında, `auth.uid()` wrap'li.
-- Export edilen görsel: ip/cinsiyet tercihi/hassas alan **içermez** (§4.2).
-- Paylaşım kullanıcının açık eylemiyle; varsayılan hiçbir şey otomatik paylaşılmaz.
-- Profiller/taste herkese açık kararı (§4.2) Journey'nin profilde yaşaması durumunu etkiler
-  → ⚙ TERCİH: Journey herkese açık mı, yoksa yalnız sahibi mi görür? (Recap'ten farklı olabilir.)
-
-## C4. Veri modeli özeti (yeni tablolar)
-
-| Tablo | Modül | Durum |
-|-------|-------|-------|
-| `recaps` | Recap | frozen/live ayrımı, payload jsonb |
-| `journey_snapshots` | Journey | dönemsel vektör + top items |
-| `journey_arc` | Journey | kullanıcı başına anlatı özeti |
-| `journey_milestones` | Journey | kullanıcı hayat notları (pin), RLS yalnız sahibi |
-
-> Üçü de migration ile eklenir (`supabase/migrations/`, CLAUDE.md §2). `rosso-technical.md`
-> §6 veri modeli tablosu, bu tablolar eklendiğinde güncellenmeli.
+```
+[ HAM VERİ  ]  → sayı/isim (Geist Mono, tabular-nums)
+[ ÇERÇEVE   ]  → insana çeviren cümle ("87k dakika = 60 tam gün")
+[ DUYGU/GRS ]  → palet, animasyon, cover art, mikro-etkileşim
+```
 
 ---
 
-## C5. AÇIK TERCİH NOKTALARI (kurucu kararı bekleyenler — özet)
+## 3. YILLIK RECAP MİMARİSİ ✅ KARAR VERİLDİ
 
-Aşağıdakiler dosyada `⚙ TERCİH` ile işaretli; karar verdikçe ilgili bölüm güncellenir.
+### 3.1 Story-Deck Kart Sırası
 
-**Recap:**
-1. Haftalık recap'te hafta başı günü (Pzt varsayıldı) ve cron saati. — *açık*
-2. Daha eski export gelince frozen geçmiş: dokunma (varsayılan) vs tümünü yeniden üret. — *açık*
-3. Skip içgörüsü recap'te gösterilsin mi? (hassas olabilir — "neyi atladın"). — *açık (bkz. C7 not)*
-4. Çerçeve cümleleri ilk sürümde tamamen deterministik mi, LLM cilası eklensin mi? — *açık*
-5. Story export render: server-side (kalite) vs client-side (hız). — **HÂLÂ AÇIK**
-   - ✅ *Çözüldü:* Export varsayılan seçimi = 3 kart (Identity + Top + Journey hero), A5.4.
-
-**Musical Journey:**
-6. ≥30 eşiği sabit mi, veri hacmine adaptif mi? — ✅ **KARAR:** v1 sabit (20–30), v1.1 adaptif (B2.1).
-7. Ana metafor: dikey zaman çizelgesi (öneri) vs yatay "yol" şeridi. — *açık*
-8. Tür evrimi grafiği: streamgraph vs basit alan grafiği (okunabilirlik). — *açık*
-9. Journey nerede yaşasın: `/journey` · `/profile` gömülü · `/recap` sekmesi. — **HÂLÂ AÇIK**
-10. Journey görünürlüğü: herkese açık mı (profil gibi) yoksa yalnız sahibine mi? — **HÂLÂ AÇIK**
-    - Not: milestone'lar her hâlükârda yalnız sahibine (v1, B4.3b) — Journey'nin geneli ayrı karar.
-
-**Yeni karara bağlananlar (2026-06-25):**
-- ✅ Haftalık recap feed'de öne çıkmaz, birincil canlı dönem aylık (A2).
-- ✅ Müzikal dönem isimleri deterministik kural tablosuyla (B4.1).
-- ✅ Milestone / hayat notları özelliği eklendi (B4.3b, B3.3, B5).
-
-**Kurucu kararı bekleyen tek yeni nokta:**
-- Milestone v1'de mi v2'de mi yapılsın? → Spec'e v1 olarak yazıldı, faz sırası kurucu kararı.
-
-**Genel:**
-11. Bu modüller `rosso-production-continuous-plan.md`'e hangi faz sırasıyla girsin? — *açık*
+```
+1.  KAPAK              → Yıl adı ("2026") + Yıllık Karakteristik Füzyon Başlığı
+2.  HACİM & PEAK DAY  → Toplam süresi + Yılın zirve günü ("21 Haziran, 537 dakika")
+3.  TOP SONGS         → Yılın en iyi 5 şarkısı
+4.  TOP ARTISTS       → Yılın en iyi 5 sanatçısı
+5.  TOP ALBUMS        → Yılın en iyi 5 albümü (sadece yıllık recap'e özel)
+6.  YOUR OBSESSIONS   → Kısa sürede aşırı yoğun dinlenip bırakılan Top 3
+7.  SEASONAL AURA     → 4 mevsimin dominant türleri + renk çarkı (chromatic wheel)
+8.  UNVEILED SKIPS    → İlk 5 saniyede en çok atlanan şarkı (hafif mizahi)
+9.  THE EVERGREEN SET → Yılın başından sonuna istikrarlı kalan 3 şarkı
+10. MILESTONES (ANKET)→ 4 kategorili mikro anket (Kariyer/Aşk/Aile/Vibe)
+11. SUMMARY CARD      → Kapanış + çoklu story export
+```
 
 ---
 
-## C6. Hangi soruda hangi dosya? (navigasyon)
+## 4. PERSONA MOTORU & KARAKTERİZASYON MATRİSİ
+
+Deterministik kural tablosu (LLM gerektirmez):
+
+| Kural | Hesap |
+|---|---|
+| **Baskın Tür** | Dönem içi en yüksek ağırlıklı alt-tür |
+| **Çeşitlilik (Shannon Entropy)** | Odaklı mu, Eklektik mi? |
+| **Temporal Core** | Gece Kuşu / Şafak Dinleyicisi (saat dağılımı) |
+| **Sadakat vs Keşif** | Tekrar oranı: "Loyal Custodian" ↔ "Nomad Listener" |
+
+**Füzyon başlık formatı:** `{Temporal}{Tür} {Dönem}` → örn. *"Uykusuz Indie Ayı"*
+
+---
+
+## 5. INTERACTIVE MILESTONES & MUSICAL JOURNEY GEÇİŞ KİLİDİ
+
+### 5.1 Anket Akış Mekaniği
+
+- Yıllık Recap'in içine gömülü, 4 kategorili mikro anket
+- Sorular tekil gelir — cevap seçilince bir sonraki soru slide eder
+- **4 Kategori:** `Kariyer/Akademi · Aşk Hayatı · Aile/Arkadaşlıklar · Genel Vibe`
+
+### 5.2 Geçiş Kilidi (The Gatekeeper Rule) ✅ KARAR VERİLDİ
+
+Musical Journey kilidinin açılması için:
+- Kullanıcı tüm yıllık recap'leri sonuna kadar izlemiş olmalı
+- 4 anket sorusunu cevaplamış olmalı
+- Kilit açılınca recap sayfasındaki Journey kartı animasyonla genişler → `/journey` rotasına gider
+
+### 5.3 Gizli Matris (The Hidden Matrix)
+
+Anket kelimeleri birebir kullanılmaz — "Vibe Sözlüğü" aracılığıyla müzik verisiyle eşleştirilerek
+edebi cümleler üretilir. Kullanıcı Rosso'nun onu "müzikten okuduğunu" sanır.
+
+---
+
+## 6. GÖRSEL DİL & ANİMASYON
+
+### 6.1 Sayfa formatları
+
+- **Mobile (9:16):** Tek ekran, kaydırmasız, `flex-col justify-between`
+- **Desktop (16:9):** `grid-cols-12`, sol bento hücreler, sağ mobil ekran simülasyonu
+
+### 6.2 Kontrollü Canlılık (Geometrik Primitifler)
+
+| Tür | Animasyon |
+|---|---|
+| Indie/Alternative | Parametric waves |
+| Elektronik/Techno | Concentric circles (fare hover ile genişler) |
+| Rap/Hip-Hop | Pulsing cubes (ritmik) |
+| Mouse Tracker | Manyetik çekim (masaüstü) |
+
+### 6.3 Senkron Kapanış Animasyonu (1200ms Matrisi)
+
+```
+0-300ms   → Arka plan gradient glow + geometri giriş
+300-700ms → Hero öge devasa büyüyerek sahneyi kaplar
+700-1000ms→ Hero küçülüp sırasına geçer; liste elemanları stagger dizilir
+1000-1200ms→ Tüm hareket sönümlenir; ambient idle loop başlar
+```
+
+**Spring config:** `{ stiffness: 380, damping: 34 }`
+
+---
+
+## 7. TİPOGRAFİ MATRİSİ (CSS CLAMP)
+
+| Kullanım | Font | Boyut |
+|---|---|---|
+| Dönem/Yıl Başlığı | Archivo Display | `clamp(2.5rem, 6vw, 4.5rem)` — Bold, uppercase |
+| Füzyon Alt Başlık | Geist Sans | `clamp(1.1rem, 2vw, 1.5rem)` — Medium, tracking-tight |
+| Sayılar/Sıralamalar | Geist Mono | `clamp(1.2rem, 2.5vw, 2rem)` — tabular-nums zorunlu |
+| Liste Elemanları | Geist Sans | `clamp(1rem, 1.5vw, 1.2rem)` — Semi-bold |
+
+---
+
+## 8. CLIENT-SIDE IMAGE EXPORT (3-Kart Kuralı)
+
+Tüm hikaye görselleri client-side HTML5 Canvas / SVG-to-PNG motoruyla üretilir.
+
+**Varsayılan 3 kart (story serisi 1080×1920):**
+1. **Identity Kartı** — Yılın karakteristik ismi + Living Avatar Sphere
+2. **Top Matrix Kartı** — Top şarkı + Top sanatçı + Top albüm, yan yana
+3. **Journey Hero Kartı** — İlk→son yolculuk çizgisi + hayat notları
+
+Kullanıcı kartları tek tek seçebilir veya "tümünü seç" ile export edebilir.
+
+---
+
+## 9. VERİTABANI MODELİ
+
+```sql
+CREATE TABLE public.recaps (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id         UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    period_type     VARCHAR(10) CHECK (period_type IN ('month', 'year')),
+    period_label    VARCHAR(50),   -- 'Mayıs 2026', '2025'
+    period_start    DATE,
+    period_end      DATE,
+    status          VARCHAR(10) DEFAULT 'live' CHECK (status IN ('live', 'frozen')),
+    payload         JSONB NOT NULL,
+    schema_version  INT DEFAULT 1,
+    generated_at    TIMESTAMPTZ DEFAULT now(),
+    UNIQUE(user_id, period_type, period_label)
+);
+```
+
+**İki rejim:**
+- `frozen` = geçmiş yıllar — yeniden hesaplanmaz, kalıcı
+- `live` = içinde bulunulan yıl — yeni veriyle incremental güncellenir
+
+**Yıl dönümü (rollover):** Yeni yıl başlayınca geçen yıl dondurulur, haftalık/aylık eventler arşive iner.
+
+---
+
+## 10. MUSICAL JOURNEY MODÜLÜ (BÖLÜM B)
+
+### 10.1 Üç Omurga
+
+```
+1. KRONOLOJİK AKIŞ    → ilk şarkı → ... → son şarkı
+2. ZEVK EVRİMİ        → tür/ses profilinin zamandaki kayması (drift)
+3. DÖNEM OBSESYONLARI → her dönemin takıntıları
+```
+
+### 10.2 Uygunluk Filtresi
+
+- **v1:** ≥20-30 dinleme (sabit eşik)
+- **v1.1:** Adaptif eşik (az veri ≈15, normal ≈20-25, ağır kullanıcı ≈30)
+
+### 10.3 Veri Modeli
+
+```
+journey_snapshots  → dönemsel vektör + top items
+journey_arc        → kullanıcı başına anlatı özeti (first/last track, biggest shift, evergreen)
+journey_milestones → kullanıcı hayat notları (tarih + etiket, yalnız sahibi görür)
+```
+
+### 10.4 Erişim & Kilit
+
+- `/journey` ayrı rota (öneri)
+- Kilit: tüm yıllık recaplar izlenmiş + 4 anket sorusu cevaplandıysa açılır
+- Recap sayfasındaki Journey kartı kilitli görünür, açılınca `/journey`'e yönlendirir
+
+### 10.5 Dönem İsimlendirmesi (Deterministik)
+
+| Dönem profili | Etiket |
+|---|---|
+| Baskın: indie rock | "Indie Dönemi" |
+| Baskın: elektronik | "Elektronik Dönemi" |
+| Baskın: türkçe rap | "Türkçe Rap Dönemi" |
+| Baskın: arabesk | "Anadolu Dönemi" |
+| Yüksek entropi | "Eklektik Dönem" |
+
+### 10.6 Donma Riski Önlemleri
+
+- Arc'ın `last_track` ve güncel vektörü yeni veriyle kayar (taze)
+- Yeni milestone eklenince Journey görsel olarak değişir
+- v2: "Bu ay zevkinde şunu fark ettik" micro-notification
+
+---
+
+## PLAN — İMPLEMENTASYON FAZLARI
+
+### FAZ DASHBOARD — Dashboard Yeniden Yapılanması ✅ TAMAMLANDI (2026-06-26)
+
+- [x] `getDashboardStats` RPC bağlandı (migration 0025)
+- [x] `getRecentActivity` 5 kayıt ile güncellendi
+- [x] `getTotalListeningTime`, `getTopTracks`, `getTopArtists`, `getHourlyPattern`, `getPlatformBreakdown` dashboard'a taşındı
+- [x] `PeriodSelector` basePath `/dashboard` parametresi eklendi
+- [x] `TopList` şarkı/sanatçı toggle eklendi (`'use client'`)
+- [x] CTA kartları: Taste + Playlists + Profile
+- [x] `dashboard.module.css`: Tüm yeni section stilleri
+
+### FAZ RECAP-ARCH — Recap Sayfa Mimarisi ✅ TAMAMLANDI (2026-06-26)
+
+- [x] Recap sayfası yeniden yazıldı: ikili kart + arşiv bento + Journey kilitli section
+- [x] Canlı istatistikler recap'ten kaldırıldı → dashboard'a taşındı
+- [x] `recap.module.css`: Archive page stilleri, toggle stilleri, cover image stilleri
+- [x] `top-list.tsx`: cover image desteği, şarkı/sanatçı toggle
+
+### FAZ PLAYLİSTS-TAŞ — Taşı Entegrasyonu ✅ TAMAMLANDI (2026-06-26)
+
+- [x] `MigrateClient` Playlists sayfasına section olarak eklendi (`id="tasi"`)
+- [x] `/migrate` → `/playlists#tasi` redirect
+- [x] `playlists.module.css`: migrateSection stilleri
+- [ ] Nav'dan "Taşı" link'i kaldırılacak, Playlists'e taşınacak (FAZ UI-D.1)
+
+### FAZ RECAP-DATA — Recap Veri Altyapısı (Sonraki Faz)
+
+**Önkoşul:** Önce enrichment pipeline'ının `tracks.album_image_url` doldurması gerekiyor.
+
+- [ ] Migration: `recaps` tablosu oluştur (schema yukarıda §9)
+- [ ] Migration: RLS — `auth.uid() = user_id`
+- [ ] RPC: `get_latest_monthly_recap(p_user_id)` — en son aylık frozen/live recap
+- [ ] RPC: `get_latest_yearly_recap(p_user_id)` — en son yıllık recap
+- [ ] RPC: `list_recaps(p_user_id, period_type)` — arşiv listesi
+- [ ] `src/types/database.ts` güncelle
+- [ ] Recap sayfası placeholder'ları gerçek veriye bağla
+- [ ] Dashboard "Your Recaps" kartları gerçek veriye bağla
+
+### FAZ RECAP-WORKER — Hesaplama Pipeline'ı (İleride)
+
+- [ ] pgmq job: `{ user_id, period_type, period_start, period_end }`
+- [ ] Python worker: dinleme aggregation → payload jsonb → recaps upsert
+- [ ] Karakterizasyon matrisi (§4) deterministik kural tablosu
+- [ ] `pg_cron`: aylık recap cron (1. günü), export sonrası batch (geçmiş yıllar)
+
+### FAZ STORY-DECK — Story-Deck UI (İleride)
+
+- [ ] `/recap/[period_label]` dinamik rota
+- [ ] Aylık story-deck: 6 kart (§2.1)
+- [ ] Yıllık story-deck: 11 kart (§3.1)
+- [ ] Kart geçişleri: spring `{ stiffness: 380, damping: 34 }`
+- [ ] Story bar (Instagram tarzı ilerleme göstergesi)
+- [ ] `prefers-reduced-motion` → statik tek-sayfa fallback
+- [ ] Top Albums (yıllık özel): `recap_top_albums` RPC (migration 0024 hazır)
+- [ ] Seasonal Aura Shift: chromatic wheel bileşeni
+- [ ] Your Obsessions: burst detection algoritması
+
+### FAZ PERSONA — Karakterizasyon & İsim Motoru (İleride)
+
+- [ ] Entropy skoru (Shannon) hesaplama
+- [ ] Temporal pattern: saat dağılımı → Gece Kuşu / Şafak / vs.
+- [ ] Sadakat vs Keşif katsayısı
+- [ ] Füzyon başlık üretici (kural tablosu)
+- [ ] Deterministik şablon çerçeve cümleleri (A3.3 kural sözlüğü)
+
+### FAZ EXPORT — Story Export (İleride)
+
+- [ ] Client-side Canvas / SVG-to-PNG
+- [ ] 3-kart varsayılan seçim (Identity + Top Matrix + Journey Hero)
+- [ ] 1080×1920 story oranı
+- [ ] Rosso watermark
+
+### FAZ JOURNEY — Musical Journey (İleride, v1.1)
+
+- [ ] Migration: `journey_snapshots`, `journey_arc`, `journey_milestones`
+- [ ] `/journey` rotası
+- [ ] Worker pipeline (§10, B5)
+- [ ] Kilit mekanizması (§5.2)
+- [ ] Dönem isimlendirme kural tablosu (§10.5)
+- [ ] Dikey zaman çizelgesi UI
+- [ ] Drift görselleştirme (streamgraph veya alan grafiği — karar açık)
+- [ ] Milestone (hayat notu) ekleme arayüzü
+
+---
+
+## AÇIK TERCİH NOKTALARI
+
+| # | Konu | Durum |
+|---|---|---|
+| 1 | Haftalık recap feed'de öne çıkarılmaz, birincil canlı dönem aylık | ✅ KARAR VERİLDİ |
+| 2 | Daha eski export gelince frozen geçmiş dokunulmaz (varsayılan) | ✅ KARAR VERİLDİ |
+| 3 | Skip içgörüsü uygulama-içi eğlence kartı olarak, paylaşım değil | ✅ KARAR VERİLDİ |
+| 4 | Çerçeve cümleleri ilk sürümde deterministik | ⏸ AÇIK |
+| 5 | Export render: client-side (hız) önerilen | ⏸ AÇIK |
+| 6 | Journey ≥30 eşiği: v1 sabit (20-30), v1.1 adaptif | ✅ KARAR VERİLDİ |
+| 7 | Journey ana metafor: dikey zaman çizelgesi önerilen | ⏸ AÇIK |
+| 8 | Tür evrimi grafiği: streamgraph vs alan grafiği | ⏸ AÇIK |
+| 9 | Journey nerede yaşasın: `/journey` ayrı rota önerilen | ⏸ AÇIK |
+| 10 | Journey görünürlüğü: yalnız sahibi (v1) | ✅ KARAR VERİLDİ |
+| 11 | Milestone: v1'de başlanacak | ⏸ AÇIK (faz sırası kurucu kararı) |
+| 12 | Modüller üretim planına hangi fazda gireceği | ⏸ AÇIK |
+
+---
+
+## NAVİGASYON REFERANSI
 
 | Soru | Dosya |
-|------|-------|
-| Recap kart sırası, erişim modeli, journey metaforu? | `docs/vision/rosso-recap-module.md` (bu dosya) |
+|---|---|
+| Recap kart sırası, erişim modeli, journey metaforu? | Bu dosya |
 | Token, motion, story-deck spring, palette? | `docs/design.md` |
 | Tür vektörü, decay, enrichment, ≥10/≥50 kapıları? | `docs/vision/rosso-social-media.md` |
-| Hangi platform ne veri verir, recap mümkün mü? | `docs/platform-veri-haritasi.md` |
+| Hangi platform ne veri verir, recap mümkün mü? | `docs/reports/platform-veri-haritasi.md` |
 | Yeni tablo migration, API endpoint, stack? | `docs/vision/rosso-technical.md` |
-| Renk gradyanları (genre→palette kaynak)? | `docs/design/colour-palettes.md` |
+| Renk gradyanları (genre→palette)? | `docs/design/colour-palettes.md` |
 
 ---
 
-## C7. Not Düşülecek (spec değil — tasarım/kopya sürecinde hatırlanacak)
-
-Bunlar dosyaya **kural** olarak girmeyen ama tasarım ve metin (copy) aşamasında
-akılda tutulması gereken notlar. Kullanıcı araştırmalarından (GPT-5.5 + Gemini 3.1)
-çıkan duygusal ton sinyalleri:
-
-- **Skip içgörüsü:** Paylaşım kartı olarak **değil**, uygulama-içi eğlence kartı olarak
-  tasarlanmalı. Örnek: "Bu yıl en çok bıraktığın şarkı → [şarkı adı]". Ton **hafif mizahi,
-  asla yargılayıcı değil**. (C5 #3 tercihi bu yönde çözülürse böyle uygulanır.)
-
-- **Evergreen kartı:** Kullanıcı araştırması, evergreen kartının **duygusal olarak Top
-  Artist kartından daha güçlü** olabileceğini işaret etti ("yıllardır seninle" hissi).
-  Tasarımda öne çıkarılması (belki deste sırasında daha erken/vurgulu) değerlendirilsin.
-
-- **"Sessiz hafta/dönem" kartı kopya tonu:** "Bu hafta sakin geçti 🤫" ifadesi
-  yargılayıcı hissedilebilir. Kopya **"hesap soran" değil, gerçekten affedici** olmalı
-  (identity.md #3). Alternatif ton: *"Bazen dinlemek de bir dinlenmedir."* — A6'daki
-  sessiz hafta kartının metni yazılırken bu nüansa dikkat.
-
----
-
-*Bu dosya taslaktır. `⚙ TERCİH` noktaları netleştikçe ve modüller plana
-işlendikçe güncellenir. UI/zevk-modeli/teknik çelişkilerinde ilgili otorite dosyası kazanır.*
+*`⏸ AÇIK` noktalar kurucu kararını bekliyor. Karar verildikçe güncellenir.*

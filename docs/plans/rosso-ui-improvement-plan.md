@@ -93,65 +93,34 @@ Bu planın tüm adımlarında geçerli olan üç temel kaynak:
 
 ---
 
-## FAZ UI-B — Recap Sayfası Tamamlama
+## FAZ UI-B — Recap Sayfası Tamamlama ✅ TAMAMLANDI (Kısmi)
 
-> **Amaç:** Recap'a kapak görseli getir, şarkı/sanatçı toggle ekle, top albüm araştır.
+> **Durum (2026-06-26):** B.1 (toggle) ve B.2 (kapak görseli altyapısı) tamamlandı.
+> B.3 (top albüm) ve B.4 (screenshot) **ertelendi** — Oturum 22'deki page
+> reorganizasyonu sonrası recap sayfası mimarisi değişti, bu görevler yeni
+> mimariye uyarlanarak `rosso-recap-module.md` planına taşındı.
 
-### Görev B.1 — Top list: şarkı/sanatçı toggle (🤖 AGENT)
+### ✅ Görev B.1 — Top list: şarkı/sanatçı toggle — TAMAMLANDI
 
-**Referans:** `src/components/recap/top-list.tsx`, `src/app/(dashboard)/recap/page.tsx`
+- [x] `TopList` bileşenine `mode: 'tracks' | 'artists'` toggle eklendi
+- [x] `getTopArtists` RPC bağlandı (`recap_top_artists`)
+- [x] `role="tablist"`, `aria-selected`, `prefers-reduced-motion` guard
 
-- [ ] `TopList` bileşenine `mode: 'tracks' | 'artists'` prop'u ekle
-- [ ] Profil sayfasındaki toggle pattern'ine benzer pill toggle (SONG / ARTIST)
-- [ ] `getTopArtists` RPC zaten mevcut (`recap_top_artists`) — data bağla
-- [ ] Toggle animasyonu: amber underline slide, `prefers-reduced-motion` guard
-- [ ] A11y: `role="tablist"`, `aria-selected`, klavye navigasyonu
+### ✅ Görev B.2 — Kapak görseli altyapısı — TAMAMLANDI
 
-### Görev B.2 — Kapak görseli: tracks tablosu JOIN (🤖 AGENT)
+- [x] `tracks.album_image_url` kolonu eklendi (migration 0022)
+- [x] `recap_top_tracks` RPC güncellendi: tracks JOIN → `album_image_url`
+- [x] `TopList`: görsel varsa `<img>`, yoksa placeholder
 
-**Durum analizi:**
-- `play_events` tablosunda `spotify_track_uri` var — Spotify URI'sinden `spotify_id` çıkarılabilir
-- `tracks` tablosunda `spotify_id` var — ama `album_image_url` kolonu yok
-- `tracks.album` (text) var — albüm adı var, görsel yok
+### ⏸ Görev B.3 — Top Albüm/EP — ERTELENDI
 
-**Çözüm yolu A (öncelikli):** Spotify `/tracks/{id}` endpoint'i ile `album.images[0].url` çek,
-`tracks` tablosuna `album_image_url` kolonu ekle, match sırasında doldur
+Page reorganizasyonu ile recap sayfası tamamen değişiyor.
+Top Albüm özelliği `rosso-recap-module.md` FAZ 4 kapsamında ele alınacak
+(sadece yıllık recap story-deck'inde yer alacak).
 
-**Çözüm yolu B (fallback):** track_id üzerinden tracks tablosuna JOIN → spotify_id al →
-client-side Spotify API çağrısı ile görsel getir (caching kısıtı: geçici önbellek yeterli)
+### ⏸ Görev B.4 — Screenshot doğrulama — ERTELENDI
 
-- [ ] Karar: **Çözüm A** — migration ile `tracks` tablosuna `album_image_url text` ekle
-- [ ] Migration: `0022_tracks_album_image_url.sql`
-- [ ] `recap_top_tracks` RPC güncelle: tracks tablosuyla JOIN, `album_image_url` döndür
-  (play_events → track_id → tracks.album_image_url)
-- [ ] `src/types/database.ts` güncelle — yeni kolon + RPC return type
-- [ ] `TopList` bileşeni: `album_image_url` varsa `<img>` göster (4px border-radius, Spotify kuralı)
-  yoksa renkli placeholder `div` (mevcut davranış korun)
-- [ ] Platform attribution: Spotify logosu/ikonu, görsel yanında küçük badge
-- [ ] Görsel `loading="lazy"`, `alt` text zorunlu (track + artist adı)
-- [ ] `engine.ts` → `getTopTracks`: RPC return'ü `album_image_url` dahil etsin
-
-### Görev B.3 — Top Albüm/EP araştırması (🤖 AGENT)
-
-**Durum:**
-- Spotify Extended Streaming History (ZIP) formatında `album` alanı yok —
-  yalnızca `master_metadata_track_name`, `master_metadata_album_artist_name` var
-- `tracks` tablosunda `album` (text) kolonu var — enrichment sırasında doldurulabilir
-
-**Plan:**
-- [ ] Spotify `/tracks/{id}` response'unda `album.name` + `album.images` var
-- [ ] Enrichment sırasında `tracks.album` zaten doldurulabilir — durum kontrol et
-- [ ] `recap_top_albums` RPC yaz: play_events → tracks JOIN → `album` GROUP BY →
-  play_count DESC LIMIT 5 + `album_image_url`
-- [ ] Sadece `track_id IS NOT NULL` olan eventler (enriched data) katılır
-- [ ] Recap sayfasına "Top Albümler" section'ı: Top Tracks ile aynı list stili,
-  albüm adı + sanatçı + play_count, kapak görseli
-
-### Görev B.4 — Screenshot doğrulama (📸 AGENT DevTools)
-
-- [ ] Desktop (1440px): toggle çalışıyor, kapak görseli var/yok graceful fallback
-- [ ] Mobile (375px): görseller kırılmıyor, toggle dokunulabilir (44px min)
-- [ ] Console: API hataları yok, Spotify ToS ihlali yok (depolama değil URL kullanımı)
+Reorganizasyon sonrası FAZ UI-E ile birlikte yapılacak.
 
 ---
 
@@ -212,17 +181,18 @@ client-side Spotify API çağrısı ile görsel getir (caching kısıtı: geçic
 - [ ] `/data` yeni sayfası: export + platform bağlantıları birlikte (settings'ten taşındı)
 - [ ] `settings/page.tsx`: export ve platform bağlantıları section'ları kaldırıldı
 
-### Görev D.2 — Dashboard gerçek istatistikler (🤖 AGENT)
+### ✅ Görev D.2 — Dashboard gerçek istatistikler — TAMAMLANDI
 *(asıl plan: UI-1.2)*
 
-- [ ] `/api/dashboard/stats` route: unique tracks, unique artists, favori genre, toplam dakika
-- [ ] `dashboard/page.tsx`: 4 gerçek stat kartı, son 3 şarkı, quick-start alta taşındı
-- [ ] `StatBar.tsx`: yeni stat yapısına uyarlandı
+- [x] `dashboard_stats` RPC oluşturuldu (migration 0025) — gerçek veriler
+- [x] `dashboard/page.tsx`: 4 gerçek stat kartı bağlandı
+- [x] **NOT:** Dashboard sayfası Oturum 22'de kapsamlı yeniden yapılandı.
+  Yeni mimari `rosso-recap-module.md` FAZ-Dashboard bölümünde tanımlı.
 
-### Görev D.3 — Period selector tarih formatı (🤖 AGENT)
+### ✅ Görev D.3 — Period selector tarih formatı — TAMAMLANDI
 *(asıl plan: UI-1.3 kısmi)*
 
-- [ ] `PeriodSelector`: "Aylık" seçilince "Mayıs 2026", "Yıllık" seçilince "2025" formatı göster
+- [x] `PeriodSelector`: "Aylık" → "Mayıs 2026", "Yıllık" → "2026", "Haftalık" → "23 Haz – 29 Haz"
 
 ### Görev D.4 — Profil fotoğrafı (🤖 AGENT)
 *(asıl plan: UI-1.4)*
@@ -239,13 +209,15 @@ client-side Spotify API çağrısı ile görsel getir (caching kısıtı: geçic
 - [ ] Platform micro logo kart üzerinde
 - [ ] Mismatch (!) uyarısı + tooltip
 
-### Görev D.6 — Taşı sayfası (🤖 AGENT)
+### ⏸ Görev D.6 — Taşı sayfası — MİMARİ DEĞİŞTİ
 *(asıl plan: UI-1.7)*
 
-- [ ] Adım adım flow: kaynak → playlist seç → hedef → onay modal
-- [ ] Kaynak, hedef'te devre dışı
-- [ ] Sync On/Off toggle
-- [ ] Gece yarısı otomatik sync, conflict resolution
+Taşı sayfası artık bağımsız `/migrate` rotası değil — Playlists sayfası içine
+section olarak entegre edilecek. Bkz. `rosso-recap-module.md` FAZ-Navigation bölümü.
+
+- [ ] `src/app/(dashboard)/playlists/page.tsx`: Taşı section'ı ekle
+- [ ] `/migrate` rotası: yönlendirme (redirect) → `/playlists#tasi`
+- [ ] Nav'dan "Taşı" kaldır, "Playlists" altında (sidebar'da alt-item veya badge)
 
 ---
 

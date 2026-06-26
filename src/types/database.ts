@@ -919,6 +919,33 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      recap_listening_summary: {
+        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null }
+        Returns: { total_ms: number; total_tracks: number; total_artists: number }[]
+      }
+      recap_hourly_pattern: {
+        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null }
+        Returns: { hour: number; play_count: number; total_ms: number }[]
+      }
+      recap_platform_breakdown: {
+        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null }
+        Returns: { source: string; play_count: number; percentage: number }[]
+      }
+      recap_top_tracks: {
+        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null; p_limit?: number }
+        Returns: {
+          track_id: string | null
+          raw_track_name: string | null
+          raw_artist_name: string | null
+          play_count: number
+          total_ms: number
+          skip_count: number
+        }[]
+      }
+      recap_top_artists: {
+        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null; p_limit?: number }
+        Returns: { artist_name: string; play_count: number; total_ms: number }[]
+      }
     }
     Enums: {
       [_ in never]: never

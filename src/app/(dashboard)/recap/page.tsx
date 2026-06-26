@@ -37,24 +37,36 @@ function parsePeriod(raw: string | undefined): Period {
 
 const PLATFORM_COLORS: Record<string, string> = {
   spotify: '#1DB954',
-  apple_music: '#fc3c44',
+  spotifyexport: '#1DB954',
+  applemusic: '#fc3c44',
   apple: '#fc3c44',
-  yt_music: '#FF0000',
   ytmusic: '#FF0000',
   youtube: '#FF0000',
+  youtubemusic: '#FF0000',
+}
+
+const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
+  spotify: 'Spotify',
+  spotifyexport: 'Spotify',
+  applemusic: 'Apple Music',
+  apple: 'Apple Music',
+  ytmusic: 'YouTube Music',
+  youtube: 'YouTube Music',
+  youtubemusic: 'YouTube Music',
+}
+
+function normalizePlatformKey(source: string): string {
+  return source.toLowerCase().replace(/[\s\-_]/g, '')
 }
 
 function getPlatformColor(source: string): string {
-  const key = source.toLowerCase().replace(/[\s-_]/g, '')
+  const key = normalizePlatformKey(source)
   return PLATFORM_COLORS[key] ?? 'var(--color-text-tertiary)'
 }
 
-function getPlatformDotClass(source: string): string {
-  const key = source.toLowerCase().replace(/[\s-]/g, '')
-  if (key === 'spotify') return styles.platformDotSpotify
-  if (key === 'applemusic' || key === 'apple') return styles.platformDotApple
-  if (key === 'ytmusic' || key === 'youtube') return styles.platformDotYT
-  return ''
+function getPlatformDisplayName(source: string): string {
+  const key = normalizePlatformKey(source)
+  return PLATFORM_DISPLAY_NAMES[key] ?? source
 }
 
 export default async function RecapPage({ searchParams }: RecapPageProps) {
@@ -134,12 +146,13 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
         </StaggerItem>
       )}
 
-      {/* ── Listening pattern chart + Platform Dağılımı (yan yana) ── */}
+      {/* ── Zirve Saat + Platform Dağılımı (yan yana eşit kartlar) ── */}
       <StaggerItem>
         <div className={styles.bottomRow}>
-          {/* Dinleme Dağılımı */}
-          <section className={styles.sectionFlex} aria-label="Dinleme dağılımı saatlik">
-            <p className={styles.sectionEyebrow}>Dinleme Dağılımı</p>
+
+          {/* Zirve Saat kartı */}
+          <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
+            <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
             {hasData ? (() => {
               const peakHour = hourlyPattern.reduce(
                 (best, h) => (h.play_count > best.play_count ? h : best),
@@ -149,61 +162,37 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
                 ? `${String(peakHour.hour).padStart(2, '0')}:00 – ${String((peakHour.hour + 1) % 24).padStart(2, '0')}:00`
                 : '—'
               return (
-                <div className={styles.listeningCard}>
-                  <div className={styles.listeningCardHeader}>
-                    <div className={styles.listeningCardInsight}>
-                      <span className={styles.listeningCardPeak}>Zirve saat</span>
-                      <span className={styles.listeningCardTime}>{peakLabel}</span>
-                      <span className={styles.listeningCardLabel}>
-                        {peakHour?.play_count.toLocaleString('tr-TR')} dinleme
-                      </span>
-                    </div>
+                <>
+                  <div className={styles.listeningCardInsight}>
+                    <span className={styles.listeningCardPeak}>Zirve Saat</span>
+                    <span className={styles.listeningCardTime}>{peakLabel}</span>
+                    <span className={styles.listeningCardLabel}>
+                      {peakHour?.play_count.toLocaleString('tr-TR')} dinleme
+                    </span>
                   </div>
-                  <HourlyBarChart data={hourlyPattern} />
-                </div>
+                  <div className={styles.listeningChartWrap}>
+                    <HourlyBarChart data={hourlyPattern} />
+                  </div>
+                </>
               )
             })() : (
-              <div className={styles.listeningCard}>
-                <div className={styles.listeningCardHeader}>
-                  <div className={styles.listeningCardInsight}>
-                    <span className={styles.listeningCardPeak}>Zirve saat</span>
-                    <span className={styles.listeningCardTime}>—</span>
-                    <span className={styles.listeningCardLabel}>Veri bekleniyor</span>
-                  </div>
+              <>
+                <div className={styles.listeningCardInsight}>
+                  <span className={styles.listeningCardPeak}>Zirve Saat</span>
+                  <span className={styles.listeningCardTime}>—</span>
+                  <span className={styles.listeningCardLabel}>Veri bekleniyor</span>
                 </div>
-                <div
-                  className={styles.barGroup}
-                  role="img"
-                  aria-label="Saatlik dinleme dağılımı grafiği - veri bekleniyor"
-                  style={{ alignItems: 'flex-end', height: 130 }}
-                >
-                  {Array.from({ length: 24 }, (_, i) => (
-                    <div key={i} className={styles.bar} style={{ height: `${8 + Math.random() * 15}%` }} />
-                  ))}
-                </div>
-              </div>
+                <div className={styles.listeningChartWrap} />
+              </>
             )}
           </section>
 
-          {/* Platform Dağılımı — 1:1 kare kart */}
-          <section className={styles.platformCard} aria-label="Platform dağılımı">
-            <p className={styles.sectionEyebrow}>Platform Dağılımı</p>
+          {/* Platform Dağılımı kartı */}
+          <section className={styles.insightCard} aria-label="Platform dağılımı">
+            <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
             {hasData && platformBreakdown.length > 0 ? (
-              <div className={styles.platformCardInner}>
+              <div className={styles.platformCardBody}>
                 <DonutChart data={platformBreakdown} />
-                <div className={styles.platformLegend} role="list">
-                  {platformBreakdown.map((item) => (
-                    <div key={item.source} className={styles.platformLegendItem} role="listitem">
-                      <span
-                        className={styles.platformDot}
-                        style={{ background: getPlatformColor(item.source) }}
-                        aria-hidden="true"
-                      />
-                      <span className={styles.platformPercent}>{item.percentage}%</span>
-                      <span className={styles.platformName}>{item.source}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
             ) : (
               <div className={styles.platformCardEmpty}>
@@ -220,21 +209,22 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
               </div>
             )}
           </section>
+
         </div>
       </StaggerItem>
 
-      {/* ── Müzikal Kimlik — hero kart ── */}
+      {/* ── Taste CTA — hero kart ── */}
       <StaggerItem>
         <div className={styles.musicalIdentityCard}>
           <div className={styles.musicalIdentityContent}>
             <p className={styles.sectionEyebrow} style={{ margin: 0 }}>
-              Müzikal Kimlik
+              Müzik Zevkin
             </p>
             <p className={styles.musicalIdentityHero}>
-              Dinleme örüntülerinden<br />kim olduğunu gör.
+              TASTE
             </p>
             <p className={styles.musicalIdentityBody}>
-              Taste, dinleme alışkanlıklarını analiz ederek müzik kişiliğini ortaya çıkarır.
+              Sana özel hazırlanmış müzik zevki haritası
             </p>
           </div>
           <Link
@@ -242,7 +232,7 @@ export default async function RecapPage({ searchParams }: RecapPageProps) {
             className={styles.musicalIdentityCTA}
             aria-label="Taste sayfasına git"
           >
-            Taste&apos;ini keşfet
+            Keşfet
             <svg
               width="14"
               height="14"

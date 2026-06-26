@@ -250,8 +250,11 @@
 - [x] **Adım 1b (🤖 AGENT — Oturum 20):** Supabase 1000-satır limiti aşıldı — `engine.ts` (5 fonksiyon) + `identity.ts` (4 fonksiyon) `while(true)` + `.range()` pagination (PAGE_SIZE=10000). Yıllık/tüm zamanlar süre verileri düzeldi.
 - [x] **Adım 1c (🤖 AGENT — Oturum 20):** Recap: Dinleme Dağılımı → zirve saat insight kart; Platform Dağılımı → 1:1 kare (`aspect-ratio: 1/1`, 220px). `recap.module.css` güncellendi.
 - [x] **Adım 1d (🤖 AGENT — Oturum 20):** Taste: Kronotype → sinematik hero (radial glow, büyük tip, 24-bar strip). Tür Haritası → genre renkleri CSS var (`--genre-color`), glassmorphism tile grid. Sadık Sanatçılar → Yılın En İyileri (eraShift.years verisinden). Dönemsel Değişim → genre bazlı soldan-sağa gradient bant + glassmorphism timeline pill. `taste.module.css` büyük güncelleme.
+- [x] **Adım 1e (🤖 AGENT — Oturum 21):** KRİTİK veri düzeltmesi — PostgREST 1000-satır limiti kök neden; 5 DB-side aggregate RPC (`recap_listening_summary`, `recap_hourly_pattern`, `recap_platform_breakdown`, `recap_top_tracks`, `recap_top_artists`) migration `0020` ile eklendi. `engine.ts` tüm `while` döngüleri tek `supabase.rpc()` çağrısına dönüştürüldü. alltime: 36 saat → 4579 saat.
+- [x] **Adım 1f (🤖 AGENT — Oturum 21):** Recap UI: format `558 Saat` (dakika yok), platform adları normalize (spotify_export→Spotify yeşil, YT kırmızı, Apple pembe), Platform Dağılımı tam yeniden tasarım (`donut-chart.tsx`) — SinglePlatformView hero sayı + MultiPlatformView donut, Zirve Saat+Platform yan yana 1fr/1fr grid. Müzik Zevkin/TASTE/Sana özel hazırlanmış müzik zevki haritası kartı.
+- [x] **Adım 1g (🤖 AGENT — Oturum 21):** Security advisor düzeltmeleri — `job_pipeline_summary` `security_invoker=true`, 5 fonksiyondan PUBLIC EXECUTE kaldırıldı, `daily_listening_stats` anon SELECT kaldırıldı. Migration `0019`.
 - [ ] **Adım 2 (🤖 AGENT):** Chart erişilebilir renk — mevcut recharts'ın tablo alternatifi eklenebilir (ertelendi, veri olmadan test edilemez).
-- [ ] **Adım 3 (📸 AGENT DevTools):** Gerçek veriyle recap/taste screenshot; console'da hata yoksa anlatı akıcı kabul edilir.
+- [x] **Adım 3 (📸 AGENT DevTools):** Gerçek veriyle recap screenshot alındı (Oturum 21) — 4579 Saat, Spotify yeşil, TASTE hero kart doğrulandı.
 - [x] **Adım 4 (🤖 AGENT):** Bu commit'e dahil edildi
 
 ### Görev J.4 — Settings, export, playlists & auth — ikincil yüzeyler (🤖 AGENT) — TAMAMLANDI (Oturum 8+13+20)
@@ -668,51 +671,27 @@ IDF(t)  = ln((1+N)/(1+DF(t))) + 1   (kullanıcı-bazlı)
 
 ---
 
-# FAZ UI-1 — Kapsamlı UI Güncellemeleri (🤖 AGENT) — 2026-06-25
+# FAZ UI-1 — Kapsamlı UI Güncellemeleri — UI-PLAN'A TAŞINDI
 
-> **Amaç:** Kullanıcı geri bildirimlerine dayalı kapsamlı UI iyileştirmeleri: navigasyon yeniden yapılanması,
-> dashboard gerçek veri, recap düzeltmeleri, profil fotoğrafı, ayarlar temizliği, playlist/taşı sayfaları.
+> ⚠️ Bu faz **`docs/plans/rosso-ui-improvement-plan.md`** dosyasına taşınmış ve
+> genişletilmiştir. Aşağıdaki görevler o plandaki karşılık görevleriyle işaretlenmiştir.
+> Yeni çalışma o dosya üzerinden yürütülür; tamamlandığında bu satır güncellenir.
 
-### Görev UI-1.1 — Navigasyon yeniden yapılanması (🤖 AGENT)
-- [ ] `nav-config.ts`: Taste eklendi, Veri sayfası eklendi
-- [ ] `/data` yeni sayfası: export + platform bağlantıları birlikte (settings'ten taşındı)
-- [ ] `settings/page.tsx`: export ve platform bağlantıları section'ları kaldırıldı
+| Eski Görev | UI-Plan Karşılığı | Durum |
+|---|---|---|
+| UI-1.1 Navigasyon yapılanması | FAZ UI-D, Görev D.1 | Bekliyor |
+| UI-1.2 Dashboard istatistikler | FAZ UI-D, Görev D.2 | Bekliyor |
+| UI-1.3 Recap düzeltmeleri (kısmi) | FAZ UI-B (B.1–B.4) + D.3 | Oturum 21'de kısmen tamamlandı; B serisi devam |
+| UI-1.4 Profil fotoğrafı | FAZ UI-D, Görev D.4 | Bekliyor |
+| UI-1.5 Ayarlar temizliği | FAZ UI-D (D.1 ile bağlantılı) | Bekliyor |
+| UI-1.6 Playlist sayfası | FAZ UI-D, Görev D.5 | Bekliyor |
+| UI-1.7 Taşı sayfası | FAZ UI-D, Görev D.6 | Bekliyor |
 
-### Görev UI-1.2 — Dashboard gerçek istatistikler (🤖 AGENT)
-- [ ] `/api/dashboard/stats` route: unique tracks, unique artists, favori genre, toplam dinleme dakikası
-- [ ] `dashboard/page.tsx`: 4 gerçek stat kartı, son 3 şarkı, quick start alta taşındı
-- [ ] `StatBar.tsx`: yeni stat yapısına uyarlandı
-
-### Görev UI-1.3 — Recap düzeltmeleri (🤖 AGENT)
-- [ ] Period selector: "Aylık" / "Yıllık" seçilince "Mayıs 2026" formatında tarih göster
-- [ ] Platform Dağılımı: küçük kart, sadece pie chart + platform renkleri (legend içeride)
-- [ ] Müzikal Kimlik: hero text + CTA button olan tam genişlik kart
-
-### Görev UI-1.4 — Profil fotoğrafı (🤖 AGENT)
-- [ ] Supabase Storage bucket: profil fotoğrafları için
-- [ ] Profil sayfası: hover edit button, fotoğraf yükleme
-- [ ] Sidebar: avatar'da gerçek fotoğraf (varsa)
-
-### Görev UI-1.5 — Ayarlar temizliği (🤖 AGENT)
-- [ ] Export ve platform bağlantıları `/data` sayfasına taşındı (kaldırıldı settings'ten)
-- [ ] Genre-palette picker: 10-renk yatay gradient gösterimi, genre adı palette font renginde
-
-### Görev UI-1.6 — Playlist sayfası (🤖 AGENT)
-- [ ] Empty state: drag & drop görseli ile
-- [ ] Loading skeleton
-- [ ] Platform micro logolar kart üzerinde
-- [ ] Mismatch (!) uyarısı + tooltip
-
-### Görev UI-1.7 — Taşı sayfası (🤖 AGENT)
-- [ ] Adım adım flow: kaynak → playlist seç → hedef → onay modal
-- [ ] Kaynak, hedef'te devre dışı (aynı platform seçilemesin)
-- [ ] Sync On/Off toggle (yeşil=açık/kırmızı=kapalı)
-- [ ] Gece yarısı otomatik sync, conflict resolution (son timestamp kazanır)
-
-### ✅ FAZ UI-1 Doğrulama Kapısı
-- [ ] TypeScript `tsc --noEmit` temiz
-- [ ] `npm run build` hatasız
-- [ ] 📸 AGENT DevTools: desktop + mobile screenshot
+**Ek görevler (UI-Plan'da yeni):**
+- FAZ UI-A: Token/renk/tipografi denetimi (yeni — araştırma dokümanından)
+- FAZ UI-B: Recap kapak görseli + top albüm
+- FAZ UI-C: Tüm sayfa layout denetimleri
+- FAZ UI-E: Lighthouse + prefers-reduced-motion son kapanış
 
 ---
 

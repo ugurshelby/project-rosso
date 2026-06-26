@@ -4,8 +4,8 @@
 > **Musical Journey** (müzik zevkinin zaman içindeki evrimi) — backend mimarisi ve
 > frontend tasarımı için verilmiş/verilecek kararların tek kaynağı.
 >
-> **Son güncelleme:** 2026-06-26 — Oturum 22: ideas doc (1-10 madde) entegre edildi,
-> sayfa mimarisi kararlaştırıldı, plan formatına dönüştürüldü.
+> **Son güncelleme:** 2026-06-26 — Oturum 23: §10.7 Anlatı Motoru eklendi (modüler 24 modül
+> sistemi, `assembleJourneyNarrative()`, 256 kombinasyon — Cursor ile tamamlandı).
 >
 > **Bu dosya nedir / ne değildir:**
 > - UI token/motion/bileşen kuralları için **tek otorite** `docs/design.md`'dir.
@@ -271,6 +271,67 @@ journey_milestones → kullanıcı hayat notları (tarih + etiket, yalnız sahib
 - Yeni milestone eklenince Journey görsel olarak değişir
 - v2: "Bu ay zevkinde şunu fark ettik" micro-notification
 
+### 10.7 Musical Journey Anlatı Sistemi ✅ TAMAMLANDI (2026-06-26)
+
+Yıllık recap'in MILESTONES anketinden toplanan 4 boyut (Kariyer · Aşk · Sosyal · Vibe),
+**256 benzersiz paragraf** üretmek için modüler bir anlatı motoruna beslenir.
+
+#### Mimari
+
+```
+intro[vibe] + core[career × love] + ending[social] → 256 benzersiz paragraf
+```
+
+| Modül | Boyut | Adet | Açıklama |
+|---|---|---|---|
+| **intro** | Genel Vibe | 4 | Yılın atmosferi — transformation / struggle / pause / discovery |
+| **core** | Kariyer × Aşk | 16 | İki boyutun duygusal kesişimi (4×4 matris) |
+| **ending** | Sosyal | 4 | Son duygusal iz — lone_ranger / crowded / safe_harbor / selective |
+
+256 ayrı monolitik metin yerine 24 el yazımı modül runtime'da birleştirilir.
+256 kombinasyonun tamamı benzersiz ve kelime sayısı aralık doğrulamasından geçmiştir.
+
+#### Dosyalar
+
+| Dosya | İçerik |
+|---|---|
+| `data/narrative-modules.json` | 24 el yazımı Türkçe modül |
+| `src/lib/journey/narratives.ts` | `assembleJourneyNarrative()` — birleştirme + tip tanımları |
+| `src/lib/journey/narratives.test.ts` | 256 benzersiz kombinasyon testi |
+| `scripts/validate_narratives.py` | Kelime sayısı + yasaklı kelime + benzersizlik doğrulaması |
+
+#### Kullanım
+
+```ts
+import { assembleJourneyNarrative } from '@/lib/journey/narratives'
+
+const { narrative, parts } = assembleJourneyNarrative(
+  'searching',    // career: focused | chaotic | static | searching
+  'stormy',       // love:   peaceful | stormy | lone_wolf | complicated
+  'selective',    // social: lone_ranger | crowded | safe_harbor | selective
+  'transformation' // vibe:  transformation | struggle | pause | discovery
+)
+
+// narrative → birleşik paragraf (string)
+// parts.intro / parts.core / parts.ending → ayrı erişim
+```
+
+#### Yazım Kuralları (Kalıcı)
+
+- Anlatıcı tonu: roman bölüm girişi — psikolog/koç/motivasyon konuşmacısı değil
+- Müzik/şarkı/playlist/ses kelimeleri yasak
+- AI klişeleri yasak (yolculuk, evren, kader, konfor alanı, kendini bul…)
+- Olay uydurma yasak (ayrılık, sınav, taşınma gibi spesifik olaylar kullanılmaz)
+- Son cümle ders vermez
+- Hedef uzunluk: birleşik 95–180 kelime
+
+#### Doğrulama
+
+```bash
+python scripts/validate_narratives.py
+# → OK: 24 modules validated; 256 assembled combinations unique
+```
+
 ---
 
 ## PLAN — İMPLEMENTASYON FAZLARI
@@ -348,10 +409,14 @@ journey_milestones → kullanıcı hayat notları (tarih + etiket, yalnız sahib
 
 ### FAZ JOURNEY — Musical Journey (İleride, v1.1)
 
+- [x] Anlatı motoru: `assembleJourneyNarrative()` — `src/lib/journey/narratives.ts`
+- [x] 24 modül: `data/narrative-modules.json` (el yazımı Türkçe, doğrulanmış)
+- [x] 256 benzersiz kombinasyon testi: `src/lib/journey/narratives.test.ts`
+- [x] Python doğrulama: `scripts/validate_narratives.py`
 - [ ] Migration: `journey_snapshots`, `journey_arc`, `journey_milestones`
 - [ ] `/journey` rotası
 - [ ] Worker pipeline (§10, B5)
-- [ ] Kilit mekanizması (§5.2)
+- [ ] Kilit mekanizması (§5.2) — anket cevaplarını `assembleJourneyNarrative()`'e besle
 - [ ] Dönem isimlendirme kural tablosu (§10.5)
 - [ ] Dikey zaman çizelgesi UI
 - [ ] Drift görselleştirme (streamgraph veya alan grafiği — karar açık)
@@ -374,7 +439,7 @@ journey_milestones → kullanıcı hayat notları (tarih + etiket, yalnız sahib
 | 9 | Journey nerede yaşasın: `/journey` ayrı rota önerilen | ⏸ AÇIK |
 | 10 | Journey görünürlüğü: yalnız sahibi (v1) | ✅ KARAR VERİLDİ |
 | 11 | Milestone: v1'de başlanacak | ⏸ AÇIK (faz sırası kurucu kararı) |
-| 12 | Modüller üretim planına hangi fazda gireceği | ⏸ AÇIK |
+| 12 | Modüler anlatı sistemi (24 modül, 256 kombinasyon) | ✅ TAMAMLANDI — FAZ JOURNEY altında, bkz. §10.7 |
 
 ---
 

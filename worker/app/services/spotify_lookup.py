@@ -129,6 +129,8 @@ def upsert_track(track_data: dict[str, Any], supabase_client: Any) -> str | None
         payload["duration_ms"] = track_data["duration_ms"]
     if track_data.get("album"):
         payload["album"] = track_data["album"]
+    if track_data.get("album_image_url"):
+        payload["album_image_url"] = track_data["album_image_url"]
 
     try:
         res = (

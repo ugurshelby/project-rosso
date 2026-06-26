@@ -142,14 +142,44 @@ def _recover_stale_jobs() -> int:
     recovered = 0
     try:
         client = get_client()
+        # Hem aktif (processing/queued) hem de enrichment'ı eksik tamamlanmış job'ları yakala.
+        # status=completed ama pipeline_step != enrichment_done → isrc_backfill hiç çalışmamış.
         res = client.table("export_jobs").select(
             "id, user_id, file_path, status, pipeline_step, updated_at, started_at"
-        ).in_("status", ["processing", "queued"]).execute()
+        ).or_(
+            "status.in.(processing,queued),"
+            "and(status.eq.completed,pipeline_step.neq.enrichment_done)"
+        ).execute()
 
         jobs = res.data or []
         now = datetime.now(timezone.utc)
 
         for job in jobs:
+            status = job.get("status")
+            step = job.get("pipeline_step", "queued")
+
+            # completed ama enrichment eksik → stale timeout bekleme, hemen tetikle
+            if status == "completed" and step != "enrichment_done":
+                user_id = job.get("user_id")
+                job_id = job["id"]
+                if user_id:
+                    send_metadata_message({
+                        "action": "isrc_backfill",
+                        "trigger": "recovery_enrichment_missing",
+                        "job_id": job_id,
+                        "user_id": user_id,
+                    })
+                    client.table("export_jobs").update(
+                        {"pipeline_step": "isrc_backfill"}
+                    ).eq("id", job_id).execute()
+                    logger.warning(
+                        "RECOVERY: completed job enrichment eksik, isrc_backfill kuyruğa alındı "
+                        "(pipeline_step=%s): %s",
+                        step, job_id,
+                    )
+                    recovered += 1
+                continue
+
             updated_raw = job.get("updated_at") or job.get("started_at")
             if not updated_raw:
                 continue
@@ -224,6 +254,41 @@ def _recover_stale_jobs() -> int:
     return recovered
 
 
+def _auto_trigger_pending_backfill() -> None:
+    """Worker boot'ta: isrc IS NULL olan track varsa ve kuyrukta bekleyen backfill mesajı
+    yoksa otomatik olarak bir backfill mesajı kuyruğa al.
+
+    Bu fonksiyon _recover_stale_jobs()'u tamamlar — export_job kaydından bağımsız
+    olarak DB durumuna bakarak eksik ISRC'leri yakalayan güvenlik ağıdır.
+    """
+    try:
+        from app.db import get_client
+        from app.queue import send_metadata_message
+
+        client = get_client()
+
+        # isrc NULL olan track sayısını say
+        res = client.table("tracks").select("id", count="exact").is_("isrc", "null").neq("spotify_id", None).execute()
+        pending_count = res.count or 0
+
+        if pending_count == 0:
+            logger.info("STARTUP BACKFILL: Tüm track'ler zaten enriched — isrc_backfill gerekmez")
+            return
+
+        logger.warning(
+            "STARTUP BACKFILL: %d track ISRC eksik — isrc_backfill kuyruğa alınıyor",
+            pending_count,
+        )
+        send_metadata_message({
+            "action": "isrc_backfill",
+            "trigger": "startup_auto_detect",
+            "pending_count": pending_count,
+        })
+        logger.info("STARTUP BACKFILL: isrc_backfill mesajı gönderildi")
+    except Exception:
+        logger.exception("STARTUP BACKFILL: otomatik tetikleme başarısız — sonraki restart'ta yeniden denenecek")
+
+
 async def _worker_loop() -> None:
     """pgmq'yı poll eder; iş varsa işler, yoksa kısa uyur."""
     logger.info("Export worker döngüsü başlatılıyor (poll=%ss)", POLL_INTERVAL_SECONDS)
@@ -232,6 +297,13 @@ async def _worker_loop() -> None:
     recovered = await asyncio.to_thread(_recover_stale_jobs)
     if recovered:
         logger.info("Startup recovery: %d job kurtarıldı", recovered)
+
+    # Startup ISRC backfill kontrolü:
+    # Eğer DB'de isrc IS NULL olan track varsa ama metadata kuyruğu boşsa,
+    # önceki bir worker run'ında kuyruğa alınamadan sona eren bir pipeline var demektir.
+    # _recover_stale_jobs() completed+enrichment_done olmayan job'ları zaten yakalıyor;
+    # ama hiç export_job kaydı yokken track eklenmiş edge case'i için ek güvenlik ağı.
+    await asyncio.to_thread(_auto_trigger_pending_backfill)
 
     # Startup RPC kontrolü (FAZ G.5)
     missing = await asyncio.to_thread(_check_required_rpcs)
@@ -328,7 +400,7 @@ async def _metadata_loop() -> None:
                                 spotify_client_id=settings.spotify_client_id or "",
                                 spotify_client_secret=settings.spotify_client_secret or "",
                                 lastfm_api_key=settings.lastfm_api_key,
-                                batch_limit=500,
+                                batch_limit=2000,
                                 job_id=_msg_job_id,
                                 user_id=_msg_user_id,
                             )

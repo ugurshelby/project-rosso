@@ -511,21 +511,42 @@ def process_export(message: dict[str, Any]) -> None:
         )
 
         # ── Adım 3: arka plan pipeline başlat (isrc_backfill → genre_enrichment) ─
-        try:
-            from app.queue import send_metadata_message
-            send_metadata_message({
-                "action": "isrc_backfill",
-                "trigger": "export_complete",
-                "job_id": job_id,
-                "user_id": user_id,
-            })
-            # pipeline_step'i isrc_backfill'e güncelle (arka plan başladı sinyali)
+        # Retry: geçici kuyruk hatalarına karşı 3 deneme, her seferinde 2s bekle.
+        # Başarısız olursa _recover_stale_jobs() bir sonraki worker başlangıcında yakalar.
+        from app.queue import send_metadata_message
+        _queued = False
+        for _attempt in range(3):
+            try:
+                send_metadata_message({
+                    "action": "isrc_backfill",
+                    "trigger": "export_complete",
+                    "job_id": job_id,
+                    "user_id": user_id,
+                })
+                _queued = True
+                break
+            except Exception:  # noqa: BLE001
+                if _attempt < 2:
+                    import time as _time
+                    _time.sleep(2)
+                else:
+                    logger.exception(
+                        "Metadata enrichment 3 denemede kuyruğa alınamadı (job=%s) "
+                        "— _recover_stale_jobs() worker yeniden başladığında yakalar",
+                        job_id,
+                    )
+
+        if _queued:
             client.table("export_jobs").update(
                 {"pipeline_step": "isrc_backfill"}
             ).eq("id", job_id).execute()
             logger.info("ISRC backfill + genre enrichment kuyruğa alındı (job=%s)", job_id)
-        except Exception:  # noqa: BLE001
-            logger.warning("Metadata enrichment kuyruğa alınamadı (devam ediliyor)")
+        else:
+            # pipeline_step'i queued olarak bırak — recovery bunu görür ve tetikler
+            logger.warning(
+                "pipeline_step 'queued' kalıyor — recovery mekanizması yakalayacak (job=%s)",
+                job_id,
+            )
 
     except Exception as exc:  # noqa: BLE001
         logger.exception("Export başarısız: job=%s", job_id)

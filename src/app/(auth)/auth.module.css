@@ -1,4 +1,4 @@
-/*
+﻿/*
   Auth form stilleri — google ai studio design/Auth.tsx referansı
   Split-screen: sol negatif alan / sağ borderless form
   Token sistemi: globals.css custom properties
@@ -49,7 +49,7 @@
   width: 700px;
   height: 700px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.10) 0%, transparent 60%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, transparent 60%);
   pointer-events: none;
 }
 
@@ -193,7 +193,7 @@
   width: 600px;
   height: 600px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.05) 0%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 5%, transparent) 0%, transparent 65%);
   pointer-events: none;
   z-index: 0;
 }
@@ -296,7 +296,7 @@
   border-radius: var(--radius-md);
   border: none;
   background: var(--color-accent);
-  color: #000;
+  color: var(--color-text-inverse);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -311,7 +311,7 @@
 .submit:hover:not(:disabled) {
   background: var(--color-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .submit:active:not(:disabled) {

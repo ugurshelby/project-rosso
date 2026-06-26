@@ -1,4 +1,4 @@
-/* Marketing — editorial v3: dramatic, border-first, mono eyebrow */
+﻿/* Marketing — editorial v3: dramatic, border-first, mono eyebrow */
 
 /* ─── Page shell ─── */
 .page {
@@ -27,7 +27,7 @@
 .ambientOrb1 {
   width: 800px;
   height: 800px;
-  background: radial-gradient(circle, rgba(245,158,11,0.10) 0%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, transparent 65%);
   top: -300px;
   left: -250px;
 }
@@ -406,18 +406,18 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-md);
-  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent);
   transition: box-shadow var(--duration-slower) var(--ease-default);
 }
 
 .ctaPrimary:hover {
   background: var(--color-accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(245,158,11,0.40);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 .ctaPrimary:hover::after {
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 .ctaPrimary:active {
@@ -558,7 +558,7 @@
 }
 
 .feature:hover .featureIconWrap {
-  border-color: rgba(245, 158, 11, 0.4);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 .featureTopRow {
@@ -693,7 +693,7 @@
   width: 700px;
   height: 400px;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(245,158,11,0.10) 0%, transparent 70%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, transparent 70%);
   pointer-events: none;
 }
 

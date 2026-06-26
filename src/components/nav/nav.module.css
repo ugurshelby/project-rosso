@@ -1,4 +1,4 @@
-/* Sidebar + bottom nav — editorial dark-first design */
+﻿/* Sidebar + bottom nav — editorial dark-first design */
 
 /* ─── Sidebar (≥768px) — glassmorphism left-to-right fade ─── */
 .sidebar {
@@ -160,8 +160,8 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-sm);
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: var(--color-accent-muted);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   color: var(--color-accent);
   display: flex;
   align-items: center;
@@ -319,7 +319,7 @@
   height: 4px;
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-accent) 50%, transparent);
 }
 
 /* Separator hairline between bottom nav items */

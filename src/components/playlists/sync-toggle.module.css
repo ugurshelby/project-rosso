@@ -1,4 +1,4 @@
-.card {
+﻿.card {
   padding: var(--space-6);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-xl);
@@ -121,7 +121,7 @@
   border: none;
   cursor: pointer;
   padding: 0;
-  font-family: var(--font-geist);
+  font-family: var(--font-sans);
   white-space: nowrap;
 }
 
@@ -186,7 +186,7 @@
   background: var(--color-surface);
   color: var(--color-text-primary);
   font-size: var(--text-sm);
-  font-family: var(--font-geist);
+  font-family: var(--font-sans);
   width: fit-content;
   min-width: 180px;
   cursor: pointer;

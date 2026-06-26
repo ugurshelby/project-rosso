@@ -1,4 +1,4 @@
-.card {
+﻿.card {
   background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
   backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -40,8 +40,8 @@
   height: 48px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.08) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.22);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 25%, transparent) 0%, color-mix(in srgb, var(--color-accent) 8%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -51,7 +51,7 @@
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 700;
-  color: #F5C842;
+  color: var(--color-accent);
   position: relative;
   z-index: 1;
 }
@@ -59,7 +59,7 @@
 .avatarGlow {
   position: absolute;
   inset: -20%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.2) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 20%, transparent) 0%, transparent 70%);
   animation: avatarGlowPulse 3s ease-in-out infinite;
 }
 
@@ -84,7 +84,7 @@
 }
 
 .card:hover .artistName {
-  color: #F5C842;
+  color: var(--color-accent);
 }
 
 .artistSub {
@@ -106,8 +106,8 @@
 }
 
 .card:hover .songRow {
-  background: rgba(245, 158, 11, 0.06);
-  border-color: rgba(245, 158, 11, 0.14);
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
 
 .songIcon {

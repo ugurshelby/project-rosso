@@ -1,4 +1,4 @@
-/* Card — design.md §5 */
+﻿/* Card — design.md §5 */
 .card {
   background: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
@@ -14,7 +14,7 @@
   position: relative;
 }
 .interactive:hover {
-  border-color: rgba(245,158,11,0.45);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
   box-shadow:
     0 4px 20px rgba(0, 0, 0, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -23,7 +23,7 @@
 .interactive:active {
   transform: translateY(0) scale(0.99);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  border-color: rgba(245,158,11,0.3);
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
   transition-duration: 80ms;
 }
 

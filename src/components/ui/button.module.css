@@ -1,4 +1,4 @@
-/* Button — design.md §5 hiyerarşisi */
+﻿/* Button — design.md §5 hiyerarşisi */
 .base {
   display: inline-flex;
   align-items: center;
@@ -37,7 +37,7 @@
   background: var(--color-accent-hover);
   transform: translateY(-1px);
   box-shadow:
-    0 4px 20px rgba(245, 158, 11, 0.28),
+    0 4px 20px color-mix(in srgb, var(--color-accent) 28%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .primary:active:not(:disabled) {

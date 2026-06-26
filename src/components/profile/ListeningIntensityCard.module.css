@@ -1,4 +1,4 @@
-.card {
+﻿.card {
   background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
   backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -23,7 +23,7 @@
 }
 
 .card:hover .bar:not(.barPeak) {
-  background: rgba(245, 158, 11, 0.45);
+  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .header {
@@ -70,7 +70,7 @@
 .bar {
   width: 100%;
   min-height: 2px;
-  background: rgba(245, 158, 11, 0.3);
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
   border-radius: 2px 2px 0 0;
   transition:
     height 600ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -78,13 +78,13 @@
 }
 
 .barWrap:hover .bar {
-  background: rgba(245, 158, 11, 0.60) !important;
-  box-shadow: 0 -2px 6px rgba(245, 158, 11, 0.30);
+  background: color-mix(in srgb, var(--color-accent) 60%, transparent) !important;
+  box-shadow: 0 -2px 6px color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
 .barWrap:hover .barPeak {
-  background: #F59E0B !important;
-  box-shadow: 0 -3px 10px rgba(245, 158, 11, 0.55);
+  background: var(--color-accent) !important;
+  box-shadow: 0 -3px 10px color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 .barPeak {

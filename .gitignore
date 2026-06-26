@@ -51,3 +51,6 @@ __pycache__/
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Personal data — Spotify export files
+/docs/platform-dev-docs/Spotify Extended Streaming History/

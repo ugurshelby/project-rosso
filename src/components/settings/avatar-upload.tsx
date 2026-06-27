@@ -45,7 +45,7 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-5)' }}>
+    <div className="avatar-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-5)', flexWrap: 'wrap' }}>
       {/* Avatar circle */}
       <button
         type="button"
@@ -116,6 +116,9 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
         <style>{`
           button:hover .avatar-overlay { opacity: 1 !important; }
           @keyframes spin { to { transform: rotate(360deg); } }
+          @media (max-width: 480px) {
+            .avatar-wrapper { flex-direction: column; align-items: flex-start; }
+          }
         `}</style>
       </button>
 

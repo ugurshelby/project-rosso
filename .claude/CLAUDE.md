@@ -2,8 +2,9 @@
 
 > Bu dosya Claude Code ve diğer agentlar için projenin temel çalışma
 > kurallarını tanımlar.
-> Frontend ve tasarımla ilgili **tek otorite** `docs/design.md` dosyasıdır
-> (bkz. Bölüm 7).
+> Frontend ve tasarımla ilgili **birincil otorite** `docs/design/` klasörüdür.
+> `docs/design.md` bu klasörün içeriğiyle beslenmiş, Rosso'ya özgü tasarım dili
+> bütünlüğü için yardımcı referans dosyadır (bkz. Bölüm 7).
 
 ---
 
@@ -145,57 +146,85 @@ kurulmalı.
 
 ---
 
-## 7. Tasarım Sistemi — Tek Otorite
+## 7. Tasarım Sistemi — Hiyerarşi ve Çalışma Biçimi
 
-**`docs/design.md` projedeki frontend ve tasarımla ilgili TEK ve nihai
-otoritedir** (single source of truth). Tüm layout, styling (Tailwind),
-renk, tipografi, motion, bileşen ve routing kararları bu dosyaya uyar.
+### Kaynak Hiyerarşisi
 
-> **Not (deprecated):** Eski `.claude/design-rules.md` ve
-> `docs/rosso-design-system.md` dosyaları `docs/design.md` içinde
-> birleştirilmiş ve çelişkileri giderilmiştir. O iki dosya artık
-> referans alınmaz; varsa silinmeli veya yalnızca arşiv olarak tutulmalıdır.
-> Çelişki durumunda `docs/design.md` Bölüm 0'daki öncelik sırası geçerlidir.
+```
+docs/design/                    ← BİRİNCİL OTORİTE (araştırma + ilkeler)
+├── design.md/
+│   ├── web-design.md           ← Web UX ilkeleri, layout, tipografi, renk
+│   ├── mobile-design.md        ← Mobile UX, touch ergonomisi, bileşenler
+│   └── Master Design System Architecture.md   ← Birleşik sistem mimarisi
+├── design-styles/              ← Stil kütüphanesi (10 stil, detay rehberleri)
+│   ├── Glassmorphism.md · Minimalism.md · Brutalist.md · Neumorphism.md
+│   ├── Swiss Design.md · Dark Mode First.md · Card-Based UI.md
+│   ├── Editorial UI.md · Bento Grid.md · Neo-Brutalism.md
+├── mindmaps/                   ← web-mindmap.png · mobile-mindmap.png
+├── vs-references/              ← Grid vs Flexbox, Mobile vs Desktop görselleri
+├── colour-palettes.md          ← Rosso token haritası, uygulama temaları (SSOT)
+└── Rosso-tasarım-ilkeleri-araştırması.md   ← Renk teorisi, dark mode fizyolojisi
 
-**Component fluidity.** `design-components/` altındaki bileşenler
-React'e aktarılırken:
-- Sabit `width`/`height` dayatmaları kaldırılır, Tailwind'in responsive
-  layout esnekliği kullanılır.
-- Animasyon hızları, easing eğrileri ve gölge (blur/radius) derinlikleri
-  birebir korunur — bunlar tasarımın kimliğidir, optimize edilirken
-  feda edilmez.
+docs/design.md  (projenin içindeki dosya)  ← YARDIMCI REFERANS
+                Rosso'ya özgü tasarım dili bütünlüğünü özetler;
+                docs/design/ klasöründen beslenir ve onunla senkron tutulur.
+```
 
-**Genel ilke:** Generic / template ("AI slop") hissi veren tasarımlardan
-kaçınılır. Rosso hem veri laboratuvarı/Hi-Fi ciddiyetini hem de bir müzik
-platformu (Spotify/Apple Music ergonomisi) kimliğini her ekranda taşır —
-detaylar için `docs/design.md`.
+**Çelişki durumunda:** `docs/design/` klasöründeki kaynak dokümanlar her zaman
+`docs/design.md`'den önce gelir.
 
-**Tasarım skill kuralları (otomatik — kullanıcı söylemeden uygulanır):**
+> **Deprecated:** Eski `.claude/design-rules.md` ve `docs/rosso-design-system.md`
+> artık referans alınmaz; varsa yalnızca arşiv olarak tutulur.
 
-- **Yeni bileşen / sıfırdan yeniden tasarım:** Kodlamaya başlamadan önce
-  `high-end-visual-design` skill'i çağrılır. Bu kapsamdaki görevler:
-  yeni bir UI bileşeni oluşturma, mevcut bir bileşeni baştan yazma,
-  yeni bir sayfa/section ekleme.
-- **Köklü gözden geçirme / review / denetim:** `ui-ux-pro-max` skill'i
-  çağrılır. Bu kapsamdaki görevler: "bak bakalım nasıl görünüyor",
-  "incele / değerlendir / review", Lighthouse öncesi genel kontrol,
-  tasarım tutarlılığı denetimi.
+### Ne Zaman Ne Okunur
 
-**`high-end-visual-design` ve `ui-ux-pro-max` skill'leriyle çalışırken
-`docs/design.md` ilişkisi:**
+| Görev | Okunacak kaynak |
+|---|---|
+| Herhangi bir UI değişikliği öncesi | `design.md/web-design.md` veya `mobile-design.md` |
+| Belirli bir stil seçimi (glassmorphism, bento vb.) | `design-styles/` ilgili dosya |
+| Renk / token kararı | `colour-palettes.md` |
+| Platform farkı kararı (mobile vs web) | `vs-references/` + mindmap'ler |
+| Rosso kimliği / genel dil tutarlılığı | `docs/design.md` (yardımcı referans) |
 
-Bu iki skill aktifken `docs/design.md` **katı bir kural seti değil, ilham
-ve bağlam kaynağıdır.** Skill kendi estetik kararını alabilir; token,
-renk, tipografi ve motion konularında `design.md`'den **sapma yetkisi** vardır.
+### Tasarım Skill Protokolü (otomatik — kullanıcı söylemeden uygulanır)
 
-> Kural: Skill'in önerisi `design.md`'den farklılaşıyorsa uygulanır.
-> `design.md`'ye bağlı kalmak için gerekçe aramak gerekmez.
+Her UI görevi şu sırayı izler:
 
-Yine de şu üç ilke skill çalışırken de geçerlidir (tasarım bütünlüğü):
-1. Sayfanın genel tonu ve renk ailesiyle açık çelişki yaratma (saf siyah,
-   neon, "AI purple" gibi açık yasak öğelerden kaçın).
+1. **Görev türüne göre skill seç** (aşağıdaki tablo)
+2. **Skill'i yükle**
+3. **`docs/design/` + `docs/design.md`'yi skill'e bağlam olarak ver**
+4. **Skill çalıştır** — çıktı kalitesinin asıl güvencesi bu adımdır
+
+| Görev türü | Skill |
+|---|---|
+| Yeni bileşen / sıfırdan tasarım | `high-end-visual-design` |
+| Review / denetim / genel iyileştirme | `ui-ux-pro-max` |
+| Mevcut sayfayı premium'a çekme | `redesign-existing-projects` |
+| Estetik yön / "templated değil" kararı | `frontend-design` veya `design-taste-frontend` |
+| GSAP motion + editorial tipografi | `gpt-taste` |
+| Data dashboard / brutalist | `industrial-brutalist-ui` |
+| Temiz minimal arayüz | `minimalist-ui` |
+
+**Skill çalışırken kaynak ilişkisi:** `docs/design/` ve `docs/design.md` katı kural
+seti değil **ilham ve bağlam kaynağı**dır. Skill kendi estetik kararını alabilir;
+renk, tipografi, motion'da bu kaynaklardan sapma yetkisi vardır. Yine de şu üç
+ilke her zaman geçerlidir:
+
+1. Sayfanın genel tonu ve renk ailesiyle açık çelişki yaratma (saf siyah, neon,
+   "AI purple" gibi açık yasak öğelerden kaçın).
 2. Mevcut bileşenlerle yan yana durduğunda kopukluk hissettirme.
-3. `prefers-reduced-motion` ve WCAG kontrast minimumları her zaman geçerli.
+3. `prefers-reduced-motion` ve WCAG kontrast minimumları daima geçerli.
+
+### Bileşen Aktarım Kuralı
+
+`design-components/` altındaki bileşenler React'e aktarılırken:
+- Sabit `width`/`height` dayatmaları kaldırılır, Tailwind responsive esnekliği kullanılır.
+- Animasyon hızları, easing eğrileri ve gölge derinlikleri birebir korunur —
+  bunlar tasarımın kimliğidir, optimize edilirken feda edilmez.
+
+**Genel ilke:** Generic / template ("AI slop") hissi veren tasarımlardan kaçınılır.
+Rosso hem veri laboratuvarı/Hi-Fi ciddiyetini hem de bir müzik platformu
+(Spotify/Apple Music ergonomisi) kimliğini her ekranda taşır.
 
 ---
 
@@ -203,6 +232,10 @@ Yine de şu üç ilke skill çalışırken de geçerlidir (tasarım bütünlüğ
 
 Bu projede erişilebilir tüm skill'ler aşağıda kategorilere göre listelenmiştir.
 Skill'ler `~/.claude/skills/` altında user-level kurulu — tüm projelerde geçerlidir.
+
+> **UI skill'leri çalışırken bağlam protokolü:** Her tasarım skill'i yüklendikten
+> sonra `docs/design/` klasörü (uygun alt dosyalar) ve `docs/design.md` bağlam
+> olarak verilir. Skill bu kaynaklarla birlikte çalışır — detaylar Bölüm 7.
 
 ### 🎨 UI Tasarım & Görsel Kalite
 
@@ -280,7 +313,33 @@ Skill'ler `~/.claude/skills/` altında user-level kurulu — tüm projelerde ge�
 
 ---
 
-## 9. Çalışma Döngüsü & Doğrulama Disiplini
+## 9. İletişim & Güvenlik Kapıları
+
+### Görev Sonu Rapor Formatı
+
+```
+✅ Ne yaptım: [bir cümle]
+📊 Sonuç: [çalışıyor mu, bir şey bozuldu mu]
+➡️ Sıradaki öneri: [tek adım]
+```
+
+Ham hata çıktısı yapıştırılmaz — her zaman "bu şu demek, önerim şu" olarak çevrilir.
+
+### Güvenlik Kapıları — Önce Onay Al
+
+Şu durumlarda **mutlaka gerekçe sunulur ve onay beklenir:**
+- Çekirdek mimari değişiklik veya bağımlılık güncellemesi.
+- Production deploy (Vercel / Railway / Supabase canlı), maliyet doğuran işlem.
+- `package.json`, `tsconfig.json`, `.env` gibi kritik config değişikliği.
+- Büyük çaplı silme / çok dosyada toplu değişiklik / Storage objesi silme.
+- Görev kapsamı **dışına** çıkacak her dokunuş — önce "neden gerekli" açıklanır.
+- Birden fazla makul yol varsa ve tercih belirsizse.
+
+Kapsam dışına sessizce çıkılmaz; istenmeden refactor yapılmaz.
+
+---
+
+## 10. Çalışma Döngüsü & Doğrulama Disiplini
 
 Bir sorun, hata, istek veya hedef geldiğinde — kullanıcı ayrıca söylemese bile —
 şu döngü işletilir:
@@ -320,12 +379,8 @@ Her döngünün sonunda **ayrı bir gözle** — *"yapan gözle değil, denetley
 
 ### Durakla ve sor
 
-Şu durumlarda döngüyü durdur, kullanıcıya sor:
-- **Production'ı etkileyen** bir değişiklik (Vercel/Railway/Supabase canlı).
-- `package.json`, `tsconfig.json`, `.env` gibi **kritik config** değişikliği.
-- **Silme** işlemi (dosya, tablo, kayıt, Storage objesi).
-- Birden fazla çözüm yolu var ve tercih belirsiz.
+Döngüyü durdur ve onay bekle — tetikleyiciler için bkz. **§9 Güvenlik Kapıları**.
 
 > **Not:** Memory yönetimi, skill yükleme ve push-için-onay kuralları harness/memory
-> sistemi ve §1–§8'de zaten tanımlı — bu bölüm yalnızca çalışma disiplinini netleştirir,
+> sistemi ve §1–§9'da zaten tanımlı — bu bölüm yalnızca çalışma disiplinini netleştirir,
 > onları tekrarlamaz.

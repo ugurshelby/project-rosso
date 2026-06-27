@@ -1,11 +1,25 @@
 # PROJECT ROSSO — DESIGN SYSTEM (design.md)
 
-> **AGENT DIRECTIVE:** Bu doküman, Project Rosso'nun UI/UX tasarımı ve frontend
-> mimarisi için **tek ve nihai otoritedir** (single source of truth). Tüm layout,
-> styling (Tailwind CSS), etkileşim, motion ve routing kararları bu dosyaya
-> harfiyen uymak zorundadır. Bu dosya, eski `design-rules.md` ve
-> `rosso-design-system.md` dosyalarının birleştirilmiş ve çelişkileri giderilmiş
-> halidir; o iki dosya artık geçersizdir (deprecated).
+> **AGENT DIRECTIVE — YARDIMCI REFERANS:**
+>
+> Bu doküman, Project Rosso'nun **Rosso'ya özgü** tasarım dili bütünlüğünü özetler.
+> **Birincil tasarım otoritesi** `docs/design/` klasörüdür:
+>
+> | Kaynak | Rol | Ne zaman okunur |
+> |---|---|---|
+> | `docs/design/design.md/web-design.md` | Web UX ilkeleri, grid, tipografi | Her web UI değişikliği öncesi |
+> | `docs/design/design.md/mobile-design.md` | Mobile UX, touch ergonomisi | Her mobil değişiklik öncesi |
+> | `docs/design/design-styles/` | Stil detayları (10 stil rehberi) | Spesifik stil seçiminde |
+> | `docs/design/colour-palettes.md` | Token haritası, palet listesi | Renk/token kararında |
+> | `docs/design/vs-references/` | Mobile vs Desktop görselleri | Platform farkı kararında |
+>
+> **Bu dosya (`docs/design.md`):** Rosso kimliğini, token kanonik değerlerini, Bento
+> düzen kararlarını ve projeye özgü istisnaları özetler. `docs/design/` ile çelişirse
+> `docs/design/` klasöründeki kaynak doküman önce gelir. Tasarım skill'leri aktifken
+> bu dosya **katı kural seti değil, ilham ve bağlam kaynağı**dır.
+>
+> **Deprecated:** Eski `.claude/design-rules.md` ve `docs/rosso-design-system.md`
+> artık referans alınmaz.
 >
 > **Konsept tek cümlede:** Rosso, bir üst düzey Hi-Fi donanımı / veri laboratuvarı
 > ciddiyetinde hissettiren, ama özünde bir **müzik platformu** (Spotify / Apple

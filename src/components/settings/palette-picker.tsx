@@ -27,7 +27,7 @@ export function PalettePicker() {
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(120px, calc(50% - 8px)), 1fr))',
         gap: 'var(--space-3)',
       }}
     >

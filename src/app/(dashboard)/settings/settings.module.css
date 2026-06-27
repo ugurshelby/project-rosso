@@ -125,12 +125,22 @@
 }
 
 /* ── Responsive ── */
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .bentoGrid {
     grid-template-columns: 1fr;
   }
   .bentoCardWide {
-    grid-column: 1 / 2;
+    grid-column: 1 / -1;
     grid-row: auto;
+  }
+  .bentoCard,
+  .bentoCardLink {
+    padding: var(--space-5);
+  }
+  .bentoCardLink:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  .bentoCardLink:nth-child(5) {
+    grid-column: 1 / -1;
   }
 }

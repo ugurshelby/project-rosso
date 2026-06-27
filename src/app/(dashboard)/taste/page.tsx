@@ -4,313 +4,135 @@ import {
   getGenreDistribution,
   getChronotype,
   getEraShift,
+  getLoyalArtists,
 } from '@/lib/analytics/identity'
+import type {
+  ChronotypeSummary,
+  GenreDistribution,
+  EraShift,
+} from '@/lib/analytics/identity'
+import { IdentityHero } from '@/components/taste/identity-hero'
+import type { MusicalIdentity } from '@/components/taste/identity-hero'
+import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
+import { GenreDNA } from '@/components/taste/genre-dna'
+import { EraTimeline } from '@/components/taste/era-timeline'
+import { LoyalArtists } from '@/components/taste/loyal-artists'
 import styles from './taste.module.css'
 
-// Genre → [from, to] colour pairs (matches colour-palettes.md)
-const GENRE_COLORS: Record<string, { from: string; to: string; accent: string }> = {
-  'Jazz':         { from: '#000080', to: '#D1B28F', accent: '#D1B28F' },
-  'Blues':        { from: '#8B0000', to: '#4a0a0a', accent: '#CC3333' },
-  'Metal':        { from: '#1a2a35', to: '#B0C4DE', accent: '#9EB3C7' },
-  'Folk':         { from: '#A52A2A', to: '#D1B28F', accent: '#C8956C' },
-  'Alternative':  { from: '#101010', to: '#606060', accent: '#888888' },
-  'Classical':    { from: '#F5F0E8', to: '#8B0000', accent: '#8B0000' },
-  'Pop':          { from: '#FF69B4', to: '#1a0010', accent: '#FF69B4' },
-  'Latin':        { from: '#D2143A', to: '#F3E5AB', accent: '#E8883A' },
-  'Hip-Hop':      { from: '#0A0A0A', to: '#7777AA', accent: '#8888BB' },
-  'Electronic':   { from: '#000814', to: '#00CCFF', accent: '#00AADD' },
-  'R&B':          { from: '#2A001A', to: '#EAD2D2', accent: '#CC6688' },
-  'Arabesque':    { from: '#00111A', to: '#FFAA00', accent: '#FFAA00' },
-  'Country':      { from: '#332200', to: '#FFBF00', accent: '#FFBF00' },
-  'Rock':         { from: '#1A0000', to: '#CC2222', accent: '#CC2222' },
-  'Indie':        { from: '#0A1020', to: '#8899BB', accent: '#7788AA' },
-  'Soul':         { from: '#2A0A00', to: '#FF8C44', accent: '#FF8C44' },
-  'Türkçe Pop':   { from: '#1A0030', to: '#CC44FF', accent: '#AA33DD' },
-  'Turkish Music':{ from: '#1A1000', to: '#DD9900', accent: '#CC8800' },
+// ── Genre accent colors ──────────────────────────────────────────────────────
+const GENRE_COLORS: Record<string, string> = {
+  'Jazz': '#D1B28F', 'Blues': '#CC3333', 'Metal': '#9EB3C7',
+  'Folk': '#C8956C', 'Alternative': '#888888', 'Classical': '#8B0000',
+  'Pop': '#FF69B4', 'Latin': '#E8883A', 'Hip-Hop': '#8888BB',
+  'Electronic': '#00AADD', 'R&B': '#CC6688', 'Arabesque': '#FFAA00',
+  'Country': '#FFBF00', 'Rock': '#CC2222', 'Indie': '#7788AA',
+  'Soul': '#FF8C44', 'Türkçe Pop': '#AA33DD', 'Turkish Music': '#CC8800',
 }
 
-function getGenreColor(genre: string): { from: string; to: string; accent: string } {
-  // Case-insensitive, partial match
+function getDominantGenreColor(genre: GenreDistribution): string {
+  if (!genre.available || genre.genres.length === 0) return 'var(--color-accent)'
+  const topGenre = genre.genres[0]!.genre
   const key = Object.keys(GENRE_COLORS).find(
-    (k) => genre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(genre.toLowerCase())
+    (k) => topGenre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(topGenre.toLowerCase())
   )
-  return key
-    ? GENRE_COLORS[key]!
-    : { from: 'var(--color-accent)', to: 'var(--color-bg-elevated)', accent: 'var(--color-accent)' }
+  return key ? GENRE_COLORS[key]! : 'var(--color-accent)'
 }
 
-const ERA_PLACEHOLDER_YEARS = ['2020', '2021', '2022', '2023', '2024', '2025'] as const
+// ── Musical Identity Algorithm ───────────────────────────────────────────────
+const IDENTITY_NAMES: Record<string, Record<string, string>> = {
+  'Jazz':         { night: 'Gece Caz Gezgini', morning: 'Sabah İmprovizasyoncusu', noon: 'Öğle Solisti', evening: 'Akşam Cazisti' },
+  'Electronic':   { night: 'Gece Frekansçısı', morning: 'Sabah Sinyal Avcısı', noon: 'Öğle Dalga Yolcusu', evening: 'Akşam Devreci' },
+  'Metal':        { night: 'Gece Çelik Ritmi', morning: 'Sabah Riff Avcısı', noon: 'Öğle Gürültücüsü', evening: 'Akşam Demir Sesi' },
+  'Folk':         { night: 'Gece Hikâye Anlatıcısı', morning: 'Sabah Doğa Sesi', noon: 'Öğle Saz Gezgini', evening: 'Akşam Masalcısı' },
+  'Alternative':  { night: 'Gece Yoldan Çıkan', morning: 'Sabah Sessiz İsyancı', noon: 'Öğle Kenardaki', evening: 'Akşam Farklısı' },
+  'Classical':    { night: 'Gece Orkestra Dinleyicisi', morning: 'Sabah Senfoni Yolcusu', noon: 'Öğle Klasik Ruhu', evening: 'Akşam Maestrosu' },
+  'Pop':          { night: 'Gece Pop Gezgini', morning: 'Sabah Melodi Avcısı', noon: 'Öğle Ritim Sürücüsü', evening: 'Akşam Parıltısı' },
+  'Hip-Hop':      { night: 'Gece Ritim Avcısı', morning: 'Sabah Beat Koleksiyoncusu', noon: 'Öğle Flow Taşıyıcısı', evening: 'Akşam Kafiyecisi' },
+  'R&B':          { night: 'Gece Soul Taşıyıcısı', morning: 'Sabah Groove Yolcusu', noon: 'Öğle Ruh Dinleyicisi', evening: 'Akşam Ritim Ruhu' },
+  'Latin':        { night: 'Gece Latin Ateşi', morning: 'Sabah Cumbia Yolcusu', noon: 'Öğle Ritmo Dinleyicisi', evening: 'Akşam Salsa Ruhu' },
+  'Blues':        { night: 'Gece Blues Gezgini', morning: 'Sabah Keder Yolcusu', noon: 'Öğle Derin Tonu', evening: 'Akşam Blues Taşıyıcısı' },
+  'Rock':         { night: 'Gece Rock Yolcusu', morning: 'Sabah Gitar Avcısı', noon: 'Öğle Riff Dinleyicisi', evening: 'Akşam Distortion Ruhu' },
+  'Indie':        { night: 'Gece Bağımsız Ruhu', morning: 'Sabah Lo-Fi Taşıyıcısı', noon: 'Öğle Sessiz İsyancı', evening: 'Akşam Indie Dinleyicisi' },
+  'Soul':         { night: 'Gece Ruh Taşıyıcısı', morning: 'Sabah Sıcak Sesli', noon: 'Öğle Soul Koleksiyoncusu', evening: 'Akşam Derin Ruhu' },
+  'Arabesque':    { night: 'Gece Arabesk Yolcusu', morning: 'Sabah Derin Hüzün', noon: 'Öğle Makam Dinleyicisi', evening: 'Akşam Melankolik Ruhu' },
+  'Country':      { night: 'Gece Yol Dinleyicisi', morning: 'Sabah Kırsal Ruhu', noon: 'Öğle Toz Yolu Yolcusu', evening: 'Akşam Cowboy Sesi' },
+}
 
+const CHRONO_FALLBACK: Record<string, string> = {
+  night: 'Gece Dinleyicisi', morning: 'Sabah Dinleyicisi', noon: 'Öğle Dinleyicisi', evening: 'Akşam Dinleyicisi',
+}
+
+const IDENTITY_DESCRIPTIONS: Record<string, string> = {
+  'Gece':  'Müzikal dünyanda gece saatleri en yoğun anlar. Sessizlikte ritim bulursun.',
+  'Sabah': 'Güne müzikle başlarsın. Sabah ritüellerin notalarla şekillenir.',
+  'Öğle':  'Günün ortasında müzik bir sığınak. Öğle saatlerinde frekansına dönersin.',
+  'Akşam': 'Günü kapatırken müzik yoldaşın. Akşam saatleri en berrak dinleme anların.',
+}
+
+function getChronoKey(peakHour: number): string {
+  if (peakHour >= 22 || peakHour <= 5) return 'night'
+  if (peakHour >= 6 && peakHour <= 11) return 'morning'
+  if (peakHour >= 12 && peakHour <= 16) return 'noon'
+  return 'evening'
+}
+
+function deriveMusicalIdentity(
+  chronotype: ChronotypeSummary,
+  genre: GenreDistribution,
+  eraShift: EraShift
+): MusicalIdentity | null {
+  if (!chronotype.available && !genre.available) return null
+
+  const topGenre = genre.available && genre.genres.length > 0 ? genre.genres[0]!.genre : null
+  const chronoKey = chronotype.available ? getChronoKey(chronotype.peakHour) : 'evening'
+
+  const nameMap = topGenre
+    ? (Object.keys(IDENTITY_NAMES).find(
+        (k) => topGenre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(topGenre.toLowerCase())
+      ) ?? null)
+    : null
+
+  const name = nameMap
+    ? (IDENTITY_NAMES[nameMap]![chronoKey] ?? CHRONO_FALLBACK[chronoKey] ?? 'Müzik Gezgini')
+    : (CHRONO_FALLBACK[chronoKey] ?? 'Müzik Gezgini')
+
+  const subtitleParts: string[] = []
+  if (topGenre) subtitleParts.push(topGenre)
+  if (chronotype.available) subtitleParts.push(`Zirve ${chronotype.peakHourLabel}`)
+  if (eraShift.available && eraShift.years.length >= 2) {
+    const first = eraShift.years[0]!.year
+    const last = eraShift.years[eraShift.years.length - 1]!.year
+    subtitleParts.push(`${first}–${last}`)
+  }
+
+  const prefix = chronoKey === 'night' ? 'Gece' : chronoKey === 'morning' ? 'Sabah' : chronoKey === 'noon' ? 'Öğle' : 'Akşam'
+  const description = IDENTITY_DESCRIPTIONS[prefix] ?? 'Müzikal örüntülerin seni tanımlıyor.'
+
+  return { name, subtitle: subtitleParts.join(' · '), description }
+}
+
+// ── Page ────────────────────────────────────────────────────────────────────
 export default async function TastePage() {
   const user = await requireAuth()
 
-  const [genre, chronotype, eraShift] = await Promise.all([
+  const [genre, chronotype, eraShift, loyalArtists] = await Promise.all([
     getGenreDistribution(user.id),
     getChronotype(user.id),
     getEraShift(user.id),
+    getLoyalArtists(user.id, 5),
   ])
 
-  const maxBarCount = chronotype.available
-    ? Math.max(...chronotype.hourlyData.map((h) => h.play_count), 1)
-    : 1
-
-  // Compute era genre gradient stops
-  const eraGenreStops = eraShift.available && eraShift.years.length > 0
-    ? eraShift.years.map((y) => {
-        const g = y.top_genre ?? ''
-        return getGenreColor(g).accent
-      })
-    : []
-
-  const eraGradientCss = eraGenreStops.length > 1
-    ? `linear-gradient(to right, ${eraGenreStops.join(', ')})`
-    : `linear-gradient(to right, var(--color-accent), var(--color-accent-hover))`
-
-  // Most recent year for highlight
-  const mostRecentYear = eraShift.available && eraShift.years.length > 0
-    ? eraShift.years[eraShift.years.length - 1]?.year
-    : null
+  const identity = deriveMusicalIdentity(chronotype, genre, eraShift)
+  const dominantGenreColor = getDominantGenreColor(genre)
 
   return (
     <>
-      {/* ── Hero ── */}
-      <section className={styles.hero} aria-label="Müzikal kimlik giriş">
-        <span className={styles.heroEyebrow}>Müzikal Kimlik</span>
-        <h1 className={styles.heroHeadingGhost}>
-          {chronotype.available
-            ? `Sen bir ${chronotype.label}sin`
-            : 'Sen nasıl birini dinlersin?'}
-        </h1>
-        <p className={styles.heroBody}>
-          {chronotype.available
-            ? `Dinleme alışkanlıkların müzikal kimliğini ortaya koyuyor.`
-            : 'Export yüklediğinde müzikal örüntülerin burada çizilecek.'}
-        </p>
-      </section>
+      <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
+      <HeatmapChrono data={chronotype} />
+      <GenreDNA data={genre} />
+      <EraTimeline data={eraShift} />
+      <LoyalArtists artists={loyalArtists} />
 
-      {/* ── Chronotype — cinematic hero ── */}
-      <section aria-label="Kronotype analizi">
-        <span className={styles.sectionEyebrow}>Kronotype</span>
-
-        <div className={styles.chronoHero}>
-          <div className={styles.chronoHeroTop}>
-            <div className={styles.chronoHeroLeft}>
-              <p className={styles.chronoHeroType} aria-label="Kronotype etiketi">
-                {chronotype.available ? chronotype.label : '---'}
-              </p>
-              {chronotype.available && (
-                <span className={styles.chronoHeroPeak}>
-                  Zirve saat {chronotype.peakHourLabel}
-                </span>
-              )}
-            </div>
-
-            {chronotype.available && (() => {
-              const peakEntry = chronotype.hourlyData.find(
-                (h) => h.hour === chronotype.peakHour
-              )
-              return (
-                <div className={styles.chronoHeroRight}>
-                  <span className={styles.chronoHeroStatVal}>
-                    {peakEntry?.play_count.toLocaleString('tr-TR') ?? '—'}
-                  </span>
-                  <span className={styles.chronoHeroStat}>o saatte dinleme</span>
-                </div>
-              )
-            })()}
-          </div>
-
-          {/* 24-bar strip */}
-          <div
-            className={styles.chronoBars}
-            role="img"
-            aria-label="Saatlik dinleme yoğunluğu"
-          >
-            {chronotype.available
-              ? chronotype.hourlyData.map(({ hour, play_count }) => (
-                  <div
-                    key={hour}
-                    className={[
-                      styles.chronoBar,
-                      hour === chronotype.peakHour ? styles.chronoBarAccent : '',
-                    ].filter(Boolean).join(' ')}
-                    style={{
-                      height: `${Math.max(4, Math.round((play_count / maxBarCount) * 100))}%`,
-                    }}
-                    aria-hidden="true"
-                  />
-                ))
-              : Array.from({ length: 24 }, (_, i) => (
-                  <div
-                    key={i}
-                    className={styles.chronoBar}
-                    style={{ height: '8%' }}
-                    aria-hidden="true"
-                  />
-                ))}
-          </div>
-          <div className={styles.chronoBarHours}>
-            {['00:00', '06:00', '12:00', '18:00', '23:00'].map((h) => (
-              <span key={h} className={styles.chronoBarHourLabel}>{h}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Genre map ── */}
-      <section className={styles.section} aria-label="Tür haritası">
-        <span className={styles.sectionEyebrow}>Tür Haritası</span>
-
-        <div className={styles.genreGrid} role="list">
-          {genre.available && genre.genres.length > 0
-            ? genre.genres.map(({ genre: genreName, percentage }) => {
-                const colors = getGenreColor(genreName)
-                return (
-                  <div
-                    key={genreName}
-                    className={styles.genreTile}
-                    role="listitem"
-                    style={{ '--genre-color': colors.accent } as React.CSSProperties}
-                  >
-                    <div className={styles.genreTileContent}>
-                      <div className={styles.genreTileTop}>
-                        <span className={styles.genreName}>{genreName}</span>
-                        <span className={styles.genrePercent}>{percentage.toFixed(1)}%</span>
-                      </div>
-                      <div
-                        className={styles.genreBar}
-                        style={{ width: `${Math.min(100, percentage * 2)}%` }}
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </div>
-                )
-              })
-            : Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className={styles.genreTile} role="listitem">
-                  <div className={styles.genreTileContent}>
-                    <div className={styles.genreTileTop}>
-                      <span className={styles.genreName} aria-label="Tür bekleniyor">---</span>
-                      <span className={styles.genrePercent}>0%</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-        </div>
-      </section>
-
-      {/* ── Best of Year (replaces Sadık Sanatçılar) ── */}
-      <section className={styles.section} aria-label="Yılın en iyileri">
-        <span className={styles.sectionEyebrow}>Yılın En İyileri</span>
-
-        <ol className={styles.artistList}>
-          {eraShift.available && eraShift.years.length > 0
-            ? eraShift.years.map(({ year, top_artist, top_genre }) => (
-                <li key={year} className={styles.artistRow}>
-                  <span className={styles.artistRank} aria-label={`${year}`}>
-                    {year}
-                  </span>
-                  <span className={styles.artistName}>{top_artist}</span>
-                  <span className={styles.artistStreak}>
-                    {top_genre ?? '—'}
-                  </span>
-                </li>
-              ))
-            : ERA_PLACEHOLDER_YEARS.map((year) => (
-                <li key={year} className={styles.artistRow}>
-                  <span className={styles.artistRank}>{year}</span>
-                  <span className={styles.artistName} aria-label="Veri bekleniyor">---</span>
-                  <span className={styles.artistStreak}>Export yüklediğinde görünecek</span>
-                </li>
-              ))}
-        </ol>
-      </section>
-
-      {/* ── Dönemsel Değişim — genre gradient ── */}
-      <section className={styles.section} aria-label="Dönemsel değişim">
-        <span className={styles.sectionEyebrow}>Dönemsel Değişim</span>
-
-        {eraShift.available && eraShift.years.length > 0 && (
-          <div className={styles.eraGradientBand}>
-            <div
-              className={styles.eraGradientFill}
-              style={{ background: eraGradientCss, opacity: 0.7 }}
-              aria-hidden="true"
-            />
-          </div>
-        )}
-
-        <div className={styles.eraTimeline}>
-          <div className={styles.eraLineTrack} aria-hidden="true" />
-          <div className={styles.eraYears} role="list">
-            {eraShift.available && eraShift.years.length > 0
-              ? eraShift.years.map(({ year, top_artist, top_genre }) => {
-                  const isRecent = year === mostRecentYear
-                  const genreColor = getGenreColor(top_genre ?? '')
-                  return (
-                    <div
-                      key={year}
-                      className={styles.eraYearItem}
-                      role="listitem"
-                      title={`${year}: ${top_artist}${top_genre ? ` · ${top_genre}` : ''}`}
-                    >
-                      <div
-                        className={[
-                          styles.eraYearPill,
-                          isRecent ? styles.eraYearPillAccent : '',
-                        ].filter(Boolean).join(' ')}
-                        style={top_genre
-                          ? ({ '--era-color': genreColor.accent } as React.CSSProperties)
-                          : undefined
-                        }
-                      >
-                        <div
-                          className={[
-                            styles.eraDot,
-                            isRecent ? styles.eraDotAccent : '',
-                          ].filter(Boolean).join(' ')}
-                          aria-hidden="true"
-                        />
-                        <span
-                          className={[
-                            styles.eraYear,
-                            isRecent ? styles.eraYearAccent : '',
-                          ].filter(Boolean).join(' ')}
-                        >
-                          {year}
-                        </span>
-                        <span className={styles.eraArtistName} title={top_artist}>
-                          {top_artist.length > 8 ? `${top_artist.slice(0, 7)}…` : top_artist}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })
-              : ERA_PLACEHOLDER_YEARS.map((year) => (
-                  <div
-                    key={year}
-                    className={styles.eraYearItem}
-                    role="listitem"
-                  >
-                    <div className={styles.eraYearPill}>
-                      <div className={styles.eraDot} aria-hidden="true" />
-                      <span className={styles.eraYear}>{year}</span>
-                    </div>
-                  </div>
-                ))}
-          </div>
-        </div>
-
-        <p className={styles.eraBody}>
-          {eraShift.available && eraShift.years.length > 0
-            ? eraShift.years
-                .map(({ year, top_genre }) => `${year}: ${top_genre ?? '—'}`)
-                .join(' → ')
-            : 'Export yüklediğinde dinleme dönemlerin burada görünecek.'}
-        </p>
-      </section>
-
-      {/* ── CTA band ── */}
       <div className={styles.ctaBand}>
         <div className={styles.ctaBandLeft}>
           <p className={styles.ctaBandEyebrow}>Başlangıç</p>
@@ -318,11 +140,7 @@ export default async function TastePage() {
             Export yükle ve müzikal kimliğini keşfet
           </p>
         </div>
-        <Link
-          href="/data"
-          className={styles.ctaButton}
-          aria-label="Veri sayfasına git"
-        >
+        <Link href="/data" className={styles.ctaButton} aria-label="Veri sayfasına git">
           Export yükle
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

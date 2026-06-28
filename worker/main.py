@@ -142,13 +142,14 @@ def _recover_stale_jobs() -> int:
     recovered = 0
     try:
         client = get_client()
-        # Hem aktif (processing/queued) hem de enrichment'ı eksik tamamlanmış job'ları yakala.
-        # status=completed ama pipeline_step != enrichment_done → isrc_backfill hiç çalışmamış.
+        # Aktif, enrichment eksik tamamlanmış ve ZIP'i hâlâ saklanan başarısız job'ları yakala.
+        # status=failed + file_path dolu → ZIP Storage'da duruyor, yeniden denenebilir.
         res = client.table("export_jobs").select(
             "id, user_id, file_path, status, pipeline_step, updated_at, started_at"
         ).or_(
             "status.in.(processing,queued),"
-            "and(status.eq.completed,pipeline_step.neq.enrichment_done)"
+            "and(status.eq.completed,pipeline_step.neq.enrichment_done),"
+            "and(status.eq.failed,file_path.neq.null)"
         ).execute()
 
         jobs = res.data or []
@@ -157,6 +158,25 @@ def _recover_stale_jobs() -> int:
         for job in jobs:
             status = job.get("status")
             step = job.get("pipeline_step", "queued")
+
+            # failed + file_path dolu → ZIP Storage'da duruyor, yeniden kuyruğa al
+            if status == "failed":
+                file_path = job.get("file_path")
+                user_id = job.get("user_id")
+                job_id = job["id"]
+                if file_path and user_id:
+                    # Önce job'u 'queued'a çek — idempotency guard'ı aşmak için
+                    client.table("export_jobs").update({
+                        "status": "queued",
+                        "pipeline_step": "queued",
+                        "error_message": None,
+                    }).eq("id", job_id).execute()
+                    send_message({"jobId": job_id, "userId": user_id, "path": file_path})
+                    logger.warning(
+                        "RECOVERY: failed job ZIP mevcut, yeniden kuyruğa alındı: %s", job_id
+                    )
+                    recovered += 1
+                continue
 
             # completed ama enrichment eksik → stale timeout bekleme, hemen tetikle
             if status == "completed" and step != "enrichment_done":

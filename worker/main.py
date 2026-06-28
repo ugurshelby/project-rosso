@@ -85,6 +85,11 @@ _worker_state: dict[str, Any] = {
     "pipeline": None,  # {"job_id", "step", "status", "updated_at"}
 }
 
+# Spotify kota tükenince bir sonraki ISRC backfill denemesine kadar beklenecek zaman.
+# Bu değer set edilmişse _auto_trigger_pending_backfill startup'ta kuyruğa mesaj atmaz;
+# zaten pgmq'da gecikmeli mesaj var demektir.
+_spotify_quota_retry_at: float = 0.0
+
 
 def _set_pipeline_state(job_id: str | None, step: str, status: str) -> None:
     """Process_export ve metadata_loop'tan çağrılır — /health'te görünür."""
@@ -275,12 +280,25 @@ def _recover_stale_jobs() -> int:
 
 
 def _auto_trigger_pending_backfill() -> None:
-    """Worker boot'ta: isrc IS NULL olan track varsa ve kuyrukta bekleyen backfill mesajı
-    yoksa otomatik olarak bir backfill mesajı kuyruğa al.
+    """Worker boot'ta: isrc IS NULL olan track varsa ve Spotify kotası dolmamışsa
+    otomatik olarak bir backfill mesajı kuyruğa al.
 
     Bu fonksiyon _recover_stale_jobs()'u tamamlar — export_job kaydından bağımsız
     olarak DB durumuna bakarak eksik ISRC'leri yakalayan güvenlik ağıdır.
+
+    Kota tükenince pgmq'da gecikmeli mesaj zaten bırakılmıştır; _spotify_quota_retry_at
+    bayrağı set edilmişse (aynı process içinde) tekrar mesaj atılmaz.
     """
+    # Kota bekleme süresi dolmadıysa startup'ta yeniden mesaj atma — pgmq'da zaten var.
+    if time.time() < _spotify_quota_retry_at:
+        remaining = int(_spotify_quota_retry_at - time.time())
+        logger.info(
+            "STARTUP BACKFILL: Spotify kotası bekleme süresi dolmadı "
+            "(kalan ~%d saniye / ~%d saat) — startup tetikleme atlandı",
+            remaining, remaining // 3600,
+        )
+        return
+
     try:
         from app.db import get_client
         from app.queue import send_metadata_message
@@ -429,15 +447,34 @@ async def _metadata_loop() -> None:
                     logger.info("ISRC backfill sonucu: %s", result)
                     _set_pipeline_state(_msg_job_id, "isrc_backfill", "done")
 
-                    # Kota tükenirse kalan track'ler için yeni mesaj bırak
+                    # Kota tükenirse kalan track'ler için gecikmeli yeni mesaj bırak.
+                    # Spotify Retry-After ~23000-24000s (≈6.6 saat) döndürüyor; bu değeri
+                    # _MAX_RETRY_AFTER cap'inden okuyarak bir sonraki denemeyi planlıyoruz.
+                    # Minimum bekleme 1 saat — absürt küçük cap ayarlanmış olsa bile körü
+                    # körüne döngüyü önler.
                     if result.get("quota_exhausted"):
                         try:
                             from app.queue import send_metadata_message
-                            send_metadata_message({
-                                "action": "isrc_backfill",
-                                "trigger": "quota_retry",
-                            })
-                            logger.info("Kota tükendi — ISRC backfill yeniden kuyruğa alındı")
+                            from app.services.spotify_lookup import _MAX_RETRY_AFTER
+
+                            # Retry-After cap'in 10 katı kadar bekle (cap saniyeydi, kota
+                            # zaten aşıldığı için gerçek bekleme bu değerin çok üzerinde).
+                            # Minimum 3600s (1 saat), maksimum 86400s (24 saat).
+                            _retry_delay = max(3600, min(86400, int(_MAX_RETRY_AFTER * 10)))
+                            send_metadata_message(
+                                {
+                                    "action": "isrc_backfill",
+                                    "trigger": "quota_retry",
+                                },
+                                delay_seconds=_retry_delay,
+                            )
+                            # Bellek bayrağı — aynı process restart olmadan tekrar tetiklemeyi önler
+                            global _spotify_quota_retry_at
+                            _spotify_quota_retry_at = time.time() + _retry_delay
+                            logger.warning(
+                                "Kota tükendi — ISRC backfill %d saniye (%d saat) sonraya planlandı",
+                                _retry_delay, _retry_delay // 3600,
+                            )
                         except Exception:
                             logger.warning("ISRC backfill yeniden kuyruğa alınamadı")
 

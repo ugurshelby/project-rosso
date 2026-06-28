@@ -398,10 +398,7 @@ async def _worker_loop() -> None:
     """pgmq'yı poll eder; iş varsa işler, yoksa kısa uyur."""
     logger.info("Export worker döngüsü başlatılıyor (poll=%ss)", POLL_INTERVAL_SECONDS)
 
-    # Spotify kota durumunu öğren — recovery'den önce çalışmalı
-    await asyncio.to_thread(_probe_spotify_quota)
-
-    # Startup'ta yarım kalan job'ları kurtar
+    # Startup'ta yarım kalan job'ları kurtar (probe öncesi — health check'i bloke etmez)
     recovered = await asyncio.to_thread(_recover_stale_jobs)
     if recovered:
         logger.info("Startup recovery: %d job kurtarıldı", recovered)
@@ -472,6 +469,9 @@ async def _metadata_loop() -> None:
     except Exception as e:
         logger.error("Metadata worker başlatılamadı: %s", e)
         return
+
+    # Spotify kota durumunu başlangıçta öğren — döngüye girmeden önce
+    await asyncio.to_thread(_probe_spotify_quota)
 
     while True:
         try:

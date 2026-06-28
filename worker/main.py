@@ -188,20 +188,31 @@ def _recover_stale_jobs() -> int:
                 user_id = job.get("user_id")
                 job_id = job["id"]
                 if user_id:
-                    send_metadata_message({
-                        "action": "isrc_backfill",
-                        "trigger": "recovery_enrichment_missing",
-                        "job_id": job_id,
-                        "user_id": user_id,
-                    })
+                    _quota_delay = max(0, int(_spotify_quota_retry_at - time.time()))
+                    send_metadata_message(
+                        {
+                            "action": "isrc_backfill",
+                            "trigger": "recovery_enrichment_missing",
+                            "job_id": job_id,
+                            "user_id": user_id,
+                        },
+                        delay_seconds=_quota_delay,
+                    )
                     client.table("export_jobs").update(
                         {"pipeline_step": "isrc_backfill"}
                     ).eq("id", job_id).execute()
-                    logger.warning(
-                        "RECOVERY: completed job enrichment eksik, isrc_backfill kuyruğa alındı "
-                        "(pipeline_step=%s): %s",
-                        step, job_id,
-                    )
+                    if _quota_delay > 0:
+                        logger.warning(
+                            "RECOVERY: completed job enrichment eksik, isrc_backfill "
+                            "%ds sonraya planlandı (kota bekleniyor): %s",
+                            _quota_delay, job_id,
+                        )
+                    else:
+                        logger.warning(
+                            "RECOVERY: completed job enrichment eksik, isrc_backfill kuyruğa alındı "
+                            "(pipeline_step=%s): %s",
+                            step, job_id,
+                        )
                     recovered += 1
                 continue
 
@@ -241,14 +252,19 @@ def _recover_stale_jobs() -> int:
                             "status": "completed",
                             "pipeline_step": "isrc_backfill",
                         }).eq("id", job_id).execute()
-                        send_metadata_message({
-                            "action": "isrc_backfill",
-                            "trigger": "recovery",
-                            "job_id": job_id,
-                            "user_id": user_id,
-                        })
+                        _quota_delay = max(0, int(_spotify_quota_retry_at - time.time()))
+                        send_metadata_message(
+                            {
+                                "action": "isrc_backfill",
+                                "trigger": "recovery",
+                                "job_id": job_id,
+                                "user_id": user_id,
+                            },
+                            delay_seconds=_quota_delay,
+                        )
                         logger.warning(
-                            "RECOVERY: tracks+matching tamamlandı, isrc_backfill kuyruğa alındı (step=%s): %s",
+                            "RECOVERY: tracks+matching tamamlandı, isrc_backfill %s kuyruğa alındı (step=%s): %s",
+                            f"{_quota_delay}s sonraya planlandı" if _quota_delay > 0 else "hemen",
                             step, job_id,
                         )
                         recovered += 1
@@ -258,15 +274,25 @@ def _recover_stale_jobs() -> int:
             elif step == "isrc_backfill":
                 # ISRC backfill yarım kaldı → metadata kuyruğuna yeniden al
                 if user_id:
-                    send_metadata_message({
-                        "action": "isrc_backfill",
-                        "trigger": "recovery",
-                        "job_id": job_id,
-                        "user_id": user_id,
-                    })
-                    logger.warning(
-                        "RECOVERY: isrc_backfill yeniden kuyruğa alındı: %s", job_id
+                    _quota_delay = max(0, int(_spotify_quota_retry_at - time.time()))
+                    send_metadata_message(
+                        {
+                            "action": "isrc_backfill",
+                            "trigger": "recovery",
+                            "job_id": job_id,
+                            "user_id": user_id,
+                        },
+                        delay_seconds=_quota_delay,
                     )
+                    if _quota_delay > 0:
+                        logger.warning(
+                            "RECOVERY: isrc_backfill %ds sonraya planlandı (kota bekleniyor): %s",
+                            _quota_delay, job_id,
+                        )
+                    else:
+                        logger.warning(
+                            "RECOVERY: isrc_backfill yeniden kuyruğa alındı: %s", job_id
+                        )
                     recovered += 1
 
     except Exception:
@@ -327,9 +353,53 @@ def _auto_trigger_pending_backfill() -> None:
         logger.exception("STARTUP BACKFILL: otomatik tetikleme başarısız — sonraki restart'ta yeniden denenecek")
 
 
+def _probe_spotify_quota() -> None:
+    """Startup'ta Spotify API'ye tek bir token isteği gönder; 429 gelirse
+    _spotify_quota_retry_at bayrağını set et — recovery gecikmeli çalışır.
+
+    Bu, process restart sonrası bellek bayrağının sıfırlanma sorununu çözer:
+    worker yeniden başlayınca kota durumunu DB'ye sormak yerine doğrudan API'den öğrenir.
+    """
+    global _spotify_quota_retry_at
+    try:
+        from app.config import get_settings
+        from app.services.spotify_lookup import _get_access_token, _MAX_RETRY_AFTER
+        import httpx
+
+        settings = get_settings()
+        if not settings.spotify_client_id or not settings.spotify_client_secret:
+            logger.info("QUOTA PROBE: Spotify credentials yok — atlıyor")
+            return
+
+        with httpx.Client(timeout=10.0) as http:
+            token = _get_access_token(
+                settings.spotify_client_id,
+                settings.spotify_client_secret,
+                http,
+            )
+            if token:
+                # Token başarıyla alındı → kota açık
+                logger.info("QUOTA PROBE: Spotify token alındı — kota açık")
+                _spotify_quota_retry_at = 0.0
+            else:
+                # Token alınamadı (429 içi SpotifyQuotaExhausted yakalandı) → kota dolu
+                _retry_delay = max(3600, min(86400, int(_MAX_RETRY_AFTER * 10)))
+                _spotify_quota_retry_at = time.time() + _retry_delay
+                logger.warning(
+                    "QUOTA PROBE: Spotify token alınamadı — kota dolu varsayıldı, "
+                    "%ds (%dh) boyunca isrc_backfill erteleniyor",
+                    _retry_delay, _retry_delay // 3600,
+                )
+    except Exception:
+        logger.warning("QUOTA PROBE: Spotify kota kontrolü başarısız — kota açık varsayılıyor")
+
+
 async def _worker_loop() -> None:
     """pgmq'yı poll eder; iş varsa işler, yoksa kısa uyur."""
     logger.info("Export worker döngüsü başlatılıyor (poll=%ss)", POLL_INTERVAL_SECONDS)
+
+    # Spotify kota durumunu öğren — recovery'den önce çalışmalı
+    await asyncio.to_thread(_probe_spotify_quota)
 
     # Startup'ta yarım kalan job'ları kurtar
     recovered = await asyncio.to_thread(_recover_stale_jobs)
@@ -419,7 +489,25 @@ async def _metadata_loop() -> None:
 
                 settings = get_settings()
 
-                if action == "isrc_backfill":
+                if action == "isrc_backfill" and time.time() < _spotify_quota_retry_at:
+                    # Kota henüz dolmamış — mesajı tüket, gecikmeli yenisini bırak ve atla.
+                    remaining = int(_spotify_quota_retry_at - time.time())
+                    logger.warning(
+                        "isrc_backfill atlandı — Spotify kotası bekleniyor (~%ds / ~%dh). "
+                        "msg_id=%s gecikmeli yeniden kuyruğa alınıyor.",
+                        remaining, remaining // 3600, msg["msg_id"],
+                    )
+                    try:
+                        from app.queue import send_metadata_message
+                        send_metadata_message(
+                            {"action": "isrc_backfill", "trigger": "quota_skip_requeue",
+                             **{k: v for k, v in msg["message"].items() if k != "trigger"}},
+                            delay_seconds=remaining + 60,
+                        )
+                    except Exception:
+                        logger.warning("Kota skip: yeniden kuyruğa alınamadı")
+                    # finally bloğu mesajı siler — döngü devam eder
+                elif action == "isrc_backfill":
                     # ISRC backfill: Spotify API → ISRC + metadata → Deezer genre zinciri
                     from app.services.isrc_backfill import run_isrc_backfill
 

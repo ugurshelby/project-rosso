@@ -137,10 +137,31 @@ def test_detect_unknown():
     assert detect_zip_type(namelist) == "unknown"
 
 
-def test_detect_streaming_takes_priority():
-    # StreamingHistory varsa her zaman streaming_history
+def test_detect_mixed_zip():
+    # Spotify Account Data export'u streaming history'yi de içerir → mixed
     namelist = [
         "StreamingHistory_music_0.json",
-        "YourLibrary.json",  # account_data sinyali de var
+        "StreamingHistory_music_1.json",
+        "YourLibrary.json",
+        "Inferences.json",
+        "Wrapped2025.json",
+    ]
+    assert detect_zip_type(namelist) == "mixed"
+
+
+def test_detect_mixed_with_techlog():
+    # Streaming + techlog sinyali → mixed
+    namelist = [
+        "StreamingHistory_music_0.json",
+        "AddedToCollection.json",
+    ]
+    assert detect_zip_type(namelist) == "mixed"
+
+
+def test_detect_streaming_only():
+    # Yalnızca streaming → streaming_history
+    namelist = [
+        "StreamingHistory_music_0.json",
+        "StreamingHistory_music_1.json",
     ]
     assert detect_zip_type(namelist) == "streaming_history"

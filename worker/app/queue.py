@@ -62,7 +62,11 @@ def delete_metadata_message(msg_id: int) -> None:
     client.rpc("metadata_queue_delete", {"message_id": msg_id}).execute()
 
 
-def send_metadata_message(payload: dict[str, Any]) -> None:
-    """Metadata enrichment kuyruğuna iş bırak."""
+def send_metadata_message(payload: dict[str, Any], delay_seconds: int = 0) -> None:
+    """Metadata enrichment kuyruğuna iş bırak.
+
+    delay_seconds > 0 ise mesaj o kadar saniye sonra işlenebilir hale gelir
+    (pgmq gecikmeli gönderim). Spotify kota tükenince backfill'i ertelemek için kullanılır.
+    """
     client = get_client()
-    client.rpc("metadata_queue_send", {"payload": payload}).execute()
+    client.rpc("metadata_queue_send", {"payload": payload, "delay_seconds": delay_seconds}).execute()

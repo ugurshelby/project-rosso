@@ -34,8 +34,16 @@ def test_classify_identity_is_skipped():
     assert classify_zip_entry("identity.json") == "identity"
 
 
-def test_classify_unknown_ignored():
-    assert classify_zip_entry("Userdata.json") == "ignore"
+def test_classify_unknown_json_deferred_to_content_scan():
+    # Adı tanınmayan .json doğrudan 'ignore' edilmez — 'unknown_json' döner ve
+    # içerik taramasına bırakılır (_iter_streaming_events ilk objeye bakar).
+    # Bu sayede ZIP/dosya adı farklı olsa bile streaming verisi kaybolmaz.
+    assert classify_zip_entry("Userdata.json") == "unknown_json"
+
+
+def test_classify_non_json_ignored():
+    # .json olmayan dosyalar gerçekten yok sayılır.
+    assert classify_zip_entry("README.txt") == "ignore"
 
 
 # ─── chunked: batch'leme ───

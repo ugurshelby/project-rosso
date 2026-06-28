@@ -461,6 +461,9 @@ async def _worker_loop() -> None:
 
 async def _metadata_loop() -> None:
     """Metadata enrichment kuyruğunu poll eder (düşük öncelik)."""
+    # _spotify_quota_retry_at hem okunur (satır içi kota kontrolü) hem yazılır
+    # (kota tükenince). Python global deklarasyonu ilk kullanımdan önce gelmeli.
+    global _spotify_quota_retry_at
     logger.info("Metadata worker döngüsü başlatılıyor (poll=%ss)", METADATA_POLL_INTERVAL_SECONDS)
 
     try:
@@ -557,7 +560,7 @@ async def _metadata_loop() -> None:
                                 delay_seconds=_retry_delay,
                             )
                             # Bellek bayrağı — aynı process restart olmadan tekrar tetiklemeyi önler
-                            global _spotify_quota_retry_at
+                            # (global deklarasyonu fonksiyon başında — Python kuralı)
                             _spotify_quota_retry_at = time.time() + _retry_delay
                             logger.warning(
                                 "Kota tükendi — ISRC backfill %d saniye (%d saat) sonraya planlandı",

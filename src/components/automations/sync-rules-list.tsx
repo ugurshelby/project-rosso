@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import styles from '@/app/(dashboard)/settings/automations/automations.module.css'
 
 interface SyncRule {
   id: string
@@ -30,12 +31,6 @@ const POLICY_LABELS: Record<string, string> = {
   source_wins: 'Kaynak kazanır',
   union: 'Birleştir',
   manual: 'Manuel',
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  success: 'text-green-500',
-  partial: 'text-amber-500',
-  failed: 'text-red-400',
 }
 
 export function SyncRulesList({ initialRules, initialRuns }: Props) {
@@ -71,59 +66,59 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
 
   if (rules.length === 0) {
     return (
-      <div className="text-center py-10">
-        <p className="text-[var(--color-text-secondary)] text-sm">
-          Henüz sync kuralı yok. Playlist detayından bir playlist için sync aç.
-        </p>
+      <div className={styles.syncEmpty}>
+        Henüz senkronizasyon kuralı yok.
+        <br />
+        Playlist detayından bir playlist için sync aç.
       </div>
     )
   }
 
   return (
-    <div className="space-y-3">
+    <div>
       {rules.map((rule) => {
         const runs = runsForRule(rule.id)
         return (
-          <div key={rule.id} className="card space-y-3">
-            <div className="flex items-center justify-between">
+          <div key={rule.id} className={styles.syncRuleCard}>
+            <div className={styles.syncRuleRow}>
               <div>
-                <p className="font-medium text-sm text-[var(--color-text-primary)]">
-                  Playlist ID: <span className="font-mono text-xs opacity-60">{rule.playlist_id}</span>
+                <p className={styles.cardTitle} style={{ marginBottom: 'var(--space-1)' }}>
+                  Playlist{' '}
+                  <span className={styles.syncRuleId}>{rule.playlist_id.slice(0, 8)}…</span>
                 </p>
-                <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                  {rule.target_platforms.join(', ')} ·{' '}
+                <p className={styles.syncRuleDesc}>
+                  {rule.target_platforms.join(', ')}
+                  {' · '}
                   {rule.last_synced_at
                     ? `Son sync: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
                     : 'Henüz sync yok'}
                 </p>
               </div>
 
-              <label className="relative inline-flex items-center cursor-pointer">
+              <label
+                className={styles.toggle}
+                aria-label={`Sync kuralını ${rule.enabled ? 'devre dışı bırak' : 'etkinleştir'}`}
+              >
                 <input
                   type="checkbox"
-                  className="sr-only peer"
+                  className={styles.toggleInput}
                   checked={rule.enabled}
                   onChange={(e) => toggleRule(rule.id, e.target.checked)}
                 />
-                <div className="w-11 h-6 bg-[var(--color-border)] rounded-full peer
-                  peer-checked:bg-[var(--color-accent)]
-                  after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                  after:bg-white after:rounded-full after:h-5 after:w-5
-                  after:transition-all peer-checked:after:translate-x-5" />
+                <div className={styles.toggleTrack} />
+                <div className={styles.toggleThumb} />
               </label>
             </div>
 
             {/* Conflict policy */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[var(--color-text-secondary)]">Çakışma:</span>
+            <div className={styles.policyGroup}>
+              <span className={styles.policyLabel}>Çakışma:</span>
               {(['source_wins', 'union', 'manual'] as const).map((policy) => (
                 <button
                   key={policy}
                   onClick={() => updatePolicy(rule.id, policy)}
-                  className={`text-xs px-2 py-1 rounded border transition-colors ${
-                    rule.conflict_policy === policy
-                      ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
-                      : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)]'
+                  className={`${styles.policyBtn} ${
+                    rule.conflict_policy === policy ? styles.policyBtnActive : ''
                   }`}
                 >
                   {POLICY_LABELS[policy]}
@@ -133,15 +128,28 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
 
             {/* Recent runs */}
             {runs.length > 0 && (
-              <div className="border-t border-[var(--color-border)] pt-2 space-y-1">
+              <div className={styles.runsList} style={{ marginTop: 'var(--space-3)' }}>
+                <p className={styles.runsTitle}>Son çalışmalar</p>
                 {runs.map((run) => (
-                  <div key={run.id} className="flex items-center gap-3 text-xs text-[var(--color-text-secondary)]">
-                    <span className={STATUS_COLORS[run.status] ?? ''}>{run.status}</span>
+                  <div key={run.id} className={styles.runRow}>
+                    <span
+                      className={`${styles.runStatus} ${
+                        run.status === 'success'
+                          ? styles.statusOk
+                          : run.status === 'partial'
+                          ? styles.statusPartial
+                          : styles.statusFail
+                      }`}
+                    >
+                      {run.status}
+                    </span>
                     <span>+{run.added} / -{run.removed}</span>
                     {run.skipped_removals > 0 && (
-                      <span className="text-amber-500">{run.skipped_removals} silme atlandı</span>
+                      <span className={styles.statusPartial}>
+                        {run.skipped_removals} silme atlandı
+                      </span>
                     )}
-                    <span className="ml-auto">
+                    <span className={styles.runMeta}>
                       {new Date(run.ran_at).toLocaleDateString('tr-TR')}
                     </span>
                   </div>

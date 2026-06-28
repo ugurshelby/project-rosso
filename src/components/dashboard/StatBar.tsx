@@ -20,8 +20,8 @@ function useCountUp(target: number, enabled: boolean, duration = 900) {
 
   useEffect(() => {
     if (!enabled || target === 0) {
-      setCurrent(target)
-      return
+      const id = requestAnimationFrame(() => setCurrent(target))
+      return () => cancelAnimationFrame(id)
     }
     const start = performance.now()
     const tick = (now: number) => {

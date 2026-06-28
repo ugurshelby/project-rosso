@@ -56,13 +56,13 @@ export function PaletteProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY) as Palette | null
-    if (stored && (ALL_PALETTES as string[]).includes(stored)) {
-      setPaletteState(stored)
-      applyPalette(stored)
-    } else {
-      applyPalette(DEFAULT_PALETTE)
-    }
-    setMounted(true)
+    const active = stored && (ALL_PALETTES as string[]).includes(stored) ? stored : DEFAULT_PALETTE
+    applyPalette(active)
+    const id = requestAnimationFrame(() => {
+      setPaletteState(active)
+      setMounted(true)
+    })
+    return () => cancelAnimationFrame(id)
   }, [])
 
   function setPalette(p: Palette) {

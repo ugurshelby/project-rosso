@@ -6,7 +6,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-28 (Oturum 24)
+> **Son güncelleme:** 2026-06-29 (Oturum 25)
 
 ---
 
@@ -44,6 +44,21 @@
 ---
 
 ## DEVAM EDEN & SIRADAKI FAZLAR
+
+### FAZ UI-PAGES — Marketing ve Dashboard Sayfa Redesign (✅ TAMAMLANDI — Oturum 25)
+- `/blog`: Editorial dark, büyük hero + liste, post detay okuma süresi
+- `/pricing`: İki plan kartı + karşılaştırma tablosu, gradient featured kart
+- `/automations`: Yeni `automations.module.css`, MonthlyPlaylistRule + SyncRulesList güncellendi
+- Frontend lint: 10 error → 0 error (StatBar, RecapSlideWrapper, spotify-export, connections, palette)
+
+### FAZ IMG — Platform Image Sistemi (📋 PLANLI)
+Plan: `docs/specs/2026-06-29-platform-image-system.md`
+- Öncelik 1: `next.config.ts` domain whitelist (Spotify/Apple/YT CDN domainleri)
+- Öncelik 2: `CoverArt` bileşeni (`components/media/CoverArt.tsx`)
+- Öncelik 3: Track listelerinde `album.images[2]` kullanımı
+- Öncelik 4: Apple Music bgColor dinamik tema
+
+---
 
 ### FAZ E — Manuel QA (🙋 MANUEL — kısmen tamamlandı)
 

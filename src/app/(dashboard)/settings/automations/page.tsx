@@ -1,15 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { PageHeader } from '@/components/ui/page-header'
 import { MonthlyPlaylistRule } from '@/components/automations/monthly-playlist-rule'
 import { SyncRulesList } from '@/components/automations/sync-rules-list'
+import styles from './automations.module.css'
 
 export default async function AutomationsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Fetch auto-playlist rule (top_month, at most one per user in v1)
   const { data: playlistRules } = await supabase
     .from('auto_playlist_rules')
     .select('*')
@@ -25,14 +24,12 @@ export default async function AutomationsPage() {
       }
     : null
 
-  // Fetch sync rules
   const { data: syncRules } = await supabase
     .from('sync_rules')
     .select('id, playlist_id, target_platforms, conflict_policy, enabled, last_synced_at')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
 
-  // Fetch recent sync runs for those rules
   const ruleIds = (syncRules ?? []).map((r) => r.id)
   const { data: syncRuns } = ruleIds.length
     ? await supabase
@@ -43,7 +40,6 @@ export default async function AutomationsPage() {
         .limit(20)
     : { data: [] }
 
-  // Fetch recent auto-playlist runs
   const autoRuleIds = (playlistRules ?? []).map((r: { id: string }) => r.id)
   const { data: autoRuns } = autoRuleIds.length
     ? await supabase
@@ -55,25 +51,28 @@ export default async function AutomationsPage() {
     : { data: [] }
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4 space-y-10">
-      <PageHeader
-        title="Otomasyonlar"
-        subtitle="Aylık playlist üretimi ve senkronizasyon kuralları"
-      />
+    <div className={styles.page}>
+      {/* ── Hero ── */}
+      <header className={styles.hero}>
+        <span className={styles.heroEyebrow}>Ayarlar</span>
+        <h1 className={styles.heroTitle}>Otomasyonlar</h1>
+        <p className={styles.heroDesc}>
+          Aylık playlist üretimi ve platform senkronizasyon kuralları.
+          Bir kez ayarla, Rosso halleder.
+        </p>
+      </header>
 
-      {/* ── Monthly Top Playlist ─────────────────────────────────────────── */}
-      <section>
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-(--color-text-secondary) mb-4">
-          Aylık Top Playlist
-        </h2>
+      {/* ── Aylık Top Playlist ── */}
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionLabel}>Aylık Top Playlist</span>
+        </div>
+
         <MonthlyPlaylistRule initialRule={monthlyRule} />
 
-        {/* Recent auto-playlist runs */}
         {(autoRuns ?? []).length > 0 && (
-          <div className="mt-4 space-y-1.5">
-            <p className="text-xs text-(--color-text-secondary) uppercase tracking-wide">
-              Son üretimler
-            </p>
+          <div className={styles.runsList} style={{ marginTop: 'var(--space-4)' }}>
+            <p className={styles.runsTitle}>Son üretimler</p>
             {(autoRuns ?? []).map((run: {
               id: string
               platform: string
@@ -81,24 +80,23 @@ export default async function AutomationsPage() {
               track_count: number
               ran_at: string
             }) => (
-              <div
-                key={run.id}
-                className="flex items-center gap-3 text-xs text-(--color-text-secondary)"
-              >
-                <span className="capitalize">{run.platform.replace('_', ' ')}</span>
+              <div key={run.id} className={styles.runRow}>
+                <span className={styles.runPlatform}>
+                  {run.platform.replace('_', ' ')}
+                </span>
                 <span
-                  className={
+                  className={`${styles.runStatus} ${
                     run.status === 'completed'
-                      ? 'text-green-500'
+                      ? styles.statusOk
                       : run.status === 'partial'
-                      ? 'text-amber-500'
-                      : 'text-red-400'
-                  }
+                      ? styles.statusPartial
+                      : styles.statusFail
+                  }`}
                 >
                   {run.status}
                 </span>
                 <span>{run.track_count} şarkı</span>
-                <span className="ml-auto">
+                <span className={styles.runMeta}>
                   {new Date(run.ran_at).toLocaleDateString('tr-TR')}
                 </span>
               </div>
@@ -107,14 +105,15 @@ export default async function AutomationsPage() {
         )}
       </section>
 
-      {/* ── Sync Kuralları ───────────────────────────────────────────────── */}
-      <section>
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-(--color-text-secondary) mb-4">
-          Senkronizasyon Kuralları
-        </h2>
-        <p className="text-sm text-(--color-text-secondary) mb-4">
-          Playlist detayından açılan sync kuralları burada merkezi olarak yönetilir.
-        </p>
+      {/* ── Senkronizasyon Kuralları ── */}
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionLabel}>Senkronizasyon Kuralları</span>
+          <span className={styles.sectionHint}>
+            Playlist detayından yönetilir
+          </span>
+        </div>
+
         <SyncRulesList
           initialRules={(syncRules ?? []) as Array<{
             id: string

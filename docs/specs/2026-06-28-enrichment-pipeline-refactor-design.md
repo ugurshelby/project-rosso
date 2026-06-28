@@ -91,24 +91,28 @@ Her aday `.json`'ın yalnızca **ilk objesi** `ijson` ile akış halinde okunur 
 
 ## 3. Katman 2 — Cursor/Checkpoint'li ISRC Backfill
 
-### Yeni tablo: `enrichment_checkpoints`
+### Yeni tablo: `enrichment_checkpoints` (GLOBAL)
+
+> **Uygulama bulgusu (2026-06-29):** `tracks` tablosu **global/paylaşımlı bir katalogdur
+> — `user_id` kolonu yoktur** (bkz. 0001_initial_schema.sql). Bir track tüm kullanıcılar
+> için ortaktır; ISRC/genre enrichment tüm sistem için tek sefer çalışır. Bu yüzden
+> checkpoint de **kullanıcı bazlı olamaz, global tutulur** — anahtar yalnızca
+> `checkpoint_type`. (Spec'in ilk taslağındaki `user_id` bazlı PK terk edildi.)
 
 ```sql
 CREATE TABLE enrichment_checkpoints (
-  user_id           UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  checkpoint_type   TEXT NOT NULL,        -- 'isrc' | 'genre'
+  checkpoint_type   TEXT PRIMARY KEY,     -- 'isrc' | 'genre' (CHECK ile sınırlı)
   last_processed_id    UUID,              -- en son işlenen tracks.id
   last_processed_at    TIMESTAMPTZ,       -- en son işlenen tracks.created_at (stabil cursor anahtarı)
   processed_count   INTEGER NOT NULL DEFAULT 0,
   total_count       INTEGER NOT NULL DEFAULT 0,
-  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (user_id, checkpoint_type)
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
 
-> Not: `checkpoint_type` kullanıcı-bazlı değil global enrichment akışları için de gerekebilir.
-> İlk sürümde `user_id` zorunlu; orphan/global tarama bu spec kapsamında değildir (YAGNI).
-> RLS: tablo yalnızca `service_role` tarafından yazılır; son kullanıcıya açılmaz.
+> RLS: tablo yalnızca `service_role` tarafından yazılır/okunur; RLS açık, policy yok.
+> `run_isrc_backfill`'e geçen `job_id`/`user_id` yalnızca `pipeline_events` loglaması
+> içindir, cursor için kullanılmaz.
 
 ### Cursor neden `(created_at, id)`?
 `tracks.id` UUID'dir, sıralaması anlamsız. Stabil ilerleme için `ORDER BY created_at, id`. Checkpoint son işlenen `created_at`'i tutar; sorgu `WHERE created_at > cursor` (eşitlikte `id` ile tie-break) der.
@@ -167,8 +171,15 @@ def get_tracks_by_ids(...) -> tuple[dict[str, dict], bool]:
 
 **Sonuç:**
 - Spotify kotası tükenip ISRC dururken genre kendi ayrı mesajıyla **çalışmaya devam eder** (Deezer/MB/LastFM Spotify'dan bağımsız).
-- `enrich_genres` action'ı `main.py:569`'da zaten destekleniyor — yalnızca tetikleme noktası değişir.
-- Genre de kendi checkpoint'ini (`checkpoint_type='genre'`) kullanır → cursor'lı, kaldığı yerden devam eder.
+- `enrich_genres` action'ı `main.py`'da zaten destekleniyor — yalnızca tetikleme noktası değişir; genre bitince `pipeline_step=enrichment_done` işaretlenir.
+
+> **Uygulama bulgusu (2026-06-29) — genre'de cursor YOK (YAGNI):** Genre enrichment
+> `genres IS NULL` filtresiyle **doğal olarak idempotenttir** — işlenen track `genres`
+> dolunca filtreden düşer, ISRC'deki gibi sonsuz-döngü riski yoktur. Bu yüzden genre
+> için cursor/checkpoint **uygulanmadı**. `enrichment_checkpoints` tablosu
+> `checkpoint_type='genre'` değerini şema olarak destekler ama şu an kullanılmaz.
+> (Spec ilk taslağındaki "genre da cursor kullanır" kararı, kod gerçeğiyle gereksiz
+> bulunduğu için terk edildi.)
 
 ---
 

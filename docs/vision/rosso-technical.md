@@ -148,10 +148,16 @@
 ### Worker yetenekleri
 
 - ZIP stream parse, dedup, fingerprint filtreleri.
+- **İçerik-tabanlı ZIP tespiti** (`zip_detect.py`): dosya adı sinyal + içerik kanıtı,
+  güven skoru ≥3; adı değiştirilmiş ZIP'ler de doğru tanınır.
 - Track matching: ISRC → fuzzy (`pg_trgm`).
-- **Genre enrichment:** Deezer → MusicBrainz → Last.fm fallback zinciri.
-- Spotify lookup / batch enrichment (kotaya duyarlı).
-- Nightly sync, auto-playlist generation, stale job guard, idempotency.
+- **ISRC backfill (cursor'lı):** `enrichment_checkpoints` global cursor'undan devam eder,
+  hep baştan çekmez; bulunamayan track `isrc_lookup_failed_at` ile işaretlenir.
+- **Genre enrichment:** Deezer → MusicBrainz → Last.fm fallback zinciri. ISRC'den
+  **bağımsız** ayrı `enrich_genres` mesajıyla tetiklenir (Spotify kotası bitse de çalışır).
+- Spotify lookup / batch enrichment (kotaya duyarlı; açık `quota_hit` sinyali, 404 ≠ kota).
+- Nightly sync, auto-playlist generation, stale job guard, recovery idempotency
+  (`recovery_queued_at`, 30 dk pencere).
 - Yapılandırılmış logging (`system_logs`).
 
 ---
@@ -221,16 +227,17 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | Tablo | Amaç |
 |-------|------|
 | `platform_connections` | OAuth token'ları (şifreli), export durumu |
-| `tracks` | Normalize katalog: ISRC, platform ID'leri, `genres[]` |
+| `tracks` | Normalize **global** katalog (user_id YOK): ISRC, platform ID'leri, `genres[]`, `isrc_lookup_failed_at` (kalıcı ISRC başarısız işareti) |
 | `play_events` | Dinleme olayları; `content_type`, `skipped`, `ms_played` |
 | `playlists` / `playlist_tracks` | Çok platformlu playlist mirror |
-| `export_jobs` | ZIP işleme durumu |
+| `export_jobs` | ZIP işleme durumu; `export_type`, `recovery_queued_at` (recovery idempotency) |
 | `migration_jobs` | Kütüphane taşıma işleri |
 | `sync_rules` / `sync_runs` | Playlist senkron kuralları |
 | `auto_playlist_rules` / `auto_playlist_runs` | Otomatik playlist |
 | `user_preferences` | Kullanıcı ayarları |
 | `system_logs` | Yapılandırılmış hata/olay logları |
 | `enrichment_cache` | ISRC → genre önbellek |
+| `enrichment_checkpoints` | **GLOBAL** ISRC/genre backfill cursor'u (PK `checkpoint_type`); worker restart'ta kaldığı yerden devam (0025) |
 
 **Export filtreleri (worker):**
 - `ms_played < 5000` → discard

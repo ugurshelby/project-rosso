@@ -10,19 +10,21 @@
 -- ============================================================
 
 -- ─── 1. enrichment_checkpoints ──────────────────────────────────────────────
--- ISRC/genre backfill'in nereye kadar ilerlediğini kullanıcı bazında saklar.
+-- ISRC/genre backfill'in nereye kadar ilerlediğini GLOBAL olarak saklar.
+-- ÖNEMLİ: tracks tablosu paylaşımlı/global bir katalogdur (user_id YOK) — bir
+-- track tüm kullanıcılar için ortaktır. Bu yüzden enrichment ilerlemesi de
+-- kullanıcı bazlı değil global tutulur; anahtar yalnızca checkpoint_type.
+--
 -- Cursor anahtarı (last_processed_at, last_processed_id) = (tracks.created_at, tracks.id):
 -- UUID sıralaması anlamsız olduğu için created_at ile stabil ilerleme sağlanır.
 -- Worker restart olsa bile bu cursor'dan devam eder — hep baştan çekmez.
 CREATE TABLE IF NOT EXISTS enrichment_checkpoints (
-  user_id           UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  checkpoint_type   TEXT NOT NULL CHECK (checkpoint_type IN ('isrc', 'genre')),
+  checkpoint_type   TEXT PRIMARY KEY CHECK (checkpoint_type IN ('isrc', 'genre')),
   last_processed_id    UUID,           -- en son işlenen tracks.id (tie-break)
   last_processed_at    TIMESTAMPTZ,    -- en son işlenen tracks.created_at (stabil cursor)
   processed_count   INTEGER NOT NULL DEFAULT 0,
   total_count       INTEGER NOT NULL DEFAULT 0,
-  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (user_id, checkpoint_type)
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- RLS: bu tablo yalnızca worker (service_role) tarafından yazılır/okunur.

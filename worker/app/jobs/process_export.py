@@ -584,6 +584,10 @@ def process_export(message: dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001
         logger.exception("Export başarısız: job=%s", job_id)
 
+        # ZIP hata durumunda SİLİNMEZ — Storage'da kalır.
+        # Worker yeniden tetiklendiğinde aynı file_path üzerinden tekrar indirir.
+        # Yalnızca 'completed' durumunda ZIP silinir.
+
         try:
             from app.services.logger import log_event
             log_event(
@@ -673,7 +677,7 @@ def _process_non_streaming_export(
 
     except Exception as exc:  # noqa: BLE001
         step_fail(client, job_id, user_id, "parsing_export_v2", _step, str(exc))
-        _cleanup_storage(client, settings.export_bucket, path)
+        # ZIP hata durumunda SİLİNMEZ — yeniden deneme için Storage'da kalır.
         client.table("export_jobs").update({
             "status": "failed",
             "error_message": str(exc)[:500],

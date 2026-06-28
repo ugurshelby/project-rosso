@@ -32,12 +32,14 @@ def test_get_tracks_by_ids_returns_metadata_keyed_by_id():
     mod._token_cache["expires_at"] = 9999999999.0
 
     with patch("app.services.spotify_batch.time.sleep"):
-        out = get_tracks_by_ids(["abc", "def"], "cid", "csec", http)
+        out, quota_hit = get_tracks_by_ids(["abc", "def"], "cid", "csec", http)
 
     assert set(out.keys()) == {"abc", "def"}
     assert out["abc"]["isrc"] == "USRC1700001"
     assert out["abc"]["artists"] == ["Artist A"]
     assert out["abc"]["spotify_id"] == "abc"
+    # tüm track'ler başarıyla alındı → kota tetiklenmedi
+    assert quota_hit is False
     # tekil endpoint: her ID için ayrı GET çağrısı
     assert http.get.call_count == 2
 
@@ -82,8 +84,11 @@ def test_get_tracks_by_ids_skips_failed_single_lookup():
     mod._token_cache["expires_at"] = 9999999999.0
 
     with patch("app.services.spotify_batch.time.sleep"):
-        out = get_tracks_by_ids(["ok", "bad"], "cid", "csec", http)
+        out, quota_hit = get_tracks_by_ids(["ok", "bad"], "cid", "csec", http)
     assert set(out.keys()) == {"ok"}
+    # KRİTİK: 404/None gerçek kota değil — quota_hit tetiklenmemeli.
+    # (Aksi halde silinmiş track cursor'ı yanlış yere kaydırır.)
+    assert quota_hit is False
 
 
 def test_get_tracks_by_ids_returns_partial_on_quota_exhausted():
@@ -100,14 +105,29 @@ def test_get_tracks_by_ids_returns_partial_on_quota_exhausted():
         "app.services.spotify_batch._with_retry",
         side_effect=[_track_resp("a1"), SpotifyQuotaExhausted("cap")],
     ), patch("app.services.spotify_batch.time.sleep"):
-        out = get_tracks_by_ids(["a1", "a2"], "cid", "csec", http)
+        out, quota_hit = get_tracks_by_ids(["a1", "a2"], "cid", "csec", http)
 
     assert "a1" in out  # ilk track toplandı
     assert "a2" not in out  # kota tükendi, kalan atlandı
+    # KRİTİK: gerçek kota tükenmesi → quota_hit=True (açık sinyal).
+    assert quota_hit is True
 
 
 def test_get_tracks_by_ids_empty_input_returns_empty():
     http = MagicMock()
-    out = get_tracks_by_ids([], "cid", "csec", http)
+    out, quota_hit = get_tracks_by_ids([], "cid", "csec", http)
     assert out == {}
+    assert quota_hit is False
     http.get.assert_not_called()
+
+
+def test_get_tracks_by_ids_no_token_returns_empty_no_quota():
+    # Token alınamazsa boş sonuç döner ama bu bir kota tükenmesi DEĞİL.
+    import app.services.spotify_lookup as mod
+    mod._token_cache["access_token"] = None
+    mod._token_cache["expires_at"] = 0.0
+    http = MagicMock()
+    with patch("app.services.spotify_batch._get_access_token", return_value=None):
+        out, quota_hit = get_tracks_by_ids(["x"], "cid", "csec", http)
+    assert out == {}
+    assert quota_hit is False

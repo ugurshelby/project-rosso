@@ -69,7 +69,7 @@ def run_isrc_backfill(
 
     # Spotify'dan metadata çek (tekil /tracks/{id}, throttle'lı)
     try:
-        fetched = get_tracks_by_ids(
+        fetched, quota_hit = get_tracks_by_ids(
             spotify_ids,
             spotify_client_id,
             spotify_client_secret,
@@ -79,8 +79,9 @@ def run_isrc_backfill(
         logger.exception("ISRC backfill: Spotify lookup tamamen başarısız")
         return {"processed": 0, "updated": 0, "failed": len(pending), "quota_exhausted": False}
 
-    # Kota tükenince get_tracks_by_ids kısmen sonuç döndürür
-    if len(fetched) < len(spotify_ids):
+    # Kota tespiti artık tahmin DEĞİL — get_tracks_by_ids açık quota_hit döndürür.
+    # 404/silinmiş track (alınamayan ama kota olmayan) quota_exhausted'ı tetiklemez.
+    if quota_hit:
         quota_exhausted = True
         logger.warning(
             "ISRC backfill: Spotify kotası tükendi — %d/%d track alındı",

@@ -52,22 +52,30 @@ def get_tracks_by_ids(
     client_id: str,
     client_secret: str,
     http_client: Any,
-) -> dict[str, dict[str, Any]]:
+) -> tuple[dict[str, dict[str, Any]], bool]:
     """Eşsiz Spotify ID'lerini tekil /tracks/{id} ile çek (throttle'lı).
 
-    Dönüş: {spotify_id: metadata}. Kota tükenirse (SpotifyQuotaExhausted) o ana
-    dek toplanan sonuç döndürülür — kalan ID'ler atlanır (circuit-breaker).
-    Tek bir ID'nin başarısız olması (None/404) diğerlerini etkilemez.
+    Dönüş: (results, quota_hit)
+      - results   : {spotify_id: metadata}
+      - quota_hit : True YALNIZCA gerçek kota tükenmesinde (SpotifyQuotaExhausted).
+                    404 / None / parse hatası kotayı TETİKLEMEZ — o track sadece
+                    atlanır. Bu ayrım kritik: silinmiş track'in 404'ü gerçek kotayla
+                    karıştırılırsa cursor/checkpoint yanlış yere kayar (spec §4).
+
+    Kota tükenirse o ana dek toplanan sonuç + quota_hit=True döner; kalan ID'ler
+    atlanır (circuit-breaker). Tek bir ID'nin başarısızlığı diğerlerini etkilemez.
     """
     if not spotify_ids:
-        return {}
+        return {}, False
 
     token = _get_access_token(client_id, client_secret, http_client)
     if not token:
+        # Token alınamaması bir kota tükenmesi DEĞİL — quota_hit=False.
         logger.warning("Spotify token alınamadı — track lookup atlanıyor")
-        return {}
+        return {}, False
 
     results: dict[str, dict[str, Any]] = {}
+    quota_hit = False
     headers = {"Authorization": f"Bearer {token}"}
 
     for idx, sid in enumerate(spotify_ids):
@@ -84,11 +92,12 @@ def get_tracks_by_ids(
         try:
             resp = _with_retry(_do_get)
         except SpotifyQuotaExhausted:
+            quota_hit = True
             logger.warning(
                 "Spotify kotası tükendi — lookup durdu, %d track toplandı", len(results)
             )
             break
-        except Exception:  # noqa: BLE001 — tek track hatası diğerlerini etkilemez
+        except Exception:  # noqa: BLE001 — tek track hatası (404 vb.) diğerlerini etkilemez
             logger.warning("Spotify track lookup başarısız: %s", sid)
             resp = None
 
@@ -104,4 +113,4 @@ def get_tracks_by_ids(
         if idx < len(spotify_ids) - 1:
             time.sleep(_TRACK_LOOKUP_DELAY_S)
 
-    return results
+    return results, quota_hit

@@ -33,51 +33,13 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 # ─────────────────────── ZIP tipi tespiti (Yol C) ────────────────────────
-
-def detect_zip_type(namelist: list[str]) -> str:
-    """ZIP içeriğini tarayarak tipi otomatik tespit et.
-
-    Döndürdüğü değerler:
-      'streaming_history' — yalnızca StreamingHistory_music_*.json var
-      'account_data'      — yalnızca account sinyalleri var
-      'technical_log'     — yalnızca techlog sinyalleri var
-      'mixed'             — hem streaming hem account/techlog sinyalleri var
-      'unknown'           — tanınan sinyal yok
-
-    Spotify "Account Data" export'u streaming history'yi de aynı ZIP'e koyar.
-    Bu durumda 'mixed' döner ve her iki pipeline sırayla çalışır.
-
-    Referans: docs/specs/spotify-data-spec.md §6
-    """
-    basenames = {n.rsplit("/", 1)[-1] for n in namelist}
-
-    has_streaming = any(b.startswith("StreamingHistory_music") for b in basenames)
-
-    account_signals = {
-        "Inferences.json", "YourLibrary.json", "Wrapped2025.json",
-        "Playlist1.json", "YourSoundCapsule.json",
-    }
-    techlog_signals = {
-        "AddedToCollection.json", "DaylistGenerated.json",
-        "CarDetectionEvent.json", "RemovedFromCollection.json",
-    }
-
-    has_account = bool(basenames & account_signals)
-    has_techlog = bool(basenames & techlog_signals)
-
-    if has_streaming and (has_account or has_techlog):
-        return "mixed"
-
-    if has_streaming:
-        return "streaming_history"
-
-    if has_account:
-        return "account_data"
-
-    if has_techlog:
-        return "technical_log"
-
-    return "unknown"
+# İçerik-tabanlı tespit app/services/zip_detect.py'a taşındı (spec §2 — güven skoru).
+# Dosya adı değiştirilmiş olsa bile içeriğe bakarak doğru tip tespit edilir.
+# Geriye uyumluluk için isim-tabanlı yardımcı da oradan re-export edilir.
+from app.services.zip_detect import (  # noqa: E402
+    detect_zip_type,
+    detect_zip_type_from_namelist,
+)
 
 
 # ─────────────────────────── saf helper'lar ───────────────────────────
@@ -321,7 +283,7 @@ def process_export(message: dict[str, Any]) -> None:
         zf = zipfile.ZipFile(io.BytesIO(blob))
 
         # ── ZIP tipi tespiti (Yol C) ──────────────────────────────────────────
-        zip_type = detect_zip_type(zf.namelist())
+        zip_type = detect_zip_type(zf)  # içerik-tabanlı (güven skoru, spec §2)
         logger.info("ZIP tipi tespit edildi: %s (job=%s)", zip_type, job_id)
 
         # export_jobs'a export_type yaz

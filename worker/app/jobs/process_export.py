@@ -188,57 +188,6 @@ def _iter_streaming_events(zf: zipfile.ZipFile) -> Iterator[dict[str, Any]]:
                     logger.warning("Unknown JSON dosyası okunamadı, atlanıyor: %s", name)
 
 
-def _normalize_ts(ts: str) -> str:
-    """Timestamp'i karşılaştırılabilir ISO formata normalize et.
-
-    DB → "2025-01-15 20:30:00+00", ZIP → "2025-01-15T20:30:00Z" gibi farklı
-    formatlar gelebilir. İkisi de UTC datetime'a parse edilip aynı stringe
-    dönüştürülür → set karşılaştırması doğru çalışır.
-    """
-    from datetime import datetime, timezone
-    try:
-        return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(timezone.utc).isoformat()
-    except Exception:  # noqa: BLE001
-        return ts  # parse edilemezse orijinali kullan
-
-
-def _get_existing_fingerprints(
-    client: Any, user_id: str, period_start: str, period_end: str
-) -> set[tuple[str, str]]:
-    """ZIP'in tarih aralığındaki mevcut (played_at, spotify_track_uri) çiftlerini döndür.
-
-    Smart dedup: sadece aynı dönem aralığındaki duplicate'ler atlanır.
-    Farklı yıl/dönem arşivleri birbirini etkilemez.
-
-    Supabase varsayılan limiti 1000 — tüm event'leri almak için sayfalama gerekli.
-    Timestamp'ler normalize edilir: DB ve ZIP format farkı karşılaştırmayı bozmasın.
-    """
-    try:
-        fingerprints: set[tuple[str, str]] = set()
-        page_size = 1000
-        offset = 0
-        while True:
-            res = (
-                client.table("play_events")
-                .select("played_at, spotify_track_uri")
-                .eq("user_id", user_id)
-                .gte("played_at", period_start)
-                .lte("played_at", period_end)
-                .range(offset, offset + page_size - 1)
-                .execute()
-            )
-            rows = res.data or []
-            for r in rows:
-                fingerprints.add((_normalize_ts(r["played_at"]), r.get("spotify_track_uri", "")))
-            if len(rows) < page_size:
-                break
-            offset += page_size
-        return fingerprints
-    except Exception:  # noqa: BLE001
-        logger.warning("Mevcut fingerprint'ler alınamadı; tüm event'ler işlenecek")
-        return set()
-
-
 def _check_idempotency(client: Any, job_id: str, stale_timeout_min: int) -> str | None:
     """Job'un mevcut durumunu kontrol et; işleme devam edilmeli mi karar ver.
 
@@ -403,7 +352,7 @@ def process_export(message: dict[str, Any]) -> None:
         )
         total_in_zip = len(all_rows)
 
-        # ZIP'teki tüm event'lerin tarih aralığını hesapla
+        # ZIP'teki tüm event'lerin tarih aralığını hesapla (export_jobs için metadata)
         _played_dates = [r["played_at"] for r in all_rows if r.get("played_at")]
         _period_start = min(_played_dates) if _played_dates else None
         _period_end   = max(_played_dates) if _played_dates else None
@@ -413,56 +362,16 @@ def process_export(message: dict[str, Any]) -> None:
                 "period_end": _period_end,
             }).eq("id", job_id).execute()
 
-        # Smart deduplication: sadece ZIP'in kendi tarih aralığındaki duplicate'leri atla.
-        # Farklı yıl/dönem arşivleri birbirini etkilemez — her dönem bağımsız işlenir.
-        if _period_start and _period_end:
-            existing = _get_existing_fingerprints(client, user_id, _period_start, _period_end)
-            if existing:
-                logger.info(
-                    "Smart dedup aktif: %s–%s aralığında %d mevcut event var",
-                    _period_start, _period_end, len(existing),
-                )
-                rows = [
-                    r for r in all_rows
-                    if (_normalize_ts(r["played_at"]), r.get("spotify_track_uri", "")) not in existing
-                ]
-                skipped_old = total_in_zip - len(rows)
-                logger.info(
-                    "Smart dedup: ZIP'te %d event, %d yeni, %d duplicate atlandı",
-                    total_in_zip, len(rows), skipped_old,
-                )
-            else:
-                rows = all_rows
-                skipped_old = 0
-        else:
-            rows = all_rows
-            skipped_old = 0
+        # Duplicate kontrolü DB-level unique index'e (migration 0014) devredildi.
+        # Önceki "smart dedup" tüm kayıtları Railway'e çekiyor ve egress patlatıyordu.
+        # upsert(ignore_duplicates=True) zaten duplicate'i sessizce atlar — ek sorgu gereksiz.
+        rows = all_rows
+        skipped_old = 0
 
         total = len(rows)
         processed = matched = skipped = errors = 0
 
         _parse_started = step_start(client, job_id, user_id, "parsing")
-
-        # ZIP'te hiç yeni event yoksa: dedup tamamlandı olarak işaretle ve çık
-        if total == 0:
-            _cleanup_storage(client, settings.export_bucket, path)
-            _dedup_update: dict[str, Any] = {
-                "status": "completed",
-                "total_events": total_in_zip,
-                "processed_events": 0,
-                "skipped_events": skipped_old,
-                "completed_at": datetime.now(timezone.utc).isoformat(),
-                "error_message": f"Tüm {total_in_zip} event zaten mevcut (smart dedup — yeni event yok).",
-            }
-            if _period_start:
-                _dedup_update["period_start"] = _period_start
-                _dedup_update["period_end"] = _period_end
-            client.table("export_jobs").update(_dedup_update).eq("id", job_id).execute()
-            logger.info(
-                "Export tamamlandı (dedup): job=%s — ZIP'teki %d event zaten kayıtlı, yeni event yok.",
-                job_id, total_in_zip,
-            )
-            return
 
         for batch in chunked(rows, settings.batch_size):
             # Yalnızca yerel katalog eşleştirmesi. tracks tablosu doluysa çalışır.

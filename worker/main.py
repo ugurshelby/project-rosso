@@ -569,9 +569,36 @@ async def _metadata_loop() -> None:
                         except Exception:
                             logger.warning("ISRC backfill yeniden kuyruğa alınamadı")
 
+                    # Genre enrichment ARTIK ayrı bir mesajla tetiklenir (spec §5).
+                    # ISRC turu yeni ISRC ürettiyse genre'yı bağımsız kuyruğa al —
+                    # Spotify kotası bitse bile genre (Deezer/MB/LastFM) çalışmaya devam eder.
+                    if result.get("should_trigger_genre"):
+                        try:
+                            from app.queue import send_metadata_message
+                            send_metadata_message({
+                                "action": "enrich_genres",
+                                "trigger": "isrc_complete",
+                                "job_id": _msg_job_id,
+                                "user_id": _msg_user_id,
+                            })
+                            logger.info(
+                                "Genre enrichment kuyruğa alındı (isrc sonrası, job=%s)", _msg_job_id
+                            )
+                        except Exception:
+                            logger.warning(
+                                "Genre enrichment kuyruğa alınamadı (job=%s) — recovery yakalar",
+                                _msg_job_id,
+                            )
+
                 else:
-                    # enrich_genres: Deezer→MusicBrainz→Last.fm, ISRC'li tracks için
+                    # enrich_genres: Deezer→MusicBrainz→Last.fm, ISRC'li tracks için.
+                    # genres IS NULL ile doğal idempotent — işlenen track filtreden düşer,
+                    # bu yüzden ISRC'deki gibi cursor gerekmez (spec §5 nüansı, YAGNI).
                     from app.services.deezer_enrichment import run_genre_enrichment_batch
+
+                    _g_job_id  = msg["message"].get("job_id")
+                    _g_user_id = msg["message"].get("user_id")
+                    _set_pipeline_state(_g_job_id, "genre_enrichment", "running")
 
                     def _run_deezer() -> dict[str, int]:
                         client = get_client()
@@ -587,6 +614,18 @@ async def _metadata_loop() -> None:
 
                     result = await asyncio.to_thread(_run_deezer)
                     logger.info("Deezer genre enrichment sonucu: %s", result)
+                    _set_pipeline_state(_g_job_id, "genre_enrichment", "done")
+
+                    # Genre turu bitti — bu export job'unun tüm pipeline'ı tamamlandı.
+                    # pipeline_step=enrichment_done ile recovery bir daha bu job'a dokunmaz.
+                    if _g_job_id:
+                        try:
+                            get_client().table("export_jobs").update(
+                                {"pipeline_step": "enrichment_done"}
+                            ).eq("id", _g_job_id).execute()
+                            logger.info("Pipeline tamamlandı — enrichment_done (job=%s)", _g_job_id)
+                        except Exception:
+                            logger.warning("enrichment_done işaretlenemedi (job=%s)", _g_job_id)
             except Exception:
                 logger.exception("Metadata enrichment hatası; döngü devam ediyor")
             finally:

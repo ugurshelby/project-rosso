@@ -131,6 +131,38 @@ def _check_required_rpcs() -> list[str]:
 
 # ─── Worker döngüleri ─────────────────────────────────────────────────────────
 
+RECOVERY_WINDOW_MIN = int(os.environ.get("RECOVERY_DEDUP_WINDOW_MIN", "30"))
+
+
+def _recovery_recently_queued(recovery_queued_at: str | None, now: Any, window_min: int) -> bool:
+    """Bu job için son `window_min` dakikada recovery mesajı atılmış mı (idempotency).
+
+    recovery_queued_at NULL → hiç atılmamış → False (atılabilir).
+    Son window içinde atılmış → True (atla, mükerrer mesaj üretme).
+    Spec §6: bir restart'ta bir job için en fazla bir enrichment mesajı.
+    """
+    if not recovery_queued_at:
+        return False
+    from datetime import datetime
+    try:
+        queued_at = datetime.fromisoformat(recovery_queued_at.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return False
+    age_min = (now - queued_at).total_seconds() / 60
+    return age_min < window_min
+
+
+def _mark_recovery_queued(client: Any, job_id: str) -> None:
+    """Job'a recovery_queued_at = now damgası vur — mükerrer recovery'yi önler."""
+    from datetime import datetime, timezone
+    try:
+        client.table("export_jobs").update(
+            {"recovery_queued_at": datetime.now(timezone.utc).isoformat()}
+        ).eq("id", job_id).execute()
+    except Exception:  # noqa: BLE001
+        logger.warning("recovery_queued_at damgalanamadı (job=%s)", job_id)
+
+
 def _recover_stale_jobs() -> int:
     """Startup'ta processing/inserting_tracks/matching_events durumunda kalan job'ları
     tespit et, pipeline adımlarına göre kuyruğa geri al.
@@ -150,7 +182,8 @@ def _recover_stale_jobs() -> int:
         # Aktif, enrichment eksik tamamlanmış ve ZIP'i hâlâ saklanan başarısız job'ları yakala.
         # status=failed + file_path dolu → ZIP Storage'da duruyor, yeniden denenebilir.
         res = client.table("export_jobs").select(
-            "id, user_id, file_path, status, pipeline_step, updated_at, started_at"
+            "id, user_id, file_path, status, pipeline_step, updated_at, started_at, "
+            "recovery_queued_at"
         ).or_(
             "status.in.(processing,queued),"
             "and(status.eq.completed,pipeline_step.neq.enrichment_done),"
@@ -163,6 +196,18 @@ def _recover_stale_jobs() -> int:
         for job in jobs:
             status = job.get("status")
             step = job.get("pipeline_step", "queued")
+
+            # ── İdempotency guard (spec §6) ───────────────────────────────────
+            # Son RECOVERY_WINDOW_MIN dakikada bu job için recovery yapıldıysa atla.
+            # Böylece kısa aralıklı restart'lar aynı job için mükerrer mesaj üretmez.
+            if _recovery_recently_queued(
+                job.get("recovery_queued_at"), now, RECOVERY_WINDOW_MIN
+            ):
+                logger.info(
+                    "RECOVERY: job %s son %d dk içinde zaten kurtarıldı — atlanıyor",
+                    job["id"], RECOVERY_WINDOW_MIN,
+                )
+                continue
 
             # failed + file_path dolu → ZIP Storage'da duruyor, yeniden kuyruğa al
             if status == "failed":
@@ -177,6 +222,7 @@ def _recover_stale_jobs() -> int:
                         "error_message": None,
                     }).eq("id", job_id).execute()
                     send_message({"jobId": job_id, "userId": user_id, "path": file_path})
+                    _mark_recovery_queued(client, job_id)
                     logger.warning(
                         "RECOVERY: failed job ZIP mevcut, yeniden kuyruğa alındı: %s", job_id
                     )
@@ -201,6 +247,7 @@ def _recover_stale_jobs() -> int:
                     client.table("export_jobs").update(
                         {"pipeline_step": "isrc_backfill"}
                     ).eq("id", job_id).execute()
+                    _mark_recovery_queued(client, job_id)
                     if _quota_delay > 0:
                         logger.warning(
                             "RECOVERY: completed job enrichment eksik, isrc_backfill "
@@ -234,6 +281,7 @@ def _recover_stale_jobs() -> int:
                 file_path = job.get("file_path")
                 if file_path and user_id:
                     send_message({"jobId": job_id, "userId": user_id, "path": file_path})
+                    _mark_recovery_queued(client, job_id)
                     logger.warning(
                         "RECOVERY: export job kuyruğa geri alındı (step=%s age=%.1fdak): %s",
                         step, age_min, job_id,
@@ -262,6 +310,7 @@ def _recover_stale_jobs() -> int:
                             },
                             delay_seconds=_quota_delay,
                         )
+                        _mark_recovery_queued(client, job_id)
                         logger.warning(
                             "RECOVERY: tracks+matching tamamlandı, isrc_backfill %s kuyruğa alındı (step=%s): %s",
                             f"{_quota_delay}s sonraya planlandı" if _quota_delay > 0 else "hemen",
@@ -284,6 +333,7 @@ def _recover_stale_jobs() -> int:
                         },
                         delay_seconds=_quota_delay,
                     )
+                    _mark_recovery_queued(client, job_id)
                     if _quota_delay > 0:
                         logger.warning(
                             "RECOVERY: isrc_backfill %ds sonraya planlandı (kota bekleniyor): %s",

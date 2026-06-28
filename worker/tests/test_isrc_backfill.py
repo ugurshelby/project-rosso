@@ -27,7 +27,7 @@ def _run(pending, fetched, quota_hit, checkpoint=None):
     Dönüş: (result, mocks) — mocks içinde write_checkpoint ve mark_failed çağrıları.
     """
     client = MagicMock()
-    cp = checkpoint or Checkpoint("user-1", "isrc")
+    cp = checkpoint or Checkpoint("isrc")
 
     write_cp = MagicMock(return_value=True)
     mark_failed = MagicMock()
@@ -49,16 +49,6 @@ def _run(pending, fetched, quota_hit, checkpoint=None):
             batch_limit=500, job_id="job-1", user_id="user-1",
         )
     return result, {"write_cp": write_cp, "mark_failed": mark_failed}
-
-
-def test_no_user_id_skips():
-    client = MagicMock()
-    result = ib.run_isrc_backfill(
-        client, MagicMock(), spotify_client_id="c", spotify_client_secret="s",
-        user_id=None,
-    )
-    assert result["processed"] == 0
-    assert result["should_trigger_genre"] is False
 
 
 def test_empty_pending_returns_empty():
@@ -128,7 +118,7 @@ def test_cursor_carried_from_existing_checkpoint():
     pending = [_track("t3", "s3", "2026-06-03T00:00:00+00:00")]
     fetched = {"s3": _meta("s3")}
     existing = Checkpoint(
-        "user-1", "isrc",
+        "isrc",
         cursor_at="2026-06-02T00:00:00+00:00", cursor_id="t2",
         processed_count=2, total_count=10,
     )

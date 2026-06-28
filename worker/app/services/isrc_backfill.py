@@ -114,12 +114,9 @@ def run_isrc_backfill(
         "quota_exhausted": False, "should_trigger_genre": False,
     }
 
-    # user_id yoksa cursor tutamayız — bu fonksiyon kullanıcı bazında çalışır.
-    if not user_id:
-        logger.warning("ISRC backfill: user_id yok — cursor'sız çalıştırma desteklenmiyor, atlanıyor")
-        return dict(empty)
-
-    cp = read_checkpoint(client, user_id, "isrc")
+    # Checkpoint GLOBAL'dir — tracks paylaşımlı katalog (user_id yok). job_id/user_id
+    # yalnızca pipeline_event loglaması için taşınır, cursor için kullanılmaz.
+    cp = read_checkpoint(client, "isrc")
 
     try:
         pending = _fetch_pending(client, cp.cursor_at, cp.cursor_id, batch_limit)
@@ -128,15 +125,12 @@ def run_isrc_backfill(
         return dict(empty)
 
     if not pending:
-        logger.info(
-            "ISRC backfill: cursor'dan sonra işlenecek track yok (user=%s) — tamamlandı",
-            user_id,
-        )
+        logger.info("ISRC backfill: cursor'dan sonra işlenecek track yok — tamamlandı")
         # Cursor sona ulaştı; bu turda yeni ISRC üretilmedi ama akış tamamlandı.
         return dict(empty)
 
-    logger.info("ISRC backfill başlıyor: %d track (user=%s)", len(pending), user_id)
-    _t_isrc = step_start(client, job_id, user_id, "isrc_backfill") if job_id else None
+    logger.info("ISRC backfill başlıyor: %d track", len(pending))
+    _t_isrc = step_start(client, job_id, user_id, "isrc_backfill") if (job_id and user_id) else None
 
     spotify_ids = [t["spotify_id"] for t in pending]
     # spotify_id → track satırı eşlemesi (404 işaretleme + cursor için)
@@ -209,9 +203,9 @@ def run_isrc_backfill(
         new_cursor_at = last["created_at"]
         new_cursor_id = last["id"]
 
-    # Checkpoint yaz (processed_count birikimli)
+    # Checkpoint yaz (GLOBAL, processed_count birikimli)
     write_checkpoint(
-        client, user_id, "isrc",
+        client, "isrc",
         cursor_at=new_cursor_at,
         cursor_id=new_cursor_id,
         processed_count=cp.processed_count + processed,
@@ -219,8 +213,8 @@ def run_isrc_backfill(
     )
 
     logger.info(
-        "ISRC backfill tamamlandı: %d işlendi, %d güncellendi, %d başarısız, kota=%s (user=%s)",
-        processed, updated, failed, quota_exhausted, user_id,
+        "ISRC backfill tamamlandı: %d işlendi, %d güncellendi, %d başarısız, kota=%s",
+        processed, updated, failed, quota_exhausted,
     )
 
     if _t_isrc:

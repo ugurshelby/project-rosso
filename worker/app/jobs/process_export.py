@@ -38,30 +38,43 @@ def detect_zip_type(namelist: list[str]) -> str:
     """ZIP içeriğini tarayarak tipi otomatik tespit et.
 
     Döndürdüğü değerler:
-      'streaming_history' — StreamingHistory_music_*.json dosyası var
-      'account_data'      — Inferences.json / YourLibrary.json / Wrapped2025.json vb.
-      'technical_log'     — AddedToCollection.json / DaylistGenerated.json vb.
+      'streaming_history' — yalnızca StreamingHistory_music_*.json var
+      'account_data'      — yalnızca account sinyalleri var
+      'technical_log'     — yalnızca techlog sinyalleri var
+      'mixed'             — hem streaming hem account/techlog sinyalleri var
       'unknown'           — tanınan sinyal yok
+
+    Spotify "Account Data" export'u streaming history'yi de aynı ZIP'e koyar.
+    Bu durumda 'mixed' döner ve her iki pipeline sırayla çalışır.
 
     Referans: docs/specs/spotify-data-spec.md §6
     """
     basenames = {n.rsplit("/", 1)[-1] for n in namelist}
 
-    if any(b.startswith("StreamingHistory_music") for b in basenames):
-        return "streaming_history"
+    has_streaming = any(b.startswith("StreamingHistory_music") for b in basenames)
 
     account_signals = {
         "Inferences.json", "YourLibrary.json", "Wrapped2025.json",
         "Playlist1.json", "YourSoundCapsule.json",
     }
-    if basenames & account_signals:
-        return "account_data"
-
     techlog_signals = {
         "AddedToCollection.json", "DaylistGenerated.json",
         "CarDetectionEvent.json", "RemovedFromCollection.json",
     }
-    if basenames & techlog_signals:
+
+    has_account = bool(basenames & account_signals)
+    has_techlog = bool(basenames & techlog_signals)
+
+    if has_streaming and (has_account or has_techlog):
+        return "mixed"
+
+    if has_streaming:
+        return "streaming_history"
+
+    if has_account:
+        return "account_data"
+
+    if has_techlog:
         return "technical_log"
 
     return "unknown"
@@ -331,6 +344,39 @@ def process_export(message: dict[str, Any]) -> None:
                 path=path,
             )
             return
+
+        # ── Mixed ZIP: önce account/techlog parse et, sonra streaming pipeline ─
+        if zip_type == "mixed":
+            logger.info("Mixed ZIP tespit edildi — önce account_data parse ediliyor (job=%s)", job_id)
+            # Hangi non-streaming tip var tespit et
+            _nameset = {n.rsplit("/", 1)[-1] for n in zf.namelist()}
+            _techlog_signals = {"AddedToCollection.json", "DaylistGenerated.json",
+                                "CarDetectionEvent.json", "RemovedFromCollection.json"}
+            _non_streaming_type = "technical_log" if _nameset & _techlog_signals else "account_data"
+
+            from datetime import datetime, timezone
+            from app.services.pipeline import step_start, step_complete, step_fail
+            _import_at = datetime.now(timezone.utc).isoformat()
+            _step = step_start(client, job_id, user_id, "parsing_export_v2")
+            try:
+                if _non_streaming_type == "account_data":
+                    from app.parser.account_data_parser import process_account_data
+                    counts = process_account_data(
+                        zf, user_id=user_id, job_id=job_id,
+                        client=client, import_at=_import_at,
+                    )
+                else:
+                    from app.parser.technical_log_parser import process_technical_log
+                    counts = process_technical_log(
+                        zf, user_id=user_id, job_id=job_id,
+                        client=client, import_at=_import_at,
+                    )
+                step_complete(client, job_id, user_id, "parsing_export_v2", _step, counts)
+                logger.info("Mixed ZIP account/techlog kısmı tamamlandı: counts=%s (job=%s)", counts, job_id)
+            except Exception as _exc:  # noqa: BLE001
+                step_fail(client, job_id, user_id, "parsing_export_v2", _step, str(_exc))
+                logger.warning("Mixed ZIP account/techlog parse başarısız — streaming pipeline devam ediyor (job=%s): %s", job_id, _exc)
+            # Streaming pipeline aşağıda devam eder (return yok)
 
         # ── Unknown ZIP: uyar ve sil ──────────────────────────────────────────
         if zip_type == "unknown":

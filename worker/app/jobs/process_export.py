@@ -1,8 +1,13 @@
-"""Export işleme job'u — ZIP → play_events.
+"""Export işleme job'u — ZIP → play_events / liked_songs_events / car_sessions / signals.
 
 Saf helper'lar (test-edilebilir) + I/O orkestrasyon. Bellek-dostu:
 büyük StreamingHistory JSON'ları ijson ile akış halinde okunur
 (YT-critical §3: tek seferde JSON.parse Edge'i patlatır).
+
+ZIP tipi otomatik tespit edilir (Yol C — detect_zip_type):
+  streaming_history → mevcut play_events pipeline
+  account_data      → liked_songs_events + user_export_signals
+  technical_log     → liked_songs_events + playlist_track_events + car_sessions + signals
 """
 from __future__ import annotations
 
@@ -25,6 +30,41 @@ logger = logging.getLogger("rosso.worker.export")
 # Sadece WARNING ve üzeri göster.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+
+# ─────────────────────── ZIP tipi tespiti (Yol C) ────────────────────────
+
+def detect_zip_type(namelist: list[str]) -> str:
+    """ZIP içeriğini tarayarak tipi otomatik tespit et.
+
+    Döndürdüğü değerler:
+      'streaming_history' — StreamingHistory_music_*.json dosyası var
+      'account_data'      — Inferences.json / YourLibrary.json / Wrapped2025.json vb.
+      'technical_log'     — AddedToCollection.json / DaylistGenerated.json vb.
+      'unknown'           — tanınan sinyal yok
+
+    Referans: docs/specs/spotify-data-spec.md §6
+    """
+    basenames = {n.rsplit("/", 1)[-1] for n in namelist}
+
+    if any(b.startswith("StreamingHistory_music") for b in basenames):
+        return "streaming_history"
+
+    account_signals = {
+        "Inferences.json", "YourLibrary.json", "Wrapped2025.json",
+        "Playlist1.json", "YourSoundCapsule.json",
+    }
+    if basenames & account_signals:
+        return "account_data"
+
+    techlog_signals = {
+        "AddedToCollection.json", "DaylistGenerated.json",
+        "CarDetectionEvent.json", "RemovedFromCollection.json",
+    }
+    if basenames & techlog_signals:
+        return "technical_log"
+
+    return "unknown"
 
 
 # ─────────────────────────── saf helper'lar ───────────────────────────
@@ -318,6 +358,44 @@ def process_export(message: dict[str, Any]) -> None:
         blob = client.storage.from_(settings.export_bucket).download(path)
         zf = zipfile.ZipFile(io.BytesIO(blob))
 
+        # ── ZIP tipi tespiti (Yol C) ──────────────────────────────────────────
+        zip_type = detect_zip_type(zf.namelist())
+        logger.info("ZIP tipi tespit edildi: %s (job=%s)", zip_type, job_id)
+
+        # export_jobs'a export_type yaz
+        try:
+            client.table("export_jobs").update(
+                {"export_type": zip_type}
+            ).eq("id", job_id).execute()
+        except Exception:  # noqa: BLE001
+            logger.warning("export_type güncellenemedi (job=%s)", job_id)
+
+        # ── Account Data veya Technical Log → yeni pipeline'a yönlendir ───────
+        if zip_type in ("account_data", "technical_log"):
+            _process_non_streaming_export(
+                zf=zf,
+                zip_type=zip_type,
+                user_id=user_id,
+                job_id=job_id,
+                client=client,
+                settings=settings,
+                path=path,
+            )
+            return
+
+        # ── Unknown ZIP: uyar ve sil ──────────────────────────────────────────
+        if zip_type == "unknown":
+            logger.warning(
+                "Tanınmayan ZIP tipi — işlenemiyor, siliniyor (job=%s)", job_id
+            )
+            _cleanup_storage(client, settings.export_bucket, path)
+            client.table("export_jobs").update({
+                "status": "failed",
+                "error_message": "Tanınmayan ZIP formatı. Streaming History, Account Data veya Technical Log ZIP'i yükleyin.",
+            }).eq("id", job_id).execute()
+            return
+
+        # ── streaming_history → mevcut pipeline devam eder ───────────────────
         repo = SupabaseTrackRepo(client)
 
         all_rows = build_play_event_rows(
@@ -574,6 +652,79 @@ def process_export(message: dict[str, Any]) -> None:
             _http.close()
         except Exception:  # noqa: BLE001
             pass
+
+
+def _process_non_streaming_export(
+    *,
+    zf: zipfile.ZipFile,
+    zip_type: str,
+    user_id: str,
+    job_id: str,
+    client: Any,
+    settings: Any,
+    path: str,
+) -> None:
+    """Account Data veya Technical Log ZIP'ini işle.
+
+    Mevcut streaming pipeline'ından bağımsız çalışır.
+    Başarısız olsa bile ZIP silinir (ham kişisel veri tutulmaz).
+    """
+    from datetime import datetime, timezone
+    from app.services.pipeline import step_start, step_complete, step_fail
+
+    import_at = datetime.now(timezone.utc).isoformat()
+    _step = step_start(client, job_id, user_id, "parsing_export_v2")
+
+    try:
+        if zip_type == "account_data":
+            from app.parser.account_data_parser import process_account_data
+            counts = process_account_data(
+                zf,
+                user_id=user_id,
+                job_id=job_id,
+                client=client,
+                import_at=import_at,
+            )
+        else:  # technical_log
+            from app.parser.technical_log_parser import process_technical_log
+            counts = process_technical_log(
+                zf,
+                user_id=user_id,
+                job_id=job_id,
+                client=client,
+                import_at=import_at,
+            )
+
+        step_complete(client, job_id, user_id, "parsing_export_v2", _step, counts)
+
+        _cleanup_storage(client, settings.export_bucket, path)
+
+        total_written = sum(
+            v for k, v in counts.items()
+            if k.endswith("_inserted") or k.endswith("_upserted")
+        )
+        client.table("export_jobs").update({
+            "status": "completed",
+            "pipeline_step": "completed",
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "processed_events": total_written,
+            "error_count": counts.get("errors", 0),
+        }).eq("id", job_id).execute()
+
+        logger.info(
+            "Export V2 tamamlandı: job=%s type=%s counts=%s",
+            job_id, zip_type, counts,
+        )
+
+    except Exception as exc:  # noqa: BLE001
+        step_fail(client, job_id, user_id, "parsing_export_v2", _step, str(exc))
+        _cleanup_storage(client, settings.export_bucket, path)
+        client.table("export_jobs").update({
+            "status": "failed",
+            "error_message": str(exc)[:500],
+        }).eq("id", job_id).execute()
+        logger.exception("Export V2 başarısız: job=%s type=%s", job_id, zip_type)
+        raise
 
 
 def _cleanup_storage(client: Any, bucket: str, path: str) -> None:

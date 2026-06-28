@@ -6,7 +6,9 @@ from app.parser.account_data_parser import (
     parse_sound_capsule,
     parse_wrapped,
 )
-from app.jobs.process_export import detect_zip_type
+# Bu testler isim-tabanlı (içeriksiz) tespiti doğrular → from_namelist yardımcısı.
+# İçerik-tabanlı detect_zip_type için test_zip_detect.py'a bakın.
+from app.services.zip_detect import detect_zip_type_from_namelist as detect_zip_type
 
 
 # ─── classify_account_entry ──────────────────────────────────────────────────

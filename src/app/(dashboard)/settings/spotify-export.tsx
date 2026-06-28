@@ -404,19 +404,21 @@ export function SpotifyExport() {
   // liveJob değiştiğinde allJobs listesini güncelle
   useEffect(() => {
     if (!liveJob) return
-    setAllJobs(prev => {
-      if (!prev) return [liveJob]
-      const idx = prev.findIndex(j => j.id === liveJob.id)
-      if (idx === -1) return [liveJob, ...prev]
-      const next = [...prev]
-      next[idx] = liveJob
-      return next
+    const id = requestAnimationFrame(() => {
+      setAllJobs(prev => {
+        if (!prev) return [liveJob]
+        const idx = prev.findIndex(j => j.id === liveJob.id)
+        if (idx === -1) return [liveJob, ...prev]
+        const next = [...prev]
+        next[idx] = liveJob
+        return next
+      })
+      if (liveJob.status === 'completed') {
+        setActiveJobId(null)
+        setNewJobId(null)
+      }
     })
-    // Tamamlandı → aktif job takibini temizle (failed görünür kalsın)
-    if (liveJob.status === 'completed') {
-      setActiveJobId(null)
-      setNewJobId(null)
-    }
+    return () => cancelAnimationFrame(id)
   }, [liveJob])
 
   // İki aşamalı upload: Vercel 4.5MB body limitini bypass etmek için

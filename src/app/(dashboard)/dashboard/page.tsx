@@ -193,13 +193,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           <Link href="/recap" className={styles.recapQuickCard}>
             <span className={styles.recapQuickEyebrow}>Son Aylık</span>
             <span className={styles.recapQuickTitle}>Mayıs 2026</span>
-            <span className={styles.recapQuickSub}>Recap'ı aç</span>
+            <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
             <ArrowRight size={14} className={styles.recapQuickArrow} />
           </Link>
           <Link href="/recap" className={styles.recapQuickCard}>
             <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
             <span className={styles.recapQuickTitle}>2025</span>
-            <span className={styles.recapQuickSub}>Recap'ı aç</span>
+            <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
             <ArrowRight size={14} className={styles.recapQuickArrow} />
           </Link>
         </div>

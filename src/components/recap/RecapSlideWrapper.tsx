@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import type { Period } from '@/lib/analytics/engine'
 
@@ -13,15 +13,16 @@ interface RecapSlideWrapperProps {
 
 export function RecapSlideWrapper({ period, children }: RecapSlideWrapperProps) {
   const reduced = useReducedMotion()
-  const prevPeriodRef = useRef<Period>(period)
-  const prevPeriod = prevPeriodRef.current
+  const [dirState, setDirState] = useState<{ from: Period; dir: number }>({
+    from: period,
+    dir: 1,
+  })
 
-  const prevIdx = PERIOD_ORDER.indexOf(prevPeriod)
-  const currIdx = PERIOD_ORDER.indexOf(period)
-  const direction = currIdx >= prevIdx ? 1 : -1
-
-  if (prevPeriod !== period) {
-    prevPeriodRef.current = period
+  let direction = dirState.dir
+  if (dirState.from !== period) {
+    direction =
+      PERIOD_ORDER.indexOf(period) >= PERIOD_ORDER.indexOf(dirState.from) ? 1 : -1
+    setDirState({ from: period, dir: direction })
   }
 
   const variants = {

@@ -226,13 +226,17 @@ export function PlatformConnectionsGrid({
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   useEffect(() => {
-    if (connectedPlatform) {
-      const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
-      setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
-    } else if (errorCode) {
-      const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
-      setBanner({ type: 'error', message: msg })
-    }
+    if (!connectedPlatform && !errorCode) return
+    const id = requestAnimationFrame(() => {
+      if (connectedPlatform) {
+        const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
+        setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
+      } else if (errorCode) {
+        const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
+        setBanner({ type: 'error', message: msg })
+      }
+    })
+    return () => cancelAnimationFrame(id)
   }, [connectedPlatform, errorCode])
 
   async function handleConnect(platform: PlatformId) {

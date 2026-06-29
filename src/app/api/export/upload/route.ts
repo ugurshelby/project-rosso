@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
  * Akış:
  *   POST {fileName, fileSize, fileType} → export_jobs kaydı → createSignedUploadUrl → {jobId, signedUrl, path, token}
  *   Browser → fetch(signedUrl, ZIP) → Storage
- *   POST /api/export/queue {jobId} → pgmq mesajı → worker işler
+ *   POST /api/export/queue {jobId} → status=queued → export cron işler
  */
 export async function POST(request: NextRequest) {
   const supabase = await createClient()

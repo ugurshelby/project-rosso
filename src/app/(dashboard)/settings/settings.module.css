@@ -124,6 +124,118 @@
               color 250ms ease;
 }
 
+/* ── Aksiyonlar bölümü ── */
+.actionsSection {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.actionsSectionLabel {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin: 0 0 var(--space-3);
+}
+
+.actionsList {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.actionItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  background: var(--color-bg-elevated);
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+  width: 100%;
+  text-align: left;
+}
+
+.actionItem:last-child {
+  border-bottom: none;
+}
+
+.actionItem:hover {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+}
+
+.actionIcon {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.actionLabel {
+  flex: 1;
+}
+
+.actionExternal {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+/* ── Tehlike bölgesi ── */
+.dangerSection {
+  margin-top: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+
+.dangerSectionLabel {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-error);
+  opacity: 0.7;
+  margin: 0 0 var(--space-3);
+}
+
+.dangerCard {
+  border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-error) 4%, var(--color-bg-elevated));
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dangerCardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dangerCardTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-error);
+  margin: 0;
+}
+
+.dangerCardDesc {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
 /* ── Responsive ── */
 @media (max-width: 768px) {
   .bentoGrid {

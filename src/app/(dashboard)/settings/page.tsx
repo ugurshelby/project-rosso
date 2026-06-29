@@ -4,8 +4,10 @@ import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
 import { AvatarUpload } from '@/components/settings/avatar-upload'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
+import { SignOutButton } from '@/components/settings/sign-out-button'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { HelpCircle, Download, ExternalLink } from 'lucide-react'
 import styles from './settings.module.css'
 
 export default async function SettingsPage() {
@@ -51,17 +53,14 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        {/* ── Hesap — sağ kart ── */}
+        {/* ── Profil — sağ kart (fotoğraf + kullanıcı adı) ── */}
         <div className={styles.bentoCard}>
           <p className={styles.bentoEyebrow}>Hesap</p>
           <h2 className={styles.bentoTitle}>Profil</h2>
-
           <div className={styles.accountContent}>
             <AvatarUpload currentUrl={avatarUrl} displayName={displayName} />
             <div className={styles.accountDivider} />
             <p className={styles.accountEmail}>{user.email}</p>
-            <div className={styles.accountDivider} />
-            <DeleteAccount />
           </div>
         </div>
 
@@ -105,6 +104,44 @@ export default async function SettingsPage() {
           </div>
         </Link>
 
+      </div>
+
+      {/* ── Aksiyonlar bölümü ── */}
+      <div className={styles.actionsSection}>
+        <p className={styles.actionsSectionLabel}>Hesap</p>
+        <div className={styles.actionsList}>
+
+          <a href="mailto:destek@rosso.app" className={styles.actionItem}>
+            <HelpCircle size={16} className={styles.actionIcon} aria-hidden />
+            <span className={styles.actionLabel}>Yardım</span>
+            <ExternalLink size={13} className={styles.actionExternal} aria-hidden />
+          </a>
+
+          <button type="button" className={styles.actionItem} onClick={() => {
+            // Veri talep e-postası
+            window.location.href = 'mailto:destek@rosso.app?subject=Verilerimi%20talep%20ediyorum&body=Hesab%C4%B1m%20ile%20ilgili%20t%C3%BCm%20verilerimin%20bir%20kopyas%C4%B1n%C4%B1%20talep%20ediyorum.'
+          }}>
+            <Download size={16} className={styles.actionIcon} aria-hidden />
+            <span className={styles.actionLabel}>Verilerimi talep et</span>
+          </button>
+
+          <SignOutButton />
+
+        </div>
+      </div>
+
+      {/* ── Tehlike bölgesi — en alt ── */}
+      <div className={styles.dangerSection}>
+        <p className={styles.dangerSectionLabel}>Tehlike Bölgesi</p>
+        <div className={styles.dangerCard}>
+          <div className={styles.dangerCardHeader}>
+            <p className={styles.dangerCardTitle}>Hesabı sil</p>
+            <p className={styles.dangerCardDesc}>
+              Hesabın ve tüm verin kalıcı olarak silinir. Bu işlem geri alınamaz.
+            </p>
+          </div>
+          <DeleteAccount />
+        </div>
       </div>
     </>
   )

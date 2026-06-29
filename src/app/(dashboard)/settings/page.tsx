@@ -117,13 +117,13 @@ export default async function SettingsPage() {
             <ExternalLink size={13} className={styles.actionExternal} aria-hidden />
           </a>
 
-          <button type="button" className={styles.actionItem} onClick={() => {
-            // Veri talep e-postası
-            window.location.href = 'mailto:destek@rosso.app?subject=Verilerimi%20talep%20ediyorum&body=Hesab%C4%B1m%20ile%20ilgili%20t%C3%BCm%20verilerimin%20bir%20kopyas%C4%B1n%C4%B1%20talep%20ediyorum.'
-          }}>
+          <a
+            href="mailto:destek@rosso.app?subject=Verilerimi%20talep%20ediyorum&body=Hesab%C4%B1m%20ile%20ilgili%20t%C3%BCm%20verilerimin%20bir%20kopyas%C4%B1n%C4%B1%20talep%20ediyorum."
+            className={styles.actionItem}
+          >
             <Download size={16} className={styles.actionIcon} aria-hidden />
             <span className={styles.actionLabel}>Verilerimi talep et</span>
-          </button>
+          </a>
 
           <SignOutButton />
 

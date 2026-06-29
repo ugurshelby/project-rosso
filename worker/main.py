@@ -232,9 +232,18 @@ def _recover_stale_jobs() -> int:
                         logger.warning("RECOVERY: ZIP varlık kontrolü başarısız (job=%s) — atlanıyor", job_id)
 
                     if not _zip_exists:
-                        logger.warning(
-                            "RECOVERY: failed job ZIP Storage'da yok, atlanıyor: %s", job_id
-                        )
+                        # ZIP yok → job işlenemez. Trigger Storage'a gitmesin diye
+                        # önce file_path NULL'a çek, sonra sil.
+                        try:
+                            client.table("export_jobs").update(
+                                {"file_path": None}
+                            ).eq("id", job_id).execute()
+                            client.table("export_jobs").delete().eq("id", job_id).execute()
+                            logger.warning(
+                                "RECOVERY: failed job ZIP yok, export_jobs'tan silindi: %s", job_id
+                            )
+                        except Exception:  # noqa: BLE001
+                            logger.warning("RECOVERY: job silinemedi (job=%s)", job_id)
                         continue
 
                     # ZIP var — job'u 'queued'a çek ve kuyruğa al

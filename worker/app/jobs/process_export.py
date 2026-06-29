@@ -340,12 +340,11 @@ def process_export(message: dict[str, Any]) -> None:
                 logger.warning("Mixed ZIP account/techlog parse başarısız — streaming pipeline devam ediyor (job=%s): %s", job_id, _exc)
             # Streaming pipeline aşağıda devam eder (return yok)
 
-        # ── Unknown ZIP: uyar ve sil ──────────────────────────────────────────
+        # ── Unknown ZIP: uyar, ZIP'i SILME — kullanıcı ZIP'ini kaybetmemeli ──
         if zip_type == "unknown":
             logger.warning(
-                "Tanınmayan ZIP tipi — işlenemiyor, siliniyor (job=%s)", job_id
+                "Tanınmayan ZIP tipi — işlenemiyor (job=%s)", job_id
             )
-            _cleanup_storage(client, settings.export_bucket, path)
             client.table("export_jobs").update({
                 "status": "failed",
                 "error_message": "Tanınmayan ZIP formatı. Streaming History, Account Data veya Technical Log ZIP'i yükleyin.",

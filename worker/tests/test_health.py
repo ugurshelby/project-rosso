@@ -1,11 +1,7 @@
-"""Worker iskelet sağlık testi — DB gerektirmez (RUN_WORKER=0)."""
-import os
+"""Worker health servisi testi — DB gerektirmez (sadece /health shallow)."""
+from fastapi.testclient import TestClient
 
-os.environ["RUN_WORKER"] = "0"  # arka plan döngüsünü kapat
-
-from fastapi.testclient import TestClient  # noqa: E402
-
-from main import app  # noqa: E402
+from app.health import app
 
 
 def test_health_ok():
@@ -15,4 +11,3 @@ def test_health_ok():
         data = res.json()
         assert data["status"] == "ok"
         assert data["service"] == "rosso-worker"
-        assert data["worker_enabled"] is False  # RUN_WORKER=0

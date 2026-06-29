@@ -11,7 +11,8 @@ COPY . .
 
 EXPOSE 8000
 
-# uvicorn ile FastAPI + arka plan worker döngüsü
-# --no-access-log: HTTP logları zaten JSON worker loglarında görünüyor, duplikasyon önlenir
-# --log-level warning: uvicorn'un kendi INFO logları Railway'de error severity'e düşmesin
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --log-level warning"]
+# Health servisi (web). Cron'lar Railway tarafında ayrı tanımlanır:
+#   export cron:     python -m app.cron.export
+#   enrichment cron: python -m app.cron.enrichment
+# bkz. worker/RAILWAY.md
+CMD ["sh", "-c", "uvicorn app.health:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --log-level warning"]

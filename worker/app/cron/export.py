@@ -1,0 +1,78 @@
+"""Export cron entry — bekleyen 1 ZIP'i işle, çık. Railway: python -m app.cron.export."""
+from __future__ import annotations
+
+import logging
+import sys
+
+from app.cron._logging import setup_logging
+
+setup_logging()
+logger = logging.getLogger("rosso.worker.cron.export")
+
+
+def main() -> int:
+    from datetime import datetime, timezone
+
+    from app.config import get_settings
+    from app.db import get_client
+    from app.pipeline.export_runner import run_one_export
+    from app.services import run_log
+
+    client = get_client()
+    settings = get_settings()
+
+    res = (
+        client.table("export_jobs")
+        .select("id, user_id, file_path, status")
+        .eq("status", "queued")
+        .order("created_at")
+        .limit(1)
+        .execute()
+    )
+    jobs = res.data or []
+    if not jobs:
+        logger.info('{"run":"export","status":"empty","msg":"bekleyen is yok"}')
+        run_log.record_run(client, "export", outcome="empty")
+        return 0
+
+    job = jobs[0]
+    job_id = job["id"]
+    client.table("export_jobs").update({
+        "status": "processing",
+        "started_at": datetime.now(timezone.utc).isoformat(),
+    }).eq("id", job_id).execute()
+
+    try:
+        result = run_one_export(client, settings, job)
+        if result["outcome"] == "success":
+            client.table("export_jobs").update({
+                "status": "completed",
+                "genre_pending": True,
+                "completed_at": datetime.now(timezone.utc).isoformat(),
+                "total_events": result.get("events", 0),
+                "processed_events": result.get("events", 0),
+            }).eq("id", job_id).execute()
+            logger.info(
+                '{"run":"export","status":"done","job":"%s","tracks":%d,"events":%d,"elapsed_ms":%d}',
+                job_id, result.get("tracks", 0), result.get("events", 0), result.get("elapsed_ms", 0),
+            )
+            run_log.record_run(client, "export", job_id=job_id, outcome="success", stats=result)
+        else:
+            client.table("export_jobs").update({
+                "status": "failed",
+                "error_message": str(result.get("error", "unknown"))[:500],
+            }).eq("id", job_id).execute()
+            run_log.record_run(client, "export", job_id=job_id, outcome="error",
+                               error=str(result.get("error")))
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Export başarısız: job=%s", job_id)
+        client.table("export_jobs").update({
+            "status": "failed", "error_message": str(exc)[:500],
+        }).eq("id", job_id).execute()
+        run_log.record_run(client, "export", job_id=job_id, outcome="error", error=str(exc)[:500])
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

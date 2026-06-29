@@ -3,6 +3,7 @@
 | Soru | Bak |
 |---|---|
 | Ürün kimliği, narratif? | [`vision/rosso-identity.md`](vision/rosso-identity.md), [`vision/rosso-narrative.md`](vision/rosso-narrative.md) |
+| Skill seçimi (agent)? | [`vision/skills.md`](vision/skills.md) |
 | Stack, mimari özeti? | [`vision/rosso-technical.md`](vision/rosso-technical.md) |
 | Modül kararları (sosyal, recap)? | [`vision/rosso-social-media.md`](vision/rosso-social-media.md), [`vision/rosso-recap-module.md`](vision/rosso-recap-module.md) |
 | Teknik spec (veri, pipeline)? | [`specs/`](specs/) |

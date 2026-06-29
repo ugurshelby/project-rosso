@@ -57,4 +57,4 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.insert_tracks_batch(JSONB) TO service_role;
-REVOKE EXECUTE ON FUNCTION public.insert_tracks_batch(JSONB) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.insert_tracks_batch(JSONB) FROM PUBLIC, anon, authenticated;

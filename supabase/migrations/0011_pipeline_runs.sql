@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
 CREATE INDEX IF NOT EXISTS idx_pipeline_runs_type_time
   ON pipeline_runs (run_type, created_at DESC);
 
+-- FK covering index (job_id JOIN'leri için)
+CREATE INDEX IF NOT EXISTS idx_pipeline_runs_job
+  ON pipeline_runs (job_id) WHERE job_id IS NOT NULL;
+
 ALTER TABLE pipeline_runs ENABLE ROW LEVEL SECURITY;
 -- Politika yok → yalnızca service_role.
 

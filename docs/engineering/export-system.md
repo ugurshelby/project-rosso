@@ -5,7 +5,7 @@
 > Her export sistemi değişikliğinde bu dosya güncellenir.
 > Claude Code ve diğer agentlar için bağlam dosyasıdır.
 >
-> **Son güncelleme:** 2026-06-25
+> **Son güncelleme:** 2026-06-28
 
 ---
 
@@ -62,6 +62,91 @@ edilen her değişiklikte otomatik redeploy yapıyor.
 yapıldığında Railway otomatik olarak yeni image build edip deploy ediyor.
 Lokal test hâlâ mümkün ve faydalı (hızlı iterasyon için), ama production
 davranışı her zaman Railway loglarından doğrulanmalı.
+
+---
+
+## Genişletilmiş Export Mimarisi — 3 ZIP Tipi (2026-06-28)
+
+### Neden 3 ZIP?
+
+Spotify GDPR export talebi açıldığında 3 ayrı ZIP gelir, farklı gecikmelerde:
+
+| ZIP Tipi | Gelme Süresi | İçerik |
+|---|---|---|
+| `streaming_history` | ~1 gün | StreamingHistory_music_*.json |
+| `account_data` | ~4-5 gün | Library, Playlist, Wrapped, SoundCapsule, Inferences |
+| `technical_log` | ~4-5 gün | AddedToCollection, DaylistGenerated, CarDetection vb. |
+
+### Akıllı Tip Tespiti (Yol C)
+
+Kullanıcı aynı drop zone'a herhangi bir ZIP atar. Worker, ZIP içindeki dosya isimlerini tarayarak tipi otomatik belirler:
+
+```python
+def detect_zip_type(namelist):
+    basenames = {n.rsplit("/", 1)[-1] for n in namelist}
+
+    if any(b.startswith("StreamingHistory_music") for b in basenames):
+        return "streaming_history"
+
+    if basenames & {"Inferences.json", "YourLibrary.json", "Wrapped2025.json"}:
+        return "account_data"
+
+    if basenames & {"AddedToCollection.json", "DaylistGenerated.json",
+                    "CarDetectionEvent.json"}:
+        return "technical_log"
+
+    return "unknown"
+```
+
+`export_jobs.export_type` alanına yazılır; tip bazlı parser seçilir.
+
+### Whitelist — İşlenecek Dosyalar (Tip Bazında)
+
+**streaming_history:**
+- `StreamingHistory_music_*.json` (mevcut pipeline)
+
+**account_data:**
+- İşle: `Inferences.json`, `YourLibrary.json`, `Playlist1.json`, `Wrapped2025.json`, `YourSoundCapsule.json`
+- Hard-discard: `Identifiers.json`, `Identity.json`, `UserAttributes.json`, `AdsIdentitySecondPartyIdentifiers.json`
+- Geri kalan: ATLA
+
+**technical_log:**
+- İşle: `AddedToCollection.json`, `RemovedFromCollection.json`, `AddedToPlaylist.json`, `AddToPlaylist.json`, `PlaylistCreated.json`, `DaylistGenerated.json`, `OnRepeatContents.json`, `ShuffleSequenceEvent*.json`, `CarDetectionEvent.json`, `HomeSectionResponse.json`
+- Hard-discard: `DeviceIdentifier.json`
+- Geri kalan (~160 dosya): ATLA
+
+**unknown:** Job `failed` statüsüne geçer, kullanıcıya bildirim gösterilir.
+
+### Yeni DB Tabloları
+
+```sql
+liked_songs_events    -- AddedToCollection + RemovedFromCollection
+  (id, user_id, spotify_uri, event_type: 'liked'|'unliked', occurred_at, import_job_id)
+
+playlist_track_events -- AddedToPlaylist + AddToPlaylist
+  (id, user_id, track_uri, playlist_uri, added_at, platform, import_job_id)
+
+car_sessions          -- CarDetectionEvent (connect/disconnect çifti)
+  (id, user_id, connected_at, disconnected_at, duration_seconds, import_job_id)
+
+user_export_signals   -- Wrapped2025, SoundCapsule, Inferences, Daylist, OnRepeat vb.
+  (id, user_id, signal_source, signal_data JSONB, imported_at, export_job_id)
+  -- Upsert: aynı user_id + signal_source için yeni import eskiyi override eder
+```
+
+```sql
+-- export_jobs tablosuna ekleme:
+ALTER TABLE export_jobs ADD COLUMN export_type TEXT;
+-- 'streaming_history' | 'account_data' | 'technical_log' | 'unknown'
+```
+
+### Güvenlik Kapısı
+
+Hard-discard dosyaları içerik okunmadan silinir. Log'a yalnızca `"discarded: {filename}"` yazılır. Bu dosyaların listesi worker kodunda sabit (env/config ile değiştirilemez).
+
+### Özellik Kilidi
+
+Account Data ve Technical Log ZIP'leri geç geldiği için UI'da özellik kilidi sistemi devrededir. Hangi özelliğin hangi veriye bağlı olduğu: `docs/specs/data-feature-relations-spec.md`
 
 ---
 
@@ -255,6 +340,16 @@ Bunlar mevcut Faz 8 planıyla örtüşen, ama bu worker deneyiminden sonra
 4. **Railway çoklu replica senaryosu** — kullanıcı sayısı arttığında
    tek instance'ın yeterli olup olmayacağı, pgmq'nun concurrent worker
    senaryosunda mesaj kilitleme davranışıyla birlikte test edilmeli.
+
+---
+
+## İlgili Dokümanlar
+
+| Dosya | İçerik |
+|---|---|
+| `docs/specs/spotify-data-spec.md` | Tüm ZIP dosyaları, seçim kararları, API açıklamaları, DB yapısı |
+| `docs/specs/data-feature-relations-spec.md` | Hangi veri → hangi özelliği açar, özellik kilidi tabloları |
+| `docs/specs/2026-06-28-spotify-export-veri-rehberi.md` | Tam dosya dizini ve damgalar (Bölüm 5) |
 
 ---
 

@@ -8,7 +8,7 @@
 > sistemi, `assembleJourneyNarrative()`, 256 kombinasyon — Cursor ile tamamlandı).
 >
 > **Bu dosya nedir / ne değildir:**
-> - UI token/motion/bileşen kuralları için **tek otorite** `docs/design.md`'dir.
+> - UI token/motion/bileşen kuralları için **tek otorite** `docs/design/rosso-design-system.md`'dir.
 > - Zevk modeli / skor formülü / enrichment için **tek otorite** `docs/vision/rosso-social-media.md`'dir.
 > - Stack / API yüzeyi / veri modeli için **tek otorite** `docs/vision/rosso-technical.md`'dir.
 > - Bu dosya o otoritelere **atıf yapar, onları yeniden tanımlamaz.**
@@ -97,6 +97,7 @@ Kapatıldığında `/recap` sayfasına döner (dashboard'a değil).
 ```
 1.  KAPAK              → Yıl adı ("2026") + Yıllık Karakteristik Füzyon Başlığı
 2.  HACİM & PEAK DAY  → Toplam süresi + Yılın zirve günü ("21 Haziran, 537 dakika")
+                         [Kaynak: streaming history + Wrapped2025.json → party.streakNumListeningDays / party.numArtistsDiscovered]
 3.  TOP SONGS         → Yılın en iyi 5 şarkısı
 4.  TOP ARTISTS       → Yılın en iyi 5 sanatçısı
 5.  TOP ALBUMS        → Yılın en iyi 5 albümü (sadece yıllık recap'e özel)
@@ -104,9 +105,20 @@ Kapatıldığında `/recap` sayfasına döner (dashboard'a değil).
 7.  SEASONAL AURA     → 4 mevsimin dominant türleri + renk çarkı (chromatic wheel)
 8.  UNVEILED SKIPS    → İlk 5 saniyede en çok atlanan şarkı (hafif mizahi)
 9.  THE EVERGREEN SET → Yılın başından sonuna istikrarlı kalan 3 şarkı
-10. MILESTONES (ANKET)→ 4 kategorili mikro anket (Kariyer/Aşk/Aile/Vibe)
-11. SUMMARY CARD      → Kapanış + çoklu story export
+10. RUH HALİ DAĞILIMI → Love / Sad / Party / Angry yüzdeleri + Spotify benchmark karşılaştırması
+                         [Kaynak: Wrapped2025.json → party.percentLoveTracks / party.percentPartyTracks / party.percentSadTracks / party.percentAngryTracks; kendi hesabımız Deezer/Last.fm'den gelecek. NOT: "mood_distribution" adlı üst alan yok, veriler doğrudan party.* altındadır.]
+11. RANK YARIŞI       → Yılın sanatçı sıralaması aylık değişimi — "Mayıs'ta #1'di, Temmuz'da #4'e düştü"
+                         [Kaynak: Wrapped2025.json topArtistRace — Ocak–Kasım 2025 (11 ay, Aralık dahil değil). topArtistRace.topArtists: 5 sanatçı, her biri monthsStats dizisi (11 ay). URI→ISRC çözümlemesi gerekir.]
+12. GİZLİ HAZİNELER  → "Beğendin ama hiç dinlemedin" listesi (YourLibrary × streaming history gap)
+                         [Kaynak: YourLibrary.json liked_tracks ∩ ¬ play_events]
+13. MILESTONES (ANKET)→ 4 kategorili mikro anket (Kariyer/Aşk/Aile/Vibe)
+14. SUMMARY CARD      → Kapanış + çoklu story export
 ```
+
+> **Not:** Kartlar 10–12 Spotify export'u olan kullanıcılarda görünür. Export yoksa bu kartlar atlanır.
+> Bootstrap özelliği: Export varsa ve Rosso worker henüz çalışmamışsa, Wrapped2025 verisi
+> fallback olarak gösterilir ("Spotify verilerine göre") — Rosso'nun kendi hesabıyla değiştiğinde
+> kart güncellenir.
 
 ---
 
@@ -114,14 +126,28 @@ Kapatıldığında `/recap` sayfasına döner (dashboard'a değil).
 
 Deterministik kural tablosu (LLM gerektirmez):
 
-| Kural | Hesap |
-|---|---|
-| **Baskın Tür** | Dönem içi en yüksek ağırlıklı alt-tür |
-| **Çeşitlilik (Shannon Entropy)** | Odaklı mu, Eklektik mi? |
-| **Temporal Core** | Gece Kuşu / Şafak Dinleyicisi (saat dağılımı) |
-| **Sadakat vs Keşif** | Tekrar oranı: "Loyal Custodian" ↔ "Nomad Listener" |
+| Kural | Hesap | Yeni Export Sinyali |
+|---|---|---|
+| **Baskın Tür** | Dönem içi en yüksek ağırlıklı alt-tür | `Inferences.json` müzik etiketleri ile cross-validate |
+| **Çeşitlilik (Shannon Entropy)** | Odaklı mu, Eklektik mi? | `Inferences.json` kaç ayrı tür etiketi var? |
+| **Temporal Core** | Gece Kuşu / Şafak Dinleyicisi (saat dağılımı) | `DaylistGenerated.json` time_of_day token'ları ile doğrula |
+| **Sadakat vs Keşif** | Tekrar oranı: "Loyal Custodian" ↔ "Nomad Listener" | `SearchQueries.json` search_to_click_ratio eklenir |
+| **Küratörlük** | YENİ — Playlist oluşturma aktifliği | `Playlist1.json` oluşturulan liste sayısı + `AddedToPlaylist.json` ekleme sıklığı |
+| **Erken Keşif** | YENİ — Başkalarından önce keşfetme | `YourSoundCapsule.json` FIRST_TO_DISCOVER sayısı |
+| **Sürpriz Kombinasyon** | YENİ — Beklenmedik tür birleşimi | `YourSoundCapsule.json` UNLIKE_COMBINATION etiketleri |
 
 **Füzyon başlık formatı:** `{Temporal}{Tür} {Dönem}` → örn. *"Uykusuz Indie Ayı"*
+
+**Genişletilmiş identity kelime örnekleri (yeni sinyallerle):**
+
+| Sinyal kombinasyonu | Identity kelimesi |
+|---|---|
+| FIRST_TO_DISCOVER yüksek + entropy yüksek | "Erken Keşifçi" |
+| UNLIKE_COMBINATION + çok tür | "Sürpriz Eklektik" |
+| Playlist oluşturma aktif + CURATOR Wrapped rolü | "Sessiz Küratör" |
+| Daylist hep "angst/melancholic" + gece kuşu | "Gece Melankolisti" |
+| search_to_click_ratio düşük (direkt tıklama) + sadık tekrar | "Loyal Custodian" |
+| YOU_STAND_OUT yüksek + baskın tür niş | "Yeraltı Avcısı" |
 
 ---
 
@@ -364,11 +390,30 @@ python scripts/validate_narratives.py
 
 **Önkoşul:** Önce enrichment pipeline'ının `tracks.album_image_url` doldurması gerekiyor.
 
+**Yeni export tabloları (Spotify export zenginleştirmesi):**
 - [ ] Migration: `recaps` tablosu oluştur (schema yukarıda §9)
-- [ ] Migration: RLS — `auth.uid() = user_id`
+- [ ] Migration: `user_identity_signals` tablosu — `user_id, signal_type, signal_value JSONB, source TEXT, created_at`
+  - signal_type örnekleri: `first_to_discover`, `unlike_combination`, `spotify_inferred_genres`, `daylist_mood_aggregate`, `search_metrics`, `wrapped_bootstrap`
+- [ ] Migration: `playlist_track_events` tablosu — `playlist_id, track_uri, added_at TIMESTAMPTZ, platform TEXT`
+- [ ] Migration: `user_library_gap` tablosu — `user_id, track_uri, track_name, artist_name, liked_at, gap_type TEXT` (liked_never_played / liked_rarely_played)
+- [ ] Migration: RLS tüm yeni tablolarda — `auth.uid() = user_id`
+
+**Worker genişletmesi (ZIP import):**
+- [ ] `Wrapped2025.json` parser: `wrapped_bootstrap` → `user_identity_signals`, `topArtistRace` → `journey_snapshots`
+- [ ] `YourSoundCapsule.json` parser: highlight'lar → `user_identity_signals`, haftalık top listeler → `recaps.payload['sound_capsule_bootstrap']`
+- [ ] `Inferences.json` parser: müzik etiketleri filtrele → `user_identity_signals` (signal_type: `spotify_inferred_genres`)
+- [ ] `YourLibrary.json` parser: liked tracks × streaming history cross-match → `user_library_gap`
+- [ ] `Playlist1.json` parser: ekleme tarihi dahil → `playlists` tablosu zenginleştirme
+- [ ] `AddedToPlaylist.json` parser → `playlist_track_events`
+- [ ] `SearchQueries.json` parser: aggregate hesapla, ham log SAKLAMA → `user_identity_signals` (signal_type: `search_metrics`)
+- [ ] `DaylistGenerated.json` parser: mood token aggregate → `user_identity_signals` (signal_type: `daylist_mood_aggregate`)
+- [ ] Güvenlik kapısı: `Identifiers.json`, `UserAttributes.json`, `DeviceIdentifier.json`, `AdsIdentitySecondPartyIdentifiers.json` → hard-discard (içerik parse edilmeden atlanır)
+
+**RPC ve uygulama:**
 - [ ] RPC: `get_latest_monthly_recap(p_user_id)` — en son aylık frozen/live recap
 - [ ] RPC: `get_latest_yearly_recap(p_user_id)` — en son yıllık recap
 - [ ] RPC: `list_recaps(p_user_id, period_type)` — arşiv listesi
+- [ ] RPC: `get_user_identity_signals(p_user_id)` — tüm sinyaller, persona motoruna beslenir
 - [ ] `src/types/database.ts` güncelle
 - [ ] Recap sayfası placeholder'ları gerçek veriye bağla
 - [ ] Dashboard "Your Recaps" kartları gerçek veriye bağla
@@ -384,13 +429,17 @@ python scripts/validate_narratives.py
 
 - [ ] `/recap/[period_label]` dinamik rota
 - [ ] Aylık story-deck: 6 kart (§2.1)
-- [ ] Yıllık story-deck: 11 kart (§3.1)
+- [ ] Yıllık story-deck: 14 kart (§3.1) — export kartları dahil (10, 11, 12)
 - [ ] Kart geçişleri: spring `{ stiffness: 380, damping: 34 }`
 - [ ] Story bar (Instagram tarzı ilerleme göstergesi)
 - [ ] `prefers-reduced-motion` → statik tek-sayfa fallback
 - [ ] Top Albums (yıllık özel): `recap_top_albums` RPC (migration 0024 hazır)
 - [ ] Seasonal Aura Shift: chromatic wheel bileşeni
 - [ ] Your Obsessions: burst detection algoritması
+- [ ] **YENİ — Kart 10:** Ruh Hali Dağılımı — Wrapped bootstrap: `party.percentLoveTracks / percentPartyTracks / percentSadTracks / percentAngryTracks` veya Deezer/Last.fm hesabı; "Spotify'a göre" / "Rosso'ya göre" toggle
+- [ ] **YENİ — Kart 11:** Rank Yarışı (`topArtistRace`) — aylık pozisyon değişim timeline'ı; animasyonlu sıralama geçişleri; URI→ISRC çözümlemesi gerekir
+- [ ] **YENİ — Kart 12:** Gizli Hazineler (`user_library_gap`) — "Beğendin ama hiç dinlemedin" liste; dinlemeye davet CTA; Spotify export olan kullanıcılarda görünür
+- [ ] Export kartları (10–12): `payload['wrapped_bootstrap']` doluysa göster, boşsa kart atlanır (graceful fallback)
 
 ### FAZ PERSONA — Karakterizasyon & İsim Motoru (İleride)
 
@@ -440,6 +489,10 @@ python scripts/validate_narratives.py
 | 10 | Journey görünürlüğü: yalnız sahibi (v1) | ✅ KARAR VERİLDİ |
 | 11 | Milestone: v1'de başlanacak | ⏸ AÇIK (faz sırası kurucu kararı) |
 | 12 | Modüler anlatı sistemi (24 modül, 256 kombinasyon) | ✅ TAMAMLANDI — FAZ JOURNEY altında, bkz. §10.7 |
+| 13 | Export kartları (Ruh Hali / Rank / Gizli Hazineler) export olmayanlar için fallback davranışı | ⏸ AÇIK — atla mı, placeholder göster mi? |
+| 14 | `liked_weight` değeri (YourLibrary liked flag ağırlığı): 0.3× başlangıç önerisi | ⏸ AÇIK — gerçek veriyle kalibre edilecek |
+| 15 | "Spotify vs Rosso" karşılaştırma özelliği: Taste sayfasında mı, profil kartı arka yüzünde mi? | ⏸ AÇIK |
+| 16 | `topArtistRace` URI→ISRC çözümlemesi: Spotify API mi, Deezer ISRC lookup'ı mı? | ⏸ AÇIK — Dev Mode kısıtına bağlı |
 
 ---
 
@@ -448,11 +501,11 @@ python scripts/validate_narratives.py
 | Soru | Dosya |
 |---|---|
 | Recap kart sırası, erişim modeli, journey metaforu? | Bu dosya |
-| Token, motion, story-deck spring, palette? | `docs/design.md` |
+| Token, motion, story-deck spring, palette? | `docs/design/rosso-design-system.md` |
 | Tür vektörü, decay, enrichment, ≥10/≥50 kapıları? | `docs/vision/rosso-social-media.md` |
-| Hangi platform ne veri verir, recap mümkün mü? | `docs/reports/platform-veri-haritasi.md` |
+| Hangi platform ne veri verir, recap mümkün mü? | `docs/research/platform-veri-haritasi.md` |
 | Yeni tablo migration, API endpoint, stack? | `docs/vision/rosso-technical.md` |
-| Renk gradyanları (genre→palette)? | `docs/design/colour-palettes.md` |
+| Renk gradyanları (genre→palette)? | `docs/design/tokens/colour-palettes.md` |
 
 ---
 

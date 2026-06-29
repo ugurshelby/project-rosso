@@ -1,6 +1,6 @@
 # Platform Image System — Mimari Plan
 **Tarih:** 2026-06-29  
-**Referans:** docs/platform-dev-docs/platforms-image-system.md
+**Referans:** `docs/research/platform-images-research.md`
 
 ---
 

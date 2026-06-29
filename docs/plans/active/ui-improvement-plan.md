@@ -15,9 +15,9 @@ Bu planın tüm adımlarında geçerli olan üç temel kaynak:
 
 | Kaynak | Ne için |
 |---|---|
-| `docs/design.md` | Token, renk, layout, motion — nihai otorite |
-| `docs/design/Rosso-tasarım-ilkeleri-araştırması.md` | 60-30-10, APCA, Bento, Tipografi derinlemesine araştırma |
-| `docs/platform-dev-docs/platforms-image-system.md` | Kapak görseli çekme kuralları (Spotify/Apple/YT) |
+| `docs/design/rosso-design-system.md` | Token, renk, layout, motion — Rosso özgü otorite |
+| `docs/design/research/tasarim-ilkeleri-research.md` | 60-30-10, APCA, Bento, Tipografi derinlemesine araştırma |
+| `docs/research/platform-images-research.md` | Kapak görseli çekme kuralları (Spotify/Apple/YT) |
 
 ### Temel palet (default/dark tema)
 | Token | Değer | Rol |
@@ -172,7 +172,7 @@ Reorganizasyon sonrası FAZ UI-E ile birlikte yapılacak.
 ## FAZ UI-D — Bekleyen FAZ UI-1 Görevleri (Asıl Plandan Taşınan)
 
 > Bu görevler asıl plandaki FAZ UI-1'den buraya taşındı.
-> Asıl planda FAZ UI-1 → "UI-PLAN'a taşındı, bkz. `docs/plans/rosso-ui-improvement-plan.md`"
+> Asıl planda FAZ UI-1 → "UI-PLAN'a taşındı, bkz. `docs/plans/active/ui-improvement-plan.md`"
 
 ### Görev D.1 — Navigasyon yeniden yapılanması (🤖 AGENT)
 *(asıl plan: UI-1.1)*
@@ -257,8 +257,8 @@ Hedefler: **performance ≥ 90 · a11y ≥ 95 · best-practices ≥ 90**
 ### Görev E.4 — Plan kapanışı
 
 - [ ] `logs/` güncel
-- [ ] `docs/plans/rosso-production-continuous-plan.md` FAZ UI-1 "UI-PLAN'a taşındı" güncellendi
-- [ ] Bu dosya `docs/plans/implemented/rosso-ui-improvement-plan.md`'ye taşındı
+- [ ] `docs/plans/active/rosso-production-continuous-plan.md` FAZ UI-1 "UI-PLAN'a taşındı" güncellendi
+- [ ] Bu dosya `docs/plans/implemented/ui-improvement-plan.md`'ye taşındı
 
 ---
 

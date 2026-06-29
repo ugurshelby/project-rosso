@@ -22,7 +22,7 @@
 | **FAZ D**                          | `feature/phase-5` → `master` merge                                                                                                                                                                                                                  | —                     |
 | **FAZ G.1–G.5**                    | Stale job guard, idempotency, heartbeat, spotify_lookup.py, exponential backoff, yapılandırılmış logging, startup health-check                                                                                                                      | `8a126f4`, `91da081`  |
 | **FAZ G.7**                        | Export UI kalıcılığı, dönem tarihleri, geçmiş listesi                                                                                                                                                                                               | `54a1ab6`             |
-| **FAZ H–K (UI Yükseltme)**         | Token/renk/tipografi denetimi, card/button/nav etkileşimi, skeleton shimmer, bento grid, asimetrik layout, spring motion, Lighthouse a11y ≥ 94, Best Practices 100. Alt-plan: `docs/plans/rosso-ui-improvement-plan.md` — FAZ UI-A, UI-C tamamlandı | `7c86f1b`, `b1124aa`  |
+| **FAZ H–K (UI Yükseltme)**         | Token/renk/tipografi denetimi, card/button/nav etkileşimi, skeleton shimmer, bento grid, asimetrik layout, spring motion, Lighthouse a11y ≥ 94, Best Practices 100. Alt-plan: `docs/plans/active/ui-improvement-plan.md` — FAZ UI-A, UI-C tamamlandı | `7c86f1b`, `b1124aa`  |
 | **Profil Sayfası Yeniden Tasarım** | 2-sütun layout, ProfileHeader, genre gradient hero (`GENRE_GRADIENTS` 18 genre), double-bezel avatar, time-of-day ikon, sphere tamamen kaldırıldı                                                                                                   | `9f8b7cc`, pending    |
 | **Genre Enrichment**               | `deezer_enrichment.py` — Deezer→MusicBrainz→Last.fm 3 katman, ~90 GENRE_MAP                                                                                                                                                                         | `13e129b`             |
 | **Smart Dedup + Unique Index**     | Tarih aralığı bazlı dedup, fingerprint pagination, `(user_id, played_at, spotify_track_uri)` unique index                                                                                                                                           | `ba91ec4`, `200bbe6`  |
@@ -52,7 +52,7 @@
 - Frontend lint: 10 error → 0 error (StatBar, RecapSlideWrapper, spotify-export, connections, palette)
 
 ### FAZ IMG — Platform Image Sistemi (📋 PLANLI)
-Plan: `docs/specs/2026-06-29-platform-image-system.md`
+Plan: `docs/specs/platform-images-spec.md`
 - Öncelik 1: `next.config.ts` domain whitelist (Spotify/Apple/YT CDN domainleri)
 - Öncelik 2: `CoverArt` bileşeni (`components/media/CoverArt.tsx`)
 - Öncelik 3: Track listelerinde `album.images[2]` kullanımı
@@ -74,7 +74,7 @@ Alt-plan yok; kısa görevler — burada takip edilir.
 
 ### FAZ UI-B/D — Recap & Bekleyen UI Görevleri (🤖 AGENT) not: henüz recap ve musical journey oluşturmak için tam hazır değiliz ui ve tasarım kısmı için manuel bir araştırma ve referans toplama işlemi yapılacak. 
 
-Detay: `docs/plans/rosso-ui-improvement-plan.md`
+Detay: `docs/plans/active/ui-improvement-plan.md`
 
 - UI-B: Recap şarkı/sanatçı toggle, kapak görseli, top albüm RPC
 - UI-D: Navbar güncellemesi, dashboard istatistikler, profil fotoğrafı, playlist sayfası, Taşı sayfası
@@ -97,12 +97,12 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 ### FAZ G (devam) — Worker Sağlamlaştırma not: 27 haziran günü railvay logları ve DB incelemesi yapılarak durum tespiti ile başlanacak. 
 
 - **G.2 Adım 5:** Enrichment backfill tamamlanınca ISRC/genre coverage doğrulaması
-- **G.6:** `docs/worker-system.md` güncelleme (G.1–G.5 çözümler, yeni pipeline notları)
+- **G.6:** `docs/engineering/export-system.md` güncelleme (G.1–G.5 çözümler, yeni pipeline notları)
 - [x] **G.7 — Enrichment Pipeline Refaktörü (5 katman, 2026-06-29):** İçerik-tabanlı ZIP
   tespiti (güven skoru), cursor/checkpoint'li ISRC backfill (migration 0025
   `enrichment_checkpoints` GLOBAL), bağımsız genre pipeline (ayrı `enrich_genres` mesajı),
   recovery idempotency (`recovery_queued_at`), kota tespiti düzeltmesi (açık `quota_hit`).
-  Tasarım: `docs/specs/2026-06-28-enrichment-pipeline-refactor-design.md`. Worker 200 test
+  Tasarım: `docs/specs/enrichment-pipeline-design.md`. Worker 200 test
   geçiyor. **Açık:** Migration prod'a push Efendim onayı bekliyor (Docker yok, lokal reset
   yapılamadı).
 
@@ -112,7 +112,7 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 
 ### FAZ EXPORT-V2 — Account Data + Technical Log Worker Genişletmesi (🤖 AGENT)
 
-Detay: `docs/export-system.md` → "Genişletilmiş Export Mimarisi" bölümü
+Detay: `docs/engineering/export-system.md` → "Genişletilmiş Export Mimarisi" bölümü
 Veri analizi: `docs/specs/spotify-data-spec.md`
 Özellik kilitleri: `docs/specs/data-feature-relations-spec.md`
 
@@ -214,19 +214,20 @@ P10: Türk veri-koruma avukatı (KVKK/GDPR), veri indirme ucu, granular rıza UI
 
 | Dosya                                               | İçerik                                       |
 | --------------------------------------------------- | -------------------------------------------- |
-| `docs/design.md`                                    | Frontend & tasarım TEK otorite               |
-| `docs/design/colour-palettes.md`                    | Tüm app + genre palet token'ları (güncel)    |
+| `docs/design.md`                                    | Tasarım giriş — `design/` haritası           |
+| `docs/design/rosso-design-system.md`                | Rosso özgü token, Bento, motion              |
+| `docs/design/tokens/colour-palettes.md`             | Tüm app + genre palet token'ları (güncel)    |
 | `docs/vision/rosso-identity.md`                     | Ürün kimliği, ilkeler, marka tonu            |
 | `docs/vision/rosso-technical.md`                    | Stack, mimari, API yüzeyi, veri modeli       |
 | `docs/vision/rosso-social-media.md`                 | Sosyal platform mimari kararları (Modül 1–4) |
 | `docs/vision/rosso-recap-module.md`                 | Recap & Musical Journey modül kararları      |
-| `docs/plans/rosso-ui-improvement-plan.md`           | UI iyileştirme alt-planı (FAZ UI-A–E)        |
+| `docs/plans/active/ui-improvement-plan.md`          | UI iyileştirme alt-planı (FAZ UI-A–E)        |
 | `docs/design/playlist-tasi-feature.md`              | Playlist/Taşı özellik detayları              |
-| `docs/platform-dev-docs/database-schema.md`         | DB şema dokümantasyonu                       |
-| `docs/platform-dev-docs/spotify-critical-points.md` | Spotify Dev Mode kısıtları                   |
+| `docs/platform-dev-docs/shared/database-schema.md`  | DB şema dokümantasyonu                       |
+| `docs/platform-dev-docs/spotify/critical-points.md`  | Spotify Dev Mode kısıtları                   |
 | `docs/specs/spotify-data-spec.md`                   | Spotify ZIP tipleri, seçilen dosyalar, API, DB yapısı |
 | `docs/specs/data-feature-relations-spec.md`         | 3 aşamalı veri yolculuğu + özellik kilidi tabloları |
 | `docs/specs/2026-06-28-spotify-export-veri-rehberi.md` | Tam ZIP içerik analizi ve dosya damgaları |
-| `docs/export-system.md`                             | Worker mimarisi, 3 ZIP tipi, pipeline detayı |
+| `docs/engineering/export-system.md`                 | Worker mimarisi, 3 ZIP tipi, pipeline detayı |
 
 

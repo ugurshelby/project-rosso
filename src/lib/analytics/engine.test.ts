@@ -2,32 +2,34 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ---------------------------------------------------------------------------
 // Mock Supabase server client
+//
+// Yeni şema (2026-06-30): engine top-tracks/artists/summary/hourly/platform için
+// RPC kullanır (server-side aggregate). getWeekdayPattern / getMostSkippedTracks
+// hâlâ play_events'i doğrudan sorgular (tracks JOIN'li). Bu yüzden hem .rpc() hem
+// .from() mock'lanır.
 // ---------------------------------------------------------------------------
 
 type MockRow = Record<string, unknown>
 
-// Each test configures mockSelectData / mockSelectError before calling the fn.
-let mockSelectData: MockRow[] | null = null
-let mockSelectError: { message: string } | null = null
+let mockFromData: MockRow[] | null = null
+let mockFromError: { message: string } | null = null
+let mockRpcData: MockRow[] | null = null
+let mockRpcError: { message: string } | null = null
 
-// Recorded filter calls for spy tests
 let recordedEqCalls: Array<[unknown, unknown]> = []
-let recordedGteCalls: Array<{ col: unknown; val: unknown }> = []
+let recordedRpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = []
 
-// Fluent builder stub — every chained call returns `this`, terminal call is `await`.
-// eq/gte accept rest args so spy variants can record without signature mismatch.
-function makeMockQueryBuilder(data: MockRow[] | null, error: { message: string } | null) {
+function makeFromBuilder(data: MockRow[] | null, error: { message: string } | null) {
   const builder = {
     select: (..._args: unknown[]) => builder,
     eq: (...args: unknown[]) => {
       recordedEqCalls.push([args[0], args[1]])
       return builder
     },
-    gte: (...args: unknown[]) => {
-      recordedGteCalls.push({ col: args[0], val: args[1] })
-      return builder
-    },
+    neq: (..._args: unknown[]) => builder,
+    gte: (..._args: unknown[]) => builder,
     lte: (..._args: unknown[]) => builder,
+    not: (..._args: unknown[]) => builder,
     then: (
       resolve: (v: { data: MockRow[] | null; error: { message: string } | null }) => unknown
     ) => Promise.resolve(resolve({ data, error })),
@@ -35,17 +37,18 @@ function makeMockQueryBuilder(data: MockRow[] | null, error: { message: string }
   return builder
 }
 
-const fromMock = vi.fn(() => makeMockQueryBuilder(mockSelectData, mockSelectError))
+const fromMock = vi.fn(() => makeFromBuilder(mockFromData, mockFromError))
+const rpcMock = vi.fn((fn: string, args: Record<string, unknown>) => {
+  recordedRpcCalls.push({ fn, args })
+  return Promise.resolve({ data: mockRpcData, error: mockRpcError })
+})
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     from: fromMock,
+    rpc: rpcMock,
   })),
 }))
-
-// ---------------------------------------------------------------------------
-// Import after mock is set up
-// ---------------------------------------------------------------------------
 
 import {
   getTopTracks,
@@ -56,35 +59,21 @@ import {
   getTopArtists,
   getObsessionTracks,
   getDateRange,
-  type Period,
 } from './engine'
 
 beforeEach(() => {
-  mockSelectData = null
-  mockSelectError = null
+  mockFromData = null
+  mockFromError = null
+  mockRpcData = null
+  mockRpcError = null
   recordedEqCalls = []
-  recordedGteCalls = []
-  fromMock.mockImplementation(() =>
-    makeMockQueryBuilder(mockSelectData, mockSelectError)
-  )
+  recordedRpcCalls = []
+  fromMock.mockImplementation(() => makeFromBuilder(mockFromData, mockFromError))
+  rpcMock.mockImplementation((fn: string, args: Record<string, unknown>) => {
+    recordedRpcCalls.push({ fn, args })
+    return Promise.resolve({ data: mockRpcData, error: mockRpcError })
+  })
 })
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function makePlayEvent(overrides: Partial<MockRow> = {}): MockRow {
-  return {
-    track_id: 'track-1',
-    raw_track_name: 'Song A',
-    raw_artist_name: 'Artist X',
-    ms_played: 200_000,
-    skipped: false,
-    played_at: '2024-03-15T14:30:00Z',
-    source: 'spotify',
-    ...overrides,
-  }
-}
 
 // ---------------------------------------------------------------------------
 // getDateRange
@@ -92,8 +81,7 @@ function makePlayEvent(overrides: Partial<MockRow> = {}): MockRow {
 
 describe('getDateRange', () => {
   it('alltime returns null from', () => {
-    const range = getDateRange('alltime')
-    expect(range.from).toBeNull()
+    expect(getDateRange('alltime').from).toBeNull()
   })
 
   it('week returns from ~7 days ago', () => {
@@ -104,258 +92,43 @@ describe('getDateRange', () => {
 })
 
 // ---------------------------------------------------------------------------
-// getTopTracks
+// getTopTracks — RPC `title`/`artist_name` → UI `raw_track_name`/`raw_artist_name`
 // ---------------------------------------------------------------------------
 
 describe('getTopTracks', () => {
-  it('returns correct shape with mock data', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'Artist X' }),
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'Artist X' }),
-      makePlayEvent({ raw_track_name: 'Song B', raw_artist_name: 'Artist Y' }),
+  it('maps RPC title/artist_name to raw_track_name/raw_artist_name', async () => {
+    mockRpcData = [
+      { track_id: 't1', title: 'Song A', artist_name: 'Artist X', play_count: 2, total_ms: 400000, skip_count: 0 },
+      { track_id: 't2', title: 'Song B', artist_name: 'Artist Y', play_count: 1, total_ms: 200000, skip_count: 0 },
     ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
 
     const result = await getTopTracks('user-1', 'month', 5)
 
     expect(result).toHaveLength(2)
     expect(result[0].raw_track_name).toBe('Song A')
+    expect(result[0].raw_artist_name).toBe('Artist X')
     expect(result[0].play_count).toBe(2)
     expect(result[1].raw_track_name).toBe('Song B')
-    expect(result[1].play_count).toBe(1)
-    // Shape check
-    expect(result[0]).toMatchObject({
-      track_id: expect.anything(),
-      raw_track_name: expect.any(String),
-      raw_artist_name: expect.any(String),
-      play_count: expect.any(Number),
-      total_ms: expect.any(Number),
-      skip_count: expect.any(Number),
-    })
+    // RPC çağrıldı mı?
+    expect(recordedRpcCalls[0].fn).toBe('recap_top_tracks')
   })
 
-  it('returns empty array on DB error (graceful degradation)', async () => {
-    mockSelectError = { message: 'DB boom' }
-    fromMock.mockImplementation(() => makeMockQueryBuilder(null, mockSelectError))
-
+  it('returns empty array on RPC error (graceful degradation)', async () => {
+    mockRpcError = { message: 'DB boom' }
     const result = await getTopTracks('user-1', 'week', 5)
     expect(result).toEqual([])
   })
 
-  it('skip_count counts skipped events correctly', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'Artist X', skipped: true }),
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'Artist X', skipped: false }),
-    ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getTopTracks('user-1', 'month', 5)
-    expect(result[0].skip_count).toBe(1)
-    expect(result[0].play_count).toBe(2)
+  it('passes limit to RPC', async () => {
+    mockRpcData = []
+    await getTopTracks('user-1', 'month', 3)
+    expect(recordedRpcCalls[0].args.p_limit).toBe(3)
   })
 
-  it('applies limit correctly', async () => {
-    mockSelectData = Array.from({ length: 10 }, (_, i) =>
-      makePlayEvent({ raw_track_name: `Song ${i}`, raw_artist_name: 'Artist' })
-    )
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getTopTracks('user-1', 'month', 3)
-    expect(result.length).toBeLessThanOrEqual(3)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// getTotalListeningTime
-// ---------------------------------------------------------------------------
-
-describe('getTotalListeningTime', () => {
-  it('returns zero values when no data (not throws)', async () => {
-    mockSelectData = []
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getTotalListeningTime('user-1', 'month')
-    expect(result).toEqual({
-      total_ms: 0,
-      total_tracks: 0,
-      total_artists: 0,
-      total_playlists: 0,
-    })
-  })
-
-  it('returns zero values on DB error', async () => {
-    mockSelectError = { message: 'error' }
-    fromMock.mockImplementation(() => makeMockQueryBuilder(null, mockSelectError))
-
-    const result = await getTotalListeningTime('user-1', 'month')
-    expect(result.total_ms).toBe(0)
-    expect(result.total_tracks).toBe(0)
-  })
-
-  it('sums ms_played and counts distinct tracks', async () => {
-    mockSelectData = [
-      makePlayEvent({ track_id: 'track-1', raw_artist_name: 'Artist X', ms_played: 100_000 }),
-      makePlayEvent({ track_id: 'track-1', raw_artist_name: 'Artist X', ms_played: 200_000 }),
-      makePlayEvent({ track_id: 'track-2', raw_artist_name: 'Artist Y', ms_played: 150_000 }),
-    ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getTotalListeningTime('user-1', 'alltime')
-    expect(result.total_ms).toBe(450_000)
-    expect(result.total_tracks).toBe(2) // distinct track_ids
-    expect(result.total_artists).toBe(2)
-  })
-})
-
-// ---------------------------------------------------------------------------
-// getHourlyPattern — always 24 entries
-// ---------------------------------------------------------------------------
-
-describe('getHourlyPattern', () => {
-  it('always returns exactly 24 entries', async () => {
-    mockSelectData = [
-      makePlayEvent({ played_at: '2024-03-15T14:30:00Z' }),
-      makePlayEvent({ played_at: '2024-03-15T14:45:00Z' }),
-    ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getHourlyPattern('user-1', 'month')
-    expect(result).toHaveLength(24)
-  })
-
-  it('fills missing hours with 0', async () => {
-    // Only one event at hour 14
-    mockSelectData = [makePlayEvent({ played_at: '2024-03-15T14:30:00Z' })]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getHourlyPattern('user-1', 'month')
-    expect(result).toHaveLength(24)
-
-    const hour0 = result.find((r) => r.hour === 0)
-    expect(hour0?.play_count).toBe(0)
-    expect(hour0?.total_ms).toBe(0)
-
-    const hour14 = result.find((r) => r.hour === 14)
-    expect(hour14?.play_count).toBe(1)
-  })
-
-  it('returns 24 empty entries on DB error', async () => {
-    mockSelectError = { message: 'DB error' }
-    fromMock.mockImplementation(() => makeMockQueryBuilder(null, mockSelectError))
-
-    const result = await getHourlyPattern('user-1', 'week')
-    expect(result).toHaveLength(24)
-    expect(result.every((r) => r.play_count === 0)).toBe(true)
-  })
-
-  it('hours are ordered 0-23', async () => {
-    mockSelectData = []
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getHourlyPattern('user-1', 'month')
-    result.forEach((r, i) => expect(r.hour).toBe(i))
-  })
-})
-
-// ---------------------------------------------------------------------------
-// getPlatformBreakdown
-// ---------------------------------------------------------------------------
-
-describe('getPlatformBreakdown', () => {
-  it('computes percentages correctly (sum to 100)', async () => {
-    mockSelectData = [
-      makePlayEvent({ source: 'spotify' }),
-      makePlayEvent({ source: 'spotify' }),
-      makePlayEvent({ source: 'spotify' }),
-      makePlayEvent({ source: 'youtube' }),
-    ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getPlatformBreakdown('user-1', 'month')
-
-    const spotifyEntry = result.find((r) => r.source === 'spotify')
-    const youtubeEntry = result.find((r) => r.source === 'youtube')
-
-    expect(spotifyEntry?.play_count).toBe(3)
-    expect(spotifyEntry?.percentage).toBe(75)
-    expect(youtubeEntry?.play_count).toBe(1)
-    expect(youtubeEntry?.percentage).toBe(25)
-
-    const totalPct = result.reduce((sum, r) => sum + r.percentage, 0)
-    expect(totalPct).toBeCloseTo(100, 0)
-  })
-
-  it('returns empty array when no data', async () => {
-    mockSelectData = []
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getPlatformBreakdown('user-1', 'month')
-    expect(result).toEqual([])
-  })
-
-  it('returns empty array on DB error', async () => {
-    mockSelectError = { message: 'error' }
-    fromMock.mockImplementation(() => makeMockQueryBuilder(null, mockSelectError))
-
-    const result = await getPlatformBreakdown('user-1', 'week')
-    expect(result).toEqual([])
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Incognito filter — the query must filter out incognito events
-// recordedEqCalls is populated by the shared makeMockQueryBuilder eq handler.
-// ---------------------------------------------------------------------------
-
-describe('incognito filter', () => {
-  it('getTopTracks applies incognito_mode=false filter', async () => {
-    mockSelectData = []
-
-    await getTopTracks('user-1', 'month', 5)
-
-    const incognitoFilter = recordedEqCalls.find(
-      ([col, val]) => col === 'incognito_mode' && val === false
-    )
-    expect(incognitoFilter).toBeDefined()
-  })
-
-  it('content_type=music filter is applied', async () => {
-    mockSelectData = []
-
-    await getTotalListeningTime('user-1', 'week')
-
-    const musicFilter = recordedEqCalls.find(
-      ([col, val]) => col === 'content_type' && val === 'music'
-    )
-    expect(musicFilter).toBeDefined()
-  })
-})
-
-// ---------------------------------------------------------------------------
-// getMostSkippedTracks
-// ---------------------------------------------------------------------------
-
-describe('getMostSkippedTracks', () => {
-  it('returns tracks ordered by skip_count', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'A', skipped: true }),
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'A', skipped: true }),
-      makePlayEvent({ raw_track_name: 'Song B', raw_artist_name: 'B', skipped: true }),
-    ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getMostSkippedTracks('user-1', 'month', 5)
-    // Song A has 2 skips, Song B has 1
-    expect(result[0].raw_track_name).toBe('Song A')
-    expect(result[0].skip_count).toBe(2)
-  })
-
-  it('returns empty array on error', async () => {
-    mockSelectError = { message: 'error' }
-    fromMock.mockImplementation(() => makeMockQueryBuilder(null, mockSelectError))
-
-    const result = await getMostSkippedTracks('user-1', 'week', 5)
-    expect(result).toEqual([])
+  it('alltime sends undefined p_from', async () => {
+    mockRpcData = []
+    await getTopTracks('user-1', 'alltime', 5)
+    expect(recordedRpcCalls[0].args.p_from).toBeUndefined()
   })
 })
 
@@ -364,63 +137,133 @@ describe('getMostSkippedTracks', () => {
 // ---------------------------------------------------------------------------
 
 describe('getTopArtists', () => {
-  it('groups by artist correctly', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Artist X', ms_played: 100_000 }),
-      makePlayEvent({ raw_artist_name: 'Artist X', ms_played: 200_000 }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', ms_played: 50_000 }),
+  it('maps RPC rows', async () => {
+    mockRpcData = [
+      { artist_name: 'Artist X', play_count: 2, total_ms: 300000 },
+      { artist_name: 'Artist Y', play_count: 1, total_ms: 50000 },
     ]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
     const result = await getTopArtists('user-1', 'month', 5)
     expect(result[0].artist_name).toBe('Artist X')
     expect(result[0].play_count).toBe(2)
-    expect(result[0].total_ms).toBe(300_000)
+    expect(result[0].total_ms).toBe(300000)
+    expect(recordedRpcCalls[0].fn).toBe('recap_top_artists')
   })
 })
 
 // ---------------------------------------------------------------------------
-// getObsessionTracks
+// getTotalListeningTime
 // ---------------------------------------------------------------------------
 
-describe('getObsessionTracks', () => {
-  it('only returns tracks with play_count >= 10', async () => {
-    // Create 15 events for Song A (10+) and 3 for Song B (<10)
-    const songAEvents = Array.from({ length: 15 }, () =>
-      makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'Artist A' })
-    )
-    const songBEvents = Array.from({ length: 3 }, () =>
-      makePlayEvent({ raw_track_name: 'Song B', raw_artist_name: 'Artist B' })
-    )
-    mockSelectData = [...songAEvents, ...songBEvents]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
-
-    const result = await getObsessionTracks('user-1', 'month', 5)
-    expect(result.every((t) => t.play_count >= 10)).toBe(true)
-    expect(result[0].raw_track_name).toBe('Song A')
-    expect(result[0].streak_days).toBe(0) // placeholder
+describe('getTotalListeningTime', () => {
+  it('returns zero values when RPC empty', async () => {
+    mockRpcData = []
+    const result = await getTotalListeningTime('user-1', 'month')
+    expect(result).toEqual({ total_ms: 0, total_tracks: 0, total_artists: 0, total_playlists: 0 })
   })
 
-  it('returns empty array when no tracks meet threshold', async () => {
-    mockSelectData = [makePlayEvent({ raw_track_name: 'Song A', raw_artist_name: 'A' })]
-    fromMock.mockImplementation(() => makeMockQueryBuilder(mockSelectData, null))
+  it('returns zero on RPC error', async () => {
+    mockRpcError = { message: 'error' }
+    const result = await getTotalListeningTime('user-1', 'month')
+    expect(result.total_ms).toBe(0)
+  })
 
-    const result = await getObsessionTracks('user-1', 'month', 5)
+  it('maps summary row', async () => {
+    mockRpcData = [{ total_ms: 450000, total_tracks: 2, total_artists: 2 }]
+    const result = await getTotalListeningTime('user-1', 'alltime')
+    expect(result.total_ms).toBe(450000)
+    expect(result.total_tracks).toBe(2)
+    expect(result.total_artists).toBe(2)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getHourlyPattern — RPC returns 24 rows; on error 24 empty
+// ---------------------------------------------------------------------------
+
+describe('getHourlyPattern', () => {
+  it('maps RPC rows', async () => {
+    mockRpcData = Array.from({ length: 24 }, (_, hour) => ({
+      hour, play_count: hour === 14 ? 5 : 0, total_ms: hour === 14 ? 1000 : 0,
+    }))
+    const result = await getHourlyPattern('user-1', 'month')
+    expect(result).toHaveLength(24)
+    expect(result.find((r) => r.hour === 14)?.play_count).toBe(5)
+  })
+
+  it('returns 24 empty entries on RPC error', async () => {
+    mockRpcError = { message: 'DB error' }
+    const result = await getHourlyPattern('user-1', 'week')
+    expect(result).toHaveLength(24)
+    expect(result.every((r) => r.play_count === 0)).toBe(true)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getPlatformBreakdown
+// ---------------------------------------------------------------------------
+
+describe('getPlatformBreakdown', () => {
+  it('maps RPC rows', async () => {
+    mockRpcData = [
+      { source: 'spotify', play_count: 3, percentage: 75 },
+      { source: 'youtube', play_count: 1, percentage: 25 },
+    ]
+    const result = await getPlatformBreakdown('user-1', 'month')
+    expect(result.find((r) => r.source === 'spotify')?.percentage).toBe(75)
+    expect(result.find((r) => r.source === 'youtube')?.percentage).toBe(25)
+  })
+
+  it('returns empty array on RPC error', async () => {
+    mockRpcError = { message: 'error' }
+    const result = await getPlatformBreakdown('user-1', 'week')
     expect(result).toEqual([])
   })
 })
 
 // ---------------------------------------------------------------------------
-// Period: alltime — no date range applied (gte not called)
+// getMostSkippedTracks — play_events JOIN tracks (raw_* kaldırıldı)
 // ---------------------------------------------------------------------------
 
-describe('alltime period', () => {
-  it('does not apply gte filter for alltime', async () => {
-    mockSelectData = []
+describe('getMostSkippedTracks', () => {
+  it('groups skipped events by track and orders by skip_count', async () => {
+    mockFromData = [
+      { track_id: 'a', ms_played: 6000, tracks: { title: 'Song A', artists: ['A'] } },
+      { track_id: 'a', ms_played: 6000, tracks: { title: 'Song A', artists: ['A'] } },
+      { track_id: 'b', ms_played: 6000, tracks: { title: 'Song B', artists: ['B'] } },
+    ]
+    const result = await getMostSkippedTracks('user-1', 'month', 5)
+    expect(result[0].raw_track_name).toBe('Song A')
+    expect(result[0].skip_count).toBe(2)
+  })
 
-    await getTopTracks('user-1', 'alltime', 5)
+  it('returns empty array on error', async () => {
+    mockFromError = { message: 'error' }
+    const result = await getMostSkippedTracks('user-1', 'week', 5)
+    expect(result).toEqual([])
+  })
+})
 
-    // recordedGteCalls is populated by the shared builder; should be empty for alltime
-    expect(recordedGteCalls).toHaveLength(0)
+// ---------------------------------------------------------------------------
+// getObsessionTracks — wraps getTopTracks (RPC)
+// ---------------------------------------------------------------------------
+
+describe('getObsessionTracks', () => {
+  it('only returns tracks with play_count >= 10', async () => {
+    mockRpcData = [
+      { track_id: 'a', title: 'Song A', artist_name: 'A', play_count: 15, total_ms: 1000, skip_count: 0 },
+      { track_id: 'b', title: 'Song B', artist_name: 'B', play_count: 3, total_ms: 100, skip_count: 0 },
+    ]
+    const result = await getObsessionTracks('user-1', 'month', 5)
+    expect(result.every((t) => t.play_count >= 10)).toBe(true)
+    expect(result[0].raw_track_name).toBe('Song A')
+    expect(result[0].streak_days).toBe(0)
+  })
+
+  it('returns empty array when no tracks meet threshold', async () => {
+    mockRpcData = [
+      { track_id: 'a', title: 'Song A', artist_name: 'A', play_count: 2, total_ms: 100, skip_count: 0 },
+    ]
+    const result = await getObsessionTracks('user-1', 'month', 5)
+    expect(result).toEqual([])
   })
 })

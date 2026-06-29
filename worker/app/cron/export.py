@@ -45,13 +45,17 @@ def main() -> int:
     try:
         result = run_one_export(client, settings, job)
         if result["outcome"] == "success":
-            client.table("export_jobs").update({
+            _update: dict = {
                 "status": "completed",
                 "genre_pending": True,
                 "completed_at": datetime.now(timezone.utc).isoformat(),
                 "total_events": result.get("events", 0),
                 "processed_events": result.get("events", 0),
-            }).eq("id", job_id).execute()
+            }
+            if result.get("period_start"):
+                _update["period_start"] = result["period_start"]
+                _update["period_end"] = result["period_end"]
+            client.table("export_jobs").update(_update).eq("id", job_id).execute()
             logger.info(
                 '{"run":"export","status":"done","job":"%s","tracks":%d,"events":%d,"elapsed_ms":%d}',
                 job_id, result.get("tracks", 0), result.get("events", 0), result.get("elapsed_ms", 0),

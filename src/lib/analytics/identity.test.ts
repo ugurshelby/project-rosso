@@ -10,17 +10,26 @@ let mockSelectData: MockRow[] | null = null
 let mockSelectError: { message: string } | null = null
 let mockSingleData: MockRow | null = null
 
-// Fluent builder stub
+// Fluent builder stub.
+// identity.ts sayfalama için .range(offset, end) kullanır: ilk çağrıda tüm veri
+// döner, ikinci çağrıda boş döner → döngü durur (data.length < PAGE_SIZE).
 function makeMockQueryBuilder(
   data: MockRow[] | null,
   error: { message: string } | null
 ) {
+  let rangeCallCount = 0
   const builder = {
     select: (..._args: unknown[]) => builder,
     eq: (..._args: unknown[]) => builder,
     not: (..._args: unknown[]) => builder,
     lte: (..._args: unknown[]) => builder,
     gte: (..._args: unknown[]) => builder,
+    range: (..._args: unknown[]) => {
+      // İlk sayfa: veriyi döndür; sonraki sayfalar: boş (döngü durur)
+      const pageData = rangeCallCount === 0 ? data : []
+      rangeCallCount += 1
+      return Promise.resolve({ data: pageData, error })
+    },
     maybeSingle: () =>
       Promise.resolve({ data: mockSingleData, error: null }),
     then: (
@@ -65,14 +74,27 @@ beforeEach(() => {
 // Helpers
 // ---------------------------------------------------------------------------
 
+// Yeni şema: sanatçı tracks.artists[0]'da, genre tracks.genres'te (raw_artist_name kaldırıldı).
+// Geriye dönük test ergonomisi: helper raw_artist_name'i tracks.artists'e map eder,
+// ve verilen tracks.genres ile birleştirir.
 function makePlayEvent(overrides: Partial<MockRow> = {}): MockRow {
+  const { raw_artist_name, tracks, ...rest } = overrides as {
+    raw_artist_name?: string
+    tracks?: { artists?: string[]; genres?: string[] | null } | null
+  } & MockRow
+
+  const artist = raw_artist_name ?? 'Artist X'
+  const mergedTracks = {
+    artists: tracks?.artists ?? [artist],
+    genres: tracks?.genres ?? null,
+  }
+
   return {
-    raw_artist_name: 'Artist X',
     ms_played: 200_000,
     played_at: '2024-03-15T23:30:00Z',
     track_id: 'track-1',
-    tracks: null,
-    ...overrides,
+    tracks: mergedTracks,
+    ...rest,
   }
 }
 

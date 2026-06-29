@@ -113,24 +113,26 @@ export async function getTopTracks(
 
     const { data, error } = await supabase.rpc('recap_top_tracks', {
       p_user_id: userId,
-      p_from: range.from?.toISOString() ?? null,
+      p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
       p_limit: limit,
     })
 
     if (error || !data) return []
 
+    // Yeni şema: RPC `title`/`artist_name` döndürür (eski `raw_track_name` kaldırıldı).
+    // UI sözleşmesi raw_track_name/raw_artist_name bekliyor → burada map ederiz.
     return (data as Array<{
       track_id: string | null
-      raw_track_name: string | null
-      raw_artist_name: string | null
+      title: string | null
+      artist_name: string | null
       play_count: number
       total_ms: number
       skip_count: number
     }>).map((row) => ({
       track_id: row.track_id ?? null,
-      raw_track_name: row.raw_track_name ?? null,
-      raw_artist_name: row.raw_artist_name ?? null,
+      raw_track_name: row.title ?? null,
+      raw_artist_name: row.artist_name ?? null,
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
       skip_count: Number(row.skip_count),
@@ -155,7 +157,7 @@ export async function getTopArtists(
 
     const { data, error } = await supabase.rpc('recap_top_artists', {
       p_user_id: userId,
-      p_from: range.from?.toISOString() ?? null,
+      p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
       p_limit: limit,
     })
@@ -193,7 +195,7 @@ export async function getTotalListeningTime(
 
     const { data, error } = await supabase.rpc('recap_listening_summary', {
       p_user_id: userId,
-      p_from: range.from?.toISOString() ?? null,
+      p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
     })
 
@@ -225,7 +227,7 @@ export async function getHourlyPattern(
 
     const { data, error } = await supabase.rpc('recap_hourly_pattern', {
       p_user_id: userId,
-      p_from: range.from?.toISOString() ?? null,
+      p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
     })
 
@@ -253,12 +255,12 @@ export async function getWeekdayPattern(
     const supabase = await createClient()
     const range = getDateRange(period)
 
+    // play_events yalnızca müzik (podcast'ler ayrı tabloda) → content_type filtresi yok
     let query = supabase
       .from('play_events')
       .select('played_at, ms_played')
       .eq('user_id', userId)
       .eq('incognito_mode', false)
-      .eq('content_type', 'music')
       .neq('skipped', true)
       .gte('ms_played', 5000)
       .lte('played_at', range.to.toISOString())
@@ -307,12 +309,14 @@ export async function getMostSkippedTracks(
     const supabase = await createClient()
     const range = getDateRange(period)
 
+    // Yeni şema: play_events sadece track_id tutar (raw_* kaldırıldı). İsim/sanatçı
+    // tracks tablosundan JOIN ile gelir. play_events zaten yalnızca müzik
+    // (podcast'ler podcast_events tablosunda) → content_type filtresi gerekmez.
     let query = supabase
       .from('play_events')
-      .select('track_id, raw_track_name, raw_artist_name, ms_played, skipped')
+      .select('track_id, ms_played, skipped, tracks(title, artists)')
       .eq('user_id', userId)
       .eq('incognito_mode', false)
-      .eq('content_type', 'music')
       .eq('skipped', true)
       .lte('played_at', range.to.toISOString())
 
@@ -323,6 +327,12 @@ export async function getMostSkippedTracks(
     const { data, error } = await query
 
     if (error || !data) return []
+
+    type SkippedRow = {
+      track_id: string | null
+      ms_played: number | null
+      tracks: { title: string | null; artists: string[] | null } | null
+    }
 
     const map = new Map<
       string,
@@ -336,8 +346,10 @@ export async function getMostSkippedTracks(
       }
     >()
 
-    for (const row of data) {
-      const key = `${row.raw_track_name ?? ''}|||${row.raw_artist_name ?? ''}`
+    for (const row of data as unknown as SkippedRow[]) {
+      const title = row.tracks?.title ?? null
+      const artist = row.tracks?.artists?.[0] ?? null
+      const key = row.track_id ?? `${title ?? ''}|||${artist ?? ''}`
       const existing = map.get(key)
       if (existing) {
         existing.play_count += 1
@@ -346,8 +358,8 @@ export async function getMostSkippedTracks(
       } else {
         map.set(key, {
           track_id: row.track_id ?? null,
-          raw_track_name: row.raw_track_name ?? null,
-          raw_artist_name: row.raw_artist_name ?? null,
+          raw_track_name: title,
+          raw_artist_name: artist,
           play_count: 1,
           total_ms: row.ms_played ?? 0,
           skip_count: 1,
@@ -405,30 +417,22 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
   try {
     const supabase = await createClient()
 
-    const [eventsResp, genreResp] = await Promise.all([
-      supabase
-        .from('play_events')
-        .select('raw_track_name, raw_artist_name, ms_played')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .eq('content_type', 'music'),
+    // Yeni şema: özet sayımlar IDOR-korumalı RPC ile (tracks JOIN içeride yapılır).
+    // raw_* kolonları kaldırıldığı için play_events'i doğrudan saymak yerine RPC kullanılır.
+    const [summaryResp, genreResp] = await Promise.all([
+      supabase.rpc('recap_listening_summary', {
+        p_user_id: userId,
+        p_from: undefined,
+        p_to: new Date().toISOString(),
+      }),
       supabase
         .from('tracks')
         .select('genres')
         .not('genres', 'is', null),
     ])
 
-    if (!eventsResp.data) return empty
-
-    const trackSet = new Set<string>()
-    const artistSet = new Set<string>()
-    let totalMs = 0
-
-    for (const row of eventsResp.data) {
-      if (row.raw_track_name) trackSet.add(row.raw_track_name)
-      if (row.raw_artist_name) artistSet.add(row.raw_artist_name)
-      totalMs += row.ms_played ?? 0
-    }
+    const summary = summaryResp.data?.[0]
+    if (!summary) return empty
 
     // Most common genre from tracks table
     let favoriteGenre: string | null = null
@@ -451,10 +455,10 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
     }
 
     return {
-      uniqueTracks: trackSet.size,
-      uniqueArtists: artistSet.size,
+      uniqueTracks: Number(summary.total_tracks),
+      uniqueArtists: Number(summary.total_artists),
       favoriteGenre,
-      totalMinutes: Math.round(totalMs / 60000),
+      totalMinutes: Math.round(Number(summary.total_ms) / 60000),
     }
   } catch {
     return empty
@@ -475,16 +479,28 @@ export interface RecentPlay {
 export async function getRecentActivity(userId: string, limit = 3): Promise<RecentPlay[]> {
   try {
     const supabase = await createClient()
+    // Yeni şema: isim/sanatçı tracks JOIN'inden gelir (raw_* kaldırıldı).
     const { data, error } = await supabase
       .from('play_events')
-      .select('raw_track_name, raw_artist_name, played_at, source')
+      .select('played_at, source, tracks(title, artists)')
       .eq('user_id', userId)
-      .eq('content_type', 'music')
       .order('played_at', { ascending: false })
       .limit(limit)
 
     if (error || !data) return []
-    return data
+
+    type RecentRow = {
+      played_at: string
+      source: string | null
+      tracks: { title: string | null; artists: string[] | null } | null
+    }
+
+    return (data as unknown as RecentRow[]).map((row) => ({
+      raw_track_name: row.tracks?.title ?? null,
+      raw_artist_name: row.tracks?.artists?.[0] ?? null,
+      played_at: row.played_at,
+      source: row.source,
+    }))
   } catch {
     return []
   }
@@ -504,7 +520,7 @@ export async function getPlatformBreakdown(
 
     const { data, error } = await supabase.rpc('recap_platform_breakdown', {
       p_user_id: userId,
-      p_from: range.from?.toISOString() ?? null,
+      p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
     })
 

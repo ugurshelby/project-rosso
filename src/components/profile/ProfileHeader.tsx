@@ -1,6 +1,7 @@
 'use client'
 
-import { Share2, UserPlus, MessageSquare, Check, Moon, Sun, Sunrise, Clock } from 'lucide-react'
+import { Share2, UserPlus, MessageSquare, Check, Moon, Sun, Sunrise, Clock, Settings } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import styles from './ProfileHeader.module.css'
 
@@ -262,6 +263,15 @@ export function ProfileHeader({
     >
       {/* Noise texture overlay — sadece bu kart, fixed değil */}
       <div className={styles.noise} aria-hidden />
+
+      {/* ── Mobil Ayarlar ikonu (sadece mobilde görünür) ── */}
+      <Link
+        href="/settings"
+        className={styles.settingsBtn}
+        aria-label="Ayarlar sayfasına git"
+      >
+        <Settings size={16} strokeWidth={1.75} aria-hidden />
+      </Link>
 
       {/* ── Üst alan: avatar + isim + tag'ler ── */}
       <div className={styles.top}>

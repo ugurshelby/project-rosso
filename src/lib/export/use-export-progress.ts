@@ -8,6 +8,7 @@ export type ExportJobState = Pick<
   ExportJob,
   | 'id'
   | 'status'
+  | 'genre_pending'
   | 'total_events'
   | 'processed_events'
   | 'matched_events'
@@ -23,7 +24,7 @@ export type ExportJobState = Pick<
 >
 
 const SELECT_FIELDS =
-  'id, status, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end'
+  'id, status, genre_pending, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end'
 
 const POLL_INTERVAL_MS = 3000  // Realtime fallback — her 3s DB'den çek
 

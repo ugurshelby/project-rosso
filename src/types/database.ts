@@ -132,6 +132,7 @@ export type Database = {
           file_name: string | null
           file_path: string | null
           file_size: number | null
+          genre_pending: boolean
           id: string
           matched_events: number | null
           period_end: string | null
@@ -153,6 +154,7 @@ export type Database = {
           file_name?: string | null
           file_path?: string | null
           file_size?: number | null
+          genre_pending?: boolean
           id?: string
           matched_events?: number | null
           period_end?: string | null
@@ -174,6 +176,7 @@ export type Database = {
           file_name?: string | null
           file_path?: string | null
           file_size?: number | null
+          genre_pending?: boolean
           id?: string
           matched_events?: number | null
           period_end?: string | null

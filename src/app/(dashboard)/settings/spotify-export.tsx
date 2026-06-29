@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect, useCallback } from 'react'
-import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCircle, Trash2, CalendarRange } from 'lucide-react'
+import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCircle, Trash2, CalendarRange, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MatrixLoader } from '@/components/export/matrix-loader'
 import { useExportProgress } from '@/lib/export/use-export-progress'
@@ -288,6 +288,18 @@ function CompletedView({
           </div>
         )}
 
+        {/* Genre arka planda zenginleşiyor — kullanıcı recap'i şimdi görebilir */}
+        {job.genre_pending && (
+          <div
+            className={styles.periodBadge}
+            role="status"
+            style={{ gap: 8 }}
+          >
+            <Sparkles size={13} aria-hidden />
+            <span>Hazır! Tür bilgileri arka planda zenginleşiyor.</span>
+          </div>
+        )}
+
         <div className={styles.summaryGrid}>
           <div className={styles.summaryGridItem}>
             <div className={styles.summaryTitle}>İşlenen</div>
@@ -381,7 +393,7 @@ export function SpotifyExport() {
       const supabase = createClient()
       const { data } = await supabase
         .from('export_jobs')
-        .select('id, status, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end')
+        .select('id, status, genre_pending, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end')
         .order('created_at', { ascending: false })
         .limit(20)
 

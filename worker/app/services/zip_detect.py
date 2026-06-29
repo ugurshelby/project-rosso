@@ -113,9 +113,11 @@ def _looks_like_techlog_item(name: str, obj: dict[str, Any]) -> bool:
     if name in ("AddedToCollection.json", "RemovedFromCollection.json"):
         return len(_TECHLOG_ITEM_KEYS & obj.keys()) >= _TECHLOG_MIN_KEYS
     if name == "CarDetectionEvent.json":
-        return bool({"timestamp", "connected", "deviceType", "ts"} & obj.keys())
+        # "deviceType" opsiyonel — "connected" tek başına yeterli
+        return bool({"timestamp", "connected", "ts"} & obj.keys())
     if name == "DaylistGenerated.json":
-        return bool({"timestamp", "daylistName", "ts"} & obj.keys())
+        # Spotify gerçek format: daylistTitle + timeOfDay (parser'daki alanlarla tutarlı)
+        return bool({"daylistTitle", "timeOfDay", "timestamp", "daylistName", "ts"} & obj.keys())
     return False
 
 

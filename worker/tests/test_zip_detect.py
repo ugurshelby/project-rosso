@@ -91,6 +91,23 @@ def test_empty_zip_is_unknown():
     assert detect_zip_type(zf) == "unknown"
 
 
+def test_technical_log_detected_when_top_level_object():
+    # Spotify bazı versiyonlarda DaylistGenerated ve CarDetectionEvent'i
+    # top-level obje ({...}) olarak gönderiyor — dizi değil.
+    # Bu durumda skor 2'de (isim sinyali) kalıp 'unknown' dönüyordu — regresyon.
+    zf = _zip({
+        "DaylistGenerated.json": {"daylistTitle": "morning chill", "timeOfDay": "morning"},
+    })
+    assert detect_zip_type(zf) == "technical_log"
+
+
+def test_technical_log_detected_car_detection_top_level_object():
+    zf = _zip({
+        "CarDetectionEvent.json": {"timestamp": "2026-01-01T08:00:00Z", "connected": True},
+    })
+    assert detect_zip_type(zf) == "technical_log"
+
+
 # ── Geriye uyumlu isim-tabanlı yardımcı ──
 def test_namelist_helper_streaming():
     assert detect_zip_type_from_namelist(["StreamingHistory_music_0.json"]) == "streaming_history"

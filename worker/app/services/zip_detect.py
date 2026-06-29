@@ -32,8 +32,15 @@ _ACCOUNT_NAMES = frozenset({
     "Playlist1.json", "YourSoundCapsule.json",
 })
 _TECHLOG_NAMES = frozenset({
-    "AddedToCollection.json", "DaylistGenerated.json",
-    "CarDetectionEvent.json", "RemovedFromCollection.json",
+    "AddedToCollection.json",
+    "RemovedFromCollection.json",
+    "AddedToPlaylist.json",
+    "AddToPlaylist.json",
+    "PlaylistCreated.json",
+    "DaylistGenerated.json",
+    "OnRepeatContents.json",
+    "CarDetectionEvent.json",
+    "HomeSectionResponse.json",
 })
 
 # Karar eşiği: bir tip için toplam skor bu değere ulaşırsa doğrulanmış sayılır.
@@ -113,11 +120,18 @@ def _looks_like_techlog_item(name: str, obj: dict[str, Any]) -> bool:
     if name in ("AddedToCollection.json", "RemovedFromCollection.json"):
         return len(_TECHLOG_ITEM_KEYS & obj.keys()) >= _TECHLOG_MIN_KEYS
     if name == "CarDetectionEvent.json":
-        # "deviceType" opsiyonel — "connected" tek başına yeterli
         return bool({"timestamp", "connected", "ts"} & obj.keys())
     if name == "DaylistGenerated.json":
-        # Spotify gerçek format: daylistTitle + timeOfDay (parser'daki alanlarla tutarlı)
-        return bool({"daylistTitle", "timeOfDay", "timestamp", "daylistName", "ts"} & obj.keys())
+        return bool({"daylistTitle", "timeOfDay", "timestamp", "daylistName", "title", "ts"} & obj.keys())
+    if name in ("AddedToPlaylist.json", "AddToPlaylist.json"):
+        return bool({"trackUri", "playlistUri", "addedAt", "track_uri", "playlist_uri", "added_at", "timestamp"} & obj.keys())
+    if name == "PlaylistCreated.json":
+        return bool({"playlistUri", "playlist_uri", "name", "createdAt", "created_at", "timestamp"} & obj.keys())
+    if name == "OnRepeatContents.json":
+        # top-level dizi veya obje olabilir — herhangi bir anahtar varlığı yeterli
+        return bool(obj)
+    if name == "HomeSectionResponse.json":
+        return bool({"sectionTitle", "sectionId", "title"} & obj.keys())
     return False
 
 
@@ -153,9 +167,15 @@ def _score_types(zf: zipfile.ZipFile) -> dict[str, int]:
             if top and _account_evidence(base, top):
                 scores["account_data"] += 3
 
-        # techlog kanıtı (top-level dizi, ilk öğe)
+        # techlog kanıtı: önce dizi formatı dene, olmadı top-level obje dene.
+        # Spotify farklı versiyonlarda aynı dosyayı dizi veya obje olarak gönderebilir.
         if base in _TECHLOG_NAMES and scores["technical_log"] < 5:
             item = _first_streaming_item(zf, name)  # dizi → ilk öğe
+            if item is None:
+                # top-level obje formatı dene ({"items": [...]} veya düz obje)
+                top = _top_level_object(zf, name)
+                if isinstance(top, dict):
+                    item = top  # objeyi direkt kanıt olarak kullan
             if item and _looks_like_techlog_item(base, item):
                 scores["technical_log"] += 3
 

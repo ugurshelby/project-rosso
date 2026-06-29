@@ -177,6 +177,11 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
 
     music, podcast = split_music_podcast(normalized)
 
+    # Dönem (period) metadata'sı — UI rozeti için min/max played_at
+    _played = [n["played_at"] for n in normalized if n.get("played_at")]
+    period_start = min(_played) if _played else None
+    period_end = max(_played) if _played else None
+
     # ── 1. Benzersiz track'ler için Spotify lookup (artist ID) ──────────────────
     uniq_ids: dict[str, dict[str, Any]] = {}
     for ev in music:
@@ -238,4 +243,6 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
         "podcasts": len(podcast_rows),
         "elapsed_ms": elapsed,
         "quota_hit_artist_ids": quota_hit,
+        "period_start": period_start,
+        "period_end": period_end,
     }

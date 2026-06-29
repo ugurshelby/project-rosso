@@ -40,9 +40,8 @@ export interface EraShift {
 // ---------------------------------------------------------------------------
 
 interface PlayEventWithTrack {
-  raw_artist_name: string | null
   track_id: string | null
-  tracks: { genres: string[] | null } | null
+  tracks: { artists: string[] | null; genres: string[] | null } | null
 }
 
 interface PlayEventForChrono {
@@ -50,19 +49,14 @@ interface PlayEventForChrono {
 }
 
 interface PlayEventForLoyal {
-  raw_artist_name: string | null
   ms_played: number | null
   played_at: string
+  tracks: { artists: string[] | null } | null
 }
 
 interface PlayEventForEra {
   played_at: string
-  raw_artist_name: string | null
-}
-
-interface ArtistGenreRow {
-  artist_name: string
-  genres: string[] | null
+  tracks: { artists: string[] | null; genres: string[] | null } | null
 }
 
 // ---------------------------------------------------------------------------
@@ -78,44 +72,6 @@ function chronotypeLabel(peakHour: number): string {
 
 function formatHourLabel(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
-}
-
-/**
- * Batch-fetch genres for a set of artist names from the artist_genres table.
- * Returns a Map<artistName, string[]>. One single DB query instead of N queries.
- */
-async function batchFetchArtistGenres(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  artistNames: string[]
-): Promise<Map<string, string[]>> {
-  const result = new Map<string, string[]>()
-  if (artistNames.length === 0) return result
-
-  try {
-    const { data } = await (supabase as unknown as {
-      from: (table: string) => {
-        select: (cols: string) => {
-          in: (col: string, vals: string[]) => Promise<{ data: ArtistGenreRow[] | null; error: unknown }>
-        }
-      }
-    })
-      .from('artist_genres')
-      .select('artist_name, genres')
-      .in('artist_name', artistNames)
-
-    if (data) {
-      for (const row of data) {
-        if (row.artist_name && Array.isArray(row.genres) && row.genres.length > 0) {
-          result.set(row.artist_name, row.genres)
-        }
-      }
-    }
-  } catch {
-    // artist_genres table may not exist yet — silently return empty
-  }
-
-  return result
 }
 
 // ---------------------------------------------------------------------------
@@ -138,10 +94,9 @@ export async function getGenreDistribution(
     while (true) {
       const { data: playData, error: playError } = await supabase
         .from('play_events')
-        .select('raw_artist_name, track_id, tracks(genres)')
+        .select('track_id, tracks(artists, genres)')
         .eq('user_id', userId)
         .eq('incognito_mode', false)
-        .eq('content_type', 'music')
         .not('track_id', 'is', null)
         .range(offset, offset + PAGE_SIZE - 1)
 
@@ -155,32 +110,15 @@ export async function getGenreDistribution(
 
     const rows = allRows
 
-    // Collect artists that have no track genres — batch fetch those
-    const artistsNeedingGenres = new Set<string>()
-    for (const row of rows) {
-      const hasTrackGenres =
-        Array.isArray(row.tracks?.genres) && (row.tracks?.genres?.length ?? 0) > 0
-      if (!hasTrackGenres && row.raw_artist_name) {
-        artistsNeedingGenres.add(row.raw_artist_name)
-      }
-    }
-
-    // Single batch query instead of N individual queries
-    const artistGenreMap = await batchFetchArtistGenres(supabase, Array.from(artistsNeedingGenres))
-
+    // Yeni şema: genre artık yalnızca tracks.genres'te (artist_genres tablosu kaldırıldı).
     const genreCount = new Map<string, number>()
     let hasAnyGenre = false
 
     for (const row of rows) {
-      const trackGenres: string[] =
+      const genres: string[] =
         Array.isArray(row.tracks?.genres) && (row.tracks?.genres?.length ?? 0) > 0
           ? (row.tracks!.genres as string[])
           : []
-
-      const genres =
-        trackGenres.length > 0
-          ? trackGenres
-          : (row.raw_artist_name ? (artistGenreMap.get(row.raw_artist_name) ?? []) : [])
 
       if (genres.length > 0) {
         hasAnyGenre = true
@@ -239,7 +177,6 @@ export async function getChronotype(userId: string): Promise<ChronotypeSummary> 
         .select('played_at')
         .eq('user_id', userId)
         .eq('incognito_mode', false)
-        .eq('content_type', 'music')
         .range(offset, offset + PAGE_SIZE - 1)
 
       if (error || !data) break
@@ -304,10 +241,9 @@ export async function getLoyalArtists(
     while (true) {
       const { data, error } = await supabase
         .from('play_events')
-        .select('raw_artist_name, ms_played, played_at')
+        .select('ms_played, played_at, tracks(artists)')
         .eq('user_id', userId)
         .eq('incognito_mode', false)
-        .eq('content_type', 'music')
         .range(offset, offset + PAGE_SIZE - 1)
 
       if (error || !data) break
@@ -326,7 +262,7 @@ export async function getLoyalArtists(
     >()
 
     for (const row of rows) {
-      const artistName = row.raw_artist_name ?? '(Unknown)'
+      const artistName = row.tracks?.artists?.[0] ?? '(Unknown)'
       const year = new Date(row.played_at).getUTCFullYear()
       const ms = row.ms_played ?? 0
 
@@ -389,10 +325,9 @@ export async function getEraShift(userId: string): Promise<EraShift> {
     while (true) {
       const { data, error } = await supabase
         .from('play_events')
-        .select('played_at, raw_artist_name')
+        .select('played_at, tracks(artists, genres)')
         .eq('user_id', userId)
         .eq('incognito_mode', false)
-        .eq('content_type', 'music')
         .range(offset, offset + PAGE_SIZE - 1)
 
       if (error || !data) break
@@ -406,10 +341,12 @@ export async function getEraShift(userId: string): Promise<EraShift> {
     const rows = allRows
 
     const yearArtistMap = new Map<string, Map<string, number>>()
+    // Sanatçı → en sık görülen genre (tracks.genres'ten, artist_genres kaldırıldı)
+    const artistGenreMap = new Map<string, string>()
 
     for (const row of rows) {
       const year = String(new Date(row.played_at).getUTCFullYear())
-      const artist = row.raw_artist_name ?? '(Unknown)'
+      const artist = row.tracks?.artists?.[0] ?? '(Unknown)'
 
       let artistMap = yearArtistMap.get(year)
       if (!artistMap) {
@@ -417,6 +354,11 @@ export async function getEraShift(userId: string): Promise<EraShift> {
         yearArtistMap.set(year, artistMap)
       }
       artistMap.set(artist, (artistMap.get(artist) ?? 0) + 1)
+
+      const trackGenres = row.tracks?.genres
+      if (!artistGenreMap.has(artist) && Array.isArray(trackGenres) && trackGenres.length > 0) {
+        artistGenreMap.set(artist, trackGenres[0])
+      }
     }
 
     if (yearArtistMap.size < 2) return empty
@@ -435,14 +377,10 @@ export async function getEraShift(userId: string): Promise<EraShift> {
       topArtistsByYear.push({ year: parseInt(yearStr, 10), topArtist })
     }
 
-    // Batch-fetch genres for all top artists in one query
-    const uniqueTopArtists = [...new Set(topArtistsByYear.map((r) => r.topArtist).filter(Boolean))]
-    const artistGenreMap = await batchFetchArtistGenres(supabase, uniqueTopArtists)
-
     const yearResults = topArtistsByYear.map(({ year, topArtist }) => ({
       year,
       top_artist: topArtist,
-      top_genre: artistGenreMap.get(topArtist)?.[0] ?? null,
+      top_genre: artistGenreMap.get(topArtist) ?? null,
     }))
 
     yearResults.sort((a, b) => a.year - b.year)

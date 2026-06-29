@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import type { ExportJob } from '@/types/database'
+import type { Tables } from '@/types/database'
+
+type ExportJob = Tables<'export_jobs'>
 
 export type ExportJobState = Pick<
   ExportJob,

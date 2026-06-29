@@ -6,6 +6,9 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+/** Desteklenen müzik platformları (domain tipi — generated değil). */
+export type Platform = 'spotify' | 'apple_music' | 'yt_music'
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -14,111 +17,61 @@ export type Database = {
   }
   public: {
     Tables: {
-      artist_genres: {
+      api_cooldowns: {
         Row: {
-          artist_name: string
-          fetched_at: string
-          genres: string[]
-          id: string
-          spotify_artist_id: string | null
+          blocked_until: string | null
+          hit_count: number
+          provider: string
+          reason: string | null
+          updated_at: string
         }
         Insert: {
-          artist_name: string
-          fetched_at?: string
-          genres?: string[]
-          id?: string
-          spotify_artist_id?: string | null
+          blocked_until?: string | null
+          hit_count?: number
+          provider: string
+          reason?: string | null
+          updated_at?: string
         }
         Update: {
-          artist_name?: string
-          fetched_at?: string
-          genres?: string[]
-          id?: string
-          spotify_artist_id?: string | null
+          blocked_until?: string | null
+          hit_count?: number
+          provider?: string
+          reason?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
-      auto_playlist_rules: {
+      car_sessions: {
         Row: {
-          created_at: string
-          enabled: boolean
+          connected_at: string
+          disconnected_at: string | null
+          duration_seconds: number | null
           id: string
-          last_run_at: string | null
-          name_format: string
-          rule_type: string
-          target_platforms: string[]
-          track_count: number
+          import_job_id: string | null
           user_id: string
         }
         Insert: {
-          created_at?: string
-          enabled?: boolean
+          connected_at: string
+          disconnected_at?: string | null
+          duration_seconds?: number | null
           id?: string
-          last_run_at?: string | null
-          name_format?: string
-          rule_type: string
-          target_platforms?: string[]
-          track_count?: number
+          import_job_id?: string | null
           user_id: string
         }
         Update: {
-          created_at?: string
-          enabled?: boolean
+          connected_at?: string
+          disconnected_at?: string | null
+          duration_seconds?: number | null
           id?: string
-          last_run_at?: string | null
-          name_format?: string
-          rule_type?: string
-          target_platforms?: string[]
-          track_count?: number
+          import_job_id?: string | null
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "auto_playlist_rules_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "car_sessions_import_job_id_fkey"
+            columns: ["import_job_id"]
             isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      auto_playlist_runs: {
-        Row: {
-          error_message: string | null
-          generated_playlist_id: string | null
-          id: string
-          platform: string
-          ran_at: string
-          rule_id: string
-          status: string
-          track_count: number
-        }
-        Insert: {
-          error_message?: string | null
-          generated_playlist_id?: string | null
-          id?: string
-          platform: string
-          ran_at?: string
-          rule_id: string
-          status?: string
-          track_count?: number
-        }
-        Update: {
-          error_message?: string | null
-          generated_playlist_id?: string | null
-          id?: string
-          platform?: string
-          ran_at?: string
-          rule_id?: string
-          status?: string
-          track_count?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "auto_playlist_runs_rule_id_fkey"
-            columns: ["rule_id"]
-            isOneToOne: false
-            referencedRelation: "auto_playlist_rules"
+            referencedRelation: "export_jobs"
             referencedColumns: ["id"]
           },
         ]
@@ -129,6 +82,7 @@ export type Database = {
           created_at: string | null
           error_count: number | null
           error_message: string | null
+          export_type: string | null
           file_name: string | null
           file_path: string | null
           file_size: number | null
@@ -139,6 +93,7 @@ export type Database = {
           period_start: string | null
           pipeline_step: string | null
           processed_events: number | null
+          recovery_queued_at: string | null
           skipped_events: number | null
           started_at: string | null
           status: string
@@ -151,6 +106,7 @@ export type Database = {
           created_at?: string | null
           error_count?: number | null
           error_message?: string | null
+          export_type?: string | null
           file_name?: string | null
           file_path?: string | null
           file_size?: number | null
@@ -161,6 +117,7 @@ export type Database = {
           period_start?: string | null
           pipeline_step?: string | null
           processed_events?: number | null
+          recovery_queued_at?: string | null
           skipped_events?: number | null
           started_at?: string | null
           status?: string
@@ -173,6 +130,7 @@ export type Database = {
           created_at?: string | null
           error_count?: number | null
           error_message?: string | null
+          export_type?: string | null
           file_name?: string | null
           file_path?: string | null
           file_size?: number | null
@@ -183,6 +141,7 @@ export type Database = {
           period_start?: string | null
           pipeline_step?: string | null
           processed_events?: number | null
+          recovery_queued_at?: string | null
           skipped_events?: number | null
           started_at?: string | null
           status?: string
@@ -190,12 +149,39 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
+        Relationships: []
+      }
+      liked_songs_events: {
+        Row: {
+          event_type: string
+          id: string
+          import_job_id: string | null
+          occurred_at: string
+          spotify_uri: string
+          user_id: string
+        }
+        Insert: {
+          event_type: string
+          id?: string
+          import_job_id?: string | null
+          occurred_at: string
+          spotify_uri: string
+          user_id: string
+        }
+        Update: {
+          event_type?: string
+          id?: string
+          import_job_id?: string | null
+          occurred_at?: string
+          spotify_uri?: string
+          user_id?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "export_jobs_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "liked_songs_events_import_job_id_fkey"
+            columns: ["import_job_id"]
             isOneToOne: false
-            referencedRelation: "user_profiles"
+            referencedRelation: "export_jobs"
             referencedColumns: ["id"]
           },
         ]
@@ -254,76 +240,49 @@ export type Database = {
             referencedRelation: "playlists"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "migration_jobs_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
-      pipeline_events: {
+      pipeline_runs: {
         Row: {
-          completed_at: string | null
-          counts: Json | null
           created_at: string
-          duration_ms: number | null
           error: string | null
           id: string
-          job_id: string
-          started_at: string | null
-          status: string
-          step: string
-          user_id: string
+          job_id: string | null
+          outcome: string
+          run_type: string
+          stats: Json | null
         }
         Insert: {
-          completed_at?: string | null
-          counts?: Json | null
           created_at?: string
-          duration_ms?: number | null
           error?: string | null
           id?: string
-          job_id: string
-          started_at?: string | null
-          status: string
-          step: string
-          user_id: string
+          job_id?: string | null
+          outcome: string
+          run_type: string
+          stats?: Json | null
         }
         Update: {
-          completed_at?: string | null
-          counts?: Json | null
           created_at?: string
-          duration_ms?: number | null
           error?: string | null
           id?: string
-          job_id?: string
-          started_at?: string | null
-          status?: string
-          step?: string
-          user_id?: string
+          job_id?: string | null
+          outcome?: string
+          run_type?: string
+          stats?: Json | null
         }
         Relationships: [
           {
-            foreignKeyName: "pipeline_events_job_id_fkey"
+            foreignKeyName: "pipeline_runs_job_id_fkey"
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "export_jobs"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pipeline_events_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "job_pipeline_summary"
-            referencedColumns: ["job_id"]
           },
         ]
       }
       platform_connections: {
         Row: {
           access_token: string | null
-          apple_reauth_required: boolean
           connected_at: string | null
           export_covers_from: string | null
           export_covers_until: string | null
@@ -332,17 +291,13 @@ export type Database = {
           id: string
           is_active: boolean | null
           last_synced_at: string | null
-          music_user_token: string | null
           platform: string
           refresh_token: string | null
-          storefront: string | null
-          subscription_active: boolean | null
           token_expires: string | null
           user_id: string
         }
         Insert: {
           access_token?: string | null
-          apple_reauth_required?: boolean
           connected_at?: string | null
           export_covers_from?: string | null
           export_covers_until?: string | null
@@ -351,17 +306,13 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_synced_at?: string | null
-          music_user_token?: string | null
           platform: string
           refresh_token?: string | null
-          storefront?: string | null
-          subscription_active?: boolean | null
           token_expires?: string | null
           user_id: string
         }
         Update: {
           access_token?: string | null
-          apple_reauth_required?: boolean
           connected_at?: string | null
           export_covers_from?: string | null
           export_covers_until?: string | null
@@ -370,98 +321,60 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_synced_at?: string | null
-          music_user_token?: string | null
           platform?: string
           refresh_token?: string | null
-          storefront?: string | null
-          subscription_active?: boolean | null
           token_expires?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "platform_connections_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       play_events: {
         Row: {
-          audiobook_title: string | null
-          audiobook_uri: string | null
           conn_country: string | null
-          content_type: string
-          episode_name: string | null
-          episode_show_name: string | null
           id: string
           incognito_mode: boolean | null
           ms_played: number
           offline: boolean | null
           platform: string
           played_at: string
-          raw_artist_name: string | null
-          raw_track_name: string | null
           reason_end: string | null
           reason_start: string | null
           shuffle: boolean | null
           skipped: boolean | null
           source: string
-          spotify_episode_uri: string | null
-          spotify_track_uri: string | null
-          track_id: string | null
+          track_id: string
           user_id: string
         }
         Insert: {
-          audiobook_title?: string | null
-          audiobook_uri?: string | null
           conn_country?: string | null
-          content_type?: string
-          episode_name?: string | null
-          episode_show_name?: string | null
           id?: string
           incognito_mode?: boolean | null
           ms_played: number
           offline?: boolean | null
-          platform: string
+          platform?: string
           played_at: string
-          raw_artist_name?: string | null
-          raw_track_name?: string | null
           reason_end?: string | null
           reason_start?: string | null
           shuffle?: boolean | null
           skipped?: boolean | null
-          source: string
-          spotify_episode_uri?: string | null
-          spotify_track_uri?: string | null
-          track_id?: string | null
+          source?: string
+          track_id: string
           user_id: string
         }
         Update: {
-          audiobook_title?: string | null
-          audiobook_uri?: string | null
           conn_country?: string | null
-          content_type?: string
-          episode_name?: string | null
-          episode_show_name?: string | null
           id?: string
           incognito_mode?: boolean | null
           ms_played?: number
           offline?: boolean | null
           platform?: string
           played_at?: string
-          raw_artist_name?: string | null
-          raw_track_name?: string | null
           reason_end?: string | null
           reason_start?: string | null
           shuffle?: boolean | null
           skipped?: boolean | null
           source?: string
-          spotify_episode_uri?: string | null
-          spotify_track_uri?: string | null
-          track_id?: string | null
+          track_id?: string
           user_id?: string
         }
         Relationships: [
@@ -472,11 +385,42 @@ export type Database = {
             referencedRelation: "tracks"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      playlist_track_events: {
+        Row: {
+          added_at: string
+          id: string
+          import_job_id: string | null
+          platform: string | null
+          playlist_uri: string
+          track_uri: string
+          user_id: string
+        }
+        Insert: {
+          added_at: string
+          id?: string
+          import_job_id?: string | null
+          platform?: string | null
+          playlist_uri: string
+          track_uri: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          id?: string
+          import_job_id?: string | null
+          platform?: string | null
+          playlist_uri?: string
+          track_uri?: string
+          user_id?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "play_events_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "playlist_track_events_import_job_id_fkey"
+            columns: ["import_job_id"]
             isOneToOne: false
-            referencedRelation: "user_profiles"
+            referencedRelation: "export_jobs"
             referencedColumns: ["id"]
           },
         ]
@@ -563,151 +507,82 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "playlists_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
-      sync_rules: {
+      podcast_events: {
         Row: {
-          conflict_policy: string
-          created_at: string
-          enabled: boolean
+          audiobook_title: string | null
+          audiobook_uri: string | null
+          content_type: string
+          episode_name: string | null
+          episode_show_name: string | null
           id: string
-          last_synced_at: string | null
-          playlist_id: string
-          target_platforms: string[]
+          ms_played: number
+          offline: boolean | null
+          platform: string
+          played_at: string
+          skipped: boolean | null
+          source: string
+          spotify_episode_uri: string | null
           user_id: string
         }
         Insert: {
-          conflict_policy?: string
-          created_at?: string
-          enabled?: boolean
+          audiobook_title?: string | null
+          audiobook_uri?: string | null
+          content_type?: string
+          episode_name?: string | null
+          episode_show_name?: string | null
           id?: string
-          last_synced_at?: string | null
-          playlist_id: string
-          target_platforms?: string[]
+          ms_played: number
+          offline?: boolean | null
+          platform?: string
+          played_at: string
+          skipped?: boolean | null
+          source?: string
+          spotify_episode_uri?: string | null
           user_id: string
         }
         Update: {
-          conflict_policy?: string
-          created_at?: string
-          enabled?: boolean
+          audiobook_title?: string | null
+          audiobook_uri?: string | null
+          content_type?: string
+          episode_name?: string | null
+          episode_show_name?: string | null
           id?: string
-          last_synced_at?: string | null
-          playlist_id?: string
-          target_platforms?: string[]
+          ms_played?: number
+          offline?: boolean | null
+          platform?: string
+          played_at?: string
+          skipped?: boolean | null
+          source?: string
+          spotify_episode_uri?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "sync_rules_playlist_id_fkey"
-            columns: ["playlist_id"]
-            isOneToOne: false
-            referencedRelation: "playlists"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "sync_rules_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      sync_runs: {
-        Row: {
-          added: number
-          errors: number
-          id: string
-          ran_at: string
-          removed: number
-          rule_id: string
-          skipped_removals: number
-          status: string
-        }
-        Insert: {
-          added?: number
-          errors?: number
-          id?: string
-          ran_at?: string
-          removed?: number
-          rule_id: string
-          skipped_removals?: number
-          status?: string
-        }
-        Update: {
-          added?: number
-          errors?: number
-          id?: string
-          ran_at?: string
-          removed?: number
-          rule_id?: string
-          skipped_removals?: number
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "sync_runs_rule_id_fkey"
-            columns: ["rule_id"]
-            isOneToOne: false
-            referencedRelation: "sync_rules"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       system_logs: {
         Row: {
-          created_at: string
-          error_code: string | null
-          error_message: string | null
+          context: Json | null
+          created_at: string | null
           id: string
-          metadata: Json | null
-          operation: string
-          platform: string | null
-          related_id: string | null
-          severity: string
-          user_id: string | null
+          level: string
+          message: string
         }
         Insert: {
-          created_at?: string
-          error_code?: string | null
-          error_message?: string | null
+          context?: Json | null
+          created_at?: string | null
           id?: string
-          metadata?: Json | null
-          operation: string
-          platform?: string | null
-          related_id?: string | null
-          severity?: string
-          user_id?: string | null
+          level: string
+          message: string
         }
         Update: {
-          created_at?: string
-          error_code?: string | null
-          error_message?: string | null
+          context?: Json | null
+          created_at?: string | null
           id?: string
-          metadata?: Json | null
-          operation?: string
-          platform?: string | null
-          related_id?: string | null
-          severity?: string
-          user_id?: string | null
+          level?: string
+          message?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "system_logs_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       tracks: {
         Row: {
@@ -719,7 +594,9 @@ export type Database = {
           genres: string[] | null
           id: string
           isrc: string | null
+          isrc_lookup_failed_at: string | null
           release_year: number | null
+          spotify_artist_ids: string[] | null
           spotify_id: string | null
           title: string
           updated_at: string | null
@@ -734,7 +611,9 @@ export type Database = {
           genres?: string[] | null
           id?: string
           isrc?: string | null
+          isrc_lookup_failed_at?: string | null
           release_year?: number | null
+          spotify_artist_ids?: string[] | null
           spotify_id?: string | null
           title: string
           updated_at?: string | null
@@ -749,7 +628,9 @@ export type Database = {
           genres?: string[] | null
           id?: string
           isrc?: string | null
+          isrc_lookup_failed_at?: string | null
           release_year?: number | null
+          spotify_artist_ids?: string[] | null
           spotify_id?: string | null
           title?: string
           updated_at?: string | null
@@ -757,75 +638,37 @@ export type Database = {
         }
         Relationships: []
       }
-      user_preferences: {
+      user_export_signals: {
         Row: {
-          collaborative_sync: boolean
-          include_incognito: boolean
-          updated_at: string
+          export_job_id: string | null
+          id: string
+          imported_at: string | null
+          signal_data: Json
+          signal_source: string
           user_id: string
         }
         Insert: {
-          collaborative_sync?: boolean
-          include_incognito?: boolean
-          updated_at?: string
+          export_job_id?: string | null
+          id?: string
+          imported_at?: string | null
+          signal_data: Json
+          signal_source: string
           user_id: string
         }
         Update: {
-          collaborative_sync?: boolean
-          include_incognito?: boolean
-          updated_at?: string
+          export_job_id?: string | null
+          id?: string
+          imported_at?: string | null
+          signal_data?: Json
+          signal_source?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_preferences_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-    }
-    Views: {
-      daily_listening_stats: {
-        Row: {
-          content_type: string | null
-          play_count: number | null
-          play_date: string | null
-          skip_count: number | null
-          total_ms: number | null
-          user_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "play_events_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "user_export_signals_export_job_id_fkey"
+            columns: ["export_job_id"]
             isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      job_pipeline_summary: {
-        Row: {
-          current_step: string | null
-          job_completed_at: string | null
-          job_created_at: string | null
-          job_id: string | null
-          job_status: string | null
-          matched_events: number | null
-          processed_events: number | null
-          steps: Json | null
-          total_events: number | null
-          user_id: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "export_jobs_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
+            referencedRelation: "export_jobs"
             referencedColumns: ["id"]
           },
         ]
@@ -855,100 +698,103 @@ export type Database = {
         Relationships: []
       }
     }
+    Views: {
+      [_ in never]: never
+    }
     Functions: {
-      backfill_play_events_track_ids: {
-        Args: { p_user_id: string }
-        Returns: number
-      }
-      cleanup_old_export_jobs: {
-        Args: { older_than_days?: number }
-        Returns: number
-      }
-      export_queue_delete: { Args: { message_id: number }; Returns: boolean }
-      export_queue_read: {
-        Args: { vt?: number }
+      cooldown_get: {
+        Args: { p_provider: string }
         Returns: {
-          message: Json
-          msg_id: number
+          blocked_until: string
+          hit_count: number
+          reason: string
         }[]
       }
-      export_queue_send: { Args: { payload: Json }; Returns: number }
-      get_top_tracks_for_rule: {
-        Args: {
-          p_from: string
-          p_hour_from?: number
-          p_hour_to?: number
-          p_limit?: number
-          p_min_plays?: number
-          p_skipped?: boolean
-          p_to: string
-          p_user_id: string
-        }
+      cooldown_set: {
+        Args: { p_blocked_until: string; p_provider: string; p_reason: string }
+        Returns: undefined
+      }
+      get_my_profile: {
+        Args: never
         Returns: {
-          play_count: number
-          raw_artist_name: string
-          raw_track_name: string
+          avatar_url: string
+          created_at: string
+          display_name: string
+          id: string
+        }[]
+      }
+      insert_tracks_batch: {
+        Args: { p_tracks: Json }
+        Returns: {
+          spotify_id: string
           track_id: string
         }[]
       }
-      insert_tracks_from_play_events: {
-        Args: { p_user_id: string }
-        Returns: number
-      }
-      match_play_events_to_tracks: {
-        Args: { p_user_id: string }
-        Returns: number
-      }
-      metadata_queue_delete: { Args: { message_id: number }; Returns: boolean }
-      metadata_queue_read: {
-        Args: { vt?: number }
+      recap_hourly_pattern: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
-          message: Json
-          msg_id: number
+          hour: number
+          play_count: number
+          total_ms: number
         }[]
       }
-      metadata_queue_send: { Args: { payload?: Json }; Returns: undefined }
-      pipeline_step_update: {
+      recap_listening_summary: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          total_artists: number
+          total_ms: number
+          total_tracks: number
+        }[]
+      }
+      recap_platform_breakdown: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          percentage: number
+          play_count: number
+          source: string
+        }[]
+      }
+      recap_top_artists: {
         Args: {
-          p_counts?: Json
-          p_error?: string
-          p_job_id: string
-          p_started_at?: string
-          p_status: string
-          p_step: string
+          p_from?: string
+          p_limit?: number
+          p_to?: string
           p_user_id: string
+        }
+        Returns: {
+          artist_name: string
+          play_count: number
+          total_ms: number
+        }[]
+      }
+      recap_top_tracks: {
+        Args: {
+          p_from?: string
+          p_limit?: number
+          p_to?: string
+          p_user_id: string
+        }
+        Returns: {
+          artist_name: string
+          play_count: number
+          skip_count: number
+          title: string
+          total_ms: number
+          track_id: string
+        }[]
+      }
+      record_run: {
+        Args: {
+          p_error: string
+          p_job_id: string
+          p_outcome: string
+          p_run_type: string
+          p_stats: Json
         }
         Returns: string
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
-      recap_listening_summary: {
-        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null }
-        Returns: { total_ms: number; total_tracks: number; total_artists: number }[]
-      }
-      recap_hourly_pattern: {
-        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null }
-        Returns: { hour: number; play_count: number; total_ms: number }[]
-      }
-      recap_platform_breakdown: {
-        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null }
-        Returns: { source: string; play_count: number; percentage: number }[]
-      }
-      recap_top_tracks: {
-        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null; p_limit?: number }
-        Returns: {
-          track_id: string | null
-          raw_track_name: string | null
-          raw_artist_name: string | null
-          play_count: number
-          total_ms: number
-          skip_count: number
-        }[]
-      }
-      recap_top_artists: {
-        Args: { p_user_id: string; p_from?: string | null; p_to?: string | null; p_limit?: number }
-        Returns: { artist_name: string; play_count: number; total_ms: number }[]
-      }
     }
     Enums: {
       [_ in never]: never
@@ -1081,18 +927,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
-// ─── Convenience types ────────────────────────────────────────────────────────
-
-export type Platform = 'spotify' | 'apple_music' | 'yt_music'
-export type ContentType = 'music' | 'podcast' | 'audiobook' | 'unknown'
-export type ExportJobStatus = 'queued' | 'processing' | 'completed' | 'failed'
-export type Source = 'spotify_export' | 'api_realtime'
-
-export type PlatformConnection = Database['public']['Tables']['platform_connections']['Row']
-export type Track = Database['public']['Tables']['tracks']['Row']
-export type Playlist = Database['public']['Tables']['playlists']['Row']
-export type ExportJob = Database['public']['Tables']['export_jobs']['Row']
-export type MigrationJob = Database['public']['Tables']['migration_jobs']['Row']
-export type SyncRule = Database['public']['Tables']['sync_rules']['Row']
-export type PipelineEvent = Database['public']['Tables']['pipeline_events']['Row']

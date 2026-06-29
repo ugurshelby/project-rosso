@@ -80,12 +80,13 @@ export async function getListeningStats(userId: string): Promise<ListeningStats>
     const supabase = await createClient()
     const range = getDateRange('month')
 
+    // Yeni şema: play_events yalnızca müzik (content_type kaldırıldı), benzersiz
+    // şarkı track_id ile sayılır (raw_track_name kaldırıldı).
     const { data, error } = await supabase
       .from('play_events')
-      .select('ms_played, played_at, raw_track_name')
+      .select('ms_played, played_at, track_id')
       .eq('user_id', userId)
       .eq('incognito_mode', false)
-      .eq('content_type', 'music')
       .gte('played_at', range.from!.toISOString())
       .lte('played_at', range.to.toISOString())
 
@@ -101,7 +102,7 @@ export async function getListeningStats(userId: string): Promise<ListeningStats>
       totalMs += row.ms_played ?? 0
       const hour = new Date(row.played_at).getHours()
       if (hour >= 0 && hour < 5) afterMidnight += 1
-      if (row.raw_track_name) distinct.add(row.raw_track_name)
+      if (row.track_id) distinct.add(row.track_id)
     }
 
     return {
@@ -130,7 +131,6 @@ export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
       .select('tracks ( genres )')
       .eq('user_id', userId)
       .eq('incognito_mode', false)
-      .eq('content_type', 'music')
       .not('track_id', 'is', null)
       .limit(5000)
 
@@ -169,7 +169,6 @@ export async function getPeakListeningHour(userId: string): Promise<PeakHour | n
       .select('played_at')
       .eq('user_id', userId)
       .eq('incognito_mode', false)
-      .eq('content_type', 'music')
       .limit(20000)
 
     if (error || !data || data.length === 0) return null
@@ -200,7 +199,6 @@ export async function getLongestStreak(userId: string): Promise<Streak> {
       .from('play_events')
       .select('played_at')
       .eq('user_id', userId)
-      .eq('content_type', 'music')
       .order('played_at', { ascending: true })
       .limit(50000)
 
@@ -260,21 +258,25 @@ export async function getTopFavorites(userId: string): Promise<ProfileFavorites>
 export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrack | null> {
   try {
     const supabase = await createClient()
+    // Yeni şema: isim/sanatçı tracks JOIN'inden (raw_* kaldırıldı)
     const { data, error } = await supabase
       .from('play_events')
-      .select('raw_track_name, raw_artist_name, played_at')
+      .select('played_at, tracks(title, artists)')
       .eq('user_id', userId)
-      .eq('content_type', 'music')
-      .not('raw_track_name', 'is', null)
+      .not('track_id', 'is', null)
       .order('played_at', { ascending: false })
       .limit(1)
       .single()
 
     if (error || !data) return null
+    const track = (data as unknown as {
+      played_at: string
+      tracks: { title: string | null; artists: string[] | null } | null
+    })
     return {
-      trackName: data.raw_track_name ?? 'Bilinmeyen',
-      artistName: data.raw_artist_name ?? null,
-      playedAt: data.played_at,
+      trackName: track.tracks?.title ?? 'Bilinmeyen',
+      artistName: track.tracks?.artists?.[0] ?? null,
+      playedAt: track.played_at,
     }
   } catch {
     return null
@@ -292,7 +294,6 @@ export async function getHourlyBuckets(userId: string): Promise<HourlyBucket[]> 
       .from('play_events')
       .select('played_at')
       .eq('user_id', userId)
-      .eq('content_type', 'music')
       .limit(20000)
 
     if (error || !data || data.length === 0) return []

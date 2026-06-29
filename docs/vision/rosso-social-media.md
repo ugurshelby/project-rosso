@@ -2,7 +2,7 @@
 
 > **Amaç:** Rosso'nun bir "dinleme analitiği aracı"ndan → **müzik zevki temelli sosyal
 > keşif / tanışma platformuna** evrilmesi için verilen kesin kararların tek kaynağı.
-> Bu doküman *kararları* tutar; UI/tasarım kuralları için `docs/design.md`, genel
+> Bu doküman *kararları* tutar; UI/tasarım kuralları için `docs/design/rosso-design-system.md`, genel
 > proje/operasyon kuralları için `CLAUDE.md` geçerlidir.
 >
 > **Vizyon tek cümlede:** Kullanıcıların müzik dinleme verisinden çıkarılan "müzik
@@ -59,6 +59,15 @@ decay          = 0.5 ^ (ay / 3)                 (half-life 3 ay — ayarlanabili
 - **Evergreen ("asla eskimeyen"):** ilk keşif + 3 ay hariç tutulduktan sonra, takip
   eden **2+ yılda ≥50 dinleme** → bu şarkılara **decay uygulanmaz + 2× çarpan.**
   (Export 2 yıldan kısaysa kullanıcının evergreen'i olmaz — normal.)
+- **YENİ — Liked flag:** `YourLibrary.json`'dan gelen beğenilen şarkılar, vektör
+  hesabına ek bir sinyal olarak eklenebilir. Liked ama `tekrar < 10` olan şarkılar
+  "pek sevilmeyen" yerine "sessiz beğeni" kovasına gider — kullanıcı onu kütüphanesine
+  almış, tam anlamıyla dinlememiş olsa da bir ilgi sinyali var.
+  **Eşik kalibrasyonu:** Liked flag ağırlığı (`liked_weight`) 0.3× olarak başlar
+  (tam dinleme ağırlığının yaklaşık 1/3'ü). Gerçek veriyle test edilmeli.
+- **Evergreen kalibrasyon kaynağı:** `OnRepeatContents.json` listesi ile Rosso'nun
+  evergreen listesi karşılaştırılarak eşikler (50 dinleme / 2 yıl) kalibre edilir.
+  Örtüşme oranı < %50 ise eşik gevşetilmeli (bkz. spec §8).
 
 ### 1.4 Roll-up & tür vektörü
 - şarkı ağırlığı → **sanatçı** ağırlığı → (sanatçının türlerinden) **tür vektörü**.
@@ -109,10 +118,40 @@ decay          = 0.5 ^ (ay / 3)                 (half-life 3 ay — ayarlanabili
 - **Mainstream-ness:** kullanıcının şarkılarının ortalama global popülerliği [0,1].
 - **Exploration rate:** `benzersiz şarkı ÷ toplam dinleme`.
 
+**Spotify export'undan eklenen yeni skalerler (varsa):**
+- **Search exploration bonus** (SearchQueries.json): `search_to_click_ratio` — arama yapıp farklı bir şeye tıklama oranı. Yüksekse Nomad/Explorer; düşükse (direkt tıklama) Loyal/Familiar. Bu skaler exploration_rate formülüne ek bir ağırlık olarak eklenir. **KVKK notu:** Ham arama logu saklanmaz; yalnızca `search_to_click_ratio` aggregate metriği import sırasında hesaplanıp `user_export_signals`'e yazılır.
+- **Discovery score** (YourSoundCapsule.json): `FIRST_TO_DISCOVER` sayısı normalize edilir → [0,1] "erken keşif" skoru. Mainstream-ness'in tersi değil, tamamlayıcısı: niş bir şeyi popüler olmadan önce dinlemek.
+- **Curation index** (Playlist1.json + AddedToPlaylist.json): oluşturulan playlist sayısı × ekleme sıklığı, normalize edilir. Dinleyici mi yoksa küratör mü? Identity'de "Sessiz Küratör" etiketine giden yol.
+- **Mood signature** (DaylistGenerated.json): Spotify'ın ürettiği daylist'lerden dominant mood token'ları. Streaming history'den çıkarılamayan bir boyut — Spotify'ın kendi ruh hali yorumu.
+
+> Bu skalerler `user_identity_signals` tablosundan okunur (bkz. rosso-recap-module.md FAZ RECAP-DATA).
+> Export olmayan kullanıcılarda bu skalerler `null` olur — identity algoritması graceful fallback'le
+> çalışır (sadece streaming history bazlı skalerler kullanılır).
+
 ### 1.8 Identity kelimeleri (burç etkisi)
 - **Deterministik kural tablosu** (entropi, mainstream-ness, baskın tür, dönem
   eğilimi). Örn: yüksek entropi → "Eklektik Gezgin", düşük mainstream → "Yeraltı
   Avcısı". Son cila (akıcı cümle) opsiyonel LLM; **sınıflandırma deterministik.**
+
+**Spotify export sinyalleriyle genişletilmiş identity kelime tablosu:**
+
+> Export yoksa bu sinyaller `null` — aşağıdaki satırlar atlanır, temel tablo yeterli.
+
+| Export sinyali | Koşul | Eklenen identity kelimesi |
+|---|---|---|
+| `FIRST_TO_DISCOVER` sayısı ≥ 5 | discovery_score ≥ 0.6 | "Erken Keşifçi" |
+| `UNLIKE_COMBINATION` varlığı | niş tür kombinasyonu | "Sürpriz Eklektik" |
+| `clubs.userClub: SOFT_HEARTS_CLUB` + `clubs.role: CURATOR` (Wrapped) | curation_index yüksek; `clubs.percentInClub: 0.33%` → bu kulüpte en aktif %0.33 içinde | "Sessiz Küratör" |
+| Dominant daylist mood = angst/melancholic | gece kuşu + sad yüksek | "Gece Melankolisti" |
+| `YOU_STAND_OUT` yüksek + baskın tür niş | TR ortalamasının üstü + low mainstream | "Yeraltı Avcısı" (güçlendirilmiş) |
+| `FANS_LIKE_YOU` belirli profil cluster'ı | tür özgünlüğü yüksek | Küme adı (ileride genişler) |
+
+**"Spotify vs. Rosso" karşılaştırma özelliği (ileride, profil kartı veya Taste sayfası):**
+- `Inferences.json`'dan çıkarılan müzik etiketleri + Rosso'nun kendi tür vektörü yan yana gösterilir.
+- "Spotify seni X, Y, Z olarak görüyor. Rosso'ya göre A, B, C." formatında.
+- Örtüşme güçlüyse: doğrulayıcı tone ("İkisi de hemfikir: Indie ağırlıklı bir dinleyicisin").
+- Çelişki varsa: keşif momenti ("Spotify 'pop' diyor ama sen aslında niş dinleyicisin — fark ne?").
+- **KVKK notu:** Bu karşılaştırma, kullanıcının rıza metni kapsamında belirtilmeli ("Spotify export'undaki müzik kategorileri profilinizi zenginleştirmek için kullanılır").
 
 ### 1.9 Top-20 / Top-5 (profil kartı)
 - Haftalık cron: zaman-ağırlıklı skorla **top-20 artist + top-20 track** materialize.

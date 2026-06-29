@@ -3,7 +3,7 @@
 > **Kitle:** Agent, geliştirici ve proje ortakları.
 > **Bu dosya ne değildir:** Stack tabloları, API listesi, migration kuralları —
 > bunlar `docs/vision/rosso-technical.md`'de. Uygulama adımları
-> `docs/plans/rosso-production-continuous-plan.md`'de.
+> `docs/plans/active/rosso-production-continuous-plan.md`'de.
 >
 > **Vizyon & narratif için:** `docs/vision/rosso-narrative.md`
 >
@@ -63,7 +63,7 @@ Feed/gönderi **yok** (v1) — bu teknik değil, değer kararıdır.
 
 ## 4. Tasarım İlkeleri (Özet)
 
-**Tek otorite:** `docs/design.md`
+**Tek otorite:** `docs/design/rosso-design-system.md` (giriş: `docs/design.md`)
 
 - **Dark-first**, saf siyah (`#000`) yasak, generic "AI slop" UI yasak.
 - **60-30-10** renk dağılımı: %60 zemin · %30 yapı/metin · %10 accent.
@@ -93,4 +93,4 @@ Feed/gönderi **yok** (v1) — bu teknik değil, değer kararıdır.
 
 *Teknik detaylar için → `docs/vision/rosso-technical.md`*
 *Vizyon, narratif, konumlandırma için → `docs/vision/rosso-narrative.md`*
-*Aktif geliştirme adımları için → `docs/plans/rosso-production-continuous-plan.md`*
+*Aktif geliştirme adımları için → `docs/plans/active/rosso-production-continuous-plan.md`*

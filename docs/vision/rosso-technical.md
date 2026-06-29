@@ -9,7 +9,7 @@
 > Detay otoriteleri değişmez — bu dosya özetler, onlar tanımlar.
 >
 > **Detay otoriteleri:**
-> Tasarım → `docs/design.md` · Worker → `docs/worker-system.md` ·
+> Tasarım → `docs/design.md` · Worker → `docs/engineering/export-system.md` ·
 > Sosyal mimari → `docs/vision/rosso-social-media.md` ·
 > Platform kısıtları → `docs/platform-dev-docs/`
 
@@ -194,7 +194,7 @@ Sonuç `enrichment_cache` tablosunda önbelleklenir.
 
 ### Görsel / metadata kuralları
 
-`docs/platform-dev-docs/platforms-image-system.md`:
+`docs/research/platform-images-research.md`:
 - Cover art URL'leri platform API'den; **kalıcı DB depolama yasak** (geçici cache).
 - Görseller kırpılamaz, overlay eklenemez; kaynak atıf + deep link zorunlu.
 
@@ -269,13 +269,17 @@ project-rosso/
 ├── supabase/migrations/    # Postgres şema (tek kaynak)
 ├── design-components/      # Ham HTML/CSS referans bileşenleri
 ├── docs/
-│   ├── design.md           # ★ Tasarım tek otoritesi
-│   ├── vision/             # Kimlik, narratif, teknik referans, sosyal vizyon
-│   ├── worker-system.md
-│   ├── design/colour-palettes.md
-│   ├── platform-dev-docs/  # Spotify/Apple/YT araştırma notları
-│   ├── plans/              # Aktif geliştirme planı
-│   └── reports/            # Durum raporları, araştırmalar
+│   ├── README.md           # Docs haritası
+│   ├── design.md           # Tasarım giriş
+│   ├── design/             # Tasarım otoritesi
+│   ├── vision/             # Kimlik, narratif, teknik referans
+│   ├── specs/              # Teknik / ürün spec'leri
+│   ├── engineering/        # Export, worker, pipeline
+│   ├── platform-dev-docs/  # Platform kısıtları + spotify zip arşivi
+│   ├── plans/active/       # Aktif geliştirme planı
+│   ├── research/           # Araştırma notları
+│   ├── audits/             # Tarihli denetimler
+│   └── workflows/          # Agent plan/spec
 ├── .claude/CLAUDE.md       # Agent operasyon kuralları
 ├── e2e/                    # Playwright testleri
 └── logs/                   # Günlük geliştirme logları
@@ -285,12 +289,12 @@ project-rosso/
 
 | Soru | Dosya |
 |------|-------|
-| Buton radius, motion, Bento kuralları? | `docs/design.md` |
+| Buton radius, motion, Bento kuralları? | `docs/design/rosso-design-system.md` |
 | Stack, mimari, API, veri modeli? | `docs/vision/rosso-technical.md` (bu dosya) |
 | Eşleşme skoru formülü, sosyal modül? | `docs/vision/rosso-social-media.md` |
-| Worker Railway deploy / bilinen limitler? | `docs/worker-system.md` |
-| Sıradaki görevler, aktif adımlar? | `docs/plans/rosso-production-continuous-plan.md` |
-| Spotify 5 kullanıcı limiti? | `docs/platform-dev-docs/spotify-critical-points.md` |
+| Worker Railway deploy / bilinen limitler? | `docs/engineering/export-system.md` |
+| Sıradaki görevler, aktif adımlar? | `docs/plans/active/rosso-production-continuous-plan.md` |
+| Spotify 5 kullanıcı limiti? | `docs/platform-dev-docs/spotify/critical-points.md` |
 | Agent günlük log + plan kuralları? | `.claude/CLAUDE.md` |
 | Ürün kimliği, ilkeler, marka tonu? | `docs/vision/rosso-identity.md` |
 | Vizyon, narratif, konumlandırma? | `docs/vision/rosso-narrative.md` |

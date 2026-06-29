@@ -1,0 +1,76 @@
+---
+description: Rosso proje kuralları — stack, docs otoritesi, brownfield disiplini
+alwaysApply: true
+---
+
+# Rosso — Cursor Agent Kuralları
+
+Brownfield Next.js projesi. Öncelik: **sıfır regresyon**, mevcut düzeni bozmadan ilerle.
+
+## Proje
+
+Müzik analitiği: Spotify / YouTube Music / Apple Music verisi → taste, recap, playlist taşıma.
+
+**Stack:** Next.js 16 (App Router) · React 19 · TS strict · Tailwind v4 · Supabase · Python worker (Railway)
+
+```
+npm run dev      # port 3847
+npm run build
+npm run test
+npm run lint
+npm run type-check
+npm run db:types
+```
+
+- Sırlar yalnızca `.env.local`
+- DB değişikliği: `supabase/migrations/` only
+- `any` yok; strict TypeScript
+
+## Docs otoritesi
+
+Harita: `docs/README.md`
+
+| Ne | Nerede |
+|---|---|
+| Ürün kimliği | `docs/vision/rosso-identity.md` |
+| Stack özeti | `docs/vision/rosso-technical.md` |
+| Spec | `docs/specs/` |
+| Export / worker | `docs/engineering/export-system.md` |
+| Platform kısıtları | `docs/platform-dev-docs/` |
+| Tasarım | `docs/design/rosso-design-system.md` |
+| Aktif plan | `docs/plans/active/rosso-production-continuous-plan.md` |
+
+`docs/platform-dev-docs/spotify zip/` — ham export arşivi, **değiştirme**.
+
+`docs/research/` keşif notlarıdır; `docs/specs/` ile çelişirse specs kazanır.
+
+## Tasarım (UI öncesi oku)
+
+1. `docs/design/README.md`
+2. `docs/design/rosso-design-system.md`
+3. İlgili: `foundations/`, `tokens/colour-palettes.md`, `styles/`
+
+- AI slop yok; WCAG kontrast; `prefers-reduced-motion`
+- Mevcut bileşen diliyle tutarlı kal
+
+## Çalışma disiplini
+
+1. Planda yoksa → önce `docs/plans/active/rosso-production-continuous-plan.md`'e madde ekle
+2. UI → tasarım docs oku
+3. Kalıcı API/tablo → `docs/vision/rosso-technical.md` güncelle
+4. Anlamlı görev sonrası → `logs/YYYY-MM-DD.md` 1–2 satır
+5. Değişiklik sonrası build/test/lint doğrula
+
+## Onay gerektiren
+
+- Çekirdek mimari / bağımlılık güncellemesi
+- Production deploy, maliyetli işlem
+- Büyük silme veya kapsam dışı toplu değişiklik
+
+## Commit
+
+Yalnızca kullanıcı istediğinde commit. Küçük, anlamlı mesaj. Push istenmedikçe yapma.
+
+## Next.js
+
+Bu repo standart Next.js değil — `node_modules/next/dist/docs/` ve `AGENTS.md` kurallarına uy.

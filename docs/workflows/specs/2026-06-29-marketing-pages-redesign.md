@@ -13,7 +13,7 @@ Rosso'nun mevcut marketing sayfaları (pricing, blog) kısmen tamamlandı. Bu sp
 2. **About** — Rosso'nun vizyon, misyon ve kuruluş hikayesini anlatan yeni sayfa
 3. **FAQ** — Kullanıcıya yönelik pratik yönlendirme, accordion yapısında kategorili
 
-Referans rapor: `docs/reports/SaaS Growth Strategy...md` — hybrid 3-tier model, value-driven headlines, trust signals, FAQ at bottom of pricing.
+Referans rapor: `docs/research/saas-growth-strategy-research.md` — hybrid 3-tier model, value-driven headlines, trust signals, FAQ at bottom of pricing.
 
 ---
 

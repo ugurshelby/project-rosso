@@ -72,8 +72,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       getTotalListeningTime(user.id, period),
       getTopTracks(user.id, period, 5),
       getTopArtists(user.id, period, 5),
-      getHourlyPattern(user.id, period),
-      getPlatformBreakdown(user.id, period),
+      getHourlyPattern(user.id, 'alltime'),
+      getPlatformBreakdown(user.id, 'alltime'),
     ])
 
   const stats = [
@@ -225,7 +225,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <div className={styles.insightRow}>
           <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
             <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
-            {hasPeriodData ? (
+            {hourlyPattern.length > 0 ? (
               <>
                 <div className={styles.insightPeakRow}>
                   <span className={styles.insightPeakLabel}>Zirve Saat</span>
@@ -245,7 +245,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
           <section className={styles.insightCard} aria-label="Platform dağılımı">
             <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
-            {hasPeriodData && platformBreakdown.length > 0 ? (
+            {platformBreakdown.length > 0 ? (
               <div className={styles.insightDonutWrap}>
                 <DonutChart data={platformBreakdown} />
               </div>

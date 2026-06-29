@@ -5,6 +5,22 @@ import { createClient } from '@/lib/supabase/server'
 const MAX_SIZE = 2 * 1024 * 1024 // 2 MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
+export async function DELETE() {
+  const user = await requireAuth()
+  const supabase = await createClient()
+
+  // Tüm uzantıları dene (upsert yüzünden sadece biri var)
+  const exts = ['jpg', 'png', 'webp', 'gif']
+  for (const ext of exts) {
+    await supabase.storage.from('avatars').remove([`avatars/${user.id}.${ext}`])
+  }
+
+  const { error } = await supabase.auth.updateUser({ data: { avatar_url: null } })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({ ok: true })
+}
+
 export async function POST(req: NextRequest) {
   const user = await requireAuth()
   const supabase = await createClient()

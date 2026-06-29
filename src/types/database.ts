@@ -41,6 +41,83 @@ export type Database = {
         }
         Relationships: []
       }
+      auto_playlist_rules: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          last_run_at: string | null
+          name_format: string
+          rule_type: string
+          target_platforms: string[]
+          track_count: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          name_format?: string
+          rule_type: string
+          target_platforms?: string[]
+          track_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          name_format?: string
+          rule_type?: string
+          target_platforms?: string[]
+          track_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      auto_playlist_runs: {
+        Row: {
+          error_message: string | null
+          generated_playlist_id: string | null
+          id: string
+          platform: string
+          ran_at: string
+          rule_id: string
+          status: string
+          track_count: number
+        }
+        Insert: {
+          error_message?: string | null
+          generated_playlist_id?: string | null
+          id?: string
+          platform: string
+          ran_at?: string
+          rule_id: string
+          status?: string
+          track_count?: number
+        }
+        Update: {
+          error_message?: string | null
+          generated_playlist_id?: string | null
+          id?: string
+          platform?: string
+          ran_at?: string
+          rule_id?: string
+          status?: string
+          track_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auto_playlist_runs_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "auto_playlist_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       car_sessions: {
         Row: {
           connected_at: string
@@ -283,6 +360,7 @@ export type Database = {
       platform_connections: {
         Row: {
           access_token: string | null
+          apple_reauth_required: boolean
           connected_at: string | null
           export_covers_from: string | null
           export_covers_until: string | null
@@ -291,13 +369,17 @@ export type Database = {
           id: string
           is_active: boolean | null
           last_synced_at: string | null
+          music_user_token: string | null
           platform: string
           refresh_token: string | null
+          storefront: string | null
+          subscription_active: boolean | null
           token_expires: string | null
           user_id: string
         }
         Insert: {
           access_token?: string | null
+          apple_reauth_required?: boolean
           connected_at?: string | null
           export_covers_from?: string | null
           export_covers_until?: string | null
@@ -306,13 +388,17 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_synced_at?: string | null
+          music_user_token?: string | null
           platform: string
           refresh_token?: string | null
+          storefront?: string | null
+          subscription_active?: boolean | null
           token_expires?: string | null
           user_id: string
         }
         Update: {
           access_token?: string | null
+          apple_reauth_required?: boolean
           connected_at?: string | null
           export_covers_from?: string | null
           export_covers_until?: string | null
@@ -321,8 +407,11 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_synced_at?: string | null
+          music_user_token?: string | null
           platform?: string
           refresh_token?: string | null
+          storefront?: string | null
+          subscription_active?: boolean | null
           token_expires?: string | null
           user_id?: string
         }
@@ -560,6 +649,88 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_rules: {
+        Row: {
+          conflict_policy: string
+          created_at: string
+          enabled: boolean
+          id: string
+          last_synced_at: string | null
+          playlist_id: string
+          target_platforms: string[]
+          user_id: string
+        }
+        Insert: {
+          conflict_policy?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_synced_at?: string | null
+          playlist_id: string
+          target_platforms?: string[]
+          user_id: string
+        }
+        Update: {
+          conflict_policy?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_synced_at?: string | null
+          playlist_id?: string
+          target_platforms?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_rules_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_runs: {
+        Row: {
+          added: number
+          errors: number
+          id: string
+          ran_at: string
+          removed: number
+          rule_id: string
+          skipped_removals: number
+          status: string
+        }
+        Insert: {
+          added?: number
+          errors?: number
+          id?: string
+          ran_at?: string
+          removed?: number
+          rule_id: string
+          skipped_removals?: number
+          status?: string
+        }
+        Update: {
+          added?: number
+          errors?: number
+          id?: string
+          ran_at?: string
+          removed?: number
+          rule_id?: string
+          skipped_removals?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_runs_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "sync_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_logs: {
         Row: {
           context: Json | null
@@ -673,27 +844,24 @@ export type Database = {
           },
         ]
       }
-      user_profiles: {
+      user_preferences: {
         Row: {
-          avatar_url: string | null
-          created_at: string | null
-          display_name: string | null
-          email: string | null
-          id: string | null
+          collaborative_sync: boolean
+          include_incognito: boolean
+          updated_at: string
+          user_id: string
         }
         Insert: {
-          avatar_url?: never
-          created_at?: string | null
-          display_name?: never
-          email?: string | null
-          id?: string | null
+          collaborative_sync?: boolean
+          include_incognito?: boolean
+          updated_at?: string
+          user_id: string
         }
         Update: {
-          avatar_url?: never
-          created_at?: string | null
-          display_name?: never
-          email?: string | null
-          id?: string | null
+          collaborative_sync?: boolean
+          include_incognito?: boolean
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

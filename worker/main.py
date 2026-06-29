@@ -209,13 +209,35 @@ def _recover_stale_jobs() -> int:
                 )
                 continue
 
-            # failed + file_path dolu → ZIP Storage'da duruyor, yeniden kuyruğa al
+            # failed + file_path dolu → Storage'da ZIP gerçekten var mı kontrol et, sonra kuyruğa al
             if status == "failed":
                 file_path = job.get("file_path")
                 user_id = job.get("user_id")
                 job_id = job["id"]
                 if file_path and user_id:
-                    # Önce job'u 'queued'a çek — idempotency guard'ı aşmak için
+                    # Storage'da ZIP var mı? list() ile head benzeri kontrol (download etme)
+                    try:
+                        from app.config import get_settings as _get_settings
+                        _settings = _get_settings()
+                        _bucket = _settings.export_bucket
+                        # list() path prefix ile — dosya varsa liste dolu, yoksa boş
+                        _folder, _, _fname = file_path.rpartition("/")
+                        _listed = client.storage.from_(_bucket).list(
+                            _folder or "",
+                            {"search": _fname, "limit": 1},
+                        )
+                        _zip_exists = bool(_listed)
+                    except Exception:  # noqa: BLE001
+                        _zip_exists = False
+                        logger.warning("RECOVERY: ZIP varlık kontrolü başarısız (job=%s) — atlanıyor", job_id)
+
+                    if not _zip_exists:
+                        logger.warning(
+                            "RECOVERY: failed job ZIP Storage'da yok, atlanıyor: %s", job_id
+                        )
+                        continue
+
+                    # ZIP var — job'u 'queued'a çek ve kuyruğa al
                     client.table("export_jobs").update({
                         "status": "queued",
                         "pipeline_step": "queued",

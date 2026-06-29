@@ -274,14 +274,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: var(--space-1) var(--space-2);
+  justify-content: center;
+  gap: 3px;
+  padding: 10px var(--space-2);
   font-size: 0.625rem;
   font-weight: var(--font-medium);
   letter-spacing: 0.05em;
   color: var(--color-text-tertiary);
   text-decoration: none;
   min-width: 56px;
+  min-height: 44px;
   font-family: var(--font-geist-mono), monospace;
   position: relative;
   transition:
@@ -308,7 +310,7 @@
   color: var(--color-accent);
 }
 
-/* Ortadaki Ana Sayfa butonu — biraz daha belirgin */
+/* Ortadaki Ana Sayfa butonu — belirgin dairesel arka plan */
 .bottomItemCenter {
   position: relative;
   color: var(--color-text-secondary);
@@ -317,28 +319,29 @@
 .bottomItemCenter::before {
   content: '';
   position: absolute;
-  top: -2px;
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
-  width: 36px;
-  height: 36px;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   z-index: -1;
-  transition: background 200ms ease;
+  transition: background 200ms ease, border-color 200ms ease;
 }
 
 .bottomItemCenter:hover::before,
 .bottomItemActive.bottomItemCenter::before {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
 }
 
-/* Bottom-nav aktif: amber dot indicator */
+/* Bottom-nav aktif: amber dot indicator — nav içinde sabitlenmiş */
 .bottomItemActive::after {
   content: "";
   position: absolute;
-  bottom: -4px;
+  bottom: 3px;
   left: 50%;
   transform: translateX(-50%);
   width: 4px;

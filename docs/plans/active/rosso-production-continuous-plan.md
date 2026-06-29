@@ -35,11 +35,15 @@
 | **Musical Journey Anlatı Sistemi** | 24 modül, 256 benzersiz kombinasyon; `data/narrative-modules.json`, `src/lib/journey/narratives.ts`; §10.7 `rosso-recap-module.md`'ye eklendi                                                                                                       | Oturum 23             |
 
 
-**DB durumu (2026-06-26):**
+| **Worker Yeniden Kurgu**           | Cron-tabanlı durumsuz worker: pgmq→DB-kuyruk, bellek→`api_cooldowns`, ISRC backfill→Spotify artist-genre, 2 Railway cron. 840 satır main.py→4 net modül (3132 satır silindi). Spec+plan: `docs/superpowers/`. Worker 163 test. | Oturum 31 (2026-06-30) |
+| **Tüm App Yeni Şemaya Uyarlama**   | Frontend analytics (engine/identity/profile) raw_*→tracks JOIN, RPC title/artist_name. Yeni DB type-gen → 91 gizli drift; düşen özellik tabloları geri (migration 0015: sync_rules, auto_playlist, migration_jobs, user_preferences). type-check 0, lint 0, 158 test, build OK. | Oturum 31 (2026-06-30) |
 
-- `play_events`: ~98.901 event (Spotify ZIP)
-- `tracks`: 11.227 unique track — 10.639'unda ISRC yok, hepsinde `album_image_url` yok
-- ISRC/image backfill kuyruğa alındı (msg_id=8, ~4.5 saat, Railway arka planda çalışıyor)
+**DB durumu (2026-06-30 — yeni Supabase `jcnkhyqxvufctjzvxrcp`):**
+
+- Yeni hesap, optimize şema, migration 0001-0015 uygulandı. DB henüz **boş** (kullanıcı ZIP'i bekleniyor).
+- `play_events` yalın (raw_* yok, track_id NOT NULL); podcast'ler `podcast_events`'te.
+- Genre kaynağı: Spotify `/artists/{id}`. ISRC backfill kaldırıldı.
+- **Bekleyen:** Railway 2-cron kurulumu (`worker/RAILWAY.md`), eski bucket silme, uçtan uca ZIP testi.
 
 ---
 

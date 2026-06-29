@@ -4,7 +4,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
 import { PlaylistCard } from '@/components/playlists/playlist-card'
-import { MigrateClient } from '@/app/(dashboard)/migrate/migrate-client'
+import { MigrateClient } from '@/components/playlists/migrate-client'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
 

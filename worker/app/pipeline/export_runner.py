@@ -129,9 +129,6 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
     """
     from datetime import datetime, timezone
 
-    import httpx
-
-    from app.services.spotify_artist import get_track_artist_ids
     from app.services.zip_detect import detect_zip_type
 
     t0 = time.time()
@@ -190,21 +187,16 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
     period_start = min(_played) if _played else None
     period_end = max(_played) if _played else None
 
-    # ── 1. Benzersiz track'ler için Spotify lookup (artist ID) ──────────────────
+    # ── 1. Benzersiz track'leri topla ───────────────────────────────────────────
+    # Spotify artist-ID lookup'ı BİLEREK burada YAPILMAZ: büyük ZIP'te binlerce
+    # tekil çağrı (1.5sn/çağrı) cron penceresini aşıp job'u öldürüyordu. Artist ID
+    # toplama enrichment cron'una taşındı (spec 2026-06-30 §4.B; track'ler
+    # spotify_artist_ids=NULL oluşur, enrichment Aşama A doldurur).
     uniq_ids: dict[str, dict[str, Any]] = {}
     for ev in music:
         sid = _spotify_id_from_uri(ev.get("spotify_track_uri"))
         if sid and sid not in uniq_ids:
             uniq_ids[sid] = ev
-
-    artist_id_map: dict[str, list[str]] = {}
-    quota_hit = False
-    if settings.spotify_client_id and settings.spotify_client_secret and uniq_ids:
-        with httpx.Client(limits=httpx.Limits(max_connections=10), timeout=httpx.Timeout(15.0)) as http:
-            artist_id_map, quota_hit = get_track_artist_ids(
-                list(uniq_ids.keys()),
-                settings.spotify_client_id, settings.spotify_client_secret, http,
-            )
 
     # ── 2. insert_tracks_batch RPC → {spotify_id: track_id} ─────────────────────
     track_payload = []
@@ -213,7 +205,7 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
             "spotify_id": sid,
             "title": ev.get("raw_track_name") or "Unknown",
             "artists": [ev.get("raw_artist_name")] if ev.get("raw_artist_name") else ["Unknown"],
-            "spotify_artist_ids": artist_id_map.get(sid),
+            "spotify_artist_ids": None,  # enrichment Aşama A dolduracak
         })
     sid_to_track_id: dict[str, str] = {}
     if track_payload:
@@ -250,7 +242,6 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
         "events": len(play_rows),
         "podcasts": len(podcast_rows),
         "elapsed_ms": elapsed,
-        "quota_hit_artist_ids": quota_hit,
         "period_start": period_start,
         "period_end": period_end,
         "counts": side_counts,

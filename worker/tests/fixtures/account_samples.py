@@ -24,6 +24,7 @@ INFERENCES = {
         "Interest | Education | Education | Education(1P)",
         "test-ingest-backend-yi2",
         "Interest | Music | Trap | Trap(1P)",
+        "Interest | Music | Emo | Emo(1P)",
         "Interest | Hobbies & Interests | Musical Instruments | Musical Instruments(1P)",
     ],
 }

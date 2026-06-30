@@ -7,6 +7,15 @@ from app.parser.technical_log_parser import (
     parse_home_section,
     parse_playlist_track_events,
 )
+from tests.fixtures.techlog_samples import (
+    ADD_TO_PLAYLIST,
+    ADDED_TO_COLLECTION,
+    ADDED_TO_PLAYLIST,
+    CAR_DETECTION,
+    DAYLIST_GENERATED,
+    HOME_SECTION,
+    REMOVED_FROM_COLLECTION,
+)
 
 
 # ─── classify_technical_entry ────────────────────────────────────────────────
@@ -41,29 +50,25 @@ def test_classify_skip():
 
 # ─── parse_collection_events ─────────────────────────────────────────────────
 
-def test_parse_collection_liked():
-    data = [
-        {"uri": "spotify:track:AAA", "timestamp": "2024-01-15T10:00:00Z"},
-        {"uri": "spotify:track:BBB", "timestamp": "2024-02-20T12:00:00Z"},
-        {"uri": "spotify:episode:CCC", "timestamp": "2024-03-01T08:00:00Z"},  # atlanmalı
-    ]
-    rows = parse_collection_events(data, event_type="liked")
+def test_added_to_collection_gercek_format():
+    """Gerçek format: message_item_uri + timestamp_utc."""
+    rows = parse_collection_events(ADDED_TO_COLLECTION, event_type="liked")
     assert len(rows) == 2
-    assert all(r["event_type"] == "liked" for r in rows)
-    assert rows[0]["spotify_uri"] == "spotify:track:AAA"
-    assert rows[0]["occurred_at"] == "2024-01-15T10:00:00Z"
+    assert rows[0]["spotify_uri"] == "spotify:track:0GabRJwqSIxLv3A139Lu6b"
+    assert rows[0]["occurred_at"] == "2026-05-21T06:47:47.718Z"
+    assert rows[0]["event_type"] == "liked"
 
 
-def test_parse_collection_unliked():
-    data = [
-        {"uri": "spotify:track:AAA", "timestamp": "2024-06-01T10:00:00Z"},
-    ]
-    rows = parse_collection_events(data, event_type="unliked")
+def test_removed_yalniz_track_album_playlist_atlanir():
+    """3 kayıttan yalnızca 1'i spotify:track: (playlist + album atlanır)."""
+    rows = parse_collection_events(REMOVED_FROM_COLLECTION, event_type="unliked")
+    assert len(rows) == 1
+    assert rows[0]["spotify_uri"] == "spotify:track:6IerS2EZLcEDn1OetmcDM6"
     assert rows[0]["event_type"] == "unliked"
 
 
 def test_parse_collection_missing_timestamp_skipped():
-    data = [{"uri": "spotify:track:AAA"}]
+    data = [{"message_item_uri": "spotify:track:AAA"}]
     rows = parse_collection_events(data, event_type="liked")
     assert len(rows) == 0
 
@@ -73,7 +78,7 @@ def test_parse_collection_empty():
 
 
 def test_parse_collection_non_track_uri_skipped():
-    data = [{"uri": "spotify:album:XYZ", "timestamp": "2024-01-01T00:00:00Z"}]
+    data = [{"message_item_uri": "spotify:album:XYZ", "timestamp_utc": "2024-01-01T00:00:00Z"}]
     rows = parse_collection_events(data, event_type="liked")
     assert len(rows) == 0
 

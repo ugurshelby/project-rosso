@@ -73,17 +73,26 @@ def parse_collection_events(
 ) -> list[dict[str, Any]]:
     """AddedToCollection / RemovedFromCollection → liked_songs_events satırları.
 
-    Format (örnek AddedToCollection):
-    [{"itemType": "TRACK", "uri": "spotify:track:xxx", "timestamp": "2024-01-01T12:00:00Z"}, ...]
+    Gerçek format:
+    [{"message_item_uri": "spotify:track:xxx", "message_set": "collection",
+      "timestamp_utc": "2026-05-21T06:47:47.718Z"}, ...]
+    Yalnızca spotify:track: URI'leri işlenir (album/playlist atlanır).
+    Eski alan isimleri (uri/timestamp) fallback olarak korunur.
     """
     rows: list[dict[str, Any]] = []
     if not isinstance(data, list):
         return rows
 
     for item in data:
-        uri = item.get("uri") or item.get("spotify_uri")
-        ts = item.get("timestamp") or item.get("ts") or item.get("addedAt")
-        item_type = item.get("itemType", "")
+        if not isinstance(item, dict):
+            continue
+        uri = item.get("message_item_uri") or item.get("uri") or item.get("spotify_uri")
+        ts = (
+            item.get("timestamp_utc")
+            or item.get("timestamp")
+            or item.get("ts")
+            or item.get("addedAt")
+        )
 
         # Yalnızca müzik track'leri işle
         if not uri or not uri.startswith("spotify:track:"):

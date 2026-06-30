@@ -40,21 +40,20 @@
 | API | Next.js Route Handlers (`src/app/api/`) |
 | Auth | **Supabase Auth** (SSR: `@supabase/ssr`) |
 | DB | **Supabase Postgres** + RLS |
-| Kuyruk | **pgmq** (export / metadata işleri) |
+| Kuyruk | `export_jobs.status` DB poll (pgmq kaldırıldı 2026-06-30) |
 | Şifreleme | `jose` — platform token cipher |
-| Cron | Supabase `pg_cron` migration'ları |
 
 ### Worker (ağır iş)
 
 | Katman | Teknoloji |
 |--------|-----------|
 | Runtime | **Python 3.11+** |
-| HTTP | **FastAPI** + **uvicorn** |
+| HTTP | **FastAPI** + **uvicorn** (yalnızca health endpoint) |
 | DB client | **supabase** Python SDK |
 | Streaming JSON | **ijson** (büyük Spotify export) |
 | HTTP client | **httpx** (connection pool, retry) |
-| Deploy | **Railway** — Root `/worker`, Dockerfile |
-| Test | **pytest** |
+| Deploy | **Railway** — 3 servis: health-web + export-cron (2dk) + enrichment-cron (15dk) |
+| Test | **pytest** (184 test) |
 
 ### Altyapı & CI
 
@@ -148,17 +147,21 @@
 ### Worker yetenekleri
 
 - ZIP stream parse, dedup, fingerprint filtreleri.
-- **İçerik-tabanlı ZIP tespiti** (`zip_detect.py`): dosya adı sinyal + içerik kanıtı,
-  güven skoru ≥3; adı değiştirilmiş ZIP'ler de doğru tanınır.
-- Track matching: ISRC → fuzzy (`pg_trgm`).
-- **ISRC backfill (cursor'lı):** `enrichment_checkpoints` global cursor'undan devam eder,
-  hep baştan çekmez; bulunamayan track `isrc_lookup_failed_at` ile işaretlenir.
-- **Genre enrichment:** Deezer → MusicBrainz → Last.fm fallback zinciri. ISRC'den
-  **bağımsız** ayrı `enrich_genres` mesajıyla tetiklenir (Spotify kotası bitse de çalışır).
-- Spotify lookup / batch enrichment (kotaya duyarlı; açık `quota_hit` sinyali, 404 ≠ kota).
-- Nightly sync, auto-playlist generation, stale job guard, recovery idempotency
-  (`recovery_queued_at`, 30 dk pencere).
-- Yapılandırılmış logging (`system_logs`).
+- **İçerik-tabanlı ZIP tespiti** (`zip_detect.py`): dosya adı sinyal + `message_*`
+  anahtar kümesi içerik kanıtı; adı değiştirilmiş ZIP'ler de doğru tanınır.
+- **Mixed ZIP desteği:** streaming + account/techlog yan-veri tek ZIP'te karışıksa
+  her iki parser da çalışır.
+- **Genre enrichment — Deezer + Last.fm** (Spotify terk edildi; Dev Mode 23 saatlik
+  429 kotası vardı). `artist+title` ile search; `genre_normalize.py` ~20 kanonik tür.
+  15 dk'da 50 track; kota duvarı yok. Key: `LAST_FM_API_KEY`.
+- **Stale-job recovery:** export cron başında `processing` + 15 dk → `queued`.
+- **Kota yönetimi DB-tabanlı:** 429 → `api_cooldowns.blocked_until = now() + min(Retry-After, 6h)`;
+  sleep yok, sonraki cron cooldown'ı görür, API'ye dokunmaz.
+- **İki katmanlı loglama:** Railway stdout (kısa, insan) + `pipeline_runs` tablosu (detaylı, sorgulanabilir).
+- **Account/Technical Log parser'ları** (gerçek Spotify formatı): `message_item_uri`,
+  `timestamp_utc`, `message_is_car_connected`, `message_playlist_title`, `message_daypart`,
+  `message_title`, Inferences `Interest | Music |` prefix.
+- Nightly sync, auto-playlist generation (tablo hazır; aktif kullanıcı gerektiriyor).
 
 ---
 
@@ -172,25 +175,27 @@
 | **YouTube Music** | `ytmusicapi` (Python worker), OAuth | Resmi YT Music API yok. YouTube Data API **10.000 unit/gün** kota. `prompt: 'consent'` zorunlu (refresh_token). |
 | **Apple Music** | MusicKit JS + JWT Developer Token | Append-only (silme API yok). JWT max 6 ay. Aktif abonelik şart. Kurulum ertelenebilir. |
 
-### Genre enrichment (üç katman)
+### Genre enrichment (iki katman — 2026-06-30 itibarıyla)
 
 | Sıra | API | Rol |
 |------|-----|-----|
-| 1 | **Deezer** `api.deezer.com` | Birincil — ISRC lookup, API key yok, ~10 req/s |
-| 2 | **MusicBrainz** | Fallback — MBID + genre/tag, 1 req/s |
-| 3 | **Last.fm** | Kültürel tag — artist+title ile, ~%93 coverage |
+| 1 | **Deezer** `api.deezer.com` | Birincil — artist+title search → album genre, API key yok |
+| 2 | **Last.fm** | Fallback/TR tamamlama — track.getTopTags → artist fallback, ~%93 coverage |
 
-> **Deezer iki çağrı zorunlu:** `GET /track/isrc:{isrc}` yanıtı `album.id` içerir ama
-> `album.genres` içermez. Genre almak için `GET /album/{album_id}` ikinci çağrısı gerekir.
-> Tek çağrıyla genre her zaman boş döner.
+> **Spotify genre terk edildi (2026-06-30):** Dev Mode kotası `Retry-After=83359s`
+> (23 saat) — 11K track için işe yaramaz. MusicBrainz da kaldırıldı (ISRC gerektiriyor,
+> elimizde ISRC yok; artist+title ile direkt Deezer+Last.fm daha hızlı).
 
-Sonuç `enrichment_cache` tablosunda önbelleklenir.
+> **Deezer iki çağrı:** `/search?q=artist:"X" track:"Y"` → `album.id` → `/album/{id}` → `genres.data`.
+> Tek çağrıyla genre boş döner.
+
+Sonuç `tracks.genres[]` kolonuna yazılır; `genre_normalize.py` ~20 kanonik türe indirgenir.
 
 ### Track matching önceliği
 
-1. ISRC (yüksek güven)
+1. `spotify_id` eşleşmesi (INSERT → `tracks` tablosu export sırasında doldurulur)
 2. Title + artist fuzzy (`pg_trgm`, ±3 sn süre toleransı)
-3. Unmatched → `track_id = null`, raw alanlar saklanır
+3. Unmatched → `track_id = null`
 
 ### Görsel / metadata kuralları
 
@@ -227,22 +232,28 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | Tablo | Amaç |
 |-------|------|
 | `platform_connections` | OAuth token'ları (şifreli), export durumu |
-| `tracks` | Normalize **global** katalog (user_id YOK): ISRC, platform ID'leri, `genres[]`, `isrc_lookup_failed_at` (kalıcı ISRC başarısız işareti) |
-| `play_events` | Dinleme olayları; `content_type`, `skipped`, `ms_played` |
+| `tracks` | Normalize **global** katalog (user_id YOK): `spotify_id`, `genres[]`, `artists`, `spotify_artist_ids` (dolduruluyor — genre artık buradan değil) |
+| `play_events` | Dinleme olayları; `track_id NOT NULL`, `skipped`, `ms_played`. Yalnızca müzik. |
+| `podcast_events` | Podcast dinlemeleri (play_events'ten ayrı) |
 | `playlists` / `playlist_tracks` | Çok platformlu playlist mirror |
-| `export_jobs` | ZIP işleme durumu; `export_type`, `recovery_queued_at` (recovery idempotency) |
+| `export_jobs` | ZIP işleme durumu; `export_type`, `genre_pending` (UI rozeti), stale recovery kodu export cron başında |
 | `migration_jobs` | Kütüphane taşıma işleri |
 | `sync_rules` / `sync_runs` | Playlist senkron kuralları |
 | `auto_playlist_rules` / `auto_playlist_runs` | Otomatik playlist |
 | `user_preferences` | Kullanıcı ayarları |
-| `system_logs` | Yapılandırılmış hata/olay logları |
-| `enrichment_cache` | ISRC → genre önbellek |
-| `enrichment_checkpoints` | **GLOBAL** ISRC/genre backfill cursor'u (PK `checkpoint_type`); worker restart'ta kaldığı yerden devam (0025) |
+| `api_cooldowns` | Deezer/Last.fm kota durumu; `blocked_until`, sleep yoktur |
+| `pipeline_runs` | Her cron çalıştırması = 1 satır JSONB (outcome, processed, error, details) |
+| `liked_songs_events` | AddedToCollection / RemovedFromCollection |
+| `playlist_track_events` | AddedToPlaylist / AddToPlaylist |
+| `car_sessions` | CarDetectionEvent connect/disconnect çifti |
+| `user_export_signals` | Wrapped2025, SoundCapsule, Inferences, DaylistGenerated, HomeSectionResponse |
 
 **Export filtreleri (worker):**
 - `ms_played < 5000` → discard
 - Aynı timestamp + URI → dedup
-- `identity.json` → işlenir, kalıcı saklanmaz
+- `identity.json` → hard-discard (içerik okunmaz)
+
+**Not:** `enrichment_cache`, `enrichment_checkpoints` tabloları eski mimariye aitti — yeni cron-tabanlı sistemde kullanılmıyor. Genre enrichment artık `genres IS NULL` filtresiyle idempotent; cursor gerekmez.
 
 ---
 

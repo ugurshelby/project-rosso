@@ -6,7 +6,7 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-29 (Oturum 25)
+> **Son güncelleme:** 2026-06-30 (Oturum 32)
 
 ---
 
@@ -37,13 +37,18 @@
 
 | **Worker Yeniden Kurgu**           | Cron-tabanlı durumsuz worker: pgmq→DB-kuyruk, bellek→`api_cooldowns`, ISRC backfill→Spotify artist-genre, 2 Railway cron. 840 satır main.py→4 net modül (3132 satır silindi). Spec+plan: `docs/superpowers/`. Worker 163 test. | Oturum 31 (2026-06-30) |
 | **Tüm App Yeni Şemaya Uyarlama**   | Frontend analytics (engine/identity/profile) raw_*→tracks JOIN, RPC title/artist_name. Yeni DB type-gen → 91 gizli drift; düşen özellik tabloları geri (migration 0015: sync_rules, auto_playlist, migration_jobs, user_preferences). type-check 0, lint 0, 158 test, build OK. | Oturum 31 (2026-06-30) |
+| **Parser Düzeltme — Gerçek Spotify Format** | Account/Technical Log parser'ları gerçek alan adlarına (`message_item_uri`, `timestamp_utc`, `message_is_car_connected` vb.) çekildi. Inferences `Interest \| Music \|` prefix filtresi. Mixed ZIP desteği. zip_detect `message_*` anahtar kümesiyle. 10 görev TDD. 166 test. | Oturum 32 (2026-06-30) |
+| **Export/Enrichment Sağlamlaştırma** | Spotify lookup export'tan kaldırıldı (timeout → SIGKILL). Stale-job recovery. `insert_tracks_batch` 42702 ambiguity fix (migration 0016). 122.996 event, 11.227 track 29.7sn'de işlendi. | Oturum 32 (2026-06-30) |
+| **Genre — Deezer + Last.fm**       | Spotify Dev Mode 23 saat 429 → terk edildi. Deezer (artist+title search)+Last.fm fallback. `genre_normalize.py` ~20 kanonik tür. `genre_runner.py` yeniden kurgu. LAST_FM_API_KEY config fix. 184 test. Canlı doğrulandı: Ezhel→hip-hop, Fall Out Boy→alternatif. | Oturum 32 (2026-06-30) |
 
-**DB durumu (2026-06-30 — yeni Supabase `jcnkhyqxvufctjzvxrcp`):**
+**DB durumu (2026-06-30 gece — yeni Supabase `jcnkhyqxvufctjzvxrcp`):**
 
-- Yeni hesap, optimize şema, migration 0001-0015 uygulandı. DB henüz **boş** (kullanıcı ZIP'i bekleniyor).
-- `play_events` yalın (raw_* yok, track_id NOT NULL); podcast'ler `podcast_events`'te.
-- Genre kaynağı: Spotify `/artists/{id}`. ISRC backfill kaldırıldı.
-- **Bekleyen:** Railway 2-cron kurulumu (`worker/RAILWAY.md`), eski bucket silme, uçtan uca ZIP testi.
+- Migration 0001–0016 uygulandı (0016: `insert_tracks_batch` 42702 ambiguity fix).
+- **Canlı veriler:** 122.996 play_event, 11.227 track (gerçek Streaming History ZIP işlendi).
+- Genre enrichment **devam ediyor:** `tracks.genres` dolu: 44 (ilk tur) → artıyor.
+  Deezer+Last.fm, 15 dk'da 50 track; ~2.3 günde tamamlanır. `genre_pending=true` 1 iş var.
+- Genre kaynağı: Spotify **TERK EDİLDİ** (23 saat kota). Şu an: **Deezer + Last.fm**.
+- Railway 3 cron servisi kurulu ve çalışıyor (health-web + export-cron + enrichment-cron).
 
 ---
 
@@ -98,19 +103,16 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 
 ---
 
-### FAZ G (devam) — Worker Sağlamlaştırma not: 27 haziran günü railvay logları ve DB incelemesi yapılarak durum tespiti ile başlanacak. 
+### FAZ G (devam) — Worker Sağlamlaştırma (✅ büyük ölçüde tamamlandı)
 
-- **G.2 Adım 5:** Enrichment backfill tamamlanınca ISRC/genre coverage doğrulaması
-- **G.6:** `docs/engineering/export-system.md` güncelleme (G.1–G.5 çözümler, yeni pipeline notları)
-- [x] **G.7 — Enrichment Pipeline Refaktörü (5 katman, 2026-06-29):** İçerik-tabanlı ZIP
-  tespiti (güven skoru), cursor/checkpoint'li ISRC backfill (migration 0025
-  `enrichment_checkpoints` GLOBAL), bağımsız genre pipeline (ayrı `enrich_genres` mesajı),
-  recovery idempotency (`recovery_queued_at`), kota tespiti düzeltmesi (açık `quota_hit`).
-  Tasarım: `docs/specs/enrichment-pipeline-design.md`. Worker 200 test
-  geçiyor. **Açık:** Migration prod'a push Efendim onayı bekliyor (Docker yok, lokal reset
-  yapılamadı).
+- [x] Export timeout fix (Spotify lookup kaldırıldı)
+- [x] Stale-job recovery (15 dk `processing` → `queued`)
+- [x] `insert_tracks_batch` 42702 ambiguity fix (migration 0016)
+- [x] Genre enrichment Deezer+Last.fm'e geçiş (Spotify terk edildi)
+- [x] `export-system.md` güncellendi (bu oturumda)
+- **Bekleyen:** Genre enrichment tamamlanma doğrulaması — `tracks.genres IS NOT NULL` sayısı 11.227'ye ulaşınca `genre_pending` otomatik temizlenir.
 
-**Önkoşul:** E.2 enrichment doğrulaması.
+**Önkoşul:** Yok — devam ediyor.
 
 ---
 

@@ -138,6 +138,18 @@ Veri analizi: `docs/specs/spotify-data-spec.md`
 
 **Önkoşul:** Migration altyapısı çalışıyor, Railway deploy aktif.
 
+**Düzeltme (2026-06-30, TDD):**
+- [x] Account/Technical Log parser'ları gerçek Spotify export formatına çekildi
+  (`message_item_uri`, `timestamp_utc`, `message_is_car_connected`,
+  `message_playlist_title`/`message_daypart`, `message_title`, Inferences
+  `Interest | Music |` prefix). Eski tahmini alanlar (`uri`/`timestamp`/...)
+  hatalıydı → 0 kayıt işliyordu. Gerçek-format fixture'lar `worker/tests/fixtures/`.
+- [x] Mixed ZIP desteği: `run_one_export` streaming + yan-veri birlikte işler.
+- [x] zip_detect techlog kanıtı `message_*` alanlarına geçti.
+- [x] Doğrulama: 166 test geçti (sıfır regresyon). Yeni migration GEREKMEDİ
+  (tablolar 0005'te hazırdı). Detay: log 2026-06-30, plan
+  `docs/superpowers/plans/2026-06-30-account-techlog-parser-duzeltme.md`.
+
 ---
 
 ### FAZ P1 — Spotify Playlist Sync (🤖 AGENT + 🙋) not: 27 haziran günü manuel denetimde agent yapacak.

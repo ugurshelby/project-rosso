@@ -1,0 +1,59 @@
+"""Last.fm kültürel etiket (tag) çekimi — Deezer'ın boş bıraktığı (özellikle TR)
+track'ler için fallback.
+
+Akış (canlı test 2026-06-30 ile doğrulandı, TR sanatçılarda 5/5):
+  1. track.getTopTags (artist+track) → toptags.tag[].name
+  2. boşsa artist.getTopTags (artist) → toptags.tag[].name
+
+API key gerekli (LAST_FM_API_KEY, Railway env). Tag'ler ham/gürültülü
+('All', 'baba', sanatçı adı) → normalize_genres ile kanonik türe çevrilir.
+"""
+from __future__ import annotations
+
+import logging
+import urllib.parse
+from typing import Any
+
+logger = logging.getLogger("rosso.worker.lastfm_genre")
+
+_BASE = "https://ws.audioscrobbler.com/2.0/"
+_TAG_LIMIT = 8  # ilk N tag yeterli (normalize zaten eler)
+
+
+def _top_tags(payload: Any) -> list[str]:
+    tags = (payload or {}).get("toptags", {}).get("tag", [])
+    return [t["name"] for t in tags if isinstance(t, dict) and t.get("name")]
+
+
+def get_lastfm_tags(artist: str, title: str, api_key: str, http_client: Any) -> list[str]:
+    """artist + title → Last.fm top tag listesi (ham). track→artist fallback.
+
+    Bulunamazsa [] döner.
+    """
+    if not artist or not api_key:
+        return []
+
+    a = urllib.parse.quote(artist)
+    t = urllib.parse.quote(title or "")
+
+    # 1. track.getTopTags
+    try:
+        url = (f"{_BASE}?method=track.gettoptags&artist={a}&track={t}"
+               f"&api_key={api_key}&format=json")
+        resp = http_client.get(url, timeout=10)
+        resp.raise_for_status()
+        tags = _top_tags(resp.json())
+        if tags:
+            return tags[:_TAG_LIMIT]
+    except Exception:  # noqa: BLE001
+        logger.warning("Last.fm track.getTopTags başarısız: %s - %s", artist, title)
+
+    # 2. artist.getTopTags fallback
+    try:
+        url = f"{_BASE}?method=artist.gettoptags&artist={a}&api_key={api_key}&format=json"
+        resp = http_client.get(url, timeout=10)
+        resp.raise_for_status()
+        return _top_tags(resp.json())[:_TAG_LIMIT]
+    except Exception:  # noqa: BLE001
+        logger.warning("Last.fm artist.getTopTags başarısız: %s", artist)
+        return []

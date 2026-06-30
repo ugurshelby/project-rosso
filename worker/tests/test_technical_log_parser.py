@@ -113,22 +113,19 @@ def test_parse_playlist_track_missing_fields_skipped():
 
 # ─── parse_car_detection_events ──────────────────────────────────────────────
 
-def test_parse_car_connect_disconnect_pair():
-    data = [
-        {"timestamp": "2024-03-10T08:00:00Z", "connected": True},
-        {"timestamp": "2024-03-10T09:30:00Z", "connected": False},
-    ]
-    sessions = parse_car_detection_events(data)
+def test_car_detection_seans_eslestirme():
+    """Gerçek format: message_is_car_connected + timestamp_utc."""
+    sessions = parse_car_detection_events(CAR_DETECTION)
     assert len(sessions) == 1
-    assert sessions[0]["connected_at"] == "2024-03-10T08:00:00Z"
-    assert sessions[0]["disconnected_at"] == "2024-03-10T09:30:00Z"
-    # 1.5 saat = 5400 saniye
-    assert sessions[0]["duration_seconds"] == 5400
+    s = sessions[0]
+    assert s["connected_at"] == "2026-04-23T11:21:44.732Z"
+    assert s["disconnected_at"] == "2026-04-23T20:03:34.137Z"
+    assert s["duration_seconds"] == 31309  # ~8.7 saat
 
 
 def test_parse_car_unmatched_connect():
     data = [
-        {"timestamp": "2024-03-10T08:00:00Z", "connected": True},
+        {"timestamp_utc": "2024-03-10T08:00:00Z", "message_is_car_connected": True},
         # disconnect yok
     ]
     sessions = parse_car_detection_events(data)
@@ -139,10 +136,10 @@ def test_parse_car_unmatched_connect():
 
 def test_parse_car_multiple_sessions():
     data = [
-        {"timestamp": "2024-03-10T08:00:00Z", "connected": True},
-        {"timestamp": "2024-03-10T08:30:00Z", "connected": False},
-        {"timestamp": "2024-03-10T17:00:00Z", "connected": True},
-        {"timestamp": "2024-03-10T18:00:00Z", "connected": False},
+        {"timestamp_utc": "2024-03-10T08:00:00Z", "message_is_car_connected": True},
+        {"timestamp_utc": "2024-03-10T08:30:00Z", "message_is_car_connected": False},
+        {"timestamp_utc": "2024-03-10T17:00:00Z", "message_is_car_connected": True},
+        {"timestamp_utc": "2024-03-10T18:00:00Z", "message_is_car_connected": False},
     ]
     sessions = parse_car_detection_events(data)
     assert len(sessions) == 2

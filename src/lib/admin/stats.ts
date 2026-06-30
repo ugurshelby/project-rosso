@@ -1,0 +1,78 @@
+import 'server-only'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+export interface AdminStats {
+  users: { total: number; todayCount: number }
+  exports: { total: number; queued: number; processing: number; completed: number; failed: number }
+  tracks: { total: number; withGenres: number; pending: number; failedAt: number }
+  playEvents: { total: number }
+  lastExportRun: { outcome: string; created_at: string } | null
+  lastEnrichmentRun: { outcome: string; created_at: string } | null
+  cooldowns: Array<{ provider: string; blocked_until: string; reason: string }>
+}
+
+export async function getAdminStats(client: SupabaseClient): Promise<AdminStats> {
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+
+  // Kullanıcılar
+  const { data: usersData } = await client.auth.admin.listUsers({ perPage: 1000 })
+  const allUsers = (usersData as { users: Array<{ id: string; created_at?: string }> } | null)?.users ?? []
+  const todayCount = allUsers.filter(
+    (u) => u.created_at && new Date(u.created_at) >= todayStart
+  ).length
+
+  // Export jobs
+  const jobsResult = await client.from('export_jobs').select('status')
+  const jobList = (jobsResult.data ?? []) as Array<{ status: string }>
+  const exports = {
+    total: jobList.length,
+    queued: jobList.filter((j) => j.status === 'queued').length,
+    processing: jobList.filter((j) => j.status === 'processing').length,
+    completed: jobList.filter((j) => j.status === 'completed').length,
+    failed: jobList.filter((j) => j.status === 'failed').length,
+  }
+
+  // Track sayımları — 4 ayrı count sorgusu
+  const [totalRes, withGenresRes, pendingRes, failedRes] = await Promise.all([
+    client.from('tracks').select('id', { count: 'exact', head: true }),
+    client.from('tracks').select('id', { count: 'exact', head: true }).not('genres', 'is', null),
+    client.from('tracks').select('id', { count: 'exact', head: true }).is('genres', null).is('genre_lookup_failed_at', null),
+    client.from('tracks').select('id', { count: 'exact', head: true }).not('genre_lookup_failed_at', 'is', null),
+  ])
+
+  const tracks = {
+    total: (totalRes.count ?? 0),
+    withGenres: (withGenresRes.count ?? 0),
+    pending: (pendingRes.count ?? 0),
+    failedAt: (failedRes.count ?? 0),
+  }
+
+  // play_events
+  const peRes = await client.from('play_events').select('id', { count: 'exact', head: true })
+  const playEvents = { total: peRes.count ?? 0 }
+
+  // Pipeline runs (son export + son enrichment)
+  const runsResult = await client
+    .from('pipeline_runs')
+    .select('run_type, outcome, created_at')
+    .order('created_at', { ascending: false })
+    .limit(20)
+  const runList = (runsResult.data ?? []) as Array<{ run_type: string; outcome: string; created_at: string }>
+  const lastExportRun = runList.find((r) => r.run_type === 'export') ?? null
+  const lastEnrichmentRun = runList.find((r) => r.run_type === 'enrichment') ?? null
+
+  // Cooldowns
+  const cooldownResult = await client.from('api_cooldowns').select('provider, blocked_until, reason')
+  const cooldowns = (cooldownResult.data ?? []) as Array<{ provider: string; blocked_until: string; reason: string }>
+
+  return {
+    users: { total: allUsers.length, todayCount },
+    exports,
+    tracks,
+    playEvents,
+    lastExportRun,
+    lastEnrichmentRun,
+    cooldowns,
+  }
+}

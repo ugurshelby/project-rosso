@@ -10,6 +10,27 @@ setup_logging()
 logger = logging.getLogger("rosso.worker.cron.export")
 
 
+def recover_stale_jobs(client, *, stale_minutes: int = 15) -> None:
+    """Çökerek 'processing'de takılı kalan işleri 'queued'a geri al.
+
+    Bir cron çalışması iş yaparken SIGKILL yerse (ör. eski timeout bug'ı) job
+    'processing'de asılı kalır ve bir daha hiç işlenmez (cron yalnızca 'queued'
+    seçer). Bu fonksiyon başlangıçta eski 'processing' işleri kuyruğa iade eder.
+
+    stale_minutes: lookup'sız export saniyeler sürdüğü için 15 dk fazlasıyla güvenli.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=stale_minutes)).isoformat()
+    try:
+        client.table("export_jobs").update({"status": "queued"}).eq(
+            "status", "processing"
+        ).lt("started_at", cutoff).execute()
+        logger.info('{"run":"export","status":"recovery","msg":"stale processing → queued"}')
+    except Exception:  # noqa: BLE001
+        logger.warning("stale-job recovery başarısız")
+
+
 def main() -> int:
     from datetime import datetime, timezone
 
@@ -20,6 +41,9 @@ def main() -> int:
 
     client = get_client()
     settings = get_settings()
+
+    # Çöken işleri kurtar (queued seçiminden ÖNCE)
+    recover_stale_jobs(client)
 
     res = (
         client.table("export_jobs")

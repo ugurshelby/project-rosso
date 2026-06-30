@@ -16,9 +16,9 @@
 - "Bekleyen ZIP var mı? Varsa 1 tane işle, çık."
 
 ## 3. Enrichment cron
-- Cron schedule: `*/15 * * * *` (her 15 dk)
+- Cron schedule: `*/5 * * * *` (her 5 dk)
 - Start command: `python -m app.cron.enrichment`
-- "Cooldown bitti mi? Genre eksik var mı? 1 batch işle, çık."
+- "Cooldown bitti mi? Genre eksik var mı? 150 track batch işle, çık."
 
 ## Ortak env değişkenleri (üç serviste de)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
@@ -36,5 +36,6 @@
 - Cron servisleri çalışıp çıkar; sürekli ayakta durmaz → Railway maliyeti düşük.
 - Kota durumu DB'de (`api_cooldowns`); restart bilgi kaybetmez, amansız retry yok.
 - Detaylı çalıştırma kaydı DB'de (`pipeline_runs`); Railway stdout kısa tutulur.
-- ISRC backfill, Apple Music, Deezer/MusicBrainz/Last.fm, pgmq KALDIRILDI.
-- Genre kaynağı: yalnızca Spotify `/artists/{id}`.
+- ISRC backfill, Apple Music, MusicBrainz, pgmq KALDIRILDI.
+- Genre kaynağı: **Deezer + Last.fm** (Spotify terk edildi — Dev Mode 23 saat kota).
+- Last.fm key: `LAST_FM_API_KEY` (Railway'de bu isimle eklenmiş olmalı).

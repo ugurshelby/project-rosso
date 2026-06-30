@@ -1,5 +1,14 @@
 # Enrichment Pipeline Refaktörü — Tasarım Dokümanı
 
+> ⚠️ **TARİHSEL — 2026-06-28 ISRC/pgmq tabanlı spec.**
+> Bu spec'in büyük kısmı 2026-06-30 Worker Yeniden Kurgu oturumunda aşıldı:
+> - pgmq → DB-kuyruk (export_jobs.status)
+> - ISRC backfill → Spotify lookup → **Deezer+Last.fm** (Spotify terk edildi)
+> - enrichment_checkpoints/cursor → ihtiyaç kalmadı (genres IS NULL idempotent)
+> - Mevcut mimari: `docs/engineering/export-system.md` + `docs/superpowers/specs/2026-06-30-*.md`
+>
+> Bu dosya yalnızca tarihsel bağlam için korunuyor.
+
 > **Bu dosya ne için?**
 > Export → enrichment pipeline'ındaki 5 kırılgan noktayı kalıcı çözen tasarım.
 > Kod okunarak doğrulanmış sorun tespitleri + onaylanmış çözüm kararları içerir.

@@ -85,31 +85,27 @@ def test_parse_collection_non_track_uri_skipped():
 
 # ─── parse_playlist_track_events ─────────────────────────────────────────────
 
-def test_parse_playlist_track_events_basic():
-    data = [
-        {
-            "trackUri": "spotify:track:T1",
-            "playlistUri": "spotify:playlist:P1",
-            "addedAt": "2024-01-01T00:00:00Z",
-            "platform": "android",
-        },
-        {
-            "trackUri": "spotify:track:T2",
-            "playlistUri": "spotify:playlist:P1",
-            "addedAt": "2024-01-02T00:00:00Z",
-        },
-    ]
-    rows = parse_playlist_track_events(data)
-    assert len(rows) == 2
-    assert rows[0]["track_uri"] == "spotify:track:T1"
-    assert rows[0]["platform"] == "android"
-    assert rows[1]["platform"] is None
+def test_added_to_playlist_tekil_uri():
+    """AddedToPlaylist: tekil message_item_uri + message_playlist_uri."""
+    rows = parse_playlist_track_events(ADDED_TO_PLAYLIST)
+    assert len(rows) == 1
+    assert rows[0]["track_uri"] == "spotify:track:4hwZzYOnYRmYbMfWcxCivZ"
+    assert rows[0]["playlist_uri"] == "spotify:playlist:1Dx7G5XUqCybOHZzPrGGC1"
+    assert rows[0]["added_at"] == "2026-06-06T16:30:26.587Z"
+
+
+def test_add_to_playlist_cogul_uris():
+    """AddToPlaylist: çoğul message_item_uris[]."""
+    rows = parse_playlist_track_events(ADD_TO_PLAYLIST)
+    assert len(rows) == 1
+    assert rows[0]["track_uri"] == "spotify:track:5TTGoX70AFrTvuEtqHK37S"
+    assert rows[0]["playlist_uri"] == "spotify:playlist:0JvOz8ztPJm5n6tqUTrruy"
 
 
 def test_parse_playlist_track_missing_fields_skipped():
     data = [
-        {"trackUri": "spotify:track:T1"},  # playlistUri yok → atlanır
-        {"playlistUri": "spotify:playlist:P1"},  # trackUri yok → atlanır
+        {"message_item_uri": "spotify:track:T1"},  # playlist_uri yok → atlanır
+        {"message_playlist_uri": "spotify:playlist:P1"},  # item_uri yok → atlanır
     ]
     rows = parse_playlist_track_events(data)
     assert len(rows) == 0

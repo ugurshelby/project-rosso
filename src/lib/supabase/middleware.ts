@@ -5,7 +5,12 @@ import type { Database } from '@/types/database'
 import { isProtectedPath } from '@/lib/auth/route-access'
 
 function _adminSecret(): Uint8Array {
-  return new TextEncoder().encode(process.env.ADMIN_SESSION_SECRET ?? '')
+  const s = process.env.ADMIN_SESSION_SECRET
+  if (!s || s.length < 32) {
+    // Eksik/kısa secret: doğrulama her zaman false döner (aşağıdaki try/catch yakalar)
+    return new Uint8Array(0)
+  }
+  return new TextEncoder().encode(s)
 }
 
 async function _isValidAdminSession(token: string): Promise<boolean> {
@@ -61,7 +66,7 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url)
     }
     // Adım 2: Admin rolü var mı?
-    const role = (user.user_metadata as Record<string, unknown>)?.role
+    const role = (user.app_metadata as Record<string, unknown>)?.role
     if (role !== 'admin') {
       const url = request.nextUrl.clone()
       url.pathname = '/dashboard'

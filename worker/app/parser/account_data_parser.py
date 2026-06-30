@@ -71,9 +71,11 @@ def parse_your_library(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def parse_inferences(data: Any) -> dict[str, Any]:
     """Inferences.json → user_export_signals signal_data.
 
-    Format: {"inferences": ["label1", "label2", ...]}
-    Yalnızca müzikle ilgili etiketler saklanır — demografik/reklam
-    etiketleri filtrelenir (KVKK §4).
+    Gerçek format: {"inferences": ["Interest | Music | Pop | Pop(1P)", ...]}
+    Yalnızca "Interest | Music |" prefix'li etiketler müzik sayılır (KVKK §4:
+    demografik/Education/Hobbies/1P_Custom/3P_Custom etiketleri saklanmaz).
+    Eski keyword araması yanlış pozitif veriyordu (ör. "Musical Instruments"
+    içinde "music" geçer ama bu bir hobi etiketidir, müzik zevki değil).
     """
     if isinstance(data, dict):
         raw_labels = data.get("inferences", [])
@@ -82,17 +84,9 @@ def parse_inferences(data: Any) -> dict[str, Any]:
     else:
         raw_labels = []
 
-    # Müzik ile ilgili olduğu düşünülen etiket anahtar kelimeleri
-    _MUSIC_KEYWORDS = {
-        "music", "genre", "artist", "playlist", "listen",
-        "audio", "song", "album", "pop", "rock", "jazz",
-        "classical", "hip", "rap", "electronic", "dance",
-        "indie", "folk", "metal", "country", "r&b", "soul",
-    }
-
     music_labels = [
         lbl for lbl in raw_labels
-        if isinstance(lbl, str) and any(kw in lbl.lower() for kw in _MUSIC_KEYWORDS)
+        if isinstance(lbl, str) and lbl.strip().startswith("Interest | Music |")
     ]
 
     return {

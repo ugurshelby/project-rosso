@@ -9,6 +9,7 @@ from app.parser.account_data_parser import (
 # Bu testler isim-tabanlı (içeriksiz) tespiti doğrular → from_namelist yardımcısı.
 # İçerik-tabanlı detect_zip_type için test_zip_detect.py'a bakın.
 from app.services.zip_detect import detect_zip_type_from_namelist as detect_zip_type
+from tests.fixtures.account_samples import INFERENCES, YOUR_LIBRARY
 
 
 # ─── classify_account_entry ──────────────────────────────────────────────────
@@ -74,24 +75,15 @@ def test_parse_library_occurred_at_none():
 
 # ─── parse_inferences ─────────────────────────────────────────────────────────
 
-def test_parse_inferences_filters_music():
-    data = {
-        "inferences": [
-            "music_genre_pop",
-            "age_group_18_24",
-            "artist_fan",
-            "car_driver",
-            "rock_enthusiast",
-        ]
-    }
-    result = parse_inferences(data)
-    assert result["all_count"] == 5
-    assert "music_genre_pop" in result["music_labels"]
-    assert "artist_fan" in result["music_labels"]
-    assert "rock_enthusiast" in result["music_labels"]
-    # demografik etiketler filtrelenmeli
-    assert "age_group_18_24" not in result["music_labels"]
-    assert "car_driver" not in result["music_labels"]
+def test_inferences_yalniz_music_prefix():
+    """Gerçek format: yalnızca 'Interest | Music |' prefix'li etiketler müzik."""
+    sig = parse_inferences(INFERENCES)
+    # 6 etiketten 3'ü "Interest | Music |" (Pop, Trap, Emo)
+    assert sig["music_count"] == 3
+    assert any("Pop" in lbl for lbl in sig["music_labels"])
+    # Education, Hobbies (Musical Instruments dahil), 1P_Custom, test-* müzik DEĞİL
+    assert not any("Education" in lbl for lbl in sig["music_labels"])
+    assert not any("Musical Instruments" in lbl for lbl in sig["music_labels"])
 
 
 def test_parse_inferences_empty():
@@ -101,10 +93,10 @@ def test_parse_inferences_empty():
 
 
 def test_parse_inferences_list_format():
-    data = ["music_pop", "drama_series"]
+    data = ["Interest | Music | Pop | Pop(1P)", "drama_series"]
     result = parse_inferences(data)
     assert result["all_count"] == 2
-    assert "music_pop" in result["music_labels"]
+    assert result["music_count"] == 1
 
 
 # ─── detect_zip_type ─────────────────────────────────────────────────────────

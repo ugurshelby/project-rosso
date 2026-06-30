@@ -146,22 +146,30 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
 
     import_at = datetime.now(timezone.utc).isoformat()
 
-    # Non-streaming → mevcut parser'lar (yalın akış dışında, dokunulmadan kullanılır)
-    if zip_type in ("account_data", "technical_log"):
-        if zip_type == "account_data":
+    # ── Yan-veri (account/techlog) işleme ──────────────────────────────────────
+    # account_data / technical_log → yalnız yan-veri (streaming yok).
+    # mixed → hem yan-veri HEM streaming akışı (aşağıda devam eder).
+    side_counts: dict[str, int] = {}
+    if zip_type in ("account_data", "technical_log", "mixed"):
+        if zip_type in ("account_data", "mixed"):
             from app.parser.account_data_parser import process_account_data
-            counts = process_account_data(
+            for k, v in process_account_data(
                 zf, user_id=user_id, job_id=job_id, client=client, import_at=import_at
-            )
-        else:
+            ).items():
+                side_counts[k] = side_counts.get(k, 0) + v
+        if zip_type in ("technical_log", "mixed"):
             from app.parser.technical_log_parser import process_technical_log
-            counts = process_technical_log(
+            for k, v in process_technical_log(
                 zf, user_id=user_id, job_id=job_id, client=client, import_at=import_at
-            )
-        _cleanup(client, settings.export_bucket, path)
-        elapsed = int((time.time() - t0) * 1000)
-        return {"outcome": "success", "tracks": 0, "events": 0, "podcasts": 0,
-                "elapsed_ms": elapsed, "counts": counts}
+            ).items():
+                side_counts[k] = side_counts.get(k, 0) + v
+
+        if zip_type in ("account_data", "technical_log"):
+            # Saf yan-veri ZIP'i: streaming akışı yok, burada bitir.
+            _cleanup(client, settings.export_bucket, path)
+            elapsed = int((time.time() - t0) * 1000)
+            return {"outcome": "success", "tracks": 0, "events": 0, "podcasts": 0,
+                    "elapsed_ms": elapsed, "counts": side_counts}
 
     if zip_type == "unknown":
         return {"outcome": "error", "error": "unknown_zip",
@@ -245,4 +253,5 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
         "quota_hit_artist_ids": quota_hit,
         "period_start": period_start,
         "period_end": period_end,
+        "counts": side_counts,
     }

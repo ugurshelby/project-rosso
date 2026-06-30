@@ -171,25 +171,36 @@ def parse_playlist_track_events(data: Any) -> list[dict[str, Any]]:
 def parse_car_detection_events(data: Any) -> list[dict[str, Any]]:
     """CarDetectionEvent → car_sessions satırları.
 
-    Format: [{"timestamp": "...", "connected": true/false}, ...]
+    Gerçek format:
+    [{"message_is_car_connected": true/false, "timestamp_utc": "...Z"}, ...]
     Connect (true) + bir sonraki disconnect (false) çifti bir seans oluşturur.
     Eşleşmeyen connect → disconnected_at=None, duration_seconds=None olarak yazılır.
+    Eski alanlar (timestamp/connected) fallback'te.
     """
     if not isinstance(data, list):
         return []
 
+    def _ts(e: dict[str, Any]) -> str:
+        return e.get("timestamp_utc") or e.get("timestamp") or ""
+
+    def _connected(e: dict[str, Any]) -> Any:
+        v = e.get("message_is_car_connected")
+        if v is None:
+            v = e.get("connected")
+        return v
+
     # Önce zaman sırası
     events = sorted(
-        [e for e in data if isinstance(e, dict) and e.get("timestamp")],
-        key=lambda e: e.get("timestamp", ""),
+        [e for e in data if isinstance(e, dict) and _ts(e)],
+        key=_ts,
     )
 
     sessions: list[dict[str, Any]] = []
     pending_connect: str | None = None
 
     for event in events:
-        connected = event.get("connected")
-        ts = event.get("timestamp")
+        connected = _connected(event)
+        ts = _ts(event)
 
         if connected is True:
             # Yeni bağlantı başladı (önceki bağlantı kapanmadan yenisi geldiyse sıfırla)

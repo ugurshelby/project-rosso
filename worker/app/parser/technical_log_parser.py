@@ -248,15 +248,25 @@ def parse_daylist(data: Any) -> dict[str, Any]:
     for item in data:
         if not isinstance(item, dict):
             continue
-        # Daylist başlığından mood/genre keyword'leri çıkar
-        title = item.get("daylistTitle") or item.get("title") or ""
+        # Daylist başlığından mood/genre keyword'leri çıkar (gerçek:
+        # message_playlist_title, ör. "angst rock-ish thursday morning")
+        title = (
+            item.get("message_playlist_title")
+            or item.get("daylistTitle")
+            or item.get("title")
+            or ""
+        )
         for word in title.lower().split():
             clean = word.strip(".,;:!?")
             if len(clean) > 2:
                 genre_counts[clean] = genre_counts.get(clean, 0) + 1
 
-        # Zaman dilimi etiketi
-        time_of_day = item.get("timeOfDay") or item.get("time_of_day")
+        # Zaman dilimi etiketi (gerçek: message_daypart "morning"/"afternoon"/...)
+        time_of_day = (
+            item.get("message_daypart")
+            or item.get("timeOfDay")
+            or item.get("time_of_day")
+        )
         if time_of_day:
             mood_counts[time_of_day] = mood_counts.get(time_of_day, 0) + 1
 
@@ -278,7 +288,13 @@ def parse_home_section(data: Any) -> dict[str, Any]:
     for item in data:
         if not isinstance(item, dict):
             continue
-        title = item.get("sectionTitle") or item.get("title") or item.get("sectionId")
+        title = (
+            item.get("message_title")
+            or item.get("sectionTitle")
+            or item.get("title")
+            or item.get("message_content_uri")
+            or item.get("sectionId")
+        )
         if title and isinstance(title, str):
             titles.append(title)
 

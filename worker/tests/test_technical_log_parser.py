@@ -157,18 +157,15 @@ def test_parse_car_non_list():
 
 # ─── parse_daylist ───────────────────────────────────────────────────────────
 
-def test_parse_daylist_aggregates():
-    data = [
-        {"daylistTitle": "morning chill pop", "timeOfDay": "morning"},
-        {"daylistTitle": "late night indie rock", "timeOfDay": "night"},
-        {"daylistTitle": "afternoon pop beats", "timeOfDay": "afternoon"},
-    ]
-    result = parse_daylist(data)
-    assert result["raw_count"] == 3
-    assert "morning" in result["time_of_day_distribution"]
-    assert result["time_of_day_distribution"]["morning"] == 1
-    assert result["time_of_day_distribution"]["night"] == 1
-    assert "pop" in result["title_word_frequency"]
+def test_daylist_baslik_kelime_frekansi():
+    """Gerçek format: message_playlist_title + message_daypart."""
+    sig = parse_daylist(DAYLIST_GENERATED)
+    assert sig["raw_count"] == 1
+    # "angst rock-ish thursday morning" → kelimeler title_word_frequency'de
+    assert "angst" in sig["title_word_frequency"]
+    assert "thursday" in sig["title_word_frequency"]
+    # message_daypart="morning" → time_of_day_distribution'a yansır
+    assert sig["time_of_day_distribution"].get("morning") == 1
 
 
 def test_parse_daylist_empty():
@@ -178,11 +175,18 @@ def test_parse_daylist_empty():
 
 # ─── parse_home_section ──────────────────────────────────────────────────────
 
+def test_home_section_gercek_format():
+    """Gerçek format: message_title."""
+    sig = parse_home_section(HOME_SECTION)
+    assert "Made for you" in sig["titles"]
+    assert sig["count"] == 1
+
+
 def test_parse_home_section_titles():
     data = [
-        {"sectionTitle": "Pop but not"},
-        {"sectionTitle": "Local alternative"},
-        {"sectionTitle": "Pop but not"},  # duplicate → tek olmalı
+        {"message_title": "Pop but not"},
+        {"message_title": "Local alternative"},
+        {"message_title": "Pop but not"},  # duplicate → tek olmalı
     ]
     result = parse_home_section(data)
     assert result["count"] == 3

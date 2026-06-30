@@ -1,4 +1,5 @@
 """genre_runner — Deezer+Last.fm genre enrichment testleri."""
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 from app.pipeline import genre_runner
@@ -99,6 +100,95 @@ class _PendingClient:
                     data = client._null_rows if name == "tracks" else []
                 return _R()
         return _Q()
+
+
+# ─── genre_lookup_failed_at işaretleme ───────────────────────────────────────
+
+class _FailMarkClient:
+    """Genre boş döndüğünde failed_at yazılıp yazılmadığını izler."""
+    def __init__(self, track_rows):
+        self._track_rows = track_rows
+        self.marked_ids: list[str] = []
+        self.updated_ids: list[str] = []
+
+    def rpc(self, name, params):
+        class _Q:
+            def execute(self_):
+                class _R: data = []
+                return _R()
+        return _Q()
+
+    def table(self, name):
+        client = self
+        class _Q:
+            def __init__(self):
+                self._update_payload = None
+                self._eq_val = None
+            def select(self, *a, **k): return self
+            def is_(self, *a, **k): return self
+            @property
+            def not_(self): return self
+            def order(self, *a, **k): return self
+            def limit(self, *a, **k): return self
+            def update(self, payload):
+                self._update_payload = payload
+                return self
+            def eq(self, col, val):
+                self._eq_val = val
+                return self
+            def execute(self):
+                if self._update_payload and self._eq_val:
+                    if "genre_lookup_failed_at" in self._update_payload:
+                        client.marked_ids.append(self._eq_val)
+                    elif "genres" in self._update_payload:
+                        client.updated_ids.append(self._eq_val)
+                class _R: data = client._track_rows
+                return _R()
+        return _Q()
+
+
+def test_bos_genre_failed_at_isaretlenir(monkeypatch):
+    """Deezer+Last.fm boş dönerse genre_lookup_failed_at yazılır."""
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
+
+    track = {"id": "abc", "title": "Nooldu?", "artists": ["Tahribad-ı İsyan"]}
+    client = _FailMarkClient(track_rows=[track])
+    genre_runner.run_one_genre_batch(client, _settings())
+    assert "abc" in client.marked_ids
+
+
+def test_dolu_genre_failed_at_yazilmaz(monkeypatch):
+    """Genre bulunursa failed_at değil genres yazılır."""
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: ["Rap/Hip Hop"])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
+
+    track = {"id": "xyz", "title": "Geceler", "artists": ["Ezhel"]}
+    client = _FailMarkClient(track_rows=[track])
+    genre_runner.run_one_genre_batch(client, _settings())
+    assert "xyz" not in client.marked_ids
+    assert "xyz" in client.updated_ids
+
+
+# ─── async paralel enrichment ────────────────────────────────────────────────
+
+def test_enrich_one_track_async_birlesik(monkeypatch):
+    """enrich_one_track_async senkron versiyonla aynı sonucu verir."""
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: ["Pop"])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: ["Turkish Rap"])
+
+    result = asyncio.run(
+        genre_runner.enrich_one_track_async("Ezhel", "Geceler", lastfm_key="k", http=None)
+    )
+    assert sorted(result) == ["hip-hop", "pop"]
+
+
+def test_enrich_one_track_async_bos(monkeypatch):
+    """Artist yoksa async versiyon da boş döner."""
+    result = asyncio.run(
+        genre_runner.enrich_one_track_async("", "Geceler", lastfm_key="k", http=None)
+    )
+    assert result == []
 
 
 def test_genre_pending_temizlenir_eksik_yokken():

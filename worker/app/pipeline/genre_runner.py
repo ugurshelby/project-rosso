@@ -13,6 +13,7 @@ Akış:
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -26,6 +27,7 @@ logger = logging.getLogger("rosso.worker.genre_runner")
 
 _DEEZER_DELAY_S = 0.1
 _LASTFM_DELAY_S = 0.25
+_ASYNC_CONCURRENCY = 10  # eş zamanlı HTTP bağlantısı
 
 
 def enrich_one_track(artist: str, title: str, *, lastfm_key: str, http: Any) -> list[str]:
@@ -50,6 +52,18 @@ def enrich_one_track(artist: str, title: str, *, lastfm_key: str, http: Any) -> 
     return normalize_genres(raw)
 
 
+async def enrich_one_track_async(
+    artist: str, title: str, *, lastfm_key: str, http: Any
+) -> list[str]:
+    """enrich_one_track'in async versiyonu — asyncio.gather ile paralel çağrılır."""
+    if not artist:
+        return []
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(
+        None, lambda: enrich_one_track(artist, title, lastfm_key=lastfm_key, http=http)
+    )
+
+
 def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) -> dict[str, Any]:
     """Tek bir genre batch'i işle (Deezer+Last.fm). {outcome, processed, updated} döndür."""
     import httpx
@@ -61,11 +75,12 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         logger.warning("Genre cron: hem Deezer hem Last.fm bloklu — atlanıyor")
         return {"outcome": "blocked", "processed": 0, "updated": 0}
 
-    # ── 2. genres eksik track'leri al ───────────────────────────────────────────
+    # ── 2. genres eksik ve daha önce başarısız işaretlenmemiş track'leri al ────
     res = (
         client.table("tracks")
         .select("id, title, artists")
         .is_("genres", "null")
+        .is_("genre_lookup_failed_at", "null")
         .not_.is_("artists", "null")
         .order("created_at")
         .limit(batch_limit)
@@ -75,25 +90,45 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
     if not tracks:
         return {"outcome": "empty", "processed": 0, "updated": 0}
 
-    # ── 3. Her track için Deezer+Last.fm → normalize → yaz ──────────────────────
+    # ── 3. Paralel Deezer+Last.fm → normalize → yaz ─────────────────────────────
     lastfm_key = getattr(settings, "lastfm_api_key", "") or ""
     updated = 0
-    with httpx.Client(limits=httpx.Limits(max_connections=10), timeout=httpx.Timeout(15.0)) as http:
-        for t in tracks:
-            artists = t.get("artists") or []
-            artist = artists[0] if artists else ""
-            title = t.get("title") or ""
-            if not artist:
-                continue
 
-            genres = enrich_one_track(artist, title, lastfm_key=lastfm_key, http=http)
-            if genres:
-                try:
-                    client.table("tracks").update({"genres": genres}).eq("id", t["id"]).execute()
-                    updated += 1
-                except Exception:  # noqa: BLE001
-                    logger.warning("genre güncelleme başarısız: track=%s", t["id"])
-            time.sleep(_DEEZER_DELAY_S + _LASTFM_DELAY_S)
+    with httpx.Client(
+        limits=httpx.Limits(max_connections=_ASYNC_CONCURRENCY * 2),
+        timeout=httpx.Timeout(15.0),
+    ) as http:
+        async def _run_batch() -> list[tuple[str, list[str]]]:
+            sem = asyncio.Semaphore(_ASYNC_CONCURRENCY)
+
+            async def _enrich(t: dict) -> tuple[str, list[str]]:
+                artists = t.get("artists") or []
+                artist = artists[0] if artists else ""
+                title = t.get("title") or ""
+                async with sem:
+                    genres = await enrich_one_track_async(
+                        artist, title, lastfm_key=lastfm_key, http=http
+                    )
+                return t["id"], genres
+
+            return list(await asyncio.gather(*[_enrich(t) for t in tracks]))
+
+        results: list[tuple[str, list[str]]] = asyncio.run(_run_batch())
+
+    for track_id, genres in results:
+        if genres:
+            try:
+                client.table("tracks").update({"genres": genres}).eq("id", track_id).execute()
+                updated += 1
+            except Exception:  # noqa: BLE001
+                logger.warning("genre güncelleme başarısız: track=%s", track_id)
+        else:
+            try:
+                client.table("tracks").update(
+                    {"genre_lookup_failed_at": "now()"}
+                ).eq("id", track_id).execute()
+            except Exception:  # noqa: BLE001
+                logger.warning("genre_lookup_failed_at yazılamadı: track=%s", track_id)
 
     # ── 4. Tüm genre'ler tamamlandıysa genre_pending temizle ────────────────────
     _clear_genre_pending_if_done(client)

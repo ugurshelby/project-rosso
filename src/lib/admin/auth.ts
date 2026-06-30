@@ -9,7 +9,8 @@ const LOCK_MS = 15 * 60 * 1000 // 15 dakika
 const _attempts = new Map<string, { count: number; until?: number }>()
 
 function _getSecret(): Uint8Array {
-  const s = process.env.ADMIN_SESSION_SECRET ?? ''
+  const s = process.env.ADMIN_SESSION_SECRET
+  if (!s || s.length < 32) throw new Error('ADMIN_SESSION_SECRET eksik veya çok kısa (min 32 karakter)')
   return new TextEncoder().encode(s)
 }
 

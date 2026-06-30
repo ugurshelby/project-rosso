@@ -112,27 +112,59 @@ def parse_collection_events(
 def parse_playlist_track_events(data: Any) -> list[dict[str, Any]]:
     """AddedToPlaylist / AddToPlaylist → playlist_track_events satırları.
 
-    Format: [{"trackUri": "...", "playlistUri": "...", "addedAt": "...", "platform": "..."}, ...]
+    Gerçek format (iki varyant):
+      AddedToPlaylist: tekil {"message_item_uri", "message_playlist_uri", "timestamp_utc"}
+      AddToPlaylist:   çoğul {"message_item_uris": [...], "message_playlist_uri", "timestamp_utc"}
+    Yalnızca spotify:track: URI'leri işlenir. Eski alanlar fallback'te.
     """
     rows: list[dict[str, Any]] = []
     if not isinstance(data, list):
         return rows
 
     for item in data:
-        track_uri = item.get("trackUri") or item.get("track_uri") or item.get("uri")
-        playlist_uri = item.get("playlistUri") or item.get("playlist_uri")
-        added_at = item.get("addedAt") or item.get("added_at") or item.get("timestamp")
-        platform = item.get("platform") or item.get("source")
+        if not isinstance(item, dict):
+            continue
+        playlist_uri = (
+            item.get("message_playlist_uri")
+            or item.get("playlistUri")
+            or item.get("playlist_uri")
+        )
+        added_at = (
+            item.get("timestamp_utc")
+            or item.get("addedAt")
+            or item.get("added_at")
+            or item.get("timestamp")
+        )
+        platform = (
+            item.get("message_client_platform")
+            or item.get("context_os_name")
+            or item.get("platform")
+            or item.get("source")
+        )
 
-        if not track_uri or not playlist_uri or not added_at:
+        if not playlist_uri or not added_at:
             continue
 
-        rows.append({
-            "track_uri": track_uri,
-            "playlist_uri": playlist_uri,
-            "added_at": added_at,
-            "platform": platform,
-        })
+        # Tekil (message_item_uri) veya çoğul (message_item_uris[]) track URI'leri
+        uris = item.get("message_item_uris")
+        if not uris:
+            single = (
+                item.get("message_item_uri")
+                or item.get("trackUri")
+                or item.get("track_uri")
+                or item.get("uri")
+            )
+            uris = [single] if single else []
+
+        for track_uri in uris:
+            if not track_uri or not track_uri.startswith("spotify:track:"):
+                continue
+            rows.append({
+                "track_uri": track_uri,
+                "playlist_uri": playlist_uri,
+                "added_at": added_at,
+                "platform": str(platform) if platform is not None else None,
+            })
     return rows
 
 

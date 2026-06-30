@@ -4,6 +4,7 @@ import json
 import zipfile
 
 from app.services.zip_detect import detect_zip_type, detect_zip_type_from_namelist
+from tests.fixtures.techlog_samples import ADDED_TO_COLLECTION, CAR_DETECTION
 
 
 def _zip(files: dict[str, object]) -> zipfile.ZipFile:
@@ -46,11 +47,10 @@ def test_account_data_detected_by_content():
 
 
 def test_technical_log_detected_by_content():
-    # Gerçek format (parser §77): top-level dizi, itemType/uri/timestamp
+    # Gerçek Spotify formatı: message_item_uri + message_set + timestamp_utc
     zf = _zip({
-        "AddedToCollection.json": [
-            {"itemType": "TRACK", "uri": "spotify:track:x", "timestamp": "2026-01-01T12:00:00Z"},
-        ],
+        "AddedToCollection.json": ADDED_TO_COLLECTION,
+        "CarDetectionEvent.json": CAR_DETECTION,
     })
     assert detect_zip_type(zf) == "technical_log"
 
@@ -96,14 +96,17 @@ def test_technical_log_detected_when_top_level_object():
     # top-level obje ({...}) olarak gönderiyor — dizi değil.
     # Bu durumda skor 2'de (isim sinyali) kalıp 'unknown' dönüyordu — regresyon.
     zf = _zip({
-        "DaylistGenerated.json": {"daylistTitle": "morning chill", "timeOfDay": "morning"},
+        "DaylistGenerated.json": {"message_playlist_title": "morning chill",
+                                  "message_daypart": "morning",
+                                  "timestamp_utc": "2026-01-01T08:00:00Z"},
     })
     assert detect_zip_type(zf) == "technical_log"
 
 
 def test_technical_log_detected_car_detection_top_level_object():
     zf = _zip({
-        "CarDetectionEvent.json": {"timestamp": "2026-01-01T08:00:00Z", "connected": True},
+        "CarDetectionEvent.json": {"timestamp_utc": "2026-01-01T08:00:00Z",
+                                   "message_is_car_connected": True},
     })
     assert detect_zip_type(zf) == "technical_log"
 

@@ -110,29 +110,31 @@ def _account_evidence(name: str, top: dict[str, Any]) -> bool:
     return False
 
 
-# AddedToCollection / RemovedFromCollection ilk öğe alanları (parser §77).
-_TECHLOG_ITEM_KEYS = frozenset({"itemType", "uri", "timestamp", "addedAt", "removedAt"})
-_TECHLOG_MIN_KEYS = 2
+# Gerçek Spotify techlog event imzası: tüm techlog dosyaları message_* alanları
+# + timestamp_utc paylaşır. Bir tane bile varsa techlog kanıtı sayılır.
+# (Eski uydurma alanlar — uri/timestamp/connected — fallback olarak korunur.)
+_TECHLOG_ITEM_KEYS = frozenset({
+    "message_item_uri", "message_item_uris", "message_playlist_uri",
+    "message_set", "message_is_car_connected", "message_playlist_title",
+    "message_daypart", "message_content_uri", "message_title",
+    "message_mix_id", "message_contents", "timestamp_utc",
+    # eski/uydurma alanlar (geriye uyumluluk)
+    "itemType", "uri", "connected", "daylistTitle", "trackUri",
+    "playlistUri", "sectionTitle", "sectionId",
+})
+_TECHLOG_MIN_KEYS = 1
 
 
 def _looks_like_techlog_item(name: str, obj: dict[str, Any]) -> bool:
-    """Top-level dizinin ilk öğesi techlog event formatında mı (parser §77)."""
-    if name in ("AddedToCollection.json", "RemovedFromCollection.json"):
-        return len(_TECHLOG_ITEM_KEYS & obj.keys()) >= _TECHLOG_MIN_KEYS
-    if name == "CarDetectionEvent.json":
-        return bool({"timestamp", "connected", "ts"} & obj.keys())
-    if name == "DaylistGenerated.json":
-        return bool({"daylistTitle", "timeOfDay", "timestamp", "daylistName", "title", "ts"} & obj.keys())
-    if name in ("AddedToPlaylist.json", "AddToPlaylist.json"):
-        return bool({"trackUri", "playlistUri", "addedAt", "track_uri", "playlist_uri", "added_at", "timestamp"} & obj.keys())
-    if name == "PlaylistCreated.json":
-        return bool({"playlistUri", "playlist_uri", "name", "createdAt", "created_at", "timestamp"} & obj.keys())
-    if name == "OnRepeatContents.json":
-        # top-level dizi veya obje olabilir — herhangi bir anahtar varlığı yeterli
-        return bool(obj)
-    if name == "HomeSectionResponse.json":
-        return bool({"sectionTitle", "sectionId", "title"} & obj.keys())
-    return False
+    """İlk öğe gerçek techlog event formatında mı (message_* veya timestamp_utc).
+
+    Tüm techlog dosyaları aynı message_* imzasını paylaşır; isim-bazlı özel
+    kontrol gerekmiyor. OnRepeatContents gibi obje varyantları için herhangi
+    bir bilinen techlog anahtarının varlığı yeterli.
+    """
+    if not isinstance(obj, dict):
+        return False
+    return len(_TECHLOG_ITEM_KEYS & obj.keys()) >= _TECHLOG_MIN_KEYS
 
 
 def _score_types(zf: zipfile.ZipFile) -> dict[str, int]:

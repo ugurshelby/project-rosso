@@ -1,0 +1,17 @@
+.admin-root {
+  --admin-bg:        #0a0a0a;
+  --admin-surface:   #161616;
+  --admin-border:    #2a2a2a;
+  --admin-text:      #e8e8e8;
+  --admin-text-dim:  #8a8a8a;
+  --admin-accent:    #ffffff;
+  --admin-ok:        #d4d4d4;
+  --admin-warn:      #bdbdbd;
+  --admin-err:       #f5f5f5;
+
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: var(--font-sans, sans-serif);
+  min-height: 100dvh;
+  display: flex;
+}

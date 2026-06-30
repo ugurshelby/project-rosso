@@ -169,3 +169,37 @@ def test_mixed_zip_hem_streaming_hem_yan_veri_isler():
     assert result["events"] > 0            # streaming akışı işlendi
     # yan-veri (account + techlog) sayıları counts'ta
     assert result["counts"]["liked_songs_inserted"] > 0
+
+
+class _CredSettings:
+    """Spotify credential DOLU — eski kodda lookup tetiklenirdi."""
+    export_bucket = "exports"
+    batch_size = 500
+    spotify_client_id = "cid"
+    spotify_client_secret = "secret"
+
+
+def _streaming_zip_blob() -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("StreamingHistory_music_0.json", json.dumps([_STREAM_EVENT]))
+    return buf.getvalue()
+
+
+def test_export_spotify_lookup_yapmaz(monkeypatch):
+    """Lookup enrichment'a taşındı: credential dolu olsa bile export Spotify'a
+    DOKUNMAZ. get_track_artist_ids çağrılırsa test patlar; dönüşte quota anahtarı yok."""
+    import app.services.spotify_artist as sa
+
+    def _boom(*a, **k):
+        raise AssertionError("export artık Spotify lookup yapmamalı")
+
+    monkeypatch.setattr(sa, "get_track_artist_ids", _boom)
+
+    client = _FakeClient(_streaming_zip_blob())
+    job = {"id": "job-x", "user_id": "u1", "file_path": "u1/e.zip"}
+    result = run_one_export(client, _CredSettings(), job)
+
+    assert result["outcome"] == "success"
+    assert result["events"] > 0
+    assert "quota_hit_artist_ids" not in result

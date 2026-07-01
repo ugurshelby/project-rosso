@@ -49,3 +49,26 @@ def test_track_bos_artist_fallback():
 def test_hicbiri_bos():
     http = _FakeHttp(track_payload={"toptags": {"tag": []}}, artist_payload={"toptags": {"tag": []}})
     assert get_lastfm_tags("Yok", "Yok", "KEY", http) == []
+
+
+def test_lastfm_track_429_raises_ratelimit():
+    """Last.fm track.getTopTags 429 → RateLimitError(provider='lastfm')."""
+    import httpx
+    import pytest
+    from app.services.lastfm_genre import get_lastfm_track_tags_scored
+    from app.services.genre_errors import RateLimitError
+
+    class _Resp:
+        status_code = 429
+        headers = {}
+        def raise_for_status(self):
+            raise httpx.HTTPStatusError("429", request=None, response=self)
+        def json(self): return {}
+
+    class _Http:
+        def get(self, url, timeout=10): return _Resp()
+
+    with pytest.raises(RateLimitError) as exc:
+        get_lastfm_track_tags_scored("A", "B", "key", _Http())
+    assert exc.value.provider == "lastfm"
+    assert exc.value.retry_after is None

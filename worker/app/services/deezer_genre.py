@@ -14,6 +14,10 @@ import logging
 import urllib.parse
 from typing import Any
 
+import httpx
+
+from app.services.genre_errors import RateLimitError
+
 logger = logging.getLogger("rosso.worker.deezer_genre")
 
 _SEARCH_URL = "https://api.deezer.com/search"
@@ -82,6 +86,12 @@ def get_deezer_track_scored_with_anchor(
         resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
         resp.raise_for_status()
         data = resp.json().get("data", [])
+    except httpx.HTTPStatusError as exc:
+        if exc.response is not None and exc.response.status_code == 429:
+            ra = exc.response.headers.get("Retry-After")
+            raise RateLimitError("deezer", float(ra) if ra else None) from exc
+        logger.warning("Deezer track+anchor search başarısız: %s - %s", artist, title)
+        return [], None
     except Exception:  # noqa: BLE001
         logger.warning("Deezer track+anchor search başarısız: %s - %s", artist, title)
         return [], None

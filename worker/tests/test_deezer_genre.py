@@ -156,3 +156,26 @@ def test_track_scored_with_anchor_no_result():
     scored, anchor = get_deezer_track_scored_with_anchor("X", "Y", _Http())
     assert scored == []
     assert anchor is None
+
+
+def test_track_anchor_429_raises_ratelimit():
+    """Deezer search 429 → RateLimitError(provider='deezer')."""
+    import httpx
+    import pytest
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+    from app.services.genre_errors import RateLimitError
+
+    class _Resp:
+        status_code = 429
+        headers = {"Retry-After": "30"}
+        def raise_for_status(self):
+            raise httpx.HTTPStatusError("429", request=None, response=self)
+        def json(self): return {}
+
+    class _Http:
+        def get(self, url, timeout=10): return _Resp()
+
+    with pytest.raises(RateLimitError) as exc:
+        get_deezer_track_scored_with_anchor("X", "Y", _Http())
+    assert exc.value.provider == "deezer"
+    assert exc.value.retry_after == 30.0

@@ -1,81 +1,118 @@
-"""Genre enrichment akışı — Deezer + Last.fm (cooldown-aware).
+"""Genre DNA enrichment akışı — çok kaynak, ağırlıklı, hiyerarşik.
 
-Spotify Dev Mode kotası (23 saatlik 429) genre için kullanılamaz olduğundan
-genre kaynağı Deezer (birincil) + Last.fm (fallback)'e taşındı. İkisi de
-kotasız/ISRC'siz, elimizdeki artist+title ile çalışır. Spec 2026-06-30.
+Genre kaynağı: Deezer + Last.fm + MusicBrainz (hepsi kotasız/ISRC'siz, elimizdeki
+artist+title ile çalışır). Spotify Dev Mode kotası genre için kullanılamaz.
 
-Akış:
-  1. cooldown('deezer') VE cooldown('lastfm') ikisi de bloklu ise çık.
-  2. genres IS NULL track'leri al (LIMIT 50).
-  3. Her track için Deezer + Last.fm çek, normalize_genres ile birleştir.
-  4. tracks.genres yaz (boşsa NULL bırak → sonraki cron tekrar dener).
-  5. genres IS NULL track kalmadıysa export_jobs.genre_pending=false.
+Her track için:
+  1. Track düzeyi: Deezer track + Last.fm track + MB recording → merge → 3 slot.
+  2. Boş slot(lar) varsa: artist profilinden (get_or_build_artist_profile) doldur.
+  3. genre_data (jsonb) + genres[] (slots ile senkron) + genre_source yaz.
+  4. Her şey boşsa genre_lookup_failed_at (kalıcı, retry yok).
+
+genre_data formatı: {slots, weights, raw_scores, sources} — bkz. genre_normalize.
 """
 from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from typing import Any
 
 from app.services import cooldown
-from app.services.deezer_genre import get_deezer_genres, get_deezer_artist_genres
-from app.services.genre_normalize import normalize_genres
-from app.services.lastfm_genre import get_lastfm_tags
+from app.services.artist_profile import get_or_build_artist_profile
+from app.services.deezer_genre import get_deezer_track_scored
+from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
+from app.services.lastfm_genre import get_lastfm_track_tags_scored
+from app.services.musicbrainz_genre import get_musicbrainz_recording_genres
 
 logger = logging.getLogger("rosso.worker.genre_runner")
 
-_DEEZER_DELAY_S = 0.1
-_LASTFM_DELAY_S = 0.25
-_ASYNC_CONCURRENCY = 10  # eş zamanlı HTTP bağlantısı
+_ASYNC_CONCURRENCY = 8  # eş zamanlı track (MB rate-limit'i düşük tutar)
+_TRACK_SLOTS = 3
 
 
-def enrich_one_track(artist: str, title: str, *, lastfm_key: str, http: Any) -> list[str]:
-    """Tek track için Deezer + Last.fm genre çek, normalize edip birleştir.
+def build_track_genre_data(
+    artist: str, title: str, *, lastfm_key: str, http: Any
+) -> dict:
+    """Track için 3 kaynaktan (Deezer+Last.fm+MB recording) ağırlıklı genre_data üret.
 
-    Dönüş: kanonik tür listesi (boş olabilir).
+    Döner: {slots, weights, raw_scores, sources}. Hiçbir kaynak sonuç vermezse slots=[].
     """
     if not artist:
-        return []
+        return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
 
-    raw: list[str] = []
+    scored_lists = []
+
     try:
-        raw.extend(get_deezer_genres(artist, title, http))
+        scored_lists.append(
+            normalize_genres(get_deezer_track_scored(artist, title, http), "deezer_track")
+        )
     except Exception:  # noqa: BLE001
-        logger.warning("Deezer enrich hatası: %s - %s", artist, title)
+        logger.warning("Deezer track enrich hatası: %s - %s", artist, title)
+
     if lastfm_key:
         try:
-            raw.extend(get_lastfm_tags(artist, title, lastfm_key, http))
+            scored_lists.append(
+                normalize_genres(
+                    get_lastfm_track_tags_scored(artist, title, lastfm_key, http),
+                    "lastfm_track",
+                )
+            )
         except Exception:  # noqa: BLE001
-            logger.warning("Last.fm enrich hatası: %s - %s", artist, title)
+            logger.warning("Last.fm track enrich hatası: %s - %s", artist, title)
 
-    return normalize_genres(raw)
+    try:
+        scored_lists.append(
+            normalize_genres(
+                get_musicbrainz_recording_genres(artist, title, http), "musicbrainz_rec"
+            )
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("MusicBrainz recording enrich hatası: %s - %s", artist, title)
+
+    merged = merge_scores(scored_lists)
+    return select_slots(merged, max_slots=_TRACK_SLOTS)
 
 
-async def enrich_one_track_async(
-    artist: str, title: str, *, lastfm_key: str, http: Any
-) -> list[str]:
-    """enrich_one_track'in async versiyonu — asyncio.gather ile paralel çağrılır."""
-    if not artist:
-        return []
-    loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(
-        None, lambda: enrich_one_track(artist, title, lastfm_key=lastfm_key, http=http)
-    )
+def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
+    """Track'in boş slot'larını artist profilindeki (track'te olmayan) türlerle doldur.
+
+    - Track tamamen boşsa → artist'in ilk _TRACK_SLOTS türü doğrudan konur.
+    - Kısmi doluysa → boş slotlara artist'in track'te OLMAYAN türleri eklenir.
+    - Tekrar yasağı: aynı tür hem track'te hem doldurmada olamaz.
+    Ağırlıklar slot sayısına göre yeniden atanır.
+    """
+    from app.services.genre_normalize import _SLOT_WEIGHTS
+
+    slots = list(track_data.get("slots") or [])
+    profile_slots = artist_profile.get("slots") or []
+
+    for genre in profile_slots:
+        if len(slots) >= _TRACK_SLOTS:
+            break
+        if genre not in slots:
+            slots.append(genre)
+
+    weights = _SLOT_WEIGHTS.get(_TRACK_SLOTS, [])[: len(slots)]
+    return {
+        "slots": slots,
+        "weights": weights,
+        "raw_scores": track_data.get("raw_scores", {}),
+        "sources": track_data.get("sources", {}),
+    }
 
 
 def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) -> dict[str, Any]:
-    """Tek bir genre batch'i işle (Deezer+Last.fm). {outcome, processed, updated} döndür."""
+    """Tek genre batch'i işle: çok kaynak → genre_data + genres yaz. {outcome, processed, updated}."""
     import httpx
 
-    # ── 1. Cooldown kapısı (her iki kaynak da bloklu ise çık) ────────────────────
+    # ── 1. Cooldown kapısı (her iki HTTP kaynağı da bloklu ise çık) ──────────────
     dz_blocked, _ = cooldown.is_blocked(client, "deezer")
-    lf_blocked, lf_remaining = cooldown.is_blocked(client, "lastfm")
+    lf_blocked, _ = cooldown.is_blocked(client, "lastfm")
     if dz_blocked and lf_blocked:
         logger.warning("Genre cron: hem Deezer hem Last.fm bloklu — atlanıyor")
         return {"outcome": "blocked", "processed": 0, "updated": 0}
 
-    # ── 2. genres eksik ve daha önce başarısız işaretlenmemiş track'leri al ────
+    # ── 2. genres eksik + başarısız işaretlenmemiş track'leri al ─────────────────
     res = (
         client.table("tracks")
         .select("id, title, artists")
@@ -90,76 +127,87 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
     if not tracks:
         return {"outcome": "empty", "processed": 0, "updated": 0}
 
-    # ── 3. Şarkı bazlı Deezer+Last.fm → normalize ───────────────────────────────
     lastfm_key = getattr(settings, "lastfm_api_key", "") or ""
 
+    # ── 3. Track düzeyi enrichment (paralel) → sonra boş slot doldurma ───────────
     with httpx.Client(
         limits=httpx.Limits(max_connections=_ASYNC_CONCURRENCY * 2),
-        timeout=httpx.Timeout(15.0),
+        timeout=httpx.Timeout(20.0),
     ) as http:
-        async def _run_batch() -> list[tuple[str, list[str]]]:
+        async def _run_batch() -> list[tuple[dict, dict]]:
             sem = asyncio.Semaphore(_ASYNC_CONCURRENCY)
+            loop = asyncio.get_event_loop()
 
-            async def _enrich(t: dict) -> tuple[str, list[str]]:
+            async def _enrich(t: dict) -> tuple[dict, dict]:
                 artists = t.get("artists") or []
                 artist = artists[0] if artists else ""
                 title = t.get("title") or ""
                 async with sem:
-                    genres = await enrich_one_track_async(
-                        artist, title, lastfm_key=lastfm_key, http=http
+                    data = await loop.run_in_executor(
+                        None,
+                        lambda: build_track_genre_data(
+                            artist, title, lastfm_key=lastfm_key, http=http
+                        ),
                     )
-                return t["id"], genres
+                return t, data
 
             return list(await asyncio.gather(*[_enrich(t) for t in tracks]))
 
-        results: list[tuple[str, list[str]]] = asyncio.run(_run_batch())
+        enriched = asyncio.run(_run_batch())
 
-        # ── 4. Artist cache fallback ─────────────────────────────────────────────
-        track_map = {t["id"]: t for t in tracks}
-        still_empty: dict[str, list[str]] = {}  # artist → [track_id, ...]
-        for track_id, genres in results:
-            if not genres:
-                t = track_map[track_id]
-                artist = ((t.get("artists") or [""])[0])
-                if artist:
-                    still_empty.setdefault(artist, []).append(track_id)
+        # ── 4. Boş/kısmi track'ler için artist profili (sanatçı başına 1 kez) ────
+        artist_profiles: dict[str, dict] = {}
 
-        artist_genre_cache: dict[str, list[str]] = {}
-        for artist in still_empty:
-            try:
-                raw = get_deezer_artist_genres(artist, http)
-                artist_genre_cache[artist] = normalize_genres(raw)
-            except Exception:  # noqa: BLE001
-                artist_genre_cache[artist] = []
+        def _profile_for(artist: str) -> dict:
+            if artist not in artist_profiles:
+                try:
+                    artist_profiles[artist] = get_or_build_artist_profile(
+                        artist, client, http, lastfm_key
+                    )
+                except Exception:  # noqa: BLE001
+                    logger.warning("Artist profil hatası: %s", artist)
+                    artist_profiles[artist] = {"slots": [], "weights": []}
+            return artist_profiles[artist]
 
-        artist_result_map: dict[str, list[str]] = {}
-        for artist, ids in still_empty.items():
-            artist_genres = artist_genre_cache.get(artist, [])
-            for tid in ids:
-                artist_result_map[tid] = artist_genres
+        final: list[tuple[str, dict, str]] = []  # (track_id, genre_data, source)
+        for t, track_data in enriched:
+            track_id = t["id"]
+            artists = t.get("artists") or []
+            artist = artists[0] if artists else ""
+            track_had_data = bool(track_data["slots"])
 
-        final_results = [
-            (tid, artist_result_map[tid] if not genres and tid in artist_result_map else genres)
-            for tid, genres in results
-        ]
+            if len(track_data["slots"]) < _TRACK_SLOTS and artist:
+                profile = _profile_for(artist)
+                if profile.get("slots"):
+                    track_data = fill_empty_slots(track_data, profile)
 
+            if track_data["slots"]:
+                source = "multi_source" if track_had_data else "artist_profile"
+                final.append((track_id, track_data, source))
+            else:
+                final.append((track_id, {}, "lookup_failed"))
+
+    # ── 5. Yazım ─────────────────────────────────────────────────────────────────
     updated = 0
-    for track_id, genres in final_results:
-        if genres:
+    for track_id, genre_data, source in final:
+        if genre_data:
             try:
-                client.table("tracks").update({"genres": genres}).eq("id", track_id).execute()
+                client.table("tracks").update({
+                    "genres": genre_data["slots"],
+                    "genre_data": genre_data,
+                    "genre_source": source,
+                }).eq("id", track_id).execute()
                 updated += 1
             except Exception:  # noqa: BLE001
-                logger.warning("genre güncelleme başarısız: track=%s", track_id)
+                logger.warning("genre_data güncelleme başarısız: track=%s", track_id)
         else:
             try:
                 client.table("tracks").update(
-                    {"genre_lookup_failed_at": "now()"}
+                    {"genre_lookup_failed_at": "now()", "genre_source": "lookup_failed"}
                 ).eq("id", track_id).execute()
             except Exception:  # noqa: BLE001
                 logger.warning("genre_lookup_failed_at yazılamadı: track=%s", track_id)
 
-    # ── 4. Tüm genre'ler tamamlandıysa genre_pending temizle ────────────────────
     _clear_genre_pending_if_done(client)
 
     return {"outcome": "success", "processed": len(tracks), "updated": updated}

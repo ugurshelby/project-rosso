@@ -177,21 +177,37 @@
 | **YouTube Music** | `ytmusicapi` (Python worker), OAuth | Resmi YT Music API yok. YouTube Data API **10.000 unit/gün** kota. `prompt: 'consent'` zorunlu (refresh_token). |
 | **Apple Music** | MusicKit JS + JWT Developer Token | Append-only (silme API yok). JWT max 6 ay. Aktif abonelik şart. Kurulum ertelenebilir. |
 
-### Genre enrichment (iki katman — 2026-06-30 itibarıyla)
+### Genre DNA sistemi (çok kaynak · ağırlıklı · hiyerarşik — 2026-07-01)
 
-| Sıra | API | Rol |
-|------|-----|-----|
-| 1 | **Deezer** `api.deezer.com` | Birincil — artist+title search → album genre, API key yok |
-| 2 | **Last.fm** | Fallback/TR tamamlama — track.getTopTags → artist fallback, ~%93 coverage |
+Genre artık düz liste değil, **ağırlıklı DNA**: iki katman.
+- **`tracks.genre_data` (jsonb):** `{slots, weights, raw_scores, sources}` — tam DNA.
+- **`tracks.genres` (text[]):** slots'un düz hali, geriye dönük uyum (UI/analytics çalışır).
+- **Track:** 3 slot (%60/%30/%10). **Artist** (`artists` tablosu): 5 slot (%40/25/15/12/8).
 
-> **Spotify genre terk edildi (2026-06-30):** Dev Mode kotası `Retry-After=83359s`
-> (23 saat) — 11K track için işe yaramaz. MusicBrainz da kaldırıldı (ISRC gerektiriyor,
-> elimizde ISRC yok; artist+title ile direkt Deezer+Last.fm daha hızlı).
+**Kaynaklar (güvenilirlik ağırlığı):** lastfm_track(1.0) · deezer_track(0.9) ·
+musicbrainz_rec(0.85) · db_tracks(0.7) · lastfm_artist(0.6) · musicbrainz_artist(0.5) ·
+deezer_artist(0.3). Hepsi kotasız/ISRC'siz, `artist+title` ile çalışır.
 
-> **Deezer iki çağrı:** `/search?q=artist:"X" track:"Y"` → `album.id` → `/album/{id}` → `genres.data`.
-> Tek çağrıyla genre boş döner.
+**Skor:** `source_weight × (count/100) × frequency_bonus`. Last.fm gerçek count
+(0-100); count vermeyen kaynaklar pozisyona göre azalan count (50/35/25/15/10).
+`frequency_bonus`: kaç kaynakta geçtiyse 1.0/1.2/1.5/1.7.
 
-Sonuç `tracks.genres[]` kolonuna yazılır; `genre_normalize.py` ~20 kanonik türe indirgenir.
+**Hiyerarşik sözlük** (`genre_normalize.py`, 60+ tür, parent/alias): alt tür
+seçilmişse üst tür yazılmaz (gereksiz); üst tür önce geldiyse sonraki alt tür
+spesifik bilgi olarak eklenir. `select_slots()` bu filtreyi uygular.
+
+**Akış (`genre_runner.py`):** track için 3 kaynak (Deezer+Last.fm+MB recording) →
+`merge_scores` → `select_slots(3)` → boş slot(lar) varsa `artist_profile`'dan doldur
+(`get_or_build_artist_profile`, 4 kaynak, 30 gün cache) → `genre_data`+`genres`+
+`genre_source` yaz. Her şey boşsa `genre_lookup_failed_at` (kalıcı).
+
+> **Deezer artist isim doğrulaması:** Deezer yanlış sanatçı döndürebiliyor
+> (Drake→Brezilyalı Drake, SALİ→Saliva). `artist_profile.is_artist_match()` difflib
+> benzerlik > 0.85 değilse o kaynağı eler.
+
+> **Spotify genre terk edildi (2026-06-30):** Dev Mode 23 saatlik 429 kotası. MusicBrainz
+> ISRC yerine artık recording/artist araması (search→MBID→lookup `inc=genres+tags`) ile
+> kullanılıyor; ISRC gerekmiyor.
 
 ### Track matching önceliği
 
@@ -238,7 +254,8 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | Tablo | Amaç |
 |-------|------|
 | `platform_connections` | OAuth token'ları (şifreli), export durumu |
-| `tracks` | Normalize **global** katalog (user_id YOK): `spotify_id`, `genres[]`, `artists`, `spotify_artist_ids` (dolduruluyor — genre artık buradan değil) |
+| `tracks` | Normalize **global** katalog (user_id YOK): `spotify_id`, `genres[]`, `genre_data` (jsonb DNA), `genre_source`, `artists`, `spotify_artist_ids` |
+| `artists` | Sanatçı genre DNA profili (5 slot, ağırlıklı), `name_normalized` tekil, 30 gün TTL cache (`refreshed_at`) |
 | `play_events` | Dinleme olayları; `track_id NOT NULL`, `skipped`, `ms_played`. Yalnızca müzik. |
 | `podcast_events` | Podcast dinlemeleri (play_events'ten ayrı) |
 | `playlists` / `playlist_tracks` | Çok platformlu playlist mirror |

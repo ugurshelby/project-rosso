@@ -56,6 +56,16 @@ def get_deezer_genres(artist: str, title: str, http_client: Any) -> list[str]:
     return [g["name"] for g in genres_data if g.get("name")]
 
 
+def get_deezer_track_scored(
+    artist: str, title: str, http_client: Any
+) -> list[tuple[str, int]]:
+    """artist + title → Deezer album genre (name, count). count=0 → pozisyon-count.
+
+    genre DNA skor sistemi için get_deezer_genres'in çift döndüren sürümü.
+    """
+    return [(name, 0) for name in get_deezer_genres(artist, title, http_client)]
+
+
 _ARTIST_TOP_URL = "https://api.deezer.com/artist/{id}/top?limit=1"
 
 
@@ -108,3 +118,58 @@ def get_deezer_artist_genres(artist: str, http_client: Any) -> list[str]:
         return []
 
     return [g["name"] for g in genres_data if g.get("name")]
+
+
+def get_deezer_artist_genres_scored(
+    artist: str, http_client: Any
+) -> tuple[list[tuple[str, int]], str | None]:
+    """Sanatçı adıyla Deezer genre ara; (name,count) çiftleri + BULUNAN sanatçı adı döner.
+
+    Bulunan isim, çağıranın difflib ile yanlış eşleşmeyi (Drake → Brezilyalı Drake)
+    elemesi için gereklidir. Bulunamazsa ([], None).
+    """
+    if not artist:
+        return [], None
+
+    q = urllib.parse.quote(f'artist:"{artist}"')
+    try:
+        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp.raise_for_status()
+        data = resp.json().get("data", [])
+    except Exception:  # noqa: BLE001
+        logger.warning("Deezer artist search (scored) başarısız: %s", artist)
+        return [], None
+
+    if not data:
+        return [], None
+
+    found_artist = data[0].get("artist") or {}
+    artist_id = found_artist.get("id")
+    found_name = found_artist.get("name")
+    if not artist_id:
+        return [], found_name
+
+    try:
+        resp = http_client.get(_ARTIST_TOP_URL.format(id=artist_id), timeout=10)
+        resp.raise_for_status()
+        top_data = resp.json().get("data", [])
+    except Exception:  # noqa: BLE001
+        return [], found_name
+
+    if not top_data:
+        return [], found_name
+
+    album_id = (top_data[0].get("album") or {}).get("id")
+    if not album_id:
+        return [], found_name
+
+    try:
+        resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
+        resp.raise_for_status()
+        genres_data = resp.json().get("genres", {}).get("data", [])
+    except Exception:  # noqa: BLE001
+        return [], found_name
+
+    # Deezer count vermez → pozisyon-count'a bırakmak için count=0
+    scored = [(g["name"], 0) for g in genres_data if g.get("name")]
+    return scored, found_name

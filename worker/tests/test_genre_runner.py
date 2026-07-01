@@ -1,34 +1,27 @@
-"""genre_runner — Deezer+Last.fm genre enrichment testleri."""
-import asyncio
+"""genre_runner — genre DNA enrichment testleri (çok kaynak, ağırlıklı, genre_data)."""
 from datetime import datetime, timedelta, timezone
 
 from app.pipeline import genre_runner
 
 
+# ─────────────────────────────────────────────────────────────────────
+# Fake Supabase client — tracks batch + update izleme
+# ─────────────────────────────────────────────────────────────────────
 class _Query:
-    """Zincirlenebilir sahte PostgREST sorgu objesi (select yolu)."""
     def __init__(self, rows):
         self._rows = rows
     @property
     def not_(self):
         return self
-    def select(self, *a, **k):
-        return self
-    def is_(self, *a, **k):
-        return self
-    def order(self, *a, **k):
-        return self
-    def limit(self, *a, **k):
-        return self
+    def select(self, *a, **k): return self
+    def is_(self, *a, **k): return self
+    def order(self, *a, **k): return self
+    def limit(self, *a, **k): return self
     def execute(self):
-        class _R:
-            pass
-        r = _R()
-        r.data = self._rows
-        return r
+        return type("R", (), {"data": self._rows})()
 
 
-class _Client:
+class _CooldownClient:
     def __init__(self, cooldown_rows, track_rows=None):
         self._cooldown_rows = cooldown_rows
         self._track_rows = track_rows or []
@@ -39,184 +32,17 @@ class _Client:
         return _Query(self._track_rows)
 
 
-def _settings(lastfm="lfkey"):
-    return type("S", (), {"lastfm_api_key": lastfm})()
-
-
-def test_blocked_returns_early():
-    future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
-    client = _Client(cooldown_rows=[{"blocked_until": future, "reason": "429", "hit_count": 1}])
-    result = genre_runner.run_one_genre_batch(client, _settings())
-    assert result["outcome"] == "blocked"
-
-
-def test_empty_when_no_pending():
-    client = _Client(cooldown_rows=[], track_rows=[])
-    result = genre_runner.run_one_genre_batch(client, _settings())
-    assert result["outcome"] == "empty"
-
-
-# ─── enrich_one_track: Deezer + Last.fm birleşimi ────────────────────────────
-
-def test_enrich_one_track_birlesik_normalize(monkeypatch):
-    """Deezer + Last.fm çıktıları normalize edilip birleşir (union)."""
-    # genre_runner bu isimleri kendi namespace'ine import ettiği için orada patch'le
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: ["Pop"])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: ["Turkish Rap", "All"])
-
-    genres = genre_runner.enrich_one_track("Ezhel", "Geceler", lastfm_key="k", http=None)
-    # Pop (deezer) + hip-hop (lastfm 'Turkish Rap'), 'All' gürültü elenir
-    assert sorted(genres) == ["hip-hop", "pop"]
-
-
-def test_enrich_one_track_bos():
-    genres = genre_runner.enrich_one_track("", "", lastfm_key="k", http=None)
-    assert genres == []
-
-
-# ─── genre_pending temizleme (korunan C mantığı) ─────────────────────────────
-
-class _PendingClient:
-    def __init__(self, genres_null_rows):
-        self._null_rows = genres_null_rows
-        self.cleared = False
-    def table(self, name):
-        client = self
-        class _Q:
-            def __init__(self):
-                self._is_export_update = False
-            def select(self, *a, **k): return self
-            def is_(self, *a, **k): return self
-            def limit(self, *a, **k): return self
-            def update(self, payload):
-                if name == "export_jobs" and payload.get("genre_pending") is False:
-                    self._is_export_update = True
-                return self
-            def eq(self, *a, **k): return self
-            def execute(self):
-                if self._is_export_update:
-                    client.cleared = True
-                class _R:
-                    data = client._null_rows if name == "tracks" else []
-                return _R()
-        return _Q()
-
-
-# ─── genre_lookup_failed_at işaretleme ───────────────────────────────────────
-
-class _FailMarkClient:
-    """Genre boş döndüğünde failed_at yazılıp yazılmadığını izler."""
+class _WriteClient:
+    """Track update'lerini izler: genre_data + genres yazımı, failed_at işaretleme."""
     def __init__(self, track_rows):
         self._track_rows = track_rows
-        self.marked_ids: list[str] = []
-        self.updated_ids: list[str] = []
-
-    def rpc(self, name, params):
-        class _Q:
-            def execute(self_):
-                class _R: data = []
-                return _R()
-        return _Q()
-
-    def table(self, name):
-        client = self
-        class _Q:
-            def __init__(self):
-                self._update_payload = None
-                self._eq_val = None
-            def select(self, *a, **k): return self
-            def is_(self, *a, **k): return self
-            @property
-            def not_(self): return self
-            def order(self, *a, **k): return self
-            def limit(self, *a, **k): return self
-            def update(self, payload):
-                self._update_payload = payload
-                return self
-            def eq(self, col, val):
-                self._eq_val = val
-                return self
-            def execute(self):
-                if self._update_payload and self._eq_val:
-                    if "genre_lookup_failed_at" in self._update_payload:
-                        client.marked_ids.append(self._eq_val)
-                    elif "genres" in self._update_payload:
-                        client.updated_ids.append(self._eq_val)
-                class _R: data = client._track_rows
-                return _R()
-        return _Q()
-
-
-def test_bos_genre_failed_at_isaretlenir(monkeypatch):
-    """Deezer+Last.fm boş dönerse genre_lookup_failed_at yazılır."""
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
-
-    track = {"id": "abc", "title": "Nooldu?", "artists": ["Tahribad-ı İsyan"]}
-    client = _FailMarkClient(track_rows=[track])
-    genre_runner.run_one_genre_batch(client, _settings())
-    assert "abc" in client.marked_ids
-
-
-def test_dolu_genre_failed_at_yazilmaz(monkeypatch):
-    """Genre bulunursa failed_at değil genres yazılır."""
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: ["Rap/Hip Hop"])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
-
-    track = {"id": "xyz", "title": "Geceler", "artists": ["Ezhel"]}
-    client = _FailMarkClient(track_rows=[track])
-    genre_runner.run_one_genre_batch(client, _settings())
-    assert "xyz" not in client.marked_ids
-    assert "xyz" in client.updated_ids
-
-
-# ─── async paralel enrichment ────────────────────────────────────────────────
-
-def test_enrich_one_track_async_birlesik(monkeypatch):
-    """enrich_one_track_async senkron versiyonla aynı sonucu verir."""
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: ["Pop"])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: ["Turkish Rap"])
-
-    result = asyncio.run(
-        genre_runner.enrich_one_track_async("Ezhel", "Geceler", lastfm_key="k", http=None)
-    )
-    assert sorted(result) == ["hip-hop", "pop"]
-
-
-def test_enrich_one_track_async_bos(monkeypatch):
-    """Artist yoksa async versiyon da boş döner."""
-    result = asyncio.run(
-        genre_runner.enrich_one_track_async("", "Geceler", lastfm_key="k", http=None)
-    )
-    assert result == []
-
-
-def test_genre_pending_temizlenir_eksik_yokken():
-    client = _PendingClient(genres_null_rows=[])
-    genre_runner._clear_genre_pending_if_done(client)
-    assert client.cleared is True
-
-
-def test_genre_pending_temizlenmez_eksik_varken():
-    client = _PendingClient(genres_null_rows=[{"id": "x"}])
-    genre_runner._clear_genre_pending_if_done(client)
-    assert client.cleared is False
-
-
-# ─── Artist cache fallback ────────────────────────────────────────────────────
-
-class _ArtistCacheClient:
-    """Artist cache davranışını izleyen fake client."""
-    def __init__(self, track_rows):
-        self._track_rows = track_rows
-        self.genres_written: dict[str, list[str]] = {}   # track_id → genres
+        self.written: dict[str, dict] = {}     # track_id → update payload
         self.failed_ids: list[str] = []
 
     def rpc(self, name, params):
         class _Q:
             def execute(self_):
-                class _R: data = []
-                return _R()
+                return type("R", (), {"data": []})()
         return _Q()
 
     def table(self, name):
@@ -239,92 +65,180 @@ class _ArtistCacheClient:
                 return self
             def execute(self):
                 if self._payload and self._eq_val:
-                    if "genres" in self._payload:
-                        client.genres_written[self._eq_val] = self._payload["genres"]
-                    elif "genre_lookup_failed_at" in self._payload:
+                    if "genre_lookup_failed_at" in self._payload:
                         client.failed_ids.append(self._eq_val)
-                class _R:
-                    data = client._track_rows
-                return _R()
+                    else:
+                        client.written[self._eq_val] = self._payload
+                return type("R", (), {"data": client._track_rows})()
         return _Q()
 
 
-def test_artist_cache_sanatcinin_tum_boslarini_doldurur(monkeypatch):
-    """Şarkı bazlı boş kalanlara artist genre'sı toplu uygulanır."""
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
-    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", lambda a, http: ["Post-Rock"])
+def _settings(lastfm="lfkey"):
+    return type("S", (), {"lastfm_api_key": lastfm})()
 
-    tracks = [
-        {"id": "t1", "title": "Şarkı 1", "artists": ["April Rain"]},
-        {"id": "t2", "title": "Şarkı 2", "artists": ["April Rain"]},
-        {"id": "t3", "title": "Şarkı 3", "artists": ["April Rain"]},
-    ]
-    client = _ArtistCacheClient(track_rows=tracks)
+
+# ─────────────────────────────────────────────────────────────────────
+# Cooldown / boş batch kapıları (korunan mantık)
+# ─────────────────────────────────────────────────────────────────────
+def test_blocked_returns_early():
+    future = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    client = _CooldownClient(cooldown_rows=[{"blocked_until": future, "reason": "429", "hit_count": 1}])
+    result = genre_runner.run_one_genre_batch(client, _settings())
+    assert result["outcome"] == "blocked"
+
+
+def test_empty_when_no_pending():
+    client = _CooldownClient(cooldown_rows=[], track_rows=[])
+    result = genre_runner.run_one_genre_batch(client, _settings())
+    assert result["outcome"] == "empty"
+
+
+# ─────────────────────────────────────────────────────────────────────
+# build_track_genre_data — çok kaynak → genre_data (3 slot)
+# ─────────────────────────────────────────────────────────────────────
+def test_track_genre_data_cok_kaynak(monkeypatch):
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [("Pop", 0)])
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored",
+                        lambda a, t, k, http: [("Turkish Rap", 100), ("All", 50)])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres",
+                        lambda a, t, http: [("hip hop", 3)])
+
+    data = genre_runner.build_track_genre_data("Ezhel", "Geceler", lastfm_key="k", http=None)
+    # 'All' gürültü elenir; hip-hop (lastfm+mb) baskın, pop ikincil
+    assert "hip-hop" in data["slots"]
+    assert "pop" in data["slots"]
+    assert len(data["slots"]) <= 3
+    assert data["weights"][0] == 0.60
+
+
+def test_track_genre_data_bos_tum_kaynaklar(monkeypatch):
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
+
+    data = genre_runner.build_track_genre_data("X", "Y", lastfm_key="k", http=None)
+    assert data["slots"] == []
+
+
+def test_track_genre_data_bos_artist():
+    data = genre_runner.build_track_genre_data("", "Y", lastfm_key="k", http=None)
+    assert data["slots"] == []
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Boş slot doldurma: artist profilinden
+# ─────────────────────────────────────────────────────────────────────
+def test_bos_slot_artist_profilinden_doldurulur():
+    # Track 1 slot buldu, artist profili 3 tür veriyor → boş slotlar dolar
+    track_data = {"slots": ["hip-hop"], "weights": [0.60],
+                  "raw_scores": {"hip-hop": 100}, "sources": {"hip-hop": ["lastfm_track"]}}
+    artist_profile = {"slots": ["hip-hop", "r&b", "trap"], "weights": [0.40, 0.25, 0.15]}
+
+    filled = genre_runner.fill_empty_slots(track_data, artist_profile)
+    # hip-hop zaten var (tekrar yasağı), r&b ve trap eklenmeli
+    assert "hip-hop" in filled["slots"]
+    assert "r&b" in filled["slots"]
+    assert len(filled["slots"]) <= 3
+    # tekrar yok
+    assert len(filled["slots"]) == len(set(filled["slots"]))
+
+
+def test_tamamen_bos_track_artist_profili_kopyalanir():
+    track_data = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+    artist_profile = {"slots": ["pop", "r&b", "soul"], "weights": [0.40, 0.25, 0.15]}
+
+    filled = genre_runner.fill_empty_slots(track_data, artist_profile)
+    assert filled["slots"][:3] == ["pop", "r&b", "soul"]
+
+
+# ─────────────────────────────────────────────────────────────────────
+# run_one_genre_batch — uçtan uca: genre_data + genres yazımı
+# ─────────────────────────────────────────────────────────────────────
+def test_batch_genre_data_ve_genres_yazilir(monkeypatch):
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [("Rap/Hip Hop", 0)])
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
+    # Artist profili boş → boş slot doldurma etkisiz
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
+                        lambda *a, **k: {"slots": [], "weights": []})
+
+    track = {"id": "xyz", "title": "Geceler", "artists": ["Ezhel"]}
+    client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
-    assert client.genres_written.get("t1") == ["post-rock"]
-    assert client.genres_written.get("t2") == ["post-rock"]
-    assert client.genres_written.get("t3") == ["post-rock"]
-    assert "t1" not in client.failed_ids
+    assert "xyz" in client.written
+    payload = client.written["xyz"]
+    assert payload["genres"] == ["hip-hop"]
+    assert payload["genre_data"]["slots"] == ["hip-hop"]
+    assert payload["genre_source"] is not None
 
 
-def test_artist_cache_tek_istek_yapar(monkeypatch):
-    """Aynı sanatçı için artist araması yalnızca bir kez yapılır."""
-    artist_call_count = {"n": 0}
+def test_batch_bos_genre_failed_at(monkeypatch):
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
+                        lambda *a, **k: {"slots": [], "weights": []})
 
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
-
-    def _artist_mock(a, http):
-        artist_call_count["n"] += 1
-        return ["Post-Rock"]
-    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", _artist_mock)
-
-    tracks = [
-        {"id": "t1", "title": "Şarkı 1", "artists": ["April Rain"]},
-        {"id": "t2", "title": "Şarkı 2", "artists": ["April Rain"]},
-        {"id": "t3", "title": "Şarkı 3", "artists": ["April Rain"]},
-    ]
-    client = _ArtistCacheClient(track_rows=tracks)
+    track = {"id": "abc", "title": "Bilinmez", "artists": ["GizliSanatci"]}
+    client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
-    assert artist_call_count["n"] == 1
+    assert "abc" in client.failed_ids
+    assert "abc" not in client.written
 
 
-def test_artist_cache_bulamazsa_failed_at_yazar(monkeypatch):
-    """Artist araması da boşsa genre_lookup_failed_at yazılır."""
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
-    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", lambda a, http: [])
+def test_batch_bos_track_artist_profilinden_dolar(monkeypatch):
+    # Track kaynakları boş AMA artist profili dolu → track artist'ten doldurulur
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
+                        lambda *a, **k: {"slots": ["post-rock", "ambient"], "weights": [0.40, 0.25]})
 
-    tracks = [{"id": "t1", "title": "Bilinmez", "artists": ["GizliSanatci"]}]
-    client = _ArtistCacheClient(track_rows=tracks)
+    track = {"id": "t1", "title": "Şarkı", "artists": ["April Rain"]}
+    client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
-    assert "t1" in client.failed_ids
-    assert "t1" not in client.genres_written
+    assert "t1" in client.written
+    assert "post-rock" in client.written["t1"]["genres"]
+    assert client.written["t1"]["genre_source"] == "artist_profile"
 
 
-def test_farkli_sanatcilar_ayri_istek(monkeypatch):
-    """Farklı sanatçılar için ayrı artist araması yapılır."""
-    artist_calls: list[str] = []
+# ─────────────────────────────────────────────────────────────────────
+# genre_pending temizleme (korunan mantık)
+# ─────────────────────────────────────────────────────────────────────
+class _PendingClient:
+    def __init__(self, genres_null_rows):
+        self._null_rows = genres_null_rows
+        self.cleared = False
+    def table(self, name):
+        client = self
+        class _Q:
+            def __init__(self):
+                self._is_export_update = False
+            def select(self, *a, **k): return self
+            def is_(self, *a, **k): return self
+            def limit(self, *a, **k): return self
+            def update(self, payload):
+                if name == "export_jobs" and payload.get("genre_pending") is False:
+                    self._is_export_update = True
+                return self
+            def eq(self, *a, **k): return self
+            def execute(self):
+                if self._is_export_update:
+                    client.cleared = True
+                return type("R", (), {"data": client._null_rows if name == "tracks" else []})()
+        return _Q()
 
-    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
-    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
 
-    def _artist_mock(a, http):
-        artist_calls.append(a)
-        return ["Post-Rock"] if a == "April Rain" else ["Hip-Hop"]
-    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", _artist_mock)
+def test_genre_pending_temizlenir_eksik_yokken():
+    client = _PendingClient(genres_null_rows=[])
+    genre_runner._clear_genre_pending_if_done(client)
+    assert client.cleared is True
 
-    tracks = [
-        {"id": "t1", "title": "Şarkı 1", "artists": ["April Rain"]},
-        {"id": "t2", "title": "Şarkı 2", "artists": ["Ezhel"]},
-    ]
-    client = _ArtistCacheClient(track_rows=tracks)
-    genre_runner.run_one_genre_batch(client, _settings())
 
-    assert sorted(artist_calls) == ["April Rain", "Ezhel"]
-    assert client.genres_written.get("t1") == ["post-rock"]
-    assert client.genres_written.get("t2") == ["hip-hop"]
+def test_genre_pending_temizlenmez_eksik_varken():
+    client = _PendingClient(genres_null_rows=[{"id": "x"}])
+    genre_runner._clear_genre_pending_if_done(client)
+    assert client.cleared is False

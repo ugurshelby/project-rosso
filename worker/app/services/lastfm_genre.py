@@ -25,6 +25,16 @@ def _top_tags(payload: Any) -> list[str]:
     return [t["name"] for t in tags if isinstance(t, dict) and t.get("name")]
 
 
+def _top_tags_scored(payload: Any) -> list[tuple[str, int]]:
+    """Tag'leri (name, count) çifti olarak döner (genre DNA skor sistemi için)."""
+    tags = (payload or {}).get("toptags", {}).get("tag", [])
+    return [
+        (t["name"], int(t.get("count") or 0))
+        for t in tags
+        if isinstance(t, dict) and t.get("name")
+    ]
+
+
 def get_lastfm_tags(artist: str, title: str, api_key: str, http_client: Any) -> list[str]:
     """artist + title → Last.fm top tag listesi (ham). track→artist fallback.
 
@@ -56,4 +66,40 @@ def get_lastfm_tags(artist: str, title: str, api_key: str, http_client: Any) -> 
         return _top_tags(resp.json())[:_TAG_LIMIT]
     except Exception:  # noqa: BLE001
         logger.warning("Last.fm artist.getTopTags başarısız: %s", artist)
+        return []
+
+
+def get_lastfm_track_tags_scored(
+    artist: str, title: str, api_key: str, http_client: Any
+) -> list[tuple[str, int]]:
+    """track.getTopTags → (name, count) çiftleri. Boşsa []. (genre DNA skor sistemi)"""
+    if not artist or not api_key:
+        return []
+    a = urllib.parse.quote(artist)
+    t = urllib.parse.quote(title or "")
+    try:
+        url = (f"{_BASE}?method=track.gettoptags&artist={a}&track={t}"
+               f"&api_key={api_key}&format=json")
+        resp = http_client.get(url, timeout=10)
+        resp.raise_for_status()
+        return _top_tags_scored(resp.json())[:_TAG_LIMIT]
+    except Exception:  # noqa: BLE001
+        logger.warning("Last.fm track.getTopTags (scored) başarısız: %s - %s", artist, title)
+        return []
+
+
+def get_lastfm_artist_tags_scored(
+    artist: str, api_key: str, http_client: Any
+) -> list[tuple[str, int]]:
+    """artist.getTopTags → (name, count) çiftleri. Boşsa []. (genre DNA skor sistemi)"""
+    if not artist or not api_key:
+        return []
+    a = urllib.parse.quote(artist)
+    try:
+        url = f"{_BASE}?method=artist.gettoptags&artist={a}&api_key={api_key}&format=json"
+        resp = http_client.get(url, timeout=10)
+        resp.raise_for_status()
+        return _top_tags_scored(resp.json())[:_TAG_LIMIT]
+    except Exception:  # noqa: BLE001
+        logger.warning("Last.fm artist.getTopTags (scored) başarısız: %s", artist)
         return []

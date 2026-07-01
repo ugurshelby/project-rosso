@@ -1,34 +1,178 @@
-"""genre_normalize — ham etiket/tür → kanonik tür sözlüğü testleri."""
-from app.services.genre_normalize import normalize_genres
+"""genre_normalize — hiyerarşik kanonik sözlük + ağırlıklı skor + slot seçimi testleri.
+
+Yeni sistem (2026-07-01 genre DNA):
+  - normalize_genres(raw, source): (tag, count) çiftlerini kanonik türe eşler,
+    kaynak güvenilirliği + count ile ham skor üretir.
+  - merge_scores(scored_lists): birden çok kaynağı birleştirir, frequency bonus uygular.
+  - select_slots(merged, max_slots): hiyerarşi filtresi + slot ağırlıkları → genre_data.
+"""
+from app.services.genre_normalize import (
+    ScoredGenre,
+    normalize_genres,
+    merge_scores,
+    select_slots,
+    canonical_for,
+)
 
 
-def test_deezer_kaba_turleri_kanonige():
-    assert normalize_genres(["Rap/Hip Hop"]) == ["hip-hop"]
-    assert normalize_genres(["Pop"]) == ["pop"]
+# ─────────────────────────────────────────────────────────────────────
+# canonical_for — alias → kanonik eşleme (büyük/küçük harf duyarsız)
+# ─────────────────────────────────────────────────────────────────────
+def test_canonical_deezer_kaba_turleri():
+    assert canonical_for("Rap/Hip Hop") == "hip-hop"
+    assert canonical_for("Pop") == "pop"
 
 
-def test_lastfm_etiketleri_kanonige():
-    # Türk etiketleri doğru kanonik türlere
-    assert normalize_genres(["arabesk", "damar"]) == ["arabesk"]
-    assert normalize_genres(["türk sanat musikisi", "TSM"]) == ["türk sanat müziği"]
-    assert normalize_genres(["Turkish Rap"]) == ["hip-hop"]
+def test_canonical_turk_etiketleri():
+    assert canonical_for("arabesk") == "arabesk"
+    assert canonical_for("damar") == "arabesk"
+    assert canonical_for("TSM") == "türk sanat müziği"
+    assert canonical_for("Turkish Rap") == "hip-hop"
 
 
-def test_gurultu_elenir():
-    # "All", "baba", "turkish", sanatçı adı → kanonikte yok → düşürülür
-    assert normalize_genres(["All", "baba", "turkish", "sagopa kajmer"]) == []
+def test_canonical_hiyerarsik_alt_turler():
+    # Alt türler kendi kanonik adına eşlenir (üst türe DEĞİL)
+    assert canonical_for("trap") == "trap"
+    assert canonical_for("uk drill") == "drill"
+    assert canonical_for("garage rock") == "garage rock"
+    assert canonical_for("trip-hop") == "trip-hop"
+    assert canonical_for("neo-soul") == "neo-soul"
 
 
-def test_union_ve_dedup():
-    # Deezer + Last.fm birleşimi, tekrarlar tek
-    result = normalize_genres(["Rap/Hip Hop", "Turkish Rap", "rap", "arabesk"])
-    assert sorted(result) == ["arabesk", "hip-hop"]
+def test_canonical_film_muzigi_tanınıyor():
+    # Eski sözlükte YOKTU — Ramin Djawadi bug'ının kaynağı
+    assert canonical_for("soundtrack") == "film müzikleri"
+    assert canonical_for("score") == "film müzikleri"
+    assert canonical_for("ost") == "film müzikleri"
 
 
-def test_bos_giris():
-    assert normalize_genres([]) == []
-    assert normalize_genres(None) == []
+def test_canonical_ambient_ve_lofi_tanınıyor():
+    assert canonical_for("ambient") == "ambient"
+    assert canonical_for("lo-fi") == "lo-fi hip-hop"
+    assert canonical_for("chillhop") == "lo-fi hip-hop"
 
 
-def test_buyuk_kucuk_harf_duyarsiz():
-    assert normalize_genres(["POP", "pop", "Pop"]) == ["pop"]
+def test_canonical_gurultu_none_doner():
+    assert canonical_for("All") is None
+    assert canonical_for("baba") is None
+    assert canonical_for("sagopa kajmer") is None
+    assert canonical_for("") is None
+
+
+# ─────────────────────────────────────────────────────────────────────
+# normalize_genres — (tag, count) + source → ScoredGenre listesi
+# ─────────────────────────────────────────────────────────────────────
+def test_normalize_lastfm_track_count_kullanir():
+    # Last.fm gerçek count (0-100), source_weight=1.0 (lastfm_track)
+    result = normalize_genres([("hip hop", 100), ("rap", 80)], "lastfm_track")
+    # ikisi de hip-hop'a eşlenir → tek kanonik, skorlar birikir
+    scores = {s.canonical: s for s in result}
+    assert "hip-hop" in scores
+    # skor = source_weight × (count/100), iki tag birikir: 1.0×1.0 + 1.0×0.8
+    assert scores["hip-hop"].score > 1.5
+    assert scores["hip-hop"].source == "lastfm_track"
+
+
+def test_normalize_pozisyon_bazli_count_deezer():
+    # Deezer count vermez → normalize_genres pozisyon count'u atar (50,35,25,...)
+    # Sıra: pop baskın, sonra r&b, sonra reggae
+    result = normalize_genres([("Pop", 0), ("r&b", 0), ("reggae", 0)], "deezer_track")
+    scores = {s.canonical: s.score for s in result}
+    # pop > r&b > reggae olmalı (pozisyon ağırlığı)
+    assert scores["pop"] > scores["r&b"] > scores["reggae"]
+
+
+def test_normalize_gurultu_atlanir():
+    result = normalize_genres([("All", 50), ("hip hop", 80), ("baba", 10)], "lastfm_track")
+    canonicals = {s.canonical for s in result}
+    assert canonicals == {"hip-hop"}
+
+
+def test_normalize_bos_giris():
+    assert normalize_genres([], "lastfm_track") == []
+    assert normalize_genres(None, "lastfm_track") == []
+
+
+# ─────────────────────────────────────────────────────────────────────
+# merge_scores — çok kaynak birleşimi + frequency bonus
+# ─────────────────────────────────────────────────────────────────────
+def test_merge_frequency_bonus():
+    # hip-hop 3 kaynakta → frequency_bonus 1.5
+    lastfm = normalize_genres([("hip hop", 100)], "lastfm_track")
+    deezer = normalize_genres([("rap", 0)], "deezer_track")
+    mb = normalize_genres([("hip hop", 0)], "musicbrainz_artist")
+    merged = merge_scores([lastfm, deezer, mb])
+    assert "hip-hop" in merged
+    # 3 kaynak → sources listesi 3 eleman
+    assert len(merged["hip-hop"]["sources"]) == 3
+    # frequency bonus uygulanmış (ham toplamdan büyük)
+    assert merged["hip-hop"]["score"] > 0
+
+
+def test_merge_tek_kaynak_bonus_yok():
+    lastfm = normalize_genres([("jazz", 60)], "lastfm_track")
+    merged = merge_scores([lastfm])
+    assert merged["jazz"]["sources"] == ["lastfm_track"]
+
+
+# ─────────────────────────────────────────────────────────────────────
+# select_slots — hiyerarşi filtresi + slot ağırlıkları
+# ─────────────────────────────────────────────────────────────────────
+def _merged(pairs):
+    """(canonical, score) listesinden sahte merged dict üretir."""
+    return {c: {"score": s, "sources": ["lastfm_track"]} for c, s in pairs}
+
+
+def test_slots_track_3_slot_agirlik():
+    merged = _merged([("hip-hop", 100), ("r&b", 50), ("pop", 10), ("jazz", 5)])
+    data = select_slots(merged, max_slots=3)
+    assert data["slots"] == ["hip-hop", "r&b", "pop"]
+    assert data["weights"] == [0.60, 0.30, 0.10]
+
+
+def test_slots_artist_5_slot_agirlik():
+    merged = _merged([("pop", 100), ("r&b", 80), ("soul", 60),
+                      ("jazz", 40), ("funk", 30), ("blues", 10)])
+    data = select_slots(merged, max_slots=5)
+    assert len(data["slots"]) == 5
+    assert data["weights"] == [0.40, 0.25, 0.15, 0.12, 0.08]
+
+
+def test_slots_hiyerarsi_ust_tur_atlanir():
+    # trap (hip-hop alt türü) daha yüksek skorlu; hip-hop üst tür → ATLA
+    merged = _merged([("trap", 100), ("hip-hop", 90), ("r&b", 20)])
+    data = select_slots(merged, max_slots=3)
+    # hip-hop atlanmalı (alt türü trap zaten seçildi), r&b eklenmeli
+    assert "hip-hop" not in data["slots"]
+    assert "trap" in data["slots"]
+    assert "r&b" in data["slots"]
+
+
+def test_slots_hiyerarsi_farkli_alt_turler_ikisi_de():
+    # garage rock + indie rock: aynı dalın farklı alt türleri → İKİSİ DE
+    merged = _merged([("garage rock", 100), ("indie rock", 90), ("pop", 20)])
+    data = select_slots(merged, max_slots=3)
+    assert "garage rock" in data["slots"]
+    assert "indie rock" in data["slots"]
+
+
+def test_slots_alt_tur_varken_ust_tur_spesifik_eklenir():
+    # Üst tür önce (yüksek skor), sonra alt tür → alt tür spesifik bilgi, EKLE
+    merged = _merged([("rock", 100), ("garage rock", 50), ("pop", 10)])
+    data = select_slots(merged, max_slots=3)
+    # rock seçili, garage rock spesifik → ikisi de olabilir
+    assert "rock" in data["slots"]
+    assert "garage rock" in data["slots"]
+
+
+def test_slots_bos_merged():
+    data = select_slots({}, max_slots=3)
+    assert data["slots"] == []
+    assert data["weights"] == []
+
+
+def test_slots_raw_scores_ve_sources_dolu():
+    merged = _merged([("hip-hop", 100), ("r&b", 50)])
+    data = select_slots(merged, max_slots=3)
+    assert data["raw_scores"]["hip-hop"] == 100
+    assert data["sources"]["hip-hop"] == ["lastfm_track"]

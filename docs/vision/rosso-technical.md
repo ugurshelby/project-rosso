@@ -196,14 +196,34 @@ deezer_artist(0.3). Hepsi kotasız/ISRC'siz, `artist+title` ile çalışır.
 seçilmişse üst tür yazılmaz (gereksiz); üst tür önce geldiyse sonraki alt tür
 spesifik bilgi olarak eklenir. `select_slots()` bu filtreyi uygular.
 
-**Akış (`genre_runner.py`):** track için 3 kaynak (Deezer+Last.fm+MB recording) →
-`merge_scores` → `select_slots(3)` → boş slot(lar) varsa `artist_profile`'dan doldur
-(`get_or_build_artist_profile`, 4 kaynak, 30 gün cache) → `genre_data`+`genres`+
-`genre_source` yaz. Her şey boşsa `genre_lookup_failed_at` (kalıcı).
+**Akış (`genre_runner.py`):** başlık iki aşamalı aranır (önce ham, feat./parantez
+eki `title_clean.clean_title()` ile temizlenip boşsa tekrar) → track için 3 kaynak
+(Deezer+Last.fm+MB recording) → `merge_scores` → `select_slots(3)` → boş slot(lar)
+varsa `artist_profile`'dan doldur (`get_or_build_artist_profile`, 4 kaynak, 30 gün
+cache) → `genre_data`+`genres`+`genre_source` yaz. Her şey boşsa
+`genre_lookup_failed_at` (kalıcı).
 
 > **Deezer artist isim doğrulaması:** Deezer yanlış sanatçı döndürebiliyor
 > (Drake→Brezilyalı Drake, SALİ→Saliva). `artist_profile.is_artist_match()` difflib
 > benzerlik > 0.85 değilse o kaynağı eler.
+
+> **Çapa (2026-07-01):** Deezer track araması, tür yanında **doğrulanmış sanatçı
+> adını** (çapa) da döner. `is_artist_match(artists[0], çapa)` geçerse artist profili
+> Last.fm/MB/Deezer sorgularını **çapa adıyla** yapar (kör aramanın yanlış sanatçı
+> bulmasını önler — manifest→Henrique gibi). **Cache anahtarı her zaman DB adı**
+> (`artists[0]`) kalır; çapa yalnızca sorgu adını değiştirir.
+
+> **Aile-süzme (`are_related`, 2026-07-01):** Artist-level tag isim çakışmasına açık
+> ("manifest" adında 15+ farklı sanatçı var). Track-level tür "gerçeğin çapası"
+> kabul edilir; artist türü ancak track'in türüyle aynı hiyerarşik aileden ise
+> eklenir. Track tamamen boşsa güvenilir kaynaklı (deezer_artist/db_tracks/
+> musicbrainz_artist) bir taban türle aile referansı kurulur (`_build_from_artist_base`).
+
+> **Rate-limit dayanıklılık (2026-07-01):** MusicBrainz process-genelinde
+> `threading.Lock` + monotonik son-istek damgasıyla seri (8 paralel thread olsa da
+> ≥1 req/sn garanti). Deezer/Last.fm 429'da `RateLimitError` yükseltir; batch bunu
+> yakalayıp `api_cooldowns`'a damgalar (track `lookup_failed` YAZILMAZ, sonraki
+> cron dener). `batch_limit=40` (cron 5dk ile MB seri kilit süresine uyumlu).
 
 > **Spotify genre terk edildi (2026-06-30):** Dev Mode 23 saatlik 429 kotası. MusicBrainz
 > ISRC yerine artık recording/artist araması (search→MBID→lookup `inc=genres+tags`) ile

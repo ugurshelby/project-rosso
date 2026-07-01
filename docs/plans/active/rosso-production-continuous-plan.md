@@ -40,14 +40,19 @@
 | **Parser Düzeltme — Gerçek Spotify Format** | Account/Technical Log parser'ları gerçek alan adlarına (`message_item_uri`, `timestamp_utc`, `message_is_car_connected` vb.) çekildi. Inferences `Interest \| Music \|` prefix filtresi. Mixed ZIP desteği. zip_detect `message_*` anahtar kümesiyle. 10 görev TDD. 166 test. | Oturum 32 (2026-06-30) |
 | **Export/Enrichment Sağlamlaştırma** | Spotify lookup export'tan kaldırıldı (timeout → SIGKILL). Stale-job recovery. `insert_tracks_batch` 42702 ambiguity fix (migration 0016). 122.996 event, 11.227 track 29.7sn'de işlendi. | Oturum 32 (2026-06-30) |
 | **Genre — Deezer + Last.fm**       | Spotify Dev Mode 23 saat 429 → terk edildi. Deezer (artist+title search)+Last.fm fallback. `genre_normalize.py` ~20 kanonik tür. `genre_runner.py` yeniden kurgu. LAST_FM_API_KEY config fix. 184 test. Canlı doğrulandı: Ezhel→hip-hop, Fall Out Boy→alternatif. | Oturum 32 (2026-06-30) |
+| **Genre DNA Sistemi**               | Eski düz-liste sistem tamamen yeniden yazıldı: çok kaynak (Deezer+Last.fm+MusicBrainz), ağırlıklı skor (`source_weight×count×frequency_bonus`), hiyerarşik sözlük (60+ tür), 2 katman (`genre_data` jsonb DNA + `genres[]` düz). `artists` tablosu (5 slot, 30 gün cache). Aile-süzme (`are_related`) isim çakışmasını (manifest→death metal) track-tabanlı çözdü. 236 test. Spec+plan: `docs/superpowers/`. | Oturum 33 (2026-07-01) |
+| **Genre Başlık Temizleme + Çapa**   | feat.'li şarkılar Deezer'da bulunamıyordu (6'da 3 boş) → `title_clean.clean_title`, iki aşamalı arama (ham→temiz). Çapa: Deezer track hit'inin doğrulanmış sanatçı adı `is_artist_match` ile artist profiline geçirilir (kör arama yanlış sanatçı bulmasını önler); cache anahtarı DB adı sabit kalır. 252 test. `Alternatif` down-weight kasıtlı YAPILMADI (gerçek sinyal — Anıl Piyancı örneği). | Oturum 34 (2026-07-01) |
+| **Genre Rate-Limit Dayanıklılık**   | Tam katalog öncesi 2 risk giderildi: MusicBrainz global seri kilit (`threading.Lock`, 8 paralel thread'de bile 1 req/sn garanti), Deezer/Last.fm 429→`RateLimitError`→`set_cooldown` besleme (track `lookup_failed` yazılmaz, sonraki cron dener). `batch_limit` 150→40. 258 test. Canlı doğrulama: 18 test track, 17/18 doğru, ~56sn, 0 hata. | Oturum 34 (2026-07-01) |
 
-**DB durumu (2026-06-30 gece — yeni Supabase `jcnkhyqxvufctjzvxrcp`):**
+**DB durumu (2026-07-02 — Genre DNA production açılışı):**
 
-- Migration 0001–0016 uygulandı (0016: `insert_tracks_batch` 42702 ambiguity fix).
+- Migration 0001–0020 uygulandı (0019: `artists` genre profil, 0020: `tracks.genre_data`).
 - **Canlı veriler:** 122.996 play_event, 11.227 track (gerçek Streaming History ZIP işlendi).
-- Genre enrichment **devam ediyor:** `tracks.genres` dolu: 44 (ilk tur) → artıyor.
-  Deezer+Last.fm, 15 dk'da 50 track; ~2.3 günde tamamlanır. `genre_pending=true` 1 iş var.
-- Genre kaynağı: Spotify **TERK EDİLDİ** (23 saat kota). Şu an: **Deezer + Last.fm**.
+- **Genre DNA — tam katalog açıldı, enrichment cron 5 dakikaya alındı (Efendim, Railway).**
+  `batch_limit=40`, tahmini tempo ~480 track/saat → tam katalog ~23 saatte tamamlanır.
+  18 test track ile canlı doğrulandı (17/18 doğru tür, 1 dürüst lookup_failed — Chef Bi,
+  3 kaynakta da gerçek veri yokluğu). İzleme devam ediyor: ilerleme/kalite/hız/sağlık.
+- Genre kaynağı: **Deezer + Last.fm + MusicBrainz**, ağırlıklı DNA, aile-süzme + çapa korumalı.
 - Railway 3 cron servisi kurulu ve çalışıyor (health-web + export-cron + enrichment-cron).
 
 ---

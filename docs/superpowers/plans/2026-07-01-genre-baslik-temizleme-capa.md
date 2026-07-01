@@ -40,7 +40,7 @@
 **Interfaces:**
 - Produces: `clean_title(title: str) -> str` — sondaki feat. ekini atar; feat. yoksa girdiyi aynen döner (idempotent).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_title_clean.py
@@ -82,12 +82,12 @@ def test_idempotent():
     assert clean_title(once) == once
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_title_clean.py -v`
 Expected: FAIL — `ModuleNotFoundError: app.services.title_clean`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # worker/app/services/title_clean.py
@@ -112,12 +112,12 @@ def clean_title(title: str) -> str:
     return _FEAT_RE.sub("", title).strip()
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_title_clean.py -v`
 Expected: PASS (8 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/title_clean.py worker/tests/test_title_clean.py
@@ -138,7 +138,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: mevcut `_SEARCH_URL`, `_ALBUM_URL` sabitleri.
 - Produces: `get_deezer_track_scored_with_anchor(artist, title, http_client) -> tuple[list[tuple[str, int]], str | None]` — (scored_genres, found_artist_name). Track bulunamazsa `([], None)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_deezer_genre.py` sonuna ekle (dosyanın başındaki mevcut fake HTTP client / import düzenini kullan; aşağıdaki test kendi mock'unu kurar):
 
@@ -184,12 +184,12 @@ def test_track_scored_with_anchor_no_result():
     assert anchor is None
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_deezer_genre.py::test_track_scored_with_anchor_returns_artist_name -v`
 Expected: FAIL — `ImportError: cannot import name 'get_deezer_track_scored_with_anchor'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `worker/app/services/deezer_genre.py` içine (mevcut `get_deezer_track_scored`'un altına) ekle:
 
@@ -235,12 +235,12 @@ def get_deezer_track_scored_with_anchor(
     return scored, found_name
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_deezer_genre.py -v`
 Expected: PASS (mevcut + 2 yeni)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/deezer_genre.py worker/tests/test_deezer_genre.py
@@ -261,7 +261,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: mevcut `get_lastfm_artist_tags_scored`, `get_musicbrainz_artist_genres`, `get_deezer_artist_genres_scored`, `normalize_artist_name`, `is_artist_match`.
 - Produces: `get_or_build_artist_profile(artist, client, http, lastfm_key, query_name=None)` ve `_build_profile(artist, client, http, lastfm_key, query_name=None)`. `query_name` verilirse Last.fm/MB **artist sorguları** onunla yapılır; cache anahtarı yine `artist`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_artist_profile.py` sonuna ekle:
 
@@ -323,12 +323,12 @@ def test_build_profile_without_query_name_uses_artist(monkeypatch):
     assert seen["deezer"] == "manifest"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_artist_profile.py::test_build_profile_uses_query_name_for_lastfm_mb -v`
 Expected: FAIL — `_build_profile() got an unexpected keyword argument 'query_name'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `_build_profile` imzasını ve gövdesini güncelle (Deezer isim doğrulaması çapaya göre yapılır):
 
@@ -383,12 +383,12 @@ Fonksiyon içindeki `_build_profile(artist, client, http, lastfm_key)` çağrıs
     profile = _build_profile(artist, client, http, lastfm_key, query_name=query_name)
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_artist_profile.py -v`
 Expected: PASS (mevcut + 2 yeni)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/artist_profile.py worker/tests/test_artist_profile.py
@@ -411,7 +411,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: `clean_title` (Task 1), `get_deezer_track_scored_with_anchor` (Task 2).
 - Produces: `build_track_genre_data(artist, title, *, lastfm_key, http) -> tuple[dict, str | None]` — artık (genre_data, çapa_adı) döner. Deezer önce ham, boşsa temiz başlıkla dener; Last.fm de aynı.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_genre_runner.py` sonuna ekle:
 
@@ -463,12 +463,12 @@ def test_build_track_genre_data_raw_hit_no_second_stage(monkeypatch):
     assert anchor == "Ty Dolla $ign"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py::test_build_track_genre_data_two_stage_and_anchor -v`
 Expected: FAIL — `build_track_genre_data` tek değer (dict) döner, unpack hatası / eski imza.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `genre_runner.py` importlarına ekle:
 
@@ -531,14 +531,14 @@ def build_track_genre_data(
     return select_slots(merged, max_slots=_TRACK_SLOTS), anchor
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py::test_build_track_genre_data_two_stage_and_anchor tests/test_genre_runner.py::test_build_track_genre_data_raw_hit_no_second_stage -v`
 Expected: PASS (2 yeni)
 
 Not: Bu değişiklik `run_one_genre_batch`'in unpack'ını bozar (Task 5'te düzeltilecek). Mevcut runner testleri Task 5 sonrası yeşile döner.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/pipeline/genre_runner.py worker/tests/test_genre_runner.py
@@ -559,7 +559,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: `build_track_genre_data` yeni imzası (dict, anchor), `is_artist_match` (artist_profile'dan), `get_or_build_artist_profile(..., query_name=)`.
 - Produces: batch akışı çapa doğrulanırsa profili `query_name=anchor` ile çağırır.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_genre_runner.py` sonuna ekle:
 
@@ -629,12 +629,12 @@ def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
     assert captured["query_name"] is None  # isim eşleşmedi → çapa kullanılmaz
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py::test_batch_passes_verified_anchor_to_profile -v`
 Expected: FAIL — enriched unpack `(t, data)` iken artık `(t, (data, anchor))`; profile çağrısında `query_name` yok.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `genre_runner.py` importlarına ekle:
 
@@ -705,12 +705,12 @@ Ana döngüyü (enriched üzerinde) güncelle:
                 final.append((track_id, {}, "lookup_failed"))
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py -v`
 Expected: PASS (mevcut runner testleri + 2 yeni; Task 4'te kırılanlar dahil hepsi yeşil)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/pipeline/genre_runner.py worker/tests/test_genre_runner.py
@@ -725,21 +725,21 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 **Files:** (yok — sadece doğrulama)
 
-- [ ] **Step 1: Tüm worker test paketini çalıştır**
+- [x] **Step 1: Tüm worker test paketini çalıştır**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest -q`
 Expected: Tüm testler PASS (236 mevcut + ~10 yeni). Sıfır regresyon.
 
-- [ ] **Step 2: Lint (varsa)**
+- [x] **Step 2: Lint (varsa)**
 
 Run: `cd worker && venv/Scripts/python.exe -m ruff check app/ 2>&1 || echo "ruff yok — atla"`
 Expected: 0 hata (ya da ruff kurulu değilse atla).
 
-- [ ] **Step 3: Log yaz**
+- [x] **Step 3: Log yaz**
 
 `logs/2026-07-01.md` sonuna kısa bir bölüm ekle (ne yapıldı → sonuç → sıradaki adım): başlık temizleme + çapa uygulandı, X test PASS, sıradaki adım kilitli katalogla canlı doğrulama.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add logs/2026-07-01.md

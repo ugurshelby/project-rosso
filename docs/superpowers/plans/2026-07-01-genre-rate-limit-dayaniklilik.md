@@ -40,7 +40,7 @@
 **Interfaces:**
 - Produces: `_get` artık process-genelinde `_MB_LOCK` + `_last_request_ts` ile ≥`_RATE_LIMIT_SLEEP` aralık garanti eder. Dış imza değişmez.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_musicbrainz_genre.py` sonuna ekle:
 
@@ -77,12 +77,12 @@ def test_rate_limit_state_reset_helper():
     mb._reset_rate_limit_state()  # hata vermemeli
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_musicbrainz_genre.py::test_rate_limit_state_reset_helper -v`
 Expected: FAIL — `module 'app.services.musicbrainz_genre' has no attribute '_reset_rate_limit_state'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `musicbrainz_genre.py` importlarına ekle (mevcut `import time` var):
 
@@ -127,12 +127,12 @@ def _get(http_client: Any, url: str) -> Any:
     return result
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_musicbrainz_genre.py -v`
 Expected: PASS (mevcut + 2 yeni)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/musicbrainz_genre.py worker/tests/test_musicbrainz_genre.py
@@ -152,7 +152,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `class RateLimitError(Exception)` — `provider: str`, `retry_after: float | None` attribute'ları.
 
-- [ ] **Step 1: Write minimal implementation**
+- [x] **Step 1: Write minimal implementation**
 
 ```python
 # worker/app/services/genre_errors.py
@@ -173,12 +173,12 @@ class RateLimitError(Exception):
         self.retry_after = retry_after
 ```
 
-- [ ] **Step 2: Verify import works**
+- [x] **Step 2: Verify import works**
 
 Run: `cd worker && venv/Scripts/python.exe -c "from app.services.genre_errors import RateLimitError; e=RateLimitError('deezer', 30); print(e.provider, e.retry_after)"`
 Expected: `deezer 30`
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add worker/app/services/genre_errors.py
@@ -200,7 +200,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: `RateLimitError` (Task 2).
 - Produces: 429 gelince `RateLimitError("deezer"/"lastfm", retry_after)` yükseltir; diğer hatalarda mevcut davranış (boş dön).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_deezer_genre.py` sonuna:
 
@@ -254,12 +254,12 @@ def test_lastfm_track_429_raises_ratelimit():
     assert exc.value.retry_after is None
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_deezer_genre.py::test_track_anchor_429_raises_ratelimit tests/test_lastfm_genre.py::test_lastfm_track_429_raises_ratelimit -v`
 Expected: FAIL — mevcut kod 429'u yutup boş dönüyor, RateLimitError yükselmiyor.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `deezer_genre.py` başına import ekle:
 
@@ -316,12 +316,12 @@ from app.services.genre_errors import RateLimitError
         return []
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_deezer_genre.py tests/test_lastfm_genre.py -v`
 Expected: PASS (mevcut + 2 yeni)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/deezer_genre.py worker/app/services/lastfm_genre.py worker/tests/test_deezer_genre.py worker/tests/test_lastfm_genre.py
@@ -342,7 +342,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: `RateLimitError` (Task 2), `cooldown.set_cooldown` (mevcut).
 - Produces: `build_track_genre_data` 429'da genre_data yerine rate-limit sinyali taşır (dönüşe 3. eleman `rate_limited: tuple|None` eklenir: `(provider, retry_after)`). `run_one_genre_batch` bu sinyalleri toplayıp `set_cooldown` çağırır; bu track'leri `lookup_failed` yazmaz.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_genre_runner.py` sonuna:
 
@@ -390,12 +390,12 @@ def test_build_track_genre_data_returns_rate_limit_signal(monkeypatch):
     assert rl == ("deezer", 45.0)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py::test_build_track_genre_data_returns_rate_limit_signal -v`
 Expected: FAIL — `build_track_genre_data` iki değer döner, üçlü unpack hatası.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `genre_runner.py` importlarına ekle:
 
@@ -521,12 +521,12 @@ Yazım bloğundan SONRA (`_clear_genre_pending_if_done(client)` öncesi) cooldow
         cooldown.set_cooldown(client, provider, retry_after or 60.0, reason="genre_429")
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py -v`
 Expected: PASS. Not: mevcut runner testleri `build_track_genre_data`'yı çağıran/mock'layanlar üçlü dönüşe göre güncellenmeli (aşağıda Step 4b).
 
-- [ ] **Step 4b: Mevcut testleri üçlü dönüşe uyarla**
+- [x] **Step 4b: Mevcut testleri üçlü dönüşe uyarla**
 
 `test_genre_runner.py`'de `build_track_genre_data`'yı DOĞRUDAN çağıran 3 test (`test_track_genre_data_cok_kaynak`, `test_track_genre_data_bos_tum_kaynaklar`, `test_track_genre_data_bos_artist`) ve iki-aşama testleri (`test_build_track_genre_data_two_stage_and_anchor`, `test_build_track_genre_data_raw_hit_no_second_stage`) üçlü unpack'e çevrilir:
 
@@ -547,7 +547,7 @@ Expected: PASS. Not: mevcut runner testleri `build_track_genre_data`'yı çağı
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_genre_runner.py -q`
 Expected: PASS (tümü)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/pipeline/genre_runner.py worker/tests/test_genre_runner.py
@@ -565,7 +565,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 **Interfaces:** yok (tek sabit değişimi).
 
-- [ ] **Step 1: Değişikliği yap**
+- [x] **Step 1: Değişikliği yap**
 
 `worker/app/cron/enrichment.py` içinde:
 
@@ -575,12 +575,12 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 (150 → 40. Sebep: MB seri kilit ile 40 track ~90 sn'de biter, cron 5 dk ile çakışmaz.)
 
-- [ ] **Step 2: Import/söz dizimi doğrula**
+- [x] **Step 2: Import/söz dizimi doğrula**
 
 Run: `cd worker && venv/Scripts/python.exe -c "import app.cron.enrichment; print('ok')"`
 Expected: `ok`
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add worker/app/cron/enrichment.py
@@ -595,16 +595,16 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 **Files:** doğrulama + `logs/2026-07-01.md`
 
-- [ ] **Step 1: Tüm worker test paketi**
+- [x] **Step 1: Tüm worker test paketi**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest -q`
 Expected: Tüm testler PASS (252 mevcut + ~6 yeni). Sıfır regresyon.
 
-- [ ] **Step 2: Log yaz**
+- [x] **Step 2: Log yaz**
 
 `logs/2026-07-01.md` sonuna kısa bölüm: MB global seri kilit + 429→cooldown + batch 40 uygulandı, X test PASS, sıradaki adım küçük canlı batch doğrulaması + tam katalog açma.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add logs/2026-07-01.md
@@ -617,5 +617,9 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 
 ## Doğrulama (implementasyon sonrası, ayrı adım)
 
-1. 40'lık bir batch elle çalıştır; MB isteklerinin ≥1.1s aralıkla gittiğini logdan doğrula, süre <2 dk.
-2. Sonuç OK → tam katalog açma + cron 5 dk (Efendim, Railway) — bu plan kapsamı dışı.
+1. ~~40'lık bir batch elle çalıştır; MB isteklerinin ≥1.1s aralıkla gittiğini logdan doğrula, süre <2 dk.~~
+2. ~~Sonuç OK → tam katalog açma + cron 5 dk (Efendim, Railway) — bu plan kapsamı dışı.~~
+
+**TAMAMLANDI (2026-07-02):** 18 test track ile canlı doğrulama yapıldı —
+`{"processed":18,"updated":17}`, ~56 sn, 429/hata yok. Detay: `logs/2026-07-02.md`.
+Tam katalog açıldı (11.209 track), enrichment cron 5 dakikaya alındı (Efendim, Railway).

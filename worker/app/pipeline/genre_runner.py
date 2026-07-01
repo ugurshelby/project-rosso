@@ -74,23 +74,33 @@ def build_track_genre_data(
 
 
 def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
-    """Track'in boş slot'larını artist profilindeki (track'te olmayan) türlerle doldur.
+    """Track'in boş slot'larını artist profilindeki DOĞRULANMIŞ türlerle doldur.
 
-    - Track tamamen boşsa → artist'in ilk _TRACK_SLOTS türü doğrudan konur.
-    - Kısmi doluysa → boş slotlara artist'in track'te OLMAYAN türleri eklenir.
-    - Tekrar yasağı: aynı tür hem track'te hem doldurmada olamaz.
-    Ağırlıklar slot sayısına göre yeniden atanır.
+    **Güvenilirlik kuralı:** artist-level tür isim çakışmasına açıktır (Last.fm'de
+    "manifest" Türkçe rapçi yerine aynı adlı death metal grubunun tag'lerini verebilir).
+    Bu yüzden artist profilinden yalnızca **≥2 farklı kaynakta doğrulanmış** türler
+    kullanılır; tek-kaynak (özellikle sadece lastfm_artist) türler güvenilmez sayılır
+    ve atlanır.
+
+    - Track tamamen boşsa → artist'in doğrulanmış ilk _TRACK_SLOTS türü konur.
+    - Kısmi doluysa → boş slotlara artist'in doğrulanmış, track'te OLMAYAN türleri eklenir.
+    - Doğrulanmış tür yoksa track olduğu gibi kalır (boşsa boş → çağıran lookup_failed yazar).
     """
     from app.services.genre_normalize import _SLOT_WEIGHTS
 
     slots = list(track_data.get("slots") or [])
     profile_slots = artist_profile.get("slots") or []
+    profile_sources = artist_profile.get("sources") or {}
 
     for genre in profile_slots:
         if len(slots) >= _TRACK_SLOTS:
             break
-        if genre not in slots:
-            slots.append(genre)
+        if genre in slots:
+            continue
+        # Doğrulama: en az 2 farklı kaynak bu türü desteklemeli
+        if len(profile_sources.get(genre, [])) < 2:
+            continue
+        slots.append(genre)
 
     weights = _SLOT_WEIGHTS.get(_TRACK_SLOTS, [])[: len(slots)]
     return {

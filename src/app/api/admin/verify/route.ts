@@ -17,9 +17,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   }
 
-  // Rate limit
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '0.0.0.0'
-  const rl = checkRateLimit(ip)
+  // Rate limit — user.id ile key'le; X-Forwarded-For sahte yazılabilir
+  const rl = checkRateLimit(user.id)
   if (!rl.allowed) {
     return NextResponse.json(
       { error: 'too_many_attempts' },
@@ -33,12 +32,12 @@ export async function POST(request: NextRequest) {
   // PIN doğrula
   const body = await request.json() as { pin?: string }
   if (!verifyPin(body.pin ?? '')) {
-    recordFailedAttempt(ip)
+    recordFailedAttempt(user.id)
     return NextResponse.json({ error: 'invalid_pin' }, { status: 401 })
   }
 
   // Başarılı — cookie set
-  clearAttempts(ip)
+  clearAttempts(user.id)
   const token = await signAdminSession()
   const response = NextResponse.json({ ok: true })
   response.cookies.set('admin_session', token, {

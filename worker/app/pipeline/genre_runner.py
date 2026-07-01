@@ -128,20 +128,21 @@ def _build_from_artist_base(artist_profile: dict) -> dict:
     Güvenilir taban yoksa (hepsi sadece lastfm_artist — manifest çakışması gibi)
     boş döner → çağıran lookup_failed yazar.
     """
-    profile_slots = artist_profile.get("slots") or []
     profile_sources = artist_profile.get("sources") or {}
 
+    # Güvenilir taban'ı TÜM sources'tan ara (slots hiyerarşi filtresiyle daralmış
+    # olabilir; örn. drill/trap seçilince üst tür hip-hop slots'tan düşer ama
+    # sources'ta deezer_artist kaynağıyla durur — Yung Ouzo/Cinderella senaryosu).
     base = None
-    for genre in profile_slots:
-        srcs = set(profile_sources.get(genre, []))
-        if srcs & _TRUSTED_BASE_SOURCES:
+    for genre, srcs in profile_sources.items():
+        if set(srcs) & _TRUSTED_BASE_SOURCES:
             base = genre
             break
 
     if base is None:
         return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
 
-    # Taban tür ile başla, kalanları aile-süzme ile ekle
+    # Taban tür ile başla, profildeki kalan türleri aile-süzme ile ekle
     seed = {"slots": [base], "weights": [], "raw_scores": {}, "sources": {}}
     return fill_empty_slots(seed, artist_profile)
 

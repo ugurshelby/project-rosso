@@ -128,25 +128,55 @@ def test_track_genre_data_bos_artist():
 # ─────────────────────────────────────────────────────────────────────
 # Boş slot doldurma: artist profilinden
 # ─────────────────────────────────────────────────────────────────────
-def test_bos_slot_artist_profilinden_doldurulur():
-    # Track 1 slot buldu, artist profili 3 tür veriyor → boş slotlar dolar
+def test_bos_slot_sadece_dogrulanmis_artist_turu_ile_dolar():
+    # Track 1 slot buldu. Artist profilinde r&b DOĞRULANMIŞ (2 kaynak),
+    # trap tek-kaynak (güvenilmez). Sadece r&b eklenmeli.
     track_data = {"slots": ["hip-hop"], "weights": [0.60],
                   "raw_scores": {"hip-hop": 100}, "sources": {"hip-hop": ["lastfm_track"]}}
-    artist_profile = {"slots": ["hip-hop", "r&b", "trap"], "weights": [0.40, 0.25, 0.15]}
+    artist_profile = {
+        "slots": ["hip-hop", "r&b", "trap"],
+        "weights": [0.40, 0.25, 0.15],
+        "sources": {
+            "hip-hop": ["lastfm_artist", "deezer_artist"],
+            "r&b": ["lastfm_artist", "musicbrainz_artist"],  # doğrulanmış
+            "trap": ["lastfm_artist"],                        # tek-kaynak → elenir
+        },
+    }
 
     filled = genre_runner.fill_empty_slots(track_data, artist_profile)
-    # hip-hop zaten var (tekrar yasağı), r&b ve trap eklenmeli
     assert "hip-hop" in filled["slots"]
-    assert "r&b" in filled["slots"]
-    assert len(filled["slots"]) <= 3
-    # tekrar yok
+    assert "r&b" in filled["slots"]       # doğrulanmış → eklendi
+    assert "trap" not in filled["slots"]  # tek-kaynak → elendi
     assert len(filled["slots"]) == len(set(filled["slots"]))
 
 
-def test_tamamen_bos_track_artist_profili_kopyalanir():
+def test_tek_kaynak_artist_turu_bos_track_e_yazilmaz():
+    # manifest bug'ı: death metal sadece lastfm_artist → güvenilmez.
+    # Track tamamen boş olsa bile tek-kaynak tür yazılmamalı.
     track_data = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
-    artist_profile = {"slots": ["pop", "r&b", "soul"], "weights": [0.40, 0.25, 0.15]}
+    artist_profile = {
+        "slots": ["death metal", "pop"],
+        "weights": [0.40, 0.25],
+        "sources": {
+            "death metal": ["lastfm_artist"],  # tek-kaynak → güvenilmez
+            "pop": ["lastfm_artist"],          # tek-kaynak → güvenilmez
+        },
+    }
+    filled = genre_runner.fill_empty_slots(track_data, artist_profile)
+    assert filled["slots"] == []  # hiçbiri doğrulanmadı → boş
 
+
+def test_tamamen_bos_track_dogrulanmis_artist_turleri_kopyalanir():
+    track_data = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+    artist_profile = {
+        "slots": ["pop", "r&b", "soul"],
+        "weights": [0.40, 0.25, 0.15],
+        "sources": {
+            "pop": ["lastfm_artist", "deezer_artist"],
+            "r&b": ["lastfm_artist", "db_tracks"],
+            "soul": ["lastfm_artist", "musicbrainz_artist"],
+        },
+    }
     filled = genre_runner.fill_empty_slots(track_data, artist_profile)
     assert filled["slots"][:3] == ["pop", "r&b", "soul"]
 
@@ -188,13 +218,20 @@ def test_batch_bos_genre_failed_at(monkeypatch):
     assert "abc" not in client.written
 
 
-def test_batch_bos_track_artist_profilinden_dolar(monkeypatch):
-    # Track kaynakları boş AMA artist profili dolu → track artist'ten doldurulur
+def test_batch_bos_track_dogrulanmis_artist_profilinden_dolar(monkeypatch):
+    # Track kaynakları boş, artist profili DOĞRULANMIŞ (2 kaynak) → track dolar
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
-                        lambda *a, **k: {"slots": ["post-rock", "ambient"], "weights": [0.40, 0.25]})
+                        lambda *a, **k: {
+                            "slots": ["post-rock", "ambient"],
+                            "weights": [0.40, 0.25],
+                            "sources": {
+                                "post-rock": ["lastfm_artist", "deezer_artist"],
+                                "ambient": ["lastfm_artist", "musicbrainz_artist"],
+                            },
+                        })
 
     track = {"id": "t1", "title": "Şarkı", "artists": ["April Rain"]}
     client = _WriteClient(track_rows=[track])
@@ -203,6 +240,30 @@ def test_batch_bos_track_artist_profilinden_dolar(monkeypatch):
     assert "t1" in client.written
     assert "post-rock" in client.written["t1"]["genres"]
     assert client.written["t1"]["genre_source"] == "artist_profile"
+
+
+def test_batch_tek_kaynak_artist_profili_failed_at(monkeypatch):
+    # manifest bug'ı senaryosu: track boş + artist profili sadece tek-kaynak türler
+    # → doğrulanmış tür yok → lookup_failed (yanlış veri YAZILMAZ)
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
+                        lambda *a, **k: {
+                            "slots": ["death metal", "pop"],
+                            "weights": [0.40, 0.25],
+                            "sources": {
+                                "death metal": ["lastfm_artist"],  # tek-kaynak
+                                "pop": ["lastfm_artist"],
+                            },
+                        })
+
+    track = {"id": "m1", "title": "Hileli", "artists": ["manifest"]}
+    client = _WriteClient(track_rows=[track])
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert "m1" in client.failed_ids       # doğrulanmış tür yok → failed
+    assert "m1" not in client.written      # death metal YAZILMADI
 
 
 # ─────────────────────────────────────────────────────────────────────

@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rosso
 
-## Getting Started
+Müzik dinleme analitiği — Spotify / YT Music / Apple Music → taste, recap, playlist taşıma.
 
-First, run the development server:
+**Stack:** Next.js 16 · React 19 · TypeScript strict · Tailwind v4 · Supabase · Python worker (Railway)
+
+## Başlarken
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev          # dev server, port 3847
+npm run build         # production build
+npm run test          # vitest
+npm run e2e           # playwright
+npm run lint          # eslint
+npm run type-check     # tsc --noEmit
+npm run db:types       # Supabase tiplerini üret
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Python worker için `worker/README.md`'ye bakın.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Proje Ağacı
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> **Bu bölüm her yeni üst-düzey dosya/klasör eklendiğinde veya silindiğinde güncellenmelidir**
+> (bkz. `.claude/CLAUDE.md`). Amaç: "bu ne nerede" sorusuna hızlı cevap — detay için
+> ilgili dizinin kendi README'sine veya `docs/README.md`'ye bakın.
 
-## Learn More
+```
+project-rosso/
+├── src/                      Next.js uygulaması (App Router)
+│   ├── app/                  Route'lar — (admin), (admin-auth), (auth), (dashboard), (marketing), api/
+│   ├── components/           UI bileşenleri (dashboard, export, playlists, profile, recap, settings, taste, ui, ...)
+│   ├── lib/                  İş mantığı — admin, analytics, auth, crypto, export, journey, migration, security, supabase, ...
+│   ├── test/                 Vitest birim testleri
+│   └── types/                TS tipleri (database.ts → Supabase codegen)
+│
+├── worker/                   Python worker (Railway'de çalışır, cron-tabanlı)
+│   ├── app/
+│   │   ├── cron/              Cron entry point'leri (enrichment, export)
+│   │   ├── jobs/               Tek seferlik/periyodik işler (playlist generator, nightly sync)
+│   │   ├── matching/           Track eşleme/normalize mantığı
+│   │   ├── parser/             Spotify/Apple/YT export ZIP parser'ları
+│   │   ├── pipeline/            export_runner, genre_runner — ana iş akışları
+│   │   ├── playlist_rules/      Otomatik playlist kuralları
+│   │   ├── routers/             FastAPI route'ları (health, ytmusic)
+│   │   ├── services/            Deezer/Last.fm/MusicBrainz genre, cooldown, crypto, ...
+│   │   └── sync/                Platform senkron stratejileri
+│   ├── tests/                  Pytest testleri (worker/app ile birebir ayna)
+│   └── RAILWAY.md              Deploy notları
+│
+├── supabase/
+│   └── migrations/            SQL migration'lar (tek otorite — DB şeması buradan okunur)
+│
+├── docs/                      Bkz. docs/README.md (konuya göre soru→dosya haritası)
+│   ├── vision/                 Ürün kimliği, teknik özet, modül kararları (otorite: vision > research)
+│   ├── specs/                  Teknik spec'ler (otorite: en üst)
+│   ├── plans/active/           Aktif üretim planı — "şimdi ne yapıyoruz"
+│   ├── design/                 Tasarım sistemi, token'lar, referanslar
+│   ├── engineering/            Export/worker mühendislik notları
+│   ├── platform-dev-docs/       Platform (Spotify/YT) API kısıtları + ham export arşivi
+│   ├── research/                Keşif notları (otorite değil)
+│   ├── audits/                  Tarihli denetim/envanter/kurtarma kayıtları
+│   ├── workflows/                Agent iş akışı plan/spec kalıpları
+│   └── superpowers/              Brainstorm spec'leri + implementasyon planları (bu oturumların çıktısı)
+│
+├── logs/                      Günlük çalışma kayıtları (YYYY-AA-GG.md) — ne yapıldı, sonuç, sıradaki adım
+│
+├── design-components/         Referans/ilham UI bileşenleri (kod olarak kullanılmaz, tasarım kaynağı)
+├── rosso-reference-apk-docs/  Spotify APK'dan çıkarılan tasarım/API referansı (dokunma)
+├── ytmusicapi-repository/     ytmusicapi kütüphanesi referans kopyası
+├── e2e/                       Playwright uçtan uca testler
+├── public/                    Statik varlıklar
+├── scripts/                   Yardımcı script'ler (deezer-test, validate_narratives)
+├── test-results/              Test/Lighthouse çıktıları (git-ignore'lu, üretilen)
+│
+├── .claude/                   Claude Code ayarları — CLAUDE.md (çalışma anayasası), skills/
+├── AGENTS.md                  Next.js 16 kırılım notları (agent'lar için)
+└── package.json                npm script'leri, bağımlılıklar
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Referanslar
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Konu | Bak |
+|---|---|
+| Docs haritası (konuya göre) | `docs/README.md` |
+| Çalışma anayasası (Claude Code) | `.claude/CLAUDE.md` |
+| Aktif üretim planı | `docs/plans/active/rosso-production-continuous-plan.md` |
+| Tasarım sistemi | `docs/design/README.md` |
+| Worker deploy | `worker/RAILWAY.md` |

@@ -20,6 +20,7 @@
 - **Doğrularım.** `npm run build`, `test`, `lint`, `type-check` — mevcut testleri **kırmadığımı**
   görürüm. Brownfield'da en önemli kural: **sıfır regresyon**.
 - **Kalıcı entegrasyon/API/tablo** eklenince `docs/vision/rosso-technical.md` ilgili bölümünü güncellerim.
+- **Üst-düzey dosya/klasör** ekleyince veya silince kök `README.md`'deki "Proje Ağacı"nı güncellerim.
 
 ---
 

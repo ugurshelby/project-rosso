@@ -41,6 +41,45 @@ export type Database = {
         }
         Relationships: []
       }
+      artists: {
+        Row: {
+          created_at: string | null
+          genre_data: Json | null
+          genre_lookup_failed_at: string | null
+          genre_source: string | null
+          genres: string[] | null
+          id: string
+          name: string
+          name_normalized: string
+          refreshed_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          genre_data?: Json | null
+          genre_lookup_failed_at?: string | null
+          genre_source?: string | null
+          genres?: string[] | null
+          id?: string
+          name: string
+          name_normalized: string
+          refreshed_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          genre_data?: Json | null
+          genre_lookup_failed_at?: string | null
+          genre_source?: string | null
+          genres?: string[] | null
+          id?: string
+          name?: string
+          name_normalized?: string
+          refreshed_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       auto_playlist_rules: {
         Row: {
           created_at: string
@@ -762,6 +801,9 @@ export type Database = {
           artists: string[]
           created_at: string | null
           duration_ms: number | null
+          genre_data: Json | null
+          genre_lookup_failed_at: string | null
+          genre_source: string | null
           genres: string[] | null
           id: string
           isrc: string | null
@@ -779,6 +821,9 @@ export type Database = {
           artists: string[]
           created_at?: string | null
           duration_ms?: number | null
+          genre_data?: Json | null
+          genre_lookup_failed_at?: string | null
+          genre_source?: string | null
           genres?: string[] | null
           id?: string
           isrc?: string | null
@@ -796,6 +841,9 @@ export type Database = {
           artists?: string[]
           created_at?: string | null
           duration_ms?: number | null
+          genre_data?: Json | null
+          genre_lookup_failed_at?: string | null
+          genre_source?: string | null
           genres?: string[] | null
           id?: string
           isrc?: string | null

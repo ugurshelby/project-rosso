@@ -8,7 +8,7 @@
     "start": "next start -p 3847",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
-    "db:types": "npx supabase gen types typescript --project-id fhtbjdoizrshuozlphay > src/types/database.ts",
+    "db:types": "npx supabase gen types typescript --project-id jcnkhyqxvufctjzvxrcp > src/types/database.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test"

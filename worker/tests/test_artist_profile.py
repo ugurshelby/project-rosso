@@ -1,0 +1,160 @@
+"""artist_profile — 4 kaynaktan ağırlıklı sanatçı DNA profili + 30 gün cache testleri."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+import app.services.artist_profile as ap
+from app.services.artist_profile import (
+    is_artist_match,
+    normalize_artist_name,
+    get_or_build_artist_profile,
+)
+
+
+# ─────────────────────────────────────────────────────────────────────
+# is_artist_match — Deezer fallback isim doğrulaması (difflib)
+# ─────────────────────────────────────────────────────────────────────
+def test_isim_eslesme_ayni():
+    assert is_artist_match("Drake", "Drake") is True
+    assert is_artist_match("SALİ", "sali") is True  # case-insensitive
+
+
+def test_isim_eslesme_yanlis_kisi():
+    # Dry run tespiti: Drake → Brezilyalı farklı sanatçı, SALİ → Saliva
+    assert is_artist_match("Drake", "Drake Milligan") is False
+    assert is_artist_match("SALİ", "Saliva") is False
+
+
+def test_normalize_artist_name():
+    assert normalize_artist_name("  Drake ") == "drake"
+    assert normalize_artist_name("SALİ") == "sali̇" or normalize_artist_name("SALİ") == "sali"
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Cache: taze profil varsa API'ye gitme
+# ─────────────────────────────────────────────────────────────────────
+class _Query:
+    """Zincirlenebilir sahte Supabase query."""
+    def __init__(self, table):
+        self._table = table
+
+    def select(self, *a, **k):
+        return self
+
+    def eq(self, *a, **k):
+        return self
+
+    def limit(self, *a, **k):
+        return self
+
+    def execute(self):
+        return type("R", (), {"data": self._table["select_data"]})()
+
+    def insert(self, row):
+        self._table["inserted"].append(row)
+        return self
+
+    def update(self, row):
+        self._table["updated"].append(row)
+        return self
+
+
+class _Client:
+    def __init__(self, select_data=None):
+        self.state = {"select_data": select_data or [], "inserted": [], "updated": []}
+
+    def table(self, name):
+        return _Query(self.state)
+
+
+def test_cache_taze_profil_api_cagirmaz(monkeypatch):
+    fresh = (datetime.now(timezone.utc) - timedelta(days=5)).isoformat()
+    cached = {
+        "name_normalized": "drake",
+        "genre_data": {"slots": ["hip-hop"], "weights": [0.40]},
+        "genres": ["hip-hop"],
+        "refreshed_at": fresh,
+        "genre_lookup_failed_at": None,
+    }
+    client = _Client(select_data=[cached])
+
+    # Herhangi bir dış kaynak çağrılırsa test patlasın
+    def _boom(*a, **k):
+        raise AssertionError("Taze cache varken dış kaynak çağrılmamalı")
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored", _boom)
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres", _boom)
+
+    profile = get_or_build_artist_profile("Drake", client, http=None, lastfm_key="k")
+    assert profile["slots"] == ["hip-hop"]
+
+
+def test_cache_bayat_profil_yeniden_insa(monkeypatch):
+    stale = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    cached = {
+        "name_normalized": "drake",
+        "genre_data": {"slots": ["eski"], "weights": [0.40]},
+        "refreshed_at": stale,
+        "genre_lookup_failed_at": None,
+    }
+    client = _Client(select_data=[cached])
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored",
+                        lambda *a, **k: [("hip hop", 100)])
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres",
+                        lambda *a, **k: [("rap", 50)])
+    monkeypatch.setattr(ap, "get_deezer_artist_genres_scored", lambda *a, **k: ([], None))
+    monkeypatch.setattr(ap, "get_db_artist_genres", lambda *a, **k: [])
+
+    profile = get_or_build_artist_profile("Drake", client, http=object(), lastfm_key="k")
+    # Bayat → yeniden inşa → yeni türler
+    assert "hip-hop" in profile["slots"]
+    # DB'ye güncelleme yazıldı
+    assert len(client.state["updated"]) == 1
+
+
+def test_yeni_sanatci_insa_ve_insert(monkeypatch):
+    client = _Client(select_data=[])  # cache yok
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored",
+                        lambda *a, **k: [("hip hop", 100), ("r&b", 60)])
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres",
+                        lambda *a, **k: [("rap", 50)])
+    monkeypatch.setattr(ap, "get_deezer_artist_genres_scored", lambda *a, **k: ([], None))
+    monkeypatch.setattr(ap, "get_db_artist_genres", lambda *a, **k: [])
+
+    profile = get_or_build_artist_profile("Drake", client, http=object(), lastfm_key="k")
+    assert "hip-hop" in profile["slots"]
+    assert len(profile["slots"]) <= 5
+    assert len(client.state["inserted"]) == 1
+
+
+def test_tum_kaynaklar_bos_lookup_failed(monkeypatch):
+    client = _Client(select_data=[])
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(ap, "get_deezer_artist_genres_scored", lambda *a, **k: ([], None))
+    monkeypatch.setattr(ap, "get_db_artist_genres", lambda *a, **k: [])
+
+    profile = get_or_build_artist_profile("Nobody", client, http=object(), lastfm_key="k")
+    assert profile["slots"] == []
+    # lookup_failed_at içeren bir kayıt insert edildi
+    assert len(client.state["inserted"]) == 1
+    assert client.state["inserted"][0].get("genre_lookup_failed_at") is not None
+
+
+def test_deezer_fallback_isim_dogrulamasi(monkeypatch):
+    """Deezer yanlış sanatçı döndürürse (isim eşleşmezse) o kaynak kullanılmaz."""
+    client = _Client(select_data=[])
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(ap, "get_db_artist_genres", lambda *a, **k: [])
+    # Deezer "brezilya müziği" döndürür AMA bulunan isim eşleşmez → elenmeli
+    monkeypatch.setattr(ap, "get_deezer_artist_genres_scored",
+                        lambda *a, **k: ([("brezilya müziği", 50)], "Drake Brasil"))
+
+    profile = get_or_build_artist_profile("Drake", client, http=object(), lastfm_key="k")
+    # Yanlış eşleşme elendiği için profil boş
+    assert profile["slots"] == []

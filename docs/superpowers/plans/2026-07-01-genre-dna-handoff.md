@@ -1,5 +1,10 @@
 # Genre DNA Sistemi — Yeni Oturum Handoff
 
+> ✅ **TAMAMLANDI (2026-07-01).** Task 0-7 uygulandı. Kod + DB migration + backfill
+> hazır; worker Railway deploy'u + test zip doğrulaması Efendim'de bekliyor.
+> Özet: `logs/2026-07-01.md` → "Genre DNA Sistemi". Mimari: `docs/vision/rosso-technical.md`
+> → "Genre DNA sistemi". Cron 1 haftaya çekildi (deploy'a kadar eski kod tetiklenmesin).
+
 **Tarih:** 2026-07-01  
 **Branch:** feature/phase-5  
 **Hazırlayan:** Önceki oturum özeti

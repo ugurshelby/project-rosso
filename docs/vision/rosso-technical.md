@@ -99,6 +99,7 @@
 | **Marketing** | `/`, `/pricing`, `/blog`, `/privacy` | Landing, fiyatlandırma, blog |
 | **Auth** | `/login`, `/register`, `/forgot-password`, `/update-password` | Supabase Auth |
 | **Dashboard** | `/dashboard`, `/recap`, `/taste`, `/profile`, `/playlists`, `/migrate`, `/settings/*` | Giriş sonrası ürün |
+| **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN) |
 
 ### API yüzeyi
 
@@ -114,6 +115,7 @@
 | Profil | `/api/profile/[userId]` |
 | Ayarlar | `/api/settings/preferences`, `/api/account/delete` |
 | Otomasyon | `/api/automations/playlist-rule` |
+| **Admin** | `/api/admin/verify` (POST), `/api/admin/jobs/[id]/retry` (POST), `/api/admin/cooldowns/[provider]` (DELETE) |
 
 ---
 
@@ -209,13 +211,17 @@ Sonuç `tracks.genres[]` kolonuna yazılır; `genre_normalize.py` ~20 kanonik t�
 
 **Kanonik kaynak:** `src/app/globals.css` · Seçim: `src/components/theme/palette-provider.tsx`
 
-Üç uygulama paleti; `html` class: `palette-v1` | `palette-v2` | `palette-v3`
+Beş kullanıcı paleti (2026-06-30 itibarıyla); `html` class: `palette-v1` … `palette-v5`
 
-| Palet | Ad | Zemin | Vurgu | Metin |
-|-------|-----|-------|-------|-------|
-| **V1** (varsayılan) | Amber Dark | `#0A0A0A` | `#F59E0B` amber | `#FAFAF8` |
-| **V2** | Green Butter | `#013e37` | `#ffefb3` butter | `#ffefb3` / sage tonları |
-| **V3** | Cherry Cola | `#1A0008` | `#FAF0E6` vanilla | `#FAF0E6` / rose tonları |
+| Palet | Ad | Zemin | Vurgu |
+|-------|-----|-------|-------|
+| **V2** (varsayılan) | Green Butter | `#013e37` | `#ffefb3` butter |
+| **V1** | Amber Dark | `#0A0A0A` | `#F59E0B` amber |
+| **V3** | Monochrome | `#0a0a0a` | `#e8e8e8` |
+| **V4** | Sweet Cream | açık zemin | sıcak |
+| **V5** | Frozen Mist | soğuk açık | mavi-gri |
+
+**Admin paneli** kendi monokrom CSS değişkenlerini kullanır (`admin-theme.css`); palet sistemiyle çakışmaz.
 
 **Platform renkleri** (yalnızca rozet/chart): Spotify `#1DB954` · Apple `#FC3C44` · YouTube Music `#FF0000`
 
@@ -264,6 +270,9 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 - Client bundle secret-leak guard (CI: `bundle-secrets.test.ts`).
 - Service role key ve Apple JWT private key yalnızca server-side; client'ta `anon` key.
 - Spotify export'tan `ip_addr` gibi hassas alanlar DB'ye yazılmaz.
+- **Admin paneli:** İki katmanlı kapı — Supabase `role=admin` metadata + 6 haneli PIN → HMAC-imzalı
+  httpOnly cookie (8 saat TTL, SameSite=Strict). PIN ve session secret client'a sızmaz.
+  `src/lib/admin/auth.ts` · Env: `ADMIN_PIN`, `ADMIN_SESSION_SECRET`.
 - **KVKK/GDPR:** Sosyal modül öncesi avukat danışmanlığı planlı.
 
 ---

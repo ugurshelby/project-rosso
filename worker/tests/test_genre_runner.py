@@ -201,3 +201,130 @@ def test_genre_pending_temizlenmez_eksik_varken():
     client = _PendingClient(genres_null_rows=[{"id": "x"}])
     genre_runner._clear_genre_pending_if_done(client)
     assert client.cleared is False
+
+
+# ─── Artist cache fallback ────────────────────────────────────────────────────
+
+class _ArtistCacheClient:
+    """Artist cache davranışını izleyen fake client."""
+    def __init__(self, track_rows):
+        self._track_rows = track_rows
+        self.genres_written: dict[str, list[str]] = {}   # track_id → genres
+        self.failed_ids: list[str] = []
+
+    def rpc(self, name, params):
+        class _Q:
+            def execute(self_):
+                class _R: data = []
+                return _R()
+        return _Q()
+
+    def table(self, name):
+        client = self
+        class _Q:
+            def __init__(self):
+                self._payload = None
+                self._eq_val = None
+            def select(self, *a, **k): return self
+            def is_(self, *a, **k): return self
+            @property
+            def not_(self): return self
+            def order(self, *a, **k): return self
+            def limit(self, *a, **k): return self
+            def update(self, payload):
+                self._payload = payload
+                return self
+            def eq(self, col, val):
+                self._eq_val = val
+                return self
+            def execute(self):
+                if self._payload and self._eq_val:
+                    if "genres" in self._payload:
+                        client.genres_written[self._eq_val] = self._payload["genres"]
+                    elif "genre_lookup_failed_at" in self._payload:
+                        client.failed_ids.append(self._eq_val)
+                class _R:
+                    data = client._track_rows
+                return _R()
+        return _Q()
+
+
+def test_artist_cache_sanatcinin_tum_boslarini_doldurur(monkeypatch):
+    """Şarkı bazlı boş kalanlara artist genre'sı toplu uygulanır."""
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", lambda a, http: ["Post-Rock"])
+
+    tracks = [
+        {"id": "t1", "title": "Şarkı 1", "artists": ["April Rain"]},
+        {"id": "t2", "title": "Şarkı 2", "artists": ["April Rain"]},
+        {"id": "t3", "title": "Şarkı 3", "artists": ["April Rain"]},
+    ]
+    client = _ArtistCacheClient(track_rows=tracks)
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert client.genres_written.get("t1") == ["post-rock"]
+    assert client.genres_written.get("t2") == ["post-rock"]
+    assert client.genres_written.get("t3") == ["post-rock"]
+    assert "t1" not in client.failed_ids
+
+
+def test_artist_cache_tek_istek_yapar(monkeypatch):
+    """Aynı sanatçı için artist araması yalnızca bir kez yapılır."""
+    artist_call_count = {"n": 0}
+
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
+
+    def _artist_mock(a, http):
+        artist_call_count["n"] += 1
+        return ["Post-Rock"]
+    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", _artist_mock)
+
+    tracks = [
+        {"id": "t1", "title": "Şarkı 1", "artists": ["April Rain"]},
+        {"id": "t2", "title": "Şarkı 2", "artists": ["April Rain"]},
+        {"id": "t3", "title": "Şarkı 3", "artists": ["April Rain"]},
+    ]
+    client = _ArtistCacheClient(track_rows=tracks)
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert artist_call_count["n"] == 1
+
+
+def test_artist_cache_bulamazsa_failed_at_yazar(monkeypatch):
+    """Artist araması da boşsa genre_lookup_failed_at yazılır."""
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", lambda a, http: [])
+
+    tracks = [{"id": "t1", "title": "Bilinmez", "artists": ["GizliSanatci"]}]
+    client = _ArtistCacheClient(track_rows=tracks)
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert "t1" in client.failed_ids
+    assert "t1" not in client.genres_written
+
+
+def test_farkli_sanatcilar_ayri_istek(monkeypatch):
+    """Farklı sanatçılar için ayrı artist araması yapılır."""
+    artist_calls: list[str] = []
+
+    monkeypatch.setattr(genre_runner, "get_deezer_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_lastfm_tags", lambda a, t, k, http: [])
+
+    def _artist_mock(a, http):
+        artist_calls.append(a)
+        return ["Post-Rock"] if a == "April Rain" else ["Hip-Hop"]
+    monkeypatch.setattr(genre_runner, "get_deezer_artist_genres", _artist_mock)
+
+    tracks = [
+        {"id": "t1", "title": "Şarkı 1", "artists": ["April Rain"]},
+        {"id": "t2", "title": "Şarkı 2", "artists": ["Ezhel"]},
+    ]
+    client = _ArtistCacheClient(track_rows=tracks)
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert sorted(artist_calls) == ["April Rain", "Ezhel"]
+    assert client.genres_written.get("t1") == ["post-rock"]
+    assert client.genres_written.get("t2") == ["hip-hop"]

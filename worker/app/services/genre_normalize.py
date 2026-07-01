@@ -33,6 +33,7 @@ _CANONICAL_ALIASES: dict[str, set[str]] = {
     "country": {"country", "americana"},
     "blues": {"blues"},
     "punk": {"punk", "punk rock", "pop punk"},
+    "post-rock": {"post-rock", "post rock"},
 }
 
 # Hızlı arama için tersine harita: alias → kanonik

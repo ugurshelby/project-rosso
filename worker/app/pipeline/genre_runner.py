@@ -19,7 +19,7 @@ import time
 from typing import Any
 
 from app.services import cooldown
-from app.services.deezer_genre import get_deezer_genres
+from app.services.deezer_genre import get_deezer_genres, get_deezer_artist_genres
 from app.services.genre_normalize import normalize_genres
 from app.services.lastfm_genre import get_lastfm_tags
 
@@ -90,9 +90,8 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
     if not tracks:
         return {"outcome": "empty", "processed": 0, "updated": 0}
 
-    # ── 3. Paralel Deezer+Last.fm → normalize → yaz ─────────────────────────────
+    # ── 3. Şarkı bazlı Deezer+Last.fm → normalize ───────────────────────────────
     lastfm_key = getattr(settings, "lastfm_api_key", "") or ""
-    updated = 0
 
     with httpx.Client(
         limits=httpx.Limits(max_connections=_ASYNC_CONCURRENCY * 2),
@@ -115,7 +114,37 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
         results: list[tuple[str, list[str]]] = asyncio.run(_run_batch())
 
-    for track_id, genres in results:
+        # ── 4. Artist cache fallback ─────────────────────────────────────────────
+        track_map = {t["id"]: t for t in tracks}
+        still_empty: dict[str, list[str]] = {}  # artist → [track_id, ...]
+        for track_id, genres in results:
+            if not genres:
+                t = track_map[track_id]
+                artist = ((t.get("artists") or [""])[0])
+                if artist:
+                    still_empty.setdefault(artist, []).append(track_id)
+
+        artist_genre_cache: dict[str, list[str]] = {}
+        for artist in still_empty:
+            try:
+                raw = get_deezer_artist_genres(artist, http)
+                artist_genre_cache[artist] = normalize_genres(raw)
+            except Exception:  # noqa: BLE001
+                artist_genre_cache[artist] = []
+
+        artist_result_map: dict[str, list[str]] = {}
+        for artist, ids in still_empty.items():
+            artist_genres = artist_genre_cache.get(artist, [])
+            for tid in ids:
+                artist_result_map[tid] = artist_genres
+
+        final_results = [
+            (tid, artist_result_map[tid] if not genres and tid in artist_result_map else genres)
+            for tid, genres in results
+        ]
+
+    updated = 0
+    for track_id, genres in final_results:
         if genres:
             try:
                 client.table("tracks").update({"genres": genres}).eq("id", track_id).execute()

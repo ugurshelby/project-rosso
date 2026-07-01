@@ -14,6 +14,10 @@ import logging
 import urllib.parse
 from typing import Any
 
+import httpx
+
+from app.services.genre_errors import RateLimitError
+
 logger = logging.getLogger("rosso.worker.lastfm_genre")
 
 _BASE = "https://ws.audioscrobbler.com/2.0/"
@@ -83,6 +87,12 @@ def get_lastfm_track_tags_scored(
         resp = http_client.get(url, timeout=10)
         resp.raise_for_status()
         return _top_tags_scored(resp.json())[:_TAG_LIMIT]
+    except httpx.HTTPStatusError as exc:
+        if exc.response is not None and exc.response.status_code == 429:
+            ra = exc.response.headers.get("Retry-After")
+            raise RateLimitError("lastfm", float(ra) if ra else None) from exc
+        logger.warning("Last.fm track.getTopTags (scored) başarısız: %s - %s", artist, title)
+        return []
     except Exception:  # noqa: BLE001
         logger.warning("Last.fm track.getTopTags (scored) başarısız: %s - %s", artist, title)
         return []

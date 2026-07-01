@@ -115,3 +115,44 @@ def test_get_deezer_artist_genres_bos_artist():
     from app.services.deezer_genre import get_deezer_artist_genres
     result = get_deezer_artist_genres("", _HTTP())
     assert result == []
+
+
+def test_track_scored_with_anchor_returns_artist_name():
+    """Track hit'inden hem tür hem doğrulanmış sanatçı adı (çapa) döner."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    class _Resp:
+        def __init__(self, payload): self._p = payload
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def __init__(self): self.calls = 0
+        def get(self, url, timeout=10):
+            self.calls += 1
+            if "search" in url:
+                return _Resp({"data": [{
+                    "artist": {"id": 301153511, "name": "manifest"},
+                    "album": {"id": 754440531},
+                }]})
+            return _Resp({"genres": {"data": [{"name": "Pop"}]}})
+
+    scored, anchor = get_deezer_track_scored_with_anchor("manifest", "Yaşanacaksa", _Http())
+    assert anchor == "manifest"
+    assert ("Pop", 0) in scored
+
+
+def test_track_scored_with_anchor_no_result():
+    """Track bulunamazsa ([], None)."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    class _Resp:
+        def raise_for_status(self): pass
+        def json(self): return {"data": []}
+
+    class _Http:
+        def get(self, url, timeout=10): return _Resp()
+
+    scored, anchor = get_deezer_track_scored_with_anchor("X", "Y", _Http())
+    assert scored == []
+    assert anchor is None

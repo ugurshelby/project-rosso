@@ -124,3 +124,33 @@ def test_user_agent_header_gonderilir():
     get_musicbrainz_artist_genres("X", _HeaderHttp())
     assert captured["headers"] is not None
     assert "User-Agent" in captured["headers"]
+
+
+def test_get_serializes_with_min_interval(monkeypatch):
+    """İki ardışık _get çağrısı arasında en az _RATE_LIMIT_SLEEP kadar beklenir (kilit)."""
+    import app.services.musicbrainz_genre as mb
+
+    monkeypatch.setattr(mb, "_RATE_LIMIT_SLEEP", 0.05)
+    mb._reset_rate_limit_state()  # temiz başla
+
+    class _Resp:
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return {}
+
+    class _Http:
+        def get(self, url, timeout=10, headers=None): return _Resp()
+
+    http = _Http()
+    import time as _t
+    t0 = _t.monotonic()
+    mb._get(http, "https://musicbrainz.org/ws/2/artist?query=x&fmt=json")
+    mb._get(http, "https://musicbrainz.org/ws/2/artist?query=y&fmt=json")
+    elapsed = _t.monotonic() - t0
+    assert elapsed >= 0.05
+
+
+def test_rate_limit_state_reset_helper():
+    """_reset_rate_limit_state test yardımcısı mevcut."""
+    import app.services.musicbrainz_genre as mb
+    mb._reset_rate_limit_state()  # hata vermemeli

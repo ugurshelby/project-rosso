@@ -20,13 +20,11 @@ export default async function AdminLayout({
 }) {
   // Katman 1: Oturum + rol (app_metadata — kullanıcı kendi değiştiremez)
   const user = await getCurrentUser()
-  if (!user) redirect('/login?next=/admin')
+  if (!user) redirect('/login?next=/admin/verify')
   const role = (user.app_metadata as Record<string, unknown>)?.role
   if (role !== 'admin') redirect('/dashboard')
 
   // Katman 2: PIN cookie
-  // Not: /admin/verify, route group DIŞINDA (src/app/admin/verify) tanımlı —
-  // bu layout'u miras almaz, sonsuz redirect döngüsü oluşmaz.
   const cookieStore = await cookies()
   const sessionToken = cookieStore.get('admin_session')?.value ?? ''
   const validSession = sessionToken ? await verifyAdminSession(sessionToken) : false

@@ -20,7 +20,7 @@ def main() -> int:
     client = get_client()
     settings = get_settings()
     try:
-        result = run_one_genre_batch(client, settings, batch_limit=150)
+        result = run_one_genre_batch(client, settings, batch_limit=40)
         logger.info(
             '{"run":"enrichment","status":"%s","processed":%d,"updated":%d}',
             result["outcome"], result.get("processed", 0), result.get("updated", 0),

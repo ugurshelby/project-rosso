@@ -12,11 +12,14 @@
 | Tasarım? | [`design/README.md`](design/README.md) |
 | Şimdi ne yapıyoruz? | [`plans/active/rosso-production-continuous-plan.md`](plans/active/rosso-production-continuous-plan.md) |
 | Araştırma (otorite değil)? | [`research/`](research/) |
-| Tarihli denetim? | [`audits/`](audits/) |
+| Tarihli denetim / envanter? | [`audits/`](audits/) |
 | Agent iş akışı plan/spec? | [`workflows/`](workflows/) |
+| Tasarım? | [`design/README.md`](design/README.md) · token: [`design/tokens/`](design/tokens/) · referans: [`design/references/`](design/references/) |
+| Spotify APK referans arşivi? | [`../rosso-reference-apk-docs/`](../rosso-reference-apk-docs/) — colors.xml, strings.xml, app_remote_allow_list.csv |
+| Özellik fikirleri (backlog)? | [`vision/feature-ideas-backlog.md`](vision/feature-ideas-backlog.md) |
 
 **Otorite zinciri:** `specs/` > `vision/` (ürün) > `research/` (keşif).
 
-Kayıp içerik ve kurtarma durumu: [`recovery-notes.md`](recovery-notes.md).
-
 `platform-dev-docs/spotify zip/` ham export arşividir; güncel spec'ler `specs/` ve `vision/` altındadır.
+
+`audits/recovery-notes.md` — kayıp içerik ve kurtarma geçmişi (2026-06-29).

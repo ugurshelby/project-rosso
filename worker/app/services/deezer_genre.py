@@ -66,6 +66,47 @@ def get_deezer_track_scored(
     return [(name, 0) for name in get_deezer_genres(artist, title, http_client)]
 
 
+def get_deezer_track_scored_with_anchor(
+    artist: str, title: str, http_client: Any
+) -> tuple[list[tuple[str, int]], str | None]:
+    """artist + title → (Deezer albüm türleri [(name,0)], bulunan sanatçı adı=çapa).
+
+    Çapa, çağıranın is_artist_match ile doğru sanatçıyı doğrulaması içindir
+    (manifest → yanlış Brezilyalı sanatçı elenir). Track bulunamazsa ([], None).
+    """
+    if not artist or not title:
+        return [], None
+
+    q = urllib.parse.quote(f'artist:"{artist}" track:"{title}"')
+    try:
+        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp.raise_for_status()
+        data = resp.json().get("data", [])
+    except Exception:  # noqa: BLE001
+        logger.warning("Deezer track+anchor search başarısız: %s - %s", artist, title)
+        return [], None
+
+    if not data:
+        return [], None
+
+    hit = data[0]
+    found_name = (hit.get("artist") or {}).get("name")
+    album_id = (hit.get("album") or {}).get("id")
+    if not album_id:
+        return [], found_name
+
+    try:
+        resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
+        resp.raise_for_status()
+        genres_data = resp.json().get("genres", {}).get("data", [])
+    except Exception:  # noqa: BLE001
+        logger.warning("Deezer album (anchor) başarısız: album=%s", album_id)
+        return [], found_name
+
+    scored = [(g["name"], 0) for g in genres_data if g.get("name")]
+    return scored, found_name
+
+
 _ARTIST_TOP_URL = "https://api.deezer.com/artist/{id}/top?limit=1"
 
 

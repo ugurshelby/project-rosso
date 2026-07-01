@@ -77,39 +77,44 @@ def get_db_artist_genres(artist: str, client: Any) -> list[tuple[str, int]]:
     return [(name, min(count, 100)) for name, count in freq.items()]
 
 
-def _build_profile(artist: str, client: Any, http: Any, lastfm_key: str) -> dict:
-    """4 kaynaktan ham tür topla, isim doğrula, ağırlıklı skorla → genre_data dict."""
+def _build_profile(
+    artist: str, client: Any, http: Any, lastfm_key: str, query_name: str | None = None
+) -> dict:
+    """4 kaynaktan ham tür topla, isim doğrula, ağırlıklı skorla → genre_data dict.
+
+    query_name (çapa) verilirse Last.fm/MB/Deezer artist sorguları onunla yapılır
+    (isim çakışması koruması). db_tracks her zaman gerçek `artist` (DB adı) ile.
+    """
+    q = query_name or artist
     scored_lists = []
 
-    # 1. Last.fm artist
+    # 1. Last.fm artist (çapa adıyla)
     lastfm = normalize_genres(
-        get_lastfm_artist_tags_scored(artist, lastfm_key, http), "lastfm_artist"
+        get_lastfm_artist_tags_scored(q, lastfm_key, http), "lastfm_artist"
     )
     scored_lists.append(lastfm)
 
-    # 2. MusicBrainz artist
-    mb = normalize_genres(
-        get_musicbrainz_artist_genres(artist, http), "musicbrainz_artist"
-    )
+    # 2. MusicBrainz artist (çapa adıyla)
+    mb = normalize_genres(get_musicbrainz_artist_genres(q, http), "musicbrainz_artist")
     scored_lists.append(mb)
 
-    # 3. DB tracks (kendi verimiz)
+    # 3. DB tracks (DB adıyla — kendi verimiz)
     db = normalize_genres(get_db_artist_genres(artist, client), "db_tracks")
     scored_lists.append(db)
 
-    # 4. Deezer artist fallback — İSİM DOĞRULAMALI
-    deezer_raw, found_name = get_deezer_artist_genres_scored(artist, http)
-    if deezer_raw and is_artist_match(artist, found_name):
+    # 4. Deezer artist fallback — İSİM DOĞRULAMALI (çapa adıyla ara ve doğrula)
+    deezer_raw, found_name = get_deezer_artist_genres_scored(q, http)
+    if deezer_raw and is_artist_match(q, found_name):
         scored_lists.append(normalize_genres(deezer_raw, "deezer_artist"))
     elif deezer_raw:
-        logger.info("Deezer artist elendi (isim eşleşmedi): %s → %s", artist, found_name)
+        logger.info("Deezer artist elendi (isim eşleşmedi): %s → %s", q, found_name)
 
     merged = merge_scores(scored_lists)
     return select_slots(merged, max_slots=_ARTIST_SLOTS)
 
 
 def get_or_build_artist_profile(
-    artist: str, client: Any, http: Any, lastfm_key: str
+    artist: str, client: Any, http: Any, lastfm_key: str, query_name: str | None = None
 ) -> dict:
     """Sanatçı DNA profilini cache'ten al ya da inşa et.
 
@@ -156,7 +161,7 @@ def get_or_build_artist_profile(
         }
 
     # ── İnşa et (yeni veya bayat) ──────────────────────────────────────
-    profile = _build_profile(artist, client, http, lastfm_key)
+    profile = _build_profile(artist, client, http, lastfm_key, query_name=query_name)
     has_result = bool(profile["slots"])
 
     row = {

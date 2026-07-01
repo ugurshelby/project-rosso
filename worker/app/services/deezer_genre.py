@@ -54,3 +54,57 @@ def get_deezer_genres(artist: str, title: str, http_client: Any) -> list[str]:
         return []
 
     return [g["name"] for g in genres_data if g.get("name")]
+
+
+_ARTIST_TOP_URL = "https://api.deezer.com/artist/{id}/top?limit=1"
+
+
+def get_deezer_artist_genres(artist: str, http_client: Any) -> list[str]:
+    """Sanatçı adıyla Deezer genre ara — şarkı bulunamayınca fallback.
+
+    Akış: /search?q=artist:"X"&limit=1 → artist.id → /artist/{id}/top → album.id → /album/{id} → genres
+    Bulamazsa [] döner.
+    """
+    if not artist:
+        return []
+
+    q = urllib.parse.quote(f'artist:"{artist}"')
+    try:
+        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp.raise_for_status()
+        data = resp.json().get("data", [])
+    except Exception:  # noqa: BLE001
+        logger.warning("Deezer artist search başarısız: %s", artist)
+        return []
+
+    if not data:
+        return []
+
+    artist_id = (data[0].get("artist") or {}).get("id")
+    if not artist_id:
+        return []
+
+    try:
+        resp = http_client.get(_ARTIST_TOP_URL.format(id=artist_id), timeout=10)
+        resp.raise_for_status()
+        top_data = resp.json().get("data", [])
+    except Exception:  # noqa: BLE001
+        logger.warning("Deezer artist/top başarısız: artist_id=%s", artist_id)
+        return []
+
+    if not top_data:
+        return []
+
+    album_id = (top_data[0].get("album") or {}).get("id")
+    if not album_id:
+        return []
+
+    try:
+        resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
+        resp.raise_for_status()
+        genres_data = resp.json().get("genres", {}).get("data", [])
+    except Exception:  # noqa: BLE001
+        logger.warning("Deezer artist album başarısız: album=%s", album_id)
+        return []
+
+    return [g["name"] for g in genres_data if g.get("name")]

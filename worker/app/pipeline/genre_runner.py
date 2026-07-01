@@ -19,10 +19,11 @@ from typing import Any
 
 from app.services import cooldown
 from app.services.artist_profile import get_or_build_artist_profile
-from app.services.deezer_genre import get_deezer_track_scored
+from app.services.deezer_genre import get_deezer_track_scored_with_anchor
 from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
 from app.services.lastfm_genre import get_lastfm_track_tags_scored
 from app.services.musicbrainz_genre import get_musicbrainz_recording_genres
+from app.services.title_clean import clean_title
 
 logger = logging.getLogger("rosso.worker.genre_runner")
 
@@ -32,45 +33,51 @@ _TRACK_SLOTS = 3
 
 def build_track_genre_data(
     artist: str, title: str, *, lastfm_key: str, http: Any
-) -> dict:
-    """Track için 3 kaynaktan (Deezer+Last.fm+MB recording) ağırlıklı genre_data üret.
+) -> tuple[dict, str | None]:
+    """Track için 3 kaynaktan ağırlıklı genre_data + çapa (sanatçı adı) üret.
 
-    Döner: {slots, weights, raw_scores, sources}. Hiçbir kaynak sonuç vermezse slots=[].
+    İki aşamalı arama: önce ham başlık, boş dönerse feat. temizlenip tekrar.
+    Döner: (genre_data, anchor). Hiçbir kaynak yoksa slots=[], anchor=None.
     """
+    empty = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
     if not artist:
-        return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+        return empty, None
 
+    clean = clean_title(title)
     scored_lists = []
+    anchor: str | None = None
 
+    # ── Deezer track: önce ham, boşsa temiz başlık ──
     try:
-        scored_lists.append(
-            normalize_genres(get_deezer_track_scored(artist, title, http), "deezer_track")
-        )
+        dz, anchor = get_deezer_track_scored_with_anchor(artist, title, http)
+        if not dz and clean != title:
+            dz, anchor = get_deezer_track_scored_with_anchor(artist, clean, http)
+        if dz:
+            scored_lists.append(normalize_genres(dz, "deezer_track"))
     except Exception:  # noqa: BLE001
         logger.warning("Deezer track enrich hatası: %s - %s", artist, title)
 
+    # ── Last.fm track: önce ham, boşsa temiz başlık ──
     if lastfm_key:
         try:
-            scored_lists.append(
-                normalize_genres(
-                    get_lastfm_track_tags_scored(artist, title, lastfm_key, http),
-                    "lastfm_track",
-                )
-            )
+            lf = get_lastfm_track_tags_scored(artist, title, lastfm_key, http)
+            if not lf and clean != title:
+                lf = get_lastfm_track_tags_scored(artist, clean, lastfm_key, http)
+            if lf:
+                scored_lists.append(normalize_genres(lf, "lastfm_track"))
         except Exception:  # noqa: BLE001
             logger.warning("Last.fm track enrich hatası: %s - %s", artist, title)
 
+    # ── MusicBrainz recording: temiz başlık (feat. MB'de gürültü) ──
     try:
-        scored_lists.append(
-            normalize_genres(
-                get_musicbrainz_recording_genres(artist, title, http), "musicbrainz_rec"
-            )
-        )
+        mb = get_musicbrainz_recording_genres(artist, clean, http)
+        if mb:
+            scored_lists.append(normalize_genres(mb, "musicbrainz_rec"))
     except Exception:  # noqa: BLE001
         logger.warning("MusicBrainz recording enrich hatası: %s - %s", artist, title)
 
     merged = merge_scores(scored_lists)
-    return select_slots(merged, max_slots=_TRACK_SLOTS)
+    return select_slots(merged, max_slots=_TRACK_SLOTS), anchor
 
 
 def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:

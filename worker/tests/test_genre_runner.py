@@ -331,3 +331,50 @@ def test_genre_pending_temizlenmez_eksik_varken():
     client = _PendingClient(genres_null_rows=[{"id": "x"}])
     genre_runner._clear_genre_pending_if_done(client)
     assert client.cleared is False
+
+
+def test_build_track_genre_data_two_stage_and_anchor(monkeypatch):
+    """Ham başlık boşsa temiz başlıkla tekrar dener; çapa döner."""
+    from app.pipeline import genre_runner
+
+    calls = []
+
+    def fake_deezer_anchor(artist, title, http):
+        calls.append(title)
+        if "feat" in title.lower():
+            return [], None  # ham başlık (feat.'li) boş
+        return [("Rap/Hip Hop", 0)], "Murda"  # temiz başlık bulur
+
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", fake_deezer_anchor)
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda *a, **k: [])
+
+    data, anchor = genre_runner.build_track_genre_data(
+        "Murda", "Gece Gündüz (feat. MERO)", lastfm_key="", http=None
+    )
+
+    assert calls == ["Gece Gündüz (feat. MERO)", "Gece Gündüz"]  # iki aşama
+    assert anchor == "Murda"
+    assert data["slots"]
+
+
+def test_build_track_genre_data_raw_hit_no_second_stage(monkeypatch):
+    """Ham başlık bulunursa temiz başlıkla tekrar DENENMEZ."""
+    from app.pipeline import genre_runner
+
+    calls = []
+
+    def fake_deezer_anchor(artist, title, http):
+        calls.append(title)
+        return [("R&B", 0)], "Ty Dolla $ign"
+
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", fake_deezer_anchor)
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda *a, **k: [])
+
+    data, anchor = genre_runner.build_track_genre_data(
+        "Ty Dolla $ign", "Spicy (feat. Post Malone)", lastfm_key="", http=None
+    )
+
+    assert calls == ["Spicy (feat. Post Malone)"]  # tek aşama
+    assert anchor == "Ty Dolla $ign"

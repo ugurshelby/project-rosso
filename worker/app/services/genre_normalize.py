@@ -161,6 +161,70 @@ def canonical_for(tag: str | None) -> str | None:
     return _ALIAS_TO_CANONICAL.get(tag.strip().lower())
 
 
+# ─────────────────────────────────────────────────────────────────────
+# Aile akrabalığı — track-tabanlı süzme (artist-level çakışma koruması)
+# ─────────────────────────────────────────────────────────────────────
+# Elle tanımlı yakın-tür komşulukları (parent ağacında görünmeyen gerçek
+# müzikal akrabalıklar). Simetrik kontrol edilir; tek yön yazmak yeter.
+GENRE_KINSHIP: dict[str, set[str]] = {
+    "pop":     {"r&b", "elektronik"},
+    "r&b":     {"pop", "hip-hop", "soul"},
+    "hip-hop": {"r&b", "pop"},
+    "rock":    {"metal", "punk", "alternatif"},
+    "metal":   {"rock"},
+    "punk":    {"rock"},
+    "folk":    {"country", "blues"},
+    "blues":   {"jazz", "soul", "folk"},
+    "jazz":    {"blues", "soul"},
+    "soul":    {"r&b", "jazz", "blues"},
+}
+
+# Cross-genre türler: herhangi bir türle akraba sayılır (bağlamdan bağımsız).
+CROSS_GENRE: set[str] = {"ambient", "instrumental", "film müzikleri", "experimental"}
+
+
+def _root_of(genre: str) -> str:
+    """Türün kök atasını bul (parent zincirini yukarı takip et)."""
+    current = genre
+    seen: set[str] = set()
+    while current not in seen:
+        seen.add(current)
+        parent = GENRE_HIERARCHY.get(current, {}).get("parent")
+        if parent is None:
+            return current
+        current = parent
+    return current
+
+
+def are_related(a: str | None, b: str | None) -> bool:
+    """İki kanonik tür 'aynı aile' mi? (track-tabanlı aile-süzme için).
+
+    Kabul (biri yeterli):
+      1. Aynı tür.
+      2. Cross-genre muafiyet (a veya b bağlamdan bağımsız).
+      3. Parent zinciri / ortak kök (drill & trap → hip-hop).
+      4. GENRE_KINSHIP elle tanımlı komşuluk (simetrik).
+    Bilinmeyen (sözlükte olmayan) tür → False.
+    """
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    # Cross-genre her şeyle akraba
+    if a in CROSS_GENRE or b in CROSS_GENRE:
+        return True
+    # Her ikisi de sözlükte olmalı (bilinmeyen → akraba değil)
+    if a not in GENRE_HIERARCHY or b not in GENRE_HIERARCHY:
+        return False
+    # Parent zinciri / ortak kök
+    if _root_of(a) == _root_of(b):
+        return True
+    # Elle tanımlı komşuluk (simetrik)
+    if b in GENRE_KINSHIP.get(a, set()) or a in GENRE_KINSHIP.get(b, set()):
+        return True
+    return False
+
+
 def _position_count(index: int) -> int:
     """count vermeyen kaynakta index'e göre azalan varsayılan count."""
     if index < len(_POSITION_COUNTS):

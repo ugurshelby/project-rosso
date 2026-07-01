@@ -74,33 +74,35 @@ def build_track_genre_data(
 
 
 def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
-    """Track'in boş slot'larını artist profilindeki DOĞRULANMIŞ türlerle doldur.
+    """Track'in boş slot'larını artist profilindeki AİLE-UYUMLU türlerle doldur.
 
-    **Güvenilirlik kuralı:** artist-level tür isim çakışmasına açıktır (Last.fm'de
-    "manifest" Türkçe rapçi yerine aynı adlı death metal grubunun tag'lerini verebilir).
-    Bu yüzden artist profilinden yalnızca **≥2 farklı kaynakta doğrulanmış** türler
-    kullanılır; tek-kaynak (özellikle sadece lastfm_artist) türler güvenilmez sayılır
-    ve atlanır.
+    **Aile-süzme (isim çakışması koruması):** artist-level Last.fm tag'i isim
+    çakışmasına açıktır ("manifest" Türkçe rapçi yerine aynı adlı death metal
+    grubunun tag'lerini verebilir). Track-level tür (şarkı adıyla arandığı için
+    güvenilir) "gerçeğin çapası"dır. Artist türü, track'in mevcut türlerinden
+    HERHANGİ biriyle akraba (are_related) ise eklenir; değilse elenir.
 
-    - Track tamamen boşsa → artist'in doğrulanmış ilk _TRACK_SLOTS türü konur.
-    - Kısmi doluysa → boş slotlara artist'in doğrulanmış, track'te OLMAYAN türleri eklenir.
-    - Doğrulanmış tür yoksa track olduğu gibi kalır (boşsa boş → çağıran lookup_failed yazar).
+    - Track'in mevcut slot'ları referans türlerdir.
+    - Referans yoksa (track tamamen boş) → doldurma yapılmaz; boş track için
+      Deezer-taban fallback ayrı çalışır (run_one_genre_batch).
+    - Cross-genre türler (instrumental/ambient…) are_related sayesinde daima geçer.
     """
-    from app.services.genre_normalize import _SLOT_WEIGHTS
+    from app.services.genre_normalize import _SLOT_WEIGHTS, are_related
 
     slots = list(track_data.get("slots") or [])
-    profile_slots = artist_profile.get("slots") or []
-    profile_sources = artist_profile.get("sources") or {}
+    reference = list(slots)  # track'in kendi türleri = aile referansı
+    if not reference:
+        return track_data  # referans yok → doldurma yok
 
+    profile_slots = artist_profile.get("slots") or []
     for genre in profile_slots:
         if len(slots) >= _TRACK_SLOTS:
             break
         if genre in slots:
             continue
-        # Doğrulama: en az 2 farklı kaynak bu türü desteklemeli
-        if len(profile_sources.get(genre, [])) < 2:
-            continue
-        slots.append(genre)
+        # Aile-süzme: referans türlerden en az biriyle akraba mı?
+        if any(are_related(genre, ref) for ref in reference):
+            slots.append(genre)
 
     weights = _SLOT_WEIGHTS.get(_TRACK_SLOTS, [])[: len(slots)]
     return {
@@ -109,6 +111,39 @@ def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
         "raw_scores": track_data.get("raw_scores", {}),
         "sources": track_data.get("sources", {}),
     }
+
+
+# Aile referansı kurmaya güvenilebilecek artist-level kaynaklar
+# (isim doğrulaması geçmiş / şarkı-odaklı). lastfm_artist HARİÇ (çakışma riski).
+_TRUSTED_BASE_SOURCES = {"deezer_artist", "db_tracks", "musicbrainz_artist"}
+
+
+def _build_from_artist_base(artist_profile: dict) -> dict:
+    """Track tamamen boşsa artist profilinden GÜVENİLİR taban kur + aile-süzme.
+
+    Aile referansı gerektiği için önce güvenilir kaynaklı (Deezer artist isim
+    doğrulamalı / db_tracks / MB artist) bir taban tür seçilir. Bu taban referans
+    olur; artist'in kalan (Last.fm dahil) aile-uyumlu türleri eklenir.
+
+    Güvenilir taban yoksa (hepsi sadece lastfm_artist — manifest çakışması gibi)
+    boş döner → çağıran lookup_failed yazar.
+    """
+    profile_slots = artist_profile.get("slots") or []
+    profile_sources = artist_profile.get("sources") or {}
+
+    base = None
+    for genre in profile_slots:
+        srcs = set(profile_sources.get(genre, []))
+        if srcs & _TRUSTED_BASE_SOURCES:
+            base = genre
+            break
+
+    if base is None:
+        return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+
+    # Taban tür ile başla, kalanları aile-süzme ile ekle
+    seed = {"slots": [base], "weights": [], "raw_scores": {}, "sources": {}}
+    return fill_empty_slots(seed, artist_profile)
 
 
 def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) -> dict[str, Any]:
@@ -186,10 +221,16 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             artist = artists[0] if artists else ""
             track_had_data = bool(track_data["slots"])
 
-            if len(track_data["slots"]) < _TRACK_SLOTS and artist:
+            if track_had_data:
+                # Kısmi dolu → aile-uyumlu artist türleriyle boş slotları doldur
+                if len(track_data["slots"]) < _TRACK_SLOTS and artist:
+                    profile = _profile_for(artist)
+                    if profile.get("slots"):
+                        track_data = fill_empty_slots(track_data, profile)
+            elif artist:
+                # Track tamamen boş → Deezer-taban fallback (isim doğrulanmış)
                 profile = _profile_for(artist)
-                if profile.get("slots"):
-                    track_data = fill_empty_slots(track_data, profile)
+                track_data = _build_from_artist_base(profile)
 
             if track_data["slots"]:
                 source = "multi_source" if track_had_data else "artist_profile"

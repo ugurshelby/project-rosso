@@ -128,57 +128,47 @@ def test_track_genre_data_bos_artist():
 # ─────────────────────────────────────────────────────────────────────
 # Boş slot doldurma: artist profilinden
 # ─────────────────────────────────────────────────────────────────────
-def test_bos_slot_sadece_dogrulanmis_artist_turu_ile_dolar():
-    # Track 1 slot buldu. Artist profilinde r&b DOĞRULANMIŞ (2 kaynak),
-    # trap tek-kaynak (güvenilmez). Sadece r&b eklenmeli.
+def test_bos_slot_aile_uyumlu_artist_turu_ile_dolar():
+    # Yung Ouzo: track hip-hop buldu. Artist drill/trap (hip-hop ailesi) → eklenir.
     track_data = {"slots": ["hip-hop"], "weights": [0.60],
-                  "raw_scores": {"hip-hop": 100}, "sources": {"hip-hop": ["lastfm_track"]}}
-    artist_profile = {
-        "slots": ["hip-hop", "r&b", "trap"],
-        "weights": [0.40, 0.25, 0.15],
-        "sources": {
-            "hip-hop": ["lastfm_artist", "deezer_artist"],
-            "r&b": ["lastfm_artist", "musicbrainz_artist"],  # doğrulanmış
-            "trap": ["lastfm_artist"],                        # tek-kaynak → elenir
-        },
-    }
+                  "raw_scores": {"hip-hop": 100}, "sources": {"hip-hop": ["deezer_track"]}}
+    artist_profile = {"slots": ["hip-hop", "drill", "trap"], "weights": [0.40, 0.25, 0.15]}
 
     filled = genre_runner.fill_empty_slots(track_data, artist_profile)
     assert "hip-hop" in filled["slots"]
-    assert "r&b" in filled["slots"]       # doğrulanmış → eklendi
-    assert "trap" not in filled["slots"]  # tek-kaynak → elendi
+    assert "drill" in filled["slots"]  # hip-hop ailesi → eklendi
+    assert "trap" in filled["slots"]   # hip-hop ailesi → eklendi
     assert len(filled["slots"]) == len(set(filled["slots"]))
 
 
-def test_tek_kaynak_artist_turu_bos_track_e_yazilmaz():
-    # manifest bug'ı: death metal sadece lastfm_artist → güvenilmez.
-    # Track tamamen boş olsa bile tek-kaynak tür yazılmamalı.
-    track_data = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
-    artist_profile = {
-        "slots": ["death metal", "pop"],
-        "weights": [0.40, 0.25],
-        "sources": {
-            "death metal": ["lastfm_artist"],  # tek-kaynak → güvenilmez
-            "pop": ["lastfm_artist"],          # tek-kaynak → güvenilmez
-        },
-    }
+def test_bos_slot_alakasiz_artist_turu_elenir():
+    # manifest bug'ı: track pop + artist death metal (metal ailesi) → elenir.
+    track_data = {"slots": ["pop"], "weights": [0.60],
+                  "raw_scores": {"pop": 45}, "sources": {"pop": ["deezer_track"]}}
+    artist_profile = {"slots": ["death metal", "drum and bass"], "weights": [0.40, 0.25]}
+
     filled = genre_runner.fill_empty_slots(track_data, artist_profile)
-    assert filled["slots"] == []  # hiçbiri doğrulanmadı → boş
+    assert filled["slots"] == ["pop"]  # death metal pop ile akraba değil → elendi
 
 
-def test_tamamen_bos_track_dogrulanmis_artist_turleri_kopyalanir():
-    track_data = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
-    artist_profile = {
-        "slots": ["pop", "r&b", "soul"],
-        "weights": [0.40, 0.25, 0.15],
-        "sources": {
-            "pop": ["lastfm_artist", "deezer_artist"],
-            "r&b": ["lastfm_artist", "db_tracks"],
-            "soul": ["lastfm_artist", "musicbrainz_artist"],
-        },
-    }
+def test_bos_slot_cross_genre_her_zaman_eklenir():
+    # instrumental cross-genre → track hip-hop ile de akraba
+    track_data = {"slots": ["hip-hop"], "weights": [0.60],
+                  "raw_scores": {"hip-hop": 100}, "sources": {"hip-hop": ["deezer_track"]}}
+    artist_profile = {"slots": ["instrumental"], "weights": [0.40]}
+
     filled = genre_runner.fill_empty_slots(track_data, artist_profile)
-    assert filled["slots"][:3] == ["pop", "r&b", "soul"]
+    assert "instrumental" in filled["slots"]
+
+
+def test_bos_slot_referans_yoksa_doldurma_yok():
+    # Track tamamen boş → aile referansı yok → fill_empty_slots doldurmaz.
+    # (Boş track için Deezer-taban fallback ayrı mekanizma, run_batch'te.)
+    track_data = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+    artist_profile = {"slots": ["death metal", "pop"], "weights": [0.40, 0.25]}
+
+    filled = genre_runner.fill_empty_slots(track_data, artist_profile)
+    assert filled["slots"] == []
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -218,33 +208,36 @@ def test_batch_bos_genre_failed_at(monkeypatch):
     assert "abc" not in client.written
 
 
-def test_batch_bos_track_dogrulanmis_artist_profilinden_dolar(monkeypatch):
-    # Track kaynakları boş, artist profili DOĞRULANMIŞ (2 kaynak) → track dolar
+def test_batch_bos_track_deezer_taban_ile_dolar(monkeypatch):
+    # Track kaynakları boş. Artist profilinde Deezer-kaynaklı taban (hip-hop) var
+    # → taban kurulur, Last.fm aile-uyumlu türler (drill, trap) eklenir.
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
-                            "slots": ["post-rock", "ambient"],
-                            "weights": [0.40, 0.25],
+                            "slots": ["hip-hop", "drill", "trap"],
+                            "weights": [0.40, 0.25, 0.15],
                             "sources": {
-                                "post-rock": ["lastfm_artist", "deezer_artist"],
-                                "ambient": ["lastfm_artist", "musicbrainz_artist"],
+                                "hip-hop": ["deezer_artist"],   # Deezer taban (isim doğrulanmış)
+                                "drill": ["lastfm_artist"],
+                                "trap": ["lastfm_artist"],
                             },
                         })
 
-    track = {"id": "t1", "title": "Şarkı", "artists": ["April Rain"]}
+    track = {"id": "t1", "title": "Cinderella", "artists": ["Yung Ouzo"]}
     client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
     assert "t1" in client.written
-    assert "post-rock" in client.written["t1"]["genres"]
+    assert "hip-hop" in client.written["t1"]["genres"]
+    assert "drill" in client.written["t1"]["genres"]  # aile-uyumlu → eklendi
     assert client.written["t1"]["genre_source"] == "artist_profile"
 
 
-def test_batch_tek_kaynak_artist_profili_failed_at(monkeypatch):
-    # manifest bug'ı senaryosu: track boş + artist profili sadece tek-kaynak türler
-    # → doğrulanmış tür yok → lookup_failed (yanlış veri YAZILMAZ)
+def test_batch_bos_track_deezer_taban_yoksa_failed(monkeypatch):
+    # manifest bug'ı: track boş + artist profilinde Deezer taban YOK (hepsi lastfm_artist)
+    # → güvenilir taban kurulamaz → lookup_failed (death metal YAZILMAZ)
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored", lambda a, t, http: [])
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
@@ -253,7 +246,7 @@ def test_batch_tek_kaynak_artist_profili_failed_at(monkeypatch):
                             "slots": ["death metal", "pop"],
                             "weights": [0.40, 0.25],
                             "sources": {
-                                "death metal": ["lastfm_artist"],  # tek-kaynak
+                                "death metal": ["lastfm_artist"],  # Deezer taban yok
                                 "pop": ["lastfm_artist"],
                             },
                         })
@@ -262,7 +255,7 @@ def test_batch_tek_kaynak_artist_profili_failed_at(monkeypatch):
     client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
-    assert "m1" in client.failed_ids       # doğrulanmış tür yok → failed
+    assert "m1" in client.failed_ids       # güvenilir taban yok → failed
     assert "m1" not in client.written      # death metal YAZILMADI
 
 

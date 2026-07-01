@@ -1,4 +1,5 @@
 import 'server-only'
+import { timingSafeEqual } from 'crypto'
 import { SignJWT, jwtVerify } from 'jose'
 
 const ADMIN_TTL_HOURS = 8
@@ -17,7 +18,11 @@ function _getSecret(): Uint8Array {
 export function verifyPin(pin: string): boolean {
   const expected = process.env.ADMIN_PIN
   if (!expected) return false
-  return pin === expected
+  // timingSafeEqual uzunluk farklıysa fırlatır — önce pad'le
+  const a = Buffer.from(pin.padEnd(8, '\0'))
+  const b = Buffer.from(expected.padEnd(8, '\0'))
+  if (a.length !== b.length) return false
+  return timingSafeEqual(a, b) && pin === expected
 }
 
 export async function signAdminSession(): Promise<string> {

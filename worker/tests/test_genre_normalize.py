@@ -12,7 +12,53 @@ from app.services.genre_normalize import (
     merge_scores,
     select_slots,
     canonical_for,
+    are_related,
 )
+
+
+# ─────────────────────────────────────────────────────────────────────
+# are_related — track-tabanlı aile-süzme için tür akrabalığı
+# ─────────────────────────────────────────────────────────────────────
+def test_related_ayni_tur():
+    assert are_related("hip-hop", "hip-hop") is True
+
+
+def test_related_parent_zinciri():
+    # drill'in parent'ı hip-hop
+    assert are_related("hip-hop", "drill") is True
+    assert are_related("drill", "hip-hop") is True  # simetrik
+
+
+def test_related_ortak_kok():
+    # drill ve trap ikisi de hip-hop kökü
+    assert are_related("drill", "trap") is True
+
+
+def test_related_kinship_haritasi():
+    # pop ↔ r&b elle tanımlı komşu
+    assert are_related("pop", "r&b") is True
+    assert are_related("r&b", "pop") is True
+    assert are_related("rock", "metal") is True
+
+
+def test_related_cross_genre_muaf():
+    # instrumental/ambient/film müzikleri/experimental her şeyle akraba
+    assert are_related("hip-hop", "instrumental") is True
+    assert are_related("pop", "ambient") is True
+    assert are_related("film müzikleri", "death metal") is True
+
+
+def test_related_alakasiz_cift_false():
+    # manifest bug'ı: pop vs death metal akraba DEĞİL
+    assert are_related("pop", "death metal") is False
+    # TumaniYO: hip-hop vs reggae akraba değil
+    assert are_related("hip-hop", "reggae") is False
+    assert are_related("klasik", "trap") is False
+
+
+def test_related_bilinmeyen_tur_false():
+    assert are_related("hip-hop", "bilinmeyen") is False
+    assert are_related(None, "pop") is False
 
 
 # ─────────────────────────────────────────────────────────────────────

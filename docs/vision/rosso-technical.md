@@ -263,7 +263,32 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 
 ---
 
-## 7. Güvenlik & Uyumluluk
+## 7. AI Özellik Referansları (İleride)
+
+> Henüz uygulanmadı. Mimari referans olarak tutuluyor.
+
+### Spotify Campfire Agent — Eylem Taksonomisi
+
+**Kaynak:** Spotify APK analizi, 2026-07-01.
+
+Spotify'ın AI asistanı (kod adı "Campfire") şu eylem kategorilerini yönetiyor:
+- **Profil:** taste profili analizi, top track'lere bakma, yakın geçmişe bakma
+- **Playback:** müzik çalma, durdurma, sıradaki şarkıya geçme, tekrar modu
+- **Library:** playlist oluşturma/yönetme, kuyruğa ekleme, klasör yönetimi
+- **Social:** Jam oturumu başlatma/bitirme/yönetme, üye kontrolü
+- **Discovery:** öneri bulma, albüm/sanatçı/şarkı detayı arama
+- **Device:** cihaz listesi, ses seviyesi, bağlantı yönetimi
+
+**Rosso için uygulama zamanı:** AI özet veya sohbet özelliği eklenecekse bu taksonomi
+`system_prompt` bağlamı ve eylem sınıflandırması için referans alınabilir.
+Özellikle "taste profili analizi" + "top track'lere bakma" Rosso'nun
+recap/taste modülüyle doğrudan örtüşüyor.
+
+**Bağlantılı:** `docs/vision/feature-ideas-backlog.md` — Zevk Profili Notları
+
+---
+
+## 8. Güvenlik & Uyumluluk
 
 - **RLS** tüm kullanıcı tablolarında; `auth.uid()` wrap'li politikalar.
 - **CSP / HSTS / X-Frame** güvenlik header'ları (Faz C doğrulandı).

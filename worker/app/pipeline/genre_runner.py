@@ -18,7 +18,7 @@ import logging
 from typing import Any
 
 from app.services import cooldown
-from app.services.artist_profile import get_or_build_artist_profile
+from app.services.artist_profile import get_or_build_artist_profile, is_artist_match
 from app.services.deezer_genre import get_deezer_track_scored_with_anchor
 from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
 from app.services.lastfm_genre import get_lastfm_track_tags_scored
@@ -187,22 +187,22 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         limits=httpx.Limits(max_connections=_ASYNC_CONCURRENCY * 2),
         timeout=httpx.Timeout(20.0),
     ) as http:
-        async def _run_batch() -> list[tuple[dict, dict]]:
+        async def _run_batch() -> list[tuple[dict, dict, str | None]]:
             sem = asyncio.Semaphore(_ASYNC_CONCURRENCY)
             loop = asyncio.get_event_loop()
 
-            async def _enrich(t: dict) -> tuple[dict, dict]:
+            async def _enrich(t: dict) -> tuple[dict, dict, str | None]:
                 artists = t.get("artists") or []
                 artist = artists[0] if artists else ""
                 title = t.get("title") or ""
                 async with sem:
-                    data = await loop.run_in_executor(
+                    data, anchor = await loop.run_in_executor(
                         None,
                         lambda: build_track_genre_data(
                             artist, title, lastfm_key=lastfm_key, http=http
                         ),
                     )
-                return t, data
+                return t, data, anchor
 
             return list(await asyncio.gather(*[_enrich(t) for t in tracks]))
 
@@ -211,11 +211,11 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         # ── 4. Boş/kısmi track'ler için artist profili (sanatçı başına 1 kez) ────
         artist_profiles: dict[str, dict] = {}
 
-        def _profile_for(artist: str) -> dict:
+        def _profile_for(artist: str, query_name: str | None) -> dict:
             if artist not in artist_profiles:
                 try:
                     artist_profiles[artist] = get_or_build_artist_profile(
-                        artist, client, http, lastfm_key
+                        artist, client, http, lastfm_key, query_name=query_name
                     )
                 except Exception:  # noqa: BLE001
                     logger.warning("Artist profil hatası: %s", artist)
@@ -223,21 +223,24 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             return artist_profiles[artist]
 
         final: list[tuple[str, dict, str]] = []  # (track_id, genre_data, source)
-        for t, track_data in enriched:
+        for t, track_data, anchor in enriched:
             track_id = t["id"]
             artists = t.get("artists") or []
             artist = artists[0] if artists else ""
             track_had_data = bool(track_data["slots"])
 
+            # Çapa doğrulaması: found_name DB adıyla eşleşiyorsa güvenilir sorgu adı
+            verified_anchor = anchor if (anchor and is_artist_match(artist, anchor)) else None
+
             if track_had_data:
                 # Kısmi dolu → aile-uyumlu artist türleriyle boş slotları doldur
                 if len(track_data["slots"]) < _TRACK_SLOTS and artist:
-                    profile = _profile_for(artist)
+                    profile = _profile_for(artist, verified_anchor)
                     if profile.get("slots"):
                         track_data = fill_empty_slots(track_data, profile)
             elif artist:
                 # Track tamamen boş → Deezer-taban fallback (isim doğrulanmış)
-                profile = _profile_for(artist)
+                profile = _profile_for(artist, verified_anchor)
                 track_data = _build_from_artist_base(profile)
 
             if track_data["slots"]:

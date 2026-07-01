@@ -104,7 +104,7 @@ def test_track_genre_data_cok_kaynak(monkeypatch):
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres",
                         lambda a, t, http: [("hip hop", 3)])
 
-    data, anchor = genre_runner.build_track_genre_data("Ezhel", "Geceler", lastfm_key="k", http=None)
+    data, anchor, _ = genre_runner.build_track_genre_data("Ezhel", "Geceler", lastfm_key="k", http=None)
     # 'All' gürültü elenir; hip-hop (lastfm+mb) baskın, pop ikincil
     assert "hip-hop" in data["slots"]
     assert "pop" in data["slots"]
@@ -119,13 +119,13 @@ def test_track_genre_data_bos_tum_kaynaklar(monkeypatch):
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
 
-    data, anchor = genre_runner.build_track_genre_data("X", "Y", lastfm_key="k", http=None)
+    data, anchor, _ = genre_runner.build_track_genre_data("X", "Y", lastfm_key="k", http=None)
     assert data["slots"] == []
     assert anchor is None
 
 
 def test_track_genre_data_bos_artist():
-    data, anchor = genre_runner.build_track_genre_data("", "Y", lastfm_key="k", http=None)
+    data, anchor, _ = genre_runner.build_track_genre_data("", "Y", lastfm_key="k", http=None)
     assert data["slots"] == []
     assert anchor is None
 
@@ -355,7 +355,7 @@ def test_build_track_genre_data_two_stage_and_anchor(monkeypatch):
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda *a, **k: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda *a, **k: [])
 
-    data, anchor = genre_runner.build_track_genre_data(
+    data, anchor, _ = genre_runner.build_track_genre_data(
         "Murda", "Gece Gündüz (feat. MERO)", lastfm_key="", http=None
     )
 
@@ -378,7 +378,7 @@ def test_build_track_genre_data_raw_hit_no_second_stage(monkeypatch):
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda *a, **k: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda *a, **k: [])
 
-    data, anchor = genre_runner.build_track_genre_data(
+    data, anchor, _ = genre_runner.build_track_genre_data(
         "Ty Dolla $ign", "Spicy (feat. Post Malone)", lastfm_key="", http=None
     )
 
@@ -398,7 +398,7 @@ def test_batch_passes_verified_anchor_to_profile(monkeypatch):
     monkeypatch.setattr(
         genre_runner, "build_track_genre_data",
         lambda artist, title, *, lastfm_key, http: (
-            {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}, "Manifest"
+            {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}, "Manifest", None
         ),
     )
 
@@ -433,6 +433,7 @@ def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
         lambda artist, title, *, lastfm_key, http: (
             {"slots": [], "weights": [], "raw_scores": {}, "sources": {}},
             "Completely Different Artist",
+            None,
         ),
     )
 
@@ -453,3 +454,46 @@ def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
                                      batch_limit=10)
 
     assert captured["query_name"] is None  # isim eşleşmedi → çapa kullanılmaz
+
+
+def test_batch_429_triggers_set_cooldown_and_no_failed(monkeypatch):
+    """Track 429 alırsa set_cooldown çağrılır, track lookup_failed YAZILMAZ."""
+    from app.pipeline import genre_runner
+    from app.services.genre_errors import RateLimitError
+
+    def raise_429(artist, title, http):
+        raise RateLimitError("deezer", 45.0)
+
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", raise_429)
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda *a, **k: [])
+    monkeypatch.setattr(genre_runner.cooldown, "is_blocked", lambda c, p: (False, None))
+
+    cooldowns = []
+    monkeypatch.setattr(genre_runner.cooldown, "set_cooldown",
+                        lambda client, provider, retry_after, reason: cooldowns.append((provider, retry_after)))
+
+    rows = [{"id": "t1", "title": "Song", "artists": ["Artist"]}]
+    client = _WriteClient(rows)
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert ("deezer", 45.0) in cooldowns   # cooldown beslendi
+    assert "t1" not in client.failed_ids   # 429 → lookup_failed DEĞİL
+    assert "t1" not in client.written      # yazım da yok (retry edilecek)
+
+
+def test_build_track_genre_data_returns_rate_limit_signal(monkeypatch):
+    """429'da build_track_genre_data (empty, None, (provider, retry_after)) döner."""
+    from app.pipeline import genre_runner
+    from app.services.genre_errors import RateLimitError
+
+    def raise_429(artist, title, http):
+        raise RateLimitError("deezer", 45.0)
+
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", raise_429)
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda *a, **k: [])
+
+    data, anchor, rl = genre_runner.build_track_genre_data("A", "B", lastfm_key="k", http=None)
+    assert data["slots"] == []
+    assert rl == ("deezer", 45.0)

@@ -20,6 +20,7 @@ from typing import Any
 from app.services import cooldown
 from app.services.artist_profile import get_or_build_artist_profile, is_artist_match
 from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+from app.services.genre_errors import RateLimitError
 from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
 from app.services.lastfm_genre import get_lastfm_track_tags_scored
 from app.services.musicbrainz_genre import get_musicbrainz_recording_genres
@@ -33,15 +34,16 @@ _TRACK_SLOTS = 3
 
 def build_track_genre_data(
     artist: str, title: str, *, lastfm_key: str, http: Any
-) -> tuple[dict, str | None]:
-    """Track için 3 kaynaktan ağırlıklı genre_data + çapa (sanatçı adı) üret.
+) -> tuple[dict, str | None, tuple[str, float | None] | None]:
+    """Track için ağırlıklı genre_data + çapa + rate-limit sinyali üret.
 
     İki aşamalı arama: önce ham başlık, boş dönerse feat. temizlenip tekrar.
-    Döner: (genre_data, anchor). Hiçbir kaynak yoksa slots=[], anchor=None.
+    Döner: (genre_data, anchor, rate_limited). rate_limited = (provider, retry_after)
+    ise 429 alındı; çağıran set_cooldown besler, track lookup_failed YAZMAZ.
     """
     empty = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
     if not artist:
-        return empty, None
+        return empty, None, None
 
     clean = clean_title(title)
     scored_lists = []
@@ -54,6 +56,8 @@ def build_track_genre_data(
             dz, anchor = get_deezer_track_scored_with_anchor(artist, clean, http)
         if dz:
             scored_lists.append(normalize_genres(dz, "deezer_track"))
+    except RateLimitError as exc:
+        return empty, None, (exc.provider, exc.retry_after)
     except Exception:  # noqa: BLE001
         logger.warning("Deezer track enrich hatası: %s - %s", artist, title)
 
@@ -65,6 +69,8 @@ def build_track_genre_data(
                 lf = get_lastfm_track_tags_scored(artist, clean, lastfm_key, http)
             if lf:
                 scored_lists.append(normalize_genres(lf, "lastfm_track"))
+        except RateLimitError as exc:
+            return empty, None, (exc.provider, exc.retry_after)
         except Exception:  # noqa: BLE001
             logger.warning("Last.fm track enrich hatası: %s - %s", artist, title)
 
@@ -77,7 +83,7 @@ def build_track_genre_data(
         logger.warning("MusicBrainz recording enrich hatası: %s - %s", artist, title)
 
     merged = merge_scores(scored_lists)
-    return select_slots(merged, max_slots=_TRACK_SLOTS), anchor
+    return select_slots(merged, max_slots=_TRACK_SLOTS), anchor, None
 
 
 def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
@@ -187,22 +193,22 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         limits=httpx.Limits(max_connections=_ASYNC_CONCURRENCY * 2),
         timeout=httpx.Timeout(20.0),
     ) as http:
-        async def _run_batch() -> list[tuple[dict, dict, str | None]]:
+        async def _run_batch() -> list[tuple[dict, dict, str | None, tuple | None]]:
             sem = asyncio.Semaphore(_ASYNC_CONCURRENCY)
             loop = asyncio.get_event_loop()
 
-            async def _enrich(t: dict) -> tuple[dict, dict, str | None]:
+            async def _enrich(t: dict) -> tuple[dict, dict, str | None, tuple | None]:
                 artists = t.get("artists") or []
                 artist = artists[0] if artists else ""
                 title = t.get("title") or ""
                 async with sem:
-                    data, anchor = await loop.run_in_executor(
+                    data, anchor, rl = await loop.run_in_executor(
                         None,
                         lambda: build_track_genre_data(
                             artist, title, lastfm_key=lastfm_key, http=http
                         ),
                     )
-                return t, data, anchor
+                return t, data, anchor, rl
 
             return list(await asyncio.gather(*[_enrich(t) for t in tracks]))
 
@@ -223,7 +229,13 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             return artist_profiles[artist]
 
         final: list[tuple[str, dict, str]] = []  # (track_id, genre_data, source)
-        for t, track_data, anchor in enriched:
+        rate_limited: dict[str, float | None] = {}  # provider → retry_after
+        for t, track_data, anchor, rl in enriched:
+            if rl is not None:
+                provider, retry_after = rl
+                rate_limited[provider] = retry_after
+                continue  # 429 track → lookup_failed YAZMA, sonraki turda dene
+
             track_id = t["id"]
             artists = t.get("artists") or []
             artist = artists[0] if artists else ""
@@ -269,6 +281,10 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
                 ).eq("id", track_id).execute()
             except Exception:  # noqa: BLE001
                 logger.warning("genre_lookup_failed_at yazılamadı: track=%s", track_id)
+
+    # ── 429 alınan provider'lar için cooldown damgası (sonraki cron atlar) ──
+    for provider, retry_after in rate_limited.items():
+        cooldown.set_cooldown(client, provider, retry_after or 60.0, reason="genre_429")
 
     _clear_genre_pending_if_done(client)
 

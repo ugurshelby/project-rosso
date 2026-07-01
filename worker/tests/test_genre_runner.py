@@ -172,6 +172,41 @@ def test_bos_slot_referans_yoksa_doldurma_yok():
 
 
 # ─────────────────────────────────────────────────────────────────────
+# _build_from_artist_base — boş track için güvenilir taban + aile-süzme
+# ─────────────────────────────────────────────────────────────────────
+def test_artist_base_taban_sources_tan_bulunur():
+    # Yung Ouzo senaryosu: hiyerarşi filtresi hip-hop'u slots'tan attı ama
+    # sources'ta hip-hop/deezer_artist DURUYOR. Taban buradan bulunmalı.
+    profile = {
+        "slots": ["drill", "trap"],  # hip-hop hiyerarşi ile düştü
+        "weights": [0.40, 0.25],
+        "sources": {
+            "hip-hop": ["deezer_artist"],  # güvenilir taban (slots'ta yok!)
+            "drill": ["lastfm_artist"],
+            "trap": ["lastfm_artist"],
+        },
+    }
+    result = genre_runner._build_from_artist_base(profile)
+    assert "hip-hop" in result["slots"]  # taban sources'tan bulundu
+    assert "drill" in result["slots"]    # aile-uyumlu → eklendi
+    assert "trap" in result["slots"]
+
+
+def test_artist_base_guvenilir_taban_yoksa_bos():
+    # manifest: sources'ta hiç güvenilir kaynak yok (hepsi lastfm_artist) → boş
+    profile = {
+        "slots": ["death metal", "pop"],
+        "weights": [0.40, 0.25],
+        "sources": {
+            "death metal": ["lastfm_artist"],
+            "pop": ["lastfm_artist"],
+        },
+    }
+    result = genre_runner._build_from_artist_base(profile)
+    assert result["slots"] == []
+
+
+# ─────────────────────────────────────────────────────────────────────
 # run_one_genre_batch — uçtan uca: genre_data + genres yazımı
 # ─────────────────────────────────────────────────────────────────────
 def test_batch_genre_data_ve_genres_yazilir(monkeypatch):

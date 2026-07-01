@@ -158,3 +158,60 @@ def test_deezer_fallback_isim_dogrulamasi(monkeypatch):
     profile = get_or_build_artist_profile("Drake", client, http=object(), lastfm_key="k")
     # Yanlış eşleşme elendiği için profil boş
     assert profile["slots"] == []
+
+
+def test_build_profile_uses_query_name_for_lastfm_mb(monkeypatch):
+    """query_name verilince Last.fm/MB sorguları çapa adıyla yapılır; db_tracks artists[0] ile."""
+    from app.services import artist_profile
+
+    seen = {}
+
+    def fake_lastfm(name, key, http):
+        seen["lastfm"] = name
+        return [("rap", 80)]
+
+    def fake_mb(name, http):
+        seen["mb"] = name
+        return [("hip hop", 50)]
+
+    def fake_db(name, client):
+        seen["db"] = name
+        return []
+
+    def fake_deezer(name, http):
+        seen["deezer"] = name
+        return [], None
+
+    monkeypatch.setattr(artist_profile, "get_lastfm_artist_tags_scored", fake_lastfm)
+    monkeypatch.setattr(artist_profile, "get_musicbrainz_artist_genres", fake_mb)
+    monkeypatch.setattr(artist_profile, "get_db_artist_genres", fake_db)
+    monkeypatch.setattr(artist_profile, "get_deezer_artist_genres_scored", fake_deezer)
+
+    artist_profile._build_profile("Yung Ouzo", None, None, "key", query_name="Tanerman")
+
+    # Last.fm / MB / Deezer çapa adıyla; db_tracks DB adıyla
+    assert seen["lastfm"] == "Tanerman"
+    assert seen["mb"] == "Tanerman"
+    assert seen["deezer"] == "Tanerman"
+    assert seen["db"] == "Yung Ouzo"
+
+
+def test_build_profile_without_query_name_uses_artist(monkeypatch):
+    """query_name yoksa (geriye uyum) tüm sorgular artist adıyla."""
+    from app.services import artist_profile
+
+    seen = {}
+    monkeypatch.setattr(artist_profile, "get_lastfm_artist_tags_scored",
+                        lambda n, k, h: seen.update(lastfm=n) or [])
+    monkeypatch.setattr(artist_profile, "get_musicbrainz_artist_genres",
+                        lambda n, h: seen.update(mb=n) or [])
+    monkeypatch.setattr(artist_profile, "get_db_artist_genres",
+                        lambda n, c: seen.update(db=n) or [])
+    monkeypatch.setattr(artist_profile, "get_deezer_artist_genres_scored",
+                        lambda n, h: seen.update(deezer=n) or ([], None))
+
+    artist_profile._build_profile("manifest", None, None, "key")
+
+    assert seen["lastfm"] == "manifest"
+    assert seen["mb"] == "manifest"
+    assert seen["deezer"] == "manifest"

@@ -84,7 +84,10 @@ export async function DELETE(req: NextRequest, { params }: RouteParams): Promise
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        tracks: [{ uri: `spotify:track:${spotifyTrackId}` }],
+        // Spotify'ın DELETE /playlists/{id}/items endpoint'i "items" alanı
+        // bekliyor — "tracks" deprecated endpoint şemasına ait, 400 verir
+        // (canlı doğrulandı, 2026-07-02, resmi API dokümantasyonuyla teyit edildi).
+        items: [{ uri: `spotify:track:${spotifyTrackId}` }],
         snapshot_id: row.snapshot_id,
       }),
     },

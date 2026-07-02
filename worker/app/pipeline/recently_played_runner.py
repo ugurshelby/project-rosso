@@ -9,7 +9,11 @@ from typing import Any
 from app.matching.matcher import match_track
 from app.matching.repo import SupabaseTrackRepo
 from app.services import cooldown
-from app.services.spotify_recently_played import fetch_recently_played
+from app.services.spotify_recently_played import (
+    SpotifyAuthError,
+    SpotifyRateLimitError,
+    fetch_recently_played,
+)
 from app.services.spotify_token import get_valid_spotify_token
 
 logger = logging.getLogger("rosso.worker.recently_played_runner")
@@ -57,7 +61,20 @@ def run_one_recently_played_sync(
             except (ValueError, AttributeError):
                 after_ms = None
 
-        items = fetch_recently_played(token, after_ms, http)
+        try:
+            items = fetch_recently_played(token, after_ms, http)
+        except SpotifyAuthError:
+            try:
+                client.table("platform_connections").update(
+                    {"is_active": False}
+                ).eq("user_id", user_id).eq("platform", "spotify").execute()
+            except Exception:  # noqa: BLE001
+                pass
+            continue
+        except SpotifyRateLimitError as exc:
+            cooldown.set_cooldown(client, _PROVIDER, exc.retry_after or 60.0, reason="429")
+            break
+
         users_processed += 1
         if not items:
             continue

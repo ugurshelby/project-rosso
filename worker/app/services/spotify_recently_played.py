@@ -15,6 +15,18 @@ logger = logging.getLogger("rosso.worker.spotify_recently_played")
 _BASE_URL = "https://api.spotify.com/v1/me/player/recently-played"
 
 
+class SpotifyAuthError(Exception):
+    """401 — token geçersiz/revoke edilmiş."""
+
+
+class SpotifyRateLimitError(Exception):
+    """429 — rate limit. retry_after saniye cinsinden (Retry-After header, yoksa None)."""
+
+    def __init__(self, retry_after: float | None = None) -> None:
+        super().__init__("spotify rate limited")
+        self.retry_after = retry_after
+
+
 def fetch_recently_played(
     access_token: str, after_ms: int | None, http: Any
 ) -> list[dict]:
@@ -32,7 +44,13 @@ def fetch_recently_played(
             resp = http.get(url, headers=headers, params=params)
             resp.raise_for_status()
             data = resp.json()
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status == 401:
+                raise SpotifyAuthError() from exc
+            if status == 429:
+                ra_header = getattr(exc.response, "headers", {}).get("Retry-After")
+                raise SpotifyRateLimitError(float(ra_header) if ra_header else None) from exc
             logger.warning("Spotify recently-played fetch başarısız")
             break
 

@@ -74,3 +74,43 @@ def test_after_param_used_when_provided():
 
     fetch_recently_played("token", 1719900000000, _Http())
     assert captured["params"]["after"] == 1719900000000
+
+
+def test_401_raises_auth_error():
+    """401 → AuthError yükseltilir (çağıran is_active=false yapabilsin diye)."""
+    import httpx
+    import pytest
+    from app.services.spotify_recently_played import fetch_recently_played, SpotifyAuthError
+
+    class _Resp:
+        status_code = 401
+        def raise_for_status(self):
+            raise httpx.HTTPStatusError("401", request=None, response=self)
+        def json(self): return {}
+
+    class _Http:
+        def get(self, url, headers=None, params=None): return _Resp()
+
+    with pytest.raises(SpotifyAuthError):
+        fetch_recently_played("token", None, _Http())
+
+
+def test_429_raises_rate_limit_error_with_retry_after():
+    """429 → SpotifyRateLimitError(retry_after) yükseltilir."""
+    import httpx
+    import pytest
+    from app.services.spotify_recently_played import fetch_recently_played, SpotifyRateLimitError
+
+    class _Resp:
+        status_code = 429
+        headers = {"Retry-After": "30"}
+        def raise_for_status(self):
+            raise httpx.HTTPStatusError("429", request=None, response=self)
+        def json(self): return {}
+
+    class _Http:
+        def get(self, url, headers=None, params=None): return _Resp()
+
+    with pytest.raises(SpotifyRateLimitError) as exc:
+        fetch_recently_played("token", None, _Http())
+    assert exc.value.retry_after == 30.0

@@ -3,7 +3,7 @@
 > Mimari: spec `docs/superpowers/specs/2026-06-29-worker-yeniden-kurgu-design.md`
 > Worker artık sürekli ayakta durmaz; cron'lar iş yapıp çıkar. Durum DB'de.
 
-Yedi ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
+Sekiz ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
 
 ## 1. Health servisi (web)
 - Start command: `uvicorn app.health:app --host 0.0.0.0 --port $PORT`
@@ -46,7 +46,16 @@ Yedi ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
   `platform='yt_music'` + `external_id` (video_id) ile yazar (migration
   0022 ile platform-agnostik hale getirildi).
 
-## Ortak env değişkenleri (yedi serviste de)
+## 8. YT Music history cron
+- Cron schedule: `0 4 * * *` (günde 1, 04:00)
+- Start command: `python -m app.cron.ytmusic_history`
+- ytmusicapi ile dinleme geçmişi (throttle'lı, okuma-only, düşük risk).
+  **`played_at` netleştirmesi (2026-07-03):** ytmusicapi'nin `get_history()`
+  gerçek saat vermiyor, kaba tarih grubu ("Today" gibi) döner — günlük
+  12:00 UTC sabit çapa kullanılır (track başına günde max 1 play_events
+  satırı, mevcut UNIQUE index bunu doğal olarak sağlar).
+
+## Ortak env değişkenleri (sekiz serviste de)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`

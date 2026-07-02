@@ -1,0 +1,89 @@
+"""YT Music dinleme geçmişi sync — Aşama 2, ytmusicapi okuma, mutlaka throttle'lı.
+
+NotebookLM uyarısı: sadece okuma düşük risk ama yine de throttle zorunlu —
+paralel/agresif istek asla atılmaz.
+
+played_at netleştirmesi (canlı keşif, 2026-07-03 — resmi ytmusicapi kaynak
+kodu incelendi): get_history()'nin "played" alanı gerçek bir saat/timestamp
+DEĞİL — YT Music geçmiş ekranındaki kaba tarih grubu başlığı ("Today",
+"Yesterday" gibi, musicShelfRenderer başlığından geliyor). Kesin saat bilgisi
+yok. Fable 5'in önerdiği çözüm: günlük 12:00 UTC sabit çapa kullan (dürüstçe
+"gün biliniyor, saat bilinmiyor" kabul edilir) — track başına günde en fazla
+1 play_events satırı yazılır (play_events_dedup_idx zaten (user_id,
+played_at, track_id) üzerinde UNIQUE, aynı çapaya denk gelen tekrar
+"dinleme" otomatik üzerine yazılır, mükerrer satır oluşmaz).
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Any
+
+from app.matching.matcher import match_track
+from app.matching.repo import SupabaseTrackRepo
+from app.services.yt_throttle import throttle_sleep
+
+logger = logging.getLogger("rosso.worker.ytmusic_history_runner")
+
+
+def _daily_anchor() -> str:
+    """Bugünün tarihini 12:00 UTC'ye sabitler — played_at için dürüst çapa."""
+    now = datetime.now(timezone.utc)
+    return now.replace(hour=12, minute=0, second=0, microsecond=0).isoformat()
+
+
+def fetch_history_via_worker(worker_url: str, oauth_token: dict, http: Any) -> list[dict]:
+    """Worker'ın kendi /yt/history endpoint'ine POST atar (mevcut TS↔worker deseni)."""
+    resp = http.post(f"{worker_url}/yt/history", json={"oauth_token": oauth_token})
+    resp.raise_for_status()
+    return resp.json().get("data", [])
+
+
+def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any) -> dict[str, Any]:
+    """Tüm aktif YT Music bağlantıları için history sync (throttle'lı, okuma-only)."""
+    res = (
+        client.table("platform_connections")
+        .select("user_id, access_token, refresh_token")
+        .eq("platform", "yt_music")
+        .eq("is_active", True)
+        .execute()
+    )
+    connections = res.data or []
+    if not connections:
+        return {"outcome": "empty", "events_written": 0}
+
+    repo = SupabaseTrackRepo(client)
+    events_written = 0
+    played_at = _daily_anchor()
+
+    for conn in connections:
+        user_id = conn["user_id"]
+        oauth_token = {"access_token": conn.get("access_token", ""), "refresh_token": conn.get("refresh_token", "")}
+
+        throttle_sleep()
+        try:
+            items = fetch_history_via_worker(worker_url, oauth_token, http)
+        except Exception:  # noqa: BLE001
+            logger.warning("YT Music history fetch başarısız: user=%s", user_id)
+            continue
+
+        for item in items:
+            title = item.get("title", "")
+            artists = [a.get("name", "") for a in item.get("artists", []) if isinstance(a, dict)]
+            match = match_track({"title": title, "artists": artists}, repo)
+            if not match.track_id:
+                continue
+            try:
+                client.table("play_events").upsert({
+                    "user_id": user_id,
+                    "track_id": match.track_id,
+                    "played_at": played_at,
+                    "platform": "yt_music",
+                    "source": "api_realtime",
+                    "ms_played": 0,
+                }, on_conflict="user_id,played_at,track_id").execute()
+                events_written += 1
+            except Exception:  # noqa: BLE001
+                logger.warning("play_event yazılamadı (yt_music): user=%s", user_id)
+
+    return {"outcome": "success", "events_written": events_written}

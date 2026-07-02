@@ -6,7 +6,11 @@ import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 const SPOTIFY_SCOPES = [
   'user-top-read',
   'playlist-read-private',
+  'playlist-read-collaborative',
+  'playlist-modify-public',
+  'playlist-modify-private',
   'user-library-read',
+  'user-read-recently-played',
 ].join(' ')
 
 export async function GET(_req: NextRequest): Promise<NextResponse> {

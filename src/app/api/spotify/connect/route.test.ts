@@ -55,6 +55,17 @@ describe('GET /api/spotify/connect', () => {
     const res = await GET(req)
     expect(res.status).toBe(500)
   })
+
+  it('includes playlist write and recently-played scopes', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
+    const req = new NextRequest('http://localhost/api/spotify/connect')
+    const res = await GET(req)
+    const location = res.headers.get('location') ?? ''
+    expect(location).toContain('playlist-modify-public')
+    expect(location).toContain('playlist-modify-private')
+    expect(location).toContain('playlist-read-collaborative')
+    expect(location).toContain('user-read-recently-played')
+  })
 })
 
 describe('DELETE /api/spotify/connect', () => {

@@ -179,3 +179,53 @@ def test_track_anchor_429_raises_ratelimit():
         get_deezer_track_scored_with_anchor("X", "Y", _Http())
     assert exc.value.provider == "deezer"
     assert exc.value.retry_after == 30.0
+
+
+def test_numeric_title_skips_deezer_query_entirely():
+    """Tamamen sayısal başlık (örn. '129') Deezer'a hiç sorgu atmaz, boş döner."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    calls = []
+
+    class _Http:
+        def get(self, url, timeout=10):
+            calls.append(url)
+            raise AssertionError("Deezer'a sorgu atılmamalıydı")
+
+    result, anchor = get_deezer_track_scored_with_anchor("Şehinşah", "129", _Http())
+
+    assert result == []
+    assert anchor is None
+    assert calls == []
+
+
+def test_numeric_title_with_whitespace_also_skipped():
+    """Baştaki/sondaki boşluklu sayısal başlık da (' 129 ') atlanır."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    class _Http:
+        def get(self, url, timeout=10):
+            raise AssertionError("Deezer'a sorgu atılmamalıydı")
+
+    result, anchor = get_deezer_track_scored_with_anchor("Şehinşah", " 129 ", _Http())
+    assert result == []
+    assert anchor is None
+
+
+def test_non_numeric_title_still_queries_deezer():
+    """Normal başlık (sayısal olmayan) her zamanki gibi sorgu atar — regresyon guard."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    class _Resp:
+        def raise_for_status(self): pass
+        def json(self): return {"data": []}
+
+    class _Http:
+        def __init__(self): self.calls = 0
+        def get(self, url, timeout=10):
+            self.calls += 1
+            return _Resp()
+
+    http = _Http()
+    get_deezer_track_scored_with_anchor("Şehinşah", "Pirana", http)
+    assert http.calls == 1

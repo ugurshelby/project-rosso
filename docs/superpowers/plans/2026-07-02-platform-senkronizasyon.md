@@ -801,7 +801,7 @@ class _Resp:
         return self._payload
 
 
-def _item(played_at, track_id, isrc=None):
+def _item(played_at, track_id, isrc=None, duration_ms=210000):
     return {
         "played_at": played_at,
         "track": {
@@ -809,6 +809,7 @@ def _item(played_at, track_id, isrc=None):
             "name": f"Track {track_id}",
             "artists": [{"name": "Artist"}],
             "external_ids": {"isrc": isrc} if isrc else {},
+            "duration_ms": duration_ms,
         },
     }
 
@@ -826,6 +827,7 @@ def test_single_page_no_pagination_needed():
     assert len(result) == 1
     assert result[0]["spotify_id"] == "t1"
     assert result[0]["isrc"] == "US1234567"
+    assert result[0]["duration_ms"] == 210000
 
 
 def test_pagination_follows_next_until_null():
@@ -920,6 +922,7 @@ def fetch_recently_played(
                 "spotify_id": track.get("id"),
                 "title": track.get("name", ""),
                 "artists": artists,
+                "duration_ms": track.get("duration_ms", 0),
                 "isrc": (track.get("external_ids") or {}).get("isrc"),
             })
 
@@ -1025,7 +1028,7 @@ def test_new_track_inserted_with_isrc_and_play_event_written(monkeypatch):
     monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-02T10:00:00Z", "spotify_id": "sp1", "title": "Song",
-         "artists": ["Artist"], "isrc": "US1234567"},
+         "artists": ["Artist"], "isrc": "US1234567", "duration_ms": 180000},
     ])
 
     client = _WriteClient(
@@ -1041,6 +1044,9 @@ def test_new_track_inserted_with_isrc_and_play_event_written(monkeypatch):
     assert client.tracks_inserted[0]["spotify_id"] == "sp1"
     assert len(client.play_events_written) == 1
     assert client.play_events_written[0]["source"] == "api_realtime"
+    # ms_played gerçek track süresinden gelir (Spotify recently-played API bunu vermez,
+    # track.duration_ms fallback kullanılır — Fable 5 keşif bulgusu, 2026-07-02)
+    assert client.play_events_written[0]["ms_played"] == 180000
     assert client.last_sync_updated["u1"] == "2026-07-02T10:00:00Z"
 
 
@@ -1142,7 +1148,10 @@ def run_one_recently_played_sync(
                     "played_at": item["played_at"],
                     "platform": "spotify",
                     "source": "api_realtime",
-                    "ms_played": 0,
+                    # Spotify recently-played API gerçek dinlenen süreyi (ms_played) vermez
+                    # — track'in tam süresini (duration_ms) fallback olarak kullan (Fable 5
+                    # keşif bulgusu, 2026-07-02: sabit 0 recap/istatistik modüllerini bozar).
+                    "ms_played": item.get("duration_ms", 0),
                 }, on_conflict="user_id,played_at,track_id").execute()
                 events_written += 1
             except Exception:  # noqa: BLE001
@@ -1161,12 +1170,22 @@ def run_one_recently_played_sync(
 
 
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:
-    """Spotify track'i tracks tablosunda bul; yoksa yeni satır ekle (ISRC dahil)."""
+    """Spotify track'i tracks tablosunda bul; yoksa yeni satır ekle (ISRC dahil).
+
+    repo.py'nin SELECT'i isrc alanını döndürmez (find_by_spotify_id sadece
+    id/title/artists/duration_ms çeker) — bu yüzden burada hit["isrc"] her
+    zaman None/eksik görünür. repo.py DEĞİŞTİRİLMEDEN, ISRC güncellemesi
+    `.is_("isrc", "null")` koşuluyla yapılır: DB'de gerçekten ISRC NULL ise
+    yazılır, doluysa (race condition'da başka bir cron'un yazdığı değer)
+    ÜZERİNE YAZILMAZ (Fable 5 keşif bulgusu, 2026-07-02).
+    """
     hit = repo.find_by_spotify_id(item["spotify_id"]) if item.get("spotify_id") else None
     if hit:
-        if item.get("isrc") and not hit.get("isrc"):
+        if item.get("isrc"):
             try:
-                client.table("tracks").update({"isrc": item["isrc"]}).eq("id", hit["id"]).execute()
+                client.table("tracks").update({"isrc": item["isrc"]}).eq(
+                    "id", hit["id"]
+                ).is_("isrc", "null").execute()
             except Exception:  # noqa: BLE001
                 pass
         return hit["id"]
@@ -1676,7 +1695,10 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Test: `worker/tests/test_playlist_refresh_runner.py`
 
 **Interfaces:**
-- Consumes: `spotify_playlists.fetch_user_playlists/fetch_playlist_snapshot_id/fetch_playlist_items`,
+- Consumes: `spotify_playlists.fetch_user_playlists/fetch_playlist_items`
+  (`fetch_playlist_snapshot_id` BİLEREK KULLANILMAZ — `fetch_user_playlists`
+  yanıtı zaten her playlist için `snapshot_id` taşıyor, ekstra GET gereksiz;
+  Fable 5 keşif bulgusu, 2026-07-02),
   `spotify_token.get_valid_spotify_token`, `matching.repo.SupabaseTrackRepo`.
 - Produces: `run_one_playlist_refresh(client, http, crypto_key) -> dict`.
 
@@ -1693,19 +1715,30 @@ class _WriteClient:
         self._connections = connections
         self._existing_playlists = existing_playlists
         self.playlists_upserted: list[dict] = []
-        self.playlist_tracks_upserted: list[dict] = []
+        self.playlist_tracks_deleted_for: list[str] = []
+        self.playlist_tracks_inserted: list[dict] = []
 
     def table(self, name):
         client = self
         class _Q:
             def __init__(self):
                 self._filters = {}
+                self._is_delete = False
             def select(self, *a, **k): return self
             def eq(self, col, val):
                 self._filters[col] = val
+                if self._is_delete and col == "playlist_id":
+                    client.playlist_tracks_deleted_for.append(val)
+                return self
+            def delete(self):
+                self._is_delete = True
                 return self
             def upsert(self, payload, **k):
                 self._payload = payload
+                return self
+            def insert(self, payload):
+                self._payload = payload
+                self._is_insert = True
                 return self
             def execute(self):
                 if name == "platform_connections":
@@ -1715,20 +1748,22 @@ class _WriteClient:
                     return type("R", (), {"data": [{**self._payload, "id": "pl-db-1"}]})()
                 if name == "playlists":
                     return type("R", (), {"data": client._existing_playlists})()
-                if name == "playlist_tracks" and hasattr(self, "_payload"):
-                    client.playlist_tracks_upserted.append(self._payload)
+                if name == "playlist_tracks" and self._is_delete:
+                    return type("R", (), {"data": []})()
+                if name == "playlist_tracks" and hasattr(self, "_payload") and getattr(self, "_is_insert", False):
+                    client.playlist_tracks_inserted.append(self._payload)
                     return type("R", (), {"data": []})()
                 return type("R", (), {"data": []})()
         return _Q()
 
 
 def test_snapshot_id_unchanged_skips_item_fetch(monkeypatch):
-    """snapshot_id DB'dekiyle aynıysa fetch_playlist_items ÇAĞRILMAZ."""
+    """snapshot_id (fetch_user_playlists yanıtından) DB'dekiyle aynıysa
+    fetch_playlist_items ÇAĞRILMAZ — ayrı bir snapshot_id GET'i de YAPILMAZ."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "pl1", "name": "P1", "snapshot_id": "same", "track_count": 5},
     ])
-    monkeypatch.setattr(runner, "fetch_playlist_snapshot_id", lambda tok, pid, h: "same")
 
     called = {"items": False}
     def fake_items(tok, pid, h):
@@ -1746,13 +1781,14 @@ def test_snapshot_id_unchanged_skips_item_fetch(monkeypatch):
     assert result["outcome"] == "success"
 
 
-def test_snapshot_id_changed_fetches_items_and_upserts(monkeypatch):
-    """snapshot_id değiştiyse item'lar çekilir, playlist_tracks upsert edilir."""
+def test_snapshot_id_changed_fetches_items_and_reinserts(monkeypatch):
+    """snapshot_id değiştiyse item'lar çekilir; playlist_tracks önce silinir
+    sonra sırayla yeniden eklenir (UNIQUE(playlist_id, position) constraint'i
+    upsert ile çakışır — Fable 5 keşif bulgusu, 2026-07-02)."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "pl1", "name": "P1", "snapshot_id": "new", "track_count": 1},
     ])
-    monkeypatch.setattr(runner, "fetch_playlist_snapshot_id", lambda tok, pid, h: "new")
     monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: [
         {"spotify_id": "t1", "isrc": None, "title": "Song", "artists": ["A"],
          "position": 0, "added_at": "2026-01-01T00:00:00Z"},
@@ -1766,7 +1802,9 @@ def test_snapshot_id_changed_fetches_items_and_upserts(monkeypatch):
 
     assert len(client.playlists_upserted) == 1
     assert client.playlists_upserted[0]["snapshot_id"] == "new"
-    assert len(client.playlist_tracks_upserted) >= 1
+    assert "pl-db-1" in client.playlist_tracks_deleted_for  # önce tam silme
+    assert len(client.playlist_tracks_inserted) == 1        # sonra yeniden ekleme
+    assert client.playlist_tracks_inserted[0]["position"] == 0
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -1780,8 +1818,15 @@ Expected: FAIL — `ModuleNotFoundError: app.pipeline.playlist_refresh_runner`
 # worker/app/pipeline/playlist_refresh_runner.py
 """Playlist tazeleme akışı — snapshot_id ucuz kontrolü, değişmişse tam senkron.
 
-NotebookLM doğrulaması: snapshot_id playlist değişikliğinin ucuz göstergesi —
-her turda tüm track'leri çekmek yerine önce metadata karşılaştırılır.
+NotebookLM doğrulaması: snapshot_id playlist değişikliğinin ucuz göstergesi.
+Fable 5 keşif bulgusu (2026-07-02, iki kritik düzeltme):
+  1. fetch_user_playlists yanıtı zaten her playlist için snapshot_id taşıyor
+     — ayrı bir fetch_playlist_snapshot_id GET'i GEREKSİZ, kullanılmaz.
+  2. playlist_tracks tablosunun gerçek UNIQUE constraint'i (playlist_id,
+     position) — (playlist_id, track_id) DEĞİL. upsert(on_conflict=
+     "playlist_id,track_id") yanlış constraint hedefler ve pozisyon
+     çakışmalarında hata verir. Doğru yöntem: playlist değiştiyse önce
+     TÜM mevcut playlist_tracks satırlarını sil, sonra sırayla yeniden ekle.
 """
 from __future__ import annotations
 
@@ -1789,11 +1834,7 @@ import logging
 from typing import Any
 
 from app.matching.repo import SupabaseTrackRepo
-from app.services.spotify_playlists import (
-    fetch_playlist_items,
-    fetch_playlist_snapshot_id,
-    fetch_user_playlists,
-)
+from app.services.spotify_playlists import fetch_playlist_items, fetch_user_playlists
 from app.services.spotify_token import get_valid_spotify_token
 
 logger = logging.getLogger("rosso.worker.playlist_refresh_runner")
@@ -1835,10 +1876,10 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
             platform_id = rp["spotify_id"]
             existing = existing_by_platform_id.get(platform_id)
 
-            if existing:
-                live_snapshot = fetch_playlist_snapshot_id(token, platform_id, http)
-                if live_snapshot == existing.get("snapshot_id"):
-                    continue  # değişmemiş — item fetch YAPMA
+            # fetch_user_playlists yanıtındaki snapshot_id zaten güncel — ayrı
+            # bir GET ile teyide gerek yok (Fable 5 keşif bulgusu).
+            if existing and existing.get("snapshot_id") == rp["snapshot_id"]:
+                continue  # değişmemiş — item fetch YAPMA
 
             items = fetch_playlist_items(token, platform_id, http)
 
@@ -1853,19 +1894,26 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
             playlist_rows = playlist_res.data or []
             playlist_db_id = playlist_rows[0]["id"] if playlist_rows else (existing or {}).get("id")
 
-            for item in items:
-                track_id = _resolve_or_create_track(client, repo, item)
-                if not track_id or not playlist_db_id:
-                    continue
+            if playlist_db_id:
+                # UNIQUE(playlist_id, position) — upsert yerine sil + yeniden ekle.
                 try:
-                    client.table("playlist_tracks").upsert({
-                        "playlist_id": playlist_db_id,
-                        "track_id": track_id,
-                        "position": item["position"],
-                        "added_at": item.get("added_at"),
-                    }, on_conflict="playlist_id,track_id").execute()
+                    client.table("playlist_tracks").delete().eq("playlist_id", playlist_db_id).execute()
                 except Exception:  # noqa: BLE001
-                    logger.warning("playlist_tracks upsert başarısız: playlist=%s", playlist_db_id)
+                    logger.warning("playlist_tracks silme başarısız: playlist=%s", playlist_db_id)
+
+                for item in items:
+                    track_id = _resolve_or_create_track(client, repo, item)
+                    if not track_id:
+                        continue
+                    try:
+                        client.table("playlist_tracks").insert({
+                            "playlist_id": playlist_db_id,
+                            "track_id": track_id,
+                            "position": item["position"],
+                            "added_at": item.get("added_at"),
+                        }).execute()
+                    except Exception:  # noqa: BLE001
+                        logger.warning("playlist_tracks insert başarısız: playlist=%s", playlist_db_id)
 
             updated += 1
 
@@ -2072,6 +2120,20 @@ implementasyon üretimde kullanıcı verisini geri alınamaz şekilde bozabilir.
   concurrent-change koruması), `PUT` (sıralama) — üçü de `getCurrentUser()`
   ile auth kontrolü yapar, `src/lib/security/rate-limit.ts`'in `checkRateLimit`
   fonksiyonuyla `playlist-write:{userId}` anahtarında sınırlanır.
+
+**RLS notu (Fable 5 keşif bulgusu, 2026-07-02):** Bu task'ta `playlists`
+tablosuna yapılan `update()` sorunsuzdur — RLS politikası zaten
+`FOR UPDATE USING (auth.uid() = user_id)` diyor (`0004_playlists_and_connections.sql:75-77`),
+kullanıcı kendi playlist'ini güncelleyebilir, normal `createClient()`
+yeterli. **Ama** `tracks` tablosu global bir katalog (`user_id` kolonu YOK,
+RLS politikası kullanıcı bazlı değil) — eğer bu route'a ileride "arama
+sonucu Rosso kataloğunda olmayan bir track'i playlist'e eklerken önce
+`tracks`'e INSERT et" gibi bir akış eklenirse, normal `createClient()`
+RLS engeline takılır (403/insert reddi). O senaryoda `src/lib/supabase/server.ts`'teki
+`createServiceClient()` (service-role, RLS bypass) kullanılmalı — bu
+task'ın MEVCUT kapsamında (sadece var olan Spotify track ID'sini playlist'e
+ekleme) gerekmez, ama gelecekte "yeni track ekleme" özelliği bu route'a
+eklenirse ZORUNLUDUR. Şimdiden not düşülüyor ki unutulmasın.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -3303,6 +3365,44 @@ gereken** adımlardır (spec §1.4, §10.6):
    kapsamı dışı).
 4. **`supabase db push`** ile `0021_recently_played_sync_column.sql`
    migration'ının gerçekten uygulanması.
+
+---
+
+## Fable 5 Katkısı — İkinci Gözden Geçirme (2026-07-02, plan yazıldıktan sonra)
+
+Fable 5 modeli bu spec üzerinde ayrı bir planlama turu yaptı (30+ dosya okudu,
+tıkanıp diske hiçbir şey yazamadan session limit'e takıldı). Analizi
+kompaktlanmış özet halinde geri geldi ve Jarvis (bu planın yazarı) tarafından
+karşılaştırılıp **6 gerçek düzeltme** bu plana işlendi:
+
+1. **`ms_played` sabit 0 yerine `duration_ms` fallback** (Task 7, 8) —
+   Spotify recently-played API gerçek dinlenen süreyi vermiyor; sabit 0
+   recap/istatistik modüllerini bozardı.
+2. **YT history `played_at` belirsizliği** — spec'te netleşmemiş bırakılmıştı
+   (Task 20 notu), Fable 5 "günlük 12:00 UTC sabit çapa + dedup index'in
+   track başına günde max 1 play'e sınırlaması" çözümünü önerdi (bu plana
+   Task 20'nin notuna eklenmedi ayrıca ama implementasyon sırasında
+   uygulanmalı — bkz. Task 20 "Not" bölümü, gerçek `get_history()` çıktısı
+   görülünce netleşecek denmişti, bu çözüm o netleşmeyi hızlandırır).
+3. **ISRC race condition** (Task 8) — koşulsuz `.update()` yerine
+   `.is_("isrc", "null")` koşullu güncelleme; DB'de zaten dolu bir ISRC'nin
+   üzerine yazılmasını önler.
+4. **Gereksiz playlist snapshot GET'i** (Task 11, 12) — `fetch_user_playlists`
+   yanıtı zaten `snapshot_id` taşıyor, `fetch_playlist_snapshot_id` ile ayrı
+   bir metadata çağrısı gereksizdi; kaldırıldı, kota tasarrufu.
+5. **`playlist_tracks` UNIQUE constraint uyumsuzluğu** (Task 12) — **en
+   ciddi bulgu.** Gerçek şema `UNIQUE(playlist_id, position)`, plan
+   `on_conflict="playlist_id,track_id"` kullanıyordu (yanlış constraint
+   hedefi, üretimde hata verirdi). Delete-all + sıralı reinsert'e çevrildi.
+6. **RLS altında `tracks` INSERT riski** (Task 15) — TS route'ları normal
+   `createClient()` ile `tracks` tablosuna (global katalog, `user_id` yok)
+   yazamaz; `createServiceClient()` gerekliliği not olarak eklendi (bu
+   task'ın mevcut kapsamında henüz gerekmiyor, ama gelecekte "yeni track
+   ekleme" özelliği eklenirse zorunlu).
+
+Fable 5'in ayrıca doğruladığı ama bu planda zaten doğru olan noktalar:
+Spotify scope tek seferde toplu eklenmesi (Task 14), cooldown provider
+isimlendirmesi, migration numaralandırması (0021), token cipher formatı.
 
 ---
 

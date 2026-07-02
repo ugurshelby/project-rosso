@@ -81,6 +81,13 @@ def get_deezer_track_scored_with_anchor(
     if not artist or not title:
         return [], None
 
+    # Tamamen sayısal başlık (örn. "129") Deezer arama ayrıştırıcısını
+    # kırıyor — metin eşleşmesi yerine sayısal filtre gibi yorumlanıp sıfır
+    # sonuç dönüyor (canlı doğrulandı, 2026-07-02). Sorguyu hiç atmadan boş
+    # dön; genre_runner.py zaten bu durumda artist-only fallback'e düşüyor.
+    if title.strip().isdigit():
+        return [], None
+
     q = urllib.parse.quote(f'artist:"{artist}" track:"{title}"')
     try:
         resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)

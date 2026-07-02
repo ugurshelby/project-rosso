@@ -2044,7 +2044,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Produces: `SPOTIFY_SCOPES` artık `playlist-modify-public`, `playlist-modify-private`,
   `playlist-read-collaborative`, `user-read-recently-played` içerir.
 
-- [ ] **Step 1: Mevcut testi oku ve genişlet**
+- [x] **Step 1: Mevcut testi oku ve genişlet**
 
 Önce mevcut test dosyasını oku:
 
@@ -2069,12 +2069,12 @@ it('includes playlist write and recently-played scopes', async () => {
 testlerle aynı import/mock kurulumunu kullanarak ekle — dosyanın gerçek
 yapısı okunduktan sonra doğru yere yerleştirilmeli.)
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm run test -- src/app/api/spotify/connect/route.test.ts`
 Expected: FAIL — location yeni scope'ları içermiyor.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `src/app/api/spotify/connect/route.ts` satır 6-10'u güncelle:
 
@@ -2090,12 +2090,12 @@ const SPOTIFY_SCOPES = [
 ].join(' ')
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npm run test -- src/app/api/spotify/connect/route.test.ts`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/app/api/spotify/connect/route.ts src/app/api/spotify/connect/route.test.ts
@@ -2140,7 +2140,7 @@ task'ın MEVCUT kapsamında (sadece var olan Spotify track ID'sini playlist'e
 ekleme) gerekmez, ama gelecekte "yeni track ekleme" özelliği bu route'a
 eklenirse ZORUNLUDUR. Şimdiden not düşülüyor ki unutulmasın.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```typescript
 // src/app/api/playlists/[id]/tracks/route.test.ts
@@ -2263,12 +2263,12 @@ describe('DELETE /api/playlists/[id]/tracks', () => {
 })
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npm run test -- src/app/api/playlists/[id]/tracks/route.test.ts`
 Expected: FAIL — `Cannot find module './route'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```typescript
 // src/app/api/playlists/[id]/tracks/route.ts
@@ -2374,12 +2374,12 @@ export async function DELETE(req: NextRequest, { params }: RouteParams): Promise
 kontrol et — yukarıdaki `{ allowed, retryAfterMs }` dönüş şekli varsayımdır,
 implementasyon sırasında gerçek fonksiyon imzasına uydurulmalı.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npm run test -- src/app/api/playlists/[id]/tracks/route.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/app/api/playlists/[id]/tracks/route.ts src/app/api/playlists/[id]/tracks/route.test.ts

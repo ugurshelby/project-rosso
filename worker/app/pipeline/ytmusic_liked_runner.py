@@ -1,0 +1,61 @@
+"""YT Music beğenilen video/şarkı sync — resmi API, liked_songs_events'e yazar.
+
+Şema notu (2026-07-03, canlı keşif): plandaki orijinal varsayım
+(title/artist_name/external_id alanları) yanlıştı — gerçek liked_songs_events
+tablosu (migration 0005) tamamen Spotify'a özel tasarlanmıştı (spotify_uri
+NOT NULL). Migration 0022 ile platform-agnostik hale getirildi: spotify_uri
+nullable oldu, platform + external_id sütunları eklendi (play_events'in
+zaten kullandığı platform-agnostik desenle tutarlı). Mevcut Spotify
+parser'ları (account_data_parser.py, technical_log_parser.py) hâlâ
+spotify_uri'yi doldurmaya devam eder, davranışları değişmedi.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from app.services.ytmusic_liked import fetch_liked_videos
+
+logger = logging.getLogger("rosso.worker.ytmusic_liked_runner")
+
+
+def run_one_ytmusic_liked_sync(client: Any, http: Any) -> dict[str, Any]:
+    """Tüm aktif YT Music bağlantıları için beğenilen video sync."""
+    res = (
+        client.table("platform_connections")
+        .select("user_id, access_token")
+        .eq("platform", "yt_music")
+        .eq("is_active", True)
+        .execute()
+    )
+    connections = res.data or []
+    if not connections:
+        return {"outcome": "empty", "events_written": 0}
+
+    events_written = 0
+    for conn in connections:
+        user_id = conn["user_id"]
+        token = conn.get("access_token", "")
+        if not token:
+            continue
+
+        try:
+            videos = fetch_liked_videos(token, http)
+        except Exception:  # noqa: BLE001
+            logger.warning("YT Music liked videos fetch başarısız: user=%s", user_id)
+            continue
+
+        for video in videos:
+            try:
+                client.table("liked_songs_events").upsert({
+                    "user_id": user_id,
+                    "platform": "yt_music",
+                    "external_id": video["video_id"],
+                    "event_type": "liked",
+                    "occurred_at": video.get("published_at"),
+                }, on_conflict="user_id,platform,external_id,event_type").execute()
+                events_written += 1
+            except Exception:  # noqa: BLE001
+                logger.warning("liked_songs_events yazılamadı: user=%s video=%s", user_id, video.get("video_id"))
+
+    return {"outcome": "success", "events_written": events_written}

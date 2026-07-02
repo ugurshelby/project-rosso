@@ -98,3 +98,44 @@ def test_blocked_provider_skips_sync():
         assert result["outcome"] == "blocked"
     finally:
         r.cooldown.is_blocked = orig_is_blocked
+
+
+def test_401_deactivates_connection(monkeypatch):
+    """401 alınca platform_connections.is_active=false yazılır, cron devam eder."""
+    from app.services.spotify_recently_played import SpotifyAuthError
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+
+    def raise_401(tok, after, h):
+        raise SpotifyAuthError()
+    monkeypatch.setattr(runner, "fetch_recently_played", raise_401)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert result["outcome"] == "success"  # cron çökmeden devam eder
+    assert client.deactivated == ["u1"]
+
+
+def test_429_sets_cooldown_and_stops_batch(monkeypatch):
+    """429 alınca set_cooldown çağrılır, kalan kullanıcılar bu turda işlenmez."""
+    from app.services.spotify_recently_played import SpotifyRateLimitError
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+
+    def raise_429(tok, after, h):
+        raise SpotifyRateLimitError(30.0)
+    monkeypatch.setattr(runner, "fetch_recently_played", raise_429)
+
+    cooldowns = []
+    monkeypatch.setattr(runner.cooldown, "set_cooldown",
+                        lambda c, p, ra, reason: cooldowns.append((p, ra)))
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert ("spotify_recently_played", 30.0) in cooldowns

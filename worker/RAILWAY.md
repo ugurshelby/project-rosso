@@ -3,7 +3,7 @@
 > Mimari: spec `docs/superpowers/specs/2026-06-29-worker-yeniden-kurgu-design.md`
 > Worker artık sürekli ayakta durmaz; cron'lar iş yapıp çıkar. Durum DB'de.
 
-Üç ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
+Dört ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
 
 ## 1. Health servisi (web)
 - Start command: `uvicorn app.health:app --host 0.0.0.0 --port $PORT`
@@ -20,10 +20,18 @@
 - Start command: `python -m app.cron.enrichment`
 - "Cooldown bitti mi? Genre eksik var mı? 150 track batch işle, çık."
 
-## Ortak env değişkenleri (üç serviste de)
+## 4. Spotify recently-played cron
+- Cron schedule: `0 * * * *` (saatlik)
+- Start command: `python -m app.cron.spotify_recently_played`
+- Spotify yeni dinlemeleri `play_events`'e yazar, ISRC toplar.
+
+## Ortak env değişkenleri (dört serviste de)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
+- `TOKEN_ENCRYPTION_KEY` — worker'ın `platform_connections`'daki şifreli
+  token'ları çözebilmesi için (recently-played cron'u ile eklendi, TS
+  tarafıyla aynı değer).
 
 ### Sadece health servisinde
 - `INTERNAL_API_TOKEN` (varsa korumalı endpoint'ler için)

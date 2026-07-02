@@ -104,12 +104,3 @@ Placeholder taraması yap, tip/imza tutarlılığını (bir fonksiyonun bir task
 tanımlanan ismi/dönüş tipi başka task'ta aynı mı kullanılıyor) kontrol et.
 
 ---
-
-## Fable 5 Oturumunu Başlatırken Efendim'in Yapacağı
-
-1. Yeni bir Claude Code oturumu aç (bu oturum değil — Fable 5 modeli seçili).
-2. Yukarıdaki `---` arası prompt'u olduğu gibi yapıştır.
-3. Fable 5 spec'i ve §10'daki tüm referans dosyaları okuyup planı yazacak.
-4. Plan çıkınca, mevcut brainstorming/writing-plans akışındaki gibi
-   `subagent-driven-development` veya `executing-plans` ile uygulamaya
-   geçilebilir.

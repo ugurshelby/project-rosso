@@ -1,0 +1,79 @@
+"""Spotify playlist listeleme + snapshot_id ucuz kontrol + item pagination.
+
+snapshot_id: playlist_refresh cron'unun "değişti mi" kontrolü için ucuz çağrı
+(sadece metadata, track listesi çekilmez) — NotebookLM doğrulaması.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+logger = logging.getLogger("rosso.worker.spotify_playlists")
+
+_PLAYLISTS_URL = "https://api.spotify.com/v1/me/playlists"
+
+
+def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
+    """Kullanıcının tüm playlist'lerini döner (pagination dahil)."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    results: list[dict] = []
+    url = _PLAYLISTS_URL
+    params: dict[str, Any] | None = {"limit": 50}
+
+    while url:
+        resp = http.get(url, headers=headers, params=params)
+        resp.raise_for_status()
+        data = resp.json()
+        for item in data.get("items", []):
+            results.append({
+                "spotify_id": item.get("id"),
+                "name": item.get("name", ""),
+                "snapshot_id": item.get("snapshot_id"),
+                "track_count": (item.get("tracks") or {}).get("total", 0),
+            })
+        url = data.get("next")
+        params = None
+
+    return results
+
+
+def fetch_playlist_snapshot_id(access_token: str, playlist_id: str, http: Any) -> str | None:
+    """Ucuz metadata çağrısı — sadece snapshot_id, track listesi çekilmez."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    resp = http.get(
+        f"https://api.spotify.com/v1/playlists/{playlist_id}",
+        headers=headers,
+        params={"fields": "snapshot_id"},
+    )
+    resp.raise_for_status()
+    return resp.json().get("snapshot_id")
+
+
+def fetch_playlist_items(access_token: str, playlist_id: str, http: Any) -> list[dict]:
+    """Playlist'in tüm track'lerini pozisyon sırasıyla döner (pagination dahil)."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    results: list[dict] = []
+    url = f"https://api.spotify.com/v1/playlists/{playlist_id}/items"
+    params: dict[str, Any] | None = {"limit": 100}
+    position = 0
+
+    while url:
+        resp = http.get(url, headers=headers, params=params)
+        resp.raise_for_status()
+        data = resp.json()
+        for item in data.get("items", []):
+            track = item.get("track") or {}
+            artists = [a.get("name", "") for a in track.get("artists", [])]
+            results.append({
+                "spotify_id": track.get("id"),
+                "isrc": (track.get("external_ids") or {}).get("isrc"),
+                "title": track.get("name", ""),
+                "artists": artists,
+                "position": position,
+                "added_at": item.get("added_at"),
+            })
+            position += 1
+        url = data.get("next")
+        params = None
+
+    return results

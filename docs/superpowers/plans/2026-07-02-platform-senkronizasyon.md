@@ -70,7 +70,7 @@ aktivasyonu (2 gerçek bug düzeltilerek).
 
 **Files:** Yok (sadece doğrulama, kod değişikliği yok).
 
-- [ ] **Step 1: Worker env değişkenlerini kontrol et**
+- [x] **Step 1: Worker env değişkenlerini kontrol et**
 
 Run: `cat worker/RAILWAY.md | grep -i "TOKEN_ENCRYPTION_KEY"`
 Expected: Eğer çıktı boşsa, `TOKEN_ENCRYPTION_KEY` Railway panelinde
@@ -78,13 +78,18 @@ Expected: Eğer çıktı boşsa, `TOKEN_ENCRYPTION_KEY` Railway panelinde
 Bu değişken yoksa worker yeni token'ları çözemez — **Faz 1'e geçmeden
 Efendim'e bu kontrolü hatırlat.**
 
-- [ ] **Step 2: Mevcut test sayısını doğrula (regresyon referans noktası)**
+**Sonuç:** Çıktı boş — Efendim'in Railway panelinden manuel kontrol etmesi
+bekleniyor (Faz 1'e devam edildi, bu değişkeni kullanan task yok).
+
+- [x] **Step 2: Mevcut test sayısını doğrula (regresyon referans noktası)**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest -q`
 Expected: `258 passed` (veya üzeri — genre pipeline'ı işlemeye devam ediyor
 olabilir, sayı artmış olabilir, azalmamalı).
 
-- [ ] **Step 3: nightly_sync.py'nin gerçek token kolon kullanımını doğrula**
+**Sonuç:** 258 passed — beklenenle uyumlu.
+
+- [x] **Step 3: nightly_sync.py'nin gerçek token kolon kullanımını doğrula**
 
 Run: `grep -n "oauth_token\|music_user_token\|access_token" worker/app/jobs/nightly_sync.py`
 Expected: `oauth_token` (satır ~111, ~166, ~246) ve `music_user_token`
@@ -112,7 +117,7 @@ düzeltilecek.
 import ediyor ama sınıf hiç yazılmamış — çalıştırılsa `ImportError` fırlatır.
 Bu, Fable 5'in keşifte bulduğu doğrulanmış bir bug.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_yt_throttle.py
@@ -172,12 +177,12 @@ async def test_on_429_resets_after_success(monkeypatch):
     assert wait_after_reset < 0.01 * (2 ** 1)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_yt_throttle.py -v`
 Expected: FAIL — `ImportError: cannot import name 'YtThrottle' from 'app.services.yt_throttle'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `worker/app/services/yt_throttle.py`'nin sonuna ekle (mevcut `throttle_sleep`/
 `backoff_sleep` fonksiyonları KORUNUR, başka yerde kullanılıyor olabilir —
@@ -211,12 +216,12 @@ class YtThrottle:
 
 Dosyanın başına `import asyncio` ekle (mevcut `import time` yanına).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_yt_throttle.py -v`
 Expected: PASS (3 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/yt_throttle.py worker/tests/test_yt_throttle.py
@@ -246,7 +251,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 YT Music'ten track çıkarma her zaman başarısız olur. Fable 5'in keşifte
 bulduğu doğrulanmış ikinci bug.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_ytmusic_router.py
@@ -292,13 +297,13 @@ def test_remove_items_endpoint_exists(monkeypatch):
     assert called["video_ids"] == ["vid1", "vid2"]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_ytmusic_router.py -v`
 Expected: FAIL — `404 Not Found` (endpoint yok) veya `AttributeError:
 module 'app.services.ytmusic' has no attribute 'remove_playlist_items'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `worker/app/services/ytmusic.py`'ye `add_playlist_items` fonksiyonunun
 yanına ekle (mevcut fonksiyonun imzasını birebir taklit et — dosyanın
@@ -338,12 +343,12 @@ def remove_items(body: PlaylistItemsBody) -> dict[str, Any]:
     return {"success": success}
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_ytmusic_router.py -v`
 Expected: PASS (1 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/ytmusic.py worker/app/routers/ytmusic_router.py worker/tests/test_ytmusic_router.py
@@ -377,7 +382,7 @@ kurulacak (ytmusicapi'nin `oauth.json` formatına uygun anahtar isimleri
 `worker/app/services/ytmusic.py`'de mevcut `_get_ytmusic` implementasyonuna
 bakılarak doğrulanmalı — eğer farklı anahtar adı bekliyorsa ona uydurulur).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_nightly_sync.py
@@ -420,14 +425,14 @@ async def test_yt_music_uses_access_refresh_token_not_oauth_token(monkeypatch):
     assert "oauth_token" not in user_conn or True  # user_conn kaynağı access_token/refresh_token'dan geldi
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_nightly_sync.py -v`
 Expected: FAIL — `KeyError` veya `sent_oauth` boş dict (çünkü mevcut kod
 `user_conn.get("oauth_token", "")` okuyor, `access_token`/`refresh_token`
 değil).
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `worker/app/jobs/nightly_sync.py` içindeki YT Music bloğunu (satır ~109-131)
 güncelle:
@@ -483,12 +488,12 @@ Satır ~245-250 (target apply çağrısı):
 başında `import json` hâlâ Apple Music veya başka bir yerde kullanılıyor
 olabilir, öyleyse SİLİNMEZ).
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_nightly_sync.py -v`
 Expected: PASS (1 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/jobs/nightly_sync.py worker/tests/test_nightly_sync.py
@@ -521,7 +526,7 @@ edilmeli — yanlış yazılırsa kullanıcı bağlantısı sessizce kopar.
   yeniler, DB'yi günceller, geçerli plaintext access_token döner (veya
   `None` — bağlı değil/refresh başarısız).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_spotify_token.py
@@ -607,12 +612,12 @@ def test_no_connection_returns_none():
     assert token is None
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_token.py -v`
 Expected: FAIL — `ModuleNotFoundError: app.services.spotify_token`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # worker/app/services/spotify_token.py
@@ -710,12 +715,12 @@ def get_valid_spotify_token(
     return new_access
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_token.py -v`
 Expected: PASS (3 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/spotify_token.py worker/tests/test_spotify_token.py
@@ -737,7 +742,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `platform_connections.last_recently_played_sync_at TIMESTAMPTZ` — Task 8'in kullanacağı kolon.
 
-- [ ] **Step 1: Migration dosyasını yaz**
+- [x] **Step 1: Migration dosyasını yaz**
 
 ```sql
 -- ============================================================
@@ -752,13 +757,13 @@ COMMENT ON COLUMN platform_connections.last_recently_played_sync_at IS
   'Spotify /me/player/recently-played sync cursor — after parametresi için son işlenen played_at';
 ```
 
-- [ ] **Step 2: Migration'ı doğrula (syntax kontrolü, uygulamadan)**
+- [x] **Step 2: Migration'ı doğrula (syntax kontrolü, uygulamadan)**
 
 Run: `cat supabase/migrations/0021_recently_played_sync_column.sql`
 Expected: Dosya içeriği yukarıdaki gibi görünür. **Migration burada
 UYGULANMAZ** — Efendim veya deploy süreci `supabase db push` ile uygular.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add supabase/migrations/0021_recently_played_sync_column.sql

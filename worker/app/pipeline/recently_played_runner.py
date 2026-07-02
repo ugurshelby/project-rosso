@@ -1,0 +1,130 @@
+"""Spotify recently-played sync akışı — her aktif bağlantı için pagination fetch
+→ matcher eşleştirme → play_events yazımı + yeni track/ISRC INSERT.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from app.matching.matcher import match_track
+from app.matching.repo import SupabaseTrackRepo
+from app.services import cooldown
+from app.services.spotify_recently_played import fetch_recently_played
+from app.services.spotify_token import get_valid_spotify_token
+
+logger = logging.getLogger("rosso.worker.recently_played_runner")
+
+_PROVIDER = "spotify_recently_played"
+
+
+def run_one_recently_played_sync(
+    client: Any, http: Any, crypto_key: str
+) -> dict[str, Any]:
+    """Tüm aktif Spotify bağlantıları için recently-played sync. {outcome, users_processed, events_written}."""
+    blocked, _ = cooldown.is_blocked(client, _PROVIDER)
+    if blocked:
+        logger.warning("Spotify recently-played cron: cooldown aktif — atlanıyor")
+        return {"outcome": "blocked", "users_processed": 0, "events_written": 0}
+
+    res = (
+        client.table("platform_connections")
+        .select("user_id, access_token, last_recently_played_sync_at")
+        .eq("platform", "spotify")
+        .eq("is_active", True)
+        .execute()
+    )
+    connections = res.data or []
+    if not connections:
+        return {"outcome": "empty", "users_processed": 0, "events_written": 0}
+
+    repo = SupabaseTrackRepo(client)
+    users_processed = 0
+    events_written = 0
+
+    for conn in connections:
+        user_id = conn["user_id"]
+        token = get_valid_spotify_token(client, user_id, crypto_key, http)
+        if not token:
+            continue
+
+        after_ms = None
+        last_sync = conn.get("last_recently_played_sync_at")
+        if last_sync:
+            from datetime import datetime
+            try:
+                dt = datetime.fromisoformat(last_sync.replace("Z", "+00:00"))
+                after_ms = int(dt.timestamp() * 1000)
+            except (ValueError, AttributeError):
+                after_ms = None
+
+        items = fetch_recently_played(token, after_ms, http)
+        users_processed += 1
+        if not items:
+            continue
+
+        latest_played_at = None
+        for item in items:
+            track_id = _resolve_or_create_track(client, repo, item)
+            if not track_id:
+                continue
+            try:
+                client.table("play_events").upsert({
+                    "user_id": user_id,
+                    "track_id": track_id,
+                    "played_at": item["played_at"],
+                    "platform": "spotify",
+                    "source": "api_realtime",
+                    # Spotify recently-played API gerçek dinlenen süreyi (ms_played) vermez
+                    # — track'in tam süresini (duration_ms) fallback olarak kullan (Fable 5
+                    # keşif bulgusu, 2026-07-02: sabit 0 recap/istatistik modüllerini bozar).
+                    "ms_played": item.get("duration_ms", 0),
+                }, on_conflict="user_id,played_at,track_id").execute()
+                events_written += 1
+            except Exception:  # noqa: BLE001
+                logger.warning("play_event yazılamadı: user=%s track=%s", user_id, track_id)
+            latest_played_at = item["played_at"]
+
+        if latest_played_at:
+            try:
+                client.table("platform_connections").update({
+                    "last_recently_played_sync_at": latest_played_at,
+                }).eq("user_id", user_id).eq("platform", "spotify").execute()
+            except Exception:  # noqa: BLE001
+                logger.warning("last_recently_played_sync_at güncellenemedi: user=%s", user_id)
+
+    return {"outcome": "success", "users_processed": users_processed, "events_written": events_written}
+
+
+def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:
+    """Spotify track'i tracks tablosunda bul; yoksa yeni satır ekle (ISRC dahil).
+
+    repo.py'nin SELECT'i isrc alanını döndürmez (find_by_spotify_id sadece
+    id/title/artists/duration_ms çeker) — bu yüzden burada hit["isrc"] her
+    zaman None/eksik görünür. repo.py DEĞİŞTİRİLMEDEN, ISRC güncellemesi
+    `.is_("isrc", "null")` koşuluyla yapılır: DB'de gerçekten ISRC NULL ise
+    yazılır, doluysa (race condition'da başka bir cron'un yazdığı değer)
+    ÜZERİNE YAZILMAZ (Fable 5 keşif bulgusu, 2026-07-02).
+    """
+    hit = repo.find_by_spotify_id(item["spotify_id"]) if item.get("spotify_id") else None
+    if hit:
+        if item.get("isrc"):
+            try:
+                client.table("tracks").update({"isrc": item["isrc"]}).eq(
+                    "id", hit["id"]
+                ).is_("isrc", "null").execute()
+            except Exception:  # noqa: BLE001
+                pass
+        return hit["id"]
+
+    try:
+        res = client.table("tracks").insert({
+            "spotify_id": item.get("spotify_id"),
+            "isrc": item.get("isrc"),
+            "title": item.get("title", ""),
+            "artists": item.get("artists", []),
+        }).execute()
+        rows = res.data or []
+        return rows[0]["id"] if rows else None
+    except Exception:  # noqa: BLE001
+        logger.warning("Yeni track INSERT başarısız: spotify_id=%s", item.get("spotify_id"))
+        return None

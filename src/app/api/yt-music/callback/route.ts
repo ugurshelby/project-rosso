@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
+import { encrypt } from '@/lib/crypto/token-cipher'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const origin = getAppOrigin()
@@ -66,8 +67,8 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       {
         user_id: user.id,
         platform: 'yt_music',
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token ?? null,
+        access_token: encrypt(tokens.access_token),
+        refresh_token: tokens.refresh_token ? encrypt(tokens.refresh_token) : null,
         token_expires: expiresAt,
         is_active: true,
         connected_at: new Date().toISOString(),

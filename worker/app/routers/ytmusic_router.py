@@ -65,6 +65,12 @@ def add_items(body: PlaylistItemsBody) -> dict[str, Any]:
     return {"success": success}
 
 
+@router.post("/playlists/remove-items")
+def remove_items(body: PlaylistItemsBody) -> dict[str, Any]:
+    success = yt_svc.remove_playlist_items(body.oauth_token, body.playlist_id, body.video_ids)
+    return {"success": success}
+
+
 @router.post("/playlists/tracks")
 def get_tracks(body: PlaylistTracksBody) -> dict[str, Any]:
     tracks = yt_svc.get_all_playlist_tracks(body.oauth_token, body.playlist_id)

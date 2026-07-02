@@ -186,6 +186,27 @@ def add_playlist_items(
         return False
 
 
+def remove_playlist_items(
+    oauth_token_dict: dict[str, Any], playlist_id: str, video_ids: list[str]
+) -> bool:
+    """Playlist'ten track'leri çıkarır. ytmusicapi remove_playlist_items video setId gerektirir —
+    bu fonksiyon önce playlist track'lerini çekip videoId eşleşen setId'leri bulur."""
+    try:
+        yt = _get_ytmusic(oauth_token_dict)
+        playlist = yt.get_playlist(playlist_id, limit=None)
+        tracks_to_remove = [
+            {"videoId": t["videoId"], "setVideoId": t.get("setVideoId")}
+            for t in playlist.get("tracks", [])
+            if t.get("videoId") in video_ids
+        ]
+        if not tracks_to_remove:
+            return True
+        yt.remove_playlist_items(playlist_id, tracks_to_remove)
+        return True
+    except Exception:
+        return False
+
+
 def get_all_playlist_tracks(
     oauth_token_dict: dict[str, Any],
     playlist_id: str,

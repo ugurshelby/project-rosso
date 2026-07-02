@@ -116,4 +116,40 @@ describe('DELETE /api/playlists/[id]/tracks', () => {
     const body = JSON.parse((fetchCall[1] as RequestInit).body as string)
     expect(body.snapshot_id).toBe('current-snap')
   })
+
+  it('sends items field (not tracks) matching Spotify current API schema', async () => {
+    // Canlı doğrulandı (2026-07-02): Spotify'ın DELETE /playlists/{id}/items
+    // endpoint'i "tracks: [{uri}]" değil "items: [{uri}]" bekliyor —
+    // eski "tracks" formatı deprecated endpoint'e ait, 400 "No uris provided" verir.
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1' } as any)
+    vi.mocked(ensureValidToken).mockResolvedValue('valid-token')
+    vi.mocked(checkRateLimit).mockReturnValue({ allowed: true, remaining: 19, resetAt: Date.now() + 60_000 } as any)
+
+    const mockPlaylistRow = { platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' }
+    const mockSupabase = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({ data: mockPlaylistRow }),
+        update: vi.fn().mockReturnThis(),
+      })),
+    }
+    vi.mocked(createClient).mockResolvedValue(mockSupabase as any)
+
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ snapshot_id: 'newer-snap' }),
+    }) as any
+
+    const req = new Request('http://localhost/api/playlists/pl1/tracks', {
+      method: 'DELETE',
+      body: JSON.stringify({ spotifyTrackId: 't1' }),
+    })
+    await DELETE(req as any, { params: Promise.resolve({ id: 'pl1' }) })
+
+    const fetchCall = vi.mocked(global.fetch).mock.calls[0]
+    const body = JSON.parse((fetchCall[1] as RequestInit).body as string)
+    expect(body.items).toEqual([{ uri: 'spotify:track:t1' }])
+    expect(body.tracks).toBeUndefined()
+  })
 })

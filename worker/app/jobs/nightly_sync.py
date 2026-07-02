@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 import httpx
 from supabase import create_client
 
+from app.services import cooldown
 from app.services.token_cipher import decrypt_token
 from app.sync.diff import compute_playlist_diff, TrackRef
 from app.sync.strategy import (
@@ -132,6 +133,12 @@ async def _get_platform_tracks(
 
 async def run_nightly_sync():
     """Main entry point — processes all enabled sync rules."""
+    from app.db import get_client
+    blocked, _ = cooldown.is_blocked(get_client(), "nightly_sync")
+    if blocked:
+        logger.warning("Nightly sync: cooldown aktif — atlanıyor")
+        return {"outcome": "blocked"}
+
     db = _get_supabase()
     crypto_key = os.environ.get("TOKEN_ENCRYPTION_KEY", "")
 
@@ -275,6 +282,7 @@ async def run_nightly_sync():
             }).eq("id", rule_id).execute()
 
     logger.info("Nightly sync complete")
+    return {"outcome": "success"}
 
 
 def _decrypt(ciphertext: str, key: str) -> str:

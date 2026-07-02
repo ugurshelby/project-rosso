@@ -5,7 +5,7 @@ vi.mock('@/lib/auth', () => ({
   getCurrentUser: vi.fn(async () => ({ id: 'user-123' })),
 }))
 
-const upsertMock = vi.fn(async () => ({ error: null }))
+const upsertMock = vi.fn(async (_row: Record<string, unknown>) => ({ error: null }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     from: () => ({ upsert: upsertMock }),
@@ -52,15 +52,16 @@ describe('GET /api/yt-music/callback', () => {
     await GET(req)
 
     expect(upsertMock).toHaveBeenCalledTimes(1)
-    const savedRow = upsertMock.mock.calls[0][0]
+    const savedRow = upsertMock.mock.calls[0]?.[0]
+    if (!savedRow) throw new Error('upsert not called with a row')
 
     // Düz metin DEĞİL — şifreli olmalı
     expect(savedRow.access_token).not.toBe('raw-access-token')
     expect(savedRow.refresh_token).not.toBe('raw-refresh-token')
 
     // Ve decrypt edilince orijinal değere dönmeli
-    expect(decrypt(savedRow.access_token)).toBe('raw-access-token')
-    expect(decrypt(savedRow.refresh_token)).toBe('raw-refresh-token')
+    expect(decrypt(savedRow.access_token as string)).toBe('raw-access-token')
+    expect(decrypt(savedRow.refresh_token as string)).toBe('raw-refresh-token')
   })
 
   it('leaves refresh_token as null when not returned (no encrypt call)', async () => {
@@ -79,10 +80,11 @@ describe('GET /api/yt-music/callback', () => {
     await GET(req)
 
     expect(upsertMock).toHaveBeenCalledTimes(1)
-    const savedRow = upsertMock.mock.calls[0][0]
+    const savedRow = upsertMock.mock.calls[0]?.[0]
+    if (!savedRow) throw new Error('upsert not called with a row')
 
     expect(savedRow.access_token).not.toBe('raw-access-token')
-    expect(decrypt(savedRow.access_token)).toBe('raw-access-token')
+    expect(decrypt(savedRow.access_token as string)).toBe('raw-access-token')
     expect(savedRow.refresh_token).toBeNull()
   })
 })

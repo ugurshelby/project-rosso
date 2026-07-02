@@ -402,6 +402,101 @@ Bağımlılıklar: 1→3 (aynı playlist altyapısı), 4→7 (sync_rules paylaş
 
 ---
 
+## 10. Referans Dosyalar (Tam Bağlam)
+
+Bu bölüm, implementasyona başlayacak agent'ın (veya yeni bir oturumun) sıfırdan
+keşfe çıkmadan çalışabilmesi için ilgili tüm dosyaları kategori bazında listeler.
+
+### 10.1 Önceki Araştırma/Karar Dosyaları (okuma sırası önerilir)
+
+| Dosya | İçerik |
+|---|---|
+| `docs/superpowers/specs/2026-07-02-platform-senkronizasyon-arastirma.md` | Kök neden araştırması + NotebookLM Tur 1 cevapları (ham, satır satır) |
+| `docs/superpowers/specs/2026-07-02-notebooklm-sorular-tur2.md` | NotebookLM Tur 2 soru+cevap (poll matematiği, ISRC, YT Music risk) |
+| `docs/superpowers/specs/2026-07-02-platform-senkron-karar-ozeti.md` | Efendim'in tüm kararlarının kronolojik özeti — **bu dosyadaki "Hızlı Referans" bölümü en özet halidir** |
+| `docs/vision/feature-ideas-backlog.md` (madde 6, 7, 8) | Proaktif genre zenginleştirme (ISRC/matcher ile ilişkili), platform senkron özeti, Account Data ZIP zenginleştirme kararları |
+| `docs/superpowers/plans/2026-07-01-genre-rate-limit-dayaniklilik.md` | Bu spec'in taklit ettiği cooldown/rate-limit deseni — **implementasyon sırasında birebir örnek alınmalı** |
+| `docs/vision/rosso-technical.md` | Genel mimari, platform kısıtları (§4 tablosu), DB şema özeti |
+| `.claude/CLAUDE.md` | Proje anayasası — TDD, plan-önce kuralı, log tutma, sıfır regresyon prensibi |
+
+### 10.2 Mevcut DB Şeması (migration dosyaları — DEĞİŞTİRİLECEK/OKUNACAK)
+
+| Dosya | İlgili tablo/alan |
+|---|---|
+| `supabase/migrations/0003_play_events.sql` | `play_events` — `source` CHECK (`api_realtime` zaten tanımlı), dedup index |
+| `supabase/migrations/0004_playlists_and_connections.sql` | `platform_connections` (access_token/refresh_token — **YT Music için de bu kolonlar kullanılacak, yeni kolon YOK**), `playlists` (snapshot_id, synced_at), `playlist_tracks` |
+| `supabase/migrations/0015_feature_tables_restore.sql` | `sync_rules`, `sync_runs` (satır 34-79) — nightly_sync'in okuduğu tablolar, zaten var |
+| `supabase/migrations/0005_export_v2_tables.sql` | `liked_songs_events`, `playlist_track_events` — Account Data ZIP parser'ının kullandığı tablolar, YT Music Aşama 1 için tekrar kullanılabilir |
+| `supabase/migrations/` (tümü, `ls` ile taranmalı) | Yeni migration numarası çakışmasın diye son numara kontrol edilmeli |
+
+### 10.3 Worker (Python) — Mevcut Kod
+
+| Dosya | Rol |
+|---|---|
+| `worker/app/jobs/nightly_sync.py` | **Zaten yazılmış** playlist A→B diff+apply mantığı — token kolon referansları (satır 111, 166, 246) düzeltilecek, aktif edilecek |
+| `worker/app/sync/diff.py` | `compute_playlist_diff`, `TrackRef` — nightly_sync'in bağımlılığı, değişmeyecek |
+| `worker/app/sync/strategy.py` | `apply_spotify_diff`, `apply_apple_diff`, `apply_yt_diff`, `SyncResult` — değişmeyecek |
+| `worker/app/matching/matcher.py` | `match_track()` — recently-played sync'in track eşleştirmesinde kullanılacak, DEĞİŞMEYECEK |
+| `worker/app/matching/repo.py` | `SupabaseTrackRepo` — matcher'ın DB erişimi, spotify_id/ISRC/fuzzy cache'li |
+| `worker/app/matching/normalize.py` | `MATCH_THRESHOLD`, `calculate_match_score` — fuzzy eşikleri |
+| `worker/app/services/cooldown.py` | `is_blocked`, `set_cooldown` — TÜM yeni cron'ların uyacağı desen, birebir örnek |
+| `worker/app/services/token_cipher.py` | AES-256-GCM şifre çözme — yeni cron'ların token okuması bunu kullanacak |
+| `worker/app/services/apple_jwt.py` | Apple Music developer token — bu spec kapsamı dışı ama nightly_sync.py'de referans var, dokunulmayacak |
+| `worker/app/services/ytmusic.py` | `get_history()`, `get_library_songs()`, `get_playlists()` (hazır, router'da expose edilmemiş), `_get_ytmusic()` (satır 30-34, auth deseni kanıtı) |
+| `worker/app/services/yt_throttle.py` | `throttle_sleep()`, `backoff_sleep()` — YT Music Aşama 2/3'te zorunlu kullanım |
+| `worker/app/routers/ytmusic_router.py` | Mevcut 5 endpoint (`/yt/playlists`, `/yt/search`, `/yt/playlists/create`, `/yt/playlists/add-items`, `/yt/playlists/tracks`) — yeni `/yt/history`, `/yt/library` eklenecek |
+| `worker/app/cron/export.py`, `worker/app/cron/enrichment.py` | Mevcut cron deseni ("iş var mı? işle, çık") — yeni 5 cron bunu taklit edecek |
+| `worker/app/cron/_logging.py` | Ortak log kurulumu, yeni cron'lar da kullanacak |
+| `worker/app/pipeline/genre_runner.py` | Yeni eklenen track'lerin genre kuyruğuna nasıl otomatik girdiğinin canlı örneği (`genres IS NULL` filtresi) |
+| `worker/app/db.py`, `worker/app/config.py` | Supabase client kurulumu, ortam değişkenleri okuma deseni |
+| `worker/RAILWAY.md` | Cron servis tanımları, env listesi — yeni 5 cron buraya eklenecek, **`TOKEN_ENCRYPTION_KEY`'in burada olup olmadığı kontrol edilmeli** |
+
+### 10.4 Worker (Python) — Test Dosyaları (TDD referans deseni)
+
+| Dosya | Neyi örnekliyor |
+|---|---|
+| `worker/tests/test_cooldown.py` | Cooldown testlerinin nasıl yazıldığı |
+| `worker/tests/test_genre_runner.py` | Batch cron test deseni (fake Supabase client, `_WriteClient` vb.) — yeni cron testleri bunu taklit etmeli |
+| `worker/tests/test_deezer_genre.py` | Dış API mock deseni (fake HTTP client) |
+| `worker/tests/test_musicbrainz_genre.py` | Rate-limit/seri kilit test deseni (Spotify saatlik pagination testinde benzer yaklaşım gerekebilir) |
+
+### 10.5 Frontend (TypeScript) — Mevcut Kod
+
+| Dosya | Rol |
+|---|---|
+| `src/app/api/spotify/connect/route.ts` | Mevcut Spotify OAuth scope listesi — **`playlist-modify-*`, `playlist-read-collaborative`, `user-read-recently-played` eklenecek** |
+| `src/app/api/spotify/callback/route.ts` | OAuth callback akışı (bu spec'te muhtemelen değişmeyecek, referans için okunmalı) |
+| `src/app/api/yt-music/connect/route.ts` | YT Music OAuth başlangıcı — scope=`youtube.readonly` zaten yeterli (Aşama 1 için ek scope gerekmiyor) |
+| `src/app/api/yt-music/callback/route.ts`, `src/app/api/yt-music/refresh/route.ts` | YT Music token akışı |
+| `src/lib/services/token-refresh.ts` (satır 141-181, `ensureValidToken`) | TS tarafındaki token yenileme deseni — worker (Python) tarafına PORT edilecek mantık |
+| `src/lib/crypto/token-cipher.ts` | TS tarafı şifreleme — `token_cipher.py` ile format uyumlu olmalı (zaten öyle, docstring'de belirtilmiş) |
+| `src/app/api/playlists/route.ts` | Mevcut salt-okuma playlist API'si — CRUD eklenecek yer |
+| `src/app/(dashboard)/playlists/page.tsx` | Playlist UI sayfası — "yenile" butonu, senkron durumu buraya eklenecek |
+| `src/components/playlists/playlist-card.tsx` | `synced_at` gösterimi burada kontrol edilmeli/eklenmeli |
+| `src/components/playlists/sync-toggle.tsx` | Zaten var olan "otomatik senkronla" UI'ı — `nightly_sync` aktivasyonuyla gerçek veriye bağlanacak |
+| `src/components/playlists/migrate-client.tsx` | Mevcut taşıma UI'ı — 3.5'teki güçlendirme burada |
+| `src/components/playlists/track-table.tsx` | Playlist içerik tablosu — CRUD (ekle/çıkar/sırala) UI'ı muhtemelen burada genişler |
+| `src/lib/migration/engine.ts` | Taşıma mantığı — `sync_rules` opsiyonel eklenmesi burada değerlendirilecek |
+| `src/lib/security/rate-limit.ts` | `checkRateLimit` — kullanıcı-tetiklemeli playlist yazma endpoint'lerinde kullanılacak desen |
+| `src/lib/auth/index.ts` | `getCurrentUser()` — tüm yeni API route'larının kullanacağı auth deseni |
+| `src/lib/platform-auth.ts` | `getAppOrigin`, `oauthCookieOptions` — OAuth callback deseninin ortak parçaları |
+| `src/lib/platforms.ts` | Platform sabitleri/tipleri — yeni scope'lar burada tanımlıysa güncellenmeli |
+
+### 10.6 Dikkat Edilmesi Gereken Bilinen Tutarsızlıklar (implementasyon öncesi doğrulanmalı)
+
+1. `worker/app/jobs/nightly_sync.py:166` — `platform_connections` SELECT'inde
+   `oauth_token`, `music_user_token` kolonları isteniyor ama `oauth_token`
+   şemada yok (Apple Music'in `music_user_token` alanı da migration'da
+   doğrulanmalı, bu spec onu değiştirmiyor).
+2. `worker/RAILWAY.md` env listesinde `TOKEN_ENCRYPTION_KEY` açıkça
+   görünmüyor — implementasyon başlamadan Railway panelinden gerçek env
+   listesi kontrol edilmeli.
+3. Mevcut worker test sayısı (bu spec yazıldığı an): **258 test PASS**
+   (`cd worker && venv/Scripts/python.exe -m pytest -q`) — implementasyon
+   sonunda bu sayının üstüne çıkması, sıfır regresyon olması beklenir.
+
+---
+
 ## Ek: Doğrulanamayan / Varsayım Noktaları
 
 - Spotify Development Mode'un gerçek dakikalık/günlük çağrı tavanı resmi

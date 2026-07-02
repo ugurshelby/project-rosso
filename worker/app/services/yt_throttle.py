@@ -6,6 +6,7 @@ Onun yerine: istekler arası sleep + HTTP 429 exponential backoff.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 
@@ -37,3 +38,28 @@ def backoff_sleep(attempt: int) -> float:
     logger.warning("429 alındı (deneme %d) — %ss bekleniyor", attempt, wait)
     time.sleep(wait)
     return wait
+
+
+class YtThrottle:
+    """Async throttle + 429 backoff — strategy.py'nin apply_yt_diff'i kullanır.
+
+    wait(): her istek öncesi minimum aralık. on_429(): ardışık 429'larda
+    exponential backoff, attempt sayacı dahili tutulur. reset(): başarılı
+    istek sonrası sayacı sıfırlar (sonraki 429 küçük backoff'tan başlar).
+    """
+
+    def __init__(self) -> None:
+        self._attempt = 0
+
+    async def wait(self) -> None:
+        await asyncio.sleep(_MIN_SLEEP)
+
+    async def on_429(self) -> float:
+        self._attempt += 1
+        wait_s = min(_BACKOFF_BASE * (2 ** (self._attempt - 1)), _BACKOFF_MAX)
+        logger.warning("429 alındı (deneme %d) — %ss bekleniyor", self._attempt, wait_s)
+        await asyncio.sleep(wait_s)
+        return wait_s
+
+    def reset(self) -> None:
+        self._attempt = 0

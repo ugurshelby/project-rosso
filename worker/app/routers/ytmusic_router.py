@@ -75,3 +75,15 @@ def remove_items(body: PlaylistItemsBody) -> dict[str, Any]:
 def get_tracks(body: PlaylistTracksBody) -> dict[str, Any]:
     tracks = yt_svc.get_all_playlist_tracks(body.oauth_token, body.playlist_id)
     return {"data": tracks}
+
+
+@router.post("/history")
+def get_history(body: OAuthBody) -> dict[str, Any]:
+    data = yt_svc.get_history(body.oauth_token)
+    return {"data": data}
+
+
+@router.post("/library")
+def get_library(body: OAuthBody) -> dict[str, Any]:
+    data = yt_svc.get_library_songs(body.oauth_token)
+    return {"data": data}

@@ -1,6 +1,7 @@
 """
 AES-256-GCM token cipher — matches TS token-cipher.ts.
-Format: base64(iv[12] + tag[16] + ciphertext)
+Format: "iv_base64:tag_base64:data_base64" (3 parça, ':' ile ayrılmış —
+TS encrypt()'in ürettiği gerçek format, tek blob DEĞİL).
 """
 import base64
 import os
@@ -16,28 +17,40 @@ def _get_key() -> bytes:
 
 
 def decrypt_token(ciphertext: str, key_override: str = "") -> str:
-    """Decrypts a token encrypted by the TS token-cipher.ts. Returns empty string on failure."""
+    """Decrypts a token encrypted by the TS token-cipher.ts. Returns ciphertext as-is on failure."""
     try:
         raw_key = key_override.encode()[:32].ljust(32, b"\x00") if key_override else _get_key()
         if not raw_key:
             return ciphertext
 
-        data = base64.b64decode(ciphertext)
-        iv = data[:12]
-        tag_and_cipher = data[12:]  # AESGCM expects tag appended by cryptography lib
+        parts = ciphertext.split(":")
+        if len(parts) != 3:
+            return ciphertext
+        iv_b64, tag_b64, data_b64 = parts
+        iv = base64.b64decode(iv_b64)
+        tag = base64.b64decode(tag_b64)
+        data = base64.b64decode(data_b64)
+
         aesgcm = AESGCM(raw_key)
-        plaintext = aesgcm.decrypt(iv, tag_and_cipher, None)
+        # cryptography lib AESGCM.decrypt tag'in ciphertext sonuna eklenmesini bekler
+        plaintext = aesgcm.decrypt(iv, data + tag, None)
         return plaintext.decode()
     except Exception:
         return ciphertext  # fallback — return as-is (dev/test environments)
 
 
 def encrypt_token(plaintext: str, key_override: str = "") -> str:
-    """Encrypts a token (for tests). Mirrors TS encrypt()."""
+    """Encrypts a token (for tests/worker-tarafı token yenileme). Mirrors TS encrypt()."""
     raw_key = key_override.encode()[:32].ljust(32, b"\x00") if key_override else _get_key()
     if not raw_key:
         return plaintext
     iv = os.urandom(12)
     aesgcm = AESGCM(raw_key)
-    ciphertext = aesgcm.encrypt(iv, plaintext.encode(), None)
-    return base64.b64encode(iv + ciphertext).decode()
+    ciphertext_with_tag = aesgcm.encrypt(iv, plaintext.encode(), None)
+    ciphertext = ciphertext_with_tag[:-16]
+    tag = ciphertext_with_tag[-16:]
+    return ":".join([
+        base64.b64encode(iv).decode(),
+        base64.b64encode(tag).decode(),
+        base64.b64encode(ciphertext).decode(),
+    ])

@@ -11,13 +11,14 @@ Platform-specific rules (plan §6.7):
 - One platform failing doesn't affect others (isolation).
 """
 import asyncio
-import json
 import logging
 import os
 from datetime import datetime, timezone
 
+import httpx
 from supabase import create_client
 
+from app.services.token_cipher import decrypt_token
 from app.sync.diff import compute_playlist_diff, TrackRef
 from app.sync.strategy import (
     apply_spotify_diff,
@@ -45,10 +46,7 @@ async def _get_platform_tracks(
     crypto_key: str,
 ) -> list[TrackRef]:
     """Fetch current tracks from the target platform (fresh snapshot)."""
-    from app.services.token_cipher import decrypt_token
-
     if platform == "spotify":
-        import httpx
         token = decrypt_token(user_conn.get("access_token", ""), crypto_key)
         async with httpx.AsyncClient(timeout=30) as client:
             tracks: list[TrackRef] = []
@@ -76,7 +74,6 @@ async def _get_platform_tracks(
             return tracks
 
     if platform == "apple_music":
-        import httpx
         from app.services.apple_jwt import generate_developer_token
         token = decrypt_token(user_conn.get("music_user_token", ""), crypto_key)
         dev_token = generate_developer_token()
@@ -107,9 +104,9 @@ async def _get_platform_tracks(
             return tracks
 
     if platform == "yt_music":
-        import httpx
-        token_raw = decrypt_token(user_conn.get("oauth_token", ""), crypto_key)
-        oauth_token = json.loads(token_raw) if token_raw else {}
+        access_token = decrypt_token(user_conn.get("access_token", ""), crypto_key)
+        refresh_token = decrypt_token(user_conn.get("refresh_token", ""), crypto_key)
+        oauth_token = {"access_token": access_token, "refresh_token": refresh_token}
         async with httpx.AsyncClient(timeout=60) as client:
             r = await client.post(
                 f"{WORKER_URL}/yt/playlists/tracks",
@@ -163,7 +160,7 @@ async def run_nightly_sync():
 
         # Fetch platform connections for this user once
         conn_resp = db.table("platform_connections").select(
-            "platform, access_token, music_user_token, oauth_token, subscription_active"
+            "platform, access_token, refresh_token, music_user_token, subscription_active"
         ).eq("user_id", user_id).eq("is_active", True).execute()
         conns = {c["platform"]: c for c in (conn_resp.data or [])}
 
@@ -243,8 +240,9 @@ async def run_nightly_sync():
                         )
 
                     elif target_platform == "yt_music":
-                        raw = _decrypt(target_conn.get("oauth_token", ""), crypto_key)
-                        oauth_token = json.loads(raw) if raw else {}
+                        access_token = _decrypt(target_conn.get("access_token", ""), crypto_key)
+                        refresh_token = _decrypt(target_conn.get("refresh_token", ""), crypto_key)
+                        oauth_token = {"access_token": access_token, "refresh_token": refresh_token}
                         result = await apply_yt_diff(
                             diff, target_platform_id, WORKER_URL, oauth_token
                         )

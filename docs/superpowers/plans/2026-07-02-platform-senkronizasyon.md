@@ -790,7 +790,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 **Bağlam:** Spec §2.2 — NotebookLM Tur 2 doğrulaması: `limit=50` her çağrıda
 mutlak tavan ama yanıttaki `next` URL'i takip edilerek sıfır kayıp sağlanır.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_spotify_recently_played.py
@@ -872,12 +872,12 @@ def test_after_param_used_when_provided():
     assert captured["params"]["after"] == 1719900000000
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_recently_played.py -v`
 Expected: FAIL — `ModuleNotFoundError: app.services.spotify_recently_played`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # worker/app/services/spotify_recently_played.py
@@ -937,12 +937,12 @@ def fetch_recently_played(
     return results
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_recently_played.py -v`
 Expected: PASS (3 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/spotify_recently_played.py worker/tests/test_spotify_recently_played.py
@@ -968,7 +968,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Produces: `run_one_recently_played_sync(client: Any, http: Any, crypto_key: str) -> dict`
   — `{"outcome": str, "users_processed": int, "events_written": int}`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_recently_played_runner.py
@@ -1068,12 +1068,12 @@ def test_blocked_provider_skips_sync():
         r.cooldown.is_blocked = orig_is_blocked
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_recently_played_runner.py -v`
 Expected: FAIL — `ModuleNotFoundError: app.pipeline.recently_played_runner`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # worker/app/pipeline/recently_played_runner.py
@@ -1209,12 +1209,12 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
         return None
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_recently_played_runner.py -v`
 Expected: PASS (2 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/pipeline/recently_played_runner.py worker/tests/test_recently_played_runner.py
@@ -1241,7 +1241,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 **Bağlam:** Spec §2.5 — token geçersiz/revoke (401) ve rate-limit (429)
 davranışları somut olarak tanımlanmalı.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `worker/tests/test_spotify_recently_played.py` sonuna ekle:
 
@@ -1330,12 +1330,12 @@ def test_429_sets_cooldown_and_stops_batch(monkeypatch):
     assert ("spotify_recently_played", 30.0) in cooldowns
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_recently_played.py tests/test_recently_played_runner.py -v`
 Expected: FAIL — `ImportError: cannot import name 'SpotifyAuthError'`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `worker/app/services/spotify_recently_played.py`'ye ekle (dosya başına,
 importlardan sonra):
@@ -1402,12 +1402,12 @@ Döngü içindeki `items = fetch_recently_played(...)` satırını sarmalı:
         users_processed += 1
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_recently_played.py tests/test_recently_played_runner.py -v`
 Expected: PASS (tüm testler)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/spotify_recently_played.py worker/app/pipeline/recently_played_runner.py worker/tests/test_spotify_recently_played.py worker/tests/test_recently_played_runner.py
@@ -1428,7 +1428,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 - Consumes: `recently_played_runner.run_one_recently_played_sync`.
 - Produces: `main() -> int` — Railway `python -m app.cron.spotify_recently_played` ile çağrılır.
 
-- [ ] **Step 1: Cron dosyasını yaz**
+- [x] **Step 1: Cron dosyasını yaz**
 
 ```python
 # worker/app/cron/spotify_recently_played.py
@@ -1484,12 +1484,12 @@ o yüzden `crypto_key` parametresi boş string geçilse bile
 `token_cipher.decrypt_token` kendi `_get_key()`'ini kullanır; bu cron'da
 `crypto_key=""` geçmek güvenlidir, `token_cipher.py` fallback'i devreye girer).
 
-- [ ] **Step 2: Import doğrulaması**
+- [x] **Step 2: Import doğrulaması**
 
 Run: `cd worker && venv/Scripts/python.exe -c "import app.cron.spotify_recently_played; print('ok')"`
 Expected: `ok`
 
-- [ ] **Step 3: RAILWAY.md güncelle**
+- [x] **Step 3: RAILWAY.md güncelle**
 
 `worker/RAILWAY.md`'deki cron servis tablosuna yeni satır ekle (mevcut
 `export`/`enrichment` satırlarının yanına, aynı formatta):
@@ -1498,7 +1498,7 @@ Expected: `ok`
 | `spotify-recently-played-cron` | `python -m app.cron.spotify_recently_played` | Saatlik (`0 * * * *`) | Spotify yeni dinlemeleri `play_events`'e yazar, ISRC toplar |
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add worker/app/cron/spotify_recently_played.py worker/RAILWAY.md

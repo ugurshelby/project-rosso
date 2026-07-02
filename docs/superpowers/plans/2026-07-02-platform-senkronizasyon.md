@@ -1526,7 +1526,7 @@ riski taşıyor — yanlış diff kullanıcının playlist verisini bozabilir.
   `fetch_playlist_snapshot_id(access_token, playlist_id, http) -> str | None`.
   `fetch_playlist_items(access_token, playlist_id, http) -> list[dict]` (pagination dahil, `{spotify_id, isrc, title, artists, position, added_at}`).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_spotify_playlists.py
@@ -1587,12 +1587,12 @@ def test_fetch_playlist_items_pagination():
     assert result[99]["position"] == 99
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_playlists.py -v`
 Expected: FAIL — `ModuleNotFoundError: app.services.spotify_playlists`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # worker/app/services/spotify_playlists.py
@@ -1677,12 +1677,12 @@ def fetch_playlist_items(access_token: str, playlist_id: str, http: Any) -> list
     return results
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_spotify_playlists.py -v`
 Expected: PASS (3 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/services/spotify_playlists.py worker/tests/test_spotify_playlists.py
@@ -1707,7 +1707,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
   `spotify_token.get_valid_spotify_token`, `matching.repo.SupabaseTrackRepo`.
 - Produces: `run_one_playlist_refresh(client, http, crypto_key) -> dict`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```python
 # worker/tests/test_playlist_refresh_runner.py
@@ -1812,12 +1812,12 @@ def test_snapshot_id_changed_fetches_items_and_reinserts(monkeypatch):
     assert client.playlist_tracks_inserted[0]["position"] == 0
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_playlist_refresh_runner.py -v`
 Expected: FAIL — `ModuleNotFoundError: app.pipeline.playlist_refresh_runner`
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ```python
 # worker/app/pipeline/playlist_refresh_runner.py
@@ -1942,12 +1942,12 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
         return None
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_playlist_refresh_runner.py -v`
 Expected: PASS (2 test)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add worker/app/pipeline/playlist_refresh_runner.py worker/tests/test_playlist_refresh_runner.py
@@ -1967,7 +1967,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 **Interfaces:**
 - Consumes: `playlist_refresh_runner.run_one_playlist_refresh`.
 
-- [ ] **Step 1: Cron dosyasını yaz**
+- [x] **Step 1: Cron dosyasını yaz**
 
 ```python
 # worker/app/cron/playlist_refresh.py
@@ -2011,12 +2011,12 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-- [ ] **Step 2: Import doğrulaması**
+- [x] **Step 2: Import doğrulaması**
 
 Run: `cd worker && venv/Scripts/python.exe -c "import app.cron.playlist_refresh; print('ok')"`
 Expected: `ok`
 
-- [ ] **Step 3: RAILWAY.md güncelle + Commit**
+- [x] **Step 3: RAILWAY.md güncelle + Commit**
 
 `worker/RAILWAY.md` cron tablosuna ekle:
 ```markdown

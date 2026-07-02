@@ -25,11 +25,17 @@ def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
         resp.raise_for_status()
         data = resp.json()
         for item in data.get("items", []):
+            # Spotify API (2026 şeması) playlist.tracks yerine playlist.items
+            # kullanıyor — canlı doğrulandı, 2026-07-02. Eski şema (tracks)
+            # önce denenir (varsa), yoksa yeni şemaya (items) düşülür.
+            track_count = (item.get("tracks") or {}).get("total")
+            if track_count is None:
+                track_count = (item.get("items") or {}).get("total", 0)
             results.append({
                 "spotify_id": item.get("id"),
                 "name": item.get("name", ""),
                 "snapshot_id": item.get("snapshot_id"),
-                "track_count": (item.get("tracks") or {}).get("total", 0),
+                "track_count": track_count,
             })
         url = data.get("next")
         params = None

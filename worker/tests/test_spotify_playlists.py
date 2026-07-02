@@ -27,6 +27,33 @@ def test_fetch_user_playlists_single_page():
     assert result[0]["snapshot_id"] == "snap1"
 
 
+def test_fetch_user_playlists_reads_track_count_from_new_items_field():
+    """Spotify API (2026 şeması) artık playlist.tracks yerine playlist.items
+    kullanıyor — canlı doğrulandı, 2026-07-02. track_count buradan okunmalı."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{"id": "pl2", "name": "New Schema Playlist", "snapshot_id": "snap3",
+                           "items": {"href": "...", "total": 16}}],
+                "next": None,
+            })
+    result = fetch_user_playlists("tok", _Http())
+    assert result[0]["track_count"] == 16
+
+
+def test_fetch_user_playlists_prefers_old_tracks_field_if_present():
+    """Eski şema (tracks.total) hâlâ desteklenmeli — geriye dönük uyumluluk."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{"id": "pl3", "name": "Old Schema Playlist", "snapshot_id": "snap4",
+                           "tracks": {"total": 25}}],
+                "next": None,
+            })
+    result = fetch_user_playlists("tok", _Http())
+    assert result[0]["track_count"] == 25
+
+
 def test_fetch_playlist_snapshot_id_cheap_call():
     class _Http:
         def get(self, url, headers=None, params=None):

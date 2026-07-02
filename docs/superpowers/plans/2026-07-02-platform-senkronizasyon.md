@@ -3445,3 +3445,49 @@ içeriği bu plan yazılırken satır satır okunmadı).
 aynı imzayla kullanıldı (mevcut kod tabanından alındı, değiştirilmedi).
 `fetch_recently_played`, `fetch_user_playlists` vb. yeni fonksiyonlar kendi
 task'larında tanımlanıp sonraki task'larda aynı imzayla tüketildi.
+
+---
+
+## Canlı Test Turu — Task 1-16 Sonrası, 3 Gerçek Bug Bulundu (2026-07-02)
+
+Task 1-16 tamamlandıktan sonra Efendim'in isteğiyle Spotify tarafı (Faz
+2-4) gerçek Spotify API'sine ve gerçek üretim veritabanına karşı canlı
+test edildi (Cursor'un raporlarının doğru olduğu teyit edildikten sonra,
+mock/unit testlerin yakalayamadığı entegrasyon hataları arandı). Üçü de
+bulundu, TDD ile düzeltildi, tekrar canlı doğrulandı:
+
+1. **[KRİTİK] `token_cipher.py` decrypt formatı yanlıştı** (satır 3410'da
+   "Fable 5'in doğruladığı ama zaten doğru" listesinde yanlışlıkla
+   sayılmış — bu bir yanılgıydı). Python `decrypt_token()`, TS
+   `token-cipher.ts`'in ürettiği `iv:tag:data` (3 parça, ayrı base64)
+   formatını **tek bir base64 blob** sanıyordu. Decode başarısız oluyor,
+   `except Exception: return ciphertext` fallback'i devreye girip decrypt
+   hiç gerçekleşmeden şifreli veriyi olduğu gibi döndürüyordu. **Bu, Task
+   7-16'nın (recently-played, playlist tazeleme/CRUD, nightly_sync) HİÇBİRİNİN
+   gerçekte çalışamayacağı anlamına geliyordu** — hepsi bu fonksiyona
+   bağımlı. 261+ test hiçbiri yakalayamamıştı çünkü Python-Python
+   round-trip test ediyordu, TS formatına karşı hiç test yoktu. Düzeltme:
+   `worker/app/services/token_cipher.py`, commit `236a614`.
+2. **Spotify `/me/playlists` API şeması değişmiş:** `playlist.tracks`
+   yerine `playlist.items` (`{href, total}`) kullanıyor (2026 API
+   güncellemesi — spec'in "Feb 2026" notuyla uyumlu). `track_count` hep 0
+   dönüyordu (gerçek track verisi etkilenmedi). Düzeltme:
+   `worker/app/services/spotify_playlists.py`, commit `55af023`.
+3. **Spotify `DELETE /playlists/{id}/items` şema uyumsuzluğu:** Task 15
+   kodu deprecated endpoint şemasını (`{tracks: [{uri}]}`) kullanıyordu.
+   Güncel endpoint `{items: [{uri}]}` bekliyor (resmi Spotify
+   dokümantasyonu WebFetch ile 3 sayfa karşılaştırılarak doğrulandı).
+   Düzeltme: `src/app/api/playlists/[id]/tracks/route.ts`, commit `7fee7ff`.
+
+**Canlı doğrulama sonuçları:** 50 gerçek dinleme kaydı `play_events`'e
+yazıldı (recently-played); 102 playlist, 5632 track senkronlandı (playlist
+tazeleme); Efendim'in "Rosso Test" playlist'inde uçtan uca POST+DELETE
+denendi, temiz bırakıldı (playlist CRUD). Detaylı anlatım:
+`logs/2026-07-02.md` ("Canlı Test" başlıklı bölümler).
+
+**Ders — plana eklenen kalıcı kural:** Cross-language (TS↔Python) format
+varsayımları ve üçüncü taraf API şemaları mutlaka gerçek karşı tarafın
+çıktısıyla test edilmeli; Python-Python veya mock-mock round-trip testleri
+bu sınıf hataları yakalayamaz. Faz 6 ve sonrası (YT Music) için de aynı
+canlı doğrulama adımı uygulanmalı — kod+testler tamamlandıktan sonra,
+Railway'e devreye almadan önce.

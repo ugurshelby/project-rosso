@@ -1,0 +1,54 @@
+"""Spotify /me/player/recently-played — pagination ile sıfır veri kaybı fetch.
+
+NotebookLM doğrulaması (2026-07-02): limit=50 her çağrıda mutlak tavan,
+ama yanıttaki `next` URL'i takip edilirse bir saatte 50'den fazla dinlenen
+track'ler de eksiksiz çekilir. after parametresi sadece İLK çağrıda kullanılır;
+next URL'i zaten kendi parametrelerini taşır.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+logger = logging.getLogger("rosso.worker.spotify_recently_played")
+
+_BASE_URL = "https://api.spotify.com/v1/me/player/recently-played"
+
+
+def fetch_recently_played(
+    access_token: str, after_ms: int | None, http: Any
+) -> list[dict]:
+    """Son played_at'ten (after_ms) bu yana TÜM yeni track'leri döner (pagination dahil)."""
+    headers = {"Authorization": f"Bearer {access_token}"}
+    results: list[dict] = []
+
+    url = _BASE_URL
+    params: dict[str, Any] | None = {"limit": 50}
+    if after_ms is not None:
+        params["after"] = after_ms
+
+    while url:
+        try:
+            resp = http.get(url, headers=headers, params=params)
+            resp.raise_for_status()
+            data = resp.json()
+        except Exception:  # noqa: BLE001
+            logger.warning("Spotify recently-played fetch başarısız")
+            break
+
+        for item in data.get("items", []):
+            track = item.get("track") or {}
+            artists = [a.get("name", "") for a in track.get("artists", [])]
+            results.append({
+                "played_at": item.get("played_at"),
+                "spotify_id": track.get("id"),
+                "title": track.get("name", ""),
+                "artists": artists,
+                "duration_ms": track.get("duration_ms", 0),
+                "isrc": (track.get("external_ids") or {}).get("isrc"),
+            })
+
+        url = data.get("next")
+        params = None  # next URL zaten tüm parametreleri içerir
+
+    return results

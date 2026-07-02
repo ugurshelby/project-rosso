@@ -3,7 +3,7 @@
 > Mimari: spec `docs/superpowers/specs/2026-06-29-worker-yeniden-kurgu-design.md`
 > Worker artık sürekli ayakta durmaz; cron'lar iş yapıp çıkar. Durum DB'de.
 
-Dört ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
+Beş ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
 
 ## 1. Health servisi (web)
 - Start command: `uvicorn app.health:app --host 0.0.0.0 --port $PORT`
@@ -25,7 +25,13 @@ Dört ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
 - Start command: `python -m app.cron.spotify_recently_played`
 - Spotify yeni dinlemeleri `play_events`'e yazar, ISRC toplar.
 
-## Ortak env değişkenleri (dört serviste de)
+## 5. Playlist tazeleme cron
+- Cron schedule: `0 */12 * * *` (günde 2 kez)
+- Start command: `python -m app.cron.playlist_refresh`
+- Spotify playlist'lerini `snapshot_id` diff ile tazeler (değişmemişse item
+  fetch yapmaz); değiştiyse `playlist_tracks`'ı sil + sırayla yeniden ekler.
+
+## Ortak env değişkenleri (beş serviste de)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`

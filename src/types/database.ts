@@ -270,26 +270,32 @@ export type Database = {
       liked_songs_events: {
         Row: {
           event_type: string
+          external_id: string | null
           id: string
           import_job_id: string | null
           occurred_at: string
-          spotify_uri: string
+          platform: string
+          spotify_uri: string | null
           user_id: string
         }
         Insert: {
           event_type: string
+          external_id?: string | null
           id?: string
           import_job_id?: string | null
           occurred_at: string
-          spotify_uri: string
+          platform?: string
+          spotify_uri?: string | null
           user_id: string
         }
         Update: {
           event_type?: string
+          external_id?: string | null
           id?: string
           import_job_id?: string | null
           occurred_at?: string
-          spotify_uri?: string
+          platform?: string
+          spotify_uri?: string | null
           user_id?: string
         }
         Relationships: [

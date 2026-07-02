@@ -3,7 +3,7 @@
 > Mimari: spec `docs/superpowers/specs/2026-06-29-worker-yeniden-kurgu-design.md`
 > Worker artık sürekli ayakta durmaz; cron'lar iş yapıp çıkar. Durum DB'de.
 
-Altı ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
+Yedi ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
 
 ## 1. Health servisi (web)
 - Start command: `uvicorn app.health:app --host 0.0.0.0 --port $PORT`
@@ -38,7 +38,15 @@ Altı ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
   (Spotify/Apple Music/YT Music arası A→B kopyalama). Cooldown aktifse
   DB sorgusuna hiç gitmeden atlar.
 
-## Ortak env değişkenleri (altı serviste de)
+## 7. YT Music beğeni cron
+- Cron schedule: `0 3 * * *` (günde 1, 03:00)
+- Start command: `python -m app.cron.ytmusic_liked`
+- Resmi YouTube Data API v3 ile "Beğenilen Videolar" tazeler (sıfır ban
+  riski, 1 kota birimi/çağrı). `liked_songs_events` tablosuna
+  `platform='yt_music'` + `external_id` (video_id) ile yazar (migration
+  0022 ile platform-agnostik hale getirildi).
+
+## Ortak env değişkenleri (yedi serviste de)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`

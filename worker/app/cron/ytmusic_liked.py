@@ -1,0 +1,38 @@
+"""YT Music beğenilen video sync cron — günde 1, resmi API.
+Railway: python -m app.cron.ytmusic_liked."""
+from __future__ import annotations
+
+import logging
+import sys
+
+import httpx
+
+from app.cron._logging import setup_logging
+
+setup_logging()
+logger = logging.getLogger("rosso.worker.cron.ytmusic_liked")
+
+
+def main() -> int:
+    from app.db import get_client
+    from app.pipeline.ytmusic_liked_runner import run_one_ytmusic_liked_sync
+    from app.services import run_log
+
+    client = get_client()
+    try:
+        with httpx.Client(timeout=15) as http:
+            result = run_one_ytmusic_liked_sync(client, http)
+        logger.info(
+            '{"run":"ytmusic_liked","status":"%s","events":%d}',
+            result["outcome"], result.get("events_written", 0),
+        )
+        run_log.record_run(client, "ytmusic_liked", outcome=result["outcome"], stats=result)
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("YT Music liked sync başarısız")
+        run_log.record_run(client, "ytmusic_liked", outcome="error", error=str(exc)[:500])
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

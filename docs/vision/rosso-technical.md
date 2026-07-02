@@ -177,6 +177,48 @@
 | **YouTube Music** | `ytmusicapi` (Python worker), OAuth | Resmi YT Music API yok. YouTube Data API **10.000 unit/gün** kota. `prompt: 'consent'` zorunlu (refresh_token). |
 | **Apple Music** | MusicKit JS + JWT Developer Token | Append-only (silme API yok). JWT max 6 ay. Aktif abonelik şart. Kurulum ertelenebilir. |
 
+### Spotify canlı senkron sistemi (recently-played · playlist · nightly_sync — 2026-07-02)
+
+Rosso'nun "ZIP yükle → bir kerelik işle" modelinin ötesinde, Spotify'la
+sürekli canlı senkron katmanı (worker cron'ları + Next.js API route'ları).
+Plan: `docs/superpowers/plans/2026-07-02-platform-senkronizasyon.md`.
+**Kod tamam, testler PASS, ama hiçbiri henüz Railway'de cron olarak
+kurulmadı** (bilerek — tüm fazlar bitince hep birden devreye alınacak).
+
+- **Token şifreleme (`token_cipher.py` / `token-cipher.ts`):**
+  AES-256-GCM, format `iv_base64:tag_base64:data_base64` (3 parça, `:` ile
+  ayrılmış — TEK blob DEĞİL, bu yanlış varsayım canlı testte kritik bir
+  bug'a yol açmıştı, 2026-07-02'de düzeltildi). Her iki dil de aynı formatı
+  üretip okur, `TOKEN_ENCRYPTION_KEY` üç ortamda (yerel/Vercel/Railway)
+  tutarlı olmalı.
+- **Spotify recently-played sync** (`worker/app/services/spotify_recently_played.py`,
+  `worker/app/pipeline/recently_played_runner.py`): `/me/player/recently-played`
+  `next` URL pagination ile sıfır veri kaybı, `after` cursor'ı
+  `platform_connections.last_recently_played_sync_at`'te tutulur. Eşleşen
+  track'e ISRC eksikse doldurulur, eşleşmeyen yeni satır olarak eklenir.
+  401→bağlantı deaktive, 429→cooldown.
+- **Playlist tazeleme** (`worker/app/services/spotify_playlists.py`,
+  `worker/app/pipeline/playlist_refresh_runner.py`): `snapshot_id` ucuz
+  kontrolü (değişmemişse item fetch atlanır). **Spotify API 2026 şeması:**
+  playlist listesi yanıtında `tracks.total` DEĞİL `items.total` kullanılıyor
+  (canlı testte keşfedildi, eski şema geriye dönük desteklenir).
+  `playlist_tracks` tablosu `UNIQUE(playlist_id, position)` kısıtı yüzünden
+  upsert değil, delete-all + sıralı reinsert ile senkronlanır.
+- **Playlist CRUD** (`src/app/api/playlists/[id]/tracks/route.ts`): POST
+  (ekle) `{uris: [...]}`, DELETE (çıkar) **`{items: [{uri}]}`** (dikkat:
+  `{tracks: [{uri}]}` DEĞİL — bu, Spotify'ın deprecated endpoint şeması,
+  400 verir; canlı testte keşfedilip düzeltildi, 2026-07-02). Her ikisi de
+  yanıttaki yeni `snapshot_id`'yi `playlists` tablosuna yazar. Rate-limit:
+  dakikada 20 yazma (`checkRateLimit` gerçek imzası `(key, limit, windowMs,
+  now?)` — 3 zorunlu parametre, tek parametreli varsayım yanlıştır).
+- **nightly_sync** (`worker/app/jobs/nightly_sync.py`): `sync_rules`
+  tablosundaki kurallara göre platformlar arası playlist kopyalama.
+  Şu an `sync_rules` boş (0 kayıt) — özellik hiç kullanıcıya sunulmamış.
+- **Canlı doğrulama dersi:** cross-language (TS↔Python) format
+  varsayımları ve üçüncü taraf API şemaları gerçek karşı tarafla test
+  edilmeden "tamamlandı" sayılmamalı — mock/round-trip testler bu sınıf
+  hataları yakalayamaz. Detay: `logs/2026-07-02.md`.
+
 ### Genre DNA sistemi (çok kaynak · ağırlıklı · hiyerarşik — 2026-07-01)
 
 Genre artık düz liste değil, **ağırlıklı DNA**: iki katman.

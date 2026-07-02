@@ -2409,7 +2409,7 @@ dikkatli entegrasyon testi ve kademeli rollout gerektirir.
 - Consumes: `app.jobs.nightly_sync.run_nightly_sync` (Task 4'te düzeltilmiş hali),
   `app.services.cooldown` (yeni provider: `nightly_sync`).
 
-- [ ] **Step 1: Write the failing test (cooldown entegrasyonu)**
+- [x] **Step 1: Write the failing test (cooldown entegrasyonu)**
 
 `worker/tests/test_nightly_sync.py` sonuna ekle:
 
@@ -2431,14 +2431,14 @@ async def test_run_nightly_sync_checks_cooldown_first(monkeypatch):
     assert result == {"outcome": "blocked"}
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_nightly_sync.py::test_run_nightly_sync_checks_cooldown_first -v`
 Expected: FAIL — `AttributeError: module 'app.jobs.nightly_sync' has no attribute 'cooldown'`
 (cooldown entegrasyonu henüz yok) veya `result` `None` döner (fonksiyon
 şu an bir şey return etmiyor).
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `worker/app/jobs/nightly_sync.py`'ye import ekle (dosya başına):
 
@@ -2469,12 +2469,12 @@ sonra) dönüş değeri ekle:
     return {"outcome": "success"}
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `cd worker && venv/Scripts/python.exe -m pytest tests/test_nightly_sync.py -v`
 Expected: PASS (tüm testler)
 
-- [ ] **Step 5: Cron dosyasını yaz**
+- [x] **Step 5: Cron dosyasını yaz**
 
 ```python
 # worker/app/cron/nightly_sync_cron.py
@@ -2513,12 +2513,12 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-- [ ] **Step 6: Import doğrulaması**
+- [x] **Step 6: Import doğrulaması**
 
 Run: `cd worker && venv/Scripts/python.exe -c "import app.cron.nightly_sync_cron; print('ok')"`
 Expected: `ok`
 
-- [ ] **Step 7: RAILWAY.md güncelle + Commit**
+- [x] **Step 7: RAILWAY.md güncelle + Commit**
 
 ```markdown
 | `nightly-sync-cron` | `python -m app.cron.nightly_sync_cron` | Günde 1 (`0 2 * * *`) | sync_rules'daki platformlar-arası playlist senkron kurallarını işler |

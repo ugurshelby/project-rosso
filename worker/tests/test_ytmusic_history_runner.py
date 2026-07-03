@@ -100,7 +100,34 @@ def test_encrypted_tokens_are_decrypted_before_worker_call(monkeypatch):
     )
     runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
 
-    assert seen_tokens == [{"access_token": "real-access-token", "refresh_token": "real-refresh-token"}]
+    assert seen_tokens[0]["access_token"] == "real-access-token"
+    assert seen_tokens[0]["refresh_token"] == "real-refresh-token"
+
+
+def test_expires_in_computed_from_token_expires(monkeypatch):
+    """platform_connections.token_expires (mutlak zaman) worker'a gonderilmeden
+    once 'simdiden kac saniye kaldi' (expires_in) hesabina cevrilmeli — ytmusicapi
+    bu alan olmadan (0 varsayarak) her cagrida gereksiz refresh dener."""
+    from datetime import datetime, timedelta, timezone
+
+    monkeypatch.setattr(runner, "throttle_sleep", lambda: None)
+    seen_tokens = []
+    def fake_fetch(url, oauth_token, h):
+        seen_tokens.append(oauth_token)
+        return []
+    monkeypatch.setattr(runner, "fetch_history_via_worker", fake_fetch)
+
+    future = (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()
+    client = _WriteClient(
+        connections=[{
+            "user_id": "u1", "access_token": "tok", "refresh_token": "ref",
+            "token_expires": future,
+        }],
+        existing_tracks=[],
+    )
+    runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
+
+    assert seen_tokens[0]["expires_in"] > 0
 
 
 def test_unmatched_track_is_skipped(monkeypatch):

@@ -50,6 +50,37 @@ class TestSelectBestResult:
         assert best["videoType"] == "OMV"
 
 
+class TestGetYtMusicOAuthSetup:
+    """_get_ytmusic — OAuth custom client kurulumu (canlı keşif, 2026-07-03):
+    ytmusicapi 1.12, sadece access/refresh_token verildiginde
+    "oauth_credentials not provided" ile patliyor — client_id/secret ve
+    scope/token_type/expires_in alanlari da auth dict'ine eklenmeli."""
+
+    def test_passes_oauth_credentials_and_completes_token_fields(self) -> None:
+        from app.services import ytmusic as ytmusic_module
+
+        fake_settings = MagicMock(youtube_client_id="cid", youtube_client_secret="csecret")
+        fake_yt_music_cls = MagicMock()
+
+        with patch("app.services.ytmusic.get_settings", return_value=fake_settings), \
+             patch("app.services.ytmusic.YTMusic", fake_yt_music_cls, create=True), \
+             patch("app.services.ytmusic.OAuthCredentials") as fake_creds_cls:
+            ytmusic_module._get_ytmusic({
+                "access_token": "acc",
+                "refresh_token": "ref",
+            })
+
+        fake_creds_cls.assert_called_once_with(client_id="cid", client_secret="csecret")
+        _, kwargs = fake_yt_music_cls.call_args
+        assert kwargs["oauth_credentials"] is fake_creds_cls.return_value
+        auth_dict = kwargs["auth"]
+        assert auth_dict["access_token"] == "acc"
+        assert auth_dict["refresh_token"] == "ref"
+        assert auth_dict["scope"] == "https://www.googleapis.com/auth/youtube.readonly"
+        assert auth_dict["token_type"] == "Bearer"
+        assert "expires_in" in auth_dict
+
+
 class TestYtMusicGracefulDegradation:
     """Worker/YT down olduğunda graceful davranış."""
 

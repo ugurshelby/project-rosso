@@ -14,6 +14,11 @@
   grid-row: 1 / 3;
 }
 
+/* Platform bağlantıları — tam genişlik */
+.bentoCardFull {
+  grid-column: 1 / -1;
+}
+
 /* Hesap ve Gizlilik kartları sağ kolonda üst üste */
 
 /* Link kartlar (Otomasyon, Veri) alt satır, 1'er kolon */
@@ -254,5 +259,20 @@
   }
   .bentoCardLink:nth-child(5) {
     grid-column: 1 / -1;
+  }
+  .bentoCardFull {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bentoCard,
+  .bentoCardLink,
+  .bentoArrow,
+  .actionItem {
+    transition: none;
+  }
+  .bentoCardLink:hover {
+    transform: none;
   }
 }

@@ -277,11 +277,110 @@ cache) → `genre_data`+`genres`+`genre_source` yaz. Her şey boşsa
 2. Title + artist fuzzy (`pg_trgm`, ±3 sn süre toleransı)
 3. Unmatched → `track_id = null`
 
-### Görsel / metadata kuralları
+### Platform görsel sistemi (track/artist/album kapak — 2026-07-03 canlı doğrulandı)
 
-`docs/research/platform-images-research.md`:
-- Cover art URL'leri platform API'den; **kalıcı DB depolama yasak** (geçici cache).
-- Görseller kırpılamaz, overlay eklenemez; kaynak atıf + deep link zorunlu.
+**Sözleşme kısıtı (Spotify/Apple Music Developer Policy):** görseller kalıcı
+DB/sunucuya indirilemez, kırpılamaz/bulanıklaştırılamaz/overlay eklenemez,
+platform atfı (logo) + orijinal platforma deep link zorunlu. Spotify köşe
+yuvarlama: ≤64px → 4px, >64px → 8px. **Mimari karar: doğrudan platform
+URL'i, CDN proxy/indirme yok, DB'ye görsel URL kolonu eklenmez.**
+
+**Spotify — gerçek API davranışı (client credentials ile canlı test edildi,
+DB'deki gerçek `spotify_id`'lerle):**
+- `GET /tracks/{id}` yanıtındaki `album.images[]` **3 boyut** verir: 640×640,
+  300×300, 64×64 — `i.scdn.co` CDN, kimlik doğrulama gerektirmez (`<img src>`
+  client-side'da token'sız çalışır, `curl -I` ile 200 OK doğrulandı).
+- **Sanatçı görseli AYRI ÇAĞRI gerektirir** — track/albüm yanıtındaki
+  `artists[]` sadece `id`/`name` içerir, `images` yok. `GET /artists/{id}`
+  şart. Sanatçı görseli **farklı boyut seti** döner: 640×640, **320×320**,
+  **160×160** (albümden farklı — 300/64 değil, bu ayrım eski spec'te yoktu).
+- **Albüm görseli için ayrıca `/albums/{id}` çağırmaya gerek yok** —
+  `track.album.images` zaten `GET /albums/{id}` ile birebir aynı veriyi
+  içeriyor (canlı doğrulandı). Gereksiz ekstra çağrıdan kaçının.
+- **Batch `/tracks?ids=...` hâlâ 403** (Dev Mode kısıtı, bkz.
+  [[spotify-dev-mode-batch-tracks-403]] hafızası) — N track için N ayrı
+  `/tracks/{id}` çağrısı şart.
+- **Albüm/sanatçı görsel URL'leri stabildir** (aynı track iki kez çekildi,
+  URL değişmedi) — sadece **playlist görselleri** ~24 saatte expire olur
+  (Spotify dokümantasyonu; bu proje henüz playlist kapak görseli
+  göstermiyor, dolayısıyla expire riski şu an devrede değil).
+
+**Performans ölçümü (anlık çekim mi, DB'de sakla mı sorusuna kanıt):**
+- Tekil sıralı istek: **~300ms/track** — 20-30 track'lik bir liste sıralı
+  çekilirse 6-9 saniye, kabul edilemez.
+- **Paralel istek (server-side, 10-15 eşzamanlı worker): 30 track ~1.8
+  saniyede, 0 hata/429.** Next.js route handler veya server component'ten
+  `Promise.all` ile toplu çekim pratik ve hızlı.
+- **Sonuç: anlık çekim DB saklamadan daha mantıklı** — sözleşme zaten
+  kalıcı saklamayı yasakladığı için bu zaten tek seçenekti, ama performans
+  da bunu destekliyor. Client-side'dan tek tek fetch YAPILMAMALI (rate-limit
+  riski + yavaş); server-side toplu paralel çekim + `sessionStorage` 1h
+  cache (spec'teki öneri) doğru yaklaşım.
+
+**Next.js entegrasyonu — whitelist yalnızca `<Image>` için şart:**
+CSP zaten `img-src 'self' data: blob: https:` (genel `https:` izinli) —
+yani düz `<img src>` (mevcut `top-list.tsx` böyle kullanıyor) **hiçbir
+whitelist olmadan** platform CDN'lerinden görsel gösterebilir. `next.config.ts`'de
+**`images.remotePatterns` şu an tanımsız** — Next.js `<Image>` bileşenine
+geçilecekse (spec'in `CoverArt` bileşeni önerisi) bu whitelist zorunlu hale
+gelir: `i.scdn.co`, `mosaic.scdn.co` (Spotify), `is[1-4]-ssl.mzstatic.com`
+(Apple Music), `i.ytimg.com`, `lh3.googleusercontent.com` (YouTube).
+
+**DB durumu (2026-07-03 doğrulandı):** `tracks` tablosunda görsel URL kolonu
+YOK (bilinçli — sözleşme uyumu), `artists` tablosunda da `spotify_id` bile
+yok (genre DNA sistemi Deezer/Last.fm tabanlı, Spotify'dan bağımsız).
+`album_image_url` alanı `top-list.tsx`/`listenings-content.tsx`'te tip
+olarak tanımlı ama **hiçbir sorgu fonksiyonu şu an doldurmuyor** — placeholder
+hep gösteriliyor. Bu, spec'in "Faz 6: CoverArt bileşeni + track listesinde
+`album.images[2]` kullanımına geç" maddesinin henüz uygulanmadığının kanıtı.
+
+**Uygulama önceliği (değişmedi, spec'teki sıra geçerli):**
+1. `next.config.ts` whitelist (yalnızca `<Image>` kullanılacaksa)
+2. `CoverArt` ortak bileşeni — server-side toplu paralel görsel çekimi
+   (`Promise.all`, tek tek client-side fetch değil) + `sessionStorage` 1h
+   cache ile besle
+3. Track listelerinde placeholder yerine gerçek `album.images[2]` (64px)
+   kullanımına geç
+4. Sanatçı sayfalarında ayrı `/artists/{id}` çağrısı gerektiğini unutma
+   (track/albüm yanıtı yetmez)
+
+### Boyut eşleştirme kararı (Efendim onayı — 2026-07-03)
+
+Track/albüm 3 boyut döner (640/300/64), sanatçı farklı 3 boyut döner
+(640/320/160) — UI'daki mevcut placeholder boyutlarına şöyle eşlenir:
+
+| UI yeri | Placeholder boyutu | Track/Albüm seçimi | Sanatçı seçimi |
+|---|---|---|---|
+| Liste satırı (top-list, recap) | küçük (~40-64px) | `images[2]` (64×64) | `images[2]` (160×160, en yakın) |
+| Kart / orta önizleme | orta (~120-160px) | `images[1]` (300×300) | `images[1]` (320×320) |
+| Hero / detay sayfası | büyük (~300px+) | `images[0]` (640×640) | `images[0]` (640×640) |
+
+Sanatçının en küçük seçeneği (160px) track'inkinden (64px) daha büyük —
+liste satırında sanatçı görseli kullanılacaksa 160px'i olduğu gibi küçük
+render etmek (`width/height` CSS ile küçültme) yeterli, ekstra küçük boyut
+Spotify'da yok.
+
+### Eşzamanlı istek sayısı ve strateji (Efendim kararı — 2026-07-03)
+
+**Bir sayfada aynı anda gösterilen track/artist/album görseli sayısı
+pratikte küçüktür** (bir liste/recap/playlist sayfası tipik olarak
+10-50 satır) — canlı test edilen "30 track paralel ~1.8s" senaryosu zaten
+gerçekçi üst sınırı temsil ediyor. Bu ölçekte:
+
+- **Track başına ayrı istek güvenle kullanılabilir** — batch endpoint zaten
+  Dev Mode'da 403 verdiği için tek seçenek bu, ve performans testi bunun
+  yeterince hızlı olduğunu kanıtladı.
+- **Sunucu tarafında (`Promise.all`) paralel çekim zorunlu** — sayfa
+  render edilmeden önce tüm görsel URL'leri toplanıp tek seferde hazırlanır,
+  UI'da "bazı görseller geç geliyor" tutarsızlığı olmaz.
+- **Skeleton/yükleme animasyonu korunur** — sayfa verisi (track/artist
+  isimleri + görsel URL'leri) hazır olana kadar mevcut skeleton bileşeni
+  gösterilmeye devam eder; görseller teker teker "pop-in" yapmaz, sayfa tek
+  seferde tam veriyle render olur.
+- **Albüm görseli için `track.album.images` yeterli** — ayrı `/albums/{id}`
+  çağrısı yapılmaz (yukarıda doğrulandı). **Sanatçı görseli göstermek
+  gerektiğinde** ayrı `/artists/{id}` çağrısı bu paralel `Promise.all`
+  grubuna dahil edilir (aynı istek dalgasında, ek bir round-trip beklemeden).
 
 ---
 

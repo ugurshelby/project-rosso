@@ -48,6 +48,29 @@ def test_related_cross_genre_muaf():
     assert are_related("film müzikleri", "death metal") is True
 
 
+# ─────────────────────────────────────────────────────────────────────
+# Normalizer açıkları (Fable 5 kalibrasyon, 2026-07-03)
+# ─────────────────────────────────────────────────────────────────────
+def test_hiphop_tiresiz_alias():
+    """`hiphop` (tiresiz) → hip-hop. Ati242 gibi sanatçıların `hiphop:100`
+    sinyali boşa düşüyordu (canlı doğrulandı)."""
+    assert canonical_for("hiphop") == "hip-hop"
+
+
+def test_electropop_ailesi_elektronik_akraba():
+    """electropop/synthpop/synthwave/hardstyle elektronik ailesiyle akraba
+    sayılmalı — Otnicka/Essenger temiz sanatçıları yanlış %0 tutarlılık
+    alıyordu (canlı doğrulandı)."""
+    # synthpop ham etiketi electropop kanoniğine çözülür (alias)
+    assert canonical_for("synthpop") == "electropop"
+    assert canonical_for("synthwave") == "synthwave"
+    assert canonical_for("hardstyle") == "hardstyle"
+    # kanonik türler elektronik ailesiyle akraba
+    assert are_related("electropop", "elektronik") is True
+    assert are_related("synthwave", "elektronik") is True
+    assert are_related("hardstyle", "elektronik") is True
+
+
 def test_related_alakasiz_cift_false():
     # manifest bug'ı: pop vs death metal akraba DEĞİL
     assert are_related("pop", "death metal") is False

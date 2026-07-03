@@ -8,6 +8,7 @@ const StartMigrationSchema = z.object({
   playlistName: z.string().min(1).max(255),
   source: z.enum(['spotify', 'apple_music', 'yt_music']),
   target: z.enum(['spotify', 'apple_music', 'yt_music']),
+  autoSync: z.boolean().optional().default(false),
 })
 
 export async function POST(req: Request) {
@@ -25,14 +26,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid request', details: parsed.error.flatten() }, { status: 422 })
   }
 
-  const { playlistId, playlistName, source, target } = parsed.data
+  const { playlistId, playlistName, source, target, autoSync } = parsed.data
 
   if (source === target) {
     return NextResponse.json({ error: 'Source and target must be different' }, { status: 422 })
   }
 
   try {
-    const result = await migratePlaylist(user.id, playlistId, source, target, playlistName)
+    const result = await migratePlaylist(user.id, playlistId, source, target, playlistName, { autoSync })
     return NextResponse.json(result, { status: 201 })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Migration failed'

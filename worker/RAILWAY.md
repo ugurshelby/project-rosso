@@ -63,6 +63,16 @@ Sekiz ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
   token'ları çözebilmesi için (recently-played cron'u ile eklendi, TS
   tarafıyla aynı değer).
 
+### Sadece Health, YT Music Beğeni ve YT Music History servislerinde
+- `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` — hem `ytmusicapi`'nin
+  OAuth custom client kurulumu (Health, `/yt/*` endpoint'leri) hem de
+  `get_valid_youtube_token()`'ın (YT Music Beğeni cron'u) Google token
+  refresh çağrısı için zorunlu (2026-07-03 canlı keşif: eksikliği hem
+  401 hem "oauth_credentials not provided" hatasına yol açtı).
+- `WORKER_URL` — YT Music History ve Nightly Sync cron'larının Health
+  servisinin gerçek public domain'ine (`.../yt/history` vb.) HTTP
+  atabilmesi için (`https://` önekli, sonda `/` olmadan).
+
 ### Sadece health servisinde
 - `INTERNAL_API_TOKEN` (varsa korumalı endpoint'ler için)
 

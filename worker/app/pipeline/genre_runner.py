@@ -270,9 +270,42 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
     for provider, retry_after in rate_limited.items():
         cooldown.set_cooldown(client, provider, retry_after or 60.0, reason="genre_429")
 
+    # ── Otomatik geri kontrol (BÖLÜM 3): bu turda profili DOLU çıkan
+    #    sanatçıların lookup_failed track'lerinin işaretini temizle → sonraki
+    #    turda FAZ B onları normal akışla doldurur. Ayrı backfill cron'u gerekmez. ──
+    _recheck_resolved_artists(client, artist_profiles)
+
     _clear_genre_pending_if_done(client)
 
     return {"outcome": "success", "processed": len(tracks), "updated": updated}
+
+
+def _recheck_resolved_artists(client: Any, artist_profiles: dict[str, dict]) -> int:
+    """Otomatik geri kontrol: bu turda profili DOLU çıkan sanatçıların
+    lookup_failed track'lerinin işaretini temizle (BÖLÜM 3, 2026-07-03).
+
+    Yalnızca bu cron turunda inşa edilen ve slots'u DOLU olan sanatçılar için
+    çalışır (muhafazakar kapsam → sonsuz döngü riski yok: profili boş kalan
+    sanatçının track'lerine dokunulmaz, çözülmüş sanatçı bir daha "yeni" olmaz).
+
+    Döner: işareti temizlenen sanatçı sayısı (track sayısı değil — tek UPDATE/sanatçı).
+    """
+    cleared = 0
+    for artist, profile in artist_profiles.items():
+        if not (profile.get("slots") or []):
+            continue  # profil boş → dokunma (döngü koruması)
+        try:
+            (
+                client.table("tracks")
+                .update({"genre_lookup_failed_at": None, "genre_source": None})
+                .contains("artists", [artist])
+                .not_.is_("genre_lookup_failed_at", "null")
+                .execute()
+            )
+            cleared += 1
+        except Exception:  # noqa: BLE001
+            logger.warning("Geri kontrol temizleme başarısız: %s", artist)
+    return cleared
 
 
 def _clear_genre_pending_if_done(client: Any) -> None:

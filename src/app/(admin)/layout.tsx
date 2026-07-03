@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: '/admin/users', label: 'Kullanıcılar' },
   { href: '/admin/jobs', label: 'Jobs' },
   { href: '/admin/system', label: 'Sistem' },
+  { href: '/admin/platform-sync', label: 'Platform Senkron' },
 ]
 
 export default async function AdminLayout({

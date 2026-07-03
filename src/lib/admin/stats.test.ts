@@ -24,6 +24,8 @@ function makeFakeClient({
     { run_type: 'enrichment', outcome: 'success', created_at: '2026-06-30T12:05:00Z' },
   ],
   cooldowns = [] as Array<{ provider: string; blocked_until: string; reason: string }>,
+  syncRulesRows = [] as Array<{ enabled: boolean }>,
+  platformConnectionsRows = [] as Array<{ platform: string; is_active: boolean }>,
 } = {}) {
   // Her tablo için özelleşmiş sorgular
   const trackCountQuery = makeQuery({ count: 100, data: null, error: null })
@@ -31,6 +33,8 @@ function makeFakeClient({
   const runsQuery = makeQuery({ data: runs, error: null })
   const cooldownsQuery = makeQuery({ data: cooldowns, error: null })
   const playEventsQuery = makeQuery({ count: 5000, data: null, error: null })
+  const syncRulesQuery = makeQuery({ data: syncRulesRows, error: null })
+  const platformConnectionsQuery = makeQuery({ data: platformConnectionsRows, error: null })
 
   return {
     from: (table: string) => {
@@ -39,6 +43,8 @@ function makeFakeClient({
       if (table === 'api_cooldowns') return { select: () => cooldownsQuery }
       if (table === 'play_events') return { select: () => playEventsQuery }
       if (table === 'tracks') return { select: () => trackCountQuery }
+      if (table === 'sync_rules') return { select: () => syncRulesQuery }
+      if (table === 'platform_connections') return { select: () => platformConnectionsQuery }
       return { select: () => makeQuery({ data: [], error: null }) }
     },
     auth: {
@@ -88,5 +94,36 @@ describe('getAdminStats', () => {
     expect(stats.lastExportRun?.outcome).toBe('success')
     expect(stats.lastEnrichmentRun).not.toBeNull()
     expect(stats.lastEnrichmentRun?.outcome).toBe('success')
+  })
+
+  it('platform senkron cron durumlarını (son çalışma) döner', async () => {
+    const runs = [
+      { run_type: 'spotify_recently_played', outcome: 'success', created_at: '2026-07-03T08:00:00Z' },
+      { run_type: 'playlist_refresh', outcome: 'success', created_at: '2026-07-03T07:00:00Z' },
+      { run_type: 'nightly_sync', outcome: 'blocked', created_at: '2026-07-03T02:00:00Z' },
+      { run_type: 'ytmusic_liked', outcome: 'error', created_at: '2026-07-03T03:00:00Z' },
+      { run_type: 'ytmusic_history', outcome: 'success', created_at: '2026-07-03T04:00:00Z' },
+    ]
+    const stats = await getAdminStats(makeFakeClient({ runs }) as never)
+    expect(stats.platformSyncRuns.spotifyRecentlyPlayed?.outcome).toBe('success')
+    expect(stats.platformSyncRuns.playlistRefresh?.outcome).toBe('success')
+    expect(stats.platformSyncRuns.nightlySync?.outcome).toBe('blocked')
+    expect(stats.platformSyncRuns.ytmusicLiked?.outcome).toBe('error')
+    expect(stats.platformSyncRuns.ytmusicHistory?.outcome).toBe('success')
+  })
+
+  it('platform senkron cron\'u hiç çalışmamışsa null döner', async () => {
+    const stats = await getAdminStats(makeFakeClient({ runs: [] }) as never)
+    expect(stats.platformSyncRuns.spotifyRecentlyPlayed).toBeNull()
+  })
+
+  it('sync_rules sayımlarını döner', async () => {
+    const stats = await getAdminStats(makeFakeClient() as never)
+    expect(stats.syncRules).toEqual({ total: 0, enabled: 0 })
+  })
+
+  it('platform_connections durumlarını platform bazında döner', async () => {
+    const stats = await getAdminStats(makeFakeClient() as never)
+    expect(Array.isArray(stats.platformConnections)).toBe(true)
   })
 })

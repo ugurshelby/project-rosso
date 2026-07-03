@@ -39,6 +39,10 @@
 
 ## MODÜL 1 — MÜZİK ZEVKİ MODELİ
 
+> **Opt-in sahiplenme (2026-07, İlke 2):** Zevk vektörü ve identity varsayılan olarak tam
+> otomatik hesaplanır (sürtünme sıfır). Katman 2: kullanıcı taste profilini isteğe bağlı
+> onaylayabilir, top-5'ten sabitleyebilir/gizleyebilir (`hidden_set`) — zorunlu adım değil.
+
 ### 1.1 Veri hijyeni & kaynaklar
 - Zevk vektörüne **yalnızca `content_type = music`** girer (podcast/audiobook hariç).
 - Kaynaklar: Spotify ZIP export + YouTube Music API (`ytmusicapi`) + Apple Music API.
@@ -129,6 +133,11 @@ decay          = 0.5 ^ (ay / 3)                 (half-life 3 ay — ayarlanabili
 > çalışır (sadece streaming history bazlı skalerler kullanılır).
 
 ### 1.8 Identity kelimeleri (burç etkisi)
+
+> **Estetik kimlik ilkesi (2026-07, İlke 1):** "Gece Melankolisti" gibi persona kelimeleri
+> şiirsel, sahiplenilebilir kimlik olarak kalır (recap §4 ile paylaşımlı). Klinik/negatif
+> duygu ölçümü (mood yüzdesi, Sad %X vb.) profilde veya eşleşme kırılımında gösterilmez.
+
 - **Deterministik kural tablosu** (entropi, mainstream-ness, baskın tür, dönem
   eğilimi). Örn: yüksek entropi → "Eklektik Gezgin", düşük mainstream → "Yeraltı
   Avcısı". Son cila (akıcı cümle) opsiyonel LLM; **sınıflandırma deterministik.**
@@ -196,6 +205,10 @@ IDF  →  KULLANICI-BAZLI Document Frequency:
 
 ## MODÜL 2 — EŞLEŞME & ÖNERİ
 
+> **Opt-in sahiplenme (2026-07, İlke 2):** Eşleşme skoru ve sıralama varsayılan otomatiktir.
+> Kullanıcı isterse profil öğelerini düzenleyerek skora dolaylı etki eder; ayrı zorunlu
+> onay kapısı yok.
+
 ### 2.1 Skor gösterimi
 - Sıralama **içeride raw skor** ile yapılır.
 - Kullanıcıya **percentile tabanlı** "uyum skoru %" gösterilir (percentile olduğu
@@ -218,6 +231,9 @@ IDF  →  KULLANICI-BAZLI Document Frequency:
 
 ### 2.3 Öneri sayfası (suggestions) — v1
 - **benzerlik (M1 skoru) + çeşitlilik enjeksiyonu + tazelik/aktiflik boost.**
+- **Duygusal homojenlik limiti (2026-07):** Aynı mood signature kümesinden suggestions
+  listesinde en fazla N aday (N TBD) — co-rumination riskini azaltır. Matching sayfasında
+  uygulanmaz; orada sıralama saf uyum skoru ile kalır (bkz. Araştırma Bulguları social-çelişki-3).
 - Eşleşmede **reddedilenler** burada yaşar (ikinci şans havuzu).
 - **Anti-tekrar:** takip ettiğin / comment attığın / blokladığın çıkmaz.
 - **Collaborative / sosyal ağ sinyali → v2** (cold-start'ta zaten zayıf çalışır).
@@ -349,6 +365,9 @@ gör(X, Y) = (X.tercih ⊇ Y.cinsiyet)  VE  (Y.tercih ⊇ X.cinsiyet)
 
 ## EK A — PROFİL KARTI (HERO) & FOTOĞRAFLAR
 
+> **Persona sunumu (2026-07, İlke 1):** Ön yüzde identity kelimeleri estetik persona olarak
+> gösterilir; klinik skor veya negatif duygu yüzdesi yer almaz.
+
 - **İki yüzlü, flip edilen kart.** Profil fotoğrafı **her iki yüzde de aynı
   konum/boyutta sabit**.
 - **Ön yüz (müzik kimliği):** identity kelimeleri (burç gibi) · top-5 artist/şarkı
@@ -440,3 +459,114 @@ gör(X, Y) = (X.tercih ⊇ Y.cinsiyet)  VE  (Y.tercih ⊇ X.cinsiyet)
     kapandı, neden? (**Tastebuds.fm** özellikle.) Konumlandırma farkımız ne olmalı?
 25. **`ytmusicapi` resmi-değil riski:** ToS / kararlılık / ban riski; izole servis
     çökerse ana sistem ayakta kalır (fail-safe — project rules), ama kullanıcıya ne denir?
+
+---
+
+## Araştırma Bulguları (Kanıta Dayalı, 2026-07)
+
+> Kaynaklar:
+> - [`docs/research/Product Design Research Report_ Evidence-Based Framework for Rosso.md`](../research/Product%20Design%20Research%20Report_%20Evidence-Based%20Framework%20for%20Rosso.md)
+> - [`docs/research/The Impact of Social and Technological Habits on Mental Health and Cognitive Function.md`](../research/The%20Impact%20of%20Social%20and%20Technological%20Habits%20on%20Mental%20Health%20and%20Cognitive%20Function.md)
+>
+> Bu bölüm yalnızca Rosso **Social Platform** modülüne (Modül 1–4, profil kartı, eşleşme,
+> mesajlaşma) uygulanabilir çıkarımları içerir.
+
+### Mevcut sosyal mimariyi doğrulayan bulgular
+
+1. **Feed yok — grup ruminasyon vektörü azaltılmış**
+   - **Kaynak:** Product Design Report §6 Anti-patterns — *"Unfiltered Group Ruminations"*; §4 Feature Mapping "Social Listening/Chat" = *High Risk* (group rumination, emotional contagion).
+   - **Modül:** Social (vizyon §0 — *"Feed/gönderi yok (v1)"*).
+   - **Çıkarım:** Grup sohbeti / toplu dinleme yüzeyi olmaması, raporun en yüksek riskli sosyal senaryosunu v1 kapsamından çıkarır.
+   - **Mevcut docs ile ilişki:** **Uyumlu**; korunmalı.
+
+2. **Günlük 5 eşleşme sınırı — Paradox of Choice kalkanı**
+   - **Kaynak:** Product Design Report §2 "Paradox of Choice"; Mental Health Report §2 — seçenek seli tüketici felci ve doyum düşüşü.
+   - **Modül:** Social (Modül 2.2 — günlük 5'li kova, anlık yenileme yok).
+   - **Çıkarım:** Sınırlı, günlük batch ile sunulan aday seti, raporun aşırı seçenek yükünü azaltma ilkesiyle örtüşür.
+   - **Mevcut docs ile ilişki:** **Uyumlu**.
+
+3. **Günlük batch, anlık yenileme yok — insecurity work azaltma**
+   - **Kaynak:** Product Design Report §4 "Automated Notifications" — sürekli ping *insecurity work* yaratır; Mental Health Report §2 "Culture of Distraction".
+   - **Modül:** Social (§2.2–§2.3 günlük batch; §2.5 filtre sırası).
+   - **Çıkarım:** Eşleşme/suggestion yenilemesinin anlık olmaması, raporun sürekli check-in uyarısıyla uyumludur.
+   - **Mevcut docs ile ilişki:** **Uyumlu**.
+
+4. **Block/report + moderasyon kuyruğu — kimlik tehdidi azaltma**
+   - **Kaynak:** Product Design Report §7 Ethical Considerations — *"identity threats"* ve *"emotional amplification"* azaltma yükümlülüğü; §6 *"Unfiltered Group Ruminations"* kaçınılmalı.
+   - **Modül:** Social (Modül 3.4, Modül 4.7).
+   - **Çıkarım:** Sessiz block, report kuyruğu ve görsel moderasyon, savunmasız kullanıcıları korumak için raporun etik çerçevesinin operasyonel karşılığıdır.
+   - **Mevcut docs ile ilişki:** **Uyumlu**; rapor ek olarak *cognitive reframing* katmanı önerir (aşağıda).
+
+### Sosyal ürüne yönelik somut tasarım çıkarımları
+
+5. **1:1 mesaj ve comment — düşük riskli ama sıfır değil: co-rumination**
+   - **Kaynak:** Product Design Report §2 "Group Rumination (Co-rumination)" (Garrido et al., 2017, §9); §4 Social Listening/Chat — tartışmayı *"I-focused/Past-focused"* düşüncelerden *active emotional processing*'e yönlendirme. Mental Health Report §1 — *"Engagement in Group Rumination"* ve online chat/blog üzerinden müzik tartışması depresif eğilimlerle ilişkili.
+   - **Modül:** Social (Modül 3 — comment/intro, mesajlaşma).
+   - **Çıkarım:** v1'de grup sohbeti olmasa da, müzik zevki üzerinden açılan 1:1 comment/sohbet ortamı *co-rumination* için kanal olabilir. Mesaj/comment akışında pasif negatif paylaşımı *cognitive reframing* prompt'larıyla (gelecek odaklı, çözüm odaklı yönlendirme) desteklemek raporun önerdiği *"therapeutic facilitation"* modeline yaklaşır (Product Design §5 Social Systems).
+   - **Mevcut docs ile ilişki:** Modül 3 akışı tanımlı; **reframing prompt'ları yok** — ekleme fırsatı, çelişki değil.
+
+6. **Duygusal bulaş (emotional contagion) — eşleşme kartı ve profil görüntüleme**
+   - **Kaynak:** Mental Health Report §1 "Mechanism of Emotional Contagion" — bilinçsiz *motor mimicry*; Product Design Report §2 "Social Facilitation and Motor Mimicry" — grup ortamında uyarılma artışı, depresif kullanıcılar için *identity threat*.
+   - **Modül:** Social (Modül 2 eşleşme kartları; EK A profil kartı).
+   - **Çıkarım:** Ortak melankolik/nadir sanatçı vurgusu güçlü konuşma başlatıcıdır (§2.1 IDF'li nadir ortaklıklar) ancak paylaşılan negatif duygu durumunu amplifiye edebilir. Kart metinleri ve önerilen icebreaker'lar *reflection* (işleme) yönünde olmalı, *rumination* (tekrarlı sıkıntı odağı) değil (Mental Health §1 coping tablosu).
+   - **Mevcut docs ile ilişki:** §2.1 kırılım metni tanımlı; duygusal ton rehberi **eksik**.
+
+7. **Social Timers ve Social Bombs — öz-kısıtlama mekanikleri**
+   - **Kaynak:** Product Design Report §3.II — *"Social Timers (blocking access to social metrics for set periods)"* ve *"Social Bombs (cutting off communication during group listening)"*; §7 *"Self-Inhibition Mechanics"* — kullanıcının Rosso özelliklerini kendisinin kapatması. Mental Health Report §3 "Self-Inhibition" — anlamlı ve gönüllü ek çaba.
+   - **Modül:** Social (Modül 2–3; profil metrikleri §EK A).
+   - **Çıkarım:** Kullanıcıya eşleşme/comment/mesaj yüzeylerini süreli kapatma ve sosyal metrik görünürlüğünü sınırlama seçeneği, raporun *Slow Tech* öz-kısıtlama ilkesinin doğrudan ürün gereksinimidir.
+   - **Mevcut docs ile ilişki:** **Tanımsız** — yeni özellik önerisi, mevcut içerikle çelişmiyor.
+
+8. **Ability Mode — otomatik taste profili ve eşleşme**
+   - **Kaynak:** Product Design Report §3.I — varsayılan *Ability Mode* (manuel kategorizasyon teşviki); *Accuracy Mode* hız için, önce uyarı ile. Mental Health Report §3 — *automation complacency* ve bilişsel beceri zayıflaması.
+   - **Modül:** Social (Modül 1 zevk vektörü; Modül 2 eşleşme skoru).
+   - **Çıkarım:** Tam otomatik taste çıkarımı ve skor sunumu, raporda *de-skilling* riski taşır. Kullanıcının top-5'i veya identity kelimelerini manuel düzenlemesi / onaylaması (Accuracy Mode'a geçmeden önce tek seferlik uyarı) raporla uyumludur.
+   - **Mevcut docs ile ilişki:** §1.8 deterministik identity + §1.9 hidden_set düzenleme kısmen uyumlu; **varsayılan tam otomasyon** ile **gerilim** (bkz. Çelişkiler).
+
+9. **Yalnız dinleme profili — sosyal keşfin konumlandırması**
+   - **Kaynak:** Mental Health Report §1 "Higher Solitary Listening" — depresyonla ilişkili yalnız dinleme artışı; aynı bölüm *negative group listening* riski.
+   - **Modül:** Social (platform vizyonu — zevk temelli tanışma).
+   - **Çıkarım:** Rosso sosyal modülü yalnızlığı körü körüne "düzeltme" aracı olarak konumlandırmamalı; *healthy reflection* sağlayan düşük baskılı 1:1 tanışma olarak çerçevelenmeli. Agresif bildirim veya sürekli eşleşme hatırlatması raporun *culture of distraction* uyarısıyla çakışır.
+   - **Mevcut docs ile ilişki:** Günlük batch ve ret sessizliği (§2.2) **kısmen uyumlu**; konumlandırma metni docs'ta açık değil — ürün dili kararı.
+
+10. **Lyric / melankolik zevk sinyali — eşleşme ve profil**
+    - **Kaynak:** Product Design Report §4 "Lyric-Focused Interface" — yüksek self-focused/past-focused LIWC işaretleri; tetiklenince *"Slow Tech Break"* veya Accuracy Mode önerisi. Mental Health §1 — müziğin kendisinden çok *coping style* belirleyici.
+    - **Modül:** Social (§1.7 Mood signature; §1.8 "Gece Melankolisti"; Modül 2 eşleşme).
+    - **Çıkarım:** Mood signature ve melankoli ağırlıklı identity, eşleşmede benzer profilleri bir araya getirerek raporun uyarıdığı *shared negative state amplification* riskini artırabilir. Eşleşme çeşitlilik enjeksiyonu (§2.3) bu risk için ek gerekçe kazanır — yalnızca keşif için değil, duygusal homojenlik kırıcı olarak.
+    - **Mevcut docs ile ilişki:** §2.3 çeşitlilik tanımlı; melankoli-risk bağlantısı **tanımsız** — tasarım notu olarak eklenmeli.
+
+11. **UX 2.0 Index — uzun vadeli bilişsel etki şeffaflığı**
+    - **Kaynak:** Product Design Report §5, §8 checklist *"Cognitive Tracking"*; Mental Health Report §3 "UX 2.0 Index" — aritmetik, hafıza, görsel/mekansal, dil, kişilerarası beceri etkisi.
+    - **Modül:** Social (platform geneli; özellikle zevk profili oluşturma ve eşleşme etkileşimleri).
+    - **Çıkarım:** Kullanıcıya Rosso'nun hangi etkileşimlerinin *unassisted growth* desteklediğinin gösterilmesi (ör. manuel top-5 düzenleme, reframing'li sohbet) raporun önerdiği şeffaflık modelidir. v1 zorunlu değil; vizyon notu.
+    - **Mevcut docs ile ilişki:** **Tanımsız** — gelecek fırsat.
+
+12. **Deneyim odaklı tasarım — küratörlük kimliği sosyal profilde**
+    - **Kaynak:** Product Design Report §7 — manuel playlist *brewing* sürecine odaklanma.
+    - **Modül:** Social (§1.7 Curation index; §1.8 "Sessiz Küratör"; EK A profil kartı).
+    - **Çıkarım:** Küratörlük sinyalinin profil kartında öne çıkarılması, pasif tüketim kimliğinden çok aktif müzik ilişkisini yansıtır; raporla uyumludur.
+    - **Mevcut docs ile ilişki:** **Uyumlu**.
+
+### ✅ Çözülen çelişkiler (kurucu kararı, 2026-07)
+
+#### social-çelişki-1 — Tam otomatik zevk/eşleşme vs Ability Mode varsayılanı
+
+- **Rapor:** Product Design §3.I; Mental Health §3 — varsayılan kullanıcı çabası; Accuracy Mode uyarılı.
+- **Mevcut docs:** Modül 1 tam otomatik pipeline; Modül 2 skor tamamen sistem hesaplı.
+- **✅ KARAR (2026-07) — İlke 2 "Otomatik varsayılan + opt-in sahiplenme":** Taste ve eşleşme tam otomatik kalır; zorunlu onay adımı yok. Opt-in: taste profilini onaylama, top-5 sabitleme/gizleme (`hidden_set`) — sessiz kapı, boş bırakılabilir. Ability Mode varsayılan yapılmaz.
+
+#### social-çelişki-2 — "Gece Melankolisti" ve mood tabanlı identity — kamusal profil
+
+- **Rapor:** Product Design §4, §10 (Garrido) — depresif tema yoğunluğu + tartışma zararlı; Mental Health §1 I-focus rumination.
+- **Mevcut docs:** §1.8 "Gece Melankolisti" identity kelimesi; recap modülüyle paylaşımlı (rosso-recap-module.md §4).
+- **✅ KARAR (2026-07) — İlke 1 "Estetik kimlik EVET, klinik metrik HAYIR":** "Gece Melankolisti" profil kartında ve eşleşme kırılımında estetik persona olarak kalır. Mood yüzdesi, Sad %X veya klinik tonlu negatif ölçüm gösterilmez.
+
+#### social-çelişki-3 — Çeşitlilik enjeksiyonu — yalnızca keşif mi, duygusal güvenlik mi?
+
+- **Rapor:** Mental Health §1 — benzer depresif coping tarzında gruplaşma riski; Product Design §2 group rumination.
+- **Mevcut docs:** §2.3 çeşitlilik *"benzerlik + çeşitlilik enjeksiyonu + tazelik"* — keşif odaklı gerekçe.
+- **✅ KARAR (2026-07) — Seçenek C (hibrit):** Matching sayfasında sıralama saf uyum skoru ile kalır (yüksek uyum isteyenlere tam skor). Mood signature / duygusal homojenlik limiti yalnızca **suggestions** sayfasında uygulanır — keşif akışında benzer melankolik profillerin üst üste gelmesi sınırlanır.
+
+### ⚠️ Çözülmesi gereken çelişkiler
+
+*(Tüm social çelişkileri çözüldü — 2026-07)*

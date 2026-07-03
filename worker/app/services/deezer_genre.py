@@ -11,7 +11,9 @@ Rate-limit ~50 req/sn; 429 nadir. Tek track hatası batch'i durdurmaz.
 from __future__ import annotations
 
 import logging
+import unicodedata
 import urllib.parse
+from difflib import SequenceMatcher
 from typing import Any
 
 import httpx
@@ -22,6 +24,30 @@ logger = logging.getLogger("rosso.worker.deezer_genre")
 
 _SEARCH_URL = "https://api.deezer.com/search"
 _ALBUM_URL = "https://api.deezer.com/album/{id}"
+
+# Aşama B (düz arama) doğrulama eşikleri — fold'lu difflib (Fable 5, 2026-07-03).
+_ARTIST_MATCH_MIN = 0.85
+_TITLE_MATCH_MIN = 0.60
+
+
+def fold(text: str | None) -> str:
+    """Unicode-fold: İ→I ön-değişim + NFD + combining işaretleri at + lower.
+
+    Deezer aramasında Türkçe İ/aksan sorunu için (canlı: İ'li track'lerde 5/5
+    kurtarma). Örn: DAİM→daim, Gülşen→gulsen. Türkçe 'İ' (U+0130) NFD'de
+    beklenmedik ayrıştığı için önce düz 'I'ya çevrilir.
+    """
+    if not text:
+        return ""
+    pre = text.replace("İ", "I").replace("ı", "i")
+    decomposed = unicodedata.normalize("NFD", pre)
+    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return stripped.lower().strip()
+
+
+def _similar(a: str, b: str) -> float:
+    """fold'lanmış iki metnin difflib benzerliği (0-1)."""
+    return SequenceMatcher(None, fold(a), fold(b)).ratio()
 
 
 def get_deezer_genres(artist: str, title: str, http_client: Any) -> list[str]:
@@ -70,58 +96,90 @@ def get_deezer_track_scored(
     return [(name, 0) for name in get_deezer_genres(artist, title, http_client)]
 
 
-def get_deezer_track_scored_with_anchor(
-    artist: str, title: str, http_client: Any
-) -> tuple[list[tuple[str, int]], str | None]:
-    """artist + title → (Deezer albüm türleri [(name,0)], bulunan sanatçı adı=çapa).
-
-    Çapa, çağıranın is_artist_match ile doğru sanatçıyı doğrulaması içindir
-    (manifest → yanlış Brezilyalı sanatçı elenir). Track bulunamazsa ([], None).
-    """
-    if not artist or not title:
-        return [], None
-
-    # Tamamen sayısal başlık (örn. "129") Deezer arama ayrıştırıcısını
-    # kırıyor — metin eşleşmesi yerine sayısal filtre gibi yorumlanıp sıfır
-    # sonuç dönüyor (canlı doğrulandı, 2026-07-02). Sorguyu hiç atmadan boş
-    # dön; genre_runner.py zaten bu durumda artist-only fallback'e düşüyor.
-    if title.strip().isdigit():
-        return [], None
-
-    q = urllib.parse.quote(f'artist:"{artist}" track:"{title}"')
+def _deezer_search(query: str, http_client: Any) -> list[dict]:
+    """Ham Deezer /search çağrısı → data listesi. 429 → RateLimitError."""
+    q = urllib.parse.quote(query)
     try:
         resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
         resp.raise_for_status()
-        data = resp.json().get("data", [])
+        return resp.json().get("data", [])
     except httpx.HTTPStatusError as exc:
         if exc.response is not None and exc.response.status_code == 429:
             ra = exc.response.headers.get("Retry-After")
             raise RateLimitError("deezer", float(ra) if ra else None) from exc
-        logger.warning("Deezer track+anchor search başarısız: %s - %s", artist, title)
-        return [], None
+        logger.warning("Deezer search başarısız: %s", query)
+        return []
     except Exception:  # noqa: BLE001
-        logger.warning("Deezer track+anchor search başarısız: %s - %s", artist, title)
-        return [], None
+        logger.warning("Deezer search başarısız: %s", query)
+        return []
 
-    if not data:
-        return [], None
 
-    hit = data[0]
-    found_name = (hit.get("artist") or {}).get("name")
-    album_id = (hit.get("album") or {}).get("id")
-    if not album_id:
-        return [], found_name
-
+def _album_genres_scored(album_id: Any, http_client: Any) -> list[tuple[str, int]]:
+    """album_id → [(genre_name, 0), ...]. Hata/boş → []."""
     try:
         resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
         resp.raise_for_status()
         genres_data = resp.json().get("genres", {}).get("data", [])
     except Exception:  # noqa: BLE001
-        logger.warning("Deezer album (anchor) başarısız: album=%s", album_id)
+        logger.warning("Deezer album başarısız: album=%s", album_id)
+        return []
+    return [(g["name"], 0) for g in genres_data if g.get("name")]
+
+
+def get_deezer_track_scored_with_anchor(
+    artist: str, title: str, http_client: Any
+) -> tuple[list[tuple[str, int]], str | None]:
+    """artist + title → (Deezer albüm türleri [(name,0)], bulunan sanatçı adı=çapa).
+
+    İki aşamalı (Fable 5, 2026-07-03):
+      Aşama A — fold'lu kesin sorgu: artist:"fold(A)" track:"fold(T)".
+        İ/aksan sorununu çözer (İ'li track'lerde 5/5 kurtarma).
+      Aşama B — A boşsa düz "A T" araması + ZORUNLU sanatçı+başlık doğrulaması.
+        Yanlış sanatçının track'ini kabul etmeyi engeller (Stabil→Ati242 senaryosu).
+
+    Sanatçı doğrulaması HER İKİ aşamada da geçerli: Aşama A'da çapa çağırana
+    döner (genre_runner is_artist_match ile süzer); Aşama B'de bu fonksiyon
+    içinde artist ≥0.85 VE title ≥0.6 doğrulaması yapılır, geçmezse [] döner.
+    """
+    if not artist or not title:
+        return [], None
+
+    # Tamamen sayısal başlık (örn. "129") Deezer arama ayrıştırıcısını kırıyor
+    # (canlı doğrulandı, 2026-07-02). Sorguyu hiç atmadan boş dön.
+    if title.strip().isdigit():
+        return [], None
+
+    # ── Aşama A: fold'lu kesin sorgu ──
+    data = _deezer_search(f'artist:"{fold(artist)}" track:"{fold(title)}"', http_client)
+    if data:
+        hit = data[0]
+        found_name = (hit.get("artist") or {}).get("name")
+        album_id = (hit.get("album") or {}).get("id")
+        if album_id:
+            return _album_genres_scored(album_id, http_client), found_name
         return [], found_name
 
-    scored = [(g["name"], 0) for g in genres_data if g.get("name")]
-    return scored, found_name
+    # ── Aşama B: düz arama + zorunlu doğrulama ──
+    data = _deezer_search(f"{artist} {title}", http_client)
+    if not data:
+        return [], None
+
+    hit = data[0]
+    found_name = (hit.get("artist") or {}).get("name")
+    found_title = hit.get("title") or hit.get("title_short") or ""
+
+    # Zorunlu doğrulama: yanlış sanatçı/başlık track'i kabul etme.
+    if _similar(artist, found_name or "") < _ARTIST_MATCH_MIN:
+        logger.info("Deezer aşama B elendi (sanatçı): %s → %s", artist, found_name)
+        return [], None
+    if _similar(title, found_title) < _TITLE_MATCH_MIN:
+        logger.info("Deezer aşama B elendi (başlık): %s → %s", title, found_title)
+        return [], None
+
+    album_id = (hit.get("album") or {}).get("id")
+    if not album_id:
+        return [], found_name
+    return _album_genres_scored(album_id, http_client), found_name
 
 
 _ARTIST_TOP_URL = "https://api.deezer.com/artist/{id}/top?limit=1"

@@ -22,8 +22,8 @@ from dataclasses import dataclass
 # ─────────────────────────────────────────────────────────────────────
 GENRE_HIERARCHY: dict[str, dict] = {
     # ── HİP-HOP DALI ──────────────────────────────────────────────
-    "hip-hop": {"parent": None, "aliases": {"hip hop", "rap", "rap/hip hop", "hip-hop",
-                "turkish rap", "türkçe rap", "rap français", "gangsta rap"}},
+    "hip-hop": {"parent": None, "aliases": {"hip hop", "hiphop", "rap", "rap/hip hop",
+                "hip-hop", "turkish rap", "türkçe rap", "rap français", "gangsta rap"}},
     "trap": {"parent": "hip-hop", "aliases": {"trap", "trap music", "türkçe trap", "trap rap"}},
     "drill": {"parent": "hip-hop", "aliases": {"drill", "uk drill", "turkish drill"}},
     "lo-fi hip-hop": {"parent": "hip-hop", "aliases": {"lo-fi", "lo fi", "lofi",
@@ -59,6 +59,9 @@ GENRE_HIERARCHY: dict[str, dict] = {
     "trip-hop": {"parent": "elektronik", "aliases": {"trip-hop", "trip hop"}},
     "downtempo": {"parent": "elektronik", "aliases": {"downtempo", "chillout", "chillwave"}},
     "industrial": {"parent": "elektronik", "aliases": {"industrial", "industrial rock"}},
+    "synthwave": {"parent": "elektronik", "aliases": {"synthwave", "synth wave", "retrowave",
+                  "outrun"}},
+    "hardstyle": {"parent": "elektronik", "aliases": {"hardstyle", "hardcore", "gabber"}},
     # ambient bağımsız — hem elektronik hem film müziği bağlamında kullanılır
     "ambient": {"parent": None, "aliases": {"ambient", "dark ambient"}},
     # ── POP DALI ──────────────────────────────────────────────────
@@ -167,7 +170,10 @@ def canonical_for(tag: str | None) -> str | None:
 # Elle tanımlı yakın-tür komşulukları (parent ağacında görünmeyen gerçek
 # müzikal akrabalıklar). Simetrik kontrol edilir; tek yön yazmak yeter.
 GENRE_KINSHIP: dict[str, set[str]] = {
-    "pop":     {"r&b", "elektronik"},
+    "pop":       {"r&b", "elektronik"},
+    # electropop/synthpop pop dalında ama elektronik üretimli — elektronik ailesiyle
+    # akraba (Otnicka/Essenger temiz sanatçıları %0 yanlış-tutarlılık alıyordu).
+    "electropop": {"elektronik"},
     "r&b":     {"pop", "hip-hop", "soul"},
     "hip-hop": {"r&b", "pop"},
     "rock":    {"metal", "punk", "alternatif"},

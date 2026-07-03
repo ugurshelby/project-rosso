@@ -21,15 +21,90 @@ from difflib import SequenceMatcher
 from typing import Any
 
 from app.services.deezer_genre import get_deezer_artist_genres_scored
-from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
+from app.services.genre_normalize import (
+    are_related,
+    canonical_for,
+    merge_scores,
+    normalize_genres,
+    select_slots,
+)
 from app.services.lastfm_genre import get_lastfm_artist_tags_scored
 from app.services.musicbrainz_genre import get_musicbrainz_artist_genres
 
 logger = logging.getLogger("rosso.worker.artist_profile")
 
 _TTL_DAYS = 30
+_FAILED_RETRY_DAYS = 7  # lookup_failed sanatçı 7 gün sonra yeniden denenir (kalıcı kilit yok)
 _ARTIST_SLOTS = 5
 _NAME_MATCH_THRESHOLD = 0.85
+_TRUST_CONSISTENCY_MIN = 0.50  # ikili are_related tutarlılık eşiği
+_TRUST_DB_ARBITER_MIN = 5      # db_tracks hakemliği için gereken min genre'lı track
+
+
+def _pairwise_consistency(slots: list[str]) -> float:
+    """Slot listesindeki tüm ikili çiftlerin are_related oranı (0-1).
+
+    Tek/boş slot → 1.0 (çakışma yok). CLANN (100%) ile Manifest (0%) ayrımı için.
+    """
+    if len(slots) < 2:
+        return 1.0
+    total = 0
+    related = 0
+    for i in range(len(slots)):
+        for j in range(i + 1, len(slots)):
+            total += 1
+            if are_related(slots[i], slots[j]):
+                related += 1
+    return related / total if total else 1.0
+
+
+def resolve_lastfm_trust(
+    lastfm_slots: list[str], db_genres: list[str]
+) -> tuple[str, list[str]]:
+    """Last.fm artist tag'lerine güvenilir mi? (BÖLÜM 2, Fable 5 2026-07-03).
+
+    Args:
+        lastfm_slots: Last.fm'den normalize edilmiş kanonik türler.
+        db_genres: Bu sanatçının DB track'lerindeki ham genre listesi (frekans için).
+
+    Döner: (status, kept_slots)
+        - "EMPTY"   : slot yok.
+        - "TRUSTED" : güvenilir; kept_slots merge'e girecek türler.
+        - "SUSPECT" : güvenilmez; kept_slots=[] (Last.fm merge'den hariç).
+
+    Kural:
+      1. slots boş → EMPTY.
+      2. tek tür → TRUSTED (Şehinşah/Ceza).
+      3. ikili tutarlılık ≥ %50 → TRUSTED (CLANN).
+      4. tutarlılık < %50 → db_tracks hakemliği:
+         a. DB'de ≥5 genre'lı track + DB çoğunluk türü lastfm slot'larından
+            biriyle akraba → sadece o aile korunur (daraltılmış TRUSTED, Motive).
+         b. aksi → SUSPECT (Azer Bülbül / profil zehirlenmesi koruması).
+    """
+    slots = list(lastfm_slots or [])
+    if not slots:
+        return "EMPTY", []
+    if len(slots) == 1:
+        return "TRUSTED", slots
+    if _pairwise_consistency(slots) >= _TRUST_CONSISTENCY_MIN:
+        return "TRUSTED", slots
+
+    # ── Çakışma var → db_tracks hakemliği ──
+    canon_db = [c for c in (canonical_for(g) for g in (db_genres or [])) if c]
+    if len(canon_db) < _TRUST_DB_ARBITER_MIN:
+        return "SUSPECT", []
+
+    # DB çoğunluk türü
+    freq: dict[str, int] = {}
+    for c in canon_db:
+        freq[c] = freq.get(c, 0) + 1
+    db_majority = max(freq, key=freq.get)
+
+    # DB çoğunluğu lastfm slot'larından biriyle akraba mı?
+    related_slots = [s for s in slots if are_related(db_majority, s)]
+    if related_slots:
+        return "TRUSTED", related_slots  # daraltılmış: yabancı slot'lar atıldı
+    return "SUSPECT", []
 
 
 def normalize_artist_name(name: str) -> str:
@@ -88,18 +163,31 @@ def _build_profile(
     q = query_name or artist
     scored_lists = []
 
-    # 1. Last.fm artist (çapa adıyla)
-    lastfm = normalize_genres(
+    # 3. DB tracks (DB adıyla — kendi verimiz). Last.fm güven kuralının hakemi
+    #    olduğu için önce çekilir (ham genre listesi resolve_lastfm_trust'a girer).
+    db_raw = get_db_artist_genres(artist, client)
+    db = normalize_genres(db_raw, "db_tracks")
+
+    # 1. Last.fm artist (çapa adıyla) — GÜVEN KURALINDAN geçir (BÖLÜM 2).
+    #    Track-seviyesi Last.fm bu katalogda ölü; artist-seviyesi zengin ama
+    #    isim çakışmasına açık (Motive → ABD metalcore grubu). SUSPECT ise
+    #    merge'e hiç girmez; TRUSTED ise (gerekirse daraltılmış slot'larla) girer.
+    lastfm_scored = normalize_genres(
         get_lastfm_artist_tags_scored(q, lastfm_key, http), "lastfm_artist"
     )
-    scored_lists.append(lastfm)
+    lastfm_slots = [sg.canonical for sg in lastfm_scored]
+    db_ham = [name for name, _ in (db_raw or [])]
+    status, kept = resolve_lastfm_trust(lastfm_slots, db_ham)
+    if status == "TRUSTED":
+        lastfm = [sg for sg in lastfm_scored if sg.canonical in set(kept)]
+        scored_lists.append(lastfm)
+    elif status == "SUSPECT":
+        logger.info("Last.fm SUSPECT — merge'den hariç: %s (%s)", q, lastfm_slots)
 
     # 2. MusicBrainz artist (çapa adıyla)
     mb = normalize_genres(get_musicbrainz_artist_genres(q, http), "musicbrainz_artist")
     scored_lists.append(mb)
 
-    # 3. DB tracks (DB adıyla — kendi verimiz)
-    db = normalize_genres(get_db_artist_genres(artist, client), "db_tracks")
     scored_lists.append(db)
 
     # 4. Deezer artist fallback — İSİM DOĞRULAMALI (çapa adıyla ara ve doğrula)
@@ -147,7 +235,10 @@ def get_or_build_artist_profile(
             refreshed = datetime.fromisoformat(cached["refreshed_at"])
             if refreshed.tzinfo is None:
                 refreshed = refreshed.replace(tzinfo=timezone.utc)
-            is_fresh = (now - refreshed) < timedelta(days=_TTL_DAYS)
+            # lookup_failed sanatçılar daha kısa TTL ile yeniden denenir (kalıcı
+            # kilit yok): başarılı profil 30 gün, başarısız 7 gün (Fable 5).
+            ttl = _FAILED_RETRY_DAYS if cached.get("genre_lookup_failed_at") else _TTL_DAYS
+            is_fresh = (now - refreshed) < timedelta(days=ttl)
         except (ValueError, TypeError):
             is_fresh = False
 

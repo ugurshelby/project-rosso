@@ -3,7 +3,11 @@ import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 
-const YOUTUBE_SCOPES = 'https://www.googleapis.com/auth/youtube.readonly'
+// Tam scope zorunlu: ytmusicapi'nin iç uçları (get_history, playlist
+// oluşturma vb. — src/lib/migration/engine.ts'in varsaydığı scope)
+// 'youtube.readonly' ile 403 "insufficient authentication scopes" veriyor
+// (canlı keşif, 2026-07-03).
+const YOUTUBE_SCOPES = 'https://www.googleapis.com/auth/youtube'
 
 export async function GET(_req: NextRequest): Promise<NextResponse> {
   const user = await getCurrentUser()

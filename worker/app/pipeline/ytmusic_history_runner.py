@@ -21,6 +21,7 @@ from typing import Any
 
 from app.matching.matcher import match_track
 from app.matching.repo import SupabaseTrackRepo
+from app.services.token_cipher import decrypt_token
 from app.services.yt_throttle import throttle_sleep
 
 logger = logging.getLogger("rosso.worker.ytmusic_history_runner")
@@ -39,7 +40,7 @@ def fetch_history_via_worker(worker_url: str, oauth_token: dict, http: Any) -> l
     return resp.json().get("data", [])
 
 
-def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any) -> dict[str, Any]:
+def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto_key: str = "") -> dict[str, Any]:
     """Tüm aktif YT Music bağlantıları için history sync (throttle'lı, okuma-only)."""
     res = (
         client.table("platform_connections")
@@ -58,7 +59,10 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any) -> dic
 
     for conn in connections:
         user_id = conn["user_id"]
-        oauth_token = {"access_token": conn.get("access_token", ""), "refresh_token": conn.get("refresh_token", "")}
+        oauth_token = {
+            "access_token": decrypt_token(conn.get("access_token", ""), crypto_key),
+            "refresh_token": decrypt_token(conn.get("refresh_token", ""), crypto_key),
+        }
 
         throttle_sleep()
         try:

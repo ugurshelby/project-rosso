@@ -14,12 +14,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.services.token_cipher import decrypt_token
 from app.services.ytmusic_liked import fetch_liked_videos
 
 logger = logging.getLogger("rosso.worker.ytmusic_liked_runner")
 
 
-def run_one_ytmusic_liked_sync(client: Any, http: Any) -> dict[str, Any]:
+def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> dict[str, Any]:
     """Tüm aktif YT Music bağlantıları için beğenilen video sync."""
     res = (
         client.table("platform_connections")
@@ -35,9 +36,10 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any) -> dict[str, Any]:
     events_written = 0
     for conn in connections:
         user_id = conn["user_id"]
-        token = conn.get("access_token", "")
-        if not token:
+        raw_token = conn.get("access_token", "")
+        if not raw_token:
             continue
+        token = decrypt_token(raw_token, crypto_key)
 
         try:
             videos = fetch_liked_videos(token, http)

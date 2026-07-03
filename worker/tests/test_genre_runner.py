@@ -33,11 +33,13 @@ class _CooldownClient:
 
 
 class _WriteClient:
-    """Track update'lerini izler: genre_data + genres yazımı, failed_at işaretleme."""
+    """Track update'lerini izler: genre_data + genres yazımı, failed_at işaretleme,
+    geri kontrol (contains(artists) ile failed temizleme)."""
     def __init__(self, track_rows):
         self._track_rows = track_rows
         self.written: dict[str, dict] = {}     # track_id → update payload
         self.failed_ids: list[str] = []
+        self.recheck_cleared: list[str] = []   # geri kontrolle temizlenen sanatçılar
 
     def rpc(self, name, params):
         class _Q:
@@ -51,12 +53,16 @@ class _WriteClient:
             def __init__(self):
                 self._payload = None
                 self._eq_val = None
+                self._contains_val = None
             def select(self, *a, **k): return self
             def is_(self, *a, **k): return self
             @property
             def not_(self): return self
             def order(self, *a, **k): return self
             def limit(self, *a, **k): return self
+            def contains(self, col, val):
+                self._contains_val = val
+                return self
             def update(self, payload):
                 self._payload = payload
                 return self
@@ -64,7 +70,12 @@ class _WriteClient:
                 self._eq_val = val
                 return self
             def execute(self):
-                if self._payload and self._eq_val:
+                # Geri kontrol: update(failed=None) + contains(artists, [X])
+                if (self._payload and "genre_lookup_failed_at" in self._payload
+                        and self._payload.get("genre_lookup_failed_at") is None
+                        and self._contains_val):
+                    client.recheck_cleared.append(self._contains_val[0])
+                elif self._payload and self._eq_val:
                     if "genre_lookup_failed_at" in self._payload:
                         client.failed_ids.append(self._eq_val)
                     else:
@@ -201,6 +212,75 @@ def test_artist_base_taban_sources_tan_bulunur():
     assert "trap" in result["slots"]
 
 
+# ─────────────────────────────────────────────────────────────────────
+# _recheck_resolved_artists — otomatik geri kontrol (BÖLÜM 3, 2026-07-03)
+# ─────────────────────────────────────────────────────────────────────
+class _RecheckClient:
+    """Geri kontrol update'lerini izler: hangi sanatçı için failed işareti temizlendi."""
+    def __init__(self):
+        self.cleared_artists: list[str] = []
+
+    def table(self, name):
+        client = self
+        class _Q:
+            def __init__(self):
+                self._payload = None
+                self._contains_val = None
+            def update(self, payload):
+                self._payload = payload
+                return self
+            @property
+            def not_(self): return self
+            def is_(self, *a, **k): return self
+            def contains(self, col, val):
+                self._contains_val = val
+                return self
+            def eq(self, *a, **k): return self
+            def execute(self):
+                # genre_lookup_failed_at = None temizleme + contains(artists, [X])
+                if (self._payload and self._payload.get("genre_lookup_failed_at") is None
+                        and self._contains_val):
+                    client.cleared_artists.append(self._contains_val[0])
+                return type("R", (), {"data": []})()
+        return _Q()
+
+
+def test_recheck_profili_dolu_sanatci_failed_temizler():
+    """Bu turda profili DOLU çıkan sanatçının failed track işareti temizlenir."""
+    client = _RecheckClient()
+    artist_profiles = {
+        "Ceza": {"slots": ["hip-hop"], "weights": [0.40]},   # DOLU
+    }
+    count = genre_runner._recheck_resolved_artists(client, artist_profiles)
+    assert "Ceza" in client.cleared_artists
+    assert count == 1
+
+
+def test_recheck_bos_profil_sanatciya_dokunmaz():
+    """Profili BOŞ (lookup_failed) sanatçının failed track'lerine DOKUNULMAZ —
+    sonsuz döngü koruması."""
+    client = _RecheckClient()
+    artist_profiles = {
+        "NişUltra": {"slots": [], "weights": []},  # BOŞ
+    }
+    count = genre_runner._recheck_resolved_artists(client, artist_profiles)
+    assert client.cleared_artists == []
+    assert count == 0
+
+
+def test_recheck_karisik_sadece_dolulari_temizler():
+    """Karışık: dolu sanatçılar temizlenir, boşlar atlanır."""
+    client = _RecheckClient()
+    artist_profiles = {
+        "Ceza": {"slots": ["hip-hop"], "weights": [0.40]},   # DOLU
+        "Boş1": {"slots": [], "weights": []},                # BOŞ
+        "Şehinşah": {"slots": ["trap"], "weights": [0.40]},  # DOLU
+    }
+    count = genre_runner._recheck_resolved_artists(client, artist_profiles)
+    assert set(client.cleared_artists) == {"Ceza", "Şehinşah"}
+    assert count == 2
+
+
 def test_artist_base_lastfm_only_trusted_profil_taban_olur():
     """Güven kuralı sonrası (2026-07-03): artist profiline YAZILMIŞ lastfm türü
     zaten TRUSTED'dır (SUSPECT olanlar _build_profile merge'inden çıkarılmıştı).
@@ -256,6 +336,25 @@ def test_batch_bos_genre_failed_at(monkeypatch):
 
     assert "abc" in client.failed_ids
     assert "abc" not in client.written
+
+
+def test_batch_geri_kontrol_profili_dolan_sanatci(monkeypatch):
+    """Entegrasyon: batch akışında profili DOLU çıkan sanatçı için cron sonunda
+    geri kontrol çalışır (artist_profiles scope'u sağlam + _recheck çağrılıyor)."""
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
+                        lambda *a, **k: {
+                            "slots": ["trap"], "weights": [0.40],
+                            "sources": {"trap": ["lastfm_artist"]},
+                        })
+
+    track = {"id": "s1", "title": "Ihtan", "artists": ["Şehinşah"]}
+    client = _WriteClient(track_rows=[track])
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    # Cron sonunda geri kontrol Şehinşah'ı temizledi (aynı sanatçının başka failed
+    # track'leri sonraki turda dolacak)
+    assert "Şehinşah" in client.recheck_cleared
 
 
 def test_batch_bos_track_deezer_taban_ile_dolar(monkeypatch):

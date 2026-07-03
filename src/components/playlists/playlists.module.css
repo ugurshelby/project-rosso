@@ -201,6 +201,11 @@
   color: var(--color-text-secondary);
 }
 
+.cardSyncedAt {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
 /* Stat bar */
 .statBar {
   display: flex;

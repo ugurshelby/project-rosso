@@ -43,8 +43,8 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
 
         try:
             videos = fetch_liked_videos(token, http)
-        except Exception:  # noqa: BLE001
-            logger.warning("YT Music liked videos fetch başarısız: user=%s", user_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("YT Music liked videos fetch başarısız: user=%s error=%s", user_id, str(exc)[:300])
             continue
 
         for video in videos:

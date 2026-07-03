@@ -67,8 +67,8 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
         throttle_sleep()
         try:
             items = fetch_history_via_worker(worker_url, oauth_token, http)
-        except Exception:  # noqa: BLE001
-            logger.warning("YT Music history fetch başarısız: user=%s", user_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("YT Music history fetch başarısız: user=%s error=%s", user_id, str(exc)[:300])
             continue
 
         for item in items:

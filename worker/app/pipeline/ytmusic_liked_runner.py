@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from app.services.token_cipher import decrypt_token
+from app.services.youtube_token import get_valid_youtube_token
 from app.services.ytmusic_liked import fetch_liked_videos
 
 logger = logging.getLogger("rosso.worker.ytmusic_liked_runner")
@@ -36,10 +36,9 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
     events_written = 0
     for conn in connections:
         user_id = conn["user_id"]
-        raw_token = conn.get("access_token", "")
-        if not raw_token:
+        token = get_valid_youtube_token(client, user_id, crypto_key, http)
+        if not token:
             continue
-        token = decrypt_token(raw_token, crypto_key)
 
         try:
             videos = fetch_liked_videos(token, http)

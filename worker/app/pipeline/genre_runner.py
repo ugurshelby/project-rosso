@@ -126,9 +126,12 @@ def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
     }
 
 
-# Aile referansı kurmaya güvenilebilecek artist-level kaynaklar
-# (isim doğrulaması geçmiş / şarkı-odaklı). lastfm_artist HARİÇ (çakışma riski).
-_TRUSTED_BASE_SOURCES = {"deezer_artist", "db_tracks", "musicbrainz_artist"}
+# Aile referansı kurmaya güvenilebilecek artist-level kaynaklar.
+# lastfm_artist DAHİL (2026-07-03): artist profiline yazılmış lastfm türü zaten
+# resolve_lastfm_trust'tan geçmiştir — SUSPECT (isim çakışması, Motive senaryosu)
+# olanlar _build_profile merge'inden çıkarıldığı için profile hiç ulaşmaz. Yani
+# profilde görünen lastfm türü TRUSTED'dır ve taban olarak güvenilir.
+_TRUSTED_BASE_SOURCES = {"deezer_artist", "db_tracks", "musicbrainz_artist", "lastfm_artist"}
 
 
 def _build_from_artist_base(artist_profile: dict) -> dict:

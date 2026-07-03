@@ -197,16 +197,25 @@ def test_artist_base_taban_sources_tan_bulunur():
     assert "trap" in result["slots"]
 
 
-def test_artist_base_guvenilir_taban_yoksa_bos():
-    # manifest: sources'ta hiç güvenilir kaynak yok (hepsi lastfm_artist) → boş
+def test_artist_base_lastfm_only_trusted_profil_taban_olur():
+    """Güven kuralı sonrası (2026-07-03): artist profiline YAZILMIŞ lastfm türü
+    zaten TRUSTED'dır (SUSPECT olanlar _build_profile merge'inden çıkarılmıştı).
+    Bu yüzden lastfm_artist artık geçerli taban sayılır — Ceza/Şehinşah gibi
+    tek-tür TRUSTED sanatçıların track'leri failed kalmamalı."""
     profile = {
-        "slots": ["death metal", "pop"],
-        "weights": [0.40, 0.25],
+        "slots": ["trap"],
+        "weights": [0.40],
         "sources": {
-            "death metal": ["lastfm_artist"],
-            "pop": ["lastfm_artist"],
+            "trap": ["lastfm_artist"],  # tek tür → güven kuralında TRUSTED'dı
         },
     }
+    result = genre_runner._build_from_artist_base(profile)
+    assert "trap" in result["slots"]  # lastfm-only TRUSTED profil taban olur
+
+
+def test_artist_base_bos_profil_bos_doner():
+    """Profil tamamen boşsa (hiç slot yok) yine boş döner — regresyon guard."""
+    profile = {"slots": [], "weights": [], "sources": {}}
     result = genre_runner._build_from_artist_base(profile)
     assert result["slots"] == []
 
@@ -276,28 +285,51 @@ def test_batch_bos_track_deezer_taban_ile_dolar(monkeypatch):
     assert client.written["t1"]["genre_source"] == "artist_profile"
 
 
-def test_batch_bos_track_deezer_taban_yoksa_failed(monkeypatch):
-    # manifest bug'ı: track boş + artist profilinde Deezer taban YOK (hepsi lastfm_artist)
-    # → güvenilir taban kurulamaz → lookup_failed (death metal YAZILMAZ)
+def test_batch_bos_track_bos_profil_failed(monkeypatch):
+    # manifest bug'ı (güncel koruma, 2026-07-03): çakışan lastfm tag'leri (death
+    # metal + pop, akraba değil = SUSPECT) resolve_lastfm_trust tarafından
+    # _build_profile merge'inden ÇIKARILDIĞI için artist profili BOŞ döner →
+    # track lookup_failed. Yani koruma artık profil-oluşturma katmanında (yanlış
+    # tür profile hiç ulaşmaz), _build_from_artist_base katmanında değil.
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
     monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
     monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
-                            "slots": ["death metal", "pop"],
-                            "weights": [0.40, 0.25],
-                            "sources": {
-                                "death metal": ["lastfm_artist"],  # Deezer taban yok
-                                "pop": ["lastfm_artist"],
-                            },
+                            "slots": [],  # SUSPECT lastfm elendi → profil boş
+                            "weights": [],
+                            "sources": {},
                         })
 
     track = {"id": "m1", "title": "Hileli", "artists": ["manifest"]}
     client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
-    assert "m1" in client.failed_ids       # güvenilir taban yok → failed
-    assert "m1" not in client.written      # death metal YAZILMADI
+    assert "m1" in client.failed_ids       # profil boş → failed
+    assert "m1" not in client.written      # yanlış tür YAZILMADI
+
+
+def test_batch_bos_track_lastfm_trusted_profil_dolar(monkeypatch):
+    # Yeni davranış (2026-07-03): track boş + sanatçı profili lastfm-only ama
+    # TRUSTED (Ceza/Şehinşah gibi tek tür) → track artist_profile'dan dolar,
+    # failed KALMAZ. Dalga 1'de yüzlerce track'i kurtaran düzeltme.
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_lastfm_track_tags_scored", lambda a, t, k, http: [])
+    monkeypatch.setattr(genre_runner, "get_musicbrainz_recording_genres", lambda a, t, http: [])
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
+                        lambda *a, **k: {
+                            "slots": ["trap"],
+                            "weights": [0.40],
+                            "sources": {"trap": ["lastfm_artist"]},  # TRUSTED (tek tür)
+                        })
+
+    track = {"id": "s1", "title": "Ihtan", "artists": ["Şehinşah"]}
+    client = _WriteClient(track_rows=[track])
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert "s1" not in client.failed_ids            # failed KALMADI
+    assert "trap" in client.written["s1"]["genres"] # artist profilinden doldu
+    assert client.written["s1"]["genre_source"] == "artist_profile"
 
 
 # ─────────────────────────────────────────────────────────────────────

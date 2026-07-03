@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
 import { AvatarUpload } from '@/components/settings/avatar-upload'
+import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { SignOutButton } from '@/components/settings/sign-out-button'
 import { requireAuth } from '@/lib/auth'
@@ -19,10 +20,7 @@ export default async function SettingsPage() {
     user.email?.split('@')[0] ??
     'U'
 
-  const avatarUrl =
-    (user.user_metadata?.avatar_url as string | undefined) ??
-    (user.user_metadata?.picture as string | undefined) ??
-    null
+  const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
   const prefsResp = await supabase
     .from('user_preferences')

@@ -30,5 +30,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "design-components", "ytmusicapi-repository", "docs"]
+  "exclude": [
+    "node_modules",
+    "design-components",
+    "ytmusicapi-repository",
+    "docs",
+    "rosso-landing-page-redesign-spec"
+  ]
 }

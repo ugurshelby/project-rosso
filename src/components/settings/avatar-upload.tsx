@@ -2,8 +2,9 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
 import { Camera, Loader2, Trash2, Check, Pencil } from 'lucide-react'
+import { UserAvatar } from '@/components/user-avatar'
+import styles from './avatar-upload.module.css'
 
 interface AvatarUploadProps {
   currentUrl: string | null
@@ -25,7 +26,6 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
   const [nameError, setNameError] = useState<string | null>(null)
   const [nameSaved, setNameSaved] = useState(false)
 
-  const initial = displayName.charAt(0).toUpperCase()
   const avatarSrc = preview ?? currentUrl
   const hasAvatar = Boolean(avatarSrc)
 
@@ -46,6 +46,10 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
         setPreview(null)
         URL.revokeObjectURL(objectUrl)
         return
+      }
+      URL.revokeObjectURL(objectUrl)
+      if (json.avatarUrl) {
+        setPreview(json.avatarUrl)
       }
       router.refresh()
     })
@@ -109,18 +113,12 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
             padding: 0,
           }}
         >
-          {avatarSrc ? (
-            <Image src={avatarSrc} alt={displayName} fill style={{ objectFit: 'cover' }} unoptimized />
-          ) : (
-            <span style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              width: '100%', height: '100%',
-              fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)',
-              fontWeight: 'var(--font-bold)', color: 'var(--color-accent)',
-            }}>
-              {initial}
-            </span>
-          )}
+          <UserAvatar
+            src={avatarSrc}
+            name={displayName}
+            className={styles.uploadInitial}
+            imgClassName={styles.uploadImg}
+          />
 
           {/* Hover overlay — yalnızca fotoğraf yoksa */}
           {!hasAvatar && (

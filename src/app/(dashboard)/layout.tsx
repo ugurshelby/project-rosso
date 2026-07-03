@@ -2,6 +2,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { refreshSpotifyToken, refreshYouTubeToken } from '@/lib/platform-auth'
 import { Sidebar } from '@/components/nav/sidebar'
+import { resolveAvatarUrl } from '@/components/user-avatar'
 import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
@@ -70,10 +71,7 @@ export default async function DashboardLayout({
     user.email?.split('@')[0] ??
     'Kullanıcı'
 
-  const avatarUrl =
-    (user.user_metadata?.avatar_url as string | undefined) ??
-    (user.user_metadata?.picture as string | undefined) ??
-    null
+  const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
   // Token 10 dakika içinde dolacaksa arka planda sessizce yenile
   void refreshPlatformTokensIfNeeded(user.id)

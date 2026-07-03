@@ -29,7 +29,7 @@ vi.mock('@/lib/crypto/token-cipher', () => ({
   decrypt: vi.fn((v: string) => v.replace('enc:', '')),
 }))
 
-import { getMigrationJob, listMigrationJobs } from './engine'
+import { getMigrationJob, listMigrationJobs, createSyncRuleIfRequested } from './engine'
 
 // Helper: chainable Supabase mock builder
 function makeMock(returnValue: unknown) {
@@ -134,5 +134,83 @@ describe('migration status logic', () => {
     const track = { isrc: 'USAT12345678', name: 'Song', artist_name: 'Artist' }
     const reason = track.isrc ? 'not_found' : 'no_isrc'
     expect(reason).toBe('not_found')
+  })
+})
+
+describe('createSyncRuleIfRequested', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('inserts a sync_rule when autoSync is true and migration succeeded', async () => {
+    const insertMock = vi.fn().mockResolvedValue({ error: null })
+    mockSupabase.from.mockReturnValue({ insert: insertMock })
+
+    await createSyncRuleIfRequested({
+      userId: 'u1',
+      playlistId: 'pl-db-1',
+      target: 'yt_music',
+      autoSync: true,
+      migrationStatus: 'completed',
+    })
+
+    expect(mockSupabase.from).toHaveBeenCalledWith('sync_rules')
+    expect(insertMock).toHaveBeenCalledWith({
+      user_id: 'u1',
+      playlist_id: 'pl-db-1',
+      target_platforms: ['yt_music'],
+      conflict_policy: 'source_wins',
+      enabled: true,
+    })
+  })
+
+  it('does not insert when autoSync is false', async () => {
+    await createSyncRuleIfRequested({
+      userId: 'u1',
+      playlistId: 'pl-db-1',
+      target: 'yt_music',
+      autoSync: false,
+      migrationStatus: 'completed',
+    })
+
+    expect(mockSupabase.from).not.toHaveBeenCalled()
+  })
+
+  it('does not insert when migration failed (even if autoSync is true)', async () => {
+    await createSyncRuleIfRequested({
+      userId: 'u1',
+      playlistId: 'pl-db-1',
+      target: 'yt_music',
+      autoSync: true,
+      migrationStatus: 'failed',
+    })
+
+    expect(mockSupabase.from).not.toHaveBeenCalled()
+  })
+
+  it('does not insert when autoSync is undefined (default off)', async () => {
+    await createSyncRuleIfRequested({
+      userId: 'u1',
+      playlistId: 'pl-db-1',
+      target: 'spotify',
+      migrationStatus: 'completed',
+    })
+
+    expect(mockSupabase.from).not.toHaveBeenCalled()
+  })
+
+  it('swallows insert errors silently (sync rule is a bonus, not critical to migration)', async () => {
+    const insertMock = vi.fn().mockResolvedValue({ error: { message: 'unique violation' } })
+    mockSupabase.from.mockReturnValue({ insert: insertMock })
+
+    await expect(
+      createSyncRuleIfRequested({
+        userId: 'u1',
+        playlistId: 'pl-db-1',
+        target: 'yt_music',
+        autoSync: true,
+        migrationStatus: 'completed',
+      }),
+    ).resolves.not.toThrow()
   })
 })

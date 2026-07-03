@@ -292,6 +292,40 @@ async function resolveOnYT(
   return { platformId: result.data.videoId, confidence: 'fuzzy' }
 }
 
+// ─── Post-migration: opsiyonel otomatik senkron kuralı ────────────────────────
+
+interface CreateSyncRuleParams {
+  userId: string
+  playlistId: string
+  target: MigrationPlatform
+  autoSync?: boolean
+  migrationStatus: MigrationResult['status']
+}
+
+/**
+ * Taşıma başarıyla tamamlandıysa ve kullanıcı autoSync istediyse, sync_rules'a
+ * kayıt ekler (playlist_refresh cron'u bundan sonra bu playlist'i otomatik
+ * hedef platforma senkronlar). Hata sync_rule bonus bir özellik olduğu için
+ * yutulur — taşımanın kendisini başarısız saymaz.
+ */
+export async function createSyncRuleIfRequested(params: CreateSyncRuleParams): Promise<void> {
+  const { userId, playlistId, target, autoSync, migrationStatus } = params
+  if (!autoSync || migrationStatus !== 'completed') return
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('sync_rules').insert({
+    user_id: userId,
+    playlist_id: playlistId,
+    target_platforms: [target],
+    conflict_policy: 'source_wins',
+    enabled: true,
+  })
+  if (error) {
+    // eslint-disable-next-line no-console
+    console.warn('sync_rule oluşturma başarısız (taşıma etkilenmedi):', error.message)
+  }
+}
+
 // ─── Main: migratePlaylist ────────────────────────────────────────────────────
 
 export async function migratePlaylist(
@@ -300,6 +334,7 @@ export async function migratePlaylist(
   source: MigrationPlatform,
   target: MigrationPlatform,
   playlistName: string,
+  options?: { autoSync?: boolean },
 ): Promise<MigrationResult> {
   const supabase = await createClient()
 
@@ -410,6 +445,14 @@ export async function migratePlaylist(
         completed_at: new Date().toISOString(),
       })
       .eq('id', jobId)
+
+    await createSyncRuleIfRequested({
+      userId,
+      playlistId,
+      target,
+      autoSync: options?.autoSync,
+      migrationStatus: status,
+    })
 
     return { jobId, matched, total, unmatched, status }
   } catch (err) {

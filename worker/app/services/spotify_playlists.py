@@ -68,7 +68,13 @@ def fetch_playlist_items(access_token: str, playlist_id: str, http: Any) -> list
         resp.raise_for_status()
         data = resp.json()
         for item in data.get("items", []):
-            track = item.get("track") or {}
+            # Spotify 2026 şeması: track objesi artık item["track"] değil
+            # item["item"] altında (canlı doğrulandı, 2026-07-03). Eski anahtar
+            # geriye dönük uyumluluk için fallback tutulur.
+            track = item.get("item") or item.get("track") or {}
+            # is_local track'ler ve id'siz item'lar (çöp kaynağı) atlanır.
+            if item.get("is_local") or not track.get("id"):
+                continue
             artists = [a.get("name", "") for a in track.get("artists", [])]
             results.append({
                 "spotify_id": track.get("id"),

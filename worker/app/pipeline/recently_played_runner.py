@@ -122,6 +122,10 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
     yazılır, doluysa (race condition'da başka bir cron'un yazdığı değer)
     ÜZERİNE YAZILMAZ (Fable 5 keşif bulgusu, 2026-07-02).
     """
+    # Çöp guard'ı (P0, 2026-07-03): title/artists/spotify_id boşsa insert etme.
+    # (recently-played yanıtı şu an doğru şekilli, ama şema kaymasına karşı koruma.)
+    if not item.get("spotify_id") or not item.get("title") or not item.get("artists"):
+        return None
     hit = repo.find_by_spotify_id(item["spotify_id"]) if item.get("spotify_id") else None
     if hit:
         if item.get("isrc"):

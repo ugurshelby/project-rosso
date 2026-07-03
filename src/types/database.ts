@@ -15,6 +15,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       api_cooldowns: {
@@ -413,6 +438,7 @@ export type Database = {
           export_imported_at: string | null
           id: string
           is_active: boolean | null
+          last_recently_played_sync_at: string | null
           last_synced_at: string | null
           music_user_token: string | null
           platform: string
@@ -432,6 +458,7 @@ export type Database = {
           export_imported_at?: string | null
           id?: string
           is_active?: boolean | null
+          last_recently_played_sync_at?: string | null
           last_synced_at?: string | null
           music_user_token?: string | null
           platform: string
@@ -451,6 +478,7 @@ export type Database = {
           export_imported_at?: string | null
           id?: string
           is_active?: boolean | null
+          last_recently_played_sync_at?: string | null
           last_synced_at?: string | null
           music_user_token?: string | null
           platform?: string
@@ -902,18 +930,21 @@ export type Database = {
         Row: {
           collaborative_sync: boolean
           include_incognito: boolean
+          status: string
           updated_at: string
           user_id: string
         }
         Insert: {
           collaborative_sync?: boolean
           include_incognito?: boolean
+          status?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           collaborative_sync?: boolean
           include_incognito?: boolean
+          status?: string
           updated_at?: string
           user_id?: string
         }
@@ -1145,6 +1176,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

@@ -11,6 +11,7 @@ satırı (play_events_dedup_idx zaten (user_id, played_at, track_id)
 üzerine yazılır, mükerrer satır oluşmaz).
 """
 from app.pipeline import ytmusic_history_runner as runner
+from app.services.token_cipher import encrypt_token
 
 
 class _WriteClient:
@@ -73,6 +74,33 @@ def test_no_connections_returns_empty():
     client = _WriteClient(connections=[], existing_tracks=[])
     result = runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
     assert result["outcome"] == "empty"
+
+
+def test_encrypted_tokens_are_decrypted_before_worker_call(monkeypatch):
+    """DB'deki access_token/refresh_token AES-256-GCM ile şifrelidir —
+    fetch_history_via_worker'a şifresi çözülmüş halde geçilmeli (canlı testte
+    keşfedilen bug: şifreli string worker'ın /yt/history endpoint'ine
+    doğrudan gönderiliyordu, ytmusicapi bunu geçersiz token sayıp her zaman
+    başarısız oluyordu)."""
+    key = "0123456789abcdef0123456789abcdef"
+    encrypted_access = encrypt_token("real-access-token", key)
+    encrypted_refresh = encrypt_token("real-refresh-token", key)
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", key)
+    monkeypatch.setattr(runner, "throttle_sleep", lambda: None)
+
+    seen_tokens = []
+    def fake_fetch(url, oauth_token, h):
+        seen_tokens.append(oauth_token)
+        return []
+    monkeypatch.setattr(runner, "fetch_history_via_worker", fake_fetch)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": encrypted_access, "refresh_token": encrypted_refresh}],
+        existing_tracks=[],
+    )
+    runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
+
+    assert seen_tokens == [{"access_token": "real-access-token", "refresh_token": "real-refresh-token"}]
 
 
 def test_unmatched_track_is_skipped(monkeypatch):

@@ -1,5 +1,6 @@
 """ytmusic_liked_runner — liked_songs_events yazımı testleri (platform-agnostik şema)."""
 from app.pipeline import ytmusic_liked_runner as runner
+from app.services.token_cipher import encrypt_token
 
 
 class _WriteClient:
@@ -43,6 +44,26 @@ def test_liked_videos_written_as_events(monkeypatch):
     assert written["occurred_at"] == "2026-01-01T00:00:00Z"
     # spotify_uri bu kayıt için doldurulmamalı (Spotify'a özel alan)
     assert "spotify_uri" not in written or written.get("spotify_uri") is None
+
+
+def test_encrypted_access_token_is_decrypted_before_fetch(monkeypatch):
+    """DB'deki access_token AES-256-GCM ile şifrelidir — fetch_liked_videos'a
+    şifresi çözülmüş halde geçilmeli (canlı testte keşfedilen bug: şifreli
+    string doğrudan Google API'ye gönderiliyordu, her zaman başarısız oluyordu)."""
+    key = "0123456789abcdef0123456789abcdef"
+    encrypted = encrypt_token("real-plaintext-token", key)
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", key)
+
+    seen_tokens = []
+    def fake_fetch(tok, h):
+        seen_tokens.append(tok)
+        return []
+    monkeypatch.setattr(runner, "fetch_liked_videos", fake_fetch)
+
+    client = _WriteClient(connections=[{"user_id": "u1", "access_token": encrypted}])
+    runner.run_one_ytmusic_liked_sync(client, http=None)
+
+    assert seen_tokens == ["real-plaintext-token"]
 
 
 def test_no_connections_returns_empty():

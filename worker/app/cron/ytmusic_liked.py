@@ -14,14 +14,18 @@ logger = logging.getLogger("rosso.worker.cron.ytmusic_liked")
 
 
 def main() -> int:
+    from app.config import get_settings
     from app.db import get_client
     from app.pipeline.ytmusic_liked_runner import run_one_ytmusic_liked_sync
     from app.services import run_log
 
     client = get_client()
+    settings = get_settings()
+    crypto_key = getattr(settings, "token_encryption_key", "") or ""
+
     try:
         with httpx.Client(timeout=15) as http:
-            result = run_one_ytmusic_liked_sync(client, http)
+            result = run_one_ytmusic_liked_sync(client, http, crypto_key)
         logger.info(
             '{"run":"ytmusic_liked","status":"%s","events":%d}',
             result["outcome"], result.get("events_written", 0),

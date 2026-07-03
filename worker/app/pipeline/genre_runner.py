@@ -22,8 +22,6 @@ from app.services.artist_profile import get_or_build_artist_profile, is_artist_m
 from app.services.deezer_genre import get_deezer_track_scored_with_anchor
 from app.services.genre_errors import RateLimitError
 from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
-from app.services.lastfm_genre import get_lastfm_track_tags_scored
-from app.services.musicbrainz_genre import get_musicbrainz_recording_genres
 from app.services.title_clean import clean_title
 
 logger = logging.getLogger("rosso.worker.genre_runner")
@@ -49,7 +47,11 @@ def build_track_genre_data(
     scored_lists = []
     anchor: str | None = None
 
-    # ── Deezer track: önce ham, boşsa temiz başlık ──
+    # ── Track-seviyesi SADECE Deezer (2026-07-03, BÖLÜM 3) ──
+    # Last.fm track (canlı 0/21 — ölü) ve MB recording (4/21, 0 tag, üstelik
+    # track başına 1sn rate-limit beklemesi) akıştan ÇIKARILDI. Track-seviyesi
+    # değer artık yalnız fold'lu iki aşamalı Deezer aramasında. Last.fm/MB'nin
+    # gerçek değeri artist-seviyesinde (artist_profile) korunuyor.
     try:
         dz, anchor = get_deezer_track_scored_with_anchor(artist, title, http)
         if not dz and clean != title:
@@ -60,27 +62,6 @@ def build_track_genre_data(
         return empty, None, (exc.provider, exc.retry_after)
     except Exception:  # noqa: BLE001
         logger.warning("Deezer track enrich hatası: %s - %s", artist, title)
-
-    # ── Last.fm track: önce ham, boşsa temiz başlık ──
-    if lastfm_key:
-        try:
-            lf = get_lastfm_track_tags_scored(artist, title, lastfm_key, http)
-            if not lf and clean != title:
-                lf = get_lastfm_track_tags_scored(artist, clean, lastfm_key, http)
-            if lf:
-                scored_lists.append(normalize_genres(lf, "lastfm_track"))
-        except RateLimitError as exc:
-            return empty, None, (exc.provider, exc.retry_after)
-        except Exception:  # noqa: BLE001
-            logger.warning("Last.fm track enrich hatası: %s - %s", artist, title)
-
-    # ── MusicBrainz recording: temiz başlık (feat. MB'de gürültü) ──
-    try:
-        mb = get_musicbrainz_recording_genres(artist, clean, http)
-        if mb:
-            scored_lists.append(normalize_genres(mb, "musicbrainz_rec"))
-    except Exception:  # noqa: BLE001
-        logger.warning("MusicBrainz recording enrich hatası: %s - %s", artist, title)
 
     merged = merge_scores(scored_lists)
     return select_slots(merged, max_slots=_TRACK_SLOTS), anchor, None

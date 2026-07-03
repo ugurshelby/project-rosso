@@ -33,6 +33,19 @@ def _daily_anchor() -> str:
     return now.replace(hour=12, minute=0, second=0, microsecond=0).isoformat()
 
 
+def _expires_in_seconds(token_expires: str | None) -> int:
+    """DB'deki mutlak token_expires'ı ytmusicapi'nin beklediği 'kaç saniye
+    kaldı' formatına çevirir (RefreshingToken.is_expiring: expires_in < 60)."""
+    if not token_expires:
+        return 0
+    try:
+        expires_at = datetime.fromisoformat(token_expires.replace("Z", "+00:00"))
+        remaining = (expires_at - datetime.now(timezone.utc)).total_seconds()
+        return max(0, int(remaining))
+    except ValueError:
+        return 0
+
+
 def fetch_history_via_worker(worker_url: str, oauth_token: dict, http: Any) -> list[dict]:
     """Worker'ın kendi /yt/history endpoint'ine POST atar (mevcut TS↔worker deseni)."""
     resp = http.post(f"{worker_url}/yt/history", json={"oauth_token": oauth_token})
@@ -44,7 +57,7 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
     """Tüm aktif YT Music bağlantıları için history sync (throttle'lı, okuma-only)."""
     res = (
         client.table("platform_connections")
-        .select("user_id, access_token, refresh_token")
+        .select("user_id, access_token, refresh_token, token_expires")
         .eq("platform", "yt_music")
         .eq("is_active", True)
         .execute()
@@ -62,6 +75,7 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
         oauth_token = {
             "access_token": decrypt_token(conn.get("access_token", ""), crypto_key),
             "refresh_token": decrypt_token(conn.get("refresh_token", ""), crypto_key),
+            "expires_in": _expires_in_seconds(conn.get("token_expires")),
         }
 
         throttle_sleep()

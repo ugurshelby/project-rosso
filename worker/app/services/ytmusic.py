@@ -12,9 +12,17 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from ytmusicapi import YTMusic  # type: ignore[import-untyped]
+from ytmusicapi.auth.oauth.credentials import OAuthCredentials  # type: ignore[import-untyped]
+
+from app.config import get_settings
+
 from .yt_throttle import throttle_sleep, backoff_sleep
 
 logger = logging.getLogger("rosso.ytmusic")
+
+# YT Music OAuth scope — src/app/api/yt-music/connect/route.ts ile aynı (YOUTUBE_SCOPES)
+_YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube.readonly"
 
 # videoType öncelik sırası (yüksek = iyi)
 _VIDEO_TYPE_RANK: dict[str, int] = {
@@ -28,10 +36,31 @@ _DURATION_TOLERANCE_MS = 10_000  # ±10 saniye
 
 
 def _get_ytmusic(oauth_token_dict: dict[str, Any]) -> Any:
-    """ytmusicapi YTMusic örneği oluşturur (OAuth headers)."""
+    """ytmusicapi YTMusic örneği oluşturur (OAuth custom client).
+
+    ytmusicapi 1.12 canlı keşfi (2026-07-03): auth dict'i sadece
+    access_token/refresh_token içerdiğinde "oauth_credentials not
+    provided" ile patlıyor — client_id/secret ayrıca oauth_credentials
+    olarak geçilmeli, auth dict'i de scope/token_type/expires_in
+    alanlarını (RefreshingToken'ın zorunlu tuttuğu) içermeli. expires_in
+    eksikse ytmusicapi süresi dolmuş sayıp her çağrıda refresh dener —
+    bu da otomatik yenilemeyi (Python worker tarafında ayrı kod yazmadan)
+    ücretsiz sağlar.
+    """
+    settings = get_settings()
+    auth = {
+        "scope": oauth_token_dict.get("scope", _YOUTUBE_SCOPE),
+        "token_type": oauth_token_dict.get("token_type", "Bearer"),
+        "access_token": oauth_token_dict.get("access_token", ""),
+        "refresh_token": oauth_token_dict.get("refresh_token", ""),
+        "expires_in": oauth_token_dict.get("expires_in", 0),
+    }
     try:
-        from ytmusicapi import YTMusic  # type: ignore[import-untyped]
-        return YTMusic(auth=oauth_token_dict)
+        credentials = OAuthCredentials(
+            client_id=settings.youtube_client_id,
+            client_secret=settings.youtube_client_secret,
+        )
+        return YTMusic(auth=auth, oauth_credentials=credentials)
     except Exception as exc:
         logger.error("ytmusicapi başlatılamadı: %s", exc)
         raise

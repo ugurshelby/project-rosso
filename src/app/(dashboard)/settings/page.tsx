@@ -6,10 +6,59 @@ import { AvatarUpload } from '@/components/settings/avatar-upload'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { SignOutButton } from '@/components/settings/sign-out-button'
+import {
+  SettingsPlatformConnections,
+  type SettingsPlatformStatus,
+} from '@/components/settings/settings-platform-connections'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { HelpCircle, Download, ExternalLink } from 'lucide-react'
+import { HelpCircle, Download, ChevronRight } from 'lucide-react'
 import styles from './settings.module.css'
+
+/**
+ * Platform durumları — aktif bağlantılar + bozuk Apple (is_active=false,
+ * apple_reauth_required=true). Bozuk tanımı şimdilik yalnızca Apple reAuth.
+ */
+async function getSettingsPlatformStatuses(
+  userId: string,
+): Promise<SettingsPlatformStatus[]> {
+  const supabase = await createClient()
+  const { data: connections } = await supabase
+    .from('platform_connections')
+    .select('platform, is_active, last_synced_at, apple_reauth_required, subscription_active')
+    .eq('user_id', userId)
+
+  const byPlatform = Object.fromEntries(
+    (connections ?? []).map((c) => [c.platform, c]),
+  )
+
+  const spotify = byPlatform['spotify']
+  const apple = byPlatform['apple_music']
+  const yt = byPlatform['yt_music']
+
+  return [
+    {
+      platform: 'spotify',
+      displayName: 'Spotify',
+      connected: Boolean(spotify?.is_active),
+      lastSyncedAt: spotify?.last_synced_at ?? null,
+    },
+    {
+      platform: 'apple_music',
+      displayName: 'Apple Music',
+      connected: Boolean(apple?.is_active),
+      subscriptionActive: apple?.subscription_active ?? undefined,
+      reAuthRequired: apple?.apple_reauth_required ?? false,
+      lastSyncedAt: apple?.last_synced_at ?? null,
+    },
+    {
+      platform: 'yt_music',
+      displayName: 'YouTube Music',
+      connected: Boolean(yt?.is_active),
+      lastSyncedAt: yt?.last_synced_at ?? null,
+    },
+  ]
+}
 
 export default async function SettingsPage() {
   const user = await requireAuth()
@@ -22,11 +71,14 @@ export default async function SettingsPage() {
 
   const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
-  const prefsResp = await supabase
-    .from('user_preferences')
-    .select('include_incognito, collaborative_sync')
-    .eq('user_id', user.id)
-    .single()
+  const [prefsResp, platforms] = await Promise.all([
+    supabase
+      .from('user_preferences')
+      .select('include_incognito, collaborative_sync')
+      .eq('user_id', user.id)
+      .single(),
+    getSettingsPlatformStatuses(user.id),
+  ])
 
   const preferences = prefsResp.data ?? {
     include_incognito: false,
@@ -102,6 +154,18 @@ export default async function SettingsPage() {
           </div>
         </Link>
 
+        {/* ── Platform bağlantıları (bozuk Apple kaldırma burada) ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardFull}>
+          <p className={styles.bentoEyebrow}>Bağlantılar</p>
+          <h2 className={styles.bentoTitle}>Platform bağlantıları</h2>
+          <p className={styles.bentoDesc}>
+            Bağlantı kaldırınca geçmiş korunur; o platforma bağlı özellikler kilitlenir.
+          </p>
+          <div className={styles.bentoContent}>
+            <SettingsPlatformConnections platforms={platforms} />
+          </div>
+        </div>
+
       </div>
 
       {/* ── Aksiyonlar bölümü ── */}
@@ -109,11 +173,11 @@ export default async function SettingsPage() {
         <p className={styles.actionsSectionLabel}>Hesap</p>
         <div className={styles.actionsList}>
 
-          <a href="mailto:destek@rosso.app" className={styles.actionItem}>
+          <Link href="/help" className={styles.actionItem}>
             <HelpCircle size={16} className={styles.actionIcon} aria-hidden />
             <span className={styles.actionLabel}>Yardım</span>
-            <ExternalLink size={13} className={styles.actionExternal} aria-hidden />
-          </a>
+            <ChevronRight size={13} className={styles.actionExternal} aria-hidden />
+          </Link>
 
           <a
             href="mailto:destek@rosso.app?subject=Verilerimi%20talep%20ediyorum&body=Hesab%C4%B1m%20ile%20ilgili%20t%C3%BCm%20verilerimin%20bir%20kopyas%C4%B1n%C4%B1%20talep%20ediyorum."

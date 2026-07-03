@@ -13,6 +13,7 @@ Fable 5 keşif bulgusu (2026-07-02, iki kritik düzeltme):
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 from app.matching.repo import SupabaseTrackRepo
@@ -72,6 +73,7 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
                 "name": rp["name"],
                 "snapshot_id": rp["snapshot_id"],
                 "track_count": rp["track_count"],
+                "synced_at": datetime.now(timezone.utc).isoformat(),
             }, on_conflict="user_id,platform,platform_id").execute()
             playlist_rows = playlist_res.data or []
             playlist_db_id = playlist_rows[0]["id"] if playlist_rows else (existing or {}).get("id")

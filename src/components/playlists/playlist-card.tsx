@@ -16,6 +16,11 @@ export interface PlaylistCardData {
   synced_at: string | null
 }
 
+function formatLastSync(iso: string): string {
+  const d = new Date(iso)
+  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
+
 function PlatformMicroLogo({ platform }: { platform: string }) {
   const config = platformConfig[platform as Platform]
   if (!config) return null
@@ -75,6 +80,9 @@ export function PlaylistCard({ playlist, hasMismatch }: PlaylistCardProps) {
           <div className={styles.cardMeta}>
             {playlist.track_count != null && (
               <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
+            )}
+            {playlist.synced_at && (
+              <span className={styles.cardSyncedAt}>Son güncelleme: {formatLastSync(playlist.synced_at)}</span>
             )}
           </div>
         </div>

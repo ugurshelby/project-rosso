@@ -321,7 +321,6 @@ export async function createSyncRuleIfRequested(params: CreateSyncRuleParams): P
     enabled: true,
   })
   if (error) {
-    // eslint-disable-next-line no-console
     console.warn('sync_rule oluşturma başarısız (taşıma etkilenmedi):', error.message)
   }
 }

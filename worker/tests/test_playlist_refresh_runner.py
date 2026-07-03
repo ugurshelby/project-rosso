@@ -105,3 +105,6 @@ def test_snapshot_id_changed_fetches_items_and_reinserts(monkeypatch):
     assert "pl-db-1" in client.playlist_tracks_deleted_for  # önce tam silme
     assert len(client.playlist_tracks_inserted) == 1        # sonra yeniden ekleme
     assert client.playlist_tracks_inserted[0]["position"] == 0
+    # UI'da "son senkron" göstergesi için synced_at doldurulmalı (2026-07-03 keşfi:
+    # playlists.synced_at kolonu var ama hiç yazılmıyordu)
+    assert client.playlists_upserted[0]["synced_at"] is not None

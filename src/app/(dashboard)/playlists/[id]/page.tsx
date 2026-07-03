@@ -2,16 +2,19 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { PageHeader } from '@/components/ui/page-header'
 import { Card } from '@/components/ui/card'
-import { PlatformBadge } from '@/components/ui/badge'
+import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { TrackTable } from '@/components/playlists/track-table'
 import { SyncToggle } from '@/components/playlists/sync-toggle'
+import {
+  SyncPanelRoot,
+  SyncPanelAccordion,
+} from '@/components/playlists/sync-panel-accordion'
 import type { Platform } from '@/types/database'
-import styles from '@/components/playlists/playlists.module.css'
+import styles from '@/components/playlists/playlist-detail.module.css'
 
 export const metadata: Metadata = {
-  title: "Playlist — Rosso",
+  title: 'Playlist — Rosso',
 }
 
 interface PageProps {
@@ -23,11 +26,10 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  // Load playlist with tracks
   const { data: playlist } = await supabase
     .from('playlists')
     .select(`
-      id, name, platform, track_count, cover_url, description, synced_at,
+      id, name, platform, platform_id, track_count, cover_url, description, synced_at,
       playlist_tracks (
         position,
         tracks (
@@ -42,7 +44,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
 
   if (!playlist) notFound()
 
-  // Load sync rule for this playlist
   const { data: syncRuleRaw } = await supabase
     .from('sync_rules')
     .select('id, target_platforms, conflict_policy, enabled, last_synced_at')
@@ -50,7 +51,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     .eq('playlist_id', id)
     .single()
 
-  // Load connected platforms
   const { data: connections } = await supabase
     .from('platform_connections')
     .select('platform')
@@ -69,6 +69,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
           isrc: (pt.tracks as { isrc: string | null }).isrc,
           duration_ms: (pt.tracks as { duration_ms: number | null }).duration_ms,
           album: (pt.tracks as { album: string | null }).album,
+          album_image_url: null,
         }
       : null,
   }))
@@ -84,37 +85,25 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     : null
 
   return (
-    <>
-      <PageHeader
-        title={playlist.name}
-        subtitle={`${playlist.track_count ?? 0} şarkı`}
+    <SyncPanelRoot>
+      <PlaylistDetailHero
+        name={playlist.name}
+        description={playlist.description}
+        coverUrl={playlist.cover_url}
+        platform={playlist.platform as Platform}
+        trackCount={playlist.track_count}
+        syncedAt={playlist.synced_at}
+        platformId={playlist.platform_id}
+        syncEnabled={syncRule?.enabled ?? false}
       />
 
-      {/* Platform + Meta */}
-      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', marginBottom: 'var(--space-6)' }}>
-        <PlatformBadge platform={playlist.platform as Platform} />
-        {playlist.synced_at && (
-          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
-            Son güncelleme:{' '}
-            {new Date(playlist.synced_at).toLocaleDateString('tr-TR')}
-          </span>
-        )}
-      </div>
+      <section className={styles.trackSection} aria-label="Şarkılar">
+        <Card>
+          <TrackTable rows={trackRows} />
+        </Card>
+      </section>
 
-      {/* Sync toggle — plan §6.6 */}
-      <section aria-label="Senkronizasyon" style={{ marginBottom: 'var(--space-8)' }}>
-        <h2
-          style={{
-            fontSize: 'var(--text-sm)',
-            fontWeight: 500,
-            color: 'var(--color-text-secondary)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            marginBottom: 'var(--space-3)',
-          }}
-        >
-          Senkronizasyon
-        </h2>
+      <SyncPanelAccordion>
         <SyncToggle
           playlistId={id}
           playlistPlatform={playlist.platform}
@@ -122,36 +111,11 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
           connectedPlatforms={connectedPlatforms}
         />
         {connectedPlatforms.length > 0 && (
-          <p
-            style={{
-              fontSize: 'var(--text-xs)',
-              color: 'var(--color-text-secondary)',
-              marginTop: 'var(--space-2)',
-            }}
-          >
+          <p className={styles.syncHint}>
             Sıra korunmaz — şarkılar ekleme sırasıyla görünür.
           </p>
         )}
-      </section>
-
-      {/* Track list */}
-      <section aria-label="Şarkılar">
-        <h2
-          style={{
-            fontSize: 'var(--text-sm)',
-            fontWeight: 500,
-            color: 'var(--color-text-secondary)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            marginBottom: 'var(--space-3)',
-          }}
-        >
-          Şarkılar
-        </h2>
-        <Card>
-          <TrackTable rows={trackRows} />
-        </Card>
-      </section>
-    </>
+      </SyncPanelAccordion>
+    </SyncPanelRoot>
   )
 }

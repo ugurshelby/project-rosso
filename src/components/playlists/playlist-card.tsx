@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { Music, AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
+import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { motion, useReducedMotion } from 'motion/react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
@@ -37,9 +38,11 @@ function PlatformMicroLogo({ platform }: { platform: string }) {
 interface PlaylistCardProps {
   playlist: PlaylistCardData
   hasMismatch?: boolean
+  /** Yoğun grid modu — daha kompakt kart */
+  compact?: boolean
 }
 
-export function PlaylistCard({ playlist, hasMismatch }: PlaylistCardProps) {
+export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardProps) {
   const reducedMotion = useReducedMotion()
 
   return (
@@ -55,7 +58,11 @@ export function PlaylistCard({ playlist, hasMismatch }: PlaylistCardProps) {
         </div>
       )}
 
-      <Link href={`/playlists/${playlist.id}`} className={styles.card} aria-label={playlist.name}>
+      <Link
+        href={`/playlists/${playlist.id}`}
+        className={`${styles.card} ${compact ? styles.cardCompact : ''}`}
+        aria-label={playlist.name}
+      >
         <motion.div
           className={styles.cover}
           whileHover={reducedMotion ? undefined : { scale: 1.04 }}
@@ -66,9 +73,7 @@ export function PlaylistCard({ playlist, hasMismatch }: PlaylistCardProps) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={playlist.cover_url} alt="" className={styles.coverImg} />
           ) : (
-            <div className={styles.coverFallback} aria-hidden>
-              <Music size={20} />
-            </div>
+            <PlaylistCoverFallback platform={playlist.platform} iconSize={20} />
           )}
           {/* Platform micro logo — sağ alt köşe */}
           <div className={styles.coverPlatformLogo}>
@@ -81,7 +86,7 @@ export function PlaylistCard({ playlist, hasMismatch }: PlaylistCardProps) {
             {playlist.track_count != null && (
               <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
             )}
-            {playlist.synced_at && (
+            {!compact && playlist.synced_at && (
               <span className={styles.cardSyncedAt}>Son güncelleme: {formatLastSync(playlist.synced_at)}</span>
             )}
           </div>

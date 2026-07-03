@@ -1,7 +1,341 @@
 ﻿.grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-3);
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+/* ─── Library toolbar ─── */
+.libraryToolbar {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.toolbarChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.filterChip:hover {
+  border-color: var(--color-text-secondary);
+  color: var(--color-text-primary);
+}
+
+.filterChip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filterChipActive {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.filterChipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.toolbarControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.searchField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.searchField:focus-within {
+  border-color: var(--color-accent);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  outline-offset: 0;
+}
+
+.searchIcon {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.searchInput:focus {
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.sortField {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.sortLabel {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.sortSelect {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.sortSelect:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.viewToggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.viewBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.viewBtn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-hover);
+}
+
+.viewBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.viewBtnActive {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.toolbarMeta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.filterEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-8) 0;
+}
+
+.filterEmptyText {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.filterEmptyReset {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.filterEmptyReset:hover {
+  border-color: var(--color-accent);
+}
+
+.filterEmptyReset:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ─── List view (Index 56px rows) ─── */
+.listView {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.listRowWrap {
+  position: relative;
+}
+
+.listRow {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 56px;
+  height: 56px;
+  padding: 0 var(--space-3);
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--color-border);
+  transition: background 120ms ease;
+}
+
+.listRowWrap:last-child .listRow {
+  border-bottom: none;
+}
+
+.listRow:hover {
+  background: var(--color-hover);
+}
+
+.listRow:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.listMismatchBadge {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 15%, var(--color-bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  color: var(--color-accent);
+  pointer-events: none;
+}
+
+.listThumb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
+.listThumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.listText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: var(--space-6);
+}
+
+.listTitle {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listSubtitle {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listSyncedAt {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-right: var(--space-1);
+}
+
+.listRowWrap:has(.listMismatchBadge) .listSyncedAt {
+  padding-right: calc(var(--space-6) + 22px);
 }
 
 /* ─── Empty state ─── */
@@ -163,22 +497,41 @@
   object-fit: cover;
 }
 
-.coverFallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-secondary);
-  opacity: 0.4;
-}
-
 .cardBody {
   padding: 0 var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
+
+.cardCompact {
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.cardCompact .cardBody {
+  padding: 0 var(--space-2) var(--space-2);
+  gap: var(--space-1);
+}
+
+.cardCompact .cardName {
+  font-size: var(--text-xs);
+}
+
+.cardCompact .cardTrackCount {
+  font-size: 0.6875rem;
+}
+
+.cardCompact .coverPlatformLogo {
+  bottom: 4px;
+  right: 4px;
+}
+
+.cardCompact .platformMicro {
+  width: 12px;
+  height: 12px;
+}
+
 
 .cardName {
   font-size: var(--text-sm);
@@ -229,8 +582,7 @@
 .statLabel {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 
 /* Track table (for playlist detail) */
@@ -295,22 +647,52 @@
   white-space: nowrap;
 }
 
-/* ─── Taşı section ─── */
-.migrateSection {
-  padding-top: var(--space-12);
+/* ─── Taşı section (collapsible) ─── */
+.migrateCollapsible {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
   border-top: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
 }
 
-.migrateSectionHeader {
+.migrateSummary {
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+  padding: var(--space-2) 0;
 }
 
-.migrateSectionIcon {
+.migrateSummary::-webkit-details-marker {
+  display: none;
+}
+
+.migrateSummary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  margin-top: 14px;
+  border-right: 2px solid var(--color-text-secondary);
+  border-bottom: 2px solid var(--color-text-secondary);
+  transform: rotate(45deg);
+  transition: transform 200ms ease;
+  flex-shrink: 0;
+}
+
+.migrateCollapsible[open] .migrateSummary::after {
+  transform: rotate(-135deg);
+  margin-top: 18px;
+}
+
+.migrateSummary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.migrateSummaryIcon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -322,32 +704,42 @@
   flex-shrink: 0;
 }
 
-.migrateSectionTitle {
+.migrateSummaryText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.migrateSummaryTitle {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-lg);
   font-weight: var(--font-semibold);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
-  margin: 0 0 var(--space-1);
 }
 
-.migrateSectionSub {
+.migrateSummarySub {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  margin: 0;
+}
+
+.migrateCollapsibleBody {
+  padding-top: var(--space-6);
 }
 
 .migrateEmpty {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-8) 0;
+  padding: var(--space-4) 0 var(--space-2);
 }
 
 .migrateEmptyText {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: var(--leading-normal);
+  margin: 0;
 }
 
 .migrateEmptyLink {
@@ -367,4 +759,14 @@
 
 .migrateEmptyLink:hover {
   opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .migrateSummary::after {
+    transition: none;
+  }
+
+  .emptyActionPrimary:hover {
+    transform: none;
+  }
 }

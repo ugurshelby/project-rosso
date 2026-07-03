@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import { Music, FolderOpen, Plus, ArrowLeftRight } from 'lucide-react'
+import { Music, FolderOpen, Plus } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
-import { PlaylistCard } from '@/components/playlists/playlist-card'
-import { MigrateClient } from '@/components/playlists/migrate-client'
+import { PlaylistLibrary } from '@/components/playlists/playlist-library'
+import type { Platform } from '@/types/database'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
 
@@ -93,48 +93,12 @@ export default async function PlaylistsPage() {
           </div>
         </div>
       ) : (
-        <div className={styles.grid}>
-          {list.map((p) => (
-            <PlaylistCard
-              key={p.id}
-              playlist={p}
-              hasMismatch={!connectedPlatforms.has(p.platform)}
-            />
-          ))}
-        </div>
+        <PlaylistLibrary
+          playlists={list}
+          connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
+          canMigrate={canMigrate}
+        />
       )}
-
-      {/* ── Taşı section — platformlar arası taşıma ── */}
-      <section className={styles.migrateSection} id="tasi" aria-label="Platformlar arası taşı">
-        <div className={styles.migrateSectionHeader}>
-          <div className={styles.migrateSectionIcon} aria-hidden="true">
-            <ArrowLeftRight size={16} strokeWidth={1.5} />
-          </div>
-          <div>
-            <h2 className={styles.migrateSectionTitle}>Platformlar Arası Taşı</h2>
-            <p className={styles.migrateSectionSub}>Playlist&apos;lerini bir platformdan diğerine taşı</p>
-          </div>
-        </div>
-
-        {canMigrate ? (
-          <MigrateClient playlists={list.map(p => ({
-            id: p.id,
-            name: p.name,
-            platform: p.platform,
-            track_count: p.track_count,
-            cover_url: p.cover_url,
-          }))} />
-        ) : (
-          <div className={styles.migrateEmpty}>
-            <p className={styles.migrateEmptyText}>
-              Playlist taşıyabilmek için en az iki platformu bağlamalısın.
-            </p>
-            <Link href="/data" className={styles.migrateEmptyLink}>
-              Platform bağla
-            </Link>
-          </div>
-        )}
-      </section>
     </>
   )
 }

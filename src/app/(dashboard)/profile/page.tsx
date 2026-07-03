@@ -2,6 +2,7 @@ import { requireAuth } from '@/lib/auth'
 import { getProfileData } from '@/lib/profile/queries'
 import { getTopTracks, getTopArtists } from '@/lib/analytics/engine'
 import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
 import { TopTracksCard } from '@/components/profile/TopTracksCard'
 import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
@@ -28,10 +29,7 @@ export default async function ProfilePage() {
     user.email?.split('@')[0] ??
     'Dinleyici'
 
-  const avatarUrl =
-    (user.user_metadata?.avatar_url as string | undefined) ??
-    (user.user_metadata?.picture as string | undefined) ??
-    null
+  const avatarUrl = resolveAvatarUrl(user.user_metadata)
 
   const handle = `@${user.email?.split('@')[0] ?? 'rosso'}`
   const memberSince = user.created_at

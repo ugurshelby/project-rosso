@@ -3,6 +3,7 @@
 import { Share2, UserPlus, MessageSquare, Check, Moon, Sun, Sunrise, Clock, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
+import { UserAvatar } from '@/components/user-avatar'
 import styles from './ProfileHeader.module.css'
 
 // ── Genre → gradyan paleti ──────────────────────────────────────────────────
@@ -278,13 +279,12 @@ export function ProfileHeader({
         {/* Profil fotoğrafı */}
         <div className={styles.avatarShell}>
           <div className={styles.avatarCore}>
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={`${displayName} profil fotoğrafı`} className={styles.avatarImg} />
-            ) : (
-              <span className={styles.avatarInitial} aria-hidden>
-                {displayName.charAt(0).toUpperCase()}
-              </span>
-            )}
+            <UserAvatar
+              src={avatarUrl}
+              name={displayName}
+              className={styles.avatarInitial}
+              imgClassName={styles.avatarImg}
+            />
           </div>
         </div>
 

@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
 import { NAV_ITEMS } from './nav-config'
 import { useSidebar } from '@/lib/sidebar-context'
@@ -20,8 +20,6 @@ interface SidebarProps {
 export function Sidebar({ displayName, avatarUrl }: SidebarProps) {
   const pathname = usePathname()
   const { collapsed, setCollapsed } = useSidebar()
-  const initial = displayName.trim().charAt(0).toUpperCase() || '?'
-
   return (
     <aside className={cn(styles.sidebar, collapsed && styles.sidebarCollapsed)}>
       {/* Hamburger toggle */}
@@ -80,18 +78,12 @@ export function Sidebar({ displayName, avatarUrl }: SidebarProps) {
           title={collapsed ? displayName : undefined}
         >
           <span className={styles.avatar} aria-hidden>
-            {avatarUrl ? (
-              <Image
-                src={avatarUrl}
-                alt={displayName}
-                width={28}
-                height={28}
-                className={styles.avatarImg}
-                unoptimized
-              />
-            ) : (
-              initial
-            )}
+            <UserAvatar
+              src={avatarUrl}
+              name={displayName}
+              alt={displayName}
+              imgClassName={styles.avatarImg}
+            />
           </span>
           {!collapsed && (
             <span className={styles.profileName}>{displayName}</span>

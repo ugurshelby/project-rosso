@@ -105,6 +105,11 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
 
 
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:
+    # Çöp guard'ı (P0, 2026-07-03): title/artists/spotify_id boşsa insert etme.
+    # Spotify şema kayması boş item üretebilir; bunlar dedup edilemez ve her
+    # cron turunda yeni çöp satır oluşturur.
+    if not item.get("spotify_id") or not item.get("title") or not item.get("artists"):
+        return None
     hit = repo.find_by_spotify_id(item["spotify_id"]) if item.get("spotify_id") else None
     if hit:
         return hit["id"]

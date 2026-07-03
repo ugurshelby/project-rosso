@@ -108,3 +108,43 @@ def test_snapshot_id_changed_fetches_items_and_reinserts(monkeypatch):
     # UI'da "son senkron" göstergesi için synced_at doldurulmalı (2026-07-03 keşfi:
     # playlists.synced_at kolonu var ama hiç yazılmıyordu)
     assert client.playlists_upserted[0]["synced_at"] is not None
+
+
+def test_resolve_or_create_track_skips_empty_garbage():
+    """Boş title/artists/spotify_id olan item için track INSERT edilmez, None
+    döner (P0 çöp bug'ı guard'ı, 2026-07-03)."""
+    class _Repo:
+        def find_by_spotify_id(self, sid):
+            return None
+    client = _WriteClient(connections=[], existing_playlists=[])
+
+    garbage = {"spotify_id": None, "isrc": None, "title": "", "artists": [], "position": 0}
+    result = runner._resolve_or_create_track(client, _Repo(), garbage)
+
+    assert result is None
+    assert client.tracks_inserted == []  # hiç insert yok
+
+
+def test_garbage_items_not_inserted_into_playlist_tracks(monkeypatch):
+    """fetch_playlist_items çöp item döndürürse (boş item), playlist_tracks'e
+    hiçbir satır yazılmaz."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "P1", "snapshot_id": "new", "track_count": 2},
+    ])
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: [
+        {"spotify_id": None, "isrc": None, "title": "", "artists": [], "position": 0,
+         "added_at": None},
+        {"spotify_id": "t1", "isrc": None, "title": "Real", "artists": ["A"],
+         "position": 1, "added_at": "2026-01-01T00:00:00Z"},
+    ])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[{"id": "pl-db-1", "platform_id": "pl1", "snapshot_id": "old"}],
+    )
+    runner.run_one_playlist_refresh(client, http=None, crypto_key="key")
+
+    # Sadece gerçek track (t1) yazılmalı, çöp değil
+    assert len(client.playlist_tracks_inserted) == 1
+    assert len(client.tracks_inserted) == 1

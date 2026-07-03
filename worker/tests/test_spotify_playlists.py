@@ -80,3 +80,64 @@ def test_fetch_playlist_items_pagination():
     assert len(result) == 100
     assert result[0]["position"] == 0
     assert result[99]["position"] == 99
+
+
+def test_fetch_playlist_items_reads_new_item_key():
+    """Spotify 2026 şeması: track objesi artık item['track'] değil item['item']
+    altında (canlı doğrulandı, 2026-07-03 — P0 bug). Yeni anahtar okunmalı."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{
+                    "item": {"id": "trk1", "name": "New Schema Song",
+                             "artists": [{"name": "Artist A"}],
+                             "external_ids": {"isrc": "TR1234567890"}},
+                    "added_at": "2026-07-01T00:00:00Z",
+                }],
+                "next": None,
+            })
+    result = fetch_playlist_items("tok", "pl1", _Http())
+    assert len(result) == 1
+    assert result[0]["spotify_id"] == "trk1"
+    assert result[0]["title"] == "New Schema Song"
+    assert result[0]["artists"] == ["Artist A"]
+    assert result[0]["isrc"] == "TR1234567890"
+
+
+def test_fetch_playlist_items_falls_back_to_old_track_key():
+    """Eski şema (item['track']) hâlâ desteklenmeli — geriye dönük uyumluluk."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{
+                    "track": {"id": "trk2", "name": "Old Schema Song",
+                              "artists": [{"name": "Artist B"}], "external_ids": {}},
+                    "added_at": "2026-01-01T00:00:00Z",
+                }],
+                "next": None,
+            })
+    result = fetch_playlist_items("tok", "pl1", _Http())
+    assert len(result) == 1
+    assert result[0]["spotify_id"] == "trk2"
+    assert result[0]["title"] == "Old Schema Song"
+
+
+def test_fetch_playlist_items_skips_local_and_null_id():
+    """is_local=True veya id yok olan item'lar (çöp kaynağı) atlanır."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [
+                    {"is_local": True, "item": {"id": None, "name": "", "artists": []},
+                     "added_at": "2026-07-01T00:00:00Z"},
+                    {"item": None, "added_at": "2026-07-01T00:00:00Z"},
+                    {"item": {"id": "good1", "name": "Real Song",
+                              "artists": [{"name": "A"}], "external_ids": {}},
+                     "added_at": "2026-07-01T00:00:00Z"},
+                ],
+                "next": None,
+            })
+    result = fetch_playlist_items("tok", "pl1", _Http())
+    assert len(result) == 1
+    assert result[0]["spotify_id"] == "good1"
+    assert result[0]["position"] == 0

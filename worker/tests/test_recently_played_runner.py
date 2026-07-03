@@ -87,6 +87,27 @@ def test_new_track_inserted_with_isrc_and_play_event_written(monkeypatch):
     assert client.last_sync_updated["u1"] == "2026-07-02T10:00:00Z"
 
 
+def test_empty_garbage_item_not_inserted(monkeypatch):
+    """Boş title/artists/spotify_id olan item track olarak INSERT edilmez,
+    play_event de yazılmaz (P0 çöp bug'ı guard'ı, 2026-07-03)."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
+        {"played_at": "2026-07-02T10:00:00Z", "spotify_id": None, "title": "",
+         "artists": [], "isrc": None, "duration_ms": 0},
+    ])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+
+    assert result["outcome"] == "success"
+    assert client.tracks_inserted == []       # çöp track INSERT edilmez
+    assert client.play_events_written == []   # play_event de yazılmaz
+
+
 def test_blocked_provider_skips_sync():
     """Cooldown aktifse hiçbir işlem yapılmaz."""
     import app.pipeline.recently_played_runner as r

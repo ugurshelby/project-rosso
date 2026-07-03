@@ -1,14 +1,31 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+interface PipelineRun {
+  outcome: string
+  created_at: string
+}
+
 export interface AdminStats {
   users: { total: number; todayCount: number }
   exports: { total: number; queued: number; processing: number; completed: number; failed: number }
   tracks: { total: number; withGenres: number; pending: number; failedAt: number }
   playEvents: { total: number }
-  lastExportRun: { outcome: string; created_at: string } | null
-  lastEnrichmentRun: { outcome: string; created_at: string } | null
+  lastExportRun: PipelineRun | null
+  lastEnrichmentRun: PipelineRun | null
   cooldowns: Array<{ provider: string; blocked_until: string; reason: string }>
+  /** Platform senkron cron'larının en son çalışma durumu (2026-07-03 — Faz 2-7). */
+  platformSyncRuns: {
+    spotifyRecentlyPlayed: PipelineRun | null
+    playlistRefresh: PipelineRun | null
+    nightlySync: PipelineRun | null
+    ytmusicLiked: PipelineRun | null
+    ytmusicHistory: PipelineRun | null
+  }
+  /** sync_rules tablosundaki (playlist otomatik senkron) kural sayıları. */
+  syncRules: { total: number; enabled: number }
+  /** Her kullanıcı-platform bağlantısının aktiflik durumu (admin görünürlüğü). */
+  platformConnections: Array<{ platform: string; is_active: boolean }>
 }
 
 export async function getAdminStats(client: SupabaseClient): Promise<AdminStats> {
@@ -52,7 +69,7 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
   const peRes = await client.from('play_events').select('id', { count: 'exact', head: true })
   const playEvents = { total: peRes.count ?? 0 }
 
-  // Pipeline runs (son export + son enrichment)
+  // Pipeline runs (son export + son enrichment + platform senkron cron'ları)
   const runsResult = await client
     .from('pipeline_runs')
     .select('run_type, outcome, created_at')
@@ -61,10 +78,30 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
   const runList = (runsResult.data ?? []) as Array<{ run_type: string; outcome: string; created_at: string }>
   const lastExportRun = runList.find((r) => r.run_type === 'export') ?? null
   const lastEnrichmentRun = runList.find((r) => r.run_type === 'enrichment') ?? null
+  const findRun = (runType: string): PipelineRun | null => runList.find((r) => r.run_type === runType) ?? null
+  const platformSyncRuns = {
+    spotifyRecentlyPlayed: findRun('spotify_recently_played'),
+    playlistRefresh: findRun('playlist_refresh'),
+    nightlySync: findRun('nightly_sync'),
+    ytmusicLiked: findRun('ytmusic_liked'),
+    ytmusicHistory: findRun('ytmusic_history'),
+  }
 
   // Cooldowns
   const cooldownResult = await client.from('api_cooldowns').select('provider, blocked_until, reason')
   const cooldowns = (cooldownResult.data ?? []) as Array<{ provider: string; blocked_until: string; reason: string }>
+
+  // sync_rules (playlist otomatik senkron kuralları)
+  const syncRulesResult = await client.from('sync_rules').select('enabled')
+  const syncRulesRows = (syncRulesResult.data ?? []) as Array<{ enabled: boolean }>
+  const syncRules = {
+    total: syncRulesRows.length,
+    enabled: syncRulesRows.filter((r) => r.enabled).length,
+  }
+
+  // platform_connections (her kullanıcı-platform bağlantısının durumu)
+  const platformConnectionsResult = await client.from('platform_connections').select('platform, is_active')
+  const platformConnections = (platformConnectionsResult.data ?? []) as Array<{ platform: string; is_active: boolean }>
 
   return {
     users: { total: allUsers.length, todayCount },
@@ -74,5 +111,8 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     lastExportRun,
     lastEnrichmentRun,
     cooldowns,
+    platformSyncRuns,
+    syncRules,
+    platformConnections,
   }
 }

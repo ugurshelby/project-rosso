@@ -72,6 +72,9 @@ export default function LandingPage() {
       <div className={styles.ambientOrb1} aria-hidden />
       <div className={styles.ambientOrb2} aria-hidden />
 
+      {/* ── Hero viewport ── Hero + marquee birlikte ilk ekrana (100dvh) sığar;
+          marquee her zaman hero'nun dip şeridi olarak görünür. */}
+      <div className={styles.heroViewport}>
       {/* ── Hero ── */}
       <section className={styles.hero}>
         <HeroReveal delay={0}>
@@ -138,6 +141,7 @@ export default function LandingPage() {
           persona motorunun gerçek çıktılarıyla dolu. Jenerik ikon yok — bunlar
           kullanıcıların gerçekten alacağı kimlik etiketleri. */}
       <IdentityMarquee />
+      </div>
 
       {/* ── Feature bento ── */}
       <section className={styles.features} aria-label="Özellikler">

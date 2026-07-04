@@ -12,7 +12,8 @@
 .hero {
   max-width: 1100px;
   margin: 0 auto;
-  padding: clamp(var(--space-16), 12vw, 9rem) var(--space-6) 0;
+  /* Fixed nav'ı (≈66px) her viewport'ta geçecek üst boşluk. */
+  padding: clamp(7rem, 12vw, 9rem) var(--space-6) 0;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: end;
@@ -169,7 +170,8 @@
 .postWrapper {
   max-width: 720px;
   margin: 0 auto;
-  padding: clamp(var(--space-12), 10vw, var(--space-20)) var(--space-6) var(--space-20);
+  /* Fixed nav'ı (≈66px) geçecek üst boşluk. */
+  padding: clamp(7rem, 10vw, 8rem) var(--space-6) var(--space-20);
 }
 
 .backLink {

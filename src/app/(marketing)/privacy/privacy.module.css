@@ -2,7 +2,8 @@
   max-width: var(--container-md);
   width: 100%;
   margin: 0 auto;
-  padding: clamp(var(--space-16), 10vw, var(--space-20)) var(--space-6) var(--space-16);
+  /* Fixed nav'ı (≈66px) her viewport'ta geçecek üst boşluk. */
+  padding: clamp(7rem, 10vw, 8rem) var(--space-6) var(--space-16);
 }
 
 .backLink {

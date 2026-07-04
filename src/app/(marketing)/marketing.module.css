@@ -207,13 +207,28 @@
 /* ════════════════════════════════════════════
    HERO
    ════════════════════════════════════════════ */
+
+/* Hero + marquee'yi tek bir tam-ekran (100dvh) bloğa yerleştirir.
+   Hero içeriği ortada büyür, marquee daima dip şerit olarak kalır —
+   böylece %100 zoom'da laptop ekranlarında marquee dahil ilk ekrana sığar. */
+.heroViewport {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 .hero {
   position: relative;
   z-index: 1;
   width: 100%;
   max-width: var(--container-xl);
   margin: 0 auto;
-  padding: clamp(8rem, 18vw, 12rem) var(--space-6) clamp(4rem, 8vw, 6rem);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* Üst padding fixed nav'ı (≈66px) her koşulda geçer; içerik altta kalmaz. */
+  padding: clamp(6rem, 12vh, 8rem) var(--space-6) clamp(2rem, 5vh, 3.5rem);
 }
 
 /* Mono eyebrow label */
@@ -221,7 +236,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
 }
 
 .eyebrowDot {
@@ -251,12 +266,12 @@
 /* Hero title — massive, editorial */
 .heroTitle {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(4.5rem, 14vw, 9rem);
+  font-size: clamp(3.5rem, 10vw, 7rem);
   font-weight: 900;
   letter-spacing: -0.05em;
   line-height: 0.9;
   color: var(--color-text-primary);
-  margin: 0 0 var(--space-8);
+  margin: 0 0 var(--space-6);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -292,9 +307,9 @@
   font-size: clamp(0.9rem, 1.8vw, 1.05rem);
   font-weight: 300;
   color: var(--color-text-secondary);
-  line-height: 1.75;
+  line-height: 1.7;
   max-width: 42ch;
-  margin: 0 0 var(--space-10);
+  margin: 0 0 var(--space-8);
 }
 
 /* Hero CTA row */
@@ -303,7 +318,7 @@
   align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: var(--space-10);
+  margin-bottom: var(--space-8);
 }
 
 /* Platform strip */
@@ -312,7 +327,7 @@
   align-items: center;
   gap: var(--space-8);
   flex-wrap: wrap;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-8);
 }
 
 .platformItem {
@@ -340,7 +355,7 @@
   align-items: stretch;
   gap: 0;
   border-top: 1px solid var(--color-border);
-  padding-top: var(--space-8);
+  padding-top: var(--space-6);
   max-width: 520px;
 }
 
@@ -798,6 +813,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
+  flex-shrink: 0;
   overflow: hidden;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
@@ -954,6 +970,40 @@
   color: var(--color-text-secondary);
   line-height: 1.7;
   margin: 0;
+}
+
+/* ════════════════════════════════════════════
+   HERO — kısa ekran (laptop) sıkılaştırması
+   1366×768 / 1440×900 gibi viewport'larda marquee dahil ilk ekrana sığsın.
+   ════════════════════════════════════════════ */
+@media (min-width: 601px) and (max-height: 820px) {
+  .hero {
+    padding-top: clamp(5rem, 10vh, 7rem);
+    padding-bottom: var(--space-6);
+  }
+  .heroTitle {
+    font-size: clamp(3rem, 7vh, 5.5rem);
+    margin-bottom: var(--space-5);
+  }
+  .eyebrowWrap { margin-bottom: var(--space-5); }
+  .heroLead { margin-bottom: var(--space-6); }
+  .heroActions { margin-bottom: var(--space-6); }
+  .platformStrip { margin-bottom: var(--space-6); }
+  .statsRow { padding-top: var(--space-5); }
+}
+
+/* Mobil: nav alt bara taşınır, marquee'yi dibe sabitlemek çakışır.
+   Bu yüzden mobilde tam-ekran hero davranışını kapatıp doğal akışa döneriz. */
+@media (max-width: 600px) {
+  .heroViewport {
+    display: block;
+    min-height: 0;
+  }
+  .hero {
+    display: block;
+    justify-content: initial;
+    padding: clamp(6rem, 20vw, 8rem) var(--space-6) clamp(3rem, 8vw, 4rem);
+  }
 }
 
 /* ════════════════════════════════════════════

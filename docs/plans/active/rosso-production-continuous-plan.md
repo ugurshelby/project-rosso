@@ -188,6 +188,38 @@ Backend `/api/playlists/sync`, `playlists` + `playlist_tracks` tabloları, sync 
 
 ---
 
+### FAZ P3.5 — YT Music OAuth: Device-Code Akışına Geçiş (🤖 AGENT + 🙋) not: canlı test sırasında bulundu (2026-07-04), Efendim onayladı.
+
+**Kök neden (canlı keşif):** Mevcut `yt-music/connect`/`callback` route'ları standart web
+redirect (`authorization_code`) OAuth flow'u kullanıyor. Ama `ytmusicapi` kütüphanesi
+(1.12.1) yalnızca **Device Authorization Grant** (TV/Limited-Input client tipi) ile
+uyumlu — web redirect flow'uyla alınan token'lar `ytmusicapi`'nin `create_playlist`,
+`add_playlist_items` gibi yazma çağrılarında "400 Bad Request: invalid argument"
+veriyor (kütüphane genelinde bilinen sorun, GitHub #676/#682). TV/Limited-Input
+client'ı web redirect_uri ile denendi → Google "loopback flow blocked" hatasıyla
+tamamen reddetti. Yani **iki client tipi de aynı anda web flow + ytmusicapi ile
+çalışamaz** — köklü bir mimari uyumsuzluk.
+
+**Çözüm:** `yt-music/connect` akışını device-code flow'a taşı:
+1. Worker'da `/yt/oauth/device/start` — `credentials.get_code()` çağırır,
+   `{device_code, user_code, verification_url, interval}` döner.
+2. Next.js connect sayfası kullanıcıya `user_code` + `verification_url` gösterir
+   (buton yerine "şu adrese gidin, şu kodu girin" ekranı).
+3. Worker'da `/yt/oauth/device/poll` — `credentials.token_from_code(device_code)`
+   dener; kullanıcı henüz onaylamadıysa "authorization_pending" döner, Next.js
+   tarafı `interval` saniyede bir polling yapar.
+4. Onaylanınca gelen token (access_token + refresh_token) mevcut şifreleme
+   (`encrypt`) ile `platform_connections`'a yazılır — DB şeması değişmiyor.
+5. Yeni TV/Limited-Input client (`725879402492-st6mlp1nqnslredv7vh09ckuai22jtqg...`)
+   Railway + `.env.local`'de zaten güncellendi (2026-07-04), device flow ile kullanılacak.
+
+**TDD zorunlu:** worker `/yt/oauth/device/*` endpoint testleri + Next.js polling UI testi.
+Sıfır regresyon: mevcut YT Music kullanıcıları (varsa) yeniden bağlanmalı.
+
+**Önkoşul:** Yok, hemen başlanabilir.
+
+---
+
 ### FAZ P6 — Taste Modeli (🤖 AGENT ağırlıklı) not: agent direkt yapabilir.
 
 `user_track_weights` (decay, evergreen), `user_genre_vectors` (pgvector), `user_taste_profile` (entropi, identity kelimeleri), top-20 materializasyon.

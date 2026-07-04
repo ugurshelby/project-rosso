@@ -269,6 +269,56 @@ def remove_playlist_items(
         return False
 
 
+def start_device_auth() -> dict[str, Any]:
+    """Device-code OAuth akışını başlatır — kullanıcıya gösterilecek kod+URL döner.
+
+    ytmusicapi yalnızca Device Authorization Grant ile uyumlu (web redirect_uri
+    flow'u create_playlist/add_playlist_items gibi yazma çağrılarında 400
+    "invalid argument" veriyor — canlı keşif, 2026-07-04). Bu yüzden connect
+    akışı device-code'a taşındı.
+    """
+    settings = get_settings()
+    credentials = OAuthCredentials(
+        client_id=settings.youtube_client_id,
+        client_secret=settings.youtube_client_secret,
+    )
+    code = credentials.get_code()
+    return {
+        "device_code": code["device_code"],
+        "user_code": code["user_code"],
+        "verification_url": code["verification_url"],
+        "expires_in": code.get("expires_in", 1800),
+        "interval": code.get("interval", 5),
+    }
+
+
+def poll_device_auth(device_code: str) -> dict[str, Any]:
+    """Kullanıcı device code'u onayladı mı diye tek seferlik kontrol eder.
+
+    Google, kullanıcı henüz onaylamadıysa "authorization_pending" hatası döner —
+    bu normal bir ara durumdur, hata değil. Next.js tarafı bu fonksiyonu
+    `interval` saniyede bir çağırarak polling yapar.
+    """
+    settings = get_settings()
+    credentials = OAuthCredentials(
+        client_id=settings.youtube_client_id,
+        client_secret=settings.youtube_client_secret,
+    )
+    try:
+        token = credentials.token_from_code(device_code)
+        return {
+            "status": "success",
+            "access_token": token["access_token"],
+            "refresh_token": token.get("refresh_token", ""),
+            "expires_in": token.get("expires_in", 3600),
+        }
+    except Exception as exc:  # noqa: BLE001
+        msg = str(exc)
+        if "authorization_pending" in msg or "slow_down" in msg:
+            return {"status": "pending"}
+        return {"status": "error", "error": msg}
+
+
 def is_available() -> bool:
     """ytmusicapi kurulu mu kontrol eder (worker down → False)."""
     try:

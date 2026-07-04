@@ -29,7 +29,7 @@ vi.mock('@/lib/crypto/token-cipher', () => ({
   decrypt: vi.fn((v: string) => v.replace('enc:', '')),
 }))
 
-import { getMigrationJob, listMigrationJobs, createSyncRuleIfRequested } from './engine'
+import { getMigrationJob, listMigrationJobs, createSyncRuleIfRequested, getUserTokens } from './engine'
 
 // Helper: chainable Supabase mock builder
 function makeMock(returnValue: unknown) {
@@ -99,6 +99,54 @@ describe('listMigrationJobs', () => {
     const result = await listMigrationJobs()
     expect(result).toHaveLength(2)
     expect(result[0].id).toBe('job-2')
+  })
+})
+
+describe('getUserTokens', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('decrypts yt_music access_token and refresh_token before returning', async () => {
+    mockSupabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({
+        data: {
+          access_token: 'enc:yt-access',
+          refresh_token: 'enc:yt-refresh',
+          music_user_token: null,
+          is_active: true,
+        },
+        error: null,
+      }),
+    })
+
+    const tokens = await getUserTokens('user-1', 'yt_music')
+
+    expect(tokens.access_token).toBe('yt-access')
+    expect(tokens.refresh_token).toBe('yt-refresh')
+  })
+
+  it('does not decrypt spotify tokens (stored unencrypted for this platform in engine)', async () => {
+    mockSupabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({
+        data: {
+          access_token: 'raw-spotify-access',
+          refresh_token: 'raw-spotify-refresh',
+          music_user_token: null,
+          is_active: true,
+        },
+        error: null,
+      }),
+    })
+
+    const tokens = await getUserTokens('user-1', 'spotify')
+
+    expect(tokens.access_token).toBe('raw-spotify-access')
+    expect(tokens.refresh_token).toBe('raw-spotify-refresh')
   })
 })
 

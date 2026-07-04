@@ -54,7 +54,7 @@ async function getPlaylistTracks(playlistId: string): Promise<PlaylistTrackRow[]
   return (data ?? []) as PlaylistTrackRow[]
 }
 
-async function getUserTokens(
+export async function getUserTokens(
   userId: string,
   platform: MigrationPlatform,
 ): Promise<{ access_token?: string | null; music_user_token?: string | null; refresh_token?: string | null }> {
@@ -70,6 +70,18 @@ async function getUserTokens(
   if (platform === 'apple_music' && !data.subscription_active) {
     throw new Error('Apple Music subscription required')
   }
+
+  // yt_music access_token/refresh_token DB'de şifreli saklanır (callback/route.ts).
+  // Şifre çözülmeden worker'a gönderilirse ytmusicapi 'access_token' KeyError'ıyla patlar.
+  if (platform === 'yt_music') {
+    const { decrypt } = await import('@/lib/crypto/token-cipher')
+    return {
+      access_token: data.access_token ? decrypt(data.access_token) : data.access_token,
+      music_user_token: data.music_user_token,
+      refresh_token: data.refresh_token ? decrypt(data.refresh_token) : data.refresh_token,
+    }
+  }
+
   return {
     access_token: data.access_token,
     music_user_token: data.music_user_token,

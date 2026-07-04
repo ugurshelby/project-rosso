@@ -39,6 +39,10 @@ class PlaylistTracksBody(BaseModel):
     playlist_id: str
 
 
+class DevicePollBody(BaseModel):
+    device_code: str
+
+
 @router.post("/playlists")
 def list_playlists(body: OAuthBody) -> dict[str, Any]:
     data = yt_svc.get_playlists(body.oauth_token)
@@ -87,3 +91,13 @@ def get_history(body: OAuthBody) -> dict[str, Any]:
 def get_library(body: OAuthBody) -> dict[str, Any]:
     data = yt_svc.get_library_songs(body.oauth_token)
     return {"data": data}
+
+
+@router.post("/oauth/device/start")
+def device_start() -> dict[str, Any]:
+    return yt_svc.start_device_auth()
+
+
+@router.post("/oauth/device/poll")
+def device_poll(body: DevicePollBody) -> dict[str, Any]:
+    return yt_svc.poll_device_auth(body.device_code)

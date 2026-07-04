@@ -125,11 +125,13 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
     }
 
     const finalStatus: MigrationResult['status'] =
-      totalMatched === totalTracks
-        ? 'completed'
-        : totalMatched > 0
-          ? 'partial'
-          : 'failed'
+      totalTracks === 0
+        ? 'failed'
+        : totalMatched === totalTracks
+          ? 'completed'
+          : totalMatched > 0
+            ? 'partial'
+            : 'failed'
 
     setResult({
       jobId: lastJobId,

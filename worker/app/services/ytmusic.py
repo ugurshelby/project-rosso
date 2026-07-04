@@ -306,6 +306,15 @@ def poll_device_auth(device_code: str) -> dict[str, Any]:
     )
     try:
         token = credentials.token_from_code(device_code)
+
+        # Google, henüz onaylanmamış/süresi dolmuş kodlar için exception değil
+        # düz bir {"error": "..."} objesi döner (200/400 ile) — access_token yok.
+        if "access_token" not in token:
+            err = str(token.get("error", "unknown_error"))
+            if err in ("authorization_pending", "slow_down"):
+                return {"status": "pending"}
+            return {"status": "error", "error": err}
+
         return {
             "status": "success",
             "access_token": token["access_token"],

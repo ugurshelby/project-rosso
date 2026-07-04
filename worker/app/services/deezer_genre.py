@@ -327,10 +327,23 @@ def get_deezer_artist_genres_by_id(
     try:
         resp = http_client.get(_ARTIST_ALBUMS_URL.format(id=artist_id), timeout=10)
         resp.raise_for_status()
-        albums = resp.json().get("data", [])
+        payload = resp.json()
+    except httpx.HTTPStatusError as exc:
+        # HTTP 429 → RateLimitError (sessizce [] DÖNME; profil yanlış türe düşer).
+        if exc.response is not None and exc.response.status_code == 429:
+            ra = exc.response.headers.get("Retry-After")
+            raise RateLimitError("deezer", float(ra) if ra else None) from exc
+        logger.warning("Deezer artist/albums başarısız: artist_id=%s", artist_id)
+        return []
     except Exception:  # noqa: BLE001
         logger.warning("Deezer artist/albums başarısız: artist_id=%s", artist_id)
         return []
+
+    # Deezer kota aşımını HTTP 200 + JSON {"error": {"code": 4}} olarak da döndürür.
+    if isinstance(payload, dict) and payload.get("error"):
+        raise RateLimitError("deezer", None)
+
+    albums = payload.get("data", []) if isinstance(payload, dict) else []
 
     # genre_id çoğunluğu: haritada olmayan (-1, 0) atlanır, frekans = count.
     freq: dict[str, int] = {}

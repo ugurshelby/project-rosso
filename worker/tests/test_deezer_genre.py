@@ -541,3 +541,47 @@ def test_artist_genres_by_id_none_returns_empty():
             raise AssertionError("id yokken HTTP çağrılmamalı")
 
     assert get_deezer_artist_genres_by_id(None, _Http()) == []
+
+
+def test_artist_genres_by_id_http_429_raises_ratelimit():
+    """/albums HTTP 429 → RateLimitError (sessizce [] DÖNMEZ). Aksi halde canlıda
+    profil MB'ye düşüp yanlış tür alıyordu (Motive→elektronik, 2026-07-04)."""
+    import httpx
+    import pytest
+    from app.services.deezer_genre import get_deezer_artist_genres_by_id
+    from app.services.genre_errors import RateLimitError
+
+    class _Resp:
+        status_code = 429
+        headers = {"Retry-After": "20"}
+        def raise_for_status(self):
+            raise httpx.HTTPStatusError("429", request=None, response=self)
+        def json(self): return {}
+
+    class _Http:
+        def get(self, url, timeout=10): return _Resp()
+
+    with pytest.raises(RateLimitError) as exc:
+        get_deezer_artist_genres_by_id(72196, _Http())
+    assert exc.value.provider == "deezer"
+    assert exc.value.retry_after == 20.0
+
+
+def test_artist_genres_by_id_json_quota_error_raises_ratelimit():
+    """Deezer bazen HTTP 200 + JSON {"error": {"code": 4}} (quota) döner —
+    raise_for_status geçer ama veri yok. Bu da RateLimitError olmalı."""
+    import pytest
+    from app.services.deezer_genre import get_deezer_artist_genres_by_id
+    from app.services.genre_errors import RateLimitError
+
+    class _Resp:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"error": {"code": 4, "message": "Quota limit exceeded"}}
+
+    class _Http:
+        def get(self, url, timeout=10): return _Resp()
+
+    with pytest.raises(RateLimitError) as exc:
+        get_deezer_artist_genres_by_id(72196, _Http())
+    assert exc.value.provider == "deezer"

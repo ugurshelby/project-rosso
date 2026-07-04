@@ -235,6 +235,11 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
                         artist, client, http, lastfm_key,
                         query_name=query_name, query_id=query_id,
                     )
+                except RateLimitError:
+                    # Profil kurulumunda 429 (by_id/isim araması) → YUTMA. Yukarı
+                    # taşı ki track lookup_failed yazılmasın, cooldown beslensin,
+                    # sonraki tur Deezer soğuyunca doğru çözsün (Motive elektronik bug).
+                    raise
                 except Exception:  # noqa: BLE001
                     logger.warning("Artist profil hatası: %s", artist)
                     artist_profiles[artist] = {"slots": [], "weights": []}
@@ -261,16 +266,23 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             verified_anchor = anchor if verified else None
             verified_id = anchor_id if verified else None
 
-            if track_had_data:
-                # Kısmi dolu → aile-uyumlu artist türleriyle boş slotları doldur
-                if len(track_data["slots"]) < _TRACK_SLOTS and artist:
+            try:
+                if track_had_data:
+                    # Kısmi dolu → aile-uyumlu artist türleriyle boş slotları doldur
+                    if len(track_data["slots"]) < _TRACK_SLOTS and artist:
+                        profile = _profile_for(artist, verified_anchor, verified_id)
+                        if profile.get("slots"):
+                            track_data = fill_empty_slots(track_data, profile)
+                elif artist:
+                    # Track tamamen boş → Deezer-taban fallback (isim doğrulanmış)
                     profile = _profile_for(artist, verified_anchor, verified_id)
-                    if profile.get("slots"):
-                        track_data = fill_empty_slots(track_data, profile)
-            elif artist:
-                # Track tamamen boş → Deezer-taban fallback (isim doğrulanmış)
-                profile = _profile_for(artist, verified_anchor, verified_id)
-                track_data = _build_from_artist_base(profile)
+                    track_data = _build_from_artist_base(profile)
+            except RateLimitError as exc:
+                # Artist profili 429 → track'i ATLA (lookup_failed YAZMA), cooldown
+                # beslenir, sonraki tur çözer. Kısmi dolu track'in mevcut slotları
+                # da bu turda yazılmaz — bir sonraki turda profil tamamlanır.
+                rate_limited[exc.provider] = exc.retry_after
+                continue
 
             if track_data["slots"]:
                 source = "multi_source" if track_had_data else "artist_profile"

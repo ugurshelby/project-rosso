@@ -667,6 +667,42 @@ def test_batch_429_triggers_set_cooldown_and_no_failed(monkeypatch):
     assert "t1" not in client.written      # yazım da yok (retry edilecek)
 
 
+def test_batch_artist_profile_429_no_failed_write(monkeypatch):
+    """Artist profili 429 alırsa (get_deezer_artist_genres_by_id → RateLimitError),
+    track lookup_failed YAZILMAZ + cooldown beslenir (2026-07-04 canlı bulgu:
+    Motive profili paralel yükte Deezer 429 yiyip elektroniğe düşüyordu).
+
+    Senaryo: track Deezer'da bulunamaz (boş) → artist profiline düşer → profil
+    kurulurken by_id 429 fırlatır. Track sonraki tura kalmalı, yanlış tür yazılmamalı."""
+    from app.pipeline import genre_runner
+    from app.services.genre_errors import RateLimitError
+
+    # Track boş dön (profil devreye girsin), çapa id'li
+    monkeypatch.setattr(
+        genre_runner, "build_track_genre_data",
+        lambda artist, title, *, lastfm_key, http: (
+            {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}, "Motive", 72196, None
+        ),
+    )
+    # Profil kurulumu 429 fırlatır (by_id rate-limit)
+    def raise_429(*a, **k):
+        raise RateLimitError("deezer", 30.0)
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile", raise_429)
+    monkeypatch.setattr(genre_runner.cooldown, "is_blocked", lambda c, p: (False, None))
+
+    cooldowns = []
+    monkeypatch.setattr(genre_runner.cooldown, "set_cooldown",
+                        lambda client, provider, retry_after, reason: cooldowns.append((provider, retry_after)))
+
+    rows = [{"id": "t1", "title": "ROMANTİK", "artists": ["Motive"]}]
+    client = _WriteClient(rows)
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert ("deezer", 30.0) in cooldowns   # cooldown beslendi
+    assert "t1" not in client.failed_ids   # lookup_failed YAZILMADI
+    assert "t1" not in client.written      # yanlış tür de yazılmadı
+
+
 def test_build_track_genre_data_returns_rate_limit_signal(monkeypatch):
     """429'da build_track_genre_data (empty, None, (provider, retry_after)) döner."""
     from app.pipeline import genre_runner

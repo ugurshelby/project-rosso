@@ -567,6 +567,47 @@ def test_batch_passes_verified_anchor_to_profile(monkeypatch):
     assert captured["query_id"] == 900  # doğrulanmış çapa id'si de taşınır
 
 
+def test_batch_profile_uses_any_track_anchor_id_not_just_first(monkeypatch):
+    """Profil, aynı sanatçının HERHANGİ track'inden gelen ilk geçerli anchor_id'yi
+    kullanır — ilk track'in şansına bırakmaz (2026-07-04, Motive senaryosu).
+
+    Senaryo: Motive'in t1 track'i Deezer'da YOK (anchor_id=None), t2 track'i VAR
+    (anchor_id=72196). Profil t2'nin id'sinden kurulmalı, t1'in None'ından değil.
+    Aksi halde profil isim yoluna düşüp yanlış tür alır (elektronik)."""
+    from app.pipeline import genre_runner
+
+    def fake_build(artist, title, *, lastfm_key, http):
+        empty = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+        if title == "feat-track":
+            return empty, None, None, None          # Deezer'da yok → id yok
+        return empty, "Motive", 72196, None          # bulundu → doğru id
+
+    monkeypatch.setattr(genre_runner, "build_track_genre_data", fake_build)
+
+    captured = {}
+
+    def fake_profile(artist, client, http, lastfm_key, query_name=None, query_id=None):
+        captured["query_id"] = query_id
+        captured["query_name"] = query_name
+        return {"slots": ["hip-hop"], "weights": [1.0], "raw_scores": {},
+                "sources": {"hip-hop": ["deezer_artist"]}}
+
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile", fake_profile)
+    monkeypatch.setattr(genre_runner.cooldown, "is_blocked", lambda c, p: (False, None))
+
+    # t1 önce (id yok), t2 sonra (id var) — sıra önemli: eski kod t1'in None'ını alırdı
+    rows = [
+        {"id": "t1", "title": "feat-track", "artists": ["Motive"]},
+        {"id": "t2", "title": "Makaveli", "artists": ["Motive"]},
+    ]
+    genre_runner.run_one_genre_batch(_WriteClient(rows),
+                                     type("S", (), {"lastfm_api_key": "key"})(),
+                                     batch_limit=10)
+
+    assert captured["query_id"] == 72196      # t2'nin geçerli id'si kullanıldı
+    assert captured["query_name"] == "Motive"
+
+
 def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
     """Çapa is_artist_match geçmezse query_name aktarılmaz (None)."""
     from app.pipeline import genre_runner

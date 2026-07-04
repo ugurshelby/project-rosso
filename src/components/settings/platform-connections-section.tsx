@@ -37,6 +37,15 @@ const ERROR_MESSAGES: Record<string, string> = {
   yt_db: 'Bağlantı kaydedilemedi.',
 }
 
+interface DeviceAuthState {
+  userCode: string
+  verificationUrl: string
+  deviceCode: string
+  interval: number
+  status: 'waiting' | 'success' | 'error'
+  errorMessage?: string
+}
+
 export function PlatformConnectionsSection({
   platforms,
   connectedPlatform,
@@ -44,6 +53,7 @@ export function PlatformConnectionsSection({
 }: PlatformConnectionsSectionProps) {
   const [connecting, setConnecting] = useState<PlatformId | null>(null)
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [deviceAuth, setDeviceAuth] = useState<DeviceAuthState | null>(null)
 
   useEffect(() => {
     if (!connectedPlatform && !errorCode) return
@@ -68,12 +78,63 @@ export function PlatformConnectionsSection({
       } else if (platform === 'spotify') {
         window.location.href = '/api/spotify/connect'
       } else if (platform === 'yt_music') {
-        window.location.href = '/api/yt-music/connect'
+        await startYtDeviceAuth()
       }
     } finally {
       setConnecting(null)
     }
   }
+
+  async function startYtDeviceAuth() {
+    const res = await fetch('/api/yt-music/device/start', { method: 'POST' })
+    if (!res.ok) {
+      setBanner({ type: 'error', message: 'YouTube Music bağlantısı başlatılamadı. Tekrar dene.' })
+      return
+    }
+    const data = (await res.json()) as {
+      device_code: string
+      user_code: string
+      verification_url: string
+      interval: number
+    }
+    setDeviceAuth({
+      userCode: data.user_code,
+      verificationUrl: data.verification_url,
+      deviceCode: data.device_code,
+      interval: data.interval,
+      status: 'waiting',
+    })
+  }
+
+  useEffect(() => {
+    if (!deviceAuth || deviceAuth.status !== 'waiting') return
+
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch('/api/yt-music/device/poll', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ device_code: deviceAuth.deviceCode }),
+        })
+        const data = (await res.json()) as { status: 'success' | 'pending' | 'error'; error?: string }
+
+        if (data.status === 'success') {
+          setDeviceAuth((prev) => (prev ? { ...prev, status: 'success' } : prev))
+          window.location.reload()
+        } else if (data.status === 'error') {
+          setDeviceAuth((prev) =>
+            prev ? { ...prev, status: 'error', errorMessage: data.error } : prev,
+          )
+        }
+      } catch {
+        setDeviceAuth((prev) =>
+          prev ? { ...prev, status: 'error', errorMessage: 'Bağlantı hatası' } : prev,
+        )
+      }
+    }, deviceAuth.interval * 1000)
+
+    return () => clearInterval(timer)
+  }, [deviceAuth])
 
   async function handleDisconnect(platform: PlatformId) {
     setConnecting(platform)
@@ -127,6 +188,48 @@ export function PlatformConnectionsSection({
           onDisconnect={() => handleDisconnect(p.platform)}
         />
       ))}
+
+      {deviceAuth && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="YouTube Music bağlantı kodu"
+          style={{
+            padding: 'var(--space-4) var(--space-5)',
+            borderRadius: 'var(--radius-lg)',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-bg-elevated)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--space-3)',
+          }}
+        >
+          {deviceAuth.status === 'error' ? (
+            <>
+              <p style={{ fontWeight: 600, margin: 0 }}>Bağlantı başarısız</p>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
+                {deviceAuth.errorMessage ?? 'Bilinmeyen bir hata oluştu.'}
+              </p>
+              <button type="button" onClick={() => setDeviceAuth(null)}>
+                Kapat
+              </button>
+            </>
+          ) : (
+            <>
+              <p style={{ fontWeight: 600, margin: 0 }}>YouTube Music&apos;e bağlan</p>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
+                <a href={deviceAuth.verificationUrl} target="_blank" rel="noreferrer">
+                  {deviceAuth.verificationUrl}
+                </a>{' '}
+                adresine gidip şu kodu gir: <strong>{deviceAuth.userCode}</strong>
+              </p>
+              <button type="button" onClick={() => setDeviceAuth(null)}>
+                İptal
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

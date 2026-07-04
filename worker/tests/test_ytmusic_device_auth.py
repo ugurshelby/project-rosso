@@ -68,3 +68,31 @@ def test_poll_device_auth_returns_error_on_other_failures():
 
     assert result["status"] == "error"
     assert "expired_token" in result["error"]
+
+
+def test_poll_device_auth_returns_pending_when_google_returns_error_dict():
+    """Google exception fırlatmaz, {"error": "authorization_pending"} dict döner
+    (canlı keşif, 2026-07-04) — bu 'access_token' KeyError'ı değil 'pending' sayılmalı."""
+    from app.services.ytmusic import poll_device_auth
+
+    with patch("app.services.ytmusic.OAuthCredentials") as MockCreds:
+        MockCreds.return_value.token_from_code.return_value = {
+            "error": "authorization_pending",
+        }
+        result = poll_device_auth("dev-123")
+
+    assert result["status"] == "pending"
+
+
+def test_poll_device_auth_returns_error_when_google_returns_other_error_dict():
+    """Google dict ile 'access_denied' gibi kalıcı bir hata dönerse 'error' status'e düşer."""
+    from app.services.ytmusic import poll_device_auth
+
+    with patch("app.services.ytmusic.OAuthCredentials") as MockCreds:
+        MockCreds.return_value.token_from_code.return_value = {
+            "error": "access_denied",
+        }
+        result = poll_device_auth("dev-123")
+
+    assert result["status"] == "error"
+    assert result["error"] == "access_denied"

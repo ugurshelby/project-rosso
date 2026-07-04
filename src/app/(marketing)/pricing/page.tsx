@@ -6,7 +6,7 @@ import styles from './pricing.module.css'
 export const metadata: Metadata = {
   title: 'Fiyatlandırma — Rosso',
   description:
-    'Müzik geçmişin senin. Rosso alfa aşamasında — tüm özellikler, Pro dahil, şimdilik ücretsiz.',
+    'Rosso alfa aşamasında. Tüm özellikler, Pro dahil, şimdilik ücretsiz.',
 }
 
 type PlanFeature = { label: string; planned?: boolean }
@@ -14,23 +14,23 @@ type PlanFeature = { label: string; planned?: boolean }
 const PLANS = [
   {
     name: 'Free',
-    description: 'Başlamak için her şey — kart gerekmez.',
+    description: 'Başlamak için gerekenler. Kart istenmez.',
     price: '₺0',
     unit: '/ay',
     state: 'Şimdi kullanılabilir',
     features: [
       { label: 'Spotify dinleme geçmişi yükleme' },
-      { label: 'Recap ve müzikal kimlik (/taste)' },
+      { label: 'Recap ve dinleme profili' },
       { label: 'Aylık otomatik Top 50 listesi' },
       { label: 'Tek platform bağlantısı' },
     ] as PlanFeature[],
-    cta: 'Ücretsiz başla',
+    cta: 'Müziğini taşımaya başla',
     ctaHref: '/register',
     featured: false,
   },
   {
     name: 'Pro',
-    description: 'Tüm platformlar, sınırsız taşıma, gece senkronizasyonu.',
+    description: 'Üç platform, sınırsız taşıma, gece senkronu.',
     price: 'Ücretsiz',
     unit: 'alfa boyunca',
     state: 'Planlanan katman',
@@ -38,10 +38,10 @@ const PLANS = [
       { label: "Free'deki her şey dahil" },
       { label: 'Üç platform birden bağlama', planned: true },
       { label: 'Sınırsız playlist taşıma', planned: true },
-      { label: 'Gece otomatik senkronizasyon', planned: true },
-      { label: 'Öncelikli işleme kuyruğu', planned: true },
+      { label: 'Gece otomatik senkron', planned: true },
+      { label: 'Öncelikli işleme', planned: true },
     ] as PlanFeature[],
-    cta: 'Alfaya katıl',
+    cta: "Rosso'yu dene",
     ctaHref: '/register',
     featured: true,
   },
@@ -50,10 +50,10 @@ const PLANS = [
 const COMPARISON_ROWS = [
   { feature: 'Platform bağlantısı', free: '1 platform', pro: '3 platform' },
   { feature: 'Playlist taşıma', free: '3/ay', pro: 'Sınırsız' },
-  { feature: 'Recap & müzikal kimlik', free: true, pro: true },
+  { feature: 'Recap ve dinleme profili', free: true, pro: true },
   { feature: 'Aylık otomatik Top playlist', free: true, pro: true },
-  { feature: 'Gece senkronizasyonu', free: false, pro: true },
-  { feature: 'Öncelikli işleme kuyruğu', free: false, pro: true },
+  { feature: 'Gece senkronu', free: false, pro: true },
+  { feature: 'Öncelikli işleme', free: false, pro: true },
 ]
 
 function CellValue({ value }: { value: string | boolean }) {
@@ -75,16 +75,15 @@ export default function PricingPage() {
   return (
     <main className={styles.wrapper}>
       <header className={styles.hero}>
-        <div className={styles.eyebrow}>Fiyatlandırma</div>
-        <h1 className={styles.title}>Sade, dürüst fiyatlandırma</h1>
+        <div className={styles.eyebrow}>Planlar</div>
+        <h1 className={styles.title}>Şimdilik ücretsiz</h1>
         <p className={styles.lead}>
-          Müzik geçmişin senin. Rosso şu an alfa aşamasında — aşağıdaki tüm
-          özellikler, Pro dahil, ücretsiz. Kalıcı fiyatlandırma launch öncesi
-          netleşecek ve önceden duyurulacak.
+          Rosso alfa aşamasında. Aşağıdaki özelliklerin tamamı, Pro dahil,
+          ücretsiz. Kalıcı fiyatlar yayın öncesi duyurulur.
         </p>
         <div className={styles.alphaBadge}>
           <Check size={13} aria-hidden />
-          Alfa aşaması &middot; şu an her şey ücretsiz
+          Alfa aşaması · şimdilik ücretsiz
         </div>
       </header>
 
@@ -141,10 +140,9 @@ export default function PricingPage() {
 
       <section className={styles.comparison} aria-label="Plan karşılaştırması">
         <div className={styles.comparisonHead}>
-          <h2 className={styles.comparisonTitle}>Ne fark eder?</h2>
+          <h2 className={styles.comparisonTitle}>Ne fark eder</h2>
           <p className={styles.comparisonNote}>
-            Pro sütunu, planlanan katmanı gösterir — alfa boyunca hepsi
-            ücretsiz açık.
+            Pro sütunu planlanan katmanı gösterir. Alfa boyunca hepsi ücretsiz.
           </p>
         </div>
         <table className={styles.comparisonTable}>
@@ -174,25 +172,24 @@ export default function PricingPage() {
       <section className={styles.ctaBand} aria-label="Alfaya katıl">
         <div className={styles.ctaBandGlow} aria-hidden />
         <div className={styles.ctaBandInner}>
-          <h2 className={styles.ctaBandTitle}>Fiyat değil, önce güven.</h2>
+          <h2 className={styles.ctaBandTitle}>Alfa boyunca ödeme yok</h2>
           <p className={styles.ctaBandSub}>
-            Alfa boyunca ödeme yok, kart istenmez. Erken katılanlar, Rosso
-            şekillenirken fiyatlandırmanın nasıl olması gerektiğine de yön verir.
+            Kart istenmez. Erken katılanlar fiyatlandırmanın nasıl olması
+            gerektiğine de yön verir.
           </p>
           <Link href="/register" className={styles.ctaBandButton}>
-            Hesabını oluştur
+            Rosso&apos;yu dene
             <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
       </section>
 
       <p className={styles.note}>
-        Alfa boyunca ödeme yok, kart istenmez. Verini nasıl işlediğimizi
-        okumak için{' '}
+        Alfa boyunca ödeme yok, kart istenmez. Veriyi nasıl işlediğimizi{' '}
         <Link href="/privacy" className={styles.noteLink}>
-          gizlilik ve veri politikası
-        </Link>
-        .
+          gizlilik politikasında
+        </Link>{' '}
+        okuyabilirsiniz.
       </p>
     </main>
   )

@@ -26,7 +26,7 @@ export function IdentityMarquee() {
   return (
     <div className={styles.marqueeWrap}>
       <span className="sr-only">
-        Rosso&apos;nun ortaya çıkardığı müzikal kimlik örnekleri:{' '}
+        Rosso&apos;nun gösterdiği dinleme profili örnekleri:{' '}
         {IDENTITY_WORDS.join(', ')}.
       </span>
       <div className={styles.marqueeTrack} aria-hidden="true">

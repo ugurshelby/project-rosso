@@ -22,7 +22,7 @@ export function MarketingNav() {
           Giriş yap
         </Link>
         <Link href="/register" className={styles.navCta}>
-          Ücretsiz başla
+          Rosso&apos;yu dene
         </Link>
       </div>
     </nav>

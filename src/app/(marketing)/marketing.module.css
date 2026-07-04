@@ -790,12 +790,181 @@
 }
 
 /* ════════════════════════════════════════════
+   IDENTITY MARQUEE
+   Persona motorunun gerçek çıktılarından oluşan sonsuz kayan şerit
+   (Cooldock'un "widget şeridi" tekniğinin Rosso'ya özgü hali).
+   ════════════════════════════════════════════ */
+.marqueeWrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-4) 0;
+  /* Kenarlarda yumuşak fade — şerit "kesilmiş" değil, akıp devam eden bir doku */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.marqueeTrack:hover {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.marqueeItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.marqueeDot {
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+/* ════════════════════════════════════════════
+   LIVE DEMO — ürün önizlemesi
+   Cooldock'un autoplay video tekniği. Gerçek ekran kaydı gelene kadar
+   recap kartı önizlemesi placeholder olarak duruyor.
+   ════════════════════════════════════════════ */
+.liveDemo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: clamp(4rem, 8vw, 6rem) var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.demoFrame {
+  margin-top: var(--space-10);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-elevated);
+  padding: var(--space-1);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.demoVideo {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-lg);
+}
+
+/* Recap kart önizlemesi — recap-module.md §2.2'deki 3 katmanlı iskelet:
+   ham veri / çerçeve cümlesi / duygu. */
+.recapCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: clamp(var(--space-8), 5vw, var(--space-12));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    180deg,
+    var(--color-bg-elevated) 0%,
+    var(--color-bg) 100%
+  );
+}
+
+.recapPeriod {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.recapFusionTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--color-accent);
+  margin: 0;
+}
+
+.recapVolume {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.recapVolumeRaw {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.recapVolumeFramed {
+  font-size: var(--text-sm);
+  font-weight: 300;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  max-width: 42ch;
+}
+
+.recapTopTrack {
+  font-size: var(--text-sm);
+  font-weight: 300;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* ════════════════════════════════════════════
    REDUCED MOTION
    ════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   .eyebrowDot,
   .navDotPulse,
   .brandDot { animation: none; }
+
+  .marqueeTrack { animation: none; }
 
   .ctaPrimary:hover,
   .ctaSecondary:hover,

@@ -3,6 +3,7 @@ import { ArrowRight, ArrowLeftRight, BarChart3, Sparkles, Check, Play } from 'lu
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
+import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import styles from './marketing.module.css'
 
 const FEATURES = [
@@ -54,6 +55,16 @@ const STEPS = [
     desc: "Playlist'lerin hedef platformda hazır. Bulunamayanlar detaylı raporla sana sunulur.",
   },
 ]
+
+// recap-module.md §2.2 kart iskeletinden — "ham veri → çerçeve → duygu" formülü.
+// Gerçek ekran kaydı gelene kadar canlı önizlemenin placeholder içeriği.
+const RECAP_PREVIEW = {
+  period: 'Mayıs 2026',
+  fusionTitle: 'Uykusuz Indie Ayı',
+  volumeRaw: '2.340 dakika',
+  volumeFramed: 'Yani 39 tam saat — bir haftanın uyanık zamanının neredeyse tamamı.',
+  topTrack: 'En çok dinlediğin şarkı 41 kez çaldı.',
+}
 
 export default function LandingPage() {
   return (
@@ -123,6 +134,11 @@ export default function LandingPage() {
         </HeroReveal>
       </section>
 
+      {/* ── Identity marquee ── Cooldock'un widget şeridi tekniği, Rosso'nun
+          persona motorunun gerçek çıktılarıyla dolu. Jenerik ikon yok — bunlar
+          kullanıcıların gerçekten alacağı kimlik etiketleri. */}
+      <IdentityMarquee />
+
       {/* ── Feature bento ── */}
       <section className={styles.features} aria-label="Özellikler">
         <div className={styles.sectionHeader}>
@@ -152,6 +168,33 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── Live demo ── Cooldock'un autoplay video tekniği. Gerçek ürün ekran
+          kaydı buraya gelmeli — jenerik mockup değil, gerçek migration veya
+          recap akışının kaydı en güçlü güven sinyali. Kayıt hazır olana kadar
+          recap kartı önizlemesi placeholder olarak duruyor. */}
+      <section className={styles.liveDemo} aria-label="Ürün önizlemesi">
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionTag}>Canlı önizleme</span>
+          <h2 className={styles.sectionTitle}>Wrapped bir parti, Rosso bir günlük</h2>
+        </div>
+
+        <div className={styles.demoFrame}>
+          {/* TODO: gerçek ekran kaydı → /public/demo/recap-flow.mp4
+              <video autoPlay muted loop playsInline className={styles.demoVideo}>
+                <source src="/demo/recap-flow.mp4" type="video/mp4" />
+              </video> */}
+          <div className={styles.recapCard}>
+            <span className={styles.recapPeriod}>{RECAP_PREVIEW.period}</span>
+            <h3 className={styles.recapFusionTitle}>{RECAP_PREVIEW.fusionTitle}</h3>
+            <div className={styles.recapVolume}>
+              <span className={styles.recapVolumeRaw}>{RECAP_PREVIEW.volumeRaw}</span>
+              <span className={styles.recapVolumeFramed}>{RECAP_PREVIEW.volumeFramed}</span>
+            </div>
+            <p className={styles.recapTopTrack}>{RECAP_PREVIEW.topTrack}</p>
+          </div>
+        </div>
+      </section>
+
       {/* ── How it works ── */}
       <section className={styles.howItWorks} aria-label="Nasıl Çalışır">
         <div className={styles.sectionHeader}>
@@ -171,17 +214,20 @@ export default function LandingPage() {
         </ol>
       </section>
 
-      {/* ── CTA band ── */}
+      {/* ── CTA band ── Cooldock'un kıtlık taktiği yerine dürüst erken-erişim
+          çerçevesi: rosso-identity.md §2 madde 8 "Lehine çerçeveleme" ilkesiyle
+          tutarlı — sahte "6 spot kaldı" değil, gerçek durumu şeffaf söylüyor. */}
       <section className={styles.ctaBand}>
         <div className={styles.ctaBandGlow} aria-hidden />
         <div className={styles.ctaBandInner}>
           <div className={styles.ctaBandBadge}>
             <Check size={13} aria-hidden />
-            Ücretsiz &middot; Kayıt gerektirmez
+            Alfa aşaması &middot; İlk kullanıcılardan biri ol
           </div>
           <h2 className={styles.ctaBandTitle}>Müzik geçmişin seni bekliyor.</h2>
           <p className={styles.ctaBandSub}>
-            Bugün bağlan, 5 dakikada kütüphaneni taşı.
+            Bugün bağlan, 5 dakikada kütüphaneni taşı. Erken katılanlar, Rosso
+            şekillenirken sesini doğrudan ürüne taşıyor.
           </p>
           <Link href="/register" className={styles.ctaPrimary}>
             Hesabını oluştur

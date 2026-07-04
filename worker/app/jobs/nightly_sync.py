@@ -108,10 +108,12 @@ async def _get_platform_tracks(
         access_token = decrypt_token(user_conn.get("access_token", ""), crypto_key)
         refresh_token = decrypt_token(user_conn.get("refresh_token", ""), crypto_key)
         oauth_token = {"access_token": access_token, "refresh_token": refresh_token}
+        from app.services.worker_auth import worker_secret_headers
         async with httpx.AsyncClient(timeout=60) as client:
             r = await client.post(
                 f"{WORKER_URL}/yt/playlists/tracks",
                 json={"oauth_token": oauth_token, "playlist_id": platform_playlist_id},
+                headers=worker_secret_headers(),
             )
             if not r.is_success:
                 return []

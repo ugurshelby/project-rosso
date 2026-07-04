@@ -30,7 +30,7 @@ async def test_yt_music_uses_access_refresh_token_not_oauth_token(monkeypatch):
             return self
         async def __aexit__(self, *a):
             return False
-        async def post(self, url, json):
+        async def post(self, url, json, **kwargs):
             captured["json"] = json
             return _FakeResp()
 

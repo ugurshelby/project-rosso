@@ -9,8 +9,10 @@ export async function DELETE() {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  // Tüm uzantıları dene (upsert yüzünden sadece biri var)
-  const exts = ['jpg', 'png', 'webp', 'gif']
+  // Tüm uzantıları dene (upsert yüzünden sadece biri var).
+  // 'jpeg' dahil olmalı: yükleme file.type'tan ('image/jpeg') uzantı türettiği
+  // için JPEG avatarlar '.jpeg' adıyla kaydedilir — 'jpg' listede yoksa silinemez.
+  const exts = ['jpeg', 'jpg', 'png', 'webp', 'gif']
   for (const ext of exts) {
     await supabase.storage.from('avatars').remove([`avatars/${user.id}.${ext}`])
   }

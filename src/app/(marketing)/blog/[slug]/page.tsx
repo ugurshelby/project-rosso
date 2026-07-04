@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { POSTS, getPost } from '../posts'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { POSTS, getPost, readingMinutes, formatPostDate } from '../posts'
 import styles from '../blog.module.css'
 
 const ORDERED = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
@@ -18,7 +18,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   const post = getPost(slug)
-  return { title: post ? `${post.title} — Rosso` : 'Yazı bulunamadı — Rosso' }
+  return {
+    title: post ? `${post.title} — Rosso` : 'Yazı bulunamadı — Rosso',
+    description: post?.excerpt,
+  }
 }
 
 export default async function BlogPostPage({
@@ -30,36 +33,40 @@ export default async function BlogPostPage({
   const post = getPost(slug)
   if (!post) notFound()
 
-  const readTime = Math.max(1, Math.ceil(post.body.join(' ').split(' ').length / 200))
-
+  const readTime = readingMinutes(post)
   const index = ORDERED.findIndex((p) => p.slug === slug)
   const newer = index > 0 ? ORDERED[index - 1] : null
   const older = index < ORDERED.length - 1 ? ORDERED[index + 1] : null
 
+  const [lede, ...paragraphs] = post.body
+
   return (
     <main className={styles.wrapper}>
-      <div className={styles.postWrapper}>
+      <article className={styles.postWrapper}>
         <Link href="/blog" className={styles.backLink}>
           <ArrowLeft size={14} aria-hidden />
           Tüm yazılar
         </Link>
-        <div className={styles.postMeta}>
-          <span className={styles.postDate}>
-            {new Date(post.date).toLocaleDateString('tr-TR', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </span>
-          <span className={styles.postDot} aria-hidden="true" />
-          <span className={styles.postReadTime}>{readTime} dk okuma</span>
-        </div>
-        <h1 className={styles.postTitle}>{post.title}</h1>
-        <article className={styles.postBody}>
-          {post.body.map((para, i) => (
+
+        <header className={styles.postHeader}>
+          <div className={styles.postMeta}>
+            <span className={styles.topicTag}>{post.topic}</span>
+            <span className={styles.metaDot} aria-hidden="true" />
+            <span className={styles.metaText}>{formatPostDate(post.date, 'long')}</span>
+            <span className={styles.metaDot} aria-hidden="true" />
+            <span className={styles.metaText}>{readTime} dk okuma</span>
+          </div>
+          <h1 className={styles.postTitle}>{post.title}</h1>
+          {lede && <p className={styles.postLede}>{lede}</p>}
+        </header>
+
+        <div className={styles.postBody}>
+          {paragraphs.map((para, i) => (
             <p key={i}>{para}</p>
           ))}
-        </article>
+        </div>
+
+        <div className={styles.postFootRule} aria-hidden="true" />
 
         {(newer || older) && (
           <nav className={styles.postNav} aria-label="Yazılar arası gezinme">
@@ -67,12 +74,12 @@ export default async function BlogPostPage({
               <Link href={`/blog/${older.slug}`} className={styles.postNavLink}>
                 <span className={styles.postNavDir}>
                   <ArrowLeft size={13} aria-hidden />
-                  Önceki
+                  Önceki yazı
                 </span>
                 <span className={styles.postNavTitle}>{older.title}</span>
               </Link>
             ) : (
-              <span />
+              <span className={styles.postNavEmpty} aria-hidden="true" />
             )}
             {newer ? (
               <Link
@@ -80,13 +87,13 @@ export default async function BlogPostPage({
                 className={`${styles.postNavLink} ${styles.postNavLinkNext}`}
               >
                 <span className={styles.postNavDir}>
-                  Sonraki
+                  Sonraki yazı
                   <ArrowRight size={13} aria-hidden />
                 </span>
                 <span className={styles.postNavTitle}>{newer.title}</span>
               </Link>
             ) : (
-              <span />
+              <span className={styles.postNavEmpty} aria-hidden="true" />
             )}
           </nav>
         )}
@@ -99,10 +106,10 @@ export default async function BlogPostPage({
           </p>
           <Link href="/register" className={styles.postCtaButton}>
             Ücretsiz başla
-            <ArrowRight size={16} aria-hidden />
+            <ArrowUpRight size={16} aria-hidden />
           </Link>
         </section>
-      </div>
+      </article>
     </main>
   )
 }

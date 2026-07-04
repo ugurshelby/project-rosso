@@ -4,6 +4,8 @@ import { ArrowRight } from 'lucide-react'
 import { POSTS } from './posts'
 import styles from './blog.module.css'
 
+const sortedPosts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
+
 export const metadata: Metadata = {
   title: 'Blog — Rosso',
   description: 'Müzik verisi, taşıma ve gizlilik üzerine notlar.',
@@ -29,7 +31,7 @@ export default function BlogPage() {
           </p>
         </div>
         <span className={styles.heroCount} aria-hidden="true">
-          {String(POSTS.length).padStart(2, '0')}
+          {String(sortedPosts.length).padStart(2, '0')}
         </span>
       </header>
 
@@ -38,7 +40,7 @@ export default function BlogPage() {
       </div>
 
       <div className={styles.list}>
-        {POSTS.map((post) => (
+        {sortedPosts.map((post) => (
           <Link key={post.slug} href={`/blog/${post.slug}`} className={styles.entry}>
             <span className={styles.entryDate}>{formatDate(post.date)}</span>
             <div className={styles.entryContent}>
@@ -49,6 +51,21 @@ export default function BlogPage() {
           </Link>
         ))}
       </div>
+
+      <section className={styles.ctaBand} aria-label="Rosso'yu dene">
+        <div className={styles.ctaBandGlow} aria-hidden />
+        <div className={styles.ctaBandInner}>
+          <h2 className={styles.ctaBandTitle}>Bunları kendi verinde gör.</h2>
+          <p className={styles.ctaBandSub}>
+            Rosso alfa aşamasında — bağlan, kütüphaneni taşı ve dinleme
+            geçmişini okunabilir bir hikayeye dönüştür.
+          </p>
+          <Link href="/register" className={styles.ctaBandButton}>
+            Ücretsiz başla
+            <ArrowRight size={18} aria-hidden />
+          </Link>
+        </div>
+      </section>
     </main>
   )
 }

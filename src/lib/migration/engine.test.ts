@@ -20,16 +20,23 @@ vi.mock('@/lib/services/apple-music/jwt', () => ({
   getAppleDeveloperToken: vi.fn(() => Promise.resolve('dev-token')),
 }))
 vi.mock('@/lib/services/yt-music/client', () => ({
-  createYtPlaylist: vi.fn(),
-  addYtPlaylistItems: vi.fn(),
-  searchYtSong: vi.fn(),
+  createYtPlaylistOfficial: vi.fn(),
+  addYtPlaylistItemOfficial: vi.fn(),
+  searchYtVideoOfficial: vi.fn(),
 }))
 vi.mock('@/lib/crypto/token-cipher', () => ({
   encrypt: vi.fn((v: string) => `enc:${v}`),
   decrypt: vi.fn((v: string) => v.replace('enc:', '')),
 }))
 
-import { getMigrationJob, listMigrationJobs, createSyncRuleIfRequested, getUserTokens } from './engine'
+import {
+  getMigrationJob,
+  listMigrationJobs,
+  createSyncRuleIfRequested,
+  getUserTokens,
+  migratePlaylist,
+  YT_MUSIC_MAX_TRACKS,
+} from './engine'
 
 // Helper: chainable Supabase mock builder
 function makeMock(returnValue: unknown) {
@@ -147,6 +154,58 @@ describe('getUserTokens', () => {
 
     expect(tokens.access_token).toBe('raw-spotify-access')
     expect(tokens.refresh_token).toBe('raw-spotify-refresh')
+  })
+})
+
+describe('migratePlaylist — yt_music track limit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('rejects yt_music migration when playlist exceeds YT_MUSIC_MAX_TRACKS', async () => {
+    const tracks = Array.from({ length: YT_MUSIC_MAX_TRACKS + 1 }, (_, i) => ({
+      position: i,
+      tracks: {
+        id: `track-${i}`,
+        isrc: null,
+        title: `Song ${i}`,
+        artists: ['Artist'],
+        duration_ms: 200000,
+        spotify_id: `sp-${i}`,
+      },
+    }))
+
+    // 1. migration_jobs insert
+    let call = 0
+    mockSupabase.from.mockImplementation((table: string) => {
+      call += 1
+      if (table === 'migration_jobs') {
+        return {
+          insert: vi.fn().mockReturnThis(),
+          select: vi.fn().mockReturnThis(),
+          single: vi.fn().mockResolvedValue({ data: { id: 'job-1' }, error: null }),
+          update: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+        }
+      }
+      if (table === 'playlist_tracks') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          order: vi.fn().mockResolvedValue({ data: tracks, error: null }),
+        }
+      }
+      return {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({ data: null, error: null }),
+        update: vi.fn().mockReturnThis(),
+      }
+    })
+
+    await expect(
+      migratePlaylist('user-1', 'playlist-1', 'spotify', 'yt_music', 'Big Playlist'),
+    ).rejects.toThrow(new RegExp(`${YT_MUSIC_MAX_TRACKS}`))
   })
 })
 

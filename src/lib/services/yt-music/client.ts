@@ -124,3 +124,50 @@ export async function getYtPlaylistTracks(
     body: JSON.stringify({ oauth_token: oauthToken, playlist_id: playlistId }),
   })
 }
+
+// ─── Resmi YouTube Data API v3 tabanlı yazma (ytmusicapi iç API'si kırık — bkz.
+// docs/plans/.../FAZ P3.6) ──────────────────────────────────────────────────
+
+export interface YtOfficialSearchResult {
+  video_id: string
+  title: string
+  channel_title: string
+}
+
+/** Resmi search.list ile şarkı için en iyi video eşleşmesini bulur (429 = kota doldu). */
+export async function searchYtVideoOfficial(
+  accessToken: string,
+  title: string,
+  artist: string,
+): Promise<WorkerResult<YtOfficialSearchResult | null>> {
+  return workerFetch<YtOfficialSearchResult | null>('/yt/official/search', {
+    method: 'POST',
+    body: JSON.stringify({ access_token: accessToken, title, artist }),
+  })
+}
+
+/** Resmi playlists.insert ile PRIVATE playlist oluşturur. */
+export async function createYtPlaylistOfficial(
+  accessToken: string,
+  title: string,
+  description?: string,
+): Promise<WorkerResult<{ playlistId: string }>> {
+  return workerFetch<{ playlistId: string }>('/yt/official/playlists/create', {
+    method: 'POST',
+    body: JSON.stringify({ access_token: accessToken, title, description }),
+  })
+}
+
+export type YtOfficialAddItemStatus = 'added' | 'duplicate_skipped' | 'not_found'
+
+/** Resmi playlistItems.insert ile playliste tek video ekler. */
+export async function addYtPlaylistItemOfficial(
+  accessToken: string,
+  playlistId: string,
+  videoId: string,
+): Promise<WorkerResult<{ status: YtOfficialAddItemStatus }>> {
+  return workerFetch<{ status: YtOfficialAddItemStatus }>('/yt/official/playlists/add-item', {
+    method: 'POST',
+    body: JSON.stringify({ access_token: accessToken, playlist_id: playlistId, video_id: videoId }),
+  })
+}

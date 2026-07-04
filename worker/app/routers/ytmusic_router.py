@@ -1,16 +1,38 @@
-"""YT Music FastAPI router — TS tarafından HTTP ile çağrılır."""
+"""YT Music FastAPI router — TS tarafından HTTP ile çağrılır.
+
+Güvenlik (Fable 5 denetimi 2026-07-04): tüm /yt/* endpoint'leri paylaşılan
+gizli anahtarla korunur. Next.js her istekte X-Worker-Secret header'ı gönderir;
+eşleşmezse 401. WORKER_SHARED_SECRET env'i tanımlı DEĞİLSE (yalnızca yerel dev)
+kontrol atlanır — production'da mutlaka tanımlı olmalı.
+"""
 from __future__ import annotations
 
+import hmac
+import os
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.db import get_client
 from app.services import ytmusic as yt_svc
 from app.services import ytmusic_official as yt_official
 
-router = APIRouter(prefix="/yt", tags=["ytmusic"])
+
+def require_worker_secret(x_worker_secret: str | None = Header(default=None)) -> None:
+    """Paylaşılan gizli anahtarı sabit-zamanlı karşılaştırır.
+
+    WORKER_SHARED_SECRET tanımlıysa: header eşleşmeli, yoksa 401.
+    Tanımlı değilse (yerel dev): kontrol atlanır — production'da env zorunlu.
+    """
+    expected = os.environ.get("WORKER_SHARED_SECRET", "")
+    if not expected:
+        return  # yerel dev: secret yok → kontrol yok
+    if not x_worker_secret or not hmac.compare_digest(x_worker_secret, expected):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+router = APIRouter(prefix="/yt", tags=["ytmusic"], dependencies=[Depends(require_worker_secret)])
 
 
 class OAuthBody(BaseModel):

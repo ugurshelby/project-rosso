@@ -164,11 +164,12 @@ async def apply_yt_diff(
     No formula-based quota.
     """
     from app.services.yt_throttle import YtThrottle
+    from app.services.worker_auth import worker_secret_headers
 
     result = SyncResult()
     throttle = YtThrottle()
 
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with httpx.AsyncClient(timeout=60, headers=worker_secret_headers()) as client:
         # Add
         if diff.to_add:
             video_ids = [t.platform_id for t in diff.to_add]

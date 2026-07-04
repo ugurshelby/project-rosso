@@ -2,10 +2,17 @@
 
 ytmusicapi'nin OAuth ile kırık iç API çağrılarının yerini alır (bkz.
 test_ytmusic_official_api.py + docs/plans .../FAZ P3.6)."""
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.routers.ytmusic_router import router
+
+
+@pytest.fixture(autouse=True)
+def _clear_worker_secret(monkeypatch):
+    """WORKER_SHARED_SECRET yok → auth atlanır (deterministik, ortamdan bağımsız)."""
+    monkeypatch.delenv("WORKER_SHARED_SECRET", raising=False)
 
 
 def _make_app():

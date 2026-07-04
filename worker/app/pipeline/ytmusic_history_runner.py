@@ -48,7 +48,12 @@ def _expires_in_seconds(token_expires: str | None) -> int:
 
 def fetch_history_via_worker(worker_url: str, oauth_token: dict, http: Any) -> list[dict]:
     """Worker'ın kendi /yt/history endpoint'ine POST atar (mevcut TS↔worker deseni)."""
-    resp = http.post(f"{worker_url}/yt/history", json={"oauth_token": oauth_token})
+    from app.services.worker_auth import worker_secret_headers
+    resp = http.post(
+        f"{worker_url}/yt/history",
+        json={"oauth_token": oauth_token},
+        headers=worker_secret_headers(),
+    )
     resp.raise_for_status()
     return resp.json().get("data", [])
 

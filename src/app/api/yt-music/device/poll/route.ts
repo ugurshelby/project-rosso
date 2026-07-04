@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { encrypt } from '@/lib/crypto/token-cipher'
+import { workerSecretHeaders } from '@/lib/services/yt-music/client'
 
 const PollBodySchema = z.object({
   device_code: z.string().min(1),
@@ -38,7 +39,7 @@ export async function POST(req: Request): Promise<NextResponse> {
   try {
     const res = await fetch(`${workerUrl}/yt/oauth/device/poll`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...workerSecretHeaders() },
       body: JSON.stringify({ device_code: parsed.data.device_code }),
     })
     if (!res.ok) {

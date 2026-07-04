@@ -1,8 +1,15 @@
 """ytmusic_router — device-code OAuth start/poll endpoint testi."""
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.routers.ytmusic_router import router
+
+
+@pytest.fixture(autouse=True)
+def _clear_worker_secret(monkeypatch):
+    """WORKER_SHARED_SECRET yok → auth atlanır (deterministik, ortamdan bağımsız)."""
+    monkeypatch.delenv("WORKER_SHARED_SECRET", raising=False)
 
 
 def _make_app():

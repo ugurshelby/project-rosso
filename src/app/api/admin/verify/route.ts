@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   }
 
   // PIN doğrula
-  const body = await request.json() as { pin?: string }
+  const body = await request.json().catch(() => ({})) as { pin?: string }
   if (!verifyPin(body.pin ?? '')) {
     recordFailedAttempt(user.id)
     return NextResponse.json({ error: 'invalid_pin' }, { status: 401 })

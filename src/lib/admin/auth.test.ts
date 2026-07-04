@@ -72,4 +72,18 @@ describe('rate limit', () => {
     expect(result.allowed).toBe(false)
     expect(result.retryAfterMs).toBeGreaterThan(0)
   })
+
+  it('kilit süresi dolunca tekrar izin verir', async () => {
+    vi.useFakeTimers()
+    try {
+      const { checkRateLimit, recordFailedAttempt } = await import('./auth')
+      const ip = '10.0.0.3'
+      for (let i = 0; i < 5; i++) recordFailedAttempt(ip)
+      expect(checkRateLimit(ip).allowed).toBe(false)
+      vi.advanceTimersByTime(15 * 60 * 1000 + 1000)
+      expect(checkRateLimit(ip).allowed).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

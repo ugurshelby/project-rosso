@@ -45,8 +45,13 @@ export async function verifyAdminSession(token: string): Promise<boolean> {
 export function checkRateLimit(ip: string): { allowed: boolean; retryAfterMs?: number } {
   const entry = _attempts.get(ip)
   if (!entry) return { allowed: true }
-  if (entry.until && Date.now() < entry.until) {
-    return { allowed: false, retryAfterMs: entry.until - Date.now() }
+  if (entry.until) {
+    if (Date.now() < entry.until) {
+      return { allowed: false, retryAfterMs: entry.until - Date.now() }
+    }
+    // Kilit süresi doldu — sayaç sıfırlanır, aksi halde kilit kalıcılaşır
+    _attempts.delete(ip)
+    return { allowed: true }
   }
   if (entry.count >= MAX_ATTEMPTS) {
     return { allowed: false, retryAfterMs: LOCK_MS }

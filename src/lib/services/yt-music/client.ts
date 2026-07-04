@@ -9,6 +9,16 @@ import 'server-only'
 
 const WORKER_URL = process.env.YT_WORKER_URL ?? 'http://localhost:8000'
 
+/**
+ * Worker /yt/* endpoint'leri paylaşılan gizli anahtarla korunur (Fable 5
+ * denetimi 2026-07-04). Tanımlıysa X-Worker-Secret header'ı eklenir; yoksa
+ * (yerel dev) boş — worker tarafındaki kontrol de o durumda atlanır.
+ */
+export function workerSecretHeaders(): Record<string, string> {
+  const secret = process.env.WORKER_SHARED_SECRET
+  return secret ? { 'X-Worker-Secret': secret } : {}
+}
+
 interface WorkerResponse<T> {
   available: true
   data: T
@@ -30,6 +40,7 @@ async function workerFetch<T>(
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...workerSecretHeaders(),
         ...(options.headers ?? {}),
       },
       signal: AbortSignal.timeout(30_000),
@@ -140,10 +151,12 @@ export async function searchYtVideoOfficial(
   title: string,
   artist: string,
 ): Promise<WorkerResult<YtOfficialSearchResult | null>> {
-  return workerFetch<YtOfficialSearchResult | null>('/yt/official/search', {
+  const result = await workerFetch<{ data: YtOfficialSearchResult | null }>('/yt/official/search', {
     method: 'POST',
     body: JSON.stringify({ access_token: accessToken, title, artist }),
   })
+  if (!result.available) return result
+  return { available: true, data: result.data.data }
 }
 
 /** Resmi playlists.insert ile PRIVATE playlist oluşturur. */

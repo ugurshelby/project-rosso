@@ -6,6 +6,7 @@ import {
   LOGIN_RATE_LIMIT,
 } from '@/lib/security/rate-limit'
 import { validateJsonBody } from '@/lib/security/validate'
+import { createClient } from '@/lib/supabase/server'
 
 /**
  * Login brute-force koruması (sunucu-taraflı).
@@ -39,8 +40,14 @@ export async function POST(request: NextRequest) {
   const ipKey = `login:ip:${clientIp(request)}`
 
   if (action === 'success') {
-    resetRateLimit(emailKey)
-    resetRateLimit(ipKey)
+    // Sayaç sıfırlama yalnızca GERÇEKTEN oturum açmış kullanıcı için yapılır;
+    // aksi halde saldırgan her denemeden sonra 'success' çağırıp korumayı sıfırlar.
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user && user.email?.toLowerCase() === email.toLowerCase()) {
+      resetRateLimit(emailKey)
+      resetRateLimit(ipKey)
+    }
     return NextResponse.json({ ok: true })
   }
 

@@ -203,6 +203,21 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
         enriched = asyncio.run(_run_batch())
 
+        # ── Ön-geçiş: her sanatçı için EN İYİ doğrulanmış çapa (ad+id) topla ──────
+        # Profil, sanatçının o partideki HERHANGİ track'inden gelen ilk geçerli
+        # anchor_id'sinden kurulur — ilk track'in şansına bırakılmaz (2026-07-04,
+        # Motive: 50 track id 72196 verirken profil şanssız bir feat-track'in
+        # None'ıyla kurulup elektronik alıyordu). Aynı sanatçının bulunan bir
+        # track'i profili doğru id'den kurtarır.
+        best_anchor: dict[str, tuple[str, int | None]] = {}  # artist → (name, id)
+        for t, _td, anchor, anchor_id, _rl in enriched:
+            artists = t.get("artists") or []
+            artist = artists[0] if artists else ""
+            if not artist or artist in best_anchor:
+                continue
+            if anchor and is_artist_match(artist, anchor) and anchor_id:
+                best_anchor[artist] = (anchor, anchor_id)
+
         # ── 4. Boş/kısmi track'ler için artist profili (sanatçı başına 1 kez) ────
         artist_profiles: dict[str, dict] = {}
 
@@ -210,6 +225,11 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             artist: str, query_name: str | None, query_id: int | None
         ) -> dict:
             if artist not in artist_profiles:
+                # Sanatçı-seviyesi en iyi çapa varsa, track'in kendi (belki boş)
+                # çapasının yerine onu kullan.
+                best = best_anchor.get(artist)
+                if best:
+                    query_name, query_id = best
                 try:
                     artist_profiles[artist] = get_or_build_artist_profile(
                         artist, client, http, lastfm_key,
@@ -235,7 +255,8 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
             # Çapa doğrulaması: found_name DB adıyla eşleşiyorsa güvenilir sorgu adı.
             # anchor_id (Deezer artist.id) yalnız isim de doğrulandığında taşınır —
-            # yanlış track hit'inin id'sini profile taşımayı önler.
+            # yanlış track hit'inin id'sini profile taşımayı önler. (Ön-geçiş zaten
+            # sanatçı-seviyesi en iyi çapayı _profile_for içinde önceliklendirir.)
             verified = bool(anchor and is_artist_match(artist, anchor))
             verified_anchor = anchor if verified else None
             verified_id = anchor_id if verified else None

@@ -137,7 +137,7 @@ def test_track_scored_with_anchor_returns_artist_name():
                 }]})
             return _Resp({"genres": {"data": [{"name": "Pop"}]}})
 
-    scored, anchor = get_deezer_track_scored_with_anchor("manifest", "Yaşanacaksa", _Http())
+    scored, anchor, _ = get_deezer_track_scored_with_anchor("manifest", "Yaşanacaksa", _Http())
     assert anchor == "manifest"
     assert ("Pop", 0) in scored
 
@@ -153,7 +153,7 @@ def test_track_scored_with_anchor_no_result():
     class _Http:
         def get(self, url, timeout=10): return _Resp()
 
-    scored, anchor = get_deezer_track_scored_with_anchor("X", "Y", _Http())
+    scored, anchor, _ = get_deezer_track_scored_with_anchor("X", "Y", _Http())
     assert scored == []
     assert anchor is None
 
@@ -192,7 +192,7 @@ def test_numeric_title_skips_deezer_query_entirely():
             calls.append(url)
             raise AssertionError("Deezer'a sorgu atılmamalıydı")
 
-    result, anchor = get_deezer_track_scored_with_anchor("Şehinşah", "129", _Http())
+    result, anchor, _ = get_deezer_track_scored_with_anchor("Şehinşah", "129", _Http())
 
     assert result == []
     assert anchor is None
@@ -207,7 +207,7 @@ def test_numeric_title_with_whitespace_also_skipped():
         def get(self, url, timeout=10):
             raise AssertionError("Deezer'a sorgu atılmamalıydı")
 
-    result, anchor = get_deezer_track_scored_with_anchor("Şehinşah", " 129 ", _Http())
+    result, anchor, _ = get_deezer_track_scored_with_anchor("Şehinşah", " 129 ", _Http())
     assert result == []
     assert anchor is None
 
@@ -271,7 +271,7 @@ def test_iki_asamali_stage_a_fold_exact():
             return _Resp({"genres": {"data": [{"name": "Pop"}]}})
 
     http = _Http()
-    scored, anchor = get_deezer_track_scored_with_anchor("Gülşen", "DAİM", http)
+    scored, anchor, _ = get_deezer_track_scored_with_anchor("Gülşen", "DAİM", http)
     assert ("Pop", 0) in scored
     assert anchor == "Gülşen"
 
@@ -302,7 +302,7 @@ def test_stage_b_plain_search_with_artist_verification():
             return _Resp({"genres": {"data": [{"name": "Rap/Hip Hop"}]}})
 
     http = _Http()
-    scored, anchor = get_deezer_track_scored_with_anchor("Ceza", "Holocaust", http)
+    scored, anchor, _ = get_deezer_track_scored_with_anchor("Ceza", "Holocaust", http)
     assert ("Rap/Hip Hop", 0) in scored
     assert anchor == "Ceza"
     assert http.search_count == 2  # iki aşama da denendi
@@ -334,6 +334,210 @@ def test_stage_b_rejects_wrong_artist():
             return _Resp({"genres": {"data": [{"name": "Trap"}]}})
 
     http = _Http()
-    scored, anchor = get_deezer_track_scored_with_anchor("Stabil", "Kovala", http)
+    scored, anchor, _ = get_deezer_track_scored_with_anchor("Stabil", "Kovala", http)
     # yanlış sanatçı → tür kabul edilmez
     assert scored == []
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Deezer artist DNA — çoklu-albüm genre_id çoğunluğu (2026-07-04, Motive fix)
+# Kök neden: /artist/{id}/top → tek albüm → genres.data (TR'de sık boş, asıl tür
+# genre_id'de). Motive → yanlış "elektronik"/"pop". Fix: tüm albümlerin genre_id
+# çoğunluğu (Motive 42/48 = Rap/Hip Hop).
+# ─────────────────────────────────────────────────────────────────────
+def test_deezer_genre_map_ids():
+    """Deezer sabit tür-ID haritası doğru isimleri döndürür."""
+    from app.services.deezer_genre import _DEEZER_GENRE_MAP
+
+    assert _DEEZER_GENRE_MAP[116] == "Rap/Hip Hop"
+    assert _DEEZER_GENRE_MAP[132] == "Pop"
+    assert _DEEZER_GENRE_MAP[152] == "Rock"
+    assert _DEEZER_GENRE_MAP[464] == "Metal"
+    assert _DEEZER_GENRE_MAP[106] == "Elektronik"
+
+
+def test_artist_dna_album_genre_id_majority():
+    """Motive senaryosu: 48 albümün 42'si genre_id 116 (Rap/Hip Hop) → çoğunluk
+    Rap/Hip Hop döner. Tek top-track albümüne DEĞİL, tüm albüm dağılımına bakar."""
+    from app.services.deezer_genre import get_deezer_artist_genres_scored
+
+    albums = (
+        [{"genre_id": 116} for _ in range(42)]
+        + [{"genre_id": 106} for _ in range(2)]
+        + [{"genre_id": 132} for _ in range(2)]
+        + [{"genre_id": -1}, {"genre_id": 85}]
+    )
+
+    class _Resp:
+        def __init__(self, p): self._p = p
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def get(self, url, timeout=10):
+            if "/search" in url:
+                return _Resp({"data": [{"artist": {"id": 72196, "name": "Motive"}}]})
+            if "/albums" in url:
+                return _Resp({"data": albums})
+            return _Resp({})
+
+    scored, found = get_deezer_artist_genres_scored("Motive", _Http())
+    names = [name for name, _ in scored]
+    assert found == "Motive"
+    assert names[0] == "Rap/Hip Hop"          # çoğunluk ilk sırada
+    top_name, top_count = scored[0]
+    assert top_count == 42                      # gerçek frekans (count)
+
+
+def test_artist_dna_uses_albums_endpoint_not_top():
+    """/artist/{id}/albums çağrılır, /top DEĞİL (tek albüm tuzağından kaçınmak için)."""
+    from app.services.deezer_genre import get_deezer_artist_genres_scored
+
+    class _Resp:
+        def __init__(self, p): self._p = p
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def __init__(self): self.urls = []
+        def get(self, url, timeout=10):
+            self.urls.append(url)
+            if "/search" in url:
+                return _Resp({"data": [{"artist": {"id": 1, "name": "X"}}]})
+            if "/albums" in url:
+                return _Resp({"data": [{"genre_id": 152}]})
+            return _Resp({})
+
+    http = _Http()
+    get_deezer_artist_genres_scored("X", http)
+    assert any("/albums" in u for u in http.urls)
+    assert not any("/top" in u for u in http.urls)
+
+
+def test_artist_dna_no_albums_returns_empty():
+    """Albüm yoksa (veya hepsi geçersiz genre_id) tür boş, sanatçı adı yine döner."""
+    from app.services.deezer_genre import get_deezer_artist_genres_scored
+
+    class _Resp:
+        def __init__(self, p): self._p = p
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def get(self, url, timeout=10):
+            if "/search" in url:
+                return _Resp({"data": [{"artist": {"id": 5, "name": "Yeni"}}]})
+            if "/albums" in url:
+                return _Resp({"data": []})
+            return _Resp({})
+
+    scored, found = get_deezer_artist_genres_scored("Yeni", _Http())
+    assert scored == []
+    assert found == "Yeni"
+
+
+def test_artist_dna_unknown_genre_ids_ignored():
+    """Haritada olmayan genre_id (-1, 0) sayıma girmez; kalan çoğunluk döner."""
+    from app.services.deezer_genre import get_deezer_artist_genres_scored
+
+    albums = [{"genre_id": -1}, {"genre_id": 0}, {"genre_id": 464}, {"genre_id": 464}]
+
+    class _Resp:
+        def __init__(self, p): self._p = p
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def get(self, url, timeout=10):
+            if "/search" in url:
+                return _Resp({"data": [{"artist": {"id": 7, "name": "M"}}]})
+            if "/albums" in url:
+                return _Resp({"data": albums})
+            return _Resp({})
+
+    scored, _ = get_deezer_artist_genres_scored("M", _Http())
+    names = [n for n, _ in scored]
+    assert names == ["Metal"]  # sadece geçerli id'ler (464×2)
+
+
+# ─────────────────────────────────────────────────────────────────────
+# artist.id çapası — track hit'inden doğru artist'e (2026-07-04)
+# Deezer isimle artist araması yanlış sanatçı buluyor (Motive→Harp, Ceza→Brezilya).
+# Track araması doğru artist.id'yi zaten görüyor → onu taşı, isimle arama yok.
+# ─────────────────────────────────────────────────────────────────────
+def test_track_anchor_returns_artist_id():
+    """get_deezer_track_scored_with_anchor artık (scored, ad, id) döndürür."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    class _Resp:
+        def __init__(self, p): self._p = p
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def get(self, url, timeout=10):
+            if "search" in url:
+                return _Resp({"data": [{
+                    "artist": {"id": 72196, "name": "Motive"},
+                    "album": {"id": 500},
+                }]})
+            return _Resp({"genres": {"data": [{"name": "Rap/Hip Hop"}]}})
+
+    scored, anchor, anchor_id = get_deezer_track_scored_with_anchor("Motive", "Makaveli", _Http())
+    assert anchor == "Motive"
+    assert anchor_id == 72196
+    assert ("Rap/Hip Hop", 0) in scored
+
+
+def test_track_anchor_no_result_returns_none_id():
+    """Track bulunamazsa id de None."""
+    from app.services.deezer_genre import get_deezer_track_scored_with_anchor
+
+    class _Resp:
+        def raise_for_status(self): pass
+        def json(self): return {"data": []}
+
+    class _Http:
+        def get(self, url, timeout=10): return _Resp()
+
+    scored, anchor, anchor_id = get_deezer_track_scored_with_anchor("X", "Y", _Http())
+    assert scored == []
+    assert anchor is None
+    assert anchor_id is None
+
+
+def test_artist_genres_by_id_uses_albums_directly():
+    """get_deezer_artist_genres_by_id: isimle arama YAPMAZ, doğrudan /artist/{id}/albums."""
+    from app.services.deezer_genre import get_deezer_artist_genres_by_id
+
+    albums = [{"genre_id": 116} for _ in range(5)] + [{"genre_id": 464}]
+
+    class _Resp:
+        def __init__(self, p): self._p = p
+        def raise_for_status(self): pass
+        def json(self): return self._p
+
+    class _Http:
+        def __init__(self): self.urls = []
+        def get(self, url, timeout=10):
+            self.urls.append(url)
+            if "/albums" in url:
+                return _Resp({"data": albums})
+            return _Resp({})
+
+    http = _Http()
+    scored = get_deezer_artist_genres_by_id(72196, http)
+    assert scored[0] == ("Rap/Hip Hop", 5)
+    assert not any("/search" in u for u in http.urls)   # isimle arama yok
+    assert any("/artist/72196/albums" in u for u in http.urls)
+
+
+def test_artist_genres_by_id_none_returns_empty():
+    """id yoksa boş liste, HTTP çağrısı yok."""
+    from app.services.deezer_genre import get_deezer_artist_genres_by_id
+
+    class _Http:
+        def get(self, url, timeout=10):
+            raise AssertionError("id yokken HTTP çağrılmamalı")
+
+    assert get_deezer_artist_genres_by_id(None, _Http()) == []

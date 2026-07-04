@@ -32,20 +32,25 @@ _TRACK_SLOTS = 3
 
 def build_track_genre_data(
     artist: str, title: str, *, lastfm_key: str, http: Any
-) -> tuple[dict, str | None, tuple[str, float | None] | None]:
-    """Track için ağırlıklı genre_data + çapa + rate-limit sinyali üret.
+) -> tuple[dict, str | None, int | None, tuple[str, float | None] | None]:
+    """Track için ağırlıklı genre_data + çapa(ad+id) + rate-limit sinyali üret.
 
     İki aşamalı arama: önce ham başlık, boş dönerse feat. temizlenip tekrar.
-    Döner: (genre_data, anchor, rate_limited). rate_limited = (provider, retry_after)
-    ise 429 alındı; çağıran set_cooldown besler, track lookup_failed YAZMAZ.
+    Döner: (genre_data, anchor_name, anchor_id, rate_limited).
+      - anchor_id: track çapasının doğrulanmış Deezer artist.id'si. Artist DNA'sı
+        bu id'den (isimle arama yapmadan) çözülür — Deezer isim araması yanlış
+        sanatçı buluyor (Motive→Harp, Ceza→Brezilya) (2026-07-04).
+      - rate_limited = (provider, retry_after) ise 429 alındı; çağıran set_cooldown
+        besler, track lookup_failed YAZMAZ.
     """
     empty = {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
     if not artist:
-        return empty, None, None
+        return empty, None, None, None
 
     clean = clean_title(title)
     scored_lists = []
     anchor: str | None = None
+    anchor_id: int | None = None
 
     # ── Track-seviyesi SADECE Deezer (2026-07-03, BÖLÜM 3) ──
     # Last.fm track (canlı 0/21 — ölü) ve MB recording (4/21, 0 tag, üstelik
@@ -53,18 +58,18 @@ def build_track_genre_data(
     # değer artık yalnız fold'lu iki aşamalı Deezer aramasında. Last.fm/MB'nin
     # gerçek değeri artist-seviyesinde (artist_profile) korunuyor.
     try:
-        dz, anchor = get_deezer_track_scored_with_anchor(artist, title, http)
+        dz, anchor, anchor_id = get_deezer_track_scored_with_anchor(artist, title, http)
         if not dz and clean != title:
-            dz, anchor = get_deezer_track_scored_with_anchor(artist, clean, http)
+            dz, anchor, anchor_id = get_deezer_track_scored_with_anchor(artist, clean, http)
         if dz:
             scored_lists.append(normalize_genres(dz, "deezer_track"))
     except RateLimitError as exc:
-        return empty, None, (exc.provider, exc.retry_after)
+        return empty, None, None, (exc.provider, exc.retry_after)
     except Exception:  # noqa: BLE001
         logger.warning("Deezer track enrich hatası: %s - %s", artist, title)
 
     merged = merge_scores(scored_lists)
-    return select_slots(merged, max_slots=_TRACK_SLOTS), anchor, None
+    return select_slots(merged, max_slots=_TRACK_SLOTS), anchor, anchor_id, None
 
 
 def fill_empty_slots(track_data: dict, artist_profile: dict) -> dict:
@@ -181,18 +186,18 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             sem = asyncio.Semaphore(_ASYNC_CONCURRENCY)
             loop = asyncio.get_event_loop()
 
-            async def _enrich(t: dict) -> tuple[dict, dict, str | None, tuple | None]:
+            async def _enrich(t: dict) -> tuple[dict, dict, str | None, int | None, tuple | None]:
                 artists = t.get("artists") or []
                 artist = artists[0] if artists else ""
                 title = t.get("title") or ""
                 async with sem:
-                    data, anchor, rl = await loop.run_in_executor(
+                    data, anchor, anchor_id, rl = await loop.run_in_executor(
                         None,
                         lambda: build_track_genre_data(
                             artist, title, lastfm_key=lastfm_key, http=http
                         ),
                     )
-                return t, data, anchor, rl
+                return t, data, anchor, anchor_id, rl
 
             return list(await asyncio.gather(*[_enrich(t) for t in tracks]))
 
@@ -201,11 +206,14 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         # ── 4. Boş/kısmi track'ler için artist profili (sanatçı başına 1 kez) ────
         artist_profiles: dict[str, dict] = {}
 
-        def _profile_for(artist: str, query_name: str | None) -> dict:
+        def _profile_for(
+            artist: str, query_name: str | None, query_id: int | None
+        ) -> dict:
             if artist not in artist_profiles:
                 try:
                     artist_profiles[artist] = get_or_build_artist_profile(
-                        artist, client, http, lastfm_key, query_name=query_name
+                        artist, client, http, lastfm_key,
+                        query_name=query_name, query_id=query_id,
                     )
                 except Exception:  # noqa: BLE001
                     logger.warning("Artist profil hatası: %s", artist)
@@ -214,7 +222,7 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
         final: list[tuple[str, dict, str]] = []  # (track_id, genre_data, source)
         rate_limited: dict[str, float | None] = {}  # provider → retry_after
-        for t, track_data, anchor, rl in enriched:
+        for t, track_data, anchor, anchor_id, rl in enriched:
             if rl is not None:
                 provider, retry_after = rl
                 rate_limited[provider] = retry_after
@@ -225,18 +233,22 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             artist = artists[0] if artists else ""
             track_had_data = bool(track_data["slots"])
 
-            # Çapa doğrulaması: found_name DB adıyla eşleşiyorsa güvenilir sorgu adı
-            verified_anchor = anchor if (anchor and is_artist_match(artist, anchor)) else None
+            # Çapa doğrulaması: found_name DB adıyla eşleşiyorsa güvenilir sorgu adı.
+            # anchor_id (Deezer artist.id) yalnız isim de doğrulandığında taşınır —
+            # yanlış track hit'inin id'sini profile taşımayı önler.
+            verified = bool(anchor and is_artist_match(artist, anchor))
+            verified_anchor = anchor if verified else None
+            verified_id = anchor_id if verified else None
 
             if track_had_data:
                 # Kısmi dolu → aile-uyumlu artist türleriyle boş slotları doldur
                 if len(track_data["slots"]) < _TRACK_SLOTS and artist:
-                    profile = _profile_for(artist, verified_anchor)
+                    profile = _profile_for(artist, verified_anchor, verified_id)
                     if profile.get("slots"):
                         track_data = fill_empty_slots(track_data, profile)
             elif artist:
                 # Track tamamen boş → Deezer-taban fallback (isim doğrulanmış)
-                profile = _profile_for(artist, verified_anchor)
+                profile = _profile_for(artist, verified_anchor, verified_id)
                 track_data = _build_from_artist_base(profile)
 
             if track_data["slots"]:

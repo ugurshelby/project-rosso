@@ -20,7 +20,10 @@ from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from typing import Any
 
-from app.services.deezer_genre import get_deezer_artist_genres_scored
+from app.services.deezer_genre import (
+    get_deezer_artist_genres_by_id,
+    get_deezer_artist_genres_scored,
+)
 from app.services.genre_normalize import (
     are_related,
     canonical_for,
@@ -153,12 +156,17 @@ def get_db_artist_genres(artist: str, client: Any) -> list[tuple[str, int]]:
 
 
 def _build_profile(
-    artist: str, client: Any, http: Any, lastfm_key: str, query_name: str | None = None
+    artist: str, client: Any, http: Any, lastfm_key: str,
+    query_name: str | None = None, query_id: int | None = None,
 ) -> dict:
     """4 kaynaktan ham tür topla, isim doğrula, ağırlıklı skorla → genre_data dict.
 
     query_name (çapa) verilirse Last.fm/MB/Deezer artist sorguları onunla yapılır
     (isim çakışması koruması). db_tracks her zaman gerçek `artist` (DB adı) ile.
+
+    query_id (2026-07-04): track çapasının doğrulanmış Deezer artist.id'si. Verilirse
+    Deezer DNA'sı isimle ARAMADAN doğrudan bu id'nin albümlerinden çözülür — Deezer
+    isim araması yanlış sanatçı buluyor (Motive→Harp sanatçısı, Ceza→Brezilyalı).
     """
     q = query_name or artist
     scored_lists = []
@@ -190,24 +198,34 @@ def _build_profile(
 
     scored_lists.append(db)
 
-    # 4. Deezer artist fallback — İSİM DOĞRULAMALI (çapa adıyla ara ve doğrula)
-    deezer_raw, found_name = get_deezer_artist_genres_scored(q, http)
-    if deezer_raw and is_artist_match(q, found_name):
-        scored_lists.append(normalize_genres(deezer_raw, "deezer_artist"))
-    elif deezer_raw:
-        logger.info("Deezer artist elendi (isim eşleşmedi): %s → %s", q, found_name)
+    # 4. Deezer artist DNA. query_id varsa (track çapasından doğrulanmış artist.id)
+    #    doğrudan id'nin albümlerinden çözülür — isim çakışması imkânsız. Yoksa
+    #    (geriye uyum) isimle ara + is_artist_match ile doğrula.
+    if query_id:
+        deezer_raw = get_deezer_artist_genres_by_id(query_id, http)
+        if deezer_raw:
+            scored_lists.append(normalize_genres(deezer_raw, "deezer_artist"))
+    else:
+        deezer_raw, found_name = get_deezer_artist_genres_scored(q, http)
+        if deezer_raw and is_artist_match(q, found_name):
+            scored_lists.append(normalize_genres(deezer_raw, "deezer_artist"))
+        elif deezer_raw:
+            logger.info("Deezer artist elendi (isim eşleşmedi): %s → %s", q, found_name)
 
     merged = merge_scores(scored_lists)
     return select_slots(merged, max_slots=_ARTIST_SLOTS)
 
 
 def get_or_build_artist_profile(
-    artist: str, client: Any, http: Any, lastfm_key: str, query_name: str | None = None
+    artist: str, client: Any, http: Any, lastfm_key: str,
+    query_name: str | None = None, query_id: int | None = None,
 ) -> dict:
     """Sanatçı DNA profilini cache'ten al ya da inşa et.
 
     Döner: genre_data dict (slots/weights/raw_scores/sources). Bulunamazsa
     slots=[] ve DB'de genre_lookup_failed_at işaretlenir.
+
+    query_id: track çapasından doğrulanmış Deezer artist.id (isim çakışmasını önler).
     """
     key = normalize_artist_name(artist)
     if not key:
@@ -252,7 +270,9 @@ def get_or_build_artist_profile(
         }
 
     # ── İnşa et (yeni veya bayat) ──────────────────────────────────────
-    profile = _build_profile(artist, client, http, lastfm_key, query_name=query_name)
+    profile = _build_profile(
+        artist, client, http, lastfm_key, query_name=query_name, query_id=query_id
+    )
     has_result = bool(profile["slots"])
 
     row = {

@@ -45,6 +45,7 @@
 | **Genre Rate-Limit Dayanıklılık**   | Tam katalog öncesi 2 risk giderildi: MusicBrainz global seri kilit (`threading.Lock`, 8 paralel thread'de bile 1 req/sn garanti), Deezer/Last.fm 429→`RateLimitError`→`set_cooldown` besleme (track `lookup_failed` yazılmaz, sonraki cron dener). `batch_limit` 150→40. 258 test. Canlı doğrulama: 18 test track, 17/18 doğru, ~56sn, 0 hata. | Oturum 34 (2026-07-01) |
 | **Platform Senkronizasyonu — Plan Hazır** | Kök neden: Rosso'nun canlı senkron mimarisi hiç yazılmamış (ZIP-only). 2 NotebookLM doğrulama turu + kapsamlı spec (`2026-07-02-platform-senkronizasyon-design.md`) + 23 task'lık implementasyon planı (`2026-07-02-platform-senkronizasyon.md`, 9 faz: Spotify recently-played sync saatlik+pagination sıfır kayıp, playlist ZIP+API hibrit+CRUD, YT Music kademeli — resmi API→ytmusicapi okuma→yazma). Fable 5 ile ikinci gözden geçirme 2 gerçek bug (`YtThrottle` sınıfı yok, `/yt/playlists/remove-items` endpoint yok) + 6 plan düzeltmesi buldu (en kritik: `playlist_tracks` UNIQUE constraint uyumsuzluğu). | Oturum 35 (2026-07-02) |
 | **Platform Senkronizasyonu — Faz 0-5 Uygulandı + Canlı Doğrulama** | Cursor ile faz faz (Task 1-16): Faz 0-1 ön doğrulama+ortak altyapı, callback token-encrypt güvenlik açığı bulunup düzeltildi (OAuth token'lar düz metin kaydediliyordu), Faz 2 Spotify recently-played sync, Faz 3 playlist tazeleme, Faz 4 playlist CRUD+scope genişletme, Faz 5 nightly_sync aktivasyonu. Her Cursor raporu diskte doğrulandı (git log+pytest/npm test — körü körüne güvenilmedi). **Sonra canlı test turu (gerçek Spotify API + gerçek DB) — 3 kritik bug bulundu ve düzeltildi:** (1) `token_cipher.py` TS↔Python format uyumsuzluğu (tüm Faz 2-5'i etkiliyordu, mock testler yakalayamamıştı), (2) Spotify playlist API şema değişikliği (`tracks`→`items`), (3) Spotify DELETE endpoint deprecated şema kullanımı. Canlı doğrulama: 50 gerçek dinleme kaydı, 102 playlist/5632 track senkronu, uçtan uca playlist CRUD testi. Worker suite 295 PASS, TS suite 180 PASS. **Hiçbir Railway cron'u henüz kurulmadı** (tüm fazlar bitince hep birden devreye alınacak, Efendim kararı). Sırada Faz 6-9 (YT Music + kapanış). | Oturum 36 (2026-07-02) |
+| **Genre — Deezer Artist DNA (çoklu-albüm genre_id çoğunluğu)** | Kök neden: `get_deezer_artist_genres_scored` tek top-track albümüne bakıyor + Deezer albüm nesnesinin `genres.data` alanı TR'de sık boş (asıl tür `genre_id`'de). Motive (Türkçe rapçi) → yanlış "elektronik"/"pop" (raw 0.005). Fix: sanatçının **çoklu albümünün `genre_id`'lerini** topla → çoğunluk (Motive 42/48 = Rap/Hip Hop). Deezer sabit tür-ID haritası. TDD. Sistemik: aynı açık kim bilir kaç sanatçıyı etkiledi → etkilenenler yeniden çözülecek. | Oturum 37 (2026-07-04) |
 
 **DB durumu (2026-07-02 — Genre DNA production açılışı):**
 
@@ -93,7 +94,7 @@ Alt-plan yok; kısa görevler — burada takip edilir.
 Detay: `docs/plans/active/ui-improvement-plan.md`
 
 - UI-B: Recap şarkı/sanatçı toggle, kapak görseli, top albüm RPC
-- UI-D: Navbar güncellemesi, dashboard istatistikler, profil fotoğrafı, playlist sayfası, Taşı sayfası
+- UI-D: Navbar güncellemesi, dashboard istatistikler, profil fotoğrafı, ~~playlist sayfası~~ ✅ (Faz 1–4, 2026-07-03), Taşı sayfası
 - UI-E: Lighthouse final (production build) + prefers-reduced-motion son doğrulama
 
 **Önkoşul:** Yok (UI-D için platform bağlantısı yok, doğrudan başlanabilir).

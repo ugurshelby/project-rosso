@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { POSTS, getPost } from '../posts'
 import styles from '../blog.module.css'
+
+const ORDERED = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
 
 export function generateStaticParams() {
   return POSTS.map((p) => ({ slug: p.slug }))
@@ -30,6 +32,10 @@ export default async function BlogPostPage({
 
   const readTime = Math.max(1, Math.ceil(post.body.join(' ').split(' ').length / 200))
 
+  const index = ORDERED.findIndex((p) => p.slug === slug)
+  const newer = index > 0 ? ORDERED[index - 1] : null
+  const older = index < ORDERED.length - 1 ? ORDERED[index + 1] : null
+
   return (
     <main className={styles.wrapper}>
       <div className={styles.postWrapper}>
@@ -54,6 +60,48 @@ export default async function BlogPostPage({
             <p key={i}>{para}</p>
           ))}
         </article>
+
+        {(newer || older) && (
+          <nav className={styles.postNav} aria-label="Yazılar arası gezinme">
+            {older ? (
+              <Link href={`/blog/${older.slug}`} className={styles.postNavLink}>
+                <span className={styles.postNavDir}>
+                  <ArrowLeft size={13} aria-hidden />
+                  Önceki
+                </span>
+                <span className={styles.postNavTitle}>{older.title}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+            {newer ? (
+              <Link
+                href={`/blog/${newer.slug}`}
+                className={`${styles.postNavLink} ${styles.postNavLinkNext}`}
+              >
+                <span className={styles.postNavDir}>
+                  Sonraki
+                  <ArrowRight size={13} aria-hidden />
+                </span>
+                <span className={styles.postNavTitle}>{newer.title}</span>
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )}
+
+        <section className={styles.postCta} aria-label="Rosso'yu dene">
+          <h2 className={styles.postCtaTitle}>Kendi müzik hikayeni oku.</h2>
+          <p className={styles.postCtaSub}>
+            Rosso alfa aşamasında ve ücretsiz. Bağlan, kütüphaneni taşı,
+            dinleme geçmişini keşfet.
+          </p>
+          <Link href="/register" className={styles.postCtaButton}>
+            Ücretsiz başla
+            <ArrowRight size={16} aria-hidden />
+          </Link>
+        </section>
       </div>
     </main>
   )

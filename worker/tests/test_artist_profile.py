@@ -196,6 +196,54 @@ def test_build_profile_uses_query_name_for_lastfm_mb(monkeypatch):
     assert seen["db"] == "Yung Ouzo"
 
 
+def test_build_profile_query_id_resolves_deezer_by_id(monkeypatch):
+    """query_id verilince Deezer artist DNA'sı isimle ARAMADAN doğrudan id'den
+    çözülür (2026-07-04). Deezer isim araması yanlış sanatçı buluyor (Motive→Harp).
+    Track çapasının doğrulanmış artist.id'si isim çakışmasını tamamen ortadan kaldırır."""
+    from app.services import artist_profile
+
+    seen = {}
+
+    def fake_by_id(artist_id, http):
+        seen["by_id"] = artist_id
+        return [("Rap/Hip Hop", 42)]
+
+    def fake_by_name(name, http):
+        seen["by_name"] = name  # ÇAĞRILMAMALI
+        return [], None
+
+    monkeypatch.setattr(artist_profile, "get_lastfm_artist_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(artist_profile, "get_musicbrainz_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(artist_profile, "get_db_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(artist_profile, "get_deezer_artist_genres_by_id", fake_by_id)
+    monkeypatch.setattr(artist_profile, "get_deezer_artist_genres_scored", fake_by_name)
+
+    profile = artist_profile._build_profile(
+        "Motive", None, object(), "key", query_name="Motive", query_id=72196
+    )
+
+    assert seen["by_id"] == 72196           # id'den çözüldü
+    assert "by_name" not in seen            # isimle arama YAPILMADI
+    assert "hip-hop" in profile["slots"]    # doğru tür
+
+
+def test_build_profile_no_query_id_falls_back_to_name(monkeypatch):
+    """query_id yoksa (geriye uyum) Deezer isimle aranır (eski davranış korunur)."""
+    from app.services import artist_profile
+
+    seen = {}
+    monkeypatch.setattr(artist_profile, "get_lastfm_artist_tags_scored", lambda *a, **k: [])
+    monkeypatch.setattr(artist_profile, "get_musicbrainz_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(artist_profile, "get_db_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(
+        artist_profile, "get_deezer_artist_genres_scored",
+        lambda name, http: (seen.update(by_name=name) or ([], None)),
+    )
+
+    artist_profile._build_profile("Ceza", None, object(), "key")
+    assert seen["by_name"] == "Ceza"        # id yok → isimle arama
+
+
 # ─────────────────────────────────────────────────────────────────────
 # resolve_lastfm_trust — Last.fm artist güven kuralı (BÖLÜM 2, Fable 5 2026-07-03)
 # ─────────────────────────────────────────────────────────────────────

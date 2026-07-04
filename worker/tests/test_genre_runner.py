@@ -112,9 +112,9 @@ def test_track_genre_data_sadece_deezer(monkeypatch):
     (0/21 ölü) ve MB recording (4/21, 0 tag, 1sn/track) akıştan çıkarıldı.
     Deezer sonucu tek başına slot'ları belirler."""
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor",
-                        lambda a, t, http: ([("Rap/Hip Hop", 0), ("Pop", 0)], "Ezhel"))
+                        lambda a, t, http: ([("Rap/Hip Hop", 0), ("Pop", 0)], "Ezhel", 111))
 
-    data, anchor, _ = genre_runner.build_track_genre_data("Ezhel", "Geceler", lastfm_key="k", http=None)
+    data, anchor, _, _ = genre_runner.build_track_genre_data("Ezhel", "Geceler", lastfm_key="k", http=None)
     assert "hip-hop" in data["slots"]  # Deezer 'Rap/Hip Hop' → hip-hop
     assert "pop" in data["slots"]
     assert len(data["slots"]) <= 3
@@ -132,15 +132,15 @@ def test_track_genre_data_lastfm_mb_import_edilmez():
 
 def test_track_genre_data_bos_tum_kaynaklar(monkeypatch):
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor",
-                        lambda a, t, http: ([], None))
+                        lambda a, t, http: ([], None, None))
 
-    data, anchor, _ = genre_runner.build_track_genre_data("X", "Y", lastfm_key="k", http=None)
+    data, anchor, _, _ = genre_runner.build_track_genre_data("X", "Y", lastfm_key="k", http=None)
     assert data["slots"] == []
     assert anchor is None
 
 
 def test_track_genre_data_bos_artist():
-    data, anchor, _ = genre_runner.build_track_genre_data("", "Y", lastfm_key="k", http=None)
+    data, anchor, _, _ = genre_runner.build_track_genre_data("", "Y", lastfm_key="k", http=None)
     assert data["slots"] == []
     assert anchor is None
 
@@ -309,7 +309,7 @@ def test_artist_base_bos_profil_bos_doner():
 # ─────────────────────────────────────────────────────────────────────
 def test_batch_genre_data_ve_genres_yazilir(monkeypatch):
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor",
-                        lambda a, t, http: ([("Rap/Hip Hop", 0)], "Ezhel"))
+                        lambda a, t, http: ([("Rap/Hip Hop", 0)], "Ezhel", 111))
     # Artist profili boş → boş slot doldurma etkisiz
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {"slots": [], "weights": []})
@@ -326,7 +326,7 @@ def test_batch_genre_data_ve_genres_yazilir(monkeypatch):
 
 
 def test_batch_bos_genre_failed_at(monkeypatch):
-    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {"slots": [], "weights": []})
 
@@ -341,7 +341,7 @@ def test_batch_bos_genre_failed_at(monkeypatch):
 def test_batch_geri_kontrol_profili_dolan_sanatci(monkeypatch):
     """Entegrasyon: batch akışında profili DOLU çıkan sanatçı için cron sonunda
     geri kontrol çalışır (artist_profiles scope'u sağlam + _recheck çağrılıyor)."""
-    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
                             "slots": ["trap"], "weights": [0.40],
@@ -360,7 +360,7 @@ def test_batch_geri_kontrol_profili_dolan_sanatci(monkeypatch):
 def test_batch_bos_track_deezer_taban_ile_dolar(monkeypatch):
     # Track kaynakları boş. Artist profilinde Deezer-kaynaklı taban (hip-hop) var
     # → taban kurulur, Last.fm aile-uyumlu türler (drill, trap) eklenir.
-    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
                             "slots": ["hip-hop", "drill", "trap"],
@@ -388,7 +388,7 @@ def test_batch_bos_track_bos_profil_failed(monkeypatch):
     # _build_profile merge'inden ÇIKARILDIĞI için artist profili BOŞ döner →
     # track lookup_failed. Yani koruma artık profil-oluşturma katmanında (yanlış
     # tür profile hiç ulaşmaz), _build_from_artist_base katmanında değil.
-    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
                             "slots": [],  # SUSPECT lastfm elendi → profil boş
@@ -408,7 +408,7 @@ def test_batch_bos_track_lastfm_trusted_profil_dolar(monkeypatch):
     # Yeni davranış (2026-07-03): track boş + sanatçı profili lastfm-only ama
     # TRUSTED (Ceza/Şehinşah gibi tek tür) → track artist_profile'dan dolar,
     # failed KALMAZ. Dalga 1'de yüzlerce track'i kurtaran düzeltme.
-    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None))
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
                             "slots": ["trap"],
@@ -473,17 +473,37 @@ def test_build_track_genre_data_two_stage_and_anchor(monkeypatch):
     def fake_deezer_anchor(artist, title, http):
         calls.append(title)
         if "feat" in title.lower():
-            return [], None  # ham başlık (feat.'li) boş
-        return [("Rap/Hip Hop", 0)], "Murda"  # temiz başlık bulur
+            return [], None, None  # ham başlık (feat.'li) boş
+        return [("Rap/Hip Hop", 0)], "Murda", 222  # temiz başlık bulur
 
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", fake_deezer_anchor)
 
-    data, anchor, _ = genre_runner.build_track_genre_data(
+    data, anchor, _, _ = genre_runner.build_track_genre_data(
         "Murda", "Gece Gündüz (feat. MERO)", lastfm_key="", http=None
     )
 
     assert calls == ["Gece Gündüz (feat. MERO)", "Gece Gündüz"]  # iki aşama
     assert anchor == "Murda"
+    assert data["slots"]
+
+
+def test_build_track_genre_data_returns_anchor_id(monkeypatch):
+    """build_track_genre_data track çapasının artist.id'sini de döndürür (4. eleman
+    değil — 3. eleman anchor_id, 4. rate_limited). Deezer isim araması yanlış
+    sanatçı bulduğu için artist DNA bu id'den çözülür (2026-07-04)."""
+    from app.pipeline import genre_runner
+
+    monkeypatch.setattr(
+        genre_runner, "get_deezer_track_scored_with_anchor",
+        lambda a, t, http: ([("Rap/Hip Hop", 0)], "Motive", 72196),
+    )
+
+    data, anchor, anchor_id, rl = genre_runner.build_track_genre_data(
+        "Motive", "Makaveli", lastfm_key="", http=None
+    )
+    assert anchor == "Motive"
+    assert anchor_id == 72196
+    assert rl is None
     assert data["slots"]
 
 
@@ -495,11 +515,11 @@ def test_build_track_genre_data_raw_hit_no_second_stage(monkeypatch):
 
     def fake_deezer_anchor(artist, title, http):
         calls.append(title)
-        return [("R&B", 0)], "Ty Dolla $ign"
+        return [("R&B", 0)], "Ty Dolla $ign", 333
 
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", fake_deezer_anchor)
 
-    data, anchor, _ = genre_runner.build_track_genre_data(
+    data, anchor, _, _ = genre_runner.build_track_genre_data(
         "Ty Dolla $ign", "Spicy (feat. Post Malone)", lastfm_key="", http=None
     )
 
@@ -515,19 +535,20 @@ def test_batch_passes_verified_anchor_to_profile(monkeypatch):
     """
     from app.pipeline import genre_runner
 
-    # Track tamamen boş dönsün ki artist profili devreye girsin; çapa 'Manifest'
+    # Track tamamen boş dönsün ki artist profili devreye girsin; çapa 'Manifest', id 900
     monkeypatch.setattr(
         genre_runner, "build_track_genre_data",
         lambda artist, title, *, lastfm_key, http: (
-            {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}, "Manifest", None
+            {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}, "Manifest", 900, None
         ),
     )
 
     captured = {}
 
-    def fake_profile(artist, client, http, lastfm_key, query_name=None):
+    def fake_profile(artist, client, http, lastfm_key, query_name=None, query_id=None):
         captured["artist"] = artist
         captured["query_name"] = query_name
+        captured["query_id"] = query_id
         return {"slots": ["pop"], "weights": [1.0], "raw_scores": {},
                 "sources": {"pop": ["deezer_artist"]}}
 
@@ -540,9 +561,10 @@ def test_batch_passes_verified_anchor_to_profile(monkeypatch):
 
     genre_runner.run_one_genre_batch(client, settings, batch_limit=10)
 
-    # cache anahtarı DB adı (manifest), sorgu doğrulanmış çapa (Manifest)
+    # cache anahtarı DB adı (manifest), sorgu doğrulanmış çapa (Manifest) + id (900)
     assert captured["artist"] == "manifest"
     assert captured["query_name"] == "Manifest"
+    assert captured["query_id"] == 900  # doğrulanmış çapa id'si de taşınır
 
 
 def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
@@ -554,6 +576,7 @@ def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
         lambda artist, title, *, lastfm_key, http: (
             {"slots": [], "weights": [], "raw_scores": {}, "sources": {}},
             "Completely Different Artist",
+            555,
             None,
         ),
     )
@@ -561,8 +584,8 @@ def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
     captured = {}
     monkeypatch.setattr(
         genre_runner, "get_or_build_artist_profile",
-        lambda artist, client, http, lastfm_key, query_name=None: (
-            captured.update(query_name=query_name)
+        lambda artist, client, http, lastfm_key, query_name=None, query_id=None: (
+            captured.update(query_name=query_name, query_id=query_id)
             or {"slots": ["pop"], "weights": [1.0], "raw_scores": {},
                 "sources": {"pop": ["deezer_artist"]}}
         ),
@@ -574,7 +597,9 @@ def test_batch_skips_anchor_when_name_mismatch(monkeypatch):
                                      type("S", (), {"lastfm_api_key": "key"})(),
                                      batch_limit=10)
 
-    assert captured["query_name"] is None  # isim eşleşmedi → çapa kullanılmaz
+    # isim eşleşmedi → hem çapa adı hem id kullanılmaz (yanlış id taşınmaz)
+    assert captured["query_name"] is None
+    assert captured["query_id"] is None
 
 
 def test_batch_429_triggers_set_cooldown_and_no_failed(monkeypatch):
@@ -611,6 +636,6 @@ def test_build_track_genre_data_returns_rate_limit_signal(monkeypatch):
 
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", raise_429)
 
-    data, anchor, rl = genre_runner.build_track_genre_data("A", "B", lastfm_key="k", http=None)
+    data, anchor, _, rl = genre_runner.build_track_genre_data("A", "B", lastfm_key="k", http=None)
     assert data["slots"] == []
     assert rl == ("deezer", 45.0)

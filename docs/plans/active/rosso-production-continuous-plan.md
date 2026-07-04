@@ -216,7 +216,89 @@ tamamen reddetti. Yani **iki client tipi de aynı anda web flow + ytmusicapi ile
 **TDD zorunlu:** worker `/yt/oauth/device/*` endpoint testleri + Next.js polling UI testi.
 Sıfır regresyon: mevcut YT Music kullanıcıları (varsa) yeniden bağlanmalı.
 
+**Uygulandı** (2026-07-04, commit 65f7897 + f1829a6): device-code akışı canlıda
+çalışıyor, kullanıcı gerçekten bağlandı (DB doğrulandı). Ama **playlist oluşturma
+hâlâ başarısız** — device-code token ile bile `ytmusicapi.create_playlist()` "400
+Bad Request: invalid argument" veriyor. Debug ile kanıtlandı: `ytmusicapi`,
+resmi YouTube Data API v3 DEĞİL, `music.youtube.com/youtubei/v1/playlist/create`
+(ters mühendislikle bulunan, resmi olmayan bir iç web API) çağırıyor — Google bu
+iç API'yi OAuth token'larla artık kabul etmiyor (GitHub #676/#682/#921, kütüphane
+topluluğunda da çözülmemiş, "yt-update" etiketli sunucu tarafı bir değişiklik).
+Yani device-code'a geçiş gerekliydi (OAuth token'ın kendisi artık doğru) ama
+`ytmusicapi`'nin yazma çağrıları kütüphane seviyesinde kırık — bizim kodumuzda
+düzeltilecek bir şey kalmadı.
+
 **Önkoşul:** Yok, hemen başlanabilir.
+
+---
+
+### FAZ P3.6 — YT Music Playlist Yazma: Resmi YouTube Data API v3'e Geçiş (🤖 AGENT + 🙋) not: P3.5 sonrası bulundu (2026-07-04), Efendim onayladı.
+
+**Kök neden:** P3.5 notuna bak — `ytmusicapi`'nin `create_playlist`/`add_playlist_items`
+çağrıları resmi olmayan bir iç API kullanıyor ve bu artık kırık.
+
+**Çözüm:** Playlist YAZMA işlemlerini (`create_playlist`, `add_playlist_items`,
+`remove_playlist_items`) `ytmusicapi`'den çıkarıp **resmi YouTube Data API v3**
+(`googleapis.com/youtube/v3/playlists`, `.../playlistItems`) ile değiştir.
+Kısıtlar:
+- Resmi API bir "video"ya track ekler (videoId gerekir) — `ytmusicapi.search()`
+  (OKUMA işlemi, muhtemelen hâlâ çalışıyor çünkü search farklı endpoint kullanıyor
+  olabilir — doğrulanmalı) veya YouTube Data API v3 `search.list` ile şarkı için
+  en iyi video eşleştirmesi yapılmalı.
+- OAuth scope zaten `https://www.googleapis.com/auth/youtube` (yazma dahil) —
+  scope değişikliği gerekmiyor, mevcut device-code token'lar kullanılabilir.
+- `get_history`/`get_library_songs`/`get_playlists` gibi OKUMA fonksiyonlarının
+  hâlâ çalışıp çalışmadığı ayrıca doğrulanmalı (aynı 400 hatasını verebilirler,
+  P3.5'te search endpoint'inde de aynı sorun bildirilmişti — GitHub #676).
+
+**TDD zorunlu.** Sıfır regresyon: mevcut worker `/yt/*` endpoint'leri (okuma)
+bozulmamalı.
+
+**Doğrulama sonucu (2026-07-04, izole debug):** Kapsam beklenenden büyük —
+sadece `create_playlist` değil, `search`, `get_library_playlists`, `get_history`
+dahil `ytmusicapi`'nin OAuth ile yaptığı **her çağrı** aynı "400 invalid argument"
+hatasını veriyor. Kütüphanenin OAuth desteği şu an (2026-07-04 itibarıyla, Google
+sunucu tarafı değişikliği sonrası) tamamen kırık — yalnızca playlist yazma değil.
+Resmi API'ye geçiş bu yüzden şarkı arama/eşleştirme mantığını da kapsayacak
+(YT Music'e özel ATV/OMV video tipi önceliği kaybolur, YouTube genel video
+araması ile değiştirilmesi gerekir).
+
+**Manuel doğrulama (2026-07-04):** Resmi YouTube Data API v3 ile izole script
+testinde tüm zincir çalıştı — `playlists.list` (200, 14 gerçek playlist),
+`playlists.insert` (200, gerçek playlist oluştu), `search.list` (200, doğru
+video eşleşmesi), `playlistItems.insert` (200), `playlists.delete` (204,
+temizlik). Aynı device-code OAuth token (`youtube` scope) ek yetki gerekmeden
+resmi API'de de çalışıyor.
+
+**NotebookLM soru seti + karar özeti** (`docs/superpowers/plans/2026-07-04-yt-music-official-api-soru-seti.md`):
+- **Kota gerçeği (kritik kısıt):** `search.list` = 1 birim, `playlists.insert`/
+  `playlistItems.insert` = 50 birim/çağrı. Günlük genel kota 10.000 birim AMA
+  ayrıca **günlük 100 `search.list` çağrısı sınırı var** (proje geneli, tüm
+  kullanıcılar paylaşır) — bu, şarkı başına 1 arama gerektiği için asıl darboğaz.
+  Batch insert endpoint'i yok, her şarkı ayrı çağrı gerektirir.
+- **Karar (Efendim, 2026-07-04):** MVP için playlist başına **50 şarkı üst
+  sınırı**. Kota aşımında (`quotaExceeded`/`dailyLimitExceeded`, HTTP 403) net
+  hata mesajı + "yarın tekrar dene" — kuyruğa alma/otomatik devam YOK (basit
+  tutulacak, gerekirse sonra eklenir).
+- **Arama kalitesi:** ATV/OMV gibi resmi bir video-tipi sinyali yok. Eşleştirme
+  `snippet.channelTitle` + `snippet.title` + süre toleransı ile manuel yapılmalı
+  (`videoDuration`/`videoEmbeddable`/`videoSyndicated` filtreleriyle daraltılabilir).
+- **Hata haritası:** `videoAlreadyInPlaylist` → sessizce atla (skip);
+  `videoNotFound` → unmatched say; `playlistContainsMaximumNumberOfVideos` /
+  `maxPlaylistExceeded` → işlemi tamamen durdur (fail-fast).
+- **Sıra:** `position` alanı GÖNDERİLMEMELİ (manuel sıralama olmayan listede
+  `manualSortRequired` hatası verir) — track'ler Spotify sırasıyla art arda
+  (sıralı/senkron) insert edilerek doğal sıra korunur.
+- **Metin temizliği:** playlist başlığı/açıklamasından `<`/`>` karakterleri
+  sanitize edilmeli (resmi API'de playlists için belgelenmemiş ama
+  channelSections gibi diğer kaynaklarda kesin yasak — güvenli varsayım).
+
+**TDD zorunlu.** Sıfır regresyon: mevcut worker `/yt/*` endpoint'leri (okuma)
+bozulmamalı. Kapsam: `ytmusic.py`'a resmi API tabanlı `create_playlist_official`/
+`add_playlist_items_official`/`search_video_official` + kota sayacı/limit
+kontrolü, `migration/engine.ts`'in YT Music dalının bunlara yönlendirilmesi.
+
+**Önkoşul:** P3.5 tamamlandı ✅. Henüz uygulanmadı — sıradaki iş.
 
 ---
 

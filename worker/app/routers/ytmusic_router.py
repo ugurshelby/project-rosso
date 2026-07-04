@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.db import get_client
 from app.services import ytmusic as yt_svc
+from app.services import ytmusic_official as yt_official
 
 router = APIRouter(prefix="/yt", tags=["ytmusic"])
 
@@ -41,6 +43,24 @@ class PlaylistTracksBody(BaseModel):
 
 class DevicePollBody(BaseModel):
     device_code: str
+
+
+class OfficialSearchBody(BaseModel):
+    access_token: str
+    title: str
+    artist: str
+
+
+class OfficialPlaylistCreateBody(BaseModel):
+    access_token: str
+    title: str
+    description: str = ""
+
+
+class OfficialPlaylistAddItemBody(BaseModel):
+    access_token: str
+    playlist_id: str
+    video_id: str
 
 
 @router.post("/playlists")
@@ -101,3 +121,37 @@ def device_start() -> dict[str, Any]:
 @router.post("/oauth/device/poll")
 def device_poll(body: DevicePollBody) -> dict[str, Any]:
     return yt_svc.poll_device_auth(body.device_code)
+
+
+@router.post("/official/search")
+def search_official(body: OfficialSearchBody) -> dict[str, Any]:
+    """Resmi YouTube Data API v3 search.list — ytmusicapi'nin kırık iç API'sinin yerine."""
+    try:
+        result = yt_official.search_video_official(
+            get_client(), body.access_token, body.title, body.artist
+        )
+        return {"data": result}
+    except yt_official.YtQuotaExceededError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+
+@router.post("/official/playlists/create")
+def create_playlist_official(body: OfficialPlaylistCreateBody) -> dict[str, Any]:
+    try:
+        playlist_id = yt_official.create_playlist_official(
+            body.access_token, body.title, body.description
+        )
+        return {"playlistId": playlist_id}
+    except yt_official.YtMaxPlaylistsError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/official/playlists/add-item")
+def add_playlist_item_official(body: OfficialPlaylistAddItemBody) -> dict[str, Any]:
+    try:
+        status = yt_official.add_playlist_item_official(
+            body.access_token, body.playlist_id, body.video_id
+        )
+        return {"status": status}
+    except yt_official.YtPlaylistFullError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc

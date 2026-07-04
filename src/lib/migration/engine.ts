@@ -4,6 +4,11 @@ import type { Platform } from '@/types/database'
 
 export type MigrationPlatform = 'spotify' | 'apple_music' | 'yt_music'
 
+// YouTube Data API v3 search.list günlük 100 çağrı/proje sınırlı (batch insert
+// yok, her şarkı 1 arama gerektirir) — MVP kota bütçesi (NotebookLM karar özeti,
+// docs/superpowers/plans/2026-07-04-yt-music-official-api-soru-seti.md).
+export const YT_MUSIC_MAX_TRACKS = 50
+
 export interface UnmatchedTrack {
   raw_track_name: string
   raw_artist_name: string
@@ -102,18 +107,10 @@ async function createTargetPlaylist(
   }
 
   if (target === 'yt_music') {
-    const { createYtPlaylist } = await import('@/lib/services/yt-music/client')
+    const { createYtPlaylistOfficial } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
-    if (!tokens.access_token || !tokens.refresh_token) throw new Error('YT Music not connected')
-    const oauthToken = {
-      token_type: 'Bearer',
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      client_id: process.env.YOUTUBE_CLIENT_ID ?? '',
-      client_secret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
-      scope: 'https://www.googleapis.com/auth/youtube',
-    }
-    const result = await createYtPlaylist(oauthToken, name)
+    if (!tokens.access_token) throw new Error('YT Music not connected')
+    const result = await createYtPlaylistOfficial(tokens.access_token, name)
     if (!result.available || !result.data.playlistId) {
       throw new Error('YT Music worker unavailable or playlist creation failed')
     }
@@ -199,18 +196,16 @@ async function addTracksToTarget(
   }
 
   if (target === 'yt_music') {
-    const { addYtPlaylistItems } = await import('@/lib/services/yt-music/client')
+    // Resmi API'de batch insert yoktur — her video ayrı çağrı gerektirir
+    // (NotebookLM karar özeti). videoAlreadyInPlaylist/not_found sessizce
+    // atlanır; playlist doluysa (409) kalan track'ler için işlem durur.
+    const { addYtPlaylistItemOfficial } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
-    if (!tokens.access_token || !tokens.refresh_token) return
-    const oauthToken = {
-      token_type: 'Bearer',
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      client_id: process.env.YOUTUBE_CLIENT_ID ?? '',
-      client_secret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
-      scope: 'https://www.googleapis.com/auth/youtube',
+    if (!tokens.access_token) return
+    for (const videoId of trackIds) {
+      const result = await addYtPlaylistItemOfficial(tokens.access_token, targetPlaylistId, videoId)
+      if (!result.available) break
     }
-    await addYtPlaylistItems(oauthToken, targetPlaylistId, trackIds)
   }
 }
 
@@ -293,15 +288,17 @@ async function resolveOnApple(
 
 async function resolveOnYT(
   track: PlaylistTrackRow['tracks'],
-  oauthToken: object,
+  accessToken: string,
 ): Promise<ResolvedTrack | null> {
   if (!track) return null
-  const { searchYtSong } = await import('@/lib/services/yt-music/client')
+  const { searchYtVideoOfficial } = await import('@/lib/services/yt-music/client')
 
-  // YT Music has no ISRC — title+artist+ATV selection
-  const result = await searchYtSong(oauthToken, track.title, track.artists[0] ?? '', track.duration_ms ?? undefined)
+  // YT Music'e özel ATV/OMV sinyali resmi API'de yok (NotebookLM karar özeti) —
+  // channelTitle/title + süre toleransı üzerinden manuel eşleştirme gerekir;
+  // MVP'de ilk sonucu kabul ediyoruz (worker search.list zaten videoCategoryId=10 ile daraltıyor).
+  const result = await searchYtVideoOfficial(accessToken, track.title, track.artists[0] ?? '')
   if (!result.available || !result.data) return null
-  return { platformId: result.data.videoId, confidence: 'fuzzy' }
+  return { platformId: result.data.video_id, confidence: 'fuzzy' }
 }
 
 // ─── Post-migration: opsiyonel otomatik senkron kuralı ────────────────────────
@@ -388,20 +385,12 @@ export async function migratePlaylist(
       appleStorefront = conn?.storefront ?? 'us'
     }
 
-    let ytOauthToken: object | null = null
-    if (target === 'yt_music') {
-      // refresh_token plain Google OAuth refresh token string'i.
-      // ytmusicapi, tam OAuth token objesi bekler (access_token + refresh_token + client bilgileri).
-      if (targetTokens?.access_token && targetTokens?.refresh_token) {
-        ytOauthToken = {
-          token_type: 'Bearer',
-          access_token: targetTokens.access_token,
-          refresh_token: targetTokens.refresh_token,
-          client_id: process.env.YOUTUBE_CLIENT_ID ?? '',
-          client_secret: process.env.YOUTUBE_CLIENT_SECRET ?? '',
-          scope: 'https://www.googleapis.com/auth/youtube',
-        }
-      }
+    // MVP kota kısıtı: search.list günlük 100 çağrı/proje sınırlı (NotebookLM
+    // karar özeti) — playlist başına 50 şarkı üst sınırı ile başlıyoruz.
+    if (target === 'yt_music' && total > YT_MUSIC_MAX_TRACKS) {
+      throw new Error(
+        `YT Music taşıması en fazla ${YT_MUSIC_MAX_TRACKS} şarkılık playlistlerde destekleniyor (bu playlist: ${total})`,
+      )
     }
 
     for (const row of rows) {
@@ -418,8 +407,8 @@ export async function migratePlaylist(
           resolved = await resolveOnSpotify(track, targetTokens ?? {})
         } else if (target === 'apple_music') {
           resolved = await resolveOnApple(track, userId, appleStorefront)
-        } else if (target === 'yt_music' && ytOauthToken) {
-          resolved = await resolveOnYT(track, ytOauthToken)
+        } else if (target === 'yt_music' && targetTokens?.access_token) {
+          resolved = await resolveOnYT(track, targetTokens.access_token)
         }
       } catch {
         // platform error — track not found

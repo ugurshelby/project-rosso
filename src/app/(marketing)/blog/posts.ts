@@ -29,10 +29,10 @@ export const POSTS: BlogPost[] = [
     date: '2026-05-28',
     topic: 'Ürün',
     excerpt:
-      'Recap niceliği gösterir: saatler, şarkılar, sanatçılar. Taste ise müzikal kimliğini: örüntülerin, sadakatin, yıllar içindeki değişimin.',
+      'Recap niceliği gösterir: saatler, şarkılar, sanatçılar. Taste ise dinleme tarzını: örüntülerin, sadakatin, yıllar içindeki değişimin.',
     body: [
-      'Çoğu “yıllık özet” aynı şeyi yapar: en çok dinlediğin 5 şarkı, toplam dakika. Bu Recap’tir — ve değerlidir.',
-      'Ama Rosso bir soru daha sorar: müzikal olarak kimsin? Sabah mı akşam mı dinliyorsun? Hangi sanatçıya yıllardır sadıksın? 2021’den 2024’e zevkin nasıl kaydı?',
+      'Çoğu yıllık özet aynı şeyi yapar: en çok dinlediğin beş şarkı, toplam dakika. Bu Recap’tir — ve değerlidir.',
+      'Rosso bir soru daha sorar: nasıl dinliyorsun? Sabah mı akşam mı? Hangi sanatçıya yıllardır sadıksın? 2021’den 2024’e zevkin nasıl kaydı?',
       'Bu iki soru farklı sayfalarda yaşıyor çünkü farklı şeyler anlatıyorlar.',
     ],
   },

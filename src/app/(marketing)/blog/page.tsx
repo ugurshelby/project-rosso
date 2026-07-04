@@ -8,7 +8,7 @@ const sortedPosts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
 const [featured, ...rest] = sortedPosts
 
 export const metadata: Metadata = {
-  title: 'Journal — Rosso',
+  title: 'Notlar — Rosso',
   description: 'Müzik verisi, platform taşıma ve gizlilik üzerine notlar.',
 }
 
@@ -17,11 +17,11 @@ export default function BlogPage() {
     <main className={styles.wrapper}>
       <header className={styles.hero}>
         <div className={styles.heroLeft}>
-          <span className={styles.eyebrow}>Journal</span>
+          <span className={styles.eyebrow}>Blog</span>
           <h1 className={styles.title}>Notlar</h1>
           <p className={styles.lead}>
-            Müzik verisi, platformlar arası taşıma ve gizlilik üzerine — mühendislik
-            kararlarımızın ve ürün ilkelerimizin arka planı.
+            Müzik verisi, platformlar arası taşıma ve gizlilik. Kararlarımızın
+            arka planı.
           </p>
         </div>
         <div className={styles.heroMeta} aria-hidden="true">
@@ -87,13 +87,13 @@ export default function BlogPage() {
       <section className={styles.ctaBand} aria-label="Rosso'yu dene">
         <div className={styles.ctaBandGlow} aria-hidden />
         <div className={styles.ctaBandInner}>
-          <h2 className={styles.ctaBandTitle}>Bunları kendi verinde gör.</h2>
+          <h2 className={styles.ctaBandTitle}>Geçmişini keşfet</h2>
           <p className={styles.ctaBandSub}>
-            Rosso alfa aşamasında — bağlan, kütüphaneni taşı ve dinleme
-            geçmişini okunabilir bir hikayeye dönüştür.
+            Rosso alfa aşamasında. Bağlan, kütüphaneni taşı, dinleme
+            geçmişine yeniden bak.
           </p>
           <Link href="/register" className={styles.ctaBandButton}>
-            Ücretsiz başla
+            Geçmişini keşfet
             <ArrowRight size={18} aria-hidden />
           </Link>
         </div>

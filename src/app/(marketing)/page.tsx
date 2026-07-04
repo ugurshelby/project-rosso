@@ -14,30 +14,30 @@ import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import styles from './marketing.module.css'
 
-/** Dört ana ürün vaadi — eşit ağırlık, tam ürün dili (yayın öncesi reklam). */
+/** Dört ana ürün vaadi — eşit ağırlık, sakin ürün dili. */
 const FEATURES = [
   {
     icon: ArrowLeftRight,
-    title: 'Playlist entegrasyonu',
-    text: 'Spotify, Apple Music ve YouTube Music arasında playlist taşı. ISRC ile eşleştir; eksikler net raporda.',
+    title: 'Playlist taşıma',
+    text: 'Spotify, Apple Music ve YouTube Music arasında playlistlerini taşı. Eşleşmeyenler raporda görünür.',
     tag: 'Playlist',
   },
   {
     icon: Compass,
-    title: 'Taste',
-    text: 'Dinleme kalıpların, sadık sanatçıların ve müzikal kimliğin — persona etiketleriyle okunur hale gelir.',
+    title: 'Dinleme profili',
+    text: 'Dinleme alışkanlıklarını analiz eder ve müzik profillerini oluşturur.',
     tag: 'Taste',
   },
   {
     icon: BookOpen,
     title: 'Recap',
-    text: 'Dönemlerini hikâyeye çevir. Wrapped bir parti; Rosso senin müziğinin günlüğü.',
+    text: 'Dinleme geçmişini dönem dönem özetler. Yılların birikimini tek bakışta görürsün.',
     tag: 'Recap',
   },
   {
     icon: Share2,
-    title: 'Social',
-    text: 'Kimlik kartını ve recap anlarını paylaş. Müzik hafızan tek yerde, görünür olsun.',
+    title: 'Paylaşım',
+    text: 'Müzik profilini ve recap özetlerini paylaş.',
     tag: 'Social',
   },
 ]
@@ -46,35 +46,34 @@ const PLATFORMS: Platform[] = ['spotify', 'apple_music', 'yt_music']
 
 const STATS = [
   { value: '3', label: 'Platform' },
-  { value: '100%', label: 'ISRC Eşleştirme' },
-  { value: '0', label: 'Veri Kaybı' },
+  { value: '100%', label: 'ISRC eşleştirme' },
+  { value: '0', label: 'Veri kaybı' },
 ]
 
 const STEPS = [
   {
     n: '01',
     title: 'Platformunu bağla',
-    desc: 'Spotify, Apple Music veya YouTube Music hesabını OAuth ile güvenle bağla.',
+    desc: 'Spotify, Apple Music veya YouTube Music hesabını güvenle bağla.',
   },
   {
     n: '02',
     title: 'Hedefi seç',
-    desc: "Kütüphaneni taşımak istediğin platformu belirt. Rosso ISRC ile eşleştirme yapar.",
+    desc: 'Taşımak istediğin platformu seç. Rosso şarkıları eşleştirir.',
   },
   {
     n: '03',
     title: 'Hazır',
-    desc: "Playlist'lerin hedef platformda hazır. Bulunamayanlar detaylı raporla sana sunulur.",
+    desc: 'Playlistlerin hedef platformda hazır. Bulunamayanlar raporda listelenir.',
   },
 ]
 
-// recap-module.md §2.2 kart iskeletinden — "ham veri → çerçeve → duygu" formülü.
-// Gerçek ekran kaydı gelene kadar canlı önizlemenin placeholder içeriği.
+// Recap kart iskeleti — gerçek ekran kaydı gelene kadar önizleme içeriği.
 const RECAP_PREVIEW = {
   period: 'Mayıs 2026',
   fusionTitle: 'Uykusuz Indie Ayı',
   volumeRaw: '2.340 dakika',
-  volumeFramed: 'Yani 39 tam saat — bir haftanın uyanık zamanının neredeyse tamamı.',
+  volumeFramed: 'Yani 39 saat.',
   topTrack: 'En çok dinlediğin şarkı 41 kez çaldı.',
 }
 
@@ -92,7 +91,7 @@ export default function LandingPage() {
         <HeroReveal delay={0}>
           <div className={styles.eyebrowWrap}>
             <span className={styles.eyebrowDot} aria-hidden />
-            <span className={styles.eyebrow}>Müzik hafızasın, tek yerde</span>
+            <span className={styles.eyebrow}>Müzik geçmişin, tek yerde</span>
           </div>
         </HeroReveal>
 
@@ -103,16 +102,19 @@ export default function LandingPage() {
         </HeroReveal>
 
         <HeroReveal delay={0.12}>
-          <p className={styles.heroLead}>
-            Rosso, üç platform arasında kütüphaneni taşır, dinleme geçmişini
-            okunabilir bir hikayeye dönüştürür ve müzikal kimliğini ortaya çıkarır.
-          </p>
+          <div className={styles.heroLead}>
+            <p>Rosso müzik geçmişini tek yerde toplar.</p>
+            <p>
+              Kütüphaneni platformlar arasında taşır, yıllardır dinlediğin müziği
+              anlamlandırır ve müzik alışkanlıklarını gösterir.
+            </p>
+          </div>
         </HeroReveal>
 
         <HeroReveal delay={0.18}>
           <div className={styles.heroActions}>
             <Link href="/register" className={styles.ctaPrimary}>
-              Ücretsiz başla
+              Müziğini taşımaya başla
               <ArrowRight size={18} aria-hidden />
             </Link>
             <Link href="/pricing" className={styles.ctaSecondary}>
@@ -149,9 +151,7 @@ export default function LandingPage() {
         </HeroReveal>
       </section>
 
-      {/* ── Identity marquee ── Cooldock'un widget şeridi tekniği, Rosso'nun
-          persona motorunun gerçek çıktılarıyla dolu. Jenerik ikon yok — bunlar
-          kullanıcıların gerçekten alacağı kimlik etiketleri. */}
+      {/* ── Identity marquee ── Persona motorunun örnek çıktıları. */}
       <IdentityMarquee />
       </div>
 
@@ -159,7 +159,7 @@ export default function LandingPage() {
       <section className={styles.features} aria-label="Özellikler">
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Özellikler</span>
-          <h2 className={styles.sectionTitle}>Her şey bir arada</h2>
+          <h2 className={styles.sectionTitle}>Ne yapar</h2>
         </div>
         <div className={styles.featureGrid}>
           {FEATURES.map(({ icon: Icon, title, text, tag }) => (
@@ -177,14 +177,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Live demo ── Cooldock'un autoplay video tekniği. Gerçek ürün ekran
-          kaydı buraya gelmeli — jenerik mockup değil, gerçek migration veya
-          recap akışının kaydı en güçlü güven sinyali. Kayıt hazır olana kadar
-          recap kartı önizlemesi placeholder olarak duruyor. */}
+      {/* ── Önizleme ── Gerçek ekran kaydı gelene kadar recap kartı. */}
       <section className={styles.liveDemo} aria-label="Ürün önizlemesi">
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionTag}>Canlı önizleme</span>
-          <h2 className={styles.sectionTitle}>Wrapped bir parti, Rosso bir günlük</h2>
+          <span className={styles.sectionTag}>Önizleme</span>
+          <h2 className={styles.sectionTitle}>
+            Wrapped bir yılı gösterir.
+            <br />
+            Rosso tüm geçmişini.
+          </h2>
         </div>
 
         <div className={styles.demoFrame}>
@@ -205,10 +206,10 @@ export default function LandingPage() {
       </section>
 
       {/* ── How it works ── */}
-      <section className={styles.howItWorks} aria-label="Nasıl Çalışır">
+      <section className={styles.howItWorks} aria-label="Nasıl çalışır">
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Süreç</span>
-          <h2 className={styles.sectionTitle}>3 adımda tamamlanır</h2>
+          <h2 className={styles.sectionTitle}>Üç adımda tamamlanır</h2>
         </div>
         <ol className={styles.steps}>
           {STEPS.map(({ n, title, desc }) => (
@@ -223,23 +224,20 @@ export default function LandingPage() {
         </ol>
       </section>
 
-      {/* ── CTA band ── Cooldock'un kıtlık taktiği yerine dürüst erken-erişim
-          çerçevesi: rosso-identity.md §2 madde 8 "Lehine çerçeveleme" ilkesiyle
-          tutarlı — sahte "6 spot kaldı" değil, gerçek durumu şeffaf söylüyor. */}
+      {/* ── CTA band ── */}
       <section className={styles.ctaBand}>
         <div className={styles.ctaBandGlow} aria-hidden />
         <div className={styles.ctaBandInner}>
           <div className={styles.ctaBandBadge}>
             <Check size={13} aria-hidden />
-            Alfa aşaması &middot; İlk kullanıcılardan biri ol
+            Alfa aşaması · şimdilik ücretsiz
           </div>
-          <h2 className={styles.ctaBandTitle}>Müzik geçmişin seni bekliyor.</h2>
+          <h2 className={styles.ctaBandTitle}>Dinleme geçmişin hazır</h2>
           <p className={styles.ctaBandSub}>
-            Bugün bağlan, 5 dakikada kütüphaneni taşı. Erken katılanlar, Rosso
-            şekillenirken sesini doğrudan ürüne taşıyor.
+            Bağlan, kütüphaneni taşı. Alfa boyunca ücretsiz.
           </p>
           <Link href="/register" className={styles.ctaPrimary}>
-            Hesabını oluştur
+            Rosso&apos;yu dene
             <ArrowRight size={18} aria-hidden />
           </Link>
         </div>

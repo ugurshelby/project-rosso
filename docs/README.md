@@ -9,16 +9,16 @@
 | Teknik spec (veri, pipeline)? | [`specs/`](specs/) |
 | Export / worker? | [`engineering/export-system.md`](engineering/export-system.md) |
 | Platform kısıtları? | [`platform-dev-docs/`](platform-dev-docs/) |
-| Tasarım? | [`design/README.md`](design/README.md) |
+| Tasarım? | [`design/README.md`](design/README.md) · token: [`design/tokens/`](design/tokens/) · referans: [`design/references/`](design/references/) |
+| Marketing metinleri (`/`, `/blog`, `/pricing`)? | [`marketing/metin-envanteri.md`](marketing/metin-envanteri.md) — sayfa/bölüm bağlamı + yazım yönergesi |
 | Şimdi ne yapıyoruz? | [`plans/active/rosso-production-continuous-plan.md`](plans/active/rosso-production-continuous-plan.md) |
 | Araştırma (otorite değil)? | [`research/`](research/) |
 | Tarihli denetim / envanter? | [`audits/`](audits/) |
 | Agent iş akışı plan/spec? | [`workflows/`](workflows/) |
-| Tasarım? | [`design/README.md`](design/README.md) · token: [`design/tokens/`](design/tokens/) · referans: [`design/references/`](design/references/) |
 | Spotify APK referans arşivi? | [`../rosso-reference-apk-docs/`](../rosso-reference-apk-docs/) — colors.xml, strings.xml, app_remote_allow_list.csv |
 | Özellik fikirleri (backlog)? | [`vision/feature-ideas-backlog.md`](vision/feature-ideas-backlog.md) |
 
-**Otorite zinciri:** `specs/` > `vision/` (ürün) > `research/` (keşif).
+**Otorite zinciri:** `specs/` > `vision/` (ürün) > `research/` (keşif). Marketing kopya için canlı metin envanteri: [`marketing/metin-envanteri.md`](marketing/metin-envanteri.md).
 
 `platform-dev-docs/spotify zip/` ham export arşividir; güncel spec'ler `specs/` ve `vision/` altındadır.
 

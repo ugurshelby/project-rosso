@@ -312,6 +312,14 @@
   margin: 0 0 var(--space-8);
 }
 
+.heroLead p {
+  margin: 0;
+}
+
+.heroLead p + p {
+  margin-top: var(--space-3);
+}
+
 /* Hero CTA row */
 .heroActions {
   display: flex;

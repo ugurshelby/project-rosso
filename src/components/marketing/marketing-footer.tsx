@@ -5,7 +5,7 @@ export function MarketingFooter() {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerInner}>
-        <span className={styles.footerNote}>© 2026 Rosso — müzik hafızan</span>
+        <span className={styles.footerNote}>© 2026 Rosso — müzik geçmişin</span>
         <div className={styles.footerLinks}>
           <Link href="/pricing" className={styles.footerLink}>
             Fiyatlandırma

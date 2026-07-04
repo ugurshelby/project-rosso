@@ -99,13 +99,13 @@ export default async function BlogPostPage({
         )}
 
         <section className={styles.postCta} aria-label="Rosso'yu dene">
-          <h2 className={styles.postCtaTitle}>Kendi müzik hikayeni oku.</h2>
+          <h2 className={styles.postCtaTitle}>Geçmişini keşfet</h2>
           <p className={styles.postCtaSub}>
             Rosso alfa aşamasında ve ücretsiz. Bağlan, kütüphaneni taşı,
-            dinleme geçmişini keşfet.
+            dinleme alışkanlıklarına bak.
           </p>
           <Link href="/register" className={styles.postCtaButton}>
-            Ücretsiz başla
+            Geçmişini keşfet
             <ArrowUpRight size={16} aria-hidden />
           </Link>
         </section>

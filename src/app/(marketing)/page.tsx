@@ -1,32 +1,44 @@
 import Link from 'next/link'
-import { ArrowRight, ArrowLeftRight, BarChart3, Sparkles, Check, Play } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowLeftRight,
+  Compass,
+  BookOpen,
+  Share2,
+  Check,
+  Play,
+} from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import styles from './marketing.module.css'
 
+/** Dört ana ürün vaadi — eşit ağırlık, tam ürün dili (yayın öncesi reklam). */
 const FEATURES = [
   {
     icon: ArrowLeftRight,
-    title: "Kütüphaneni taşı",
-    text: "Spotify, Apple Music ve YouTube Music arasında playlist'lerini ISRC eşleştirmesiyle taşı. Bulunamayanlar tek tek raporlanır.",
-    tag: 'Migration',
-    size: 'large',
+    title: 'Playlist entegrasyonu',
+    text: 'Spotify, Apple Music ve YouTube Music arasında playlist taşı. ISRC ile eşleştir; eksikler net raporda.',
+    tag: 'Playlist',
   },
   {
-    icon: BarChart3,
-    title: "Recap ve müzikal kimlik",
-    text: "Dinleme örüntülerin, en sadık sanatçıların, yıllar içindeki değişimin.",
-    tag: 'Analytics',
-    size: 'small',
+    icon: Compass,
+    title: 'Taste',
+    text: 'Dinleme kalıpların, sadık sanatçıların ve müzikal kimliğin — persona etiketleriyle okunur hale gelir.',
+    tag: 'Taste',
   },
   {
-    icon: Sparkles,
-    title: "Otomatik playlist",
-    text: "Her ayın 1'inde \"Nisan 2025 — Top 50\" listeler otomatik oluşur ve platformlara eklenir.",
-    tag: 'Automation',
-    size: 'small',
+    icon: BookOpen,
+    title: 'Recap',
+    text: 'Dönemlerini hikâyeye çevir. Wrapped bir parti; Rosso senin müziğinin günlüğü.',
+    tag: 'Recap',
+  },
+  {
+    icon: Share2,
+    title: 'Social',
+    text: 'Kimlik kartını ve recap anlarını paylaş. Müzik hafızan tek yerde, görünür olsun.',
+    tag: 'Social',
   },
 ]
 
@@ -143,22 +155,15 @@ export default function LandingPage() {
       <IdentityMarquee />
       </div>
 
-      {/* ── Feature bento ── */}
+      {/* ── Features: desktop 4 kolon eşit kart; mobil tek kolon ── */}
       <section className={styles.features} aria-label="Özellikler">
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Özellikler</span>
           <h2 className={styles.sectionTitle}>Her şey bir arada</h2>
         </div>
-        <div className={styles.featureBento}>
-          {FEATURES.map(({ icon: Icon, title, text, tag, size }, i) => (
-            <article
-              key={title}
-              className={[
-                styles.feature,
-                size === 'large' ? styles.featureLarge : styles.featureSmall,
-              ].join(' ')}
-              data-index={i}
-            >
+        <div className={styles.featureGrid}>
+          {FEATURES.map(({ icon: Icon, title, text, tag }) => (
+            <article key={tag} className={styles.feature}>
               <div className={styles.featureTopRow}>
                 <div className={styles.featureIconWrap}>
                   <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />

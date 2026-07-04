@@ -203,11 +203,9 @@ def _build_profile(
     #    (geriye uyum) isimle ara + is_artist_match ile doğrula.
     if query_id:
         deezer_raw = get_deezer_artist_genres_by_id(query_id, http)
-        logger.info("PROFIL-DEBUG %s: query_id=%s by_id=%s", artist, query_id, deezer_raw)
         if deezer_raw:
             scored_lists.append(normalize_genres(deezer_raw, "deezer_artist"))
     else:
-        logger.info("PROFIL-DEBUG %s: query_id YOK → isim yolu", artist)
         deezer_raw, found_name = get_deezer_artist_genres_scored(q, http)
         if deezer_raw and is_artist_match(q, found_name):
             scored_lists.append(normalize_genres(deezer_raw, "deezer_artist"))

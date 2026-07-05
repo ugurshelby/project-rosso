@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import { ArrowRight, Upload, Link2 } from 'lucide-react'
+import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
+import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
 import {
   getDashboardStats,
@@ -172,7 +173,17 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
             {recentPlays.map((play, i) => (
               <div key={i} className={styles.recentItem}>
-                <div className={styles.recentCoverPlaceholder} aria-hidden="true" />
+                {play.track_id ? (
+                  <CoverArt
+                    kind="track"
+                    id={play.track_id}
+                    size={36}
+                    alt=""
+                    fallback={<Disc3 size={15} strokeWidth={1.5} />}
+                  />
+                ) : (
+                  <div className={styles.recentCoverPlaceholder} aria-hidden="true" />
+                )}
                 <div className={styles.recentInfo}>
                   <span className={styles.recentTrack}>{play.raw_track_name ?? '—'}</span>
                   <span className={styles.recentArtist}>{play.raw_artist_name ?? '—'}</span>

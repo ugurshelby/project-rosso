@@ -63,15 +63,22 @@ export function CoverArt({
 }: CoverArtProps) {
   const cacheKey = `${kind}:${id}`
   const [url, setUrl] = useState<string | null>(() => _cache.get(cacheKey) ?? null)
+  // resolved: fetch tamamlandı mı? Cache'te giriş VARSA (url veya kesin-null)
+  // sonuç bellidir. Aksi halde henüz çekiliyor → skeleton göster.
+  const [resolved, setResolved] = useState<boolean>(() => _cache.has(cacheKey))
   const [loaded, setLoaded] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    // Zaten cache'te (url veya kesin-yok) ise fetch etme.
+    // Zaten cache'te (url veya kesin-yok) ise fetch etme. id/kind değiştiğinde
+    // state'i cache sonucuna göre eşitlemek gerekir; setState burada bilinçli.
     if (_cache.has(cacheKey)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUrl(_cache.get(cacheKey) ?? null)
+      setResolved(true)
       return
     }
+    setResolved(false)
 
     const el = ref.current
     if (!el) return
@@ -92,14 +99,19 @@ export function CoverArt({
             const res = await fetch(endpoint)
             if (!res.ok) {
               _cache.set(cacheKey, null)
+              if (!cancelled) setResolved(true)
               return
             }
             const data = (await res.json()) as { images?: SpotifyImage[] }
             const picked = pickImage(data.images ?? [], size)
             _cache.set(cacheKey, picked)
-            if (!cancelled) setUrl(picked)
+            if (!cancelled) {
+              setUrl(picked)
+              setResolved(true)
+            }
           } catch {
             _cache.set(cacheKey, null)
+            if (!cancelled) setResolved(true)
           }
         })()
       },
@@ -130,9 +142,14 @@ export function CoverArt({
             loading="lazy"
             draggable={false}
           />
-          {!loaded && <span className={styles.placeholder}>{fallback}</span>}
+          {/* Görsel decode edilene kadar shimmer */}
+          {!loaded && <span className={styles.skeleton} aria-hidden="true" />}
         </>
+      ) : !resolved ? (
+        // Henüz çekiliyor (fetch/observer sürüyor) → yükleniyor hissi
+        <span className={styles.skeleton} aria-hidden="true" />
       ) : (
+        // Kesin görsel yok → durağan fallback ikonu
         <span className={styles.placeholder}>{fallback}</span>
       )}
     </span>

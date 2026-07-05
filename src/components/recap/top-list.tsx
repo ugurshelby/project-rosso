@@ -1,9 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { Disc3, Mic2 } from 'lucide-react'
+import { CoverArt } from '@/components/media/cover-art'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 interface TrackItem {
+  track_id?: string | null
   raw_track_name: string | null
   raw_artist_name: string | null
   play_count: number
@@ -75,14 +78,13 @@ export function TopList({ tracks, artists }: TopListProps) {
               <span className={styles.trackRank} aria-label={`Sıralama ${formatRank(i)}`}>
                 {formatRank(i)}
               </span>
-              {track.album_image_url ? (
-                <img
-                  src={track.album_image_url}
-                  alt={`${track.raw_track_name ?? ''} albüm kapağı`}
-                  className={styles.trackCover}
-                  width={40}
-                  height={40}
-                  loading="lazy"
+              {track.track_id ? (
+                <CoverArt
+                  kind="track"
+                  id={track.track_id}
+                  size={40}
+                  alt=""
+                  fallback={<Disc3 size={16} strokeWidth={1.5} />}
                 />
               ) : (
                 <div className={styles.trackCoverPlaceholder} aria-hidden="true" />
@@ -104,7 +106,14 @@ export function TopList({ tracks, artists }: TopListProps) {
               <span className={styles.trackRank} aria-label={`Sıralama ${formatRank(i)}`}>
                 {formatRank(i)}
               </span>
-              <div className={styles.trackCoverPlaceholder} aria-hidden="true" />
+              <CoverArt
+                kind="artist"
+                id={artist.artist_name}
+                size={40}
+                rounded
+                alt=""
+                fallback={<Mic2 size={16} strokeWidth={1.5} />}
+              />
               <div className={styles.trackInfo}>
                 <span className={styles.trackName}>{artist.artist_name}</span>
               </div>

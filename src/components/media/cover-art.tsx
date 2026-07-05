@@ -17,7 +17,11 @@ type CoverKind = 'track' | 'artist' | 'playlist'
 
 interface CoverArtProps {
   kind: CoverKind
-  /** Rosso DB id'si (track.id / artist.id / playlist.id) */
+  /**
+   * track/playlist için Rosso DB id'si (path'e gider).
+   * artist için sanatçı ADI (query param `?name=` olarak gider — id yok,
+   * spotify_artist_ids köprüsü sunucuda kurulur).
+   */
   id: string
   /** İstenen kenar boyutu (px) — en yakın Spotify boyutu seçilir */
   size?: number
@@ -80,7 +84,12 @@ export function CoverArt({
 
         void (async () => {
           try {
-            const res = await fetch(`/api/images/${kind}/${id}`)
+            // artist: isim query param'ı; track/playlist: path id.
+            const endpoint =
+              kind === 'artist'
+                ? `/api/images/artist?name=${encodeURIComponent(id)}`
+                : `/api/images/${kind}/${id}`
+            const res = await fetch(endpoint)
             if (!res.ok) {
               _cache.set(cacheKey, null)
               return

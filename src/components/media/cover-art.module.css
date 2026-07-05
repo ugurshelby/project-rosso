@@ -35,8 +35,35 @@
   color: var(--color-text-tertiary);
 }
 
+/* Skeleton shimmer — görsel çekilirken/yüklenirken kayan parıltı.
+   Boş placeholder yerine "yükleniyor" hissi verir. */
+.skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    var(--color-bg-elevated) 30%,
+    color-mix(in srgb, var(--color-bg-elevated) 60%, var(--color-border)) 50%,
+    var(--color-bg-elevated) 70%
+  );
+  background-size: 200% 100%;
+  animation: coverShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes coverShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .img {
     transition: none;
+  }
+  .skeleton {
+    animation: none;
   }
 }

@@ -470,6 +470,7 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
 // ---------------------------------------------------------------------------
 
 export interface RecentPlay {
+  track_id: string | null
   raw_track_name: string | null
   raw_artist_name: string | null
   played_at: string
@@ -480,9 +481,10 @@ export async function getRecentActivity(userId: string, limit = 3): Promise<Rece
   try {
     const supabase = await createClient()
     // Yeni şema: isim/sanatçı tracks JOIN'inden gelir (raw_* kaldırıldı).
+    // track_id de alınır → dashboard'da gerçek kapak görseli çekmek için.
     const { data, error } = await supabase
       .from('play_events')
-      .select('played_at, source, tracks(title, artists)')
+      .select('played_at, source, track_id, tracks(title, artists)')
       .eq('user_id', userId)
       .order('played_at', { ascending: false })
       .limit(limit)
@@ -492,10 +494,12 @@ export async function getRecentActivity(userId: string, limit = 3): Promise<Rece
     type RecentRow = {
       played_at: string
       source: string | null
+      track_id: string | null
       tracks: { title: string | null; artists: string[] | null } | null
     }
 
     return (data as unknown as RecentRow[]).map((row) => ({
+      track_id: row.track_id,
       raw_track_name: row.tracks?.title ?? null,
       raw_artist_name: row.tracks?.artists?.[0] ?? null,
       played_at: row.played_at,

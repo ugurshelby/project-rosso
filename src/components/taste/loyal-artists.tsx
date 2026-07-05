@@ -1,4 +1,6 @@
+import { Mic2 } from 'lucide-react'
 import type { LoyalArtist } from '@/lib/analytics/identity'
+import { CoverArt } from '@/components/media/cover-art'
 import styles from './loyal-artists.module.css'
 
 interface LoyalArtistsProps {
@@ -24,6 +26,14 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
               <span className={styles.rank} aria-label={`${i + 1}. sıra`}>
                 {String(i + 1).padStart(2, '0')}
               </span>
+              <CoverArt
+                kind="artist"
+                id={artist_name}
+                size={44}
+                rounded
+                alt=""
+                fallback={<Mic2 size={18} strokeWidth={1.5} />}
+              />
               <div className={styles.info}>
                 <span className={styles.name}>{artist_name}</span>
                 <span className={styles.years}>{years_active}</span>

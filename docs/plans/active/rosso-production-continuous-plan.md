@@ -75,10 +75,13 @@ proxy'si Spotify'dan çeker, kısa cache header'ı verir. Client `<img>` (Next I
 değil — URL kaydedilmediğinden). CSP `img-src https:` zaten izinli. Batch endpoint
 Dev Mode'da 403 → tekil `/tracks/{id}` + IntersectionObserver ile ekrandakiler çekilir.
 - [x] Ufak test: `/api/images/track/[id]` → gerçek albüm kapağı, tarayıcıda yüklendi ✅
-- [ ] Track: proxy + `<CoverArt>` lazy bileşeni, track-table + playlist-card'a tak
-- [ ] Artist: `/api/images/artist/[id]` (`/artists/{id}` → images), taste/recap
-- [ ] Album: track'in `album.images` zaten geliyor — albüm bağlamında kullan
-- [ ] Playlist: `/api/images/playlist/[id]` (`/playlists/{id}` → images), 103 boş kapak
+- [x] Track/Album: proxy + `<CoverArt>` lazy bileşeni, track-table'a takıldı. Rosso Test 6/6 ✅
+- [x] Playlist: `/api/images/playlist/[id]`, grid + detay hero. 103 kapak doldu ✅
+- [x] Artist: `/api/images/artist?name=` — isim→track.spotify_id→/tracks→artist.id→/artists
+      köprüsü (kota-güvenli, /search YOK; spotify_artist_ids DB'de boş olduğundan track köprüsü).
+      TopList (dashboard "En Çok Dinlenen") şarkı+sanatçı görselleri ✅
+- Kalan (opsiyonel): taste sayfası artist görselleri, dashboard "Son Dinlenenler" (recently-played,
+  track_id taşımıyor — ayrı ele alınmalı).
 
 ---
 

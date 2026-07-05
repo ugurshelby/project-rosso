@@ -72,7 +72,7 @@ export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardPro
     <motion.div
       whileHover={enableHover ? { y: -3, boxShadow: '0 10px 28px rgba(0,0,0,0.22)' } : undefined}
       transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-      style={{ position: 'relative' }}
+      style={{ position: 'relative', minWidth: 0 }}
     >
       {/* Mismatch uyarısı */}
       {hasMismatch && (

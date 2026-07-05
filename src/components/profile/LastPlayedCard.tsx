@@ -1,5 +1,6 @@
 import { Music } from 'lucide-react'
 import type { LastPlayedTrack } from '@/lib/profile/queries'
+import { CoverArt } from '@/components/media/cover-art'
 import styles from './LastPlayedCard.module.css'
 
 interface LastPlayedCardProps {
@@ -29,10 +30,21 @@ export function LastPlayedCard({ track }: LastPlayedCardProps) {
 
       {track ? (
         <div className={styles.player}>
-          <div className={styles.albumArt} aria-hidden>
-            <div className={styles.albumGradient} />
-            <Music size={20} className={styles.musicIcon} aria-hidden />
-          </div>
+          {track.trackId ? (
+            <CoverArt
+              kind="track"
+              id={track.trackId}
+              size={56}
+              alt=""
+              className={styles.albumArt}
+              fallback={<Music size={20} strokeWidth={1.5} />}
+            />
+          ) : (
+            <div className={styles.albumArt} aria-hidden>
+              <div className={styles.albumGradient} />
+              <Music size={20} className={styles.musicIcon} aria-hidden />
+            </div>
+          )}
           <div className={styles.trackInfo}>
             <p className={styles.trackName}>{track.trackName}</p>
             <p className={styles.artistName}>{track.artistName ?? 'Bilinmeyen Sanatçı'}</p>

@@ -18,8 +18,11 @@ export const metadata = {
 
 export default async function ProfilePage() {
   const user = await requireAuth('/profile')
+  const featuredPlaylistId =
+    (user.user_metadata?.featured_playlist_id as string | undefined) ?? null
+
   const [profile, topTracks, topArtists] = await Promise.all([
-    getProfileData(user.id),
+    getProfileData(user.id, featuredPlaylistId),
     getTopTracks(user.id, 'alltime', 5),
     getTopArtists(user.id, 'alltime', 5),
   ])
@@ -75,7 +78,7 @@ export default async function ProfilePage() {
       <div className={styles.grid}>
         {/* Sol sütun: Sabitlenmiş Liste + En İyi (sabit, dokunulmadı) */}
         <div className={styles.leftCol}>
-          <PinnedPlaylist favorites={profile.favorites} topTracks={trackRows} />
+          <PinnedPlaylist playlist={profile.featuredPlaylist} />
           <TopTracksCard tracks={trackRows} artists={artistRows} />
         </div>
 

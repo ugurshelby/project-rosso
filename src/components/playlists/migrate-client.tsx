@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { PlatformPicker } from '@/components/migrate/platform-picker'
 import { MigrationCard } from '@/components/migrate/migration-card'
+import { PlaylistGridSelector } from '@/components/migrate/playlist-grid-selector'
 import type { MigrationPlatform, MigrationResult } from '@/lib/migration/engine'
 import styles from '@/components/migrate/migrate.module.css'
 
@@ -199,49 +200,13 @@ export function MigrateClient({ playlists }: MigrateClientProps) {
             key={source}
             {...slideUp}
             transition={transition}
-            style={{ overflow: 'hidden' }}
           >
-            <div className={styles.selectBar}>
-              <span className={styles.selectBarLabel}>
-                {filteredPlaylists.length === 0
-                  ? 'Bu platformda playlist yok'
-                  : `${filteredPlaylists.length} playlist`}
-              </span>
-              {filteredPlaylists.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.selectBarAction}
-                  onClick={toggleAll}
-                >
-                  {selectedIds.size === filteredPlaylists.length ? 'Seçimi kaldır' : 'Tümünü seç'}
-                </button>
-              )}
-            </div>
-
-            {filteredPlaylists.length === 0 ? (
-              <div className={styles.emptyPlaylists}>
-                Bu platformdan henüz playlist yüklenmemiş.
-              </div>
-            ) : (
-              <ul className={styles.playlistList} aria-label="Taşınacak playlist'ler">
-                {filteredPlaylists.map((p) => (
-                  <li key={p.id}>
-                    <label className={styles.playlistItem}>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(p.id)}
-                        onChange={() => togglePlaylist(p.id)}
-                        aria-label={p.name}
-                      />
-                      <span className={styles.playlistName}>{p.name}</span>
-                      {p.track_count != null && (
-                        <span className={styles.playlistMeta}>{p.track_count} şarkı</span>
-                      )}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <PlaylistGridSelector
+              playlists={filteredPlaylists}
+              selectedIds={selectedIds}
+              onToggle={togglePlaylist}
+              onToggleAll={toggleAll}
+            />
           </motion.div>
         )}
       </AnimatePresence>

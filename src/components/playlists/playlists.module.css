@@ -647,99 +647,75 @@
   white-space: nowrap;
 }
 
-/* ─── Taşı section (collapsible) ─── */
-.migrateCollapsible {
-  margin-top: var(--space-12);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--color-border);
-}
-
-.migrateSummary {
+/* ─── Taşı CTA (playlist sayfası → /migrate yönlendirmesi) ─── */
+.migrateCta {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
-  cursor: pointer;
-  list-style: none;
-  min-height: 44px;
-  padding: var(--space-2) 0;
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-elevated);
+  text-decoration: none;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
 }
 
-.migrateSummary::-webkit-details-marker {
-  display: none;
+.migrateCta:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-bg-elevated));
 }
 
-.migrateSummary::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  margin-top: 14px;
-  border-right: 2px solid var(--color-text-secondary);
-  border-bottom: 2px solid var(--color-text-secondary);
-  transform: rotate(45deg);
-  transition: transform 200ms ease;
-  flex-shrink: 0;
-}
-
-.migrateCollapsible[open] .migrateSummary::after {
-  transform: rotate(-135deg);
-  margin-top: 18px;
-}
-
-.migrateSummary:focus-visible {
+.migrateCta:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 4px;
-  border-radius: var(--radius-sm);
+  outline-offset: 2px;
 }
 
-.migrateSummaryIcon {
+.migrateCtaIcon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
   flex-shrink: 0;
 }
 
-.migrateSummaryText {
+.migrateCtaText {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
-.migrateSummaryTitle {
+.migrateCtaTitle {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: var(--font-semibold);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }
 
-.migrateSummarySub {
+.migrateCtaSub {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.migrateCollapsibleBody {
-  padding-top: var(--space-6);
+.migrateCtaChevron {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+  transition: transform 150ms ease, color 150ms ease;
 }
 
-.migrateEmpty {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) 0 var(--space-2);
-}
-
-.migrateEmptyText {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-normal);
-  margin: 0;
+.migrateCta:hover .migrateCtaChevron {
+  color: var(--color-accent);
+  transform: translateX(2px);
 }
 
 .migrateEmptyLink {
@@ -762,8 +738,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .migrateSummary::after {
+  .migrateCta,
+  .migrateCtaChevron {
     transition: none;
+  }
+
+  .migrateCta:hover .migrateCtaChevron {
+    transform: none;
   }
 
   .emptyActionPrimary:hover {

@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
+import { CoverArt } from '@/components/media/cover-art'
 import { PlatformBadge } from '@/components/ui/badge'
 import { getPlaylistExternalUrl } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
@@ -9,6 +10,7 @@ import { SyncSummaryTrigger } from './sync-panel-accordion'
 import styles from './playlist-detail.module.css'
 
 export interface PlaylistDetailHeroProps {
+  id: string
   name: string
   description: string | null
   coverUrl: string | null
@@ -28,6 +30,7 @@ function formatSyncedAt(iso: string): string {
 }
 
 export function PlaylistDetailHero({
+  id,
   name,
   description,
   coverUrl,
@@ -46,7 +49,15 @@ export function PlaylistDetailHero({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={coverUrl} alt="" className={styles.heroCoverImg} />
         ) : (
-          <PlaylistCoverFallback platform={platform} iconSize={48} variant="hero" />
+          // Kapak DB'de yok → Spotify'dan lazy proxy ile çek (ToS-uyumlu).
+          <CoverArt
+            kind="playlist"
+            id={id}
+            size={220}
+            alt=""
+            className={styles.heroCoverArtFill}
+            fallback={<PlaylistCoverFallback platform={platform} iconSize={48} variant="hero" />}
+          />
         )}
       </div>
 

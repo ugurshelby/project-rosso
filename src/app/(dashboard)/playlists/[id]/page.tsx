@@ -87,6 +87,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   return (
     <SyncPanelRoot>
       <PlaylistDetailHero
+        id={playlist.id}
         name={playlist.name}
         description={playlist.description}
         coverUrl={playlist.cover_url}

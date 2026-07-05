@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { AlertTriangle } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
+import { CoverArt } from '@/components/media/cover-art'
 import { motion, useReducedMotion } from 'motion/react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
@@ -73,7 +74,14 @@ export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardPro
             // eslint-disable-next-line @next/next/no-img-element
             <img src={playlist.cover_url} alt="" className={styles.coverImg} />
           ) : (
-            <PlaylistCoverFallback platform={playlist.platform} iconSize={20} />
+            <CoverArt
+              kind="playlist"
+              id={playlist.id}
+              size={compact ? 150 : 180}
+              alt=""
+              className={styles.coverArtFill}
+              fallback={<PlaylistCoverFallback platform={playlist.platform} iconSize={20} />}
+            />
           )}
           {/* Platform micro logo — sağ alt köşe */}
           <div className={styles.coverPlatformLogo}>

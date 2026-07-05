@@ -68,12 +68,17 @@
 - `/automations`: Yeni `automations.module.css`, MonthlyPlaylistRule + SyncRulesList güncellendi
 - Frontend lint: 10 error → 0 error (StatBar, RecapSlideWrapper, spotify-export, connections, palette)
 
-### FAZ IMG — Platform Image Sistemi (📋 PLANLI)
-Plan: `docs/specs/platform-images-spec.md`
-- Öncelik 1: `next.config.ts` domain whitelist (Spotify/Apple/YT CDN domainleri)
-- Öncelik 2: `CoverArt` bileşeni (`components/media/CoverArt.tsx`)
-- Öncelik 3: Track listelerinde `album.images[2]` kullanımı
-- Öncelik 4: Apple Music bgColor dinamik tema
+### FAZ IMG — Platform Image Sistemi (🚧 UYGULANIYOR — Oturum 2026-07-05, Fable 5)
+Yaklaşım (ToS-uyumlu, doğrulandı): **runtime proxy + lazy-load**. Görsel URL'leri
+DB'ye KAYDEDİLMEZ (Spotify URL 24s'te bozulur + ToS). İhtiyaç anında `/api/images/*`
+proxy'si Spotify'dan çeker, kısa cache header'ı verir. Client `<img>` (Next Image
+değil — URL kaydedilmediğinden). CSP `img-src https:` zaten izinli. Batch endpoint
+Dev Mode'da 403 → tekil `/tracks/{id}` + IntersectionObserver ile ekrandakiler çekilir.
+- [x] Ufak test: `/api/images/track/[id]` → gerçek albüm kapağı, tarayıcıda yüklendi ✅
+- [ ] Track: proxy + `<CoverArt>` lazy bileşeni, track-table + playlist-card'a tak
+- [ ] Artist: `/api/images/artist/[id]` (`/artists/{id}` → images), taste/recap
+- [ ] Album: track'in `album.images` zaten geliyor — albüm bağlamında kullan
+- [ ] Playlist: `/api/images/playlist/[id]` (`/playlists/{id}` → images), 103 boş kapak
 
 ---
 

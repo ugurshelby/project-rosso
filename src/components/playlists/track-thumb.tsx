@@ -1,28 +1,20 @@
 import { Disc3 } from 'lucide-react'
+import { CoverArt } from '@/components/media/cover-art'
 import styles from './playlist-detail.module.css'
 
 interface TrackThumbProps {
-  albumImageUrl: string | null | undefined
+  /** Rosso track id — görsel runtime proxy'den lazy çekilir (ToS-uyumlu). */
+  trackId: string
 }
 
-export function TrackThumb({ albumImageUrl }: TrackThumbProps) {
-  if (albumImageUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={albumImageUrl}
-        alt=""
-        className={styles.trackThumbImg}
-        width={40}
-        height={40}
-        loading="lazy"
-      />
-    )
-  }
-
+export function TrackThumb({ trackId }: TrackThumbProps) {
   return (
-    <div className={styles.trackThumbFallback} aria-hidden>
-      <Disc3 size={18} strokeWidth={1.5} />
-    </div>
+    <CoverArt
+      kind="track"
+      id={trackId}
+      size={40}
+      alt=""
+      fallback={<Disc3 size={18} strokeWidth={1.5} />}
+    />
   )
 }

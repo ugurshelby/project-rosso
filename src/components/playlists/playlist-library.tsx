@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight } from 'lucide-react'
+import { ArrowLeftRight, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { PlaylistCard, type PlaylistCardData } from './playlist-card'
 import { PlaylistListRow } from './playlist-list-row'
@@ -12,17 +12,8 @@ import {
   type PlaylistSortOption,
   type PlaylistViewMode,
 } from './playlist-library-toolbar'
-import { MigrateClient } from './migrate-client'
 import type { Platform } from '@/types/database'
 import styles from './playlists.module.css'
-
-interface MigratePlaylist {
-  id: string
-  name: string
-  platform: string
-  track_count: number | null
-  cover_url: string | null
-}
 
 interface PlaylistLibraryProps {
   playlists: PlaylistCardData[]
@@ -77,20 +68,28 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
     return sortPlaylists(items, sort)
   }, [playlists, platformFilter, search, sort])
 
-  const migratePlaylists: MigratePlaylist[] = useMemo(
-    () =>
-      playlists.map((p) => ({
-        id: p.id,
-        name: p.name,
-        platform: p.platform,
-        track_count: p.track_count,
-        cover_url: p.cover_url,
-      })),
-    [playlists],
-  )
-
   return (
     <>
+      {/* Platformlar arası taşı — belirgin yönlendirme (kendi sayfası: /migrate) */}
+      <Link
+        href={canMigrate ? '/migrate' : '/data'}
+        className={styles.migrateCta}
+        aria-label="Platformlar arası playlist taşı"
+      >
+        <span className={styles.migrateCtaIcon} aria-hidden>
+          <ArrowLeftRight size={18} strokeWidth={1.5} />
+        </span>
+        <span className={styles.migrateCtaText}>
+          <span className={styles.migrateCtaTitle}>Platformlar arası taşı</span>
+          <span className={styles.migrateCtaSub}>
+            {canMigrate
+              ? "Playlist'lerini bir platformdan diğerine taşı"
+              : 'Taşımak için en az iki platform bağla'}
+          </span>
+        </span>
+        <ChevronRight size={18} className={styles.migrateCtaChevron} aria-hidden />
+      </Link>
+
       <PlaylistLibraryToolbar
         key={toolbarResetKey}
         platformFilter={platformFilter}
@@ -143,33 +142,6 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
         </div>
       )}
 
-      <details className={styles.migrateCollapsible} id="tasi">
-        <summary className={styles.migrateSummary}>
-          <span className={styles.migrateSummaryIcon} aria-hidden>
-            <ArrowLeftRight size={16} strokeWidth={1.5} />
-          </span>
-          <span className={styles.migrateSummaryText}>
-            <span className={styles.migrateSummaryTitle}>Platformlar arası taşı</span>
-            <span className={styles.migrateSummarySub}>
-              Playlist&apos;lerini bir platformdan diğerine taşı
-            </span>
-          </span>
-        </summary>
-        <div className={styles.migrateCollapsibleBody}>
-          {canMigrate ? (
-            <MigrateClient playlists={migratePlaylists} />
-          ) : (
-            <div className={styles.migrateEmpty}>
-              <p className={styles.migrateEmptyText}>
-                Playlist taşıyabilmek için en az iki platformu bağlamalısın.
-              </p>
-              <Link href="/data" className={styles.migrateEmptyLink}>
-                Platform bağla
-              </Link>
-            </div>
-          )}
-        </div>
-      </details>
     </>
   )
 }

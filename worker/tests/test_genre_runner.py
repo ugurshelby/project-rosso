@@ -1,7 +1,18 @@
 """genre_runner — genre DNA enrichment testleri (çok kaynak, ağırlıklı, genre_data)."""
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app.pipeline import genre_runner
+
+
+@pytest.fixture(autouse=True)
+def _default_artist_track_count(monkeypatch):
+    """Varsayılan: sanatçı eşik ÜSTÜ (≥5 track) sayılır — isim-çakışması guard'ı
+    (2026-07-05) çoğu testte tetiklenmez. Az-track senaryosunu test eden testler
+    bu mock'u kendi içinde override eder. get_db_artist_track_count gerçek DB'ye
+    gitmesin diye burada sabitlenir."""
+    monkeypatch.setattr(genre_runner, "get_db_artist_track_count", lambda *a, **k: 99)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -39,6 +50,7 @@ class _WriteClient:
         self._track_rows = track_rows
         self.written: dict[str, dict] = {}     # track_id → update payload
         self.failed_ids: list[str] = []
+        self.pending_ids: list[str] = []       # genre_pending_reason yazılan track'ler
         self.recheck_cleared: list[str] = []   # geri kontrolle temizlenen sanatçılar
 
     def rpc(self, name, params):
@@ -78,6 +90,8 @@ class _WriteClient:
                 elif self._payload and self._eq_val:
                     if "genre_lookup_failed_at" in self._payload:
                         client.failed_ids.append(self._eq_val)
+                    elif "genre_pending_reason" in self._payload:
+                        client.pending_ids.append(self._eq_val)
                     else:
                         client.written[self._eq_val] = self._payload
                 return type("R", (), {"data": client._track_rows})()
@@ -388,7 +402,9 @@ def test_batch_bos_track_bos_profil_failed(monkeypatch):
     # _build_profile merge'inden ÇIKARILDIĞI için artist profili BOŞ döner →
     # track lookup_failed. Yani koruma artık profil-oluşturma katmanında (yanlış
     # tür profile hiç ulaşmaz), _build_from_artist_base katmanında değil.
+    # NOT: manifest 28 track'li (eşik ÜSTÜ) → small_artist DEĞİL → failed (pending değil).
     monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
+    monkeypatch.setattr(genre_runner, "get_db_artist_track_count", lambda *a, **k: 28)
     monkeypatch.setattr(genre_runner, "get_or_build_artist_profile",
                         lambda *a, **k: {
                             "slots": [],  # SUSPECT lastfm elendi → profil boş
@@ -400,8 +416,51 @@ def test_batch_bos_track_bos_profil_failed(monkeypatch):
     client = _WriteClient(track_rows=[track])
     genre_runner.run_one_genre_batch(client, _settings())
 
-    assert "m1" in client.failed_ids       # profil boş → failed
+    assert "m1" in client.failed_ids       # profil boş (≥5 track) → failed
+    assert "m1" not in client.pending_ids  # pending DEĞİL (eşik üstü sanatçı)
     assert "m1" not in client.written      # yanlış tür YAZILMADI
+
+
+def test_reactivate_small_artist_pending_rpc_cagrilir(monkeypatch):
+    """Cron başında reactivate_small_artist_pending RPC'si çağrılır — track sayısı
+    ≥5'e ulaşmış sanatçıların pending'i temizlenir (olay-tabanlı, 2026-07-05)."""
+    calls = []
+
+    class _RpcClient:
+        def rpc(self, name, params):
+            calls.append(name)
+            class _Q:
+                def execute(self_):
+                    return type("R", (), {"data": 0})()
+            return _Q()
+        def table(self, *a, **k):
+            # boş batch → cron erken çıkar, ama RPC zaten çağrılmış olmalı
+            return _Query([])
+
+    genre_runner.run_one_genre_batch(_RpcClient(), _settings())
+    assert "reactivate_small_artist_pending" in calls
+
+
+def test_batch_az_trackli_sanatci_bos_track_pending(monkeypatch):
+    """Az-track'li (<5) sanatçının kendi türü de bulunamayan track'i → 'pending'
+    (lookup_failed DEĞİL). Mahmut Tuncer/Yıldız Tilbe koruması (2026-07-05).
+    Profil hiç kurulmaz (dış kaynak çağrılmaz), track sonraki turlarda cron'dan
+    genre_pending_reason ile atlanır; sanatçı ≥5 track olunca yeniden denenir."""
+    monkeypatch.setattr(genre_runner, "get_deezer_track_scored_with_anchor", lambda a, t, http: ([], None, None))
+    # Sanatçının DB'de yalnızca 1 track'i var (eşik altı)
+    monkeypatch.setattr(genre_runner, "get_db_artist_track_count", lambda *a, **k: 1)
+
+    def _boom(*a, **k):
+        raise AssertionError("Az-track'li sanatçıda artist profili KURULMAMALI")
+    monkeypatch.setattr(genre_runner, "get_or_build_artist_profile", _boom)
+
+    track = {"id": "mt1", "title": "Sabunu Koydum Leğene", "artists": ["Mahmut Tuncer"]}
+    client = _WriteClient(track_rows=[track])
+    genre_runner.run_one_genre_batch(client, _settings())
+
+    assert "mt1" in client.pending_ids    # pending → ileride yeniden denenir
+    assert "mt1" not in client.failed_ids # KALICI kilit yazılmadı
+    assert "mt1" not in client.written    # tür yazılmadı
 
 
 def test_batch_bos_track_lastfm_trusted_profil_dolar(monkeypatch):

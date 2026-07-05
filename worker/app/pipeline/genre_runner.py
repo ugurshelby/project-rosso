@@ -18,7 +18,12 @@ import logging
 from typing import Any
 
 from app.services import cooldown
-from app.services.artist_profile import get_or_build_artist_profile, is_artist_match
+from app.services.artist_profile import (
+    _MIN_TRACKS_FOR_PROFILE,
+    get_db_artist_track_count,
+    get_or_build_artist_profile,
+    is_artist_match,
+)
 from app.services.deezer_genre import get_deezer_track_scored_with_anchor
 from app.services.genre_errors import RateLimitError
 from app.services.genre_normalize import merge_scores, normalize_genres, select_slots
@@ -153,6 +158,11 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
     """Tek genre batch'i işle: çok kaynak → genre_data + genres yaz. {outcome, processed, updated}."""
     import httpx
 
+    # ── 0. Az-track'li sanatçı pending'lerini yeniden aktive et (olay-tabanlı) ───
+    # Track sayısı 5'e ulaşmış sanatçıların 'pending' track'lerini işlenebilir yap.
+    # Ucuz, idempotent tek RPC — sonsuz retry yaratmaz (yalnız eşiği yeni geçenler).
+    _reactivate_small_artist_pending(client)
+
     # ── 1. Cooldown kapısı (her iki HTTP kaynağı da bloklu ise çık) ──────────────
     dz_blocked, _ = cooldown.is_blocked(client, "deezer")
     lf_blocked, _ = cooldown.is_blocked(client, "lastfm")
@@ -160,12 +170,16 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         logger.warning("Genre cron: hem Deezer hem Last.fm bloklu — atlanıyor")
         return {"outcome": "blocked", "processed": 0, "updated": 0}
 
-    # ── 2. genres eksik + başarısız işaretlenmemiş track'leri al ─────────────────
+    # ── 2. genres eksik + başarısız/beklemede işaretlenmemiş track'leri al ───────
+    # genre_pending_reason IS NULL: az-track'li sanatçı nedeniyle 'pending' bırakılmış
+    # track'ler ATLANIR (sonsuz retry olmaz) — sanatçı track sayısı 5'i geçince
+    # olay-tabanlı olarak pending_reason temizlenir ve track burada tekrar görünür.
     res = (
         client.table("tracks")
         .select("id, title, artists")
         .is_("genres", "null")
         .is_("genre_lookup_failed_at", "null")
+        .is_("genre_pending_reason", "null")
         .not_.is_("artists", "null")
         .order("created_at")
         .limit(batch_limit)
@@ -220,11 +234,21 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
         # ── 4. Boş/kısmi track'ler için artist profili (sanatçı başına 1 kez) ────
         artist_profiles: dict[str, dict] = {}
+        # <5 track'li sanatçılar (isim-çakışması eşiği): profil kurulmadı → bu
+        # sanatçıların tamamen boş track'leri 'pending' bırakılır (lookup_failed değil).
+        small_artists: set[str] = set()
 
         def _profile_for(
             artist: str, query_name: str | None, query_id: int | None
         ) -> dict:
             if artist not in artist_profiles:
+                # İsim-çakışması eşiği: <5 track'li sanatçıda profil KURMA (Mahmut
+                # Tuncer/Yıldız Tilbe koruması). Bu sanatçının boş track'i 'pending'
+                # kalır (lookup_failed değil) — track sayısı 5'i geçince yeniden denenir.
+                if get_db_artist_track_count(artist, client) < _MIN_TRACKS_FOR_PROFILE:
+                    small_artists.add(artist)
+                    artist_profiles[artist] = {"slots": [], "weights": []}
+                    return artist_profiles[artist]
                 # Sanatçı-seviyesi en iyi çapa varsa, track'in kendi (belki boş)
                 # çapasının yerine onu kullan.
                 best = best_anchor.get(artist)
@@ -287,6 +311,10 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             if track_data["slots"]:
                 source = "multi_source" if track_had_data else "artist_profile"
                 final.append((track_id, track_data, source))
+            elif artist in small_artists:
+                # Az-track'li sanatçı → 'pending' (kalıcı lookup_failed DEĞİL).
+                # Sanatçı track sayısı 5'i geçince olay-tabanlı yeniden denenir.
+                final.append((track_id, {}, "pending_small_artist"))
             else:
                 final.append((track_id, {}, "lookup_failed"))
 
@@ -303,6 +331,16 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
                 updated += 1
             except Exception:  # noqa: BLE001
                 logger.warning("genre_data güncelleme başarısız: track=%s", track_id)
+        elif source == "pending_small_artist":
+            # Az-track'li sanatçı: kalıcı kilit YAZMA. genres/failed_at NULL kalır,
+            # genre_pending_reason ile cron'dan geçici olarak çıkarılır. Sanatçı
+            # track sayısı ≥5 olunca olay-tabanlı temizlenir (bkz. genre_backfill).
+            try:
+                client.table("tracks").update(
+                    {"genre_pending_reason": "artist_too_small"}
+                ).eq("id", track_id).execute()
+            except Exception:  # noqa: BLE001
+                logger.warning("genre_pending_reason yazılamadı: track=%s", track_id)
         else:
             try:
                 client.table("tracks").update(
@@ -323,6 +361,24 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
     _clear_genre_pending_if_done(client)
 
     return {"outcome": "success", "processed": len(tracks), "updated": updated}
+
+
+def _reactivate_small_artist_pending(client: Any) -> int:
+    """Track sayısı ≥5'e ulaşmış sanatçıların 'pending' track'lerini yeniden aktive et.
+
+    RPC reactivate_small_artist_pending: az-track'li sanatçının track sayısı 5'i
+    geçince genre_pending_reason'ı temizler → sonraki batch'te normal işlenir.
+    Hata cron'u durdurmamalı (bonus adım). Döner: aktive edilen track sayısı.
+    """
+    try:
+        res = client.rpc("reactivate_small_artist_pending", {}).execute()
+        count = res.data if isinstance(res.data, int) else 0
+        if count:
+            logger.info("Az-track pending yeniden aktive edildi: %s track", count)
+        return count or 0
+    except Exception:  # noqa: BLE001
+        logger.warning("reactivate_small_artist_pending RPC başarısız (atlandı)")
+        return 0
 
 
 def _recheck_resolved_artists(client: Any, artist_profiles: dict[str, dict]) -> int:

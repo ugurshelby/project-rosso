@@ -113,8 +113,50 @@ def test_cache_bayat_profil_yeniden_insa(monkeypatch):
     assert len(client.state["updated"]) == 1
 
 
+def test_az_trackli_sanatci_profil_kurmaz(monkeypatch):
+    """<5 track'li sanatçıda artist profili KURULMAZ (isim çakışması koruması,
+    2026-07-05). Mahmut Tuncer/Yıldız Tilbe gibi tek-track sanatçıların yanlış
+    'black metal' profili almasını önler. Boş döner, dış kaynak hiç çağrılmaz."""
+    client = _Client(select_data=[])  # cache yok
+
+    def _boom(*a, **k):
+        raise AssertionError("Az-track'li sanatçıda dış kaynak çağrılmamalı")
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored", _boom)
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres", _boom)
+    # Sanatçının DB'de yalnızca 1 track'i var (eşik altı)
+    monkeypatch.setattr(ap, "get_db_artist_track_count", lambda *a, **k: 1)
+
+    profile = get_or_build_artist_profile(
+        "Mahmut Tuncer", client, http=object(), lastfm_key="k", min_tracks=5
+    )
+    assert profile["slots"] == []
+    # Cache'e yazılmamalı (ne insert ne update) — ileride track sayısı artınca denenir
+    assert len(client.state["inserted"]) == 0
+    assert len(client.state["updated"]) == 0
+
+
+def test_yeterli_trackli_sanatci_profil_kurar(monkeypatch):
+    """>=5 track'li sanatçıda profil normal kurulur (eşik geçildi)."""
+    client = _Client(select_data=[])
+
+    monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored",
+                        lambda *a, **k: [("hip hop", 100)])
+    monkeypatch.setattr(ap, "get_musicbrainz_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(ap, "get_deezer_artist_genres_scored", lambda *a, **k: ([], None))
+    monkeypatch.setattr(ap, "get_db_artist_genres", lambda *a, **k: [])
+    monkeypatch.setattr(ap, "get_db_artist_track_count", lambda *a, **k: 8)
+
+    profile = get_or_build_artist_profile(
+        "Ceza", client, http=object(), lastfm_key="k", min_tracks=5
+    )
+    assert "hip-hop" in profile["slots"]
+
+
 def test_yeni_sanatci_insa_ve_insert(monkeypatch):
     client = _Client(select_data=[])  # cache yok
+    # Bu test min_tracks kontrolünü atlatmalı (varsayılan min_tracks=0 ile geriye uyum)
+    monkeypatch.setattr(ap, "get_db_artist_track_count", lambda *a, **k: 10)
 
     monkeypatch.setattr(ap, "get_lastfm_artist_tags_scored",
                         lambda *a, **k: [("hip hop", 100), ("r&b", 60)])

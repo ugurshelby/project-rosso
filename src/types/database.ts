@@ -840,6 +840,7 @@ export type Database = {
           duration_ms: number | null
           genre_data: Json | null
           genre_lookup_failed_at: string | null
+          genre_pending_reason: string | null
           genre_source: string | null
           genres: string[] | null
           id: string
@@ -860,6 +861,7 @@ export type Database = {
           duration_ms?: number | null
           genre_data?: Json | null
           genre_lookup_failed_at?: string | null
+          genre_pending_reason?: string | null
           genre_source?: string | null
           genres?: string[] | null
           id?: string
@@ -880,6 +882,7 @@ export type Database = {
           duration_ms?: number | null
           genre_data?: Json | null
           genre_lookup_failed_at?: string | null
+          genre_pending_reason?: string | null
           genre_source?: string | null
           genres?: string[] | null
           id?: string

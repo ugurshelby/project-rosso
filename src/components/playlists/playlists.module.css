@@ -497,6 +497,16 @@
   object-fit: cover;
 }
 
+/* CoverArt bileşeni .cover konteynerini doldurur (inline width/height'ı ezer). */
+.coverArtFill {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  background: transparent;
+}
+
 .cardBody {
   padding: 0 var(--space-4) var(--space-4);
   display: flex;

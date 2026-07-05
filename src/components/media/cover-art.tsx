@@ -30,8 +30,8 @@ interface CoverArtProps {
 
 interface SpotifyImage {
   url: string
-  width: number
-  height: number
+  width: number | null
+  height: number | null
 }
 
 // Modül-içi cache: id → url (veya null = görsel yok). Runtime, kalıcı değil.
@@ -39,8 +39,11 @@ const _cache = new Map<string, string | null>()
 
 function pickImage(images: SpotifyImage[], targetSize: number): string | null {
   if (images.length === 0) return null
-  // Hedef boyuta en yakın (ondan büyük tercih) görseli seç.
-  const sorted = [...images].sort((a, b) => a.width - b.width)
+  // width null olabilir (Spotify playlist kapakları): null'ları en sona koy,
+  // hedef boyuta en yakın (ondan büyük tercih) görseli seç.
+  const withW = images.filter((im): im is SpotifyImage & { width: number } => typeof im.width === 'number')
+  if (withW.length === 0) return images[0]!.url // boyut bilinmiyor → ilkini al
+  const sorted = withW.sort((a, b) => a.width - b.width)
   const bigEnough = sorted.find((im) => im.width >= targetSize)
   return (bigEnough ?? sorted[sorted.length - 1]!).url
 }

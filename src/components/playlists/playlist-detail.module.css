@@ -39,6 +39,14 @@
   object-fit: cover;
 }
 
+/* CoverArt bileşeni hero kapak konteynerini doldurur (inline boyutu ezer). */
+.heroCoverArtFill {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  background: transparent;
+}
+
 .heroBody {
   flex: 1;
   min-width: 0;

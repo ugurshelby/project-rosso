@@ -28,6 +28,9 @@ vi.mock('@/lib/crypto/token-cipher', () => ({
   encrypt: vi.fn((v: string) => `enc:${v}`),
   decrypt: vi.fn((v: string) => v.replace('enc:', '')),
 }))
+vi.mock('@/lib/services/token-refresh', () => ({
+  ensureValidToken: vi.fn(),
+}))
 
 import {
   getMigrationJob,
@@ -114,13 +117,16 @@ describe('getUserTokens', () => {
     vi.clearAllMocks()
   })
 
-  it('decrypts yt_music access_token and refresh_token before returning', async () => {
+  it('uses ensureValidToken (auto-refresh) for yt_music access_token', async () => {
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+    vi.mocked(ensureValidToken).mockResolvedValue('fresh-yt-access')
+
     mockSupabase.from.mockReturnValue({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({
         data: {
-          access_token: 'enc:yt-access',
+          access_token: 'enc:yt-access-stale',
           refresh_token: 'enc:yt-refresh',
           music_user_token: null,
           is_active: true,
@@ -131,7 +137,8 @@ describe('getUserTokens', () => {
 
     const tokens = await getUserTokens('user-1', 'yt_music')
 
-    expect(tokens.access_token).toBe('yt-access')
+    expect(ensureValidToken).toHaveBeenCalledWith('user-1', 'yt_music')
+    expect(tokens.access_token).toBe('fresh-yt-access')
     expect(tokens.refresh_token).toBe('yt-refresh')
   })
 

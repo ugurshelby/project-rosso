@@ -76,12 +76,16 @@ export async function getUserTokens(
     throw new Error('Apple Music subscription required')
   }
 
-  // yt_music access_token/refresh_token DB'de şifreli saklanır (callback/route.ts).
-  // Şifre çözülmeden worker'a gönderilirse ytmusicapi 'access_token' KeyError'ıyla patlar.
+  // yt_music access_token 1 saatte süresi doluyor — ensureValidToken süresi
+  // dolmak üzereyse refresh_token ile yeniler (canlı keşif, 2026-07-04: worker
+  // resmi API çağrılarında bayat token'la sessizce 401 alıyordu, hiçbir refresh
+  // mekanizması yoktu). Ayrıca DB'de şifreli saklanan token'ı da çözer.
   if (platform === 'yt_music') {
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+    const accessToken = await ensureValidToken(userId, 'yt_music')
     const { decrypt } = await import('@/lib/crypto/token-cipher')
     return {
-      access_token: data.access_token ? decrypt(data.access_token) : data.access_token,
+      access_token: accessToken,
       music_user_token: data.music_user_token,
       refresh_token: data.refresh_token ? decrypt(data.refresh_token) : data.refresh_token,
     }
@@ -149,10 +153,12 @@ async function addTracksToTarget(
   target: MigrationPlatform,
   targetPlaylistId: string,
   trackIds: string[], // platform-specific IDs
-): Promise<void> {
+): Promise<unknown[]> {
+  const results: unknown[] = []
+
   if (target === 'spotify') {
     const tokens = await getUserTokens(userId, 'spotify')
-    if (!tokens.access_token) return
+    if (!tokens.access_token) return results
 
     // Spotify: max 100 per batch
     for (let i = 0; i < trackIds.length; i += 100) {
@@ -167,12 +173,12 @@ async function addTracksToTarget(
         body: JSON.stringify({ uris }),
       })
     }
-    return
+    return results
   }
 
   if (target === 'apple_music') {
     const tokens = await getUserTokens(userId, 'apple_music')
-    if (!tokens.music_user_token) return
+    if (!tokens.music_user_token) return results
     const { decrypt } = await import('@/lib/crypto/token-cipher')
     const { getAppleDeveloperToken } = await import('@/lib/services/apple-music/jwt')
     const musicUserToken = decrypt(tokens.music_user_token)
@@ -192,7 +198,7 @@ async function addTracksToTarget(
         body: JSON.stringify({ data: tracks }),
       })
     }
-    return
+    return results
   }
 
   if (target === 'yt_music') {
@@ -201,12 +207,20 @@ async function addTracksToTarget(
     // atlanır; playlist doluysa (409) kalan track'ler için işlem durur.
     const { addYtPlaylistItemOfficial } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
-    if (!tokens.access_token) return
+    results.push({ step: 'add_tracks_start', hasAccessToken: !!tokens.access_token, targetPlaylistId, trackIdsCount: trackIds.length })
+    if (!tokens.access_token) return results
     for (const videoId of trackIds) {
       const result = await addYtPlaylistItemOfficial(tokens.access_token, targetPlaylistId, videoId)
+      results.push({
+        videoId,
+        available: result.available,
+        status: result.available ? result.data.status : result.error,
+      })
       if (!result.available) break
     }
   }
+
+  return results
 }
 
 // ─── Track resolution ─────────────────────────────────────────────────────────
@@ -365,6 +379,7 @@ export async function migratePlaylist(
 
   const unmatched: UnmatchedTrack[] = []
   const resolvedIds: string[] = []
+  const debugEvents: unknown[] = []
 
   try {
     const rows = await getPlaylistTracks(playlistId)
@@ -372,6 +387,11 @@ export async function migratePlaylist(
 
     // Prefetch target tokens once
     const targetTokens = await getUserTokens(userId, target).catch(() => null)
+    debugEvents.push({
+      step: 'prefetch_tokens',
+      hasAccessToken: !!targetTokens?.access_token,
+      total,
+    })
 
     // Get Apple storefront if needed
     let appleStorefront = 'us'
@@ -410,25 +430,33 @@ export async function migratePlaylist(
         } else if (target === 'yt_music' && targetTokens?.access_token) {
           resolved = await resolveOnYT(track, targetTokens.access_token)
         }
-      } catch {
-        // platform error — track not found
+      } catch (resolveErr) {
+        debugEvents.push({
+          step: 'resolve_exception',
+          title: track.title,
+          error: resolveErr instanceof Error ? resolveErr.message : String(resolveErr),
+        })
       }
 
       if (resolved) {
         resolvedIds.push(resolved.platformId)
+        debugEvents.push({ step: 'resolved', title: track.title, platformId: resolved.platformId })
       } else {
         unmatched.push({
           raw_track_name: track.title,
           raw_artist_name: track.artists[0] ?? '',
           reason: track.isrc ? 'not_found' : 'no_isrc',
         })
+        debugEvents.push({ step: 'unmatched', title: track.title })
       }
     }
 
     // Create playlist on target and add tracks
     const targetPlaylistId = await createTargetPlaylist(userId, target, playlistName)
+    debugEvents.push({ step: 'playlist_created', targetPlaylistId, resolvedCount: resolvedIds.length })
     if (resolvedIds.length > 0) {
-      await addTracksToTarget(userId, target, targetPlaylistId, resolvedIds)
+      const addResults = await addTracksToTarget(userId, target, targetPlaylistId, resolvedIds)
+      debugEvents.push({ step: 'tracks_added', addResults })
     }
 
     const matched = resolvedIds.length
@@ -442,6 +470,7 @@ export async function migratePlaylist(
         matched,
         total,
         unmatched: unmatched as unknown as import('@/types/database').Json,
+        debug_log: debugEvents as unknown as import('@/types/database').Json,
         completed_at: new Date().toISOString(),
       })
       .eq('id', jobId)
@@ -459,7 +488,12 @@ export async function migratePlaylist(
     const message = err instanceof Error ? err.message : 'Migration failed'
     await supabase
       .from('migration_jobs')
-      .update({ status: 'failed', error_message: message, completed_at: new Date().toISOString() })
+      .update({
+        status: 'failed',
+        error_message: message,
+        debug_log: debugEvents as unknown as import('@/types/database').Json,
+        completed_at: new Date().toISOString(),
+      })
       .eq('id', jobId)
     throw err
   }

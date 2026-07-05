@@ -337,6 +337,7 @@ export type Database = {
         Row: {
           completed_at: string | null
           created_at: string
+          debug_log: Json | null
           error_message: string | null
           id: string
           matched: number
@@ -352,6 +353,7 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           created_at?: string
+          debug_log?: Json | null
           error_message?: string | null
           id?: string
           matched?: number
@@ -367,6 +369,7 @@ export type Database = {
         Update: {
           completed_at?: string | null
           created_at?: string
+          debug_log?: Json | null
           error_message?: string | null
           id?: string
           matched?: number

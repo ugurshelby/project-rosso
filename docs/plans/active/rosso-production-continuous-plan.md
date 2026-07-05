@@ -46,6 +46,7 @@
 | **Platform Senkronizasyonu — Plan Hazır** | Kök neden: Rosso'nun canlı senkron mimarisi hiç yazılmamış (ZIP-only). 2 NotebookLM doğrulama turu + kapsamlı spec (`2026-07-02-platform-senkronizasyon-design.md`) + 23 task'lık implementasyon planı (`2026-07-02-platform-senkronizasyon.md`, 9 faz: Spotify recently-played sync saatlik+pagination sıfır kayıp, playlist ZIP+API hibrit+CRUD, YT Music kademeli — resmi API→ytmusicapi okuma→yazma). Fable 5 ile ikinci gözden geçirme 2 gerçek bug (`YtThrottle` sınıfı yok, `/yt/playlists/remove-items` endpoint yok) + 6 plan düzeltmesi buldu (en kritik: `playlist_tracks` UNIQUE constraint uyumsuzluğu). | Oturum 35 (2026-07-02) |
 | **Platform Senkronizasyonu — Faz 0-5 Uygulandı + Canlı Doğrulama** | Cursor ile faz faz (Task 1-16): Faz 0-1 ön doğrulama+ortak altyapı, callback token-encrypt güvenlik açığı bulunup düzeltildi (OAuth token'lar düz metin kaydediliyordu), Faz 2 Spotify recently-played sync, Faz 3 playlist tazeleme, Faz 4 playlist CRUD+scope genişletme, Faz 5 nightly_sync aktivasyonu. Her Cursor raporu diskte doğrulandı (git log+pytest/npm test — körü körüne güvenilmedi). **Sonra canlı test turu (gerçek Spotify API + gerçek DB) — 3 kritik bug bulundu ve düzeltildi:** (1) `token_cipher.py` TS↔Python format uyumsuzluğu (tüm Faz 2-5'i etkiliyordu, mock testler yakalayamamıştı), (2) Spotify playlist API şema değişikliği (`tracks`→`items`), (3) Spotify DELETE endpoint deprecated şema kullanımı. Canlı doğrulama: 50 gerçek dinleme kaydı, 102 playlist/5632 track senkronu, uçtan uca playlist CRUD testi. Worker suite 295 PASS, TS suite 180 PASS. **Hiçbir Railway cron'u henüz kurulmadı** (tüm fazlar bitince hep birden devreye alınacak, Efendim kararı). Sırada Faz 6-9 (YT Music + kapanış). | Oturum 36 (2026-07-02) |
 | **Genre — Deezer Artist DNA (çoklu-albüm genre_id çoğunluğu)** | Kök neden: `get_deezer_artist_genres_scored` tek top-track albümüne bakıyor + Deezer albüm nesnesinin `genres.data` alanı TR'de sık boş (asıl tür `genre_id`'de). Motive (Türkçe rapçi) → yanlış "elektronik"/"pop" (raw 0.005). Fix: sanatçının **çoklu albümünün `genre_id`'lerini** topla → çoğunluk (Motive 42/48 = Rap/Hip Hop). Deezer sabit tür-ID haritası. TDD. Sistemik: aynı açık kim bilir kaç sanatçıyı etkiledi → etkilenenler yeniden çözülecek. | Oturum 37 (2026-07-04) |
+| **FAZ P3.6 — YT Music Resmi API + Canlı Doğrulama** | `ytmusicapi`'nin OAuth ile kırık iç API'si terk edildi, resmi YouTube Data API v3'e geçildi (search/create/add-item, kota sayacı 100/gün). Efendim gerçek hesabında canlı doğruladı — "Rosso Test" playlist'i 6 track ile Spotify'dan YT Music'e taşındı. Ek 2 bug bulunup düzeltildi: YT access token otomatik yenileme yoktu (`ensureValidToken` eklendi), `migration_jobs.debug_log` sütunu koddan yazılıyordu ama migration'da yoktu (migration 0029 ile eklendi). Worker 9 test + router 4 test. | Oturum 38 (2026-07-05) |
 
 **DB durumu (2026-07-02 — Genre DNA production açılışı):**
 
@@ -240,7 +241,7 @@ düzeltilecek bir şey kalmadı.
 
 ---
 
-### FAZ P3.6 — YT Music Playlist Yazma: Resmi YouTube Data API v3'e Geçiş (🤖 AGENT + 🙋) not: P3.5 sonrası bulundu (2026-07-04), Efendim onayladı.
+### FAZ P3.6 — YT Music Playlist Yazma: Resmi YouTube Data API v3'e Geçiş (✅ TAMAMLANDI — Oturum 2026-07-05, canlı doğrulandı)
 
 **Kök neden:** P3.5 notuna bak — `ytmusicapi`'nin `create_playlist`/`add_playlist_items`
 çağrıları resmi olmayan bir iç API kullanıyor ve bu artık kırık.
@@ -301,12 +302,25 @@ resmi API'de de çalışıyor.
   sanitize edilmeli (resmi API'de playlists için belgelenmemiş ama
   channelSections gibi diğer kaynaklarda kesin yasak — güvenli varsayım).
 
-**TDD zorunlu.** Sıfır regresyon: mevcut worker `/yt/*` endpoint'leri (okuma)
-bozulmamalı. Kapsam: `ytmusic.py`'a resmi API tabanlı `create_playlist_official`/
-`add_playlist_items_official`/`search_video_official` + kota sayacı/limit
-kontrolü, `migration/engine.ts`'in YT Music dalının bunlara yönlendirilmesi.
+**Uygulandı** (commit `c33b551`): `ytmusic_official.py` (search_video_official,
+create_playlist_official, add_playlist_item_official + kota sayacı
+`yt_search_quota.py`), router `/yt/official/*` 3 endpoint, TS `client.ts`
+(searchYtVideoOfficial/createYtPlaylistOfficial/addYtPlaylistItemOfficial),
+`migration/engine.ts`'in YT Music dalı tamamen bunlara yönlendirildi
+(`YT_MUSIC_MAX_TRACKS = 50` limiti dahil). Worker: 9 test (hata haritası tam —
+kota aşımı, sanitize, maxPlaylistExceeded, duplicate skip, playlistFull,
+videoNotFound). Router: 4 test.
 
-**Önkoşul:** P3.5 tamamlandı ✅. Henüz uygulanmadı — sıradaki iş.
+**Oturum 2026-07-05 ek doğrulama + düzeltme:** Efendim gerçek YT Music
+hesabında canlı test etti — "Rosso Test" playlist'i 6 track ile Spotify'dan
+YT Music'e başarıyla taşındı (görsel doğrulama). Bu sırada bulunan 2 ek sorun
+düzeltildi: (1) `getUserTokens` artık `ensureValidToken` ile YT access token'ı
+otomatik yeniliyor (token 1 saatte doluyor, önceden yenileme mekanizması
+yoktu — bayat token'la sessiz 401 riski). (2) `migration_jobs.debug_log`
+sütunu koddan yazılıyordu ama migration'da tanımlı değildi (her taşımada
+sessiz DB hatası) — migration `0029` ile eklendi, canlı Supabase'e uygulandı.
+
+**Önkoşul:** P3.5 tamamlandı ✅. **TAMAMLANDI, canlı üretimde çalışıyor.**
 
 ---
 

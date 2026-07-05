@@ -126,6 +126,29 @@ def is_artist_match(query: str, found: str | None, threshold: float = _NAME_MATC
     return ratio >= threshold
 
 
+def get_db_artist_track_count(artist: str, client: Any) -> int:
+    """Bu sanatçının DB'deki toplam track sayısı (isim-çakışması eşiği için).
+
+    <5 track'li sanatçılarda artist-level tür güvenilmez (Mahmut Tuncer/Yıldız
+    Tilbe gibi tek-track sanatçılar aynı adlı yabancı bir sanatçıyla karışıp
+    yanlış 'black metal' profili alabiliyor). Eşik geçilene kadar profil kurulmaz;
+    ileride yeni kullanıcılar track ekleyip sayı ≥5 olunca güvenle çözülür.
+    """
+    if not artist:
+        return 0
+    try:
+        res = (
+            client.table("tracks")
+            .select("id", count="exact")
+            .contains("artists", [artist])
+            .execute()
+        )
+        return int(getattr(res, "count", 0) or 0)
+    except Exception:  # noqa: BLE001
+        logger.warning("DB artist track-count sorgusu başarısız: %s", artist)
+        return 0
+
+
 def get_db_artist_genres(artist: str, client: Any) -> list[tuple[str, int]]:
     """Bu sanatçının DB'deki track'lerinden tür frekansı (name, count).
 
@@ -216,9 +239,13 @@ def _build_profile(
     return select_slots(merged, max_slots=_ARTIST_SLOTS)
 
 
+_MIN_TRACKS_FOR_PROFILE = 5  # isim-çakışması eşiği (2026-07-05, Efendim kararı)
+
+
 def get_or_build_artist_profile(
     artist: str, client: Any, http: Any, lastfm_key: str,
     query_name: str | None = None, query_id: int | None = None,
+    min_tracks: int = 0,
 ) -> dict:
     """Sanatçı DNA profilini cache'ten al ya da inşa et.
 
@@ -226,9 +253,20 @@ def get_or_build_artist_profile(
     slots=[] ve DB'de genre_lookup_failed_at işaretlenir.
 
     query_id: track çapasından doğrulanmış Deezer artist.id (isim çakışmasını önler).
+    min_tracks: sanatçının bu sayının altında DB track'i varsa profil KURULMAZ
+      (isim-çakışması koruması). 0 = kontrol yok (geriye uyum). Enrichment akışı
+      _MIN_TRACKS_FOR_PROFILE (5) ile çağırır. Eşik altı → boş döner, cache'e
+      yazılmaz; ileride track sayısı artınca yeniden denenir.
     """
     key = normalize_artist_name(artist)
     if not key:
+        return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+
+    # ── İsim-çakışması eşiği: az-track'li sanatçıda profil kurma ──────────
+    if min_tracks > 0 and get_db_artist_track_count(artist, client) < min_tracks:
+        logger.info(
+            "Artist profil atlandı (yetersiz track, isim-çakışması koruması): %s", artist
+        )
         return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
 
     # ── Cache kontrol ──────────────────────────────────────────────────

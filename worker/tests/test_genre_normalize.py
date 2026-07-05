@@ -79,6 +79,17 @@ def test_related_alakasiz_cift_false():
     assert are_related("klasik", "trap") is False
 
 
+def test_pop_rap_hiphop_akraba():
+    """pop rap taksonomide pop kökünde ama gerçekte hip-hop alt-akımı — Kid Ink/
+    Dr. Dre/2Pac gibi gerçek rapçilerde `hip-hop` + `pop rap` kombinasyonu doğru,
+    yanlışlıkla SUSPECT'e düşürülmemeli (2026-07-05, gerçek DB doğrulaması).
+    pop rap her iki kökle de (hem pop hem hip-hop) akraba olmalı."""
+    assert are_related("pop rap", "hip-hop") is True
+    assert are_related("hip-hop", "pop rap") is True  # simetrik
+    # pop kökü zaten parent zinciriyle akraba
+    assert are_related("pop rap", "pop") is True
+
+
 def test_related_bilinmeyen_tur_false():
     assert are_related("hip-hop", "bilinmeyen") is False
     assert are_related(None, "pop") is False

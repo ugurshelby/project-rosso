@@ -175,7 +175,11 @@ GENRE_KINSHIP: dict[str, set[str]] = {
     # akraba (Otnicka/Essenger temiz sanatçıları %0 yanlış-tutarlılık alıyordu).
     "electropop": {"elektronik"},
     "r&b":     {"pop", "hip-hop", "soul"},
-    "hip-hop": {"r&b", "pop"},
+    "hip-hop": {"r&b", "pop", "pop rap"},
+    # pop rap taksonomide pop kökünde (parent=pop) ama gerçekte hip-hop alt-akımı.
+    # Kid Ink/Dr. Dre/2Pac gibi gerçek rapçilerde hip-hop+pop rap birlikte gelir
+    # ve yanlışlıkla tutarsız (SUSPECT) sayılmamalı (2026-07-05, gerçek DB).
+    "pop rap": {"hip-hop"},
     "rock":    {"metal", "punk", "alternatif"},
     "metal":   {"rock"},
     "punk":    {"rock"},

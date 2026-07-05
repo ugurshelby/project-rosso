@@ -1,0 +1,128 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import styles from './cover-art.module.css'
+
+/**
+ * Lazy platform görseli (Fable 5 görsel sistemi 2026-07-05).
+ *
+ * ToS-uyumlu runtime proxy: görsel URL'si DB'de tutulmaz. Bileşen ekrana
+ * girince (IntersectionObserver) `/api/images/{kind}/{id}`'den çeker; böylece
+ * 100+ track'te yalnızca görünür olanlar istek atar. Placeholder → fade-in.
+ *
+ * Aynı görsel için modül-içi kısa cache (aynı id'yi iki kez çekmez).
+ */
+
+type CoverKind = 'track' | 'artist' | 'playlist'
+
+interface CoverArtProps {
+  kind: CoverKind
+  /** Rosso DB id'si (track.id / artist.id / playlist.id) */
+  id: string
+  /** İstenen kenar boyutu (px) — en yakın Spotify boyutu seçilir */
+  size?: number
+  /** Görsel yokken gösterilecek placeholder (ör. platform ikonu) */
+  fallback: React.ReactNode
+  alt?: string
+  className?: string
+  rounded?: boolean
+}
+
+interface SpotifyImage {
+  url: string
+  width: number
+  height: number
+}
+
+// Modül-içi cache: id → url (veya null = görsel yok). Runtime, kalıcı değil.
+const _cache = new Map<string, string | null>()
+
+function pickImage(images: SpotifyImage[], targetSize: number): string | null {
+  if (images.length === 0) return null
+  // Hedef boyuta en yakın (ondan büyük tercih) görseli seç.
+  const sorted = [...images].sort((a, b) => a.width - b.width)
+  const bigEnough = sorted.find((im) => im.width >= targetSize)
+  return (bigEnough ?? sorted[sorted.length - 1]!).url
+}
+
+export function CoverArt({
+  kind,
+  id,
+  size = 64,
+  fallback,
+  alt = '',
+  className,
+  rounded,
+}: CoverArtProps) {
+  const cacheKey = `${kind}:${id}`
+  const [url, setUrl] = useState<string | null>(() => _cache.get(cacheKey) ?? null)
+  const [loaded, setLoaded] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    // Zaten cache'te (url veya kesin-yok) ise fetch etme.
+    if (_cache.has(cacheKey)) {
+      setUrl(_cache.get(cacheKey) ?? null)
+      return
+    }
+
+    const el = ref.current
+    if (!el) return
+
+    let cancelled = false
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return
+        observer.disconnect()
+
+        void (async () => {
+          try {
+            const res = await fetch(`/api/images/${kind}/${id}`)
+            if (!res.ok) {
+              _cache.set(cacheKey, null)
+              return
+            }
+            const data = (await res.json()) as { images?: SpotifyImage[] }
+            const picked = pickImage(data.images ?? [], size)
+            _cache.set(cacheKey, picked)
+            if (!cancelled) setUrl(picked)
+          } catch {
+            _cache.set(cacheKey, null)
+          }
+        })()
+      },
+      { rootMargin: '200px' }, // ekrana girmeden biraz önce çek
+    )
+
+    observer.observe(el)
+    return () => {
+      cancelled = true
+      observer.disconnect()
+    }
+  }, [cacheKey, kind, id, size])
+
+  return (
+    <span
+      ref={ref}
+      className={`${styles.wrap} ${rounded ? styles.rounded : ''} ${className ?? ''}`}
+      style={{ width: size, height: size }}
+    >
+      {url ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={alt}
+            className={`${styles.img} ${loaded ? styles.imgLoaded : ''}`}
+            onLoad={() => setLoaded(true)}
+            loading="lazy"
+            draggable={false}
+          />
+          {!loaded && <span className={styles.placeholder}>{fallback}</span>}
+        </>
+      ) : (
+        <span className={styles.placeholder}>{fallback}</span>
+      )}
+    </span>
+  )
+}

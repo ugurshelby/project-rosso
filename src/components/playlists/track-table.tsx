@@ -61,7 +61,7 @@ export function TrackTable({ rows }: TrackTableProps) {
               className={styles.trackRow}
               role="listitem"
             >
-              <TrackThumb albumImageUrl={t.album_image_url} />
+              <TrackThumb trackId={t.id} />
               <span className={styles.trackNum}>{row.position}</span>
               <div className={styles.trackInfo}>
                 <span className={styles.trackTitle}>{t.title}</span>

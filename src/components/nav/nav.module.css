@@ -310,33 +310,6 @@
   color: var(--color-accent);
 }
 
-/* Ortadaki Ana Sayfa butonu — belirgin dairesel arka plan */
-.bottomItemCenter {
-  position: relative;
-  color: var(--color-text-secondary);
-}
-
-.bottomItemCenter::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
-  z-index: -1;
-  transition: background 200ms ease, border-color 200ms ease;
-}
-
-.bottomItemCenter:hover::before,
-.bottomItemActive.bottomItemCenter::before {
-  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
-  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
-}
-
 /* Bottom-nav aktif: amber dot indicator — nav içinde sabitlenmiş */
 .bottomItemActive::after {
   content: "";

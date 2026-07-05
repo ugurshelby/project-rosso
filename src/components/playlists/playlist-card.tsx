@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
@@ -8,6 +9,25 @@ import { motion, useReducedMotion } from 'motion/react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@/types/database'
 import styles from './playlists.module.css'
+
+/**
+ * Dokunmatik cihazlarda ilk tap sonrası :hover/whileHover durumu bir sonraki
+ * tap'e kadar "yapışık" kalabilir. Gerçek fare desteği olmayan cihazlarda
+ * hover animasyonunu tamamen devre dışı bırakıyoruz.
+ */
+function useHoverCapable(): boolean {
+  const [hoverCapable, setHoverCapable] = useState(false)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR'da window yok, client'ta ilk değeri senkronize etmek gerekli
+    setHoverCapable(mq.matches)
+    const onChange = (e: MediaQueryListEvent) => setHoverCapable(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return hoverCapable
+}
 
 export interface PlaylistCardData {
   id: string
@@ -45,10 +65,12 @@ interface PlaylistCardProps {
 
 export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardProps) {
   const reducedMotion = useReducedMotion()
+  const hoverCapable = useHoverCapable()
+  const enableHover = hoverCapable && !reducedMotion
 
   return (
     <motion.div
-      whileHover={reducedMotion ? undefined : { y: -3, boxShadow: '0 10px 28px rgba(0,0,0,0.22)' }}
+      whileHover={enableHover ? { y: -3, boxShadow: '0 10px 28px rgba(0,0,0,0.22)' } : undefined}
       transition={{ type: 'spring', stiffness: 380, damping: 24 }}
       style={{ position: 'relative' }}
     >
@@ -66,7 +88,7 @@ export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardPro
       >
         <motion.div
           className={styles.cover}
-          whileHover={reducedMotion ? undefined : { scale: 1.04 }}
+          whileHover={enableHover ? { scale: 1.04 } : undefined}
           transition={{ type: 'spring', stiffness: 380, damping: 24 }}
           style={{ overflow: 'hidden' }}
         >

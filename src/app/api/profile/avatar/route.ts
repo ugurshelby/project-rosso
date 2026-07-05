@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { validateAvatar, AVATAR_ALL_EXTS } from '@/lib/profile/image-validate'
 
-const MAX_SIZE = 2 * 1024 * 1024 // 2 MB
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+/** Kullanıcının olası tüm avatar dosyalarını (her uzantı) Storage'dan siler. */
+async function removeAllAvatarFiles(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<void> {
+  await supabase.storage
+    .from('avatars')
+    .remove(AVATAR_ALL_EXTS.map((ext) => `avatars/${userId}.${ext}`))
+}
 
 export async function DELETE() {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  // Tüm uzantıları dene (upsert yüzünden sadece biri var).
-  // 'jpeg' dahil olmalı: yükleme file.type'tan ('image/jpeg') uzantı türettiği
-  // için JPEG avatarlar '.jpeg' adıyla kaydedilir — 'jpg' listede yoksa silinemez.
-  const exts = ['jpeg', 'jpg', 'png', 'webp', 'gif']
-  for (const ext of exts) {
-    await supabase.storage.from('avatars').remove([`avatars/${user.id}.${ext}`])
-  }
+  await removeAllAvatarFiles(supabase, user.id)
 
   const { error } = await supabase.auth.updateUser({ data: { avatar_url: null } })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -34,26 +36,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Dosya bulunamadı' }, { status: 400 })
   }
 
-  if (!ALLOWED_TYPES.includes(file.type)) {
-    return NextResponse.json(
-      { error: 'Yalnızca JPEG, PNG, WebP veya GIF yüklenebilir' },
-      { status: 400 }
-    )
-  }
-
-  if (file.size > MAX_SIZE) {
-    return NextResponse.json({ error: 'Dosya 2 MB sınırını aşıyor' }, { status: 400 })
-  }
-
-  const ext = file.type.split('/')[1] ?? 'jpg'
-  const path = `avatars/${user.id}.${ext}`
   const arrayBuffer = await file.arrayBuffer()
+  const bytes = new Uint8Array(arrayBuffer)
 
-  // Upload to Supabase Storage (bucket: avatars, public)
+  // Boyut + gerçek içerik (magic-byte) doğrulaması — tarayıcı MIME'ına güvenilmez.
+  const check = validateAvatar(file.type, bytes.byteLength, bytes.subarray(0, 12))
+  if (!check.ok) {
+    return NextResponse.json({ error: check.error }, { status: check.status })
+  }
+
+  // Format değişince eski uzantılı dosya kalmasın (ör. png → jpg): önce hepsini temizle.
+  await removeAllAvatarFiles(supabase, user.id)
+
+  const path = `avatars/${user.id}.${check.ext}`
+
   const { error: uploadError } = await supabase.storage
     .from('avatars')
     .upload(path, arrayBuffer, {
-      contentType: file.type,
+      contentType: check.contentType,
       upsert: true,
     })
 

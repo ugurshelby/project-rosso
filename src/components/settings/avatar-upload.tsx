@@ -32,6 +32,14 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
   async function handleFile(file: File) {
     setError(null)
     setRemoveConfirm(false)
+
+    // Client-side ön kontrol (hızlı geri bildirim — sunucu yine doğrular).
+    const MAX = 5 * 1024 * 1024
+    if (file.size > MAX) {
+      setError('Dosya 5 MB sınırını aşıyor')
+      return
+    }
+
     const objectUrl = URL.createObjectURL(file)
     setPreview(objectUrl)
 
@@ -264,7 +272,7 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         aria-hidden="true"
         tabIndex={-1}
         style={{ display: 'none' }}

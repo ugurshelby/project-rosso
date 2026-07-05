@@ -35,6 +35,7 @@ export interface Streak {
 }
 
 export interface LastPlayedTrack {
+  trackId: string | null
   trackName: string
   artistName: string | null
   playedAt: string
@@ -69,6 +70,7 @@ export interface ProfileData {
   discoveryScore: number
   lastPlayed: LastPlayedTrack | null
   hourlyBuckets: HourlyBucket[]
+  featuredPlaylist: FeaturedPlaylist | null
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +263,7 @@ export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrac
     // Yeni şema: isim/sanatçı tracks JOIN'inden (raw_* kaldırıldı)
     const { data, error } = await supabase
       .from('play_events')
-      .select('played_at, tracks(title, artists)')
+      .select('played_at, track_id, tracks(title, artists)')
       .eq('user_id', userId)
       .not('track_id', 'is', null)
       .order('played_at', { ascending: false })
@@ -271,9 +273,11 @@ export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrac
     if (error || !data) return null
     const track = (data as unknown as {
       played_at: string
+      track_id: string | null
       tracks: { title: string | null; artists: string[] | null } | null
     })
     return {
+      trackId: track.track_id,
       trackName: track.tracks?.title ?? 'Bilinmeyen',
       artistName: track.tracks?.artists?.[0] ?? null,
       playedAt: track.played_at,
@@ -312,6 +316,86 @@ export async function getHourlyBuckets(userId: string): Promise<HourlyBucket[]> 
 }
 
 // ---------------------------------------------------------------------------
+// getFeaturedPlaylist — profilde sabitlenmiş (kullanıcının seçtiği) playlist
+// ---------------------------------------------------------------------------
+
+export interface FeaturedPlaylistTrack {
+  id: string
+  title: string
+  artistName: string | null
+}
+
+export interface FeaturedPlaylist {
+  id: string
+  name: string
+  platform: string
+  coverUrl: string | null
+  trackCount: number | null
+  tracks: FeaturedPlaylistTrack[]
+}
+
+/**
+ * featuredPlaylistId, kullanıcının auth `user_metadata.featured_playlist_id`
+ * alanında tutulur (avatar_url ile aynı desen) — ayrı bir profiles tablosu
+ * gerektirmez. Playlist silinmiş/başka kullanıcıya aitse null döner (RLS +
+ * user_id eşleşmesi güvence altına alır).
+ */
+export async function getFeaturedPlaylist(
+  userId: string,
+  featuredPlaylistId: string | null,
+): Promise<FeaturedPlaylist | null> {
+  if (!featuredPlaylistId) return null
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('playlists')
+      .select(`
+        id, name, platform, cover_url, track_count,
+        playlist_tracks ( position, tracks ( id, title, artists ) )
+      `)
+      .eq('id', featuredPlaylistId)
+      .eq('user_id', userId)
+      .order('position', { referencedTable: 'playlist_tracks' })
+      .limit(3, { referencedTable: 'playlist_tracks' })
+      .single()
+
+    if (error || !data) return null
+
+    type Row = {
+      id: string
+      name: string
+      platform: string
+      cover_url: string | null
+      track_count: number | null
+      playlist_tracks: Array<{
+        position: number
+        tracks: { id: string; title: string | null; artists: string[] | null } | null
+      }> | null
+    }
+    const row = data as unknown as Row
+
+    const tracks = (row.playlist_tracks ?? [])
+      .filter((pt) => pt.tracks != null)
+      .map((pt) => ({
+        id: pt.tracks!.id,
+        title: pt.tracks!.title ?? 'Bilinmeyen',
+        artistName: pt.tracks!.artists?.[0] ?? null,
+      }))
+
+    return {
+      id: row.id,
+      name: row.name,
+      platform: row.platform,
+      coverUrl: row.cover_url,
+      trackCount: row.track_count,
+      tracks,
+    }
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Archetype + mood eşlemesi (statik kural; gerçek ML sonrası)
 // ---------------------------------------------------------------------------
 
@@ -343,8 +427,11 @@ export function deriveArchetype(
 // getProfileData — sayfa için birleşik veri
 // ---------------------------------------------------------------------------
 
-export async function getProfileData(userId: string): Promise<ProfileData> {
-  const [stats, genreSpectrum, peakHour, streak, favorites, lastPlayed, hourlyBuckets] =
+export async function getProfileData(
+  userId: string,
+  featuredPlaylistId: string | null = null,
+): Promise<ProfileData> {
+  const [stats, genreSpectrum, peakHour, streak, favorites, lastPlayed, hourlyBuckets, featuredPlaylist] =
     await Promise.all([
       getListeningStats(userId),
       getGenreSpectrum(userId),
@@ -353,6 +440,7 @@ export async function getProfileData(userId: string): Promise<ProfileData> {
       getTopFavorites(userId),
       getLastPlayedTrack(userId),
       getHourlyBuckets(userId),
+      getFeaturedPlaylist(userId, featuredPlaylistId),
     ])
 
   const { archetype, mood } = deriveArchetype(
@@ -368,5 +456,5 @@ export async function getProfileData(userId: string): Promise<ProfileData> {
 
   const dominantGenre = favorites.topGenre?.label ?? genreSpectrum[0]?.genre ?? null
 
-  return { stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, dominantGenre, discoveryScore, lastPlayed, hourlyBuckets }
+  return { stats, genreSpectrum, peakHour, streak, favorites, archetype, mood, dominantGenre, discoveryScore, lastPlayed, hourlyBuckets, featuredPlaylist }
 }

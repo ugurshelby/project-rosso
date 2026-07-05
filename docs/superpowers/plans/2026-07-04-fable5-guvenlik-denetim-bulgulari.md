@@ -48,13 +48,14 @@ Tarama sırası (plan):
 - **Güvenlik header'ları (`next.config.ts`)**: HSTS (prod), `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `object-src 'none'`, `Referrer-Policy`, `Permissions-Policy` mevcut; `productionBrowserSourceMaps: false` (RE caydırıcı). İyi.
 - **settings/automations/sync-rule route'ları**: Hepsi `user.id` ile scoped, Zod doğrulamalı, `sync-rule` sahiplik kontrolü yapıyor. IDOR yok.
 
-## [ÖNCELİK: yüksek] Sync `apply_yt_diff` worker gövdesindeki `success: false`'u yok sayıyor → yanlış "eklendi" sayımı
+## [ÖNCELİK: yüksek] Sync `apply_yt_diff` worker gövdesindeki `success: false`'u yok sayıyor → yanlış "eklendi" sayımı — DÜZELTİLDİ
 
-- **Dosya**: `worker/app/sync/strategy.py:188-191, 212-215`; router `worker/app/routers/ytmusic_router.py:86-95`
-- **Ne buldum**: `apply_yt_diff` yalnızca `r.status_code == 200` kontrol edip `result.added`/`result.removed` artırıyor. Ama `/yt/playlists/add-items` ve `/remove-items` endpoint'leri **her zaman HTTP 200** döndürüyor; gerçek sonuç gövdede `{"success": true|false}` olarak geliyor (`yt_svc.add_playlist_items` False dönebilir). Kod gövdeyi hiç okumuyor.
-- **Neden sorun**: Worker "başarısız" (`success: false`) dese bile HTTP 200 olduğu için sync, track'leri "eklendi/çıkarıldı" sayar. `sync_runs`'a yanlış `added/removed` yazılır, kullanıcı senkronun çalıştığını sanır ama YT Music playlist'i değişmemiştir. **Bu, bugün (2026-07-04) düzeltilen worker-response-unwrap bug'ının birebir aynı sınıfı** — protokolün "başka akışlarda da olabilir" uyarısının doğrulanması.
-- **Önerilen çözüm**: `r.status_code == 200 AND r.json().get("success") is True` kontrolü; değilse `result.errors`. (Küçük ama davranışsal — yanlış düzeltme regresyon riski taşıdığından ve worker sözleşmesini netleştirmek gerektiğinden spec'e bırakıldı; net one-liner: yukarıdaki koşul.)
-- **Durum**: doğrulandı (kod seviyesinde)
+- **Dosya**: `worker/app/sync/strategy.py` (apply_yt_diff); router `worker/app/routers/ytmusic_router.py:86-95`
+- **Ne buldum**: `apply_yt_diff` yalnızca `r.status_code == 200` kontrol edip `result.added`/`result.removed` artırıyordu. Ama `/yt/playlists/add-items` ve `/remove-items` endpoint'leri **her zaman HTTP 200** döndürüyor; gerçek sonuç gövdede `{"success": true|false}` olarak geliyor. Kod gövdeyi hiç okumuyordu.
+- **Neden sorun (UI etkisi)**: Worker "başarısız" (`success: false`) dese bile HTTP 200 olduğu için sync, track'leri "eklendi/çıkarıldı" sayardı. `sync_runs`'a yanlış `added/removed` yazılır; kullanıcı **ayarlar > otomasyon** kartında ("Son çalışmalar" satırı, `sync-rules-list.tsx`) "success +N" görür ama YT Music playlist'i değişmemiştir. Yanıltıcı UI.
+- **Yapılan düzeltme (Fable 5)**: `_yt_op_ok(resp)` helper'ı eklendi — `status_code == 200 AND body.success is True` değilse başarısız sayılır ve `result.errors` artar + uyarı loglanır. add ve remove bloklarının ikisi de bu kontrolü kullanıyor. `_safe_body` ile başarısız yanıt gövdesi güvenli loglanıyor.
+- **Testler**: `test_sync_strategy.py`'ye `TestYtStrategy` (3 test): success:true→added, success:false→error+added artmaz (regresyon guard), remove success:false→removed artmaz. Worker suite 393/393 geçti.
+- **Durum**: **düzeltildi (kod)**
 
 ## [ÖNCELİK: orta] YT Music history sync tüm bağlantılar patlasa bile "success" dönüyor + yazılan event'ler recap'ten dışlanıyor
 

@@ -150,6 +150,31 @@ async def apply_apple_diff(
 
 # ─── YouTube Music ───────────────────────────────────────────────────────────
 
+def _safe_body(resp) -> str:
+    """Log için yanıt gövdesini güvenli/kısa döndürür (parse hatasında ham metin)."""
+    try:
+        return str(resp.json())[:300]
+    except Exception:  # noqa: BLE001
+        return (getattr(resp, "text", "") or "")[:300]
+
+
+def _yt_op_ok(resp) -> bool:
+    """/yt/playlists/add-items ve /remove-items başarı kontrolü.
+
+    Bu endpoint'ler HER ZAMAN HTTP 200 döner; gerçek sonuç gövdede
+    {"success": true|false} olarak gelir. Bu yüzden yalnız status_code
+    yeterli değildir — gövdedeki success alanı da True olmalıdır. Aksi halde
+    worker "başarısız" dese bile sync yanlışlıkla "eklendi/çıkarıldı" sayardı
+    (Fable 5 denetimi 2026-07-04).
+    """
+    if resp.status_code != 200:
+        return False
+    try:
+        return resp.json().get("success") is True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 async def apply_yt_diff(
     diff: PlaylistDiff,
     playlist_platform_id: str,
@@ -186,10 +211,11 @@ async def apply_yt_diff(
                         f"{worker_url}/yt/playlists/add-items",
                         json={"oauth_token": oauth_token, "playlist_id": playlist_platform_id, "video_ids": video_ids},
                     )
-                if r.status_code == 200:
+                if _yt_op_ok(r):
                     result.added += len(video_ids)
                 else:
                     result.errors += len(video_ids)
+                    logger.warning("YT add başarısız (status=%s, body=%s)", r.status_code, _safe_body(r))
             except Exception as exc:
                 result.errors += len(diff.to_add)
                 logger.error("YT add exception: %s", exc)
@@ -210,10 +236,11 @@ async def apply_yt_diff(
                         f"{worker_url}/yt/playlists/remove-items",
                         json={"oauth_token": oauth_token, "playlist_id": playlist_platform_id, "video_ids": video_ids},
                     )
-                if r.status_code == 200:
+                if _yt_op_ok(r):
                     result.removed += len(video_ids)
                 else:
                     result.errors += len(video_ids)
+                    logger.warning("YT remove başarısız (status=%s, body=%s)", r.status_code, _safe_body(r))
             except Exception as exc:
                 result.errors += len(diff.to_remove)
                 logger.error("YT remove exception: %s", exc)

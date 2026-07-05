@@ -2,7 +2,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from app.sync.diff import PlaylistDiff, TrackRef
-from app.sync.strategy import apply_spotify_diff, apply_apple_diff, SyncResult
+from app.sync.strategy import apply_spotify_diff, apply_apple_diff, apply_yt_diff, SyncResult
 
 
 def _t(isrc, pid, title="Song", artist="Artist") -> TrackRef:
@@ -91,3 +91,53 @@ class TestAppleStrategy:
 
         assert result.added == 0
         assert result.skipped_removals == 0
+
+
+class TestYtStrategy:
+    """/yt/* endpoint'leri HER ZAMAN 200 döner; gerçek sonuç gövdede success alanı.
+    apply_yt_diff bu gövdeyi kontrol etmeli, yoksa yanlış 'eklendi' sayardı."""
+
+    def _mock_resp(self, success: bool):
+        return MagicMock(status_code=200, json=lambda: {"success": success})
+
+    @pytest.mark.asyncio
+    async def test_add_counts_only_when_body_success_true(self):
+        """HTTP 200 + {"success": true} → added artar."""
+        with patch("app.sync.strategy.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client_cls.return_value.__aenter__.return_value = mock_client
+            mock_client.post = AsyncMock(return_value=self._mock_resp(True))
+
+            diff = PlaylistDiff(to_add=[_t("US1", "yt1"), _t("US2", "yt2")], to_remove=[])
+            result = await apply_yt_diff(diff, "PL1", "http://worker", {"access_token": "x"})
+
+        assert result.added == 2
+        assert result.errors == 0
+
+    @pytest.mark.asyncio
+    async def test_add_is_error_when_body_success_false(self):
+        """HTTP 200 ama {"success": false} → added ARTMAZ, error sayılır (regresyon guard)."""
+        with patch("app.sync.strategy.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client_cls.return_value.__aenter__.return_value = mock_client
+            mock_client.post = AsyncMock(return_value=self._mock_resp(False))
+
+            diff = PlaylistDiff(to_add=[_t("US1", "yt1"), _t("US2", "yt2")], to_remove=[])
+            result = await apply_yt_diff(diff, "PL1", "http://worker", {"access_token": "x"})
+
+        assert result.added == 0
+        assert result.errors == 2
+
+    @pytest.mark.asyncio
+    async def test_remove_is_error_when_body_success_false(self):
+        """Remove tarafında da gövde success:false → removed ARTMAZ."""
+        with patch("app.sync.strategy.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client_cls.return_value.__aenter__.return_value = mock_client
+            mock_client.post = AsyncMock(return_value=self._mock_resp(False))
+
+            diff = PlaylistDiff(to_add=[], to_remove=[_t("US1", "yt1")])
+            result = await apply_yt_diff(diff, "PL1", "http://worker", {"access_token": "x"})
+
+        assert result.removed == 0
+        assert result.errors == 1

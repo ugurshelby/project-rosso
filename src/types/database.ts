@@ -932,6 +932,33 @@ export type Database = {
           },
         ]
       }
+      user_genre_vectors: {
+        Row: {
+          computed_at: string
+          contributing_tracks: number
+          dominant_genre: string | null
+          updated_at: string
+          user_id: string
+          vector: Json
+        }
+        Insert: {
+          computed_at?: string
+          contributing_tracks?: number
+          dominant_genre?: string | null
+          updated_at?: string
+          user_id: string
+          vector?: Json
+        }
+        Update: {
+          computed_at?: string
+          contributing_tracks?: number
+          dominant_genre?: string | null
+          updated_at?: string
+          user_id?: string
+          vector?: Json
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           collaborative_sync: boolean
@@ -955,6 +982,184 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_taste_profile: {
+        Row: {
+          completion_loyalty: number | null
+          computed_at: string
+          country_diversity: number | null
+          entropy: number | null
+          exploration_rate: number | null
+          genre_coverage_pct: number
+          has_l2: boolean
+          has_l3: boolean
+          identity_blurb: string | null
+          identity_words: string[]
+          impatience: number | null
+          intentionality: number | null
+          is_mature: boolean
+          is_night_owl: boolean | null
+          mainstream_ness: number | null
+          mainstream_source: string | null
+          peak_hour: number | null
+          shuffle_reliance: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completion_loyalty?: number | null
+          computed_at?: string
+          country_diversity?: number | null
+          entropy?: number | null
+          exploration_rate?: number | null
+          genre_coverage_pct?: number
+          has_l2?: boolean
+          has_l3?: boolean
+          identity_blurb?: string | null
+          identity_words?: string[]
+          impatience?: number | null
+          intentionality?: number | null
+          is_mature?: boolean
+          is_night_owl?: boolean | null
+          mainstream_ness?: number | null
+          mainstream_source?: string | null
+          peak_hour?: number | null
+          shuffle_reliance?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completion_loyalty?: number | null
+          computed_at?: string
+          country_diversity?: number | null
+          entropy?: number | null
+          exploration_rate?: number | null
+          genre_coverage_pct?: number
+          has_l2?: boolean
+          has_l3?: boolean
+          identity_blurb?: string | null
+          identity_words?: string[]
+          impatience?: number | null
+          intentionality?: number | null
+          is_mature?: boolean
+          is_night_owl?: boolean | null
+          mainstream_ness?: number | null
+          mainstream_source?: string | null
+          peak_hour?: number | null
+          shuffle_reliance?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_top_strips: {
+        Row: {
+          artist: string | null
+          computed_at: string
+          id: string
+          is_hidden: boolean
+          merge_key: string
+          rank: number
+          strip: string
+          title: string | null
+          track_id: string | null
+          user_id: string
+          weight: number
+        }
+        Insert: {
+          artist?: string | null
+          computed_at?: string
+          id?: string
+          is_hidden?: boolean
+          merge_key: string
+          rank: number
+          strip: string
+          title?: string | null
+          track_id?: string | null
+          user_id: string
+          weight?: number
+        }
+        Update: {
+          artist?: string | null
+          computed_at?: string
+          id?: string
+          is_hidden?: boolean
+          merge_key?: string
+          rank?: number
+          strip?: string
+          title?: string | null
+          track_id?: string | null
+          user_id?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_top_strips_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_track_weights: {
+        Row: {
+          artist: string | null
+          computed_at: string
+          decayed_weight: number
+          final_weight: number
+          first_played_at: string | null
+          id: string
+          is_evergreen: boolean
+          last_played_at: string | null
+          merge_key: string
+          play_count: number
+          raw_weight: number
+          representative_track_id: string | null
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          artist?: string | null
+          computed_at?: string
+          decayed_weight?: number
+          final_weight?: number
+          first_played_at?: string | null
+          id?: string
+          is_evergreen?: boolean
+          last_played_at?: string | null
+          merge_key: string
+          play_count?: number
+          raw_weight?: number
+          representative_track_id?: string | null
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          artist?: string | null
+          computed_at?: string
+          decayed_weight?: number
+          final_weight?: number
+          first_played_at?: string | null
+          id?: string
+          is_evergreen?: boolean
+          last_played_at?: string | null
+          merge_key?: string
+          play_count?: number
+          raw_weight?: number
+          representative_track_id?: string | null
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_track_weights_representative_track_id_fkey"
+            columns: ["representative_track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

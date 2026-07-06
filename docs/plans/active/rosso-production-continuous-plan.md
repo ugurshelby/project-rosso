@@ -326,9 +326,74 @@ sessiz DB hatası) — migration `0029` ile eklendi, canlı Supabase'e uyguland�
 
 ### FAZ P6 — Taste Modeli (🤖 AGENT ağırlıklı) not: agent direkt yapabilir.
 
-`user_track_weights` (decay, evergreen), `user_genre_vectors` (pgvector), `user_taste_profile` (entropi, identity kelimeleri), top-20 materializasyon.
+> **Durum (2026-07-05):** TASARIM TAMAMLANDI. Efendim'in 8.67 yıl/123k verisiyle
+> kod öncesi kuru test yapıldı; tüm algoritma (14 karar) + UI (6 karar) kesinleşti.
+> Otorite: `docs/vision/rosso-social-media.md` MODÜL 1 (§1.1–1.14). Bu plan onun
+> uygulama sırasıdır. Kararlar sabit — **kod aşamasında tercih sorulmayacak.**
+> İlgili hafıza: `taste-model-evergreen-iki-serit`, `taste-davranissal-katman`,
+> `taste-zip-skalerleri`, `taste-uc-katman-buyuyen-kimlik`, `taste-ui-kararlari`.
 
-**Önkoşul:** `tracks.genres` dolu (enrichment backfill tamamlandı).
+**Önkoşul:** `tracks.genres` dolu — katalog yeniden-işleme, **ağırlıklı kapsama %90**
+eşiğine ulaşmalı (en çok dinlenen şarkıların %90'ı işlendi). Tam %100 şart değil.
+
+**Adım sıralaması (katalog dolunca):**
+
+- [ ] **P6.0 — Tür vektörü kuru testi (kod öncesi son doğrulama).** Katalog %90'a
+  ulaşınca Efendim'in verisiyle SQL kuru test: tür rollup (şarkı→sanatçı→tür),
+  L2-normalize, dinleme-oranlı ağırlık, **entropi** `H=-ΣP·log₂P`, baskın tür.
+  Sonuç Efendim'e gösterilir, mantıklıysa koda geçilir. (Genre-bağımsız kısımlar —
+  iki şerit, evergreen, davranışsal katman — zaten test edildi ✅.)
+
+- [ ] **P6.1 — DB şeması (migration).** `user_track_weights` (decay + evergreen 2×,
+  eşik ≥40/2yıl), `user_genre_vectors` (pgvector, HNSW için hazır), `user_taste_profile`
+  (entropi, mainstream, exploration, identity kelimeleri, davranışsal skalerler),
+  `user_top_strips` (iki şerit: `top_now` decay + `top_evergreen`). Olgunluk yüzdesi
+  kolonu. RLS. `db:types` güncelle.
+
+- [ ] **P6.2 — Taste engine çekirdeği (TDD, genre-bağımsız).** Şarkı ağırlığı
+  `Σ(completion% × decay)`, decay `0.5^(ay/3)` sabit 3ay, evergreen tespiti
+  (≥40/2yıl → decay muaf +2×), iki şerit hesabı. **completion% proxy** (duration_ms
+  boş olduğundan `reason_end='trackdone'` + ms_played; duration dolunca gerçek).
+  Kapılar (tekrar<10, ≥%70 sevilen).
+
+- [ ] **P6.3 — Davranışsal katman (TDD).** `play_events`'ten 6 skaler
+  (kararlılık/sabırsızlık/shuffle/tamamlama/gün ritmi/coğrafya) → `user_taste_profile`.
+  KVKK: ham log değil aggregate. Exploration rate.
+
+- [ ] **P6.4 — Tür vektörü + entropi (TDD).** Rollup, L2-normalize, dinleme-oranlı;
+  entropi/baskın tür. `user_genre_vectors`'e yaz. **Olgunluk=ağırlıklı kapsama %90**
+  hesabı + kısmi DNA durumu (eşik altı da yazılır, "hesaplanıyor %X" için).
+
+- [ ] **P6.5 — Identity kelimeleri (TDD, deterministik).** Kural tablosu §1.8
+  (entropi/mainstream/baskın tür/ritim → persona). Estetik ilke (İlke 1: melankoli
+  estetik evet/klinik hayır). Son cümle opsiyonel LLM cila (sınıflandırma değil).
+
+- [ ] **P6.6 — Mainstream-ness + L3 fallback.** L3 varsa `Wrapped.party.avgTrackPopularity`;
+  yoksa Spotify API popülerlik ortalaması fallback. Katman-farkında hesap.
+
+- [ ] **P6.7 — Materializasyon cron.** Top-20/Top-5 (iki şerit) **haftalık** +
+  histerezis ~%10 (§1.9). `hidden_set` desteği.
+
+- [ ] **P6.8 — UI: identity.ts genişletme + iki şerit bileşeni.** Mevcut basit
+  `analytics/identity.ts` → decay/evergreen/iki-şerit/davranış/olgunluk. Yeni
+  "Şu An / Değişmeyenler" yan yana bileşen (§1.14-D; mobil alt alta, yatay scroll yok).
+
+- [ ] **P6.9 — UI: kademeli açılım + katman farkındalığı.** GenreDNA "hesaplanıyor
+  %X" rozeti + kısmi türler (§1.14-C). L1 kilitli-önizleme + Spotify uzun-vade top
+  (§1.14-B). Davranışsal katman kartı. Tek akıllı yükleyici (ZIP L2/L3 otomatik
+  algıla, §1.14-A) — `spotify-export.tsx` + zip_detect genişletme. Design otoritesi:
+  `docs/design/` (dark-first/Bento/8pt/monospace/AI-slop-yok).
+
+- [ ] **P6.10 — L3 seviye atlama UI.** L3 işlenince kutlama toast + yeni rozet
+  vurgusu (Sessiz Küratör, mainstream ekseni, "Spotify seni X görüyor"), §1.14-F.
+  Onboarding'de üç katman tanıtımı (§1.14-E).
+
+- [ ] **P6.11 — Doğrulama + Efendim canlı inceleme.** type-check/lint/test/build
+  sıfır regresyon; Efendim kendi profilini canlı doğrular; log + docs güncelle.
+
+**Not:** duration_ms/isrc/release_year DB'de boş (import eksiği). P6.2 proxy ile
+başlar; gerçek completion/era için ZIP `Extended Streaming History`'den backfill
+ayrı bir iş (FAZ EXPORT-V2 veya P6 içi opsiyonel adım) — Efendim'le zamanlanır.
 
 ---
 

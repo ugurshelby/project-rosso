@@ -61,8 +61,12 @@ decay          = 0.5 ^ (ay / 3)                 (half-life 3 ay — ayarlanabili
   "**pek sevilmeyen**" kovasına gider.
 - **Ortalama tamamlanma ≥ %70 → "sevilen" rozeti** + identity'de sayılır.
 - **Evergreen ("asla eskimeyen"):** ilk keşif + 3 ay hariç tutulduktan sonra, takip
-  eden **2+ yılda ≥50 dinleme** → bu şarkılara **decay uygulanmaz + 2× çarpan.**
+  eden **2+ yılda ≥40 dinleme** → bu şarkılara **decay uygulanmaz + 2× çarpan.**
   (Export 2 yıldan kısaysa kullanıcının evergreen'i olmaz — normal.)
+  **Eşik KALİBRE EDİLDİ (2026-07-05):** ≥50 değil **≥40**. Efendim'in verisinde
+  Spotify `OnRepeatContents` çapraz testi + 40-49 aralığının gerçek uzun-vadeli
+  sadakat (4-6 yıl span'li Khontkar/Aspova/Ezhel) içermesiyle doğrulandı; ≥50 bu
+  kimlik parçalarını düşürüyordu. İki şerit (§1.9) bu ağırlıkla materialize edilir.
 - **YENİ — Liked flag:** `YourLibrary.json`'dan gelen beğenilen şarkılar, vektör
   hesabına ek bir sinyal olarak eklenebilir. Liked ama `tekrar < 10` olan şarkılar
   "pek sevilmeyen" yerine "sessiz beğeni" kovasına gider — kullanıcı onu kütüphanesine
@@ -191,6 +195,24 @@ IDF  →  KULLANICI-BAZLI Document Frequency:
 ```
 - Era (dönem) ayrı eksen değil; yalnız exact-overlap üzerinden dolaylı temsil.
 
+**Davranışsal ek eksen (2026-07-05, kesinleşti):** Yukarıdaki S (tür/şarkı/sanatçı)
+**ana eksen = %85**; davranışsal benzerlik (§1.13 katmanı: ritim/shuffle/sadakat/
+intentionality/coğrafya kosinüsü) **%15 ek eksen**:
+```
+S_final = 0.85 · S(şarkı,sanatçı,tür) + 0.15 · S_davranış
+```
+Ezmez ama "nasıl dinlediğin" benzerliğini ("ruh eşi" hissi) ekler.
+
+**İki şerit eşleşmede AYRI sinyal (2026-07-05, kesinleşti):** §1.9'daki iki şerit
+eşleşmede birleştirilmez, **iki ayrı benzerlik** hesaplanıp ayrı gösterilir:
+- **"Şu An" örtüşmesi** → güncel ruh eşi ("şu an aynı şeyleri dinliyorsunuz").
+- **"Değişmeyenler" örtüşmesi** → kök/kalıcı bağ ("yıllardır aynı çekirdek").
+Eşleşme kartı kırılımında ikisi ayrı satır (§2.1). Sıralama için birleşik raw
+skora nasıl katıldıkları uygulama detayı; gösterim daima ayrık.
+
+**Profil materialization (§1.9):** Top-20/Top-5 **haftalık cron** + histerezis ~%10
+(günlük A-B-A zıplaması engellenir).
+
 ### 1.12 Ölçeklenebilirlik
 - **Stage 1 — Multi-Channel Retrieval** (false-negative önlemek için):
   - **Kanal A (Genre):** pgvector **HNSW** ile en yakın **k₁ ≈ 150** kullanıcı.
@@ -200,6 +222,109 @@ IDF  →  KULLANICI-BAZLI Document Frequency:
 - **Stage 2 — Heavy Scoring:** %40/30/30 hesabı **yalnızca ~200 adayda**.
 - **Senkronizasyon:** anlık → kişisel vektör **incremental delta** güncellenir;
   global IDF tablosu + HNSW **reindex** → **haftalık batch** (düşük trafik saati).
+
+### 1.13 Veri katmanları & zaman — "Büyüyen Kimlik" (2026-07-05, kesinleşti)
+
+> Kullanıcının verisi **zamana yayılarak** gelir (farklı hızlarda) + işleme saatler
+> sürer. Deneyim boş ekran değil, her katman/saatte zenginleşen bir organizmadır.
+> Her aşama **dürüsttür**: elde ne varsa o gösterilir, hiçbir aşamada sığ/yanıltıcı
+> kimlik iddiası yoktur. Bu bölümdeki tüm kararlar kod aşamasında **sabittir** —
+> Efendim'in kendi 8.67 yıllık verisiyle kuru test edilerek belirlenmiştir.
+
+**Üç katman:**
+
+| Katman | Nasıl/ne zaman | İçindeki veri | Ne gösterilir |
+|---|---|---|---|
+| **L1 — Spotify Connection** | OAuth, anında | Son çalınanlar, Spotify API top (kısa/orta/**uzun ~1yıl**) | **Taste/identity İDDİASI YOK.** "Elde ne varsa o" — son çalınanlar + Spotify'ın **uzun vade (~1 yıl)** top-artist/track'i, net **"bu kimlik değil, geçmişini yükle"** etiketiyle. Yükleme daveti. |
+| **L2 — Streaming History ZIP** | Kullanıcı yükler, ~1 gün gelir, saatlerce işlenir | Tüm `play_events` (geçmiş) | **Taste çekirdeği. Kademeli açılan profil** (aşağıda). L2-only **başlı başına TAM deneyim.** |
+| **L3 — Account Data + Technical Logs ZIP** | Kullanıcı yükler, ~2-4 gün gelir | Wrapped, Inferences, party, OnRepeat, CarDetection, SearchQueries, Daylist, Playlist | **Seviye atlama** — yeni rozetler/eksenler. **Derinleştirir, tamamlamaz** (çoğu kullanıcı yüklemeyebilir). |
+
+**L2 kademeli açılım (olgunlaşma):**
+- **Anında (genre-bağımsız):** İki şerit (§1.9 Şu An/Değişmeyenler), davranışsal katman
+  (§1.7'ye ek, aşağıda), top şarkı/sanatçı, exploration rate.
+- **Doldukça (genre'ye bağlı):** tür vektörü/entropi/baskın tür. Eşiğe ulaşmadan da o ana
+  kadar bulunan türler **"DNA hesaplanıyor" rozetiyle KISMİ gösterilir** (canlı dolma hissi).
+- **Olgunluk = AĞIRLIKLI KAPSAMA %90:** ham track sayısı değil — decay/evergreen ağırlıkça
+  **en üst %90** şarkının türü bulununca profil "hazır". Nadir kuyruk arka planda dolar
+  (kimliği en çok dinlenen belirler). **Genre paylaşımlıdır:** tür `tracks` tablosunda
+  global saklanır → ilk kullanıcılar "yol açar", kullanıcı sayısı arttıkça gelen track'lerin
+  çoğu zaten işlenmiş olur → **ölçekte genre neredeyse anlık.**
+
+**Davranışsal katman (§1.7'ye ek — `play_events`'ten, KVKK: ham log saklanmaz, aggregate yazılır):**
+Kararlılık (`clickrow÷toplam`), sabırsızlık (`fwdbtn÷toplam`), shuffle bağımlılığı,
+tamamlama sadakati (`trackdone÷toplam`), gün ritmi (saat histogramı → gündüz/gece kuşu),
+coğrafi çeşitlilik (`distinct conn_country`). **Hem identity kelimelerini zenginleştirir
+HEM eşleşmede kullanılır** (§1.11'e %15 ek eksen).
+
+**L3 skaler fallback'leri (L2-only'de boş kutu YOK):**
+
+| Skaler | İdeal katman | L2-only fallback |
+|---|---|---|
+| Mainstream-ness | L3 (`Wrapped.party.avgTrackPopularity`) | Spotify API popülerlik ortalaması → L3 gelince gerçek değerle keskinleşir |
+| Küratör/kulüp | L3 (`Wrapped.clubs`) | Playlist API'den yaklaşık curation index |
+| "Spotify seni X görüyor" | L3 (`Inferences`) | **Yok** — saf L3, gerçek seviye atlama |
+| Mood imzası | L3 (`DaylistGenerated`) | **Yok** — L3 bonus |
+| Yol dinleyicisi | L3 (`CarDetectionEvent`) | **Yok** — L3 bonus |
+| Müzik yaşı/dönem | L3 (`Wrapped.listeningAge`) | `release_year`'dan kısmi (o da eksikse yok) |
+
+**Identity metni:** sınıflandırma **tamamen deterministik** (kural tablosu §1.8);
+yalnızca son akıcı cümle **opsiyonel LLM cila**. Decay half-life **sabit 3 ay**
+(iç config knob, kullanıcı görmez/ayarlamaz).
+
+### 1.14 UI/UX — taste sayfası & yükleme akışı (2026-07-05, kesinleşti)
+
+> Tüm kararlar mevcut kod (`/taste`, `/data`, `spotify-export.tsx`) ve tasarım
+> sistemi (`docs/design/` — dark-first, Bento, 8pt, monospace metrik, AI-slop yok,
+> kapak görselleri merkezde) üzerine oturur. Kod aşamasında frontend için **sabit**.
+
+**MEVCUT DURUM (keşif 2026-07-05):** `/taste` sayfası zaten var — `IdentityHero`,
+`HeatmapChrono` (kronotip), `GenreDNA`, `EraTimeline`, `LoyalArtists`. Ama **basit
+versiyon**: ham sayım, decay/evergreen/iki-şerit/davranışsal katman YOK, katman
+(L1/L2/L3) farkındalığı YOK. `analytics/identity.ts` `available:boolean` desenli
+(→ olgunluk için genişletilebilir temel). Yükleme (`spotify-export.tsx`) çok olgun
+(drag-drop, Matrix loader, `genre_pending` rozeti = kademeli açılımın embriyosu) ama
+**tek "ZIP" kavramı** — L2/L3 ayrımı yok.
+
+**A) Yükleme — TEK AKILLI YÜKLEYİCİ:** `/data`'da tek drop-zone; yüklenen ZIP'in
+içeriği **otomatik algılanır** (`StreamingHistory*` → L2; `Spotify Account Data/` +
+`Technical Log Information/` → L3). Mevcut `zip_detect` altyapısı genişletilir.
+Kullanıcıya "hangi ZIP" sorulmaz. Algılanan katman durumu/rozeti gösterilir.
+
+**B) L1 taste ekranı — KİLİTLİ ÖNİZLEME + DAVET:** L1 (yalnız Connection)
+kullanıcısı `/taste`'e girince: taste bileşenleri (GenreDNA, iki şerit vb.)
+**blurlu/kilitli iskelet** olarak görünür + üstünde **gerçek Spotify uzun-vade
+(~1yıl) top-artist/track** + net **"bu kimlik değil, geçmişini yükle"** çağrısı
+(→ /data). Ne kazanacağını görür (iştah), ama sığ profil iddiası yok.
+
+**C) L2 kademeli açılım — KART-BAZI DURUM ROZETLERİ:** Her bileşen kendi
+hazırlığını gösterir. İki şerit + davranışsal katman + top şarkı/sanatçı **anında**
+dolu; `GenreDNA`/entropi üzerinde **"DNA hesaplanıyor %X" rozeti** + o ana kadar
+bulunan kısmi türler (mevcut `genre_pending` rozeti bunun temeli, olgunluk yüzdesine
+genişletilir). Olgunluk = ağırlıklı kapsama %90 (§1.13).
+
+**D) İki şerit gösterimi — YAN YANA İKİ SÜTUN/ŞERİT:** Taste sayfasında net iki
+blok: **"Şu An"** (güncel/dinamik) + **"Değişmeyenler"** (kalıcı/kök). Görsel olarak
+ayrı kimlikler, karıştırma yok. Masaüstü yan yana, **mobil alt alta** (yatay scroll
+yok — bkz. no-horizontal-scroll ilkesi).
+
+**E) L3 farkındalığı — ONBOARDING'DE ANLAT:** Üç katman ilk kurulumda (onboarding)
+tanıtılır; sonrasında ekstra hatırlatma yok (pasif). Account Data ZIP'inin varlığı +
+nasıl isteneceği orada anlatılır.
+
+**F) L3 seviye atlama — KUTLAMA + YENİ ROZET VURGUSU:** L3 işlenince toast/bildirim
+("Kimliğin derinleşti") + taste sayfasında yeni açılan bileşenler (Sessiz Küratör
+rozeti, mainstream ekseni, "Spotify seni X görüyor") kısa bir **"yeni" işaretiyle**
+belirir. L3 skalerlerinin L2 fallback'i vardır (§1.13) — L3 gelince gerçek değerle
+keskinleşir, boş kutu yok.
+
+**Yeni/genişletilecek bileşenler (kod aşaması iş listesi):**
+- `analytics/identity.ts` → decay/evergreen/iki-şerit/davranışsal katman + olgunluk %.
+- Yeni bileşen: iki şerit ("Şu An"/"Değişmeyenler") yan yana.
+- `GenreDNA` → "hesaplanıyor %X" rozeti + kısmi tür durumu.
+- L1 kilitli-önizleme sarmalayıcı + Spotify uzun-vade top.
+- `spotify-export.tsx` → katman algılama + L2/L3 durum rozetleri.
+- Davranışsal katman kartı (ritim/shuffle/sadakat/coğrafya).
+- L3 seviye-atlama toast + "yeni" işareti.
 
 ---
 

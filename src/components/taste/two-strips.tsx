@@ -1,0 +1,75 @@
+import { Music2 } from 'lucide-react'
+import type { TopStrips } from '@/lib/analytics/taste-profile'
+import { CoverArt } from '@/components/media/cover-art'
+import styles from './two-strips.module.css'
+
+interface TwoStripsProps {
+  strips: TopStrips
+}
+
+// FAZ P6.8 — İki şerit gösterimi (§1.9, §1.14-D):
+//   "Şu An" (decay) + "Değişmeyenler" (evergreen), yan yana (mobil alt alta).
+//   Karıştırma yok — iki ayrı kimlik. Yatay scroll yok (mobil dikey).
+export function TwoStrips({ strips }: TwoStripsProps) {
+  const hasData = strips.now.length > 0 || strips.evergreen.length > 0
+  if (!hasData) return null
+
+  return (
+    <section className={styles.section} aria-label="Müzik zevki şeritleri">
+      <div className={styles.grid}>
+        <StripColumn
+          eyebrow="Şu An"
+          subtitle="Son dönem çaldıkların."
+          items={strips.now}
+        />
+        <StripColumn
+          eyebrow="Değişmeyenler"
+          subtitle="Yıllardır yanında olanlar."
+          items={strips.evergreen}
+        />
+      </div>
+    </section>
+  )
+}
+
+function StripColumn({
+  eyebrow,
+  subtitle,
+  items,
+}: {
+  eyebrow: string
+  subtitle: string
+  items: TopStrips['now']
+}) {
+  return (
+    <div className={styles.column}>
+      <span className={styles.eyebrow}>{eyebrow}</span>
+      <p className={styles.subtitle}>{subtitle}</p>
+      {items.length > 0 ? (
+        <ol className={styles.list}>
+          {items.map((item) => (
+            <li key={`${item.rank}-${item.title}`} className={styles.row}>
+              <span className={styles.rank} aria-label={`${item.rank}. sıra`}>
+                {String(item.rank).padStart(2, '0')}
+              </span>
+              <CoverArt
+                kind="track"
+                id={item.trackId ?? item.title ?? ''}
+                size={40}
+                rounded
+                alt=""
+                fallback={<Music2 size={16} strokeWidth={1.5} />}
+              />
+              <div className={styles.info}>
+                <span className={styles.name}>{item.title ?? '—'}</span>
+                <span className={styles.artist}>{item.artist ?? '—'}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className={styles.empty}>Henüz yeterli veri yok.</p>
+      )}
+    </div>
+  )
+}

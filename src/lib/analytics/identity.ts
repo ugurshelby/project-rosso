@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import { localHour, localYear } from '@/lib/analytics/timezone'
 
 // ---------------------------------------------------------------------------
 // Type definitions
@@ -192,7 +193,7 @@ export async function getChronotype(userId: string): Promise<ChronotypeSummary> 
     const hourMap = new Map<number, number>()
 
     for (const row of rows) {
-      const hour = new Date(row.played_at).getUTCHours()
+      const hour = localHour(row.played_at)
       hourMap.set(hour, (hourMap.get(hour) ?? 0) + 1)
     }
 
@@ -264,7 +265,7 @@ export async function getLoyalArtists(
 
     for (const row of rows) {
       const artistName = row.tracks?.artists?.[0] ?? '(Unknown)'
-      const year = new Date(row.played_at).getUTCFullYear()
+      const year = localYear(row.played_at)
       const ms = row.ms_played ?? 0
 
       const existing = artistMap.get(artistName)
@@ -362,7 +363,7 @@ export async function getEraShift(userId: string): Promise<EraShift> {
     const artistGenreMap = new Map<string, string>()
 
     for (const row of rows) {
-      const year = String(new Date(row.played_at).getUTCFullYear())
+      const year = String(localYear(row.played_at))
       const artist = row.tracks?.artists?.[0] ?? '(Unknown)'
 
       let artistMap = yearArtistMap.get(year)

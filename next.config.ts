@@ -3,26 +3,12 @@ import type { NextConfig } from "next";
 const isProd = process.env.NODE_ENV === "production";
 
 /**
- * Content-Security-Policy.
- * Supabase'e (REST/Realtime/Storage) bağlantıya izin verir. Next/dev için
- * 'unsafe-eval' yalnızca development'ta; production'da kaldırılır.
- * styled-components + Tailwind inline stil ürettiği için style-src 'unsafe-inline'.
+ * Güvenlik header'ları. NOT: Content-Security-Policy burada DEĞİL — per-request
+ * nonce gerektirdiği için middleware'de (src/lib/supabase/middleware.ts) dinamik
+ * set edilir. Buradaki header'lar middleware matcher'ının kapsamadığı statik
+ * varlıklarda da geçerli olsun diye next.config'te kalır.
  */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join("; ");
-
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -33,6 +19,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // 127.0.0.1 üzerinden dev'e erişim (YT Music OAuth redirect_uri testi
+  // için Google Console'a kayıtlı origin) — HMR'ın cross-origin engeline
+  // takılmaması için (2026-07-03).
+  ...(isProd ? {} : { allowedDevOrigins: ["127.0.0.1", "localhost"] }),
   compiler: {
     styledComponents: true,
     // Production build'de console.* temizlenir; hata/uyarı korunur.

@@ -121,3 +121,48 @@ def test_namelist_helper_mixed():
         ["StreamingHistory_music_0.json", "AddedToCollection.json"]
     )
     assert out == "mixed"
+
+
+# ── Zip-bomb guard ────────────────────────────────────────────────────────────
+import pytest  # noqa: E402
+from app.services.zip_detect import ZipBombError, guard_zip_bomb  # noqa: E402
+
+
+def _zip_raw(files: dict[str, bytes]) -> zipfile.ZipFile:
+    """Ham bayt içerikli in-memory ZIP (sıkıştırma oranını test etmek için)."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in files.items():
+            zf.writestr(name, data)
+    buf.seek(0)
+    return zipfile.ZipFile(buf)
+
+
+def test_guard_normal_zip_gecer():
+    # Gerçekçi küçük export → guard sorunsuz geçmeli
+    zf = _zip({"StreamingHistory_music_0.json": [_STREAM_OBJ] * 10})
+    guard_zip_bomb(zf)  # exception yükseltmemeli
+
+
+def test_guard_yuksek_oran_reddedilir():
+    # 50MB sıfır → deflate ile ~KB'ye sıkışır (oran >>100x). Küçük test eşiğiyle
+    # (min_compressed=1KB) oran kontrolü devreye girer → reddedilmeli.
+    bomb = b"\x00" * (50 * 1024 * 1024)
+    zf = _zip_raw({"bomb.json": bomb})
+    with pytest.raises(ZipBombError):
+        guard_zip_bomb(zf, min_compressed_for_ratio=1024)
+
+
+def test_guard_toplam_boyut_reddedilir():
+    # Açılmış boyut, düşük test eşiğini (1MB) aşarsa reddedilmeli.
+    data = b"\x00" * (2 * 1024 * 1024)  # 2MB açılmış
+    zf = _zip_raw({"big.json": data})
+    with pytest.raises(ZipBombError):
+        guard_zip_bomb(zf, max_total=1024 * 1024)
+
+
+def test_guard_kucuk_dosyada_oran_atlanir():
+    # Sıkışmış boyut min eşiğin (üretim 1MB) altındaysa yüksek oran olsa da atlanır.
+    small = b"\x00" * (500 * 1024)  # 500KB sıfır → çok sıkışır ama küçük
+    zf = _zip_raw({"small.json": small})
+    guard_zip_bomb(zf)  # üretim eşikleriyle exception yükseltmemeli

@@ -73,6 +73,7 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
 
     repo = SupabaseTrackRepo(client)
     events_written = 0
+    errors = 0
     played_at = _daily_anchor()
 
     for conn in connections:
@@ -88,6 +89,7 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
             items = fetch_history_via_worker(worker_url, oauth_token, http)
         except Exception as exc:  # noqa: BLE001
             logger.warning("YT Music history fetch başarısız: user=%s error=%s", user_id, str(exc)[:300])
+            errors += 1
             continue
 
         for item in items:
@@ -109,4 +111,14 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
             except Exception:  # noqa: BLE001
                 logger.warning("play_event yazılamadı (yt_music): user=%s", user_id)
 
-    return {"outcome": "success", "events_written": events_written}
+    # Gerçek arıza sağlıklı raporlanmasın (Fable 5 #4): tüm bağlantılar patladıysa
+    # 'error', bir kısmı patladıysa 'partial'. events_written=0 + success artık
+    # yalnızca "yeni geçmiş yok" anlamına gelir, "her şey başarısız" değil.
+    if errors > 0 and events_written == 0:
+        outcome = "error"
+    elif errors > 0:
+        outcome = "partial"
+    else:
+        outcome = "success"
+
+    return {"outcome": outcome, "events_written": events_written, "errors": errors}

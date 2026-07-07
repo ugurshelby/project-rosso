@@ -129,7 +129,7 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
     """
     from datetime import datetime, timezone
 
-    from app.services.zip_detect import detect_zip_type
+    from app.services.zip_detect import ZipBombError, detect_zip_type, guard_zip_bomb
 
     t0 = time.time()
     job_id = job["id"]
@@ -138,6 +138,17 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
 
     blob = client.storage.from_(settings.export_bucket).download(path)
     zf = zipfile.ZipFile(io.BytesIO(blob))
+
+    # Zip-bomb guard: parse başlamadan önce açılmış-boyut/oran sınırlarını doğrula.
+    # Aşılırsa job'u reddet + dosyayı temizle (cron'u OOM ile öldürmesini önle).
+    try:
+        guard_zip_bomb(zf)
+    except ZipBombError as exc:
+        logger.warning("ZIP-bomb reddedildi (job=%s): %s", job_id, exc)
+        _cleanup(client, settings.export_bucket, path)
+        return {"outcome": "error", "error": "zip_bomb",
+                "elapsed_ms": int((time.time() - t0) * 1000)}
+
     zip_type = detect_zip_type(zf)
     logger.info("ZIP tipi: %s (job=%s)", zip_type, job_id)
 

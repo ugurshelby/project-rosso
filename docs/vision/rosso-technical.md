@@ -271,6 +271,45 @@ cache) → `genre_data`+`genres`+`genre_source` yaz. Her şey boşsa
 > ISRC yerine artık recording/artist araması (search→MBID→lookup `inc=genres+tags`) ile
 > kullanılıyor; ISRC gerekmiyor.
 
+### Taste modeli (FAZ P6 — çekirdek canlıda, 2026-07-07)
+
+**Otorite (tasarım):** `docs/vision/rosso-social-media.md` MODÜL 1 (§1.1–1.14).
+Buradaki kayıt yalnızca **mimari sınır** (tablolar/RPC/cron) — algoritma detayı orada.
+
+**Motor mimarisi: Postgres RPC** (Efendim kararı). Tüm hesap DB içinde `SECURITY
+DEFINER` fonksiyonlarla; her biri IDOR guard'lı (`p_user_id IS DISTINCT FROM
+auth.uid() → forbidden`, analytics 0008 deseni). Migration'lar **0032–0039**.
+
+**RPC zinciri** (orkestratör `refresh_user_taste(p_user_id)` sırayla çağırır):
+1. `compute_user_track_weights` — completion% × decay (`0.5^(ay/3)`, yarı-ömür 3ay) +
+   evergreen (≥40 çalma/2yıl → decay muaf +2×) + **mükerrer birleştirme** (`merge_key
+   = lower(title)|lower(artist)`; ISRC boş olduğu için aynı şarkının farklı
+   `spotify_id`'leri birleşir). → `user_track_weights`.
+2. `compute_user_behavioral_signals` — `play_events`'ten 6 skaler (kararlılık/shuffle/
+   tamamlama/gün ritmi/coğrafya) + exploration. → `user_taste_profile`, `has_l2=true`.
+3. `compute_user_genre_vector` — tür rollup (şarkı→sanatçı→tür), L2-normalize (jsonb),
+   entropi `H=-ΣP·log₂P`, baskın tür, **olgunluk = ağırlıklı kapsama** (türü olan
+   `final_weight` / toplam ≥%90 → `is_mature`). → `user_genre_vectors`.
+4. `compute_user_mainstream` — L3 varsa `user_export_signals` Wrapped
+   `avgTrackPopularity`; yoksa `NULL` (proxy yok, dürüst). `has_l3` set eder.
+5. `compute_user_identity` — deterministik katmanlı kimlik (E1 Davranış / E2 İlişki /
+   E3 Ritüel canlı; E4/E5/E6 bekliyor). → `identity_words[]`.
+6. `materialize_user_top_strips` — iki şerit (`now`=decay, `evergreen`=final×2) →
+   `user_top_strips`; `is_hidden` kümesi korunur (histerezis ~%10).
+
+**Cron:** worker `taste_runner` (play_events olan her kullanıcı → `refresh_user_taste`,
+izole hata) + `cron/taste_refresh` (**haftalık**). `pipeline_runs` run_type CHECK'ine
+`taste_refresh` eklendi (0039 — aksi halde `record_run` sessiz patlar). **Not:**
+Railway servis kaydı bekliyor (`python -m app.cron.taste_refresh`).
+
+**Frontend:** `src/lib/analytics/taste-profile.ts` (RPC tablolarından `available:boolean`
+desenli okuma) → `two-strips.tsx` (Şu An / Değişmeyenler, mobil alt alta) +
+`identity-badges.tsx` (`/taste` sayfası).
+
+**Üç veri katmanı ("Büyüyen Kimlik"):** L1 Spotify Connection (taste yok, "ne varsa o")
+→ L2 Streaming History ZIP (kademeli açılan profil, olgunluk %90) → L3 Account+Technical
+ZIP (seviye atlama, L2 fallback'li). `has_l2`/`has_l3`/`genre_coverage_pct` bunu izler.
+
 ### Track matching önceliği
 
 1. `spotify_id` eşleşmesi (INSERT → `tracks` tablosu export sırasında doldurulur)
@@ -431,6 +470,10 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `playlist_track_events` | AddedToPlaylist / AddToPlaylist |
 | `car_sessions` | CarDetectionEvent connect/disconnect çifti |
 | `user_export_signals` | Wrapped2025, SoundCapsule, Inferences, DaylistGenerated, HomeSectionResponse |
+| `user_track_weights` | Taste: şarkı ağırlığı (`merge_key` ile mükerrer birleştirilmiş), `decayed_weight`/`raw_weight`/`is_evergreen`/`final_weight`, `representative_track_id` |
+| `user_genre_vectors` | Taste: tür vektörü (jsonb, L2-normalize), `dominant_genre`, `contributing_tracks` |
+| `user_taste_profile` | Taste: davranışsal skalerler + entropi + `mainstream_ness`/source + `identity_words[]`/`identity_blurb` + `has_l2`/`has_l3`/`genre_coverage_pct`/`is_mature` |
+| `user_top_strips` | Taste: iki şerit (`strip='now'`/`'evergreen'`), `rank`, `merge_key`, `is_hidden` |
 
 **Export filtreleri (worker):**
 - `ms_played < 5000` → discard

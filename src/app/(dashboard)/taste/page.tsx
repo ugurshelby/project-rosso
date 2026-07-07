@@ -17,6 +17,9 @@ import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
 import { GenreDNA } from '@/components/taste/genre-dna'
 import { EraTimeline } from '@/components/taste/era-timeline'
 import { LoyalArtists } from '@/components/taste/loyal-artists'
+import { IdentityBadges } from '@/components/taste/identity-badges'
+import { TwoStrips } from '@/components/taste/two-strips'
+import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import styles from './taste.module.css'
 
 // ── Genre accent colors ──────────────────────────────────────────────────────
@@ -115,11 +118,13 @@ function deriveMusicalIdentity(
 export default async function TastePage() {
   const user = await requireAuth()
 
-  const [genre, chronotype, eraShift, loyalArtists] = await Promise.all([
+  const [genre, chronotype, eraShift, loyalArtists, tasteProfile, topStrips] = await Promise.all([
     getGenreDistribution(user.id),
     getChronotype(user.id),
     getEraShift(user.id),
     getLoyalArtists(user.id, 5),
+    getTasteProfile(user.id),
+    getTopStrips(user.id, 10),
   ])
 
   const identity = deriveMusicalIdentity(chronotype, genre, eraShift)
@@ -128,6 +133,16 @@ export default async function TastePage() {
   return (
     <>
       <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
+      {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
+      {tasteProfile.available && (
+        <IdentityBadges
+          words={tasteProfile.identityWords}
+          blurb={tasteProfile.identityBlurb}
+          coveragePct={tasteProfile.genreCoveragePct}
+          isMature={tasteProfile.isMature}
+        />
+      )}
+      <TwoStrips strips={topStrips} />
       <HeatmapChrono data={chronotype} />
       <GenreDNA data={genre} />
       <EraTimeline data={eraShift} />

@@ -28,6 +28,18 @@ interface WindowState {
 
 const buckets = new Map<string, WindowState>()
 
+// Fırsatçı temizlik: süresi dolan kayıtlar hiç silinmezse (her denemede farklı
+// e-posta kullanan bot trafiğinde) Map sınırsız büyür. Her N çağrıda bir tarama
+// yaparak dolmuş pencereleri ayıkla — ucuz, amortize edilmiş.
+let _callsSinceSweep = 0
+const _SWEEP_EVERY = 500
+
+function _sweepExpired(now: number): void {
+  for (const [key, state] of buckets) {
+    if (now >= state.resetAt) buckets.delete(key)
+  }
+}
+
 /**
  * Sabit pencereli rate limit kontrolü.
  *
@@ -42,6 +54,11 @@ export function checkRateLimit(
   windowMs: number,
   now: number = Date.now(),
 ): RateLimitResult {
+  if (++_callsSinceSweep >= _SWEEP_EVERY) {
+    _callsSinceSweep = 0
+    _sweepExpired(now)
+  }
+
   const existing = buckets.get(key)
 
   if (!existing || now >= existing.resetAt) {
@@ -70,6 +87,7 @@ export function resetRateLimit(key: string): void {
 /** Test izolasyonu için tüm sayaçları temizler. */
 export function _clearAllRateLimits(): void {
   buckets.clear()
+  _callsSinceSweep = 0
 }
 
 /**

@@ -6,6 +6,36 @@
 
 **DURUM: birinci tam tur BİTTİ (2026-07-04). Toplam 18 bulgu + 3 doğrulanan-güvenli not.**
 
+---
+
+## GÜNCELLEME (2026-07-07) — kalan bulgular düzeltildi
+
+Efendim onayıyla kalan açık bulgular risk sırasıyla ele alındı. Canlı DB advisor +
+kod ile her biri yeniden doğrulandı.
+
+**✅ DÜZELTİLDİ (bu turda, kod + test):**
+- **#1+#8 Cipher (kritik):** Anahtar 44-char (canlı teyit) → cipher zaten çalışıyordu,
+  bug "gizli tuzak". KDF'ye DOKUNULMADI (Efendim kararı: sıfır token riski). TS+Python'a
+  64-hex anahtar guard'ı (`KeyMismatchError` / net Error) + Python sessiz `return
+  ciphertext` fallback'i kaldırıldı → anahtar varken çözme başarısızsa RAISE eder
+  (sessiz 401 kök nedeni bitti). Yalnız anahtar YOKSA dev passthrough. worker 410/410.
+- **#3 Zip-bomb:** `zip_detect.guard_zip_bomb` (açılmış-boyut 2GB + oran 100x),
+  `export_runner`'da parse öncesi reddet + temizle. 4 TDD test.
+- **#2 CSP nonce:** `script-src` per-request nonce (middleware); `'unsafe-inline'`
+  kaldırıldı. `style-src 'unsafe-inline'` kaldı. CSP next.config→middleware'e taşındı.
+  (Nonce'un styled-components ile canlı etkinliği deploy sonrası konsolda doğrulanmalı.)
+- **#4 (kısmi):** YT history `errors` sayacı + `partial`/`error` ayrımı (yanlış-success
+  giderildi). #4.2 recap ms_played=0 dışlaması → Efendim: ŞİMDİLİK DOKUNMA.
+- **#7 RLS niyeti:** migration 0041 (tablo yorumları, davranış değişmedi).
+- **#11 rate-limit** sweep; **#12 decrypt** IV/tag doğrulaması.
+
+**✅ ZATEN ÇÖZÜLMÜŞ (denetimden sonra, doğrulandı):**
+- **#9 avatar magic-byte:** `image-validate.ts` (sniffImageType + validateAvatar) aktif.
+- **#0027 rls_auto_enable:** canlı teyit — anon/auth EXECUTE=false.
+
+**⏰ EFENDİM'E KALAN (kod değil):**
+- **#5 leaked-password:** Supabase Dashboard → Auth → Password Security toggle'ı.
+
 Tarama sırası (plan):
 1. [x] `src/lib/security/` + `src/lib/crypto/token-cipher.ts`
 2. [x] `src/lib/auth/` + `src/lib/admin/auth.ts` + `src/lib/supabase/`

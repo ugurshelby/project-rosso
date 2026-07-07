@@ -511,8 +511,15 @@ recap/taste modülüyle doğrudan örtüşüyor.
 
 ## 8. Güvenlik & Uyumluluk
 
-- **RLS** tüm kullanıcı tablolarında; `auth.uid()` wrap'li politikalar.
-- **CSP / HSTS / X-Frame** güvenlik header'ları (Faz C doğrulandı).
+- **RLS** tüm kullanıcı tablolarında; `auth.uid()` wrap'li politikalar. `api_cooldowns`/
+  `pipeline_runs`/`yt_search_quota` bilinçli policy'siz (service_role-only default-deny).
+- **CSP nonce-tabanlı:** `script-src` per-request nonce (middleware'de üretilir, `x-nonce`
+  ile Next'e verilir); `'unsafe-inline'` script'te YOK (XSS savunması). `style-src
+  'unsafe-inline'` styled-components için kalır. HSTS/X-Frame/nosniff next.config'te.
+- **Zip-bomb guard:** worker export parse öncesi açılmış-boyut (2GB) + oran (100x)
+  sınırı (`zip_detect.guard_zip_bomb`) — kimlik-doğrulamalı DoS önlenir.
+- **Token cipher:** AES-256-GCM (TS↔Python uyumlu). Anahtar 64-char OLMAMALI (TS UTF-8
+  slice ↔ Python fromhex uyumsuzluğu → guard reddeder). Çözme başarısızsa RAISE (sessiz 401 yok).
 - Client bundle secret-leak guard (CI: `bundle-secrets.test.ts`).
 - Service role key ve Apple JWT private key yalnızca server-side; client'ta `anon` key.
 - Spotify export'tan `ip_addr` gibi hassas alanlar DB'ye yazılmaz.

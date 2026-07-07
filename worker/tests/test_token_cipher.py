@@ -52,8 +52,42 @@ def test_decrypt_token_wrong_format_returns_ciphertext_as_is():
     assert result == "not-a-valid-ciphertext"
 
 
-def test_decrypt_token_empty_key_returns_ciphertext_as_is():
-    """Key yoksa decrypt denenmez, ciphertext olduğu gibi döner."""
+def test_decrypt_token_empty_key_returns_ciphertext_as_is(monkeypatch):
+    """Anahtar HİÇ yoksa (env de boş) decrypt denenmez, ciphertext döner (dev)."""
+    monkeypatch.delenv("TOKEN_ENCRYPTION_KEY", raising=False)
     ciphertext = _ts_style_encrypt("plain", _TEST_KEY)
     result = decrypt_token(ciphertext, "")
     assert result == ciphertext
+
+
+# ── Güvenlik guard'ları (Fable 5 #1) ──────────────────────────────────────────
+import os  # noqa: E402
+import pytest  # noqa: E402
+from app.services.token_cipher import KeyMismatchError, _get_key  # noqa: E402
+
+
+def test_64_char_key_reddedilir(monkeypatch):
+    """Tam 64 karakterlik anahtar TS↔Python uyumsuz → KeyMismatchError."""
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", "a" * 64)
+    with pytest.raises(KeyMismatchError):
+        _get_key()
+
+
+def test_44_char_key_calisir(monkeypatch):
+    """44 karakterlik (base64) anahtar iki tarafta uyumlu — kabul edilir."""
+    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", "a" * 44)
+    key = _get_key()
+    assert len(key) == 32
+
+
+def test_anahtar_varken_bozuk_ciphertext_raise_eder():
+    """Anahtar VAR + 3-parçalı ama çözülemeyen girdi → artık SESSİZCE ciphertext
+    döndürmez, raise eder (sessiz 401 kök nedeni ortadan kalkar)."""
+    import base64
+    fake = ":".join([
+        base64.b64encode(b"\x00" * 12).decode(),
+        base64.b64encode(b"\x00" * 16).decode(),
+        base64.b64encode(b"garbage-data").decode(),
+    ])
+    with pytest.raises(Exception):
+        decrypt_token(fake, _TEST_KEY)

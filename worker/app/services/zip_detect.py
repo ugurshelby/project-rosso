@@ -20,6 +20,56 @@ from typing import Any
 
 logger = logging.getLogger("rosso.worker.zip_detect")
 
+# ── Zip-bomb koruması ─────────────────────────────────────────────────────────
+# Yükleme sınırı 500MB SIKIŞTIRILMIŞ boyut (validate-upload.ts). Worker json.load
+# ile girdileri belleğe açtığı için, yüksek oranda sıkışan bir ZIP (birkaç MB →
+# birkaç GB) export cron'unu OOM ile düşürebilir → paylaşılan cron durur (DoS).
+# İki eşik: (1) toplam açılmış boyut, (2) sıkıştırma oranı. İkisi de aşılırsa reddet.
+_MAX_TOTAL_UNCOMPRESSED = 2 * 1024 * 1024 * 1024  # 2 GB — gerçek Spotify export'u çok altında
+_MAX_COMPRESSION_RATIO = 100  # açılmış/sıkışmış > 100x → şüpheli (metin JSON ~10-20x sıkışır)
+_MIN_COMPRESSED_FOR_RATIO = 1024 * 1024  # <1MB dosyalarda oran kontrolü atlanır (küçük dosya güvenli)
+
+
+class ZipBombError(Exception):
+    """ZIP açılmış boyutu/oranı güvenli sınırları aşıyor (olası zip-bomb)."""
+
+
+def guard_zip_bomb(
+    zf: zipfile.ZipFile,
+    *,
+    max_total: int = _MAX_TOTAL_UNCOMPRESSED,
+    max_ratio: int = _MAX_COMPRESSION_RATIO,
+    min_compressed_for_ratio: int = _MIN_COMPRESSED_FOR_RATIO,
+) -> None:
+    """ZIP'i işlemeden önce açılmış-boyut/oran sınırlarını doğrula.
+
+    ZipInfo metadata'sı (file_size = açılmış boyut) diske/belleğe açmadan okunur,
+    yani kontrolün kendisi ucuz ve güvenli. Sınır aşılırsa ZipBombError yükseltir.
+    Eşikler test için parametreli; üretim varsayılanları modül sabitlerinden gelir.
+    """
+    total_uncompressed = 0
+    total_compressed = 0
+
+    for info in zf.infolist():
+        total_uncompressed += info.file_size
+        total_compressed += info.compress_size
+
+        if total_uncompressed > max_total:
+            raise ZipBombError(
+                f"ZIP açılmış boyutu sınırı aştı: {total_uncompressed} > "
+                f"{max_total} bayt"
+            )
+
+    # Sıkıştırma oranı: yalnızca anlamlı büyüklükteki ZIP'lerde (küçük dosyalarda
+    # yüksek oran normal ve zararsızdır).
+    if total_compressed >= min_compressed_for_ratio:
+        ratio = total_uncompressed / total_compressed
+        if ratio > max_ratio:
+            raise ZipBombError(
+                f"ZIP sıkıştırma oranı şüpheli: {ratio:.1f}x > {max_ratio}x "
+                f"(açılmış={total_uncompressed}, sıkışmış={total_compressed})"
+            )
+
 # ── Sinyal alanları (içerik kanıtı) ──────────────────────────────────────────
 _STREAMING_KEYS = frozenset({
     "ts", "ms_played", "master_metadata_track_name",

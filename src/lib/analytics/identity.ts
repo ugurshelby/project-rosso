@@ -24,6 +24,7 @@ export interface LoyalArtist {
   play_count: number
   total_ms: number
   years_active: string
+  distinct_years: number
 }
 
 export interface EraShift {
@@ -258,7 +259,7 @@ export async function getLoyalArtists(
 
     const artistMap = new Map<
       string,
-      { play_count: number; total_ms: number; minYear: number; maxYear: number }
+      { play_count: number; total_ms: number; minYear: number; maxYear: number; years: Set<number> }
     >()
 
     for (const row of rows) {
@@ -270,6 +271,7 @@ export async function getLoyalArtists(
       if (existing) {
         existing.play_count += 1
         existing.total_ms += ms
+        existing.years.add(year)
         if (year < existing.minYear) existing.minYear = year
         if (year > existing.maxYear) existing.maxYear = year
       } else {
@@ -278,31 +280,46 @@ export async function getLoyalArtists(
           total_ms: ms,
           minYear: year,
           maxYear: year,
+          years: new Set([year]),
         })
       }
     }
 
-    const loyalArtists: LoyalArtist[] = []
+    // Sadakat = yıllara yayılma. "En çok dinlenen"den farkı: bir sanatçının
+    // kaç FARKLI yıl dinlendiği asıl sinyal; dinleme sayısı ikincil (log ile
+    // yumuşatılır ki tek yıl patlaması çok yıllı bağlılığı ezmesin).
+    // skor = distinct_years × log10(play_count + 1)
+    const loyalArtists: Array<LoyalArtist & { _score: number }> = []
 
     for (const [artist_name, stats] of artistMap.entries()) {
-      if (stats.maxYear <= stats.minYear) continue
+      const distinct_years = stats.years.size
+      // En az 2 farklı yıl dinlenmiş olmalı (tek yıllık = sadakat değil).
+      if (distinct_years < 2) continue
 
       const years_active =
         stats.minYear === stats.maxYear
           ? String(stats.minYear)
           : `${stats.minYear}–${stats.maxYear}`
 
+      const score = distinct_years * Math.log10(stats.play_count + 1)
+
       loyalArtists.push({
         artist_name,
         play_count: stats.play_count,
         total_ms: stats.total_ms,
         years_active,
+        distinct_years,
+        _score: score,
       })
     }
 
     return loyalArtists
-      .sort((a, b) => b.play_count - a.play_count)
+      .sort((a, b) => b._score - a._score)
       .slice(0, limit)
+      .map(({ _score, ...rest }) => {
+        void _score
+        return rest
+      })
   } catch {
     return []
   }

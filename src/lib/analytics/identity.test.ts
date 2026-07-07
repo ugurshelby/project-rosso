@@ -332,6 +332,30 @@ describe('getLoyalArtists', () => {
     expect(result[0].play_count).toBe(3)
   })
 
+  it('ranks by loyalty (distinct years) over raw play_count', async () => {
+    // Loyal: az dinleme ama 3 farklı yıl. Popular: çok dinleme ama 2 yıl.
+    // Sadakat listesi "en çok dinlenen"den farklı olmalı → Loyal önce gelir.
+    mockSelectData = [
+      makePlayEvent({ raw_artist_name: 'Loyal', played_at: '2021-01-01T00:00:00Z' }),
+      makePlayEvent({ raw_artist_name: 'Loyal', played_at: '2022-01-01T00:00:00Z' }),
+      makePlayEvent({ raw_artist_name: 'Loyal', played_at: '2023-01-01T00:00:00Z' }),
+      // Popular: 2 yıl, çok daha fazla dinleme
+      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2022-01-01T00:00:00Z' }),
+      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2022-02-01T00:00:00Z' }),
+      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2022-03-01T00:00:00Z' }),
+      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2023-01-01T00:00:00Z' }),
+    ]
+    fromMock.mockImplementation(() =>
+      makeMockQueryBuilder(mockSelectData, null)
+    )
+
+    const result = await getLoyalArtists('user-1')
+
+    // Loyal: 3 yıl × log10(4)=0.60 → 1.81; Popular: 2 yıl × log10(5)=0.70 → 1.40
+    expect(result[0].artist_name).toBe('Loyal')
+    expect(result[0].distinct_years).toBe(3)
+  })
+
   it('returns empty array on DB error', async () => {
     mockSelectError = { message: 'DB boom' }
     fromMock.mockImplementation(() =>

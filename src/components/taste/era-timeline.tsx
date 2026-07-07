@@ -1,6 +1,5 @@
 'use client'
 
-import { useRef, useEffect } from 'react'
 import type { EraShift } from '@/lib/analytics/identity'
 import styles from './era-timeline.module.css'
 
@@ -25,162 +24,29 @@ interface EraTimelineProps {
   data: EraShift
 }
 
-const BASE_SPEED = 0.4
-
-function ArtistCarousel({ years }: { years: EraShift['years'] }) {
-  const trackRef = useRef<HTMLDivElement>(null)
-  const posRef = useRef(0)
-  const rafRef = useRef<number | null>(null)
-  const dragRef = useRef({ active: false, startX: 0, startPos: 0, velocity: 0, lastX: 0, lastTime: 0 })
-  const manualSpeedRef = useRef(0)
-  const decayRef = useRef<number | null>(null)
-  const cardCount = years.length
-  // animateRef — öz-referans döngüsünü ESLint kuralından korur
-  const animateRef = useRef<() => void>(() => undefined)
-  const decayVelocityRef = useRef<() => void>(() => undefined)
-
-  useEffect(() => {
-    const getOneSetWidth = () => {
-      const track = trackRef.current
-      if (!track) return 0
-      const firstSet = track.querySelectorAll('[data-card]')
-      if (firstSet.length < cardCount) return 0
-      let w = 0
-      for (let i = 0; i < cardCount; i++) {
-        const el = firstSet[i] as HTMLElement
-        w += el.offsetWidth + 16
-      }
-      return w
-    }
-
-    animateRef.current = () => {
-      const track = trackRef.current
-      if (!track) return
-
-      const oneSetWidth = getOneSetWidth()
-      if (oneSetWidth === 0) {
-        rafRef.current = requestAnimationFrame(animateRef.current)
-        return
-      }
-
-      if (!dragRef.current.active) {
-        posRef.current -= BASE_SPEED + manualSpeedRef.current
-      }
-
-      if (posRef.current <= -oneSetWidth) posRef.current += oneSetWidth
-      if (posRef.current > 0) posRef.current -= oneSetWidth
-
-      track.style.transform = `translateX(${posRef.current}px)`
-      rafRef.current = requestAnimationFrame(animateRef.current)
-    }
-
-    decayVelocityRef.current = () => {
-      if (Math.abs(manualSpeedRef.current) < 0.01) {
-        manualSpeedRef.current = 0
-        return
-      }
-      manualSpeedRef.current *= 0.94
-      decayRef.current = requestAnimationFrame(decayVelocityRef.current)
-    }
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (!dragRef.current.active) return
-      const now = Date.now()
-      const dt = now - dragRef.current.lastTime
-      if (dt > 0) {
-        dragRef.current.velocity = (e.clientX - dragRef.current.lastX) / dt * 8
-      }
-      dragRef.current.lastX = e.clientX
-      dragRef.current.lastTime = now
-      posRef.current = dragRef.current.startPos + (e.clientX - dragRef.current.startX)
-    }
-
-    const onMouseUp = () => {
-      if (!dragRef.current.active) return
-      dragRef.current.active = false
-      manualSpeedRef.current = -dragRef.current.velocity * 0.12
-      decayRef.current = requestAnimationFrame(decayVelocityRef.current)
-    }
-
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
-    rafRef.current = requestAnimationFrame(animateRef.current)
-
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
-      if (decayRef.current) cancelAnimationFrame(decayRef.current)
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
-    }
-  }, [cardCount])
-
-  const onMouseDown = (e: React.MouseEvent) => {
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startPos: posRef.current,
-      velocity: 0,
-      lastX: e.clientX,
-      lastTime: Date.now(),
-    }
-    if (decayRef.current) cancelAnimationFrame(decayRef.current)
-    manualSpeedRef.current = 0
-  }
-
-  const onTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0]!
-    dragRef.current = {
-      active: true,
-      startX: t.clientX,
-      startPos: posRef.current,
-      velocity: 0,
-      lastX: t.clientX,
-      lastTime: Date.now(),
-    }
-    if (decayRef.current) cancelAnimationFrame(decayRef.current)
-    manualSpeedRef.current = 0
-  }
-
-  const onTouchMove = (e: React.TouchEvent) => {
-    if (!dragRef.current.active) return
-    const t = e.touches[0]!
-    const now = Date.now()
-    const dt = now - dragRef.current.lastTime
-    if (dt > 0) {
-      dragRef.current.velocity = (t.clientX - dragRef.current.lastX) / dt * 8
-    }
-    dragRef.current.lastX = t.clientX
-    dragRef.current.lastTime = now
-    posRef.current = dragRef.current.startPos + (t.clientX - dragRef.current.startX)
-  }
-
-  const onTouchEnd = () => {
-    dragRef.current.active = false
-    manualSpeedRef.current = -dragRef.current.velocity * 0.12
-    decayRef.current = requestAnimationFrame(decayVelocityRef.current)
-  }
-
+/**
+ * Kronolojik zaman şeridi — her yılın top sanatçısı, soldan sağa artan yıl.
+ * Sonsuz kayan karusel değil: sabit, okunabilir bir tarih ekseni. Yatay taşma
+ * yalnızca bu bileşenin kendi içinde (overflow-x), sayfa gövdesi taşmaz.
+ */
+function ArtistTimeline({ years }: { years: EraShift['years'] }) {
   if (years.length === 0) return null
 
-  const cards = [...years, ...years, ...years]
+  // Kronolojik sıra garanti (getEraShift zaten sıralı döner, yine de sabitle).
+  const ordered = [...years].sort((a, b) => a.year - b.year)
 
   return (
     <div
-      className={styles.carouselViewport}
-      onMouseDown={onMouseDown}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
+      className={styles.timelineViewport}
       role="region"
       aria-label="Yıllara göre en iyi sanatçılar"
     >
-      <div className={styles.carouselTrack} ref={trackRef}>
-        {cards.map(({ year, top_artist, top_genre }, i) => {
+      <ol className={styles.timelineTrack}>
+        {ordered.map(({ year, top_artist, top_genre }, i) => {
           const color = getGenreColor(top_genre)
           return (
-            <div
-              key={`${year}-${i}`}
-              data-card
+            <li
+              key={year}
               className={styles.artistCard}
               style={{ '--card-color': color } as React.CSSProperties}
               aria-label={`${year}: ${top_artist}${top_genre ? ` · ${top_genre}` : ''}`}
@@ -193,10 +59,13 @@ function ArtistCarousel({ years }: { years: EraShift['years'] }) {
                   <span className={styles.artistGenre}>{top_genre}</span>
                 )}
               </div>
-            </div>
+              {i < ordered.length - 1 && (
+                <span className={styles.timelineConnector} aria-hidden />
+              )}
+            </li>
           )
         })}
-      </div>
+      </ol>
     </div>
   )
 }
@@ -244,7 +113,7 @@ export function EraTimeline({ data }: EraTimelineProps) {
 
       {data.available && data.years.length > 0 ? (
         <>
-          <ArtistCarousel years={data.years} />
+          <ArtistTimeline years={data.years} />
           <GenreEvolution years={data.years} />
         </>
       ) : (

@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import { localWeekday } from '@/lib/analytics/timezone'
 
 // ---------------------------------------------------------------------------
 // Period types & date range helper
@@ -255,28 +256,41 @@ export async function getWeekdayPattern(
     const supabase = await createClient()
     const range = getDateRange(period)
 
-    // play_events yalnızca müzik (podcast'ler ayrı tabloda) → content_type filtresi yok
-    let query = supabase
-      .from('play_events')
-      .select('played_at, ms_played')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .neq('skipped', true)
-      .gte('ms_played', 5000)
-      .lte('played_at', range.to.toISOString())
+    // play_events yalnızca müzik (podcast'ler ayrı tabloda) → content_type filtresi yok.
+    // Sayfalama: varsayılan 1000-satır limitini aşmak için tüm sayfalar okunur
+    // (aksi halde haftalık desen yalnızca ilk 1000 kayıttan hesaplanırdı).
+    const PAGE_SIZE = 10000
+    let offset = 0
+    const allRows: Array<{ played_at: string; ms_played: number | null }> = []
 
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
+    while (true) {
+      let query = supabase
+        .from('play_events')
+        .select('played_at, ms_played')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .neq('skipped', true)
+        .gte('ms_played', 5000)
+        .lte('played_at', range.to.toISOString())
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (range.from !== null) {
+        query = query.gte('played_at', range.from.toISOString())
+      }
+
+      const { data, error } = await query
+      if (error || !data) break
+      allRows.push(...(data as Array<{ played_at: string; ms_played: number | null }>))
+      if (data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
     }
 
-    const { data, error } = await query
-
-    if (error || !data) return buildEmptyWeekdays()
+    if (allRows.length === 0) return buildEmptyWeekdays()
 
     const weekdayMap = new Map<number, { play_count: number; total_ms: number }>()
 
-    for (const row of data) {
-      const weekday = new Date(row.played_at).getUTCDay()
+    for (const row of allRows) {
+      const weekday = localWeekday(row.played_at)
       const existing = weekdayMap.get(weekday)
       if (existing) {
         existing.play_count += 1
@@ -419,31 +433,46 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
 
     // Yeni şema: özet sayımlar IDOR-korumalı RPC ile (tracks JOIN içeride yapılır).
     // raw_* kolonları kaldırıldığı için play_events'i doğrudan saymak yerine RPC kullanılır.
-    const [summaryResp, genreResp] = await Promise.all([
-      supabase.rpc('recap_listening_summary', {
-        p_user_id: userId,
-        p_from: undefined,
-        p_to: new Date().toISOString(),
-      }),
-      supabase
-        .from('tracks')
-        .select('genres')
-        .not('genres', 'is', null),
-    ])
+    // Favori tür: KULLANICININ dinlediği türlerden (eskiden user_id filtresiz global
+    // tracks kataloğundan alınıyordu → çok kullanıcıda başkalarının müziğiyle kirlenir).
+    const summaryResp = await supabase.rpc('recap_listening_summary', {
+      p_user_id: userId,
+      p_from: undefined,
+      p_to: new Date().toISOString(),
+    })
 
     const summary = summaryResp.data?.[0]
     if (!summary) return empty
 
-    // Most common genre from tracks table
+    const PAGE_SIZE = 10000
+    let offset = 0
+    const genreRows: Array<{ tracks: { genres: string[] | null } | null }> = []
+
+    while (true) {
+      const genrePage = await supabase
+        .from('play_events')
+        .select('tracks ( genres )')
+        .eq('user_id', userId)
+        .eq('incognito_mode', false)
+        .not('track_id', 'is', null)
+        .range(offset, offset + PAGE_SIZE - 1)
+
+      if (genrePage.error || !genrePage.data) break
+      genreRows.push(...(genrePage.data as unknown as Array<{ tracks: { genres: string[] | null } | null }>))
+      if (genrePage.data.length < PAGE_SIZE) break
+      offset += PAGE_SIZE
+    }
+
+    // En sık dinlenen tür (kullanıcının play_events → tracks.genres birincil türü)
     let favoriteGenre: string | null = null
-    if (genreResp.data && genreResp.data.length > 0) {
+    if (genreRows.length > 0) {
       const genreCounts = new Map<string, number>()
-      for (const row of genreResp.data) {
-        const genres = row.genres as string[] | null
-        if (!genres) continue
-        for (const g of genres) {
-          genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1)
-        }
+      for (const row of genreRows) {
+        const genres = row.tracks?.genres ?? null
+        if (!genres || genres.length === 0) continue
+        // Birincil tür (çok türlü şarkıda ilk) — dağılım tutarlılığı için.
+        const primary = genres[0]
+        genreCounts.set(primary, (genreCounts.get(primary) ?? 0) + 1)
       }
       let maxCount = 0
       for (const [genre, count] of genreCounts) {

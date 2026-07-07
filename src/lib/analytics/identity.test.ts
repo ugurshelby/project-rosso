@@ -104,9 +104,9 @@ function makePlayEvent(overrides: Partial<MockRow> = {}): MockRow {
 
 describe('getChronotype', () => {
   it('returns correct label "Gece Dinleyicisi" when peak is at hour 23', async () => {
-    // 25 events all at 23:00 UTC → peak hour 23 → Gece Dinleyicisi
+    // Saat Europe/Istanbul (UTC+3): İstanbul 23:00 = 20:30Z → peak 23 → Gece
     mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T23:30:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T20:30:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)
@@ -121,8 +121,9 @@ describe('getChronotype', () => {
   })
 
   it('returns correct label "Sabah Dinleyicisi" when peak is at hour 8', async () => {
+    // İstanbul 08:00 = 05:00Z (UTC+3).
     mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T08:00:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T05:00:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)
@@ -135,8 +136,9 @@ describe('getChronotype', () => {
   })
 
   it('returns correct label "Öğle Dinleyicisi" when peak is at hour 13', async () => {
+    // İstanbul 13:00 = 10:00Z (UTC+3).
     mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T13:00:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T10:00:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)
@@ -149,8 +151,9 @@ describe('getChronotype', () => {
   })
 
   it('returns correct label "Akşam Dinleyicisi" when peak is at hour 19', async () => {
+    // İstanbul 19:00 = 16:00Z (UTC+3).
     mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T19:00:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T16:00:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)
@@ -230,8 +233,9 @@ describe('getChronotype', () => {
   })
 
   it('fills missing hours with 0 play_count', async () => {
+    // Saat Europe/Istanbul (UTC+3) ile hesaplanır: 11:00Z → İstanbul 14:00.
     mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T14:00:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T11:00:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)
@@ -247,8 +251,9 @@ describe('getChronotype', () => {
   })
 
   it('peak hour at boundary 22 → Gece Dinleyicisi', async () => {
+    // İstanbul 22:00 = 19:00Z (UTC+3).
     mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T22:00:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T19:00:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)
@@ -260,8 +265,9 @@ describe('getChronotype', () => {
   })
 
   it('peak hour at boundary 5 → Gece Dinleyicisi', async () => {
+    // İstanbul 05:00 = 02:00Z (UTC+3).
     mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T05:00:00Z' })
+      makePlayEvent({ played_at: '2024-03-15T02:00:00Z' })
     )
     fromMock.mockImplementation(() =>
       makeMockQueryBuilder(mockSelectData, null)

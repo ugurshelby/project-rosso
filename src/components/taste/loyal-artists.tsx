@@ -21,7 +21,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
       <p className={styles.subtitle}>Yıllar geçse de yanında kalanlar.</p>
       {artists.length > 0 ? (
         <ol className={styles.list}>
-          {artists.map(({ artist_name, play_count, total_ms, years_active }, i) => (
+          {artists.map(({ artist_name, play_count, total_ms, years_active, distinct_years }, i) => (
             <li key={artist_name} className={styles.row}>
               <span className={styles.rank} aria-label={`${i + 1}. sıra`}>
                 {String(i + 1).padStart(2, '0')}
@@ -36,9 +36,11 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
               />
               <div className={styles.info}>
                 <span className={styles.name}>{artist_name}</span>
-                <span className={styles.years}>{years_active}</span>
+                <span className={styles.years}>
+                  {years_active} · {distinct_years} yıl
+                </span>
               </div>
-              <span className={styles.playCount} aria-label={`${play_count} dinleme, ${formatMs(total_ms)}`}>
+              <span className={styles.playCount} aria-label={`${distinct_years} farklı yıl, ${play_count} dinleme, ${formatMs(total_ms)}`}>
                 {play_count.toLocaleString('tr-TR')} · {formatMs(total_ms)}
               </span>
             </li>

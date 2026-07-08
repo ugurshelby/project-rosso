@@ -10,6 +10,9 @@ export const PROTECTED_PATHS = [
   '/migrate',
   '/settings',
   '/profile',
+  '/onboarding',
+  '/discover',
+  '/messages',
 ] as const
 
 /** Verilen path korumalı bir alt-ağaca mı düşüyor? */

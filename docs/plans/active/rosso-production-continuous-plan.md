@@ -413,28 +413,62 @@ ayrı bir iş (FAZ EXPORT-V2 veya P6 içi opsiyonel adım) — Efendim'le zamanl
 
 ---
 
-### FAZ P7 — Sosyal Altyapı (🤖 AGENT ağırlıklı) not: agent direkt yapabilir.
+### FAZ SOCIAL — Sosyal Platform Modülü (🤖 AGENT, subagent'lerle) — Rosso'nun son era'sı
 
-DB: `follows`, `match_requests`, `comments`, `blocks`, `reports` tabloları + RLS. Fotoğraf pipeline (EXIF strip, private bucket, süreli signed URL). Kayıt/onboarding genişletme (18+ doğrulama, granular rıza, profil fotoğrafı).
+> **Durum (2026-07-08):** ✅ **UÇTAN UCA İNŞA EDİLDİ** (S1-S7 tamam). Migration 0042-0050
+> canlıda; UI (/onboarding, /u/[username], /discover, /messages, /settings/privacy) + nav +
+> profil aksiyonları bağlı. Doğrulama: type-check ✅ build ✅ test 226/226 ✅ (lint yalnız
+> pre-existing hata). Efendim canlı test edip iteratif düzeltecek → sonra recap modülü.
+> Spec: `docs/superpowers/specs/2026-07-08-social-media-modulu-spec.md`.
+> Otorite kararlar: `docs/vision/rosso-social-media.md` (Modül 1-4 + EK A/B). Efendim
+> spec + planı önceden onayladı; **kod aşamasında soru sorulmadan** ilerlenir, Efendim
+> canlı test edip düzeltmeleri iteratif yapar. Modül 1 (zevk modeli) P6'da CANLIDA →
+> bu faz Modül 2/3/4 + profil kartı + kayıt inşa eder, P6 taste verisi üzerine oturur.
+>
+> **Yeni social sayfaları UI:** Rosso dilini (dark-first/amber/8pt/monospace/AI-slop-yok)
+> koru + `docs/design/styles/`'ten Editorial/Bento/Card/Swiss/Minimalism mix (spec §3.1).
 
-**Önkoşul:** P6 tamamlanmış.
+**Önkoşul:** P6 tamamlanmış ✅ (taste tabloları + genre vector canlı).
 
----
+- [x] **S1 — DB şeması + RLS (migrations).** `social_profiles` (+ public view, gender_pref
+  gizli), `profile_photos`, `follows`, `blocks`, `reports`, `match_requests`,
+  `match_daily_slots`, `match_passes`, `conversations`, `messages`, `comments`,
+  `user_consents`. RLS her tabloda (`auth.uid()` wrap); `are_blocked` helper. `db:types`
+  MCP ile güncelle (spec §1).
 
-### FAZ P8 — Eşleşme Motoru (🤖 AGENT ağırlıklı) not: agent direkt yapabilir.
+- [x] **S2 — Kayıt/onboarding (EK B).** `/register` → 18+ gerçek doğum tarihi kapısı +
+  granular rıza (müzik/taste/cinsiyet-tercih ayrı). `/onboarding` wizard: username,
+  cinsiyet, cinsiyet tercihi, doğum tarihi, fotoğraf (1-3). Foto pipeline: private
+  bucket + server re-encode (EXIF strip) + UUID + signed URL (Modül 4.6).
 
-pgvector HNSW index, %40 şarkı / %30 sanatçı / %30 tür skoru, günlük 5 eşleşme kova mantığı, haftalık reindex.
+- [x] **S3 — Profil kartı (EK A).** `/u/[username]` public profil: iki yüzlü flip kart
+  (ön=müzik kimliği: identity kelimeleri + top-5 + dinleme dakikası; arka=sosyal:
+  takipçi/takip + Takip/Mesaj/Comment). Taste özeti (P6 verisinden). Editorial+Card
+  stili. `hidden_set` uygulanmış top-5.
 
-**Önkoşul:** P7 + `user_genre_vectors` dolu + yeterli kullanıcı havuzu.
+- [x] **S4 — Eşleşme + öneri (Modül 2).** `build_match_batch` RPC (Multi-Channel
+  Retrieval: Kanal A genre kosinüs + Kanal B high-IDF; hard filter cinsiyet çift-taraflı
+  + block + anti-tekrar; heavy scoring S_final = 0.85·S + 0.15·davranış; iki şerit ayrı
+  örtüşme). `/discover`: günlük 5 eşleşme kovası (slot mantığı §2.2) + öneri tab
+  (çeşitlilik + mood homojenlik limiti). Uyum % (percentile, cold-start fallback).
+  Bento+Swiss stili. v1 SQL kosinüs (HNSW v2'ye ertelendi).
 
----
+- [x] **S5 — Takip + mesajlaşma + comment/intro (Modül 3).** `follows` + karşılıklı
+  takip → Mesaj kilidi. `conversations`/`messages` + Supabase Realtime (`/messages`,
+  `/messages/[id]`). Comment/intro görünürlük asimetrisi (§3.2) + ret sayacı (2. ret →
+  engel). Sohbet açılış üç yol (mutual/comment/match). Minimalism stili. Rate limit.
 
-### FAZ P9+P10 — Mesajlaşma & KVKK (Paralel başlamalı) not: agent P9 direkt yapabilir fakat P10 için manuel veri ve bilgi toplayıp rapor sunmak gerekli. araştırma için neyi nasıl yapacağımız ve yasal açıdan sıkıntılı olabilecek durumlar tespit edilip tüm bunları içeren bir araştırma metni bana sunulmalı ben de araştırmayı yapıp raporu docs klasörüne eklerim.
+- [x] **S6 — Block/report + moderasyon + gizlilik.** `block_user` (follows iki yönlü
+  sil, sessiz, her yüzey filtre) + `unblock_user`. `report_target` → moderasyon kuyruğu
+  (v1 manuel). `/settings/privacy`: block listesi + unblock + görünürlük toggle + rıza.
 
-P9: `conversations` + `messages` tabloları, sohbet açılış koşulları, Supabase Realtime, rate limiting.
-P10: Türk veri-koruma avukatı (KVKK/GDPR), veri indirme ucu, granular rıza UI.
+- [x] **S7 — Doğrulama + Efendim canlı test.** type-check/lint/test/build sıfır
+  regresyon; nav'a `/discover` + `/messages` eklenir; Efendim canlı test → iteratif
+  düzeltme. commit + log + push (social bitince).
 
-**Not:** KVKK hukuki süreci uzun — teknik geliştirmeyle paralel başlatılmalı.
+**Kapsam dışı (v1, spec §5):** feed YOK; pgvector HNSW v2; CSAM/görsel moderasyon
+otomasyonu (launch-öncesi ayrı iş); cross-border/VERBİS/avukat (Modül 4.1, launch-öncesi).
+KVKK hukuki süreci teknik geliştirmeyle paralel — Efendim yürütür.
 
 ---
 

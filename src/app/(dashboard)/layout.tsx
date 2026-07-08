@@ -1,5 +1,8 @@
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { hasOnboarded } from '@/lib/social/onboarding'
 import { refreshSpotifyToken, refreshYouTubeToken } from '@/lib/platform-auth'
 import { Sidebar } from '@/components/nav/sidebar'
 import { resolveAvatarUrl } from '@/components/user-avatar'
@@ -66,6 +69,15 @@ export default async function DashboardLayout({
   children: React.ReactNode
 }) {
   const user = await requireAuth()
+
+  // ── Onboarding kapısı ────────────────────────────────────────────────────────
+  // Profilini henüz kurmamış kullanıcıyı /onboarding'e yönlendir. /onboarding'in
+  // kendisi muaf (yoksa döngü olur) — o sayfa zaten tamamlanmışsa /dashboard'a atar.
+  const pathname = (await headers()).get('x-pathname') ?? ''
+  if (!pathname.startsWith('/onboarding') && !(await hasOnboarded(user.id))) {
+    redirect('/onboarding')
+  }
+
   const displayName =
     (user.user_metadata?.display_name as string | undefined) ??
     user.email?.split('@')[0] ??

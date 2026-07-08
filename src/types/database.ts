@@ -6,7 +6,6 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-/** Desteklenen müzik platformları (domain tipi — generated değil). */
 export type Platform = 'spotify' | 'apple_music' | 'yt_music'
 
 export type Database = {
@@ -14,31 +13,6 @@ export type Database = {
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5"
-  }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
   }
   public: {
     Tables: {
@@ -182,6 +156,24 @@ export type Database = {
           },
         ]
       }
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       car_sessions: {
         Row: {
           connected_at: string
@@ -216,6 +208,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          receiver_id: string
+          resolved_at: string | null
+          sender_id: string
+          status: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          receiver_id: string
+          resolved_at?: string | null
+          sender_id: string
+          status?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          receiver_id?: string
+          resolved_at?: string | null
+          sender_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          id: string
+          opened_via: string
+          status: string
+          updated_at: string
+          user_a: string
+          user_b: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          opened_via: string
+          status?: string
+          updated_at?: string
+          user_a: string
+          user_b: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          opened_via?: string
+          status?: string
+          updated_at?: string
+          user_a?: string
+          user_b?: string
+        }
+        Relationships: []
       }
       export_jobs: {
         Row: {
@@ -292,6 +344,24 @@ export type Database = {
         }
         Relationships: []
       }
+      follows: {
+        Row: {
+          created_at: string
+          followee_id: string
+          follower_id: string
+        }
+        Insert: {
+          created_at?: string
+          followee_id: string
+          follower_id: string
+        }
+        Update: {
+          created_at?: string
+          followee_id?: string
+          follower_id?: string
+        }
+        Relationships: []
+      }
       liked_songs_events: {
         Row: {
           event_type: string
@@ -329,6 +399,128 @@ export type Database = {
             columns: ["import_job_id"]
             isOneToOne: false
             referencedRelation: "export_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_daily_slots: {
+        Row: {
+          batch_date: string
+          candidate_id: string
+          created_at: string
+          evergreen_overlap: number | null
+          id: string
+          now_overlap: number | null
+          raw_score: number
+          shared_rare: Json | null
+          state: string
+          user_id: string
+        }
+        Insert: {
+          batch_date: string
+          candidate_id: string
+          created_at?: string
+          evergreen_overlap?: number | null
+          id?: string
+          now_overlap?: number | null
+          raw_score: number
+          shared_rare?: Json | null
+          state?: string
+          user_id: string
+        }
+        Update: {
+          batch_date?: string
+          candidate_id?: string
+          created_at?: string
+          evergreen_overlap?: number | null
+          id?: string
+          now_overlap?: number | null
+          raw_score?: number
+          shared_rare?: Json | null
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      match_passes: {
+        Row: {
+          created_at: string
+          passed_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          passed_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          passed_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      match_requests: {
+        Row: {
+          created_at: string
+          id: string
+          raw_score: number | null
+          receiver_id: string
+          resolved_at: string | null
+          sender_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          raw_score?: number | null
+          receiver_id: string
+          resolved_at?: string | null
+          sender_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          raw_score?: number | null
+          receiver_id?: string
+          resolved_at?: string | null
+          sender_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
             referencedColumns: ["id"]
           },
         ]
@@ -725,6 +917,108 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_photos: {
+        Row: {
+          created_at: string
+          id: string
+          is_main: boolean
+          position: number
+          storage_path: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_main?: boolean
+          position?: number
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_main?: boolean
+          position?: number
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reports: {
+        Row: {
+          category: string
+          created_at: string
+          detail: string | null
+          id: string
+          reporter_id: string
+          status: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          reporter_id: string
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          reporter_id?: string
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: []
+      }
+      social_profiles: {
+        Row: {
+          bio: string | null
+          birth_date: string
+          created_at: string
+          display_name: string | null
+          gender: string
+          gender_pref: string[]
+          is_discoverable: boolean
+          onboarded_at: string | null
+          updated_at: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          bio?: string | null
+          birth_date: string
+          created_at?: string
+          display_name?: string | null
+          gender: string
+          gender_pref?: string[]
+          is_discoverable?: boolean
+          onboarded_at?: string | null
+          updated_at?: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          bio?: string | null
+          birth_date?: string
+          created_at?: string
+          display_name?: string | null
+          gender?: string
+          gender_pref?: string[]
+          is_discoverable?: boolean
+          onboarded_at?: string | null
+          updated_at?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: []
+      }
       sync_rules: {
         Row: {
           conflict_policy: string
@@ -894,6 +1188,30 @@ export type Database = {
           title?: string
           updated_at?: string | null
           yt_video_id?: string | null
+        }
+        Relationships: []
+      }
+      user_consents: {
+        Row: {
+          consent_type: string
+          granted: boolean
+          granted_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          consent_type: string
+          granted: boolean
+          granted_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          consent_type?: string
+          granted?: boolean
+          granted_at?: string
+          id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1161,11 +1479,94 @@ export type Database = {
           },
         ]
       }
+      yt_search_quota: {
+        Row: {
+          quota_date: string
+          updated_at: string
+          used_count: number
+        }
+        Insert: {
+          quota_date: string
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          quota_date?: string
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      social_profiles_public: {
+        Row: {
+          age: number | null
+          bio: string | null
+          created_at: string | null
+          display_name: string | null
+          gender: string | null
+          is_discoverable: boolean | null
+          user_id: string | null
+          username: string | null
+        }
+        Insert: {
+          age?: never
+          bio?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          gender?: string | null
+          is_discoverable?: boolean | null
+          user_id?: string | null
+          username?: string | null
+        }
+        Update: {
+          age?: never
+          bio?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          gender?: string | null
+          is_discoverable?: boolean | null
+          user_id?: string | null
+          username?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      _affinity_pct: {
+        Args: { p_percentile: number; p_pool_size: number; p_raw: number }
+        Returns: number
+      }
+      _ordered_pair: { Args: { x: string; y: string }; Returns: string[] }
+      are_blocked: { Args: { a: string; b: string }; Returns: boolean }
+      behavior_similarity: { Args: { a: string; b: string }; Returns: number }
+      block_user: { Args: { p_target: string }; Returns: undefined }
+      build_match_batch: {
+        Args: { p_date?: string; p_user_id: string }
+        Returns: number
+      }
+      check_username_available: {
+        Args: { p_username: string }
+        Returns: boolean
+      }
+      compute_user_behavioral_signals: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      compute_user_genre_vector: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      compute_user_identity: { Args: { p_user_id: string }; Returns: string[] }
+      compute_user_mainstream: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      compute_user_track_weights: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
       cooldown_get: {
         Args: { p_provider: string }
         Returns: {
@@ -1178,6 +1579,33 @@ export type Database = {
         Args: { p_blocked_until: string; p_provider: string; p_reason: string }
         Returns: undefined
       }
+      end_conversation: { Args: { p_conversation: string }; Returns: undefined }
+      follow_user: { Args: { p_target: string }; Returns: undefined }
+      genre_cosine: { Args: { a: Json; b: Json }; Returns: number }
+      get_follow_state: {
+        Args: { p_target: string }
+        Returns: {
+          follows_me: boolean
+          i_follow: boolean
+          mutual: boolean
+        }[]
+      }
+      get_match_slots: {
+        Args: { p_user_id?: string }
+        Returns: {
+          affinity_pct: number
+          age: number
+          bio: string
+          candidate_id: string
+          display_name: string
+          evergreen_overlap: number
+          main_photo_path: string
+          now_overlap: number
+          shared_rare: Json
+          state: string
+          username: string
+        }[]
+      }
       get_my_profile: {
         Args: never
         Returns: {
@@ -1187,6 +1615,19 @@ export type Database = {
           id: string
         }[]
       }
+      get_suggestions: {
+        Args: { p_limit?: number; p_user_id?: string }
+        Returns: {
+          affinity_pct: number
+          age: number
+          bio: string
+          candidate_id: string
+          display_name: string
+          main_photo_path: string
+          shared_rare: Json
+          username: string
+        }[]
+      }
       insert_tracks_batch: {
         Args: { p_tracks: Json }
         Returns: {
@@ -1194,6 +1635,23 @@ export type Database = {
           track_id: string
         }[]
       }
+      mark_message_read: { Args: { p_message: string }; Returns: undefined }
+      materialize_user_top_strips: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: undefined
+      }
+      open_or_get_conversation: { Args: { p_target: string }; Returns: string }
+      pair_match_score: {
+        Args: { a: string; b: string }
+        Returns: {
+          evergreen_overlap: number
+          now_overlap: number
+          raw_score: number
+          shared_rare: Json
+        }[]
+      }
+      pass_candidate: { Args: { p_candidate: string }; Returns: undefined }
+      reactivate_small_artist_pending: { Args: never; Returns: number }
       recap_hourly_pattern: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -1257,8 +1715,43 @@ export type Database = {
         }
         Returns: string
       }
+      refresh_user_taste: { Args: { p_user_id: string }; Returns: undefined }
+      report_target: {
+        Args: {
+          p_category: string
+          p_detail?: string
+          p_target: string
+          p_type: string
+        }
+        Returns: string
+      }
+      respond_comment: {
+        Args: { p_accept: boolean; p_comment: string }
+        Returns: string
+      }
+      respond_match_request: {
+        Args: { p_accept: boolean; p_request: string }
+        Returns: string
+      }
+      send_comment: {
+        Args: { p_body: string; p_target: string }
+        Returns: string
+      }
+      send_match_request: { Args: { p_candidate: string }; Returns: string }
+      send_message: {
+        Args: { p_body: string; p_conversation: string }
+        Returns: string
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      strip_overlap: {
+        Args: { a: string; b: string; p_evergreen: boolean }
+        Returns: number
+      }
+      unblock_user: { Args: { p_target: string }; Returns: undefined }
+      unfollow_user: { Args: { p_target: string }; Returns: undefined }
+      yt_search_quota_get: { Args: never; Returns: number }
+      yt_search_quota_increment: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never
@@ -1387,9 +1880,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },

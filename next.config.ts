@@ -3,12 +3,31 @@ import type { NextConfig } from "next";
 const isProd = process.env.NODE_ENV === "production";
 
 /**
- * Güvenlik header'ları. NOT: Content-Security-Policy burada DEĞİL — per-request
- * nonce gerektirdiği için middleware'de (src/lib/supabase/middleware.ts) dinamik
- * set edilir. Buradaki header'lar middleware matcher'ının kapsamadığı statik
- * varlıklarda da geçerli olsun diye next.config'te kalır.
+ * Content-Security-Policy.
+ * Supabase'e (REST/Realtime/Storage) bağlantıya izin verir. Next/dev için
+ * 'unsafe-eval' yalnızca development'ta; production'da kaldırılır.
+ * styled-components + Tailwind inline stil ürettiği için style-src 'unsafe-inline'.
+ *
+ * NOT (Fable 5 #2): script-src 'unsafe-inline' bilinçli. Nonce-tabanlı CSP denendi
+ * (2026-07-08) ama Next.js 16'nın kendi hydration inline-script'lerine nonce
+ * uygulanamadı → tüm client component'ler (Motion/hero animasyonları) donuyordu.
+ * Nonce'lu CSP ayrı bir kapsamlı iş olarak ertelendi (bkz. güvenlik bulguları md).
  */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

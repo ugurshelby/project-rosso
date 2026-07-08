@@ -513,9 +513,10 @@ recap/taste modülüyle doğrudan örtüşüyor.
 
 - **RLS** tüm kullanıcı tablolarında; `auth.uid()` wrap'li politikalar. `api_cooldowns`/
   `pipeline_runs`/`yt_search_quota` bilinçli policy'siz (service_role-only default-deny).
-- **CSP nonce-tabanlı:** `script-src` per-request nonce (middleware'de üretilir, `x-nonce`
-  ile Next'e verilir); `'unsafe-inline'` script'te YOK (XSS savunması). `style-src
-  'unsafe-inline'` styled-components için kalır. HSTS/X-Frame/nosniff next.config'te.
+- **CSP:** `script-src 'self' 'unsafe-inline'` (next.config'te). Nonce-tabanlı CSP
+  denendi (2026-07-08) ama Next.js 16 hydration inline-script'lerine nonce uygulanamadı
+  → tüm client component'ler donuyordu (hero boş kaldı); geri alındı, ayrı kapsamlı
+  iş olarak ertelendi. HSTS/X-Frame/nosniff de next.config'te.
 - **Zip-bomb guard:** worker export parse öncesi açılmış-boyut (2GB) + oran (100x)
   sınırı (`zip_detect.guard_zip_bomb`) — kimlik-doğrulamalı DoS önlenir.
 - **Token cipher:** AES-256-GCM (TS↔Python uyumlu). Anahtar 64-char OLMAMALI (TS UTF-8

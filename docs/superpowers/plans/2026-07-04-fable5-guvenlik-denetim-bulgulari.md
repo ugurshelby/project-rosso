@@ -21,9 +21,12 @@ kod ile her biri yeniden doğrulandı.
   (sessiz 401 kök nedeni bitti). Yalnız anahtar YOKSA dev passthrough. worker 410/410.
 - **#3 Zip-bomb:** `zip_detect.guard_zip_bomb` (açılmış-boyut 2GB + oran 100x),
   `export_runner`'da parse öncesi reddet + temizle. 4 TDD test.
-- **#2 CSP nonce:** `script-src` per-request nonce (middleware); `'unsafe-inline'`
-  kaldırıldı. `style-src 'unsafe-inline'` kaldı. CSP next.config→middleware'e taşındı.
-  (Nonce'un styled-components ile canlı etkinliği deploy sonrası konsolda doğrulanmalı.)
+- **#2 CSP nonce → GERİ ALINDI (2026-07-08):** nonce-tabanlı CSP denendi ama Next.js 16
+  kendi hydration inline-script'lerine nonce uygulanamadı → CSP 16 script'i blokladı,
+  hydration hiç çalışmadı, tüm client component'ler (Motion/hero) `opacity:0`'da dondu
+  (landing hero boş kaldı — Chrome DevTools ile teşhis edildi). `script-src 'unsafe-inline'`
+  eski çalışan haline döndürüldü. Nonce'lu CSP AYRI kapsamlı iş olarak ertelendi (Next 16 +
+  styled-components + Motion üçlüsü için nonce entegrasyonu araştırılmalı). HÂLÂ AÇIK bulgu.
 - **#4 (kısmi):** YT history `errors` sayacı + `partial`/`error` ayrımı (yanlış-success
   giderildi). #4.2 recap ms_played=0 dışlaması → Efendim: ŞİMDİLİK DOKUNMA.
 - **#7 RLS niyeti:** migration 0041 (tablo yorumları, davranış değişmedi).

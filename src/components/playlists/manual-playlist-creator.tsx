@@ -99,8 +99,15 @@ export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatfor
       })
       const data = await res.json().catch(() => null)
       if (res.ok && data?.result) {
-        const okCount = data.result.outcomes.filter((o: { status: string }) => o.status !== 'failed').length
-        setResult({ ok: true, msg: `'${data.result.name}' oluşturuldu — ${okCount} platform` })
+        const outcomes: Array<{ status: string; error?: string }> = data.result.outcomes
+        const okCount = outcomes.filter((o) => o.status !== 'failed').length
+        if (okCount === 0) {
+          // Hiçbir platforma yazılamadı → başarı değil. İlk hata sebebini göster.
+          const firstErr = outcomes.find((o) => o.error)?.error
+          setResult({ ok: false, msg: `Playlist hiçbir platformda oluşturulamadı${firstErr ? ` (${firstErr})` : ''}` })
+        } else {
+          setResult({ ok: true, msg: `'${data.result.name}' oluşturuldu — ${okCount} platform` })
+        }
       } else {
         setResult({ ok: false, msg: data?.error ?? 'Playlist oluşturulamadı' })
       }

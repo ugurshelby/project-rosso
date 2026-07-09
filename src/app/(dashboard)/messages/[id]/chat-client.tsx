@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { ChatMessage, ConversationDetail } from '@/lib/social/messages'
 import { sendMessage, endConversation, markRead } from '@/lib/social/message-actions'
-import { blockUser, reportTarget, REPORT_CATEGORIES } from '@/lib/social/moderation-actions'
+import { blockUser, reportTarget } from '@/lib/social/moderation-actions'
+import { REPORT_CATEGORIES } from '@/lib/social/moderation-constants'
 import styles from './chat.module.css'
 
 interface ChatClientProps {

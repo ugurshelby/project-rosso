@@ -5,12 +5,8 @@ import { Shield, Flag, Check } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
-import {
-  blockUser,
-  reportTarget,
-  REPORT_CATEGORIES,
-  type ReportTargetType,
-} from '@/lib/social/moderation-actions'
+import { blockUser, reportTarget } from '@/lib/social/moderation-actions'
+import { REPORT_CATEGORIES, type ReportTargetType } from '@/lib/social/moderation-constants'
 import styles from './report-block-menu.module.css'
 
 interface ReportBlockMenuProps {

@@ -99,7 +99,9 @@
 | **Marketing** | `/`, `/pricing`, `/blog`, `/privacy` | Landing, fiyatlandırma, blog |
 | **Auth** | `/login`, `/register`, `/forgot-password`, `/update-password` | Supabase Auth |
 | **Dashboard** | `/dashboard`, `/recap`, `/taste`, `/profile`, `/playlists`, `/migrate`, `/settings/*` | Giriş sonrası ürün |
-| **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN) |
+| **Social** | `/discover`, `/messages`, `/messages/[id]`, `/u/[username]`, `/settings/privacy` | Sosyal platform (eşleşme, mesaj, profil) — dashboard shell içinde |
+| **Onboarding** | `/onboarding` | Sosyal profil kurulumu — **(dashboard) grubu DIŞINDA** (kendi minimal layout'u; redirect döngüsü önlemi) |
+| **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN). Kullanıcı detayı social profil + taste kriterleri + yönetim (keşfe aç/gizle, sil) gösterir |
 
 ### API yüzeyi
 
@@ -115,7 +117,8 @@
 | Profil | `/api/profile/[userId]` |
 | Ayarlar | `/api/settings/preferences`, `/api/account/delete` |
 | Otomasyon | `/api/automations/playlist-rule` |
-| **Admin** | `/api/admin/verify` (POST), `/api/admin/jobs/[id]/retry` (POST), `/api/admin/cooldowns/[provider]` (DELETE) |
+| **Admin** | `/api/admin/verify` (POST), `/api/admin/jobs/[id]/retry` (POST), `/api/admin/cooldowns/[provider]` (DELETE), `/api/admin/users/[id]` (PATCH keşfedilebilirlik / DELETE kullanıcı) |
+| **Social** | Aksiyonlar Server Action + Postgres RPC üzerinden (REST endpoint yok): `src/lib/social/*-actions.ts` → `send_message`, `follow_user`, `send_comment`, `block_user`, `report_target`, `mark_message_read` vb. Okuma: `src/lib/social/{profile,discover,messages,privacy}.ts` (server-only) |
 
 ---
 
@@ -138,6 +141,15 @@
 - **Playlist yönetimi** — liste, detay, sync toggle, sync kuralları.
 - **Otomasyonlar** — aylık auto-playlist kuralları (`/settings/automations`).
 - **Spotify export** ayarları — dönem seçimi, geçmiş, silme.
+
+### Social Media (FAZ SOCIAL — 2026-07-08/09 canlıda)
+
+- **Kayıt/onboarding** (`/onboarding`) — 6 adımlı sihirbaz: kullanıcı adı, kimlik, cinsiyet tercihi (gizli), 18+ doğum tarihi, fotoğraf (1-3, EXIF strip), granular rıza.
+- **Eşleşme (`/discover`)** — günlük 5 slot + öneri; müzik zevkine dayalı skor + "% uyum" + ortak nadir sanatçılar; kartlar profile linkli.
+- **Zengin profil (`/u/[username]`)** — tam sayfa: kaydırılabilir foto galerisi + kimlik + top sanatçı/şarkı + dinleme + tür haritası. Takip/Tanış/Mesaj/Engelle-Bildir yalnız başkasında; Paylaş her zaman.
+- **Mesajlaşma (`/messages`, `/messages/[id]`)** — Instagram DM tarzı: sohbet listesi + tanışma istekleri (comment) + realtime chat (sticky composer, 3-nokta menü: engelle/şikayet/bitir).
+- **Gizlilik (`/settings/privacy`)** — keşfedilebilirlik toggle, engellenenler, granular rıza yönetimi.
+- Ayrıntılı teknik: §4 "Social Media modülü". Ürün kararları: `docs/vision/rosso-social-media.md`.
 
 ### UX & kişiselleştirme
 
@@ -310,6 +322,42 @@ desenli okuma) → `two-strips.tsx` (Şu An / Değişmeyenler, mobil alt alta) +
 → L2 Streaming History ZIP (kademeli açılan profil, olgunluk %90) → L3 Account+Technical
 ZIP (seviye atlama, L2 fallback'li). `has_l2`/`has_l3`/`genre_coverage_pct` bunu izler.
 
+### Social Media modülü (FAZ SOCIAL — migration 0042-0052, canlıda)
+
+P6 taste verisinin (`user_track_weights` / `user_genre_vectors` / `user_taste_profile`)
+ÜZERİNE oturur. Tam ürün kararları: `docs/vision/rosso-social-media.md`.
+
+**Tablolar (12):** `social_profiles` (username CITEXT unique, gender, `gender_pref TEXT[]`
+gizli, birth_date 18+ CHECK, is_discoverable, onboarded_at), `profile_photos` (1-3,
+is_main), `user_consents` (granular rıza), `follows`, `blocks`, `reports`,
+`match_requests`, `match_daily_slots` (günlük 5), `match_passes`, `conversations`
+(user_a<user_b unique), `messages`, `comments` (görünürlük asimetrisi + 2-ret sayacı).
+
+**Güvenlik mimarisi:**
+- RLS her tabloda (`auth.uid()` wrap). Mesaj/conversation katılımcı-bazlı.
+- `are_blocked(a,b)` SECURITY DEFINER helper — her yüzeyde block filtresi.
+- `social_profiles_public` VIEW: **`security_invoker=false`** (KRİTİK — invoker olursa
+  base RLS "yalnız-sahibi" yüzünden kimse başkasını göremez). `gender_pref` + ham
+  `birth_date` kolon düzeyinde DIŞLANIR (yalnız hesaplı `age`) + `are_blocked` WHERE.
+- Mesaj/comment DOĞRUDAN UPDATE yasak (0046) → `mark_message_read` RPC (yalnız alıcı).
+- Fotoğraf: private `profile-photos` bucket + storage RLS (path ilk segment = sahip) +
+  server-side EXIF/GPS strip (`src/lib/social/image-strip.ts`, bağımlılıksız) + signed URL.
+- Cinsiyet tercihi asla client'a gitmez (yalnız server-side eşleşme filtresi).
+
+**Eşleşme motoru (RPC):** `build_match_batch(user, date)` (service_role/self guard) →
+aday havuzu (discoverable + çift-taraflı cinsiyet + block + anti-tekrar filtresi) →
+`pair_match_score` = 0.85·(0.40 şarkı-overlap + 0.30 sanatçı + 0.30 tür-kosinüs) +
+0.15·davranış → top-5 `match_daily_slots`. `now_overlap`/`evergreen_overlap` iki şerit
+ayrı. "% uyum" = percentile (havuz ≥100) ya da cold-start sigmoid (`_affinity_pct`).
+NULL koruması (0051): taste_profile'sız aday batch'i çökertmez (nötr 0.5).
+
+**Okuma RPC:** `get_match_slots`, `get_suggestions`, `get_follow_state`.
+**Aksiyon RPC:** send/respond_match_request, pass_candidate, follow/unfollow_user,
+open_or_get_conversation, end_conversation, send_message, send/respond_comment,
+block/unblock_user, report_target, check_username_available.
+
+**Realtime:** yalnız `messages` INSERT (Supabase Realtime publication, 0050).
+
 ### Track matching önceliği
 
 1. `spotify_id` eşleşmesi (INSERT → `tracks` tablosu export sırasında doldurulur)
@@ -474,6 +522,20 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `user_genre_vectors` | Taste: tür vektörü (jsonb, L2-normalize), `dominant_genre`, `contributing_tracks` |
 | `user_taste_profile` | Taste: davranışsal skalerler + entropi + `mainstream_ness`/source + `identity_words[]`/`identity_blurb` + `has_l2`/`has_l3`/`genre_coverage_pct`/`is_mature` |
 | `user_top_strips` | Taste: iki şerit (`strip='now'`/`'evergreen'`), `rank`, `merge_key`, `is_hidden` |
+| `social_profiles` | Sosyal: `username` (CITEXT unique), `display_name`, `bio`≤300, `birth_date` (18+ CHECK), `gender`, `gender_pref TEXT[]` (**client'a gitmez**), `is_discoverable`, `onboarded_at` |
+| `profile_photos` | Sosyal: 1-3 foto, `storage_path` (private bucket), `is_main`, `position` |
+| `user_consents` | Sosyal: granular rıza (`consent_type`, `granted`, `granted_at`) |
+| `follows` / `blocks` | Sosyal graf (takip / engel; block follows'u iki yönlü siler) |
+| `reports` | Sosyal: şikayet kuyruğu (`target_type`, `category`; service_role-only okuma) |
+| `match_requests` | Sosyal: eşleşme isteği (`status` pending/accepted/rejected, unique çift) |
+| `match_daily_slots` | Sosyal: günlük 5 eşleşme kovası (`raw_score`, `now/evergreen_overlap`, `shared_rare`, `state`) |
+| `match_passes` | Sosyal: geçilen adaylar (anti-tekrar) |
+| `conversations` | Sosyal: sohbet (`user_a<user_b` unique, `opened_via`, `status`) |
+| `messages` | Sosyal: mesaj (`body`≤2000, `read_at`; Realtime publication) |
+| `comments` | Sosyal: tanışma/intro (görünürlük asimetrisi, 2-ret sayacı) |
+
+**Sosyal view/bucket:** `social_profiles_public` (VIEW, `security_invoker=false`, gizli
+kolonlar hariç + block filtreli) · `profile-photos` (private storage bucket, EXIF strip).
 
 **Export filtreleri (worker):**
 - `ms_played < 5000` → discard

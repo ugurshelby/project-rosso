@@ -27,9 +27,9 @@ Python worker için `worker/README.md`'ye bakın.
 ```
 project-rosso/
 ├── src/                      Next.js uygulaması (App Router)
-│   ├── app/                  Route'lar — (admin), (admin-auth), (auth), (dashboard), (marketing), api/
-│   ├── components/           UI bileşenleri (dashboard, export, playlists, profile, recap, settings, taste, ui, ...)
-│   ├── lib/                  İş mantığı — admin, analytics, auth, crypto, export, journey, migration, security, supabase, ...
+│   ├── app/                  Route'lar — (admin), (admin-auth), (auth), (dashboard), (marketing), onboarding/, api/
+│   ├── components/           UI bileşenleri (dashboard, export, playlists, profile, recap, settings, social, taste, ui, ...)
+│   ├── lib/                  İş mantığı — admin, analytics, auth, crypto, export, journey, migration, security, social, supabase, ...
 │   ├── test/                 Vitest birim testleri
 │   └── types/                TS tipleri (database.ts → Supabase codegen)
 │
@@ -69,7 +69,7 @@ project-rosso/
 ├── ytmusicapi-repository/     ytmusicapi kütüphanesi referans kopyası
 ├── e2e/                       Playwright uçtan uca testler
 ├── public/                    Statik varlıklar
-├── scripts/                   Yardımcı script'ler (deezer-test, validate_narratives)
+├── scripts/                   Yardımcı script'ler (deezer-test, validate_narratives, seed-test-profiles, test-auto-match)
 ├── test-results/              Test/Lighthouse çıktıları (git-ignore'lu, üretilen)
 │
 ├── .claude/                   Claude Code ayarları — CLAUDE.md (çalışma anayasası), skills/

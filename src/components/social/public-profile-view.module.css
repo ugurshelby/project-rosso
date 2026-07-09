@@ -9,8 +9,23 @@
   min-width: 0;
 }
 
+/* ── B · Sosyal Sütun düzeni (desktop): sol sabit kimlik sütunu + sağ içerik.
+   Mobilde tek sütun dikey akış (aşağı iner). ── */
+@media (min-width: 900px) {
+  .page {
+    max-width: 1060px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+  /* Sol sütun (hero) kaydırınca sabit kalır */
+  .hero { position: sticky; top: var(--space-4); }
+}
+
 /* ── Hero ── */
 .hero {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -18,13 +33,17 @@
   text-align: center;
 }
 
-@media (min-width: 720px) {
+/* Tablet (720-900): hero yatay; desktop (≥900): B dikey sol sütun */
+@media (min-width: 720px) and (max-width: 899px) {
   .hero {
     flex-direction: row;
     align-items: flex-start;
     text-align: left;
     gap: var(--space-8);
   }
+}
+@media (min-width: 900px) {
+  .hero { text-align: center; }
 }
 
 .heroBody {
@@ -37,9 +56,33 @@
   width: 100%;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 720px) and (max-width: 899px) {
   .heroBody { align-items: flex-start; }
 }
+@media (min-width: 900px) {
+  .heroBody { align-items: center; text-align: center; }
+  .heroBody .metaRow { justify-content: center; }
+}
+
+/* Ayarlar (⚙) ikonu — kendi profilinde hero sağ üst köşe */
+.settingsBtn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.settingsBtn:hover { background: var(--color-hover); color: var(--color-text-primary); }
+.settingsBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* ── Foto galerisi ── */
 .gallery {
@@ -228,8 +271,14 @@
   margin-top: var(--space-8);
   min-width: 0;
 }
-@media (min-width: 720px) {
+/* Tablet: 2 sütun kart ızgarası */
+@media (min-width: 720px) and (max-width: 899px) {
   .grid { grid-template-columns: 1fr 1fr; }
+}
+/* B düzeni (≥900): sağ içerik sütunu — hero soldayken kartlar tek geniş kolon
+   (sağ alan dar), yan yana grid değil; margin-top yok (hero ile hizalı başlar) */
+@media (min-width: 900px) {
+  .grid { grid-template-columns: 1fr 1fr; margin-top: 0; }
 }
 
 .card {
@@ -240,6 +289,9 @@
   min-width: 0;
 }
 .cardTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;

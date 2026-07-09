@@ -518,6 +518,7 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `playlist_track_events` | AddedToPlaylist / AddToPlaylist |
 | `car_sessions` | CarDetectionEvent connect/disconnect çifti |
 | `user_export_signals` | Wrapped2025, SoundCapsule, Inferences, DaylistGenerated, HomeSectionResponse |
+| `recaps` | Recap: dönemsel özet (`period_type` month/year, `period_label`, `status` live/frozen, `payload` JSONB v1). `build_recap` RPC üretir (play_events+tracks agregasyonu, Postgres'te); `get_latest_monthly/yearly_recap`/`list_recaps` okur. Migration 0053, FAZ RECAP-R1 |
 | `user_track_weights` | Taste: şarkı ağırlığı (`merge_key` ile mükerrer birleştirilmiş), `decayed_weight`/`raw_weight`/`is_evergreen`/`final_weight`, `representative_track_id` |
 | `user_genre_vectors` | Taste: tür vektörü (jsonb, L2-normalize), `dominant_genre`, `contributing_tracks` |
 | `user_taste_profile` | Taste: davranışsal skalerler + entropi + `mainstream_ness`/source + `identity_words[]`/`identity_blurb` + `has_l2`/`has_l3`/`genre_coverage_pct`/`is_mature` |

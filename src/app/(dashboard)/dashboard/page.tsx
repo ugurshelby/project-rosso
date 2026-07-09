@@ -14,6 +14,7 @@ import {
   type Period,
 } from '@/lib/analytics/engine'
 import { PeriodSelector } from '@/components/recap/period-selector'
+import { getLatestMonthlyRecap, getLatestYearlyRecap } from '@/lib/recap/read'
 import { ListeningsContent } from './listenings-content'
 import dynamic from 'next/dynamic'
 import styles from './dashboard.module.css'
@@ -66,7 +67,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const displayName = user.user_metadata?.display_name as string | undefined
   const name = displayName ?? namePart
 
-  const [dashStats, recentPlays, summary, topTracks, topArtists, hourlyPattern, platformBreakdown] =
+  const [
+    dashStats, recentPlays, summary, topTracks, topArtists, hourlyPattern, platformBreakdown,
+    lastMonthlyRecap, lastYearlyRecap,
+  ] =
     await Promise.all([
       getDashboardStats(user.id),
       getRecentActivity(user.id, 5),
@@ -75,6 +79,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       getTopArtists(user.id, period, 5),
       getHourlyPattern(user.id, 'alltime'),
       getPlatformBreakdown(user.id, 'alltime'),
+      getLatestMonthlyRecap(user.id),
+      getLatestYearlyRecap(user.id),
     ])
 
   const stats = [
@@ -201,18 +207,34 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <section className={styles.recapsSection}>
         <span className={styles.sectionLabel}>Recaplerın</span>
         <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
-          <Link href="/recap" className={styles.recapQuickCard}>
-            <span className={styles.recapQuickEyebrow}>Son Aylık</span>
-            <span className={styles.recapQuickTitle}>Mayıs 2026</span>
-            <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
-            <ArrowRight size={14} className={styles.recapQuickArrow} />
-          </Link>
-          <Link href="/recap" className={styles.recapQuickCard}>
-            <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
-            <span className={styles.recapQuickTitle}>2025</span>
-            <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
-            <ArrowRight size={14} className={styles.recapQuickArrow} />
-          </Link>
+          {lastMonthlyRecap ? (
+            <Link href={`/recap/${lastMonthlyRecap.period_label}`} className={styles.recapQuickCard}>
+              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
+              <span className={styles.recapQuickTitle}>{lastMonthlyRecap.period_label}</span>
+              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
+              <ArrowRight size={14} className={styles.recapQuickArrow} />
+            </Link>
+          ) : (
+            <div className={styles.recapQuickCard} aria-disabled="true">
+              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
+              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
+              <span className={styles.recapQuickSub}>Ay tamamlanınca görünecek</span>
+            </div>
+          )}
+          {lastYearlyRecap ? (
+            <Link href={`/recap/${lastYearlyRecap.period_label}`} className={styles.recapQuickCard}>
+              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
+              <span className={styles.recapQuickTitle}>{lastYearlyRecap.period_label}</span>
+              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
+              <ArrowRight size={14} className={styles.recapQuickArrow} />
+            </Link>
+          ) : (
+            <div className={styles.recapQuickCard} aria-disabled="true">
+              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
+              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
+              <span className={styles.recapQuickSub}>Export yüklenince hazırlanır</span>
+            </div>
+          )}
         </div>
       </section>
 

@@ -400,16 +400,30 @@ python scripts/validate_narratives.py
 - [x] `playlists.module.css`: migrateSection stilleri
 - [ ] Nav'dan "Taşı" link'i kaldırılacak, Playlists'e taşınacak (FAZ UI-D.1)
 
-### FAZ RECAP-DATA — Recap Veri Altyapısı (Sonraki Faz)
+### FAZ RECAP-DATA / RECAP-R1 — Recap Veri Altyapısı ✅ TAMAMLANDI (2026-07-09, migration 0053)
 
-**Önkoşul:** Önce enrichment pipeline'ının `tracks.album_image_url` doldurması gerekiyor.
+> **Envanter düzeltmesi (2026-07-09):** Bu bölümün önerdiği `user_identity_signals` +
+> yeni ZIP parser ESKİMİŞ. Gerçekte `user_export_signals` (migration 0005) +
+> `account_data_parser.py` ZATEN canlıda. R1 mevcut altyapıyı kullandı; yalnız gerçek
+> boşluk (`recaps` tablosu + RPC'ler + playlist_track_events yazımı) dolduruldu.
 
-**Yeni export tabloları (Spotify export zenginleştirmesi):**
-- [ ] Migration: `recaps` tablosu oluştur (schema yukarıda §9)
-- [ ] Migration: `user_identity_signals` tablosu — `user_id, signal_type, signal_value JSONB, source TEXT, created_at`
-  - signal_type örnekleri: `first_to_discover`, `unlike_combination`, `spotify_inferred_genres`, `daylist_mood_aggregate`, `search_metrics`, `wrapped_bootstrap`
-- [ ] Migration: `playlist_track_events` tablosu — `playlist_id, track_uri, added_at TIMESTAMPTZ, platform TEXT`
-- [ ] Migration: `user_library_gap` tablosu — `user_id, track_uri, track_name, artist_name, liked_at, gap_type TEXT` (liked_never_played / liked_rarely_played)
+**Yapılan (migration 0053_recap_data.sql):**
+- [x] Migration: `recaps` tablosu (schema §9) + RLS (auth.uid()=user_id SELECT, service_role yazma)
+- [x] RPC `build_recap` — play_events+tracks'ten payload v1 (toplam dk, top5 şarkı/sanatçı,
+  tür dağılımı, saatlik Europe/Istanbul) → upsert. SECURITY DEFINER + IDOR guard. Persona R2'ye.
+- [x] Okuma RPC'leri: `get_latest_monthly_recap`, `get_latest_yearly_recap`, `list_recaps`,
+  `get_user_export_signals` (mevcut user_export_signals okur)
+- [x] Worker: `account_data_parser` → `playlist_track_events` (Playlist1.json addedDate) + 5 pytest
+- [x] `database.ts` yeniden üretildi (recaps + RPC ekleri, drift yok)
+- [x] `lib/recap/read.ts` okuma katmanı + `recap/page.tsx` + dashboard "Your Recaps" → RPC bağlandı
+- [x] Canlı doğrulama: 2025 recap üretimi + IDOR guard testi geçti
+
+**KURULMADI (YAGNI kararı):**
+- ~~`user_identity_signals`~~ → mevcut `user_export_signals` kullanılıyor
+- ~~`user_library_gap`~~ → `liked_songs_events` + `play_events`'ten RPC ile türetilebilir (R2+)
+- ~~`playlist_track_events` migration~~ → tablo zaten var (0005); yalnız parser yazımı eklendi
+
+**Sıradaki (R2 RECAP-WORKER):** aylık cron ile `build_recap` tetikleme + persona motoru (§4).
 - [ ] Migration: RLS tüm yeni tablolarda — `auth.uid() = user_id`
 
 **Worker genişletmesi (ZIP import):**

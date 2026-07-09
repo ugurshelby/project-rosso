@@ -2,20 +2,21 @@ import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveToggle } from '@/components/recap/archive-toggle'
+import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
 import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
-// Canlı istatistikler dashboard'a taşındı.
+// Canlı istatistikler dashboard'a taşındı. Veri: build_recap RPC (migration 0053).
 
 export default async function RecapPage() {
-  await requireAuth('/recap')
+  const user = await requireAuth('/recap')
 
-  // TODO: recaps tablosu hazır olduğunda gerçek veri buraya bağlanacak.
-  // Şimdilik placeholder UI ile sayfa mimarisini kuralım.
-  const lastMonthlyRecap = null as null | { period_label: string; status: string }
-  const lastYearlyRecap = null as null | { period_label: string; status: string }
-  const archivedMonthly: Array<{ period_label: string }> = []
-  const archivedYearly: Array<{ period_label: string }> = []
+  const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] = await Promise.all([
+    getLatestMonthlyRecap(user.id),
+    getLatestYearlyRecap(user.id),
+    listRecaps(user.id, 'month'),
+    listRecaps(user.id, 'year'),
+  ])
 
   return (
     <div className={styles.recapArchivePage}>

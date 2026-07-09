@@ -2,9 +2,11 @@
 
 import { useState, useTransition, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
   Send, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, GraduationCap, Briefcase,
+  Settings, Sparkles, Flame,
 } from 'lucide-react'
 import type { PublicProfile, PublicProfileStripItem } from '@/lib/social/profile'
 import { CoverArt } from '@/components/media/cover-art'
@@ -16,6 +18,9 @@ import { ShareButton } from '@/components/social/share-button'
 import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
 import { ListeningIntensityCard } from '@/components/profile/ListeningIntensityCard'
 import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
+import { StreakGenreCard } from '@/components/profile/StreakGenreCard'
+import { DiscoveryScoreCard } from '@/components/profile/DiscoveryScoreCard'
+import { TopArtistCard } from '@/components/profile/TopArtistCard'
 import { interestLabel, promptQuestion, zodiacLabel } from '@/lib/social/profile-constants'
 import {
   followUser, unfollowUser, sendComment, openConversation,
@@ -34,6 +39,11 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
+        {profile.isSelf && (
+          <Link href="/settings" className={styles.settingsBtn} aria-label="Ayarlar">
+            <Settings size={18} strokeWidth={1.5} />
+          </Link>
+        )}
         <Gallery photos={profile.photoUrls} name={displayName} />
 
         <div className={styles.heroBody}>
@@ -194,6 +204,30 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               })}
             </div>
           </section>
+        )}
+
+        {/* ── Yalnız kendi profilinde: kişisel içgörü kartları (tam ayna değil) ── */}
+        {profile.isSelf && profile.rich && (
+          <>
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>
+              <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
+            </section>
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}><Sparkles size={15} strokeWidth={1.5} /> Öne Çıkanlar</h2>
+              <TopArtistCard
+                topArtist={profile.rich.favorites.topArtist}
+                topSong={profile.rich.favorites.topSong}
+              />
+            </section>
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}>Keşif Skoru</h2>
+              <DiscoveryScoreCard
+                score={profile.rich.discoveryScore}
+                genreCount={profile.rich.genreSpectrum.length}
+              />
+            </section>
+          </>
         )}
       </div>
     </div>

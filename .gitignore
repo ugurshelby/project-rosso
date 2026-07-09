@@ -59,3 +59,6 @@ __pycache__/
 
 # Test profili görselleri (telifli olabilir — repoya girmez)
 test-profiles/
+
+# Superpowers brainstorm/mockup çıktıları
+.superpowers/

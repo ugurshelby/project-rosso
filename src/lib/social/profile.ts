@@ -35,11 +35,17 @@ export interface PublicProfile {
   topTracks: PublicProfileStripItem[]
   /** Son 1 yıl toplam dinleme (dakika, ham ms_played toplamından) */
   listeningMinutes: number | null
-  // Sosyal (arka yüz)
+  /** Dominant tür (tür vektöründen) */
+  dominantGenre: string | null
+  /** Tür vektörü — sıralı ilk N [tür, ağırlık] (görsel için) */
+  topGenres: { genre: string; weight: number }[]
+  // Sosyal
   followerCount: number
   followingCount: number
   // Fotoğraf
   avatarUrl: string | null
+  /** Tüm profil fotoğrafları (galeri, sıra: main önce) — signed URL */
+  photoUrls: string[]
   // Viewer bağlamı
   /** Bu profil, oturumdaki kullanıcının kendisi mi? */
   isSelf: boolean
@@ -64,9 +70,12 @@ function emptyProfile(): PublicProfile {
     topArtists: [],
     topTracks: [],
     listeningMinutes: null,
+    dominantGenre: null,
+    topGenres: [],
     followerCount: 0,
     followingCount: 0,
     avatarUrl: null,
+    photoUrls: [],
     isSelf: false,
     isFollowing: false,
     isMutual: false,
@@ -112,6 +121,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       followsViewerRes,
       listeningRes,
       photoRes,
+      genreRes,
     ] = await Promise.all([
       supabase
         .from('user_taste_profile')
@@ -155,13 +165,18 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
         p_user_id: profileUserId,
         p_from: oneYearAgo,
       }),
+      // Tüm fotoğraflar (galeri) — main önce, sonra pozisyon.
       supabase
         .from('profile_photos')
-        .select('storage_path')
+        .select('storage_path, is_main, position')
         .eq('user_id', profileUserId)
-        .eq('is_main', true)
-        .order('position', { ascending: true })
-        .limit(1)
+        .order('is_main', { ascending: false })
+        .order('position', { ascending: true }),
+      // Tür vektörü (dominant tür + görsel için ilk türler).
+      supabase
+        .from('user_genre_vectors')
+        .select('vector, dominant_genre')
+        .eq('user_id', profileUserId)
         .maybeSingle(),
     ])
 
@@ -186,15 +201,28 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     const listeningMinutes =
       typeof totalMs === 'number' ? Math.round(totalMs / 60000) : null
 
-    // Ana foto → private bucket 'profile-photos' signed URL.
-    let avatarUrl: string | null = null
-    const storagePath = photoRes.data?.storage_path
-    if (storagePath) {
-      const { data: signed } = await supabase.storage
+    // Tüm fotoğraflar → signed URL galerisi (main önce). Toplu imzalama.
+    const photoPaths = (photoRes.data ?? []).map((p) => p.storage_path).filter(Boolean)
+    let photoUrls: string[] = []
+    if (photoPaths.length > 0) {
+      const { data: signedList } = await supabase.storage
         .from('profile-photos')
-        .createSignedUrl(storagePath, SIGNED_URL_TTL)
-      avatarUrl = signed?.signedUrl ?? null
+        .createSignedUrls(photoPaths, SIGNED_URL_TTL)
+      photoUrls = (signedList ?? [])
+        .map((s) => s.signedUrl)
+        .filter((u): u is string => Boolean(u))
     }
+    const avatarUrl = photoUrls[0] ?? null
+
+    // Tür vektörü → dominant + sıralı ilk 6 [tür, ağırlık].
+    const dominantGenre = genreRes.data?.dominant_genre ?? null
+    const rawVector = genreRes.data?.vector as Record<string, number> | null | undefined
+    const topGenres = rawVector
+      ? Object.entries(rawVector)
+          .map(([genre, weight]) => ({ genre, weight: Number(weight) }))
+          .sort((a, b) => b.weight - a.weight)
+          .slice(0, 6)
+      : []
 
     const isFollowing = !isSelf && viewerFollowsRes.data != null
     const profileFollowsViewer = !isSelf && followsViewerRes.data != null
@@ -212,9 +240,12 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       topArtists,
       topTracks,
       listeningMinutes,
+      dominantGenre,
+      topGenres,
       followerCount: followerRes.count ?? 0,
       followingCount: followingRes.count ?? 0,
       avatarUrl,
+      photoUrls,
       isSelf,
       isFollowing,
       isMutual,

@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { getPublicProfile } from '@/lib/social/profile'
-import { ProfileHeroCard } from '@/components/social/profile-hero-card'
-import styles from './profile.module.css'
+import { PublicProfileView } from '@/components/social/public-profile-view'
 
 interface PageProps {
   params: Promise<{ username: string }>
@@ -27,9 +26,5 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const profile = await getPublicProfile(username)
   if (!profile.available) notFound()
 
-  return (
-    <main className={styles.page}>
-      <ProfileHeroCard profile={profile} />
-    </main>
-  )
+  return <PublicProfileView profile={profile} />
 }

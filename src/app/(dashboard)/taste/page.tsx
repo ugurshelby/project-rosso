@@ -122,7 +122,7 @@ export default async function TastePage() {
     getGenreDistribution(user.id),
     getChronotype(user.id),
     getEraShift(user.id),
-    getLoyalArtists(user.id, 5),
+    getLoyalArtists(user.id),
     getTasteProfile(user.id),
     getTopStrips(user.id, 10),
   ])

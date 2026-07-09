@@ -1747,6 +1747,15 @@ export type Database = {
           signal_source: string
         }[]
       }
+      get_yearly_champion_artists: {
+        Args: { p_user_id: string }
+        Returns: {
+          artist_name: string
+          play_count: number
+          total_ms: number
+          year: number
+        }[]
+      }
       insert_tracks_batch: {
         Args: { p_tracks: Json }
         Returns: {

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useTransition, useCallback } from 'react'
 import { Sparkles, Heart, Music2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -322,7 +323,7 @@ function MatchCard({
 
   return (
     <article className={styles.matchCard}>
-      <div className={styles.matchTop}>
+      <Link href={`/u/${slot.username}`} className={styles.matchTop} aria-label={`${name} profilini gör`}>
         <Avatar url={slot.avatarUrl} label={monogram} large />
         <div className={styles.matchIdentity}>
           <h2 className={styles.name}>
@@ -332,7 +333,7 @@ function MatchCard({
           <p className={styles.handle}>@{slot.username}</p>
           {slot.bio && <p className={styles.bio}>{slot.bio}</p>}
         </div>
-      </div>
+      </Link>
 
       <AffinityBlock
         affinityPct={slot.affinityPct}
@@ -372,16 +373,18 @@ function SuggestionCard({
   return (
     <article className={styles.suggestCard}>
       <div className={styles.suggestTop}>
-        <Avatar url={candidate.avatarUrl} label={monogram} />
-        <div className={styles.suggestIdentity}>
-          <h2 className={styles.name}>
-            {name}
-            {candidate.age != null && (
-              <span className={styles.age}>{candidate.age}</span>
-            )}
-          </h2>
-          <p className={styles.handle}>@{candidate.username}</p>
-        </div>
+        <Link href={`/u/${candidate.username}`} className={styles.suggestPeer} aria-label={`${name} profilini gör`}>
+          <Avatar url={candidate.avatarUrl} label={monogram} />
+          <div className={styles.suggestIdentity}>
+            <h2 className={styles.name}>
+              {name}
+              {candidate.age != null && (
+                <span className={styles.age}>{candidate.age}</span>
+              )}
+            </h2>
+            <p className={styles.handle}>@{candidate.username}</p>
+          </div>
+        </Link>
         <span className={styles.suggestAffinity}>
           <span className={styles.suggestAffinityValue}>
             {candidate.affinityPct}

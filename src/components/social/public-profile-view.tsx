@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import { ReportBlockMenu } from '@/components/social/report-block-menu'
+import { ShareButton } from '@/components/social/share-button'
 import {
   followUser, unfollowUser, sendComment, openConversation,
 } from '@/lib/social/profile-actions'
@@ -51,8 +52,14 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             <span className={styles.count}><strong>{profile.followingCount.toLocaleString('tr-TR')}</strong> Takip</span>
           </div>
 
-          {/* Aksiyonlar — yalnız başkasının profilinde */}
-          {!profile.isSelf && <ProfileActions profile={profile} displayName={displayName} />}
+          {/* Aksiyonlar — takip/mesaj yalnız başkasının profilinde; paylaş her zaman */}
+          {profile.isSelf ? (
+            <div className={styles.actions}>
+              <ShareButton username={profile.username} displayName={displayName} />
+            </div>
+          ) : (
+            <ProfileActions profile={profile} displayName={displayName} />
+          )}
         </div>
       </div>
 
@@ -253,6 +260,7 @@ function ProfileActions({ profile, displayName }: { profile: PublicProfile; disp
           {messageIsUnlocked ? <><MessageCircle size={16} strokeWidth={1.5} />Mesaj</>
                              : <><MessageSquare size={16} strokeWidth={1.5} />Tanış</>}
         </button>
+        <ShareButton username={profile.username} displayName={displayName} variant="ghost" />
         <ReportBlockMenu
           targetUserId={profile.userId}
           targetType="profile"

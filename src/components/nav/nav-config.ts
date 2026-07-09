@@ -27,12 +27,12 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/settings', label: 'Ayarlar', icon: Settings },
 ]
 
-// Mobile bottom nav sırası: Keşif → Mesajlar → Ana Sayfa (ortada) → Recap → Profil
-// (Taste/Playlist'ler mobilde Ana Sayfa ve Profil üzerinden erişilir; 5 simetrik ikon.)
+// Mobile bottom nav sırası (Efendim kararı): Recap → Keşif → Ana Sayfa (ortada)
+// → Mesajlar → Profil. 5 simetrik ikon; Taste/Playlist'ler Ana Sayfa+Profil üzerinden.
 export const MOBILE_NAV_ITEMS: NavItem[] = [
-  { href: '/discover', label: 'Keşif', icon: Compass },
-  { href: '/messages', label: 'Mesajlar', icon: MessageCircle },
-  { href: '/dashboard', label: 'Ana Sayfa', icon: Home },
   { href: '/recap', label: 'Recap', icon: BarChart2 },
+  { href: '/discover', label: 'Keşif', icon: Compass },
+  { href: '/dashboard', label: 'Ana Sayfa', icon: Home },
+  { href: '/messages', label: 'Mesajlar', icon: MessageCircle },
   { href: '/profile', label: 'Profil', icon: User },
 ]

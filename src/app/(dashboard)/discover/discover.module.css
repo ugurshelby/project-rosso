@@ -139,7 +139,13 @@
   gap: var(--space-4);
   align-items: flex-start;
   min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-lg);
+  transition: opacity 150ms ease;
 }
+.matchTop:hover .name { color: var(--color-accent); }
+.matchTop:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 
 .matchIdentity {
   min-width: 0;
@@ -170,6 +176,19 @@
   align-items: center;
   min-width: 0;
 }
+
+.suggestPeer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+.suggestPeer:hover .name { color: var(--color-accent); }
+.suggestPeer:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 
 .suggestIdentity {
   min-width: 0;

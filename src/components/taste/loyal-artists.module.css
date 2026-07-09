@@ -29,7 +29,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 2.5rem 44px 1fr auto;
+  grid-template-columns: 3rem 44px 1fr auto;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-3);
@@ -97,7 +97,7 @@
 
 @media (max-width: 480px) {
   .row {
-    grid-template-columns: 2rem 40px 1fr auto;
+    grid-template-columns: 2.75rem 40px 1fr auto;
     gap: var(--space-3);
   }
 }

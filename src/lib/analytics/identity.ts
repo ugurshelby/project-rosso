@@ -20,12 +20,16 @@ export interface ChronotypeSummary {
   hourlyData: Array<{ hour: number; play_count: number }>
 }
 
+/**
+ * Yılın şampiyon sanatçısı — her yıl için o yılın EN ÇOK DİNLENEN sanatçısı.
+ * "Sadık Sanatçılar" bölümünü besler: en eski yıldan bugüne, yıl başına 1 satır.
+ * (Eski "distinct_years × log" sadakat mantığı yanlıştı; bkz. migration 0057.)
+ */
 export interface LoyalArtist {
+  year: number
   artist_name: string
   play_count: number
   total_ms: number
-  years_active: string
-  distinct_years: number
 }
 
 export interface EraShift {
@@ -48,12 +52,6 @@ interface PlayEventWithTrack {
 
 interface PlayEventForChrono {
   played_at: string
-}
-
-interface PlayEventForLoyal {
-  ms_played: number | null
-  played_at: string
-  tracks: { artists: string[] | null } | null
 }
 
 interface PlayEventForEra {
@@ -229,98 +227,33 @@ export async function getChronotype(userId: string): Promise<ChronotypeSummary> 
 // getLoyalArtists
 // ---------------------------------------------------------------------------
 
+/**
+ * Her yılın şampiyon sanatçısı — en eski yıldan bugüne, yıl başına o yılın
+ * en çok dinlenen (ms_played) sanatçısı. get_yearly_champion_artists RPC (0057).
+ * limit parametresi geriye-uyum için tutulur; her yıl bir satır döner (kırpma yok).
+ */
 export async function getLoyalArtists(
   userId: string,
-  limit = 5
+  limit?: number
 ): Promise<LoyalArtist[]> {
+  void limit
   try {
     const supabase = await createClient()
-
-    const PAGE_SIZE = 10000
-    let offset = 0
-    const allRows: PlayEventForLoyal[] = []
-
-    while (true) {
-      const { data, error } = await supabase
-        .from('play_events')
-        .select('ms_played, played_at, tracks(artists)')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .range(offset, offset + PAGE_SIZE - 1)
-
-      if (error || !data) break
-      allRows.push(...(data as unknown as PlayEventForLoyal[]))
-      if (data.length < PAGE_SIZE) break
-      offset += PAGE_SIZE
-    }
-
-    if (allRows.length === 0) return []
-
-    const rows = allRows
-
-    const artistMap = new Map<
-      string,
-      { play_count: number; total_ms: number; minYear: number; maxYear: number; years: Set<number> }
-    >()
-
-    for (const row of rows) {
-      const artistName = row.tracks?.artists?.[0] ?? '(Unknown)'
-      const year = localYear(row.played_at)
-      const ms = row.ms_played ?? 0
-
-      const existing = artistMap.get(artistName)
-      if (existing) {
-        existing.play_count += 1
-        existing.total_ms += ms
-        existing.years.add(year)
-        if (year < existing.minYear) existing.minYear = year
-        if (year > existing.maxYear) existing.maxYear = year
-      } else {
-        artistMap.set(artistName, {
-          play_count: 1,
-          total_ms: ms,
-          minYear: year,
-          maxYear: year,
-          years: new Set([year]),
-        })
-      }
-    }
-
-    // Sadakat = yıllara yayılma. "En çok dinlenen"den farkı: bir sanatçının
-    // kaç FARKLI yıl dinlendiği asıl sinyal; dinleme sayısı ikincil (log ile
-    // yumuşatılır ki tek yıl patlaması çok yıllı bağlılığı ezmesin).
-    // skor = distinct_years × log10(play_count + 1)
-    const loyalArtists: Array<LoyalArtist & { _score: number }> = []
-
-    for (const [artist_name, stats] of artistMap.entries()) {
-      const distinct_years = stats.years.size
-      // En az 2 farklı yıl dinlenmiş olmalı (tek yıllık = sadakat değil).
-      if (distinct_years < 2) continue
-
-      const years_active =
-        stats.minYear === stats.maxYear
-          ? String(stats.minYear)
-          : `${stats.minYear}–${stats.maxYear}`
-
-      const score = distinct_years * Math.log10(stats.play_count + 1)
-
-      loyalArtists.push({
-        artist_name,
-        play_count: stats.play_count,
-        total_ms: stats.total_ms,
-        years_active,
-        distinct_years,
-        _score: score,
-      })
-    }
-
-    return loyalArtists
-      .sort((a, b) => b._score - a._score)
-      .slice(0, limit)
-      .map(({ _score, ...rest }) => {
-        void _score
-        return rest
-      })
+    const { data, error } = await supabase.rpc('get_yearly_champion_artists', {
+      p_user_id: userId,
+    })
+    if (error || !data) return []
+    return (data as Array<{
+      year: number
+      artist_name: string
+      play_count: number
+      total_ms: number
+    }>).map((r) => ({
+      year: r.year,
+      artist_name: r.artist_name,
+      play_count: r.play_count,
+      total_ms: r.total_ms,
+    }))
   } catch {
     return []
   }

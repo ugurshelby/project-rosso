@@ -44,9 +44,15 @@ function makeMockQueryBuilder(
 
 const fromMock = vi.fn(() => makeMockQueryBuilder(mockSelectData, mockSelectError))
 
+// RPC mock (get_yearly_champion_artists vb.) — {data, error} döner.
+let mockRpcData: unknown = null
+let mockRpcError: { message: string } | null = null
+const rpcMock = vi.fn(async () => ({ data: mockRpcData, error: mockRpcError }))
+
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     from: fromMock,
+    rpc: rpcMock,
   })),
 }))
 
@@ -65,6 +71,8 @@ beforeEach(() => {
   mockSelectData = null
   mockSelectError = null
   mockSingleData = null
+  mockRpcData = null
+  mockRpcError = null
   fromMock.mockImplementation(() =>
     makeMockQueryBuilder(mockSelectData, mockSelectError)
   )
@@ -283,111 +291,47 @@ describe('getChronotype', () => {
 // getLoyalArtists
 // ---------------------------------------------------------------------------
 
-describe('getLoyalArtists', () => {
-  it('filters out artists with only 1 year of data', async () => {
-    mockSelectData = [
-      // Artist X: only 2023 → should be filtered out
-      makePlayEvent({ raw_artist_name: 'Artist X', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist X', played_at: '2023-06-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist X', played_at: '2023-12-01T00:00:00Z' }),
-      // Artist Y: 2022 and 2023 → loyal
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2023-01-01T00:00:00Z' }),
+describe('getLoyalArtists (yılın şampiyonu)', () => {
+  it('her yıl için o yılın kazananını döner (RPC pass-through)', async () => {
+    mockRpcData = [
+      { year: 2020, artist_name: 'Aspova', play_count: 697, total_ms: 106_000_000 },
+      { year: 2021, artist_name: 'Elyas & Taha', play_count: 1368, total_ms: 203_000_000 },
+      { year: 2022, artist_name: 'Mavi Gri', play_count: 1177, total_ms: 206_000_000 },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getLoyalArtists('user-1')
 
-    const names = result.map((a) => a.artist_name)
-    expect(names).not.toContain('Artist X')
-    expect(names).toContain('Artist Y')
+    expect(result).toHaveLength(3)
+    expect(result[0]).toEqual({
+      year: 2020, artist_name: 'Aspova', play_count: 697, total_ms: 106_000_000,
+    })
+    expect(rpcMock).toHaveBeenCalledWith('get_yearly_champion_artists', { p_user_id: 'user-1' })
   })
 
-  it('sets years_active as range when min !== max', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2021-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2023-01-01T00:00:00Z' }),
+  it('kronolojik sırayı RPC verdiği gibi korur (eski→yeni)', async () => {
+    mockRpcData = [
+      { year: 2019, artist_name: 'A', play_count: 10, total_ms: 1000 },
+      { year: 2020, artist_name: 'B', play_count: 20, total_ms: 2000 },
+      { year: 2021, artist_name: 'C', play_count: 30, total_ms: 3000 },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getLoyalArtists('user-1')
 
-    expect(result[0].years_active).toBe('2021–2023')
+    expect(result.map((r) => r.year)).toEqual([2019, 2020, 2021])
   })
 
-  it('sorts by play_count descending', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-06-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2023-01-01T00:00:00Z' }),
-    ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
-
-    const result = await getLoyalArtists('user-1')
-
-    expect(result[0].artist_name).toBe('Artist B')
-    expect(result[0].play_count).toBe(3)
-  })
-
-  it('ranks by loyalty (distinct years) over raw play_count', async () => {
-    // Loyal: az dinleme ama 3 farklı yıl. Popular: çok dinleme ama 2 yıl.
-    // Sadakat listesi "en çok dinlenen"den farklı olmalı → Loyal önce gelir.
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Loyal', played_at: '2021-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Loyal', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Loyal', played_at: '2023-01-01T00:00:00Z' }),
-      // Popular: 2 yıl, çok daha fazla dinleme
-      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2022-02-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2022-03-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Popular', played_at: '2023-01-01T00:00:00Z' }),
-    ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
-
-    const result = await getLoyalArtists('user-1')
-
-    // Loyal: 3 yıl × log10(4)=0.60 → 1.81; Popular: 2 yıl × log10(5)=0.70 → 1.40
-    expect(result[0].artist_name).toBe('Loyal')
-    expect(result[0].distinct_years).toBe(3)
-  })
-
-  it('returns empty array on DB error', async () => {
-    mockSelectError = { message: 'DB boom' }
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(null, mockSelectError)
-    )
+  it('DB hatasında boş dizi döner', async () => {
+    mockRpcError = { message: 'DB boom' }
 
     const result = await getLoyalArtists('user-1')
     expect(result).toEqual([])
   })
 
-  it('respects limit parameter', async () => {
-    // 4 loyal artists (each across 2 years)
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'A1', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A1', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A2', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A2', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A3', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A3', played_at: '2023-01-01T00:00:00Z' }),
-    ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+  it('veri yoksa boş dizi döner', async () => {
+    mockRpcData = null
 
-    const result = await getLoyalArtists('user-1', 2)
-    expect(result.length).toBeLessThanOrEqual(2)
+    const result = await getLoyalArtists('user-1')
+    expect(result).toEqual([])
   })
 })
 

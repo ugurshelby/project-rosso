@@ -56,3 +56,6 @@ __pycache__/
 /docs/platform-dev-docs/Spotify Extended Streaming History/
 
 .vercel
+
+# Test profili görselleri (telifli olabilir — repoya girmez)
+test-profiles/

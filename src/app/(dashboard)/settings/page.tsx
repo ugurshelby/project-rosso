@@ -126,6 +126,15 @@ export default async function SettingsPage() {
           </div>
         </div>
 
+        {/* ── Kişisel Bilgiler → link kart ── */}
+        <Link href="/settings/profile-info" className={styles.bentoCardLink}>
+          <p className={styles.bentoEyebrow}>Profil</p>
+          <h2 className={styles.bentoTitle}>Kişisel Bilgiler →</h2>
+          <p className={styles.bentoDesc}>
+            Konum, ilgi alanları, üniversite/meslek ve müzik soruların
+          </p>
+        </Link>
+
         {/* ── Otomasyonlar → link kart ── */}
         <Link href="/settings/automations" className={styles.bentoCardLink}>
           <p className={styles.bentoEyebrow}>Otomasyon</p>

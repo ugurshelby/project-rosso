@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { isUuid } from '@/lib/security/route-params'
 import { Card } from '@/components/ui/card'
 import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { TrackTable } from '@/components/playlists/track-table'
@@ -23,6 +24,7 @@ interface PageProps {
 
 export default async function PlaylistDetailPage({ params }: PageProps) {
   const { id } = await params
+  if (!isUuid(id)) notFound()  // P4: geçersiz id DB'ye gitmeden 404
   const user = await requireAuth()
   const supabase = await createClient()
 

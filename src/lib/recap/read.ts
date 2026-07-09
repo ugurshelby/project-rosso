@@ -25,6 +25,13 @@ export interface RecapGenre {
   weight: number
 }
 
+/** Deterministik persona (build_recap üretir; rosso-recap-module §4). */
+export interface RecapPersona {
+  fusion_title: string // "Uykusuz Indie Ayı" / "Eklektik Yılı" / "Sessiz Ayı"
+  identity_words: string[] // max 3, estetik kimlik (klinik metrik yok — İlke 1)
+  frame_sentence: string // "29367 dakika — yaklaşık 20 tam gün müzik."
+}
+
 /** build_recap payload v1 sözleşmesi (recaps.payload JSONB). */
 export interface RecapPayload {
   total_minutes: number
@@ -34,6 +41,7 @@ export interface RecapPayload {
   top_artists: RecapTopArtist[]
   genre_distribution: RecapGenre[]
   hourly: number[] // 24 eleman, Europe/Istanbul saat dilimi
+  persona?: RecapPersona // R2+ (eski R1 payload'larında olmayabilir)
 }
 
 export interface Recap {

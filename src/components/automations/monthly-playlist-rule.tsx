@@ -145,10 +145,8 @@ export function MonthlyPlaylistRule({ initialRule }: Props) {
           <span className={styles.fieldLabel}>İsim formatı</span>
           <div className={styles.previewRow}>
             <span className={styles.previewLabel}>Örnek</span>
-            <span className={styles.previewValue}>
-              Haziran 2026 — Top {rule.track_count}
-            </span>
-            <span className={styles.previewSoon}>Yakında özelleştirilebilir</span>
+            <span className={styles.previewValue}>Mayıs - 2026</span>
+            <span className={styles.previewSoon}>her ayın 1&apos;inde</span>
           </div>
         </div>
 

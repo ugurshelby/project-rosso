@@ -133,6 +133,40 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 - [ ] `src/types/database.ts` yeniden üret; `recap/page.tsx` + dashboard Your Recaps → RPC bağla
 - [ ] KURULMAYAN (YAGNI): `user_identity_signals` (=mevcut `user_export_signals`), `user_library_gap` (RPC ile türetilir)
 
+#### FAZ RECAP-R2 — Otomatik Üretim + Persona Motoru (🤖 AGENT — 2026-07-09, UYGULANIYOR)
+
+> Karar (2026-07-09): tetikleme = aylık cron + geriye dönük backfill; persona = `build_recap`
+> içine gömülü deterministik (LLM yok, spec §4). Taste profili (entropy/is_night_owl/peak_hour/
+> exploration_rate/mainstream_ness/identity_words) canlıda dolu → persona besleneBİLİR.
+
+- [x] Migration 0054: `build_recap`'e persona bloğu (`payload.persona`); genre→Türkçe etiket CASE (§10.5); İlke 1; eşikler canlı dağılıma kalibre (entropy Shannon!)
+- [x] Worker `recap_runner.py` → `run_recap_refresh`: live (bu ay+bu yıl) + frozen backfill (idempotent); 12 pytest
+- [x] Worker cron entry `app.cron.recap_refresh` + `run_log`
+- [x] `lib/recap/read.ts` persona alanı; doğrulama (type-check 0, build OK, worker 427 pass)
+- [x] Railway aylık cron `recap_refresh` deploy edildi (`0 3 1 * *`) — ilk üretim 1 Ağustos (2026-07-09)
+
+---
+
+### FAZ PLAYLIST — Otomatik + Manuel Top Playlist (🤖 AGENT — 2026-07-09, UYGULANIYOR)
+
+> **Envanter (2026-07-09):** Otomatik playlist sistemi HİÇ ÇALIŞMAMIŞ — 3 kopuk halka:
+> (1) `get_top_tracks_for_rule` RPC hiç yazılmamış (rules.py onu çağırıyor), (2) cron
+> tetikleyici yok (pgmq kaldırılınca koptu), (3) yıllık/isim/manuel eksik. Motor kodu
+> (rules.py, auto_playlist_generator.py Python yazıcıları) + UI + `auto_playlist_rules`
+> tablosu VAR. Next.js `migration/engine.ts` de platform playlist yazabiliyor (manuel için).
+>
+> Kararlar (2026-07-09): opt-in (`enabled`); aylık+yıllık hazır ayar; isim aylık
+> "Mayıs - 2026" / yıllık "2025" (Top-N isimde YOK); dil şimdilik TR; manuel = tarih
+> aralığı + şarkı sayısı + platform, çok dinlenenden aza. Recap'ten AYRI cron.
+
+- [x] Migration 0055: `get_top_tracks_for_rule` RPC (tracks JOIN, play_count DESC, IDOR guard) + `name_format` default '{month} - {year}'
+- [x] Worker: cron entry `app.cron.auto_playlist` → `run_auto_playlist_job`; `top_year` (Ocak'ta önceki yıl); isim "Mayıs - 2026"/"2025"
+- [x] Manuel: `lib/playlists/generate.ts` (aralık+sayı+platform, engine.ts yazıcıları export) + `POST /api/playlists/generate`
+- [x] UI: `/playlists` `ManualPlaylistCreator` (hazır aralık + serbest tarih + sayı + platform + canlı isim önizleme)
+- [x] Doğrulama: type-check 0, build OK, worker 428 pass, canlı RPC doğru sıralı
+- [ ] **Efendim:** Railway cron ekle (`python -m app.cron.auto_playlist`, `0 4 1 * *`)
+- [ ] **Efendim:** kendi hesabınla playlist sayfasından manuel oluşturmayı test et (gerçek OAuth yazma)
+
 ---
 
 ### FAZ G (devam) — Worker Sağlamlaştırma (✅ büyük ölçüde tamamlandı)

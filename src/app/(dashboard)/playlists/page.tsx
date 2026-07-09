@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
 import { PlaylistLibrary } from '@/components/playlists/playlist-library'
+import { ManualPlaylistCreator } from '@/components/playlists/manual-playlist-creator'
 import type { Platform } from '@/types/database'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -56,6 +57,11 @@ export default async function PlaylistsPage() {
             <span className={styles.statLabel}>Şarkı</span>
           </div>
         </div>
+      )}
+
+      {/* Manuel playlist oluşturma — platform bağlı kullanıcılar için */}
+      {hasConnections && (
+        <ManualPlaylistCreator connectedPlatforms={Array.from(connectedPlatforms) as Platform[]} />
       )}
 
       {list.length === 0 ? (

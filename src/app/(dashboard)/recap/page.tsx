@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
+import { ArchiveToggle } from '@/components/recap/archive-toggle'
 import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
@@ -75,44 +76,9 @@ export default async function RecapPage() {
           </section>
         </StaggerItem>
 
-        {/* ── Arşiv bento grid ── */}
+        {/* ── Arşiv bento grid (aylık/yıllık toggle — işlevsel) ── */}
         <StaggerItem>
-          <section aria-label="Recap arşivi">
-            <div className={styles.archiveToggleRow}>
-              <p className={styles.sectionEyebrow} style={{ margin: 0 }}>Arşiv</p>
-              <div className={styles.archiveToggle}>
-                <button type="button" className={`${styles.archiveTab} ${styles.archiveTabActive}`}>
-                  Aylık
-                </button>
-                <button type="button" className={styles.archiveTab}>
-                  Yıllık
-                </button>
-              </div>
-            </div>
-
-            {archivedMonthly.length === 0 && archivedYearly.length === 0 ? (
-              <div className={styles.archiveEmptyState}>
-                <p className={styles.archiveEmptyTitle}>Henüz tamamlanmış recap yok</p>
-                <p className={styles.archiveEmptyBody}>
-                  İlk aylık recap&apos;in Temmuz başında, yıllık recap&apos;lerin export yüklendikten sonra hazırlanacak.{' '}
-                  <Link href="/data" className={styles.archiveEmptyLink}>Spotify export yükle</Link>
-                </p>
-              </div>
-            ) : (
-              <div className={styles.archiveBento}>
-                {archivedMonthly.map((recap, i) => (
-                  <Link
-                    key={i}
-                    href={`/recap/${recap.period_label}`}
-                    className={styles.archiveBentoCard}
-                  >
-                    <span className={styles.archiveBentoLabel}>{recap.period_label}</span>
-                    <span className={styles.archiveBentoCTA}>Aç</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
+          <ArchiveToggle monthly={archivedMonthly} yearly={archivedYearly} />
         </StaggerItem>
 
         {/* ── Musical Journey — kilitli section ── */}

@@ -3,6 +3,8 @@
 .hero {
   display: flex;
   flex-direction: column;
+  align-items: center;          /* mobil: kapak + metin ortalı */
+  text-align: center;
   gap: var(--space-6);
   margin-bottom: var(--space-8);
 }
@@ -10,7 +12,8 @@
 @media (min-width: 640px) {
   .hero {
     flex-direction: row;
-    align-items: flex-end;
+    align-items: flex-end;      /* geniş: yan yana, tabana hizalı */
+    text-align: left;
     gap: var(--space-8);
   }
 }
@@ -18,6 +21,7 @@
 .heroCoverWrap {
   flex-shrink: 0;
   width: min(100%, 220px);
+  max-width: 220px;
   aspect-ratio: 1;
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -52,14 +56,34 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;          /* mobil: ortalı */
   gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+  .heroBody {
+    align-items: flex-start;    /* geniş: sola hizalı */
+  }
 }
 
 .heroMetaRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;      /* mobil: ortalı */
   gap: var(--space-3);
+}
+
+.heroActions,
+.heroMetaRow {
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .heroMetaRow,
+  .heroActions {
+    justify-content: flex-start;
+  }
 }
 
 .heroMetaText {

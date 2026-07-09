@@ -1,4 +1,3 @@
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -71,10 +70,10 @@ export default async function DashboardLayout({
   const user = await requireAuth()
 
   // ── Onboarding kapısı ────────────────────────────────────────────────────────
-  // Profilini henüz kurmamış kullanıcıyı /onboarding'e yönlendir. /onboarding'in
-  // kendisi muaf (yoksa döngü olur) — o sayfa zaten tamamlanmışsa /dashboard'a atar.
-  const pathname = (await headers()).get('x-pathname') ?? ''
-  if (!pathname.startsWith('/onboarding') && !(await hasOnboarded(user.id))) {
+  // Profilini henüz kurmamış kullanıcıyı /onboarding'e yönlendir. /onboarding
+  // (dashboard) route grubunun DIŞINDA olduğu için bu layout onu hiç sarmalamaz
+  // → header'a/pathname'e bağlı muafiyet GEREKMEZ, sonsuz redirect imkânsız.
+  if (!(await hasOnboarded(user.id))) {
     redirect('/onboarding')
   }
 

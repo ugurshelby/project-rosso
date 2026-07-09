@@ -1,6 +1,7 @@
 import { requireAuth } from '@/lib/auth'
 import { getProfileData } from '@/lib/profile/queries'
 import { getTopTracks, getTopArtists } from '@/lib/analytics/engine'
+import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { ProfileHeader } from '@/components/profile/ProfileHeader'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
@@ -21,10 +22,11 @@ export default async function ProfilePage() {
   const featuredPlaylistId =
     (user.user_metadata?.featured_playlist_id as string | undefined) ?? null
 
-  const [profile, topTracks, topArtists] = await Promise.all([
+  const [profile, topTracks, topArtists, mainPhotoUrl] = await Promise.all([
     getProfileData(user.id, featuredPlaylistId),
     getTopTracks(user.id, 'alltime', 5),
     getTopArtists(user.id, 'alltime', 5),
+    getMyMainPhotoUrl(user.id),
   ])
 
   const displayName =
@@ -32,7 +34,8 @@ export default async function ProfilePage() {
     user.email?.split('@')[0] ??
     'Dinleyici'
 
-  const avatarUrl = resolveAvatarUrl(user.user_metadata)
+  // Sosyal ana foto önceliklidir; yoksa auth metadata avatar'ına düş.
+  const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
 
   const handle = `@${user.email?.split('@')[0] ?? 'rosso'}`
   const memberSince = user.created_at

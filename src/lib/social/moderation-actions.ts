@@ -4,28 +4,20 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { CONSENT_TYPES, type ConsentType } from '@/lib/social/validation'
 import type { ActionResult } from '@/lib/social/onboarding'
+import {
+  REPORT_CATEGORIES, REPORT_TARGET_TYPES, type ReportTargetType,
+} from '@/lib/social/moderation-constants'
 
 // ---------------------------------------------------------------------------
 // FAZ SOCIAL S6 — Gizlilik & güvenlik aksiyonları (server actions).
 // Desen: onboarding.ts (ActionResult, requireAuth, supabase.rpc).
 // Karar üretmez; canlı RPC + RLS'i sarmalar.
+// NOT: Rapor sabitleri moderation-constants.ts'de ('use server' sabit export edemez;
+//   client component'ler oradan import eder). Bu dosya yalnız async action export eder.
 // ---------------------------------------------------------------------------
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-/** Rapor yüzeyleri — DB report_target p_type ile birebir. */
-export const REPORT_TARGET_TYPES = ['profile', 'comment', 'message'] as const
-export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
-
-/** Kullanıcıya gösterilen rapor kategorileri (değer + Türkçe etiket). */
-export const REPORT_CATEGORIES = [
-  { value: 'spam', label: 'Spam' },
-  { value: 'harassment', label: 'Taciz' },
-  { value: 'inappropriate', label: 'Uygunsuz içerik' },
-  { value: 'fake_profile', label: 'Sahte profil' },
-  { value: 'other', label: 'Diğer' },
-] as const
 
 const REPORT_CATEGORY_VALUES = REPORT_CATEGORIES.map((c) => c.value) as string[]
 const MAX_REPORT_DETAIL = 1000

@@ -125,12 +125,11 @@ export async function createTargetPlaylist(
     const tokens = await getUserTokens(userId, 'spotify')
     if (!tokens.access_token) throw new Error('Spotify not connected')
 
-    const supabase = await createClient()
-    const { data: user } = await supabase.auth.getUser()
-    if (!user.user) throw new Error('Not authenticated')
-
+    // KRİTİK (2026-07-09): önce Supabase UUID'si Spotify user ID sanılıp
+    // /users/{uuid}/playlists çağrılıyordu → 404 → playlist hiç oluşmuyordu.
+    // Spotify'da kendi kullanıcın için /me/playlists ID gerektirmez.
     const res = await fetch(
-      `https://api.spotify.com/v1/users/${user.user.id}/playlists`,
+      `https://api.spotify.com/v1/me/playlists`,
       {
         method: 'POST',
         headers: {
@@ -140,7 +139,10 @@ export async function createTargetPlaylist(
         body: JSON.stringify({ name, public: false }),
       },
     )
-    if (!res.ok) throw new Error(`Spotify create playlist error: ${res.status}`)
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '')
+      throw new Error(`Spotify create playlist error: ${res.status} ${detail.slice(0, 200)}`)
+    }
     const data = (await res.json()) as { id: string }
     return data.id
   }

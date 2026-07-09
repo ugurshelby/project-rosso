@@ -2,6 +2,7 @@
 from app.parser.account_data_parser import (
     classify_account_entry,
     parse_inferences,
+    parse_playlist_track_events,
     parse_your_library,
     parse_sound_capsule,
     parse_wrapped,
@@ -26,6 +27,7 @@ def test_classify_known_files():
     assert classify_account_entry("Inferences.json") == "inferences"
     assert classify_account_entry("Wrapped2025.json") == "wrapped"
     assert classify_account_entry("YourSoundCapsule.json") == "sound_capsule"
+    assert classify_account_entry("Playlist1.json") == "playlist_events"
 
 
 def test_classify_streaming_in_account_zip():
@@ -97,6 +99,61 @@ def test_parse_inferences_list_format():
     result = parse_inferences(data)
     assert result["all_count"] == 2
     assert result["music_count"] == 1
+
+
+# ─── parse_playlist_track_events ──────────────────────────────────────────────
+
+_PLAYLIST_SAMPLE = {
+    "playlists": [
+        {
+            "name": "Bariyere girmelik",
+            "items": [
+                {"track": {"trackUri": "spotify:track:16xC6ZAyPx2iJfiAoXCCzn"}, "addedDate": "2026-04-06"},
+                {"track": {"trackUri": "spotify:track:5UeIwcUIKTVPqBnuXnhmBD"}, "addedDate": "2026-04-06"},
+            ],
+        },
+        {
+            "name": "Boş Liste",
+            "items": [],
+        },
+    ]
+}
+
+
+def test_parse_playlist_events_basic():
+    rows = parse_playlist_track_events(_PLAYLIST_SAMPLE)
+    assert len(rows) == 2
+    assert rows[0]["track_uri"] == "spotify:track:16xC6ZAyPx2iJfiAoXCCzn"
+    assert rows[0]["playlist_uri"] == "Bariyere girmelik"
+    assert rows[0]["added_at"] == "2026-04-06"
+
+
+def test_parse_playlist_events_missing_added_date_skipped():
+    data = {"playlists": [{"name": "P", "items": [
+        {"track": {"trackUri": "spotify:track:abc"}},  # addedDate yok
+    ]}]}
+    assert parse_playlist_track_events(data) == []
+
+
+def test_parse_playlist_events_invalid_uri_skipped():
+    data = {"playlists": [{"name": "P", "items": [
+        {"track": {"trackUri": "spotify:episode:xyz"}, "addedDate": "2026-01-01"},
+        {"track": None, "addedDate": "2026-01-01"},
+    ]}]}
+    assert parse_playlist_track_events(data) == []
+
+
+def test_parse_playlist_events_no_name_fallback():
+    data = {"playlists": [{"items": [
+        {"track": {"trackUri": "spotify:track:abc"}, "addedDate": "2026-01-01"},
+    ]}]}
+    rows = parse_playlist_track_events(data)
+    assert rows[0]["playlist_uri"] == "unknown"
+
+
+def test_parse_playlist_events_non_dict():
+    assert parse_playlist_track_events([]) == []
+    assert parse_playlist_track_events(None) == []
 
 
 # ─── detect_zip_type ─────────────────────────────────────────────────────────

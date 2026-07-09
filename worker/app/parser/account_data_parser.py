@@ -5,7 +5,7 @@
   - Inferences.json       → user_export_signals ('inferences')
   - Wrapped2025.json      → user_export_signals ('wrapped_2025')
   - YourSoundCapsule.json → user_export_signals ('sound_capsule')
-  - Playlist1.json        → playlists + playlist_tracks (zaten işleniyor, created_at ekleme)
+  - Playlist1.json        → playlist_track_events (addedDate → recap küratörlük/gap sinyali)
   - PlaylistCreated.json  → playlists.source_created_at (yeni bilgi)
 
 Hard-discard (içerik parse edilmez):
@@ -36,6 +36,7 @@ ACCOUNT_DATA_WHITELIST = frozenset({
     "Inferences.json",
     "Wrapped2025.json",
     "YourSoundCapsule.json",
+    "Playlist1.json",
 })
 
 
@@ -118,6 +119,37 @@ def parse_sound_capsule(data: Any) -> dict[str, Any]:
     return data
 
 
+def parse_playlist_track_events(data: Any) -> list[dict[str, Any]]:
+    """Playlist1.json → playlist_track_events satırları.
+
+    Format: {"playlists": [{"name": ..., "items": [{"track": {"trackUri": ...},
+             "addedDate": "2026-04-06"}, ...]}, ...]}
+    Her (track_uri, playlist, addedDate) bir küratörlük event'i. Playlist URI
+    export'ta yok → playlist adı 'playlist_uri' olarak kullanılır (dedup için yeter).
+    addedDate yoksa veya track_uri geçersizse satır atlanır.
+    """
+    rows: list[dict[str, Any]] = []
+    if not isinstance(data, dict):
+        return rows
+
+    for pl in data.get("playlists", []) or []:
+        playlist_name = pl.get("name")
+        for item in pl.get("items", []) or []:
+            tr = item.get("track")
+            added = item.get("addedDate")
+            if not tr or not added:
+                continue
+            uri = tr.get("trackUri")
+            if not uri or not uri.startswith("spotify:track:"):
+                continue
+            rows.append({
+                "track_uri": uri,
+                "playlist_uri": playlist_name or "unknown",
+                "added_at": added,  # 'YYYY-MM-DD' — Postgres date→timestamptz cast eder
+            })
+    return rows
+
+
 def read_json_from_zip(zf: Any, name: str) -> Any:
     """ZIP içindeki JSON dosyasını oku ve parse et."""
     with zf.open(name) as fp:
@@ -138,6 +170,8 @@ def classify_account_entry(basename: str) -> str:
         return "wrapped"
     if basename == "YourSoundCapsule.json":
         return "sound_capsule"
+    if basename == "Playlist1.json":
+        return "playlist_events"
     if basename.startswith("StreamingHistory_music"):
         return "streaming"  # mevcut pipeline'a devredilir
     return "skip"
@@ -159,6 +193,7 @@ def process_account_data(
     counts: dict[str, int] = {
         "liked_songs_inserted": 0,
         "signals_upserted": 0,
+        "playlist_events_inserted": 0,
         "hard_discarded": 0,
         "skipped": 0,
         "errors": 0,
@@ -208,6 +243,10 @@ def process_account_data(
             signal_data = parse_sound_capsule(data)
             _upsert_signal(client, user_id, job_id, "sound_capsule", signal_data, import_at, counts)
 
+        elif entry_type == "playlist_events":
+            rows = parse_playlist_track_events(data)
+            _insert_playlist_track_events(client, user_id, job_id, rows, counts)
+
     return counts
 
 
@@ -244,6 +283,45 @@ def _insert_liked_songs_snapshot(
     except Exception:
         counts["errors"] += len(db_rows)
         logger.exception("liked_songs_events insert hatası (job=%s)", job_id)
+
+
+def _insert_playlist_track_events(
+    client: Any,
+    user_id: str,
+    job_id: str,
+    rows: list[dict[str, Any]],
+    counts: dict[str, int],
+) -> None:
+    """Playlist1.json addedDate event'lerini playlist_track_events'e yaz.
+
+    Dedup: unique index (user_id, track_uri, playlist_uri, added_at) → çakışma yok say.
+    """
+    if not rows:
+        return
+
+    db_rows = [
+        {
+            "user_id": user_id,
+            "track_uri": row["track_uri"],
+            "playlist_uri": row["playlist_uri"],
+            "added_at": row["added_at"],
+            "platform": "spotify",
+            "import_job_id": job_id,
+        }
+        for row in rows
+    ]
+
+    try:
+        client.table("playlist_track_events").upsert(
+            db_rows,
+            on_conflict="user_id,track_uri,playlist_uri,added_at",
+            ignore_duplicates=True,
+        ).execute()
+        counts["playlist_events_inserted"] += len(db_rows)
+        logger.info("playlist_track_events: %d kayıt eklendi (job=%s)", len(db_rows), job_id)
+    except Exception:
+        counts["errors"] += len(db_rows)
+        logger.exception("playlist_track_events insert hatası (job=%s)", job_id)
 
 
 def _upsert_signal(

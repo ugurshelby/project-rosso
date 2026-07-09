@@ -118,6 +118,21 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 
 **Önkoşul:** FAZ P6 (Taste modeli) + `tracks.genres` dolu.
 
+#### FAZ RECAP-R1 — Veri Altyapısı (🤖 AGENT — 2026-07-09, UYGULANIYOR)
+
+> Karar (2026-07-09): Modül 6 alt-faza bölündü (R1 veri → R2 worker/persona → R3 RPC-bağlama →
+> R4 story-deck → R5 export → R6 journey). R1 ilk. **Envanter bulgusu:** `user_export_signals`
+> tablosu + `account_data_parser.py` ZIP parser ZATEN canlıda (0005) — spec'in `user_identity_signals`
+> önerisi eskimiş; mevcut kullanılır. `liked_songs_events` (1.698) + `play_events` (124K) dolu.
+> Asıl eksik yalnız `recaps` tablosu. Hesaplama Postgres RPC'de (taste_runner deseni), worker tetikler.
+
+- [ ] Migration 0053: `recaps` tablosu (spec §9) + RLS (`auth.uid()=user_id` SELECT, service_role yazma)
+- [ ] RPC `build_recap(p_user_id, p_period_type, p_period_start, p_period_end, p_period_label)` — `play_events`+`tracks`'ten payload v1 (toplam dk, top5 şarkı/sanatçı, tür dağılımı, saatlik) → upsert. SECURITY DEFINER. Persona/anlatı R2'ye.
+- [ ] RPC `get_latest_monthly_recap` / `get_latest_yearly_recap` / `list_recaps` / `get_user_export_signals` (IDOR guard)
+- [ ] Worker: `account_data_parser`'a `AddedToPlaylist`/`Playlist1` → `playlist_track_events` (added_at) yazımı + pytest (şu an 0 kayıt)
+- [ ] `src/types/database.ts` yeniden üret; `recap/page.tsx` + dashboard Your Recaps → RPC bağla
+- [ ] KURULMAYAN (YAGNI): `user_identity_signals` (=mevcut `user_export_signals`), `user_library_gap` (RPC ile türetilir)
+
 ---
 
 ### FAZ G (devam) — Worker Sağlamlaştırma (✅ büyük ölçüde tamamlandı)

@@ -944,6 +944,45 @@ export type Database = {
         }
         Relationships: []
       }
+      recaps: {
+        Row: {
+          generated_at: string
+          id: string
+          payload: Json
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+          schema_version: number
+          status: string
+          user_id: string
+        }
+        Insert: {
+          generated_at?: string
+          id?: string
+          payload: Json
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+          schema_version?: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          generated_at?: string
+          id?: string
+          payload?: Json
+          period_end?: string
+          period_label?: string
+          period_start?: string
+          period_type?: string
+          schema_version?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reports: {
         Row: {
           category: string
@@ -1546,6 +1585,17 @@ export type Database = {
         Args: { p_date?: string; p_user_id: string }
         Returns: number
       }
+      build_recap: {
+        Args: {
+          p_period_end: string
+          p_period_label: string
+          p_period_start: string
+          p_period_type: string
+          p_status?: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       check_username_available: {
         Args: { p_username: string }
         Returns: boolean
@@ -1590,6 +1640,48 @@ export type Database = {
           mutual: boolean
         }[]
       }
+      get_latest_monthly_recap: {
+        Args: { p_user_id: string }
+        Returns: {
+          generated_at: string
+          id: string
+          payload: Json
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+          schema_version: number
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "recaps"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_latest_yearly_recap: {
+        Args: { p_user_id: string }
+        Returns: {
+          generated_at: string
+          id: string
+          payload: Json
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+          schema_version: number
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "recaps"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_match_slots: {
         Args: { p_user_id?: string }
         Returns: {
@@ -1628,11 +1720,31 @@ export type Database = {
           username: string
         }[]
       }
+      get_user_export_signals: {
+        Args: { p_user_id: string }
+        Returns: {
+          imported_at: string
+          signal_data: Json
+          signal_source: string
+        }[]
+      }
       insert_tracks_batch: {
         Args: { p_tracks: Json }
         Returns: {
           spotify_id: string
           track_id: string
+        }[]
+      }
+      list_recaps: {
+        Args: { p_period_type: string; p_user_id: string }
+        Returns: {
+          generated_at: string
+          id: string
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+          status: string
         }[]
       }
       mark_message_read: { Args: { p_message: string }; Returns: undefined }

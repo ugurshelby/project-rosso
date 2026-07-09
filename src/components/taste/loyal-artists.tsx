@@ -15,10 +15,36 @@ function formatMs(ms: number): string {
 }
 
 export function LoyalArtists({ artists }: LoyalArtistsProps) {
+  // Dikişsiz sonsuz döngü: iki kopya art arda, CSS -50% kayınca kesintisiz akar.
+  // (IdentityMarquee deseni.) ≥4 sanatçıda anlamlı; azsa şerit gösterilmez.
+  const marqueeArtists = artists.length >= 4 ? [...artists, ...artists] : []
+
   return (
     <section className={styles.section} aria-label="Sadık sanatçılar">
       <span className={styles.eyebrow}>Sadık Sanatçılar</span>
       <p className={styles.subtitle}>Yıllar geçse de yanında kalanlar.</p>
+
+      {/* Sonsuz kayan kapak şeridi (dekoratif — okuyucular listeyi kullanır) */}
+      {marqueeArtists.length > 0 && (
+        <div className={styles.marqueeWrap} aria-hidden="true">
+          <div className={styles.marqueeTrack}>
+            {marqueeArtists.map((a, i) => (
+              <span key={`${a.artist_name}-${i}`} className={styles.marqueeItem}>
+                <CoverArt
+                  kind="artist"
+                  id={a.artist_name}
+                  size={40}
+                  rounded
+                  alt=""
+                  fallback={<Mic2 size={16} strokeWidth={1.5} />}
+                />
+                <span className={styles.marqueeName}>{a.artist_name}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {artists.length > 0 ? (
         <ol className={styles.list}>
           {artists.map(({ artist_name, play_count, total_ms, years_active, distinct_years }, i) => (

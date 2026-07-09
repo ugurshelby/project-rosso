@@ -101,3 +101,45 @@
     gap: var(--space-3);
   }
 }
+
+/* ── Sonsuz kayan kapak şeridi (marquee) ── */
+.marqueeWrap {
+  overflow: hidden;
+  margin-bottom: var(--space-6);
+  mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: loyalMarquee 40s linear infinite;
+}
+
+.marqueeTrack:hover {
+  animation-play-state: paused;
+}
+
+@keyframes loyalMarquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.marqueeItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+}
+
+.marqueeName {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marqueeTrack { animation: none; }
+  /* Hareket kapalıysa şerit yine de ilk kopyayla anlamlı görünür */
+}

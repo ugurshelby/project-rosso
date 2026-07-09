@@ -1720,6 +1720,25 @@ export type Database = {
           username: string
         }[]
       }
+      get_top_tracks_for_rule: {
+        Args: {
+          p_from: string
+          p_hour_from?: number
+          p_hour_to?: number
+          p_limit?: number
+          p_min_plays?: number
+          p_skipped?: boolean
+          p_to: string
+          p_user_id: string
+        }
+        Returns: {
+          play_count: number
+          raw_artist_name: string
+          raw_track_name: string
+          total_ms: number
+          track_id: string
+        }[]
+      }
       get_user_export_signals: {
         Args: { p_user_id: string }
         Returns: {

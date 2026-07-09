@@ -98,7 +98,7 @@ export async function getUserTokens(
   }
 }
 
-async function createTargetPlaylist(
+export async function createTargetPlaylist(
   userId: string,
   target: MigrationPlatform,
   name: string,
@@ -148,7 +148,7 @@ async function createTargetPlaylist(
   throw new Error(`Unknown target platform: ${target}`)
 }
 
-async function addTracksToTarget(
+export async function addTracksToTarget(
   userId: string,
   target: MigrationPlatform,
   targetPlaylistId: string,

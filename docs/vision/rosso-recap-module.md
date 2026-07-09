@@ -446,12 +446,16 @@ python scripts/validate_narratives.py
 - [ ] Recap sayfası placeholder'ları gerçek veriye bağla
 - [ ] Dashboard "Your Recaps" kartları gerçek veriye bağla
 
-### FAZ RECAP-WORKER — Hesaplama Pipeline'ı (İleride)
+### FAZ RECAP-WORKER / RECAP-R2 — Otomatik Üretim + Persona ✅ TAMAMLANDI (2026-07-09, migration 0054)
 
-- [ ] pgmq job: `{ user_id, period_type, period_start, period_end }`
-- [ ] Python worker: dinleme aggregation → payload jsonb → recaps upsert
-- [ ] Karakterizasyon matrisi (§4) deterministik kural tablosu
-- [ ] `pg_cron`: aylık recap cron (1. günü), export sonrası batch (geçmiş yıllar)
+> **Mimari (2026-07-09):** Hesaplama Postgres RPC'de (pgmq değil); worker cron tetikler
+> (taste_runner deseni). Persona `build_recap` içine gömülü deterministik.
+
+- [x] ~~pgmq job~~ → worker cron `app.cron.recap_refresh` → `run_recap_refresh` (recap_runner.py)
+- [x] Aggregation Postgres'te (build_recap, migration 0053); live + frozen backfill (idempotent)
+- [x] Karakterizasyon matrisi (§4) `build_recap`'e gömülü — fusion_title/identity_words/frame_sentence,
+  taste profilinden, eşikler canlı dağılıma kalibreli (entropy Shannon!)
+- [ ] Railway aylık cron schedule (`0 3 1 * *`) — **Efendim deploy edecek** (kod hazır)
 
 ### FAZ STORY-DECK — Story-Deck UI (İleride)
 

@@ -21,7 +21,7 @@ from typing import Optional
 import httpx
 from supabase import create_client
 
-from app.playlist_rules.rules import top_month, RuleTrack
+from app.playlist_rules.rules import top_month, top_year, RuleTrack
 from app.services.yt_throttle import throttle_sleep, backoff_sleep
 
 logger = logging.getLogger(__name__)
@@ -46,9 +46,15 @@ def _previous_month() -> tuple[int, int]:
     return last_month.year, last_month.month
 
 
-def _playlist_name(year: int, month: int, n: int) -> str:
-    """e.g. 'Mayıs 2026 — Top 50'"""
-    return f"{MONTH_NAMES[month]} {year} — Top {n}"
+def _month_playlist_name(year: int, month: int) -> str:
+    """Aylık playlist adı — kullanıcı kararı 2026-07-09: 'Mayıs - 2026'.
+    Top-N ismin içinde YOK; dil şimdilik Türkçe (i18n gelince locale'e bağlanır)."""
+    return f"{MONTH_NAMES[month]} - {year}"
+
+
+def _year_playlist_name(year: int) -> str:
+    """Yıllık playlist adı — 'Mayıs - 2026' kararıyla tutarlı: yalnız yıl → '2025'."""
+    return str(year)
 
 
 def _db():
@@ -285,93 +291,148 @@ def _resolve_track_ids(tracks: list[RuleTrack], platform: str) -> list[str]:
     return result
 
 
+# ── Platform push (bir kural için ortak) ────────────────────────────────────────
+
+async def _push_rule_to_platforms(
+    db,
+    *,
+    rule_id: str,
+    user_id: str,
+    playlist_name: str,
+    tracks: list[RuleTrack],
+    target_platforms: list[str],
+) -> int:
+    """Bir kuralın track listesini her platforma bağımsız yazar. Başarılı platform
+    sayısını döner. Bir platformun hatası diğerlerini durdurmaz (izolasyon)."""
+    ok = 0
+    for platform in target_platforms:
+        platform_ids = _resolve_track_ids(tracks, platform)
+        playlist_id: Optional[str] = None
+        status = "failed"
+        error_msg: Optional[str] = None
+
+        try:
+            if platform == "spotify":
+                playlist_id = await _create_spotify_playlist(user_id, playlist_name, platform_ids)
+            elif platform == "apple_music":
+                playlist_id = await _create_apple_playlist(user_id, playlist_name, platform_ids)
+            elif platform == "yt_music":
+                playlist_id = await _create_yt_playlist(user_id, playlist_name, platform_ids)
+
+            if playlist_id:
+                status = "completed" if len(platform_ids) == len(tracks) else "partial"
+                ok += 1
+            else:
+                status = "failed"
+        except Exception as exc:
+            logger.error("Platform %s failed for rule %s: %s", platform, rule_id, exc)
+            error_msg = str(exc)
+            status = "failed"
+
+        db.table("auto_playlist_runs").insert({
+            "rule_id": rule_id,
+            "generated_playlist_id": playlist_id,
+            "platform": platform,
+            "status": status,
+            "track_count": len(platform_ids) if playlist_id else 0,
+            "error_message": error_msg,
+        }).execute()
+
+    return ok
+
+
 # ── Main job ───────────────────────────────────────────────────────────────────
 
-async def run_auto_playlist_job() -> None:
+async def run_auto_playlist_job() -> dict:
     """
-    Process all active auto_playlist_rules for all users.
-    Runs sequentially per user to respect throttle constraints.
+    Process all active auto_playlist_rules (opt-in: enabled=true) for all users.
+
+    - top_month: her ay çalışır → bir önceki ayın top listesi ("Mayıs - 2026")
+    - top_year:  yalnız OCAK'ta çalışır → bir önceki yılın top listesi ("2025")
+      (cron her ay çalışsa da yıllık her ay üretilmemeli)
+
+    Her platform HER ZAMAN yeni liste alır (apple-critical §3). İzole hata yönetimi.
+    Dönüş: {outcome, rules_processed, playlists_ok, errors} — cron run_log'a yazar.
     """
     db = _db()
+    now = datetime.now(timezone.utc)
     year, month = _previous_month()
-    logger.info("Auto-playlist job: generating for %s %d", MONTH_NAMES[month], year)
+    prev_year = now.year - 1
+    is_january = (now.month == 1)
+    logger.info(
+        "Auto-playlist job: month=%s %d, yearly=%s",
+        MONTH_NAMES[month], year, ("yes(%d)" % prev_year) if is_january else "no",
+    )
 
     rules_resp = (
         db.table("auto_playlist_rules")
         .select("id, user_id, rule_type, track_count, target_platforms, name_format, enabled")
         .eq("enabled", True)
-        .eq("rule_type", "top_month")  # v1: only top_month exposed in UI
+        .in_("rule_type", ["top_month", "top_year"])
         .execute()
     )
     rules = rules_resp.data or []
     logger.info("Found %d active rules", len(rules))
 
+    processed = 0
+    playlists_ok = 0
+    errors = 0
+
     for rule in rules:
         rule_id = rule["id"]
         user_id = rule["user_id"]
         n = rule["track_count"]
+        rule_type = rule.get("rule_type", "top_month")
         target_platforms: list[str] = rule.get("target_platforms") or []
 
         if not target_platforms:
             logger.info("Rule %s has no target platforms, skipping", rule_id)
             continue
 
-        # Generate track list
+        # Yıllık kural yalnız Ocak'ta çalışır
+        if rule_type == "top_year" and not is_january:
+            continue
+
         try:
-            tracks = top_month(user_id, year, month, n=n)
+            if rule_type == "top_year":
+                tracks = top_year(user_id, prev_year, n=n)
+                playlist_name = _year_playlist_name(prev_year)
+            else:
+                tracks = top_month(user_id, year, month, n=n)
+                playlist_name = _month_playlist_name(year, month)
         except Exception as exc:
             logger.error("Rule engine failed for rule %s: %s", rule_id, exc)
+            errors += 1
             continue
 
         if not tracks:
-            logger.info("No tracks for rule %s (user %s, %d/%d)", rule_id, user_id, month, year)
+            logger.info("No tracks for rule %s (user %s)", rule_id, user_id)
             continue
 
-        playlist_name = _playlist_name(year, month, n)
         logger.info(
-            "Rule %s: '%s' — %d tracks → platforms %s",
-            rule_id, playlist_name, len(tracks), target_platforms,
+            "Rule %s (%s): '%s' — %d tracks → %s",
+            rule_id, rule_type, playlist_name, len(tracks), target_platforms,
         )
 
-        # Push to each platform independently
-        for platform in target_platforms:
-            platform_ids = _resolve_track_ids(tracks, platform)
-            playlist_id: Optional[str] = None
-            status = "failed"
-            error_msg: Optional[str] = None
+        try:
+            playlists_ok += await _push_rule_to_platforms(
+                db, rule_id=rule_id, user_id=user_id, playlist_name=playlist_name,
+                tracks=tracks, target_platforms=target_platforms,
+            )
+            processed += 1
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Rule %s push failed: %s", rule_id, exc)
+            errors += 1
 
-            try:
-                if platform == "spotify":
-                    playlist_id = await _create_spotify_playlist(user_id, playlist_name, platform_ids)
-                elif platform == "apple_music":
-                    playlist_id = await _create_apple_playlist(user_id, playlist_name, platform_ids)
-                elif platform == "yt_music":
-                    playlist_id = await _create_yt_playlist(user_id, playlist_name, platform_ids)
-
-                if playlist_id:
-                    status = "completed" if len(platform_ids) == len(tracks) else "partial"
-                else:
-                    status = "failed"
-            except Exception as exc:
-                logger.error(
-                    "Platform %s failed for rule %s: %s", platform, rule_id, exc
-                )
-                error_msg = str(exc)
-                status = "failed"
-
-            # Log run
-            db.table("auto_playlist_runs").insert({
-                "rule_id": rule_id,
-                "generated_playlist_id": playlist_id,
-                "platform": platform,
-                "status": status,
-                "track_count": len(platform_ids) if playlist_id else 0,
-                "error_message": error_msg,
-            }).execute()
-
-        # Update last_run_at
         db.table("auto_playlist_rules").update(
-            {"last_run_at": datetime.now(timezone.utc).isoformat()}
+            {"last_run_at": now.isoformat()}
         ).eq("id", rule_id).execute()
 
-    logger.info("Auto-playlist job complete for %s %d", MONTH_NAMES[month], year)
+    outcome = "success" if errors == 0 else ("partial" if processed > 0 else "error")
+    logger.info("Auto-playlist job complete: processed=%d ok=%d errors=%d", processed, playlists_ok, errors)
+    return {
+        "outcome": outcome,
+        "rules_processed": processed,
+        "playlists_ok": playlists_ok,
+        "errors": errors,
+    }

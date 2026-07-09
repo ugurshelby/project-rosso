@@ -112,7 +112,7 @@
 | Analytics | `/api/analytics/recap`, `/api/analytics/taste`, `/api/analytics/top-*`, `/api/analytics/listening-pattern` |
 | Platform | `/api/spotify/connect`, `/api/spotify/callback`, `/api/spotify/refresh`, `/api/yt-music/connect`, `/api/yt-music/callback`, `/api/yt-music/refresh`, `/api/apple-music/connect`, `/api/apple-music/token` |
 | Token | `/api/auth/token-status` |
-| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule` |
+| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule`, `/api/playlists/generate` (POST — manuel top playlist: tarih aralığı + sayı + platform) |
 | Migrate | `/api/migrate`, `/api/migrate/job/[jobId]` |
 | Profil | `/api/profile/[userId]` |
 | Ayarlar | `/api/settings/preferences`, `/api/account/delete` |
@@ -313,6 +313,22 @@ auth.uid() → forbidden`, analytics 0008 deseni). Migration'lar **0032–0039**
 izole hata) + `cron/taste_refresh` (**haftalık**). `pipeline_runs` run_type CHECK'ine
 `taste_refresh` eklendi (0039 — aksi halde `record_run` sessiz patlar). **Not:**
 Railway servis kaydı bekliyor (`python -m app.cron.taste_refresh`).
+
+**Cron kayıt kuralı (önemli):** Yeni bir worker cron eklerken `pipeline_runs` iki CHECK
+constraint'i de güncellenmeli: `run_type` (yeni cron adı) + `outcome` (runner'ın
+dönebileceği tüm değerler; `success/blocked/empty/error/partial`). Aksi halde
+`record_run` ilk çalışmada INSERT constraint ihlaliyle patlar. Kayıtlı cron'lar:
+export · enrichment · spotify_recently_played · playlist_refresh · nightly_sync ·
+ytmusic_liked · ytmusic_history · taste_refresh · **recap_refresh** (0056, aylık
+`app.cron.recap_refresh`) · **auto_playlist** (0056, aylık `app.cron.auto_playlist`).
+
+**Recap cron:** `recap_runner` → `build_recap` (live: bu ay+bu yıl her çalışmada;
+frozen backfill: geçmiş dönemler idempotent). Railway `0 3 1 * *` (canlı, 2026-07-09).
+
+**Otomatik playlist cron:** `auto_playlist_generator.run_auto_playlist_job` — opt-in
+`auto_playlist_rules` (enabled=true); top_month her ay ("Mayıs - 2026"), top_year yalnız
+Ocak ("2025"). Temel taş `get_top_tracks_for_rule` RPC (0055). Manuel muadili:
+`lib/playlists/generate.ts` + `/api/playlists/generate` (aynı RPC, engine.ts yazıcıları).
 
 **Frontend:** `src/lib/analytics/taste-profile.ts` (RPC tablolarından `available:boolean`
 desenli okuma) → `two-strips.tsx` (Şu An / Değişmeyenler, mobil alt alta) +
@@ -518,7 +534,7 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `playlist_track_events` | AddedToPlaylist / AddToPlaylist |
 | `car_sessions` | CarDetectionEvent connect/disconnect çifti |
 | `user_export_signals` | Wrapped2025, SoundCapsule, Inferences, DaylistGenerated, HomeSectionResponse |
-| `recaps` | Recap: dönemsel özet (`period_type` month/year, `period_label`, `status` live/frozen, `payload` JSONB v1). `build_recap` RPC üretir (play_events+tracks agregasyonu, Postgres'te); `get_latest_monthly/yearly_recap`/`list_recaps` okur. Migration 0053, FAZ RECAP-R1 |
+| `recaps` | Recap: dönemsel özet (`period_type` month/year, `period_label`, `status` live/frozen, `payload` JSONB). `build_recap` RPC üretir (play_events+tracks agregasyonu + deterministik persona `{fusion_title,identity_words,frame_sentence}` — taste profilinden, Postgres'te); `get_latest_monthly/yearly_recap`/`list_recaps` okur. Worker cron `app.cron.recap_refresh` (live + frozen backfill, idempotent) tetikler. Migration 0053+0054, FAZ RECAP-R1/R2 |
 | `user_track_weights` | Taste: şarkı ağırlığı (`merge_key` ile mükerrer birleştirilmiş), `decayed_weight`/`raw_weight`/`is_evergreen`/`final_weight`, `representative_track_id` |
 | `user_genre_vectors` | Taste: tür vektörü (jsonb, L2-normalize), `dominant_genre`, `contributing_tracks` |
 | `user_taste_profile` | Taste: davranışsal skalerler + entropi + `mainstream_ness`/source + `identity_words[]`/`identity_blurb` + `has_l2`/`has_l3`/`genre_coverage_pct`/`is_mature` |

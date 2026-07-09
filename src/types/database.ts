@@ -917,6 +917,42 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_hidden_items: {
+        Row: {
+          created_at: string
+          item_key: string
+          item_type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          item_key: string
+          item_type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          item_key?: string
+          item_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profile_interests: {
+        Row: {
+          interest_key: string
+          user_id: string
+        }
+        Insert: {
+          interest_key: string
+          user_id: string
+        }
+        Update: {
+          interest_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profile_photos: {
         Row: {
           created_at: string
@@ -940,6 +976,27 @@ export type Database = {
           is_main?: boolean
           position?: number
           storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profile_prompts: {
+        Row: {
+          answer: string
+          position: number
+          prompt_key: string
+          user_id: string
+        }
+        Insert: {
+          answer: string
+          position?: number
+          prompt_key: string
+          user_id: string
+        }
+        Update: {
+          answer?: string
+          position?: number
+          prompt_key?: string
           user_id?: string
         }
         Relationships: []
@@ -1020,12 +1077,19 @@ export type Database = {
         Row: {
           bio: string | null
           birth_date: string
+          city: string | null
+          country: string | null
           created_at: string
           display_name: string | null
+          featured_playlist_id: string | null
           gender: string
           gender_pref: string[]
           is_discoverable: boolean
+          lat: number | null
+          lon: number | null
+          occupation: string | null
           onboarded_at: string | null
+          university: string | null
           updated_at: string
           user_id: string
           username: string
@@ -1033,12 +1097,19 @@ export type Database = {
         Insert: {
           bio?: string | null
           birth_date: string
+          city?: string | null
+          country?: string | null
           created_at?: string
           display_name?: string | null
+          featured_playlist_id?: string | null
           gender: string
           gender_pref?: string[]
           is_discoverable?: boolean
+          lat?: number | null
+          lon?: number | null
+          occupation?: string | null
           onboarded_at?: string | null
+          university?: string | null
           updated_at?: string
           user_id: string
           username: string
@@ -1046,12 +1117,19 @@ export type Database = {
         Update: {
           bio?: string | null
           birth_date?: string
+          city?: string | null
+          country?: string | null
           created_at?: string
           display_name?: string | null
+          featured_playlist_id?: string | null
           gender?: string
           gender_pref?: string[]
           is_discoverable?: boolean
+          lat?: number | null
+          lon?: number | null
+          occupation?: string | null
           onboarded_at?: string | null
+          university?: string | null
           updated_at?: string
           user_id?: string
           username?: string
@@ -1542,32 +1620,50 @@ export type Database = {
         Row: {
           age: number | null
           bio: string | null
+          city: string | null
+          country: string | null
           created_at: string | null
           display_name: string | null
+          featured_playlist_id: string | null
           gender: string | null
           is_discoverable: boolean | null
+          occupation: string | null
+          university: string | null
           user_id: string | null
           username: string | null
+          zodiac: string | null
         }
         Insert: {
           age?: never
           bio?: string | null
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           display_name?: string | null
+          featured_playlist_id?: string | null
           gender?: string | null
           is_discoverable?: boolean | null
+          occupation?: string | null
+          university?: string | null
           user_id?: string | null
           username?: string | null
+          zodiac?: never
         }
         Update: {
           age?: never
           bio?: string | null
+          city?: string | null
+          country?: string | null
           created_at?: string | null
           display_name?: string | null
+          featured_playlist_id?: string | null
           gender?: string | null
           is_discoverable?: boolean | null
+          occupation?: string | null
+          university?: string | null
           user_id?: string | null
           username?: string | null
+          zodiac?: never
         }
         Relationships: []
       }
@@ -1629,6 +1725,10 @@ export type Database = {
         Args: { p_blocked_until: string; p_provider: string; p_reason: string }
         Returns: undefined
       }
+      distance_between_users: {
+        Args: { p_a: string; p_b: string }
+        Returns: number
+      }
       end_conversation: { Args: { p_conversation: string }; Returns: undefined }
       follow_user: { Args: { p_target: string }; Returns: undefined }
       genre_cosine: { Args: { a: Json; b: Json }; Returns: number }
@@ -1638,6 +1738,13 @@ export type Database = {
           follows_me: boolean
           i_follow: boolean
           mutual: boolean
+        }[]
+      }
+      get_hidden_items: {
+        Args: { p_user_id: string }
+        Returns: {
+          item_key: string
+          item_type: string
         }[]
       }
       get_latest_monthly_recap: {
@@ -1892,6 +1999,7 @@ export type Database = {
       unfollow_user: { Args: { p_target: string }; Returns: undefined }
       yt_search_quota_get: { Args: never; Returns: number }
       yt_search_quota_increment: { Args: never; Returns: number }
+      zodiac_sign: { Args: { p_birth: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

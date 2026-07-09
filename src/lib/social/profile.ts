@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
+import { getProfileData, type ProfileData } from '@/lib/profile/queries'
 
 // ---------------------------------------------------------------------------
 // FAZ SOCIAL S3 — Public profil okuma katmanı (server-only).
@@ -53,6 +54,23 @@ export interface PublicProfile {
   isFollowing: boolean
   /** Karşılıklı takip var mı? (→ Message; yoksa Comment) */
   isMutual: boolean
+
+  // ── P3 Kişisel bilgiler (public-güvenli; ham birth_date/lat/lon ASLA yok) ──
+  city: string | null
+  country: string | null
+  zodiac: string | null          // birth_date'ten hesaplı
+  university: string | null
+  occupation: string | null
+  interests: string[]            // profile_interests anahtarları
+  prompts: { key: string; answer: string }[]  // müzik prompt'ları
+  /** Viewer ile bu profil arası yaklaşık km (server-side Haversine); yoksa null */
+  distanceKm: number | null
+
+  // ── P1 Tam-ayna zengin içerik (kendi profildekiyle aynı) ──
+  /** Bakılan profilin zengin dinleme verisi (son çalınan, saatlik, streak, vs). */
+  rich: ProfileData | null
+  /** Profil tamamlanma yüzdesi (§5.1) — yalnız isSelf'te anlamlı gösterilir. */
+  completionPct: number
 }
 
 const SIGNED_URL_TTL = 60 * 60 // 1 saat
@@ -79,6 +97,16 @@ function emptyProfile(): PublicProfile {
     isSelf: false,
     isFollowing: false,
     isMutual: false,
+    city: null,
+    country: null,
+    zodiac: null,
+    university: null,
+    occupation: null,
+    interests: [],
+    prompts: [],
+    distanceKm: null,
+    rich: null,
+    completionPct: 0,
   }
 }
 
@@ -99,7 +127,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
 
     const { data: prof } = await supabase
       .from('social_profiles_public')
-      .select('user_id, username, display_name, bio, gender, age, is_discoverable')
+      .select('user_id, username, display_name, bio, gender, age, zodiac, city, country, university, occupation, featured_playlist_id, is_discoverable')
       .ilike('username', normalized)
       .maybeSingle()
 
@@ -122,6 +150,11 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       listeningRes,
       photoRes,
       genreRes,
+      interestsRes,
+      promptsRes,
+      hiddenRes,
+      richData,
+      distanceRes,
     ] = await Promise.all([
       supabase
         .from('user_taste_profile')
@@ -178,23 +211,39 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
         .select('vector, dominant_genre')
         .eq('user_id', profileUserId)
         .maybeSingle(),
+      // P3: ilgi alanları + prompt'lar (public okunur).
+      supabase.from('profile_interests').select('interest_key').eq('user_id', profileUserId),
+      supabase.from('profile_prompts').select('prompt_key, answer, position')
+        .eq('user_id', profileUserId).order('position', { ascending: true }),
+      // P2: bakılan profilin gizli top öğeleri (herkese uygulanır).
+      supabase.rpc('get_hidden_items', { p_user_id: profileUserId }),
+      // P1 tam-ayna: zengin dinleme verisi (son çalınan, saatlik, streak, keşif...).
+      getProfileData(profileUserId, prof.featured_playlist_id ?? null),
+      // P3: viewer ile mesafe (server-side; ham koordinat sızmaz).
+      viewer && !isSelf
+        ? supabase.rpc('distance_between_users', { p_a: viewer.id, p_b: profileUserId })
+        : Promise.resolve({ data: null, error: null }),
     ])
 
-    // Top-5 sanatçı: 'now' şeridinden benzersiz sanatçı isimleri (sırayla).
+    // P2: gizli öğe kümeleri (bakılan profilin — herkese uygulanır).
+    const hiddenRows = (hiddenRes.data ?? []) as Array<{ item_type: string; item_key: string }>
+    const hiddenTracks = new Set(hiddenRows.filter((h) => h.item_type === 'track').map((h) => h.item_key))
+    const hiddenArtists = new Set(hiddenRows.filter((h) => h.item_type === 'artist').map((h) => h.item_key))
+
+    // Top-5 sanatçı: 'now' şeridinden benzersiz + gizli-dışı isimler; 6. kayar.
     const stripRows = stripsRes.data ?? []
     const topArtists: string[] = []
     for (const row of stripRows) {
       const name = row.artist?.trim()
-      if (name && !topArtists.includes(name)) topArtists.push(name)
+      if (name && !hiddenArtists.has(name) && !topArtists.includes(name)) topArtists.push(name)
       if (topArtists.length >= 5) break
     }
 
-    const topTracks: PublicProfileStripItem[] = stripRows.slice(0, 5).map((r) => ({
-      rank: r.rank,
-      trackId: r.track_id,
-      title: r.title,
-      artist: r.artist,
-    }))
+    // Top-5 şarkı: gizli track_id'ler çıkarılır, ilk 5 (6. kayar).
+    const topTracks: PublicProfileStripItem[] = stripRows
+      .filter((r) => !(r.track_id && hiddenTracks.has(r.track_id)))
+      .slice(0, 5)
+      .map((r) => ({ rank: r.rank, trackId: r.track_id, title: r.title, artist: r.artist }))
 
     // Dinleme dakikası: recap_listening_summary total_ms → dakika.
     const totalMs = listeningRes.data?.[0]?.total_ms ?? null
@@ -228,6 +277,23 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     const profileFollowsViewer = !isSelf && followsViewerRes.data != null
     const isMutual = isFollowing && profileFollowsViewer
 
+    // P3: KB verileri.
+    const interests = (interestsRes.data ?? []).map((r) => r.interest_key)
+    const prompts = (promptsRes.data ?? []).map((r) => ({ key: r.prompt_key, answer: r.answer }))
+    const distanceRaw = (distanceRes as { data: number | null }).data
+    const distanceKm = typeof distanceRaw === 'number' ? distanceRaw : null
+    const rich = richData ?? null
+
+    // §5.1: profil tamamlanma % (nazik ipucu; 8 sinyal).
+    const completionSignals = [
+      Boolean(prof.bio), Boolean(prof.city), Boolean(prof.university || prof.occupation),
+      interests.length > 0, prompts.length > 0, photoUrls.length >= 2,
+      topTracks.length > 0, topArtists.length > 0,
+    ]
+    const completionPct = Math.round(
+      (completionSignals.filter(Boolean).length / completionSignals.length) * 100
+    )
+
     return {
       available: true,
       userId: profileUserId,
@@ -249,6 +315,16 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       isSelf,
       isFollowing,
       isMutual,
+      city: prof.city ?? null,
+      country: prof.country ?? null,
+      zodiac: prof.zodiac ?? null,
+      university: prof.university ?? null,
+      occupation: prof.occupation ?? null,
+      interests,
+      prompts,
+      distanceKm,
+      rich,
+      completionPct,
     }
   } catch {
     return emptyProfile()

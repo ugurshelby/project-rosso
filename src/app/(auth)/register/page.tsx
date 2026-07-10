@@ -14,9 +14,9 @@ export default function RegisterPage() {
           <div className={styles.leftPanelIcon}>
             <span className={styles.leftPanelDot} aria-hidden />
           </div>
-          <span className={styles.leftPanelEyebrow}>Initiation Protocol</span>
+          <span className={styles.leftPanelEyebrow}>Ücretsiz başla</span>
           <h2 className={styles.leftPanelTitle}>
-            Arşivini<br />Kur,<br />Başla
+            Arşivini<br />kur,<br />başla
           </h2>
         </div>
         <div className={styles.leftPanelFooter}>

@@ -25,34 +25,33 @@ export function AcceptCookies({
             <path fill="#644647" d="M33.129 29.18l-2.803 1.065a.953.953 0 00-.053 1.764.957.957 0 00.73.022l2.803-1.065a.953.953 0 00-.677-1.783v-.003zm24.373-3.628l-2.167.823a.956.956 0 00-.054 1.764.954.954 0 00.73.021l2.169-.823a.954.954 0 10-.678-1.784v-.001z" />
           </svg>
         </span>
-        <h5 className="text-sm font-semibold mb-2 text-left mr-auto text-zinc-700">
-          Your privacy is important to us
+        <h5 className="text-sm font-semibold mb-2 text-left mr-auto text-zinc-700 dark:text-zinc-200">
+          Gizliliğin önemli
         </h5>
-        <p className="w-full mb-4 text-sm text-justify">
-          We process your personal information to measure and improve our sites and
-          services, to assist our campaigns and to provide personalised content.
-          <br />
-          For more information see our{' '}
+        <p className="w-full mb-4 text-sm text-justify text-zinc-600 dark:text-zinc-400">
+          Sitemizi ve hizmetlerimizi geliştirmek için temel çerezler kullanıyoruz.
+          Ayrıntılar için{' '}
           <a
             href={privacyPolicyHref}
             className="mb-2 text-sm cursor-pointer font-semibold transition-colors hover:text-[#634647] underline underline-offset-2"
           >
-            Privacy Policy
-          </a>
+            gizlilik politikamıza
+          </a>{' '}
+          bakabilirsin.
         </p>
         <button
-          className="mb-2 text-sm mr-auto text-zinc-600 cursor-pointer font-semibold transition-colors hover:text-[#634647] hover:underline underline-offset-2"
+          className="mb-2 text-sm mr-auto text-zinc-600 dark:text-zinc-400 cursor-pointer font-semibold transition-colors hover:text-[#634647] hover:underline underline-offset-2"
           onClick={onDecline}
           type="button"
         >
-          Decline
+          Reddet
         </button>
         <button
           className="absolute font-semibold right-6 bottom-6 cursor-pointer py-2 px-8 w-max break-keep text-sm rounded-lg transition-colors text-[#634647] hover:text-[#ddad81] bg-[#ddad81] hover:bg-[#634647]"
           type="button"
           onClick={onAccept}
         >
-          Accept
+          Kabul et
         </button>
       </div>
     </div>

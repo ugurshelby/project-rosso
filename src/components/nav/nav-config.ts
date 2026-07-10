@@ -23,7 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/messages', label: 'Mesajlar', icon: MessageCircle },
   { href: '/recap', label: 'Recap', icon: BarChart2 },
   { href: '/taste', label: 'Taste', icon: Sparkles },
-  { href: '/playlists', label: "Playlist'ler", icon: ListMusic },
+  { href: '/playlists', label: 'Çalma listeleri', icon: ListMusic },
   { href: '/settings', label: 'Ayarlar', icon: Settings },
 ]
 

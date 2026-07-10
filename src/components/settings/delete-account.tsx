@@ -49,16 +49,6 @@ export function DeleteAccount() {
 
   return (
     <div className="space-y-3">
-      <div>
-        <p className="text-sm font-medium text-(--color-text-primary)">
-          Hesabı sil
-        </p>
-        <p className="text-xs text-(--color-text-secondary) mt-0.5">
-          Hesabın ve tüm verin (dinlemeler, playlist&apos;ler, bağlantılar,
-          yüklediğin dosyalar) kalıcı olarak silinir. Bu işlem geri alınamaz.
-        </p>
-      </div>
-
       {!open ? (
         <button
           type="button"

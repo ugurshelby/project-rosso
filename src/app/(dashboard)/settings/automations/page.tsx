@@ -82,7 +82,13 @@ export default async function AutomationsPage() {
             }) => (
               <div key={run.id} className={styles.runRow}>
                 <span className={styles.runPlatform}>
-                  {run.platform.replace('_', ' ')}
+                  {run.platform === 'spotify'
+                    ? 'Spotify'
+                    : run.platform === 'apple_music'
+                    ? 'Apple Music'
+                    : run.platform === 'yt_music'
+                    ? 'YouTube Music'
+                    : run.platform.replace('_', ' ')}
                 </span>
                 <span
                   className={`${styles.runStatus} ${
@@ -93,7 +99,11 @@ export default async function AutomationsPage() {
                       : styles.statusFail
                   }`}
                 >
-                  {run.status}
+                  {run.status === 'completed'
+                    ? 'Tamamlandı'
+                    : run.status === 'partial'
+                    ? 'Kısmen'
+                    : 'Başarısız'}
                 </span>
                 <span>{run.track_count} şarkı</span>
                 <span className={styles.runMeta}>

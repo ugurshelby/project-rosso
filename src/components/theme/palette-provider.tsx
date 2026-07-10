@@ -77,35 +77,35 @@ export function usePalette() {
 // Etiketler "sadece alt isim" — tür adları (Latin/Metal/Alternative) kaldırıldı.
 export const PALETTE_META: Record<Palette, { label: string; description: string; bg: string; accent: string; text: string }> = {
   'palette-v2': {
-    label: 'Green Butter',
+    label: 'Yeşil Tereyağı',
     description: 'Koyu yeşil zemin, tereyağı sarısı vurgu. Rosso\'nun yeni imzası.',
     bg: '#013e37',
     accent: '#ffefb3',
     text: '#ffefb3',
   },
   'palette-v1': {
-    label: 'Amber Dark',
+    label: 'Kehribar Koyu',
     description: 'OLED siyah zemin, amber vurgu. Rosso\'nun orijinal kimliği.',
     bg: '#0A0A0A',
     accent: '#F59E0B',
     text: '#FAFAF8',
   },
   'palette-alternative': {
-    label: 'Monochrome',
+    label: 'Monokrom',
     description: 'Saf siyahtan gri\'ye. Minimal, keskin.',
     bg: '#000000',
     accent: '#808080',
     text: '#FFFFFF',
   },
   'palette-latin': {
-    label: 'Sweet Cream',
+    label: 'Tatlı Krem',
     description: 'Kirazdan vanilya krem\'e. Sıcak ritim.',
     bg: '#D2143A',
     accent: '#F3E5AB',
     text: '#F3E5AB',
   },
   'palette-metal': {
-    label: 'Frozen Mist',
+    label: 'Donmuş Sis',
     description: 'Buz mavisi\'nden bembeyaza. Krom-gümüş sertliği.',
     bg: '#1a2a35',
     accent: '#FFFFFF',

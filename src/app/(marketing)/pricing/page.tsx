@@ -6,7 +6,7 @@ import styles from './pricing.module.css'
 export const metadata: Metadata = {
   title: 'Fiyatlandırma — Rosso',
   description:
-    'Rosso alfa aşamasında. Tüm özellikler, Pro dahil, şimdilik ücretsiz.',
+    'Analitik ve kimlik ücretsiz kalır. Taşıma ve eşitleme Pro katmanında — alfa boyunca hepsi açık.',
 }
 
 type PlanFeature = { label: string; planned?: boolean }
@@ -14,7 +14,7 @@ type PlanFeature = { label: string; planned?: boolean }
 const PLANS = [
   {
     name: 'Free',
-    description: 'Başlamak için gerekenler. Kart istenmez.',
+    description: 'Tek platform, tam recap ve dinleme profili. Kart istenmez.',
     price: '₺0',
     unit: '/ay',
     state: 'Şimdi kullanılabilir',
@@ -30,7 +30,7 @@ const PLANS = [
   },
   {
     name: 'Pro',
-    description: 'Üç platform, sınırsız taşıma, gece senkronu.',
+    description: 'Üç platform, sınırsız taşıma, gece eşitleme — maliyeti yüksek işler.',
     price: 'Ücretsiz',
     unit: 'alfa boyunca',
     state: 'Planlanan katman',
@@ -38,10 +38,10 @@ const PLANS = [
       { label: "Free'deki her şey dahil" },
       { label: 'Üç platform birden bağlama', planned: true },
       { label: 'Sınırsız playlist taşıma', planned: true },
-      { label: 'Gece otomatik senkron', planned: true },
+      { label: 'Gece otomatik eşitleme', planned: true },
       { label: 'Öncelikli işleme', planned: true },
     ] as PlanFeature[],
-    cta: "Rosso'yu dene",
+    cta: 'Müziğini taşımaya başla',
     ctaHref: '/register',
     featured: true,
   },
@@ -52,7 +52,7 @@ const COMPARISON_ROWS = [
   { feature: 'Playlist taşıma', free: '3/ay', pro: 'Sınırsız' },
   { feature: 'Recap ve dinleme profili', free: true, pro: true },
   { feature: 'Aylık otomatik Top playlist', free: true, pro: true },
-  { feature: 'Gece senkronu', free: false, pro: true },
+  { feature: 'Gece eşitlemesi', free: false, pro: true },
   { feature: 'Öncelikli işleme', free: false, pro: true },
 ]
 
@@ -76,15 +76,12 @@ export default function PricingPage() {
     <main className={styles.wrapper}>
       <header className={styles.hero}>
         <div className={styles.eyebrow}>Planlar</div>
-        <h1 className={styles.title}>Şimdilik ücretsiz</h1>
+        <h1 className={styles.title}>Alfa — ödeme yok</h1>
         <p className={styles.lead}>
-          Rosso alfa aşamasında. Aşağıdaki özelliklerin tamamı, Pro dahil,
-          ücretsiz. Kalıcı fiyatlar yayın öncesi duyurulur.
+          Analitik ve kimlik ücretsiz kalacak; platformlar arası taşıma ve gece
+          eşitleme Pro katmanında. Alfa boyunca hepsi açık — kalıcı fiyatlar
+          yayın öncesi duyurulur.
         </p>
-        <div className={styles.alphaBadge}>
-          <Check size={13} aria-hidden />
-          Alfa aşaması · şimdilik ücretsiz
-        </div>
       </header>
 
       <div className={styles.planGrid}>
@@ -119,9 +116,6 @@ export default function PricingPage() {
                     aria-hidden
                   />
                   <span>{f.label}</span>
-                  {f.planned && (
-                    <span className={styles.plannedTag}>planlanan</span>
-                  )}
                 </li>
               ))}
             </ul>
@@ -142,7 +136,8 @@ export default function PricingPage() {
         <div className={styles.comparisonHead}>
           <h2 className={styles.comparisonTitle}>Ne fark eder</h2>
           <p className={styles.comparisonNote}>
-            Pro sütunu planlanan katmanı gösterir. Alfa boyunca hepsi ücretsiz.
+            Temel analitik her planda. Pro, taşıma ve eşitleme yükünü taşır —
+            alfa boyunca hepsi ücretsiz.
           </p>
         </div>
         <table className={styles.comparisonTable}>
@@ -178,18 +173,19 @@ export default function PricingPage() {
             gerektiğine de yön verir.
           </p>
           <Link href="/register" className={styles.ctaBandButton}>
-            Rosso&apos;yu dene
+            Ücretsiz başla
             <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
       </section>
 
       <p className={styles.note}>
-        Alfa boyunca ödeme yok, kart istenmez. Veriyi nasıl işlediğimizi{' '}
+        Alfa boyunca ödeme yok, kart istenmez. Verin senin — satılmaz, reklam
+        için kullanılmaz. Ayrıntı{' '}
         <Link href="/privacy" className={styles.noteLink}>
           gizlilik politikasında
-        </Link>{' '}
-        okuyabilirsiniz.
+        </Link>
+        .
       </p>
     </main>
   )

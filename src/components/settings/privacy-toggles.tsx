@@ -60,10 +60,10 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-medium text-(--color-text-primary)">
-            Ortak playlist sync
+            Ortak çalma listesi eşitlemesi
           </p>
           <p className="text-xs text-(--color-text-secondary) mt-0.5">
-            Spotify&apos;da başkalarıyla ortak düzenlediğin playlistler senkronizasyona dahil edilir.
+            Spotify&apos;da başkalarıyla ortak düzenlediğin playlistler eşitlemeye dahil edilir.
           </p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer ml-4 shrink-0">

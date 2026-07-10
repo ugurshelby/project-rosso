@@ -40,16 +40,16 @@ export default async function AdminDashboardPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px', marginBottom: '32px' }}>
         <StatCard label="Kullanıcılar" value={stats.users.total} dim={`+${stats.users.todayCount} bugün`} />
-        <StatCard label="Play Events" value={stats.playEvents.total.toLocaleString('tr-TR')} />
-        <StatCard label="Tracks" value={stats.tracks.total.toLocaleString('tr-TR')} />
-        <StatCard label="Genre Tamamlanma" value={`${enrichmentPct}%`} dim={`${stats.tracks.withGenres.toLocaleString('tr-TR')} / ${stats.tracks.total.toLocaleString('tr-TR')}`} />
-        <StatCard label="Export (toplam)" value={stats.exports.total} dim={`${stats.exports.failed} hatalı`} />
-        <StatCard label="Queue" value={stats.exports.queued} dim={`${stats.exports.processing} işlemde`} />
+        <StatCard label="Dinleme olayları" value={stats.playEvents.total.toLocaleString('tr-TR')} />
+        <StatCard label="Parçalar" value={stats.tracks.total.toLocaleString('tr-TR')} />
+        <StatCard label="Tür tamamlanma" value={`${enrichmentPct}%`} dim={`${stats.tracks.withGenres.toLocaleString('tr-TR')} / ${stats.tracks.total.toLocaleString('tr-TR')}`} />
+        <StatCard label="İçe aktarma (toplam)" value={stats.exports.total} dim={`${stats.exports.failed} hatalı`} />
+        <StatCard label="Kuyruk" value={stats.exports.queued} dim={`${stats.exports.processing} işlemde`} />
       </div>
 
       <div style={{ marginBottom: '32px' }}>
         <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '6px' }}>
-          Genre Enrichment — {enrichmentPct}% ({stats.tracks.pending} bekliyor, {stats.tracks.failedAt} başarısız)
+          Genre zenginleştirme — {enrichmentPct}% ({stats.tracks.pending} bekliyor, {stats.tracks.failedAt} başarısız)
         </div>
         <div style={{ height: '4px', backgroundColor: 'var(--admin-border)', borderRadius: '2px' }}>
           <div style={{ height: '100%', width: `${enrichmentPct}%`, backgroundColor: 'var(--admin-accent)', borderRadius: '2px' }} />
@@ -60,14 +60,16 @@ export default async function AdminDashboardPage() {
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Worker Nabzı</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           {[
-            { label: 'Son Export', run: stats.lastExportRun },
-            { label: 'Son Enrichment', run: stats.lastEnrichmentRun },
+            { label: 'Son içe aktarma', run: stats.lastExportRun },
+            { label: 'Son zenginleştirme', run: stats.lastEnrichmentRun },
           ].map(({ label, run }) => (
             <div key={label} style={{ border: '1px solid var(--admin-border)', borderRadius: '6px', padding: '12px 16px', backgroundColor: 'var(--admin-surface)' }}>
               <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '6px' }}>{label}</div>
               {run ? (
                 <>
-                  <div style={{ fontWeight: 500 }}>{run.outcome}</div>
+                  <div style={{ fontWeight: 500 }}>
+                    {run.outcome === 'success' ? 'Başarılı' : run.outcome === 'error' ? 'Hata' : run.outcome}
+                  </div>
                   <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '4px' }}>
                     {new Date(run.created_at).toLocaleString('tr-TR')}
                   </div>
@@ -86,7 +88,7 @@ export default async function AdminDashboardPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Provider</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Sağlayıcı</th>
                 <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Açılma</th>
                 <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Neden</th>
               </tr>

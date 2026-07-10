@@ -11,8 +11,12 @@ export const metadata: Metadata = {
 
 const FAQ: { q: string; a: string }[] = [
   {
+    q: 'Recap ne zaman hazır olur?',
+    a: 'Aylık recap ay tamamlandığında, yıllık recap ise Spotify dinleme geçmişini yükledikten sonra hazırlanır. Henüz görünmüyorsa birkaç gün bekle veya Veri sayfasından geçmişini kontrol et.',
+  },
+  {
     q: 'Rosso ne yapar?',
-    a: 'Spotify, Apple Music ve YouTube Music dinleme geçmişini bir araya getirir; recap, taste (müzik kimliği) ve playlist taşıma gibi özellikler sunar.',
+    a: 'Spotify, Apple Music ve YouTube Music dinleme geçmişini bir araya getirir; recap, müzik kimliği ve playlist taşıma gibi özellikler sunar.',
   },
   {
     q: 'Platform bağlantısını kaldırırsam verilerim silinir mi?',
@@ -29,6 +33,39 @@ const FAQ: { q: string; a: string }[] = [
   {
     q: 'Verilerimin bir kopyasını nasıl isterim?',
     a: 'Ayarlar’daki “Verilerimi talep et” bağlantısından veya destek e-postası üzerinden talep edebilirsin.',
+  },
+]
+
+/** stats.fm tarzı platform dürüstlük matrisi — kullanıcı neyin nerede çalıştığını bilir. */
+const PLATFORM_MATRIX: {
+  feature: string
+  spotify: string
+  apple: string
+  yt: string
+}[] = [
+  {
+    feature: 'Bağlantı ile senkron',
+    spotify: 'Evet',
+    apple: 'Evet',
+    yt: 'Evet',
+  },
+  {
+    feature: 'Tam dinleme geçmişi (dosya yükleme)',
+    spotify: 'Evet — ZIP',
+    apple: 'Planlı',
+    yt: 'Planlı',
+  },
+  {
+    feature: 'Recap ve dinleme profili',
+    spotify: 'Evet',
+    apple: 'Kısmi',
+    yt: 'Kısmi',
+  },
+  {
+    feature: 'Playlist taşıma',
+    spotify: 'Evet',
+    apple: 'Evet',
+    yt: 'Evet',
   },
 ]
 
@@ -61,6 +98,38 @@ export default function HelpPage() {
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className={styles.section} aria-labelledby="platform-matrix-heading">
+        <h2 id="platform-matrix-heading" className={styles.heading}>
+          Platform özellikleri
+        </h2>
+        <p className={styles.body}>
+          Her platformun Rosso&apos;da neleri desteklediğini özetler. Ayrıntılı bağlantı
+          adımları için Ayarlar → Platformlar sayfasına bak.
+        </p>
+        <div className={styles.matrixWrap}>
+          <table className={styles.matrixTable}>
+            <thead>
+              <tr>
+                <th scope="col">Özellik</th>
+                <th scope="col">Spotify</th>
+                <th scope="col">Apple Music</th>
+                <th scope="col">YouTube Music</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLATFORM_MATRIX.map((row) => (
+                <tr key={row.feature}>
+                  <td>{row.feature}</td>
+                  <td>{row.spotify}</td>
+                  <td>{row.apple}</td>
+                  <td>{row.yt}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="contact-heading">

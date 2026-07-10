@@ -39,7 +39,7 @@ function formatRelativeTime(isoString: string): string {
   if (m < 1) return 'Az önce'
   if (m < 60) return `${m}dk önce`
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}s önce`
+  if (h < 24) return `${h} sa önce`
   const d = Math.floor(h / 24)
   return `${d}g önce`
 }
@@ -92,12 +92,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     {
       raw: dashStats.uniqueArtists,
       display: dashStats.uniqueArtists.toLocaleString('tr-TR'),
-      label: 'Artist',
+      label: 'Sanatçı',
     },
     {
-      raw: 0,
-      display: dashStats.favoriteGenre ?? '—',
-      label: 'Favori Tür',
+      raw: dashStats.favoriteGenre ? 1 : 0,
+      display: dashStats.favoriteGenre ?? 'Henüz belirlenmedi',
+      label: 'Favori tür',
     },
     {
       raw: dashStats.totalMinutes,
@@ -139,9 +139,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                 <Upload size={18} strokeWidth={1.5} />
               </div>
               <div className={styles.actionBody}>
-                <span className={styles.actionTitle}>Spotify export yükle</span>
+                <span className={styles.actionTitle}>Spotify geçmişini yükle</span>
                 <span className={styles.actionDesc}>
-                  Dinleme geçmişini ZIP formatında yükle. İstatistiklerin otomatik işlenir.
+                  Dinleme geçmişini ZIP olarak yükle. İstatistiklerin otomatik işlenir.
                 </span>
               </div>
               <div className={styles.actionArrow}><ArrowRight size={16} /></div>
@@ -232,7 +232,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             <div className={styles.recapQuickCard} aria-disabled="true">
               <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
               <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
-              <span className={styles.recapQuickSub}>Export yüklenince hazırlanır</span>
+              <span className={styles.recapQuickSub}>Dinleme geçmişini yükleyince hazırlanır</span>
             </div>
           )}
         </div>

@@ -27,6 +27,19 @@ interface Props {
   initialRuns: SyncRun[]
 }
 
+const RUN_STATUS_LABELS: Record<string, string> = {
+  success: 'Başarılı',
+  partial: 'Kısmen',
+  failed: 'Başarısız',
+  completed: 'Tamamlandı',
+}
+
+const PLATFORM_LABELS: Record<string, string> = {
+  spotify: 'Spotify',
+  apple_music: 'Apple Music',
+  yt_music: 'YouTube Music',
+}
+
 const POLICY_LABELS: Record<string, string> = {
   source_wins: 'Kaynak kazanır',
   union: 'Birleştir',
@@ -69,7 +82,7 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
       <div className={styles.syncEmpty}>
         Henüz senkronizasyon kuralı yok.
         <br />
-        Playlist detayından bir playlist için sync aç.
+        Playlist detayından bir playlist için eşitlemeyi aç.
       </div>
     )
   }
@@ -87,17 +100,17 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
                   <span className={styles.syncRuleId}>{rule.playlist_id.slice(0, 8)}…</span>
                 </p>
                 <p className={styles.syncRuleDesc}>
-                  {rule.target_platforms.join(', ')}
+                  {rule.target_platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(', ')}
                   {' · '}
                   {rule.last_synced_at
-                    ? `Son sync: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
-                    : 'Henüz sync yok'}
+                    ? `Son eşitleme: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
+                    : 'Henüz eşitleme yok'}
                 </p>
               </div>
 
               <label
                 className={styles.toggle}
-                aria-label={`Sync kuralını ${rule.enabled ? 'devre dışı bırak' : 'etkinleştir'}`}
+                aria-label={`Eşitleme kuralını ${rule.enabled ? 'devre dışı bırak' : 'etkinleştir'}`}
               >
                 <input
                   type="checkbox"
@@ -141,9 +154,13 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
                           : styles.statusFail
                       }`}
                     >
-                      {run.status}
+                      {RUN_STATUS_LABELS[run.status] ?? run.status}
                     </span>
-                    <span>+{run.added} / -{run.removed}</span>
+                    <span>
+                      {run.added === 0 && run.removed === 0
+                        ? 'Değişiklik yok'
+                        : `+${run.added} / -${run.removed}`}
+                    </span>
                     {run.skipped_removals > 0 && (
                       <span className={styles.statusPartial}>
                         {run.skipped_removals} silme atlandı

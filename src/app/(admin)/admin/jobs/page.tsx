@@ -30,18 +30,32 @@ export default async function AdminJobsPage() {
     queued: 'var(--admin-text-dim)',
   }
 
+  const STATUS_LABELS: Record<string, string> = {
+    completed: 'Tamamlandı',
+    failed: 'Başarısız',
+    processing: 'İşleniyor',
+    queued: 'Kuyrukta',
+  }
+
+  const OUTCOME_LABELS: Record<string, string> = {
+    success: 'Başarılı',
+    error: 'Hata',
+    blocked: 'Engelli',
+    empty: 'Veri yok',
+  }
+
   return (
     <div style={{ maxWidth: '1000px' }}>
-      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>Jobs & Worker</h1>
+      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>İşler ve worker</h1>
 
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Export Jobs ({jobs.length})
+          İçe aktarma işleri ({jobs.length})
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Kullanıcı', 'Durum', 'Dosya', 'Events', 'Hata', 'Adım', 'Tarih', ''].map((h) => (
+              {['Kullanıcı', 'Durum', 'Dosya', 'Olaylar', 'Hata', 'Adım', 'Tarih', ''].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
               ))}
             </tr>
@@ -55,7 +69,7 @@ export default async function AdminJobsPage() {
                     {emailMap.get(j.user_id as string) ?? j.user_id as string}
                   </td>
                   <td style={{ padding: '8px', color: STATUS_COLORS[j.status as string] ?? 'inherit' }}>
-                    {j.status as string}
+                    {STATUS_LABELS[j.status as string] ?? j.status as string}
                   </td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {j.file_name as string ?? '—'}
@@ -80,7 +94,7 @@ export default async function AdminJobsPage() {
 
       <section>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Pipeline Runs (son 100)
+          Pipeline çalışmaları (son 100)
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
           <thead>
@@ -97,7 +111,7 @@ export default async function AdminJobsPage() {
                 <tr key={r.id as string} style={{ borderBottom: '1px solid var(--admin-border)' }}>
                   <td style={{ padding: '8px', fontFamily: 'monospace' }}>{r.run_type as string}</td>
                   <td style={{ padding: '8px', color: r.outcome === 'success' ? 'var(--admin-ok)' : r.outcome === 'error' ? 'var(--admin-err)' : 'inherit' }}>
-                    {r.outcome as string}
+                    {OUTCOME_LABELS[r.outcome as string] ?? r.outcome as string}
                   </td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)', fontSize: '11px' }}>
                     {stats ? Object.entries(stats).map(([k, v]) => `${k}:${v}`).join(' ') : '—'}

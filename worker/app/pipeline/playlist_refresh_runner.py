@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.matching.repo import SupabaseTrackRepo
+from app.services.logger import log_event
 from app.services.spotify_playlists import fetch_playlist_items, fetch_user_playlists
 from app.services.spotify_token import get_valid_spotify_token
 
@@ -46,6 +47,9 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
         token = get_valid_spotify_token(client, user_id, crypto_key, http)
         if not token:
             logger.warning("Spotify token alınamadı (playlist): user=%s — atlanıyor", user_id)
+            log_event(operation="playlist_refresh", severity="error",
+                      user_id=user_id, platform="spotify", error_code="token_refresh_failed",
+                      error_message="Token alınamadı — playlist'ler bu turda tazelenmedi")
             errors += 1
             continue
 
@@ -90,6 +94,10 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
                         status, user_id, platform_id,
                     )
                     skipped_playlists += 1  # S2: atlandı ama SAYILDI
+                    log_event(operation="playlist_refresh", severity="warn",
+                              user_id=user_id, platform="spotify",
+                              error_code=f"playlist_http_{status}", related_id=platform_id,
+                              error_message="Playlist item fetch atlandı (erişilemez/silinmiş liste)")
                     continue
                 raise  # beklenmedik hata (5xx vb.) yukarı gitsin — cron kaydına yansısın
 

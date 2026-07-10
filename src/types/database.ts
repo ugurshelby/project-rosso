@@ -1223,25 +1223,40 @@ export type Database = {
       }
       system_logs: {
         Row: {
-          context: Json | null
           created_at: string | null
+          error_code: string | null
+          error_message: string | null
           id: string
-          level: string
-          message: string
+          metadata: Json | null
+          operation: string
+          platform: string | null
+          related_id: string | null
+          severity: string
+          user_id: string | null
         }
         Insert: {
-          context?: Json | null
           created_at?: string | null
+          error_code?: string | null
+          error_message?: string | null
           id?: string
-          level: string
-          message: string
+          metadata?: Json | null
+          operation: string
+          platform?: string | null
+          related_id?: string | null
+          severity?: string
+          user_id?: string | null
         }
         Update: {
-          context?: Json | null
           created_at?: string | null
+          error_code?: string | null
+          error_message?: string | null
           id?: string
-          level?: string
-          message?: string
+          metadata?: Json | null
+          operation?: string
+          platform?: string | null
+          related_id?: string | null
+          severity?: string
+          user_id?: string | null
         }
         Relationships: []
       }

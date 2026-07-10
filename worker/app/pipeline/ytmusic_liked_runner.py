@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.services.logger import log_event
 from app.services.youtube_token import get_valid_youtube_token
 from app.services.ytmusic_liked import fetch_liked_videos
 
@@ -42,6 +43,9 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
             # B11: token yenilenemedi = gerçek arıza (revoke/refresh hatası), "yeni
             # veri yok" DEĞİL. Sessizce atlayıp success deme — errors say.
             logger.warning("YT Music token alınamadı (liked): user=%s — atlanıyor", user_id)
+            log_event(operation="ytmusic_liked", severity="error",
+                      user_id=user_id, platform="yt_music", error_code="token_refresh_failed",
+                      error_message="YT Music token yenilenemedi — kullanıcı bu turda atlandı")
             errors += 1
             continue
 

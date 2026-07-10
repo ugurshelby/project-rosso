@@ -1,13 +1,15 @@
 'use client'
 
 import { useState, useMemo, useTransition } from 'react'
-import { ListMusic, Check, Loader2 } from 'lucide-react'
+import { ListMusic, Check, Loader2, CalendarRange, Sparkles } from 'lucide-react'
 import type { Platform } from '@/types/database'
 import styles from './manual-playlist-creator.module.css'
 
 /**
- * Manuel playlist oluşturma (FAZ PLAYLIST): tarih aralığı + şarkı sayısı + platform.
- * En çok dinlenenden aza. İsim aralıktan otomatik türetilir (canlı önizleme).
+ * Manuel playlist oluşturma (FAZ PLAYLIST) — Canvas yüzeyi (bento).
+ * Desktop: solda seçimler, sağda canlı önizleme kartı (isim + meta + Oluştur).
+ * Mobil: tek sütun; serbest tarih "Özel aralık" ile açılır (progressive disclosure).
+ * En çok dinlenenden aza; isim aralıktan otomatik türetilir.
  */
 
 const TR_MONTHS = [
@@ -31,13 +33,10 @@ function iso(d: Date): string {
 function presetRanges(): Array<{ key: string; label: string; from: string; to: string }> {
   const now = new Date()
   const y = now.getUTCFullYear()
-  const m = now.getUTCMonth() // 0-index
-  // Geçen ay
+  const m = now.getUTCMonth()
   const lastMonth = new Date(Date.UTC(y, m - 1, 1))
   const lastMonthEnd = new Date(Date.UTC(y, m, 0))
-  // Bu yıl
   const thisYearStart = new Date(Date.UTC(y, 0, 1))
-  // Geçen yıl
   const lastYearStart = new Date(Date.UTC(y - 1, 0, 1))
   const lastYearEnd = new Date(Date.UTC(y - 1, 11, 31))
   return [
@@ -70,6 +69,7 @@ export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatfor
   const presets = useMemo(presetRanges, [])
   const [from, setFrom] = useState(presets[0].from)
   const [to, setTo] = useState(presets[0].to)
+  const [customOpen, setCustomOpen] = useState(false)
   const [count, setCount] = useState(50)
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [pending, startTransition] = useTransition()
@@ -78,6 +78,7 @@ export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatfor
   const name = previewName(from, to)
   const validRange = Boolean(from && to && from <= to)
   const canSubmit = validRange && platforms.length > 0 && count >= 1 && !pending
+  const activePreset = presets.find((p) => p.from === from && p.to === to)
 
   function togglePlatform(p: Platform) {
     setPlatforms((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))
@@ -85,7 +86,7 @@ export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatfor
 
   function applyPreset(key: string) {
     const p = presets.find((x) => x.key === key)
-    if (p) { setFrom(p.from); setTo(p.to) }
+    if (p) { setFrom(p.from); setTo(p.to); setCustomOpen(false) }
   }
 
   function submit() {
@@ -102,7 +103,6 @@ export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatfor
         const outcomes: Array<{ status: string; error?: string }> = data.result.outcomes
         const okCount = outcomes.filter((o) => o.status !== 'failed').length
         if (okCount === 0) {
-          // Hiçbir platforma yazılamadı → başarı değil. İlk hata sebebini göster.
           const firstErr = outcomes.find((o) => o.error)?.error
           setResult({ ok: false, msg: `Playlist hiçbir platformda oluşturulamadı${firstErr ? ` (${firstErr})` : ''}` })
         } else {
@@ -116,104 +116,133 @@ export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatfor
 
   return (
     <section className={styles.card} aria-label="Manuel playlist oluştur">
-      <div className={styles.header}>
-        <ListMusic size={18} strokeWidth={1.5} aria-hidden />
-        <div>
+      {/* ── Başlık ── */}
+      <header className={styles.header}>
+        <span className={styles.headerIcon} aria-hidden>
+          <ListMusic size={18} strokeWidth={1.5} />
+        </span>
+        <div className={styles.headerText}>
           <h3 className={styles.title}>Playlist Oluştur</h3>
           <p className={styles.subtitle}>Bir dönemin en çok dinlediklerinden yeni liste</p>
         </div>
-      </div>
+      </header>
 
-      {/* Hazır aralıklar */}
-      <div className={styles.field}>
-        <span className={styles.label}>Hazır aralıklar</span>
-        <div className={styles.chips}>
-          {presets.map((p) => {
-            const active = from === p.from && to === p.to
-            return (
-              <button key={p.key} type="button"
-                className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-                onClick={() => applyPreset(p.key)}>
-                {p.label}
+      {/* ── Bento: sol seçimler · sağ önizleme ── */}
+      <div className={styles.body}>
+        <div className={styles.form}>
+          {/* Dönem */}
+          <fieldset className={styles.group}>
+            <legend className={styles.legend}>Dönem</legend>
+            <div className={styles.chips}>
+              {presets.map((p) => {
+                const active = !customOpen && activePreset?.key === p.key
+                return (
+                  <button key={p.key} type="button"
+                    className={`${styles.chip} ${active ? styles.chipActive : ''}`}
+                    onClick={() => applyPreset(p.key)} aria-pressed={active}>
+                    {p.label}
+                  </button>
+                )
+              })}
+              <button type="button"
+                className={`${styles.chip} ${customOpen ? styles.chipActive : ''}`}
+                onClick={() => setCustomOpen((v) => !v)} aria-expanded={customOpen}>
+                <CalendarRange size={14} strokeWidth={1.5} aria-hidden />
+                Özel
               </button>
-            )
-          })}
+            </div>
+
+            {customOpen && (
+              <div className={styles.dateRow}>
+                <label className={styles.dateField}>
+                  <span className={styles.label}>Başlangıç</span>
+                  <input type="date" className={styles.dateInput} value={from} max={to}
+                    onChange={(e) => setFrom(e.target.value)} />
+                </label>
+                <label className={styles.dateField}>
+                  <span className={styles.label}>Bitiş</span>
+                  <input type="date" className={styles.dateInput} value={to} min={from}
+                    onChange={(e) => setTo(e.target.value)} />
+                </label>
+              </div>
+            )}
+            {!validRange && <p className={styles.warn}>Başlangıç tarihi bitişten sonra olamaz.</p>}
+          </fieldset>
+
+          {/* Şarkı sayısı */}
+          <fieldset className={styles.group}>
+            <legend className={styles.legend}>Şarkı sayısı</legend>
+            <div className={styles.chips}>
+              {COUNT_OPTIONS.map((n) => (
+                <button key={n} type="button"
+                  className={`${styles.chip} ${count === n ? styles.chipActive : ''}`}
+                  onClick={() => setCount(n)} aria-pressed={count === n}>
+                  {n}
+                </button>
+              ))}
+              <label className={styles.numWrap}>
+                <span className="sr-only">Özel şarkı sayısı</span>
+                <input type="number" min={1} max={500} value={count}
+                  className={styles.numInput}
+                  onChange={(e) => setCount(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
+              </label>
+            </div>
+          </fieldset>
+
+          {/* Platform */}
+          <fieldset className={styles.group}>
+            <legend className={styles.legend}>Nereye yazılsın?</legend>
+            {connectedPlatforms.length === 0 ? (
+              <p className={styles.warn}>Playlist yazmak için en az bir platform bağlamalısın.</p>
+            ) : (
+              <div className={styles.chips}>
+                {connectedPlatforms.map((p) => {
+                  const meta = PLATFORM_LABELS[p]
+                  const active = platforms.includes(p)
+                  return (
+                    <button key={p} type="button"
+                      className={`${styles.chip} ${active ? styles.chipActive : ''}`}
+                      onClick={() => togglePlatform(p)} aria-pressed={active}>
+                      <span className={styles.dot} style={{ background: meta.color }} aria-hidden />
+                      {meta.label}
+                      {active && <Check size={14} strokeWidth={2} aria-hidden />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </fieldset>
         </div>
-      </div>
 
-      {/* Serbest tarih aralığı */}
-      <div className={styles.dateRow}>
-        <label className={styles.field}>
-          <span className={styles.label}>Başlangıç</span>
-          <input type="date" className={styles.dateInput} value={from} max={to}
-            onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.label}>Bitiş</span>
-          <input type="date" className={styles.dateInput} value={to} min={from}
-            onChange={(e) => setTo(e.target.value)} />
-        </label>
-      </div>
-      {!validRange && (
-        <p className={styles.warn}>Başlangıç tarihi bitişten sonra olamaz.</p>
-      )}
+        {/* ── Canlı önizleme kartı ── */}
+        <aside className={styles.preview} aria-live="polite">
+          <div className={styles.previewArt} aria-hidden>
+            <Sparkles size={22} strokeWidth={1.5} />
+          </div>
+          <span className={styles.previewEyebrow}>Önizleme</span>
+          <p className={styles.previewName}>{name}</p>
+          <ul className={styles.previewMeta}>
+            <li><strong>{count}</strong> şarkı · çoktan aza</li>
+            <li>
+              {platforms.length === 0
+                ? 'Platform seçilmedi'
+                : platforms.map((p) => PLATFORM_LABELS[p].label).join(' · ')}
+            </li>
+          </ul>
 
-      {/* Şarkı sayısı */}
-      <div className={styles.field}>
-        <span className={styles.label}>Şarkı sayısı</span>
-        <div className={styles.chips}>
-          {COUNT_OPTIONS.map((n) => (
-            <button key={n} type="button"
-              className={`${styles.chip} ${count === n ? styles.chipActive : ''}`}
-              onClick={() => setCount(n)}>
-              {n}
-            </button>
-          ))}
-          <input type="number" min={1} max={500} value={count} aria-label="Özel şarkı sayısı"
-            className={styles.numInput}
-            onChange={(e) => setCount(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
-        </div>
-      </div>
+          <button type="button" className={styles.submit} disabled={!canSubmit} onClick={submit}>
+            {pending
+              ? <><Loader2 size={16} className={styles.spin} aria-hidden /> Oluşturuluyor…</>
+              : 'Oluştur'}
+          </button>
 
-      {/* Platform */}
-      <div className={styles.field}>
-        <span className={styles.label}>Hedef platformlar</span>
-        <div className={styles.chips}>
-          {connectedPlatforms.map((p) => {
-            const meta = PLATFORM_LABELS[p]
-            const active = platforms.includes(p)
-            return (
-              <button key={p} type="button"
-                className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-                onClick={() => togglePlatform(p)}>
-                <span className={styles.dot} style={{ background: meta.color }} aria-hidden />
-                {meta.label}
-                {active && <Check size={13} strokeWidth={2} />}
-              </button>
-            )
-          })}
-        </div>
-        {connectedPlatforms.length === 0 && (
-          <p className={styles.warn}>Playlist yazmak için en az bir platform bağlamalısın.</p>
-        )}
+          {result && (
+            <p className={`${styles.result} ${result.ok ? styles.resultOk : styles.resultErr}`} role="status">
+              {result.msg}
+            </p>
+          )}
+        </aside>
       </div>
-
-      {/* İsim önizleme + submit */}
-      <div className={styles.footer}>
-        <div className={styles.preview}>
-          <span className={styles.previewLabel}>Playlist adı</span>
-          <span className={styles.previewValue}>{name}</span>
-        </div>
-        <button type="button" className={styles.submit} disabled={!canSubmit} onClick={submit}>
-          {pending ? <><Loader2 size={15} className={styles.spin} /> Oluşturuluyor…</> : 'Oluştur'}
-        </button>
-      </div>
-
-      {result && (
-        <p className={`${styles.result} ${result.ok ? styles.resultOk : styles.resultErr}`} role="status">
-          {result.msg}
-        </p>
-      )}
     </section>
   )
 }

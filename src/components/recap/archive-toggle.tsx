@@ -55,8 +55,8 @@ export function ArchiveToggle({ monthly, yearly }: ArchiveToggleProps) {
           <p className={styles.archiveEmptyBody}>
             {tab === 'monthly'
               ? 'İlk aylık recap’in ay tamamlandığında burada görünecek.'
-              : 'Yıllık recap’lerin export yüklendikten sonra hazırlanacak.'}{' '}
-            <Link href="/data" className={styles.archiveEmptyLink}>Spotify export yükle</Link>
+              : 'Yıllık recap’lerin dinleme geçmişini yükledikten sonra hazırlanacak.'}{' '}
+            <Link href="/data" className={styles.archiveEmptyLink}>Spotify geçmişini yükle</Link>
           </p>
         </div>
       ) : (

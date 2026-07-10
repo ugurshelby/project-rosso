@@ -66,10 +66,10 @@ const CHRONO_FALLBACK: Record<string, string> = {
 }
 
 const IDENTITY_DESCRIPTIONS: Record<string, string> = {
-  'Gece':  'Müzikal dünyanda gece saatleri en yoğun anlar. Sessizlikte ritim bulursun.',
-  'Sabah': 'Güne müzikle başlarsın. Sabah ritüellerin notalarla şekillenir.',
-  'Öğle':  'Günün ortasında müzik bir sığınak. Öğle saatlerinde frekansına dönersin.',
-  'Akşam': 'Günü kapatırken müzik yoldaşın. Akşam saatleri en berrak dinleme anların.',
+  'Gece':  'Gece saatlerinde dinlersin; sessizlikte ritim bulursun.',
+  'Sabah': 'Güne müzikle başlarsın.',
+  'Öğle':  'Günün ortasında müzik sana iyi gelir.',
+  'Akşam': 'Günü kapatırken müzik yanındadır.',
 }
 
 function getChronoKey(peakHour: number): string {
@@ -152,11 +152,11 @@ export default async function TastePage() {
         <div className={styles.ctaBandLeft}>
           <p className={styles.ctaBandEyebrow}>Başlangıç</p>
           <p className={styles.ctaBandHeadline}>
-            Export yükle ve müzikal kimliğini keşfet
+            Dinleme geçmişini yükle, müzikal kimliğini keşfet
           </p>
         </div>
         <Link href="/data" className={styles.ctaButton} aria-label="Veri sayfasına git">
-          Export yükle
+          Geçmişi yükle
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

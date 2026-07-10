@@ -94,7 +94,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
             color: 'var(--color-text-tertiary)',
             marginBottom: 'var(--space-4)',
           }}>
-            Spotify Export
+            Spotify dinleme geçmişi
           </h2>
           <SpotifyExport />
         </section>

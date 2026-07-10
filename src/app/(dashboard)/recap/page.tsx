@@ -84,7 +84,7 @@ export default async function RecapPage() {
 
         {/* ── Musical Journey — kilitli section ── */}
         <StaggerItem>
-          <section className={styles.journeySection} aria-label="Musical Journey">
+          <section className={styles.journeySection} aria-label="Müzikal yolculuk">
             <div className={styles.journeyCard}>
               <div className={styles.journeyLockIcon} aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -94,7 +94,7 @@ export default async function RecapPage() {
               </div>
               <div className={styles.journeyContent}>
                 <span className={styles.journeyEyebrow}>Müzikal Yolculuk</span>
-                <span className={styles.journeyTitle}>Musical Journey</span>
+                <span className={styles.journeyTitle}>Müzikal yolculuk</span>
                 <p className={styles.journeyBody}>
                   Tüm yıllık recap&apos;lerini tamamladığında ve 4 soruyu yanıtladığında kilit açılır.
                   Müzikal otobiyografini gör.

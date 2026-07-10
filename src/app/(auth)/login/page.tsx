@@ -16,15 +16,15 @@ export default function LoginPage() {
           <div className={styles.leftPanelIcon}>
             <span className={styles.leftPanelDot} aria-hidden />
           </div>
-          <span className={styles.leftPanelEyebrow}>Vault Access Module</span>
+          <span className={styles.leftPanelEyebrow}>Güvenli giriş</span>
           <h2 className={styles.leftPanelTitle}>
-            Müzik<br />Arşivine<br />Giriş
+            Müzik<br />arşivine<br />giriş
           </h2>
           <div className={styles.leftPanelRule} role="presentation" aria-hidden />
           <ul className={styles.leftPanelFeatures} aria-label="Rosso özellikleri">
-            <li className={styles.leftPanelFeatureItem}>Üç platform arası taşıma</li>
-            <li className={styles.leftPanelFeatureItem}>Dinleme istatistikleri</li>
-            <li className={styles.leftPanelFeatureItem}>Aylık otomatik playlist</li>
+            <li className={styles.leftPanelFeatureItem}>
+              Müzik geçmişini üç platformda bir araya getir — taşı, analiz et, paylaş.
+            </li>
           </ul>
         </div>
         <div className={styles.leftPanelFooter}>

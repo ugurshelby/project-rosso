@@ -15,7 +15,7 @@ import type { Platform } from '@/types/database'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
 export const metadata: Metadata = {
-  title: 'Playlist — Rosso',
+  title: 'Çalma listesi — Rosso',
 }
 
 interface PageProps {

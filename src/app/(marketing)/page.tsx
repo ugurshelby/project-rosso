@@ -18,37 +18,29 @@ import styles from './marketing.module.css'
 const FEATURES = [
   {
     icon: ArrowLeftRight,
-    title: 'Playlist taşıma',
+    title: 'Çalma listesi taşıma',
     text: 'Spotify, Apple Music ve YouTube Music arasında playlistlerini taşı. Eşleşmeyenler raporda görünür.',
-    tag: 'Playlist',
   },
   {
     icon: Compass,
     title: 'Dinleme profili',
-    text: 'Dinleme alışkanlıklarını analiz eder ve müzik profillerini oluşturur.',
-    tag: 'Taste',
+    text: 'Yılların dinleme verisinden profil kartı ve kimlik kelimeleri çıkarır — skor değil, ayna.',
   },
   {
     icon: BookOpen,
     title: 'Recap',
-    text: 'Dinleme geçmişini dönem dönem özetler. Yılların birikimini tek bakışta görürsün.',
-    tag: 'Recap',
+    text: 'Aylık ve yıllık özetler; Wrapped gibi paylaşılabilir kartlar, ama senin takviminde.',
   },
   {
     icon: Share2,
     title: 'Paylaşım',
-    text: 'Müzik profilini ve recap özetlerini paylaş.',
-    tag: 'Social',
+    text: 'Kimlik kartlarını ve recap slaytlarını hikâye formatında paylaş.',
   },
 ]
 
 const PLATFORMS: Platform[] = ['spotify', 'apple_music', 'yt_music']
 
-const STATS = [
-  { value: '3', label: 'Platform' },
-  { value: '100%', label: 'ISRC eşleştirme' },
-  { value: '0', label: 'Veri kaybı' },
-]
+const STATS = [{ value: '3 platform', label: 'tek arşiv' }]
 
 const STEPS = [
   {
@@ -73,8 +65,8 @@ const RECAP_PREVIEW = {
   period: 'Mayıs 2026',
   fusionTitle: 'Uykusuz Indie Ayı',
   volumeRaw: '2.340 dakika',
-  volumeFramed: 'Yani 39 saat.',
-  topTrack: 'En çok dinlediğin şarkı 41 kez çaldı.',
+  volumeFramed: 'Yani 39 saat — tek ayda.',
+  topTrack: 'En çok dinlediğin şarkı 41 kez çaldı. Bu ayın kimliği bu.',
 }
 
 export default function LandingPage() {
@@ -103,10 +95,10 @@ export default function LandingPage() {
 
         <HeroReveal delay={0.12}>
           <div className={styles.heroLead}>
-            <p>Rosso müzik geçmişini tek yerde toplar.</p>
             <p>
-              Kütüphaneni platformlar arasında taşır, yıllardır dinlediğin müziği
-              anlamlandırır ve müzik alışkanlıklarını gösterir.
+              Müzik geçmişin senin. Rosso onu anlatır — platformlar arasında
+              taşır, yıllardır dinlediğin müziği özetler ve dinleme alışkanlıklarını
+              gösterir.
             </p>
           </div>
         </HeroReveal>
@@ -162,13 +154,12 @@ export default function LandingPage() {
           <h2 className={styles.sectionTitle}>Ne yapar</h2>
         </div>
         <div className={styles.featureGrid}>
-          {FEATURES.map(({ icon: Icon, title, text, tag }) => (
-            <article key={tag} className={styles.feature}>
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <article key={title} className={styles.feature}>
               <div className={styles.featureTopRow}>
                 <div className={styles.featureIconWrap}>
                   <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />
                 </div>
-                <span className={styles.featureTag}>{tag}</span>
               </div>
               <h3 className={styles.featureTitle}>{title}</h3>
               <p className={styles.featureText}>{text}</p>
@@ -230,14 +221,14 @@ export default function LandingPage() {
         <div className={styles.ctaBandInner}>
           <div className={styles.ctaBandBadge}>
             <Check size={13} aria-hidden />
-            Alfa aşaması · şimdilik ücretsiz
+            Alfa — ödeme yok
           </div>
           <h2 className={styles.ctaBandTitle}>Dinleme geçmişin hazır</h2>
           <p className={styles.ctaBandSub}>
             Bağlan, kütüphaneni taşı. Alfa boyunca ücretsiz.
           </p>
           <Link href="/register" className={styles.ctaPrimary}>
-            Rosso&apos;yu dene
+            Ücretsiz başla
             <ArrowRight size={18} aria-hidden />
           </Link>
         </div>

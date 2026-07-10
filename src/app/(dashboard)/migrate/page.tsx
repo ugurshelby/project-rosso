@@ -8,7 +8,7 @@ import { MigrateClient } from '@/components/playlists/migrate-client'
 import styles from '@/components/migrate/migrate.module.css'
 
 export const metadata: Metadata = {
-  title: 'Playlist Taşı — Rosso',
+  title: 'Çalma listesi taşı — Rosso',
 }
 
 export default async function MigratePage() {

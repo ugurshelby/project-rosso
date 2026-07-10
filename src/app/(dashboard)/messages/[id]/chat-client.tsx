@@ -134,7 +134,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
 
         {conversation.otherUsername ? (
           <Link href={`/u/${conversation.otherUsername}`} className={styles.peer}>
-            <PeerAvatar url={conversation.otherAvatarUrl} label={otherName.charAt(0).toUpperCase()} />
+            <PeerAvatar url={conversation.otherAvatarUrl} label={otherName.charAt(0).toUpperCase()} name={otherName} />
             <span className={styles.peerText}>
               <span className={styles.peerName}>{otherName}</span>
               <span className={styles.peerHandle}>@{conversation.otherUsername}</span>
@@ -142,7 +142,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
           </Link>
         ) : (
           <span className={styles.peer}>
-            <PeerAvatar url={conversation.otherAvatarUrl} label={otherName.charAt(0).toUpperCase()} />
+            <PeerAvatar url={conversation.otherAvatarUrl} label={otherName.charAt(0).toUpperCase()} name={otherName} />
             <span className={styles.peerText}><span className={styles.peerName}>{otherName}</span></span>
           </span>
         )}
@@ -264,12 +264,12 @@ export function ChatClient({ conversation }: ChatClientProps) {
   )
 }
 
-function PeerAvatar({ url, label }: { url: string | null; label: string }) {
+function PeerAvatar({ url, label, name }: { url: string | null; label: string; name: string }) {
   return (
     <span className={styles.peerAvatar}>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className={styles.peerAvatarImg} draggable={false} />
+        <img src={url} alt={name} className={styles.peerAvatarImg} draggable={false} />
       ) : (
         <span className={styles.peerAvatarFallback} aria-hidden="true">{label}</span>
       )}

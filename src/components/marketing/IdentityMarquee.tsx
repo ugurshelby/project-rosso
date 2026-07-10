@@ -9,13 +9,12 @@ const IDENTITY_WORDS = [
   'Şafak Dinleyicisi',
   'Erken Keşifçi',
   'Sadık Küratör',
-  'Nomad Listener',
+  'Gezgin Dinleyici',
   'Uykusuz Indie Ayı',
   'Sürpriz Kombinasyon',
   'Odaklı Dinleyici',
   'Eklektik Ruh',
-  'Loyal Custodian',
-  'Evergreen Aşığı',
+  'Arşiv Bekçisi',
   'Keşif Modunda',
 ] as const
 

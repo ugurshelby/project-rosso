@@ -68,7 +68,7 @@ export function PlaylistLibraryToolbar({
   }
 
   return (
-    <div className={styles.libraryToolbar} role="toolbar" aria-label="Playlist kütüphane araçları">
+    <div className={styles.libraryToolbar} role="toolbar" aria-label="Çalma listesi araçları">
       <div className={styles.toolbarChips} role="group" aria-label="Platform filtresi">
         <button
           type="button"

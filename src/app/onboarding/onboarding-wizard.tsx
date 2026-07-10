@@ -27,9 +27,9 @@ import { updatePersonalInfo, setInterests } from '@/lib/social/profile-edit-acti
 import styles from './onboarding.module.css'
 
 /** Sabit cinsiyet önerileri (esnek metin de yazılabilir). */
-const GENDER_SUGGESTIONS = ['Kadın', 'Erkek', 'Non-binary', 'Belirtmek istemiyorum']
+const GENDER_SUGGESTIONS = ['Kadın', 'Erkek', 'İkili olmayan', 'Belirtmek istemiyorum']
 /** Tercih seçenekleri — bu ASLA başkasına gösterilmez, yalnız arka plan filtre. */
-const PREF_OPTIONS = ['Kadın', 'Erkek', 'Non-binary', 'Fark etmez']
+const PREF_OPTIONS = ['Kadın', 'Erkek', 'İkili olmayan', 'Fark etmez']
 
 type UsernameState = 'idle' | 'checking' | 'available' | 'taken' | 'invalid'
 
@@ -235,7 +235,7 @@ export function OnboardingWizard({
       }
       if (interests.length > 0) await setInterests(interests)
 
-      toast('success', 'Profilin hazır. Rosso Social’a hoş geldin.')
+      toast('success', "Profilin hazır. Rosso'ya hoş geldin.")
       router.replace('/dashboard')
     })
   }, [
@@ -259,7 +259,7 @@ export function OnboardingWizard({
       <div className={styles.card}>
         {/* ── Sol anlatı şeridi (Editorial) ── */}
         <aside className={styles.rail} aria-hidden>
-          <span className={styles.railEyebrow}>Rosso Social</span>
+          <span className={styles.railEyebrow}>Rosso</span>
           <h1 className={styles.railTitle}>
             Profilini<br />Kur
           </h1>
@@ -509,7 +509,7 @@ function StepIdentity({
       </div>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="ob-bio">
-          Bio <span className={styles.counter}>{bio.length}/300</span>
+          Biyografi <span className={styles.counter}>{bio.length}/300</span>
         </label>
         <textarea
           id="ob-bio"
@@ -598,7 +598,7 @@ function StepBirthDate({
     <>
       <StepHeading
         title="Doğum tarihin"
-        hint="Rosso Social 18 yaş ve üzeri içindir. Yaşın profilinde yaklaşık olarak gösterilir; tam tarihin gizli kalır."
+        hint="Rosso 18 yaş ve üzeri içindir. Yaşın profilinde yaklaşık olarak gösterilir; tam tarihin gizli kalır."
       />
       <div className={styles.field}>
         <label className={styles.label} htmlFor="ob-birth">Doğum tarihi</label>
@@ -612,7 +612,7 @@ function StepBirthDate({
         />
         {tooYoung && (
           <p className={[styles.statusLine, styles.statusErr].join(' ')}>
-            Üzgünüz — Rosso Social’a katılmak için en az 18 yaşında olmalısın.
+            Üzgünüz — Rosso&apos;ya katılmak için en az 18 yaşında olmalısın.
           </p>
         )}
       </div>
@@ -767,7 +767,7 @@ function StepConsent({
     <>
       <StepHeading
         title="İzinler"
-        hint="Her biri ayrı. İlk ikisi Rosso Social için gerekli; sonuncusu opsiyonel."
+        hint="Her biri ayrı. İlk ikisi Rosso için gerekli; sonuncusu opsiyonel."
       />
       <div className={styles.consentList}>
         {items.map((it) => {

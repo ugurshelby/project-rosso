@@ -31,6 +31,8 @@ export const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
   ytmusic: 'YouTube Music',
   youtube: 'YouTube Music',
   youtubemusic: 'YouTube Music',
+  notrealtime: 'Diğer',
+  apiinactive: 'Diğer',
 }
 
 export function normKey(source: string): string {

@@ -98,7 +98,7 @@ export default async function BlogPostPage({
           </nav>
         )}
 
-        <section className={styles.postCta} aria-label="Rosso'yu dene">
+        <section className={styles.postCta} aria-label="Kayıt ol">
           <h2 className={styles.postCtaTitle}>Geçmişini keşfet</h2>
           <p className={styles.postCtaSub}>
             Rosso alfa aşamasında ve ücretsiz. Bağlan, kütüphaneni taşı,

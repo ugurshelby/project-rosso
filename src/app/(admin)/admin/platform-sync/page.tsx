@@ -4,9 +4,16 @@ import { getAdminStats } from '@/lib/admin/stats'
 const CRON_LABELS: Record<string, string> = {
   spotifyRecentlyPlayed: 'Spotify — Son Dinlenenler',
   playlistRefresh: 'Spotify — Playlist Tazeleme',
-  nightlySync: 'Nightly Sync (A→B kopyalama)',
+  nightlySync: 'Gece eşitlemesi (A→B kopyalama)',
   ytmusicLiked: 'YT Music — Beğenilen Videolar',
   ytmusicHistory: 'YT Music — Dinleme Geçmişi',
+}
+
+const OUTCOME_LABELS: Record<string, string> = {
+  success: 'Başarılı',
+  blocked: 'Engelli',
+  empty: 'Veri yok',
+  error: 'Hata',
 }
 
 const OUTCOME_COLOR: Record<string, string> = {
@@ -69,7 +76,7 @@ export default async function AdminPlatformSyncPage() {
                     <td style={{ padding: '8px' }}>
                       {run ? (
                         <span style={{ color: OUTCOME_COLOR[run.outcome] ?? 'var(--admin-text)' }}>
-                          {run.outcome}
+                          {OUTCOME_LABELS[run.outcome] ?? run.outcome}
                         </span>
                       ) : (
                         <span style={{ color: 'var(--admin-text-dim)' }}>Hiç çalışmadı</span>

@@ -84,7 +84,7 @@ export default function BlogPage() {
         </section>
       )}
 
-      <section className={styles.ctaBand} aria-label="Rosso'yu dene">
+      <section className={styles.ctaBand} aria-label="Kayıt ol">
         <div className={styles.ctaBandGlow} aria-hidden />
         <div className={styles.ctaBandInner}>
           <h2 className={styles.ctaBandTitle}>Geçmişini keşfet</h2>

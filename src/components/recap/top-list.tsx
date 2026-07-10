@@ -83,7 +83,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   kind="track"
                   id={track.track_id}
                   size={40}
-                  alt=""
+                  alt={track.raw_track_name ?? 'Şarkı kapağı'}
                   fallback={<Disc3 size={16} strokeWidth={1.5} />}
                 />
               ) : (
@@ -111,7 +111,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 id={artist.artist_name}
                 size={40}
                 rounded
-                alt=""
+                alt={`${artist.artist_name} — sanatçı`}
                 fallback={<Mic2 size={16} strokeWidth={1.5} />}
               />
               <div className={styles.trackInfo}>

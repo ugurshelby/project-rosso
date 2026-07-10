@@ -97,7 +97,7 @@ export function HeatmapChrono({ data }: HeatmapChronoProps) {
           </>
         ) : (
           <div className={styles.empty}>
-            Export yüklediğinde dinleme saatlerin burada görünecek
+            Dinleme geçmişini yüklediğinde dinleme saatlerin burada görünecek
           </div>
         )}
       </div>

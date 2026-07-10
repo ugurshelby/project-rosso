@@ -154,7 +154,7 @@ export default async function SettingsPage() {
           <p className={styles.bentoEyebrow}>Veri</p>
           <h2 className={styles.bentoTitle}>Veri & Bağlantılar →</h2>
           <p className={styles.bentoDesc}>
-            Platform bağlantıları ve Spotify export
+            Platform bağlantıları ve Spotify geçmişi
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">

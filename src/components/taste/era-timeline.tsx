@@ -118,7 +118,7 @@ export function EraTimeline({ data }: EraTimelineProps) {
         </>
       ) : (
         <p className={styles.empty}>
-          Export yüklediğinde dinleme dönemlerin burada görünecek.
+          Dinleme geçmişini yüklediğinde dinleme dönemlerin burada görünecek.
         </p>
       )}
     </section>

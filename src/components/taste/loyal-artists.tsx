@@ -57,7 +57,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 id={artist_name}
                 size={44}
                 rounded
-                alt=""
+                alt={`${artist_name} — sanatçı`}
                 fallback={<Mic2 size={18} strokeWidth={1.5} />}
               />
               <div className={styles.info}>
@@ -71,7 +71,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>Export yüklediğinde yılın sanatçıları burada görünecek.</p>
+        <p className={styles.empty}>Dinleme geçmişini yüklediğinde yılın sanatçıları burada görünecek.</p>
       )}
     </section>
   )

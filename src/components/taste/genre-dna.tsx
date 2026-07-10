@@ -47,7 +47,7 @@ export function GenreDNA({ data }: GenreDNAProps) {
     return (
       <section className={styles.section} aria-label="Tür DNA'sı">
         <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
-        <p className={styles.empty}>Export yüklediğinde türlerin burada görünecek.</p>
+        <p className={styles.empty}>Dinleme geçmişini yüklediğinde türlerin burada görünecek.</p>
       </section>
     )
   }

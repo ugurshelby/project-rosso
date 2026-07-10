@@ -83,7 +83,7 @@ function PastJobRow({
       </div>
       <div className={styles.pastJobInfo}>
         <span className={styles.pastJobName}>
-          {job.file_name?.replace('.zip', '') ?? 'Spotify Export'}
+          {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
         </span>
         <div className={styles.pastJobMeta}>
           {period && (
@@ -188,7 +188,7 @@ function FailedView({
           <FileArchive size={18} className={styles.fileIcon} aria-hidden />
           <div className={styles.filePreviewInfo}>
             <span className={styles.filePreviewName}>
-              {job.file_name?.replace('.zip', '') ?? 'Spotify Export'}
+              {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
             </span>
             <span className={styles.filePreviewMeta}>
               {period ? `${period} · ` : ''}Başarısız · {formatDate(job.created_at)}
@@ -203,7 +203,7 @@ function FailedView({
 
         {job.processed_events != null && job.processed_events > 0 && (
           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-tertiary)', fontFamily: 'var(--font-geist-mono)', marginTop: 0 }}>
-            {job.processed_events.toLocaleString('tr-TR')} event kaydedildi, geri kalanlar için tekrar yükle
+            {job.processed_events.toLocaleString('tr-TR')} dinleme kaydı işlendi, geri kalanlar için tekrar yükle
           </p>
         )}
 
@@ -271,7 +271,7 @@ function CompletedView({
           <FileArchive size={18} className={styles.fileIcon} aria-hidden />
           <div className={styles.filePreviewInfo}>
             <span className={styles.filePreviewName}>
-              {job.file_name?.replace('.zip', '') ?? 'Spotify Export'}
+              {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
             </span>
             <span className={styles.filePreviewMeta}>
               ZIP · Tamamlandı {formatDate(job.completed_at)}
@@ -642,7 +642,7 @@ export function SpotifyExport() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click() }}
-        aria-label="Spotify export ZIP yükle"
+        aria-label="Spotify dinleme geçmişi ZIP yükle"
       >
         <Upload size={32} strokeWidth={1.5} className={styles.dropIcon} aria-hidden />
 
@@ -656,7 +656,7 @@ export function SpotifyExport() {
           </>
         ) : (
           <>
-            <p className={styles.dropText}>Spotify export ZIP&apos;ini buraya bırak</p>
+            <p className={styles.dropText}>Spotify dinleme geçmişi ZIP&apos;ini buraya bırak</p>
             <p className={styles.dropHint}>veya tıklayıp seç · max 500 MB</p>
           </>
         )}

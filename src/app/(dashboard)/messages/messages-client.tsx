@@ -92,7 +92,7 @@ function Avatar({
       {url ? (
         // Private bucket signed URL — doğrudan img.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className={styles.avatarImg} draggable={false} />
+        <img src={url} alt={label} className={styles.avatarImg} draggable={false} />
       ) : (
         <span className={styles.avatarFallback} aria-hidden="true">
           {label}

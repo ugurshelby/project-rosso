@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import styled from 'styled-components'
 
 export interface WaveInputProps {
@@ -19,6 +20,7 @@ export function WaveInput({
   required,
   type = 'text',
 }: WaveInputProps) {
+  const inputId = useId()
   const chars = label.split('').map((char, i) => (
     <span key={i} className="label-char" style={{ '--index': i } as React.CSSProperties}>
       {char}
@@ -29,6 +31,7 @@ export function WaveInput({
     <StyledWrapper>
       <div className="wave-group">
         <input
+          id={inputId}
           required={required}
           type={type}
           name={name}
@@ -37,7 +40,7 @@ export function WaveInput({
           onChange={(e) => onChange(e.target.value)}
         />
         <span className="bar" />
-        <label className="label">{chars}</label>
+        <label className="label" htmlFor={inputId}>{chars}</label>
       </div>
     </StyledWrapper>
   )

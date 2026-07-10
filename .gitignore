@@ -60,3 +60,6 @@ __pycache__/
 # Test profili görselleri (telifli olabilir — repoya girmez)
 test-profiles/
 
+
+# Spotify ham export arşivi (~205 MB, yerel referans — repoya girmez)
+docs/platform-dev-docs/spotify zip/

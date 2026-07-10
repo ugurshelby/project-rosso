@@ -59,8 +59,7 @@ project-rosso/
 │   ├── platform-dev-docs/       Platform (Spotify/YT) API kısıtları + ham export arşivi
 │   ├── research/                Keşif notları (otorite değil)
 │   ├── audits/                  Tarihli denetim/envanter/kurtarma kayıtları
-│   ├── workflows/                Agent iş akışı plan/spec kalıpları
-│   └── superpowers/              Brainstorm spec'leri + implementasyon planları (bu oturumların çıktısı)
+│   └── superpowers/             Tamamlanmış oturumların plan + tasarım arşivi (otorite değil)
 │
 ├── logs/                      Günlük çalışma kayıtları (YYYY-AA-GG.md) — ne yapıldı, sonuç, sıradaki adım
 │

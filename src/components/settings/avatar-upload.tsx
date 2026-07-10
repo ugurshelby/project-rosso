@@ -289,6 +289,7 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
 
       {/* Foto düzenleyici — kırp (1:1) + zoom + döndür, sonra yükle */}
       <PhotoCropModal
+        key={pendingFile ? `${pendingFile.name}:${pendingFile.lastModified}` : 'none'}
         file={pendingFile}
         busy={isPending}
         onCancel={() => setPendingFile(null)}

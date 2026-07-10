@@ -21,7 +21,8 @@ import {
   bioSchema,
   isAdult,
 } from '@/lib/social/validation'
-import { INTERESTS, TR_CITIES } from '@/lib/social/profile-constants'
+import { TR_CITIES } from '@/lib/social/profile-constants'
+import { InterestPicker } from '@/components/social/interest-picker'
 import { updatePersonalInfo, setInterests } from '@/lib/social/profile-edit-actions'
 import styles from './onboarding.module.css'
 
@@ -337,12 +338,7 @@ export function OnboardingWizard({
               {step === 6 && (
                 <StepInterests
                   interests={interests}
-                  onToggle={(key) =>
-                    setLocalInterests((prev) =>
-                      prev.includes(key) ? prev.filter((k) => k !== key)
-                        : prev.length < 12 ? [...prev, key] : prev
-                    )
-                  }
+                  onChange={setLocalInterests}
                 />
               )}
               {step === 7 && (
@@ -367,6 +363,7 @@ export function OnboardingWizard({
 
           {/* Foto düzenleyici — kırp (1:1) + zoom + döndür, sonra yükle */}
           <PhotoCropModal
+            key={pendingFile ? `${pendingFile.name}:${pendingFile.lastModified}` : 'none'}
             file={pendingFile}
             busy={uploading}
             onCancel={() => setPendingFile(null)}
@@ -715,36 +712,21 @@ function StepCity({ city, setCity }: { city: string; setCity: (v: string) => voi
   )
 }
 
-/* ── Opsiyonel: İlgi alanları (müzik ağırlıklı havuz) ── */
+/* ── Opsiyonel: İlgi alanları (kategorik havuz + arama) ── */
 function StepInterests({
   interests,
-  onToggle,
+  onChange,
 }: {
   interests: string[]
-  onToggle: (key: string) => void
+  onChange: (keys: string[]) => void
 }) {
   return (
     <>
       <StepHeading
         title="Nelerden hoşlanırsın?"
-        hint={`Profilinde görünür. En fazla 12 seçebilirsin (${interests.length}/12). İstersen atlayabilirsin.`}
+        hint="Kategorilere göz at ya da ara. En fazla 12 seçebilirsin — istersen atlayabilirsin."
       />
-      <div className={styles.chipRow}>
-        {INTERESTS.map((it) => {
-          const active = interests.includes(it.key)
-          return (
-            <button
-              key={it.key}
-              type="button"
-              className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-              onClick={() => onToggle(it.key)}
-              aria-pressed={active}
-            >
-              {it.emoji} {it.label}
-            </button>
-          )
-        })}
-      </div>
+      <InterestPicker selected={interests} max={12} onChange={onChange} />
     </>
   )
 }

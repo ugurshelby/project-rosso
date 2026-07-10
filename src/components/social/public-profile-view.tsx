@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
   Send, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, GraduationCap, Briefcase,
-  Sparkles, Flame,
+  Sparkles, Flame, Pencil,
 } from 'lucide-react'
-import type { PublicProfile, PublicProfileStripItem } from '@/lib/social/profile'
+import type { PublicProfile, PublicProfileStripItem, ProfilePhoto } from '@/lib/social/profile'
+import { PhotoManagerModal } from '@/components/social/photo-manager-modal'
 import { CoverArt } from '@/components/media/cover-art'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
@@ -38,7 +39,12 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <Gallery photos={profile.photoUrls} name={displayName} />
+        <Gallery
+          photos={profile.photoUrls}
+          name={displayName}
+          editable={profile.isSelf}
+          managed={profile.photos}
+        />
 
         <div className={styles.heroBody}>
           <div className={styles.heroHead}>
@@ -137,7 +143,16 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               {profile.prompts.map((p) => (
                 <li key={p.key} className={styles.promptRow}>
                   <span className={styles.promptQ}>{promptQuestion(p.key)}</span>
-                  <span className={styles.promptA}>{p.answer}</span>
+                  {p.trackId ? (
+                    <span className={styles.promptTrack}>
+                      <CoverArt kind="track" id={p.trackId} alt="" size={40}
+                        className={styles.promptArt}
+                        fallback={<Music2 size={16} strokeWidth={1.5} aria-hidden />} />
+                      <span className={styles.promptA}>{p.answer}</span>
+                    </span>
+                  ) : (
+                    <span className={styles.promptA}>{p.answer}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -311,9 +326,15 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
   )
 }
 
-/* ── Kaydırılabilir foto galerisi ── */
-function Gallery({ photos, name }: { photos: string[]; name: string }) {
+/* ── Kaydırılabilir foto galerisi (kendi profilinde ✏ ile yönetilir) ── */
+function Gallery({ photos, name, editable, managed }: {
+  photos: string[]
+  name: string
+  editable: boolean
+  managed: ProfilePhoto[]
+}) {
   const [idx, setIdx] = useState(0)
+  const [managing, setManaging] = useState(false)
   const startX = useRef<number | null>(null)
   const has = photos.length > 0
   const count = photos.length
@@ -343,6 +364,14 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
           <span className={styles.galleryFallback} aria-hidden>{name.charAt(0).toUpperCase()}</span>
         )}
 
+        {/* Kendi profilinde: sağ üstte kalem → foto yönetimi */}
+        {editable && (
+          <button type="button" className={styles.editPhotos}
+            onClick={() => setManaging(true)} aria-label="Fotoğrafları düzenle">
+            <Pencil size={16} strokeWidth={1.75} />
+          </button>
+        )}
+
         {count > 1 && (
           <>
             <button type="button" className={`${styles.navBtn} ${styles.navPrev}`} onClick={() => go(idx - 1)} aria-label="Önceki fotoğraf">
@@ -367,6 +396,14 @@ function Gallery({ photos, name }: { photos: string[]; name: string }) {
           </>
         )}
       </div>
+
+      {editable && (
+        <PhotoManagerModal
+          open={managing}
+          photos={managed}
+          onClose={() => setManaging(false)}
+        />
+      )}
     </div>
   )
 }

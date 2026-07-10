@@ -14,12 +14,15 @@
 | Şimdi ne yapıyoruz? | [`plans/active/rosso-production-continuous-plan.md`](plans/active/rosso-production-continuous-plan.md) |
 | Araştırma (otorite değil)? | [`research/`](research/) |
 | Tarihli denetim / envanter? | [`audits/`](audits/) |
-| Agent iş akışı plan/spec? | [`workflows/`](workflows/) |
-| Spotify APK referans arşivi? | [`../rosso-reference-apk-docs/`](../rosso-reference-apk-docs/) — colors.xml, strings.xml, app_remote_allow_list.csv |
+| Geçmiş oturumların plan/spec'leri? | [`superpowers/`](superpowers/) — tarihli, tamamlanmış iş kaydı |
 | Özellik fikirleri (backlog)? | [`vision/feature-ideas-backlog.md`](vision/feature-ideas-backlog.md) |
 
 **Otorite zinciri:** `specs/` > `vision/` (ürün) > `research/` (keşif). Marketing kopya için canlı metin envanteri: [`marketing/metin-envanteri.md`](marketing/metin-envanteri.md).
 
-`platform-dev-docs/spotify zip/` ham export arşividir; güncel spec'ler `specs/` ve `vision/` altındadır.
+`superpowers/` **arşivdir, otorite değildir**: tamamlanmış oturumların plan ve tasarım
+notları. Güncel gerçek her zaman `specs/` + `vision/` + koddadır.
+
+`platform-dev-docs/spotify zip/` ham export arşividir (yerel, `.gitignore`'da);
+güncel spec'ler `specs/` ve `vision/` altındadır.
 
 `audits/recovery-notes.md` — kayıp içerik ve kurtarma geçmişi (2026-06-29).

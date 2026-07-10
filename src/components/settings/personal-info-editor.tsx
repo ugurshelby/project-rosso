@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronLeft, Loader2 } from 'lucide-react'
+import { ChevronLeft, Loader2 } from 'lucide-react'
 import { useToast } from '@/components/ui/toast'
-import { INTERESTS, PROMPTS, TR_CITIES } from '@/lib/social/profile-constants'
+import { PROMPTS, TR_CITIES } from '@/lib/social/profile-constants'
+import { InterestPicker } from '@/components/social/interest-picker'
+import { TrackPromptPicker, type TrackChoice } from '@/components/social/track-prompt-picker'
 import {
   updatePersonalInfo, setInterests, setPrompt,
 } from '@/lib/social/profile-edit-actions'
@@ -16,13 +18,19 @@ import styles from '@/app/(dashboard)/settings/profile-info/profile-info.module.
  * Her adım kaydedilerek ilerler; atlanabilir (hiçbir alan zorunlu değil).
  */
 
+/** Prompt cevabı: serbest metin veya (kind='track' ise) seçilmiş şarkı. */
+export interface PromptAnswer {
+  answer: string
+  trackId: string | null
+}
+
 interface Props {
   initial: {
     city: string
     university: string
     occupation: string
     interests: string[]
-    prompts: Record<string, string>
+    prompts: Record<string, PromptAnswer>
   }
 }
 
@@ -38,7 +46,7 @@ export function PersonalInfoEditor({ initial }: Props) {
   const [university, setUniversity] = useState(initial.university)
   const [occupation, setOccupation] = useState(initial.occupation)
   const [interests, setLocalInterests] = useState<string[]>(initial.interests)
-  const [prompts, setPrompts] = useState<Record<string, string>>(initial.prompts)
+  const [prompts, setPrompts] = useState<Record<string, PromptAnswer>>(initial.prompts)
   const [pending, startTransition] = useTransition()
 
   const progress = Math.round(((step + 1) / STEP_COUNT) * 100)
@@ -81,10 +89,12 @@ export function PersonalInfoEditor({ initial }: Props) {
         if (!res.ok) { toast('error', res.error); return }
       } else if (step === 3) {
         for (const p of PROMPTS) {
-          const answer = prompts[p.key] ?? ''
-          const original = initial.prompts[p.key] ?? ''
-          if (answer.trim() === original.trim()) continue
-          const res = await setPrompt(p.key, answer)
+          const cur = prompts[p.key] ?? { answer: '', trackId: null }
+          const orig = initial.prompts[p.key] ?? { answer: '', trackId: null }
+          const unchanged =
+            cur.answer.trim() === orig.answer.trim() && cur.trackId === orig.trackId
+          if (unchanged) continue
+          const res = await setPrompt(p.key, cur.answer, cur.trackId)
           if (!res.ok) { toast('error', res.error); return }
         }
       }
@@ -92,11 +102,22 @@ export function PersonalInfoEditor({ initial }: Props) {
     })
   }
 
-  function toggleInterest(key: string) {
-    setLocalInterests((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key)
-        : prev.length < 12 ? [...prev, key] : prev
-    )
+  /** Şarkı seçici → cevabı "Başlık — Sanatçı" olarak yazar, track_id'yi saklar. */
+  function setTrackAnswer(key: string, choice: TrackChoice | null) {
+    setPrompts((prev) => ({
+      ...prev,
+      [key]: choice
+        ? { answer: `${choice.title} — ${choice.artist}`, trackId: choice.trackId }
+        : { answer: '', trackId: null },
+    }))
+  }
+
+  /** Kaydedilmiş şarkı cevabını seçici için geri çöz. */
+  function trackChoiceOf(key: string): TrackChoice | null {
+    const v = prompts[key]
+    if (!v?.trackId || !v.answer) return null
+    const [title, artist] = v.answer.split(' — ')
+    return { trackId: v.trackId, title: title ?? v.answer, artist: artist ?? '' }
   }
 
   return (
@@ -155,35 +176,32 @@ export function PersonalInfoEditor({ initial }: Props) {
         {step === 2 && (
           <>
             <h2 className={styles.stepTitle}>Nelerden hoşlanırsın?</h2>
-            <p className={styles.stepHint}>En fazla 12 seçebilirsin. <span className={styles.count}>{interests.length}/12</span></p>
-            <div className={styles.chips}>
-              {INTERESTS.map((it) => {
-                const active = interests.includes(it.key)
-                return (
-                  <button key={it.key} type="button"
-                    className={`${styles.chip} ${active ? styles.chipActive : ''}`}
-                    onClick={() => toggleInterest(it.key)} aria-pressed={active}>
-                    {it.emoji} {it.label}{active && <Check size={13} strokeWidth={2} />}
-                  </button>
-                )
-              })}
-            </div>
+            <p className={styles.stepHint}>Kategorilere göz at ya da ara. En fazla 12 seçebilirsin.</p>
+            <InterestPicker selected={interests} max={12} onChange={setLocalInterests} />
           </>
         )}
 
         {step === 3 && (
           <>
             <h2 className={styles.stepTitle}>Buz kırıcılar</h2>
-            <p className={styles.stepHint}>Kısa cevaplar profilini kişiselleştirir — hepsini doldurmak zorunda değilsin.</p>
-            {PROMPTS.map((p) => (
-              <label key={p.key} className={styles.field}>
-                <span className={styles.label}>{p.question}</span>
-                <input className={styles.input} maxLength={200}
-                  value={prompts[p.key] ?? ''}
-                  onChange={(e) => setPrompts((prev) => ({ ...prev, [p.key]: e.target.value }))}
-                  placeholder="Cevabın…" />
-              </label>
-            ))}
+            <p className={styles.stepHint}>Şarkı soruları için dinlediklerinden seç; hepsini doldurmak zorunda değilsin.</p>
+            {PROMPTS.map((p) =>
+              p.kind === 'track' ? (
+                <TrackPromptPicker key={p.key} question={p.question}
+                  value={trackChoiceOf(p.key)}
+                  onChange={(choice) => setTrackAnswer(p.key, choice)} />
+              ) : (
+                <label key={p.key} className={styles.field}>
+                  <span className={styles.label}>{p.question}</span>
+                  <input className={styles.input} maxLength={200}
+                    value={prompts[p.key]?.answer ?? ''}
+                    onChange={(e) => setPrompts((prev) => ({
+                      ...prev, [p.key]: { answer: e.target.value, trackId: null },
+                    }))}
+                    placeholder="Cevabın…" />
+                </label>
+              )
+            )}
           </>
         )}
       </div>

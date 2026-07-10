@@ -92,7 +92,7 @@ export async function updatePersonalInfo(input: PersonalInfoInput): Promise<Acti
 /** İlgi alanlarını ayarla (tüm seti değiştir; yalnız geçerli havuz anahtarları). */
 export async function setInterests(keys: string[]): Promise<ActionResult> {
   const user = await requireAuth()
-  const valid = Array.from(new Set(keys)).filter((k) => INTEREST_KEYS.includes(k as never)).slice(0, 12)
+  const valid = Array.from(new Set(keys)).filter((k) => INTEREST_KEYS.includes(k)).slice(0, 12)
 
   const supabase = await createClient()
   await supabase.from('profile_interests').delete().eq('user_id', user.id)
@@ -104,11 +104,19 @@ export async function setInterests(keys: string[]): Promise<ActionResult> {
   return { ok: true, data: undefined }
 }
 
-/** Bir prompt cevabı ayarla/güncelle (boş answer → sil). */
-export async function setPrompt(promptKey: string, answer: string): Promise<ActionResult> {
+/**
+ * Bir prompt cevabı ayarla/güncelle (boş answer → sil).
+ * `trackId` verilirse cevap bir şarkıya bağlanır (kapak görseliyle gösterilir).
+ */
+export async function setPrompt(
+  promptKey: string,
+  answer: string,
+  trackId?: string | null,
+): Promise<ActionResult> {
   const user = await requireAuth()
-  if (!PROMPT_KEYS.includes(promptKey as never)) return { ok: false, error: 'Geçersiz soru.' }
+  if (!PROMPT_KEYS.includes(promptKey)) return { ok: false, error: 'Geçersiz soru.' }
   const trimmed = answer.trim().slice(0, 200)
+  if (trackId && !UUID_RE.test(trackId)) return { ok: false, error: 'Geçersiz şarkı.' }
 
   const supabase = await createClient()
   if (!trimmed) {
@@ -116,9 +124,34 @@ export async function setPrompt(promptKey: string, answer: string): Promise<Acti
     return { ok: true, data: undefined }
   }
   const { error } = await supabase.from('profile_prompts').upsert(
-    { user_id: user.id, prompt_key: promptKey, answer: trimmed },
+    { user_id: user.id, prompt_key: promptKey, answer: trimmed, track_id: trackId ?? null },
     { onConflict: 'user_id,prompt_key' },
   )
   if (error) return { ok: false, error: 'Kaydedilemedi, tekrar dene.' }
   return { ok: true, data: undefined }
+}
+
+/** Kendi dinleme geçmişinde şarkı ara (prompt seçici için). */
+export async function searchMyTracks(query: string): Promise<
+  ActionResult<Array<{ trackId: string; title: string; artist: string }>>
+> {
+  const user = await requireAuth()
+  const q = query.trim()
+  if (q.length < 2) return { ok: true, data: [] }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('search_my_tracks', {
+    p_user_id: user.id,
+    p_query: q,
+    p_limit: 20,
+  })
+  if (error) return { ok: false, error: 'Arama başarısız.' }
+
+  const rows = (data ?? []) as Array<{
+    track_id: string; track_title: string; artist_name: string
+  }>
+  return {
+    ok: true,
+    data: rows.map((r) => ({ trackId: r.track_id, title: r.track_title, artist: r.artist_name })),
+  }
 }

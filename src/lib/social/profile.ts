@@ -19,6 +19,13 @@ export interface PublicProfileStripItem {
   artist: string | null
 }
 
+/** Galerideki tek bir profil fotoğrafı (signed URL + yönetim için id). */
+export interface ProfilePhoto {
+  id: string
+  url: string
+  isMain: boolean
+}
+
 export interface PublicProfile {
   available: boolean
   /** Bakılan profilin user_id'si (view'dan; block filtresi geçmişse gelir) */
@@ -47,6 +54,8 @@ export interface PublicProfile {
   avatarUrl: string | null
   /** Tüm profil fotoğrafları (galeri, sıra: main önce) — signed URL */
   photoUrls: string[]
+  /** Aynı sıra, id/is_main ile — kendi profilinde foto yönetimi için. */
+  photos: ProfilePhoto[]
   // Viewer bağlamı
   /** Bu profil, oturumdaki kullanıcının kendisi mi? */
   isSelf: boolean
@@ -62,7 +71,8 @@ export interface PublicProfile {
   university: string | null
   occupation: string | null
   interests: string[]            // profile_interests anahtarları
-  prompts: { key: string; answer: string }[]  // müzik prompt'ları
+  /** Müzik prompt'ları; trackId varsa cevap bir şarkıdır (kapak gösterilir). */
+  prompts: { key: string; answer: string; trackId: string | null }[]
   /** Viewer ile bu profil arası yaklaşık km (server-side Haversine); yoksa null */
   distanceKm: number | null
 
@@ -94,6 +104,7 @@ function emptyProfile(): PublicProfile {
     followingCount: 0,
     avatarUrl: null,
     photoUrls: [],
+    photos: [],
     isSelf: false,
     isFollowing: false,
     isMutual: false,
@@ -201,7 +212,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       // Tüm fotoğraflar (galeri) — main önce, sonra pozisyon.
       supabase
         .from('profile_photos')
-        .select('storage_path, is_main, position')
+        .select('id, storage_path, is_main, position')
         .eq('user_id', profileUserId)
         .order('is_main', { ascending: false })
         .order('position', { ascending: true }),
@@ -213,7 +224,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
         .maybeSingle(),
       // P3: ilgi alanları + prompt'lar (public okunur).
       supabase.from('profile_interests').select('interest_key').eq('user_id', profileUserId),
-      supabase.from('profile_prompts').select('prompt_key, answer, position')
+      supabase.from('profile_prompts').select('prompt_key, answer, position, track_id')
         .eq('user_id', profileUserId).order('position', { ascending: true }),
       // P2: bakılan profilin gizli top öğeleri (herkese uygulanır).
       supabase.rpc('get_hidden_items', { p_user_id: profileUserId }),
@@ -251,16 +262,26 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       typeof totalMs === 'number' ? Math.round(totalMs / 60000) : null
 
     // Tüm fotoğraflar → signed URL galerisi (main önce). Toplu imzalama.
-    const photoPaths = (photoRes.data ?? []).map((p) => p.storage_path).filter(Boolean)
-    let photoUrls: string[] = []
-    if (photoPaths.length > 0) {
+    // Dönen imzalar path'e göre eşlenir (sıra garanti edilmez), böylece
+    // photos[] ile photoUrls[] aynı sırayı korur.
+    const photoRows = (photoRes.data ?? []).filter((p) => Boolean(p.storage_path))
+    const signedByPath = new Map<string, string>()
+    if (photoRows.length > 0) {
       const { data: signedList } = await supabase.storage
         .from('profile-photos')
-        .createSignedUrls(photoPaths, SIGNED_URL_TTL)
-      photoUrls = (signedList ?? [])
-        .map((s) => s.signedUrl)
-        .filter((u): u is string => Boolean(u))
+        .createSignedUrls(photoRows.map((p) => p.storage_path), SIGNED_URL_TTL)
+      for (const s of signedList ?? []) {
+        if (s.path && s.signedUrl) signedByPath.set(s.path, s.signedUrl)
+      }
     }
+    const photos: ProfilePhoto[] = photoRows
+      .map((p) => ({
+        id: p.id,
+        url: signedByPath.get(p.storage_path) ?? '',
+        isMain: Boolean(p.is_main),
+      }))
+      .filter((p) => p.url !== '')
+    const photoUrls = photos.map((p) => p.url)
     const avatarUrl = photoUrls[0] ?? null
 
     // Tür vektörü → dominant + sıralı ilk 6 [tür, ağırlık].
@@ -279,7 +300,9 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
 
     // P3: KB verileri.
     const interests = (interestsRes.data ?? []).map((r) => r.interest_key)
-    const prompts = (promptsRes.data ?? []).map((r) => ({ key: r.prompt_key, answer: r.answer }))
+    const prompts = (promptsRes.data ?? []).map((r) => ({
+      key: r.prompt_key, answer: r.answer, trackId: r.track_id,
+    }))
     const distanceRaw = (distanceRes as { data: number | null }).data
     const distanceKm = typeof distanceRaw === 'number' ? distanceRaw : null
     const rich = richData ?? null
@@ -312,6 +335,8 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       followingCount: followingRes.count ?? 0,
       avatarUrl,
       photoUrls,
+      // Yönetim (id) yalnız kendi profilinde gerekli; başkasına sızdırma.
+      photos: isSelf ? photos : [],
       isSelf,
       isFollowing,
       isMutual,

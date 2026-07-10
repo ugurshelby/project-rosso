@@ -30,8 +30,8 @@ def main() -> int:
         with httpx.Client(timeout=60) as http:
             result = run_one_ytmusic_history_sync(client, WORKER_URL, http, crypto_key)
         logger.info(
-            '{"run":"ytmusic_history","status":"%s","events":%d}',
-            result["outcome"], result.get("events_written", 0),
+            '{"run":"ytmusic_history","status":"%s","events":%d,"errors":%d}',
+            result["outcome"], result.get("events_written", 0), result.get("errors", 0),
         )
         run_log.record_run(client, "ytmusic_history", outcome=result["outcome"], stats=result)
         return 0

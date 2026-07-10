@@ -75,7 +75,8 @@ def test_token_fetch_uses_get_valid_youtube_token(monkeypatch):
 
 
 def test_no_token_skips_user(monkeypatch):
-    """get_valid_youtube_token None dönerse (token yok/refresh basarisiz) kullanici atlanir."""
+    """get_valid_youtube_token None dönerse fetch çağrılmaz, event yazılmaz.
+    B11: tek kullanıcı ve o da tokensızsa outcome 'error' — 'success' DEĞİL."""
     monkeypatch.setattr(runner, "get_valid_youtube_token", lambda client, user_id, key, http: None)
     fetch_called = []
     monkeypatch.setattr(runner, "fetch_liked_videos", lambda tok, h: fetch_called.append(1))
@@ -83,7 +84,7 @@ def test_no_token_skips_user(monkeypatch):
     client = _WriteClient(connections=[{"user_id": "u1", "access_token": "tok"}])
     result = runner.run_one_ytmusic_liked_sync(client, http=None)
 
-    assert result["outcome"] == "success"
+    assert result["outcome"] == "error"   # tek bağlantı, token ölü → gerçek arıza
     assert fetch_called == []
     assert client.liked_events_written == []
 
@@ -96,12 +97,11 @@ def test_no_connections_returns_empty():
 
 
 def test_fetch_failure_for_one_user_does_not_stop_others(monkeypatch):
-    """Bir kullanıcının fetch'i başarısız olsa diğer kullanıcı yine işlenir."""
+    """Bir kullanıcının fetch'i başarısız olsa diğer kullanıcı yine işlenir.
+    B11: karışık sonuç artık 'partial' — bir kullanıcı patlarken 'success' DEMEZ."""
     monkeypatch.setattr(runner, "get_valid_youtube_token", lambda client, user_id, key, http: f"token-{user_id}")
 
-    calls = {"count": 0}
     def fake_fetch(tok, h):
-        calls["count"] += 1
         if tok == "token-u1":
             raise Exception("api error")
         return [{"video_id": "v2", "title": "T2", "channel_title": "C2", "published_at": "2026-01-02T00:00:00Z"}]
@@ -113,6 +113,45 @@ def test_fetch_failure_for_one_user_does_not_stop_others(monkeypatch):
     ])
     result = runner.run_one_ytmusic_liked_sync(client, http=None)
 
-    assert result["outcome"] == "success"
+    # diğer kullanıcı işlendi (izolasyon korunur) AMA sonuç dürüst: partial
+    assert result["outcome"] == "partial"
+    assert result["errors"] == 1
     assert len(client.liked_events_written) == 1
     assert client.liked_events_written[0]["external_id"] == "v2"
+
+
+def test_all_tokens_dead_reports_error_not_success(monkeypatch):
+    """B11: token yenilenemeyince kullanıcı sessizce atlanıp 'success' denmesin.
+    Tüm bağlantılar tokensızsa outcome='error' (Railway'de gördüğümüz asıl bug)."""
+    monkeypatch.setattr(runner, "get_valid_youtube_token", lambda client, user_id, key, http: None)
+    monkeypatch.setattr(runner, "fetch_liked_videos", lambda tok, h: [])
+
+    client = _WriteClient(connections=[
+        {"user_id": "u1", "access_token": "expired"},
+        {"user_id": "u2", "access_token": "expired"},
+    ])
+    result = runner.run_one_ytmusic_liked_sync(client, http=None)
+
+    assert result["outcome"] == "error"     # "success, events:0" DEĞİL
+    assert result["errors"] == 2
+    assert result["events_written"] == 0
+
+
+def test_partial_when_one_token_dead_one_ok(monkeypatch):
+    """B11: bir token ölü, biri sağlam → partial (kısmen çalıştı, dürüst)."""
+    def token(client, user_id, key, http):
+        return None if user_id == "u1" else "good"
+    monkeypatch.setattr(runner, "get_valid_youtube_token", token)
+    monkeypatch.setattr(runner, "fetch_liked_videos", lambda tok, h: [
+        {"video_id": "v9", "title": "T", "channel_title": "C", "published_at": "2026-01-03T00:00:00Z"},
+    ])
+
+    client = _WriteClient(connections=[
+        {"user_id": "u1", "access_token": "expired"},
+        {"user_id": "u2", "access_token": "good"},
+    ])
+    result = runner.run_one_ytmusic_liked_sync(client, http=None)
+
+    assert result["outcome"] == "partial"
+    assert result["errors"] == 1
+    assert result["events_written"] == 1

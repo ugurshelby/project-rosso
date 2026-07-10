@@ -34,16 +34,22 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
         return {"outcome": "empty", "events_written": 0}
 
     events_written = 0
+    errors = 0
     for conn in connections:
         user_id = conn["user_id"]
         token = get_valid_youtube_token(client, user_id, crypto_key, http)
         if not token:
+            # B11: token yenilenemedi = gerçek arıza (revoke/refresh hatası), "yeni
+            # veri yok" DEĞİL. Sessizce atlayıp success deme — errors say.
+            logger.warning("YT Music token alınamadı (liked): user=%s — atlanıyor", user_id)
+            errors += 1
             continue
 
         try:
             videos = fetch_liked_videos(token, http)
         except Exception as exc:  # noqa: BLE001
             logger.warning("YT Music liked videos fetch başarısız: user=%s error=%s", user_id, str(exc)[:300])
+            errors += 1
             continue
 
         for video in videos:
@@ -59,4 +65,14 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
             except Exception:  # noqa: BLE001
                 logger.warning("liked_songs_events yazılamadı: user=%s video=%s", user_id, video.get("video_id"))
 
-    return {"outcome": "success", "events_written": events_written}
+    # B11 (ytmusic_history_runner ile aynı desen): gerçek arıza sağlıklı
+    # raporlanmasın. Tüm bağlantılar patladıysa 'error', kısmı patladıysa 'partial'.
+    # events_written=0 + success artık yalnızca "yeni beğeni yok" demek.
+    if errors > 0 and events_written == 0:
+        outcome = "error"
+    elif errors > 0:
+        outcome = "partial"
+    else:
+        outcome = "success"
+
+    return {"outcome": outcome, "events_written": events_written, "errors": errors}

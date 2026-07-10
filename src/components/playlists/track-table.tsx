@@ -1,3 +1,4 @@
+import { MoreHorizontal } from 'lucide-react'
 import { TrackThumb } from './track-thumb'
 import styles from './playlist-detail.module.css'
 
@@ -43,36 +44,63 @@ export function TrackTable({ rows }: TrackTableProps) {
 
   return (
     <div className={styles.trackTableWrap}>
-      <div className={styles.trackTableHeader} role="row" aria-hidden>
-        <span aria-hidden />
-        <span className={styles.trackHeaderNum}>#</span>
-        <span>Başlık</span>
-        <span className={styles.trackHeaderAlbum}>Albüm</span>
-        <span className={styles.trackHeaderDuration}>Süre</span>
-      </div>
-
       <div className={styles.trackTableBody} role="list" aria-label="Playlist şarkıları">
         {rows.map((row) => {
           if (!row.tracks) return null
           const t = row.tracks
+          const menuDetails: { label: string; value: string }[] = []
+          if (t.album) menuDetails.push({ label: 'Albüm', value: t.album })
+          if (t.duration_ms != null) {
+            menuDetails.push({
+              label: 'Süre',
+              value: formatDuration(t.duration_ms),
+            })
+          }
+          if (t.isrc) menuDetails.push({ label: 'ISRC', value: t.isrc })
+
           return (
             <div
               key={`${row.position}-${t.id}`}
               className={styles.trackRow}
               role="listitem"
             >
-              <TrackThumb trackId={t.id} />
-              <span className={styles.trackNum}>{row.position}</span>
+              <div className={styles.trackThumbWrap}>
+                <TrackThumb trackId={t.id} />
+              </div>
+
               <div className={styles.trackInfo}>
                 <span className={styles.trackTitle}>{t.title}</span>
-                <span className={styles.trackArtist}>{artistLabel(t.artist_name)}</span>
+                <span className={styles.trackArtist}>
+                  {artistLabel(t.artist_name)}
+                </span>
               </div>
-              <div className={styles.trackAlbumCol}>
-                <span className={styles.trackAlbum}>{t.album ?? '—'}</span>
-              </div>
-              <span className={styles.trackDuration}>
-                {t.duration_ms != null ? formatDuration(t.duration_ms) : '—'}
-              </span>
+
+              <details className={styles.trackRowMenu}>
+                <summary
+                  className={styles.trackRowMenuTrigger}
+                  aria-label={`${t.title} — daha fazla bilgi`}
+                >
+                  <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
+                </summary>
+                <div className={styles.trackRowMenuPanel} role="menu">
+                  {menuDetails.length > 0 ? (
+                    menuDetails.map((item) => (
+                      <p key={item.label} className={styles.trackRowMenuItem}>
+                        <span className={styles.trackRowMenuLabel}>
+                          {item.label}
+                        </span>
+                        {item.value}
+                      </p>
+                    ))
+                  ) : (
+                    <p className={styles.trackRowMenuItem}>
+                      <span className={styles.trackRowMenuLabel}>
+                        Bu parça için ek bilgi yok
+                      </span>
+                    </p>
+                  )}
+                </div>
+              </details>
             </div>
           )
         })}

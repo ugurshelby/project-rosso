@@ -202,12 +202,16 @@ Reorganizasyon sonrası FAZ UI-E ile birlikte yapılacak.
 - [ ] Sidebar avatar: gerçek fotoğraf (varsa)
 
 ### Görev D.5 — Playlist sayfası (🤖 AGENT)
-*(asıl plan: UI-1.6)*
+*(asıl plan: UI-1.6 · Playlist UI redesign Faz 1–4 tamamlandı 2026-07-03)*
 
-- [ ] Empty state: drag & drop görseli ile
-- [ ] Loading skeleton
-- [ ] Platform micro logo kart üzerinde
-- [ ] Mismatch (!) uyarısı + tooltip
+- [x] Empty state: drag & drop görseli ile
+- [x] Loading skeleton (`[id]/loading.tsx`)
+- [x] Platform micro logo kart üzerinde
+- [x] Mismatch (!) uyarısı + tooltip
+- [x] Kapak fallback: platform gradient + Music ikon (`PlaylistCoverFallback`)
+- [x] Detay track listesi: `album_image_url` thumb (Recap TopList pattern)
+- [x] Orphan `app/.../playlists.module.css` silindi; legacy migrate CSS temizlendi
+- [x] **Faz 4 doğrulama:** build/type-check/test yeşil; lint playlist dışı önceden var; görsel QA 390px+1280px; a11y toolbar/focus/reduced-motion OK; `aria-sort` eksik (düşük öncelik)
 
 ### ⏸ Görev D.6 — Taşı sayfası — MİMARİ DEĞİŞTİ
 *(asıl plan: UI-1.7)*

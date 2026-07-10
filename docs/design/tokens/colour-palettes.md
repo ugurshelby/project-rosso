@@ -36,6 +36,26 @@ Tek otorite dosyası. Tüm palet tanımları burada tutulur ve kod ile senkroniz
 
 ---
 
+## BÖLÜM 1B — 60:30:10 Oran Rehberi
+
+> Tam analiz ve Samurai Jack örnekleri: [`references/60-30-10-renk-kurali.md`](../references/60-30-10-renk-kurali.md)
+
+Her palet **üç katmana** ayrılır; token seçerken oran korunur:
+
+| Katman | Oran | palette-v1 tokenları | Kullan |
+|---|---|---|---|
+| Zemin | ~60% | `--color-bg`, `--color-bg-sunken` | Sayfa canvas, boş alan |
+| Yapı | ~30% | `--color-bg-elevated`, `--color-border`, `--color-text-*`, `--color-nav-bg` | Kart, liste, nav, metin |
+| Vurgu | ~10% | `--color-accent`, nadiren `--color-accent-subtle` | **Tek** birincil aksiyon, aktif durum |
+
+**Palet değiştirince:** Accent hue değişebilir (yeşil, mavi paletler); **oran değişmez**.
+Yeni palet eklerken üç katmanı birlikte tanımla — yalnızca `--color-accent` değiştirmek yetmez.
+
+**Cover art / albüm görselleri:** İçerik rengi 30% katmanında; accent bütçesine yazılmaz.
+Bir ekranda çok sayıda kapak + çok sayıda amber öğe = görsel gürültü.
+
+---
+
 ### palette-v1 — Amber Dark *(default)*
 
 **Konsept:** OLED siyah zemin + amber vurgu — Rosso orijinal dark kimliği.

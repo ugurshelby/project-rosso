@@ -10,7 +10,8 @@
 | [`tokens/colour-palettes.md`](tokens/colour-palettes.md) | Token haritası, palet listesi | Renk kararı |
 | [`styles/`](styles/) | Stil rehberleri (bento, brutalist, …) | Stil seçimi |
 | [`references/images/`](references/images/) | Grid / spacing karşılaştırma görselleri | Platform farkı |
-| [`references/ui-referans-ekran-spec.md`](references/ui-referans-ekran-spec.md) | stats.fm · makromusic · Spotify ekran referansı → Rosso çıkarımı; **ilham/iyileştirme ilkesi** (özgünlük korunur) | Faz 3 referans analizi, UI kararı öncesi |
+| [`references/ui-referans-ekran-spec.md`](references/ui-referans-ekran-spec.md) | stats.fm · makromusic · Spotify ekran referansı → Rosso çıkarımı | Faz 3 referans analizi |
+| [`references/60-30-10-renk-kurali.md`](references/60-30-10-renk-kurali.md) | 60:30:10 kuralı — Samurai Jack örnekleri + Rosso sayfa denetimi | Renk/oran kararı, squint testi |
 | [`references/mindmaps/`](references/mindmaps/) | Web / mobil zihin haritaları | Yapı kararı |
 | [`research/tasarim-ilkeleri-research.md`](research/tasarim-ilkeleri-research.md) | Tasarım ilkeleri araştırması | Derinlemesine referans |
 

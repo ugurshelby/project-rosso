@@ -96,8 +96,9 @@ async def _create_spotify_playlist(
         return None
     access_token = _decrypt_token(tokens["access_token"])
 
-    # Get Spotify user ID
     async with httpx.AsyncClient() as client:
+        # /me çağrısı bağlantıyı erken doğrular (403/401 burada yakalanır) —
+        # allowlist dışı kullanıcıda create'e boşuna gitmeyiz.
         me_resp = await client.get(
             "https://api.spotify.com/v1/me",
             headers={"Authorization": f"Bearer {access_token}"},
@@ -105,11 +106,14 @@ async def _create_spotify_playlist(
         if me_resp.status_code != 200:
             logger.error("Spotify /me failed: %s", me_resp.status_code)
             return None
-        spotify_user_id = me_resp.json()["id"]
 
-        # Create playlist
+        # B13 (2026-07-10): Spotify Şub-2026'da POST /users/{id}/playlists ucunu
+        # KALDIRDI (canlı test → 403). Yeni uç: POST /me/playlists. TS tarafı
+        # (engine.ts) 2026-07-09'da geçmişti; Python unutulmuştu.
+        # ⚠ ORTAK NOT: Spotify uçları iki dilde AYRI yaşıyor. Uç değişince
+        # HEM engine.ts HEM burayı güncelle. Aynı hatayı ikinci kez yeme.
         create_resp = await client.post(
-            f"https://api.spotify.com/v1/users/{spotify_user_id}/playlists",
+            "https://api.spotify.com/v1/me/playlists",
             headers={
                 "Authorization": f"Bearer {access_token}",
                 "Content-Type": "application/json",

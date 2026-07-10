@@ -116,3 +116,47 @@ class TestResolveTrackIds:
         ]
         result = _resolve_track_ids(tracks, "apple_music")
         assert result == ["am2"]
+
+
+class TestCreateSpotifyPlaylist:
+    """B13 (2026-07-10): create POST'u kaldırılmış /users/{id}/playlists ucuna
+    DEĞİL, yeni /me/playlists ucuna gitmeli."""
+
+    @patch("app.jobs.auto_playlist_generator.httpx.AsyncClient")
+    @patch("app.jobs.auto_playlist_generator._decrypt_token", lambda c: "plain-token")
+    @patch("app.jobs.auto_playlist_generator._get_platform_token")
+    def test_create_uses_me_playlists_not_removed_endpoint(self, mock_tokens, mock_client_cls):
+        import asyncio
+        from app.jobs.auto_playlist_generator import _create_spotify_playlist
+
+        mock_tokens.return_value = {"is_active": True, "access_token": "enc"}
+
+        posted_urls = []
+
+        class _Resp:
+            def __init__(self, status, payload):
+                self.status_code = status
+                self._payload = payload
+            def json(self):
+                return self._payload
+
+        class _FakeClient:
+            async def __aenter__(self):
+                return self
+            async def __aexit__(self, *a):
+                return False
+            async def get(self, url, **k):
+                return _Resp(200, {"id": "me-user-id"})
+            async def post(self, url, **k):
+                posted_urls.append(url)
+                return _Resp(201, {"id": "new-playlist"})
+
+        mock_client_cls.return_value = _FakeClient()
+
+        result = asyncio.run(_create_spotify_playlist("u1", "Mayıs - 2026", ["t1", "t2"]))
+
+        assert result == "new-playlist"
+        create_url = posted_urls[0]
+        assert create_url == "https://api.spotify.com/v1/me/playlists"
+        # kaldırılmış uç ASLA kullanılmamalı
+        assert not any("/users/" in u for u in posted_urls)

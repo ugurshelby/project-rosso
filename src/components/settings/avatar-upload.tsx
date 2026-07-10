@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Camera, Loader2, Trash2, Check, Pencil } from 'lucide-react'
 import { UserAvatar } from '@/components/user-avatar'
+import { PhotoCropModal } from '@/components/social/photo-crop-modal'
 import styles from './avatar-upload.module.css'
 
 interface AvatarUploadProps {
@@ -18,6 +19,8 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
   const [preview, setPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [removeConfirm, setRemoveConfirm] = useState(false)
+  // Seçilen ham dosya → crop/rotate editörüne gider; onaylanınca yüklenir.
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
 
   // Kullanıcı adı state
   const [nameValue, setNameValue] = useState(displayName)
@@ -278,8 +281,20 @@ export function AvatarUpload({ currentUrl, displayName }: AvatarUploadProps) {
         style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0]
-          if (file) void handleFile(file)
+          // Ham dosyayı doğrudan yükleme: önce kırp/döndür editörü açılır.
+          if (file) setPendingFile(file)
           e.target.value = ''
+        }}
+      />
+
+      {/* Foto düzenleyici — kırp (1:1) + zoom + döndür, sonra yükle */}
+      <PhotoCropModal
+        file={pendingFile}
+        busy={isPending}
+        onCancel={() => setPendingFile(null)}
+        onConfirm={(cropped) => {
+          setPendingFile(null)
+          void handleFile(cropped)
         }}
       />
     </div>

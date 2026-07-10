@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, Loader2, Star, Trash2, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
+import { PhotoCropModal } from '@/components/social/photo-crop-modal'
 import {
   checkUsernameAvailable,
   deleteProfilePhoto,
@@ -20,6 +21,8 @@ import {
   bioSchema,
   isAdult,
 } from '@/lib/social/validation'
+import { INTERESTS, TR_CITIES } from '@/lib/social/profile-constants'
+import { updatePersonalInfo, setInterests } from '@/lib/social/profile-edit-actions'
 import styles from './onboarding.module.css'
 
 /** Sabit cinsiyet önerileri (esnek metin de yazılabilir). */
@@ -41,6 +44,8 @@ const STEPS = [
   'Tercih',
   'Yaş',
   'Fotoğraf',
+  'Konum',        // opsiyonel (atlanabilir)
+  'İlgi alanları', // opsiyonel (atlanabilir)
   'Rıza',
 ] as const
 
@@ -66,6 +71,11 @@ export function OnboardingWizard({
   const [birthDate, setBirthDate] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState(false)
+  // Seçilen ham dosya → crop/rotate editörüne gider; onaylanınca yüklenir.
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
+  // Opsiyonel kişisel bilgiler (adım 5-6) — saveOnboarding sonrası yazılır.
+  const [city, setCity] = useState('')
+  const [interests, setLocalInterests] = useState<string[]>([])
   const [consents, setConsents] = useState({
     music_processing: false,
     taste_profile: false,
@@ -178,6 +188,10 @@ export function OnboardingWizard({
       case 4:
         return photos.length >= 1
       case 5:
+        return true // konum opsiyonel
+      case 6:
+        return true // ilgi alanları opsiyonel
+      case 7:
         return consents.music_processing && consents.taste_profile
       default:
         return false
@@ -208,12 +222,24 @@ export function OnboardingWizard({
         toast('error', res.error)
         return
       }
+
+      // Opsiyonel kişisel bilgiler — social_profiles satırı artık var, şimdi yazılır.
+      // Hata olsa bile onboarding'i bloklamaz (opsiyonel alanlar).
+      const found = TR_CITIES.find((c) => c.city === city)
+      if (city) {
+        await updatePersonalInfo({
+          city, country: found?.country ?? 'TR',
+          lat: found?.lat ?? null, lon: found?.lon ?? null,
+        })
+      }
+      if (interests.length > 0) await setInterests(interests)
+
       toast('success', 'Profilin hazır. Rosso Social’a hoş geldin.')
       router.replace('/dashboard')
     })
   }, [
     canAdvance, isLast, username, displayName, bio, gender, genderPref,
-    birthDate, consents, router, toast,
+    birthDate, consents, router, toast, city, interests,
   ])
 
   const onBack = useCallback(() => setStep((s) => Math.max(0, s - 1)), [])
@@ -306,6 +332,20 @@ export function OnboardingWizard({
                 />
               )}
               {step === 5 && (
+                <StepCity city={city} setCity={setCity} />
+              )}
+              {step === 6 && (
+                <StepInterests
+                  interests={interests}
+                  onToggle={(key) =>
+                    setLocalInterests((prev) =>
+                      prev.includes(key) ? prev.filter((k) => k !== key)
+                        : prev.length < 12 ? [...prev, key] : prev
+                    )
+                  }
+                />
+              )}
+              {step === 7 && (
                 <StepConsent consents={consents} setConsents={setConsents} />
               )}
             </motion.div>
@@ -319,8 +359,20 @@ export function OnboardingWizard({
             className={styles.hiddenFile}
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) void onPickFile(f)
+              // Ham dosyayı doğrudan yükleme: önce kırp/döndür editörü açılır.
+              if (f) setPendingFile(f)
               e.target.value = ''
+            }}
+          />
+
+          {/* Foto düzenleyici — kırp (1:1) + zoom + döndür, sonra yükle */}
+          <PhotoCropModal
+            file={pendingFile}
+            busy={uploading}
+            onCancel={() => setPendingFile(null)}
+            onConfirm={(cropped) => {
+              setPendingFile(null)
+              void onPickFile(cropped)
             }}
           />
 
@@ -332,6 +384,16 @@ export function OnboardingWizard({
             >
               Geri
             </Button>
+            {/* Opsiyonel adımlar (konum, ilgi alanları) atlanabilir */}
+            {(step === 5 || step === 6) && (
+              <Button
+                variant="ghost"
+                onClick={() => setStep((s) => s + 1)}
+                disabled={pending}
+              >
+                Atla
+              </Button>
+            )}
             <Button
               variant="primary"
               onClick={onNext}
@@ -623,6 +685,65 @@ function StepPhotos({
             <span>{uploading ? 'Yükleniyor' : 'Ekle'}</span>
           </button>
         )}
+      </div>
+    </>
+  )
+}
+
+/* ── Opsiyonel: Konum (mesafe hesabı; kesin konum değil) ── */
+function StepCity({ city, setCity }: { city: string; setCity: (v: string) => void }) {
+  return (
+    <>
+      <StepHeading
+        title="Nerede yaşıyorsun?"
+        hint="Şehir, mesafe hesabı için kullanılır — kesin konumun değil. İstersen atlayabilirsin."
+      />
+      <label className={styles.field}>
+        <span className={styles.label}>Şehir</span>
+        <select
+          className={styles.input}
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+        >
+          <option value="">Seçilmedi</option>
+          {TR_CITIES.map((c) => (
+            <option key={c.city} value={c.city}>{c.city}</option>
+          ))}
+        </select>
+      </label>
+    </>
+  )
+}
+
+/* ── Opsiyonel: İlgi alanları (müzik ağırlıklı havuz) ── */
+function StepInterests({
+  interests,
+  onToggle,
+}: {
+  interests: string[]
+  onToggle: (key: string) => void
+}) {
+  return (
+    <>
+      <StepHeading
+        title="Nelerden hoşlanırsın?"
+        hint={`Profilinde görünür. En fazla 12 seçebilirsin (${interests.length}/12). İstersen atlayabilirsin.`}
+      />
+      <div className={styles.chipRow}>
+        {INTERESTS.map((it) => {
+          const active = interests.includes(it.key)
+          return (
+            <button
+              key={it.key}
+              type="button"
+              className={`${styles.chip} ${active ? styles.chipActive : ''}`}
+              onClick={() => onToggle(it.key)}
+              aria-pressed={active}
+            >
+              {it.emoji} {it.label}
+            </button>
+          )
+        })}
       </div>
     </>
   )

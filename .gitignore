@@ -62,3 +62,6 @@ test-profiles/
 
 # Superpowers brainstorm/mockup çıktıları
 .superpowers/
+
+# Spotify ham export arşivi (~205 MB, yerel referans — repoya girmez)
+docs/platform-dev-docs/spotify zip/

@@ -69,7 +69,8 @@ Notlar:
 | Genre / taste | Enrichment gerekli | Inference sinyalleri | Sınırlı | Sınırlı |
 | Kapak görselleri | URL (geçici) | — | thumbnails | Artwork nesnesi |
 
-Platform görsel kısıtları: [`research/platform-images-research.md`](platform-images-research.md).
+Platform görsel kısıtları ve runtime proxy kararı: [`vision/rosso-technical.md`](../vision/rosso-technical.md)
+(görsel URL'si DB'ye yazılmaz; `CoverArt` bileşeni `/api/images/{kind}/{id}`'den anlık çeker).
 
 ---
 

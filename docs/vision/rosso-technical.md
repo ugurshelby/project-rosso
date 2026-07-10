@@ -550,8 +550,8 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `conversations` | Sosyal: sohbet (`user_a<user_b` unique, `opened_via`, `status`) |
 | `messages` | Sosyal: mesaj (`body`≤2000, `read_at`; Realtime publication) |
 | `profile_hidden_items` | Profil: kullanıcının gizlediği top şarkı/sanatçı (`item_type`, `item_key`); okuma katmanı herkese uygular (6. kayar). `get_hidden_items` RPC. Migration 0058 |
-| `profile_interests` | Profil: ilgi/hobi (hazır havuz, çoktan-çoğa); public okunur. Migration 0059 |
-| `profile_prompts` | Profil: müzik prompt cevapları (`prompt_key`, `answer`≤200); public okunur. Migration 0059 |
+| `profile_interests` | Profil: ilgi/hobi (hazır havuz, çoktan-çoğa); public okunur. Havuz 7 kategori / 73 etiket (`profile-constants.ts`). Migration 0059 |
+| `profile_prompts` | Profil: müzik prompt cevapları (`prompt_key`, `answer`≤200, `track_id`→`tracks` nullable). `kind='track'` sorularda cevap kullanıcının kendi geçmişinden seçilir, profilde kapakla gösterilir. Arama: `search_my_tracks` RPC (SECURITY DEFINER + IDOR guard). Migration 0059 + 0060 |
 | `social_profiles` (+kolon) | P3: `city`/`country`/`lat`/`lon`(client'a GİTMEZ)/`university`/`occupation`/`featured_playlist_id`. Burç `zodiac_sign(birth_date)` ile hesaplı. Mesafe `distance_between_users` (Haversine, server-side). `social_profiles_public` view genişletildi (lat/lon/birth_date HARİÇ, **security_invoker=false korundu**). Migration 0059 |
 | `comments` | Sosyal: tanışma/intro (görünürlük asimetrisi, 2-ret sayacı) |
 
@@ -636,7 +636,7 @@ project-rosso/
 │   ├── plans/active/       # Aktif geliştirme planı
 │   ├── research/           # Araştırma notları
 │   ├── audits/             # Tarihli denetimler
-│   └── workflows/          # Agent plan/spec
+│   └── superpowers/        # Tamamlanmış oturum plan/spec arşivi
 ├── .claude/CLAUDE.md       # Agent operasyon kuralları
 ├── e2e/                    # Playwright testleri
 └── logs/                   # Günlük geliştirme logları

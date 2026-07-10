@@ -985,18 +985,21 @@ export type Database = {
           answer: string
           position: number
           prompt_key: string
+          track_id: string | null
           user_id: string
         }
         Insert: {
           answer: string
           position?: number
           prompt_key: string
+          track_id?: string | null
           user_id: string
         }
         Update: {
           answer?: string
           position?: number
           prompt_key?: string
+          track_id?: string | null
           user_id?: string
         }
         Relationships: []
@@ -1888,6 +1891,15 @@ export type Database = {
         Returns: undefined
       }
       open_or_get_conversation: { Args: { p_target: string }; Returns: string }
+      search_my_tracks: {
+        Args: { p_limit?: number; p_query: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          play_count: number
+          track_id: string
+          track_title: string
+        }[]
+      }
       pair_match_score: {
         Args: { a: string; b: string }
         Returns: {

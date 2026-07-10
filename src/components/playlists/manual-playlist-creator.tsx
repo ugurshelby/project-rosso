@@ -66,7 +66,7 @@ function previewName(from: string, to: string): string {
 }
 
 export function ManualPlaylistCreator({ connectedPlatforms }: { connectedPlatforms: Platform[] }) {
-  const presets = useMemo(presetRanges, [])
+  const presets = useMemo(() => presetRanges(), [])
   const [from, setFrom] = useState(presets[0].from)
   const [to, setTo] = useState(presets[0].to)
   const [customOpen, setCustomOpen] = useState(false)

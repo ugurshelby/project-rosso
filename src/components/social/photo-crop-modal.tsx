@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Cropper, { type Area } from 'react-easy-crop'
 import { RotateCw, ZoomIn } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
@@ -23,21 +23,22 @@ interface Props {
 const OUTPUT_SIZE = 1080 // yüklenen kare kenar uzunluğu (px)
 
 export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Props) {
-  const [src, setSrc] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
   const [rotation, setRotation] = useState(0)
   const [areaPixels, setAreaPixels] = useState<Area | null>(null)
   const [working, setWorking] = useState(false)
 
-  // Dosya değişince object URL üret/temizle
+  // Object URL doğrudan dosyadan türetilir. Çağıran taraf `key={file?.name}`
+  // verdiği için dosya değişince bileşen yeniden kurulur → state kendiliğinden
+  // sıfırlanır (effect içinde setState gerekmez).
+  const src = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+
+  // Bileşen sökülünce/URL değişince belleği serbest bırak.
   useEffect(() => {
-    if (!file) { setSrc(null); return }
-    const url = URL.createObjectURL(file)
-    setSrc(url)
-    setCrop({ x: 0, y: 0 }); setZoom(1); setRotation(0); setAreaPixels(null)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    if (!src) return
+    return () => URL.revokeObjectURL(src)
+  }, [src])
 
   const onCropComplete = useCallback((_: Area, pixels: Area) => {
     setAreaPixels(pixels)

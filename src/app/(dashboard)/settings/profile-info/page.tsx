@@ -19,7 +19,7 @@ export default async function ProfileInfoPage() {
       .select('city, country, university, occupation')
       .eq('user_id', user.id).maybeSingle(),
     supabase.from('profile_interests').select('interest_key').eq('user_id', user.id),
-    supabase.from('profile_prompts').select('prompt_key, answer').eq('user_id', user.id),
+    supabase.from('profile_prompts').select('prompt_key, answer, track_id').eq('user_id', user.id),
   ])
 
   if (!sp) redirect('/onboarding')
@@ -41,7 +41,9 @@ export default async function ProfileInfoPage() {
           university: sp.university ?? '',
           occupation: sp.occupation ?? '',
           interests: (interests ?? []).map((i) => i.interest_key),
-          prompts: Object.fromEntries((prompts ?? []).map((p) => [p.prompt_key, p.answer])),
+          prompts: Object.fromEntries(
+            (prompts ?? []).map((p) => [p.prompt_key, { answer: p.answer, trackId: p.track_id }]),
+          ),
         }}
       />
     </div>

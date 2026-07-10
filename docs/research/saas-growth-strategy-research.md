@@ -32,7 +32,7 @@ Monetizasyon ve konumlandırma, yalnızca acquisition'dan daha verimli büyüme 
 4. **Net limit ifadeleri** — "3/ay" yerine "ayda 3 playlist taşıma".
 5. **Önerilen plan badge** — Pro orta segment için görsel vurgu.
 
-Plan detayları: [`workflows/specs/2026-06-29-marketing-pages-redesign.md`](../workflows/specs/2026-06-29-marketing-pages-redesign.md).
+Plan detayları: [`superpowers/specs/2026-06-29-marketing-pages-redesign.md`](../superpowers/specs/2026-06-29-marketing-pages-redesign.md).
 
 ---
 
@@ -54,5 +54,5 @@ Plan detayları: [`workflows/specs/2026-06-29-marketing-pages-redesign.md`](../w
 
 ## Referans
 
-- Marketing UI spec: `workflows/specs/2026-06-29-marketing-pages-redesign.md`
+- Marketing UI spec: `superpowers/specs/2026-06-29-marketing-pages-redesign.md`
 - Ürün kimliği: `vision/rosso-identity.md`

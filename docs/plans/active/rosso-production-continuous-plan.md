@@ -515,6 +515,13 @@ ayrı bir iş (FAZ EXPORT-V2 veya P6 içi opsiyonel adım) — Efendim'le zamanl
   regresyon; nav'a `/discover` + `/messages` eklenir; Efendim canlı test → iteratif
   düzeltme. commit + log + push (social bitince).
 
+- [x] **S8 — Profil zenginleştirme (2026-07-10).** (a) İlgi havuzu 16 → 73, 7 kategoriye
+  ayrıldı; kategorik akordiyon + Türkçe-duyarlı arama (`InterestPicker`). (b) Şarkı-tipli
+  prompt'lar: cevap serbest metin yerine kullanıcının kendi dinleme geçmişinden seçilir
+  (migration 0060: `profile_prompts.track_id` + `search_my_tracks` RPC), profilde kapakla
+  gösterilir. (c) Profil fotoğrafına ✏ ile foto yönetimi (ekle/sil/ana yap, kırp-döndür).
+  (d) 10 sentetik test profili zenginleştirildi (şehir/üniversite/meslek/8 ilgi/7 prompt).
+
 **Kapsam dışı (v1, spec §5):** feed YOK; pgvector HNSW v2; CSAM/görsel moderasyon
 otomasyonu (launch-öncesi ayrı iş); cross-border/VERBİS/avukat (Modül 4.1, launch-öncesi).
 KVKK hukuki süreci teknik geliştirmeyle paralel — Efendim yürütür.

@@ -19,6 +19,14 @@ class SpotifyAuthError(Exception):
     """401 — token geçersiz/revoke edilmiş."""
 
 
+class SpotifyForbiddenError(Exception):
+    """403 — token sağlam ama kullanıcı bu uygulamaya (Dev Mode allowlist) kayıtlı değil.
+
+    401'den ayrılır: token'ı revoke etme (is_active=false yapma) YANLIŞ olur —
+    sorun izin, kimlik değil. Runner bunu ayrı işaretler, kullanıcıya dürüst mesaj gösterir.
+    """
+
+
 class SpotifyRateLimitError(Exception):
     """429 — rate limit. retry_after saniye cinsinden (Retry-After header, yoksa None)."""
 
@@ -48,10 +56,14 @@ def fetch_recently_played(
             status = getattr(getattr(exc, "response", None), "status_code", None)
             if status == 401:
                 raise SpotifyAuthError() from exc
+            if status == 403:
+                # Token sağlam ama kullanıcı allowlist'te değil — sessizce yutma.
+                # Boş liste dönmek "yeni şarkı yok"la karışır ve cron "success" der.
+                raise SpotifyForbiddenError() from exc
             if status == 429:
                 ra_header = getattr(exc.response, "headers", {}).get("Retry-After")
                 raise SpotifyRateLimitError(float(ra_header) if ra_header else None) from exc
-            logger.warning("Spotify recently-played fetch başarısız")
+            logger.warning("Spotify recently-played fetch başarısız: status=%s", status)
             break
 
         for item in data.get("items", []):

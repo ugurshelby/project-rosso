@@ -36,6 +36,10 @@ def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
                 "name": item.get("name", ""),
                 "snapshot_id": item.get("snapshot_id"),
                 "track_count": track_count,
+                # B6: sahiplik filtresi için. Kullanıcının TAKİP ettiği (başkasının)
+                # playlist'leri item fetch'te 403 verir ve cron'u kırar; ayrıca
+                # onlar kullanıcının "kendi" listesi değil. owner.id ile ayıklanır.
+                "owner_id": (item.get("owner") or {}).get("id"),
             })
         url = data.get("next")
         params = None

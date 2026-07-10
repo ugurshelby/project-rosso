@@ -11,6 +11,7 @@ from app.matching.repo import SupabaseTrackRepo
 from app.services import cooldown
 from app.services.spotify_recently_played import (
     SpotifyAuthError,
+    SpotifyForbiddenError,
     SpotifyRateLimitError,
     fetch_recently_played,
 )
@@ -71,6 +72,12 @@ def run_one_recently_played_sync(
             except Exception:  # noqa: BLE001
                 pass
             continue
+        except SpotifyForbiddenError:
+            # 403: token sağlam, kullanıcı allowlist'te değil. is_active'i BOZMA
+            # (401 değil bu) — sadece bu kullanıcıyı atla, cron diğerleriyle devam etsin.
+            # Kullanıcıya görünür işaretleme FAZ 6'nın işi (spotify_access_denied alanı).
+            logger.warning("Spotify 403 (allowlist dışı): user=%s — atlanıyor", user_id)
+            continue
         except SpotifyRateLimitError as exc:
             cooldown.set_cooldown(client, _PROVIDER, exc.retry_after or 60.0, reason="429")
             break
@@ -99,7 +106,12 @@ def run_one_recently_played_sync(
                 events_written += 1
             except Exception:  # noqa: BLE001
                 logger.warning("play_event yazılamadı: user=%s track=%s", user_id, track_id)
-            latest_played_at = item["played_at"]
+            # B2: Spotify recently-played newest-first döner → son item EN ESKİ'dir.
+            # Damgayı en YENİ played_at'e taşımak için max() kullan; yoksa damga geriye
+            # gider ve her tur aynı eski şarkılar boşuna tekrar çekilir.
+            played_at = item["played_at"]
+            if latest_played_at is None or played_at > latest_played_at:
+                latest_played_at = played_at
 
         if latest_played_at:
             try:
@@ -147,5 +159,10 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
         rows = res.data or []
         return rows[0]["id"] if rows else None
     except Exception:  # noqa: BLE001
-        logger.warning("Yeni track INSERT başarısız: spotify_id=%s", item.get("spotify_id"))
+        # B4: INSERT çakışması (UNIQUE spotify_id) = başka bir cron/tur aynı track'i
+        # araya ekledi. None dönmek dinlemeyi kaybettirir — tekrar OKU, id'yi döndür.
+        hit = repo.find_by_spotify_id(item["spotify_id"])
+        if hit:
+            return hit["id"]
+        logger.warning("Yeni track INSERT başarısız + tekrar okuma boş: spotify_id=%s", item.get("spotify_id"))
         return None

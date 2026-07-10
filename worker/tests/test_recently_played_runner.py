@@ -140,6 +140,96 @@ def test_401_deactivates_connection(monkeypatch):
     assert client.deactivated == ["u1"]
 
 
+def test_403_skips_user_without_deactivating(monkeypatch):
+    """403 (allowlist dışı) alınca is_active=false YAPILMAZ (401'den farkı), kullanıcı
+    atlanır ama cron çöker gibi görünmez — sessizce 'success' de demez (B3)."""
+    from app.services.spotify_recently_played import SpotifyForbiddenError
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+
+    def raise_403(tok, after, h):
+        raise SpotifyForbiddenError()
+    monkeypatch.setattr(runner, "fetch_recently_played", raise_403)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert client.deactivated == []           # 403 token'ı revoke ETMEZ
+    assert result["users_processed"] == 0     # işlenmedi ama "başarılı" sayılmadı
+    assert result["events_written"] == 0
+
+
+def test_latest_sync_stamp_is_newest_not_last(monkeypatch):
+    """Spotify newest-first döner; damga en YENİ played_at olmalı, listenin son
+    (en eski) item'ı değil (B2 — damga geriye yazma bug'ı)."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    # API sırası: newest ilk, oldest son
+    monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
+        {"played_at": "2026-07-10T12:57:00Z", "spotify_id": "sp-new", "title": "New",
+         "artists": ["A"], "isrc": None, "duration_ms": 180000},
+        {"played_at": "2026-07-10T07:56:00Z", "spotify_id": "sp-old", "title": "Old",
+         "artists": ["B"], "isrc": None, "duration_ms": 200000},
+    ])
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    # En yeni damga yazılmalı — en eski (07:56) DEĞİL
+    assert client.last_sync_updated["u1"] == "2026-07-10T12:57:00Z"
+
+
+def test_track_insert_conflict_rereads_instead_of_losing(monkeypatch):
+    """INSERT çakışırsa (başka tur araya ekledi) None dönmek yerine tekrar okunur,
+    play_event yine yazılır — dinleme kaybolmaz (B4)."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
+        {"played_at": "2026-07-02T10:00:00Z", "spotify_id": "sp-race", "title": "Race",
+         "artists": ["A"], "isrc": None, "duration_ms": 150000},
+    ])
+
+    # repo: ilk find boş (INSERT'e gider), INSERT patlar, ikinci find dolu döner
+    class _RaceRepo:
+        def __init__(self):
+            self.calls = 0
+        def find_by_spotify_id(self, sid):
+            self.calls += 1
+            return {"id": "existing-id"} if self.calls >= 2 else None
+
+    # tracks INSERT'i exception fırlatan client
+    class _ConflictClient(_WriteClient):
+        def table(self, name):
+            outer = self
+            if name == "tracks":
+                class _T:
+                    def insert(self, payload): self._p = payload; return self
+                    def execute(self): raise RuntimeError("duplicate key")
+                    def select(self, *a, **k): return self
+                    def eq(self, *a, **k): return self
+                    def is_(self, *a, **k): return self
+                    def update(self, *a, **k): return self
+                    def limit(self, *a, **k): return self
+                    def ilike(self, *a, **k): return self
+                return _T()
+            return super().table(name)
+
+    client = _ConflictClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    repo = _RaceRepo()
+    monkeypatch.setattr(runner, "SupabaseTrackRepo", lambda c: repo)
+
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    # çakışmaya rağmen play_event yazıldı (kayıp yok)
+    assert len(client.play_events_written) == 1
+    assert client.play_events_written[0]["track_id"] == "existing-id"
+
+
 def test_429_sets_cooldown_and_stops_batch(monkeypatch):
     """429 alınca set_cooldown çağrılır, kalan kullanıcılar bu turda işlenmez."""
     from app.services.spotify_recently_played import SpotifyRateLimitError

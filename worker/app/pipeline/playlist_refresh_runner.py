@@ -45,7 +45,17 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
         if not token:
             continue
 
+        # B6: Kullanıcının kendi Spotify ID'sini bir kez al; yalnız SAHİBİ olduğu
+        # playlist'leri işle. Takip edilen (başkasının) listeler item fetch'te 403
+        # verir ve eskiden tüm cron'u kırardı.
+        me_id = _fetch_me_id(token, http)
+
         remote_playlists = fetch_user_playlists(token, http)
+        if me_id:
+            remote_playlists = [
+                rp for rp in remote_playlists
+                if rp.get("owner_id") is None or rp.get("owner_id") == me_id
+            ]
         existing_res = (
             client.table("playlists")
             .select("id, platform_id, snapshot_id")
@@ -64,7 +74,19 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
             if existing and existing.get("snapshot_id") == rp["snapshot_id"]:
                 continue  # değişmemiş — item fetch YAPMA
 
-            items = fetch_playlist_items(token, platform_id, http)
+            # B1: Tek bir playlist'in item fetch'i 403/404 verirse (allowlist dışı,
+            # silinmiş, gizli) o playlist'i ATLA — cron asla tek liste yüzünden ölmesin.
+            try:
+                items = fetch_playlist_items(token, platform_id, http)
+            except Exception as exc:  # noqa: BLE001
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status in (403, 404):
+                    logger.warning(
+                        "playlist item fetch atlandı (HTTP %s): user=%s playlist=%s",
+                        status, user_id, platform_id,
+                    )
+                    continue
+                raise  # beklenmedik hata (5xx vb.) yukarı gitsin — cron kaydına yansısın
 
             playlist_res = client.table("playlists").upsert({
                 "user_id": user_id,
@@ -104,6 +126,24 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
     return {"outcome": "success", "playlists_updated": updated}
 
 
+def _fetch_me_id(token: str, http: Any) -> str | None:
+    """Kullanıcının Spotify hesap ID'sini /v1/me'den al (sahiplik filtresi için).
+
+    Başarısız olursa None döner — o durumda filtre uygulanmaz (güvenli taraf:
+    hepsini işle, eski davranış). B1 sayesinde 403 veren liste zaten atlanır.
+    """
+    try:
+        resp = http.get(
+            "https://api.spotify.com/v1/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        resp.raise_for_status()
+        return resp.json().get("id")
+    except Exception:  # noqa: BLE001
+        logger.warning("Spotify /me alınamadı — sahiplik filtresi bu tur atlandı")
+        return None
+
+
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:
     # Çöp guard'ı (P0, 2026-07-03): title/artists/spotify_id boşsa insert etme.
     # Spotify şema kayması boş item üretebilir; bunlar dedup edilemez ve her
@@ -123,4 +163,10 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
         rows = res.data or []
         return rows[0]["id"] if rows else None
     except Exception:  # noqa: BLE001
+        # B4: INSERT çakışması = başka bir cron/tur aynı track'i araya ekledi.
+        # None dönmek playlist_tracks satırını kaybettirir — tekrar OKU, id'yi döndür.
+        hit = repo.find_by_spotify_id(item["spotify_id"])
+        if hit:
+            return hit["id"]
+        logger.warning("track INSERT başarısız + tekrar okuma boş: spotify_id=%s", item.get("spotify_id"))
         return None

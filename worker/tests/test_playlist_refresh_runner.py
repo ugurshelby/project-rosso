@@ -110,6 +110,108 @@ def test_snapshot_id_changed_fetches_items_and_reinserts(monkeypatch):
     assert client.playlists_upserted[0]["synced_at"] is not None
 
 
+def test_only_own_playlists_processed(monkeypatch):
+    """B6: kullanıcının SAHİBİ olmadığı (takip ettiği) playlist item fetch'e gitmez.
+    owner_id != me_id olan liste atlanır."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: "me-123")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "own", "name": "Benim", "snapshot_id": "s1", "track_count": 1, "owner_id": "me-123"},
+        {"spotify_id": "followed", "name": "Başkasının", "snapshot_id": "s2", "track_count": 9, "owner_id": "other-999"},
+    ])
+    fetched = []
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: fetched.append(pid) or [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[],
+    )
+    runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    assert fetched == ["own"]  # yalnız kendi listesi işlendi, takip edilen atlandı
+
+
+def test_playlist_403_skips_that_playlist_not_whole_cron(monkeypatch):
+    """B1: bir playlist item fetch'i 403 verirse o liste atlanır, cron ÇÖKMEZ,
+    sonraki playlist işlenmeye devam eder."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: None)  # filtre yok
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "bad", "name": "Kötü", "snapshot_id": "s1", "track_count": 1, "owner_id": None},
+        {"spotify_id": "good", "name": "İyi", "snapshot_id": "s2", "track_count": 1, "owner_id": None},
+    ])
+
+    class _Resp:
+        status_code = 403
+    class _HttpErr(Exception):
+        response = _Resp()
+
+    def items(tok, pid, h):
+        if pid == "bad":
+            raise _HttpErr()
+        return [{"spotify_id": "t1", "isrc": None, "title": "Song", "artists": ["A"],
+                 "position": 0, "added_at": "2026-01-01T00:00:00Z"}]
+    monkeypatch.setattr(runner, "fetch_playlist_items", items)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[],
+    )
+    result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    # "good" işlendi (cron ölmedi), "bad" atlandı
+    assert result["outcome"] == "success"
+    assert len(client.playlist_tracks_inserted) == 1
+
+
+def test_playlist_5xx_still_raises(monkeypatch):
+    """B1 sınırı: 403/404 dışındaki hata (5xx) YUTULMAZ — cron kaydına yansısın."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: None)
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl", "name": "P", "snapshot_id": "s1", "track_count": 1, "owner_id": None},
+    ])
+
+    class _Resp:
+        status_code = 503
+    class _HttpErr(Exception):
+        response = _Resp()
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: (_ for _ in ()).throw(_HttpErr()))
+
+    client = _WriteClient(connections=[{"user_id": "u1", "access_token": "enc"}], existing_playlists=[])
+    import pytest
+    with pytest.raises(Exception):
+        runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+
+def test_track_insert_conflict_rereads(monkeypatch):
+    """B4: playlist track INSERT çakışırsa None dönmez, tekrar okunup id döndürülür."""
+    class _RaceRepo:
+        def __init__(self): self.calls = 0
+        def find_by_spotify_id(self, sid):
+            self.calls += 1
+            return {"id": "existing"} if self.calls >= 2 else None
+
+    repo = _RaceRepo()
+    class _ConflictClient(_WriteClient):
+        def table(self, name):
+            if name == "tracks":
+                class _T:
+                    def insert(self, p): return self
+                    def execute(self): raise RuntimeError("duplicate key")
+                    def select(self, *a, **k): return self
+                    def eq(self, *a, **k): return self
+                    def limit(self, *a, **k): return self
+                    def ilike(self, *a, **k): return self
+                return _T()
+            return super().table(name)
+
+    client = _ConflictClient(connections=[], existing_playlists=[])
+    item = {"spotify_id": "sp1", "isrc": None, "title": "T", "artists": ["A"], "position": 0}
+    result = runner._resolve_or_create_track(client, repo, item)
+    assert result == "existing"  # kayıp yok, tekrar okundu
+
+
 def test_resolve_or_create_track_skips_empty_garbage():
     """Boş title/artists/spotify_id olan item için track INSERT edilmez, None
     döner (P0 çöp bug'ı guard'ı, 2026-07-03)."""

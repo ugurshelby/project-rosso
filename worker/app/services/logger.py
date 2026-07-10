@@ -33,6 +33,12 @@ def log_event(
     """
     try:
         from app.db import get_client  # geç import — DB olmasa bile import edilebilir
+        import os
+        if "PYTEST_CURRENT_TEST" in os.environ and not hasattr(get_client, "assert_called"):
+            # Test koşusu .env.local'i yükler — bu guard olmasa runner testleri
+            # PRODUCTION system_logs'a satır basardı. get_client mock'lanmışsa
+            # (system_logger birim testleri) yazma akışı normal test edilir.
+            return
         client = get_client()
         client.table("system_logs").insert(
             {

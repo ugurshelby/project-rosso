@@ -209,17 +209,26 @@ sessiz güvenlik ağı olarak kalır (kullanıcı hiç girmese de veri akar).
 > Bir şey bozulduğunda **kimse haberdar olmuyor** — Ferzan'ın 25 dakikası, playlist
 > cron'unun 1 günü, `system_logs`'un doğuşundan beri süren ölümü bunun kanıtı.
 
-**3.5.1 — `system_logs` şema uyumsuzluğunu düzelt** (B14)
-- Karar: kodu şemaya mı, şemayı koda mı uyduralım?
-  **Önerim: şemayı koda** — `logger.py`'nin alanları (`operation`, `severity`, `platform`,
-  `error_code`, `user_id`, `related_id`, `metadata`) çok daha kullanışlı.
-  Migration: `system_logs`'a bu kolonları ekle (tablo zaten **boş**, veri kaybı riski yok).
-- TS tarafındaki `src/lib/logging/system-logger.ts` de aynı şemaya hizalanmalı.
-- **Test:** bir satır yaz, `select` ile oku. Bu iş "sessizce çalışıyor sanmak"la bitmez.
+**3.5.1 — `system_logs` şema uyumsuzluğunu düzelt** (B14) ✅ **BİTTİ (2026-07-11)**
+- Karar (Efendim onayı): **şema koda uyduruldu** — migration `0061_system_logs_rebirth.sql`:
+  `level/message/context` düştü; `user_id/operation/platform/error_code/error_message/
+  severity/related_id/metadata` geldi + created_at ve error/critical indexleri.
+- İki dildeki yazar (`logger.py` + `observability/logger.ts`) **değişmeden** çalışır oldu.
+- **Canlı yaz/oku testi yapıldı:** `b14_selftest` satırı yazıldı ve SELECT ile okundu —
+  tablo doğuşundan beri İLK satırını aldı.
+- Ek: `log_event`'e pytest guard'ı — testler `.env.local` yüklediği için guard olmasa
+  runner testleri PRODUCTION'a log basardı (mock'lu birim testleri çalışmaya devam eder).
+- Ek: S1/S2/B11 arıza noktaları `system_logs`'a bağlandı (`token_refresh_failed`,
+  `spotify_403_forbidden`, `playlist_http_403/404` error_code'larıyla, user_id'li).
 
-**3.5.2 — Cron çökmesi de kaydedilsin** (B15)
-- Her cron `main()`'i `try/except` ile sarılır; **çökme durumunda** `record_run(outcome='error', error=traceback)`.
-- Bugün çöken cron DB'ye hiçbir şey yazmıyor → panelde "hiç koşmamış" gibi görünüyor.
+**3.5.2 — Cron çökmesi de kaydedilsin** (B15) ✅ **DOĞRULANDI — ZATEN UYGULANMIŞ (2026-07-11)**
+- Tarama: 10 cron'un 10'unda da `try/except → record_run(outcome='error')` var.
+- Canlı kanıt: playlist_refresh'in 403 çökmeleri `pipeline_runs`'a **yazılmış**
+  (3 error kaydı, sonuncusu 10 Tem). Spec'in korkusu yanlıştı.
+- Gerçek hastalık farklıydı: çökmeler kaydediliyordu ama **arızalar success olarak
+  maskeleniyordu** (B3/B11/S1-S3 — hepsi düzeltildi). 5994 koşu / 6 hata bu yüzdendi.
+- Kalan bilinçli sınır: `get_client()` try dışında — DB'ye hiç ulaşılamıyorsa kayıt da
+  yazılamaz; bu durumda tek iz Railway stdout'u. Kabul edildi (DB'siz DB'ye yazılamaz).
 
 **3.5.3 — Sessiz-yutma noktalarını sınıflandır** (B19)
 7 Python + 19 TS noktasının her biri için karar ver:

@@ -9,6 +9,7 @@ from typing import Any
 from app.matching.matcher import match_track
 from app.matching.repo import SupabaseTrackRepo
 from app.services import cooldown
+from app.services.logger import log_event
 from app.services.spotify_recently_played import (
     SpotifyAuthError,
     SpotifyForbiddenError,
@@ -54,6 +55,9 @@ def run_one_recently_played_sync(
         if not token:
             # S1: token alınamadı/yenilenemedi = arıza. Atla ama SAY.
             logger.warning("Spotify token alınamadı: user=%s — atlanıyor", user_id)
+            log_event(operation="spotify_recently_played", severity="error",
+                      user_id=user_id, platform="spotify", error_code="token_refresh_failed",
+                      error_message="Token alınamadı/yenilenemedi — kullanıcı bu turda atlandı")
             errors += 1
             continue
 
@@ -83,6 +87,9 @@ def run_one_recently_played_sync(
             # (401 değil bu) — sadece bu kullanıcıyı atla, cron diğerleriyle devam etsin.
             # Kullanıcıya görünür işaretleme FAZ 6'nın işi (spotify_access_denied alanı).
             logger.warning("Spotify 403 (allowlist dışı): user=%s — atlanıyor", user_id)
+            log_event(operation="spotify_recently_played", severity="error",
+                      user_id=user_id, platform="spotify", error_code="spotify_403_forbidden",
+                      error_message="Spotify hesabı uygulamanın allowlist'inde değil (Dev Mode)")
             errors += 1  # S1: atlandı ama sayıldı — outcome dürüst kalsın
             continue
         except SpotifyRateLimitError as exc:

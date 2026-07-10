@@ -138,7 +138,9 @@ export async function getTopTracks(
       total_ms: Number(row.total_ms),
       skip_count: Number(row.skip_count),
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getTopTracks başarısız — boş/varsayılan veri döndü:', err)
     return []
   }
 }
@@ -170,7 +172,9 @@ export async function getTopArtists(
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getTopArtists başarısız — boş/varsayılan veri döndü:', err)
     return []
   }
 }
@@ -209,7 +213,9 @@ export async function getTotalListeningTime(
       total_artists: Number(row.total_artists),
       total_playlists: 0,
     }
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getTotalListeningTime başarısız — boş/varsayılan veri döndü:', err)
     return zero
   }
 }
@@ -239,7 +245,9 @@ export async function getHourlyPattern(
       play_count: Number(row.play_count),
       total_ms: Number(row.total_ms),
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getHourlyPattern başarısız — boş/varsayılan veri döndü:', err)
     return buildEmptyHours()
   }
 }
@@ -305,7 +313,9 @@ export async function getWeekdayPattern(
       play_count: weekdayMap.get(weekday)?.play_count ?? 0,
       total_ms: weekdayMap.get(weekday)?.total_ms ?? 0,
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getWeekdayPattern başarısız — boş/varsayılan veri döndü:', err)
     return buildEmptyWeekdays()
   }
 }
@@ -384,7 +394,9 @@ export async function getMostSkippedTracks(
     return Array.from(map.values())
       .sort((a, b) => b.skip_count - a.skip_count)
       .slice(0, limit)
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getMostSkippedTracks başarısız — boş/varsayılan veri döndü:', err)
     return []
   }
 }
@@ -404,7 +416,9 @@ export async function getObsessionTracks(
       .filter((t) => t.play_count >= 10)
       .slice(0, limit)
       .map((t) => ({ ...t, streak_days: 0 }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getObsessionTracks başarısız — boş/varsayılan veri döndü:', err)
     return []
   }
 }
@@ -489,7 +503,9 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
       favoriteGenre,
       totalMinutes: Math.round(Number(summary.total_ms) / 60000),
     }
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getDashboardStats başarısız — boş/varsayılan veri döndü:', err)
     return empty
   }
 }
@@ -534,7 +550,9 @@ export async function getRecentActivity(userId: string, limit = 3): Promise<Rece
       played_at: row.played_at,
       source: row.source,
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getRecentActivity başarısız — boş/varsayılan veri döndü:', err)
     return []
   }
 }
@@ -564,7 +582,9 @@ export async function getPlatformBreakdown(
       play_count: Number(row.play_count),
       percentage: Number(row.percentage),
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] getPlatformBreakdown başarısız — boş/varsayılan veri döndü:', err)
     return []
   }
 }

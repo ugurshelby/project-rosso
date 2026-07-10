@@ -159,8 +159,10 @@ def test_playlist_403_skips_that_playlist_not_whole_cron(monkeypatch):
     )
     result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
 
-    # "good" işlendi (cron ölmedi), "bad" atlandı
-    assert result["outcome"] == "success"
+    # "good" işlendi (cron ölmedi), "bad" atlandı — ama S2: sonuç dürüst 'partial',
+    # atlanan liste sayısı görünür (eski 'success' beklentisi bug'dı).
+    assert result["outcome"] == "partial"
+    assert result["skipped_playlists"] == 1
     assert len(client.playlist_tracks_inserted) == 1
 
 

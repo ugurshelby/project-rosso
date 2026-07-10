@@ -27,8 +27,9 @@ def main() -> int:
         with httpx.Client(timeout=15) as http:
             result = run_one_playlist_refresh(client, http, crypto_key)
         logger.info(
-            '{"run":"playlist_refresh","status":"%s","playlists_updated":%d}',
+            '{"run":"playlist_refresh","status":"%s","playlists_updated":%d,"errors":%d,"skipped":%d}',
             result["outcome"], result.get("playlists_updated", 0),
+            result.get("errors", 0), result.get("skipped_playlists", 0),
         )
         run_log.record_run(client, "playlist_refresh", outcome=result["outcome"], stats=result)
         return 0

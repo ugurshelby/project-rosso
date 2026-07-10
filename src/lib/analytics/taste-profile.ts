@@ -162,7 +162,9 @@ export async function getGenreVector(userId: string, limit = 8): Promise<GenreVe
       .map(([genre, weight]) => ({ genre, weight: Number(weight) }))
       .sort((a, b) => b.weight - a.weight)
       .slice(0, limit)
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] taste-profile genre vektör sorgusu başarısız — boş veri döndü:', err)
     return []
   }
 }

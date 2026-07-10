@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { isUuid } from '@/lib/security/route-params'
-import { Card } from '@/components/ui/card'
 import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { TrackTable } from '@/components/playlists/track-table'
 import { SyncToggle } from '@/components/playlists/sync-toggle'
@@ -101,9 +100,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       />
 
       <section className={styles.trackSection} aria-label="Şarkılar">
-        <Card>
-          <TrackTable rows={trackRows} />
-        </Card>
+        <TrackTable rows={trackRows} />
       </section>
 
       <SyncPanelAccordion>

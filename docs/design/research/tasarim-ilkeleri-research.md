@@ -93,6 +93,10 @@ Rosso'nun tasarım kararları, projenin on temel ürün ilkesiyle (Netlik \> sü
 
 ### **Rosso Renk Paleti ve 60-30-10 Entegrasyonu**
 
+> **Görsel pedagoji:** Samurai Jack kare analizi ve Rosso sayfa denetim listesi için
+> `docs/design/references/60-30-10-renk-kurali.md` — animasyon örnekleri, oran disiplininin
+> kanıtı; accent'in seyrek kullanımı ve squint testi ile birlikte okunmalı.
+
 Rosso tasarım sistemi, premium bir his uyandırmak ve göz yorgunluğunu engellemek adına öncelikli olarak karanlık zemin odaklı (dark-first) kurgulanmıştır31. Saf siyah (\#000000) kullanımı kesinlikle yasaklanmıştır31.
 
 * **%60 Baskın Zemin (--color-bg-base):** Sıcak Koyu Kahve-Gri (\#141212) tonu seçilmiştir14. Bu ton, kullanıcının müzik dinleme odaklılığını sinematik bir hisle desteklerken, göz yorgunluğunu önler ve saf siyahın yarattığı piksel lekelenmesi hatasını bertaraf eder7.  

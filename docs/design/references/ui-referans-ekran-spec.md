@@ -55,6 +55,10 @@ Referanstan ne öğrendik?  →  Rosso diline nasıl çeviririz?  →  Özgünl�
 
 **Yasak:** Referans ekranın piksel/palet/bileşenini birebir klonlamak. **İzinli:** Aynı *kullanıcı problemini* Rosso token ve anlatısıyla daha iyi çözmek.
 
+**Renk disiplini:** Spotify Wrapped neon paleti Rosso'ya uymaz; oran disiplini için
+`docs/design/references/60-30-10-renk-kurali.md` (Samurai Jack örnekleri) — accent bütçesi
+%10'u aşmamalı.
+
 UI geliştirme veya metin revizyonu öncesi: bu dosya + `rosso-design-system.md` birlikte okunur. Referans "ne yapalım" sorusuna cevap verir; design system "nasıl Rosso gibi görünsün" sorusuna.
 
 ---

@@ -43,7 +43,7 @@ Accessibility is an core requirement of this system, specifically tailored for n
 3. **CTA/Modal Layer:**  \#383838 (Lightest; perceived as closest to user).**Sensory Safety: "Quiet Mode" Requirements**  To prevent cognitive overload for users with ADHD or Autism, the system forbids "Screaming Hierarchy."  
 * **Autoplay Motion:**  Strictly forbidden.  
 * **Non-Feedback Motion:**  Only motion used for direct user feedback or critical alerts is permitted.  
-* **Color Discipline:**  Avoid neon or bouncing elements; rely on structure and spacing for signaling.**The Squint Test**  The "Squint Test" is a mandatory audit tool. Designers must squint until the screen becomes blurry. If the primary CTA or H1 Headline is not the dominant visible element in the blurred view, the hierarchy is defective and must be recalculated.
+* **Color Discipline:**  Avoid neon or bouncing elements; rely on structure and spacing for signaling. For proportional accent budgets (60:30:10), see `docs/design/references/60-30-10-renk-kurali.md` (Samurai Jack composition reference + Rosso audit checklist).**The Squint Test**  The "Squint Test" is a mandatory audit tool. Designers must squint until the screen becomes blurry. If the primary CTA or H1 Headline is not the dominant visible element in the blurred view, the hierarchy is defective and must be recalculated.
 
 #### 6\. System Anti-Patterns: What Minimalism is NOT
 

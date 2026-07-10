@@ -12,6 +12,7 @@
 > | `docs/design/styles/` | Stil detayları (10 stil rehberi) | Spesifik stil seçiminde |
 > | `docs/design/tokens/colour-palettes.md` | Token haritası, palet listesi | Renk/token kararında |
 > | `docs/design/references/images/` | Mobile vs Desktop görselleri | Platform farkı kararında |
+| `docs/design/references/60-30-10-renk-kurali.md` | 60:30:10 + Samurai Jack örnekleri | Renk oranı / squint denetimi |
 >
 > **Bu dosya (`docs/design/rosso-design-system.md`):** Rosso kimliğini, token kanonik değerlerini, Bento
 > düzen kararlarını ve projeye özgü istisnaları özetler. `docs/design/` ile çelişirse
@@ -86,10 +87,36 @@ yorgunluğu) yaratır ve ucuz görünür. Onun yerine çok koyu, hafif sıcak k�
 (charcoal) kullanılır.
 
 ### 2.1 60-30-10 Dağılımı
-*   **%60 — Nötr zemin:** `--bg-base` ve yüzey tonları.
-*   **%30 — İkincil / grafit:** Kartlar, kenarlıklar, ikincil metin (marka nötralleri).
-*   **%10 — Accent (Amber):** Birincil aksiyon, aktif durum, vurgular. `--color-accent: #F59E0B`
-    Asla bu orandan fazla kullanma; aksi halde "premium" hissi kaybolur.
+
+> **Pedagojik referans:** `docs/design/references/60-30-10-renk-kurali.md` — Samurai Jack kareleri
+> ile oran disiplininin görsel kanıtı ve Rosso sayfa denetim listesi.
+
+*   **%60 — Nötr zemin:** `--bg-base` ve yüzey tonları. Sayfanın “nefes aldığı” katman.
+    Kullanıcı burada dinlenir; bilgi taşınmaz.
+*   **%30 — İkincil / grafit:** Kartlar, kenarlıklar, nav, birincil/ikincil metin blokları.
+    Yapısal hiyerarşi burada kurulur — accent değil.
+*   **%10 — Accent (Amber):** Birincil aksiyon, aktif durum, **tek** kritik vurgu.
+    `--color-accent: #F59E0B`. Asla bu orandan fazla kullanma; aksi halde "premium" hissi kaybolur.
+
+**Samurai Jack'ten pratik ders (UI'ya çeviri):**
+
+| Karede | Rosso'da |
+|---|---|
+| Geniş sakin zemin (60%) | `--color-bg`, Canvas modu boşluk |
+| Yapı/derinlik katmanı (30%) | `--color-bg-elevated`, Bento kart, track list |
+| Seyrek yüksek kontrast (10%) | Tek amber CTA veya aktif nav — çoklu badge değil |
+| Squint'te tek odak | Sayfada bir birincil aksiyon metni |
+
+**Denetim sorusu (her ekran):** “Bu viewport'ta amber/parlak kaç ayrı şey bağırıyor?”
+Cevap **1** (nadiren 2, biri ikincil) olmalı. 3+ → 60:30:10 bozulmuş, minimalizm spec'teki
+squint testi de muhtemelen kırılır.
+
+**Yaygın ihlaller (canlı UI teşhisinden):**
+
+- Aynı sayfada hero CTA + footer CTA + nav CTA üçü de accent dolu
+- Her feature kartında tag + ikon + vurgulu border
+- Dashboard'da tüm metrik kartları eşit accent ağırlığında
+- Settings'te çoklu accent paleti seçici (renk bütçesi dağıtır)
 
 > **Codebase kanonik accent'i:** `--color-accent: #F59E0B` (amber). Tasarım dökümanındaki
 > "Rosso Garnet" (`--rosso-500: #D23B2E`) gelecekteki palet seçeneği olarak saklanır,

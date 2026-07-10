@@ -2,11 +2,10 @@
 
 import { useState, useTransition, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
   Send, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, GraduationCap, Briefcase,
-  Settings, Sparkles, Flame,
+  Sparkles, Flame,
 } from 'lucide-react'
 import type { PublicProfile, PublicProfileStripItem } from '@/lib/social/profile'
 import { CoverArt } from '@/components/media/cover-art'
@@ -39,11 +38,6 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        {profile.isSelf && (
-          <Link href="/settings" className={styles.settingsBtn} aria-label="Ayarlar">
-            <Settings size={18} strokeWidth={1.5} />
-          </Link>
-        )}
         <Gallery photos={profile.photoUrls} name={displayName} />
 
         <div className={styles.heroBody}>

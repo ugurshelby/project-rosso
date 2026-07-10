@@ -159,6 +159,11 @@ async def run_nightly_sync():
         uid = rule["user_id"]
         rules_by_user.setdefault(uid, []).append(rule)
 
+    # S3: hedef-platform bazlı sonuç sayaçları — sync_runs'a yazılan durum job
+    # outcome'ına da yansısın; pipeline_runs'taki koşulsuz 'success' yalanı bitsin.
+    targets_ok = 0
+    targets_failed = 0
+
     for user_id, user_rules in rules_by_user.items():
         if len(user_rules) > MAX_ACTIVE_RULES_PER_USER:
             logger.warning(
@@ -278,13 +283,27 @@ async def run_nightly_sync():
                         "errors": result.errors,
                     }).eq("id", run_id).execute()
 
+                # S3: hedef sonucu job sayacına yansıt
+                if final_status == "completed":
+                    targets_ok += 1
+                else:
+                    targets_failed += 1
+
             # Update last_synced_at on the rule
             db.table("sync_rules").update({
                 "last_synced_at": datetime.now(timezone.utc).isoformat(),
             }).eq("id", rule_id).execute()
 
-    logger.info("Nightly sync complete")
-    return {"outcome": "success"}
+    # S3 (history runner deseni): tüm hedefler patladıysa 'error', kısmı 'partial'.
+    if targets_failed > 0 and targets_ok == 0:
+        outcome = "error"
+    elif targets_failed > 0:
+        outcome = "partial"
+    else:
+        outcome = "success"
+
+    logger.info("Nightly sync complete: ok=%d failed=%d", targets_ok, targets_failed)
+    return {"outcome": outcome, "targets_ok": targets_ok, "targets_failed": targets_failed}
 
 
 def _decrypt(ciphertext: str, key: str) -> str:

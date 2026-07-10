@@ -50,14 +50,19 @@ export async function refreshSpotifyToken(
         refresh_token: refreshToken,
       }),
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      // S5: revoke (400) ile geçici hata (5xx) ayrımı log'da görünsün
+      console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
+      return null
+    }
     const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }
     return {
       access_token: data.access_token,
       expires_in: data.expires_in,
       ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}),
     }
-  } catch {
+  } catch (err) {
+    console.error('[platform-auth] token refresh ağ hatası:', err)
     return null
   }
 }
@@ -83,14 +88,19 @@ export async function refreshYouTubeToken(
         client_secret: clientSecret,
       }),
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      // S5: revoke (400) ile geçici hata (5xx) ayrımı log'da görünsün
+      console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
+      return null
+    }
     const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }
     return {
       access_token: data.access_token,
       expires_in: data.expires_in,
       ...(data.refresh_token ? { refresh_token: data.refresh_token } : {}),
     }
-  } catch {
+  } catch (err) {
+    console.error('[platform-auth] token refresh ağ hatası:', err)
     return null
   }
 }

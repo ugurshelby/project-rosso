@@ -27,8 +27,9 @@ def main() -> int:
         with httpx.Client(timeout=15) as http:
             result = run_one_recently_played_sync(client, http, crypto_key)
         logger.info(
-            '{"run":"spotify_recently_played","status":"%s","users":%d,"events":%d}',
+            '{"run":"spotify_recently_played","status":"%s","users":%d,"events":%d,"errors":%d}',
             result["outcome"], result.get("users_processed", 0), result.get("events_written", 0),
+            result.get("errors", 0),
         )
         run_log.record_run(client, "spotify_recently_played", outcome=result["outcome"], stats=result)
         return 0

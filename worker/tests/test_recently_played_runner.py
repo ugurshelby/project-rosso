@@ -136,7 +136,10 @@ def test_401_deactivates_connection(monkeypatch):
         existing_tracks=[],
     )
     result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
-    assert result["outcome"] == "success"  # cron çökmeden devam eder
+    # S1: tek kullanıcı ve senkronlanamadı → 'error' (eski 'success' beklentisi bug'dı).
+    # Cron yine de çökmez, bağlantı devre dışı bırakılır.
+    assert result["outcome"] == "error"
+    assert result["errors"] == 1
     assert client.deactivated == ["u1"]
 
 
@@ -159,6 +162,38 @@ def test_403_skips_user_without_deactivating(monkeypatch):
     assert client.deactivated == []           # 403 token'ı revoke ETMEZ
     assert result["users_processed"] == 0     # işlenmedi ama "başarılı" sayılmadı
     assert result["events_written"] == 0
+    # S1: tek kullanıcı 403'lü → outcome 'error', 'success' yalanı bitti
+    assert result["outcome"] == "error"
+    assert result["errors"] == 1
+
+
+def test_mixed_403_and_ok_user_reports_partial(monkeypatch):
+    """S1: bir kullanıcı 403, diğeri sağlıklı → 'partial' (dürüst karışık sonuç)."""
+    from app.services.spotify_recently_played import SpotifyForbiddenError
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+
+    def fetch(tok, after, h):
+        if fetch.calls == 0:
+            fetch.calls += 1
+            raise SpotifyForbiddenError()
+        return [{"played_at": "2026-07-11T10:00:00Z", "spotify_id": "sp1", "title": "S",
+                 "artists": ["A"], "isrc": None, "duration_ms": 1000}]
+    fetch.calls = 0
+    monkeypatch.setattr(runner, "fetch_recently_played", fetch)
+
+    client = _WriteClient(
+        connections=[
+            {"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None},
+            {"user_id": "u2", "access_token": "enc", "last_recently_played_sync_at": None},
+        ],
+        existing_tracks=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert result["outcome"] == "partial"
+    assert result["errors"] == 1
+    assert result["users_processed"] == 1
+    assert len(client.play_events_written) == 1
 
 
 def test_latest_sync_stamp_is_newest_not_last(monkeypatch):

@@ -254,7 +254,9 @@ export async function getLoyalArtists(
       play_count: r.play_count,
       total_ms: r.total_ms,
     }))
-  } catch {
+  } catch (err) {
+    // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    console.error('[analytics] identity yıllık sanatçı sorgusu başarısız — boş veri döndü:', err)
     return []
   }
 }

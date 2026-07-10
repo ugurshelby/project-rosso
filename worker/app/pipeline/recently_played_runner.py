@@ -45,11 +45,16 @@ def run_one_recently_played_sync(
     repo = SupabaseTrackRepo(client)
     users_processed = 0
     events_written = 0
+    errors = 0          # S1: atlanan kullanıcı = gerçek arıza, sessiz kalmasın
+    interrupted = False  # 429 batch'i yarıda kesti mi
 
     for conn in connections:
         user_id = conn["user_id"]
         token = get_valid_spotify_token(client, user_id, crypto_key, http)
         if not token:
+            # S1: token alınamadı/yenilenemedi = arıza. Atla ama SAY.
+            logger.warning("Spotify token alınamadı: user=%s — atlanıyor", user_id)
+            errors += 1
             continue
 
         after_ms = None
@@ -71,15 +76,18 @@ def run_one_recently_played_sync(
                 ).eq("user_id", user_id).eq("platform", "spotify").execute()
             except Exception:  # noqa: BLE001
                 pass
+            errors += 1  # S1: bu kullanıcı senkronlanamadı — success değil
             continue
         except SpotifyForbiddenError:
             # 403: token sağlam, kullanıcı allowlist'te değil. is_active'i BOZMA
             # (401 değil bu) — sadece bu kullanıcıyı atla, cron diğerleriyle devam etsin.
             # Kullanıcıya görünür işaretleme FAZ 6'nın işi (spotify_access_denied alanı).
             logger.warning("Spotify 403 (allowlist dışı): user=%s — atlanıyor", user_id)
+            errors += 1  # S1: atlandı ama sayıldı — outcome dürüst kalsın
             continue
         except SpotifyRateLimitError as exc:
             cooldown.set_cooldown(client, _PROVIDER, exc.retry_after or 60.0, reason="429")
+            interrupted = True  # kalan kullanıcılar bu turda hiç denenmedi
             break
 
         users_processed += 1
@@ -121,7 +129,21 @@ def run_one_recently_played_sync(
             except Exception:  # noqa: BLE001
                 logger.warning("last_recently_played_sync_at güncellenemedi: user=%s", user_id)
 
-    return {"outcome": "success", "users_processed": users_processed, "events_written": events_written}
+    # S1 (ytmusic_history_runner deseni): arıza sağlıklı raporlanmasın.
+    # Hiç kullanıcı işlenemediyse ve arıza varsa 'error'; kısmi arıza/kesinti 'partial'.
+    if errors > 0 and users_processed == 0:
+        outcome = "error"
+    elif errors > 0 or interrupted:
+        outcome = "partial"
+    else:
+        outcome = "success"
+
+    return {
+        "outcome": outcome,
+        "users_processed": users_processed,
+        "events_written": events_written,
+        "errors": errors,
+    }
 
 
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:

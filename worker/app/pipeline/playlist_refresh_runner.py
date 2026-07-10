@@ -38,11 +38,15 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
 
     repo = SupabaseTrackRepo(client)
     updated = 0
+    errors = 0             # S2: token'sız kullanıcı = arıza, sessiz kalmasın
+    skipped_playlists = 0  # S2: 403/404 ile atlanan listeler görünür olsun
 
     for conn in connections:
         user_id = conn["user_id"]
         token = get_valid_spotify_token(client, user_id, crypto_key, http)
         if not token:
+            logger.warning("Spotify token alınamadı (playlist): user=%s — atlanıyor", user_id)
+            errors += 1
             continue
 
         # B6: Kullanıcının kendi Spotify ID'sini bir kez al; yalnız SAHİBİ olduğu
@@ -85,6 +89,7 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
                         "playlist item fetch atlandı (HTTP %s): user=%s playlist=%s",
                         status, user_id, platform_id,
                     )
+                    skipped_playlists += 1  # S2: atlandı ama SAYILDI
                     continue
                 raise  # beklenmedik hata (5xx vb.) yukarı gitsin — cron kaydına yansısın
 
@@ -123,7 +128,21 @@ def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[st
 
             updated += 1
 
-    return {"outcome": "success", "playlists_updated": updated}
+    # S2: arıza/atlama sağlıklı raporlanmasın. Token'sız kullanıcı varken hiç iş
+    # yapılamadıysa 'error'; kısmi arıza ya da atlanan liste varsa 'partial'.
+    if errors > 0 and updated == 0:
+        outcome = "error"
+    elif errors > 0 or skipped_playlists > 0:
+        outcome = "partial"
+    else:
+        outcome = "success"
+
+    return {
+        "outcome": outcome,
+        "playlists_updated": updated,
+        "errors": errors,
+        "skipped_playlists": skipped_playlists,
+    }
 
 
 def _fetch_me_id(token: str, http: Any) -> str | None:

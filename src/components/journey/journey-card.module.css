@@ -1,0 +1,100 @@
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  width: 100%;
+  text-align: left;
+}
+
+.cardLocked {
+  opacity: 0.75;
+}
+
+.cardUnlocked {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-top: 2px solid var(--color-accent);
+  opacity: 1;
+  transition: border-color var(--duration-base) ease;
+}
+
+.cardUnlocked:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
+.unlockedGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 20% 0%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent);
+  pointer-events: none;
+}
+
+.lockIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-bg-sunken);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.cardUnlocked .eyebrow {
+  color: var(--color-accent);
+}
+
+.title {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+}
+
+.body {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  max-width: 480px;
+  margin: 0;
+}
+
+.cta {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardUnlocked {
+    transition: none;
+  }
+}

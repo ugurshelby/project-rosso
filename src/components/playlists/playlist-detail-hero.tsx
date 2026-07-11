@@ -69,10 +69,13 @@ export function PlaylistDetailHero({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={coverUrl} alt="" className={styles.heroCoverImg} />
         ) : (
+          /* size=640: kapak şeridi tam genişlikte (~1300px'e kadar) uzuyor.
+             Küçük boyut istemek Spotify'ın 300px'lik görselini seçtirir ve
+             4× büyütülünce bulanıklaşır. */
           <CoverArt
             kind="playlist"
             id={id}
-            size={220}
+            size={640}
             alt=""
             className={styles.heroCoverArtFill}
             fallback={
@@ -84,7 +87,6 @@ export function PlaylistDetailHero({
             }
           />
         )}
-        <div className={styles.heroCoverGradient} aria-hidden />
         <div className={styles.heroOverlay}>
           <h1 className={styles.heroTitle}>{name}</h1>
           <p className={styles.heroContext}>{contextLine}</p>

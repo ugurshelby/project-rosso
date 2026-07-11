@@ -624,6 +624,39 @@ KVKK hukuki süreci teknik geliştirmeyle paralel — Efendim yürütür.
 
 ---
 
+### FAZ UI-1 — Hayalet token + bulanık kapak (2026-07-11)
+
+Efendim playlist detayında kapağın bozuk göründüğünü bildirdi. İnceleme iki ayrı
+hata ortaya çıkardı; ilki bildirilenden çok daha genişti.
+
+- [x] **U1 — Hayalet token temizliği (bildirilenden ÇOK daha genişti).** Sistematik
+  tarama yazıldı: `globals.css`'te tanımlı token'lar ↔ `src/`'de kullanılanlar.
+  **6 hayalet** bulundu (tanımsız + yedeksiz → tarayıcı kuralı sessizce düşürüyor):
+  - `--color-surface` (14 dosya/25 kullanım) → menü/panel/kart yüzeyleri **şeffaftı**;
+    Efendim'in gördüğü iç içe geçmiş metnin sebebi buydu.
+  - `--color-hover` (11 dosya/14 kullanım) → **hiçbir liste satırı/menü öğesi fare
+    altında tepki vermiyordu.** Tüm hover geri bildirimi ölüydü.
+  - `--color-bg-base` (11 dosya) → `color-mix()` içinde tanımsız kalınca kuralın
+    TAMAMI düşer; mesajlaşma/palet seçici/sosyal profil arka planları hiç uygulanmıyordu.
+  - `--color-surface-raised`, `--color-text-muted`, `--radius-base` + ölçek boşlukları
+    `--space-7`/`--space-9` (4px ızgarada atlanmış).
+
+  **Çözüm:** hepsi `globals.css`'te tek noktadan tanımlandı (5 palet). Bileşenlere
+  dokunulmadı. Sahte alarmlar elendi: Next font'ları (runtime enjeksiyon),
+  `design/` demoları, `--admin-*` (kendi tema dosyası), `--grad-*` (inline style).
+
+- [x] **U2 — Hero kapağı bulanık.** `CoverArt`'a `size={220}` veriliyordu; `pickImage`
+  bunu "220 yeter" okuyup **300px** görseli seçiyor, CSS ise `width:100%` ile ~1300px'e
+  esnetiyordu (4× büyütme). Kanıt: `pickImage` izole koşturuldu — `size=220`→300px,
+  `size=640`→640px. **Çözüm:** `size={640}` + kare kapak kendi en-boy oranında net
+  gösteriliyor (yan yana düzen), arkası yumuşak renk geçişi; `loading.tsx` iskeleti de
+  yeni geometriye uyduruldu (yükleme bitince sayfa zıplamasın).
+  Not: `cover_url` DB'de **bilinçli olarak null** (104/104) — ToS gereği runtime proxy.
+
+  **Doğrulama:** type-check ✓ · lint 0 hata · vitest 263/263 · build ✓ (sıfır regresyon).
+
+---
+
 ## TEKNİK BORÇ (Ürün canlıya çıktıktan sonra)
 
 

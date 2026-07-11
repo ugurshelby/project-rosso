@@ -16,55 +16,50 @@
   }
 }
 
+/* Kapak KARE'dir. Onu geniş bir şeride yaymak (object-fit: cover) hem kırpar
+   hem de küçük görselde bulanıklaştırır. Bunun yerine kareyi kendi en-boy
+   oranında, net biçimde gösterip yanını yumuşak bir renk zeminiyle dolduruyoruz. */
 .heroCoverFull {
   position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
   width: 100%;
-  height: clamp(168px, 42vw, 240px);
+  padding: var(--space-5) var(--space-4);
   overflow: hidden;
-  background: var(--color-border);
-}
-
-.heroCoverImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-}
-
-.heroCoverArtFill {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 0;
-  background: transparent;
-}
-
-.heroCoverGradient {
-  position: absolute;
-  inset: 0;
   background: linear-gradient(
-    to top,
-    var(--color-bg) 0%,
-    color-mix(in srgb, var(--color-bg) 88%, transparent) 38%,
-    transparent 72%
+    160deg,
+    var(--color-bg-elevated) 0%,
+    var(--color-bg) 100%
   );
-  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .heroCoverFull {
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-8);
+  }
+}
+
+/* Kare kapak — kırpılmaz, esnetilmez. */
+.heroCoverImg,
+.heroCoverArtFill {
+  width: clamp(104px, 26vw, 168px) !important;
+  height: clamp(104px, 26vw, 168px) !important;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: transparent;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.42);
 }
 
 .heroOverlay {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
   text-align: left;
-  z-index: 1;
-}
-
-@media (min-width: 640px) {
-  .heroOverlay {
-    padding: var(--space-5) var(--space-6);
-  }
+  padding-bottom: var(--space-1);
 }
 
 .heroTitle {
@@ -75,6 +70,13 @@
   color: var(--color-text-primary);
   margin: 0;
   line-height: var(--leading-tight);
+  /* Uzun isimler kapağın yanındaki dar sütunu taşırmasın. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .heroContext {
@@ -537,24 +539,28 @@
   gap: var(--space-8);
 }
 
+/* Gerçek hero ile aynı geometri — yükleme bitince sayfa zıplamasın. */
 .loadingHero {
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-4);
   margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-5) var(--space-4);
 }
 
 @media (min-width: 768px) {
   .loadingHero {
+    gap: var(--space-6);
     margin-left: calc(-1 * var(--space-8));
     margin-right: calc(-1 * var(--space-8));
+    padding: var(--space-6) var(--space-8);
   }
 }
 
 .loadingHeroCover {
-  width: 100%;
-  height: clamp(168px, 42vw, 240px);
-  border-radius: 0;
+  width: clamp(104px, 26vw, 168px);
+  height: clamp(104px, 26vw, 168px);
+  border-radius: var(--radius-md);
   flex-shrink: 0;
 }
 
@@ -562,13 +568,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 0 var(--space-4);
-}
-
-@media (min-width: 768px) {
-  .loadingHeroBody {
-    padding: 0 var(--space-8);
-  }
+  min-width: 0;
+  flex: 1;
 }
 
 .loadingTrackCard {

@@ -1786,6 +1786,27 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_recap_by_label: {
+        Args: { p_user_id: string; p_period_label: string }
+        Returns: {
+          generated_at: string
+          id: string
+          payload: Json
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+          schema_version: number
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "recaps"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_latest_yearly_recap: {
         Args: { p_user_id: string }
         Returns: {

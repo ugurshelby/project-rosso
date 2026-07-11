@@ -1,5 +1,5 @@
 import { VibeCardArt } from '@/components/vibe-cards/vibe-card-art'
-import { VIBE_CARDS, pickVibeCardId } from '@/lib/vibe-cards/data'
+import { VIBE_CARDS, pickVibeCardId, type VibeCardId } from '@/lib/vibe-cards/data'
 import { GenreGeometryField } from '../genre-geometry-field'
 import styles from '../story-deck.module.css'
 
@@ -10,6 +10,8 @@ interface ClosingCardProps {
   artistCount: number
   dominantGenre: string | null
   seed: string
+  /** Sinyal-eşleştirmeli kart (matchVibeCard). Verilmezse seed hash'ine düşer. */
+  vibeCardId?: VibeCardId
   index: number
   total: number
 }
@@ -26,10 +28,11 @@ export function ClosingCard({
   artistCount,
   dominantGenre,
   seed,
+  vibeCardId: matched,
   index,
   total,
 }: ClosingCardProps) {
-  const vibeCardId = pickVibeCardId(seed)
+  const vibeCardId = matched ?? pickVibeCardId(seed)
   const vibeCard = VIBE_CARDS[vibeCardId]
 
   return (

@@ -1,11 +1,12 @@
 import { VibeCardArt } from '@/components/vibe-cards/vibe-card-art'
-import { VIBE_CARDS, pickVibeCardId } from '@/lib/vibe-cards/data'
+import { VIBE_CARDS, pickVibeCardId, type VibeCardId } from '@/lib/vibe-cards/data'
 import styles from './vibe-card-hero.module.css'
 
 interface VibeCardHeroProps {
-  /** Deterministik seçim için sabit anahtar (ör. user id) — eşleştirme kural
-   * tablosu backend'e bağlanınca gerçek sinyal kombinasyonuyla değişecek. */
+  /** Deterministik fallback anahtarı (ör. user id) — `vibeCardId` verilmezse kullanılır. */
   seed: string
+  /** Gerçek sinyal eşleştirmesiyle seçilmiş kart (matchVibeCard). Verilirse seed yerine bu. */
+  vibeCardId?: VibeCardId
 }
 
 /**
@@ -13,8 +14,8 @@ interface VibeCardHeroProps {
  * Recap'in dönemsel kapanış kartındaki aynı görsel dilini, kalıcı kimlik bağlamında
  * tekrar kullanır (bkz. `src/components/story-deck/cards/closing-card.tsx`).
  */
-export function VibeCardHero({ seed }: VibeCardHeroProps) {
-  const vibeCardId = pickVibeCardId(seed)
+export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
+  const vibeCardId = matched ?? pickVibeCardId(seed)
   const vibeCard = VIBE_CARDS[vibeCardId]
 
   return (

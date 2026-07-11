@@ -129,18 +129,21 @@ export function MigratePanel({
             total: p.track_count ?? 0,
             error: data.error ?? `Sunucu hatası (${res.status})`,
           })
-          continue
+          // BUG'DI: burada `continue` vardı → döngü sonundaki setOutcomes'u
+          // ATLIYORDU. Her playlist hata verdiğinde (ör. token ölü) sonuç paneli
+          // BOMBOŞ açılıyordu — hatayı dürüstçe göstermek için yazılan kod,
+          // hatayı gizliyordu. Artık akış döngü sonuna düşüyor.
+        } else {
+          const matched = data.matched ?? 0
+          const total = data.total ?? 0
+          results.push({
+            id: p.id,
+            name: p.name,
+            status: total > 0 && matched === total ? 'ok' : matched > 0 ? 'partial' : 'failed',
+            matched,
+            total,
+          })
         }
-
-        const matched = data.matched ?? 0
-        const total = data.total ?? 0
-        results.push({
-          id: p.id,
-          name: p.name,
-          status: total > 0 && matched === total ? 'ok' : matched > 0 ? 'partial' : 'failed',
-          matched,
-          total,
-        })
       } catch {
         results.push({
           id: p.id,
@@ -152,6 +155,7 @@ export function MigratePanel({
         })
       }
 
+      // Her tur sonunda güncelle — hata dalları dahil (yukarıdaki not).
       setOutcomes([...results])
     }
 

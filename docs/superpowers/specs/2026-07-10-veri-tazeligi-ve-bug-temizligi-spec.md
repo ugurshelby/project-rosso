@@ -358,7 +358,39 @@ ulaşır.
 
 ---
 
-### FAZ 7 — Playlist öneri motoru · ~1 gün 🆕 · *(Figma Spotify Kit esinli, Efendim onayladı 2026-07-10)*
+### FAZ 7 — Playlist öneri motoru · ✅ BİTTİ (2026-07-11) · *(Figma Spotify Kit esinli)*
+
+- [x] **7.1** RPC `get_playlist_recommendations(p_user_id, p_playlist_id, p_limit)`
+  (migration **0064**, canlı). `SECURITY DEFINER` + IDOR guard + sahiplik kontrolü.
+  Canlı güvenlik testi (JWT taklidiyle): kendi verisi → 6 öneri; başkasının `user_id`'si
+  → **0**; başkası benim playlist'ime bakıyor → **0**. `anon`'dan EXECUTE geri alındı.
+- [x] **7.2** Kaynak: kullanıcının **zaten dinlediği** ama listede olmayan şarkılar.
+  Boş dönerse UI bölümü **hiç render edilmez** (`return null`) — uydurma öneri yok.
+- [x] **7.3** UI: `PlaylistRecommendations` bento (1/2/3 sütun responsive, `min-width:0`
+  ile yatay taşma yok), playlist detayına bağlandı. 6 test.
+- [x] **7.4** Cron değil, senkron RPC — `pipeline_runs` gerektirmiyor. ✓
+
+**Skorlama (canlıda türetildi, kör yazılmadı):**
+`skor = Σ(IDF ağırlıklı tür yakınlığı) × ln(1 + çalma sayısı)`, **sanatçı başına 1 şarkı**.
+
+İlk denemede iki kusur canlı veriyle görüldü ve düzeltildi:
+1. **Ham tür ağırlığı işe yaramıyordu** — adayların hepsinde tür skoru aynı (0.761) çıkıyordu,
+   çünkü `alternatif+pop+rock` herkeste vardı. Skor fiilen "en çok dinlediğin şarkı"ya
+   çökmüştü. **IDF** eklendi: kullanıcının her şeyinde geçen "pop" az bilgi taşır, nadir
+   "indie rock" çok. Artık tür skorları ayrışıyor (94–120).
+2. **Sanatçı tekrarı** — 6 kartın 4'ü aynı sanatçıydı (Dolu Kadehi Ters Tut). Sanatçı
+   başına en iyi 1 şarkı kuralı eklendi.
+
+**Neden "zaten dinlediği" şarkılar:** elimizde audio-feature yok, Dev Mode'da "benzer
+sanatçı" ucu kısıtlı. Uydurma öneri yerine kanıtlı zemin. Kapak görseli de yok
+(`tracks`'ta şarkı görseli tutulmuyor) → placeholder görsel yerine tipografi merkezli kart.
+
+**Doğrulama:** type-check ✓ · lint 0 error ✓ · build ✓ · vitest **247/247** ✓
+· canlı IDOR testi ✓ · öneri kalitesi gözle doğrulandı (8 farklı sanatçı, tematik tutarlı).
+
+---
+
+### FAZ 7 — (özgün spec metni)
 
 **B21 — "Benzer playlist / sevebileceğin şarkılar" bento bölümü.** Spotify'ın Album/
 Playlist ekranındaki "You might also like" grid'inin Rosso karşılığı. Görsel referans:

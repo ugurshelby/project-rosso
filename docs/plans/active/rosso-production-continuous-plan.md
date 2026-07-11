@@ -63,6 +63,54 @@
 
 ## DEVAM EDEN & SIRADAKI FAZLAR
 
+### FAZ STORY-DECK + VIBE KARTI — UI Ayakta, Backend Bekliyor (🚧 UI TAMAMLANDI — 2026-07-11)
+
+Spotify Wrapped 2025 template incelemesi (Figma) sonrası Rosso'ya özgü story-deck dili
++ yeni bir "Vibe Kartı" badge katmanı canlı mockup (Artifact) üzerinden 3 turda
+kararlaştırıldı. Henüz kod yok — sıradaki oturumda implementasyona geçilecek.
+
+**Kararlaşan tasarım yönü:**
+- Story-deck kartları: **Landmark Geometrik** yön (3 alternatiften seçildi — Hi-Fi Minimal,
+  Bento Canvas elendi). Her tür kendi soyut SVG geometrisi + `docs/design/tokens/colour-palettes.md`
+  genre→palette gradyanını taşıyor. Kart 03/06 (Top Şarkı+Sanatçı) komple redesign edildi:
+  büyük hero (cover+şarkı) + compact top-3 sanatçı listesi, gerçek cover art/avatar
+  kullanım noktaları işaretli (bkz. FAZ IMG proxy altyapısı — `/api/images/*` yeniden kullanılabilir).
+- **Vibe Kartı (yeni katman):** Spotify "Club Badge" fikrinden ilham, 10 sabit kürasyonlu
+  isim seti (Efendim'in kürasyonu): Gece Melankolisti, Synthwave Romantiği, Alacakaranlık
+  Avcısı, Neon Yolcusu, Analog Koleksiyoncusu, Sessiz Minimalist, Ateş Ruhlu, Anı
+  Koleksiyoncusu, Fırtına Taşıyan, Işık Arayıcısı (TR+EN karşılıkları var). 1000×1000
+  kare format, sinematik/grain sanat sahnesi (insan figürü YOK — Efendim kararı, "saçma"
+  bulundu). Gece Melankolisti + Synthwave Romantiği referans kalite.
+- Kullanım noktaları: Recap kapanış kartı (dönemsel) + Taste sayfası hero (kalıcı kimlik) —
+  ayrı bir "Vibe Kartları" galeri sayfası YAPILMAYACAK (Efendim kararı, kapsam dışı).
+
+**UI implementasyonu tamamlandı (aynı oturum, 2026-07-11):**
+- [x] `/recap/[period_label]` dinamik rota + `StoryDeck` orkestrasyon bileşeni (story bar,
+      spring `{stiffness:380, damping:34}`, tap-zone + ok navigasyonu, `prefers-reduced-motion`)
+- [x] 5 story-deck kartı (Kapak/Hacim/Top Şarkı+Sanatçı-redesign/Tür Kimliği/Kapanış) —
+      gerçek `RecapPayload` alanlarıyla besleniyor (build_recap RPC, migration 0053/0054)
+- [x] Top Şarkı+Sanatçı kartı gerçek `<CoverArt>` kullanıyor (FAZ IMG proxy) — placeholder değil
+- [x] Genre→geometri+gradyan sistemi (`lib/story-deck/genre-geometry.ts`)
+- [x] Vibe Kartı: 10'lu veri seti + placeholder SVG sanatı (`lib/vibe-cards/`, `components/vibe-cards/`)
+- [x] Taste sayfası hero'suna `VibeCardHero` eklendi (kalıcı kimlik gösterimi)
+- [x] type-check ✓, lint ✓ (yeni dosyalarda 0 uyarı), build ✓ — detay `logs/2026-07-11.md`
+
+**Kalan (backend — Efendim bağlayacak):**
+- [ ] `get_recap_by_label(p_user_id, p_period_label)` RPC — şu an yalnız `get_latest_*` var,
+      `lib/recap/read.ts` `getRecapByLabel()` geçici olarak en son recap'lerle karşılaştırıyor,
+      arşivdeki eski dönemler 404 veriyor
+- [ ] Eşleştirme kural tablosu: hangi sinyal kombinasyonu hangi Vibe Kartı'nı tetikler —
+      deterministik (LLM yok). Şu an `pickVibeCardId(seed)` hash-tabanlı placeholder
+      (migration 0054 persona motoru yanına ek katman olması öneriliyor)
+- [ ] Efendim gerçek sanat eserlerini (10 adet) temin edecek — `vibe-card-art.tsx`'teki
+      placeholder SVG'lerin yerini alacak
+- [ ] Migration: Vibe Kartı ataması `recaps.payload` veya `user_taste_profile` altına mı
+      yazılır — henüz kararlaştırılmadı
+- [ ] Yıllık recap 14 kartlık genişletme (§3.1) — şu an yalnız ortak 5+kapanış kart iskeleti var
+- [ ] Gerçek oturumla görsel doğrulama yapılmadı (auth gerektiriyor) — Efendim kontrol etmeli
+
+---
+
 ### FAZ UI-PAGES — Marketing ve Dashboard Sayfa Redesign (✅ TAMAMLANDI — Oturum 25)
 - `/blog`: Editorial dark, büyük hero + liste, post detay okuma süresi
 - `/pricing`: İki plan kartı + karşılaştırma tablosu, gradient featured kart

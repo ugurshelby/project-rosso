@@ -362,6 +362,72 @@ export type Database = {
         }
         Relationships: []
       }
+      journey_arc: {
+        Row: {
+          generated_at: string
+          payload: Json
+          user_id: string
+        }
+        Insert: {
+          generated_at?: string
+          payload: Json
+          user_id: string
+        }
+        Update: {
+          generated_at?: string
+          payload?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      journey_milestones: {
+        Row: {
+          answered_at: string
+          career: string
+          love: string
+          social: string
+          updated_at: string
+          user_id: string
+          vibe: string
+        }
+        Insert: {
+          answered_at?: string
+          career: string
+          love: string
+          social: string
+          updated_at?: string
+          user_id: string
+          vibe: string
+        }
+        Update: {
+          answered_at?: string
+          career?: string
+          love?: string
+          social?: string
+          updated_at?: string
+          user_id?: string
+          vibe?: string
+        }
+        Relationships: []
+      }
+      recap_views: {
+        Row: {
+          recap_id: string
+          user_id: string
+          viewed_at: string
+        }
+        Insert: {
+          recap_id: string
+          user_id: string
+          viewed_at?: string
+        }
+        Update: {
+          recap_id?: string
+          user_id?: string
+          viewed_at?: string
+        }
+        Relationships: []
+      }
       liked_songs_events: {
         Row: {
           event_type: string
@@ -1827,6 +1893,33 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      build_journey_arc: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      get_journey_lock_status: {
+        Args: { p_user_id: string }
+        Returns: {
+          unlocked: boolean
+          yearly_total: number
+          yearly_viewed: number
+          milestones_answered: boolean
+        }[]
+      }
+      mark_recap_viewed: {
+        Args: { p_user_id: string; p_recap_id: string }
+        Returns: undefined
+      }
+      save_journey_milestones: {
+        Args: {
+          p_user_id: string
+          p_career: string
+          p_love: string
+          p_social: string
+          p_vibe: string
+        }
+        Returns: undefined
       }
       get_playlist_recommendations: {
         Args: { p_user_id: string; p_playlist_id: string; p_limit?: number }

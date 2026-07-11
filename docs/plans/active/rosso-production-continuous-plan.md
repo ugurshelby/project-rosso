@@ -193,6 +193,49 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 - [x] `lib/recap/read.ts` persona alanı; doğrulama (type-check 0, build OK, worker 427 pass)
 - [x] Railway aylık cron `recap_refresh` deploy edildi (`0 3 1 * *`) — ilk üretim 1 Ağustos (2026-07-09)
 
+#### FAZ RECAP-R6 — Musical Journey (🤖 AGENT — 2026-07-11, UYGULANIYOR)
+
+> **Bağlam:** Anlatı motoru (24 modül → 256 kombinasyon) Oturum 23'te kodlandı ama HİÇBİR
+> yere bağlı değildi (commit 1067038). Girdisi dinleme verisinden türetilmiyor — **MILESTONES
+> anketiyle SORULUYOR** (`rosso-recap-module.md` §5.1). Eksik olan tek fonksiyon değil,
+> modülün tamamıydı.
+>
+> **Efendim kararları (2026-07-11):**
+> - **Gizli Matris korunuyor** (§5.3) — anket cevapları anlatıda birebir tekrarlanmaz.
+>   Uygulama notu: sihri bozmayacağım ama *"bunu müziğinden okuduk"* diye **açık bir iddiada
+>   da bulunmayacağım** (yanılsama ≠ yalan). Anket cevapları gizlilik metninde beyan edilir.
+> - **Kilit dokümandaki gibi** (§5.2): kullanıcının SAHİP OLDUĞU tüm yıllık recap'ler
+>   izlenmiş + 4 anket sorusu cevaplanmış. ⚠ Efendim'in 10 yıllık recap'i var (2017–2026)
+>   → kapı ağır; bilinçli seçim.
+> - **Önce backend**, UI sonra (Efendim/Cursor giydirecek).
+
+- [x] Migration **0065**: `recap_views` (izleme takibi — HİÇ YOKTU, kilit için şarttı) +
+      `journey_milestones` (4 anket cevabı, CHECK'ler anlatı motorunun preset tipleriyle birebir) +
+      `journey_arc`; hepsi RLS'li
+- [x] RPC `mark_recap_viewed` — recap'in sahipliğini de doğrular (kimse başkasının recap'iyle
+      kilidi açamaz) → `/api/recap/viewed`
+- [x] RPC `save_journey_milestones` → `/api/journey/milestones` (sunucu tarafı preset doğrulaması)
+- [x] RPC `get_journey_lock_status` — açık mı + EKSİK NE (UI dürüst ilerleme gösterebilsin).
+      Canlı test: 0/10 kilitli → anket → 1/10 kilitli → **10/10 AÇILDI** ✓
+- [x] Migration **0066**: RPC `build_journey_arc` — üç omurga (§10.1). Dönemler **değişimde
+      kesilir** (ardışık aynı tür birleşir), yoksa "Hip-Hop Dönemi" 6 kez tekrarlanırdı.
+      `genre_to_label` = 0054'teki sözlüğün TEK OTORİTE hâli (iki yerde yaşatmak drift üretir).
+- [x] TS: `lib/journey/read.ts` — motor (`assembleJourneyNarrative`) gerçek veriye bağlandı;
+      10 test (Gizli Matris testi dahil: anket cevapları anlatıda birebir GEÇMİYOR)
+- [x] KURULMAYAN (YAGNI): `journey_snapshots` — `journey_arc` dönemsel veriyi zaten taşıyor.
+
+**Canlı bulgu + düzeltme:** İlk sürümde 2020–2026'nın tamamı tek "Eklektik Dönem"e çöktü
+(entropi ≥2.0 hepsini aynı etiketledi) → 7 yıl tek kutuda, **2025'teki gerçek hip-hop→pop
+kayması GÖRÜNMEZ oldu**. "Eklektik" artık SIFAT: "Eklektik Hip-Hop Dönemi" / "Eklektik Pop
+Dönemi". Kimliği ezmiyor, niteliyor.
+
+**Gerçek çıktı (Efendim'in verisi):** Dua Lipa "New Rules" (2017) → 2017 Pop · 2019 Hip-Hop ·
+2020–2024 Eklektik Hip-Hop [Chef Bi ×264] · 2025–2026 Eklektik Pop [Don Toliver ×144] →
+INNA "Morenito" (bugün). En büyük kayma: **Eklektik Hip-Hop → Eklektik Pop (2025)**.
+
+**KALAN (UI — Efendim/Cursor):** 4 soruluk anket ekranı · `/journey` rotası · kilitli kart ·
+story-deck kapanışında `/api/recap/viewed` çağrısı · görsel dil (§6).
+
 ---
 
 ### FAZ PLAYLIST — Otomatik + Manuel Top Playlist (🤖 AGENT — 2026-07-09, UYGULANIYOR)

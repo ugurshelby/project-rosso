@@ -46,6 +46,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         fusionTitle={fusionTitle}
         frameSentence={frameSentence}
         dominantGenre={dominantGenre}
+        identityWords={payload.persona?.identity_words}
         index={0}
         total={total}
       />,
@@ -56,6 +57,8 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         trackCount={payload.track_count}
         artistCount={payload.artist_count}
         dominantGenre={dominantGenre}
+        hourly={payload.hourly}
+        peakHour={payload.peak_hour}
         index={1}
         total={total}
       />,
@@ -72,6 +75,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         key="genre"
         periodLabel={periodLabel}
         genreDistribution={payload.genre_distribution}
+        dominantShare={payload.dominant_genre_share}
         index={3}
         total={total}
       />,
@@ -80,6 +84,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         periodLabel={periodLabel}
         fusionTitle={fusionTitle}
         totalMinutes={payload.total_minutes}
+        trackCount={payload.track_count}
         artistCount={payload.artist_count}
         dominantGenre={dominantGenre}
         seed={`${recap.id}:${periodLabel}`}

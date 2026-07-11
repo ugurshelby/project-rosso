@@ -657,6 +657,50 @@ hata ortaya çıkardı; ilki bildirilenden çok daha genişti.
 
 ---
 
+### FAZ UI-2 — Recap ekranları yeniden tasarımı (2026-07-11)
+
+Spec: `docs/specs/recap-redesign-spec.md` (Efendim tam onay verdi).
+Şikayet: 6 kartın 4'ü aynı düzendeydi (kırmızı gradyan + alt köşeye sıkışık metin),
+"heyecan vermiyor". Spec: Swiss (devasa tipografi) + Bento (her veriye kendi odası)
++ Glassmorphism. Neumorphism YASAK.
+
+- [x] **U3 — `artist_count` veri hatası (tasarımdan ÖNCE çıktı).** Kartlar "5 sanatçı"
+  diyordu. Kaynak (0053/0054): `COUNT(*) FROM jsonb_array_elements(v_top_artists)` —
+  **top-5 listesinin uzunluğunu** sayıyordu, benzersiz sanatçıyı değil. Yani değer
+  yapısal olarak hep ≤5. **Gerçek: 2025→809, 2024→1.143, 2023→1.583.**
+  Migration **0067**: `COUNT(DISTINCT tr.artists[1])` + mevcut recap'ler yeniden
+  üretildi (payload donmuş olduğu için kendiliğinden düzelmezdi). Canlı doğrulandı.
+  Spec "büyük veriyi kutla" diyordu — kutlanacak veri yanlıştı.
+
+- [x] **U4 — Payload'a iki sinyal (0067).** `dominant_genre_share` (tür payı) ve
+  `peak_hour` (zirve saat). Yeni sorgu maliyeti YOK — mevcut jsonb'lerden türetilir.
+
+- [x] **U5 — 5 kart yeniden tasarlandı.** Her kart artık AYRI kompozisyon:
+  - **Kapak** — dergi kapağı; `persona.identity_words` ilk kez gösteriliyor
+    (üretiliyordu ama hiçbir yerde görünmüyordu).
+  - **Hacim** — Swiss: devasa rakam (22cqw) + **gün ritmi grafiği**. `hourly[]`
+    hep hesaplanıyordu, hiçbir kartta gösterilmiyordu. Zirve saat adlandırılıyor.
+  - **Top** — Bento: dev albüm kapağı (84px → kartın üst yarısı) + sanatçılar
+    yatay kutularda (sıkışık dikey liste gitti).
+  - **Tür** — Swiss taşan tipografi + "1/3" devasa + **tür dağılımı barları**
+    (`genre_distribution` 8 tür taşıyor, eskiden yalnız 1.'sinin ADI kullanılıyordu).
+  - **Vibe** — görsel %40 → %66; özet cam şeritte 3 rakam.
+
+- [x] **U6 — Anket + onay ekranı.** Soru büyüdü (9cqw), şıklar neo-brutalist
+  (sert köşe + sol şerit, 52px dokunma hedefi), onay ekranı kutlama kazandı
+  (parlayan halka + tik). `prefers-reduced-motion` saygılı.
+
+**Bilinçli sapma:** Spec vibe görselini "arka plana bulanık yay" diyordu — YAPMADIM.
+`VibeCardArt`'ın `<defs>` id'leri sabit (`v1bg`, `v4glow`…); ikinci kopya **yinelenen
+HTML id** üretir (geçersiz DOM). Derinliği gölge + geometri alanıyla verdim.
+
+**Doğrulama:** type-check ✓ · lint 0 hata · vitest **273/273** (10 yeni kart testi:
+sıfıra bölme, boş tür dağılımı, eski payload uyumu) · build ✓ · **Playwright ile
+gerçek tarayıcıda 360px/390px'te yatay taşma ölçüldü → 10/10 temiz** (Efendim'in
+kalıcı "yatay scroll olmasın" ilkesi; taşan tipografi kart içinde kesiliyor).
+
+---
+
 ## TEKNİK BORÇ (Ürün canlıya çıktıktan sonra)
 
 

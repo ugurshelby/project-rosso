@@ -1,4 +1,16 @@
-/* ─── Story-Deck — Landmark Geometrik yön (Efendim onayı, 2026-07-11) ─── */
+/* ─── Story-Deck — Editorial / Swiss yeniden tasarım (Efendim onayı, 2026-07-11)
+   Kaynak: docs/specs/recap-redesign-spec.md
+
+   İlke: her kart AYRI bir kompozisyon. Önceki sürümde 5 kartın 4'ü aynı
+   düzendeydi (eyebrow üstte, her şey alta sıkışık) → kullanıcı ilgisini
+   kaybediyordu. Artık her kartın kendi ızgarası, kendi hero'su var.
+
+   Stil karışımı (spec §Stiller):
+     Swiss      → devasa tipografi, asimetrik yerleşim, cesur boşluk
+     Bento      → her veriye kendi "odası"
+     Glass      → veriler renk denizinin üstünde yüzer
+   Neumorphism KULLANILMAZ (spec açıkça yasaklıyor).
+   ─── */
 
 .deckWrap {
   display: flex;
@@ -41,12 +53,14 @@
   background: #08090c;
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  /* cqw birimleri buna bağlanır: tipografi kartın kendi genişliğine göre ölçeklenir,
+     viewport'a değil. Kart nerede kullanılırsa kullanılsın oranlar korunur. */
+  container-type: inline-size;
 }
 
 .geoField {
   position: absolute;
   inset: 0;
-  opacity: 0.9;
 }
 
 .geoField svg {
@@ -64,6 +78,10 @@
   padding: var(--space-6) var(--space-5);
 }
 
+/* ─────────────────────────────────────────────────────────────
+   ORTAK ÖĞELER
+   ───────────────────────────────────────────────────────────── */
+
 .cardEyebrow {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -72,46 +90,28 @@
   color: rgba(244, 244, 245, 0.55);
 }
 
-.cardHero {
-  margin-top: auto;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(2rem, 8vw, 2.75rem);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  color: #fff;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
-}
-
-.cardHeroSmall {
-  font-size: clamp(1.4rem, 5vw, 1.75rem);
-}
-
-.cardHeroLabel {
-  display: block;
+/* Neo-brutalist etiket: sert köşe, yüksek kontrast, monospace (spec §3) */
+.tag {
+  display: inline-block;
+  align-self: flex-start;
   font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: rgba(244, 244, 245, 0.7);
-  margin-bottom: var(--space-2);
-}
-
-.cardFrame {
-  font-size: 13px;
-  color: rgba(244, 244, 245, 0.75);
-  margin-top: var(--space-3);
-  max-width: 26ch;
-  line-height: 1.5;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #08090c;
+  background: #fff;
+  padding: 3px 7px;
+  border-radius: 2px; /* neredeyse sert köşe — brutalist esinti */
 }
 
 .cardFooter {
-  margin-top: var(--space-4);
+  margin-top: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding-top: var(--space-3);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .rossoMark {
@@ -125,7 +125,7 @@
 .srcBadge {
   font-family: var(--font-mono);
   font-size: 9px;
-  color: rgba(244, 244, 245, 0.55);
+  color: rgba(244, 244, 245, 0.6);
   letter-spacing: 0.06em;
 }
 
@@ -133,178 +133,531 @@
   color: #fff;
 }
 
-/* ── Rank / top listesi (Kapak/Sanatçılar kartı) ── */
-.rankList {
-  margin-top: auto;
+/* Cam yüzey — spec §3: high blur, ince beyaz kenar, yarı saydam */
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KART 01 — KAPAK (Editorial: dergi kapağı)
+   Başlık ekranın üst yarısına dayanır, veri en alta fırlar.
+   ───────────────────────────────────────────────────────────── */
+
+.coverGrid {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  height: 100%;
+  gap: var(--space-4);
 }
 
-.rankRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 12px;
-}
-
-.rankNum {
-  font-family: var(--font-mono);
-  color: rgba(244, 244, 245, 0.5);
-  width: 16px;
-  flex-shrink: 0;
-}
-
-.rankName {
-  font-weight: 600;
+.coverTitle {
+  font-family: var(--font-display);
+  font-weight: 900;
+  /* Swiss: ekranı zorlayan ölçek. 4 sözcüğe kadar rahat sığar. */
+  font-size: clamp(2.4rem, 13cqw, 3.6rem);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
   color: #fff;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-top: var(--space-3);
+  text-wrap: balance;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Top Şarkı + Sanatçı kartı (03/06 — redesign) ── */
-.topHeroRow {
+.coverRule {
+  height: 2px;
+  background: #fff;
+  width: 44px;
+  margin-top: var(--space-4);
+}
+
+.coverFrame {
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 24ch;
+  margin-top: var(--space-3);
+}
+
+/* Kimlik kelimeleri — persona.identity_words (şimdiye kadar HİÇ gösterilmiyordu) */
+.identityRow {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  margin-bottom: var(--space-3);
+}
+
+.identityChip {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KART 02 — HACİM (Swiss: devasa rakam + ritim grafiği)
+   Spec: "ekranın %50'sini kaplayan devasa, bembeyaz, keskin sayı"
+   ───────────────────────────────────────────────────────────── */
+
+.volumeGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.volumeHeroWrap {
+  margin-top: var(--space-5);
+}
+
+.volumeNumber {
+  font-family: var(--font-display);
+  font-weight: 900;
+  /* Kartın yarısını kaplayan rakam. cqw = kart genişliğine göre ölçek. */
+  font-size: clamp(3.2rem, 22cqw, 5.4rem);
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+}
+
+.volumeUnit {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
   margin-top: var(--space-2);
 }
 
-.topHeroCover {
-  width: 84px;
-  height: 84px;
-  border-radius: 12px;
-  flex-shrink: 0;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  overflow: hidden;
+/* İnsani çeviri — "yaklaşık 20 tam gün" */
+.volumeHuman {
+  font-size: 15px;
+  line-height: 1.4;
+  color: #fff;
+  font-weight: 600;
+  margin-top: var(--space-4);
+  max-width: 22ch;
 }
 
-.topHeroText {
-  min-width: 0;
+/* Gün ritmi — 24 saatlik bar grafiği. hourly[] verisi şimdiye kadar
+   hesaplanıyor ama HİÇBİR kartta gösterilmiyordu. */
+.rhythmBlock {
+  margin-top: auto;
+  padding: var(--space-3);
+  border-radius: 14px;
+}
+
+.rhythmLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: var(--space-2);
+}
+
+.rhythmBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 46px;
+}
+
+.rhythmBar {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rhythmBarPeak {
+  background: #fff;
+}
+
+.rhythmAxis {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 5px;
+}
+
+.rhythmCaption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #fff;
+  margin-top: var(--space-2);
+  letter-spacing: 0.04em;
+}
+
+/* Şarkı/sanatçı sayıları — bento çift kutu */
+.volumeStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.statBox {
+  padding: var(--space-3);
+  border-radius: 12px;
+}
+
+.statNum {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
+  color: #fff;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 4px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KART 03 — TOP ŞARKI + SANATÇILAR (Bento asimetrik ızgara)
+   Spec: "dev kare kutuda albüm kapağı, yanında küçük bento kutuları"
+   ───────────────────────────────────────────────────────────── */
+
+.topGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: var(--space-3);
+}
+
+/* Hero: dev albüm kapağı, kartın üst yarısını kaplar */
+.topHeroBento {
+  position: relative;
+  margin-top: var(--space-3);
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.topHeroCoverFill {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+}
+
+/* Kapağın altına inen perde — üstündeki şarkı adı her kapakta okunur kalsın */
+.topHeroVeil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.88) 0%,
+    rgba(0, 0, 0, 0.45) 32%,
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
+.topHeroCaption {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 1;
 }
 
 .topHeroEyebrow {
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.1em;
-  color: var(--color-accent);
-  margin-bottom: var(--space-1);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 3px;
 }
 
 .topHeroName {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 18px;
-  line-height: 1.15;
+  font-weight: 900;
+  font-size: clamp(1.15rem, 7cqw, 1.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   color: #fff;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .topHeroArtist {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.75);
+  margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.topList {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
-  overflow: hidden;
+/* Sanatçı bento sırası — dikey sıkışık listeden çıktı, yatay kutulara girdi */
+.artistBentoRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
   margin-top: auto;
 }
 
-.topRow {
-  display: grid;
-  grid-template-columns: 18px 32px 1fr;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: rgba(8, 9, 12, 0.55);
-  backdrop-filter: blur(6px);
-}
-
-.topRank {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.4);
-  text-align: right;
-}
-
-.topCoverSm {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-.topNameBlock {
-  min-width: 0;
-}
-
-.topName {
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.topSub {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.45);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ── Kapanış kartı: Vibe Kartı ── */
-.closingBadgeWrap {
-  margin: auto 0;
+.artistBento {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
+  gap: 6px;
+  padding: var(--space-3) 6px;
+  border-radius: 14px;
+  min-width: 0;
 }
 
-.closingBadgeArt {
-  width: 40%;
-  aspect-ratio: 1 / 1;
-  border-radius: 20px;
+.artistAvatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
   overflow: hidden;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
 }
 
-.closingBadgeTitle {
+.artistRank {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.artistName {
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  text-align: center;
+  line-height: 1.25;
+  width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KART 04 — TÜR KİMLİĞİ (Swiss: taşan tipografi + tür barları)
+   Spec: "hip-hop kelimesini devasa yap, kenardan taşacak kadar"
+   ───────────────────────────────────────────────────────────── */
+
+.genreGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.genreHeroWrap {
+  margin-top: var(--space-6);
+  /* Taşan tipografi (cropped) — Swiss imzası. Kart overflow:hidden keser. */
+  margin-left: -2px;
+}
+
+.genreName {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
+  font-weight: 900;
+  font-size: clamp(2.6rem, 18cqw, 4.4rem);
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  color: #fff;
+  text-transform: lowercase;
+  text-shadow: 0 8px 36px rgba(0, 0, 0, 0.5);
+  word-break: break-word;
+}
+
+/* Devasa oran — "her 3 şarkıdan biri" spec'te büyütülmesi istenen veri */
+.genreRatio {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: var(--space-5);
+}
+
+.genreRatioNum {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.6rem, 16cqw, 3.8rem);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.genreRatioText {
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 14ch;
+}
+
+/* Tür dağılımı barları — genre_distribution şimdiye kadar
+   sadece 1. elemanının ADI için kullanılıyordu, dağılım çöpe gidiyordu. */
+.genreBars {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: var(--space-3);
+  border-radius: 14px;
+}
+
+.genreBarRow {
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.genreBarLabel {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+
+.genreBarTrack {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.genreBarFill {
+  height: 100%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.genreBarFillTop {
+  background: #fff;
+}
+
+.genreBarPct {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KART 05 — VİBE KARTI (Editorial: dev merkezî görsel)
+   Spec: "görseli devasa yap, arka plana bulanık yay"
+   ───────────────────────────────────────────────────────────── */
+
+.closingGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  align-items: center;
+}
+
+.closingArt {
+  width: 66%; /* eski: %40 → spec "devasa" istiyor */
+  aspect-ratio: 1 / 1;
+  border-radius: 26px;
+  overflow: hidden;
+  margin-top: var(--space-6);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  position: relative;
+  z-index: 1;
+}
+
+.closingTitle {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 10cqw, 2.3rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
   text-align: center;
   color: #fff;
+  margin-top: var(--space-5);
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+  text-wrap: balance;
 }
 
-.closingBadgeSub {
+.closingSub {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 9px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.6);
   text-align: center;
+  margin-top: var(--space-2);
 }
 
-/* ── Navigasyon oku (üst-üzeri, mobil tap-zone) ── */
+/* Özet — cam şerit içinde 3 rakam (spec: "daha az sıkışık alan") */
+.closingSummary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  width: 100%;
+  margin-top: auto;
+  margin-bottom: var(--space-3);
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.closingSummaryCell {
+  padding: var(--space-3) 4px;
+  text-align: center;
+  background: rgba(10, 10, 12, 0.5);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.closingSummaryNum {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  color: #fff;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.closingSummaryLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 4px;
+}
+
+/* ── Navigasyon ── */
 .navZones {
   position: absolute;
   inset: 0;

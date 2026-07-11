@@ -36,12 +36,18 @@ export interface RecapPersona {
 export interface RecapPayload {
   total_minutes: number
   track_count: number
+  /** Benzersiz sanatçı sayısı. 0067 öncesi bu alan HATALIYDI (top-5 listesinin
+   *  uzunluğunu sayıyordu → her zaman ≤5). Artık gerçek DISTINCT sayı. */
   artist_count: number
   top_tracks: RecapTopTrack[]
   top_artists: RecapTopArtist[]
   genre_distribution: RecapGenre[]
   hourly: number[] // 24 eleman, Europe/Istanbul saat dilimi
   persona?: RecapPersona // R2+ (eski R1 payload'larında olmayabilir)
+  /** Baskın türün toplam tür ağırlığına oranı (0–1). 0067+. */
+  dominant_genre_share?: number | null
+  /** hourly[] dizisinin zirve saati (0–23). Hiç dinleme yoksa null. 0067+. */
+  peak_hour?: number | null
 }
 
 export interface Recap {

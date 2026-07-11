@@ -119,20 +119,15 @@ export async function listRecaps(
 
 /**
  * Belirli bir `period_label`'a ait tam recap'i (payload dahil) getirir.
- *
- * GEÇİCİ UYARLAMA (Story-Deck UI-first fazı, 2026-07-11): DB'de `period_label`
- * ile tekil recap çeken bir RPC henüz yok — yalnız `get_latest_*` (en son) ve
- * `list_recaps` (özet, payload'sız) var. Bu fonksiyon önce en son aylık/yıllık
- * recap'i dener, `period_label` eşleşirse onu döner. Eşleşmezse `null` — arşivdeki
- * eski dönemler için gerçek bir `get_recap_by_label` RPC'si gerekir (Efendim backend'i
- * bağlarken eklenecek).
+ * Arşivdeki eski dönemler dahil — `get_recap_by_label` RPC'si (migration 0062,
+ * SECURITY DEFINER + IDOR guard) `period_label` ile tekil recap'i çeker.
  */
 export async function getRecapByLabel(userId: string, periodLabel: string): Promise<Recap | null> {
-  const [monthly, yearly] = await Promise.all([
-    getLatestMonthlyRecap(userId),
-    getLatestYearlyRecap(userId),
-  ])
-  if (monthly && monthly.period_label === periodLabel) return monthly
-  if (yearly && yearly.period_label === periodLabel) return yearly
-  return null
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('get_recap_by_label', {
+    p_user_id: userId,
+    p_period_label: periodLabel,
+  })
+  if (error || !data || data.length === 0) return null
+  return toRecap(data[0] as Record<string, unknown>)
 }

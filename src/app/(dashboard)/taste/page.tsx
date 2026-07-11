@@ -20,6 +20,7 @@ import { EraTimeline } from '@/components/taste/era-timeline'
 import { LoyalArtists } from '@/components/taste/loyal-artists'
 import { IdentityBadges } from '@/components/taste/identity-badges'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
+import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import styles from './taste.module.css'
@@ -138,9 +139,9 @@ export default async function TastePage() {
   return (
     <>
       <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
-      {/* Vibe Kartı — kalıcı kimlik görseli (FAZ STORY-DECK + VIBE KARTI, 2026-07-11).
-          seed=user.id geçici: gerçek eşleştirme kural tablosu backend'e bağlanınca değişecek. */}
-      <VibeCardHero seed={user.id} />
+      {/* Vibe Kartı — kalıcı kimlik görseli. Kart, kullanıcının taste sinyallerinden
+          matchVibeCard ile seçilir; profil yoksa user.id hash'ine düşer. */}
+      <VibeCardHero seed={user.id} vibeCardId={matchVibeCard(tasteProfile, user.id)} />
       {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
       {tasteProfile.available && (
         <IdentityBadges

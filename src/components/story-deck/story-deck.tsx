@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import Link from 'next/link'
 import type { Recap } from '@/lib/recap/read'
+import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { CoverCard } from './cards/cover-card'
 import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
@@ -14,6 +15,8 @@ import styles from './story-deck.module.css'
 interface StoryDeckProps {
   recap: Recap
   exitHref?: string
+  /** Sinyal-eşleştirmeli Vibe Kartı (matchVibeCard). Verilmezse ClosingCard seed'e düşer. */
+  vibeCardId?: VibeCardId
 }
 
 /**
@@ -22,7 +25,7 @@ interface StoryDeckProps {
  * genişletme (§3.1) sonraki iterasyonda — bu ilk sürüm ortak 5 kart + kapanışı kurar.
  * Spring: { stiffness: 380, damping: 34 } — Rosso'nun kanonik motion kimliği (§6.3).
  */
-export function StoryDeck({ recap, exitHref = '/recap' }: StoryDeckProps) {
+export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckProps) {
   const reduced = useReducedMotion()
   const [cardIndex, setCardIndex] = useState(0)
   const { payload, period_label: periodLabel } = recap
@@ -76,11 +79,12 @@ export function StoryDeck({ recap, exitHref = '/recap' }: StoryDeckProps) {
         artistCount={payload.artist_count}
         dominantGenre={dominantGenre}
         seed={`${recap.id}:${periodLabel}`}
+        vibeCardId={vibeCardId}
         index={5}
         total={6}
       />,
     ],
-    [periodLabel, fusionTitle, frameSentence, dominantGenre, payload, recap.id]
+    [periodLabel, fusionTitle, frameSentence, dominantGenre, payload, recap.id, vibeCardId]
   )
 
   const goNext = () => setCardIndex((i) => Math.min(i + 1, cards.length - 1))

@@ -36,7 +36,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       playlist_tracks (
         position,
         tracks (
-          id, title, artists, isrc, duration_ms, album
+          id, title, artists, isrc, duration_ms, album, spotify_id
         )
       )
     `)
@@ -77,6 +77,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
           duration_ms: (pt.tracks as { duration_ms: number | null }).duration_ms,
           album: (pt.tracks as { album: string | null }).album,
           album_image_url: null,
+          spotify_id: (pt.tracks as { spotify_id: string | null }).spotify_id,
         }
       : null,
   }))

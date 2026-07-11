@@ -1,0 +1,81 @@
+import styles from './catalog-detail.module.css'
+
+const NF = new Intl.NumberFormat('tr-TR')
+
+export function formatDate(iso: string | null): string | null {
+  if (!iso) return null
+  return new Date(iso).toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+/** Dakikayı insan diline çevirir: 565 → "9s 25dk". */
+export function formatMinutes(mins: number): string {
+  if (mins < 60) return `${NF.format(mins)} dk`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m === 0 ? `${NF.format(h)} saat` : `${NF.format(h)}s ${m}dk`
+}
+
+interface Stat {
+  label: string
+  value: string
+}
+
+/**
+ * "Senin bu şarkıyla/sanatçıyla hikâyen" — dinleme istatistikleri.
+ * Değeri olmayan istatistik GÖSTERİLMEZ (uydurma sayı yok).
+ */
+export function ListeningStats({ stats }: { stats: Stat[] }) {
+  if (stats.length === 0) return null
+
+  return (
+    <div className={styles.statGrid}>
+      {stats.map((s) => (
+        <div className={styles.statCard} key={s.label}>
+          <div className={styles.statValue}>{s.value}</div>
+          <div className={styles.statLabel}>{s.label}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+interface TimelineProps {
+  points: { month: string; plays: number }[]
+}
+
+/** Aylık dinleme ritmi. Tek nokta varsa grafik anlamsız → çizmeyiz. */
+export function ListeningTimeline({ points }: TimelineProps) {
+  if (points.length < 2) return null
+
+  const max = Math.max(...points.map((p) => p.plays))
+  if (max === 0) return null
+
+  const first = points[0]!
+  const last = points[points.length - 1]!
+
+  const label = (iso: string) =>
+    new Date(iso).toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' })
+
+  return (
+    <div className={styles.timeline}>
+      <div className={styles.timelineBars} aria-hidden>
+        {points.map((p) => (
+          <div
+            key={p.month}
+            className={styles.timelineBar}
+            style={{ height: `${Math.max(3, (p.plays / max) * 100)}%` }}
+            title={`${label(p.month)}: ${NF.format(p.plays)} dinleme`}
+          />
+        ))}
+      </div>
+      <div className={styles.timelineAxis}>
+        <span>{label(first.month)}</span>
+        <span>{label(last.month)}</span>
+      </div>
+    </div>
+  )
+}

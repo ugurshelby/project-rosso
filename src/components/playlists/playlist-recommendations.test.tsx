@@ -36,16 +36,18 @@ describe('PlaylistRecommendations', () => {
     expect(screen.queryByText('pop')).not.toBeInTheDocument()
   })
 
-  it('spotify_id varsa kart Spotify bağlantısı olur', () => {
+  /* DAVRANIŞ DEĞİŞTİ (Efendim, 2026-07-11): kart artık Spotify'a değil, şarkı
+     DETAY sayfasına götürüyor. Detay sayfası zaten "Spotify'da aç" düğmesi
+     taşıyor — kullanıcı önce kendi hikâyesini görüyor, sonra dilerse çıkıyor. */
+  it('kart şarkı detay sayfasına götürür', () => {
     render(<PlaylistRecommendations recommendations={[rec()]} />)
     const link = screen.getByRole('link')
-    expect(link).toHaveAttribute('href', 'https://open.spotify.com/track/sp1')
-    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+    expect(link).toHaveAttribute('href', '/track/t1')
   })
 
-  it('spotify_id yoksa bağlantı DEĞİL (kırık link üretmeyiz)', () => {
+  it('spotify_id olmasa da kart yine detaya götürür (detay Spotify’dan bağımsız)', () => {
     render(<PlaylistRecommendations recommendations={[rec({ spotifyId: null })]} />)
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/track/t1')
     expect(screen.getByText('Vazgeçtim Senden')).toBeInTheDocument()
   })
 

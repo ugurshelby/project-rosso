@@ -380,33 +380,38 @@ export type Database = {
         }
         Relationships: []
       }
-      journey_milestones: {
+      // 0069: YIL BAZLI + ÇOKLU SEÇİM. Eski journey_milestones (user başına tek
+      // satır, tek seçim) düşürüldü — soru "o yıl" diyordu ama yıl kaydedilmiyordu.
+      journey_year_milestones: {
         Row: {
           answered_at: string
-          career: string
-          love: string
-          social: string
+          career: string[]
+          love: string[]
+          social: string[]
           updated_at: string
           user_id: string
-          vibe: string
+          vibe: string[]
+          year: number
         }
         Insert: {
           answered_at?: string
-          career: string
-          love: string
-          social: string
+          career: string[]
+          love: string[]
+          social: string[]
           updated_at?: string
           user_id: string
-          vibe: string
+          vibe: string[]
+          year: number
         }
         Update: {
           answered_at?: string
-          career?: string
-          love?: string
-          social?: string
+          career?: string[]
+          love?: string[]
+          social?: string[]
           updated_at?: string
           user_id?: string
-          vibe?: string
+          vibe?: string[]
+          year?: number
         }
         Relationships: []
       }
@@ -1911,15 +1916,62 @@ export type Database = {
         Args: { p_user_id: string; p_recap_id: string }
         Returns: undefined
       }
-      save_journey_milestones: {
+      // 0069: yıl bazlı + çoklu seçim (text[]). Eski save_journey_milestones düşürüldü.
+      save_year_milestones: {
         Args: {
           p_user_id: string
-          p_career: string
-          p_love: string
-          p_social: string
-          p_vibe: string
+          p_year: number
+          p_career: string[]
+          p_love: string[]
+          p_social: string[]
+          p_vibe: string[]
         }
         Returns: undefined
+      }
+      // Anket sorulacak yıllar: yalnız VERİ YETERLİ olanlar (>=500 dinleme, >=3 ay).
+      get_journey_survey_state: {
+        Args: { p_user_id: string }
+        Returns: {
+          year: number
+          answered: boolean
+          play_count: number
+        }[]
+      }
+      year_has_enough_data: {
+        Args: { p_user_id: string; p_year: number }
+        Returns: boolean
+      }
+      // 0070/0071: yıl bazlı sinyaller. Tür HERO (sade), dağınıklık kırılımda.
+      get_journey_years: {
+        Args: { p_user_id: string }
+        Returns: {
+          year: number
+          play_count: number
+          track_count: number
+          artist_count: number
+          new_artist_count: number
+          discovery_rate: number
+          loyalty: number
+          dominant_genre: string | null
+          genre_label: string | null
+          genre_variety: number
+          dominant_share: number
+          genre_breakdown: Json
+          is_breakpoint: boolean
+          top_track_title: string | null
+          top_track_artist: string | null
+          top_track_plays: number | null
+        }[]
+      }
+      get_journey_year_covers: {
+        Args: { p_user_id: string; p_year: number; p_limit?: number }
+        Returns: {
+          track_id: string
+          title: string
+          artist: string | null
+          spotify_id: string | null
+          plays: number
+        }[]
       }
       get_playlist_recommendations: {
         Args: { p_user_id: string; p_playlist_id: string; p_limit?: number }

@@ -4,24 +4,27 @@ import { systemLog } from '@/lib/observability/logger'
 import {
   assembleJourneyNarrative,
   type CareerPreset,
+  type JourneySelection,
   type LovePreset,
   type SocialPreset,
   type VibePreset,
 } from './narratives'
 
 /**
- * FAZ R6 — Musical Journey okuma katmanı.
+ * Musical Journey okuma katmanı — YIL BAZLI (2026-07-12).
  *
- * Anlatı motoru (24 modül → 256 kombinasyon) burada gerçek veriye bağlanır.
- * Girdisi dinleme verisinden TÜRETİLMEZ — MILESTONES anketiyle sorulur
- * (rosso-recap-module.md §5.1). Kimsenin kariyerinin "kaotik" mi geçtiğini
- * Spotify verisinden çıkaramayız.
+ * Anlatı motorunun girdisi dinleme verisinden TÜRETİLMEZ — MILESTONES anketiyle
+ * SORULUR. Kimsenin kariyerinin "kaotik" mi geçtiğini Spotify verisinden çıkaramayız.
  *
- * ── Gizli Matris (§5.3, Efendim kararı 2026-07-11) ──
- * Anket cevapları anlatıda BİREBİR tekrarlanmaz — motor onları edebi metne
- * çevirir. Sihir korunur. Ama hiçbir yerde "bunu müziğinden okuduk" diye AÇIK
- * bir iddiada da bulunmayız: yanılsama ≠ yalan. Anket cevaplarının saklandığı
- * gizlilik metninde beyan edilir.
+ * ── Yıl bazlı oldu (Efendim bildirdi) ──
+ * Eski tablo kullanıcı başına TEK satırdı ama soru "O YIL nasıl geçti?" diyordu.
+ * 8,7 yıllık hayat tek cevaba indirgeniyordu → cevaplanamaz bir soru. Artık her
+ * VERİ YETERLİ yılın kendi cevabı var (migration 0069).
+ *
+ * ── Gizli Matris (Efendim kararı 2026-07-11) ──
+ * Anket cevapları anlatıda BİREBİR tekrarlanmaz — motor onları edebi metne çevirir.
+ * Ama "bunu müziğinden okuduk" diye AÇIK bir iddiada da bulunmayız:
+ * yanılsama ≠ yalan.
  */
 
 export interface JourneyEra {
@@ -46,11 +49,60 @@ export interface JourneyLockStatus {
   milestonesAnswered: boolean
 }
 
-export interface JourneyMilestones {
-  career: CareerPreset
-  love: LovePreset
-  social: SocialPreset
-  vibe: VibePreset
+/** Tür kırılımı — hero'nun altındaki barlar. */
+export interface GenreSlice {
+  label: string
+  share: number // 0..1
+}
+
+/**
+ * Bir yılın sinyalleri (migration 0071).
+ *
+ * Tür artık HERO (sade "Hip-Hop"), dağınıklık ALTINDA kırılım olarak açılır —
+ * "Eklektik" sıfatı kaldırıldı (her yıl tekrarlanıp ayırt ediciliğini kaybetmişti).
+ */
+export interface JourneyYear {
+  year: number
+  playCount: number
+  trackCount: number
+  artistCount: number
+  newArtistCount: number
+  /** 0..1 — o yıl ilk kez dinlenen sanatçı oranı. Efendim: %95 → %23 (çöküş). */
+  discoveryRate: number
+  /** Şarkı başına ortalama tekrar. */
+  loyalty: number
+  /** Baskın tür — HERO. */
+  genreLabel: string
+  /** Kaç farklı tür dinlendi (dağınıklığın SOMUT hâli — 2023'te 50). */
+  genreVariety: number
+  /** Baskın türün payı 0..1. */
+  dominantShare: number
+  /** İlk 6 tür + payları. */
+  genreBreakdown: GenreSlice[]
+  /** Tür DEĞİŞTİ ve (keşif ≥15 puan düştü VEYA hacim ≥%25 değişti). */
+  isBreakpoint: boolean
+  topTrack: { title: string; artist: string; plays: number } | null
+}
+
+/** Bento mozaiğindeki bir kapak. */
+export interface JourneyCover {
+  trackId: string
+  title: string
+  artist: string
+  spotifyId: string | null
+  plays: number
+}
+
+/** Bir yılın anket cevabı (her eksende 1-2 seçim). */
+export interface JourneyYearMilestones extends JourneySelection {
+  year: number
+}
+
+/** Anket sorulacak bir yıl: veri eşiğini geçmiş, cevaplandı mı? */
+export interface JourneySurveyYear {
+  year: number
+  answered: boolean
+  playCount: number
 }
 
 /** Kilit durumu (§5.2): sahip olunan TÜM yıllık recap'ler izlendi + anket cevaplandı. */
@@ -88,24 +140,158 @@ export async function getJourneyLockStatus(userId: string): Promise<JourneyLockS
   }
 }
 
-/** Anket cevapları. Yoksa null (anlatı üretilemez). */
+interface RawYear {
+  year: number
+  play_count: number
+  track_count: number
+  artist_count: number
+  new_artist_count: number
+  discovery_rate: number
+  loyalty: number
+  genre_label: string | null
+  genre_variety: number
+  dominant_share: number
+  genre_breakdown: GenreSlice[] | null
+  is_breakpoint: boolean
+  top_track_title: string | null
+  top_track_artist: string | null
+  top_track_plays: number | null
+}
+
+/**
+ * Yıl bazlı sinyaller (0071). Veri yetersiz yıllar HİÇ dönmez — Efendim'in
+ * 2017/2018/2019'u (14 / 0 / 73 dinleme) burada yok.
+ */
+export async function getJourneyYears(userId: string): Promise<JourneyYear[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_journey_years', {
+      p_user_id: userId,
+    })
+    if (error) throw error
+    return ((data ?? []) as RawYear[]).map((r) => ({
+      year: r.year,
+      playCount: Number(r.play_count),
+      trackCount: Number(r.track_count),
+      artistCount: Number(r.artist_count),
+      newArtistCount: Number(r.new_artist_count),
+      discoveryRate: Number(r.discovery_rate),
+      loyalty: Number(r.loyalty),
+      genreLabel: r.genre_label ?? '',
+      genreVariety: Number(r.genre_variety),
+      dominantShare: Number(r.dominant_share),
+      genreBreakdown: r.genre_breakdown ?? [],
+      isBreakpoint: r.is_breakpoint,
+      topTrack: r.top_track_title
+        ? {
+            title: r.top_track_title,
+            artist: r.top_track_artist ?? 'Bilinmeyen sanatçı',
+            plays: Number(r.top_track_plays ?? 0),
+          }
+        : null,
+    }))
+  } catch (err) {
+    void systemLog({
+      operation: 'journey_years',
+      userId,
+      severity: 'warn',
+      errorCode: 'years_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
+/** Bir yılın kapak mozaiği (gerçek kapaklar — 11.659/11.682 şarkı çekilebilir). */
+export async function getJourneyYearCovers(
+  userId: string,
+  year: number,
+  limit = 20,
+): Promise<JourneyCover[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_journey_year_covers', {
+      p_user_id: userId,
+      p_year: year,
+      p_limit: limit,
+    })
+    if (error) throw error
+    return ((data ?? []) as {
+      track_id: string
+      title: string
+      artist: string | null
+      spotify_id: string | null
+      plays: number
+    }[]).map((r) => ({
+      trackId: r.track_id,
+      title: r.title,
+      artist: r.artist ?? 'Bilinmeyen sanatçı',
+      spotifyId: r.spotify_id,
+      plays: Number(r.plays),
+    }))
+  } catch (err) {
+    void systemLog({
+      operation: 'journey_covers',
+      userId,
+      severity: 'warn',
+      errorCode: 'covers_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
+/**
+ * Anket sorulacak yıllar + hangileri cevaplanmış.
+ *
+ * Yalnız VERİ YETERLİ yıllar döner (>=500 dinleme, >=3 aktif ay). Efendim'in
+ * 2018'i hiç dinleme içermiyor — olmayan verinin üstüne soru sorulmaz.
+ */
+export async function getJourneySurveyState(
+  userId: string,
+): Promise<JourneySurveyYear[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_journey_survey_state', {
+      p_user_id: userId,
+    })
+    if (error) throw error
+    return (data ?? []).map((r: { year: number; answered: boolean; play_count: number }) => ({
+      year: r.year,
+      answered: r.answered,
+      playCount: Number(r.play_count),
+    }))
+  } catch (err) {
+    void systemLog({
+      operation: 'journey_survey_state',
+      userId,
+      severity: 'warn',
+      errorCode: 'survey_state_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
+/** Tüm yılların anket cevapları (yıl → seçimler). Cevaplanmamış yıl listede olmaz. */
 export async function getJourneyMilestones(
   userId: string,
-): Promise<JourneyMilestones | null> {
+): Promise<JourneyYearMilestones[]> {
   try {
     const supabase = await createClient()
     const { data } = await supabase
-      .from('journey_milestones')
-      .select('career, love, social, vibe')
+      .from('journey_year_milestones')
+      .select('year, career, love, social, vibe')
       .eq('user_id', userId)
-      .maybeSingle()
-    if (!data) return null
-    return {
-      career: data.career as CareerPreset,
-      love: data.love as LovePreset,
-      social: data.social as SocialPreset,
-      vibe: data.vibe as VibePreset,
-    }
+      .order('year')
+    if (!data) return []
+    return data.map((d) => ({
+      year: d.year as number,
+      career: d.career as CareerPreset[],
+      love: d.love as LovePreset[],
+      social: d.social as SocialPreset[],
+      vibe: d.vibe as VibePreset[],
+    }))
   } catch (err) {
     void systemLog({
       operation: 'journey_milestones',
@@ -114,7 +300,7 @@ export async function getJourneyMilestones(
       errorCode: 'milestones_read_failed',
       errorMessage: err instanceof Error ? err.message : String(err),
     })
-    return null
+    return []
   }
 }
 
@@ -203,11 +389,28 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
 }
 
 /**
- * Anketten anlatı üretir (256 kombinasyondan biri).
- * Anket cevaplanmamışsa null — uydurma anlatı yazmayız.
+ * Her yılın anlatısı (yıl → metin). Cevaplanmamış yıl için metin ÜRETİLMEZ —
+ * uydurma anlatı yazmayız.
  */
-export async function getJourneyNarrativeText(userId: string): Promise<string | null> {
-  const m = await getJourneyMilestones(userId)
-  if (!m) return null
-  return assembleJourneyNarrative(m.career, m.love, m.social, m.vibe).narrative
+export async function getJourneyNarratives(
+  userId: string,
+): Promise<Map<number, string>> {
+  const answers = await getJourneyMilestones(userId)
+  const out = new Map<number, string>()
+  for (const a of answers) {
+    try {
+      out.set(a.year, assembleJourneyNarrative(a).narrative)
+    } catch (err) {
+      // Motorun tanımadığı bir preset DB'ye girmiş → sessizce yutmayız.
+      // (DB CHECK bunu engellemeli; buraya düşerse sözleşme kırılmış demektir.)
+      void systemLog({
+        operation: 'journey_narrative',
+        userId,
+        severity: 'error',
+        errorCode: 'unknown_preset',
+        errorMessage: err instanceof Error ? err.message : String(err),
+      })
+    }
+  }
+  return out
 }

@@ -1,109 +1,316 @@
-import type { CSSProperties } from 'react'
-import type { JourneyArc } from '@/lib/journey/read'
-import { GenreGeometryField } from '@/components/story-deck/genre-geometry-field'
-import { getGenreGeometry } from '@/lib/story-deck/genre-geometry'
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import Link from 'next/link'
+import { Music } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
+import { CoverArt } from '@/components/media/cover-art'
+import { getJourneyYearColors } from '@/lib/journey/palette'
+import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
 import styles from './journey-view.module.css'
+
+/**
+ * Musical Journey — gezilebilir zaman çizgisi (2026-07-12 yeniden tasarım).
+ *
+ * ── Eski ekran neydi ──
+ * 8,7 yıllık arşivi 4 satırlık bir listeye ve TEK bir paragrafa indiriyordu.
+ * Kullanıcı verinin büyüklüğünü hissetmiyor, yıllar arasında gezinemiyordu.
+ * "Bu bir yolculuksa, gezilebilir olmalı."
+ *
+ * ── Üç katman ──
+ * 1. Zaman çizgisi  : devasa yıl tipografisi, kaydırdıkça akan gradyan
+ * 2. Bento          : tür HERO + kırılımlar, gerçek kapak mozaiği, sinyaller
+ * 3. Kırılma hero'su: türün gerçekten devrildiği yıl (Efendim'de 2024)
+ *
+ * Renk TÜRE değil YOLCULUĞUN EVRESİNE bağlı (bkz. lib/journey/palette.ts) —
+ * çünkü Efendim 7 yıl hep aynı iki türü dinlemiş; renk türe bağlansa zaman
+ * çizgisi iki renk arasında gidip gelirdi, yolculuk hissi olmazdı.
+ */
+
+interface JourneyViewProps {
+  arc: JourneyArc
+  years: JourneyYear[]
+  covers: Record<number, JourneyCover[]>
+  narratives: Record<number, string>
+}
+
+function pct(v: number): string {
+  return `${Math.round(v * 100)}%`
+}
 
 function formatPlayedAt(iso: string): string {
   if (!iso) return ''
   try {
-    return new Date(iso).toLocaleDateString('tr-TR', {
-      month: 'long',
-      year: 'numeric',
-    })
+    return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
   } catch {
     return ''
   }
 }
 
-function formatEraYears(start: number, end: number): string {
-  if (start === end) return String(start)
-  return `${start}–${end}`
-}
+const nf = new Intl.NumberFormat('tr-TR')
 
-interface JourneyViewProps {
-  arc: JourneyArc
-  narrative: string | null
-}
+export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps) {
+  const reduced = useReducedMotion()
+  const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
+  const sectionRefs = useRef(new Map<number, HTMLElement>())
 
-export function JourneyView({ arc, narrative }: JourneyViewProps) {
-  const dominantGenre = arc.eras[arc.eras.length - 1]?.label ?? arc.eras[0]?.label ?? null
-  const geo = getGenreGeometry(dominantGenre)
+  const palette = useMemo(() => {
+    const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
+    years.forEach((y, i) => m.set(y.year, getJourneyYearColors(i, years.length)))
+    return m
+  }, [years])
+
+  const active = palette.get(activeYear) ?? getJourneyYearColors(0, years.length)
+
+  const registerRef = useCallback((year: number, el: HTMLElement | null) => {
+    if (el) sectionRefs.current.set(year, el)
+    else sectionRefs.current.delete(year)
+  }, [])
+
+  // Görünürdeki yılı izle → arka plan gradyanı ona göre akar.
+  useEffect(() => {
+    const els = Array.from(sectionRefs.current.entries())
+    if (els.length === 0) return
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (!visible) return
+        const y = Number((visible.target as HTMLElement).dataset.year)
+        if (!Number.isNaN(y)) setActiveYear(y)
+      },
+      { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
+    )
+    els.forEach(([, el]) => io.observe(el))
+    return () => io.disconnect()
+  }, [years])
+
+  const breakpointYear = years.find((y) => y.isBreakpoint) ?? null
+  const prevOfBreak = breakpointYear
+    ? years[years.findIndex((y) => y.year === breakpointYear.year) - 1] ?? null
+    : null
 
   return (
     <div
       className={styles.page}
       style={
         {
-          '--journey-grad-from': geo.gradientFrom,
-          '--journey-grad-to': geo.gradientTo,
+          '--j-from': active.from,
+          '--j-to': active.to,
+          '--j-accent': active.accent,
+          '--j-accent-fg': active.accentFg,
         } as CSSProperties
       }
     >
-      <div className={styles.mobileShell}>
-        <div className={styles.geoWrap} aria-hidden>
-          <GenreGeometryField genre={dominantGenre} />
-        </div>
+      {/* Akan arka plan — aktif yılın rengine yumuşak geçer */}
+      <div className={styles.bg} aria-hidden />
 
-        <div className={styles.grid}>
-          <header className={styles.header}>
-            <span className={styles.eyebrow}>Müzikal Yolculuk</span>
-            <h1 className={styles.title}>Senin hikâyen</h1>
-          </header>
+      <div className={styles.shell}>
+        <header className={styles.header}>
+          <Link href="/recap" className={styles.backLink}>← Recap&apos;lere dön</Link>
+          <span className={styles.eyebrow}>Müzikal Yolculuk</span>
+          <h1 className={styles.title}>Senin hikâyen</h1>
+          <p className={styles.lede}>
+            <strong>{formatPlayedAt(arc.firstTrack.playedAt)}</strong> günü{' '}
+            <strong>{arc.firstTrack.artist}</strong> — {arc.firstTrack.title} ile başladı.
+            O günden bugüne <strong>{nf.format(years.reduce((s, y) => s + y.playCount, 0))}</strong> dinleme.
+          </p>
+        </header>
 
-          <section className={`${styles.trackBlock} ${styles.trackStart}`} aria-label="İlk şarkı">
-            <span className={styles.trackLabel}>Başlangıç</span>
-            <p className={styles.trackTitle}>{arc.firstTrack.title}</p>
-            <p className={styles.trackMeta}>
-              {arc.firstTrack.artist}
-              {arc.firstTrack.playedAt ? ` · ${formatPlayedAt(arc.firstTrack.playedAt)}` : ''}
+        {/* ── Sessizlik perdesi: 2018 gibi boş yıllar GİZLENMEZ ────────────────
+            Boşluk da hikâyenin parçası. Ama sahte bir recap üretmiyoruz — sadece
+            "burada sessizlik vardı" diyoruz. */}
+        {years[0] && new Date(arc.firstTrack.playedAt).getFullYear() < years[0].year && (
+          <section className={styles.silence} aria-label="Sessizlik">
+            <span className={styles.silenceYears}>
+              {new Date(arc.firstTrack.playedAt).getFullYear()}–{years[0].year - 1}
+            </span>
+            <p className={styles.silenceText}>
+              Sessizlik. Müzik vardı ama iz bırakmadı — anlatacak kadar değil.
             </p>
           </section>
+        )}
 
-          <section className={styles.timeline} aria-label="Dönemler">
-            <ol className={styles.eraList}>
-              {arc.eras.map((era) => (
-                <li key={`${era.startYear}-${era.label}`} className={styles.eraItem}>
-                  <span className={styles.eraYear}>{formatEraYears(era.startYear, era.endYear)}</span>
-                  <div className={styles.eraBody}>
-                    <span className={styles.eraTitle}>{era.title}</span>
-                    {era.obsession && (
-                      <span className={styles.eraObsession}>
-                        {era.obsession.artist} — {era.obsession.title} ×{era.obsession.plays.toLocaleString('tr-TR')}
-                      </span>
+        {/* ── Katman 1+2: yıllar ─────────────────────────────────────────────── */}
+        <ol className={styles.timeline}>
+          {years.map((y, i) => {
+            const c = palette.get(y.year)!
+            const yearCovers = covers[y.year] ?? []
+            const narrative = narratives[y.year]
+            const prev = years[i - 1]
+
+            return (
+              <li
+                key={y.year}
+                className={styles.yearBlock}
+                data-year={y.year}
+                ref={(el) => registerRef(y.year, el)}
+                style={{ '--y-accent': c.accent } as CSSProperties}
+              >
+                {/* Devasa yıl — Swiss */}
+                <div className={styles.yearHead}>
+                  <span className={styles.yearNum}>{y.year}</span>
+                  <span className={styles.eraTag}>{c.era}</span>
+                  {y.isBreakpoint && <span className={styles.breakTag}>Kırılma</span>}
+                </div>
+
+                {/* Bento */}
+                <div className={styles.bento}>
+                  {/* Tür HERO — "Eklektik" YOK, sade tür + altında kırılım */}
+                  <section className={`${styles.cell} ${styles.cellGenre}`}>
+                    <span className={styles.cellLabel}>Kimlik</span>
+                    <p className={styles.genreHero}>{y.genreLabel || '—'}</p>
+                    <p className={styles.genreSub}>
+                      {nf.format(y.genreVariety)} farklı tür · en çoku {pct(y.dominantShare)}
+                    </p>
+                    <ul className={styles.bars}>
+                      {y.genreBreakdown.map((g) => (
+                        <li key={g.label} className={styles.barRow}>
+                          <span className={styles.barName}>{g.label}</span>
+                          <span className={styles.barTrack}>
+                            <span
+                              className={styles.barFill}
+                              style={{ width: `${Math.max(2, g.share * 100)}%` }}
+                            />
+                          </span>
+                          <span className={styles.barPct}>{pct(g.share)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+
+                  {/* Keşif iştahı — hikâyenin asıl sinyali */}
+                  <section className={`${styles.cell} ${styles.cellDiscovery}`}>
+                    <span className={styles.cellLabel}>Keşif iştahı</span>
+                    <p className={styles.bigNum}>{pct(y.discoveryRate)}</p>
+                    <p className={styles.cellBody}>
+                      Bu yıl dinlediğin <strong>{nf.format(y.artistCount)}</strong> sanatçının{' '}
+                      <strong>{nf.format(y.newArtistCount)}</strong> tanesi senin için yeniydi.
+                    </p>
+                    {prev && (
+                      <p className={styles.delta}>
+                        {y.discoveryRate < prev.discoveryRate ? '↓' : '↑'}{' '}
+                        geçen yıl {pct(prev.discoveryRate)}
+                      </p>
                     )}
-                  </div>
-                </li>
-              ))}
-            </ol>
+                  </section>
+
+                  {/* Hacim */}
+                  <section className={`${styles.cell} ${styles.cellVolume}`}>
+                    <span className={styles.cellLabel}>Hacim</span>
+                    <p className={styles.bigNum}>{nf.format(y.playCount)}</p>
+                    <p className={styles.cellBody}>
+                      {nf.format(y.trackCount)} farklı şarkı · şarkı başına {y.loyalty.toFixed(1)} tekrar
+                    </p>
+                  </section>
+
+                  {/* Yılın şarkısı */}
+                  {y.topTrack && (
+                    <section className={`${styles.cell} ${styles.cellTop}`}>
+                      <span className={styles.cellLabel}>Yılın şarkısı</span>
+                      <p className={styles.topTitle}>{y.topTrack.title}</p>
+                      <p className={styles.topArtist}>{y.topTrack.artist}</p>
+                      <p className={styles.topPlays}>{nf.format(y.topTrack.plays)} kez</p>
+                    </section>
+                  )}
+
+                  {/* Kapak mozaiği — "binlerce şarkı" hissi burada */}
+                  {yearCovers.length > 0 && (
+                    <section className={`${styles.cell} ${styles.cellMosaic}`}>
+                      <span className={styles.cellLabel}>O yılın yüzleri</span>
+                      <div className={styles.mosaic}>
+                        {yearCovers.map((cv) => (
+                          <CoverArt
+                            key={cv.trackId}
+                            kind="track"
+                            id={cv.trackId}
+                            size={160}
+                            alt={`${cv.artist} — ${cv.title}`}
+                            className={styles.mosaicCover}
+                            fallback={<Music size={14} aria-hidden />}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Anlatı — anketten üretilir, veri iddiası YOK */}
+                  {narrative && (
+                    <section className={`${styles.cell} ${styles.cellNarrative}`}>
+                      <span className={styles.cellLabel}>O yıl</span>
+                      <p className={styles.narrative}>{narrative}</p>
+                    </section>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+
+        {/* ── Katman 3: kırılma hero'su ───────────────────────────────────────
+            Tek bir tane, çünkü gerçekten bir tane var. "Her yıl kırılma" demek,
+            hiçbir yıl kırılma değil demektir. */}
+        {breakpointYear && prevOfBreak && (
+          <section className={styles.shift} aria-label="En büyük kırılma">
+            <span className={styles.cellLabel}>En büyük kırılma</span>
+            <div className={styles.shiftPair}>
+              <div className={styles.shiftSide}>
+                <span className={styles.shiftYear}>{prevOfBreak.year}</span>
+                <span className={styles.shiftGenre}>{prevOfBreak.genreLabel}</span>
+              </div>
+              <span className={styles.shiftArrow} aria-hidden>→</span>
+              <div className={styles.shiftSide}>
+                <span className={styles.shiftYear}>{breakpointYear.year}</span>
+                <span className={styles.shiftGenre}>{breakpointYear.genreLabel}</span>
+              </div>
+            </div>
+            <dl className={styles.shiftStats}>
+              <div>
+                <dt>Keşif</dt>
+                <dd>{pct(prevOfBreak.discoveryRate)} → {pct(breakpointYear.discoveryRate)}</dd>
+              </div>
+              <div>
+                <dt>Dinleme</dt>
+                <dd>{nf.format(prevOfBreak.playCount)} → {nf.format(breakpointYear.playCount)}</dd>
+              </div>
+            </dl>
           </section>
+        )}
 
-          {arc.biggestShift && (
-            <section className={styles.shiftBlock} aria-label="En büyük kayma">
-              <span className={styles.shiftLabel}>En büyük kayma</span>
-              <p className={styles.shiftText}>
-                {arc.biggestShift.from} → {arc.biggestShift.to}
-                {arc.biggestShift.year ? ` (${arc.biggestShift.year})` : ''}
-              </p>
-            </section>
-          )}
-
-          <section className={`${styles.trackBlock} ${styles.trackEnd}`} aria-label="Son şarkı">
-            <span className={styles.trackLabel}>Bugün</span>
-            <p className={styles.trackTitle}>{arc.lastTrack.title}</p>
-            <p className={styles.trackMeta}>
-              {arc.lastTrack.artist}
-              {arc.lastTrack.playedAt ? ` · ${formatPlayedAt(arc.lastTrack.playedAt)}` : ''}
-            </p>
-          </section>
-
-          {narrative && (
-            <section className={styles.narrativeBlock} aria-label="Anlatı">
-              <p className={styles.narrative}>{narrative}</p>
-            </section>
-          )}
-        </div>
+        {/* Bugün */}
+        <section className={styles.today} aria-label="Bugün">
+          <span className={styles.cellLabel}>Bugün</span>
+          <p className={styles.todayTrack}>{arc.lastTrack.title}</p>
+          <p className={styles.todayArtist}>
+            {arc.lastTrack.artist}
+            {arc.lastTrack.playedAt ? ` · ${formatPlayedAt(arc.lastTrack.playedAt)}` : ''}
+          </p>
+        </section>
       </div>
+
+      {/* Kaydırma göstergesi — hangi yıldayız */}
+      <nav className={styles.rail} aria-label="Yıllar">
+        {years.map((y) => (
+          <a
+            key={y.year}
+            href={`#`}
+            className={y.year === activeYear ? styles.railDotOn : styles.railDot}
+            onClick={(e) => {
+              e.preventDefault()
+              sectionRefs.current.get(y.year)?.scrollIntoView({
+                behavior: reduced ? 'auto' : 'smooth',
+                block: 'start',
+              })
+            }}
+            aria-label={`${y.year} yılına git`}
+            aria-current={y.year === activeYear ? 'true' : undefined}
+          >
+            <span className={styles.railYear}>{y.year}</span>
+          </a>
+        ))}
+      </nav>
     </div>
   )
 }

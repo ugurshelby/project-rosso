@@ -94,10 +94,16 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
       />,
     ]
 
-    if (isYearly) {
+    // Anket YIL BAZLI (0069): cevap hangi yıla ait olduğu bilinerek kaydedilir.
+    // Yıllık recap'te periodLabel zaten "2023" gibi dört haneli yıldır; değilse
+    // anket GÖSTERİLMEZ (yılı bilmeden cevabı nereye yazacağımızı bilemeyiz).
+    const surveyYear = isYearly && /^\d{4}$/.test(periodLabel) ? Number(periodLabel) : null
+
+    if (surveyYear !== null) {
       base.push(
         <MilestonesSurvey
           key="milestones"
+          year={surveyYear}
           periodLabel={periodLabel}
           index={5}
           total={total}

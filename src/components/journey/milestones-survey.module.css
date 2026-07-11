@@ -96,10 +96,77 @@
   text-wrap: balance;
 }
 
+/* Çoklu seçim ipucu — kullanıcı iki şık seçebileceğini BİLMELİ, keşfetmek
+   zorunda kalmamalı. */
+.hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: rgba(244, 244, 245, 0.5);
+  margin: calc(-1 * var(--space-4)) 0 0;
+}
+
 .options {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* Seçim kutusu — çoklu seçimde "kaç tane seçtim" görsel olarak sayılabilmeli. */
+.optionCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: var(--space-3);
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  background: transparent;
+  color: var(--color-accent-fg);
+  vertical-align: -4px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.optionBtn[aria-pressed='true'] .optionCheck {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+/* Devam/Tamamla — çoklu seçimde ARTIK GEREKLİ: tek seçimde tıklayınca otomatik
+   ilerliyordu, şimdi kullanıcı seçimini bitirdiğini kendisi söylemeli. */
+.nextBtn {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-3);
+  border-radius: 6px;
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: filter 150ms ease, transform 100ms ease;
+}
+
+.nextBtn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.nextBtn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.nextBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.nextBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 /* Brutalist şık: sert köşe, kalın sol şerit, yüksek kontrast */
@@ -268,10 +335,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .optionBtn,
-  .optionBtn::before {
+  .optionBtn::before,
+  .optionCheck,
+  .nextBtn {
     transition: none;
   }
-  .optionBtn:active:not(:disabled) {
+  .optionBtn:active:not(:disabled),
+  .nextBtn:active:not(:disabled) {
     transform: none;
   }
   .doneGlow {

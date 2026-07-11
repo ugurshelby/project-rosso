@@ -198,12 +198,19 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
         return hit["id"]
 
     try:
-        res = client.table("tracks").insert({
+        # duration_ms ELİMİZDE VARDI ama yazılmıyordu (2026-07-12 bulgusu):
+        # spotify_recently_played.py bu alanı çekiyor, burada atılıyordu →
+        # canlıda duration_ms 11.692/11.692 NULL. Artık yazılıyor; katalog dolgu
+        # cron'u (catalog_backfill) da eski satırları toplar.
+        row: dict[str, Any] = {
             "spotify_id": item.get("spotify_id"),
             "isrc": item.get("isrc"),
             "title": item.get("title", ""),
             "artists": item.get("artists", []),
-        }).execute()
+        }
+        if item.get("duration_ms"):
+            row["duration_ms"] = item["duration_ms"]
+        res = client.table("tracks").insert(row).execute()
         rows = res.data or []
         return rows[0]["id"] if rows else None
     except Exception:  # noqa: BLE001

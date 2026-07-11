@@ -781,6 +781,47 @@ sayfa altına al. **Parça parça** ilerleniyor; her parçada commit+push+test.
 
 ---
 
+### FAZ JOURNEY — Musical Journey yeniden tasarımı + rapor sertleştirmesi ✅ (2026-07-12)
+
+Spec: `docs/specs/musical-journey-redesign.md` · Rapor:
+`docs/research/Technical Integration Blueprint...md` · Efendim'in işleri:
+`docs/specs/efendim-eylem-listesi.md`
+
+- [x] **"Eklektik" kaldırıldı → tür HERO + kırılım** (0071). Efendim'in her yılı
+  "Eklektik" çıkıyordu → sıfat ayırt ediciliğini kaybetmişti. Karar: sıfatı silmek
+  yerine **hiyerarşi**: tür hero, dağınıklık altında ("50 farklı tür · en çoku %21").
+  ⚠ Canlı bug yakalandı: hero HAM türden, kırılım ETİKETLİ türden hesaplanıyordu →
+  başlıkta "HIP-HOP", altında en uzun bar "Pop" olacaktı. **Ekran kendisiyle
+  çelişecekti.** İkisi de etiketli türe bağlandı; kırılma yılı 2025→**2024** düzeldi.
+- [x] **Anket YIL BAZLI + çoklu seçim** (0069). Eski tablo user başına TEK satırdı ama
+  soru "O YIL nasıl geçti?" diyordu → **cevaplanamaz bir soruydu** (Efendim: "kendime
+  yakın tam cevabı bulamadım"). Seçenekler 4→6, en fazla 2 seçim.
+- [x] **Minimum veri eşiği** (≥500 dinleme & ≥3 ay, `year_has_enough_data` = tek
+  otorite). Canlıda **2018 için 0 şarkılık recap** vardı ve kilit onu izletiyordu.
+  Veri yetersiz yılların recap'leri silindi (play_events'ten yeniden üretilebilir).
+- [x] **Anlatı motoru yeniden yazıldı**: çapraz çarpım (16 metin, ölçeklenmiyordu) →
+  eksen-bağımsız (24 metin) + bağlaçla harmanlama. **1296** benzersiz anlatı (eski 256).
+- [x] **Journey arayüzü**: özel **evre paleti** (renk türe değil yolculuğa bağlı —
+  7 yıl aynı tür dinlenmiş, tür paleti işe yaramazdı) · zaman çizgisi · bento ·
+  gerçek kapak mozaiği · kırılma hero'su · sessizlik perdesi.
+  ⚠ Kontrast **ölçüldü**: ilk palet 1.9:1 (okunmuyordu) → 5.5:1.
+- [x] **Katalog dolgusu** (0072): ISRC %2,5→~%99 + duration_ms + album + release_year.
+  50'lik batch (rapor: 234 istek). ⚠ **Rapor yanıldı**: "duration_ms=0 → çalınamaz"
+  dedi; ölçtüm — değer **NULL**, 0 değil. Kök neden bizim kodumuzdaydı.
+  → **Railway cron servisi Efendim onayı bekliyor.**
+- [x] **Sıra bütünlüğü DENETLENDİ**: rapor uyardı ama kodumuz zaten sıralı
+  (`for`+`await`, `Promise.all` yok). Düzeltme gerekmedi — **test ile kilitlendi**.
+- [x] **YouTube kota gerçeği**: yorumumuz yanlıştı (100 çağrı ≠ 100 birim). Gerçek:
+  **150 birim/şarkı → ~66 şarkı/gün**. 50'lik sınır doğruymuş. Kullanıcıya artık
+  **sebebiyle** söyleniyor.
+- [ ] **YT Music "Production"** (Efendim): OAuth "Testing" modunda refresh token
+  **7 günde ölüyor** → `ytmusic_liked` cron'unun `error` sebebi bu. Kod işi değil.
+
+  **Doğrulama:** vitest **310/310** · pytest **465/465** · lint 0 hata · build ✓ ·
+  yatay kaydırma yok (7 genişlik) · IDOR testi geçti.
+
+---
+
 ## TEKNİK BORÇ (Ürün canlıya çıktıktan sonra)
 
 

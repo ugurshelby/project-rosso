@@ -38,7 +38,9 @@ import {
   createSyncRuleIfRequested,
   getUserTokens,
   migratePlaylist,
+  addTracksToTarget,
   YT_MUSIC_MAX_TRACKS,
+  ytMusicLimitMessage,
 } from './engine'
 
 // Helper: chainable Supabase mock builder
@@ -230,6 +232,74 @@ describe('migratePlaylist — yt_music track limit', () => {
     await expect(
       migratePlaylist('user-1', 'playlist-1', 'spotify', 'yt_music', 'Big Playlist'),
     ).rejects.toThrow(new RegExp(`${YT_MUSIC_MAX_TRACKS}`))
+  })
+})
+
+/**
+ * Kota sınırını kullanıcıya SEBEBİYLE söylemek (2026-07-12, NotebookLM raporu).
+ *
+ * "Desteklenmiyor" demek kullanıcıyı çıkmaza sokar — bunun bizim bir eksiğimiz mi,
+ * yoksa YouTube'un kuralı mı olduğunu bilemez. Rapor gerçek maliyeti verdi:
+ * şarkı başına 150 birim (100 arama + 50 ekleme), günlük kota 10.000 → ~66 şarkı.
+ */
+describe('ytMusicLimitMessage — dürüst kota mesajı', () => {
+  it('kaç şarkı olduğunu ve sınırı söyler', () => {
+    const msg = ytMusicLimitMessage(120)
+    expect(msg).toContain('120')
+    expect(msg).toContain(String(YT_MUSIC_MAX_TRACKS))
+  })
+
+  it('SEBEBİ söyler — sınır bizde değil, YouTube kotasında', () => {
+    const msg = ytMusicLimitMessage(120)
+    expect(msg).toMatch(/kota/i)
+    expect(msg).toMatch(/YouTube/i)
+  })
+
+  it('kullanıcıya NE YAPABİLECEĞİNİ söyler (çıkmaz sokak bırakmaz)', () => {
+    expect(ytMusicLimitMessage(120)).toMatch(/böl|küçük/i)
+  })
+})
+
+/**
+ * SIRA BÜTÜNLÜĞÜ (NotebookLM raporu §3 uyarısı, 2026-07-12).
+ *
+ * Rapor: "POST /playlists/{id}/tracks çağrılarını paralelleştirmek şarkı sırasını
+ * bozar." Denetledik — kodumuz ZATEN sıralı (for + await, Promise.all YOK).
+ * Düzeltilecek bir şey yoktu.
+ *
+ * Bu test o doğruluğu KİLİTLER: ileride biri "hızlandıralım" diye Promise.all
+ * koyarsa, taşınan playlist'in sırası sessizce bozulurdu — kullanıcı bunu ancak
+ * playlist'i açıp bakınca fark ederdi. Test şimdi patlar.
+ */
+describe('addTracksToTarget — sıra bütünlüğü', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 201 })))
+  })
+
+  it('Spotify: şarkılar KAYNAK SIRASIYLA, 100lük partiler hâlinde yazılır', async () => {
+    mockSupabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({
+        data: { access_token: 'enc:tok', is_active: true }, error: null,
+      }),
+    })
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+    vi.mocked(ensureValidToken).mockResolvedValue('tok')
+
+    // 150 şarkı → 2 parti (100 + 50). Sıra bozulursa yakalanır.
+    const ids = Array.from({ length: 150 }, (_, i) => `t${String(i).padStart(3, '0')}`)
+    await addTracksToTarget('u1', 'spotify', 'pl1', ids)
+
+    const calls = vi.mocked(fetch).mock.calls
+    expect(calls).toHaveLength(2)
+
+    const sent = calls.flatMap(
+      (c) => (JSON.parse((c[1] as RequestInit).body as string) as { uris: string[] }).uris,
+    )
+    // Gönderilen URI'ler kaynak sırasıyla BİREBİR aynı olmalı
+    expect(sent).toEqual(ids.map((id) => `spotify:track:${id}`))
   })
 })
 

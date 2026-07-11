@@ -7,51 +7,112 @@ interface VolumeCardProps {
   trackCount: number
   artistCount: number
   dominantGenre: string | null
+  /** 24 elemanlı saatlik dağılım (Europe/Istanbul). */
+  hourly?: number[]
+  /** hourly zirvesi (0–23). payload'da yoksa hourly'den türetilir. */
+  peakHour?: number | null
   index: number
   total: number
 }
 
-function formatMinutes(mins: number): string {
-  return mins.toLocaleString('tr-TR')
+const NF = new Intl.NumberFormat('tr-TR')
+
+/** Zirve saati insan diline çevirir. Uydurma yok — sadece saati adlandırır. */
+function partOfDay(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'sabah'
+  if (hour >= 12 && hour < 17) return 'öğleden sonra'
+  if (hour >= 17 && hour < 22) return 'akşam'
+  return 'gece'
 }
 
-/** Kart 02 — Hacim. rosso-recap-module.md §2.1/§3.1 madde 2. */
+/**
+ * Kart 02 — Hacim. Swiss düzen (recap-redesign-spec):
+ * devasa rakam + gün ritmi görselleştirmesi.
+ *
+ * `hourly` verisi build_recap'te hep hesaplanıyordu ama hiçbir kartta
+ * gösterilmiyordu — spec "bu süreyi görselleştir" diyor, kaynak zaten elimizde.
+ */
 export function VolumeCard({
   periodLabel,
   totalMinutes,
   trackCount,
   artistCount,
   dominantGenre,
+  hourly,
+  peakHour,
   index,
   total,
 }: VolumeCardProps) {
   const days = Math.round(totalMinutes / 1440)
-  const frame =
+  const human =
     totalMinutes === 0
       ? 'Bu dönem sessiz geçti.'
       : days >= 1
-        ? `${formatMinutes(totalMinutes)} dakika — yaklaşık ${days} tam gün müzik.`
-        : `${formatMinutes(totalMinutes)} dakika müzik.`
+        ? `Yaklaşık ${NF.format(days)} tam gün müzik.`
+        : 'Bir günden az, ama başlangıç.'
+
+  // hourly güvenilir mi? (24 eleman + en az bir dolu kova)
+  const bars = hourly?.length === 24 ? hourly : null
+  const max = bars ? Math.max(...bars) : 0
+  const peak = peakHour ?? (bars && max > 0 ? bars.indexOf(max) : null)
 
   return (
     <div className={styles.cardShell}>
-      <GenreGeometryField genre={dominantGenre} />
+      <GenreGeometryField genre={dominantGenre} variant="volume" />
       <div className={styles.cardContent}>
-        <span className={styles.cardEyebrow}>RECAP · {periodLabel.toUpperCase()}</span>
-        <div className={`${styles.cardHero} ${styles.cardHeroSmall}`} style={{ fontVariantNumeric: 'tabular-nums' }}>
-          <span className={styles.cardHeroLabel}>HACİM</span>
-          {formatMinutes(totalMinutes)}
-          <span style={{ fontSize: '0.5em', color: 'rgba(255,255,255,0.6)', marginLeft: 6 }}>dk</span>
-        </div>
-        <p className={styles.cardFrame}>{frame}</p>
-        <p className={styles.cardFrame} style={{ marginTop: 4, opacity: 0.7 }}>
-          {trackCount.toLocaleString('tr-TR')} şarkı · {artistCount.toLocaleString('tr-TR')} sanatçı
-        </p>
-        <div className={styles.cardFooter}>
-          <span className={styles.rossoMark}>ROSSO</span>
-          <span className={styles.srcBadge}>
-            {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}
-          </span>
+        <div className={styles.volumeGrid}>
+          <span className={styles.tag}>HACİM · {periodLabel.toUpperCase()}</span>
+
+          <div className={styles.volumeHeroWrap}>
+            <div className={styles.volumeNumber}>{NF.format(totalMinutes)}</div>
+            <div className={styles.volumeUnit}>dakika</div>
+            <p className={styles.volumeHuman}>{human}</p>
+          </div>
+
+          <div className={styles.volumeStats}>
+            <div className={`${styles.statBox} ${styles.glass}`}>
+              <div className={styles.statNum}>{NF.format(trackCount)}</div>
+              <div className={styles.statLabel}>şarkı</div>
+            </div>
+            <div className={`${styles.statBox} ${styles.glass}`}>
+              <div className={styles.statNum}>{NF.format(artistCount)}</div>
+              <div className={styles.statLabel}>sanatçı</div>
+            </div>
+          </div>
+
+          {bars && max > 0 && (
+            <div className={`${styles.rhythmBlock} ${styles.glass}`}>
+              <div className={styles.rhythmLabel}>Gün ritmi</div>
+              <div className={styles.rhythmBars}>
+                {bars.map((mins, hour) => (
+                  <div
+                    key={hour}
+                    className={`${styles.rhythmBar} ${hour === peak ? styles.rhythmBarPeak : ''}`}
+                    style={{ height: `${Math.max(4, (mins / max) * 100)}%` }}
+                  />
+                ))}
+              </div>
+              <div className={styles.rhythmAxis}>
+                <span>00</span>
+                <span>06</span>
+                <span>12</span>
+                <span>18</span>
+                <span>23</span>
+              </div>
+              {peak !== null && (
+                <div className={styles.rhythmCaption}>
+                  En çok {String(peak).padStart(2, '0')}:00 — {partOfDay(peak)} dinleyicisi.
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={styles.cardFooter}>
+            <span className={styles.rossoMark}>ROSSO</span>
+            <span className={styles.srcBadge}>
+              {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}
+            </span>
+          </div>
         </div>
       </div>
     </div>

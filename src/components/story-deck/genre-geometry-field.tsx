@@ -3,24 +3,59 @@ import styles from './story-deck.module.css'
 
 interface GenreGeometryFieldProps {
   genre: string | null | undefined
+  /**
+   * Kart kimliği. Aynı gradyanı 5 kartta tekrarlamak deck'i monoton yapıyordu
+   * (Efendim'in bildirdiği "hepsi aynı" sorunu). Her kart aynı tür-paletinden
+   * BAŞKA bir kompozisyon çıkarır: açı, odak noktası ve şeklin rolü değişir.
+   */
+  variant?: 'cover' | 'volume' | 'top' | 'genre' | 'closing'
+  /** Şekil katmanını tamamen gizler (veri görselleştirmenin öne çıktığı kartlarda). */
+  muted?: boolean
+}
+
+/** Kart başına farklı gradyan geometrisi — aynı palet, farklı sahne. */
+const FIELD_GEOMETRY: Record<
+  NonNullable<GenreGeometryFieldProps['variant']>,
+  { cx: string; cy: string; r: string; shapeOpacity: number }
+> = {
+  cover: { cx: '20%', cy: '12%', r: '105%', shapeOpacity: 0.9 },
+  volume: { cx: '85%', cy: '80%', r: '95%', shapeOpacity: 0.35 },
+  top: { cx: '50%', cy: '110%', r: '110%', shapeOpacity: 0.28 },
+  genre: { cx: '78%', cy: '18%', r: '100%', shapeOpacity: 1 },
+  closing: { cx: '50%', cy: '42%', r: '80%', shapeOpacity: 0.55 },
 }
 
 /** Story-deck kart arka planı: tür-bazlı soyut geometri + gradyan (Landmark Geometrik yön). */
-export function GenreGeometryField({ genre }: GenreGeometryFieldProps) {
+export function GenreGeometryField({
+  genre,
+  variant = 'cover',
+  muted = false,
+}: GenreGeometryFieldProps) {
   const geo = getGenreGeometry(genre)
-  const gradId = `sdgeo-${geo.kind}-${geo.gradientFrom.replace('#', '')}`
+  const field = FIELD_GEOMETRY[variant]
+  const uid = `${geo.kind}-${variant}-${geo.gradientFrom.replace('#', '')}`
 
   return (
     <div className={styles.geoField} aria-hidden="true">
       <svg viewBox="0 0 260 462" preserveAspectRatio="xMidYMid slice">
         <defs>
-          <radialGradient id={gradId} cx="30%" cy="20%" r="90%">
+          <radialGradient id={`sdgeo-${uid}`} cx={field.cx} cy={field.cy} r={field.r}>
             <stop offset="0%" stopColor={geo.gradientFrom} />
             <stop offset="100%" stopColor={geo.gradientTo} />
           </radialGradient>
+          {/* Alt kenarda derinlik: metnin oturduğu yeri koyulaştırır → kontrast (WCAG). */}
+          <linearGradient id={`sdveil-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="45%" stopColor="#000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#000" stopOpacity="0.55" />
+          </linearGradient>
         </defs>
-        <rect width="260" height="462" fill={`url(#${gradId})`} />
-        <GeometryShape kind={geo.kind} stroke={geo.strokeColor} />
+        <rect width="260" height="462" fill={`url(#sdgeo-${uid})`} />
+        {!muted && (
+          <g opacity={field.shapeOpacity}>
+            <GeometryShape kind={geo.kind} stroke={geo.strokeColor} />
+          </g>
+        )}
+        <rect width="260" height="462" fill={`url(#sdveil-${uid})`} />
       </svg>
     </div>
   )

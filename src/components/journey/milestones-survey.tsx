@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { MILESTONE_QUESTIONS, type MilestoneAnswers, type MilestoneField } from './milestones-data'
 import styles from './milestones-survey.module.css'
@@ -71,6 +72,10 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
         <div className={styles.cardContent}>
           <span className={styles.eyebrow}>YOLCULUK · {periodLabel.toUpperCase()}</span>
           <div className={styles.doneBlock}>
+            <div className={styles.doneGlow} aria-hidden />
+            <div className={styles.doneCheck} aria-hidden>
+              <Check size={30} strokeWidth={3} />
+            </div>
             <p className={styles.doneTitle}>Not alındı.</p>
             <p className={styles.doneBody}>
               Cevapların yolculuğuna eklendi. İstersen recap&apos;lerini izlemeye devam edebilirsin.

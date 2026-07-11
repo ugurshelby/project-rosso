@@ -7,6 +7,7 @@ interface ClosingCardProps {
   periodLabel: string
   fusionTitle: string
   totalMinutes: number
+  trackCount: number
   artistCount: number
   dominantGenre: string | null
   seed: string
@@ -16,15 +17,22 @@ interface ClosingCardProps {
   total: number
 }
 
+const NF = new Intl.NumberFormat('tr-TR')
+
 /**
- * Kart 06 — Kapanış + Vibe Kartı. rosso-recap-module.md §2.1 madde 6.
- * `seed` şu an dönem+kullanıcı bazlı deterministik hash (pickVibeCardId) —
- * gerçek eşleştirme kural tablosu backend'e bağlanınca değişecek.
+ * Kart 05 — Kapanış + Vibe Kartı. Editorial düzen (recap-redesign-spec):
+ * görsel devasa (%40 → %66), başlık altında, özet cam şeritte 3 rakam.
+ *
+ * NOT: Vibe görselini arka plana "bulanık yaymak" için SVG'yi İKİNCİ KEZ
+ * basmıyoruz — VibeCardArt'ın <defs> id'leri sabit (v1bg, v4glow…), ikinci
+ * kopya yinelenen HTML id üretir (geçersiz DOM, tanımsız davranış). Bunun
+ * yerine kartın kendi gölgesi + geometri alanı derinliği veriyor.
  */
 export function ClosingCard({
   periodLabel,
   fusionTitle,
   totalMinutes,
+  trackCount,
   artistCount,
   dominantGenre,
   seed,
@@ -37,24 +45,41 @@ export function ClosingCard({
 
   return (
     <div className={styles.cardShell}>
-      <GenreGeometryField genre={dominantGenre} />
+      <GenreGeometryField genre={dominantGenre} variant="closing" muted />
       <div className={styles.cardContent}>
-        <span className={styles.cardEyebrow}>RECAP · {periodLabel.toUpperCase()}</span>
-        <div className={styles.closingBadgeWrap}>
-          <div className={styles.closingBadgeArt}>
+        <div className={styles.closingGrid}>
+          <span className={styles.tag} style={{ alignSelf: 'center' }}>
+            {periodLabel.toUpperCase()}&apos;İN VİBE KARTI
+          </span>
+
+          <div className={styles.closingArt}>
             <VibeCardArt id={vibeCardId} />
           </div>
-          <div className={styles.closingBadgeTitle}>{vibeCard.nameTr}</div>
-          <div className={styles.closingBadgeSub}>{periodLabel}&apos;in Vibe Kartı</div>
-        </div>
-        <p className={styles.cardFrame} style={{ textAlign: 'center', maxWidth: 'none' }}>
-          {totalMinutes.toLocaleString('tr-TR')} dakika, {artistCount.toLocaleString('tr-TR')} sanatçı, tek bir kimlik: {fusionTitle}.
-        </p>
-        <div className={styles.cardFooter}>
-          <span className={styles.rossoMark}>ROSSO</span>
-          <span className={`${styles.srcBadge} ${styles.srcBadgeLight}`}>
-            {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')} · PAYLAŞ →
-          </span>
+
+          <h2 className={styles.closingTitle}>{vibeCard.nameTr}</h2>
+          <div className={styles.closingSub}>{fusionTitle}</div>
+
+          <div className={styles.closingSummary}>
+            <div className={styles.closingSummaryCell}>
+              <div className={styles.closingSummaryNum}>{NF.format(totalMinutes)}</div>
+              <div className={styles.closingSummaryLabel}>dakika</div>
+            </div>
+            <div className={styles.closingSummaryCell}>
+              <div className={styles.closingSummaryNum}>{NF.format(trackCount)}</div>
+              <div className={styles.closingSummaryLabel}>şarkı</div>
+            </div>
+            <div className={styles.closingSummaryCell}>
+              <div className={styles.closingSummaryNum}>{NF.format(artistCount)}</div>
+              <div className={styles.closingSummaryLabel}>sanatçı</div>
+            </div>
+          </div>
+
+          <div className={styles.cardFooter} style={{ width: '100%' }}>
+            <span className={styles.rossoMark}>ROSSO</span>
+            <span className={`${styles.srcBadge} ${styles.srcBadgeLight}`}>
+              {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}
+            </span>
+          </div>
         </div>
       </div>
     </div>

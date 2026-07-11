@@ -154,9 +154,30 @@ sessiz güvenlik ağı olarak kalır (kullanıcı hiç girmese de veri akar).
 
 ---
 
-### FAZ 2 — Anlık tazelik · ~1 gün
+### FAZ 2 — Anlık tazelik · ~1 gün · ✅ BACKEND BİTTİ (2026-07-11), 2.3 UI Cursor'da
 
-**2.1 — Worker'da korumalı tazeleme ucu** ✅ *karar: worker endpoint'i*
+**2.1 — Worker'da korumalı tazeleme ucu** ✅ *karar: worker endpoint'i* — **UYGULANDI**
+- `app/routers/internal_router.py`: `POST /internal/refresh`, health app'e bağlandı.
+- Güvenlik: `require_worker_secret` (ytmusic_router ile aynı hmac deseni), X-Worker-Secret.
+- Runner'lar `user_id=` opsiyonel parametre aldı — mantık KOPYALANMADI, aynı fonksiyon
+  hem cron (user_id yok) hem anlık tetik (user_id var) için çalışır. B2/B3/S1 otomatik geçerli.
+- Debounce: recently-played < 2 dk ise `{skipped, reason:'debounce'}`.
+- 5 router testi + izolasyon: `.env.local`'in gerçek WORKER_SHARED_SECRET'ı testlere
+  sızıyordu (B14 guard'ının kardeşi) → reload-sonrası env düzeltmesiyle çözüldü.
+
+**2.2 — Tetikleme noktaları** ✅ **UYGULANDI** (hepsi `void triggerUserRefresh` — fire-and-forget)
+- `/dashboard`, `/taste` → recently_played · `/playlists` → playlists
+- Spotify OAuth callback (`api/spotify/callback`) → **both, hemen** (Ferzan senaryosu).
+- Sarmalayıcı: `src/lib/sync/trigger-refresh.ts` (server-only, timeout 8sn, tüm hata yutulur).
+
+**2.3 — Kullanıcıya görünürlük** → **Cursor'a devredildi** (UI işi, sınır dışı bende).
+- Görev: `docs/design/references/cursor-faz2-tazelik-gostergesi-gorevi.md`.
+- 403 mesajı (B3 ürün karşılığı) FAZ 6'ya bağlı (spotify_access_denied alanı).
+
+> ⚠ Deploy sonrası doğrulanacak: WORKER_URL + WORKER_SHARED_SECRET Vercel env'de
+> tanımlı olmalı (worker'a erişim + 401 koruması için). Railway'de zaten var.
+
+**2.1 (orijinal metin) — Worker'da korumalı tazeleme ucu** ✅ *karar: worker endpoint'i*
 - Hedef: **Health (Web Servisi)** — Railway'de zaten *Online*, FastAPI, public domain'i var.
   Yeni servis/altyapı gerekmez.
 - `POST /internal/refresh` eklenir.

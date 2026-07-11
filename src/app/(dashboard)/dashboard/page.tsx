@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
+import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
 import {
@@ -59,6 +60,11 @@ interface DashboardPageProps {
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   const user = await requireAuth()
+
+  // FAZ 2: kullanıcı geldi → recently-played'i arka planda tazele (fire-and-forget,
+  // sayfayı bloklamaz; debounce worker'da). Cron güvenlik ağı olarak kalır.
+  void triggerUserRefresh(user.id, 'recently_played')
+
   const resolvedParams = await searchParams
   const period = parsePeriod(resolvedParams.period)
 

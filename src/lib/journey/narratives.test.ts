@@ -1,39 +1,125 @@
 import { describe, expect, it } from 'vitest'
-import { assembleJourneyNarrative, NARRATIVE_MODULES } from './narratives'
+import {
+  assembleJourneyNarrative,
+  NARRATIVE_MODULES,
+  type CareerPreset,
+  type JourneySelection,
+  type LovePreset,
+  type SocialPreset,
+  type VibePreset,
+} from './narratives'
+
+/**
+ * Anlatı motoru — YIL BAZLI + ÇOKLU SEÇİM (2026-07-12).
+ *
+ * Eski motor ÇAPRAZ ÇARPIM'dı: core[career_love] = 4×4 = 16 elle yazılmış metin.
+ * Ölçeklenmiyordu — 6 seçenek + çoklu seçim yüzlerce kombinasyon ister.
+ * Yeni motor eksen-bağımsız (6+6+6+6 = 24 metin) → harmanlayarak üretir.
+ */
+
+const base: JourneySelection = {
+  career: ['focused'],
+  love: ['peaceful'],
+  social: ['crowded'],
+  vibe: ['discovery'],
+}
 
 describe('assembleJourneyNarrative', () => {
-  it('assembles intro + core + ending', () => {
-    const result = assembleJourneyNarrative(
-      'searching',
-      'stormy',
-      'selective',
-      'transformation',
-    )
+  it('tek seçimde her eksenden bir modül kullanır', () => {
+    const r = assembleJourneyNarrative(base)
+    expect(r.parts.opening).toBe(NARRATIVE_MODULES.vibe.discovery)
+    expect(r.parts.career).toBe(NARRATIVE_MODULES.career.focused)
+    expect(r.parts.love).toBe(NARRATIVE_MODULES.love.peaceful)
+    expect(r.parts.closing).toBe(NARRATIVE_MODULES.social.crowded)
+  })
 
-    expect(result.parts.intro).toBe(NARRATIVE_MODULES.intro.transformation)
-    expect(result.parts.core).toBe(NARRATIVE_MODULES.core.searching_stormy)
-    expect(result.parts.ending).toBe(NARRATIVE_MODULES.ending.selective)
-    expect(result.narrative).toBe(
-      `${result.parts.intro} ${result.parts.core} ${result.parts.ending}`,
+  it('sıra: vibe → career → love → social (yılın havası sahneyi kurar)', () => {
+    const r = assembleJourneyNarrative(base)
+    const n = r.narrative
+    expect(n.indexOf(r.parts.opening)).toBeLessThan(n.indexOf(r.parts.career))
+    expect(n.indexOf(r.parts.career)).toBeLessThan(n.indexOf(r.parts.love))
+    expect(n.indexOf(r.parts.love)).toBeLessThan(n.indexOf(r.parts.closing))
+  })
+
+  /**
+   * Çoklu seçimin ASIL SEBEBİ (Efendim: "kendime yakın tam cevabı bulamadım"):
+   * "Kaotik AMA arayışta" diyebilmek. İki metni yan yana bırakmak yetmez —
+   * okuyucu iki ayrı iddia görür. Bağlaç ikisinin AYNI ANDA doğru olduğunu söyler.
+   */
+  it('çift seçimde iki modülü BAĞLAÇLA harmanlar (yan yana bırakmaz)', () => {
+    const r = assembleJourneyNarrative({ ...base, career: ['chaotic', 'searching'] })
+    expect(r.parts.career).toContain('Aynı zamanda')
+    expect(r.parts.career).toContain('hiçbir şey uzun süre aynı kalmadı') // chaotic
+    expect(r.parts.career.toLowerCase()).toContain('arayış') // searching
+  })
+
+  it('harmanlama çift nokta üretmez', () => {
+    const r = assembleJourneyNarrative({ ...base, love: ['stormy', 'healing'] })
+    expect(r.parts.love).toContain('. Aynı zamanda,')
+    expect(r.parts.love).not.toMatch(/\.\s*\.\s*Aynı/)
+  })
+
+  it('aynı değer iki kez seçilirse tekrar etmez', () => {
+    const r = assembleJourneyNarrative({ ...base, vibe: ['pause', 'pause'] })
+    expect(r.parts.opening).toBe(NARRATIVE_MODULES.vibe.pause)
+    expect(r.parts.opening).not.toContain('Aynı zamanda')
+  })
+
+  it('boş seçim SESSİZCE geçmez — hata atar', () => {
+    expect(() => assembleJourneyNarrative({ ...base, career: [] })).toThrow(
+      /Empty selection/,
     )
   })
 
-  it('produces 256 unique combinations', () => {
-    const careers = ['focused', 'chaotic', 'static', 'searching'] as const
-    const loves = ['stormy', 'peaceful', 'lone_wolf', 'complicated'] as const
-    const socials = ['lone_ranger', 'crowded', 'safe_harbor', 'selective'] as const
-    const vibes = ['transformation', 'struggle', 'pause', 'discovery'] as const
+  /**
+   * Eski test 256 benzersiz kombinasyon koruyordu — fikir değerli, korunuyor.
+   * Yeni mimaride tek seçimle bile 6⁴ = 1296; çoklu seçim bunu katbekat aşar.
+   */
+  it('tek seçimle 1296 benzersiz anlatı üretir (eski: 256)', () => {
+    const careers: CareerPreset[] = [
+      'focused', 'chaotic', 'static', 'searching', 'new_start', 'burnt_out',
+    ]
+    const loves: LovePreset[] = [
+      'stormy', 'peaceful', 'lone_wolf', 'complicated', 'new_love', 'healing',
+    ]
+    const socials: SocialPreset[] = [
+      'lone_ranger', 'crowded', 'safe_harbor', 'selective', 'drifting', 'rebuilding',
+    ]
+    const vibes: VibePreset[] = [
+      'transformation', 'struggle', 'pause', 'discovery', 'momentum', 'reckoning',
+    ]
 
     const texts = new Set<string>()
-    for (const career of careers) {
-      for (const love of loves) {
-        for (const social of socials) {
-          for (const vibe of vibes) {
-            texts.add(assembleJourneyNarrative(career, love, social, vibe).narrative)
-          }
-        }
+    for (const career of careers)
+      for (const love of loves)
+        for (const social of socials)
+          for (const vibe of vibes)
+            texts.add(
+              assembleJourneyNarrative({
+                career: [career], love: [love], social: [social], vibe: [vibe],
+              }).narrative,
+            )
+
+    expect(texts.size).toBe(6 * 6 * 6 * 6)
+  })
+
+  /**
+   * DB CHECK'i (migration 0069) ile motorun bildiği değerler BİREBİR aynı olmalı.
+   * Ayrışırlarsa kullanıcı DB'ye yazabildiği bir cevabı anlatıda göremez ve motor
+   * "Missing narrative module" ile çöker. Bu test o sözleşmeyi kilitler.
+   */
+  it('4 eksenin de 6 modülü tam (DB CHECK sözleşmesi)', () => {
+    expect(Object.keys(NARRATIVE_MODULES.vibe)).toHaveLength(6)
+    expect(Object.keys(NARRATIVE_MODULES.career)).toHaveLength(6)
+    expect(Object.keys(NARRATIVE_MODULES.love)).toHaveLength(6)
+    expect(Object.keys(NARRATIVE_MODULES.social)).toHaveLength(6)
+  })
+
+  it('hiçbir modül boş/kısa metin değil', () => {
+    for (const axis of Object.values(NARRATIVE_MODULES)) {
+      for (const [key, text] of Object.entries(axis as Record<string, string>)) {
+        expect(text.length, `${key} çok kısa`).toBeGreaterThan(40)
       }
     }
-    expect(texts.size).toBe(256)
   })
 })

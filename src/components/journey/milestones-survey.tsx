@@ -3,19 +3,38 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { MILESTONE_QUESTIONS, type MilestoneAnswers, type MilestoneField } from './milestones-data'
+import {
+  MAX_CHOICES,
+  MILESTONE_QUESTIONS,
+  type MilestoneAnswers,
+} from './milestones-data'
 import styles from './milestones-survey.module.css'
 
 const SPRING = { type: 'spring' as const, stiffness: 380, damping: 34 }
 
 interface MilestonesSurveyProps {
+  /** Anketin ait olduğu YIL. Cevap bu yıla kaydedilir (0069: yıl bazlı anket). */
+  year: number
   periodLabel: string
   index: number
   total: number
   onComplete?: () => void
 }
 
-export function MilestonesSurvey({ periodLabel, index, total, onComplete }: MilestonesSurveyProps) {
+/**
+ * MILESTONES anketi — ÇOKLU SEÇİM (2026-07-12).
+ *
+ * Eskiden tek seçimdi ve seçenek tıklanınca ANINDA sonraki soruya geçiyordu.
+ * Artık kullanıcı 1-2 seçim yapıp "Devam" diyor — çünkü bir yıl hem "kaotik"
+ * hem "arayış içinde" olabilir (Efendim: "kendime yakın tam cevabı bulamadım").
+ */
+export function MilestonesSurvey({
+  year,
+  periodLabel,
+  index,
+  total,
+  onComplete,
+}: MilestonesSurveyProps) {
   const reduced = useReducedMotion()
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Partial<MilestoneAnswers>>({})
@@ -23,8 +42,9 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const current = MILESTONE_QUESTIONS[step]
+  const current = MILESTONE_QUESTIONS[step]!
   const isLastStep = step === MILESTONE_QUESTIONS.length - 1
+  const selected = answers[current.field] ?? []
 
   async function submitAll(finalAnswers: MilestoneAnswers) {
     setSaving(true)
@@ -33,7 +53,7 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
       const res = await fetch('/api/journey/milestones', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(finalAnswers),
+        body: JSON.stringify({ year, ...finalAnswers }),
       })
       if (!res.ok) {
         setError('Kaydedilemedi. Bir kez daha dene.')
@@ -48,17 +68,29 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
     }
   }
 
-  function handleSelect(value: string) {
-    if (!current || saving || saved) return
-    const field = current.field
-    const next = { ...answers, [field]: value }
+  /** Seçeneği aç/kapa. Sınıra dayanmışken yeni seçim EN ESKİSİNİ düşürür. */
+  function toggle(value: string) {
+    if (saving || saved) return
+    const cur = answers[current.field] ?? []
+    let next: string[]
+    if (cur.includes(value)) {
+      next = cur.filter((v) => v !== value)
+    } else if (cur.length >= MAX_CHOICES) {
+      // Sessizce yok saymak yerine en eskiyi düşür — kullanıcı tıkladığında bir
+      // şeyin OLMASINI bekler. "Hiçbir şey olmadı" en kötü geri bildirimdir.
+      next = [...cur.slice(1), value]
+    } else {
+      next = [...cur, value]
+    }
+    setAnswers({ ...answers, [current.field]: next })
+  }
 
+  function handleNext() {
+    if (selected.length === 0 || saving) return
     if (isLastStep) {
-      void submitAll(next as MilestoneAnswers)
+      void submitAll(answers as MilestoneAnswers)
       return
     }
-
-    setAnswers(next)
     setStep((s) => s + 1)
   }
 
@@ -78,7 +110,7 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
             </div>
             <p className={styles.doneTitle}>Not alındı.</p>
             <p className={styles.doneBody}>
-              Cevapların yolculuğuna eklendi. İstersen recap&apos;lerini izlemeye devam edebilirsin.
+              {year} için cevapların yolculuğuna eklendi.
             </p>
           </div>
           <div className={styles.footer}>
@@ -102,7 +134,12 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
             Soru {step + 1} / {MILESTONE_QUESTIONS.length}
           </span>
           {step > 0 && (
-            <button type="button" className={styles.backBtn} onClick={handleBack} disabled={saving}>
+            <button
+              type="button"
+              className={styles.backBtn}
+              onClick={handleBack}
+              disabled={saving}
+            >
               ← Geri
             </button>
           )}
@@ -117,23 +154,39 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
             exit={reduced ? undefined : { opacity: 0, x: -24 }}
             transition={SPRING}
           >
-            <h2 className={styles.question}>{current?.question}</h2>
+            <h2 className={styles.question}>{current.question}</h2>
+            <p className={styles.hint}>{current.hint}</p>
             <div className={styles.options}>
-              {current?.options.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  className={styles.optionBtn}
-                  disabled={saving}
-                  onClick={() => handleSelect(opt.value)}
-                  aria-pressed={answers[current.field as MilestoneField] === opt.value}
-                >
-                  {opt.label}
-                </button>
-              ))}
+              {current.options.map((opt) => {
+                const on = selected.includes(opt.value)
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={styles.optionBtn}
+                    disabled={saving}
+                    onClick={() => toggle(opt.value)}
+                    aria-pressed={on}
+                  >
+                    <span className={styles.optionCheck} aria-hidden>
+                      {on && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    {opt.label}
+                  </button>
+                )
+              })}
             </div>
           </motion.div>
         </AnimatePresence>
+
+        <button
+          type="button"
+          className={styles.nextBtn}
+          onClick={handleNext}
+          disabled={selected.length === 0 || saving}
+        >
+          {isLastStep ? 'Tamamla' : 'Devam'}
+        </button>
 
         {error && <p className={styles.error}>{error}</p>}
         {saving && <p className={styles.saving}>Kaydediliyor…</p>}

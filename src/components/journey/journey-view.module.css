@@ -1,274 +1,541 @@
-/* Journey — 9:16 mobil tek ekran, desktop grid-cols-12 */
+/* Musical Journey — gezilebilir zaman çizgisi (2026-07-12 yeniden tasarım).
+
+   Swiss (devasa tipografi) + Bento (her veriye kendi odası) + Glassmorphism.
+   Neumorphism YASAK.
+
+   Renk TÜRE değil YOLCULUĞUN EVRESİNE bağlı: --j-* değişkenleri JS'ten gelir
+   (lib/journey/palette.ts) ve aktif yıla göre AKAR. */
 
 .page {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  overflow-x: hidden;
-}
-
-.mobileShell {
   position: relative;
-  width: 100%;
-  max-width: 420px;
-  min-height: min(100dvh - 120px, 780px);
-  max-height: min(100dvh - 120px, 780px);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--journey-grad-from, #1a1028) 40%, #08090c) 0%,
-    var(--journey-grad-to, #08090c) 60%
-  );
+  min-height: 100vh;
+  /* Yatay taşma YASAK (Efendim'in kalıcı kuralı). Bento hücreleri geniş içerik
+     taşıyor → min-width:0 zinciri her seviyede kuruluyor (playlist grid bug'ı). */
+  overflow-x: hidden;
+  color: #fff;
 }
 
-.geoWrap {
-  position: absolute;
+/* Akan arka plan — aktif yılın rengine yumuşak geçer. */
+.bg {
+  position: fixed;
   inset: 0;
-  opacity: 0.35;
+  z-index: 0;
+  background: linear-gradient(170deg, var(--j-from) 0%, var(--j-to) 72%);
+  transition: background 900ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
-.geoWrap > div {
-  height: 100%;
-}
-
-.geoWrap svg {
-  width: 100%;
-  height: 100%;
-}
-
-.grid {
+.shell {
   position: relative;
   z-index: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-5);
-  overflow: hidden;
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.eyebrow {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: var(--text-xs);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-text-tertiary);
-}
-
-.title {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
-  font-weight: 800;
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-text-primary);
-  margin: 0;
-}
-
-.trackBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
   min-width: 0;
 }
 
-.trackLabel {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+/* ── Başlık ──────────────────────────────────────────────────────────────── */
+
+.header {
+  padding: 0 0 var(--space-8);
+}
+
+.backLink {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+  text-decoration: none;
+  min-height: 44px; /* WCAG dokunma hedefi */
+  line-height: 44px;
+}
+
+.backLink:hover {
+  color: #fff;
+}
+
+.eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: rgba(255, 255, 255, 0.55);
+  margin-top: var(--space-4);
 }
 
-.trackTitle {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 9vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  margin: var(--space-2) 0 var(--space-4);
+  text-wrap: balance;
 }
 
-.trackMeta {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
+.lede {
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.78);
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+
+.lede strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── Sessizlik perdesi — boş yıllar GİZLENMEZ ────────────────────────────── */
+
+.silence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  margin-bottom: var(--space-8);
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+  opacity: 0.62; /* kasten SÖNÜK: bu bir dönem değil, bir öncesi */
+}
+
+.silenceYears {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  letter-spacing: -0.03em;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.silenceText {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+  max-width: 40ch;
+}
+
+/* ── Zaman çizgisi ───────────────────────────────────────────────────────── */
 
 .timeline {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-
-.eraList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-}
-
-.eraItem {
-  display: grid;
-  grid-template-columns: 4.5rem 1fr;
-  gap: var(--space-2);
-  align-items: start;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
-}
-
-.eraItem:last-child {
-  border-bottom: none;
-}
-
-.eraYear {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--color-text-tertiary);
-  padding-top: 2px;
-}
-
-.eraBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: var(--space-8);
   min-width: 0;
 }
 
-.eraTitle {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
+.yearBlock {
+  scroll-margin-top: var(--space-6);
+  min-width: 0;
 }
 
-.eraObsession {
+.yearHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* Swiss: devasa yıl */
+.yearNum {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(3.2rem, 15vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: #fff;
+}
+
+.eraTag,
+.breakTag {
+  font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--color-text-tertiary);
-  white-space: nowrap;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 3px;
+}
+
+.eraTag {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Kırılma tek bir yılda çıkar → dikkat çekmeli. */
+.breakTag {
+  background: var(--y-accent);
+  color: #fff;
+}
+
+/* ── Bento ───────────────────────────────────────────────────────────────── */
+
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (min-width: 720px) {
+  .bento {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .cellGenre     { grid-column: span 3; grid-row: span 2; }
+  .cellDiscovery { grid-column: span 3; }
+  .cellVolume    { grid-column: span 2; }
+  .cellTop       { grid-column: span 1; }
+  .cellMosaic    { grid-column: span 6; }
+  .cellNarrative { grid-column: span 6; }
+}
+
+/* Cam katman */
+.cell {
+  min-width: 0; /* grid taşma koruması */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.cellLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.cellBody {
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.78);
+  margin: 0;
+}
+
+.cellBody strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── Tür HERO — "Eklektik" sıfatı YOK ────────────────────────────────────── */
+
+.genreHero {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2rem, 7vw, 3rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Dağınıklık artık SIFAT değil SAYI: "50 farklı tür" > "eklektik". */
+.genreSub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 var(--space-2);
+}
+
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr) 2.6rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.barName {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.82);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.shiftBlock {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
+.barTrack {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  min-width: 0;
 }
 
-.shiftLabel {
-  font-family: var(--font-geist-mono, monospace);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-accent);
+.barFill {
   display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--y-accent);
+}
+
+.barPct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: right;
+}
+
+/* ── Büyük rakamlar ──────────────────────────────────────────────────────── */
+
+.bigNum {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.2rem, 8vw, 3.4rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+
+.delta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0;
+}
+
+/* ── Yılın şarkısı ───────────────────────────────────────────────────────── */
+
+.topTitle {
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.25;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.topArtist {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.topPlays {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  margin: auto 0 0;
+}
+
+/* ── Kapak mozaiği — "binlerce şarkı" hissi buradan gelir ────────────────── */
+
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+/* CoverArt inline width/height style'ı yazıyor → ezmek zorundayız. */
+.mosaicCover {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* ── Anlatı ──────────────────────────────────────────────────────────────── */
+
+.narrative {
+  font-size: 15px;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+/* ── Kırılma hero'su ─────────────────────────────────────────────────────── */
+
+.shift {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: var(--space-6) var(--space-5);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.shiftPair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.shiftSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.shiftYear {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.shiftGenre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.shiftArrow {
+  font-size: 28px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.shiftStats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.shiftStats dt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
   margin-bottom: 2px;
 }
 
-.shiftText {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+.shiftStats dd {
+  font-size: 15px;
+  font-weight: 700;
   margin: 0;
 }
 
-.narrativeBlock {
-  max-height: 28%;
-  overflow-y: auto;
-  overflow-x: hidden;
+/* ── Bugün ───────────────────────────────────────────────────────────────── */
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.narrative {
-  font-size: var(--text-xs);
-  line-height: var(--leading-relaxed);
-  color: var(--color-text-secondary);
+.todayTrack {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  letter-spacing: -0.03em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.todayArtist {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
   margin: 0;
 }
 
-@media (min-width: 900px) {
-  .page {
-    max-width: none;
+/* ── Yıl rayı (sağ kenar) ────────────────────────────────────────────────── */
+
+/* Mobilde ray YOK — ekranı daraltır, yatay taşma riski doğurur. */
+.rail {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .rail {
+    position: fixed;
+    right: var(--space-5);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
   }
 
-  .mobileShell {
-    max-width: none;
-    min-height: auto;
-    max-height: none;
-    aspect-ratio: 16 / 9;
-    width: 100%;
+  .railDot,
+  .railDotOn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 44px; /* WCAG dokunma hedefi */
+    padding: 0 var(--space-2);
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    transition: color 200ms ease;
   }
 
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    grid-template-rows: auto 1fr auto;
-    gap: var(--space-4) var(--space-6);
-    padding: var(--space-8) var(--space-10);
-    overflow: hidden;
+  .railDot {
+    color: rgba(255, 255, 255, 0.42);
   }
 
-  .header {
-    grid-column: 1 / -1;
-    grid-row: 1;
+  .railDot:hover {
+    color: rgba(255, 255, 255, 0.85);
   }
 
-  .trackStart {
-    grid-column: 1 / 4;
-    grid-row: 2;
-    align-self: start;
+  .railDotOn {
+    color: #fff;
+    font-weight: 700;
   }
 
-  .timeline {
-    grid-column: 4 / 10;
-    grid-row: 2;
+  .railDotOn .railYear::after {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 2px;
+    margin-left: 8px;
+    vertical-align: middle;
+    background: var(--j-accent);
   }
 
-  .shiftBlock {
-    grid-column: 10 / -1;
-    grid-row: 2;
-    align-self: start;
-  }
-
-  .trackEnd {
-    grid-column: 1 / 4;
-    grid-row: 3;
-  }
-
-  .narrativeBlock {
-    grid-column: 4 / -1;
-    grid-row: 3;
-    max-height: none;
+  .railDot:focus-visible,
+  .railDotOn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
-@media (max-width: 390px) {
-  .grid {
-    padding: var(--space-5) var(--space-4);
-  }
-}
+/* ── Erişilebilirlik ─────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  .timeline {
-    scroll-behavior: auto;
+  .bg,
+  .railDot,
+  .railDotOn {
+    transition: none;
   }
 }

@@ -12,9 +12,10 @@ export function TrackThumb({ trackId }: TrackThumbProps) {
     <CoverArt
       kind="track"
       id={trackId}
-      size={40}
+      // 96 = 48px kapağın 2x'i (retina). Tam boyut istemek bulanıklığı önler.
+      size={96}
       alt=""
-      fallback={<Disc3 size={18} strokeWidth={1.5} />}
+      fallback={<Disc3 size={20} strokeWidth={1.5} />}
     />
   )
 }

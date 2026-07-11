@@ -113,12 +113,11 @@ export function MilestonesSurvey({ periodLabel, index, total, onComplete }: Mile
             transition={SPRING}
           >
             <h2 className={styles.question}>{current?.question}</h2>
-            <div className={styles.options} role="list">
+            <div className={styles.options}>
               {current?.options.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  role="listitem"
                   className={styles.optionBtn}
                   disabled={saving}
                   onClick={() => handleSelect(opt.value)}

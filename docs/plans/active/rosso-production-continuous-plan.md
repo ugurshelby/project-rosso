@@ -742,14 +742,42 @@ sayfa altına al. **Parça parça** ilerleniyor; her parçada commit+push+test.
   **Doğrulama:** type-check ✓ · lint 0 hata · vitest **279/279** (6 yeni bug testi) ·
   build ✓ (`/track/[id]`, `/artist/[name]` rotaları canlı).
 
-#### Kalan parçalar (sırayla)
-- [ ] **Parça 2** — Spotify-benzeri ızgara/kart düzeni (genel + detay sayfaları).
-      Referans: Efendim'in Figma kit'i (layout/boyutlandırma Spotify, renkler Rosso).
-- [ ] **Parça 3** — Taşıma: sayfa üstündeki kutu kalkar; playlist detayında action
-      buton → üstte açılan paneller (platform seçimi/kurallar/onay).
-- [ ] **Parça 4** — Genel playlist sayfasında **çoklu seçim** → "Taşı" toplu eylem.
-- [ ] **Parça 5** — Otomasyonlar + otomatik playlist ayarları sayfanın **altına**,
-      yeniden tasarlanmış hâlde.
+#### Parça 2 — Spotify-benzeri ızgara + kart ✅
+
+- [x] **Izgara:** mobilde 3 → **2 sütun** (Spotify 2 kullanır; 3'te kapaklar
+  küçücük kalıyordu). Masaüstünde `auto-fill minmax(180px)` — pencere genişledikçe
+  sütun artar, kapak boyu sabit kalır. Playwright ile ölçüldü: 360px→2 sütun/132px ·
+  768px→3/208px · 1280px→6/167px · **yatay taşma yok**.
+- [x] **Kart artık KUTU DEĞİL.** Kenarlık/dolgu/zemin kalktı — Spotify'da kart
+  yoktur; kapak öne çıkar, altında 2 satır metin, hover'da zemin belirir. Kapak
+  gölge kazandı. Ad 2 satıra sarıyor (tek satıra kesmek uzun adları okunmaz yapıyordu).
+- [x] **Şarkı satırı** 48 → 56px (Spotify ölçüsü), ayırıcı çizgi kalktı, kapak 48px.
+- [x] **BOM bulgusu:** 15 CSS dosyası UTF-8 BOM taşıyordu. İzole testle kanıtlandı:
+  BOM inline `<style>` içindeki **İLK kuralı tamamen öldürüyor**. Next.js derlemede
+  yutuyor → üretimde zarar yoktu, ama gizli mayın. 15 dosyadan da temizlendi.
+
+#### Parça 3-4-5 — Taşıma paneli · çoklu seçim · araçlar ✅
+
+- [x] **SESSİZ HATA (kod okurken bulundu):** Eski istemci API'ye `syncEnabled` +
+  `conflictPolicy` gönderiyordu; API Zod ile **`autoSync`** bekliyor ve bilinmeyen
+  alanları **yok sayıyor**. Yani kullanıcı "otomatik senkron"u açsa bile **hiçbir
+  şey olmuyordu** (B19 deseni). Düzeltildi + test kilitledi. `conflictPolicy`
+  motorda hiç kullanılmıyordu → arayüzden kaldırıldı (olmayan ayarı sunmuyoruz).
+- [x] **Taşıma paneli** (`MigratePanel`): sayfa üstüne açılan panel (native
+  `<dialog>` → focus trap + Escape tarayıcıdan). Hedef seçimi → onay → ilerleme →
+  **dürüst sonuç** (hangi playlist kaç şarkı eşleşti). Tek playlist ve çoklu seçim
+  aynı paneli kullanır.
+- [x] **Playlist detayında "Taşı" düğmesi** — eylem şeridinde, panel açar.
+- [x] **Çoklu seçim** (kütüphane): "Seç ve taşı" → kartlar seçilebilir olur
+  (seçim modunda kart `<button>`, navigasyon yapmaz) → "Taşı" toplu eylem.
+- [x] **Üstteki taşıma tanıtım kutusu KALDIRILDI** (Efendim: "yerleşimi en üstte
+  olmamalı, playlistler ile karışık duruyor").
+- [x] **Araçlar sayfanın ALTINA** (`PlaylistToolsSection`): manuel playlist
+  oluşturucu (eskiden en üstte AÇIK duruyordu, playlist'lerin önüne geçiyordu) →
+  artık altta, katlanır, kapalı başlar. Yanına otomasyon özeti + köprü.
+
+  **Doğrulama:** type-check ✓ · lint 0 hata · vitest **285/285** (6 yeni panel testi) ·
+  build ✓ · Playwright ızgara ölçümü temiz.
 
 ---
 

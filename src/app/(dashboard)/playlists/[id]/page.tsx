@@ -104,6 +104,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         syncedAt={playlist.synced_at}
         platformId={playlist.platform_id}
         syncEnabled={syncRule?.enabled ?? false}
+        connectedPlatforms={connectedPlatforms as Platform[]}
       />
 
       <section className={styles.trackSection} aria-label="Şarkılar">

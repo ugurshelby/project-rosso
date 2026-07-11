@@ -5,7 +5,7 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
 import { PlaylistLibrary } from '@/components/playlists/playlist-library'
-import { ManualPlaylistCreator } from '@/components/playlists/manual-playlist-creator'
+import { PlaylistToolsSection } from '@/components/playlists/playlist-tools-section'
 import type { Platform } from '@/types/database'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -22,18 +22,31 @@ export default async function PlaylistsPage() {
 
   const supabase = await createClient()
 
-  const [{ data: playlists }, { data: connections }] = await Promise.all([
-    supabase
-      .from('playlists')
-      .select('id, name, platform, track_count, cover_url, synced_at, platform_id')
-      .eq('user_id', user.id)
-      .order('name'),
-    supabase
-      .from('platform_connections')
-      .select('platform')
-      .eq('user_id', user.id)
-      .eq('is_active', true),
-  ])
+  const [{ data: playlists }, { data: connections }, { data: autoRules }, { count: syncRuleCount }] =
+    await Promise.all([
+      supabase
+        .from('playlists')
+        .select('id, name, platform, track_count, cover_url, synced_at, platform_id')
+        .eq('user_id', user.id)
+        .order('name'),
+      supabase
+        .from('platform_connections')
+        .select('platform')
+        .eq('user_id', user.id)
+        .eq('is_active', true),
+      // Araçlar bölümünün özeti (FAZ UI-3 Parça 5) — otomasyon durumu.
+      supabase
+        .from('auto_playlist_rules')
+        .select('enabled')
+        .eq('user_id', user.id)
+        .eq('rule_type', 'top_month')
+        .limit(1),
+      supabase
+        .from('sync_rules')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('enabled', true),
+    ])
 
   const list = playlists ?? []
   const connectedPlatforms = new Set((connections ?? []).map((c) => c.platform))
@@ -62,11 +75,6 @@ export default async function PlaylistsPage() {
             <span className={styles.statLabel}>Şarkı</span>
           </div>
         </div>
-      )}
-
-      {/* Manuel playlist oluşturma — platform bağlı kullanıcılar için */}
-      {hasConnections && (
-        <ManualPlaylistCreator connectedPlatforms={Array.from(connectedPlatforms) as Platform[]} />
       )}
 
       {list.length === 0 ? (
@@ -104,11 +112,21 @@ export default async function PlaylistsPage() {
           </div>
         </div>
       ) : (
-        <PlaylistLibrary
-          playlists={list}
-          connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
-          canMigrate={canMigrate}
-        />
+        <>
+          <PlaylistLibrary
+            playlists={list}
+            connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
+            canMigrate={canMigrate}
+          />
+
+          {/* Araçlar — sayfanın ALTINDA (Efendim'in isteği). Playlist oluşturma
+              eskiden en üstteydi ve playlist'lerin önüne geçiyordu. */}
+          <PlaylistToolsSection
+            connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
+            autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
+            activeSyncRules={syncRuleCount ?? 0}
+          />
+        </>
       )}
     </>
   )

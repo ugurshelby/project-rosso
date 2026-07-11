@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Check } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
 import { motion, useReducedMotion } from 'motion/react'
@@ -61,12 +61,85 @@ interface PlaylistCardProps {
   hasMismatch?: boolean
   /** Yoğun grid modu — daha kompakt kart */
   compact?: boolean
+  /** Çoklu seçim modu açık mı? Açıkken kart NAVİGASYON YAPMAZ, seçer. */
+  selecting?: boolean
+  selected?: boolean
+  onSelect?: (id: string) => void
 }
 
-export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardProps) {
+export function PlaylistCard({
+  playlist,
+  hasMismatch,
+  compact,
+  selecting = false,
+  selected = false,
+  onSelect,
+}: PlaylistCardProps) {
   const reducedMotion = useReducedMotion()
   const hoverCapable = useHoverCapable()
   const enableHover = hoverCapable && !reducedMotion
+
+  const cardClass = [
+    styles.card,
+    compact ? styles.cardCompact : '',
+    selected ? styles.cardSelected : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  // Kartın iç içeriği — link ve buton sarmalayıcıları arasında paylaşılır.
+  const body = (
+    <>
+      <motion.div
+        className={styles.cover}
+        whileHover={enableHover && !selecting ? { scale: 1.04 } : undefined}
+        transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+        style={{ overflow: 'hidden' }}
+      >
+        {playlist.cover_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={playlist.cover_url} alt="" className={styles.coverImg} />
+        ) : (
+          <CoverArt
+            kind="playlist"
+            id={playlist.id}
+            // size=300: kapak ızgarada ~180-260px'e uzuyor. Küçük boyut istemek
+            // bulanık kapak demek (hero'da yaşadığımız hata).
+            size={300}
+            alt=""
+            className={styles.coverArtFill}
+            fallback={<PlaylistCoverFallback platform={playlist.platform} iconSize={28} />}
+          />
+        )}
+
+        {/* Seçim işareti — yalnız seçim modunda */}
+        {selecting && (
+          <span
+            className={`${styles.selectMark} ${selected ? styles.selectMarkOn : ''}`}
+            aria-hidden
+          >
+            {selected && <Check size={14} strokeWidth={3} />}
+          </span>
+        )}
+
+        <div className={styles.coverPlatformLogo}>
+          <PlatformMicroLogo platform={playlist.platform} />
+        </div>
+      </motion.div>
+
+      <div className={styles.cardBody}>
+        <p className={styles.cardName}>{playlist.name}</p>
+        <div className={styles.cardMeta}>
+          {playlist.track_count != null && (
+            <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
+          )}
+          {!compact && playlist.synced_at && (
+            <span className={styles.cardSyncedAt}>Son güncelleme: {formatLastSync(playlist.synced_at)}</span>
+          )}
+        </div>
+      </div>
+    </>
+  )
 
   return (
     /* Kart artık kutu değil (Spotify düzeni) → yükselme/gölge animasyonu kalktı.
@@ -75,56 +148,35 @@ export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardPro
       transition={{ type: 'spring', stiffness: 380, damping: 24 }}
       style={{ position: 'relative', minWidth: 0 }}
     >
-      {/* Mismatch uyarısı */}
-      {hasMismatch && (
-        <div className={styles.mismatchBadge} title="Bu platform bağlı değil — sync etkinleştirmek için Veri sayfasına git" role="img" aria-label="Platform bağlantısı eksik">
+      {hasMismatch && !selecting && (
+        <div
+          className={styles.mismatchBadge}
+          title="Bu platform bağlı değil — sync etkinleştirmek için Veri sayfasına git"
+          role="img"
+          aria-label="Platform bağlantısı eksik"
+        >
           <AlertTriangle size={11} />
         </div>
       )}
 
-      <Link
-        href={`/playlists/${playlist.id}`}
-        className={`${styles.card} ${compact ? styles.cardCompact : ''}`}
-        aria-label={playlist.name}
-      >
-        <motion.div
-          className={styles.cover}
-          whileHover={enableHover ? { scale: 1.04 } : undefined}
-          transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-          style={{ overflow: 'hidden' }}
+      {/* Seçim modunda kart bir BUTON'dur — tıklayınca playlist'e gitmez, seçer.
+          Link bırakıp preventDefault etmek klavye/orta-tık ile yine gezinmeye
+          izin verirdi; rol değişince davranış da net değişmeli. */}
+      {selecting ? (
+        <button
+          type="button"
+          className={cardClass}
+          onClick={() => onSelect?.(playlist.id)}
+          aria-pressed={selected}
+          aria-label={playlist.name}
         >
-          {playlist.cover_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={playlist.cover_url} alt="" className={styles.coverImg} />
-          ) : (
-            // size=300: kapak ızgarada ~180-260px'e uzuyor. Küçük boyut istemek
-            // bulanık kapak demek (hero'da yaşadığımız hata).
-            <CoverArt
-              kind="playlist"
-              id={playlist.id}
-              size={300}
-              alt=""
-              className={styles.coverArtFill}
-              fallback={<PlaylistCoverFallback platform={playlist.platform} iconSize={28} />}
-            />
-          )}
-          {/* Platform micro logo — sağ alt köşe */}
-          <div className={styles.coverPlatformLogo}>
-            <PlatformMicroLogo platform={playlist.platform} />
-          </div>
-        </motion.div>
-        <div className={styles.cardBody}>
-          <p className={styles.cardName}>{playlist.name}</p>
-          <div className={styles.cardMeta}>
-            {playlist.track_count != null && (
-              <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
-            )}
-            {!compact && playlist.synced_at && (
-              <span className={styles.cardSyncedAt}>Son güncelleme: {formatLastSync(playlist.synced_at)}</span>
-            )}
-          </div>
-        </div>
-      </Link>
+          {body}
+        </button>
+      ) : (
+        <Link href={`/playlists/${playlist.id}`} className={cardClass} aria-label={playlist.name}>
+          {body}
+        </Link>
+      )}
     </motion.div>
   )
 }

@@ -69,8 +69,9 @@ export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardPro
   const enableHover = hoverCapable && !reducedMotion
 
   return (
+    /* Kart artık kutu değil (Spotify düzeni) → yükselme/gölge animasyonu kalktı.
+       Hover geri bildirimi: kart zemini belirir (CSS) + kapak hafifçe yakınlaşır. */
     <motion.div
-      whileHover={enableHover ? { y: -3, boxShadow: '0 10px 28px rgba(0,0,0,0.22)' } : undefined}
       transition={{ type: 'spring', stiffness: 380, damping: 24 }}
       style={{ position: 'relative', minWidth: 0 }}
     >
@@ -96,13 +97,15 @@ export function PlaylistCard({ playlist, hasMismatch, compact }: PlaylistCardPro
             // eslint-disable-next-line @next/next/no-img-element
             <img src={playlist.cover_url} alt="" className={styles.coverImg} />
           ) : (
+            // size=300: kapak ızgarada ~180-260px'e uzuyor. Küçük boyut istemek
+            // bulanık kapak demek (hero'da yaşadığımız hata).
             <CoverArt
               kind="playlist"
               id={playlist.id}
-              size={compact ? 150 : 180}
+              size={300}
               alt=""
               className={styles.coverArtFill}
-              fallback={<PlaylistCoverFallback platform={playlist.platform} iconSize={20} />}
+              fallback={<PlaylistCoverFallback platform={playlist.platform} iconSize={28} />}
             />
           )}
           {/* Platform micro logo — sağ alt köşe */}

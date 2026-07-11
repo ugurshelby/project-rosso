@@ -382,14 +382,16 @@
   flex-direction: column;
 }
 
+/* Spotify satır ölçüsü: 56px, ayırıcı çizgi YOK (Spotify çizgi kullanmaz —
+   hover zemini satırları ayırır), kapak 48px. */
 .trackRow {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 44px;
   gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-1) 0;
+  min-height: 56px;
+  padding: var(--space-1) var(--space-2);
   align-items: center;
-  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   transition: background 120ms ease;
 }
 
@@ -399,17 +401,13 @@
   }
 }
 
-.trackRow:last-child {
-  border-bottom: none;
-}
-
 .trackRow:hover {
   background: var(--color-hover);
 }
 
 .trackThumbWrap {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -417,15 +415,15 @@
 
 .trackThumbWrap img,
 .trackThumbWrap > * {
-  width: 40px !important;
-  height: 40px !important;
+  width: 48px !important;
+  height: 48px !important;
   border-radius: var(--radius-sm);
 }
 
 .trackThumbImg,
 .trackThumbFallback {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
 }

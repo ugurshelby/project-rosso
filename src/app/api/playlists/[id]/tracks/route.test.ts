@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { NextRequest } from 'next/server'
+import type { User } from '@supabase/supabase-js'
 
 vi.mock('@/lib/auth', () => ({
   getCurrentUser: vi.fn(),
@@ -20,58 +22,87 @@ import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 
+/**
+ * Test yardımcıları (B10, FAZ 4).
+ *
+ * Bu dosyada 19 `any` vardı (CLAUDE.md'de yasak) ve mock kurulumu üç kez
+ * kopyalanmıştı. Davranış aynı — yalnız tipler dürüstleşti ve tekrar kalktı.
+ */
+
+/** Route `NextRequest` bekler; testte düz `Request` yeterli (route yalnız .json() okur). */
+function makeRequest(method: 'POST' | 'DELETE', body: unknown): NextRequest {
+  return new Request('http://localhost/api/playlists/pl1/tracks', {
+    method,
+    body: JSON.stringify(body),
+  }) as unknown as NextRequest
+}
+
+const routeContext = { params: Promise.resolve({ id: 'pl1' }) }
+
+function mockUser(id = 'u1'): void {
+  vi.mocked(getCurrentUser).mockResolvedValue({ id } as User)
+}
+
+function mockRateLimit(allowed: boolean): void {
+  vi.mocked(checkRateLimit).mockReturnValue({
+    allowed,
+    remaining: allowed ? 19 : 0,
+    resetAt: Date.now() + 60_000,
+  })
+}
+
+/** Supabase zincirini (from→select→eq→single/update) taklit eder. */
+function mockSupabase(playlistRow: { platform_id: string; snapshot_id?: string }): void {
+  const chain = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({ data: playlistRow }),
+    update: vi.fn().mockReturnThis(),
+  }
+  const client = { from: vi.fn(() => chain) }
+  vi.mocked(createClient).mockResolvedValue(
+    client as unknown as Awaited<ReturnType<typeof createClient>>,
+  )
+}
+
+function mockSpotifyOk(snapshotId: string): void {
+  global.fetch = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ snapshot_id: snapshotId }),
+  } as Response)
+}
+
+/** Spotify'a gönderilen isteğin gövdesini okur. */
+function sentBody(): Record<string, unknown> {
+  const call = vi.mocked(global.fetch).mock.calls[0]
+  const init = call?.[1] as RequestInit
+  return JSON.parse(init.body as string) as Record<string, unknown>
+}
+
 describe('POST /api/playlists/[id]/tracks', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 401 when not authenticated', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null)
-    const req = new Request('http://localhost/api/playlists/pl1/tracks', {
-      method: 'POST',
-      body: JSON.stringify({ spotifyTrackId: 't1' }),
-    })
-    const res = await POST(req as any, { params: Promise.resolve({ id: 'pl1' }) })
+    const res = await POST(makeRequest('POST', { spotifyTrackId: 't1' }), routeContext)
     expect(res.status).toBe(401)
   })
 
   it('returns 429 when rate limited', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1' } as any)
-    vi.mocked(checkRateLimit).mockReturnValue({ allowed: false, remaining: 0, resetAt: Date.now() + 60_000 } as any)
-    const req = new Request('http://localhost/api/playlists/pl1/tracks', {
-      method: 'POST',
-      body: JSON.stringify({ spotifyTrackId: 't1' }),
-    })
-    const res = await POST(req as any, { params: Promise.resolve({ id: 'pl1' }) })
+    mockUser()
+    mockRateLimit(false)
+    const res = await POST(makeRequest('POST', { spotifyTrackId: 't1' }), routeContext)
     expect(res.status).toBe(429)
   })
 
   it('calls Spotify add-tracks endpoint and updates snapshot_id on success', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1' } as any)
-    vi.mocked(checkRateLimit).mockReturnValue({ allowed: true, remaining: 19, resetAt: Date.now() + 60_000 } as any)
+    mockUser()
+    mockRateLimit(true)
     vi.mocked(ensureValidToken).mockResolvedValue('valid-token')
+    mockSupabase({ platform_id: 'spotify-pl-1' })
+    mockSpotifyOk('new-snap')
 
-    const mockPlaylistRow = { platform_id: 'spotify-pl-1' }
-    const updateMock = vi.fn().mockReturnThis()
-    const eqMock = vi.fn().mockReturnThis()
-    const mockSupabase = {
-      from: vi.fn(() => ({
-        select: vi.fn().mockReturnThis(),
-        eq: eqMock,
-        single: vi.fn().mockResolvedValue({ data: mockPlaylistRow }),
-        update: updateMock,
-      })),
-    }
-    vi.mocked(createClient).mockResolvedValue(mockSupabase as any)
-
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ snapshot_id: 'new-snap' }),
-    }) as any
-
-    const req = new Request('http://localhost/api/playlists/pl1/tracks', {
-      method: 'POST',
-      body: JSON.stringify({ spotifyTrackId: 't1' }),
-    })
-    const res = await POST(req as any, { params: Promise.resolve({ id: 'pl1' }) })
+    const res = await POST(makeRequest('POST', { spotifyTrackId: 't1' }), routeContext)
 
     expect(res.status).toBe(200)
     expect(global.fetch).toHaveBeenCalledWith(
@@ -85,70 +116,31 @@ describe('DELETE /api/playlists/[id]/tracks', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('sends snapshot_id for concurrent-change protection', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1' } as any)
+    mockUser()
+    mockRateLimit(true)
     vi.mocked(ensureValidToken).mockResolvedValue('valid-token')
-    vi.mocked(checkRateLimit).mockReturnValue({ allowed: true, remaining: 19, resetAt: Date.now() + 60_000 } as any)
+    mockSupabase({ platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' })
+    mockSpotifyOk('newer-snap')
 
-    const mockPlaylistRow = { platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' }
-    const mockSupabase = {
-      from: vi.fn(() => ({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({ data: mockPlaylistRow }),
-        update: vi.fn().mockReturnThis(),
-      })),
-    }
-    vi.mocked(createClient).mockResolvedValue(mockSupabase as any)
-
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ snapshot_id: 'newer-snap' }),
-    }) as any
-
-    const req = new Request('http://localhost/api/playlists/pl1/tracks', {
-      method: 'DELETE',
-      body: JSON.stringify({ spotifyTrackId: 't1' }),
-    })
-    const res = await DELETE(req as any, { params: Promise.resolve({ id: 'pl1' }) })
+    const res = await DELETE(makeRequest('DELETE', { spotifyTrackId: 't1' }), routeContext)
 
     expect(res.status).toBe(200)
-    const fetchCall = vi.mocked(global.fetch).mock.calls[0]
-    const body = JSON.parse((fetchCall[1] as RequestInit).body as string)
-    expect(body.snapshot_id).toBe('current-snap')
+    expect(sentBody().snapshot_id).toBe('current-snap')
   })
 
   it('sends items field (not tracks) matching Spotify current API schema', async () => {
     // Canlı doğrulandı (2026-07-02): Spotify'ın DELETE /playlists/{id}/items
     // endpoint'i "tracks: [{uri}]" değil "items: [{uri}]" bekliyor —
     // eski "tracks" formatı deprecated endpoint'e ait, 400 "No uris provided" verir.
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1' } as any)
+    mockUser()
+    mockRateLimit(true)
     vi.mocked(ensureValidToken).mockResolvedValue('valid-token')
-    vi.mocked(checkRateLimit).mockReturnValue({ allowed: true, remaining: 19, resetAt: Date.now() + 60_000 } as any)
+    mockSupabase({ platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' })
+    mockSpotifyOk('newer-snap')
 
-    const mockPlaylistRow = { platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' }
-    const mockSupabase = {
-      from: vi.fn(() => ({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({ data: mockPlaylistRow }),
-        update: vi.fn().mockReturnThis(),
-      })),
-    }
-    vi.mocked(createClient).mockResolvedValue(mockSupabase as any)
+    await DELETE(makeRequest('DELETE', { spotifyTrackId: 't1' }), routeContext)
 
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ snapshot_id: 'newer-snap' }),
-    }) as any
-
-    const req = new Request('http://localhost/api/playlists/pl1/tracks', {
-      method: 'DELETE',
-      body: JSON.stringify({ spotifyTrackId: 't1' }),
-    })
-    await DELETE(req as any, { params: Promise.resolve({ id: 'pl1' }) })
-
-    const fetchCall = vi.mocked(global.fetch).mock.calls[0]
-    const body = JSON.parse((fetchCall[1] as RequestInit).body as string)
+    const body = sentBody()
     expect(body.items).toEqual([{ uri: 'spotify:track:t1' }])
     expect(body.tracks).toBeUndefined()
   })

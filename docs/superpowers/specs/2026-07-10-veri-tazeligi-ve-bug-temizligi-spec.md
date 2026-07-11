@@ -285,12 +285,28 @@ sessiz güvenlik ağı olarak kalır (kullanıcı hiç girmese de veri akar).
 
 ---
 
-### FAZ 4 — Gürültü + borç · ~yarım gün
+### FAZ 4 — Gürültü + borç · ~yarım gün ✅ BİTTİ (2026-07-11)
 
-- **B9**: `export` recovery logu yalnız gerçekten satır güncellendiyse yazılsın.
-- **B8**: recently-played'daki ölü ISRC beklentisi kaldırılsın, yorumla açıklansın.
-- **B12**: `system_logger` DB yazma hatası araştırılsın.
-- **B10**: `route.test.ts` içindeki 19 `any` temizlensin.
+- [x] **B9**: `export` recovery logu artık yalnız **fiilen satır güncellendiyse** yazılıyor
+  (`len(res.data)`), ve kaç iş kurtarıldığını söylüyor. Eskiden koşulsuzdu → 15 saatte
+  182 yanıltıcı "recovery". PostgREST'in etkilenmeyen UPDATE'te `data: []` döndürdüğü
+  canlıda doğrulandı (varsayıma dayanmıyor).
+- [x] **B8**: recently-played ISRC beklentisi **canlıda yeniden doğrulandı** (2026-07-11:
+  5/5 şarkıda `external_ids = None`). Dal KALDIRILMADI, gerçek yorumla açıklandı: alan
+  gelirse bedavaya doğru çalışır (yazma zaten `.is_("isrc","null")` korumalı), kaldırmak
+  Spotify alanı geri getirdiğinde sessiz veri kaybı olurdu. ISRC'nin gerçek kaynağı ZIP
+  export + genre zenginleştirmesi.
+- [x] **B12**: **Kök neden bulundu — hata yutuluyordu.** `logger.py`'nin `except`'i yalnız
+  "DB yazma başarısız" diyordu; nedeni asla öğrenemiyorduk (log sisteminin kendisi B19
+  sinsilik desenini taşıyordu). Artık exception tipi/mesajı + hangi operasyon olduğu
+  loglanıyor (`exc_info=True`). Yazma hatasının kendisi **B14 ile zaten çözülmüş**:
+  canlı yazma testi başarılı, `system_logs` artık dolu. Şema uyumu da denetlendi
+  (`related_id` = `text`, playlist ID'si string geçiyor — uyumlu).
+- [x] **B10**: 19 `any` **tamamen temizlendi → lint 0 error.** Yardımcı fonksiyonlara
+  çıkarıldı (`makeRequest`/`mockSupabase`/`sentBody`…), üç kez kopyalanmış mock kurulumu
+  da kalktı. Test davranışı değişmedi (5/5 geçiyor).
+
+**Doğrulama:** lint **19 error → 0** ✓ · type-check ✓ · vitest 241/241 ✓ · pytest 450/450 ✓
 
 ---
 

@@ -52,5 +52,16 @@ def log_event(
                 "metadata": metadata,
             }
         ).execute()
-    except Exception:  # noqa: BLE001
-        _LOG.warning("system_logger: DB yazma başarısız, devam ediliyor")
+    except Exception as exc:  # noqa: BLE001
+        # B12: eskiden burası yalnız "DB yazma başarısız" derdi — nedeni yutulduğu için
+        # araştırılamıyordu (log sisteminin kendisi sessiz-başarısızlık deseni taşıyordu,
+        # B19'un ta kendisi). Artık hatayı ve yazmaya çalıştığımız operasyonu söylüyoruz.
+        # Fire-and-forget kalıyor (log yazımı worker'ı çöktürmez) ama artık kör değiliz.
+        _LOG.warning(
+            "system_logger: DB yazma başarısız (operation=%s severity=%s): %s: %s",
+            operation,
+            severity,
+            type(exc).__name__,
+            exc,
+            exc_info=True,
+        )

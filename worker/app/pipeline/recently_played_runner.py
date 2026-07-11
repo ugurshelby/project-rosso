@@ -168,13 +168,18 @@ def run_one_recently_played_sync(
 
 
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:
-    """Spotify track'i tracks tablosunda bul; yoksa yeni satır ekle (ISRC dahil).
+    """Spotify track'i tracks tablosunda bul; yoksa yeni satır ekle.
 
-    repo.py'nin SELECT'i isrc alanını döndürmez (find_by_spotify_id sadece
-    id/title/artists/duration_ms çeker) — bu yüzden burada hit["isrc"] her
-    zaman None/eksik görünür. repo.py DEĞİŞTİRİLMEDEN, ISRC güncellemesi
-    `.is_("isrc", "null")` koşuluyla yapılır: DB'de gerçekten ISRC NULL ise
-    yazılır, doluysa (race condition'da başka bir cron'un yazdığı değer)
+    ISRC hakkında (B8): recently-played ucu ISRC VERMİYOR — `item["isrc"]` pratikte
+    hep None'dır (canlı doğrulama 2026-07-11: 5/5 şarkıda `external_ids` yok). Yani
+    aşağıdaki ISRC yazma dalı gerçekte hiç çalışmıyor. Dal yine de duruyor: Spotify
+    alanı geri getirirse bedavaya doğru çalışsın. ISRC'nin gerçek kaynağı ZIP export
+    ve genre zenginleştirmesidir.
+
+    Dal çalışırsa güvenlidir: repo.py'nin SELECT'i isrc döndürmez (find_by_spotify_id
+    yalnız id/title/artists/duration_ms çeker), bu yüzden hit["isrc"] güvenilmez.
+    repo.py DEĞİŞTİRİLMEDEN, güncelleme `.is_("isrc", "null")` koşuluyla yapılır:
+    DB'de ISRC gerçekten NULL ise yazılır, doluysa (başka bir cron'un yazdığı değer)
     ÜZERİNE YAZILMAZ (Fable 5 keşif bulgusu, 2026-07-02).
     """
     # Çöp guard'ı (P0, 2026-07-03): title/artists/spotify_id boşsa insert etme.

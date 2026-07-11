@@ -75,6 +75,15 @@ def fetch_recently_played(
                 "title": track.get("name", ""),
                 "artists": artists,
                 "duration_ms": track.get("duration_ms", 0),
+                # B8: /me/player/recently-played ISRC VERMİYOR — `external_ids` bu uçta
+                # hiç gelmiyor (canlı doğrulama 2026-07-02 ve 2026-07-11: 5/5 şarkıda
+                # None). Yani bu satır pratikte hep None üretir ve aşağı akıştaki ISRC
+                # yazma dalı hiç çalışmaz.
+                #
+                # Yine de KALDIRMIYORUZ: alan gelirse bedavaya doğru çalışır (yazma dalı
+                # zaten `.is_("isrc","null")` korumalı, mevcut ISRC'yi ezmez). Kaldırmak
+                # Spotify alanı geri getirdiğinde sessiz bir veri kaybı olurdu.
+                # ISRC'nin gerçek kaynağı: ZIP export + genre_runner zenginleştirmesi.
                 "isrc": (track.get("external_ids") or {}).get("isrc"),
             })
 

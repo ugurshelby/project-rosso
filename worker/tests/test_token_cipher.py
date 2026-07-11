@@ -1,89 +1,111 @@
-"""token_cipher — TS token-cipher.ts ile format uyumu testleri.
+"""token_cipher — TS `token-cipher.ts` ile bit-uyumu testleri.
 
-TS encrypt() formatı: "iv_base64:tag_base64:data_base64" (3 parça, ':' ile
-ayrılmış). Python decrypt_token() bu formatı doğru çözmeli — daha önce
-tek-blob (iv+tag+data birleşik base64) varsayan yanlış bir implementasyon
-vardı, sessizce fallback yapıp decrypt hiç gerçekleşmeden şifreli veriyi
-olduğu gibi döndürüyordu (canlı Spotify token'ıyla keşfedildi, 2026-07-02).
+Format: "iv_base64:tag_base64:data_base64" (3 parça). Daha önce tek-blob varsayan
+yanlış bir implementasyon vardı; sessizce fallback yapıp şifreli veriyi olduğu gibi
+döndürüyordu (canlı Spotify token'ıyla keşfedildi, 2026-07-02).
+
+FAZ 5 (2026-07-11): iki dil artık tek KDF paylaşıyor — SHA-256(raw). Eskiden
+TS `slice(0,32)` UTF-8, Python `encode()[:32]` kullanıyordu; bunlar yalnız anahtar
+saf ASCII iken TESADÜFEN örtüşüyordu. Buradaki testler o tesadüfü bir SÖZLEŞMEYE
+çevirir — biri KDF'yi bozarsa test yakalar.
 """
 import base64
+import hashlib
 
+import pytest
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from app.services.token_cipher import decrypt_token, encrypt_token
 
-_TEST_KEY = "a" * 32  # 32 karakter, ljust ile aynen kullanılır
+_TEST_KEY = "a" * 44  # gerçek anahtarımızla aynı biçim (44 char base64)
 
 
-def _ts_style_encrypt(plaintext: str, key: str) -> str:
-    """TS encrypt()'in ürettiği formatı simüle eder: iv:tag:data (ayrı base64 parçaları)."""
-    raw_key = key.encode()[:32].ljust(32, b"\x00")
-    iv = b"\x01" * 12  # sabit iv, test için deterministik
-    aesgcm = AESGCM(raw_key)
-    ciphertext_with_tag = aesgcm.encrypt(iv, plaintext.encode(), None)
-    # cryptography lib tag'i ciphertext sonuna ekliyor — TS formatı için ayır
-    ciphertext = ciphertext_with_tag[:-16]
-    tag = ciphertext_with_tag[-16:]
+def _encrypt_with(plaintext: str, raw_key: bytes) -> str:
+    """Verilen HAM 32 baytla TS formatında şifreler (iv:tag:data)."""
+    iv = b"\x01" * 12  # deterministik
+    blob = AESGCM(raw_key).encrypt(iv, plaintext.encode(), None)
     return ":".join([
         base64.b64encode(iv).decode(),
-        base64.b64encode(tag).decode(),
-        base64.b64encode(ciphertext).decode(),
+        base64.b64encode(blob[-16:]).decode(),
+        base64.b64encode(blob[:-16]).decode(),
     ])
 
 
-def test_decrypt_token_handles_ts_three_part_format():
-    """TS'nin ürettiği iv:tag:data formatı doğru decrypt edilmeli."""
-    ciphertext = _ts_style_encrypt("my-secret-token", _TEST_KEY)
-    result = decrypt_token(ciphertext, _TEST_KEY)
-    assert result == "my-secret-token"
+def _new_kdf(raw: str) -> bytes:
+    return hashlib.sha256(raw.encode()).digest()
 
 
-def test_decrypt_token_roundtrip_with_encrypt_token():
-    """encrypt_token → decrypt_token round-trip çalışmalı (Python-Python)."""
-    plaintext = "another-secret-value"
-    encrypted = encrypt_token(plaintext, _TEST_KEY)
-    result = decrypt_token(encrypted, _TEST_KEY)
-    assert result == plaintext
+def _legacy_kdf(raw: str) -> bytes:
+    return raw.encode()[:32].ljust(32, b"\x00")
 
 
-def test_decrypt_token_wrong_format_returns_ciphertext_as_is():
-    """Geçersiz/tanınmayan format (fallback) — orijinal string döner, exception fırlatmaz."""
-    result = decrypt_token("not-a-valid-ciphertext", _TEST_KEY)
-    assert result == "not-a-valid-ciphertext"
+# ── KDF sözleşmesi: TS ile birebir aynı olmak ZORUNDA ────────────────────────
 
 
-def test_decrypt_token_empty_key_returns_ciphertext_as_is(monkeypatch):
-    """Anahtar HİÇ yoksa (env de boş) decrypt denenmez, ciphertext döner (dev)."""
-    monkeypatch.delenv("TOKEN_ENCRYPTION_KEY", raising=False)
-    ciphertext = _ts_style_encrypt("plain", _TEST_KEY)
-    result = decrypt_token(ciphertext, "")
-    assert result == ciphertext
+def test_kdf_sha256_ile_turetilir():
+    """KDF = SHA-256(raw). TS `createHash('sha256').update(raw,'utf8').digest()`
+    ile matematiksel olarak AYNI. Bu satır değişirse iki dil ayrışır ve TÜM
+    token'lar ölür — testin varlık sebebi budur."""
+    from app.services.token_cipher import _derive
+    raw = "herhangi-bir-anahtar-degeri-123456"
+    assert _derive(raw) == hashlib.sha256(raw.encode()).digest()
+    assert len(_derive(raw)) == 32
 
 
-# ── Güvenlik guard'ları (Fable 5 #1) ──────────────────────────────────────────
-import os  # noqa: E402
-import pytest  # noqa: E402
-from app.services.token_cipher import KeyMismatchError, _get_key  # noqa: E402
+def test_kdf_cok_baytli_karakterde_de_32_bayt():
+    """Eski KDF'nin gizli tuzağı: Türkçe karakterli anahtarda TS 32 KARAKTER
+    (=37 bayt → AES patlar), Python 32 BAYT alıyordu. SHA-256 ile anahtarın
+    alfabesi/uzunluğu artık ÖNEMSİZ — her girdi 32 bayta iner."""
+    from app.services.token_cipher import _derive
+    for raw in ["şifreÇOKgüçlü" + "x" * 31, "a" * 64, "a" * 32, "🎵" * 20]:
+        assert len(_derive(raw)) == 32
 
 
-def test_64_char_key_reddedilir(monkeypatch):
-    """Tam 64 karakterlik anahtar TS↔Python uyumsuz → KeyMismatchError."""
-    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", "a" * 64)
-    with pytest.raises(KeyMismatchError):
-        _get_key()
+def test_64_karakterlik_anahtar_artik_calisir():
+    """ESKİDEN bu bir TUZAKTI: `openssl rand -hex 32` (64 char) → Python fromhex,
+    TS UTF-8 slice → farklı bayt → tüm token'lar sessizce ölürdü. O yüzden 64-char
+    açıkça REDDEDİLİYORDU. SHA-256 ile tuzak KÖKTEN kalktı: artık çalışmalı."""
+    key64 = "f" * 64
+    assert decrypt_token(encrypt_token("tok", key64), key64) == "tok"
 
 
-def test_44_char_key_calisir(monkeypatch):
-    """44 karakterlik (base64) anahtar iki tarafta uyumlu — kabul edilir."""
-    monkeypatch.setenv("TOKEN_ENCRYPTION_KEY", "a" * 44)
-    key = _get_key()
-    assert len(key) == 32
+# ── Çift-okuma geçişi: mevcut token'lar ölmemeli ─────────────────────────────
 
 
-def test_anahtar_varken_bozuk_ciphertext_raise_eder():
-    """Anahtar VAR + 3-parçalı ama çözülemeyen girdi → artık SESSİZCE ciphertext
-    döndürmez, raise eder (sessiz 401 kök nedeni ortadan kalkar)."""
-    import base64
+def test_legacy_ile_sifrelenmis_token_yeni_kodla_cozulur():
+    """GEÇİŞİN KALBİ. Üretimdeki token'lar eski KDF ile şifrelendi. Yeni kod onları
+    çözemezse tüm kullanıcılar platform bağlantısını kaybeder. Çift-okuma bunu önler."""
+    legacy_ct = _encrypt_with("eski-token", _legacy_kdf(_TEST_KEY))
+    assert decrypt_token(legacy_ct, _TEST_KEY) == "eski-token"
+
+
+def test_yeni_kdf_ile_sifrelenmis_token_cozulur():
+    new_ct = _encrypt_with("yeni-token", _new_kdf(_TEST_KEY))
+    assert decrypt_token(new_ct, _TEST_KEY) == "yeni-token"
+
+
+def test_encrypt_HER_ZAMAN_yeni_kdf_ile_yazar():
+    """Yazma asla legacy'ye düşmemeli — yoksa göç hiç ilerlemez ve legacy dalı
+    sonsuza kadar silemeyiz."""
+    ct = encrypt_token("x", _TEST_KEY)
+    iv, tag, data = (base64.b64decode(p) for p in ct.split(":"))
+    # Yeni KDF ile çözülebilmeli
+    assert AESGCM(_new_kdf(_TEST_KEY)).decrypt(iv, data + tag, None) == b"x"
+    # Legacy KDF ile ÇÖZÜLEMEMELİ (yani gerçekten yeni anahtarla yazılmış)
+    with pytest.raises(Exception):
+        AESGCM(_legacy_kdf(_TEST_KEY)).decrypt(iv, data + tag, None)
+
+
+def test_roundtrip():
+    assert decrypt_token(encrypt_token("gizli", _TEST_KEY), _TEST_KEY) == "gizli"
+
+
+# ── Sessiz-başarısızlık savunması (Fable 5 #1) ───────────────────────────────
+
+
+def test_anahtar_varken_cozulemeyen_ciphertext_RAISE_eder():
+    """Sessiz 401'in kök nedeni: çözülemeyen blob'u düz token sanıp
+    `Bearer <blob>` göndermek. Artık patlar — hem yeni hem legacy KDF başarısızsa."""
     fake = ":".join([
         base64.b64encode(b"\x00" * 12).decode(),
         base64.b64encode(b"\x00" * 16).decode(),
@@ -91,3 +113,15 @@ def test_anahtar_varken_bozuk_ciphertext_raise_eder():
     ])
     with pytest.raises(Exception):
         decrypt_token(fake, _TEST_KEY)
+
+
+def test_3_parcali_olmayan_girdi_oldugu_gibi_doner():
+    """Şifrelenmemiş düz metin (eski kayıtlar) — format tanınmıyor, dokunma."""
+    assert decrypt_token("not-a-ciphertext", _TEST_KEY) == "not-a-ciphertext"
+
+
+def test_anahtar_yoksa_ciphertext_oldugu_gibi_doner(monkeypatch):
+    """dev/test: anahtar hiç yok → çözme denenmez."""
+    monkeypatch.delenv("TOKEN_ENCRYPTION_KEY", raising=False)
+    ct = _encrypt_with("plain", _new_kdf(_TEST_KEY))
+    assert decrypt_token(ct, "") == ct

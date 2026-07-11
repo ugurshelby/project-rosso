@@ -345,16 +345,40 @@ ulaşır.
 
 ---
 
-### FAZ 5 — Saatli bomba · ayrı oturum, dikkatli
+### FAZ 5 — Saatli bomba ✅ BİTTİ (2026-07-11)
 
-**M1 — token cipher KDF birleştirmesi.** Şu an çalışıyor; **acil değil ama tehlikeli**.
-- TS + Python tek KDF'ye (`SHA-256(raw)`) bağlanır.
-- Python `decrypt_token` sessiz fallback'i kaldırılır (anahtar varsa çözülemezse **raise**).
-- **Mevcut şifreli token'lar migration ister** (eski yöntemle çöz → yeni yöntemle şifrele).
-- Koordineli TS + Python + veri değişikliği → kendi oturumu, kendi geri-alma planı.
-- Ayrıca: `cipher-kdf-gizli-tuzak` memory'si MEMORY.md indeksine eklenmeli (şu an görünmez).
+**M1 — token cipher KDF birleştirmesi.**
 
-> **Bu faza kadar `TOKEN_ENCRYPTION_KEY`'e DOKUNULMAMALI.** 64-hex'e çevirmek her şeyi sessizce kırar.
+**Önce durum tespiti (kod okundu, hafızaya güvenilmedi):** spec'in korktuğu iki felaket
+senaryosu **zaten kapatılmıştı** — Python sessiz fallback'i `raise`'e çevrilmiş, 64-char
+anahtar iki tarafta da açıkça reddediliyordu. Kalan gerçek sorun daha incelikliydi:
+
+> İki taraf aynı sonucu **TESADÜFEN** üretiyordu, aynı kuralı paylaştıkları için değil.
+> TS ilk 32 **karakter** (UTF-8) alıyordu, Python ilk 32 **bayt** + sıfır dolgusu.
+> Anahtar saf ASCII olduğu için örtüşüyorlardı. Türkçe karakter girse TS 37 bayt üretip
+> AES'i patlatırdı, Python 32'ye keserdi (kanıtlandı). Ayrıca `key_override` yolu 64-char
+> guard'ını **atlıyordu**. Ve **her iki taraf da token YAZIYOR** (TS OAuth'ta, Python
+> yenilemede) → uyumsuzluk çift yönlü bozardı.
+
+- [x] **Tek KDF: `SHA-256(raw)` → 32 bayt.** İki dilde matematiksel olarak aynı.
+      Yan fayda: anahtarın uzunluğu/alfabesi artık **önemsiz** → 64-hex tuzağı KÖKTEN
+      kalktı, guard'lara gerek kalmadı (testler artık 64-char'ın *çalıştığını* doğruluyor).
+- [x] **Çift-okuma geçişi** (Efendim'in seçimi): yazma HER ZAMAN yeni KDF ile; okuma önce
+      yeni, olmazsa legacy. Token'lar her yenilenmede **kendiliğinden göç eder**, kesinti YOK.
+      Legacy dal, tüm token'lar göç ettikten sonra silinecek (bkz. aşağıdaki takip maddesi).
+- [x] Python sessiz fallback'i zaten kalkmıştı; korundu (yeni+legacy ikisi de patlarsa raise).
+
+**Doğrulama (kanıt, iddia değil):**
+- Çapraz uyum canlı anahtarla: TS şifreledi → **Python çözdü** ✓ · Python şifreledi →
+  **TS çözdü** ✓ (anahtar materyali hiçbir çıktıya sızdırılmadı).
+- **Üretimdeki 6 gerçek token'ın 6'sı da yeni kodla çözüldü** (3 bağlantı × access+refresh).
+  Çift-okuma çalışıyor → kimse platform bağlantısını kaybetmeyecek.
+- pytest **453/453** ✓ · vitest **251/251** ✓ · type-check ✓ · lint 0 error ✓
+- Yeni testler tesadüfü **sözleşmeye** çevirdi: KDF'yi bozan biri artık teste takılır.
+
+**Takip (gelecek oturum):** tüm token'lar yenilendikten sonra (Spotify ~1 saat, YT ~1 saat
+ömürlü → birkaç cron turu yeter) legacy okuma dalı `token-cipher.ts` ve `token_cipher.py`'den
+silinebilir. Acil değil; legacy dal yalnız yeni KDF başarısız olursa deneniyor.
 
 ---
 

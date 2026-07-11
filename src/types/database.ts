@@ -638,6 +638,8 @@ export type Database = {
           music_user_token: string | null
           platform: string
           refresh_token: string | null
+          spotify_email: string | null
+          spotify_user_id: string | null
           storefront: string | null
           subscription_active: boolean | null
           token_expires: string | null
@@ -658,6 +660,8 @@ export type Database = {
           music_user_token?: string | null
           platform: string
           refresh_token?: string | null
+          spotify_email?: string | null
+          spotify_user_id?: string | null
           storefront?: string | null
           subscription_active?: boolean | null
           token_expires?: string | null
@@ -678,6 +682,8 @@ export type Database = {
           music_user_token?: string | null
           platform?: string
           refresh_token?: string | null
+          spotify_email?: string | null
+          spotify_user_id?: string | null
           storefront?: string | null
           subscription_active?: boolean | null
           token_expires?: string | null
@@ -1179,6 +1185,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      spotify_allowlist_requests: {
+        Row: {
+          activated_at: string | null
+          approved_at: string | null
+          id: string
+          note: string | null
+          requested_at: string
+          spotify_email: string | null
+          spotify_user_id: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          activated_at?: string | null
+          approved_at?: string | null
+          id?: string
+          note?: string | null
+          requested_at?: string
+          spotify_email?: string | null
+          spotify_user_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          activated_at?: string | null
+          approved_at?: string | null
+          id?: string
+          note?: string | null
+          requested_at?: string
+          spotify_email?: string | null
+          spotify_user_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       sync_runs: {
         Row: {

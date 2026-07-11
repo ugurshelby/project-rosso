@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getSpotifyAccessStatus } from '@/lib/spotify/allowlist'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
@@ -50,9 +51,13 @@ interface PlatformsPageProps {
 
 export default async function PlatformsPage({ searchParams }: PlatformsPageProps) {
   const user = await requireAuth()
-  const [platforms, params] = await Promise.all([
+  const [platforms, params, spotifyAccess] = await Promise.all([
     getPlatformStatuses(user.id),
     searchParams,
+    // FAZ 6: Spotify sınırlı beta'da. Kullanıcı bağlantıyı kurmuş ama allowlist'e
+    // henüz eklenmemişse verisi akmaz — bunu banner'ın ötesinde, sayfaya her
+    // gelişinde görmeli. Yoksa "neden boş?" sorusuyla baş başa kalır.
+    getSpotifyAccessStatus(user.id),
   ])
 
   return (
@@ -65,6 +70,7 @@ export default async function PlatformsPage({ searchParams }: PlatformsPageProps
         platforms={platforms}
         connectedPlatform={params.connected}
         errorCode={params.error}
+        spotifyAccess={spotifyAccess}
       />
     </>
   )

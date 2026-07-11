@@ -16,6 +16,8 @@ interface PlatformConnectionsSectionProps {
   platforms: PlatformStatus[]
   connectedPlatform?: string
   errorCode?: string
+  /** FAZ 6: Spotify sınırlı beta kabul durumu (null = istek yok). */
+  spotifyAccess?: 'pending' | 'approved' | 'active' | 'rejected' | null
 }
 
 const PLATFORM_LABELS: Record<string, string> = {
@@ -37,6 +39,24 @@ const ERROR_MESSAGES: Record<string, string> = {
   yt_db: 'Bağlantı kaydedilemedi.',
 }
 
+/**
+ * FAZ 6: hata değil, DURUM. Spotify'ın sınırlı beta kotası dolu ya da kullanıcı
+ * henüz allowlist'te değil. Kırmızı hata kutusu yanlış olur — bekleyen bir istek
+ * var, kullanıcı bir şey yanlış yapmadı.
+ */
+const INFO_MESSAGES: Record<string, string> = {
+  spotify_pending_access:
+    'Spotify hesabın henüz Rosso’ya kayıtlı değil. Şu an sınırlı bir beta’dayız — isteğini aldık, onaylanınca sana haber vereceğiz.',
+}
+
+const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: string }> = {
+  success: { base: 'var(--color-success, #22c55e)', text: 'var(--color-success, #16a34a)' },
+  error: { base: 'var(--color-error, #ef4444)', text: 'var(--color-error, #dc2626)' },
+  // Bekleme durumu: alarm kırmızısı değil, dikkat tonu (amber). Metin ana renkte
+  // kalır ki kontrast her temada güvenli olsun.
+  info: { base: 'var(--color-accent, #F59E0B)', text: 'var(--color-text-primary)' },
+}
+
 interface DeviceAuthState {
   userCode: string
   verificationUrl: string
@@ -46,13 +66,31 @@ interface DeviceAuthState {
   errorMessage?: string
 }
 
+/**
+ * FAZ 6: bağlantı kurulmuş ama Spotify tarafında erişim henüz açılmamış olabilir.
+ * Bu durum kaybolmaz — kullanıcı sayfaya her geldiğinde görmeli, yoksa "neden
+ * verim yok?" sorusuyla yalnız kalır.
+ */
+const ACCESS_NOTES: Record<string, string> = {
+  pending:
+    'Spotify erişimin sırada. Sınırlı beta’da olduğumuz için hesabını elle onaylıyoruz — onaylandığında verilerin otomatik akmaya başlayacak.',
+  approved:
+    'Spotify erişimin onaylandı. İlk verilerin birkaç dakika içinde görünmeye başlayacak.',
+  rejected:
+    'Spotify erişim isteğin şu an karşılanamıyor. Ayrıntı için bizimle iletişime geçebilirsin.',
+}
+
 export function PlatformConnectionsSection({
   platforms,
   connectedPlatform,
   errorCode,
+  spotifyAccess,
 }: PlatformConnectionsSectionProps) {
+  const accessNote = spotifyAccess ? ACCESS_NOTES[spotifyAccess] : undefined
   const [connecting, setConnecting] = useState<PlatformId | null>(null)
-  const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [banner, setBanner] = useState<
+    { type: 'success' | 'error' | 'info'; message: string } | null
+  >(null)
   const [deviceAuth, setDeviceAuth] = useState<DeviceAuthState | null>(null)
 
   useEffect(() => {
@@ -61,6 +99,8 @@ export function PlatformConnectionsSection({
       if (connectedPlatform) {
         const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
         setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
+      } else if (errorCode && INFO_MESSAGES[errorCode]) {
+        setBanner({ type: 'info', message: INFO_MESSAGES[errorCode] })
       } else if (errorCode) {
         const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
         setBanner({ type: 'error', message: msg })
@@ -155,23 +195,35 @@ export function PlatformConnectionsSection({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
       {banner && (
         <div
-          role="alert"
+          role={banner.type === 'info' ? 'status' : 'alert'}
           style={{
             padding: 'var(--space-3) var(--space-4)',
             borderRadius: 'var(--radius-md)',
             fontSize: 'var(--text-sm)',
-            background: banner.type === 'success'
-              ? 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)'
-              : 'color-mix(in srgb, var(--color-error, #ef4444) 12%, transparent)',
-            color: banner.type === 'success'
-              ? 'var(--color-success, #16a34a)'
-              : 'var(--color-error, #dc2626)',
-            border: `1px solid ${banner.type === 'success'
-              ? 'color-mix(in srgb, var(--color-success, #22c55e) 30%, transparent)'
-              : 'color-mix(in srgb, var(--color-error, #ef4444) 30%, transparent)'}`,
+            lineHeight: 1.55,
+            background: `color-mix(in srgb, ${BANNER_TONE[banner.type].base} 12%, transparent)`,
+            color: BANNER_TONE[banner.type].text,
+            border: `1px solid color-mix(in srgb, ${BANNER_TONE[banner.type].base} 30%, transparent)`,
           }}
         >
           {banner.message}
+        </div>
+      )}
+
+      {accessNote && (
+        <div
+          role="status"
+          style={{
+            padding: 'var(--space-3) var(--space-4)',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 'var(--text-sm)',
+            lineHeight: 1.55,
+            background: 'var(--color-accent-muted, rgba(245, 158, 11, 0.10))',
+            color: 'var(--color-text-primary)',
+            border: '1px solid var(--color-accent-subtle, rgba(245, 158, 11, 0.15))',
+          }}
+        >
+          {accessNote}
         </div>
       )}
       {platforms.map((p) => (

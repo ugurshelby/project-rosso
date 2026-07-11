@@ -66,6 +66,15 @@ describe('GET /api/spotify/connect', () => {
     expect(location).toContain('playlist-read-collaborative')
     expect(location).toContain('user-read-recently-played')
   })
+
+  it('user-read-email izni ister (FAZ 6: allowlist e-postası)', async () => {
+    // Bu izin düşerse Spotify e-postasını hiç öğrenemeyiz ve admin allowlist'e
+    // kimi ekleyeceğini yine bilemez — FAZ 6'nın tüm zinciri buna dayanıyor.
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
+    const req = new NextRequest('http://localhost/api/spotify/connect')
+    const res = await GET(req)
+    expect(res.headers.get('location') ?? '').toContain('user-read-email')
+  })
 })
 
 describe('DELETE /api/spotify/connect', () => {

@@ -142,14 +142,28 @@ describe('getUserTokens', () => {
     expect(tokens.refresh_token).toBe('yt-refresh')
   })
 
-  it('does not decrypt spotify tokens (stored unencrypted for this platform in engine)', async () => {
+  /**
+   * BUG'DI (Efendim bildirdi 2026-07-11, canlı: `401 Invalid access token`):
+   * Bu test eskiden "spotify token'ı ÇÖZÜLMEZ, ham döner" diye yazılmıştı ve
+   * yorumunda "stored unencrypted for this platform" diyordu. Bu YANLIŞ:
+   * canlıda Spotify access_token'ı AES-256-GCM ile ŞİFRELİ (510 karakter,
+   * iv:tag:data). Yani Spotify'a token diye şifreli metin gidiyordu → 401.
+   * Test, bug'ı "doğru davranış" diye kilitlemişti.
+   *
+   * Doğrusu: her platform ensureValidToken'dan geçer (süresi dolduysa yeniler,
+   * şifreyi çözer).
+   */
+  it('spotify token’ını ensureValidToken ile ÇÖZER ve yeniler (ham göndermez)', async () => {
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+    vi.mocked(ensureValidToken).mockResolvedValue('fresh-spotify-access')
+
     mockSupabase.from.mockReturnValue({
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       single: vi.fn().mockResolvedValue({
         data: {
-          access_token: 'raw-spotify-access',
-          refresh_token: 'raw-spotify-refresh',
+          access_token: 'enc:spotify-access-encrypted',
+          refresh_token: 'enc:spotify-refresh',
           music_user_token: null,
           is_active: true,
         },
@@ -159,8 +173,11 @@ describe('getUserTokens', () => {
 
     const tokens = await getUserTokens('user-1', 'spotify')
 
-    expect(tokens.access_token).toBe('raw-spotify-access')
-    expect(tokens.refresh_token).toBe('raw-spotify-refresh')
+    expect(ensureValidToken).toHaveBeenCalledWith('user-1', 'spotify')
+    // Şifreli ham değer ASLA dönmemeli
+    expect(tokens.access_token).toBe('fresh-spotify-access')
+    expect(tokens.access_token).not.toContain('enc:')
+    expect(tokens.refresh_token).toBe('spotify-refresh')
   })
 })
 

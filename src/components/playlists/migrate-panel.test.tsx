@@ -146,4 +146,41 @@ describe('MigratePanel', () => {
 
     await waitFor(() => expect(screen.getByText('Bağlantı hatası')).toBeInTheDocument())
   })
+
+  /**
+   * BUG'DI (Efendim bildirdi 2026-07-11, ekran görüntüsü): sunucu hata dönünce
+   * sonuç paneli BOMBOŞ açılıyordu. Sebep: hata dalında `continue` vardı ve
+   * döngü sonundaki `setOutcomes`'u ATLIYORDU. Tüm playlist'ler hata verince
+   * (ör. token ölü) hiçbir satır yazılmıyordu.
+   *
+   * İronik: hatayı dürüstçe göstermek için yazılan kod, hatayı gizliyordu.
+   */
+  it('TÜM playlist’ler hata verse bile sonuç satırları GÖRÜNÜR (boş panel bug’ı)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: 'Spotify create playlist error: 401' }), {
+          status: 500,
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+    render(
+      <MigratePanel
+        open
+        onClose={() => {}}
+        playlists={[pl(), pl({ id: 'p2', name: 'SummerHits', track_count: 30 })]}
+        connectedPlatforms={['spotify', 'yt_music']}
+      />,
+    )
+
+    await runToMigration(user)
+
+    await waitFor(() => expect(screen.getByText('Taşıma sonucu')).toBeInTheDocument())
+
+    // İkisi de BAŞARISIZ — ama ikisi de LİSTEDE görünmeli, sebebiyle birlikte.
+    expect(screen.getByText('Nowadays')).toBeInTheDocument()
+    expect(screen.getByText('SummerHits')).toBeInTheDocument()
+    expect(screen.getAllByText(/401/).length).toBe(2)
+  })
 })

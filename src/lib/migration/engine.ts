@@ -76,25 +76,42 @@ export async function getUserTokens(
     throw new Error('Apple Music subscription required')
   }
 
-  // yt_music access_token 1 saatte süresi doluyor — ensureValidToken süresi
-  // dolmak üzereyse refresh_token ile yeniler (canlı keşif, 2026-07-04: worker
-  // resmi API çağrılarında bayat token'la sessizce 401 alıyordu, hiçbir refresh
-  // mekanizması yoktu). Ayrıca DB'de şifreli saklanan token'ı da çözer.
-  if (platform === 'yt_music') {
-    const { ensureValidToken } = await import('@/lib/services/token-refresh')
-    const accessToken = await ensureValidToken(userId, 'yt_music')
-    const { decrypt } = await import('@/lib/crypto/token-cipher')
+  /**
+   * BUG'DI (Efendim bildirdi 2026-07-11, canlı kanıt: `401 Invalid access token`):
+   * Bu blok YALNIZCA yt_music için token'ı yeniliyor ve şifresini çözüyordu.
+   * Spotify/Apple ise `data.access_token`'ı DB'den HAM (şifreli) okuyup doğrudan
+   * API'ye gönderiyordu.
+   *
+   * Token'lar DB'de AES-256-GCM ile şifreli duruyor (`iv:tag:data`, ~510 karakter).
+   * Yani Spotify'a token diye şifreli metin gidiyordu → 401. Üstelik süresi dolmuş
+   * token da yenilenmiyordu.
+   *
+   * Sonuç: Spotify'a taşıma ve manuel playlist oluşturma HİÇ ÇALIŞMIYORDU.
+   *
+   * ensureValidToken ikisini birden yapar: süresi dolduysa refresh eder, ve
+   * şifreyi çözüp düz token döner. Artık her platform için kullanılıyor.
+   */
+  const { decrypt } = await import('@/lib/crypto/token-cipher')
+
+  // Apple Music'in OAuth refresh'i YOKTUR (music_user_token süresizdir) —
+  // ensureValidToken onu tip düzeyinde de kabul etmez. Apple'da access_token
+  // kullanılmaz; iş music_user_token ile döner, o da şifreli saklanır.
+  if (platform === 'apple_music') {
     return {
-      access_token: accessToken,
-      music_user_token: data.music_user_token,
+      access_token: null,
+      music_user_token: data.music_user_token ? decrypt(data.music_user_token) : null,
       refresh_token: data.refresh_token ? decrypt(data.refresh_token) : data.refresh_token,
     }
   }
 
+  // spotify + yt_music: ensureValidToken hem süresi dolmuşsa YENİLER hem ŞİFREYİ ÇÖZER.
+  const { ensureValidToken } = await import('@/lib/services/token-refresh')
+  const accessToken = await ensureValidToken(userId, platform)
+
   return {
-    access_token: data.access_token,
+    access_token: accessToken,
     music_user_token: data.music_user_token,
-    refresh_token: data.refresh_token,
+    refresh_token: data.refresh_token ? decrypt(data.refresh_token) : data.refresh_token,
   }
 }
 
@@ -181,9 +198,10 @@ export async function addTracksToTarget(
   if (target === 'apple_music') {
     const tokens = await getUserTokens(userId, 'apple_music')
     if (!tokens.music_user_token) return results
-    const { decrypt } = await import('@/lib/crypto/token-cipher')
     const { getAppleDeveloperToken } = await import('@/lib/services/apple-music/jwt')
-    const musicUserToken = decrypt(tokens.music_user_token)
+    // getUserTokens artık ÇÖZÜLMÜŞ token döner — burada ikinci kez decrypt
+    // etmek çift-çözme olurdu (token'ı bozar).
+    const musicUserToken = tokens.music_user_token
     const developerToken = await getAppleDeveloperToken()
 
     // Apple: max 100 per request

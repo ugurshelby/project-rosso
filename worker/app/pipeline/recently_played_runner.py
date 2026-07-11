@@ -10,6 +10,7 @@ from app.matching.matcher import match_track
 from app.matching.repo import SupabaseTrackRepo
 from app.services import cooldown
 from app.services.logger import log_event
+from app.services.spotify_allowlist import mark_access
 from app.services.spotify_recently_played import (
     SpotifyAuthError,
     SpotifyForbiddenError,
@@ -93,11 +94,13 @@ def run_one_recently_played_sync(
         except SpotifyForbiddenError:
             # 403: token sağlam, kullanıcı allowlist'te değil. is_active'i BOZMA
             # (401 değil bu) — sadece bu kullanıcıyı atla, cron diğerleriyle devam etsin.
-            # Kullanıcıya görünür işaretleme FAZ 6'nın işi (spotify_access_denied alanı).
             logger.warning("Spotify 403 (allowlist dışı): user=%s — atlanıyor", user_id)
             log_event(operation="spotify_recently_played", severity="error",
                       user_id=user_id, platform="spotify", error_code="spotify_403_forbidden",
                       error_message="Spotify hesabı uygulamanın allowlist'inde değil (Dev Mode)")
+            # FAZ 6: gözlenen gerçeği kabul kuyruğuna yaz — admin panelinde
+            # "eklendi" görünüp veri akmayan hayalet durum kalmasın.
+            mark_access(client, user_id, granted=False)
             errors += 1  # S1: atlandı ama sayıldı — outcome dürüst kalsın
             continue
         except SpotifyRateLimitError as exc:
@@ -105,6 +108,9 @@ def run_one_recently_played_sync(
             interrupted = True  # kalan kullanıcılar bu turda hiç denenmedi
             break
 
+        # FAZ 6: 403 almadan buraya geldiysek erişim KANITLANDI (boş liste bile olsa
+        # — "yeni şarkı yok" demek, "erişemiyorum" demek değil).
+        mark_access(client, user_id, granted=True)
         users_processed += 1
         if not items:
             continue

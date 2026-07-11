@@ -11,6 +11,9 @@ const SPOTIFY_SCOPES = [
   'playlist-modify-private',
   'user-library-read',
   'user-read-recently-played',
+  // FAZ 6: Dev Mode allowlist'e eklenecek e-postayı öğrenmek için (B17 — ekleme
+  // elle yapılır, ama hangi e-postanın ekleneceği artık tahmine kalmaz).
+  'user-read-email',
 ].join(' ')
 
 export async function GET(_req: NextRequest): Promise<NextResponse> {

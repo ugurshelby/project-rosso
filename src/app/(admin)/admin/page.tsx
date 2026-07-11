@@ -1,5 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminStats } from '@/lib/admin/stats'
+import { getSpotifyAllowlist } from '@/lib/admin/spotify-allowlist'
+import { SpotifyAccessTable } from './spotify-access-table'
 
 function StatCard({ label, value, dim }: { label: string; value: string | number; dim?: string }) {
   return (
@@ -28,7 +30,10 @@ function StatCard({ label, value, dim }: { label: string; value: string | number
 
 export default async function AdminDashboardPage() {
   const client = await createServiceClient()
-  const stats = await getAdminStats(client)
+  const [stats, spotify] = await Promise.all([
+    getAdminStats(client),
+    getSpotifyAllowlist(client),
+  ])
 
   const enrichmentPct = stats.tracks.total > 0
     ? Math.round((stats.tracks.withGenres / stats.tracks.total) * 100)
@@ -55,6 +60,39 @@ export default async function AdminDashboardPage() {
           <div style={{ height: '100%', width: `${enrichmentPct}%`, backgroundColor: 'var(--admin-accent)', borderRadius: '2px' }} />
         </div>
       </div>
+
+      {/* FAZ 6 — Spotify Dev Mode kabul kuyruğu. Tavan 5 kullanıcı, ekleme elle. */}
+      <section style={{ marginBottom: '32px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
+          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', margin: 0 }}>
+            Spotify Erişimi
+          </h2>
+          <span
+            style={{
+              fontSize: '13px',
+              fontWeight: 600,
+              fontVariantNumeric: 'tabular-nums',
+              color: spotify.capacity.full ? '#ef4444' : 'var(--admin-accent)',
+            }}
+          >
+            {spotify.capacity.used}/{spotify.capacity.limit} dolu
+          </span>
+          {spotify.capacity.pending > 0 && (
+            <span style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>
+              {spotify.capacity.pending} bekliyor
+            </span>
+          )}
+        </div>
+
+        {spotify.capacity.full && (
+          <div style={{ fontSize: '12px', color: '#ef4444', marginBottom: '10px' }}>
+            Dev Mode kontenjanı doldu. Yeni kullanıcı eklemek için ya birini
+            çıkarmalısın ya da Extended Access başvurusu yapmalısın.
+          </div>
+        )}
+
+        <SpotifyAccessTable rows={spotify.rows} capacityFull={spotify.capacity.full} />
+      </section>
 
       <section style={{ marginBottom: '32px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Worker Nabzı</h2>

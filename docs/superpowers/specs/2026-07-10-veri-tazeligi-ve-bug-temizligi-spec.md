@@ -64,7 +64,7 @@ Kullanıcı bunu bilmiyor; ürün bozuk görünüyor.
 | # | Bulgu | Detay |
 |---|---|---|
 | **B16** | **Spotify Dev Mode kuralları 2026'da sertleşti ve BİZİ ETKİLİYOR.** (a) Client ID başına **5 kullanıcı** (eski bilgi "25" yanlış). (b) **Premium hesap zorunlu.** (c) Geliştirici başına **tek Dev Mode Client ID**. (d) 9 Mart 2026'dan beri **mevcut** entegrasyonlara da uygulanıyor. → Rosso şu an 2/5 kullanıcı. Beta'ya 3 kişi daha alınabilir, sonrası **duvar**. |
-| **B17** | **Test kullanıcısı eklemenin API'si YOK.** Spotify allowlist yalnız Dashboard'dan, elle yönetiliyor. → "Admin panelinden link ile ekleme" **teknik olarak mümkün değil.** Yapılabilecek: kayıt akışını *yönetmek* (aşağıda §7). |
+| **B17** | **Test kullanıcısı eklemenin API'si YOK.** Spotify allowlist yalnız Dashboard'dan, elle yönetiliyor. → "Admin panelinden link ile ekleme" **teknik olarak mümkün değil.** Yapılabilecek: kayıt akışını *yönetmek* (aşağıda §7). ✅ FAZ 6 (2026-07-11): ekleme elle kaldı, ama kör arama bitti — panel kimin hangi e-postayla ekleneceğini gösteriyor ve sonucu doğruluyor. |
 | **B18** | **`/me/player/recently-played` Dev Mode'da kalıcı mı belirsiz.** Şubat 2026 değişikliğinde "desteklenen uçlar daraltıldı"; mevcut entegrasyonlar için uç kısıtı **ertelendi** ama iptal edilmedi. Rosso'nun temel veri damarı bu uç. **Risk izlenmeli.** |
 | **B19** | **Sessiz-yutma deseni sistemik.** Worker'da `except … : pass/continue/return None` **7 nokta / 5 dosya**. İkisi (recently_played, playlist_refresh) zaten bug ürettiği kanıtlandı. Kalanlar: `zip_detect.py` (2), `ytmusic.py`, `ytmusic_official.py`. TS'de `.catch(() => …)` **19 nokta**. |
 | **B20** | **Düzeltme oranı %41.** 447 commit'in **184'ü** fix/bug. En çok düzeltilen dosyalar hep **dış API sınırında**: `genre_runner` (7), `ytmusic` (4+4), `technical_log_parser` (4), `engine.ts` (3). → Kırılganlık dış API varsayımlarında yoğunlaşıyor; savunma oraya yapılmalı. |
@@ -294,17 +294,38 @@ sessiz güvenlik ağı olarak kalır (kullanıcı hiç girmese de veri akar).
 
 ---
 
-### FAZ 6 — Spotify kullanıcı kabulü · ~yarım gün 🆕
+### FAZ 6 — Spotify kullanıcı kabulü · ~yarım gün ✅ BİTTİ (2026-07-11)
 
 Detaylar §4.5'te. Özet:
-- **6.1** Spotify e-postası + user_id `platform_connections`'a yazılır (bağlantı anında).
-- **6.2** `spotify_allowlist_requests` tablosu + admin panelinde "Bekleyen Erişim" listesi
-  (kopyala düğmesi + Dashboard bağlantısı).
-- **6.3** 403 alan kullanıcıya dürüst mesaj (boş sayfa değil).
-- **6.4** Admin panelinde kapasite göstergesi (**2/5 dolu**); dolunca kayıt kibarca reddedilir.
+- [x] **6.1** Spotify e-postası + user_id `platform_connections`'a yazılır (bağlantı anında).
+  `user-read-email` izni eklendi (`connect/route.ts`); `fetchSpotifyIdentity()` → `/v1/me`.
+- [x] **6.2** `spotify_allowlist_requests` tablosu (migration **0063**) + admin panelinde
+  kabul kuyruğu (kopyala düğmesi + Dashboard bağlantısı + "Eklendi"/"Reddet").
+- [x] **6.3** 403 alan kullanıcıya dürüst mesaj (boş sayfa değil) — hem bağlantı anında
+  banner (`info` tonu, kırmızı alarm değil), hem sayfaya her gelişte kalıcı durum notu.
+- [x] **6.4** Admin panelinde kapasite göstergesi (**2/5 dolu**); dolu iken "Eklendi"
+  düğmesi kilitli + API 409 döner (panelde yalancı "eklendi" bırakmasın).
+
+**Doğrulama halkası (spec'te yoktu, eklendi):** admin "Eklendi" der ama Spotify hâlâ
+403 veriyorsa panel yalan söylerdi. `worker/app/services/spotify_allowlist.py::mark_access`
+gözlenen gerçeği yazar: senkron başarılı → `active`, 403 → `pending`. `rejected` kararı
+ezilmez. Böylece paneldeki durum Spotify'ın kendi cevabına dayanır.
+
+**Geriye dönük dolgu:** Uğur + Ferzan bu tablo yokken bağlanmıştı; kuyrukta izleri
+olmadığı için panel "0/5" yalanını söylerdi. Kanıta dayalı dolduruldu (aktif bağlantı +
+son 14 günde Spotify `play_events` → 403 yemiyorlar) → **2/5**. `spotify_email`'leri
+null; o bağlantılarda `user-read-email` izni yoktu, yeniden bağlanınca dolar.
+
+**Güvenlik:** `get_spotify_capacity` SECURITY DEFINER'dı ve REST'te anon+authenticated'a
+açıktı (linter 0028/0029). Veri sızdırmıyordu ama EXECUTE geri alındı, yalnız
+service_role'da.
 
 ⚠ Spotify allowlist'e ekleme **elle kalır** — API yok (B17). Otomatikleşen: kimin,
 hangi e-postayla ekleneceğinin **bilinmesi** ve sonucun **doğrulanması**.
+
+⚠ `/v1/me`'nin kendisi de 403 verebilir (allowlist dışı kullanıcıda) → e-posta
+öğrenilemez. Yutulmuyor: panelde "öğrenilemedi (403)" yazar, admin Rosso e-postasından
+ulaşır.
 
 ---
 

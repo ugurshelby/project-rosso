@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, ChevronRight } from 'lucide-react'
-import Link from 'next/link'
+import { ArrowLeftRight, X, CheckSquare } from 'lucide-react'
 import { PlaylistCard, type PlaylistCardData } from './playlist-card'
 import { PlaylistListRow } from './playlist-list-row'
+import { MigratePanel } from './migrate-panel'
 import {
   PlaylistLibraryToolbar,
   readStoredViewMode,
@@ -48,12 +48,31 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
   const [viewMode, setViewMode] = useState<PlaylistViewMode>('grid')
   const [toolbarResetKey, setToolbarResetKey] = useState(0)
 
+  // Çoklu seçim (Efendim: "5 playlist seçerim, o zaman taşı seçeneği çıkar").
+  const [selecting, setSelecting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [migrateOpen, setMigrateOpen] = useState(false)
+
   useEffect(() => {
     setViewMode(readStoredViewMode()) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value)
+  }, [])
+
+  const toggleSelected = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const exitSelection = useCallback(() => {
+    setSelecting(false)
+    setSelectedIds(new Set())
   }, [])
 
   const filtered = useMemo(() => {
@@ -68,27 +87,64 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
     return sortPlaylists(items, sort)
   }, [playlists, platformFilter, search, sort])
 
+  const selectedPlaylists = useMemo(
+    () => playlists.filter((p) => selectedIds.has(p.id)),
+    [playlists, selectedIds],
+  )
+
   return (
     <>
-      {/* Platformlar arası taşı — belirgin yönlendirme (kendi sayfası: /migrate) */}
-      <Link
-        href={canMigrate ? '/migrate' : '/data'}
-        className={styles.migrateCta}
-        aria-label="Platformlar arası playlist taşı"
-      >
-        <span className={styles.migrateCtaIcon} aria-hidden>
-          <ArrowLeftRight size={18} strokeWidth={1.5} />
-        </span>
-        <span className={styles.migrateCtaText}>
-          <span className={styles.migrateCtaTitle}>Platformlar arası taşı</span>
-          <span className={styles.migrateCtaSub}>
-            {canMigrate
-              ? "Playlist'lerini bir platformdan diğerine taşı"
-              : 'Taşımak için en az iki platform bağla'}
-          </span>
-        </span>
-        <ChevronRight size={18} className={styles.migrateCtaChevron} aria-hidden />
-      </Link>
+      {/* Seçim çubuğu — eski "Platformlar arası taşı" tanıtım kutusunun yerine.
+          Efendim: "yerleşimi en üstte olmamalı, playlistler ile karışık duruyor."
+          Taşıma artık bir EYLEM: seç → taşı. */}
+      {canMigrate && (
+        <div className={styles.selectionBar}>
+          {selecting ? (
+            <>
+              <button type="button" className={styles.selectionExit} onClick={exitSelection}>
+                <X size={16} aria-hidden />
+                Vazgeç
+              </button>
+              <span className={styles.selectionCount}>
+                {selectedIds.size} seçildi
+              </span>
+              <button
+                type="button"
+                className={styles.selectionMigrate}
+                disabled={selectedIds.size === 0}
+                onClick={() => setMigrateOpen(true)}
+              >
+                <ArrowLeftRight size={16} aria-hidden />
+                Taşı
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={styles.selectionStart}
+              onClick={() => setSelecting(true)}
+            >
+              <CheckSquare size={16} aria-hidden />
+              Seç ve taşı
+            </button>
+          )}
+        </div>
+      )}
+
+      <MigratePanel
+        open={migrateOpen}
+        onClose={() => {
+          setMigrateOpen(false)
+          exitSelection()
+        }}
+        playlists={selectedPlaylists.map((p) => ({
+          id: p.id,
+          name: p.name,
+          platform: p.platform,
+          track_count: p.track_count,
+        }))}
+        connectedPlatforms={connectedPlatforms}
+      />
 
       <PlaylistLibraryToolbar
         key={toolbarResetKey}
@@ -126,6 +182,9 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
               playlist={p}
               hasMismatch={!connectedSet.has(p.platform as Platform)}
               compact
+              selecting={selecting}
+              selected={selectedIds.has(p.id)}
+              onSelect={toggleSelected}
             />
           ))}
         </div>

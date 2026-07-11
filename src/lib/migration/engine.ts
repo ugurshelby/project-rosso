@@ -4,10 +4,34 @@ import type { Platform } from '@/types/database'
 
 export type MigrationPlatform = 'spotify' | 'apple_music' | 'yt_music'
 
-// YouTube Data API v3 search.list günlük 100 çağrı/proje sınırlı (batch insert
-// yok, her şarkı 1 arama gerektirir) — MVP kota bütçesi (NotebookLM karar özeti,
-// docs/superpowers/plans/2026-07-04-yt-music-official-api-soru-seti.md).
+/**
+ * YouTube Data API v3 kota gerçeği (NotebookLM raporu, 2026-07-12 —
+ * docs/research/Technical Integration Blueprint...md §3):
+ *
+ *   Günlük kota      : 10.000 birim (varsayılan, proje BAŞINA — kullanıcı başına değil)
+ *   search.list      : 100 birim  ← eski yorum "1 çağrı" sanıyordu, 100 birim
+ *   playlists.insert :  50 birim
+ *   playlistItems.insert: 50 birim / şarkı
+ *
+ * Şarkı başına gerçek maliyet: 100 (arama) + 50 (ekleme) = **150 birim**.
+ * 10.000 / 150 ≈ **66 şarkı/gün** — tüm proje için, tüm kullanıcılar dahil.
+ *
+ * Bu yüzden 50'lik sınır KORUNUYOR: tek bir taşıma günlük kotanın ~%75'ini yer.
+ * Sınırı yükseltmek, ikinci kullanıcının o gün hiç taşıma yapamaması demek.
+ *
+ * Kalıcı çözüm kota artırımı başvurusudur (rapor §3, Efendim'e not).
+ */
 export const YT_MUSIC_MAX_TRACKS = 50
+
+/** Kullanıcıya gösterilecek dürüst mesaj — sınırı gizlemeyiz, açıklarız. */
+export function ytMusicLimitMessage(total: number): string {
+  return (
+    `Bu playlist ${total} şarkı içeriyor; YouTube Music'e tek seferde en fazla ` +
+    `${YT_MUSIC_MAX_TRACKS} şarkı taşıyabiliyoruz. Sebebi bizde değil: YouTube'un ` +
+    `günlük arama kotası tüm uygulama için ~66 şarkı. Daha küçük bir playlist ` +
+    `seçebilir ya da bu playlist'i bölebilirsin.`
+  )
+}
 
 export interface UnmatchedTrack {
   raw_track_name: string
@@ -425,12 +449,10 @@ export async function migratePlaylist(
       appleStorefront = conn?.storefront ?? 'us'
     }
 
-    // MVP kota kısıtı: search.list günlük 100 çağrı/proje sınırlı (NotebookLM
-    // karar özeti) — playlist başına 50 şarkı üst sınırı ile başlıyoruz.
+    // Kota kısıtı — kullanıcıya SEBEBİYLE birlikte söylenir (bkz. ytMusicLimitMessage).
+    // "Desteklenmiyor" demek yetmez; kullanıcı neden olduğunu ve ne yapabileceğini bilmeli.
     if (target === 'yt_music' && total > YT_MUSIC_MAX_TRACKS) {
-      throw new Error(
-        `YT Music taşıması en fazla ${YT_MUSIC_MAX_TRACKS} şarkılık playlistlerde destekleniyor (bu playlist: ${total})`,
-      )
+      throw new Error(ytMusicLimitMessage(total))
     }
 
     for (const row of rows) {

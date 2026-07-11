@@ -701,6 +701,58 @@ kalıcı "yatay scroll olmasın" ilkesi; taşan tipografi kart içinde kesiliyor
 
 ---
 
+### FAZ UI-3 — Playlist deneyimi (Efendim'in 6 maddelik isteği, 2026-07-11)
+
+Efendim: üç nokta bug'ı · track/artist/albüm detay sayfaları · Spotify-benzeri
+ızgara ("aidiyet ve aşinalık") · taşımayı panel + çoklu seçime çevir · otomasyonları
+sayfa altına al. **Parça parça** ilerleniyor; her parçada commit+push+test.
+
+#### Parça 1 — Üç nokta bug'ı + detay sayfaları ✅ (commit bekliyor)
+
+- [x] **BUG (Efendim bildirdi): menü kapanmıyordu.** Her satır kendi native
+  `<details>` elementiydi; `<details>`'ler birbirinden habersizdir → biri açıkken
+  diğerine tıklayınca **ilki açık kalıyordu**. Artık React state'i tek menü açık
+  tutar (dışarı tık + Escape kapatır, odak geri döner). Test kilitledi.
+
+- [x] **Menü ISRC gösteriyordu.** Efendim: "kimse ISRC görmek istemez." Menü
+  albüm/süre/ISRC basmaya çalışıyordu; **albüm 0/11679, süre 0/11679 dolu** (canlı
+  ölçüm) → geriye tek başına ISRC kalıyor, o da yoksa "ek bilgi yok". Artık üç
+  gerçek eylem: **Şarkı detayı · Sanatçı detayı · Spotify'da aç**.
+
+- [x] **Track & Sanatçı detay sayfaları** (`/track/[id]`, `/artist/[name]`).
+  Migration **0068**: 4 RPC (IDOR guard + `anon` kapalı, `authenticated` açık —
+  0064 deseni). Hero kapak + kullanıcının o parçayla HİKÂYESİ:
+  *"280 kez dinledin · 565 dk · ilk keşif 21 Eylül 2022 · 13 playlist'inde · 36 ay"*
+  + aylık dinleme ritmi grafiği. Sanatçı: *"3.866 dinleme · 39 şarkı · 9.525 dk"*
+  + en çok dinlenenler. Canlıda RPC çağrısıyla doğrulandı.
+  Şarkı/sanatçı adları **her yerde** bu sayfalara bağlanıyor.
+
+- [x] **ALBÜM SAYFASI YOK — bilinçli.** `tracks.album` **0/11679** dolu. Albüm
+  sayfası boş kabuk olurdu; albüm adları **link de yapılmadı** (tıklayıp boşluk
+  görmek, link olmamasından kötü). Veri gelirse ayrı iş.
+
+- [x] **Öneri kartlarına kapak görseli** (Efendim'in isteği, sağ üst köşe) +
+  kart artık Spotify'a değil **detay sayfasına** götürüyor (detayda zaten
+  "Spotify'da aç" var → kullanıcı önce kendi hikâyesini görüyor).
+
+- [x] **GÜVENLİK (canlı denetimde bulundu):** `build_recap` ve `get_recap_by_label`
+  RPC'leri **`anon`'a açıktı**. 0068 ile kapatıldı. Doğrulandı: artık hiçbir RPC'de
+  `anon` yok.
+
+  **Doğrulama:** type-check ✓ · lint 0 hata · vitest **279/279** (6 yeni bug testi) ·
+  build ✓ (`/track/[id]`, `/artist/[name]` rotaları canlı).
+
+#### Kalan parçalar (sırayla)
+- [ ] **Parça 2** — Spotify-benzeri ızgara/kart düzeni (genel + detay sayfaları).
+      Referans: Efendim'in Figma kit'i (layout/boyutlandırma Spotify, renkler Rosso).
+- [ ] **Parça 3** — Taşıma: sayfa üstündeki kutu kalkar; playlist detayında action
+      buton → üstte açılan paneller (platform seçimi/kurallar/onay).
+- [ ] **Parça 4** — Genel playlist sayfasında **çoklu seçim** → "Taşı" toplu eylem.
+- [ ] **Parça 5** — Otomasyonlar + otomatik playlist ayarları sayfanın **altına**,
+      yeniden tasarlanmış hâlde.
+
+---
+
 ## TEKNİK BORÇ (Ürün canlıya çıktıktan sonra)
 
 

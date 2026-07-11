@@ -1,5 +1,6 @@
-import { MoreHorizontal } from 'lucide-react'
+import Link from 'next/link'
 import { TrackThumb } from './track-thumb'
+import { TrackRowMenu } from './track-row-menu'
 import styles from './playlist-detail.module.css'
 
 interface Track {
@@ -10,6 +11,7 @@ interface Track {
   duration_ms: number | null
   album: string | null
   album_image_url?: string | null
+  spotify_id?: string | null
 }
 
 interface TrackRow {
@@ -21,11 +23,10 @@ interface TrackTableProps {
   rows: TrackRow[]
 }
 
-function formatDuration(ms: number): string {
-  const totalSecs = Math.floor(ms / 1000)
-  const mins = Math.floor(totalSecs / 60)
-  const secs = totalSecs % 60
-  return `${mins}:${secs.toString().padStart(2, '0')}`
+/** Birincil sanatçı — detay sayfası bununla açılır (RPC tracks.artists[1] kullanır). */
+function primaryArtist(artist: string | string[]): string | null {
+  if (Array.isArray(artist)) return artist[0] ?? null
+  return artist || null
 }
 
 function artistLabel(artist: string | string[]): string {
@@ -48,15 +49,7 @@ export function TrackTable({ rows }: TrackTableProps) {
         {rows.map((row) => {
           if (!row.tracks) return null
           const t = row.tracks
-          const menuDetails: { label: string; value: string }[] = []
-          if (t.album) menuDetails.push({ label: 'Albüm', value: t.album })
-          if (t.duration_ms != null) {
-            menuDetails.push({
-              label: 'Süre',
-              value: formatDuration(t.duration_ms),
-            })
-          }
-          if (t.isrc) menuDetails.push({ label: 'ISRC', value: t.isrc })
+          const artist = primaryArtist(t.artist_name)
 
           return (
             <div
@@ -69,38 +62,30 @@ export function TrackTable({ rows }: TrackTableProps) {
               </div>
 
               <div className={styles.trackInfo}>
-                <span className={styles.trackTitle}>{t.title}</span>
-                <span className={styles.trackArtist}>
-                  {artistLabel(t.artist_name)}
-                </span>
+                {/* Şarkı ve sanatçı adları artık detay sayfalarına götürür.
+                    Albüm adı LINK DEĞİL — tracks.album canlıda 0/11679 dolu,
+                    albüm sayfası boş çıkardı. */}
+                <Link href={`/track/${t.id}`} className={styles.trackTitleLink}>
+                  {t.title}
+                </Link>
+                {artist ? (
+                  <Link
+                    href={`/artist/${encodeURIComponent(artist)}`}
+                    className={styles.trackArtistLink}
+                  >
+                    {artistLabel(t.artist_name)}
+                  </Link>
+                ) : (
+                  <span className={styles.trackArtist}>{artistLabel(t.artist_name)}</span>
+                )}
               </div>
 
-              <details className={styles.trackRowMenu}>
-                <summary
-                  className={styles.trackRowMenuTrigger}
-                  aria-label={`${t.title} — daha fazla bilgi`}
-                >
-                  <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
-                </summary>
-                <div className={styles.trackRowMenuPanel} role="menu">
-                  {menuDetails.length > 0 ? (
-                    menuDetails.map((item) => (
-                      <p key={item.label} className={styles.trackRowMenuItem}>
-                        <span className={styles.trackRowMenuLabel}>
-                          {item.label}
-                        </span>
-                        {item.value}
-                      </p>
-                    ))
-                  ) : (
-                    <p className={styles.trackRowMenuItem}>
-                      <span className={styles.trackRowMenuLabel}>
-                        Bu parça için ek bilgi yok
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </details>
+              <TrackRowMenu
+                trackId={t.id}
+                title={t.title}
+                artist={artist}
+                spotifyId={t.spotify_id ?? null}
+              />
             </div>
           )
         })}

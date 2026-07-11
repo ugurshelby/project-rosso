@@ -1,0 +1,323 @@
+/* Track & Sanatçı detay sayfaları — Spotify-benzeri yerleşim (aidiyet/aşinalık),
+   Rosso renkleri. Efendim: "layout yerleşim boyutlandırma spotify benzeri olmalı,
+   renkler hala bize özgü". */
+
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Hero: Spotify'ın album/artist sayfası ölçüleri ── */
+.hero {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-4) var(--space-5);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) var(--space-5);
+  background: linear-gradient(160deg, var(--color-bg-elevated) 0%, var(--color-bg) 100%);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-8) var(--space-6);
+    margin-left: calc(-1 * var(--space-8));
+    margin-right: calc(-1 * var(--space-8));
+  }
+}
+
+.heroArt {
+  width: clamp(120px, 30vw, 200px) !important;
+  height: clamp(120px, 30vw, 200px) !important;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.45);
+  object-fit: cover;
+}
+
+/* Sanatçı görseli daire (Spotify böyle yapıyor) */
+.heroArtRound {
+  border-radius: 50%;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-bottom: var(--space-1);
+}
+
+.heroKind {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.heroTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(var(--text-2xl), 6vw, 2.75rem);
+  font-weight: var(--font-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05;
+  color: var(--color-text-primary);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.heroSub {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.heroSubLink {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  font-weight: var(--font-medium);
+}
+
+.heroSubLink:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+/* ── Aksiyon şeridi ── */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 0 var(--space-6);
+  flex-wrap: wrap;
+}
+
+.actionPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--duration-base) ease, transform 80ms ease;
+}
+
+.actionPrimary:hover {
+  background: var(--color-accent-hover);
+}
+
+.actionPrimary:active {
+  transform: scale(0.97);
+}
+
+.actionPrimary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ── Tür rozetleri ── */
+.genreRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.genreChip {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* ── İstatistik ızgarası: "senin bu şarkıyla hikâyen" ── */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+}
+
+@media (min-width: 640px) {
+  .statGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.statCard {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.statValue {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  margin-top: 4px;
+}
+
+/* ── Bölüm başlığı ── */
+.sectionTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-4);
+}
+
+/* ── Dinleme ritmi (aylık bar grafiği) ── */
+.timeline {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  margin-bottom: var(--space-8);
+  /* Çok ay varsa dikey değil YATAY sığdır — sayfa yatay kaymamalı. */
+  overflow: hidden;
+}
+
+.timelineBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 90px;
+  min-width: 0;
+}
+
+.timelineBar {
+  flex: 1;
+  min-width: 2px;
+  min-height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--color-accent);
+  opacity: 0.75;
+}
+
+.timelineBar:hover {
+  opacity: 1;
+}
+
+.timelineAxis {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin-top: var(--space-2);
+}
+
+/* ── Sanatçı sayfası: en çok dinlenen şarkılar ── */
+.trackList {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-8);
+}
+
+.trackRow {
+  display: grid;
+  grid-template-columns: 24px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: background 120ms ease;
+}
+
+.trackRow:hover {
+  background: var(--color-hover);
+}
+
+.trackRank {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.trackThumb {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.trackName {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackPlays {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Boş durum ── */
+.empty {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actionPrimary,
+  .trackRow,
+  .timelineBar {
+    transition: none;
+  }
+  .actionPrimary:active {
+    transform: none;
+  }
+}

@@ -1934,6 +1934,53 @@ export type Database = {
           score: number
         }[]
       }
+      // migration 0068 — Track & Sanatçı detay sayfaları
+      get_track_detail: {
+        Args: { p_user_id: string; p_track_id: string }
+        Returns: {
+          id: string
+          title: string
+          artists: string[] | null
+          genres: string[] | null
+          spotify_id: string | null
+          isrc: string | null
+          play_count: number
+          total_minutes: number
+          first_played: string | null
+          last_played: string | null
+          active_months: number
+          playlist_count: number
+        }[]
+      }
+      get_track_timeline: {
+        Args: { p_user_id: string; p_track_id: string }
+        Returns: {
+          month: string
+          plays: number
+        }[]
+      }
+      get_artist_detail: {
+        Args: { p_user_id: string; p_name: string }
+        Returns: {
+          name: string
+          genres: string[] | null
+          play_count: number
+          total_minutes: number
+          track_count: number
+          first_played: string | null
+          last_played: string | null
+          active_months: number
+        }[]
+      }
+      get_artist_top_tracks: {
+        Args: { p_user_id: string; p_name: string; p_limit?: number }
+        Returns: {
+          track_id: string
+          title: string
+          play_count: number
+          minutes: number
+        }[]
+      }
       get_recap_by_label: {
         Args: { p_user_id: string; p_period_label: string }
         Returns: {

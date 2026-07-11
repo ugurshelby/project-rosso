@@ -569,6 +569,10 @@ ayrı bir iş (FAZ EXPORT-V2 veya P6 içi opsiyonel adım) — Efendim'le zamanl
   (migration 0060: `profile_prompts.track_id` + `search_my_tracks` RPC), profilde kapakla
   gösterilir. (c) Profil fotoğrafına ✏ ile foto yönetimi (ekle/sil/ana yap, kırp-döndür).
   (d) 10 sentetik test profili zenginleştirildi (şehir/üniversite/meslek/8 ilgi/7 prompt).
+- [x] **S4 sonrası eşleşme sinyali incelemesi (2026-07-11).** Mevcut `pair_match_score`
+  ile Musical Journey/recap, platform senkronu, playlist hareketleri, ISRC ve davranışsal
+  verinin kesişimi incelendi; uygulanabilir sinyal tasarımı `docs/specs/match-alghorithm-reviev.md`
+  altına eklendi. Kod veya şema değişikliği yapılmadı.
 
 **Kapsam dışı (v1, spec §5):** feed YOK; pgvector HNSW v2; CSAM/görsel moderasyon
 otomasyonu (launch-öncesi ayrı iş); cross-border/VERBİS/avukat (Modül 4.1, launch-öncesi).

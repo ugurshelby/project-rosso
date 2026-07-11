@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Music, FolderOpen, Plus } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
+import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { createClient } from '@/lib/supabase/server'
 import { PageHeader } from '@/components/ui/page-header'
 import { PlaylistLibrary } from '@/components/playlists/playlist-library'
@@ -15,6 +16,10 @@ export const metadata: Metadata = {
 
 export default async function PlaylistsPage() {
   const user = await requireAuth()
+
+  // FAZ 2: playlist'leri arka planda tazele (fire-and-forget).
+  void triggerUserRefresh(user.id, 'playlists')
+
   const supabase = await createClient()
 
   const [{ data: playlists }, { data: connections }] = await Promise.all([

@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 import { encrypt } from '@/lib/crypto/token-cipher'
+import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const origin = getAppOrigin()
@@ -80,6 +81,11 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (dbError) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_db`)
   }
+
+  // FAZ 2: yeni bağlantı → recently-played + playlist'leri HEMEN çek (Ferzan senaryosu).
+  // Yeni üye verisinin cron saatini beklemesin. Fire-and-forget; debounce zaten yeni
+  // bağlantıda tetiklenmez (damga henüz boş).
+  void triggerUserRefresh(user.id, 'both')
 
   const res = NextResponse.redirect(`${origin}/settings/platforms?connected=spotify`)
   res.cookies.set('spotify_oauth_state', '', { ...oauthCookieOptions('/'), maxAge: 0 })

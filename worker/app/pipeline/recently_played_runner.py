@@ -24,21 +24,29 @@ _PROVIDER = "spotify_recently_played"
 
 
 def run_one_recently_played_sync(
-    client: Any, http: Any, crypto_key: str
+    client: Any, http: Any, crypto_key: str, user_id: str | None = None
 ) -> dict[str, Any]:
-    """Tüm aktif Spotify bağlantıları için recently-played sync. {outcome, users_processed, events_written}."""
+    """Aktif Spotify bağlantıları için recently-played sync.
+
+    user_id verilirse YALNIZ o kullanıcı işlenir (anlık tazelik, FAZ 2 — kullanıcı
+    siteye girince tetiklenir). Verilmezse tüm aktif bağlantılar (cron davranışı).
+    Mantık tek yerde — cron ile anlık tetik aynı runner'ı kullanır.
+    {outcome, users_processed, events_written, errors} döner.
+    """
     blocked, _ = cooldown.is_blocked(client, _PROVIDER)
     if blocked:
         logger.warning("Spotify recently-played cron: cooldown aktif — atlanıyor")
         return {"outcome": "blocked", "users_processed": 0, "events_written": 0}
 
-    res = (
+    q = (
         client.table("platform_connections")
         .select("user_id, access_token, last_recently_played_sync_at")
         .eq("platform", "spotify")
         .eq("is_active", True)
-        .execute()
     )
+    if user_id is not None:
+        q = q.eq("user_id", user_id)
+    res = q.execute()
     connections = res.data or []
     if not connections:
         return {"outcome": "empty", "users_processed": 0, "events_written": 0}

@@ -37,3 +37,10 @@ try:
     app.include_router(yt_router)
 except Exception as e:  # noqa: BLE001
     logging.getLogger("rosso.worker").error("YT Router yüklenemedi: %s", e)
+
+# Internal refresh router — Next.js'ten anlık tazeleme (FAZ 2, X-Worker-Secret korumalı)
+try:
+    from app.routers.internal_router import router as internal_router
+    app.include_router(internal_router)
+except Exception as e:  # noqa: BLE001
+    logging.getLogger("rosso.worker").error("Internal Router yüklenemedi: %s", e)

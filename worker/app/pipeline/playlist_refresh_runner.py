@@ -24,15 +24,23 @@ from app.services.spotify_token import get_valid_spotify_token
 logger = logging.getLogger("rosso.worker.playlist_refresh_runner")
 
 
-def run_one_playlist_refresh(client: Any, http: Any, crypto_key: str) -> dict[str, Any]:
-    """Tüm aktif Spotify bağlantıları için playlist tazeleme. {outcome, playlists_updated}."""
-    res = (
+def run_one_playlist_refresh(
+    client: Any, http: Any, crypto_key: str, user_id: str | None = None
+) -> dict[str, Any]:
+    """Aktif Spotify bağlantıları için playlist tazeleme.
+
+    user_id verilirse YALNIZ o kullanıcı (anlık tazelik, FAZ 2); verilmezse tüm
+    aktif bağlantılar (cron). Mantık tek yerde. {outcome, playlists_updated, errors}.
+    """
+    q = (
         client.table("platform_connections")
         .select("user_id, access_token")
         .eq("platform", "spotify")
         .eq("is_active", True)
-        .execute()
     )
+    if user_id is not None:
+        q = q.eq("user_id", user_id)
+    res = q.execute()
     connections = res.data or []
     if not connections:
         return {"outcome": "empty", "playlists_updated": 0}

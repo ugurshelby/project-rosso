@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveToggle } from '@/components/recap/archive-toggle'
+import { JourneyCard } from '@/components/journey/journey-card'
+import { getJourneyLockStatus } from '@/lib/journey/read'
 import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
 import styles from './recap.module.css'
 
@@ -11,12 +13,14 @@ import styles from './recap.module.css'
 export default async function RecapPage() {
   const user = await requireAuth('/recap')
 
-  const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] = await Promise.all([
-    getLatestMonthlyRecap(user.id),
-    getLatestYearlyRecap(user.id),
-    listRecaps(user.id, 'month'),
-    listRecaps(user.id, 'year'),
-  ])
+  const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly, journeyLock] =
+    await Promise.all([
+      getLatestMonthlyRecap(user.id),
+      getLatestYearlyRecap(user.id),
+      listRecaps(user.id, 'month'),
+      listRecaps(user.id, 'year'),
+      getJourneyLockStatus(user.id),
+    ])
 
   return (
     <div className={styles.recapArchivePage}>
@@ -82,25 +86,10 @@ export default async function RecapPage() {
           <ArchiveToggle monthly={archivedMonthly} yearly={archivedYearly} />
         </StaggerItem>
 
-        {/* ── Musical Journey — kilitli section ── */}
+        {/* ── Musical Journey — kilit / açık kart ── */}
         <StaggerItem>
           <section className={styles.journeySection} aria-label="Müzikal yolculuk">
-            <div className={styles.journeyCard}>
-              <div className={styles.journeyLockIcon} aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </div>
-              <div className={styles.journeyContent}>
-                <span className={styles.journeyEyebrow}>Müzikal Yolculuk</span>
-                <span className={styles.journeyTitle}>Müzikal yolculuk</span>
-                <p className={styles.journeyBody}>
-                  Tüm yıllık recap&apos;lerini tamamladığında ve 4 soruyu yanıtladığında kilit açılır.
-                  Müzikal otobiyografini gör.
-                </p>
-              </div>
-            </div>
+            <JourneyCard lock={journeyLock} />
           </section>
         </StaggerItem>
 

@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
+import { FreshnessBar } from '@/components/dashboard/freshness-bar'
 import {
   getDashboardStats,
   getRecentActivity,
@@ -73,9 +75,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const displayName = user.user_metadata?.display_name as string | undefined
   const name = displayName ?? namePart
 
+  const supabase = await createClient()
+
   const [
     dashStats, recentPlays, summary, topTracks, topArtists, hourlyPattern, platformBreakdown,
-    lastMonthlyRecap, lastYearlyRecap,
+    lastMonthlyRecap, lastYearlyRecap, platformConnections,
   ] =
     await Promise.all([
       getDashboardStats(user.id),
@@ -87,7 +91,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       getPlatformBreakdown(user.id, 'alltime'),
       getLatestMonthlyRecap(user.id),
       getLatestYearlyRecap(user.id),
+      supabase
+        .from('platform_connections')
+        .select('last_recently_played_sync_at')
+        .eq('user_id', user.id)
+        .eq('is_active', true),
     ])
+
+  const syncTimestamps = (platformConnections.data ?? [])
+    .map((c) => c.last_recently_played_sync_at)
+    .filter((t): t is string => Boolean(t))
+
+  const lastSyncAt = syncTimestamps.length
+    ? syncTimestamps.reduce((latest, t) => (new Date(t) > new Date(latest) ? t : latest))
+    : null
+
+  const lastSyncLabel = lastSyncAt ? formatRelativeTime(lastSyncAt) : null
 
   const stats = [
     {
@@ -131,6 +150,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           Merhaba, <em>{name}</em>
         </h1>
       </header>
+
+      <FreshnessBar lastSyncLabel={lastSyncLabel} />
 
       {/* ── Alltime stat bar ── */}
       <StatBar stats={stats} />

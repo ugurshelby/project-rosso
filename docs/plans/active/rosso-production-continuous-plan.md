@@ -193,7 +193,7 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 - [x] `lib/recap/read.ts` persona alanı; doğrulama (type-check 0, build OK, worker 427 pass)
 - [x] Railway aylık cron `recap_refresh` deploy edildi (`0 3 1 * *`) — ilk üretim 1 Ağustos (2026-07-09)
 
-#### FAZ RECAP-R6 — Musical Journey (🤖 AGENT — 2026-07-11, UYGULANIYOR)
+#### FAZ RECAP-R6 — Musical Journey (✅ backend + UI — 2026-07-11)
 
 > **Bağlam:** Anlatı motoru (24 modül → 256 kombinasyon) Oturum 23'te kodlandı ama HİÇBİR
 > yere bağlı değildi (commit 1067038). Girdisi dinleme verisinden türetilmiyor — **MILESTONES
@@ -233,8 +233,9 @@ Dönemi". Kimliği ezmiyor, niteliyor.
 2020–2024 Eklektik Hip-Hop [Chef Bi ×264] · 2025–2026 Eklektik Pop [Don Toliver ×144] →
 INNA "Morenito" (bugün). En büyük kayma: **Eklektik Hip-Hop → Eklektik Pop (2025)**.
 
-**KALAN (UI — Efendim/Cursor):** 4 soruluk anket ekranı · `/journey` rotası · kilitli kart ·
-story-deck kapanışında `/api/recap/viewed` çağrısı · görsel dil (§6).
+**KALAN (UI — Efendim/Cursor):** ~~4 soruluk anket ekranı · `/journey` rotası · kilitli kart ·
+story-deck kapanışında `/api/recap/viewed` çağrısı · görsel dil (§6).~~ **✅ 2026-07-11 Cursor UI**
+(anket story-deck'e gömülü · `/journey` · kilitli/açık kart · viewed zaten vardı · §6 spring+geometri)
 
 ---
 

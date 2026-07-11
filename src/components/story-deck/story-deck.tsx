@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import Link from 'next/link'
 import type { Recap } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
+import { MilestonesSurvey } from '@/components/journey/milestones-survey'
 import { CoverCard } from './cards/cover-card'
 import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
@@ -21,21 +22,24 @@ interface StoryDeckProps {
 
 /**
  * Story-Deck — Landmark Geometrik yön (Efendim onayı 2026-07-11).
- * Aylık recap 6 kart iskeleti (rosso-recap-module.md §2.1). Yıllık 14 kartlık
- * genişletme (§3.1) sonraki iterasyonda — bu ilk sürüm ortak 5 kart + kapanışı kurar.
+ * Yıllık recap'lerde kapanıştan sonra MILESTONES anketi (§5.1).
  * Spring: { stiffness: 380, damping: 34 } — Rosso'nun kanonik motion kimliği (§6.3).
  */
 export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckProps) {
   const reduced = useReducedMotion()
   const [cardIndex, setCardIndex] = useState(0)
-  const { payload, period_label: periodLabel } = recap
+  const { payload, period_label: periodLabel, period_type: periodType } = recap
+  const isYearly = periodType === 'year'
 
   const dominantGenre = payload.genre_distribution[0]?.genre ?? null
   const fusionTitle = payload.persona?.fusion_title ?? `${periodLabel} Özeti`
   const frameSentence = payload.persona?.frame_sentence ?? `${payload.total_minutes} dakika müzik.`
 
-  const cards = useMemo(
-    () => [
+  const baseTotal = 5
+  const total = isYearly ? baseTotal + 1 : baseTotal
+
+  const cards = useMemo(() => {
+    const base = [
       <CoverCard
         key="cover"
         periodLabel={periodLabel}
@@ -43,7 +47,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         frameSentence={frameSentence}
         dominantGenre={dominantGenre}
         index={0}
-        total={6}
+        total={total}
       />,
       <VolumeCard
         key="volume"
@@ -53,7 +57,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         artistCount={payload.artist_count}
         dominantGenre={dominantGenre}
         index={1}
-        total={6}
+        total={total}
       />,
       <TopTracksArtistsCard
         key="top"
@@ -62,14 +66,14 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         topArtists={payload.top_artists}
         dominantGenre={dominantGenre}
         index={2}
-        total={6}
+        total={total}
       />,
       <GenreIdentityCard
         key="genre"
         periodLabel={periodLabel}
         genreDistribution={payload.genre_distribution}
         index={3}
-        total={6}
+        total={total}
       />,
       <ClosingCard
         key="closing"
@@ -80,15 +84,46 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         dominantGenre={dominantGenre}
         seed={`${recap.id}:${periodLabel}`}
         vibeCardId={vibeCardId}
-        index={5}
-        total={6}
+        index={4}
+        total={total}
       />,
-    ],
-    [periodLabel, fusionTitle, frameSentence, dominantGenre, payload, recap.id, vibeCardId]
-  )
+    ]
+
+    if (isYearly) {
+      base.push(
+        <MilestonesSurvey
+          key="milestones"
+          periodLabel={periodLabel}
+          index={5}
+          total={total}
+        />
+      )
+    }
+
+    return base
+  }, [periodLabel, fusionTitle, frameSentence, dominantGenre, payload, recap.id, vibeCardId, isYearly, total])
+
+  const closingCardIndex = isYearly ? cards.length - 2 : cards.length - 1
+  const isMilestonesCard = isYearly && cardIndex === cards.length - 1
 
   const goNext = () => setCardIndex((i) => Math.min(i + 1, cards.length - 1))
   const goPrev = () => setCardIndex((i) => Math.max(i - 1, 0))
+
+  // FAZ R6: kapanış kartına gelmek = "bu recap'i sonuna kadar izledim".
+  const markedRef = useRef(false)
+
+  useEffect(() => {
+    if (cardIndex !== closingCardIndex || markedRef.current) return
+    markedRef.current = true
+
+    fetch('/api/recap/viewed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recapId: recap.id }),
+    }).catch(() => {
+      markedRef.current = false
+    })
+  }, [cardIndex, closingCardIndex, recap.id])
 
   return (
     <div className={styles.deckWrap}>
@@ -113,10 +148,12 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
           </motion.div>
         </AnimatePresence>
 
-        <div className={styles.navZones} aria-hidden="true">
-          <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
-          <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
-        </div>
+        {!isMilestonesCard && (
+          <div className={styles.navZones} aria-hidden="true">
+            <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
+            <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+          </div>
+        )}
       </div>
 
       <div className={styles.deckControls}>

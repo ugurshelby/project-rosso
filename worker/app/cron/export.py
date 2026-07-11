@@ -23,10 +23,18 @@ def recover_stale_jobs(client, *, stale_minutes: int = 15) -> None:
 
     cutoff = (datetime.now(timezone.utc) - timedelta(minutes=stale_minutes)).isoformat()
     try:
-        client.table("export_jobs").update({"status": "queued"}).eq(
+        res = client.table("export_jobs").update({"status": "queued"}).eq(
             "status", "processing"
         ).lt("started_at", cutoff).execute()
-        logger.info('{"run":"export","status":"recovery","msg":"stale processing → queued"}')
+        # B9: eskiden bu log koşulsuzdu → 15 saatte 182 yanıltıcı "recovery" satırı
+        # (hiçbir iş kurtarılmamışken). Gerçek bir kurtarma olduğunda ayırt edemiyorduk.
+        # Artık yalnız fiilen satır güncellendiyse konuşuyoruz.
+        recovered = len(res.data or [])
+        if recovered:
+            logger.info(
+                '{"run":"export","status":"recovery","recovered":%s,'
+                '"msg":"stale processing -> queued"}' % recovered
+            )
     except Exception:  # noqa: BLE001
         logger.warning("stale-job recovery başarısız")
 

@@ -1828,6 +1828,19 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_playlist_recommendations: {
+        Args: { p_user_id: string; p_playlist_id: string; p_limit?: number }
+        Returns: {
+          track_id: string
+          title: string
+          artists: string[]
+          album: string | null
+          spotify_id: string | null
+          genres: string[]
+          play_count: number
+          score: number
+        }[]
+      }
       get_recap_by_label: {
         Args: { p_user_id: string; p_period_label: string }
         Returns: {

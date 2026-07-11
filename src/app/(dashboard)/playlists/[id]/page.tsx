@@ -6,6 +6,8 @@ import { isUuid } from '@/lib/security/route-params'
 import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { TrackTable } from '@/components/playlists/track-table'
 import { SyncToggle } from '@/components/playlists/sync-toggle'
+import { PlaylistRecommendations } from '@/components/playlists/playlist-recommendations'
+import { getPlaylistRecommendations } from '@/lib/playlists/recommendations'
 import {
   SyncPanelRoot,
   SyncPanelAccordion,
@@ -52,11 +54,15 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     .eq('playlist_id', id)
     .single()
 
-  const { data: connections } = await supabase
-    .from('platform_connections')
-    .select('platform')
-    .eq('user_id', user.id)
-    .eq('is_active', true)
+  // FAZ 7: bağlantılar + öneriler birbirini beklemesin.
+  const [{ data: connections }, recommendations] = await Promise.all([
+    supabase
+      .from('platform_connections')
+      .select('platform')
+      .eq('user_id', user.id)
+      .eq('is_active', true),
+    getPlaylistRecommendations(user.id, id, 6),
+  ])
 
   const connectedPlatforms = connections?.map((c) => c.platform) ?? []
 
@@ -102,6 +108,9 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       <section className={styles.trackSection} aria-label="Şarkılar">
         <TrackTable rows={trackRows} />
       </section>
+
+      {/* FAZ 7 (B21): öneri yoksa bileşen kendisi null döner — boş kutu göstermeyiz. */}
+      <PlaylistRecommendations recommendations={recommendations} />
 
       <SyncPanelAccordion>
         <SyncToggle

@@ -991,6 +991,65 @@ Sayaç doğruluyor: son kayıt **2026-07-04, 45 arama** — 8 gündür 0 (hiç t
 
 ---
 
+## EFENDİM'İN NOTLARINDAN ÇIKAN FAZLAR (2026-07-12, arka plan rehberi incelemesi)
+
+> Kaynak: `docs/ROSSO-ARKA-PLAN-REHBERI.md` — Efendim baştan sona okuyup 8 not ekledi.
+> **Sıra kararı:** önce FAZ YT-2 UI (bugünkü iş), sonra EŞLEŞME-V2 (önce mevcut motor ölçülecek).
+
+### FAZ YT-2 UI — Taşıma kuyruğu arayüzü ✅ (2026-07-12, commit d81da36)
+- [x] İlerleme kartı: *"65/233 taşındı"* + ilerleme çubuğu + tahmini bitiş
+      ("~3 gün · 15 Temmuz civarı hazır"). `MigrationQueuePanel` — bekleyen iş
+      varsa görünür, 15 sn'de bir tazelenir.
+- [x] **İptal** + **ertele/devam** düğmeleri (`/api/migrate/queue` PATCH).
+- [x] Migrate panelinde 202 (kuyruğa alındı) yanıtı — hata değil, açıklamalı gösterim.
+- [x] `get_migration_queue` RPC bağlandı (kapasite + eta_days).
+- [~] Çoklu taşımada **sıra değiştirme**: API hazır (`action:'move'`), sürükle-bırak
+      UI **ertelendi** — tek kullanıcının aynı anda çok bekleyen işi nadir.
+- [x] ÖLÇÜLDÜ: kontrast AA (eta/hint surface'te tertiary→secondary düzeltildi) ·
+      yatay taşma yok (320→1440px, uzun playlist adıyla).
+
+### FAZ EŞLEŞME-V2 — Üç kulvar + filtreler + öneri motoru (🧠 BÜYÜK, tasarım önce)
+
+**NOT 1 (Efendim) — kulvarlar ayrı sıralanır, ORTALAMA ALINMAZ:**
+Şu an 3 örtüşme (Şu An / Değişmeyenler / Nadir Ortak) toplanıp ortalanıyor.
+Efendim: her tip **kendi içinde** sıralanmalı, en yüksek skorlular gösterilmeli,
+**tipi belli olmalı**. Örnek: 6x nadir-ortak, 5x şu-an, 4x değişmeyenler… hepsi
+heterojen listede en yükseğe göre dizilir. Bazen 5 eşleşmenin hepsi tek tipten
+çıkabilir — sorun değil, daha karakteristik. "Ağırlık ne olsun" sorunu ortadan kalkar.
+- [ ] **Önce:** mevcut motoru canlı veriyle ölç/anlat (`pair_match_score`,
+      `get_match_slots`, `_affinity_pct`) — Efendim'in kararı.
+- [ ] Üç kulvar ayrı sıralama tasarımı → onay → kod.
+
+**NOT 2 (Efendim) — filtreler + öneri motoru:**
+- [ ] **Filtreler** (havuzu daraltır): yaş aralığı · şehir · cinsiyet · ilgi alanı.
+      Her biri tek tek seçilebilir. ⭐ **Özel istek:** karşı tarafta **kendinde
+      OLMAYAN** ilgi alanı isteyebilme (erkek kullanıcı "makyaj ilgi alanı olsun" der).
+- [ ] **Öneri motoru** (eşleşmeden AYRI): "zıt kutuplar çeker" + takip/takipçi ağı.
+      Kimseyi takip etmeyen için **fallback: müzik-zıtlığı**. Filtreler burada da
+      geçerli (yaş/şehir/cinsiyet) ama **ilgi alanı filtresi YOK** (Efendim).
+- [ ] Buz kırıcılar, okul, yaş, şehir metrikleri social modüle dahil.
+
+### FAZ ADMIN-V2 — Kontrol kulesi (NOT 5) (🛠️ backend+UI)
+**Efendim:** Admin her şeyi görebilmeli+yönetebilmeli. **Rosso çökse/hata verse
+bile admin paneli ÇALIŞIR olmalı** — hataları görebilmeliyiz. Kullanıcı sayısı
+artınca baş edebilmek için iyi planlanmalı. UI: sade, odaklı, hiyerarşik, şatafatsız.
+- [ ] Dayanıklılık: Rosso down olsa bile admin ayakta (ayrı hata sınırları).
+- [ ] Ölçeklenebilir kullanıcı/iş/hata görünürlüğü.
+
+### FAZ GÖRSEL — Kalıcı görsel altyapısı (NOT 6) (💾 önce tartışma)
+**Efendim:** Ceza sırasında görsellerin kaybolması can sıkıcı. Kalıcı altyapı
+kuralım AMA **önce maliyet/performans tartışması**: on binlerce track/artist/albüm
+için depolama maliyeti, optimizasyon, hız — canlı çekmeye kıyasla farklar.
+- [ ] Karar toplantısı: kalıcı depolama mı, canlı proxy mi, hibrit mi?
+
+### FAZ GÜVENLİK-FABLE5 (NOT 3+4) (🔒 backend bitince)
+**Efendim:** Fable 5 ile güvenlik acı derslerine + kırılgan noktalara bak.
+Reverse engineering + olası senaryo testleri → bulgulardan sertleştir.
+**Ne zaman:** backend tamamlanınca, dış servisler (SMTP mail, KVKK) bitince.
+İlgili: [[feedback_security_audit_fable5]], [[isrc-fable5-yeniden-yapilandirma]]
+
+---
+
 ## TEKNİK BORÇ (Ürün canlıya çıktıktan sonra)
 
 

@@ -1,0 +1,118 @@
+/* ─── Playlist Hero — "Sakin Dev" (FAZ UI-4, Efendim'in kararı, 2026-07-12)
+
+   Efendim: "hero yazıların altında arama çubuğu grid düzeni kısmı sayfanın
+   altında kalır… sadece o yazıların bulunduğu alanda hero çalışması yapılmalı,
+   arama çubuğu ve playlist ilk sırası kısmı yine aynı kalmalı boyut ve konum
+   olarak."
+
+   → Yalnızca BAŞLIK ALANI büyür. Araç çubuğu ve ızgara dokunulmadan kalır;
+     sayfa açılışında ilk playlist'ler görünmeye devam eder.
+
+   Kontrast ÖLÇÜLDÜ (Green Butter zemin #013e37):
+     başlık #ffefb3   10.46:1  ✓
+     alt    #9cd1c7    7.08:1  ✓
+     etiket #76a9a0    4.56:1  ✓
+   (göz kararı yetmez — bkz. gece paleti dersi: 1.9:1 çıkmıştı) */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0; /* uzun başlık ızgarayı taşırmasın */
+}
+
+/* Font ailesi BİLEREK belirtilmedi — mevcut PageHeader da belirtmiyor, gövde
+   fontunu miras alıyor. Yeni font İCAT ETMİYORUZ (Efendim: mevcut dil korunacak). */
+.title {
+  font-size: var(--text-4xl); /* mobil taban: 36px */
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05; /* dev başlıkta 1.25 çok gevşek durur */
+  color: var(--color-text-primary);
+  margin: 0;
+  text-wrap: balance;
+  -webkit-font-smoothing: antialiased;
+}
+
+.subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
+  margin: 0;
+  max-width: 42ch; /* satır uzunluğu okunabilir kalsın */
+}
+
+/* ─── Sayı şeridi — "Sessiz Şerit"
+   Başlıkla YARIŞMAZ, onu tamamlar. Rakam orta boy, etiket küçük ve soluk. */
+.stats {
+  display: flex;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+/* `dl`/`dt`/`dd` anlamsal olarak doğru (terim + tanım), ama HTML'de `dt` (etiket)
+   önce gelir. Görsel sıra ters olmalı: RAKAM üstte, etiket altta.
+   → column-reverse. Ekran okuyucu DOM sırasını okur, görsel sıra onu etkilemez. */
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.stat dd {
+  margin: 0; /* tarayıcı varsayılanı: dd'nin sol boşluğu var */
+}
+
+.statValue {
+  font-size: var(--text-2xl); /* 24px — hero'yu bastırmaz */
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums; /* rakamlar zıplamasın */
+}
+
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.06em;
+}
+
+/* ─── Masaüstü: sayılar başlığın SAĞINDA (Efendim'in isteği) ─── */
+@media (min-width: 768px) {
+  .title {
+    font-size: var(--text-5xl); /* 48px */
+  }
+}
+
+@media (min-width: 1024px) {
+  .headRow {
+    flex-direction: row;
+    align-items: flex-end; /* taban çizgileri hizalı — "sakin" duruş */
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .title {
+    font-size: var(--text-6xl); /* 72px — "Sakin Dev" */
+  }
+
+  .stats {
+    flex-shrink: 0;
+    padding-bottom: var(--space-1); /* alt başlıkla optik hizalama */
+  }
+}

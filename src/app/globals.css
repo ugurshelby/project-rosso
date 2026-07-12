@@ -271,6 +271,10 @@ html.palette-latin {
   --text-3xl:   1.875rem;
   --text-4xl:   2.25rem;
   --text-5xl:   3rem;
+  /* Hero ölçeği — ölçek 3rem'de bitiyordu, "sakin dev" başlık için yetmiyordu
+     (FAZ UI-4, Efendim'in kararı). Yalnızca EKLENDİ; mevcut basamaklar
+     değişmedi → hiçbir sayfa etkilenmez. */
+  --text-6xl:   4.5rem;   /* 72px — desktop hero */
 
   --font-normal:   400;
   --font-medium:   500;

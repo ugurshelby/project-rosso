@@ -4,20 +4,23 @@ import styles from './playlists-loading.module.css'
 export default function PlaylistsLoading() {
   return (
     <div className={styles.page}>
-      {/* Page header */}
-      <div className={styles.header}>
-        <Skeleton height="1.5rem" width="8rem" radius="6px" />
-        <Skeleton height="0.8rem" width="12rem" radius="4px" style={{ marginTop: '0.4rem' }} />
-      </div>
+      {/* Hero (FAZ UI-4) — iskelet GERÇEK düzeni taklit etmeli, yoksa yükleme
+          bitince sayfa zıplar. Eskiden küçük başlık + ayrı istatistik çubuğu
+          çiziyordu; artık dev başlık + yanında sayı şeridi. */}
+      <div className={styles.heroSkeleton}>
+        <div className={styles.heroTitleBlock}>
+          <Skeleton height="4.5rem" width="min(18rem, 80%)" radius="8px" />
+          <Skeleton height="0.85rem" width="14rem" radius="4px" style={{ marginTop: '0.6rem' }} />
+        </div>
 
-      {/* Stat bar */}
-      <div className={styles.statBar}>
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className={styles.statItem}>
-            <Skeleton height="1.5rem" width="3rem" radius="4px" />
-            <Skeleton height="0.65rem" width="3.5rem" radius="4px" style={{ marginTop: '0.3rem' }} />
-          </div>
-        ))}
+        <div className={styles.heroStats}>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className={styles.statItem}>
+              <Skeleton height="1.5rem" width="3rem" radius="4px" />
+              <Skeleton height="0.65rem" width="3.5rem" radius="4px" style={{ marginTop: '0.3rem' }} />
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Grid */}

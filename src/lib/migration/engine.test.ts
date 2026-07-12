@@ -183,12 +183,20 @@ describe('getUserTokens', () => {
   })
 })
 
-describe('migratePlaylist — yt_music track limit', () => {
+/**
+ * FAZ YT-2: "50'den uzunsa REDDET" kapısı KALDIRILDI.
+ *
+ * Eski test bu reddi doğruluyordu — ve o red, Efendim'in 233 şarkılık
+ * playlist'inin HİÇ taşınamamasının sebebiydi. Artık `/api/migrate` kapasiteyi
+ * ölçüp uzun playlist'i KUYRUĞA alıyor; `migratePlaylist` yalnızca tek seferde
+ * biten taşımalar için çağrılıyor ve boyuta BAKMIYOR.
+ */
+describe('migratePlaylist — uzun playlist artık REDDEDİLMEZ', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('rejects yt_music migration when playlist exceeds YT_MUSIC_MAX_TRACKS', async () => {
+  it('50 şarkıdan uzun yt_music taşımasını REDDETMEZ (kuyruk devreye girer)', async () => {
     const tracks = Array.from({ length: YT_MUSIC_MAX_TRACKS + 1 }, (_, i) => ({
       position: i,
       tracks: {
@@ -198,20 +206,32 @@ describe('migratePlaylist — yt_music track limit', () => {
         artists: ['Artist'],
         duration_ms: 200000,
         spotify_id: `sp-${i}`,
+        yt_video_id: `cached-${i}`, // önbellekli → arama yapılmaz
       },
     }))
 
-    // 1. migration_jobs insert
-    let call = 0
+    const { createYtPlaylistOfficial, addYtPlaylistItemOfficial } =
+      await import('@/lib/services/yt-music/client')
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+
+    vi.mocked(ensureValidToken).mockResolvedValue('tok')
+    vi.mocked(createYtPlaylistOfficial).mockResolvedValue({
+      available: true,
+      data: { playlistId: 'yt-pl-1' },
+    } as never)
+    vi.mocked(addYtPlaylistItemOfficial).mockResolvedValue({
+      available: true,
+      data: { status: 'added' },
+    } as never)
+
     mockSupabase.from.mockImplementation((table: string) => {
-      call += 1
       if (table === 'migration_jobs') {
         return {
           insert: vi.fn().mockReturnThis(),
           select: vi.fn().mockReturnThis(),
           single: vi.fn().mockResolvedValue({ data: { id: 'job-1' }, error: null }),
           update: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockResolvedValue({ error: null }),
         }
       }
       if (table === 'playlist_tracks') {
@@ -221,6 +241,24 @@ describe('migratePlaylist — yt_music track limit', () => {
           order: vi.fn().mockResolvedValue({ data: tracks, error: null }),
         }
       }
+      if (table === 'platform_connections') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          single: vi.fn().mockResolvedValue({
+            data: {
+              access_token: 'enc:tok',
+              refresh_token: 'enc:ref',
+              is_active: true,
+              subscription_active: true,
+            },
+            error: null,
+          }),
+        }
+      }
+      if (table === 'tracks') {
+        return { update: vi.fn(() => ({ eq: vi.fn().mockReturnThis(), is: vi.fn().mockResolvedValue({ error: null }) })) }
+      }
       return {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
@@ -229,9 +267,13 @@ describe('migratePlaylist — yt_music track limit', () => {
       }
     })
 
-    await expect(
-      migratePlaylist('user-1', 'playlist-1', 'spotify', 'yt_music', 'Big Playlist'),
-    ).rejects.toThrow(new RegExp(`${YT_MUSIC_MAX_TRACKS}`))
+    // ASIL İDDİA: artık PATLAMIYOR.
+    const result = await migratePlaylist(
+      'user-1', 'playlist-1', 'spotify', 'yt_music', 'Big Playlist',
+    )
+
+    expect(result.total).toBe(YT_MUSIC_MAX_TRACKS + 1)
+    expect(result.status).not.toBe('failed')
   })
 })
 

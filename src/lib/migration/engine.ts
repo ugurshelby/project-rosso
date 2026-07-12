@@ -456,6 +456,33 @@ async function resolveOnYT(
   return null
 }
 
+/**
+ * Bir şarkıyı hedef platformda çözümler — TEK GİRİŞ NOKTASI.
+ *
+ * Hem `migratePlaylist` (tek seferlik) hem `processNextBatch` (kuyruk) bunu
+ * çağırır. Kuyruk için ayrı bir kopya yazmak İKİ KOD üretirdi: biri düzeltilir,
+ * öteki eskir — sapmanın klasik kaynağı. Tek kaynak, tek doğru.
+ */
+export async function resolveTrackOnTarget(
+  track: NonNullable<PlaylistTrackRow['tracks']>,
+  target: MigrationPlatform,
+  userId: string,
+  tokens: { access_token?: string | null } | null,
+  appleStorefront = 'us',
+): Promise<string | null> {
+  let resolved: ResolvedTrack | null = null
+
+  if (target === 'spotify') {
+    resolved = await resolveOnSpotify(track, tokens ?? {})
+  } else if (target === 'apple_music') {
+    resolved = await resolveOnApple(track, userId, appleStorefront)
+  } else if (target === 'yt_music' && tokens?.access_token) {
+    resolved = await resolveOnYT(track, tokens.access_token)
+  }
+
+  return resolved?.platformId ?? null
+}
+
 // ─── Post-migration: opsiyonel otomatik senkron kuralı ────────────────────────
 
 interface CreateSyncRuleParams {
@@ -546,11 +573,18 @@ export async function migratePlaylist(
       appleStorefront = conn?.storefront ?? 'us'
     }
 
-    // Kota kısıtı — kullanıcıya SEBEBİYLE birlikte söylenir (bkz. ytMusicLimitMessage).
-    // "Desteklenmiyor" demek yetmez; kullanıcı neden olduğunu ve ne yapabileceğini bilmeli.
-    if (target === 'yt_music' && total > YT_MUSIC_MAX_TRACKS) {
-      throw new Error(ytMusicLimitMessage(total))
-    }
+    /**
+     * ⚠ ESKİ "REDDET" KAPISI KALDIRILDI (FAZ YT-2, 2026-07-12).
+     *
+     * Eskiden: `total > 50` → hata fırlat. Efendim'in 233 şarkılık playlist'i
+     * HİÇ taşınamıyordu; kullanıcıya "playlist'ini böl" deniyordu.
+     *
+     * Artık: `/api/migrate` kapasiteyi ölçer; sığmıyorsa KUYRUĞA alır ve günlere
+     * yayar. Bu fonksiyon yalnızca "tek seferde biten" taşımalar için çağrılır.
+     *
+     * `YT_MUSIC_MAX_TRACKS` ve `ytMusicLimitMessage` hâlâ dışa açık: eski
+     * istemciler ve testler onlara bakıyor. Silmek yerine ARTIK KULLANILMIYOR.
+     */
 
     for (const row of rows) {
       const track = row.tracks

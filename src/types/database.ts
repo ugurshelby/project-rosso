@@ -1745,6 +1745,147 @@ export type Database = {
         }
         Relationships: []
       }
+      // ── FAZ YT-2: taşıma kuyruğu + plan limitleri (migration 0074) ──
+      // ⚠ Bu dosya ELLE bakımlıdır. MCP ile yeniden üretmek elle eklenen
+      //   tipleri (ör. `export type Platform`) SİLER. Yeni tabloları elle ekle.
+      user_plans: {
+        Row: {
+          user_id: string
+          plan: string
+          is_locked: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          plan?: string
+          is_locked?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          plan?: string
+          is_locked?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      migration_queue: {
+        Row: {
+          id: string
+          user_id: string
+          playlist_id: string
+          source: string
+          target: string
+          playlist_name: string
+          status: string
+          position: number
+          total_tracks: number
+          done_tracks: number
+          failed_tracks: number
+          target_playlist_id: string | null
+          auto_sync: boolean
+          error_message: string | null
+          created_at: string
+          updated_at: string
+          started_at: string | null
+          completed_at: string | null
+          last_batch_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          playlist_id: string
+          source: string
+          target: string
+          playlist_name: string
+          status?: string
+          position?: number
+          total_tracks?: number
+          done_tracks?: number
+          failed_tracks?: number
+          target_playlist_id?: string | null
+          auto_sync?: boolean
+          error_message?: string | null
+          created_at?: string
+          updated_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+          last_batch_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          playlist_id?: string
+          source?: string
+          target?: string
+          playlist_name?: string
+          status?: string
+          position?: number
+          total_tracks?: number
+          done_tracks?: number
+          failed_tracks?: number
+          target_playlist_id?: string | null
+          auto_sync?: boolean
+          error_message?: string | null
+          created_at?: string
+          updated_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+          last_batch_at?: string | null
+        }
+        Relationships: []
+      }
+      migration_queue_items: {
+        Row: {
+          queue_id: string
+          track_id: string
+          status: string
+          target_id: string | null
+          reason: string | null
+          updated_at: string
+        }
+        Insert: {
+          queue_id: string
+          track_id: string
+          status?: string
+          target_id?: string | null
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          queue_id?: string
+          track_id?: string
+          status?: string
+          target_id?: string | null
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_migration_quota: {
+        Row: {
+          user_id: string
+          quota_date: string
+          used_count: number
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          quota_date?: string
+          used_count?: number
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          quota_date?: string
+          used_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       social_profiles_public: {
@@ -1806,6 +1947,37 @@ export type Database = {
       }
       _ordered_pair: { Args: { x: string; y: string }; Returns: string[] }
       are_blocked: { Args: { a: string; b: string }; Returns: boolean }
+      // ── FAZ YT-2: taşıma kuyruğu (migration 0074/0075) ──
+      get_user_plan: { Args: { p_user_id: string }; Returns: string }
+      plan_daily_migration_limit: { Args: { p_plan: string }; Returns: number }
+      yt_pool_remaining_tracks: { Args: Record<string, never>; Returns: number }
+      user_migration_capacity_today: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+      user_migration_quota_increment: {
+        Args: { p_user_id: string; p_count: number }
+        Returns: number
+      }
+      get_migration_queue: {
+        Args: { p_user_id: string }
+        Returns: {
+          id: string
+          playlist_id: string
+          playlist_name: string
+          source: string
+          target: string
+          status: string
+          queue_position: number
+          total_tracks: number
+          done_tracks: number
+          failed_tracks: number
+          daily_limit: number
+          capacity_today: number
+          eta_days: number
+          created_at: string
+        }[]
+      }
       behavior_similarity: { Args: { a: string; b: string }; Returns: number }
       block_user: { Args: { p_target: string }; Returns: undefined }
       build_match_batch: {

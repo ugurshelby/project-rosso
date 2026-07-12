@@ -1,6 +1,8 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import type { Platform } from '@/types/database'
+import { cleanTitle, primaryArtist, searchVariants, ytSearchVariants } from './normalize'
+import { fetchWithRetry } from './fetch-retry'
 
 export type MigrationPlatform = 'spotify' | 'apple_music' | 'yt_music'
 
@@ -169,7 +171,7 @@ export async function createTargetPlaylist(
     // KRİTİK (2026-07-09): önce Supabase UUID'si Spotify user ID sanılıp
     // /users/{uuid}/playlists çağrılıyordu → 404 → playlist hiç oluşmuyordu.
     // Spotify'da kendi kullanıcın için /me/playlists ID gerektirmez.
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `https://api.spotify.com/v1/me/playlists`,
       {
         method: 'POST',
@@ -207,7 +209,7 @@ export async function addTracksToTarget(
     for (let i = 0; i < trackIds.length; i += 100) {
       const batch = trackIds.slice(i, i + 100)
       const uris = batch.map((id) => `spotify:track:${id}`)
-      await fetch(`https://api.spotify.com/v1/playlists/${targetPlaylistId}/items`, {
+      await fetchWithRetry(`https://api.spotify.com/v1/playlists/${targetPlaylistId}/items`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${tokens.access_token!}`,
@@ -232,7 +234,7 @@ export async function addTracksToTarget(
     for (let i = 0; i < trackIds.length; i += 100) {
       const batch = trackIds.slice(i, i + 100)
       const tracks = batch.map((id) => ({ id, type: 'songs' }))
-      await fetch(`https://api.music.apple.com/v1/me/library/playlists/${targetPlaylistId}/tracks`, {
+      await fetchWithRetry(`https://api.music.apple.com/v1/me/library/playlists/${targetPlaylistId}/tracks`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${developerToken}`,
@@ -283,7 +285,7 @@ async function resolveOnSpotify(
   // 1. ISRC lookup
   if (track.isrc) {
     try {
-      const res = await fetch(
+      const res = await fetchWithRetry(
         `https://api.spotify.com/v1/search?q=isrc:${track.isrc}&type=track&limit=1`,
         { headers: { Authorization: `Bearer ${tokens.access_token}` } },
       )
@@ -295,19 +297,29 @@ async function resolveOnSpotify(
     } catch { /* fall through to fuzzy */ }
   }
 
-  // 2. Fuzzy title+artist
-  try {
-    const q = encodeURIComponent(`track:${track.title} artist:${track.artists[0] ?? ''}`)
-    const res = await fetch(
-      `https://api.spotify.com/v1/search?q=${q}&type=track&limit=1`,
-      { headers: { Authorization: `Bearer ${tokens.access_token}` } },
-    )
-    if (res.ok) {
+  // 2. Bulanık arama — KADEMELİ (normalize.ts): ham → temiz → transliterasyonlu.
+  //
+  // Eskiden tek sorgu atılıyordu: `track:${ham başlık}`. Kirli başlıklar
+  // ("Soldier Of Fortune - 2009 Digital Remaster", "X (feat. Y)") hiçbir şey
+  // bulmuyordu. Canlı katalogda 331 feat + 176 tire eki + 32 remaster var.
+  //
+  // Ham sorgu ÖNCE denenir: Spotify Türkçe destekliyor, "Vazgeçtim"i bozmayız.
+  // Transliterasyon SON çare (rapor öyle demedi ama körü körüne uygulamak
+  // doğru eşleşmeyi bozardı).
+  for (const q of searchVariants(track.title, track.artists[0] ?? '')) {
+    try {
+      const res = await fetchWithRetry(
+        `https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=1`,
+        { headers: { Authorization: `Bearer ${tokens.access_token}` } },
+      )
+      if (!res.ok) continue
       const data = (await res.json()) as { tracks?: { items?: Array<{ id: string }> } }
       const id = data.tracks?.items?.[0]?.id
       if (id) return { platformId: id, confidence: 'fuzzy' }
+    } catch {
+      // Bu varyant patladı — sonrakini dene (tek sorgu tüm eşleştirmeyi öldürmesin).
     }
-  } catch { /* unmatched */ }
+  }
 
   return null
 }
@@ -325,7 +337,7 @@ async function resolveOnApple(
     try {
       const { getAppleDeveloperToken } = await import('@/lib/services/apple-music/jwt')
       const developerToken = await getAppleDeveloperToken()
-      const res = await fetch(
+      const res = await fetchWithRetry(
         `https://api.music.apple.com/v1/catalog/${storefront}/songs?filter[isrc]=${track.isrc}&limit=1`,
         { headers: { Authorization: `Bearer ${developerToken}` } },
       )
@@ -337,10 +349,24 @@ async function resolveOnApple(
     } catch { /* fall through */ }
   }
 
-  // 2. Fuzzy
-  const results = await searchCatalog(userId, `${track.title} ${track.artists[0] ?? ''}`, storefront)
-  const id = results[0]?.id
-  if (id) return { platformId: id, confidence: 'fuzzy' }
+  // 2. Bulanık — kademeli (ham → temiz). Tek sorgu kirli başlıkları kaçırıyordu.
+  const artist = track.artists[0] ?? ''
+  const queries = [
+    `${track.title} ${artist}`.trim(),
+    `${cleanTitle(track.title)} ${primaryArtist(artist)}`.trim(),
+  ]
+  const seen = new Set<string>()
+  for (const q of queries) {
+    if (!q || seen.has(q)) continue
+    seen.add(q)
+    try {
+      const results = await searchCatalog(userId, q, storefront)
+      const id = results[0]?.id
+      if (id) return { platformId: id, confidence: 'fuzzy' }
+    } catch {
+      // bu varyant patladı — sonrakini dene
+    }
+  }
   return null
 }
 
@@ -352,11 +378,32 @@ async function resolveOnYT(
   const { searchYtVideoOfficial } = await import('@/lib/services/yt-music/client')
 
   // YT Music'e özel ATV/OMV sinyali resmi API'de yok (NotebookLM karar özeti) —
-  // channelTitle/title + süre toleransı üzerinden manuel eşleştirme gerekir;
-  // MVP'de ilk sonucu kabul ediyoruz (worker search.list zaten videoCategoryId=10 ile daraltıyor).
-  const result = await searchYtVideoOfficial(accessToken, track.title, track.artists[0] ?? '')
-  if (!result.available || !result.data) return null
-  return { platformId: result.data.video_id, confidence: 'fuzzy' }
+  // MVP'de ilk sonucu kabul ediyoruz (search.list videoCategoryId=10 ile daraltıyor).
+  //
+  // ⚠ KOTA: YouTube'da her arama 100 BİRİM (rapor §3). Günlük kota 10.000 →
+  // ~66 şarkı. Bu yüzden Spotify/Apple'daki gibi 3 varyant denemek LÜKS DEĞİL,
+  // TEHLİKE: kotayı 3 katına çıkarır, kullanıcı yarı yolda "quota exceeded" alır.
+  //
+  // Uzlaşma: EN FAZLA 2 varyant (ham + temiz), transliterasyon YOK. Ham zaten
+  // çoğu zaman bulur; temiz varyant yalnız kirli başlıklar için EK bir şans.
+  const artist = track.artists[0] ?? ''
+  const variants = ytSearchVariants(track.title, artist).slice(0, 2)
+
+  for (const q of variants) {
+    // ytSearchVariants "Sanatçı Başlık" döndürür; API ayrı parametre bekliyor →
+    // temizlenmiş parçaları yeniden kur.
+    const isRaw = q === `${artist} ${track.title}`.trim()
+    const t = isRaw ? track.title : cleanTitle(track.title)
+    const a = isRaw ? artist : primaryArtist(artist)
+
+    const result = await searchYtVideoOfficial(accessToken, t, a)
+    if (result.available && result.data) {
+      return { platformId: result.data.video_id, confidence: 'fuzzy' }
+    }
+    // available=false → kota/yetki sorunu. Denemeye DEVAM ETMEK kotayı yakar.
+    if (!result.available) return null
+  }
+  return null
 }
 
 // ─── Post-migration: opsiyonel otomatik senkron kuralı ────────────────────────

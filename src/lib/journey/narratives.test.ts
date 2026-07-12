@@ -49,8 +49,11 @@ describe('assembleJourneyNarrative', () => {
   it('çift seçimde iki modülü BAĞLAÇLA harmanlar (yan yana bırakmaz)', () => {
     const r = assembleJourneyNarrative({ ...base, career: ['chaotic', 'searching'] })
     expect(r.parts.career).toContain('Aynı zamanda')
-    expect(r.parts.career).toContain('hiçbir şey uzun süre aynı kalmadı') // chaotic
-    expect(r.parts.career.toLowerCase()).toContain('arayış') // searching
+    // İki modülün de içeriği metinde olmalı (bağlaç ikisini birleştirir).
+    // İkinci modül küçük harfe çevrilerek eklenir → karşılaştırma da öyle.
+    const low = r.parts.career.toLowerCase()
+    expect(low).toContain(NARRATIVE_MODULES.career.chaotic.toLowerCase().slice(0, 30))
+    expect(low).toContain(NARRATIVE_MODULES.career.searching.toLowerCase().slice(0, 30))
   })
 
   it('harmanlama çift nokta üretmez', () => {
@@ -115,11 +118,40 @@ describe('assembleJourneyNarrative', () => {
     expect(Object.keys(NARRATIVE_MODULES.social)).toHaveLength(6)
   })
 
-  it('hiçbir modül boş/kısa metin değil', () => {
+  it('hiçbir modül boş değil', () => {
     for (const axis of Object.values(NARRATIVE_MODULES)) {
       for (const [key, text] of Object.entries(axis as Record<string, string>)) {
-        expect(text.length, `${key} çok kısa`).toBeGreaterThan(40)
+        expect(text.length, `${key} çok kısa`).toBeGreaterThan(25)
       }
     }
+  })
+
+  /**
+   * Efendim: "bir paragraf yazı fazla uzun, daha anlam odaklı daha kısa ve
+   * etkili olsun" (2026-07-12).
+   *
+   * Eski modüller 144–291 karakterdi (3-5 cümle) → çift seçimde bir eksen 500+
+   * karaktere çıkıyor, dört eksen çarpınca ekranda DUVAR oluyordu.
+   * Yeni hedef: modül başına ≤100 karakter → tam anlatı ~400 (okunabilir).
+   *
+   * Bu test uzunluk disiplinini kilitler: biri "bir cümle daha ekleyeyim" derse
+   * patlar. Anlatının gücü uzunluğunda değil, vuruşunda.
+   */
+  it('modüller KISA kalır (≤100 karakter — paragraf yazmayız)', () => {
+    for (const axis of Object.values(NARRATIVE_MODULES)) {
+      for (const [key, text] of Object.entries(axis as Record<string, string>)) {
+        expect(text.length, `${key} çok uzun: "${text}"`).toBeLessThanOrEqual(100)
+      }
+    }
+  })
+
+  it('çift seçimli tam anlatı bile 600 karakteri aşmaz', () => {
+    const worst = assembleJourneyNarrative({
+      vibe: ['transformation', 'reckoning'],
+      career: ['chaotic', 'burnt_out'],
+      love: ['stormy', 'complicated'],
+      social: ['lone_ranger', 'rebuilding'],
+    })
+    expect(worst.narrative.length).toBeLessThanOrEqual(600)
   })
 })

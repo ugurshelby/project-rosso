@@ -1,34 +1,34 @@
 {
   "vibe": {
-    "transformation": "Bazı yıllar, her şeyin bir gecede değiştiği için hatırlanmaz. Tanıdık olanın yavaş yavaş tanıdık hissettirmemesi için hatırlanırlar. Geriye dönünce değişimin gürültülü anlarda değil, sessiz kaymalarda başladığı anlaşılır. Yıl boyunca aynı adreste yaşadın; ama aynı bakış açısıyla bitirmedin.",
-    "struggle": "Bazı mevsimler dramatik anılar bırakmaz. Yalnızca devam etmenin sessiz ağırlığını bırakır. Yıl boyunca bir şeyler taşıdın; ne olduğunu adlandırmak her zaman mümkün olmadı. Büyük bir kırılma yoktu; ama küçük dirençler birikti ve geriye kalan his ağırdı.",
-    "pause": "Her yıl görünür bir ivmeyle ilerlemez. Bazıları, her şeyi yavaşlattığı için anlamlı olur. Durmak bir gerileme gibi değil, nefes almak gibi hissettirdi. Günler birbirine benzedi; bu tekrar bazen yorucu değil, sakinleştiriciydi. Yıl boyunca acele etmek zorunda hissetmedin.",
-    "discovery": "Bazı yıllar net cevaplardan çok açık uçlu sorular sunar. Bu eksiklik değil, bir tür zenginlik gibi durur. Henüz oturmayan şeylerin varlığı yılı doldurdu. Belirsizlik bir boşluk değil; içeride hareket halinde bir alan gibiydi. Sorular cevap beklemiyordu.",
-    "momentum": "Bazı yıllar hız kazandığın için değil, hızın seni taşımaya başladığı için hatırlanır. İtmek zorunda kalmadığın bir akış vardı; yön çoktan belliydi, geriye yalnızca devam etmek kalmıştı. Yıl boyunca duraklamak aklına gelmedi.",
-    "reckoning": "Bazı yıllar hesap sorar. Ertelediğin sorular masaya kendiliğinden gelir ve cevap vermeden geçmene izin vermez. Yıl boyunca kaçamadığın bir netlik vardı; rahatsız ediciydi ama sahiciydi."
+    "transformation": "Bir şey sessizce yer değiştirdi. Aynı adreste yaşadın ama aynı bakışla bitirmedin.",
+    "struggle": "Taşıdığın bir ağırlık vardı; adını koymadın ama her gün hissettin.",
+    "pause": "Bekleyen bir yıldı. Bir şey olmadı — ve bu da bir şeydi.",
+    "discovery": "Cevaplardan çok soru vardı. Ama sorular seni daraltmadı, açtı.",
+    "momentum": "İtmen gerekmedi. Yön çoktan belliydi; sadece devam ettin.",
+    "reckoning": "Ertelediğin sorular masaya kendiliğinden geldi. Rahatsızdı ama sahiciydi."
   },
   "career": {
-    "focused": "İşlerin ve günlerin bir ritmi vardı. Dağınık değildi; dağılmaya da izin vermiyordu. Netlik bir hedefe değil, günün içindeki düzene bağlıydı.",
-    "chaotic": "Her şey çok hızlı değişti ve hiçbir şey uzun süre aynı kalmadı. İşler, günler, planlar — hepsi aynı anda hareket halindeydi. Sabit bir nokta bulmak zordu.",
-    "static": "Günler birbirine benzedi. Büyük bir kıpırtı yoktu; ne ileri ne geri. Bu durgunluk kimi zaman dinlendirdi, kimi zaman ağırlaştırdı.",
-    "searching": "Ne yaptığından çok, ne yapman gerektiğini düşündün. Cevaplar geç geldi, bazıları hiç gelmedi. Arayış işin kendisinden daha çok yer kapladı.",
-    "new_start": "Bir şey baştan başladı. Eskisinin yerini alan değil, eskisini geçersiz kılan bir şey. Tanıdık olmayan bir zeminde ilk adımları attın.",
-    "burnt_out": "Devam ettin ama depo boştu. Yapılması gerekenler yapıldı; içlerinden hiçbiri seni beslemedi. Yorgunluk bir günün değil, yılın rengiydi."
+    "focused": "Günün bir ritmi vardı; dağılmaya izin vermiyordu.",
+    "chaotic": "Hiçbir şey uzun süre aynı kalmadı. Sabit bir nokta bulmak zordu.",
+    "static": "Günler birbirine benzedi. Ne ileri ne geri.",
+    "searching": "Ne yaptığından çok ne yapman gerektiğini düşündün.",
+    "new_start": "Bir şey baştan başladı — eskisinin yerine değil, yerini geçersiz kılarak.",
+    "burnt_out": "Devam ettin ama depo boştu. Yorgunluk bir günün değil, yılın rengiydi."
   },
   "love": {
-    "stormy": "Duygusal tarafta sular hiç durulmadı. Yakınlık ve mesafe aynı hafta içinde yer değiştirdi.",
-    "peaceful": "Duygusal tarafta bir sakinlik vardı — gerginlik azaldıkça geri kalan her şey kolaylaştı.",
-    "lone_wolf": "Yakınlık mesafeli kaldı. Kendi başına düşünmek, kendi başına kalmak daha doğal geldi.",
-    "complicated": "Basit tarif edilemeyecek bir yerdeydin. Ne tam vardı ne tam yoktu; ikisinin arasında bir yıl geçti.",
-    "new_love": "Yeni bir şey başladı ve her şeyin rengini değiştirdi. Alışkın olmadığın bir hafiflik vardı.",
-    "healing": "Kapanmayan bir şey yavaş yavaş kapandı. Acele etmedin; iyileşme kendi hızında ilerledi."
+    "stormy": "Yakınlık ve mesafe aynı hafta içinde yer değiştirdi.",
+    "peaceful": "Gerginlik azaldıkça geri kalan her şey kolaylaştı.",
+    "lone_wolf": "Yakınlık mesafeli kaldı; kendi başına kalmak daha doğal geldi.",
+    "complicated": "Ne tam vardı ne tam yoktu. İkisinin arasında bir yıl geçti.",
+    "new_love": "Alışkın olmadığın bir hafiflik vardı.",
+    "healing": "Kapanmayan bir şey kapandı. Acele etmedin."
   },
   "social": {
-    "lone_ranger": "Geriye dönünce yalnızlığın bir eksiklikten çok, anlaşılmış bir alana dönüştüğü görülüyor. Az kişi vardı; ama bu azlık yılın dokusunun parçasıydı.",
-    "crowded": "Etrafında hep birileri vardı. Kalabalık yılı hızlandırdı; bazen taşıdı, bazen yordu.",
-    "safe_harbor": "Dönebileceğin bir yer vardı. Ne olursa olsun aynı yerde duran birkaç kişi, yılın zeminini sağlam tuttu.",
-    "selective": "Geriye dönünce kalanların, kaybolanlardan daha ağır bastığı görülüyor. Bir şeyleri seçmek zorunda kaldın; seçimlerin izi yılda kaldı.",
-    "drifting": "Bağlar kopmadı ama gevşedi. Kimse gitmedi; yine de araya sessiz bir mesafe girdi.",
-    "rebuilding": "Dağılmış olanı yeniden kurdun. Aynısı olmadı — ama bu sefer kendi elinle kurulmuştu."
+    "lone_ranger": "Az kişi vardı — ama yalnızlık eksiklik değil, anlaşılmış bir alandı.",
+    "crowded": "Etrafında hep birileri vardı; bazen taşıdılar, bazen yordular.",
+    "safe_harbor": "Dönebileceğin bir yer vardı. Zemin sağlam kaldı.",
+    "selective": "Bir şeyleri seçmek zorunda kaldın; seçimlerin izi yılda kaldı.",
+    "drifting": "Kimse gitmedi ama araya sessiz bir mesafe girdi.",
+    "rebuilding": "Dağılmış olanı yeniden kurdun — bu sefer kendi elinle."
   }
 }

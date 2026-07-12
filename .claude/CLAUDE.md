@@ -55,6 +55,35 @@ son sözü ölçüm söyler.**
 
 ---
 
+## 1.6 Rate-Limit: Platformu ASLA Dürtme
+
+> **Canlı bedel (2026-07-12): Spotify uygulamayı 6,4 SAAT cezalandırdı.**
+> Tek bir yavaş istek bile 429 aldı; görseller ve zenginleştirme de durdu.
+
+**Nasıl oldu:** Toplu uç 403 verdi → tekil uca geçtim → **tekil uç 50 kat fazla
+istek demek** → cron 50 isteği **arka arkaya** attı → ceza.
+403'ü çözerken daha büyük bir sorun yarattım.
+
+**Daha kötüsü:** `catalog_backfill` **cooldown'ı hiç kullanmıyordu.** Altyapı
+0010'dan beri vardı; 429 yiyor, DB'ye yazmıyor, 10 dk sonra yine deniyor —
+**cezayı kendi kendine besliyordu.**
+
+**Dış API'ye döngüyle istek atan HER kod için (istisnasız):**
+
+| Kural | Nerede |
+|---|---|
+| İstekler arası **gecikme ≥250ms** (~4 istek/sn) | döngünün içi |
+| **429'da cooldown'ı DB'ye YAZ** | `worker/app/services/cooldown.py` → `set_cooldown` |
+| Tur başında **`is_blocked` kontrol et** — bloklu isek **token bile alma** | runner'ın ilk satırı |
+| `Retry-After` okunamazsa **1 saat varsay** (sıfır = devre kesici ölür) | — |
+
+**Yeni bir toplu iş yazarken kendime sorarım: _"Bu kaç istek atıyor?"_**
+50 kat artış sessizce gelir — toplu uçtan tekile geçmek gibi masum bir değişiklikle.
+
+⚠ **Spotify Dev Mode:** `/v1/tracks?ids=` (toplu) → **403** · `/v1/tracks/{id}` → 200 ✓
+
+---
+
 ## 2. Efendim'le Konuşma Biçimim (Jarvis Protokolü)
 
 - **Dil:** Tamamen Türkçe, jargonsuz. Mecbur kalırsam terimi parantezle sade açıklarım.

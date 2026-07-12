@@ -34,15 +34,17 @@
 
 ---
 
-<a name="1"></a>
+
+
 ## 1. Rosso Nedir — Tek Cümlede Sistem
 
 Rosso, **müzik dinleme geçmişini alıp anlamlı bir şeye dönüştüren** bir sistem.
 
 Üç şey yapar:
-1. **Toplar** — Spotify, YouTube Music, Apple Music'ten ne dinlediğini çeker.
-2. **Anlar** — bu ham veriden "zevk profili", "yıllık recap", "müzikal yolculuk" çıkarır.
-3. **Bağlar** — benzer zevkli insanları eşleştirir, playlist'leri platformlar arası taşır.
+
+1. **Veri Toplar** — Spotify, YouTube Music, Apple Music'ten ne dinlediğini çeker.
+2. **Analiz Eder** — bu ham veriden "zevk profili", "yıllık recap", "müzikal yolculuk" çıkarır.
+3. **Sunar** — benzer zevkli insanları eşleştirir, müzik verini hikayeye dönüştürür, playlist'leri platformlar arası taşır.
 
 **Analoji:** Rosso bir **değirmen** gibi. Bir yandan ham buğday (dinleme kayıtları)
 giriyor, öbür yandan un (recap, taste, eşleşme) çıkıyor. Bu dokümanın konusu
@@ -50,7 +52,8 @@ değirmenin **içi** — çarklar nasıl dönüyor.
 
 ---
 
-<a name="2"></a>
+
+
 ## 2. Büyük Resim — Üç Ayrı Beyin
 
 Rosso tek bir program değil. **Üç ayrı parça** birbiriyle konuşuyor:
@@ -70,11 +73,13 @@ Rosso tek bir program değil. **Üç ayrı parça** birbiriyle konuşuyor:
 
 **Her birinin işi ayrı:**
 
-| Parça | Ne yapar | Analoji |
-|---|---|---|
-| **Web App** | Kullanıcı butona basınca olan şey. Sayfa gösterir, anlık istek yapar. | **Kasiyer** — müşteriyle yüz yüze, hızlı işler |
-| **Veritabanı** | Her şeyi saklar VE ağır hesapları yapar. | **Kütüphane + muhasebeci** — hem arşiv hem hesap |
-| **Worker** | Kimse bakmazken çalışır: veri çeker, recap üretir. | **Gece bekçisi** — sen uyurken iş yapar |
+
+| Parça          | Ne yapar                                                              | Analoji                                          |
+| -------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| **Web App**    | Kullanıcı butona basınca olan şey. Sayfa gösterir, anlık istek yapar. | **Kasiyer** — müşteriyle yüz yüze, hızlı işler   |
+| **Veritabanı** | Her şeyi saklar VE ağır hesapları yapar.                              | **Kütüphane + muhasebeci** — hem arşiv hem hesap |
+| **Worker**     | Kimse bakmazken çalışır: veri çeker, recap üretir.                    | **Gece bekçisi** — sen uyurken iş yapar          |
+
 
 > **Önemli ilke:** Ağır hesaplamalar (recap, taste, eşleşme) **veritabanının içinde**
 > yapılır, web app'te değil. Neden? Veri zaten orada — hesabı veriye götürmek,
@@ -82,20 +87,23 @@ Rosso tek bir program değil. **Üç ayrı parça** birbiriyle konuşuyor:
 
 ---
 
-<a name="3"></a>
+
+
 ## 3. Teknoloji Yığını — Neyle Yapılmış
 
 Sade tablo:
 
-| Katman | Teknoloji | Ne işe yarar (analoji) |
-|---|---|---|
-| Site iskeleti | **Next.js 16** + React 19 | Sitenin duvarları ve odaları |
-| Görünüm dili | TypeScript (katı mod) | "Yanlış tuğla koyarsan uyarırım" diyen usta |
-| Stil | Tailwind v4 + CSS Modülleri | Boya ve döşeme |
-| Veritabanı | **Supabase** (Postgres) | Arşiv + kasa + hesap makinesi |
-| Arka plan işçisi | **Python** | Gece bekçisi |
-| Barınma (site) | **Vercel** | Sitenin kirada olduğu bina |
-| Barınma (worker) | **Railway** | İşçilerin çalıştığı atölye |
+
+| Katman           | Teknoloji                   | Ne işe yarar (analoji)                      |
+| ---------------- | --------------------------- | ------------------------------------------- |
+| Site iskeleti    | **Next.js 16** + React 19   | Sitenin duvarları ve odaları                |
+| Görünüm dili     | TypeScript (katı mod)       | "Yanlış tuğla koyarsan uyarırım" diyen usta |
+| Stil             | Tailwind v4 + CSS Modülleri | Boya ve döşeme                              |
+| Veritabanı       | **Supabase** (Postgres)     | Arşiv + kasa + hesap makinesi               |
+| Arka plan işçisi | **Python**                  | Gece bekçisi                                |
+| Barınma (site)   | **Vercel**                  | Sitenin kirada olduğu bina                  |
+| Barınma (worker) | **Railway**                 | İşçilerin çalıştığı atölye                  |
+
 
 **Geliştirme portu:** Site yerelde `3847` portunda çalışır.
 
@@ -104,13 +112,15 @@ asla koda yazılmaz, asla ekrana basılmaz.
 
 ---
 
-<a name="4"></a>
+
+
 ## 4. Veri Nereden Geliyor — Üç Kapı
 
 Rosso'ya müzik verisi **üç ayrı yoldan** girer. Bu ayrımı anlamak önemli, çünkü
 her kapının kendi kısıtı var.
 
 ### Kapı 1 — Canlı Bağlantı (API)
+
 Kullanıcı Spotify/YT Music hesabını bağlar. Worker düzenli aralıklarla
 "en son ne dinledi?" diye sorar.
 
@@ -119,6 +129,7 @@ Kullanıcı Spotify/YT Music hesabını bağlar. Worker düzenli aralıklarla
 - **Spotify:** son 50 şarkı · **YT Music:** beğenilenler + geçmiş.
 
 ### Kapı 2 — Toplu Dosya Yükleme (Export/ZIP)
+
 Kullanıcı Spotify'dan "tüm verimi indir" der, gelen ZIP'i Rosso'ya yükler.
 
 - **Analoji:** Bütün eski gazete arşivini tek seferde kütüphaneye bağışlamak.
@@ -126,12 +137,13 @@ Kullanıcı Spotify'dan "tüm verimi indir" der, gelen ZIP'i Rosso'ya yükler.
 - İşleyen: `export_runner.py` (worker).
 
 ### Kapı 3 — Zenginleştirme (Enrichment)
+
 Ham dinleme kaydında sadece "şarkı adı + sanatçı" var. Tür (genre), süre, albüm
 gibi bilgiler **eksik**. Worker bunları dış kaynaklardan (Spotify, Deezer,
 MusicBrainz, Last.fm) tamamlar.
 
 - **Analoji:** Kütüphaneye gelen kitabın kapağında sadece adı var; görevli gidip
-  yazarını, türünü, sayfa sayısını araştırıp künyeyi tamamlıyor.
+yazarını, türünü, sayfa sayısını araştırıp künyeyi tamamlıyor.
 - **En kırılgan kapı:** Dış kaynaklara çok istek atınca ceza yenir (bkz. bölüm 10).
 
 > **NOT — Görseller neden yok?** Şarkı/sanatçı görselleri hiçbir kapıdan **kalıcı
@@ -141,35 +153,40 @@ MusicBrainz, Last.fm) tamamlar.
 
 ---
 
-<a name="5"></a>
+
+
 ## 5. Veritabanı — Bilginin Yaşadığı Yer
 
 **51 tablo** var. Hepsini ezberlemeye gerek yok; **gruplar** halinde düşün.
 
 ### Grup A — Ham Müzik Verisi (en kalabalık)
 
-| Tablo | Ne tutar | Kaç satır (bugün) |
-|---|---|---|
-| `play_events` | Her tekil dinleme olayı ("şu an şu şarkıyı çaldın") | **124.483** |
-| `tracks` | Şarkı künyeleri (ad, sanatçı, tür, süre, ISRC…) | 13.295 |
-| `playlist_tracks` | Hangi şarkı hangi playlist'te | 5.246 |
-| `artists` | Sanatçı künyeleri (ad, tür) | 3.234 |
-| `podcast_events` | Podcast dinlemeleri (müzikten ayrı) | 719 |
-| `liked_songs_events` | Beğenilen şarkılar | 143 |
+
+| Tablo                | Ne tutar                                            | Kaç satır (bugün) |
+| -------------------- | --------------------------------------------------- | ----------------- |
+| `play_events`        | Her tekil dinleme olayı ("şu an şu şarkıyı çaldın") | **124.483**       |
+| `tracks`             | Şarkı künyeleri (ad, sanatçı, tür, süre, ISRC…)     | 13.295            |
+| `playlist_tracks`    | Hangi şarkı hangi playlist'te                       | 5.246             |
+| `artists`            | Sanatçı künyeleri (ad, tür)                         | 3.234             |
+| `podcast_events`     | Podcast dinlemeleri (müzikten ayrı)                 | 719               |
+| `liked_songs_events` | Beğenilen şarkılar                                  | 143               |
+
 
 **Analoji:** `play_events` sistemin **kalbi**. Her dinleme buraya bir satır düşer.
 Diğer her şey (recap, taste, journey) sonuçta bu tablodan hesaplanır.
 
 ### Grup B — Hesaplanmış Sonuçlar (ham veriden türetilen)
 
-| Tablo | Ne tutar |
-|---|---|
-| `user_taste_profile` | Kullanıcının zevk parmak izi (6 eksen) |
-| `user_track_weights` | Her şarkının kullanıcı için "ağırlığı" (ne kadar önemli) |
-| `user_genre_vectors` | Tür tercihlerinin matematiksel özeti |
-| `user_top_strips` | "Şu An" ve "Değişmeyenler" şeritleri |
-| `recaps` | Üretilmiş aylık/yıllık özetler (120 adet) |
-| `journey_year_milestones` | Journey anketi cevapları |
+
+| Tablo                     | Ne tutar                                                 |
+| ------------------------- | -------------------------------------------------------- |
+| `user_taste_profile`      | Kullanıcının zevk parmak izi (6 eksen)                   |
+| `user_track_weights`      | Her şarkının kullanıcı için "ağırlığı" (ne kadar önemli) |
+| `user_genre_vectors`      | Tür tercihlerinin matematiksel özeti                     |
+| `user_top_strips`         | "Şu An" ve "Değişmeyenler" şeritleri                     |
+| `recaps`                  | Üretilmiş aylık/yıllık özetler (120 adet)                |
+| `journey_year_milestones` | Journey anketi cevapları                                 |
+
 
 **Analoji:** Bunlar **pişmiş yemek**. Ham malzeme Grup A'da; Grup B, worker'ın
 gece pişirip tabağa koyduğu hazır sonuçlar. Kullanıcı siteyi açınca yemek zaten
@@ -177,12 +194,14 @@ hazır — o an pişirilmez (yoksa sayfa yavaş açılırdı).
 
 ### Grup C — Kullanıcı ve Bağlantılar
 
-| Tablo | Ne tutar |
-|---|---|
-| `social_profiles` | Sosyal profil (kullanıcı adı, bio, yaş, konum…) |
-| `platform_connections` | Spotify/YT/Apple token'ları (şifreli) |
-| `user_plans` | Kimin free, kimin pro (YENİ — bugün eklendi) |
-| `user_consents` | Kullanıcının onayları (KVKK) |
+
+| Tablo                  | Ne tutar                                                   |
+| ---------------------- | ---------------------------------------------------------- |
+| `social_profiles`      | Sosyal profil (kullanıcı adı, bio, yaş, konum…)            |
+| `platform_connections` | Spotify/YT/Apple token'ları (şifreli)                      |
+| `user_plans`           | Kimin free, kimin pro planda olduğu (YENİ — bugün eklendi) |
+| `user_consents`        | Kullanıcının onayları (KVKK)                               |
+
 
 > **Güvenlik notu:** `platform_connections`'taki token'lar **şifreli** durur
 > (AES-256). Ham hâlde asla saklanmaz. Konum (`lat/lon`), doğum tarihi gibi
@@ -190,29 +209,34 @@ hazır — o an pişirilmez (yoksa sayfa yavaş açılırdı).
 
 ### Grup D — Sosyal ve Eşleşme
 
-| Tablo | Ne tutar |
-|---|---|
-| `match_requests` / `match_passes` / `match_daily_slots` | Eşleşme motoru |
-| `follows` / `blocks` | Takip ve engelleme |
-| `conversations` / `messages` | Mesajlaşma |
-| `comments` | Profil yorumları |
+
+| Tablo                                                   | Ne tutar           |
+| ------------------------------------------------------- | ------------------ |
+| `match_requests` / `match_passes` / `match_daily_slots` | Eşleşme motoru     |
+| `follows` / `blocks`                                    | Takip ve engelleme |
+| `conversations` / `messages`                            | Mesajlaşma         |
+| `comments`                                              | Profil yorumları   |
+
 
 ### Grup E — Sistem ve İş Takibi
 
-| Tablo | Ne tutar |
-|---|---|
-| `pipeline_runs` | Her cron çalışması burada loglanır (7.085 kayıt) |
-| `api_cooldowns` | **Devre kesici** — bir platform ceza verirse buraya yazılır |
-| `yt_search_quota` | YouTube günlük arama sayacı |
-| `system_logs` | Genel sistem kayıtları |
-| `migration_queue` | Taşıma kuyruğu (YENİ — bugün eklendi) |
+
+| Tablo             | Ne tutar                                                    |
+| ----------------- | ----------------------------------------------------------- |
+| `pipeline_runs`   | Her cron çalışması burada loglanır (7.085 kayıt)            |
+| `api_cooldowns`   | **Devre kesici** — bir platform ceza verirse buraya yazılır |
+| `yt_search_quota` | YouTube günlük arama sayacı                                 |
+| `system_logs`     | Genel sistem kayıtları                                      |
+| `migration_queue` | Taşıma kuyruğu (YENİ — bugün eklendi)                       |
+
 
 **Analoji:** Grup E, sistemin **kara kutusu**. Bir şey ters giderse önce buraya
 bakılır. `pipeline_runs`'a her cron "ben çalıştım, sonuç şu" diye yazar.
 
 ---
 
-<a name="6"></a>
+
+
 ## 6. Worker — Arka Plandaki İşçiler (Cron'lar)
 
 Worker, **13 ayrı zamanlanmış işten** oluşur. Her biri Railway'de ayrı bir servis,
@@ -223,20 +247,22 @@ gibi — "her gün saat 4'te şunu yap."
 
 ### İşçilerin listesi ve görevleri
 
-| Cron | Ne yapar (analoji) | Ne sıklıkta |
-|---|---|---|
-| `spotify_recently_played` | Spotify'dan son dinlenenleri çeker | Sık (saatlik) |
-| `ytmusic_history` | YT Music dinleme geçmişini çeker | Günlük |
-| `ytmusic_liked` | YT Music beğenilenleri çeker (artık sadece müzik) | Günlük |
-| `enrichment` | Şarkı türlerini/künyelerini tamamlar | Sık |
-| `catalog_backfill` | ISRC/albüm/süre doldurur | ⏸ **AYLIK (durdu)** |
-| `taste_refresh` | Zevk profilini yeniden hesaplar | Günlük 04:00 |
-| `recap_refresh` | Aylık/yıllık recap üretir | Periyodik |
-| `nightly_sync` | Gece toplu senkron | Gecelik |
-| `playlist_refresh` | Playlist'leri tazeler + otomatik senkron kuralları | Periyodik |
-| `auto_playlist` | Aylık "top" playlist'i otomatik üretir | Aylık |
-| `export` | Yüklenen ZIP'leri işler | Kuyruk oldukça |
-| `migration_queue` | Taşıma kuyruğunu işler (YENİ) | Periyodik |
+
+| Cron                      | Ne yapar (analoji)                                            | Ne sıklıkta                                                     |
+| ------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
+| `spotify_recently_played` | Spotify'dan son dinlenenleri çeker                            | Sık (saatlik)                                                   |
+| `ytmusic_history`         | YT Music dinleme geçmişini çeker                              | Günlük                                                          |
+| `ytmusic_liked`           | YT Music beğenilenleri çeker (artık sadece müzik video değil) | Günlük                                                          |
+| `enrichment`              | Şarkı türlerini/künyelerini tamamlar                          | Sık                                                             |
+| `catalog_backfill`        | ISRC/albüm/süre doldurur                                      | ⏸ **AYLIK (geçici olarak sistem yeniden kurulana kadar durdu)** |
+| `taste_refresh`           | Taste profilini yeniden hesaplar                              | Günlük 04:00                                                    |
+| `recap_refresh`           | Aylık/yıllık recap üretir                                     | Periyodik                                                       |
+| `nightly_sync`            | Gece toplu senkron                                            | Gecelik                                                         |
+| `playlist_refresh`        | Playlist'leri tazeler + otomatik senkron kuralları            | Periyodik                                                       |
+| `auto_playlist`           | Aylık "top" playlist'i otomatik üretir                        | Aylık                                                           |
+| `export`                  | Yüklenen ZIP'leri işler                                       | Kuyruk oldukça                                                  |
+| `migration_queue`         | Taşıma kuyruğunu işler (YENİ)                                 | Periyodik                                                       |
+
 
 **Analoji:** Bir otelin gece ekibi gibi. Biri çamaşır yıkar (enrichment), biri
 hesapları kapatır (taste_refresh), biri sabah kahvaltısını hazırlar (recap). Sen
@@ -245,8 +271,9 @@ hesapları kapatır (taste_refresh), biri sabah kahvaltısını hazırlar (recap
 ### Bir işçinin anatomisi (hepsi aynı desende)
 
 Her cron iki parçadan oluşur:
-1. **`cron/xxx.py`** — sadece **zamanlayıcı**. "Uyandım, işi başlat, sonucu logla."
-2. **`pipeline/xxx_runner.py`** — asıl **iş mantığı**.
+
+1. `**cron/xxx.py`** — sadece **zamanlayıcı**. "Uyandım, işi başlat, sonucu logla."
+2. `**pipeline/xxx_runner.py`** — asıl **iş mantığı**.
 
 **Neden ayrı?** Zamanlayıcıyı iş mantığından ayırmak, iş mantığını test etmeyi
 kolaylaştırır. (Alarm ile yapılan işi ayırmak gibi.)
@@ -258,17 +285,18 @@ kolaylaştırır. (Alarm ile yapılan işi ayırmak gibi.)
 
 ### En önemli iki işçi — detay
 
-**`spotify_recently_played`** (kalp atışı):
+`**spotify_recently_played`** (kalp atışı):
 Spotify sadece **son 50 şarkıyı** veriyor. Bu yüzden sık çekmek zorundayız —
 kullanıcı 50'den fazla dinlerse aradakiler kaybolur. Bu cron o boşluğu önler.
 
-**`taste_refresh`** (zevk hesaplayıcı):
+`**taste_refresh`** (zevk hesaplayıcı):
 Her gece kullanıcının tüm dinleme geçmişini tarayıp zevk profilini yeniden çıkarır.
 Ağır bir iş — bu yüzden gece yapılır, kullanıcı beklemez.
 
 ---
 
-<a name="7"></a>
+
+
 ## 7. Beyin Katmanı — RPC'ler (Hesaplamalar Nerede Yapılır)
 
 Bu bölüm sistemin en **kafa karıştırıcı ama en önemli** kısmı. Yavaş gidelim.
@@ -280,6 +308,7 @@ sonuç geri döner.
 **Neden veritabanının içinde?**
 
 **Analoji:** 100.000 kayıtlık bir defterden ortalama almak istiyorsun. İki yol var:
+
 - **Kötü yol:** Bütün defteri fotokopi çekip (ağdan çekip) eve götür, evde hesapla.
 - **İyi yol:** Hesap makinesini defterin yanına götür, orada hesapla, sadece sonucu al.
 
@@ -289,14 +318,17 @@ RPC ikinci yol. Veri zaten veritabanında; hesabı oraya götürüyoruz. `play_e
 ### RPC'ler ne yapar — gruplar halinde
 
 **Taste (zevk) hesaplayıcıları:**
-| RPC | Ne hesaplar |
-|---|---|
-| `compute_user_track_weights` | Her şarkının kullanıcı için ağırlığı |
-| `compute_user_genre_vector` | Tür tercihi vektörü |
-| `compute_user_identity` | 6 eksenli kimlik (davranış, ritüel, estetik…) |
-| `compute_user_behavioral_signals` | Kararlılık, shuffle, gün ritmi… |
-| `compute_user_mainstream` | Ne kadar "popüler/niş" dinliyor |
-| `refresh_user_taste` | Yukarıdakilerin hepsini sırayla çağırır |
+
+
+| RPC                               | Ne hesaplar                                   |
+| --------------------------------- | --------------------------------------------- |
+| `compute_user_track_weights`      | Her şarkının kullanıcı için ağırlığı          |
+| `compute_user_genre_vector`       | Tür tercihi vektörü                           |
+| `compute_user_identity`           | 6 eksenli kimlik (davranış, ritüel, estetik…) |
+| `compute_user_behavioral_signals` | Kararlılık, shuffle, gün ritmi…               |
+| `compute_user_mainstream`         | Ne kadar "popüler/niş" dinliyor               |
+| `refresh_user_taste`              | Yukarıdakilerin hepsini sırayla çağırır       |
+
 
 **Analoji:** Bir terzinin ölçü alması gibi. Her RPC farklı bir ölçü alıyor
 (boy, bel, kol); `refresh_user_taste` hepsini birden alıp elbiseyi (taste profili) dikiyor.
@@ -323,7 +355,8 @@ adayları), `build_match_batch` (aday havuzu hazırla).
 
 ---
 
-<a name="8"></a>
+
+
 ## 8. Modül Modül — Her Özellik Nasıl Çalışır
 
 Şimdi her büyük özelliği **uçtan uca** izleyelim: veri nereden gelir, nasıl işlenir,
@@ -334,6 +367,7 @@ nasıl gösterilir.
 **Amaç:** "Sen nasıl bir dinleyicisin?" sorusunu cevaplamak.
 
 **Akış:**
+
 ```
 play_events (ham dinleme)
     │
@@ -348,6 +382,7 @@ Web app hazır sonucu okur, gösterir
 ```
 
 **Önemli tasarım:** Taste **iki şerit** halinde tutulur:
+
 - **"Şu An"** — son dönemde ne dinliyorsun (zamanla değişir, decay uygulanır)
 - **"Değişmeyenler"** — yıllardır sabit olan çekirdek zevkin (evergreen)
 
@@ -370,10 +405,11 @@ yılı için gerçekten yaşanmıştı — boş recap üretiliyordu, düzeltildi
 **Amaç:** Yıllar içinde müzik zevkinin nasıl değiştiğini bir hikaye olarak anlatmak.
 
 **İki katman:**
+
 1. **Veri katmanı** — `get_journey_years` her yılın istatistiğini çıkarır (tür,
-   keşif oranı, dominant tür, kırılma noktası).
+  keşif oranı, dominant tür, kırılma noktası).
 2. **Anket katmanı** — kullanıcı her yıl için "o yıl kariyer/aşk/sosyal hayatın
-   nasıldı?" sorularını cevaplar (`journey_year_milestones`).
+  nasıldı?" sorularını cevaplar (`journey_year_milestones`).
 
 **İkisi birleşince** anlatı motoru bir paragraf üretir: *"Bekleyen bir yıldı…"*
 
@@ -391,6 +427,7 @@ gerekir (`get_journey_lock_status`). Efendim'in dediği gibi: "gizem ve emek kat
 **Eski sorun:** 50 şarkıdan uzun playlist **reddediliyordu.**
 
 **Yeni akış:**
+
 ```
 Kullanıcı "Taşı" der
     │
@@ -414,10 +451,15 @@ Bu, taşıma hızını 3 katına çıkarır (66→200 şarkı/gün).
 **Amaç:** Benzer zevkli insanları bulmak, mesajlaşmak.
 
 **Eşleşme puanı** iki şeyden gelir:
+
 1. **"Şu An" örtüşmesi** — şu anki zevkleriniz ne kadar benziyor
 2. **"Değişmeyenler" örtüşmesi** — çekirdek zevkleriniz ne kadar benziyor
 3. **Bonus: nadir ortak** — ikiniz de dinlediği ama çoğu kişinin dinlemediği şarkılar
-   (bunlar "özel bağ" sinyali)
+  (bunlar "özel bağ" sinyali)
+
+NOT: Şuan örtüşmesi ile Değişmeyenler örtüşmesi ve nadir ortak örtüşmesi aslında farklı birer eşleşme tipi veriyor bize: Hepsinin puanını toplayıp üç kulvarda ortalaması en yüksek olanlar yerine her bir tipte kendi içinde bir sıralama olmalı ve kendi türü ile eşleşme kimliği gösterilmeli. Örneğin: benim şuan örtüşmemin ilk 3 sıralaması diyelim ki sırayla 5x 4x 3x olsun, değişmeyenler örtüşmemin olduğu kişiler ile bu skorum sırayla 4x 2x 1x olsun ve nadir ortak örtüşmemin olduğu sırayla 6x 2x 1x olsun. Bu durumda sistem bana göstereceği 5 eşleşme için kimleri seçer bakalım: en yüksek eşleşme skorlarına bakar: 6x 5x 4x 4x 3x geldi, dolayısıyla üç eşleşme türü heterojen kalır ve sırayla 6x nadir ortak tipi eşleşme birinci sırada olur, 5x şuan örtüşmesi ikinci sırada olur gibi gibi. Yani üç tipin ortalamaısnı almaz, kendi içlerinde sıralar en yüksek skorluları gösterir, bazen 5 eşleşmenin hepsi de ortk nadirden çıkabilir bazen şuandan çıkabilir sorun değil. Bu bize ek bir zenginlik verir ve üç tip arasından hangisinin ağırlığı ne kadar olsun ortalama alınırken gibi sorunlar olmaz. Daha karakteristik olur. Ve tabi ilgi alanları buz kırıcılar okul yaş şehir gibi metrikler de var buna alttaki notta değineceğim.
+
+NOT: Bence son eklenen ilgi alanları, buz kırıcılar, okul yaş şehir gibi metrikleri de dahil etmeliyiz social media modülüne, örneğin kullanıcı belli bir yaş aralığında insanları seçer onun dışındakiler görünmez, tek bir şehirdeki insanları ister, benzer ilgi alanlarına shaip insanlar ister (hepsi tek tek seçilebilir olmalı, kullanıcı kendi ilgi alanlarına yakın birini de seçebilir, ya da daha ileri gidip tamamen özel birşey yaparız ve kullanıcı karşı tarafta olmasını istediği ilgi alanlarını kendinde olmasa da filtreleyebilir, örneğin ben bir erkek olarak makyaj ilgi alanım değil ama istediğim kadının ilgi alanı olması hoi olur, ben fotoğraf çekmiyorum ama karşı taraf çekse iyi olur) yani anlayacağın müzik zevki ve diğer metrikler eşleşme skoru sunar ve bir sıralama yapar en iyi uyum için, ama bu sosyal metrikler ilgi alanları yaş şehir gibi kullanıcının kendi filtreleme yapabileceği alan da bize sadece belli bir havuzda eşleşme yap der. Eşleşmeler filtrelenebilir olur, kullanıcı isterse değiştirir istediği gibi, öneri kısmında da daha esnek bir algoritma vardı, senin müzik zevkine en yakın kişi değil, sana zıt olabilecek ama zıt kutuplar birbirini çeker, bir de buna bak mantığında öneriler sunar, takip ettiğin kullanıcılar ve onların takip ettikleri gibi sana daha yakın sosyal çevreyi kapsar, asıl amacı sana en yakın olabilecek insanlardır sosyal olarak. Tabi kullanıcının takip ve takipçileri ne kadar iyi olursa o kadar iyi çalışır ama sadece bunun üstünden gidemeyiz çünkü kimse ile takipleşmeyen bir kullanıcı birşey göremez, o yüzden ağırlık takip takipçi olmak üzere ek bir fallback mekanizması gibi müzik zevkine zıt kutuplarda insnlr gösterilir. Yine filtreleme burda da çalışır: cinsiyet yaş şehir gibi kullanıcının yapacağı filtrelemeler burda da geçerlidir ama bence burda ilgi alanı filtrelemesine gerek yok. 
 
 **Analoji:** İki kişinin kütüphanesini yan yana koymak. Kaç ortak kitap var? Ama
 asıl önemlisi: kaç tane **nadir** ortak kitap var — herkeste olan bestseller değil,
@@ -438,12 +480,14 @@ olmadı sözlüğe bakmak gibi. Biri bulana kadar sırayla.
 
 ---
 
-<a name="9"></a>
-## 9. Güvenlik — Kim Neyi Görebilir
+
+
+## 9. Güvenlik — Kim Neyi Görebilir 
 
 Rosso'da güvenlik **iki katmanlı**:
 
 ### Katman 1 — RLS (Satır Düzeyi Güvenlik)
+
 Her tablonun kendi bekçisi var. "Bu satırı kim görebilir?" kuralı **veritabanında**
 tanımlı, koda bırakılmamış.
 
@@ -454,6 +498,7 @@ açabilirsin — komşununkine giremezsin, yönetici bile senin anahtarınla gir
 erişemezsin, çünkü RLS kuralı `auth.uid() = user_id` diyor.
 
 ### Katman 2 — SECURITY DEFINER Fonksiyonları + Guard
+
 Bazı hesaplar başkasının verisine bakmayı gerektirir (ör. eşleşme puanı iki kişiyi
 karşılaştırır). Bunlar özel yetkiyle çalışır ama **içlerinde guard** vardır:
 "çağıran kişi bu iki taraftan biri mi?"
@@ -463,31 +508,37 @@ karşılaştırır). Bunlar özel yetkiyle çalışır ama **içlerinde guard** 
 > Kapatıldı. Ders: "güvenlik denetiminin WARN dediği şeyi önemsiz sanma."
 
 ### Hassas veri kuralı
+
 Şunlar istemciye **asla** gitmez: ham konum (`lat/lon`), doğum tarihi, cinsiyet
 tercihi, şifresi çözülmüş token'lar. Bunlara ihtiyaç duyan hesaplar veritabanının
 içinde yapılır, sadece **sonuç** (ör. "12 km uzakta") dışarı çıkar.
 
+NOT: Fable 5 modeli ile güvenlik katmanımızdaki acı derslere kırılgan noktalara bakarız düzeltiriz. Daha sonra yaparız bunu artık backend tarafı tamamlanmaya ve yeni dış servisler vs kalmadığında, örneğin daha smtp mail entegre etmemiz lazım kullanıcı bilgileri kvkk gibi şeyler de var.
+
 ---
 
-<a name="10"></a>
+
+
 ## 10. Kota ve Rate-Limit — En Kırılgan Nokta
 
 Bu bölüm **en çok dikkat gerektiren** yer. Efendim, bu hafta buradan yandık.
 
 ### Sorun ne?
+
 Platformlar (Spotify, YouTube) günde sınırlı sayıda istek kabul eder. Aşarsan
 **ceza** verirler — bir süre hiç cevap vermezler.
 
 ### İki tür sınır var
 
 **1. Günlük sayı sınırı (kota):**
+
 - **YouTube:** günde 10.000 "birim". Ama fiyatlar farklı:
   - Arama = 100 birim 🔴 (en pahalı)
   - Playlist'e ekleme = 50 birim
   - Okuma = 1 birim (bedava sayılır)
   - **Sonuç:** günde ~66 şarkı taşınabilir (arama+ekleme = 150 birim/şarkı)
 - **Önemli:** Bu kota **tüm uygulamaya** ait, kullanıcı başına değil. Sen 65 şarkı
-  taşırsan Ferzan Bey o gün taşıyamayabilir.
+taşırsan Ferzan Bey o gün taşıyamayabilir.
 
 **2. Hız sınırı (rate-limit):**
 İstekleri **çok hızlı** atarsan, sayı sınırına takılmasan bile ceza yersin.
@@ -500,6 +551,7 @@ Platformlar (Spotify, YouTube) günde sınırlı sayıda istek kabul eder. Aşar
 > **devre kesiciye yaz** (`api_cooldowns` tablosu) ki tekrar denemeyesin.
 
 ### Devre kesici nasıl çalışır?
+
 `api_cooldowns` tablosu bir **sigorta** gibi. Bir platform ceza verirse, "bu
 platforma X saat dokunma" diye yazılır. Cron'lar iş yapmadan önce buraya bakar —
 sigorta atmışsa hiç denemez.
@@ -508,8 +560,10 @@ sigorta atmışsa hiç denemez.
 hat ölü kalır — ama evin geri kalanı çalışmaya devam eder.
 
 ### Plan limitleri (YENİ)
+
 Kullanıcıya kota "YouTube'un sınırı" olarak değil, **"Rosso'nun plan limiti"**
 olarak gösterilir:
+
 - **Pro:** günde 65 şarkı
 - **Free:** günde 30 şarkı
 - Uğur + Ferzan → kalıcı Pro
@@ -517,9 +571,12 @@ olarak gösterilir:
 Arkada **iki tavan** birden kontrol edilir: kullanıcının plan hakkı VE uygulamanın
 toplam kotası. Hangisi küçükse o geçerli.
 
+NOT: Fable 5 ile sistemi anlamak için testler yaparız kırılgan noktaları buluruz reverse engineering yaparız olası senaryıları deneriz ve bulgulardan yola çıkarak sistemi güçlendiririz. 
+
 ---
 
-<a name="11"></a>
+
+
 ## 11. Admin Paneli — Kontrol Kulesi
 
 Admin paneli (`/admin`), sistemin **kontrol kulesi**. Sadece yetkili (sen)
@@ -527,16 +584,19 @@ girebilir — `requireAdmin` bekçisi kapıda durur.
 
 ### Admin sayfaları ve ne yaparlar
 
-| Sayfa | Ne gösterir/yapar (analoji) |
-|---|---|
-| `/admin` | Genel durum panosu — sistemin nabzı |
-| `/admin/jobs` | Cron çalışmaları — hangi işçi ne zaman çalıştı, başardı mı? |
-| `/admin/system` | Sistem sağlığı — devre kesiciler, kotalar, hatalar |
-| `/admin/users` | Kullanıcı listesi ve yönetimi |
-| `/admin/users/[id]` | Tek kullanıcının detayı (taste, social, bağlantılar) |
-| `/admin/platform-sync` | Platform senkron durumu |
+
+| Sayfa                  | Ne gösterir/yapar (analoji)                                 |
+| ---------------------- | ----------------------------------------------------------- |
+| `/admin`               | Genel durum panosu — sistemin nabzı                         |
+| `/admin/jobs`          | Cron çalışmaları — hangi işçi ne zaman çalıştı, başardı mı? |
+| `/admin/system`        | Sistem sağlığı — devre kesiciler, kotalar, hatalar          |
+| `/admin/users`         | Kullanıcı listesi ve yönetimi                               |
+| `/admin/users/[id]`    | Tek kullanıcının detayı (taste, social, bağlantılar)        |
+| `/admin/platform-sync` | Platform senkron durumu                                     |
+
 
 ### Admin'in müdahale edebildiği şeyler
+
 - `/api/admin/jobs/[id]/retry` — patlamış bir cron'u elle yeniden çalıştır
 - `/api/admin/cooldowns/[provider]` — devre kesiciyi elle sıfırla/ayarla
 - `/api/admin/spotify-allowlist/[id]` — Spotify erişim onayı (5 kullanıcı limiti için)
@@ -548,27 +608,36 @@ girebilir — `requireAdmin` bekçisi kapıda durur.
 > "iyimser tahmin"e değil. Örneğin Spotify kapasitesi, worker'ın gerçekten
 > onayladığı sayıdan gelir — panel yalan söyleyemez.
 
+NOT: Admin paneli herşeyi görebilmeli, herşeye hakim olabilmeli ve yönetebilmek için de uii ux tarafında iyi tasarımda olmalı, sade anlaşılır şatafatlı değil odaklı düzenli hiyerarşik. Özellikle kullanıcı sayısı arttığında herşeyle baş edebilmemiz için iyi bir planlama ile yeniden gözden geçirilmeli, rosso patlasa hata verse dahi admin paneli her zaman çalışır olmalı, hataları görebilmeliyiz vs vs. 
+
 ---
 
-<a name="12"></a>
+
+
 ## 12. Bilinen Zayıf Noktalar ve Teknik Borç
 
 Dürüst olmak, dokümanın en değerli kısmıdır. Şu an bilinen eksikler:
 
 ### 🔴 Aktif sorunlar
+
 1. **Spotify cezası** — 6,4 saatlik rate-limit cezası (2026-07-12). Ceza bitince
-   görseller ve enrichment döner. Katalog cron'u AYLIK'a çekilerek durduruldu.
+  görseller ve enrichment döner. Katalog cron'u AYLIK'a çekilerek durduruldu.
 2. **ISRC doluluk %2,5** — katalog dolgusu çalışmadı. **Fable 5** ile yeniden
-   yapılandırılacak (ceza yemeyen, kendi kendine işleyen tasarım).
+  yapılandırılacak (ceza yemeyen, kendi kendine işleyen tasarım).
 3. **Görseller** — kalıcı saklanmıyor, canlı çekiliyor; ceza sırasında kayboluyor.
 
 ### 🟡 Ertelenmiş / bekleyen
-4. **Görsel sistemi** — kalıcı görsel altyapısı hiç kurulmadı (`tracks`/`artists`
-   tablolarında görsel sütunu yok).
-5. **Taşıma kuyruğu UI** — backend hazır, arayüz yazılacak.
-6. **Kuyruk için Railway servisi** — kurulacak (onay bekliyor).
+
+1. **Görsel sistemi** — kalıcı görsel altyapısı hiç kurulmadı (`tracks`/`artists`
+  tablolarında görsel sütunu yok). 
+
+NOT: Görsellerin ceza yendiğinde görülememesi can sıkıcı oldu, kalıcı görsel altyapısını kurarır kurmasına ama on binlerce track artist albume vs için depolama maliyetleri ve optimizasyon hız performans nasıl olur tartışalım, direkt çekmek ile aradaki farklara bakalım. 
+
+1. **Taşıma kuyruğu UI** — backend hazır, arayüz yazılacak. NOT: Bu nedir jarvis bilmiyorum beni aydınlat
+2. **Kuyruk için Railway servisi** — kurulacak (onay bekliyor). Bunu da yaparız sorun yok. 
 
 ### 🟢 Sağlam çalışan
+
 - YT Music token'ı (yayına alındı, artık ölmüyor)
 - Beğenilenler (artık sadece müzik)
 - Taste / Recap / Journey hesaplamaları
@@ -583,6 +652,7 @@ Efendim, bu doküman bir **fotoğraf** — 2026-07-12 tarihli. Sistem geliştik�
 eskiyecek. Ama arka planın **iskeletini** verir.
 
 **Not eklerken:** Bir bölümün yanına düşüncenizi yazın. Örneğin:
+
 > `> NOT (Efendim): Bu eşleşme puanına yaş faktörü de eklenmeli.`
 
 Ben bu notları tek tek okuyup her birinden iş çıkarırım. Sizin dediğiniz gibi:

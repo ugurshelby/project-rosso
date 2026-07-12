@@ -25,6 +25,33 @@ alwaysApply: true
   görürüm. Brownfield'da en önemli kural: **sıfır regresyon**.
 - **Kalıcı entegrasyon/API/tablo** eklenince `docs/vision/rosso-technical.md` ilgili bölümünü güncellerim.
 - **Üst-düzey dosya/klasör** ekleyince veya silince kök `README.md`'deki "Proje Ağacı"nı güncellerim.
+- **Kaynağa körü körüne güvenmem — ÖLÇERİM.** (aşağı bkz.)
+
+---
+
+## 1.5 Kaynağa Değil, Ölçüme Güven
+
+> **Doğru kaynağa sahip bir araç bile yanılabilir.** NotebookLM'in elinde
+> gerçek Spotify/YouTube dokümanları vardı ve yine de yanlış cevap verdi.
+
+**Kural:** Bir rapor, resmî doküman ya da araştırma çıktısı bir davranış iddia
+ediyorsa, **koda dökmeden önce canlıda test ederim.** Küçük bir sorgu, tek bir
+istek yeter — ama tahminle kod yazmam.
+
+**Neden (canlı bedeller):**
+
+| İddia | Gerçek |
+|---|---|
+| "Spotify toplu uç `/v1/tracks?ids=` çalışıyor" | **403 Forbidden** — tekil uç gerekiyordu; cron ilk turda patladı |
+| "duration_ms = 0 → çalınamaz içerik" | Değer **NULL**'du; kök neden bizim kodumuzdaydı |
+| "31 fonksiyon `anon`'a açık" | **28'i güvenliydi**; gerçek açık yalnız 3'ündeydi |
+
+**Daha kötüsü:** iddiayı teste çevirirsem, **test yanlış gerçeği korur.**
+`test_fetch_batch_50lik_tek_istek_atar` geçiyordu — ama koruduğu davranış
+canlıda 403 alıyordu. *Geçen test, doğru test demek değildir.*
+
+Platform dokümanları `docs/platform-dev-docs/` altında; **başvururum ama
+son sözü ölçüm söyler.**
 
 ---
 

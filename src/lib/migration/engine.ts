@@ -58,6 +58,15 @@ export interface PlaylistTrackRow {
     artists: string[]
     duration_ms: number | null
     spotify_id: string | null
+    /**
+     * EŞLEŞME ÖNBELLEĞİ (FAZ YT-2). Sütun zaten vardı ama **hiç yazılmıyordu**
+     * (canlı ölçüm: 0/11.692 dolu) — motor şarkıyı buluyor, playlist'e ekliyor,
+     * video kimliğini ATIYORDU. Aynı şarkı ertesi gün yine 100 birim harcayıp
+     * aranıyordu.
+     *
+     * Dolu ise arama ATLANIR: 150 birim → 50 birim → 66 şarkı/gün → ~200.
+     */
+    yt_video_id: string | null
   } | null
 }
 
@@ -75,7 +84,8 @@ async function getPlaylistTracks(playlistId: string): Promise<PlaylistTrackRow[]
         title,
         artists,
         duration_ms,
-        spotify_id
+        spotify_id,
+        yt_video_id
       )
     `)
     .eq('playlist_id', playlistId)
@@ -370,11 +380,49 @@ async function resolveOnApple(
   return null
 }
 
+/**
+ * Bulunan YouTube video kimliğini KALICI saklar (eşleşme önbelleği, FAZ YT-2).
+ *
+ * Bu, kotanın en büyük kazancı: aynı şarkı bir daha ARANMAZ (100 birim tasarruf).
+ * Hata YUTULUR — önbellek bir bonus; yazılamazsa taşıma yine de başarılıdır.
+ * Ama sessizce yutmayız: log'a düşer, yoksa "neden hâlâ yavaş?" sorusunu
+ * cevaplayamayız (bkz. B12: logger'ın kendisi hatayı yutuyordu).
+ */
+async function cacheYtVideoId(trackId: string, videoId: string): Promise<void> {
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase
+      .from('tracks')
+      .update({ yt_video_id: videoId })
+      .eq('id', trackId)
+      .is('yt_video_id', null) // yarış durumunda mevcut değeri EZME
+    if (error) {
+      console.warn('[migration] yt_video_id önbelleğe yazılamadı', {
+        trackId,
+        error: error.message,
+      })
+    }
+  } catch (err) {
+    console.warn('[migration] yt_video_id önbellek istisnası', {
+      trackId,
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+}
+
 async function resolveOnYT(
   track: PlaylistTrackRow['tracks'],
   accessToken: string,
 ): Promise<ResolvedTrack | null> {
   if (!track) return null
+
+  // ── 0. ÖNBELLEK — bu şarkıyı daha önce bulduysak ARAMA YAPMA.
+  //    Kotanın %99'unu arama yiyor (100 birim/arama). Önbellek isabeti,
+  //    taşımayı 150 → 50 birime düşürür: 66 şarkı/gün → ~200.
+  if (track.yt_video_id) {
+    return { platformId: track.yt_video_id, confidence: 'isrc' }
+  }
+
   const { searchYtVideoOfficial } = await import('@/lib/services/yt-music/client')
 
   // YT Music'e özel ATV/OMV sinyali resmi API'de yok (NotebookLM karar özeti) —
@@ -398,6 +446,8 @@ async function resolveOnYT(
 
     const result = await searchYtVideoOfficial(accessToken, t, a)
     if (result.available && result.data) {
+      // ÖNBELLEĞE YAZ — bir daha bu şarkı için 100 birim harcamayalım.
+      void cacheYtVideoId(track.id, result.data.video_id)
       return { platformId: result.data.video_id, confidence: 'fuzzy' }
     }
     // available=false → kota/yetki sorunu. Denemeye DEVAM ETMEK kotayı yakar.

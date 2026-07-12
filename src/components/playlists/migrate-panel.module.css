@@ -267,6 +267,11 @@
   background: var(--color-error);
 }
 
+/* Kuyruğa alındı — hata değil, "bekliyor" (FAZ YT-2). Vurgu rengi kullanılır. */
+.dotQueued {
+  background: var(--color-accent);
+}
+
 .resultName {
   font-size: var(--text-sm);
   color: var(--color-text-primary);

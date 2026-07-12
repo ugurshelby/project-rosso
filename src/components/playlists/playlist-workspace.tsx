@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react'
 import { PlaylistLibrary } from './playlist-library'
 import { PlaylistToolsSection } from './playlist-tools-section'
+import { MigrationQueuePanel } from './migration-queue-panel'
 import type { PlaylistCardData } from './playlist-card'
 import type { Platform } from '@/types/database'
 
@@ -43,6 +44,9 @@ export function PlaylistWorkspace({
         selecting={selecting}
         onExitSelection={exitSelection}
       />
+
+      {/* Bekleyen taşıma varsa görünür; boşsa hiç render edilmez. */}
+      <MigrationQueuePanel />
 
       <PlaylistToolsSection
         connectedPlatforms={connectedPlatforms}

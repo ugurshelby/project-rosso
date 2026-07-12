@@ -43,7 +43,8 @@ interface MigratePanelProps {
 interface PlaylistOutcome {
   id: string
   name: string
-  status: 'ok' | 'partial' | 'failed'
+  // 'queued' (FAZ YT-2): playlist kapasiteye sığmadı, kuyruğa alındı — HATA DEĞİL.
+  status: 'ok' | 'partial' | 'failed' | 'queued'
   matched: number
   total: number
   error?: string
@@ -118,9 +119,20 @@ export function MigratePanel({
           total?: number
           status?: string
           error?: string
+          queued?: boolean
+          totalTracks?: number
         }
 
-        if (!res.ok || data.error) {
+        // 202: kapasiteye sığmadı → kuyruğa alındı. HATA DEĞİL, farklı bir sonuç.
+        if (res.status === 202 && data.queued) {
+          results.push({
+            id: p.id,
+            name: p.name,
+            status: 'queued',
+            matched: 0,
+            total: data.totalTracks ?? p.track_count ?? 0,
+          })
+        } else if (!res.ok || data.error) {
           results.push({
             id: p.id,
             name: p.name,
@@ -307,19 +319,32 @@ export function MigratePanel({
                       ? styles.dotOk
                       : o.status === 'partial'
                         ? styles.dotPartial
-                        : styles.dotFail
+                        : o.status === 'queued'
+                          ? styles.dotQueued
+                          : styles.dotFail
                   }`}
                   aria-hidden
                 />
                 <span className={styles.resultName}>{o.name}</span>
                 <span className={styles.resultCount}>
-                  {o.status === 'failed' && o.error
-                    ? o.error
-                    : `${o.matched}/${o.total} şarkı`}
+                  {o.status === 'queued'
+                    ? `Kuyruğa alındı · ${o.total} şarkı`
+                    : o.status === 'failed' && o.error
+                      ? o.error
+                      : `${o.matched}/${o.total} şarkı`}
                 </span>
               </li>
             ))}
           </ul>
+
+          {/* Kuyruğa alınan varsa açıkla — kullanıcı "neden hemen olmadı?" demesin. */}
+          {outcomes.some((o) => o.status === 'queued') && (
+            <p className={styles.confirmNote}>
+              Bazı playlist&apos;ler günlük taşıma kapasitesini aştığı için kuyruğa alındı.
+              İlerlemeyi Playlist&apos;ler sayfasındaki <strong>Taşıma kuyruğu</strong>&apos;ndan
+              takip edebilir, dilersen iptal veya erteleyebilirsin.
+            </p>
+          )}
 
           <div className={styles.footer}>
             <button type="button" className={styles.btnPrimary} onClick={handleClose}>

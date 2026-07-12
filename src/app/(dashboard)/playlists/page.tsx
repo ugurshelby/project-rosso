@@ -3,9 +3,8 @@ import { Music, FolderOpen, Plus } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { createClient } from '@/lib/supabase/server'
-import { PageHeader } from '@/components/ui/page-header'
-import { PlaylistLibrary } from '@/components/playlists/playlist-library'
-import { PlaylistToolsSection } from '@/components/playlists/playlist-tools-section'
+import { PlaylistHero } from '@/components/playlists/playlist-hero'
+import { PlaylistWorkspace } from '@/components/playlists/playlist-workspace'
 import type { Platform } from '@/types/database'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -57,25 +56,13 @@ export default async function PlaylistsPage() {
 
   return (
     <>
-      <PageHeader title="Playlist'ler" subtitle="Tüm platformlardaki kütüphanene" />
-
-      {/* Stats */}
-      {list.length > 0 && (
-        <div className={styles.statBar}>
-          <div className={styles.statItem}>
-            <span className={styles.statValue}>{list.length}</span>
-            <span className={styles.statLabel}>Playlist</span>
-          </div>
-          <div className={styles.statItem}>
-            <span className={styles.statValue}>{platformCount}</span>
-            <span className={styles.statLabel}>Platform</span>
-          </div>
-          <div className={styles.statItem}>
-            <span className={styles.statValue}>{totalTracks.toLocaleString('tr-TR')}</span>
-            <span className={styles.statLabel}>Şarkı</span>
-          </div>
-        </div>
-      )}
+      {/* FAZ UI-4: ortak PageHeader + ayrı istatistik çubuğu yerine tek hero.
+          Sayılar artık başlığın SAĞINDA (masaüstü) / ALTINDA (mobil). */}
+      <PlaylistHero
+        playlistCount={list.length}
+        platformCount={platformCount}
+        trackCount={totalTracks}
+      />
 
       {list.length === 0 ? (
         <div className={styles.emptyState}>
@@ -112,21 +99,15 @@ export default async function PlaylistsPage() {
           </div>
         </div>
       ) : (
-        <>
-          <PlaylistLibrary
-            playlists={list}
-            connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
-            canMigrate={canMigrate}
-          />
-
-          {/* Araçlar — sayfanın ALTINDA (Efendim'in isteği). Playlist oluşturma
-              eskiden en üstteydi ve playlist'lerin önüne geçiyordu. */}
-          <PlaylistToolsSection
-            connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
-            autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
-            activeSyncRules={syncRuleCount ?? 0}
-          />
-        </>
+        /* Araçlar sayfanın ALTINDA. Taşıma düğmesi de FAZ UI-4'te oraya indi,
+           ama seçim çubuğu yukarıda kalmalı → durum Workspace'te paylaşılıyor. */
+        <PlaylistWorkspace
+          playlists={list}
+          connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
+          canMigrate={canMigrate}
+          autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
+          activeSyncRules={syncRuleCount ?? 0}
+        />
       )}
     </>
   )

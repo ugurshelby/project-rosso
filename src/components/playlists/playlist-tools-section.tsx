@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react'
 import { ManualPlaylistCreator } from './manual-playlist-creator'
 import type { Platform } from '@/types/database'
 import styles from './playlist-tools.module.css'
@@ -13,6 +13,12 @@ interface PlaylistToolsSectionProps {
   autoPlaylistEnabled: boolean
   /** Aktif senkronizasyon kuralı sayısı. */
   activeSyncRules: number
+  /** En az 2 platform bağlıysa taşıma mümkün. */
+  canMigrate: boolean
+  /** Seçim modunu başlatır (FAZ UI-4 — düğme burada, çubuk yukarıda). */
+  onStartMigration: () => void
+  /** Seçim modu zaten açık mı? (kart durumu göstersin) */
+  selecting: boolean
 }
 
 /**
@@ -29,14 +35,62 @@ export function PlaylistToolsSection({
   connectedPlatforms,
   autoPlaylistEnabled,
   activeSyncRules,
+  canMigrate,
+  onStartMigration,
+  selecting,
 }: PlaylistToolsSectionProps) {
   const [openTool, setOpenTool] = useState<'create' | null>(null)
 
   if (connectedPlatforms.length === 0) return null
 
+  /**
+   * Taşımayı başlat + playlist'lere KAYDIR.
+   *
+   * Bu kart sayfanın en altında, seçilecek playlist'ler ise yukarıda. Sadece
+   * seçim modunu açsaydık kullanıcı "hiçbir şey olmadı" sanırdı — değişikliği
+   * göremezdi. Bu yüzden yukarı kaydırıyoruz.
+   *
+   * `prefers-reduced-motion` açıksa yumuşak kaydırma yapılmaz (kalıcı ilke).
+   */
+  const startMigration = () => {
+    onStartMigration()
+    if (typeof window === 'undefined') return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  }
+
   return (
     <section className={styles.section} aria-label="Playlist araçları">
       <h2 className={styles.heading}>Araçlar</h2>
+
+      {/* ── Platformlar arası taşı (FAZ UI-4: sayfanın üstünden buraya indi) ──
+          Efendim: "playlist taşıma özelliği de aşağıdaki araçlar sectionunda
+          aynı diğerleri gibi bir kart gibi görünsün."
+          Gerekçe: taşıma sık kullanılan bir iş DEĞİL, ama sayfanın en tepesinde
+          yer kaplıyordu — hero'ya alan açmak için indirildi. */}
+      {canMigrate && (
+        <button
+          type="button"
+          className={styles.tool}
+          onClick={startMigration}
+          disabled={selecting}
+        >
+          <span className={styles.toolHeader}>
+            <span className={styles.toolIcon} aria-hidden>
+              <ArrowLeftRight size={18} strokeWidth={1.75} />
+            </span>
+            <span className={styles.toolText}>
+              <span className={styles.toolTitle}>Platformlar arası taşı</span>
+              <span className={styles.toolDesc}>
+                {selecting
+                  ? 'Yukarıdan playlist seç, sonra "Taşı"ya bas'
+                  : 'Playlist’lerini başka bir platforma kopyala'}
+              </span>
+            </span>
+            <ChevronRight size={18} className={styles.chevronRight} aria-hidden />
+          </span>
+        </button>
+      )}
 
       {/* ── Manuel playlist oluştur ── */}
       <div className={styles.tool}>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, X, CheckSquare } from 'lucide-react'
+import { ArrowLeftRight, X } from 'lucide-react'
 import { PlaylistCard, type PlaylistCardData } from './playlist-card'
 import { PlaylistListRow } from './playlist-list-row'
 import { MigratePanel } from './migrate-panel'
@@ -19,6 +19,13 @@ interface PlaylistLibraryProps {
   playlists: PlaylistCardData[]
   connectedPlatforms: Platform[]
   canMigrate: boolean
+  /**
+   * Seçim modu DIŞARIDAN yönetilir (FAZ UI-4): "Seç ve taşı" düğmesi artık
+   * sayfanın altındaki Araçlar bölümünde. Kütüphane yalnızca seçim ÇUBUĞUNU
+   * gösterir — düğme aşağıda, çubuk yukarıda, durum tek yerde.
+   */
+  selecting: boolean
+  onExitSelection: () => void
 }
 
 function sortPlaylists(items: PlaylistCardData[], sort: PlaylistSortOption): PlaylistCardData[] {
@@ -39,7 +46,13 @@ function sortPlaylists(items: PlaylistCardData[], sort: PlaylistSortOption): Pla
   }
 }
 
-export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: PlaylistLibraryProps) {
+export function PlaylistLibrary({
+  playlists,
+  connectedPlatforms,
+  canMigrate,
+  selecting,
+  onExitSelection,
+}: PlaylistLibraryProps) {
   const connectedSet = useMemo(() => new Set(connectedPlatforms), [connectedPlatforms])
 
   const [platformFilter, setPlatformFilter] = useState<PlatformFilter>('all')
@@ -49,7 +62,7 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
   const [toolbarResetKey, setToolbarResetKey] = useState(0)
 
   // Çoklu seçim (Efendim: "5 playlist seçerim, o zaman taşı seçeneği çıkar").
-  const [selecting, setSelecting] = useState(false)
+  // `selecting` artık DIŞARIDAN gelir; seçilen id'ler burada kalır.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [migrateOpen, setMigrateOpen] = useState(false)
 
@@ -71,9 +84,9 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
   }, [])
 
   const exitSelection = useCallback(() => {
-    setSelecting(false)
     setSelectedIds(new Set())
-  }, [])
+    onExitSelection()
+  }, [onExitSelection])
 
   const filtered = useMemo(() => {
     let items = playlists
@@ -94,40 +107,28 @@ export function PlaylistLibrary({ playlists, connectedPlatforms, canMigrate }: P
 
   return (
     <>
-      {/* Seçim çubuğu — eski "Platformlar arası taşı" tanıtım kutusunun yerine.
-          Efendim: "yerleşimi en üstte olmamalı, playlistler ile karışık duruyor."
-          Taşıma artık bir EYLEM: seç → taşı. */}
-      {canMigrate && (
+      {/* Seçim çubuğu — YALNIZCA seçim modundayken görünür.
+          "Seç ve taşı" düğmesi FAZ UI-4'te Araçlar bölümüne taşındı (Efendim:
+          "playlist taşıma özelliği de aşağıdaki araçlar sectionunda aynı
+          diğerleri gibi bir kart gibi görünsün"). Düğme aşağıda, ama çubuk
+          burada: kullanıcı seçim yaparken sayacı ve "Taşı"yı playlist'lerin
+          yanında görmeli — aşağı inip bakmak zorunda kalmamalı. */}
+      {canMigrate && selecting && (
         <div className={styles.selectionBar}>
-          {selecting ? (
-            <>
-              <button type="button" className={styles.selectionExit} onClick={exitSelection}>
-                <X size={16} aria-hidden />
-                Vazgeç
-              </button>
-              <span className={styles.selectionCount}>
-                {selectedIds.size} seçildi
-              </span>
-              <button
-                type="button"
-                className={styles.selectionMigrate}
-                disabled={selectedIds.size === 0}
-                onClick={() => setMigrateOpen(true)}
-              >
-                <ArrowLeftRight size={16} aria-hidden />
-                Taşı
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className={styles.selectionStart}
-              onClick={() => setSelecting(true)}
-            >
-              <CheckSquare size={16} aria-hidden />
-              Seç ve taşı
-            </button>
-          )}
+          <button type="button" className={styles.selectionExit} onClick={exitSelection}>
+            <X size={16} aria-hidden />
+            Vazgeç
+          </button>
+          <span className={styles.selectionCount}>{selectedIds.size} seçildi</span>
+          <button
+            type="button"
+            className={styles.selectionMigrate}
+            disabled={selectedIds.size === 0}
+            onClick={() => setMigrateOpen(true)}
+          >
+            <ArrowLeftRight size={16} aria-hidden />
+            Taşı
+          </button>
         </div>
       )}
 

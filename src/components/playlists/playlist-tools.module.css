@@ -17,6 +17,9 @@
   margin: 0 0 var(--space-1);
 }
 
+/* `.tool` üç farklı etikette kullanılıyor: div (katlanır), a (köprü) ve
+   button (taşıma — FAZ UI-4). Button'ın tarayıcı varsayılanları (daralan
+   genişlik, ortalı metin, kendi kenarlığı) kartı bozardı → sıfırlanıyor. */
 .tool {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -24,7 +27,26 @@
   overflow: hidden;
   text-decoration: none;
   display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
   transition: border-color 150ms ease;
+}
+
+/* Taşıma kartı seçim modundayken pasif görünür (iş zaten başladı). */
+.tool:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.tool:disabled .toolHeader {
+  cursor: default;
+}
+
+.tool:disabled .toolHeader:hover {
+  background: transparent;
 }
 
 .tool:hover {

@@ -855,6 +855,131 @@ Spec: `docs/specs/musical-journey-redesign.md` · Rapor:
 
 ---
 
+### FAZ YT-1 — Beğenilenleri müzikle sınırla (🤖 AGENT — 2026-07-12)
+
+**Kök bulgu (canlı ölçüm, tahmin değil):** YT Music "Beğenilenler" listesinin
+**yalnızca %8,4'ü müzik**. YouTube'un `LL` playlist'i **tüm YouTube'u** kapsıyor —
+YT Music'e özel değil. Bizim varsayımımız baştan yanlıştı.
+
+| Kategori | Adet | Oran |
+|---|---|---|
+| **MÜZİK** | **143** | **8,4%** |
+| Eğlence | 396 | 23,4% |
+| Vlog/Kişisel | 296 | 17,5% |
+| Silinmiş/erişilemez | 198 | 11,7% |
+| Spor · Eğitim · Komedi · Film · Oyun · Otomobil … | 662 | 39,0% |
+
+→ `liked_songs_events`'teki **1.698 kaydın 1.555'i şarkı değil** (F1 videoları,
+araba incelemeleri, "Maskeleme bandı nedir?") ve **zevk profilini besliyordu**.
+
+- [x] `ytmusic_liked.py`: `videos.list` ile `categoryId` çek, **yalnızca `10` (Müzik)**
+      kabul et. Maliyet ucuz: 50 video/1 birim → 1.695 video ≈ **34 kota birimi**.
+- [x] Silinmiş/erişilemez videolar da elensin (`videos.list` onları döndürmez).
+- [x] Test: müzik-olmayan ve silinmiş videolar elenmeli (8 yeni test).
+      ⚠ `videos.list` **hatasında batch ATLANIR** — hatayı "hepsi müzik" saymak,
+      temizlemeye çalıştığımız kirliliği geri getirirdi. Eksik veri > yanlış veri.
+- [x] Mevcut kirli kayıtlar silindi: **1.698 → 143** (1.555 silindi).
+      ⚠ **Kuru çalıştırma bir tuzak yakaladı**: Supabase varsayılan **1.000 satır**
+      döndürüyor → sayfalama olmadan **698 kaydı sessizce atlayıp** "temizledim"
+      diye yalan raporlayacaktım. Sayfalama + `count='exact'` doğrulaması eklendi.
+- [x] ~~Taste'i yeniden hesapla~~ **GEREKMEDİ**: `liked_songs_events` tablosunu
+      **hiçbir taste/recap hesabı OKUMUYOR** (yalnızca yazan var). Kod tabanı
+      tarandı — `taste_runner`/`build_recap` bu tabloya dokunmuyor. Yani kirlilik
+      henüz zarar VERMEMİŞTİ; sonraki okuyucu için temizlendi.
+
+  **Doğrulama:** pytest **470/470** ✓ (16 "hata" ortam eksikliğiydi — `requests` +
+  `ytmusicapi` yereldeydi yok; stash ile **benim kodumdan bağımsız olduğu kanıtlandı**,
+  paketler kurulunca tamamı geçti)
+
+### FAZ YT-2 — Taşıma kuyruğu + plan limitleri (🤖 AGENT — SIRADA)
+
+**Efendim'in kararı:** Kota, YouTube'un sınırı gibi DEĞİL, **Rosso'nun plan limiti**
+gibi sunulacak. **Pro: 65 şarkı/gün · Free: 30 şarkı/gün.**
+Uğur Acıelma + Ferzan Özbal → **kalıcı olarak en yüksek plan**.
+
+⚠ **İki tavan var** (kritik):
+1. **Plan limiti** — kullanıcı başına, kullanıcıya **görünür**
+2. **Uygulama havuzu** — YouTube'un ~66 şarkı/gün kotası, **tüm Rosso paylaşır**
+
+Havuz boşsa kullanıcı "YouTube kotası" değil, **"Bugünlük kapasite doldu"** görür.
+Efendim'in seçimi: **havuz + adil paylaşım** (sabit pay değil — boşta kapasite ziyan olmasın).
+
+- [ ] `user_plans` tablosu (`free`/`pro`); Uğur + Ferzan kalıcı `pro`.
+- [ ] `migration_queue` tablosu: playlist, **sıra**, ilerleme, tahmini bitiş, durum.
+- [ ] Kota sayacı: kullanıcı **ve** havuz (mevcut `yt_search_quota` üstüne).
+- [ ] `engine.ts`: `total > 50 → reddet` kapısını **kaldır**, kuyruğa al.
+- [ ] Railway cron: kuyruğu işle (günlük kota kadar), ilerlemeyi yaz. **Efendim onayı gerekli.**
+- [ ] UI: taşıma öncesi **"233 şarkı · 4 gün sürer · 15 Temmuz'da hazır"**.
+- [ ] UI: bekleyen iş kartı — *"233'ten 65'i taşındı"* + **iptal** + **ertele**.
+- [ ] UI: çoklu taşımada **sıra değiştirme** (öne al).
+- [ ] ⚠ **Gerçek kapasiteyi ölç**: taşıma 100 birim/arama, ama beğenilen senkronu ve
+      diğer işler de aynı havuzdan yiyor → gerçek sayı 66'dan **az** olabilir.
+      Kullanıcıya 65 deyip 58'de tıkanmasın.
+
+#### Kota muhasebesi (ölçüldü, 2026-07-12) — birimler nereye gidiyor?
+
+Günlük havuz: **10.000 birim**. Ama fiyatlar **eşit değil**:
+
+| İşlem | Birim | Not |
+|---|---|---|
+| **`search.list`** | **100** | 🔴 kotanın **%99'unu bu yiyor** |
+| `playlistItems.insert` | 50 | |
+| `playlists.insert` | 50 | |
+| `playlistItems.list` (okuma) | **1** | |
+| `videos.list` (kategori) | **1** | 50 video birden |
+| `channels.list` | 1 | |
+
+**1 şarkı taşıma = arama (100) + ekleme (50) = 150 birim** → 10.000/150 = **66 şarkı/gün**.
+
+**Okuma işleri ihmal edilebilir:** beğenilen senkronu (1.695 video) toplam **~68 birim**
+— havuzun **binde 7'si**. FAZ YT-1'de eklediğim kategori filtresi bunun 34'ü.
+Yani *"filtre kotayı yer mi?"* sorusunun cevabı: **hayır, yemez.**
+
+Sayaç doğruluyor: son kayıt **2026-07-04, 45 arama** — 8 gündür 0 (hiç taşıma yapılmadı).
+
+- [ ] 🔴 **EŞLEŞME ÖNBELLEĞİ** (Efendim onayladı — kuyrukla birlikte gelecek).
+      Bir şarkı YouTube'da bir kez bulununca `video_id` **kalıcı saklanır**; aynı
+      şarkı bir daha **ARANMAZ**. Taşıma **150 → 50 birim** düşer.
+      → **66 şarkı/gün → ~200 şarkı/gün (3 KAT)**. 233'lük playlist: 4 gün → **2 gün**.
+      (ISRC dolgusu %99 → eşleştirme anahtarı hazır.)
+- [ ] **2. arama varyantını ölç**: başarısızlıkta ikinci arama +100 birim yakıyor.
+      Gerçekte kaç şarkı kurtarıyor? %5 ise kotayı 2'ye katlayıp %5 kazanmak **kötü takas**.
+
+---
+
+### FAZ UI-4 — Playlist sayfası hero + araç kartları (🎨 TASARIM — 2026-07-12)
+
+**Efendim'in isteği:** Sayfa üstü nefes alsın; taşıma aracı yukarıdan inip
+**Araçlar** bölümüne kart olsun.
+
+- [ ] **"Seç ve taşı" üstten KALKSIN** → aşağıdaki **Araçlar** bölümüne kart
+      ("Playlist oluştur" / "Otomasyonlar" gibi). Tıklayınca panel açılır.
+      *Gerekçe: taşıma sık kullanılan bir iş değil, ama sayfanın en tepesinde
+      yer kaplıyor. Aşağı inince hero'ya alan açılıyor.*
+- [ ] **Hero**: "Playlist'ler" + alt başlık büyür.
+      Desktop → sayılar (103/1/5.679) **başlığın SAĞINDA**.
+      Mobil → sayılar **başlığın ALTINDA**.
+- [ ] ⚠ **Arama çubuğu + grid düğmeleri + ilk playlist sırası KONUM VE BOYUT OLARAK
+      AYNI KALIR** (Efendim'in net şartı) — sayfa açılışında ilk playlist'ler
+      görünmeye devam etmeli.
+- [ ] Mobilde **yatay scroll olmayacak** (kalıcı ilke — gerçek tarayıcıda ölçülecek).
+
+#### Stil kararı (Efendim seçti, 2026-07-12): **"Sakin Dev" + "Sessiz Şerit"**
+
+- **Başlık: 30px → 72px** (desktop) · **40px** (mobil). Sakin, dergi kapağı gibi —
+  bağırmıyor, nefes alıyor.
+- **Sayılar: sessiz şerit** — orta boy (24px), krem; etiketler altta küçük ve soluk.
+  Başlıkla **yarışmaz**, hero kahraman kalır.
+- ⚠ **Yeni font YOK, yeni renk YOK.** Mevcut Rosso dili büyütülüyor, yeni stil icat
+  edilmiyor. (`ui-ux-pro-max` skill'i yeni font çiftleri önerdi — **kullanılmadı**:
+  soru "hangi font" değil, "mevcut fontu nasıl kahraman yaparım" idi.)
+- ⚠ **Ölçek genişletilmeli**: mevcut sistem `--text-5xl` (48px) ile **bitiyor**.
+  72px için yeni token gerekiyor (`--text-6xl`). Bu token **global** — eklerken
+  diğer sayfaları bozmadığından emin ol.
+- Kontrast **ölçülecek** (göz kararı değil — bkz. gece paleti dersi, ≥4.5:1).
+
+---
+
 ## TEKNİK BORÇ (Ürün canlıya çıktıktan sonra)
 
 

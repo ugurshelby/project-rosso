@@ -1,8 +1,20 @@
-"""Resmi YouTube Data API v3 — 'Beğenilen Videolar' (LL playlist).
+"""Resmi YouTube Data API v3 — 'Beğenilen Videolar' (LL playlist), MÜZİKLE SINIRLI.
 
 NotebookLM doğrulaması: YouTube ve YT Music aynı veritabanını paylaşır,
 kalp ikonuyla beğenilen şarkı burada da görünür. Sıfır ban riski,
 playlistItems.list çağrı başına 1 kota birimi.
+
+⚠ ANCAK (canlı ölçüm, 2026-07-12): `LL` playlist'i **tüm YouTube'u** kapsar,
+YT Music'e özel DEĞİLDİR. Efendim'in hesabında beğenilen 1.695 videonun yalnızca
+**%8,4'ü müzikti** (143 adet). Kalanı F1 videoları, araba incelemeleri, vlog'lar,
+"Maskeleme bandı nedir?" gibi içeriklerdi — ve hepsi `liked_songs_events`'e
+**şarkı diye** yazılıp zevk profilini besliyordu.
+
+Bu yüzden `videos.list` ile her videonun `categoryId`'si çekilir ve **yalnızca
+`10` (Music)** kabul edilir. Maliyet ucuz: 50 video / 1 kota birimi.
+
+Yan fayda: `videos.list` **silinmiş/erişilemez** videoları hiç döndürmez —
+onlar da kendiliğinden elenir (ölçümde 198 adetti).
 """
 from __future__ import annotations
 
@@ -13,10 +25,53 @@ logger = logging.getLogger("rosso.worker.ytmusic_liked")
 
 _CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 _PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
+_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+
+MUSIC_CATEGORY_ID = "10"
+_VIDEOS_BATCH = 50  # videos.list tek çağrıda en fazla 50 id kabul eder
+
+
+def filter_music_video_ids(video_ids: list[str], access_token: str, http: Any) -> set[str]:
+    """Verilen video id'lerinden YALNIZCA müzik kategorisinde olanları döner.
+
+    Silinmiş/özel/erişilemez videolar `videos.list` yanıtında hiç yer almaz →
+    otomatik elenirler.
+
+    Bir batch hata verirse o batch ATLANIR (kayıt eklenmez). Sebep: hatayı
+    "hepsi müzik" saymak, temizlemeye çalıştığımız kirliliği geri getirir.
+    Eksik veri, yanlış veriden iyidir — sonraki tur tekrar dener.
+    """
+    headers = {"Authorization": f"Bearer {access_token}"}
+    music_ids: set[str] = set()
+
+    for i in range(0, len(video_ids), _VIDEOS_BATCH):
+        batch = video_ids[i : i + _VIDEOS_BATCH]
+        try:
+            resp = http.get(
+                _VIDEOS_URL,
+                headers=headers,
+                params={"part": "snippet", "id": ",".join(batch)},
+            )
+            resp.raise_for_status()
+            items = resp.json().get("items", [])
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "videos.list başarısız (batch atlanıyor): %s", str(exc)[:200]
+            )
+            continue
+
+        for item in items:
+            if item.get("snippet", {}).get("categoryId") == MUSIC_CATEGORY_ID:
+                music_ids.add(item["id"])
+
+    return music_ids
 
 
 def fetch_liked_videos(access_token: str, http: Any) -> list[dict]:
-    """Kullanıcının 'Beğenilen Videolar' listesini döner (pagination dahil)."""
+    """Kullanıcının beğendiği **müzik** videolarını döner (pagination dahil).
+
+    Müzik olmayan ve silinmiş videolar elenir — bkz. modül başlığı.
+    """
     headers = {"Authorization": f"Bearer {access_token}"}
 
     resp = http.get(
@@ -59,4 +114,16 @@ def fetch_liked_videos(access_token: str, http: Any) -> list[dict]:
         if not page_token:
             break
 
-    return results
+    if not results:
+        return []
+
+    music_ids = filter_music_video_ids(
+        [r["video_id"] for r in results if r["video_id"]], access_token, http
+    )
+    music_only = [r for r in results if r["video_id"] in music_ids]
+
+    logger.info(
+        '{"step":"liked_music_filter","total":%d,"music":%d,"elenen":%d}',
+        len(results), len(music_only), len(results) - len(music_only),
+    )
+    return music_only

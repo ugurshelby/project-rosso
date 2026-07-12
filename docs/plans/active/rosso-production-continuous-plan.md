@@ -43,7 +43,7 @@
 | **Genre DNA Sistemi**               | Eski düz-liste sistem tamamen yeniden yazıldı: çok kaynak (Deezer+Last.fm+MusicBrainz), ağırlıklı skor (`source_weight×count×frequency_bonus`), hiyerarşik sözlük (60+ tür), 2 katman (`genre_data` jsonb DNA + `genres[]` düz). `artists` tablosu (5 slot, 30 gün cache). Aile-süzme (`are_related`) isim çakışmasını (manifest→death metal) track-tabanlı çözdü. 236 test. Spec+plan: `docs/superpowers/`. | Oturum 33 (2026-07-01) |
 | **Genre Başlık Temizleme + Çapa**   | feat.'li şarkılar Deezer'da bulunamıyordu (6'da 3 boş) → `title_clean.clean_title`, iki aşamalı arama (ham→temiz). Çapa: Deezer track hit'inin doğrulanmış sanatçı adı `is_artist_match` ile artist profiline geçirilir (kör arama yanlış sanatçı bulmasını önler); cache anahtarı DB adı sabit kalır. 252 test. `Alternatif` down-weight kasıtlı YAPILMADI (gerçek sinyal — Anıl Piyancı örneği). | Oturum 34 (2026-07-01) |
 | **Genre Rate-Limit Dayanıklılık**   | Tam katalog öncesi 2 risk giderildi: MusicBrainz global seri kilit (`threading.Lock`, 8 paralel thread'de bile 1 req/sn garanti), Deezer/Last.fm 429→`RateLimitError`→`set_cooldown` besleme (track `lookup_failed` yazılmaz, sonraki cron dener). `batch_limit` 150→40. 258 test. Canlı doğrulama: 18 test track, 17/18 doğru, ~56sn, 0 hata. | Oturum 34 (2026-07-01) |
-| **Platform Senkronizasyonu — Plan Hazır** | Kök neden: Rosso'nun canlı senkron mimarisi hiç yazılmamış (ZIP-only). 2 NotebookLM doğrulama turu + kapsamlı spec (`2026-07-02-platform-senkronizasyon-design.md`) + 23 task'lık implementasyon planı (`2026-07-02-platform-senkronizasyon.md`, 9 faz: Spotify recently-played sync saatlik+pagination sıfır kayıp, playlist ZIP+API hibrit+CRUD, YT Music kademeli — resmi API→ytmusicapi okuma→yazma). Fable 5 ile ikinci gözden geçirme 2 gerçek bug (`YtThrottle` sınıfı yok, `/yt/playlists/remove-items` endpoint yok) + 6 plan düzeltmesi buldu (en kritik: `playlist_tracks` UNIQUE constraint uyumsuzluğu). | Oturum 35 (2026-07-02) |
+| **Platform Senkronizasyonu — Plan Hazır** | Kök neden: Rosso'nun canlı senkron mimarisi hiç yazılmamış (ZIP-only). 2 NotebookLM doğrulama turu + kapsamlı spec (`2026-07-02-platform-senkronizasyon-design.md`) + 23 task'lık implementasyon planı (`2026-07-02-platform-senkronizasyon.md`, 9 faz: Spotify recently-played sync saatlik+pagination sıfır kayıp, playlist ZIP+API hibrit+CRUD, YT Music kademeli — resmi API→ytmusicapi okuma→yazma). Fable 5 ile ikinci gözden geçirme 2 gerçek bug (`YtThrottle` sınıfı yok, `/yt/playlists/remove-items` endpoint yok) + 6 plan düzeltmesi buldu (en kritik: `playlist_tracks` UNIQUE constraint uyumsuzluğu). **[2026-07-12: iş CANLI; araştırma/plan/tasarım dosyaları arşiv temizliğinde silindi — kararlar `2026-07-02-platform-senkron-karar-ozeti.md`'de, mimari `vision/rosso-technical.md`'de.]** | Oturum 35 (2026-07-02) |
 | **Platform Senkronizasyonu — Faz 0-5 Uygulandı + Canlı Doğrulama** | Cursor ile faz faz (Task 1-16): Faz 0-1 ön doğrulama+ortak altyapı, callback token-encrypt güvenlik açığı bulunup düzeltildi (OAuth token'lar düz metin kaydediliyordu), Faz 2 Spotify recently-played sync, Faz 3 playlist tazeleme, Faz 4 playlist CRUD+scope genişletme, Faz 5 nightly_sync aktivasyonu. Her Cursor raporu diskte doğrulandı (git log+pytest/npm test — körü körüne güvenilmedi). **Sonra canlı test turu (gerçek Spotify API + gerçek DB) — 3 kritik bug bulundu ve düzeltildi:** (1) `token_cipher.py` TS↔Python format uyumsuzluğu (tüm Faz 2-5'i etkiliyordu, mock testler yakalayamamıştı), (2) Spotify playlist API şema değişikliği (`tracks`→`items`), (3) Spotify DELETE endpoint deprecated şema kullanımı. Canlı doğrulama: 50 gerçek dinleme kaydı, 102 playlist/5632 track senkronu, uçtan uca playlist CRUD testi. Worker suite 295 PASS, TS suite 180 PASS. **Hiçbir Railway cron'u henüz kurulmadı** (tüm fazlar bitince hep birden devreye alınacak, Efendim kararı). Sırada Faz 6-9 (YT Music + kapanış). | Oturum 36 (2026-07-02) |
 | **Genre — Deezer Artist DNA (çoklu-albüm genre_id çoğunluğu)** | Kök neden: `get_deezer_artist_genres_scored` tek top-track albümüne bakıyor + Deezer albüm nesnesinin `genres.data` alanı TR'de sık boş (asıl tür `genre_id`'de). Motive (Türkçe rapçi) → yanlış "elektronik"/"pop" (raw 0.005). Fix: sanatçının **çoklu albümünün `genre_id`'lerini** topla → çoğunluk (Motive 42/48 = Rap/Hip Hop). Deezer sabit tür-ID haritası. TDD. Sistemik: aynı açık kim bilir kaç sanatçıyı etkiledi → etkilenenler yeniden çözülecek. | Oturum 37 (2026-07-04) |
 | **FAZ P3.6 — YT Music Resmi API + Canlı Doğrulama** | `ytmusicapi`'nin OAuth ile kırık iç API'si terk edildi, resmi YouTube Data API v3'e geçildi (search/create/add-item, kota sayacı 100/gün). Efendim gerçek hesabında canlı doğruladı — "Rosso Test" playlist'i 6 track ile Spotify'dan YT Music'e taşındı. Ek 2 bug bulunup düzeltildi: YT access token otomatik yenileme yoktu (`ensureValidToken` eklendi), `migration_jobs.debug_log` sütunu koddan yazılıyordu ama migration'da yoktu (migration 0029 ile eklendi). Worker 9 test + router 4 test. | Oturum 38 (2026-07-05) |
@@ -819,6 +819,39 @@ Spec: `docs/specs/musical-journey-redesign.md` · Rapor:
 
   **Doğrulama:** vitest **310/310** · pytest **465/465** · lint 0 hata · build ✓ ·
   yatay kaydırma yok (7 genişlik) · IDOR testi geçti.
+
+---
+
+### FAZ SERTLEŞTİRME — Güvenlik + eşleştirme + docs temizliği ✅ (2026-07-12, gece)
+
+- [x] 🔴 **CANLI GÜVENLİK AÇIĞI KAPATILDI** (0073). Denetim 31 SECURITY DEFINER
+  fonksiyonunun `anon`'a açık olduğunu buldu; **3'ünde iç guard YOKTU**. Sömürüyü
+  canlıda kanıtladım: **kimliksiz istemci iki gerçek kullanıcının MESAFESİNİ ve
+  ENGEL DURUMUNU gördü** (12 profilin 12'sinde konum var). → guard eklendi,
+  `anon` **31→0**, 7 fonksiyonun `search_path`'i sabitlendi.
+  Doğrulama: meşru kullanıcı görüyor · **üçüncü kişi `null` alıyor** (üçgenleme yok).
+- [x] **429/Retry-After** (`fetch-retry.ts`): `engine.ts` Spotify'a **çıplak fetch**
+  atıyordu → 429'da şarkı sessizce "bulunamadı" sayılıyordu (yalan) ve Retry-After
+  yok sayılıyordu. Rapor: *"aksi hâlde uygulama BAN edilir."* Worker'da koruma vardı,
+  TS unutulmuştu. 6 çağrı sarmalandı.
+- [x] **Kademeli arama** (`normalize.ts`): başlık **ham** aranıyordu → 331 feat +
+  176 tire eki + 32 remaster kaçıyordu. ⚠ Raporun "Türkçe'yi transliterate et"
+  önerisi **körü körüne uygulanmadı** (Spotify Türkçe destekliyor; "Vazgeçtim"i
+  bozardı) → ham → temiz → transliterasyon (**son çare**).
+  YouTube'da **en fazla 2 varyant**: her arama 100 birim, kota ~66 şarkı/gün.
+- [x] **Sıra bütünlüğü**: rapor uyardı ama kod **zaten doğruydu** (`for`+`await`).
+  Düzeltme gerekmedi — **test ile kilitlendi**.
+- [x] **Apple equivalencies YAPILMADI** (bilinçli): canlıda **0 Apple bağlantısı** var.
+  Kullanıcısı olmayan yola emek harcanmaz.
+- [x] **Anlatı metinleri kısaltıldı** (Efendim: "bir paragraf fazla uzun"):
+  144–291 → **57 karakter** ortalama. Uzunluk disiplini test ile kilitli.
+- [x] **DOCS TEMİZLİĞİ**: **108 → 78 markdown**, 30 dosya / **14.969 satır** silindi.
+  Her silme tek tek doğrulandı (kör silme yok). Kırık referanslar onarıldı,
+  README yeniden yazıldı + "bir daha şişmesin" kuralları.
+- [x] **Sağlık taraması**: `playlist_refresh` 3 hata = eski kayıt (düzeltme sonrası
+  0 hata ✓). `ytmusic_liked` hatası **7 gün kuralının kanıtı**.
+
+  **Doğrulama:** vitest **338/338** · pytest **465/465** · lint 0 hata · build ✓
 
 ---
 

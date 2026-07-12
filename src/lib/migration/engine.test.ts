@@ -415,3 +415,137 @@ describe('createSyncRuleIfRequested', () => {
     ).resolves.not.toThrow()
   })
 })
+
+/**
+ * EŞLEŞME ÖNBELLEĞİ (FAZ YT-2) — kotanın en büyük kazancı.
+ *
+ * Canlı ölçüm: `tracks.yt_video_id` sütunu ZATEN VARDI ama 0/11.692 doluydu.
+ * Motor şarkıyı buluyor, playlist'e ekliyor, video kimliğini ATIYORDU. Aynı
+ * şarkı ertesi gün yine 100 birim harcayıp aranıyordu.
+ *
+ * Arama = 100 birim (kotanın %99'u). Önbellek isabeti bunu SIFIRA indirir:
+ * 150 → 50 birim → 66 şarkı/gün → ~200 şarkı/gün.
+ */
+describe('resolveOnYT — eşleşme önbelleği', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  function mockTracks(rows: Array<{ id: string; yt_video_id: string | null }>) {
+    const updateEq = vi.fn().mockReturnThis()
+    const updateIs = vi.fn().mockResolvedValue({ error: null })
+
+    mockSupabase.from.mockImplementation((table: string) => {
+      if (table === 'migration_jobs') {
+        return {
+          insert: vi.fn().mockReturnThis(),
+          select: vi.fn().mockReturnThis(),
+          single: vi.fn().mockResolvedValue({ data: { id: 'job-1' }, error: null }),
+          update: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockResolvedValue({ error: null }),
+        }
+      }
+      if (table === 'playlist_tracks') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          order: vi.fn().mockResolvedValue({
+            data: rows.map((r, i) => ({
+              position: i,
+              tracks: {
+                id: r.id,
+                isrc: null,
+                title: `Song ${i}`,
+                artists: ['Artist'],
+                duration_ms: 200000,
+                spotify_id: `sp-${i}`,
+                yt_video_id: r.yt_video_id,
+              },
+            })),
+            error: null,
+          }),
+        }
+      }
+      if (table === 'tracks') {
+        return { update: vi.fn(() => ({ eq: updateEq, is: updateIs })) }
+      }
+      if (table === 'platform_connections') {
+        // createTargetPlaylist token arar; yoksa "YT Music not connected" atar.
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          single: vi.fn().mockResolvedValue({
+            // is_active ZORUNLU — getUserTokens yoksa "not connected" atar.
+            data: {
+              access_token: 'enc:tok',
+              refresh_token: 'enc:ref',
+              is_active: true,
+              subscription_active: true,
+              storefront: 'tr',
+            },
+            error: null,
+          }),
+        }
+      }
+      return {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn().mockResolvedValue({ data: null, error: null }),
+        update: vi.fn().mockReturnThis(),
+      }
+    })
+
+    return { updateIs }
+  }
+
+  it('önbellekte video varsa ARAMA YAPMAZ (100 birim tasarruf)', async () => {
+    const { searchYtVideoOfficial, createYtPlaylistOfficial, addYtPlaylistItemOfficial } =
+      await import('@/lib/services/yt-music/client')
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+
+    vi.mocked(ensureValidToken).mockResolvedValue('tok')
+    vi.mocked(createYtPlaylistOfficial).mockResolvedValue({
+      available: true,
+      data: { playlistId: 'yt-pl-1' },
+    } as never)
+    vi.mocked(addYtPlaylistItemOfficial).mockResolvedValue({
+      available: true,
+      data: { status: 'added' },
+    } as never)
+
+    mockTracks([{ id: 't1', yt_video_id: 'cached-vid-1' }])
+
+    await migratePlaylist('user-1', 'pl-1', 'spotify', 'yt_music', 'Test')
+
+    // ASIL İDDİA: arama HİÇ çağrılmadı.
+    expect(searchYtVideoOfficial).not.toHaveBeenCalled()
+  })
+
+  it('önbellek boşsa ARAR ve sonucu ÖNBELLEĞE YAZAR', async () => {
+    const { searchYtVideoOfficial, createYtPlaylistOfficial, addYtPlaylistItemOfficial } =
+      await import('@/lib/services/yt-music/client')
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+
+    vi.mocked(ensureValidToken).mockResolvedValue('tok')
+    vi.mocked(searchYtVideoOfficial).mockResolvedValue({
+      available: true,
+      data: { video_id: 'found-vid-9' },
+    } as never)
+    vi.mocked(createYtPlaylistOfficial).mockResolvedValue({
+      available: true,
+      data: { playlistId: 'yt-pl-1' },
+    } as never)
+    vi.mocked(addYtPlaylistItemOfficial).mockResolvedValue({
+      available: true,
+      data: { status: 'added' },
+    } as never)
+
+    const { updateIs } = mockTracks([{ id: 't1', yt_video_id: null }])
+
+    await migratePlaylist('user-1', 'pl-1', 'spotify', 'yt_music', 'Test')
+
+    expect(searchYtVideoOfficial).toHaveBeenCalled()
+    // Bulunan kimlik KALICI yazıldı → bir daha aranmayacak.
+    expect(updateIs).toHaveBeenCalledWith('yt_video_id', null)
+  })
+})

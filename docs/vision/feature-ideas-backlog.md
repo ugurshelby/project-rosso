@@ -185,7 +185,7 @@ tasarımı ve uygulanabilirlik testi kaldı.
 **Kaynak:** Kullanıcı şikayeti (2026-07-02) — "1 hafta önce ZIP yükledim ama yeni
 dinlediklerim gelmiyor, playlist'lerimi göremiyorum/yönetemiyorum, YT Music'e dair
 hiçbir şey göremiyorum." Kök neden araştırması tamamlandı, tam spec:
-`docs/superpowers/specs/2026-07-02-platform-senkronizasyon-arastirma.md`.
+`docs/superpowers/specs/2026-07-02-platform-senkron-karar-ozeti.md`.
 
 **Özet:** Rosso'nun canlı senkron mimarisi hiç yazılmamış — sistem "ZIP yükle →
 bir kerelik işle" modelinde. `worker/app/jobs/nightly_sync.py` var ama hiçbir
@@ -241,7 +241,7 @@ ISRC ikincil). ISRC kaynak sırası: MusicBrainz+Deezer önce, Apple Music sonra
 Playlist: ZIP sadece ilk kurulum, sonrası tamamen API. YT Music iç sırası:
 resmi API (beğeniler) → ytmusicapi okuma → ytmusicapi yazma (en son).
 
-**Tasarım spec'i onaylandı:** `docs/superpowers/specs/2026-07-02-platform-senkronizasyon-design.md`
+**Tasarım spec'i onaylandı:** `docs/superpowers/specs/2026-07-02-platform-senkron-karar-ozeti.md`
 (3 bölüm: Spotify recently-played sync, playlist yönetimi ZIP+API hibrit+CRUD,
 YT Music kademeli entegrasyon — ortak mimari: cooldown genişlemesi, worker
 token okuma/refresh, 5 yeni Railway cron).

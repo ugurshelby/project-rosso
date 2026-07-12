@@ -171,7 +171,7 @@ sessiz güvenlik ağı olarak kalır (kullanıcı hiç girmese de veri akar).
 - Sarmalayıcı: `src/lib/sync/trigger-refresh.ts` (server-only, timeout 8sn, tüm hata yutulur).
 
 **2.3 — Kullanıcıya görünürlük** → **Cursor'a devredildi** (UI işi, sınır dışı bende).
-- Görev: `docs/design/references/cursor-faz2-tazelik-gostergesi-gorevi.md`.
+- Görev: ~~cursor-faz2-tazelik-gostergesi-gorevi.md~~ (YAPILDI: `src/components/dashboard/freshness-bar.tsx` canlı; görev dosyası 2026-07-12'de silindi).
 - 403 mesajı (B3 ürün karşılığı) FAZ 6'ya bağlı (spotify_access_denied alanı).
 
 > ⚠ Deploy sonrası doğrulanacak: WORKER_URL + WORKER_SHARED_SECRET Vercel env'de
@@ -441,7 +441,7 @@ sevdiği** şarkıları/playlist'leri öneren bento kartlar.
 ⚠ Sıra: FAZ 1–6 bittikten **sonra**. Öneri kalitesi genre DNA kataloğunun dolu olmasına
 bağlı (%96 dolu, yeterli). Playlist detayının **görünüm** işleri (hero/liste/aksiyon
 şeridi) paralel olarak Cursor'da ilerliyor — bkz.
-`docs/design/references/figma-spotify-kit/cursor-playlist-detay-gorevi.md`.
+~~cursor-playlist-detay-gorevi.md~~ (YAPILDI: `src/app/(dashboard)/playlists/[id]/` canlı; görev dosyası 2026-07-12'de silindi).
 
 ---
 

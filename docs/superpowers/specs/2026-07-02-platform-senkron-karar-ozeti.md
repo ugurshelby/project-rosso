@@ -1,13 +1,18 @@
 # Platform Senkronizasyon — Karar Özeti (Efendim + Jarvis, 2026-07-02)
 
-**Durum:** Tartışma/keşif özeti. Henüz brainstorming/implementasyon planına
-GEÇİLMEDİ. Bu dosya, dağınık sohbeti tek yerde toplar — kaybolmasın diye.
-
-**İlgili dosyalar:**
-- Ana araştırma: `docs/superpowers/specs/2026-07-02-platform-senkronizasyon-arastirma.md`
-- NotebookLM Tur 1 cevapları: yukarıdaki dosyanın sonunda
-- NotebookLM Tur 2 soruları (henüz cevaplanmadı): `docs/superpowers/specs/2026-07-02-notebooklm-sorular-tur2.md`
-- Account Data ZIP zenginleştirme kararları: `docs/vision/feature-ideas-backlog.md` madde 8
+> **Durum: UYGULANDI ve CANLI** (2026-07-12 güncellemesi).
+> Bu dosya, alınan KARARLARIN kaydıdır — mimarinin güncel hâli için
+> [`vision/rosso-technical.md`](../../vision/rosso-technical.md) ve koda bakın
+> (`worker/app/cron/`: spotify_recently_played, playlist_refresh, ytmusic_history,
+> ytmusic_liked, nightly_sync — hepsi Railway'de çalışıyor).
+>
+> **Not (2026-07-12 docs düzenlemesi):** Bu işin araştırma/plan/tasarım dosyaları
+> (225 KB, 4.600+ satır) SİLİNDİ — iş tamamlandı, mimari `rosso-technical.md`'de
+> belgeli. Yalnız bu karar özeti korundu: Efendim'le alınan ürün kararlarının
+> gerekçeleri koddan okunamaz.
+>
+> Account Data ZIP zenginleştirme kararları:
+> [`vision/feature-ideas-backlog.md`](../../vision/feature-ideas-backlog.md) madde 8
 
 ---
 

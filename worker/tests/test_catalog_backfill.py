@@ -72,26 +72,40 @@ def test_parse_track_gecersiz_girdi():
 
 # ── fetch_batch ──────────────────────────────────────────────────────────────
 
-def _http_returning(payload: dict[str, Any]) -> Any:
+def _http_single(found: dict[str, dict[str, Any]]) -> Any:
+    """TEKİL uç taklidi: /v1/tracks/{id}. `found`'da olmayan id → 404.
+
+    ⚠ Toplu uç (/v1/tracks?ids=) Development Mode'da **403 Forbidden** verir
+    (canlı kanıt, 2026-07-12). Bu yüzden tekil uç kullanılıyor.
+    """
     http = MagicMock()
-    resp = MagicMock()
-    resp.json.return_value = payload
-    resp.raise_for_status.return_value = None
-    http.get.return_value = resp
+
+    def _get(url: str, **_: Any) -> Any:
+        track_id = url.rsplit("/", 1)[-1]
+        resp = MagicMock()
+        if track_id in found:
+            resp.status_code = 200
+            resp.json.return_value = found[track_id]
+            resp.raise_for_status.return_value = None
+        else:
+            resp.status_code = 404  # silinmiş/bölgesel
+        return resp
+
+    http.get.side_effect = _get
     return http
 
 
 def test_fetch_batch_bulunamayan_track_de_isaretlenir():
-    """KRİTİK: Spotify null dönerse o id yine listede olmalı.
+    """KRİTİK: Spotify 404 dönerse o id yine listede olmalı.
 
     Yoksa `catalog_backfill_at` yazılmaz → track her turda tekrar denenir →
     kuyruk HİÇ boşalmaz (sonsuz döngü).
     """
-    http = _http_returning({"tracks": [
-        {"id": "var", "external_ids": {"isrc": "AAA"}, "duration_ms": 1,
-         "album": {"name": "A", "release_date": "2020"}},
-        None,  # Spotify silinmiş/bölgesel track için null döner
-    ]})
+    http = _http_single({
+        "var": {"id": "var", "external_ids": {"isrc": "AAA"}, "duration_ms": 1,
+                "album": {"name": "A", "release_date": "2020"}},
+        # "yok" kasten YOK → 404
+    })
 
     rows = fetch_batch(["var", "yok"], "token", http)
     ids = {r["spotify_id"] for r in rows}
@@ -101,16 +115,32 @@ def test_fetch_batch_bulunamayan_track_de_isaretlenir():
     assert yok["isrc"] is None and yok["duration_ms"] is None
 
 
-def test_fetch_batch_50lik_tek_istek_atar():
-    """Rapor: 'Development Mode'da tekil istek 403 riski; 50'lik batch kullan.'"""
-    http = _http_returning({"tracks": []})
+def test_fetch_batch_TEKIL_uc_kullanir_batch_DEGIL():
+    """🔴 Toplu uç Development Mode'da 403 verir — her track TEKİL çekilmeli.
+
+    ESKİ TEST YANLIŞ GERÇEĞİ KORUYORDU: "50'lik tek istek atmalı" diyordu ve
+    GEÇİYORDU — ama o tek istek canlıda **403 Forbidden** alıyordu. Cron ilk
+    turunda patladı.
+
+    Canlı kanıt (aynı 3 id):
+        /v1/tracks?ids=a,b,c  → 403 Forbidden
+        /v1/tracks/{id} × 3   → 200 OK, ISRC + duration geldi
+
+    Rapor "batch çalışıyor" demişti; ölçüm aksini gösterdi.
+    """
     ids = [f"id{i}" for i in range(50)]
+    http = _http_single({})  # hepsi 404 — burada önemli olan ÇAĞRI BİÇİMİ
 
     fetch_batch(ids, "tok", http)
 
-    assert http.get.call_count == 1
-    params = http.get.call_args.kwargs["params"]
-    assert params["ids"] == ",".join(ids)
+    # Her track için AYRI istek (50 tane), toplu DEĞİL.
+    assert http.get.call_count == 50
+
+    # URL yol parametresi taşımalı; `?ids=` sorgusu OLMAMALI.
+    for call in http.get.call_args_list:
+        url = call.args[0] if call.args else call.kwargs["url"]
+        assert "/v1/tracks/" in url, "toplu uç kullanılıyor → 403 alır"
+        assert "ids" not in call.kwargs.get("params", {})
 
 
 # ── run_one_catalog_batch ────────────────────────────────────────────────────

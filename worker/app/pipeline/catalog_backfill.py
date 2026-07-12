@@ -74,42 +74,53 @@ def parse_track(t: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def fetch_batch(ids: list[str], token: str, http: Any) -> list[dict[str, Any]]:
-    """50'lik batch çek. Bulunamayan track için Spotify null döner — o da işlenir.
+    """Track'leri TEKİL uçtan çeker (`GET /v1/tracks/{id}`).
 
-    Dönen listede HER istenen id bulunur (bulunamayanlar için yalnız spotify_id,
-    diğer alanlar None) → hepsi `catalog_backfill_at` alır, sonsuz retry olmaz.
+    🔴 CANLI BULGU (2026-07-12): toplu uç (`GET /v1/tracks?ids=`) Development
+    Mode'da **403 Forbidden** veriyor. Cron ilk turda patladı.
+
+    Kanıt (canlı ölçüm, aynı 3 id):
+        /v1/tracks?ids=a,b,c   → HTTP 403 Forbidden
+        /v1/tracks/{id} × 3    → HTTP 200, 3/3 (ISRC + duration geldi)
+
+    ⚠ NotebookLM raporu "batch endpoint 50'lik çalışıyor, 234 istek" dedi —
+    **YANILDI**. Bu tuzak zaten biliniyordu (hafıza: "Spotify Dev Mode batch
+    /tracks 403"), ama rapora güvenilip atlandı. Rapor da olsa **ölçmeden inanma**.
+
+    Maliyet: 50 kat fazla istek (234 → ~11.700). Rate-limit'e takılmamak için
+    `_with_retry` her çağrıda uygulanır; kota tükenirse SpotifyQuotaExhausted
+    yukarı fırlar ve cron 'partial' der (veri kaybı yok, sonraki tur devam eder).
+
+    Bulunamayan track (silinmiş/bölgesel) yine de işaretlenir → sonsuz retry olmaz.
     """
-    def _do() -> Any:
-        r = http.get(
-            "https://api.spotify.com/v1/tracks",
-            params={"ids": ",".join(ids)},
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=20.0,
-        )
-        r.raise_for_status()
-        return r
-
-    resp = _with_retry(_do)
-    if resp is None:
-        return []
-
-    tracks = (resp.json() or {}).get("tracks") or []
     out: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for t in tracks:
-        row = parse_track(t)
+
+    for sid in ids:
+        def _do(track_id: str = sid) -> Any:
+            r = http.get(
+                f"https://api.spotify.com/v1/tracks/{track_id}",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=20.0,
+            )
+            # 404 = silinmiş/bölgesel. Hata DEĞİL — işaretlenip geçilir.
+            if r.status_code == 404:
+                return None
+            r.raise_for_status()
+            return r
+
+        resp = _with_retry(_do)
+        row = parse_track(resp.json()) if resp is not None else None
+
         if row:
             out.append(row)
-            seen.add(row["spotify_id"])
-
-    # Spotify'ın null döndürdüğü (silinmiş/bölgesel) id'ler: yine de işaretle.
-    # Yoksa her turda tekrar denenir ve kuyruk hiç boşalmaz.
-    for sid in ids:
-        if sid not in seen:
+        else:
+            # Bulunamadı: yine de catalog_backfill_at alsın, yoksa kuyruk
+            # hiç boşalmaz ve her turda aynı id tekrar denenir.
             out.append({
                 "spotify_id": sid,
                 "isrc": None, "duration_ms": None, "album": None, "release_year": None,
             })
+
     return out
 
 

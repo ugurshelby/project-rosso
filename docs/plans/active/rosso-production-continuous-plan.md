@@ -941,7 +941,18 @@ Sayaç doğruluyor: son kayıt **2026-07-04, 45 arama** — 8 gündür 0 (hiç t
       Bir şarkı YouTube'da bir kez bulununca `video_id` **kalıcı saklanır**; aynı
       şarkı bir daha **ARANMAZ**. Taşıma **150 → 50 birim** düşer.
       → **66 şarkı/gün → ~200 şarkı/gün (3 KAT)**. 233'lük playlist: 4 gün → **2 gün**.
-      (ISRC dolgusu %99 → eşleştirme anahtarı hazır.)
+
+  ⚠ **Canlı ölçüm iki şeyi düzeltti (2026-07-12):**
+
+  | Sütun | Doluluk | Sonuç |
+  |---|---|---|
+  | `tracks.yt_video_id` | **0 / 11.692** | **Sütun ZATEN VAR ama hiç YAZILMIYOR!** Motor şarkıyı buluyor, playlist'e ekliyor, video kimliğini **atıyor**. Yarın aynı şarkı yine 100 birim harcayıp aranıyor. Önbellek yarı yarıya hazırmış — **yeni tablo GEREKMİYOR**. |
+  | `tracks.isrc` | **292 / 11.692 (%2,5)** | 🔴 Gece "%99'a çıkacak" dediğim dolgu **HİÇ ÇALIŞMAMIŞ** — Railway cron'u henüz kurulmadı. Kod hazır, veri yok. |
+  | `tracks.spotify_id` | **2.590 / 2.590 (%100)** | Playlist'teki her şarkıda var. |
+
+  → **Önbelleğin anahtarı ISRC DEĞİL, `tracks.id`.** Her şarkının zaten satırı var;
+    `yt_video_id`'yi oraya yazmak yeterli. **ISRC dolgusunu BEKLEMEYE GEREK YOK.**
+    (ISRC'ye dayandırsaydım sistem %2,5 doluluğa çarpıp **çalışmazdı**.)
 - [ ] **2. arama varyantını ölç**: başarısızlıkta ikinci arama +100 birim yakıyor.
       Gerçekte kaç şarkı kurtarıyor? %5 ise kotayı 2'ye katlayıp %5 kazanmak **kötü takas**.
 

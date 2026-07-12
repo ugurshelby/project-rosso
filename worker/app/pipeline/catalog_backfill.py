@@ -30,8 +30,10 @@ Dördü de aynı endpoint'ten gelir → **tek işte dört sorun**.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
+from app.services import cooldown
 from app.services.spotify_lookup import (
     SpotifyQuotaExhausted,
     _get_access_token,
@@ -40,8 +42,45 @@ from app.services.spotify_lookup import (
 
 logger = logging.getLogger("rosso.worker.catalog_backfill")
 
-# Spotify /v1/tracks?ids= üst sınırı. Rapor: "50-item increments, tam 234 istek".
+# Tur başına kaç track. Toplu uç 403 verdiği için her track AYRI istek demek
+# (bkz. fetch_batch) → 50 istek/tur.
 _BATCH = 50
+
+# 🔴 CANLI BEDEL (2026-07-12): tekil uca geçince cron 50 isteği ARKA ARKAYA attı.
+# Spotify uygulamayı cezalandırdı: **Retry-After = 22.881 sn (6,4 SAAT)** — tek bir
+# yavaş istek bile 429 alır oldu. Toplu uç 1 istek atıyordu, tekil uç 50 atıyor;
+# 50 kat trafik. 403'ü çözerken daha büyük bir sorun yarattım.
+#
+# İki koruma:
+#   1. İstekler arası gecikme (aşağıda) — Spotify'ı dürtmemek için.
+#   2. DEVRE KESİCİ: 429'da DB'ye cooldown yaz. ⚠ Bu cron cooldown'ı HİÇ
+#      KULLANMIYORDU — altyapı vardı (services/cooldown.py), ama bu dosya
+#      ondan habersizdi. Bu yüzden her tur körü körüne yeniden deniyor ve
+#      cezayı uzatıyordu.
+_REQUEST_DELAY_S = 0.25   # ~4 istek/sn — Spotify'ın rahat tolere ettiği hız
+_PROVIDER = "spotify"
+
+
+def _retry_after_seconds(exc: Exception) -> float:
+    """SpotifyQuotaExhausted mesajından Retry-After saniyesini çıkarır.
+
+    Mesaj formatı (spotify_lookup._with_retry):
+        "Retry-After=22881.0s > cap=60.0s"
+        "HTTP/2 ConnectionTerminated: ..."   ← süre YOK
+
+    Süre okunamazsa **1 saat** varsayılır: sıfır varsaymak devre kesiciyi
+    işlevsiz bırakır (cron hemen yine dener ve cezayı besler). Fazla beklemek,
+    az beklemekten iyidir — Spotify'ı kızdırmak pahalıya patlıyor.
+    """
+    import re
+
+    m = re.search(r"Retry-After=([\d.]+)", str(exc))
+    if m:
+        try:
+            return float(m.group(1))
+        except ValueError:
+            pass
+    return 3600.0
 
 
 def _release_year(album: dict[str, Any] | None) -> int | None:
@@ -95,7 +134,12 @@ def fetch_batch(ids: list[str], token: str, http: Any) -> list[dict[str, Any]]:
     """
     out: list[dict[str, Any]] = []
 
-    for sid in ids:
+    for i, sid in enumerate(ids):
+        # Hız kısıtlama: istekleri ARKA ARKAYA atmak Spotify'a 6,4 saatlik ceza
+        # yazdırdı (canlı olay). İlk istekten önce beklemeye gerek yok.
+        if i > 0:
+            time.sleep(_REQUEST_DELAY_S)
+
         def _do(track_id: str = sid) -> Any:
             r = http.get(
                 f"https://api.spotify.com/v1/tracks/{track_id}",
@@ -137,6 +181,22 @@ def run_one_catalog_batch(
     processed = 0
     updated = 0
 
+    # 🔴 DEVRE KESİCİ — bu cron cooldown'ı HİÇ KULLANMIYORDU (canlı bulgu).
+    # Spotify 6,4 saatlik ceza verdiğinde her 10 dakikada bir yeniden deniyor,
+    # cezayı besliyordu. Bloklu isek HİÇ İSTEK ATMA.
+    blocked, remaining = cooldown.is_blocked(client, _PROVIDER)
+    if blocked:
+        logger.warning(
+            "Spotify cooldown aktif (%d sn / %.1f saat) — dolgu atlanıyor",
+            remaining, remaining / 3600,
+        )
+        return {
+            "outcome": "blocked",
+            "processed": 0,
+            "updated": 0,
+            "cooldown_remaining_s": remaining,
+        }
+
     with httpx.Client(timeout=httpx.Timeout(20.0)) as http:
         # App token (client credentials) — kullanıcı oturumu GEREKMEZ, katalog
         # verisi herkese aynı. Kullanıcı token'ı kullanmak yanlış olurdu:
@@ -172,13 +232,24 @@ def run_one_catalog_batch(
                 rows = fetch_batch(ids, token, http)
             except SpotifyQuotaExhausted as exc:
                 # Kota tükendi: o ana kadar yazılanlar KORUNUR, tur biter.
-                # Bir sonraki cron kaldığı yerden devam eder (idempotent).
-                logger.warning("Spotify kotası tükendi — dolgu duraklatıldı: %s", exc)
+                #
+                # 🔴 EKSİK OLAN BUYDU: cooldown DB'ye YAZILMIYORDU. Sonuç: her 10
+                # dakikada bir cron yine deniyor, yine 429 yiyor, cezayı besliyordu.
+                # Artık devre kesici kurulur → sonraki turlar HİÇ istek atmaz.
+                retry_after = _retry_after_seconds(exc)
+                used = cooldown.set_cooldown(
+                    client, _PROVIDER, retry_after, reason="catalog_429"
+                )
+                logger.warning(
+                    "Spotify kotası tükendi — %d sn (%.1f saat) cooldown yazıldı: %s",
+                    used, used / 3600, exc,
+                )
                 return {
                     "outcome": "partial",
                     "processed": processed,
                     "updated": updated,
                     "error": "quota_exhausted",
+                    "cooldown_s": used,
                 }
 
             if not rows:

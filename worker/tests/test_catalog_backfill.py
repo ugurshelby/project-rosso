@@ -22,6 +22,17 @@ from app.pipeline.catalog_backfill import (
 from app.services.spotify_lookup import SpotifyQuotaExhausted
 
 
+@pytest.fixture(autouse=True)
+def _no_real_sleep(monkeypatch):
+    """Hız kısıtlama gecikmesi testleri YAVAŞLATMASIN.
+
+    `fetch_batch` istekler arasında gerçekten bekliyor (Spotify cezası yüzünden
+    şart). Testlerde bu 14 saniyeye mal oluyordu → sahte sleep.
+    Gecikmenin VARLIĞINI ayrıca `test_istekler_arasinda_gecikme_var` doğruluyor.
+    """
+    monkeypatch.setattr("app.pipeline.catalog_backfill.time.sleep", lambda _s: None)
+
+
 # ── saf helper'lar ───────────────────────────────────────────────────────────
 
 def test_release_year_formatlari():
@@ -236,7 +247,17 @@ def test_kota_tukenince_yazilanlar_korunur(monkeypatch):
     assert out["outcome"] == "partial"
     assert out["error"] == "quota_exhausted"
     assert out["updated"] == 2, "ilk batch'in yazımı korunmalı"
-    assert len(client.rpc_calls) == 1
+
+    names = [name for name, _ in client.rpc_calls]
+
+    # İlk batch'in yazımı yapıldı.
+    assert "apply_catalog_backfill" in names
+
+    # 🔴 KRİTİK: 429'da cooldown DB'ye YAZILMALI.
+    # Yazılmazsa cron 10 dk sonra yine dener, yine 429 yer ve Spotify'ın cezasını
+    # BESLER. Canlı olay (2026-07-12): 6,4 SAATLİK ceza tam bu yüzden büyüdü —
+    # bu cron cooldown'ı hiç kullanmıyordu.
+    assert "cooldown_set" in names, "429'da cooldown yazılmadı → ceza büyür"
 
 
 def test_yazim_hatasi_sessizce_yutulmaz(monkeypatch):
@@ -287,3 +308,72 @@ def test_basarili_tur_dogru_sayar(monkeypatch):
     assert out["outcome"] == "success"
     assert out["processed"] == 2
     assert out["updated"] == 2
+
+
+# ── Devre kesici + hız kısıtlama (canlı olay 2026-07-12) ────────────────────
+#
+# 🔴 Tekil uca geçince cron 50 isteği ARKA ARKAYA attı. Spotify uygulamayı
+#    cezalandırdı: Retry-After = 22.881 sn (6,4 SAAT). Tek yavaş istek bile
+#    429 alır oldu.
+#
+#    Kök neden ikili:
+#      1. İstekler arası gecikme YOKTU (50 kat trafik, toplu uca kıyasla)
+#      2. Bu cron cooldown'ı HİÇ KULLANMIYORDU — altyapı vardı ama bu dosya
+#         ondan habersizdi → her 10 dk yine deniyor, cezayı besliyordu.
+
+def test_cooldown_aktifken_HIC_istek_atilmaz(monkeypatch):
+    """Devre kesici açıkken Spotify'a dokunulmamalı — ceza büyümesin."""
+    monkeypatch.setattr(
+        "app.services.cooldown.is_blocked", lambda *a, **k: (True, 22881)
+    )
+
+    token_calls = {"n": 0}
+
+    def _token(*_a, **_k):
+        token_calls["n"] += 1
+        return "tok"
+
+    monkeypatch.setattr("app.pipeline.catalog_backfill._get_access_token", _token)
+
+    out = run_one_catalog_batch(_FakeClient(queue=[]), _Settings())
+
+    assert out["outcome"] == "blocked"
+    assert out["processed"] == 0
+    assert out["cooldown_remaining_s"] == 22881
+    # Token bile ALINMAMALI: bloklu isek Spotify'a HİÇ dokunma.
+    assert token_calls["n"] == 0, "cooldown aktifken Spotify'a istek atıldı"
+
+
+def test_retry_after_mesajdan_okunur():
+    """Cooldown süresi Retry-After'dan gelmeli — sabit tahmin değil."""
+    from app.pipeline.catalog_backfill import _retry_after_seconds
+
+    assert _retry_after_seconds(
+        SpotifyQuotaExhausted("Retry-After=22881.0s > cap=60.0s")
+    ) == 22881.0
+
+
+def test_retry_after_okunamazsa_1_saat_varsayilir():
+    """Süre yoksa SIFIR varsaymak devre kesiciyi işlevsiz bırakır.
+
+    Sıfır → cron hemen yine dener → cezayı besler. Fazla beklemek, az
+    beklemekten iyidir.
+    """
+    from app.pipeline.catalog_backfill import _retry_after_seconds
+
+    assert _retry_after_seconds(
+        SpotifyQuotaExhausted("HTTP/2 ConnectionTerminated: baglanti kesildi")
+    ) == 3600.0
+
+
+def test_istekler_arasinda_gecikme_var(monkeypatch):
+    """İstekleri arka arkaya atmak 6,4 saatlik cezaya mal oldu — gecikme ŞART."""
+    sleeps: list[float] = []
+    monkeypatch.setattr("app.pipeline.catalog_backfill.time.sleep", sleeps.append)
+
+    http = _http_single({})  # hepsi 404 — burada önemli olan GECİKME
+    fetch_batch(["a", "b", "c"], "tok", http)
+
+    # 3 istek → 2 bekleme (ilkinden önce beklenmez).
+    assert len(sleeps) == 2
+    assert all(s > 0 for s in sleeps)

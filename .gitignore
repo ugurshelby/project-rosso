@@ -68,3 +68,8 @@ docs/platform-dev-docs/spotify zip/
 
 # Sayfa ekran görüntüleri (Cursor için yerel referans — repoya girmez)
 docs/superpowers/reports/screens/
+
+# Platform ham dokumantasyon arsivi (Efendim'in NotebookLM kaynaklari, 2026-07-12).
+# YERELDE durur, repo'ya girmez: 446 dosya / ~265 bin satir -> repo'yu sisirir.
+# Agent bu dosyalari okuyabilir; ama "kaynaga degil, olcume guven" (CLAUDE.md 1.5).
+docs/platform-dev-docs/platform-developer-docs/

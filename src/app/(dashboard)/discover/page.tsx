@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
 import { getMatchSlots, getSuggestions } from '@/lib/social/discover'
+import { getMatchFilters } from '@/lib/social/match-filters'
 import { DiscoverClient } from './discover-client'
 
 // FAZ SOCIAL S4 — Keşif (Discover).
@@ -14,15 +15,17 @@ export const metadata: Metadata = {
 export default async function DiscoverPage() {
   await requireAuth('/discover')
 
-  const [matchSlots, suggestions] = await Promise.all([
+  const [matchSlots, suggestions, filters] = await Promise.all([
     getMatchSlots(),
     getSuggestions(),
+    getMatchFilters(),
   ])
 
   return (
     <DiscoverClient
       initialSlots={matchSlots.slots}
       initialSuggestions={suggestions.suggestions}
+      initialFilters={filters}
     />
   )
 }

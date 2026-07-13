@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { hasOnboarded } from '@/lib/social/onboarding'
 import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
+import { getUnreadMessageCount } from '@/lib/social/unread'
 import { refreshSpotifyToken, refreshYouTubeToken } from '@/lib/platform-auth'
 import { Sidebar } from '@/components/nav/sidebar'
 import { resolveAvatarUrl } from '@/components/user-avatar'
@@ -86,15 +87,17 @@ export default async function DashboardLayout({
   const avatarUrl =
     (await getMyMainPhotoUrl(user.id)) ?? resolveAvatarUrl(user.user_metadata)
 
+  const unreadCount = await getUnreadMessageCount()
+
   // Token 10 dakika içinde dolacaksa arka planda sessizce yenile
   void refreshPlatformTokensIfNeeded(user.id)
 
   return (
     <ToastProvider>
       <SidebarProvider>
-        <Sidebar displayName={displayName} avatarUrl={avatarUrl} />
+        <Sidebar displayName={displayName} avatarUrl={avatarUrl} unreadCount={unreadCount} />
         <DashboardShell>{children}</DashboardShell>
-        <BottomNav />
+        <BottomNav unreadCount={unreadCount} />
       </SidebarProvider>
     </ToastProvider>
   )

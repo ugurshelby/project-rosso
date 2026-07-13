@@ -6,12 +6,15 @@ import { Sparkles, Heart, Music2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
+import type { MatchFilters } from '@/lib/social/match-filters'
 import { requestMatch, passCandidate } from '@/lib/social/discover-actions'
+import { MatchFiltersPanel } from './match-filters-panel'
 import styles from './discover.module.css'
 
 interface DiscoverClientProps {
   initialSlots: MatchSlot[]
   initialSuggestions: DiscoverCandidate[]
+  initialFilters: MatchFilters
 }
 
 type Tab = 'match' | 'suggest'
@@ -23,6 +26,7 @@ type Tab = 'match' | 'suggest'
 export function DiscoverClient({
   initialSlots,
   initialSuggestions,
+  initialFilters,
 }: DiscoverClientProps) {
   const [tab, setTab] = useState<Tab>('match')
   const [slots, setSlots] = useState<MatchSlot[]>(initialSlots)
@@ -78,10 +82,15 @@ export function DiscoverClient({
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Frekansına yakın kişiler</h1>
-        <p className={styles.lede}>
-          Müzik zevkin senin için eşleşmeler ve öneriler buluyor.
-        </p>
+        <div className={styles.headerTop}>
+          <div>
+            <h1 className={styles.title}>Frekansına yakın kişiler</h1>
+            <p className={styles.lede}>
+              Müzik zevkin senin için eşleşmeler ve öneriler buluyor.
+            </p>
+          </div>
+          <MatchFiltersPanel initial={initialFilters} />
+        </div>
       </header>
 
       {/* ── Sekme geçişi ── */}

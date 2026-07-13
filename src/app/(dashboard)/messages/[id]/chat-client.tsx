@@ -46,7 +46,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
   const markedRef = useRef<Set<string>>(new Set())
   const menuRef = useRef<HTMLDivElement | null>(null)
 
-  // Realtime
+  // Realtime — INSERT (yeni mesaj) + UPDATE (karşı taraf okudu → tek tik çift tike döner)
   useEffect(() => {
     const supabase = createClient()
     const channel = supabase
@@ -57,6 +57,12 @@ export function ChatClient({ conversation }: ChatClientProps) {
           const row = payload.new as { id: string; sender_id: string; body: string; created_at: string; read_at: string | null }
           setMessages((prev) => prev.some((m) => m.id === row.id) ? prev
             : [...prev, { id: row.id, senderId: row.sender_id, body: row.body, createdAt: row.created_at, readAt: row.read_at }])
+        })
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
+        (payload) => {
+          const row = payload.new as { id: string; read_at: string | null }
+          setMessages((prev) => prev.map((m) => m.id === row.id ? { ...m, readAt: row.read_at } : m))
         })
       .subscribe()
     return () => { supabase.removeChannel(channel) }

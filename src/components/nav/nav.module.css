@@ -139,6 +139,33 @@
   flex: 1;
 }
 
+/* ─── Bildirim rozeti (mesaj ikonu üstünde, Instagram tarzı) ─── */
+.navIconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.navBadge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-error);
+  color: #fff;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 9px;
+  font-weight: var(--font-bold);
+  line-height: 15px;
+  text-align: center;
+  border: 1.5px solid var(--color-nav-bg);
+}
+
 /* ─── Footer ─── */
 .footer {
   display: flex;

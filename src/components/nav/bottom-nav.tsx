@@ -10,13 +10,14 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function BottomNav() {
+export function BottomNav({ unreadCount = 0 }: { unreadCount?: number }) {
   const pathname = usePathname()
 
   return (
     <nav className={styles.bottomNav} aria-label="Ana menü (mobil)">
       {MOBILE_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href)
+        const showBadge = href === '/messages' && unreadCount > 0
         return (
           <Link
             key={href}
@@ -24,8 +25,16 @@ export function BottomNav() {
             className={cn(styles.bottomItem, active && styles.bottomItemActive)}
             aria-current={active ? 'page' : undefined}
           >
-            <Icon size={20} aria-hidden />
+            <span className={styles.navIconWrap}>
+              <Icon size={20} aria-hidden />
+              {showBadge && (
+                <span className={styles.navBadge} aria-hidden>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </span>
             {label}
+            {showBadge && <span className="sr-only">{unreadCount} okunmamış</span>}
           </Link>
         )
       })}

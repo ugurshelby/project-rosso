@@ -119,12 +119,15 @@ export async function generateManualPlaylist(
         continue
       }
       const playlistId = await createTargetPlaylist(userId, platform, name)
-      await addTracksToTarget(userId, platform, playlistId, platformIds)
+      // trackCount GERÇEKTEN eklenen sayıdır — platformIds.length yalnızca eşleşme
+      // sayısıydı, ekleme başarısız olsa bile "completed" yazan bug'la aynı sınıf
+      // (bkz. src/lib/migration/engine.ts addTracksToTarget yorumu, 2026-07-13).
+      const addResult = await addTracksToTarget(userId, platform, playlistId, platformIds)
       outcomes.push({
         platform,
-        status: platformIds.length === trackUuids.length ? 'completed' : 'partial',
+        status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',
         playlistId,
-        trackCount: platformIds.length,
+        trackCount: addResult.addedCount,
       })
     } catch (err) {
       outcomes.push({

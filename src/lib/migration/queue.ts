@@ -183,7 +183,10 @@ export async function processNextBatch(): Promise<QueueBatchResult | { idle: tru
 
   const tokens = await getUserTokens(job.user_id, job.target as MigrationPlatform).catch(() => null)
 
-  const resolvedIds: string[] = []
+  // trackId + platform ID birlikte tutulur — ekleme sonrası hangi track_id'nin
+  // gerçekten eklendiğini işaretleyebilmek için (bkz. addTracksToTarget yorumu:
+  // eşleşme ≠ ekleme, matched'ı ekleme sonucuna göre hesapla).
+  const resolvedPairs: Array<{ trackId: string; platformId: string }> = []
   let notFound = 0
 
   for (const item of batch) {
@@ -203,21 +206,32 @@ export async function processNextBatch(): Promise<QueueBatchResult | { idle: tru
     )
 
     if (resolved) {
-      resolvedIds.push(resolved)
-      await markItem(svc, job.id, item.track_id, 'added', resolved, null)
+      resolvedPairs.push({ trackId: item.track_id, platformId: resolved })
     } else {
       await markItem(svc, job.id, item.track_id, 'not_found', null, 'not_found')
       notFound += 1
     }
   }
 
-  if (resolvedIds.length > 0) {
-    await addTracksToTarget(
+  let addedCount = 0
+  if (resolvedPairs.length > 0) {
+    const addResult = await addTracksToTarget(
       job.user_id,
       job.target as MigrationPlatform,
       targetPlaylistId,
-      resolvedIds,
+      resolvedPairs.map((p) => p.platformId),
     )
+    addedCount = addResult.addedCount
+    // Sıralı eklendiği için ilk addedCount kadarı gerçekten eklendi, kalanı değil
+    // (YT Music dalı ilk hatada break eder — bkz. addTracksToTarget).
+    for (let i = 0; i < resolvedPairs.length; i++) {
+      const pair = resolvedPairs[i]
+      if (i < addedCount) {
+        await markItem(svc, job.id, pair.trackId, 'added', pair.platformId, null)
+      } else {
+        await markItem(svc, job.id, pair.trackId, 'failed', pair.platformId, 'not_added_to_target')
+      }
+    }
   }
 
   // Kotayı ARANAN + EKLENEN şarkı sayısı kadar artır (bulunamayan da kota yedi).
@@ -226,8 +240,9 @@ export async function processNextBatch(): Promise<QueueBatchResult | { idle: tru
     p_count: batch.length,
   })
 
-  const doneNow = (job.done_tracks ?? 0) + resolvedIds.length
-  const failedNow = (job.failed_tracks ?? 0) + notFound
+  const notAddedCount = resolvedPairs.length - addedCount
+  const doneNow = (job.done_tracks ?? 0) + addedCount
+  const failedNow = (job.failed_tracks ?? 0) + notFound + notAddedCount
   const remaining = (job.total_tracks ?? 0) - doneNow - failedNow
 
   await svc
@@ -245,7 +260,7 @@ export async function processNextBatch(): Promise<QueueBatchResult | { idle: tru
     return {
       queueId: job.id,
       processed: batch.length,
-      added: resolvedIds.length,
+      added: addedCount,
       notFound,
       status: 'completed',
       remaining: 0,
@@ -255,7 +270,7 @@ export async function processNextBatch(): Promise<QueueBatchResult | { idle: tru
   return {
     queueId: job.id,
     processed: batch.length,
-    added: resolvedIds.length,
+    added: addedCount,
     notFound,
     status: 'running',
     remaining,

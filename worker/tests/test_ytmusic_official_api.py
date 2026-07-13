@@ -162,3 +162,44 @@ def test_add_playlist_item_official_returns_not_found_for_missing_video():
             access_token="tok", playlist_id="PL1", video_id="vid1"
         )
     assert result == "not_found"
+
+
+def test_add_playlist_item_official_retries_transient_error_then_succeeds(monkeypatch):
+    """Canlı kanıt (2026-07-13): HTTP 409 SERVICE_UNAVAILABLE/ABORTED — Google'ın
+    kendi geçici tıkanıklığı, kalıcı hata değil. Önceden tek denemede pes edip
+    taşımanın kalanını (19 şarkı) sessizce terk ediyordu."""
+    from app.services import ytmusic_official
+
+    monkeypatch.setattr(ytmusic_official.time, "sleep", lambda *_: None)
+
+    transient = _fake_response(
+        409,
+        {"error": {"status": "ABORTED", "errors": [{"reason": "SERVICE_UNAVAILABLE"}]}},
+        text='{"error": {"status": "ABORTED"}}',
+    )
+    success = _fake_response(200, {"id": "item1"})
+    with patch("app.services.ytmusic_official.requests.post", side_effect=[transient, success]):
+        result = ytmusic_official.add_playlist_item_official(
+            access_token="tok", playlist_id="PL1", video_id="vid1"
+        )
+    assert result == "added"
+
+
+def test_add_playlist_item_official_raises_after_exhausting_transient_retries(monkeypatch):
+    """Geçici hata 3 denemede de sürerse artık gerçekten pes edilir (sonsuz retry
+    olmaz), ama en azından her denemeyi (kod/reason dahil) loglar."""
+    from app.services import ytmusic_official
+
+    monkeypatch.setattr(ytmusic_official.time, "sleep", lambda *_: None)
+
+    transient = _fake_response(
+        409,
+        {"error": {"status": "ABORTED", "errors": [{"reason": "SERVICE_UNAVAILABLE"}]}},
+        text='{"error": {"status": "ABORTED"}}',
+    )
+    with patch("app.services.ytmusic_official.requests.post", return_value=transient) as mock_post:
+        with pytest.raises(RuntimeError):
+            ytmusic_official.add_playlist_item_official(
+                access_token="tok", playlist_id="PL1", video_id="vid1"
+            )
+    assert mock_post.call_count == 3

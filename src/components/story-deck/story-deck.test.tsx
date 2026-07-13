@@ -2,7 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StoryDeck } from './story-deck'
+import { ToastProvider } from '@/components/ui/toast'
 import type { Recap } from '@/lib/recap/read'
+
+// StoryDeck artık paylaş butonu için useToast kullanıyor (2026-07-13, desktop
+// ambient/kontrol revizyonu) — gerçek uygulamada dashboard layout ToastProvider
+// ile sarıyor, testte de aynı ortam kurulmalı.
+function renderDeck(recap: Recap) {
+  return render(<ToastProvider><StoryDeck recap={recap} /></ToastProvider>)
+}
 
 /**
  * FAZ R6 — story-deck'in izleme işareti.
@@ -31,12 +39,15 @@ const recap: Recap = {
 }
 
 // Not: navZones div'i aria-hidden → içindeki butonlar erişilebilirlik ağacında
-// görünmez. getAllByRole yalnız alt kontrolleri döndürür (tek "Sonraki kart").
+// görünmez. Desktop yan okları (sideNavBtn) ise "Sonraki kart"/"Önceki kart"
+// aria-label'ını PAYLAŞIYOR (aynı işlev, iki farklı görünüm — mobil alt kontrol
+// vs desktop kenar oku) — bu yüzden getByRole artık tek başına yeterli değil,
+// data-testid ile hep sabit alt kontrole (deckControls) işaret ediyoruz.
 function nextBtn() {
-  return screen.getByRole('button', { name: 'Sonraki kart' })
+  return screen.getByTestId('deck-next')
 }
 function prevBtn() {
-  return screen.getByRole('button', { name: 'Önceki kart' })
+  return screen.getByTestId('deck-prev')
 }
 
 async function goToClosingCard(user: ReturnType<typeof userEvent.setup>) {
@@ -51,7 +62,7 @@ beforeEach(() => {
 describe('StoryDeck — izleme işareti (Journey kilidinin tetikleyicisi)', () => {
   it('son karta gelmeden İŞARETLEMEZ (yarım izleme sayılmaz)', async () => {
     const user = userEvent.setup()
-    render(<StoryDeck recap={recap} />)
+    renderDeck(recap)
 
     await user.click(nextBtn()) // yalnız 1 kart ilerle
 
@@ -60,7 +71,7 @@ describe('StoryDeck — izleme işareti (Journey kilidinin tetikleyicisi)', () =
 
   it('son karta gelince /api/recap/viewed çağırır', async () => {
     const user = userEvent.setup()
-    render(<StoryDeck recap={recap} />)
+    renderDeck(recap)
     await goToClosingCard(user)
 
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
@@ -71,7 +82,7 @@ describe('StoryDeck — izleme işareti (Journey kilidinin tetikleyicisi)', () =
 
   it('ileri-geri gezinse de YALNIZ BİR KEZ gönderir', async () => {
     const user = userEvent.setup()
-    render(<StoryDeck recap={recap} />)
+    renderDeck(recap)
     await goToClosingCard(user)
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
 
@@ -85,7 +96,7 @@ describe('StoryDeck — izleme işareti (Journey kilidinin tetikleyicisi)', () =
   it('işaretleme başarısız olursa deneyimi BOZMAZ (kart yine görünür)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
     const user = userEvent.setup()
-    render(<StoryDeck recap={recap} />)
+    renderDeck(recap)
     await goToClosingCard(user)
 
     // Çökmeden kapanış kartında duruyoruz.

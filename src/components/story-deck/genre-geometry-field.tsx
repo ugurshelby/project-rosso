@@ -1,12 +1,17 @@
-import { getGenreGeometry, type GeometryKind } from '@/lib/story-deck/genre-geometry'
+import { getGenreGeometry, type GeometryKind, type GenreGeometry } from '@/lib/story-deck/genre-geometry'
 import styles from './story-deck.module.css'
 
 interface GenreGeometryFieldProps {
   genre: string | null | undefined
   /**
    * Kart kimliği. Aynı gradyanı 5 kartta tekrarlamak deck'i monoton yapıyordu
-   * (Efendim'in bildirdiği "hepsi aynı" sorunu). Her kart aynı tür-paletinden
-   * BAŞKA bir kompozisyon çıkarır: açı, odak noktası ve şeklin rolü değişir.
+   * (Efendim'in bildirdiği "hepsi aynı" sorunu). Kompozisyon (açı/odak) zaten
+   * karta göre değişiyordu (FIELD_GEOMETRY) — ama renk+şekil hep dominant TÜRE
+   * bağlıydı, tek tür dinleyen kullanıcı için 5 kart da aynı paletti.
+   *
+   * Efendim kararı (2026-07-13): kart tipine SABİT renk ailesi, türden bağımsız
+   * — "top track kartı hep turuncu, genre kartı hep mor" gibi. Cover kartı
+   * İSTİSNA: o kart "bu senin türün" mesajını taşımaya devam eder, türe bağlı kalır.
    */
   variant?: 'cover' | 'volume' | 'top' | 'genre' | 'closing'
   /** Şekil katmanını tamamen gizler (veri görselleştirmenin öne çıktığı kartlarda). */
@@ -25,13 +30,26 @@ const FIELD_GEOMETRY: Record<
   closing: { cx: '50%', cy: '42%', r: '80%', shapeOpacity: 0.55 },
 }
 
-/** Story-deck kart arka planı: tür-bazlı soyut geometri + gradyan (Landmark Geometrik yön). */
+/**
+ * Kart tipine sabit renk+şekil kimliği (cover hariç — o türe bağlı kalır).
+ * Her satır kendi kendine yeten bir GenreGeometry — dominant türden habersiz.
+ * Dışa açık: story-deck.tsx desktop ambient arka planı için aktif kartın
+ * rengini bilmesi gerekiyor (§2.4 recap-story-deck-revizyon-plani.md).
+ */
+export const VARIANT_GEOMETRY: Partial<Record<NonNullable<GenreGeometryFieldProps['variant']>, GenreGeometry>> = {
+  volume: { kind: 'concentric', gradientFrom: '#B8860B', gradientTo: '#1A1200', strokeColor: 'rgba(255,214,102,0.35)' },
+  top: { kind: 'wave', gradientFrom: '#C2410C', gradientTo: '#1A0800', strokeColor: 'rgba(255,166,105,0.35)' },
+  genre: { kind: 'sine', gradientFrom: '#5B21B6', gradientTo: '#0C0018', strokeColor: 'rgba(196,159,255,0.4)' },
+  closing: { kind: 'mosaic', gradientFrom: '#0F5E4F', gradientTo: '#03130F', strokeColor: 'rgba(110,231,196,0.3)' },
+}
+
+/** Story-deck kart arka planı: kart-tipine sabit geometri (cover hariç — türe bağlı). */
 export function GenreGeometryField({
   genre,
   variant = 'cover',
   muted = false,
 }: GenreGeometryFieldProps) {
-  const geo = getGenreGeometry(genre)
+  const geo = VARIANT_GEOMETRY[variant] ?? getGenreGeometry(genre)
   const field = FIELD_GEOMETRY[variant]
   const uid = `${geo.kind}-${variant}-${geo.gradientFrom.replace('#', '')}`
 

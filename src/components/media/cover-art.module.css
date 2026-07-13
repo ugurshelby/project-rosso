@@ -17,6 +17,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Efendim, 2026-07-13: dairesel sanatçı avatarları tutarsız kırpılıyordu
+     (bazı logolar merkezden kaçık kalıyordu) — varsayılanı AÇIKÇA belirtmek
+     tarayıcılar arası tutarlılığı garanti eder (bazı motorlar farklı davranır). */
+  object-position: center;
   display: block;
   opacity: 0;
   transition: opacity 300ms ease;

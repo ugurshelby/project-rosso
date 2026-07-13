@@ -1,0 +1,29 @@
+{
+  "username": "can_erdem",
+  "display_name": "Can Erdem",
+  "bio": "Beat'ler ve sokak şiirleri. Gece metrobüsünde en iyi dinleyiciyim.",
+  "birth_date": "1998-03-14",
+  "gender": "male",
+  "gender_pref": [
+    "female"
+  ],
+  "is_discoverable": true,
+  "city": "Eskişehir",
+  "country": "TR",
+  "university": "Anadolu Üniversitesi",
+  "occupation": "Grafik Tasarımcı",
+  "profile_interests": [
+    "basketball",
+    "podcasts"
+  ],
+  "profile_prompts": [
+    {
+      "prompt_key": "on_repeat",
+      "answer": "Sokak Lambası — Ceza"
+    },
+    {
+      "prompt_key": "cried_live",
+      "answer": "Kendrick Lamar İstanbul"
+    }
+  ]
+}

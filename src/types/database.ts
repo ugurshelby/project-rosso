@@ -481,7 +481,9 @@ export type Database = {
           created_at: string
           evergreen_overlap: number | null
           id: string
+          match_type: string
           now_overlap: number | null
+          rare_score: number
           raw_score: number
           shared_rare: Json | null
           state: string
@@ -493,7 +495,9 @@ export type Database = {
           created_at?: string
           evergreen_overlap?: number | null
           id?: string
+          match_type?: string
           now_overlap?: number | null
+          rare_score?: number
           raw_score: number
           shared_rare?: Json | null
           state?: string
@@ -505,7 +509,9 @@ export type Database = {
           created_at?: string
           evergreen_overlap?: number | null
           id?: string
+          match_type?: string
           now_overlap?: number | null
+          rare_score?: number
           raw_score?: number
           shared_rare?: Json | null
           state?: string
@@ -1463,6 +1469,36 @@ export type Database = {
         }
         Relationships: []
       }
+      user_match_filters: {
+        Row: {
+          age_max: number | null
+          age_min: number | null
+          desired_partner_interests: string[]
+          interest_keys: string[]
+          same_city_only: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          age_max?: number | null
+          age_min?: number | null
+          desired_partner_interests?: string[]
+          interest_keys?: string[]
+          same_city_only?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          age_max?: number | null
+          age_min?: number | null
+          desired_partner_interests?: string[]
+          interest_keys?: string[]
+          same_city_only?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_export_signals: {
         Row: {
           export_job_id: string | null
@@ -2250,14 +2286,18 @@ export type Database = {
       get_match_slots: {
         Args: { p_user_id?: string }
         Returns: {
-          affinity_pct: number
           age: number
           bio: string
           candidate_id: string
           display_name: string
+          evergreen_affinity_pct: number
           evergreen_overlap: number
           main_photo_path: string
+          match_type: string
+          now_affinity_pct: number
           now_overlap: number
+          rare_affinity_pct: number
+          rare_score: number
           shared_rare: Json
           state: string
           username: string

@@ -1,0 +1,28 @@
+{
+  "username": "cem_akgul",
+  "display_name": "Cem Akgül",
+  "bio": "Synth pop ve gece koşuları. Kulaklık olmadan sokağa çıkmam.",
+  "birth_date": "2000-11-05",
+  "gender": "male",
+  "gender_pref": [],
+  "is_discoverable": true,
+  "city": "İzmir",
+  "country": "TR",
+  "university": "İzmir Yüksek Teknoloji Enstitüsü",
+  "occupation": "Yazılım Geliştirici",
+  "profile_interests": [
+    "running",
+    "gaming",
+    "photography"
+  ],
+  "profile_prompts": [
+    {
+      "prompt_key": "three_am",
+      "answer": "Neon Koşu — kendi listem"
+    },
+    {
+      "prompt_key": "guilty_pleasure",
+      "answer": "Fred again.. canlı setleri"
+    }
+  ]
+}

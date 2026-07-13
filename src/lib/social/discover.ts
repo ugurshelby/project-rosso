@@ -34,12 +34,28 @@ export interface DiscoverCandidate {
   sharedRare: string[]
 }
 
-/** Eşleşme slotu — adaya ek olarak örtüşme metrikleri + slot durumu. */
+/**
+ * Eşleşme slotu — üç kulvar (Şu An / Değişmeyenler / Nadir Ortak) AYRI ayrı
+ * skorlanır ve gösterilir (Efendim kararı, 2026-07-13 — bkz.
+ * docs/plans/active/eslesme-motoru-uc-kulvar-plani.md §3.6-3.7). `matchType`
+ * hangi kulvarın bu adayı öne çıkardığını (hero) işaretler; üçünün de yüzdesi
+ * ayrı ayrı UI'a taşınır — kulvarlar arasında ortalama alınmaz.
+ */
 export interface MatchSlot extends DiscoverCandidate {
-  /** 'now' şeridi örtüşmesi (Şu An). */
+  /** Hero kulvar — bu adayın havuza hangi kulvardan girdiği. */
+  matchType: 'now' | 'evergreen' | 'rare'
+  /** 'Şu An' kulvarının uyum yüzdesi (0-100). */
+  nowAffinityPct: number
+  /** 'Değişmeyenler' kulvarının uyum yüzdesi (0-100). */
+  evergreenAffinityPct: number
+  /** 'Nadir Ortak' kulvarının uyum yüzdesi (0-100). */
+  rareAffinityPct: number
+  /** 'now' şeridi örtüşmesi (Şu An), ham skor. */
   nowOverlap: number
-  /** evergreen şeridi örtüşmesi (Değişmeyenler). */
+  /** evergreen şeridi örtüşmesi (Değişmeyenler), ham skor. */
   evergreenOverlap: number
+  /** Nadir ortak sanatçı skoru (0-1, min-max normalize), ham skor. */
+  rareScore: number
   /** Slot durumu: 'active' (aksiyon bekliyor) | 'requested' (istek gönderilmiş). */
   state: 'active' | 'requested'
 }
@@ -103,10 +119,22 @@ export async function getMatchSlots(): Promise<MatchSlotsResult> {
       age: r.age,
       bio: r.bio,
       avatarUrl: r.main_photo_path ? signed.get(r.main_photo_path) ?? null : null,
-      affinityPct: Math.round(r.affinity_pct),
+      // Genel "uyum %" olarak hero kulvarınkini kullan (DiscoverCandidate.affinityPct).
+      affinityPct: Math.round(
+        r.match_type === 'now'
+          ? r.now_affinity_pct
+          : r.match_type === 'evergreen'
+            ? r.evergreen_affinity_pct
+            : r.rare_affinity_pct,
+      ),
       sharedRare: parseSharedRare(r.shared_rare),
+      matchType: r.match_type === 'evergreen' || r.match_type === 'rare' ? r.match_type : 'now',
+      nowAffinityPct: Math.round(r.now_affinity_pct),
+      evergreenAffinityPct: Math.round(r.evergreen_affinity_pct),
+      rareAffinityPct: Math.round(r.rare_affinity_pct),
       nowOverlap: r.now_overlap,
       evergreenOverlap: r.evergreen_overlap,
+      rareScore: r.rare_score,
       state: r.state === 'requested' ? 'requested' : 'active',
     }))
 

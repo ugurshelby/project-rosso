@@ -15,6 +15,20 @@
   margin-bottom: var(--space-6);
 }
 
+.headerTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .headerTop {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .eyebrow {
   margin: 0 0 var(--space-2);
   font-family: var(--font-mono, monospace);

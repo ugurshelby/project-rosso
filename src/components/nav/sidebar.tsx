@@ -15,9 +15,10 @@ function isActive(pathname: string, href: string) {
 interface SidebarProps {
   displayName: string
   avatarUrl?: string | null
+  unreadCount?: number
 }
 
-export function Sidebar({ displayName, avatarUrl }: SidebarProps) {
+export function Sidebar({ displayName, avatarUrl, unreadCount = 0 }: SidebarProps) {
   const pathname = usePathname()
   const { collapsed, setCollapsed } = useSidebar()
   return (
@@ -50,6 +51,7 @@ export function Sidebar({ displayName, avatarUrl }: SidebarProps) {
       <nav className={styles.nav} aria-label="Ana menü">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
+          const showBadge = href === '/messages' && unreadCount > 0
           return (
             <Link
               key={href}
@@ -58,8 +60,16 @@ export function Sidebar({ displayName, avatarUrl }: SidebarProps) {
               aria-current={active ? 'page' : undefined}
               title={collapsed ? label : undefined}
             >
-              <Icon size={17} aria-hidden />
+              <span className={styles.navIconWrap}>
+                <Icon size={17} aria-hidden />
+                {showBadge && (
+                  <span className={styles.navBadge} aria-hidden>
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </span>
               {!collapsed && label}
+              {!collapsed && showBadge && <span className="sr-only">{unreadCount} okunmamış</span>}
             </Link>
           )
         })}

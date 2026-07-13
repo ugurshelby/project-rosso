@@ -1,0 +1,204 @@
+[
+  {
+    "title": "Shape of You",
+    "artists": [
+      "Ed Sheeran"
+    ],
+    "genres": [
+      "pop",
+      "dancehall"
+    ]
+  },
+  {
+    "title": "Perfect",
+    "artists": [
+      "Ed Sheeran"
+    ],
+    "genres": [
+      "pop",
+      "acoustic"
+    ]
+  },
+  {
+    "title": "Thinking Out Loud",
+    "artists": [
+      "Ed Sheeran"
+    ],
+    "genres": [
+      "pop",
+      "soul"
+    ]
+  },
+  {
+    "title": "Someone Like You",
+    "artists": [
+      "Adele"
+    ],
+    "genres": [
+      "pop",
+      "soul"
+    ]
+  },
+  {
+    "title": "Rolling in the Deep",
+    "artists": [
+      "Adele"
+    ],
+    "genres": [
+      "pop",
+      "soul"
+    ]
+  },
+  {
+    "title": "Hello",
+    "artists": [
+      "Adele"
+    ],
+    "genres": [
+      "pop",
+      "soul"
+    ]
+  },
+  {
+    "title": "Uptown Funk",
+    "artists": [
+      "Mark Ronson",
+      "Bruno Mars"
+    ],
+    "genres": [
+      "funk",
+      "pop"
+    ]
+  },
+  {
+    "title": "24K Magic",
+    "artists": [
+      "Bruno Mars"
+    ],
+    "genres": [
+      "funk",
+      "pop"
+    ]
+  },
+  {
+    "title": "Treasure",
+    "artists": [
+      "Bruno Mars"
+    ],
+    "genres": [
+      "funk",
+      "pop"
+    ]
+  },
+  {
+    "title": "Can't Stop The Feeling!",
+    "artists": [
+      "Justin Timberlake"
+    ],
+    "genres": [
+      "pop",
+      "disco"
+    ]
+  },
+  {
+    "title": "Happy",
+    "artists": [
+      "Pharrell Williams"
+    ],
+    "genres": [
+      "pop",
+      "soul"
+    ]
+  },
+  {
+    "title": "Shake It Off",
+    "artists": [
+      "Taylor Swift"
+    ],
+    "genres": [
+      "pop",
+      "country pop"
+    ]
+  },
+  {
+    "title": "Blank Space",
+    "artists": [
+      "Taylor Swift"
+    ],
+    "genres": [
+      "pop"
+    ]
+  },
+  {
+    "title": "Despacito",
+    "artists": [
+      "Luis Fonsi",
+      "Daddy Yankee"
+    ],
+    "genres": [
+      "latin pop",
+      "reggaeton"
+    ]
+  },
+  {
+    "title": "Dance Monkey",
+    "artists": [
+      "Tones and I"
+    ],
+    "genres": [
+      "pop",
+      "indie pop"
+    ]
+  },
+  {
+    "title": "Bad Guy",
+    "artists": [
+      "Billie Eilish"
+    ],
+    "genres": [
+      "pop",
+      "electro-pop"
+    ]
+  },
+  {
+    "title": "Lovely",
+    "artists": [
+      "Billie Eilish",
+      "Khalid"
+    ],
+    "genres": [
+      "pop",
+      "indie pop"
+    ]
+  },
+  {
+    "title": "Circles",
+    "artists": [
+      "Post Malone"
+    ],
+    "genres": [
+      "pop",
+      "soft rock"
+    ]
+  },
+  {
+    "title": "Sunflower",
+    "artists": [
+      "Post Malone"
+    ],
+    "genres": [
+      "pop",
+      "hip-hop"
+    ]
+  },
+  {
+    "title": "Believer",
+    "artists": [
+      "Imagine Dragons"
+    ],
+    "genres": [
+      "pop rock",
+      "arena rock"
+    ]
+  }
+]

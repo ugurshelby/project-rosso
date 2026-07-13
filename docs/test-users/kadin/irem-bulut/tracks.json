@@ -1,0 +1,192 @@
+[
+  {
+    "title": "Creep",
+    "artists": [
+      "Radiohead"
+    ],
+    "genres": [
+      "alternative rock",
+      "grunge"
+    ]
+  },
+  {
+    "title": "Paranoid Android",
+    "artists": [
+      "Radiohead"
+    ],
+    "genres": [
+      "alternative rock",
+      "art rock"
+    ]
+  },
+  {
+    "title": "Everlong",
+    "artists": [
+      "Foo Fighters"
+    ],
+    "genres": [
+      "alternative rock",
+      "post-grunge"
+    ]
+  },
+  {
+    "title": "Smells Like Teen Spirit",
+    "artists": [
+      "Nirvana"
+    ],
+    "genres": [
+      "grunge",
+      "alternative rock"
+    ]
+  },
+  {
+    "title": "Black Hole Sun",
+    "artists": [
+      "Soundgarden"
+    ],
+    "genres": [
+      "grunge",
+      "alternative rock"
+    ]
+  },
+  {
+    "title": "Killing In The Name",
+    "artists": [
+      "Rage Against The Machine"
+    ],
+    "genres": [
+      "alternative rock",
+      "rap rock"
+    ]
+  },
+  {
+    "title": "Seven Nation Army",
+    "artists": [
+      "The White Stripes"
+    ],
+    "genres": [
+      "garage rock",
+      "alternative rock"
+    ]
+  },
+  {
+    "title": "Mr. Brightside",
+    "artists": [
+      "The Killers"
+    ],
+    "genres": [
+      "indie rock",
+      "alternative rock"
+    ]
+  },
+  {
+    "title": "Somebody Told Me",
+    "artists": [
+      "The Killers"
+    ],
+    "genres": [
+      "indie rock",
+      "alternative rock"
+    ]
+  },
+  {
+    "title": "Use Somebody",
+    "artists": [
+      "Kings of Leon"
+    ],
+    "genres": [
+      "alternative rock",
+      "indie rock"
+    ]
+  },
+  {
+    "title": "Sex on Fire",
+    "artists": [
+      "Kings of Leon"
+    ],
+    "genres": [
+      "alternative rock",
+      "indie rock"
+    ]
+  },
+  {
+    "title": "Californication",
+    "artists": [
+      "Red Hot Chili Peppers"
+    ],
+    "genres": [
+      "alternative rock",
+      "funk rock"
+    ]
+  },
+  {
+    "title": "Under The Bridge",
+    "artists": [
+      "Red Hot Chili Peppers"
+    ],
+    "genres": [
+      "alternative rock",
+      "rock"
+    ]
+  },
+  {
+    "title": "Basket Case",
+    "artists": [
+      "Green Day"
+    ],
+    "genres": [
+      "punk rock",
+      "alternative rock"
+    ]
+  },
+  {
+    "title": "Boulevard of Broken Dreams",
+    "artists": [
+      "Green Day"
+    ],
+    "genres": [
+      "alternative rock",
+      "pop punk"
+    ]
+  },
+  {
+    "title": "Archangel",
+    "artists": [
+      "Burial"
+    ],
+    "genres": [
+      "uk garage",
+      "ambient"
+    ]
+  },
+  {
+    "title": "Untrue",
+    "artists": [
+      "Burial"
+    ],
+    "genres": [
+      "uk garage",
+      "dubstep"
+    ]
+  },
+  {
+    "title": "Near Dark",
+    "artists": [
+      "Burial"
+    ],
+    "genres": [
+      "ambient",
+      "electronic"
+    ]
+  },
+  {
+    "title": "Shell of Light",
+    "artists": [
+      "Burial"
+    ],
+    "genres": [
+      "ambient",
+      "uk garage"
+    ]
+  }
+]

@@ -200,36 +200,61 @@ function Avatar({
   )
 }
 
-// ── Uyum% + iki şerit örtüşme metrikleri ─────────────────────────────────────
+// ── Uyum% + üç kulvar (Şu An / Değişmeyenler / Nadir Ortak) — hero vurgulu ──
+// Üç kulvar AYRI hesaplanır (bkz. docs/plans/active/eslesme-motoru-uc-kulvar-plani.md),
+// ortalama alınmaz; hangi kulvar bu adayı öne çıkardıysa (matchType) o vurgulanır.
 function AffinityBlock({
   affinityPct,
-  nowOverlap,
-  evergreenOverlap,
+  matchType,
+  nowAffinityPct,
+  evergreenAffinityPct,
+  rareAffinityPct,
 }: {
   affinityPct: number
-  nowOverlap?: number
-  evergreenOverlap?: number
+  matchType?: 'now' | 'evergreen' | 'rare'
+  nowAffinityPct?: number
+  evergreenAffinityPct?: number
+  rareAffinityPct?: number
 }) {
+  const hasLanes =
+    nowAffinityPct != null && evergreenAffinityPct != null && rareAffinityPct != null
+
   return (
     <div className={styles.affinity}>
       <div className={styles.affinityMain}>
         <span className={styles.affinityValue}>{affinityPct}</span>
         <span className={styles.affinityUnit}>% uyum</span>
       </div>
-      {nowOverlap != null && evergreenOverlap != null && (
+      {hasLanes && (
         <div className={styles.overlaps}>
           <div className={styles.overlap}>
-            <span className={styles.overlapValue}>
-              {Math.round(nowOverlap * 100)}
+            <span
+              className={styles.overlapValue}
+              style={matchType === 'now' ? { color: 'var(--color-accent)' } : undefined}
+            >
+              {nowAffinityPct}
             </span>
             <span className={styles.overlapLabel}>Şu An</span>
           </div>
           <div className={styles.overlapDivider} aria-hidden="true" />
           <div className={styles.overlap}>
-            <span className={styles.overlapValue}>
-              {Math.round(evergreenOverlap * 100)}
+            <span
+              className={styles.overlapValue}
+              style={matchType === 'evergreen' ? { color: 'var(--color-accent)' } : undefined}
+            >
+              {evergreenAffinityPct}
             </span>
             <span className={styles.overlapLabel}>Değişmeyenler</span>
+          </div>
+          <div className={styles.overlapDivider} aria-hidden="true" />
+          <div className={styles.overlap}>
+            <span
+              className={styles.overlapValue}
+              style={matchType === 'rare' ? { color: 'var(--color-accent)' } : undefined}
+            >
+              {rareAffinityPct}
+            </span>
+            <span className={styles.overlapLabel}>Nadir Ortak</span>
           </div>
         </div>
       )}
@@ -336,8 +361,10 @@ function MatchCard({
 
       <AffinityBlock
         affinityPct={slot.affinityPct}
-        nowOverlap={slot.nowOverlap}
-        evergreenOverlap={slot.evergreenOverlap}
+        matchType={slot.matchType}
+        nowAffinityPct={slot.nowAffinityPct}
+        evergreenAffinityPct={slot.evergreenAffinityPct}
+        rareAffinityPct={slot.rareAffinityPct}
       />
 
       <SharedRare artists={slot.sharedRare} />

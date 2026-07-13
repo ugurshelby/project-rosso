@@ -63,6 +63,51 @@
 
 ## DEVAM EDEN & SIRADAKI FAZLAR
 
+### FAZ SOSYAL — Arka Plan Rehberi Notlarından Çıkan Planlar (📝 PLAN — 2026-07-13, kararlar netleşti)
+
+Efendim `docs/ROSSO-ARKA-PLAN-REHBERI.md`'ye 8 not düştü (2026-07-12). Gece otonom
+oturumda 4 teknik plan hazırlandı, 2026-07-13 sabahı Efendim'le karar turu yapıldı —
+çoğu açık soru kapandı, uygulama onayı bekleniyor (kod henüz yazılmadı):
+
+- [ ] **Eşleşme motoru üç-kulvar sıralama** — bkz. `docs/plans/active/eslesme-motoru-uc-kulvar-plani.md`.
+      Şu An/Değişmeyenler/Nadir-Ortak kulvarları ayrı sıralanıp birleşik havuzdan top-5
+      seçilecek. **Dedup netleşti:** en yüksek tekil skor kazanır, eşitlikte diğer
+      kulvara bakılır. **Hero+diğer skorlar netleşti:** üç kulvarın skoru da gösterilir,
+      baskın olan hero/vurgulu olur (örn. "Şu An %96, Değişmeyenler %78, Nadir %54").
+      Kalan tek açık soru: kulvar başına minimum eşik.
+- [ ] **Sosyal filtreleme + zıt-kutup öneri** — bkz. `docs/plans/active/sosyal-filtreleme-ve-oneri-plani.md`.
+      **Netleşti:** filtreler (yaş/şehir/ilgi/ters-ilgi) hem eşleşme hem öneri
+      motorunun HER İKİ modunda (sosyal çevre + zıt-kutup fallback) geçerli — tek
+      filtre satırı, tüm kanallarda uygulanır. Zıt-kutup, eşleşme kulvarı DEĞİL,
+      ayrı bir öneri motoru (sosyal çevre yetersizse fallback). **Kalan en kritik
+      açık soru:** "zıt kutup" hangi eksende (tür-farklı/davranış-benzer mi, yoksa
+      mainstream/niş ters mi) — kod öncesi şart.
+- [ ] **Görsel kalıcı altyapı** — bkz. `docs/plans/active/gorsel-kalici-altyapi-oneri.md`.
+      **Karar netleşti (önceki "kısa-TTL cache" önerisi yerine):** kalıcı depolama,
+      ama "lazy" — görsel yalnızca kullanıcı tarafından görüntülendiğinde arka planda
+      kaydedilir (toplu backfill değil). track/artist/playlist üçü de kapsıyor.
+      ToS riski hâlâ not düşülü, storage sağlayıcı (Supabase Storage/Vercel Blob) kararı açık.
+- [ ] **Admin panel ayrı servis/deploy** — bkz. `docs/plans/active/admin-panel-ayri-servis-plani.md`
+      (YENİ, 2026-07-13 sabah). Efendim: "aynı DB/backend olsa da UI ile aynı yerde
+      olması güvenli değil" — ayrı Vercel deploy'u öneriliyor (Yaklaşım B: tek repo,
+      `apps/admin` alt-klasörü). Kapsamlı bir refactor, playlist taşıma + Apple Music
+      işleri bitince ele alınacak (Efendim onayına bağlı).
+- [x] Taşıma kuyruğu UI ("bu nedir?" sorusu) — cevaplandı, rehber dosyasına eklendi;
+      zaten yapılmıştı (`migration-queue-panel.tsx`, FAZ YT-2).
+- [x] Eşleşme canlı test senaryoları — bkz. `docs/test-users/ESLESME-TEST-SENARYOLARI.md`.
+      6 somut senaryo (gerçek test kullanıcı adlarıyla) + 🔴 yeni bulunan bug: test
+      profillerinde `gender`/`gender_pref` karışık dilde (TR/EN) kayıtlı, iki grup
+      eşleşme motorunda birbirini hiç göremiyor — düzeltme kararı Efendim'de.
+- [x] Duplicate index temizliği — `tracks.tracks_isrc_idx` silindi (migration 0078,
+      canlıya uygulandı), `idx_tracks_isrc` ile birebir aynıydı.
+- Ertelenen notlar (Efendim zaten "sonra" dedi, plana eklenmedi): Fable 5 güvenlik
+  denetimi (backend bitince), Fable 5 rate-limit dayanıklılık testi.
+- **Hatırlatma (Efendim'in isteğiyle, işler bitince tekrar gündeme getirilecek):**
+  Supabase performance advisor'da 72 RLS politikasında `auth.uid()` initplan
+  sarmalanmamış (44 tablo, `(select auth.uid())` ile düzeltilir — büyük performans
+  kazancı, düşük risk). Playlist taşıma + Apple Music işleri bitince "belki işler
+  bitince ekstra çıkar, birlikte yaparız" diyerek not düşüldü.
+
 ### FAZ STORY-DECK + VIBE KARTI — UI Ayakta, Backend Bekliyor (🚧 UI TAMAMLANDI — 2026-07-11)
 
 Spotify Wrapped 2025 template incelemesi (Figma) sonrası Rosso'ya özgü story-deck dili

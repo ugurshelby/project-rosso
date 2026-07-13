@@ -26,16 +26,22 @@ export const bioSchema = z
   .trim()
   .max(300, 'Bio en fazla 300 karakter olabilir.')
 
-export const genderSchema = z
-  .string()
-  .trim()
-  .min(1, 'Cinsiyetini belirt.')
-  .max(40, 'Cinsiyet en fazla 40 karakter olabilir.')
+/**
+ * Cinsiyet — SABİT küme (2026-07-13: serbest metin, eşleşme motorunun tam-string
+ * karşılaştırmasıyla çelişiyordu — bkz. onboarding-wizard.tsx GENDER_OPTIONS).
+ * Eşleşme filtresi yalnız 'male'/'female' üzerinden çalışır; non-binary/unspecified
+ * kimlik olarak saklanır ama gender_pref eşleştirmesine dahil edilmez (0044 RPC'de
+ * `sp.gender = ANY(v_pref)` — bu iki değer hiçbir zaman bir pref listesinde olmaz).
+ */
+export const GENDER_VALUES = ['female', 'male', 'non-binary', 'unspecified'] as const
+export const genderSchema = z.enum(GENDER_VALUES, {
+  message: 'Cinsiyetini seç.',
+})
 
 /** Cinsiyet tercihi çoklu — ASLA client'a geri serialize edilmez. */
 export const genderPrefSchema = z
-  .array(z.string().trim().min(1).max(40))
-  .max(10, 'Çok fazla tercih seçildi.')
+  .array(z.enum(['female', 'male', 'non-binary']))
+  .max(3, 'Çok fazla tercih seçildi.')
 
 /**
  * Doğum tarihini kontrol eder: geçerli tarih + 18+.

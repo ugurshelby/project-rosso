@@ -1,0 +1,328 @@
+[
+  {
+    "title": "HUMBLE.",
+    "artists": [
+      "Kendrick Lamar"
+    ],
+    "genres": [
+      "hip-hop",
+      "rap"
+    ]
+  },
+  {
+    "title": "SICKO MODE",
+    "artists": [
+      "Travis Scott"
+    ],
+    "genres": [
+      "hip-hop",
+      "trap"
+    ]
+  },
+  {
+    "title": "Redbone",
+    "artists": [
+      "Childish Gambino"
+    ],
+    "genres": [
+      "r&b",
+      "hip-hop"
+    ]
+  },
+  {
+    "title": "God's Plan",
+    "artists": [
+      "Drake"
+    ],
+    "genres": [
+      "hip-hop",
+      "pop rap"
+    ]
+  },
+  {
+    "title": "Starboy",
+    "artists": [
+      "The Weeknd",
+      "Daft Punk"
+    ],
+    "genres": [
+      "pop",
+      "r&b"
+    ]
+  },
+  {
+    "title": "Fein",
+    "artists": [
+      "Travis Scott"
+    ],
+    "genres": [
+      "hip-hop",
+      "trap"
+    ]
+  },
+  {
+    "title": "N95",
+    "artists": [
+      "Kendrick Lamar"
+    ],
+    "genres": [
+      "hip-hop",
+      "rap"
+    ]
+  },
+  {
+    "title": "The Less I Know The Better",
+    "artists": [
+      "Tame Impala"
+    ],
+    "genres": [
+      "indie rock",
+      "psychedelic"
+    ]
+  },
+  {
+    "title": "Do I Wanna Know?",
+    "artists": [
+      "Arctic Monkeys"
+    ],
+    "genres": [
+      "indie rock",
+      "alternative"
+    ]
+  },
+  {
+    "title": "Electric Feel",
+    "artists": [
+      "MGMT"
+    ],
+    "genres": [
+      "indie pop",
+      "electronic"
+    ]
+  },
+  {
+    "title": "Midnight City",
+    "artists": [
+      "M83"
+    ],
+    "genres": [
+      "electronic",
+      "synth-pop"
+    ]
+  },
+  {
+    "title": "Take On Me",
+    "artists": [
+      "a-ha"
+    ],
+    "genres": [
+      "synth-pop",
+      "new wave"
+    ]
+  },
+  {
+    "title": "Blinding Lights",
+    "artists": [
+      "The Weeknd"
+    ],
+    "genres": [
+      "synth-pop",
+      "pop"
+    ]
+  },
+  {
+    "title": "Levitating",
+    "artists": [
+      "Dua Lipa"
+    ],
+    "genres": [
+      "pop",
+      "disco"
+    ]
+  },
+  {
+    "title": "bad guy",
+    "artists": [
+      "Billie Eilish"
+    ],
+    "genres": [
+      "pop",
+      "electro-pop"
+    ]
+  },
+  {
+    "title": "Sunflower",
+    "artists": [
+      "Post Malone",
+      "Swae Lee"
+    ],
+    "genres": [
+      "hip-hop",
+      "pop"
+    ]
+  },
+  {
+    "title": "Lose Yourself",
+    "artists": [
+      "Eminem"
+    ],
+    "genres": [
+      "hip-hop",
+      "rap"
+    ]
+  },
+  {
+    "title": "Hotline Bling",
+    "artists": [
+      "Drake"
+    ],
+    "genres": [
+      "hip-hop",
+      "r&b"
+    ]
+  },
+  {
+    "title": "Let It Happen",
+    "artists": [
+      "Tame Impala"
+    ],
+    "genres": [
+      "indie rock",
+      "psychedelic"
+    ]
+  },
+  {
+    "title": "Fluorescent Adolescent",
+    "artists": [
+      "Arctic Monkeys"
+    ],
+    "genres": [
+      "indie rock"
+    ]
+  },
+  {
+    "title": "Kids",
+    "artists": [
+      "MGMT"
+    ],
+    "genres": [
+      "indie pop",
+      "electronic"
+    ]
+  },
+  {
+    "title": "Holocene",
+    "artists": [
+      "Bon Iver"
+    ],
+    "genres": [
+      "indie folk",
+      "ambient"
+    ]
+  },
+  {
+    "title": "Skinny Love",
+    "artists": [
+      "Bon Iver"
+    ],
+    "genres": [
+      "indie folk"
+    ]
+  },
+  {
+    "title": "Ribs",
+    "artists": [
+      "Lorde"
+    ],
+    "genres": [
+      "indie pop",
+      "electronic"
+    ]
+  },
+  {
+    "title": "Breezeblocks",
+    "artists": [
+      "alt-J"
+    ],
+    "genres": [
+      "indie rock",
+      "art rock"
+    ]
+  },
+  {
+    "title": "1901",
+    "artists": [
+      "Phoenix"
+    ],
+    "genres": [
+      "indie pop",
+      "electronic"
+    ]
+  },
+  {
+    "title": "Pumped Up Kicks",
+    "artists": [
+      "Foster The People"
+    ],
+    "genres": [
+      "indie pop"
+    ]
+  },
+  {
+    "title": "Young Folks",
+    "artists": [
+      "Peter Bjorn and John"
+    ],
+    "genres": [
+      "indie pop"
+    ]
+  },
+  {
+    "title": "Dog Days Are Over",
+    "artists": [
+      "Florence + The Machine"
+    ],
+    "genres": [
+      "indie rock",
+      "baroque pop"
+    ]
+  },
+  {
+    "title": "Take Me Out",
+    "artists": [
+      "Franz Ferdinand"
+    ],
+    "genres": [
+      "indie rock",
+      "post-punk"
+    ]
+  },
+  {
+    "title": "Maps",
+    "artists": [
+      "Yeah Yeah Yeahs"
+    ],
+    "genres": [
+      "indie rock"
+    ]
+  },
+  {
+    "title": "Float On",
+    "artists": [
+      "Modest Mouse"
+    ],
+    "genres": [
+      "indie rock"
+    ]
+  },
+  {
+    "title": "Such Great Heights",
+    "artists": [
+      "The Postal Service"
+    ],
+    "genres": [
+      "indie pop",
+      "electronic"
+    ]
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "username": "melis_ozturk",
+  "display_name": "Melis Öztürk",
+  "bio": "Indie plaklar, filmler ve kahve. Tam dinleme takıntılısıyım.",
+  "birth_date": "1999-07-22",
+  "gender": "female",
+  "gender_pref": [
+    "male"
+  ],
+  "is_discoverable": true,
+  "city": "Ankara",
+  "country": "TR",
+  "university": "Bilkent Üniversitesi",
+  "occupation": "İçerik Editörü",
+  "profile_interests": [
+    "cinema",
+    "coffee",
+    "city_walks"
+  ],
+  "profile_prompts": [
+    {
+      "prompt_key": "desert_island",
+      "answer": "Currents — Tame Impala"
+    },
+    {
+      "prompt_key": "first_album",
+      "answer": "Kadıköy'de plak dükkanı turu"
+    }
+  ]
+}

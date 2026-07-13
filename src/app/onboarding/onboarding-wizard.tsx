@@ -26,10 +26,27 @@ import { InterestPicker } from '@/components/social/interest-picker'
 import { updatePersonalInfo, setInterests } from '@/lib/social/profile-edit-actions'
 import styles from './onboarding.module.css'
 
-/** Sabit cinsiyet önerileri (esnek metin de yazılabilir). */
-const GENDER_SUGGESTIONS = ['Kadın', 'Erkek', 'İkili olmayan', 'Belirtmek istemiyorum']
+/**
+ * Cinsiyet — SABİT seçenekler (serbest metin YOK, 2026-07-13: gender özgür metin
+ * ile eşleşme filtresinin tam-string karşılaştırması çelişiyordu, gerçek kullanıcı
+ * verisinde bile "Erkek"/"Kadın" Türkçe kayıtlı kalıp filtreyi kırıyordu).
+ * `value` DB'ye yazılır (İngilizce, eşleşme motoruyla uyumlu), `label` ekranda görünür.
+ */
+const GENDER_OPTIONS = [
+  { value: 'female', label: 'Kadın' },
+  { value: 'male', label: 'Erkek' },
+  { value: 'non-binary', label: 'İkili olmayan' },
+  { value: 'unspecified', label: 'Belirtmek istemiyorum' },
+] as const
 /** Tercih seçenekleri — bu ASLA başkasına gösterilmez, yalnız arka plan filtre. */
-const PREF_OPTIONS = ['Kadın', 'Erkek', 'İkili olmayan', 'Fark etmez']
+const PREF_OPTIONS = [
+  { value: 'female', label: 'Kadın' },
+  { value: 'male', label: 'Erkek' },
+  { value: 'non-binary', label: 'İkili olmayan' },
+] as const
+
+type GenderValue = (typeof GENDER_OPTIONS)[number]['value']
+type GenderPrefValue = (typeof PREF_OPTIONS)[number]['value']
 
 type UsernameState = 'idle' | 'checking' | 'available' | 'taken' | 'invalid'
 
@@ -67,8 +84,8 @@ export function OnboardingWizard({
   const [usernameState, setUsernameState] = useState<UsernameState>('idle')
   const [displayName, setDisplayName] = useState(suggestedDisplayName)
   const [bio, setBio] = useState('')
-  const [gender, setGender] = useState('')
-  const [genderPref, setGenderPref] = useState<string[]>([])
+  const [gender, setGender] = useState<GenderValue | ''>('')
+  const [genderPref, setGenderPref] = useState<GenderPrefValue[]>([])
   const [birthDate, setBirthDate] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [uploading, setUploading] = useState(false)
@@ -106,7 +123,7 @@ export function OnboardingWizard({
     }, 400)
   }, [])
 
-  const togglePref = useCallback((opt: string) => {
+  const togglePref = useCallback((opt: GenderPrefValue) => {
     setGenderPref((prev) =>
       prev.includes(opt) ? prev.filter((p) => p !== opt) : [...prev, opt],
     )
@@ -213,7 +230,7 @@ export function OnboardingWizard({
         username,
         displayName,
         bio,
-        gender,
+        gender: gender as GenderValue, // canAdvance zaten boş olmadığını doğruladı
         genderPref,
         birthDate,
         isDiscoverable: true,
@@ -487,8 +504,8 @@ function StepIdentity({
   setDisplayName: (v: string) => void
   bio: string
   setBio: (v: string) => void
-  gender: string
-  setGender: (v: string) => void
+  gender: GenderValue | ''
+  setGender: (v: GenderValue) => void
 }) {
   return (
     <>
@@ -521,25 +538,16 @@ function StepIdentity({
         />
       </div>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="ob-gender">Cinsiyet</label>
-        <input
-          id="ob-gender"
-          className={styles.input}
-          value={gender}
-          onChange={(e) => setGender(e.target.value)}
-          maxLength={40}
-          placeholder="Kendi kelimenle yaz veya aşağıdan seç"
-          list="gender-suggestions"
-        />
+        <span className={styles.label}>Cinsiyet</span>
         <div className={styles.chipRow}>
-          {GENDER_SUGGESTIONS.map((g) => (
+          {GENDER_OPTIONS.map((g) => (
             <button
-              key={g}
+              key={g.value}
               type="button"
-              className={[styles.chip, gender === g ? styles.chipActive : ''].join(' ')}
-              onClick={() => setGender(g)}
+              className={[styles.chip, gender === g.value ? styles.chipActive : ''].join(' ')}
+              onClick={() => setGender(g.value)}
             >
-              {g}
+              {g.label}
             </button>
           ))}
         </div>
@@ -552,8 +560,8 @@ function StepPreference({
   selected,
   onToggle,
 }: {
-  selected: string[]
-  onToggle: (v: string) => void
+  selected: GenderPrefValue[]
+  onToggle: (v: GenderPrefValue) => void
 }) {
   return (
     <>
@@ -563,17 +571,17 @@ function StepPreference({
       />
       <div className={styles.prefGrid}>
         {PREF_OPTIONS.map((opt) => {
-          const on = selected.includes(opt)
+          const on = selected.includes(opt.value)
           return (
             <button
-              key={opt}
+              key={opt.value}
               type="button"
               className={[styles.prefCard, on ? styles.prefCardActive : ''].join(' ')}
-              onClick={() => onToggle(opt)}
+              onClick={() => onToggle(opt.value)}
               aria-pressed={on}
             >
               <span className={styles.prefCheck}>{on && <Check size={14} strokeWidth={3} />}</span>
-              {opt}
+              {opt.label}
             </button>
           )
         })}

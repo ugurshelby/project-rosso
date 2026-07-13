@@ -1,0 +1,29 @@
+{
+  "username": "nisa_erol",
+  "display_name": "Nisa Erol",
+  "bio": "Alternatif rock ve vintage tişörtler. Nadiren pop dinlerim.",
+  "birth_date": "1997-01-30",
+  "gender": "female",
+  "gender_pref": [
+    "female"
+  ],
+  "is_discoverable": true,
+  "city": "Eskişehir",
+  "country": "TR",
+  "university": "Anadolu Üniversitesi",
+  "occupation": "Mimarlık Öğrencisi",
+  "profile_interests": [
+    "museums",
+    "vinyl"
+  ],
+  "profile_prompts": [
+    {
+      "prompt_key": "first_song",
+      "answer": "OK Computer — Radiohead"
+    },
+    {
+      "prompt_key": "desert_island",
+      "answer": "Kaş'ta gün batımı + The Strokes"
+    }
+  ]
+}

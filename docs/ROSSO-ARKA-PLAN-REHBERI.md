@@ -610,6 +610,22 @@ girebilir — `requireAdmin` bekçisi kapıda durur.
 
 NOT: Admin paneli herşeyi görebilmeli, herşeye hakim olabilmeli ve yönetebilmek için de uii ux tarafında iyi tasarımda olmalı, sade anlaşılır şatafatlı değil odaklı düzenli hiyerarşik. Özellikle kullanıcı sayısı arttığında herşeyle baş edebilmemiz için iyi bir planlama ile yeniden gözden geçirilmeli, rosso patlasa hata verse dahi admin paneli her zaman çalışır olmalı, hataları görebilmeliyiz vs vs. 
 
+> **NOT (Jarvis, 2026-07-13):** Şu an 7 admin sayfası var (`/admin`,
+> `/admin/jobs`, `/admin/system`, `/admin/users`, `/admin/users/[id]`,
+> `/admin/platform-sync`, Spotify allowlist tablosu). Kod tarafı sağlam
+> (doğrulama halkası var — panel yalan söyleyemiyor), ama **bilinçli bir
+> bilgi mimarisi/hiyerarşi tasarımı hiç yapılmadı** — sayfalar ihtiyaç
+> çıktıkça eklendi. "Rosso çökse bile panel ayakta kalmalı" isteği önemli bir
+> kısıt: panel bugün ana Next.js app'in içinde yaşıyor — aynı deploy, aynı
+> DB bağlantısı. Yani **DB tamamen erişilemez olursa panel de düşer**
+> (bu tasarımca kaçınılmaz — panelin kendisi de DB'den okuyor), ama
+> "Next.js kodu bir yerde patlarsa panel de patlar" riskini ayrı route
+> group + kendi error boundary'si ile azaltabiliriz. Bu, kod yazmadan önce
+> **UI tasarım kararı** gerektiriyor (CLAUDE.md: UI'a dokunmadan önce
+> `docs/design/` okunur) — küçük bir doküman hazırlarım, siz onaylayınca
+> Cursor'a ya da doğrudan bana yaptırırsınız. Şimdilik iş listesine not
+> düştüm, plana eklemedim (henüz somut bir faz değil, bir yön kararı).
+
 ---
 
 
@@ -633,7 +649,16 @@ Dürüst olmak, dokümanın en değerli kısmıdır. Şu an bilinen eksikler:
 
 NOT: Görsellerin ceza yendiğinde görülememesi can sıkıcı oldu, kalıcı görsel altyapısını kurarır kurmasına ama on binlerce track artist albume vs için depolama maliyetleri ve optimizasyon hız performans nasıl olur tartışalım, direkt çekmek ile aradaki farklara bakalım. 
 
-1. **Taşıma kuyruğu UI** — backend hazır, arayüz yazılacak. NOT: Bu nedir jarvis bilmiyorum beni aydınlat
+1. **Taşıma kuyruğu UI** — ✅ **artık YAPILDI** (2026-07-12, bu doküman yazıldıktan
+  hemen sonra). `src/components/playlists/migration-queue-panel.tsx`.
+  > **CEVAP (Jarvis):** §8.4'te anlatılan "233 şarkılık playlist günler sürer"
+  > sorununun **ekranı**. Playlist sayfanızda, yalnızca **bekleyen bir taşıma
+  > işi varsa** görünen bir panel: hangi playlist, kaynak→hedef platform, kaç
+  > şarkıdan kaçı taşındı (ilerleme çubuğu), tahmini ne zaman biter ("~3 gün ·
+  > 15 Temmuz civarı hazır"), ve iki buton — **iptal et** ya da **ertele**
+  > (sırayı değiştirmek için). İş yoksa panel hiç render edilmez, sayfayı
+  > meşgul etmez. Arkasındaki motor `src/lib/migration/queue.ts` — Next.js'te
+  > yaşıyor (worker'da değil, çünkü token/eşleştirme/önbellek zaten burada).
 2. **Kuyruk için Railway servisi** — kurulacak (onay bekliyor). Bunu da yaparız sorun yok. 
 
 ### 🟢 Sağlam çalışan
@@ -657,6 +682,14 @@ eskiyecek. Ama arka planın **iskeletini** verir.
 
 Ben bu notları tek tek okuyup her birinden iş çıkarırım. Sizin dediğiniz gibi:
 "O notlar üzerinden birçok iş çıkacak."
+
+> **Güncelleme (Jarvis, 2026-07-13 gece):** 8 notun 3'ü için detaylı teknik plan
+> hazırlandı (`docs/plans/active/eslesme-motoru-uc-kulvar-plani.md`,
+> `sosyal-filtreleme-ve-oneri-plani.md`, `gorsel-kalici-altyapi-oneri.md`), ana
+> plana (`rosso-production-continuous-plan.md`) referans düşüldü. Taşıma kuyruğu
+> UI sorunuz ve admin panel notunuz doğrudan §8.4 ve §11'e cevap olarak eklendi.
+> Hiçbir kod değişikliği yapılmadı — hepsi onayınızı bekliyor, sabah birlikte
+> bakarız.
 
 **Merak ettiğiniz her kutuyu açabilirim:** Bir RPC'nin içini, bir cron'un tam
 mantığını, bir tablonun her sütununu — hangisini isterseniz derinleştiririm.

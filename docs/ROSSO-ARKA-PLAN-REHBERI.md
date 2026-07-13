@@ -459,7 +459,20 @@ Bu, taşıma hızını 3 katına çıkarır (66→200 şarkı/gün).
 
 NOT: Şuan örtüşmesi ile Değişmeyenler örtüşmesi ve nadir ortak örtüşmesi aslında farklı birer eşleşme tipi veriyor bize: Hepsinin puanını toplayıp üç kulvarda ortalaması en yüksek olanlar yerine her bir tipte kendi içinde bir sıralama olmalı ve kendi türü ile eşleşme kimliği gösterilmeli. Örneğin: benim şuan örtüşmemin ilk 3 sıralaması diyelim ki sırayla 5x 4x 3x olsun, değişmeyenler örtüşmemin olduğu kişiler ile bu skorum sırayla 4x 2x 1x olsun ve nadir ortak örtüşmemin olduğu sırayla 6x 2x 1x olsun. Bu durumda sistem bana göstereceği 5 eşleşme için kimleri seçer bakalım: en yüksek eşleşme skorlarına bakar: 6x 5x 4x 4x 3x geldi, dolayısıyla üç eşleşme türü heterojen kalır ve sırayla 6x nadir ortak tipi eşleşme birinci sırada olur, 5x şuan örtüşmesi ikinci sırada olur gibi gibi. Yani üç tipin ortalamaısnı almaz, kendi içlerinde sıralar en yüksek skorluları gösterir, bazen 5 eşleşmenin hepsi de ortk nadirden çıkabilir bazen şuandan çıkabilir sorun değil. Bu bize ek bir zenginlik verir ve üç tip arasından hangisinin ağırlığı ne kadar olsun ortalama alınırken gibi sorunlar olmaz. Daha karakteristik olur. Ve tabi ilgi alanları buz kırıcılar okul yaş şehir gibi metrikler de var buna alttaki notta değineceğim.
 
+> **CEVAP (Jarvis, 2026-07-13):** ✅ CANLI. Üç kulvar (Şu An/Değişmeyenler/Nadir
+> Ortak) ayrı hesaplanıp `GREATEST()` ile dedup edilerek birleşik havuzdan top-5
+> seçiliyor, tam istediğiniz gibi heterojen kalıyor. Detay:
+> `docs/plans/active/eslesme-motoru-uc-kulvar-plani.md`.
+
 NOT: Bence son eklenen ilgi alanları, buz kırıcılar, okul yaş şehir gibi metrikleri de dahil etmeliyiz social media modülüne, örneğin kullanıcı belli bir yaş aralığında insanları seçer onun dışındakiler görünmez, tek bir şehirdeki insanları ister, benzer ilgi alanlarına shaip insanlar ister (hepsi tek tek seçilebilir olmalı, kullanıcı kendi ilgi alanlarına yakın birini de seçebilir, ya da daha ileri gidip tamamen özel birşey yaparız ve kullanıcı karşı tarafta olmasını istediği ilgi alanlarını kendinde olmasa da filtreleyebilir, örneğin ben bir erkek olarak makyaj ilgi alanım değil ama istediğim kadının ilgi alanı olması hoi olur, ben fotoğraf çekmiyorum ama karşı taraf çekse iyi olur) yani anlayacağın müzik zevki ve diğer metrikler eşleşme skoru sunar ve bir sıralama yapar en iyi uyum için, ama bu sosyal metrikler ilgi alanları yaş şehir gibi kullanıcının kendi filtreleme yapabileceği alan da bize sadece belli bir havuzda eşleşme yap der. Eşleşmeler filtrelenebilir olur, kullanıcı isterse değiştirir istediği gibi, öneri kısmında da daha esnek bir algoritma vardı, senin müzik zevkine en yakın kişi değil, sana zıt olabilecek ama zıt kutuplar birbirini çeker, bir de buna bak mantığında öneriler sunar, takip ettiğin kullanıcılar ve onların takip ettikleri gibi sana daha yakın sosyal çevreyi kapsar, asıl amacı sana en yakın olabilecek insanlardır sosyal olarak. Tabi kullanıcının takip ve takipçileri ne kadar iyi olursa o kadar iyi çalışır ama sadece bunun üstünden gidemeyiz çünkü kimse ile takipleşmeyen bir kullanıcı birşey göremez, o yüzden ağırlık takip takipçi olmak üzere ek bir fallback mekanizması gibi müzik zevkine zıt kutuplarda insnlr gösterilir. Yine filtreleme burda da çalışır: cinsiyet yaş şehir gibi kullanıcının yapacağı filtrelemeler burda da geçerlidir ama bence burda ilgi alanı filtrelemesine gerek yok. 
+
+> **CEVAP (Jarvis, 2026-07-13):** Sert filtreler (yaş/şehir/ilgi alanı/ters-ilgi)
+> ✅ CANLI + ✅ UI (bugün eklendi, Keşif sayfasında "Filtrele" butonu) —
+> `user_match_filters` tablosu hem eşleşme hem öneri kanalında geçerli. Zıt-kutup
+> öneri modu ve sosyal-çevre (takip ağı) bonusu hâlâ 📝 PLAN aşamasında, kapsam
+> dışı bırakıldı — "zıt kutup" hangi eksende (tür farklı/davranış benzer mi,
+> mainstream/niş ters mi) tanımlanacağı henüz netleşmedi, bir sonraki oturumda
+> karar bekliyor. Detay: `docs/plans/active/sosyal-filtreleme-ve-oneri-plani.md` §4, §8.
 
 **Analoji:** İki kişinin kütüphanesini yan yana koymak. Kaç ortak kitap var? Ama
 asıl önemlisi: kaç tane **nadir** ortak kitap var — herkeste olan bestseller değil,
@@ -636,11 +649,19 @@ Dürüst olmak, dokümanın en değerli kısmıdır. Şu an bilinen eksikler:
 
 ### 🔴 Aktif sorunlar
 
-1. **Spotify cezası** — 6,4 saatlik rate-limit cezası (2026-07-12). Ceza bitince
-  görseller ve enrichment döner. Katalog cron'u AYLIK'a çekilerek durduruldu.
+1. **Spotify cezası** — 6,4 saatlik rate-limit cezası (2026-07-12), süre çoktan doldu.
+  Katalog cron'u hâlâ AYLIK'ta duruyor (ISRC sistemi Fable 5 ile yeniden kurulana
+  kadar bilinçli olarak açılmadı).
 2. **ISRC doluluk %2,5** — katalog dolgusu çalışmadı. **Fable 5** ile yeniden
   yapılandırılacak (ceza yemeyen, kendi kendine işleyen tasarım).
 3. **Görseller** — kalıcı saklanmıyor, canlı çekiliyor; ceza sırasında kayboluyor.
+  Plan hazır (bkz. §12 "Ertelenmiş" altındaki not), uygulama ayrı işe bırakıldı.
+4. **YT Music playlist ekleme 500'ü** — Efendim'in canlı testinde (2026-07-13)
+  worker `add_playlist_item_official` 15. şarkıda beklenmeyen bir hata verdi.
+  Kota değildi (34/100 kullanım). Kök neden henüz netleşmedi — Railway MCP
+  yetkisiz (`railway login` gerekiyor). Bu hatanın kullanıcıya **yanlış** rapor
+  edilmesi (matched sayacı) düzeltildi (commit 462ae3f), ama worker'ın kendisi
+  hâlâ 15. şarkıda takılabilir — yalnızca artık kullanıcı bunu doğru görecek.
 
 ### 🟡 Ertelenmiş / bekleyen
 
@@ -648,6 +669,15 @@ Dürüst olmak, dokümanın en değerli kısmıdır. Şu an bilinen eksikler:
   tablolarında görsel sütunu yok). 
 
 NOT: Görsellerin ceza yendiğinde görülememesi can sıkıcı oldu, kalıcı görsel altyapısını kurarır kurmasına ama on binlerce track artist albume vs için depolama maliyetleri ve optimizasyon hız performans nasıl olur tartışalım, direkt çekmek ile aradaki farklara bakalım. 
+
+> **CEVAP (Jarvis, 2026-07-13 akşam):** Plan hazır ve onaylandı —
+> `docs/plans/active/gorsel-kalici-altyapi-oneri.md`. Toptan 16.500 görsel
+> indirmek yerine "lazy cache on view": yalnız gerçekten görüntülenen
+> track/artist/playlist görseli ilk açılışta arka planda **Supabase Storage**'a
+> kaydedilir, bir dahaki sefer Spotify'a hiç gidilmez. Depolama maliyeti bu
+> yüzden toptan yaklaşıma göre çok daha düşük — kullanıcılar kataloğun tamamını
+> gezmez, yalnız gerçekten baktıkları kadarı dolar (muhtemelen ilk aylarda
+> birkaç yüz MB). Uygulama ayrı bir oturuma bırakıldı, açık sorular kapandı.
 
 1. **Taşıma kuyruğu UI** — ✅ **artık YAPILDI** (2026-07-12, bu doküman yazıldıktan
   hemen sonra). `src/components/playlists/migration-queue-panel.tsx`.
@@ -690,6 +720,19 @@ Ben bu notları tek tek okuyup her birinden iş çıkarırım. Sizin dediğiniz 
 > UI sorunuz ve admin panel notunuz doğrudan §8.4 ve §11'e cevap olarak eklendi.
 > Hiçbir kod değişikliği yapılmadı — hepsi onayınızı bekliyor, sabah birlikte
 > bakarız.
+
+> **Güncelleme (Jarvis, 2026-07-13 akşam):** 8 notun **hepsi kapandı**:
+> - Üç-kulvar eşleşme (§8.5, 1. not) ✅ CANLI
+> - Sert filtreler (§8.5, 2. not) ✅ CANLI + ✅ UI; zıt-kutup/sosyal-çevre bonusu
+>   ayrı işe bırakıldı (tanımı hâlâ netleşmedi)
+> - Görsel kalıcı altyapısı (§12) ✅ PLAN ONAYLANDI (Supabase Storage), uygulama
+>   ayrı oturuma bırakıldı
+> - Admin panel (§11) not olarak kaydedildi, henüz uygulama fazına geçmedi
+> Ayrıca bugün Efendim'in kendi hesabıyla canlı testinde 4 yeni bug bulunup
+> düzeltildi: eşleşme red durumu hiç işlenmiyordu, kabul edilmiş yorumlar öneri
+> havuzunu sızdırıyordu, mesaj "okundu" bilgisi gerçek zamanlı gelmiyordu,
+> playlist taşıma sonuç ekranı yalancı "tam başarı" gösteriyordu (bkz. §12
+> "Aktif sorunlar" madde 4). Detay: `logs/2026-07-13.md`.
 
 **Merak ettiğiniz her kutuyu açabilirim:** Bir RPC'nin içini, bir cron'un tam
 mantığını, bir tablonun her sütununu — hangisini isterseniz derinleştiririm.

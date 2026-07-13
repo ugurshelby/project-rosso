@@ -2,8 +2,13 @@
 
 > **Kaynak:** `docs/ROSSO-ARKA-PLAN-REHBERI.md` §12, Efendim'in notu (2026-07-12) +
 > 2026-07-13 sabah karar turu.
-> **Durum:** 📝 PLAN — Efendim'in kararıyla yön netleşti (Seçenek B, kalıcı depolama,
-> ama "lazy" — tek seferde değil, görüntülendikçe). Uygulama onayı bekliyor.
+> **Durum:** ✅ PLAN ONAYLANDI, UYGULAMA AYRI İŞE BIRAKILDI (2026-07-13 akşam).
+> Storage sağlayıcı kararı: **Supabase Storage** (Efendim'in seçimi — zaten ana DB
+> burada, `profile-photos` bucket'ı zaten aynı desende çalışıyor). §5.2'deki açık
+> soru netleşti: playlist meta tablosu `public.playlists` (bugün doğrulandı,
+> `mcp__supabase__list_tables` ile). Kalan açık soru yalnızca §5.3 (fire-and-forget
+> hata logu — öneri zaten "loglansın" idi, uygulama sırasında netleşir).
+> **Sıradaki adım:** ayrı bir oturumda §4'teki adımlar sırayla uygulanır.
 > **Hazırlayan:** Jarvis, 2026-07-13.
 
 ---
@@ -120,14 +125,10 @@ birkaç yüz MB, büyüme organik.
 - [ ] Ceza senaryosunda davranışı canlı test et (bir görseli önce görüntüle, sonra
       cooldown simüle et, tekrar görüntüle — hâlâ görünmeli)
 
-## 5. Açık Sorular (Efendim kararı gerekiyor)
+## 5. Açık Sorular — KAPANDI (2026-07-13, Efendim kararı)
 
-1. **Storage sağlayıcı:** Supabase Storage mı, Vercel Blob mı? (İkisi de proje
-   stack'inde zaten var — Supabase ana DB, Vercel hosting. Supabase Storage muhtemelen
-   daha az entegrasyon işi gerektirir çünkü zaten aynı proje.)
-2. **`playlists` meta tablosu neresi?** Playlist görseli için doğru tabloyu/sütunu
-   netleştirmem gerekiyor — bir sonraki adımda kodu tarayıp bulacağım, bu yalnızca
-   plan aşamasında bir uygulama detayı, karar gerektirmiyor.
-3. Fire-and-forget kaydetme başarısız olursa (storage hatası) sessizce mi geçilsin,
-   yoksa bir log/metrik mi tutulsun? (Öneri: log tutulsun — CLAUDE.md'nin "sessiz
-   hata yutma" karşıtı ilkesi gereği.)
+1. **Storage sağlayıcı:** ✅ **Supabase Storage** (Efendim'in seçimi).
+2. **`playlists` meta tablosu neresi?** ✅ `public.playlists` — doğrulandı
+   (`mcp__supabase__list_tables`, 104 satır).
+3. Fire-and-forget kaydetme başarısız olursa log tutulsun (öneri korunuyor,
+   uygulama sırasında netleşir, kod öncesi karar gerektirmiyor).

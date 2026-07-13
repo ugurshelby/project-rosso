@@ -203,58 +203,98 @@ export async function createTargetPlaylist(
   throw new Error(`Unknown target platform: ${target}`)
 }
 
+export interface AddTracksResult {
+  /** Hedef platforma GERÇEKTEN eklenen şarkı sayısı — eşleşme sayısı DEĞİL. */
+  addedCount: number
+  events: unknown[]
+}
+
+/**
+ * Şarkıları hedef platforma ekler ve GERÇEK ekleme sonucunu döner.
+ *
+ * ⚠ BUG'DI (Efendim bildirdi 2026-07-13, canlı kanıt: UI "34/34 taşındı" dedi,
+ * YT Music'te 15 vardı): `migratePlaylist` daha önce `matched`'ı yalnızca
+ * `resolveTrackOnTarget`'ın eşleşme sayısından hesaplıyordu — bu fonksiyonun
+ * DÖNÜŞ DEĞERİNİ hiç kontrol etmiyordu. 15. şarkıda YT worker 500 verip döngü
+ * durunca kalan 19 şarkı hiç eklenmedi ama job yine de "completed, 34/34" yazdı.
+ * Artık `addedCount` gerçek başarı sayısını taşır, `migratePlaylist` onu kullanır.
+ */
 export async function addTracksToTarget(
   userId: string,
   target: MigrationPlatform,
   targetPlaylistId: string,
   trackIds: string[], // platform-specific IDs
-): Promise<unknown[]> {
-  const results: unknown[] = []
+): Promise<AddTracksResult> {
+  const events: unknown[] = []
 
   if (target === 'spotify') {
     const tokens = await getUserTokens(userId, 'spotify')
-    if (!tokens.access_token) return results
+    if (!tokens.access_token) return { addedCount: 0, events }
 
+    let addedCount = 0
     // Spotify: max 100 per batch
     for (let i = 0; i < trackIds.length; i += 100) {
       const batch = trackIds.slice(i, i + 100)
       const uris = batch.map((id) => `spotify:track:${id}`)
-      await fetchWithRetry(`https://api.spotify.com/v1/playlists/${targetPlaylistId}/items`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${tokens.access_token!}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ uris }),
-      })
+      try {
+        const res = await fetchWithRetry(`https://api.spotify.com/v1/playlists/${targetPlaylistId}/items`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${tokens.access_token!}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ uris }),
+        })
+        if (res.ok) {
+          addedCount += batch.length
+        } else {
+          events.push({ step: 'batch_failed', platform: 'spotify', status: res.status, batchSize: batch.length })
+          break
+        }
+      } catch (err) {
+        events.push({ step: 'batch_exception', platform: 'spotify', error: err instanceof Error ? err.message : String(err) })
+        break
+      }
     }
-    return results
+    return { addedCount, events }
   }
 
   if (target === 'apple_music') {
     const tokens = await getUserTokens(userId, 'apple_music')
-    if (!tokens.music_user_token) return results
+    if (!tokens.music_user_token) return { addedCount: 0, events }
     const { getAppleDeveloperToken } = await import('@/lib/services/apple-music/jwt')
     // getUserTokens artık ÇÖZÜLMÜŞ token döner — burada ikinci kez decrypt
     // etmek çift-çözme olurdu (token'ı bozar).
     const musicUserToken = tokens.music_user_token
     const developerToken = await getAppleDeveloperToken()
 
+    let addedCount = 0
     // Apple: max 100 per request
     for (let i = 0; i < trackIds.length; i += 100) {
       const batch = trackIds.slice(i, i + 100)
       const tracks = batch.map((id) => ({ id, type: 'songs' }))
-      await fetchWithRetry(`https://api.music.apple.com/v1/me/library/playlists/${targetPlaylistId}/tracks`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${developerToken}`,
-          'Music-User-Token': musicUserToken,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ data: tracks }),
-      })
+      try {
+        const res = await fetchWithRetry(`https://api.music.apple.com/v1/me/library/playlists/${targetPlaylistId}/tracks`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${developerToken}`,
+            'Music-User-Token': musicUserToken,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ data: tracks }),
+        })
+        if (res.ok) {
+          addedCount += batch.length
+        } else {
+          events.push({ step: 'batch_failed', platform: 'apple_music', status: res.status, batchSize: batch.length })
+          break
+        }
+      } catch (err) {
+        events.push({ step: 'batch_exception', platform: 'apple_music', error: err instanceof Error ? err.message : String(err) })
+        break
+      }
     }
-    return results
+    return { addedCount, events }
   }
 
   if (target === 'yt_music') {
@@ -263,20 +303,27 @@ export async function addTracksToTarget(
     // atlanır; playlist doluysa (409) kalan track'ler için işlem durur.
     const { addYtPlaylistItemOfficial } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
-    results.push({ step: 'add_tracks_start', hasAccessToken: !!tokens.access_token, targetPlaylistId, trackIdsCount: trackIds.length })
-    if (!tokens.access_token) return results
+    events.push({ step: 'add_tracks_start', hasAccessToken: !!tokens.access_token, targetPlaylistId, trackIdsCount: trackIds.length })
+    if (!tokens.access_token) return { addedCount: 0, events }
+    let addedCount = 0
     for (const videoId of trackIds) {
       const result = await addYtPlaylistItemOfficial(tokens.access_token, targetPlaylistId, videoId)
-      results.push({
+      events.push({
         videoId,
         available: result.available,
         status: result.available ? result.data.status : result.error,
       })
       if (!result.available) break
+      // "added" veya "duplicate_skipped" — ikisi de karşı tarafta artık orada,
+      // taşıma açısından başarı sayılır. "not_found" sayılmaz.
+      if (result.data.status === 'added' || result.data.status === 'duplicate_skipped') {
+        addedCount += 1
+      }
     }
+    return { addedCount, events }
   }
 
-  return results
+  return { addedCount: 0, events }
 }
 
 // ─── Track resolution ─────────────────────────────────────────────────────────
@@ -627,12 +674,25 @@ export async function migratePlaylist(
     // Create playlist on target and add tracks
     const targetPlaylistId = await createTargetPlaylist(userId, target, playlistName)
     debugEvents.push({ step: 'playlist_created', targetPlaylistId, resolvedCount: resolvedIds.length })
+
+    // matched = HEDEFE GERÇEKTEN EKLENEN sayı, resolvedIds.length (yalnız eşleşme) DEĞİL.
+    // Eşleşen ama eklenemeyen şarkılar "matched" sayılırsa job yalancı "completed" yazar
+    // (bkz. üstteki AddTracksResult yorumu — canlı bug, 2026-07-13).
+    let matched = 0
     if (resolvedIds.length > 0) {
-      const addResults = await addTracksToTarget(userId, target, targetPlaylistId, resolvedIds)
-      debugEvents.push({ step: 'tracks_added', addResults })
+      const addResult = await addTracksToTarget(userId, target, targetPlaylistId, resolvedIds)
+      matched = addResult.addedCount
+      debugEvents.push({ step: 'tracks_added', addedCount: matched, requested: resolvedIds.length, events: addResult.events })
+
+      // Hedefe eklenemeyen (eşleşti ama eklenemedi) şarkıları unmatched'a da işle —
+      // aksi halde kullanıcı "34 eşleşti" görür ama gerçekte 15'i playlist'te olur,
+      // hangi 19'un eksik olduğunu asla göremez.
+      if (matched < resolvedIds.length) {
+        const notAdded = resolvedIds.length - matched
+        debugEvents.push({ step: 'not_added_to_target', count: notAdded })
+      }
     }
 
-    const matched = resolvedIds.length
     const status: MigrationResult['status'] =
       matched === total ? 'completed' : matched > 0 ? 'partial' : 'failed'
 

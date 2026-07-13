@@ -1,17 +1,34 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
+import { Share2, X } from 'lucide-react'
 import Link from 'next/link'
 import type { Recap } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { MilestonesSurvey } from '@/components/journey/milestones-survey'
+import { getGenreGeometry } from '@/lib/story-deck/genre-geometry'
 import { CoverCard } from './cards/cover-card'
 import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
 import { GenreIdentityCard } from './cards/genre-identity-card'
 import { ClosingCard } from './cards/closing-card'
+import { VARIANT_GEOMETRY } from './genre-geometry-field'
+import { useToast } from '@/components/ui/toast'
 import styles from './story-deck.module.css'
+
+type CardVariant = 'cover' | 'volume' | 'top' | 'genre' | 'closing' | 'milestones'
+
+/** Aktif kartın ambient arka plan rengi — desktop'ta boş alanı dolduran blur glow. */
+function ambientColorsFor(variant: CardVariant, dominantGenre: string | null): { from: string; to: string } {
+  if (variant === 'milestones') return { from: '#1B3A6B', to: '#060C14' }
+  if (variant === 'cover') {
+    const geo = getGenreGeometry(dominantGenre)
+    return { from: geo.gradientFrom, to: geo.gradientTo }
+  }
+  const geo = VARIANT_GEOMETRY[variant]
+  return geo ? { from: geo.gradientFrom, to: geo.gradientTo } : { from: '#1B3A6B', to: '#060C14' }
+}
 
 interface StoryDeckProps {
   recap: Recap
@@ -114,8 +131,18 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
     return base
   }, [periodLabel, fusionTitle, frameSentence, dominantGenre, payload, recap.id, vibeCardId, isYearly, total])
 
+  // Kart sırası SABİT (cover→volume→top→genre→closing→milestones?) — ambient
+  // arka plan rengi için hangi index'in hangi variant olduğunu bilmemiz gerekiyor.
+  const cardVariants: CardVariant[] = useMemo(() => {
+    const v: CardVariant[] = ['cover', 'volume', 'top', 'genre', 'closing']
+    if (cards.length > baseTotal) v.push('milestones')
+    return v
+  }, [cards.length])
+
   const closingCardIndex = isYearly ? cards.length - 2 : cards.length - 1
   const isMilestonesCard = isYearly && cardIndex === cards.length - 1
+  const { toast } = useToast()
+  const ambient = ambientColorsFor(cardVariants[cardIndex] ?? 'cover', dominantGenre)
 
   const goNext = () => setCardIndex((i) => Math.min(i + 1, cards.length - 1))
   const goPrev = () => setCardIndex((i) => Math.max(i - 1, 0))
@@ -137,7 +164,29 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
   }, [cardIndex, closingCardIndex, recap.id])
 
   return (
-    <div className={styles.deckWrap}>
+    <div
+      className={styles.deckWrap}
+      style={{ '--ambient-from': ambient.from, '--ambient-to': ambient.to } as CSSProperties}
+    >
+      {/* Desktop ambient glow — kartın rengiyle boşluğu doldurur, "tamamlanmamış"
+          boş-viewport hissini giderir (Efendim, 2026-07-13). Mobilde görünmez. */}
+      <div className={styles.ambientBg} aria-hidden="true" />
+
+      {/* Desktop-only: sağ üstte paylaş (yer tutucu) + kapat. */}
+      <div className={styles.deckTopBar}>
+        <button
+          type="button"
+          className={styles.deckIconBtn}
+          onClick={() => toast('info', 'Paylaşım çok yakında geliyor.')}
+          aria-label="Recap'i paylaş"
+        >
+          <Share2 size={16} strokeWidth={1.75} aria-hidden />
+        </button>
+        <Link href={exitHref} className={styles.deckIconBtn} aria-label="Recap'i kapat">
+          <X size={18} strokeWidth={1.75} aria-hidden />
+        </Link>
+      </div>
+
       <div className={styles.storyBar}>
         {cards.map((_, i) => (
           <div className={styles.storyBarSegment} key={i}>
@@ -146,7 +195,29 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         ))}
       </div>
 
-      <div style={{ position: 'relative', width: '100%', maxWidth: 380 }}>
+      <div className={styles.cardStage}>
+        {/* Desktop-only yan oklar — kartın kenarına dikey ortalanmış (Instagram story deseni). */}
+        {cardIndex > 0 && (
+          <button
+            type="button"
+            className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
+            onClick={goPrev}
+            aria-label="Önceki kart"
+          >
+            ←
+          </button>
+        )}
+        {cardIndex < cards.length - 1 && (
+          <button
+            type="button"
+            className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
+            onClick={goNext}
+            aria-label="Sonraki kart"
+          >
+            →
+          </button>
+        )}
+
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={cardIndex}
@@ -170,6 +241,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
       <div className={styles.deckControls}>
         <button
           type="button"
+          data-testid="deck-prev"
           className={styles.deckControlBtn}
           onClick={goPrev}
           disabled={cardIndex === 0}
@@ -182,6 +254,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         </span>
         <button
           type="button"
+          data-testid="deck-next"
           className={styles.deckControlBtn}
           onClick={goNext}
           disabled={cardIndex === cards.length - 1}

@@ -186,11 +186,15 @@
 @media (min-width: 720px) {
   .bento {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+    /* dense: genre hücresi 2 satır kaplarken yanındaki hücrelerin otomatik
+       yerleşimi boşluk bırakmasın — Efendim'in "kart kesiliyor" şikayetinin
+       olası kaynaklarından biri buydu (2026-07-13). */
+    grid-auto-flow: dense;
   }
   .cellGenre     { grid-column: span 3; grid-row: span 2; }
-  .cellDiscovery { grid-column: span 3; }
-  .cellVolume    { grid-column: span 2; }
-  .cellTop       { grid-column: span 1; }
+  .cellDiscovery { grid-column: span 3; grid-row: span 1; }
+  .cellVolume    { grid-column: span 2; grid-row: span 1; }
+  .cellTop       { grid-column: span 1; grid-row: span 1; }
   .cellMosaic    { grid-column: span 6; }
   .cellNarrative { grid-column: span 6; }
 }

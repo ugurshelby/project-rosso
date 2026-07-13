@@ -160,7 +160,7 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
                 <div className={styles.bento}>
                   {/* Tür HERO — "Eklektik" YOK, sade tür + altında kırılım */}
                   <section className={`${styles.cell} ${styles.cellGenre}`}>
-                    <span className={styles.cellLabel}>Kimlik</span>
+                    <span className={styles.cellLabel}>Bu yılın türü</span>
                     <p className={styles.genreHero}>{y.genreLabel || '—'}</p>
                     <p className={styles.genreSub}>
                       {nf.format(y.genreVariety)} farklı tür · en çoku {pct(y.dominantShare)}
@@ -183,7 +183,7 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
 
                   {/* Keşif iştahı — hikâyenin asıl sinyali */}
                   <section className={`${styles.cell} ${styles.cellDiscovery}`}>
-                    <span className={styles.cellLabel}>Keşif iştahı</span>
+                    <span className={styles.cellLabel}>Ne kadar yeniydin</span>
                     <p className={styles.bigNum}>{pct(y.discoveryRate)}</p>
                     <p className={styles.cellBody}>
                       Bu yıl dinlediğin <strong>{nf.format(y.artistCount)}</strong> sanatçının{' '}
@@ -199,7 +199,7 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
 
                   {/* Hacim */}
                   <section className={`${styles.cell} ${styles.cellVolume}`}>
-                    <span className={styles.cellLabel}>Hacim</span>
+                    <span className={styles.cellLabel}>Ne kadar dinledin</span>
                     <p className={styles.bigNum}>{nf.format(y.playCount)}</p>
                     <p className={styles.cellBody}>
                       {nf.format(y.trackCount)} farklı şarkı · şarkı başına {y.loyalty.toFixed(1)} tekrar
@@ -236,10 +236,12 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
                     </section>
                   )}
 
-                  {/* Anlatı — anketten üretilir, veri iddiası YOK */}
+                  {/* Anlatı — anketten üretilir, veri iddiası YOK.
+                      Başlık kaldırıldı (Efendim, 2026-07-13): üstte zaten devasa
+                      yıl sayısı var, "O Yıl" onun tekrarı gibi duruyordu. */}
                   {narrative && (
                     <section className={`${styles.cell} ${styles.cellNarrative}`}>
-                      <span className={styles.cellLabel}>O yıl</span>
+                      <span className="sr-only">{y.year} yılı üzerine</span>
                       <p className={styles.narrative}>{narrative}</p>
                     </section>
                   )}

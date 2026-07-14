@@ -1,4 +1,5 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
 
@@ -72,7 +73,10 @@ export async function cacheArtistImageInBackground({
     const contentType = res.headers.get('content-type') ?? 'image/jpeg'
     const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg'
     const bytes = new Uint8Array(await res.arrayBuffer())
-    const storagePath = `artists/${nameNormalized}.${ext}`
+    // Storage path'i kullanıcı girdisinden (name/nameNormalized) tamamen
+    // bağımsız tutmak için hash — path traversal (../, /) riskini kökten kapatır.
+    const safeKey = createHash('sha256').update(nameNormalized).digest('hex')
+    const storagePath = `artists/${safeKey}.${ext}`
 
     const { error: uploadErr } = await supabase.storage
       .from(BUCKET)
@@ -113,7 +117,11 @@ async function downloadAndUpload(table: string, rowId: string, sourceUrl: string
   const bytes = new Uint8Array(await res.arrayBuffer())
 
   const supabase = await createServiceClient()
-  const storagePath = `${table}/${rowId}.${ext}`
+  // rowId Postgres UUID PK (route'ta .eq('id', ...) ile doğrulanmış), yine de
+  // storage path'i path-traversal karakterlerine karşı savunma derinliği için
+  // whitelist ile temizlenir.
+  const safeRowId = rowId.replace(/[^a-zA-Z0-9_-]/g, '')
+  const storagePath = `${table}/${safeRowId}.${ext}`
 
   const { error: uploadErr } = await supabase.storage
     .from(BUCKET)

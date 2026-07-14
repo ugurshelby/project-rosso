@@ -1,13 +1,15 @@
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
-import { getRecapByLabel } from '@/lib/recap/read'
-import { getTasteProfile } from '@/lib/analytics/taste-profile'
+import { getRecapByLabel, getPeriodTasteProfile } from '@/lib/recap/read'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { StoryDeck } from '@/components/story-deck/story-deck'
+import { YearlyStoryDeck } from '@/components/story-deck/yearly-story-deck'
 
 // Story-deck dinamik rota: /recap/[period_label]. FAZ STORY-DECK (Landmark Geometrik yön,
 // Efendim onayı 2026-07-11). Backend bağlı: get_recap_by_label RPC (migration 0062) +
-// Vibe Kartı sinyal eşleştirmesi (matchVibeCard, taste profilinden).
+// Vibe Kartı sinyal eşleştirmesi (matchVibeCard, DÖNEM-BAZLI taste sinyalinden —
+// 2026-07-14 Efendim kararı: "her vibe kartı recap dönemine göre seçilir, direkt
+// taste profilimdekine göre değil" — global getTasteProfile artık burada KULLANILMIYOR).
 
 interface RecapDetailPageProps {
   params: Promise<{ period_label: string }>
@@ -20,9 +22,12 @@ export default async function RecapDetailPage({ params }: RecapDetailPageProps) 
   const recap = await getRecapByLabel(user.id, decodeURIComponent(periodLabel))
   if (!recap) notFound()
 
-  // Vibe Kartı'nı kullanıcının taste sinyallerinden seç (profil yoksa hash fallback).
-  const tasteProfile = await getTasteProfile(user.id)
-  const vibeCardId = matchVibeCard(tasteProfile, user.id)
+  const periodTasteProfile = await getPeriodTasteProfile(user.id, recap.period_start, recap.period_end)
+  const vibeCardId = matchVibeCard(periodTasteProfile, `${recap.id}:${periodLabel}`)
+
+  if (recap.period_type === 'year') {
+    return <YearlyStoryDeck recap={recap} exitHref="/recap" vibeCardId={vibeCardId} />
+  }
 
   return <StoryDeck recap={recap} exitHref="/recap" vibeCardId={vibeCardId} />
 }

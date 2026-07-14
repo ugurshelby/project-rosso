@@ -1,0 +1,269 @@
+/* ─── Yıllık Recap v2 — yeni 8 kartın stilleri (spec: yillik-recap-14-kart-spec.md) ───
+   Ortak .cardShell/.cardContent/.tag/.cardFooter story-deck.module.css'ten gelir. */
+
+/* ── Kart 2: Yılın Hikâyesi ── */
+.storyGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.storyText {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.3rem, 7cqw, 1.9rem);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-wrap: pretty;
+  margin: var(--space-4) 0;
+}
+
+/* ── Kart 3: Listening Journey ── */
+.journeyGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.timeline {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: var(--space-6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.timelineSegment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  position: relative;
+}
+
+.timelineLabel {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+
+.journeySummary {
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: var(--space-4);
+}
+
+/* ── Kart 8: Peak Moments ── */
+.peakGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.peakDate {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.7);
+  margin: var(--space-4) 0 0;
+}
+
+.peakMinutes {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(3.5rem, 24cqw, 6rem);
+  line-height: 0.85;
+  color: #fff;
+  margin: var(--space-2) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.peakUnit {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
+  margin: 0;
+}
+
+.peakSub {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  margin: var(--space-4) 0 0;
+}
+
+.peakCaption {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: var(--space-2) 0 0;
+}
+
+/* ── Kart 9: Discovery ── */
+.discoveryGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.discoveryStats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.discoveryNum {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.2rem, 14cqw, 3.2rem);
+  line-height: 0.9;
+  color: #fff;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.discoveryLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 2px 0 0;
+}
+
+.discoveryCaption {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  margin-top: var(--space-5);
+}
+
+/* ── Kart 11: Music Personality ── */
+.personalityGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.personalityTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.personalityTag {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* ── Kart 12: Signature Moment ── */
+.signatureGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.signatureHeadline {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 9cqw, 2.3rem);
+  line-height: 1.15;
+  color: #fff;
+  text-wrap: balance;
+  margin: var(--space-4) 0 0;
+}
+
+.signatureDetail {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  margin: var(--space-3) 0 0;
+}
+
+/* ── Kart 13: Your Year in One Sentence ── */
+.oneSentenceGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+}
+
+.oneSentenceText {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.6rem, 9cqw, 2.4rem);
+  line-height: 1.2;
+  color: #fff;
+  text-wrap: balance;
+  margin: var(--space-4) 0 0;
+}
+
+/* ── Kart 14: Closing (yıllık) ── */
+.closingGrid {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.closingLede {
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.92);
+  margin: var(--space-6) 0;
+  max-width: 30ch;
+}
+
+.closingLede strong {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.closingCtas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  margin-top: auto;
+  margin-bottom: var(--space-4);
+}
+
+.closingSecondaryCta {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+}
+
+.closingSecondaryCta:hover {
+  color: #fff;
+}

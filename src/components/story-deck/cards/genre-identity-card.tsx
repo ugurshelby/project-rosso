@@ -1,4 +1,5 @@
 import { GenreGeometryField } from '../genre-geometry-field'
+import { StaticArtBackground } from '../yearly/static-art-background'
 import styles from '../story-deck.module.css'
 import type { RecapGenre } from '@/lib/recap/read'
 
@@ -10,6 +11,9 @@ interface GenreIdentityCardProps {
   /** Kartın arka plan paleti için tür (tür→palet sırası, plan §6.1) — kartın
    * KENDİ içerik başlığındaki (genreDistribution[0]) türden farklı olabilir. */
   dominantGenre?: string | null
+  /** Verilirse tür-bazlı SVG yerine sabit sanat eseri kullanılır (yıllık
+   * recap v2, spec §D: statue-rainbow-prism). Aylık kartlarda kullanılmaz. */
+  staticArtFile?: string
   index: number
   total: number
 }
@@ -27,6 +31,7 @@ export function GenreIdentityCard({
   genreDistribution,
   dominantShare,
   dominantGenre,
+  staticArtFile,
   index,
   total,
 }: GenreIdentityCardProps) {
@@ -42,7 +47,11 @@ export function GenreIdentityCard({
 
   return (
     <div className={styles.cardShell}>
-      <GenreGeometryField genre={dominantGenre ?? dominant?.genre ?? null} variant="genre" />
+      {staticArtFile ? (
+        <StaticArtBackground file={staticArtFile} alt="Genre Identity" />
+      ) : (
+        <GenreGeometryField genre={dominantGenre ?? dominant?.genre ?? null} variant="genre" />
+      )}
       <div className={styles.cardContent}>
         <div className={styles.genreGrid}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · BASKIN TÜR</span>

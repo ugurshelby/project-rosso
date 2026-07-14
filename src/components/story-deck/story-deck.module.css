@@ -666,6 +666,48 @@
   word-break: break-word;
 }
 
+/* Kalan 2 sırayı listeleyen kompakt liste — yıllık Top Songs/Artists kartları
+   (2026-07-15, spec: 5 tanenin ilk 3'ü podyum/bento, kalan 2'si burada). */
+.topSongsRest {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.topSongsRestRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.topSongsRestRank {
+  font-family: var(--font-mono);
+  color: rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.topSongsRestTitle {
+  color: #fff;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topSongsRestArtist {
+  color: rgba(255, 255, 255, 0.55);
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40%;
+}
+
 /* ─────────────────────────────────────────────────────────────
    KART 04 — TÜR KİMLİĞİ (Swiss: taşan tipografi + tür barları)
    Spec: "hip-hop kelimesini devasa yap, kenardan taşacak kadar"

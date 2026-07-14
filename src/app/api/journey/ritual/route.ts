@@ -7,8 +7,11 @@ import { createClient } from '@/lib/supabase/server'
  * Otorite: docs/plans/active/recap-journey-buyuk-revizyon-plani.md §1
  *
  * Eski Milestones anketinden (year_milestones — anlatı içeriğini besler,
- * DOKUNULMADI) FARKLI bir katman: sabit KATEGORİ sorusu, kullanıcı YIL seçer.
- * 5 soru cevaplanınca Journey kalıcı açılır (bkz. migration 0085).
+ * DOKUNULMADI) FARKLI bir katman: sabit KATEGORİ sorusu, kullanıcı YIL(LAR)
+ * seçer. 5 soru cevaplanınca Journey kalıcı açılır (migration 0085/0087).
+ *
+ * Çoklu-yıl (0087): bir soruya birden fazla yıl seçilebilir — toggle_ritual_answer
+ * her çağrıda o yılı ekler/kaldırır (istemci checkbox gibi kullanır).
  */
 
 const QUESTION_KEYS = ['career_peak', 'lost_year', 'found_year', 'love_year', 'inward_year']
@@ -28,7 +31,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.rpc('save_ritual_answer', {
+  const { data, error } = await supabase.rpc('toggle_ritual_answer', {
     p_user_id: user.id,
     p_question_key: questionKey,
     p_year: year,
@@ -41,5 +44,5 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: insufficient ? 400 : 500 },
     )
   }
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, added: data })
 }

@@ -37,7 +37,8 @@ export interface JourneyEra {
 
 export interface JourneyArc {
   firstTrack: { title: string; artist: string; playedAt: string }
-  lastTrack: { title: string; artist: string; playedAt: string }
+  /** trackId varsa canlı sorgudan (0088) — kapak gösterilebilir. */
+  lastTrack: { title: string; artist: string; playedAt: string; trackId: string | null }
   eras: JourneyEra[]
   biggestShift: { from: string; to: string; year: string } | null
 }
@@ -54,7 +55,8 @@ export type RitualQuestionKey =
 
 export interface RitualQuestionState {
   questionKey: RitualQuestionKey
-  year: number | null
+  /** Bir soruya birden fazla yıl seçilebilir (2026-07-14, çoklu-yıl kararı). */
+  years: number[]
   answered: boolean
 }
 
@@ -154,7 +156,7 @@ export async function getRitualState(userId: string): Promise<RitualQuestionStat
     if (error) throw error
     return (data ?? []).map((r) => ({
       questionKey: r.question_key as RitualQuestionKey,
-      year: r.year,
+      years: r.years ?? [],
       answered: r.answered,
     }))
   } catch (err) {
@@ -356,7 +358,32 @@ export async function getJourneyArc(userId: string): Promise<JourneyArc | null> 
     }
 
     if (!payload) return null // hiç dinleme yok — uydurma arc üretmeyiz
-    return mapArc(payload)
+    const arc = mapArc(payload)
+    if (!arc) return null
+
+    // "Bugün" kartı (last_track) arc cache'inden BAĞIMSIZ, her zaman taze
+    // (2026-07-14, Efendim: 11 Temmuz'dan kalma şarkı görünüyordu — cache
+    // yalnız satır yokken yeniden üretiliyordu). Hata olursa cache'teki
+    // (bayat ama en azından mevcut) değere sessizce düşülür.
+    try {
+      const { data: live, error: liveErr } = await supabase.rpc('get_journey_last_played', {
+        p_user_id: userId,
+      })
+      if (liveErr) throw liveErr
+      const row = live?.[0]
+      if (row) {
+        arc.lastTrack = {
+          title: row.title,
+          artist: row.artist ?? 'Bilinmeyen sanatçı',
+          playedAt: row.played_at,
+          trackId: row.track_id,
+        }
+      }
+    } catch {
+      // sessiz düşüş — arc.lastTrack zaten cache'ten dolu
+    }
+
+    return arc
   } catch (err) {
     void systemLog({
       operation: 'journey_arc',
@@ -396,6 +423,7 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
       title: last.title ?? '',
       artist: last.artist ?? 'Bilinmeyen sanatçı',
       playedAt: last.played_at ?? '',
+      trackId: null,
     },
     eras: rawEras.map((e) => ({
       label: e.label ?? '',

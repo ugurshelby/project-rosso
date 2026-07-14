@@ -48,6 +48,7 @@ export function GenreIdentityCard({
           <span className={styles.tag}>{periodLabel.toUpperCase()} · BASKIN TÜR</span>
 
           <div className={styles.genreHeroWrap}>
+            {pct !== null && <span className={styles.genreSharePill}>%{pct}</span>}
             <div className={styles.genreName}>{dominant?.genre ?? 'henüz belirsiz'}</div>
             <p className={styles.genreVarietyText}>
               {genreDistribution.length} farklı tür dinledin

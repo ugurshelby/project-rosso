@@ -417,62 +417,125 @@
   text-wrap: pretty;
 }
 
-/* ── Kırılma hero'su ─────────────────────────────────────────────────────── */
+/* ── Kırılma hero'su ─────────────────────────────────────────────────────
+   Glassmorphism + aktif yılın accent rengiyle canlı vurgu (2026-07-14,
+   Efendim: "öne çıkarılan vurgulu canlı bir tasarım"). Rim highlight +
+   accent glow + gradient kenarlık — düz/nötr camdan ayrışır. */
 
 .shift {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-8);
-  padding: var(--space-6) var(--space-5);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  gap: var(--space-5);
+  margin-top: var(--space-10);
+  padding: var(--space-7) var(--space-6);
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    linear-gradient(165deg,
+      color-mix(in srgb, var(--j-accent) 20%, rgba(255, 255, 255, 0.08)) 0%,
+      rgba(255, 255, 255, 0.05) 100%);
+  border: 1px solid color-mix(in srgb, var(--j-accent) 45%, rgba(255, 255, 255, 0.2));
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 24px 60px -20px color-mix(in srgb, var(--j-accent) 55%, transparent);
+}
+
+/* Ambient glow — kartın arkasında yumuşak accent ışığı */
+.shift::before {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto -20%;
+  height: 70%;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in srgb, var(--j-accent) 38%, transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.shiftEyebrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--j-accent);
+}
+
+.shiftEyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--j-accent);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--j-accent) 70%, transparent);
 }
 
 .shiftPair {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .shiftSide {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .shiftYear {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(2rem, 8vw, 3.2rem);
+  font-size: clamp(2.2rem, 9vw, 3.6rem);
   line-height: 1;
   letter-spacing: -0.04em;
+  text-shadow: 0 0 32px color-mix(in srgb, var(--j-accent) 40%, transparent);
 }
 
 .shiftGenre {
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .shiftArrow {
-  font-size: 28px;
-  color: rgba(255, 255, 255, 0.5);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: var(--j-accent);
+  background: color-mix(in srgb, var(--j-accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--j-accent) 40%, transparent);
 }
 
 .shiftStats {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-6);
   margin: 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .shiftStats dt {
@@ -485,8 +548,9 @@
 }
 
 .shiftStats dd {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   margin: 0;
 }
 
@@ -499,6 +563,18 @@
   margin-top: var(--space-8);
   padding-top: var(--space-6);
   border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.todayRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.todayCover {
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .todayTrack {

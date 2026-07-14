@@ -137,6 +137,12 @@
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
 .skipBtn {
   min-height: 44px;
   padding: 0 var(--space-4);
@@ -155,6 +161,29 @@
 
 .skipBtn:disabled {
   opacity: 0.4;
+  cursor: default;
+}
+
+.continueBtn {
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: filter 150ms ease, opacity 150ms ease;
+}
+
+.continueBtn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.continueBtn:disabled {
+  opacity: 0.35;
   cursor: default;
 }
 

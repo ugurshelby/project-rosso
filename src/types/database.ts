@@ -2071,6 +2071,15 @@ export type Database = {
         }
         Returns: string
       }
+      build_yearly_recap_extras: {
+        Args: {
+          p_period_end: string
+          p_period_label: string
+          p_period_start: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       check_username_available: {
         Args: { p_username: string }
         Returns: boolean
@@ -2111,6 +2120,7 @@ export type Database = {
       end_conversation: { Args: { p_conversation: string }; Returns: undefined }
       follow_user: { Args: { p_target: string }; Returns: undefined }
       genre_cosine: { Args: { a: Json; b: Json }; Returns: number }
+      genre_to_archetype_noun: { Args: { p_genre: string }; Returns: string }
       genre_to_label: {
         Args: { p_entropy?: number; p_genre: string }
         Returns: string
@@ -2422,6 +2432,78 @@ export type Database = {
           year: number
         }[]
       }
+      get_yearly_discovery: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+          p_user_id: string
+        }
+        Returns: {
+          new_artist_count: number
+          new_genre_count: number
+          new_track_count: number
+          peak_discovery_month: number
+        }[]
+      }
+      get_yearly_monthly_genres: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+          p_user_id: string
+        }
+        Returns: {
+          dominant_genre: string
+          month: number
+          play_minutes: number
+        }[]
+      }
+      get_yearly_peak_day: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+          p_user_id: string
+        }
+        Returns: {
+          artist_count: number
+          peak_date: string
+          total_minutes: number
+          track_count: number
+        }[]
+      }
+      get_yearly_personality: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+          p_user_id: string
+        }
+        Returns: {
+          album_focus_rate: number
+          completion_loyalty: number
+          entropy: number
+          exploration_rate: number
+          is_night_owl: boolean
+          mainstream_ness: number
+          night_pct: number
+        }[]
+      }
+      get_yearly_signature_candidates: {
+        Args: {
+          p_period_end: string
+          p_period_start: string
+          p_user_id: string
+        }
+        Returns: {
+          longest_streak_days: number
+          max_genre_variety_day: number
+          most_repeated_track_artist: string
+          most_repeated_track_plays: number
+          most_repeated_track_title: string
+          peak_day_minutes: number
+          peak_hour: number
+          peak_hour_minutes: number
+          peak_month_new_artists: number
+        }[]
+      }
       insert_tracks_batch: {
         Args: { p_tracks: Json }
         Returns: {
@@ -2464,6 +2546,8 @@ export type Database = {
       plan_daily_migration_limit: { Args: { p_plan: string }; Returns: number }
       rare_overlap_raw: { Args: { a: string; b: string }; Returns: number }
       reactivate_small_artist_pending: { Args: never; Returns: number }
+      recap_dawn_archetype: { Args: { p_genre: string }; Returns: string }
+      recap_explorer_archetype: { Args: { p_genre: string }; Returns: string }
       recap_hourly_pattern: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -2480,6 +2564,8 @@ export type Database = {
           total_tracks: number
         }[]
       }
+      recap_loyalist_archetype: { Args: { p_genre: string }; Returns: string }
+      recap_night_archetype: { Args: { p_genre: string }; Returns: string }
       recap_platform_breakdown: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -2517,6 +2603,7 @@ export type Database = {
           track_id: string
         }[]
       }
+      recap_wide_archetype: { Args: never; Returns: string }
       record_run: {
         Args: {
           p_error: string

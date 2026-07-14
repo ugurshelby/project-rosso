@@ -32,6 +32,58 @@ export interface RecapPersona {
   frame_sentence: string // "29367 dakika — yaklaşık 20 tam gün müzik."
 }
 
+/** Yıllık recap v2 ek verileri (0091/0092) — yalnız period_type='year'de dolu. */
+export interface RecapYearPeakDay {
+  peak_date: string | null
+  total_minutes: number | null
+  track_count: number | null
+  artist_count: number | null
+}
+
+export interface RecapYearDiscovery {
+  new_artist_count: number
+  new_track_count: number
+  new_genre_count: number
+  peak_discovery_month: number | null
+}
+
+export interface RecapYearPersonality {
+  is_night_owl: boolean | null
+  night_pct: number | null
+  exploration_rate: number | null
+  entropy: number | null
+  mainstream_ness: number | null
+  completion_loyalty: number | null
+  album_focus_rate: number | null
+}
+
+export interface RecapYearSignatureCandidates {
+  longest_streak_days: number
+  peak_day_minutes: number | null
+  peak_month_new_artists: number
+  most_repeated_track_plays: number | null
+  most_repeated_track_title: string | null
+  most_repeated_track_artist: string | null
+  peak_hour_minutes: number | null
+  peak_hour: number | null
+  max_genre_variety_day: number
+}
+
+export interface RecapYearMonthlyGenre {
+  month: number
+  dominant_genre: string
+  play_minutes: number
+}
+
+export interface RecapYearExtras {
+  peak_day: RecapYearPeakDay | null
+  discovery: RecapYearDiscovery | null
+  personality: RecapYearPersonality | null
+  signature_candidates: RecapYearSignatureCandidates | null
+  monthly_genres: RecapYearMonthlyGenre[]
+  schema_version: number
+}
+
 /** build_recap payload v1 sözleşmesi (recaps.payload JSONB). */
 export interface RecapPayload {
   total_minutes: number
@@ -48,6 +100,8 @@ export interface RecapPayload {
   dominant_genre_share?: number | null
   /** hourly[] dizisinin zirve saati (0–23). Hiç dinleme yoksa null. 0067+. */
   peak_hour?: number | null
+  /** Yıllık recap v2 ek verileri (0091) — build_yearly_recap_extras yazar. */
+  year_extras?: RecapYearExtras
 }
 
 export interface Recap {
@@ -127,6 +181,11 @@ export async function listRecaps(
  * Belirli bir `period_label`'a ait tam recap'i (payload dahil) getirir.
  * Arşivdeki eski dönemler dahil — `get_recap_by_label` RPC'si (migration 0062,
  * SECURITY DEFINER + IDOR guard) `period_label` ile tekil recap'i çeker.
+ *
+ * Yıllık recap v2 (0091, 2026-07-15): period_type='year' ve payload'da
+ * henüz `year_extras` yoksa (ilk ziyaret veya eski kayıt), lazy olarak
+ * build_yearly_recap_extras çağrılır — build_recap'in KENDİSİNE dokunmadan,
+ * aynı satırı sonradan zenginleştirir (spec §B.6 mimari kararı).
  */
 export async function getRecapByLabel(userId: string, periodLabel: string): Promise<Recap | null> {
   const supabase = await createClient()
@@ -135,5 +194,70 @@ export async function getRecapByLabel(userId: string, periodLabel: string): Prom
     p_period_label: periodLabel,
   })
   if (error || !data || data.length === 0) return null
-  return toRecap(data[0] as Record<string, unknown>)
+  const recap = toRecap(data[0] as Record<string, unknown>)
+  if (!recap) return null
+
+  if (recap.period_type === 'year' && !recap.payload.year_extras) {
+    try {
+      const { data: extras, error: extrasErr } = await supabase.rpc('build_yearly_recap_extras', {
+        p_user_id: userId,
+        p_period_start: recap.period_start,
+        p_period_end: recap.period_end,
+        p_period_label: recap.period_label,
+      })
+      if (!extrasErr && extras) {
+        recap.payload.year_extras = extras as unknown as RecapYearExtras
+      }
+    } catch {
+      // Sessiz düşüş — year_extras olmadan da deck render edilebilir
+      // (kartlar null/boş state gösterir, sayfa çökmez).
+    }
+  }
+
+  return recap
+}
+
+/**
+ * Vibe kartı için DÖNEM-BAZLI taste profili (2026-07-14 Efendim kararı):
+ * "her vibe kartı recap dönemine göre seçilir, direkt taste profilimdekine
+ * göre değil" — Temmuz 2025 recap'i her zaman kendi kartını gösterir, güncel
+ * profil değişse bile. `matchVibeCard()` zaten `TasteProfile` şeklinde bir
+ * obje bekliyor — bu fonksiyon o şekli DÖNEM İÇİ RPC'den (get_yearly_personality,
+ * aylık/yıllık ortak) doldurur. Taste sayfasındaki `getTasteProfile()` (global,
+ * kalıcı kimlik) ile KARIŞTIRILMAMALI — iki farklı amaç.
+ */
+export async function getPeriodTasteProfile(
+  userId: string,
+  periodStart: string,
+  periodEnd: string,
+): Promise<import('@/lib/analytics/taste-profile').TasteProfile> {
+  const empty: import('@/lib/analytics/taste-profile').TasteProfile = {
+    available: false,
+    explorationRate: null, shuffleReliance: null, completionLoyalty: null,
+    intentionality: null, peakHour: null, isNightOwl: null, countryDiversity: null,
+    entropy: null, dominantGenre: null, mainstreamNess: null, mainstreamSource: null,
+    identityWords: [], identityBlurb: null,
+    hasL2: false, hasL3: false, genreCoveragePct: 0, isMature: false,
+  }
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_yearly_personality', {
+      p_user_id: userId,
+      p_period_start: periodStart,
+      p_period_end: periodEnd,
+    })
+    if (error || !data || data.length === 0) return empty
+    const row = data[0]!
+    return {
+      ...empty,
+      available: true,
+      explorationRate: row.exploration_rate,
+      completionLoyalty: row.completion_loyalty,
+      isNightOwl: row.is_night_owl,
+      entropy: row.entropy,
+      mainstreamNess: row.mainstream_ness,
+    }
+  } catch {
+    return empty
+  }
 }

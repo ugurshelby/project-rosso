@@ -1,6 +1,7 @@
 import { Mic2 } from 'lucide-react'
 import type { LoyalArtist } from '@/lib/analytics/identity'
 import { CoverArt } from '@/components/media/cover-art'
+import { Marquee } from '@/components/media/marquee'
 import styles from './loyal-artists.module.css'
 
 interface LoyalArtistsProps {
@@ -15,9 +16,23 @@ function formatMs(ms: number): string {
 }
 
 export function LoyalArtists({ artists }: LoyalArtistsProps) {
-  // Dikişsiz sonsuz döngü: iki kopya art arda, CSS -50% kayınca kesintisiz akar.
-  // (IdentityMarquee deseni.) ≥4 sanatçıda anlamlı; azsa şerit gösterilmez.
-  const marqueeArtists = artists.length >= 4 ? [...artists, ...artists] : []
+  // ≥4 sanatçıda anlamlı; azsa şerit gösterilmez.
+  const marqueeItems =
+    artists.length >= 4
+      ? artists.map((a) => (
+          <>
+            <CoverArt
+              kind="artist"
+              id={a.artist_name}
+              size={40}
+              rounded
+              alt=""
+              fallback={<Mic2 size={16} strokeWidth={1.5} />}
+            />
+            <span className={styles.marqueeName}>{a.artist_name}</span>
+          </>
+        ))
+      : []
 
   return (
     <section className={styles.section} aria-label="Yılın sanatçıları">
@@ -25,23 +40,13 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
       <p className={styles.subtitle}>Her yıl en çok dinlediğin sanatçı — dinleme geçmişinin şampiyonları.</p>
 
       {/* Sonsuz kayan kapak şeridi (dekoratif — okuyucular listeyi kullanır) */}
-      {marqueeArtists.length > 0 && (
-        <div className={styles.marqueeWrap} aria-hidden="true">
-          <div className={styles.marqueeTrack}>
-            {marqueeArtists.map((a, i) => (
-              <span key={`${a.year}-${i}`} className={styles.marqueeItem}>
-                <CoverArt
-                  kind="artist"
-                  id={a.artist_name}
-                  size={40}
-                  rounded
-                  alt=""
-                  fallback={<Mic2 size={16} strokeWidth={1.5} />}
-                />
-                <span className={styles.marqueeName}>{a.artist_name}</span>
-              </span>
-            ))}
-          </div>
+      {marqueeItems.length > 0 && (
+        <div className={styles.marqueeWrap}>
+          <Marquee
+            items={marqueeItems}
+            keyOf={(i) => `${artists[i % artists.length]!.year}-${i}`}
+            ariaLabel="Yılın sanatçıları şeridi"
+          />
         </div>
       )}
 

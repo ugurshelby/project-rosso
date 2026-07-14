@@ -14,10 +14,10 @@ interface TopTracksArtistsCardProps {
 }
 
 /**
- * Kart 03 — Top Şarkı + Sanatçı. Bento asimetrik ızgara (recap-redesign-spec):
- * kartın üst yarısını kaplayan DEV albüm kapağı + altında 3 sanatçı kendi
- * kutusunda. Eski sürümde kapak 84px'lik bir küçük kareydi ve sanatçılar
- * sıkışık dikey bir listeydi.
+ * Kart 03 — Top Şarkı + Sanatçı. 2026-07-14 revizyonu (plan §6.4): tek şarkı
+ * hero'su yerine TOP-3 PODYUM (ortada #1 büyük, yanlarda #2/#3 küçük) —
+ * Journey'nin §5.4 birleşik kartıyla aynı desen. Altında top-3 sanatçı KARE
+ * kartlarda (önceden dikdörtgen).
  */
 export function TopTracksArtistsCard({
   periodLabel,
@@ -27,7 +27,7 @@ export function TopTracksArtistsCard({
   index,
   total,
 }: TopTracksArtistsCardProps) {
-  const heroTrack = topTracks[0]
+  const [first, second, third] = topTracks
   const artists = topArtists.slice(0, 3)
 
   return (
@@ -37,26 +37,65 @@ export function TopTracksArtistsCard({
         <div className={styles.topGrid}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · EN ÇOK ÇALINAN</span>
 
-          {heroTrack && (
-            <div className={styles.topHeroBento}>
-              {heroTrack.track_id ? (
-                <CoverArt
-                  kind="track"
-                  id={heroTrack.track_id}
-                  size={640}
-                  alt=""
-                  className={styles.topHeroCoverFill}
-                  fallback={<Disc3 size={64} strokeWidth={1} color="rgba(255,255,255,0.5)" />}
-                />
-              ) : (
-                <Disc3 size={64} strokeWidth={1} color="rgba(255,255,255,0.5)" />
+          {first && (
+            <div className={styles.topPodium}>
+              {second && (
+                <div className={styles.topPodiumSide}>
+                  {second.track_id ? (
+                    <CoverArt
+                      kind="track"
+                      id={second.track_id}
+                      size={96}
+                      alt=""
+                      className={styles.topPodiumCoverSide}
+                      fallback={<Disc3 size={24} strokeWidth={1} color="rgba(255,255,255,0.5)" />}
+                    />
+                  ) : (
+                    <Disc3 size={24} strokeWidth={1} color="rgba(255,255,255,0.5)" />
+                  )}
+                  <span className={styles.topPodiumRank}>#2</span>
+                  <span className={styles.topPodiumTitle}>{second.title ?? '—'}</span>
+                  <span className={styles.topPodiumArtist}>{second.artist ?? '—'}</span>
+                </div>
               )}
-              <div className={styles.topHeroVeil} />
-              <div className={styles.topHeroCaption}>
-                <div className={styles.topHeroEyebrow}>01 · ŞARKI</div>
-                <div className={styles.topHeroName}>{heroTrack.title ?? '—'}</div>
-                <div className={styles.topHeroArtist}>{heroTrack.artist ?? '—'}</div>
+
+              <div className={styles.topPodiumCenter}>
+                {first.track_id ? (
+                  <CoverArt
+                    kind="track"
+                    id={first.track_id}
+                    size={160}
+                    alt=""
+                    className={styles.topPodiumCoverCenter}
+                    fallback={<Disc3 size={40} strokeWidth={1} color="rgba(255,255,255,0.5)" />}
+                  />
+                ) : (
+                  <Disc3 size={40} strokeWidth={1} color="rgba(255,255,255,0.5)" />
+                )}
+                <span className={styles.topPodiumRankCenter}>#1</span>
+                <span className={styles.topPodiumTitleCenter}>{first.title ?? '—'}</span>
+                <span className={styles.topPodiumArtist}>{first.artist ?? '—'}</span>
               </div>
+
+              {third && (
+                <div className={styles.topPodiumSide}>
+                  {third.track_id ? (
+                    <CoverArt
+                      kind="track"
+                      id={third.track_id}
+                      size={96}
+                      alt=""
+                      className={styles.topPodiumCoverSide}
+                      fallback={<Disc3 size={24} strokeWidth={1} color="rgba(255,255,255,0.5)" />}
+                    />
+                  ) : (
+                    <Disc3 size={24} strokeWidth={1} color="rgba(255,255,255,0.5)" />
+                  )}
+                  <span className={styles.topPodiumRank}>#3</span>
+                  <span className={styles.topPodiumTitle}>{third.title ?? '—'}</span>
+                  <span className={styles.topPodiumArtist}>{third.artist ?? '—'}</span>
+                </div>
+              )}
             </div>
           )}
 
@@ -68,9 +107,9 @@ export function TopTracksArtistsCard({
                     <CoverArt
                       kind="artist"
                       id={artist.name ?? ''}
-                      size={96}
-                      rounded
+                      size={52}
                       alt=""
+                      className={styles.artistAvatarImg}
                       fallback={<Mic2 size={16} strokeWidth={1.5} color="#fff" />}
                     />
                   </div>

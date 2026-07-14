@@ -1,15 +1,17 @@
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import {
   getJourneyArc,
   getJourneyLockStatus,
   getJourneyNarratives,
+  getJourneySurveyState,
   getJourneyYearCovers,
   getJourneyYears,
+  getRitualState,
   type JourneyCover,
 } from '@/lib/journey/read'
 import { JourneyView } from '@/components/journey/journey-view'
+import { JourneyRitual } from '@/components/journey/journey-ritual'
 import styles from './journey.module.css'
 
 /** Bento mozaiğinde bir yıl için kaç kapak gösterilir. */
@@ -20,7 +22,14 @@ export default async function JourneyPage() {
 
   const lock = await getJourneyLockStatus(user.id)
   if (!lock.unlocked) {
-    redirect('/recap')
+    // Kilitli — ritüel ekranı (plan §1). Redirect yerine tam ekran ritüel
+    // burada render edilir; "kilit ikonu → ritüel" akışı Journey sayfasının
+    // kendisi üzerinden yürür.
+    const [availableYears, ritualState] = await Promise.all([
+      getJourneySurveyState(user.id),
+      getRitualState(user.id),
+    ])
+    return <JourneyRitual availableYears={availableYears} initialState={ritualState} />
   }
 
   const [arc, narrativeMap, years] = await Promise.all([

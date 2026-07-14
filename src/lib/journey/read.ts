@@ -42,11 +42,20 @@ export interface JourneyArc {
   biggestShift: { from: string; to: string; year: string } | null
 }
 
+/** Kilit durumu — artık ritüelin 5 sabit sorusu üzerinden (2026-07-14, plan §1.2). */
 export interface JourneyLockStatus {
   unlocked: boolean
-  yearlyTotal: number
-  yearlyViewed: number
-  milestonesAnswered: boolean
+  questionsTotal: number
+  questionsAnswered: number
+}
+
+export type RitualQuestionKey =
+  | 'career_peak' | 'lost_year' | 'found_year' | 'love_year' | 'inward_year'
+
+export interface RitualQuestionState {
+  questionKey: RitualQuestionKey
+  year: number | null
+  answered: boolean
 }
 
 /** Tür kırılımı — hero'nun altındaki barlar. */
@@ -105,14 +114,12 @@ export interface JourneySurveyYear {
   playCount: number
 }
 
-/** Kilit durumu (§5.2): sahip olunan TÜM yıllık recap'ler izlendi + anket cevaplandı. */
+/**
+ * Kilit durumu (2026-07-14, plan §1): ritüelin 5 sabit kategori sorusunun
+ * tamamı cevaplanmış mı. Bir kez unlocked=true olunca kalıcı kalır.
+ */
 export async function getJourneyLockStatus(userId: string): Promise<JourneyLockStatus> {
-  const locked: JourneyLockStatus = {
-    unlocked: false,
-    yearlyTotal: 0,
-    yearlyViewed: 0,
-    milestonesAnswered: false,
-  }
+  const locked: JourneyLockStatus = { unlocked: false, questionsTotal: 5, questionsAnswered: 0 }
   try {
     const supabase = await createClient()
     const { data, error } = await supabase.rpc('get_journey_lock_status', {
@@ -123,9 +130,8 @@ export async function getJourneyLockStatus(userId: string): Promise<JourneyLockS
     if (!row) return locked
     return {
       unlocked: row.unlocked,
-      yearlyTotal: row.yearly_total,
-      yearlyViewed: row.yearly_viewed,
-      milestonesAnswered: row.milestones_answered,
+      questionsTotal: row.questions_total,
+      questionsAnswered: row.questions_answered,
     }
   } catch (err) {
     // Hata durumunda KİLİTLİ kal — "fail open" güvenlik hatası olurdu.
@@ -137,6 +143,29 @@ export async function getJourneyLockStatus(userId: string): Promise<JourneyLockS
       errorMessage: err instanceof Error ? err.message : String(err),
     })
     return locked
+  }
+}
+
+/** Ritüelin 5 sorusunun durumu — hangi yıl seçildi, cevaplandı mı. */
+export async function getRitualState(userId: string): Promise<RitualQuestionState[]> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_ritual_state', { p_user_id: userId })
+    if (error) throw error
+    return (data ?? []).map((r) => ({
+      questionKey: r.question_key as RitualQuestionKey,
+      year: r.year,
+      answered: r.answered,
+    }))
+  } catch (err) {
+    void systemLog({
+      operation: 'journey_ritual_state',
+      userId,
+      severity: 'warn',
+      errorCode: 'ritual_state_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
+    return []
   }
 }
 
@@ -399,7 +428,9 @@ export async function getJourneyNarratives(
   const out = new Map<number, string>()
   for (const a of answers) {
     try {
-      out.set(a.year, assembleJourneyNarrative(a).narrative)
+      // blendSeed = yıl: aynı kullanıcının farklı yılları farklı bağlaç seçer
+      // ("Aynı zamanda" tekrarını önler, 2026-07-14 plan §0 Karar #2).
+      out.set(a.year, assembleJourneyNarrative(a, a.year).narrative)
     } catch (err) {
       // Motorun tanımadığı bir preset DB'ye girmiş → sessizce yutmayız.
       // (DB CHECK bunu engellemeli; buraya düşerse sözleşme kırılmış demektir.)

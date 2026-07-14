@@ -45,10 +45,16 @@ describe('assembleJourneyNarrative', () => {
    * Çoklu seçimin ASIL SEBEBİ (Efendim: "kendime yakın tam cevabı bulamadım"):
    * "Kaotik AMA arayışta" diyebilmek. İki metni yan yana bırakmak yetmez —
    * okuyucu iki ayrı iddia görür. Bağlaç ikisinin AYNI ANDA doğru olduğunu söyler.
+   *
+   * 2026-07-14: bağlaç artık ÇEŞİTLENİYOR (BLEND_CONNECTORS havuzu, plan §0
+   * Karar #2 — "Aynı zamanda" tek başına tekrar edip şablon hissi yaratıyordu).
+   * Test artık tek bir bağlaç yerine havuzdaki dört olasılıktan birini arar.
    */
+  const ANY_CONNECTOR = /Aynı zamanda,|Bununla birlikte,|Öte yandan,|Bir yandan da,/
+
   it('çift seçimde iki modülü BAĞLAÇLA harmanlar (yan yana bırakmaz)', () => {
     const r = assembleJourneyNarrative({ ...base, career: ['chaotic', 'searching'] })
-    expect(r.parts.career).toContain('Aynı zamanda')
+    expect(r.parts.career).toMatch(ANY_CONNECTOR)
     // İki modülün de içeriği metinde olmalı (bağlaç ikisini birleştirir).
     // İkinci modül küçük harfe çevrilerek eklenir → karşılaştırma da öyle.
     const low = r.parts.career.toLowerCase()
@@ -58,8 +64,20 @@ describe('assembleJourneyNarrative', () => {
 
   it('harmanlama çift nokta üretmez', () => {
     const r = assembleJourneyNarrative({ ...base, love: ['stormy', 'healing'] })
-    expect(r.parts.love).toContain('. Aynı zamanda,')
-    expect(r.parts.love).not.toMatch(/\.\s*\.\s*Aynı/)
+    expect(r.parts.love).toMatch(new RegExp(`\\. (${ANY_CONNECTOR.source})`))
+    expect(r.parts.love).not.toMatch(/\.\s*\.\s*(Aynı|Bununla|Öte|Bir yandan)/)
+  })
+
+  it('aynı eksende farklı yıllar farklı bağlaç seçebilir (blendSeed çeşitliliği)', () => {
+    const connectors = new Set<string>()
+    for (let year = 0; year < 8; year++) {
+      const r = assembleJourneyNarrative({ ...base, career: ['chaotic', 'searching'] }, year)
+      const match = r.parts.career.match(ANY_CONNECTOR)
+      if (match) connectors.add(match[0])
+    }
+    // 4 bağlaçlık havuzdan 8 farklı seed denendi — en az 2 farklı bağlaç çıkmalı
+    // (tek bağlaca sabitlenmiş olmamalı).
+    expect(connectors.size).toBeGreaterThan(1)
   })
 
   it('aynı değer iki kez seçilirse tekrar etmez', () => {

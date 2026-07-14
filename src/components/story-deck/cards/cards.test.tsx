@@ -96,34 +96,32 @@ describe('GenreIdentityCard', () => {
     { genre: 'rock', weight: 7143 },
   ]
 
-  it('baskın türün oranını "1/N" olarak gösterir (canlı: %32 → 1/3)', () => {
+  // 2026-07-14 revizyonu (plan §6.5): "1/N" oranı kaldırıldı — mono lejant
+  // (Gemini önerisi, Karar #15) ve tür ÇEŞİTLİLİĞİ (sayı) hero'ya geçti.
+  it('baskın türün oranını mono lejant olarak gösterir', () => {
     render(
       <GenreIdentityCard periodLabel="2025" genreDistribution={genres} dominantShare={0.3224} index={3} total={6} />
     )
-    expect(screen.getByText('1/3')).toBeInTheDocument()
-    expect(screen.getByText(/her 3 şarkıdan biri/i)).toBeInTheDocument()
+    expect(screen.getByText(/dominant_genre: pop/)).toBeInTheDocument()
+    expect(screen.getByText(/ratio: 0\.32/)).toBeInTheDocument()
+  })
+
+  it('tür çeşitliliğini (sayı) gösterir', () => {
+    render(<GenreIdentityCard periodLabel="2025" genreDistribution={genres} index={3} total={6} />)
+    expect(screen.getByText(`${genres.length} farklı tür dinledin`)).toBeInTheDocument()
   })
 
   it('tür dağılımı BOŞKEN 0a bölmez, uydurma oran üretmez', () => {
     render(<GenreIdentityCard periodLabel="2025" genreDistribution={[]} index={3} total={6} />)
     expect(screen.getByText('henüz belirsiz')).toBeInTheDocument()
-    // NaN / Infinity / "1/0" ekrana SIZMAMALI
-    expect(screen.queryByText(/NaN|Infinity|1\/0/)).not.toBeInTheDocument()
-  })
-
-  it('baskın tür çok zayıfsa (%4) "1/25 şarkıdan biri" demez, yüzdeye düşer', () => {
-    const flat: RecapGenre[] = Array.from({ length: 8 }, (_, i) => ({
-      genre: `t${i}`,
-      weight: i === 0 ? 4 : 12,
-    }))
-    render(<GenreIdentityCard periodLabel="2025" genreDistribution={flat} index={3} total={6} />)
-    expect(screen.queryByText(/1\/25/)).not.toBeInTheDocument()
+    // NaN / Infinity ekrana SIZMAMALI
+    expect(screen.queryByText(/NaN|Infinity/)).not.toBeInTheDocument()
   })
 
   it('dominantShare payload’dan gelmezse dağılımdan hesaplar', () => {
     render(<GenreIdentityCard periodLabel="2025" genreDistribution={genres} index={3} total={6} />)
-    // 14045 / 29285 = %48 → 1/2
-    expect(screen.getByText('1/2')).toBeInTheDocument()
+    // 14045 / 29285 = %48
+    expect(screen.getByText(/ratio: 0\.48/)).toBeInTheDocument()
   })
 })
 

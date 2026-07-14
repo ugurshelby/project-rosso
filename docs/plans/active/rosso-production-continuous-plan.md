@@ -1036,6 +1036,28 @@ Sayaç doğruluyor: son kayıt **2026-07-04, 45 arama** — 8 gündür 0 (hiç t
 
 ---
 
+## BUGÜNÜN GÖREVLERİ (2026-07-14, Efendim'in sabah listesi — henüz başlanmadı)
+
+> Efendim'in kararıyla etiketlendi, "başlayacağız" onayı bekliyor — plansız
+> uygulamaya geçilmeyecek (CLAUDE.md §1.5 "Plan Önce" ilkesi).
+
+1. **Recap + Journey tasarım/metin kalitesi** — Efendim **kendisi** birebir
+   çalışacak (kod tarafımdan iş beklemiyor, hatırlatma görevi bende).
+2. **Kalıcı görsel altyapısı** — plan zaten onaylı: `docs/plans/active/gorsel-kalici-altyapi-oneri.md`
+   (Supabase Storage, lazy-cache-on-view). Aynı zamanda aşağıdaki **FAZ GÖRSEL**'in
+   uygulama fazı.
+3. **Zıt-kutup öneri motoru + filtre paneli geliştirme + social media yeniden testi**
+   — aşağıdaki **FAZ EŞLEŞME-V2**'nin NOT 2 kısmı (öneri motoru, "zıt kutup"
+   tanımı hâlâ netleşmemişti — önce bu netleşecek) + mevcut filtre panelinin
+   (FAZ 1, dün canlıya alındı) genişletilmesi + uçtan uca yeniden test.
+4. **Admin panelini ayrı servise bağlama + geliştirme** — aşağıdaki **FAZ ADMIN-V2**.
+5. **Mobil uygulama** — 🆕 Efendim'in yeni önceliği: "Rosso özellikle mobile app
+   olmalı". Henüz hiçbir teknik karar yok (React Native mi, Expo mı, PWA mı,
+   ayrı repo mu monorepo mu) — bu, kod öncesi bir mimari tartışma gerektiriyor,
+   ayrı bir plan dosyası açılacak.
+
+---
+
 ## EFENDİM'İN NOTLARINDAN ÇIKAN FAZLAR (2026-07-12, arka plan rehberi incelemesi)
 
 > Kaynak: `docs/ROSSO-ARKA-PLAN-REHBERI.md` — Efendim baştan sona okuyup 8 not ekledi.

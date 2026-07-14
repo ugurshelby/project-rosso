@@ -120,6 +120,9 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         dominantGenre={genreForCard(4)}
         seed={`${recap.id}:${periodLabel}`}
         vibeCardId={vibeCardId}
+        totalMinutes={payload.total_minutes}
+        trackCount={payload.track_count}
+        artistCount={payload.artist_count}
         index={4}
         total={total}
       />,
@@ -186,7 +189,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
   return (
     <div
       ref={deckRef}
-      className={styles.deckWrap}
+      className={`${styles.deckWrap} ${isFullscreen ? styles.deckWrapFullscreen : ''}`}
       style={{ '--ambient-from': ambient.from, '--ambient-to': ambient.to } as CSSProperties}
     >
       {/* Desktop ambient glow — kartın rengiyle boşluğu doldurur, "tamamlanmamış"

@@ -302,7 +302,7 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
             hiçbir yıl kırılma değil demektir. */}
         {breakpointYear && prevOfBreak && (
           <section className={styles.shift} aria-label="En büyük kırılma">
-            <span className={styles.cellLabel}>En büyük kırılma</span>
+            <span className={styles.shiftEyebrow}>En büyük kırılma</span>
             <div className={styles.shiftPair}>
               <div className={styles.shiftSide}>
                 <span className={styles.shiftYear}>{prevOfBreak.year}</span>
@@ -327,14 +327,28 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
           </section>
         )}
 
-        {/* Bugün */}
+        {/* Bugün — her zaman en son dinlenen şarkı, kapak görseliyle (2026-07-14). */}
         <section className={styles.today} aria-label="Bugün">
           <span className={styles.cellLabel}>Bugün</span>
-          <p className={styles.todayTrack}>{arc.lastTrack.title}</p>
-          <p className={styles.todayArtist}>
-            {arc.lastTrack.artist}
-            {arc.lastTrack.playedAt ? ` · ${formatPlayedAt(arc.lastTrack.playedAt)}` : ''}
-          </p>
+          <div className={styles.todayRow}>
+            {arc.lastTrack.trackId && (
+              <CoverArt
+                kind="track"
+                id={arc.lastTrack.trackId}
+                size={56}
+                alt={`${arc.lastTrack.artist} — ${arc.lastTrack.title}`}
+                className={styles.todayCover}
+                fallback={<Music size={16} aria-hidden />}
+              />
+            )}
+            <div>
+              <p className={styles.todayTrack}>{arc.lastTrack.title}</p>
+              <p className={styles.todayArtist}>
+                {arc.lastTrack.artist}
+                {arc.lastTrack.playedAt ? ` · ${formatPlayedAt(arc.lastTrack.playedAt)}` : ''}
+              </p>
+            </div>
+          </div>
         </section>
       </div>
 

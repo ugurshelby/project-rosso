@@ -6,8 +6,8 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-// ⚠ Bu dosya MCP/CLI ile yeniden üretildiğinde elle eklenen tipler SİLİNİR.
-// Yeniden üretimden sonra bu bloğu geri eklemeyi unutma.
+// GOTCHA: bu satır `generate_typescript_types` (MCP/CLI) her çalıştığında
+// silinir — yeniden üretimden sonra mutlaka elle geri eklenir.
 export type Platform = 'spotify' | 'apple_music' | 'yt_music'
 
 export type Database = {
@@ -2152,6 +2152,15 @@ export type Database = {
           item_type: string
         }[]
       }
+      get_journey_last_played: {
+        Args: { p_user_id: string }
+        Returns: {
+          artist: string
+          played_at: string
+          title: string
+          track_id: string
+        }[]
+      }
       get_journey_lock_status: {
         Args: { p_user_id: string }
         Returns: {
@@ -2328,7 +2337,7 @@ export type Database = {
         Returns: {
           answered: boolean
           question_key: string
-          year: number
+          years: number[]
         }[]
       }
       get_spotify_capacity: {
@@ -2536,10 +2545,6 @@ export type Database = {
         Args: { p_accept: boolean; p_request: string }
         Returns: string
       }
-      save_ritual_answer: {
-        Args: { p_question_key: string; p_user_id: string; p_year: number }
-        Returns: undefined
-      }
       save_year_milestones: {
         Args: {
           p_career: string[]
@@ -2574,6 +2579,10 @@ export type Database = {
       strip_overlap: {
         Args: { a: string; b: string; p_evergreen: boolean }
         Returns: number
+      }
+      toggle_ritual_answer: {
+        Args: { p_question_key: string; p_user_id: string; p_year: number }
+        Returns: boolean
       }
       unblock_user: { Args: { p_target: string }; Returns: undefined }
       unfollow_user: { Args: { p_target: string }; Returns: undefined }

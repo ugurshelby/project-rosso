@@ -20,15 +20,16 @@ interface JourneyRitualProps {
 
 /**
  * Journey ritüeli — tam ekran, zorunlu (plan §1.3). Kilit ikonuna tıklanınca
- * açılır. Kariyer/aşk/kayboluş gibi kategori-sabit sorulara kullanıcı bir yıl
- * seçer (eski yıl-bazlı ankette olduğu gibi bir yıla ÇOK soru sorulması değil,
- * her soruya BİR yıl atanması). 5 soru bitince kilit kalıcı açılır.
+ * açılır. Kariyer/aşk/kayboluş gibi kategori-sabit sorulara kullanıcı bir ya
+ * da BİRDEN FAZLA yıl seçebilir (2026-07-14, Efendim: "tek yıl yetmiyor bazı
+ * sorulara") — toggle mantığı, "Devam" ile açıkça ilerlenir. 5 soru bitince
+ * kilit kalıcı açılır.
  */
 export function JourneyRitual({ availableYears, initialState }: JourneyRitualProps) {
   const router = useRouter()
   const reduced = useReducedMotion()
-  const [answers, setAnswers] = useState<Record<string, number | null>>(() =>
-    Object.fromEntries(initialState.map((s) => [s.questionKey, s.year])),
+  const [answers, setAnswers] = useState<Record<string, number[]>>(() =>
+    Object.fromEntries(initialState.map((s) => [s.questionKey, s.years])),
   )
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -61,9 +62,9 @@ export function JourneyRitual({ availableYears, initialState }: JourneyRitualPro
 
   const current = RITUAL_QUESTIONS[step]
   const isLastStep = step === RITUAL_QUESTIONS.length - 1
-  const selectedYear = current ? answers[current.key] ?? null : null
+  const selectedYears = current ? answers[current.key] ?? [] : []
 
-  async function saveAnswer(year: number) {
+  async function toggleYear(year: number) {
     if (!current) return
     setSaving(true)
     setError(null)
@@ -78,20 +79,20 @@ export function JourneyRitual({ availableYears, initialState }: JourneyRitualPro
         setSaving(false)
         return
       }
-      setAnswers((a) => ({ ...a, [current.key]: year }))
+      const { added } = (await res.json()) as { added: boolean }
+      setAnswers((a) => {
+        const prev = a[current.key] ?? []
+        const next = added ? [...prev, year].sort((x, y) => x - y) : prev.filter((y) => y !== year)
+        return { ...a, [current.key]: next }
+      })
       setSaving(false)
-      if (isLastStep) {
-        setDone(true)
-      } else {
-        setStep((s) => s + 1)
-      }
     } catch {
       setError('Bağlantı sorunu. Bir kez daha dene.')
       setSaving(false)
     }
   }
 
-  function skip() {
+  function advance() {
     if (isLastStep) {
       setDone(true)
     } else {
@@ -143,29 +144,42 @@ export function JourneyRitual({ availableYears, initialState }: JourneyRitualPro
         >
           <span className={styles.eyebrow}>Soru {step + 1} / {RITUAL_QUESTIONS.length}</span>
           <h1 className={styles.question}>{current?.prompt}</h1>
-          <p className={styles.hint}>{current?.hint}</p>
+          <p className={styles.hint}>{current?.hint} Birden fazla yıl seçebilirsin.</p>
 
-          <div className={styles.yearGrid}>
-            {availableYears.map((y) => (
-              <button
-                key={y.year}
-                type="button"
-                className={`${styles.yearBtn} ${selectedYear === y.year ? styles.yearBtnOn : ''}`}
-                onClick={() => void saveAnswer(y.year)}
-                disabled={saving}
-                aria-pressed={selectedYear === y.year}
-              >
-                {y.year}
-              </button>
-            ))}
+          <div className={styles.yearGrid} role="group" aria-label={current?.prompt}>
+            {availableYears.map((y) => {
+              const isOn = selectedYears.includes(y.year)
+              return (
+                <button
+                  key={y.year}
+                  type="button"
+                  className={`${styles.yearBtn} ${isOn ? styles.yearBtnOn : ''}`}
+                  onClick={() => void toggleYear(y.year)}
+                  disabled={saving}
+                  aria-pressed={isOn}
+                >
+                  {y.year}
+                </button>
+              )
+            })}
           </div>
 
           {error && <p className={styles.error}>{error}</p>}
           {saving && <p className={styles.saving}>Kaydediliyor…</p>}
 
-          <button type="button" className={styles.skipBtn} onClick={skip} disabled={saving}>
-            Geç
-          </button>
+          <div className={styles.actionRow}>
+            <button type="button" className={styles.skipBtn} onClick={advance} disabled={saving}>
+              Geç
+            </button>
+            <button
+              type="button"
+              className={styles.continueBtn}
+              onClick={advance}
+              disabled={saving || selectedYears.length === 0}
+            >
+              {isLastStep ? 'Bitir' : 'Devam'} →
+            </button>
+          </div>
         </motion.div>
       </AnimatePresence>
     </div>

@@ -8,6 +8,7 @@ Rosso web arayüzü için giriş noktası.
 2. [`master-architecture.md`](master-architecture.md) — Genel design system mimarisi (ownership model, token pipeline)
 3. [`../tokens/colour-palettes.md`](../tokens/colour-palettes.md) — Renk token'ları
 4. [`../references/images/`](../references/images/) — Grid / flex karşılaştırma görselleri
+5. [`../systems/web-design.md`](../systems/web-design.md) — Jenerik web UX kaynağı (bilgi yoğunluğu, 12 kolon, DO/DON'T) — Rosso kararıyla çelişirse madde 1 kazanır
 
 ## Web'e özgü kurallar (özet)
 

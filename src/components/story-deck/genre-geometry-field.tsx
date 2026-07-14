@@ -4,14 +4,12 @@ import styles from './story-deck.module.css'
 interface GenreGeometryFieldProps {
   genre: string | null | undefined
   /**
-   * Kart kimliği. Aynı gradyanı 5 kartta tekrarlamak deck'i monoton yapıyordu
-   * (Efendim'in bildirdiği "hepsi aynı" sorunu). Kompozisyon (açı/odak) zaten
-   * karta göre değişiyordu (FIELD_GEOMETRY) — ama renk+şekil hep dominant TÜRE
-   * bağlıydı, tek tür dinleyen kullanıcı için 5 kart da aynı paletti.
-   *
-   * Efendim kararı (2026-07-13): kart tipine SABİT renk ailesi, türden bağımsız
-   * — "top track kartı hep turuncu, genre kartı hep mor" gibi. Cover kartı
-   * İSTİSNA: o kart "bu senin türün" mesajını taşımaya devam eder, türe bağlı kalır.
+   * Kart kimliği — yalnızca KOMPOZİSYON (odak noktası + şekil türü) belirler,
+   * renk artık HER ZAMAN dominant türden gelir (2026-07-14, Efendim: "hâlâ
+   * eski sabit arka plan renkleri var" — VARIANT_GEOMETRY sabit renk ailesi
+   * kaldırıldı). Plan §6.1: "her kart, dönemin N'inci en baskın türünün
+   * paletini taşır" — bu artık kartların KENDİ arka planında da geçerli,
+   * önceden yalnız desktop ambient glow'da uygulanıyordu.
    */
   variant?: 'cover' | 'volume' | 'top' | 'genre' | 'closing'
   /** Şekil katmanını tamamen gizler (veri görselleştirmenin öne çıktığı kartlarda). */
@@ -30,26 +28,24 @@ const FIELD_GEOMETRY: Record<
   closing: { cx: '50%', cy: '42%', r: '80%', shapeOpacity: 0.55 },
 }
 
-/**
- * Kart tipine sabit renk+şekil kimliği (cover hariç — o türe bağlı kalır).
- * Her satır kendi kendine yeten bir GenreGeometry — dominant türden habersiz.
- * Dışa açık: story-deck.tsx desktop ambient arka planı için aktif kartın
- * rengini bilmesi gerekiyor (§2.4 recap-story-deck-revizyon-plani.md).
- */
-export const VARIANT_GEOMETRY: Partial<Record<NonNullable<GenreGeometryFieldProps['variant']>, GenreGeometry>> = {
-  volume: { kind: 'concentric', gradientFrom: '#B8860B', gradientTo: '#1A1200', strokeColor: 'rgba(255,214,102,0.35)' },
-  top: { kind: 'wave', gradientFrom: '#C2410C', gradientTo: '#1A0800', strokeColor: 'rgba(255,166,105,0.35)' },
-  genre: { kind: 'sine', gradientFrom: '#5B21B6', gradientTo: '#0C0018', strokeColor: 'rgba(196,159,255,0.4)' },
-  closing: { kind: 'mosaic', gradientFrom: '#0F5E4F', gradientTo: '#03130F', strokeColor: 'rgba(110,231,196,0.3)' },
+/** Kart tipine sabit SVG şekil türü (renkten bağımsız) — 5 kart aynı türde
+ * bile olsa kompozisyon çeşitlenir, monotonluk olmaz. */
+const VARIANT_SHAPE: Record<NonNullable<GenreGeometryFieldProps['variant']>, GeometryKind> = {
+  cover: 'concentric',
+  volume: 'concentric',
+  top: 'wave',
+  genre: 'sine',
+  closing: 'mosaic',
 }
 
-/** Story-deck kart arka planı: kart-tipine sabit geometri (cover hariç — türe bağlı). */
+/** Story-deck kart arka planı: renk HER ZAMAN dominant türden, şekil karta göre. */
 export function GenreGeometryField({
   genre,
   variant = 'cover',
   muted = false,
 }: GenreGeometryFieldProps) {
-  const geo = VARIANT_GEOMETRY[variant] ?? getGenreGeometry(genre)
+  const genreGeo = getGenreGeometry(genre)
+  const geo: GenreGeometry = { ...genreGeo, kind: VARIANT_SHAPE[variant] }
   const field = FIELD_GEOMETRY[variant]
   const uid = `${geo.kind}-${variant}-${geo.gradientFrom.replace('#', '')}`
 

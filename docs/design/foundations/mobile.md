@@ -7,6 +7,7 @@ Rosso mobil yüzeyleri için giriş noktası.
 1. [`rosso-design-system.md`](../rosso-design-system.md) — touch hedefleri, spacing, motion
 2. [`mobile-principles.md`](mobile-principles.md) — Genel mobil UI/UX ilkeleri
 3. [`../references/mindmaps/`](../references/mindmaps/) — Mobil zihin haritası
+4. [`../systems/mobile-design.md`](../systems/mobile-design.md) — Jenerik mobil UX kaynağı (thumb zone, 4 kolon, 8pt, DO/DON'T) — Rosso kararıyla çelişirse madde 1 kazanır
 
 ## Mobil'e özgü kurallar (özet)
 

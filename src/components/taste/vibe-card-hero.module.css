@@ -17,6 +17,7 @@
 }
 
 .artWrap {
+  position: relative;
   width: 84px;
   height: 84px;
   border-radius: var(--radius-md);

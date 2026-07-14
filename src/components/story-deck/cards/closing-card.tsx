@@ -29,10 +29,10 @@ const nf = new Intl.NumberFormat('tr-TR')
  * bu kart Hacim'den AYRI bir özet olarak da anlamlıydı) + CTA butonu aşağı
  * alınıp glassmorphism ile canlı bir vurguya kavuştu.
  *
- * NOT: Vibe görselini arka plana "bulanık yaymak" için SVG'yi İKİNCİ KEZ
- * basmıyoruz — VibeCardArt'ın <defs> id'leri sabit (v1bg, v4glow…), ikinci
- * kopya yinelenen HTML id üretir (geçersiz DOM, tanımsız davranış). Bunun
- * yerine kartın kendi gölgesi + geometri alanı derinliği veriyor.
+ * NOT (2026-07-14 güncellemesi): VibeCardArt artık gerçek WebP görsel (next/image),
+ * eski SVG <defs> id çakışma riski kalmadı — bu not tarihsel referans olarak
+ * tutuluyor, ikinci bir kopya basmama kararı hâlâ geçerli (kartın kendi gölgesi
+ * + geometri alanı derinlik için yeterli).
  */
 export function ClosingCard({
   periodLabel,

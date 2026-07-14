@@ -2,15 +2,16 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
+import { cacheImageInBackground } from '@/lib/images/catalog-cache'
 
 /**
- * Track albüm kapağı — runtime proxy (Fable 5 görsel testi 2026-07-05).
+ * Track albüm kapağı — runtime proxy + lazy cache (2026-07-05, genişletildi 2026-07-14).
  *
- * ToS-uyumlu: görsel URL'si DB'ye KAYDEDİLMEZ. İstek anında Spotify
- * /tracks/{id}'den `album.images` çekilir, URL döndürülür. Spotify görsel
- * URL'leri kısa ömürlü olduğundan istemci de kısa cache'ler (Cache-Control).
- *
- * NOT: Bu bir keşif/test endpoint'i. Çalışırsa batch sürüme (çoklu id) genişler.
+ * Önce `tracks.image_url` (bizim kalıcı Storage kopyamız) kontrol edilir —
+ * doluysa Spotify'a hiç gidilmez. Boşsa Spotify'dan canlı çekilir, yanıt
+ * hemen döner, ARKA PLANDA (response'u bloklamadan) görsel indirilip
+ * Storage'a yüklenir ve `tracks.image_url` güncellenir — bir sonraki istek
+ * artık kendi kopyamızdan gelir (otorite: gorsel-kalici-altyapi-oneri.md).
  */
 export async function GET(
   _req: Request,
@@ -22,12 +23,19 @@ export async function GET(
   const supabase = await createClient()
   const { data: track } = await supabase
     .from('tracks')
-    .select('spotify_id')
+    .select('spotify_id, image_url')
     .eq('id', trackId)
     .single()
 
   if (!track?.spotify_id) {
     return NextResponse.json({ error: 'Track veya spotify_id bulunamadı' }, { status: 404 })
+  }
+
+  if (track.image_url) {
+    return NextResponse.json(
+      { images: [{ url: track.image_url, width: 640, height: 640 }] },
+      { headers: { 'Cache-Control': 'public, max-age=86400, immutable' } },
+    )
   }
 
   const token = await ensureValidToken(user.id, 'spotify')
@@ -50,6 +58,15 @@ export async function GET(
 
   if (images.length === 0) {
     return NextResponse.json({ error: 'Görsel yok' }, { status: 404 })
+  }
+
+  const bestImage = images[0]
+  if (bestImage) {
+    void cacheImageInBackground({
+      table: 'tracks',
+      rowId: trackId,
+      sourceUrl: bestImage.url,
+    })
   }
 
   return NextResponse.json(

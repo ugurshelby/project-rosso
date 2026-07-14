@@ -10,6 +10,16 @@
 > hata logu — öneri zaten "loglansın" idi, uygulama sırasında netleşir).
 > **Sıradaki adım:** ayrı bir oturumda §4'teki adımlar sırayla uygulanır.
 > **Hazırlayan:** Jarvis, 2026-07-13.
+>
+> ✅ **UYGULANDI (2026-07-14):** migration `0084_catalog_image_cache.sql` canlıya
+> işlendi (tracks/artists/playlists.image_url + public `catalog-images` bucket),
+> `src/lib/images/catalog-cache.ts` fire-and-forget cache yardımcı fonksiyonu,
+> 3 proxy route güncellendi. Bucket yazma izni ilk halde yanlışlıkla
+> `authenticated`'a açıktı (background security review buldu) → yalnız
+> `service_role`'e düzeltildi, hem migration dosyasında hem canlıda. §5.3/§5.2
+> kararları: hata sessizce loglanır, bucket public okuma. type-check/lint(0
+> error)/test(344)/build temiz. Canlı kullanıcı testi (cache-hit doğrulaması)
+> Efendim'in elinde.
 
 ---
 

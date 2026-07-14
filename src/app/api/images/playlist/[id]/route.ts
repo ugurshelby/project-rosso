@@ -2,12 +2,15 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
+import { cacheImageInBackground } from '@/lib/images/catalog-cache'
 
 /**
- * Playlist kapağı — runtime proxy (Fable 5 görsel sistemi 2026-07-05).
+ * Playlist kapağı — runtime proxy + lazy cache (2026-07-05, genişletildi 2026-07-14).
  *
- * ToS-uyumlu: URL DB'ye kaydedilmez. Playlist'in Spotify platform_id'sinden
- * `/playlists/{id}/images` çekilir. Yalnızca Spotify playlist'leri desteklenir;
+ * Önce `playlists.image_url` kontrol edilir — doluysa Spotify'a hiç gidilmez.
+ * Boşsa Spotify'ın `/playlists/{id}/images`'ından canlı çekilir, arka planda
+ * Storage'a kaydedilip `playlists.image_url` güncellenir (otorite:
+ * gorsel-kalici-altyapi-oneri.md). Yalnızca Spotify playlist'leri desteklenir;
  * diğer platformlar (şimdilik) 404 → client fallback gösterir.
  * Sahiplik: playlist RLS ile user'a kısıtlı (createClient user-scoped).
  */
@@ -21,12 +24,19 @@ export async function GET(
   const supabase = await createClient()
   const { data: playlist } = await supabase
     .from('playlists')
-    .select('platform, platform_id')
+    .select('platform, platform_id, image_url')
     .eq('id', playlistId)
     .single()
 
   if (!playlist?.platform_id || playlist.platform !== 'spotify') {
     return NextResponse.json({ error: 'Spotify playlist değil veya id yok' }, { status: 404 })
+  }
+
+  if (playlist.image_url) {
+    return NextResponse.json(
+      { images: [{ url: playlist.image_url, width: 640, height: 640 }] },
+      { headers: { 'Cache-Control': 'public, max-age=86400, immutable' } },
+    )
   }
 
   const token = await ensureValidToken(user.id, 'spotify')
@@ -48,6 +58,15 @@ export async function GET(
 
   if (!Array.isArray(images) || images.length === 0) {
     return NextResponse.json({ error: 'Görsel yok' }, { status: 404 })
+  }
+
+  const bestImage = images[0]
+  if (bestImage) {
+    void cacheImageInBackground({
+      table: 'playlists',
+      rowId: playlistId,
+      sourceUrl: bestImage.url,
+    })
   }
 
   return NextResponse.json(

@@ -2,14 +2,19 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
+import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
 
 /**
- * Sanatçı görseli — isim-tabanlı, kota-güvenli köprü (Fable 5 görsel sistemi 2026-07-05).
+ * Sanatçı görseli — isim-tabanlı, kota-güvenli köprü + lazy cache
+ * (2026-07-05, genişletildi 2026-07-14).
  *
- * Recap/Taste'te sanatçı ADLA gelir (Spotify id yok). Kota-güvenli çözüm:
- * `/search` KULLANMA (Dev Mode'da 19s 429 riski). Bunun yerine o sanatçının bir
- * şarkısındaki `tracks.spotify_artist_ids[0]`'ı DB'den bul → `/artists/{id}` →
- * images. ToS-uyumlu: URL DB'ye kaydedilmez.
+ * Önce `artists.image_url` (name_normalized eşleşmesiyle) kontrol edilir —
+ * doluysa Spotify'a hiç gidilmez. Boşsa: Recap/Taste'te sanatçı ADLA gelir
+ * (Spotify id yok). Kota-güvenli çözüm: `/search` KULLANMA (Dev Mode'da 19s
+ * 429 riski). Bunun yerine o sanatçının bir şarkısındaki
+ * `tracks.spotify_artist_ids[0]`'ı DB'den bul → `/artists/{id}` → images,
+ * sonra arka planda `artists.image_url`'e kaydet (otorite:
+ * gorsel-kalici-altyapi-oneri.md).
  *
  * Query: ?name=<sanatçı adı>
  */
@@ -21,6 +26,20 @@ export async function GET(req: Request) {
   }
 
   const supabase = await createClient()
+  const nameNormalized = name.toLocaleLowerCase('tr')
+
+  const { data: artistRow } = await supabase
+    .from('artists')
+    .select('id, image_url')
+    .eq('name_normalized', nameNormalized)
+    .maybeSingle()
+
+  if (artistRow?.image_url) {
+    return NextResponse.json(
+      { images: [{ url: artistRow.image_url, width: 640, height: 640 }] },
+      { headers: { 'Cache-Control': 'public, max-age=86400, immutable' } },
+    )
+  }
 
   // Köprü: sanatçının adını taşıyan bir track'in spotify_id'si → /tracks/{id} →
   // yanıttaki artists[] içinden ada eşleşen artist.id → /artists/{id} → görsel.
@@ -54,9 +73,8 @@ export async function GET(req: Request) {
   }
   const artists = trackData.artists ?? []
   // Ada eşleşeni tercih et; yoksa ilk sanatçı (feat. durumları için).
-  const lower = name.toLocaleLowerCase('tr')
   const matched =
-    artists.find((a) => a.name.toLocaleLowerCase('tr') === lower) ?? artists[0]
+    artists.find((a) => a.name.toLocaleLowerCase('tr') === nameNormalized) ?? artists[0]
   if (!matched?.id) {
     return NextResponse.json({ error: 'Track yanıtında sanatçı id yok' }, { status: 404 })
   }
@@ -76,6 +94,15 @@ export async function GET(req: Request) {
 
   if (images.length === 0) {
     return NextResponse.json({ error: 'Görsel yok' }, { status: 404 })
+  }
+
+  const bestImage = images[0]
+  if (bestImage) {
+    void cacheArtistImageInBackground({
+      nameNormalized,
+      name,
+      sourceUrl: bestImage.url,
+    })
   }
 
   return NextResponse.json(

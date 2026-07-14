@@ -193,8 +193,7 @@
   }
   .cellGenre     { grid-column: span 3; grid-row: span 2; }
   .cellDiscovery { grid-column: span 3; grid-row: span 1; }
-  .cellVolume    { grid-column: span 2; grid-row: span 1; }
-  .cellTop       { grid-column: span 1; grid-row: span 1; }
+  .cellVolume    { grid-column: span 3; grid-row: span 1; }
   .cellMosaic    { grid-column: span 6; }
   .cellNarrative { grid-column: span 6; }
 }
@@ -270,6 +269,21 @@
   gap: var(--space-2);
 }
 
+/* Baskın tür — hero vurgusu (2026-07-14, plan §5.1) */
+.barRowDominant .barName {
+  color: #fff;
+  font-weight: 700;
+}
+
+.barRowDominant .barFill {
+  box-shadow: 0 0 12px var(--y-accent);
+}
+
+.barRowDominant .barPct {
+  color: #fff;
+  font-weight: 600;
+}
+
 .barName {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.82);
@@ -318,44 +332,76 @@
   margin: 0;
 }
 
-/* ── Yılın şarkısı ───────────────────────────────────────────────────────── */
+/* ── Top-3 podyum (eski "Yılın şarkısı" kartı buraya taşındı, 2026-07-14) ──
+   Ortada #1 (büyük/vurgulu), yanlarda #2/#3 (küçük). */
 
-.topTitle {
-  font-weight: 800;
-  font-size: 16px;
-  line-height: 1.25;
-  margin: 0;
-  overflow-wrap: anywhere;
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  align-items: end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
-.topArtist {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
-  margin: 0;
-  overflow-wrap: anywhere;
+.podiumSide,
+.podiumCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
 }
 
-.topPlays {
+.podiumCoverSide,
+.podiumCoverCenter {
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.podiumRank {
   font-family: var(--font-mono);
   font-size: 11px;
   color: rgba(255, 255, 255, 0.55);
-  margin: auto 0 0;
 }
 
-/* ── Kapak mozaiği — "binlerce şarkı" hissi buradan gelir ────────────────── */
+.podiumRankCenter {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--y-accent);
+}
 
-.mosaic {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 6px;
+.podiumTitle {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.podiumTitleCenter {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.podiumArtist {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  overflow-wrap: anywhere;
+}
+
+/* ── Kalan şarkılar — endless-loop şerit (src/components/media/marquee.tsx) ── */
+
+.mosaicMarqueeWrap {
   min-width: 0;
 }
 
 /* CoverArt inline width/height style'ı yazıyor → ezmek zorundayız. */
 .mosaicCover {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 1;
+  width: 72px !important;
+  height: 72px !important;
   border-radius: 6px;
   object-fit: cover;
 }

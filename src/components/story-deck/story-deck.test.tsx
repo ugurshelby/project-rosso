@@ -38,16 +38,15 @@ const recap: Recap = {
   },
 }
 
-// Not: navZones div'i aria-hidden → içindeki butonlar erişilebilirlik ağacında
-// görünmez. Desktop yan okları (sideNavBtn) ise "Sonraki kart"/"Önceki kart"
-// aria-label'ını PAYLAŞIYOR (aynı işlev, iki farklı görünüm — mobil alt kontrol
-// vs desktop kenar oku) — bu yüzden getByRole artık tek başına yeterli değil,
-// data-testid ile hep sabit alt kontrole (deckControls) işaret ediyoruz.
+// 2026-07-14: alt kontrol çubuğu (.deckControls) kaldırıldı (Instagram Stories
+// navigasyonu — plan §1.3). navZones div'i aria-hidden → içindeki butonlar
+// erişilebilirlik ağacında görünmez, bu yüzden görünür tek kaynak artık yan
+// oklar (sideNavBtn, desktop-only ama testte de mount edilir).
 function nextBtn() {
-  return screen.getByTestId('deck-next')
+  return screen.getByRole('button', { name: 'Sonraki kart' })
 }
 function prevBtn() {
-  return screen.getByTestId('deck-prev')
+  return screen.getByRole('button', { name: 'Önceki kart' })
 }
 
 async function goToClosingCard(user: ReturnType<typeof userEvent.setup>) {
@@ -99,7 +98,12 @@ describe('StoryDeck — izleme işareti (Journey kilidinin tetikleyicisi)', () =
     renderDeck(recap)
     await goToClosingCard(user)
 
-    // Çökmeden kapanış kartında duruyoruz.
-    await waitFor(() => expect(screen.getByText('5 / 6')).toBeInTheDocument())
+    // Çökmeden kapanış kartında duruyoruz. Alt kontrol çubuğu kalktığı için
+    // (Instagram Stories navigasyonu) sayaç yerine storyBar segment sayısını
+    // kontrol ediyoruz: 5 kart, 5. (son) segment dolu.
+    await waitFor(() => {
+      const segments = document.querySelectorAll('[class*="storyBarSegment"]')
+      expect(segments).toHaveLength(5)
+    })
   })
 })

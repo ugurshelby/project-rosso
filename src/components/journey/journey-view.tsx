@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Music } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
+import { Marquee } from '@/components/media/marquee'
 import { getJourneyYearColors } from '@/lib/journey/palette'
 import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
 import styles from './journey-view.module.css'
@@ -56,7 +57,7 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
 
   const palette = useMemo(() => {
     const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
-    years.forEach((y, i) => m.set(y.year, getJourneyYearColors(i, years.length)))
+    years.forEach((y, i) => m.set(y.year, getJourneyYearColors(i, years.length, y.playCount)))
     return m
   }, [years])
 
@@ -158,16 +159,17 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
 
                 {/* Bento */}
                 <div className={styles.bento}>
-                  {/* Tür HERO — "Eklektik" YOK, sade tür + altında kırılım */}
+                  {/* Dinlediğin Türler — baskın tür hero-vurgulu (2026-07-14 revizyonu) */}
                   <section className={`${styles.cell} ${styles.cellGenre}`}>
-                    <span className={styles.cellLabel}>Bu yılın türü</span>
+                    <span className={styles.cellLabel}>Dinlediğin Türler</span>
                     <p className={styles.genreHero}>{y.genreLabel || '—'}</p>
-                    <p className={styles.genreSub}>
-                      {nf.format(y.genreVariety)} farklı tür · en çoku {pct(y.dominantShare)}
-                    </p>
+                    <p className={styles.genreSub}>{nf.format(y.genreVariety)} farklı tür</p>
                     <ul className={styles.bars}>
-                      {y.genreBreakdown.map((g) => (
-                        <li key={g.label} className={styles.barRow}>
+                      {y.genreBreakdown.map((g, gi) => (
+                        <li
+                          key={g.label}
+                          className={`${styles.barRow} ${gi === 0 ? styles.barRowDominant : ''}`}
+                        >
                           <span className={styles.barName}>{g.label}</span>
                           <span className={styles.barTrack}>
                             <span
@@ -181,9 +183,9 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
                     </ul>
                   </section>
 
-                  {/* Keşif iştahı — hikâyenin asıl sinyali */}
+                  {/* Keşif — hikâyenin asıl sinyali */}
                   <section className={`${styles.cell} ${styles.cellDiscovery}`}>
-                    <span className={styles.cellLabel}>Ne kadar yeniydin</span>
+                    <span className={styles.cellLabel}>Keşif</span>
                     <p className={styles.bigNum}>{pct(y.discoveryRate)}</p>
                     <p className={styles.cellBody}>
                       Bu yıl dinlediğin <strong>{nf.format(y.artistCount)}</strong> sanatçının{' '}
@@ -197,42 +199,86 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
                     )}
                   </section>
 
-                  {/* Hacim */}
+                  {/* Dinleme — tekrar oranı kaldırıldı, somut sayılar eklendi */}
                   <section className={`${styles.cell} ${styles.cellVolume}`}>
-                    <span className={styles.cellLabel}>Ne kadar dinledin</span>
+                    <span className={styles.cellLabel}>Dinleme</span>
                     <p className={styles.bigNum}>{nf.format(y.playCount)}</p>
                     <p className={styles.cellBody}>
-                      {nf.format(y.trackCount)} farklı şarkı · şarkı başına {y.loyalty.toFixed(1)} tekrar
+                      {nf.format(y.trackCount)} farklı şarkı · {nf.format(y.artistCount)} farklı sanatçı
                     </p>
                   </section>
 
-                  {/* Yılın şarkısı */}
-                  {y.topTrack && (
-                    <section className={`${styles.cell} ${styles.cellTop}`}>
-                      <span className={styles.cellLabel}>Yılın şarkısı</span>
-                      <p className={styles.topTitle}>{y.topTrack.title}</p>
-                      <p className={styles.topArtist}>{y.topTrack.artist}</p>
-                      <p className={styles.topPlays}>{nf.format(y.topTrack.plays)} kez</p>
-                    </section>
-                  )}
-
-                  {/* Kapak mozaiği — "binlerce şarkı" hissi burada */}
+                  {/* O yılın yüzleri — Yılın Şarkısı buraya taşındı: üstte top-3
+                      podyum (ortada #1 büyük, yanlarda #2/#3), altta kalan şarkılar
+                      endless-loop şeritte akar (2026-07-14, plan §5.4). */}
                   {yearCovers.length > 0 && (
                     <section className={`${styles.cell} ${styles.cellMosaic}`}>
                       <span className={styles.cellLabel}>O yılın yüzleri</span>
-                      <div className={styles.mosaic}>
-                        {yearCovers.map((cv) => (
-                          <CoverArt
-                            key={cv.trackId}
-                            kind="track"
-                            id={cv.trackId}
-                            size={160}
-                            alt={`${cv.artist} — ${cv.title}`}
-                            className={styles.mosaicCover}
-                            fallback={<Music size={14} aria-hidden />}
+
+                      {yearCovers.length >= 3 && (
+                        <div className={styles.podium}>
+                          <div className={styles.podiumSide}>
+                            <CoverArt
+                              kind="track"
+                              id={yearCovers[1]!.trackId}
+                              size={96}
+                              alt={`${yearCovers[1]!.artist} — ${yearCovers[1]!.title}`}
+                              className={styles.podiumCoverSide}
+                              fallback={<Music size={14} aria-hidden />}
+                            />
+                            <span className={styles.podiumRank}>#2</span>
+                            <span className={styles.podiumTitle}>{yearCovers[1]!.title}</span>
+                            <span className={styles.podiumArtist}>{yearCovers[1]!.artist}</span>
+                          </div>
+                          <div className={styles.podiumCenter}>
+                            <CoverArt
+                              kind="track"
+                              id={yearCovers[0]!.trackId}
+                              size={140}
+                              alt={`${yearCovers[0]!.artist} — ${yearCovers[0]!.title}`}
+                              className={styles.podiumCoverCenter}
+                              fallback={<Music size={18} aria-hidden />}
+                            />
+                            <span className={styles.podiumRankCenter}>#1</span>
+                            <span className={styles.podiumTitleCenter}>{yearCovers[0]!.title}</span>
+                            <span className={styles.podiumArtist}>{yearCovers[0]!.artist}</span>
+                          </div>
+                          <div className={styles.podiumSide}>
+                            <CoverArt
+                              kind="track"
+                              id={yearCovers[2]!.trackId}
+                              size={96}
+                              alt={`${yearCovers[2]!.artist} — ${yearCovers[2]!.title}`}
+                              className={styles.podiumCoverSide}
+                              fallback={<Music size={14} aria-hidden />}
+                            />
+                            <span className={styles.podiumRank}>#3</span>
+                            <span className={styles.podiumTitle}>{yearCovers[2]!.title}</span>
+                            <span className={styles.podiumArtist}>{yearCovers[2]!.artist}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {yearCovers.length > 3 && (
+                        <div className={styles.mosaicMarqueeWrap}>
+                          <Marquee
+                            items={yearCovers.slice(3).map((cv) => (
+                              <CoverArt
+                                key={cv.trackId}
+                                kind="track"
+                                id={cv.trackId}
+                                size={72}
+                                alt={`${cv.artist} — ${cv.title}`}
+                                className={styles.mosaicCover}
+                                fallback={<Music size={14} aria-hidden />}
+                              />
+                            ))}
+                            keyOf={(i) => `${yearCovers.slice(3)[i % yearCovers.slice(3).length]!.trackId}-${i}`}
+                            ariaLabel={`${y.year} yılından diğer şarkılar`}
+                            durationS={28}
                           />
-                        ))}
-                      </div>
+                        </div>
+                      )}
                     </section>
                   )}
 

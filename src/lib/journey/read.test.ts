@@ -28,24 +28,26 @@ beforeEach(() => {
 })
 
 describe('getJourneyLockStatus', () => {
+  // 2026-07-14: kilit artık ritüelin 5 sabit sorusu üzerinden (plan §1.2) —
+  // eski "yıllık recap izlendi + anket dolu" alanları kalktı.
   it('RPC sonucunu okur', async () => {
     rpc.mockResolvedValue({
-      data: [{ unlocked: true, yearly_total: 7, yearly_viewed: 7, milestones_answered: true }],
+      data: [{ unlocked: true, questions_total: 5, questions_answered: 5 }],
       error: null,
     })
     expect(await getJourneyLockStatus('u1')).toEqual({
-      unlocked: true, yearlyTotal: 7, yearlyViewed: 7, milestonesAnswered: true,
+      unlocked: true, questionsTotal: 5, questionsAnswered: 5,
     })
   })
 
   it('eksik ilerlemeyi bildirir (UI dürüst "şu kadar kaldı" gösterebilsin)', async () => {
     rpc.mockResolvedValue({
-      data: [{ unlocked: false, yearly_total: 7, yearly_viewed: 7, milestones_answered: false }],
+      data: [{ unlocked: false, questions_total: 5, questions_answered: 2 }],
       error: null,
     })
     const s = await getJourneyLockStatus('u1')
     expect(s.unlocked).toBe(false)
-    expect(s.milestonesAnswered).toBe(false)
+    expect(s.questionsAnswered).toBe(2)
   })
 
   it('HATA durumunda KİLİTLİ kalır (fail-open güvenlik hatası olurdu)', async () => {

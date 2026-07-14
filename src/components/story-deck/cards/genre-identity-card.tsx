@@ -7,21 +7,26 @@ interface GenreIdentityCardProps {
   genreDistribution: RecapGenre[]
   /** payload.dominant_genre_share (0–1). Yoksa dağılımdan hesaplanır. */
   dominantShare?: number | null
+  /** Kartın arka plan paleti için tür (tür→palet sırası, plan §6.1) — kartın
+   * KENDİ içerik başlığındaki (genreDistribution[0]) türden farklı olabilir. */
+  dominantGenre?: string | null
   index: number
   total: number
 }
 
 /**
- * Kart 04 — Tür Kimliği. Swiss düzen (recap-redesign-spec):
- * tür adı taşan ölçekte + oran devasa + tür dağılımı barları.
+ * Kart 04 — Tür Kimliği. Swiss düzen (recap-redesign-spec).
  *
- * `genre_distribution` 8 tür taşıyor ama eski kart yalnız 1.'sinin ADINI
- * kullanıyordu — dağılımın tamamı çöpe gidiyordu. Artık gösteriliyor.
+ * 2026-07-14 revizyonu (plan §6.5): "1/N" / "her N şarkıdan biri" ifadesi
+ * kaldırıldı — kaç tür dinlediğin (çeşitlilik) hero olarak öne çıktı, oran
+ * artık mono lejant (Gemini önerisi, plan §0 Karar #15) olarak ikincil.
+ * Hero + bar bloğu tek kompozisyon hissi versin diye yakınlaştırıldı.
  */
 export function GenreIdentityCard({
   periodLabel,
   genreDistribution,
   dominantShare,
+  dominantGenre,
   index,
   total,
 }: GenreIdentityCardProps) {
@@ -31,49 +36,33 @@ export function GenreIdentityCard({
   const share =
     dominantShare ??
     (dominant && totalWeight > 0 ? dominant.weight / totalWeight : null)
-
-  // "her N şarkıdan biri" — 1/share. share çok küçükse ifade anlamsızlaşır
-  // (ör. %4 → "25 şarkıdan biri" kimseyi heyecanlandırmaz), o yüzden eşik koydum.
-  const oneIn = share && share >= 0.1 ? Math.round(1 / share) : null
   const pct = share !== null && share !== undefined ? Math.round(share * 100) : null
 
   const bars = genreDistribution.slice(0, 5)
 
   return (
     <div className={styles.cardShell}>
-      <GenreGeometryField genre={dominant?.genre ?? null} variant="genre" />
+      <GenreGeometryField genre={dominantGenre ?? dominant?.genre ?? null} variant="genre" />
       <div className={styles.cardContent}>
         <div className={styles.genreGrid}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · BASKIN TÜR</span>
 
           <div className={styles.genreHeroWrap}>
             <div className={styles.genreName}>{dominant?.genre ?? 'henüz belirsiz'}</div>
+            <p className={styles.genreVarietyText}>
+              {genreDistribution.length} farklı tür dinledin
+            </p>
           </div>
-
-          {oneIn !== null ? (
-            <div className={styles.genreRatio}>
-              <span className={styles.genreRatioNum}>1/{oneIn}</span>
-              <span className={styles.genreRatioText}>
-                Dinlediğin her {oneIn} şarkıdan biri bu türdendi.
-              </span>
-            </div>
-          ) : (
-            pct !== null && (
-              <div className={styles.genreRatio}>
-                <span className={styles.genreRatioNum}>%{pct}</span>
-                <span className={styles.genreRatioText}>
-                  Dinlemenin bu kadarı bu türdendi.
-                </span>
-              </div>
-            )
-          )}
 
           {bars.length > 1 && totalWeight > 0 && (
             <div className={`${styles.genreBars} ${styles.glass}`}>
               {bars.map((g, i) => {
                 const gPct = Math.round((g.weight / totalWeight) * 100)
                 return (
-                  <div className={styles.genreBarRow} key={g.genre}>
+                  <div
+                    className={`${styles.genreBarRow} ${i === 0 ? styles.genreBarRowDominant : ''}`}
+                    key={g.genre}
+                  >
                     <div>
                       <div className={styles.genreBarLabel}>{g.genre}</div>
                       <div className={styles.genreBarTrack}>
@@ -87,6 +76,14 @@ export function GenreIdentityCard({
                   </div>
                 )
               })}
+            </div>
+          )}
+
+          {/* Mono lejant — Rosso'nun "veri laboratuvarı" kimliğine uygun ikincil
+              oran gösterimi (Gemini önerisi, plan §0 Karar #15). */}
+          {pct !== null && dominant && (
+            <div className={styles.genreLegend}>
+              {`// dominant_genre: ${dominant.genre.toLowerCase().replace(/\s+/g, '_')} · ratio: ${(pct / 100).toFixed(2)}`}
             </div>
           )}
 

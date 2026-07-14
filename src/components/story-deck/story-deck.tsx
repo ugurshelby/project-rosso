@@ -1,33 +1,40 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Share2, X } from 'lucide-react'
+import { Maximize2, Minimize2, Share2, X } from 'lucide-react'
 import Link from 'next/link'
-import type { Recap } from '@/lib/recap/read'
+import type { Recap, RecapGenre } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
-import { MilestonesSurvey } from '@/components/journey/milestones-survey'
-import { getGenreGeometry } from '@/lib/story-deck/genre-geometry'
+import { resolveGenreGradient } from '@/lib/genre/genre-palettes'
+import { useToast } from '@/components/ui/toast'
 import { CoverCard } from './cards/cover-card'
 import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
 import { GenreIdentityCard } from './cards/genre-identity-card'
 import { ClosingCard } from './cards/closing-card'
-import { VARIANT_GEOMETRY } from './genre-geometry-field'
-import { useToast } from '@/components/ui/toast'
 import styles from './story-deck.module.css'
 
-type CardVariant = 'cover' | 'volume' | 'top' | 'genre' | 'closing' | 'milestones'
-
-/** Aktif kartın ambient arka plan rengi — desktop'ta boş alanı dolduran blur glow. */
-function ambientColorsFor(variant: CardVariant, dominantGenre: string | null): { from: string; to: string } {
-  if (variant === 'milestones') return { from: '#1B3A6B', to: '#060C14' }
-  if (variant === 'cover') {
-    const geo = getGenreGeometry(dominantGenre)
-    return { from: geo.gradientFrom, to: geo.gradientTo }
+/**
+ * Kart arka planı — TÜRE GÖRE SIRALI palet (2026-07-14, plan §6.1).
+ *
+ * Önceki sistem (VARIANT_GEOMETRY) kart-TİPİNE sabit renk veriyordu (Hacim
+ * hep amber, Top hep turuncu...) — dönemin gerçek karakterine bakmıyordu.
+ * Yeni sistem: kart N, dönemin N'inci en baskın türünün paletini taşır.
+ * Örn. Ocak 2023 sırası Pop→Hip-Hop→Rock→Alternatif→Ambient ise, 5 kart
+ * sırayla bu 5 türün rengini taşır — her kart görsel olarak ayrışır VE
+ * "bu dönemin karakteri" anlatıya girer. 5 türden az varsa döngüsel sarar.
+ */
+function ambientColorsForIndex(
+  cardIndex: number,
+  genreDistribution: RecapGenre[],
+): { from: string; to: string } {
+  if (genreDistribution.length === 0) {
+    return { from: '#1B3A6B', to: '#060C14' }
   }
-  const geo = VARIANT_GEOMETRY[variant]
-  return geo ? { from: geo.gradientFrom, to: geo.gradientTo } : { from: '#1B3A6B', to: '#060C14' }
+  const genre = genreDistribution[cardIndex % genreDistribution.length]!.genre
+  const g = resolveGenreGradient(genre)
+  return { from: g.colorBottom, to: g.colorTop }
 }
 
 interface StoryDeckProps {
@@ -39,30 +46,39 @@ interface StoryDeckProps {
 
 /**
  * Story-Deck — Landmark Geometrik yön (Efendim onayı 2026-07-11).
- * Yıllık recap'lerde kapanıştan sonra MILESTONES anketi (§5.1).
+ * 2026-07-14 revizyonu: Milestones anketi deck'ten kalktı (Journey kilidi artık
+ * ayrı bir ritüel ekranından açılıyor, plan §1) — deck her zaman 5 kart.
  * Spring: { stiffness: 380, damping: 34 } — Rosso'nun kanonik motion kimliği (§6.3).
  */
 export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckProps) {
   const reduced = useReducedMotion()
   const [cardIndex, setCardIndex] = useState(0)
-  const { payload, period_label: periodLabel, period_type: periodType } = recap
-  const isYearly = periodType === 'year'
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const deckRef = useRef<HTMLDivElement>(null)
+  const { payload, period_label: periodLabel } = recap
 
-  const dominantGenre = payload.genre_distribution[0]?.genre ?? null
   const fusionTitle = payload.persona?.fusion_title ?? `${periodLabel} Özeti`
   const frameSentence = payload.persona?.frame_sentence ?? `${payload.total_minutes} dakika müzik.`
 
-  const baseTotal = 5
-  const total = isYearly ? baseTotal + 1 : baseTotal
+  const total = 5
+  // Her kart, dönemin N'inci en baskın türünün paletini taşır (plan §6.1).
+  const genreForCard = useCallback(
+    (i: number): string | null => {
+      const dist = payload.genre_distribution
+      if (dist.length === 0) return null
+      return dist[i % dist.length]!.genre
+    },
+    [payload.genre_distribution],
+  )
 
-  const cards = useMemo(() => {
-    const base = [
+  const cards = useMemo(
+    () => [
       <CoverCard
         key="cover"
         periodLabel={periodLabel}
         fusionTitle={fusionTitle}
         frameSentence={frameSentence}
-        dominantGenre={dominantGenre}
+        dominantGenre={genreForCard(0)}
         identityWords={payload.persona?.identity_words}
         index={0}
         total={total}
@@ -73,7 +89,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         totalMinutes={payload.total_minutes}
         trackCount={payload.track_count}
         artistCount={payload.artist_count}
-        dominantGenre={dominantGenre}
+        dominantGenre={genreForCard(1)}
         hourly={payload.hourly}
         peakHour={payload.peak_hour}
         index={1}
@@ -84,7 +100,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         periodLabel={periodLabel}
         topTracks={payload.top_tracks}
         topArtists={payload.top_artists}
-        dominantGenre={dominantGenre}
+        dominantGenre={genreForCard(2)}
         index={2}
         total={total}
       />,
@@ -93,6 +109,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         periodLabel={periodLabel}
         genreDistribution={payload.genre_distribution}
         dominantShare={payload.dominant_genre_share}
+        dominantGenre={genreForCard(3)}
         index={3}
         total={total}
       />,
@@ -100,52 +117,55 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         key="closing"
         periodLabel={periodLabel}
         fusionTitle={fusionTitle}
-        totalMinutes={payload.total_minutes}
-        trackCount={payload.track_count}
-        artistCount={payload.artist_count}
-        dominantGenre={dominantGenre}
+        dominantGenre={genreForCard(4)}
         seed={`${recap.id}:${periodLabel}`}
         vibeCardId={vibeCardId}
         index={4}
         total={total}
       />,
-    ]
+    ],
+    [periodLabel, fusionTitle, frameSentence, payload, recap.id, vibeCardId, genreForCard],
+  )
 
-    // Anket YIL BAZLI (0069): cevap hangi yıla ait olduğu bilinerek kaydedilir.
-    // Yıllık recap'te periodLabel zaten "2023" gibi dört haneli yıldır; değilse
-    // anket GÖSTERİLMEZ (yılı bilmeden cevabı nereye yazacağımızı bilemeyiz).
-    const surveyYear = isYearly && /^\d{4}$/.test(periodLabel) ? Number(periodLabel) : null
-
-    if (surveyYear !== null) {
-      base.push(
-        <MilestonesSurvey
-          key="milestones"
-          year={surveyYear}
-          periodLabel={periodLabel}
-          index={5}
-          total={total}
-        />
-      )
-    }
-
-    return base
-  }, [periodLabel, fusionTitle, frameSentence, dominantGenre, payload, recap.id, vibeCardId, isYearly, total])
-
-  // Kart sırası SABİT (cover→volume→top→genre→closing→milestones?) — ambient
-  // arka plan rengi için hangi index'in hangi variant olduğunu bilmemiz gerekiyor.
-  const cardVariants: CardVariant[] = useMemo(() => {
-    const v: CardVariant[] = ['cover', 'volume', 'top', 'genre', 'closing']
-    if (cards.length > baseTotal) v.push('milestones')
-    return v
-  }, [cards.length])
-
-  const closingCardIndex = isYearly ? cards.length - 2 : cards.length - 1
-  const isMilestonesCard = isYearly && cardIndex === cards.length - 1
+  const closingCardIndex = cards.length - 1
   const { toast } = useToast()
-  const ambient = ambientColorsFor(cardVariants[cardIndex] ?? 'cover', dominantGenre)
+  const ambient = ambientColorsForIndex(cardIndex, payload.genre_distribution)
 
-  const goNext = () => setCardIndex((i) => Math.min(i + 1, cards.length - 1))
-  const goPrev = () => setCardIndex((i) => Math.max(i - 1, 0))
+  const goNext = useCallback(() => setCardIndex((i) => Math.min(i + 1, cards.length - 1)), [cards.length])
+  const goPrev = useCallback(() => setCardIndex((i) => Math.max(i - 1, 0)), [])
+
+  // Tam ekran — RECAP'te OPSİYONEL (plan §1.3, Journey'nin zorunlu davranışından
+  // farklı). ESC tarayıcı native davranışıyla zaten çıkarır; F tuşu da yakalanır.
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      void deckRef.current?.requestFullscreen().catch(() => {
+        toast('error', 'Tam ekran desteklenmiyor.')
+      })
+    } else {
+      void document.exitFullscreen()
+    }
+  }, [toast])
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault()
+        toggleFullscreen()
+      } else if (e.key === 'ArrowRight') {
+        goNext()
+      } else if (e.key === 'ArrowLeft') {
+        goPrev()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [toggleFullscreen, goNext, goPrev])
 
   // FAZ R6: kapanış kartına gelmek = "bu recap'i sonuna kadar izledim".
   const markedRef = useRef(false)
@@ -165,6 +185,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
 
   return (
     <div
+      ref={deckRef}
       className={styles.deckWrap}
       style={{ '--ambient-from': ambient.from, '--ambient-to': ambient.to } as CSSProperties}
     >
@@ -172,7 +193,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
           boş-viewport hissini giderir (Efendim, 2026-07-13). Mobilde görünmez. */}
       <div className={styles.ambientBg} aria-hidden="true" />
 
-      {/* Desktop-only: sağ üstte paylaş (yer tutucu) + kapat. */}
+      {/* Desktop-only: sağ üstte paylaş + tam ekran (opsiyonel, plan §1.3) + kapat. */}
       <div className={styles.deckTopBar}>
         <button
           type="button"
@@ -181,6 +202,18 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
           aria-label="Recap'i paylaş"
         >
           <Share2 size={16} strokeWidth={1.75} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={styles.deckIconBtn}
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? 'Tam ekrandan çık' : 'Tam ekrana geç'}
+        >
+          {isFullscreen ? (
+            <Minimize2 size={16} strokeWidth={1.75} aria-hidden />
+          ) : (
+            <Maximize2 size={16} strokeWidth={1.75} aria-hidden />
+          )}
         </button>
         <Link href={exitHref} className={styles.deckIconBtn} aria-label="Recap'i kapat">
           <X size={18} strokeWidth={1.75} aria-hidden />
@@ -195,8 +228,10 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         ))}
       </div>
 
+      {/* Instagram Stories navigasyonu (2026-07-14, plan §1.3): sağ/sol tıklama
+          ile geçiş — alttaki ok+sayaç kontrol çubuğu kaldırıldı. Desktop'ta
+          ayrıca kenar okları (hover'da görünür) kalıyor, kolaylık için. */}
       <div className={styles.cardStage}>
-        {/* Desktop-only yan oklar — kartın kenarına dikey ortalanmış (Instagram story deseni). */}
         {cardIndex > 0 && (
           <button
             type="button"
@@ -230,38 +265,10 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
           </motion.div>
         </AnimatePresence>
 
-        {!isMilestonesCard && (
-          <div className={styles.navZones} aria-hidden="true">
-            <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
-            <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
-          </div>
-        )}
-      </div>
-
-      <div className={styles.deckControls}>
-        <button
-          type="button"
-          data-testid="deck-prev"
-          className={styles.deckControlBtn}
-          onClick={goPrev}
-          disabled={cardIndex === 0}
-          aria-label="Önceki kart"
-        >
-          ←
-        </button>
-        <span>
-          {cardIndex + 1} / {cards.length}
-        </span>
-        <button
-          type="button"
-          data-testid="deck-next"
-          className={styles.deckControlBtn}
-          onClick={goNext}
-          disabled={cardIndex === cards.length - 1}
-          aria-label="Sonraki kart"
-        >
-          →
-        </button>
+        <div className={styles.navZones} aria-hidden="true">
+          <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
+          <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+        </div>
       </div>
 
       <Link href={exitHref} className={styles.deckExitLink}>

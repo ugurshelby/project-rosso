@@ -50,24 +50,32 @@ export interface AssembledJourneyNarrative {
 export const NARRATIVE_MODULES = modulesData as NarrativeModules
 
 /**
- * İki modül metnini birleştirir (çoklu seçim).
- *
- * Metinler tam cümlelerden oluşuyor; yan yana koymak yeterli DEĞİL — okuyucu iki
- * ayrı iddia görür ("kaotikti" + "arayıştaydı") ve bağ kuramaz. Bağlaç ikisinin
- * AYNI ANDA doğru olduğunu söyler; kullanıcının çift seçim yapmasının sebebi de bu.
+ * Bağlaç havuzu (2026-07-14, plan §0 Karar #2) — "Aynı zamanda" tek başına
+ * bir paragrafta birden fazla kez tekrarlanınca şablon hissi yaratıyordu.
+ * `blendSeed` ile deterministik ama çeşitlenen bir bağlaç seçilir (aynı
+ * kullanıcı+yıl+eksen için hep aynı sonucu üretir — reprodüklenebilir,
+ * rastgele değil).
  */
-function blend(a: string, b: string | undefined): string {
+const BLEND_CONNECTORS = [
+  'Aynı zamanda,',
+  'Bununla birlikte,',
+  'Öte yandan,',
+  'Bir yandan da,',
+] as const
+
+function blend(a: string, b: string | undefined, seed: number): string {
   if (!b || a === b) return a
-  // İlk metnin sonundaki noktayı düşür, ikinciyi bağlaçla ekle.
   const head = a.trimEnd().replace(/\.$/, '')
   const tail = b.trimStart()
-  return `${head}. Aynı zamanda, ${tail.charAt(0).toLowerCase()}${tail.slice(1)}`
+  const connector = BLEND_CONNECTORS[seed % BLEND_CONNECTORS.length]!
+  return `${head}. ${connector} ${tail.charAt(0).toLowerCase()}${tail.slice(1)}`
 }
 
 function pick<K extends string>(
   modules: Record<K, string>,
   keys: readonly K[],
   axis: string,
+  blendSeed: number,
 ): string {
   if (keys.length === 0) throw new Error(`Empty selection for axis: ${axis}`)
   const first = modules[keys[0]!]
@@ -75,7 +83,7 @@ function pick<K extends string>(
   if (keys.length === 1) return first
   const second = modules[keys[1]!]
   if (!second) throw new Error(`Missing narrative module: ${axis}.${keys[1]}`)
-  return blend(first, second)
+  return blend(first, second, blendSeed)
 }
 
 /**
@@ -83,12 +91,18 @@ function pick<K extends string>(
  *
  * Sıra bilinçli: yılın havası sahneyi kurar, işler ve duygular gövdeyi doldurur,
  * insanlar kapatır. Kapanış her zaman "geriye dönünce" perspektifi taşır.
+ *
+ * `blendSeed` (genelde yıl) her eksende farklı bir ofsetle kullanılır ki aynı
+ * yılın 4 ekseni de aynı bağlacı seçmesin (2026-07-14, plan §0 Karar #2).
  */
-export function assembleJourneyNarrative(sel: JourneySelection): AssembledJourneyNarrative {
-  const opening = pick(NARRATIVE_MODULES.vibe, sel.vibe, 'vibe')
-  const career = pick(NARRATIVE_MODULES.career, sel.career, 'career')
-  const love = pick(NARRATIVE_MODULES.love, sel.love, 'love')
-  const closing = pick(NARRATIVE_MODULES.social, sel.social, 'social')
+export function assembleJourneyNarrative(
+  sel: JourneySelection,
+  blendSeed = 0,
+): AssembledJourneyNarrative {
+  const opening = pick(NARRATIVE_MODULES.vibe, sel.vibe, 'vibe', blendSeed)
+  const career = pick(NARRATIVE_MODULES.career, sel.career, 'career', blendSeed + 1)
+  const love = pick(NARRATIVE_MODULES.love, sel.love, 'love', blendSeed + 2)
+  const closing = pick(NARRATIVE_MODULES.social, sel.social, 'social', blendSeed + 3)
 
   return {
     narrative: [opening, career, love, closing].join(' '),

@@ -385,6 +385,27 @@ export type Database = {
         }
         Relationships: []
       }
+      journey_ritual_answers: {
+        Row: {
+          answered_at: string
+          question_key: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          answered_at?: string
+          question_key: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          answered_at?: string
+          question_key?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
       journey_year_milestones: {
         Row: {
           answered_at: string
@@ -2134,10 +2155,9 @@ export type Database = {
       get_journey_lock_status: {
         Args: { p_user_id: string }
         Returns: {
-          milestones_answered: boolean
+          questions_answered: number
+          questions_total: number
           unlocked: boolean
-          yearly_total: number
-          yearly_viewed: number
         }[]
       }
       get_journey_survey_state: {
@@ -2302,6 +2322,14 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      get_ritual_state: {
+        Args: { p_user_id: string }
+        Returns: {
+          answered: boolean
+          question_key: string
+          year: number
+        }[]
       }
       get_spotify_capacity: {
         Args: never
@@ -2507,6 +2535,10 @@ export type Database = {
       respond_match_request: {
         Args: { p_accept: boolean; p_request: string }
         Returns: string
+      }
+      save_ritual_answer: {
+        Args: { p_question_key: string; p_user_id: string; p_year: number }
+        Returns: undefined
       }
       save_year_milestones: {
         Args: {

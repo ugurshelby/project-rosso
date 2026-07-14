@@ -81,12 +81,26 @@ function mix(a: string, b: string, k: number): string {
 }
 
 /**
- * Bir yılın rengi. `index` yolculuktaki sırası, `total` toplam yıl sayısı.
+ * "Sessizlik" etiketi dinleme hacmiyle çelişmesin diye eşik (2026-07-14,
+ * Efendim şikayeti: 2020'de 10.432 dinleme varken etiket yine "Sessizlik"
+ * çıkıyordu). Renk gradyanı KONUMA bağlı kalır (yukarıdaki felsefe korunur —
+ * gerçek bir geçiş hissi için gerekli), ama EVRE İSMİ hacim yüksekse
+ * "Sessizlik" olamaz; konum erken olsa bile nötr bir isme düşer.
+ */
+const SILENCE_OVERRIDE_THRESHOLD = 500 // year_has_enough_data (migration 0069) ile aynı eşik
+
+/**
+ * Bir yılın rengi. `index` yolculuktaki sırası, `total` toplam yıl sayısı,
+ * `playCount` o yılın dinleme sayısı (era ismi hacim çelişkisini önlemek için).
  *
  * Tek yıl varsa (total <= 1) ortadaki durak kullanılır — 0'a bölme yok, ve tek
  * yıllık bir kullanıcıya "sessizlik" demek yanlış olurdu.
  */
-export function getJourneyYearColors(index: number, total: number): JourneyYearColors {
+export function getJourneyYearColors(
+  index: number,
+  total: number,
+  playCount = 0,
+): JourneyYearColors {
   const t = total <= 1 ? 0.55 : Math.max(0, Math.min(1, index / (total - 1)))
 
   // t'yi saran iki durağı bul, aralarında interpole et.
@@ -105,13 +119,20 @@ export function getJourneyYearColors(index: number, total: number): JourneyYearC
   const span = hi.t - lo.t
   const k = span === 0 ? 0 : (t - lo.t) / span
 
+  // Evre ismi interpole EDİLMEZ — yarı yolda "Açlıerleşme" olmaz. En yakın durak.
+  let era = k < 0.5 ? lo.era : hi.era
+  // Hacim-çelişkisi düzeltmesi: erken konum "Sessizlik" seçse bile, o yıl
+  // gerçekte yoğun dinlenmişse etiket nötrleşir (renk aynı kalır — yalnız isim değişir).
+  if (era === 'Sessizlik' && playCount >= SILENCE_OVERRIDE_THRESHOLD) {
+    era = 'İçe Dönüş'
+  }
+
   return {
     from: mix(lo.from, hi.from, k),
     to: mix(lo.to, hi.to, k),
     accent: mix(lo.accent, hi.accent, k),
     // Vurgu renklerinin hepsi orta-koyu → beyaz metin her durumda okunur (WCAG).
     accentFg: '#FFFFFF',
-    // Evre adı interpole EDİLMEZ — yarı yolda "Açlıerleşme" olmaz. En yakın durak.
-    era: k < 0.5 ? lo.era : hi.era,
+    era,
   }
 }

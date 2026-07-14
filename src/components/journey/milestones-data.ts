@@ -31,7 +31,7 @@ export const MILESTONE_QUESTIONS: MilestoneQuestion[] = [
   {
     field: 'vibe',
     question: 'O yılın havası neydi?',
-    hint: 'En fazla iki tane seçebilirsin.',
+    hint: 'İki seçime kadar.',
     options: [
       { value: 'transformation', label: 'Dönüşüm' },
       { value: 'struggle', label: 'Mücadele' },
@@ -44,11 +44,11 @@ export const MILESTONE_QUESTIONS: MilestoneQuestion[] = [
   {
     field: 'career',
     question: 'O yıl işin veya okulun nasıl geçti?',
-    hint: 'En fazla iki tane seçebilirsin.',
+    hint: 'İki seçime kadar.',
     options: [
       { value: 'focused', label: 'Odaklı ve net' },
       { value: 'chaotic', label: 'Kaotik ve değişken' },
-      { value: 'static', label: 'Sakin ve durağan' },
+      { value: 'static', label: 'Rölantide' },
       { value: 'searching', label: 'Arayış içinde' },
       { value: 'new_start', label: 'Yeni bir başlangıç' },
       { value: 'burnt_out', label: 'Tükenmiş' },
@@ -57,7 +57,7 @@ export const MILESTONE_QUESTIONS: MilestoneQuestion[] = [
   {
     field: 'love',
     question: 'O yıl aşk hayatın nasıldı?',
-    hint: 'En fazla iki tane seçebilirsin.',
+    hint: 'İki seçime kadar.',
     options: [
       { value: 'stormy', label: 'Fırtınalı' },
       { value: 'peaceful', label: 'Huzurlu' },
@@ -70,7 +70,7 @@ export const MILESTONE_QUESTIONS: MilestoneQuestion[] = [
   {
     field: 'social',
     question: 'O yıl ailen ve arkadaşlıkların nasıldı?',
-    hint: 'En fazla iki tane seçebilirsin.',
+    hint: 'İki seçime kadar.',
     options: [
       { value: 'lone_ranger', label: 'Yalnız yolcu' },
       { value: 'crowded', label: 'Kalabalık ve hareketli' },

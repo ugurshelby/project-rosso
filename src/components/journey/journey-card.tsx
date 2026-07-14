@@ -12,15 +12,9 @@ interface JourneyCardProps {
 }
 
 function buildProgressMessage(lock: JourneyLockStatus): string {
-  const remaining = lock.yearlyTotal - lock.yearlyViewed
-  if (remaining > 0) {
-    const unit = remaining === 1 ? 'yıl' : 'yıl'
-    return `Yolculuğun için ${remaining} ${unit} daha izlemen gerekiyor (${lock.yearlyViewed}/${lock.yearlyTotal})`
-  }
-  if (!lock.milestonesAnswered) {
-    return 'Son adım: yılını anlatan 4 soru'
-  }
-  return 'Yolculuğun hazır.'
+  const remaining = lock.questionsTotal - lock.questionsAnswered
+  if (remaining <= 0) return 'Yolculuğun hazır.'
+  return `Kilidi açmak için ${remaining} soru daha (${lock.questionsAnswered}/${lock.questionsTotal})`
 }
 
 export function JourneyCard({ lock }: JourneyCardProps) {
@@ -54,7 +48,16 @@ export function JourneyCard({ lock }: JourneyCardProps) {
   }
 
   return (
-    <div className={`${styles.card} ${styles.cardLocked}`} aria-label="Müzikal yolculuk kilitli">
+    <motion.button
+      type="button"
+      className={`${styles.card} ${styles.cardLocked}`}
+      onClick={() => router.push('/journey')}
+      layout={!reduced}
+      whileHover={reduced ? undefined : { scale: 1.01 }}
+      whileTap={reduced ? undefined : { scale: 0.99 }}
+      transition={SPRING}
+      aria-label="Müzikal yolculuk kilitli — açmak için ritüeli tamamla"
+    >
       <div className={styles.lockIcon} aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -65,7 +68,8 @@ export function JourneyCard({ lock }: JourneyCardProps) {
         <span className={styles.eyebrow}>Müzikal Yolculuk</span>
         <span className={styles.title}>Henüz kapalı</span>
         <p className={styles.body}>{buildProgressMessage(lock)}</p>
+        <span className={styles.cta}>Kilidi aç →</span>
       </div>
-    </div>
+    </motion.button>
   )
 }

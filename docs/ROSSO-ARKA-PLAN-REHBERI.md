@@ -262,7 +262,7 @@ gibi — "her gün saat 4'te şunu yap."
 | `auto_playlist`           | Aylık "top" playlist'i otomatik üretir                        | Aylık                                                           |
 | `export`                  | Yüklenen ZIP'leri işler                                       | Kuyruk oldukça                                                  |
 | `migration_queue`         | Taşıma kuyruğunu işler (YENİ)                                 | Periyodik                                                       |
-| `match_batch`             | Sosyal eşleşme partisi üretir (üç-kulvar) (YENİ, 2026-07-15)  | Günlük                                                          |
+| `match_batch`             | Sosyal eşleşme partisi üretir (üç-kulvar) (YENİ, 2026-07-15)  | Günlük 04:30 (`30 4 * * *`)                                     |
 
 
 **Analoji:** Bir otelin gece ekibi gibi. Biri çamaşır yıkar (enrichment), biri

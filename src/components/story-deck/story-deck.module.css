@@ -13,26 +13,44 @@
    ─── */
 
 /* ── Viewport-fit yeniden yazımı (2026-07-15, Efendim: "%100 zoom'da hem
-   dikey hem yatay scroll çıkıyor") ────────────────────────────────────────
-   Kök neden: .cardShell genişlik-öncelikli boyutlanıyordu (max-width sabit px
-   + aspect-ratio → yükseklik SONUÇ oluyordu). Artık tam tersi: yükseklik
-   viewport'tan (--reserved-* bütçesiyle) türetilir, genişlik aspect-ratio ile
-   ondan gelir. .deckWrap viewport'a kilitlenir (100dvh + overflow:hidden),
-   sayfa hiçbir zoom/viewport'ta scroll'a düşmez. */
+   dikey hem yatay scroll çıkıyor", 2. tur: "hâlâ çözülmedi, alt kısım
+   kesiliyor") ──────────────────────────────────────────────────────────
+   1. tur hatası: .deckWrap'e height:100dvh vermek yetmiyordu — deck,
+   DashboardShell'in .content'i içinde normal akışta render oluyor;
+   .content'in kendi padding'i (space-10/space-8) + .topBar (40px+margin)
+   üstten yer kaplıyor, .main da min-height:100dvh olduğu için toplam sayfa
+   yüksekliği 100dvh'yi AŞIYORDU — deck'in kendi 100dvh'si gerçek görünür
+   alanla örtüşmüyordu (alt kısım/footer kesiliyordu).
+   Çözüm: .deckWrap artık position:fixed; inset:0 — DashboardShell'in
+   padding/max-width akışından TAMAMEN çıkar, gerçek viewport'a kilitlenir.
+   Sidebar genişliği (--sidebar-w, story-deck.tsx'ten useSidebar() ile inline
+   style olarak set edilir) left ofseti olarak düşülür — sidebar üstte kalır,
+   deck onun sağındaki tüm alanı kaplar. z-index sidebar/bottom-nav'ın (40)
+   üstünde — tam ekran odak deneyimi, alttaki nav'a hiç dokunulmaz. */
 .deckWrap {
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  left: var(--sidebar-w, 0px);
+  z-index: 50;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   padding: var(--space-4) 0;
-  position: relative;
+  background: var(--color-bg);
 
   /* Yükseklik bütçesi — breakpoint'lerde override edilir. */
   --reserved-top: 0px;
   --reserved-bottom: 0px;
   --story-bar-h: 16px;
   --exit-link-h: 0px;
+}
+
+@media (max-width: 767.98px) {
+  .deckWrap {
+    left: 0;
+  }
 }
 
 /* Mobil (<768px): deckTopBar yok ama sabit bottom-nav (nav.module.css,
@@ -57,8 +75,7 @@
    API yalnızca .deckWrap'ı kaplar; ana .cardStage kuralı zaten viewport'tan
    türediği için burada ayrı bir sabit-px override'a gerek yok. */
 .deckWrapFullscreen {
-  height: 100dvh;
-  justify-content: center;
+  left: 0;
   background: #08090c;
 }
 

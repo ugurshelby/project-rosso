@@ -12,53 +12,54 @@
    Neumorphism KULLANILMAZ (spec açıkça yasaklıyor).
    ─── */
 
+/* ── Viewport-fit yeniden yazımı (2026-07-15, Efendim: "%100 zoom'da hem
+   dikey hem yatay scroll çıkıyor") ────────────────────────────────────────
+   Kök neden: .cardShell genişlik-öncelikli boyutlanıyordu (max-width sabit px
+   + aspect-ratio → yükseklik SONUÇ oluyordu). Artık tam tersi: yükseklik
+   viewport'tan (--reserved-* bütçesiyle) türetilir, genişlik aspect-ratio ile
+   ondan gelir. .deckWrap viewport'a kilitlenir (100dvh + overflow:hidden),
+   sayfa hiçbir zoom/viewport'ta scroll'a düşmez. */
 .deckWrap {
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-8) 0 var(--space-16);
+  padding: var(--space-4) 0;
   position: relative;
+
+  /* Yükseklik bütçesi — breakpoint'lerde override edilir. */
+  --reserved-top: 0px;
+  --reserved-bottom: 0px;
+  --story-bar-h: 16px;
+  --exit-link-h: 0px;
 }
 
-/* Kısa viewport'lu telefonlar (iPhone SE vb, 2026-07-14 Efendim: "mobil ekran
-   zorlanmış"): 380px kart + aspect-ratio 9:16 (~676px) + üst/alt boşluk,
-   dinamik viewport yüksekliğini aşabiliyordu. dvh destekleyen tarayıcılarda
-   kartı görünür alana sığdır — aspect-ratio korunur, yalnızca ölçek küçülür. */
-@media (max-height: 740px) {
+/* Mobil (<768px): deckTopBar yok ama sabit bottom-nav (nav.module.css,
+   ~60px + safe-area) story-deck'in üstünde duruyor — hesaba katılmazsa kart
+   footer'ı (ROSSO + 01/11) nav'ın arkasında kalır. deckExitLink de yalnız
+   mobilde görünür (§ .deckExitLink altındaki desktop-gizleme kuralına bkz). */
+@media (max-width: 767.98px) {
   .deckWrap {
-    padding-top: var(--space-4);
-    padding-bottom: var(--space-8);
-    gap: var(--space-3);
-  }
-
-  .cardStage {
-    max-width: min(380px, calc((100dvh - 180px) * 9 / 16));
+    --reserved-bottom: calc(60px + env(safe-area-inset-bottom));
+    --exit-link-h: 28px;
   }
 }
 
-/* Tam ekran (2026-07-14, Efendim: "desktopta berbat çalışıyor" — kart 380px'te
-   kilitli kalıyor, devasa boş viewport'ta küçük kalıyordu). Fullscreen API
-   yalnızca .deckWrap'ı kaplar; kart da o alana göre büyümeli — aspect-ratio
-   9:16 korunarak viewport yüksekliğine göre ölçeklenir. */
+/* Desktop (>=768px): deckTopBar (40px buton + nefes payı) üstte yer kaplıyor. */
+@media (min-width: 768px) {
+  .deckWrap {
+    --reserved-top: 56px;
+  }
+}
+
+/* Tam ekran (2026-07-14, Efendim: "desktopta berbat çalışıyor"). Fullscreen
+   API yalnızca .deckWrap'ı kaplar; ana .cardStage kuralı zaten viewport'tan
+   türediği için burada ayrı bir sabit-px override'a gerek yok. */
 .deckWrapFullscreen {
-  height: 100vh;
+  height: 100dvh;
   justify-content: center;
-  padding: var(--space-6);
   background: #08090c;
-}
-
-.deckWrapFullscreen .cardStage,
-.deckWrapFullscreen .storyBar,
-.deckWrapFullscreen .deckTopBar {
-  max-width: min(480px, calc((100vh - 160px) * 9 / 16));
-}
-
-.deckWrapFullscreen .cardShell {
-  max-width: none;
-  width: 100%;
-  height: calc(100vh - 160px);
-  aspect-ratio: auto;
 }
 
 .deckWrapFullscreen .ambientBg {
@@ -106,7 +107,6 @@
     justify-content: flex-end;
     gap: var(--space-2);
     width: 100%;
-    max-width: 380px;
   }
 }
 
@@ -134,20 +134,23 @@
   outline-offset: 2px;
 }
 
-/* ── Kart sahnesi: yan okların konumlanacağı referans kap ── */
+/* ── Kart sahnesi: yan okların konumlanacağı referans kap ──
+   Yükseklik önce (viewport bütçesinden), genişlik aspect-ratio ile ondan
+   türer — sabit max-width kalktı, .cardShell artık genişliğe değil
+   yüksekliğe göre boyutlanıyor. */
 .cardStage {
   position: relative;
-  width: 100%;
-  max-width: 380px;
+  height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom) - var(--story-bar-h) - var(--exit-link-h) - var(--space-8));
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
 }
 
-/* Desktop, tam-ekran DIŞI: kart biraz büyür — 380px viewport genişliğine göre
-   kocaman boş alan bırakıyordu (Efendim: "desktop için özel layout yok"). */
-@media (min-width: 1024px) {
-  .cardStage,
-  .storyBar,
-  .deckTopBar {
-    max-width: 440px;
+/* 768-1100px arası: sideNavBtn'ler (-60px sol/sağ taşma) + filmstrip henüz
+   yok — kartın yatay büyümesi kontrolsüz kalmasın diye ek üst sınır. */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .cardStage {
+    max-width: calc(100vw - 140px);
   }
 }
 
@@ -164,9 +167,14 @@
   align-items: center;
   gap: var(--space-6);
   width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
-@media (min-width: 1024px) {
+/* Breakpoint 1024px→1100px (2026-07-15): 1024px viewport'ta sidebar (220px,
+   dashboard-shell margin-left) düşülünce efektif alan 804px — max-width:920px
+   zaten sığmıyordu, filmstrip taşmaya katkıda bulunuyordu. */
+@media (min-width: 1100px) {
   .deckLayout {
     flex-direction: row;
     align-items: center;
@@ -178,14 +186,14 @@
   .deckMain {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: var(--space-6);
-    /* flex row içinde varsayılan flex-shrink:1, kartın 440px genişliğini
-       filmstrip'in 108px'ine yer açmak için sıkıştırıp çöktürüyordu
-       (Efendim'in bildirdiği "rezil" görünüm — ana kart ince bir şerit
-       kalıyordu). Sabit genişlik + shrink:0 ile büzülme engellenir. */
     flex-shrink: 0;
-    width: 440px;
+    /* Sabit px yerine .cardStage'in türettiği genişliğe DOM yoluyla sarılır
+       (fit-content) — .storyBar/.deckTopBar width:100% ile buna otomatik
+       uyar, ayrı bir sayı tekrarlanmaz. */
+    width: fit-content;
+    margin: 0 auto;
   }
 }
 
@@ -193,7 +201,7 @@
   display: none;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1100px) {
   .filmstrip {
     display: flex;
     flex-direction: column;
@@ -206,7 +214,7 @@
   }
 
   .deckWrapFullscreen .filmstrip {
-    max-height: calc(100vh - 220px);
+    max-height: calc(100dvh - 220px);
   }
 }
 
@@ -335,7 +343,6 @@
   display: flex;
   gap: 4px;
   width: 100%;
-  max-width: 380px;
 }
 
 .storyBarSegment {
@@ -354,8 +361,10 @@
 
 /* ── Kart kabı ── */
 .cardShell {
+  /* Genişlik artık .cardStage'in (viewport-türetilmiş) yüksekliğinden
+     aspect-ratio ile gelir — width/height %100 miras, sabit max-width yok. */
   width: 100%;
-  max-width: 380px;
+  height: 100%;
   aspect-ratio: 9 / 16;
   border-radius: 24px;
   position: relative;

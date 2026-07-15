@@ -13,7 +13,10 @@ import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
 import { GenreIdentityCard } from './cards/genre-identity-card'
 import { ClosingCard } from './cards/closing-card'
+import { Filmstrip } from './filmstrip'
 import styles from './story-deck.module.css'
+
+const CARD_LABELS = ['Kapak', 'Hacim', 'Top', 'Tür', 'Kapanış']
 
 /**
  * Kart arka planı — TÜRE GÖRE SIRALI palet (2026-07-14, plan §6.1).
@@ -223,60 +226,70 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         </Link>
       </div>
 
-      <div className={styles.storyBar}>
-        {cards.map((_, i) => (
-          <div className={styles.storyBarSegment} key={i}>
-            {i <= cardIndex && <div className={styles.storyBarFill} />}
+      {/* Masaüstü bento poster (plan §6.0/§0 Karar #7): aktif kart + yanında
+          küçük filmstrip önizlemesi. Mobilde deckMain/deckLayout görsel
+          olarak fark etmez (CSS flex-direction:column kalır, filmstrip
+          display:none). */}
+      <div className={styles.deckLayout}>
+        <div className={styles.deckMain}>
+          <div className={styles.storyBar}>
+            {cards.map((_, i) => (
+              <div className={styles.storyBarSegment} key={i}>
+                {i <= cardIndex && <div className={styles.storyBarFill} />}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Instagram Stories navigasyonu (2026-07-14, plan §1.3): sağ/sol tıklama
-          ile geçiş — alttaki ok+sayaç kontrol çubuğu kaldırıldı. Desktop'ta
-          ayrıca kenar okları (hover'da görünür) kalıyor, kolaylık için. */}
-      <div className={styles.cardStage}>
-        {cardIndex > 0 && (
-          <button
-            type="button"
-            className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
-            onClick={goPrev}
-            aria-label="Önceki kart"
-          >
-            ←
-          </button>
-        )}
-        {cardIndex < cards.length - 1 && (
-          <button
-            type="button"
-            className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
-            onClick={goNext}
-            aria-label="Sonraki kart"
-          >
-            →
-          </button>
-        )}
+          {/* Instagram Stories navigasyonu (2026-07-14, plan §1.3): sağ/sol
+              tıklama ile geçiş — alttaki ok+sayaç kontrol çubuğu kaldırıldı.
+              Desktop'ta ayrıca kenar okları (hover'da görünür) kalıyor. */}
+          <div className={styles.cardStage}>
+            {cardIndex > 0 && (
+              <button
+                type="button"
+                className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
+                onClick={goPrev}
+                aria-label="Önceki kart"
+              >
+                ←
+              </button>
+            )}
+            {cardIndex < cards.length - 1 && (
+              <button
+                type="button"
+                className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
+                onClick={goNext}
+                aria-label="Sonraki kart"
+              >
+                →
+              </button>
+            )}
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={cardIndex}
-            initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-          >
-            {cards[cardIndex]}
-          </motion.div>
-        </AnimatePresence>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={cardIndex}
+                initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              >
+                {cards[cardIndex]}
+              </motion.div>
+            </AnimatePresence>
 
-        <div className={styles.navZones} aria-hidden="true">
-          <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
-          <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+            <div className={styles.navZones} aria-hidden="true">
+              <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
+              <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+            </div>
+          </div>
+
+          <Link href={exitHref} className={styles.deckExitLink}>
+            ← Arşive dön
+          </Link>
         </div>
-      </div>
 
-      <Link href={exitHref} className={styles.deckExitLink}>
-        ← Arşive dön
-      </Link>
+        <Filmstrip cards={cards} labels={CARD_LABELS} activeIndex={cardIndex} onSelect={setCardIndex} />
+      </div>
     </div>
   )
 }

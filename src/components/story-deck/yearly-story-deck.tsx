@@ -29,7 +29,13 @@ import { PersonalityCard } from './yearly/personality-card'
 import { SignatureMomentCard } from './yearly/signature-moment-card'
 import { OneSentenceCard } from './yearly/one-sentence-card'
 import { YearlyClosingCard } from './yearly/yearly-closing-card'
+import { Filmstrip } from './filmstrip'
 import styles from './story-deck.module.css'
+
+const CARD_LABELS = [
+  'Hero', 'Hikâye', 'Yolculuk', 'Şarkılar', 'Sanatçılar', 'Tür',
+  'Zirve', 'Keşif', 'Kişilik', 'İmza Anı', 'Tek Cümle', 'Kapanış',
+]
 
 interface YearlyStoryDeckProps {
   recap: Recap
@@ -266,57 +272,64 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         </Link>
       </div>
 
-      <div className={styles.storyBar}>
-        {allCards.map((_, i) => (
-          <div className={styles.storyBarSegment} key={i}>
-            {i <= cardIndex && <div className={styles.storyBarFill} />}
+      {/* Masaüstü bento poster (plan §6.0/§0 Karar #7): aktif kart + filmstrip. */}
+      <div className={styles.deckLayout}>
+        <div className={styles.deckMain}>
+          <div className={styles.storyBar}>
+            {allCards.map((_, i) => (
+              <div className={styles.storyBarSegment} key={i}>
+                {i <= cardIndex && <div className={styles.storyBarFill} />}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <div className={styles.cardStage}>
-        {cardIndex > 0 && (
-          <button
-            type="button"
-            className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
-            onClick={goPrev}
-            aria-label="Önceki kart"
-          >
-            ←
-          </button>
-        )}
-        {cardIndex < allCards.length - 1 && (
-          <button
-            type="button"
-            className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
-            onClick={goNext}
-            aria-label="Sonraki kart"
-          >
-            →
-          </button>
-        )}
+          <div className={styles.cardStage}>
+            {cardIndex > 0 && (
+              <button
+                type="button"
+                className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
+                onClick={goPrev}
+                aria-label="Önceki kart"
+              >
+                ←
+              </button>
+            )}
+            {cardIndex < allCards.length - 1 && (
+              <button
+                type="button"
+                className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
+                onClick={goNext}
+                aria-label="Sonraki kart"
+              >
+                →
+              </button>
+            )}
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={cardIndex}
-            initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-          >
-            {allCards[cardIndex]}
-          </motion.div>
-        </AnimatePresence>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={cardIndex}
+                initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              >
+                {allCards[cardIndex]}
+              </motion.div>
+            </AnimatePresence>
 
-        <div className={styles.navZones} aria-hidden="true">
-          <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
-          <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+            <div className={styles.navZones} aria-hidden="true">
+              <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
+              <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+            </div>
+          </div>
+
+          <Link href={exitHref} className={styles.deckExitLink}>
+            ← Arşive dön
+          </Link>
         </div>
-      </div>
 
-      <Link href={exitHref} className={styles.deckExitLink}>
-        ← Arşive dön
-      </Link>
+        <Filmstrip cards={allCards} labels={CARD_LABELS} activeIndex={cardIndex} onSelect={setCardIndex} />
+      </div>
     </div>
   )
 }

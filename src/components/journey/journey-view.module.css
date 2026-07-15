@@ -592,76 +592,239 @@
   margin: 0;
 }
 
-/* ── Yıl rayı (sağ kenar) ────────────────────────────────────────────────── */
+/* ── Yatay üst timeline (spec §1.5, dikey sağ-ray'ın yerini aldı) ──────────
+   "8 yıllık arşiv, uçtan uca" hissi ilk saniyede — soldan sağa yıllar,
+   tıklanınca sayfa o yıla kayar. Kırılma yılı 🔥 ile işaretlenir. */
 
-/* Mobilde ray YOK — ekranı daraltır, yatay taşma riski doğurur. */
-.rail {
+.hRail {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(5, 6, 13, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  scrollbar-width: none;
+}
+
+.hRail::-webkit-scrollbar {
   display: none;
 }
 
-@media (min-width: 1180px) {
-  .rail {
-    position: fixed;
-    right: var(--space-5);
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .railDot,
-  .railDotOn {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    min-height: 44px; /* WCAG dokunma hedefi */
-    padding: 0 var(--space-2);
-    text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    transition: color 200ms ease;
-  }
-
-  .railDot {
-    color: rgba(255, 255, 255, 0.42);
-  }
-
-  .railDot:hover {
-    color: rgba(255, 255, 255, 0.85);
-  }
-
-  .railDotOn {
-    color: #fff;
-    font-weight: 700;
-  }
-
-  .railDotOn .railYear::after {
-    content: '';
-    display: inline-block;
-    width: 18px;
-    height: 2px;
-    margin-left: 8px;
-    vertical-align: middle;
-    background: var(--j-accent);
-  }
-
-  .railDot:focus-visible,
-  .railDotOn:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
+.hRailTrack {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  gap: 2px;
 }
 
-/* ── Erişilebilirlik ─────────────────────────────────────────────────────── */
+.hRailDot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: var(--space-2) 4px;
+  min-height: 44px; /* WCAG dokunma hedefi */
+}
+
+.hRailYear {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.42);
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+
+.hRailDotOn .hRailYear {
+  color: #fff;
+  font-weight: 700;
+}
+
+.hRailBreakMark {
+  font-size: 11px;
+  margin-left: 2px;
+}
+
+.hRailLine {
+  display: inline-block;
+  width: 20px;
+  height: 1.5px;
+  margin: 0 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hRailDotOn .hRailLine {
+  background: var(--j-accent);
+}
+
+.hRailDotBreak .hRailYear {
+  color: var(--j-accent);
+}
+
+.hRailDot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .bg,
-  .railDot,
-  .railDotOn {
+  .hRailYear,
+  .hRailLine {
     transition: none;
+  }
+}
+
+/* ── Yıl kapağı (spec §1.1) ─────────────────────────────────────────────────
+   Yıl bölümü artık düz istatistikle açılmıyor — önce bir "kapak": ritüel
+   rozeti (varsa) + mikro başlık (varsa) + anı-merkezli mikro milestone'lar. */
+
+.yearCover {
+  margin-bottom: var(--space-5);
+}
+
+.ritualBadgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.ritualBadge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: color-mix(in srgb, var(--y-accent) 38%, rgba(255, 255, 255, 0.1));
+  border: 1px solid color-mix(in srgb, var(--y-accent) 55%, transparent);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.microTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 4.5vw, 1.9rem);
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.94);
+  margin: var(--space-3) 0 0;
+  text-wrap: balance;
+}
+
+.microMilestones {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.microMilestone {
+  position: relative;
+  padding-left: var(--space-4);
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.microMilestone::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--y-accent);
+}
+
+/* ── Kırılma geçiş işareti (spec §1.7) — timeline üzerinde bir "iz". ────── */
+
+.shiftMarker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.shiftMarkerLine {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--j-accent), transparent);
+}
+
+.shiftMarkerLabel {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--j-accent);
+  white-space: nowrap;
+}
+
+/* ── Milestones bottom sheet (spec §1.4) ───────────────────────────────── */
+
+.sheetOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  padding: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .sheetOverlay {
+    align-items: center;
+  }
+}
+
+.sheetPanel {
+  position: relative;
+  width: 100%;
+}
+
+.sheetClose {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.sheetClose:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiftMarkerLine {
+    background: var(--j-accent);
   }
 }

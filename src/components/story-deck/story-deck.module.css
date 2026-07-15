@@ -180,6 +180,12 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-6);
+    /* flex row içinde varsayılan flex-shrink:1, kartın 440px genişliğini
+       filmstrip'in 108px'ine yer açmak için sıkıştırıp çöktürüyordu
+       (Efendim'in bildirdiği "rezil" görünüm — ana kart ince bir şerit
+       kalıyordu). Sabit genişlik + shrink:0 ile büzülme engellenir. */
+    flex-shrink: 0;
+    width: 440px;
   }
 }
 
@@ -196,6 +202,7 @@
     overflow-y: auto;
     padding: 2px;
     scrollbar-width: thin;
+    flex-shrink: 0;
   }
 
   .deckWrapFullscreen .filmstrip {

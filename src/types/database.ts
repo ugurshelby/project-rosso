@@ -2119,6 +2119,7 @@ export type Database = {
       }
       end_conversation: { Args: { p_conversation: string }; Returns: undefined }
       follow_user: { Args: { p_target: string }; Returns: undefined }
+      genre_contrast_raw: { Args: { a: string; b: string }; Returns: number }
       genre_cosine: { Args: { a: Json; b: Json }; Returns: number }
       genre_to_archetype_noun: { Args: { p_genre: string }; Returns: string }
       genre_to_label: {
@@ -2350,6 +2351,12 @@ export type Database = {
           years: number[]
         }[]
       }
+      get_social_circle_candidates: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          candidate_id: string
+        }[]
+      }
       get_spotify_capacity: {
         Args: never
         Returns: {
@@ -2368,6 +2375,7 @@ export type Database = {
           display_name: string
           main_photo_path: string
           shared_rare: Json
+          source: string
           username: string
         }[]
       }

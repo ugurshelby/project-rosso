@@ -184,6 +184,19 @@
   background: var(--color-bg-elevated);
 }
 
+/* Zıt-kutup fallback'inden gelen öneriler (Karar #7, V1=D) — sosyal çevre
+   dışı kaynak, kullanıcıya dürüstçe işaretlenir. */
+.discoveryTag {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+}
+
 .suggestTop {
   display: flex;
   gap: var(--space-3);

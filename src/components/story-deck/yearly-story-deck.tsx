@@ -8,6 +8,7 @@ import type { Recap } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { resolveGenreGradient } from '@/lib/genre/genre-palettes'
 import { useToast } from '@/components/ui/toast'
+import { useSidebar } from '@/lib/sidebar-context'
 import {
   pickSignatureMoment,
   computePersonalityTags,
@@ -56,6 +57,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
   const [cardIndex, setCardIndex] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const deckRef = useRef<HTMLDivElement>(null)
+  const { collapsed } = useSidebar()
   const { payload, period_label: periodLabel } = recap
   const extras = payload.year_extras
 
@@ -248,7 +250,11 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
     <div
       ref={deckRef}
       className={`${styles.deckWrap} ${isFullscreen ? styles.deckWrapFullscreen : ''}`}
-      style={{ '--ambient-from': ambient.from, '--ambient-to': ambient.to } as CSSProperties}
+      style={{
+        '--ambient-from': ambient.from,
+        '--ambient-to': ambient.to,
+        '--sidebar-w': collapsed ? '60px' : '220px',
+      } as CSSProperties}
     >
       <div className={styles.ambientBg} aria-hidden="true" />
 

@@ -8,6 +8,7 @@ import type { Recap, RecapGenre } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { resolveGenreGradient } from '@/lib/genre/genre-palettes'
 import { useToast } from '@/components/ui/toast'
+import { useSidebar } from '@/lib/sidebar-context'
 import { CoverCard } from './cards/cover-card'
 import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
@@ -58,6 +59,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
   const [cardIndex, setCardIndex] = useState(0)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const deckRef = useRef<HTMLDivElement>(null)
+  const { collapsed } = useSidebar()
   const { payload, period_label: periodLabel } = recap
 
   const fusionTitle = payload.persona?.fusion_title ?? `${periodLabel} Özeti`
@@ -199,7 +201,11 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
     <div
       ref={deckRef}
       className={`${styles.deckWrap} ${isFullscreen ? styles.deckWrapFullscreen : ''}`}
-      style={{ '--ambient-from': ambient.from, '--ambient-to': ambient.to } as CSSProperties}
+      style={{
+        '--ambient-from': ambient.from,
+        '--ambient-to': ambient.to,
+        '--sidebar-w': collapsed ? '60px' : '220px',
+      } as CSSProperties}
     >
       {/* Desktop ambient glow — kartın rengiyle boşluğu doldurur, "tamamlanmamış"
           boş-viewport hissini giderir (Efendim, 2026-07-13). Mobilde görünmez. */}

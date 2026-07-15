@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth'
 import {
   getJourneyArc,
   getJourneyLockStatus,
+  getJourneyMilestones,
   getJourneyNarratives,
   getJourneySurveyState,
   getJourneyYearCovers,
@@ -32,15 +33,35 @@ export default async function JourneyPage() {
     return <JourneyRitual availableYears={availableYears} initialState={ritualState} />
   }
 
-  const [arc, narrativeMap, years] = await Promise.all([
+  const [arc, narrativeMap, years, ritualState, milestoneAnswers] = await Promise.all([
     getJourneyArc(user.id),
     getJourneyNarratives(user.id),
     getJourneyYears(user.id),
+    getRitualState(user.id),
+    getJourneyMilestones(user.id),
   ])
 
   // Anlatı artık YIL BAŞINA (0069). Map sunucu→istemci sınırında serialize
   // EDİLMEZ (sessizce boş nesneye dönerdi) → düz nesneye çeviriyoruz.
   const narratives: Record<number, string> = Object.fromEntries(narrativeMap)
+
+  // Rozetler: bir yıl birden fazla ritüel kategorisine seçilmiş olabilir
+  // (spec §1.3, çoklu-yıl kararı) — yıl → o yılı seçen kategori anahtarları.
+  const ritualBadgesByYear: Record<number, string[]> = {}
+  for (const q of ritualState) {
+    for (const y of q.years) {
+      ritualBadgesByYear[y] = [...(ritualBadgesByYear[y] ?? []), q.questionKey]
+    }
+  }
+
+  // Hangi yılların milestones'ı zaten cevaplanmış — bottom sheet bir daha
+  // çıkmasın diye (spec §1.4).
+  const milestonesAnsweredYears = new Set(milestoneAnswers.map((m) => m.year))
+  // Kapak mikro başlığı: milestones'ın vibe ekseninin İLK seçimi (spec §1.2).
+  const microTitleVibeByYear: Record<number, string> = {}
+  for (const m of milestoneAnswers) {
+    if (m.vibe[0]) microTitleVibeByYear[m.year] = m.vibe[0]
+  }
 
   // Kapak mozaikleri: her yıl için paralel. Yıl sayısı az (Efendim'de 7), tek
   // seferde çekmek sayfayı yavaşlatmıyor ve istemcide bekleme olmuyor.
@@ -68,6 +89,9 @@ export default async function JourneyPage() {
       years={years}
       covers={covers}
       narratives={narratives}
+      ritualBadgesByYear={ritualBadgesByYear}
+      microTitleVibeByYear={microTitleVibeByYear}
+      milestonesAnsweredYears={Array.from(milestonesAnsweredYears)}
     />
   )
 }

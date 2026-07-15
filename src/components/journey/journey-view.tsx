@@ -3,29 +3,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Music } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
+import { useReducedMotion, AnimatePresence, motion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { getJourneyYearColors } from '@/lib/journey/palette'
-import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
+import { MICRO_TITLE_BY_VIBE, RITUAL_BADGE_BY_KEY, buildMicroMilestones } from '@/lib/journey/covers'
+import { MilestonesSurvey } from './milestones-survey'
+import type { JourneyArc, JourneyCover, JourneyYear, RitualQuestionKey } from '@/lib/journey/read'
+import type { VibePreset } from '@/lib/journey/narratives'
 import styles from './journey-view.module.css'
 
 /**
- * Musical Journey — gezilebilir zaman çizgisi (2026-07-12 yeniden tasarım).
+ * Musical Journey — "Hayat Arşivi" (2026-07-15 v2, spec:
+ * docs/vision/journey-v2-hayat-arsivi-spec.md).
  *
- * ── Eski ekran neydi ──
- * 8,7 yıllık arşivi 4 satırlık bir listeye ve TEK bir paragrafa indiriyordu.
- * Kullanıcı verinin büyüklüğünü hissetmiyor, yıllar arasında gezinemiyordu.
- * "Bu bir yolculuksa, gezilebilir olmalı."
+ * ── v1 → v2 değişikliği ──
+ * v1 "müzik + anket + anlatı" hissi veriyordu — düz istatistik listesi, dikey
+ * timeline. v2 her yılı bir "bölüm" gibi açan bir KAPAK ekliyor (mikro başlık +
+ * ritüel rozeti), timeline'ı yatay/üstte/tıklanabilir yapıyor, ve anı-merkezli
+ * mikro milestone'lar serpiştiriyor. Referans metafor: Apple Photos Memories,
+ * Spotify Wrapped değil.
  *
- * ── Üç katman ──
- * 1. Zaman çizgisi  : devasa yıl tipografisi, kaydırdıkça akan gradyan
- * 2. Bento          : tür HERO + kırılımlar, gerçek kapak mozaiği, sinyaller
- * 3. Kırılma hero'su: türün gerçekten devrildiği yıl (Efendim'de 2024)
- *
- * Renk TÜRE değil YOLCULUĞUN EVRESİNE bağlı (bkz. lib/journey/palette.ts) —
- * çünkü Efendim 7 yıl hep aynı iki türü dinlemiş; renk türe bağlansa zaman
- * çizgisi iki renk arasında gidip gelirdi, yolculuk hissi olmazdı.
+ * Renk hâlâ TÜRE değil YOLCULUĞUN EVRESİNE bağlı (bkz. lib/journey/palette.ts,
+ * bu karar DEĞİŞMEDİ — spec §1.8).
  */
 
 interface JourneyViewProps {
@@ -33,6 +33,12 @@ interface JourneyViewProps {
   years: JourneyYear[]
   covers: Record<number, JourneyCover[]>
   narratives: Record<number, string>
+  /** Yıl → o yılı seçen ritüel kategorileri (spec §1.3, çoklu rozet mümkün). */
+  ritualBadgesByYear: Record<number, string[]>
+  /** Yıl → milestones'ın vibe ekseninin ilk seçimi (kapak mikro başlığı, spec §1.2). */
+  microTitleVibeByYear: Record<number, string>
+  /** Milestones'ı zaten cevaplanmış yıllar — bottom sheet bunlarda tekrar açılmaz. */
+  milestonesAnsweredYears: number[]
 }
 
 function pct(v: number): string {
@@ -50,10 +56,21 @@ function formatPlayedAt(iso: string): string {
 
 const nf = new Intl.NumberFormat('tr-TR')
 
-export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps) {
+export function JourneyView({
+  arc,
+  years,
+  covers,
+  narratives,
+  ritualBadgesByYear,
+  microTitleVibeByYear,
+  milestonesAnsweredYears,
+}: JourneyViewProps) {
   const reduced = useReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
+  const [answeredYears, setAnsweredYears] = useState<Set<number>>(new Set(milestonesAnsweredYears))
+  const [surveySheetYear, setSurveySheetYear] = useState<number | null>(null)
   const sectionRefs = useRef(new Map<number, HTMLElement>())
+  const seenYearsRef = useRef(new Set<number>())
 
   const palette = useMemo(() => {
     const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
@@ -68,7 +85,19 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
     else sectionRefs.current.delete(year)
   }, [])
 
-  // Görünürdeki yılı izle → arka plan gradyanı ona göre akar.
+  const scrollToYear = useCallback(
+    (year: number) => {
+      sectionRefs.current.get(year)?.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    },
+    [reduced],
+  )
+
+  // Görünürdeki yılı izle → arka plan gradyanı ona göre akar. Bir yıl İLK KEZ
+  // görünür olduğunda (spec §1.4) ve milestones'ı cevaplanmamışsa bottom sheet
+  // tetiklenir.
   useEffect(() => {
     const els = Array.from(sectionRefs.current.entries())
     if (els.length === 0) return
@@ -80,18 +109,29 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
         if (!visible) return
         const y = Number((visible.target as HTMLElement).dataset.year)
-        if (!Number.isNaN(y)) setActiveYear(y)
+        if (Number.isNaN(y)) return
+        setActiveYear(y)
+
+        if (!seenYearsRef.current.has(y)) {
+          seenYearsRef.current.add(y)
+          if (!answeredYears.has(y)) {
+            setSurveySheetYear(y)
+          }
+        }
       },
       { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
     )
     els.forEach(([, el]) => io.observe(el))
     return () => io.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [years])
 
   const breakpointYear = years.find((y) => y.isBreakpoint) ?? null
   const prevOfBreak = breakpointYear
     ? years[years.findIndex((y) => y.year === breakpointYear.year) - 1] ?? null
     : null
+
+  const totalPlays = years.reduce((s, y) => s + y.playCount, 0)
 
   return (
     <div
@@ -108,6 +148,30 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
       {/* Akan arka plan — aktif yılın rengine yumuşak geçer */}
       <div className={styles.bg} aria-hidden />
 
+      {/* ── Yatay üst timeline — "8 yıllık arşiv" hissini ilk saniyede verir
+          (spec §1.5). rail'in dikey-sağ-kenar hâlinin yerini alır. ────────── */}
+      <nav className={styles.hRail} aria-label="Yıllar">
+        <div className={styles.hRailTrack}>
+          {years.map((y, i) => {
+            const isBreak = y.isBreakpoint
+            return (
+              <button
+                key={y.year}
+                type="button"
+                className={`${styles.hRailDot} ${y.year === activeYear ? styles.hRailDotOn : ''} ${isBreak ? styles.hRailDotBreak : ''}`}
+                onClick={() => scrollToYear(y.year)}
+                aria-label={`${y.year} yılına git`}
+                aria-current={y.year === activeYear ? 'true' : undefined}
+              >
+                <span className={styles.hRailYear}>{y.year}</span>
+                {isBreak && <span className={styles.hRailBreakMark} aria-hidden>🔥</span>}
+                {i < years.length - 1 && <span className={styles.hRailLine} aria-hidden />}
+              </button>
+            )
+          })}
+        </div>
+      </nav>
+
       <div className={styles.shell}>
         <header className={styles.header}>
           <Link href="/recap" className={styles.backLink}>← Recap&apos;lere dön</Link>
@@ -116,7 +180,7 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
           <p className={styles.lede}>
             <strong>{formatPlayedAt(arc.firstTrack.playedAt)}</strong> günü{' '}
             <strong>{arc.firstTrack.artist}</strong> — {arc.firstTrack.title} ile başladı.
-            O günden bugüne <strong>{nf.format(years.reduce((s, y) => s + y.playCount, 0))}</strong> dinleme.
+            O günden bugüne <strong>{nf.format(totalPlays)}</strong> dinleme.
           </p>
         </header>
 
@@ -134,13 +198,18 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
           </section>
         )}
 
-        {/* ── Katman 1+2: yıllar ─────────────────────────────────────────────── */}
+        {/* ── Katman 1+2: yıllar, her biri kendi KAPAĞIYLA açılır ──────────── */}
         <ol className={styles.timeline}>
           {years.map((y, i) => {
             const c = palette.get(y.year)!
             const yearCovers = covers[y.year] ?? []
             const narrative = narratives[y.year]
-            const prev = years[i - 1]
+            const prev = years[i - 1] ?? null
+            const badges = ritualBadgesByYear[y.year] ?? []
+            const vibe = microTitleVibeByYear[y.year] as VibePreset | undefined
+            const microTitle = vibe ? MICRO_TITLE_BY_VIBE[vibe] : null
+            const microMilestones = buildMicroMilestones(y, prev)
+            const isBreakYearOfShift = breakpointYear?.year === y.year
 
             return (
               <li
@@ -150,11 +219,38 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
                 ref={(el) => registerRef(y.year, el)}
                 style={{ '--y-accent': c.accent } as CSSProperties}
               >
-                {/* Devasa yıl — Swiss */}
-                <div className={styles.yearHead}>
-                  <span className={styles.yearNum}>{y.year}</span>
-                  <span className={styles.eraTag}>{c.era}</span>
-                  {y.isBreakpoint && <span className={styles.breakTag}>Kırılma</span>}
+                {/* ── Yıl kapağı (spec §1.1) ────────────────────────────────
+                    Yıl → ritüel rozeti (varsa, çoklu olabilir) → mikro başlık
+                    (varsa). Milestones cevaplanmamışsa mikro başlık gösterilmez —
+                    kapak sade kalır, boş alan bırakmaz. */}
+                <div className={styles.yearCover}>
+                  <div className={styles.yearHead}>
+                    <span className={styles.yearNum}>{y.year}</span>
+                    <span className={styles.eraTag}>{c.era}</span>
+                    {y.isBreakpoint && <span className={styles.breakTag}>Kırılma</span>}
+                  </div>
+
+                  {badges.length > 0 && (
+                    <div className={styles.ritualBadgeRow}>
+                      {badges.map((b) => (
+                        <span key={b} className={styles.ritualBadge}>
+                          {RITUAL_BADGE_BY_KEY[b as RitualQuestionKey]}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {microTitle && <p className={styles.microTitle}>{microTitle}</p>}
+
+                  {microMilestones.length > 0 && (
+                    <ul className={styles.microMilestones}>
+                      {microMilestones.map((m) => (
+                        <li key={m} className={styles.microMilestone}>
+                          {m}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
                 {/* Bento */}
@@ -292,6 +388,16 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
                     </section>
                   )}
                 </div>
+
+                {/* ── Kırılma geçiş işareti (spec §1.7) — kartın kendisi altta
+                    ayrıca duruyor, burada timeline üzerinde bir "iz" bırakılır. ── */}
+                {isBreakYearOfShift && prevOfBreak && (
+                  <div className={styles.shiftMarker} aria-hidden="true">
+                    <span className={styles.shiftMarkerLine} />
+                    <span className={styles.shiftMarkerLabel}>🔥 Burada bir şey değişti</span>
+                    <span className={styles.shiftMarkerLine} />
+                  </div>
+                )}
               </li>
             )
           })}
@@ -352,27 +458,47 @@ export function JourneyView({ arc, years, covers, narratives }: JourneyViewProps
         </section>
       </div>
 
-      {/* Kaydırma göstergesi — hangi yıldayız */}
-      <nav className={styles.rail} aria-label="Yıllar">
-        {years.map((y) => (
-          <a
-            key={y.year}
-            href={`#`}
-            className={y.year === activeYear ? styles.railDotOn : styles.railDot}
-            onClick={(e) => {
-              e.preventDefault()
-              sectionRefs.current.get(y.year)?.scrollIntoView({
-                behavior: reduced ? 'auto' : 'smooth',
-                block: 'start',
-              })
-            }}
-            aria-label={`${y.year} yılına git`}
-            aria-current={y.year === activeYear ? 'true' : undefined}
+      {/* ── Milestones bottom sheet (spec §1.4) — bir yıla timeline'da ilk kez
+          girildiğinde, cevaplanmamışsa açılır. Cevaplanınca bir daha çıkmaz. ── */}
+      <AnimatePresence>
+        {surveySheetYear !== null && (
+          <motion.div
+            className={styles.sheetOverlay}
+            initial={reduced ? undefined : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? undefined : { opacity: 0 }}
+            onClick={() => setSurveySheetYear(null)}
           >
-            <span className={styles.railYear}>{y.year}</span>
-          </a>
-        ))}
-      </nav>
+            <motion.div
+              className={styles.sheetPanel}
+              initial={reduced ? undefined : { y: '100%' }}
+              animate={{ y: 0 }}
+              exit={reduced ? undefined : { y: '100%' }}
+              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className={styles.sheetClose}
+                onClick={() => setSurveySheetYear(null)}
+                aria-label="Kapat"
+              >
+                ✕
+              </button>
+              <MilestonesSurvey
+                year={surveySheetYear}
+                periodLabel={String(surveySheetYear)}
+                index={0}
+                total={1}
+                onComplete={() => {
+                  setAnsweredYears((prev) => new Set(prev).add(surveySheetYear))
+                  setTimeout(() => setSurveySheetYear(null), 900)
+                }}
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

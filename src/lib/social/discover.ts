@@ -32,6 +32,14 @@ export interface DiscoverCandidate {
   affinityPct: number
   /** Nadir ortak sanatçılar (en fazla 3). */
   sharedRare: string[]
+  /**
+   * Öneri kaynağı (Karar #7, V1=D — bkz. docs/plans/active/karar-7-zit-kutup-oneri-motoru.md).
+   * 'social'   → takip grafiğinin 2. derece bağlantısı (birincil besleme).
+   * 'contrast' → zıt-kutup fallback'i (sosyal aday < 3 ise genre_contrast sıralı,
+   *              yalnız MatchSlot'tan gelmez, DiscoverCandidate'a özel).
+   * Eşleşme slotlarında (MatchSlot) bu alan yok — yalnız öneri havuzunda anlamlı.
+   */
+  source?: 'social' | 'contrast'
 }
 
 /**
@@ -169,6 +177,7 @@ export async function getSuggestions(limit = 12): Promise<SuggestionsResult> {
       avatarUrl: r.main_photo_path ? signed.get(r.main_photo_path) ?? null : null,
       affinityPct: Math.round(r.affinity_pct),
       sharedRare: parseSharedRare(r.shared_rare),
+      source: r.source === 'contrast' ? 'contrast' : 'social',
     }))
 
     return { available: true, suggestions }

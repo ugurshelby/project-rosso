@@ -407,6 +407,9 @@ function SuggestionCard({
 
   return (
     <article className={styles.suggestCard}>
+      {candidate.source === 'contrast' && (
+        <span className={styles.discoveryTag}>Keşif önerisi</span>
+      )}
       <div className={styles.suggestTop}>
         <Link href={`/u/${candidate.username}`} className={styles.suggestPeer} aria-label={`${name} profilini gör`}>
           <Avatar url={candidate.avatarUrl} label={monogram} />

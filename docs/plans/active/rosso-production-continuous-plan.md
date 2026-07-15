@@ -6,7 +6,9 @@
 >
 > **Aktif branch:** `feature/phase-5` (Railway auto-deploy bağlı)
 >
-> **Son güncelleme:** 2026-06-30 (Oturum 32)
+> **Son güncelleme:** 2026-07-15 — üst kısımdaki "TAMAMLANMIŞ FAZLAR" tablosu
+> Oturum 32'den beri elle güncellenmiyor (aşağıdaki tarihli bölümler daha güncel
+> otorite); bu tarih FAZ GÖRSEL çelişkisinin düzeltildiği son gözden geçirme.
 
 ---
 
@@ -75,13 +77,12 @@ oturumda 4 teknik plan hazırlandı, 2026-07-13 sabahı Efendim'le karar turu ya
       kulvara bakılır. **Hero+diğer skorlar netleşti:** üç kulvarın skoru da gösterilir,
       baskın olan hero/vurgulu olur (örn. "Şu An %96, Değişmeyenler %78, Nadir %54").
       Kalan tek açık soru: kulvar başına minimum eşik.
-- [ ] **Sosyal filtreleme + zıt-kutup öneri** — bkz. `docs/plans/active/sosyal-filtreleme-ve-oneri-plani.md`.
-      **Netleşti:** filtreler (yaş/şehir/ilgi/ters-ilgi) hem eşleşme hem öneri
-      motorunun HER İKİ modunda (sosyal çevre + zıt-kutup fallback) geçerli — tek
-      filtre satırı, tüm kanallarda uygulanır. Zıt-kutup, eşleşme kulvarı DEĞİL,
-      ayrı bir öneri motoru (sosyal çevre yetersizse fallback). **Kalan en kritik
-      açık soru:** "zıt kutup" hangi eksende (tür-farklı/davranış-benzer mi, yoksa
-      mainstream/niş ters mi) — kod öncesi şart.
+- [ ] **Sosyal filtreleme + zıt-kutup öneri** — bkz. `docs/plans/active/sosyal-filtreleme-ve-oneri-plani.md`
+      + `karar-7-zit-kutup-oneri-motoru.md`.
+      FAZ 1 filtreler ✅ canlı. **Zıt-kutup tanımı ✅ (2026-07-14): V1 = D**
+      (genre contrast ana skor, davranış eşik; C ele; B = V2). Fallback &lt; 3 sosyal
+      aday · dedup · UI "Keşif önerisi" · swipe reuse · boşta empty-state.
+      **Sırada:** FAZ 2 uygulama + FAZ 3 sosyal çevre.
 - [ ] **Görsel kalıcı altyapı** — bkz. `docs/plans/active/gorsel-kalici-altyapi-oneri.md`.
       **Karar netleşti (önceki "kısa-TTL cache" önerisi yerine):** kalıcı depolama,
       ama "lazy" — görsel yalnızca kullanıcı tarafından görüntülendiğinde arka planda
@@ -1036,25 +1037,15 @@ Sayaç doğruluyor: son kayıt **2026-07-04, 45 arama** — 8 gündür 0 (hiç t
 
 ---
 
-## BUGÜNÜN GÖREVLERİ (2026-07-14, Efendim'in sabah listesi — henüz başlanmadı)
+## BUGÜNÜN GÖREVLERİ (2026-07-14, güncel durum)
 
-> Efendim'in kararıyla etiketlendi, "başlayacağız" onayı bekliyor — plansız
-> uygulamaya geçilmeyecek (project rules §1.5 "Plan Önce" ilkesi).
+> Sabah etiketlendi. Akşam: 1–2 büyük ölçüde bitti; #7 tanım kapandı.
 
-1. **Recap + Journey tasarım/metin kalitesi** — Efendim **kendisi** birebir
-   çalışacak (kod tarafımdan iş beklemiyor, hatırlatma görevi bende).
-2. **Kalıcı görsel altyapısı** — plan zaten onaylı: `docs/plans/active/gorsel-kalici-altyapi-oneri.md`
-   (Supabase Storage, lazy-cache-on-view). Aynı zamanda aşağıdaki **FAZ GÖRSEL**'in
-   uygulama fazı.
-3. **Zıt-kutup öneri motoru + filtre paneli geliştirme + social media yeniden testi**
-   — aşağıdaki **FAZ EŞLEŞME-V2**'nin NOT 2 kısmı (öneri motoru, "zıt kutup"
-   tanımı hâlâ netleşmemişti — önce bu netleşecek) + mevcut filtre panelinin
-   (FAZ 1, dün canlıya alındı) genişletilmesi + uçtan uca yeniden test.
-4. **Admin panelini ayrı servise bağlama + geliştirme** — aşağıdaki **FAZ ADMIN-V2**.
-5. **Mobil uygulama** — 🆕 Efendim'in yeni önceliği: "Rosso özellikle mobile app
-   olmalı". Henüz hiçbir teknik karar yok (React Native mi, Expo mı, PWA mı,
-   ayrı repo mu monorepo mu) — bu, kod öncesi bir mimari tartışma gerektiriyor,
-   ayrı bir plan dosyası açılacak.
+1. **Recap + Journey** — büyük revizyon ✅ (9:16 export hariç); tabir listesi ayrı.
+2. **Kalıcı görsel altyapı** — ✅ lazy cache (0084).
+3. **Zıt-kutup + filtre + social test** — tanım ✅ **V1=D** (`karar-7-…`); **FAZ 2 kod bekliyor**.
+4. **Admin panel ayrı servis** — hâlâ açık.
+5. **Mobil uygulama** — #8, Plan Mode; sıfır teknik karar.
 
 ---
 
@@ -1103,11 +1094,17 @@ artınca baş edebilmek için iyi planlanmalı. UI: sade, odaklı, hiyerarşik, 
 - [ ] Dayanıklılık: Rosso down olsa bile admin ayakta (ayrı hata sınırları).
 - [ ] Ölçeklenebilir kullanıcı/iş/hata görünürlüğü.
 
-### FAZ GÖRSEL — Kalıcı görsel altyapısı (NOT 6) (💾 önce tartışma)
-**Efendim:** Ceza sırasında görsellerin kaybolması can sıkıcı. Kalıcı altyapı
-kuralım AMA **önce maliyet/performans tartışması**: on binlerce track/artist/albüm
-için depolama maliyeti, optimizasyon, hız — canlı çekmeye kıyasla farklar.
-- [ ] Karar toplantısı: kalıcı depolama mı, canlı proxy mi, hibrit mi?
+### FAZ GÖRSEL — Kalıcı görsel altyapısı (NOT 6) — ✅ TAMAMLANDI (2026-07-14/15)
+**Karar verildi ve uygulandı:** "lazy cache on view" — yalnız gerçekten görüntülenen
+track/artist/playlist görseli ilk açılışta Spotify'dan çekilip `catalog-images`
+Storage bucket'ına kaydedilir (migration 0084), bir daha Spotify'a gidilmez. Toplu
+backfill DEĞİL — talep bazlı, gereksiz depolama/istek yok.
+- [x] Migration 0084 canlı: `tracks`/`artists`/`playlists.image_url` + public bucket.
+- [x] 3 proxy route (`/api/images/track|artist|playlist`) "önce DB'ye bak" mantığına geçti.
+- [x] Fire-and-forget kaydetme (`cacheImageInBackground`), kullanıcı response'unu bloklamıyor.
+- [x] 2026-07-15: Efendim'in Recap+Journey ekranları için 412 eksik görsel onaylı
+      tek seferlik backfill script'iyle dolduruldu (300ms/istek, 0 hata) — bkz.
+      `logs/2026-07-15.md`.
 
 ### FAZ GÜVENLİK-FABLE5 (NOT 3+4) (🔒 backend bitince)
 **Efendim:** Fable 5 ile güvenlik acı derslerine + kırılgan noktalara bak.

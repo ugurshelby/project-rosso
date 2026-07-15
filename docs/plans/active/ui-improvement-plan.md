@@ -177,7 +177,7 @@ Reorganizasyon sonrası FAZ UI-E ile birlikte yapılacak.
 ### Görev D.1 — Navigasyon yeniden yapılanması (🤖 AGENT)
 *(asıl plan: UI-1.1)*
 
-- [ ] `nav-config.ts`: Taste eklendi, Veri sayfası eklendi (doğrula)
+- [x] `nav-config.ts`: Taste eklendi, Veri sayfası eklendi (2026-07-15 doğrulandı — `src/components/nav/nav-config.ts` sırasında Taste var, `src/app/(dashboard)/data/` sayfası mevcut)
 - [ ] `/data` yeni sayfası: export + platform bağlantıları birlikte (settings'ten taşındı)
 - [ ] `settings/page.tsx`: export ve platform bağlantıları section'ları kaldırıldı
 
@@ -213,11 +213,20 @@ Reorganizasyon sonrası FAZ UI-E ile birlikte yapılacak.
 - [x] Orphan `app/.../playlists.module.css` silindi; legacy migrate CSS temizlendi
 - [x] **Faz 4 doğrulama:** build/type-check/test yeşil; lint playlist dışı önceden var; görsel QA 390px+1280px; a11y toolbar/focus/reduced-motion OK; `aria-sort` eksik (düşük öncelik)
 
-### ⏸ Görev D.6 — Taşı sayfası — MİMARİ DEĞİŞTİ
+### ⏸ Görev D.6 — Taşı sayfası — MİMARİ DEĞİŞTİ (henüz kod yok)
 *(asıl plan: UI-1.7)*
 
 Taşı sayfası artık bağımsız `/migrate` rotası değil — Playlists sayfası içine
 section olarak entegre edilecek. Bkz. `rosso-recap-module.md` FAZ-Navigation bölümü.
+
+⚠ **2026-07-15 senkron notu:** Master plandaki `FAZ UI-4` (2026-07-12,
+`rosso-production-continuous-plan.md`) bu fikri biraz farklı somutlaştırıyor —
+"Seç ve taşı" panelini üstten kaldırıp **Araçlar bölümüne kart** olarak
+taşımayı öneriyor (bu dosyanın "section" ifadesinden biraz daha spesifik).
+İki dosya aynı yönde ama farklı ayrıntı seviyesinde — çelişki değil, FAZ UI-4
+daha güncel/detaylı versiyon sayılmalı. **Kod tarafında ikisi de henüz
+uygulanmadı** — `/migrate` hâlâ bağımsız route (`src/app/(dashboard)/migrate/page.tsx`),
+redirect'e çevrilmedi (2026-07-15 doğrulandı).
 
 - [ ] `src/app/(dashboard)/playlists/page.tsx`: Taşı section'ı ekle
 - [ ] `/migrate` rotası: yönlendirme (redirect) → `/playlists#tasi`

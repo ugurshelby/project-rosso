@@ -5,6 +5,30 @@
 > **İlişkili:** FAZ 1 sert filtreler ✅ canlı (migration 0081) · FAZ 2 zıt-kutup ✅ canlı (migration 0094) · FAZ 3 sosyal çevre ✅ canlı (migration 0094)
 > **Hafıza:** `karar-7-zit-kutup-v1-hazir` (Claude memory)
 
+## Doküman-kod taraması + tamamlayıcı iş (2026-07-15, ikinci oturum)
+
+- `docs/vision/rosso-social-media.md` §1.11/§2.1/§2.3/§2.5 güncellendi — kod
+  dokümanın önündeydi (üç-kulvar, zıt-kutup+sosyal çevre, sert filtreler hiç
+  yazılmamıştı), şimdi tutarlı.
+- **Ortak sayaç eksikliği bulundu+kapatıldı:** §2.1 "X ortak sanatçı · Y ortak
+  şarkı" vaadi hiç kodlanmamıştı (`pair_match_score` yalnız ORAN döndürüyordu,
+  gerçek COUNT yoktu). Migration `0096_shared_overlap_counts.sql`:
+  `pair_match_score`/`get_match_slots`/`get_suggestions`'a `shared_artist_count`/
+  `shared_track_count` eklendi; `discover.ts` + `discover-client.tsx` + CSS
+  güncellendi.
+- **Block sonrası profil sızıntısı bulundu+kapatıldı:** §3.4 "engelleyenin
+  profilini sohbet üstünden de göremez" davranışı `messages.ts`'de hiç yoktu
+  (`getConversations`/`getConversation` block durumuna bakmıyordu). `are_blocked`
+  RPC'siyle iki yönlü kontrol eklendi, bloklu karşı tarafın adı/avatarı
+  "Rosso Kullanıcısı" ile maskeleniyor artık.
+- **Zincirleme REVOKE hatası (3. kez) bulundu+kapatıldı:** `0096`'nın
+  `pair_match_score` DROP+CREATE'i fonksiyonu yeniden `anon`'a açtı (`0095`'in
+  düzelttiği aynı "FROM public unuttu" deseni) — `0097` ile kapatıldı. Genel
+  taramada `genre_contrast_raw`'ın da (migration `0094`'ten beri) aynı hatayı
+  taşıdığı bulundu — `0098` ile kapatıldı. **Artık `anon`'a açık hiçbir
+  SECURITY DEFINER fonksiyon yok** (canlıda ölçüldü, `NULL` döndü).
+- type-check/lint (0 error)/test (345/345) temiz.
+
 ## Uygulama özeti (2026-07-15)
 
 - `migration 0094_discover_contrast_and_social_circle.sql`: `genre_contrast_raw()`

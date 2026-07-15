@@ -32,6 +32,10 @@ export interface DiscoverCandidate {
   affinityPct: number
   /** Nadir ortak sanatçılar (en fazla 3). */
   sharedRare: string[]
+  /** Toplam ortak sanatçı sayısı (§2.1 kart kırılımı — "X ortak sanatçı"). */
+  sharedArtistCount: number
+  /** Toplam ortak şarkı sayısı (§2.1 kart kırılımı — "Y ortak şarkı"). */
+  sharedTrackCount: number
   /**
    * Öneri kaynağı (Karar #7, V1=D — bkz. docs/plans/active/karar-7-zit-kutup-oneri-motoru.md).
    * 'social'   → takip grafiğinin 2. derece bağlantısı (birincil besleme).
@@ -136,6 +140,8 @@ export async function getMatchSlots(): Promise<MatchSlotsResult> {
             : r.rare_affinity_pct,
       ),
       sharedRare: parseSharedRare(r.shared_rare),
+      sharedArtistCount: r.shared_artist_count ?? 0,
+      sharedTrackCount: r.shared_track_count ?? 0,
       matchType: r.match_type === 'evergreen' || r.match_type === 'rare' ? r.match_type : 'now',
       nowAffinityPct: Math.round(r.now_affinity_pct),
       evergreenAffinityPct: Math.round(r.evergreen_affinity_pct),
@@ -177,6 +183,8 @@ export async function getSuggestions(limit = 12): Promise<SuggestionsResult> {
       avatarUrl: r.main_photo_path ? signed.get(r.main_photo_path) ?? null : null,
       affinityPct: Math.round(r.affinity_pct),
       sharedRare: parseSharedRare(r.shared_rare),
+      sharedArtistCount: r.shared_artist_count ?? 0,
+      sharedTrackCount: r.shared_track_count ?? 0,
       source: r.source === 'contrast' ? 'contrast' : 'social',
     }))
 

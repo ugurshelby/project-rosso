@@ -2276,7 +2276,9 @@ export type Database = {
           now_overlap: number
           rare_affinity_pct: number
           rare_score: number
+          shared_artist_count: number
           shared_rare: Json
+          shared_track_count: number
           state: string
           username: string
         }[]
@@ -2374,7 +2376,9 @@ export type Database = {
           candidate_id: string
           display_name: string
           main_photo_path: string
+          shared_artist_count: number
           shared_rare: Json
+          shared_track_count: number
           source: string
           username: string
         }[]
@@ -2547,7 +2551,9 @@ export type Database = {
           evergreen_overlap: number
           now_overlap: number
           raw_score: number
+          shared_artist_count: number
           shared_rare: Json
+          shared_track_count: number
         }[]
       }
       pass_candidate: { Args: { p_candidate: string }; Returns: undefined }

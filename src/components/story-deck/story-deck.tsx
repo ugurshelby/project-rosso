@@ -158,6 +158,12 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
+  // Deck açıkken sayfa scroll'u kapalı — tam ekran odak deneyimi (2026-07-15).
+  useEffect(() => {
+    document.body.classList.add('recap-deck-open')
+    return () => document.body.classList.remove('recap-deck-open')
+  }, [])
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'f' || e.key === 'F') {

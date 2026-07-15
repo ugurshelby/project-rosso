@@ -272,21 +272,39 @@ function AffinityBlock({
 }
 
 // ── Nadir ortak sanatçı chip'leri ────────────────────────────────────────────
-function SharedRare({ artists }: { artists: string[] }) {
-  if (artists.length === 0) return null
+function SharedRare({
+  artists,
+  artistCount,
+  trackCount,
+}: {
+  artists: string[]
+  artistCount?: number
+  trackCount?: number
+}) {
+  const hasCounts = (artistCount ?? 0) > 0 || (trackCount ?? 0) > 0
+  if (artists.length === 0 && !hasCounts) return null
   return (
     <div className={styles.rare}>
-      <span className={styles.rareLead}>
-        <Music2 size={12} strokeWidth={1.75} aria-hidden />
-        Ortak nadir
-      </span>
-      <ul className={styles.rareList}>
-        {artists.slice(0, 3).map((artist) => (
-          <li key={artist} className={styles.rareChip}>
-            {artist}
-          </li>
-        ))}
-      </ul>
+      {hasCounts && (
+        <p className={styles.overlapCounts}>
+          {artistCount ?? 0} ortak sanatçı · {trackCount ?? 0} ortak şarkı
+        </p>
+      )}
+      {artists.length > 0 && (
+        <>
+          <span className={styles.rareLead}>
+            <Music2 size={12} strokeWidth={1.75} aria-hidden />
+            Ortak nadir
+          </span>
+          <ul className={styles.rareList}>
+            {artists.slice(0, 3).map((artist) => (
+              <li key={artist} className={styles.rareChip}>
+                {artist}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   )
 }
@@ -376,7 +394,11 @@ function MatchCard({
         rareAffinityPct={slot.rareAffinityPct}
       />
 
-      <SharedRare artists={slot.sharedRare} />
+      <SharedRare
+        artists={slot.sharedRare}
+        artistCount={slot.sharedArtistCount}
+        trackCount={slot.sharedTrackCount}
+      />
 
       <CardActions
         candidateId={slot.candidateId}
@@ -433,7 +455,11 @@ function SuggestionCard({
 
       {candidate.bio && <p className={styles.bio}>{candidate.bio}</p>}
 
-      <SharedRare artists={candidate.sharedRare} />
+      <SharedRare
+        artists={candidate.sharedRare}
+        artistCount={candidate.sharedArtistCount}
+        trackCount={candidate.sharedTrackCount}
+      />
 
       <CardActions
         candidateId={candidate.candidateId}

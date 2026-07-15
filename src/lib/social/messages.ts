@@ -15,6 +15,9 @@ import { getCurrentUser } from '@/lib/auth'
 
 const SIGNED_URL_TTL = 60 * 60 // 1 saat
 
+/** Block sonrası maskelenen görünen ad (§3.4 — Instagram davranışı). */
+const BLOCKED_DISPLAY_NAME = 'Rosso Kullanıcısı'
+
 /** Sohbet listesindeki tek satır. */
 export interface ConversationSummary {
   id: string
@@ -126,6 +129,32 @@ async function loadProfiles(
 }
 
 /**
+ * Verilen karşı taraf id'lerinden hangileriyle `me` arasında (iki yönlü) block
+ * olduğunu döner. `blocks` tablosunun RLS'i yalnız kendi attığım block'ları
+ * gösterdiği için (bl_own: blocker_id = auth.uid()), "beni kim blokladı"
+ * bilgisi ancak SECURITY DEFINER `are_blocked` RPC'siyle görülebilir (§3.4 —
+ * block sonrası karşı taraf profilinin de gizlenmesi gerekiyor, tek yönlü
+ * kontrol yetersiz kalırdı).
+ */
+async function loadBlockedSet(
+  supabase: SupabaseServerClient,
+  meId: string,
+  otherIds: string[],
+): Promise<Set<string>> {
+  const unique = Array.from(new Set(otherIds)).filter(Boolean)
+  const blocked = new Set<string>()
+  if (unique.length === 0) return blocked
+
+  const results = await Promise.all(
+    unique.map((id) => supabase.rpc('are_blocked', { a: meId, b: id })),
+  )
+  results.forEach((res, i) => {
+    if (res.data === true) blocked.add(unique[i])
+  })
+  return blocked
+}
+
+/**
  * Oturumdaki kullanıcının tüm sohbetleri — son mesaj + okunmamış sayısı +
  * karşı taraf profili ile. En son etkinliğe göre sıralı (updated_at desc).
  * Hata/oturumsuz → boş dizi.
@@ -145,13 +174,16 @@ export async function getConversations(): Promise<ConversationSummary[]> {
     if (!convos || convos.length === 0) return []
 
     const otherIds = convos.map((c) => (c.user_a === me.id ? c.user_b : c.user_a))
-    const profiles = await loadProfiles(supabase, otherIds)
+    const [profiles, blockedSet] = await Promise.all([
+      loadProfiles(supabase, otherIds),
+      loadBlockedSet(supabase, me.id, otherIds),
+    ])
 
     // Her sohbet için son mesaj + okunmamış sayısını paralel çek.
     const summaries = await Promise.all(
       convos.map(async (c): Promise<ConversationSummary> => {
         const otherUserId = c.user_a === me.id ? c.user_b : c.user_a
-        const prof = profiles.get(otherUserId)
+        const prof = blockedSet.has(otherUserId) ? null : profiles.get(otherUserId)
 
         const [lastRes, unreadRes] = await Promise.all([
           supabase
@@ -176,7 +208,7 @@ export async function getConversations(): Promise<ConversationSummary[]> {
           updatedAt: c.updated_at,
           otherUserId,
           otherUsername: prof?.username ?? null,
-          otherDisplayName: prof?.displayName ?? null,
+          otherDisplayName: prof?.displayName ?? (blockedSet.has(otherUserId) ? BLOCKED_DISPLAY_NAME : null),
           otherAvatarUrl: prof?.avatarUrl ?? null,
           lastMessageBody: lastRes.data?.body ?? null,
           lastMessageAt: lastRes.data?.created_at ?? null,
@@ -213,8 +245,12 @@ export async function getConversation(
     if (!convo) return null
 
     const otherUserId = convo.user_a === me.id ? convo.user_b : convo.user_a
-    const profiles = await loadProfiles(supabase, [otherUserId])
-    const prof = profiles.get(otherUserId)
+    const [profiles, blockedSet] = await Promise.all([
+      loadProfiles(supabase, [otherUserId]),
+      loadBlockedSet(supabase, me.id, [otherUserId]),
+    ])
+    const isBlocked = blockedSet.has(otherUserId)
+    const prof = isBlocked ? null : profiles.get(otherUserId)
 
     const { data: msgs } = await supabase
       .from('messages')
@@ -237,7 +273,7 @@ export async function getConversation(
       meId: me.id,
       otherUserId,
       otherUsername: prof?.username ?? null,
-      otherDisplayName: prof?.displayName ?? null,
+      otherDisplayName: prof?.displayName ?? (isBlocked ? BLOCKED_DISPLAY_NAME : null),
       otherAvatarUrl: prof?.avatarUrl ?? null,
       messages,
     }

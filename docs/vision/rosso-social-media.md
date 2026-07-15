@@ -10,8 +10,17 @@
 > bir platform. Çekirdek üç şey: **Kimlik** (profil kartı) · **Keşif** (eşleşme +
 > öneri) · **İletişim** (mesaj + comment/intro). Feed/gönderi **yok** (v1).
 >
+> **Felsefe (2026-07-15):** Bu modül "Tinder ama müzik" değildir. Ortak müzik
+> verisi **kişilik sinyali** olarak kullanılır — müzik kimliği anlatısının sosyal
+> uzantısı. Taste'teki **Şu An / Değişmeyenler** ayrımı eşleşmede de geçerlidir
+> (iki kişilik). Kuzey yıldızı: `docs/vision/rosso-philosophy.md`.
+>
 > **Durum:** Geliştirme aşaması, canlı kullanıcı yok. Yayın öncesi mutlaka Türk
 > veri-koruma avukatına danışılacak (özellikle Modül 4 — cross-border barındırma).
+>
+> **Son güncelleme:** 2026-07-15 — felsefe köprüsü; §1.11 (üç-kulvar), §2.1 (kırılım), §2.3 (öneri
+> motoru), §2.5 (filtre sırası) canlı koda göre güncellendi. Kaynak: Karar #7
+> (`docs/plans/active/karar-7-zit-kutup-oneri-motoru.md`, migration 0079-0082, 0094).
 
 ---
 
@@ -210,6 +219,21 @@ eşleşmede birleştirilmez, **iki ayrı benzerlik** hesaplanıp ayrı gösteril
 Eşleşme kartı kırılımında ikisi ayrı satır (§2.1). Sıralama için birleşik raw
 skora nasıl katıldıkları uygulama detayı; gösterim daima ayrık.
 
+**ÜÇ KULVAR AYRI SIRALAMA (2026-07-15, canlı — migration 0079-0082):** Yukarıdaki
+iki şerit + nadir-ortak birlikte **üç bağımsız kulvar** olarak modellenir, tek
+ortalamada eritilmez:
+- **`now`** — "Şu An" örtüşmesi (`now_overlap`)
+- **`evergreen`** — "Değişmeyenler" örtüşmesi (`evergreen_overlap`)
+- **`rare`** — nadir-ortak skoru (`rare_score`, kullanıcının aday havuzunda min-max
+  normalize edilmiş `rare_overlap_raw`)
+
+`build_match_batch` her adayın üç kulvar skorunu ayrı hesaplar, **en yüksek olanı**
+(`best_s`) o adayın `match_type`'ı yapar (`now`/`evergreen`/`rare`), günlük top-5
+birleşik havuzdan seçilir (best_s DESC, ikinci-en-yüksek DESC tie-break). Okuma
+tarafında `get_match_slots`, üç kulvarın **her birini kendi percentile'ıyla ayrı
+ayrı** "uyum %"e çevirir (`now_affinity_pct`/`evergreen_affinity_pct`/`rare_affinity_pct`)
+— bir kulvarın percentile'ı diğerine sızmaz.
+
 **Profil materialization (§1.9):** Top-20/Top-5 **haftalık cron** + histerezis ~%10
 (günlük A-B-A zıplaması engellenir).
 
@@ -339,8 +363,15 @@ keskinleşir, boş kutu yok.
 - Kullanıcıya **percentile tabanlı** "uyum skoru %" gösterilir (percentile olduğu
   **söylenmez**, sadece "uyum %"). Böylece skorlar 0-100'e güzel yayılır, ham
   benzerlik bandının (0.05-0.25) dibe yapışması sorunu çözülür.
-- Eşleşme kartında **kırılım**: "X ortak sanatçı · Y ortak şarkı · ortak nadir:
-  [niş sanatçı]". IDF'li nadir ortaklıklar öne çıkarılır (güçlü konuşma başlatıcı).
+- **Üç kulvar ayrı yüzde (canlı, §1.11):** "Şu An %", "Değişmeyenler %", "Nadir
+  ortak %" — her biri kendi kulvarının percentile'ıyla ayrı hesaplanır, hangisi
+  en yüksekse (`match_type`) kart üzerinde hero olarak vurgulanır.
+- Eşleşme kartında **kırılım**: `shared_rare` (IDF'li nadir ortak sanatçı/şarkı
+  listesi, `pair_match_score` içinden) öne çıkarılır (güçlü konuşma başlatıcı).
+  **Not:** "X ortak sanatçı · Y ortak şarkı" sayaç formatı dokümanda tarif
+  edilmişti ama `DiscoverCandidate`/`MatchSlot` TS tiplerinde ayrı sayaç alanı
+  yok — UI şu an yalnız `shared_rare` chip listesini gösteriyor, sayaç eklenmedi
+  (aşağıda "Efendim kararı bekleyen" listesinde).
 
 ### 2.2 Eşleşme sayfası (matching) — günlük 5'li kova
 - Günde **5 eşleşme**, en uyumlu adaylardan (filtreler sonrası).
@@ -354,14 +385,30 @@ keskinleşir, boş kutu yok.
 - **Yenileme:** anlık değil, **günlük batch**. Sayfa her zaman 5 dolu hissettirir
   (bekleyenler + taze adaylar = 5).
 
-### 2.3 Öneri sayfası (suggestions) — v1
-- **benzerlik (M1 skoru) + çeşitlilik enjeksiyonu + tazelik/aktiflik boost.**
-- **Duygusal homojenlik limiti (2026-07):** Aynı mood signature kümesinden suggestions
-  listesinde en fazla N aday (N TBD) — co-rumination riskini azaltır. Matching sayfasında
-  uygulanmaz; orada sıralama saf uyum skoru ile kalır (bkz. Araştırma Bulguları social-çelişki-3).
-- Eşleşmede **reddedilenler** burada yaşar (ikinci şans havuzu).
-- **Anti-tekrar:** takip ettiğin / comment attığın / blokladığın çıkmaz.
-- **Collaborative / sosyal ağ sinyali → v2** (cold-start'ta zaten zayıf çalışır).
+### 2.3 Öneri sayfası (suggestions/discover) — CANLI (2026-07-15, iki katmanlı)
+
+> **Güncelleme (2026-07-15):** Aşağıdaki v1 tasarımı (benzerlik + çeşitlilik enjeksiyonu
+> + duygusal homojenlik limiti) **uygulanmadı** — Karar #7 (`karar-7-zit-kutup-oneri-motoru.md`)
+> ile yerini şu iki katmanlı beslemeye bıraktı. "Collaborative/sosyal ağ sinyali → v2"
+> öngörüsü de geçersiz: sosyal ağ sinyali **v1'de zaten birincil kaynak**, ertelenmedi.
+
+`get_suggestions` (migration 0094) iki katmanlı besleme yapar:
+1. **Sosyal çevre (birincil)** — takip grafiğinin **2. derece bağlantıları**
+   (`get_social_circle_candidates`) öne sürülür.
+2. **Zıt-kutup (fallback, sosyal aday < 3)** — genre contrast (`1 - genre_cosine`)
+   ana skor; `behavior_similarity` **çarpan değil, eşik/kapı** (`MIN_BEHAVIOR_THRESHOLD
+   = 0.85`, ölçülerek kalibre edildi — bkz. `karar-7-...md` §0). UI'da **"Keşif
+   önerisi"** etiketiyle gösterilir (`DiscoverCandidate.source: 'contrast'`).
+- **Dedup garantili:** sosyal ve zıt-kutup havuzları SQL'de kesişmez, aynı kişi
+  iki listede çıkmaz.
+- Eşleşmede **reddedilenler** burada yaşar (ikinci şans havuzu) — bu davranış korundu.
+- **Anti-tekrar:** takip ettiğin / comment attığın / blokladığın çıkmaz — korundu.
+- **Boş havuz → empty-state**, sahte öneri yok (sert filtre + sosyal + zıt-kutup
+  hepsi 0 adaysa).
+- **Uygulanmayan/ertelenen kısımlar:** çeşitlilik enjeksiyonu (MMR benzeri
+  re-ranking), tazelik/aktiflik boost, duygusal homojenlik limiti (mood signature
+  kümeleme) — hiçbiri kodlanmadı. `mainstream_ness` farkına dayalı "Yorum B" zıt-kutup
+  katmanı bilinçli olarak **V2'ye** ertelendi (metrik henüz launch'a bağlanmadı).
 
 ### 2.4 Cinsiyet filtresi — çift taraflı (hard filter, skorlamadan ÖNCE)
 ```
@@ -374,10 +421,21 @@ gör(X, Y) = (X.tercih ⊇ Y.cinsiyet)  VE  (Y.tercih ⊇ X.cinsiyet)
 ### 2.5 Filtre sırası (her iki sayfa)
 1. **Hard filter:** cinsiyet (çift taraflı) → uygunluk eşiği → block → anti-tekrar
    (kendisi, eşleşmiş, beklemede, geçilmiş).
-2. **Aday bulma:** Multi-Channel Retrieval (Kanal A ∪ Kanal B).
-3. **Ağır skorlama** (%40/30/30) yalnız adaylarda.
-4. **Matching:** skorla sırala → top-5. **Suggestions:** skor + çeşitlilik + tazelik.
-5. **Günlük batch** ile yenile.
+2. **Sert kullanıcı filtreleri (canlı, migration 0081):** `user_match_filters`
+   tablosu — yaş aralığı, aynı şehir, ilgi alanı, **ters-ilgi** (istenen partner
+   ilgisi, en fazla 5). Varsayılan **kapalı** (satır yoksa/alanlar boşsa no-op).
+   Hem `build_match_batch` hem `get_suggestions`'da aynı blok uygulanır.
+3. **Aday bulma:** Multi-Channel Retrieval (Kanal A ∪ Kanal B) — **not:** bu adım
+   plan aşamasında kaldı, canlı kod aday havuzunu doğrudan `social_profiles` +
+   yukarıdaki filtrelerle SQL'de daraltıyor; ayrı pgvector HNSW/IVFFlat retrieval
+   katmanı henüz kodlanmadı (bkz. §1.12, hâlâ araştırma/plan aşamasında).
+4. **Ağır skorlama:** Matching → üç kulvar ayrı skorlanır (§1.11: now/evergreen/rare).
+   Suggestions → sosyal çevre birincil, zıt-kutup (genre contrast + davranış eşiği)
+   fallback (§2.3).
+5. **Matching:** en yüksek kulvar skoruna göre sırala → top-5. **Suggestions:**
+   sosyal + zıt-kutup dedup'lı birleşik liste.
+6. **Günlük batch** ile yenile (matching); suggestions anlık hesaplanır (cron yok,
+   `get_suggestions` her çağrıda taze sorgular).
 
 ---
 

@@ -132,6 +132,23 @@ araması yapmaz, korumanın savunduğu risk (isim çakışması) o yolda yok.
 - [x] Katman 3: `small_artist_backfill` + migration 0101 (RPC iki reason temizler + kısmi indeks) — commit `5f3f9b3`
 - [x] Canlı doğrulama (20:17 UTC): 4 turda pending −302, %69 çözüm oranı, hit_count 510 SABİT (sıfır 429); projeksiyon ≈5 saat, ~3.800+ track
 
+### FAZ GECE-UI — Tıklanabilirlik + Loading + Blur + 4 Katman Renk/Tipografi (🌙 2026-07-16 gece, Efendim onayıyla otonom)
+
+Efendim'in gece görevi (uyumadan önce verilen tam yetki): her mikro görev sonrası
+commit+push, sonda log. Tarayıcı/canlı test YOK (gece kuralı) — build/test/lint doğrulama.
+
+- [ ] G1: Görülen HER track ve artist tıklanabilir → detay sayfası (recap+journey HARİÇ;
+      şu an yalnız playlist sayfasında çalışıyor)
+- [ ] G2: Loading states (`loading-states-process-feedback.md`) — tıklama ANINDA tepki,
+      eksik `loading.tsx`/skeleton'lar, buton pending durumları
+- [ ] G3: Progressive blur (`progressive-blur-card-design.md`) — profil kartı vb.
+      görsel+metin alanlarında estetik uygulama
+- [ ] G4: 4 UI katmanı (marketing / dashboard / recap&journey / admin) — 60:30:10 ton
+      ayarları + font eşleşmeleri (`best-font-pairings.md`, `cinematic-fonts-reference.md`);
+      komple sistem değişikliği DEĞİL, ince güçlendirme
+- [ ] G5: `rosso-design-system.md` güncelle — `design.md/` klasörü incelemesi +
+      4 katmanın ayrışma gerçeği
+
 ### FAZ SOSYAL — Arka Plan Rehberi Notlarından Çıkan Planlar (📝 PLAN — 2026-07-13, kararlar netleşti)
 
 Efendim `docs/ROSSO-ARKA-PLAN-REHBERI.md`'ye 8 not düştü (2026-07-12). Gece otonom

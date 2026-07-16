@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
@@ -268,7 +269,12 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
             <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
             <CoverArt kind="artist" id={artist} size={36} rounded alt=""
               fallback={<Music2 size={15} strokeWidth={1.5} />} />
-            <span className={styles.listName}>{artist}</span>
+            <Link
+              href={`/artist/${encodeURIComponent(artist)}`}
+              className={`${styles.listName} entity-link`}
+            >
+              {artist}
+            </Link>
             {canHide && (
               <button type="button" className={styles.hideBtn} onClick={() => onHide(artist)}
                 disabled={pending} aria-label={`${artist} sanatçısını gizle`} title="Gizle">
@@ -310,8 +316,23 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
             <CoverArt kind="track" id={track.trackId ?? track.title ?? ''} size={36} rounded alt=""
               fallback={<Music2 size={15} strokeWidth={1.5} />} />
             <span className={styles.listInfo}>
-              <span className={styles.listName}>{track.title ?? '—'}</span>
-              <span className={styles.listSub}>{track.artist ?? '—'}</span>
+              {track.trackId ? (
+                <Link href={`/track/${track.trackId}`} className={`${styles.listName} entity-link`}>
+                  {track.title ?? '—'}
+                </Link>
+              ) : (
+                <span className={styles.listName}>{track.title ?? '—'}</span>
+              )}
+              {track.artist ? (
+                <Link
+                  href={`/artist/${encodeURIComponent(track.artist)}`}
+                  className={`${styles.listSub} entity-link`}
+                >
+                  {track.artist}
+                </Link>
+              ) : (
+                <span className={styles.listSub}>—</span>
+              )}
             </span>
             {canHide && track.trackId && (
               <button type="button" className={styles.hideBtn} onClick={() => onHide(track)}

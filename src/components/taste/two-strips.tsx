@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Music2 } from 'lucide-react'
 import type { TopStrips } from '@/lib/analytics/taste-profile'
 import { CoverArt } from '@/components/media/cover-art'
@@ -61,8 +62,23 @@ function StripColumn({
                 fallback={<Music2 size={16} strokeWidth={1.5} />}
               />
               <div className={styles.info}>
-                <span className={styles.name}>{item.title ?? '—'}</span>
-                <span className={styles.artist}>{item.artist ?? '—'}</span>
+                {item.trackId ? (
+                  <Link href={`/track/${item.trackId}`} className={`${styles.name} entity-link`}>
+                    {item.title ?? '—'}
+                  </Link>
+                ) : (
+                  <span className={styles.name}>{item.title ?? '—'}</span>
+                )}
+                {item.artist ? (
+                  <Link
+                    href={`/artist/${encodeURIComponent(item.artist)}`}
+                    className={`${styles.artist} entity-link`}
+                  >
+                    {item.artist}
+                  </Link>
+                ) : (
+                  <span className={styles.artist}>—</span>
+                )}
               </div>
             </li>
           ))}

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Mic2 } from 'lucide-react'
 import type { LoyalArtist } from '@/lib/analytics/identity'
 import { CoverArt } from '@/components/media/cover-art'
@@ -66,7 +67,12 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 fallback={<Mic2 size={18} strokeWidth={1.5} />}
               />
               <div className={styles.info}>
-                <span className={styles.name}>{artist_name}</span>
+                <Link
+                  href={`/artist/${encodeURIComponent(artist_name)}`}
+                  className={`${styles.name} entity-link`}
+                >
+                  {artist_name}
+                </Link>
                 <span className={styles.years}>{year} yılının sanatçısı</span>
               </div>
               <span className={styles.playCount} aria-label={`${year} yılında ${play_count} dinleme, ${formatMs(total_ms)}`}>

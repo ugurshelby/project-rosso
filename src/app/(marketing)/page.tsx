@@ -9,7 +9,7 @@ import {
   Play,
 } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import styles from './marketing.module.css'

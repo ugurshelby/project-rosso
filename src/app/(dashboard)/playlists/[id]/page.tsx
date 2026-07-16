@@ -12,7 +12,7 @@ import {
   SyncPanelRoot,
   SyncPanelAccordion,
 } from '@/components/playlists/sync-panel-accordion'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
 export const metadata: Metadata = {

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeftRight, ChevronDown, ChevronRight, Plus, Zap } from 'lucide-react'
 import { ManualPlaylistCreator } from './manual-playlist-creator'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './playlist-tools.module.css'
 
 interface PlaylistToolsSectionProps {

@@ -7,7 +7,7 @@ import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
 import { motion, useReducedMotion } from 'motion/react'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
 /**

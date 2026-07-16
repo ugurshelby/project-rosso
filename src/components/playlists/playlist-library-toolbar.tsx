@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { LayoutGrid, List, Search } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
 export type PlaylistSortOption = 'synced_desc' | 'name_asc' | 'track_count_desc'

@@ -5,7 +5,7 @@ import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { PlaylistDetailActions } from './playlist-detail-actions'
 import { CoverArt } from '@/components/media/cover-art'
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './playlist-detail.module.css'
 
 export interface PlaylistDetailHeroProps {

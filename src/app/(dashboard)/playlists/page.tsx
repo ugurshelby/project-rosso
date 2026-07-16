@@ -5,7 +5,7 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { createClient } from '@/lib/supabase/server'
 import { PlaylistHero } from '@/components/playlists/playlist-hero'
 import { PlaylistWorkspace } from '@/components/playlists/playlist-workspace'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
 

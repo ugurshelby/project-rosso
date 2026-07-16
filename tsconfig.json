@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@rosso/shared-types": ["./packages/shared-types/src/database.ts"]
     }
   },
   "include": [
@@ -35,6 +36,8 @@
     "design-components",
     "ytmusicapi-repository",
     "docs",
-    "rosso-landing-page-redesign-spec"
+    "rosso-landing-page-redesign-spec",
+    "apps",
+    "packages"
   ]
 }

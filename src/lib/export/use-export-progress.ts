@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import type { Tables } from '@/types/database'
+import type { Tables } from '@rosso/shared-types'
 
 type ExportJob = Tables<'export_jobs'>
 

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Music } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import { cn } from '@/lib/cn'
 import styles from './playlist-cover-fallback.module.css'
 

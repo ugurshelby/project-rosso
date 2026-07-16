@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { ArrowRight, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './migrate-panel.module.css'
 
 /**

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, X, Pause, Play, Clock, Loader2 } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './migration-queue.module.css'
 
 /**

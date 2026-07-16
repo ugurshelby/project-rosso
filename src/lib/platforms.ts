@@ -1,4 +1,4 @@
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 
 /** Platform görsel konfigürasyonu — tek kaynak (design.md §5). */
 export const platformConfig: Record<Platform, { color: string; label: string }> = {

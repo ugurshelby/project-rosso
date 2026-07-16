@@ -12,7 +12,7 @@ import {
   type PlaylistSortOption,
   type PlaylistViewMode,
 } from './playlist-library-toolbar'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
 interface PlaylistLibraryProps {

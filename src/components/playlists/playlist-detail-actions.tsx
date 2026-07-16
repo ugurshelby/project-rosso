@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ArrowLeftRight } from 'lucide-react'
 import { MigratePanel, type MigratablePlaylist } from './migrate-panel'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './playlist-detail.module.css'
 
 interface PlaylistDetailActionsProps {

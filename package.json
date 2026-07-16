@@ -2,16 +2,22 @@
   "name": "project-rosso",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/admin"
+  ],
   "scripts": {
     "dev": "next dev -p 3847",
     "build": "next build",
     "start": "next start -p 3847",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
-    "db:types": "npx supabase gen types typescript --project-id jcnkhyqxvufctjzvxrcp > src/types/database.ts",
+    "db:types": "npx supabase gen types typescript --project-id jcnkhyqxvufctjzvxrcp > packages/shared-types/src/database.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "dev:admin": "npm run dev -w apps/admin",
+    "build:admin": "npm run build -w apps/admin"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

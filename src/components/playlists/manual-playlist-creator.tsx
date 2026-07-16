@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition } from 'react'
 import { ListMusic, Check, Loader2, CalendarRange, Sparkles } from 'lucide-react'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './manual-playlist-creator.module.css'
 
 /**

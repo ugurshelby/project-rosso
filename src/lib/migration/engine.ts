@@ -1,6 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import { cleanTitle, primaryArtist, searchVariants, ytSearchVariants } from './normalize'
 import { fetchWithRetry } from './fetch-retry'
 
@@ -702,8 +702,8 @@ export async function migratePlaylist(
         status,
         matched,
         total,
-        unmatched: unmatched as unknown as import('@/types/database').Json,
-        debug_log: debugEvents as unknown as import('@/types/database').Json,
+        unmatched: unmatched as unknown as import('@rosso/shared-types').Json,
+        debug_log: debugEvents as unknown as import('@rosso/shared-types').Json,
         completed_at: new Date().toISOString(),
       })
       .eq('id', jobId)
@@ -724,7 +724,7 @@ export async function migratePlaylist(
       .update({
         status: 'failed',
         error_message: message,
-        debug_log: debugEvents as unknown as import('@/types/database').Json,
+        debug_log: debugEvents as unknown as import('@rosso/shared-types').Json,
         completed_at: new Date().toISOString(),
       })
       .eq('id', jobId)

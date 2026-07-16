@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { AlertTriangle } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import type { PlaylistCardData } from './playlist-card'
 import styles from './playlists.module.css'
 

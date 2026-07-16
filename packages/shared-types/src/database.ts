@@ -1325,6 +1325,9 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          deleted_reason: string | null
           display_name: string | null
           featured_playlist_id: string | null
           gender: string
@@ -1345,6 +1348,9 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_reason?: string | null
           display_name?: string | null
           featured_playlist_id?: string | null
           gender: string
@@ -1365,6 +1371,9 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_reason?: string | null
           display_name?: string | null
           featured_playlist_id?: string | null
           gender?: string

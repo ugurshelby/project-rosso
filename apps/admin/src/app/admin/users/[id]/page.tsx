@@ -6,6 +6,10 @@ export const dynamic = 'force-dynamic'
 
 const BUCKET = 'profile-photos'
 
+/** Soft-delete → kalıcı silme bekleme süresi. API tarafıyla aynı olmalı
+ *  (`api/admin/users/[id]/purge/route.ts`). */
+const PURGE_AFTER_DAYS = 30
+
 export default async function AdminUserDetailPage({
   params,
 }: {
@@ -23,7 +27,7 @@ export default async function AdminUserDetailPage({
       client.from('platform_connections').select('platform, is_active, token_expires').eq('user_id', id),
       client.from('export_jobs').select('id, status, file_name, error_count, created_at').eq('user_id', id).order('created_at', { ascending: false }),
       client.from('play_events').select('id', { count: 'exact', head: true }).eq('user_id', id),
-      client.from('social_profiles').select('username, display_name, bio, gender, gender_pref, birth_date, is_discoverable, onboarded_at').eq('user_id', id).maybeSingle(),
+      client.from('social_profiles').select('username, display_name, bio, gender, gender_pref, birth_date, is_discoverable, onboarded_at, deleted_at, deleted_by, deleted_reason').eq('user_id', id).maybeSingle(),
       client.from('profile_photos').select('storage_path, is_main, position').eq('user_id', id).order('position', { ascending: true }),
       client.from('user_taste_profile').select('*').eq('user_id', id).maybeSingle(),
       client.from('user_genre_vectors').select('vector, dominant_genre, contributing_tracks').eq('user_id', id).maybeSingle(),
@@ -67,8 +71,25 @@ export default async function AdminUserDetailPage({
             TEST
           </span>
         )}
+        {social?.deleted_at && (
+          <span style={{ fontSize: '11px', color: 'var(--admin-err)', border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '1px 6px' }}>
+            SİLİNMİŞ
+          </span>
+        )}
       </div>
       <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '28px', fontFamily: 'monospace' }}>{user.id}</div>
+
+      {social?.deleted_at && (
+        <div style={{ border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '12px', marginBottom: '28px', fontSize: '13px' }}>
+          <div style={{ marginBottom: '4px' }}>
+            {new Date(social.deleted_at).toLocaleString('tr-TR')} tarihinde silinmiş olarak işaretlendi.
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>
+            Veri duruyor, geri alınabilir.
+            {social.deleted_reason ? ` Sebep: ${social.deleted_reason}` : ''}
+          </div>
+        </div>
+      )}
 
       {/* ── Sosyal Profil ── */}
       <Section title="Sosyal Profil">
@@ -176,6 +197,10 @@ export default async function AdminUserDetailPage({
             isDiscoverable={social.is_discoverable}
             isTest={isTest}
             label={social.username}
+            email={user.email ?? ''}
+            deletedAt={social.deleted_at}
+            purgeAfterDays={PURGE_AFTER_DAYS}
+            playEventCount={playEventCount}
           />
         </Section>
       )}

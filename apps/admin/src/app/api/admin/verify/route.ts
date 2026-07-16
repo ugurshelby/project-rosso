@@ -43,7 +43,10 @@ export async function POST(request: NextRequest) {
   response.cookies.set('admin_session', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    // 'lax' — PIN doğrulama sonrası /admin'e top-level yönlendirmede cookie taşınsın.
+    // 'strict' idi → cookie yönlendirmede gönderilmiyor, middleware göremiyor, verify'a
+    // sonsuz geri atıyordu. 'lax' auth için standart ve CSRF'e karşı yeterli.
+    sameSite: 'lax',
     maxAge: 8 * 60 * 60,
     path: '/',
   })

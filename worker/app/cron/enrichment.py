@@ -25,10 +25,26 @@ def main() -> int:
         # (ölçülen limit 50/5sn); 200 track ≈ 130-160 sn, 240 sn bütçeye sığar.
         # Bütçe dolarsa kalan track'lere dokunulmaz, sonraki tur devralır.
         result = run_one_genre_batch(client, settings, batch_limit=200, time_budget_s=240.0)
+
+        # Ana kuyruk boşsa pencerenin kalanını az-track backfill'e ver (2026-07-16):
+        # pending 'artist_too_small' track'ler sanatçı bazında güvenli yoldan
+        # (track-çapası + id_only profil) yeniden denenir. Normal kuyruk HER ZAMAN
+        # önceliklidir — yeni kullanıcı ZIP'i geldiğinde backfill kendiliğinden bekler.
+        if result["outcome"] == "empty":
+            from app.pipeline.small_artist_backfill import run_small_artist_backfill
+
+            bf = run_small_artist_backfill(
+                client, settings, artist_limit=60, time_budget_s=200.0
+            )
+            result["backfill"] = bf
+            if bf.get("updated") or bf.get("no_match"):
+                result["outcome"] = "success"
+                result["updated"] = bf.get("updated", 0)
+
         logger.info(
-            '{"run":"enrichment","status":"%s","processed":%d,"updated":%d,"skipped_deadline":%d}',
+            '{"run":"enrichment","status":"%s","processed":%d,"updated":%d,"skipped_deadline":%d,"backfill":%s}',
             result["outcome"], result.get("processed", 0), result.get("updated", 0),
-            result.get("skipped_deadline", 0),
+            result.get("skipped_deadline", 0), result.get("backfill", {}),
         )
         run_log.record_run(client, "enrichment", outcome=result["outcome"], stats=result)
         return 0

@@ -181,6 +181,7 @@ def get_db_artist_genres(artist: str, client: Any) -> list[tuple[str, int]]:
 def _build_profile(
     artist: str, client: Any, http: Any, lastfm_key: str,
     query_name: str | None = None, query_id: int | None = None,
+    id_only: bool = False,
 ) -> dict:
     """4 kaynaktan ham tür topla, isim doğrula, ağırlıklı skorla → genre_data dict.
 
@@ -190,6 +191,13 @@ def _build_profile(
     query_id (2026-07-04): track çapasının doğrulanmış Deezer artist.id'si. Verilirse
     Deezer DNA'sı isimle ARAMADAN doğrudan bu id'nin albümlerinden çözülür — Deezer
     isim araması yanlış sanatçı buluyor (Motive→Harp sanatçısı, Ceza→Brezilyalı).
+
+    id_only (2026-07-16, az-track sanatçı çözümü): yalnızca İSİMSİZ kaynaklar —
+    Deezer by-id (doğrulanmış çapa) + db_tracks. Last.fm/MB isim aramaları ATLANIR:
+    az-track'li sanatçıda Last.fm güven hakemi çalışamaz (db_tracks'te ≥5 genre'lı
+    track ister) ve tek-tag'lik yanlış profil otomatik TRUSTED sayılırdı (Mahmut
+    Tuncer/black metal senaryosu). id'li Deezer yolu isim araması yapmadığı için
+    çakışma riski taşımaz — sanatçının GERÇEK diskografisinden çoğunluk türü gelir.
     """
     q = query_name or artist
     scored_lists = []
@@ -199,25 +207,26 @@ def _build_profile(
     db_raw = get_db_artist_genres(artist, client)
     db = normalize_genres(db_raw, "db_tracks")
 
-    # 1. Last.fm artist (çapa adıyla) — GÜVEN KURALINDAN geçir (BÖLÜM 2).
-    #    Track-seviyesi Last.fm bu katalogda ölü; artist-seviyesi zengin ama
-    #    isim çakışmasına açık (Motive → ABD metalcore grubu). SUSPECT ise
-    #    merge'e hiç girmez; TRUSTED ise (gerekirse daraltılmış slot'larla) girer.
-    lastfm_scored = normalize_genres(
-        get_lastfm_artist_tags_scored(q, lastfm_key, http), "lastfm_artist"
-    )
-    lastfm_slots = [sg.canonical for sg in lastfm_scored]
-    db_ham = [name for name, _ in (db_raw or [])]
-    status, kept = resolve_lastfm_trust(lastfm_slots, db_ham)
-    if status == "TRUSTED":
-        lastfm = [sg for sg in lastfm_scored if sg.canonical in set(kept)]
-        scored_lists.append(lastfm)
-    elif status == "SUSPECT":
-        logger.info("Last.fm SUSPECT — merge'den hariç: %s (%s)", q, lastfm_slots)
+    if not id_only:
+        # 1. Last.fm artist (çapa adıyla) — GÜVEN KURALINDAN geçir (BÖLÜM 2).
+        #    Track-seviyesi Last.fm bu katalogda ölü; artist-seviyesi zengin ama
+        #    isim çakışmasına açık (Motive → ABD metalcore grubu). SUSPECT ise
+        #    merge'e hiç girmez; TRUSTED ise (gerekirse daraltılmış slot'larla) girer.
+        lastfm_scored = normalize_genres(
+            get_lastfm_artist_tags_scored(q, lastfm_key, http), "lastfm_artist"
+        )
+        lastfm_slots = [sg.canonical for sg in lastfm_scored]
+        db_ham = [name for name, _ in (db_raw or [])]
+        status, kept = resolve_lastfm_trust(lastfm_slots, db_ham)
+        if status == "TRUSTED":
+            lastfm = [sg for sg in lastfm_scored if sg.canonical in set(kept)]
+            scored_lists.append(lastfm)
+        elif status == "SUSPECT":
+            logger.info("Last.fm SUSPECT — merge'den hariç: %s (%s)", q, lastfm_slots)
 
-    # 2. MusicBrainz artist (çapa adıyla)
-    mb = normalize_genres(get_musicbrainz_artist_genres(q, http), "musicbrainz_artist")
-    scored_lists.append(mb)
+        # 2. MusicBrainz artist (çapa adıyla)
+        mb = normalize_genres(get_musicbrainz_artist_genres(q, http), "musicbrainz_artist")
+        scored_lists.append(mb)
 
     scored_lists.append(db)
 
@@ -246,6 +255,7 @@ def get_or_build_artist_profile(
     artist: str, client: Any, http: Any, lastfm_key: str,
     query_name: str | None = None, query_id: int | None = None,
     min_tracks: int = 0,
+    id_only: bool = False,
 ) -> dict:
     """Sanatçı DNA profilini cache'ten al ya da inşa et.
 
@@ -257,9 +267,17 @@ def get_or_build_artist_profile(
       (isim-çakışması koruması). 0 = kontrol yok (geriye uyum). Enrichment akışı
       _MIN_TRACKS_FOR_PROFILE (5) ile çağırır. Eşik altı → boş döner, cache'e
       yazılmaz; ileride track sayısı artınca yeniden denenir.
+    id_only: yalnızca isimsiz kaynaklar (Deezer by-id + db_tracks) — az-track'li
+      sanatçı için güvenli yol (bkz. _build_profile). query_id ZORUNLU; yoksa
+      hiçbir şey yapmadan boş döner (cache de kirlenmez).
     """
     key = normalize_artist_name(artist)
     if not key:
+        return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
+
+    # id_only yolun tek meşru girişi doğrulanmış id'dir — id yoksa sessizce boş
+    # dön; cache'e lookup_failed YAZMA (sanatçı büyüyünce tam akış denesin).
+    if id_only and not query_id:
         return {"slots": [], "weights": [], "raw_scores": {}, "sources": {}}
 
     # ── İsim-çakışması eşiği: az-track'li sanatçıda profil kurma ──────────
@@ -309,7 +327,8 @@ def get_or_build_artist_profile(
 
     # ── İnşa et (yeni veya bayat) ──────────────────────────────────────
     profile = _build_profile(
-        artist, client, http, lastfm_key, query_name=query_name, query_id=query_id
+        artist, client, http, lastfm_key,
+        query_name=query_name, query_id=query_id, id_only=id_only,
     )
     has_result = bool(profile["slots"])
 

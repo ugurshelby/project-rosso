@@ -9,6 +9,41 @@
 > **Son güncelleme:** 2026-07-15 — üst kısımdaki "TAMAMLANMIŞ FAZLAR" tablosu
 > Oturum 32'den beri elle güncellenmiyor (aşağıdaki tarihli bölümler daha güncel
 > otorite); bu tarih FAZ GÖRSEL çelişkisinin düzeltildiği son gözden geçirme.
+> Aynı gün: ürün felsefesi kuzey yıldızı eklendi (`docs/vision/rosso-philosophy.md`).
+
+---
+
+## KUZEY YILDIZI — Ürün Felsefesi (2026-07-15)
+
+> Tam metin + yakınlık takibi: [`docs/vision/rosso-philosophy.md`](../../vision/rosso-philosophy.md)
+> Uygulamalı yaratıcı vizyon: [`docs/vision/rosso-creative-vision.md`](../../vision/rosso-creative-vision.md)
+> Kaynak: Efendim, arka plan rehberi + yaratıcı vizyon notları (2026-07-15).
+
+**Teşhis:** Sorun özellik eksikliği değil — hikâyenin her yüzeye aynı güçle yansımaması.
+**Amaç:** İnsanın müzik kimliğini en iyi anlatmak · istatistik ilk katman, son durak değil.
+**Cümle:** *"Spotify sana ne dinlediğini gösterir. Rosso ise bunu dinleyen insanı anlatır."*
+**Rakip:** İnsanın kendi hafızası · *"Müziğin hafızası senden daha güçlü olabilir."*
+**İmza:** Journey · **Taste:** Bugün nasılsın? / Nasıl biri oldun?
+**Risk:** özellik çöplüğü — yeni özellik varsayılan hayır.
+**Öncelik:** UX · onboarding · motion · yazı dili · landing merakı · gerçek-analiz bekleme.
+
+### FAZ KALİTE — Kimlik Anlatısı Yüzeyi (📝 PLAN — 2026-07-15)
+
+Mevcut yol haritasındaki teknik/sosyal işler durmaz; **yeni özellik önerisi**
+gelince önce felsefe süzgecinden geçer. Asıl açık alan kalite katmanı
+(`rosso-creative-vision.md`):
+
+- [ ] **Landing:** "Ben bunu görmek istiyorum" merakı — app'ten bağımsız dil/motion;
+      feature listesi merakın *sonrasında*; taşıma-CTA hiyerarşisini yeniden düşün
+- [ ] **ZIP bekleme:** tam ekran sinematik; mesajlar gerçek analiz adımlarına bağlı
+      (sahte loading yok)
+- [ ] **Journey bekleme:** "arşiv çözümleniyor / analiz yaşanıyor" — anında rapor değil
+- [ ] **Veri→Anlam→Kimlik:** Recap/Taste/Dashboard'da istatistik sonrası anlam cümlesi
+- [ ] **Ürün dili:** jargon temizliği (identity/analysis/insight… gizle; hikâye/dönem/iz…)
+- [ ] **Anlatıcı tonu:** müzik sesi ("Seni 2019'da fark ettim…") — şablonlara yansıt
+- [ ] **Taste anlatısı:** Şu An = ruh hali · Değişmeyenler = karakter (yapı korunur)
+- [ ] Journey'nin imza olarak landing + nav/hiyerarşide görünürlüğü
+- [ ] Yakınlık tablosu güncellemesi — büyük kalite sprinti sonrası (`rosso-philosophy.md` §10)
 
 ---
 
@@ -65,6 +100,18 @@
 
 ## DEVAM EDEN & SIRADAKI FAZLAR
 
+### FAZ GENRE-HIZ — Genre zenginleştirme hızlandırma (🔧 UYGULANIYOR — 2026-07-16)
+
+Kök neden ölçüldü: cron turu ~10 sn sürüyor, 300 sn'lik pencerenin %3'ü kullanılıyor;
+8'li eşzamanlı darbe her turda Deezer 429'u tetikliyor (hit_count 505). Railway cron
+minimumu 5 dk (doküman + canlı ölçüm) — sıklık artırılamaz, tur başına iş artırılır.
+
+- [ ] Deezer canlı sınama: darbe vs ~250ms aralıklı istek — 429 eşiğini ölç
+- [ ] Deezer HTTP katmanına küresel hız sınırlayıcı (istekler arası ≥250ms, §1.6)
+- [ ] `batch_limit` 40 → ölçüme göre (~200) + süre bütçesi (Railway "önceki tur
+      bitmediyse yeni turu atlar" — pencereye sığmak şart)
+- [ ] Canlı doğrulama: hit_count artışı durmalı, saatlik updated ~300 → ~2000+
+
 ### FAZ SOSYAL — Arka Plan Rehberi Notlarından Çıkan Planlar (📝 PLAN — 2026-07-13, kararlar netleşti)
 
 Efendim `docs/ROSSO-ARKA-PLAN-REHBERI.md`'ye 8 not düştü (2026-07-12). Gece otonom
@@ -88,7 +135,8 @@ oturumda 4 teknik plan hazırlandı, 2026-07-13 sabahı Efendim'le karar turu ya
       ama "lazy" — görsel yalnızca kullanıcı tarafından görüntülendiğinde arka planda
       kaydedilir (toplu backfill değil). track/artist/playlist üçü de kapsıyor.
       ToS riski hâlâ not düşülü, storage sağlayıcı (Supabase Storage/Vercel Blob) kararı açık.
-- [ ] **Admin panel ayrı servis/deploy** — bkz. `docs/plans/active/admin-panel-ayri-servis-plani.md`
+- [ ] **Admin panel ayrı servis/deploy (Railway)** — Vercel yerine Railway'de bağımsız servis olarak
+      karar verildi (2026-07-16), plan güncellendi: `docs/plans/active/admin-panel-ayri-servis-plani.md`
       (YENİ, 2026-07-13 sabah). Efendim: "aynı DB/backend olsa da UI ile aynı yerde
       olması güvenli değil" — ayrı Vercel deploy'u öneriliyor (Yaklaşım B: tek repo,
       `apps/admin` alt-klasörü). Kapsamlı bir refactor, playlist taşıma + Apple Music

@@ -11,7 +11,9 @@
 > **Detay otoriteleri:**
 > Tasarım → `docs/design.md` · Worker → `docs/engineering/export-system.md` ·
 > Sosyal mimari → `docs/vision/rosso-social-media.md` ·
-> Platform kısıtları → `docs/platform-dev-docs/`
+> Platform kısıtları → `docs/platform-dev-docs/` ·
+> Ürün felsefesi (kuzey yıldızı) → `docs/vision/rosso-philosophy.md` ·
+> Uygulamalı yaratıcı vizyon → `docs/vision/rosso-creative-vision.md`
 
 ---
 
@@ -273,11 +275,24 @@ cache) → `genre_data`+`genres`+`genre_source` yaz. Her şey boşsa
 > eklenir. Track tamamen boşsa güvenilir kaynaklı (deezer_artist/db_tracks/
 > musicbrainz_artist) bir taban türle aile referansı kurulur (`_build_from_artist_base`).
 
-> **Rate-limit dayanıklılık (2026-07-01):** MusicBrainz process-genelinde
-> `threading.Lock` + monotonik son-istek damgasıyla seri (8 paralel thread olsa da
-> ≥1 req/sn garanti). Deezer/Last.fm 429'da `RateLimitError` yükseltir; batch bunu
-> yakalayıp `api_cooldowns`'a damgalar (track `lookup_failed` YAZILMAZ, sonraki
-> cron dener). `batch_limit=40` (cron 5dk ile MB seri kilit süresine uyumlu).
+> **Rate-limit dayanıklılık (2026-07-01, hız geçidi 2026-07-16):** MusicBrainz
+> process-genelinde `threading.Lock` + monotonik son-istek damgasıyla seri. Deezer
+> TÜM çağrıları `deezer_genre._paced_get` küresel geçidinden geçer (istekler arası
+> ≥250ms ≈ 4 istek/sn — canlı ölçülen limit 50 istek/5sn kayan pencere, ~2sn'de
+> açılır; kota HTTP 429 VEYA 200+gövde `{error.code:4}` olarak gelir, ikisi de
+> `RateLimitError`). Batch 429'u yakalayıp `api_cooldowns`'a damgalar (track
+> `lookup_failed` YAZILMAZ). `batch_limit=200` + `time_budget_s=240` (Railway cron
+> minimumu 5 dk; önceki tur bitmeden yeni tur atlanır — pencereye sığmak şart).
+
+> **Az-track sanatçı backfill'i (2026-07-16, migration 0101):** `<5` track'li
+> sanatçıda İSİM aramalı profil kurulmaz (Last.fm güven hakemi çalışamaz) — track
+> `genre_pending_reason='artist_too_small'` ile bekler. Ama track-çapasından
+> **doğrulanmış** Deezer artist.id varsa `get_or_build_artist_profile(id_only=True)`
+> güvenlidir (yalnız Deezer-by-id + db_tracks; isim araması yok → çakışma riski yok).
+> Ana kuyruk boşken `small_artist_backfill` pending'leri sanatçı-bazlı yeniden dener;
+> bulunamayanlar `small_artist_no_match` olur (kalıcı DEĞİL) — sanatçı ≥5 track'e
+> ulaşınca `reactivate_small_artist_pending` RPC'si iki işareti de temizler, ana
+> akış tam kaynaklarla dener. Canlı doğrulama: %69 çözüm, sıfır 429.
 
 > **Spotify genre terk edildi (2026-06-30):** Dev Mode 23 saatlik 429 kotası. MusicBrainz
 > ISRC yerine artık recording/artist araması (search→MBID→lookup `inc=genres+tags`) ile

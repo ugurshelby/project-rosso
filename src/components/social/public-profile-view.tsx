@@ -395,6 +395,7 @@ function Gallery({ photos, name, editable, managed }: {
 
         {count > 1 && (
           <>
+            <div className={styles.dotsScrim} aria-hidden />
             <button type="button" className={`${styles.navBtn} ${styles.navPrev}`} onClick={() => go(idx - 1)} aria-label="Önceki fotoğraf">
               <ChevronLeft size={20} />
             </button>

@@ -20,11 +20,14 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
 
   return (
     <section className={styles.card} aria-label="Vibe Kartı">
-      <div className={styles.top}>
-        <div className={styles.artWrap}>
-          <VibeCardArt id={vibeCardId} />
-        </div>
-        <div className={styles.textCol}>
+      {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
+          sanat eseri tam genişlik; alt bölgede kademeli backdrop-blur + koyu
+          gradyan — metin her görselde garantili kontrastla okunur. */}
+      <div className={styles.artStage}>
+        <VibeCardArt id={vibeCardId} />
+        <div className={styles.blurLayer} aria-hidden />
+        <div className={styles.scrim} aria-hidden />
+        <div className={styles.overlayText}>
           <p className={styles.eyebrow}>Kalıcı Kimlik</p>
           <p className={styles.name}>{vibeCard.nameTr}</p>
         </div>

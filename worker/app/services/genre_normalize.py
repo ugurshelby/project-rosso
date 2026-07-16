@@ -52,7 +52,8 @@ GENRE_HIERARCHY: dict[str, dict] = {
     "metalcore": {"parent": "metal", "aliases": {"metalcore", "nu metal"}},
     "industrial metal": {"parent": "metal", "aliases": {"industrial metal"}},
     # ── ELEKTRONİK DALI ───────────────────────────────────────────
-    "elektronik": {"parent": None, "aliases": {"electronic", "elektronik", "edm", "electronica"}},
+    "elektronik": {"parent": None, "aliases": {"electronic", "elektronik", "edm", "electronica",
+                   "electro", "elektro"}},
     "house": {"parent": "elektronik", "aliases": {"house", "deep house", "tech house"}},
     "techno": {"parent": "elektronik", "aliases": {"techno", "tekno"}},
     "dubstep": {"parent": "elektronik", "aliases": {"dubstep"}},
@@ -62,6 +63,10 @@ GENRE_HIERARCHY: dict[str, dict] = {
     "synthwave": {"parent": "elektronik", "aliases": {"synthwave", "synth wave", "retrowave",
                   "outrun"}},
     "hardstyle": {"parent": "elektronik", "aliases": {"hardstyle", "hardcore", "gabber"}},
+    # Deezer üst-tür etiketi (genre_id 113 → "Dans"; EN yüzeyde "Dance").
+    # 2026-07-16 ölçümü: bu etiket haritada yoktu → track verisi bulunup boşa
+    # düşüyordu (CURSEDEVIL örneği), sanatçı haksız yere pending kalıyordu.
+    "dance": {"parent": "elektronik", "aliases": {"dance", "dans", "dance music"}},
     # ambient bağımsız — hem elektronik hem film müziği bağlamında kullanılır
     "ambient": {"parent": None, "aliases": {"ambient", "dark ambient"}},
     # ── POP DALI ──────────────────────────────────────────────────
@@ -73,12 +78,12 @@ GENRE_HIERARCHY: dict[str, dict] = {
     "anadolu pop": {"parent": "pop", "aliases": {"anatolian pop", "anadolu pop"}},
     # ── SOUL/R&B DALI ─────────────────────────────────────────────
     "r&b": {"parent": None, "aliases": {"r&b", "rnb", "rhythm and blues", "contemporary r&b"}},
-    "soul": {"parent": "r&b", "aliases": {"soul"}},
+    "soul": {"parent": "r&b", "aliases": {"soul", "soul & funk"}},
     "neo-soul": {"parent": "r&b", "aliases": {"neo-soul", "neo soul"}},
     "alternative r&b": {"parent": "r&b", "aliases": {"alternative rnb", "alternative r&b",
                         "alt r&b"}},
     # ── JAZZ DALI ─────────────────────────────────────────────────
-    "jazz": {"parent": None, "aliases": {"jazz"}},
+    "jazz": {"parent": None, "aliases": {"jazz", "caz"}},
     "bebop": {"parent": "jazz", "aliases": {"bebop"}},
     "fusion": {"parent": "jazz", "aliases": {"fusion", "jazz fusion"}},
     "cool jazz": {"parent": "jazz", "aliases": {"cool jazz", "modal jazz"}},
@@ -91,8 +96,8 @@ GENRE_HIERARCHY: dict[str, dict] = {
     "punk": {"parent": None, "aliases": {"punk", "punk rock"}},
     "pop punk": {"parent": "punk", "aliases": {"pop punk"}},
     # ── FİLM MÜZİĞİ DALI ──────────────────────────────────────────
-    "film müzikleri": {"parent": None, "aliases": {"film müzikleri", "film/oyun", "soundtrack",
-                       "score", "ost", "film score", "game soundtrack"}},
+    "film müzikleri": {"parent": None, "aliases": {"film müzikleri", "film/oyun", "films/games",
+                       "soundtrack", "score", "ost", "film score", "game soundtrack"}},
     "instrumental": {"parent": None, "aliases": {"instrumental", "composer"}},
     # ── KLASİK ────────────────────────────────────────────────────
     "klasik": {"parent": None, "aliases": {"classical", "classical music", "orchestral", "klasik"}},
@@ -102,12 +107,20 @@ GENRE_HIERARCHY: dict[str, dict] = {
                           "turkish classical music", "sanat müziği", "türk sanat musikisi"}},
     # ── DİĞER ─────────────────────────────────────────────────────
     "reggae": {"parent": None, "aliases": {"reggae", "ska", "dancehall"}},
-    "latin": {"parent": None, "aliases": {"latin", "reggaeton", "salsa", "bossa nova"}},
+    "latin": {"parent": None, "aliases": {"latin", "reggaeton", "salsa", "bossa nova",
+              "latin müzik", "latin music", "brezilya müziği", "brazilian music", "mpb"}},
     "country": {"parent": None, "aliases": {"country", "americana"}},
     "blues": {"parent": None, "aliases": {"blues"}},
     "funk": {"parent": None, "aliases": {"funk"}},
     "alternatif": {"parent": None, "aliases": {"alternatif", "alternative", "indie"}},
     "experimental": {"parent": None, "aliases": {"experimental"}},
+    # Deezer bölgesel üst-türleri (2026-07-16 ölçümü: 8 etiket haritasızdı).
+    # Ayrı kanonikler açmak yerine tek "dünya müziği" çatısı — ürün sözlüğünü
+    # şişirmeden gerçeği söylüyor. (Kids/Christian/Chanson bilinçli DIŞARIDA:
+    # gürültü, tür kimliği taşımıyor.)
+    "dünya müziği": {"parent": None, "aliases": {"dünya müziği", "world music", "world",
+                     "afrika müziği", "african music", "arap müziği", "arabic music",
+                     "asya müziği", "asian music", "hint müziği", "indian music"}},
 }
 
 # Alias → kanonik ters harita (hızlı arama).

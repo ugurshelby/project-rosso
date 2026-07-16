@@ -106,11 +106,32 @@ Kök neden ölçüldü: cron turu ~10 sn sürüyor, 300 sn'lik pencerenin %3'ü 
 8'li eşzamanlı darbe her turda Deezer 429'u tetikliyor (hit_count 505). Railway cron
 minimumu 5 dk (doküman + canlı ölçüm) — sıklık artırılamaz, tur başına iş artırılır.
 
-- [ ] Deezer canlı sınama: darbe vs ~250ms aralıklı istek — 429 eşiğini ölç
-- [ ] Deezer HTTP katmanına küresel hız sınırlayıcı (istekler arası ≥250ms, §1.6)
-- [ ] `batch_limit` 40 → ölçüme göre (~200) + süre bütçesi (Railway "önceki tur
-      bitmediyse yeni turu atlar" — pencereye sığmak şart)
-- [ ] Canlı doğrulama: hit_count artışı durmalı, saatlik updated ~300 → ~2000+
+- [x] Deezer canlı sınama (170 istek): **limit 50 istek/5 sn KAYAN pencere** —
+      51. istek 429, ~2 sn'de açılıyor. Koddaki "50 req/sn, 429 nadir" notu yanlıştı.
+      Yan bulgu: kota HTTP 200 + gövde `{error.code:4}` olarak DA dönüyor;
+      `_deezer_search` bunu yakalamıyordu → kota fırtınasında haksız KALICI
+      lookup_failed. Düzeltildi (`_raise_if_quota`).
+- [x] `_paced_get`: TÜM Deezer çağrıları tek geçitten, küresel ≥250ms
+      (doğrulandı: 8 thread altında 4,2 istek/sn, min aralık 250ms)
+- [x] `batch_limit` 40 → 200 + `time_budget_s` 240 sn (bütçe dolunca kalana
+      dokunulmaz — lookup_failed YAZILMAZ, sonraki tur devralır)
+- [x] Canlı doğrulama: hit_count 510'da dondu (5+ saat sıfır 429), kuyruk 16:21
+      UTC'de boşaldı (~3 saat), katalog %53,87 → %77,36 ✅
+
+### FAZ GENRE-KALAN — Az-track sanatçı + normalize boşluğu (🔧 UYGULANIYOR — 2026-07-16)
+
+Kuyruk boşaldıktan sonra kalan: 6.502 track (%22,64) genresız — 5.763'ü
+`artist_too_small` beklemesi (3.627 sanatçı), 739 kalıcı başarısız. Ölçülen iki
+kök neden: (1) `normalize_genres` Deezer'ın kendi Türkçe etiketlerini ("Dans")
+tanımıyor → track verisi bulunup boşa düşüyor; (2) az-track koruması, track-çapasından
+DOĞRULANMIŞ artist.id gelse bile profili engelliyor — hâlbuki id'li yol isim
+araması yapmaz, korumanın savunduğu risk (isim çakışması) o yolda yok.
+
+- [ ] Katman 1: normalize haritasına eksik Deezer etiketleri (test + canlı ölçüm)
+- [ ] Katman 2: doğrulanmış anchor_id varsa `_MIN_TRACKS_FOR_PROFILE` bypass
+- [ ] Katman 3: small-artist backfill (sanatçı-bazlı, ana kuyruk boşken çalışır,
+      sonsuz-retry korumalı yeni pending_reason + RPC güncellemesi)
+- [ ] Canlı doğrulama: pending 5.763 → anlamlı düşüş, 429 sıfır kalmalı
 
 ### FAZ SOSYAL — Arka Plan Rehberi Notlarından Çıkan Planlar (📝 PLAN — 2026-07-13, kararlar netleşti)
 

@@ -262,18 +262,37 @@ def run_one_genre_batch(
             artist: str, query_name: str | None, query_id: int | None
         ) -> dict:
             if artist not in artist_profiles:
-                # İsim-çakışması eşiği: <5 track'li sanatçıda profil KURMA (Mahmut
-                # Tuncer/Yıldız Tilbe koruması). Bu sanatçının boş track'i 'pending'
-                # kalır (lookup_failed değil) — track sayısı 5'i geçince yeniden denenir.
-                if get_db_artist_track_count(artist, client) < _MIN_TRACKS_FOR_PROFILE:
-                    small_artists.add(artist)
-                    artist_profiles[artist] = {"slots": [], "weights": []}
-                    return artist_profiles[artist]
                 # Sanatçı-seviyesi en iyi çapa varsa, track'in kendi (belki boş)
                 # çapasının yerine onu kullan.
                 best = best_anchor.get(artist)
                 if best:
                     query_name, query_id = best
+                # İsim-çakışması eşiği: <5 track'li sanatçıda İSİM aramalı profil
+                # KURMA (Mahmut Tuncer/Yıldız Tilbe koruması). AMA doğrulanmış
+                # Deezer artist.id varsa (track çapası: sanatçı+şarkı birlikte
+                # eşleşti) id_only profil GÜVENLİ — isim araması hiç yapılmaz,
+                # korumanın savunduğu risk o yolda yok (2026-07-16, az-track çözümü).
+                if get_db_artist_track_count(artist, client) < _MIN_TRACKS_FOR_PROFILE:
+                    if query_id:
+                        try:
+                            profile = get_or_build_artist_profile(
+                                artist, client, http, lastfm_key,
+                                query_name=query_name, query_id=query_id,
+                                id_only=True,
+                            )
+                        except RateLimitError:
+                            raise
+                        except Exception:  # noqa: BLE001
+                            logger.warning("Artist id_only profil hatası: %s", artist)
+                            profile = {"slots": [], "weights": []}
+                        if not profile.get("slots"):
+                            # id'li yol da boş → pending kalsın (lookup_failed DEĞİL)
+                            small_artists.add(artist)
+                        artist_profiles[artist] = profile
+                        return artist_profiles[artist]
+                    small_artists.add(artist)
+                    artist_profiles[artist] = {"slots": [], "weights": []}
+                    return artist_profiles[artist]
                 try:
                     artist_profiles[artist] = get_or_build_artist_profile(
                         artist, client, http, lastfm_key,

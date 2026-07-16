@@ -218,8 +218,23 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   <div className={styles.recentCoverPlaceholder} aria-hidden="true" />
                 )}
                 <div className={styles.recentInfo}>
-                  <span className={styles.recentTrack}>{play.raw_track_name ?? '—'}</span>
-                  <span className={styles.recentArtist}>{play.raw_artist_name ?? '—'}</span>
+                  {play.track_id ? (
+                    <Link href={`/track/${play.track_id}`} className={`${styles.recentTrack} entity-link`}>
+                      {play.raw_track_name ?? '—'}
+                    </Link>
+                  ) : (
+                    <span className={styles.recentTrack}>{play.raw_track_name ?? '—'}</span>
+                  )}
+                  {play.raw_artist_name ? (
+                    <Link
+                      href={`/artist/${encodeURIComponent(play.raw_artist_name)}`}
+                      className={`${styles.recentArtist} entity-link`}
+                    >
+                      {play.raw_artist_name}
+                    </Link>
+                  ) : (
+                    <span className={styles.recentArtist}>—</span>
+                  )}
                 </div>
                 <span className={styles.recentTime}>
                   {formatRelativeTime(play.played_at)}

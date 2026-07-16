@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import type { EraShift } from '@/lib/analytics/identity'
 import styles from './era-timeline.module.css'
 
@@ -54,7 +55,11 @@ function ArtistTimeline({ years }: { years: EraShift['years'] }) {
               <div className={styles.artistCardGlow} aria-hidden />
               <div className={styles.artistCardInner}>
                 <span className={styles.artistYear}>{year}</span>
-                <p className={styles.artistName}>{top_artist}</p>
+                <p className={styles.artistName}>
+                  <Link href={`/artist/${encodeURIComponent(top_artist)}`} className="entity-link">
+                    {top_artist}
+                  </Link>
+                </p>
                 {top_genre && (
                   <span className={styles.artistGenre}>{top_genre}</span>
                 )}

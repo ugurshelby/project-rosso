@@ -50,6 +50,8 @@ export interface HourlyBucket {
 export interface Favorite {
   label: string
   sublabel: string | null
+  /** Şarkı favorisiyse detay linki için (2026-07-16: her track tıklanabilir). */
+  trackId?: string | null
 }
 
 export interface ProfileFavorites {
@@ -281,7 +283,11 @@ export async function getTopFavorites(userId: string): Promise<ProfileFavorites>
 
   return {
     topSong: tracks[0]
-      ? { label: tracks[0].raw_track_name ?? 'Bilinmeyen', sublabel: tracks[0].raw_artist_name }
+      ? {
+          label: tracks[0].raw_track_name ?? 'Bilinmeyen',
+          sublabel: tracks[0].raw_artist_name,
+          trackId: tracks[0].track_id,
+        }
       : null,
     topArtist: artists[0]
       ? { label: artists[0].artist_name, sublabel: `${artists[0].play_count} çalma` }

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Favorite } from '@/lib/profile/queries'
 import styles from './TopArtistCard.module.css'
 
@@ -21,7 +22,11 @@ export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
             <span className={styles.avatarGlow} aria-hidden />
           </div>
           <div className={styles.artistMeta}>
-            <p className={styles.artistName}>{topArtist.label}</p>
+            <p className={styles.artistName}>
+              <Link href={`/artist/${encodeURIComponent(topArtist.label)}`} className="entity-link">
+                {topArtist.label}
+              </Link>
+            </p>
             <p className={styles.artistSub}>{topArtist.sublabel ?? 'Sanatçı'}</p>
           </div>
         </div>
@@ -33,8 +38,25 @@ export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
         <div className={styles.songRow}>
           <span className={styles.songIcon} aria-hidden>♪</span>
           <div className={styles.songMeta}>
-            <p className={styles.songName}>{topSong.label}</p>
-            {topSong.sublabel && <p className={styles.songSub}>{topSong.sublabel}</p>}
+            <p className={styles.songName}>
+              {topSong.trackId ? (
+                <Link href={`/track/${topSong.trackId}`} className="entity-link">
+                  {topSong.label}
+                </Link>
+              ) : (
+                topSong.label
+              )}
+            </p>
+            {topSong.sublabel && (
+              <p className={styles.songSub}>
+                <Link
+                  href={`/artist/${encodeURIComponent(topSong.sublabel)}`}
+                  className="entity-link"
+                >
+                  {topSong.sublabel}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       )}

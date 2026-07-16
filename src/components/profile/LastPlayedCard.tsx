@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Music } from 'lucide-react'
 import type { LastPlayedTrack } from '@/lib/profile/queries'
 import { CoverArt } from '@/components/media/cover-art'
@@ -46,8 +47,27 @@ export function LastPlayedCard({ track }: LastPlayedCardProps) {
             </div>
           )}
           <div className={styles.trackInfo}>
-            <p className={styles.trackName}>{track.trackName}</p>
-            <p className={styles.artistName}>{track.artistName ?? 'Bilinmeyen Sanatçı'}</p>
+            <p className={styles.trackName}>
+              {track.trackId ? (
+                <Link href={`/track/${track.trackId}`} className="entity-link">
+                  {track.trackName}
+                </Link>
+              ) : (
+                track.trackName
+              )}
+            </p>
+            <p className={styles.artistName}>
+              {track.artistName ? (
+                <Link
+                  href={`/artist/${encodeURIComponent(track.artistName)}`}
+                  className="entity-link"
+                >
+                  {track.artistName}
+                </Link>
+              ) : (
+                'Bilinmeyen Sanatçı'
+              )}
+            </p>
             <p className={styles.playedAt}>{formatRelativeTime(track.playedAt)}</p>
           </div>
         </div>

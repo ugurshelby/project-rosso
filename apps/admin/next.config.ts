@@ -9,7 +9,10 @@ const isProd = process.env.NODE_ENV === "production";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self'${isProd ? "" : " 'unsafe-eval' 'unsafe-inline'"}`,
+  // Next.js 16 hydration inline-script'leri için 'unsafe-inline' zorunlu (ana app ile tutarlı;
+  // nonce 2026-07-08'de denendi, Next 16 hydration'a uygulanamadı). Yoksa sayfa hydrate olmaz,
+  // form ölü kalır → "Giriş yap" hiçbir şey yapmaz.
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",

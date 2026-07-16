@@ -127,11 +127,10 @@ tanımıyor → track verisi bulunup boşa düşüyor; (2) az-track koruması, t
 DOĞRULANMIŞ artist.id gelse bile profili engelliyor — hâlbuki id'li yol isim
 araması yapmaz, korumanın savunduğu risk (isim çakışması) o yolda yok.
 
-- [ ] Katman 1: normalize haritasına eksik Deezer etiketleri (test + canlı ölçüm)
-- [ ] Katman 2: doğrulanmış anchor_id varsa `_MIN_TRACKS_FOR_PROFILE` bypass
-- [ ] Katman 3: small-artist backfill (sanatçı-bazlı, ana kuyruk boşken çalışır,
-      sonsuz-retry korumalı yeni pending_reason + RPC güncellemesi)
-- [ ] Canlı doğrulama: pending 5.763 → anlamlı düşüş, 429 sıfır kalmalı
+- [x] Katman 1: 17 eksik etiket eklendi (`dance` kanoniği, `dünya müziği` çatısı) + sözleşme testi
+- [x] Katman 2: `id_only` profil — doğrulanmış id'de bypass, Last.fm/MB isim aramaları küçük sanatçıda kapalı kalır
+- [x] Katman 3: `small_artist_backfill` + migration 0101 (RPC iki reason temizler + kısmi indeks) — commit `5f3f9b3`
+- [x] Canlı doğrulama (20:17 UTC): 4 turda pending −302, %69 çözüm oranı, hit_count 510 SABİT (sıfır 429); projeksiyon ≈5 saat, ~3.800+ track
 
 ### FAZ SOSYAL — Arka Plan Rehberi Notlarından Çıkan Planlar (📝 PLAN — 2026-07-13, kararlar netleşti)
 

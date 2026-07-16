@@ -5,9 +5,14 @@
 > Kaynak karar: `admin-panel-ayri-servis-plani.md` §9 "Aşama D".
 > Yazıldığı tarih: 2026-07-16.
 >
-> **Durum (2026-07-16 güncellemesi):** **D1 ✅ · D2 ✅** kodda tamam, doğrulandı,
-> migration canlıda — **Railway'e deploy edilmedi (push bekliyor).**
-> Kalan: **D3 · D4 · D5 · D6**. Sıradaki oturum buradan devam eder.
+> **Durum (2026-07-16):** **D1 ✅ · D2 ✅ · D3 ✅ · D4 ✅** — hepsi canlıda
+> (commit `bc9e64a` + `2931240`, Railway deploy SUCCESS).
+> **Kalan: D5 (eşik/alarm durum ışıkları) · D6 (Railway canlı veri entegrasyonu).**
+>
+> **D3/D4'ün ortak dersi:** ikisi de panelin **yanlış beyanı**ydı — biri olmayan bir
+> 403'ü uyduruyordu, diğeri biten cezayı aktif gösteriyordu. İkisi de gerçek yanlış
+> teşhise yol açtı. D5'e başlarken bunu hatırla: **panelin söylediği ≠ gerçek.**
+> Eşik tasarlarken her sayının kaynağını canlı sorguyla doğrula.
 
 ---
 
@@ -81,21 +86,51 @@ hesabının 30'unda işaretli, tutarsızlık sıfır. Veri tarafı sağlamdı; s
 "TEST VERİSİ (30)" başlığı altında ayrı ve soluk. Başlıkta "2 gerçek · 30 test"
 sayacı. Silinmiş kullanıcılar üstü çizili + SİLİNMİŞ rozetli.
 
-### D3 — "Spotify e-postası: öğrenilemedi (403)"
-Gösterge'deki Spotify Erişimi tablosunda her iki hesap da `öğrenilemedi (403)`
-gösteriyor (2026-07-16 canlı gözlem). Muhtemelen Spotify Dev Mode kısıtı
-(bkz. CLAUDE.md §1.6) — ama **ölçülmeden varsayılmayacak**.
+### D3 — ✅ TAMAMLANDI (2026-07-16) — "öğrenilemedi (403)" bir YALANMIŞ
 
-### D4 — Süresi geçmiş kotalar ayrışmıyor ⬆️ ÖNCELİK ARTTI
+**Hipotez yanlış çıktı.** Belge "muhtemelen Dev Mode kısıtı" diyordu — **403 diye
+bir şey yok.** Ölçmeseydik Spotify tarafında var olmayan bir sorunu kovalayacaktık.
 
-"Aktif Kotalar" tablosunda süresi dolmuş cooldown'lar hâlâ aktifmiş gibi listeleniyor.
+**Üç kanıt:**
+1. Her iki kaydın `status`'ü **`active`** — 403 alınsaydı `recordSpotifyAccess`
+   `pending` yazardı (`src/lib/spotify/allowlist.ts:99-103`).
+2. `system_logs`'ta **tek bir `spotify_identity` kaydı yok** → `/v1/me` hiç çağrılmamış.
+3. İki satır da saniyesi saniyesine aynı (`06:20:42.787193`) → toplu dolgu.
 
-**Bu yanılgı 2026-07-16'da gerçekten yaşandı:** panele bakıp "deezer cezalı, genre
-işi durdu" denildi — **yanlıştı**. `blocked_until` çoktan geçmişti, iş kesintisiz
-çalışıyordu. Panel yanlış teşhise sebep oldu.
+**Gerçek sebep:** Bağlantılar 2 ve 10 Temmuz'da kuruldu; o sırada `user-read-email`
+izni istenmiyordu, e-posta hiç alınmadı. Tablo 11 Temmuz'da açıldı,
+`0063_spotify_allowlist.sql:93-105` kayıtları geriye dönük doldurdu ve NULL'u kopyaladı.
+**Migration'ın 92. satırı bunu zaten yazmış:** *"spotify_email null kalır;
+user-read-email izni o bağlantılarda yoktu."* Panel okumadan 403 varsaymış.
 
-**Gereken:** `blocked_until > now()` ayrımı — "Aktif" vs "Geçmiş". Ayrıca `hit_count`
-gösterilmeli (deezer'da **495** — sürekli 429 yiyoruz, bkz. genre hız notu).
+**Düzeltme:** `email_missing_reason` alanı — `status=pending` → "erişim reddedildi (403)",
+aksi halde → "izin istenmemişti" (+ açıklayıcı `title`).
+
+**Açık kalan:** E-postalar hâlâ boş. Dolması için kullanıcıların `user-read-email`
+izniyle **yeniden bağlanması** gerekir. Şu an kritik değil (admin Rosso e-postasından
+ulaşabiliyor) — Efendim'in kararına bırakıldı.
+
+### D4 — ✅ TAMAMLANDI (2026-07-16) — Kota tablosu aktifliği söylemiyordu
+
+**Kök neden:** `stats.ts` tüm `api_cooldowns` satırlarını çekiyordu, `blocked_until`
+filtresi **yoktu**; başlık ise "Aktif Kotalar" diyordu. Süresi dolmuş cezalar aktif
+gibi görünüyordu.
+
+**Bu yanılgı 2026-07-16'da gerçekten yaşandı:** panele bakıp "deezer cezalı, genre işi
+durdu" denildi — **yanlıştı**, iş kesintisiz çalışıyordu.
+
+**Düzeltme:** Başlık "API Kotaları" + özet satırı ("Şu an bloklu sağlayıcı yok" /
+"N sağlayıcı şu an bloklu") + **Durum** sütunu (Bloklu/Geçmiş, geçmişler soluk) +
+**429 sayısı** sütunu (`hit_count`, 100 üstü turuncu — istek hızımız toleransın üstünde).
+
+**Canlı doğrulama (kodun mantığıyla birebir sorgu):** deezer **Bloklu** (15:41'e kadar,
+`hit_count` **504**) · spotify **Geçmiş** (12.07). Yeni panel ikisini ayırt ediyor.
+
+**Yan bulgu:** `hit_count` 3 saatte 495 → 504. Genre hız incelemesi için canlı kanıt
+(bkz. `genre-hiz-optimizasyonu-incelenecek` hafıza notu).
+
+**Not:** Genre sayımı `.not('genres','is',null)` — boş dizi `[]` de sayardı ama canlıda
+boş dizi **0** tane; sayım doğru, dokunulmadı.
 
 ### D5 — Eşik/alarm mantığı (durum ışıkları)
 Sayılar var ama "iyi mi kötü mü" belli değil. Eşik + renk/durum ışığı gerekiyor.

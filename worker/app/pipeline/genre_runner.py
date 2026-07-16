@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from typing import Any
 
 from app.services import cooldown
@@ -154,9 +155,24 @@ def _build_from_artist_base(artist_profile: dict) -> dict:
     return fill_empty_slots(seed, artist_profile)
 
 
-def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) -> dict[str, Any]:
-    """Tek genre batch'i işle: çok kaynak → genre_data + genres yaz. {outcome, processed, updated}."""
+def run_one_genre_batch(
+    client: Any,
+    settings: Any,
+    *,
+    batch_limit: int = 50,
+    time_budget_s: float = 240.0,
+) -> dict[str, Any]:
+    """Tek genre batch'i işle: çok kaynak → genre_data + genres yaz.
+
+    time_budget_s: Railway cron penceresi 300 sn ve "önceki tur bitmediyse yeni
+    tur ATLANIR" (doküman, 2026-07-16). Bütçe dolunca kalan track'lere HİÇBİR ŞEY
+    yazılmaz (lookup_failed dahil) — sonraki tur kaldığı yerden alır. Deezer
+    çağrıları _paced_get ile ~4 istek/sn'ye sabitlendiği için büyük batch'in
+    süresi öngörülebilir. Döner: {outcome, processed, updated, skipped_deadline}.
+    """
     import httpx
+
+    deadline = time.monotonic() + time_budget_s
 
     # ── 0. Az-track'li sanatçı pending'lerini yeniden aktive et (olay-tabanlı) ───
     # Track sayısı 5'e ulaşmış sanatçıların 'pending' track'lerini işlenebilir yap.
@@ -196,22 +212,26 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         limits=httpx.Limits(max_connections=_ASYNC_CONCURRENCY * 2),
         timeout=httpx.Timeout(20.0),
     ) as http:
-        async def _run_batch() -> list[tuple[dict, dict, str | None, tuple | None]]:
+        async def _run_batch() -> list[tuple[dict, dict | None, str | None, int | None, tuple | None, bool]]:
             sem = asyncio.Semaphore(_ASYNC_CONCURRENCY)
             loop = asyncio.get_event_loop()
 
-            async def _enrich(t: dict) -> tuple[dict, dict, str | None, int | None, tuple | None]:
+            async def _enrich(t: dict) -> tuple[dict, dict | None, str | None, int | None, tuple | None, bool]:
                 artists = t.get("artists") or []
                 artist = artists[0] if artists else ""
                 title = t.get("title") or ""
                 async with sem:
+                    # Süre bütçesi doldu → track'e DOKUNMA (skipped=True):
+                    # lookup_failed yazılmaz, sonraki tur kaldığı yerden alır.
+                    if time.monotonic() > deadline:
+                        return t, None, None, None, None, True
                     data, anchor, anchor_id, rl = await loop.run_in_executor(
                         None,
                         lambda: build_track_genre_data(
                             artist, title, lastfm_key=lastfm_key, http=http
                         ),
                     )
-                return t, data, anchor, anchor_id, rl
+                return t, data, anchor, anchor_id, rl, False
 
             return list(await asyncio.gather(*[_enrich(t) for t in tracks]))
 
@@ -224,7 +244,7 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
         # None'ıyla kurulup elektronik alıyordu). Aynı sanatçının bulunan bir
         # track'i profili doğru id'den kurtarır.
         best_anchor: dict[str, tuple[str, int | None]] = {}  # artist → (name, id)
-        for t, _td, anchor, anchor_id, _rl in enriched:
+        for t, _td, anchor, anchor_id, _rl, _skipped in enriched:
             artists = t.get("artists") or []
             artist = artists[0] if artists else ""
             if not artist or artist in best_anchor:
@@ -271,7 +291,11 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
         final: list[tuple[str, dict, str]] = []  # (track_id, genre_data, source)
         rate_limited: dict[str, float | None] = {}  # provider → retry_after
-        for t, track_data, anchor, anchor_id, rl in enriched:
+        skipped_deadline = 0
+        for t, track_data, anchor, anchor_id, rl, skipped in enriched:
+            if skipped or track_data is None:
+                skipped_deadline += 1
+                continue  # bütçe doldu → hiçbir şey yazma, sonraki tur alır
             if rl is not None:
                 provider, retry_after = rl
                 rate_limited[provider] = retry_after
@@ -281,6 +305,16 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
             artists = t.get("artists") or []
             artist = artists[0] if artists else ""
             track_had_data = bool(track_data["slots"])
+
+            # Bütçe profil aşamasında dolarsa: track'in KENDİ verisi varsa onu yaz
+            # (gerçek Deezer verisi; slot doldurma iyileştirmedir, şart değil).
+            # Verisi yoksa dokunma — lookup_failed YANLIŞ olur, sonraki tur dener.
+            if time.monotonic() > deadline:
+                if track_had_data:
+                    final.append((track_id, track_data, "multi_source"))
+                else:
+                    skipped_deadline += 1
+                continue
 
             # Çapa doğrulaması: found_name DB adıyla eşleşiyorsa güvenilir sorgu adı.
             # anchor_id (Deezer artist.id) yalnız isim de doğrulandığında taşınır —
@@ -360,7 +394,14 @@ def run_one_genre_batch(client: Any, settings: Any, *, batch_limit: int = 50) ->
 
     _clear_genre_pending_if_done(client)
 
-    return {"outcome": "success", "processed": len(tracks), "updated": updated}
+    if skipped_deadline:
+        logger.info("Süre bütçesi doldu: %s track sonraki tura bırakıldı", skipped_deadline)
+    return {
+        "outcome": "success",
+        "processed": len(tracks),
+        "updated": updated,
+        "skipped_deadline": skipped_deadline,
+    }
 
 
 def _reactivate_small_artist_pending(client: Any) -> int:

@@ -6,11 +6,21 @@ Akış (canlı test 2026-06-30 ile doğrulandı):
 
 Deezer genre album-level ve kaba ('Pop', 'Rap/Hip Hop'); normalize_genres ile
 kanonik türe çevrilir. TR albümlerde sık boş döner → Last.fm fallback (genre_runner).
-Rate-limit ~50 req/sn; 429 nadir. Tek track hatası batch'i durdurmaz.
+
+Rate-limit (CANLI ÖLÇÜM 2026-07-16, 100 istekli sınama): **50 istek / 5 saniye,
+kayan pencere** — 51. istek 429, ~2 sn sonra pencere açılıyor. Eski "50 req/sn,
+429 nadir" notu YANLIŞTI (canlıda hit_count 505'e çıktı). Bu yüzden tüm Deezer
+HTTP çağrıları _paced_get'ten geçer: istekler arası küresel ≥250ms (~4 istek/sn,
+limitin yarısının altı — CLAUDE.md §1.6). Tek track hatası batch'i durdurmaz.
+
+Deezer kota aşımını İKİ biçimde döndürür (canlı sınamada ikisi de görüldü):
+HTTP 429 VE HTTP 200 + gövdede {"error": {"code": 4}}. İkisi de RateLimitError.
 """
 from __future__ import annotations
 
 import logging
+import threading
+import time
 import unicodedata
 import urllib.parse
 from difflib import SequenceMatcher
@@ -24,6 +34,42 @@ logger = logging.getLogger("rosso.worker.deezer_genre")
 
 _SEARCH_URL = "https://api.deezer.com/search"
 _ALBUM_URL = "https://api.deezer.com/album/{id}"
+
+# ── Küresel hız sınırlayıcı: iki Deezer isteği arası en az bu kadar geçer. ──
+# 8 eşzamanlı worker thread'i de buradan geçer; kilit içindeki sleep kasıtlı —
+# bekleyenler sıraya girer, süreç geneli ~4 istek/sn'yi aşamaz (limit 10/sn).
+_PACE_GAP_S = 0.25
+_pace_lock = threading.Lock()
+_last_request_at = 0.0
+
+
+def _paced_get(http_client: Any, url: str, timeout: float = 10) -> Any:
+    """Tüm Deezer HTTP çağrılarının tek geçidi — küresel 250ms aralık."""
+    global _last_request_at
+    with _pace_lock:
+        wait = _last_request_at + _PACE_GAP_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_request_at = time.monotonic()
+    return http_client.get(url, timeout=timeout)
+
+
+# Deezer hata kodları: 4=Quota, 700=ServiceBusy → geçici, RateLimitError.
+# 800=DataException (veri yok) → kalıcı, sessizce boş sonuç doğru davranış.
+_TRANSIENT_ERROR_CODES = {4, 700}
+
+
+def _raise_if_quota(payload: Any) -> None:
+    """HTTP 200 + gövde-hatası biçimindeki kota aşımını RateLimitError'a çevir.
+
+    Bu kontrol yoksa kota fırtınasında arama sessizce [] döner ve track haksız
+    yere kalıcı lookup_failed damgası yer (canlı sınama bulgusu, 2026-07-16).
+    """
+    if not isinstance(payload, dict):
+        return
+    err = payload.get("error")
+    if isinstance(err, dict) and err.get("code") in _TRANSIENT_ERROR_CODES:
+        raise RateLimitError("deezer", None)
 
 # Aşama B (düz arama) doğrulama eşikleri — fold'lu difflib (Fable 5, 2026-07-03).
 _ARTIST_MATCH_MIN = 0.85
@@ -60,7 +106,7 @@ def get_deezer_genres(artist: str, title: str, http_client: Any) -> list[str]:
 
     q = urllib.parse.quote(f'artist:"{artist}" track:"{title}"')
     try:
-        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp = _paced_get(http_client, f"{_SEARCH_URL}?q={q}&limit=1")
         resp.raise_for_status()
         data = resp.json().get("data", [])
     except Exception:  # noqa: BLE001
@@ -76,7 +122,7 @@ def get_deezer_genres(artist: str, title: str, http_client: Any) -> list[str]:
         return []
 
     try:
-        resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
+        resp = _paced_get(http_client, _ALBUM_URL.format(id=album_id))
         resp.raise_for_status()
         genres_data = resp.json().get("genres", {}).get("data", [])
     except Exception:  # noqa: BLE001
@@ -97,12 +143,12 @@ def get_deezer_track_scored(
 
 
 def _deezer_search(query: str, http_client: Any) -> list[dict]:
-    """Ham Deezer /search çağrısı → data listesi. 429 → RateLimitError."""
+    """Ham Deezer /search çağrısı → data listesi. 429 / 200+kota → RateLimitError."""
     q = urllib.parse.quote(query)
     try:
-        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp = _paced_get(http_client, f"{_SEARCH_URL}?q={q}&limit=1")
         resp.raise_for_status()
-        return resp.json().get("data", [])
+        payload = resp.json()
     except httpx.HTTPStatusError as exc:
         if exc.response is not None and exc.response.status_code == 429:
             ra = exc.response.headers.get("Retry-After")
@@ -112,17 +158,27 @@ def _deezer_search(query: str, http_client: Any) -> list[dict]:
     except Exception:  # noqa: BLE001
         logger.warning("Deezer search başarısız: %s", query)
         return []
+    _raise_if_quota(payload)
+    return payload.get("data", []) if isinstance(payload, dict) else []
 
 
 def _album_genres_scored(album_id: Any, http_client: Any) -> list[tuple[str, int]]:
-    """album_id → [(genre_name, 0), ...]. Hata/boş → []."""
+    """album_id → [(genre_name, 0), ...]. Hata/boş → []. Kota → RateLimitError."""
     try:
-        resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
+        resp = _paced_get(http_client, _ALBUM_URL.format(id=album_id))
         resp.raise_for_status()
-        genres_data = resp.json().get("genres", {}).get("data", [])
+        payload = resp.json()
+    except httpx.HTTPStatusError as exc:
+        if exc.response is not None and exc.response.status_code == 429:
+            ra = exc.response.headers.get("Retry-After")
+            raise RateLimitError("deezer", float(ra) if ra else None) from exc
+        logger.warning("Deezer album başarısız: album=%s", album_id)
+        return []
     except Exception:  # noqa: BLE001
         logger.warning("Deezer album başarısız: album=%s", album_id)
         return []
+    _raise_if_quota(payload)
+    genres_data = payload.get("genres", {}).get("data", []) if isinstance(payload, dict) else []
     return [(g["name"], 0) for g in genres_data if g.get("name")]
 
 
@@ -233,7 +289,7 @@ def get_deezer_artist_genres(artist: str, http_client: Any) -> list[str]:
 
     q = urllib.parse.quote(f'artist:"{artist}"')
     try:
-        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp = _paced_get(http_client, f"{_SEARCH_URL}?q={q}&limit=1")
         resp.raise_for_status()
         data = resp.json().get("data", [])
     except Exception:  # noqa: BLE001
@@ -248,7 +304,7 @@ def get_deezer_artist_genres(artist: str, http_client: Any) -> list[str]:
         return []
 
     try:
-        resp = http_client.get(_ARTIST_TOP_URL.format(id=artist_id), timeout=10)
+        resp = _paced_get(http_client, _ARTIST_TOP_URL.format(id=artist_id))
         resp.raise_for_status()
         top_data = resp.json().get("data", [])
     except Exception:  # noqa: BLE001
@@ -263,7 +319,7 @@ def get_deezer_artist_genres(artist: str, http_client: Any) -> list[str]:
         return []
 
     try:
-        resp = http_client.get(_ALBUM_URL.format(id=album_id), timeout=10)
+        resp = _paced_get(http_client, _ALBUM_URL.format(id=album_id))
         resp.raise_for_status()
         genres_data = resp.json().get("genres", {}).get("data", [])
     except Exception:  # noqa: BLE001
@@ -293,12 +349,17 @@ def get_deezer_artist_genres_scored(
 
     q = urllib.parse.quote(f'artist:"{artist}"')
     try:
-        resp = http_client.get(f"{_SEARCH_URL}?q={q}&limit=1", timeout=10)
+        resp = _paced_get(http_client, f"{_SEARCH_URL}?q={q}&limit=1")
         resp.raise_for_status()
-        data = resp.json().get("data", [])
+        payload = resp.json()
     except Exception:  # noqa: BLE001
         logger.warning("Deezer artist search (scored) başarısız: %s", artist)
         return [], None
+
+    # Kota fırtınasında sessiz [] → profil Deezer'sız (zayıf) kurulup KALICI
+    # yazılırdı; RateLimitError yukarı taşınır, sonraki tur doğru kurar.
+    _raise_if_quota(payload)
+    data = payload.get("data", []) if isinstance(payload, dict) else []
 
     if not data:
         return [], None
@@ -325,7 +386,7 @@ def get_deezer_artist_genres_by_id(
         return []
 
     try:
-        resp = http_client.get(_ARTIST_ALBUMS_URL.format(id=artist_id), timeout=10)
+        resp = _paced_get(http_client, _ARTIST_ALBUMS_URL.format(id=artist_id))
         resp.raise_for_status()
         payload = resp.json()
     except httpx.HTTPStatusError as exc:
@@ -339,9 +400,8 @@ def get_deezer_artist_genres_by_id(
         logger.warning("Deezer artist/albums başarısız: artist_id=%s", artist_id)
         return []
 
-    # Deezer kota aşımını HTTP 200 + JSON {"error": {"code": 4}} olarak da döndürür.
-    if isinstance(payload, dict) and payload.get("error"):
-        raise RateLimitError("deezer", None)
+    # Kota (code 4/700) → RateLimitError; "veri yok" (800) → [] doğru davranış.
+    _raise_if_quota(payload)
 
     albums = payload.get("data", []) if isinstance(payload, dict) else []
 

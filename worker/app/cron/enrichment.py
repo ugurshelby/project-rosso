@@ -20,10 +20,15 @@ def main() -> int:
     client = get_client()
     settings = get_settings()
     try:
-        result = run_one_genre_batch(client, settings, batch_limit=40)
+        # batch 40→200 (2026-07-16): Railway cron minimumu 5 dk, tur 10 sn sürüyordu
+        # — pencerenin %3'ü. Deezer artık _paced_get ile ~4 istek/sn'ye sabit
+        # (ölçülen limit 50/5sn); 200 track ≈ 130-160 sn, 240 sn bütçeye sığar.
+        # Bütçe dolarsa kalan track'lere dokunulmaz, sonraki tur devralır.
+        result = run_one_genre_batch(client, settings, batch_limit=200, time_budget_s=240.0)
         logger.info(
-            '{"run":"enrichment","status":"%s","processed":%d,"updated":%d}',
+            '{"run":"enrichment","status":"%s","processed":%d,"updated":%d,"skipped_deadline":%d}',
             result["outcome"], result.get("processed", 0), result.get("updated", 0),
+            result.get("skipped_deadline", 0),
         )
         run_log.record_run(client, "enrichment", outcome=result["outcome"], stats=result)
         return 0

@@ -41,6 +41,8 @@ export default async function AdminDashboardPage() {
     ? Math.round((stats.tracks.withGenres / stats.tracks.total) * 100)
     : 0
 
+  const activeCooldowns = stats.cooldowns.filter((c) => c.active).length
+
   return (
     <div style={{ maxWidth: '900px' }}>
       <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>Sistem Göstergesi</h1>
@@ -122,22 +124,55 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
+      {/* Aktif/geçmiş ayrımı şart: bu tablo bir kez "deezer cezalı, iş durdu"
+          yanlış teşhisine yol açtı — ceza bitmişti (Aşama D / D4). */}
       {stats.cooldowns.length > 0 && (
         <section style={{ marginBottom: '32px' }}>
-          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Aktif Kotalar</h2>
+          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>
+            API Kotaları
+          </h2>
+          <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
+            {activeCooldowns === 0
+              ? 'Şu an bloklu sağlayıcı yok.'
+              : `${activeCooldowns} sağlayıcı şu an bloklu.`}
+          </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
                 <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Sağlayıcı</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Durum</th>
                 <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Açılma</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>429 sayısı</th>
                 <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Neden</th>
               </tr>
             </thead>
             <tbody>
               {stats.cooldowns.map((c) => (
-                <tr key={c.provider} style={{ borderBottom: '1px solid var(--admin-border)' }}>
+                <tr
+                  key={c.provider}
+                  style={{ borderBottom: '1px solid var(--admin-border)', opacity: c.active ? 1 : 0.5 }}
+                >
                   <td style={{ padding: '8px', fontFamily: 'monospace' }}>{c.provider}</td>
-                  <td style={{ padding: '8px' }}>{new Date(c.blocked_until).toLocaleString('tr-TR')}</td>
+                  <td style={{ padding: '8px', color: c.active ? '#ef4444' : 'var(--admin-text-dim)' }}>
+                    {c.active ? 'Bloklu' : 'Geçmiş'}
+                  </td>
+                  <td style={{ padding: '8px', color: c.active ? 'var(--admin-text)' : 'var(--admin-text-dim)' }}>
+                    {new Date(c.blocked_until).toLocaleString('tr-TR')}
+                  </td>
+                  <td
+                    style={{
+                      padding: '8px',
+                      fontVariantNumeric: 'tabular-nums',
+                      color: c.hit_count > 100 ? '#f59e0b' : 'var(--admin-text-dim)',
+                    }}
+                    title={
+                      c.hit_count > 100
+                        ? 'Yüksek: istek hızımız sağlayıcının toleransının üstünde olabilir.'
+                        : undefined
+                    }
+                  >
+                    {c.hit_count.toLocaleString('tr-TR')}
+                  </td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>{c.reason}</td>
                 </tr>
               ))}

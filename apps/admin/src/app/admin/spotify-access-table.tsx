@@ -107,15 +107,25 @@ export function SpotifyAccessTable({
         </thead>
         <tbody>
           {rows.map((r) => {
-            // Spotify /v1/me'nin kendisi 403 verdiyse e-postayı öğrenemedik.
-            // Bunu boş bırakmak yerine söylüyoruz — admin Rosso e-postasından ulaşır.
+            // E-posta boşsa sebebini söylüyoruz. Eskiden hepsine "öğrenilemedi (403)"
+            // deniyordu — yanlıştı: canlıdaki iki kayıtta 403 yok, /v1/me hiç
+            // çağrılmamıştı (Aşama D / D3).
             const spotifyEmail = r.spotify_email
             return (
               <tr key={r.id} style={{ borderBottom: '1px solid var(--admin-border)' }}>
                 <td style={{ padding: '8px', fontFamily: 'monospace' }}>
                   {spotifyEmail ?? (
-                    <span style={{ color: 'var(--admin-text-dim)', fontFamily: 'inherit' }}>
-                      öğrenilemedi (403)
+                    <span
+                      style={{ color: 'var(--admin-text-dim)', fontFamily: 'inherit' }}
+                      title={
+                        r.email_missing_reason === 'erisim_reddedildi'
+                          ? 'Spotify /v1/me 403 verdi — kullanıcı allowlist’te değil.'
+                          : 'Bağlantı kurulurken user-read-email izni istenmemişti; e-posta hiç alınmadı. Yeniden bağlanınca gelir.'
+                      }
+                    >
+                      {r.email_missing_reason === 'erisim_reddedildi'
+                        ? 'erişim reddedildi (403)'
+                        : 'izin istenmemişti'}
                     </span>
                   )}
                 </td>

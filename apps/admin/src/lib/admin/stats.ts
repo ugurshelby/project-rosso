@@ -13,7 +13,19 @@ export interface AdminStats {
   playEvents: { total: number }
   lastExportRun: PipelineRun | null
   lastEnrichmentRun: PipelineRun | null
-  cooldowns: Array<{ provider: string; blocked_until: string; reason: string }>
+  /**
+   * API cooldown'ları. `active` = şu an bloklu (`blocked_until > now`).
+   * Ayrım şart: panel eskiden hepsini "Aktif Kotalar" diye gösteriyordu ve
+   * 2026-07-16'da yanlış teşhise yol açtı ("deezer cezalı" — ceza bitmişti,
+   * iş çalışıyordu). `hit_count` = kaç kez 429 yendiği (Aşama D / D4).
+   */
+  cooldowns: Array<{
+    provider: string
+    blocked_until: string
+    reason: string
+    hit_count: number
+    active: boolean
+  }>
   /** Platform senkron cron'larının en son çalışma durumu (2026-07-03 — Faz 2-7). */
   platformSyncRuns: {
     spotifyRecentlyPlayed: PipelineRun | null
@@ -87,9 +99,27 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     ytmusicHistory: findRun('ytmusic_history'),
   }
 
-  // Cooldowns
-  const cooldownResult = await client.from('api_cooldowns').select('provider, blocked_until, reason')
-  const cooldowns = (cooldownResult.data ?? []) as Array<{ provider: string; blocked_until: string; reason: string }>
+  // Cooldowns — aktif olanlar önce, sonra geçmişler (en yenisi üstte).
+  const cooldownResult = await client
+    .from('api_cooldowns')
+    .select('provider, blocked_until, reason, hit_count')
+    .order('blocked_until', { ascending: false })
+  const cooldownRows = (cooldownResult.data ?? []) as Array<{
+    provider: string
+    blocked_until: string
+    reason: string
+    hit_count: number | null
+  }>
+  const now = Date.now()
+  const cooldowns = cooldownRows
+    .map((c) => ({
+      provider: c.provider,
+      blocked_until: c.blocked_until,
+      reason: c.reason,
+      hit_count: c.hit_count ?? 0,
+      active: new Date(c.blocked_until).getTime() > now,
+    }))
+    .sort((a, b) => Number(b.active) - Number(a.active))
 
   // sync_rules (playlist otomatik senkron kuralları)
   const syncRulesResult = await client.from('sync_rules').select('enabled')

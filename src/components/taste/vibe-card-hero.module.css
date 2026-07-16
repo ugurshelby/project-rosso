@@ -10,24 +10,49 @@
   max-width: 480px;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.artWrap {
+/* ── Progressive blur sahnesi (2026-07-16 gece, G3) ──
+   Teknik: docs/design/design-techniques/progressive-blur-card-design.md
+   Alt bölgede backdrop-blur, mask ile kademeli açılır (Start 0 → yoğun);
+   koyu gradyan aynı hizada güçlenir — sert geçiş çizgisi yok. */
+.artStage {
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
-  flex-shrink: 0;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-.textCol {
-  min-width: 0;
+.blurLayer {
+  position: absolute;
+  inset: 45% 0 0 0;
+  backdrop-filter: blur(18px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 65%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 65%);
+  pointer-events: none;
+}
+
+.scrim {
+  position: absolute;
+  inset: 35% 0 0 0;
+  /* Dark tema dolgusu #000 (doc §5); stop hizası blur'la aynı bölgede */
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.55) 70%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+  pointer-events: none;
+}
+
+.overlayText {
+  position: absolute;
+  inset: auto 0 0 0;
+  /* Alt padding sıkı (doc §3): metin en yoğun kontrast bölgesinde kalır */
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .eyebrow {
@@ -35,7 +60,8 @@
   font-size: var(--text-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-text-tertiary);
+  /* Görsel üstü: token yerine sabit off-white — kontrast her sanat eserinde garanti */
+  color: rgba(255, 255, 255, 0.72);
   margin: 0 0 var(--space-1);
 }
 
@@ -44,7 +70,8 @@
   font-weight: 800;
   font-size: var(--text-xl, 1.375rem);
   letter-spacing: var(--tracking-tight);
-  color: var(--color-text-primary);
+  color: #fafafa;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
   margin: 0;
 }
 

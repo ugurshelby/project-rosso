@@ -2,10 +2,9 @@ import Link from 'next/link'
 import { PageHeader } from '@/components/ui/page-header'
 import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
-import { AvatarUpload } from '@/components/settings/avatar-upload'
+import { AccountSummary } from '@/components/settings/account-summary'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
-import { SignOutButton } from '@/components/settings/sign-out-button'
 import {
   SettingsPlatformConnections,
   type SettingsPlatformStatus,
@@ -91,7 +90,28 @@ export default async function SettingsPage() {
 
       <div className={styles.bentoGrid}>
 
-        {/* ── Görünüm / Palet — büyük kart (col-span 2) ── */}
+        {/* ── Hesap özeti — sol, salt-okunur (fotoğraf/isim düzenleme profilde) ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
+          <p className={styles.bentoEyebrow}>Hesap</p>
+          <h2 className={styles.bentoTitle}>Profil</h2>
+          <div className={styles.bentoContent}>
+            <AccountSummary avatarUrl={avatarUrl} displayName={displayName} email={user.email} />
+          </div>
+        </div>
+
+        {/* ── Gizlilik — sağ ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
+          <p className={styles.bentoEyebrow}>Gizlilik</p>
+          <h2 className={styles.bentoTitle}>Tercihler</h2>
+          <div className={styles.bentoContent}>
+            <PrivacyToggles
+              includeIncognito={preferences.include_incognito}
+              collaborativeSync={preferences.collaborative_sync}
+            />
+          </div>
+        </div>
+
+        {/* ── Görünüm / Palet — tam genişlik (4 palet kartının rahat oturması için) ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardWide}>
           <p className={styles.bentoEyebrow}>Görünüm</p>
           <h2 className={styles.bentoTitle}>Renk Paleti</h2>
@@ -103,42 +123,24 @@ export default async function SettingsPage() {
           </div>
         </div>
 
-        {/* ── Profil — sağ kart (fotoğraf + kullanıcı adı) ── */}
-        <div className={styles.bentoCard}>
-          <p className={styles.bentoEyebrow}>Hesap</p>
-          <h2 className={styles.bentoTitle}>Profil</h2>
-          <div className={styles.accountContent}>
-            <AvatarUpload currentUrl={avatarUrl} displayName={displayName} />
-            <div className={styles.accountDivider} />
-            <p className={styles.accountEmail}>{user.email}</p>
-          </div>
-        </div>
-
-        {/* ── Gizlilik ── */}
-        <div className={styles.bentoCard}>
-          <p className={styles.bentoEyebrow}>Gizlilik</p>
-          <h2 className={styles.bentoTitle}>Tercihler</h2>
-          <div className={styles.bentoContent}>
-            <PrivacyToggles
-              includeIncognito={preferences.include_incognito}
-              collaborativeSync={preferences.collaborative_sync}
-            />
-          </div>
-        </div>
-
-        {/* ── Kişisel Bilgiler → link kart ── */}
-        <Link href="/settings/profile-info" className={styles.bentoCardLink}>
+        {/* ── Kişisel Bilgiler → link kart (geniş) ── */}
+        <Link href="/settings/profile-info" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
           <p className={styles.bentoEyebrow}>Profil</p>
-          <h2 className={styles.bentoTitle}>Kişisel Bilgiler →</h2>
+          <h2 className={styles.bentoTitle}>Kişisel Bilgiler</h2>
           <p className={styles.bentoDesc}>
             Konum, ilgi alanları, üniversite/meslek ve müzik soruların
           </p>
+          <div className={styles.bentoArrow} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
         </Link>
 
         {/* ── Otomasyonlar → link kart ── */}
         <Link href="/settings/automations" className={styles.bentoCardLink}>
           <p className={styles.bentoEyebrow}>Otomasyon</p>
-          <h2 className={styles.bentoTitle}>Otomasyonlar →</h2>
+          <h2 className={styles.bentoTitle}>Otomasyonlar</h2>
           <p className={styles.bentoDesc}>
             Aylık Top 50 listesi ve senkronizasyon kuralları
           </p>
@@ -152,7 +154,7 @@ export default async function SettingsPage() {
         {/* ── Veri & Bağlantılar → link kart ── */}
         <Link href="/data" className={styles.bentoCardLink}>
           <p className={styles.bentoEyebrow}>Veri</p>
-          <h2 className={styles.bentoTitle}>Veri & Bağlantılar →</h2>
+          <h2 className={styles.bentoTitle}>Veri & Bağlantılar</h2>
           <p className={styles.bentoDesc}>
             Platform bağlantıları ve Spotify geçmişi
           </p>
@@ -179,7 +181,7 @@ export default async function SettingsPage() {
 
       {/* ── Aksiyonlar bölümü ── */}
       <div className={styles.actionsSection}>
-        <p className={styles.actionsSectionLabel}>Hesap</p>
+        <p className={styles.actionsSectionLabel}>Diğer</p>
         <div className={styles.actionsList}>
 
           <Link href="/help" className={styles.actionItem}>
@@ -195,8 +197,6 @@ export default async function SettingsPage() {
             <Download size={16} className={styles.actionIcon} aria-hidden />
             <span className={styles.actionLabel}>Verilerimi talep et</span>
           </a>
-
-          <SignOutButton />
 
         </div>
       </div>

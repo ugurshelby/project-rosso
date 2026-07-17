@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { LogOut } from 'lucide-react'
+import styles from './sign-out-button.module.css'
 
 export function SignOutButton() {
   const router = useRouter()
@@ -16,24 +17,9 @@ export function SignOutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleSignOut}
-      disabled={loading}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 'var(--space-3)',
-        width: '100%',
-        background: 'none',
-        border: 'none',
-        padding: 0,
-        cursor: loading ? 'wait' : 'pointer',
-        textAlign: 'left',
-      }}
-    >
-      <LogOut size={16} aria-hidden style={{ color: 'var(--color-text-tertiary)', flexShrink: 0 }} />
-      <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', fontWeight: 'var(--font-medium)' }}>
+    <button type="button" onClick={handleSignOut} disabled={loading} className={styles.button}>
+      <LogOut size={16} aria-hidden className={styles.icon} />
+      <span className={styles.label}>
         {loading ? 'Çıkış yapılıyor…' : 'Çıkış yap'}
       </span>
     </button>

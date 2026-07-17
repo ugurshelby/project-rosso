@@ -1,11 +1,10 @@
 # Sosyal Filtreleme + Zıt-Kutup Öneri Motoru Planı
 
 > **Kaynak:** `docs/ROSSO-ARKA-PLAN-REHBERI.md` §8.5, Efendim'in 2. notu (2026-07-12).
-> **Durum:** FAZ 1 (sert filtreler) ✅ CANLI (2026-07-13 öğleden sonra, migration 0081) —
-> `user_match_filters` tablosu + `build_match_batch`/`get_suggestions` entegrasyonu, SQL
-> ile test edildi (`docs/test-users/ESLESME-TEST-SENARYOLARI.md`). FAZ 2 (zıt-kutup) ve
-> FAZ 3 (sosyal çevre) hâlâ 📝 PLAN — kapsam dışı bırakıldı, "zıt kutup" tanımı hâlâ açık.
-> FAZ 1 UI (gerçek filtre ayarları ekranı) da henüz yok — ayrı bir işe bırakıldı.
+> **Durum:** FAZ 1 (sert filtreler + UI paneli) ✅ CANLI (2026-07-13, migration 0081).
+> FAZ 2 (zıt-kutup): tanım ✅ **V1 = Yorum D** (Efendim 2026-07-14) — uygulamaya hazır;
+> bkz. `karar-7-zit-kutup-oneri-motoru.md`. FAZ 3 (sosyal çevre) hâlâ 📝 PLAN.
+> C ele · B = V2 (`mainstream_ness` olgunlaşınca).
 > **Hazırlayan:** Jarvis, 2026-07-13 (gece otonom çalışma + sabah karar turu + öğleden sonra FAZ 1 uygulama).
 > **İlişkili:** [[eslesme-motoru-uc-kulvar-plani.md]] — bu plan onun ÜZERİNE oturur
 > (önce üç-kulvar netleşmeli, filtreler her kulvara da uygulanacak).
@@ -109,23 +108,17 @@ Bu, [[eslesme-motoru-uc-kulvar-plani.md]]'deki üç kulvara **eklenmez** — o p
 günlük eşleşme slotlarını kapsıyor. Zıt-kutup, "keşfet" sayfasındaki ayrı bir öneri
 akışı için.
 
-**Zıt-kutup tanımı — hâlâ netleşmedi, teknik tasarım öncesi karar gerekiyor:**
-Efendim "zıt kutup" derken hangi ekseni kastettiğini netleştirmedi — bu, dedup/hero/
-filtre-kapsamı kararlarının aksine hâlâ açık. İki olası yorum kod tarafında çok
-farklı RPC'ye yol açar:
-- **Yorum A:** Tür zevki tamamen farklı ama davranışsal profil (shuffle, ritüel,
-  dinleme yoğunluğu) benzer — "farklı müzik ama benzer dinleyici".
-- **Yorum B:** Mainstream/niş ekseninde ters (biri mainstream, biri niş) — birbirini
-  "keşfe" çıkarır.
+**Zıt-kutup tanımı — ✅ KAPANDI (2026-07-14):** V1 = **Yorum D**.
+Genre contrast = ana skor; `behavior_similarity` = **eşik** (çarpan değil).
+C ele (rare çakışması + soğuk hissiyat). B V2'ye (`mainstream_ness` olgunlaşınca).
+Tam kurallar + ikinciller: `docs/plans/active/karar-7-zit-kutup-oneri-motoru.md`.
 
-**Bu soru olmadan RPC yazılamaz** — bir sonraki oturumda netleştirilmeli.
+### V1 yaklaşım (uygulanacak)
 
-### Taslak yaklaşım (yorum netleşince uygulanacak)
-
-Yeni bir `contrast_score` RPC'si: genre kosinüsünün **düşüklüğünü** (1 - cosine)
-bir sinyal olarak kullanıp, davranışsal benzerlikle çarpan bir "ilginç zıtlık" skoru.
-Ayrı bir öneri fonksiyonu olur (`build_discover_batch` gibi), `build_match_batch`'e
-dokunmaz.
+`build_discover_contrast_batch`: `genre_contrast := 1 - genre_cosine`, sıralama buna
+göre; davranış eşiğinin altındakiler elenir. Sosyal aday &lt; 3 → doldur; dedup;
+UI "Keşif önerisi"; swipe mevcut altyapı; boş havuzda empty-state.
+`build_match_batch`'e dokunulmaz.
 
 ## 5. FAZ 3 — Sosyal Çevre Ağırlığı (`follows` grafiği)
 
@@ -167,24 +160,17 @@ onun üzerine eklenir.
 
 ## 7. Uygulama Sırası (öneri)
 
-- [ ] **FAZ 1** — sert filtreler (yaş/şehir/ilgi + ters-ilgi): en düşük risk, en
-      net tasarım, hemen uygulanabilir
-- [ ] **FAZ 1 UI** — filtre ayarları ekranı (Cursor oturumu, `docs/design/` uyumlu)
-- [ ] Efendim'le **zıt-kutup tanımını** netleştir (§4 açık soru)
-- [ ] **FAZ 2** — zıt-kutup kulvarı, üç-kulvar planıyla birlikte
-- [ ] **FAZ 3** — sosyal çevre bonus çarpanı
-- [ ] `docs/vision/rosso-social-media.md` §1.11-1.14'ü güncelle
+- [x] **FAZ 1** — sert filtreler (yaş/şehir/ilgi + ters-ilgi) ✅ 2026-07-13
+- [x] **FAZ 1 UI** — filtre paneli ✅ 2026-07-13
+- [x] Efendim'le **zıt-kutup tanımı** ✅ 2026-07-14 → **V1 = D** (`karar-7-…`)
+- [ ] **FAZ 2** — `build_discover_contrast_batch` (D) + Discover UI
+- [ ] **FAZ 3** — sosyal çevre birincil besleme (`follows` grafiği)
+- [ ] `docs/vision/rosso-social-media.md` § öneri motoru güncelle
 
-## 8. Açık Sorular (Efendim kararı gerekiyor — güncel, 2026-07-13)
+## 8. Açık Sorular (güncel, 2026-07-14)
 
-Filtre-kapsamı (§3.3) ve zıt-kutup'un ayrı bir öneri motoru olduğu (§4) netleşti.
-Kalan açık sorular:
-
-1. **"Zıt kutup" hangi eksende tanımlanacak?** (§4 — Yorum A: tür farklı/davranış
-   benzer, Yorum B: mainstream/niş ters.) **En kritik kalan soru, kod öncesi şart.**
-2. Sert filtreler (yaş/şehir) **varsayılan açık mı** yoksa kullanıcı elle mi açar?
-   Varsayılan kapalıysa çoğu kullanıcı hiç kullanmayabilir (keşif azalır).
-3. Ters-ilgi filtresi ("karşı tarafta olsun isterim") kaç adet seçilebilir — sınırsız
-   mı, yoksa 3-5 gibi bir tavan mı (aşırı daraltmayı önlemek için)?
-4. Sosyal çevre bonusu yalnızca **karşılıklı takip mi** yoksa tek yönlü takip de
-   sayılır mı?
+1. ~~**"Zıt kutup" hangi eksende?**~~ → ✅ **D (V1)** · C ele · B = V2.
+2. Sert filtreler **varsayılan açık mı** yoksa elle mi? (şu an varsayılan kapalı — ürün kararı hâlâ yumuşak)
+3. Ters-ilgi tavanı — plan ≤5 demişti; UI'da doğrulandı mı?
+4. Sosyal çevre: yalnızca **karşılıklı takip** mi, tek yönlü de mi? (FAZ 3 öncesi)
+5. `MIN_BEHAVIOR_THRESHOLD` — canlı dağılımla kalibre (tahminle sabitlenmez)

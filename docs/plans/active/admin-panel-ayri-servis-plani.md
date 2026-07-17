@@ -3,8 +3,13 @@
 > **Kaynak:** `docs/ROSSO-ARKA-PLAN-REHBERI.md` §11, Efendim'in notu (2026-07-12) +
 > 2026-07-13 sabah kararı: "admin paneli ayrı bir deploy olmalı başka bir servis...
 > aynı DB ve backend'e bağlı olsa da UI ile aynı yerde olması çok güvenli değil."
-> **Durum:** 📝 PLAN — yön netleşti, uygulama onayı bekliyor.
-> **Hazırlayan:** Jarvis, 2026-07-13.
+> **GÜNCELLEME (2026-07-16):** Efendim, aşağıdaki §4'teki "Yaklaşım B" (Vercel'de ikinci
+> proje) yerine **Railway**'i seçti — admin panelinin Vercel'den TAMAMEN bağımsız
+> çalışması isteniyor (Vercel'de sorun olsa bile panele erişilebilsin). Detaylı,
+> uygulamaya hazır plan artık ayrı bir dosyada: uygulama sırasında bu dosya güncel
+> tutulacak, adımlar tamamlandıkça işaretlenecek.
+> **Durum:** 🚧 UYGULANIYOR — Aşama A (kod ayrıştırma) sürüyor.
+> **Hazırlayan:** Jarvis, 2026-07-13 (ilk taslak) · 2026-07-16 güncelleme (Railway kararı).
 
 ---
 
@@ -108,3 +113,38 @@ ayrı bir oturumda ele alınması daha sağlıklı olur.
 2. Bu işi ne zaman ele alalım — playlist taşıma + Apple Music bitince mi, yoksa
    daha erken bir öncelik mi? (Şimdilik plana "sonra" olarak düşüyorum, siz
    isterseniz sırayı değiştirebiliriz.)
+
+---
+
+## 9. GÜNCEL DURUM (2026-07-16) — Railway kararı + uygulama planı
+
+Efendim admin panel ekran görüntülerini inceledi, birkaç somut hata tespit edildi
+(test/organik kullanıcı ayrımı yok, Spotify e-postası "403" gösteriyor, süresi geçmiş
+kotalar ayrışmıyor, eşik/alarm mantığı yok) ve mimari karar netleşti: **Railway**,
+Vercel'de ikinci proje değil. Amaç aynı ("Rosso çökse bile admin ayakta kalmalı") ama
+platform tercihi değişti — worker zaten Railway'de (bkz. `worker/RAILWAY.md`, 8 servis),
+admin de aynı platforma katılacak.
+
+Detaylı, dosya-seviyeli uygulama planı `C:\Users\ts\.claude\plans\rustling-petting-cupcake.md`
+altında yazıldı ve Efendim tarafından onaylandı (bu dosyanın kopyası, iş ilerledikçe
+buraya da yansıtılacak). Özet:
+
+- **Aşama A (Claude yapıyor):** `apps/admin` altında bağımsız bir Next.js uygulaması,
+  npm workspaces (`packages/shared-types`, `packages/shared-admin-auth`), ana app
+  (`src/app/(admin)`, `src/lib/admin/`, `src/app/api/admin/`, middleware'deki admin
+  kapı bloğu) tamamen temizleniyor. Auth modeli değişiyor: admin app kendi bağımsız
+  Supabase email+şifre girişine sahip olacak (mevcut cookie-tabanlı model farklı
+  domain'de çalışmıyor çünkü tarayıcı cross-origin cookie göndermez).
+- **Aşama B (Efendim kuracak, Claude ayarları verecek):** Railway'de `rosso-admin`
+  adında ayrı bir proje (worker projesinden bağımsız), Root Directory `apps/admin`,
+  env değişkenleri (ADMIN_PIN, ADMIN_SESSION_SECRET, SUPABASE_SERVICE_ROLE_KEY vb.).
+- **Aşama C (Claude, MCP ile):** `mcp__railway__*` araçlarıyla deploy doğrulaması.
+- **Aşama D (ayrı iş turu, bu plan kapsamı dışı):** ops-dashboard özellikleri —
+  test/organik kullanıcı ayrımı, eşik/alarm mantığı (durum ışıkları), Railway canlı
+  veri entegrasyonu, ve en kritik olarak **güvenli/geri-alınabilir kullanıcı silme**
+  (şu an `DELETE /api/admin/users/[id]` tamamen geri dönüşsüz — soft-delete + 30 gün
+  bekleme + elle onaylı kalıcı silme akışına çevrilecek).
+
+Eski §4-7'deki "Yaklaşım B" tartışması artık **geçmiş bağlam** olarak korunuyor
+(neden Railway'e karar verildiğini anlamak için), ama uygulama artık yukarıdaki
+Railway planını izliyor.

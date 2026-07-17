@@ -1,7 +1,8 @@
-# 60:30:10 Renk Kuralı — Samurai Jack Referansı & Rosso Uygulaması
+# 60:30:10 Renk Kuralı — Samurai Jack Referansı & Çoklu Proje Uygulaması
 
-> Tarih: 2026-07-10 · Otorite: `rosso-design-system.md` §2.1 · `tokens/colour-palettes.md`
+> Tarih: 2026-07-10 (güncelleme: proje-agnostik katman eklendi) · Otorite: `rosso-design-system.md` §2.1 · `tokens/colour-palettes.md`
 > Görseller: Samurai Jack kareleri (Efendim referansı) — animasyon olsa da **kompozisyon ve renk dağılımı** için pedagojik örnek.
+> **Kapsam:** Bu döküman artık iki katmandan oluşuyor — (1) evrensel kural + genel yöntem (her projede kullanılabilir), (2) Rosso'ya özel token eşlemesi (referans uygulama olarak korunuyor). Yeni bir projeye uygularken §8-10'daki proje-agnostik bölümlerden başla, sonra kendi token setini aynı mantıkla eşle.
 
 ---
 
@@ -154,7 +155,46 @@ Squint testi + 60:30:10 birlikte uygulanır.
 
 ---
 
-## 7. İlişkili dosyalar
+## 7. Proje-Agnostik Uygulama Katmanı
+
+60:30:10, Rosso'ya özgü bir kural değil — her projede aynı üç rol geçerli, değişen sadece hangi token'ın hangi role atandığı. Aşağıdaki tablo mevcut proje portföyüne (bkz. bellek: Apex, FinPilot, Obsession, EVEREST, The Origin) genel kuralın nasıl uygulanacağını gösterir. Yeni bir proje başlarken bu satırlardan birine benzer bir satır kendi token'larınla doldur.
+
+| Proje | 60% (zemin) | 30% (yapı) | 10% (vurgu) | Not |
+|---|---|---|---|---|
+| **Apex (F1 editorial)** | Matte charcoal zemin (`--bg`) | Kart/tonal elevation katmanları, IBM Plex Mono veri blokları | Apex Red — *sadece* transient accent (aktif durum, tek CTA) | Zero shadow kuralıyla birebir uyumlu; kırmızı asla zemin veya kart rengi olamaz |
+| **FinPilot** | Navy/steel blue (light) veya charcoal/warm grey (dark) canvas | Bento grid kartları, spending/portfolio widget'ları | Gradient chat FAB, tek "cash flip" vurgusu | 10% burada **tek bir interaktif eleman** (FAB) olarak somutlaşıyor — dashboard'da ikinci bir eşit-güçte vurgu olmamalı |
+| **Obsession (10 marka editorial)** | Her markanın kendi "sessiz" zemin tonu (örn. Ferrari'de off-black, Rolls-Royce'da ivory) | Layout/tipografi katmanı — marka-özel grid | Markanın imza rengi (Ferrari kırmızısı, Bugatti mavisi vb.) — **tek noktada** | 10 marka = 10 farklı 60:30:10 seti; oran sabit kalır, paletler değişir |
+| **EVEREST** | Cryogenic zemin (koyu, soğuk nötr) | Glassmorphism kartlar, board grid'i | Glacial accent `#7EC8D8` — sadece aktif/hover durumunda | Accent'in "buz parıltısı" hissi vermesi için **çok seyrek** kullanılması şart |
+| **The Origin** | Faz-bazlı dinamik zemin rengi (13 faz × kendi tonu) | Journal entry kartları, sembol (○◐●✦✺) katmanı | Faz geçiş anındaki tek vurgu — asla kalıcı bir "buton rengi" değil | Burada 10% bile *ritüel* — sürekli/tekrarlayan bir UI vurgusu değil, ana kırılma noktası |
+| **Mercedes-Benz/Maybach/AMG portfolio** | Sinematik koyu zemin (near-black) | 3D scroll sahneleri, video katmanları | Marka kromu/metalik vurgu (tek logo ışıltısı, tek CTA) | Cinematic projelerde 10% genellikle *ışık*, renk değil — parlaklık kontrastı da "accent" sayılır |
+
+---
+
+## 8. Yeni Bir Projede 60:30:10'u Kurma Metodu (Adım Adım)
+
+Herhangi bir yeni palet/proje için:
+
+1. **Zemini belirle (60%).** Projenin "dinlenme" rengi ne? Genelde en nötr, en az doygun ton. Bu, sayfanın %60'ını (gerçek piksel değil, *algısal ağırlık*) kaplayacak zemin/canvas rengi.
+2. **Yapı katmanını seç (30%).** Kartlar, nav, ikincil metin blokları — zeminden ayrışan ama vurgu olmayan bir ton. Genelde zeminle aynı hue ailesinden, farklı tonal değerde (koyuluk/açıklık farkı) bir renk.
+3. **Vurguyu tek bir role ata (10%).** Markanın "imza" rengi burada devreye girer — ama **sadece bir eylem/durum** için: birincil CTA, aktif nav, tek kritik metrik. Vurgu rengi ikinci bir yerde tekrarlanıyorsa, o ikinci kullanım secondary'ye düşürülmeli.
+4. **Squint testini uygula.** Ekranı bulanıklaştır (gözünü kıs veya tasarım aracında blur filtresi uygula). Tek bir şey öne çıkmalı — o da 10% vurgu. Birden fazla eleman öne çıkıyorsa oran bozulmuştur.
+5. **Kapak görseli / kullanıcı içeriği istisnasını unutma.** Fotoğraf, kapak sanatı, kullanıcı avatarı gibi "içerik renkleri" 30% (yapı) katmanında yaşar ve accent bütçesinden sayılmaz — ama bir ekranda çok sayıda renkli içerik + çok sayıda accent rozeti varsa, bu yine de kural ihlalidir (bkz. §4, kapak görselleri notu).
+6. **Token'ları isimlendir.** Her projede aynı üçlü isimlendirme mantığını kullan: `--color-bg` / `--color-bg-elevated` / `--color-accent` (+ gerekiyorsa `-subtle`, `-sunken` varyantları). Bu, project rules seed/tree şablonlarına doğrudan aktarılabilir bir standart oluşturur.
+
+---
+
+## 9. Hızlı Referans Kartı (Proje Fark Etmeksizin)
+
+- **Vurgu = para birimi.** Ne kadar çok harcarsan o kadar değersizleşir.
+- **Bir ekranda bir "en önemli şey" olur.** İkinci bir "birincil" varsa, biri yanlış.
+- **Zemin sıkıcı olmalı.** 60%'ın işi dikkat çekmek değil, dinlendirmek.
+- **Yapı katmanı görünür ama sessiz olur.** Kartlar/nav fark edilir, ama göz orada durmaz.
+- **Referans ilhamdır, kopya değildir.** Samurai Jack'in çölü senin markanın rengi değil — oran disiplini alınır, palet alınmaz.
+- **Monokrom projelerde bile kural geçerli.** 10% "renk" olmak zorunda değil; en yüksek kontrast/parlaklık noktası da vurgu sayılır (bkz. §2 Örnek B, Örnek H).
+
+---
+
+## 10. İlişkili dosyalar
 
 | Dosya | Rol |
 |---|---|

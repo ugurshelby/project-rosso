@@ -68,3 +68,6 @@ docs/platform-dev-docs/spotify zip/
 # Platform ham dokumantasyon arsivi (Efendim'in NotebookLM kaynaklari, 2026-07-12).
 # YERELDE durur, repo'ya girmez: 446 dosya / ~265 bin satir -> repo'yu sisirir.
 docs/platform-dev-docs/platform-developer-docs/
+
+# Jarvis /screenshots ciktilari (repo sismesin)
+screenshots/

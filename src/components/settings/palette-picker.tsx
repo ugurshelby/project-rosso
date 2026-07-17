@@ -8,9 +8,13 @@ const PALETTE_GRADIENT: Record<Palette, { from: string; mid: string; to: string 
   'palette-v1':          { from: '#0A0A0A', mid: '#7a4f0a', to: '#F59E0B' },
   'palette-alternative': { from: '#000000', mid: '#404040', to: '#808080' },
   'palette-latin':       { from: '#D2143A', mid: '#c07030', to: '#F3E5AB' },
-  'palette-metal':       { from: '#1a2a35', mid: '#6b8fa0', to: '#FFFFFF' },
 }
 
+/**
+ * 4 eşit kart, tek satırda 4'lü simetrik grid (2026-07-17 — Donmuş Sis
+ * kaldırıldıktan sonra eski "1 büyük featured + 4 küçük" asimetrik bento
+ * artık uymuyordu; 4 palet dört eşit kart olarak gösteriliyor).
+ */
 export function PalettePicker() {
   const { palette, setPalette } = usePalette()
   const keys = Object.keys(PALETTE_META) as Palette[]
@@ -21,8 +25,7 @@ export function PalettePicker() {
         const meta = PALETTE_META[key]
         const grad = PALETTE_GRADIENT[key]
         const isActive = palette === key
-        // İlk kart (default Green Butter) mini-bento'da büyük öne çıkan slot.
-        const isFeatured = idx === 0
+        const isDefault = idx === 0
         const gradientCss = `linear-gradient(135deg, ${grad.from} 0%, ${grad.mid} 50%, ${grad.to} 100%)`
 
         return (
@@ -32,11 +35,7 @@ export function PalettePicker() {
             onClick={() => setPalette(key)}
             aria-pressed={isActive}
             title={meta.label}
-            className={[
-              styles.card,
-              isFeatured ? styles.cardFeatured : '',
-              isActive ? styles.cardActive : '',
-            ].join(' ')}
+            className={[styles.card, isActive ? styles.cardActive : ''].join(' ')}
           >
             {/* Animasyonlu gradyan swatch */}
             <span
@@ -56,7 +55,7 @@ export function PalettePicker() {
             {/* Etiket — sadece alt isim */}
             <span className={styles.label}>
               <span className={styles.labelName}>{meta.label}</span>
-              {isFeatured && (
+              {isDefault && (
                 <span className={styles.labelTag}>Varsayılan</span>
               )}
             </span>

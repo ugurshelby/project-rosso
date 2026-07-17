@@ -1,17 +1,10 @@
-/* ── Mini-bento palet grid ──
-   4 kolon: featured kart sol 2x2, diğer 4 kart sağda 2x2.
-   Default (Green Butter) büyük slot'ta öne çıkar. */
+/* ── 4'lü simetrik palet grid (2026-07-17) ──
+   4 palet, 4 eşit kart tek satırda — Donmuş Sis kaldırılınca eski
+   "1 büyük featured + 4 küçük" asimetrik bento'ya gerek kalmadı. */
 .grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: 1fr;
   gap: var(--space-3);
-}
-
-/* Featured kart: sol blok, 2 kolon × 2 satır */
-.cardFeatured {
-  grid-column: span 2;
-  grid-row: span 2;
 }
 
 /* ── Kart ── */
@@ -63,12 +56,6 @@
   animation: paletteGradientShift 4s ease infinite;
 }
 
-/* Featured kart swatch'ı daha yüksek — büyük slot'u doldurur */
-.cardFeatured .swatch {
-  flex: 1;
-  min-height: 140px;
-}
-
 .card:hover .swatch {
   animation-duration: 2s;
 }
@@ -116,10 +103,6 @@
   color: var(--color-accent);
 }
 
-.cardFeatured .labelName {
-  font-size: 13px;
-}
-
 .labelTag {
   flex-shrink: 0;
   font-family: var(--font-geist-mono, monospace);
@@ -135,17 +118,10 @@
 }
 
 /* ── Responsive ── */
-/* Tablet: featured tam genişlik üstte, kalan 4'ü 2x2 altında */
+/* Tablet: 2x2 */
 @media (max-width: 1024px) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .cardFeatured {
-    grid-column: span 2;
-    grid-row: span 1;
-  }
-  .cardFeatured .swatch {
-    min-height: 96px;
   }
 }
 
@@ -153,14 +129,6 @@
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: 1fr;
-  }
-  .cardFeatured,
-  .card {
-    grid-column: 1 / -1;
-    grid-row: auto;
-  }
-  .cardFeatured .swatch {
-    min-height: 88px;
   }
 }
 

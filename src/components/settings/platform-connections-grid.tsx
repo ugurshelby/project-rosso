@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import styles from './platform-connections-grid.module.css'
 
 type PlatformId = 'spotify' | 'apple_music' | 'yt_music'
 
@@ -87,102 +88,43 @@ function PlatformCard({
 
   return (
     <div
+      className={`${styles.card} ${connected ? styles.cardConnected : ''}`}
       style={{
-        position: 'relative',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-4)',
-        padding: 'var(--space-6)',
-        border: `1px solid ${connected ? `${meta.color}40` : 'var(--color-border)'}`,
-        borderRadius: 'var(--radius-lg)',
-        background: connected
-          ? `linear-gradient(135deg, ${meta.bgGlow} 0%, var(--color-bg-elevated) 60%)`
-          : 'var(--color-bg-elevated)',
-        transition: 'border-color 300ms ease, background 300ms ease',
-        flex: 1,
-        minWidth: 0,
-      }}
+        // Platforma özel marka rengi — veriye bağlı, statik değil; design
+        // system'in "hardcoded hex yasak" kuralı statik stiller içindir,
+        // bu değer PLATFORM_META'dan (veri) geliyor.
+        '--platform-color': meta.color,
+        '--platform-color-border': connected ? `${meta.color}40` : undefined,
+        '--platform-glow': connected ? meta.bgGlow : undefined,
+        '--platform-glow-strong': `${meta.color}30`,
+        '--platform-icon-bg': `${meta.color}18`,
+        '--platform-icon-border': `${meta.color}30`,
+      } as React.CSSProperties}
     >
       {/* Subtle corner glow when connected */}
-      {connected && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            top: -24,
-            right: -24,
-            width: 80,
-            height: 80,
-            borderRadius: '50%',
-            background: `radial-gradient(circle, ${meta.color}30, transparent 70%)`,
-            pointerEvents: 'none',
-          }}
-        />
-      )}
+      {connected && <div aria-hidden="true" className={styles.cardGlow} />}
 
       {/* Icon + status row */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
-        <div style={{
-          width: 40,
-          height: 40,
-          borderRadius: 'var(--radius-md)',
-          background: `${meta.color}18`,
-          border: `1px solid ${meta.color}30`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: 18,
-          color: meta.color,
-          flexShrink: 0,
-        }}>
-          {meta.icon}
-        </div>
-
-        {/* Connection status dot */}
+      <div className={styles.cardTop}>
+        <div className={styles.cardIcon}>{meta.icon}</div>
         <span
           aria-hidden
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            background: connected ? meta.color : 'var(--color-border-strong)',
-            boxShadow: connected ? `0 0 8px ${meta.color}80` : 'none',
-            flexShrink: 0,
-            transition: 'background 300ms ease, box-shadow 300ms ease',
-          }}
+          className={`${styles.statusDot} ${connected ? styles.statusDotConnected : ''}`}
         />
       </div>
 
       {/* Name + status */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', flex: 1 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          <span style={{
-            fontWeight: 700,
-            fontSize: 'var(--text-base)',
-            color: 'var(--color-text-primary)',
-            letterSpacing: 'var(--tracking-tight)',
-          }}>
-            {displayName}
-          </span>
+      <div className={styles.cardBody}>
+        <div className={styles.cardNameRow}>
+          <span className={styles.cardName}>{displayName}</span>
           {reAuthRequired && <Badge tone="error">Yeniden giriş</Badge>}
           {connected && platform === 'apple_music' && subscriptionActive === false && (
             <Badge tone="neutral">Abonelik yok</Badge>
           )}
         </div>
 
-        <p style={{
-          fontSize: 'var(--text-xs)',
-          color: 'var(--color-text-tertiary)',
-          fontFamily: 'var(--font-geist-mono, monospace)',
-          letterSpacing: '0.04em',
-          margin: 0,
-        }}>
-          {connected && lastSyncedAt
-            ? `Sync: ${formatLastSync(lastSyncedAt)}`
-            : connected
-              ? meta.desc
-              : meta.desc}
+        <p className={styles.cardMeta}>
+          {connected && lastSyncedAt ? `Sync: ${formatLastSync(lastSyncedAt)}` : meta.desc}
         </p>
       </div>
 
@@ -331,37 +273,18 @@ export function PlatformConnectionsGrid({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+    <div className={styles.wrap}>
       {banner && (
         <div
           role="alert"
-          style={{
-            padding: 'var(--space-3) var(--space-4)',
-            borderRadius: 'var(--radius-md)',
-            fontSize: 'var(--text-sm)',
-            background: banner.type === 'success'
-              ? 'color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent)'
-              : 'color-mix(in srgb, var(--color-error, #ef4444) 12%, transparent)',
-            color: banner.type === 'success'
-              ? 'var(--color-success, #16a34a)'
-              : 'var(--color-error, #dc2626)',
-            border: `1px solid ${banner.type === 'success'
-              ? 'color-mix(in srgb, var(--color-success, #22c55e) 30%, transparent)'
-              : 'color-mix(in srgb, var(--color-error, #ef4444) 30%, transparent)'}`,
-          }}
+          className={`${styles.banner} ${banner.type === 'success' ? styles.bannerSuccess : styles.bannerError}`}
         >
           {banner.message}
         </div>
       )}
 
       {/* 3 cards side-by-side */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gap: 'var(--space-4)',
-      }}
-        className="platform-grid"
-      >
+      <div className={styles.grid}>
         {platforms.map((p) => (
           <PlatformCard
             key={p.platform}
@@ -378,20 +301,12 @@ export function PlatformConnectionsGrid({
           role="dialog"
           aria-modal="true"
           aria-label="YouTube Music bağlantı kodu"
-          style={{
-            padding: 'var(--space-4) var(--space-5)',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--color-border)',
-            background: 'var(--color-bg-elevated)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-3)',
-          }}
+          className={styles.deviceDialog}
         >
           {deviceAuth.status === 'error' ? (
             <>
-              <p style={{ fontWeight: 600, margin: 0 }}>Bağlantı başarısız</p>
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
+              <p className={styles.deviceDialogTitle}>Bağlantı başarısız</p>
+              <p className={styles.deviceDialogBody}>
                 {deviceAuth.errorMessage ?? 'Bilinmeyen bir hata oluştu.'}
               </p>
               <div>
@@ -402,16 +317,16 @@ export function PlatformConnectionsGrid({
             </>
           ) : (
             <>
-              <p style={{ fontWeight: 600, margin: 0 }}>YouTube Music&apos;e bağlan</p>
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
+              <p className={styles.deviceDialogTitle}>YouTube Music&apos;e bağlan</p>
+              <p className={styles.deviceDialogBody}>
                 <a href={deviceAuth.verificationUrl} target="_blank" rel="noreferrer">
                   {deviceAuth.verificationUrl}
                 </a>{' '}
                 adresine gidip şu kodu gir: <strong>{deviceAuth.userCode}</strong>
               </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <div className={styles.deviceDialogWaiting}>
                 <Loader2 size={14} className="animate-spin" aria-hidden />
-                <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+                <span className={styles.deviceDialogWaitingText}>
                   Onay bekleniyor…
                 </span>
                 <Button variant="ghost" size="sm" onClick={() => setDeviceAuth(null)}>
@@ -422,19 +337,6 @@ export function PlatformConnectionsGrid({
           )}
         </div>
       )}
-
-      <style>{`
-        @media (max-width: 640px) {
-          .platform-grid {
-            grid-template-columns: 1fr !important;
-          }
-        }
-        @media (min-width: 641px) and (max-width: 900px) {
-          .platform-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
-          }
-        }
-      `}</style>
     </div>
   )
 }

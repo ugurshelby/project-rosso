@@ -134,7 +134,7 @@ export function MonthlyPlaylistRule({ initialRule }: Props) {
             })}
           </div>
           {rule.target_platforms.length === 0 && (
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)', marginTop: 'var(--space-2)' }}>
+            <p className={styles.hintText}>
               En az bir platform seç
             </p>
           )}
@@ -152,7 +152,7 @@ export function MonthlyPlaylistRule({ initialRule }: Props) {
 
         {/* Last run */}
         {rule.last_run_at && (
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-tertiary)' }}>
+          <p className={styles.hintText}>
             Son çalışma:{' '}
             {new Date(rule.last_run_at).toLocaleDateString('tr-TR', {
               day: 'numeric',

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { motion } from 'motion/react'
 import { MessageCircle, UserPlus, Check, X } from 'lucide-react'
 import type {
   ConversationSummary,
@@ -10,6 +11,8 @@ import type {
 } from '@/lib/social/messages'
 import { respondComment } from '@/lib/social/message-actions'
 import styles from './messages.module.css'
+
+const TAB_SPRING = { type: 'spring' as const, stiffness: 380, damping: 34 }
 
 interface MessagesClientProps {
   conversations: ConversationSummary[]
@@ -37,11 +40,19 @@ export function MessagesClient({ conversations, comments }: MessagesClientProps)
           id="tab-chats"
           aria-selected={tab === 'chats'}
           aria-controls="panel-chats"
-          className={`${styles.tab} ${tab === 'chats' ? styles.tabActive : ''}`}
+          className={styles.tab}
           onClick={() => setTab('chats')}
         >
-          <MessageCircle size={16} strokeWidth={1.5} />
-          Sohbetler
+          {tab === 'chats' && (
+            <motion.span
+              layoutId="messages-tab-indicator"
+              className={styles.tabIndicator}
+              transition={TAB_SPRING}
+              aria-hidden
+            />
+          )}
+          <MessageCircle size={16} strokeWidth={1.5} className={styles.tabIcon} />
+          <span className={styles.tabLabel}>Sohbetler</span>
         </button>
         <button
           type="button"
@@ -49,11 +60,19 @@ export function MessagesClient({ conversations, comments }: MessagesClientProps)
           id="tab-requests"
           aria-selected={tab === 'requests'}
           aria-controls="panel-requests"
-          className={`${styles.tab} ${tab === 'requests' ? styles.tabActive : ''}`}
+          className={styles.tab}
           onClick={() => setTab('requests')}
         >
-          <UserPlus size={16} strokeWidth={1.5} />
-          Tanışma İstekleri
+          {tab === 'requests' && (
+            <motion.span
+              layoutId="messages-tab-indicator"
+              className={styles.tabIndicator}
+              transition={TAB_SPRING}
+              aria-hidden
+            />
+          )}
+          <UserPlus size={16} strokeWidth={1.5} className={styles.tabIcon} />
+          <span className={styles.tabLabel}>Tanışma İstekleri</span>
           {comments.length > 0 && (
             <span className={styles.badge} aria-label={`${comments.length} bekleyen istek`}>
               {comments.length}

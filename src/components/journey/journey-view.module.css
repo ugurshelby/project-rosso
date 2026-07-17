@@ -67,14 +67,17 @@
 }
 
 .title {
-  /* Anlatı serifi (G4): Journey "sistem raporu" değil, hikâye anlatıcısı —
-     recap&journey katmanı dashboard'un grotesk sesinden bilinçli ayrışır. */
-  font-family: var(--font-instrument-serif), Georgia, serif;
+  /* Anlatı serifi (2026-07-17 revizyon — Efendim: eski Instrument Serif çok
+     ince/narin kaldı, "bold karakteristik sinematik" istendi). Fraunces 900
+     italic: yüksek kontrastlı editorial serif, Journey "sistem raporu" değil
+     hikâye anlatıcısı — recap&journey katmanı dashboard'un grotesk sesinden
+     bilinçli ayrışır. */
+  font-family: var(--font-fraunces), Georgia, serif;
   font-style: italic;
-  font-weight: 400;
+  font-weight: 900;
   font-size: clamp(2.6rem, 9vw, 4.75rem);
   line-height: 1.02;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   margin: var(--space-2) 0 var(--space-4);
   text-wrap: balance;
 }

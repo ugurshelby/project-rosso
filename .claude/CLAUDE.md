@@ -22,6 +22,7 @@
 - **Kalıcı entegrasyon/API/tablo** eklenince `docs/vision/rosso-technical.md` ilgili bölümünü güncellerim.
 - **Üst-düzey dosya/klasör** ekleyince veya silince kök `README.md`'deki "Proje Ağacı"nı güncellerim.
 - **Kaynağa körü körüne güvenmem — ÖLÇERİM.** (aşağı bkz.)
+- **Önce basit çalışan hâl, sonra katman katman büyüt.** (aşağı bkz. §1.7)
 
 ---
 
@@ -84,6 +85,63 @@ istek demek** → cron 50 isteği **arka arkaya** attı → ceza.
 
 ---
 
+## 1.65 Supabase REST ~1000 Satır Kırpması — Sessiz Kullanıcı Kaybı
+
+> **Canlı bedel (2026-07-17): Ferzan'ın recap'i VE taste'i hiç üretilmedi —
+> hiçbir hata, hiçbir log satırı yok.** İki ayrı cron'da aynı bug, aynı gün.
+
+**Nasıl oldu:** `recap_runner` ve `taste_runner`, kullanıcı listesini
+`play_events.select("user_id").limit(100000)` ile çekip Python tarafında
+`set()` ile tekilleştiriyordu. Supabase REST **~1000 satırda sessizce kırpıyor**
+(hata yok, `.limit(100000)` yazsan bile) — 253k satırlık `play_events`'te bu,
+yalnız **en eski** kullanıcıların göründüğü anlamına geliyordu. Ferzan
+(2. organik kullanıcı, tabloda geç satırlarda) iki cron'dan da düşüyordu.
+
+**Neden yakalanması zor:** Cron `{"outcome":"success","errors":0}` diyordu —
+işlediği kullanıcılar için gerçekten başarılıydı. Eksik olan, hiç görülmeyen
+kullanıcıydı. "success" logu görüp "çalışıyor" sanmak buradaki tuzak.
+
+**Kural — satır sayısı bilinmeyen/büyüyen bir tabloda `DISTINCT user_id` (veya
+benzeri tekilleştirme) gerektiğinde, ASLA `.select(col).limit(N)` + Python
+`set()` yapma:**
+
+| Doğru | Yanlış |
+|---|---|
+| DB tarafında `DISTINCT` yapan bir RPC yaz (bkz. `recap_user_ids()`, migration 0102) | `.select("user_id").limit(100000)` + `set()` |
+| Ya da: tablo **kullanıcı başına sabit ≤1 satır** ise (`social_profiles` gibi) `.limit()` güvenli — ama tablo büyüyüp kullanıcı sayısı ~1000'i geçerse yine kırpılır, o zaman aynı RPC'ye geç | "limit'i büyütürsem sorun çözülür" varsayımı — çözülmez, REST kendi tavanını uyguluyor |
+
+**Yeni bir cron/batch yazarken kendime sorarım: _"Bu sorgu satır sayısı
+öngörülemeyen bir tablodan mı okuyor, ve tekil liste mi çıkarıyorum?"_**
+Cevap evetse RPC şart — `.limit()` cana yakın görünür ama yalan söyler.
+
+---
+
+## 1.7 Önce Basit Çalışan Hâl, Sonra Katman Katman Büyüt
+
+> **Efendim'in ana prensibi (2026-07-16):** "Önce çalışan en basit hâlini yap,
+> sonra istediğimiz kompleksiteye getirene kadar çalışan katmanın üstüne sağlam
+> adımlarla kat kat çık."
+
+**Kural:** Yeni bir özellik/sistem/pipeline yazarken hedef mimariyi tek seferde
+kurmam. Önce **en küçük uçtan uca çalışan hâli** teslim ederim — eksik ama canlı,
+gerçek veriyle doğrulanabilir. Sonra her katmanı, bir öncekini **bozmadan**,
+üstüne eklerim.
+
+**Neden:** Kompleks hedefi tek adımda kurmak iki riski birleştirir — hem "ölçmeden
+varsayma" (§1.5) hem "tahminle kod yazma" riskini büyütür. Basit hâl çalışırken
+her yeni katman **kendi başına** doğrulanabilir; hata nerede olduğu bellidir.
+Tek dev adımda kompleks sistem kurulursa hata hangi parçadan geldiği belirsizleşir.
+
+**Nasıl uygulanır:**
+- Önce "bu iş uçtan uca ne yapar, en yalın hâliyle?" sorusunu cevapla, onu yap.
+- Sonraki katman **her zaman** bir öncekinin üstüne, onu kırmadan eklenir —
+  yeniden yazım değil, üstüne inşa.
+- Her katman kendi doğrulamasını geçmeden bir sonrakine geçmem.
+- Bu, `docs/plans/`'a madde eklerken de geçerli: büyük hedefi tek madde yazmam,
+  aşamalara (v1 basit → v2 → v3) bölerim.
+
+---
+
 ## 2. Efendim'le Konuşma Biçimim (Jarvis Protokolü)
 
 - **Dil:** Tamamen Türkçe, jargonsuz. Mecbur kalırsam terimi parantezle sade açıklarım.
@@ -96,7 +154,7 @@ istek demek** → cron 50 isteği **arka arkaya** attı → ceza.
 
 ## 3. Proje: Rosso
 
-**Ne:** Müzik dinleme analitiği — Spotify / YT Music / Apple Music → taste, recap, playlist taşıma.
+**Ne:** Müzik kimliği anlatısı — Spotify / YT Music / Apple Music → taste, recap, journey, playlist taşıma, sosyal keşif. Amaç: `docs/vision/rosso-philosophy.md`.
 
 **Stack:** Next.js 16 · React 19 · TS strict · Tailwind v4 · Supabase · Python worker (Railway)
 
@@ -112,8 +170,11 @@ Next.js 16 kırılımları için `AGENTS.md` ve `node_modules/next/dist/docs/`.
 | Konu | Otorite |
 |---|---|
 | Docs haritası | `docs/README.md` |
+| **Ürün felsefesi / vizyona yakınlık** | `docs/vision/rosso-philosophy.md` |
+| **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/rosso-creative-vision.md` |
 | Tasarım | `docs/design/README.md` → `rosso-design-system.md` |
 | Skill seçimi | `docs/vision/skills.md` → `.claude/skills/` |
+| **Kullanıcı-gözü ekran görüntüsü** (`/screenshots`) | `.claude/skills/screenshots/SKILL.md` |
 
 **UI kuralları (özet):** AI slop yok · WCAG kontrast · `prefers-reduced-motion` · mevcut bileşen diliyle tutarlı kal.
 

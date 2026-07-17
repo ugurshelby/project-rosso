@@ -329,6 +329,14 @@ izole hata) + `cron/taste_refresh` (**haftalık**). `pipeline_runs` run_type CHE
 `taste_refresh` eklendi (0039 — aksi halde `record_run` sessiz patlar). **Not:**
 Railway servis kaydı bekliyor (`python -m app.cron.taste_refresh`).
 
+> **⚠️ Kullanıcı listesi RPC ile (2026-07-17):** `taste_runner` VE `recap_runner`
+> kullanıcıları `recap_user_ids()` RPC'siyle (migration 0102, DB-taraflı DISTINCT)
+> çeker — eski `play_events.select("user_id").limit(100000)` + Python `set()` yolu
+> Supabase REST'in ~1000 satır kırpmasına takılıyordu, 253k satırlık tabloda yalnız
+> en eski kullanıcılar görünüyordu (Ferzan iki cron'dan da sessizce düşüyordu, cron
+> yine de `"outcome":"success"` diyordu). Detay: project rules §1.65. Yeni bir cron
+> kullanıcı taraması eklerken bu RPC'yi kullan, aynı deseni tekrarlama.
+
 **Cron kayıt kuralı (önemli):** Yeni bir worker cron eklerken `pipeline_runs` iki CHECK
 constraint'i de güncellenmeli: `run_type` (yeni cron adı) + `outcome` (runner'ın
 dönebileceği tüm değerler; `success/blocked/empty/error/partial`). Aksi halde

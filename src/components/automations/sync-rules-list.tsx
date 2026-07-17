@@ -95,7 +95,7 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
           <div key={rule.id} className={styles.syncRuleCard}>
             <div className={styles.syncRuleRow}>
               <div>
-                <p className={styles.cardTitle} style={{ marginBottom: 'var(--space-1)' }}>
+                <p className={styles.syncRuleTitle}>
                   Playlist{' '}
                   <span className={styles.syncRuleId}>{rule.playlist_id.slice(0, 8)}…</span>
                 </p>
@@ -141,7 +141,7 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
 
             {/* Recent runs */}
             {runs.length > 0 && (
-              <div className={styles.runsList} style={{ marginTop: 'var(--space-3)' }}>
+              <div className={styles.runsListTight}>
                 <p className={styles.runsTitle}>Son çalışmalar</p>
                 {runs.map((run) => (
                   <div key={run.id} className={styles.runRow}>

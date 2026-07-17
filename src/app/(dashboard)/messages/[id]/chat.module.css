@@ -294,6 +294,8 @@ a.peer:hover .peerName {
 }
 
 .endedNote {
+  position: sticky;
+  bottom: 0;
   flex-shrink: 0;
   margin: 0;
   padding: var(--space-4);
@@ -303,10 +305,16 @@ a.peer:hover .peerName {
   font-size: var(--text-sm);
   border-top: 1px solid var(--color-border);
   background: var(--color-bg-base);
+  z-index: 45;
 }
 
 /* ── Composer (her zaman altta; sticky → viewport dibine yapışır, mobilde
-   klavye açılınca içerik onun üstüne akar) ── */
+   klavye açılınca içerik onun üstüne akar) ──
+   2026-07-17 bug düzeltmesi: composer sticky ile gerçek viewport dibine
+   oturuyordu ama mobil bottom-nav (position:fixed, z-index:40) de aynı
+   banda oturduğu için composer'ın arkasında/altında kalıyordu — kullanıcı
+   mesaj yazamıyordu. z-index bottom-nav'ın üstüne çıkarıldı + <768px'te
+   --bottom-nav-height kadar ekstra alt boşluk ayrıldı (bkz. globals.css). */
 .composer {
   position: sticky;
   bottom: 0;
@@ -318,7 +326,18 @@ a.peer:hover .peerName {
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-border);
   background: var(--color-bg-base);
-  z-index: 5;
+  z-index: 45;
+}
+
+@media (max-width: 767px) {
+  .composer {
+    bottom: var(--bottom-nav-height);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .endedNote {
+    bottom: var(--bottom-nav-height);
+  }
 }
 
 .input {

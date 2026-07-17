@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import { ArrowLeft, ListMusic, RefreshCw } from 'lucide-react'
 import { MonthlyPlaylistRule } from '@/components/automations/monthly-playlist-rule'
 import { SyncRulesList } from '@/components/automations/sync-rules-list'
 import styles from './automations.module.css'
@@ -54,7 +56,10 @@ export default async function AutomationsPage() {
     <div className={styles.page}>
       {/* ── Hero ── */}
       <header className={styles.hero}>
-        <span className={styles.heroEyebrow}>Ayarlar</span>
+        <Link href="/settings" className={styles.heroBack}>
+          <ArrowLeft size={14} strokeWidth={1.75} aria-hidden />
+          Ayarlar
+        </Link>
         <h1 className={styles.heroTitle}>Otomasyonlar</h1>
         <p className={styles.heroDesc}>
           Aylık playlist üretimi ve platform senkronizasyon kuralları.
@@ -65,13 +70,16 @@ export default async function AutomationsPage() {
       {/* ── Aylık Top Playlist ── */}
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionLabel}>Aylık Top Playlist</span>
+          <span className={styles.sectionLabel}>
+            <ListMusic size={13} strokeWidth={1.75} aria-hidden />
+            Aylık Top Playlist
+          </span>
         </div>
 
         <MonthlyPlaylistRule initialRule={monthlyRule} />
 
         {(autoRuns ?? []).length > 0 && (
-          <div className={styles.runsList} style={{ marginTop: 'var(--space-4)' }}>
+          <div className={styles.runsList}>
             <p className={styles.runsTitle}>Son üretimler</p>
             {(autoRuns ?? []).map((run: {
               id: string
@@ -118,7 +126,10 @@ export default async function AutomationsPage() {
       {/* ── Senkronizasyon Kuralları ── */}
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionLabel}>Senkronizasyon Kuralları</span>
+          <span className={styles.sectionLabel}>
+            <RefreshCw size={13} strokeWidth={1.75} aria-hidden />
+            Senkronizasyon Kuralları
+          </span>
           <span className={styles.sectionHint}>
             Playlist detayından yönetilir
           </span>

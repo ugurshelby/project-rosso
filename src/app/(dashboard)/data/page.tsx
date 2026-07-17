@@ -1,8 +1,10 @@
+import { Link2, History } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { SpotifyExport } from '../settings/spotify-export'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PlatformConnectionsGrid } from '@/components/settings/platform-connections-grid'
+import styles from './data.module.css'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
@@ -62,18 +64,11 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         subtitle="Platform bağlantıları ve dinleme verisi"
       />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-10)', maxWidth: '100%' }}>
+      <div className={styles.wrap}>
         {/* ── Platform Bağlantıları — 3 yan yana kart ── */}
         <section>
-          <h2 style={{
-            fontSize: 'var(--text-sm)',
-            fontFamily: 'var(--font-geist-mono, monospace)',
-            fontWeight: 'var(--font-bold)',
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: 'var(--color-text-tertiary)',
-            marginBottom: 'var(--space-4)',
-          }}>
+          <h2 className={styles.sectionLabel}>
+            <Link2 size={13} strokeWidth={1.75} aria-hidden />
             Platform Bağlantıları
           </h2>
           <PlatformConnectionsGrid
@@ -85,15 +80,8 @@ export default async function DataPage({ searchParams }: DataPageProps) {
 
         {/* ── Spotify Export ── */}
         <section>
-          <h2 style={{
-            fontSize: 'var(--text-sm)',
-            fontFamily: 'var(--font-geist-mono, monospace)',
-            fontWeight: 'var(--font-bold)',
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            color: 'var(--color-text-tertiary)',
-            marginBottom: 'var(--space-4)',
-          }}>
+          <h2 className={styles.sectionLabel}>
+            <History size={13} strokeWidth={1.75} aria-hidden />
             Spotify dinleme geçmişi
           </h2>
           <SpotifyExport />

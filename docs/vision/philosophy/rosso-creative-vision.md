@@ -3,9 +3,9 @@
 > **Bu dosya nedir?** Felsefenin **uygulamalı** yüzü: vaat, katmanlar, landing,
 > ZIP/Journey bekleme, ürün dili, anlatıcı. UI/kod yazmadan önce buraya bak.
 >
-> **Kuzey yıldızı (amaç / risk / yakınlık):** `docs/vision/rosso-philosophy.md`
-> **Konumlandırma / marka sesi:** `docs/vision/rosso-narrative.md`
-> **Kimlik ilkeleri:** `docs/vision/rosso-identity.md`
+> **Kuzey yıldızı (amaç / risk / yakınlık):** `docs/vision/philosophy/rosso-philosophy.md`
+> **Konumlandırma / marka sesi:** `docs/vision/philosophy/rosso-narrative.md`
+> **Kimlik ilkeleri:** `docs/vision/philosophy/rosso-identity.md`
 >
 > **Teşhis (2026-07):** Sorun özellik eksikliği değil — anlatılan hikâyenin
 > ürünün her yerine aynı güçle yansımaması.

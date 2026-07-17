@@ -220,7 +220,7 @@ Kullanıcı Aşama 1'deyse (streaming yüklü, account/techlog bekleniyor):
 
 ## İlişki Referansı
 
-- Spotify veri içerikleri ve seçim kararları: [`docs/specs/spotify-data-spec.md`](spotify-data-spec.md)
-- Tam dosya dizini ve damgalar: [`docs/specs/2026-06-28-spotify-export-veri-rehberi.md`](2026-06-28-spotify-export-veri-rehberi.md) Bölüm 5
-- Worker pipeline detayı: [`docs/engineering/export-system.md`](../engineering/export-system.md)
-- Recap kart listesi ve tasarım: [`docs/vision/rosso-recap-module.md`](../vision/rosso-recap-module.md)
+- Spotify veri içerikleri ve seçim kararları: [`docs/reference/spotify-data-spec.md`](spotify-data-spec.md)
+- Tam dosya dizini ve damgalar: [`docs/reference/2026-06-28-spotify-export-veri-rehberi.md`](2026-06-28-spotify-export-veri-rehberi.md) Bölüm 5
+- Worker pipeline detayı: [`docs/reference/export-system.md`](../reference/export-system.md)
+- Recap kart listesi ve tasarım: [`docs/reference/rosso-recap-module.md`](../reference/rosso-recap-module.md)

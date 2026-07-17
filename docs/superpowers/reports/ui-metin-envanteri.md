@@ -2,7 +2,7 @@
 
 > Tarih: 2026-07-10 · Yöntem: 60 ekran görüntüsü (30 desktop 1440×900 + 30 mobile 390×844) + 4 rota için kod okuması
 > Otorite: `docs/superpowers/specs/2026-07-10-cursor-ui-metin-kalitesi-spec.md`
-> Ton hedefi: `docs/vision/rosso-identity.md`, `docs/vision/rosso-narrative.md`
+> Ton hedefi: `docs/vision/philosophy/rosso-identity.md`, `docs/vision/philosophy/rosso-narrative.md`
 
 ---
 

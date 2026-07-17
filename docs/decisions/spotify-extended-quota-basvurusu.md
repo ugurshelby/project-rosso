@@ -1,6 +1,6 @@
 # Spotify Extended Quota Başvurusu (ürün kararı)
 
-> Kaynak: `specs/efendim-eylem-listesi.md` (2026-07-12) madde #3 — 2026-07-17'de ayrı
+> Kaynak: `plans/done/eylem-listesi-2026-07-12-tamamlanan.md` (2026-07-12) madde #3 — 2026-07-17'de ayrı
 > karar dosyasına alındı. **Durum: AÇIK KARAR** — ürün konumlandırması ("kütüphane
 > yönetim aracı" olarak mı konumlanacak) ve başvuru zamanlaması hâlâ karara bağlı.
 > İçerik olduğu gibi korundu.

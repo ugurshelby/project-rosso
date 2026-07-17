@@ -1,6 +1,6 @@
 # Rosso Social Media Modülü — Uygulama Spec'i (2026-07-08)
 
-> **Otorite zinciri:** Kararlar `docs/vision/rosso-social-media.md` (MODÜL 1-4 + EK A/B).
+> **Otorite zinciri:** Kararlar `docs/reference/rosso-social-media.md` (MODÜL 1-4 + EK A/B).
 > UI `docs/design/rosso-design-system.md` + `docs/design/styles/`. Bu spec o kararları
 > **somut şema/RPC/route/RLS/bileşen**e çevirir; karar üretmez, uygular.
 >

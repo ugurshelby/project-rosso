@@ -111,7 +111,7 @@ akışı için.
 **Zıt-kutup tanımı — ✅ KAPANDI (2026-07-14):** V1 = **Yorum D**.
 Genre contrast = ana skor; `behavior_similarity` = **eşik** (çarpan değil).
 C ele (rare çakışması + soğuk hissiyat). B V2'ye (`mainstream_ness` olgunlaşınca).
-Tam kurallar + ikinciller: `docs/plans/active/karar-7-zit-kutup-oneri-motoru.md`.
+Tam kurallar + ikinciller: `docs/plans/done/karar-7-zit-kutup-oneri-motoru.md`.
 
 ### V1 yaklaşım (uygulanacak)
 
@@ -165,7 +165,7 @@ onun üzerine eklenir.
 - [x] Efendim'le **zıt-kutup tanımı** ✅ 2026-07-14 → **V1 = D** (`karar-7-…`)
 - [ ] **FAZ 2** — `build_discover_contrast_batch` (D) + Discover UI
 - [ ] **FAZ 3** — sosyal çevre birincil besleme (`follows` grafiği)
-- [ ] `docs/vision/rosso-social-media.md` § öneri motoru güncelle
+- [ ] `docs/reference/rosso-social-media.md` § öneri motoru güncelle
 
 ## 8. Açık Sorular (güncel, 2026-07-14)
 

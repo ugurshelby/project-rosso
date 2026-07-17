@@ -176,5 +176,5 @@ Jarvis bu oturumda kod yazmaz — yalnızca karar dokümanı + production plan g
 |---|---|
 | `docs/recap&journey-redesign.md` §2 Platform | Mobil tam ekran, native paylaşım ihtiyacı |
 | `docs/plans/active/admin-panel-ayri-servis-plani.md` | Monorepo `apps/*` precedents |
-| `docs/vision/rosso-technical.md` | Stack otoritesi |
+| `docs/reference/rosso-technical.md` | Stack otoritesi |
 | `docs/design/references/ui-referans-ekran-spec.md` | Mobil referans ekranlar |

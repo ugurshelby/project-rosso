@@ -13,14 +13,14 @@
 > **Felsefe (2026-07-15):** Bu modül "Tinder ama müzik" değildir. Ortak müzik
 > verisi **kişilik sinyali** olarak kullanılır — müzik kimliği anlatısının sosyal
 > uzantısı. Taste'teki **Şu An / Değişmeyenler** ayrımı eşleşmede de geçerlidir
-> (iki kişilik). Kuzey yıldızı: `docs/vision/rosso-philosophy.md`.
+> (iki kişilik). Kuzey yıldızı: `docs/vision/philosophy/rosso-philosophy.md`.
 >
 > **Durum:** Geliştirme aşaması, canlı kullanıcı yok. Yayın öncesi mutlaka Türk
 > veri-koruma avukatına danışılacak (özellikle Modül 4 — cross-border barındırma).
 >
 > **Son güncelleme:** 2026-07-15 — felsefe köprüsü; §1.11 (üç-kulvar), §2.1 (kırılım), §2.3 (öneri
 > motoru), §2.5 (filtre sırası) canlı koda göre güncellendi. Kaynak: Karar #7
-> (`docs/plans/active/karar-7-zit-kutup-oneri-motoru.md`, migration 0079-0082, 0094).
+> (`docs/plans/done/karar-7-zit-kutup-oneri-motoru.md`, migration 0079-0082, 0094).
 
 ---
 
@@ -648,8 +648,8 @@ gör(X, Y) = (X.tercih ⊇ Y.cinsiyet)  VE  (Y.tercih ⊇ X.cinsiyet)
 ## Araştırma Bulguları (Kanıta Dayalı, 2026-07)
 
 > Kaynaklar:
-> - [`docs/research/Product Design Research Report_ Evidence-Based Framework for Rosso.md`](../research/Product%20Design%20Research%20Report_%20Evidence-Based%20Framework%20for%20Rosso.md)
-> - [`docs/research/The Impact of Social and Technological Habits on Mental Health and Cognitive Function.md`](../research/The%20Impact%20of%20Social%20and%20Technological%20Habits%20on%20Mental%20Health%20and%20Cognitive%20Function.md)
+> - [`docs/reference/Product Design Research Report_ Evidence-Based Framework for Rosso.md`](../research/Product%20Design%20Research%20Report_%20Evidence-Based%20Framework%20for%20Rosso.md)
+> - [`docs/reference/The Impact of Social and Technological Habits on Mental Health and Cognitive Function.md`](../research/The%20Impact%20of%20Social%20and%20Technological%20Habits%20on%20Mental%20Health%20and%20Cognitive%20Function.md)
 >
 > Bu bölüm yalnızca Rosso **Social Platform** modülüne (Modül 1–4, profil kartı, eşleşme,
 > mesajlaşma) uygulanabilir çıkarımları içerir.

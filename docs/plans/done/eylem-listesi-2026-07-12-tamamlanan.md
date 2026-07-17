@@ -2,7 +2,7 @@
 
 > **2026-07-17'de Efendim onayıyla tamamlandı işaretlendi** (Extended Quota kararı
 > hariç, o `decisions/spotify-extended-quota-basvurusu.md`'ye ayrıldı).
-> Kaynak: `specs/efendim-eylem-listesi.md`. İçerik olduğu gibi korundu.
+> Kaynak: `plans/done/eylem-listesi-2026-07-12-tamamlanan.md`. İçerik olduğu gibi korundu.
 
 ---
 

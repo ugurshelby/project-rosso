@@ -149,7 +149,7 @@ Hard-discard dosyaları içerik okunmadan silinir. Log'a yalnızca `"discarded: 
 
 ### Özellik Kilidi
 
-Account Data ve Technical Log ZIP'leri geç geldiği için UI'da özellik kilidi sistemi devrededir. Hangi özelliğin hangi veriye bağlı olduğu: `docs/specs/data-feature-relations-spec.md`
+Account Data ve Technical Log ZIP'leri geç geldiği için UI'da özellik kilidi sistemi devrededir. Hangi özelliğin hangi veriye bağlı olduğu: `docs/reference/data-feature-relations-spec.md`
 
 ---
 
@@ -245,9 +245,9 @@ Root Directory boş bırakılmıştı; Railway Next.js olarak build etti.
 
 | Dosya | İçerik |
 |---|---|
-| `docs/specs/spotify-data-spec.md` | Tüm ZIP dosyaları, seçim kararları, API açıklamaları, DB yapısı |
-| `docs/specs/data-feature-relations-spec.md` | Hangi veri → hangi özelliği açar, özellik kilidi tabloları |
-| `docs/specs/2026-06-28-spotify-export-veri-rehberi.md` | Tam dosya dizini ve damgalar (Bölüm 5) |
+| `docs/reference/spotify-data-spec.md` | Tüm ZIP dosyaları, seçim kararları, API açıklamaları, DB yapısı |
+| `docs/reference/data-feature-relations-spec.md` | Hangi veri → hangi özelliği açar, özellik kilidi tabloları |
+| `docs/reference/2026-06-28-spotify-export-veri-rehberi.md` | Tam dosya dizini ve damgalar (Bölüm 5) |
 
 ---
 

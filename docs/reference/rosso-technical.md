@@ -9,11 +9,11 @@
 > Detay otoriteleri değişmez — bu dosya özetler, onlar tanımlar.
 >
 > **Detay otoriteleri:**
-> Tasarım → `docs/design.md` · Worker → `docs/engineering/export-system.md` ·
-> Sosyal mimari → `docs/vision/rosso-social-media.md` ·
+> Tasarım → `docs/design.md` · Worker → `docs/reference/export-system.md` ·
+> Sosyal mimari → `docs/reference/rosso-social-media.md` ·
 > Platform kısıtları → `docs/platform-dev-docs/` ·
-> Ürün felsefesi (kuzey yıldızı) → `docs/vision/rosso-philosophy.md` ·
-> Uygulamalı yaratıcı vizyon → `docs/vision/rosso-creative-vision.md`
+> Ürün felsefesi (kuzey yıldızı) → `docs/vision/philosophy/rosso-philosophy.md` ·
+> Uygulamalı yaratıcı vizyon → `docs/vision/philosophy/rosso-creative-vision.md`
 
 ---
 
@@ -151,7 +151,7 @@
 - **Zengin profil (`/u/[username]`)** — tam sayfa: kaydırılabilir foto galerisi + kimlik + top sanatçı/şarkı + dinleme + tür haritası. Takip/Tanış/Mesaj/Engelle-Bildir yalnız başkasında; Paylaş her zaman.
 - **Mesajlaşma (`/messages`, `/messages/[id]`)** — Instagram DM tarzı: sohbet listesi + tanışma istekleri (comment) + realtime chat (sticky composer, 3-nokta menü: engelle/şikayet/bitir).
 - **Gizlilik (`/settings/privacy`)** — keşfedilebilirlik toggle, engellenenler, granular rıza yönetimi.
-- Ayrıntılı teknik: §4 "Social Media modülü". Ürün kararları: `docs/vision/rosso-social-media.md`.
+- Ayrıntılı teknik: §4 "Social Media modülü". Ürün kararları: `docs/reference/rosso-social-media.md`.
 
 ### UX & kişiselleştirme
 
@@ -300,7 +300,7 @@ cache) → `genre_data`+`genres`+`genre_source` yaz. Her şey boşsa
 
 ### Taste modeli (FAZ P6 — çekirdek canlıda, 2026-07-07)
 
-**Otorite (tasarım):** `docs/vision/rosso-social-media.md` MODÜL 1 (§1.1–1.14).
+**Otorite (tasarım):** `docs/reference/rosso-social-media.md` MODÜL 1 (§1.1–1.14).
 Buradaki kayıt yalnızca **mimari sınır** (tablolar/RPC/cron) — algoritma detayı orada.
 
 **Motor mimarisi: Postgres RPC** (Efendim kararı). Tüm hesap DB içinde `SECURITY
@@ -364,7 +364,7 @@ ZIP (seviye atlama, L2 fallback'li). `has_l2`/`has_l3`/`genre_coverage_pct` bunu
 ### Social Media modülü (FAZ SOCIAL — migration 0042-0052, canlıda)
 
 P6 taste verisinin (`user_track_weights` / `user_genre_vectors` / `user_taste_profile`)
-ÜZERİNE oturur. Tam ürün kararları: `docs/vision/rosso-social-media.md`.
+ÜZERİNE oturur. Tam ürün kararları: `docs/reference/rosso-social-media.md`.
 
 **Tablolar (12):** `social_profiles` (username CITEXT unique, gender, `gender_pref TEXT[]`
 gizli, birth_date 18+ CHECK, is_discoverable, onboarded_at), `profile_photos` (1-3,
@@ -611,7 +611,7 @@ Spotify'ın AI asistanı (kod adı "Campfire") şu eylem kategorilerini yönetiy
 Özellikle "taste profili analizi" + "top track'lere bakma" Rosso'nun
 recap/taste modülüyle doğrudan örtüşüyor.
 
-**Bağlantılı:** `docs/vision/feature-ideas-backlog.md` — Zevk Profili Notları
+**Bağlantılı:** `docs/vision/backlog/feature-ideas-backlog.md` — Zevk Profili Notları
 
 ---
 
@@ -670,14 +670,14 @@ project-rosso/
 | Soru | Dosya |
 |------|-------|
 | Buton radius, motion, Bento kuralları? | `docs/design/rosso-design-system.md` |
-| Stack, mimari, API, veri modeli? | `docs/vision/rosso-technical.md` (bu dosya) |
-| Eşleşme skoru formülü, sosyal modül? | `docs/vision/rosso-social-media.md` |
-| Worker Railway deploy / bilinen limitler? | `docs/engineering/export-system.md` |
+| Stack, mimari, API, veri modeli? | `docs/reference/rosso-technical.md` (bu dosya) |
+| Eşleşme skoru formülü, sosyal modül? | `docs/reference/rosso-social-media.md` |
+| Worker Railway deploy / bilinen limitler? | `docs/reference/export-system.md` |
 | Sıradaki görevler, aktif adımlar? | `docs/plans/active/rosso-production-continuous-plan.md` |
 | Spotify 5 kullanıcı limiti? | `docs/platform-dev-docs/spotify/critical-points.md` |
 | Agent günlük log + plan kuralları? | `.claude/CLAUDE.md` |
-| Ürün kimliği, ilkeler, marka tonu? | `docs/vision/rosso-identity.md` |
-| Vizyon, narratif, konumlandırma? | `docs/vision/rosso-narrative.md` |
+| Ürün kimliği, ilkeler, marka tonu? | `docs/vision/philosophy/rosso-identity.md` |
+| Vizyon, narratif, konumlandırma? | `docs/vision/philosophy/rosso-narrative.md` |
 
 ---
 

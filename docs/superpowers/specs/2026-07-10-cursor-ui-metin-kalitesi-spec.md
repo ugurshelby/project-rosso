@@ -13,7 +13,7 @@ Bu iş, Claude'un aynı anda yürüttüğü **backend düzeltmeleriyle paralel**
 ### Cursor'un DOKUNABİLECEĞİ yerler
 - `src/app/**` — yalnız **JSX içindeki görünen metinler**, `metadata` başlıkları
 - `src/components/**` — yalnız **görünen metinler**, `aria-label`, `placeholder`, `alt`
-- `docs/marketing/metin-envanteri.md`
+- `docs/reference/metin-envanteri.md`
 - Yeni oluşturacağı rapor dosyaları (`docs/superpowers/reports/…`)
 
 ### Cursor'un ASLA DOKUNMAYACAĞI yerler
@@ -49,11 +49,11 @@ Kullanıcıya "efendim" veya "sen" değil — **doğal, samimi "sen" dili**.
 Abartılı pazarlama dili yok ("devrim niteliğinde", "inanılmaz" ❌).
 
 Otorite dosyalar (okunmalı, değiştirilmemeli):
-- `docs/vision/rosso-identity.md` — marka tonu, ilkeler
-- `docs/vision/rosso-narrative.md` — anlatı dili
+- `docs/vision/philosophy/rosso-identity.md` — marka tonu, ilkeler
+- `docs/vision/philosophy/rosso-narrative.md` — anlatı dili
 - `docs/design/README.md` → `rosso-design-system.md` — tasarım dili
 - `docs/design/styles/Minimalism Design System_ A Production-Grade Specification.md` — premium/minimalizm lensi
-- `docs/marketing/metin-envanteri.md` — mevcut metin envanteri
+- `docs/reference/metin-envanteri.md` — mevcut metin envanteri
 
 ---
 

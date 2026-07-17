@@ -46,7 +46,7 @@ Plan detayları: [`superpowers/specs/2026-06-29-marketing-pages-redesign.md`](..
 
 ## About / brand positioning
 
-- Hikaye + misyon → `vision/rosso-narrative.md` (taslak) ile senkron.
+- Hikaye + misyon → `vision/philosophy/rosso-narrative.md` (taslak) ile senkron.
 - Rakip konum: Wrapped anlık, Rosso sürekli derinlik + çok platform.
 - Sosyal keşif uzun vadeli Pro+ vaadi — spec'te net ayrım.
 
@@ -55,4 +55,4 @@ Plan detayları: [`superpowers/specs/2026-06-29-marketing-pages-redesign.md`](..
 ## Referans
 
 - Marketing UI spec: `superpowers/specs/2026-06-29-marketing-pages-redesign.md`
-- Ürün kimliği: `vision/rosso-identity.md`
+- Ürün kimliği: `vision/philosophy/rosso-identity.md`

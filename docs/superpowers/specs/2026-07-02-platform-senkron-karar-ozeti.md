@@ -2,7 +2,7 @@
 
 > **Durum: UYGULANDI ve CANLI** (2026-07-12 güncellemesi).
 > Bu dosya, alınan KARARLARIN kaydıdır — mimarinin güncel hâli için
-> [`vision/rosso-technical.md`](../../vision/rosso-technical.md) ve koda bakın
+> [`reference/rosso-technical.md`](../../reference/rosso-technical.md) ve koda bakın
 > (`worker/app/cron/`: spotify_recently_played, playlist_refresh, ytmusic_history,
 > ytmusic_liked, nightly_sync — hepsi Railway'de çalışıyor).
 >
@@ -12,7 +12,7 @@
 > gerekçeleri koddan okunamaz.
 >
 > Account Data ZIP zenginleştirme kararları:
-> [`vision/feature-ideas-backlog.md`](../../vision/feature-ideas-backlog.md) madde 8
+> [`vision/backlog/feature-ideas-backlog.md`](../../vision/backlog/feature-ideas-backlog.md) madde 8
 
 ---
 

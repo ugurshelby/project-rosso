@@ -4,7 +4,7 @@
 > **Kapsam:** 4 alt-proje tek spec'te; uygulama SIRAYLA (P1→P2→P3→P4). Her alt-proje
 > kendi implementasyon plan adımlarını alır.
 > **Otorite atıfları:** UI `docs/design/rosso-design-system.md`; sosyal mimari kararlar
-> `docs/vision/rosso-social-media.md`; teknik/veri modeli `docs/vision/rosso-technical.md`.
+> `docs/reference/rosso-social-media.md`; teknik/veri modeli `docs/reference/rosso-technical.md`.
 > **Referans:** makromusic (müzik-tabanlı sosyal/dating uygulaması) ekran analizi — §6.
 
 ---

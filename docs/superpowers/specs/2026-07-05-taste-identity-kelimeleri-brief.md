@@ -136,7 +136,7 @@ Efendim Cursor'da yazacak; kod (P6.5 RPC) tabloyu uygulayıp `identity_words`'e 
 
 ## 6. İlgili dosyalar
 
-- Tasarım otoritesi: `docs/vision/rosso-social-media.md` §1.8 (identity), §1.13 (davranışsal)
+- Tasarım otoritesi: `docs/reference/rosso-social-media.md` §1.8 (identity), §1.13 (davranışsal)
 - Şema: `supabase/migrations/0032_taste_model_tables.sql`
 - Motor: `0033_taste_track_weights_rpc.sql`, `0034_taste_behavioral_rpc.sql`
 - Mevcut UI: `src/app/(dashboard)/taste/page.tsx`, `src/components/taste/identity-hero.tsx`

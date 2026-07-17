@@ -90,7 +90,7 @@ CREATE POLICY "own rows" ON public.some_table
 | 3 | Migration `00XX_rls_auth_uid_initplan.sql` — grup 1 (10–15 policy) | 2 saat |
 | 4 | Staging/local: her grup için smoke test (own row ok, başkasının row fail) | 2 saat |
 | 5 | Grup 2–N (kalan policy'ler) | 4–6 saat |
-| 6 | `docs/vision/rosso-technical.md` § güvenlik notu | 15 dk |
+| 6 | `docs/reference/rosso-technical.md` § güvenlik notu | 15 dk |
 | 7 | Production plan maddesini `[x]` | — |
 
 **Toplam:** ~1–2 agent oturumu (brownfield — dikkatli test şart).

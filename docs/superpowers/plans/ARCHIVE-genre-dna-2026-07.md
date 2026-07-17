@@ -1,7 +1,7 @@
 # ARŞİV — Genre DNA sistemi (2026-07-01 → 07-03)
 
 > **Bu bir tarihçedir, otorite değildir.** Güncel gerçek:
-> [`vision/rosso-technical.md` §"Genre DNA sistemi"](../../vision/rosso-technical.md)
+> [`reference/rosso-technical.md` §"Genre DNA sistemi"](../../reference/rosso-technical.md)
 > ve koddadır (`worker/app/services/genre_*.py`, `artist_profile.py`).
 >
 > **Durum: TAMAMLANDI ve CANLI.** Genre kapsama %76,1 (8.883/11.692).

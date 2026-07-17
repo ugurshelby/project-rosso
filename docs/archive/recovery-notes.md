@@ -10,9 +10,9 @@
 
 | Dosya | Not |
 |---|---|
-| `research/platform-veri-haritasi.md` | Spec'lerden yeniden yazıldı |
-| `audits/2026-06-29-ui-audit.md` | Kısmi notlardan |
-| `research/saas-growth-strategy-research.md` | Marketing spec + genel SaaS ilkeleri |
+| `reference/platform-veri-haritasi.md` | Spec'lerden yeniden yazıldı |
+| `archive/2026-06-29-ui-audit.md` | Kısmi notlardan |
+| `reference/saas-growth-strategy-research.md` | Marketing spec + genel SaaS ilkeleri |
 | `workflows/plans/2026-06-28-taste-page-redesign.md` | Kod + planlardan çıkarım |
 
 ---
@@ -23,7 +23,7 @@
 |---|---|
 | `design/styles/*.md` (10 stil rehberi) | Harici kaynaklardan veya tasarım skill çıktısından yeniden üret |
 | `design/foundations/web.md` / `mobile.md` tam içerik | `rosso-design-system.md` §3–4 + foundation dosyalarına taşı |
-| UI audit eksik ~60 satır | `audits/2026-06-29-ui-audit.md` checklist ile yeniden tur |
+| UI audit eksik ~60 satır | `archive/2026-06-29-ui-audit.md` checklist ile yeniden tur |
 | Orijinal SaaS Growth tam makale | Harici araştırma yeniden |
 
 ---
@@ -32,10 +32,10 @@
 
 Kayıp dosyalar için güncel referanslar:
 
-- Veri → özellik: `specs/data-feature-relations-spec.md`
-- Spotify alanları: `specs/spotify-data-spec.md`
+- Veri → özellik: `reference/data-feature-relations-spec.md`
+- Spotify alanları: `reference/spotify-data-spec.md`
 - Tasarım: `design/rosso-design-system.md`
-- Export pipeline: `engineering/export-system.md`
+- Export pipeline: `reference/export-system.md`
 
 ---
 

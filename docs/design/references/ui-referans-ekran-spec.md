@@ -2,7 +2,7 @@
 
 > Tarih: 2026-07-10 · Faz: **3 (referans analizi)** — Faz 4 ile birlikte değerlendirilmez; bu dosya Faz 3 otoritesidir.
 > Görseller: Efendim tarafından sağlanan mobil ekran PNG'leri (oturum içi analiz + `assets/` arşivi).
-> İlişkili: `docs/superpowers/reports/ui-referans-analizi.md` (ilk uygulama özet) · `docs/vision/rosso-narrative.md` · `docs/vision/rosso-identity.md` · `docs/design/rosso-design-system.md`
+> İlişkili: `docs/superpowers/reports/ui-referans-analizi.md` (ilk uygulama özet) · `docs/vision/philosophy/rosso-narrative.md` · `docs/vision/philosophy/rosso-identity.md` · `docs/design/rosso-design-system.md`
 >
 > **UI kararı:** Rosso arayüzü bu referansları **ilham ve iyileştirme fikri** olarak alır; ana tasarım felsefesi ve özgünlük korunur. Ayrıntı: §0.1.
 
@@ -404,8 +404,8 @@ Bu taşıma **henüz yapılmadı** — spec metin otoritesi bu dosyadır; görse
 | `docs/superpowers/reports/ui-metin-envanteri.md` | Faz 1 teşhis |
 | `docs/superpowers/reports/ui-referans-analizi.md` | Faz 3 ilk uygulama özeti |
 | `docs/superpowers/reports/faz2-uygulama-ozeti.md` | Faz 2 metin düzeltmeleri |
-| `docs/vision/rosso-narrative.md` | Konumlandırma otoritesi |
-| `docs/vision/rosso-identity.md` | İlke otoritesi |
+| `docs/vision/philosophy/rosso-narrative.md` | Konumlandırma otoritesi |
+| `docs/vision/philosophy/rosso-identity.md` | İlke otoritesi |
 
 **Faz 4:** Bu spec ile birlikte değerlendirilmez. Faz 4 (`ui-sozluk.md`, aria taraması) ayrı onay gerektirir.
 

@@ -53,7 +53,7 @@ Kaynak bileşenler: `src/app/(dashboard)/taste/page.tsx`, `src/components/taste/
 
 - FAZ P6 Taste modeli: `plans/active/rosso-production-continuous-plan.md`
 - UI token denetimi: `plans/active/ui-improvement-plan.md`
-- Taste modül vizyonu: `vision/rosso-recap-module.md` (Musical Journey ilişkisi)
+- Taste modül vizyonu: `reference/rosso-recap-module.md` (Musical Journey ilişkisi)
 
 ---
 

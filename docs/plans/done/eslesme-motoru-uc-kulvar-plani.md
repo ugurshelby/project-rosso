@@ -4,7 +4,7 @@
 > **Durum:** ✅ CANLI (2026-07-13 öğleden sonra) — migration 0079-0082 uygulandı,
 > `build_match_batch`+`get_match_slots` üç kulvar ayrı sıralıyor, UI'da (discover-client.tsx)
 > üç yüzde+hero gösterimi var, 30 test profiliyle doğrulandı
-> (`docs/test-users/ESLESME-TEST-SENARYOLARI.md` "Üç-Kulvar Sonrası" bölümü).
+> (`test-fixtures/ESLESME-TEST-SENARYOLARI.md` "Üç-Kulvar Sonrası" bölümü).
 > **Hazırlayan:** Jarvis, 2026-07-13 (gece otonom çalışma + sabah karar turu + öğleden sonra uygulama).
 
 ---
@@ -158,9 +158,9 @@ ve veri sözleşmesini (üç skor + hero işareti) kapsıyor.
 - [ ] `build_match_batch` RPC'sini üç-CTE + `GREATEST(...)` dedup yapısına çevir
       (migration, yeni dosya `00XX_...`)
 - [ ] 40 test profili üzerinde ölç — kulvar dağılımı gerçekten heterojen mi?
-      (`docs/test-users/ESLESME-TEST-SENARYOLARI.md`'deki senaryolarla kıyaslanabilir —
+      (`test-fixtures/ESLESME-TEST-SENARYOLARI.md`'deki senaryolarla kıyaslanabilir —
       plan öncesi/sonrası aynı kullanıcılarla karşılaştırma yapılacak)
-- [ ] `docs/vision/rosso-social-media.md` §1.11'i güncelle (otorite doküman)
+- [ ] `docs/reference/rosso-social-media.md` §1.11'i güncelle (otorite doküman)
 - [ ] UI: üç skor + hero işareti veri sözleşmesi netleşince Cursor oturumuna devret
       (rozet metinleri orada kesinleşir)
 

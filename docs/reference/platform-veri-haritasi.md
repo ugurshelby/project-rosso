@@ -4,7 +4,7 @@
 > bağlandığını ve platform kombinasyonlarında neler mümkün olduğunu özetler.
 >
 > **Durum:** 2026-06-29 klasör yeniden yapılandırması sonrası **yeniden sentezlendi**.
-> Kaynak: `specs/data-feature-relations-spec.md`, `specs/spotify-data-spec.md`,
+> Kaynak: `reference/data-feature-relations-spec.md`, `reference/spotify-data-spec.md`,
 > `platform-dev-docs/` araştırma notları. Eski dosyanın birebir kopyası değildir.
 >
 > **Son güncelleme:** 2026-06-29
@@ -20,7 +20,7 @@ YouTube Music OAuth          → kütüphane, playlist (API/ytmusicapi)
 Apple Music MusicKit         → kütüphane, playlist (sınırlı sync)
 ```
 
-Detaylı aşama kilidi: [`specs/data-feature-relations-spec.md`](../specs/data-feature-relations-spec.md).
+Detaylı aşama kilidi: [`reference/data-feature-relations-spec.md`](../reference/data-feature-relations-spec.md).
 
 ---
 
@@ -34,7 +34,7 @@ Detaylı aşama kilidi: [`specs/data-feature-relations-spec.md`](../specs/data-f
 | Account Data | ~4–5 gün | Wrapped, Sound Capsule, Inferences, kütüphane snapshot |
 | Technical Log | ~4–5 gün | Beğeni timeline, playlist oluşturma, araçta dinleme |
 
-Worker otomatik tip tespiti: [`engineering/export-system.md`](../engineering/export-system.md).
+Worker otomatik tip tespiti: [`reference/export-system.md`](../reference/export-system.md).
 
 ### 1.1 Extended Streaming History — Dinleme Kaydı
 
@@ -44,7 +44,7 @@ Atar / işlemez: podcast history, konum/IP, cihaz reklam ID'leri.
 
 ### 1.2 Account Data — Seçilen Dosyalar
 
-Özet: [`specs/spotify-data-spec.md`](../specs/spotify-data-spec.md) §4.2.
+Özet: [`reference/spotify-data-spec.md`](../reference/spotify-data-spec.md) §4.2.
 
 Notlar:
 - `Follow.json` — kullanıcı takibi; Rosso işlemiyor. Sanatçı takibi bu exportta boş gelebilir; `YourLibrary.json` artists alanına güvenilmez.
@@ -52,7 +52,7 @@ Notlar:
 
 ### 1.3 Technical Log — Davranış Event'leri
 
-Özet: [`specs/spotify-data-spec.md`](../specs/spotify-data-spec.md) §4.3.
+Özet: [`reference/spotify-data-spec.md`](../reference/spotify-data-spec.md) §4.3.
 
 `PlaylistCreated.json` → playlist `created_at` (**Aşama 2B**). Account Data'da oluşturma tarihi yok.
 
@@ -69,7 +69,7 @@ Notlar:
 | Genre / taste | Enrichment gerekli | Inference sinyalleri | Sınırlı | Sınırlı |
 | Kapak görselleri | URL (geçici) | — | thumbnails | Artwork nesnesi |
 
-Platform görsel kısıtları ve runtime proxy kararı: [`vision/rosso-technical.md`](../vision/rosso-technical.md)
+Platform görsel kısıtları ve runtime proxy kararı: [`reference/rosso-technical.md`](../reference/rosso-technical.md)
 (görsel URL'si DB'ye yazılmaz; `CoverArt` bileşeni `/api/images/{kind}/{id}`'den anlık çeker).
 
 ---
@@ -86,7 +86,7 @@ Platform görsel kısıtları ve runtime proxy kararı: [`vision/rosso-technical
 
 - Playlist taşıma / kütüphane görünümü mümkün.
 - Derin recap / tam taste için Spotify export veya eşdeğer dinleme geçmişi gerekir.
-- Kota ve rate limit: [`research/spotify-rate-limit-research.md`](spotify-rate-limit-research.md), `platform-dev-docs/youtube-music/`.
+- Kota ve rate limit: [`archive/spotify-rate-limit-research.md`](spotify-rate-limit-research.md), `platform-dev-docs/youtube-music/`.
 
 ### Senaryo C — Yalnızca Apple Music Bağlı
 
@@ -119,7 +119,7 @@ Platform görsel kısıtları ve runtime proxy kararı: [`vision/rosso-technical
 | Musical Journey | Aşama 1 + narrative modüller |
 | Sosyal eşleşme (ileride) | Taste modeli + profil |
 
-Tam kilit tabloları: [`specs/data-feature-relations-spec.md`](../specs/data-feature-relations-spec.md).
+Tam kilit tabloları: [`reference/data-feature-relations-spec.md`](../reference/data-feature-relations-spec.md).
 
 ---
 
@@ -129,7 +129,7 @@ Tam kilit tabloları: [`specs/data-feature-relations-spec.md`](../specs/data-fea
 - Vercel body limiti nedeniyle ZIP Vercel'den geçmez.
 - Büyük ZIP'ler: stream parse, idempotency, stale job guard.
 
-Detay: [`engineering/export-system.md`](../engineering/export-system.md).
+Detay: [`reference/export-system.md`](../reference/export-system.md).
 
 ---
 
@@ -145,7 +145,7 @@ Detay: [`engineering/export-system.md`](../engineering/export-system.md).
 
 | Konu | Dosya |
 |---|---|
-| Spotify alan seçimi | `specs/spotify-data-spec.md` |
-| Özellik kilidi | `specs/data-feature-relations-spec.md` |
-| Recap kartları | `vision/rosso-recap-module.md` |
+| Spotify alan seçimi | `reference/spotify-data-spec.md` |
+| Özellik kilidi | `reference/data-feature-relations-spec.md` |
+| Recap kartları | `reference/rosso-recap-module.md` |
 | DB şema | `platform-dev-docs/shared/database-schema.md` |

@@ -2,11 +2,11 @@
 
 > **Kitle:** Agent, geliştirici ve proje ortakları.
 > **Bu dosya ne değildir:** Stack tabloları, API listesi, migration kuralları —
-> bunlar `docs/vision/rosso-technical.md`'de. Uygulama adımları
+> bunlar `docs/reference/rosso-technical.md`'de. Uygulama adımları
 > `docs/plans/active/rosso-production-continuous-plan.md`'de.
 >
-> **Vizyon & narratif için:** `docs/vision/rosso-narrative.md`
-> **Ürün felsefesi (kuzey yıldızı):** `docs/vision/rosso-philosophy.md`
+> **Vizyon & narratif için:** `docs/vision/philosophy/rosso-narrative.md`
+> **Ürün felsefesi (kuzey yıldızı):** `docs/vision/philosophy/rosso-philosophy.md`
 >
 > **Son güncelleme:** 2026-07-15
 
@@ -34,7 +34,7 @@ uzun vadede **müzik zevki temelli sosyal keşif** sunan bir web uygulamasıdır
 > Hiyerarşi: veri ciddiyeti **omurga** (güveni taşır), müzik sıcaklığı **yüzey**
 > (ilişkiyi kurar). İki kişilik çatışmaz; birinin zemini, diğerinin dokusu.
 
-**Uzun vadeli vizyon** (`docs/vision/rosso-social-media.md`): Dinleme
+**Uzun vadeli vizyon** (`docs/reference/rosso-social-media.md`): Dinleme
 verisinden çıkarılan müzik zevki üzerinden insanların saygılı biçimde
 tanışabildiği bir platform. Çekirdek: **Kimlik** (profil kartı) ·
 **Keşif** (eşleşme + öneri) · **İletişim** (mesaj + intro).
@@ -109,8 +109,8 @@ Feed/gönderi **yok** (v1) — bu teknik değil, değer kararıdır.
 
 ---
 
-*Ürün felsefesi (kuzey yıldızı) → `docs/vision/rosso-philosophy.md`*
-*Uygulamalı yaratıcı vizyon → `docs/vision/rosso-creative-vision.md`*
-*Teknik detaylar için → `docs/vision/rosso-technical.md`*
-*Vizyon, narratif, konumlandırma için → `docs/vision/rosso-narrative.md`*
+*Ürün felsefesi (kuzey yıldızı) → `docs/vision/philosophy/rosso-philosophy.md`*
+*Uygulamalı yaratıcı vizyon → `docs/vision/philosophy/rosso-creative-vision.md`*
+*Teknik detaylar için → `docs/reference/rosso-technical.md`*
+*Vizyon, narratif, konumlandırma için → `docs/vision/philosophy/rosso-narrative.md`*
 *Aktif geliştirme adımları için → `docs/plans/active/rosso-production-continuous-plan.md`*

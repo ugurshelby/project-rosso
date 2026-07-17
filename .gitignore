@@ -76,3 +76,11 @@ docs/platform-dev-docs/platform-developer-docs/
 
 # Jarvis /screenshots ciktilari (repo sismesin)
 screenshots/
+
+# Yerel-özel çalışma klasörleri (Efendim kararı, 2026-07-17): docs/logs
+# Rosso'ya özel iç dokümantasyon, kod deposunda taşınmasına gerek yok —
+# yalnızca yerelde kalır, gereksiz commit/veri transferi önlenir.
+/docs/
+/logs/
+/design-components/
+/rosso-reference-apk-docs/

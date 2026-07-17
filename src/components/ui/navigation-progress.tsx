@@ -48,11 +48,17 @@ export function NavigationProgress() {
     return () => document.removeEventListener('click', onClick)
   }, [])
 
-  // Rota değişti → tamamla, kısa süre sonra gizle
+  // Rota değişti → tamamla, kısa süre sonra gizle. setState'ler setTimeout ile
+  // ertelenir (React lint: effect içinde senkron setState kaskad render riski).
   useEffect(() => {
-    setState((prev) => (prev === 'active' ? 'done' : prev))
-    const t = setTimeout(() => setState('idle'), 350)
-    return () => clearTimeout(t)
+    const doneT = setTimeout(() => {
+      setState((prev) => (prev === 'active' ? 'done' : prev))
+    }, 0)
+    const idleT = setTimeout(() => setState('idle'), 350)
+    return () => {
+      clearTimeout(doneT)
+      clearTimeout(idleT)
+    }
   }, [pathname, searchParams])
 
   if (state === 'idle') return null

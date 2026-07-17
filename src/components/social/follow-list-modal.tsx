@@ -95,13 +95,14 @@ export function FollowListModal({
       <div className={styles.list}>
         {items.map((item) => (
           <Link key={item.userId} href={`/u/${item.username}`} className={styles.row} onClick={onClose}>
-            <UserAvatar
-              src={item.avatarUrl}
-              name={item.displayName ?? item.username}
-              className={styles.avatar}
-              imgClassName={styles.avatarImg}
-              initialClassName={styles.avatarInitial}
-            />
+            <span className={styles.avatar} aria-hidden>
+              <UserAvatar
+                src={item.avatarUrl}
+                name={item.displayName ?? item.username}
+                imgClassName={styles.avatarImg}
+                initialClassName={styles.avatarInitial}
+              />
+            </span>
             <span className={styles.identity}>
               <span className={styles.name}>{item.displayName ?? item.username}</span>
               <span className={styles.handle}>@{item.username}</span>

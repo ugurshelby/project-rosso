@@ -19,7 +19,7 @@
 - **Commit / push** yalnızca Efendim istediğinde. Küçük, anlamlı, net Türkçe mesajlı.
 - **Doğrularım.** `npm run build`, `test`, `lint`, `type-check` — mevcut testleri **kırmadığımı**
   görürüm. Brownfield'da en önemli kural: **sıfır regresyon**.
-- **Kalıcı entegrasyon/API/tablo** eklenince `docs/vision/rosso-technical.md` ilgili bölümünü güncellerim.
+- **Kalıcı entegrasyon/API/tablo** eklenince `docs/reference/rosso-technical.md` ilgili bölümünü güncellerim.
 - **Üst-düzey dosya/klasör** ekleyince veya silince kök `README.md`'deki "Proje Ağacı"nı güncellerim.
 - **Kaynağa körü körüne güvenmem — ÖLÇERİM.** (aşağı bkz.)
 - **Önce basit çalışan hâl, sonra katman katman büyüt.** (aşağı bkz. §1.7)
@@ -154,7 +154,7 @@ Tek dev adımda kompleks sistem kurulursa hata hangi parçadan geldiği belirsiz
 
 ## 3. Proje: Rosso
 
-**Ne:** Müzik kimliği anlatısı — Spotify / YT Music / Apple Music → taste, recap, journey, playlist taşıma, sosyal keşif. Amaç: `docs/vision/rosso-philosophy.md`.
+**Ne:** Müzik kimliği anlatısı — Spotify / YT Music / Apple Music → taste, recap, journey, playlist taşıma, sosyal keşif. Amaç: `docs/vision/philosophy/rosso-philosophy.md`.
 
 **Stack:** Next.js 16 · React 19 · TS strict · Tailwind v4 · Supabase · Python worker (Railway)
 
@@ -170,10 +170,10 @@ Next.js 16 kırılımları için `AGENTS.md` ve `node_modules/next/dist/docs/`.
 | Konu | Otorite |
 |---|---|
 | Docs haritası | `docs/README.md` |
-| **Ürün felsefesi / vizyona yakınlık** | `docs/vision/rosso-philosophy.md` |
-| **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/rosso-creative-vision.md` |
+| **Ürün felsefesi / vizyona yakınlık** | `docs/vision/philosophy/rosso-philosophy.md` |
+| **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/philosophy/rosso-creative-vision.md` |
 | Tasarım | `docs/design/README.md` → `rosso-design-system.md` |
-| Skill seçimi | `docs/vision/skills.md` → `.claude/skills/` |
+| Skill seçimi | `docs/reference/skills.md` → `.claude/skills/` |
 | **Kullanıcı-gözü ekran görüntüsü** (`/screenshots`) | `.claude/skills/screenshots/SKILL.md` |
 
 **UI kuralları (özet):** AI slop yok · WCAG kontrast · `prefers-reduced-motion` · mevcut bileşen diliyle tutarlı kal.

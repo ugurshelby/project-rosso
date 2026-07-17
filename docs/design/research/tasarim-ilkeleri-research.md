@@ -1,3 +1,16 @@
+> ⚠️ **SUPERSEDED — OTORİTE DEĞİL (2026-07-17):** Bu dosya bir arka-plan araştırma
+> derlemesidir; **kanonik tasarım kaynağı değildir.** Buradaki bazı öneriler artık
+> **geçersizdir**, çünkü Rosso'nun kanonik kararlarıyla çelişir:
+>
+> - **Accent rengi:** Bu belgede "Garnet `#733635`" birincil accent, Amber ise yalnız
+>   uyarı rengi olarak geçer. **Geçersiz.** Kanonik accent **Amber `#F59E0B`**'dir
+>   (`docs/design/rosso-design-system.md` §2.1 + `globals.css`).
+> - **Serif font:** Bu belge "Instrument Serif" önerir. **Geçersiz.** Kanonik anlatı
+>   serifi **Fraunces**'tır (§3; Instrument Serif 2026-07-17'de terk edildi).
+>
+> Çelişki hâlinde her zaman `rosso-design-system.md` geçerlidir. Bu dosya yalnızca
+> renk teorisi / tipografi / Bento arka planı için referanstır.
+
 # **Dijital Arayüz Tasarımında Renk Teorisi, Gelişmiş Tipografi ve Bento Düzen Sistemleri: Rosso Projesi İçin Bütünsel Tasarım Rehberi**
 
 ## **Renk Teorisinin Temelleri ve Dijital Tasarımdaki Dönüşümü**

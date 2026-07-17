@@ -12,8 +12,8 @@
 > eklemek istediğiniz yere doğrudan yazın — `> NOT (Efendim):` diye işaretlerseniz
 > ben sonra kolayca bulurum.
 >
-> **Son güncelleme:** 2026-07-12 · **Doğrulama:** canlı veritabanından ölçülerek
-> yazıldı (tahmin değil).
+> **Son güncelleme:** 2026-07-15 · **Doğrulama:** canlı veritabanından ölçülerek
+> yazıldı (tahmin değil). Felsefe notu §1'e eklendi (Efendim, 2026-07-15).
 
 ---
 
@@ -49,6 +49,22 @@ Rosso, **müzik dinleme geçmişini alıp anlamlı bir şeye dönüştüren** bi
 **Analoji:** Rosso bir **değirmen** gibi. Bir yandan ham buğday (dinleme kayıtları)
 giriyor, öbür yandan un (recap, taste, eşleşme) çıkıyor. Bu dokümanın konusu
 değirmenin **içi** — çarklar nasıl dönüyor.
+
+> **NOT (Efendim — 2026-07-15, felsefe):** Rosso'nun amacı "en çok özelliği olan
+> uygulama" olmamalı. Amacı **"insanın müzik kimliğini en iyi anlatan uygulama"**
+> olmak. Merkezde ortak müzik verisi var; Recap / Taste / Journey / Dating /
+> Social / Playlist hep o veriden türüyor. Uzun vadede en güçlü silah **Journey**
+> ("hayatının yıllarını müzik üzerinden anlatan kişisel hikâye") — Spotify zaten
+> Wrapped yapıyor. Dating "Tinder ama müzik" değil; müzik verisi kişilik sinyali.
+> En büyük risk: özellik çöplüğü. Teknik temel oluştu; asıl ihtiyaç UX ·
+> onboarding · animasyon · yazı dili — ilk 60 saniyede "neden var?" hissi.
+> Konumlandırma: *"Müziğin üzerinden seni anlatıyorum."*
+> Tam metin + yakınlık takibi → `docs/vision/rosso-philosophy.md`.
+> Uygulamalı yaratıcı vizyon (Veri→Anlam→Kimlik, landing merakı, ZIP/Journey
+> bekleme = gerçek analiz, ürün dili, müzik-anlatıcı) →
+> `docs/vision/rosso-creative-vision.md`.
+> Teşhis: sorun özellik eksikliği değil — hikâyenin her yüzeye aynı güçle
+> yansımaması. Spotify veri gösterir; Rosso insanı anlatır. Rakip = kendi hafıza.
 
 ---
 

@@ -73,3 +73,6 @@ docs/superpowers/reports/screens/
 # YERELDE durur, repo'ya girmez: 446 dosya / ~265 bin satir -> repo'yu sisirir.
 # Agent bu dosyalari okuyabilir; ama "kaynaga degil, olcume guven" (CLAUDE.md 1.5).
 docs/platform-dev-docs/platform-developer-docs/
+
+# Jarvis /screenshots ciktilari (repo sismesin)
+screenshots/

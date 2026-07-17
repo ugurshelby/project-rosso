@@ -54,9 +54,6 @@ export default async function JourneyPage() {
     }
   }
 
-  // Hangi yılların milestones'ı zaten cevaplanmış — bottom sheet bir daha
-  // çıkmasın diye (spec §1.4).
-  const milestonesAnsweredYears = new Set(milestoneAnswers.map((m) => m.year))
   // Kapak mikro başlığı: milestones'ın vibe ekseninin İLK seçimi (spec §1.2).
   const microTitleVibeByYear: Record<number, string> = {}
   for (const m of milestoneAnswers) {
@@ -91,7 +88,6 @@ export default async function JourneyPage() {
       narratives={narratives}
       ritualBadgesByYear={ritualBadgesByYear}
       microTitleVibeByYear={microTitleVibeByYear}
-      milestonesAnsweredYears={Array.from(milestonesAnsweredYears)}
     />
   )
 }

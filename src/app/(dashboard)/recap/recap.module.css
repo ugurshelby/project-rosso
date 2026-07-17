@@ -230,10 +230,10 @@
   text-decoration: underline;
 }
 
-/* ── Musical Journey kilitli section ── */
-.journeySection {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-8);
+/* ── Musical Journey — hero konumu (2026-07-17, imza ürün vurgusu) ──
+   Sayfanın ilk bölümü, listelerden önce. Alt ayraç yerine kendi nefes alanı. */
+.journeyHero {
+  padding-bottom: var(--space-2);
 }
 
 .journeyCard {

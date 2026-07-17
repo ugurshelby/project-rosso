@@ -2,9 +2,9 @@
 
 /*
   Rosso Design Token Sistemi — dark-first, palette seçimi
-  3 sabit palet: V1 Amber Dark, V2 Green Butter, V3 Cherry Cola
-  Light/dark toggle yok — her palet kendi içinde tek görünüm.
-  Palet class'ı html elementine eklenir (palette-provider.tsx).
+  4 sabit palet: V2 Green Butter (default), V1 Amber Dark, Alternative
+  (Monokrom), Latin (Tatlı Krem). Light/dark toggle yok — her palet kendi
+  içinde tek görünüm. Palet class'ı html elementine eklenir (palette-provider.tsx).
 */
 
 /* ═══════════════════════════════════════════════════════════════
@@ -113,49 +113,6 @@ html.palette-v2 {
 }
 
 
-
-/* ═══════════════════════════════════════════════════════════════
-   PALETTE METAL — Frozen Mist (Krom/Gümüş)
-   Light Blue (#ADD8E6) → White (#FFFFFF)
-   ═══════════════════════════════════════════════════════════════ */
-html.palette-metal {
-  --color-accent:          #C0E1F1;
-  --color-accent-hover:    #ADD8E6;
-  --color-accent-subtle:   rgba(192, 225, 241, 0.20);
-  --color-accent-muted:    rgba(192, 225, 241, 0.12);
-  --color-accent-fg:       #0a1520;
-
-  --color-bg:              #1a2a35;
-  --color-bg-elevated:     #22333f;
-  --color-bg-sunken:       #111f28;
-  --color-border:          #2c4050;
-  --color-border-strong:   #3a5060;
-
-  --color-surface:         #22333f;
-  --color-surface-hover:   #2b3f4d;
-  --color-surface-raised:  #2b3f4d;
-
-  --color-text-primary:    #E5F3FC;
-  --color-text-secondary:  #ADD8E6;
-  --color-text-tertiary:   #7aaabb;
-  --color-text-inverse:    #1a2a35;
-
-  --color-nav-bg:          #111f28;
-  --color-nav-border:      #2c4050;
-
-  --color-success:         #10B981;
-  --color-warning:         #F59E0B;
-  --color-error:           #EF4444;
-  --color-error-hover:     #DC2626;
-  --color-info:            #60a5fa;
-
-  --color-spotify:         #1DB954;
-  --color-apple:           #FC3C44;
-  --color-yt-music:        #FF0000;
-
-  --background: var(--color-bg);
-  --foreground: var(--color-text-primary);
-}
 
 
 /* ═══════════════════════════════════════════════════════════════

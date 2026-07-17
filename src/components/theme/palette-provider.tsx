@@ -2,21 +2,20 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react'
 
-// Aktif palet seti — Efendim'in isteğiyle 5'e indirildi (Oturum 32).
+// Aktif palet seti — Efendim'in isteğiyle 4'e indirildi (2026-07-17,
+// Donmuş Sis/palette-metal kaldırıldı — style-picker karşılaştırma turu sonrası).
 // Sıra önemli: bu sırayla kartlarda gösterilir. İlk eleman default.
 export type Palette =
   | 'palette-v2'           // Green Butter (default)
   | 'palette-v1'           // Amber Dark
   | 'palette-alternative'  // Monochrome
   | 'palette-latin'        // Sweet Cream
-  | 'palette-metal'        // Frozen Mist
 
 const ALL_PALETTES: Palette[] = [
   'palette-v2',
   'palette-v1',
   'palette-alternative',
   'palette-latin',
-  'palette-metal',
 ]
 
 const STORAGE_KEY = 'rosso-palette'
@@ -103,12 +102,5 @@ export const PALETTE_META: Record<Palette, { label: string; description: string;
     bg: '#D2143A',
     accent: '#F3E5AB',
     text: '#F3E5AB',
-  },
-  'palette-metal': {
-    label: 'Donmuş Sis',
-    description: 'Buz mavisi\'nden bembeyaza. Krom-gümüş sertliği.',
-    bg: '#1a2a35',
-    accent: '#FFFFFF',
-    text: '#FFFFFF',
   },
 }

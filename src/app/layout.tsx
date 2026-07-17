@@ -93,10 +93,13 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} ${archivo.variable} ${hankenGrotesk.variable} ${jetBrainsMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <head>
-        {/* Palet flash önleyici — hydration öncesi localStorage'dan okur */}
+        {/* Palet flash önleyici — hydration öncesi localStorage'dan okur.
+            Liste palette-provider.tsx'teki ALL_PALETTES ile senkron tutulmalı
+            (2026-07-17: eski liste 'palette-metal'i biliyordu, alternative/latin'i
+            bilmiyordu — kod ile senkron değildi, düzeltildi). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=localStorage.getItem('rosso-palette');if(p&&['palette-v1','palette-v2','palette-v3'].includes(p)){document.documentElement.classList.add(p);}else{document.documentElement.classList.add('palette-v1');}}catch(e){}})();`,
+            __html: `(function(){try{var p=localStorage.getItem('rosso-palette');if(p&&['palette-v1','palette-v2','palette-alternative','palette-latin'].includes(p)){document.documentElement.classList.add(p);}else{document.documentElement.classList.add('palette-v2');}}catch(e){}})();`,
           }}
         />
       </head>

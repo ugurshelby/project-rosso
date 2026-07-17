@@ -9,14 +9,14 @@
 > **Son güncelleme:** 2026-07-15 — üst kısımdaki "TAMAMLANMIŞ FAZLAR" tablosu
 > Oturum 32'den beri elle güncellenmiyor (aşağıdaki tarihli bölümler daha güncel
 > otorite); bu tarih FAZ GÖRSEL çelişkisinin düzeltildiği son gözden geçirme.
-> Aynı gün: ürün felsefesi kuzey yıldızı eklendi (`docs/vision/rosso-philosophy.md`).
+> Aynı gün: ürün felsefesi kuzey yıldızı eklendi (`docs/vision/philosophy/rosso-philosophy.md`).
 
 ---
 
 ## KUZEY YILDIZI — Ürün Felsefesi (2026-07-15)
 
-> Tam metin + yakınlık takibi: [`docs/vision/rosso-philosophy.md`](../../vision/rosso-philosophy.md)
-> Uygulamalı yaratıcı vizyon: [`docs/vision/rosso-creative-vision.md`](../../vision/rosso-creative-vision.md)
+> Tam metin + yakınlık takibi: [`docs/vision/philosophy/rosso-philosophy.md`](../../vision/philosophy/rosso-philosophy.md)
+> Uygulamalı yaratıcı vizyon: [`docs/vision/philosophy/rosso-creative-vision.md`](../../vision/philosophy/rosso-creative-vision.md)
 > Kaynak: Efendim, arka plan rehberi + yaratıcı vizyon notları (2026-07-15).
 
 **Teşhis:** Sorun özellik eksikliği değil — hikâyenin her yüzeye aynı güçle yansımaması.
@@ -48,6 +48,32 @@ gelince önce felsefe süzgecinden geçer. Asıl açık alan kalite katmanı
 ---
 
 ## DEVAM EDEN & SIRADAKI FAZLAR
+
+### FAZ RECAP-DAKIKA — Ferzan dinleme süresi şikayeti araştırması (🔧 UYGULANIYOR — 2026-07-17)
+
+Efendim: "dinleme saatini yanlış hesaplamış son 2 sene, 50-44k iken son iki sene
+19-20k almış" (Ferzan'ın Wrapped hafızasıyla karşılaştırması). Fable 5 ile
+7 yılın tamamı ham `play_events`'ten yeniden hesaplanıp `recaps.payload.total_minutes`
+ile birebir doğrulandı — **kayıtlı dakikalar doğru** (2024: 63.891 dk kayıtlı,
+Wrapped'ın Ocak-Kasım+30sn penceresiyle 55.837 dk, Ferzan'ın hatırladığı ~50k'ya
+yakın; 2025 aynı desen). Asıl kaynak: Journey "Dinleme" hücresi (`journey-view.tsx`
+`cellVolume`) **çalma adedini** (`play_count`, Ferzan'da 2025 = tam 19.925) birimsiz
+büyük punto ile gösteriyor — Wrapped alışkanlığıyla dakika sanılmış.
+
+Yol üstünde 2 gerçek kusur bulundu:
+- [x] Journey "Dinleme" hücresine birim eklendi + gerçek dakika/saat gösteriliyor
+      (migration `0103_journey_years_total_minutes.sql` — `get_journey_years`
+      RPC'sine `total_minutes` kolonu + `journey-view.tsx`/`.module.css` güncellendi.
+      "19.925 çalma · 783 saat · X şarkı · Y sanatçı")
+- [x] 2026'da ZIP+canlı-takip (api_realtime) çift sayımı: 328 çapraz-kaynak ±5sn
+      çakışma tespit edildi (yalnız Ferzan, ~1.191 dk / ~%4 fazla) — Efendim onayıyla
+      migration `0104_cleanup_zip_live_dup_2026.sql` ile temizlendi (doğrulandı:
+      2026 dakika 30.053→28.861, çalma 12.356→12.028, ölçümle birebir). Kalıcı koruma:
+      `recently_played_runner._has_nearby_play` — yazmadan önce ±5sn içinde aynı
+      track için satır var mı kontrol eder, varsa atlar. 2 yeni test (494/494 worker ✓).
+- [ ] `export_jobs.matched_events/skipped_events` hiç doldurulmuyor —
+      `export_runner`'daki eleme sayılarını job kaydına yaz (ileride "ZIP'te ne
+      vardı?" sorusuna kanıt) — henüz başlanmadı
 
 ### FAZ GENRE-HIZ — Genre zenginleştirme hızlandırma (🔧 UYGULANIYOR — 2026-07-16)
 
@@ -105,7 +131,7 @@ Efendim `docs/ROSSO-ARKA-PLAN-REHBERI.md`'ye 8 not düştü (2026-07-12). Gece o
 oturumda 4 teknik plan hazırlandı, 2026-07-13 sabahı Efendim'le karar turu yapıldı —
 çoğu açık soru kapandı, uygulama onayı bekleniyor (kod henüz yazılmadı):
 
-- [ ] **Eşleşme motoru üç-kulvar sıralama** — bkz. `docs/plans/active/eslesme-motoru-uc-kulvar-plani.md`.
+- [ ] **Eşleşme motoru üç-kulvar sıralama** — bkz. `docs/plans/done/eslesme-motoru-uc-kulvar-plani.md`.
       Şu An/Değişmeyenler/Nadir-Ortak kulvarları ayrı sıralanıp birleşik havuzdan top-5
       seçilecek. **Dedup netleşti:** en yüksek tekil skor kazanır, eşitlikte diğer
       kulvara bakılır. **Hero+diğer skorlar netleşti:** üç kulvarın skoru da gösterilir,
@@ -117,7 +143,7 @@ oturumda 4 teknik plan hazırlandı, 2026-07-13 sabahı Efendim'le karar turu ya
       (genre contrast ana skor, davranış eşik; C ele; B = V2). Fallback &lt; 3 sosyal
       aday · dedup · UI "Keşif önerisi" · swipe reuse · boşta empty-state.
       **Sırada:** FAZ 2 uygulama + FAZ 3 sosyal çevre.
-- [ ] **Görsel kalıcı altyapı** — bkz. `docs/plans/active/gorsel-kalici-altyapi-oneri.md`.
+- [ ] **Görsel kalıcı altyapı** — bkz. `docs/decisions/gorsel-kalici-altyapi-oneri.md`.
       **Karar netleşti (önceki "kısa-TTL cache" önerisi yerine):** kalıcı depolama,
       ama "lazy" — görsel yalnızca kullanıcı tarafından görüntülendiğinde arka planda
       kaydedilir (toplu backfill değil). track/artist/playlist üçü de kapsıyor.
@@ -130,7 +156,7 @@ oturumda 4 teknik plan hazırlandı, 2026-07-13 sabahı Efendim'le karar turu ya
       işleri bitince ele alınacak (Efendim onayına bağlı).
 - [x] Taşıma kuyruğu UI ("bu nedir?" sorusu) — cevaplandı, rehber dosyasına eklendi;
       zaten yapılmıştı (`migration-queue-panel.tsx`, FAZ YT-2).
-- [x] Eşleşme canlı test senaryoları — bkz. `docs/test-users/ESLESME-TEST-SENARYOLARI.md`.
+- [x] Eşleşme canlı test senaryoları — bkz. `test-fixtures/ESLESME-TEST-SENARYOLARI.md`.
       6 somut senaryo (gerçek test kullanıcı adlarıyla) + 🔴 yeni bulunan bug: test
       profillerinde `gender`/`gender_pref` karışık dilde (TR/EN) kayıtlı, iki grup
       eşleşme motorunda birbirini hiç göremiyor — düzeltme kararı Efendim'de.
@@ -235,7 +261,7 @@ Detay: `docs/plans/active/ui-improvement-plan.md`
 
 ### FAZ RECAP — Recap & Musical Journey Modülü (🤖 AGENT ağırlıklı) henüz recap ve musical journey oluşturmak için tam hazır değiliz ui ve tasarım kısmı için manuel bir araştırma ve referans toplama işlemi yapılacak. 
 
-Detay: `docs/vision/rosso-recap-module.md`
+Detay: `docs/reference/rosso-recap-module.md`
 
 Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlatı sistemi kodlandı (Oturum 23); render/UI entegrasyonu bekliyor.
 
@@ -305,9 +331,9 @@ Mimari kararlar ve açık tercih noktaları o dokümanda. Musical Journey anlat�
 
 ### FAZ EXPORT-V2 — Account Data + Technical Log Worker Genişletmesi (🤖 AGENT)
 
-Detay: `docs/engineering/export-system.md` → "Genişletilmiş Export Mimarisi" bölümü
-Veri analizi: `docs/specs/spotify-data-spec.md`
-Özellik kilitleri: `docs/specs/data-feature-relations-spec.md`
+Detay: `docs/reference/export-system.md` → "Genişletilmiş Export Mimarisi" bölümü
+Veri analizi: `docs/reference/spotify-data-spec.md`
+Özellik kilitleri: `docs/reference/data-feature-relations-spec.md`
 
 **Kapsam:**
 
@@ -420,8 +446,8 @@ düzeltilecek bir şey kalmadı.
 > kaydı bekliyor). BEKLEYEN (Efendim'e bağlı): P6.9/6.10 tam UI (görsel onay +
 > L3 verisi), E4/E5/E6 kimlik kelime kürasyonu (zevk kararı), Railway cron kaydı.
 >
-> Tasarım otoritesi: `docs/vision/rosso-social-media.md` MODÜL 1 (§1.1–1.14).
-> Motor mimarisi (Postgres RPC) + tablolar: `docs/vision/rosso-technical.md` §Taste.
+> Tasarım otoritesi: `docs/reference/rosso-social-media.md` MODÜL 1 (§1.1–1.14).
+> Motor mimarisi (Postgres RPC) + tablolar: `docs/reference/rosso-technical.md` §Taste.
 > İlgili hafıza: `taste-model-evergreen-iki-serit`, `taste-davranissal-katman`,
 > `taste-zip-skalerleri`, `taste-uc-katman-buyuyen-kimlik`, `taste-ui-kararlari`,
 > `taste-motor-mimari`, `taste-identity-katmanli`.
@@ -675,17 +701,17 @@ Reverse engineering + olası senaryo testleri → bulgulardan sertleştir.
 | `docs/design.md`                                    | Tasarım giriş — `design/` haritası           |
 | `docs/design/rosso-design-system.md`                | Rosso özgü token, Bento, motion              |
 | `docs/design/tokens/colour-palettes.md`             | Tüm app + genre palet token'ları (güncel)    |
-| `docs/vision/rosso-identity.md`                     | Ürün kimliği, ilkeler, marka tonu            |
-| `docs/vision/rosso-technical.md`                    | Stack, mimari, API yüzeyi, veri modeli       |
-| `docs/vision/rosso-social-media.md`                 | Sosyal platform mimari kararları (Modül 1–4) |
-| `docs/vision/rosso-recap-module.md`                 | Recap & Musical Journey modül kararları      |
+| `docs/vision/philosophy/rosso-identity.md`                     | Ürün kimliği, ilkeler, marka tonu            |
+| `docs/reference/rosso-technical.md`                    | Stack, mimari, API yüzeyi, veri modeli       |
+| `docs/reference/rosso-social-media.md`                 | Sosyal platform mimari kararları (Modül 1–4) |
+| `docs/reference/rosso-recap-module.md`                 | Recap & Musical Journey modül kararları      |
 | `docs/plans/active/ui-improvement-plan.md`          | UI iyileştirme alt-planı (FAZ UI-A–E)        |
 | `docs/design/playlist-tasi-feature.md`              | Playlist/Taşı özellik detayları              |
 | `docs/platform-dev-docs/shared/database-schema.md`  | DB şema dokümantasyonu                       |
 | `docs/platform-dev-docs/spotify/critical-points.md`  | Spotify Dev Mode kısıtları                   |
-| `docs/specs/spotify-data-spec.md`                   | Spotify ZIP tipleri, seçilen dosyalar, API, DB yapısı |
-| `docs/specs/data-feature-relations-spec.md`         | 3 aşamalı veri yolculuğu + özellik kilidi tabloları |
-| `docs/specs/2026-06-28-spotify-export-veri-rehberi.md` | Tam ZIP içerik analizi ve dosya damgaları |
-| `docs/engineering/export-system.md`                 | Worker mimarisi, 3 ZIP tipi, pipeline detayı |
+| `docs/reference/spotify-data-spec.md`                   | Spotify ZIP tipleri, seçilen dosyalar, API, DB yapısı |
+| `docs/reference/data-feature-relations-spec.md`         | 3 aşamalı veri yolculuğu + özellik kilidi tabloları |
+| `docs/reference/2026-06-28-spotify-export-veri-rehberi.md` | Tam ZIP içerik analizi ve dosya damgaları |
+| `docs/reference/export-system.md`                 | Worker mimarisi, 3 ZIP tipi, pipeline detayı |
 
 

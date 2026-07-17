@@ -75,6 +75,8 @@ export interface GenreSlice {
 export interface JourneyYear {
   year: number
   playCount: number
+  /** Gerçek dinleme süresi (dakika) — 0103, play_count'un dakikayla karıştırılmasını önler. */
+  totalMinutes: number
   trackCount: number
   artistCount: number
   newArtistCount: number
@@ -174,6 +176,7 @@ export async function getRitualState(userId: string): Promise<RitualQuestionStat
 interface RawYear {
   year: number
   play_count: number
+  total_minutes: number
   track_count: number
   artist_count: number
   new_artist_count: number
@@ -203,6 +206,7 @@ export async function getJourneyYears(userId: string): Promise<JourneyYear[]> {
     return ((data ?? []) as RawYear[]).map((r) => ({
       year: r.year,
       playCount: Number(r.play_count),
+      totalMinutes: Number(r.total_minutes),
       trackCount: Number(r.track_count),
       artistCount: Number(r.artist_count),
       newArtistCount: Number(r.new_artist_count),

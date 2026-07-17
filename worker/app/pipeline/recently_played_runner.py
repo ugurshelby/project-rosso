@@ -120,6 +120,13 @@ def run_one_recently_played_sync(
             track_id = _resolve_or_create_track(client, repo, item)
             if not track_id:
                 continue
+            # ZIP-örtüşme koruması (0104 bulgusu, 2026-07-17): ZIP export'u ile
+            # bu runner aynı çalmayı farklı played_at hassasiyetiyle (saniyenin
+            # altı) yazınca play_events_dedup_idx (tam eşleşme) yakalayamıyor —
+            # 328 çift kayıt, ~20 saat fazla dinleme süresi yaratmıştı (Ferzan).
+            # Yazmadan önce aynı track için ±5sn içinde satır var mı kontrol et.
+            if _has_nearby_play(client, user_id, track_id, item["played_at"]):
+                continue
             try:
                 client.table("play_events").upsert({
                     "user_id": user_id,
@@ -165,6 +172,42 @@ def run_one_recently_played_sync(
         "events_written": events_written,
         "errors": errors,
     }
+
+
+_NEARBY_WINDOW_SECONDS = 5
+
+
+def _has_nearby_play(client: Any, user_id: str, track_id: str, played_at: str) -> bool:
+    """Aynı track için played_at'e ±5sn içinde zaten bir satır var mı (0104).
+
+    ZIP export'u ile bu runner aynı çalmayı farklı saniye-altı hassasiyetiyle
+    yazabiliyor; tam eşleşme arayan play_events_dedup_idx bunu yakalamaz. Bu
+    kontrol saniye içi çakışmayı runner tarafında engeller — DB'ye asla
+    girmeden. Sorgu hatası olursa (geçici) fail-open: yazmaya izin ver, tek
+    play_event'in kaybolması dedup'tan daha kötü bir sonuç olurdu.
+    """
+    from datetime import datetime, timedelta
+
+    try:
+        dt = datetime.fromisoformat(played_at.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        return False
+    lo = (dt - timedelta(seconds=_NEARBY_WINDOW_SECONDS)).isoformat()
+    hi = (dt + timedelta(seconds=_NEARBY_WINDOW_SECONDS)).isoformat()
+    try:
+        res = (
+            client.table("play_events")
+            .select("id")
+            .eq("user_id", user_id)
+            .eq("track_id", track_id)
+            .gte("played_at", lo)
+            .lte("played_at", hi)
+            .limit(1)
+            .execute()
+        )
+        return bool(res.data)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:

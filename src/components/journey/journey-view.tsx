@@ -6,6 +6,7 @@ import { Music } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
+import { formatMinutes } from '@/components/catalog/listening-stats'
 import { getJourneyYearColors } from '@/lib/journey/palette'
 import { MICRO_TITLE_BY_VIBE, RITUAL_BADGE_BY_KEY, buildMicroMilestones } from '@/lib/journey/covers'
 import type { JourneyArc, JourneyCover, JourneyYear, RitualQuestionKey } from '@/lib/journey/read'
@@ -287,12 +288,18 @@ export function JourneyView({
                     )}
                   </section>
 
-                  {/* Dinleme — tekrar oranı kaldırıldı, somut sayılar eklendi */}
+                  {/* Dinleme — büyük sayı ÇALMA adedi, yanında gerçek süre net birimle
+                      (2026-07-17, Efendim: Ferzan bu sayıyı dakika sanıp "eksik
+                      hesaplanmış" dedi — birim yoktu, veri her zaman doğruydu). */}
                   <section className={`${styles.cell} ${styles.cellVolume}`}>
                     <span className={styles.cellLabel}>Dinleme</span>
-                    <p className={styles.bigNum}>{nf.format(y.playCount)}</p>
+                    <p className={styles.bigNum}>
+                      {nf.format(y.playCount)}
+                      <span className={styles.bigNumUnit}> çalma</span>
+                    </p>
                     <p className={styles.cellBody}>
-                      {nf.format(y.trackCount)} farklı şarkı · {nf.format(y.artistCount)} farklı sanatçı
+                      {formatMinutes(y.totalMinutes)} · {nf.format(y.trackCount)} farklı şarkı ·{' '}
+                      {nf.format(y.artistCount)} farklı sanatçı
                     </p>
                   </section>
 

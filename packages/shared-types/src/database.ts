@@ -2224,6 +2224,7 @@ export type Database = {
           top_track_artist: string
           top_track_plays: number
           top_track_title: string
+          total_minutes: number
           track_count: number
           year: number
         }[]
@@ -2626,6 +2627,7 @@ export type Database = {
           track_id: string
         }[]
       }
+      recap_user_ids: { Args: never; Returns: string[] }
       recap_wide_archetype: { Args: never; Returns: string }
       record_run: {
         Args: {

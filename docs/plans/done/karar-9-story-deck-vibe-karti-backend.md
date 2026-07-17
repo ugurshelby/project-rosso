@@ -1,7 +1,7 @@
 # Karar #9 — Story-Deck + Vibe Kartı Backend
 
 > **Durum:** ✅ TAMAMLANDI (2026-07-15 doğrulaması — v1 kapsamının tamamı canlı)
-> **Kaynak:** `rosso-production-continuous-plan.md` FAZ STORY-DECK, `docs/vision/rosso-recap-module.md`
+> **Kaynak:** `rosso-production-continuous-plan.md` FAZ STORY-DECK, `docs/reference/rosso-recap-module.md`
 > **Not:** Bu doküman 2026-07-14'te "kısmen canlı" olarak yazılmıştı; 2026-07-15'te
 > Efendim'in isteğiyle kod+DB'den yeniden ölçülüp tamamen güncellendi. Kalan tek
 > iş — 14 kart genişlemesinin geri kalanı (Seasons of Your Music + Evergreen) —
@@ -72,7 +72,7 @@ Efendim 10 gerçek sanat eserini temin etti, `public/vibe-cards/*.webp` altında
 
 ### 3.3 Yıllık recap kart genişlemesi — v1 KAPANDI, v1.1 PLANLI ERTELEME
 
-**Spec otoritesi:** `docs/vision/yillik-recap-14-kart-spec.md` (bu doküman
+**Spec otoritesi:** `docs/archive/yillik-recap-14-kart-spec.md` (bu doküman
 `rosso-recap-module.md` §3.1'deki eski 14-kart taslağının yerini aldı — orijinal
 spec'te Top Albums/Unveiled Skips/Rank Race/Gizli Hazineler/Milestones kaldırıldı,
 gerçek veriyle karşılanamayan kartlar atıldı).
@@ -125,7 +125,7 @@ Aşağıdakiler ayrı, henüz açılmamış işler:
 | `src/lib/vibe-cards/match.ts` | Vibe eşleştirme (`matchVibeCard`) |
 | `src/components/story-deck/story-deck.tsx` | Aylık orkestrasyon |
 | `src/components/story-deck/yearly-story-deck.tsx` | Yıllık orkestrasyon (11 kart) |
-| `docs/vision/yillik-recap-14-kart-spec.md` | Yıllık kart spec'i (güncel otorite — eski `rosso-recap-module.md` §3.1'in yerini aldı) |
+| `docs/archive/yillik-recap-14-kart-spec.md` | Yıllık kart spec'i (güncel otorite — eski `rosso-recap-module.md` §3.1'in yerini aldı) |
 
 ---
 

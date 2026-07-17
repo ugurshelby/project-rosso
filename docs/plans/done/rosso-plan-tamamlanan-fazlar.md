@@ -202,7 +202,7 @@ sessiz DB hatası) — migration `0029` ile eklendi, canlı Supabase'e uyguland�
 > profil aksiyonları bağlı. Doğrulama: type-check ✅ build ✅ test 226/226 ✅ (lint yalnız
 > pre-existing hata). Efendim canlı test edip iteratif düzeltecek → sonra recap modülü.
 > Spec: `docs/superpowers/specs/2026-07-08-social-media-modulu-spec.md`.
-> Otorite kararlar: `docs/vision/rosso-social-media.md` (Modül 1-4 + EK A/B). Efendim
+> Otorite kararlar: `docs/reference/rosso-social-media.md` (Modül 1-4 + EK A/B). Efendim
 > spec + planı önceden onayladı; **kod aşamasında soru sorulmadan** ilerlenir, Efendim
 > canlı test edip düzeltmeleri iteratif yapar. Modül 1 (zevk modeli) P6'da CANLIDA →
 > bu faz Modül 2/3/4 + profil kartı + kayıt inşa eder, P6 taste verisi üzerine oturur.
@@ -256,7 +256,7 @@ sessiz DB hatası) — migration `0029` ile eklendi, canlı Supabase'e uyguland�
   (d) 10 sentetik test profili zenginleştirildi (şehir/üniversite/meslek/8 ilgi/7 prompt).
 - [x] **S4 sonrası eşleşme sinyali incelemesi (2026-07-11).** Mevcut `pair_match_score`
   ile Musical Journey/recap, platform senkronu, playlist hareketleri, ISRC ve davranışsal
-  verinin kesişimi incelendi; uygulanabilir sinyal tasarımı `docs/specs/match-alghorithm-reviev.md`
+  verinin kesişimi incelendi; uygulanabilir sinyal tasarımı `docs/archive/match-alghorithm-reviev.md`
   altına eklendi. Kod veya şema değişikliği yapılmadı.
 
 **Kapsam dışı (v1, spec §5):** feed YOK; pgvector HNSW v2; CSAM/görsel moderasyon
@@ -300,7 +300,7 @@ hata ortaya çıkardı; ilki bildirilenden çok daha genişti.
 
 ### FAZ UI-2 — Recap ekranları yeniden tasarımı (2026-07-11)
 
-Spec: `docs/specs/recap-redesign-spec.md` (Efendim tam onay verdi).
+Spec: `docs/archive/recap-redesign-spec.md` (Efendim tam onay verdi).
 Şikayet: 6 kartın 4'ü aynı düzendeydi (kırmızı gradyan + alt köşeye sıkışık metin),
 "heyecan vermiyor". Spec: Swiss (devasa tipografi) + Bento (her veriye kendi odası)
 + Glassmorphism. Neumorphism YASAK.
@@ -424,9 +424,9 @@ sayfa altına al. **Parça parça** ilerleniyor; her parçada commit+push+test.
 
 ### FAZ JOURNEY — Musical Journey yeniden tasarımı + rapor sertleştirmesi ✅ (2026-07-12)
 
-Spec: `docs/specs/musical-journey-redesign.md` · Rapor:
+Spec: `docs/archive/musical-journey-redesign.md` · Rapor:
 `docs/research/Technical Integration Blueprint...md` · Efendim'in işleri:
-`docs/specs/efendim-eylem-listesi.md`
+`docs/plans/done/eylem-listesi-2026-07-12-tamamlanan.md`
 
 - [x] **"Eklektik" kaldırıldı → tür HERO + kırılım** (0071). Efendim'in her yılı
   "Eklektik" çıkıyordu → sıfat ayırt ediciliğini kaybetmişti. Karar: sıfatı silmek

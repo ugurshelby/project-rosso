@@ -4,7 +4,7 @@
 > tek bakışta hatırlamak/gözden geçirmek.
 >
 > **Ürün felsefesi:** Journey, Rosso'nun uzun vadeli **imza** adayıdır
-> (`docs/vision/rosso-philosophy.md` §4 · `docs/vision/rosso-creative-vision.md` §5).
+> (`docs/vision/philosophy/rosso-philosophy.md` §4 · `docs/vision/philosophy/rosso-creative-vision.md` §5).
 > Spotify Wrapped'ın kopyası değil; hayatının müzik üzerinden okunabilen versiyonu.
 > milestone / ritüel / anlatı / dönem / hikâye — pazarlama süsü değil, altı dolu olmalı.
 >

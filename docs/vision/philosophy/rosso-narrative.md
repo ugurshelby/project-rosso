@@ -2,12 +2,12 @@
 
 > **Bu dosya nedir?** Rosso'nun konumlandırma belgesi. Yatırımcı sunumu,
 > landing copy, basın metni ve marka sesinin tek kaynağıdır.
-> Teknik içerik bu dosyada yok — o `docs/vision/rosso-technical.md`'de.
-> Ürün ilkeleri ve tasarım kuralları → `docs/vision/rosso-identity.md`.
-> Ürün felsefesi (kuzey yıldızı) → `docs/vision/rosso-philosophy.md`.
+> Teknik içerik bu dosyada yok — o `docs/reference/rosso-technical.md`'de.
+> Ürün ilkeleri ve tasarım kuralları → `docs/vision/philosophy/rosso-identity.md`.
+> Ürün felsefesi (kuzey yıldızı) → `docs/vision/philosophy/rosso-philosophy.md`.
 > Uygulamalı yaratıcı vizyon (landing, dil, bekleme, katmanlar) →
-> `docs/vision/rosso-creative-vision.md`.
-> Modül kararları → `docs/vision/rosso-social-media.md`, `docs/vision/rosso-recap-module.md`.
+> `docs/vision/philosophy/rosso-creative-vision.md`.
+> Modül kararları → `docs/reference/rosso-social-media.md`, `docs/reference/rosso-recap-module.md`.
 >
 > **Son güncelleme:** 2026-07-15
 
@@ -241,4 +241,4 @@ Rosso'da güven bir özellik listesi maddesi değil — **zemindir**. Özellikle
 
 ---
 
-*Ürün ilkeleri → `docs/vision/rosso-identity.md` · Teknik referans → `docs/vision/rosso-technical.md` · Sosyal mimari → `docs/vision/rosso-social-media.md` · Recap & Journey → `docs/vision/rosso-recap-module.md`*
+*Ürün ilkeleri → `docs/vision/philosophy/rosso-identity.md` · Teknik referans → `docs/reference/rosso-technical.md` · Sosyal mimari → `docs/reference/rosso-social-media.md` · Recap & Journey → `docs/reference/rosso-recap-module.md`*

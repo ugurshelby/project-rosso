@@ -105,4 +105,4 @@ Genre tarihçesi tek dosyada toplandı:
 2. **Tek seferlik prompt dosyası yazma** — iş bitince ölü doküman olur. Konuşmada kalsın.
 3. **Aynı iş için plan + spec + araştırma üçlemesi tutma.** Karar özeti yeter.
 4. **Kodla çelişen dokümanı düzelt ya da sil.** Yarı doğru doküman, yanlıştan kötüdür.
-5. Yeni kalıcı entegrasyon/tablo → `vision/rosso-technical.md`'yi güncelle (project rules kuralı).
+5. Yeni kalıcı entegrasyon/tablo → `reference/rosso-technical.md`'yi güncelle (project rules kuralı).

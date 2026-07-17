@@ -4,7 +4,7 @@
 > Her madde: fikrin kaynağı + neden değerli + hangi Rosso modülüyle ilişkili.
 >
 > **Süzgeç (2026-07-15):** Yeni fikir varsayılan hayır. Önce
-> `docs/vision/rosso-philosophy.md` — "müzik kimliğini anlatmaya hizmet ediyor
+> `docs/vision/philosophy/rosso-philosophy.md` — "müzik kimliğini anlatmaya hizmet ediyor
 > mu?" Geçmiyorsa burada bile tutulmaz veya "reddedildi" diye işaretlenir.
 > Asıl öncelik UX / onboarding / motion / copy; özellik yığını değil.
 

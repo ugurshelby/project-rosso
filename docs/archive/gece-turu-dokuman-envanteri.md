@@ -5,7 +5,7 @@
 > Tarama kapsamı: `docs/vision`, `docs/design`, `docs/plans`, `docs/audits`,
 > `docs/engineering`, `docs/marketing`, `docs/specs`, `docs/research` (~90 dosya).
 > Kapsam dışı: `docs/platform-dev-docs/` (resmi arşiv, project rules zaten
-> "dokunma" diyor), `docs/test-users/`, `docs/superpowers/` (ayrı araç kaydı).
+> "dokunma" diyor), `test-fixtures/`, `docs/superpowers/` (ayrı araç kaydı).
 
 ---
 
@@ -39,7 +39,7 @@ rosso-design-system.md'dedir" notu eklensin.
 
 ### 3. Bir "henüz yapılmadı" notu aslında yanlış — iş zaten bitmiş
 
-`docs/vision/yillik-recap-14-kart-spec.md` dosyası en üstte "uygulama öncesi
+`docs/archive/yillik-recap-14-kart-spec.md` dosyası en üstte "uygulama öncesi
 teknik netleştirme bekliyor" yazıyor. Ama gerçekte bu iş aynı gün (bugün,
 15 Temmuz) tamamlanıp canlıya alınmış. Dosya kendi durumunu yanlış söylüyor.
 
@@ -58,7 +58,7 @@ gerçekten tamamlanıp canlıya alındı (Karar #7 dosyasında bu doğrulanmış
 Bugün eklenen iki yeni felsefe dosyası (`rosso-philosophy.md`,
 `rosso-creative-vision.md`) neredeyse tüm diğer dosyalara köprü olarak
 eklenmiş — ama en önemli teknik dosyalardan biri olan
-`docs/vision/rosso-technical.md`'ye eklenmemiş. Küçük bir eksiklik ama
+`docs/reference/rosso-technical.md`'ye eklenmemiş. Küçük bir eksiklik ama
 tutarlılık açısından tamamlanması iyi olur.
 
 ---
@@ -75,25 +75,25 @@ tüm aktif kararlar (`karar-7`, `karar-8`, `karar-9`, `karar-10`),
 `acik-kararlar-indeks.md`, `rosso-production-continuous-plan.md`,
 `recap-journey-buyuk-revizyon-plani.md` (bitmiş, doğru işaretli), tüm
 `docs/audits/` dosyaları (tarihsel kayıt olarak doğru etiketli),
-`docs/marketing/metin-envanteri.md`, çoğu `docs/specs/` ve `docs/research/`
+`docs/reference/metin-envanteri.md`, çoğu `docs/specs/` ve `docs/research/`
 dosyası.
 
 ### Şüpheli / gözden geçirilmeli
 
 | Dosya | Sorun |
 |---|---|
-| `docs/vision/rosso-technical.md` | Yeni felsefe dosyalarına köprü yok |
+| `docs/reference/rosso-technical.md` | Yeni felsefe dosyalarına köprü yok |
 | `docs/design/foundations/master-architecture.md`, `mobile-principles.md` | Genel/jenerik bir mimariden bahsediyor, Rosso'nun gerçek yapısıyla konuşmuyor (yanlış değil, ama alakasız) |
-| `docs/research/spotify-rate-limit-research.md` | "Bekle" öneriyor ama kod artık "bekleme, veritabanına kaydet" mantığına geçti — 2026-07-12 olayından önce yazılmış |
-| `docs/specs/efendim-eylem-listesi.md` | Manuel bir yapılacaklar listesi, hangi maddelerin bitip bitmediği bu taramada netleşmedi — elle kontrol edilmeli |
-| `docs/research/saas-growth-strategy-research.md` | Dosyanın kendisi "orijinal kaynağı kayboldu" diyor |
+| `docs/archive/spotify-rate-limit-research.md` | "Bekle" öneriyor ama kod artık "bekleme, veritabanına kaydet" mantığına geçti — 2026-07-12 olayından önce yazılmış |
+| `docs/plans/done/eylem-listesi-2026-07-12-tamamlanan.md` | Manuel bir yapılacaklar listesi, hangi maddelerin bitip bitmediği bu taramada netleşmedi — elle kontrol edilmeli |
+| `docs/reference/saas-growth-strategy-research.md` | Dosyanın kendisi "orijinal kaynağı kayboldu" diyor |
 
 ### Kullanılmayan / bağlantısız (yetim)
 
 | Dosya | Not |
 |---|---|
-| `docs/vision/vibe-kartlari-sanat-eseri-spec.md` | Hiçbir yerden linklenmiyor |
-| `docs/vision/journey-v2-hayat-arsivi-spec.md` | Hiçbir yerden linklenmiyor, ama içeriği zaten uygulanmış (bugünkü loglarda görülüyor) |
+| `docs/reference/vibe-kartlari-sanat-eseri-spec.md` | Hiçbir yerden linklenmiyor |
+| `docs/archive/journey-v2-hayat-arsivi-spec.md` | Hiçbir yerden linklenmiyor, ama içeriği zaten uygulanmış (bugünkü loglarda görülüyor) |
 | `docs/design/premium-design-philosophy.md`, `universal-design-principles.md`, `tasarim-skilleri-rehberi.md` | Genel kütüphane dosyaları, hiçbir yerden çağrılmıyor |
 | `docs/design/typography/cinematic-fonts-reference.md` | Listelenen fontlar Rosso'da hiç kullanılmıyor |
 
@@ -106,7 +106,7 @@ yapılan bir işlem). Bu dosyalar okunduğunda resimler görünmeyecek.
 
 ### Eskimiş (yerini başka bir dosya almış)
 
-`docs/specs/recap-redesign-spec.md` — bu bir ilk taslak notuydu, yerini artık
+`docs/archive/recap-redesign-spec.md` — bu bir ilk taslak notuydu, yerini artık
 `docs/plans/active/recap-journey-buyuk-revizyon-plani.md` almış. Silinmesi
 gerekmez (tarihsel kayıt olarak kalabilir) ama aktif referans olarak
 kullanılmamalı.

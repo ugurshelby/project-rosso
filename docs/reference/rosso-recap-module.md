@@ -9,8 +9,8 @@
 >
 > **Bu dosya nedir / ne değildir:**
 > - UI token/motion/bileşen kuralları için **tek otorite** `docs/design/rosso-design-system.md`'dir.
-> - Zevk modeli / skor formülü / enrichment için **tek otorite** `docs/vision/rosso-social-media.md`'dir.
-> - Stack / API yüzeyi / veri modeli için **tek otorite** `docs/vision/rosso-technical.md`'dir.
+> - Zevk modeli / skor formülü / enrichment için **tek otorite** `docs/reference/rosso-social-media.md`'dir.
+> - Stack / API yüzeyi / veri modeli için **tek otorite** `docs/reference/rosso-technical.md`'dir.
 > - Bu dosya o otoritelere **atıf yapar, onları yeniden tanımlamaz.**
 
 ---
@@ -542,9 +542,9 @@ python scripts/validate_narratives.py
 |---|---|
 | Recap kart sırası, erişim modeli, journey metaforu? | Bu dosya |
 | Token, motion, story-deck spring, palette? | `docs/design/rosso-design-system.md` |
-| Tür vektörü, decay, enrichment, ≥10/≥50 kapıları? | `docs/vision/rosso-social-media.md` |
-| Hangi platform ne veri verir, recap mümkün mü? | `docs/research/platform-veri-haritasi.md` |
-| Yeni tablo migration, API endpoint, stack? | `docs/vision/rosso-technical.md` |
+| Tür vektörü, decay, enrichment, ≥10/≥50 kapıları? | `docs/reference/rosso-social-media.md` |
+| Hangi platform ne veri verir, recap mümkün mü? | `docs/reference/platform-veri-haritasi.md` |
+| Yeni tablo migration, API endpoint, stack? | `docs/reference/rosso-technical.md` |
 | Renk gradyanları (genre→palette)? | `docs/design/tokens/colour-palettes.md` |
 
 ---
@@ -552,8 +552,8 @@ python scripts/validate_narratives.py
 ## Araştırma Bulguları (Kanıta Dayalı, 2026-07)
 
 > Kaynaklar:
-> - [`docs/research/Product Design Research Report_ Evidence-Based Framework for Rosso.md`](../research/Product%20Design%20Research%20Report_%20Evidence-Based%20Framework%20for%20Rosso.md)
-> - [`docs/research/The Impact of Social and Technological Habits on Mental Health and Cognitive Function.md`](../research/The%20Impact%20of%20Social%20and%20Technological%20Habits%20on%20Mental%20Health%20and%20Cognitive%20Function.md)
+> - [`docs/reference/Product Design Research Report_ Evidence-Based Framework for Rosso.md`](../research/Product%20Design%20Research%20Report_%20Evidence-Based%20Framework%20for%20Rosso.md)
+> - [`docs/reference/The Impact of Social and Technological Habits on Mental Health and Cognitive Function.md`](../research/The%20Impact%20of%20Social%20and%20Technological%20Habits%20on%20Mental%20Health%20and%20Cognitive%20Function.md)
 >
 > Bu bölüm yalnızca Rosso **Recap** (ve recap'ten beslenen **Musical Journey**) modülüne
 > uygulanabilir çıkarımları içerir. Genel Slow Tech özeti değildir.

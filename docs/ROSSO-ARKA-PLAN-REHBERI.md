@@ -59,10 +59,10 @@ değirmenin **içi** — çarklar nasıl dönüyor.
 > En büyük risk: özellik çöplüğü. Teknik temel oluştu; asıl ihtiyaç UX ·
 > onboarding · animasyon · yazı dili — ilk 60 saniyede "neden var?" hissi.
 > Konumlandırma: *"Müziğin üzerinden seni anlatıyorum."*
-> Tam metin + yakınlık takibi → `docs/vision/rosso-philosophy.md`.
+> Tam metin + yakınlık takibi → `docs/vision/philosophy/rosso-philosophy.md`.
 > Uygulamalı yaratıcı vizyon (Veri→Anlam→Kimlik, landing merakı, ZIP/Journey
 > bekleme = gerçek analiz, ürün dili, müzik-anlatıcı) →
-> `docs/vision/rosso-creative-vision.md`.
+> `docs/vision/philosophy/rosso-creative-vision.md`.
 > Teşhis: sorun özellik eksikliği değil — hikâyenin her yüzeye aynı güçle
 > yansımaması. Spotify veri gösterir; Rosso insanı anlatır. Rakip = kendi hafıza.
 
@@ -479,7 +479,7 @@ NOT: Şuan örtüşmesi ile Değişmeyenler örtüşmesi ve nadir ortak örtüş
 > **CEVAP (Jarvis, 2026-07-13):** ✅ CANLI. Üç kulvar (Şu An/Değişmeyenler/Nadir
 > Ortak) ayrı hesaplanıp `GREATEST()` ile dedup edilerek birleşik havuzdan top-5
 > seçiliyor, tam istediğiniz gibi heterojen kalıyor. Detay:
-> `docs/plans/active/eslesme-motoru-uc-kulvar-plani.md`.
+> `docs/plans/done/eslesme-motoru-uc-kulvar-plani.md`.
 
 NOT: Bence son eklenen ilgi alanları, buz kırıcılar, okul yaş şehir gibi metrikleri de dahil etmeliyiz social media modülüne, örneğin kullanıcı belli bir yaş aralığında insanları seçer onun dışındakiler görünmez, tek bir şehirdeki insanları ister, benzer ilgi alanlarına shaip insanlar ister (hepsi tek tek seçilebilir olmalı, kullanıcı kendi ilgi alanlarına yakın birini de seçebilir, ya da daha ileri gidip tamamen özel birşey yaparız ve kullanıcı karşı tarafta olmasını istediği ilgi alanlarını kendinde olmasa da filtreleyebilir, örneğin ben bir erkek olarak makyaj ilgi alanım değil ama istediğim kadının ilgi alanı olması hoi olur, ben fotoğraf çekmiyorum ama karşı taraf çekse iyi olur) yani anlayacağın müzik zevki ve diğer metrikler eşleşme skoru sunar ve bir sıralama yapar en iyi uyum için, ama bu sosyal metrikler ilgi alanları yaş şehir gibi kullanıcının kendi filtreleme yapabileceği alan da bize sadece belli bir havuzda eşleşme yap der. Eşleşmeler filtrelenebilir olur, kullanıcı isterse değiştirir istediği gibi, öneri kısmında da daha esnek bir algoritma vardı, senin müzik zevkine en yakın kişi değil, sana zıt olabilecek ama zıt kutuplar birbirini çeker, bir de buna bak mantığında öneriler sunar, takip ettiğin kullanıcılar ve onların takip ettikleri gibi sana daha yakın sosyal çevreyi kapsar, asıl amacı sana en yakın olabilecek insanlardır sosyal olarak. Tabi kullanıcının takip ve takipçileri ne kadar iyi olursa o kadar iyi çalışır ama sadece bunun üstünden gidemeyiz çünkü kimse ile takipleşmeyen bir kullanıcı birşey göremez, o yüzden ağırlık takip takipçi olmak üzere ek bir fallback mekanizması gibi müzik zevkine zıt kutuplarda insnlr gösterilir. Yine filtreleme burda da çalışır: cinsiyet yaş şehir gibi kullanıcının yapacağı filtrelemeler burda da geçerlidir ama bence burda ilgi alanı filtrelemesine gerek yok. 
 
@@ -688,7 +688,7 @@ Dürüst olmak, dokümanın en değerli kısmıdır. Şu an bilinen eksikler:
 NOT: Görsellerin ceza yendiğinde görülememesi can sıkıcı oldu, kalıcı görsel altyapısını kurarır kurmasına ama on binlerce track artist albume vs için depolama maliyetleri ve optimizasyon hız performans nasıl olur tartışalım, direkt çekmek ile aradaki farklara bakalım. 
 
 > **CEVAP (Jarvis, 2026-07-13 akşam):** Plan hazır ve onaylandı —
-> `docs/plans/active/gorsel-kalici-altyapi-oneri.md`. Toptan 16.500 görsel
+> `docs/decisions/gorsel-kalici-altyapi-oneri.md`. Toptan 16.500 görsel
 > indirmek yerine "lazy cache on view": yalnız gerçekten görüntülenen
 > track/artist/playlist görseli ilk açılışta arka planda **Supabase Storage**'a
 > kaydedilir, bir dahaki sefer Spotify'a hiç gidilmez. Depolama maliyeti bu
@@ -731,7 +731,7 @@ Ben bu notları tek tek okuyup her birinden iş çıkarırım. Sizin dediğiniz 
 "O notlar üzerinden birçok iş çıkacak."
 
 > **Güncelleme (Jarvis, 2026-07-13 gece):** 8 notun 3'ü için detaylı teknik plan
-> hazırlandı (`docs/plans/active/eslesme-motoru-uc-kulvar-plani.md`,
+> hazırlandı (`docs/plans/done/eslesme-motoru-uc-kulvar-plani.md`,
 > `sosyal-filtreleme-ve-oneri-plani.md`, `gorsel-kalici-altyapi-oneri.md`), ana
 > plana (`rosso-production-continuous-plan.md`) referans düşüldü. Taşıma kuyruğu
 > UI sorunuz ve admin panel notunuz doğrudan §8.4 ve §11'e cevap olarak eklendi.

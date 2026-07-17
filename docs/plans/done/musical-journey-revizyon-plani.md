@@ -90,7 +90,7 @@ dışı bırakılıyor — mevcut `palette.ts` (`getJourneyYearColors`, evre baz
       - "Hacim" → daha az mühendislik dili
       - "Kimlik" → içerikle orantılı (basit tür dağılımı için daha mütevazı başlık)
       - "O Yıl" başlığı kaldırılır ya da paragraf direkt, başlıksız gelir
-- [ ] `docs/vision/rosso-recap-module.md` ya da ilgili otorite dokümanı varsa
+- [ ] `docs/reference/rosso-recap-module.md` ya da ilgili otorite dokümanı varsa
       yeni başlıkları kanonikleştir.
 
 ### FAZ B — Paragraf üslubu (✅ karar: Yol B)

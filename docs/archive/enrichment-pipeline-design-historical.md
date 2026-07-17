@@ -5,7 +5,7 @@
 > - pgmq → DB-kuyruk (export_jobs.status)
 > - ISRC backfill → Spotify lookup → **Deezer+Last.fm** (Spotify terk edildi)
 > - enrichment_checkpoints/cursor → ihtiyaç kalmadı (genres IS NULL idempotent)
-> - Mevcut mimari: `docs/engineering/export-system.md` + `docs/superpowers/specs/2026-06-30-*.md`
+> - Mevcut mimari: `docs/reference/export-system.md` + `docs/superpowers/specs/2026-06-30-*.md`
 >
 > Bu dosya yalnızca tarihsel bağlam için korunuyor.
 

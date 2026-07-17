@@ -48,8 +48,8 @@
 
 ## 📄 BU LİSTEDE DEĞİL — ayrı dosyaya taşındı
 
-- **Kimlik Anlatısı Yüzeyi (eski "FAZ KALİTE")** → `docs/vision/rosso-creative-vision.md` §12. Bu bir **vizyon/ton** dosyasıdır, haftalık "yapılacaklar" değil. Somut iş çıkarsa buraya geri taşınır.
-- **Fikir Backlog** → `docs/vision/feature-ideas-backlog.md`. "Felsefe süzgecinden geçmeli" notlu; henüz "iş" değil.
+- **Kimlik Anlatısı Yüzeyi (eski "FAZ KALİTE")** → `docs/vision/philosophy/rosso-creative-vision.md` §12. Bu bir **vizyon/ton** dosyasıdır, haftalık "yapılacaklar" değil. Somut iş çıkarsa buraya geri taşınır.
+- **Fikir Backlog** → `docs/vision/backlog/feature-ideas-backlog.md`. "Felsefe süzgecinden geçmeli" notlu; henüz "iş" değil.
 
 ---
 

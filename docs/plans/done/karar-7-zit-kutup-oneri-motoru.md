@@ -7,7 +7,7 @@
 
 ## Doküman-kod taraması + tamamlayıcı iş (2026-07-15, ikinci oturum)
 
-- `docs/vision/rosso-social-media.md` §1.11/§2.1/§2.3/§2.5 güncellendi — kod
+- `docs/reference/rosso-social-media.md` §1.11/§2.1/§2.3/§2.5 güncellendi — kod
   dokümanın önündeydi (üç-kulvar, zıt-kutup+sosyal çevre, sert filtreler hiç
   yazılmamıştı), şimdi tutarlı.
 - **Ortak sayaç eksikliği bulundu+kapatıldı:** §2.1 "X ortak sanatçı · Y ortak
@@ -213,7 +213,7 @@ Tümü §0 tablosunda. Uygulama sırasında yalnız **kalibrasyon** kalır: `MIN
 
 ## 8. Test senaryoları (D)
 
-Mevcut test profilleri: `docs/test-users/ESLESME-TEST-SENARYOLARI.md`
+Mevcut test profilleri: `test-fixtures/ESLESME-TEST-SENARYOLARI.md`
 
 | Profil çifti | Beklenen (D) |
 |---|---|
@@ -232,7 +232,7 @@ Mevcut test profilleri: `docs/test-users/ESLESME-TEST-SENARYOLARI.md`
 | Sıra | İş | Durum |
 |---|---|---|
 | 1 | Efendim tanım seçer (A/B/C/D) | ✅ D |
-| 2 | `docs/vision/rosso-social-media.md` § öneri motoru güncelle | ⏭ uygulama oturumu |
+| 2 | `docs/reference/rosso-social-media.md` § öneri motoru güncelle | ⏭ uygulama oturumu |
 | 3 | `build_discover_contrast_batch` migration + threshold kalibrasyonu | ⏭ |
 | 4 | FAZ 3 sosyal çevre (birincil besleme; paralel veya önce) | ⏭ |
 | 5 | `get_suggestions` / Discover UI — "Keşif önerisi" + swipe reuse | ⏭ |
@@ -248,10 +248,10 @@ Mevcut test profilleri: `docs/test-users/ESLESME-TEST-SENARYOLARI.md`
 | Dosya | İçerik |
 |---|---|
 | `docs/plans/active/sosyal-filtreleme-ve-oneri-plani.md` | Ana plan §4–§5 |
-| `docs/plans/active/eslesme-motoru-uc-kulvar-plani.md` | Eşleşme (ayrı sistem) |
+| `docs/plans/done/eslesme-motoru-uc-kulvar-plani.md` | Eşleşme (ayrı sistem) |
 | `src/lib/social/discover.ts` | Keşfet okuma katmanı |
 | `src/lib/vibe-cards/match.ts` | Benzer sinyal vektörü örneği |
-| `docs/vision/rosso-social-media.md` | Sosyal modül otoritesi |
+| `docs/reference/rosso-social-media.md` | Sosyal modül otoritesi |
 
 ---
 

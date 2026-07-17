@@ -64,14 +64,24 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
           </svg>
         </div>
 
-        <span className={styles.streakValue}>{streak.longestDays}</span>
-        <span className={styles.streakLabel}>Günlük Seri</span>
+        {streak.currentDays > 0 ? (
+          <>
+            <span className={styles.streakValue}>{streak.currentDays}</span>
+            <span className={styles.streakLabel}>Şu An Devam Ediyor</span>
+            <span className={styles.streakSubValue}>Rekor: {streak.longestDays} gün</span>
+          </>
+        ) : (
+          <>
+            <span className={styles.streakValue}>{streak.longestDays}</span>
+            <span className={styles.streakLabel}>En Uzun Seri</span>
+          </>
+        )}
       </div>
 
-      {/* ── Genre ── */}
+      {/* ── Genre — yalnız baskın tür değil, top-3 dağılımı anlatıcı liste ── */}
       <div className={`${styles.card} ${styles.genreCard}`}>
         <div className={styles.genreHeader}>
-          <span className={styles.genreLabel}>Tür</span>
+          <span className={styles.genreLabel}>Tür Dengesi</span>
         </div>
         {topGenre ? (
           <>
@@ -88,8 +98,19 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
                 />
               ))}
             </div>
-            <p className={styles.topGenreName}>{topGenre.genre}</p>
-            <p className={styles.topGenrePct}>%{topGenre.pct}</p>
+            <ul className={styles.genreList}>
+              {top.map((g, i) => (
+                <li key={g.genre} className={styles.genreListRow}>
+                  <span
+                    className={styles.genreDot}
+                    style={{ background: GENRE_COLORS[i % GENRE_COLORS.length] }}
+                    aria-hidden
+                  />
+                  <span className={styles.genreListName}>{g.genre}</span>
+                  <span className={styles.genreListPct}>%{g.pct}</span>
+                </li>
+              ))}
+            </ul>
           </>
         ) : (
           <p className={styles.empty}>Henüz veri yok</p>

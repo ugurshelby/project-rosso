@@ -33,6 +33,11 @@ export interface PeakHour {
 
 export interface Streak {
   longestDays: number
+  /** Şu an devam eden ardışık gün sayısı — bugün veya dün dinlenmişse geriye
+   *  doğru sayılır (bugün henüz dinlenmediyse seri "kırılmış" sayılmaz, çünkü
+   *  gün henüz bitmedi). 2026-07-17, Efendim: "sadece en uzun seri değil, şu an
+   *  kaçıncı gündeyim de görmek istiyorum." */
+  currentDays: number
 }
 
 export interface LastPlayedTrack {
@@ -52,6 +57,9 @@ export interface Favorite {
   sublabel: string | null
   /** Şarkı favorisiyse detay linki için (2026-07-16: her track tıklanabilir). */
   trackId?: string | null
+  /** Toplam dinleme dakikası — hem sanatçı hem şarkı için (2026-07-17,
+   *  Efendim: "artistin süresi var ama track'in yok, ikisinde de olmalı"). */
+  minutesPlayed?: number
 }
 
 export interface ProfileFavorites {
@@ -243,7 +251,7 @@ export async function getLongestStreak(userId: string): Promise<Streak> {
       order: true,
     })) as Array<{ played_at: string }>
 
-    if (rows.length === 0) return { longestDays: 0 }
+    if (rows.length === 0) return { longestDays: 0, currentDays: 0 }
 
     const days = new Set<string>()
     for (const row of rows) {
@@ -252,21 +260,40 @@ export async function getLongestStreak(userId: string): Promise<Streak> {
 
     const sorted = Array.from(days).sort()
     let longest = 1
-    let current = 1
+    let runLength = 1
     for (let i = 1; i < sorted.length; i++) {
       const prev = new Date(sorted[i - 1])
       const cur = new Date(sorted[i])
       const diffDays = Math.round((cur.getTime() - prev.getTime()) / 86_400_000)
       if (diffDays === 1) {
-        current += 1
-        longest = Math.max(longest, current)
+        runLength += 1
+        longest = Math.max(longest, runLength)
       } else {
-        current = 1
+        runLength = 1
       }
     }
-    return { longestDays: longest }
+
+    // Current streak: en son dinlenen gün BUGÜN ya da DÜN ise (gün henüz
+    // bitmediği için "bugün dinlemedim" seriyi kırmış sayılmaz), son gündeki
+    // ardışık koşuyu geriye doğru say. Aksi halde seri kopmuştur → 0.
+    const todayKey = localDayKey(new Date())
+    const yesterdayKey = localDayKey(new Date(Date.now() - 86_400_000))
+    const lastDay = sorted[sorted.length - 1]
+    let currentDays = 0
+    if (lastDay === todayKey || lastDay === yesterdayKey) {
+      currentDays = 1
+      for (let i = sorted.length - 1; i > 0; i--) {
+        const prev = new Date(sorted[i - 1])
+        const cur = new Date(sorted[i])
+        const diffDays = Math.round((cur.getTime() - prev.getTime()) / 86_400_000)
+        if (diffDays === 1) currentDays += 1
+        else break
+      }
+    }
+
+    return { longestDays: longest, currentDays }
   } catch {
-    return { longestDays: 0 }
+    return { longestDays: 0, currentDays: 0 }
   }
 }
 
@@ -287,10 +314,15 @@ export async function getTopFavorites(userId: string): Promise<ProfileFavorites>
           label: tracks[0].raw_track_name ?? 'Bilinmeyen',
           sublabel: tracks[0].raw_artist_name,
           trackId: tracks[0].track_id,
+          minutesPlayed: Math.round(tracks[0].total_ms / 60000),
         }
       : null,
     topArtist: artists[0]
-      ? { label: artists[0].artist_name, sublabel: `${artists[0].play_count} çalma` }
+      ? {
+          label: artists[0].artist_name,
+          sublabel: `${artists[0].play_count} çalma`,
+          minutesPlayed: Math.round(artists[0].total_ms / 60000),
+        }
       : null,
     topGenre: genres[0] ? { label: genres[0].genre, sublabel: `%${genres[0].pct}` } : null,
   }

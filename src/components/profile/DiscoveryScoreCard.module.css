@@ -96,3 +96,25 @@
   font-size: 0.6875rem;
   color: var(--color-text-tertiary);
 }
+
+/* ── Somut anlatı satırları (2026-07-17) ── */
+.story {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.factRow {
+  font-size: 0.6875rem;
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+.factRow strong {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}

@@ -244,6 +244,22 @@
 .count strong { color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .countDot { color: var(--color-text-tertiary); }
 
+/* Takipçi/Takip sayaçları artık tıklanabilir — liste modalı açar
+   (2026-07-17, Efendim: "tıklayınca kimse listelenmiyordu"). */
+.countBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: color 150ms ease;
+}
+.countBtn:hover { color: var(--color-text-primary); }
+.countBtn:hover strong { color: var(--color-accent); }
+.countBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
 /* ── Aksiyonlar ── */
 .actions {
   display: flex;
@@ -321,6 +337,12 @@
   margin: 0 0 var(--space-4);
 }
 
+.identityHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin: -4px 0 var(--space-2);
+}
+
 .identityWords { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .identityWord {
   font-family: var(--font-geist-mono, monospace);
@@ -330,6 +352,41 @@
   border: 1px solid var(--color-accent-subtle);
   border-radius: var(--radius-full);
   padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.identityWord:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  transform: translateY(-1px);
+}
+
+.identityWord:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── Müzikal kimlik anı paneli (modal içeriği) ── */
+.identityPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.identityAxis {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.identityMeaning {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  margin: 0;
 }
 
 .metric { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }

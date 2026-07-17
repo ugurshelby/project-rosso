@@ -98,6 +98,25 @@
   color: var(--color-text-tertiary);
 }
 
+/* Tür istatistiği kutusundaki chip listesi — en çok dinlenen türler */
+.statChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: var(--space-2);
+}
+
+.statChip {
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
 /* ─── Quick actions ─── */
 .sectionHeader {
   display: flex;
@@ -584,19 +603,14 @@
   color: var(--color-text-tertiary);
 }
 
-/* ─── CTA Grid — Taste / Playlists / Profile ─── */
+/* ─── CTA Grid — Taste / Playlists (2026-07-17: Profil kartı kaldırıldı,
+   navbar'da zaten var; iki imza-kart eşit ağırlıkta yan yana) ─── */
 .ctaGrid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-4);
   padding-top: var(--space-8);
   border-top: 1px solid var(--color-border);
-}
-
-@media (max-width: 768px) {
-  .ctaGrid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 @media (max-width: 480px) {
@@ -631,16 +645,21 @@
   background: color-mix(in srgb, var(--color-bg-elevated) 85%, var(--color-accent) 5%);
 }
 
-@media (max-width: 768px) {
-  .ctaCardAccent {
-    grid-column: span 2;
-  }
+/* Playlist kartı — Taste ile aynı imza-kart dili (üst çizgi + hero değer + CTA
+   pill), ama accent bütçesini Taste'e bırakmak için nötr tonlu üst çizgi ve
+   hero değeri mono/tabular sayı (kelime değil) — iki kart birbirinin klonu
+   olmasın diye kasıtlı küçük fark (2026-07-17). */
+.ctaCardPlaylist {
+  border-top: 2px solid var(--color-text-tertiary);
 }
 
-@media (max-width: 480px) {
-  .ctaCardAccent {
-    grid-column: span 1;
-  }
+.ctaHeroCount {
+  font-family: var(--font-geist-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1;
 }
 
 .ctaCardContent {
@@ -693,6 +712,13 @@
   border-radius: var(--radius-sm);
   align-self: flex-start;
   white-space: nowrap;
+}
+
+/* Playlist kartının CTA'sı nötr — amber bütçesi Taste'te kalır (60:30:10) */
+.ctaCardPlaylist .ctaCTA {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
 }
 
 .ctaArrow {

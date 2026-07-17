@@ -355,3 +355,92 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     return emptyProfile()
   }
 }
+
+// ---------------------------------------------------------------------------
+// getFollowList — takipçi/takip listesi (Instagram tarzı liste)
+// 2026-07-17, Efendim: "takipçi sayısına tıklayınca kimse listelenmiyordu."
+// follows tablosu + takip aksiyonları zaten vardı, yalnız listeleme eksikti.
+// ---------------------------------------------------------------------------
+
+export interface FollowListItem {
+  userId: string
+  username: string
+  displayName: string | null
+  avatarUrl: string | null
+}
+
+const FOLLOW_LIST_PAGE_SIZE = 30
+
+/**
+ * `kind: 'followers'` → profileUserId'yi takip edenler.
+ * `kind: 'following'` → profileUserId'nin takip ettikleri.
+ */
+export async function getFollowList(
+  profileUserId: string,
+  kind: 'followers' | 'following',
+  offset = 0,
+): Promise<{ items: FollowListItem[]; hasMore: boolean }> {
+  try {
+    const supabase = await createClient()
+
+    const { data: edges } = await supabase
+      .from('follows')
+      .select(kind === 'followers' ? 'follower_id' : 'followee_id')
+      .eq(kind === 'followers' ? 'followee_id' : 'follower_id', profileUserId)
+      .range(offset, offset + FOLLOW_LIST_PAGE_SIZE - 1)
+
+    const rows = (edges ?? []) as Array<{ follower_id?: string; followee_id?: string }>
+    const ids = rows
+      .map((r) => (kind === 'followers' ? r.follower_id : r.followee_id))
+      .filter((id): id is string => Boolean(id))
+
+    if (ids.length === 0) return { items: [], hasMore: false }
+
+    const { data: profiles } = await supabase
+      .from('social_profiles_public')
+      .select('user_id, username, display_name')
+      .in('user_id', ids)
+
+    const byId = new Map((profiles ?? []).map((p) => [p.user_id, p]))
+
+    // Ana fotoğraf — toplu, tek sorgu + tek signed-url turu (N+1 önlenir).
+    const { data: mainPhotos } = await supabase
+      .from('profile_photos')
+      .select('user_id, storage_path')
+      .in('user_id', ids)
+      .eq('is_main', true)
+
+    const photoPaths = (mainPhotos ?? []).filter((p) => Boolean(p.storage_path))
+    const signedByPath = new Map<string, string>()
+    if (photoPaths.length > 0) {
+      const { data: signedList } = await supabase.storage
+        .from('profile-photos')
+        .createSignedUrls(photoPaths.map((p) => p.storage_path), SIGNED_URL_TTL)
+      for (const s of signedList ?? []) {
+        if (s.path && s.signedUrl) signedByPath.set(s.path, s.signedUrl)
+      }
+    }
+    const avatarByUser = new Map(
+      photoPaths.map((p) => [p.user_id, signedByPath.get(p.storage_path) ?? null]),
+    )
+
+    // Sıra: follows edge sırası korunur (en son takip edilen/eden önce değil,
+    // DB dönüş sırası — basit v1; kronolojik sıralama sonraki katmanda eklenir).
+    const items: FollowListItem[] = ids
+      .map((id) => {
+        const p = byId.get(id)
+        if (!p) return null
+        return {
+          userId: id,
+          username: p.username,
+          displayName: p.display_name ?? null,
+          avatarUrl: avatarByUser.get(id) ?? null,
+        }
+      })
+      .filter((x): x is FollowListItem => x !== null)
+
+    return { items, hasMore: ids.length === FOLLOW_LIST_PAGE_SIZE }
+  } catch {
+    return { items: [], hasMore: false }
+  }
+}

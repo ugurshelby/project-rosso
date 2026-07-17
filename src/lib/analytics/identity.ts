@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import { localHour, localYear } from '@/lib/analytics/timezone'
 
 // ---------------------------------------------------------------------------
 // Type definitions
@@ -42,24 +41,6 @@ export interface EraShift {
 }
 
 // ---------------------------------------------------------------------------
-// Internal types for raw query rows
-// ---------------------------------------------------------------------------
-
-interface PlayEventWithTrack {
-  track_id: string | null
-  tracks: { artists: string[] | null; genres: string[] | null } | null
-}
-
-interface PlayEventForChrono {
-  played_at: string
-}
-
-interface PlayEventForEra {
-  played_at: string
-  tracks: { artists: string[] | null; genres: string[] | null } | null
-}
-
-// ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
 
@@ -86,63 +67,27 @@ export async function getGenreDistribution(
   try {
     const supabase = await createClient()
 
-    // Paginate to avoid 1000-row default limit
-    const PAGE_SIZE = 10000
-    let offset = 0
-    const allRows: PlayEventWithTrack[] = []
+    // 0106: DB tarafında toplama — eski sayfalama döngüsü PostgREST'in
+    // 1000-satır tavanına takılıp yalnız ilk 1000 olayı sayıyordu (§1.65).
+    const { data, error } = await supabase.rpc('user_genre_all_counts', {
+      p_user_id: userId,
+    })
 
-    while (true) {
-      const { data: playData, error: playError } = await supabase
-        .from('play_events')
-        .select('track_id, tracks(artists, genres)')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .not('track_id', 'is', null)
-        .range(offset, offset + PAGE_SIZE - 1)
+    if (error || !data || data.length === 0) return empty
 
-      if (playError || !playData) break
-      allRows.push(...(playData as unknown as PlayEventWithTrack[]))
-      if (playData.length < PAGE_SIZE) break
-      offset += PAGE_SIZE
-    }
-
-    if (allRows.length < 10) return empty
-
-    const rows = allRows
-
-    // Yeni şema: genre artık yalnızca tracks.genres'te (artist_genres tablosu kaldırıldı).
-    const genreCount = new Map<string, number>()
-    let hasAnyGenre = false
-
-    for (const row of rows) {
-      const genres: string[] =
-        Array.isArray(row.tracks?.genres) && (row.tracks?.genres?.length ?? 0) > 0
-          ? (row.tracks!.genres as string[])
-          : []
-
-      if (genres.length > 0) {
-        hasAnyGenre = true
-        for (const g of genres) {
-          genreCount.set(g, (genreCount.get(g) ?? 0) + 1)
-        }
-      }
-    }
-
-    if (!hasAnyGenre) return empty
-
-    const totalGenreOccurrences = Array.from(genreCount.values()).reduce(
-      (sum, c) => sum + c,
+    const totalGenreOccurrences = data.reduce(
+      (sum, r) => sum + Number(r.play_count),
       0
     )
+    if (totalGenreOccurrences === 0) return empty
 
-    const genres = Array.from(genreCount.entries())
-      .map(([genre, track_count]) => ({
-        genre,
-        track_count,
+    const genres = data
+      .map((r) => ({
+        genre: r.genre,
+        track_count: Number(r.play_count),
         percentage:
-          Math.round((track_count / totalGenreOccurrences) * 10000) / 100,
+          Math.round((Number(r.play_count) / totalGenreOccurrences) * 10000) / 100,
       }))
-      .sort((a, b) => b.track_count - a.track_count)
       .slice(0, 6)
 
     return { available: true, genres }
@@ -167,33 +112,21 @@ export async function getChronotype(userId: string): Promise<ChronotypeSummary> 
   try {
     const supabase = await createClient()
 
-    const PAGE_SIZE = 10000
-    let offset = 0
-    const allRows: PlayEventForChrono[] = []
+    // 0106: DB tarafında saatlik toplama (Europe/Istanbul) — §1.65 düzeltmesi.
+    const { data, error } = await supabase.rpc('user_hourly_play_counts', {
+      p_user_id: userId,
+    })
 
-    while (true) {
-      const { data, error } = await supabase
-        .from('play_events')
-        .select('played_at')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .range(offset, offset + PAGE_SIZE - 1)
+    if (error || !data) return empty
 
-      if (error || !data) break
-      allRows.push(...(data as unknown as PlayEventForChrono[]))
-      if (data.length < PAGE_SIZE) break
-      offset += PAGE_SIZE
-    }
-
-    if (allRows.length < 20) return empty
-
-    const rows = allRows
     const hourMap = new Map<number, number>()
-
-    for (const row of rows) {
-      const hour = localHour(row.played_at)
-      hourMap.set(hour, (hourMap.get(hour) ?? 0) + 1)
+    let totalPlays = 0
+    for (const row of data) {
+      hourMap.set(row.hour, Number(row.play_count))
+      totalPlays += Number(row.play_count)
     }
+
+    if (totalPlays < 20) return empty
 
     const hourlyData = Array.from({ length: 24 }, (_, hour) => ({
       hour,
@@ -271,74 +204,24 @@ export async function getEraShift(userId: string): Promise<EraShift> {
   try {
     const supabase = await createClient()
 
-    const PAGE_SIZE = 10000
-    let offset = 0
-    const allRows: PlayEventForEra[] = []
+    // 0106: DB tarafında yıl-başına-şampiyon toplaması — eski sayfalama
+    // 1000-satır tavanına takılıp tek yılın verisini görüyor, "en az 2 yıl"
+    // şartı sağlanamadığı için bölüm hep boş kalıyordu (§1.65).
+    const { data, error } = await supabase.rpc('user_era_shift', {
+      p_user_id: userId,
+    })
 
-    while (true) {
-      const { data, error } = await supabase
-        .from('play_events')
-        .select('played_at, tracks(artists, genres)')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .range(offset, offset + PAGE_SIZE - 1)
+    if (error || !data) return empty
+    if (data.length < 2) return empty
 
-      if (error || !data) break
-      allRows.push(...(data as unknown as PlayEventForEra[]))
-      if (data.length < PAGE_SIZE) break
-      offset += PAGE_SIZE
+    return {
+      available: true,
+      years: data.map((r) => ({
+        year: r.year,
+        top_artist: r.top_artist,
+        top_genre: r.top_genre ?? null,
+      })),
     }
-
-    if (allRows.length === 0) return empty
-
-    const rows = allRows
-
-    const yearArtistMap = new Map<string, Map<string, number>>()
-    // Sanatçı → en sık görülen genre (tracks.genres'ten, artist_genres kaldırıldı)
-    const artistGenreMap = new Map<string, string>()
-
-    for (const row of rows) {
-      const year = String(localYear(row.played_at))
-      const artist = row.tracks?.artists?.[0] ?? '(Unknown)'
-
-      let artistMap = yearArtistMap.get(year)
-      if (!artistMap) {
-        artistMap = new Map<string, number>()
-        yearArtistMap.set(year, artistMap)
-      }
-      artistMap.set(artist, (artistMap.get(artist) ?? 0) + 1)
-
-      const trackGenres = row.tracks?.genres
-      if (!artistGenreMap.has(artist) && Array.isArray(trackGenres) && trackGenres.length > 0) {
-        artistGenreMap.set(artist, trackGenres[0])
-      }
-    }
-
-    if (yearArtistMap.size < 2) return empty
-
-    // Find top artist per year
-    const topArtistsByYear: { year: number; topArtist: string }[] = []
-    for (const [yearStr, artistMap] of yearArtistMap.entries()) {
-      let topArtist = ''
-      let topCount = 0
-      for (const [artist, count] of artistMap.entries()) {
-        if (count > topCount) {
-          topCount = count
-          topArtist = artist
-        }
-      }
-      topArtistsByYear.push({ year: parseInt(yearStr, 10), topArtist })
-    }
-
-    const yearResults = topArtistsByYear.map(({ year, topArtist }) => ({
-      year,
-      top_artist: topArtist,
-      top_genre: artistGenreMap.get(topArtist) ?? null,
-    }))
-
-    yearResults.sort((a, b) => a.year - b.year)
-
-    return { available: true, years: yearResults }
   } catch {
     return empty
   }

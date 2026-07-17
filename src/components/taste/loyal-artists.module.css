@@ -54,6 +54,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.previewAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-bg-sunken);
+  color: var(--color-text-tertiary);
+}
+
 .info {
   display: flex;
   flex-direction: column;

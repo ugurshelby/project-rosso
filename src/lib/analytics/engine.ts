@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import { localWeekday } from '@/lib/analytics/timezone'
 
 // ---------------------------------------------------------------------------
 // Period types & date range helper
@@ -264,48 +263,22 @@ export async function getWeekdayPattern(
     const supabase = await createClient()
     const range = getDateRange(period)
 
-    // play_events yalnızca müzik (podcast'ler ayrı tabloda) → content_type filtresi yok.
-    // Sayfalama: varsayılan 1000-satır limitini aşmak için tüm sayfalar okunur
-    // (aksi halde haftalık desen yalnızca ilk 1000 kayıttan hesaplanırdı).
-    const PAGE_SIZE = 10000
-    let offset = 0
-    const allRows: Array<{ played_at: string; ms_played: number | null }> = []
+    // 0106: DB tarafında toplama (Europe/Istanbul, 0=Pazar) — eski sayfalama
+    // PostgREST 1000-satır tavanına takılıp ilk 1000 kaydı analiz ediyordu (§1.65).
+    const { data, error } = await supabase.rpc('user_weekday_pattern', {
+      p_user_id: userId,
+      p_from: range.from !== null ? range.from.toISOString() : undefined,
+      p_to: range.to.toISOString(),
+    })
 
-    while (true) {
-      let query = supabase
-        .from('play_events')
-        .select('played_at, ms_played')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .neq('skipped', true)
-        .gte('ms_played', 5000)
-        .lte('played_at', range.to.toISOString())
-        .range(offset, offset + PAGE_SIZE - 1)
-
-      if (range.from !== null) {
-        query = query.gte('played_at', range.from.toISOString())
-      }
-
-      const { data, error } = await query
-      if (error || !data) break
-      allRows.push(...(data as Array<{ played_at: string; ms_played: number | null }>))
-      if (data.length < PAGE_SIZE) break
-      offset += PAGE_SIZE
-    }
-
-    if (allRows.length === 0) return buildEmptyWeekdays()
+    if (error || !data || data.length === 0) return buildEmptyWeekdays()
 
     const weekdayMap = new Map<number, { play_count: number; total_ms: number }>()
-
-    for (const row of allRows) {
-      const weekday = localWeekday(row.played_at)
-      const existing = weekdayMap.get(weekday)
-      if (existing) {
-        existing.play_count += 1
-        existing.total_ms += row.ms_played ?? 0
-      } else {
-        weekdayMap.set(weekday, { play_count: 1, total_ms: row.ms_played ?? 0 })
-      }
+    for (const row of data) {
+      weekdayMap.set(row.weekday, {
+        play_count: Number(row.play_count),
+        total_ms: Number(row.total_ms),
+      })
     }
 
     return Array.from({ length: 7 }, (_, weekday) => ({
@@ -468,41 +441,19 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
     const summary = summaryResp.data?.[0]
     if (!summary) return empty
 
-    const PAGE_SIZE = 10000
-    let offset = 0
-    const genreRows: Array<{ tracks: { genres: string[] | null } | null }> = []
-
-    while (true) {
-      const genrePage = await supabase
-        .from('play_events')
-        .select('tracks ( genres )')
-        .eq('user_id', userId)
-        .eq('incognito_mode', false)
-        .not('track_id', 'is', null)
-        .range(offset, offset + PAGE_SIZE - 1)
-
-      if (genrePage.error || !genrePage.data) break
-      genreRows.push(...(genrePage.data as unknown as Array<{ tracks: { genres: string[] | null } | null }>))
-      if (genrePage.data.length < PAGE_SIZE) break
-      offset += PAGE_SIZE
-    }
-
-    // Tür dağılımı (kullanıcının play_events → tracks.genres birincil türü).
+    // Tür dağılımı — 0106: DB tarafında birincil-tür toplaması (§1.65: eski
+    // sayfalama 1000-satır tavanı yüzünden ilk 1000 olayı sayıyordu).
     // Favori tür = en çok dinlenen (topGenres[0]); tüm dağılım da döndürülür.
     let favoriteGenre: string | null = null
     let topGenres: GenreCount[] = []
-    if (genreRows.length > 0) {
-      const genreCounts = new Map<string, number>()
-      for (const row of genreRows) {
-        const genres = row.tracks?.genres ?? null
-        if (!genres || genres.length === 0) continue
-        // Birincil tür (çok türlü şarkıda ilk) — dağılım tutarlılığı için.
-        const primary = genres[0]
-        genreCounts.set(primary, (genreCounts.get(primary) ?? 0) + 1)
-      }
-      topGenres = Array.from(genreCounts.entries())
-        .map(([genre, count]) => ({ genre, count }))
-        .sort((a, b) => b.count - a.count)
+    const genreResp = await supabase.rpc('user_genre_primary_counts', {
+      p_user_id: userId,
+    })
+    if (!genreResp.error && genreResp.data) {
+      topGenres = genreResp.data.map((r) => ({
+        genre: r.genre,
+        count: Number(r.play_count),
+      }))
       favoriteGenre = topGenres[0]?.genre ?? null
     }
 

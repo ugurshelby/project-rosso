@@ -2698,6 +2698,44 @@ export type Database = {
       }
       unblock_user: { Args: { p_target: string }; Returns: undefined }
       unfollow_user: { Args: { p_target: string }; Returns: undefined }
+      user_era_shift: {
+        Args: { p_user_id: string }
+        Returns: {
+          year: number
+          top_artist: string
+          top_genre: string | null
+        }[]
+      }
+      user_genre_all_counts: {
+        Args: { p_user_id: string }
+        Returns: {
+          genre: string
+          play_count: number
+        }[]
+      }
+      user_genre_primary_counts: {
+        Args: { p_user_id: string }
+        Returns: {
+          genre: string
+          play_count: number
+        }[]
+      }
+      user_hourly_play_counts: {
+        Args: { p_user_id: string }
+        Returns: {
+          hour: number
+          play_count: number
+        }[]
+      }
+      user_listening_stats: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          play_count: number
+          total_ms: number
+          distinct_tracks: number
+          after_midnight: number
+        }[]
+      }
       user_migration_capacity_today: {
         Args: { p_user_id: string }
         Returns: number
@@ -2705,6 +2743,21 @@ export type Database = {
       user_migration_quota_increment: {
         Args: { p_count: number; p_user_id: string }
         Returns: number
+      }
+      user_streaks: {
+        Args: { p_user_id: string }
+        Returns: {
+          longest_days: number
+          current_days: number
+        }[]
+      }
+      user_weekday_pattern: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          weekday: number
+          play_count: number
+          total_ms: number
+        }[]
       }
       year_has_enough_data: {
         Args: { p_user_id: string; p_year: number }

@@ -2,7 +2,23 @@
 
 import { useState } from 'react'
 import type { ChronotypeSummary } from '@/lib/analytics/identity'
+import { LockedPreview } from '@/components/ui/locked-preview'
 import styles from './heatmap-chrono.module.css'
+
+type ChronotypeCardData = Pick<ChronotypeSummary, 'label' | 'peakHour' | 'peakHourLabel' | 'hourlyData'>
+
+// Boş durum önizlemesi — gerçek kart tasarımı blur arkasında görünür (kilitli/
+// blur sistemi, Efendim madde 9: "kartlar gizlenmesin, gerçek tasarım dursun,
+// kilit ikonuna dokununca açılsın"). Temsili eğri — gerçek veri değil.
+const PREVIEW_DATA: ChronotypeCardData = {
+  label: 'Akşam Dinleyicisi',
+  peakHour: 21,
+  peakHourLabel: '21:00',
+  hourlyData: Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    play_count: Math.max(4, Math.round(30 + 25 * Math.sin((hour - 6) / 3.8))),
+  })),
+}
 
 interface HeatmapChronoProps {
   data: ChronotypeSummary
@@ -18,89 +34,83 @@ function getCellColor(playCount: number, maxCount: number, isPeak: boolean): str
   return 'color-mix(in srgb, var(--color-accent) 8%, var(--color-bg-sunken))'
 }
 
-export function HeatmapChrono({ data }: HeatmapChronoProps) {
+function HeatmapCard({ data }: { data: ChronotypeCardData }) {
   const [hoveredHour, setHoveredHour] = useState<number | null>(null)
-
-  const maxCount = data.available
-    ? Math.max(...data.hourlyData.map((h) => h.play_count), 1)
-    : 1
-
-  const peakEntry = data.available
-    ? data.hourlyData.find((h) => h.hour === data.peakHour)
-    : null
+  const maxCount = Math.max(...data.hourlyData.map((h) => h.play_count), 1)
+  const peakEntry = data.hourlyData.find((h) => h.hour === data.peakHour)
 
   return (
-    <section className={styles.section} aria-label="Kronotype analizi">
-      <span className={styles.eyebrow}>Kronotype</span>
-      <div className={styles.card}>
-        <div className={styles.header}>
-          <div className={styles.headerLeft}>
-            <p className={styles.typeLabel}>
-              {data.available ? data.label : '---'}
-            </p>
-            {data.available && (
-              <span className={styles.peakBadge}>
-                <span className={styles.peakDot} aria-hidden="true" />
-                Zirve saat {data.peakHourLabel}
-              </span>
-            )}
-          </div>
-          {data.available && peakEntry && (
-            <div className={styles.headerRight}>
-              <span className={styles.statVal}>
-                {peakEntry.play_count.toLocaleString('tr-TR')}
-              </span>
-              <span className={styles.statLabel}>o saatte dinleme</span>
-            </div>
-          )}
+    <div className={styles.card}>
+      <div className={styles.header}>
+        <div className={styles.headerLeft}>
+          <p className={styles.typeLabel}>{data.label}</p>
+          <span className={styles.peakBadge}>
+            <span className={styles.peakDot} aria-hidden="true" />
+            Zirve saat {data.peakHourLabel}
+          </span>
         </div>
-
-        {data.available ? (
-          <>
-            <div
-              className={styles.heatmapGrid}
-              role="img"
-              aria-label="Saatlik dinleme ısı haritası"
-            >
-              {data.hourlyData.map(({ hour, play_count }) => {
-                const isPeak = hour === data.peakHour
-                const cellColor = getCellColor(play_count, maxCount, isPeak)
-                const isHovered = hoveredHour === hour
-                return (
-                  <div
-                    key={hour}
-                    className={styles.cell}
-                    style={{ '--cell-color': cellColor } as React.CSSProperties}
-                    onMouseEnter={() => setHoveredHour(hour)}
-                    onMouseLeave={() => setHoveredHour(null)}
-                    aria-label={`${String(hour).padStart(2, '0')}:00 — ${play_count.toLocaleString('tr-TR')} dinleme`}
-                  >
-                    {isHovered && (
-                      <div className={styles.tooltip} role="tooltip">
-                        <span className={styles.tooltipHour}>
-                          {String(hour).padStart(2, '0')}:00
-                        </span>
-                        <span className={styles.tooltipCount}>
-                          {play_count.toLocaleString('tr-TR')} dinleme
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-            <div className={styles.hourLabels} aria-hidden="true">
-              {['00:00', '06:00', '12:00', '18:00', '23:00'].map((h) => (
-                <span key={h} className={styles.hourLabel}>{h}</span>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className={styles.empty}>
-            Dinleme geçmişini yüklediğinde dinleme saatlerin burada görünecek
+        {peakEntry && (
+          <div className={styles.headerRight}>
+            <span className={styles.statVal}>
+              {peakEntry.play_count.toLocaleString('tr-TR')}
+            </span>
+            <span className={styles.statLabel}>o saatte dinleme</span>
           </div>
         )}
       </div>
+
+      <div
+        className={styles.heatmapGrid}
+        role="img"
+        aria-label="Saatlik dinleme ısı haritası"
+      >
+        {data.hourlyData.map(({ hour, play_count }) => {
+          const isPeak = hour === data.peakHour
+          const cellColor = getCellColor(play_count, maxCount, isPeak)
+          const isHovered = hoveredHour === hour
+          return (
+            <div
+              key={hour}
+              className={styles.cell}
+              style={{ '--cell-color': cellColor } as React.CSSProperties}
+              onMouseEnter={() => setHoveredHour(hour)}
+              onMouseLeave={() => setHoveredHour(null)}
+              aria-label={`${String(hour).padStart(2, '0')}:00 — ${play_count.toLocaleString('tr-TR')} dinleme`}
+            >
+              {isHovered && (
+                <div className={styles.tooltip} role="tooltip">
+                  <span className={styles.tooltipHour}>
+                    {String(hour).padStart(2, '0')}:00
+                  </span>
+                  <span className={styles.tooltipCount}>
+                    {play_count.toLocaleString('tr-TR')} dinleme
+                  </span>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <div className={styles.hourLabels} aria-hidden="true">
+        {['00:00', '06:00', '12:00', '18:00', '23:00'].map((h) => (
+          <span key={h} className={styles.hourLabel}>{h}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function HeatmapChrono({ data }: HeatmapChronoProps) {
+  return (
+    <section className={styles.section} aria-label="Kronotype analizi">
+      <span className={styles.eyebrow}>Kronotype</span>
+      {data.available ? (
+        <HeatmapCard data={data} />
+      ) : (
+        <LockedPreview label="Dinleme geçmişini yüklediğinde dinleme saatlerin burada görünecek.">
+          <HeatmapCard data={PREVIEW_DATA} />
+        </LockedPreview>
+      )}
     </section>
   )
 }

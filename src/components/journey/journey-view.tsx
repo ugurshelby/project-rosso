@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Music } from 'lucide-react'
-import { useReducedMotion, AnimatePresence, motion } from 'motion/react'
+import { useReducedMotion } from 'motion/react'
 import { CoverArt } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { getJourneyYearColors } from '@/lib/journey/palette'
 import { MICRO_TITLE_BY_VIBE, RITUAL_BADGE_BY_KEY, buildMicroMilestones } from '@/lib/journey/covers'
-import { MilestonesSurvey } from './milestones-survey'
 import type { JourneyArc, JourneyCover, JourneyYear, RitualQuestionKey } from '@/lib/journey/read'
 import type { VibePreset } from '@/lib/journey/narratives'
 import styles from './journey-view.module.css'
@@ -37,8 +36,6 @@ interface JourneyViewProps {
   ritualBadgesByYear: Record<number, string[]>
   /** Yıl → milestones'ın vibe ekseninin ilk seçimi (kapak mikro başlığı, spec §1.2). */
   microTitleVibeByYear: Record<number, string>
-  /** Milestones'ı zaten cevaplanmış yıllar — bottom sheet bunlarda tekrar açılmaz. */
-  milestonesAnsweredYears: number[]
 }
 
 function pct(v: number): string {
@@ -63,14 +60,10 @@ export function JourneyView({
   narratives,
   ritualBadgesByYear,
   microTitleVibeByYear,
-  milestonesAnsweredYears,
 }: JourneyViewProps) {
   const reduced = useReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
-  const [answeredYears, setAnsweredYears] = useState<Set<number>>(new Set(milestonesAnsweredYears))
-  const [surveySheetYear, setSurveySheetYear] = useState<number | null>(null)
   const sectionRefs = useRef(new Map<number, HTMLElement>())
-  const seenYearsRef = useRef(new Set<number>())
 
   const palette = useMemo(() => {
     const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
@@ -95,9 +88,16 @@ export function JourneyView({
     [reduced],
   )
 
-  // Görünürdeki yılı izle → arka plan gradyanı ona göre akar. Bir yıl İLK KEZ
-  // görünür olduğunda (spec §1.4) ve milestones'ı cevaplanmamışsa bottom sheet
-  // tetiklenir.
+  // Görünürdeki yılı izle → arka plan gradyanı ona göre akar.
+  //
+  // NOT (2026-07-17, Efendim kararı): burada daha önce her yıla ilk girişte
+  // otomatik açılan bir "O yılın havası neydi?" bottom sheet'i (MilestonesSurvey)
+  // vardı — navbar'ın altında kaybolan bir z-index bug'ı vardı VE kullanıcı
+  // Journey'i keşfederken sürekli soru sorup deneyimi bölüyordu. Kaldırıldı.
+  // Gelecekte "Journey bir ritüel/olay" konseptine (Beklenti→Deneyim→Paylaşım)
+  // dönüldüğünde MilestonesSurvey bilinçli, tetiklenmesi kullanıcı kontrolünde
+  // bir yerde yeniden değerlendirilecek — bkz. hafıza:
+  // rosso-journey-pattern-recognition-cekirdek.
   useEffect(() => {
     const els = Array.from(sectionRefs.current.entries())
     if (els.length === 0) return
@@ -111,19 +111,11 @@ export function JourneyView({
         const y = Number((visible.target as HTMLElement).dataset.year)
         if (Number.isNaN(y)) return
         setActiveYear(y)
-
-        if (!seenYearsRef.current.has(y)) {
-          seenYearsRef.current.add(y)
-          if (!answeredYears.has(y)) {
-            setSurveySheetYear(y)
-          }
-        }
       },
       { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
     )
     els.forEach(([, el]) => io.observe(el))
     return () => io.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [years])
 
   const breakpointYear = years.find((y) => y.isBreakpoint) ?? null
@@ -458,47 +450,6 @@ export function JourneyView({
         </section>
       </div>
 
-      {/* ── Milestones bottom sheet (spec §1.4) — bir yıla timeline'da ilk kez
-          girildiğinde, cevaplanmamışsa açılır. Cevaplanınca bir daha çıkmaz. ── */}
-      <AnimatePresence>
-        {surveySheetYear !== null && (
-          <motion.div
-            className={styles.sheetOverlay}
-            initial={reduced ? undefined : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reduced ? undefined : { opacity: 0 }}
-            onClick={() => setSurveySheetYear(null)}
-          >
-            <motion.div
-              className={styles.sheetPanel}
-              initial={reduced ? undefined : { y: '100%' }}
-              animate={{ y: 0 }}
-              exit={reduced ? undefined : { y: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className={styles.sheetClose}
-                onClick={() => setSurveySheetYear(null)}
-                aria-label="Kapat"
-              >
-                ✕
-              </button>
-              <MilestonesSurvey
-                year={surveySheetYear}
-                periodLabel={String(surveySheetYear)}
-                index={0}
-                total={1}
-                onComplete={() => {
-                  setAnsweredYears((prev) => new Set(prev).add(surveySheetYear))
-                  setTimeout(() => setSurveySheetYear(null), 900)
-                }}
-              />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 }

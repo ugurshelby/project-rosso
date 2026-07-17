@@ -37,6 +37,16 @@ export default async function RecapPage() {
           </header>
         </StaggerItem>
 
+        {/* ── Musical Journey — imza ürün, en üstte ve en vurgulu (2026-07-17,
+            Efendim kararı: "journey en aşağıda kalıyor, hak ettiği biçimde
+            gösterilsin"). Aylık/yıllık recap listesi büyüdükçe Journey artık
+            en alta itilmiyor. ── */}
+        <StaggerItem>
+          <section className={styles.journeyHero} aria-label="Müzikal yolculuk">
+            <JourneyCard lock={journeyLock} />
+          </section>
+        </StaggerItem>
+
         {/* ── İkili hızlı erişim kartı: Son Aylık + Son Yıllık ── */}
         <StaggerItem>
           <section aria-label="En son recaplar">
@@ -84,13 +94,6 @@ export default async function RecapPage() {
         {/* ── Arşiv bento grid (aylık/yıllık toggle — işlevsel) ── */}
         <StaggerItem>
           <ArchiveToggle monthly={archivedMonthly} yearly={archivedYearly} />
-        </StaggerItem>
-
-        {/* ── Musical Journey — kilit / açık kart ── */}
-        <StaggerItem>
-          <section className={styles.journeySection} aria-label="Müzikal yolculuk">
-            <JourneyCard lock={journeyLock} />
-          </section>
         </StaggerItem>
 
       </StaggerReveal>

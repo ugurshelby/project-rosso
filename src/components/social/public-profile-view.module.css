@@ -148,16 +148,19 @@
   .editPhotos { transition: none; }
 }
 
-/* Dots'un altına progressive blur scrim (G3 — progressive-blur-card tekniği):
-   noktalar ham fotoğraf üzerinde yüzüyordu, açık fotoğraflarda kayboluyordu.
-   Kademeli blur + hafif karartma her fotoğrafta kontrastı garanti eder. */
+/* Dots'un altına progressive blur scrim (2026-07-17 revizyon — Efendim'in
+   teknik teşhisi): noktalar ham fotoğraf üzerinde yüzüyordu, açık fotoğraflarda
+   kayboluyordu. Önceki hata: bölge çok genişti (%28), sadece 7px'lik noktalar
+   için gereksiz büyük bir bulanıklık alanı yaratıyordu. Artık dar (%14) ve
+   saf siyah — yalnız noktaların hemen arkasında, kartın geri kalanını boğmaz. */
 .dotsScrim {
   position: absolute;
-  inset: 72% 0 0 0;
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 70%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 70%);
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.45) 100%);
+  inset: 86% 0 0 0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
   pointer-events: none;
 }
 

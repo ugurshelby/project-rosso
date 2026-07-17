@@ -10,10 +10,13 @@
   max-width: 480px;
 }
 
-/* ── Progressive blur sahnesi (2026-07-16 gece, G3) ──
+/* ── Progressive blur sahnesi (2026-07-17 revizyon — Efendim'in teknik teşhisi) ──
    Teknik: docs/design/design-techniques/progressive-blur-card-design.md
-   Alt bölgede backdrop-blur, mask ile kademeli açılır (Start 0 → yoğun);
-   koyu gradyan aynı hizada güçlenir — sert geçiş çizgisi yok. */
+   Önceki hata: blur + scrim AYRI katmanlarda, farklı hizalarda başlıyordu →
+   iki dikdörtgenin üst üste binmesi "kirli leke" hissi veriyordu. Düzeltme:
+   TEK katman, backdrop-blur + saf siyah gradient + mask-image birlikte;
+   kartın en fazla %38'i kaplanır (görseli boğmaz), metin yoğun kontrast
+   bölgesine sıkı padding'le oturur. */
 .artStage {
   position: relative;
   width: 100%;
@@ -25,31 +28,27 @@
 
 .blurLayer {
   position: absolute;
-  inset: 45% 0 0 0;
-  backdrop-filter: blur(18px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 65%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 65%);
-  pointer-events: none;
-}
-
-.scrim {
-  position: absolute;
-  inset: 35% 0 0 0;
-  /* Dark tema dolgusu #000 (doc §5); stop hizası blur'la aynı bölgede */
+  inset: 62% 0 0 0;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  /* Saf siyah, kahve/sarı çamurlaşma yok — cold-toned kontrast (madde 4) */
   background: linear-gradient(
     to bottom,
     rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 0.55) 70%,
-    rgba(0, 0, 0, 0.72) 100%
+    rgba(0, 0, 0, 0.78) 55%,
+    rgba(0, 0, 0, 0.92) 100%
   );
+  /* Blur VE gradient AYNI mask ile kademeli açılır — sert kenar yok (madde 3) */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 40%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 40%, #000 100%);
   pointer-events: none;
 }
 
 .overlayText {
   position: absolute;
   inset: auto 0 0 0;
-  /* Alt padding sıkı (doc §3): metin en yoğun kontrast bölgesinde kalır */
-  padding: var(--space-5) var(--space-5) var(--space-4);
+  /* Metin blur'un en yoğun/en alt bölgesine sıkı oturur (madde 2) */
+  padding: var(--space-4) var(--space-5) var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 2px;

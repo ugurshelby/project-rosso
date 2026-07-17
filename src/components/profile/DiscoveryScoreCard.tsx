@@ -6,6 +6,9 @@ import styles from './DiscoveryScoreCard.module.css'
 interface DiscoveryScoreCardProps {
   score: number
   genreCount: number
+  /** Bu ay dinlenen benzersiz track sayısı — somut anlatı için (2026-07-17,
+   *  Efendim: "6 kapak görüyorum ama bana ne anlattığını anlamıyorum"). */
+  vaultTracks: number
 }
 
 function getScoreLabel(score: number): string {
@@ -23,12 +26,21 @@ function getScoreColor(score: number): string {
   return '#9333EA'
 }
 
-export function DiscoveryScoreCard({ score, genreCount }: DiscoveryScoreCardProps) {
+const SCORE_STORY: Record<string, string> = {
+  Kaşif: 'Sürekli yeni bir şey arıyorsun — kütüphanen hızla genişliyor.',
+  Meraklı: 'Tanıdık olanla yeniyi dengeliyorsun — ne saplantılı ne dağınık.',
+  Seçici: 'Neyi dinleyeceğine özenle karar veriyorsun — az ama seçkin.',
+  Sadık: 'Sevdiğine bağlısın — bulduğun birkaç şeyi derinlemesine tüketiyorsun.',
+  Odaklı: 'Çekirdek bir zevkin var — dışarıya az sapıyorsun.',
+}
+
+export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: DiscoveryScoreCardProps) {
   const reduced = useReducedMotion()
   const label = getScoreLabel(score)
   const color = getScoreColor(score)
   const circumference = 2 * Math.PI * 22
   const dash = (score / 100) * circumference
+  const story = SCORE_STORY[label] ?? null
 
   return (
     <div className={styles.card}>
@@ -73,6 +85,13 @@ export function DiscoveryScoreCard({ score, genreCount }: DiscoveryScoreCardProp
           </p>
         </div>
       </div>
+
+      {/* Somut anlatı — sayısal halka tek başına ne anlama geldiğini
+          söylemiyordu (2026-07-17, Efendim'in gözlemi). */}
+      {story && <p className={styles.story}>{story}</p>}
+      <p className={styles.factRow}>
+        Bu ay <strong>{vaultTracks}</strong> farklı şarkı, <strong>{genreCount}</strong> farklı tür.
+      </p>
     </div>
   )
 }

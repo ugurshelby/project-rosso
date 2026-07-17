@@ -22,6 +22,8 @@ import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
 import { StreakGenreCard } from '@/components/profile/StreakGenreCard'
 import { DiscoveryScoreCard } from '@/components/profile/DiscoveryScoreCard'
 import { TopArtistCard } from '@/components/profile/TopArtistCard'
+import { FollowListModal } from '@/components/social/follow-list-modal'
+import { getIdentityWordMeaning } from '@/lib/social/identity-word-meanings'
 import { interestLabel, promptQuestion, zodiacLabel } from '@/lib/social/profile-constants'
 import {
   followUser, unfollowUser, sendComment, openConversation,
@@ -36,6 +38,8 @@ import styles from './public-profile-view.module.css'
  */
 export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   const displayName = profile.displayName ?? profile.username
+  const [followModalTab, setFollowModalTab] = useState<'followers' | 'following' | null>(null)
+  const [openWord, setOpenWord] = useState<string | null>(null)
 
   return (
     <div className={styles.page}>
@@ -91,9 +95,21 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
 
           <div className={styles.counts}>
-            <span className={styles.count}><strong>{profile.followerCount.toLocaleString('tr-TR')}</strong> Takipçi</span>
+            <button
+              type="button"
+              className={styles.countBtn}
+              onClick={() => setFollowModalTab('followers')}
+            >
+              <strong>{profile.followerCount.toLocaleString('tr-TR')}</strong> Takipçi
+            </button>
             <span className={styles.countDot} aria-hidden>·</span>
-            <span className={styles.count}><strong>{profile.followingCount.toLocaleString('tr-TR')}</strong> Takip</span>
+            <button
+              type="button"
+              className={styles.countBtn}
+              onClick={() => setFollowModalTab('following')}
+            >
+              <strong>{profile.followingCount.toLocaleString('tr-TR')}</strong> Takip
+            </button>
           </div>
 
           {/* Aksiyonlar — takip/mesaj yalnız başkasının profilinde; paylaş her zaman */}
@@ -112,9 +128,18 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         {profile.identityWords.length > 0 && (
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Müzikal Kimlik</h2>
+            <p className={styles.identityHint}>Her kelimenin bir anlamı var — dokunup aç.</p>
             <ul className={styles.identityWords}>
               {profile.identityWords.slice(0, 5).map((w) => (
-                <li key={w} className={styles.identityWord}>{w}</li>
+                <li key={w}>
+                  <button
+                    type="button"
+                    className={styles.identityWord}
+                    onClick={() => setOpenWord(w)}
+                  >
+                    {w}
+                  </button>
+                </li>
               ))}
             </ul>
           </section>
@@ -235,11 +260,36 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               <DiscoveryScoreCard
                 score={profile.rich.discoveryScore}
                 genreCount={profile.rich.genreSpectrum.length}
+                vaultTracks={profile.rich.stats.vaultTracks}
               />
             </section>
           </>
         )}
       </div>
+
+      <FollowListModal
+        key={followModalTab ?? 'followers'}
+        open={followModalTab !== null}
+        onClose={() => setFollowModalTab(null)}
+        userId={profile.userId}
+        followerCount={profile.followerCount}
+        followingCount={profile.followingCount}
+        initialTab={followModalTab ?? 'followers'}
+      />
+
+      <Modal open={openWord !== null} onClose={() => setOpenWord(null)} title={openWord ?? ''}>
+        {openWord && (() => {
+          const meaning = getIdentityWordMeaning(openWord)
+          return (
+            <div className={styles.identityPanel}>
+              {meaning && <span className={styles.identityAxis}>{meaning.axis}</span>}
+              <p className={styles.identityMeaning}>
+                {meaning?.meaning ?? 'Bu kelimenin anlamı henüz eklenmedi.'}
+              </p>
+            </div>
+          )
+        })()}
+      </Modal>
     </div>
   )
 }

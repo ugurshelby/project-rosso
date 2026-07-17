@@ -427,10 +427,19 @@ export async function getObsessionTracks(
 // getDashboardStats — all-time summary for dashboard homepage
 // ---------------------------------------------------------------------------
 
+export interface GenreCount {
+  genre: string
+  count: number
+}
+
 export interface DashboardStats {
   uniqueTracks: number
   uniqueArtists: number
   favoriteGenre: string | null
+  /** Tüm zamanlar tür dağılımı, en çoktan aza — favoriteGenre = topGenres[0].
+   *  Efendim'in notu (2026-07-17): "favori tür" tekil değeri "8000 track,
+   *  2566 sanatçı dinledim ama tür sayısını göremiyorum" hissi veriyordu. */
+  topGenres: GenreCount[]
   totalMinutes: number
 }
 
@@ -439,6 +448,7 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
     uniqueTracks: 0,
     uniqueArtists: 0,
     favoriteGenre: null,
+    topGenres: [],
     totalMinutes: 0,
   }
 
@@ -477,8 +487,10 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
       offset += PAGE_SIZE
     }
 
-    // En sık dinlenen tür (kullanıcının play_events → tracks.genres birincil türü)
+    // Tür dağılımı (kullanıcının play_events → tracks.genres birincil türü).
+    // Favori tür = en çok dinlenen (topGenres[0]); tüm dağılım da döndürülür.
     let favoriteGenre: string | null = null
+    let topGenres: GenreCount[] = []
     if (genreRows.length > 0) {
       const genreCounts = new Map<string, number>()
       for (const row of genreRows) {
@@ -488,19 +500,17 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
         const primary = genres[0]
         genreCounts.set(primary, (genreCounts.get(primary) ?? 0) + 1)
       }
-      let maxCount = 0
-      for (const [genre, count] of genreCounts) {
-        if (count > maxCount) {
-          maxCount = count
-          favoriteGenre = genre
-        }
-      }
+      topGenres = Array.from(genreCounts.entries())
+        .map(([genre, count]) => ({ genre, count }))
+        .sort((a, b) => b.count - a.count)
+      favoriteGenre = topGenres[0]?.genre ?? null
     }
 
     return {
       uniqueTracks: Number(summary.total_tracks),
       uniqueArtists: Number(summary.total_artists),
       favoriteGenre,
+      topGenres,
       totalMinutes: Math.round(Number(summary.total_ms) / 60000),
     }
   } catch (err) {

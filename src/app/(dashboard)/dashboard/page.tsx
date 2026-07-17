@@ -79,7 +79,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const [
     dashStats, recentPlays, summary, topTracks, topArtists, hourlyPattern, platformBreakdown,
-    lastMonthlyRecap, lastYearlyRecap, platformConnections,
+    lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
   ] =
     await Promise.all([
       getDashboardStats(user.id),
@@ -96,7 +96,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         .select('last_recently_played_sync_at')
         .eq('user_id', user.id)
         .eq('is_active', true),
+      supabase
+        .from('playlists')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id),
     ])
+
+  const playlistCount = playlistCountResp.count ?? 0
 
   const syncTimestamps = (platformConnections.data ?? [])
     .map((c) => c.last_recently_played_sync_at)
@@ -107,6 +113,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     : null
 
   const lastSyncLabel = lastSyncAt ? formatRelativeTime(lastSyncAt) : null
+
+  // Tür kutusu: tekil "favori tür" yerine toplam tür SAYISI (diğer 3 kutuyla
+  // aynı "ne kadar" mantığı) + en çok dinlenen birkaç tür chip olarak altında
+  // (2026-07-17, Efendim: "8000 track, 2566 sanatçı görüyorum ama tür sayısını
+  // göremiyorum, favori tür tek bir şey").
+  const topGenreChips = dashStats.topGenres.slice(0, 4).map((g) => g.genre)
+  const remainingGenreCount = dashStats.topGenres.length - topGenreChips.length
+  if (remainingGenreCount > 0) topGenreChips.push(`+${remainingGenreCount}`)
 
   const stats = [
     {
@@ -120,9 +134,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       label: 'Sanatçı',
     },
     {
-      raw: dashStats.favoriteGenre ? 1 : 0,
-      display: dashStats.favoriteGenre ?? 'Henüz belirlenmedi',
-      label: 'Favori tür',
+      raw: dashStats.topGenres.length,
+      display: dashStats.topGenres.length.toLocaleString('tr-TR'),
+      label: 'Tür',
+      chips: topGenreChips,
     },
     {
       raw: dashStats.totalMinutes,
@@ -331,7 +346,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </div>
       )}
 
-      {/* ── CTA kartları — Taste / Recap / Playlists / Profile ── */}
+      {/* ── CTA kartları — Taste / Playlists (2026-07-17: Profil kartı kaldırıldı,
+          navbar'da zaten var; Playlist artık Taste ile aynı imza-kart dilinde,
+          ayırt edici detay: hero kelime yerine playlist sayısı) ── */}
       <div className={styles.ctaGrid}>
         <Link href="/taste" className={`${styles.ctaCard} ${styles.ctaCardAccent}`}>
           <div className={styles.ctaCardContent}>
@@ -347,22 +364,18 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           </span>
         </Link>
 
-        <Link href="/playlists" className={styles.ctaCard}>
+        <Link href="/playlists" className={`${styles.ctaCard} ${styles.ctaCardPlaylist}`}>
           <div className={styles.ctaCardContent}>
             <span className={styles.ctaEyebrow}>Playlistlerim</span>
-            <span className={styles.ctaTitle}>Playlistler</span>
+            <span className={styles.ctaHeroCount}>{playlistCount}</span>
             <span className={styles.ctaBody}>Otomatik playlist&apos;lerin ve geçişlerin</span>
           </div>
-          <ArrowRight size={16} className={styles.ctaArrow} />
-        </Link>
-
-        <Link href="/profile" className={styles.ctaCard}>
-          <div className={styles.ctaCardContent}>
-            <span className={styles.ctaEyebrow}>Profilim</span>
-            <span className={styles.ctaTitle}>Profil</span>
-            <span className={styles.ctaBody}>Dinleme geçmişin ve müzikal kimliğin</span>
-          </div>
-          <ArrowRight size={16} className={styles.ctaArrow} />
+          <span className={styles.ctaCTA}>
+            Görüntüle
+            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </span>
         </Link>
       </div>
     </div>

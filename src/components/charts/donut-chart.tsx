@@ -248,20 +248,33 @@ function MultiPlatformView({ data }: { data: PlatformItem[] }) {
         </ResponsiveContainer>
       </div>
 
-      {/* Legend — pill badge'ler */}
+      {/* Legend — pill badge'ler + gerçek dinleme sayısı (yalnız yüzde "ne kadar"
+          sorusuna cevap vermiyor, sayı da lazım — Efendim'in gözlemi 2026-07-17) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {data.map((item) => (
           <div key={item.source}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <PlatformBadge source={item.source} />
-            <span style={{
-              fontFamily: 'var(--font-geist-mono, monospace)',
-              fontSize: 11,
-              fontWeight: 700,
-              color: 'var(--color-text-primary)',
-              letterSpacing: '0.02em',
-            }}>
-              {item.percentage}%
+            <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+              <span style={{
+                fontFamily: 'var(--font-geist-mono, monospace)',
+                fontSize: 10,
+                color: 'var(--color-text-tertiary)',
+                letterSpacing: '0.02em',
+              }}>
+                {item.play_count.toLocaleString('tr-TR')}
+              </span>
+              <span style={{
+                fontFamily: 'var(--font-geist-mono, monospace)',
+                fontSize: 11,
+                fontWeight: 700,
+                color: 'var(--color-text-primary)',
+                letterSpacing: '0.02em',
+                minWidth: 34,
+                textAlign: 'right',
+              }}>
+                {item.percentage}%
+              </span>
             </span>
           </div>
         ))}

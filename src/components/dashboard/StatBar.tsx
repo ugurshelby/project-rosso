@@ -8,6 +8,10 @@ interface Stat {
   raw: number
   display: string
   label: string
+  /** Yalnız tür istatistiği kutusu: en çok dinlenen türlerden birkaçı, chip
+   *  olarak sayının altında gösterilir (2026-07-17, Efendim: "favori tür tekil
+   *  değeri değil, tüm tür sayımını görmek istiyorum"). */
+  chips?: string[]
 }
 
 interface StatBarProps {
@@ -37,7 +41,7 @@ function useCountUp(target: number, enabled: boolean, duration = 900) {
   return current
 }
 
-function StatItem({ raw, display, label, animate }: Stat & { animate: boolean }) {
+function StatItem({ raw, display, label, chips, animate }: Stat & { animate: boolean }) {
   const numeric = /^\d+$/.test(String(raw))
   const count = useCountUp(raw, animate && numeric)
 
@@ -47,6 +51,13 @@ function StatItem({ raw, display, label, animate }: Stat & { animate: boolean })
         {animate && numeric ? count : display}
       </span>
       <span className={styles.statLabel}>{label}</span>
+      {chips && chips.length > 0 && (
+        <div className={styles.statChips}>
+          {chips.map((c) => (
+            <span key={c} className={styles.statChip}>{c}</span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

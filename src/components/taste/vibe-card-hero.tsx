@@ -21,12 +21,11 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
   return (
     <section className={styles.card} aria-label="Vibe Kartı">
       {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
-          sanat eseri tam genişlik; alt bölgede kademeli backdrop-blur + koyu
-          gradyan — metin her görselde garantili kontrastla okunur. */}
+          sanat eseri tam genişlik; TEK katman blur+gradient+mask — metin her
+          görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
       <div className={styles.artStage}>
         <VibeCardArt id={vibeCardId} />
         <div className={styles.blurLayer} aria-hidden />
-        <div className={styles.scrim} aria-hidden />
         <div className={styles.overlayText}>
           <p className={styles.eyebrow}>Kalıcı Kimlik</p>
           <p className={styles.name}>{vibeCard.nameTr}</p>

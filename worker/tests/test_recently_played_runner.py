@@ -4,9 +4,12 @@ from app.pipeline import recently_played_runner as runner
 
 class _WriteClient:
     """Fake Supabase client — connections + tracks + play_events izler."""
-    def __init__(self, connections, existing_tracks):
+    def __init__(self, connections, existing_tracks, nearby_play_events=None):
         self._connections = connections
         self._existing_tracks = existing_tracks
+        # (user_id, track_id, played_at) satırları — _has_nearby_play sorgusunun
+        # "zaten var" cevabı verdiği senaryoları test etmek için (0104).
+        self._nearby_play_events = nearby_play_events or []
         self.play_events_written: list[dict] = []
         self.tracks_inserted: list[dict] = []
         self.last_sync_updated: dict[str, str] = {}
@@ -18,9 +21,16 @@ class _WriteClient:
             def __init__(self):
                 self._filters = {}
                 self._payload = None
+                self._range = {}
             def select(self, *a, **k): return self
             def eq(self, col, val):
                 self._filters[col] = val
+                return self
+            def gte(self, col, val):
+                self._range[(col, "gte")] = val
+                return self
+            def lte(self, col, val):
+                self._range[(col, "lte")] = val
                 return self
             def limit(self, *a, **k): return self
             def ilike(self, *a, **k): return self
@@ -52,6 +62,16 @@ class _WriteClient:
                     return type("R", (), {"data": [{**self._payload, "id": new_id}]})()
                 if name == "tracks":
                     return type("R", (), {"data": client._existing_tracks})()
+                if name == "play_events" and self._range:
+                    # _has_nearby_play sorgusu: user_id+track_id eşleşen ve
+                    # aralığa düşen bir kayıt var mı.
+                    uid = self._filters.get("user_id")
+                    tid = self._filters.get("track_id")
+                    hit = any(
+                        u == uid and t == tid
+                        for (u, t, _played_at) in client._nearby_play_events
+                    )
+                    return type("R", (), {"data": [{"id": "x"}] if hit else []})()
                 if name == "play_events" and hasattr(self, "_upsert"):
                     client.play_events_written.append(self._payload)
                     return type("R", (), {"data": [self._payload]})()
@@ -263,6 +283,49 @@ def test_track_insert_conflict_rereads_instead_of_losing(monkeypatch):
     # çakışmaya rağmen play_event yazıldı (kayıp yok)
     assert len(client.play_events_written) == 1
     assert client.play_events_written[0]["track_id"] == "existing-id"
+
+
+def test_nearby_zip_play_event_skips_duplicate_write(monkeypatch):
+    """ZIP-örtüşme koruması (0104): aynı track için ±5sn içinde zaten bir kayıt
+    varsa (ZIP export'undan gelmiş olabilir) api_realtime satırı YAZILMAZ —
+    Ferzan'da 328 çift kayıt / ~20 saat fazla süre yaratan bug'ın koruması."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
+        {"played_at": "2026-07-17T10:00:02Z", "spotify_id": "sp1", "title": "Song",
+         "artists": ["Artist"], "isrc": None, "duration_ms": 180000},
+    ])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[{"id": "existing-track", "spotify_id": "sp1"}],
+        # ZIP'ten 2sn önce yazılmış aynı track — pencere içinde
+        nearby_play_events=[("u1", "existing-track", "2026-07-17T10:00:00Z")],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+
+    assert client.play_events_written == []
+    assert result["outcome"] == "success"
+
+
+def test_no_nearby_play_event_writes_normally(monkeypatch):
+    """Pencere içinde çakışan kayıt yoksa normal yazım devam eder (regresyon)."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
+        {"played_at": "2026-07-17T10:00:00Z", "spotify_id": "sp1", "title": "Song",
+         "artists": ["Artist"], "isrc": None, "duration_ms": 180000},
+    ])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[{"id": "existing-track", "spotify_id": "sp1"}],
+        nearby_play_events=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+
+    assert len(client.play_events_written) == 1
+    assert result["outcome"] == "success"
 
 
 def test_429_sets_cooldown_and_stops_batch(monkeypatch):

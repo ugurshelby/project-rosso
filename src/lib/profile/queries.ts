@@ -2,7 +2,6 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getDateRange, getTopTracks, getTopArtists } from '@/lib/analytics/engine'
-import { localHour, localDayKey } from '@/lib/analytics/timezone'
 export type Mood = 'Electric Indie' | 'Midnight Jazz' | 'Neon Pop' | 'Lo-fi Dawn'
 
 /**
@@ -85,86 +84,33 @@ export interface ProfileData {
 }
 
 // ---------------------------------------------------------------------------
-// Sayfalama yardımcısı — Supabase varsayılan 1000-satır limitini aşar.
-// Tek .limit(N) çağrıları verinin çoğunu görmezden geliyordu (5000/20000
-// eşikleri 123k kayıtta %84-96 veri kaybı demekti). Tüm sayfalar okunur.
-// ---------------------------------------------------------------------------
-
-const PAGE_SIZE = 10000
-
-async function fetchAllPlayedAt(
-  userId: string,
-  opts: {
-    columns: string
-    withTrackId?: boolean
-    from?: string
-    to?: string
-    order?: boolean
-  },
-): Promise<Array<Record<string, unknown>>> {
-  const supabase = await createClient()
-  const all: Array<Record<string, unknown>> = []
-  let offset = 0
-
-  while (true) {
-    let query = supabase
-      .from('play_events')
-      .select(opts.columns)
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .range(offset, offset + PAGE_SIZE - 1)
-
-    if (opts.withTrackId) query = query.not('track_id', 'is', null)
-    if (opts.from) query = query.gte('played_at', opts.from)
-    if (opts.to) query = query.lte('played_at', opts.to)
-    if (opts.order) query = query.order('played_at', { ascending: true })
-
-    const { data, error } = await query
-    if (error || !data) break
-    all.push(...(data as unknown as Array<Record<string, unknown>>))
-    if (data.length < PAGE_SIZE) break
-    offset += PAGE_SIZE
-  }
-
-  return all
-}
-
-// ---------------------------------------------------------------------------
 // getListeningStats — mini stat strip
 // ---------------------------------------------------------------------------
+// 0106: tüm all-time/dönemsel taramalar DB tarafında toplayan RPC'lere taşındı.
+// Eski fetchAllPlayedAt sayfalaması PAGE_SIZE=10000 kullandığı için PostgREST'in
+// 1000-satır tavanında ilk turda duruyor, verinin %99'unu görmüyordu (§1.65).
 
 export async function getListeningStats(userId: string): Promise<ListeningStats> {
   try {
     const range = getDateRange('month')
+    const supabase = await createClient()
 
-    // Yeni şema: play_events yalnızca müzik (content_type kaldırıldı), benzersiz
-    // şarkı track_id ile sayılır (raw_track_name kaldırıldı). Sayfalama ile tam okuma.
-    const rows = (await fetchAllPlayedAt(userId, {
-      columns: 'ms_played, played_at, track_id',
-      from: range.from!.toISOString(),
-      to: range.to.toISOString(),
-    })) as Array<{ ms_played: number | null; played_at: string; track_id: string | null }>
+    const { data, error } = await supabase.rpc('user_listening_stats', {
+      p_user_id: userId,
+      p_from: range.from!.toISOString(),
+      p_to: range.to.toISOString(),
+    })
 
-    if (rows.length === 0) {
+    const row = data?.[0]
+    if (error || !row || Number(row.play_count) === 0) {
       return { minutesThisMonth: 0, vaultTracks: 0, afterMidnightPct: 0 }
     }
 
-    let totalMs = 0
-    let afterMidnight = 0
-    const distinct = new Set<string>()
-
-    for (const row of rows) {
-      totalMs += row.ms_played ?? 0
-      const hour = localHour(row.played_at)
-      if (hour >= 0 && hour < 5) afterMidnight += 1
-      if (row.track_id) distinct.add(row.track_id)
-    }
-
+    const plays = Number(row.play_count)
     return {
-      minutesThisMonth: Math.round(totalMs / 60000),
-      vaultTracks: distinct.size,
-      afterMidnightPct:
-        rows.length > 0 ? Math.round((afterMidnight / rows.length) * 100) : 0,
+      minutesThisMonth: Math.round(Number(row.total_ms) / 60000),
+      vaultTracks: Number(row.distinct_tracks),
+      afterMidnightPct: Math.round((Number(row.after_midnight) / plays) * 100),
     }
   } catch {
     return { minutesThisMonth: 0, vaultTracks: 0, afterMidnightPct: 0 }
@@ -177,31 +123,22 @@ export async function getListeningStats(userId: string): Promise<ListeningStats>
 
 export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
   try {
-    // tracks tablosunda genre artist-bazlı/metadata olabilir; join ile çekip
-    // boşları ayıkla. Veri yoksa boş döner (UI placeholder gösterir).
-    // Sayfalama ile tam okuma — eski .limit(5000) verinin %96'sını kaçırıyordu.
-    const rows = (await fetchAllPlayedAt(userId, {
-      columns: 'tracks ( genres )',
-      withTrackId: true,
-    })) as Array<{ tracks: { genres: string[] | null } | null }>
+    // 0106: DB tarafında birincil-tür toplaması (§1.65 düzeltmesi).
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('user_genre_primary_counts', {
+      p_user_id: userId,
+    })
 
-    if (rows.length === 0) return []
+    if (error || !data || data.length === 0) return []
 
-    const counts = new Map<string, number>()
-    for (const row of rows) {
-      const genres = row.tracks?.genres
-      if (!genres || genres.length === 0) continue
-      // Çok türlü şarkıda ilk (birincil) türü say.
-      const primary = genres[0]
-      counts.set(primary, (counts.get(primary) ?? 0) + 1)
-    }
-
-    const total = Array.from(counts.values()).reduce((a, b) => a + b, 0)
+    const total = data.reduce((a, r) => a + Number(r.play_count), 0)
     if (total === 0) return []
 
-    return Array.from(counts.entries())
-      .map(([genre, n]) => ({ genre, pct: Math.round((n / total) * 100) }))
-      .sort((a, b) => b.pct - a.pct)
+    return data
+      .map((r) => ({
+        genre: r.genre,
+        pct: Math.round((Number(r.play_count) / total) * 100),
+      }))
       .slice(0, 6)
   } catch {
     return []
@@ -214,17 +151,17 @@ export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
 
 export async function getPeakListeningHour(userId: string): Promise<PeakHour | null> {
   try {
-    // Tam sayfalama — eski .limit(20000) verinin %84'ünü kaçırıyordu, üstelik
-    // getHours() sunucu-yerel (UTC) saatti → peak saat 3 saat kayıyordu.
-    const rows = (await fetchAllPlayedAt(userId, {
-      columns: 'played_at',
-    })) as Array<{ played_at: string }>
+    // 0106: DB tarafında saatlik toplama, Europe/Istanbul (§1.65 düzeltmesi).
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('user_hourly_play_counts', {
+      p_user_id: userId,
+    })
 
-    if (rows.length === 0) return null
+    if (error || !data || data.length === 0) return null
 
     const buckets = new Array<number>(24).fill(0)
-    for (const row of rows) {
-      buckets[localHour(row.played_at)] += 1
+    for (const row of data) {
+      buckets[row.hour] = Number(row.play_count)
     }
 
     let peak = 0
@@ -243,55 +180,20 @@ export async function getPeakListeningHour(userId: string): Promise<PeakHour | n
 
 export async function getLongestStreak(userId: string): Promise<Streak> {
   try {
-    // Tam sayfalama + Türkiye gün anahtarı. Eski kod .limit(50000) ile kesiyor,
-    // toISOString() ile UTC gününe göre grupluyordu → gece dinlemeleri yanlış
-    // güne düşüp seriyi bölebiliyordu.
-    const rows = (await fetchAllPlayedAt(userId, {
-      columns: 'played_at',
-      order: true,
-    })) as Array<{ played_at: string }>
+    // 0106: gaps-and-islands hesabı DB'de (Europe/Istanbul gün sınırı).
+    // Güncel seri: son dinlenen gün bugün YA DA dün ise sayılır (§1.65 düzeltmesi).
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('user_streaks', {
+      p_user_id: userId,
+    })
 
-    if (rows.length === 0) return { longestDays: 0, currentDays: 0 }
+    const row = data?.[0]
+    if (error || !row) return { longestDays: 0, currentDays: 0 }
 
-    const days = new Set<string>()
-    for (const row of rows) {
-      days.add(localDayKey(row.played_at))
+    return {
+      longestDays: Number(row.longest_days),
+      currentDays: Number(row.current_days),
     }
-
-    const sorted = Array.from(days).sort()
-    let longest = 1
-    let runLength = 1
-    for (let i = 1; i < sorted.length; i++) {
-      const prev = new Date(sorted[i - 1])
-      const cur = new Date(sorted[i])
-      const diffDays = Math.round((cur.getTime() - prev.getTime()) / 86_400_000)
-      if (diffDays === 1) {
-        runLength += 1
-        longest = Math.max(longest, runLength)
-      } else {
-        runLength = 1
-      }
-    }
-
-    // Current streak: en son dinlenen gün BUGÜN ya da DÜN ise (gün henüz
-    // bitmediği için "bugün dinlemedim" seriyi kırmış sayılmaz), son gündeki
-    // ardışık koşuyu geriye doğru say. Aksi halde seri kopmuştur → 0.
-    const todayKey = localDayKey(new Date())
-    const yesterdayKey = localDayKey(new Date(Date.now() - 86_400_000))
-    const lastDay = sorted[sorted.length - 1]
-    let currentDays = 0
-    if (lastDay === todayKey || lastDay === yesterdayKey) {
-      currentDays = 1
-      for (let i = sorted.length - 1; i > 0; i--) {
-        const prev = new Date(sorted[i - 1])
-        const cur = new Date(sorted[i])
-        const diffDays = Math.round((cur.getTime() - prev.getTime()) / 86_400_000)
-        if (diffDays === 1) currentDays += 1
-        else break
-      }
-    }
-
-    return { longestDays: longest, currentDays }
   } catch {
     return { longestDays: 0, currentDays: 0 }
   }
@@ -368,16 +270,17 @@ export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrac
 
 export async function getHourlyBuckets(userId: string): Promise<HourlyBucket[]> {
   try {
-    // Tam sayfalama + Türkiye saati (eski: .limit(20000) + getHours() UTC).
-    const rows = (await fetchAllPlayedAt(userId, {
-      columns: 'played_at',
-    })) as Array<{ played_at: string }>
+    // 0106: DB tarafında saatlik toplama, Europe/Istanbul (§1.65 düzeltmesi).
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('user_hourly_play_counts', {
+      p_user_id: userId,
+    })
 
-    if (rows.length === 0) return []
+    if (error || !data || data.length === 0) return []
 
     const buckets = new Array<number>(24).fill(0)
-    for (const row of rows) {
-      buckets[localHour(row.played_at)] += 1
+    for (const row of data) {
+      buckets[row.hour] = Number(row.play_count)
     }
     const max = Math.max(...buckets)
     if (max === 0) return []

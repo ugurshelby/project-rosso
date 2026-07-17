@@ -3,10 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // ---------------------------------------------------------------------------
 // Mock Supabase server client
 //
-// Yeni şema (2026-06-30): engine top-tracks/artists/summary/hourly/platform için
-// RPC kullanır (server-side aggregate). getWeekdayPattern / getMostSkippedTracks
-// hâlâ play_events'i doğrudan sorgular (tracks JOIN'li). Bu yüzden hem .rpc() hem
-// .from() mock'lanır.
+// Yeni şema: engine top-tracks/artists/summary/hourly/platform/weekday/genre
+// için RPC kullanır (server-side aggregate, 0106 ile 1000-satır REST kırpması
+// düzeltmesi genişledi). getMostSkippedTracks hâlâ play_events'i doğrudan
+// sorgular (tracks JOIN'li). Bu yüzden hem .rpc() hem .from() mock'lanır.
 // ---------------------------------------------------------------------------
 
 type MockRow = Record<string, unknown>

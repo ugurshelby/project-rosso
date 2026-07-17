@@ -2,24 +2,21 @@
 
 import Link from 'next/link'
 import type { EraShift } from '@/lib/analytics/identity'
+import { getGenreColor as getGenreColorBase } from '@/lib/genre-colors'
+import { LockedPreview } from '@/components/ui/locked-preview'
 import styles from './era-timeline.module.css'
-
-const GENRE_COLORS: Record<string, string> = {
-  'Jazz': '#D1B28F', 'Blues': '#CC3333', 'Metal': '#9EB3C7',
-  'Folk': '#C8956C', 'Alternative': '#888888', 'Classical': '#8B0000',
-  'Pop': '#FF69B4', 'Latin': '#E8883A', 'Hip-Hop': '#8888BB',
-  'Electronic': '#00AADD', 'R&B': '#CC6688', 'Arabesque': '#FFAA00',
-  'Country': '#FFBF00', 'Rock': '#CC2222', 'Indie': '#7788AA',
-  'Soul': '#FF8C44', 'Türkçe Pop': '#AA33DD', 'Turkish Music': '#CC8800',
-}
 
 function getGenreColor(genre: string | null): string {
   if (!genre) return 'var(--color-accent)'
-  const key = Object.keys(GENRE_COLORS).find(
-    (k) => genre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(genre.toLowerCase())
-  )
-  return key ? GENRE_COLORS[key]! : 'var(--color-accent)'
+  return getGenreColorBase(genre)
 }
+
+// Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — temsili yıllar.
+const PREVIEW_YEARS: EraShift['years'] = [
+  { year: 2023, top_artist: 'Sanatçı A', top_genre: 'pop' },
+  { year: 2024, top_artist: 'Sanatçı B', top_genre: 'alternatif' },
+  { year: 2025, top_artist: 'Sanatçı C', top_genre: 'hip-hop' },
+]
 
 interface EraTimelineProps {
   data: EraShift
@@ -122,9 +119,10 @@ export function EraTimeline({ data }: EraTimelineProps) {
           <GenreEvolution years={data.years} />
         </>
       ) : (
-        <p className={styles.empty}>
-          Dinleme geçmişini yüklediğinde dinleme dönemlerin burada görünecek.
-        </p>
+        <LockedPreview label="Dinleme geçmişini yüklediğinde dinleme dönemlerin burada görünecek.">
+          <ArtistTimeline years={PREVIEW_YEARS} />
+          <GenreEvolution years={PREVIEW_YEARS} />
+        </LockedPreview>
       )}
     </section>
   )

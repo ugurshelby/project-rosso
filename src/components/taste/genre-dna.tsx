@@ -2,39 +2,23 @@
 
 import { useState } from 'react'
 import type { GenreDistribution } from '@/lib/analytics/identity'
+import { getGenreColor } from '@/lib/genre-colors'
+import { LockedPreview } from '@/components/ui/locked-preview'
 import styles from './genre-dna.module.css'
-
-const GENRE_COLORS: Record<string, string> = {
-  'Jazz':         '#D1B28F',
-  'Blues':        '#CC3333',
-  'Metal':        '#9EB3C7',
-  'Folk':         '#C8956C',
-  'Alternative':  '#888888',
-  'Classical':    '#8B0000',
-  'Pop':          '#FF69B4',
-  'Latin':        '#E8883A',
-  'Hip-Hop':      '#8888BB',
-  'Electronic':   '#00AADD',
-  'R&B':          '#CC6688',
-  'Arabesque':    '#FFAA00',
-  'Country':      '#FFBF00',
-  'Rock':         '#CC2222',
-  'Indie':        '#7788AA',
-  'Soul':         '#FF8C44',
-  'Türkçe Pop':   '#AA33DD',
-  'Turkish Music':'#CC8800',
-}
-
-function getGenreColor(genre: string): string {
-  const key = Object.keys(GENRE_COLORS).find(
-    (k) => genre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(genre.toLowerCase())
-  )
-  return key ? GENRE_COLORS[key]! : 'var(--color-accent)'
-}
 
 interface GenreDNAProps {
   data: GenreDistribution
 }
+
+// Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — temsili türler.
+const PREVIEW_GENRES: GenreDistribution['genres'] = [
+  { genre: 'pop', percentage: 34.2, track_count: 512 },
+  { genre: 'hip-hop', percentage: 22.8, track_count: 341 },
+  { genre: 'alternatif', percentage: 16.5, track_count: 247 },
+  { genre: 'rock', percentage: 12.1, track_count: 181 },
+  { genre: 'elektronik', percentage: 9.4, track_count: 141 },
+  { genre: 'r&b', percentage: 5.0, track_count: 75 },
+]
 
 export function GenreDNA({ data }: GenreDNAProps) {
   const [openGenre, setOpenGenre] = useState<string | null>(null)
@@ -47,18 +31,51 @@ export function GenreDNA({ data }: GenreDNAProps) {
     return (
       <section className={styles.section} aria-label="Tür DNA'sı">
         <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
-        <p className={styles.empty}>Dinleme geçmişini yüklediğinde türlerin burada görünecek.</p>
+        <LockedPreview label="Dinleme geçmişini yüklediğinde türlerin burada görünecek.">
+          <div className={styles.grid} role="list">
+            {PREVIEW_GENRES.map(({ genre, percentage }, index) => {
+              const color = getGenreColor(genre)
+              return (
+                <div
+                  key={genre}
+                  className={styles.tile}
+                  style={{ '--genre-color': color } as React.CSSProperties}
+                >
+                  <div className={styles.tileContent}>
+                    <div className={styles.tileTop}>
+                      <span className={styles.tileTopLeft}>
+                        <span className={styles.genreDot} aria-hidden />
+                        <span className={styles.genreRank}>#{index + 1}</span>
+                        <span className={styles.genreName}>{genre}</span>
+                      </span>
+                      <span className={styles.genrePercent}>{percentage.toFixed(1)}%</span>
+                    </div>
+                    <div
+                      className={styles.progressBar}
+                      style={{ width: `${Math.min(100, percentage * 2)}%` }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </LockedPreview>
       </section>
     )
   }
 
+  const totalPlays = data.genres.reduce((sum, g) => sum + g.track_count, 0)
+
   return (
     <section className={styles.section} aria-label="Tür DNA'sı">
       <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
+      <p className={styles.hint}>En çok dinlediğin {data.genres.length} tür — her biri kendi rengiyle. Detay için dokun.</p>
       <div className={styles.grid} role="list">
-        {data.genres.map(({ genre, percentage, track_count }) => {
+        {data.genres.map(({ genre, percentage, track_count }, index) => {
           const color = getGenreColor(genre)
           const isOpen = openGenre === genre
+          const rank = index + 1
           return (
             <div
               key={genre}
@@ -72,7 +89,11 @@ export function GenreDNA({ data }: GenreDNAProps) {
             >
               <div className={styles.tileContent}>
                 <div className={styles.tileTop}>
-                  <span className={styles.genreName}>{genre}</span>
+                  <span className={styles.tileTopLeft}>
+                    <span className={styles.genreDot} aria-hidden />
+                    <span className={styles.genreRank}>#{rank}</span>
+                    <span className={styles.genreName}>{genre}</span>
+                  </span>
                   <span className={styles.genrePercent}>{percentage.toFixed(1)}%</span>
                 </div>
                 <div
@@ -91,6 +112,10 @@ export function GenreDNA({ data }: GenreDNAProps) {
                   <div className={styles.accordionRow}>
                     <span className={styles.accordionKey}>Toplam içinde payı</span>
                     <span className={styles.accordionVal}>%{percentage.toFixed(1)}</span>
+                  </div>
+                  <div className={styles.accordionRow}>
+                    <span className={styles.accordionKey}>Sıralaman</span>
+                    <span className={styles.accordionVal}>{rank}. tür{totalPlays > 0 ? ` / ${data.genres.length}` : ''}</span>
                   </div>
                 </div>
               )}

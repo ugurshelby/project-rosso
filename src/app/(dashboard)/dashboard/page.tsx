@@ -56,6 +56,24 @@ function formatMinutes(minutes: number): string {
   return `${d}g`
 }
 
+/** Günün saatine göre selamlama (Europe/Istanbul — sunucu UTC'de çalışır,
+ *  timezone.ts ile aynı referans dilim). Efendim 2026-07-17: statik "Merhaba"
+ *  yerine saate göre dinamik karşılama. */
+function timeGreeting(): string {
+  const hour = parseInt(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Istanbul',
+      hour: '2-digit',
+      hour12: false,
+    }).format(new Date()),
+    10
+  ) % 24
+  if (hour >= 6 && hour <= 11) return 'Günaydın'
+  if (hour >= 12 && hour <= 17) return 'İyi günler'
+  if (hour >= 18 && hour <= 22) return 'İyi akşamlar'
+  return 'İyi geceler'
+}
+
 interface DashboardPageProps {
   searchParams: Promise<{ period?: string }>
 }
@@ -162,7 +180,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <header className={styles.header}>
         <span className={styles.eyebrow}>Genel Bakış</span>
         <h1 className={styles.welcomeTitle}>
-          Merhaba, <em>{name}</em>
+          {timeGreeting()}, <em>{name}</em>
         </h1>
       </header>
 

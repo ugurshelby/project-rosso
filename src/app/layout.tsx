@@ -14,6 +14,7 @@ import { Suspense } from 'react'
 import { PaletteProvider } from '@/components/theme/palette-provider'
 import { StyledRegistry } from '@/lib/styled-registry'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
+import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import './globals.css'
 
 const geistSans = Geist({
@@ -107,6 +108,9 @@ export default function RootLayout({
         {/* Gezinme çubuğu: useSearchParams gerektirdiği için Suspense şart */}
         <Suspense fallback={null}>
           <NavigationProgress />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ScrollToTop />
         </Suspense>
         <StyledRegistry>
           <PaletteProvider>{children}</PaletteProvider>

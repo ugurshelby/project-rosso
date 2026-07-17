@@ -1,5 +1,6 @@
 import { VibeCardArt } from '@/components/vibe-cards/vibe-card-art'
 import { VIBE_CARDS, pickVibeCardId, type VibeCardId } from '@/lib/vibe-cards/data'
+import { getVibeCardNarrative } from '@/lib/vibe-cards/narrative'
 import styles from './vibe-card-hero.module.css'
 
 interface VibeCardHeroProps {
@@ -10,18 +11,21 @@ interface VibeCardHeroProps {
 }
 
 /**
- * Taste sayfası — Vibe Kartı kalıcı kimlik gösterimi (Efendim onayı 2026-07-11).
+ * Taste sayfası — Vibe Kartı kalıcı kimlik gösterimi (Efendim onayı 2026-07-11;
+ * kare-format hero revizyonu 2026-07-17: "yatay/dikey değil kare, çok daha hero
+ * bir his versin, görsele bakınca 'vay bu benim kimlik kartım' desin").
  * Recap'in dönemsel kapanış kartındaki aynı görsel dilini, kalıcı kimlik bağlamında
  * tekrar kullanır (bkz. `src/components/story-deck/cards/closing-card.tsx`).
  */
 export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
   const vibeCardId = matched ?? pickVibeCardId(seed)
   const vibeCard = VIBE_CARDS[vibeCardId]
+  const narrative = getVibeCardNarrative(vibeCardId)
 
   return (
     <section className={styles.card} aria-label="Vibe Kartı">
       {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
-          sanat eseri tam genişlik; TEK katman blur+gradient+mask — metin her
+          sanat eseri kare çerçevede; TEK katman blur+gradient+mask — metin her
           görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
       <div className={styles.artStage}>
         <VibeCardArt id={vibeCardId} />
@@ -31,9 +35,11 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
           <p className={styles.name}>{vibeCard.nameTr}</p>
         </div>
       </div>
-      <p className={styles.desc}>
-        Dinleme geçmişin bu vibe&apos;ı taşıyor. Bu senin uzun vadeli dinleyici kimliğin — dönemsel recap&apos;lerinden bağımsız, zaman içinde değişebilir.
-      </p>
+      <div className={styles.textCol}>
+        <p className={styles.textColEyebrow}>Senin Kimlik Kartın</p>
+        <h2 className={styles.textColName}>{vibeCard.nameTr}</h2>
+        <p className={styles.desc}>{narrative}</p>
+      </div>
     </section>
   )
 }

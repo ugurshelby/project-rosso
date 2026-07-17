@@ -23,25 +23,12 @@ import { VibeCardHero } from '@/components/taste/vibe-card-hero'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
+import { getGenreColor } from '@/lib/genre-colors'
 import styles from './taste.module.css'
-
-// ── Genre accent colors ──────────────────────────────────────────────────────
-const GENRE_COLORS: Record<string, string> = {
-  'Jazz': '#D1B28F', 'Blues': '#CC3333', 'Metal': '#9EB3C7',
-  'Folk': '#C8956C', 'Alternative': '#888888', 'Classical': '#8B0000',
-  'Pop': '#FF69B4', 'Latin': '#E8883A', 'Hip-Hop': '#8888BB',
-  'Electronic': '#00AADD', 'R&B': '#CC6688', 'Arabesque': '#FFAA00',
-  'Country': '#FFBF00', 'Rock': '#CC2222', 'Indie': '#7788AA',
-  'Soul': '#FF8C44', 'Türkçe Pop': '#AA33DD', 'Turkish Music': '#CC8800',
-}
 
 function getDominantGenreColor(genre: GenreDistribution): string {
   if (!genre.available || genre.genres.length === 0) return 'var(--color-accent)'
-  const topGenre = genre.genres[0]!.genre
-  const key = Object.keys(GENRE_COLORS).find(
-    (k) => topGenre.toLowerCase().includes(k.toLowerCase()) || k.toLowerCase().includes(topGenre.toLowerCase())
-  )
-  return key ? GENRE_COLORS[key]! : 'var(--color-accent)'
+  return getGenreColor(genre.genres[0]!.genre)
 }
 
 // ── Musical Identity Algorithm ───────────────────────────────────────────────
@@ -157,20 +144,25 @@ export default async function TastePage() {
       <EraTimeline data={eraShift} />
       <LoyalArtists artists={loyalArtists} />
 
-      <div className={styles.ctaBand}>
-        <div className={styles.ctaBandLeft}>
-          <p className={styles.ctaBandEyebrow}>Başlangıç</p>
-          <p className={styles.ctaBandHeadline}>
-            Dinleme geçmişini yükle, müzikal kimliğini keşfet
-          </p>
+      {/* Efendim 2026-07-17: "verimi zaten yükledim, bu CTA'yı görmemeliyim."
+          genre.available = en az 10 çalma + tür verisi işlendi — yeterli veri
+          sinyali. Yalnız veri gerçekten YOKSA (yeni kullanıcı) bu bant görünür. */}
+      {!genre.available && (
+        <div className={styles.ctaBand}>
+          <div className={styles.ctaBandLeft}>
+            <p className={styles.ctaBandEyebrow}>Başlangıç</p>
+            <p className={styles.ctaBandHeadline}>
+              Dinleme geçmişini yükle, müzikal kimliğini keşfet
+            </p>
+          </div>
+          <Link href="/data" className={styles.ctaButton} aria-label="Veri sayfasına git">
+            Geçmişi yükle
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
         </div>
-        <Link href="/data" className={styles.ctaButton} aria-label="Veri sayfasına git">
-          Geçmişi yükle
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
-      </div>
+      )}
     </>
   )
 }

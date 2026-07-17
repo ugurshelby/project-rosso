@@ -3,11 +3,20 @@ import { Mic2 } from 'lucide-react'
 import type { LoyalArtist } from '@/lib/analytics/identity'
 import { CoverArt } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
+import { LockedPreview } from '@/components/ui/locked-preview'
 import styles from './loyal-artists.module.css'
 
 interface LoyalArtistsProps {
   artists: LoyalArtist[]
 }
+
+// Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — gerçek
+// sanatçı adı/CoverArt ağ isteği tetiklemesin diye sabit temsili satırlar.
+const PREVIEW_ROWS = [
+  { year: 2023, name: 'Sanatçı A', plays: '1.204 · 82 sa' },
+  { year: 2024, name: 'Sanatçı B', plays: '980 · 61 sa' },
+  { year: 2025, name: 'Sanatçı C', plays: '1.540 · 97 sa' },
+]
 
 function formatMs(ms: number): string {
   const hours = Math.floor(ms / 3_600_000)
@@ -82,7 +91,23 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>Dinleme geçmişini yüklediğinde yılın sanatçıları burada görünecek.</p>
+        <LockedPreview label="Dinleme geçmişini yüklediğinde yılın sanatçıları burada görünecek.">
+          <ol className={styles.list}>
+            {PREVIEW_ROWS.map(({ year, name, plays }) => (
+              <li key={year} className={styles.row}>
+                <span className={styles.rank}>{year}</span>
+                <span className={styles.previewAvatar} aria-hidden>
+                  <Mic2 size={18} strokeWidth={1.5} />
+                </span>
+                <div className={styles.info}>
+                  <span className={styles.name}>{name}</span>
+                  <span className={styles.years}>{year} yılının sanatçısı</span>
+                </div>
+                <span className={styles.playCount}>{plays}</span>
+              </li>
+            ))}
+          </ol>
+        </LockedPreview>
       )}
     </section>
   )

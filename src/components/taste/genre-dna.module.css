@@ -12,7 +12,13 @@
   text-transform: uppercase;
   color: var(--color-text-tertiary);
   display: block;
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-2);
+}
+
+.hint {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  margin: 0 0 var(--space-6);
 }
 
 .grid {
@@ -97,12 +103,37 @@
   gap: var(--space-2);
 }
 
+.tileTopLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.genreDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--genre-color, var(--color-accent));
+  flex-shrink: 0;
+}
+
+.genreRank {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
 .genreName {
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
   color: var(--color-text-primary);
   letter-spacing: var(--tracking-tight);
   line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .grid > :first-child .genreName {

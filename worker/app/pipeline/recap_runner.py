@@ -160,9 +160,19 @@ def run_recap_refresh(client: Any, *, today: date | None = None) -> dict[str, An
     """
     today = today or date.today()
 
-    res = client.table("play_events").select("user_id").limit(100000).execute()
-    rows = res.data or []
-    user_ids = sorted({r["user_id"] for r in rows if r.get("user_id")})
+    # Tekil kullanıcılar DB tarafında (RPC): eski `.select("user_id").limit(100000)`
+    # yolu Supabase REST'in ~1000 satır kırpması yüzünden 253k satırlık tabloda
+    # yalnız EN ESKİ kullanıcıları görüyordu — Ferzan sessizce atlanıyordu
+    # (2026-07-17 canlı bulgu: 27 recap üretildi, Ferzan'a 0). RPC başarısızsa
+    # eski tarama yoluna düşer (cron tamamen durmasın).
+    try:
+        res = client.rpc("recap_user_ids", {}).execute()
+        user_ids = sorted({u for u in (res.data or []) if u})
+    except Exception:  # noqa: BLE001
+        logger.warning("recap_user_ids RPC başarısız — eski tarama yoluna düşüldü")
+        res = client.table("play_events").select("user_id").limit(100000).execute()
+        rows = res.data or []
+        user_ids = sorted({r["user_id"] for r in rows if r.get("user_id")})
 
     if not user_ids:
         return {"outcome": "empty", "users_processed": 0, "recaps_built": 0, "errors": 0}

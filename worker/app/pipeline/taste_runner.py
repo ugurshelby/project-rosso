@@ -21,15 +21,24 @@ def run_taste_refresh(client: Any) -> dict[str, Any]:
     durdurmaz (izole); hepsi patlarsa outcome='error', kısmi ise 'partial'.
     """
     # Taste verisi olan kullanıcılar = play_events'te en az 1 kaydı olanlar.
-    # distinct user_id çekmek için RPC yok; play_events'ten benzersiz al.
-    res = (
-        client.table("play_events")
-        .select("user_id")
-        .limit(100000)
-        .execute()
-    )
-    rows = res.data or []
-    user_ids = sorted({r["user_id"] for r in rows if r.get("user_id")})
+    # Tekil liste DB tarafında (recap_user_ids RPC, migration 0102): eski
+    # `.select("user_id").limit(100000)` yolu Supabase REST'in ~1000 satır
+    # kırpması yüzünden 253k satırlık tabloda yalnız EN ESKİ kullanıcıları
+    # görüyordu — Ferzan'ın taste'i hiç üretilmemişti (2026-07-17 canlı bulgu,
+    # recap_runner'daki bug'ın aynısı). RPC başarısızsa eski yola düşer.
+    try:
+        res = client.rpc("recap_user_ids", {}).execute()
+        user_ids = sorted({u for u in (res.data or []) if u})
+    except Exception:  # noqa: BLE001
+        logger.warning("recap_user_ids RPC başarısız — eski tarama yoluna düşüldü")
+        res = (
+            client.table("play_events")
+            .select("user_id")
+            .limit(100000)
+            .execute()
+        )
+        rows = res.data or []
+        user_ids = sorted({r["user_id"] for r in rows if r.get("user_id")})
 
     if not user_ids:
         return {"outcome": "empty", "users_processed": 0, "errors": 0}

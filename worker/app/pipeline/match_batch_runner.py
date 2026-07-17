@@ -24,6 +24,9 @@ def run_match_batch(client: Any) -> dict[str, Any]:
     # Aday havuzu build_match_batch içinde zaten social_profiles'a bakıyor
     # (gender NULL ise 0 döner) — kullanıcı listesini de aynı tablodan çekmek
     # anlamsız RPC çağrısını (taste verisi olmayan kullanıcı için) önler.
+    # ⚠ Supabase REST ~1000 satırda kırpar (2026-07-17 recap/taste bug'ı) —
+    # social_profiles kullanıcı başına 1 satır olduğu için ~1000 KULLANICIYA
+    # kadar güvenli; o eşiğe yaklaşınca RPC'ye geç (bkz. recap_user_ids).
     res = (
         client.table("social_profiles")
         .select("user_id")

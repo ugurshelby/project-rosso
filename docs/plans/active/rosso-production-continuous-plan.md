@@ -137,17 +137,18 @@ araması yapmaz, korumanın savunduğu risk (isim çakışması) o yolda yok.
 Efendim'in gece görevi (uyumadan önce verilen tam yetki): her mikro görev sonrası
 commit+push, sonda log. Tarayıcı/canlı test YOK (gece kuralı) — build/test/lint doğrulama.
 
-- [ ] G1: Görülen HER track ve artist tıklanabilir → detay sayfası (recap+journey HARİÇ;
-      şu an yalnız playlist sayfasında çalışıyor)
-- [ ] G2: Loading states (`loading-states-process-feedback.md`) — tıklama ANINDA tepki,
-      eksik `loading.tsx`/skeleton'lar, buton pending durumları
-- [ ] G3: Progressive blur (`progressive-blur-card-design.md`) — profil kartı vb.
-      görsel+metin alanlarında estetik uygulama
-- [ ] G4: 4 UI katmanı (marketing / dashboard / recap&journey / admin) — 60:30:10 ton
-      ayarları + font eşleşmeleri (`best-font-pairings.md`, `cinematic-fonts-reference.md`);
-      komple sistem değişikliği DEĞİL, ince güçlendirme
-- [ ] G5: `rosso-design-system.md` güncelle — `design.md/` klasörü incelemesi +
-      4 katmanın ayrışma gerçeği
+- [x] G1: 8 yüzey linklendi (dashboard son-dinlenenler, taste×3, public-profile×2,
+      TopArtistCard, LastPlayedCard) + `.entity-link` deseni — commit `486e677`
+- [x] G2: `NavigationProgress` (tıklama anında amber çizgi, dürüst ilerleme) +
+      10 eksik `loading.tsx` — commit `8a5f099`
+- [x] G3: VibeCardHero tam-genişlik blur sahnesi + profil galerisi dots scrim —
+      commit `0661675`
+- [x] G4: 4 katman ayrışması — Instrument Serif anlatı sesi (journey title/ritüel +
+      recap H1), marketing tek imza kelime (`.leadEmphasis`), admin ops-teal +
+      soğuk charcoal + GERÇEK semantik renkler (eski tema tümü gri — ayırt edilemiyordu)
+- [x] G5: `rosso-design-system.md` — §1.5 Dört UI Katmanı, §6.3d entity-link,
+      §8.1b gezinme tepkisi, §8.1c progressive blur, Instrument Serif satırı,
+      design.md/ kopya notu + iki-katmanlı token ilkesi
 
 ### FAZ SOSYAL — Arka Plan Rehberi Notlarından Çıkan Planlar (📝 PLAN — 2026-07-13, kararlar netleşti)
 

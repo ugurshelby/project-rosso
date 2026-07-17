@@ -11,8 +11,15 @@
 > | `docs/design/foundations/mobile.md` | Mobile UX, touch ergonomisi | Her mobil değişiklik öncesi |
 > | `docs/design/styles/` | Stil detayları (10 stil rehberi) | Spesifik stil seçiminde |
 > | `docs/design/tokens/colour-palettes.md` | Token haritası, palet listesi | Renk/token kararında |
-> | `docs/design/references/images/` | Mobile vs Desktop görselleri | Platform farkı kararında |
-| `docs/design/references/60-30-10-renk-kurali.md` | 60:30:10 + Samurai Jack örnekleri | Renk oranı / squint denetimi |
+> | `docs/design/references/60-30-10-renk-kurali.md` | 60:30:10 + Samurai Jack örnekleri | Renk oranı / squint denetimi |
+> | `docs/design/design-techniques/` | Progressive blur + loading states | Görsel-üstü metin / bekleme UX kararında |
+> | `docs/design/typography/` | Font eşleşmeleri + cinematic referans | Yeni font/eşleşme kararında |
+>
+> Not (2026-07-16): `references/images/` klasörü kaldırıldı (görseller silindi).
+> `design.md/` klasörü `systems/` + `foundations/` içeriğinin KOPYASIDIR (bkz.
+> `docs/design/README.md` "AYNI" tablosu) — tek özgün değeri, Master Design
+> System belgesindeki iki-katmanlı token mimarisi (primitive → semantic) ilkesidir;
+> Rosso token'ları bu ilkeyle uyumludur (`--rosso-500` primitive, `--color-accent` semantic).
 >
 > **Bu dosya (`docs/design/rosso-design-system.md`):** Rosso kimliğini, token kanonik değerlerini, Bento
 > düzen kararlarını ve projeye özgü istisnaları özetler. `docs/design/` ile çelişirse
@@ -66,6 +73,26 @@ Rosso iki kişiliği aynı anda taşır ve bunları çatıştırmaz:
 *   **Müzik platformu tarafı:** Kapak görselleri (cover art) merkezde, track
     satırları tanıdık (Spotify/Apple Music ergonomisi), kaynak platformlar
     (Spotify/YT Music/Apple Music) görsel olarak hep belli.
+
+### 1.5 DÖRT UI KATMANI (2026-07-16 — kanonik ayrışma)
+
+Rosso tek marka, ama **dört ayrı yüzey kişiliği** taşır. Her katman aynı 60:30:10
+ve 8pt disiplinine uyar; ayrışma **ton + tipografi imzasıyla** kurulur:
+
+| Katman | Kapsam | Tipografi imzası | Renk kimliği |
+|---|---|---|---|
+| **Marketing** | landing, pricing, blog, help | Archivo display + **tek** serif-italik imza kelime (`.leadEmphasis`) | Amber accent, sıcak charcoal — davetkâr |
+| **Dashboard** (çapa) | dashboard, taste, playlists, data, settings, sosyal | Archivo + Hanken + Geist Mono — DEĞİŞMEZ referans | Amber accent, nötr Hi-Fi |
+| **Recap & Journey** (anlatı) | recap/*, journey | **Instrument Serif italic** büyük başlıklar (`--font-instrument-serif`) — "anlatıcı sesi" | Dashboard paleti + görsel-ağır kartlar |
+| **Admin** (operasyon) | `apps/admin` (ayrı servis) | Sans + mono eyebrow | **Ops-teal accent (#56B6C2)** + mavi-tonlu soğuk charcoal + gerçek semantik renkler — `admin-theme.css` |
+
+**Kurallar:**
+1. Anlatı serifi dashboard'a **sızmaz** — veri yüzeylerinde grotesk kalır.
+   Marketing'de yalnız tek vurgu kelimesi (yaygınlaştırma = vurgu enflasyonu).
+2. Admin, ürün amber'ini **hiç kullanmaz** — "yanlışlıkla üründe miyim?"
+   karışıklığı sıfır olmalı. Ters yönde de geçerli: ops-teal üründe kullanılmaz.
+3. Yeni bir sayfa hangi katmana aitse o katmanın imzasını alır; katman
+   belirsizse Dashboard (çapa) varsayılır.
 
 İki ilke bu kişilikleri birleştirir:
 
@@ -209,6 +236,7 @@ birbirlerinin yerine kullanılmaz.
 | `--font-display` (Tailwind `font-display`) | **Archivo** | Hero başlıkları, büyük sayfa H1, sayı metric display'leri |
 | `--font-body` (Tailwind `font-body`) | **Hanken Grotesk** | Genel UI metni, paragraf, buton etiketleri |
 | `--font-mono` (Tailwind `font-mono`) | **Geist Mono** | ISRC, timestamp, süre (`3:42`), teknik veri |
+| `--font-instrument-serif` | **Instrument Serif** (400 + italic) | YALNIZ anlatı katmanı (recap & journey büyük başlıklar) + marketing tek imza kelime — bkz. §1.5. Gövde metninde asla. |
 
 > **Migration notu:** Eski dokümanda "Geist Sans tüm UI" yazıyordu. Bu güncel değil.
 > Codebase'de `--font-body = Hanken Grotesk` ve `--font-display = Archivo` aktif.
@@ -516,6 +544,18 @@ Bu palette sphere gradient renkleri belirler.
 
 Bu hız değerleri tasarımın kimliğidir; optimize ederken yavaşlatılmaz.
 
+### 6.3d Entity Link — track/sanatçı adları her yerde tıklanabilir (2026-07-16)
+
+Görülen **her** track ve sanatçı adı detay sayfasına (`/track/[id]`,
+`/artist/[name]`) linklenir — istisna: recap & journey anlatı yüzeyleri
+(Efendim kararı: anlatı akışı link gürültüsüyle bölünmez). Desen:
+
+- Global `.entity-link` sınıfı (globals.css): rengi satırından miras alır
+  (60:30:10 bütçesine dokunmaz), hover'da accent alt çizgi,
+  `:focus-visible` halka.
+- `trackId` yoksa link üretilmez (boş linke tıklama yasak) — span kalır.
+- Sanatçı linki her zaman `encodeURIComponent(name)` ile.
+
 ### 6.4 Source Attribution (Kaynak Rozeti) — çift amaçlı kural
 Her track/event/istatistik, verinin hangi platformdan (Spotify/YT Music/Apple Music)
 geldiğini küçük logolu bir **rozetle** gösterir. Bu hem "müzik platformu" kimliğini
@@ -571,6 +611,31 @@ Tab slider, pill indicator ve shared element geçişlerinde Rosso'nun standart s
 
 Daha dramatik geçişler için `stiffness` düşürülebilir, ama `damping: 34` alt sınırdır
 (salınımsız spring — Rosso'nun "ağır, otoriter" hissini korur).
+
+### 8.1b Gezinme Tepkisi — NavigationProgress + loading.tsx kapsaması (2026-07-16)
+
+**Kural:** Bir iç linke tıklama ANINDA görsel tepki üretir — hiçbir gezinme
+"1-2 sn hiçbir şey olmadan bekleme" hissi veremez. İki mekanizma birlikte:
+
+1. **`NavigationProgress`** (root layout, `components/ui/navigation-progress.tsx`):
+   tıklama anında üstte 2px amber çizgi; rota değişince tamamlanır. Asla %100
+   yalanı göstermez (82%'de yavaşlar — loading doc "Honest Progress" ilkesi).
+   `prefers-reduced-motion`: statik çizgi.
+2. **Her dinamik sayfada `loading.tsx`** — sayfanın kaba yerleşimini yansıtan
+   Skeleton iskeleti (CLS önleme, loading doc §1 "Layout Kimliği Korunmalı").
+   Yeni dinamik route açan herkes loading.tsx'ini de ekler; eksik loading.tsx
+   bir bug'dur.
+
+Kaynak teknik: `docs/design/design-techniques/loading-states-process-feedback.md`.
+
+### 8.1c Progressive Blur — görsel üstü metin (2026-07-16, kanonik uygulamalar)
+
+Görsel + üstüne metin kompozisyonlarında kontrast **progressive blur + hizalı
+gradyan** ile garanti edilir (`backdrop-filter: blur` + `mask-image: linear-gradient`).
+Kanonik uygulamalar: `vibe-card-hero` (taste sahnesi), `public-profile-view`
+galeri dots scrim'i. Yenisini eklerken: blur başlangıcı ile gradyanın opaklaşma
+noktası hizalı olmalı (sert çizgi yasak), metin alt padding'i sıkı tutulur.
+Kaynak teknik: `docs/design/design-techniques/progressive-blur-card-design.md`.
 
 ### 8.2 Skeleton Shimmer Sistemi (kanonik — commit a745492)
 

@@ -316,6 +316,16 @@
   margin: 0;
 }
 
+/* Tek imza kelime (G4 — best-font-pairings "nötr gövde + script/serif imza"
+   örüntüsü): anlatı serifinin marketing'deki tek görünümü. Yaygınlaştırma —
+   vurgu para birimidir. */
+.leadEmphasis {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  font-size: 1.2em;
+  color: var(--color-text-primary);
+}
+
 .heroLead p + p {
   margin-top: var(--space-3);
 }

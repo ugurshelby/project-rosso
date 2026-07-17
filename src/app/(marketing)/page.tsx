@@ -96,7 +96,8 @@ export default function LandingPage() {
         <HeroReveal delay={0.12}>
           <div className={styles.heroLead}>
             <p>
-              Müzik geçmişin senin. Rosso onu anlatır — platformlar arasında
+              Müzik geçmişin senin. Rosso onu{' '}
+              <em className={styles.leadEmphasis}>anlatır</em> — platformlar arasında
               taşır, yıllardır dinlediğin müziği özetler ve dinleme alışkanlıklarını
               gösterir.
             </p>

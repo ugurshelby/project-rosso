@@ -73,11 +73,13 @@
 }
 
 .question {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  /* Anlatı serifi (G4): ritüel soruları anlatıcının sesi — bkz. journey-view .title */
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2rem, 5.5vw, 2.9rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   color: #fff;
   margin: 0 0 var(--space-3);
   text-wrap: balance;
@@ -244,10 +246,12 @@
 
 .doneTitle {
   position: relative;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(2rem, 6vw, 2.8rem);
-  letter-spacing: -0.03em;
+  /* Anlatı serifi (G4) — bkz. journey-view .title */
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2.2rem, 6.5vw, 3rem);
+  letter-spacing: -0.01em;
   color: #fff;
   margin: 0;
 }

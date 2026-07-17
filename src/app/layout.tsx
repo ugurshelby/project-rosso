@@ -8,6 +8,7 @@ import {
   Archivo,
   Hanken_Grotesk,
   JetBrains_Mono,
+  Instrument_Serif,
 } from 'next/font/google'
 import { Suspense } from 'react'
 import { PaletteProvider } from '@/components/theme/palette-provider'
@@ -61,6 +62,15 @@ const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
 })
 
+// Anlatı serifi (2026-07-16 gece, G4) — recap & journey katmanının "anlatıcı
+// sesi" + marketing'de tek vurgu kelimesi. Dashboard'a sızmaz (katman ayrışması).
+const instrumentSerif = Instrument_Serif({
+  variable: '--font-instrument-serif',
+  weight: '400',
+  style: ['normal', 'italic'],
+  subsets: ['latin'],
+})
+
 export const metadata: Metadata = {
   title: 'Rosso',
   description:
@@ -76,7 +86,7 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} ${archivo.variable} ${hankenGrotesk.variable} ${jetBrainsMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} ${archivo.variable} ${hankenGrotesk.variable} ${jetBrainsMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <head>
         {/* Palet flash önleyici — hydration öncesi localStorage'dan okur */}

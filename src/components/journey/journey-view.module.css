@@ -67,11 +67,14 @@
 }
 
 .title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(2.4rem, 9vw, 4.5rem);
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  /* Anlatı serifi (G4): Journey "sistem raporu" değil, hikâye anlatıcısı —
+     recap&journey katmanı dashboard'un grotesk sesinden bilinçli ayrışır. */
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2.6rem, 9vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
   margin: var(--space-2) 0 var(--space-4);
   text-wrap: balance;
 }

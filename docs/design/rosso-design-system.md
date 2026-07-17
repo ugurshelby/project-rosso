@@ -83,7 +83,7 @@ ve 8pt disiplinine uyar; ayrışma **ton + tipografi imzasıyla** kurulur:
 |---|---|---|---|
 | **Marketing** | landing, pricing, blog, help | Archivo display + **tek** serif-italik imza kelime (`.leadEmphasis`) | Amber accent, sıcak charcoal — davetkâr |
 | **Dashboard** (çapa) | dashboard, taste, playlists, data, settings, sosyal | Archivo + Hanken + Geist Mono — DEĞİŞMEZ referans | Amber accent, nötr Hi-Fi |
-| **Recap & Journey** (anlatı) | recap/*, journey | **Instrument Serif italic** büyük başlıklar (`--font-instrument-serif`) — "anlatıcı sesi" | Dashboard paleti + görsel-ağır kartlar |
+| **Recap & Journey** (anlatı) | recap/*, journey | **Fraunces bold italic** büyük başlıklar (`--font-fraunces`, 700-900) — "anlatıcı sesi" | Dashboard paleti + görsel-ağır kartlar |
 | **Admin** (operasyon) | `apps/admin` (ayrı servis) | Sans + mono eyebrow | **Ops-teal accent (#56B6C2)** + mavi-tonlu soğuk charcoal + gerçek semantik renkler — `admin-theme.css` |
 
 **Kurallar:**
@@ -236,7 +236,7 @@ birbirlerinin yerine kullanılmaz.
 | `--font-display` (Tailwind `font-display`) | **Archivo** | Hero başlıkları, büyük sayfa H1, sayı metric display'leri |
 | `--font-body` (Tailwind `font-body`) | **Hanken Grotesk** | Genel UI metni, paragraf, buton etiketleri |
 | `--font-mono` (Tailwind `font-mono`) | **Geist Mono** | ISRC, timestamp, süre (`3:42`), teknik veri |
-| `--font-instrument-serif` | **Instrument Serif** (400 + italic) | YALNIZ anlatı katmanı (recap & journey büyük başlıklar) + marketing tek imza kelime — bkz. §1.5. Gövde metninde asla. |
+| `--font-fraunces` | **Fraunces** (500-900 + italic, değişken opsz) | YALNIZ anlatı katmanı (recap & journey büyük başlıklar, ağırlık 700-900 italic) + marketing tek imza kelime (600 italic) — bkz. §1.5. Gövde metninde asla. 2026-07-17: Instrument Serif çok ince/narin kaldığı için Fraunces'a geçildi — yüksek kontrastlı, daha bold/sinematik editorial serif. |
 
 > **Migration notu:** Eski dokümanda "Geist Sans tüm UI" yazıyordu. Bu güncel değil.
 > Codebase'de `--font-body = Hanken Grotesk` ve `--font-display = Archivo` aktif.

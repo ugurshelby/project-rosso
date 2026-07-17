@@ -320,8 +320,9 @@
    örüntüsü): anlatı serifinin marketing'deki tek görünümü. Yaygınlaştırma —
    vurgu para birimidir. */
 .leadEmphasis {
-  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-family: var(--font-fraunces), Georgia, serif;
   font-style: italic;
+  font-weight: 600;
   font-size: 1.2em;
   color: var(--color-text-primary);
 }

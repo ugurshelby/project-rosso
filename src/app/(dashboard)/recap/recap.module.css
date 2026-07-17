@@ -22,9 +22,11 @@
 }
 
 .archiveTitle {
-  /* Anlatı serifi (G4): recap&journey katmanı — bkz. journey-view .title notu. */
-  font-family: var(--font-instrument-serif), Georgia, serif;
-  font-weight: 400;
+  /* Anlatı serifi (2026-07-17 revizyon): Fraunces, bold+italic — recap&journey
+     katmanının sinematik/editorial sesi. bkz. journey-view .title notu. */
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
   font-size: clamp(1.9rem, 3.2vw, 2.5rem);
   letter-spacing: -0.01em;
   color: var(--color-text-primary);

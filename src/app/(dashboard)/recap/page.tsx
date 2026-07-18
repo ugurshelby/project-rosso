@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
-import { ArchiveToggle } from '@/components/recap/archive-toggle'
+import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
 import { getJourneyLockStatus } from '@/lib/journey/read'
 import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
@@ -91,9 +91,11 @@ export default async function RecapPage() {
           </section>
         </StaggerItem>
 
-        {/* ── Arşiv bento grid (aylık/yıllık toggle — işlevsel) ── */}
+        {/* ── Arşiv — yıl bölümleri (2026-07-18, Efendim kararı: toggle kaldırıldı;
+            kullanıcı "2023'e gideceğim" diye düşünür, "önce Aylık mı?" değil.
+            Her yılın başında Yıllık Recap kartı, altında o yılın ayları.) ── */}
         <StaggerItem>
-          <ArchiveToggle monthly={archivedMonthly} yearly={archivedYearly} />
+          <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} />
         </StaggerItem>
 
       </StaggerReveal>

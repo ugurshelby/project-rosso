@@ -316,14 +316,14 @@
   margin: 0;
 }
 
-/* Tek imza kelime (G4 — best-font-pairings "nötr gövde + script/serif imza"
-   örüntüsü): anlatı serifinin marketing'deki tek görünümü. Yaygınlaştırma —
-   vurgu para birimidir. */
+/* Tek imza kelime — vurgu para birimidir, yaygınlaştırma. 2026-07-18
+   (typography.md): Fraunces kaldırıldı; serif imza artık YALNIZ Journey'ye
+   ait (Bodoni Moda). Marketing vurgusu font değiştirmeden italik + birincil
+   renkle kurulur — tek marka, daha az aile. */
 .leadEmphasis {
-  font-family: var(--font-fraunces), Georgia, serif;
   font-style: italic;
   font-weight: 600;
-  font-size: 1.2em;
+  font-size: 1.1em;
   color: var(--color-text-primary);
 }
 

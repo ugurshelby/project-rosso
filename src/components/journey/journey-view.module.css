@@ -67,14 +67,14 @@
 }
 
 .title {
-  /* Anlatı serifi (2026-07-17 revizyon — Efendim: eski Instrument Serif çok
-     ince/narin kaldı, "bold karakteristik sinematik" istendi). Fraunces 900
-     italic: yüksek kontrastlı editorial serif, Journey "sistem raporu" değil
-     hikâye anlatıcısı — recap&journey katmanı dashboard'un grotesk sesinden
-     bilinçli ayrışır. */
-  font-family: var(--font-fraunces), Georgia, serif;
+  /* Journey tipografik kimliği (2026-07-18, typography.md): Bodoni Moda
+     Italic — ince, yüksek kontrastlı serif. Kalın sans (Barlow 900,
+     --font-journey-sans) ile "Recoleta + Berthold" gerilimi kurar: retro,
+     sinematik, nostaljik ama teknolojik. Journey "sistem raporu" değil
+     hikâye anlatıcısı — dashboard'un grotesk sesinden bilinçli ayrışır. */
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
   font-style: italic;
-  font-weight: 900;
+  font-weight: 700;
   font-size: clamp(2.6rem, 9vw, 4.75rem);
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -108,7 +108,7 @@
 }
 
 .silenceYears {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(1.6rem, 6vw, 2.4rem);
   letter-spacing: -0.03em;
@@ -150,7 +150,7 @@
 
 /* Swiss: devasa yıl */
 .yearNum {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(3.2rem, 15vw, 7rem);
   line-height: 0.9;
@@ -242,7 +242,7 @@
 /* ── Tür HERO — "Eklektik" sıfatı YOK ────────────────────────────────────── */
 
 .genreHero {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(2rem, 7vw, 3rem);
   line-height: 1;
@@ -323,7 +323,7 @@
 /* ── Büyük rakamlar ──────────────────────────────────────────────────────── */
 
 .bigNum {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(2.2rem, 8vw, 3.4rem);
   line-height: 1;
@@ -514,7 +514,7 @@
 }
 
 .shiftYear {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(2.2rem, 9vw, 3.6rem);
   line-height: 1;
@@ -594,7 +594,7 @@
 }
 
 .todayTrack {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(1.5rem, 6vw, 2.2rem);
   letter-spacing: -0.03em;
@@ -731,8 +731,8 @@
 }
 
 .microTitle {
-  font-family: var(--font-display);
-  font-weight: 800;
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
   font-size: clamp(1.3rem, 4.5vw, 1.9rem);
   letter-spacing: -0.02em;
   color: rgba(255, 255, 255, 0.94);

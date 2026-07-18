@@ -235,10 +235,13 @@ describe('migratePlaylist — uzun playlist artık REDDEDİLMEZ', () => {
         }
       }
       if (table === 'playlist_tracks') {
+        // getPlaylistTracks artık sayfalıyor (§1.65): zincir .order().range() ile
+        // biter; veri PAGE'den küçük olduğu için döngü ilk sayfada durur.
         return {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
-          order: vi.fn().mockResolvedValue({ data: tracks, error: null }),
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn().mockResolvedValue({ data: tracks, error: null }),
         }
       }
       if (table === 'platform_connections') {
@@ -488,10 +491,12 @@ describe('resolveOnYT — eşleşme önbelleği', () => {
         }
       }
       if (table === 'playlist_tracks') {
+        // getPlaylistTracks sayfalaması: .order() zinciri sürdürür, .range() veriyi döndürür.
         return {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
-          order: vi.fn().mockResolvedValue({
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn().mockResolvedValue({
             data: rows.map((r, i) => ({
               position: i,
               tracks: {

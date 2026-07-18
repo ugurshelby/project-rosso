@@ -16,6 +16,8 @@
 
 .title {
   margin: 0;
+  /* Mesajlar = sosyal katman — Barlow Semi Condensed (typography.md) */
+  font-family: var(--font-social), var(--font-sans), sans-serif;
   font-size: var(--text-2xl);
   font-weight: var(--font-bold);
   letter-spacing: var(--tracking-tight);

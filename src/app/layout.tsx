@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import {
   Geist,
   Geist_Mono,
-  Archivo,
-  Hanken_Grotesk,
-  Fraunces,
+  Archivo_Black,
+  Bebas_Neue,
+  Barlow_Semi_Condensed,
+  Bodoni_Moda,
 } from 'next/font/google'
 import { Suspense } from 'react'
 import { PaletteProvider } from '@/components/theme/palette-provider'
@@ -23,36 +24,51 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-// Font bütçesi (2026-07-18 gece oturumu, Fable görev dosyası B2.1): 9 aile → 5.
-// Kaldırılanlar ölçümle seçildi — Montserrat: src'de SIFIR kullanım;
-// Bangers/Bebas Neue: yalnız hiçbir yerden import edilmeyen iki ölü galeri
-// bileşeni (design/colour-picker, design/profile-avatar); JetBrains Mono:
-// tek satır (GenreSpectrum) → zaten yüklü Geist Mono'ya taşındı.
-const archivo = Archivo({
+// ─── Tipografi sistemi (2026-07-18, Efendim'in kararı) ───
+// Otorite doküman: docs/design/typography/typography.md
+// İki karakter ayrışır, tek marka hissi korunur:
+//   Geist (UI) · Geist Mono (teknik) · Bebas Neue (müzik analitik display)
+//   Barlow Semi Condensed (sosyal + Journey kalın sans)
+//   Archivo Black (Story Recap + marketing display)
+//   Bodoni Moda Italic (YALNIZ Journey serif'i)
+// Kaldırılanlar: Archivo (5 ağırlık → tek kesim Black yeter), Hanken Grotesk
+// (src'de sıfır kullanım), Fraunces (rolü Bodoni Moda + Bebas'a devredildi).
+
+// Story Recap + marketing/blog display sesi. Tek kesim (≈900); CSS'te
+// font-weight 400 ile çağrılır — globals.css'teki font-synthesis-weight
+// guard'ı sahte kalınlaştırmayı engeller.
+const archivoBlack = Archivo_Black({
   variable: '--font-display',
-  weight: ['500', '600', '700', '800', '900'],
-  subsets: ['latin'],
+  weight: '400',
+  subsets: ['latin', 'latin-ext'],
 })
 
-const hankenGrotesk = Hanken_Grotesk({
-  variable: '--font-body',
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
+// Müzik analitik display'i — dashboard/recap-liste/taste büyük sayısal
+// başlıklar. Tek kesim, condensed, doğal uppercase; "veri yoğun müzik
+// platformu" imzası. Sosyal/anlatı yüzeylerine SIZMAZ.
+const bebasNeue = Bebas_Neue({
+  variable: '--font-analytics',
+  weight: '400',
+  subsets: ['latin', 'latin-ext'],
 })
 
-// Anlatı serifi (2026-07-17 revizyon — Efendim: Instrument Serif çok ince/narin
-// kaldı, "daha bold karakteristik sinematik" istendi). Fraunces: değişken
-// optical-size + ağırlık, yüksek kontrastlı editorial serif — cinematic-fonts-
-// reference.md'deki "Romens Dawn Italic" ruhunun Google Fonts karşılığı.
-// recap & journey katmanının "anlatıcı sesi" + marketing'de tek vurgu kelimesi.
-// Dashboard'a sızmaz (katman ayrışması).
-const fraunces = Fraunces({
-  variable: '--font-fraunces',
-  weight: ['500', '600', '700', '900'],
-  style: ['normal', 'italic'],
-  subsets: ['latin'],
-  // Yalnız recap/journey anlatı yüzeyinde kullanılır — dashboard sayfalarının
-  // ilk yüklemesinde preload edilmesin (LCP bütçesi, B2.1).
+// Sosyal katman (keşfet, mesajlar, profil, topluluk) + ağırlık 900 kesimi
+// Journey'nin kalın sans'ı (Bodoni Italic ile "Recoleta + Berthold" kontrastı).
+const barlowSemiCondensed = Barlow_Semi_Condensed({
+  variable: '--font-social',
+  weight: ['400', '500', '600', '700', '900'],
+  subsets: ['latin', 'latin-ext'],
+})
+
+// Journey serif'i — İNCE SERİF + KALIN SANS kontrastının serif yarısı.
+// Yalnız italic yüklenir, yalnız Journey ekranlarında kullanılır; başka
+// hiçbir yüzeye sızmaz (typography.md "Kullanılmayacak" bölümü).
+const bodoniModa = Bodoni_Moda({
+  variable: '--font-journey-serif',
+  style: 'italic',
+  subsets: ['latin', 'latin-ext'],
+  // Yalnız Journey yüzeyinde — dashboard ilk yüklemesinde preload edilmesin
+  // (LCP bütçesi, B2.1 disiplini korunur).
   preload: false,
 })
 
@@ -71,7 +87,7 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} ${hankenGrotesk.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} h-full antialiased`}
     >
       <head>
         {/* Palet flash önleyici — hydration öncesi localStorage'dan okur.

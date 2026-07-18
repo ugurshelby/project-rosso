@@ -63,7 +63,7 @@
 }
 
 .heroTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: clamp(var(--text-xl), 5vw, var(--text-2xl));
   font-weight: var(--font-semibold);
   letter-spacing: var(--tracking-tight);

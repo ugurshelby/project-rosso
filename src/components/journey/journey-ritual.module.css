@@ -73,9 +73,9 @@
 }
 
 .question {
-  /* Anlatı serifi (2026-07-17 revizyon): Fraunces bold italic — ritüel
-     soruları anlatıcının sesi, bkz. journey-view .title */
-  font-family: var(--font-fraunces), Georgia, serif;
+  /* Journey serif'i (2026-07-18, typography.md): Bodoni Moda Italic —
+     ritüel soruları anlatıcının sesi, bkz. journey-view .title */
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
   font-style: italic;
   font-weight: 700;
   font-size: clamp(2rem, 5.5vw, 2.9rem);
@@ -174,8 +174,8 @@
   border: none;
   background: var(--color-accent);
   color: var(--color-accent-fg);
-  font-family: var(--font-display);
-  font-weight: 800;
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
   font-size: 15px;
   cursor: pointer;
   transition: filter 150ms ease, opacity 150ms ease;
@@ -247,8 +247,8 @@
 
 .doneTitle {
   position: relative;
-  /* Anlatı serifi (2026-07-17 revizyon) — bkz. journey-view .title */
-  font-family: var(--font-fraunces), Georgia, serif;
+  /* Journey serif'i (2026-07-18, typography.md) — bkz. journey-view .title */
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
   font-style: italic;
   font-weight: 700;
   font-size: clamp(2.2rem, 6.5vw, 3rem);
@@ -273,8 +273,8 @@
   border: none;
   background: var(--color-accent);
   color: var(--color-accent-fg);
-  font-family: var(--font-display);
-  font-weight: 800;
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
   font-size: 15px;
   cursor: pointer;
   transition: filter 150ms ease;

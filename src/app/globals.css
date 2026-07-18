@@ -218,10 +218,24 @@ html.palette-latin {
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  /* Tipografi token'ları — otorite: docs/design/typography/typography.md
+     sans      → Geist (tüm UI)
+     mono      → Geist Mono (yalnız teknik: tarih, sayı, sayaç, metadata)
+     display   → Archivo Black (Story Recap + marketing display)
+     analytics → Bebas Neue (müzik analitik büyük sayılar/başlıklar)
+     social    → Barlow Semi Condensed (keşfet, mesajlar, profil, topluluk) */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-display);
-  --font-grotesk: var(--font-body);
+  --font-analytics: var(--font-analytics);
+  --font-social: var(--font-social);
+  --font-journey-serif: var(--font-journey-serif);
+}
+
+:root {
+  /* Journey ikilisi: Bodoni Moda Italic (ince serif) + Barlow SemiCondensed 900
+     (kalın sans). Kalın sans sosyal aileden gelir — ayrı dosya yüklenmez. */
+  --font-journey-sans: var(--font-social);
 }
 
 /* ─── Type Scale ─── */
@@ -311,6 +325,10 @@ body {
   color: var(--color-text-primary);
   font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* Tek kesimli display fontlarını (Archivo Black, Bebas Neue) tarayıcının
+     sahte-kalınlaştırmasından koru: istenen ağırlık yoksa mevcut gerçek kesim
+     kullanılır, sentez yapılmaz. Çok kesimli aileler (Geist, Barlow) etkilenmez. */
+  font-synthesis-weight: none;
 }
 
 /* Story-deck (recap) açıkken sayfa scroll'u kapalı — deck kendi viewport'una

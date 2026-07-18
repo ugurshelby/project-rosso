@@ -33,7 +33,7 @@
 }
 
 .avatarInitial {
-  font-family: var(--font-display);
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-lg);
   font-weight: var(--font-bold);
   color: var(--color-accent);

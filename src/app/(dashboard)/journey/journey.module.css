@@ -28,9 +28,9 @@
 }
 
 .emptyTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-journey-sans), var(--font-sans), system-ui, sans-serif;
   font-size: clamp(1.25rem, 3vw, 1.75rem);
-  font-weight: 700;
+  font-weight: 900;
   color: var(--color-text-primary);
   margin: 0;
 }

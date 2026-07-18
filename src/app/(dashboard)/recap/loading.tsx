@@ -23,9 +23,14 @@ export default function RecapLoading() {
         </div>
       </div>
 
-      {/* Arşiv */}
+      {/* Arşiv — yıl bölümü: yıl başlığı + yıllık kart + aylık grid */}
       <div className={styles.section}>
         <Skeleton height="0.75rem" width="3rem" radius="4px" />
+        <Skeleton height="1.5rem" width="4.5rem" radius="6px" />
+        <div className={styles.recapCard} style={{ minHeight: '5.5rem' }}>
+          <Skeleton height="0.7rem" width="5rem" radius="4px" />
+          <Skeleton height="1.5rem" width="6rem" radius="6px" style={{ marginTop: '0.75rem' }} />
+        </div>
         <div className={styles.bento}>
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className={styles.bentoCard}>

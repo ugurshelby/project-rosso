@@ -77,9 +77,9 @@ export function usePalette() {
 export const PALETTE_META: Record<Palette, { label: string; description: string; bg: string; accent: string; text: string }> = {
   'palette-v2': {
     label: 'Yeşil Tereyağı',
-    description: 'Koyu yeşil zemin, tereyağı sarısı vurgu. Rosso\'nun yeni imzası.',
+    description: 'Koyu yeşil zemin, tereyağı metin, sıcak amber vurgu. Rosso\'nun yeni imzası.',
     bg: '#013e37',
-    accent: '#ffefb3',
+    accent: '#FFB020',
     text: '#ffefb3',
   },
   'palette-v1': {

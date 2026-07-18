@@ -306,67 +306,26 @@ export async function getMostSkippedTracks(
     const supabase = await createClient()
     const range = getDateRange(period)
 
-    // Yeni şema: play_events sadece track_id tutar (raw_* kaldırıldı). İsim/sanatçı
-    // tracks tablosundan JOIN ile gelir. play_events zaten yalnızca müzik
-    // (podcast'ler podcast_events tablosunda) → content_type filtresi gerekmez.
-    let query = supabase
-      .from('play_events')
-      .select('track_id, ms_played, skipped, tracks(title, artists)')
-      .eq('user_id', userId)
-      .eq('incognito_mode', false)
-      .eq('skipped', true)
-      .lte('played_at', range.to.toISOString())
-
-    if (range.from !== null) {
-      query = query.gte('played_at', range.from.toISOString())
-    }
-
-    const { data, error } = await query
+    // 0110: DB tarafında toplama — eski limitsiz select, 37k skip olayında
+    // PostgREST'in 1000-satır tavanına takılıp top-5'i rastgele bir alt-kümeden
+    // hesaplıyordu (§1.65 sınıfı).
+    const { data, error } = await supabase.rpc('user_most_skipped', {
+      p_user_id: userId,
+      p_from: range.from !== null ? range.from.toISOString() : undefined,
+      p_to: range.to.toISOString(),
+      p_limit: limit,
+    })
 
     if (error || !data) return []
 
-    type SkippedRow = {
-      track_id: string | null
-      ms_played: number | null
-      tracks: { title: string | null; artists: string[] | null } | null
-    }
-
-    const map = new Map<
-      string,
-      {
-        track_id: string | null
-        raw_track_name: string | null
-        raw_artist_name: string | null
-        play_count: number
-        total_ms: number
-        skip_count: number
-      }
-    >()
-
-    for (const row of data as unknown as SkippedRow[]) {
-      const title = row.tracks?.title ?? null
-      const artist = row.tracks?.artists?.[0] ?? null
-      const key = row.track_id ?? `${title ?? ''}|||${artist ?? ''}`
-      const existing = map.get(key)
-      if (existing) {
-        existing.play_count += 1
-        existing.total_ms += row.ms_played ?? 0
-        existing.skip_count += 1
-      } else {
-        map.set(key, {
-          track_id: row.track_id ?? null,
-          raw_track_name: title,
-          raw_artist_name: artist,
-          play_count: 1,
-          total_ms: row.ms_played ?? 0,
-          skip_count: 1,
-        })
-      }
-    }
-
-    return Array.from(map.values())
-      .sort((a, b) => b.skip_count - a.skip_count)
-      .slice(0, limit)
+    return data.map((row) => ({
+      track_id: row.track_id,
+      raw_track_name: row.title,
+      raw_artist_name: row.artist_name,
+      play_count: Number(row.skip_count),
+      total_ms: Number(row.total_ms),
+      skip_count: Number(row.skip_count),
+    }))
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun
     console.error('[analytics] getMostSkippedTracks başarısız — boş/varsayılan veri döndü:', err)

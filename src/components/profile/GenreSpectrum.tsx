@@ -35,7 +35,7 @@ export function GenreSpectrum({ slices }: GenreSpectrumProps) {
                   style={{ width: `${slice.pct}%` }}
                 />
               </div>
-              <span className="font-(--font-jetbrains-mono) text-xs text-(--color-text-tertiary) w-10 text-right">
+              <span className="font-(--font-geist-mono) text-xs text-(--color-text-tertiary) w-10 text-right">
                 %{slice.pct}
               </span>
             </div>

@@ -74,25 +74,35 @@ export interface PlaylistTrackRow {
 
 async function getPlaylistTracks(playlistId: string): Promise<PlaylistTrackRow[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('playlist_tracks')
-    .select(`
-      position,
-      tracks (
-        id,
-        isrc,
-        title,
-        artists,
-        duration_ms,
-        spotify_id,
-        yt_video_id
-      )
-    `)
-    .eq('playlist_id', playlistId)
-    .order('position')
-
-  if (error) throw new Error(`Failed to load playlist tracks: ${error.message}`)
-  return (data ?? []) as PlaylistTrackRow[]
+  // §1.65: PostgREST ~1000 satırda kırpar — limitsiz select, 1000+ şarkılık
+  // playlist'te sessiz eksik taşıma demekti. Doğru sayfalama (PAGE=1000).
+  const PAGE = 1000
+  let offset = 0
+  const all: PlaylistTrackRow[] = []
+  while (true) {
+    const { data, error } = await supabase
+      .from('playlist_tracks')
+      .select(`
+        position,
+        tracks (
+          id,
+          isrc,
+          title,
+          artists,
+          duration_ms,
+          spotify_id,
+          yt_video_id
+        )
+      `)
+      .eq('playlist_id', playlistId)
+      .order('position')
+      .range(offset, offset + PAGE - 1)
+    if (error) throw new Error(`Failed to load playlist tracks: ${error.message}`)
+    all.push(...((data ?? []) as PlaylistTrackRow[]))
+    if (!data || data.length < PAGE) break
+    offset += PAGE
+  }
+  return all
 }
 
 export async function getUserTokens(

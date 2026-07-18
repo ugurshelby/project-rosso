@@ -2744,6 +2744,16 @@ export type Database = {
         Args: { p_count: number; p_user_id: string }
         Returns: number
       }
+      user_most_skipped: {
+        Args: { p_from?: string; p_limit?: number; p_to?: string; p_user_id: string }
+        Returns: {
+          track_id: string
+          title: string
+          artist_name: string
+          skip_count: number
+          total_ms: number
+        }[]
+      }
       user_streaks: {
         Args: { p_user_id: string }
         Returns: {

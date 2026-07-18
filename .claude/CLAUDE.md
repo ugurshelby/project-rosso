@@ -116,6 +116,27 @@ Cevap evetse RPC şart — `.limit()` cana yakın görünür ama yalan söyler.
 
 ---
 
+## 1.66 Fonksiyon İzinleri: REVOKE Boilerplate'i ARTIK GEREKSİZ (anon'a açmak ise AÇIK GRANT ister)
+
+> Desen en az 7 kez tekrarladı (0052…0106): `CREATE FUNCTION` sonrası PUBLIC+anon
+> otomatik EXECUTE alıyordu, `REVOKE ... FROM public` unutuluyordu. **2026-07-18'de
+> sınıf yapısal olarak kapatıldı** (migration 0107-0109): global + şema
+> default-privilege'ler söküldü.
+
+**Yeni davranış (canlı probe ile doğrulandı):** postgres'in oluşturduğu her YENİ
+fonksiyon ACL'i `{postgres, authenticated, service_role}` — PUBLIC ve anon YOK.
+
+| Artık | Kural |
+|---|---|
+| Normal RPC yazarken | Yalnız `GRANT EXECUTE ... TO authenticated, service_role;` yeter — REVOKE satırı gerekmez |
+| anon'a bilinçli açılacak fonksiyon | AÇIKÇA `GRANT ... TO anon` yaz (varsayılan artık kapalı) |
+| Denetim | `select * from audit_secdef_anon_exec()` (service_role) — anon'un çalıştırabildiği SECDEF fonksiyonları listeler, boş dönmeli |
+
+Ayrıca: yeni fonksiyonda `SET search_path = public` şart (0113 ile eski eksikler
+kapatıldı; advisor `function_search_path_mutable` sıfırlandı).
+
+---
+
 ## 1.7 Önce Basit Çalışan Hâl, Sonra Katman Katman Büyüt
 
 > **Efendim'in ana prensibi (2026-07-16):** "Önce çalışan en basit hâlini yap,

@@ -2,12 +2,8 @@ import type { Metadata } from 'next'
 import {
   Geist,
   Geist_Mono,
-  Bangers,
-  Bebas_Neue,
-  Montserrat,
   Archivo,
   Hanken_Grotesk,
-  JetBrains_Mono,
   Fraunces,
 } from 'next/font/google'
 import { Suspense } from 'react'
@@ -27,25 +23,11 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-const bangers = Bangers({
-  variable: '--font-bangers',
-  weight: '400',
-  subsets: ['latin'],
-})
-
-const bebasNeue = Bebas_Neue({
-  variable: '--font-bebas-neue',
-  weight: '400',
-  subsets: ['latin'],
-})
-
-const montserrat = Montserrat({
-  variable: '--font-montserrat',
-  subsets: ['latin'],
-})
-
-// Profil sayfası (Faz 8 öncesi) — Living Avatar HeroCard tasarım üçlüsü.
-// Geist kaldırılmaz; bunlar yalnızca yeni değişkenler olarak eklenir.
+// Font bütçesi (2026-07-18 gece oturumu, Fable görev dosyası B2.1): 9 aile → 5.
+// Kaldırılanlar ölçümle seçildi — Montserrat: src'de SIFIR kullanım;
+// Bangers/Bebas Neue: yalnız hiçbir yerden import edilmeyen iki ölü galeri
+// bileşeni (design/colour-picker, design/profile-avatar); JetBrains Mono:
+// tek satır (GenreSpectrum) → zaten yüklü Geist Mono'ya taşındı.
 const archivo = Archivo({
   variable: '--font-display',
   weight: ['500', '600', '700', '800', '900'],
@@ -55,11 +37,6 @@ const archivo = Archivo({
 const hankenGrotesk = Hanken_Grotesk({
   variable: '--font-body',
   weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
-})
-
-const jetBrainsMono = JetBrains_Mono({
-  variable: '--font-jetbrains-mono',
   subsets: ['latin'],
 })
 
@@ -74,6 +51,9 @@ const fraunces = Fraunces({
   weight: ['500', '600', '700', '900'],
   style: ['normal', 'italic'],
   subsets: ['latin'],
+  // Yalnız recap/journey anlatı yüzeyinde kullanılır — dashboard sayfalarının
+  // ilk yüklemesinde preload edilmesin (LCP bütçesi, B2.1).
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -91,7 +71,7 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${bangers.variable} ${bebasNeue.variable} ${montserrat.variable} ${archivo.variable} ${hankenGrotesk.variable} ${jetBrainsMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} ${hankenGrotesk.variable} ${fraunces.variable} h-full antialiased`}
     >
       <head>
         {/* Palet flash önleyici — hydration öncesi localStorage'dan okur.

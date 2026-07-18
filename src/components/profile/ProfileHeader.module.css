@@ -83,7 +83,7 @@
 }
 
 .avatarInitial {
-  font-family: var(--font-display);
+  font-family: var(--font-social), var(--font-sans), sans-serif;
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--on-top);
@@ -100,11 +100,12 @@
 }
 
 .displayName {
-  font-family: var(--font-display);
+  /* Profil = sosyal kimlik yüzeyi — Barlow Semi Condensed (typography.md) */
+  font-family: var(--font-social), var(--font-sans), sans-serif;
   font-size: clamp(1.875rem, 4vw, 2.875rem);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--on-top);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   line-height: 1.0;
   margin: 0;
   text-shadow: 0 1px 12px rgba(0,0,0,0.25);
@@ -182,12 +183,13 @@
 }
 
 .statValue {
-  font-family: var(--font-display);
-  font-size: 1.625rem;
-  font-weight: 700;
+  /* Aylık dinleme — müzik istatistiği, Bebas Neue (typography.md) */
+  font-family: var(--font-analytics), var(--font-sans), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 400;
   color: var(--on-bottom);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 8px rgba(0,0,0,0.20);
 }
@@ -222,7 +224,7 @@
 }
 
 .socialValue {
-  font-family: var(--font-display);
+  font-family: var(--font-social), var(--font-sans), sans-serif;
   font-size: 1rem;
   font-weight: 700;
   color: var(--on-bottom);

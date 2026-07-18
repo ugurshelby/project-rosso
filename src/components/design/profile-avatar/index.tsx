@@ -88,7 +88,7 @@ const StyledWrapper = styled.div`
     );
   }
   .prof-photo-num {
-    font-family: var(--font-bebas-neue), sans-serif;
+    font-family: var(--font-analytics), sans-serif;
     font-size: 7rem;
     line-height: 0.85;
     color: rgba(0, 0, 0, 0.08);
@@ -111,7 +111,7 @@ const StyledWrapper = styled.div`
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-bebas-neue), sans-serif;
+    font-family: var(--font-analytics), sans-serif;
     font-size: 2rem;
     color: #f5e642;
     flex-shrink: 0;
@@ -143,7 +143,7 @@ const StyledWrapper = styled.div`
     margin-bottom: 2px;
   }
   .prof-name {
-    font-family: var(--font-bebas-neue), sans-serif;
+    font-family: var(--font-analytics), sans-serif;
     font-size: 2.4rem;
     line-height: 0.88;
     color: #0a0a0a;
@@ -174,7 +174,7 @@ const StyledWrapper = styled.div`
     border-right: none;
   }
   .pstat .psv {
-    font-family: var(--font-bebas-neue), sans-serif;
+    font-family: var(--font-analytics), sans-serif;
     font-size: 1.8rem;
     line-height: 1;
     color: #0a0a0a;
@@ -198,7 +198,7 @@ const StyledWrapper = styled.div`
     color: #f5e642;
     border: none;
     border-top: 5px solid #0a0a0a;
-    font-family: var(--font-bebas-neue), sans-serif;
+    font-family: var(--font-analytics), sans-serif;
     font-size: 1.1rem;
     letter-spacing: 0.2em;
     cursor: pointer;

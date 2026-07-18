@@ -24,7 +24,9 @@
 }
 
 .welcomeTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  /* Karşılama metni sayı değil, selamlama — UI sesi (Geist), display değil.
+     typography.md: dashboard'da display yalnız sayısal hero'larda (Bebas). */
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: var(--font-bold);
   letter-spacing: var(--tracking-tight);
@@ -80,12 +82,14 @@
 }
 
 .statValue {
-  font-family: var(--font-geist-mono);
-  font-size: var(--text-3xl);
-  font-weight: var(--font-bold);
+  /* Büyük dinleme istatistiği — müzik analitik display'i (Bebas Neue).
+     Etiket/metadata mono kalır; hero sayı platform imzasını taşır. */
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-size: var(--text-4xl);
+  font-weight: 400;
   line-height: 1;
   color: var(--color-text-primary);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -454,10 +458,10 @@
 }
 
 .recapQuickTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 800;
-  letter-spacing: var(--tracking-tight);
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
   color: var(--color-text-primary);
   line-height: 1;
 }
@@ -565,9 +569,10 @@
 }
 
 .insightPeakValue {
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
-  font-weight: 800;
-  letter-spacing: var(--tracking-tight);
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--color-text-primary);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -654,10 +659,10 @@
 }
 
 .ctaHeroCount {
-  font-family: var(--font-geist-mono, monospace);
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 700;
+  font-size: clamp(2rem, 3.4vw, 2.8rem);
+  font-weight: 400;
   color: var(--color-text-primary);
   line-height: 1;
 }
@@ -678,10 +683,10 @@
 }
 
 .ctaHero {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 900;
-  letter-spacing: 0.1em;
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(2rem, 3.4vw, 2.8rem);
+  font-weight: 400;
+  letter-spacing: 0.05em;
   color: var(--color-accent);
   line-height: 1;
 }

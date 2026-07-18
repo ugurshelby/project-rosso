@@ -86,7 +86,7 @@
 
 /* Spec: "soruyu daha büyük ve daha az sıkışık bir düzene yerleştir" */
 .question {
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(1.5rem, 9cqw, 2rem);
   line-height: 1.12;
@@ -143,8 +143,8 @@
   border: none;
   background: var(--color-accent);
   color: var(--color-accent-fg);
-  font-family: var(--font-display);
-  font-weight: 800;
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
   font-size: 15px;
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -279,7 +279,7 @@
 
 .doneTitle {
   position: relative;
-  font-family: var(--font-display);
+  font-family: var(--font-journey-sans);
   font-weight: 900;
   font-size: clamp(1.6rem, 10cqw, 2.1rem);
   letter-spacing: -0.03em;

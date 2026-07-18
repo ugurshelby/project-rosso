@@ -43,7 +43,7 @@ const StyledWrapper = styled.div`
     width: 100%;
     height: 100%;
     background-color: var(--color-bg-sunken);
-    font-family: var(--font-bangers), cursive;
+    font-family: var(--font-display), sans-serif;
     overflow: hidden;
   }
 

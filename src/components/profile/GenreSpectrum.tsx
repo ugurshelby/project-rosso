@@ -13,7 +13,7 @@ export function GenreSpectrum({ slices }: GenreSpectrumProps) {
 
   return (
     <section>
-      <h3 className="font-display text-lg font-bold text-(--color-text-primary) mb-3">
+      <h3 className="text-lg font-bold text-(--color-text-primary) mb-3">
         Tür Spektrumu
       </h3>
 

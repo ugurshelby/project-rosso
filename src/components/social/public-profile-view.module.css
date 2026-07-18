@@ -188,10 +188,11 @@
 /* ── Kimlik başlık ── */
 .heroHead { min-width: 0; width: 100%; }
 .name {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  /* Sosyal katman sesi — Barlow Semi Condensed (typography.md) */
+  font-family: var(--font-social), var(--font-sans), system-ui, sans-serif;
   font-size: clamp(var(--text-2xl), 5vw, var(--text-3xl));
   font-weight: var(--font-bold);
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: -0.01em;
   color: var(--color-text-primary);
   margin: 0;
   line-height: 1.1;

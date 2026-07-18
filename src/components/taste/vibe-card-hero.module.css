@@ -77,10 +77,11 @@
 }
 
 .name {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: var(--text-2xl, 1.75rem);
-  letter-spacing: var(--tracking-tight);
+  /* Taste = müzik kimliği analitiği — Bebas Neue display (typography.md) */
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-weight: 400;
+  font-size: var(--text-3xl, 2rem);
+  letter-spacing: 0.03em;
   color: #fafafa;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
   margin: 0;
@@ -105,10 +106,10 @@
 }
 
 .textColName {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-weight: 800;
-  font-size: var(--text-3xl, 2rem);
-  letter-spacing: var(--tracking-tight);
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-weight: 400;
+  font-size: var(--text-4xl, 2.5rem);
+  letter-spacing: 0.03em;
   color: var(--color-text-primary);
   line-height: 1.1;
   margin: 0;

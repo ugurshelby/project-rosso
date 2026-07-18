@@ -1,0 +1,56 @@
+/* ── 4-5. sıra — kare görselli kart (2 kolon) ──
+   Eski .topSongsRest metin listesinin yerine geçer: hiçbir öğe artık
+   yalnızca isim olarak kalmaz (Efendim, 2026-07-18). */
+.restRow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.restItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.restCover {
+  border-radius: var(--radius-md) !important;
+  flex-shrink: 0;
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.restText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.restRank {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.restTitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.restSubtitle {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

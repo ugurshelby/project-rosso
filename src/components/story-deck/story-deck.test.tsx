@@ -38,15 +38,15 @@ const recap: Recap = {
   },
 }
 
-// 2026-07-14: alt kontrol çubuğu (.deckControls) kaldırıldı (Instagram Stories
-// navigasyonu — plan §1.3). navZones div'i aria-hidden → içindeki butonlar
-// erişilebilirlik ağacında görünmez, bu yüzden görünür tek kaynak artık yan
-// oklar (sideNavBtn, desktop-only ama testte de mount edilir).
+// 2026-07-19: sideNavBtn (yan oklar) kaldırıldı (Efendim: "sağ sol geçiş
+// butonları olmasın tıklanınca geçiyor zaten") — tek navigasyon kaynağı artık
+// .navZones tap-zone'ları. O div aria-hidden olduğu için erişilebilirlik
+// ağacında görünmez, `hidden: true` ile sorgulanması gerekiyor.
 function nextBtn() {
-  return screen.getByRole('button', { name: 'Sonraki kart' })
+  return screen.getByRole('button', { name: 'Sonraki kart', hidden: true })
 }
 function prevBtn() {
-  return screen.getByRole('button', { name: 'Önceki kart' })
+  return screen.getByRole('button', { name: 'Önceki kart', hidden: true })
 }
 
 async function goToClosingCard(user: ReturnType<typeof userEvent.setup>) {

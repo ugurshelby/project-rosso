@@ -9,15 +9,30 @@
   justify-content: center;
 }
 
+/* 2026-07-18 (Efendim: "içerik merkez odaklı olmalı, düz yazı hissi
+   oluşmamalı") — hikâye metni artık ortalı, editoryal bir kompozisyon. */
+.storyGridCentered {
+  align-items: center;
+  text-align: center;
+}
+
+/* Cümleler arası nefes payı — tek blok yerine ayrı paragraf hissi. */
+.storySentences {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: var(--space-5) 0;
+}
+
 .storyText {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.3rem, 7cqw, 1.9rem);
+  font-size: clamp(1.4rem, 7.5cqw, 2.1rem);
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: #fff;
   text-wrap: pretty;
-  margin: var(--space-4) 0;
+  max-width: 22ch;
 }
 
 /* ── Kart 3: Listening Journey ── */
@@ -27,13 +42,37 @@
   height: 100%;
 }
 
+/* 2026-07-18 (Efendim: "içerik merkez odaklı olmalı... sola hizalı akış
+   hissi vermemeli", "alt boşluk doldurulmalı") — ortalama + üst/alt dengeli
+   dağıtım (space-between yerine merkeze yakın dengeleme). */
+.journeyGridCentered {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-6);
+}
+
+/* Timeline artık glassmorphism bir çerçeve içinde yüzüyor — premium yüzey
+   (Efendim: "gerekliyse glassmorphism kullanılabilir, tür renkleri aktif"). */
+.timelineWrap {
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 14%, transparent),
+    0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
 .timeline {
   display: flex;
   width: 100%;
-  height: 44px;
-  border-radius: 10px;
+  height: 52px;
+  border-radius: 12px;
   overflow: hidden;
-  margin-top: var(--space-6);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -62,7 +101,7 @@
   font-size: 14px;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.85);
-  margin-top: var(--space-4);
+  max-width: 30ch;
 }
 
 /* ── Kart 8: Peak Moments ── */
@@ -75,12 +114,24 @@
   text-align: center;
 }
 
+/* 2026-07-18 (Efendim: "ekranın ana mesajı ilk saniyede anlaşılmalı") —
+   hero başlık, istatistiklerin ÜSTÜNDE, kartın ne anlattığını hemen söyler. */
+.peakHeadline {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.2rem, 6.5cqw, 1.7rem);
+  line-height: 1.3;
+  color: #fff;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
 .peakDate {
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.7);
-  margin: var(--space-4) 0 0;
+  margin: var(--space-6) 0 0;
 }
 
 .peakMinutes {
@@ -108,25 +159,30 @@
   margin: var(--space-4) 0 0;
 }
 
-.peakCaption {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
-  margin: var(--space-2) 0 0;
-}
-
 /* ── Kart 9: Discovery ── */
-.discoveryGrid {
+/* 2026-07-18 (Efendim: "içeriği merkeze alan, keşif temasını hissettiren
+   özel bir deneyim") — arka plan görseli kalktığı için tamamen ortalı,
+   glassmorphism metrik kartlarına dayalı kompozisyon. */
+.discoveryGridCentered {
   display: flex;
   flex-direction: column;
   height: 100%;
   justify-content: center;
+  align-items: center;
+  text-align: center;
 }
 
 .discoveryStats {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin-top: var(--space-6);
+  width: 100%;
+}
+
+.discoveryStat {
+  padding: var(--space-4) var(--space-5);
+  border-radius: 16px;
 }
 
 .discoveryNum {
@@ -155,39 +211,172 @@
 }
 
 /* ── Kart 11: Music Personality ── */
-.personalityGrid {
+/* 2026-07-18 (Efendim: "sayfa üç ana bölüm üzerine kurulabilir: kimlik
+   görseli, glassmorphism kimlik kartı, kısa açıklama") — dikey istifli
+   kompozisyon, hepsi ortalı. */
+.personalityGridCentered {
   display: flex;
   flex-direction: column;
   height: 100%;
   justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-5);
+}
+
+/* Kimlik görseli — artık tam-kart arka plan değil, ayrı kare çerçeve
+   (Efendim: "kare formata sahip bir çerçeve içerisinde gösterilmeli"). */
+.personalityArt {
+  position: relative;
+  width: 42%;
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Glassmorphism kimlik kartı — accent-tinted (identity-badges pattern'i,
+   kartın TEK hero paneli). */
+.identityHeroCard {
+  padding: var(--space-4) var(--space-6);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 14%, transparent),
+    0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.identityHeroLabel {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 9cqw, 2.2rem);
+  color: #fff;
+  letter-spacing: -0.02em;
 }
 
 .personalityTags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .personalityTag {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 15px;
-  color: #fff;
-  padding: 10px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.75);
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.personalityExplanation {
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.8);
+  max-width: 28ch;
 }
 
 /* ── Kart 12: Signature Moment ── */
-.signatureGrid {
+/* Geçici gradient arka plan (2026-07-18, Efendim onayı) — "bilgisayar ekranı,
+   mavi-kırmızı tonlar" temalı gerçek bir sanat eseri mevcut 11 görselde yok;
+   gerçek görsel geldiğinde bu blok değiştirilecek. Mavi sol-üst, kırmızı/
+   garnet sağ-alt (flame ikonunun kendi paletiyle uyumlu — #DC2626 ortak). */
+.signatureBg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgba(59, 130, 246, 0.35), transparent 60%),
+    radial-gradient(100% 80% at 85% 100%, rgba(220, 38, 38, 0.3), transparent 65%),
+    linear-gradient(165deg, #0a0e1a 0%, #14060a 100%);
+}
+
+.signatureGridCentered {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   height: 100%;
   justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* Streak ikonu — StreakGenreCard'dan taşındı (profile/StreakGenreCard.tsx),
+   boyut kartın hero konumuna göre büyütüldü (32px → 64px). */
+.signatureFlameGlow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgba(249, 115, 22, 0.22) 0%,
+    rgba(220, 38, 38, 0.1) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: signatureFlameGlowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes signatureFlameGlowPulse {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.08); }
+}
+
+.signatureFlameWrap {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--space-3);
+  animation: signatureFlameDance 1.8s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.signatureFlameStatic {
+  animation: none !important;
+}
+
+.signatureFlameSvg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 12px rgba(249, 115, 22, 0.55));
+}
+
+.signatureFlamePathOuter {
+  animation: signatureFlameShimmer 1.4s ease-in-out infinite;
+}
+
+.signatureFlamePathInner {
+  animation: signatureFlameShimmer 1.1s ease-in-out infinite reverse;
+}
+
+@keyframes signatureFlameDance {
+  0%, 100% { transform: scaleX(1) skewX(0deg); }
+  25%       { transform: scaleX(0.95) skewX(-2deg); }
+  75%       { transform: scaleX(1.04) skewX(2deg); }
+}
+
+@keyframes signatureFlameShimmer {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.82; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signatureFlameGlow,
+  .signatureFlameWrap,
+  .signatureFlamePathOuter,
+  .signatureFlamePathInner {
+    animation: none !important;
+  }
 }
 
 .signatureHeadline {
@@ -197,7 +386,7 @@
   line-height: 1.15;
   color: #fff;
   text-wrap: balance;
-  margin: var(--space-4) 0 0;
+  max-width: 22ch;
 }
 
 .signatureDetail {
@@ -214,14 +403,22 @@
   justify-content: center;
 }
 
+/* 2026-07-18 (Efendim: "içerik ortaya hizalanmalı, sayfanın görsel ağırlık
+   merkezi ortada olmalı") */
+.oneSentenceGridCentered {
+  align-items: center;
+  text-align: center;
+}
+
 .oneSentenceText {
+  display: block;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(1.6rem, 9cqw, 2.4rem);
   line-height: 1.2;
   color: #fff;
   text-wrap: balance;
-  margin: var(--space-4) 0 0;
+  max-width: 20ch;
 }
 
 /* ── Kart 14: Closing (yıllık) ── */
@@ -234,19 +431,51 @@
   text-align: center;
 }
 
-.closingLede {
-  font-size: 16px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
-  margin: var(--space-6) 0;
-  max-width: 30ch;
+/* 2026-07-18: özet paragrafı ("X dakika · Y sanatçı · Z şarkı") yerine
+   giriş cümlesi + ayrı istatistik şeridi (aşağı bkz .closingStatChips). */
+.closingLedeIntro {
+  font-size: clamp(16px, 2.2cqw, 20px);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.85);
+  margin: var(--space-6) 0 0;
+  max-width: 28ch;
 }
 
-.closingLede strong {
+.closingStatChips {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+  width: 100%;
+  max-width: 340px;
+}
+
+.closingStatChip {
+  padding: var(--space-4) var(--space-3);
+  border-radius: 16px;
+  text-align: center;
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.closingStatChip dd {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 900;
+  font-size: clamp(1.4rem, 8cqw, 1.9rem);
   color: #fff;
+  margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.closingStatChip dt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 2px;
 }
 
 .closingCtas {

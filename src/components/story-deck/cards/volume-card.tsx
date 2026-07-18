@@ -81,7 +81,7 @@ export function VolumeCard({
           </div>
 
           {bars && max > 0 && (
-            <div className={`${styles.rhythmBlock} ${styles.glass}`}>
+            <div className={`${styles.rhythmBlock} ${styles.rhythmBlockAccent}`}>
               <div className={styles.rhythmLabel}>Gün ritmi</div>
               <div className={styles.rhythmBars}>
                 {bars.map((mins, hour) => (

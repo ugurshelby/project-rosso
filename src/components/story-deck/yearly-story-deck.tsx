@@ -296,9 +296,11 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
               </motion.div>
             </AnimatePresence>
 
+            {/* aria-hidden kapta odaklanabilir öğe bırakılmaz (WCAG) — tabIndex -1;
+                klavye ok tuşları + storyBar butonları erişilebilir yol. */}
             <div className={styles.navZones} aria-hidden="true">
-              <button type="button" className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
-              <button type="button" className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
+              <button type="button" tabIndex={-1} className={styles.navZone} onClick={goPrev} aria-label="Önceki kart" />
+              <button type="button" tabIndex={-1} className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
             </div>
           </div>
 

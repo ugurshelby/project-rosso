@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
@@ -6,28 +7,20 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   getDashboardStats,
   getRecentActivity,
   getTopTracks,
   getTopArtists,
   getTotalListeningTime,
-  getHourlyPattern,
-  getPlatformBreakdown,
   type Period,
 } from '@/lib/analytics/engine'
 import { PeriodSelector } from '@/components/recap/period-selector'
 import { getLatestMonthlyRecap, getLatestYearlyRecap } from '@/lib/recap/read'
 import { ListeningsContent } from './listenings-content'
-import dynamic from 'next/dynamic'
+import { InsightsRow } from './insights-row'
 import styles from './dashboard.module.css'
-
-const HourlyBarChart = dynamic(
-  () => import('@/components/charts/bar-chart').then(m => ({ default: m.HourlyBarChart }))
-)
-const DonutChart = dynamic(
-  () => import('@/components/charts/donut-chart').then(m => ({ default: m.DonutChart }))
-)
 
 const VALID_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
 
@@ -95,8 +88,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const supabase = await createClient()
 
+  // B2.4 (2026-07-19): en ağır 2 RPC (hourly/platform) bu Promise.all'dan
+  // çıkarıldı — artık InsightsRow içinde <Suspense> ile ayrıca akıyor, sayfanın
+  // üst bölümleri onları beklemiyor.
   const [
-    dashStats, recentPlays, summary, topTracks, topArtists, hourlyPattern, platformBreakdown,
+    dashStats, recentPlays, summary, topTracks, topArtists,
     lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
   ] =
     await Promise.all([
@@ -105,8 +101,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       getTotalListeningTime(user.id, period),
       getTopTracks(user.id, period, 5),
       getTopArtists(user.id, period, 5),
-      getHourlyPattern(user.id, 'alltime'),
-      getPlatformBreakdown(user.id, 'alltime'),
       getLatestMonthlyRecap(user.id),
       getLatestYearlyRecap(user.id),
       supabase
@@ -160,13 +154,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   ]
 
   const hasData = dashStats.uniqueTracks > 0
-
-  const peakHour = hourlyPattern.length > 0
-    ? hourlyPattern.reduce((best, h) => (h.play_count > best.play_count ? h : best), hourlyPattern[0])
-    : null
-  const peakLabel = peakHour
-    ? `${String(peakHour.hour).padStart(2, '0')}:00 – ${String((peakHour.hour + 1) % 24).padStart(2, '0')}:00`
-    : '—'
 
   return (
     <div className={styles.page}>
@@ -322,40 +309,26 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         />
       </section>
 
-      {/* ── Dinleme Dağılımı + Platform Dağılımı ── */}
+      {/* ── Dinleme Dağılımı + Platform Dağılımı ──
+          B2.4: en ağır 2 RPC'yi taşıyan bölüm — Suspense ile ayrıca akar,
+          sayfanın geri kalanı bu sorguları beklemez. */}
       {hasData && (
-        <div className={styles.insightRow}>
-          <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
-            <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
-            {hourlyPattern.length > 0 ? (
-              <>
-                <div className={styles.insightPeakRow}>
-                  <span className={styles.insightPeakLabel}>Zirve Saat</span>
-                  <span className={styles.insightPeakValue}>{peakLabel}</span>
-                  <span className={styles.insightPeakCount}>
-                    {peakHour?.play_count.toLocaleString('tr-TR')} dinleme
-                  </span>
-                </div>
-                <div className={styles.insightChartWrap}>
-                  <HourlyBarChart data={hourlyPattern} />
-                </div>
-              </>
-            ) : (
-              <div className={styles.insightEmpty}>Veri bekleniyor</div>
-            )}
-          </section>
-
-          <section className={styles.insightCard} aria-label="Platform dağılımı">
-            <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
-            {platformBreakdown.length > 0 ? (
-              <div className={styles.insightDonutWrap}>
-                <DonutChart data={platformBreakdown} />
-              </div>
-            ) : (
-              <div className={styles.insightEmpty}>Veri bekleniyor</div>
-            )}
-          </section>
-        </div>
+        <Suspense
+          fallback={
+            <div className={styles.insightRow}>
+              <section className={styles.insightCard} aria-label="Dinleme dağılımı yükleniyor">
+                <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
+                <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
+              </section>
+              <section className={styles.insightCard} aria-label="Platform dağılımı yükleniyor">
+                <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
+                <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
+              </section>
+            </div>
+          }
+        >
+          <InsightsRow userId={user.id} />
+        </Suspense>
       )}
 
       {/* ── CTA kartları — Taste / Playlists (2026-07-17: Profil kartı kaldırıldı,

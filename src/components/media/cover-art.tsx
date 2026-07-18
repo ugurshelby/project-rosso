@@ -41,6 +41,85 @@ interface SpotifyImage {
 // Modül-içi cache: id → url (veya null = görsel yok). Runtime, kalıcı değil.
 const _cache = new Map<string, string | null>()
 
+// ── Toplu istek birleştirici — yalnız track (B2.3, 2026-07-19) ──
+// Aynı anda görünür olan track kapakları (bir liste render'ında observer'lar
+// aynı birkaç frame içinde tetiklenir) 40ms'lik pencerede biriktirilip tek
+// /api/images/tracks?ids=... çağrısında birleşir: 20 kapak = 20 auth'lu istek
+// yerine 1. Batch yalnız DB-cache'li görselleri bilir; cache'te olmayanlar
+// (missing) mevcut tekil uca düşer — canlı Spotify çekme + arka plan Storage
+// cache davranışı orada, birebir korunur. Artist/playlist tekil yolda kalır
+// (artist isim-köprülü ayrı uç, playlist nadiren liste halinde).
+const BATCH_WINDOW_MS = 40
+const BATCH_MAX = 50
+
+type ImageResolver = (images: SpotifyImage[] | null) => void
+let pendingTrackBatch: Map<string, ImageResolver[]> | null = null
+let batchTimer: ReturnType<typeof setTimeout> | null = null
+
+async function fetchSingleTrackImages(id: string): Promise<SpotifyImage[] | null> {
+  try {
+    const res = await fetch(`/api/images/track/${id}`)
+    if (!res.ok) return null
+    const data = (await res.json()) as { images?: SpotifyImage[] }
+    return data.images ?? null
+  } catch {
+    return null
+  }
+}
+
+function flushTrackBatch() {
+  const batch = pendingTrackBatch
+  pendingTrackBatch = null
+  if (batchTimer) {
+    clearTimeout(batchTimer)
+    batchTimer = null
+  }
+  if (!batch || batch.size === 0) return
+
+  void (async () => {
+    const ids = [...batch.keys()]
+    let found: Record<string, SpotifyImage[]> = {}
+    try {
+      const res = await fetch(`/api/images/tracks?ids=${ids.join(',')}`)
+      if (res.ok) {
+        const data = (await res.json()) as { found?: Record<string, SpotifyImage[]> }
+        found = data.found ?? {}
+      }
+    } catch {
+      // Batch ucu düşerse hiçbir görsel kaybolmaz — hepsi tekil yola düşer.
+    }
+
+    for (const id of ids) {
+      const resolvers = batch.get(id)!
+      const images = found[id]
+      if (images) {
+        for (const r of resolvers) r(images)
+      } else {
+        // Cache'te yok (veya batch başarısız) → tekil uç: canlı Spotify +
+        // arka planda Storage'a kalıcı kopya (bir sonraki açılış batch'ten gelir).
+        void fetchSingleTrackImages(id).then((imgs) => {
+          for (const r of resolvers) r(imgs)
+        })
+      }
+    }
+  })()
+}
+
+function requestTrackImages(id: string): Promise<SpotifyImage[] | null> {
+  return new Promise((resolve) => {
+    if (!pendingTrackBatch) pendingTrackBatch = new Map()
+    const resolvers = pendingTrackBatch.get(id) ?? []
+    resolvers.push(resolve)
+    pendingTrackBatch.set(id, resolvers)
+
+    if (pendingTrackBatch.size >= BATCH_MAX) {
+      flushTrackBatch()
+      return
+    }
+    if (!batchTimer) batchTimer = setTimeout(flushTrackBatch, BATCH_WINDOW_MS)
+  })
+}
+
 function pickImage(images: SpotifyImage[], targetSize: number): string | null {
   if (images.length === 0) return null
   // width null olabilir (Spotify playlist kapakları): null'ları en sona koy,
@@ -91,19 +170,26 @@ export function CoverArt({
 
         void (async () => {
           try {
-            // artist: isim query param'ı; track/playlist: path id.
-            const endpoint =
-              kind === 'artist'
-                ? `/api/images/artist?name=${encodeURIComponent(id)}`
-                : `/api/images/${kind}/${id}`
-            const res = await fetch(endpoint)
-            if (!res.ok) {
+            let images: SpotifyImage[] | null
+            if (kind === 'track') {
+              // B2.3: track istekleri toplu birleştiriciden geçer (üstte).
+              images = await requestTrackImages(id)
+            } else {
+              // artist: isim query param'ı; playlist: path id — tekil yol.
+              const endpoint =
+                kind === 'artist'
+                  ? `/api/images/artist?name=${encodeURIComponent(id)}`
+                  : `/api/images/${kind}/${id}`
+              const res = await fetch(endpoint)
+              images = res.ok ? ((await res.json()) as { images?: SpotifyImage[] }).images ?? null : null
+            }
+
+            if (!images || images.length === 0) {
               _cache.set(cacheKey, null)
               if (!cancelled) setResolved(true)
               return
             }
-            const data = (await res.json()) as { images?: SpotifyImage[] }
-            const picked = pickImage(data.images ?? [], size)
+            const picked = pickImage(images, size)
             _cache.set(cacheKey, picked)
             if (!cancelled) {
               setUrl(picked)

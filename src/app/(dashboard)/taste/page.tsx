@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
@@ -5,7 +6,6 @@ import {
   getGenreDistribution,
   getChronotype,
   getEraShift,
-  getLoyalArtists,
 } from '@/lib/analytics/identity'
 import type {
   ChronotypeSummary,
@@ -16,13 +16,13 @@ import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
 import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
 import { GenreDNA } from '@/components/taste/genre-dna'
-import { LoyalArtists } from '@/components/taste/loyal-artists'
 import { IdentityBadges } from '@/components/taste/identity-badges'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getGenreColor } from '@/lib/genre-colors'
+import { LoyalArtistsSection } from './loyal-artists-section'
 import styles from './taste.module.css'
 
 function getDominantGenreColor(genre: GenreDistribution): string {
@@ -110,11 +110,12 @@ export default async function TastePage() {
   // FAZ 2: recently-played'i arka planda tazele (fire-and-forget, debounce worker'da).
   void triggerUserRefresh(user.id, 'recently_played')
 
-  const [genre, chronotype, eraShift, loyalArtists, tasteProfile, topStrips] = await Promise.all([
+  // B2.4 (2026-07-19): en ağır sorgu (getLoyalArtists — tüm-geçmiş RPC) bu
+  // Promise.all'dan çıkarıldı, LoyalArtistsSection içinde Suspense ile akıyor.
+  const [genre, chronotype, eraShift, tasteProfile, topStrips] = await Promise.all([
     getGenreDistribution(user.id),
     getChronotype(user.id),
     getEraShift(user.id),
-    getLoyalArtists(user.id),
     getTasteProfile(user.id),
     getTopStrips(user.id, 10),
   ])
@@ -142,8 +143,13 @@ export default async function TastePage() {
       <GenreDNA data={genre} />
       {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
           "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
-          yeterince ayrışmıyor"). Akış artık: Tür DNA'sı → Yıldız Sanatçılar. */}
-      <LoyalArtists artists={loyalArtists} />
+          yeterince ayrışmıyor"). Akış artık: Tür DNA'sı → Yıldız Sanatçılar.
+          B2.4: bu bölüm en ağır sorguyu taşıdığı için Suspense ile ayrıca akar;
+          fallback boş — LoyalArtists kendisi de veri azsa şerit göstermiyor,
+          sayfa sonunda iskelet titremesi yaratmaya değmez. */}
+      <Suspense fallback={null}>
+        <LoyalArtistsSection userId={user.id} />
+      </Suspense>
 
       {/* Efendim 2026-07-17: "verimi zaten yükledim, bu CTA'yı görmemeliyim."
           genre.available = en az 10 çalma + tür verisi işlendi — yeterli veri

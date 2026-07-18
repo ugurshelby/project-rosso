@@ -199,6 +199,9 @@
 @media (min-width: 768px) {
   .deckMain {
     max-width: 1080px;
+    /* 768-1080px arasında kart kenardan kenara yapışmasın — Journey'nin
+       içerik sütunu gibi küçük bir yatay nefes payı (kalite turu, 2026-07-19). */
+    padding: 0 var(--space-6);
   }
 }
 

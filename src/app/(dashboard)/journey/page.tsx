@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
 import {
   getJourneyArc,
@@ -11,9 +12,15 @@ import {
   getRitualState,
   type JourneyCover,
 } from '@/lib/journey/read'
-import { JourneyView } from '@/components/journey/journey-view'
-import { JourneyRitual } from '@/components/journey/journey-ritual'
 import styles from './journey.module.css'
+
+// B2.5 (2026-07-19, gece oturumu performans turu): ağır motion/react
+// bileşenleri kendi chunk'larına ayrıldı (dashboard.tsx'teki chart
+// deseniyle aynı) — diğer rotaların paylaşımlı bundle'ı şişmiyor.
+const JourneyView = dynamic(() => import('@/components/journey/journey-view').then(m => ({ default: m.JourneyView })))
+const JourneyRitual = dynamic(() =>
+  import('@/components/journey/journey-ritual').then(m => ({ default: m.JourneyRitual })),
+)
 
 /** Bento mozaiğinde bir yıl için kaç kapak gösterilir. */
 const COVERS_PER_YEAR = 12

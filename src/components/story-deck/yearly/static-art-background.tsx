@@ -5,6 +5,9 @@ interface StaticArtBackgroundProps {
   /** public/vibe-cards-extra/{file}.webp dosya adı (uzantısız). */
   file: string
   alt: string
+  /** Daha koyu overlay — içerik/metin görselle rekabet ettiğinde (2026-07-18,
+   * Baskın Tür kartı: "tür isimleri arka planda kaybolmamalı"). */
+  dim?: boolean
 }
 
 /**
@@ -13,7 +16,7 @@ interface StaticArtBackgroundProps {
  * GenreGeometryField'in (aylık kartlar, tür-bazlı SVG) yıllık karşılığı —
  * burada gradyan yerine gerçek WebP sanat eseri + koyu overlay (metin kontrastı).
  */
-export function StaticArtBackground({ file, alt }: StaticArtBackgroundProps) {
+export function StaticArtBackground({ file, alt, dim }: StaticArtBackgroundProps) {
   return (
     <div className={styles.geoField} aria-hidden="true">
       <Image
@@ -21,13 +24,15 @@ export function StaticArtBackground({ file, alt }: StaticArtBackgroundProps) {
         alt={alt}
         fill
         style={{ objectFit: 'cover' }}
-        sizes="(min-width: 768px) 440px, 100vw"
+        sizes="(min-width: 1100px) 860px, (min-width: 768px) 640px, 100vw"
       />
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.75) 100%)',
+          background: dim
+            ? 'linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 100%)'
+            : 'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.75) 100%)',
         }}
       />
     </div>

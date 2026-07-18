@@ -71,18 +71,6 @@
   }
 }
 
-/* Tam ekran (2026-07-14, Efendim: "desktopta berbat çalışıyor"). Fullscreen
-   API yalnızca .deckWrap'ı kaplar; ana .cardStage kuralı zaten viewport'tan
-   türediği için burada ayrı bir sabit-px override'a gerek yok. */
-.deckWrapFullscreen {
-  left: 0;
-  background: #08090c;
-}
-
-.deckWrapFullscreen .ambientBg {
-  opacity: 0.85;
-}
-
 /* ── Desktop ambient arka plan (Efendim, 2026-07-13) ──
    Mobil "story" formatı (max-width:380px) desktop'ta kocaman boş zemin
    bırakıyordu. Aktif kartın kendi renk çiftinden büyütülmüş+bulanıklaştırılmış
@@ -154,7 +142,8 @@
 /* ── Kart sahnesi: yan okların konumlanacağı referans kap ──
    Yükseklik önce (viewport bütçesinden), genişlik aspect-ratio ile ondan
    türer — sabit max-width kalktı, .cardShell artık genişliğe değil
-   yüksekliğe göre boyutlanıyor. */
+   yüksekliğe göre boyutlanıyor. Mobil format 9:16 (dikey "story") — sabit,
+   değişmez. */
 .cardStage {
   position: relative;
   height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom) - var(--story-bar-h) - var(--exit-link-h) - var(--space-8));
@@ -163,21 +152,32 @@
   aspect-ratio: 9 / 16;
 }
 
-/* 768-1100px arası: sideNavBtn'ler (-60px sol/sağ taşma) + filmstrip henüz
-   yok — kartın yatay büyümesi kontrolsüz kalmasın diye ek üst sınır. */
-@media (min-width: 768px) and (max-width: 1099.98px) {
+/* ── Desktop (2026-07-19, Efendim 2. tur: "kare yerine yatay geniş bir ekran
+   ve viewport'un sol üst köşesine sıkışmış, rezalet olmuş") — 4:5 sahte kart
+   çerçevesi denemesi başarısız oldu. Journey'nin ilkesi doğru uygulanmamıştı:
+   "desktop için tam viewport, mobile için tam viewport, içerde yalancı bir
+   ekran çerçeveye gerek yok". Artık .cardStage mobil ile AYNI sözleşmeyi
+   taşıyor — yükseklik .deckWrap'in rezerve bütçesinden, genişlik kartın
+   kendi width:auto + aspect-ratio'sundan DEĞİL, ikisi de doğrudan mevcut
+   alanı dolduruyor. Sabit aspect-ratio kaldırıldı — kart artık gerçek
+   viewport dikdörtgenini kaplıyor (auto-height content mimarisi kartların
+   kendi .cardContent flex düzeninde zaten var). */
+@media (min-width: 768px) {
   .cardStage {
-    max-width: calc(100vw - 140px);
+    width: 100%;
+    max-width: 100%;
+    height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom) - var(--story-bar-h) - var(--space-8));
+    aspect-ratio: auto;
   }
 }
 
-/* ── Masaüstü "bento poster" düzeni (2026-07-14 plan §6.0/§0 Karar #7,
-   2026-07-15 uygulama) ─────────────────────────────────────────────────
-   Mobil story-deck formatı korunur (aktif kart, tam odak) — ama masaüstünde
-   yanına küçük bir filmstrip eklenir: tüm kartlar küçültülmüş halde görünür,
-   tıklanınca o karta atlanır (Netflix-tarzı önizleme şeridi). Story akışı
-   (sağ/sol tıklama, ilerleme çubuğu) DEĞİŞMEDEN korunur — "hikaye modu
-   opsiyonel değil, hep açık" değil; filmstrip yalnızca EK bir gezinme yolu. */
+/* ── Masaüstü düzeni (2026-07-19, Efendim 2. tur) ────────────────────────
+   Gerçek tam-viewport model: Journey'nin kendi sayfası da tam genişlik ama
+   içerik sütunu okunabilir bir tavana sahip (journey-view.module.css
+   max-width:1080px) — aynı ilke burada da geçerli, "tam viewport" demek
+   "sonsuz yatay gerilme" demek değil. Filmstrip ve yan-ok navigasyonu
+   TAMAMEN kaldırıldı (Efendim: "sağ sol geçiş butonları olmasın tıklanınca
+   geçiyor zaten" — .navZones tap-zone'ları zaten bu işi görüyor). */
 .deckLayout {
   display: flex;
   flex-direction: column;
@@ -188,174 +188,23 @@
   overflow-x: hidden;
 }
 
-/* Breakpoint 1024px→1100px (2026-07-15): 1024px viewport'ta sidebar (220px,
-   dashboard-shell margin-left) düşülünce efektif alan 804px — max-width:920px
-   zaten sığmıyordu, filmstrip taşmaya katkıda bulunuyordu. */
-@media (min-width: 1100px) {
-  .deckLayout {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-8);
-    max-width: 920px;
-  }
-
-  .deckMain {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-6);
-    flex-shrink: 0;
-    /* Sabit px yerine .cardStage'in türettiği genişliğe DOM yoluyla sarılır
-       (fit-content) — .storyBar/.deckTopBar width:100% ile buna otomatik
-       uyar, ayrı bir sayı tekrarlanmaz. */
-    width: fit-content;
-    margin: 0 auto;
-  }
-}
-
-.filmstrip {
-  display: none;
-}
-
-@media (min-width: 1100px) {
-  .filmstrip {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    max-height: min(72vh, 640px);
-    overflow-y: auto;
-    padding: 2px;
-    scrollbar-width: thin;
-    flex-shrink: 0;
-  }
-
-  .deckWrapFullscreen .filmstrip {
-    max-height: calc(100dvh - 220px);
-  }
-}
-
-.filmstripItem {
-  position: relative;
-  width: 108px;
-  aspect-ratio: 9 / 16;
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  border: 2px solid transparent;
-  background: #08090c;
-  padding: 0;
-  flex-shrink: 0;
-  opacity: 0.55;
-  transition: opacity 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
-.filmstripItem:hover {
-  opacity: 0.85;
-  transform: translateY(-2px);
-}
-
-.filmstripItemOn {
-  opacity: 1;
-  border-color: #fff;
-}
-
-.filmstripItemOn:hover {
-  transform: none;
-}
-
-.filmstripItem:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-/* Kartın kendisi 380px'lik doğal boyutuyla render edilir, ölçek küçültülür —
-   container query'ler (cqw tipografi) kartın KENDİ genişliğine göre kaldığı
-   için transform:scale ile küçültmek orantıları bozmaz. */
-.filmstripCardWrap {
-  width: 380px;
-  aspect-ratio: 9 / 16;
-  transform-origin: top left;
-  transform: scale(calc(108 / 380));
-  pointer-events: none;
-}
-
-.filmstripLabel {
-  position: absolute;
-  bottom: 4px;
-  left: 6px;
-  right: 6px;
-  z-index: 1;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .filmstripItem {
-    transition: none;
-  }
-  .filmstripItem:hover {
-    transform: none;
-  }
-}
-
-/* ── Desktop-only yan oklar (Instagram story deseni) — Efendim, 2026-07-13:
-   "İleri/geri okları kartla bağlantısız duruyor" — artık kartın kenarına
-   dikey ortalanmış, kartla görsel olarak bütünleşik. ── */
-.sideNavBtn {
-  display: none;
+.deckMain {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-6);
+  width: 100%;
 }
 
 @media (min-width: 768px) {
-  .sideNavBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(8, 9, 12, 0.55);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    color: #fff;
-    cursor: pointer;
-    z-index: 4;
-    opacity: 0;
-    transition: opacity 150ms ease, background 150ms ease;
-  }
-
-  .cardStage:hover .sideNavBtn {
-    opacity: 1;
-  }
-
-  .sideNavBtn:focus-visible {
-    opacity: 1;
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  .sideNavBtn:hover {
-    background: rgba(8, 9, 12, 0.8);
-  }
-
-  .sideNavBtnLeft {
-    left: -60px;
-  }
-
-  .sideNavBtnRight {
-    right: -60px;
+  .deckMain {
+    max-width: 1080px;
   }
 }
 
-/* ── Story bar (Instagram-tarzı ilerleme göstergesi) ── */
+/* ── Story bar (Instagram-tarzı ilerleme göstergesi) ──
+   2026-07-18: segmentler tıklanabilir buton oldu (filmstrip kaldırılınca
+   hızlı-gezinme işlevini bu devraldı) — button reset burada. */
 .storyBar {
   display: flex;
   gap: 4px;
@@ -365,9 +214,17 @@
 .storyBarSegment {
   flex: 1;
   height: 3px;
+  padding: 0;
+  border: none;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.18);
   overflow: hidden;
+  cursor: pointer;
+}
+
+.storyBarSegment:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .storyBarFill {
@@ -378,11 +235,12 @@
 
 /* ── Kart kabı ── */
 .cardShell {
-  /* Genişlik artık .cardStage'in (viewport-türetilmiş) yüksekliğinden
-     aspect-ratio ile gelir — width/height %100 miras, sabit max-width yok. */
+  /* Genişlik/yükseklik .cardStage'in kutusundan %100 miras alınır —
+     aspect-ratio burada TEKRARLANMAZ (2026-07-18: eskiden sabit 9/16 vardı,
+     .cardStage artık breakpoint'e göre değişken oran taşıyor; ikinci bir
+     aspect-ratio kaynağı senkronsuzluk riski taşırdı, DRY). */
   width: 100%;
   height: 100%;
-  aspect-ratio: 9 / 16;
   border-radius: 24px;
   position: relative;
   overflow: hidden;
@@ -545,6 +403,32 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
+/* ── Hero kartı ortalama (2026-07-18, Efendim: "İlk ekranın odak noktası
+   tamamen merkezde olmalı") — .coverGrid'in aylık Kapak kartıyla paylaşılan
+   temel yapısını KORUR, yalnız Hero'ya özel bu modifier ile ortalanır. */
+.heroCentered {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.heroTitleCentered {
+  /* Hero niteliğinde daha güçlü ölçek — Efendim: "daha estetik ve premium
+     bir his vermeli". */
+  font-size: clamp(2.8rem, 15cqw, 4.4rem);
+  text-wrap: balance;
+}
+
+.heroFrameCentered {
+  max-width: 32ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.heroIdentityCentered {
+  justify-content: center;
+}
+
 /* ─────────────────────────────────────────────────────────────
    KART 02 — HACİM (Swiss: devasa rakam + ritim grafiği)
    Spec: "ekranın %50'sini kaplayan devasa, bembeyaz, keskin sayı"
@@ -598,6 +482,18 @@
   margin-top: auto;
   padding: var(--space-3);
   border-radius: 14px;
+}
+
+/* 2026-07-18 (Efendim: "aynı ilkelerle, serbest tasarım") — ritim barı
+   kartın hero-görselleştirmesi, identity-badges accent-tinted pattern'i. */
+.rhythmBlockAccent {
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 14%, transparent),
+    0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
 .rhythmLabel {
@@ -873,16 +769,16 @@
 }
 
 .genreHeroWrap {
-  /* 2026-07-14: margin-top küçültüldü — hero ile bar bloğu birbirinden uzak
-     duruyordu (Efendim şikayeti, plan §6.5). Taşan tipografi (cropped) — Swiss
-     imzası. Kart overflow:hidden keser. */
-  margin-top: var(--space-4);
+  /* 2026-07-18 (Efendim: "öğeler birbirine gereğinden fazla yakın") —
+     yerleşim gevşetildi, hero ile bar bloğu arasında daha net bir nefes
+     payı var artık (bkz. .genreBars margin-top). */
+  margin-top: var(--space-5);
   margin-left: -2px;
 }
 
-/* Baskın oran — hero'nun üstünde küçük vurgu rozeti (2026-07-14 baştan
-   tasarım: kart artık gerçek tür rengini taşıyor, oran ayrı bir mono lejant
-   yerine görsel bir odak noktası da alsın). */
+/* Baskın oran — artık BAĞLAMSIZ değil (Efendim, 2026-07-18: "%32 neyi
+   ifade ediyor ilk bakışta anlaşılmıyor") — pill kendi içinde tür adını da
+   taşıyor, kullanıcı yorumlamak zorunda kalmıyor. */
 .genreSharePill {
   display: inline-flex;
   align-items: center;
@@ -898,6 +794,11 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   margin-bottom: var(--space-2);
+}
+
+.genreShareContext {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
 }
 
 /* Tipografi hiyerarşisi (Efendim, 2026-07-13): önceden "pop" (tür adı) ve "1/3"
@@ -926,15 +827,24 @@
   margin: var(--space-2) 0 0;
 }
 
-/* Tür dağılımı barları — genre_distribution şimdiye kadar
-   sadece 1. elemanının ADI için kullanılıyordu, dağılım çöpe gidiyordu. */
+/* Tür dağılımı barları — accent-tinted glassmorphism (2026-07-18, Efendim:
+   "premium bir arayüz hissi vermeli"). Kartın tek "hero" panel'i olduğu için
+   identity-badges pattern'i (color-mix + blur) burada kullanılabilir —
+   60-30-10 ilkesi: kartta başka accent-glass panel açılmıyor. */
 .genreBars {
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: var(--space-3);
-  border-radius: 14px;
+  gap: 9px;
+  padding: var(--space-4);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-accent) 14%, transparent),
+    0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
 .genreBarRow {
@@ -1017,6 +927,16 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
   position: relative;
   z-index: 1;
+}
+
+/* 2026-07-18: desktop'ta kart kareye yakın (4:5) formata geçince %66
+   genişlik + kare oran dikeyde taşmaya neden oldu (kart artık ~%40 daha
+   geniş, aynı yükseklik bütçesinde görsel çok büyük kaldı, CTA kesiliyordu).
+   Mobilde (9:16, dar kart) %66 aynen korunuyor — yalnız desktop'ta küçültüldü. */
+@media (min-width: 768px) {
+  .closingArt {
+    width: 46%;
+  }
 }
 
 .closingTitle {

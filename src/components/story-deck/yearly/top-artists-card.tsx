@@ -1,6 +1,5 @@
-import { Mic2 } from 'lucide-react'
-import { CoverArt } from '@/components/media/cover-art'
 import { GenreGeometryField } from '../genre-geometry-field'
+import { FiveUpPodium, type FiveUpPodiumItem } from '../five-up-podium'
 import styles from '../story-deck.module.css'
 import type { RecapTopArtist } from '@/lib/recap/read'
 
@@ -12,9 +11,20 @@ interface TopArtistsCardProps {
   total: number
 }
 
-/** Yıllık Recap Kart 5 — Top Artists (spec §B.5). */
+/**
+ * Yıllık Recap Kart 5 — Top Artists (spec §B.5).
+ *
+ * 2026-07-18 (Efendim: "bu ekran ile Yılın Şarkıları ekranı AYNI tasarım
+ * sistemini paylaşmalıdır... tek fark içerik") — aynı FiveUpPodium bileşeni
+ * kullanılır, garanti edilen tutarlılık; eski 3'lü bento sırası kaldırıldı.
+ */
 export function TopArtistsCard({ periodLabel, topArtists, dominantGenre, index, total }: TopArtistsCardProps) {
-  const artists = topArtists.slice(0, 5)
+  const items: FiveUpPodiumItem[] = topArtists.slice(0, 5).map((a) => ({
+    id: a.name ?? '',
+    kind: 'artist',
+    rank: a.rank,
+    title: a.name ?? '—',
+  }))
 
   return (
     <div className={styles.cardShell}>
@@ -23,35 +33,7 @@ export function TopArtistsCard({ periodLabel, topArtists, dominantGenre, index, 
         <div className={styles.topGrid}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · YILIN SANATÇILARI</span>
 
-          <div className={styles.artistBentoRow} style={{ marginTop: 'var(--space-6)' }}>
-            {artists.slice(0, 3).map((artist) => (
-              <div className={`${styles.artistBento} ${styles.glass}`} key={artist.rank}>
-                <div className={styles.artistAvatar}>
-                  <CoverArt
-                    kind="artist"
-                    id={artist.name ?? ''}
-                    size={52}
-                    alt=""
-                    className={styles.artistAvatarImg}
-                    fallback={<Mic2 size={16} strokeWidth={1.5} color="#fff" />}
-                  />
-                </div>
-                <span className={styles.artistRank}>{String(artist.rank).padStart(2, '0')}</span>
-                <span className={styles.artistName}>{artist.name ?? '—'}</span>
-              </div>
-            ))}
-          </div>
-
-          {artists.length > 3 && (
-            <ul className={styles.topSongsRest}>
-              {artists.slice(3, 5).map((a) => (
-                <li key={a.rank} className={styles.topSongsRestRow}>
-                  <span className={styles.topSongsRestRank}>{String(a.rank).padStart(2, '0')}</span>
-                  <span className={styles.topSongsRestTitle}>{a.name ?? '—'}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <FiveUpPodium items={items} />
 
           <div className={styles.cardFooter}>
             <span className={styles.rossoMark}>ROSSO</span>

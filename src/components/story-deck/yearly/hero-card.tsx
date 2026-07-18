@@ -36,7 +36,7 @@ export function HeroCard({
           alt={`${vibeCard.nameTr} vibe kartı`}
           fill
           style={{ objectFit: 'cover' }}
-          sizes="(min-width: 768px) 440px, 100vw"
+          sizes="(min-width: 1100px) 860px, (min-width: 768px) 640px, 100vw"
         />
         <div
           style={{
@@ -47,15 +47,15 @@ export function HeroCard({
         />
       </div>
       <div className={styles.cardContent}>
-        <div className={styles.coverGrid}>
+        <div className={`${styles.coverGrid} ${styles.heroCentered}`}>
           <span className={styles.tag}>YILLIK RECAP · {periodLabel.toUpperCase()}</span>
 
-          <h2 className={styles.coverTitle}>{fusionTitle}</h2>
+          <h2 className={`${styles.coverTitle} ${styles.heroTitleCentered}`}>{fusionTitle}</h2>
           <div className={styles.coverRule} />
-          <p className={styles.coverFrame}>{frameSentence}</p>
+          <p className={`${styles.coverFrame} ${styles.heroFrameCentered}`}>{frameSentence}</p>
 
           {identityWords.length > 0 && (
-            <div className={styles.identityRow}>
+            <div className={`${styles.identityRow} ${styles.heroIdentityCentered}`}>
               {identityWords.map((word) => (
                 <span className={styles.identityChip} key={word}>
                   {word}
@@ -64,7 +64,7 @@ export function HeroCard({
             </div>
           )}
 
-          <div className={styles.cardFooter}>
+          <div className={styles.cardFooter} style={{ width: '100%' }}>
             <span className={styles.rossoMark}>ROSSO</span>
             <span className={`${styles.srcBadge} ${styles.srcBadgeLight}`}>
               {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}

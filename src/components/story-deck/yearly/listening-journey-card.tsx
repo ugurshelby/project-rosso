@@ -27,29 +27,31 @@ export function ListeningJourneyCard({
     <div className={styles.cardShell}>
       <StaticArtBackground file="twilight-terraced-hills-monolith" alt="Listening Journey" />
       <div className={styles.cardContent}>
-        <div className={yearlyStyles.journeyGrid}>
+        <div className={`${yearlyStyles.journeyGrid} ${yearlyStyles.journeyGridCentered}`}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · YOLCULUĞUN</span>
 
-          <div className={yearlyStyles.timeline}>
-            {segments.map((seg) => {
-              const g = resolveGenreGradient(seg.genre)
-              const widthPct = ((seg.endMonth - seg.startMonth + 1) / 12) * 100
-              return (
-                <div
-                  key={`${seg.genre}-${seg.startMonth}`}
-                  className={yearlyStyles.timelineSegment}
-                  style={{ width: `${widthPct}%`, background: g.colorBottom }}
-                  title={seg.genre}
-                >
-                  <span className={yearlyStyles.timelineLabel}>{seg.genre}</span>
-                </div>
-              )
-            })}
+          <div className={yearlyStyles.timelineWrap}>
+            <div className={yearlyStyles.timeline}>
+              {segments.map((seg) => {
+                const g = resolveGenreGradient(seg.genre)
+                const widthPct = ((seg.endMonth - seg.startMonth + 1) / 12) * 100
+                return (
+                  <div
+                    key={`${seg.genre}-${seg.startMonth}`}
+                    className={yearlyStyles.timelineSegment}
+                    style={{ width: `${widthPct}%`, background: g.colorBottom }}
+                    title={seg.genre}
+                  >
+                    <span className={yearlyStyles.timelineLabel}>{seg.genre}</span>
+                  </div>
+                )
+              })}
+            </div>
           </div>
 
           <p className={yearlyStyles.journeySummary}>{summarySentence}</p>
 
-          <div className={styles.cardFooter}>
+          <div className={styles.cardFooter} style={{ width: '100%' }}>
             <span className={styles.rossoMark}>ROSSO</span>
             <span className={`${styles.srcBadge} ${styles.srcBadgeLight}`}>
               {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}

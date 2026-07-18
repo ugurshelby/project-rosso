@@ -127,6 +127,42 @@ export function computePersonalityTags(p: RecapYearPersonality): PersonalityResu
   return tags
 }
 
+/**
+ * Kimlik kartının altındaki açıklama metni (spec §B.11, 2026-07-18 Efendim:
+ * "bu kimliğin neden verildiğini... kısa ve doğal bir dille anlatabilir").
+ * Kural-tabanlı — en güçlü tag'e (tags[0]) göre şablon havuzundan seçim,
+ * mevcut personality verisinden sayısal gerekçe enjekte edilir
+ * (buildOneSentenceSummary'nin şablon+doldurma deseniyle aynı).
+ */
+export function buildPersonalityExplanation(
+  tags: PersonalityResult[],
+  personality: RecapYearPersonality | null,
+): string {
+  if (tags.length === 0) return 'Bu yıl dinleme alışkanlıkların henüz net bir kimliğe oturmadı.'
+
+  const primary = tags[0]!
+  switch (primary.tag) {
+    case 'night_owl': {
+      const pct = personality?.night_pct != null ? Math.round(personality.night_pct * 100) : null
+      return pct !== null
+        ? `Geceleri daha çok dinliyorsun — dinlemelerinin %${pct}'i gece saatlerinde gerçekleşti.`
+        : 'Geceleri gündüzden daha çok müzik dinledin.'
+    }
+    case 'explorer': {
+      const pct = personality?.exploration_rate != null ? Math.round(personality.exploration_rate * 100) : null
+      return pct !== null
+        ? `Yeni sesler peşinde koştun — dinlediklerinin %${pct}'i senin için ilk kezdi.`
+        : 'Yeni sanatçı ve şarkıları keşfetmekten çekinmedin.'
+    }
+    case 'repeat_listener':
+      return 'Sevdiğin şarkılara sadık kaldın — aynı parçaları tekrar tekrar dinledin.'
+    case 'genre_hopper':
+      return 'Tek bir türe bağlı kalmadın — yıl boyunca birçok farklı tür arasında gezindin.'
+    default:
+      return 'Bu yıl kendi dinleme ritmini oluşturdun.'
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // Listening Journey — ardışık aynı-dominant-tür ayları TEK döneme birleştirir
 // (build_journey_arc'taki gaps-and-islands tekniğiyle aynı mantık, migration 0066).
@@ -179,41 +215,68 @@ export function describeListeningJourney(segments: ListeningJourneySegment[]): s
 // Yılın Hikâyesi — kural-tabanlı 3-4 cümlelik özet (spec §B.2).
 // ─────────────────────────────────────────────────────────────────────────
 
-export function buildYearStory(params: {
+/** Vurgulanabilir metin parçası — tür adı/sayı ayrı stille render edilir. */
+export interface TextSegment {
+  type: 'text' | 'genre' | 'number'
+  value: string
+}
+
+/**
+ * `buildYearStory` ile aynı içerik, ama her cümle ayrı bir dizi olarak
+ * (2026-07-18, Efendim: "sayfanın geneline daha doğal ve dengeli biçimde
+ * dağıtılmalı" — tek blok yerine 2-3 ayrı paragraf) ve tür adı/sayısal
+ * değerler vurgulanabilir segment'lere ayrılmış olarak döner.
+ */
+export function buildYearStorySegments(params: {
   personality: RecapYearPersonality | null
   segments: ListeningJourneySegment[]
   discovery: RecapYearDiscovery | null
-}): string {
+}): TextSegment[][] {
   const { personality, segments, discovery } = params
-  const sentences: string[] = []
+  const sentences: TextSegment[][] = []
 
   if (personality?.is_night_owl === true) {
-    sentences.push('Bu yıl en çok geceleri müzik dinledin.')
+    sentences.push([{ type: 'text', value: 'Bu yıl en çok geceleri müzik dinledin.' }])
   } else if (personality?.exploration_rate != null && personality.exploration_rate >= 0.3) {
-    sentences.push('Bu yıl yeni sesler peşinde koştun.')
+    sentences.push([{ type: 'text', value: 'Bu yıl yeni sesler peşinde koştun.' }])
   } else {
-    sentences.push('Bu yıl kendi ritmini buldun.')
+    sentences.push([{ type: 'text', value: 'Bu yıl kendi ritmini buldun.' }])
   }
 
   if (segments.length >= 2) {
     const first = segments[0]!
     const last = segments[segments.length - 1]!
     if (first.genre !== last.genre) {
-      sentences.push(
-        `Yılın ilk yarısında ${first.genre} ağırlıklı ilerledin, sonra ${last.genre}'a yöneldin.`,
-      )
+      sentences.push([
+        { type: 'text', value: 'Yılın ilk yarısında ' },
+        { type: 'genre', value: first.genre },
+        { type: 'text', value: ' ağırlıklı ilerledin, sonra ' },
+        { type: 'genre', value: last.genre },
+        { type: 'text', value: "'a yöneldin." },
+      ])
     } else {
-      sentences.push(`Yıl boyunca ${first.genre} sana eşlik etti.`)
+      sentences.push([
+        { type: 'text', value: 'Yıl boyunca ' },
+        { type: 'genre', value: first.genre },
+        { type: 'text', value: ' sana eşlik etti.' },
+      ])
     }
   } else if (segments.length === 1) {
-    sentences.push(`Yıl boyunca ${segments[0]!.genre} sana eşlik etti.`)
+    sentences.push([
+      { type: 'text', value: 'Yıl boyunca ' },
+      { type: 'genre', value: segments[0]!.genre },
+      { type: 'text', value: ' sana eşlik etti.' },
+    ])
   }
 
   if (discovery && discovery.new_artist_count > 0) {
-    sentences.push(`${discovery.new_artist_count} yeni sanatçı keşfettin.`)
+    sentences.push([
+      { type: 'number', value: String(discovery.new_artist_count) },
+      { type: 'text', value: ' yeni sanatçı keşfettin.' },
+    ])
   }
 
-  return sentences.join(' ')
+  return sentences
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -234,6 +297,44 @@ const ONE_SENTENCE_TEMPLATES: ReadonlyArray<(f: OneSentenceFields) => string> = 
   (f) => `${f.topArtist} ve ${f.dominantGenre} ile şekillenen unutulmaz bir yıl.`,
 ]
 
+/** Aynı 3 şablon, tür adlarının vurgulanabilir segment'lere ayrıldığı hâli. */
+const ONE_SENTENCE_SEGMENT_TEMPLATES: ReadonlyArray<(f: OneSentenceFields) => TextSegment[]> = [
+  (f) => [
+    { type: 'text', value: `${f.hourWord} boyunca ` },
+    { type: 'genre', value: f.dominantGenre },
+    { type: 'text', value: ` ile geçen, ${f.explorationWord} bir yıl.` },
+  ],
+  (f) => [
+    { type: 'text', value: 'Bu yıl ' },
+    { type: 'genre', value: f.dominantGenre },
+    { type: 'text', value: ' senin imzan olurken, ' },
+    { type: 'genre', value: f.secondGenre },
+    { type: 'text', value: ' yolculuğuna eşlik etti.' },
+  ],
+  (f) => [
+    { type: 'text', value: `${f.topArtist} ve ` },
+    { type: 'genre', value: f.dominantGenre },
+    { type: 'text', value: ' ile şekillenen unutulmaz bir yıl.' },
+  ],
+]
+
+function buildOneSentenceFields(params: {
+  dominantGenre: string | null
+  secondGenre: string | null
+  isNightOwl: boolean | null
+  explorationRate: number | null
+  topArtist: string | null
+}): OneSentenceFields {
+  const { dominantGenre, secondGenre, isNightOwl, explorationRate, topArtist } = params
+  return {
+    dominantGenre: dominantGenre ?? 'müzik',
+    secondGenre: secondGenre ?? dominantGenre ?? 'müzik',
+    hourWord: isNightOwl ? 'Geceler' : 'Gündüzler',
+    explorationWord: explorationRate != null && explorationRate >= 0.3 ? 'keşif dolu' : 'sakin',
+    topArtist: topArtist ?? 'favori sanatçın',
+  }
+}
+
 export function buildOneSentenceSummary(params: {
   dominantGenre: string | null
   secondGenre: string | null
@@ -242,17 +343,28 @@ export function buildOneSentenceSummary(params: {
   topArtist: string | null
   seed: number
 }): string {
-  const { dominantGenre, secondGenre, isNightOwl, explorationRate, topArtist, seed } = params
-  const fields: OneSentenceFields = {
-    dominantGenre: dominantGenre ?? 'müzik',
-    secondGenre: secondGenre ?? dominantGenre ?? 'müzik',
-    hourWord: isNightOwl ? 'Geceler' : 'Gündüzler',
-    explorationWord: explorationRate != null && explorationRate >= 0.3 ? 'keşif dolu' : 'sakin',
-    topArtist: topArtist ?? 'favori sanatçın',
-  }
-
-  const idx = seed % ONE_SENTENCE_TEMPLATES.length
+  const fields = buildOneSentenceFields(params)
+  const idx = params.seed % ONE_SENTENCE_TEMPLATES.length
   const template = ONE_SENTENCE_TEMPLATES[idx]!
+  return template(fields)
+}
+
+/**
+ * `buildOneSentenceSummary` ile aynı içerik, tür adları vurgulanabilir
+ * segment'lere ayrılmış olarak (2026-07-18, Efendim: "tür isimleri kendi
+ * resmi renkleriyle vurgulanmalı").
+ */
+export function buildOneSentenceSegments(params: {
+  dominantGenre: string | null
+  secondGenre: string | null
+  isNightOwl: boolean | null
+  explorationRate: number | null
+  topArtist: string | null
+  seed: number
+}): TextSegment[] {
+  const fields = buildOneSentenceFields(params)
+  const idx = params.seed % ONE_SENTENCE_SEGMENT_TEMPLATES.length
+  const template = ONE_SENTENCE_SEGMENT_TEMPLATES[idx]!
   return template(fields)
 }
 

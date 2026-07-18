@@ -1,5 +1,6 @@
 import { GenreGeometryField } from '../genre-geometry-field'
 import { StaticArtBackground } from '../yearly/static-art-background'
+import { getGenreColor } from '@/lib/genre-colors'
 import styles from '../story-deck.module.css'
 import type { RecapGenre } from '@/lib/recap/read'
 
@@ -48,7 +49,7 @@ export function GenreIdentityCard({
   return (
     <div className={styles.cardShell}>
       {staticArtFile ? (
-        <StaticArtBackground file={staticArtFile} alt="Genre Identity" />
+        <StaticArtBackground file={staticArtFile} alt="Genre Identity" dim />
       ) : (
         <GenreGeometryField genre={dominantGenre ?? dominant?.genre ?? null} variant="genre" />
       )}
@@ -57,28 +58,37 @@ export function GenreIdentityCard({
           <span className={styles.tag}>{periodLabel.toUpperCase()} · BASKIN TÜR</span>
 
           <div className={styles.genreHeroWrap}>
-            {pct !== null && <span className={styles.genreSharePill}>%{pct}</span>}
-            <div className={styles.genreName}>{dominant?.genre ?? 'henüz belirsiz'}</div>
+            {pct !== null && dominant && (
+              <span className={styles.genreSharePill}>
+                %{pct} <span className={styles.genreShareContext}>· {dominant.genre} dinledin</span>
+              </span>
+            )}
+            <div className={styles.genreName} style={dominant ? { color: getGenreColor(dominant.genre) } : undefined}>
+              {dominant?.genre ?? 'henüz belirsiz'}
+            </div>
             <p className={styles.genreVarietyText}>
               {genreDistribution.length} farklı tür dinledin
             </p>
           </div>
 
           {bars.length > 1 && totalWeight > 0 && (
-            <div className={`${styles.genreBars} ${styles.glass}`}>
+            <div className={styles.genreBars}>
               {bars.map((g, i) => {
                 const gPct = Math.round((g.weight / totalWeight) * 100)
+                const color = getGenreColor(g.genre)
                 return (
                   <div
                     className={`${styles.genreBarRow} ${i === 0 ? styles.genreBarRowDominant : ''}`}
                     key={g.genre}
                   >
                     <div>
-                      <div className={styles.genreBarLabel}>{g.genre}</div>
+                      <div className={styles.genreBarLabel} style={{ color }}>
+                        {g.genre}
+                      </div>
                       <div className={styles.genreBarTrack}>
                         <div
-                          className={`${styles.genreBarFill} ${i === 0 ? styles.genreBarFillTop : ''}`}
-                          style={{ width: `${Math.max(2, gPct)}%` }}
+                          className={styles.genreBarFill}
+                          style={{ width: `${Math.max(2, gPct)}%`, background: color }}
                         />
                       </div>
                     </div>

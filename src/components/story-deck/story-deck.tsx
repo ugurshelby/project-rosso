@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Maximize2, Minimize2, Share2, X } from 'lucide-react'
+import { Share2, X } from 'lucide-react'
 import Link from 'next/link'
 import type { Recap, RecapGenre } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
@@ -14,7 +14,6 @@ import { VolumeCard } from './cards/volume-card'
 import { TopTracksArtistsCard } from './cards/top-tracks-artists-card'
 import { GenreIdentityCard } from './cards/genre-identity-card'
 import { ClosingCard } from './cards/closing-card'
-import { Filmstrip } from './filmstrip'
 import styles from './story-deck.module.css'
 
 const CARD_LABELS = ['Kapak', 'Hacim', 'Top', 'Tür', 'Kapanış']
@@ -57,8 +56,6 @@ interface StoryDeckProps {
 export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckProps) {
   const reduced = useReducedMotion()
   const [cardIndex, setCardIndex] = useState(0)
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const deckRef = useRef<HTMLDivElement>(null)
   const { collapsed } = useSidebar()
   const { payload, period_label: periodLabel } = recap
 
@@ -142,24 +139,6 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
   const goNext = useCallback(() => setCardIndex((i) => Math.min(i + 1, cards.length - 1)), [cards.length])
   const goPrev = useCallback(() => setCardIndex((i) => Math.max(i - 1, 0)), [])
 
-  // Tam ekran — RECAP'te OPSİYONEL (plan §1.3, Journey'nin zorunlu davranışından
-  // farklı). ESC tarayıcı native davranışıyla zaten çıkarır; F tuşu da yakalanır.
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      void deckRef.current?.requestFullscreen().catch(() => {
-        toast('error', 'Tam ekran desteklenmiyor.')
-      })
-    } else {
-      void document.exitFullscreen()
-    }
-  }, [toast])
-
-  useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [])
-
   // Deck açıkken sayfa scroll'u kapalı — tam ekran odak deneyimi (2026-07-15).
   useEffect(() => {
     document.body.classList.add('recap-deck-open')
@@ -168,10 +147,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault()
-        toggleFullscreen()
-      } else if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight') {
         goNext()
       } else if (e.key === 'ArrowLeft') {
         goPrev()
@@ -179,7 +155,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleFullscreen, goNext, goPrev])
+  }, [goNext, goPrev])
 
   // FAZ R6: kapanış kartına gelmek = "bu recap'i sonuna kadar izledim".
   const markedRef = useRef(false)
@@ -199,8 +175,7 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
 
   return (
     <div
-      ref={deckRef}
-      className={`${styles.deckWrap} ${isFullscreen ? styles.deckWrapFullscreen : ''}`}
+      className={styles.deckWrap}
       style={{
         '--ambient-from': ambient.from,
         '--ambient-to': ambient.to,
@@ -211,7 +186,8 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
           boş-viewport hissini giderir (Efendim, 2026-07-13). Mobilde görünmez. */}
       <div className={styles.ambientBg} aria-hidden="true" />
 
-      {/* Desktop-only: sağ üstte paylaş + tam ekran (opsiyonel, plan §1.3) + kapat. */}
+      {/* Desktop-only: sağ üstte paylaş + kapat (2026-07-19, Efendim: "fullscreen
+          özelliğini kaldır, paylaş ikon kalsın sadece"). */}
       <div className={styles.deckTopBar}>
         <button
           type="button"
@@ -221,62 +197,31 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         >
           <Share2 size={16} strokeWidth={1.75} aria-hidden />
         </button>
-        <button
-          type="button"
-          className={styles.deckIconBtn}
-          onClick={toggleFullscreen}
-          aria-label={isFullscreen ? 'Tam ekrandan çık' : 'Tam ekrana geç'}
-        >
-          {isFullscreen ? (
-            <Minimize2 size={16} strokeWidth={1.75} aria-hidden />
-          ) : (
-            <Maximize2 size={16} strokeWidth={1.75} aria-hidden />
-          )}
-        </button>
         <Link href={exitHref} className={styles.deckIconBtn} aria-label="Recap'i kapat">
           <X size={18} strokeWidth={1.75} aria-hidden />
         </Link>
       </div>
 
-      {/* Masaüstü bento poster (plan §6.0/§0 Karar #7): aktif kart + yanında
-          küçük filmstrip önizlemesi. Mobilde deckMain/deckLayout görsel
-          olarak fark etmez (CSS flex-direction:column kalır, filmstrip
-          display:none). */}
+      {/* 2026-07-19: tam-viewport model (mobil ve masaüstü aynı sözleşme,
+          Journey referansı) — filmstrip ve yan-ok navigasyonu kaldırıldı,
+          .navZones tap-zone'ları geçiş işlevini zaten karşılıyor. */}
       <div className={styles.deckLayout}>
         <div className={styles.deckMain}>
           <div className={styles.storyBar}>
             {cards.map((_, i) => (
-              <div className={styles.storyBarSegment} key={i}>
+              <button
+                type="button"
+                className={styles.storyBarSegment}
+                key={i}
+                onClick={() => setCardIndex(i)}
+                aria-label={`${CARD_LABELS[i] ?? i + 1}. karta git`}
+              >
                 {i <= cardIndex && <div className={styles.storyBarFill} />}
-              </div>
+              </button>
             ))}
           </div>
 
-          {/* Instagram Stories navigasyonu (2026-07-14, plan §1.3): sağ/sol
-              tıklama ile geçiş — alttaki ok+sayaç kontrol çubuğu kaldırıldı.
-              Desktop'ta ayrıca kenar okları (hover'da görünür) kalıyor. */}
           <div className={styles.cardStage}>
-            {cardIndex > 0 && (
-              <button
-                type="button"
-                className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
-                onClick={goPrev}
-                aria-label="Önceki kart"
-              >
-                ←
-              </button>
-            )}
-            {cardIndex < cards.length - 1 && (
-              <button
-                type="button"
-                className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
-                onClick={goNext}
-                aria-label="Sonraki kart"
-              >
-                →
-              </button>
-            )}
-
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={cardIndex}
@@ -299,8 +244,6 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
             ← Arşive dön
           </Link>
         </div>
-
-        <Filmstrip cards={cards} labels={CARD_LABELS} activeIndex={cardIndex} onSelect={setCardIndex} />
       </div>
     </div>
   )

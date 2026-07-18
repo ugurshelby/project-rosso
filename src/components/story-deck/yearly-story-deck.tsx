@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Maximize2, Minimize2, Share2, X } from 'lucide-react'
+import { Share2, X } from 'lucide-react'
 import Link from 'next/link'
 import type { Recap } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
@@ -14,8 +14,8 @@ import {
   computePersonalityTags,
   buildListeningJourneySegments,
   describeListeningJourney,
-  buildYearStory,
-  buildOneSentenceSummary,
+  buildYearStorySegments,
+  buildOneSentenceSegments,
   secondDominantGenre,
 } from '@/lib/recap/yearly-narratives'
 import { HeroCard } from './yearly/hero-card'
@@ -30,7 +30,6 @@ import { PersonalityCard } from './yearly/personality-card'
 import { SignatureMomentCard } from './yearly/signature-moment-card'
 import { OneSentenceCard } from './yearly/one-sentence-card'
 import { YearlyClosingCard } from './yearly/yearly-closing-card'
-import { Filmstrip } from './filmstrip'
 import styles from './story-deck.module.css'
 
 const CARD_LABELS = [
@@ -55,8 +54,6 @@ interface YearlyStoryDeckProps {
 export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: YearlyStoryDeckProps) {
   const reduced = useReducedMotion()
   const [cardIndex, setCardIndex] = useState(0)
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const deckRef = useRef<HTMLDivElement>(null)
   const { collapsed } = useSidebar()
   const { payload, period_label: periodLabel } = recap
   const extras = payload.year_extras
@@ -79,14 +76,14 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
   const derived = useMemo(() => {
     const segments = extras?.monthly_genres ? buildListeningJourneySegments(extras.monthly_genres) : []
     const journeySummary = describeListeningJourney(segments)
-    const yearStory = buildYearStory({
+    const yearStorySentences = buildYearStorySegments({
       personality: extras?.personality ?? null,
       segments,
       discovery: extras?.discovery ?? null,
     })
     const personalityTags = extras?.personality ? computePersonalityTags(extras.personality) : []
     const signatureMoment = extras?.signature_candidates ? pickSignatureMoment(extras.signature_candidates) : null
-    const oneSentence = buildOneSentenceSummary({
+    const oneSentenceSegments = buildOneSentenceSegments({
       dominantGenre: payload.genre_distribution[0]?.genre ?? null,
       secondGenre: secondDominantGenre(payload.genre_distribution),
       isNightOwl: extras?.personality?.is_night_owl ?? null,
@@ -94,7 +91,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
       topArtist: payload.top_artists[0]?.name ?? null,
       seed: periodLabel.length,
     })
-    return { segments, journeySummary, yearStory, personalityTags, signatureMoment, oneSentence }
+    return { segments, journeySummary, yearStorySentences, personalityTags, signatureMoment, oneSentenceSegments }
   }, [extras, payload.genre_distribution, payload.top_artists, periodLabel])
 
   const cards = useMemo(
@@ -109,7 +106,13 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         index={0}
         total={total}
       />,
-      <YearStoryCard key="year-story" periodLabel={periodLabel} story={derived.yearStory} index={1} total={total} />,
+      <YearStoryCard
+        key="year-story"
+        periodLabel={periodLabel}
+        storySentences={derived.yearStorySentences}
+        index={1}
+        total={total}
+      />,
       <ListeningJourneyCard
         key="journey"
         periodLabel={periodLabel}
@@ -150,6 +153,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         key="personality"
         periodLabel={periodLabel}
         tags={derived.personalityTags}
+        personality={extras?.personality ?? null}
         index={8}
         total={total}
       />,
@@ -160,7 +164,13 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         index={9}
         total={total}
       />,
-      <OneSentenceCard key="one-sentence" periodLabel={periodLabel} sentence={derived.oneSentence} index={10} total={total} />,
+      <OneSentenceCard
+        key="one-sentence"
+        periodLabel={periodLabel}
+        segments={derived.oneSentenceSegments}
+        index={10}
+        total={total}
+      />,
     ],
     [periodLabel, fusionTitle, frameSentence, vibeCardId, payload, genreForCard, extras, derived],
   )
@@ -196,22 +206,6 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
   const goNext = useCallback(() => setCardIndex((i) => Math.min(i + 1, allCards.length - 1)), [allCards.length])
   const goPrev = useCallback(() => setCardIndex((i) => Math.max(i - 1, 0)), [])
 
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      void deckRef.current?.requestFullscreen().catch(() => {
-        toast('error', 'Tam ekran desteklenmiyor.')
-      })
-    } else {
-      void document.exitFullscreen()
-    }
-  }, [toast])
-
-  useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [])
-
   // Deck açıkken sayfa scroll'u kapalı — tam ekran odak deneyimi (2026-07-15).
   useEffect(() => {
     document.body.classList.add('recap-deck-open')
@@ -220,10 +214,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'f' || e.key === 'F') {
-        e.preventDefault()
-        toggleFullscreen()
-      } else if (e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight') {
         goNext()
       } else if (e.key === 'ArrowLeft') {
         goPrev()
@@ -231,7 +222,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleFullscreen, goNext, goPrev])
+  }, [goNext, goPrev])
 
   const markedRef = useRef(false)
   useEffect(() => {
@@ -248,8 +239,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
 
   return (
     <div
-      ref={deckRef}
-      className={`${styles.deckWrap} ${isFullscreen ? styles.deckWrapFullscreen : ''}`}
+      className={styles.deckWrap}
       style={{
         '--ambient-from': ambient.from,
         '--ambient-to': ambient.to,
@@ -258,6 +248,8 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
     >
       <div className={styles.ambientBg} aria-hidden="true" />
 
+      {/* Desktop-only: sağ üstte paylaş + kapat (2026-07-19, Efendim: "fullscreen
+          özelliğini kaldır, paylaş ikon kalsın sadece"). */}
       <div className={styles.deckTopBar}>
         <button
           type="button"
@@ -267,56 +259,31 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         >
           <Share2 size={16} strokeWidth={1.75} aria-hidden />
         </button>
-        <button
-          type="button"
-          className={styles.deckIconBtn}
-          onClick={toggleFullscreen}
-          aria-label={isFullscreen ? 'Tam ekrandan çık' : 'Tam ekrana geç'}
-        >
-          {isFullscreen ? (
-            <Minimize2 size={16} strokeWidth={1.75} aria-hidden />
-          ) : (
-            <Maximize2 size={16} strokeWidth={1.75} aria-hidden />
-          )}
-        </button>
         <Link href={exitHref} className={styles.deckIconBtn} aria-label="Recap'i kapat">
           <X size={18} strokeWidth={1.75} aria-hidden />
         </Link>
       </div>
 
-      {/* Masaüstü bento poster (plan §6.0/§0 Karar #7): aktif kart + filmstrip. */}
+      {/* 2026-07-19: tam-viewport model (mobil ve masaüstü aynı sözleşme,
+          Journey referansı) — filmstrip ve yan-ok navigasyonu kaldırıldı,
+          .navZones tap-zone'ları geçiş işlevini zaten karşılıyor. */}
       <div className={styles.deckLayout}>
         <div className={styles.deckMain}>
           <div className={styles.storyBar}>
             {allCards.map((_, i) => (
-              <div className={styles.storyBarSegment} key={i}>
+              <button
+                type="button"
+                className={styles.storyBarSegment}
+                key={i}
+                onClick={() => setCardIndex(i)}
+                aria-label={`${CARD_LABELS[i] ?? i + 1}. karta git`}
+              >
                 {i <= cardIndex && <div className={styles.storyBarFill} />}
-              </div>
+              </button>
             ))}
           </div>
 
           <div className={styles.cardStage}>
-            {cardIndex > 0 && (
-              <button
-                type="button"
-                className={`${styles.sideNavBtn} ${styles.sideNavBtnLeft}`}
-                onClick={goPrev}
-                aria-label="Önceki kart"
-              >
-                ←
-              </button>
-            )}
-            {cardIndex < allCards.length - 1 && (
-              <button
-                type="button"
-                className={`${styles.sideNavBtn} ${styles.sideNavBtnRight}`}
-                onClick={goNext}
-                aria-label="Sonraki kart"
-              >
-                →
-              </button>
-            )}
-
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={cardIndex}
@@ -339,8 +306,6 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
             ← Arşive dön
           </Link>
         </div>
-
-        <Filmstrip cards={allCards} labels={CARD_LABELS} activeIndex={cardIndex} onSelect={setCardIndex} />
       </div>
     </div>
   )

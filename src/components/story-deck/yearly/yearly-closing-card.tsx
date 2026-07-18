@@ -40,13 +40,29 @@ export function YearlyClosingCard({
             {periodLabel.toUpperCase()} TAMAMLANDI
           </span>
 
-          <p className={yearlyStyles.closingLede}>
-            {periodLabel} boyunca{' '}
-            <strong>{nf.format(totalMinutes)}</strong> dakika ·{' '}
-            <strong>{nf.format(artistCount)}</strong> sanatçı ·{' '}
-            <strong>{nf.format(trackCount)}</strong> şarkı ·{' '}
-            <strong>{nf.format(genreCount)}</strong> tür senin hikâyene eşlik etti.
-          </p>
+          <p className={yearlyStyles.closingLedeIntro}>{periodLabel} boyunca senin hikâyene eşlik etti:</p>
+
+          {/* 2026-07-18 (Efendim: "bilgi grupları birbirinden görsel olarak
+              ayrıştırılmalı, tek satır metin göstermek değil, yılın özetini
+              güçlü ve akılda kalıcı biçimde sunmak") — istatistik şeridi. */}
+          <dl className={yearlyStyles.closingStatChips}>
+            <div className={yearlyStyles.closingStatChip}>
+              <dd>{nf.format(totalMinutes)}</dd>
+              <dt>dakika</dt>
+            </div>
+            <div className={yearlyStyles.closingStatChip}>
+              <dd>{nf.format(artistCount)}</dd>
+              <dt>sanatçı</dt>
+            </div>
+            <div className={yearlyStyles.closingStatChip}>
+              <dd>{nf.format(trackCount)}</dd>
+              <dt>şarkı</dt>
+            </div>
+            <div className={yearlyStyles.closingStatChip}>
+              <dd>{nf.format(genreCount)}</dd>
+              <dt>tür</dt>
+            </div>
+          </dl>
 
           <div className={yearlyStyles.closingCtas}>
             <Link href="/discover" className={styles.closingDiscoverCta}>

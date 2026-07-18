@@ -31,19 +31,27 @@ export function PeakMomentsCard({ periodLabel, peakDay, index, total }: PeakMome
 
           {peakDay?.peak_date ? (
             <>
+              {/* 2026-07-18 (Efendim: "ekranın ana mesajı ilk saniyede
+                  anlaşılmalı") — hero başlık en üstte, istatistikler onu
+                  destekleyen kanıt olarak altta. */}
+              <p className={yearlyStyles.peakHeadline}>{periodLabel} yılındaki en uzun müzik maratonun.</p>
               <p className={yearlyStyles.peakDate}>{formatPeakDate(peakDay.peak_date)}</p>
               <p className={yearlyStyles.peakMinutes}>{nf.format(peakDay.total_minutes ?? 0)}</p>
               <p className={yearlyStyles.peakUnit}>dakika</p>
               <p className={yearlyStyles.peakSub}>
                 {nf.format(peakDay.track_count ?? 0)} şarkı · {nf.format(peakDay.artist_count ?? 0)} sanatçı
               </p>
-              <p className={yearlyStyles.peakCaption}>Bu yıl en uzun müzik maratonun.</p>
             </>
           ) : (
             <p className={yearlyStyles.peakSub}>Bu yıl için yeterli veri yok.</p>
           )}
 
-          <div className={styles.cardFooter}>
+          {/* Bug fix (2026-07-18): diğer ortalı kartlarda (.closingGrid,
+              .signatureGrid) cardFooter'a inline width:100% verilmişti,
+              burada unutulmuştu — align-items:center altında footer
+              içeriğine göre daralıp ortalanıyordu (ROSSO+sayaç birbirine
+              yapışık görünüyordu). */}
+          <div className={styles.cardFooter} style={{ width: '100%' }}>
             <span className={styles.rossoMark}>ROSSO</span>
             <span className={`${styles.srcBadge} ${styles.srcBadgeLight}`}>
               {String(index + 1).padStart(2, '0')}/{String(total).padStart(2, '0')}

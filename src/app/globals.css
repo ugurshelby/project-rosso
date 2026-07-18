@@ -19,6 +19,11 @@ html.palette-v1 {
   --color-accent-subtle:   rgba(245, 158, 11, 0.15);
   --color-accent-muted:    rgba(245, 158, 11, 0.10);
   --color-accent-fg:       #3D1F00;   /* WCAG AA 5.6:1 on #F59E0B */
+  /* 3. renk / jewel accent (2026-07-18, 60:30:10 §7 metodu — v2'deki Aged
+     Brass desenine paralel): amber'den ayrışan sıcak bakır ton. Progress
+     bar / premium badge / ikincil vurgu — accent'in "para birimi" bütçesini
+     paylaşmaz, seyrek ve mücevher gibi kullanılır. */
+  --color-accent-gold:     #C87F4A;   /* Aged Copper */
 
   /* ─── Dark surfaces ─── */
   --color-bg:              #0A0A0A;
@@ -132,6 +137,10 @@ html.palette-alternative {
   --color-accent-subtle:   rgba(128, 128, 128, 0.18);
   --color-accent-muted:    rgba(128, 128, 128, 0.10);
   --color-accent-fg:       #000000;
+  /* 3. renk / jewel accent (2026-07-18): monokrom kimliği bozmayan soğuk
+     çelik-platin tonu — nötr gri accent'ten hafifçe mavimsi ayrışır, "keskin
+     metal" hissini korur. Progress bar / premium badge. */
+  --color-accent-gold:     #9FB4C7;   /* Steel Platinum */
 
   --color-bg:              #000000;
   --color-bg-elevated:     #0e0e0e;
@@ -177,6 +186,10 @@ html.palette-latin {
   --color-accent-subtle:   rgba(243, 229, 171, 0.20);
   --color-accent-muted:    rgba(243, 229, 171, 0.12);
   --color-accent-fg:       #5a0010;
+  /* 3. renk / jewel accent (2026-07-18): vanilya accent'ten ayrışan sıcak
+     bakır-altın ton — "dansçı" karakterine sadık, kiraz zeminle sıcak
+     kontrast kurar. Progress bar / premium badge. */
+  --color-accent-gold:     #D68C45;   /* Warm Copper */
 
   --color-bg:              #6a0018;
   --color-bg-elevated:     #800020;

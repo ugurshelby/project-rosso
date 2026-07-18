@@ -2,13 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { LayoutGrid, List, Search } from 'lucide-react'
-import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
 export type PlaylistSortOption = 'synced_desc' | 'name_asc' | 'track_count_desc'
 export type PlaylistViewMode = 'grid' | 'list'
-export type PlatformFilter = 'all' | Platform
 
 const SORT_OPTIONS: { value: PlaylistSortOption; label: string }[] = [
   { value: 'synced_desc', label: 'Son güncelleme' },
@@ -17,8 +14,6 @@ const SORT_OPTIONS: { value: PlaylistSortOption; label: string }[] = [
 ]
 
 const VIEW_STORAGE_KEY = 'rosso:playlist-view'
-
-const PLATFORMS: Platform[] = ['spotify', 'yt_music', 'apple_music']
 
 export function readStoredViewMode(): PlaylistViewMode {
   if (typeof window === 'undefined') return 'grid'
@@ -31,8 +26,6 @@ export function persistViewMode(mode: PlaylistViewMode): void {
 }
 
 interface PlaylistLibraryToolbarProps {
-  platformFilter: PlatformFilter
-  onPlatformFilterChange: (value: PlatformFilter) => void
   onSearchChange: (value: string) => void
   sort: PlaylistSortOption
   onSortChange: (value: PlaylistSortOption) => void
@@ -43,8 +36,6 @@ interface PlaylistLibraryToolbarProps {
 }
 
 export function PlaylistLibraryToolbar({
-  platformFilter,
-  onPlatformFilterChange,
   onSearchChange,
   sort,
   onSortChange,
@@ -69,37 +60,9 @@ export function PlaylistLibraryToolbar({
 
   return (
     <div className={styles.libraryToolbar} role="toolbar" aria-label="Çalma listesi araçları">
-      <div className={styles.toolbarChips} role="group" aria-label="Platform filtresi">
-        <button
-          type="button"
-          className={`${styles.filterChip} ${platformFilter === 'all' ? styles.filterChipActive : ''}`}
-          aria-pressed={platformFilter === 'all'}
-          onClick={() => onPlatformFilterChange('all')}
-        >
-          Tümü
-        </button>
-        {PLATFORMS.map((platform) => {
-          const config = platformConfig[platform]
-          const active = platformFilter === platform
-          return (
-            <button
-              key={platform}
-              type="button"
-              className={`${styles.filterChip} ${active ? styles.filterChipActive : ''}`}
-              aria-pressed={active}
-              onClick={() => onPlatformFilterChange(platform)}
-            >
-              <span
-                className={styles.filterChipDot}
-                style={{ background: config.color }}
-                aria-hidden
-              />
-              {config.label}
-            </button>
-          )
-        })}
-      </div>
-
+      {/* Platform filtresi kaldırıldı (2026-07-18, Efendim revizyonu: "bu
+          seviyede gerekli değil, platform renkleri/buton tasarımı genel
+          tasarım dilini zayıflatıyordu"). */}
       <div className={styles.toolbarControls}>
         <label className={styles.searchField}>
           <Search size={16} className={styles.searchIcon} aria-hidden />
@@ -151,7 +114,7 @@ export function PlaylistLibraryToolbar({
         </div>
       </div>
 
-      {searchInput || platformFilter !== 'all' ? (
+      {searchInput ? (
         <p className={styles.toolbarMeta} aria-live="polite">
           {resultCount} / {totalCount} playlist
         </p>

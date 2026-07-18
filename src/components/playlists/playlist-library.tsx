@@ -8,7 +8,6 @@ import { MigratePanel } from './migrate-panel'
 import {
   PlaylistLibraryToolbar,
   readStoredViewMode,
-  type PlatformFilter,
   type PlaylistSortOption,
   type PlaylistViewMode,
 } from './playlist-library-toolbar'
@@ -55,7 +54,6 @@ export function PlaylistLibrary({
 }: PlaylistLibraryProps) {
   const connectedSet = useMemo(() => new Set(connectedPlatforms), [connectedPlatforms])
 
-  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>('all')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<PlaylistSortOption>('synced_desc')
   const [viewMode, setViewMode] = useState<PlaylistViewMode>('grid')
@@ -90,15 +88,12 @@ export function PlaylistLibrary({
 
   const filtered = useMemo(() => {
     let items = playlists
-    if (platformFilter !== 'all') {
-      items = items.filter((p) => p.platform === platformFilter)
-    }
     if (search) {
       const q = search.toLocaleLowerCase('tr')
       items = items.filter((p) => p.name.toLocaleLowerCase('tr').includes(q))
     }
     return sortPlaylists(items, sort)
-  }, [playlists, platformFilter, search, sort])
+  }, [playlists, search, sort])
 
   const selectedPlaylists = useMemo(
     () => playlists.filter((p) => selectedIds.has(p.id)),
@@ -149,8 +144,6 @@ export function PlaylistLibrary({
 
       <PlaylistLibraryToolbar
         key={toolbarResetKey}
-        platformFilter={platformFilter}
-        onPlatformFilterChange={setPlatformFilter}
         onSearchChange={handleSearchChange}
         sort={sort}
         onSortChange={setSort}
@@ -167,12 +160,11 @@ export function PlaylistLibrary({
             type="button"
             className={styles.filterEmptyReset}
             onClick={() => {
-              setPlatformFilter('all')
               setSearch('')
               setToolbarResetKey((k) => k + 1)
             }}
           >
-            Filtreleri temizle
+            Aramayı temizle
           </button>
         </div>
       ) : viewMode === 'grid' ? (

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Disc3, Mic2 } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
@@ -90,8 +91,23 @@ export function TopList({ tracks, artists }: TopListProps) {
                 <div className={styles.trackCoverPlaceholder} aria-hidden="true" />
               )}
               <div className={styles.trackInfo}>
-                <span className={styles.trackName}>{track.raw_track_name ?? '---'}</span>
-                <span className={styles.trackArtist}>{track.raw_artist_name ?? '---'}</span>
+                {track.track_id ? (
+                  <Link href={`/track/${track.track_id}`} className={`${styles.trackName} entity-link`}>
+                    {track.raw_track_name ?? '---'}
+                  </Link>
+                ) : (
+                  <span className={styles.trackName}>{track.raw_track_name ?? '---'}</span>
+                )}
+                {track.raw_artist_name ? (
+                  <Link
+                    href={`/artist/${encodeURIComponent(track.raw_artist_name)}`}
+                    className={`${styles.trackArtist} entity-link`}
+                  >
+                    {track.raw_artist_name}
+                  </Link>
+                ) : (
+                  <span className={styles.trackArtist}>---</span>
+                )}
               </div>
               <span className={styles.trackDuration}>
                 {track.play_count.toLocaleString('tr-TR')} kez
@@ -115,7 +131,12 @@ export function TopList({ tracks, artists }: TopListProps) {
                 fallback={<Mic2 size={16} strokeWidth={1.5} />}
               />
               <div className={styles.trackInfo}>
-                <span className={styles.trackName}>{artist.artist_name}</span>
+                <Link
+                  href={`/artist/${encodeURIComponent(artist.artist_name)}`}
+                  className={`${styles.trackName} entity-link`}
+                >
+                  {artist.artist_name}
+                </Link>
               </div>
               <span className={styles.trackDuration}>
                 {artist.play_count.toLocaleString('tr-TR')} kez

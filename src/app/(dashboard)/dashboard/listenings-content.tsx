@@ -50,7 +50,6 @@ export function ListeningsContent({ period, summary, topTracks, topArtists }: Li
           totalMs={summary.total_ms}
           totalTracks={summary.total_tracks}
           totalArtists={summary.total_artists}
-          totalPlaylists={0}
         />
 
         {hasPeriodData ? (

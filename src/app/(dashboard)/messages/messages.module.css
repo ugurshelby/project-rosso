@@ -57,7 +57,7 @@
 }
 
 .tab[aria-selected='true'] {
-  color: var(--color-text-primary);
+  color: var(--color-accent-fg);
 }
 
 .tab:focus-visible {
@@ -65,12 +65,14 @@
   outline-offset: 2px;
 }
 
+/* Aktif pill Keşif sayfasıyla aynı dili kullanır (2026-07-18, Efendim: "iki
+   sayfa aynı tasarım sisteminin parçası gibi hissettirmeli") — dolu accent
+   zemin, nötr değil. */
 .tabIndicator {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-full);
-  background: var(--color-bg-elevated);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--color-accent);
   z-index: 0;
 }
 

@@ -1,7 +1,8 @@
 /* ── İki Şerit (Şu An / Değişmeyenler) — §1.14-D ── */
 .section {
   padding: var(--space-10) 0;
-  border-top: 1px solid var(--color-border);
+  /* Bölüm ayırıcı belirginleştirildi (2026-07-18) — bkz. genre-dna.module.css. */
+  border-top: 1px solid var(--color-border-strong);
 }
 
 /* Masaüstü: yan yana iki sütun. Mobil: alt alta (yatay scroll YOK). */
@@ -44,7 +45,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  /* Liste ayırıcı belirginleştirildi (2026-07-18) — bkz. loyal-artists.module.css. */
+  border-bottom: 1px solid var(--color-border-strong);
   transition: background 150ms ease;
 }
 

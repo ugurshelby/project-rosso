@@ -4,7 +4,6 @@ interface StatBlockProps {
   totalMs: number
   totalTracks: number
   totalArtists: number
-  totalPlaylists: number
 }
 
 function formatMs(ms: number): string {
@@ -20,7 +19,6 @@ export function StatBlock({
   totalMs,
   totalTracks,
   totalArtists,
-  totalPlaylists,
 }: StatBlockProps) {
   const timeLabel = formatMs(totalMs)
 
@@ -42,10 +40,6 @@ export function StatBlock({
         <div className={styles.heroSecondaryStat} role="listitem">
           <span className={styles.heroSecondaryValue}>{totalArtists.toLocaleString('tr-TR')}</span>
           <span className={styles.heroSecondaryLabel}>Sanatçı</span>
-        </div>
-        <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalPlaylists.toLocaleString('tr-TR')}</span>
-          <span className={styles.heroSecondaryLabel}>Playlist</span>
         </div>
       </div>
     </section>

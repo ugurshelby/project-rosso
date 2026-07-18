@@ -132,14 +132,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const lastSyncLabel = lastSyncAt ? formatRelativeTime(lastSyncAt) : null
 
-  // Tür kutusu: tekil "favori tür" yerine toplam tür SAYISI (diğer 3 kutuyla
-  // aynı "ne kadar" mantığı) + en çok dinlenen birkaç tür chip olarak altında
-  // (2026-07-17, Efendim: "8000 track, 2566 sanatçı görüyorum ama tür sayısını
-  // göremiyorum, favori tür tek bir şey").
-  const topGenreChips = dashStats.topGenres.slice(0, 4).map((g) => g.genre)
-  const remainingGenreCount = dashStats.topGenres.length - topGenreChips.length
-  if (remainingGenreCount > 0) topGenreChips.push(`+${remainingGenreCount}`)
-
+  // Tür kutusu: yalnız toplam tür SAYISI, diğer 3 kutuyla aynı hiyerarşi
+  // (2026-07-18, Efendim revizyonu: chip listesi kaldırıldı — "dört kart aynı
+  // hiyerarşiye sahip olmalı, sadece tek kartın ekstra bilgi göstermesi görsel
+  // dengeyi bozuyor". Chip'ler dün eklenmişti, bugün geri alınıyor.)
   const stats = [
     {
       raw: dashStats.uniqueTracks,
@@ -155,7 +151,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       raw: dashStats.topGenres.length,
       display: dashStats.topGenres.length.toLocaleString('tr-TR'),
       label: 'Tür',
-      chips: topGenreChips,
     },
     {
       raw: dashStats.totalMinutes,
@@ -165,7 +160,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   ]
 
   const hasData = dashStats.uniqueTracks > 0
-  const hasPeriodData = summary.total_ms > 0 // insight row kontrolü için
 
   const peakHour = hourlyPattern.length > 0
     ? hourlyPattern.reduce((best, h) => (h.play_count > best.play_count ? h : best), hourlyPattern[0])

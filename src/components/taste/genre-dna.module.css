@@ -1,7 +1,10 @@
 /* ── Genre DNA ── */
 .section {
   padding: var(--space-10) 0;
-  border-top: 1px solid var(--color-border);
+  /* Bölüm ayırıcı belirginleştirildi (2026-07-18, Efendim: "divider'lar fazla
+     soluk, section ayrımı net hissettirmeli") — border-strong tüm Taste
+     section'larında tutarlı. */
+  border-top: 1px solid var(--color-border-strong);
 }
 
 .eyebrow {

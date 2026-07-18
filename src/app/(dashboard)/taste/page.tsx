@@ -16,7 +16,6 @@ import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
 import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
 import { GenreDNA } from '@/components/taste/genre-dna'
-import { EraTimeline } from '@/components/taste/era-timeline'
 import { LoyalArtists } from '@/components/taste/loyal-artists'
 import { IdentityBadges } from '@/components/taste/identity-badges'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
@@ -141,7 +140,9 @@ export default async function TastePage() {
       <TwoStrips strips={topStrips} />
       <HeatmapChrono data={chronotype} />
       <GenreDNA data={genre} />
-      <EraTimeline data={eraShift} />
+      {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
+          "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
+          yeterince ayrışmıyor"). Akış artık: Tür DNA'sı → Yıldız Sanatçılar. */}
       <LoyalArtists artists={loyalArtists} />
 
       {/* Efendim 2026-07-17: "verimi zaten yükledim, bu CTA'yı görmemeliyim."

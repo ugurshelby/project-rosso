@@ -33,17 +33,22 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
       <span className={styles.eyebrow}>Kimliğin</span>
       <p className={styles.hint}>Her kelimenin bir anlamı var — dokunup aç.</p>
       <ul className={styles.badges}>
-        {words.map((word) => (
-          <li key={word}>
-            <button
-              type="button"
-              className={styles.badge}
-              onClick={() => setOpenWord(word)}
-            >
-              {word}
-            </button>
-          </li>
-        ))}
+        {words.map((word) => {
+          const meaning = getIdentityWordMeaning(word)
+          return (
+            <li key={word}>
+              <button
+                type="button"
+                className={styles.badge}
+                onClick={() => setOpenWord(word)}
+              >
+                <span className={styles.badgeGlow} aria-hidden />
+                {meaning && <span className={styles.badgeAxis}>{meaning.axis}</span>}
+                <span className={styles.badgeWord}>{word}</span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
       {blurb && <p className={styles.blurb}>{blurb}</p>}
       {growing && (

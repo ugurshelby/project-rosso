@@ -16,12 +16,15 @@ interface PlaylistWorkspaceProps {
 }
 
 /**
- * Kütüphane + Araçlar sarmalayıcısı (FAZ UI-4, 2026-07-12).
+ * Kütüphane + Araçlar sarmalayıcısı.
  *
- * NEDEN VAR: "Seç ve taşı" düğmesi sayfanın ALTINDAKİ Araçlar bölümüne indi,
- * ama seçim ÇUBUĞU (sayaç + "Taşı") playlist'lerin yanında, YUKARIDA kalmalı.
- * İki bileşen aynı `selecting` durumunu paylaşmak zorunda — sayfa bir sunucu
- * bileşeni olduğu için durumu burada tutuyoruz.
+ * Sıra (2026-07-18, Efendim revizyonu): "Araçlar sayfanın en altında kaldığı
+ * için yeterince görünür değil" — Hero → Araçlar → Playlist arama/kontrol →
+ * Playlist listesi. Önceki sıra (FAZ UI-4) araçları en alta koymuştu; bu artık
+ * tersine çevrildi. Seçim ÇUBUĞU (sayaç + "Taşı") hâlâ PlaylistLibrary içinde
+ * kalır — playlist'lerin yanında görünmesi gerekiyor, Araçlar'ın konumundan
+ * bağımsız. İki bileşen aynı `selecting` durumunu paylaşmak zorunda — sayfa
+ * bir sunucu bileşeni olduğu için durumu burada tutuyoruz.
  */
 export function PlaylistWorkspace({
   playlists,
@@ -37,17 +40,6 @@ export function PlaylistWorkspace({
 
   return (
     <>
-      <PlaylistLibrary
-        playlists={playlists}
-        connectedPlatforms={connectedPlatforms}
-        canMigrate={canMigrate}
-        selecting={selecting}
-        onExitSelection={exitSelection}
-      />
-
-      {/* Bekleyen taşıma varsa görünür; boşsa hiç render edilmez. */}
-      <MigrationQueuePanel />
-
       <PlaylistToolsSection
         connectedPlatforms={connectedPlatforms}
         autoPlaylistEnabled={autoPlaylistEnabled}
@@ -55,6 +47,17 @@ export function PlaylistWorkspace({
         canMigrate={canMigrate}
         onStartMigration={startSelection}
         selecting={selecting}
+      />
+
+      {/* Bekleyen taşıma varsa görünür; boşsa hiç render edilmez. */}
+      <MigrationQueuePanel />
+
+      <PlaylistLibrary
+        playlists={playlists}
+        connectedPlatforms={connectedPlatforms}
+        canMigrate={canMigrate}
+        selecting={selecting}
+        onExitSelection={exitSelection}
       />
     </>
   )

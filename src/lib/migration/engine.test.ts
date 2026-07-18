@@ -44,11 +44,23 @@ import {
 } from './engine'
 
 // Helper: chainable Supabase mock builder
+// `range` eklendi (2026-07-18 gece oturumu): getPlaylistTracks/enqueueMigration
+// §1.65 sayfalama düzeltmesiyle .range() çağırır — ilk sayfada returnValue
+// döner, ikinci çağrıda boş (döngü durur), diğer .from() zincirleri (range
+// çağırmayanlar) etkilenmez çünkü hâlâ chain'i döner.
 function makeMock(returnValue: unknown) {
   const chain: Record<string, unknown> = {}
   const methods = ['select', 'insert', 'update', 'eq', 'order', 'limit', 'single']
   methods.forEach((m) => {
     chain[m] = vi.fn(() => chain)
+  })
+  let rangeCallCount = 0
+  chain.range = vi.fn(() => {
+    const isFirstPage = rangeCallCount === 0
+    rangeCallCount += 1
+    if (isFirstPage) return chain
+    const emptyPage = { data: [], error: null }
+    return { ...chain, then: (resolve: (v: unknown) => unknown) => Promise.resolve(resolve(emptyPage)) }
   })
   ;(chain as { then: (resolve: (v: unknown) => unknown) => Promise<unknown> }).then = (resolve) =>
     Promise.resolve(resolve(returnValue))

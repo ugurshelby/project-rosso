@@ -263,13 +263,19 @@
   line-height: 1;
 }
 
-/* Hero title — massive, editorial */
+/* Hero title — massive, editorial (2026-07-18, Efendim revizyonu: büyüt +
+   gradient tek renk ailesi olsun — temanın EN AÇIK ana rengi, accent'in
+   turuncu-yeşil karışımı değil. Green Butter'da bu --color-text-primary
+   (butter #ffefb3); her palette kendi ana rengini kullanır, palet değişince
+   otomatik uyum sağlar. Hafif animasyon: yumuşak bir "nefes alma" parlaklığı,
+   canlı ama rahatsız etmeyen. Koyu zemin üzerinde açık ton okunurluk garantili
+   (text-primary zaten WCAG kontrastlı token). */
 .heroTitle {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(3.5rem, 10vw, 7rem);
+  font-size: clamp(4.5rem, 13vw, 9rem);
   font-weight: 900;
   letter-spacing: -0.05em;
-  line-height: 0.9;
+  line-height: 0.88;
   color: var(--color-text-primary);
   margin: 0 0 var(--space-6);
   -webkit-font-smoothing: antialiased;
@@ -282,15 +288,27 @@
 .heroAccent {
   background: linear-gradient(
     160deg,
-    var(--color-accent) 0%,
-    var(--color-accent-hover) 35%,
-    var(--color-accent-subtle) 60%,
-    var(--color-accent-hover) 100%
+    var(--color-text-primary) 0%,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 45%,
+    var(--color-text-primary) 100%
   );
+  background-size: 200% 200%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  filter: drop-shadow(0 0 48px var(--color-accent-muted));
+  filter: drop-shadow(0 0 56px color-mix(in srgb, var(--color-text-primary) 30%, transparent));
+  animation: heroAccentBreathe 6s ease-in-out infinite;
+}
+
+@keyframes heroAccentBreathe {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroAccent {
+    animation: none;
+  }
 }
 
 .heroSubTitle {
@@ -364,6 +382,14 @@
 .platformDot {
   width: 7px;
   height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Sade imza — yalnız renk noktaları, metin tekrarı yok (2026-07-18). */
+.platformDotOnly {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -534,10 +560,11 @@
   padding-top: clamp(4rem, 8vw, 6rem);
 }
 
-/* Desktop: 4 eşit kolon; tablet 2×2; mobil tek kolon (sayfa kaydırması) */
+/* Desktop: 3 eşit kolon × 2 satır (6 kart — sosyal özellikler eklendi
+   2026-07-18); tablet 2×3; mobil tek kolon (sayfa kaydırması) */
 .featureGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   border: 1px solid var(--color-border);
 }
@@ -550,6 +577,7 @@
   background: transparent;
   padding: var(--space-8) var(--space-6);
   border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
   overflow: hidden;
   cursor: default;
   transition:
@@ -558,8 +586,14 @@
     box-shadow 200ms ease;
 }
 
-.feature:last-child {
+/* Her satırın son kolonu: sağ border yok. 3 kolonda bu 3./6. eleman. */
+.feature:nth-child(3n) {
   border-right: none;
+}
+
+/* Son satır: alt border yok. 6 kart / 3 kolon = son 3 eleman (4,5,6). */
+.feature:nth-child(n+4) {
+  border-bottom: none;
 }
 
 .feature:hover {
@@ -641,12 +675,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .feature:nth-child(2) {
+  /* 2 kolonda: çift index'ler (2,4,6) satır sonu → sağ border yok. */
+  .feature:nth-child(2n) {
     border-right: none;
   }
 
-  .feature:nth-child(1),
-  .feature:nth-child(2) {
+  /* 6 kart / 2 kolon = 3 satır; yalnız son satır (5,6) alt border'sız. */
+  .feature:nth-child(n+5) {
+    border-bottom: none;
+  }
+  .feature:nth-child(-n+4) {
     border-bottom: 1px solid var(--color-border);
   }
 }
@@ -660,11 +698,6 @@
     border-right: none;
     border-bottom: 1px solid var(--color-border);
     padding: var(--space-6);
-  }
-
-  .feature:nth-child(1),
-  .feature:nth-child(2) {
-    border-bottom: 1px solid var(--color-border);
   }
 
   .feature:last-child {
@@ -974,6 +1007,13 @@
   );
 }
 
+.recapCardTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 .recapPeriod {
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
@@ -981,6 +1021,43 @@
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--color-text-secondary);
+}
+
+.recapBadge {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.recapCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.recapMark {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--color-text-tertiary);
+}
+
+.recapPageTag {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
 }
 
 .recapFusionTitle {

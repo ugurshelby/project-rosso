@@ -2332,6 +2332,7 @@ export type Database = {
           spotify_id: string
           title: string
           track_id: string
+          reason: string
         }[]
       }
       get_recap_by_label: {

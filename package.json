@@ -20,8 +20,6 @@
     "build:admin": "npm run build -w apps/admin"
   },
   "dependencies": {
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.6.1",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
     "jose": "^6.2.3",
@@ -35,7 +33,6 @@
     "recharts": "^3.8.1",
     "server-only": "^0.0.1",
     "styled-components": "^6.4.2",
-    "three": "^0.184.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -49,7 +46,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/styled-components": "^5.1.36",
-    "@types/three": "^0.184.1",
     "@vitejs/plugin-react": "^6.0.2",
     "dotenv": "^17.4.2",
     "eslint": "^9",

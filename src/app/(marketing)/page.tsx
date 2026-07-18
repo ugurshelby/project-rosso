@@ -6,7 +6,8 @@ import {
   BookOpen,
   Share2,
   Check,
-  Play,
+  Heart,
+  MessageCircle,
 } from 'lucide-react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
@@ -14,7 +15,10 @@ import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import styles from './marketing.module.css'
 
-/** Dört ana ürün vaadi — eşit ağırlık, sakin ürün dili. */
+/** Ürün vaatleri — eşit ağırlık, sakin ürün dili. 2026-07-18 (Efendim
+ *  revizyonu): "artık Rosso'nun sunduğu deneyimi tam olarak temsil etmiyor —
+ *  sosyal özellikler de burada anlatılmalı." 4 → 6 kart: taşıma+recap+profil
+ *  (müzik tarafı) + eşleşme+mesajlaşma+Journey (sosyal/keşif tarafı). */
 const FEATURES = [
   {
     icon: ArrowLeftRight,
@@ -23,13 +27,23 @@ const FEATURES = [
   },
   {
     icon: Compass,
-    title: 'Dinleme profili',
+    title: 'Müzik kimliği',
     text: 'Yılların dinleme verisinden profil kartı ve kimlik kelimeleri çıkarır — skor değil, ayna.',
   },
   {
     icon: BookOpen,
-    title: 'Recap',
-    text: 'Aylık ve yıllık özetler; Wrapped gibi paylaşılabilir kartlar, ama senin takviminde.',
+    title: 'Recap & Journey',
+    text: 'Aylık ve yıllık özetler; dinleme geçmişin zaman içinde nasıl değiştiğini anlatan bir arşiv.',
+  },
+  {
+    icon: Heart,
+    title: 'Müzik zevkine göre eşleşme',
+    text: 'Ortak sanatçı ve tür örtüşmesine göre, gerçekten aynı müziği dinleyen insanlarla eşleş.',
+  },
+  {
+    icon: MessageCircle,
+    title: 'Mesajlaşma & sosyal keşif',
+    text: 'Eşleştiğin kişilerle sohbet et, profilleri keşfet — müzik zevkin üzerinden bağlantı kur.',
   },
   {
     icon: Share2,
@@ -42,21 +56,24 @@ const PLATFORMS: Platform[] = ['spotify', 'apple_music', 'yt_music']
 
 const STATS = [{ value: '3 platform', label: 'tek arşiv' }]
 
+// 2026-07-18 (Efendim: "Rosso'nun nasıl çalıştığı daha anlaşılır şekilde
+// ifade edilmeli") — adımlar yalnız taşıma mekaniğini değil, taşımadan
+// sonraki gerçek deneyimi de anlatır (kimlik + eşleşme).
 const STEPS = [
   {
     n: '01',
     title: 'Platformunu bağla',
-    desc: 'Spotify, Apple Music veya YouTube Music hesabını güvenle bağla.',
+    desc: 'Spotify, Apple Music veya YouTube Music hesabını güvenle bağla — geçmiş dinleme verini de içe aktarabilirsin.',
   },
   {
     n: '02',
-    title: 'Hedefi seç',
-    desc: 'Taşımak istediğin platformu seç. Rosso şarkıları eşleştirir.',
+    title: 'Rosso geçmişini okur',
+    desc: 'Dinleme verinden müzik kimliğini, kelimelerini ve dönemsel değişimini çıkarır. Playlistlerini de platformlar arasında eşleştirir.',
   },
   {
     n: '03',
-    title: 'Hazır',
-    desc: 'Playlistlerin hedef platformda hazır. Bulunamayanlar raporda listelenir.',
+    title: 'Kendini gör, keşfet',
+    desc: 'Profilin, aylık/yıllık recap\'in ve kimlik kartın hazır. Dilersen aynı müziği dinleyenlerle eşleş, sohbet et.',
   },
 ]
 
@@ -106,29 +123,32 @@ export default function LandingPage() {
 
         <HeroReveal delay={0.18}>
           <div className={styles.heroActions}>
+            {/* "Nasıl Çalışır" kaldırıldı, tek net aksiyon kaldı (2026-07-18,
+                Efendim: "ilk aksiyon daha net ve daha doğru yönlendirme
+                yapmalı"). Metin "Kayıt Ol"a çevrildi. */}
             <Link href="/register" className={styles.ctaPrimary}>
-              Müziğini taşımaya başla
+              Kayıt ol
               <ArrowRight size={18} aria-hidden />
-            </Link>
-            <Link href="/pricing" className={styles.ctaSecondary}>
-              <Play size={15} aria-hidden />
-              Nasıl çalışır?
             </Link>
           </div>
         </HeroReveal>
 
         <HeroReveal delay={0.24}>
-          <div className={styles.platformStrip}>
+          {/* Platform metinleri/tekrarı kaldırıldı (2026-07-18, Efendim:
+              "gereksiz tekrar oluşturuyor") — yalnız renk noktaları kalır,
+              sade bir "3 platform destekleniyor" imzası. */}
+          <div className={styles.platformStrip} aria-label="Desteklenen platformlar">
             {PLATFORMS.map((p) => (
-              <span key={p} className={styles.platformItem}>
-                <span
-                  className={styles.platformDot}
-                  style={{ background: platformConfig[p].color }}
-                  aria-hidden
-                />
-                {platformConfig[p].label}
-              </span>
+              <span
+                key={p}
+                className={styles.platformDotOnly}
+                style={{ background: platformConfig[p].color }}
+                aria-hidden
+              />
             ))}
+            <span className="sr-only">
+              {PLATFORMS.map((p) => platformConfig[p].label).join(', ')} destekleniyor
+            </span>
           </div>
         </HeroReveal>
 
@@ -169,7 +189,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Önizleme ── Gerçek ekran kaydı gelene kadar recap kartı. */}
+      {/* ── Önizleme ── Gerçek Recap kartının görsel dilini taşıyan statik
+          önizleme (2026-07-18, Efendim: "burada gerçek bir Recap ekranı
+          kullanılmasını istiyorum" — hangi ekranın kullanılacağına dair
+          nihai karar birlikte verilecek; bu, kapanış kartı estetiğine
+          (story-deck ClosingCard) en yakın statik temsilci — kart-üstü
+          rozet + dönem + kaynaşma başlığı + istatistik şeridi + kapanış
+          notu, tam ekran deck deneyiminin küçük bir aynası). */}
       <section className={styles.liveDemo} aria-label="Ürün önizlemesi">
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Önizleme</span>
@@ -181,18 +207,21 @@ export default function LandingPage() {
         </div>
 
         <div className={styles.demoFrame}>
-          {/* TODO: gerçek ekran kaydı → /public/demo/recap-flow.mp4
-              <video autoPlay muted loop playsInline className={styles.demoVideo}>
-                <source src="/demo/recap-flow.mp4" type="video/mp4" />
-              </video> */}
           <div className={styles.recapCard}>
-            <span className={styles.recapPeriod}>{RECAP_PREVIEW.period}</span>
+            <div className={styles.recapCardTopRow}>
+              <span className={styles.recapPeriod}>{RECAP_PREVIEW.period}</span>
+              <span className={styles.recapBadge}>Aylık Recap</span>
+            </div>
             <h3 className={styles.recapFusionTitle}>{RECAP_PREVIEW.fusionTitle}</h3>
             <div className={styles.recapVolume}>
               <span className={styles.recapVolumeRaw}>{RECAP_PREVIEW.volumeRaw}</span>
               <span className={styles.recapVolumeFramed}>{RECAP_PREVIEW.volumeFramed}</span>
             </div>
             <p className={styles.recapTopTrack}>{RECAP_PREVIEW.topTrack}</p>
+            <div className={styles.recapCardFooter}>
+              <span className={styles.recapMark}>ROSSO</span>
+              <span className={styles.recapPageTag}>05/12</span>
+            </div>
           </div>
         </div>
       </section>

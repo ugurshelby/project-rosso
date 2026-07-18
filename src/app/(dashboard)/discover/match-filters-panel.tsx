@@ -5,6 +5,7 @@ import { SlidersHorizontal } from 'lucide-react'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { InterestPicker } from '@/components/social/interest-picker'
+import { AgeRangeSlider } from './age-range-slider'
 import { saveMatchFilters, clearMatchFilters } from '@/lib/social/match-filters-actions'
 import type { MatchFilters } from '@/lib/social/match-filters'
 import styles from './match-filters-panel.module.css'
@@ -15,6 +16,8 @@ import styles from './match-filters-panel.module.css'
 //   uygular — burada yalnız user_match_filters satırı yazılır.
 
 const DESIRED_MAX = 5
+const AGE_FLOOR = 18
+const AGE_CEIL = 65
 
 function hasActiveFilters(f: MatchFilters): boolean {
   return (
@@ -96,53 +99,27 @@ export function MatchFiltersPanel({ initial }: { initial: MatchFilters }) {
           </p>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Yaş aralığı</h3>
-            <div className={styles.ageRow}>
-              <label className={styles.ageField}>
-                <span className={styles.ageLabel}>Min</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={18}
-                  max={99}
-                  className={styles.ageInput}
-                  value={draft.ageMin ?? ''}
-                  onChange={(e) =>
-                    setDraft((d) => ({
-                      ...d,
-                      ageMin: e.target.value === '' ? null : Number(e.target.value),
-                    }))
-                  }
-                  placeholder="18"
-                />
-              </label>
-              <span className={styles.ageDash} aria-hidden>—</span>
-              <label className={styles.ageField}>
-                <span className={styles.ageLabel}>Maks</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={18}
-                  max={99}
-                  className={styles.ageInput}
-                  value={draft.ageMax ?? ''}
-                  onChange={(e) =>
-                    setDraft((d) => ({
-                      ...d,
-                      ageMax: e.target.value === '' ? null : Number(e.target.value),
-                    }))
-                  }
-                  placeholder="99"
-                />
-              </label>
+            <div className={styles.sectionHeader}>
+              <span className={styles.sectionEmoji} aria-hidden>🎂</span>
+              <h3 className={styles.sectionTitle}>Yaş aralığı</h3>
             </div>
+            {/* Dating-app tarzı çift uçlu range slider (2026-07-18, Efendim:
+                "klavye açılarak girmek yerine kaydırarak belirleyebilmeliyim"). */}
+            <AgeRangeSlider
+              min={draft.ageMin ?? AGE_FLOOR}
+              max={draft.ageMax ?? AGE_CEIL}
+              onChange={(min, max) => setDraft((d) => ({ ...d, ageMin: min, ageMax: max }))}
+            />
           </section>
 
           <section className={styles.section}>
             <div className={styles.toggleRow}>
-              <div>
-                <h3 className={styles.sectionTitle}>Yalnızca aynı şehir</h3>
-                <p className={styles.sectionHint}>Sadece kendi şehrindekiler gösterilir.</p>
+              <div className={styles.toggleText}>
+                <span className={styles.sectionEmoji} aria-hidden>📍</span>
+                <div>
+                  <h3 className={styles.sectionTitle}>Yalnızca aynı şehir</h3>
+                  <p className={styles.sectionHint}>Sadece kendi şehrindekiler gösterilir.</p>
+                </div>
               </div>
               <button
                 type="button"
@@ -156,22 +133,18 @@ export function MatchFiltersPanel({ initial }: { initial: MatchFilters }) {
             </div>
           </section>
 
+          {/* "Benim ilgi alanlarım" bölümü kaldırıldı (2026-07-18, Efendim:
+              "onlar zaten Profil sayfamda tanımlanıyor, filtre ekranının amacı
+              benim bilgilerimi düzenlemek değil"). draft.interestKeys state'te
+              kalır (kaydedilirken eski değer korunur) — yalnız UI'dan kaldırıldı,
+              DB/RPC tarafı (interest_keys sütunu, eşleşme motoru) dokunulmadı. */}
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Benim ilgi alanlarım</h3>
+            <div className={styles.sectionHeader}>
+              <span className={styles.sectionEmoji} aria-hidden>✨</span>
+              <h3 className={styles.sectionTitle}>Karşı tarafta görmek istediklerim</h3>
+            </div>
             <p className={styles.sectionHint}>
-              Karşı tarafın bu ilgi alanlarından en az birine sahip olmasını iste.
-            </p>
-            <InterestPicker
-              selected={draft.interestKeys}
-              max={12}
-              onChange={(keys) => setDraft((d) => ({ ...d, interestKeys: keys }))}
-            />
-          </section>
-
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Karşı tarafta olsun istediklerim</h3>
-            <p className={styles.sectionHint}>
-              Kendinde olmasa da karşı tarafta aradığın ilgi alanları (en fazla {DESIRED_MAX}).
+              Kendinde olmasa da karşı tarafta aradığın ilgi alanları.
             </p>
             <InterestPicker
               selected={draft.desiredPartnerInterests}

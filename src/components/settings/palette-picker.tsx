@@ -4,7 +4,8 @@ import { usePalette, PALETTE_META, type Palette } from '@/components/theme/palet
 import styles from './palette-picker.module.css'
 
 const PALETTE_GRADIENT: Record<Palette, { from: string; mid: string; to: string }> = {
-  'palette-v2':          { from: '#013e37', mid: '#1a6b5c', to: '#ffefb3' },
+  /* v2 swatch üç katmanı birden anlatır: zemin (60) → butter metin (30) → amber vurgu (10) */
+  'palette-v2':          { from: '#013e37', mid: '#ffefb3', to: '#FFB020' },
   'palette-v1':          { from: '#0A0A0A', mid: '#7a4f0a', to: '#F59E0B' },
   'palette-alternative': { from: '#000000', mid: '#404040', to: '#808080' },
   'palette-latin':       { from: '#D2143A', mid: '#c07030', to: '#F3E5AB' },

@@ -12,7 +12,7 @@
     "start": "next start -p 3847",
     "lint": "eslint",
     "type-check": "tsc --noEmit",
-    "db:types": "npx supabase gen types typescript --project-id jcnkhyqxvufctjzvxrcp > packages/shared-types/src/database.ts",
+    "db:types": "node scripts/db-types-safe.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",

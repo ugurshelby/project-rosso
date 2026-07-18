@@ -69,15 +69,22 @@ html.palette-v1 {
 
 /* ═══════════════════════════════════════════════════════════════
    PALETTE V2 — Green Butter
-   Koyu yeşil zemin (#013e37) + tereyağı sarısı vurgu (#ffefb3)
+   Koyu yeşil zemin (#013e37) + tereyağı sarısı METİN (#ffefb3)
+   + sıcak amber VURGU (#FFB020) — 60:30:10 ayrışması (2026-07-18):
+   eski accent butter'dı ve text-primary ile birebir aynıydı → %30
+   metin katmanı ile %10 vurgu kanalı aynı renge çökmüş, odak
+   kayboluyordu. Amber yalnız "buraya bak" kanalı: CTA, aktif durum,
+   trend/veri vurgusu, story kritik kelime. Butter metin kimliği korunur.
    Aged Brass (#caa751) jewel accent — progress, premium badge
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v2 {
-  --color-accent:          #ffefb3;
-  --color-accent-hover:    #ffe580;
-  --color-accent-subtle:   rgba(255, 239, 179, 0.20);
-  --color-accent-muted:    rgba(255, 239, 179, 0.12);
-  --color-accent-fg:       #002622;   /* derin yeşil metin butter zemin — daha zengin */
+  /* v1 amber'i (#F59E0B) elevated yüzeyde (#025549) 4.1:1'e düşüyordu (AA ✗);
+     v2 zemini OLED siyah değil. Bir tık parlak amber: bg 6.6:1 ✓, elevated 4.8:1 ✓ */
+  --color-accent:          #FFB020;
+  --color-accent-hover:    #E8990C;
+  --color-accent-subtle:   rgba(255, 176, 32, 0.18);
+  --color-accent-muted:    rgba(255, 176, 32, 0.12);
+  --color-accent-fg:       #3D1F00;   /* 8.2:1 on #FFB020 ✓ */
   --color-accent-gold:     #caa751;   /* Aged Brass — progress bar, premium badge, hairline */
 
   --color-bg:              #013e37;

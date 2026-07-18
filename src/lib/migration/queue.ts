@@ -54,14 +54,25 @@ export async function enqueueMigration(params: {
   const { userId, playlistId, playlistName, source, target, autoSync } = params
   const supabase = await createClient()
 
-  const { data: rows, error: trackErr } = await supabase
-    .from('playlist_tracks')
-    .select('track_id')
-    .eq('playlist_id', playlistId)
-    .order('position')
-
-  if (trackErr) throw new Error(`Playlist şarkıları okunamadı: ${trackErr.message}`)
-  const trackIds = (rows ?? []).map((r) => r.track_id).filter(Boolean) as string[]
+  // §1.65: PostgREST tek istekte ~1000 satırda kırpar — 1000+ şarkılık bir
+  // playlist'te limitsiz select SESSİZCE eksik taşımaya yol açardı (bugünkü
+  // en büyük playlist 242 şarkı; bu koruma gelecekteki büyük içe aktarımlar için).
+  const PAGE = 1000
+  let offset = 0
+  const rows: Array<{ track_id: string | null }> = []
+  while (true) {
+    const { data: page, error: trackErr } = await supabase
+      .from('playlist_tracks')
+      .select('track_id')
+      .eq('playlist_id', playlistId)
+      .order('position')
+      .range(offset, offset + PAGE - 1)
+    if (trackErr) throw new Error(`Playlist şarkıları okunamadı: ${trackErr.message}`)
+    rows.push(...(page ?? []))
+    if (!page || page.length < PAGE) break
+    offset += PAGE
+  }
+  const trackIds = rows.map((r) => r.track_id).filter(Boolean) as string[]
   if (trackIds.length === 0) throw new Error('Bu playlist boş — taşınacak şarkı yok.')
 
   // Sıra: kullanıcının mevcut kuyruğunun SONUNA ekle.

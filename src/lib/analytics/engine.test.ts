@@ -225,19 +225,22 @@ describe('getPlatformBreakdown', () => {
 // ---------------------------------------------------------------------------
 
 describe('getMostSkippedTracks', () => {
-  it('groups skipped events by track and orders by skip_count', async () => {
-    mockFromData = [
-      { track_id: 'a', ms_played: 6000, tracks: { title: 'Song A', artists: ['A'] } },
-      { track_id: 'a', ms_played: 6000, tracks: { title: 'Song A', artists: ['A'] } },
-      { track_id: 'b', ms_played: 6000, tracks: { title: 'Song B', artists: ['B'] } },
+  // 0110: toplama artık DB'de (user_most_skipped RPC) — eski limitsiz select
+  // 1000-satır tavanında yanlış top-5 üretiyordu; test RPC sözleşmesini doğrular.
+  it('maps RPC rows to TopTrack shape (skip_count = play_count)', async () => {
+    mockRpcData = [
+      { track_id: 'a', title: 'Song A', artist_name: 'A', skip_count: 2, total_ms: 12000 },
+      { track_id: 'b', title: 'Song B', artist_name: 'B', skip_count: 1, total_ms: 6000 },
     ]
     const result = await getMostSkippedTracks('user-1', 'month', 5)
     expect(result[0].raw_track_name).toBe('Song A')
     expect(result[0].skip_count).toBe(2)
+    expect(result[0].play_count).toBe(2)
+    expect(recordedRpcCalls.some((c) => c.fn === 'user_most_skipped')).toBe(true)
   })
 
   it('returns empty array on error', async () => {
-    mockFromError = { message: 'error' }
+    mockRpcError = { message: 'error' }
     const result = await getMostSkippedTracks('user-1', 'week', 5)
     expect(result).toEqual([])
   })

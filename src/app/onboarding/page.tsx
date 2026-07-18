@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
 import { hasOnboarded } from '@/lib/social/onboarding'
-import { OnboardingWizard } from './onboarding-wizard'
+
+// B2.5 (2026-07-19, gece oturumu performans turu): wizard'ın motion/react
+// ağırlığı kendi chunk'ına ayrıldı.
+const OnboardingWizard = dynamic(() => import('./onboarding-wizard').then(m => ({ default: m.OnboardingWizard })))
 
 export const metadata: Metadata = {
   title: 'Profilini kur — Rosso',

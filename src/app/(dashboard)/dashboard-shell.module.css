@@ -64,3 +64,42 @@
 @media (max-width: 767px) {
   .topBar { margin-bottom: var(--space-2); }
 }
+
+/* ── Mode switch (Date/Music) — yalnız mobil, sade pill toggle ── */
+.modeSwitch {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .modeSwitch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-sunken);
+  }
+}
+
+.modeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.modeBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.modeBtnActive {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+}

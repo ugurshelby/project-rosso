@@ -1,0 +1,132 @@
+/* ── Çift-uçlu yaş aralığı slider'ı (2026-07-18) ──
+   Desen: iki üst üste binen native <input type="range">. Her ikisinin de
+   -webkit/-moz track'i şeffaf (tek görünür track altta .track/.trackFill'de);
+   yalnız thumb'lar render edilir. pointer-events: none track boyunca, thumb
+   üzerinde auto — üst üste binen iki slider'da doğru olanın tıklanmasını sağlar. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.valueRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.value {
+  font-family: var(--font-analytics), var(--font-sans), sans-serif;
+  font-size: var(--text-2xl);
+  font-weight: 400;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: center;
+}
+
+.valueDash {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-lg);
+}
+
+.track {
+  position: relative;
+  height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.trackFill {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: none;
+}
+
+/* Track — her iki input'ta da görünmez (gerçek track .track/.trackFill'de) */
+.thumb::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+.thumb::-moz-range-track {
+  height: 4px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+/* Thumb — dokunulabilir, pointer-events geri açılır */
+.thumb::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 3px solid var(--color-bg-elevated);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.thumb::-webkit-slider-thumb:hover,
+.thumb::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+.thumb::-moz-range-thumb {
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 3px solid var(--color-bg-elevated);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.thumb::-moz-range-thumb:hover,
+.thumb::-moz-range-thumb:active {
+  transform: scale(1.12);
+}
+
+.thumb:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.thumb:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.scaleRow {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb::-webkit-slider-thumb,
+  .thumb::-moz-range-thumb {
+    transition: none;
+  }
+}

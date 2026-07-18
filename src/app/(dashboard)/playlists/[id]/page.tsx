@@ -61,7 +61,8 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       .select('platform')
       .eq('user_id', user.id)
       .eq('is_active', true),
-    getPlaylistRecommendations(user.id, id, 6),
+    // 6→5 (2026-07-18, Efendim revizyonu).
+    getPlaylistRecommendations(user.id, id, 5),
   ])
 
   const connectedPlatforms = connections?.map((c) => c.platform) ?? []
@@ -112,7 +113,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       </section>
 
       {/* FAZ 7 (B21): öneri yoksa bileşen kendisi null döner — boş kutu göstermeyiz. */}
-      <PlaylistRecommendations recommendations={recommendations} />
+      <PlaylistRecommendations playlistId={id} recommendations={recommendations} />
 
       <SyncPanelAccordion>
         <SyncToggle

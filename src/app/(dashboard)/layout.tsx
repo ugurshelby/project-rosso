@@ -10,6 +10,7 @@ import { resolveAvatarUrl } from '@/components/user-avatar'
 import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
+import { NavModeProvider } from '@/lib/nav-mode-context'
 import { DashboardShell } from './dashboard-shell'
 
 const REFRESH_BUFFER_MS = 10 * 60 * 1000 // 10 dakika kala refresh et
@@ -95,9 +96,11 @@ export default async function DashboardLayout({
   return (
     <ToastProvider>
       <SidebarProvider>
-        <Sidebar displayName={displayName} avatarUrl={avatarUrl} unreadCount={unreadCount} />
-        <DashboardShell>{children}</DashboardShell>
-        <BottomNav unreadCount={unreadCount} />
+        <NavModeProvider>
+          <Sidebar displayName={displayName} avatarUrl={avatarUrl} unreadCount={unreadCount} />
+          <DashboardShell>{children}</DashboardShell>
+          <BottomNav unreadCount={unreadCount} />
+        </NavModeProvider>
       </SidebarProvider>
     </ToastProvider>
   )

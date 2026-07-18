@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/cn'
-import { MOBILE_NAV_ITEMS } from './nav-config'
+import { useNavMode } from '@/lib/nav-mode-context'
+import { MOBILE_NAV_ITEMS_DATE, MOBILE_NAV_ITEMS_MUSIC } from './nav-config'
 import styles from './nav.module.css'
 
 function isActive(pathname: string, href: string) {
@@ -12,10 +13,12 @@ function isActive(pathname: string, href: string) {
 
 export function BottomNav({ unreadCount = 0 }: { unreadCount?: number }) {
   const pathname = usePathname()
+  const { mode } = useNavMode()
+  const items = mode === 'music' ? MOBILE_NAV_ITEMS_MUSIC : MOBILE_NAV_ITEMS_DATE
 
   return (
     <nav className={styles.bottomNav} aria-label="Ana menü (mobil)">
-      {MOBILE_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href)
         const showBadge = href === '/messages' && unreadCount > 0
         return (

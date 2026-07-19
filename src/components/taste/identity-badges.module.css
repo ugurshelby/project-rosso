@@ -121,10 +121,18 @@
   }
 }
 
+/* FAZ İ2 (2026-07-20) — kimlik açıklama paneli yeniden dengelendi.
+   Efendim (big-changes blok 2, madde 3): "Kartlar fazla büyük, metinler ise
+   oldukça küçük kalıyor... daha zarif, daha ince, daha premium, daha dengeli
+   boşluklara sahip, daha güçlü tipografi."
+   Sorun ölçüldü: modal --space-6 padding + --radius-xl ile geniş bir yüzey,
+   içindeki açıklama --text-base (16px) + ikincil renkteydi → metin kayboluyordu.
+   Kart yapısı KORUNDU (Efendim: "genel yapı başarılı"), yalnız oran düzeltildi. */
 .wordPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  padding-block: var(--space-2);
 }
 
 .wordAxis {
@@ -134,12 +142,20 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--color-accent);
+  /* Eksen etiketi ile anlam metni arasına ince bir ayrım çizgisi —
+     hiyerarşi boşlukla kurulur, kutuyla değil. */
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .wordMeaning {
-  font-size: var(--text-base);
-  line-height: 1.7;
-  color: var(--color-text-secondary);
+  /* Panelin kahramanı bu metin: bir boy büyüdü, birincil renge çıktı.
+     Ölçü satır uzunluğuyla dengeleniyor (60ch okunabilirlik tavanı). */
+  font-size: var(--text-lg);
+  line-height: 1.75;
+  color: var(--color-text-primary);
+  max-width: 60ch;
+  text-wrap: pretty;
   margin: 0;
 }
 

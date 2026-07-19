@@ -44,13 +44,21 @@ export async function GET(req: Request) {
   // Köprü: sanatçının adını taşıyan bir track'in spotify_id'si → /tracks/{id} →
   // yanıttaki artists[] içinden ada eşleşen artist.id → /artists/{id} → görsel.
   // (spotify_artist_ids alanı DB'de doldurulmadığı için track üzerinden köprü.)
-  const { data: track } = await supabase
+  // 2026-07-20: Köprü track seçimi artık kör değil. Eskiden `.limit(1)` ile
+  // rastgele bir track alınıyordu; çok-sanatçılı bir track (feat./remix)
+  // gelirse aşağıdaki ad eşleşmesi tutmaz ve sanatçı görselsiz kalırdı.
+  // Birkaç aday çekip **tek sanatçılı** olanı tercih ediyoruz — aranan kişinin
+  // o track'in sahibi olduğu kesin.
+  const { data: candidates } = await supabase
     .from('tracks')
-    .select('spotify_id')
+    .select('spotify_id, artists')
     .contains('artists', [name])
     .not('spotify_id', 'is', null)
-    .limit(1)
-    .maybeSingle()
+    .limit(10)
+
+  const rows = candidates ?? []
+  const soloTrack = rows.find((t) => (t.artists ?? []).length === 1)
+  const track = soloTrack ?? rows[0]
 
   if (!track?.spotify_id) {
     return NextResponse.json({ error: 'Sanatçı için Spotify track köprüsü bulunamadı' }, { status: 404 })
@@ -72,11 +80,27 @@ export async function GET(req: Request) {
     artists?: Array<{ id: string; name: string }>
   }
   const artists = trackData.artists ?? []
-  // Ada eşleşeni tercih et; yoksa ilk sanatçı (feat. durumları için).
-  const matched =
-    artists.find((a) => a.name.toLocaleLowerCase('tr') === nameNormalized) ?? artists[0]
+  // 2026-07-20 (FAZ İ1) — YANLIŞ SANATÇI GÖRSELİ BUG'ININ KÖK NEDENİ:
+  // Eskiden `artists.find(...) ?? artists[0]` idi. Ad eşleşmezse listedeki
+  // İLK sanatçıya düşüyor ve o yabancı görseli `artists.image_url`'e KALICI
+  // yazıyordu. Efendim'in bildirdiği "Currents'ta Tame Impala görseli"
+  // senaryosu tam bu: köprü track'i çok-sanatçılı olduğunda (feat./remix/
+  // derleme) ilk sanatçı aranan kişi olmuyor.
+  //
+  // Kural: eşleşme kesin değilse GÖRSEL YOK. Yanlış görsel kalıcı olarak
+  // yazılıp sessizce yanlış kalmaktansa, görselsiz kalmak doğrudur —
+  // bir sonraki tur başka bir track'le doğru eşleşmeyi deneyebilir.
+  const matched = artists.find(
+    (a) => a.name.toLocaleLowerCase('tr') === nameNormalized,
+  )
   if (!matched?.id) {
-    return NextResponse.json({ error: 'Track yanıtında sanatçı id yok' }, { status: 404 })
+    return NextResponse.json(
+      {
+        error:
+          'Sanatçı adı track yanıtındaki sanatçılarla eşleşmedi — yanlış görsel yazmamak için atlandı',
+      },
+      { status: 404 },
+    )
   }
 
   const res = await fetch(`https://api.spotify.com/v1/artists/${matched.id}`, {

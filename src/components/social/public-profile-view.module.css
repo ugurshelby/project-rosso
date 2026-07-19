@@ -369,24 +369,35 @@
 }
 
 /* ── Müzikal kimlik anı paneli (modal içeriği) ── */
+/* FAZ İ2 (2026-07-20) — kimlik açıklama paneli, taste sayfasıyla EŞİTLENDİ.
+   Aynı kavram (identity-word-meanings sözlüğü) iki yüzeyde farklı görünmemeli:
+   `taste/identity-badges.module.css` → .wordPanel/.wordAxis/.wordMeaning ile
+   birebir aynı ölçüler. Efendim'in "metinler oldukça küçük kalıyor"
+   şikâyeti burada da geçerliydi (--text-base + tertiary eksen etiketi). */
 .identityPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
+  padding-block: var(--space-2);
 }
 
 .identityAxis {
   font-family: var(--font-geist-mono, monospace);
   font-size: var(--text-xs);
-  letter-spacing: 0.1em;
+  font-weight: var(--font-bold);
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--color-text-tertiary);
+  color: var(--color-accent);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .identityMeaning {
-  font-size: var(--text-base);
-  line-height: 1.6;
+  font-size: var(--text-lg);
+  line-height: 1.75;
   color: var(--color-text-primary);
+  max-width: 60ch;
+  text-wrap: pretty;
   margin: 0;
 }
 

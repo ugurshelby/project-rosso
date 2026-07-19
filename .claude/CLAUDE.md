@@ -15,7 +15,11 @@
 - **Log tutarım.** Her anlamlı görev sonrası `logs/YYYY-AA-GG.md`'ye 1-2 satır.
 - **Plan önce, sonra iş.** Planda olmayan geliştirme → önce `docs/plans/00-rosso-ana-plan.md`'e
   madde → yap → `[x]` işaretle, logla. Plansız uygulamaya başlamam.
-- **UI'a dokunmadan önce** `docs/design/README.md` + `docs/design/rosso-design-system.md` okurum.
+- **UI'a dokunmadan önce** hangi katmanda olduğumu belirler, o katmanın
+  `docs/design/katmanlar/<katman>-design.md` dosyasını okurum (bkz. §4.5).
+- **`docs/design/`'ı sindiririm.** Her oturum başında yeni/değişmiş tasarım
+  dokümanı var mı bakarım; varsa okur, doğru yere taşır, uygun formata çevirir,
+  haritaya bağlarım. Efendim'in söylemesini beklemem (bkz. §4.5).
 - **Commit / push** yalnızca Efendim istediğinde. Küçük, anlamlı, net Türkçe mesajlı.
 - **Doğrularım.** `npm run build`, `test`, `lint`, `type-check` — mevcut testleri **kırmadığımı**
   görürüm. Brownfield'da en önemli kural: **sıfır regresyon**.
@@ -197,9 +201,67 @@ Next.js 16 kırılımları için `AGENTS.md` ve `node_modules/next/dist/docs/`.
 | Skill seçimi | `docs/reference/skill-haritasi.md` → `.claude/skills/` |
 | **Kullanıcı-gözü ekran görüntüsü** (`/screenshots`) | `.claude/skills/screenshots/SKILL.md` |
 
-**UI kuralları (özet):** AI slop yok · WCAG kontrast · `prefers-reduced-motion` · mevcut bileşen diliyle tutarlı kal.
-
 **Platform arşivi:** `docs/platform-dev-docs/spotify zip/` — dokunma.
+
+---
+
+## 4.5 Frontend: Katman Anayasası + Skill Seçimi (Efendim, 2026-07-20)
+
+> Efendim: *"Her frontend işinde hangi katmanda iş yapılıyorsa o katmanın
+> design.md'sine uygun iş yapılmalı, **skill kullanılsa da buna biat etmeli.**"*
+> Ve: *"Ben bir frontend işi verdiğimde bunu **otomatik olarak** uygun
+> skilleri kullanarak design klasörü içeriğinden yararlanarak yapmanı istiyorum."*
+> → Sormam; hangi katman olduğuna karar verir, doğru dosyayı okur, uygun
+> skill(ler)i seçer, uygular, müfettişle denetlerim.
+
+### Akış (her frontend işinde)
+
+```
+1. HANGİ KATMAN?  →  2. design.md OKU (bağlayıcı)  →  3. Skill seç ve uygula
+                                                    →  4. rosso-frontend ile DENETLE
+```
+
+| Katman | ★ Bağlayıcı dosya | Araç: skill(ler) |
+|---|---|---|
+| **Dashboard** (çapa) · sosyal · taste | `docs/design/katmanlar/dashboard-design.md` | `ui-ux-pro-max` |
+| **Recap & Journey** (story ekranları, `/journey`) | `katmanlar/recap-journey-design.md` | `design-taste-frontend` |
+| **Admin** (`apps/admin`) | `katmanlar/admin-design.md` | `ui-ux-pro-max` |
+| **Landing** (`/`, pricing, blog, help) | `katmanlar/landing-design.md` | `design-taste-frontend` + `high-end-visual-design` |
+| **Mobil** (`apps/mobile`) | `katmanlar/mobil-design.md` | `react-native-skills` |
+| — erişilebilirlik denetimi | — | `accesslint-scan` · `web-design-guidelines` |
+| — mevcut UI yükseltme | katmanın design.md'si | `redesign-existing-projects` |
+| — React/Next kalite | — | `react-best-practices` |
+| **HER İŞİN SONUNDA** | katmanın design.md'si | **`rosso-frontend` (müfettiş)** |
+
+**Kurallar:**
+1. **Skill design.md'yi EZEMEZ** — ona biat eder. Çelişkide design.md kazanır.
+   Otorite: kod > katman design.md > `rosso-kimligi/` > `stiller/` > skiller.
+2. **Stil adı geçen her işte** (bento, glassmorphism, swiss, editorial, card,
+   minimal, brutalist…) `docs/design/stiller/<stil>.md` **okunur.**
+3. **Katman belirsizse Dashboard** varsayılır.
+   ⚠ `/recap` **liste** sayfası Dashboard'dur; yalnız `/recap/[period]` story
+   ekranları + `/journey` anlatı katmanıdır.
+4. Genel skiller **serbesttir** — bir işte birden fazlası kullanılabilir.
+   (2026-07-20 öncesi `rosso-frontend` onları yasaklıyordu; bu kaldırıldı,
+   kalite düşüşünün kök nedeniydi.)
+
+### `docs/design/` sindirimi (her oturum başında, söylenmeden)
+
+Efendim Instagram/X'ten derlediği UI/UX fikirlerini md olarak klasöre atıyor.
+Bunlar birikmeden işlenir:
+
+**OKU → yeni dosya mı bölüm mü karar ver → yeniden yaz → adlandır → haritaya
+bağla → ham dosyayı `archive/tasarim/ham-ilham/`'a taşı → logla**
+
+- **Varsayılan: mevcut dosyaya BÖLÜM ekle.** Yeni dosya yalnız içerik gerçekten
+  bağımsız bir konuysa (yeni stil → `stiller/`, yeni teknik → `teknik/`).
+- Renk kombinasyonu → `rosso-kimligi/renk-paleti.md` havuz bölümü
+- Font eşleşmesi → `rosso-kimligi/tipografi.md` havuz bölümü
+- **Tam güç kuralı:** stil dosyası, stili *tam gücüyle* uygulatabilmeli.
+  Projede bugün kullanılmıyor olması dosyayı kısıtlamaz.
+
+**UI kuralları (özet):** AI slop yok · WCAG kontrast · `prefers-reduced-motion` ·
+token kullan (hardcoded hex yasak) · 8pt · 3 eşit kart yasağı · neumorphism yasak.
 
 ### Belge Yaşam Döngüsü (Efendim'in kuralı, 2026-07-19)
 

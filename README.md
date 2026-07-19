@@ -51,15 +51,20 @@ project-rosso/
 │   └── migrations/            SQL migration'lar (tek otorite — DB şeması buradan okunur)
 │
 ├── docs/                      Bkz. docs/README.md (konuya göre soru→dosya haritası)
-│   ├── vision/                 Ürün kimliği, teknik özet, modül kararları (otorite: vision > research)
-│   ├── specs/                  Teknik spec'ler (otorite: en üst)
-│   ├── plans/active/           Aktif üretim planı — "şimdi ne yapıyoruz"
+│   ├── plans/                  ★ AÇIK planlar — "şimdi ne yapıyoruz" (00- = öncelik)
+│   ├── decisions/              ★ AÇIK kararlar (uygulanınca çıkar)
+│   ├── reference/              ☆ Canlı referanslar — teknik mimari, modül kararları, UI sözlüğü
+│   ├── vision/                 Ürün felsefesi, kimlik, narratif + fikir/öneri backlog'u
 │   ├── design/                 Tasarım sistemi, token'lar, referanslar
-│   ├── engineering/            Export/worker mühendislik notları
-│   ├── platform-dev-docs/       Platform (Spotify/YT) API kısıtları + ham export arşivi
-│   ├── research/                Keşif notları (otorite değil)
-│   ├── audits/                  Tarihli denetim/envanter/kurtarma kayıtları
-│   └── superpowers/             Tamamlanmış oturumların plan + tasarım arşivi (otorite değil)
+│   └── platform-dev-docs/      Platform (Spotify/YT) API kısıtları + ham export arşivi — DOKUNMA
+│
+├── archive/                   🗄 Geçerliliğini yitiren ama saklanan dosyalar (silme değil taşıma)
+│   ├── planlar/                Tamamlanmış plan + karar belgeleri
+│   ├── arastirma/              Dış araştırma raporları
+│   ├── spec-tasarim/           Eski spec / redesign / audit
+│   ├── oturum-notlari/         Gece özetleri, envanterler, geçmiş oturum kayıtları
+│   ├── tasarim/                Eski tasarım sistemi kopyaları
+│   └── skills-eski/            Kullanımdan kalkmış skill dosyaları
 │
 ├── logs/                      Günlük çalışma kayıtları (YYYY-AA-GG.md) — ne yapıldı, sonuç, sıradaki adım
 │

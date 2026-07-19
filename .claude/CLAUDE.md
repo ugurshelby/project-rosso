@@ -13,13 +13,13 @@
 ## 1. Her Zaman Kendiliğimden Yaptıklarım (Efendim söylemese bile)
 
 - **Log tutarım.** Her anlamlı görev sonrası `logs/YYYY-AA-GG.md`'ye 1-2 satır.
-- **Plan önce, sonra iş.** Planda olmayan geliştirme → önce `docs/plans/active/rosso-production-continuous-plan.md`'e
+- **Plan önce, sonra iş.** Planda olmayan geliştirme → önce `docs/plans/00-rosso-ana-plan.md`'e
   madde → yap → `[x]` işaretle, logla. Plansız uygulamaya başlamam.
 - **UI'a dokunmadan önce** `docs/design/README.md` + `docs/design/rosso-design-system.md` okurum.
 - **Commit / push** yalnızca Efendim istediğinde. Küçük, anlamlı, net Türkçe mesajlı.
 - **Doğrularım.** `npm run build`, `test`, `lint`, `type-check` — mevcut testleri **kırmadığımı**
   görürüm. Brownfield'da en önemli kural: **sıfır regresyon**.
-- **Kalıcı entegrasyon/API/tablo** eklenince `docs/reference/rosso-technical.md` ilgili bölümünü güncellerim.
+- **Kalıcı entegrasyon/API/tablo** eklenince `docs/reference/teknik-mimari-referansi.md` ilgili bölümünü güncellerim.
 - **Üst-düzey dosya/klasör** ekleyince veya silince kök `README.md`'deki "Proje Ağacı"nı güncellerim.
 - **Kaynağa körü körüne güvenmem — ÖLÇERİM.** (aşağı bkz.)
 - **Önce basit çalışan hâl, sonra katman katman büyüt.** (aşağı bkz. §1.7)
@@ -175,7 +175,7 @@ Tek dev adımda kompleks sistem kurulursa hata hangi parçadan geldiği belirsiz
 
 ## 3. Proje: Rosso
 
-**Ne:** Müzik kimliği anlatısı — Spotify / YT Music / Apple Music → taste, recap, journey, playlist taşıma, sosyal keşif. Amaç: `docs/vision/philosophy/rosso-philosophy.md`.
+**Ne:** Müzik kimliği anlatısı — Spotify / YT Music / Apple Music → taste, recap, journey, playlist taşıma, sosyal keşif. Amaç: `docs/vision/urun-felsefesi-kuzey-yildizi.md`.
 
 **Stack:** Next.js 16 · React 19 · TS strict · Tailwind v4 · Supabase · Python worker (Railway)
 
@@ -191,15 +191,56 @@ Next.js 16 kırılımları için `AGENTS.md` ve `node_modules/next/dist/docs/`.
 | Konu | Otorite |
 |---|---|
 | Docs haritası | `docs/README.md` |
-| **Ürün felsefesi / vizyona yakınlık** | `docs/vision/philosophy/rosso-philosophy.md` |
-| **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/philosophy/rosso-creative-vision.md` |
+| **Ürün felsefesi / vizyona yakınlık** | `docs/vision/urun-felsefesi-kuzey-yildizi.md` |
+| **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/yaratici-vizyon-ui-copy.md` |
 | Tasarım | `docs/design/README.md` → `rosso-design-system.md` |
-| Skill seçimi | `docs/reference/skills.md` → `.claude/skills/` |
+| Skill seçimi | `docs/reference/skill-haritasi.md` → `.claude/skills/` |
 | **Kullanıcı-gözü ekran görüntüsü** (`/screenshots`) | `.claude/skills/screenshots/SKILL.md` |
 
 **UI kuralları (özet):** AI slop yok · WCAG kontrast · `prefers-reduced-motion` · mevcut bileşen diliyle tutarlı kal.
 
 **Platform arşivi:** `docs/platform-dev-docs/spotify zip/` — dokunma.
+
+### Belge Yaşam Döngüsü (Efendim'in kuralı, 2026-07-19)
+
+`docs/plans/` ve `docs/decisions/` **yalnız GÜNCELİ** takip eder — bitmiş hiçbir
+şey orada kalmaz. **İç klasörleme YOK** (Efendim: *"plan varsa henüz
+uygulanmamıştır, yani zaten aktiftir"*).
+
+| Aşama | Yer | Rolü |
+|---|---|---|
+| Karar verildi, uygulanmadı | `docs/decisions/` | ★ **otorite** |
+| Uygulanıyor | `docs/plans/` | güncel takip |
+| Bitti | `archive/planlar/` (iş) · `docs/reference/` (vizyon/gerekçe) | ☆ **referans — otorite değil** |
+
+Bir iş bitince: maddesi `plans/`'ten silinir, belge `archive/planlar/` veya
+`reference/`'a taşınır. Taşınan belge *"Efendim geçmişte şunu istemişti, benzer
+durumda aynı mantık"* diye başvurulan bir kaynağa dönüşür — bağlayıcı değildir.
+Detay: `docs/README.md`.
+
+**Adlandırma:** Dosya adı içeriği doğrudan anlatır (`rosso-technical.md` ❌ →
+`teknik-mimari-referansi.md` ✓). **Sayı öneki (`00-`, `01-`…) YALNIZ `plans/`
+için** — orada sayı öncelik sırasıdır; diğer klasörlerde kullanılmaz.
+
+### `archive/` — kök dizinde, proje geneli (Efendim, 2026-07-19)
+
+Geçerliliğini yitiren ama **çöpe atmak istemediğimiz** dosyalar: *"belki ilerde
+lazım olur diyebileceğimiz türde."* **Silme değil taşıma** — bir belge
+değersizleştiğinde silinmez, buraya gelir. (Arşivden silme yine de mümkün ama
+Efendim'in onayını ister.)
+
+Konu bazlı altı klasör: `planlar/` (bitmiş plan+karar) · `arastirma/` (dış
+raporlar) · `spec-tasarim/` (eski spec/redesign/audit) · `oturum-notlari/`
+(gece özetleri, envanterler) · `tasarim/` · `skills-eski/`.
+
+**Buradaki hiçbir dosya OTORİTE DEĞİLDİR** — bir kararın *neden* alındığını
+saklar, güncel gerçeği değil. Cevap ararken buraya bakıyorsam muhtemelen
+yanlış yerdeyim. Detay: `archive/README.md`.
+
+**`docs/superpowers/` AÇILMAZ.** Superpowers skill'i plan/spec/rapor üretirse
+çıktı bizim düzenimize yazılır: açık iş → `docs/plans/`, canlı referans →
+`docs/reference/`, bitmiş kayıt → `archive/`. Paralel klasör hiyerarşisi
+kurulmaz (Efendim: *"bize paralel bir ikilik yaratıyor, bunu sevmiyorum"*).
 
 ---
 

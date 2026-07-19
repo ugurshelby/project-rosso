@@ -1,14 +1,11 @@
 import Image from 'next/image'
 import type { PersonalityResult } from '@/lib/recap/yearly-narratives'
-import { buildPersonalityExplanation } from '@/lib/recap/yearly-narratives'
-import type { RecapYearPersonality } from '@/lib/recap/read'
 import styles from '../story-deck.module.css'
 import yearlyStyles from './yearly-cards.module.css'
 
 interface PersonalityCardProps {
   periodLabel: string
   tags: PersonalityResult[]
-  personality: RecapYearPersonality | null
   index: number
   total: number
 }
@@ -22,11 +19,13 @@ interface PersonalityCardProps {
  * 2026-07-18 (Efendim: "kimlik görseli ayrı bileşen, kare formatta, sayfanın
  * üst bölümünde"; "arka plan daha fazla karartılmalı") — sanat eseri artık
  * tam-kart arka plan değil, üstte ayrı bir kare çerçeve; altında
- * glassmorphism kimlik kartı + kısa açıklama metni.
+ * glassmorphism kimlik kartı.
+ *
+ * FAZ C (2026-07-19): açıklama cümlesi (buildPersonalityExplanation)
+ * kaldırıldı — rozetler (ölçülebilir etiket) kalır, yorum gider.
  */
-export function PersonalityCard({ periodLabel, tags, personality, index, total }: PersonalityCardProps) {
+export function PersonalityCard({ periodLabel, tags, index, total }: PersonalityCardProps) {
   const primary = tags[0] ?? null
-  const explanation = buildPersonalityExplanation(tags, personality)
 
   return (
     <div className={styles.cardShell} style={{ background: '#0a0810' }}>
@@ -62,8 +61,6 @@ export function PersonalityCard({ periodLabel, tags, personality, index, total }
               <span className={yearlyStyles.identityHeroLabel}>Henüz belirsiz</span>
             </div>
           )}
-
-          <p className={yearlyStyles.personalityExplanation}>{explanation}</p>
 
           <div className={styles.cardFooter} style={{ width: '100%' }}>
             <span className={styles.rossoMark}>ROSSO</span>

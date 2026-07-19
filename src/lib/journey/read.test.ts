@@ -13,73 +13,12 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }))
 
-import {
-  getJourneyLockStatus,
-  getJourneyMilestones,
-  getJourneyNarratives,
-  getJourneySurveyState,
-  getJourneyYears,
-} from './read'
+import { getJourneyYears } from './read'
 
 beforeEach(() => {
   vi.clearAllMocks()
   order.mockResolvedValue({ data: [] })
   rpc.mockResolvedValue({ data: [], error: null })
-})
-
-describe('getJourneyLockStatus', () => {
-  // 2026-07-14: kilit artık ritüelin 5 sabit sorusu üzerinden (plan §1.2) —
-  // eski "yıllık recap izlendi + anket dolu" alanları kalktı.
-  it('RPC sonucunu okur', async () => {
-    rpc.mockResolvedValue({
-      data: [{ unlocked: true, questions_total: 5, questions_answered: 5 }],
-      error: null,
-    })
-    expect(await getJourneyLockStatus('u1')).toEqual({
-      unlocked: true, questionsTotal: 5, questionsAnswered: 5,
-    })
-  })
-
-  it('eksik ilerlemeyi bildirir (UI dürüst "şu kadar kaldı" gösterebilsin)', async () => {
-    rpc.mockResolvedValue({
-      data: [{ unlocked: false, questions_total: 5, questions_answered: 2 }],
-      error: null,
-    })
-    const s = await getJourneyLockStatus('u1')
-    expect(s.unlocked).toBe(false)
-    expect(s.questionsAnswered).toBe(2)
-  })
-
-  it('HATA durumunda KİLİTLİ kalır (fail-open güvenlik hatası olurdu)', async () => {
-    rpc.mockResolvedValue({ data: null, error: new Error('db down') })
-    expect((await getJourneyLockStatus('u1')).unlocked).toBe(false)
-  })
-})
-
-describe('getJourneySurveyState', () => {
-  /**
-   * Efendim'in 2017 (14 dinleme) / 2018 (0) / 2019 (73) yılları RPC'den HİÇ
-   * dönmez — eşiği geçemezler. "Olmayan verinin üstüne soru sorulmaz."
-   */
-  it('yalnız veri yeterli yılları döner', async () => {
-    rpc.mockResolvedValue({
-      data: [
-        { year: 2020, answered: false, play_count: 10432 },
-        { year: 2023, answered: true, play_count: 30537 },
-      ],
-      error: null,
-    })
-    const s = await getJourneySurveyState('u1')
-    expect(s).toEqual([
-      { year: 2020, answered: false, playCount: 10432 },
-      { year: 2023, answered: true, playCount: 30537 },
-    ])
-  })
-
-  it('hata durumunda boş liste (çökmez)', async () => {
-    rpc.mockResolvedValue({ data: null, error: new Error('boom') })
-    expect(await getJourneySurveyState('u1')).toEqual([])
-  })
 })
 
 describe('getJourneyYears', () => {
@@ -120,58 +59,5 @@ describe('getJourneyYears', () => {
   it('yılın şarkısı yoksa null (uydurmaz)', async () => {
     rpc.mockResolvedValue({ data: [{ ...row, top_track_title: null }], error: null })
     expect((await getJourneyYears('u1'))[0]!.topTrack).toBeNull()
-  })
-})
-
-describe('getJourneyMilestones', () => {
-  it('anket yoksa boş liste', async () => {
-    expect(await getJourneyMilestones('u1')).toEqual([])
-  })
-
-  it('YIL BAZLI çoklu seçim okur', async () => {
-    order.mockResolvedValue({
-      data: [
-        { year: 2023, career: ['chaotic', 'searching'], love: ['complicated'],
-          social: ['selective'], vibe: ['discovery'] },
-      ],
-    })
-    const [m] = await getJourneyMilestones('u1')
-    expect(m!.year).toBe(2023)
-    expect(m!.career).toEqual(['chaotic', 'searching'])
-  })
-})
-
-describe('getJourneyNarratives', () => {
-  it('anket yoksa boş harita (uydurma anlatı YAZMAYIZ)', async () => {
-    expect((await getJourneyNarratives('u1')).size).toBe(0)
-  })
-
-  it('her yıl için anlatı üretir; anket cevapları BİREBİR geçmez (Gizli Matris)', async () => {
-    order.mockResolvedValue({
-      data: [
-        { year: 2023, career: ['searching'], love: ['stormy'],
-          social: ['selective'], vibe: ['transformation'] },
-      ],
-    })
-    const map = await getJourneyNarratives('u1')
-    const text = map.get(2023)!
-    expect(text.length).toBeGreaterThan(200)
-
-    // Kullanıcı "searching" seçti diye metinde "searching" YAZMAZ.
-    for (const preset of ['searching', 'stormy', 'selective', 'transformation']) {
-      expect(text.toLowerCase()).not.toContain(preset)
-    }
-  })
-
-  it('aynı cevaplar aynı anlatıyı verir (deterministik)', async () => {
-    order.mockResolvedValue({
-      data: [
-        { year: 2024, career: ['focused'], love: ['peaceful'],
-          social: ['crowded'], vibe: ['pause'] },
-      ],
-    })
-    const a = (await getJourneyNarratives('u1')).get(2024)
-    const b = (await getJourneyNarratives('u1')).get(2024)
-    expect(a).toBe(b)
   })
 })

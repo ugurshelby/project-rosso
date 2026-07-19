@@ -8,9 +8,8 @@ import { CoverArt } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { formatMinutes } from '@/components/catalog/listening-stats'
 import { getJourneyYearColors } from '@/lib/journey/palette'
-import { MICRO_TITLE_BY_VIBE, RITUAL_BADGE_BY_KEY, buildMicroMilestones } from '@/lib/journey/covers'
-import type { JourneyArc, JourneyCover, JourneyYear, RitualQuestionKey } from '@/lib/journey/read'
-import type { VibePreset } from '@/lib/journey/narratives'
+import { buildMicroMilestones } from '@/lib/journey/covers'
+import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
 import styles from './journey-view.module.css'
 
 /**
@@ -32,11 +31,6 @@ interface JourneyViewProps {
   arc: JourneyArc
   years: JourneyYear[]
   covers: Record<number, JourneyCover[]>
-  narratives: Record<number, string>
-  /** Yıl → o yılı seçen ritüel kategorileri (spec §1.3, çoklu rozet mümkün). */
-  ritualBadgesByYear: Record<number, string[]>
-  /** Yıl → milestones'ın vibe ekseninin ilk seçimi (kapak mikro başlığı, spec §1.2). */
-  microTitleVibeByYear: Record<number, string>
 }
 
 function pct(v: number): string {
@@ -58,9 +52,6 @@ export function JourneyView({
   arc,
   years,
   covers,
-  narratives,
-  ritualBadgesByYear,
-  microTitleVibeByYear,
 }: JourneyViewProps) {
   const reduced = useReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
@@ -196,11 +187,7 @@ export function JourneyView({
           {years.map((y, i) => {
             const c = palette.get(y.year)!
             const yearCovers = covers[y.year] ?? []
-            const narrative = narratives[y.year]
             const prev = years[i - 1] ?? null
-            const badges = ritualBadgesByYear[y.year] ?? []
-            const vibe = microTitleVibeByYear[y.year] as VibePreset | undefined
-            const microTitle = vibe ? MICRO_TITLE_BY_VIBE[vibe] : null
             const microMilestones = buildMicroMilestones(y, prev)
             const isBreakYearOfShift = breakpointYear?.year === y.year
 
@@ -222,18 +209,6 @@ export function JourneyView({
                     <span className={styles.eraTag}>{c.era}</span>
                     {y.isBreakpoint && <span className={styles.breakTag}>Kırılma</span>}
                   </div>
-
-                  {badges.length > 0 && (
-                    <div className={styles.ritualBadgeRow}>
-                      {badges.map((b) => (
-                        <span key={b} className={styles.ritualBadge}>
-                          {RITUAL_BADGE_BY_KEY[b as RitualQuestionKey]}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {microTitle && <p className={styles.microTitle}>{microTitle}</p>}
 
                   {microMilestones.length > 0 && (
                     <ul className={styles.microMilestones}>
@@ -377,15 +352,6 @@ export function JourneyView({
                     </section>
                   )}
 
-                  {/* Anlatı — anketten üretilir, veri iddiası YOK.
-                      Başlık kaldırıldı (Efendim, 2026-07-13): üstte zaten devasa
-                      yıl sayısı var, "O Yıl" onun tekrarı gibi duruyordu. */}
-                  {narrative && (
-                    <section className={`${styles.cell} ${styles.cellNarrative}`}>
-                      <span className="sr-only">{y.year} yılı üzerine</span>
-                      <p className={styles.narrative}>{narrative}</p>
-                    </section>
-                  )}
                 </div>
 
                 {/* ── Kırılma geçiş işareti (spec §1.7) — kartın kendisi altta

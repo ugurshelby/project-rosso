@@ -241,12 +241,16 @@ async def run_nightly_sync():
 
                     if target_platform == "spotify":
                         token = _decrypt(target_conn.get("access_token", ""), crypto_key)
+                        if not token:
+                            raise ValueError("spotify access_token çözülemedi (şifreleme/anahtar hatası)")
                         result = await apply_spotify_diff(
                             diff, target_platform_id, token, snapshot_id
                         )
 
                     elif target_platform == "apple_music":
                         music_token = _decrypt(target_conn.get("music_user_token", ""), crypto_key)
+                        if not music_token:
+                            raise ValueError("apple_music music_user_token çözülemedi (şifreleme/anahtar hatası)")
                         from app.services.apple_jwt import generate_developer_token
                         dev_token = generate_developer_token()
                         result = await apply_apple_diff(
@@ -256,6 +260,8 @@ async def run_nightly_sync():
                     elif target_platform == "yt_music":
                         access_token = _decrypt(target_conn.get("access_token", ""), crypto_key)
                         refresh_token = _decrypt(target_conn.get("refresh_token", ""), crypto_key)
+                        if not access_token and not refresh_token:
+                            raise ValueError("yt_music token'ları çözülemedi (şifreleme/anahtar hatası)")
                         oauth_token = {"access_token": access_token, "refresh_token": refresh_token}
                         result = await apply_yt_diff(
                             diff, target_platform_id, WORKER_URL, oauth_token
@@ -307,11 +313,27 @@ async def run_nightly_sync():
 
 
 def _decrypt(ciphertext: str, key: str) -> str:
-    """Thin wrapper — returns plaintext or empty string on failure."""
+    """Token'ı çözer; çözemezse BOŞ döner — ciphertext'i ASLA düz metin gibi geçmez.
+
+    2026-07-20: Bu sarmalayıcı `except: return ciphertext` yapıyordu ve
+    `decrypt_token`'ın bilinçli RAISE davranışını (bkz. token_cipher.py
+    docstring, Fable 5 #1) sessizce geri alıyordu — çözülemeyen blob
+    `Bearer <blob>` olarak upstream'e gidiyor, 401 sessizce yutuluyordu.
+    Kapatılmış bir bug bu sarmalayıcı yüzünden canlıydı.
+
+    Artık: hata loglanır ve BOŞ string döner. Çağıran taraf boş token'ı
+    zaten "bağlantı yok" olarak ele alıyor → sessiz veri kaybı yerine
+    görünür atlama.
+    """
     if not ciphertext or not key:
         return ciphertext or ""
     try:
         from app.services.token_cipher import decrypt_token
         return decrypt_token(ciphertext, key)
-    except Exception:
-        return ciphertext
+    except Exception:  # noqa: BLE001
+        logger.warning(
+            "Token çözme başarısız — bağlantı atlanıyor (ciphertext düz metin "
+            "olarak GÖNDERİLMEDİ)",
+            exc_info=True,
+        )
+        return ""

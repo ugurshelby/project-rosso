@@ -8,11 +8,33 @@ next URL'i zaten kendi parametrelerini taşır.
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from typing import Any
 
 logger = logging.getLogger("rosso.worker.spotify_recently_played")
 
 _BASE_URL = "https://api.spotify.com/v1/me/player/recently-played"
+
+# ── Hız geçidi (project rules §1.6, 2026-07-20 denetimi) ───────────────────────
+# Bu modül 429'u DOĞRU yakalıyordu (SpotifyRateLimitError + Retry-After) ama
+# ÖNLEYİCİ gecikmesi yoktu: `while url:` sayfalaması cezayı yedikten sonra
+# tepki veriyor, yemeden önce engellemiyordu. §1.6'nın ilk kuralı "istekler
+# arası ≥250ms" — tepki değil, önlem.
+_PACE_GAP_S = 0.25
+_pace_lock = threading.Lock()
+_last_request_at = 0.0
+
+
+def _paced_get(http: Any, url: str, **kwargs: Any) -> Any:
+    """Bu modüldeki TÜM Spotify çağrılarının tek geçidi — küresel 250ms aralık."""
+    global _last_request_at
+    with _pace_lock:
+        wait = _last_request_at + _PACE_GAP_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_request_at = time.monotonic()
+    return http.get(url, **kwargs)
 
 
 class SpotifyAuthError(Exception):
@@ -49,7 +71,7 @@ def fetch_recently_played(
 
     while url:
         try:
-            resp = http.get(url, headers=headers, params=params)
+            resp = _paced_get(http, url, headers=headers, params=params)
             resp.raise_for_status()
             data = resp.json()
         except Exception as exc:  # noqa: BLE001

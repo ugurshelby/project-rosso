@@ -121,11 +121,31 @@ def _cleanup(client: Any, bucket: str, path: str) -> None:
 
 # ─────────────────────────── orkestrasyon ───────────────────────────
 
+def _side_written(side_counts: dict[str, int]) -> int:
+    """Yan-veri sayaçlarından DB'ye gerçekten yazılan kayıt toplamı.
+
+    Parser'lar her yazımı `*_inserted` / `*_upserted` anahtarlarıyla raporlar;
+    skipped/hard_discarded/errors yazım değildir, toplama girmez.
+    """
+    return sum(
+        v for k, v in side_counts.items()
+        if k.endswith("_inserted") or k.endswith("_upserted")
+    )
+
+
 def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str, Any]:
     """Tek bir export job'unu baştan sona işle. Sonuç dict döndürür.
 
     job: {"id", "user_id", "file_path"}
-    Dönüş: {"outcome", "tracks", "events", "podcasts", "elapsed_ms"}
+    Dönüş: {"outcome", "tracks", "events", "podcasts", "elapsed_ms",
+            "zip_type", "matched_events", "skipped_events", "counts"}
+
+    Karne sözleşmesi (export_jobs kolonlarıyla eşleşir, 2026-07-19):
+      matched_events  → DB'ye gerçekten yazılan kayıt sayısı (play_events +
+                        yan-veri tabloları). "ZIP'ten ne çıktı" sorusunun cevabı.
+      skipped_events  → okunup YAZILMAYAN event sayısı (geçersiz/duplicate/
+                        track eşleşmeyen) + yan-veri parse hataları.
+    ZIP Storage'dan silindikten sonra iz bırakan tek kayıt bu ikilidir.
     """
     from datetime import datetime, timezone
 
@@ -177,10 +197,13 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
             _cleanup(client, settings.export_bucket, path)
             elapsed = int((time.time() - t0) * 1000)
             return {"outcome": "success", "tracks": 0, "events": 0, "podcasts": 0,
-                    "elapsed_ms": elapsed, "counts": side_counts}
+                    "elapsed_ms": elapsed, "counts": side_counts,
+                    "zip_type": zip_type,
+                    "matched_events": _side_written(side_counts),
+                    "skipped_events": side_counts.get("errors", 0)}
 
     if zip_type == "unknown":
-        return {"outcome": "error", "error": "unknown_zip",
+        return {"outcome": "error", "error": "unknown_zip", "zip_type": zip_type,
                 "elapsed_ms": int((time.time() - t0) * 1000)}
 
     # ── streaming_history (yalın akış) ──────────────────────────────────────────
@@ -247,6 +270,16 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
 
     _cleanup(client, settings.export_bucket, path)
     elapsed = int((time.time() - t0) * 1000)
+
+    # ── Karne (streaming + varsa mixed yan-veri) ────────────────────────────────
+    # total_read: ZIP'ten okunan ham event sayısı. matched: DB'ye yazılanlar
+    # (play + podcast + yan-veri). skipped: okunup yazılmayanlar (geçersiz/
+    # duplicate/track'e eşleşmeyen) + yan-veri hataları.
+    total_read = len(raw_events)
+    written_streaming = len(play_rows) + len(podcast_rows)
+    matched_events = written_streaming + _side_written(side_counts)
+    skipped_events = max(0, total_read - written_streaming) + side_counts.get("errors", 0)
+
     return {
         "outcome": "success",
         "tracks": len(sid_to_track_id),
@@ -256,4 +289,7 @@ def run_one_export(client: Any, settings: Any, job: dict[str, Any]) -> dict[str,
         "period_start": period_start,
         "period_end": period_end,
         "counts": side_counts,
+        "zip_type": zip_type,
+        "matched_events": matched_events,
+        "skipped_events": skipped_events,
     }

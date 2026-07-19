@@ -34,6 +34,25 @@ function formatPeriod(start: string | null | undefined, end: string | null | und
   return `${formatDate(start)} – …`
 }
 
+// ── ZIP tipi etiketleri (FAZ EXPORT-V2, 2026-07-19) ──────────────────────────
+// Worker'ın detect_zip_type çıktısı export_jobs.export_type'a yazılır; burada
+// kullanıcı diline çevrilir. Eski job'larda alan NULL — etiket gösterilmez.
+const EXPORT_TYPE_LABELS: Record<string, string> = {
+  streaming_history: 'Dinleme Geçmişi',
+  account_data: 'Hesap Verisi',
+  technical_log: 'Teknik Log',
+  mixed: 'Dinleme + Hesap Verisi',
+}
+
+function exportTypeLabel(t: string | null | undefined): string | null {
+  return t ? EXPORT_TYPE_LABELS[t] ?? null : null
+}
+
+/** Yan-veri ZIP'lerinde sayılar şarkı değil kayıttır (beğeni/playlist olayı/sinyal). */
+function eventUnit(t: string | null | undefined): string {
+  return t === 'account_data' || t === 'technical_log' ? 'kayıt' : 'şarkı'
+}
+
 // ── Geçmiş Job Satırı ────────────────────────────────────────────────────────
 function PastJobRow({
   job,
@@ -93,9 +112,12 @@ function PastJobRow({
             </span>
           )}
           <span>{formatDate(job.completed_at ?? job.created_at)}</span>
+          {exportTypeLabel(job.export_type) && (
+            <span>{exportTypeLabel(job.export_type)}</span>
+          )}
           {job.file_size && <span>{formatBytes(job.file_size)}</span>}
           {!failed && job.processed_events != null && (
-            <span>{job.processed_events.toLocaleString('tr-TR')} şarkı</span>
+            <span>{job.processed_events.toLocaleString('tr-TR')} {eventUnit(job.export_type)}</span>
           )}
           {failed && (
             <span style={{ color: 'var(--color-error)' }}>Başarısız</span>
@@ -274,7 +296,7 @@ function CompletedView({
               {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
             </span>
             <span className={styles.filePreviewMeta}>
-              ZIP · Tamamlandı {formatDate(job.completed_at)}
+              {exportTypeLabel(job.export_type) ?? 'ZIP'} · Tamamlandı {formatDate(job.completed_at)}
               {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
             </span>
           </div>
@@ -306,14 +328,14 @@ function CompletedView({
             <div className={styles.summaryValue}>
               {(job.processed_events ?? 0).toLocaleString('tr-TR')}
             </div>
-            <div className={styles.summaryMeta}>şarkı</div>
+            <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
           </div>
           <div className={styles.summaryGridItem}>
             <div className={styles.summaryTitle}>Eşleşti</div>
             <div className={styles.summaryValue}>
               {(job.matched_events ?? 0).toLocaleString('tr-TR')}
             </div>
-            <div className={styles.summaryMeta}>şarkı</div>
+            <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
           </div>
           {(job.skipped_events ?? 0) > 0 && (
             <div className={styles.summaryGridItem}>
@@ -321,7 +343,7 @@ function CompletedView({
               <div className={styles.summaryValue}>
                 {(job.skipped_events ?? 0).toLocaleString('tr-TR')}
               </div>
-              <div className={styles.summaryMeta}>şarkı</div>
+              <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
             </div>
           )}
           {(job.error_count ?? 0) > 0 && (
@@ -393,7 +415,7 @@ export function SpotifyExport() {
       const supabase = createClient()
       const { data } = await supabase
         .from('export_jobs')
-        .select('id, status, genre_pending, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end')
+        .select('id, status, genre_pending, export_type, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end')
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -642,7 +664,7 @@ export function SpotifyExport() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click() }}
-        aria-label="Spotify dinleme geçmişi ZIP yükle"
+        aria-label="Spotify export ZIP yükle (dinleme geçmişi, hesap verisi veya teknik log)"
       >
         <Upload size={32} strokeWidth={1.5} className={styles.dropIcon} aria-hidden />
 
@@ -656,8 +678,11 @@ export function SpotifyExport() {
           </>
         ) : (
           <>
-            <p className={styles.dropText}>Spotify dinleme geçmişi ZIP&apos;ini buraya bırak</p>
-            <p className={styles.dropHint}>veya tıklayıp seç · max 500 MB</p>
+            <p className={styles.dropText}>Spotify ZIP&apos;ini buraya bırak</p>
+            <p className={styles.dropHint}>
+              Dinleme geçmişi, hesap verisi (Account Data) veya teknik log — tip
+              otomatik algılanır · veya tıklayıp seç · max 500 MB
+            </p>
           </>
         )}
 

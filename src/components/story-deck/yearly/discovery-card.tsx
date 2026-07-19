@@ -25,7 +25,7 @@ const MONTH_NAMES_TR = [
  */
 export function DiscoveryCard({ periodLabel, discovery, index, total }: DiscoveryCardProps) {
   return (
-    <div className={styles.cardShell} style={{ background: '#0a0c10' }}>
+    <div className={styles.cardShell}>
       <div className={styles.cardContent}>
         <div className={yearlyStyles.discoveryGridCentered}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · KEŞFİN</span>

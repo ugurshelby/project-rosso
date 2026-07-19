@@ -36,7 +36,7 @@ export function HeroCard({
           alt={`${vibeCard.nameTr} vibe kartı`}
           fill
           style={{ objectFit: 'cover' }}
-          sizes="(min-width: 1100px) 860px, (min-width: 768px) 640px, 100vw"
+          sizes="100vw"
         />
         <div
           style={{

@@ -34,8 +34,8 @@ export default async function RecapDetailPage({ params }: RecapDetailPageProps) 
   const vibeCardId = matchVibeCard(periodTasteProfile, `${recap.id}:${periodLabel}`)
 
   if (recap.period_type === 'year') {
-    return <YearlyStoryDeck recap={recap} exitHref="/recap" vibeCardId={vibeCardId} />
+    return <YearlyStoryDeck recap={recap} vibeCardId={vibeCardId} />
   }
 
-  return <StoryDeck recap={recap} exitHref="/recap" vibeCardId={vibeCardId} />
+  return <StoryDeck recap={recap} vibeCardId={vibeCardId} />
 }

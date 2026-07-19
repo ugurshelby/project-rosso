@@ -40,11 +40,11 @@
   padding: var(--space-4) 0;
   background: var(--color-bg);
 
-  /* Yükseklik bütçesi — breakpoint'lerde override edilir. */
+  /* Yükseklik bütçesi — breakpoint'lerde override edilir.
+     FAZ A: --exit-link-h kaldırıldı ("← Arşive dön" linki silindi). */
   --reserved-top: 0px;
   --reserved-bottom: 0px;
   --story-bar-h: 16px;
-  --exit-link-h: 0px;
 }
 
 @media (max-width: 767.98px) {
@@ -53,14 +53,17 @@
   }
 }
 
-/* Mobil (<768px): deckTopBar yok ama sabit bottom-nav (nav.module.css,
-   ~60px + safe-area) story-deck'in üstünde duruyor — hesaba katılmazsa kart
-   footer'ı (ROSSO + 01/11) nav'ın arkasında kalır. deckExitLink de yalnız
-   mobilde görünür (§ .deckExitLink altındaki desktop-gizleme kuralına bkz). */
+/* Mobil (<768px): sabit bottom-nav (nav.module.css, ~60px + safe-area)
+   story-deck'in üstünde duruyor — hesaba katılmazsa kart footer'ı
+   (ROSSO + 01/10) nav'ın arkasında kalır.
+   FAZ A: deckTopBar artık mobilde de görünüyor (paylaş ikonu) → --reserved-top
+   burada da bir değer almalı, yoksa ikon story-bar'la çakışır.
+   ⚠ Bilinen bağımsız bug (bu planın kapsamı dışında): .bottomNav'ın gerçek
+   yüksekliği ölçümde ~74.8px çıkmıştı, buradaki 60px varsayımı eksik kalıyor. */
 @media (max-width: 767.98px) {
   .deckWrap {
+    --reserved-top: 48px;
     --reserved-bottom: calc(60px + env(safe-area-inset-bottom));
-    --exit-link-h: 28px;
   }
 }
 
@@ -101,17 +104,22 @@
   }
 }
 
-/* ── Desktop-only üst şerit: paylaş (yer tutucu) + kapat ── */
+/* ── Üst şerit: yalnız paylaş ikonu ──
+   FAZ A (2026-07-19): artık mobilde de görünür (eskiden display:none idi) —
+   X/kapat butonu kalkınca paylaş tek eylem olarak kaldı ve mobil kullanıcı
+   da paylaşabilmeli. .deckTopBar .deckLayout'un DIŞINDA, .deckMain'in
+   padding'ini miras almıyor → kendi yatay payı gerekli. */
 .deckTopBar {
-  display: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0 var(--space-4);
 }
 
 @media (min-width: 768px) {
   .deckTopBar {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    width: 100%;
+    padding: 0;
   }
 }
 
@@ -139,36 +147,20 @@
   outline-offset: 2px;
 }
 
-/* ── Kart sahnesi: yan okların konumlanacağı referans kap ──
-   Yükseklik önce (viewport bütçesinden), genişlik aspect-ratio ile ondan
-   türer — sabit max-width kalktı, .cardShell artık genişliğe değil
-   yüksekliğe göre boyutlanıyor. Mobil format 9:16 (dikey "story") — sabit,
-   değişmez. */
+/* ── Kart sahnesi ──
+   FAZ A (2026-07-19): sabit 9:16 oranı MOBİLDE DE kaldırıldı. Eskiden
+   aspect-ratio:9/16 + max-width:100% birlikte, 9:16'dan DAR telefonlarda
+   max-width'i devreye sokup kartı yükseklik bütçesinden kısa bırakıyordu
+   (altta ölü boşluk). Efendim'in ilkesi her iki platformda aynı: "tam
+   viewport, içerde yalancı bir ekran çerçevesi yok" — sahne artık hem
+   genişliği hem yüksekliği doğrudan dolduruyor, oran ekranın kendisinden
+   geliyor. Arka plan görselleri object-fit:cover ile kenarlardan kırpılır
+   (Efendim onayladı: "sorun değil"). */
 .cardStage {
   position: relative;
-  height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom) - var(--story-bar-h) - var(--exit-link-h) - var(--space-8));
-  width: auto;
+  width: 100%;
   max-width: 100%;
-  aspect-ratio: 9 / 16;
-}
-
-/* ── Desktop (2026-07-19, Efendim 2. tur: "kare yerine yatay geniş bir ekran
-   ve viewport'un sol üst köşesine sıkışmış, rezalet olmuş") — 4:5 sahte kart
-   çerçevesi denemesi başarısız oldu. Journey'nin ilkesi doğru uygulanmamıştı:
-   "desktop için tam viewport, mobile için tam viewport, içerde yalancı bir
-   ekran çerçeveye gerek yok". Artık .cardStage mobil ile AYNI sözleşmeyi
-   taşıyor — yükseklik .deckWrap'in rezerve bütçesinden, genişlik kartın
-   kendi width:auto + aspect-ratio'sundan DEĞİL, ikisi de doğrudan mevcut
-   alanı dolduruyor. Sabit aspect-ratio kaldırıldı — kart artık gerçek
-   viewport dikdörtgenini kaplıyor (auto-height content mimarisi kartların
-   kendi .cardContent flex düzeninde zaten var). */
-@media (min-width: 768px) {
-  .cardStage {
-    width: 100%;
-    max-width: 100%;
-    height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom) - var(--story-bar-h) - var(--space-8));
-    aspect-ratio: auto;
-  }
+  height: calc(100dvh - var(--reserved-top) - var(--reserved-bottom) - var(--story-bar-h) - var(--space-8));
 }
 
 /* ── Masaüstü düzeni (2026-07-19, Efendim 2. tur) ────────────────────────
@@ -196,12 +188,21 @@
   width: 100%;
 }
 
+/* FAZ A (2026-07-19): 1080px içerik-sütunu tavanı KALDIRILDI — deck artık
+   sidebar'ın yanından sağ kenara kadar tam viewport. Yalnız küçük bir kenar
+   payı kalıyor (story-bar ve footer bu padding'i miras alır). Aşırı geniş
+   ekranlar için ek tavan EKLENMEDİ (YAGNI) — kart içi tipografi zaten
+   clamp() üst sınırlarıyla korunuyor. */
 @media (min-width: 768px) {
   .deckMain {
-    max-width: 1080px;
-    /* 768-1080px arasında kart kenardan kenara yapışmasın — Journey'nin
-       içerik sütunu gibi küçük bir yatay nefes payı (kalite turu, 2026-07-19). */
-    padding: 0 var(--space-6);
+    max-width: none;
+    padding: 0 var(--space-8);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .deckMain {
+    padding: 0 var(--space-4);
   }
 }
 
@@ -237,6 +238,13 @@
 }
 
 /* ── Kart kabı ── */
+/* ── FAZ A (2026-07-19, Efendim: "Journey ekranına bak kart mı? Hayır tüm
+   viewport") — kart ÇERÇEVESİ TAMAMEN KALDIRILDI. Artık bir "kart" değil,
+   sahnenin kendisi: border-radius/border/box-shadow/background/overflow silindi.
+   .cardShell yalnız KONUMLAMA görevini sürdürüyor — 17 kart dosyası bunun
+   içinde .geoField'i (position:absolute;inset:0) barındırıyor, o yüzden
+   position:relative kaynağı burada kalmalı (.cardStage'e taşınırsa araya
+   giren AnimatePresence/motion.div katmanı konum garantisi vermez). */
 .cardShell {
   /* Genişlik/yükseklik .cardStage'in kutusundan %100 miras alınır —
      aspect-ratio burada TEKRARLANMAZ (2026-07-18: eskiden sabit 9/16 vardı,
@@ -244,12 +252,7 @@
      aspect-ratio kaynağı senkronsuzluk riski taşırdı, DRY). */
   width: 100%;
   height: 100%;
-  border-radius: 24px;
   position: relative;
-  overflow: hidden;
-  background: #08090c;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
   /* cqw birimleri buna bağlanır: tipografi kartın kendi genişliğine göre ölçeklenir,
      viewport'a değil. Kart nerede kullanılırsa kullanılsın oranlar korunur. */
   container-type: inline-size;
@@ -272,7 +275,9 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: var(--space-6) var(--space-5);
+  /* FAZ A: alt padding sıfır — .cardFooter artık sahnenin tabanına oturan
+     sticky şerit, kendi dikey payını taşıyor. */
+  padding: var(--space-6) var(--space-5) 0;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -302,12 +307,32 @@
   border-radius: 2px; /* neredeyse sert köşe — brutalist esinti */
 }
 
+/* FAZ A (2026-07-19): çerçeve kalkınca footer havada asılı kalıyordu —
+   artık sahnenin tabanına oturan sticky şerit. Alttan yukarı koyulaşan
+   gradient, içerik görselin üstünden geçse bile ROSSO+sayaç okunur kalıyor. */
 .cardFooter {
+  position: sticky;
+  bottom: 0;
   margin-top: auto;
+  /* .cardContent'in yatay padding'ini iptal et — şerit kenardan kenara
+     uzanmalı, içindeki metin kendi padding'iyle hizada kalır.
+     9 kart inline style={{width:'100%'}} taşıyor; negatif margin ile birlikte
+     bu, kabın %100'ü + 2×space-5 genişlik demek olurdu (taşma). !important
+     inline stili ezerek şeridi gerçek kenarlara sabitliyor — bu tek nokta,
+     JSX'e dokunmama kararının (17 kart dosyası) bedeli. */
+  width: calc(100% + 2 * var(--space-5)) !important;
+  margin-left: calc(-1 * var(--space-5));
+  margin-right: calc(-1 * var(--space-5));
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.55) 40%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -1060,49 +1085,9 @@
   padding: 0;
 }
 
-.deckControls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-.deckControlBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-elevated);
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-.deckControlBtn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.deckExitLink {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  text-decoration: none;
-  letter-spacing: 0.04em;
-}
-
-/* Desktop'ta .deckTopBar'daki X butonu bu işlevi devralır — çift çıkış
-   kontrolü göstermeye gerek yok. */
-@media (min-width: 768px) {
-  .deckExitLink {
-    display: none;
-  }
-}
-
-.deckExitLink:hover {
-  color: var(--color-text-primary);
-}
+/* FAZ A (2026-07-19) — bu turda kaldırılan kabuk öğeleri:
+   · .deckExitLink ("← Arşive dön") — Efendim: "gerek yok, geri tuşuna
+     basınca dönüyoruz, bilerek kaldırdım"
+   · .deckTopBar'daki X/kapat butonu — geriye yalnız paylaş ikonu kaldı
+   · .deckControls / .deckControlBtn — yan-ok navigasyonu 2026-07-19'da
+     kaldırılmıştı (.navZones tap-zone'ları devraldı), CSS'i ölü kalmıştı */

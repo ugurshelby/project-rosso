@@ -7,19 +7,20 @@ import yearlyStyles from './yearly-cards.module.css'
 interface ListeningJourneyCardProps {
   periodLabel: string
   segments: ListeningJourneySegment[]
-  summarySentence: string
   index: number
   total: number
 }
 
 /**
- * Yıllık Recap Kart 3 — Listening Journey (spec §B.3). 12 ay AYRI AYRI
- * LİSTELENMEZ — tek yatay timeline, her ay dominant türünün rengiyle boyanır.
+ * Yıllık Recap — Listening Journey (spec §B.3). 12 ay AYRI AYRI LİSTELENMEZ —
+ * tek yatay timeline, her ay dominant türünün rengiyle boyanır.
+ *
+ * FAZ C (2026-07-19): özet cümle (describeListeningJourney) kaldırıldı —
+ * kart artık yalnız veriyi (tür-geçiş şeridi) gösterir.
  */
 export function ListeningJourneyCard({
   periodLabel,
   segments,
-  summarySentence,
   index,
   total,
 }: ListeningJourneyCardProps) {
@@ -48,8 +49,6 @@ export function ListeningJourneyCard({
               })}
             </div>
           </div>
-
-          <p className={yearlyStyles.journeySummary}>{summarySentence}</p>
 
           <div className={styles.cardFooter} style={{ width: '100%' }}>
             <span className={styles.rossoMark}>ROSSO</span>

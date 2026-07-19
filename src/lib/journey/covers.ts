@@ -1,38 +1,13 @@
-import type { RitualQuestionKey } from './read'
-import type { VibePreset } from './narratives'
 import type { JourneyYear } from './read'
 
 /**
- * Journey v2 "Hayat Arşivi" — yıl kapağı için sabit metin tabloları
- * (2026-07-15, spec: docs/vision/journey-v2-hayat-arsivi-spec.md §1.2/§1.3/§1.6).
- * AI/LLM yok — hepsi deterministik eşleme.
+ * Journey v2 "Hayat Arşivi" — yıl kapağı yardımcıları.
+ *
+ * FAZ D (2026-07-19, big-changes.md): mikro başlık (MICRO_TITLE_BY_VIBE) ve
+ * ritüel rozeti (RITUAL_BADGE_BY_KEY) tabloları kaldırıldı — ikisi de anket
+ * cevabından türüyordu, anket kalkınca kaynaksız kaldılar. Geriye yalnız
+ * dinleme verisinden hesaplanan mikro milestone'lar kaldı.
  */
-
-/**
- * Mikro başlık — milestones anketinin `vibe` ekseninin İLK seçiminden üretilir
- * (spec §1.2, "kitap bölümü adı" gibi hissetmeli, ne teknik ne aşırı dramatik).
- */
-export const MICRO_TITLE_BY_VIBE: Record<VibePreset, string> = {
-  discovery: 'Cesur Keşifler',
-  transformation: 'Kendine Dönüş',
-  momentum: 'Yükseliş Dönemi',
-  struggle: 'Mücadele Günleri',
-  reckoning: 'İçe Dönüş',
-  pause: 'Sessiz Günler',
-}
-
-/**
- * Ritüel rozeti — ritüelde bir yıl bir kategoriye seçildiyse kapakta mikro
- * başlığın ÜSTÜNDE görünür (spec §1.3). Bir yıl birden fazla kategoriye
- * seçilmiş olabilir — hepsi eşit önemde, üst üste gösterilir.
- */
-export const RITUAL_BADGE_BY_KEY: Record<RitualQuestionKey, string> = {
-  career_peak: 'Kariyer Zirven',
-  lost_year: 'Kendini Kaybettiğin Yıl',
-  found_year: 'Kendini Bulduğun Yıl',
-  love_year: 'Aşkı Bulduğun Yıl',
-  inward_year: 'İçe Döndüğün Yıl',
-}
 
 /**
  * Anı-merkezli mikro milestone'lar (spec §1.6) — büyük kartlardan bağımsız,

@@ -2,15 +2,16 @@ import type {
   RecapYearSignatureCandidates,
   RecapYearMonthlyGenre,
   RecapYearPersonality,
-  RecapYearDiscovery,
-  RecapGenre,
 } from './read'
 
 /**
- * Yıllık Recap v2 — TS tarafı şablon motorları (2026-07-15, spec:
- * docs/vision/yillik-recap-14-kart-spec.md). AI yok, hepsi deterministik
- * kurallar. SQL yalnızca ham sinyalleri hesaplar (0091/0092), metin
- * kurulumu burada.
+ * Yıllık Recap — TS tarafı VERİ motorları (2026-07-15).
+ *
+ * FAZ C (2026-07-19, big-changes.md): şablon-cümle üreten tüm fonksiyonlar
+ * kaldırıldı (describeListeningJourney, buildYearStorySegments,
+ * buildPersonalityExplanation, buildOneSentence*). Geriye yalnız ÖLÇÜM ve
+ * SEÇİM motorları kaldı — eşik-bazlı an seçimi, etiket hesabı, ay→segment
+ * dönüşümü. Kural: veriyi doğrudan gösteren kalır, yorum cümlesi gider.
  */
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -127,42 +128,6 @@ export function computePersonalityTags(p: RecapYearPersonality): PersonalityResu
   return tags
 }
 
-/**
- * Kimlik kartının altındaki açıklama metni (spec §B.11, 2026-07-18 Efendim:
- * "bu kimliğin neden verildiğini... kısa ve doğal bir dille anlatabilir").
- * Kural-tabanlı — en güçlü tag'e (tags[0]) göre şablon havuzundan seçim,
- * mevcut personality verisinden sayısal gerekçe enjekte edilir
- * (buildOneSentenceSummary'nin şablon+doldurma deseniyle aynı).
- */
-export function buildPersonalityExplanation(
-  tags: PersonalityResult[],
-  personality: RecapYearPersonality | null,
-): string {
-  if (tags.length === 0) return 'Bu yıl dinleme alışkanlıkların henüz net bir kimliğe oturmadı.'
-
-  const primary = tags[0]!
-  switch (primary.tag) {
-    case 'night_owl': {
-      const pct = personality?.night_pct != null ? Math.round(personality.night_pct * 100) : null
-      return pct !== null
-        ? `Geceleri daha çok dinliyorsun — dinlemelerinin %${pct}'i gece saatlerinde gerçekleşti.`
-        : 'Geceleri gündüzden daha çok müzik dinledin.'
-    }
-    case 'explorer': {
-      const pct = personality?.exploration_rate != null ? Math.round(personality.exploration_rate * 100) : null
-      return pct !== null
-        ? `Yeni sesler peşinde koştun — dinlediklerinin %${pct}'i senin için ilk kezdi.`
-        : 'Yeni sanatçı ve şarkıları keşfetmekten çekinmedin.'
-    }
-    case 'repeat_listener':
-      return 'Sevdiğin şarkılara sadık kaldın — aynı parçaları tekrar tekrar dinledin.'
-    case 'genre_hopper':
-      return 'Tek bir türe bağlı kalmadın — yıl boyunca birçok farklı tür arasında gezindin.'
-    default:
-      return 'Bu yıl kendi dinleme ritmini oluşturdun.'
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────
 // Listening Journey — ardışık aynı-dominant-tür ayları TEK döneme birleştirir
 // (build_journey_arc'taki gaps-and-islands tekniğiyle aynı mantık, migration 0066).
@@ -186,189 +151,4 @@ export function buildListeningJourneySegments(monthlyGenres: RecapYearMonthlyGen
     }
   }
   return segments
-}
-
-const MONTH_NAMES_TR = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
-]
-
-/** "En uzun süre X döneminde kaldın" / birden fazla eşit-uzun segment varsa en son olanı seçer. */
-export function describeListeningJourney(segments: ListeningJourneySegment[]): string {
-  if (segments.length === 0) return 'Bu yıl için yeterli tür verisi yok.'
-  if (segments.length === 1) return `Yıl boyunca en istikrarlı türün ${segments[0]!.genre} oldu.`
-
-  let longest = segments[0]!
-  for (const s of segments) {
-    const len = s.endMonth - s.startMonth
-    const longestLen = longest.endMonth - longest.startMonth
-    if (len >= longestLen) longest = s
-  }
-  const span = longest.endMonth - longest.startMonth
-  if (span === 0) {
-    return `${MONTH_NAMES_TR[longest.startMonth - 1]} ayında en çok ${longest.genre} dinledin.`
-  }
-  return `En uzun süre ${longest.genre} döneminde kaldın (${MONTH_NAMES_TR[longest.startMonth - 1]}–${MONTH_NAMES_TR[longest.endMonth - 1]}).`
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Yılın Hikâyesi — kural-tabanlı 3-4 cümlelik özet (spec §B.2).
-// ─────────────────────────────────────────────────────────────────────────
-
-/** Vurgulanabilir metin parçası — tür adı/sayı ayrı stille render edilir. */
-export interface TextSegment {
-  type: 'text' | 'genre' | 'number'
-  value: string
-}
-
-/**
- * `buildYearStory` ile aynı içerik, ama her cümle ayrı bir dizi olarak
- * (2026-07-18, Efendim: "sayfanın geneline daha doğal ve dengeli biçimde
- * dağıtılmalı" — tek blok yerine 2-3 ayrı paragraf) ve tür adı/sayısal
- * değerler vurgulanabilir segment'lere ayrılmış olarak döner.
- */
-export function buildYearStorySegments(params: {
-  personality: RecapYearPersonality | null
-  segments: ListeningJourneySegment[]
-  discovery: RecapYearDiscovery | null
-}): TextSegment[][] {
-  const { personality, segments, discovery } = params
-  const sentences: TextSegment[][] = []
-
-  if (personality?.is_night_owl === true) {
-    sentences.push([{ type: 'text', value: 'Bu yıl en çok geceleri müzik dinledin.' }])
-  } else if (personality?.exploration_rate != null && personality.exploration_rate >= 0.3) {
-    sentences.push([{ type: 'text', value: 'Bu yıl yeni sesler peşinde koştun.' }])
-  } else {
-    sentences.push([{ type: 'text', value: 'Bu yıl kendi ritmini buldun.' }])
-  }
-
-  if (segments.length >= 2) {
-    const first = segments[0]!
-    const last = segments[segments.length - 1]!
-    if (first.genre !== last.genre) {
-      sentences.push([
-        { type: 'text', value: 'Yılın ilk yarısında ' },
-        { type: 'genre', value: first.genre },
-        { type: 'text', value: ' ağırlıklı ilerledin, sonra ' },
-        { type: 'genre', value: last.genre },
-        { type: 'text', value: "'a yöneldin." },
-      ])
-    } else {
-      sentences.push([
-        { type: 'text', value: 'Yıl boyunca ' },
-        { type: 'genre', value: first.genre },
-        { type: 'text', value: ' sana eşlik etti.' },
-      ])
-    }
-  } else if (segments.length === 1) {
-    sentences.push([
-      { type: 'text', value: 'Yıl boyunca ' },
-      { type: 'genre', value: segments[0]!.genre },
-      { type: 'text', value: ' sana eşlik etti.' },
-    ])
-  }
-
-  if (discovery && discovery.new_artist_count > 0) {
-    sentences.push([
-      { type: 'number', value: String(discovery.new_artist_count) },
-      { type: 'text', value: ' yeni sanatçı keşfettin.' },
-    ])
-  }
-
-  return sentences
-}
-
-// ─────────────────────────────────────────────────────────────────────────
-// Your Year in One Sentence — şablon havuzu + doldurma (spec §B.13).
-// ─────────────────────────────────────────────────────────────────────────
-
-interface OneSentenceFields {
-  dominantGenre: string
-  secondGenre: string
-  hourWord: string
-  explorationWord: string
-  topArtist: string
-}
-
-const ONE_SENTENCE_TEMPLATES: ReadonlyArray<(f: OneSentenceFields) => string> = [
-  (f) => `${f.hourWord} boyunca ${f.dominantGenre} ile geçen, ${f.explorationWord} bir yıl.`,
-  (f) => `Bu yıl ${f.dominantGenre} senin imzan olurken, ${f.secondGenre} yolculuğuna eşlik etti.`,
-  (f) => `${f.topArtist} ve ${f.dominantGenre} ile şekillenen unutulmaz bir yıl.`,
-]
-
-/** Aynı 3 şablon, tür adlarının vurgulanabilir segment'lere ayrıldığı hâli. */
-const ONE_SENTENCE_SEGMENT_TEMPLATES: ReadonlyArray<(f: OneSentenceFields) => TextSegment[]> = [
-  (f) => [
-    { type: 'text', value: `${f.hourWord} boyunca ` },
-    { type: 'genre', value: f.dominantGenre },
-    { type: 'text', value: ` ile geçen, ${f.explorationWord} bir yıl.` },
-  ],
-  (f) => [
-    { type: 'text', value: 'Bu yıl ' },
-    { type: 'genre', value: f.dominantGenre },
-    { type: 'text', value: ' senin imzan olurken, ' },
-    { type: 'genre', value: f.secondGenre },
-    { type: 'text', value: ' yolculuğuna eşlik etti.' },
-  ],
-  (f) => [
-    { type: 'text', value: `${f.topArtist} ve ` },
-    { type: 'genre', value: f.dominantGenre },
-    { type: 'text', value: ' ile şekillenen unutulmaz bir yıl.' },
-  ],
-]
-
-function buildOneSentenceFields(params: {
-  dominantGenre: string | null
-  secondGenre: string | null
-  isNightOwl: boolean | null
-  explorationRate: number | null
-  topArtist: string | null
-}): OneSentenceFields {
-  const { dominantGenre, secondGenre, isNightOwl, explorationRate, topArtist } = params
-  return {
-    dominantGenre: dominantGenre ?? 'müzik',
-    secondGenre: secondGenre ?? dominantGenre ?? 'müzik',
-    hourWord: isNightOwl ? 'Geceler' : 'Gündüzler',
-    explorationWord: explorationRate != null && explorationRate >= 0.3 ? 'keşif dolu' : 'sakin',
-    topArtist: topArtist ?? 'favori sanatçın',
-  }
-}
-
-export function buildOneSentenceSummary(params: {
-  dominantGenre: string | null
-  secondGenre: string | null
-  isNightOwl: boolean | null
-  explorationRate: number | null
-  topArtist: string | null
-  seed: number
-}): string {
-  const fields = buildOneSentenceFields(params)
-  const idx = params.seed % ONE_SENTENCE_TEMPLATES.length
-  const template = ONE_SENTENCE_TEMPLATES[idx]!
-  return template(fields)
-}
-
-/**
- * `buildOneSentenceSummary` ile aynı içerik, tür adları vurgulanabilir
- * segment'lere ayrılmış olarak (2026-07-18, Efendim: "tür isimleri kendi
- * resmi renkleriyle vurgulanmalı").
- */
-export function buildOneSentenceSegments(params: {
-  dominantGenre: string | null
-  secondGenre: string | null
-  isNightOwl: boolean | null
-  explorationRate: number | null
-  topArtist: string | null
-  seed: number
-}): TextSegment[] {
-  const fields = buildOneSentenceFields(params)
-  const idx = params.seed % ONE_SENTENCE_SEGMENT_TEMPLATES.length
-  const template = ONE_SENTENCE_SEGMENT_TEMPLATES[idx]!
-  return template(fields)
-}
-
-/** genre_distribution'dan ikinci en baskın türü çeker (birinci hariç). */
-export function secondDominantGenre(genres: RecapGenre[]): string | null {
-  return genres[1]?.genre ?? null
 }

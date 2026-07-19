@@ -3,7 +3,6 @@ import { requireAuth } from '@/lib/auth'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
-import { getJourneyLockStatus } from '@/lib/journey/read'
 import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
 import styles from './recap.module.css'
 
@@ -13,13 +12,12 @@ import styles from './recap.module.css'
 export default async function RecapPage() {
   const user = await requireAuth('/recap')
 
-  const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly, journeyLock] =
+  const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] =
     await Promise.all([
       getLatestMonthlyRecap(user.id),
       getLatestYearlyRecap(user.id),
       listRecaps(user.id, 'month'),
       listRecaps(user.id, 'year'),
-      getJourneyLockStatus(user.id),
     ])
 
   return (
@@ -43,7 +41,7 @@ export default async function RecapPage() {
             en alta itilmiyor. ── */}
         <StaggerItem>
           <section className={styles.journeyHero} aria-label="Müzikal yolculuk">
-            <JourneyCard lock={journeyLock} />
+            <JourneyCard />
           </section>
         </StaggerItem>
 

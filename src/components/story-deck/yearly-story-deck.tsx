@@ -13,13 +13,8 @@ import {
   pickSignatureMoment,
   computePersonalityTags,
   buildListeningJourneySegments,
-  describeListeningJourney,
-  buildYearStorySegments,
-  buildOneSentenceSegments,
-  secondDominantGenre,
 } from '@/lib/recap/yearly-narratives'
 import { HeroCard } from './yearly/hero-card'
-import { YearStoryCard } from './yearly/year-story-card'
 import { ListeningJourneyCard } from './yearly/listening-journey-card'
 import { TopSongsCard } from './yearly/top-songs-card'
 import { TopArtistsCard } from './yearly/top-artists-card'
@@ -28,13 +23,15 @@ import { PeakMomentsCard } from './yearly/peak-moments-card'
 import { DiscoveryCard } from './yearly/discovery-card'
 import { PersonalityCard } from './yearly/personality-card'
 import { SignatureMomentCard } from './yearly/signature-moment-card'
-import { OneSentenceCard } from './yearly/one-sentence-card'
 import { YearlyClosingCard } from './yearly/yearly-closing-card'
 import styles from './story-deck.module.css'
 
+// FAZ C (2026-07-19, big-changes.md): "Hikâye" ve "Tek Cümle" kartları
+// kaldırıldı — ikisi de baştan sona şablon-cümleydi, altlarında veri yoktu.
+// Deck 12 → 10 karta indi.
 const CARD_LABELS = [
-  'Hero', 'Hikâye', 'Yolculuk', 'Şarkılar', 'Sanatçılar', 'Tür',
-  'Zirve', 'Keşif', 'Kişilik', 'İmza Anı', 'Tek Cümle', 'Kapanış',
+  'Hero', 'Yolculuk', 'Şarkılar', 'Sanatçılar', 'Tür',
+  'Zirve', 'Keşif', 'Kişilik', 'İmza Anı', 'Kapanış',
 ]
 
 interface YearlyStoryDeckProps {
@@ -61,7 +58,8 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
   const fusionTitle = payload.persona?.fusion_title ?? `${periodLabel} Özeti`
   const frameSentence = payload.persona?.frame_sentence ?? `${payload.total_minutes} dakika müzik.`
 
-  const total = 11
+  // FAZ C: 12 → 10 kart (Hikâye + Tek Cümle kaldırıldı). Kapanış hariç 9.
+  const total = 9
 
   const genreForCard = useCallback(
     (i: number): string | null => {
@@ -72,27 +70,15 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
     [payload.genre_distribution],
   )
 
-  // Türetilmiş anlatılar — TS tarafı deterministik motorlar (yearly-narratives.ts).
+  // Türetilmiş veri — yalnız ölçüm/seçim motorları (yearly-narratives.ts).
+  // FAZ C: yorum cümlesi üreten motorlar (journeySummary, yearStorySentences,
+  // oneSentenceSegments) kaldırıldı — geriye veri dönüşümleri kaldı.
   const derived = useMemo(() => {
     const segments = extras?.monthly_genres ? buildListeningJourneySegments(extras.monthly_genres) : []
-    const journeySummary = describeListeningJourney(segments)
-    const yearStorySentences = buildYearStorySegments({
-      personality: extras?.personality ?? null,
-      segments,
-      discovery: extras?.discovery ?? null,
-    })
     const personalityTags = extras?.personality ? computePersonalityTags(extras.personality) : []
     const signatureMoment = extras?.signature_candidates ? pickSignatureMoment(extras.signature_candidates) : null
-    const oneSentenceSegments = buildOneSentenceSegments({
-      dominantGenre: payload.genre_distribution[0]?.genre ?? null,
-      secondGenre: secondDominantGenre(payload.genre_distribution),
-      isNightOwl: extras?.personality?.is_night_owl ?? null,
-      explorationRate: extras?.personality?.exploration_rate ?? null,
-      topArtist: payload.top_artists[0]?.name ?? null,
-      seed: periodLabel.length,
-    })
-    return { segments, journeySummary, yearStorySentences, personalityTags, signatureMoment, oneSentenceSegments }
-  }, [extras, payload.genre_distribution, payload.top_artists, periodLabel])
+    return { segments, personalityTags, signatureMoment }
+  }, [extras])
 
   const cards = useMemo(
     () => [
@@ -106,19 +92,11 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         index={0}
         total={total}
       />,
-      <YearStoryCard
-        key="year-story"
-        periodLabel={periodLabel}
-        storySentences={derived.yearStorySentences}
-        index={1}
-        total={total}
-      />,
       <ListeningJourneyCard
         key="journey"
         periodLabel={periodLabel}
         segments={derived.segments}
-        summarySentence={derived.journeySummary}
-        index={2}
+        index={1}
         total={total}
       />,
       <TopSongsCard
@@ -126,7 +104,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         periodLabel={periodLabel}
         topTracks={payload.top_tracks}
         dominantGenre={genreForCard(3)}
-        index={3}
+        index={2}
         total={total}
       />,
       <TopArtistsCard
@@ -134,7 +112,7 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         periodLabel={periodLabel}
         topArtists={payload.top_artists}
         dominantGenre={genreForCard(4)}
-        index={4}
+        index={3}
         total={total}
       />,
       <GenreIdentityCard
@@ -144,39 +122,30 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         dominantShare={payload.dominant_genre_share}
         dominantGenre={genreForCard(5)}
         staticArtFile="statue-rainbow-prism"
-        index={5}
+        index={4}
         total={total}
       />,
-      <PeakMomentsCard key="peak" periodLabel={periodLabel} peakDay={extras?.peak_day ?? null} index={6} total={total} />,
-      <DiscoveryCard key="discovery" periodLabel={periodLabel} discovery={extras?.discovery ?? null} index={7} total={total} />,
+      <PeakMomentsCard key="peak" periodLabel={periodLabel} peakDay={extras?.peak_day ?? null} index={5} total={total} />,
+      <DiscoveryCard key="discovery" periodLabel={periodLabel} discovery={extras?.discovery ?? null} index={6} total={total} />,
       <PersonalityCard
         key="personality"
         periodLabel={periodLabel}
         tags={derived.personalityTags}
-        personality={extras?.personality ?? null}
-        index={8}
+        index={7}
         total={total}
       />,
       <SignatureMomentCard
         key="signature"
         periodLabel={periodLabel}
         moment={derived.signatureMoment}
-        index={9}
-        total={total}
-      />,
-      <OneSentenceCard
-        key="one-sentence"
-        periodLabel={periodLabel}
-        segments={derived.oneSentenceSegments}
-        index={10}
+        index={8}
         total={total}
       />,
     ],
     [periodLabel, fusionTitle, frameSentence, vibeCardId, payload, genreForCard, extras, derived],
   )
 
-  // Closing 12. kart — spec'te 14 numarası ama v1'de 11. sırada (Seasons+Evergreen
-  // v1.1'e ertelendiği için array kısaldı, closing hep son kart olarak kalır).
+  // Closing hep son kart. FAZ C sonrası deck 10 kart (0..9) — closing 10.
   const allCards = useMemo(
     () => [
       ...cards,
@@ -187,8 +156,8 @@ export function YearlyStoryDeck({ recap, exitHref = '/recap', vibeCardId }: Year
         trackCount={payload.track_count}
         artistCount={payload.artist_count}
         genreCount={payload.genre_distribution.length}
-        index={11}
-        total={12}
+        index={9}
+        total={10}
       />,
     ],
     [cards, periodLabel, payload],

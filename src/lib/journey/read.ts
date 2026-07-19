@@ -1,30 +1,14 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
-import {
-  assembleJourneyNarrative,
-  type CareerPreset,
-  type JourneySelection,
-  type LovePreset,
-  type SocialPreset,
-  type VibePreset,
-} from './narratives'
 
 /**
  * Musical Journey okuma katmanı — YIL BAZLI (2026-07-12).
  *
- * Anlatı motorunun girdisi dinleme verisinden TÜRETİLMEZ — MILESTONES anketiyle
- * SORULUR. Kimsenin kariyerinin "kaotik" mi geçtiğini Spotify verisinden çıkaramayız.
- *
- * ── Yıl bazlı oldu (Efendim bildirdi) ──
- * Eski tablo kullanıcı başına TEK satırdı ama soru "O YIL nasıl geçti?" diyordu.
- * 8,7 yıllık hayat tek cevaba indirgeniyordu → cevaplanamaz bir soru. Artık her
- * VERİ YETERLİ yılın kendi cevabı var (migration 0069).
- *
- * ── Gizli Matris (Efendim kararı 2026-07-11) ──
- * Anket cevapları anlatıda BİREBİR tekrarlanmaz — motor onları edebi metne çevirir.
- * Ama "bunu müziğinden okuduk" diye AÇIK bir iddiada da bulunmayız:
- * yanılsama ≠ yalan.
+ * FAZ D (2026-07-19, big-changes.md): anlatı motoru, MILESTONES anketi ve kilit
+ * sistemi kaldırıldı. Bu katman artık YALNIZCA dinleme verisi okur — anket
+ * cevabından türetilen hiçbir metin/rozet üretilmez. Journey, recap verisi
+ * hazır olduğu anda kilitsiz açılır.
  */
 
 export interface JourneyEra {
@@ -41,23 +25,6 @@ export interface JourneyArc {
   lastTrack: { title: string; artist: string; playedAt: string; trackId: string | null }
   eras: JourneyEra[]
   biggestShift: { from: string; to: string; year: string } | null
-}
-
-/** Kilit durumu — artık ritüelin 5 sabit sorusu üzerinden (2026-07-14, plan §1.2). */
-export interface JourneyLockStatus {
-  unlocked: boolean
-  questionsTotal: number
-  questionsAnswered: number
-}
-
-export type RitualQuestionKey =
-  | 'career_peak' | 'lost_year' | 'found_year' | 'love_year' | 'inward_year'
-
-export interface RitualQuestionState {
-  questionKey: RitualQuestionKey
-  /** Bir soruya birden fazla yıl seçilebilir (2026-07-14, çoklu-yıl kararı). */
-  years: number[]
-  answered: boolean
 }
 
 /** Tür kırılımı — hero'nun altındaki barlar. */
@@ -104,73 +71,6 @@ export interface JourneyCover {
   artist: string
   spotifyId: string | null
   plays: number
-}
-
-/** Bir yılın anket cevabı (her eksende 1-2 seçim). */
-export interface JourneyYearMilestones extends JourneySelection {
-  year: number
-}
-
-/** Anket sorulacak bir yıl: veri eşiğini geçmiş, cevaplandı mı? */
-export interface JourneySurveyYear {
-  year: number
-  answered: boolean
-  playCount: number
-}
-
-/**
- * Kilit durumu (2026-07-14, plan §1): ritüelin 5 sabit kategori sorusunun
- * tamamı cevaplanmış mı. Bir kez unlocked=true olunca kalıcı kalır.
- */
-export async function getJourneyLockStatus(userId: string): Promise<JourneyLockStatus> {
-  const locked: JourneyLockStatus = { unlocked: false, questionsTotal: 5, questionsAnswered: 0 }
-  try {
-    const supabase = await createClient()
-    const { data, error } = await supabase.rpc('get_journey_lock_status', {
-      p_user_id: userId,
-    })
-    if (error) throw error
-    const row = data?.[0]
-    if (!row) return locked
-    return {
-      unlocked: row.unlocked,
-      questionsTotal: row.questions_total,
-      questionsAnswered: row.questions_answered,
-    }
-  } catch (err) {
-    // Hata durumunda KİLİTLİ kal — "fail open" güvenlik hatası olurdu.
-    void systemLog({
-      operation: 'journey_lock',
-      userId,
-      severity: 'warn',
-      errorCode: 'lock_status_failed',
-      errorMessage: err instanceof Error ? err.message : String(err),
-    })
-    return locked
-  }
-}
-
-/** Ritüelin 5 sorusunun durumu — hangi yıl seçildi, cevaplandı mı. */
-export async function getRitualState(userId: string): Promise<RitualQuestionState[]> {
-  try {
-    const supabase = await createClient()
-    const { data, error } = await supabase.rpc('get_ritual_state', { p_user_id: userId })
-    if (error) throw error
-    return (data ?? []).map((r) => ({
-      questionKey: r.question_key as RitualQuestionKey,
-      years: r.years ?? [],
-      answered: r.answered,
-    }))
-  } catch (err) {
-    void systemLog({
-      operation: 'journey_ritual_state',
-      userId,
-      severity: 'warn',
-      errorCode: 'ritual_state_failed',
-      errorMessage: err instanceof Error ? err.message : String(err),
-    })
-    return []
-  }
 }
 
 interface RawYear {
@@ -270,69 +170,6 @@ export async function getJourneyYearCovers(
       userId,
       severity: 'warn',
       errorCode: 'covers_failed',
-      errorMessage: err instanceof Error ? err.message : String(err),
-    })
-    return []
-  }
-}
-
-/**
- * Anket sorulacak yıllar + hangileri cevaplanmış.
- *
- * Yalnız VERİ YETERLİ yıllar döner (>=500 dinleme, >=3 aktif ay). Efendim'in
- * 2018'i hiç dinleme içermiyor — olmayan verinin üstüne soru sorulmaz.
- */
-export async function getJourneySurveyState(
-  userId: string,
-): Promise<JourneySurveyYear[]> {
-  try {
-    const supabase = await createClient()
-    const { data, error } = await supabase.rpc('get_journey_survey_state', {
-      p_user_id: userId,
-    })
-    if (error) throw error
-    return (data ?? []).map((r: { year: number; answered: boolean; play_count: number }) => ({
-      year: r.year,
-      answered: r.answered,
-      playCount: Number(r.play_count),
-    }))
-  } catch (err) {
-    void systemLog({
-      operation: 'journey_survey_state',
-      userId,
-      severity: 'warn',
-      errorCode: 'survey_state_failed',
-      errorMessage: err instanceof Error ? err.message : String(err),
-    })
-    return []
-  }
-}
-
-/** Tüm yılların anket cevapları (yıl → seçimler). Cevaplanmamış yıl listede olmaz. */
-export async function getJourneyMilestones(
-  userId: string,
-): Promise<JourneyYearMilestones[]> {
-  try {
-    const supabase = await createClient()
-    const { data } = await supabase
-      .from('journey_year_milestones')
-      .select('year, career, love, social, vibe')
-      .eq('user_id', userId)
-      .order('year')
-    if (!data) return []
-    return data.map((d) => ({
-      year: d.year as number,
-      career: d.career as CareerPreset[],
-      love: d.love as LovePreset[],
-      social: d.social as SocialPreset[],
-      vibe: d.vibe as VibePreset[],
-    }))
-  } catch (err) {
-    void systemLog({
-      operation: 'journey_milestones',
-      userId,
-      severity: 'warn',
-      errorCode: 'milestones_read_failed',
       errorMessage: err instanceof Error ? err.message : String(err),
     })
     return []
@@ -447,33 +284,4 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
         ? { from: shift.from, to: shift.to, year: shift.year ?? '' }
         : null,
   }
-}
-
-/**
- * Her yılın anlatısı (yıl → metin). Cevaplanmamış yıl için metin ÜRETİLMEZ —
- * uydurma anlatı yazmayız.
- */
-export async function getJourneyNarratives(
-  userId: string,
-): Promise<Map<number, string>> {
-  const answers = await getJourneyMilestones(userId)
-  const out = new Map<number, string>()
-  for (const a of answers) {
-    try {
-      // blendSeed = yıl: aynı kullanıcının farklı yılları farklı bağlaç seçer
-      // ("Aynı zamanda" tekrarını önler, 2026-07-14 plan §0 Karar #2).
-      out.set(a.year, assembleJourneyNarrative(a, a.year).narrative)
-    } catch (err) {
-      // Motorun tanımadığı bir preset DB'ye girmiş → sessizce yutmayız.
-      // (DB CHECK bunu engellemeli; buraya düşerse sözleşme kırılmış demektir.)
-      void systemLog({
-        operation: 'journey_narrative',
-        userId,
-        severity: 'error',
-        errorCode: 'unknown_preset',
-        errorMessage: err instanceof Error ? err.message : String(err),
-      })
-    }
-  }
-  return out
 }

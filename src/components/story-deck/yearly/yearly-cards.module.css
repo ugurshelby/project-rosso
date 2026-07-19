@@ -24,17 +24,6 @@
   margin: var(--space-5) 0;
 }
 
-.storyText {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.4rem, 7.5cqw, 2.1rem);
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  color: #fff;
-  text-wrap: pretty;
-  max-width: 22ch;
-}
-
 /* ── Kart 3: Listening Journey ── */
 .journeyGrid {
   display: flex;
@@ -95,13 +84,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 4px;
-}
-
-.journeySummary {
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.85);
-  max-width: 30ch;
 }
 
 /* ── Kart 8: Peak Moments ── */
@@ -278,13 +260,6 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.personalityExplanation {
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.8);
-  max-width: 28ch;
-}
-
 /* ── Kart 12: Signature Moment ── */
 /* Geçici gradient arka plan (2026-07-18, Efendim onayı) — "bilgisayar ekranı,
    mavi-kırmızı tonlar" temalı gerçek bir sanat eseri mevcut 11 görselde yok;
@@ -408,17 +383,6 @@
 .oneSentenceGridCentered {
   align-items: center;
   text-align: center;
-}
-
-.oneSentenceText {
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(1.6rem, 9cqw, 2.4rem);
-  line-height: 1.2;
-  color: #fff;
-  text-wrap: balance;
-  max-width: 20ch;
 }
 
 /* ── Kart 14: Closing (yıllık) ── */

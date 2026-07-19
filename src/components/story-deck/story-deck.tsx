@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
-import { Share2, X } from 'lucide-react'
-import Link from 'next/link'
+import { Share2 } from 'lucide-react'
 import type { Recap, RecapGenre } from '@/lib/recap/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { resolveGenreGradient } from '@/lib/genre/genre-palettes'
@@ -42,7 +41,6 @@ function ambientColorsForIndex(
 
 interface StoryDeckProps {
   recap: Recap
-  exitHref?: string
   /** Sinyal-eşleştirmeli Vibe Kartı (matchVibeCard). Verilmezse ClosingCard seed'e düşer. */
   vibeCardId?: VibeCardId
 }
@@ -53,7 +51,7 @@ interface StoryDeckProps {
  * ayrı bir ritüel ekranından açılıyor, plan §1) — deck her zaman 5 kart.
  * Spring: { stiffness: 380, damping: 34 } — Rosso'nun kanonik motion kimliği (§6.3).
  */
-export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckProps) {
+export function StoryDeck({ recap, vibeCardId }: StoryDeckProps) {
   const reduced = useReducedMotion()
   const [cardIndex, setCardIndex] = useState(0)
   const { collapsed } = useSidebar()
@@ -186,8 +184,9 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
           boş-viewport hissini giderir (Efendim, 2026-07-13). Mobilde görünmez. */}
       <div className={styles.ambientBg} aria-hidden="true" />
 
-      {/* Desktop-only: sağ üstte paylaş + kapat (2026-07-19, Efendim: "fullscreen
-          özelliğini kaldır, paylaş ikon kalsın sadece"). */}
+      {/* Sağ üstte YALNIZ paylaş (FAZ A, 2026-07-19: X/kapat kaldırıldı —
+          Efendim: "gerek yok, geri tuşuna basınca dönüyoruz". Artık mobilde
+          de görünür, deck'in tek üst-eylemi). */}
       <div className={styles.deckTopBar}>
         <button
           type="button"
@@ -197,9 +196,6 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
         >
           <Share2 size={16} strokeWidth={1.75} aria-hidden />
         </button>
-        <Link href={exitHref} className={styles.deckIconBtn} aria-label="Recap'i kapat">
-          <X size={18} strokeWidth={1.75} aria-hidden />
-        </Link>
       </div>
 
       {/* 2026-07-19: tam-viewport model (mobil ve masaüstü aynı sözleşme,
@@ -241,10 +237,6 @@ export function StoryDeck({ recap, exitHref = '/recap', vibeCardId }: StoryDeckP
               <button type="button" tabIndex={-1} className={styles.navZone} onClick={goNext} aria-label="Sonraki kart" />
             </div>
           </div>
-
-          <Link href={exitHref} className={styles.deckExitLink}>
-            ← Arşive dön
-          </Link>
         </div>
       </div>
     </div>

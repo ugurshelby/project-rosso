@@ -28,7 +28,7 @@ export function PersonalityCard({ periodLabel, tags, index, total }: Personality
   const primary = tags[0] ?? null
 
   return (
-    <div className={styles.cardShell} style={{ background: '#0a0810' }}>
+    <div className={styles.cardShell}>
       <div className={styles.cardContent}>
         <div className={yearlyStyles.personalityGridCentered}>
           <span className={styles.tag}>{periodLabel.toUpperCase()} · KİMLİĞİN</span>

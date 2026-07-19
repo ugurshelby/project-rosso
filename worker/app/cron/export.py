@@ -77,27 +77,47 @@ def main() -> int:
     try:
         result = run_one_export(client, settings, job)
         if result["outcome"] == "success":
+            # Yan-veri ZIP'lerinde (account_data/technical_log) play event yok —
+            # total/processed'ı yazılan yan-veri kaydı sayısıyla doldur, yoksa UI
+            # başarılı işi "0 olay" diye gösterir (2026-07-19, FAZ EXPORT-V2).
+            events = result.get("events", 0)
+            matched = result.get("matched_events", events)
+            total = events if events > 0 else matched
             _update: dict = {
                 "status": "completed",
-                "genre_pending": True,
+                # genre_pending yalnız gerçekten yeni track yazıldıysa anlamlı —
+                # yan-veri ZIP'i tür işleme kuyruğuna girmez.
+                "genre_pending": bool(result.get("tracks", 0)),
                 "completed_at": datetime.now(timezone.utc).isoformat(),
-                "total_events": result.get("events", 0),
-                "processed_events": result.get("events", 0),
+                "total_events": total,
+                "processed_events": total,
+                "matched_events": matched,
+                "skipped_events": result.get("skipped_events", 0),
             }
+            if result.get("zip_type"):
+                _update["export_type"] = result["zip_type"]
             if result.get("period_start"):
                 _update["period_start"] = result["period_start"]
                 _update["period_end"] = result["period_end"]
             client.table("export_jobs").update(_update).eq("id", job_id).execute()
             logger.info(
-                '{"run":"export","status":"done","job":"%s","tracks":%d,"events":%d,"elapsed_ms":%d}',
-                job_id, result.get("tracks", 0), result.get("events", 0), result.get("elapsed_ms", 0),
+                '{"run":"export","status":"done","job":"%s","type":"%s","tracks":%d,"events":%d,'
+                '"matched":%d,"skipped":%d,"elapsed_ms":%d}',
+                job_id, result.get("zip_type", "?"), result.get("tracks", 0),
+                events, matched, result.get("skipped_events", 0),
+                result.get("elapsed_ms", 0),
             )
             run_log.record_run(client, "export", job_id=job_id, outcome="success", stats=result)
         else:
-            client.table("export_jobs").update({
+            _fail: dict = {
                 "status": "failed",
                 "error_message": str(result.get("error", "unknown"))[:500],
-            }).eq("id", job_id).execute()
+            }
+            if result.get("zip_type"):
+                # unknown_zip gibi durumlarda tespit edilen tip yine kaydedilir —
+                # admin/kullanıcı neyin reddedildiğini görebilsin.
+                _fail["export_type"] = result["zip_type"]
+            client.table("export_jobs").update(_fail).eq("id", job_id).execute()
             run_log.record_run(client, "export", job_id=job_id, outcome="error",
                                error=str(result.get("error")))
         return 0

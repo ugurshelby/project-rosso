@@ -169,6 +169,34 @@ def test_mixed_zip_hem_streaming_hem_yan_veri_isler():
     assert result["events"] > 0            # streaming akışı işlendi
     # yan-veri (account + techlog) sayıları counts'ta
     assert result["counts"]["liked_songs_inserted"] > 0
+    # Karne sözleşmesi (2026-07-19): tip + matched/skipped raporlanır
+    assert result["zip_type"] == "mixed"
+    # matched = play + podcast + yan-veri yazımları — en az streaming + liked
+    assert result["matched_events"] >= result["events"] + result["counts"]["liked_songs_inserted"]
+    assert result["skipped_events"] >= 0
+
+
+def test_saf_yan_veri_zip_karnesi():
+    """account_data-only ZIP: events=0 ama matched yan-veri yazımlarını sayar."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("YourLibrary.json", json.dumps({
+            "tracks": [
+                {"uri": "spotify:track:1UjF2lJacofdLCS6ipE95q"},
+                {"uri": "spotify:track:2oW85yArtB8wcWNVPC3Cot"},
+            ],
+        }))
+    client = _FakeClient(buf.getvalue())
+    job = {"id": "job-2", "user_id": "u1", "file_path": "u1/account.zip"}
+
+    result = run_one_export(client, _FakeSettings(), job)
+
+    assert result["outcome"] == "success"
+    assert result["zip_type"] == "account_data"
+    assert result["events"] == 0
+    assert result["matched_events"] == 2   # 2 liked-snapshot kaydı yazıldı
+    assert result["skipped_events"] == 0
+    assert result["tracks"] == 0
 
 
 class _CredSettings:

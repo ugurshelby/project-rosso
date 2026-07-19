@@ -36,6 +36,19 @@ def run_match_batch(client: Any) -> dict[str, Any]:
     rows = res.data or []
     user_ids = sorted({r["user_id"] for r in rows if r.get("user_id")})
 
+    # 2026-07-20: Erken uyarı. Bu sorgu ~1000 satırda SESSİZCE kırpılır — hata
+    # yok, log yok, yalnız eksik kullanıcı (2026-07-17'de recap+taste tam bunu
+    # yaşadı, Ferzan iki cron'dan da düştü). Ölçüm: bugün 32 kullanıcı, tavana
+    # 968 var. Tavana yaklaşınca burada GÖRÜNÜR uyarı çıkar ki sessiz kayıp
+    # yaşanmadan RPC'ye (bkz. recap_user_ids, migration 0102) geçilebilsin.
+    if len(rows) >= 900:
+        logger.error(
+            "match_batch: social_profiles %d satır — PostgREST ~1000 tavanına "
+            "yaklaşıldı, kullanıcılar SESSİZCE düşmek üzere. DB-taraflı DISTINCT "
+            "RPC'ye geçilmeli (CLAUDE.md §1.65).",
+            len(rows),
+        )
+
     if not user_ids:
         return {"outcome": "empty", "users_processed": 0, "errors": 0}
 

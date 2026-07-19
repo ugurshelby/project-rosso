@@ -70,11 +70,30 @@ def get_valid_youtube_token(
         resp.raise_for_status()
         payload = resp.json()
     except Exception:  # noqa: BLE001
-        logger.warning("YT Music token refresh başarısız: user=%s", user_id)
+        # 2026-07-20: Eskiden yalnız "başarısız, user=%s" deniyordu — Google'ın
+        # gerçek gerekçesi (invalid_grant / unauthorized_client / kota) log'a
+        # hiç düşmediği için kök neden doğrulanamıyordu (CLAUDE.md §1.5).
+        # Artık status + gövde + stack loglanır. Gövde kırpılır: refresh_token
+        # gibi sırlar istek gövdesinde, YANIT gövdesinde değil — ama yine de
+        # sınırlı tutuyoruz.
+        status = getattr(locals().get("resp", None), "status_code", "?")
+        body = ""
+        try:
+            body = (resp.text or "")[:300]
+        except Exception:  # noqa: BLE001
+            pass
+        logger.warning(
+            "YT Music token refresh başarısız: user=%s status=%s body=%s",
+            user_id, status, body, exc_info=True,
+        )
         return None
 
     new_access = payload.get("access_token")
     if not new_access:
+        logger.warning(
+            "YT Music token refresh: yanıt 200 ama access_token YOK — user=%s keys=%s",
+            user_id, sorted(payload.keys()),
+        )
         return None
 
     expires_in = payload.get("expires_in", 3600)
@@ -92,6 +111,10 @@ def get_valid_youtube_token(
             "user_id", user_id
         ).eq("platform", "yt_music").execute()
     except Exception:  # noqa: BLE001
-        logger.warning("YT Music token DB güncelleme başarısız: user=%s", user_id)
+        # Token yenilendi ama DB'ye yazılamadı → bir sonraki turda yine yenilenir
+        # (kayıp değil, israf). Yine de kök neden görünür olmalı.
+        logger.warning(
+            "YT Music token DB güncelleme başarısız: user=%s", user_id, exc_info=True
+        )
 
     return new_access

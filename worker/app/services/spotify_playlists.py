@@ -6,11 +6,34 @@ snapshot_id: playlist_refresh cron'unun "değişti mi" kontrolü için ucuz ça�
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from typing import Any
 
 logger = logging.getLogger("rosso.worker.spotify_playlists")
 
 _PLAYLISTS_URL = "https://api.spotify.com/v1/me/playlists"
+
+# ── Hız geçidi (CLAUDE.md §1.6) ────────────────────────────────────────────
+# 2026-07-20 denetimi: bu dosyadaki iki `while url:` sayfalama döngüsü dış
+# API'ye GECİKMESİZ arka arkaya istek atıyordu. 50+ playlist'i olan bir
+# kullanıcıda bu, saniyeler içinde 10+ ardışık istek demek — Spotify'ın
+# 2026-07-12'de bize 6,4 SAAT ceza verdiği desenin aynısı.
+# Çözüm: deezer_genre.py'deki kanıtlanmış `_paced_get` deseni (~4 istek/sn).
+_PACE_GAP_S = 0.25
+_pace_lock = threading.Lock()
+_last_request_at = 0.0
+
+
+def _paced_get(http: Any, url: str, **kwargs: Any) -> Any:
+    """Bu modüldeki TÜM Spotify çağrılarının tek geçidi — küresel 250ms aralık."""
+    global _last_request_at
+    with _pace_lock:
+        wait = _last_request_at + _PACE_GAP_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_request_at = time.monotonic()
+    return http.get(url, **kwargs)
 
 
 def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
@@ -21,7 +44,7 @@ def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
     params: dict[str, Any] | None = {"limit": 50}
 
     while url:
-        resp = http.get(url, headers=headers, params=params)
+        resp = _paced_get(http, url, headers=headers, params=params)
         resp.raise_for_status()
         data = resp.json()
         for item in data.get("items", []):
@@ -50,7 +73,8 @@ def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
 def fetch_playlist_snapshot_id(access_token: str, playlist_id: str, http: Any) -> str | None:
     """Ucuz metadata çağrısı — sadece snapshot_id, track listesi çekilmez."""
     headers = {"Authorization": f"Bearer {access_token}"}
-    resp = http.get(
+    resp = _paced_get(
+        http,
         f"https://api.spotify.com/v1/playlists/{playlist_id}",
         headers=headers,
         params={"fields": "snapshot_id"},
@@ -68,7 +92,7 @@ def fetch_playlist_items(access_token: str, playlist_id: str, http: Any) -> list
     position = 0
 
     while url:
-        resp = http.get(url, headers=headers, params=params)
+        resp = _paced_get(http, url, headers=headers, params=params)
         resp.raise_for_status()
         data = resp.json()
         for item in data.get("items", []):

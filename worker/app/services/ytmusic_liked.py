@@ -19,9 +19,32 @@ onlar da kendiliğinden elenir (ölçümde 198 adetti).
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from typing import Any
 
 logger = logging.getLogger("rosso.worker.ytmusic_liked")
+
+# ── Hız geçidi (CLAUDE.md §1.6, 2026-07-20 denetimi) ───────────────────────
+# Bu modülde iki gecikmesiz döngü vardı: `videos.list` batch döngüsü (50'lik
+# gruplar) ve `playlistItems` sayfalaması (`while True:`). 1.695 beğenilen
+# videosu olan bir hesapta bu, arka arkaya ~50 istek demek. YouTube kota
+# bazlı ceza verir; ardışık patlama gereksiz risk.
+_PACE_GAP_S = 0.25
+_pace_lock = threading.Lock()
+_last_request_at = 0.0
+
+
+def _paced_get(http: Any, url: str, **kwargs: Any) -> Any:
+    """Bu modüldeki TÜM YouTube çağrılarının tek geçidi — küresel 250ms aralık."""
+    global _last_request_at
+    with _pace_lock:
+        wait = _last_request_at + _PACE_GAP_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_request_at = time.monotonic()
+    return http.get(url, **kwargs)
+
 
 _CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 _PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
@@ -47,7 +70,8 @@ def filter_music_video_ids(video_ids: list[str], access_token: str, http: Any) -
     for i in range(0, len(video_ids), _VIDEOS_BATCH):
         batch = video_ids[i : i + _VIDEOS_BATCH]
         try:
-            resp = http.get(
+            resp = _paced_get(
+                http,
                 _VIDEOS_URL,
                 headers=headers,
                 params={"part": "snippet", "id": ",".join(batch)},
@@ -74,7 +98,8 @@ def fetch_liked_videos(access_token: str, http: Any) -> list[dict]:
     """
     headers = {"Authorization": f"Bearer {access_token}"}
 
-    resp = http.get(
+    resp = _paced_get(
+        http,
         _CHANNELS_URL,
         headers=headers,
         params={"part": "contentDetails", "mine": "true"},
@@ -97,7 +122,7 @@ def fetch_liked_videos(access_token: str, http: Any) -> list[dict]:
         if page_token:
             params["pageToken"] = page_token
 
-        resp = http.get(_PLAYLIST_ITEMS_URL, headers=headers, params=params)
+        resp = _paced_get(http, _PLAYLIST_ITEMS_URL, headers=headers, params=params)
         resp.raise_for_status()
         data = resp.json()
 

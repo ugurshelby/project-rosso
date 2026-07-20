@@ -1,0 +1,30 @@
+/* RecapStage — tek sahne kontratı (FAZ R0, 2026-07-20).
+   recap-journey-design.md §1 arıza sicili: bu kural üç ayrı turda bozulmuştu.
+   Yükseklik yönetimi KARTLARA BIRAKILMAZ — kontrat tamamen burada yaşar. */
+
+.stage {
+  position: relative;
+  /* dvh ZORUNLU — 100vh mobil adres çubuğunda taşma/kayma üretir (design.md §1).
+     svh min-height ile en dar garantiyi, dvh height ile gerçek zamanlı izlemeyi verir. */
+  height: 100dvh;
+  min-height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+}
+
+/* Zincirin ikinci halkası — sahne ile kart arasında yükseklik almayan katman
+   OLAMAZ. Bu geçmişte AnimatePresence/motion.div'in yükseklik almaması
+   yüzünden .cardShell'in height:100% sıfıra çökmesiyle bozulmuştu. */
+.motionLayer {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.cardShell {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}

@@ -2,19 +2,22 @@ import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
 import styles from './cover-card.module.css'
 
 /**
- * Kart 1 — Kitap Kapağı (Yıllık Recap, FAZ R0, 2026-07-20).
+ * Kart 1 — Kitap Kapağı (FAZ R0, 2026-07-20).
  *
- * "Bu kart bir veri kartı değil, bir kapı." Devasa yıl rakamı + sanat eseri
- * arka plan + tek satır etiket. Algoritmik yorum YOK — yalnız yıl ve marka.
+ * "Bu kart bir veri kartı değil, bir kapı." Devasa başlık + sanat eseri arka
+ * plan + tek satır etiket. Algoritmik yorum YOK — yalnız dönem ve marka.
+ *
+ * `title` yıllıkta "2025", aylıkta "Mayıs 2026" olur; ölçek `clamp()` ile
+ * uzunluğa dayanıklıdır (uzun ay adları taşmaz, bkz. CSS).
  */
 export function CoverCard({
-  year,
+  title,
   coverArtId,
   issueLabel,
 }: {
-  year: number
+  title: string
   coverArtId: RecapCoverArtId
-  /** Örn. "ROSSO // VOLUME 05" veya "ANNUAL ARCHIVE" — çağıran belirler. */
+  /** Örn. "ANNUAL ARCHIVE" | "MONTHLY ISSUE" — donmuş payload'dan gelir. */
   issueLabel: string
 }) {
   return (
@@ -26,7 +29,7 @@ export function CoverCard({
       <div className={styles.scrim} />
       <div className={styles.content}>
         <p className={styles.eyebrow}>{issueLabel}</p>
-        <h1 className={styles.year}>{year}</h1>
+        <h1 className={styles.title}>{title}</h1>
       </div>
     </div>
   )

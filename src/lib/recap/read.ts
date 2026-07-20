@@ -4,27 +4,18 @@ import { createClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
 
 /**
- * Recap okuma katmanı — BOŞ KABUK (2026-07-20, Efendim kararı).
+ * Recap okuma katmanı — v2 (FAZ R3, 2026-07-20).
  *
- * Efendim: *"Tüm recap ekranlarını sil, hepsini... Veri de silinsin, onu da
- * kurgulayacağım baştan. Tablo da gitsin."*
+ * Model: **donmuş payload** (Efendim kararı, plan §4). Sayfa açılışında hesap
+ * YAPILMAZ; worker cron'u (`app.cron.recap_refresh`) payload'ı önceden üretir,
+ * burası yalnız okur.
  *
- * Migration 0117 recap veri katmanını düşürdü: `recaps` + `recap_views`
- * tabloları, `build_recap`, `get_recap_by_label`, `list_recaps`,
- * `get_latest_*`, `get_yearly_*` (6 adet), `recap_*_archetype` (5 adet).
- *
- * Bu dosya SİLİNMEDİ çünkü üç sayfa hâlâ import ediyor ve Efendim
- * *"recap sayfası birebir aynı kalsın"* dedi:
- *   · /recap liste sayfası
- *   · /dashboard hızlı erişim kartları
- *   · components/recap/archive-by-year
- *
- * Fonksiyonlar artık boş döner → sayfalar kendi "henüz recap yok" boş
- * durumlarını gösterir. Bu bilinçli: hata fırlatılmaz, sayfa çökmez.
- *
- * ⚠ YENİ MİMARİ KURULURKEN: bu dosya bir SÖZLEŞME DEĞİLDİR. Eski payload
- *   şeması (RecapPayload vb.) bilinçli olarak SİLİNDİ — yeni şema sıfırdan
- *   tasarlanacak, buradaki tiplere uymak zorunda değil.
+ * Tablo/RPC'ler migration 0122'de kuruldu — 0117'de düşürülen eski katmanın
+ * yerine geçti. Eski payload şeması bilinçli olarak taşınmadı; yeni şema
+ * kart-bazlı anahtarlar taşır (`payload.cover`, ileride `payload.top_artists` …)
+ * ve `upsert_recap_partial` ile ALAN ALAN güncellenir — yeni kart eklemek
+ * eskisini silmez (eski `build_recap` payload'ı baştan kurup `year_extras`'ı
+ * sessizce siliyordu; o sınıf yapısal olarak kapatıldı).
  */
 
 /** Liste/arşiv kartlarının ihtiyaç duyduğu asgari şekil. */
@@ -34,76 +25,124 @@ export interface RecapSummary {
   period_label: string
   period_start: string
   period_end: string
+  /**
+   * Eski şemadan kalan alan; arşiv/liste bileşenleri okuyor.
+   * v2'de her kayıt cron tarafından üretilmiş sayılır → sabit 'ready'.
+   */
   status: string
   generated_at: string
 }
 
-/**
- * En son aylık recap.
- * Veri katmanı düşürüldü (0117) → her zaman null.
- *
- * Dönüş tipi bilinçli olarak `RecapSummary | null` — düz `null` yazılırsa
- * TypeScript çağıran tarafta `never`'a daraltıp sayfalardaki mevcut
- * `recap ? … : …` bloklarını hataya düşürür. Efendim'in "recap sayfası
- * birebir aynı kalsın" şartı gereği o sayfalara dokunulmuyor.
- */
-export async function getLatestMonthlyRecap(_userId: string): Promise<RecapSummary | null> {
-  return null
+interface RawRecapRow {
+  id: string
+  period_type: string
+  period_label: string
+  period_start: string
+  period_end: string
+  generated_at: string
 }
 
-/**
- * En son yıllık recap.
- * Veri katmanı düşürüldü (0117) → her zaman null.
- */
-export async function getLatestYearlyRecap(_userId: string): Promise<RecapSummary | null> {
-  return null
+function toSummary(r: RawRecapRow): RecapSummary {
+  return {
+    id: r.id,
+    period_type: r.period_type,
+    period_label: r.period_label,
+    period_start: r.period_start,
+    period_end: r.period_end,
+    status: 'ready',
+    generated_at: r.generated_at,
+  }
 }
 
-/**
- * Dönem tipine göre recap arşivi.
- * Veri katmanı düşürüldü (0117) → her zaman boş liste.
- */
+/** Dönem tipine göre recap arşivi (yeni → eski). */
 export async function listRecaps(
-  _userId: string,
-  _periodType: 'month' | 'year',
-): Promise<RecapSummary[]> {
-  return []
-}
-
-/** FAZ R0 Kart 1'in ihtiyacı — sonraki fazda donmuş payload'a taşınır (§4). */
-export interface RecapCoverStats {
-  year: number
-}
-
-/**
- * Yıllık recap Kart 1 için asgari veri — canlı sorgu (FAZ R0).
- *
- * ⚠ GEÇİCİ: bu FAZ R3'te COALESCE'li donmuş payload + tazeleme cron'una
- * taşınacak (plan §4). Şu an tek amacı sahne mimarisini (RecapStage) gerçek
- * veriyle kanıtlamak — `recap_listening_summary` RPC'sini kullanır, sıfır
- * dinleme varsa null döner (Kart 1 boş yıl göstermesin).
- */
-export async function getRecapCoverStats(
   userId: string,
-  year: number,
-): Promise<RecapCoverStats | null> {
+  periodType: 'month' | 'year',
+): Promise<RecapSummary[]> {
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase.rpc('recap_listening_summary', {
+    const { data, error } = await supabase.rpc('list_recaps', {
       p_user_id: userId,
-      p_from: `${year}-01-01T00:00:00Z`,
-      p_to: `${year}-12-31T23:59:59Z`,
+      p_period_type: periodType,
     })
     if (error) throw error
-    const row = data?.[0]
-    if (!row || Number(row.total_tracks) === 0) return null
-    return { year }
+    return ((data ?? []) as RawRecapRow[]).map(toSummary)
   } catch (err) {
     void systemLog({
-      operation: 'recap_cover_stats',
+      operation: 'recap_list',
       userId,
       severity: 'warn',
-      errorCode: 'cover_stats_failed',
+      errorCode: 'list_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
+    return []
+  }
+}
+
+/** En son aylık recap (yoksa null). */
+export async function getLatestMonthlyRecap(userId: string): Promise<RecapSummary | null> {
+  const rows = await listRecaps(userId, 'month')
+  return rows[0] ?? null
+}
+
+/** En son yıllık recap (yoksa null). */
+export async function getLatestYearlyRecap(userId: string): Promise<RecapSummary | null> {
+  const rows = await listRecaps(userId, 'year')
+  return rows[0] ?? null
+}
+
+/** Kart 1 (Kapak) payload'ı — donmuş, cron üretir. */
+export interface RecapCoverPayload {
+  issue_label: string
+  period_label: string
+}
+
+export interface RecapDetail {
+  periodType: string
+  periodLabel: string
+  /** Yıllık recap'lerde sayısal yıl; aylıkta null. */
+  year: number | null
+  cover: RecapCoverPayload | null
+}
+
+/**
+ * Tek recap'in donmuş payload'ı (detay/story sahnesi için).
+ *
+ * Kayıt yoksa null — cron henüz üretmemiş olabilir; çağıran boş durumu
+ * gösterir (hata fırlatılmaz, sayfa çökmez).
+ */
+export async function getRecapDetail(
+  userId: string,
+  periodLabel: string,
+): Promise<RecapDetail | null> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_recap_by_label', {
+      p_user_id: userId,
+      p_period_label: periodLabel,
+    })
+    if (error) throw error
+
+    const row = data?.[0] as
+      | { period_type: string; period_label: string; payload: Record<string, unknown> }
+      | undefined
+    if (!row) return null
+
+    const cover = (row.payload?.cover ?? null) as RecapCoverPayload | null
+    const yearMatch = /^\d{4}$/.exec(row.period_label)
+
+    return {
+      periodType: row.period_type,
+      periodLabel: row.period_label,
+      year: yearMatch ? Number(row.period_label) : null,
+      cover,
+    }
+  } catch (err) {
+    void systemLog({
+      operation: 'recap_detail',
+      userId,
+      severity: 'warn',
+      errorCode: 'detail_failed',
       errorMessage: err instanceof Error ? err.message : String(err),
     })
     return null

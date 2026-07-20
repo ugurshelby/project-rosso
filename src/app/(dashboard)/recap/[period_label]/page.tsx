@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
-import { getRecapCoverStats } from '@/lib/recap/read'
+import { getRecapDetail } from '@/lib/recap/read'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
 import { RecapStage } from '@/components/recap/recap-stage'
 import { CoverCard } from '@/components/recap/cards/cover-card'
@@ -15,10 +15,10 @@ import styles from './empty.module.css'
  * düzeltemedi (recap-journey-design.md §1 arıza sicili). Bu yüzden önce TEK
  * kart (Yıllık Kapak) yeni RecapStage sahne kontratıyla kuruldu.
  *
- * ⚠ Bu hâlâ FAZ R0 — yalnız YILLIK ("2025" gibi 4 haneli period_label) ve
- * yalnız Kart 1 canlı. Aylık + kalan yıllık kartlar FAZ R1/R2'de eklenecek;
- * Efendim ekran görüntüsüyle onaylamadan bir sonraki karta geçilmez (plan §5).
- * Diğer tüm durumlarda eski boş plaket korunur — bağlantılar kırık görünmez.
+ * ⚠ Bu hâlâ FAZ R0/R3 — yalnız **Kart 1 (Kapak)** canlı; kalan kartlar FAZ
+ * R1/R2'de aynı sahneye eklenecek. Veri artık DONMUŞ payload'dan okunuyor
+ * (migration 0122 + `app.cron.recap_refresh`), sayfa açılışında hesap yok.
+ * Payload/kayıt yoksa eski boş plaket korunur — bağlantılar kırık görünmez.
  */
 export default async function RecapDetailPage({
   params,
@@ -28,18 +28,18 @@ export default async function RecapDetailPage({
   const user = await requireAuth('/recap')
   const { period_label } = await params
 
-  const yearMatch = /^\d{4}$/.exec(period_label)
-  if (yearMatch) {
-    const year = Number(period_label)
-    const stats = await getRecapCoverStats(user.id, year)
-    if (stats) {
-      const coverArtId = pickRecapCoverArt(`${user.id}:${period_label}`)
-      return (
-        <RecapStage cardKey="cover">
-          <CoverCard year={stats.year} coverArtId={coverArtId} issueLabel="ANNUAL ARCHIVE" />
-        </RecapStage>
-      )
-    }
+  const recap = await getRecapDetail(user.id, decodeURIComponent(period_label))
+  if (recap?.cover) {
+    const coverArtId = pickRecapCoverArt(`${user.id}:${recap.periodLabel}`)
+    return (
+      <RecapStage cardKey="cover">
+        <CoverCard
+          title={recap.year !== null ? String(recap.year) : recap.periodLabel}
+          coverArtId={coverArtId}
+          issueLabel={recap.cover.issue_label}
+        />
+      </RecapStage>
+    )
   }
 
   return (

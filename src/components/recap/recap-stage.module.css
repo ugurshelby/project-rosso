@@ -1,40 +1,44 @@
-/* RecapStage — tek sahne kontratı (FAZ R0, 2026-07-20).
-   recap-journey-design.md §1 arıza sicili: bu kural üç ayrı turda bozulmuştu.
-   Yükseklik yönetimi KARTLARA BIRAKILMAZ — kontrat tamamen burada yaşar. */
+/* RecapStage — tek sahne kontratı (FAZ R0/R0.1/R1.1, 2026-07-20).
 
-/* 🔴 KABUKTAN KAÇIŞ — DÖRDÜNCÜ arıza turunun kök nedeni (2026-07-20).
-   İlk üç tur hep sahnenin İÇİNDE aradı (aspect-ratio → yükseklik zinciri →
-   html overflow) ve scroll sürdü. Ölçünce sebep DIŞARIDA çıktı: sahne
-   DashboardShell'in içinde yaşıyor ve o kabuk şunları ekliyor —
-     .content → padding ~160px (üst+alt, --space-10) + max-width 1100px
-     .topBar  → min-height 40px + margin-bottom 16px  (~56px)
-   Sahne 100dvh alınca toplam 100dvh + ~216px oluyor → scroll KAÇINILMAZ.
-   max-width ise sahneyi ortada kutuya hapsediyordu ("tam viewport" hiç olmadı).
+   🔴 DÖRT arıza turunun ardından kesin çözüm (Efendim talimatı):
+   "sol sidebar'ın bu katmanda TAMAMEN gizlendiği ve ekranın tamamen sahneye
+   kaldığı senaryo."
 
-   Çözüm: position:fixed ile akıştan tamamen çık — kabuğun padding'i, max-width'i
-   ve topBar'ı sahneyi ETKİLEYEMEZ. Kart CSS'ine dokunulmaz, kontrat tek yerde.
-   fixed+inset yüksekliği viewport'a bağlar; dvh davranışı (adres çubuğu açılıp
-   kapanınca izleme) doğal olarak gelir — ayrıca 100vh yazmaya gerek kalmaz. */
+   Önceki turlar neden yetmedi:
+     tur 1-3 → sahnenin İÇİNDE arandı (aspect-ratio, yükseklik zinciri, html overflow)
+     tur 4   → sahne fixed yapıldı ama `left: 220px` SABİTİ vardı; sidebar dar
+               pencerede gizlenince/daralınca sahne yanlış yerden başlıyor,
+               sağda ve altta boşluk kalıyordu (Efendim'in 5-6. ekran görüntüsü)
+   tur 5 (bu) → sahne TÜM viewport'u kaplar (inset:0, left ofseti YOK) ve
+               sidebar + bottom-nav bu katmanda gizlenir. Ofset yok → hizalama
+               hatası da yok. */
+
 .stage {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  /* Sidebar ve bottom-nav z-index: 40 — sahne onların ÜSTÜNDE olmalı. */
+  z-index: 60;
   overflow: hidden;
   color: #fff;
   background: #000;
 }
 
-/* Masaüstünde sidebar sabit duruyor — sahne onun sağından başlar, üstünü örtmez.
-   Değerler dashboard-shell.module.css'teki margin-left ile BİREBİR aynı olmalı;
-   ayrışırlarsa sahne sidebar'ın altına kayar. Mobilde sidebar overlay → left:0. */
-@media (min-width: 768px) {
-  .stage {
-    left: 220px;
-  }
+/* Sahne açıkken kabuk navigasyonu tamamen gizlenir — "ekran tamamen sahneye
+   kalır" (Efendim talimatı).
 
-  .stageSidebarCollapsed {
-    left: 60px;
-  }
+   ⚠ Kardeş/alt seçici (`.stage ~ aside`) BURADA ÇALIŞMAZ: sahne
+   DashboardShell'in <main> ağacının içinde, sidebar ise onun DIŞINDA duruyor —
+   aralarında kardeşlik yok. Bu yüzden bileşen mount olduğunda <body>'ye
+   `recap-stage-open` sınıfı eklenir ve gizleme oradan yapılır. */
+:global(body.recap-stage-open) :global(aside),
+:global(body.recap-stage-open) :global(nav[aria-label]) {
+  display: none;
+}
+
+/* Kabuğun kendi padding/max-width'i sahnenin arkasında görünmesin diye
+   gövde kaydırması da kilitlenir (scroll sözleşmesi). */
+:global(body.recap-stage-open) {
+  overflow: hidden;
 }
 
 /* Zincirin ikinci halkası — sahne ile kart arasında yükseklik almayan katman

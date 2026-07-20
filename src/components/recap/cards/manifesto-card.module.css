@@ -76,3 +76,28 @@
   color: rgba(255, 255, 255, 0.5);
   white-space: nowrap;
 }
+
+/* ── MASAÜSTÜ: 2×2 asimetrik grid (Efendim tarifi) ──
+   "Bu 4 veriyi alt alta dizmek yerine 2×2 grid yapısına geçir. Hücrelerin
+   sınır çizgileri olmasın, tamamen saf boşlukla ayrışsınlar." */
+@container (min-width: 900px) {
+  .content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    align-items: center;
+    gap: clamp(1.5rem, 5cqh, 4rem) clamp(2rem, 8cqw, 7rem);
+    padding: clamp(2rem, 8cqh, 5rem) clamp(2rem, 6cqw, 6rem);
+  }
+
+  .line {
+    font-size: clamp(2rem, 6.5cqw, 5.5rem);
+    /* Asimetri: alt satır hafif içeri kaçar → ızgara "form" gibi durmasın. */
+    margin: 0;
+  }
+
+  .line:nth-child(3),
+  .line:nth-child(4) {
+    padding-left: clamp(0.5rem, 2cqw, 2rem);
+  }
+}

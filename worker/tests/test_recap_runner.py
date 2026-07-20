@@ -13,6 +13,9 @@ from unittest.mock import MagicMock
 
 from app.pipeline.recap_runner import (
     build_cover_payload,
+    build_manifesto_payload,
+    build_top_artists_payload,
+    build_top_tracks_payload,
     refresh_user_recaps,
     run_recap_refresh,
 )
@@ -76,10 +79,48 @@ class _FakeClient:
                 "stored_periods": len(self._periods) - len(self._missing),
                 "missing_labels": self._missing,
             }]
+        elif name == "recap_listening_summary":
+            res.data = [{"total_ms": 1_449_771_965, "total_tracks": 1263,
+                         "total_artists": 493}]
+        elif name == "recap_dominant_genre":
+            res.data = [{"genre_name": "pop", "play_count": 6094}]
+        elif name == "recap_top_artists":
+            res.data = [{"artist_name": "Madrigal", "play_count": 433}]
+        elif name == "recap_top_tracks":
+            # Canlı dönüş şeması: image_url YOK (ölçüldü 2026-07-20).
+            res.data = [{"track_id": "t1", "title": "Şarkı",
+                         "artist_name": "Madrigal", "play_count": 42}]
         else:
             res.data = []
 
         res.execute = lambda: res
+        return res
+
+    def table(self, name: str):
+        return _FakeTable(name, self)
+
+
+class _FakeTable:
+    """artists/tracks görsel sorguları için asgari zincir."""
+
+    def __init__(self, name: str, client: "_FakeClient"):
+        self._name = name
+        self._client = client
+
+    def select(self, *_a, **_k):
+        return self
+
+    def in_(self, *_a, **_k):
+        return self
+
+    def execute(self):
+        res = MagicMock()
+        if self._name == "artists":
+            res.data = [{"name": "Madrigal", "image_url": "https://img/madrigal.jpg"}]
+        elif self._name == "tracks":
+            res.data = [{"id": "t1", "image_url": "https://img/track.jpg"}]
+        else:
+            res.data = []
         return res
 
 
@@ -100,17 +141,20 @@ def test_yazim_upsert_recap_partial_KULLANIR_build_recap_DEGIL():
     assert "build_recap" not in names, "payload baştan kuruluyor → veri kaybı sınıfı"
 
 
-def test_yazim_yalniz_kendi_alanini_gonderir():
-    """Kısmi güncellemenin anlamı: payload'da yalnız o turun ürettiği anahtar.
+def test_yazim_kart_bazli_anahtar_gonderir():
+    """Kısmi güncellemenin anlamı: payload KART BAZLI anahtarlar taşır.
 
-    FAZ R1'de yeni kart eklenince aynı desen sürecek — 'cover' anahtarı
-    silinmeyecek, üstüne eklenecek.
+    RPC bunları `jsonb ||` ile birleştirdiği için, ileride yeni bir kart
+    eklendiğinde mevcut anahtarlar silinmez — üstüne eklenir. Bu testin
+    koruduğu şey anahtarların varlığı değil, payload'ın DÜZ değil kart-bazlı
+    olması (düz olsaydı kısmi güncelleme anlamsızlaşırdı).
     """
     client = _FakeClient()
     refresh_user_recaps(client, "u1")
 
     _, args = next((n, a) for n, a in client.calls if n == "upsert_recap_partial")
-    assert set(args["p_payload"].keys()) == {"cover"}
+    assert "cover" in args["p_payload"]
+    assert isinstance(args["p_payload"]["cover"], dict)
 
 
 # ── KORUMA (b): nöbetçi ──────────────────────────────────────────────────────
@@ -198,3 +242,67 @@ def test_kullanici_yoksa_empty():
     client = _FakeClient(user_ids=[])
     out = run_recap_refresh(client)
     assert out["outcome"] == "empty"
+
+
+# ── FAZ R1: Kart 2/3/4 payload'ları ──────────────────────────────────────────
+
+def test_manifesto_dakikaya_cevirir():
+    """Kart 2 ham ms değil DAKİKA gösterir ("29,367 MINS LOGGED")."""
+    client = _FakeClient()
+    out = build_manifesto_payload(client, "u1", "2025-01-01T00:00:00Z",
+                                  "2025-12-31T23:59:59Z")
+    assert out["manifesto"]["minutes"] == 1_449_771_965 // 60000
+    assert out["manifesto"]["tracks"] == 1263
+    assert out["manifesto"]["artists"] == 493
+    assert out["manifesto"]["dominant_genre"] == "pop"
+
+
+def test_manifesto_veri_yoksa_anahtar_YAZILMAZ():
+    """Boş dönemde anahtar hiç yazılmamalı — kısmi güncelleme sayesinde
+    eski değer korunur, boş kart basılmaz."""
+    client = _FakeClient()
+    original = client.rpc
+
+    def _rpc(name: str, args):
+        if name == "recap_listening_summary":
+            res = MagicMock()
+            res.data = [{"total_ms": 0, "total_tracks": 0, "total_artists": 0}]
+            res.execute = lambda: res
+            return res
+        return original(name, args)
+
+    client.rpc = _rpc  # type: ignore[method-assign]
+    assert build_manifesto_payload(client, "u1", "a", "b") == {}
+
+
+def test_top_artists_gorseli_ekler():
+    client = _FakeClient()
+    out = build_top_artists_payload(client, "u1", "a", "b")
+    artist = out["top_artists"][0]
+    assert artist["name"] == "Madrigal"
+    assert artist["plays"] == 433
+    assert artist["image_url"] == "https://img/madrigal.jpg"
+
+
+def test_top_tracks_kapagi_AYRICA_ceker():
+    """🔴 `recap_top_tracks` image_url DÖNDÜRMEZ (canlı ölçüm 2026-07-20).
+
+    Varsayıp r["image_url"] okunsaydı sessizce None yazılırdı — kapaklar hiç
+    görünmezdi ve kimse fark etmezdi. Kapak track_id ile ayrıca çekilir.
+    """
+    client = _FakeClient()
+    out = build_top_tracks_payload(client, "u1", "a", "b")
+    track = out["top_tracks"][0]
+    assert track["title"] == "Şarkı"
+    assert track["image_url"] == "https://img/track.jpg", "kapak ayrıca çekilmedi"
+
+
+def test_tur_payloadi_dort_kartin_hepsini_yazar():
+    """Tek turda cover + manifesto + top_artists + top_tracks birlikte gider."""
+    client = _FakeClient()
+    refresh_user_recaps(client, "u1")
+
+    _, args = next((n, a) for n, a in client.calls if n == "upsert_recap_partial")
+    assert set(args["p_payload"].keys()) == {
+        "cover", "manifesto", "top_artists", "top_tracks",
+    }

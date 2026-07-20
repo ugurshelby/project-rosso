@@ -1,0 +1,78 @@
+/* Kart 2 — "The Manifesto Poster / Festival Line-up" (Efendim tarifi).
+   ★ Tarif kabul kriteridir:
+     1. Kutucuk/border/border-radius YOK — 4 dev satır, saf whitespace ile ayrılır
+     2. Archivo Black poster ölçeği, clamp()+cqw ile asla scroll oluşturmaz
+     3. Sayılar %100 opak, birim etiketleri %50 → hiyerarşi
+     4. Arka plan: derin siyah/füme, hafif glassmorphism parlaması
+        (kontrastı EZMEZ — Dark Mode First)
+     5. Motion: 4 satır şelale gibi, 200ms'i aşmayan stagger */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #050506;
+  container-type: inline-size; /* cqw birimi için */
+  overflow: hidden;
+}
+
+/* Hafif glass parlaması — tarif: "sadece çok hafif glassmorphism parlama
+   efektleri taşıyan derin siyah ve füme zemin". Tek radyal, kontrastı ezmez. */
+.glow {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 70%;
+  background: radial-gradient(
+    ellipse at 30% 0%,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.03) 38%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.35rem, 1.4cqw, 0.9rem);
+  padding: var(--space-6) var(--space-5);
+}
+
+@media (min-width: 720px) {
+  .content {
+    padding: var(--space-10) var(--space-8);
+  }
+}
+
+/* Dev satır — kutu YOK, yalnız tipografi ve boşluk. */
+.line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.32em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  /* cqw: sahne genişliğine göre ölçeklenir; clamp üst sınırı taşmayı keser.
+     4 satır + boşluk viewport'a sığacak biçimde kalibre edildi. */
+  font-size: clamp(1.55rem, 7.2cqw, 4.15rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+/* Birim etiketi: tarif → sayılar %100, birimler %50 opaklık. */
+.unit {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.3em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+}

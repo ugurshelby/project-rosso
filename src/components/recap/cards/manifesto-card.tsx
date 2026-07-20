@@ -1,0 +1,68 @@
+'use client'
+
+import { motion, useReducedMotion } from 'motion/react'
+import styles from './manifesto-card.module.css'
+
+/**
+ * Kart 2 — "The Manifesto Poster / Festival Line-up" (FAZ R1, 2026-07-20).
+ *
+ * Efendim'in tarifi ★ KABUL KRİTERİ:
+ *   · Dashboard'daki gibi kutucuklara bölünmez — tek tipografik manifesto
+ *   · 4 dev satır, aralarında çizgi/border/radius YOK, yalnız whitespace
+ *   · Sayı %100 opak, birim etiketi %50 → hiyerarşi
+ *   · Metinler algoritmik yorum İÇERMEZ, yalnız verinin ham adı
+ *   · Motion: şelale gibi stagger, 200ms'i aşmaz, spring(380/34)
+ */
+export interface ManifestoData {
+  minutes: number
+  tracks: number
+  artists: number
+  dominant_genre: string | null
+}
+
+const nf = new Intl.NumberFormat('tr-TR')
+
+export function ManifestoCard({ data }: { data: ManifestoData }) {
+  const reduced = useReducedMotion()
+
+  // Satırlar: [sayı/söz, birim]. Baskın tür yoksa o satır hiç basılmaz —
+  // "boş kutu içinde yalnız sayı" yasağının kardeşi: boş satır da basmayız.
+  const lines: Array<[string, string]> = [
+    [nf.format(data.minutes), 'DAKİKA'],
+    [nf.format(data.tracks), 'ŞARKI'],
+    [nf.format(data.artists), 'SANATÇI'],
+  ]
+  if (data.dominant_genre) {
+    lines.push([data.dominant_genre.toLocaleUpperCase('tr-TR'), 'BASKIN TÜR'])
+  }
+
+  return (
+    <div className={styles.frame}>
+      <div className={styles.glow} />
+      <div className={styles.content}>
+        {lines.map(([value, unit], i) => (
+          <motion.p
+            key={unit}
+            className={styles.line}
+            initial={reduced ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              reduced
+                ? { duration: 0 }
+                : {
+                    type: 'spring',
+                    stiffness: 380,
+                    damping: 34,
+                    // Şelale: 4 satır toplam 200ms'i aşmaz (3×0.06 = 0.18s)
+                    delay: i * 0.06,
+                  }
+            }
+          >
+            {value}
+            <span className={styles.unit}>{unit}</span>
+          </motion.p>
+        ))}
+      </div>
+    </div>
+  )
+}

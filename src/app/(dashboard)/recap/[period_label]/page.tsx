@@ -2,8 +2,7 @@ import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { getRecapDetail } from '@/lib/recap/read'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
-import { RecapStage } from '@/components/recap/recap-stage'
-import { CoverCard } from '@/components/recap/cards/cover-card'
+import { RecapDeck } from '@/components/recap/recap-deck'
 import styles from './empty.module.css'
 
 /**
@@ -30,15 +29,17 @@ export default async function RecapDetailPage({
 
   const recap = await getRecapDetail(user.id, decodeURIComponent(period_label))
   if (recap?.cover) {
-    const coverArtId = pickRecapCoverArt(`${user.id}:${recap.periodLabel}`)
     return (
-      <RecapStage cardKey="cover">
-        <CoverCard
-          title={recap.year !== null ? String(recap.year) : recap.periodLabel}
-          coverArtId={coverArtId}
-          issueLabel={recap.cover.issue_label}
-        />
-      </RecapStage>
+      <RecapDeck
+        data={{
+          title: recap.year !== null ? String(recap.year) : recap.periodLabel,
+          coverArtId: pickRecapCoverArt(`${user.id}:${recap.periodLabel}`),
+          issueLabel: recap.cover.issue_label,
+          manifesto: recap.manifesto,
+          topArtists: recap.topArtists,
+          topTracks: recap.topTracks,
+        }}
+      />
     )
   }
 

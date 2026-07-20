@@ -1,0 +1,143 @@
+/* Kart 3 — "The Line-up Grid / Premium Konser Posteri" (Efendim tarifi).
+   ★ Tarif kabul kriteridir:
+     1. Ekran dikeyde 5 ince sütuna bölünür (flex-direction: row)
+     2. Çerçeve / border / shadow KESİNLİKLE YOK
+     3. Her sütunun arka planı o sanatçının fotoğrafı (object-fit: cover)
+     4. İsimler DİKEY (writing-mode: vertical-lr), Archivo Black, devasa
+     5. İsmin altında Geist Mono ile çalma sayısı ("1,240 PLAYS")
+     6. Her sütunun altında yoğun siyah scrim → dikey metin okunur
+     7. Hover/tap: o sütun genişler, diğerleri daralır */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  background: #000;
+  overflow: hidden;
+  /* cqh birimi (dikey isim yükseklik tavanı) bu bağlamdan ölçer. */
+  container-type: size;
+}
+
+.column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  /* Yelpaze + hover genişlemesi aynı özellikten gelir. */
+  transition: flex-grow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tarif: "o sütun hafifçe genişlerken diğerleri daralır" — yalnız işaretçi
+   destekleyen cihazlarda; dokunmatikte :active ile aynı etki. */
+@media (hover: hover) {
+  .frame:hover .column {
+    flex-grow: 0.82;
+  }
+
+  .frame .column:hover {
+    flex-grow: 1.9;
+  }
+}
+
+.column:active {
+  flex-grow: 1.9;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Sanatçı fotoğrafları farklı kadrajlarda — üst-orta yüz için en güvenli. */
+  object-position: center 28%;
+}
+
+/* Görseli olmayan sanatçı: fotoğraf yerine nötr doku (kart yine de çalışır). */
+.photoFallback {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #1b1b20 0%, #0a0a0c 100%);
+}
+
+/* Tarif: "her sütunun altına yoğun bir siyah scrim gradient" — dikey metnin
+   okunabilirlik garantisi. TEK bileşik gradyan (design.md §3/§9). */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0.15) 30%,
+    rgba(0, 0, 0, 0.72) 68%,
+    rgba(0, 0, 0, 0.95) 100%
+  );
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-5);
+}
+
+/* Devasa DİKEY isim — tarif: writing-mode vertical-lr + Archivo Black. */
+.name {
+  writing-mode: vertical-lr;
+  /* vertical-lr metni yukarıdan aşağı yazar; 180° çevirerek aşağıdan yukarı
+     okunur hale getiririz (konser posterlerindeki standart yön). */
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.05rem, 3.4vw, 2.1rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #fff;
+  margin: 0;
+  /* Uzun sanatçı adları sütun yüksekliğini aşmasın. */
+  max-height: 62cqh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
+}
+
+.plays {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Sıra numarası — üstte, künye hissi (poster numarası gibi). */
+.rank {
+  position: absolute;
+  top: var(--space-4);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column {
+    transition: none;
+  }
+}

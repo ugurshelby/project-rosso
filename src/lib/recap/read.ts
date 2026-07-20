@@ -91,10 +91,30 @@ export async function getLatestYearlyRecap(userId: string): Promise<RecapSummary
   return rows[0] ?? null
 }
 
-/** Kart 1 (Kapak) payload'ı — donmuş, cron üretir. */
+/** Kart payload'ları — donmuş, cron üretir (kart bazlı anahtarlar). */
 export interface RecapCoverPayload {
   issue_label: string
   period_label: string
+}
+
+export interface RecapManifestoPayload {
+  minutes: number
+  tracks: number
+  artists: number
+  dominant_genre: string | null
+}
+
+export interface RecapArtistPayload {
+  name: string
+  plays: number
+  image_url: string | null
+}
+
+export interface RecapTrackPayload {
+  title: string
+  artist: string | null
+  plays: number
+  image_url: string | null
 }
 
 export interface RecapDetail {
@@ -103,6 +123,9 @@ export interface RecapDetail {
   /** Yıllık recap'lerde sayısal yıl; aylıkta null. */
   year: number | null
   cover: RecapCoverPayload | null
+  manifesto: RecapManifestoPayload | null
+  topArtists: RecapArtistPayload[]
+  topTracks: RecapTrackPayload[]
 }
 
 /**
@@ -128,14 +151,17 @@ export async function getRecapDetail(
       | undefined
     if (!row) return null
 
-    const cover = (row.payload?.cover ?? null) as RecapCoverPayload | null
+    const payload = row.payload ?? {}
     const yearMatch = /^\d{4}$/.exec(row.period_label)
 
     return {
       periodType: row.period_type,
       periodLabel: row.period_label,
       year: yearMatch ? Number(row.period_label) : null,
-      cover,
+      cover: (payload.cover ?? null) as RecapCoverPayload | null,
+      manifesto: (payload.manifesto ?? null) as RecapManifestoPayload | null,
+      topArtists: (payload.top_artists ?? []) as RecapArtistPayload[],
+      topTracks: (payload.top_tracks ?? []) as RecapTrackPayload[],
     }
   } catch (err) {
     void systemLog({

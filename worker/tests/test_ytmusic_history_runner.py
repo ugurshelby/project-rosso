@@ -145,3 +145,82 @@ def test_unmatched_track_is_skipped(monkeypatch):
 
     assert result["outcome"] == "success"
     assert client.play_events_written == []
+
+
+# ── 2026-07-20 canlı denetimi: SESSİZ VERİ KAYBI regresyon kilidi ──
+#
+# Canlı bulgu: YT Music tokeni 7 gündür geçersizdi, ytmusicapi HTTP 400
+# fırlatıyordu, ama `ytmusic.get_history()` HER hatayı yutup `return []`
+# yapıyordu. Zincir: [] → runner errors=0 → cron outcome="success".
+# Panelde 19,6 gün YEŞİL göründü, `play_events`'e tek yt_music kaydı girmedi.
+#
+# Aşağıdaki iki test o zincirin geri gelmesini engeller.
+
+
+def test_fetch_hatasi_success_olarak_raporlanmaz(monkeypatch):
+    """Fetch patlarsa outcome 'error' olmalı — ASLA 'success'.
+
+    Bu testin koruduğu davranış, canlıda 19,6 gün boyunca bozuktu.
+    """
+    monkeypatch.setattr(runner, "throttle_sleep", lambda: None)
+
+    def patlayan_fetch(url, tok, h):
+        raise RuntimeError("Server returned HTTP 400: Bad Request.")
+
+    monkeypatch.setattr(runner, "fetch_history_via_worker", patlayan_fetch)
+    monkeypatch.setattr(runner, "log_event", lambda **k: None)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "tok"}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
+
+    assert result["outcome"] == "error", "fetch hatası success olarak raporlanamaz"
+    assert result["errors"] == 1
+    assert client.play_events_written == []
+
+
+def test_hata_sebebi_panele_tasinir(monkeypatch):
+    """Hata sebebi `error_reason` olarak dönmeli — cron bunu
+    pipeline_runs.error'a yazar.
+
+    Canlı bulgu: panelde 8 gün "hata" görünüyordu ama SEBEP alanı boştu;
+    sebep ancak system_logs'a ayrıca bakınca bulunabiliyordu.
+    """
+    monkeypatch.setattr(runner, "throttle_sleep", lambda: None)
+
+    def patlayan_fetch(url, tok, h):
+        raise RuntimeError("Server returned HTTP 400: Bad Request.")
+
+    monkeypatch.setattr(runner, "fetch_history_via_worker", patlayan_fetch)
+    monkeypatch.setattr(runner, "log_event", lambda **k: None)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "tok"}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
+
+    assert "error_reason" in result, "hata sebebi panele taşınmalı"
+    assert "HTTP 400" in result["error_reason"]
+
+
+def test_bos_gecmis_hala_success(monkeypatch):
+    """Gerçekten boş geçmiş (hata YOK) hâlâ 'success' olmalı.
+
+    Ayrım kritik: "yeni geçmiş yok" ≠ "arıza". Yukarıdaki düzeltme bu ikisini
+    birbirine karıştırmamalı.
+    """
+    monkeypatch.setattr(runner, "throttle_sleep", lambda: None)
+    monkeypatch.setattr(runner, "fetch_history_via_worker", lambda url, tok, h: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "tok"}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_ytmusic_history_sync(client, worker_url="http://w", http=None)
+
+    assert result["outcome"] == "success"
+    assert result["errors"] == 0
+    assert "error_reason" not in result

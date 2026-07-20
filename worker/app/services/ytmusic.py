@@ -146,13 +146,27 @@ def get_library_songs(oauth_token_dict: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def get_history(oauth_token_dict: dict[str, Any]) -> list[dict[str, Any]]:
-    """Son dinleme geçmişini döner."""
-    try:
-        yt = _get_ytmusic(oauth_token_dict)
-        return _yt_call(yt.get_history) or []
-    except Exception as exc:
-        logger.warning("get_history başarısız: %s", exc)
-        return []
+    """Son dinleme geçmişini döner.
+
+    🔴 SESSİZ VERİ KAYBI DÜZELTMESİ (2026-07-20, canlı ölçüm):
+       Bu fonksiyon eskiden HER hatayı yutup `return []` yapıyordu. Sonuç:
+       YT Music tokeni 7 gündür geçersizdi, ytmusicapi `HTTP 400` fırlatıyordu,
+       ama zincir şöyle ilerliyordu:
+         get_history → [] döner (hata yutuldu)
+         → runner errors=0 sayar (istek "başarılı" görünür)
+         → cron outcome="success" yazar
+       Panelde 19,6 gün boyunca YEŞİL göründü, gerçekte tek kayıt gelmedi.
+       (`play_events` son yt_music kaydı: 2026-06-30.)
+
+       Boş liste "yeni geçmiş yok" demektir — arıza demek DEĞİL. İkisini aynı
+       değere indirgemek arızayı görünmez kılar. Artık hata YÜKSELTİLİR;
+       çağıran (`ytmusic_history_runner`) zaten try/except ile sarılı ve
+       `errors` sayacını artırıp outcome'u "error" yapar.
+
+       CLAUDE.md §1.65 ile aynı sınıf: "success logu görüp çalışıyor sanmak".
+    """
+    yt = _get_ytmusic(oauth_token_dict)
+    return _yt_call(yt.get_history) or []
 
 
 def search_song(

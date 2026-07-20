@@ -1,17 +1,16 @@
-/* Kart 4 — "Katmanlı Glassmorphic Raf" (FAZ R1.2).
+/* Kart 4 — "Bütünleşik Premium Liste" (FAZ R1.3, Efendim'in talimatı).
    ★ KUTSAL KURAL: albüm kapağı 1:1, kenarlardan TEK PİKSEL kesilmez.
 
-   🔴 R1.1'in kök nedeni Kart 3 ile aynıydı: kırılım `@container` ile yazılmış
-      ve içinde `.frame { grid-template-rows: 52% 48% }` bulunuyordu. `.frame`
-      container'ı KURAN eleman olduğu için kendi sorgusuna yanıt veremez —
-      kural düştü, kart yarı bozuk melez halde kaldı. → `@media`ye çevrildi.
+   🔴 R1.2'de ekran ikiye bölünmüştü: üstte 5 bağımsız kare pul, altta sola
+      dayalı düz liste. Efendim'in teşhisi: "Görsel ile veri arasındaki bağ
+      kopuk. Üstteki 5 bağımsız kare pul yapısı kaldırılmalı; her satır kendi
+      içinde görsel + metin + metrik üçlüsünü TEK BİR BÜTÜN olarak taşımalı."
+      → `.covers` dizisi tamamen söküldü, tek satır düzeni tüm kırılımlarda.
 
-   Efendim'in R1.2 teşhisi:
-     · "üstteki 5 pulun arasındaki boşluklar tutarsız" → space-between homojen
-     · "görselsiz şarkıların yıldız ikonları çok çiğ parlıyor" → hücrenin
-       ARKASINA hafif koyu gradyan (tek katman, kirli-leke dersine uygun)
-     · "5. şarkı alt sınır çizgisinin altında yarı kesilmiş" → liste dikey
-       bütçesi daraltıldı, alt şerit için padding ayrıldı, font clamp küçüldü */
+   🔴 İsim kesilmesi — Efendim'in seçimi: Çözüm B (Smart Wrap).
+      Dinamik font ölçekleme JS ölçümü ister ve kısa isimleri de gereksiz
+      küçültürdü. Smart Wrap mevcut iki-satırlı metin bloğunu kullanır:
+      isim sarar, altına çalma sayısı düşer. Kesme YOK. */
 
 .frame {
   position: relative;
@@ -24,11 +23,6 @@
   flex-direction: column;
 }
 
-/* Kapak dizisi yalnız tablet/masaüstünde var; mobilde kapak satır içindeki pulda. */
-.covers {
-  display: none;
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -36,7 +30,7 @@
   min-height: 0;
 }
 
-/* ── MOBİL (varsayılan): 5 yatay satır ── */
+/* ── MOBİL (varsayılan): 5 yatay satır, tek bütün ── */
 .row {
   position: relative;
   flex: 1 1 0;
@@ -94,7 +88,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 2px;
   overflow: hidden;
-  /* 🔴 Görselsiz/çiğ-beyaz kapaklar için yumuşatıcı zemin (tek katman). */
+  /* Görselsiz/çiğ-beyaz kapaklar için yumuşatıcı zemin (tek katman). */
   background: linear-gradient(
     160deg,
     rgba(46, 46, 58, 0.9) 0%,
@@ -125,8 +119,7 @@
   margin: 0 0 2px;
 }
 
-/* 🔴 İsim kesilmesi düzeltmesi (Efendim: "Sen v..." çirkin duruyor).
-   ellipsis KALDIRILDI — başlık iki satıra sarabilir, font clamp ile küçülür. */
+/* 🔴 Smart Wrap: ellipsis YOK. Başlık sarar, 2 satırda durur. */
 .title {
   font-family: var(--font-display);
   font-weight: 900;
@@ -167,87 +160,72 @@
   white-space: nowrap;
 }
 
-/* ── TABLET + MASAÜSTÜ (≥900px): üst yarı kapak dizisi, alt yarı liste ──
-   Tarif: "şeritlerin çok ince kalma sorununu çözmek için ekranı ikiye böl." */
+/* ── TABLET + MASAÜSTÜ (≥900px): Bütünleşik Premium Liste ──
+   Efendim: "her satır kendi kapağını ve tipografisini tek bir lüks şerit
+   halinde eriterek gerçek premium hissi versin."
+   Blur zemin + cam katman burada kapanır: satırlar artık ayrı görsel
+   alanlar değil, tek bir editorial listenin şeritleri. */
 @media (min-width: 900px) {
-  .frame {
-    display: grid;
-    /* 🔴 Alt şerit (footer) ve story-bar için dikey bütçe ayrıldı — R1.1'de
-       5. şarkı alt çizginin altında kalıp kesiliyordu. */
-    grid-template-rows: 46% 54%;
-    padding: clamp(2.5rem, 7cqh, 4rem) 0 clamp(3.5rem, 9cqh, 5rem);
-  }
-
-  /* Üst yarı: 5 kapak yan yana kusursuz kare (kesilme sıfır).
-     Efendim: "space-between ile tam genişliğe homojen dağıt." */
-  .covers {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: clamp(0.75rem, 2vw, 2rem);
-    padding: 0 clamp(1.5rem, 4vw, 4rem);
-    min-height: 0;
-  }
-
-  .coverCell {
-    flex: 1 1 0;
-    min-width: 0;
-    /* Hücre dikeyde taşmasın: kare oran + üst yarının yükseklik tavanı. */
-    max-height: 100%;
-    aspect-ratio: 1 / 1;
-    border-radius: 2px;
-    overflow: hidden;
-    /* 🔴 Efendim: "görseli olmayan şarkıların siyah kutularının arkasına çok
-       hafif, karanlık bir gradyan at" — yıldız ikonları çiğ parlamasın. */
-    background: linear-gradient(
-      160deg,
-      rgba(46, 46, 58, 0.9) 0%,
-      rgba(12, 12, 16, 0.95) 100%
-    );
-  }
-
-  .coverCell img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-  }
-
-  /* Alt yarı: editorial liste — kapak hizasına denk gelir. */
   .list {
-    display: flex;
-    flex-direction: column;
     justify-content: center;
-    padding: clamp(0.75rem, 2cqh, 1.5rem) clamp(1.5rem, 4vw, 4rem) 0;
-    min-height: 0;
-    /* Taşma olursa görünmez kesilme yerine kırpılsın (scroll ÜRETMEZ). */
-    overflow: hidden;
+    /* Aşırı geniş ekranda liste yayılıp dağılmasın (Efendim: max-width). */
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(3rem, 8cqh, 4.5rem) clamp(1.5rem, 4vw, 3rem)
+      clamp(4rem, 9cqh, 5.5rem);
   }
 
-  /* Mobil satır düzeni masaüstünde kapanır — liste satırına dönüşür. */
   .row {
     flex: 1 1 0;
     min-height: 0;
+    gap: clamp(1rem, 2vw, 2rem);
     padding: 0;
-    gap: var(--space-4);
-    overflow: hidden;
+    /* Şerit ayrımı: ince çizgi (kutu/çerçeve DEĞİL). */
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   }
 
-  .row + .row {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  .row:last-child {
+    box-shadow: none;
   }
 
+  .row + .row .glass {
+    box-shadow: none;
+  }
+
+  /* Blur zemin ve cam katman kapanır — liste tek bir kütle olarak okunur. */
   .bg,
-  .glass,
-  .thumb {
-    display: none; /* kapaklar üst yarıda; listede yalnız tipografi */
+  .glass {
+    display: none;
   }
 
-  /* Liste satırında başlık tek satır — dikey bütçe kesin, sarma taşma yapar. */
+  /* Kapak her satırın İÇİNDE, dikey yüksekliğe göre ölçeklenir. */
+  .thumb {
+    height: 62cqh;
+    max-height: clamp(56px, 11cqh, 104px);
+  }
+
+  .rank {
+    font-size: clamp(0.8rem, 1vw, 1.1rem);
+    color: rgba(255, 255, 255, 0.3);
+    margin: 0 0 var(--space-1);
+  }
+
+  /* Smart Wrap masaüstünde de geçerli: uzun başlık sarar, kesilmez. */
   .title {
-    font-size: clamp(1rem, 2.6cqh, 2.1rem);
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    overflow-wrap: normal;
+    font-size: clamp(1.2rem, 1.6vw, 2rem);
+    line-height: 1.15;
+  }
+
+  .artist {
+    font-size: clamp(0.8rem, 1vw, 1.15rem);
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: var(--space-1);
+  }
+
+  .plays {
+    font-size: clamp(0.85rem, 1.05vw, 1.25rem);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.8);
   }
 }

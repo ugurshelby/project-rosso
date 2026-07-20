@@ -99,13 +99,13 @@ export function GenreIdentityCard({
             </div>
           )}
 
-          {/* Mono lejant — Rosso'nun "veri laboratuvarı" kimliğine uygun ikincil
-              oran gösterimi (Gemini önerisi, plan §0 Karar #15). */}
-          {pct !== null && dominant && (
-            <div className={styles.genreLegend}>
-              {`// dominant_genre: ${dominant.genre.toLowerCase().replace(/\s+/g, '_')} · ratio: ${(pct / 100).toFixed(2)}`}
-            </div>
-          )}
+          {/* FAZ R2.1 (2026-07-20): "// dominant_genre: pop · ratio: 0.32"
+              satırı KALDIRILDI. "Veri laboratuvarı kimliği" gerekçesiyle
+              eklenmişti ama sonuç bir estetik değil, sızmış bir geliştirici
+              notuydu: canlıda ham değişken adı ve kod yorumu sözdizimi
+              kullanıcıya gösteriliyordu. Aynı oran zaten hemen üstteki
+              pill'de ("%32 · pop dinledin") insan diliyle sunuluyor —
+              bu satır tekrar + gürültüydü. */}
 
           <div className={styles.cardFooter}>
             <span className={styles.rossoMark}>ROSSO</span>

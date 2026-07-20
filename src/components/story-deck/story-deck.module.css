@@ -258,6 +258,28 @@
   container-type: inline-size;
 }
 
+/* ── FAZ R1.1 (2026-07-20) — YÜKSEKLİK ZİNCİRİ ONARIMI ⚠ ────────────────
+   Kök neden: FAZ A .cardStage'e doğru yüksekliği verdi ve .cardShell
+   height:100% ile onu miras alacak SANDI. Ama arada AnimatePresence'ın
+   render ettiği motion.div var ve o hiçbir yükseklik almıyordu:
+
+     .cardStage   calc(100dvh - …)  ✓
+       motion.div (yükseklik YOK)   ✗ zincir burada koptu
+         .cardShell height:100%     → sıfırın %100'ü = sıfır
+
+   Sonuç: kartlar viewport'a değil KENDİ İÇERİKLERİNE göre büzüldü —
+   Efendim'in 2026-07-20 ekran görüntülerinde sahne viewport'un ~%25'i.
+   Bu dosyanın kendi yorumunda "araya giren AnimatePresence/motion.div
+   katmanı" diye bu katmanın farkında olunduğu yazılıydı; yükseklik
+   zinciri yine de kontrol edilmemişti.
+
+   Ders: "test geçti + build başarılı" bir UI işi için doğrulama değildir.
+   Görsel iş görsel olarak doğrulanır. */
+.cardMotion {
+  width: 100%;
+  height: 100%;
+}
+
 .geoField {
   position: absolute;
   inset: 0;

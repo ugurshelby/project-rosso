@@ -12,6 +12,12 @@ import styles from './manifesto-card.module.css'
  *   · Sayı %100 opak, birim etiketi %50 → hiyerarşi
  *   · Metinler algoritmik yorum İÇERMEZ, yalnız verinin ham adı
  *   · Motion: şelale gibi stagger, 200ms'i aşmaz, spring(380/34)
+ *
+ * FAZ R1.2 — "Balanced Brutalism" (Efendim'in mobil düzeltmesi):
+ *   Satırlar mobilde/tablette ZİKZAK yaslanır (tek→sol, çift→sağ) ve dikey
+ *   viewport'a space-between ile dağılır. Böylece "sol-orta kısımda sıkışmış
+ *   küçük blok + üstte altta kara delik" sorunu kapanır. Masaüstünde zikzak
+ *   CSS'te sıfırlanır (2 sütun, ikisi de sola yaslı blok).
  */
 export interface ManifestoData {
   minutes: number
@@ -43,7 +49,9 @@ export function ManifestoCard({ data }: { data: ManifestoData }) {
         {lines.map(([value, unit], i) => (
           <motion.p
             key={unit}
-            className={styles.line}
+            /* Zikzak: tek satır sola, çift satır sağa yaslanır (mobil/tablet).
+               Masaüstünde CSS bu iki sınıfı da sola sabitler. */
+            className={`${styles.line} ${i % 2 === 0 ? styles.lineLeft : styles.lineRight}`}
             initial={reduced ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={

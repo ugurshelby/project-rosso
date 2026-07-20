@@ -10,9 +10,11 @@ import styles from './top-tracks-card.module.css'
  *   Önceki sürüm kapağı satır zeminine `cover` ile yayıyordu → tanınmıyordu.
  *   Artık kapak net bir kare pul; blur'lu kopyası yalnız renk zemini.
  *
- * Yerleşim (CSS container query):
+ * Yerleşim (CSS `@media` kırılımı — R1.2'de `@container`dan çevrildi; bir
+ * eleman kendi kurduğu container'ı sorgulayamadığı için `.frame` kuralları
+ * sessizce düşüyordu):
  *   Mobil    : 5 satır; solda kare pul, sağda başlık + çalma sayısı
- *   Masaüstü : üst yarıda 5 kare kapak yan yana, alt yarıda editorial liste
+ *   ≥900px   : üst yarıda 5 kare kapak yan yana, alt yarıda editorial liste
  *              (tarif: "şeritlerin çok ince kalma sorununu çözmek için")
  */
 export interface TopTrack {
@@ -29,8 +31,7 @@ export function TopTracksCard({ tracks }: { tracks: TopTrack[] }) {
 
   return (
     <div className={styles.frame}>
-      {/* Masaüstünde görünen kapak dizisi (mobilde CSS ile gizli değil —
-          grid satırı yalnız ≥900px'te var, altında bu blok akışa girmez). */}
+      {/* ≥900px'te görünen kapak dizisi; mobilde `display: none`. */}
       <div className={styles.covers}>
         {tracks.map((track, i) => (
           <motion.div

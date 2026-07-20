@@ -1,41 +1,44 @@
-import { notFound } from 'next/navigation'
-import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
-import { getRecapByLabel, getPeriodTasteProfile } from '@/lib/recap/read'
-import { matchVibeCard } from '@/lib/vibe-cards/match'
+import styles from './empty.module.css'
 
-// B2.5 (2026-07-19, gece oturumu performans turu): story-deck ağaçları
-// motion/react + 17 kart bileşenini taşıyor — next/dynamic ile kendi
-// chunk'larına ayrılır, diğer rotaların paylaşımlı bundle'ını şişirmezler
-// (dashboard.tsx'teki HourlyBarChart/DonutChart deseniyle aynı).
-const StoryDeck = dynamic(() => import('@/components/story-deck/story-deck').then(m => ({ default: m.StoryDeck })))
-const YearlyStoryDeck = dynamic(() =>
-  import('@/components/story-deck/yearly-story-deck').then(m => ({ default: m.YearlyStoryDeck })),
-)
+/**
+ * Recap story ekranı — BOŞ PLAKET (2026-07-20, Efendim kararı).
+ *
+ * Efendim: *"Tüm recap ekranlarını sil, hepsini. Ekranlar boş olsun,
+ * baştan kuracağız recap mimarisini tamamen baştan. Recap sayfası birebir
+ * aynı kalsa da şimdilik hiçbir recap açılmasın."*
+ *
+ * NEDEN silindi — üç tur üst üste aynı ihlal:
+ *   Katmanın kurucu kuralı (recap-journey-design.md §5): "Tam viewport,
+ *   scroll YOK." Üç ayrı turda "düzeltildi" denildi, üçünde de scroll
+ *   canlıda kaldı. Kök neden her seferinde başka bir yerdeydi (aspect-ratio
+ *   → yükseklik zinciri → html overflow); yani yama üstüne yama birikmişti
+ *   ve mimari sözleşmeyi taşıyacak bir yapı yoktu.
+ *
+ * Silinen: 24 story-deck dosyası (17 kart + 2 orkestratör + CSS + testler),
+ * yearly-narratives.ts, RecapSlideWrapper. Veri tarafı ayrı migration'da.
+ *
+ * KORUNAN (bilinçli): /recap liste sayfası aynen duruyor.
+ *
+ * Yeni mimari kurulana kadar bu sayfa yalnız bilgi verir — 404 DÖNMEZ,
+ * çünkü liste sayfasındaki bağlantılar kırık görünmemeli.
+ */
+export default async function RecapDetailPage() {
+  await requireAuth('/recap')
 
-// Story-deck dinamik rota: /recap/[period_label]. FAZ STORY-DECK (Landmark Geometrik yön,
-// Efendim onayı 2026-07-11). Backend bağlı: get_recap_by_label RPC (migration 0062) +
-// Vibe Kartı sinyal eşleştirmesi (matchVibeCard, DÖNEM-BAZLI taste sinyalinden —
-// 2026-07-14 Efendim kararı: "her vibe kartı recap dönemine göre seçilir, direkt
-// taste profilimdekine göre değil" — global getTasteProfile artık burada KULLANILMIYOR).
-
-interface RecapDetailPageProps {
-  params: Promise<{ period_label: string }>
-}
-
-export default async function RecapDetailPage({ params }: RecapDetailPageProps) {
-  const user = await requireAuth('/recap')
-  const { period_label: periodLabel } = await params
-
-  const recap = await getRecapByLabel(user.id, decodeURIComponent(periodLabel))
-  if (!recap) notFound()
-
-  const periodTasteProfile = await getPeriodTasteProfile(user.id, recap.period_start, recap.period_end)
-  const vibeCardId = matchVibeCard(periodTasteProfile, `${recap.id}:${periodLabel}`)
-
-  if (recap.period_type === 'year') {
-    return <YearlyStoryDeck recap={recap} vibeCardId={vibeCardId} />
-  }
-
-  return <StoryDeck recap={recap} vibeCardId={vibeCardId} />
+  return (
+    <main className={styles.wrap}>
+      <div className={styles.card}>
+        <p className={styles.eyebrow}>YENİDEN KURULUYOR</p>
+        <h1 className={styles.title}>Recap ekranları yenileniyor</h1>
+        <p className={styles.body}>
+          Recap deneyimini baştan tasarlıyoruz. Verilerin yerinde duruyor —
+          yeni ekranlar hazır olduğunda burada olacaklar.
+        </p>
+        <a className={styles.back} href="/recap">
+          Recap arşivine dön
+        </a>
+      </div>
+    </main>
+  )
 }

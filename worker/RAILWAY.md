@@ -3,7 +3,7 @@
 > Mimari: spec `docs/superpowers/specs/2026-06-29-worker-yeniden-kurgu-design.md`
 > Worker artık sürekli ayakta durmaz; cron'lar iş yapıp çıkar. Durum DB'de.
 
-Sekiz ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
+Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
 
 ## 1. Health servisi (web)
 - Start command: `uvicorn app.health:app --host 0.0.0.0 --port $PORT`
@@ -55,7 +55,18 @@ Sekiz ayrı Railway servisi (hepsi aynı repo `worker/` dizininden):
   12:00 UTC sabit çapa kullanılır (track başına günde max 1 play_events
   satırı, mevcut UNIQUE index bunu doğal olarak sağlar).
 
-## Ortak env değişkenleri (sekiz serviste de)
+## 9. ISRC dolgu cron'u (FAZ ISRC-D, 2026-07-20)
+- Cron schedule: `*/10 * * * *` (10 dakikada bir)
+- Start command: `python -m app.cron.isrc_backfill`
+- Deezer-öncelikli ISRC + duration_ms + album + release_year dolgusu
+  (canlı ölçüm: ~%90 isabet, yanlış şarkı 0). Tur başına ≤400 track /
+  240 sn bütçe; kuyruk boşalınca `empty` döner ve HİÇ istek atmaz.
+- Env: **yalnız** `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+  (Deezer API anahtarı istemez; Spotify/YouTube/şifreleme anahtarları gerekmez).
+- Koruma: 429/kota → `cooldown` (provider=deezer) DB'ye yazılır, sonraki
+  turlar devre kesiciyle atlar. Migration 0121 (`pipeline_runs.run_type`).
+
+## Ortak env değişkenleri (tüm cron servislerinde)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key
 - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`

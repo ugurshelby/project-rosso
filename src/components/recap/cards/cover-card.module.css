@@ -66,13 +66,22 @@
   margin: 0 0 var(--space-3);
 }
 
-/* Devasa jilet gibi net yıl — Archivo Black poster ölçeği (design.md §4).
-   clamp() viewport'a göre ölçeklenir, üst sınır taşmayı engeller (§4). */
-.year {
+/* Devasa jilet gibi net başlık — Archivo Black poster ölçeği (design.md §4).
+   clamp() viewport'a göre ölçeklenir, üst sınır taşmayı engeller (§4).
+
+   ⚠ Ölçek yıllık ("2025", 4 karakter) ve aylık ("Aralık 2026", 11 karakter)
+   arasında ORTAK. Ay adları uzun olduğu için:
+     · balanced wrap + anywhere kırılma → dar mobilde taşma yerine satır atlar
+     · 22vw yerine 16vw → 11 karakterlik başlık yatayda sığar
+   Yıl rakamı bundan zarar görmez (tek satır, hâlâ devasa). */
+.title {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(4.5rem, 22vw, 11rem);
-  line-height: 0.85;
+  font-size: clamp(3.25rem, 16vw, 9rem);
+  line-height: 0.88;
   letter-spacing: -0.02em;
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }

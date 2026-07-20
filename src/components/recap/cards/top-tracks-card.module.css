@@ -1,97 +1,101 @@
-/* Kart 4 — "The Vinyl Sleeves / Plak Rafı" (Efendim tarifi).
-   ★ Tarif kabul kriteridir. Kart 3'ten BİLİNÇLİ ayrışma:
-     1. Dikey sütun DEĞİL → yatay 5 SATIR (flex-direction: column)
-     2. Arka planda albüm kapağı, ama üstüne YOĞUN glassmorphism paneli
-        (blur 24px) → görsel soyut renk patlamasına dönüşür (Kart 3'teki
-        çiğ fotoğraf odağından mistik/grafiksel dokuya geçiş)
-     3. Solda devasa şarkı adı (Archivo Black), sağda Geist Mono çalma sayısı
-     4. Çerçeve yok, tam viewport
-     5. Motion: stor perde gibi yukarıdan aşağıya stagger (<200ms) */
+/* Kart 4 — "Katmanlı Glassmorphic Raf" (Efendim'in seçimi, FAZ R1.1).
+   ★ KUTSAL KURAL: albüm kapağı 1:1, kenarlardan TEK PİKSEL kesilmez.
+     Önceki sürüm kapağı satır zeminine `cover` ile yayıyordu → tanınmaz
+     haldeydi. Artık kapak net bir KARE PUL; blur'lu kopyası yalnız zemin.
+
+   Kırılımlar Efendim'in tarifine göre:
+     Mobil    : 5 satır; solda kare pul, sağda başlık + çalma
+     Masaüstü : üst yarı 5 kare kapak yan yana, alt yarı editorial liste */
 
 .frame {
   position: relative;
   height: 100%;
   width: 100%;
-  display: flex;
-  flex-direction: column;
   background: #050506;
   overflow: hidden;
   container-type: size;
+  display: flex;
+  flex-direction: column;
 }
 
+/* Kapak dizisi yalnız masaüstünde var; mobilde kapak satır içindeki pulda. */
+.covers {
+  display: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── MOBİL (varsayılan): 5 yatay satır ── */
 .row {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding: 0 var(--space-5);
+  overflow: hidden;
+  isolation: isolate;
 }
 
-@media (min-width: 720px) {
-  .row {
-    padding: 0 var(--space-8);
-  }
-}
-
-/* Albüm kapağı — satırın tamamını kaplar, cam arkasında kalır. */
-.cover {
+/* Zemin: kapağın blur'lu kopyası (kırpılır ama yalnız renk alanı görevinde). */
+.bg {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.cover img {
+.bg img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  filter: blur(28px) saturate(1.5);
+  transform: scale(1.2);
 }
 
-.coverFallback {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: linear-gradient(120deg, #1a1a20 0%, #0b0b0e 100%);
-}
-
-/* ── Glassmorphism paneli — tarifin kalbi ──
-   "Görseller camın arkasında (yoğun blur 24px) soyut birer renk patlamasına
-   dönüşür." glassmorphism.md "tam güç" varyasyonu: blur 24 + saturate 1.4.
-   Ayrıca genre-palette back-tint tek bileşik gradyanla katılır (§3: iki ayrı
-   bağımsız katman YASAK — tint ve karartma aynı gradyanın durakları). */
+/* Cam katman — tek element (blur + gradient), "kirli leke" dersine uygun. */
 .glass {
   position: absolute;
   inset: 0;
   z-index: 1;
-  backdrop-filter: blur(24px) saturate(1.4);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.82) 0%,
-    rgba(0, 0, 0, 0.55) 46%,
-    rgba(0, 0, 0, 0.35) 100%
+    rgba(0, 0, 0, 0.86) 0%,
+    rgba(0, 0, 0, 0.62) 55%,
+    rgba(0, 0, 0, 0.45) 100%
   );
   pointer-events: none;
 }
 
-/* Rim light — camı camlaştıran üst kenar çizgisi (glassmorphism.md madde 3).
-   Satırlar arası ayrım da bu çizgiyle kurulur; ayrı border eklenmez. */
 .row + .row .glass {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
-.rank {
+/* Kare pul — kapağın TAMAMI görünür (contain). */
+.thumb {
   position: relative;
   z-index: 2;
   flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.5);
+  height: 64cqh;
+  max-height: 14cqh;
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #131317;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .text {
@@ -101,33 +105,39 @@
   min-width: 0;
 }
 
-/* Devasa şarkı adı — solda, Archivo Black. cqh: 5 satır sığsın diye satır
-   yüksekliğine göre ölçeklenir, uzun başlıklar tek satırda kırpılır. */
+.rank {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0 0 2px;
+}
+
 .title {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(0.95rem, 5.2cqh, 2.15rem);
-  line-height: 1.05;
+  font-size: clamp(0.95rem, 5cqh, 2.2rem);
+  line-height: 1.04;
   letter-spacing: -0.02em;
   color: #fff;
   margin: 0;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .artist {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.6);
   margin: 2px 0 0;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Sağda çalma sayısı — Geist Mono. */
 .plays {
   position: relative;
   z-index: 2;
@@ -138,4 +148,69 @@
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.78);
   white-space: nowrap;
+}
+
+/* ── MASAÜSTÜ: üst yarı kapak dizisi, alt yarı editorial liste ──
+   Tarif: "şeritlerin çok ince kalma sorununu çözmek için ekranı ikiye böl." */
+@container (min-width: 900px) {
+  .frame {
+    display: grid;
+    grid-template-rows: 52% 48%;
+  }
+
+  /* Üst yarı: 5 kapak yan yana kusursuz kare (kesilme sıfır). */
+  .covers {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    gap: clamp(0.75rem, 2cqw, 2rem);
+    padding: clamp(1.25rem, 4cqh, 3rem) clamp(1.5rem, 4cqw, 4rem) 0;
+    min-height: 0;
+  }
+
+  .coverCell {
+    aspect-ratio: 1 / 1;
+    max-height: 100%;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #131317;
+  }
+
+  .coverCell img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Alt yarı: editorial liste — kapak hizasına denk gelir. */
+  .list {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 clamp(1.5rem, 4cqw, 4rem) clamp(1rem, 3cqh, 2.5rem);
+    min-height: 0;
+  }
+
+  /* Mobil satır düzeni masaüstünde kapanır — liste satırına dönüşür. */
+  .row {
+    flex: 0 0 auto;
+    padding: clamp(0.35rem, 1.2cqh, 0.85rem) 0;
+    gap: var(--space-4);
+    overflow: visible;
+  }
+
+  .row + .row {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .bg,
+  .glass,
+  .thumb {
+    display: none; /* kapaklar üst yarıda; listede yalnız tipografi */
+  }
+
+  .title {
+    font-size: clamp(1.1rem, 3cqh, 2.4rem);
+  }
 }

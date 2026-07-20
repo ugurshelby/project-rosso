@@ -1,25 +1,26 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import type { ReactNode } from 'react'
-import { useSidebar } from '@/lib/sidebar-context'
-import { cn } from '@/lib/cn'
+import { useEffect, type ReactNode } from 'react'
 import styles from './recap-stage.module.css'
 
 /**
- * RecapStage — story-deck'in TEK sahne kontratı (FAZ R0/R0.1, 2026-07-20).
+ * RecapStage — story-deck'in TEK sahne kontratı (FAZ R0/R0.1/R1.1, 2026-07-20).
  *
  * recap-journey-design.md §1: story-deck üç ayrı turda "tam viewport, scroll
  * yok" kuralını bozdu çünkü yükseklik yönetimi her kartın kendi CSS'ine
  * dağılmıştı. Bu bileşen tek doğruluk kaynağıdır: kartlar yalnız İÇERİK
  * verir, kendi height/overflow kararı ALMAZ.
  *
- * 🔴 R0.1 (dördüncü tur): kontrat doğruydu ama sahne DashboardShell'in
- * padding/max-width'i içinde yaşadığı için scroll sürüyordu. Artık sahne
- * `position: fixed` ile kabuktan KAÇAR (bkz. CSS). Sidebar'ın altına
- * girmemek için masaüstünde soldan sidebar genişliği kadar içeri alınır.
+ * 🔴 Arıza turlarının özeti:
+ *   1-3 → sahnenin İÇİNDE arandı (aspect-ratio, yükseklik zinciri, html overflow)
+ *   4   → sahne `fixed` yapıldı ama `left: 220px` SABİTİ vardı; sidebar dar
+ *         pencerede daralınca/gizlenince sahne yanlış yerden başlıyor, sağda
+ *         ve altta boşluk kalıyordu
+ *   5   → Efendim'in talimatı: sidebar bu katmanda TAMAMEN gizlenir, sahne tüm
+ *         viewport'u kaplar. Ofset yok → hizalama hatası da yok.
  *
- * Kontrat: .stage (fixed, viewport) → .motionLayer (height:100% ALIR —
+ * Kontrat: .stage (fixed, tüm viewport) → .motionLayer (height:100% ALIR —
  * geçmişte bir motion.div yükseklik almayıp zinciri kırmıştı) → .cardShell
  * → children (kart, height'ını miras alır, override etmez).
  */
@@ -32,10 +33,18 @@ export function RecapStage({
   children: ReactNode
 }) {
   const reduced = useReducedMotion()
-  const { collapsed } = useSidebar()
+
+  // Sahne açıkken kabuk navigasyonu gizlenir + gövde kaydırması kilitlenir.
+  // Sınıf <body>'de yaşar çünkü sidebar/bottom-nav bu bileşenin DOM ağacının
+  // dışında (kardeş seçici erişemez). Ayrılırken mutlaka temizlenir — kalırsa
+  // kullanıcı başka sayfada menüsüz kalır.
+  useEffect(() => {
+    document.body.classList.add('recap-stage-open')
+    return () => document.body.classList.remove('recap-stage-open')
+  }, [])
 
   return (
-    <div className={cn(styles.stage, collapsed && styles.stageSidebarCollapsed)}>
+    <div className={styles.stage}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={cardKey}

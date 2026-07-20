@@ -1,117 +1,109 @@
-/* Kart 1 — "Kitap Kapağı / Prestijli Dergi Kapağı" (FAZ R0.1, Efendim tarifi).
-   ★ Tarif kabul kriteridir. Her madde tek tek karşılanır:
-     1. Devasa, jilet gibi net yıl — Archivo Black, poster ölçeği, sola yaslı
-     2. Yıl sayısının HEMEN ALTINDA Geist Mono künye etiketi (yayınevi logosu gibi)
-     3. Görsel ham/çiğ basılmaz → progressive blur + YOĞUN scrim ile soyut,
-        derin, "rengini görselden alan lüks kumaş/doku" hâline gelir
-     4. Sahne çerçevesi YOK (design.md §6) — kart RecapStage'den height miras alır
+/* Kart 1 — "The Ambient Blur Mirror" (Efendim'in seçtiği çözüm, FAZ R1.1).
+   ★ KUTSAL KURAL: görsel 1:1 kare, kenarlardan TEK PİKSEL kesilmez.
+     → ön plandaki görsel `object-fit: CONTAIN` (cover DEĞİL)
+     → arkada aynı görselin blur'lu/doygun yansıması boşluğu doldurur
 
-   Editorial %50 (tipografik kompozisyon) · Dark %30 (zemin) · Glass %20 (blur). */
+   Kırılım noktaları Efendim'in tarifine göre:
+     Mobil    : görsel 80vw kare, dikey merkez; tipografi ALTINDA blok
+     Tablet   : görsel 50vw (max 500px) merkez; tipografi sol alta biner
+     Masaüstü : görsel SAĞDA 35vw kare; solda devasa boşluk + dev tipografi */
 
 .frame {
   position: relative;
   height: 100%;
   width: 100%;
-  background: #000; /* blur/scrim altındaki taban — saf siyah (kirli leke dersi) */
+  background: #000;
+  overflow: hidden;
+  container-type: size;
 }
 
-.art {
+/* ── Arka plan aynası ──
+   Aynı kare görsel viewport'u kaplayacak kadar büyütülür (cover) ve yoğun
+   blur + saturate ile soyut bir renk alanına dönüşür. Bu KIRPILAN kopya
+   yalnız zemin; kullanıcının gördüğü "gerçek" görsel öndeki contain'li olan. */
+.mirror {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.art img {
+.mirror img {
   width: 100%;
   height: 100%;
-  /* Görsel havuzu 1:1 kare. Kompozisyona GÜVENİLMEZ — blur+scrim sonrası
-     zaten soyut bir dokuya dönüşüyor, bu yüzden sabit merkez kırpım yeterli. */
   object-fit: cover;
   object-position: center;
-  /* Tarif: "ham ve çiğ bir şekilde arkaya basılmaz." Görselin kendisi hafifçe
-     yumuşatılır ve doygunluğu düşürülür → tanınır bir fotoğraf değil, rengini
-     ondan alan bir doku olur. */
-  filter: blur(2px) saturate(0.82);
-  transform: scale(1.06); /* blur kenar sızmasını kapatır */
+  filter: blur(32px) saturate(1.4);
+  /* blur kenar sızmasını kapat */
+  transform: scale(1.15);
 }
 
-/* ── Progressive blur — TEK katman (blur + gradient + mask aynı elementte) ──
-   ⚠ 2026-07-17 dersi: blur ve gradient AYRI katmanlarda/farklı inset'lerde
-   olursa "kirli leke" oluşur. Referans doğru uygulama:
-   components/taste/vibe-card-hero.module.css .blurLayer (commit ea02b89).
-   Kurallar: tek element · 3 duraklı mask (sert kenar yok) · saf siyah
-   (kahve/sarı ton YASAK) · alan içerikle orantılı. */
-.blurLayer {
-  position: absolute;
-  inset: 52% 0 0 0;
-  z-index: 1;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 0%,
-    rgba(0, 0, 0, 0.72) 52%,
-    rgba(0, 0, 0, 0.94) 100%
-  );
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 40%, #000 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 40%, #000 100%);
-  pointer-events: none;
-}
-
-/* Tarif: "YOĞUN bir dark-mode scrim/gradient". Tek bileşik gradyan
-   (design.md §3/§9 — iki ayrı bağımsız katman YASAK). Görselin üst yarısını
-   da karartır ki kompozisyon soyutlaşsın, fotoğraf olarak okunmasın. */
+/* Tek bileşik scrim — tür rengi yok, yalnız okunabilirlik + derinlik
+   (design.md §3/§9: iki ayrı bağımsız katman YASAK). */
 .scrim {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.62) 0%,
-    rgba(0, 0, 0, 0.48) 38%,
-    rgba(0, 0, 0, 0.72) 72%,
-    rgba(0, 0, 0, 0.9) 100%
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.35) 40%,
+    rgba(0, 0, 0, 0.72) 78%,
+    rgba(0, 0, 0, 0.92) 100%
   );
   pointer-events: none;
 }
 
+/* ── Sahne yerleşimi ── */
 .content {
   position: relative;
-  z-index: 3;
+  z-index: 2;
   height: 100%;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  /* Tarif: "asimetrik olarak sol kenara yaslanmış" + dikey ortalı sahne */
+  align-items: center;
   justify-content: center;
-  align-items: flex-start;
+  gap: clamp(1rem, 4cqh, 2.5rem);
   padding: var(--space-6) var(--space-5);
 }
 
-@media (min-width: 720px) {
-  .content {
-    padding: var(--space-10) var(--space-8);
-  }
+/* ── Ön plan: KESİLMEYEN kare görsel ── */
+.art {
+  flex-shrink: 0;
+  width: 80cqw;
+  max-width: 80cqh; /* dikeyde taşmasın — kare olduğu için yükseklik = genişlik */
+  aspect-ratio: 1 / 1;
 }
 
-/* Devasa, jilet gibi net başlık — Archivo Black poster ölçeği (design.md §4).
-   Ölçek yıllık ("2025") ve aylık ("Aralık 2026") arasında ORTAK: uzun ay
-   adları taşmasın diye 16vw + balanced wrap; yıl rakamı tek satır kalır. */
+.art img {
+  width: 100%;
+  height: 100%;
+  /* 🔴 CONTAIN — kutsal kural: tek piksel kesilmez. */
+  object-fit: contain;
+  display: block;
+}
+
+.text {
+  position: relative;
+  width: 100%;
+  max-width: 80cqw;
+  text-align: left;
+}
+
+/* Devasa, jilet gibi net başlık — Archivo Black poster ölçeği. */
 .title {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(3.25rem, 16vw, 9rem);
+  font-size: clamp(2.75rem, 14cqw, 7rem);
   line-height: 0.88;
   letter-spacing: -0.02em;
   margin: 0;
-  max-width: 100%;
   overflow-wrap: anywhere;
   text-wrap: balance;
-  /* Jilet gibi netlik: blur'lu zemin üstünde kenarların kesinliği artar */
-  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.6);
 }
 
-/* Tarif: "Yıl sayısının HEMEN ALTINDA, çok küçük, sanki bir yayınevi veya
-   dergi sayısının logosuymuş gibi duran Geist Mono etiket." */
+/* Künye — yılın HEMEN ALTINDA (yayınevi logosu hissi). */
 .issueLabel {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -120,5 +112,51 @@
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.72);
   margin: var(--space-3) 0 0;
-  padding-left: 0.24em; /* Archivo Black'in optik sol kenarıyla hizalanır */
+  padding-left: 0.24em;
+}
+
+/* ── Tablet: görsel merkezde 50vw, tipografi sol alta BİNER ── */
+@container (min-width: 720px) {
+  .content {
+    justify-content: center;
+  }
+
+  .art {
+    width: 50cqw;
+    max-width: min(500px, 70cqh);
+  }
+
+  .text {
+    /* Görselin sol alt köşesine hafif bindirme (tarif: z-index ile üstte). */
+    margin-top: calc(-1 * clamp(2rem, 8cqh, 5rem));
+    max-width: 62cqw;
+  }
+}
+
+/* ── Masaüstü: görsel SAĞDA, solda devasa boşluk + patlayan tipografi ── */
+@container (min-width: 1100px) {
+  .content {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(2rem, 6cqw, 6rem);
+    padding: var(--space-10) clamp(2rem, 6cqw, 6rem);
+  }
+
+  .art {
+    order: 2;
+    width: 35cqw;
+    max-width: min(35cqw, 78cqh);
+  }
+
+  .text {
+    order: 1;
+    margin-top: 0;
+    max-width: 52cqw;
+  }
+
+  .title {
+    /* Sol taraf tamamen serbest → tipografi patlar (tarif: 12cqw ölçek). */
+    font-size: clamp(4rem, 12cqw, 13rem);
+  }
 }

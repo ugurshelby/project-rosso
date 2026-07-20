@@ -31,51 +31,61 @@ export function CoverCard({
 }) {
   const reduced = useReducedMotion()
 
+  const src = recapCoverArtSrc(coverArtId)
+
   return (
     <div className={styles.frame}>
-      {/* Zemin: yumuşak spring ile açılır (tarif: "arka plan rengi yavaşça
-          soft bir spring animasyonuyla açılırken"). */}
-      <motion.div
-        className={styles.art}
-        initial={reduced ? false : { opacity: 0, scale: 1.04 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={
-          reduced ? { duration: 0 } : { type: 'spring', stiffness: 60, damping: 22 }
-        }
-      >
+      {/* Arka plan aynası: aynı görselin blur'lu/doygun kopyası. Bu kopya
+          kırpılır (cover) — sorun değil, çünkü zemin olarak soyut bir renk
+          alanı görevi görüyor. Kullanıcının gördüğü "gerçek" görsel aşağıdaki
+          contain'li olan. */}
+      <div className={styles.mirror}>
         {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
-        <img src={recapCoverArtSrc(coverArtId)} alt="" />
-      </motion.div>
-
-      <div className={styles.blurLayer} />
+        <img src={src} alt="" />
+      </div>
       <div className={styles.scrim} />
 
       <div className={styles.content}>
-        {/* Yıl: SERT ve kararlı fade — spring/yaylanma YOK, kağıda basılır gibi.
-            Zeminden sonra gelsin diye küçük gecikme; süre kısa, easing keskin. */}
-        <motion.h1
-          className={styles.title}
-          initial={reduced ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
+        {/* Ön plan: KESİLMEYEN kare görsel (object-fit: contain). Zemin gibi
+            yumuşak spring ile açılır. */}
+        <motion.div
+          className={styles.art}
+          initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
           transition={
-            reduced
-              ? { duration: 0 }
-              : { duration: 0.22, delay: 0.18, ease: [0.9, 0, 0.1, 1] }
+            reduced ? { duration: 0 } : { type: 'spring', stiffness: 60, damping: 22 }
           }
         >
-          {title}
-        </motion.h1>
+          {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
+          <img src={src} alt="" />
+        </motion.div>
 
-        <motion.p
-          className={styles.issueLabel}
-          initial={reduced ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={
-            reduced ? { duration: 0 } : { duration: 0.3, delay: 0.34, ease: 'easeOut' }
-          }
-        >
-          {issueLabel}
-        </motion.p>
+        <div className={styles.text}>
+          {/* Yıl: SERT ve kararlı fade — yaylanma YOK, kağıda basılır gibi. */}
+          <motion.h1
+            className={styles.title}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.22, delay: 0.18, ease: [0.9, 0, 0.1, 1] }
+            }
+          >
+            {title}
+          </motion.h1>
+
+          <motion.p
+            className={styles.issueLabel}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={
+              reduced ? { duration: 0 } : { duration: 0.3, delay: 0.34, ease: 'easeOut' }
+            }
+          >
+            {issueLabel}
+          </motion.p>
+        </div>
       </div>
     </div>
   )

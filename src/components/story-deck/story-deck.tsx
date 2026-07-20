@@ -219,8 +219,12 @@ export function StoryDeck({ recap, vibeCardId }: StoryDeckProps) {
 
           <div className={styles.cardStage}>
             <AnimatePresence mode="wait" initial={false}>
+              {/* FAZ R1.1: className ZORUNLU — bu div yükseklik zincirinin
+                  halkası; olmadan .cardShell'in height:100%'i sıfıra çözülür
+                  ve kart viewport yerine içeriğine göre büzülür. */}
               <motion.div
                 key={cardIndex}
+                className={styles.cardMotion}
                 initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}

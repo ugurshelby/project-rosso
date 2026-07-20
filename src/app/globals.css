@@ -347,9 +347,17 @@ body {
 /* Story-deck (recap) açıkken sayfa scroll'u kapalı — deck kendi viewport'una
    kilitli tam ekran odak deneyimi (story-deck.tsx/yearly-story-deck.tsx
    mount/unmount'ta toggle eder). */
+/* FAZ R1.2 (2026-07-20): html'e de kilit gerekiyordu. Yalnız body'de
+   overflow:hidden varken html hâlâ kaydırılabiliyordu — Efendim'in ekran
+   görüntülerinde sağdaki kaydırma çubuğu buradan geliyordu. Deck zaten
+   position:fixed olduğu için sayfanın kayacak bir içeriği yok; kalan
+   çubuk saf artıktı ve "tam ekran odak" hissini bozuyordu. */
+html:has(body.recap-deck-open),
 body.recap-deck-open {
   overflow: hidden;
   overscroll-behavior: none;
+  /* İçerik yüksekliğinin viewport'u aşmasını kaynağında engelle. */
+  height: 100%;
 }
 
 /* Noise texture — premium tactile feel */

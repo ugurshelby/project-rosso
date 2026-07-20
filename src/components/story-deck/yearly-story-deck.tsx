@@ -250,8 +250,11 @@ export function YearlyStoryDeck({ recap, vibeCardId }: YearlyStoryDeckProps) {
 
           <div className={styles.cardStage}>
             <AnimatePresence mode="wait" initial={false}>
+              {/* FAZ R1.1: className ZORUNLU — bkz. story-deck.module.css
+                  .cardMotion. Yükseklik zincirinin kopan halkasıydı. */}
               <motion.div
                 key={cardIndex}
+                className={styles.cardMotion}
                 initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}

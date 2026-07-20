@@ -96,14 +96,27 @@ describe('GenreIdentityCard', () => {
     { genre: 'rock', weight: 7143 },
   ]
 
-  // 2026-07-14 revizyonu (plan §6.5): "1/N" oranı kaldırıldı — mono lejant
-  // (Gemini önerisi, Karar #15) ve tür ÇEŞİTLİLİĞİ (sayı) hero'ya geçti.
-  it('baskın türün oranını mono lejant olarak gösterir', () => {
+  // FAZ R2.1 (2026-07-20): bu test TERSİNE çevrildi. Eskiden mono lejantın
+  // VARLIĞINI şart koşuyordu ("// dominant_genre: pop · ratio: 0.32") —
+  // yani canlıda kullanıcıya sızan bir geliştirici notunu koruyordu.
+  // CLAUDE.md §1.5'in tam örneği: geçen test, yanlış davranışı savunuyordu.
+  // Artık ham değişken adının ekranda GÖRÜNMEDİĞİNİ garanti eder.
+  it('ham değişken adı / debug satırı göstermez', () => {
     render(
       <GenreIdentityCard periodLabel="2025" genreDistribution={genres} dominantShare={0.3224} index={3} total={6} />
     )
-    expect(screen.getByText(/dominant_genre: pop/)).toBeInTheDocument()
-    expect(screen.getByText(/ratio: 0\.32/)).toBeInTheDocument()
+    expect(screen.queryByText(/dominant_genre/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/ratio:/)).not.toBeInTheDocument()
+  })
+
+  it('baskın oranı insan diliyle sunar', () => {
+    render(
+      <GenreIdentityCard periodLabel="2025" genreDistribution={genres} dominantShare={0.3224} index={3} total={6} />
+    )
+    // "dinledin" iki yerde geçiyor (pill + tür çeşitliliği satırı) ve pill
+    // metni iç <span> ile bölünüyor → pill'i "· pop dinledin" bağlamıyla
+    // tekilleştirip birleşik metnini doğrularız.
+    expect(screen.getByText(/· pop dinledin/).parentElement?.textContent).toMatch(/%32/)
   })
 
   it('tür çeşitliliğini (sayı) gösterir', () => {
@@ -118,10 +131,13 @@ describe('GenreIdentityCard', () => {
     expect(screen.queryByText(/NaN|Infinity/)).not.toBeInTheDocument()
   })
 
+  // FAZ R2.1: testin AMACI korundu (payload'da oran yoksa dağılımdan
+  // hesaplanmalı), yalnız ölçüm noktası kaldırılan debug satırından
+  // kullanıcıya görünen pill'e taşındı.
   it('dominantShare payload’dan gelmezse dağılımdan hesaplar', () => {
     render(<GenreIdentityCard periodLabel="2025" genreDistribution={genres} index={3} total={6} />)
     // 14045 / 29285 = %48
-    expect(screen.getByText(/ratio: 0\.48/)).toBeInTheDocument()
+    expect(screen.getByText(/· pop dinledin/).parentElement?.textContent).toMatch(/%48/)
   })
 })
 

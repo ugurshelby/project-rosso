@@ -1,30 +1,46 @@
+import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
+import { getRecapCoverStats } from '@/lib/recap/read'
+import { pickRecapCoverArt } from '@/lib/recap/cover-art'
+import { RecapStage } from '@/components/recap/recap-stage'
+import { CoverCard } from '@/components/recap/cards/cover-card'
 import styles from './empty.module.css'
 
 /**
- * Recap story ekranı — BOŞ PLAKET (2026-07-20, Efendim kararı).
+ * Recap story ekranı — FAZ R0 (2026-07-20, Efendim'in "sahne + 1 kart önce,
+ * gözle onayla, sonra çoğalt" kararı, plan §4).
  *
- * Efendim: *"Tüm recap ekranlarını sil, hepsini. Ekranlar boş olsun,
- * baştan kuracağız recap mimarisini tamamen baştan. Recap sayfası birebir
- * aynı kalsa da şimdilik hiçbir recap açılmasın."*
+ * Geçmiş: Efendim *"Tüm recap ekranlarını sil, hepsini... baştan kuracağız."*
+ * dedi (2026-07-19) — üç ayrı tur "tam viewport, scroll yok" kuralını bozup
+ * düzeltemedi (recap-journey-design.md §1 arıza sicili). Bu yüzden önce TEK
+ * kart (Yıllık Kapak) yeni RecapStage sahne kontratıyla kuruldu.
  *
- * NEDEN silindi — üç tur üst üste aynı ihlal:
- *   Katmanın kurucu kuralı (recap-journey-design.md §5): "Tam viewport,
- *   scroll YOK." Üç ayrı turda "düzeltildi" denildi, üçünde de scroll
- *   canlıda kaldı. Kök neden her seferinde başka bir yerdeydi (aspect-ratio
- *   → yükseklik zinciri → html overflow); yani yama üstüne yama birikmişti
- *   ve mimari sözleşmeyi taşıyacak bir yapı yoktu.
- *
- * Silinen: 24 story-deck dosyası (17 kart + 2 orkestratör + CSS + testler),
- * yearly-narratives.ts, RecapSlideWrapper. Veri tarafı ayrı migration'da.
- *
- * KORUNAN (bilinçli): /recap liste sayfası aynen duruyor.
- *
- * Yeni mimari kurulana kadar bu sayfa yalnız bilgi verir — 404 DÖNMEZ,
- * çünkü liste sayfasındaki bağlantılar kırık görünmemeli.
+ * ⚠ Bu hâlâ FAZ R0 — yalnız YILLIK ("2025" gibi 4 haneli period_label) ve
+ * yalnız Kart 1 canlı. Aylık + kalan yıllık kartlar FAZ R1/R2'de eklenecek;
+ * Efendim ekran görüntüsüyle onaylamadan bir sonraki karta geçilmez (plan §5).
+ * Diğer tüm durumlarda eski boş plaket korunur — bağlantılar kırık görünmez.
  */
-export default async function RecapDetailPage() {
-  await requireAuth('/recap')
+export default async function RecapDetailPage({
+  params,
+}: {
+  params: Promise<{ period_label: string }>
+}) {
+  const user = await requireAuth('/recap')
+  const { period_label } = await params
+
+  const yearMatch = /^\d{4}$/.exec(period_label)
+  if (yearMatch) {
+    const year = Number(period_label)
+    const stats = await getRecapCoverStats(user.id, year)
+    if (stats) {
+      const coverArtId = pickRecapCoverArt(`${user.id}:${period_label}`)
+      return (
+        <RecapStage cardKey="cover">
+          <CoverCard year={stats.year} coverArtId={coverArtId} issueLabel="ANNUAL ARCHIVE" />
+        </RecapStage>
+      )
+    }
+  }
 
   return (
     <main className={styles.wrap}>
@@ -35,9 +51,9 @@ export default async function RecapDetailPage() {
           Recap deneyimini baştan tasarlıyoruz. Verilerin yerinde duruyor —
           yeni ekranlar hazır olduğunda burada olacaklar.
         </p>
-        <a className={styles.back} href="/recap">
+        <Link className={styles.back} href="/recap">
           Recap arşivine dön
-        </a>
+        </Link>
       </div>
     </main>
   )

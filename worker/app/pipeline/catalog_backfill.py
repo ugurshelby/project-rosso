@@ -7,9 +7,13 @@
    düşüyor. Yani pratikte TÜM taşıma en zayıf yolla yapılıyor — "Nowadays" diye
    arayıp ilk çıkanı alıyor.
 
-   Ama `spotify_id` = **%99,8** (11.668/11.691). Rapor doğruladı:
-   `external_ids.isrc` Development Mode'da DA dönüyor ve **batch endpoint**
-   (`GET /v1/tracks?ids=`, 50'lik) çalışıyor → 11.668 track = **234 istek**.
+   Ama `spotify_id` = **%99,8** (11.668/11.691). ⚠ Raporun "batch endpoint
+   çalışıyor, 234 istek yeter" iddiası CANLIDA YANLIŞ ÇIKTI (403) — doğrusu
+   aşağıda `fetch_batch`'te: tekil uç, 50 kat istek, 250ms hız geçidi.
+
+   🔵 2026-07-20: ISRC dolgusunun ASIL yolu artık `isrc_backfill.py` (Deezer
+   öncelikli, cezasız). Bu Spotify yolu yalnız kalıntı/doğrulama katmanı olarak
+   duruyor; cron'u aylık ve fiilen kapalı.
 
 2) **duration_ms = 11.692/11.692 NULL.**
    ⚠ Rapor "duration_ms = 0 → çalınamaz içerik" dedi — **YANILDI**. Değer 0 değil,

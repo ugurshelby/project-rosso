@@ -1,12 +1,19 @@
-/* Kart 1 — "The Ambient Blur Mirror" (Efendim'in seçtiği çözüm, FAZ R1.1).
+/* Kart 1 — "The Ambient Blur Mirror" (FAZ R1.2, Efendim'in düzeltme turu).
    ★ KUTSAL KURAL: görsel 1:1 kare, kenarlardan TEK PİKSEL kesilmez.
      → ön plandaki görsel `object-fit: CONTAIN` (cover DEĞİL)
      → arkada aynı görselin blur'lu/doygun yansıması boşluğu doldurur
 
-   Kırılım noktaları Efendim'in tarifine göre:
-     Mobil    : görsel 80vw kare, dikey merkez; tipografi ALTINDA blok
-     Tablet   : görsel 50vw (max 500px) merkez; tipografi sol alta biner
-     Masaüstü : görsel SAĞDA 35vw kare; solda devasa boşluk + dev tipografi */
+   🔴 R1.1'de kırılım sorguları `@container` idi. Bir eleman KENDİ kurduğu
+      container'ı sorgulayamaz — `.frame`i hedefleyen kurallar sessizce
+      düşüyordu. Sahne zaten tam viewport olduğu için kırılımlar `@media`ye
+      çevrildi; cqw/cqh birimleri korunuyor (container-type duruyor).
+
+   Efendim'in R1.2 teşhisi ve düzeltmeleri:
+     Masaüstü : "2024 görselin çok altında kaldı, solda kontrolsüz ölü boşluk"
+                → dikeyde görselin ORTA AKSINA hizalandı (align-items:center),
+                  sol padding 12vw'lik cesur grid'e açıldı
+     Tablet   : "görsel dikeyde çok yer kaplıyor, yazı alta sıkıştı"
+                → görsel 45vw'ye çekildi, yazı ALTINA değil SOLUNA yerleşti */
 
 .frame {
   position: relative;
@@ -53,7 +60,7 @@
   pointer-events: none;
 }
 
-/* ── Sahne yerleşimi ── */
+/* ── Sahne yerleşimi (MOBİL varsayılan) ── */
 .content {
   position: relative;
   z-index: 2;
@@ -96,7 +103,7 @@
   font-weight: 900;
   font-size: clamp(2.75rem, 14cqw, 7rem);
   line-height: 0.88;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   margin: 0;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -115,48 +122,69 @@
   padding-left: 0.24em;
 }
 
-/* ── Tablet: görsel merkezde 50vw, tipografi sol alta BİNER ── */
-@container (min-width: 720px) {
-  .content {
-    justify-content: center;
-  }
-
-  .art {
-    width: 50cqw;
-    max-width: min(500px, 70cqh);
-  }
-
-  .text {
-    /* Görselin sol alt köşesine hafif bindirme (tarif: z-index ile üstte). */
-    margin-top: calc(-1 * clamp(2rem, 8cqh, 5rem));
-    max-width: 62cqw;
-  }
-}
-
-/* ── Masaüstü: görsel SAĞDA, solda devasa boşluk + patlayan tipografi ── */
-@container (min-width: 1100px) {
+/* ── TABLET (720–1099px): görsel 45vw, tipografi SOLUNDA yan yana ──
+   Efendim: "Yazıyı görselin altına değil, soluna asimetrik yerleştir." */
+@media (min-width: 720px) and (max-width: 1099px) {
   .content {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    gap: clamp(2rem, 6cqw, 6rem);
-    padding: var(--space-10) clamp(2rem, 6cqw, 6rem);
+    justify-content: center;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    padding: var(--space-8) clamp(2rem, 6vw, 4rem);
   }
 
   .art {
     order: 2;
+    width: 45cqw;
+    max-width: min(45cqw, 62cqh);
+  }
+
+  .text {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    /* Asimetri: yazı görselin tabanına değil, hafif yukarısına oturur. */
+    align-self: center;
+  }
+
+  .title {
+    font-size: clamp(3rem, 9cqw, 6rem);
+  }
+}
+
+/* ── MASAÜSTÜ (≥1100px): görsel SAĞDA, solda cesur grid + dev tipografi ──
+   Efendim'in düzeltmesi: "2024'ü sol kenara yapıştırma, 12vw sol padding ile
+   grid'i aç. Yazıyı dikeyde görselin orta aksına eşitle." */
+@media (min-width: 1100px) {
+  .content {
+    flex-direction: row;
+    /* 🔴 Dikeyde ortak aks — yazı artık görselin altında kalmıyor. */
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(2rem, 6vw, 6rem);
+    /* Cesur sol grid boşluğu (Efendim: 12vw) — ölü boşluk kontrol altına alındı. */
+    padding: var(--space-10) clamp(2.5rem, 6vw, 6rem) var(--space-10)
+      clamp(3rem, 12vw, 14rem);
+  }
+
+  .art {
+    order: 2;
+    flex-shrink: 0;
     width: 35cqw;
     max-width: min(35cqw, 78cqh);
   }
 
   .text {
     order: 1;
-    margin-top: 0;
+    flex: 1;
+    min-width: 0;
     max-width: 52cqw;
+    /* Görselin orta aksıyla aynı hizada — flex align-items: center bunu verir. */
   }
 
   .title {
-    /* Sol taraf tamamen serbest → tipografi patlar (tarif: 12cqw ölçek). */
-    font-size: clamp(4rem, 12cqw, 13rem);
+    /* Sol taraf serbest → tipografi patlar. */
+    font-size: clamp(4rem, 11cqw, 12rem);
   }
 }

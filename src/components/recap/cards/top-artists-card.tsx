@@ -10,9 +10,15 @@ import styles from './top-artists-card.module.css'
  *   Önceki sürüm `object-fit: cover` ile dikey şeritlerde yüzleri kırpıyordu
  *   (Palaye Royale grubu, Mavi Gri üyeleri kayboluyordu) → CONTAIN.
  *
- * Yerleşim (CSS'te container query ile):
- *   Mobil    : 5 yatay satır, solda kare pul + sağda ad/çalma
- *   Masaüstü : dikey 5 sütun, üstte kare görsel + altta dikey ad
+ * Yerleşim (CSS `@media` kırılımı — R1.2'de `@container`dan çevrildi):
+ *   Mobil     : 5 yatay satır, solda kare pul + sağda ad/çalma
+ *   Tablet    : 2×3 bento matrisi (Top 1 geniş hücre)
+ *   Masaüstü  : dikey 5 sütun, üstte kare görsel + altta dikey ad
+ *
+ * 🔴 R1.1'de masaüstü kırılımı HİÇ uygulanmıyordu: `.frame` hem
+ * `container-type: size` ile container'ı kuruyor hem de `@container`
+ * sorgusunda kendini hedefliyordu. Bir eleman kendi container'ını
+ * sorgulayamaz — kural düştü, sanatçılar yatay şeritlerde kırpıldı.
  */
 export interface TopArtist {
   name: string

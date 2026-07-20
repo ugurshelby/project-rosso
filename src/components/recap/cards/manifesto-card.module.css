@@ -112,28 +112,37 @@
   }
 }
 
-/* ── MASAÜSTÜ (≥900px): 2×2 grid, İKİ SÜTUN DA SOLA YASLI ──
-   Efendim'in düzeltmesi: "sağ sütunu sağa yaslamak yerine yine sola yaslı tut
-   ki metinler blok olarak birbirini takip etsin." Zikzak burada kapanır —
-   masaüstünde ızgara hizası okunabilirliği taşır. */
+/* ── MASAÜSTÜ (≥900px): "Manifesto Anchor" — merkezlenmiş 2×2 kütle ──
+   🔴 R1.3, Efendim'in teşhisi: "Veriler bir grid konteyner içinde değil, bir
+      boşlukta yüzer gibi. Manifesto gibi değil, 4 ayrı satır gibi duruyor."
+      Kök neden: hücreler grid'de ortalansa da metinlerin SOLA dayalı akışı
+      görsel ağırlığı sola çekip simetriyi bozuyordu.
+      Çözüm: her hücre kendi içinde bağımsız, MERKEZLENMİŞ esnek kutu;
+      grid 90cqw'ye yayılıp tek bir görsel kütle oluşturur. */
 @media (min-width: 900px) {
   .content {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: 1fr 1fr;
-    align-items: center;
-    justify-content: stretch;
-    gap: clamp(1.5rem, 5cqh, 4rem) clamp(2rem, 6cqw, 5rem);
-    padding: clamp(4rem, 10cqh, 6rem) clamp(2.5rem, 6cqw, 6rem)
-      clamp(4.5rem, 11cqh, 6.5rem);
+    align-content: center;
+    justify-items: stretch;
+    gap: clamp(1.5rem, 4cqh, 3.5rem) clamp(1.5rem, 4cqw, 4rem);
+    /* Ekranın geneline yayılan tek kütle — havada asılı 4 satır değil. */
+    width: min(90cqw, 1400px);
+    margin: 0 auto;
+    padding: clamp(4rem, 10cqh, 6rem) 0 clamp(4.5rem, 11cqh, 6.5rem);
   }
 
-  /* Zikzak sıfırlanır: 4 hücrenin tamamı sola yaslı blok. */
+  /* Zikzak sıfırlanır; her hücre kendi içinde YATAY MERKEZLİ. */
   .line,
   .lineLeft,
   .lineRight {
-    justify-content: flex-start;
-    text-align: left;
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
     font-size: clamp(2rem, 5.6cqw, 4.8rem);
     padding-left: 0;
   }

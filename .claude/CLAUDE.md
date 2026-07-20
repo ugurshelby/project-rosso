@@ -199,7 +199,13 @@ Next.js 16 kırılımları için `AGENTS.md` ve `node_modules/next/dist/docs/`.
 | **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/yaratici-vizyon-ui-copy.md` |
 | Tasarım | `docs/design/README.md` → `rosso-design-system.md` |
 | Skill seçimi | `docs/reference/skill-haritasi.md` → `.claude/skills/` |
-| **Kullanıcı-gözü ekran görüntüsü** (`/screenshots`) | `.claude/skills/screenshots/SKILL.md` |
+
+⚠ **Görsel doğrulama:** Otomatik ekran görüntüsü **YOK** (screenshots skill'i
+2026-07-20'de kaldırıldı — Efendim: *"iyi çalışmıyor, kullanılmasın"*, ayrıca
+*"inanılmaz yavaş"*). Bir UI işini gözle doğrulamam gerekiyorsa Efendim'den
+**ekran görüntüsü veya Lighthouse raporu isterim**; kendi başıma tarayıcı
+açmam. Bu bir kısıt değil, kalibrasyon: dün "test geçti" deyip bitmiş
+saydığım recap işi ertesi gün canlıda bozuk çıktı.
 
 **Platform arşivi:** `docs/platform-dev-docs/spotify zip/` — dokunma.
 

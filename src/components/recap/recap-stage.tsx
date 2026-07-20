@@ -2,19 +2,26 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { useSidebar } from '@/lib/sidebar-context'
+import { cn } from '@/lib/cn'
 import styles from './recap-stage.module.css'
 
 /**
- * RecapStage — story-deck'in TEK sahne kontratı (FAZ R0, 2026-07-20).
+ * RecapStage — story-deck'in TEK sahne kontratı (FAZ R0/R0.1, 2026-07-20).
  *
  * recap-journey-design.md §1: story-deck üç ayrı turda "tam viewport, scroll
  * yok" kuralını bozdu çünkü yükseklik yönetimi her kartın kendi CSS'ine
  * dağılmıştı. Bu bileşen tek doğruluk kaynağıdır: kartlar yalnız İÇERİK
  * verir, kendi height/overflow kararı ALMAZ.
  *
- * Kontrat: .stage (100dvh) → .motionLayer (height:100%, height ALIR — geçmişte
- * burada bir motion.div yükseklik almayıp zinciri kırmıştı) → .cardShell
- * (height:100%) → children (kart, kendi height'ını miras alır, override etmez).
+ * 🔴 R0.1 (dördüncü tur): kontrat doğruydu ama sahne DashboardShell'in
+ * padding/max-width'i içinde yaşadığı için scroll sürüyordu. Artık sahne
+ * `position: fixed` ile kabuktan KAÇAR (bkz. CSS). Sidebar'ın altına
+ * girmemek için masaüstünde soldan sidebar genişliği kadar içeri alınır.
+ *
+ * Kontrat: .stage (fixed, viewport) → .motionLayer (height:100% ALIR —
+ * geçmişte bir motion.div yükseklik almayıp zinciri kırmıştı) → .cardShell
+ * → children (kart, height'ını miras alır, override etmez).
  */
 export function RecapStage({
   cardKey,
@@ -25,9 +32,10 @@ export function RecapStage({
   children: ReactNode
 }) {
   const reduced = useReducedMotion()
+  const { collapsed } = useSidebar()
 
   return (
-    <div className={styles.stage}>
+    <div className={cn(styles.stage, collapsed && styles.stageSidebarCollapsed)}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={cardKey}

@@ -2,15 +2,39 @@
    recap-journey-design.md §1 arıza sicili: bu kural üç ayrı turda bozulmuştu.
    Yükseklik yönetimi KARTLARA BIRAKILMAZ — kontrat tamamen burada yaşar. */
 
+/* 🔴 KABUKTAN KAÇIŞ — DÖRDÜNCÜ arıza turunun kök nedeni (2026-07-20).
+   İlk üç tur hep sahnenin İÇİNDE aradı (aspect-ratio → yükseklik zinciri →
+   html overflow) ve scroll sürdü. Ölçünce sebep DIŞARIDA çıktı: sahne
+   DashboardShell'in içinde yaşıyor ve o kabuk şunları ekliyor —
+     .content → padding ~160px (üst+alt, --space-10) + max-width 1100px
+     .topBar  → min-height 40px + margin-bottom 16px  (~56px)
+   Sahne 100dvh alınca toplam 100dvh + ~216px oluyor → scroll KAÇINILMAZ.
+   max-width ise sahneyi ortada kutuya hapsediyordu ("tam viewport" hiç olmadı).
+
+   Çözüm: position:fixed ile akıştan tamamen çık — kabuğun padding'i, max-width'i
+   ve topBar'ı sahneyi ETKİLEYEMEZ. Kart CSS'ine dokunulmaz, kontrat tek yerde.
+   fixed+inset yüksekliği viewport'a bağlar; dvh davranışı (adres çubuğu açılıp
+   kapanınca izleme) doğal olarak gelir — ayrıca 100vh yazmaya gerek kalmaz. */
 .stage {
-  position: relative;
-  /* dvh ZORUNLU — 100vh mobil adres çubuğunda taşma/kayma üretir (design.md §1).
-     svh min-height ile en dar garantiyi, dvh height ile gerçek zamanlı izlemeyi verir. */
-  height: 100dvh;
-  min-height: 100svh;
-  width: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   overflow: hidden;
   color: #fff;
+  background: #000;
+}
+
+/* Masaüstünde sidebar sabit duruyor — sahne onun sağından başlar, üstünü örtmez.
+   Değerler dashboard-shell.module.css'teki margin-left ile BİREBİR aynı olmalı;
+   ayrışırlarsa sahne sidebar'ın altına kayar. Mobilde sidebar overlay → left:0. */
+@media (min-width: 768px) {
+  .stage {
+    left: 220px;
+  }
+
+  .stageSidebarCollapsed {
+    left: 60px;
+  }
 }
 
 /* Zincirin ikinci halkası — sahne ile kart arasında yükseklik almayan katman

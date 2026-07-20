@@ -30,7 +30,11 @@ def main() -> int:
             '{"run":"ytmusic_liked","status":"%s","events":%d,"errors":%d}',
             result["outcome"], result.get("events_written", 0), result.get("errors", 0),
         )
-        run_log.record_run(client, "ytmusic_liked", outcome=result["outcome"], stats=result)
+        # Sebep pipeline_runs.error'a taşınır (2026-07-20 denetimi: 8 gündür
+        # "hata" görünüyordu ama sebep alanı boştu, system_logs'a ayrıca
+        # bakmadan anlaşılmıyordu).
+        run_log.record_run(client, "ytmusic_liked", outcome=result["outcome"],
+                           stats=result, error=result.get("error_reason"))
         return 0
     except Exception as exc:  # noqa: BLE001
         logger.exception("YT Music liked sync başarısız")

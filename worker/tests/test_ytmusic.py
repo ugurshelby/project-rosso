@@ -108,3 +108,34 @@ class TestYtMusicGracefulDegradation:
             with patch("builtins.__import__", side_effect=ImportError):
                 # is_available catches ImportError
                 pass
+
+
+class TestGetHistoryHataYutmaz:
+    """2026-07-20 canlı denetimi — sessiz veri kaybı regresyon kilidi.
+
+    `get_history` eskiden HER hatayı yutup `return []` yapıyordu. Canlıda
+    YT Music tokeni 7 gündür geçersizdi, ytmusicapi HTTP 400 fırlatıyordu,
+    ama boş liste dönünce runner bunu "yeni geçmiş yok" sandı ve cron
+    "success" yazdı. Panel 19,6 gün yeşil göründü, `play_events`'e tek
+    yt_music kaydı girmedi.
+    """
+
+    def test_hata_yukseltilir_bos_liste_donmez(self) -> None:
+        from app.services import ytmusic
+
+        with patch.object(ytmusic, "_get_ytmusic") as sahte_yt:
+            sahte_yt.side_effect = RuntimeError(
+                "Server returned HTTP 400: Bad Request."
+            )
+            # Hata YUTULMAMALI — boş liste dönerse arıza görünmez olur.
+            with pytest.raises(RuntimeError, match="HTTP 400"):
+                ytmusic.get_history({"access_token": "gecersiz"})
+
+    def test_gercekten_bos_gecmis_bos_liste_doner(self) -> None:
+        """Hata YOKSA boş liste normal davranış — ayrım korunmalı."""
+        from app.services import ytmusic
+
+        sahte_istemci = MagicMock()
+        sahte_istemci.get_history.return_value = []
+        with patch.object(ytmusic, "_get_ytmusic", return_value=sahte_istemci):
+            assert ytmusic.get_history({"access_token": "gecerli"}) == []

@@ -36,6 +36,8 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
 
     events_written = 0
     errors = 0
+    # Sebep pipeline_runs.error'a taşınsın diye toplanır (bkz. cron dosyası).
+    error_reasons: list[str] = []
     for conn in connections:
         user_id = conn["user_id"]
         token = get_valid_youtube_token(client, user_id, crypto_key, http)
@@ -46,13 +48,16 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
             log_event(operation="ytmusic_liked", severity="error",
                       user_id=user_id, platform="yt_music", error_code="token_refresh_failed",
                       error_message="YT Music token yenilenemedi — kullanıcı bu turda atlandı")
+            error_reasons.append("YT Music token yenilenemedi (yeniden yetkilendirme gerekli)")
             errors += 1
             continue
 
         try:
             videos = fetch_liked_videos(token, http)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("YT Music liked videos fetch başarısız: user=%s error=%s", user_id, str(exc)[:300])
+            reason = str(exc)[:300]
+            logger.warning("YT Music liked videos fetch başarısız: user=%s error=%s", user_id, reason)
+            error_reasons.append(reason)
             errors += 1
             continue
 
@@ -79,4 +84,11 @@ def run_one_ytmusic_liked_sync(client: Any, http: Any, crypto_key: str = "") -> 
     else:
         outcome = "success"
 
-    return {"outcome": outcome, "events_written": events_written, "errors": errors}
+    result: dict[str, Any] = {
+        "outcome": outcome,
+        "events_written": events_written,
+        "errors": errors,
+    }
+    if error_reasons:
+        result["error_reason"] = " | ".join(error_reasons[:3])
+    return result

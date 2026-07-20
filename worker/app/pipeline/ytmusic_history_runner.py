@@ -21,6 +21,7 @@ from typing import Any
 
 from app.matching.matcher import match_track
 from app.matching.repo import SupabaseTrackRepo
+from app.services.logger import log_event
 from app.services.token_cipher import decrypt_token
 from app.services.yt_throttle import throttle_sleep
 
@@ -74,6 +75,11 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
     repo = SupabaseTrackRepo(client)
     events_written = 0
     errors = 0
+    # Hata sebebi pipeline_runs'a taşınsın diye toplanır. Eskiden yalnız
+    # logger.warning'e gidiyordu; panelde "hata" görünüp SEBEBİ boş kalıyordu
+    # (Efendim 8 gün boyunca sebepsiz kırmızı gördü, sebebi ancak system_logs'a
+    # ayrıca bakınca bulundu).
+    error_reasons: list[str] = []
     played_at = _daily_anchor()
 
     for conn in connections:
@@ -88,7 +94,12 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
         try:
             items = fetch_history_via_worker(worker_url, oauth_token, http)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("YT Music history fetch başarısız: user=%s error=%s", user_id, str(exc)[:300])
+            reason = str(exc)[:300]
+            logger.warning("YT Music history fetch başarısız: user=%s error=%s", user_id, reason)
+            log_event(operation="ytmusic_history", severity="error",
+                      user_id=user_id, platform="yt_music",
+                      error_code="history_fetch_failed", error_message=reason)
+            error_reasons.append(reason)
             errors += 1
             continue
 
@@ -121,4 +132,12 @@ def run_one_ytmusic_history_sync(client: Any, worker_url: str, http: Any, crypto
     else:
         outcome = "success"
 
-    return {"outcome": outcome, "events_written": events_written, "errors": errors}
+    result: dict[str, Any] = {
+        "outcome": outcome,
+        "events_written": events_written,
+        "errors": errors,
+    }
+    if error_reasons:
+        # Cron bunu pipeline_runs.error'a yazar → panelde sebep görünür.
+        result["error_reason"] = " | ".join(error_reasons[:3])
+    return result

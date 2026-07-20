@@ -33,7 +33,10 @@ def main() -> int:
             '{"run":"ytmusic_history","status":"%s","events":%d,"errors":%d}',
             result["outcome"], result.get("events_written", 0), result.get("errors", 0),
         )
-        run_log.record_run(client, "ytmusic_history", outcome=result["outcome"], stats=result)
+        # Sebep pipeline_runs.error'a taşınır — panelde "hata" görünüp sebebi
+        # boş kalmasın (2026-07-20 denetimi: 8 gün sebepsiz kırmızı).
+        run_log.record_run(client, "ytmusic_history", outcome=result["outcome"],
+                           stats=result, error=result.get("error_reason"))
         return 0
     except Exception as exc:  # noqa: BLE001
         logger.exception("YT Music history sync başarısız")

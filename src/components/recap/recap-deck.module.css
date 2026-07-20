@@ -1,0 +1,109 @@
+/* RecapDeck — kart gezinme katmanı (FAZ R1).
+   design.md §5: sol/sağ tap-zone, yan OK BUTONU YOK. Story-bar üstte,
+   tıklanabilir segmentler. Alt şerit sahnenin tabanına oturur. */
+
+/* Tap-zone'lar sahnenin tamamını kaplar ama içerik üstünde durur. */
+.navZones {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  pointer-events: none;
+}
+
+.zone {
+  flex: 1;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  /* Görünmez ama erişilebilir — odak halkası görünür kalır. */
+  color: transparent;
+}
+
+.zone:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+/* ── Story-bar (üstte, segmentli ilerleme) ── */
+.storyBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  gap: 4px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  /* Segmentlerin görsel üstünde okunması için ince gradient bant. */
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 100%);
+}
+
+.segment {
+  flex: 1;
+  height: 3px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: background 220ms ease;
+}
+
+.segmentActive {
+  background: #fff;
+}
+
+.segmentSeen {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.segment:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ── Alt şerit — ROSSO künyesi + sayaç (design.md §5) ── */
+.footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.72) 0%, transparent 100%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+
+.footerLink {
+  pointer-events: auto;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  /* WCAG dokunma hedefi */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footerLink:hover,
+.footerLink:focus-visible {
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment {
+    transition: none;
+  }
+}

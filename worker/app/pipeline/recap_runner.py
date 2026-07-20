@@ -46,6 +46,140 @@ def build_cover_payload(period_type: str, period_label: str) -> dict[str, Any]:
     }
 
 
+def build_manifesto_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 2 (Manifesto Poster) — dakika / şarkı / sanatçı / baskın tür.
+
+    Efendim'in tarifi: dört dev satır, kutucuk YOK, ham verinin adı yazılır
+    ("29,367 MINS LOGGED") — algoritmik yorum içermez.
+
+    Veri yoksa anahtar HİÇ yazılmaz (None döner) — kısmi güncelleme sayesinde
+    eski değer korunur, boş kart basılmaz.
+    """
+    res = client.rpc(
+        "recap_listening_summary",
+        {"p_user_id": user_id, "p_from": start, "p_to": end},
+    ).execute()
+    row = (res.data or [{}])[0]
+    total_ms = int(row.get("total_ms") or 0)
+    if total_ms == 0:
+        return {}
+
+    genre_res = client.rpc(
+        "recap_dominant_genre",
+        {"p_user_id": user_id, "p_from": start, "p_to": end},
+    ).execute()
+    genre_row = (genre_res.data or [{}])[0] if genre_res.data else {}
+
+    return {
+        "manifesto": {
+            "minutes": total_ms // 60000,
+            "tracks": int(row.get("total_tracks") or 0),
+            "artists": int(row.get("total_artists") or 0),
+            "dominant_genre": genre_row.get("genre_name"),
+        }
+    }
+
+
+def build_top_artists_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 3 (Konser Posteri) — dikey 5 sütun, her sütunda sanatçı görseli.
+
+    Görsel URL'i payload'a YAZILIR (kapak sanatının aksine): sanatçı görselleri
+    kalıcı depolamada, dosya adı değişmiyor; UI'nin ayrıca sorgu atmasını
+    önler. Görseli olmayan sanatçı yine listede kalır (UI fallback gösterir).
+    """
+    res = client.rpc(
+        "recap_top_artists",
+        {"p_user_id": user_id, "p_from": start, "p_to": end, "p_limit": 5},
+    ).execute()
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    names = [r["artist_name"] for r in rows if r.get("artist_name")]
+    images: dict[str, str] = {}
+    if names:
+        try:
+            img = (
+                client.table("artists")
+                .select("name,image_url")
+                .in_("name", names)
+                .execute()
+            )
+            images = {
+                a["name"]: a["image_url"]
+                for a in (img.data or [])
+                if a.get("image_url")
+            }
+        except Exception:  # noqa: BLE001
+            logger.warning("sanatçı görselleri alınamadı user=%s", user_id)
+
+    return {
+        "top_artists": [
+            {
+                "name": r["artist_name"],
+                "plays": int(r.get("play_count") or 0),
+                "image_url": images.get(r["artist_name"]),
+            }
+            for r in rows
+            if r.get("artist_name")
+        ]
+    }
+
+
+def build_top_tracks_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 4 (Plak Rafı) — yatay 5 satır, albüm kapağı arkada.
+
+    ⚠ `recap_top_tracks` görsel DÖNDÜRMEZ (canlı ölçüm: dönüşü track_id, title,
+    artist_name, play_count, total_ms, skip_count). Kapak `tracks.image_url`'den
+    track_id ile ayrıca çekilir — varsayıp `r["image_url"]` okumak sessizce
+    None üretirdi.
+    """
+    res = client.rpc(
+        "recap_top_tracks",
+        {"p_user_id": user_id, "p_from": start, "p_to": end, "p_limit": 5},
+    ).execute()
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    track_ids = [r["track_id"] for r in rows if r.get("track_id")]
+    covers: dict[str, str] = {}
+    if track_ids:
+        try:
+            img = (
+                client.table("tracks")
+                .select("id,image_url")
+                .in_("id", track_ids)
+                .execute()
+            )
+            covers = {
+                t["id"]: t["image_url"]
+                for t in (img.data or [])
+                if t.get("image_url")
+            }
+        except Exception:  # noqa: BLE001
+            logger.warning("track kapakları alınamadı user=%s", user_id)
+
+    return {
+        "top_tracks": [
+            {
+                "title": r["title"],
+                "artist": r.get("artist_name"),
+                "plays": int(r.get("play_count") or 0),
+                "image_url": covers.get(r.get("track_id")),
+            }
+            for r in rows
+            if r.get("title")
+        ]
+    }
+
+
 def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
     """Bir kullanıcının tüm dönemleri için recap payload'ını tazeler.
 
@@ -61,7 +195,17 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
     errors = 0
     for p in periods:
         try:
-            payload = build_cover_payload(p["period_type"], p["period_label"])
+            # Dönem sınırları RPC'lere timestamptz olarak gider (period_end
+            # tarihin KENDİSİ dahil olsun diye gün sonuna çekilir).
+            start = f"{p['period_start']}T00:00:00Z"
+            end = f"{p['period_end']}T23:59:59Z"
+
+            payload: dict[str, Any] = {}
+            payload.update(build_cover_payload(p["period_type"], p["period_label"]))
+            payload.update(build_manifesto_payload(client, user_id, start, end))
+            payload.update(build_top_artists_payload(client, user_id, start, end))
+            payload.update(build_top_tracks_payload(client, user_id, start, end))
+
             client.rpc(
                 "upsert_recap_partial",
                 {

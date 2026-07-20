@@ -1,0 +1,127 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useState } from 'react'
+import { RecapStage } from './recap-stage'
+import { CoverCard } from './cards/cover-card'
+import { ManifestoCard, type ManifestoData } from './cards/manifesto-card'
+import { TopArtistsCard, type TopArtist } from './cards/top-artists-card'
+import { TopTracksCard, type TopTrack } from './cards/top-tracks-card'
+import type { RecapCoverArtId } from '@/lib/recap/cover-art'
+import styles from './recap-deck.module.css'
+
+/**
+ * RecapDeck — kart gezinme orkestratörü (FAZ R1, 2026-07-20).
+ *
+ * design.md §5: sol/sağ tap-zone ile gezinilir, **yan ok butonu YOK**.
+ * Story-bar üstte tıklanabilir segmentler taşır. Klavye ← → de çalışır.
+ *
+ * Kartlar RecapStage'in içine girer — yükseklik/scroll kontratı orada,
+ * burada YOK (kart ve deck kendi height kararını almaz).
+ */
+export interface RecapDeckData {
+  title: string
+  coverArtId: RecapCoverArtId
+  issueLabel: string
+  manifesto: ManifestoData | null
+  topArtists: TopArtist[]
+  topTracks: TopTrack[]
+}
+
+export function RecapDeck({ data }: { data: RecapDeckData }) {
+  // Yalnız verisi olan kartlar deck'e girer — boş kart basılmaz.
+  const cards: Array<{ key: string; node: React.ReactNode }> = [
+    {
+      key: 'cover',
+      node: (
+        <CoverCard
+          title={data.title}
+          coverArtId={data.coverArtId}
+          issueLabel={data.issueLabel}
+        />
+      ),
+    },
+  ]
+  if (data.manifesto) {
+    cards.push({ key: 'manifesto', node: <ManifestoCard data={data.manifesto} /> })
+  }
+  if (data.topArtists.length > 0) {
+    cards.push({ key: 'artists', node: <TopArtistsCard artists={data.topArtists} /> })
+  }
+  if (data.topTracks.length > 0) {
+    cards.push({ key: 'tracks', node: <TopTracksCard tracks={data.topTracks} /> })
+  }
+
+  const [index, setIndex] = useState(0)
+  const total = cards.length
+
+  const go = useCallback(
+    (next: number) => setIndex((i) => Math.min(Math.max(next, 0), total - 1)),
+    [total],
+  )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') go(index + 1)
+      if (e.key === 'ArrowLeft') go(index - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [index, go])
+
+  const current = cards[index] ?? cards[0]!
+
+  return (
+    <RecapStage cardKey={current.key}>
+      {current.node}
+
+      {/* Story-bar — tıklanabilir segmentler (§5 hızlı gezinme) */}
+      {total > 1 ? (
+        <div className={styles.storyBar}>
+          {cards.map((card, i) => (
+            <button
+              key={card.key}
+              type="button"
+              className={`${styles.segment} ${
+                i === index ? styles.segmentActive : i < index ? styles.segmentSeen : ''
+              }`}
+              aria-label={`${i + 1}. karta git`}
+              aria-current={i === index}
+              onClick={() => go(i)}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {/* Sol/sağ tap-zone — yan ok butonu YOK (§5) */}
+      {total > 1 ? (
+        <div className={styles.navZones}>
+          <button
+            type="button"
+            className={styles.zone}
+            aria-label="Önceki kart"
+            onClick={() => go(index - 1)}
+            disabled={index === 0}
+          />
+          <button
+            type="button"
+            className={styles.zone}
+            aria-label="Sonraki kart"
+            onClick={() => go(index + 1)}
+            disabled={index === total - 1}
+          />
+        </div>
+      ) : null}
+
+      {/* Alt şerit — künye + sayaç */}
+      <div className={styles.footer}>
+        <Link href="/recap" className={styles.footerLink}>
+          ROSSO
+        </Link>
+        <span>
+          {index + 1} / {total}
+        </span>
+      </div>
+    </RecapStage>
+  )
+}

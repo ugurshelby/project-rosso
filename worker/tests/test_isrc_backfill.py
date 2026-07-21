@@ -20,6 +20,7 @@ from app.pipeline.isrc_backfill import (
     lookup_isrc,
     parse_deezer_track,
     run_one_isrc_batch,
+    strip_decorations,
 )
 from app.services.genre_errors import RateLimitError
 
@@ -339,3 +340,94 @@ def test_basarili_tur_dogru_sayar(monkeypatch):
     assert out["processed"] == 2
     assert out["updated"] == 2
     assert out["found"] == 2
+
+
+# ── Süsleme temizliği FALLBACK (2026-07-21, Efendim kararı) ──────────────────
+#
+# Canlı sonda (60 örneklem): bulunamayanların %18'i Deezer'da VAR, sanatçı
+# skoru 1.00, ama 'feat.' eki başlık benzerliğini eşiğin altına düşürüyor.
+# Efendim: "süsleme temizleme FALLBACK olarak eklensin, direkt süslemeyi
+# temizleyip denemek de yanlış olur, sıkıntı çıkabilir."
+
+def test_strip_decorations_feat_eki_atilir():
+    assert strip_decorations("Gasoline (feat. Taylor Swift)") == "Gasoline"
+    assert strip_decorations("Lucky You (feat. Joyner Lucas)") == "Lucky You"
+    assert strip_decorations("Instruction (feat. Demi Lovato & Stefflon Don)") == "Instruction"
+
+
+def test_strip_decorations_coklu_blok_temizlenir():
+    """'MUTT (feat. Chris Brown) [CB REMIX]' — iki blok birden."""
+    assert strip_decorations("MUTT (feat. Chris Brown) [CB REMIX]") == "MUTT"
+
+
+def test_strip_decorations_tire_ile_ayrilmis_kuyruk():
+    assert strip_decorations("Sen İstanbulsun - Speed Up") == "Sen İstanbulsun"
+    assert strip_decorations("NKBİ X YAPAMAM - Remix") == "NKBİ X YAPAMAM"
+
+
+def test_strip_decorations_soundtrack_eki():
+    assert strip_decorations(
+        'Still Don\'t Know My Name (From "Euphoria: Season 1" Soundtrack)'
+    ) == "Still Don't Know My Name"
+
+
+def test_strip_decorations_susleme_yoksa_aynen_doner():
+    assert strip_decorations("Lavinia") == "Lavinia"
+    assert strip_decorations("505") == "505"
+
+
+def test_strip_decorations_her_sey_silinirse_orijinal_korunur():
+    """Başlığın tamamı süslemeyse boş string dönmemeli — arama kırılır."""
+    assert strip_decorations("(Live)") == "(Live)"
+
+
+def test_lookup_isrc_fallback_feat_ekini_atip_bulur():
+    """🔴 ASIL KAZANIM: tam başlık hiçbir adayı geçiremez, süslemesiz geçer.
+
+    Deezer'da 'Gasoline' var; bizde 'Gasoline (feat. Taylor Swift)'.
+    Aşama A/B tam başlıkla arar → benzerlik 0.43 < 0.60 → red.
+    Aşama C süslemesiz arar VE süslemesiz kıyaslar → geçer.
+    """
+    http = _http_deezer(
+        search_data=[_hit("HAIM", "Gasoline", tid=77)],
+        plain_search_data=[_hit("HAIM", "Gasoline", tid=77)],
+        track={"id": 77, "isrc": "USUM72101234", "duration": 200},
+    )
+    row = lookup_isrc("HAIM", "Gasoline (feat. Taylor Swift)", http)
+    assert row is not None and row["isrc"] == "USUM72101234"
+
+
+def test_lookup_isrc_fallback_susleme_yoksa_EK_ISTEK_ATMAZ():
+    """⚠ Rate-limit koruması (§1.6): süsleme içermeyen başlıkta fallback
+    aynı sorguyu tekrar atmamalı — boşuna istek boşuna kota demek.
+
+    'Lavinia' süslemesiz → A + B = 2 istek. Fallback 3.'yü ATMAMALI.
+    """
+    http = _http_deezer(search_data=[], plain_search_data=[])
+    assert lookup_isrc("Dest", "Lavinia", http) is None
+    assert http.get.call_count == 2, "süslemesiz başlıkta 3. istek atılmamalı"
+
+
+def test_lookup_isrc_fallback_tam_baslik_TUTARSA_devreye_girmez():
+    """Fallback yalnız son çare. Tam başlık eşleşince süslemesiz arama YAPILMAZ
+    — yoksa remix'i orijinaliyle karıştırma riski doğar (Efendim'in kaygısı)."""
+    http = _http_deezer(
+        search_data=[_hit("Elyas & Taha", "Ay (Original Mix)", tid=31)],
+        track={"id": 31, "isrc": "TR1234567890", "duration": 180},
+    )
+    row = lookup_isrc("Elyas & Taha", "Ay (Original Mix)", http)
+    assert row is not None and row["isrc"] == "TR1234567890"
+    # A (1 arama) + /track (1) = 2. Düz arama da fallback de çalışmamalı.
+    assert http.get.call_count == 2
+
+
+def test_lookup_isrc_fallback_yanlis_sarkiyi_YINE_reddeder():
+    """Süsleme temizliği eşiği GEVŞETMEZ. Sanatçı tutmuyorsa yine None.
+
+    'BARRI' → 'BRING IT BACK!' sınıfı (canlı sondada 0.21) içeri girmemeli.
+    """
+    http = _http_deezer(
+        search_data=[_hit("Baska Sanatci", "BRING IT BACK!")],
+        plain_search_data=[_hit("Baska Sanatci", "BRING IT BACK!")],
+    )
+    assert lookup_isrc("Eddie Fresco", "BARRI (feat. X)", http) is None

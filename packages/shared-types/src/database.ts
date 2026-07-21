@@ -1563,7 +1563,6 @@ export type Database = {
           id: string
           image_url: string | null
           isrc: string | null
-          isrc_lookup_failed_at: string | null
           release_year: number | null
           spotify_artist_ids: string[] | null
           spotify_id: string | null
@@ -1586,7 +1585,6 @@ export type Database = {
           id?: string
           image_url?: string | null
           isrc?: string | null
-          isrc_lookup_failed_at?: string | null
           release_year?: number | null
           spotify_artist_ids?: string[] | null
           spotify_id?: string | null
@@ -1609,7 +1607,6 @@ export type Database = {
           id?: string
           image_url?: string | null
           isrc?: string | null
-          isrc_lookup_failed_at?: string | null
           release_year?: number | null
           spotify_artist_ids?: string[] | null
           spotify_id?: string | null
@@ -1814,7 +1811,6 @@ export type Database = {
           genre_coverage_pct: number
           has_l2: boolean
           has_l3: boolean
-          identity_blurb: string | null
           identity_words: string[]
           impatience: number | null
           intentionality: number | null
@@ -1836,7 +1832,6 @@ export type Database = {
           genre_coverage_pct?: number
           has_l2?: boolean
           has_l3?: boolean
-          identity_blurb?: string | null
           identity_words?: string[]
           impatience?: number | null
           intentionality?: number | null
@@ -1858,7 +1853,6 @@ export type Database = {
           genre_coverage_pct?: number
           has_l2?: boolean
           has_l3?: boolean
-          identity_blurb?: string | null
           identity_words?: string[]
           impatience?: number | null
           intentionality?: number | null

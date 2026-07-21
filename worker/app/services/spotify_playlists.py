@@ -36,6 +36,24 @@ def _paced_get(http: Any, url: str, **kwargs: Any) -> Any:
     return http.get(url, **kwargs)
 
 
+def _largest_image(images: Any) -> str | None:
+    """Spotify `images` dizisinden en büyük görselin URL'i.
+
+    Spotify genelde büyükten küçüğe sıralı döner ama bu SÖZLEŞME DEĞİL —
+    width alanı bazen None gelir (playlist mozaik kapakları). O yüzden
+    sıralamaya güvenmiyor, width'e göre seçiyoruz; width yoksa 0 sayılır,
+    yani hepsi None ise ilk görsel kullanılır.
+    """
+    if not isinstance(images, list) or not images:
+        return None
+    best = max(
+        (im for im in images if isinstance(im, dict) and im.get("url")),
+        key=lambda im: im.get("width") or 0,
+        default=None,
+    )
+    return best.get("url") if best else None
+
+
 def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
     """Kullanıcının tüm playlist'lerini döner (pagination dahil)."""
     headers = {"Authorization": f"Bearer {access_token}"}
@@ -59,6 +77,15 @@ def fetch_user_playlists(access_token: str, http: Any) -> list[dict]:
                 "name": item.get("name", ""),
                 "snapshot_id": item.get("snapshot_id"),
                 "track_count": track_count,
+                # 🔴 2026-07-21: Bu iki alan AYNI yanıtta zaten geliyordu ama
+                # okunmadan atılıyordu — 105/105 playlist'te cover_url ve
+                # description NULL'dı. Üç ekran (playlist listesi, playlist
+                # detayı, profilde sabitlenen playlist) bunları okuyor.
+                # Ek istek maliyeti SIFIR: veri elimizde, sadece almıyorduk.
+                "cover_url": _largest_image(item.get("images")),
+                # Spotify boş açıklamayı "" olarak döner; NULL'a çeviriyoruz ki
+                # "açıklama yok" ile "boş açıklama" ayrımı DB'de net olsun.
+                "description": (item.get("description") or "").strip() or None,
                 # B6: sahiplik filtresi için. Kullanıcının TAKİP ettiği (başkasının)
                 # playlist'leri item fetch'te 403 verir ve cron'u kırar; ayrıca
                 # onlar kullanıcının "kendi" listesi değil. owner.id ile ayıklanır.

@@ -97,7 +97,10 @@ export async function getTasteProfile(userId: string): Promise<TasteProfile> {
       mainstreamNess: prof.mainstream_ness,
       mainstreamSource: prof.mainstream_source,
       identityWords: prof.identity_words ?? [],
-      identityBlurb: prof.identity_blurb,
+      // identity_blurb sütunu 0124'te düşürüldü: 0032'de tanımlanmış ama
+      // hiçbir yazıcısı hiç olmamıştı (32/32 kullanıcıda NULL). Alan arayüz
+      // sözleşmesinde kalıyor — yazan bir motor gelirse yeniden bağlanır.
+      identityBlurb: null,
       hasL2: prof.has_l2,
       hasL3: prof.has_l3,
       genreCoveragePct: prof.genre_coverage_pct ?? 0,

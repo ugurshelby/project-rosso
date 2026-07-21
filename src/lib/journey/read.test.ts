@@ -61,3 +61,48 @@ describe('getJourneyYears', () => {
     expect((await getJourneyYears('u1'))[0]!.topTrack).toBeNull()
   })
 })
+
+/**
+ * Journey kapakları "tak diye" gelmeli (Efendim, 2026-07-21):
+ * "recap geliyor ama journey yavaş; journey'de de tak diye gelmeli, lazy olmamalı."
+ *
+ * Migration 0125 `get_journey_year_covers`'a `image_url` ekledi. Bu testler
+ * URL'in okuma katmanından GEÇTİĞİNİ kilitler — geçmezse arayüz yine lazy
+ * yola düşer ve düzeltme sessizce etkisiz kalır (SBA-3'teki tuzağın aynısı).
+ */
+describe('getJourneyYearCovers — kapak URL’i sunucudan gelir', () => {
+  it('image_url okuma katmanından imageUrl olarak geçer', async () => {
+    const { getJourneyYearCovers } = await import('./read')
+    rpc.mockResolvedValue({
+      data: [{
+        track_id: 't1',
+        title: 'Lavinia',
+        artist: 'Dest',
+        spotify_id: 'sp1',
+        image_url: 'https://storage/catalog-images/tracks/t1.jpg',
+        plays: 42,
+      }],
+      error: null,
+    })
+
+    const out = await getJourneyYearCovers('u1', 2025)
+
+    expect(out).toHaveLength(1)
+    expect(out[0]!.imageUrl).toBe('https://storage/catalog-images/tracks/t1.jpg')
+    expect(out[0]!.trackId).toBe('t1')
+  })
+
+  it('image_url boşsa null döner — bileşen eski lazy yoluna düşer', async () => {
+    const { getJourneyYearCovers } = await import('./read')
+    rpc.mockResolvedValue({
+      data: [{
+        track_id: 't2', title: 'X', artist: 'Y',
+        spotify_id: 'sp2', image_url: null, plays: 3,
+      }],
+      error: null,
+    })
+
+    const out = await getJourneyYearCovers('u1', 2025)
+    expect(out[0]!.imageUrl).toBeNull()
+  })
+})

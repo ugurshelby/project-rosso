@@ -21,8 +21,15 @@ export interface JourneyEra {
 
 export interface JourneyArc {
   firstTrack: { title: string; artist: string; playedAt: string }
-  /** trackId varsa canlı sorgudan (0088) — kapak gösterilebilir. */
-  lastTrack: { title: string; artist: string; playedAt: string; trackId: string | null }
+  /** trackId varsa canlı sorgudan (0088) — kapak gösterilebilir.
+   *  imageUrl doluysa (0125) kapak lazy istek atmadan basılır. */
+  lastTrack: {
+    title: string
+    artist: string
+    playedAt: string
+    trackId: string | null
+    imageUrl: string | null
+  }
   eras: JourneyEra[]
   biggestShift: { from: string; to: string; year: string } | null
 }
@@ -70,6 +77,12 @@ export interface JourneyCover {
   title: string
   artist: string
   spotifyId: string | null
+  /**
+   * Kalıcı Storage kopyamızın URL'si (migration 0125). Doluysa Journey
+   * kapağı ilk render'da basılır — lazy istek yok (Efendim, 2026-07-21:
+   * "journey'de de tak diye gelmeli"). Boşsa bileşen eski lazy yoluna düşer.
+   */
+  imageUrl: string | null
   plays: number
 }
 
@@ -156,12 +169,16 @@ export async function getJourneyYearCovers(
       title: string
       artist: string | null
       spotify_id: string | null
+      image_url: string | null
       plays: number
     }[]).map((r) => ({
       trackId: r.track_id,
       title: r.title,
       artist: r.artist ?? 'Bilinmeyen sanatçı',
       spotifyId: r.spotify_id,
+      // Kalıcı Storage kopyamız (migration 0125). Doluysa arayüz kapağı
+      // ilk render'da basar — lazy istek atmaz.
+      imageUrl: r.image_url,
       plays: Number(r.plays),
     }))
   } catch (err) {
@@ -218,6 +235,8 @@ export async function getJourneyArc(userId: string): Promise<JourneyArc | null> 
           artist: row.artist ?? 'Bilinmeyen sanatçı',
           playedAt: row.played_at,
           trackId: row.track_id,
+          // 0125: kapak sunucudan hazır gelir → lazy istek yok.
+          imageUrl: (row as { image_url?: string | null }).image_url ?? null,
         }
       }
     } catch {
@@ -264,7 +283,10 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
       title: last.title ?? '',
       artist: last.artist ?? 'Bilinmeyen sanatçı',
       playedAt: last.played_at ?? '',
+      // Cache payload'ında kapak yok; hemen ardından gelen canlı sorgu
+      // (get_journey_last_played) ikisini de tazeler.
       trackId: null,
+      imageUrl: null,
     },
     eras: rawEras.map((e) => ({
       label: e.label ?? '',

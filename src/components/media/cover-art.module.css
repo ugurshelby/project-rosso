@@ -30,6 +30,15 @@
   opacity: 1;
 }
 
+/* Sunucudan hazır gelen kapak (Recap/Journey) — fade YOK, anında görünür.
+   Fade-in "geç gelen görseli yumuşatmak" içindi; kapak zaten oradayken
+   300ms opaklık geçişi Efendim'in istediği "tak diye gel"i geciktirirdi.
+   (Journey/Recap 2026-07-21'de donmuş URL'e geçti.) */
+.imgInstant {
+  opacity: 1;
+  transition: none;
+}
+
 .placeholder {
   position: absolute;
   inset: 0;

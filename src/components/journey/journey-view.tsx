@@ -291,6 +291,7 @@ export function JourneyView({
                             <CoverArt
                               kind="track"
                               id={yearCovers[1]!.trackId}
+                              src={yearCovers[1]!.imageUrl}
                               size={96}
                               alt={`${yearCovers[1]!.artist} — ${yearCovers[1]!.title}`}
                               className={styles.podiumCoverSide}
@@ -304,6 +305,7 @@ export function JourneyView({
                             <CoverArt
                               kind="track"
                               id={yearCovers[0]!.trackId}
+                              src={yearCovers[0]!.imageUrl}
                               size={140}
                               alt={`${yearCovers[0]!.artist} — ${yearCovers[0]!.title}`}
                               className={styles.podiumCoverCenter}
@@ -317,6 +319,7 @@ export function JourneyView({
                             <CoverArt
                               kind="track"
                               id={yearCovers[2]!.trackId}
+                              src={yearCovers[2]!.imageUrl}
                               size={96}
                               alt={`${yearCovers[2]!.artist} — ${yearCovers[2]!.title}`}
                               className={styles.podiumCoverSide}
@@ -337,6 +340,7 @@ export function JourneyView({
                                 key={cv.trackId}
                                 kind="track"
                                 id={cv.trackId}
+                                src={cv.imageUrl}
                                 size={72}
                                 alt={`${cv.artist} — ${cv.title}`}
                                 className={styles.mosaicCover}
@@ -406,6 +410,7 @@ export function JourneyView({
               <CoverArt
                 kind="track"
                 id={arc.lastTrack.trackId}
+                src={arc.lastTrack.imageUrl}
                 size={56}
                 alt={`${arc.lastTrack.artist} — ${arc.lastTrack.title}`}
                 className={styles.todayCover}

@@ -30,6 +30,19 @@ interface CoverArtProps {
   alt?: string
   className?: string
   rounded?: boolean
+  /**
+   * Kalıcı Storage kopyamızın URL'si — sunucudan HAZIR geldiyse.
+   *
+   * Verilirse bileşen lazy davranışını tamamen atlar: IntersectionObserver
+   * kurulmaz, ağ isteği atılmaz, görsel ilk render'da basılır. Recap zaten
+   * bu deseni kullanıyordu (payload'a donmuş `image_url`); Journey de
+   * 2026-07-21'de buna geçti — Efendim: *"journey'de de tak diye gelmeli,
+   * lazy olmamalı."*
+   *
+   * `null`/verilmemiş → eski lazy davranış aynen korunur (dashboard, taste,
+   * playlist ekranları hâlâ bunu kullanıyor).
+   */
+  src?: string | null
 }
 
 interface SpotifyImage {
@@ -139,20 +152,28 @@ export function CoverArt({
   alt = '',
   className,
   rounded,
+  src,
 }: CoverArtProps) {
   const cacheKey = `${kind}:${id}`
-  const [url, setUrl] = useState<string | null>(() => _cache.get(cacheKey) ?? null)
+  const [url, setUrl] = useState<string | null>(() => src ?? _cache.get(cacheKey) ?? null)
   // resolved: fetch tamamlandı mı? Cache'te giriş VARSA (url veya kesin-null)
   // sonuç bellidir. Aksi halde henüz çekiliyor → skeleton göster.
-  const [resolved, setResolved] = useState<boolean>(() => _cache.has(cacheKey))
+  // src verildiyse sonuç en baştan bellidir — skeleton hiç gösterilmez.
+  const [resolved, setResolved] = useState<boolean>(() => src != null || _cache.has(cacheKey))
   const [loaded, setLoaded] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
+    // Sunucudan hazır URL geldiyse hiçbir ağ işi yapma — observer bile kurma.
+    if (src != null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUrl(src)
+      setResolved(true)
+      return
+    }
     // Zaten cache'te (url veya kesin-yok) ise fetch etme. id/kind değiştiğinde
     // state'i cache sonucuna göre eşitlemek gerekir; setState burada bilinçli.
     if (_cache.has(cacheKey)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setUrl(_cache.get(cacheKey) ?? null)
       setResolved(true)
       return
@@ -209,7 +230,7 @@ export function CoverArt({
       cancelled = true
       observer.disconnect()
     }
-  }, [cacheKey, kind, id, size])
+  }, [cacheKey, kind, id, size, src])
 
   return (
     <span
@@ -223,13 +244,22 @@ export function CoverArt({
           <img
             src={url}
             alt={alt}
-            className={`${styles.img} ${loaded ? styles.imgLoaded : ''}`}
+            className={`${styles.img} ${
+              src != null ? styles.imgInstant : loaded ? styles.imgLoaded : ''
+            }`}
             onLoad={() => setLoaded(true)}
-            loading="lazy"
+            // src sunucudan hazır geldiyse tarayıcı da ERTELEMEMELİ. Aksi
+            // hâlde ağ isteğini kaldırmış olur ama görsel yine geç boyanırdı
+            // — Efendim'in "tak diye gelsin" isteği yarım kalırdı.
+            loading={src != null ? 'eager' : 'lazy'}
+            fetchPriority={src != null ? 'high' : 'auto'}
+            decoding={src != null ? 'sync' : 'async'}
             draggable={false}
           />
-          {/* Görsel decode edilene kadar shimmer */}
-          {!loaded && <span className={styles.skeleton} aria-hidden="true" />}
+          {/* Görsel decode edilene kadar shimmer.
+              src hazırsa gösterilmez: kapak zaten anında boyanıyor, araya
+              shimmer sokmak "tak diye geldi" hissini titremeye çevirirdi. */}
+          {!loaded && src == null && <span className={styles.skeleton} aria-hidden="true" />}
         </>
       ) : !resolved ? (
         // Henüz çekiliyor (fetch/observer sürüyor) → yükleniyor hissi

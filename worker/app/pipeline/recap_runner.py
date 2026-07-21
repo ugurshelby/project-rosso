@@ -18,13 +18,15 @@ Efendim'in kararları (docs/plans/01-recap-mimarisi-sifirdan.md §4):
         "success" yazıyordu ama hiçbir şey yazılmamıştı. Bu nöbetçi o
         sessizliği kırar (CLAUDE.md §1.5: "success ≠ doğru sonuç").
 
-FAZ R0 kapsamı: yalnız **Kart 1 (Kapak)** payload'ı üretilir. Kalan kartlar
-FAZ R1'de aynı `upsert_recap_partial` ile ALAN ALAN eklenecek — kısmi
-güncelleme sayesinde yeni kart eklemek eskisini bozmaz.
+Kapsam (2026-07-21, FAZ R1.5 sonrası): Kart 1-7 payload'ı üretilir —
+cover · manifesto · top_artists · top_tracks · discovery · streak · peak_day.
+Her kart KENDİ anahtarını yazar; verisi yoksa anahtar HİÇ yazılmaz (boş kart
+basılmaz, ve kısmi güncelleme sayesinde eski değer korunur).
 """
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 logger = logging.getLogger("rosso.worker.recap_runner")
@@ -180,6 +182,172 @@ def build_top_tracks_payload(
     }
 
 
+def _month_end_iso(month_start: str) -> str:
+    """'YYYY-MM-DD' (ayın 1'i) → o ayın SON anı, ISO.
+
+    Ay uzunluğu 28/29/30/31 değişir; sabit 30 gün eklemek Şubat'ta bir sonraki
+    aya taşar, Ocak'ta bir gün eksik bırakırdı. Bir sonraki ayın 1'ini bulup
+    bir saniye geri gidiyoruz.
+    """
+    y, m, _ = (int(p) for p in month_start.split("-"))
+    ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
+    return (
+        datetime(ny, nm, 1, tzinfo=timezone.utc) - timedelta(seconds=1)
+    ).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def build_discovery_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 5 (The Discovery Archive) — en çok keşif yapılan ay.
+
+    RPC ayları keşif sayısına göre SIRALI döndürür; ilk satır zirve aydır.
+    Kart yalnız o ayı gösteriyor, ama sıralı liste ileride "keşif ritmi"
+    için de kullanılabilir diye ilk 12 ay RPC'den geliyor.
+    """
+    res = client.rpc(
+        "recap_discovery_by_month",
+        {"p_user_id": user_id, "p_from": start, "p_to": end},
+    ).execute()
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    top = rows[0]
+    if not top.get("month_start"):
+        return {}
+
+    payload: dict[str, Any] = {
+        "month_start": top["month_start"],
+        "new_artists": int(top.get("new_artists") or 0),
+        "new_tracks": int(top.get("new_tracks") or 0),
+    }
+
+    # Kartın iki 1:1 karesi için o AYIN en çok çalınan şarkısı/sanatçısı.
+    # Mevcut recap_top_* RPC'leri dönem parametreli — ayın sınırlarını verip
+    # yeniden kullanıyoruz (yeni RPC yazmaya gerek yok).
+    ay_bas = f"{top['month_start']}T00:00:00Z"
+    ay_son = _month_end_iso(top["month_start"])
+    try:
+        t = client.rpc(
+            "recap_top_tracks",
+            {"p_user_id": user_id, "p_from": ay_bas, "p_to": ay_son, "p_limit": 1},
+        ).execute()
+        trow = (t.data or [None])[0]
+        if trow and trow.get("title"):
+            cover = None
+            if trow.get("track_id"):
+                img = (
+                    client.table("tracks")
+                    .select("image_url")
+                    .eq("id", trow["track_id"])
+                    .limit(1)
+                    .execute()
+                )
+                cover = ((img.data or [{}])[0] or {}).get("image_url")
+            payload["top_track"] = {
+                "title": trow["title"],
+                "artist": trow.get("artist_name"),
+                "image_url": cover,
+            }
+
+        a = client.rpc(
+            "recap_top_artists",
+            {"p_user_id": user_id, "p_from": ay_bas, "p_to": ay_son, "p_limit": 1},
+        ).execute()
+        arow = (a.data or [None])[0]
+        if arow and arow.get("artist_name"):
+            img = (
+                client.table("artists")
+                .select("image_url")
+                .eq("name", arow["artist_name"])
+                .limit(1)
+                .execute()
+            )
+            payload["top_artist"] = {
+                "name": arow["artist_name"],
+                "image_url": ((img.data or [{}])[0] or {}).get("image_url"),
+            }
+    except Exception:  # noqa: BLE001
+        # Görseller kartın ZORUNLU parçası değil — sayılar yine basılır.
+        logger.warning("keşif ayı görselleri alınamadı user=%s", user_id)
+
+    return {"discovery": payload}
+
+
+def build_streak_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 6 (The Unbroken Chain) — en uzun ardışık dinleme serisi.
+
+    ⚠ Mevcut `user_streaks` RPC'si KULLANILAMAZ: global (dönem parametresi
+    yok) ve tarih aralığı döndürmüyor — kartın "OCT 12 — FEB 11" etiketi
+    için başlangıç/bitiş şart. Bu yüzden 0126'da dönem-parametreli
+    `recap_longest_streak` yazıldı.
+
+    Tek günlük "seri" seri değildir; kart basılmaz (anahtar hiç yazılmaz).
+    """
+    res = client.rpc(
+        "recap_longest_streak",
+        {"p_user_id": user_id, "p_from": start, "p_to": end},
+    ).execute()
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    row = rows[0]
+    days = int(row.get("streak_days") or 0)
+    if days < 2 or not row.get("streak_start"):
+        return {}
+
+    return {
+        "streak": {
+            "days": days,
+            "start": row["streak_start"],
+            "end": row["streak_end"],
+        }
+    }
+
+
+def build_peak_day_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 7 (The Radar Scan) — en yoğun gün + o günün ilk 3 şarkısı.
+
+    RPC gün bilgisini HER satırda tekrarlar (tek sorguda iki iş yapıyor):
+    ilk satırdan gün/süre alınır, tüm satırlardan şarkı listesi kurulur.
+    Şarkısı olmayan satır (left join) atlanır.
+    """
+    res = client.rpc(
+        "recap_peak_day",
+        {"p_user_id": user_id, "p_from": start, "p_to": end},
+    ).execute()
+    rows = res.data or []
+    if not rows or not rows[0].get("day"):
+        return {}
+
+    head = rows[0]
+    tracks = [
+        {
+            "title": r["title"],
+            "artist": r.get("artist"),
+            "plays": int(r.get("plays") or 0),
+            "image_url": r.get("image_url"),
+        }
+        for r in rows
+        if r.get("title")
+    ]
+
+    return {
+        "peak_day": {
+            "day": head["day"],
+            "minutes": round(int(head.get("total_ms") or 0) / 60000),
+            "plays": int(head.get("play_count") or 0),
+            "tracks": tracks,
+        }
+    }
+
+
 def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
     """Bir kullanıcının tüm dönemleri için recap payload'ını tazeler.
 
@@ -205,6 +373,9 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
             payload.update(build_manifesto_payload(client, user_id, start, end))
             payload.update(build_top_artists_payload(client, user_id, start, end))
             payload.update(build_top_tracks_payload(client, user_id, start, end))
+            payload.update(build_discovery_payload(client, user_id, start, end))
+            payload.update(build_streak_payload(client, user_id, start, end))
+            payload.update(build_peak_day_payload(client, user_id, start, end))
 
             client.rpc(
                 "upsert_recap_partial",

@@ -117,6 +117,31 @@ export interface RecapTrackPayload {
   image_url: string | null
 }
 
+/** Kart 5 — en çok keşif yapılan ay. */
+export interface RecapDiscoveryPayload {
+  /** 'YYYY-MM-DD' (ayın ilk günü). */
+  month_start: string
+  new_artists: number
+  new_tracks: number
+}
+
+/** Kart 6 — en uzun ardışık dinleme serisi. */
+export interface RecapStreakPayload {
+  days: number
+  /** 'YYYY-MM-DD' */
+  start: string
+  end: string
+}
+
+/** Kart 7 — en yoğun gün + o günün ilk 3 şarkısı. */
+export interface RecapPeakDayPayload {
+  /** 'YYYY-MM-DD' */
+  day: string
+  minutes: number
+  plays: number
+  tracks: RecapTrackPayload[]
+}
+
 export interface RecapDetail {
   periodType: string
   periodLabel: string
@@ -126,6 +151,9 @@ export interface RecapDetail {
   manifesto: RecapManifestoPayload | null
   topArtists: RecapArtistPayload[]
   topTracks: RecapTrackPayload[]
+  discovery: RecapDiscoveryPayload | null
+  streak: RecapStreakPayload | null
+  peakDay: RecapPeakDayPayload | null
 }
 
 /**
@@ -162,6 +190,9 @@ export async function getRecapDetail(
       manifesto: (payload.manifesto ?? null) as RecapManifestoPayload | null,
       topArtists: (payload.top_artists ?? []) as RecapArtistPayload[],
       topTracks: (payload.top_tracks ?? []) as RecapTrackPayload[],
+      discovery: (payload.discovery ?? null) as RecapDiscoveryPayload | null,
+      streak: (payload.streak ?? null) as RecapStreakPayload | null,
+      peakDay: (payload.peak_day ?? null) as RecapPeakDayPayload | null,
     }
   } catch (err) {
     void systemLog({

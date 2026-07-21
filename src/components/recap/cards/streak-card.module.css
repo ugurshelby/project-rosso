@@ -1,0 +1,108 @@
+/* Kart 6 — "The Unbroken Chain" (FAZ R1.5).
+   ★ Tarif kabul kriteridir:
+     1. TEK ODAK — grid hücresi yok, mobil ve masaüstünde mutlak merkez
+     2. Mikro nokta dokusu: seriyi temsil eder, opacity 0.1, amber
+     3. Glow: TEK div + box-shadow. ÜST ÜSTE blur YASAK (kirli leke kuralı)
+     4. Outline sayı: -webkit-text-stroke + transparent → ışık içinden geçer
+     5. Tarih etiketi dikeyde esnek boşlukla ayrılır (mobilde yapışmaz) */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #050506;
+  container-type: size;
+  overflow: hidden;
+  /* Tek odak: içerik her viewport'ta mutlak merkezde. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Nokta dokusu ── */
+.dots {
+  position: absolute;
+  inset: 8%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: clamp(10px, 2.2cqw, 22px);
+  pointer-events: none;
+}
+
+.dot {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0.1;
+}
+
+/* ── TEK katman glow ── */
+.glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 120px 40px var(--color-accent);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(1.25rem, 5cqw, 3rem);
+  min-width: 0;
+}
+
+/* Outline sayı — içi boş, arkadaki kor ışık içinden geçer. */
+.number {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(6rem, 34cqi, 20rem);
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  margin: 0;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.8);
+  /* Standart özellik — destekleyen tarayıcılarda aynı sonuç. */
+  text-stroke: 2px rgba(255, 255, 255, 0.8);
+}
+
+.label {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.6rem, 1.9cqw, 0.9rem);
+  letter-spacing: 0.22em;
+  color: var(--color-text-secondary);
+  margin-top: clamp(0.75rem, 2cqh, 1.25rem);
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+/* Tarih etiketi: mobilde sayıya yapışmasın diye dikeyde esnek boşluk. */
+.range {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.6cqw, 0.8rem);
+  letter-spacing: 0.16em;
+  color: var(--color-text-tertiary);
+  margin-top: clamp(2dvh, 4cqh, 4dvh);
+  /* Uzun ay adlarında sarılır, kesilmez. */
+  max-width: 28ch;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+/* Küçük ekranda stroke inceltilir — 2px devasa sayıda kaba durur. */
+@media (max-width: 480px) {
+  .number {
+    -webkit-text-stroke-width: 1.5px;
+    text-stroke-width: 1.5px;
+  }
+}

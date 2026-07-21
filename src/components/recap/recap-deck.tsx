@@ -7,6 +7,9 @@ import { CoverCard } from './cards/cover-card'
 import { ManifestoCard, type ManifestoData } from './cards/manifesto-card'
 import { TopArtistsCard, type TopArtist } from './cards/top-artists-card'
 import { TopTracksCard, type TopTrack } from './cards/top-tracks-card'
+import { DiscoveryCard, type DiscoveryData } from './cards/discovery-card'
+import { StreakCard, type StreakData } from './cards/streak-card'
+import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
 import styles from './recap-deck.module.css'
 
@@ -26,6 +29,9 @@ export interface RecapDeckData {
   manifesto: ManifestoData | null
   topArtists: TopArtist[]
   topTracks: TopTrack[]
+  discovery: DiscoveryData | null
+  streak: StreakData | null
+  peakDay: PeakDayData | null
 }
 
 export function RecapDeck({ data }: { data: RecapDeckData }) {
@@ -50,6 +56,15 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   }
   if (data.topTracks.length > 0) {
     cards.push({ key: 'tracks', node: <TopTracksCard tracks={data.topTracks} /> })
+  }
+  if (data.discovery) {
+    cards.push({ key: 'discovery', node: <DiscoveryCard data={data.discovery} /> })
+  }
+  if (data.streak) {
+    cards.push({ key: 'streak', node: <StreakCard data={data.streak} /> })
+  }
+  if (data.peakDay) {
+    cards.push({ key: 'peak-day', node: <PeakDayCard data={data.peakDay} /> })
   }
 
   const [index, setIndex] = useState(0)

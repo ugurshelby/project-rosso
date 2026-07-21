@@ -38,6 +38,9 @@ export default async function RecapDetailPage({
           manifesto: recap.manifesto,
           topArtists: recap.topArtists,
           topTracks: recap.topTracks,
+          discovery: recap.discovery,
+          streak: recap.streak,
+          peakDay: recap.peakDay,
         }}
       />
     )

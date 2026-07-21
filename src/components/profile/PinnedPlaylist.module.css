@@ -109,11 +109,44 @@
   border-radius: var(--radius-md);
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 160ms ease-out;
 }
 
 .playlistInfo {
   flex: 1;
   min-width: 0;
+}
+
+/* Kapak + ad bloğu bağlantı olduğunda. Ayrı bir buton EKLEMİYORUZ: katmanın
+   "tek accent CTA" kuralı gereği kartta ikinci bir turuncu düğme olmamalı —
+   mevcut blok tıklanabilir hâle geliyor, görsel ağırlık artmıyor. */
+.playlistMetaLink {
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-md);
+  /* Yalnız transform + opacity animate edilir (layout recalculation yok). */
+  transition: transform 160ms ease-out;
+}
+
+.playlistMetaLink:hover .playlistName,
+.playlistMetaLink:focus-visible .playlistName {
+  color: var(--color-accent);
+}
+
+.playlistMetaLink:hover .linkArrow,
+.playlistMetaLink:focus-visible .linkArrow {
+  opacity: 1;
+  transform: translate(1px, -1px);
+}
+
+.playlistMetaLink:hover .cover {
+  transform: scale(1.02);
+}
+
+/* Klavye kullanıcısı için görünür odak halkası — hover'a eş değer geri bildirim. */
+.playlistMetaLink:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
 }
 
 .playlistName {
@@ -125,6 +158,40 @@
   line-height: 1.15;
   margin-bottom: 0.375rem;
   text-shadow: 0 1px 12px rgba(255, 255, 255, 0.08);
+  /* Ok simgesi adın hemen yanında dursun.
+     ⚠ inline-flex tek başına TAŞMA riski: uzun playlist adları (Spotify'da
+     çok yaygın) kutuyu genişletip mobilde yatay kaydırma yaratır — Efendim'in
+     "hiçbir sayfa yatay kaymaz" ilkesi. max-width + wrap ikisi birlikte
+     kapatıyor: ad sığmazsa satır atlar, ok da gerekirse alta iner. */
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 0.375rem;
+  transition: color 160ms ease-out;
+  overflow-wrap: anywhere;
+}
+
+/* Ok: varsayılanda soluk — "tıklanabilir" ipucu verir ama dikkat çalmaz. */
+.linkArrow {
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+
+/* Hareket hassasiyeti — pazarlık yok (dashboard-design.md §8). */
+@media (prefers-reduced-motion: reduce) {
+  .playlistMetaLink,
+  .playlistMetaLink .cover,
+  .playlistName,
+  .linkArrow {
+    transition: none;
+  }
+  .playlistMetaLink:hover .cover,
+  .playlistMetaLink:hover .linkArrow,
+  .playlistMetaLink:focus-visible .linkArrow {
+    transform: none;
+  }
 }
 
 .playlistDesc {

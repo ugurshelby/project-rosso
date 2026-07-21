@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Users, ListMusic } from 'lucide-react'
+import { Users, ListMusic, ArrowUpRight } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { PlaylistCoverFallback } from '@/components/playlists/playlist-cover-fallback'
 import { PlaylistPickerModal } from './playlist-picker-modal'
@@ -11,6 +11,43 @@ import styles from './PinnedPlaylist.module.css'
 
 interface PinnedPlaylistProps {
   playlist: FeaturedPlaylist | null
+}
+
+const PLATFORM_ADI: Record<string, string> = {
+  spotify: 'Spotify',
+  yt_music: 'YouTube Music',
+  apple_music: 'Apple Music',
+}
+
+/**
+ * Kapak + ad bloğunu saran bağlantı. URL yoksa aynı yerleşimi bozmadan düz
+ * `<div>` döner — böylece "bağlantı var/yok" kart düzenini değiştirmez.
+ */
+function PlaylistLink({
+  url,
+  platform,
+  children,
+}: {
+  url: string | null
+  platform: string
+  children: React.ReactNode
+}) {
+  if (!url) return <div className={styles.playlistMeta}>{children}</div>
+
+  const platformAdi = PLATFORM_ADI[platform] ?? 'platform'
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${styles.playlistMeta} ${styles.playlistMetaLink}`}
+      // Ekran okuyucu "yeni sekmede açılır" bilgisini almalı; ok simgesi
+      // aria-hidden olduğu için bunu metne taşıyoruz.
+      aria-label={`Bu çalma listesini ${platformAdi}'ta aç (yeni sekmede)`}
+    >
+      {children}
+    </a>
+  )
 }
 
 export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
@@ -66,8 +103,12 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
         </div>
       </div>
 
-      {/* Cover + info */}
-      <div className={styles.playlistMeta}>
+      {/* Cover + info.
+          Ziyaretçi profilden doğrudan playlist'e gidebilsin diye kapak + ad
+          tek bir bağlantı (Efendim, 2026-07-21). Liste gizliyse platform kendi
+          erişim uyarısını gösterir — bizim işimiz doğru adrese götürmek.
+          platform_id yoksa (elle üretilmiş liste) bağlantı yerine düz metin. */}
+      <PlaylistLink url={playlist.externalUrl} platform={playlist.platform}>
         <CoverArt
           kind="playlist"
           id={playlist.id}
@@ -77,7 +118,17 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
           fallback={<PlaylistCoverFallback platform={playlist.platform} iconSize={22} />}
         />
         <div className={styles.playlistInfo}>
-          <h2 className={styles.playlistName}>{playlist.name}</h2>
+          <h2 className={styles.playlistName}>
+            {playlist.name}
+            {playlist.externalUrl && (
+              <ArrowUpRight
+                size={14}
+                strokeWidth={2}
+                className={styles.linkArrow}
+                aria-hidden
+              />
+            )}
+          </h2>
           <p className={styles.playlistDesc}>
             {playlist.tracks[0]
               ? `"${playlist.tracks[0].title}" başta olmak üzere kişisel seçkin.`
@@ -87,7 +138,7 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
             <span>{playlist.trackCount ?? playlist.tracks.length} şarkı</span>
           </div>
         </div>
-      </div>
+      </PlaylistLink>
 
       {/* Track list */}
       <div className={styles.trackList}>

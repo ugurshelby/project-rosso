@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ListMusic, RefreshCw } from 'lucide-react'
-import { MonthlyPlaylistRule } from '@/components/automations/monthly-playlist-rule'
+import { AutoPlaylistRule, type AutoPlaylistRuleData } from '@/components/automations/auto-playlist-rule'
 import { SyncRulesList } from '@/components/automations/sync-rules-list'
 import styles from './automations.module.css'
 
@@ -11,20 +11,29 @@ export default async function AutomationsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
+  // Aylık + yıllık kuralların ikisini de çek (denetim 2026-07-21: eski kod
+  // yalnız top_month çekiyordu, yıllık motor UI'da hiç görünmüyordu).
   const { data: playlistRules } = await supabase
     .from('auto_playlist_rules')
     .select('*')
     .eq('user_id', user.id)
-    .eq('rule_type', 'top_month')
-    .limit(1)
+    .in('rule_type', ['top_month', 'top_year'])
 
-  const rawRule = playlistRules?.[0] ?? null
-  const monthlyRule = rawRule
-    ? {
-        ...rawRule,
-        track_count: (rawRule.track_count as 20 | 50 | 100) ?? 50,
-      }
-    : null
+  function normalizeRule(
+    rawRule: AutoPlaylistRuleData | null,
+  ): AutoPlaylistRuleData | null {
+    return rawRule
+      ? { ...rawRule, track_count: (rawRule.track_count as 20 | 50 | 100) ?? 50 }
+      : null
+  }
+
+  const rules = (playlistRules ?? []) as AutoPlaylistRuleData[]
+  const monthlyRule = normalizeRule(
+    rules.find((r) => r.rule_type === 'top_month') ?? null,
+  )
+  const yearlyRule = normalizeRule(
+    rules.find((r) => r.rule_type === 'top_year') ?? null,
+  )
 
   const { data: syncRules } = await supabase
     .from('sync_rules')
@@ -62,21 +71,22 @@ export default async function AutomationsPage() {
         </Link>
         <h1 className={styles.heroTitle}>Otomasyonlar</h1>
         <p className={styles.heroDesc}>
-          Aylık playlist üretimi ve platform senkronizasyon kuralları.
+          Aylık ve yıllık playlist üretimi ile platform senkronizasyon kuralları.
           Bir kez ayarla, Rosso halleder.
         </p>
       </header>
 
-      {/* ── Aylık Top Playlist ── */}
+      {/* ── Otomatik Top Playlist (aylık + yıllık) ── */}
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
           <span className={styles.sectionLabel}>
             <ListMusic size={13} strokeWidth={1.75} aria-hidden />
-            Aylık Top Playlist
+            Otomatik Top Playlist
           </span>
         </div>
 
-        <MonthlyPlaylistRule initialRule={monthlyRule} />
+        <AutoPlaylistRule variant="monthly" initialRule={monthlyRule} />
+        <AutoPlaylistRule variant="yearly" initialRule={yearlyRule} />
 
         {(autoRuns ?? []).length > 0 && (
           <div className={styles.runsList}>

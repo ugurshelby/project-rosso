@@ -252,3 +252,96 @@ def test_garbage_items_not_inserted_into_playlist_tracks(monkeypatch):
     # Sadece gerçek track (t1) yazılmalı, çöp değil
     assert len(client.playlist_tracks_inserted) == 1
     assert len(client.tracks_inserted) == 1
+
+
+def test_kapak_ve_aciklama_upsert_edilir(monkeypatch):
+    """FAZ SBA-3 (2026-07-21): ayrıştırıcı cover_url/description'ı aynı Spotify
+    yanıtından alıyor; upsert bunları DB'ye YAZMALI. Önceki hâlde 105/105
+    playlist'te iki alan da NULL'dı — üç ekran bunları okuduğu hâlde."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "P1", "snapshot_id": "new", "track_count": 1,
+         "cover_url": "https://i/buyuk.jpg", "description": "Gece sürüşü"},
+    ])
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[{"id": "pl-db-1", "platform_id": "pl1", "snapshot_id": "old"}],
+    )
+    runner.run_one_playlist_refresh(client, http=None, crypto_key="key")
+
+    assert client.playlists_upserted[0]["cover_url"] == "https://i/buyuk.jpg"
+    assert client.playlists_upserted[0]["description"] == "Gece sürüşü"
+
+
+def test_kapak_alanlari_eksikse_upsert_kirilmaz(monkeypatch):
+    """Eski çağrı yolları bu anahtarları göndermeyebilir — .get() ile okunuyor,
+    KeyError ile cron kırılmamalı, alanlar NULL kalmalı."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "P1", "snapshot_id": "new", "track_count": 1},
+    ])
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[{"id": "pl-db-1", "platform_id": "pl1", "snapshot_id": "old"}],
+    )
+    runner.run_one_playlist_refresh(client, http=None, crypto_key="key")
+
+    assert client.playlists_upserted[0]["cover_url"] is None
+    assert client.playlists_upserted[0]["description"] is None
+
+
+def test_snapshot_ayniyken_eksik_kapak_tamamlanir(monkeypatch):
+    """🔴 SBA-3 TUZAĞI: snapshot değişmemişse erken `continue` upsert'i de
+    atlıyordu. Kapak yazımını eklemek tek başına YETMEZDİ — mevcut 105
+    playlist'in snapshot'ı değişmediği için alanlar sonsuza dek NULL kalırdı.
+
+    Beklenen: item fetch YAPILMAZ (pahalı olan o), ama eksik metadata ucuz
+    upsert'le tamamlanır. Ek API isteği yok — veri zaten listede geldi."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "P1", "snapshot_id": "ayni", "track_count": 1,
+         "cover_url": "https://i/kapak.jpg", "description": "Açıklama"},
+    ])
+
+    def _patlasin(*a, **k):
+        raise AssertionError("snapshot aynıyken item fetch YAPILMAMALI")
+    monkeypatch.setattr(runner, "fetch_playlist_items", _patlasin)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[{"id": "pl-db-1", "platform_id": "pl1",
+                             "snapshot_id": "ayni", "cover_url": None,
+                             "description": None}],
+    )
+    runner.run_one_playlist_refresh(client, http=None, crypto_key="key")
+
+    assert len(client.playlists_upserted) == 1
+    assert client.playlists_upserted[0]["cover_url"] == "https://i/kapak.jpg"
+    assert client.playlists_upserted[0]["description"] == "Açıklama"
+    # synced_at yazılmamalı: içerik senkronu olmadı, UI'a yalan söylenmemeli.
+    assert "synced_at" not in client.playlists_upserted[0]
+
+
+def test_snapshot_ayni_ve_kapak_zaten_varsa_hicbir_yazim_olmaz(monkeypatch):
+    """Gereksiz yazım yok — kapak zaten doluysa DB'ye dokunulmaz."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "P1", "snapshot_id": "ayni", "track_count": 1,
+         "cover_url": "https://i/kapak.jpg", "description": "Açıklama"},
+    ])
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda *a, **k: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[{"id": "pl-db-1", "platform_id": "pl1",
+                             "snapshot_id": "ayni",
+                             "cover_url": "https://i/kapak.jpg",
+                             "description": "Açıklama"}],
+    )
+    runner.run_one_playlist_refresh(client, http=None, crypto_key="key")
+
+    assert client.playlists_upserted == []

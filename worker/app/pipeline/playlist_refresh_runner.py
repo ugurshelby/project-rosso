@@ -74,7 +74,7 @@ def run_one_playlist_refresh(
             ]
         existing_res = (
             client.table("playlists")
-            .select("id, platform_id, snapshot_id")
+            .select("id, platform_id, snapshot_id, cover_url, description")
             .eq("user_id", user_id)
             .eq("platform", "spotify")
             .execute()
@@ -88,6 +88,33 @@ def run_one_playlist_refresh(
             # fetch_user_playlists yanıtındaki snapshot_id zaten güncel — ayrı
             # bir GET ile teyide gerek yok (Fable 5 keşif bulgusu).
             if existing and existing.get("snapshot_id") == rp["snapshot_id"]:
+                # 🔴 SBA-3 tuzağı (2026-07-21): buradaki erken `continue` upsert'i
+                # de atlıyor. Yani kapak/açıklama yazımını eklemek TEK BAŞINA
+                # yetmezdi — mevcut 105 playlist'in snapshot'ı değişmediği için
+                # alanlar sonsuza dek NULL kalırdı ve "düzelttim" demiş olurdum.
+                #
+                # Çözüm: içerik değişmemişse item fetch YİNE yapılmaz (pahalı
+                # olan o), ama DB'de eksik olan metadata varsa ucuz bir upsert
+                # atılır. Veri zaten elimizde — fetch_user_playlists'ten geldi,
+                # EK İSTEK YOK.
+                eksik_metadata = (
+                    (rp.get("cover_url") and not existing.get("cover_url"))
+                    or (rp.get("description") and not existing.get("description"))
+                )
+                if eksik_metadata:
+                    client.table("playlists").upsert({
+                        "user_id": user_id,
+                        "platform": "spotify",
+                        "platform_id": platform_id,
+                        "name": rp["name"],
+                        "snapshot_id": rp["snapshot_id"],
+                        "track_count": rp["track_count"],
+                        "cover_url": rp.get("cover_url"),
+                        "description": rp.get("description"),
+                        # synced_at'e DOKUNMA: içerik senkronu olmadı, yalnız
+                        # metadata tamamlandı. Yazsaydık UI "az önce senkronlandı"
+                        # der, kullanıcıya yalan söylerdik.
+                    }, on_conflict="user_id,platform,platform_id").execute()
                 continue  # değişmemiş — item fetch YAPMA
 
             # B1: Tek bir playlist'in item fetch'i 403/404 verirse (allowlist dışı,
@@ -116,6 +143,11 @@ def run_one_playlist_refresh(
                 "name": rp["name"],
                 "snapshot_id": rp["snapshot_id"],
                 "track_count": rp["track_count"],
+                # Ayrıştırıcı bunları zaten aynı yanıttan alıyor (ek istek yok).
+                # .get() ile okunuyor: eski çağrı yolları bu anahtarları
+                # göndermezse upsert kırılmasın, alan NULL kalsın.
+                "cover_url": rp.get("cover_url"),
+                "description": rp.get("description"),
                 "synced_at": datetime.now(timezone.utc).isoformat(),
             }, on_conflict="user_id,platform,platform_id").execute()
             playlist_rows = playlist_res.data or []

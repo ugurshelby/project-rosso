@@ -141,3 +141,71 @@ def test_fetch_playlist_items_skips_local_and_null_id():
     assert len(result) == 1
     assert result[0]["spotify_id"] == "good1"
     assert result[0]["position"] == 0
+
+
+# ── FAZ SBA-3: kapak + açıklama (2026-07-21) ────────────────────────────────
+# Bu iki alan Spotify'ın AYNI yanıtında geliyordu ama okunmadan atılıyordu:
+# 105/105 playlist'te cover_url ve description NULL'dı. Ek istek maliyeti yok.
+
+def test_fetch_user_playlists_kapak_ve_aciklama_okunur():
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{
+                    "id": "pl1", "name": "Kapaklı", "snapshot_id": "s1",
+                    "tracks": {"total": 3},
+                    "description": "Gece sürüşü",
+                    "images": [
+                        {"url": "https://i/kucuk.jpg", "width": 60, "height": 60},
+                        {"url": "https://i/buyuk.jpg", "width": 640, "height": 640},
+                    ],
+                }],
+                "next": None,
+            })
+    result = fetch_user_playlists("tok", _Http())
+    # Sıralamaya değil width'e göre seçilmeli — büyük görsel ikinci sırada.
+    assert result[0]["cover_url"] == "https://i/buyuk.jpg"
+    assert result[0]["description"] == "Gece sürüşü"
+
+
+def test_fetch_user_playlists_kapak_yoksa_none():
+    """images boş/eksik olabilir (yeni playlist, mozaik üretilmemiş)."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{"id": "pl2", "name": "Kapaksız", "snapshot_id": "s2",
+                           "tracks": {"total": 0}, "images": []}],
+                "next": None,
+            })
+    result = fetch_user_playlists("tok", _Http())
+    assert result[0]["cover_url"] is None
+    assert result[0]["description"] is None
+
+
+def test_fetch_user_playlists_bos_aciklama_none_olur():
+    """Spotify boş açıklamayı "" döner; DB'de NULL olmalı ki 'açıklama yok'
+    ile 'boş açıklama' karışmasın."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{"id": "pl3", "name": "Bos", "snapshot_id": "s3",
+                           "tracks": {"total": 1}, "description": "   "}],
+                "next": None,
+            })
+    result = fetch_user_playlists("tok", _Http())
+    assert result[0]["description"] is None
+
+
+def test_fetch_user_playlists_width_none_ise_kirilmaz():
+    """Playlist mozaik kapaklarında width None gelebilir — max() patlamamalı."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [{"id": "pl4", "name": "Mozaik", "snapshot_id": "s4",
+                           "tracks": {"total": 5},
+                           "images": [{"url": "https://i/mozaik.jpg",
+                                       "width": None, "height": None}]}],
+                "next": None,
+            })
+    result = fetch_user_playlists("tok", _Http())
+    assert result[0]["cover_url"] == "https://i/mozaik.jpg"

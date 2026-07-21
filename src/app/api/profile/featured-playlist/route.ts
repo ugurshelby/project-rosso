@@ -3,18 +3,36 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 /**
- * Profilde sabitlenecek playlist seçimi. `user_metadata.featured_playlist_id`
- * içinde tutulur (avatar_url ile aynı desen) — ayrı profiles tablosu gerekmez.
+ * Profilde sabitlenecek playlist seçimi.
+ *
+ * İKİ yere birden yazılır ve bu bilinçlidir:
+ *   1. `user_metadata.featured_playlist_id` — kullanıcının KENDİ görünümü
+ *      (avatar_url ile aynı desen, `getFeaturedPlaylist` buradan okur).
+ *   2. `social_profiles.featured_playlist_id` — ZİYARETÇİ görünümü.
+ *      `social_profiles_public` view'ı bu sütunu okur; başkasının auth
+ *      metadata'sı okunamaz, o yüzden aynasız kalırsa profil boş görünür.
+ *
+ * 🔴 2026-07-21: Uzun süredir yalnız (1) yazılıyordu → sabitlenen playlist'i
+ * SAHİBİNDEN BAŞKA KİMSE GÖREMİYORDU. 0059 sütunu eklerken amacını yazmış
+ * ("tam-ayna: başkası da görebilsin") ama ayna hiç bağlanmamıştı. Hata
+ * vermediği için sessizdi. Yeni bir yazım yolu eklenirse İKİSİ de güncellenmeli.
  */
 
 export async function DELETE() {
-  await requireAuth()
+  const user = await requireAuth()
   const supabase = await createClient()
 
   const { error } = await supabase.auth.updateUser({
     data: { featured_playlist_id: null },
   })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // Ayna da temizlensin — aksi hâlde kullanıcı "kaldırdım" der ama ziyaretçi
+  // eski listeyi görmeye devam eder.
+  await supabase
+    .from('social_profiles')
+    .update({ featured_playlist_id: null })
+    .eq('user_id', user.id)
 
   return NextResponse.json({ ok: true })
 }
@@ -46,6 +64,13 @@ export async function POST(req: NextRequest) {
     data: { featured_playlist_id: playlistId },
   })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // Ziyaretçi görünümü aynası. Sahiplik yukarıda zaten doğrulandı, yani
+  // buraya yalnız kullanıcının kendi listesi yazılabilir.
+  await supabase
+    .from('social_profiles')
+    .update({ featured_playlist_id: playlistId })
+    .eq('user_id', user.id)
 
   return NextResponse.json({ ok: true })
 }

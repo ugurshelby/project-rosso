@@ -2,6 +2,8 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getDateRange, getTopTracks, getTopArtists } from '@/lib/analytics/engine'
+import { getPlaylistExternalUrl } from '@/lib/platforms'
+import type { Platform } from '@rosso/shared-types'
 export type Mood = 'Electric Indie' | 'Midnight Jazz' | 'Neon Pop' | 'Lo-fi Dawn'
 
 /**
@@ -308,6 +310,16 @@ export interface FeaturedPlaylist {
   coverUrl: string | null
   trackCount: number | null
   tracks: FeaturedPlaylistTrack[]
+  /**
+   * Playlist'in platformdaki (Spotify/YT Music) kendi adresi. Ziyaretçi
+   * profilden doğrudan çalma listesine gidebilsin diye.
+   *
+   * Not: Liste gizliyse platform ziyaretçiye kendi erişim uyarısını gösterir —
+   * bu bizim çözeceğimiz bir şey değil (Efendim, 2026-07-21: *"o kullanıcıların
+   * sorunu, biz yönlendirme yapalım yeter"*). Bizim işimiz doğru adrese
+   * götürmek; erişim kararı platformun.
+   */
+  externalUrl: string | null
 }
 
 /**
@@ -326,7 +338,7 @@ export async function getFeaturedPlaylist(
     const { data, error } = await supabase
       .from('playlists')
       .select(`
-        id, name, platform, cover_url, track_count,
+        id, name, platform, platform_id, cover_url, track_count,
         playlist_tracks ( position, tracks ( id, title, artists ) )
       `)
       .eq('id', featuredPlaylistId)
@@ -341,6 +353,7 @@ export async function getFeaturedPlaylist(
       id: string
       name: string
       platform: string
+      platform_id: string | null
       cover_url: string | null
       track_count: number | null
       playlist_tracks: Array<{
@@ -365,6 +378,7 @@ export async function getFeaturedPlaylist(
       coverUrl: row.cover_url,
       trackCount: row.track_count,
       tracks,
+      externalUrl: getPlaylistExternalUrl(row.platform as Platform, row.platform_id),
     }
   } catch {
     return null

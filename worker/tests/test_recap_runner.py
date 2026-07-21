@@ -13,7 +13,10 @@ from unittest.mock import MagicMock
 
 from app.pipeline.recap_runner import (
     build_cover_payload,
+    build_discovery_payload,
     build_manifesto_payload,
+    build_peak_day_payload,
+    build_streak_payload,
     build_top_artists_payload,
     build_top_tracks_payload,
     refresh_user_recaps,
@@ -58,6 +61,24 @@ class _FakeClient:
         self.calls: list[tuple[str, Any]] = []
         self.upsert_raises: Exception | None = None
         self.user_ids_raises: Exception | None = None
+        # FAZ R1.5 — testler bu üçünü ihtiyaca göre değiştirir.
+        self.discovery_rows: list[dict[str, Any]] = [
+            {"month_start": "2025-12-01", "new_artists": 34, "new_tracks": 103},
+            {"month_start": "2025-06-01", "new_artists": 29, "new_tracks": 76},
+        ]
+        self.streak_rows: list[dict[str, Any]] = [
+            {"streak_days": 122, "streak_start": "2025-01-01",
+             "streak_end": "2025-05-02"},
+        ]
+        self.peak_rows: list[dict[str, Any]] = [
+            {"day": "2025-03-15", "total_ms": 13_680_000, "play_count": 80,
+             "track_id": "t1", "title": "Yapma N'olursun",
+             "artist": "Dolu Kadehi Ters Tut", "image_url": "https://img/a.jpg",
+             "plays": 6},
+            {"day": "2025-03-15", "total_ms": 13_680_000, "play_count": 80,
+             "track_id": "t2", "title": "Sopa - Clup Remix",
+             "artist": "Hande Yener", "image_url": None, "plays": 5},
+        ]
 
     def rpc(self, name: str, args: Any):
         self.calls.append((name, args))
@@ -90,6 +111,13 @@ class _FakeClient:
             # Canlı dönüş şeması: image_url YOK (ölçüldü 2026-07-20).
             res.data = [{"track_id": "t1", "title": "Şarkı",
                          "artist_name": "Madrigal", "play_count": 42}]
+        # ── FAZ R1.5 — Kart 5/6/7 (migration 0126) ──
+        elif name == "recap_discovery_by_month":
+            res.data = self.discovery_rows
+        elif name == "recap_longest_streak":
+            res.data = self.streak_rows
+        elif name == "recap_peak_day":
+            res.data = self.peak_rows
         else:
             res.data = []
 
@@ -111,6 +139,13 @@ class _FakeTable:
         return self
 
     def in_(self, *_a, **_k):
+        return self
+
+    # FAZ R1.5 — keşif ayı görselleri tekil sorgu kullanıyor (.eq + .limit).
+    def eq(self, *_a, **_k):
+        return self
+
+    def limit(self, *_a, **_k):
         return self
 
     def execute(self):
@@ -297,12 +332,124 @@ def test_top_tracks_kapagi_AYRICA_ceker():
     assert track["image_url"] == "https://img/track.jpg", "kapak ayrıca çekilmedi"
 
 
-def test_tur_payloadi_dort_kartin_hepsini_yazar():
-    """Tek turda cover + manifesto + top_artists + top_tracks birlikte gider."""
+def test_tur_payloadi_TUM_kartlari_yazar():
+    """Tek turda üretilen kart anahtarlarının TAMAMI.
+
+    Küme eşitliği bilinçli: yeni kart eklenince bu test kırılır ve geliştirici
+    listeyi güncellemek zorunda kalır — payload'a sessizce anahtar sızmasını
+    (ya da bir kartın sessizce düşmesini) yakalar.
+    FAZ R1.5'te 4 → 7 kart oldu.
+    """
     client = _FakeClient()
     refresh_user_recaps(client, "u1")
 
     _, args = next((n, a) for n, a in client.calls if n == "upsert_recap_partial")
     assert set(args["p_payload"].keys()) == {
         "cover", "manifesto", "top_artists", "top_tracks",
+        "discovery", "streak", "peak_day",
     }
+
+
+# ── FAZ R1.5 — Kart 5/6/7 payload'ları (2026-07-21) ──────────────────────────
+
+def test_kesif_payloadi_EN_COK_kesfedilen_ayi_secer():
+    """RPC ayları sıralı döndürür; kart yalnız ZİRVE ayı gösterir."""
+    c = _FakeClient()
+    out = build_discovery_payload(c, "u1", "2025-01-01T00:00:00Z", "2025-12-31T23:59:59Z")
+    assert out["discovery"]["month_start"] == "2025-12-01"
+    assert out["discovery"]["new_artists"] == 34
+    assert out["discovery"]["new_tracks"] == 103
+
+
+def test_kesif_payloadi_ay_sinirini_DOGRU_hesaplar():
+    """🔴 Ay uzunluğu 28/29/30/31 değişir. Sabit 30 gün eklemek Şubat'ta bir
+    sonraki aya taşar, Ocak'ta bir gün eksik bırakırdı."""
+    c = _FakeClient()
+    c.discovery_rows = [{"month_start": "2025-02-01", "new_artists": 5, "new_tracks": 9}]
+    build_discovery_payload(c, "u1", "2025-01-01T00:00:00Z", "2025-12-31T23:59:59Z")
+
+    # Ayın top şarkısı için atılan çağrının BİTİŞ sınırı Şubat'ın son anı olmalı.
+    top_calls = [a for n, a in c.calls if n == "recap_top_tracks" and a.get("p_limit") == 1]
+    assert top_calls, "ay içi top_tracks çağrısı yapılmalı"
+    assert top_calls[0]["p_to"].startswith("2025-02-28")
+
+
+def test_kesif_payloadi_ARALIK_ayinda_yil_dondurur():
+    """Aralık → bir sonraki ay Ocak, YIL da artmalı (12+1 = 13 ay yok)."""
+    c = _FakeClient()
+    c.discovery_rows = [{"month_start": "2025-12-01", "new_artists": 5, "new_tracks": 9}]
+    build_discovery_payload(c, "u1", "2025-01-01T00:00:00Z", "2025-12-31T23:59:59Z")
+    top_calls = [a for n, a in c.calls if n == "recap_top_tracks" and a.get("p_limit") == 1]
+    assert top_calls[0]["p_to"].startswith("2025-12-31")
+
+
+def test_kesif_payloadi_veri_yoksa_ANAHTAR_YAZILMAZ():
+    c = _FakeClient()
+    c.discovery_rows = []
+    assert build_discovery_payload(c, "u1", "a", "b") == {}
+
+
+def test_seri_payloadi_gun_ve_TARIH_ARALIGI_dondurur():
+    """Kart 'OCT 12 — FEB 11' etiketi istiyor; yalnız gün sayısı yetmez.
+    (Mevcut user_streaks RPC'si tarih döndürmediği için 0126 yazıldı.)"""
+    c = _FakeClient()
+    out = build_streak_payload(c, "u1", "a", "b")
+    assert out["streak"]["days"] == 122
+    assert out["streak"]["start"] == "2025-01-01"
+    assert out["streak"]["end"] == "2025-05-02"
+
+
+def test_seri_payloadi_TEK_GUN_seri_SAYILMAZ():
+    """1 günlük 'seri' seri değildir — kart basılmamalı."""
+    c = _FakeClient()
+    c.streak_rows = [{"streak_days": 1, "streak_start": "2025-03-01",
+                      "streak_end": "2025-03-01"}]
+    assert build_streak_payload(c, "u1", "a", "b") == {}
+
+
+def test_seri_payloadi_veri_yoksa_ANAHTAR_YAZILMAZ():
+    c = _FakeClient()
+    c.streak_rows = []
+    assert build_streak_payload(c, "u1", "a", "b") == {}
+
+
+def test_zirve_gun_payloadi_gun_bilgisini_ILK_satirdan_alir():
+    """RPC gün bilgisini HER satırda tekrarlar (tek sorguda iki iş);
+    şarkı listesi tüm satırlardan kurulur."""
+    c = _FakeClient()
+    out = build_peak_day_payload(c, "u1", "a", "b")
+    pd = out["peak_day"]
+    assert pd["day"] == "2025-03-15"
+    assert pd["minutes"] == 228          # 13.680.000 ms → 228 dk
+    assert pd["plays"] == 80
+    assert len(pd["tracks"]) == 2
+    assert pd["tracks"][0]["title"] == "Yapma N'olursun"
+    # Görseli olmayan şarkı listede KALIR (UI fallback gösterir).
+    assert pd["tracks"][1]["image_url"] is None
+
+
+def test_zirve_gun_payloadi_sarkisiz_satiri_atlar():
+    """left join yüzünden şarkısı olmayan satır gelebilir — basılmamalı."""
+    c = _FakeClient()
+    c.peak_rows = [{"day": "2025-03-15", "total_ms": 600_000, "play_count": 3,
+                    "track_id": None, "title": None, "artist": None,
+                    "image_url": None, "plays": None}]
+    out = build_peak_day_payload(c, "u1", "a", "b")
+    assert out["peak_day"]["tracks"] == []
+    assert out["peak_day"]["minutes"] == 10
+
+
+def test_zirve_gun_payloadi_veri_yoksa_ANAHTAR_YAZILMAZ():
+    c = _FakeClient()
+    c.peak_rows = []
+    assert build_peak_day_payload(c, "u1", "a", "b") == {}
+
+
+def test_tur_sonunda_YEDI_kart_anahtari_da_yazilir():
+    """Kart 1-7 tek turda üretilir; kısmi güncelleme eskisini bozmaz."""
+    c = _FakeClient()
+    refresh_user_recaps(c, "u1")
+    payload = [a for n, a in c.calls if n == "upsert_recap_partial"][0]["p_payload"]
+    for anahtar in ("cover", "manifesto", "top_artists", "top_tracks",
+                    "discovery", "streak", "peak_day"):
+        assert anahtar in payload, f"{anahtar} payload'da yok"

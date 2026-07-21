@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import styles from './top-tracks-card.module.css'
 
 /**
@@ -65,7 +66,9 @@ export function TopTracksCard({ tracks }: { tracks: TopTrack[] }) {
 
             <div className={styles.text}>
               <p className={styles.rank}>{String(i + 1).padStart(2, '0')}</p>
-              <h2 className={styles.title}>{track.title}</h2>
+              {/* Süsleme ekleri basılmadan temizlenir (plan §4.1) — 'feat.',
+                  '- Remix', '(From "…")'. Tireli gerçek adlar korunur. */}
+              <h2 className={styles.title}>{cleanTrackTitle(track.title)}</h2>
               {track.artist ? <p className={styles.artist}>{track.artist}</p> : null}
             </div>
             <span className={styles.plays}>{nf.format(track.plays)} ÇALMA</span>

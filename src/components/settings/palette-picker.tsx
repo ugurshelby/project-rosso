@@ -5,10 +5,11 @@ import styles from './palette-picker.module.css'
 
 const PALETTE_GRADIENT: Record<Palette, { from: string; mid: string; to: string }> = {
   /* v2 swatch üç katmanı birden anlatır: zemin (60) → butter metin (30) → amber vurgu (10) */
-  'palette-v2':          { from: '#013e37', mid: '#ffefb3', to: '#FFB020' },
-  'palette-v1':          { from: '#0A0A0A', mid: '#7a4f0a', to: '#F59E0B' },
-  'palette-alternative': { from: '#000000', mid: '#404040', to: '#808080' },
-  'palette-latin':       { from: '#D2143A', mid: '#c07030', to: '#F3E5AB' },
+  'palette-v2':          { from: '#002B26', mid: '#ffefb3', to: '#FFB020' },
+  'palette-v1':          { from: '#080808', mid: '#7a4f0a', to: '#F59E0B' },
+  'palette-alternative': { from: '#050505', mid: '#4D4D4D', to: '#A3A3A3' },
+  'palette-clay':        { from: '#110A07', mid: '#D2C0AF', to: '#D96B43' },
+  'palette-latin':       { from: '#110A07', mid: '#D2C0AF', to: '#D96B43' },
 }
 
 /**

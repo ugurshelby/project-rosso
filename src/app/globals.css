@@ -19,42 +19,30 @@ html.palette-v1 {
   --color-accent-subtle:   rgba(245, 158, 11, 0.15);
   --color-accent-muted:    rgba(245, 158, 11, 0.10);
   --color-accent-fg:       #3D1F00;   /* WCAG AA 5.6:1 on #F59E0B */
-  /* 3. renk / jewel accent (2026-07-18, 60:30:10 §7 metodu — v2'deki Aged
-     Brass desenine paralel): amber'den ayrışan sıcak bakır ton. Progress
-     bar / premium badge / ikincil vurgu — accent'in "para birimi" bütçesini
-     paylaşmaz, seyrek ve mücevher gibi kullanılır. */
   --color-accent-gold:     #C87F4A;   /* Aged Copper */
 
   /* ─── Dark surfaces ─── */
-  --color-bg:              #0A0A0A;
-  --color-bg-elevated:     #111110;
-  --color-bg-sunken:       #050505;
-  --color-border:          #242420;
-  --color-border-strong:   #333330;
+  --color-bg:              #080808;
+  --color-bg-elevated:     #141412;
+  --color-bg-sunken:       #030303;
+  --color-border:          #2E2E28;
+  --color-border-strong:   #42423B;
 
-  /* Kart/panel/menü yüzeyi. Açılır menülerde OPAK olmak zorundadır —
-     şeffaf kalırsa altındaki içerik menünün içinden okunur. */
-  --color-surface:         #111110;
+  --color-surface:         #141412;
   --color-surface-hover:   #1A1A18;
   --color-surface-raised:  #1A1A18;
 
-  /* --color-bg takma adı: bileşenler bu adla da çağırıyor. color-mix() içinde
-     tanımsız kalırsa kuralın TAMAMI düşer (arka plan hiç uygulanmaz). */
   --color-bg-base:         var(--color-bg);
-
-  /* Hover zemini — 14 yerde kullanılıyordu ama tanımsızdı, yani hiçbir liste
-     satırı/menü öğesi fare altında tepki VERMİYORDU. Palete göre değişmesi
-     gerekmez: her zeminde "biraz aydınlat". */
   --color-hover:           rgba(255, 255, 255, 0.06);
   --color-text-muted:      var(--color-text-tertiary);
 
   --color-text-primary:    #FAFAF8;
-  --color-text-secondary:  #A0998E;
-  --color-text-tertiary:   #6B6560;
-  --color-text-inverse:    #111110;
+  --color-text-secondary:  #B5AEA2;
+  --color-text-tertiary:   #7A736C;
+  --color-text-inverse:    #080808;
 
-  --color-nav-bg:          #0D0D0B;
-  --color-nav-border:      #1C1C18;
+  --color-nav-bg:          #0B0B0A;
+  --color-nav-border:      #242420;
 
   /* ─── Semantik ─── */
   --color-success:         #10B981;
@@ -74,41 +62,33 @@ html.palette-v1 {
 
 /* ═══════════════════════════════════════════════════════════════
    PALETTE V2 — Green Butter
-   Koyu yeşil zemin (#013e37) + tereyağı sarısı METİN (#ffefb3)
-   + sıcak amber VURGU (#FFB020) — 60:30:10 ayrışması (2026-07-18):
-   eski accent butter'dı ve text-primary ile birebir aynıydı → %30
-   metin katmanı ile %10 vurgu kanalı aynı renge çökmüş, odak
-   kayboluyordu. Amber yalnız "buraya bak" kanalı: CTA, aktif durum,
-   trend/veri vurgusu, story kritik kelime. Butter metin kimliği korunur.
-   Aged Brass (#caa751) jewel accent — progress, premium badge
+   Derin zümrüt zemin, ikonik butter metin ve sıcak amber vurgu
    ═══════════════════════════════════════════════════════════════ */
 html.palette-v2 {
-  /* v1 amber'i (#F59E0B) elevated yüzeyde (#025549) 4.1:1'e düşüyordu (AA ✗);
-     v2 zemini OLED siyah değil. Bir tık parlak amber: bg 6.6:1 ✓, elevated 4.8:1 ✓ */
   --color-accent:          #FFB020;
   --color-accent-hover:    #E8990C;
   --color-accent-subtle:   rgba(255, 176, 32, 0.18);
   --color-accent-muted:    rgba(255, 176, 32, 0.12);
-  --color-accent-fg:       #3D1F00;   /* 8.2:1 on #FFB020 ✓ */
-  --color-accent-gold:     #caa751;   /* Aged Brass — progress bar, premium badge, hairline */
+  --color-accent-fg:       #3D1F00;
+  --color-accent-gold:     #caa751;
 
-  --color-bg:              #013e37;
-  --color-bg-elevated:     #025549;
-  --color-bg-sunken:       #012e2a;
-  --color-border:          #024d43;
-  --color-border-strong:   #1a4f47;  /* daha okunur sage-green border */
+  --color-bg:              #002B26;
+  --color-bg-elevated:     #024038;
+  --color-bg-sunken:       #001F1B;
+  --color-border:          #0C5C51;
+  --color-border-strong:   #1F7367;
 
-  --color-surface:         #025549;
+  --color-surface:         #024038;
   --color-surface-hover:   #036356;
   --color-surface-raised:  #036356;
 
   --color-text-primary:    #ffefb3;
-  --color-text-secondary:  #9cd1c7;  /* #9cd1c7 — daha zengin teal-sage */
-  --color-text-tertiary:   #76a9a0;  /* #76a9a0 — muted sage */
-  --color-text-inverse:    #002622;
+  --color-text-secondary:  #A0D1CD;
+  --color-text-tertiary:   #6E9E95;
+  --color-text-inverse:    #001F1B;
 
-  --color-nav-bg:          #012e2a;
-  --color-nav-border:      #024d43;
+  --color-nav-bg:          #00201C;
+  --color-nav-border:      #0A4D43;
 
   --color-success:         #16a34a;
   --color-warning:         #ca8a04;
@@ -126,39 +106,35 @@ html.palette-v2 {
 
 
 
-
 /* ═══════════════════════════════════════════════════════════════
    PALETTE ALTERNATIVE — Monochrome Shadow
-   Black (#000000) → Gray (#808080)
+   Saf siyah zemin, net ayrışan kartlar ve keskin steel-platinum vurgu
    ═══════════════════════════════════════════════════════════════ */
 html.palette-alternative {
-  --color-accent:          #808080;
-  --color-accent-hover:    #969696;
-  --color-accent-subtle:   rgba(128, 128, 128, 0.18);
-  --color-accent-muted:    rgba(128, 128, 128, 0.10);
-  --color-accent-fg:       #000000;
-  /* 3. renk / jewel accent (2026-07-18): monokrom kimliği bozmayan soğuk
-     çelik-platin tonu — nötr gri accent'ten hafifçe mavimsi ayrışır, "keskin
-     metal" hissini korur. Progress bar / premium badge. */
-  --color-accent-gold:     #9FB4C7;   /* Steel Platinum */
+  --color-accent:          #A3A3A3;
+  --color-accent-hover:    #C5C5C5;
+  --color-accent-subtle:   rgba(163, 163, 163, 0.18);
+  --color-accent-muted:    rgba(163, 163, 163, 0.10);
+  --color-accent-fg:       #0A0A0A;
+  --color-accent-gold:     #9FB4C7;
 
-  --color-bg:              #000000;
-  --color-bg-elevated:     #0e0e0e;
+  --color-bg:              #050505;
+  --color-bg-elevated:     #121212;
   --color-bg-sunken:       #000000;
-  --color-border:          #2a2a2a;
-  --color-border-strong:   #474747;
+  --color-border:          #2C2C2C;
+  --color-border-strong:   #4D4D4D;
 
-  --color-surface:         #0e0e0e;
+  --color-surface:         #121212;
   --color-surface-hover:   #1a1a1a;
   --color-surface-raised:  #1a1a1a;
 
-  --color-text-primary:    #ffffff;
-  --color-text-secondary:  #808080;
-  --color-text-tertiary:   #555555;
-  --color-text-inverse:    #000000;
+  --color-text-primary:    #FFFFFF;
+  --color-text-secondary:  #9E9E9E;
+  --color-text-tertiary:   #666666;
+  --color-text-inverse:    #050505;
 
-  --color-nav-bg:          #000000;
-  --color-nav-border:      #1c1c1c;
+  --color-nav-bg:          #080808;
+  --color-nav-border:      #222222;
 
   --color-success:         #10B981;
   --color-warning:         #F59E0B;
@@ -177,37 +153,35 @@ html.palette-alternative {
 
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE LATIN — Sweet Cream
-   Cherry (#D2143A) → Vanilla (#F3E5AB)
+   PALETTE CLAY — Roland & Clay
+   Editoryal toprak & fildişi — French Open Roland Garros estetiği
    ═══════════════════════════════════════════════════════════════ */
-html.palette-latin {
-  --color-accent:          #F3E5AB;
-  --color-accent-hover:    #EDD990;
-  --color-accent-subtle:   rgba(243, 229, 171, 0.20);
-  --color-accent-muted:    rgba(243, 229, 171, 0.12);
-  --color-accent-fg:       #5a0010;
-  /* 3. renk / jewel accent (2026-07-18): vanilya accent'ten ayrışan sıcak
-     bakır-altın ton — "dansçı" karakterine sadık, kiraz zeminle sıcak
-     kontrast kurar. Progress bar / premium badge. */
-  --color-accent-gold:     #D68C45;   /* Warm Copper */
+html.palette-latin,
+html.palette-clay {
+  --color-accent:          #D96B43;
+  --color-accent-hover:    #C25630;
+  --color-accent-subtle:   rgba(217, 107, 67, 0.18);
+  --color-accent-muted:    rgba(217, 107, 67, 0.10);
+  --color-accent-fg:       #1F0A04;
+  --color-accent-gold:     #D68C45;
 
-  --color-bg:              #6a0018;
-  --color-bg-elevated:     #800020;
-  --color-bg-sunken:       #4e0010;
-  --color-border:          #a03040;
-  --color-border-strong:   #c04050;
+  --color-bg:              #110A07;
+  --color-bg-sunken:       #080504;
+  --color-bg-elevated:     #251A15;
+  --color-border:          #4A362D;
+  --color-border-strong:   #684C40;
 
-  --color-surface:         #800020;
-  --color-surface-hover:   #94042c;
-  --color-surface-raised:  #94042c;
+  --color-surface:         #251A15;
+  --color-surface-hover:   #2D1F19;
+  --color-surface-raised:  #2D1F19;
 
-  --color-text-primary:    #F3E5AB;
-  --color-text-secondary:  #ECB1BA;
-  --color-text-tertiary:   #c07080;
-  --color-text-inverse:    #6a0018;
+  --color-text-primary:    #F6EFE3;
+  --color-text-secondary:  #D2C0AF;
+  --color-text-tertiary:   #93816F;
+  --color-text-inverse:    #110A07;
 
-  --color-nav-bg:          #4e0010;
-  --color-nav-border:      #8a2030;
+  --color-nav-bg:          #0A0605;
+  --color-nav-border:      #33241D;
 
   --color-success:         #10B981;
   --color-warning:         #F59E0B;

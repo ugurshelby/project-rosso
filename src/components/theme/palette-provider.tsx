@@ -4,18 +4,20 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 
 // Aktif palet seti — Efendim'in isteğiyle 4'e indirildi (2026-07-17,
 // Donmuş Sis/palette-metal kaldırıldı — style-picker karşılaştırma turu sonrası).
+// Sweet Cream → Roland & Clay ile değiştirildi (2026-07-23).
 // Sıra önemli: bu sırayla kartlarda gösterilir. İlk eleman default.
 export type Palette =
   | 'palette-v2'           // Green Butter (default)
   | 'palette-v1'           // Amber Dark
   | 'palette-alternative'  // Monochrome
-  | 'palette-latin'        // Sweet Cream
+  | 'palette-clay'         // Roland & Clay (eski: palette-latin / Sweet Cream)
+  | 'palette-latin'        // (geriye dönük uyumluluk için)
 
 const ALL_PALETTES: Palette[] = [
   'palette-v2',
   'palette-v1',
   'palette-alternative',
-  'palette-latin',
+  'palette-clay',
 ]
 
 const STORAGE_KEY = 'rosso-palette'
@@ -37,7 +39,15 @@ export function PaletteProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY) as Palette | null
-    const active = stored && (ALL_PALETTES as string[]).includes(stored) ? stored : DEFAULT_PALETTE
+    let active: Palette = DEFAULT_PALETTE
+    if (stored) {
+      if ((ALL_PALETTES as string[]).includes(stored)) {
+        active = stored
+      } else if (stored === 'palette-latin') {
+        // Eski palette-latin'i yeni palette-clay'e yükselt
+        active = 'palette-clay'
+      }
+    }
     applyPalette(active)
     const id = requestAnimationFrame(() => {
       setPaletteState(active)
@@ -65,7 +75,7 @@ export function PaletteProvider({ children }: { children: React.ReactNode }) {
 
 function applyPalette(palette: Palette) {
   const html = document.documentElement
-  html.classList.remove(...ALL_PALETTES)
+  html.classList.remove(...ALL_PALETTES, 'palette-latin')
   html.classList.add(palette)
 }
 
@@ -77,30 +87,37 @@ export function usePalette() {
 export const PALETTE_META: Record<Palette, { label: string; description: string; bg: string; accent: string; text: string }> = {
   'palette-v2': {
     label: 'Yeşil Tereyağı',
-    description: 'Koyu yeşil zemin, tereyağı metin, sıcak amber vurgu. Rosso\'nun yeni imzası.',
-    bg: '#013e37',
+    description: 'Derin zümrüt zemin, tereyağı metin, sıcak amber vurgu. Rosso\'nun yeni imzası.',
+    bg: '#002B26',
     accent: '#FFB020',
     text: '#ffefb3',
   },
   'palette-v1': {
     label: 'Kehribar Koyu',
     description: 'OLED siyah zemin, amber vurgu. Rosso\'nun orijinal kimliği.',
-    bg: '#0A0A0A',
+    bg: '#080808',
     accent: '#F59E0B',
     text: '#FAFAF8',
   },
   'palette-alternative': {
     label: 'Monokrom',
     description: 'Saf siyahtan gri\'ye. Minimal, keskin.',
-    bg: '#000000',
-    accent: '#808080',
+    bg: '#050505',
+    accent: '#A3A3A3',
     text: '#FFFFFF',
   },
+  'palette-clay': {
+    label: 'Roland & Clay',
+    description: 'Editoryal toprak & fildişi. French Open estetiği.',
+    bg: '#110A07',
+    accent: '#D96B43',
+    text: '#F6EFE3',
+  },
   'palette-latin': {
-    label: 'Tatlı Krem',
-    description: 'Kirazdan vanilya krem\'e. Sıcak ritim.',
-    bg: '#D2143A',
-    accent: '#F3E5AB',
-    text: '#F3E5AB',
+    label: 'Roland & Clay',
+    description: 'Editoryal toprak & fildişi. French Open estetiği.',
+    bg: '#110A07',
+    accent: '#D96B43',
+    text: '#F6EFE3',
   },
 }

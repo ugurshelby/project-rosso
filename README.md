@@ -87,6 +87,6 @@ project-rosso/
 |---|---|
 | Docs haritası (konuya göre) | `docs/README.md` |
 | Çalışma anayasası (Claude Code) | `.claude/CLAUDE.md` |
-| Aktif üretim planı | `docs/plans/active/rosso-production-continuous-plan.md` |
+| Aktif üretim planı | `docs/plans/00-rosso-ana-plan.md` |
 | Tasarım sistemi | `docs/design/README.md` |
 | Worker deploy | `worker/RAILWAY.md` |

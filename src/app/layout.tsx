@@ -40,6 +40,10 @@ const archivoBlack = Archivo_Black({
   variable: '--font-display',
   weight: '400',
   subsets: ['latin', 'latin-ext'],
+  // PERF-2 (2026-07-24): Story Recap + marketing display'i — dashboard katmanı
+  // ilk yükünde KULLANILMIYOR (grep: 0 dosya). preload kapalı → CSS değişkeni
+  // çalışır ama font ancak recap/blog render edince iner, dashboard'ı tıkamaz.
+  preload: false,
 })
 
 // Müzik analitik display'i — dashboard/recap-liste/taste büyük sayısal
@@ -57,6 +61,10 @@ const barlowSemiCondensed = Barlow_Semi_Condensed({
   variable: '--font-social',
   weight: ['400', '500', '600', '700', '900'],
   subsets: ['latin', 'latin-ext'],
+  // PERF-2: Sosyal + Journey kalın sansı — dashboard/playlists ilk yükünde
+  // kullanılmıyor (grep: 0), taste'te 1 dosya (rozet). 5 ağırlık = ~5 woff2;
+  // preload kapalı → sosyal/journey/taste render edince iner, dashboard tıkanmaz.
+  preload: false,
 })
 
 // Journey serif'i — İNCE SERİF + KALIN SANS kontrastının serif yarısı.

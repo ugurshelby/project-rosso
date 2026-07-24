@@ -11,6 +11,7 @@ import {
   type PlaylistSortOption,
   type PlaylistViewMode,
 } from './playlist-library-toolbar'
+import { useIncrementalReveal } from './use-incremental-reveal'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
@@ -100,6 +101,11 @@ export function PlaylistLibrary({
     [playlists, selectedIds],
   )
 
+  // FAZ PERF-P1: kademeli görünürlük — ilk yükte 104 kartı değil ~24'ünü
+  // hydrate et, kullanıcı aşağı kaydırdıkça açılsın. TBT'nin kök nedeni buydu.
+  const { count, hasMore, sentinelRef } = useIncrementalReveal({ total: filtered.length })
+  const visible = useMemo(() => filtered.slice(0, count), [filtered, count])
+
   return (
     <>
       {/* Seçim çubuğu — YALNIZCA seçim modundayken görünür.
@@ -168,30 +174,36 @@ export function PlaylistLibrary({
           </button>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className={styles.grid} aria-label="Playlist ızgarası">
-          {filtered.map((p) => (
-            <PlaylistCard
-              key={p.id}
-              playlist={p}
-              hasMismatch={!connectedSet.has(p.platform as Platform)}
-              compact
-              selecting={selecting}
-              selected={selectedIds.has(p.id)}
-              onSelect={toggleSelected}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className={styles.listView} aria-label="Playlist listesi" role="list">
-          {filtered.map((p) => (
-            <div key={p.id} role="listitem">
-              <PlaylistListRow
+        <>
+          <div className={styles.grid} aria-label="Playlist ızgarası">
+            {visible.map((p) => (
+              <PlaylistCard
+                key={p.id}
                 playlist={p}
                 hasMismatch={!connectedSet.has(p.platform as Platform)}
+                compact
+                selecting={selecting}
+                selected={selectedIds.has(p.id)}
+                onSelect={toggleSelected}
               />
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          {hasMore && <div ref={sentinelRef} aria-hidden className={styles.revealSentinel} />}
+        </>
+      ) : (
+        <>
+          <div className={styles.listView} aria-label="Playlist listesi" role="list">
+            {visible.map((p) => (
+              <div key={p.id} role="listitem">
+                <PlaylistListRow
+                  playlist={p}
+                  hasMismatch={!connectedSet.has(p.platform as Platform)}
+                />
+              </div>
+            ))}
+          </div>
+          {hasMore && <div ref={sentinelRef} aria-hidden className={styles.revealSentinel} />}
+        </>
       )}
 
     </>

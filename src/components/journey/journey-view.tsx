@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Music } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
-import { CoverArt } from '@/components/media/cover-art'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { formatMinutes } from '@/components/catalog/listening-stats'
 import { getJourneyYearColors } from '@/lib/journey/palette'
@@ -53,7 +53,7 @@ export function JourneyView({
   years,
   covers,
 }: JourneyViewProps) {
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
   const sectionRefs = useRef(new Map<number, HTMLElement>())
 
@@ -291,7 +291,7 @@ export function JourneyView({
                             <CoverArt
                               kind="track"
                               id={yearCovers[1]!.trackId}
-                              src={yearCovers[1]!.imageUrl}
+                              src={yearCovers[1]!.imageUrl ? sizedUrl(yearCovers[1]!.imageUrl, 96) : null}
                               size={96}
                               alt={`${yearCovers[1]!.artist} — ${yearCovers[1]!.title}`}
                               className={styles.podiumCoverSide}
@@ -305,7 +305,7 @@ export function JourneyView({
                             <CoverArt
                               kind="track"
                               id={yearCovers[0]!.trackId}
-                              src={yearCovers[0]!.imageUrl}
+                              src={yearCovers[0]!.imageUrl ? sizedUrl(yearCovers[0]!.imageUrl, 140) : null}
                               size={140}
                               alt={`${yearCovers[0]!.artist} — ${yearCovers[0]!.title}`}
                               className={styles.podiumCoverCenter}
@@ -319,7 +319,7 @@ export function JourneyView({
                             <CoverArt
                               kind="track"
                               id={yearCovers[2]!.trackId}
-                              src={yearCovers[2]!.imageUrl}
+                              src={yearCovers[2]!.imageUrl ? sizedUrl(yearCovers[2]!.imageUrl, 96) : null}
                               size={96}
                               alt={`${yearCovers[2]!.artist} — ${yearCovers[2]!.title}`}
                               className={styles.podiumCoverSide}
@@ -340,7 +340,7 @@ export function JourneyView({
                                 key={cv.trackId}
                                 kind="track"
                                 id={cv.trackId}
-                                src={cv.imageUrl}
+                                src={cv.imageUrl ? sizedUrl(cv.imageUrl, 72) : null}
                                 size={72}
                                 alt={`${cv.artist} — ${cv.title}`}
                                 className={styles.mosaicCover}
@@ -410,7 +410,7 @@ export function JourneyView({
               <CoverArt
                 kind="track"
                 id={arc.lastTrack.trackId}
-                src={arc.lastTrack.imageUrl}
+                src={arc.lastTrack.imageUrl ? sizedUrl(arc.lastTrack.imageUrl, 56) : null}
                 size={56}
                 alt={`${arc.lastTrack.artist} — ${arc.lastTrack.title}`}
                 className={styles.todayCover}

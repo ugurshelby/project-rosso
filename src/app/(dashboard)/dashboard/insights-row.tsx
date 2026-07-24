@@ -1,13 +1,6 @@
-import dynamic from 'next/dynamic'
 import { getHourlyPattern, getPlatformBreakdown } from '@/lib/analytics/engine'
+import { LazyHourlyBarChart, LazyDonutChart } from '@/components/charts/lazy-visible-chart'
 import styles from './dashboard.module.css'
-
-const HourlyBarChart = dynamic(
-  () => import('@/components/charts/bar-chart').then(m => ({ default: m.HourlyBarChart }))
-)
-const DonutChart = dynamic(
-  () => import('@/components/charts/donut-chart').then(m => ({ default: m.DonutChart }))
-)
 
 interface InsightsRowProps {
   userId: string
@@ -46,7 +39,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
               </span>
             </div>
             <div className={styles.insightChartWrap}>
-              <HourlyBarChart data={hourlyPattern} />
+              <LazyHourlyBarChart data={hourlyPattern} />
             </div>
           </>
         ) : (
@@ -58,7 +51,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
         <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
         {platformBreakdown.length > 0 ? (
           <div className={styles.insightDonutWrap}>
-            <DonutChart data={platformBreakdown} />
+            <LazyDonutChart data={platformBreakdown} />
           </div>
         ) : (
           <div className={styles.insightEmpty}>Veri bekleniyor</div>

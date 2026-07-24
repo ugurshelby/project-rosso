@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, RefreshCw } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import styles from './freshness-bar.module.css'
 
 interface FreshnessBarProps {
@@ -12,7 +12,7 @@ interface FreshnessBarProps {
 
 export function FreshnessBar({ lastSyncLabel }: FreshnessBarProps) {
   const router = useRouter()
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
   const [isPending, startTransition] = useTransition()
   const [cooldown, setCooldown] = useState(false)
 

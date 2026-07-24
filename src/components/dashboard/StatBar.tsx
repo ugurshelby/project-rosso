@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import styles from '@/app/(dashboard)/dashboard/dashboard.module.css'
 
 interface Stat {
@@ -63,7 +63,7 @@ function StatItem({ raw, display, label, chips, animate }: Stat & { animate: boo
 }
 
 export function StatBar({ stats }: StatBarProps) {
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {

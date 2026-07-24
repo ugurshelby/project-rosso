@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { GenreSlice, Streak } from '@/lib/profile/queries'
 import styles from './StreakGenreCard.module.css'
 
@@ -19,7 +19,7 @@ const GENRE_COLORS = [
 ]
 
 export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps) {
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
   const top = genreSpectrum.slice(0, 3)
   const topGenre = genreSpectrum[0]
 

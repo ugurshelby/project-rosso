@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { HourlyBucket } from '@/lib/profile/queries'
 import styles from './ListeningIntensityCard.module.css'
 
@@ -12,7 +12,7 @@ interface ListeningIntensityCardProps {
 const HOUR_LABELS = ['1S', '4S', '12Ö', '4Ö', '8Ö'] as const
 
 export function ListeningIntensityCard({ buckets, peakHour }: ListeningIntensityCardProps) {
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
 
   const max = buckets.length > 0 ? Math.max(...buckets.map((b) => b.count), 1) : 1
 

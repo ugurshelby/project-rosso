@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import styles from './DiscoveryScoreCard.module.css'
 
 interface DiscoveryScoreCardProps {
@@ -35,7 +35,7 @@ const SCORE_STORY: Record<string, string> = {
 }
 
 export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: DiscoveryScoreCardProps) {
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
   const label = getScoreLabel(score)
   const color = getScoreColor(score)
   const circumference = 2 * Math.PI * 22

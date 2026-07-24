@@ -10,6 +10,7 @@ describe('sizedUrl — Storage görsel boyutlandırma (P0 2026-07-24)', () => {
     expect(out).toContain('width=72') // 2× DPR
     expect(out).toContain('height=72')
     expect(out).toContain('resize=cover')
+    expect(out).toContain('format=webp') // PERF-4
   })
 
   it('2× DPR uygular ama kaynağın 640 üst sınırını aşmaz', () => {

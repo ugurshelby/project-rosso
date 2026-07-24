@@ -154,9 +154,12 @@ function pickImage(images: SpotifyImage[], targetSize: number): string | null {
 export function sizedUrl(url: string, size: number): string {
   if (!url.includes('/storage/v1/object/public/')) return url // Spotify CDN vb. → dokunma
   const px = Math.min(Math.round(size * 2), 640) // 2× DPR, üst sınır kaynağın 640'ı
+  // PERF-4 (2026-07-24): webp — canlı test 2434→2000 bytes. Storage transform
+  // Accept header'a bakmadan format=webp'yi doğrudan uygular; tüm modern
+  // tarayıcılar destekler (CanIUse %98+), fallback gerekmez.
   return (
     url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') +
-    `?width=${px}&height=${px}&resize=cover&quality=80`
+    `?width=${px}&height=${px}&resize=cover&quality=80&format=webp`
   )
 }
 

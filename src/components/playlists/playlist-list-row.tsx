@@ -40,8 +40,16 @@ export function PlaylistListRow({ playlist, hasMismatch }: PlaylistListRowProps)
       <Link href={`/playlists/${playlist.id}`} className={styles.listRow} aria-label={playlist.name}>
         <div className={styles.listThumb} aria-hidden>
           {playlist.cover_url ? (
+            // P0 (2026-07-24): lazy + async — liste görünümünde de ekran dışı
+            // kapaklar ertelensin (grid'le aynı 3 MB sorunu, bkz. playlist-card).
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={playlist.cover_url} alt="" className={styles.listThumbImg} />
+            <img
+              src={playlist.cover_url}
+              alt=""
+              className={styles.listThumbImg}
+              loading="lazy"
+              decoding="async"
+            />
           ) : (
             <PlaylistCoverFallback platform={playlist.platform} iconSize={16} />
           )}

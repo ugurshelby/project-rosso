@@ -408,13 +408,16 @@ def run_recap_refresh(client: Any) -> dict[str, Any]:
     # Tekil kullanıcı listesi DB tarafında (CLAUDE.md §1.65 — `.limit()` + set()
     # yolu 253k satırlık play_events'te yalnız EN ESKİ kullanıcıları görüyordu,
     # Ferzan iki cron'dan da sessizce düşmüştü).
+    # recap_real_user_ids (0129): yalnız GERÇEK kullanıcılar — test profillerine
+    # recap üretilmez (Efendim 2026-07-24). taste_runner ise recap_user_ids'i
+    # (test dahil) kullanmaya devam eder; test profilleri eşleşme girdisidir.
     try:
-        res = client.rpc("recap_user_ids", {}).execute()
+        res = client.rpc("recap_real_user_ids", {}).execute()
         user_ids = sorted({u for u in (res.data or []) if u})
     except Exception as exc:  # noqa: BLE001
         # Sessizce eski yola düşmek yerine GÖRÜNÜR hata: bu RPC'nin kaybı
         # tam da yukarıdaki kırpma bug'ını geri getirir.
-        logger.exception("recap_user_ids RPC başarısız — tur iptal")
+        logger.exception("recap_real_user_ids RPC başarısız — tur iptal")
         return {"outcome": "error", "users_processed": 0, "errors": 1,
                 "error": str(exc)[:300]}
 
@@ -432,6 +435,19 @@ def run_recap_refresh(client: Any) -> dict[str, Any]:
             written_total += stats["written"]
             errors += stats["errors"]
             processed += 1
+            # P0 (0127): "Tüm Zamanlar" özet cache'ini tazele. Ağır sorgu
+            # (JOIN+COUNT DISTINCT, ~2,6sn) burada arka planda koşar — kullanıcı
+            # dashboard açılışında beklemesin. Recap tazelemeyi bozmasın diye
+            # ayrı try: cache hatası bir kullanıcının recap'ini düşürmemeli.
+            try:
+                client.rpc(
+                    "refresh_listening_summary_cache", {"p_user_id": uid}
+                ).execute()
+            except Exception as cache_exc:  # noqa: BLE001
+                logger.warning(
+                    "listening_summary_cache tazeleme başarısız user=%s: %s",
+                    uid, str(cache_exc)[:200],
+                )
         except Exception as exc:  # noqa: BLE001
             errors += 1
             logger.warning("recap refresh başarısız user=%s: %s", uid, str(exc)[:200])

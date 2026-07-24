@@ -213,8 +213,10 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 400px;
-  padding: 2.5rem 2rem;
+  /* KATMAN 2 (2026-07-24): form 1440p+'ta oyuncak gibi küçüktü (bug raporu) →
+     ~%17 büyütüldü (400→468) + padding arttı. */
+  max-width: 468px;
+  padding: 3rem 2.5rem;
   background: var(--color-bg-elevated);
   display: flex;
   flex-direction: column;
@@ -237,7 +239,7 @@
 .title {
   color: var(--font-color);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   letter-spacing: -0.03em;
   -webkit-font-smoothing: antialiased;
 }
@@ -264,19 +266,24 @@
   letter-spacing: 0.02em;
 }
 
-/* ─── Input: sadece alt border — referans Auth.tsx stili ─── */
+/* ─── Input: kart stili (KATMAN 2, 2026-07-24) ───
+   Eski alt-border input "eski/zayıf" duruyordu (bug raporu) → tam çerçeveli,
+   dolgulu, yuvarlak köşeli kart-input. Focus'ta accent halka. */
 .input {
   width: 100%;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--color-border-strong);
-  border-radius: 0;
-  padding: 0.75rem 0;
+  background: var(--color-bg-sunken);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1rem;
+  min-height: 48px;
   font-size: 0.9375rem;
   font-weight: 400;
   color: var(--font-color);
   outline: none;
-  transition: border-color var(--duration-base) ease;
+  transition:
+    border-color var(--duration-base) ease,
+    box-shadow var(--duration-base) ease,
+    background var(--duration-base) ease;
   -webkit-appearance: none;
 }
 
@@ -285,8 +292,14 @@
   font-weight: 300;
 }
 
+.input:hover:not(:focus) {
+  border-color: var(--color-accent-gold);
+}
+
 .input:focus {
-  border-bottom-color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-bg-elevated);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
 }
 
 /* ─── Submit: solid amber, uppercase, tracking ─── */

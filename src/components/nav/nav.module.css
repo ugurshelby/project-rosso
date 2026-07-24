@@ -274,12 +274,39 @@
 }
 
 /* ─── Logo mark (collapsed icon) ─── */
+/* KATMAN 2 (2026-07-24): dar modda çıplak "R" harfi çirkindi (bug raporu) →
+   accent zeminli minimal amblem rozeti. "Rosso" + Roland Garros toprak kort
+   kimliğiyle uyumlu sıcak accent kare. */
 .logoMark {
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-size: 1rem;
   font-weight: 800;
-  color: var(--color-accent);
-  font-family: var(--font-geist-mono), monospace;
+  line-height: 1;
+  font-family: var(--font-analytics), var(--font-geist-mono), monospace;
+  letter-spacing: 0;
   flex-shrink: 0;
+  box-shadow:
+    0 2px 8px color-mix(in srgb, var(--color-accent) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: transform var(--duration-base) cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow var(--duration-base) ease;
+}
+.logo:hover .logoMark {
+  transform: scale(1.06);
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--color-accent) 42%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .logoMark { transition: none; }
+  .logo:hover .logoMark { transform: none; }
 }
 
 /* ─── Bottom nav (<768px) — glassmorphism top-to-bottom collapse ─── */

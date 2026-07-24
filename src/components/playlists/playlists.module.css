@@ -24,6 +24,13 @@
   }
 }
 
+/* FAZ PERF-P1: kademeli görünürlük tetikleyicisi — görünmez ama scroll'da
+   IntersectionObserver'ın yakalayabilmesi için akışta yer kaplar. */
+.revealSentinel {
+  width: 100%;
+  height: 1px;
+}
+
 /* ─── Library toolbar ─── */
 .libraryToolbar {
   display: flex;
@@ -473,6 +480,30 @@
   height: 100% !important;
   border-radius: 0;
   background: transparent;
+}
+
+/* PERF-P3: kapak yakınlaşması — eski framer `whileHover={scale:1.04}` yerine saf
+   CSS. Yalnız GERÇEK hover (fare) cihazlarda: dokunmatikte "yapışık hover"
+   olmaz. Seçim modunda (data-selecting) kapalı. reduced-motion'da sabit. */
+.coverImg,
+.coverArtFill {
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cover:not([data-selecting]):hover .coverImg,
+  .cover:not([data-selecting]):hover .coverArtFill {
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coverImg,
+  .coverArtFill {
+    transition: none;
+  }
+  .cover:hover .coverImg,
+  .cover:hover .coverArtFill {
+    transform: none;
+  }
 }
 
 /* Metin bloğu — kutu kalktığı için dolgu da kalktı; kapağın hemen altında. */

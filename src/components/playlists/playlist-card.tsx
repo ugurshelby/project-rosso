@@ -1,33 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, Check } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
-import { motion, useReducedMotion } from 'motion/react'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
-/**
- * Dokunmatik cihazlarda ilk tap sonrası :hover/whileHover durumu bir sonraki
- * tap'e kadar "yapışık" kalabilir. Gerçek fare desteği olmayan cihazlarda
- * hover animasyonunu tamamen devre dışı bırakıyoruz.
- */
-function useHoverCapable(): boolean {
-  const [hoverCapable, setHoverCapable] = useState(false)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR'da window yok, client'ta ilk değeri senkronize etmek gerekli
-    setHoverCapable(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setHoverCapable(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return hoverCapable
-}
+// FAZ PERF-P1/P3 (2026-07-24): framer-motion (`motion/react`) SÖKÜLDÜ. Kart 104
+// kez render ediliyordu; her birinde 2 hook (useReducedMotion + useHoverCapable)
+// + 2 motion.div çalışıyordu → hydration yükü ve framer chunk'ı. Tek gerçek efekt
+// kapak `whileHover={scale:1.04}` idi — saf CSS `:hover` ile birebir. Dokunmatik
+// "yapışık hover" ve reduced-motion sorunları CSS media query'leriyle karşılanır
+// (bkz. playlists.module.css .cover:hover kuralı: @media (hover:hover) +
+// prefers-reduced-motion guard). Dış motion.div zaten ölüydü (animasyon prop'u yok).
 
 export interface PlaylistCardData {
   id: string
@@ -75,10 +62,6 @@ export function PlaylistCard({
   selected = false,
   onSelect,
 }: PlaylistCardProps) {
-  const reducedMotion = useReducedMotion()
-  const hoverCapable = useHoverCapable()
-  const enableHover = hoverCapable && !reducedMotion
-
   const cardClass = [
     styles.card,
     compact ? styles.cardCompact : '',
@@ -88,14 +71,11 @@ export function PlaylistCard({
     .join(' ')
 
   // Kartın iç içeriği — link ve buton sarmalayıcıları arasında paylaşılır.
+  // Kapak yakınlaşması artık CSS: .cover:hover .coverImg/.coverArtFill { scale }
+  // (yalnız @media (hover:hover), seçim modunda kapalı, reduced-motion'da sabit).
   const body = (
     <>
-      <motion.div
-        className={styles.cover}
-        whileHover={enableHover && !selecting ? { scale: 1.04 } : undefined}
-        transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-        style={{ overflow: 'hidden' }}
-      >
+      <div className={styles.cover} data-selecting={selecting || undefined}>
         {playlist.cover_url ? (
           // P0 (2026-07-24): lazy + async. Lighthouse'ta /playlists 3 MB görsel
           // yüklüyordu (204 kapak hepsi birden) çünkü bu düz <img>'de lazy yoktu
@@ -135,7 +115,7 @@ export function PlaylistCard({
         <div className={styles.coverPlatformLogo}>
           <PlatformMicroLogo platform={playlist.platform} />
         </div>
-      </motion.div>
+      </div>
 
       <div className={styles.cardBody}>
         <p className={styles.cardName}>{playlist.name}</p>
@@ -154,10 +134,7 @@ export function PlaylistCard({
   return (
     /* Kart artık kutu değil (Spotify düzeni) → yükselme/gölge animasyonu kalktı.
        Hover geri bildirimi: kart zemini belirir (CSS) + kapak hafifçe yakınlaşır. */
-    <motion.div
-      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-      style={{ position: 'relative', minWidth: 0 }}
-    >
+    <div style={{ position: 'relative', minWidth: 0 }}>
       {hasMismatch && !selecting && (
         <div
           className={styles.mismatchBadge}
@@ -187,6 +164,6 @@ export function PlaylistCard({
           {body}
         </Link>
       )}
-    </motion.div>
+    </div>
   )
 }

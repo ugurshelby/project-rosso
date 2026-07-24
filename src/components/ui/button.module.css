@@ -70,6 +70,10 @@
   background: var(--color-bg-sunken);
   color: var(--color-text-primary);
 }
+.ghost:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
 
 /* Danger — kırmızı solid (silme, bağlantı kesme) */
 .danger {
@@ -78,6 +82,10 @@
 }
 .danger:hover:not(:disabled) {
   background: var(--color-error-hover);
+}
+.danger:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
 }
 
 /* Icon — kare, sadece ikon (toolbar) */
@@ -92,6 +100,10 @@
 .icon:hover:not(:disabled) {
   background: var(--color-bg-sunken);
   color: var(--color-text-primary);
+}
+.icon:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
 }
 
 /* Boyutlar */
@@ -121,5 +133,11 @@
   .spinner {
     animation: none;
     opacity: 0.6;
+  }
+  /* PERF-P3: framer'daki `reducedMotion → tapAnimation:{}` karşılığı — basma
+     ölçekleme kapatılır, hover translate'ler de sakinleştirilir. */
+  .base:active:not(:disabled),
+  .primary:hover:not(:disabled) {
+    transform: none;
   }
 }

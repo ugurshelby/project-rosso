@@ -138,10 +138,26 @@ function pickImage(images: SpotifyImage[], targetSize: number): string | null {
   // width null olabilir (Spotify playlist kapakları): null'ları en sona koy,
   // hedef boyuta en yakın (ondan büyük tercih) görseli seç.
   const withW = images.filter((im): im is SpotifyImage & { width: number } => typeof im.width === 'number')
-  if (withW.length === 0) return images[0]!.url // boyut bilinmiyor → ilkini al
+  if (withW.length === 0) return sizedUrl(images[0]!.url, targetSize) // boyut bilinmiyor → ilkini al
   const sorted = withW.sort((a, b) => a.width - b.width)
   const bigEnough = sorted.find((im) => im.width >= targetSize)
-  return (bigEnough ?? sorted[sorted.length - 1]!).url
+  return sizedUrl((bigEnough ?? sorted[sorted.length - 1]!).url, targetSize)
+}
+
+/**
+ * P0 (2026-07-24): Kendi Supabase Storage kopyalarımız 640×640 sabit servis
+ * ediliyordu — 36px'lik yere 111 KB inmek (~57× israf, Lighthouse'ta ölçüldü).
+ * Storage image-transform CANLI test edildi: `render/image/public` + `?width`
+ * → 111 KB → 2 KB. Yalnız KENDİ Storage URL'lerimize uygulanır (Spotify CDN
+ * transform desteklemez). DPR için 2× istenir (retina netliği korunur).
+ */
+export function sizedUrl(url: string, size: number): string {
+  if (!url.includes('/storage/v1/object/public/')) return url // Spotify CDN vb. → dokunma
+  const px = Math.min(Math.round(size * 2), 640) // 2× DPR, üst sınır kaynağın 640'ı
+  return (
+    url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') +
+    `?width=${px}&height=${px}&resize=cover&quality=80`
+  )
 }
 
 export function CoverArt({

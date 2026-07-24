@@ -84,7 +84,7 @@ class _FakeClient:
         self.calls.append((name, args))
         res = MagicMock()
 
-        if name == "recap_user_ids":
+        if name == "recap_real_user_ids":
             if self.user_ids_raises:
                 raise self.user_ids_raises
             res.data = self._user_ids
@@ -241,7 +241,7 @@ def test_kullanici_listesi_DB_tarafinda_alinir():
     """
     client = _FakeClient()
     run_recap_refresh(client)
-    assert client.calls[0][0] == "recap_user_ids"
+    assert client.calls[0][0] == "recap_real_user_ids"
 
 
 def test_kullanici_listesi_alinamazsa_SESSIZCE_devam_ETMEZ():

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { BackButton } from '@/components/ui/back-button'
 import { Disc3, ExternalLink } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { isUuid } from '@/lib/security/route-params'
@@ -130,9 +131,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
         </>
       )}
 
-      <Link href="/playlists" className={styles.backLink}>
-        ← Çalma listelerine dön
-      </Link>
+      <BackButton className={styles.backLink} fallbackHref="/dashboard" />
     </div>
   )
 }

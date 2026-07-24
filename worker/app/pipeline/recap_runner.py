@@ -32,6 +32,28 @@ from typing import Any
 logger = logging.getLogger("rosso.worker.recap_runner")
 
 
+def is_period_completed(period_end: str, now: datetime | None = None) -> bool:
+    """Dönem TAMAMLANDI mı? (KATMAN 6 guard, 2026-07-25)
+
+    ⚠ Canlı olay (2026-07-24): cari dönem (henüz bitmemiş ay/yıl) için recap
+    üretiliyordu → 34 hatalı "yarım dönem" kaydı oluştu, elle silindi ama guard
+    KODDA YOKTU → cron yeniden üretecekti. Bu nöbetçi cari dönemi atlar.
+
+    Mantık: `period_end` (dönemin son günü, ör. aylık ay-sonu, yıllık 31 Aralık)
+    bugünden ÖNCEYSE dönem bitmiştir. Bugün hâlâ dönemin içindeyse (period_end
+    gelecekte veya bugün) dönem cari → recap üretilmez. Bu, bug raporundaki
+    `period_year<cur OR (==cur AND period_month<cur)` kuralının period_end ile
+    ifade edilmiş, ay/yıl ayrımı gerektirmeyen sağlam hâlidir.
+    """
+    now = now or datetime.now(timezone.utc)
+    try:
+        end = datetime.fromisoformat(f"{period_end}T23:59:59+00:00")
+    except (ValueError, TypeError):
+        # Tarih ayrıştırılamıyorsa güvenli taraf: üretme (cari say).
+        return False
+    return end < now
+
+
 def build_cover_payload(period_type: str, period_label: str) -> dict[str, Any]:
     """Kart 1 (Kapak) payload'ı.
 
@@ -361,7 +383,14 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
 
     written = 0
     errors = 0
+    skipped = 0
     for p in periods:
+        # KATMAN 6 guard: cari (henüz bitmemiş) dönem için recap ÜRETME.
+        # 2026-07-24 canlı olayı: yarım dönem kayıtları oluşup silinmişti,
+        # guard yoktu → cron yeniden üretiyordu. Artık atlanır.
+        if not is_period_completed(p["period_end"]):
+            skipped += 1
+            continue
         try:
             # Dönem sınırları RPC'lere timestamptz olarak gider (period_end
             # tarihin KENDİSİ dahil olsun diye gün sonuna çekilir).
@@ -396,7 +425,12 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
                 user_id, p.get("period_label"), str(exc)[:200],
             )
 
-    return {"periods": len(periods), "written": written, "errors": errors}
+    return {
+        "periods": len(periods),
+        "written": written,
+        "errors": errors,
+        "skipped_current": skipped,
+    }
 
 
 def run_recap_refresh(client: Any) -> dict[str, Any]:

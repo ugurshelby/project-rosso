@@ -1,6 +1,6 @@
 'use client'
 
-import { usePalette, PALETTE_META, type Palette } from '@/components/theme/palette-provider'
+import { usePalette, PALETTE_META, ALL_PALETTES, type Palette } from '@/components/theme/palette-provider'
 import styles from './palette-picker.module.css'
 
 const PALETTE_GRADIENT: Record<Palette, { from: string; mid: string; to: string }> = {
@@ -19,7 +19,9 @@ const PALETTE_GRADIENT: Record<Palette, { from: string; mid: string; to: string 
  */
 export function PalettePicker() {
   const { palette, setPalette } = usePalette()
-  const keys = Object.keys(PALETTE_META) as Palette[]
+  // KATMAN 6: Object.keys(PALETTE_META) palette-latin'i de içeriyordu → "Roland &
+  // Clay" iki kez, 4'lü grid bozuluyordu. ALL_PALETTES temiz 4'lük seçilebilir liste.
+  const keys = ALL_PALETTES
 
   return (
     <div className={styles.grid}>

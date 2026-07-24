@@ -11,6 +11,8 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock
 
+from datetime import datetime, timezone
+
 from app.pipeline.recap_runner import (
     build_cover_payload,
     build_discovery_payload,
@@ -19,9 +21,46 @@ from app.pipeline.recap_runner import (
     build_streak_payload,
     build_top_artists_payload,
     build_top_tracks_payload,
+    is_period_completed,
     refresh_user_recaps,
     run_recap_refresh,
 )
+
+
+# ── KATMAN 6 guard: cari dönem recap üretilmez ───────────────────────────────
+
+def test_gecmis_donem_tamamlanmis_sayilir():
+    now = datetime(2026, 7, 25, tzinfo=timezone.utc)
+    assert is_period_completed("2025-12-31", now) is True   # geçen yıl
+    assert is_period_completed("2026-06-30", now) is True   # geçen ay
+
+
+def test_cari_donem_tamamlanmamis_sayilir():
+    now = datetime(2026, 7, 25, tzinfo=timezone.utc)
+    # Bu ayın sonu (Temmuz 2026) henüz gelmedi → cari, üretilmez.
+    assert is_period_completed("2026-07-31", now) is False
+    # Bu yılın sonu henüz gelmedi.
+    assert is_period_completed("2026-12-31", now) is False
+
+
+def test_bozuk_tarih_guvenli_tarafta_uretmez():
+    now = datetime(2026, 7, 25, tzinfo=timezone.utc)
+    assert is_period_completed("bozuk-tarih", now) is False
+
+
+def test_refresh_cari_donemi_atlar():
+    """refresh_user_recaps cari dönemi skip eder, geçmişi yazar."""
+    now_year = datetime.now(timezone.utc).year
+    client = MagicMock()
+    # Bir geçmiş, bir cari (bu yıl sonu) dönem.
+    client.rpc.return_value.execute.return_value.data = [
+        {"period_type": "year", "period_label": "2020",
+         "period_start": "2020-01-01", "period_end": "2020-12-31"},
+        {"period_type": "year", "period_label": str(now_year),
+         "period_start": f"{now_year}-01-01", "period_end": f"{now_year}-12-31"},
+    ]
+    result = refresh_user_recaps(client, "user-1")
+    assert result["skipped_current"] == 1
 
 
 # ── saf helper ───────────────────────────────────────────────────────────────

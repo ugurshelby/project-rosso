@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { BackButton } from '@/components/ui/back-button'
 import { notFound } from 'next/navigation'
 import { Mic2, Disc3, ExternalLink } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
@@ -123,9 +124,7 @@ export default async function ArtistDetailPage({ params }: PageProps) {
         </>
       )}
 
-      <Link href="/playlists" className={styles.backLink}>
-        ← Çalma listelerine dön
-      </Link>
+      <BackButton className={styles.backLink} fallbackHref="/dashboard" />
     </div>
   )
 }

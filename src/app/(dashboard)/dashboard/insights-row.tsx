@@ -1,5 +1,6 @@
 import { getHourlyPattern, getPlatformBreakdown } from '@/lib/analytics/engine'
 import { LazyHourlyBarChart, LazyDonutChart } from '@/components/charts/lazy-visible-chart'
+import { ChronotypeCard } from '@/components/dashboard/chronotype-card'
 import styles from './dashboard.module.css'
 
 interface InsightsRowProps {
@@ -47,16 +48,26 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
         )}
       </section>
 
-      <section className={styles.insightCard} aria-label="Platform dağılımı">
-        <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
-        {platformBreakdown.length > 0 ? (
-          <div className={styles.insightDonutWrap}>
-            <LazyDonutChart data={platformBreakdown} />
-          </div>
-        ) : (
-          <div className={styles.insightEmpty}>Veri bekleniyor</div>
-        )}
-      </section>
+      {/* KATMAN 3: tek platformda "Platform Dağılımı" donut ölü alandı → kronotip
+          persona kartı. Çok platformda mevcut donut kalır. Veri (hourlyPattern)
+          zaten çekildi, ekstra RPC yok. */}
+      {platformBreakdown.length === 1 && hourlyPattern.length > 0 ? (
+        <section className={styles.insightCard} aria-label="Kronotip">
+          <p className={styles.insightCardEyebrow}>Dinleme Kronotipin</p>
+          <ChronotypeCard hourlyPattern={hourlyPattern} />
+        </section>
+      ) : (
+        <section className={styles.insightCard} aria-label="Platform dağılımı">
+          <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
+          {platformBreakdown.length > 0 ? (
+            <div className={styles.insightDonutWrap}>
+              <LazyDonutChart data={platformBreakdown} />
+            </div>
+          ) : (
+            <div className={styles.insightEmpty}>Veri bekleniyor</div>
+          )}
+        </section>
+      )}
     </div>
   )
 }

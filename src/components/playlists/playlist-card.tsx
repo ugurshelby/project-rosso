@@ -97,8 +97,18 @@ export function PlaylistCard({
         style={{ overflow: 'hidden' }}
       >
         {playlist.cover_url ? (
+          // P0 (2026-07-24): lazy + async. Lighthouse'ta /playlists 3 MB görsel
+          // yüklüyordu (204 kapak hepsi birden) çünkü bu düz <img>'de lazy yoktu
+          // — CoverArt'ın IntersectionObserver'ı yalnız cover_url YOKken devreye
+          // giriyordu. Liste öğesi (hero değil) → ekran dışı kapaklar ertelenir.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={playlist.cover_url} alt="" className={styles.coverImg} />
+          <img
+            src={playlist.cover_url}
+            alt=""
+            className={styles.coverImg}
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <CoverArt
             kind="playlist"

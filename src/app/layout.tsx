@@ -89,6 +89,20 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} h-full antialiased`}
     >
       <head>
+        {/* PERF-1 (2026-07-24): Dış görsel kaynaklarına preconnect — DNS+TLS
+            el sıkışmasını erkene çeker (görseller sonra gelse de bağlantı hazır).
+            Supabase Storage = kendi kapak/avatar kopyalarımız (kritik, preconnect).
+            Spotify CDN = playlist kapakları (2 varyant, dns-prefetch yeterli). */}
+        {process.env.NEXT_PUBLIC_SUPABASE_URL && (
+          <link
+            rel="preconnect"
+            href={new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin}
+            crossOrigin="anonymous"
+          />
+        )}
+        <link rel="dns-prefetch" href="https://image-cdn-fa.spotifycdn.com" />
+        <link rel="dns-prefetch" href="https://image-cdn-ak.spotifycdn.com" />
+
         {/* Palet flash önleyici — hydration öncesi localStorage'dan okur.
             Liste palette-provider.tsx'teki ALL_PALETTES ile senkron tutulmalı
             (2026-07-17: eski liste 'palette-metal'i biliyordu, alternative/latin'i

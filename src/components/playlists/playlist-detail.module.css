@@ -34,6 +34,28 @@
   );
 }
 
+/* KATMAN 5 (2026-07-25): hero sönüktü → sinematik ambient glow (accent, seyrek,
+   tek odak — design.md §9). Scrim: gradient zaten metin okunurluğunu taşıyor. */
+.heroCoverFull::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  left: -10%;
+  width: 55%;
+  height: 180%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-accent) 14%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+.heroCoverFull > * {
+  position: relative;
+  z-index: 1;
+}
+
 @media (min-width: 768px) {
   .heroCoverFull {
     gap: var(--space-6);
@@ -41,16 +63,17 @@
   }
 }
 
-/* Kare kapak — kırpılmaz, esnetilmez. */
+/* Kare kapak — kırpılmaz, esnetilmez. KATMAN 5: masaüstünde küçüktü (168px),
+   sönük duruyordu → 224px'e büyütüldü (sinematik hero), gölge güçlendirildi. */
 .heroCoverImg,
 .heroCoverArtFill {
-  width: clamp(104px, 26vw, 168px) !important;
-  height: clamp(104px, 26vw, 168px) !important;
+  width: clamp(112px, 28vw, 224px) !important;
+  height: clamp(112px, 28vw, 224px) !important;
   flex-shrink: 0;
   border-radius: var(--radius-md);
   object-fit: cover;
   background: transparent;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.42);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
 }
 
 .heroOverlay {

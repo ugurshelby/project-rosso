@@ -1,5 +1,6 @@
 'use client'
 
+import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
 import type { Period } from '@/lib/analytics/engine'
@@ -42,18 +43,27 @@ export function PeriodSelector({ value, onChange, basePath = '/recap' }: PeriodS
   const router = useRouter()
   const reduced = useReducedMotion()
   const subLabel = getPeriodSubLabel(value)
+  // KATMAN 3 (2026-07-25): filtre değişince "donmuş hissi" vardı (skeleton yok).
+  // router.push'u transition'a sar → isPending sırasında selector dimmed/pulse
+  // görsel geri bildirim verir (tıklama anında "işleniyor").
+  const [isPending, startTransition] = useTransition()
 
   function handleClick(p: Period) {
     if (onChange) {
       onChange(p)
     } else {
-      router.push(`${basePath}?period=${p}`, { scroll: false })
+      startTransition(() => {
+        router.push(`${basePath}?period=${p}`, { scroll: false })
+      })
     }
   }
 
   return (
-    <div className={styles.periodSelectorWrap}>
-      <nav className={styles.periodStrip} aria-label="Zaman dilimi">
+    <div
+      className={styles.periodSelectorWrap}
+      data-pending={isPending && !reduced ? 'true' : undefined}
+    >
+      <nav className={styles.periodStrip} aria-label="Zaman dilimi" aria-busy={isPending || undefined}>
         {PERIODS.map((p) => (
           <button
             key={p}

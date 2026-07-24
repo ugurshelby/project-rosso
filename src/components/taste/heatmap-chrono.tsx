@@ -24,14 +24,18 @@ interface HeatmapChronoProps {
   data: ChronotypeSummary
 }
 
+// KATMAN 4 (2026-07-25): şeritler tema accent'ine bürünüyordu (her paletde farklı
+// renk) → bug raporu "KESİNLİKLE monokrom" istiyor. Isı skalası artık
+// text-primary ↔ bg-sunken arası (nötr gri kademesi, palet renginden bağımsız).
+// Peak hücre = en yoğun ton (tam text-primary), accent değil.
 function getCellColor(playCount: number, maxCount: number, isPeak: boolean): string {
-  if (isPeak) return 'var(--color-accent)'
+  if (isPeak) return 'var(--color-text-primary)'
   if (maxCount === 0 || playCount === 0) return 'var(--color-bg-sunken)'
   const intensity = playCount / maxCount
-  if (intensity >= 0.75) return 'color-mix(in srgb, var(--color-accent) 60%, var(--color-bg-sunken))'
-  if (intensity >= 0.5)  return 'color-mix(in srgb, var(--color-accent) 35%, var(--color-bg-sunken))'
-  if (intensity >= 0.25) return 'color-mix(in srgb, var(--color-accent) 18%, var(--color-bg-sunken))'
-  return 'color-mix(in srgb, var(--color-accent) 8%, var(--color-bg-sunken))'
+  if (intensity >= 0.75) return 'color-mix(in srgb, var(--color-text-primary) 60%, var(--color-bg-sunken))'
+  if (intensity >= 0.5)  return 'color-mix(in srgb, var(--color-text-primary) 35%, var(--color-bg-sunken))'
+  if (intensity >= 0.25) return 'color-mix(in srgb, var(--color-text-primary) 18%, var(--color-bg-sunken))'
+  return 'color-mix(in srgb, var(--color-text-primary) 8%, var(--color-bg-sunken))'
 }
 
 function HeatmapCard({ data }: { data: ChronotypeCardData }) {

@@ -13,7 +13,11 @@ export type Palette =
   | 'palette-clay'         // Roland & Clay (eski: palette-latin / Sweet Cream)
   | 'palette-latin'        // (geriye dönük uyumluluk için)
 
-const ALL_PALETTES: Palette[] = [
+// KATMAN 6 (2026-07-25): SEÇİLEBİLİR paletler — palette-latin BİLİNÇLİ dışarıda
+// (yalnız geriye-dönük storage değeri için var, picker'da göründüğünde "Roland &
+// Clay" iki kez çıkıp 4'lü grid'i bozuyordu). Picker bunu kullanır, PALETTE_META
+// keys'ini DEĞİL.
+export const ALL_PALETTES: Palette[] = [
   'palette-v2',
   'palette-v1',
   'palette-alternative',

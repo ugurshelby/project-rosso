@@ -2,7 +2,8 @@
 .hero {
   position: relative;
   overflow: hidden;
-  padding: var(--space-16) 0 var(--space-12);
+  /* KATMAN 4: dikey nefes azaltıldı (space-16→space-12) — hero domine etmesin. */
+  padding: var(--space-12) 0 var(--space-10);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -28,10 +29,13 @@
 }
 
 .name {
-  font-size: clamp(3rem, 8vw, 6rem);
+  /* KATMAN 4 (2026-07-25): masaüstünde devasaydı (6rem), metin kayboluyordu
+     (bug raporu). Üst sınır 6→4.25rem — hero artık sayfayı domine etmiyor,
+     tipografik hiyerarşi net kalıyor (subtitle/description ile dengeli). */
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
   font-weight: 900;
   letter-spacing: -0.03em;
-  line-height: 0.95;
+  line-height: 1;
   color: var(--color-text-primary);
   position: relative;
   z-index: 1;

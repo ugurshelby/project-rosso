@@ -1,5 +1,6 @@
-'use client'
-
+// PERF-3b (2026-07-24): 'use client' KALDIRILDI — bileşen tamamen statik (props
+// alıp JSX döner, hook/event/browser API yok). Parent taste/page.tsx server
+// component; server'da render edilerek hydration bundle'ından çıkar.
 import styles from './identity-hero.module.css'
 
 export interface MusicalIdentity {

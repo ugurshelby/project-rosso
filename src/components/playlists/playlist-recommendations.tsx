@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Disc3, RefreshCw, Loader2 } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt } from '@/components/media/cover-art'
 import type { PlaylistRecommendation } from '@/lib/playlists/recommendations'
 import { refreshPlaylistRecommendations } from '@/lib/playlists/recommendations-action'
@@ -36,7 +36,7 @@ const REASON_LABEL: Record<PlaylistRecommendation['reason'], string> = {
 export function PlaylistRecommendations({ playlistId, recommendations: initial }: Props) {
   const [items, setItems] = useState(initial)
   const [pending, startTransition] = useTransition()
-  const reduced = useReducedMotion()
+  const reduced = usePrefersReducedMotion()
 
   function handleRefresh() {
     startTransition(async () => {

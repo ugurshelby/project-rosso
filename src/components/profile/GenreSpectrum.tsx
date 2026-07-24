@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { GenreSlice } from '@/lib/profile/queries'
 import styles from './GenreSpectrum.module.css'
 
@@ -9,7 +9,7 @@ interface GenreSpectrumProps {
 }
 
 export function GenreSpectrum({ slices }: GenreSpectrumProps) {
-  const prefersReducedMotion = useReducedMotion()
+  const prefersReducedMotion = usePrefersReducedMotion()
 
   return (
     <section>

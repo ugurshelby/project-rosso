@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
 import { ErrorCard } from '@/components/design/error-card'
-import { WaveInput } from '@/components/design/wave-input'
 import styles from '../auth.module.css'
 
 export function LoginForm() {
@@ -68,24 +67,36 @@ export function LoginForm() {
       </div>
 
       <div className={styles.field}>
-        <WaveInput
-          value={email}
-          onChange={setEmail}
-          label="E-posta"
+        <label className={styles.label} htmlFor="email">
+          E-posta
+        </label>
+        <input
+          id="email"
           name="email"
+          className={styles.input}
           type="email"
+          autoComplete="email"
           required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="sen@ornek.com"
         />
       </div>
 
       <div className={styles.field}>
-        <WaveInput
-          value={password}
-          onChange={setPassword}
-          label="Şifre"
+        <label className={styles.label} htmlFor="password">
+          Şifre
+        </label>
+        <input
+          id="password"
           name="password"
+          className={styles.input}
           type="password"
+          autoComplete="current-password"
           required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
         />
       </div>
 

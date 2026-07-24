@@ -95,8 +95,13 @@ export default function LandingPage() {
       {/* ── Hero viewport ── Hero + marquee birlikte ilk ekrana (100dvh) sığar;
           marquee her zaman hero'nun dip şeridi olarak görünür. */}
       <div className={styles.heroViewport}>
-      {/* ── Hero ── */}
+      {/* ── Hero ── KATMAN 2 (2026-07-24): masaüstünde asimetrik iki-kolon
+          (landing-design.md §5 "masaüstünde asimetrik"). Sol = metin/CTA,
+          sağ = dekoratif floating recap kart yığını — "hero sağı boş" +
+          "müzik kimliği yok" şikayetini (bug raporu) çözer. Mobilde tek kolon,
+          görsel sütun gizlenir (yatay scroll yok). */}
       <section className={styles.hero}>
+        <div className={styles.heroContent}>
         <HeroReveal delay={0}>
           <div className={styles.eyebrowWrap}>
             <span className={styles.eyebrowDot} aria-hidden />
@@ -160,6 +165,35 @@ export default function LandingPage() {
                 <span className={styles.statLabel}>{label}</span>
               </div>
             ))}
+          </div>
+        </HeroReveal>
+        </div>
+
+        {/* Sağ görsel sütun — dekoratif floating kartlar (aria-hidden, sunum). */}
+        <HeroReveal delay={0.2} className={styles.heroVisual}>
+          <div className={styles.floatCards} aria-hidden>
+            <div className={`${styles.floatCard} ${styles.floatCardBack}`}>
+              <span className={styles.floatCardEyebrow}>2024</span>
+              <span className={styles.floatCardTitle}>Gece Yarısı Cazcısı</span>
+            </div>
+            <div className={`${styles.floatCard} ${styles.floatCardMid}`}>
+              <span className={styles.floatCardEyebrow}>Nisan 2026</span>
+              <span className={styles.floatCardTitle}>Melankolik Indie Ayı</span>
+              <span className={styles.floatCardMeta}>1.980 dakika · 34 sanatçı</span>
+            </div>
+            <div className={`${styles.floatCard} ${styles.floatCardFront}`}>
+              <span className={styles.floatCardEyebrow}>Müzikal Kimlik</span>
+              <span className={styles.floatCardTitle}>Sakin · Katmanlı · Gece</span>
+              <div className={styles.floatCardDots}>
+                {PLATFORMS.map((p) => (
+                  <span
+                    key={p}
+                    className={styles.floatCardDot}
+                    style={{ background: platformConfig[p].color }}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </HeroReveal>
       </section>

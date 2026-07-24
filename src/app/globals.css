@@ -22,15 +22,18 @@ html.palette-v1 {
   --color-accent-gold:     #C87F4A;   /* Aged Copper */
 
   /* ─── Dark surfaces ─── */
+  /* KATMAN 2 / 04-renk P2 (2026-07-24): bg↔elevated kontrastı 1.09→1.30'a
+     açıldı (kartlar zeminde eriyordu — WCAG luminance ile ölçüldü). Hue
+     korundu (her kanal aynı oranda), border %20 keskinleştirildi. */
   --color-bg:              #080808;
-  --color-bg-elevated:     #141412;
+  --color-bg-elevated:     #252521;
   --color-bg-sunken:       #030303;
-  --color-border:          #2E2E28;
-  --color-border-strong:   #42423B;
+  --color-border:          #383831;
+  --color-border-strong:   #4E4E46;
 
-  --color-surface:         #141412;
-  --color-surface-hover:   #1A1A18;
-  --color-surface-raised:  #1A1A18;
+  --color-surface:         #252521;
+  --color-surface-hover:   #2E2E29;
+  --color-surface-raised:  #2E2E29;
 
   --color-bg-base:         var(--color-bg);
   --color-hover:           rgba(255, 255, 255, 0.06);
@@ -118,15 +121,16 @@ html.palette-alternative {
   --color-accent-fg:       #0A0A0A;
   --color-accent-gold:     #9FB4C7;
 
+  /* KATMAN 2 / 04-renk P2: bg↔elevated 1.09→1.31 (kart ayrışması). */
   --color-bg:              #050505;
-  --color-bg-elevated:     #121212;
+  --color-bg-elevated:     #242424;
   --color-bg-sunken:       #000000;
-  --color-border:          #2C2C2C;
-  --color-border-strong:   #4D4D4D;
+  --color-border:          #363636;
+  --color-border-strong:   #5B5B5B;
 
-  --color-surface:         #121212;
-  --color-surface-hover:   #1a1a1a;
-  --color-surface-raised:  #1a1a1a;
+  --color-surface:         #242424;
+  --color-surface-hover:   #2C2C2C;
+  --color-surface-raised:  #2C2C2C;
 
   --color-text-primary:    #FFFFFF;
   --color-text-secondary:  #9E9E9E;
@@ -165,15 +169,16 @@ html.palette-clay {
   --color-accent-fg:       #1F0A04;
   --color-accent-gold:     #D68C45;
 
+  /* KATMAN 2 / 04-renk P2: bg↔elevated 1.16→1.30 (kart ayrışması, hue korundu). */
   --color-bg:              #110A07;
   --color-bg-sunken:       #080504;
-  --color-bg-elevated:     #251A15;
-  --color-border:          #4A362D;
-  --color-border-strong:   #684C40;
+  --color-bg-elevated:     #32231C;
+  --color-border:          #5A4237;
+  --color-border-strong:   #7B5A4C;
 
-  --color-surface:         #251A15;
-  --color-surface-hover:   #2D1F19;
-  --color-surface-raised:  #2D1F19;
+  --color-surface:         #32231C;
+  --color-surface-hover:   #3B2A21;
+  --color-surface-raised:  #3B2A21;
 
   --color-text-primary:    #F6EFE3;
   --color-text-secondary:  #D2C0AF;

@@ -231,6 +231,125 @@
   padding: clamp(6rem, 12vh, 8rem) var(--space-6) clamp(2rem, 5vh, 3.5rem);
 }
 
+.heroContent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Sağ görsel sütun — yalnız geniş masaüstünde (asimetrik hero). Mobil/tablette
+   gizli → yatay scroll yok, metin tam genişlik. */
+.heroVisual {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    display: grid;
+    /* Asimetrik: sol metin daha geniş (7), sağ görsel dar (5). 3 eşit kart
+       değil — landing-design.md §5 asimetri kuralı. */
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4.5rem);
+  }
+  .heroVisual {
+    display: block;
+    position: relative;
+    min-height: 380px;
+  }
+}
+
+/* ── Floating recap kart yığını (dekoratif, aria-hidden) ── */
+.floatCards {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 380px;
+}
+
+.floatCard {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 260px;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+/* Üst üste hafif kaymış yığın — derinlik hissi (eşit grid DEĞİL). */
+.floatCardBack {
+  top: 0;
+  right: 24px;
+  transform: rotate(-5deg) scale(0.92);
+  opacity: 0.62;
+}
+.floatCardMid {
+  top: 96px;
+  right: 60px;
+  transform: rotate(2.5deg);
+  opacity: 0.85;
+}
+.floatCardFront {
+  top: 210px;
+  right: 8px;
+  border-color: var(--color-accent-muted);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--color-accent-muted);
+}
+
+.floatCardEyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  /* landing-design.md §3: accent enflasyonu yasak — floating kartlar dekoratif,
+     accent yalnız hero CTA'da kalır. Eyebrow'lar tertiary (nötr mono etiket). */
+  color: var(--color-text-tertiary);
+}
+.floatCardTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  line-height: 1.15;
+}
+.floatCardMeta {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.02em;
+}
+.floatCardDots {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.floatCardDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* Yumuşak yüzme animasyonu — landing-design.md §8: ince, transform-only. */
+@media (prefers-reduced-motion: no-preference) {
+  .floatCardBack { animation: heroFloat 7s ease-in-out infinite; }
+  .floatCardMid { animation: heroFloat 6s ease-in-out 0.4s infinite; }
+  .floatCardFront { animation: heroFloat 8s ease-in-out 0.2s infinite; }
+}
+@keyframes heroFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+
 /* Mono eyebrow label */
 .eyebrowWrap {
   display: inline-flex;
@@ -734,28 +853,59 @@
   max-width: 680px;
 }
 
+/* KATMAN 2 (2026-07-24): düz border-top listesi → görsel timeline. Numaralar
+   accent halkalı düğüm, aralarında dikey bağlantı çizgisi (::before). İnce,
+   editorial (landing-design.md) — kart yığını değil. */
 .step {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-8);
+  gap: var(--space-6);
   padding: var(--space-8) 0;
-  border-top: 1px solid var(--color-border);
+  position: relative;
 }
 
+/* Düğümden bir sonraki düğüme uzanan dikey timeline çizgisi. */
+.step::before {
+  content: '';
+  position: absolute;
+  left: 17px; /* düğüm merkezine hizalı (36/2 - 1) */
+  top: calc(var(--space-8) + 36px);
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    var(--color-accent-muted),
+    var(--color-border) 60%,
+    transparent
+  );
+}
+.step:last-child::before {
+  display: none;
+}
 .step:first-child {
-  border-top: none;
   padding-top: 0;
+}
+.step:first-child::before {
+  top: 36px;
 }
 
 .stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--color-accent);
   flex-shrink: 0;
-  width: 32px;
-  padding-top: 4px; /* align with title baseline */
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--color-accent-muted);
+  background: var(--color-bg-elevated);
+  position: relative;
+  z-index: 1;
 }
 
 .stepTitle {

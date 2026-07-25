@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { hasOnboarded } from '@/lib/social/onboarding'
+import { recoverIfSelfDeleted } from '@/lib/account/recovery'
 import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { getUnreadMessageCount } from '@/lib/social/unread'
 import { refreshSpotifyToken, refreshYouTubeToken } from '@/lib/platform-auth'
@@ -71,6 +72,11 @@ export default async function DashboardLayout({
   children: React.ReactNode
 }) {
   const user = await requireAuth()
+
+  // ── Hesap kurtarma guard'ı (KATMAN 1) ────────────────────────────────────────
+  // Kullanıcı kendi hesabını soft-delete ettikten sonra 30 gün içinde tekrar giriş
+  // yaparsa = vazgeçti → otomatik geri al (admin'in sildiği kayıt geçemez).
+  await recoverIfSelfDeleted(user.id)
 
   // ── Onboarding kapısı ────────────────────────────────────────────────────────
   // Profilini henüz kurmamış kullanıcıyı /onboarding'e yönlendir. /onboarding

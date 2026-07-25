@@ -13,9 +13,11 @@ Critical rules:
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import os
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -25,6 +27,20 @@ from app.playlist_rules.rules import top_month, top_year, RuleTrack
 from app.services.yt_throttle import throttle_sleep, backoff_sleep
 
 logger = logging.getLogger(__name__)
+
+# Varsayılan playlist kapakları — TÜM kullanıcılar için ortak (Efendim 2026-07-25).
+# worker/assets/playlist-covers/monthly/{01..12}.jpg + annual.jpg.
+# Kapaklar ≤256KB olmalı (Spotify limiti); repo'ya eklenirken küçültülür.
+_COVERS_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "playlist-covers"
+
+
+def _cover_path_for(rule_type: str, month: int) -> Optional[Path]:
+    """Kural tipine göre varsayılan kapak dosyası. Yoksa None (kapak atlanır)."""
+    if rule_type == "top_year":
+        p = _COVERS_DIR / "annual.jpg"
+    else:
+        p = _COVERS_DIR / "monthly" / f"{month:02d}.jpg"
+    return p if p.is_file() else None
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -88,8 +104,20 @@ async def _create_spotify_playlist(
     user_id: str,
     name: str,
     track_ids: list[str],
+    cover_path: Optional[Path] = None,
 ) -> Optional[str]:
-    """Create Spotify playlist and add tracks. Returns playlist_id or None."""
+    """Create Spotify playlist, add tracks, follow (kütüphane), kapak yükle.
+
+    Returns playlist_id or None.
+
+    ── 2026-07-25 (Efendim canlıda gördü, engine.ts ile paralel düzeltme) ──
+    · FOLLOW: /me/playlists POST playlist'i OLUŞTURUR ama kullanıcının
+      KÜTÜPHANESİNE eklemez — ayrıca PUT .../followers gerekir, yoksa
+      "Kitaplığım"da görünmez. İkincil: başarısız olsa da playlist durur.
+    · KAPAK: varsayılan aylık/yıllık kapak PUT .../images ile yüklenir.
+      `ugc-image-upload` scope'u ister (0 kullanıcı yeniden bağlanınca gelir);
+      yoksa 403 → yalnız loglanır, playlist yine tam.
+    """
     tokens = _get_platform_token(user_id, "spotify")
     if not tokens.get("is_active") or not tokens.get("access_token"):
         logger.warning("Spotify not connected for user %s", user_id)
@@ -137,6 +165,44 @@ async def _create_spotify_playlist(
                 },
                 json={"uris": uris},
             )
+
+        # FOLLOW — kütüphaneye ekle (ikincil, hata playlist'i düşürmez).
+        try:
+            follow_resp = await client.put(
+                f"https://api.spotify.com/v1/playlists/{playlist_id}/followers",
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Content-Type": "application/json",
+                },
+                json={"public": False},
+            )
+            if follow_resp.status_code not in (200, 204):
+                logger.warning(
+                    "Spotify follow failed (%s) — playlist %s kütüphanede görünmeyebilir",
+                    follow_resp.status_code, playlist_id,
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Spotify follow exception %s: %s", playlist_id, exc)
+
+        # KAPAK — varsayılan kapak (ikincil, ugc-image-upload scope ister).
+        if cover_path is not None:
+            try:
+                b64 = base64.b64encode(cover_path.read_bytes()).decode("ascii")
+                img_resp = await client.put(
+                    f"https://api.spotify.com/v1/playlists/{playlist_id}/images",
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Content-Type": "image/jpeg",
+                    },
+                    content=b64,
+                )
+                if img_resp.status_code not in (200, 202):
+                    logger.warning(
+                        "Spotify kapak yüklenemedi (%s) playlist %s — scope eksik olabilir",
+                        img_resp.status_code, playlist_id,
+                    )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Spotify kapak exception %s: %s", playlist_id, exc)
 
     logger.info("Spotify playlist created: %s (%d tracks)", playlist_id, len(track_ids))
     return playlist_id
@@ -305,9 +371,13 @@ async def _push_rule_to_platforms(
     playlist_name: str,
     tracks: list[RuleTrack],
     target_platforms: list[str],
+    cover_path: Optional[Path] = None,
 ) -> int:
     """Bir kuralın track listesini her platforma bağımsız yazar. Başarılı platform
-    sayısını döner. Bir platformun hatası diğerlerini durdurmaz (izolasyon)."""
+    sayısını döner. Bir platformun hatası diğerlerini durdurmaz (izolasyon).
+
+    `cover_path`: varsayılan playlist kapağı (yalnız Spotify'da yükleniyor;
+    Apple/YT kapak yükleme ayrı iş, şimdilik kapsam dışı)."""
     ok = 0
     for platform in target_platforms:
         platform_ids = _resolve_track_ids(tracks, platform)
@@ -317,7 +387,9 @@ async def _push_rule_to_platforms(
 
         try:
             if platform == "spotify":
-                playlist_id = await _create_spotify_playlist(user_id, playlist_name, platform_ids)
+                playlist_id = await _create_spotify_playlist(
+                    user_id, playlist_name, platform_ids, cover_path=cover_path
+                )
             elif platform == "apple_music":
                 playlist_id = await _create_apple_playlist(user_id, playlist_name, platform_ids)
             elif platform == "yt_music":
@@ -401,9 +473,11 @@ async def run_auto_playlist_job() -> dict:
             if rule_type == "top_year":
                 tracks = top_year(user_id, prev_year, n=n)
                 playlist_name = _year_playlist_name(prev_year)
+                cover_path = _cover_path_for("top_year", month)
             else:
                 tracks = top_month(user_id, year, month, n=n)
                 playlist_name = _month_playlist_name(year, month)
+                cover_path = _cover_path_for("top_month", month)
         except Exception as exc:
             logger.error("Rule engine failed for rule %s: %s", rule_id, exc)
             errors += 1
@@ -421,7 +495,7 @@ async def run_auto_playlist_job() -> dict:
         try:
             playlists_ok += await _push_rule_to_platforms(
                 db, rule_id=rule_id, user_id=user_id, playlist_name=playlist_name,
-                tracks=tracks, target_platforms=target_platforms,
+                tracks=tracks, target_platforms=target_platforms, cover_path=cover_path,
             )
             processed += 1
         except Exception as exc:  # noqa: BLE001

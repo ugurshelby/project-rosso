@@ -10,6 +10,7 @@ import { TopTracksCard, type TopTrack } from './cards/top-tracks-card'
 import { DiscoveryCard, type DiscoveryData } from './cards/discovery-card'
 import { StreakCard, type StreakData } from './cards/streak-card'
 import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
+import { SoundscapeCard, type SoundscapeData } from './cards/soundscape-card'
 import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
 import { PlacardCard, type PlacardData } from './cards/placard-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
@@ -34,6 +35,8 @@ export interface RecapDeckData {
   discovery: DiscoveryData | null
   streak: StreakData | null
   peakDay: PeakDayData | null
+  /** Kart 8 — saatlik dinleme dağılımı (Soundscape Horizon). */
+  soundscape: SoundscapeData | null
   /** Kart 9 — yıl özeti poster (yalnız yıllıkta). */
   yearMatrix: YearMatrixData | null
   /** Kart 10 — kapanış plaketi. Ad + toplam dakika hazırsa basılır. */
@@ -71,6 +74,9 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   }
   if (data.peakDay) {
     cards.push({ key: 'peak-day', node: <PeakDayCard data={data.peakDay} /> })
+  }
+  if (data.soundscape) {
+    cards.push({ key: 'soundscape', node: <SoundscapeCard data={data.soundscape} /> })
   }
   // Yıl özeti poster — kapanıştan hemen önce (yalnız yıllık recap'te dolu).
   if (data.yearMatrix) {

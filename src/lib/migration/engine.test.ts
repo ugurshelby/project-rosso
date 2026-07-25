@@ -39,6 +39,7 @@ import {
   getUserTokens,
   migratePlaylist,
   addTracksToTarget,
+  createTargetPlaylist,
   YT_MUSIC_MAX_TRACKS,
   ytMusicLimitMessage,
 } from './engine'
@@ -192,6 +193,76 @@ describe('getUserTokens', () => {
     expect(tokens.access_token).toBe('fresh-spotify-access')
     expect(tokens.access_token).not.toContain('enc:')
     expect(tokens.refresh_token).toBe('spotify-refresh')
+  })
+})
+
+/**
+ * createTargetPlaylist — Spotify KÜTÜPHANE (follow) düzeltmesi (2026-07-25).
+ *
+ * 🔴 Efendim canlıda gördü: /me/playlists POST playlist'i OLUŞTURUR ve sahiplik
+ * verir ama kullanıcının KÜTÜPHANESİNE eklemez — ayrıca PUT .../followers
+ * gerekir, yoksa "Kitaplığım" altında görünmez. Bu iki test o düzeltmeyi
+ * kalıcılaştırır: (1) follow gerçekten çağrılıyor, (2) follow BAŞARISIZ olsa
+ * bile playlist ID döner — follow ikincil, taşımayı düşürmez.
+ */
+describe('createTargetPlaylist — Spotify kütüphaneye ekleme (follow)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    // Spotify token'ı çözülür (ham gönderilmez).
+    // ensureValidToken mock'u getUserTokens içinde kullanılır.
+  })
+
+  async function primeSpotifyTokens() {
+    const { ensureValidToken } = await import('@/lib/services/token-refresh')
+    vi.mocked(ensureValidToken).mockResolvedValue('spotify-access')
+    mockSupabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({
+        data: {
+          access_token: 'enc:acc',
+          refresh_token: 'enc:ref',
+          music_user_token: null,
+          is_active: true,
+        },
+        error: null,
+      }),
+    })
+  }
+
+  it('oluşturduktan SONRA followers PUT çağırır (kütüphaneye ekler)', async () => {
+    await primeSpotifyTokens()
+    const fetchMock = vi
+      .fn()
+      // 1) create playlist → 200 + id
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'pl-new' }),
+      })
+      // 2) follow → 200
+      .mockResolvedValueOnce({ ok: true, text: async () => '' })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const id = await createTargetPlaylist('user-1', 'spotify', 'Test')
+
+    expect(id).toBe('pl-new')
+    // İkinci çağrı follow olmalı: doğru URL + PUT.
+    const followCall = fetchMock.mock.calls[1]
+    expect(followCall[0]).toContain('/playlists/pl-new/followers')
+    expect(followCall[1].method).toBe('PUT')
+  })
+
+  it('follow BAŞARISIZ olsa bile playlist ID döner (follow ikincil)', async () => {
+    await primeSpotifyTokens()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ id: 'pl-2' }) })
+      // follow 403 (Dev Mode kısıtı gibi) — taşımayı DÜŞÜRMEMELİ.
+      .mockResolvedValueOnce({ ok: false, status: 403, text: async () => 'Forbidden' })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const id = await createTargetPlaylist('user-1', 'spotify', 'Test')
+    expect(id).toBe('pl-2') // follow patladı ama playlist yine döndü
   })
 })
 

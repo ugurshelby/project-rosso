@@ -207,6 +207,40 @@ export async function createTargetPlaylist(
       throw new Error(`Spotify create playlist error: ${res.status} ${detail.slice(0, 200)}`)
     }
     const data = (await res.json()) as { id: string }
+
+    // KRİTİK (2026-07-25, Efendim canlıda gördü): /me/playlists POST playlist'i
+    // OLUŞTURUR ve sahipliği verir, ama kullanıcının KÜTÜPHANESİNE (kitaplık)
+    // otomatik EKLEMEZ — Spotify'da sahibi olduğun playlist'i bile ayrıca
+    // "follow" etmen gerekir, yoksa uygulamada "Kitaplığım" altında görünmez.
+    // Canlı doğrulandı: PUT .../followers sonrası /me/playlists listesinde çıktı.
+    //
+    // Follow İKİNCİL: başarısız olsa bile playlist oluştu ve şarkılar eklenecek,
+    // o yüzden hata FIRLATILMAZ — yalnız loglanır (taşımayı düşürmez).
+    try {
+      const followRes = await fetchWithRetry(
+        `https://api.spotify.com/v1/playlists/${data.id}/followers`,
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${tokens.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ public: false }),
+        },
+      )
+      if (!followRes.ok) {
+        console.warn(
+          `Spotify follow playlist ${data.id} başarısız: ${followRes.status} — ` +
+            `playlist oluştu ama kütüphanede görünmeyebilir`,
+        )
+      }
+    } catch (err) {
+      console.warn(
+        `Spotify follow playlist ${data.id} exception: ` +
+          `${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+
     return data.id
   }
 

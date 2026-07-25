@@ -57,6 +57,176 @@ export function useJourneyYears() {
   })
 }
 
+// ── Recap detay (M3 story-deck) ──
+export interface RecapArtist {
+  name: string
+  plays: number
+  image_url: string | null
+}
+export interface RecapTrack {
+  title: string
+  artist: string | null
+  plays: number
+  image_url: string | null
+}
+export interface RecapDetailData {
+  periodLabel: string
+  year: number | null
+  cover: { issue_label: string; period_label: string } | null
+  manifesto: { minutes: number; tracks: number; artists: number; dominant_genre: string | null } | null
+  topArtists: RecapArtist[]
+  topTracks: RecapTrack[]
+  streak: { days: number; start: string; end: string } | null
+}
+
+export function useRecapDetail(periodLabel: string | null) {
+  return useQuery({
+    queryKey: ['recap-detail', periodLabel],
+    enabled: !!periodLabel,
+    queryFn: async (): Promise<RecapDetailData | null> => {
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user || !periodLabel) return null
+      const { data, error } = await supabase.rpc('get_recap_by_label', {
+        p_user_id: user.user.id,
+        p_period_label: periodLabel,
+      })
+      if (error) throw error
+      const row = (data?.[0] ?? null) as
+        | { period_type: string; period_label: string; payload: Record<string, unknown> }
+        | null
+      if (!row) return null
+      const p = row.payload ?? {}
+      const yearMatch = /^\d{4}$/.exec(row.period_label)
+      return {
+        periodLabel: row.period_label,
+        year: yearMatch ? Number(row.period_label) : null,
+        cover: (p.cover ?? null) as RecapDetailData['cover'],
+        manifesto: (p.manifesto ?? null) as RecapDetailData['manifesto'],
+        topArtists: (p.top_artists ?? []) as RecapArtist[],
+        topTracks: (p.top_tracks ?? []) as RecapTrack[],
+        streak: (p.streak ?? null) as RecapDetailData['streak'],
+      }
+    },
+    staleTime: 10 * 60 * 1000,
+  })
+}
+
+// ── Keşif önerileri (M6) ──
+export interface Suggestion {
+  candidateId: string
+  username: string | null
+  displayName: string | null
+  age: number | null
+  bio: string | null
+  affinityPct: number
+  sharedRare: string[]
+  source: 'social' | 'contrast'
+}
+
+export function useSuggestions() {
+  return useQuery({
+    queryKey: ['suggestions'],
+    queryFn: async (): Promise<Suggestion[]> => {
+      const { data, error } = await supabase.rpc('get_suggestions', { p_limit: 12 })
+      if (error) throw error
+      type Row = {
+        candidate_id: string
+        username: string | null
+        display_name: string | null
+        age: number | null
+        bio: string | null
+        affinity_pct: number
+        shared_rare: unknown
+        source: string
+      }
+      return ((data ?? []) as Row[]).map((r) => ({
+        candidateId: r.candidate_id,
+        username: r.username,
+        displayName: r.display_name,
+        age: r.age,
+        bio: r.bio,
+        affinityPct: Math.round(Number(r.affinity_pct)),
+        sharedRare: Array.isArray(r.shared_rare)
+          ? (r.shared_rare as unknown[]).filter((v): v is string => typeof v === 'string')
+          : [],
+        source: r.source === 'contrast' ? 'contrast' : 'social',
+      }))
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+// ── Sohbet listesi (M6 Mesajlar — okuma) ──
+export interface ConversationRow {
+  id: string
+  otherUserId: string
+  otherName: string | null
+  lastMessageBody: string | null
+  lastMessageAt: string | null
+  unreadCount: number
+}
+
+export function useConversations() {
+  return useQuery({
+    queryKey: ['conversations'],
+    queryFn: async (): Promise<ConversationRow[]> => {
+      const { data: userRes } = await supabase.auth.getUser()
+      const me = userRes.user
+      if (!me) return []
+
+      // RLS yalnız katılımcı olduğum sohbetleri döner.
+      const { data: convos, error } = await supabase
+        .from('conversations')
+        .select('id, user_a, user_b, updated_at')
+        .order('updated_at', { ascending: false })
+      if (error) throw error
+      if (!convos || convos.length === 0) return []
+
+      const otherIds = convos.map((c) => (c.user_a === me.id ? c.user_b : c.user_a))
+      // Karşı taraf public profilleri (tek sorgu).
+      const { data: profs } = await supabase
+        .from('social_profiles_public')
+        .select('user_id, username, display_name')
+        .in('user_id', otherIds)
+      const nameOf = new Map<string, string | null>()
+      for (const p of profs ?? []) {
+        nameOf.set(p.user_id as string, (p.display_name as string) ?? (p.username as string) ?? null)
+      }
+
+      // Her sohbet için son mesaj + okunmamış (paralel).
+      return Promise.all(
+        convos.map(async (c): Promise<ConversationRow> => {
+          const otherUserId = c.user_a === me.id ? c.user_b : c.user_a
+          const [lastRes, unreadRes] = await Promise.all([
+            supabase
+              .from('messages')
+              .select('body, created_at')
+              .eq('conversation_id', c.id)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+            supabase
+              .from('messages')
+              .select('id', { count: 'exact', head: true })
+              .eq('conversation_id', c.id)
+              .is('read_at', null)
+              .neq('sender_id', me.id),
+          ])
+          return {
+            id: c.id,
+            otherUserId,
+            otherName: nameOf.get(otherUserId) ?? null,
+            lastMessageBody: (lastRes.data?.body as string) ?? null,
+            lastMessageAt: (lastRes.data?.created_at as string) ?? null,
+            unreadCount: unreadRes.count ?? 0,
+          }
+        }),
+      )
+    },
+    staleTime: 60 * 1000, // mesajlar daha taze
+  })
+}
+
 // ── Sosyal profil (Profil sekmesi) ──
 export interface MyProfile {
   user_id: string

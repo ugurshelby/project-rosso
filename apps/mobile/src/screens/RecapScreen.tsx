@@ -1,14 +1,18 @@
 import React, { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { Card, EmptyState, Loading, Screen, Text } from '@/components/ui'
 import { useRecaps } from '@/lib/queries'
 import { colors, radius, space } from '@/theme/tokens'
+import type { RecapStackParams } from '@/navigation/RecapNavigator'
 
 /**
  * Recap (M3 — liste) — aylık/yıllık arşiv, segment toggle ile geçiş.
- * Story-deck ekranları (tam animasyon) sonraki fazda; V1 önce liste + giriş.
+ * Karta dokununca story-deck ekranına push eder (RecapStoryScreen).
  */
-export function RecapScreen() {
+type Props = NativeStackScreenProps<RecapStackParams, 'RecapList'>
+
+export function RecapScreen({ navigation }: Props) {
   const [period, setPeriod] = useState<'month' | 'year'>('year')
   const recaps = useRecaps(period)
 
@@ -32,12 +36,19 @@ export function RecapScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
           {(recaps.data ?? []).map((r) => (
-            <Card key={r.id} style={styles.item}>
-              <Text variant="title" style={{ fontSize: 22 }}>{r.period_label}</Text>
-              <Text variant="mono" color={colors.textTertiary} style={{ marginTop: space[1] }}>
-                {period === 'year' ? 'ANNUAL ARCHIVE' : 'MONTHLY ISSUE'}
-              </Text>
-            </Card>
+            <Pressable
+              key={r.id}
+              onPress={() => navigation.navigate('RecapStory', { periodLabel: r.period_label })}
+              accessibilityRole="button"
+              style={({ pressed }) => pressed && { opacity: 0.85 }}
+            >
+              <Card style={styles.item}>
+                <Text variant="title" style={{ fontSize: 22 }}>{r.period_label}</Text>
+                <Text variant="mono" color={colors.textTertiary} style={{ marginTop: space[1] }}>
+                  {period === 'year' ? 'ANNUAL ARCHIVE' : 'MONTHLY ISSUE'}
+                </Text>
+              </Card>
+            </Pressable>
           ))}
         </ScrollView>
       )}

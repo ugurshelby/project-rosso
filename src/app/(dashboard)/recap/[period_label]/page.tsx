@@ -47,12 +47,10 @@ export default async function RecapDetailPage({
       recap.year !== null
         ? {
             minutes: recap.manifesto?.minutes ?? null,
-            // Keşif oranı payload'da doğrudan yok; discovery kartından türetilir
-            // (yeni/toplam). Yeni sanatçı 0 ise oran hesaplanamaz → null.
-            discoveryRate:
-              recap.discovery && recap.discovery.new_artists >= 0 && recap.manifesto?.artists
-                ? Math.min(1, recap.discovery.new_artists / recap.manifesto.artists)
-                : null,
+            // En çok keşif yapılan aydaki YENİ sanatçı sayısı (ham) — discovery
+            // payload'ından doğrudan. ⚠ Önce burada yanlış bir "oran" vardı
+            // (ayın new_artists'ini yıllık toplam artists'e bölmek); düzeltildi.
+            newArtists: recap.discovery?.new_artists ?? null,
             streakDays: recap.streak?.days ?? null,
             peakDayLabel: recap.peakDay ? formatBigDate(recap.peakDay.day) : null,
           }

@@ -35,6 +35,30 @@ export function AdminUserActions({
   const [reason, setReason] = useState('')
   const [purgeInput, setPurgeInput] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [resyncMsg, setResyncMsg] = useState<string | null>(null)
+
+  async function resync() {
+    setBusy(true)
+    setError(null)
+    setResyncMsg(null)
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/resync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'both' }),
+      })
+      if (res.ok) {
+        setResyncMsg('Senkronizasyon tetiklendi.')
+      } else {
+        const body = (await res.json().catch(() => null)) as { message?: string } | null
+        setError(body?.message ?? 'Senkronizasyon tetiklenemedi.')
+      }
+    } catch {
+      setError('Senkronizasyon tetiklenemedi.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const deleted = Boolean(deletedAt)
   // Date.now() render sırasında çağrılamaz (saf olmayan fonksiyon). Bekleme
@@ -195,12 +219,21 @@ export function AdminUserActions({
           {discoverable ? 'Keşiften gizle' : 'Keşfe aç'}
         </button>
 
+        {/* FAZ B: manuel re-sync — worker'ın refresh ucunu tetikler. */}
+        <button onClick={resync} disabled={busy} style={btn()}>
+          Yeniden senkronize et
+        </button>
+
         {!confirming && (
           <button onClick={() => setConfirming(true)} disabled={busy} style={btn(true)}>
             {isTest ? 'Test kullanıcısını sil' : 'Kullanıcıyı sil'}
           </button>
         )}
       </div>
+
+      {resyncMsg && (
+        <div style={{ color: 'var(--admin-ok)', fontSize: '12px' }}>{resyncMsg}</div>
+      )}
 
       {confirming && (
         <div style={{ border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '12px' }}>

@@ -33,6 +33,23 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
           <ul className={styles.leftPanelFeatures} aria-label="Rosso özellikleri">
             <li className={styles.leftPanelFeatureItem}>{feature}</li>
           </ul>
+
+          {/* FAZ C (2026-07-25, bug raporu): sol panelde statik dev yazı yalnızdı
+              → markanın müzikal karakterini hissettiren dekoratif mini recap kartı
+              (albüm kolajı + hafif nabız animasyonu). Salt sunum, aria-hidden. */}
+          <div className={styles.leftPanelPreview} aria-hidden>
+            <div className={styles.previewCollage}>
+              <span className={styles.previewTile} />
+              <span className={styles.previewTile} />
+              <span className={styles.previewTile} />
+              <span className={styles.previewTile} />
+            </div>
+            <div className={styles.previewMeta}>
+              <span className={styles.previewEyebrow}>Mayıs 2026</span>
+              <span className={styles.previewTitle}>Uykusuz Indie Ayı</span>
+              <span className={styles.previewStat}>2.340 dakika · 39 saat</span>
+            </div>
+          </div>
         </div>
         <div className={styles.leftPanelFooter}>
           <span className={styles.leftPanelFooterLine} aria-hidden />

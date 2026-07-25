@@ -151,6 +151,76 @@
   flex-shrink: 0;
 }
 
+/* ── Sol panel dekoratif mini recap kartı (FAZ C, 2026-07-25) ── */
+.leftPanelPreview {
+  margin-top: var(--space-8);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg-elevated) 60%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 300px;
+  position: relative;
+  z-index: 1;
+}
+
+.previewCollage {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+}
+
+.previewTile {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-accent) 22%, var(--color-bg-sunken)),
+    var(--color-bg-sunken)
+  );
+}
+.previewTile:nth-child(2) { animation-delay: 0.4s; }
+.previewTile:nth-child(3) { animation-delay: 0.8s; }
+.previewTile:nth-child(4) { animation-delay: 1.2s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .previewTile {
+    animation: previewPulse 3.2s ease-in-out infinite;
+  }
+}
+@keyframes previewPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.previewMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.previewEyebrow {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.previewTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+.previewStat {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.02em;
+}
+
 /* Absolute footer: border-top çizgisi + mono text */
 .leftPanelFooter {
   display: flex;

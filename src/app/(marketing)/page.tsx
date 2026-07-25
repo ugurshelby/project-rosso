@@ -240,8 +240,19 @@ export default function LandingPage() {
           </h2>
         </div>
 
+        {/* FAZ C (2026-07-25, bug raporu): tek kart yerine 3'lü stack — Wrapped
+            "WOW" hissi. Arka 2 kart dekoratif (aria-hidden), vurucu istatistiklerle;
+            ön kart tam recap önizlemesi. */}
         <div className={styles.demoFrame}>
-          <div className={styles.recapCard}>
+          <div className={`${styles.recapCard} ${styles.recapStackBack2}`} aria-hidden>
+            <span className={styles.recapStackEyebrow}>Synthwave Romantiği</span>
+            <span className={styles.recapStackStat}>Gece 02:13</span>
+          </div>
+          <div className={`${styles.recapCard} ${styles.recapStackBack1}`} aria-hidden>
+            <span className={styles.recapStackEyebrow}>Zirve Ayı</span>
+            <span className={styles.recapStackStat}>2.340 dakika</span>
+          </div>
+          <div className={`${styles.recapCard} ${styles.recapStackFront}`}>
             <div className={styles.recapCardTopRow}>
               <span className={styles.recapPeriod}>{RECAP_PREVIEW.period}</span>
               <span className={styles.recapBadge}>Aylık Recap</span>

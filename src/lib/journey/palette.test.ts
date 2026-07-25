@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { getJourneyYearColors } from './palette'
+import { getJourneyYearColors, eraLabelFromYear } from './palette'
+import type { JourneyYear } from './read'
+
+/** Test için minimal JourneyYear — ilgili alanlar dolu, gerisi nötr. */
+function mkYear(over: Partial<JourneyYear>): JourneyYear {
+  return {
+    year: 2023,
+    playCount: 0,
+    totalMinutes: 0,
+    trackCount: 0,
+    artistCount: 0,
+    newArtistCount: 0,
+    discoveryRate: 0,
+    loyalty: 0,
+    genreLabel: '',
+    genreVariety: 0,
+    dominantShare: 0,
+    genreBreakdown: [],
+    isBreakpoint: false,
+    topTrack: null,
+    ...over,
+  }
+}
 
 /** WCAG bağıl parlaklık (sRGB). */
 function luminance(hex: string): number {
@@ -49,24 +71,16 @@ describe('Journey paleti', () => {
     expect(first.accent).not.toBe(last.accent)
   })
 
-  it('evre adı yolculuk boyunca ilerler: Sessizlik → Açlık → Yerleşme', () => {
-    const eras = Array.from({ length: TOTAL }, (_, i) => getJourneyYearColors(i, TOTAL).era)
-    expect(eras[0]).toBe('Sessizlik')
-    expect(eras[TOTAL - 1]).toBe('Yerleşme')
-    expect(eras).toContain('Açlık')
-  })
-
-  it('evre adı asla melez olmaz (interpolasyon "Açlıerleşme" üretmez)', () => {
-    for (let i = 0; i < 40; i++) {
-      const era = getJourneyYearColors(i, 40).era
-      expect(['Sessizlik', 'Açlık', 'Yerleşme']).toContain(era)
+  it('renk artık görünür EVRE İSMİ üretmez (era boş — etiket veriden gelir)', () => {
+    // Plan 02 soft-touch §7: renk konumdan gelir ama İSİM konumdan gelmez.
+    for (let i = 0; i < TOTAL; i++) {
+      expect(getJourneyYearColors(i, TOTAL).era).toBe('')
     }
   })
 
-  it('tek yıllık kullanıcıda çökmez ve "Sessizlik" demez', () => {
+  it('tek yıllık kullanıcıda renk çökmez', () => {
     const c = getJourneyYearColors(0, 1)
     expect(c.from).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(c.era).not.toBe('Sessizlik') // tek yılı olana "sessizdin" demek yanlış
   })
 
   it('sınır dışı index güvenli (kırpılır)', () => {
@@ -80,6 +94,50 @@ describe('Journey paleti', () => {
       for (const v of [c.from, c.to, c.accent]) {
         expect(v).toMatch(/^#[0-9a-f]{6}$/i)
       }
+    }
+  })
+})
+
+describe('eraLabelFromYear — veri etiketi, hayat yorumu DEĞİL', () => {
+  // recap-journey-design.md §1: kişilik/hayat yorumu YASAK. Bu test o yasağı
+  // kalıcılaştırır — etiketler asla eski hayat-yorumu kelimelerine dönmemeli.
+  const FORBIDDEN = ['Sessizlik', 'Açlık', 'Yerleşme', 'İçe Dönüş']
+
+  it('en yoğun yıla MAKSİMUM HACİM der', () => {
+    const y = mkYear({ playCount: 30_000 })
+    expect(eraLabelFromYear(y, 30_000)).toBe('MAKSİMUM HACİM')
+  })
+
+  it('keşif ≥%60 olan yıla KEŞİF PATLAMASI der', () => {
+    const y = mkYear({ discoveryRate: 0.72, playCount: 4000 })
+    expect(eraLabelFromYear(y, 30_000)).toBe('KEŞİF PATLAMASI')
+  })
+
+  it('az keşif + gerçek hacimli yıla SADAKAT DÖNEMİ der', () => {
+    const y = mkYear({ discoveryRate: 0.18, playCount: 5000 })
+    expect(eraLabelFromYear(y, 30_000)).toBe('SADAKAT DÖNEMİ')
+  })
+
+  it('baskın türlü yıla <TÜR> DÖNEMİ der (Türkçe locale: i → İ)', () => {
+    const y = mkYear({ dominantShare: 0.62, genreLabel: 'Hip-Hop', playCount: 3000, discoveryRate: 0.4 })
+    expect(eraLabelFromYear(y, 30_000)).toBe('HİP-HOP DÖNEMİ')
+  })
+
+  it('zayıf sinyalli boş yılda etiket üretmez (boşluk konuşur)', () => {
+    const y = mkYear({ playCount: 100, discoveryRate: 0.4, genreLabel: '' })
+    expect(eraLabelFromYear(y, 30_000)).toBe('')
+  })
+
+  it('hiçbir yasak hayat-yorumu kelimesi üretmez', () => {
+    const samples = [
+      mkYear({ playCount: 30_000 }),
+      mkYear({ discoveryRate: 0.9, playCount: 3000 }),
+      mkYear({ discoveryRate: 0.1, playCount: 8000 }),
+      mkYear({ dominantShare: 0.7, genreLabel: 'Pop', playCount: 2000, discoveryRate: 0.4 }),
+    ]
+    for (const y of samples) {
+      const label = eraLabelFromYear(y, 30_000)
+      for (const bad of FORBIDDEN) expect(label).not.toContain(bad)
     }
   })
 })

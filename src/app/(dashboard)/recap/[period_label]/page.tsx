@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
 import { getRecapDetail } from '@/lib/recap/read'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
 import { RecapDeck } from '@/components/recap/recap-deck'
@@ -19,6 +20,15 @@ import styles from './empty.module.css'
  * (migration 0122 + `app.cron.recap_refresh`), sayfa açılışında hesap yok.
  * Payload/kayıt yoksa eski boş plaket korunur — bağlantılar kırık görünmez.
  */
+/** 'YYYY-MM-DD' → '15 MART' (UTC — yerel saat kaymasın). Kart 9 zirve gün etiketi. */
+function formatBigDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return ''
+  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(y, m - 1, d)))
+    .toLocaleUpperCase('tr-TR')
+}
+
 export default async function RecapDetailPage({
   params,
 }: {
@@ -29,11 +39,49 @@ export default async function RecapDetailPage({
 
   const recap = await getRecapDetail(user.id, decodeURIComponent(period_label))
   if (recap?.cover) {
+    const coverArtId = pickRecapCoverArt(`${user.id}:${recap.periodLabel}`)
+
+    // Kart 9 (yıl özeti poster) yalnız YILLIK recap'te — mevcut alanları tek
+    // postere toplar, yeni payload alanı gerektirmez (§1.5). Aylıkta null.
+    const yearMatrix: import('@/components/recap/recap-deck').RecapDeckData['yearMatrix'] =
+      recap.year !== null
+        ? {
+            minutes: recap.manifesto?.minutes ?? null,
+            // Keşif oranı payload'da doğrudan yok; discovery kartından türetilir
+            // (yeni/toplam). Yeni sanatçı 0 ise oran hesaplanamaz → null.
+            discoveryRate:
+              recap.discovery && recap.discovery.new_artists >= 0 && recap.manifesto?.artists
+                ? Math.min(1, recap.discovery.new_artists / recap.manifesto.artists)
+                : null,
+            streakDays: recap.streak?.days ?? null,
+            peakDayLabel: recap.peakDay ? formatBigDate(recap.peakDay.day) : null,
+          }
+        : null
+
+    // Kart 10 (plaket) yalnız toplam dakika hazırsa basılır — kullanıcı adı
+    // social_profiles'tan; yoksa nötr ada düşülür (uydurma isim üretilmez).
+    let placard: import('@/components/recap/recap-deck').RecapDeckData['placard'] = null
+    if (recap.manifesto && recap.manifesto.minutes > 0) {
+      const supabase = await createClient()
+      const { data: profile } = await supabase
+        .from('social_profiles')
+        .select('display_name')
+        .eq('user_id', user.id)
+        .maybeSingle()
+      placard = {
+        displayName: profile?.display_name?.trim() || 'Rosso Dinleyicisi',
+        volumeLabel:
+          recap.year !== null ? `VOL. ${recap.year}` : recap.periodLabel.toLocaleUpperCase('tr-TR'),
+        minutes: recap.manifesto.minutes,
+        coverArtId,
+      }
+    }
+
     return (
       <RecapDeck
         data={{
           title: recap.year !== null ? String(recap.year) : recap.periodLabel,
-          coverArtId: pickRecapCoverArt(`${user.id}:${recap.periodLabel}`),
+          coverArtId,
           issueLabel: recap.cover.issue_label,
           manifesto: recap.manifesto,
           topArtists: recap.topArtists,
@@ -41,6 +89,8 @@ export default async function RecapDetailPage({
           discovery: recap.discovery,
           streak: recap.streak,
           peakDay: recap.peakDay,
+          yearMatrix,
+          placard,
         }}
       />
     )

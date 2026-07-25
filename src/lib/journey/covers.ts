@@ -10,29 +10,53 @@ import type { JourneyYear } from './read'
  */
 
 /**
- * Anı-merkezli mikro milestone'lar (spec §1.6) — büyük kartlardan bağımsız,
- * tek-cümlelik "an" vurguları. Deterministik eşikler, mevcut yıllık
- * sinyallerden (JourneyYear) üretilir. İlk eşiği geçen İLK 2 tanesi gösterilir
- * (spec: "V1 kapsamında 2-3 sabit eşik/şablonla başlanabilir").
+ * Yılın kırılma rozetleri (Plan 02 soft-touch §6, felsefe düzeltmesi).
+ *
+ * ── Eski hâlin sorunu ──
+ * Önceki sürüm her yıla şablon cümleler basıyordu: "yolun en çeşitli yılı",
+ * "hacmin ikiye katlandı", "yarısından fazlasını oluşturdu". Efendim: her yıl
+ * "en çeşitli yıl" olamaz; ayrıca aynı veri (keşif sayısı) hemen altındaki
+ * Keşif kutusunda ZATEN yazıyordu — ikinci kez tekrar. Bu, design.md §1'in
+ * yasakladığı "şablondan üretilmiş hikâye metni" sınıfına giriyordu.
+ *
+ * ── Yeni kural ──
+ * Yalnız o yıl gerçekten bir REKOR kırdıysa, brutalist veri etiketi bas. Rekor
+ * yoksa HİÇBİR ŞEY yazma — boşluk konuşur (§6). Cümle değil, ölçüm damgası:
+ * "TÜM ZAMANLARIN KEŞİF REKORU" gibi. `peaks` tüm yılların uç değerleridir;
+ * bir yıl ancak bu uçlara EŞİTSE rozet alır.
  */
-export function buildMicroMilestones(year: JourneyYear, prev: JourneyYear | null): string[] {
+export interface JourneyPeaks {
+  /** En yüksek yeni-sanatçı sayısı (tüm yıllar). */
+  newArtists: number
+  /** En yüksek dinleme hacmi (tüm yıllar). */
+  plays: number
+  /** En yüksek tür çeşitliliği (tüm yıllar). */
+  variety: number
+}
+
+/** Tüm yıllardan uç değerleri çıkarır — rekor kıyaslaması için tek kaynak. */
+export function computeJourneyPeaks(years: JourneyYear[]): JourneyPeaks {
+  return {
+    newArtists: Math.max(0, ...years.map((y) => y.newArtistCount)),
+    plays: Math.max(0, ...years.map((y) => y.playCount)),
+    variety: Math.max(0, ...years.map((y) => y.genreVariety)),
+  }
+}
+
+export function buildMicroMilestones(year: JourneyYear, peaks: JourneyPeaks): string[] {
   const out: string[] = []
 
-  if (year.newArtistCount >= 100) {
-    out.push(`İlk kez bu yıl ${year.newArtistCount} farklı sanatçı dinledin.`)
+  // Yalnız GERÇEK rekorlar — ve rekorun anlamlı olması için alt taban.
+  if (year.newArtistCount > 0 && year.newArtistCount === peaks.newArtists) {
+    out.push(`TÜM ZAMANLARIN KEŞİF REKORU · ${year.newArtistCount} YENİ SANATÇI`)
   }
-  if (year.isBreakpoint) {
-    out.push(`${year.year} tarzının değiştiği yıl oldu.`)
+  if (year.playCount > 0 && year.playCount === peaks.plays) {
+    out.push(`EN YOĞUN YILIN`)
   }
-  if (prev && year.playCount >= prev.playCount * 2 && prev.playCount > 0) {
-    out.push(`Dinleme hacmin bir önceki yıla göre ikiye katlandı.`)
-  }
-  if (year.dominantShare >= 0.5) {
-    out.push(`${year.genreLabel}, dinlediklerinin yarısından fazlasını oluşturdu.`)
-  }
-  if (year.genreVariety >= 40) {
-    out.push(`Bu yıl ${year.genreVariety} farklı tür dinledin — yolun en çeşitli yılı.`)
+  if (year.genreVariety > 0 && year.genreVariety === peaks.variety && year.genreVariety >= 20) {
+    out.push(`EN ÇEŞİTLİ YILIN · ${year.genreVariety} TÜR`)
   }
 
+  // En fazla 2 rozet — üçü birden bir yıla düşerse ekran şişer.
   return out.slice(0, 2)
 }

@@ -7,8 +7,8 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { formatMinutes } from '@/components/catalog/listening-stats'
-import { getJourneyYearColors } from '@/lib/journey/palette'
-import { buildMicroMilestones } from '@/lib/journey/covers'
+import { getJourneyYearColors, eraLabelFromYear } from '@/lib/journey/palette'
+import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
 import styles from './journey-view.module.css'
 
@@ -59,9 +59,12 @@ export function JourneyView({
 
   const palette = useMemo(() => {
     const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
-    years.forEach((y, i) => m.set(y.year, getJourneyYearColors(i, years.length, y.playCount)))
+    years.forEach((y, i) => m.set(y.year, getJourneyYearColors(i, years.length)))
     return m
   }, [years])
+
+  // Rekor kıyaslaması tek kaynaktan — hem etiket hem rozet buradan beslenir.
+  const peaks = useMemo(() => computeJourneyPeaks(years), [years])
 
   const active = palette.get(activeYear) ?? getJourneyYearColors(0, years.length)
 
@@ -188,7 +191,8 @@ export function JourneyView({
             const c = palette.get(y.year)!
             const yearCovers = covers[y.year] ?? []
             const prev = years[i - 1] ?? null
-            const microMilestones = buildMicroMilestones(y, prev)
+            const microMilestones = buildMicroMilestones(y, peaks)
+            const eraLabel = eraLabelFromYear(y, peaks.plays)
             const isBreakYearOfShift = breakpointYear?.year === y.year
 
             return (
@@ -206,7 +210,7 @@ export function JourneyView({
                 <div className={styles.yearCover}>
                   <div className={styles.yearHead}>
                     <span className={styles.yearNum}>{y.year}</span>
-                    <span className={styles.eraTag}>{c.era}</span>
+                    {eraLabel && <span className={styles.eraTag}>{eraLabel}</span>}
                     {y.isBreakpoint && <span className={styles.breakTag}>Kırılma</span>}
                   </div>
 

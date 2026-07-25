@@ -27,10 +27,16 @@ import styles from './recap-stage.module.css'
 export function RecapStage({
   cardKey,
   children,
+  touchHandlers,
 }: {
   /** Kart değiştiğinde AnimatePresence'ın yeni kartı algılaması için. */
   cardKey: string
   children: ReactNode
+  /** Dokunmatik swipe — useStoryDeck'ten gelir, sahne köküne bağlanır. */
+  touchHandlers?: {
+    onTouchStart: (e: React.TouchEvent) => void
+    onTouchEnd: (e: React.TouchEvent) => void
+  }
 }) {
   const reduced = useReducedMotion()
 
@@ -44,7 +50,11 @@ export function RecapStage({
   }, [])
 
   return (
-    <div className={styles.stage}>
+    <div
+      className={styles.stage}
+      onTouchStart={touchHandlers?.onTouchStart}
+      onTouchEnd={touchHandlers?.onTouchEnd}
+    >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={cardKey}

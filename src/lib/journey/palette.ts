@@ -6,15 +6,26 @@
  * yanlış olurdu — çünkü Efendim 7 yıl boyunca hep aynı iki türü dinlemiş. Renk
  * türe bağlanırsa zaman çizgisi iki renk arasında gidip gelir; yolculuk hissi olmaz.
  *
- * Burada renk YOLCULUĞUN EVRESİNE bağlanır. Hikâyeyi renk anlatır:
+ * Burada renk YOLCULUĞUN EVRESİNE bağlanır — ama bu yalnız RENK içindir, İSİM
+ * değil. Renk hikâyeyi soğuk→ateş→dingin akışıyla anlatır; görünür etiket ise
+ * o yılın kendi verisinden türer (bkz. eraLabelFromYear).
  *
- *   Sessizlik  → soğuk, karanlık, neredeyse renksiz (2017–2019: 14 ve 73 dinleme)
- *   Açlık      → ısınan, doygunlaşan, yükselen (2020–2023: keşif %95, zirve 30.537)
- *   Yerleşme   → sakin, doymuş, dingin (2024–: keşif %23'e çöküyor)
+ *   soğuk, karanlık, neredeyse renksiz  (yolun başı)
+ *   ısınan, doygunlaşan, yükselen       (yolun ortası)
+ *   sakin, doymuş, dingin               (yolun sonu)
  *
  * Bir yılın rengi, o yılın yolculuktaki KONUMUNDAN türer — dinlediği türden değil.
  * Böylece kaydırdıkça gerçek bir geçiş yaşanır: karanlıktan ateşe, ateşten dinginliğe.
+ *
+ * ── 2026-07-25 (Plan 02 soft-touch §7, felsefe düzeltmesi) ──
+ * Eski `era` alanı "Sessizlik/Açlık/Yerleşme/İçe Dönüş" gibi HAYAT YORUMU
+ * üretiyordu. recap-journey-design.md §1 bunu açıkça yasaklıyor ("Kişilik/hayat
+ * yorumu ❌ GİRMEZ"). Kullanıcı "Sana ne benim yerleşmemden?" diyebilir. Etiket
+ * artık VERİNİN ADINI koyar: MAKSİMUM HACİM / SADAKAT DÖNEMİ / KEŞİF PATLAMASI /
+ * <TÜR> DÖNEMİ. Renk gradyanı KONUMA bağlı kaldı (yolculuk hissi korunur).
  */
+
+import type { JourneyYear } from './read'
 
 export interface JourneyYearColors {
   /** Arka plan gradyanının üst rengi */
@@ -25,7 +36,12 @@ export interface JourneyYearColors {
   accent: string
   /** Vurgu üstündeki metin */
   accentFg: string
-  /** Evre adı — kullanıcıya gösterilir */
+  /**
+   * Evre adı — kullanıcıya gösterilir.
+   * ⚠ 2026-07-25: bu artık KONUMDAN değil, yıl VERİSİNDEN türer (soft-touch §7,
+   * felsefe düzeltmesi). Renkle birlikte gelen `era` yalnız geriye-uyumluluk
+   * için nötr bir yer tutucudur; görünür etiketi eraLabelFromYear üretir.
+   */
   era: string
 }
 
@@ -36,7 +52,6 @@ interface Stop {
   from: string
   to: string
   accent: string
-  era: string
 }
 
 /**
@@ -46,16 +61,16 @@ interface Stop {
  * Şu anki en kötü değer: 5.5:1.
  */
 const STOPS: Stop[] = [
-  // Sessizlik — mürekkep mavisi, neredeyse siyah. Boşluğun rengi.
-  { t: 0.0, from: '#0B1020', to: '#05060D', accent: '#3F4A6B', era: 'Sessizlik' },
-  // Açlık başlangıcı — mor, ilk kıvılcım
-  { t: 0.28, from: '#2A1246', to: '#0A0616', accent: '#6D3FD4', era: 'Açlık' },
-  // Açlık zirvesi — ateş. En doygun nokta (Efendim'de 2023: 30.537 dinleme).
-  { t: 0.55, from: '#7A1030', to: '#1A0208', accent: '#C21E4B', era: 'Açlık' },
-  // Yerleşme — turuncu-toprak, akşam ışığı. Ateş sönmüyor, dinginleşiyor.
-  { t: 0.78, from: '#6B2E12', to: '#150803', accent: '#B4531A', era: 'Yerleşme' },
+  // Yolun başı — mürekkep mavisi, neredeyse siyah. Boşluğun rengi.
+  { t: 0.0, from: '#0B1020', to: '#05060D', accent: '#3F4A6B' },
+  // İlk kıvılcım — mor.
+  { t: 0.28, from: '#2A1246', to: '#0A0616', accent: '#6D3FD4' },
+  // Zirve — ateş. En doygun nokta (Efendim'de 2023: 30.537 dinleme).
+  { t: 0.55, from: '#7A1030', to: '#1A0208', accent: '#C21E4B' },
+  // Dinginleşme — turuncu-toprak, akşam ışığı. Ateş sönmüyor, sakinleşiyor.
+  { t: 0.78, from: '#6B2E12', to: '#150803', accent: '#B4531A' },
   // Bugün — derin yeşil-mavi, dingin. Yolun sonu değil, şimdiki hâli.
-  { t: 1.0, from: '#123A38', to: '#04100F', accent: '#0F766E', era: 'Yerleşme' },
+  { t: 1.0, from: '#123A38', to: '#04100F', accent: '#0F766E' },
 ]
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -81,25 +96,18 @@ function mix(a: string, b: string, k: number): string {
 }
 
 /**
- * "Sessizlik" etiketi dinleme hacmiyle çelişmesin diye eşik (2026-07-14,
- * Efendim şikayeti: 2020'de 10.432 dinleme varken etiket yine "Sessizlik"
- * çıkıyordu). Renk gradyanı KONUMA bağlı kalır (yukarıdaki felsefe korunur —
- * gerçek bir geçiş hissi için gerekli), ama EVRE İSMİ hacim yüksekse
- * "Sessizlik" olamaz; konum erken olsa bile nötr bir isme düşer.
- */
-const SILENCE_OVERRIDE_THRESHOLD = 500 // year_has_enough_data (migration 0069) ile aynı eşik
-
-/**
- * Bir yılın rengi. `index` yolculuktaki sırası, `total` toplam yıl sayısı,
- * `playCount` o yılın dinleme sayısı (era ismi hacim çelişkisini önlemek için).
+ * Bir yılın rengi. `index` yolculuktaki sırası, `total` toplam yıl sayısı.
  *
- * Tek yıl varsa (total <= 1) ortadaki durak kullanılır — 0'a bölme yok, ve tek
- * yıllık bir kullanıcıya "sessizlik" demek yanlış olurdu.
+ * Tek yıl varsa (total <= 1) ortadaki durak kullanılır — 0'a bölme yok.
+ *
+ * ⚠ `era` alanı artık boş döner (bkz. tip yorumu). Görünür etiketi
+ * eraLabelFromYear üretir — o yılın kendi verisinden, konumdan değil.
+ * (Eski `playCount` parametresi 2026-07-25'te söküldü — era artık konumdan
+ * hesaplanmadığı için gereksizdi.)
  */
 export function getJourneyYearColors(
   index: number,
   total: number,
-  playCount = 0,
 ): JourneyYearColors {
   const t = total <= 1 ? 0.55 : Math.max(0, Math.min(1, index / (total - 1)))
 
@@ -119,20 +127,47 @@ export function getJourneyYearColors(
   const span = hi.t - lo.t
   const k = span === 0 ? 0 : (t - lo.t) / span
 
-  // Evre ismi interpole EDİLMEZ — yarı yolda "Açlıerleşme" olmaz. En yakın durak.
-  let era = k < 0.5 ? lo.era : hi.era
-  // Hacim-çelişkisi düzeltmesi: erken konum "Sessizlik" seçse bile, o yıl
-  // gerçekte yoğun dinlenmişse etiket nötrleşir (renk aynı kalır — yalnız isim değişir).
-  if (era === 'Sessizlik' && playCount >= SILENCE_OVERRIDE_THRESHOLD) {
-    era = 'İçe Dönüş'
-  }
-
   return {
     from: mix(lo.from, hi.from, k),
     to: mix(lo.to, hi.to, k),
     accent: mix(lo.accent, hi.accent, k),
     // Vurgu renklerinin hepsi orta-koyu → beyaz metin her durumda okunur (WCAG).
     accentFg: '#FFFFFF',
-    era,
+    era: '',
   }
+}
+
+/**
+ * Yılın müzikal KARAKTER etiketi — VERİDEN türer, hayat yorumundan DEĞİL
+ * (Plan 02 soft-touch §7 + recap-journey-design.md §1 felsefe kuralı).
+ *
+ * Öncelik sırası (en ayırt edici sinyal kazanır):
+ *   1. En yüksek hacim yılı        → "MAKSİMUM HACİM"
+ *   2. Keşif patlaması (≥%60)       → "KEŞİF PATLAMASI"
+ *   3. Sadakat (keşif ≤%25 + hacim) → "SADAKAT DÖNEMİ"
+ *   4. Baskın tür ≥%50              → "<TÜR> DÖNEMİ"
+ *   5. Aksi hâlde                   → baskın tür adı (varsa), yoksa boş
+ *
+ * `peakPlayCount` = tüm yılların en yüksek playCount'u (MAKSİMUM HACİM için).
+ * Boş string dönebilir — o zaman etiket HİÇ basılmaz (boşluk konuşur, §6).
+ */
+export function eraLabelFromYear(year: JourneyYear, peakPlayCount: number): string {
+  // 1. Yolun en yoğun yılı — tek ve ayırt edici.
+  if (year.playCount > 0 && year.playCount === peakPlayCount) {
+    return 'MAKSİMUM HACİM'
+  }
+  // 2. Keşif patlaması — o yıl gerçekten yeniye açıldıysa.
+  if (year.discoveryRate >= 0.6) {
+    return 'KEŞİF PATLAMASI'
+  }
+  // 3. Sadakat — az keşif ama gerçek hacim (boş yıl "sadakat" olmaz).
+  if (year.discoveryRate <= 0.25 && year.playCount >= 500) {
+    return 'SADAKAT DÖNEMİ'
+  }
+  // 4. Tek türün baskın olduğu yıl — türün adıyla.
+  if (year.dominantShare >= 0.5 && year.genreLabel) {
+    return `${year.genreLabel.toLocaleUpperCase('tr-TR')} DÖNEMİ`
+  }
+  // 5. Zayıf sinyal: baskın türün adı, yoksa etiket yok (boşluk konuşur).
+  return year.genreLabel ? year.genreLabel.toLocaleUpperCase('tr-TR') : ''
 }

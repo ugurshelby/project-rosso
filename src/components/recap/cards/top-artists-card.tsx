@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { RecapImage } from './recap-image'
 import styles from './top-artists-card.module.css'
 
 /**
@@ -46,10 +47,7 @@ export function TopArtistsCard({ artists }: { artists: TopArtist[] }) {
           }
         >
           <div className={styles.thumb}>
-            {artist.image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen
-              <img src={artist.image_url} alt="" />
-            ) : null}
+            <RecapImage src={artist.image_url} fallback={null} />
           </div>
           <div className={styles.meta}>
             <p className={styles.rank}>{String(i + 1).padStart(2, '0')}</p>

@@ -10,6 +10,10 @@ interface SyncRule {
   conflict_policy: 'source_wins' | 'union' | 'manual'
   enabled: boolean
   last_synced_at: string | null
+  // KATMAN 5: playlist kimliği (join'den) — kart artık isimsiz/kapaksız değil.
+  playlist_name: string | null
+  playlist_cover: string | null
+  playlist_platform: string | null
 }
 
 interface SyncRun {
@@ -94,18 +98,39 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
         return (
           <div key={rule.id} className={styles.syncRuleCard}>
             <div className={styles.syncRuleRow}>
-              <div>
-                <p className={styles.syncRuleTitle}>
-                  Playlist{' '}
-                  <span className={styles.syncRuleId}>{rule.playlist_id.slice(0, 8)}…</span>
-                </p>
-                <p className={styles.syncRuleDesc}>
-                  {rule.target_platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(', ')}
-                  {' · '}
-                  {rule.last_synced_at
-                    ? `Son eşitleme: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
-                    : 'Henüz eşitleme yok'}
-                </p>
+              <div className={styles.syncRuleIdentity}>
+                {/* KATMAN 5: kapak + ad + platform rozeti (eski: "Playlist a1b2c3…"). */}
+                {rule.playlist_cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={rule.playlist_cover}
+                    alt=""
+                    className={styles.syncRuleCover}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span className={styles.syncRuleCoverFallback} aria-hidden />
+                )}
+                <div>
+                  <p className={styles.syncRuleTitle}>
+                    {rule.playlist_name ?? (
+                      <span className={styles.syncRuleId}>Playlist {rule.playlist_id.slice(0, 8)}…</span>
+                    )}
+                    {rule.playlist_platform && (
+                      <span className={styles.syncRulePlatform}>
+                        {PLATFORM_LABELS[rule.playlist_platform] ?? rule.playlist_platform}
+                      </span>
+                    )}
+                  </p>
+                  <p className={styles.syncRuleDesc}>
+                    {rule.target_platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(', ')}
+                    {' · '}
+                    {rule.last_synced_at
+                      ? `Son eşitleme: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
+                      : 'Henüz eşitleme yok'}
+                  </p>
+                </div>
               </div>
 
               <label

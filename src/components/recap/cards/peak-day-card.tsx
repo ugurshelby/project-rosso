@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { Music } from 'lucide-react'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
+import { RecapImage } from './recap-image'
 import styles from './peak-day-card.module.css'
 
 /**
@@ -81,14 +82,15 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
               }
             >
               <span className={styles.thumb}>
-                {t.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.image_url} alt="" className={styles.img} />
-                ) : (
-                  <span className={styles.imgFallback}>
-                    <Music size={14} aria-hidden />
-                  </span>
-                )}
+                <RecapImage
+                  src={t.image_url}
+                  className={styles.img}
+                  fallback={
+                    <span className={styles.imgFallback}>
+                      <Music size={14} aria-hidden />
+                    </span>
+                  }
+                />
               </span>
               <figcaption className={styles.cap}>
                 <span className={styles.capTitle}>{cleanTrackTitle(t.title)}</span>

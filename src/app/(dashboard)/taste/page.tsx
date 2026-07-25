@@ -125,19 +125,25 @@ export default async function TastePage() {
 
   return (
     <>
-      <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
+      {/* KATMAN 4 (2026-07-25): kimlik hero + rozetler eskiden 3 ayrık "dev kutu"
+          gibiydi → tek görsel plakete toplandı (identityPlate). Rozet tıklanınca
+          zaten anlam Modal'ı açılıyor (drawer deseni). Vibe kartı kendi görsel
+          kimliğiyle plaketin altında kalır. */}
+      <div className={styles.identityPlate}>
+        <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
+        {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
+        {tasteProfile.available && (
+          <IdentityBadges
+            words={tasteProfile.identityWords}
+            blurb={tasteProfile.identityBlurb}
+            coveragePct={tasteProfile.genreCoveragePct}
+            isMature={tasteProfile.isMature}
+          />
+        )}
+      </div>
       {/* Vibe Kartı — kalıcı kimlik görseli. Kart, kullanıcının taste sinyallerinden
           matchVibeCard ile seçilir; profil yoksa user.id hash'ine düşer. */}
       <VibeCardHero seed={user.id} vibeCardId={matchVibeCard(tasteProfile, user.id)} />
-      {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
-      {tasteProfile.available && (
-        <IdentityBadges
-          words={tasteProfile.identityWords}
-          blurb={tasteProfile.identityBlurb}
-          coveragePct={tasteProfile.genreCoveragePct}
-          isMature={tasteProfile.isMature}
-        />
-      )}
       <TwoStrips strips={topStrips} />
       <HeatmapChrono data={chronotype} />
       <GenreDNA data={genre} />

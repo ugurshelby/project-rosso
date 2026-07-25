@@ -1,3 +1,21 @@
+/* ── Kimlik plaketi (KATMAN 4, 2026-07-25) ──
+   IdentityHero + IdentityBadges eskiden 3 ayrık "dev kutu" gibiydi. Tek görsel
+   plakete toplandı: yükseltilmiş yüzey (bento/glass ölçülü, design.md §2) →
+   hero ile rozetler artık tek kimlik bloğu okunur, aralarında kopukluk yok. */
+.identityPlate {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
+  padding: 0 var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+@media (max-width: 640px) {
+  .identityPlate {
+    padding: 0 var(--space-4);
+  }
+}
+
 /* ── Taste Page — CTA Band ── */
 .ctaBand {
   padding: var(--space-10) 0;

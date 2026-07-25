@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import { Music } from 'lucide-react'
+import { RecapImage } from './recap-image'
 import styles from './discovery-card.module.css'
 
 /**
@@ -81,14 +82,15 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
               transition={reduced ? { duration: 0 } : { ...spring, delay: 0.06 }}
             >
               <span className={styles.square}>
-                {data.top_track.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={data.top_track.image_url} alt="" className={styles.img} />
-                ) : (
-                  <span className={styles.imgFallback}>
-                    <Music size={18} aria-hidden />
-                  </span>
-                )}
+                <RecapImage
+                  src={data.top_track.image_url}
+                  className={styles.img}
+                  fallback={
+                    <span className={styles.imgFallback}>
+                      <Music size={18} aria-hidden />
+                    </span>
+                  }
+                />
               </span>
               <figcaption className={styles.caption}>
                 <span className={styles.capLabel}>ŞARKI</span>
@@ -108,14 +110,15 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
               transition={reduced ? { duration: 0 } : { ...spring, delay: 0.12 }}
             >
               <span className={styles.square}>
-                {data.top_artist.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={data.top_artist.image_url} alt="" className={styles.img} />
-                ) : (
-                  <span className={styles.imgFallback}>
-                    <Music size={18} aria-hidden />
-                  </span>
-                )}
+                <RecapImage
+                  src={data.top_artist.image_url}
+                  className={styles.img}
+                  fallback={
+                    <span className={styles.imgFallback}>
+                      <Music size={18} aria-hidden />
+                    </span>
+                  }
+                />
               </span>
               <figcaption className={styles.caption}>
                 <span className={styles.capLabel}>SANATÇI</span>

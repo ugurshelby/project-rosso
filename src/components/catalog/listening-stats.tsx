@@ -43,22 +43,45 @@ export function ListeningStats({ stats }: { stats: Stat[] }) {
   )
 }
 
+type TimelineBucket = 'day' | 'week' | 'month' | 'quarter'
+
 interface TimelineProps {
-  points: { month: string; plays: number }[]
+  points: { month: string; plays: number; bucket_type?: TimelineBucket }[]
 }
 
-/** Aylık dinleme ritmi. Tek nokta varsa grafik anlamsız → çizmeyiz. */
+/**
+ * Dinleme ritmi — ADAPTİF (KATMAN 5). Eskiden `points.length < 2` ile gizleniyordu
+ * → yeni keşifler (tek kova) hiç görünmüyordu. Artık tek kova da gösterilir
+ * (bir bar tek başına da bilgi taşır). Eksen etiketi kova genişliğine göre biçimlenir.
+ */
 export function ListeningTimeline({ points }: TimelineProps) {
-  if (points.length < 2) return null
+  if (points.length === 0) return null
 
   const max = Math.max(...points.map((p) => p.plays))
   if (max === 0) return null
 
+  const bucket: TimelineBucket = points[0]?.bucket_type ?? 'month'
+
+  // Kova genişliğine göre eksen etiketi.
+  const label = (iso: string) => {
+    const d = new Date(iso)
+    switch (bucket) {
+      case 'day':
+        return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+      case 'week':
+        return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+      case 'quarter': {
+        const q = Math.floor(d.getMonth() / 3) + 1
+        return `Ç${q} ${String(d.getFullYear()).slice(2)}`
+      }
+      case 'month':
+      default:
+        return d.toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' })
+    }
+  }
+
   const first = points[0]!
   const last = points[points.length - 1]!
-
-  const label = (iso: string) =>
-    new Date(iso).toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' })
 
   return (
     <div className={styles.timeline}>
@@ -74,7 +97,7 @@ export function ListeningTimeline({ points }: TimelineProps) {
       </div>
       <div className={styles.timelineAxis}>
         <span>{label(first.month)}</span>
-        <span>{label(last.month)}</span>
+        {points.length > 1 && <span>{label(last.month)}</span>}
       </div>
     </div>
   )

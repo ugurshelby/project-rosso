@@ -365,12 +365,47 @@
   transition: border-color 200ms ease;
 }
 
+/* KATMAN 5: kural kartı kimliği — kapak + ad + platform rozeti. */
+.syncRuleIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.syncRuleCover,
+.syncRuleCoverFallback {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  object-fit: cover;
+  background: var(--color-bg-sunken);
+  border: 1px solid var(--color-border);
+}
+
 .syncRuleTitle {
   font-size: var(--text-base);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--color-text-primary);
   margin: 0 0 var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.syncRulePlatform {
+  font-family: var(--font-geist-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
 }
 
 /* Son çalışmalar listesi — kart içinde, section'daki .runsList'ten farklı

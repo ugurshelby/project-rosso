@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
+import { RecapImage } from './recap-image'
 import styles from './top-tracks-card.module.css'
 
 /**
@@ -51,17 +52,13 @@ export function TopTracksCard({ tracks }: { tracks: TopTrack[] }) {
           >
             {track.image_url ? (
               <div className={styles.bg}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
-                <img src={track.image_url} alt="" />
+                <RecapImage src={track.image_url} fallback={null} />
               </div>
             ) : null}
             <div className={styles.glass} />
 
             <div className={styles.thumb}>
-              {track.image_url ? (
-                // eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen
-                <img src={track.image_url} alt="" />
-              ) : null}
+              <RecapImage src={track.image_url} fallback={null} />
             </div>
 
             <div className={styles.text}>

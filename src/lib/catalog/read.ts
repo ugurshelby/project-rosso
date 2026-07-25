@@ -24,9 +24,13 @@ export interface TrackDetail {
   playlistCount: number
 }
 
+export type TimelineBucket = 'day' | 'week' | 'month' | 'quarter'
+
 export interface TrackTimelinePoint {
   month: string
   plays: number
+  /** Kova genişliği (adaptif, migration 0130). Eski RPC dönmezse 'month'. */
+  bucket_type: TimelineBucket
 }
 
 export interface ArtistDetail {
@@ -97,7 +101,12 @@ export async function getTrackTimeline(
     p_track_id: trackId,
   })
   if (error || !data) return []
-  return data.map((r) => ({ month: r.month, plays: Number(r.plays ?? 0) }))
+  return data.map((r) => ({
+    month: r.month,
+    plays: Number(r.plays ?? 0),
+    // Geriye uyum: migration 0130 öncesi RPC bucket_type dönmez → 'month' varsay.
+    bucket_type: ((r as { bucket_type?: string }).bucket_type ?? 'month') as TimelineBucket,
+  }))
 }
 
 export async function getArtistDetail(

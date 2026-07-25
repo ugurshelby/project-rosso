@@ -5,7 +5,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { colors, fontSize, space } from '@/theme/tokens'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { TasteScreen } from '@/screens/TasteScreen'
-import { RecapScreen } from '@/screens/RecapScreen'
+import { RecapNavigator } from '@/navigation/RecapNavigator'
 import { SocialScreen } from '@/screens/SocialScreen'
 import { ProfileScreen } from '@/screens/ProfileScreen'
 
@@ -68,7 +68,9 @@ export function RootNavigator() {
       >
         <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Ana Sayfa' }} />
         <Tab.Screen name="Taste" component={TasteScreen} options={{ title: 'Zevkin' }} />
-        <Tab.Screen name="Recap" component={RecapScreen} options={{ title: 'Recap' }} />
+        {/* Recap sekmesi bir stack (liste→story) — kendi header'ını yönetir,
+            tab header'ı gizlenir (çift header olmasın). */}
+        <Tab.Screen name="Recap" component={RecapNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Social" component={SocialScreen} options={{ title: 'Keşif' }} />
         <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
       </Tab.Navigator>

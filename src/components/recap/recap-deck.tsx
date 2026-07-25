@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
 import { RecapStage } from './recap-stage'
+import { useStoryDeck } from './use-story-deck'
 import { CoverCard } from './cards/cover-card'
 import { ManifestoCard, type ManifestoData } from './cards/manifesto-card'
 import { TopArtistsCard, type TopArtist } from './cards/top-artists-card'
@@ -10,6 +10,8 @@ import { TopTracksCard, type TopTrack } from './cards/top-tracks-card'
 import { DiscoveryCard, type DiscoveryData } from './cards/discovery-card'
 import { StreakCard, type StreakData } from './cards/streak-card'
 import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
+import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
+import { PlacardCard, type PlacardData } from './cards/placard-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
 import styles from './recap-deck.module.css'
 
@@ -32,6 +34,10 @@ export interface RecapDeckData {
   discovery: DiscoveryData | null
   streak: StreakData | null
   peakDay: PeakDayData | null
+  /** Kart 9 — yıl özeti poster (yalnız yıllıkta). */
+  yearMatrix: YearMatrixData | null
+  /** Kart 10 — kapanış plaketi. Ad + toplam dakika hazırsa basılır. */
+  placard: PlacardData | null
 }
 
 export function RecapDeck({ data }: { data: RecapDeckData }) {
@@ -66,28 +72,26 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   if (data.peakDay) {
     cards.push({ key: 'peak-day', node: <PeakDayCard data={data.peakDay} /> })
   }
+  // Yıl özeti poster — kapanıştan hemen önce (yalnız yıllık recap'te dolu).
+  if (data.yearMatrix) {
+    cards.push({ key: 'year-matrix', node: <YearMatrixCard data={data.yearMatrix} /> })
+  }
+  // Kapanış plaketi her zaman son kart (kapak → … → plaket).
+  if (data.placard) {
+    cards.push({ key: 'placard', node: <PlacardCard data={data.placard} /> })
+  }
 
-  const [index, setIndex] = useState(0)
   const total = cards.length
 
-  const go = useCallback(
-    (next: number) => setIndex((i) => Math.min(Math.max(next, 0), total - 1)),
-    [total],
-  )
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') go(index + 1)
-      if (e.key === 'ArrowLeft') go(index - 1)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [index, go])
+  // Tüm gezinme (index/klavye/swipe/otomatik ilerleme) tek beyinde: useStoryDeck.
+  // Otomatik ilerleme Instagram Stories ritmi (design.md §1); reduced-motion'da
+  // hook otomatik durdurur.
+  const { index, go, touchHandlers } = useStoryDeck({ total, autoAdvanceMs: 6500 })
 
   const current = cards[index] ?? cards[0]!
 
   return (
-    <RecapStage cardKey={current.key}>
+    <RecapStage cardKey={current.key} touchHandlers={touchHandlers}>
       {current.node}
 
       {/* Story-bar — tıklanabilir segmentler (§5 hızlı gezinme) */}

@@ -15,13 +15,17 @@
   color: #fff;
 }
 
-/* Akan arka plan — aktif yılın rengine yumuşak geçer. */
+/* Akan arka plan — aktif yılın rengine yumuşak geçer.
+   soft-touch §4: renkler "pat diye" değil birbirinin içinde ERİMELİ. Framer
+   useScroll eklemek perf turunda söktüğümüz ağır bağımlılığı geri getirirdi
+   (§1.5); bunun yerine geçiş süresi 900→1400ms'e uzatıldı + yumuşak easing →
+   yıllar arası renk kayması gözle "erime" gibi okunur, JS maliyeti sıfır. */
 .bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   background: linear-gradient(170deg, var(--j-from) 0%, var(--j-to) 72%);
-  transition: background 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 1400ms cubic-bezier(0.33, 0, 0.15, 1);
   pointer-events: none;
 }
 
@@ -240,12 +244,14 @@
 
 /* ── Tür HERO — "Eklektik" sıfatı YOK ────────────────────────────────────── */
 
+/* soft-touch §8.3: tür adı bir istatistik panelinin başlığı — payı (%48)
+   ezmemeli. Üst sınır 3rem→2.4rem'e çekildi, dengeli hiyerarşi. */
 .genreHero {
   font-family: var(--font-journey-sans);
   font-weight: 900;
-  font-size: clamp(2rem, 7vw, 3rem);
-  line-height: 1;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -409,8 +415,25 @@
 
 /* ── Kalan şarkılar — endless-loop şerit (src/components/media/marquee.tsx) ── */
 
+/* Alt kayan şerit üstteki 3 Hero podyumla yarışmamalı (soft-touch §3):
+   hafif sönük + kenarlardan karanlığa maskeleme → "sonsuz döngü" hissi. */
 .mosaicMarqueeWrap {
   min-width: 0;
+  opacity: 0.82;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 12%,
+    #000 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 12%,
+    #000 88%,
+    transparent 100%
+  );
 }
 
 /* CoverArt inline width/height style'ı yazıyor → ezmek zorundayız. */
@@ -697,32 +720,32 @@
   margin-bottom: var(--space-5);
 }
 
+/* Rekor rozetleri (Plan 02 soft-touch §6). Artık madde-imli cümle DEĞİL —
+   brutalist veri damgası: mono, uppercase, accent kenarlıklı çip. Yalnız
+   gerçek rekor kırılınca basılır (rekor yoksa liste hiç render edilmez). */
 .microMilestones {
   list-style: none;
   margin: var(--space-4) 0 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .microMilestone {
-  position: relative;
-  padding-left: var(--space-4);
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.microMilestone::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--y-accent);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--y-accent) 22%, rgba(255, 255, 255, 0.04));
+  border: 1px solid color-mix(in srgb, var(--y-accent) 55%, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 0 24px -8px color-mix(in srgb, var(--y-accent) 60%, transparent);
 }
 
 /* ── Kırılma geçiş işareti (spec §1.7) — timeline üzerinde bir "iz". ────── */

@@ -1,0 +1,128 @@
+/* Kart 10 — "The Gallery Placard" (Plan 01 §5.6).
+   Kapanış: galeri künye plaketi. Keskin köşe + kanonik glass + mistik zemin. */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #050506;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Editoryal asimetri (§5.6.1): plaket hafif alt-sağa çekilir. */
+  padding: clamp(2rem, 8vh, 6rem) clamp(1.5rem, 6vw, 5rem);
+}
+
+/* Zemin: dominant görselin yoğun blur'lu (32px) mistik renk bulutu. Kırpılır
+   (cover) — yalnız renk alanı görevinde. */
+.cloud {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.cloud img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(32px) saturate(1.5);
+  transform: scale(1.25);
+}
+
+/* Okunabilirlik scrim'i — plaket üstündeki metin her zaman ≥4.5:1 (design.md §7).
+   Tek katman (tür rengi burada yok → yalnız kararma). */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at 60% 55%,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.82) 100%
+  );
+}
+
+/* Plaket — kanonik Rosso glass paneli, KESKİN köşe (brutalist esinti). */
+.placard {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  max-width: min(90vw, 460px);
+  padding: clamp(1.75rem, 5vw, 2.75rem);
+  border-radius: 2px;
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 32px 80px -28px rgba(0, 0, 0, 0.8);
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Ad — jilet gibi Archivo Black (§5.6.3). */
+.name {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.8rem, 8vw, 3rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #fff;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.minutes {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.4rem, 6vw, 2.2rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fff;
+  margin: var(--space-2) 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.minutesUnit {
+  font-family: var(--font-mono);
+  font-size: 0.4em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Zarif export etiketi — kaba buton DEĞİL (§5.6.3). Alt şeridin üzerinde,
+   sticky footer'ın (RecapDeck) çakışmaması için tabana yakın ama içeride. */
+.exportTag {
+  position: absolute;
+  z-index: 2;
+  bottom: clamp(4.5rem, 12vh, 7rem);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 8px 14px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  white-space: nowrap;
+}

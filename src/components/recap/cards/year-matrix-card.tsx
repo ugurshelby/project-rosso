@@ -22,7 +22,17 @@ import styles from './year-matrix-card.module.css'
  */
 export interface YearMatrixData {
   minutes: number | null
-  discoveryRate: number | null // 0..1
+  /**
+   * En çok keşif yapılan aydaki YENİ sanatçı sayısı (ham) — discovery
+   * payload'ından doğrudan gelir.
+   *
+   * ⚠ 2026-07-25 (öz-denetim düzeltmesi): burada önce `discoveryRate` vardı ve
+   * `discovery.new_artists / manifesto.artists` ile hesaplanıyordu — ama
+   * `discovery.new_artists` bir AYIN sayısı (Kart 5, en çok keşif ayı),
+   * `manifesto.artists` ise YILLIK toplam. Ayı yıla bölmek anlamsız bir oran
+   * (%1.5 gibi) üretiyordu. Ham sayıya çevrildi: yanıltmaz, doğru.
+   */
+  newArtists: number | null
   streakDays: number | null
   /** Zirve gün etiketi (ör. "15 MART") — hazırsa. */
   peakDayLabel: string | null
@@ -40,8 +50,9 @@ export function YearMatrixCard({ data }: { data: YearMatrixData }) {
   const cells: Array<{ label: string; value: string; unit?: string; pos: string }> = [
     { label: 'TOPLAM', value: fmt(data.minutes), unit: 'DAKİKA', pos: styles.tl! },
     {
-      label: 'KEŞİF',
-      value: data.discoveryRate === null ? '—' : `%${Math.round(data.discoveryRate * 100)}`,
+      label: 'EN ÇOK KEŞİF',
+      value: fmt(data.newArtists),
+      unit: data.newArtists === null ? undefined : 'YENİ SANATÇI',
       pos: styles.tr!,
     },
     { label: 'EN UZUN SERİ', value: fmt(data.streakDays), unit: 'GÜN', pos: styles.bl! },

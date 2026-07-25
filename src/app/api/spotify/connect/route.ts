@@ -14,6 +14,11 @@ const SPOTIFY_SCOPES = [
   // FAZ 6: Dev Mode allowlist'e eklenecek e-postayı öğrenmek için (B17 — ekleme
   // elle yapılır, ama hangi e-postanın ekleneceği artık tahmine kalmaz).
   'user-read-email',
+  // 2026-07-25: Playlist ÖZEL KAPAK yükleme (PUT /playlists/{id}/images) bu
+  // izni ister — playlist-modify yetmiyor, ayrı scope. Bunsuz kapak yükleme
+  // 403 "Insufficient client scope" verir (canlı ölçüldü). Taşıma/otomatik
+  // playlist özelliklerinin kapak basabilmesi için gerekli.
+  'ugc-image-upload',
 ].join(' ')
 
 export async function GET(_req: NextRequest): Promise<NextResponse> {

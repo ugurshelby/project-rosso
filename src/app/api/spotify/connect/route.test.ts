@@ -67,6 +67,17 @@ describe('GET /api/spotify/connect', () => {
     expect(location).toContain('user-read-recently-played')
   })
 
+  it('ugc-image-upload izni ister (playlist ÖZEL KAPAK yükleme)', async () => {
+    // Bu izin düşerse PUT /playlists/{id}/images 403 "Insufficient client scope"
+    // verir — playlist-modify yetmez, kapak yükleme ayrı scope (2026-07-25 canlı
+    // ölçüldü). Taşıma/otomatik playlist kapağı bunsuz basılamaz.
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1' } as never)
+    const req = new NextRequest('http://localhost/api/spotify/connect')
+    const res = await GET(req)
+    const location = res.headers.get('location') ?? ''
+    expect(location).toContain('ugc-image-upload')
+  })
+
   it('user-read-email izni ister (FAZ 6: allowlist e-postası)', async () => {
     // Bu izin düşerse Spotify e-postasını hiç öğrenemeyiz ve admin allowlist'e
     // kimi ekleyeceğini yine bilemez — FAZ 6'nın tüm zinciri buna dayanıyor.

@@ -18,6 +18,7 @@ from app.pipeline.recap_runner import (
     build_discovery_payload,
     build_manifesto_payload,
     build_peak_day_payload,
+    build_soundscape_payload,
     build_streak_payload,
     build_top_artists_payload,
     build_top_tracks_payload,
@@ -118,6 +119,15 @@ class _FakeClient:
              "track_id": "t2", "title": "Sopa - Clup Remix",
              "artist": "Hande Yener", "image_url": None, "plays": 5},
         ]
+        # FAZ R1.6 — Kart 8 (0131). RPC 24 satırın tamamını döndürür (boş saat 0).
+        # Zirve 15:00 (canlı ölçümle tutarlı örnek).
+        self.hourly_rows: list[dict[str, Any]] = [
+            {"hour": h, "plays": p, "minutes": p * 3}
+            for h, p in enumerate(
+                [12, 8, 9, 6, 4, 2, 1, 6, 22, 16, 8, 6, 10, 11, 17, 28,
+                 23, 16, 18, 25, 21, 21, 14, 13]
+            )
+        ]
 
     def rpc(self, name: str, args: Any):
         self.calls.append((name, args))
@@ -157,6 +167,8 @@ class _FakeClient:
             res.data = self.streak_rows
         elif name == "recap_peak_day":
             res.data = self.peak_rows
+        elif name == "recap_hourly_distribution":
+            res.data = self.hourly_rows
         else:
             res.data = []
 
@@ -377,7 +389,7 @@ def test_tur_payloadi_TUM_kartlari_yazar():
     Küme eşitliği bilinçli: yeni kart eklenince bu test kırılır ve geliştirici
     listeyi güncellemek zorunda kalır — payload'a sessizce anahtar sızmasını
     (ya da bir kartın sessizce düşmesini) yakalar.
-    FAZ R1.5'te 4 → 7 kart oldu.
+    FAZ R1.5'te 4 → 7 kart, FAZ R1.6'da 7 → 8 (soundscape) oldu.
     """
     client = _FakeClient()
     refresh_user_recaps(client, "u1")
@@ -385,7 +397,7 @@ def test_tur_payloadi_TUM_kartlari_yazar():
     _, args = next((n, a) for n, a in client.calls if n == "upsert_recap_partial")
     assert set(args["p_payload"].keys()) == {
         "cover", "manifesto", "top_artists", "top_tracks",
-        "discovery", "streak", "peak_day",
+        "discovery", "streak", "peak_day", "soundscape",
     }
 
 
@@ -484,11 +496,58 @@ def test_zirve_gun_payloadi_veri_yoksa_ANAHTAR_YAZILMAZ():
     assert build_peak_day_payload(c, "u1", "a", "b") == {}
 
 
-def test_tur_sonunda_YEDI_kart_anahtari_da_yazilir():
-    """Kart 1-7 tek turda üretilir; kısmi güncelleme eskisini bozmaz."""
+def test_tur_sonunda_SEKIZ_kart_anahtari_da_yazilir():
+    """Kart 1-8 tek turda üretilir; kısmi güncelleme eskisini bozmaz."""
     c = _FakeClient()
     refresh_user_recaps(c, "u1")
     payload = [a for n, a in c.calls if n == "upsert_recap_partial"][0]["p_payload"]
     for anahtar in ("cover", "manifesto", "top_artists", "top_tracks",
-                    "discovery", "streak", "peak_day"):
+                    "discovery", "streak", "peak_day", "soundscape"):
         assert anahtar in payload, f"{anahtar} payload'da yok"
+
+
+# ── FAZ R1.6 — Kart 8 (Soundscape Horizon, migration 0131) ───────────────────
+
+def test_soundscape_24_saatlik_dizi_ve_zirve_saat():
+    """RPC 24 satır döndürür; payload hour-indeksli 24'lük dizi + zirve saat.
+
+    Zirve saat UI atmosferik etiketini (MIDNIGHT REVERB / DAWN BREAK) türetir —
+    worker yalnız ham veri taşır (design.md §5.4.3: algoritmik yorum yasak).
+    """
+    c = _FakeClient()
+    out = build_soundscape_payload(c, "u1", "2025-01-01T00:00:00Z", "2025-12-31T23:59:59Z")
+    ss = out["soundscape"]
+    assert len(ss["hourly"]) == 24
+    assert ss["peak_hour"] == 15          # örnek veride zirve 15:00
+    assert ss["hourly"][15] == 28
+    assert ss["hourly"][6] == 1           # en sessiz saat de dizide
+
+
+def test_soundscape_siralamaya_guvenmez_hour_ile_yerlestirir():
+    """RPC sırayı bozsa bile hour alanına göre doğru indekse yerleşmeli."""
+    c = _FakeClient()
+    # Karışık sırada gelen iki satır — geri kalanı 0.
+    c.hourly_rows = [
+        {"hour": 20, "plays": 99, "minutes": 300},
+        {"hour": 3, "plays": 5, "minutes": 12},
+    ]
+    out = build_soundscape_payload(c, "u1", "a", "b")
+    ss = out["soundscape"]
+    assert ss["hourly"][20] == 99
+    assert ss["hourly"][3] == 5
+    assert ss["peak_hour"] == 20
+    # Diğer saatler 0.
+    assert ss["hourly"][0] == 0
+
+
+def test_soundscape_hic_dinleme_yoksa_ANAHTAR_YAZILMAZ():
+    """Tüm saatler 0 → kart basılmaz (kısmi güncelleme eskisini korur)."""
+    c = _FakeClient()
+    c.hourly_rows = [{"hour": h, "plays": 0, "minutes": 0} for h in range(24)]
+    assert build_soundscape_payload(c, "u1", "a", "b") == {}
+
+
+def test_soundscape_bos_rpc_ANAHTAR_YAZILMAZ():
+    c = _FakeClient()
+    c.hourly_rows = []
+    assert build_soundscape_payload(c, "u1", "a", "b") == {}

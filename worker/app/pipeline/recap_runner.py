@@ -18,8 +18,9 @@ Efendim'in kararları (docs/plans/01-recap-mimarisi-sifirdan.md §4):
         "success" yazıyordu ama hiçbir şey yazılmamıştı. Bu nöbetçi o
         sessizliği kırar (project rules §1.5: "success ≠ doğru sonuç").
 
-Kapsam (2026-07-21, FAZ R1.5 sonrası): Kart 1-7 payload'ı üretilir —
-cover · manifesto · top_artists · top_tracks · discovery · streak · peak_day.
+Kapsam (2026-07-25, FAZ R1.6 sonrası): Kart 1-8 payload'ı üretilir —
+cover · manifesto · top_artists · top_tracks · discovery · streak · peak_day ·
+soundscape.
 Her kart KENDİ anahtarını yazar; verisi yoksa anahtar HİÇ yazılmaz (boş kart
 basılmaz, ve kısmi güncelleme sayesinde eski değer korunur).
 """
@@ -370,6 +371,51 @@ def build_peak_day_payload(
     }
 
 
+def build_soundscape_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """Kart 8 (The Soundscape Horizon) — saatlik dinleme dağılımı.
+
+    `recap_hourly_distribution` (0131) 24 satırın TAMAMINI döndürür (boş saat 0),
+    yerel saat Europe/Istanbul. UI bir "ufuk çizgisi" waveform'u çizer; atmosferik
+    etiket (MIDNIGHT REVERB / DAWN BREAK) zirve saatten UI'da deterministik üretilir
+    — worker yalnız ham veriyi taşır (design.md §5.4.3: algoritmik yorum yasak).
+
+    Hiç dinleme yoksa (tüm saatler 0) kart basılmaz — anahtar yazılmaz.
+    """
+    res = client.rpc(
+        "recap_hourly_distribution",
+        {"p_user_id": user_id, "p_from": start, "p_to": end},
+    ).execute()
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    # 24 saatlik plays dizisi (hour indeksli); RPC zaten sıralı döndürür ama
+    # sıraya güvenmeyip hour'a göre yerleştiriyoruz (sağlamlık).
+    hourly = [0] * 24
+    total = 0
+    for r in rows:
+        h = int(r.get("hour") or 0)
+        p = int(r.get("plays") or 0)
+        if 0 <= h <= 23:
+            hourly[h] = p
+            total += p
+
+    if total == 0:
+        return {}
+
+    # Zirve saat — UI atmosferik etiketi buradan türetir.
+    peak_hour = max(range(24), key=lambda h: hourly[h])
+
+    return {
+        "soundscape": {
+            "hourly": hourly,
+            "peak_hour": peak_hour,
+        }
+    }
+
+
 def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
     """Bir kullanıcının tüm dönemleri için recap payload'ını tazeler.
 
@@ -405,6 +451,7 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
             payload.update(build_discovery_payload(client, user_id, start, end))
             payload.update(build_streak_payload(client, user_id, start, end))
             payload.update(build_peak_day_payload(client, user_id, start, end))
+            payload.update(build_soundscape_payload(client, user_id, start, end))
 
             client.rpc(
                 "upsert_recap_partial",

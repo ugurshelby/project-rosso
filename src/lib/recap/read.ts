@@ -142,6 +142,14 @@ export interface RecapPeakDayPayload {
   tracks: RecapTrackPayload[]
 }
 
+/** Kart 8 — saatlik dinleme dağılımı (Soundscape Horizon). */
+export interface RecapSoundscapePayload {
+  /** 0..23 saat başına çalma sayısı (24 eleman, yerel saat Europe/Istanbul). */
+  hourly: number[]
+  /** En yoğun saat (0..23) — UI atmosferik etiketi buradan türetir. */
+  peak_hour: number
+}
+
 export interface RecapDetail {
   periodType: string
   periodLabel: string
@@ -154,6 +162,7 @@ export interface RecapDetail {
   discovery: RecapDiscoveryPayload | null
   streak: RecapStreakPayload | null
   peakDay: RecapPeakDayPayload | null
+  soundscape: RecapSoundscapePayload | null
 }
 
 /**
@@ -193,6 +202,7 @@ export async function getRecapDetail(
       discovery: (payload.discovery ?? null) as RecapDiscoveryPayload | null,
       streak: (payload.streak ?? null) as RecapStreakPayload | null,
       peakDay: (payload.peak_day ?? null) as RecapPeakDayPayload | null,
+      soundscape: (payload.soundscape ?? null) as RecapSoundscapePayload | null,
     }
   } catch (err) {
     void systemLog({

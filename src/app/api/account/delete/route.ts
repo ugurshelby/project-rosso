@@ -5,18 +5,24 @@ import { validateJsonBody } from '@/lib/security/validate'
 import { systemLog } from '@/lib/observability/logger'
 
 /**
- * GDPR/KVKK hesap silme (Faz 8.4).
+ * GDPR/KVKK hesap silme (Faz 8.4 → KATMAN 1 soft-delete, 2026-07-25).
  *
- * Akış:
+ * ⚠ ESKİDEN: `auth.admin.deleteUser` ile ANINDA KALICI silme — "yanlışlıkla
+ * sildim" kurtarılamıyordu, KVKK'nın "silme geri alınabilir" kriterine aykırıydı.
+ * Admin panelinde soft-delete altyapısı (migration 0100: social_profiles.deleted_at
+ * + 30 gün grace + purge) zaten vardı; kullanıcının kendi silme akışı da artık
+ * onu kullanır.
+ *
+ * Yeni akış:
  *  1. Oturum doğrula.
- *  2. Şifre ile yeniden kimlik doğrula (re-auth) — yanlış şifrede 403.
- *  3. Storage'daki kullanıcı dosyalarını sil ({userId}/...).
- *  4. `auth.users` kaydını service role ile sil → tüm tablolar
- *     ON DELETE CASCADE ile temizlenir (play_events, playlists, connections,
- *     migration_jobs, auto_playlist_rules, user_preferences, export_jobs).
+ *  2. Şifre ile re-auth — yanlış şifrede 403.
+ *  3. `social_profiles.deleted_at` işaretle (soft-delete) → keşiften düşer, veri
+ *     30 gün durur, login'de kurtarma guard'ı geri alabilir.
+ *  4. Çıkış yap. KALICI silme + Storage temizliği purge cron'unda (30 gün sonra).
  *
  * `ip_addr` hiçbir adımda saklanmaz/log'lanmaz.
  */
+const PURGE_AFTER_DAYS = 30
 const BodySchema = z.object({
   password: z.string().min(1).max(200),
   confirm: z.literal('HESABIMI SİL'),
@@ -45,35 +51,37 @@ export async function POST(request: NextRequest) {
 
   const service = await createServiceClient()
 
-  // 1. Storage temizliği — kullanıcının export ZIP'leri.
-  try {
-    const { data: files } = await service.storage
-      .from('spotify-exports')
-      .list(user.id)
-    if (files && files.length > 0) {
-      await service.storage
-        .from('spotify-exports')
-        .remove(files.map((f) => `${user.id}/${f.name}`))
-    }
-  } catch {
-    // Storage temizliği başarısız olsa bile DB silmeye devam et — log'la.
-    void systemLog({
-      userId: user.id,
-      operation: 'account_delete_storage',
-      severity: 'warn',
-      errorCode: 'STORAGE_CLEANUP_FAILED',
-    })
+  // Soft-delete: social_profiles.deleted_at işaretle (admin akışıyla aynı desen,
+  // migration 0100). Storage + auth.users KALICI silme purge cron'unda (30 gün).
+  const { data: profile } = await service
+    .from('social_profiles')
+    .select('deleted_at')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (profile?.deleted_at) {
+    // Zaten işaretli — idempotent, yine de çıkış yap.
+    await supabase.auth.signOut().catch(() => {})
+    return NextResponse.json({ deleted: true, soft_deleted: true, purge_after_days: PURGE_AFTER_DAYS })
   }
 
-  // 2. auth.users sil → CASCADE ile tüm kullanıcı verisi temizlenir.
-  const { error: deleteError } = await service.auth.admin.deleteUser(user.id)
-  if (deleteError) {
+  const { error: softError } = await service
+    .from('social_profiles')
+    .update({
+      deleted_at: new Date().toISOString(),
+      deleted_by: 'self',
+      deleted_reason: 'user_requested',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('user_id', user.id)
+
+  if (softError) {
     void systemLog({
       userId: user.id,
       operation: 'account_delete',
       severity: 'critical',
-      errorCode: 'AUTH_USER_DELETE_FAILED',
-      errorMessage: deleteError.message,
+      errorCode: 'SOFT_DELETE_FAILED',
+      errorMessage: softError.message,
     })
     return NextResponse.json(
       { error: 'Hesap silinemedi, tekrar dene.' },
@@ -89,5 +97,5 @@ export async function POST(request: NextRequest) {
     severity: 'info',
   })
 
-  return NextResponse.json({ deleted: true })
+  return NextResponse.json({ deleted: true, soft_deleted: true, purge_after_days: PURGE_AFTER_DAYS })
 }

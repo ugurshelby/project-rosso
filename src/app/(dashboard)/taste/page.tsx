@@ -14,11 +14,11 @@ import type {
 } from '@/lib/analytics/identity'
 import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
-import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
-import { GenreDNA } from '@/components/taste/genre-dna'
 import { IdentityBadges } from '@/components/taste/identity-badges'
+import { IdentityTriptych } from '@/components/taste/identity-triptych'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
+import { VIBE_CARDS } from '@/lib/vibe-cards/data'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getGenreColor } from '@/lib/genre-colors'
@@ -122,6 +122,7 @@ export default async function TastePage() {
 
   const identity = deriveMusicalIdentity(chronotype, genre, eraShift)
   const dominantGenreColor = getDominantGenreColor(genre)
+  const vibeCardId = matchVibeCard(tasteProfile, user.id)
 
   return (
     <>
@@ -141,15 +142,22 @@ export default async function TastePage() {
           />
         )}
       </div>
-      {/* Vibe Kartı — kalıcı kimlik görseli. Kart, kullanıcının taste sinyallerinden
-          matchVibeCard ile seçilir; profil yoksa user.id hash'ine düşer. */}
-      <VibeCardHero seed={user.id} vibeCardId={matchVibeCard(tasteProfile, user.id)} />
+
+      {/* FAZ A (2026-07-25, bug raporu): kimlik özeti = tek plaket + 3 kompakt
+          iç hücre (Tür DNA / Kronotip / Vibe), her biri tıklanınca backdrop-blur
+          drawer'da tam bileşeni açar. Eskiden bunlar tam-genişlik ayrı bölümlerdi
+          ("3 dev kutu"). Vibe içeriği drawer'da VibeCardHero olarak render edilir. */}
+      <IdentityTriptych
+        genre={genre}
+        chronotype={chronotype}
+        vibeName={VIBE_CARDS[vibeCardId].nameTr}
+        vibeContent={<VibeCardHero seed={user.id} vibeCardId={vibeCardId} />}
+      />
+
       <TwoStrips strips={topStrips} />
-      <HeatmapChrono data={chronotype} />
-      <GenreDNA data={genre} />
       {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
           "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
-          yeterince ayrışmıyor"). Akış artık: Tür DNA'sı → Yıldız Sanatçılar.
+          yeterince ayrışmıyor"). Akış artık: kimlik özeti → Yıldız Sanatçılar.
           B2.4: bu bölüm en ağır sorguyu taşıdığı için Suspense ile ayrıca akar;
           fallback boş — LoyalArtists kendisi de veri azsa şerit göstermiyor,
           sayfa sonunda iskelet titremesi yaratmaya değmez. */}

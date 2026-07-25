@@ -122,7 +122,10 @@ export default async function TrackDetailPage({ params }: PageProps) {
         <>
           <ListeningStats stats={stats} />
 
-          {timeline.length >= 2 && (
+          {/* KATMAN 5: eskiden >= 2 idi → yeni keşifler (tek kova) gizleniyordu.
+              Artık >= 1: adaptif kovalar sayesinde tek bar da anlamlı ( ör. bu
+              hafta 12 kez). ListeningTimeline kendi içinde de tek noktaya izin verir. */}
+          {timeline.length >= 1 && (
             <>
               <h2 className={styles.sectionTitle}>Dinleme ritmin</h2>
               <ListeningTimeline points={timeline} />

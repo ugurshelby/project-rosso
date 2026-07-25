@@ -4,6 +4,7 @@ import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
 import { AccountSummary } from '@/components/settings/account-summary'
 import { resolveAvatarUrl } from '@/components/user-avatar'
+import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import {
   SettingsPlatformConnections,
@@ -63,21 +64,32 @@ export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  const displayName =
-    (user.user_metadata?.display_name as string | undefined) ??
-    user.email?.split('@')[0] ??
-    'U'
-
-  const avatarUrl = resolveAvatarUrl(user.user_metadata)
-
-  const [prefsResp, platforms] = await Promise.all([
+  // KATMAN 6: hesap özeti placeholder gösteriyordu — yalnız OAuth metadata avatar'ı
+  // (resolveAvatarUrl), yüklenen gerçek fotoğrafı DEĞİL. Ayrıca username/bio bağlı
+  // değildi. Artık gerçek fotoğraf (getMyMainPhotoUrl) + social profil çekilir.
+  const [prefsResp, platforms, mainPhotoUrl, socialResp] = await Promise.all([
     supabase
       .from('user_preferences')
       .select('include_incognito, collaborative_sync')
       .eq('user_id', user.id)
       .single(),
     getSettingsPlatformStatuses(user.id),
+    getMyMainPhotoUrl(user.id),
+    supabase
+      .from('social_profiles')
+      .select('username, display_name, bio')
+      .eq('user_id', user.id)
+      .maybeSingle(),
   ])
+
+  const social = socialResp.data
+  const displayName =
+    social?.display_name ??
+    (user.user_metadata?.display_name as string | undefined) ??
+    user.email?.split('@')[0] ??
+    'U'
+
+  const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
 
   const preferences = prefsResp.data ?? {
     include_incognito: false,
@@ -95,7 +107,13 @@ export default async function SettingsPage() {
           <p className={styles.bentoEyebrow}>Hesap</p>
           <h2 className={styles.bentoTitle}>Profil</h2>
           <div className={styles.bentoContent}>
-            <AccountSummary avatarUrl={avatarUrl} displayName={displayName} email={user.email} />
+            <AccountSummary
+              avatarUrl={avatarUrl}
+              displayName={displayName}
+              email={user.email}
+              username={social?.username ?? null}
+              bio={social?.bio ?? null}
+            />
           </div>
         </div>
 

@@ -8,13 +8,16 @@ interface AccountSummaryProps {
   avatarUrl: string | null
   displayName: string
   email: string | undefined
+  /** KATMAN 6: social profil kimliği (önceden placeholder gösteriyordu). */
+  username?: string | null
+  bio?: string | null
 }
 
 /**
  * Salt-okunur hesap özeti — fotoğraf/isim düzenleme profil sayfasında
  * (PhotoManagerModal) yaşar, burada tekrarlanmaz (2026-07-17 Efendim notu).
  */
-export function AccountSummary({ avatarUrl, displayName, email }: AccountSummaryProps) {
+export function AccountSummary({ avatarUrl, displayName, email, username, bio }: AccountSummaryProps) {
   return (
     <div className={styles.wrap}>
       <div className={styles.identity}>
@@ -27,7 +30,12 @@ export function AccountSummary({ avatarUrl, displayName, email }: AccountSummary
         />
         <div className={styles.identityText}>
           <p className={styles.name}>{displayName}</p>
-          <p className={styles.email}>{email}</p>
+          {username ? (
+            <p className={styles.username}>@{username}</p>
+          ) : (
+            <p className={styles.email}>{email}</p>
+          )}
+          {bio && <p className={styles.bio}>{bio}</p>}
         </div>
       </div>
 

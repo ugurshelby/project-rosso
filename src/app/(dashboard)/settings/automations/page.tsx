@@ -41,6 +41,19 @@ export default async function AutomationsPage() {
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
 
+  // KATMAN 5: kural kartları isimsiz/kapaksızdı (yalnız ID kırpması). Playlist
+  // metadata'sını AYRI sorguyla çek (FK-join tip çıkarımına güvenmeden) → map'le.
+  const rulePlaylistIds = [...new Set((syncRules ?? []).map((r) => r.playlist_id))]
+  const { data: rulePlaylists } = rulePlaylistIds.length
+    ? await supabase
+        .from('playlists')
+        .select('id, name, cover_url, platform')
+        .in('id', rulePlaylistIds)
+    : { data: [] }
+  const playlistMeta = new Map(
+    (rulePlaylists ?? []).map((p) => [p.id, p]),
+  )
+
   const ruleIds = (syncRules ?? []).map((r) => r.id)
   const { data: syncRuns } = ruleIds.length
     ? await supabase
@@ -146,14 +159,20 @@ export default async function AutomationsPage() {
         </div>
 
         <SyncRulesList
-          initialRules={(syncRules ?? []) as Array<{
-            id: string
-            playlist_id: string
-            target_platforms: string[]
-            conflict_policy: 'source_wins' | 'union' | 'manual'
-            enabled: boolean
-            last_synced_at: string | null
-          }>}
+          initialRules={(syncRules ?? []).map((r) => {
+            const pl = playlistMeta.get(r.playlist_id)
+            return {
+              id: r.id,
+              playlist_id: r.playlist_id,
+              target_platforms: r.target_platforms,
+              conflict_policy: r.conflict_policy as 'source_wins' | 'union' | 'manual',
+              enabled: r.enabled,
+              last_synced_at: r.last_synced_at,
+              playlist_name: pl?.name ?? null,
+              playlist_cover: pl?.cover_url ?? null,
+              playlist_platform: pl?.platform ?? null,
+            }
+          })}
           initialRuns={(syncRuns ?? []) as Array<{
             id: string
             rule_id: string

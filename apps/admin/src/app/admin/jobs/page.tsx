@@ -1,17 +1,34 @@
+import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
 import { RetryButton } from './retry-button'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminJobsPage() {
+// KATMAN 6 / FAZ B (2026-07-25): jobs tablosu 200 işi tek sayfada yığıyordu
+// (dikey taşma, bug raporu). URL-tabanlı sayfalama: ?page=N + .range().
+const PAGE_SIZE = 50
+
+export default async function AdminJobsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>
+}) {
   const client = await createServiceClient()
+
+  const { page: pageRaw } = await searchParams
+  const page = Math.max(1, Number.parseInt(pageRaw ?? '1', 10) || 1)
+  const from = (page - 1) * PAGE_SIZE
+  const to = from + PAGE_SIZE - 1
 
   const [jobsRes, runsRes, usersRes] = await Promise.all([
     client
       .from('export_jobs')
-      .select('id, user_id, status, file_name, total_events, processed_events, error_count, created_at, pipeline_step')
+      .select(
+        'id, user_id, status, file_name, total_events, processed_events, error_count, created_at, pipeline_step',
+        { count: 'exact' },
+      )
       .order('created_at', { ascending: false })
-      .limit(200),
+      .range(from, to),
     client
       .from('pipeline_runs')
       .select('id, run_type, outcome, stats, error, created_at')
@@ -21,6 +38,8 @@ export default async function AdminJobsPage() {
   ])
 
   const jobs = jobsRes.data ?? []
+  const totalJobs = jobsRes.count ?? jobs.length
+  const totalPages = Math.max(1, Math.ceil(totalJobs / PAGE_SIZE))
   const runs = runsRes.data ?? []
   const users = usersRes.data?.users ?? []
   const emailMap = new Map(users.map((u) => [u.id, u.email ?? u.id]))
@@ -52,7 +71,7 @@ export default async function AdminJobsPage() {
 
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          İçe aktarma işleri ({jobs.length})
+          İçe aktarma işleri (toplam {totalJobs} · sayfa {page}/{totalPages})
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
           <thead>
@@ -92,6 +111,28 @@ export default async function AdminJobsPage() {
             })}
           </tbody>
         </table>
+
+        {/* Sayfalama — dikey taşmayı önler (FAZ B). */}
+        {totalPages > 1 && (
+          <nav
+            style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '16px', fontSize: '12px' }}
+            aria-label="İşler sayfalama"
+          >
+            {page > 1 ? (
+              <Link href={`/admin/jobs?page=${page - 1}`} style={pagerBtn()}>← Önceki</Link>
+            ) : (
+              <span style={pagerBtn(true)}>← Önceki</span>
+            )}
+            <span style={{ color: 'var(--admin-text-dim)' }}>
+              {page} / {totalPages}
+            </span>
+            {page < totalPages ? (
+              <Link href={`/admin/jobs?page=${page + 1}`} style={pagerBtn()}>Sonraki →</Link>
+            ) : (
+              <span style={pagerBtn(true)}>Sonraki →</span>
+            )}
+          </nav>
+        )}
       </section>
 
       <section>
@@ -132,4 +173,16 @@ export default async function AdminJobsPage() {
       </section>
     </div>
   )
+}
+
+function pagerBtn(disabled = false): React.CSSProperties {
+  return {
+    padding: '5px 12px',
+    border: '1px solid var(--admin-border)',
+    borderRadius: '4px',
+    color: disabled ? 'var(--admin-text-dim)' : 'var(--admin-text)',
+    textDecoration: 'none',
+    opacity: disabled ? 0.4 : 1,
+    cursor: disabled ? 'not-allowed' : 'pointer',
+  }
 }

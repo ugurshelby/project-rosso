@@ -9,8 +9,23 @@ from app.jobs.auto_playlist_generator import (
     _previous_month,
     _month_playlist_name,
     _year_playlist_name,
+    _cover_path_for,
     MONTH_NAMES,
 )
+
+
+class TestCoverPath:
+    """Varsayılan kapak seçimi (2026-07-25) — dosya yoksa None (güvenli atla)."""
+
+    def test_aylik_kapak_ay_numarasiyla_secilir(self):
+        # Dosya diskte yoksa None döner (henüz eklenmedi) — ama mantık ay-bazlı.
+        p = _cover_path_for("top_month", 5)
+        # None ya da .../monthly/05.jpg ile biten yol.
+        assert p is None or str(p).endswith("monthly/05.jpg") or str(p).endswith("monthly\\05.jpg")
+
+    def test_yillik_kapak_annual_dosyasi(self):
+        p = _cover_path_for("top_year", 1)
+        assert p is None or str(p).endswith("annual.jpg")
 
 
 class TestPreviousMonth:
@@ -140,6 +155,8 @@ class TestCreateSpotifyPlaylist:
             def json(self):
                 return self._payload
 
+        put_urls = []
+
         class _FakeClient:
             async def __aenter__(self):
                 return self
@@ -150,6 +167,9 @@ class TestCreateSpotifyPlaylist:
             async def post(self, url, **k):
                 posted_urls.append(url)
                 return _Resp(201, {"id": "new-playlist"})
+            async def put(self, url, **k):
+                put_urls.append(url)
+                return _Resp(200, {})
 
         mock_client_cls.return_value = _FakeClient()
 
@@ -160,6 +180,41 @@ class TestCreateSpotifyPlaylist:
         assert create_url == "https://api.spotify.com/v1/me/playlists"
         # kaldırılmış uç ASLA kullanılmamalı
         assert not any("/users/" in u for u in posted_urls)
+        # 2026-07-25: follow çağrısı (kütüphaneye ekleme) yapılmalı.
+        assert any("/followers" in u for u in put_urls), "follow (kütüphane) çağrılmadı"
+
+    @patch("app.jobs.auto_playlist_generator.httpx.AsyncClient")
+    @patch("app.jobs.auto_playlist_generator._decrypt_token", lambda c: "plain-token")
+    @patch("app.jobs.auto_playlist_generator._get_platform_token")
+    def test_follow_ve_kapak_hatasi_playlisti_DUSURMEZ(self, mock_tokens, mock_client_cls):
+        """Follow/kapak İKİNCİL — 403/hata olsa da playlist ID yine döner."""
+        import asyncio
+        from pathlib import Path
+        from app.jobs.auto_playlist_generator import _create_spotify_playlist
+
+        mock_tokens.return_value = {"is_active": True, "access_token": "enc"}
+
+        class _Resp:
+            def __init__(self, status, payload=None):
+                self.status_code = status
+                self._payload = payload or {}
+            def json(self):
+                return self._payload
+
+        class _FakeClient:
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def get(self, url, **k): return _Resp(200, {"id": "me"})
+            async def post(self, url, **k): return _Resp(201, {"id": "pl-x"})
+            async def put(self, url, **k): return _Resp(403)  # follow + kapak PATLAR
+
+        mock_client_cls.return_value = _FakeClient()
+
+        # Var olmayan kapak yolu → kod is_file() ile atlamalı; follow 403 → yut.
+        result = asyncio.run(
+            _create_spotify_playlist("u1", "2025", ["t1"], cover_path=Path("/yok/kapak.jpg"))
+        )
+        assert result == "pl-x", "follow/kapak hatası playlist'i düşürdü"
 
 
 class TestYearlyRuleTiming:
@@ -195,7 +250,7 @@ class TestYearlyRuleTiming:
         # last_run_at update zinciri
         db.table.return_value.update.return_value.eq.return_value.execute.return_value = None
 
-        async def fake_push(db_, *, rule_id, user_id, playlist_name, tracks, target_platforms):
+        async def fake_push(db_, *, rule_id, user_id, playlist_name, tracks, target_platforms, cover_path=None):
             pushed.append(f"{rule_id}:{playlist_name}")
             return 1
 

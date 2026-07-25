@@ -17,7 +17,9 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "dev:admin": "npm run dev -w apps/admin",
-    "build:admin": "npm run build -w apps/admin"
+    "build:admin": "npm run build -w apps/admin",
+    "mobile": "npm --prefix apps/mobile run start",
+    "mobile:android": "npm --prefix apps/mobile run android"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Rosso",
+    "slug": "rosso-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "rosso",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.rosso.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#080808"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.rosso.mobile"
+    },
+    "plugins": ["expo-secure-store"],
+    "extra": {
+      "eas": {}
+    }
+  }
+}

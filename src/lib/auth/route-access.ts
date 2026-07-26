@@ -6,6 +6,7 @@ export const PROTECTED_PATHS = [
   '/dashboard',
   '/recap',
   '/gecmis',
+  '/mood',
   '/taste',
   '/playlists',
   '/migrate',

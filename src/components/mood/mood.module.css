@@ -1,0 +1,293 @@
+/* FAZ MOOD — /mood yüzeyi (Dashboard katmanı, dashboard-design.md).
+   Token-only, 8pt, prefers-reduced-motion. Kart tabanlı keşif yüzeyi. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ── Başlık ─────────────────────────────────────────────────────────────── */
+.eyebrow {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+}
+
+.title {
+  font-size: var(--text-3xl, 1.875rem);
+  font-weight: var(--font-bold);
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+/* ── Mood ızgarası ──────────────────────────────────────────────────────── */
+.moodGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+
+.moodCard {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-bg-elevated);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 200ms ease, transform 200ms ease;
+}
+
+.moodCard:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-2px);
+}
+
+/* Kapak mozaiği (2x2) — mood'un görsel kimliği. */
+.moodCovers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  aspect-ratio: 2 / 1;
+}
+
+.moodCover,
+.moodCoverEmpty {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.moodCoverEmpty {
+  background: var(--color-surface);
+}
+
+.moodBody {
+  padding: var(--space-4);
+}
+
+.moodEmoji {
+  font-size: var(--text-2xl, 1.5rem);
+  line-height: 1;
+}
+
+.moodTitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.moodTagline {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+/* ── Detay ──────────────────────────────────────────────────────────────── */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.backLink:hover {
+  color: var(--color-text-primary);
+}
+
+.detailHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.detailEmoji {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.detailActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.spotifyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-accent-fg, var(--color-bg));
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.spotifyBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.actionMsg {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.actionMsgError {
+  font-size: var(--text-sm);
+  color: var(--color-error, #ef4444);
+}
+
+.spin {
+  animation: moodSpin 0.8s linear infinite;
+}
+
+@keyframes moodSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Şarkı listesi ──────────────────────────────────────────────────────── */
+.trackList {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.trackRow {
+  display: grid;
+  grid-template-columns: 32px 44px 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.trackRow:last-child {
+  border-bottom: none;
+}
+
+.trackRank {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.trackThumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm, 6px);
+  overflow: hidden;
+  background: var(--color-bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trackThumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trackThumbEmpty {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-base);
+  color: var(--color-text-tertiary);
+}
+
+.trackMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trackTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackArtist {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackPlays {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Boş durum ─────────────────────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10, 4rem) var(--space-4);
+  text-align: center;
+}
+
+.emptyText {
+  font-size: var(--text-base);
+  color: var(--color-text-primary);
+}
+
+.emptyHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .trackPlays {
+    display: none; /* mobilde satır sıkışmasın */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moodCard,
+  .moodCard:hover {
+    transition: none;
+    transform: none;
+  }
+  .spin {
+    animation: none;
+  }
+}

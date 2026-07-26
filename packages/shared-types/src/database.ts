@@ -2131,6 +2131,13 @@ export type Database = {
         Args: { p_blocked_until: string; p_provider: string; p_reason: string }
         Returns: undefined
       }
+      cover_backfill_candidates: {
+        Args: { p_limit?: number }
+        Returns: {
+          id: string
+          spotify_id: string
+        }[]
+      }
       distance_between_users: {
         Args: { p_a: string; p_b: string }
         Returns: number
@@ -2488,6 +2495,18 @@ export type Database = {
       materialize_user_top_strips: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: undefined
+      }
+      mood_playlist: {
+        Args: { p_limit?: number; p_mood_key: string; p_user_id: string }
+        Returns: {
+          album: string
+          artist_name: string
+          image_url: string
+          play_count: number
+          score: number
+          title: string
+          track_id: string
+        }[]
       }
       open_or_get_conversation: { Args: { p_target: string }; Returns: string }
       pair_match_score: {

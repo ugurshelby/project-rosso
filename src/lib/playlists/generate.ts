@@ -144,6 +144,51 @@ export async function generateManualPlaylist(
   return { ok, name, totalTracks: trackUuids.length, outcomes }
 }
 
+/**
+ * Hazır bir track UUID listesinden playlist oluştur (FAZ MOOD + genel).
+ * generateManualPlaylist tarih aralığından türetir; bu ise track listesini
+ * DOĞRUDAN alır (mood playlist'i, öneri listesi vb.). Aynı engine yazıcıları,
+ * aynı rate-limit koruması (§1.6, engine.ts içinde).
+ */
+export async function createPlaylistFromTracks(
+  userId: string,
+  trackUuids: string[],
+  name: string,
+  platforms: MigrationPlatform[],
+): Promise<ManualPlaylistResult> {
+  const supabase = await createClient()
+  if (trackUuids.length === 0) {
+    return { ok: false, name, totalTracks: 0, outcomes: [] }
+  }
+
+  const outcomes: PlatformOutcome[] = []
+  for (const platform of platforms) {
+    const platformIds = await resolvePlatformIds(supabase, trackUuids, platform)
+    try {
+      if (platformIds.length === 0) {
+        outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
+        continue
+      }
+      const playlistId = await createTargetPlaylist(userId, platform, name)
+      const addResult = await addTracksToTarget(userId, platform, playlistId, platformIds)
+      outcomes.push({
+        platform,
+        status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',
+        playlistId,
+        trackCount: addResult.addedCount,
+      })
+    } catch (err) {
+      outcomes.push({
+        platform, status: 'failed', playlistId: null, trackCount: 0,
+        error: err instanceof Error ? err.message : 'unknown',
+      })
+    }
+  }
+
+  const ok = outcomes.some((o) => o.status !== 'failed')
+  return { ok, name, totalTracks: trackUuids.length, outcomes }
+}
+
 /** track uuid → platform-specific ID (tracks tablosu). Sıra korunur. */
 async function resolvePlatformIds(
   supabase: Awaited<ReturnType<typeof createClient>>,

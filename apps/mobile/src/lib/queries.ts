@@ -227,6 +227,97 @@ export function useConversations() {
   })
 }
 
+// ── Dinleme Geçmişi (Ana Sayfa'dan açılan ekran) ──
+export type HistoryTab = 'tracks' | 'artists' | 'albums'
+export type HistoryPeriod = 'month' | 'year' | 'alltime'
+export type HistorySort = 'time' | 'count'
+
+export interface HistoryItem {
+  key: string
+  title: string
+  subtitle: string | null
+  imageUrl: string | null
+  totalMs: number
+  playCount: number
+  /** Detay için (şarkıda track_id, sanatçıda isim) — mobil V1'de yalnız gösterim. */
+  trackId: string | null
+}
+
+function periodRange(period: HistoryPeriod): { from: string | undefined; to: string } {
+  const to = new Date()
+  if (period === 'alltime') return { from: undefined, to: to.toISOString() }
+  const from = new Date(to)
+  if (period === 'month') from.setUTCMonth(from.getUTCMonth() - 1)
+  else from.setUTCFullYear(from.getUTCFullYear() - 1)
+  return { from: from.toISOString(), to: to.toISOString() }
+}
+
+export function useHistoryTop(tab: HistoryTab, period: HistoryPeriod, sort: HistorySort) {
+  return useQuery({
+    queryKey: ['history-top', tab, period, sort],
+    queryFn: async (): Promise<HistoryItem[]> => {
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user) return []
+      const range = periodRange(period)
+      const rpc =
+        tab === 'tracks' ? 'history_top_tracks'
+        : tab === 'artists' ? 'history_top_artists'
+        : 'history_top_albums'
+      const { data, error } = await supabase.rpc(rpc, {
+        p_user_id: user.user.id,
+        p_from: range.from,
+        p_to: range.to,
+        p_limit: 100,
+        p_sort: sort,
+      })
+      if (error) throw error
+      type Row = {
+        track_id?: string | null
+        title?: string | null
+        album?: string | null
+        artist_name?: string | null
+        image_url?: string | null
+        play_count: number
+        total_ms: number
+      }
+      return ((data ?? []) as Row[]).map((r, i): HistoryItem => {
+        if (tab === 'tracks') {
+          return {
+            key: r.track_id ?? `t-${i}`,
+            title: r.title ?? '',
+            subtitle: r.artist_name ?? null,
+            imageUrl: r.image_url ?? null,
+            totalMs: Number(r.total_ms),
+            playCount: Number(r.play_count),
+            trackId: r.track_id ?? null,
+          }
+        }
+        if (tab === 'artists') {
+          return {
+            key: `a-${r.artist_name ?? i}`,
+            title: r.artist_name ?? '',
+            subtitle: null,
+            imageUrl: r.image_url ?? null,
+            totalMs: Number(r.total_ms),
+            playCount: Number(r.play_count),
+            trackId: null,
+          }
+        }
+        return {
+          key: `al-${r.album ?? i}`,
+          title: r.album ?? '',
+          subtitle: r.artist_name ?? null,
+          imageUrl: r.image_url ?? null,
+          totalMs: Number(r.total_ms),
+          playCount: Number(r.play_count),
+          trackId: null,
+        }
+      })
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
 // ── Sosyal profil (Profil sekmesi) ──
 export interface MyProfile {
   user_id: string

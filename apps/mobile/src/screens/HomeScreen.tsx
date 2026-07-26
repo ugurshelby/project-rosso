@@ -1,8 +1,11 @@
 import React from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Card, EmptyState, Loading, Screen, Text } from '@/components/ui'
 import { useJourneyYears, useMyProfile } from '@/lib/queries'
-import { colors, space } from '@/theme/tokens'
+import type { HomeStackParams } from '@/navigation/HomeNavigator'
+import { colors, radius, space } from '@/theme/tokens'
 
 /**
  * Ana Sayfa (M5) — kişisel özet: selamlama + bu yılın öne çıkanı + toplam.
@@ -12,6 +15,7 @@ export function HomeScreen() {
   const years = useJourneyYears()
   const profile = useMyProfile()
   const nf = new Intl.NumberFormat('tr-TR')
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
 
   if (years.isLoading) return <Screen><Loading /></Screen>
   if (years.isError) {
@@ -66,6 +70,22 @@ export function HomeScreen() {
             </View>
           </>
         )}
+
+        {/* Dinleme Geçmişi'ne giriş — Ana Sayfa'dan push (5 sekme sınırı korunur). */}
+        <Pressable
+          style={({ pressed }) => [styles.historyLink, pressed && styles.historyLinkPressed]}
+          onPress={() => navigation.navigate('History')}
+          accessibilityRole="button"
+          accessibilityLabel="Dinleme Geçmişi'ni aç"
+        >
+          <View style={{ flex: 1 }}>
+            <Text variant="body" color={colors.textPrimary}>Dinleme Geçmişi</Text>
+            <Text variant="label" color={colors.textTertiary} style={{ marginTop: space[1] }}>
+              EN ÇOK ŞARKI · SANATÇI · ALBÜM
+            </Text>
+          </View>
+          <Text variant="title" color={colors.accent} style={{ fontSize: 22 }}>›</Text>
+        </Pressable>
       </ScrollView>
     </Screen>
   )
@@ -76,4 +96,17 @@ const styles = StyleSheet.create({
   heroCard: { marginTop: space[6] },
   row: { flexDirection: 'row', gap: space[3], marginTop: space[3] },
   smallCard: { flex: 1, gap: space[1] },
+  historyLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    marginTop: space[6],
+    padding: space[4],
+    minHeight: 56, // dokunma hedefi ≥44pt (design.md §6)
+    borderWidth: 1,
+    borderColor: colors.navBorder,
+    borderRadius: radius.lg,
+    backgroundColor: colors.bgElevated,
+  },
+  historyLinkPressed: { opacity: 0.7 },
 })

@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text as RNText, View } from 'react-native'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { colors, fontSize, space } from '@/theme/tokens'
-import { HomeScreen } from '@/screens/HomeScreen'
+import { HomeNavigator } from '@/navigation/HomeNavigator'
 import { TasteScreen } from '@/screens/TasteScreen'
 import { RecapNavigator } from '@/navigation/RecapNavigator'
 import { SocialScreen } from '@/screens/SocialScreen'
@@ -66,7 +66,8 @@ export function RootNavigator() {
           tabBarIcon: ({ focused }) => <TabLabel label={TABS[route.name] ?? route.name} focused={focused} />,
         })}
       >
-        <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Ana Sayfa' }} />
+        {/* Ana Sayfa bir stack (özet → Dinleme Geçmişi) — kendi header'ı, tab header gizli. */}
+        <Tab.Screen name="Home" component={HomeNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Taste" component={TasteScreen} options={{ title: 'Zevkin' }} />
         {/* Recap sekmesi bir stack (liste→story) — kendi header'ını yönetir,
             tab header'ı gizlenir (çift header olmasın). */}

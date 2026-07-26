@@ -72,11 +72,13 @@ docs/platform-dev-docs/platform-developer-docs/
 # Jarvis /screenshots ciktilari (repo sismesin)
 screenshots/
 
-# Yerel-özel çalışma klasörleri (Efendim kararı, 2026-07-17): docs/logs
-# Rosso'ya özel iç dokümantasyon, kod deposunda taşınmasına gerek yok —
-# yalnızca yerelde kalır, gereksiz commit/veri transferi önlenir.
-/docs/
-/logs/
+# docs/ ve logs/ Git takibinde (Efendim kararı, 2026-07-26 gece oturumu):
+# 2026-07-17'de "yerel-özel kalsın" denip ignore edilmişti; 22-07 kayıp-veri
+# olayından sonra Efendim versiyon geçmişinin korunmasını istedi (gece
+# talimatı §6). İç dokümantasyon+loglar artık commit edilir ki çalışma
+# ağacından güvenle geri yüklenebilsin. İRİ HAM ARŞİVLER hâlâ ignore'da
+# (yukarıda satır: "spotify zip/" 205M + "platform-developer-docs/" 15M) —
+# repo şişmesin. Yalnız markdown/plan/log/karar dosyaları girer (~1 MB).
 /design-components/
 /rosso-reference-apk-docs/
 /lighthouse/

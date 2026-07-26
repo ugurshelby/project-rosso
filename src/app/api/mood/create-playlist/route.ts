@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { createClient } from '@/lib/supabase/server'
+import { moodByKey, getMoodPlaylist, type MoodKey } from '@/lib/analytics/mood'
+import { createPlaylistFromTracks } from '@/lib/playlists/generate'
+
+/**
+ * FAZ MOOD Katman 3: bir mood'u kullanıcının Spotify'ına playlist olarak ekle.
+ * Mood şarkı listesi sunucuda üretilir (istemci ID gönderemez — güvenlik),
+ * sonra mevcut engine ile Spotify'a yazılır (rate-limit korumalı).
+ */
+
+const Schema = z.object({
+  moodKey: z.enum(['gece3', 'gecesurus', 'gunduz', 'sabah', 'odak']),
+  platforms: z.array(z.enum(['spotify', 'apple_music', 'yt_music'])).min(1).default(['spotify']),
+})
+
+export async function POST(req: NextRequest) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const body = await req.json().catch(() => null)
+  const parsed = Schema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Geçersiz giriş', details: parsed.error.flatten() }, { status: 422 })
+  }
+
+  const mood = moodByKey(parsed.data.moodKey)
+  if (!mood) return NextResponse.json({ error: 'Bilinmeyen mood' }, { status: 404 })
+
+  // Mood listesini SUNUCUDA üret — istemci track ID'si gönderemez (güvenlik + tutarlılık).
+  const tracks = await getMoodPlaylist(user.id, parsed.data.moodKey as MoodKey, 40)
+  const trackUuids = tracks.map((t) => t.trackId).filter((x): x is string => Boolean(x))
+  if (trackUuids.length === 0) {
+    return NextResponse.json({ error: 'Bu an için şarkı bulunamadı' }, { status: 404 })
+  }
+
+  try {
+    const name = `Rosso · ${mood.title}`
+    const result = await createPlaylistFromTracks(user.id, trackUuids, name, parsed.data.platforms)
+    return NextResponse.json({ result })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Playlist oluşturulamadı'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
+}

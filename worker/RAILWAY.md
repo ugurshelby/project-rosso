@@ -66,6 +66,27 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
 - Koruma: 429/kota → `cooldown` (provider=deezer) DB'ye yazılır, sonraki
   turlar devre kesiciyle atlar. Migration 0121 (`pipeline_runs.run_type`).
 
+## 10. Kapak dolgu cron'u (FAZ DİNLEME-GEÇMİŞİ Katman 0, 2026-07-26)
+- Cron schedule: `*/15 * * * *` (15 dakikada bir)
+- Start command: `python -m app.cron.cover_backfill`
+- `tracks.image_url`'i boş, `spotify_id`'si dolu track'lere Spotify'dan kapak
+  doldurur. `/gecmis` ve mood/playlist grid'lerinin kapak doluluğunu artırır.
+- **ÖNCELİK (Efendim: "Rosso'da göremeyeceği görseli çekme"):** aday RPC'si
+  (`cover_backfill_candidates`, migration 0135) sıralar: 1) kullanıcı
+  playlist'lerindeki şarkılar, 2) en çok dinlenenler, 3) diğerleri.
+- **KOTA GÜVENLİĞİ (§1.6):** ortak Spotify Client Credentials havuzunu genre
+  fallback + katalog ile PAYLAŞIR. Tur başı `is_blocked(spotify)` kontrolü →
+  bloklu ise token bile almadan çıkar (düşük öncelikli, diğerlerine yol açar).
+  İstekler arası 250ms geçit (~4 istek/sn). 429 → ortak cooldown'a 1 saat
+  damga (diğer Spotify işleri de durur). Tur başına ≤100 track / 200 sn bütçe.
+  Kuyruk boşalınca `empty` döner, HİÇ istek atmaz (sürekli bakım modu).
+- Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SPOTIFY_CLIENT_ID`,
+  `SPOTIFY_CLIENT_SECRET` (kullanıcı token'ı YOK → `TOKEN_ENCRYPTION_KEY`
+  gerekmez; app-wide Client Credentials havuzu kullanır).
+- ⚠ İlk gün gözetimle izle: `pipeline_runs` (run_type='cover_backfill')
+  outcome'larına ve `api_cooldowns`'a bak — `quota_hit=true` sık geliyorsa
+  schedule'ı seyrelt (`*/30`).
+
 ## Ortak env değişkenleri (tüm cron servislerinde)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key

@@ -7,6 +7,7 @@ import {
   User,
   Compass,
   MessageCircle,
+  History,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -16,12 +17,13 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-// Desktop sidebar sırası: Ana Sayfa → Keşif → Mesajlar → Recap → Taste → Playlists → Ayarlar
+// Desktop sidebar sırası: Ana Sayfa → Keşif → Mesajlar → Recap → Geçmiş → Taste → Playlists → Ayarlar
 export const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', label: 'Ana Sayfa', icon: Home },
   { href: '/discover', label: 'Keşif', icon: Compass },
   { href: '/messages', label: 'Mesajlar', icon: MessageCircle },
   { href: '/recap', label: 'Recap', icon: BarChart2 },
+  { href: '/gecmis', label: 'Dinleme Geçmişi', icon: History },
   { href: '/taste', label: 'Zevkin', icon: Sparkles },
   { href: '/playlists', label: 'Çalma listeleri', icon: ListMusic },
   { href: '/settings', label: 'Ayarlar', icon: Settings },

@@ -1,0 +1,161 @@
+"""Kapak dolgusu — dinlenen track'lerin image_url'ini Spotify'dan doldurur.
+
+FAZ DİNLEME-GEÇMİŞİ Katman 0 (Efendim 2026-07-26): /gecmis sayfası kapaklı
+grid gösteriyor ama tracks.image_url yalnız %5,9 dolu. Bu runner boş kapakları
+Spotify'dan doldurur.
+
+⚠ §1.6 (RATE-LIMIT — 6,4 saat ceza dersi): Dev Mode'da toplu uç /v1/tracks?ids=
+403 verir → tekil /v1/tracks/{id} kullanılır → 50 kat istek. Bu yüzden:
+  - İstekler arası ≥250ms geçit (_paced_get, ~4 istek/sn).
+  - batch_limit + time_budget_s ile SINIRLI — bir turda az track, cron devralır.
+  - 429'da HEMEN dur (SpotifyQuotaExhausted) — turu bitir, sonraki tur bekler.
+  - image_url'e yazar (album_image_url DEĞİL — o sütun DB'de yok, §1.5 ölçümü).
+
+§1.7: v1 = yalnız TRACK kapağı (spotify_id'si olanlar). Sanatçı görseli
+(spotify_artist_ids %0 dolu → ekstra search katmanı gerekir) v2'ye bırakıldı.
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from typing import Any
+
+from app.services.spotify_lookup import (
+    _get_access_token,
+    _with_retry,
+    SpotifyQuotaExhausted,
+)
+
+logger = logging.getLogger("rosso.worker.cover_backfill_runner")
+
+# §1.6: küresel 250ms geçit (playlist_refresh'teki kanıtlanmış desen).
+_PACE_GAP_S = 0.25
+_pace_lock = threading.Lock()
+_last_request_at = 0.0
+
+
+def _paced_get(http: Any, url: str, **kwargs: Any) -> Any:
+    global _last_request_at
+    with _pace_lock:
+        wait = _last_request_at + _PACE_GAP_S - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_request_at = time.monotonic()
+    return http.get(url, **kwargs)
+
+
+def _largest_image(images: Any) -> str | None:
+    """Spotify images dizisinden en büyük görsel URL'i (width'e göre, sıra değil)."""
+    if not isinstance(images, list) or not images:
+        return None
+    best = max(
+        (im for im in images if isinstance(im, dict) and im.get("url")),
+        key=lambda im: im.get("width") or 0,
+        default=None,
+    )
+    return best.get("url") if best else None
+
+
+def run_cover_backfill(
+    client: Any,
+    settings: Any,
+    http: Any,
+    batch_limit: int = 100,
+    time_budget_s: float = 200.0,
+) -> dict[str, Any]:
+    """image_url'i boş, spotify_id'si dolu track'leri Spotify'dan doldurur.
+
+    {outcome, processed, updated, skipped, quota_hit}. outcome:
+      'empty'   — doldurulacak track yok (kuyruk boş, bakım modu).
+      'success' — en az bir kapak dolduruldu.
+      'partial' — kota/bütçe ile yarıda kaldı (sonraki tur devralır).
+    """
+    start = time.monotonic()
+
+    # Doldurulacak aday: image_url NULL + spotify_id dolu. En çok dinlenenler
+    # önce gelsin diye play_events sayısına göre değil — basit id sırası (v1).
+    res = (
+        client.table("tracks")
+        .select("id, spotify_id")
+        .is_("image_url", "null")
+        .not_.is_("spotify_id", "null")
+        .limit(batch_limit)
+        .execute()
+    )
+    rows = res.data or []
+    if not rows:
+        return {"outcome": "empty", "processed": 0, "updated": 0, "skipped": 0}
+
+    token = _get_access_token(
+        settings.spotify_client_id, settings.spotify_client_secret, http
+    )
+    if not token:
+        logger.warning("Kapak dolgusu: Spotify token alınamadı — tur atlandı")
+        return {"outcome": "error", "processed": 0, "updated": 0, "skipped": 0}
+
+    headers = {"Authorization": f"Bearer {token}"}
+    processed = 0
+    updated = 0
+    skipped = 0
+    quota_hit = False
+
+    for row in rows:
+        # Bütçe kontrolü — Railway cron penceresini aşma (§1.6 disiplini).
+        if time.monotonic() - start > time_budget_s:
+            logger.info("Kapak dolgusu: zaman bütçesi doldu, %d işlendi", processed)
+            break
+
+        spotify_id = row["spotify_id"]
+        try:
+            def _fetch() -> Any:
+                r = _paced_get(
+                    http,
+                    f"https://api.spotify.com/v1/tracks/{spotify_id}",
+                    headers=headers,
+                    timeout=10,
+                )
+                r.raise_for_status()
+                return r
+
+            resp = _with_retry(_fetch)
+        except SpotifyQuotaExhausted:
+            # 429/kota — devre kesici. Turu bitir, DB'ye yazılanlar korunur.
+            logger.warning("Kapak dolgusu: Spotify kotası tükendi — tur durduruluyor")
+            quota_hit = True
+            break
+        except Exception:  # noqa: BLE001
+            skipped += 1
+            processed += 1
+            continue
+
+        processed += 1
+        if resp is None:
+            skipped += 1
+            continue
+
+        data = resp.json()
+        image_url = _largest_image((data.get("album") or {}).get("images"))
+        if not image_url:
+            skipped += 1
+            continue
+
+        try:
+            client.table("tracks").update({"image_url": image_url}).eq("id", row["id"]).execute()
+            updated += 1
+        except Exception:  # noqa: BLE001
+            logger.warning("Kapak yazımı başarısız: track=%s", row["id"])
+            skipped += 1
+
+    if quota_hit or (processed < len(rows)):
+        outcome = "partial"
+    else:
+        outcome = "success" if updated else "empty"
+
+    return {
+        "outcome": outcome,
+        "processed": processed,
+        "updated": updated,
+        "skipped": skipped,
+        "quota_hit": quota_hit,
+    }

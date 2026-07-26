@@ -1220,32 +1220,6 @@ export type Database = {
           },
         ]
       }
-      recap_views: {
-        Row: {
-          recap_id: string
-          user_id: string
-          viewed_at: string
-        }
-        Insert: {
-          recap_id: string
-          user_id: string
-          viewed_at?: string
-        }
-        Update: {
-          recap_id?: string
-          user_id?: string
-          viewed_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recap_views_recap_id_fkey"
-            columns: ["recap_id"]
-            isOneToOne: false
-            referencedRelation: "recaps"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       recaps: {
         Row: {
           generated_at: string
@@ -1255,20 +1229,18 @@ export type Database = {
           period_label: string
           period_start: string
           period_type: string
-          schema_version: number
-          status: string
+          updated_at: string
           user_id: string
         }
         Insert: {
           generated_at?: string
           id?: string
-          payload: Json
+          payload?: Json
           period_end: string
           period_label: string
           period_start: string
           period_type: string
-          schema_version?: number
-          status?: string
+          updated_at?: string
           user_id: string
         }
         Update: {
@@ -1279,8 +1251,7 @@ export type Database = {
           period_label?: string
           period_start?: string
           period_type?: string
-          schema_version?: number
-          status?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -1388,7 +1359,15 @@ export type Database = {
           user_id?: string
           username?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "social_profiles_featured_playlist_id_fkey"
+            columns: ["featured_playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       spotify_allowlist_requests: {
         Row: {
@@ -1699,6 +1678,30 @@ export type Database = {
           updated_at?: string
           user_id?: string
           vector?: Json
+        }
+        Relationships: []
+      }
+      user_listening_summary_cache: {
+        Row: {
+          refreshed_at: string
+          total_artists: number
+          total_ms: number
+          total_tracks: number
+          user_id: string
+        }
+        Insert: {
+          refreshed_at?: string
+          total_artists?: number
+          total_ms?: number
+          total_tracks?: number
+          user_id: string
+        }
+        Update: {
+          refreshed_at?: string
+          total_artists?: number
+          total_ms?: number
+          total_tracks?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -2045,7 +2048,15 @@ export type Database = {
           username?: string | null
           zodiac?: never
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "social_profiles_featured_playlist_id_fkey"
+            columns: ["featured_playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -2056,32 +2067,36 @@ export type Database = {
       _ordered_pair: { Args: { x: string; y: string }; Returns: string[] }
       apply_catalog_backfill: { Args: { p_rows: Json }; Returns: number }
       are_blocked: { Args: { a: string; b: string }; Returns: boolean }
+      audit_recap_coverage: {
+        Args: { p_user_id: string }
+        Returns: {
+          expected_periods: number
+          missing_labels: string[]
+          stored_periods: number
+        }[]
+      }
+      audit_secdef_anon_exec: {
+        Args: never
+        Returns: {
+          function_args: string
+          function_name: string
+        }[]
+      }
       behavior_similarity: { Args: { a: string; b: string }; Returns: number }
       block_user: { Args: { p_target: string }; Returns: undefined }
+      build_discover_contrast_batch: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          behavior_sim: number
+          candidate_id: string
+          from_social: boolean
+          genre_contrast: number
+        }[]
+      }
       build_journey_arc: { Args: { p_user_id: string }; Returns: Json }
       build_match_batch: {
         Args: { p_date?: string; p_user_id: string }
         Returns: number
-      }
-      build_recap: {
-        Args: {
-          p_period_end: string
-          p_period_label: string
-          p_period_start: string
-          p_period_type: string
-          p_status?: string
-          p_user_id: string
-        }
-        Returns: string
-      }
-      build_yearly_recap_extras: {
-        Args: {
-          p_period_end: string
-          p_period_label: string
-          p_period_start: string
-          p_user_id: string
-        }
-        Returns: Json
       }
       check_username_available: {
         Args: { p_username: string }
@@ -2170,6 +2185,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: {
           artist: string
+          image_url: string
           played_at: string
           title: string
           track_id: string
@@ -2195,6 +2211,7 @@ export type Database = {
         Args: { p_limit?: number; p_user_id: string; p_year: number }
         Returns: {
           artist: string
+          image_url: string
           plays: number
           spotify_id: string
           title: string
@@ -2222,48 +2239,6 @@ export type Database = {
           track_count: number
           year: number
         }[]
-      }
-      get_latest_monthly_recap: {
-        Args: { p_user_id: string }
-        Returns: {
-          generated_at: string
-          id: string
-          payload: Json
-          period_end: string
-          period_label: string
-          period_start: string
-          period_type: string
-          schema_version: number
-          status: string
-          user_id: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "recaps"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      get_latest_yearly_recap: {
-        Args: { p_user_id: string }
-        Returns: {
-          generated_at: string
-          id: string
-          payload: Json
-          period_end: string
-          period_label: string
-          period_start: string
-          period_type: string
-          schema_version: number
-          status: string
-          user_id: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "recaps"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       get_match_slots: {
         Args: { p_user_id?: string }
@@ -2322,11 +2297,11 @@ export type Database = {
           artists: string[]
           genres: string[]
           play_count: number
+          reason: string
           score: number
           spotify_id: string
           title: string
           track_id: string
-          reason: string
         }[]
       }
       get_recap_by_label: {
@@ -2339,16 +2314,7 @@ export type Database = {
           period_label: string
           period_start: string
           period_type: string
-          schema_version: number
-          status: string
-          user_id: string
         }[]
-        SetofOptions: {
-          from: "*"
-          to: "recaps"
-          isOneToOne: false
-          isSetofReturn: true
-        }
       }
       get_ritual_state: {
         Args: { p_user_id: string }
@@ -2427,6 +2393,7 @@ export type Database = {
       get_track_timeline: {
         Args: { p_track_id: string; p_user_id: string }
         Returns: {
+          bucket_type: string
           month: string
           plays: number
         }[]
@@ -2449,76 +2416,53 @@ export type Database = {
           year: number
         }[]
       }
-      get_yearly_discovery: {
+      history_top_albums: {
         Args: {
-          p_period_end: string
-          p_period_start: string
+          p_from?: string
+          p_limit?: number
+          p_sort?: string
+          p_to?: string
           p_user_id: string
         }
         Returns: {
-          new_artist_count: number
-          new_genre_count: number
-          new_track_count: number
-          peak_discovery_month: number
+          album: string
+          artist_name: string
+          image_url: string
+          play_count: number
+          total_ms: number
         }[]
       }
-      get_yearly_monthly_genres: {
+      history_top_artists: {
         Args: {
-          p_period_end: string
-          p_period_start: string
+          p_from?: string
+          p_limit?: number
+          p_sort?: string
+          p_to?: string
           p_user_id: string
         }
         Returns: {
-          dominant_genre: string
-          month: number
-          play_minutes: number
+          artist_name: string
+          image_url: string
+          play_count: number
+          total_ms: number
         }[]
       }
-      get_yearly_peak_day: {
+      history_top_tracks: {
         Args: {
-          p_period_end: string
-          p_period_start: string
+          p_from?: string
+          p_limit?: number
+          p_sort?: string
+          p_to?: string
           p_user_id: string
         }
         Returns: {
-          artist_count: number
-          peak_date: string
-          total_minutes: number
-          track_count: number
-        }[]
-      }
-      get_yearly_personality: {
-        Args: {
-          p_period_end: string
-          p_period_start: string
-          p_user_id: string
-        }
-        Returns: {
-          album_focus_rate: number
-          completion_loyalty: number
-          entropy: number
-          exploration_rate: number
-          is_night_owl: boolean
-          mainstream_ness: number
-          night_pct: number
-        }[]
-      }
-      get_yearly_signature_candidates: {
-        Args: {
-          p_period_end: string
-          p_period_start: string
-          p_user_id: string
-        }
-        Returns: {
-          longest_streak_days: number
-          max_genre_variety_day: number
-          most_repeated_track_artist: string
-          most_repeated_track_plays: number
-          most_repeated_track_title: string
-          peak_day_minutes: number
-          peak_hour: number
-          peak_hour_minutes: number
-          peak_month_new_artists: number
+          album: string
+          artist_name: string
+          image_url: string
+          play_count: number
+          title: string
+          total_ms: number
+          track_id: string
         }[]
       }
       insert_tracks_batch: {
@@ -2528,6 +2472,7 @@ export type Database = {
           track_id: string
         }[]
       }
+      is_real_user: { Args: { p_user_id: string }; Returns: boolean }
       list_recaps: {
         Args: { p_period_type: string; p_user_id: string }
         Returns: {
@@ -2537,14 +2482,9 @@ export type Database = {
           period_label: string
           period_start: string
           period_type: string
-          status: string
         }[]
       }
       mark_message_read: { Args: { p_message: string }; Returns: undefined }
-      mark_recap_viewed: {
-        Args: { p_recap_id: string; p_user_id: string }
-        Returns: undefined
-      }
       materialize_user_top_strips: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: undefined
@@ -2565,8 +2505,29 @@ export type Database = {
       plan_daily_migration_limit: { Args: { p_plan: string }; Returns: number }
       rare_overlap_raw: { Args: { a: string; b: string }; Returns: number }
       reactivate_small_artist_pending: { Args: never; Returns: number }
-      recap_dawn_archetype: { Args: { p_genre: string }; Returns: string }
-      recap_explorer_archetype: { Args: { p_genre: string }; Returns: string }
+      recap_discovery_by_month: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          month_start: string
+          new_artists: number
+          new_tracks: number
+        }[]
+      }
+      recap_dominant_genre: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          genre_name: string
+          play_count: number
+        }[]
+      }
+      recap_hourly_distribution: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          hour: number
+          minutes: number
+          plays: number
+        }[]
+      }
       recap_hourly_pattern: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -2583,8 +2544,36 @@ export type Database = {
           total_tracks: number
         }[]
       }
-      recap_loyalist_archetype: { Args: { p_genre: string }; Returns: string }
-      recap_night_archetype: { Args: { p_genre: string }; Returns: string }
+      recap_longest_streak: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          streak_days: number
+          streak_end: string
+          streak_start: string
+        }[]
+      }
+      recap_peak_day: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          artist: string
+          day: string
+          image_url: string
+          play_count: number
+          plays: number
+          title: string
+          total_ms: number
+          track_id: string
+        }[]
+      }
+      recap_periods_with_data: {
+        Args: { p_user_id: string }
+        Returns: {
+          period_end: string
+          period_label: string
+          period_start: string
+          period_type: string
+        }[]
+      }
       recap_platform_breakdown: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -2593,6 +2582,7 @@ export type Database = {
           source: string
         }[]
       }
+      recap_real_user_ids: { Args: never; Returns: string[] }
       recap_top_artists: {
         Args: {
           p_from?: string
@@ -2623,7 +2613,6 @@ export type Database = {
         }[]
       }
       recap_user_ids: { Args: never; Returns: string[] }
-      recap_wide_archetype: { Args: never; Returns: string }
       record_run: {
         Args: {
           p_error: string
@@ -2633,6 +2622,10 @@ export type Database = {
           p_stats: Json
         }
         Returns: string
+      }
+      refresh_listening_summary_cache: {
+        Args: { p_user_id: string }
+        Returns: undefined
       }
       refresh_user_taste: { Args: { p_user_id: string }; Returns: undefined }
       report_target: {
@@ -2693,12 +2686,23 @@ export type Database = {
       }
       unblock_user: { Args: { p_target: string }; Returns: undefined }
       unfollow_user: { Args: { p_target: string }; Returns: undefined }
+      upsert_recap_partial: {
+        Args: {
+          p_payload: Json
+          p_period_end: string
+          p_period_label: string
+          p_period_start: string
+          p_period_type: string
+          p_user_id: string
+        }
+        Returns: number
+      }
       user_era_shift: {
         Args: { p_user_id: string }
         Returns: {
-          year: number
           top_artist: string
-          top_genre: string | null
+          top_genre: string
+          year: number
         }[]
       }
       user_genre_all_counts: {
@@ -2725,10 +2729,10 @@ export type Database = {
       user_listening_stats: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
+          after_midnight: number
+          distinct_tracks: number
           play_count: number
           total_ms: number
-          distinct_tracks: number
-          after_midnight: number
         }[]
       }
       user_migration_capacity_today: {
@@ -2740,28 +2744,33 @@ export type Database = {
         Returns: number
       }
       user_most_skipped: {
-        Args: { p_from?: string; p_limit?: number; p_to?: string; p_user_id: string }
+        Args: {
+          p_from?: string
+          p_limit?: number
+          p_to?: string
+          p_user_id: string
+        }
         Returns: {
-          track_id: string
-          title: string
           artist_name: string
           skip_count: number
+          title: string
           total_ms: number
+          track_id: string
         }[]
       }
       user_streaks: {
         Args: { p_user_id: string }
         Returns: {
-          longest_days: number
           current_days: number
+          longest_days: number
         }[]
       }
       user_weekday_pattern: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
-          weekday: number
           play_count: number
           total_ms: number
+          weekday: number
         }[]
       }
       year_has_enough_data: {

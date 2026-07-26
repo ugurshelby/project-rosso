@@ -798,3 +798,87 @@ button.card {
     transform: none;
   }
 }
+
+/* ── FAZ PLAYLIST-KLASÖR: açılır-kapanır yıl klasörleri ──────────────────── */
+
+.folderView {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.yearFolder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Başlık = tıklanabilir satır. Hiyerarşi boşlukla kurulur; kart-içinde-kart yok.
+   Alt kenarda hairline ayraç — yıl bloğunu görsel olarak sabitler. */
+.folderHeader,
+.folderHeaderStatic {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0 0 var(--space-3);
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  text-align: left;
+}
+
+.folderHeader {
+  cursor: pointer;
+  color: inherit;
+}
+
+.folderChevron {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: transform 200ms ease-out;
+}
+
+.folderChevronOpen {
+  transform: rotate(90deg);
+}
+
+/* Yıl = birincil etiket. Mono + tabular, "2021" bir tarih damgası gibi durur. */
+.folderYear {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-text-primary);
+}
+
+.folderCount {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.folderPanel {
+  animation: folderReveal 200ms ease-out;
+}
+
+@keyframes folderReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folderChevron {
+    transition: none;
+  }
+  .folderPanel {
+    animation: none;
+  }
+}

@@ -8,9 +8,13 @@ import { MigratePanel } from './migrate-panel'
 import {
   PlaylistLibraryToolbar,
   readStoredViewMode,
+  readStoredFolderMode,
   type PlaylistSortOption,
   type PlaylistViewMode,
+  type PlaylistFolderMode,
 } from './playlist-library-toolbar'
+import { PlaylistYearFolders } from './playlist-year-folders'
+import { hasFoldablePlaylists } from './group-by-year'
 import { useIncrementalReveal } from './use-incremental-reveal'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
@@ -58,7 +62,13 @@ export function PlaylistLibrary({
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<PlaylistSortOption>('synced_desc')
   const [viewMode, setViewMode] = useState<PlaylistViewMode>('grid')
+  const [folderMode, setFolderMode] = useState<PlaylistFolderMode>('folder')
   const [toolbarResetKey, setToolbarResetKey] = useState(0)
+
+  // Toggle yalnız ay+yıl playlist'i varsa gösterilir (Efendim: klasörlenecek bir
+  // şey yoksa seçenek anlamsız). Ham `playlists`'ten hesaplanır — arama filtresi
+  // toggle'ın varlığını değiştirmemeli.
+  const canFolder = useMemo(() => hasFoldablePlaylists(playlists), [playlists])
 
   // Çoklu seçim (Efendim: "5 playlist seçerim, o zaman taşı seçeneği çıkar").
   // `selecting` artık DIŞARIDAN gelir; seçilen id'ler burada kalır.
@@ -67,6 +77,7 @@ export function PlaylistLibrary({
 
   useEffect(() => {
     setViewMode(readStoredViewMode()) // eslint-disable-line react-hooks/set-state-in-effect
+    setFolderMode(readStoredFolderMode())
   }, [])
 
   const handleSearchChange = useCallback((value: string) => {
@@ -105,6 +116,11 @@ export function PlaylistLibrary({
   // hydrate et, kullanıcı aşağı kaydırdıkça açılsın. TBT'nin kök nedeni buydu.
   const { count, hasMore, sentinelRef } = useIncrementalReveal({ total: filtered.length })
   const visible = useMemo(() => filtered.slice(0, count), [filtered, count])
+
+  // Klasörlü görünüm yalnız: tercih 'folder' + klasörlenebilir playlist var +
+  // arama yok + seçim modunda değil. Arama filtrelemeyi devralır; seçim modu
+  // (taşıma) düz görünümde daha net. Aksi durumların hepsi mevcut düz akışa düşer.
+  const useFolderView = folderMode === 'folder' && canFolder && !search && !selecting
 
   return (
     <>
@@ -155,6 +171,9 @@ export function PlaylistLibrary({
         onSortChange={setSort}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
+        folderMode={folderMode}
+        onFolderModeChange={setFolderMode}
+        canFolder={canFolder}
         resultCount={filtered.length}
         totalCount={playlists.length}
       />
@@ -173,6 +192,15 @@ export function PlaylistLibrary({
             Aramayı temizle
           </button>
         </div>
+      ) : useFolderView ? (
+        /* Klasörlü görünüm — ay+yıl playlist'leri yıl klasörlerinde. Arama VEYA
+           seçim modunda düz görünüme düşer (aşağıdaki dallar): arama zaten
+           filtreliyor, seçim modunda gruplama etkileşimi karmaşıklaştırır. */
+        <PlaylistYearFolders
+          playlists={filtered}
+          viewMode={viewMode}
+          connectedSet={connectedSet}
+        />
       ) : viewMode === 'grid' ? (
         <>
           <div className={styles.grid} aria-label="Playlist ızgarası">

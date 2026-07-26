@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { moodByKey, getMoodPlaylist, type MoodKey } from '@/lib/analytics/mood'
 import { createPlaylistFromTracks } from '@/lib/playlists/generate'
+import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
 
 /**
  * FAZ MOOD Katman 3: bir mood'u kullanıcının Spotify'ına playlist olarak ekle.
@@ -39,6 +40,17 @@ export async function POST(req: NextRequest) {
   try {
     const name = `Rosso · ${mood.title}`
     const result = await createPlaylistFromTracks(user.id, trackUuids, name, parsed.data.platforms)
+
+    // Ürettiğimiz mood SVG kapağını Spotify playlist'ine de yükle (Efendim
+    // 2026-07-26: "yaptığın kapak Spotify'a da gelse süper olur"). İKİNCİL —
+    // başarısız olsa playlist yine oluştu, hata yutulur (uploadMoodCover... içinde).
+    const spotifyOutcome = result.outcomes.find(
+      (o) => o.platform === 'spotify' && o.playlistId && o.status !== 'failed',
+    )
+    if (spotifyOutcome?.playlistId) {
+      await uploadMoodCoverToSpotify(user.id, spotifyOutcome.playlistId, parsed.data.moodKey as MoodKey)
+    }
+
     return NextResponse.json({ result })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Playlist oluşturulamadı'

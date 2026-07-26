@@ -52,6 +52,8 @@ interface PlaylistCardProps {
   selecting?: boolean
   selected?: boolean
   onSelect?: (id: string) => void
+  /** Kartın gideceği rota. Verilmezse `/playlists/{id}`. Mood için `/mood/{key}`. */
+  href?: string
 }
 
 export function PlaylistCard({
@@ -61,6 +63,7 @@ export function PlaylistCard({
   selecting = false,
   selected = false,
   onSelect,
+  href,
 }: PlaylistCardProps) {
   const cardClass = [
     styles.card,
@@ -160,7 +163,7 @@ export function PlaylistCard({
           {body}
         </button>
       ) : (
-        <Link href={`/playlists/${playlist.id}`} className={cardClass} aria-label={playlist.name}>
+        <Link href={href ?? `/playlists/${playlist.id}`} className={cardClass} aria-label={playlist.name}>
           {body}
         </Link>
       )}

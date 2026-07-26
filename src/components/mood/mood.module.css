@@ -1,5 +1,7 @@
-/* FAZ MOOD — /mood yüzeyi (Dashboard katmanı, dashboard-design.md).
-   Token-only, 8pt, prefers-reduced-motion. Kart tabanlı keşif yüzeyi. */
+/* FAZ MOOD — /mood yüzeyi. Playlist sayfasıyla BİREBİR aynı görsel dil:
+   liste = playlists.module.css .grid + PlaylistCard; detay = playlist-detail.module.css
+   hero + TrackTable. Bu dosyada YALNIZ playlist'te karşılığı olmayan parçalar:
+   sayfa başlığı, kapaksız mood hero, "Spotify'a ekle" durum mesajı. */
 
 .page {
   display: flex;
@@ -7,7 +9,13 @@
   gap: var(--space-6);
 }
 
-/* ── Başlık ─────────────────────────────────────────────────────────────── */
+.detailPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ── Liste başlığı ──────────────────────────────────────────────────────── */
 .eyebrow {
   font-family: var(--font-mono, monospace);
   font-size: var(--text-xs);
@@ -31,72 +39,11 @@
   line-height: 1.5;
 }
 
-/* ── Mood ızgarası ──────────────────────────────────────────────────────── */
-.moodGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-5);
+.header {
+  margin-bottom: var(--space-2);
 }
 
-.moodCard {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--color-bg-elevated);
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 200ms ease, transform 200ms ease;
-}
-
-.moodCard:hover {
-  border-color: var(--color-accent);
-  transform: translateY(-2px);
-}
-
-/* Kapak mozaiği (2x2) — mood'un görsel kimliği. */
-.moodCovers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  aspect-ratio: 2 / 1;
-}
-
-.moodCover,
-.moodCoverEmpty {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.moodCoverEmpty {
-  background: var(--color-surface);
-}
-
-.moodBody {
-  padding: var(--space-4);
-}
-
-.moodEmoji {
-  font-size: var(--text-2xl, 1.5rem);
-  line-height: 1;
-}
-
-.moodTitle {
-  margin-top: var(--space-2);
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-}
-
-.moodTagline {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-/* ── Detay ──────────────────────────────────────────────────────────────── */
+/* ── Detay: geri linki ──────────────────────────────────────────────────── */
 .backLink {
   display: inline-flex;
   align-items: center;
@@ -111,44 +58,23 @@
   color: var(--color-text-primary);
 }
 
-.detailHeader {
+/* ── Mood hero: kapaksız hâl (emoji dolgu) ──────────────────────────────── */
+.heroCoverEmpty {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  justify-content: center;
+  background: var(--color-bg-elevated);
 }
 
-.detailEmoji {
-  font-size: 2.5rem;
+.heroCoverEmojiBig {
+  font-size: 4rem;
   line-height: 1;
+  opacity: 0.85;
 }
 
-.detailActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.spotifyBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-accent-fg, var(--color-bg));
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
-  cursor: pointer;
-  transition: opacity 150ms ease;
-}
-
-.spotifyBtn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
+/* ── "Spotify'a ekle" durum mesajı ──────────────────────────────────────── */
 .actionMsg {
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
@@ -167,126 +93,7 @@
   to { transform: rotate(360deg); }
 }
 
-/* ── Şarkı listesi ──────────────────────────────────────────────────────── */
-.trackList {
-  display: flex;
-  flex-direction: column;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--color-surface);
-}
-
-.trackRow {
-  display: grid;
-  grid-template-columns: 32px 44px 1fr auto;
-  gap: var(--space-3);
-  align-items: center;
-  min-height: 56px;
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.trackRow:last-child {
-  border-bottom: none;
-}
-
-.trackRank {
-  font-family: var(--font-mono, monospace);
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.trackThumb {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm, 6px);
-  overflow: hidden;
-  background: var(--color-bg-elevated);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.trackThumbImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.trackThumbEmpty {
-  font-family: var(--font-mono, monospace);
-  font-size: var(--text-base);
-  color: var(--color-text-tertiary);
-}
-
-.trackMeta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.trackTitle {
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
-  color: var(--color-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.trackArtist {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.trackPlays {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* ── Boş durum ─────────────────────────────────────────────────────────── */
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-10, 4rem) var(--space-4);
-  text-align: center;
-}
-
-.emptyText {
-  font-size: var(--text-base);
-  color: var(--color-text-primary);
-}
-
-.emptyHint {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-}
-
-@media (max-width: 640px) {
-  .trackPlays {
-    display: none; /* mobilde satır sıkışmasın */
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .moodCard,
-  .moodCard:hover {
-    transition: none;
-    transform: none;
-  }
   .spin {
     animation: none;
   }

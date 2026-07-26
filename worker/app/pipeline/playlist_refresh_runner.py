@@ -47,6 +47,7 @@ def run_one_playlist_refresh(
 
     repo = SupabaseTrackRepo(client)
     updated = 0
+    deleted = 0            # SBA-7: Spotify'da silinen → DB'den temizlenen playlist
     errors = 0             # S2: token'sız kullanıcı = arıza, sessiz kalmasın
     skipped_playlists = 0  # S2: 403/404 ile atlanan listeler görünür olsun
 
@@ -80,6 +81,14 @@ def run_one_playlist_refresh(
             .execute()
         )
         existing_by_platform_id = {p["platform_id"]: p for p in (existing_res.data or [])}
+
+        # SBA-7 (2026-07-26): Spotify'da SİLİNEN playlist'ler DB'de hayalet
+        # kalıyordu. Runner yalnız uzak listeler üzerinde döner (upsert), silineni
+        # hiç görmediği için DB satırı sonsuza dek durur. Bu tur Spotify'dan dönen
+        # platform_id setini topla; döngü sonunda bu sette OLMAYAN DB satırlarını
+        # sil. ⚠ Güvenlik kapıları aşağıda (reconcile bloğu) — körü körüne silmek
+        # canlı playlist'leri yok eder.
+        remote_platform_ids = {rp["spotify_id"] for rp in remote_playlists}
 
         for rp in remote_playlists:
             platform_id = rp["spotify_id"]
@@ -176,6 +185,39 @@ def run_one_playlist_refresh(
 
             updated += 1
 
+        # SBA-7 reconcile: Spotify'da artık olmayan (kullanıcının sildiği)
+        # playlist'leri DB'den temizle. GÜVENLİK KAPILARI (§1.5 — körü körüne
+        # silmek 178 canlı playlist'i yok edebilir):
+        #   1. me_id alınamadıysa → sahiplik filtresi uygulanmadı, remote set
+        #      güvenilmez → SİLME.
+        #   2. remote_playlists BOŞ döndüyse → API geçici arıza vermiş olabilir,
+        #      boş sete güvenip her şeyi silmek felaket → SİLME.
+        # Yalnız iki kapı da geçilirse, remote sette olmayan DB satırları silinir.
+        if me_id and remote_playlists:
+            stale_ids = [
+                p["platform_id"]
+                for p in (existing_res.data or [])
+                if p["platform_id"] not in remote_platform_ids
+            ]
+            if stale_ids:
+                try:
+                    client.table("playlists").delete().eq(
+                        "user_id", user_id
+                    ).eq("platform", "spotify").in_(
+                        "platform_id", stale_ids
+                    ).execute()
+                    deleted += len(stale_ids)
+                    logger.info(
+                        "Spotify'da olmayan %d playlist DB'den silindi: user=%s",
+                        len(stale_ids), user_id,
+                    )
+                    log_event(operation="playlist_refresh", severity="info",
+                              user_id=user_id, platform="spotify",
+                              error_code="stale_playlists_removed",
+                              error_message=f"{len(stale_ids)} silinmiş playlist DB'den temizlendi")
+                except Exception:  # noqa: BLE001
+                    logger.warning("stale playlist silme başarısız: user=%s", user_id)
+
     # S2: arıza/atlama sağlıklı raporlanmasın. Token'sız kullanıcı varken hiç iş
     # yapılamadıysa 'error'; kısmi arıza ya da atlanan liste varsa 'partial'.
     if errors > 0 and updated == 0:
@@ -188,6 +230,7 @@ def run_one_playlist_refresh(
     return {
         "outcome": outcome,
         "playlists_updated": updated,
+        "playlists_deleted": deleted,
         "errors": errors,
         "skipped_playlists": skipped_playlists,
     }

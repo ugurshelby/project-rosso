@@ -10,6 +10,7 @@ class _WriteClient:
         self.playlist_tracks_deleted_for: list[str] = []
         self.playlist_tracks_inserted: list[dict] = []
         self.tracks_inserted: list[dict] = []
+        self.playlists_deleted_ids: list[str] = []  # SBA-7: reconcile ile silinen platform_id'ler
 
     def table(self, name):
         client = self
@@ -18,11 +19,17 @@ class _WriteClient:
                 self._filters = {}
                 self._is_delete = False
                 self._is_insert = False
+                self._in_values = None
             def select(self, *a, **k): return self
             def eq(self, col, val):
                 self._filters[col] = val
                 if self._is_delete and col == "playlist_id":
                     client.playlist_tracks_deleted_for.append(val)
+                return self
+            def in_(self, col, values):
+                self._in_values = (col, list(values))
+                if self._is_delete and col == "platform_id":
+                    client.playlists_deleted_ids.extend(values)
                 return self
             def limit(self, *a, **k): return self
             def ilike(self, *a, **k): return self
@@ -39,6 +46,8 @@ class _WriteClient:
             def execute(self):
                 if name == "platform_connections":
                     return type("R", (), {"data": client._connections})()
+                if name == "playlists" and self._is_delete:
+                    return type("R", (), {"data": []})()
                 if name == "playlists" and hasattr(self, "_payload"):
                     client.playlists_upserted.append(self._payload)
                     return type("R", (), {"data": [{**self._payload, "id": "pl-db-1"}]})()
@@ -345,3 +354,81 @@ def test_snapshot_ayni_ve_kapak_zaten_varsa_hicbir_yazim_olmaz(monkeypatch):
     runner.run_one_playlist_refresh(client, http=None, crypto_key="key")
 
     assert client.playlists_upserted == []
+
+
+# ── SBA-7: Spotify'da silinen playlist DB'den temizlenir (reconcile) ────────
+
+def test_spotifyda_silinen_playlist_db_den_temizlenir(monkeypatch):
+    """🔴 SBA-7 (2026-07-26): Spotify'da SİLİNEN playlist DB'de hayalet kalıyordu.
+    Runner yalnız uzak listeler üzerinde döner; silineni hiç görmediği için DB
+    satırı sonsuza dek durur ve Rosso sayfasında görünmeye devam eder.
+
+    Beklenen: bu tur Spotify'dan dönen platform_id setinde OLMAYAN DB satırları
+    silinir. Burada DB'de pl1+pl2 var, Spotify yalnız pl1 döndürüyor → pl2 silinir."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: "me-123")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "Kalan", "snapshot_id": "ayni",
+         "track_count": 1, "owner_id": "me-123"},
+    ])
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda *a, **k: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[
+            {"id": "pl-db-1", "platform_id": "pl1", "snapshot_id": "ayni"},
+            {"id": "pl-db-2", "platform_id": "pl2", "snapshot_id": "eski"},  # Spotify'da yok
+        ],
+    )
+    result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    assert client.playlists_deleted_ids == ["pl2"]  # yalnız hayalet silindi
+    assert "pl1" not in client.playlists_deleted_ids  # canlı playlist korundu
+    assert result["playlists_deleted"] == 1
+
+
+def test_me_id_yoksa_hicbir_playlist_silinmez(monkeypatch):
+    """GÜVENLİK KAPISI 1: me_id alınamadıysa sahiplik filtresi uygulanmadı,
+    remote set güvenilmez. Körü körüne silmek 178 canlı playlist'i yok edebilir
+    (§1.5). me_id None iken reconcile ÇALIŞMAMALI."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: None)  # /me alınamadı
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
+        {"spotify_id": "pl1", "name": "P1", "snapshot_id": "ayni",
+         "track_count": 1, "owner_id": None},
+    ])
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda *a, **k: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[
+            {"id": "pl-db-1", "platform_id": "pl1", "snapshot_id": "ayni"},
+            {"id": "pl-db-2", "platform_id": "pl2", "snapshot_id": "eski"},
+        ],
+    )
+    result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    assert client.playlists_deleted_ids == []  # HİÇBİR şey silinmedi
+    assert result["playlists_deleted"] == 0
+
+
+def test_remote_bos_donerse_hicbir_playlist_silinmez(monkeypatch):
+    """GÜVENLİK KAPISI 2: fetch_user_playlists boş döndüyse API geçici arıza
+    vermiş olabilir. Boş sete güvenip her şeyi silmek felaket. Reconcile boş
+    remote'ta ÇALIŞMAMALI — DB satırları korunur."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: "me-123")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [])  # boş!
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda *a, **k: [])
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc"}],
+        existing_playlists=[
+            {"id": "pl-db-1", "platform_id": "pl1", "snapshot_id": "ayni"},
+            {"id": "pl-db-2", "platform_id": "pl2", "snapshot_id": "eski"},
+        ],
+    )
+    result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    assert client.playlists_deleted_ids == []  # boş remote'a güvenilmedi
+    assert result["playlists_deleted"] == 0

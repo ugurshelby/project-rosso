@@ -60,6 +60,10 @@ __pycache__/
 # Test profili görselleri (telifli olabilir — repoya girmez)
 test-profiles/
 
+# Efendim'in kişisel Spotify playlist kapakları (~51 MB, 149 görsel; kişisel
+# fotoğraflar dahil). Yerel referans — repoya girmez (kişisel veri + boyut).
+ugur-spotify-personal/
+
 # Superpowers brainstorm/mockup çıktıları
 .superpowers/
 

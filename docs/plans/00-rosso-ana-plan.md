@@ -6,9 +6,11 @@
 > **açık işlerin listesidir.** "✅ uygulandı" satırı burada yaşamaz.
 >
 > **Aktif branch:** `feature/phase-5` (Railway/Vercel auto-deploy bağlı).
-> **Son temizlik:** 2026-07-26 — plan durum-defteri olmaktan çıkarılıp saf eksik
-> analizine çevrildi; tüm bitmiş fazlar/pointer'lar kaldırıldı, açık işler canlı
-> DB ölçümüyle doğrulandı (AUTO-PL index'i artık VAR → o madde düştü).
+> **Son temizlik:** 2026-07-27 gece oturumu — bitmiş işler kaldırıldı:
+> PLAYLIST-KLASÖR (07-26), UI-4 `/migrate` birleştirme (07-27), TEST-PLAYLIST kod
+> (07-27), Mobil M6 mesaj gönderme (07-27), erken recap guard (§1.5: zaten vardı).
+> Kapak dolgu cron'u Railway'e kuruldu (değişkenler Efendim'e — manuel bölüm).
+> Her "bitti" iddiası koda/canlıya karşı ölçüldü (§1.5).
 
 > **Kuzey Yıldızı:** *"Spotify sana ne dinlediğini gösterir. Rosso ise bunu
 > dinleyen insanı anlatır."* İmza: Journey. Yeni özellik varsayılan **hayır** —
@@ -28,12 +30,12 @@ canlı doğrulandı 2026-07-26). Artık kural kaydedilebilir; tablo hâlâ 0 sat
       kullanıcı "kaydettim ama boş" sanmasın (Wrapped ritmi bilinçli).
 - [ ] Kapsam yalnız **aylık + yıllık**; diğer 4 kural motorda bekler, UI'ya çıkmaz.
 
-### Recap story-deck — kalan kartlar + guard
+### Recap story-deck — kalan kartlar (mobil)
 - [ ] Kalan kartlar mobilde (soundscape/discovery/matrix/placard) — web'de 10 kart
       canlı, mobil RecapStory bunları henüz taşımıyor.
-- [ ] 🔴 **Cari-dönem erken recap guard'ı** — `recap_refresh` cron'u henüz
-      tamamlanmamış dönem için recap üretebiliyor (2026-07-24'te 34 kayıt elle
-      silindi, ama kod tekrar üretebilir). Kalıcı guard eksik.
+      _(Cari-dönem erken recap guard'ı bu maddeden çıkarıldı — §1.5 ile ölçüldü,
+      `is_period_completed` guard'ı `recap_runner.py`'de ZATEN var + test geçiyor,
+      2026-07-25'te eklenmiş. Plan güncelliğini yitirmişti.)_
 
 ### YT Music — kök neden (token neden düşüyor?)
 - [ ] Token ~7 günde bir düşüyor; yeniden bağlama geçici çözüm. `ytmusic_history`
@@ -46,43 +48,20 @@ canlı doğrulandı 2026-07-26). Artık kural kaydedilebilir; tablo hâlâ 0 sat
 ## 🟡 P1 — TASARIM/KARAR VERİLDİ, KOD BEKLİYOR
 
 ### FAZ MOBIL-V1 — Android APK (kalan)
-İskelet + M0-M7 + M3 + M6 canlı (`apps/mobile`, Expo SDK 54, 5 sekme, gerçek RPC).
+İskelet + M0-M7 + M3 + M6 (okuma+GÖNDERME) canlı (`apps/mobile`, Expo SDK 54,
+5 sekme, gerçek RPC). M6 mesaj gönderme 2026-07-27 gece oturumunda tamamlandı
+(ChatScreen + SocialNavigator + send_message RPC, Metro bundle 953 modül).
 - [ ] **M8 APK build** — Efendim EAS ile: `apps/mobile/APK-NASIL-ALINIR.md`
       (`eas login` + `eas build -p android --profile preview` → indirilebilir .apk).
-- [ ] **M6 mesaj GÖNDERME** ekranı (şu an yalnız sohbet listesi okuma var).
+      **Tek kalan mobil iş = bu (Efendim'in EAS hesabı gerekir).**
 
-### FAZ PLAYLIST-KLASÖR — Rosso kendi klasörleme katmanı (Efendim 2026-07-26)
-Spotify Web API klasör döndürmüyor (ölçüldü). Rosso kendi klasörlemesini playlist
-İSMİNDEN kurar. **Yalnız ay+yıl içeren playlist'ler** klasörlenir ("2021 · Ağustos",
-"November 2023"); ay içermeyen (yıllık "2021", rastgele isim) düz kalır.
-- [ ] Ay+yıl ayıklayıcı: TR + EN ay adları, iki sıra ("yıl ay" ve "ay yıl"),
-      ayraçlardan bağımsız (·, boşluk, tire). Birim testleriyle.
-- [ ] Toolbar'a klasör toggle'ı — `localStorage` tercih (mevcut `readStoredViewMode`
-      deseni). Varsayılan **açık**; ama klasörlenebilir playlist yoksa toggle hiç
-      gösterilmez (düz liste).
-- [ ] Açılır-kapanır yıl grupları (grid+list). Klasörsüzler ayrı "Klasörsüz" bölümde.
-- [ ] Karar: Dashboard katmanı (`dashboard-design.md` bağlayıcı) · localStorage
-      (DB yok) · `prefers-reduced-motion` accordion animasyonunda.
-
-### FAZ UI-4 — Playlist sayfası hero + `/migrate` birleştirme
+### FAZ UI-4 — Playlist sayfası hero (kalan)
 Stil kararı verildi ("Sakin Dev" + "Sessiz Şerit" — başlık 72px, sayılar sessiz
 şerit; yeni font/renk YOK).
 - [ ] Hero: "Sakin Dev" + "Sessiz Şerit" uygulaması.
-- [ ] **`/migrate` → `/playlists#tasi` birleştirme.** Ölçüldü, iş küçük: taşıma
-      arayüzü zaten `components/playlists/migrate-client.tsx`'te; `migrate/page.tsx`
-      yalnız 69 satırlık kabuk. Adımlar: (1) veriyi `/playlists`'e taşı `#tasi`
-      çapasıyla · (2) `/migrate`'i kalıcı yönlendir · (3) `lib/auth/route-access.ts`
-      kaydını güncelle (⚠ `route-access.test.ts:11` bunu test ediyor, test de
-      güncellenmeli) · (4) menü/bağlantı taraması.
-
-### FAZ TEST-PLAYLIST — Test profillerine playlist ekle (Efendim onayladı 2026-07-24)
-Test profilleri eşleşme girdisi; genre/taste/bio dolu, **tek eksik playlist (0/30)**.
-`test-fixtures/generate.mjs` playlist hiç üretmiyor.
-- [ ] `generate.mjs`'e playlist bölümü (her profile 1-2 playlist, şarkılar mevcut
-      track havuzundan).
-- [ ] JSON→DB importer'ını playlist yazacak şekilde güncelle.
-- [ ] `social_profiles.featured_playlist_id` her test profiline atansın.
-- [ ] ⚠ Keşfedilemez 6 profile DOKUNMA (`idx !== 4` kasıtlı "gizli" senaryo).
+      _(`/migrate` → `/playlists` birleştirme 2026-07-27'de bitti: sayfa
+      permanentRedirect'e çevrildi. Taşıma zaten MigratePanel ile /playlists
+      içindeydi; /migrate terk edilmiş ikinci giriş noktasıydı — §1.5 ölçüldü.)_
 
 ### FAZ P6.9/P6.10 — Taste kademeli açılım + L3 seviye UI
 P6 çekirdeği canlı. Kalan: kademeli açılım UI (GenreDNA "hesaplanıyor %X", L1

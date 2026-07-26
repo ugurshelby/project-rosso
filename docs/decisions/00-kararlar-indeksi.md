@@ -28,7 +28,7 @@
 
 | Konu | Doküman | Durum |
 |---|---|---|
-| **#8 Mobil uygulama** | [`karar-mobil-uygulama-stratejisi.md`](karar-mobil-uygulama-stratejisi.md) | ✅ Karar verildi (2026-07-19) + 🟨 **KOD BAŞLADI** (2026-07-25): `apps/mobile` Expo iskelet + M3/M6 canlı. Teknik plan: [`../plans/05-mobil-v1-teknik-plan.md`](../plans/05-mobil-v1-teknik-plan.md). Kalan: M8 APK build (Efendim EAS). |
+| **#8 Mobil uygulama** | [`karar-mobil-uygulama-stratejisi.md`](karar-mobil-uygulama-stratejisi.md) | ✅ Karar verildi (2026-07-19) + 🟨 **KOD ~%100** (2026-07-27): `apps/mobile` Expo, M0-M7 + M3 + M6 (okuma+mesaj GÖNDERME) canlı. Teknik plan: [`../plans/05-mobil-v1-teknik-plan.md`](../plans/05-mobil-v1-teknik-plan.md). **Kalan tek iş: M8 APK build (Efendim EAS).** |
 | **Revizyon notu — blok 2-3** | [`efendim-revizyon-notu-blok-2-3.md`](../reference/efendim-revizyon-notu-blok-2-3.md) | ★ **HÂLÂ OTORİTE** (uygulanmadı): içerik felsefesi + 🔴 sanatçı görsel hatası + performans. Plan: [`../../archive/planlar/02-icerik-felsefesi-ve-performans.md`](../../archive/planlar/02-icerik-felsefesi-ve-performans.md). Blok 1 ✅ uygulandı, blok 4-5 ✅ `reference/`'a taşındı. |
 
 ---

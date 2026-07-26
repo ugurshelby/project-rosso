@@ -1,5 +1,13 @@
-# FAZ MOOD — His/an bazlı öneri playlist'leri
+# FAZ MOOD — His/an bazlı öneri playlist'leri — ✅ TAMAMLANDI (2026-07-26)
 
+> **DURUM:** Katman 1-3 tamamı UYGULANDI ve CANLI (2026-07-26). Arşive taşındı
+> (2026-07-27 gece oturumu, Belge Yaşam Döngüsü §4.5). Kalan tek şey Efendim'in
+> gözle görsel onayı (Jarvis ekran göremez — CLAUDE.md §4) — bu bir plan maddesi
+> değil, o yüzden `plans/`'ten çıkarıldı.
+> **Kanıt (2026-07-27 doğrulandı):** migration `0137_mood_playlist.sql` +
+> `src/app/(dashboard)/mood/page.tsx` + `mood/[key]/page.tsx` +
+> `api/mood/create-playlist/route.ts` diskte, build'de derleniyor.
+>
 > **Kaynak:** Efendim (2026-07-26) — "late night driving", "altüst" gibi mood/his
 > bazlı, kullanıcının kendi dinlemelerinden çıkan öneri playlist'leri.
 > **Yöntem:** §1.5 (kullanıcının gerçek davranışını ölç, mood uydurma) · §1.7 (katman).

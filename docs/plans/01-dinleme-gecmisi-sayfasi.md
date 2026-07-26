@@ -8,12 +8,21 @@
 > çalışır (placeholder), kapak dolunca iyileşir.
 > **İlke:** §1.5 (ölç) · §1.6 (rate-limit) · §1.7 (katman katman).
 
-## ⏳ KALAN TEK AKSİYON — Efendim'e bağlı
-- [ ] **Kapak dolgu cron'u Railway'e kur** (`python -m app.cron.cover_backfill`).
-      Kod + testler hazır (7/7, 429'da durur). Küçük batch (100 track/tur) + 200sn
-      bütçe → turlar hâlinde ilerler. ⚠ Gerçek Spotify isteği attığı için Efendim
-      onayı/gözetimi gerekir (§1.6). İstersen sanatçı görseli v2 (spotify_artist_ids
-      %0 → search katmanı) sonra eklenir.
+## ⏳ KALAN TEK AKSİYON — Efendim'e bağlı (değişken kopyalama)
+- [x] **Kapak dolgu cron'u Railway'e KURULDU** (2026-07-27 gece oturumu, Efendim
+      onayıyla). Servis: "Kapak Dolgu Cron'u" (id 6dbaef33-f9ea-48f5-b2c0-54ca29cecad2),
+      repo ugurshelby/project-rosso, root /worker, start `python -m app.cron.cover_backfill`,
+      **schedule `0 * * * *` (saat başı — §1.6 güvenli hız, saatte ≤100 istek)**,
+      restart NEVER. Kod §1.6 korumalı (is_blocked ilk kapı + 250ms geçit + 429
+      cooldown + batch/bütçe), 13 test geçiyor.
+- [ ] 🔴 **Efendim: değişkenleri set et.** Servis kuruldu ama Spotify/Supabase
+      env değişkenleri EKSİK (Claude güvenlik sınıflandırıcısı secret set'i
+      engelledi). Railway panel → "Kapak Dolgu Cron'u" → Variables → ISRC Dolgu
+      Cron'undan kopyala: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+      `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY`.
+      ⚠ Bunlar set edilene kadar cron `get_settings` ile patlar → Spotify'a HİÇ
+      istek gitmez (güvenli yarı-durum). Set edilince ilk turda ~100 kapak dolar.
+      İstersen sanatçı görseli v2 (spotify_artist_ids %0 → search katmanı) sonra.
 
 ---
 

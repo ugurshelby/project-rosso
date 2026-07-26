@@ -2,7 +2,10 @@
 
 > **Otorite kararı:** [`../decisions/karar-mobil-uygulama-stratejisi.md`](../decisions/karar-mobil-uygulama-stratejisi.md)
 > **Efendim'in vizyonu:** [`../reference/efendim-mobil-vizyonu.md`](../reference/efendim-mobil-vizyonu.md)
-> **Durum:** 8 faz, M0-M8, uygulanmadı
+> **Durum (2026-07-27):** M0-M7 + M3 + M6 (okuma+mesaj GÖNDERME) CANLI —
+> `apps/mobile` Expo SDK 54, 5 sekme, gerçek RPC, Metro bundle 953 modül sıfır
+> hata. **KALAN TEK İŞ: M8 APK build** (Efendim'in EAS hesabı gerekir —
+> `apps/mobile/APK-NASIL-ALINIR.md`). Kod tarafı %100 bitti.
 
 ---
 

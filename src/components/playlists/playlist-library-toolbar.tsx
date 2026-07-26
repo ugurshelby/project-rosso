@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LayoutGrid, List, Search } from 'lucide-react'
+import { LayoutGrid, List, Search, FolderTree, AlignJustify } from 'lucide-react'
 import styles from './playlists.module.css'
 
 export type PlaylistSortOption = 'synced_desc' | 'name_asc' | 'track_count_desc'
 export type PlaylistViewMode = 'grid' | 'list'
+/** Ay+yıl playlist'lerini yıl klasörlerinde grupla ('folder') veya düz göster ('flat'). */
+export type PlaylistFolderMode = 'folder' | 'flat'
 
 const SORT_OPTIONS: { value: PlaylistSortOption; label: string }[] = [
   { value: 'synced_desc', label: 'Son güncelleme' },
@@ -14,6 +16,7 @@ const SORT_OPTIONS: { value: PlaylistSortOption; label: string }[] = [
 ]
 
 const VIEW_STORAGE_KEY = 'rosso:playlist-view'
+const FOLDER_STORAGE_KEY = 'rosso:playlist-folder'
 
 export function readStoredViewMode(): PlaylistViewMode {
   if (typeof window === 'undefined') return 'grid'
@@ -25,12 +28,30 @@ export function persistViewMode(mode: PlaylistViewMode): void {
   localStorage.setItem(VIEW_STORAGE_KEY, mode)
 }
 
+/**
+ * Klasör tercihi. Varsayılan 'folder' (Efendim 2026-07-26: "açık gelsin") —
+ * ama toggle yalnız klasörlenebilir playlist varsa gösterilir (bkz. library).
+ */
+export function readStoredFolderMode(): PlaylistFolderMode {
+  if (typeof window === 'undefined') return 'folder'
+  const stored = localStorage.getItem(FOLDER_STORAGE_KEY)
+  return stored === 'flat' ? 'flat' : 'folder'
+}
+
+export function persistFolderMode(mode: PlaylistFolderMode): void {
+  localStorage.setItem(FOLDER_STORAGE_KEY, mode)
+}
+
 interface PlaylistLibraryToolbarProps {
   onSearchChange: (value: string) => void
   sort: PlaylistSortOption
   onSortChange: (value: PlaylistSortOption) => void
   viewMode: PlaylistViewMode
   onViewModeChange: (value: PlaylistViewMode) => void
+  /** Klasör toggle'ı — yalnız `canFolder` true iken gösterilir. */
+  folderMode: PlaylistFolderMode
+  onFolderModeChange: (value: PlaylistFolderMode) => void
+  canFolder: boolean
   resultCount: number
   totalCount: number
 }
@@ -41,6 +62,9 @@ export function PlaylistLibraryToolbar({
   onSortChange,
   viewMode,
   onViewModeChange,
+  folderMode,
+  onFolderModeChange,
+  canFolder,
   resultCount,
   totalCount,
 }: PlaylistLibraryToolbarProps) {
@@ -56,6 +80,11 @@ export function PlaylistLibraryToolbar({
   const handleViewChange = (mode: PlaylistViewMode) => {
     onViewModeChange(mode)
     persistViewMode(mode)
+  }
+
+  const handleFolderChange = (mode: PlaylistFolderMode) => {
+    onFolderModeChange(mode)
+    persistFolderMode(mode)
   }
 
   return (
@@ -112,6 +141,31 @@ export function PlaylistLibraryToolbar({
             <List size={18} />
           </button>
         </div>
+
+        {/* Klasör toggle — YALNIZ ay+yıl playlist'i olan kullanıcıya gösterilir.
+            Klasörlenecek bir şey yoksa toggle anlamsız, hiç render edilmez. */}
+        {canFolder && (
+          <div className={styles.viewToggle} role="group" aria-label="Klasör modu">
+            <button
+              type="button"
+              className={`${styles.viewBtn} ${folderMode === 'folder' ? styles.viewBtnActive : ''}`}
+              aria-pressed={folderMode === 'folder'}
+              aria-label="Yıl klasörleri"
+              onClick={() => handleFolderChange('folder')}
+            >
+              <FolderTree size={18} />
+            </button>
+            <button
+              type="button"
+              className={`${styles.viewBtn} ${folderMode === 'flat' ? styles.viewBtnActive : ''}`}
+              aria-pressed={folderMode === 'flat'}
+              aria-label="Düz liste"
+              onClick={() => handleFolderChange('flat')}
+            >
+              <AlignJustify size={18} />
+            </button>
+          </div>
+        )}
       </div>
 
       {searchInput ? (

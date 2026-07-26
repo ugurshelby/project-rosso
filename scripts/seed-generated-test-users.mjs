@@ -1,12 +1,17 @@
 /**
- * seed-generated-test-users.mjs — docs/test-users/ altındaki 30 sentetik profili
- * (6 model × 5 kişi) canlı DB'ye yazar. Gerçek kullanıcı akışına en yakın yol:
+ * seed-generated-test-users.mjs — test-fixtures/{erkek,kadin}/ altındaki 30
+ * sentetik profili canlı DB'ye yazar. Gerçek kullanıcı akışına en yakın yol:
  * auth.users → social_profiles + interests + prompts → tracks (upsert) →
- * play_events → refresh_user_taste() RPC (weights/behavioral/genre/mainstream/
- * identity/top_strips zincirini tek çağrıda çalıştırır).
+ * play_events → PLAYLIST'ler (FAZ TEST-PLAYLIST) → refresh_user_taste() RPC
+ * (weights/behavioral/genre/mainstream/identity/top_strips zincirini tek çağrıda).
  *
  * Tüm kullanıcılar email @rosso-test.local + user_metadata.is_test=true ile
- * İŞARETLİ → scripts/seed-test-profiles.mjs --purge ile birlikte silinebilir.
+ * İŞARETLİ → --purge ile yalnız bunlar silinebilir.
+ *
+ * ⚠ 2026-07-26 (§1.5 ölçüldü): Betik eskiden `docs/test-users/` diye VAR OLMAYAN
+ * bir dizinden okuyordu — gerçek fixture'lar `test-fixtures/{erkek,kadin}/{isim}/`
+ * altında (30 profil × social+tracks+play_events). Yol düzeltildi; playlist
+ * üretimi eklendi (`scripts/lib/build-test-playlists.mjs`).
  *
  * Kullanım:
  *   node scripts/seed-generated-test-users.mjs          → oluştur
@@ -14,13 +19,17 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { buildProfilePlaylists } from './lib/build-test-playlists.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
-const TEST_USERS_DIR = join(ROOT, 'docs', 'test-users')
+const TEST_USERS_DIR = join(ROOT, 'test-fixtures')
+// Gerçek profiller yalnız bu iki cinsiyet-klasörünün altında; LLM-profiles ve
+// diğer meta dizinler (raporlar, senaryolar) profil DEĞİL — atlanır.
+const PROFILE_GROUPS = ['erkek', 'kadin']
 
 const envRaw = readFileSync(join(ROOT, '.env.local'), 'utf8')
 const env = {}
@@ -40,17 +49,17 @@ const NOW = new Date().toISOString()
 const CONSENT_TYPES = ['music_processing', 'taste_profile', 'gender_pref_matching']
 
 function listProfileDirs() {
-  const models = readdirSync(TEST_USERS_DIR).filter((d) => {
-    const p = join(TEST_USERS_DIR, d)
-    return statSync(p).isDirectory() && d !== 'LLM-profiles'
-  })
   const dirs = []
-  for (const model of models) {
-    const users = readdirSync(join(TEST_USERS_DIR, model)).filter((u) =>
-      statSync(join(TEST_USERS_DIR, model, u)).isDirectory(),
-    )
+  for (const group of PROFILE_GROUPS) {
+    const groupPath = join(TEST_USERS_DIR, group)
+    if (!existsSync(groupPath)) continue
+    const users = readdirSync(groupPath).filter((u) => {
+      const p = join(groupPath, u)
+      // Profil = social.json içeren dizin (meta dosya/dizinleri elemek için).
+      return statSync(p).isDirectory() && existsSync(join(p, 'social.json'))
+    })
     for (const user of users) {
-      dirs.push({ model, user, dir: join(TEST_USERS_DIR, model, user) })
+      dirs.push({ model: group, user, dir: join(groupPath, user) })
     }
   }
   return dirs
@@ -127,7 +136,10 @@ async function seedOne({ model, user, dir }) {
     throw e
   }
 
-  console.log(`  ✓ ${tag} — ${result.written} play_event yazıldı (${result.skipped} atlandı) — ${uid}`)
+  console.log(
+    `  ✓ ${tag} — ${result.written} play_event (${result.skipped} atlandı), ` +
+    `${result.playlists} playlist — ${uid}`,
+  )
 }
 
 async function seedRest(uid, email, social, tracks, playEvents) {
@@ -215,11 +227,64 @@ async function seedRest(uid, email, social, tracks, playEvents) {
     if (peErr) throw new Error(`play_events (${email}): ${peErr.message}`)
   }
 
+  // 4b) PLAYLIST'ler (FAZ TEST-PLAYLIST) — profilin kendi track havuzundan
+  //     deterministik üretilir. Eşleşme motoru `featured_playlist_id` okuyor;
+  //     playlist'siz profil eksik görünüyordu (plan 00 P1). Öne çıkan playlist
+  //     social_profiles.featured_playlist_id'ye atanır.
+  const platform = rows[0]?.platform ?? 'spotify'
+  const playlistDefs = buildProfilePlaylists(social.username, tracks, platform)
+  let playlistsWritten = 0
+  let featuredId = null
+  for (const def of playlistDefs) {
+    // playlist satırı
+    const { data: pl, error: plErr } = await supabase
+      .from('playlists')
+      .insert({
+        user_id: uid,
+        platform: def.platform,
+        name: def.name,
+        description: def.description,
+        is_public: def.is_public,
+        track_count: def.track_keys.length,
+      })
+      .select('id')
+      .single()
+    if (plErr) throw new Error(`playlist (${email}, ${def.name}): ${plErr.message}`)
+
+    // playlist_tracks — track_keys'i gerçek tracks.id'ye çevir, olmayanı atla
+    const ptRows = []
+    let pos = 0
+    for (const key of def.track_keys) {
+      const dbTrackId = trackIdByKey.get(key)
+      if (!dbTrackId) continue // havuzda olmayan (teorik) — sessizce atlama yerine sayılır
+      ptRows.push({ playlist_id: pl.id, track_id: dbTrackId, position: pos++ })
+    }
+    if (ptRows.length) {
+      const { error: ptErr } = await supabase.from('playlist_tracks').insert(ptRows)
+      if (ptErr) throw new Error(`playlist_tracks (${email}, ${def.name}): ${ptErr.message}`)
+    }
+    // Gerçek yazılan şarkı sayısına göre track_count'u düzelt (havuz eşleşmezse).
+    if (ptRows.length !== def.track_keys.length) {
+      await supabase.from('playlists').update({ track_count: ptRows.length }).eq('id', pl.id)
+    }
+    if (def.is_featured) featuredId = pl.id
+    playlistsWritten++
+  }
+
+  // Öne çıkan playlist'i profile bağla (eşleşme yüzeyi bunu okuyor).
+  if (featuredId) {
+    const { error: fErr } = await supabase
+      .from('social_profiles')
+      .update({ featured_playlist_id: featuredId })
+      .eq('user_id', uid)
+    if (fErr) throw new Error(`featured_playlist_id (${email}): ${fErr.message}`)
+  }
+
   // 5) taste zincirini tek RPC ile çalıştır (weights→behavioral→genre→mainstream→identity→strips)
   const { error: rErr } = await supabase.rpc('refresh_user_taste', { p_user_id: uid })
   if (rErr) throw new Error(`refresh_user_taste (${email}): ${rErr.message}`)
 
-  return { written: rows.length, skipped }
+  return { written: rows.length, skipped, playlists: playlistsWritten }
 }
 
 async function main() {

@@ -23,8 +23,16 @@ class _FakeHttp:
 
 class _Client:
     def __init__(self, tracks):
-        self._tracks = tracks
-        self.updates = []  # (id, image_url)
+        self._tracks = tracks       # cover_backfill_candidates RPC'sinin döndüreceği adaylar
+        self.updates = []           # (id, image_url)
+    def rpc(self, name, params=None):
+        client = self
+        class _R:
+            def execute(self):
+                if name == "cover_backfill_candidates":
+                    return type("R", (), {"data": client._tracks})()
+                return type("R", (), {"data": []})()
+        return _R()
     def table(self, name):
         client = self
         class _Q:
@@ -48,8 +56,6 @@ class _Client:
                 if name == "tracks" and self._is_update:
                     client.updates.append((self._eq.get("id"), self._payload.get("image_url")))
                     return type("R", (), {"data": [{}]})()
-                if name == "tracks":
-                    return type("R", (), {"data": client._tracks})()
                 return type("R", (), {"data": []})()
         return _Q()
 
@@ -63,8 +69,20 @@ def _patch_token(monkeypatch, token="tok"):
     monkeypatch.setattr(runner, "_get_access_token", lambda *a, **k: token)
 
 
+def _patch_cooldown(monkeypatch, blocked=False):
+    """Ortak cooldown'u mock'la: is_blocked + set_cooldown çağrılarını yakala."""
+    calls = {"set": []}
+    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (blocked, 3600 if blocked else 0))
+    monkeypatch.setattr(
+        runner.cooldown, "set_cooldown",
+        lambda c, p, s, reason=None: calls["set"].append((p, s, reason)),
+    )
+    return calls
+
+
 def test_bos_kapaklar_doldurulur(monkeypatch):
     _patch_token(monkeypatch)
+    _patch_cooldown(monkeypatch)
     monkeypatch.setattr(runner, "_with_retry", lambda fn, *a, **k: fn())
     client = _Client([
         {"id": "t1", "spotify_id": "sp1"},
@@ -80,6 +98,7 @@ def test_bos_kapaklar_doldurulur(monkeypatch):
 
 def test_dolduracak_track_yoksa_empty(monkeypatch):
     _patch_token(monkeypatch)
+    _patch_cooldown(monkeypatch)
     client = _Client([])  # image_url NULL + spotify_id dolu track yok
     result = runner.run_cover_backfill(client, _Settings(), _FakeHttp())
     assert result["outcome"] == "empty"
@@ -90,6 +109,7 @@ def test_429_kotasi_turu_hemen_durdurur(monkeypatch):
     """§1.6: SpotifyQuotaExhausted → tur ANINDA durur, o ana kadar yazılanlar korunur.
     İkinci track'e HİÇ istek atılmaz (ceza beslenmesin)."""
     _patch_token(monkeypatch)
+    _patch_cooldown(monkeypatch)
 
     calls = {"n": 0}
     def fake_retry(fn, *a, **k):
@@ -116,6 +136,7 @@ def test_429_kotasi_turu_hemen_durdurur(monkeypatch):
 def test_kapak_yoksa_atlanir(monkeypatch):
     """Album images boş dönerse o track atlanır, hata olmaz."""
     _patch_token(monkeypatch)
+    _patch_cooldown(monkeypatch)
     monkeypatch.setattr(runner, "_with_retry", lambda fn, *a, **k: fn())
 
     class _NoImageHttp:
@@ -131,10 +152,43 @@ def test_kapak_yoksa_atlanir(monkeypatch):
 
 def test_token_yoksa_error(monkeypatch):
     _patch_token(monkeypatch, token=None)
+    _patch_cooldown(monkeypatch)
     client = _Client([{"id": "t1", "spotify_id": "sp1"}])
     result = runner.run_cover_backfill(client, _Settings(), _FakeHttp())
     assert result["outcome"] == "error"
     assert result["updated"] == 0
+
+
+def test_spotify_bloklu_ise_hic_dokunmaz(monkeypatch):
+    """§1.6 ilk kapı: ortak Spotify cooldown aktifse token BİLE alınmaz, hiç
+    istek atılmaz — diğer Spotify işlerine yol açılır."""
+    token_alindi = {"v": False}
+    monkeypatch.setattr(runner, "_get_access_token", lambda *a, **k: token_alindi.__setitem__("v", True))
+    _patch_cooldown(monkeypatch, blocked=True)  # havuz bloklu
+
+    client = _Client([{"id": "t1", "spotify_id": "sp1"}])
+    result = runner.run_cover_backfill(client, _Settings(), _FakeHttp())
+
+    assert result["outcome"] == "blocked"
+    assert result["updated"] == 0
+    assert token_alindi["v"] is False   # token bile alınmadı
+
+
+def test_429_ortak_cooldowna_damga_vurur(monkeypatch):
+    """§1.6: kota tükenince ORTAK cooldown'a 'spotify' damgası vurulur — aynı
+    havuzu kullanan diğer işler (genre fallback, katalog) is_blocked ile durur."""
+    _patch_token(monkeypatch)
+    calls = _patch_cooldown(monkeypatch)
+    monkeypatch.setattr(runner, "_with_retry",
+                        lambda fn, *a, **k: (_ for _ in ()).throw(runner.SpotifyQuotaExhausted("kota")))
+
+    client = _Client([{"id": "t1", "spotify_id": "sp1"}])
+    result = runner.run_cover_backfill(client, _Settings(), _FakeHttp())
+
+    assert result["quota_hit"] is True
+    # ortak 'spotify' provider'ına cooldown damgası vuruldu
+    assert len(calls["set"]) == 1
+    assert calls["set"][0][0] == "spotify"
 
 
 def test_largest_image_en_buyugu_secer():

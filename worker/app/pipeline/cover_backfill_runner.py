@@ -21,6 +21,7 @@ import threading
 import time
 from typing import Any
 
+from app.services import cooldown
 from app.services.spotify_lookup import (
     _get_access_token,
     _with_retry,
@@ -28,6 +29,11 @@ from app.services.spotify_lookup import (
 )
 
 logger = logging.getLogger("rosso.worker.cover_backfill_runner")
+
+# Ortak Spotify Client Credentials havuzu bu anahtarla takip edilir. Genre artist
+# fallback + katalog da AYNI havuzu paylaşır — kapak dolgusu 429 yerse bu damgayı
+# vurur, diğer Spotify işleri is_blocked ile onu görüp durur (ceza beslenmez).
+_SPOTIFY_PROVIDER = "spotify"
 
 # §1.6: küresel 250ms geçit (playlist_refresh'teki kanıtlanmış desen).
 _PACE_GAP_S = 0.25
@@ -73,16 +79,22 @@ def run_cover_backfill(
     """
     start = time.monotonic()
 
-    # Doldurulacak aday: image_url NULL + spotify_id dolu. En çok dinlenenler
-    # önce gelsin diye play_events sayısına göre değil — basit id sırası (v1).
-    res = (
-        client.table("tracks")
-        .select("id, spotify_id")
-        .is_("image_url", "null")
-        .not_.is_("spotify_id", "null")
-        .limit(batch_limit)
-        .execute()
-    )
+    # §1.6 ilk kapı: ortak Spotify havuzu bloklu ise HİÇ dokunma — token bile
+    # alma. Bloklu olmak, başka bir Spotify işinin (veya önceki kapak turunun)
+    # 429 yiyip cooldown damgası vurduğu anlamına gelir. Kapak dolgusu düşük
+    # öncelikli — o pencerede diğerlerine yol açar, kotayı yemez.
+    blocked, remaining = cooldown.is_blocked(client, _SPOTIFY_PROVIDER)
+    if blocked:
+        logger.info(
+            "Kapak dolgusu: Spotify cooldown aktif (%ds kaldı) — tur atlandı, kota korunuyor",
+            remaining,
+        )
+        return {"outcome": "blocked", "processed": 0, "updated": 0, "skipped": 0}
+
+    # Adaylar ÖNCELİK sırasıyla (Efendim: "Rosso'da göremeyeceği görseli çekme").
+    # RPC (migration 0135) sıralar: 1) kullanıcı playlist'lerindekiler, 2) çok
+    # dinlenenler, 3) diğerleri. Kota önce gerçekten görünen görsellere gider.
+    res = client.rpc("cover_backfill_candidates", {"p_limit": batch_limit}).execute()
     rows = res.data or []
     if not rows:
         return {"outcome": "empty", "processed": 0, "updated": 0, "skipped": 0}
@@ -121,7 +133,11 @@ def run_cover_backfill(
             resp = _with_retry(_fetch)
         except SpotifyQuotaExhausted:
             # 429/kota — devre kesici. Turu bitir, DB'ye yazılanlar korunur.
-            logger.warning("Kapak dolgusu: Spotify kotası tükendi — tur durduruluyor")
+            # §1.6: ORTAK cooldown'a damga vur → aynı Spotify havuzunu kullanan
+            # diğer işler (genre fallback, katalog, sonraki kapak turu) is_blocked
+            # ile bunu görüp durur. Ceza kendi kendine beslenmez.
+            logger.warning("Kapak dolgusu: Spotify kotası tükendi — cooldown damgası + tur durduruluyor")
+            cooldown.set_cooldown(client, _SPOTIFY_PROVIDER, 3600.0, reason="cover_backfill_429")
             quota_hit = True
             break
         except Exception:  # noqa: BLE001

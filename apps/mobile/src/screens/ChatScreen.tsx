@@ -1,0 +1,196 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { EmptyState, Loading, Text } from '@/components/ui'
+import { useMessages, useSendMessage, markMessageRead, type ChatMessage } from '@/lib/queries'
+import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+
+/**
+ * Sohbet ekranı — M6 mesaj GÖNDERME (mobil-design.md §Instagram sohbet).
+ * Sohbet listesinden (SocialScreen → SocialNavigator) push ile açılır.
+ *
+ * Kurallar (design.md): mesaj baloncukları benimki accent / karşı yüzey;
+ * min 44pt gönder butonu; min 14px metin; klavye açılınca input yukarı
+ * (KeyboardAvoidingView — layout animasyonu değil, native davranış); yatay
+ * scroll yok. Gerçek-zaman aboneliği YOK (web'de var) — gönderdikten sonra
+ * cache invalidate ile yenilenir; V1 için yeterli, sonraki katman realtime.
+ */
+export function ChatScreen({ route }: { route: { params: { conversationId: string; title?: string } } }) {
+  const { conversationId } = route.params
+  const q = useMessages(conversationId)
+  const send = useSendMessage(conversationId)
+  const [draft, setDraft] = useState('')
+  const listRef = useRef<FlatList<ChatMessage>>(null)
+
+  const meId = q.data?.meId ?? ''
+  const messages = q.data?.messages ?? []
+
+  // Karşı tarafın okunmamış mesajlarını okundu işaretle (sohbet açılışında).
+  useEffect(() => {
+    if (!meId || messages.length === 0) return
+    for (const m of messages) {
+      if (m.senderId !== meId && m.readAt === null) markMessageRead(m.id)
+    }
+  }, [meId, messages])
+
+  // Yeni mesaj gelince/gönderilince en alta kaydır (native, layout animasyonu değil).
+  const scrollToEnd = useCallback(() => {
+    requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }))
+  }, [])
+  useEffect(() => {
+    if (messages.length > 0) scrollToEnd()
+  }, [messages.length, scrollToEnd])
+
+  const onSend = useCallback(() => {
+    const body = draft.trim()
+    if (body.length === 0 || send.isPending) return
+    send.mutate(body, {
+      onSuccess: () => {
+        setDraft('')
+        scrollToEnd()
+      },
+    })
+  }, [draft, send, scrollToEnd])
+
+  if (q.isLoading) return <Loading />
+  if (q.isError) return <EmptyState title="Sohbet yüklenemedi" body="Tekrar dene." />
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+      >
+        {messages.length === 0 ? (
+          <View style={styles.flex}>
+            <EmptyState title="Sohbet başlasın" body="İlk mesajı sen yaz." />
+          </View>
+        ) : (
+          <FlatList
+            ref={listRef}
+            data={messages}
+            keyExtractor={(m) => m.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => <Bubble message={item} mine={item.senderId === meId} />}
+            onContentSizeChange={scrollToEnd}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+
+        {send.isError ? (
+          <Text variant="mono" color={colors.accent} style={styles.errorLine}>
+            {(send.error as Error)?.message ?? 'Mesaj gönderilemedi.'}
+          </Text>
+        ) : null}
+
+        <View style={styles.composer}>
+          <TextInput
+            style={styles.input}
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Mesaj yaz…"
+            placeholderTextColor={colors.textTertiary}
+            multiline
+            maxLength={2000}
+            editable={!send.isPending}
+            accessibilityLabel="Mesaj metni"
+          />
+          <Pressable
+            onPress={onSend}
+            disabled={draft.trim().length === 0 || send.isPending}
+            style={[
+              styles.sendBtn,
+              (draft.trim().length === 0 || send.isPending) && styles.sendBtnDisabled,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Gönder"
+          >
+            {send.isPending ? (
+              <ActivityIndicator color={colors.accentFg} size="small" />
+            ) : (
+              <Text variant="label" color={colors.accentFg}>Gönder</Text>
+            )}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
+}
+
+function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
+  return (
+    <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowOther]}>
+      <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
+        <Text variant="body" color={mine ? colors.accentFg : colors.textPrimary}>
+          {message.body}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  listContent: { paddingHorizontal: space[4], paddingVertical: space[4], gap: space[2] },
+  bubbleRow: { flexDirection: 'row' },
+  rowMine: { justifyContent: 'flex-end' },
+  rowOther: { justifyContent: 'flex-start' },
+  bubble: {
+    maxWidth: '78%',
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    borderRadius: radius.lg,
+  },
+  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: radius.sm },
+  bubbleOther: {
+    backgroundColor: colors.navBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomLeftRadius: radius.sm,
+  },
+  errorLine: { paddingHorizontal: space[4], paddingBottom: space[2], fontSize: fontSize.sm },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.navBg,
+  },
+  input: {
+    flex: 1,
+    minHeight: sizing.buttonHeight,
+    maxHeight: 120,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+    color: colors.textPrimary,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    fontSize: fontSize.base,
+  },
+  sendBtn: {
+    minWidth: 72,
+    minHeight: sizing.buttonHeight,
+    paddingHorizontal: space[4],
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendBtnDisabled: { opacity: 0.45 },
+})

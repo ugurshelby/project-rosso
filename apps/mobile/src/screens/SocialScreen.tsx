@@ -1,14 +1,18 @@
 import React, { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Card, EmptyState, Loading, Screen, Text } from '@/components/ui'
 import { useConversations, useSuggestions, type Suggestion, type ConversationRow } from '@/lib/queries'
+import type { SocialStackParams } from '@/navigation/SocialNavigator'
 import { colors, radius, space } from '@/theme/tokens'
 
 /**
  * Keşif + Mesajlar (design.md §5: iki yakın akış TEK sekmede, segment ile).
- * M6: Keşif = get_suggestions gerçek kartlar · Mesajlar = sohbet listesi (okuma).
- * Sohbet ekranı (mesaj gönderme) sonraki katman — önce liste.
+ * M6: Keşif = get_suggestions gerçek kartlar · Mesajlar = sohbet listesi.
+ * Sohbet satırına dokununca ChatScreen'e push (mesaj gönderme — SocialNavigator).
  */
+type SocialNav = NativeStackNavigationProp<SocialStackParams, 'SocialMain'>
 export function SocialScreen() {
   const [tab, setTab] = useState<'discover' | 'messages'>('discover')
 
@@ -81,6 +85,7 @@ function SuggestionCard({ s }: { s: Suggestion }) {
 }
 
 function MessagesTab() {
+  const navigation = useNavigation<SocialNav>()
   const q = useConversations()
   if (q.isLoading) return <Loading />
   if (q.isError) return <EmptyState title="Mesajlar yüklenemedi" body="Tekrar dene." />
@@ -96,16 +101,30 @@ function MessagesTab() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {data.map((c) => (
-        <ConversationRowView key={c.id} c={c} />
+        <ConversationRowView
+          key={c.id}
+          c={c}
+          onPress={() =>
+            navigation.navigate('Chat', {
+              conversationId: c.id,
+              title: c.otherName ?? 'Sohbet',
+            })
+          }
+        />
       ))}
     </ScrollView>
   )
 }
 
-function ConversationRowView({ c }: { c: ConversationRow }) {
+function ConversationRowView({ c, onPress }: { c: ConversationRow; onPress: () => void }) {
   const name = c.otherName ?? 'Rosso Kullanıcısı'
   return (
-    <View style={styles.convRow}>
+    <Pressable
+      style={({ pressed }) => [styles.convRow, pressed && styles.convRowPressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${name} ile sohbet`}
+    >
       <View style={styles.avatar}>
         <Text variant="title" color={colors.accent}>{name.slice(0, 1).toUpperCase()}</Text>
       </View>
@@ -122,7 +141,7 @@ function ConversationRowView({ c }: { c: ConversationRow }) {
           </Text>
         </View>
       ) : null}
-    </View>
+    </Pressable>
   )
 }
 
@@ -174,7 +193,10 @@ const styles = StyleSheet.create({
     gap: space[3],
     minHeight: 56,
     paddingVertical: space[2],
+    paddingHorizontal: space[2],
+    borderRadius: radius.md,
   },
+  convRowPressed: { backgroundColor: colors.navBg },
   badge: {
     minWidth: 22,
     height: 22,

@@ -6,7 +6,7 @@ import { colors, fontSize, space } from '@/theme/tokens'
 import { HomeNavigator } from '@/navigation/HomeNavigator'
 import { TasteScreen } from '@/screens/TasteScreen'
 import { RecapNavigator } from '@/navigation/RecapNavigator'
-import { SocialScreen } from '@/screens/SocialScreen'
+import { SocialNavigator } from '@/navigation/SocialNavigator'
 import { ProfileScreen } from '@/screens/ProfileScreen'
 
 /**
@@ -72,7 +72,9 @@ export function RootNavigator() {
         {/* Recap sekmesi bir stack (liste→story) — kendi header'ını yönetir,
             tab header'ı gizlenir (çift header olmasın). */}
         <Tab.Screen name="Recap" component={RecapNavigator} options={{ headerShown: false }} />
-        <Tab.Screen name="Social" component={SocialScreen} options={{ title: 'Keşif' }} />
+        {/* Keşif+Mesajlar bir stack (liste→sohbet, M6 mesaj gönderme) —
+            kendi header'ını yönetir, tab header gizli (çift header olmasın). */}
+        <Tab.Screen name="Social" component={SocialNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
       </Tab.Navigator>
     </NavigationContainer>

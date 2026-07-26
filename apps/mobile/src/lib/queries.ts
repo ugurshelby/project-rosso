@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 
 /**
@@ -225,6 +225,93 @@ export function useConversations() {
     },
     staleTime: 60 * 1000, // mesajlar daha taze
   })
+}
+
+// ── Sohbet detayı + mesaj gönderme (M6, mobil-design.md §Instagram sohbet) ──
+export interface ChatMessage {
+  id: string
+  senderId: string
+  body: string
+  createdAt: string
+  readAt: string | null
+}
+
+/**
+ * Bir sohbetin mesajları (eskiden yeniye). Web `getConversation`'ın mobil hali:
+ * RLS zaten katılımcı olmayanı keser, yalnız kendi sohbetimin mesajları döner.
+ * `meId` de döner — baloncuğu hangi tarafa hizalayacağımızı bilmek için.
+ */
+export function useMessages(conversationId: string | null) {
+  return useQuery({
+    queryKey: ['messages', conversationId],
+    enabled: !!conversationId,
+    queryFn: async (): Promise<{ meId: string; messages: ChatMessage[] }> => {
+      const { data: userRes } = await supabase.auth.getUser()
+      const me = userRes.user
+      if (!me || !conversationId) return { meId: '', messages: [] }
+
+      const { data, error } = await supabase
+        .from('messages')
+        .select('id, sender_id, body, created_at, read_at')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+
+      const messages: ChatMessage[] = (data ?? []).map((m) => ({
+        id: m.id as string,
+        senderId: m.sender_id as string,
+        body: m.body as string,
+        createdAt: m.created_at as string,
+        readAt: (m.read_at as string) ?? null,
+      }))
+      return { meId: me.id, messages }
+    },
+    staleTime: 30 * 1000, // sohbet taze olmalı
+  })
+}
+
+/**
+ * Mesaj gönderme mutation'ı — web ile AYNI `send_message` RPC
+ * (p_conversation, p_body → yeni mesaj id). Başarıda sohbet + liste cache'i
+ * geçersiz kılınır (yeni mesaj hemen görünür, gerçek-zaman aboneliği yok).
+ *
+ * Boş/çok uzun mesaj web ile aynı kuralla (2000) client tarafında kesilir —
+ * RPC de guard'lı ama kullanıcıya hızlı geri bildirim için burada da.
+ */
+export function useSendMessage(conversationId: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: string): Promise<string> => {
+      const trimmed = body.trim()
+      if (!conversationId) throw new Error('Sohbet bulunamadı.')
+      if (trimmed.length === 0) throw new Error('Boş mesaj gönderilemez.')
+      if (trimmed.length > 2000) throw new Error('Mesaj en fazla 2000 karakter olabilir.')
+
+      const { data, error } = await supabase.rpc('send_message', {
+        p_conversation: conversationId,
+        p_body: trimmed,
+      })
+      if (error || !data) throw new Error('Mesaj gönderilemedi, tekrar dene.')
+      return data as string
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['messages', conversationId] })
+      qc.invalidateQueries({ queryKey: ['conversations'] })
+    },
+  })
+}
+
+/**
+ * Karşı tarafın mesajını okundu işaretle (yalnız alıcı çağırabilir — RPC guard).
+ * Fire-and-forget: hata sessiz (okundu işareti kritik değil, sohbet açılışında
+ * çağrılır). Doğrudan UPDATE değil, sadece bu RPC (web ile aynı güvenlik).
+ */
+export async function markMessageRead(messageId: string): Promise<void> {
+  try {
+    await supabase.rpc('mark_message_read', { p_message: messageId })
+  } catch {
+    // sessiz — okundu işareti başarısızlığı sohbeti bozmaz
+  }
 }
 
 // ── Dinleme Geçmişi (Ana Sayfa'dan açılan ekran) ──

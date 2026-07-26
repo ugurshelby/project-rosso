@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
 import { MOODS, getMoodPlaylist } from '@/lib/analytics/mood'
 import { PlaylistCard, type PlaylistCardData } from '@/components/playlists/playlist-card'
+import { MoodCover } from '@/components/mood/mood-cover'
 import playlistStyles from '@/components/playlists/playlists.module.css'
 import styles from '@/components/mood/mood.module.css'
 
@@ -16,18 +17,18 @@ export const metadata: Metadata = {
 export default async function MoodPage() {
   const user = await requireAuth()
 
-  // Her mood için kapak + şarkı sayısı (kart görünümü playlist ile aynı).
+  // Her mood için şarkı sayısı + ÜRETİLMİŞ SVG kapak (mood'un gerçek kapağı yok).
   const cards = await Promise.all(
     MOODS.map(async (m) => {
       const tracks = await getMoodPlaylist(user.id, m.key, 30)
-      const cover = tracks.find((t) => t.imageUrl)?.imageUrl ?? null
       const data: PlaylistCardData = {
         id: m.key,
-        name: `${m.emoji} ${m.title}`,
+        name: m.title,
         platform: 'spotify',
         track_count: tracks.length,
-        cover_url: cover,
+        cover_url: null,
         synced_at: null,
+        coverNode: <MoodCover moodKey={m.key} className={playlistStyles.coverImg} />,
       }
       return { def: m, data }
     }),

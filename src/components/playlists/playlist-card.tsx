@@ -23,6 +23,8 @@ export interface PlaylistCardData {
   track_count: number | null
   cover_url: string | null
   synced_at: string | null
+  /** Kapak yerine basılacak özel node (mood SVG kapakları). cover_url'i ezer. */
+  coverNode?: React.ReactNode
 }
 
 function formatLastSync(iso: string): string {
@@ -79,7 +81,9 @@ export function PlaylistCard({
   const body = (
     <>
       <div className={styles.cover} data-selecting={selecting || undefined}>
-        {playlist.cover_url ? (
+        {playlist.coverNode ? (
+          playlist.coverNode
+        ) : playlist.cover_url ? (
           // P0 (2026-07-24): lazy + async. Lighthouse'ta /playlists 3 MB görsel
           // yüklüyordu (204 kapak hepsi birden) çünkü bu düz <img>'de lazy yoktu
           // — CoverArt'ın IntersectionObserver'ı yalnız cover_url YOKken devreye

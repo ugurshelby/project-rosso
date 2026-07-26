@@ -15,15 +15,17 @@ export interface MoodDef {
   title: string
   /** Kişisel dokunuş — "dinleyen insanı anlatır". */
   tagline: string
+  /** Mood atmosfer rengi — SVG kapağın baskın tonuyla uyumlu, hero'yu yıkar. */
+  tint: string
 }
 
 /** 5 sabit mood iskelesi (içerik kişiye özel gelir). Sıra = UI sırası. */
 export const MOODS: MoodDef[] = [
-  { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.' },
-  { key: 'gecesurus', emoji: '🏎️', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.' },
-  { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.' },
-  { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.' },
-  { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.' },
+  { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.', tint: '#5b7ea6' },
+  { key: 'gecesurus', emoji: '🏎️', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.', tint: '#ff5a8a' },
+  { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.', tint: '#ff7a2e' },
+  { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.', tint: '#ffb877' },
+  { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.', tint: '#7fd3c4' },
 ]
 
 export function moodByKey(key: string): MoodDef | undefined {

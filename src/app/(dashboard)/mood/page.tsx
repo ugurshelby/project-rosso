@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { MOODS, getMoodPlaylist } from '@/lib/analytics/mood'
+import { PlaylistCard, type PlaylistCardData } from '@/components/playlists/playlist-card'
+import playlistStyles from '@/components/playlists/playlists.module.css'
 import styles from '@/components/mood/mood.module.css'
 
 export const metadata: Metadata = {
@@ -9,18 +10,27 @@ export const metadata: Metadata = {
 }
 
 /**
- * Mood/an playlist'leri (FAZ MOOD). 5 sabit "an", içerik kişisel — kullanıcının
- * kendi dinleme örüntüsünden. "Dinleyen insanı anlatır" (kuzey yıldızı).
+ * Mood/an playlist'leri (FAZ MOOD). Playlist sayfasıyla BİREBİR aynı görsel dil:
+ * aynı PlaylistCard ızgarası. Her mood bir "playlist kartı" gibi görünür.
  */
 export default async function MoodPage() {
   const user = await requireAuth()
 
-  // Her mood için küçük bir önizleme (ilk 4 kapak + şarkı sayısı).
-  const previews = await Promise.all(
-    MOODS.map(async (m) => ({
-      def: m,
-      tracks: await getMoodPlaylist(user.id, m.key, 4),
-    })),
+  // Her mood için kapak + şarkı sayısı (kart görünümü playlist ile aynı).
+  const cards = await Promise.all(
+    MOODS.map(async (m) => {
+      const tracks = await getMoodPlaylist(user.id, m.key, 30)
+      const cover = tracks.find((t) => t.imageUrl)?.imageUrl ?? null
+      const data: PlaylistCardData = {
+        id: m.key,
+        name: `${m.emoji} ${m.title}`,
+        platform: 'spotify',
+        track_count: tracks.length,
+        cover_url: cover,
+        synced_at: null,
+      }
+      return { def: m, data }
+    }),
   )
 
   return (
@@ -34,26 +44,9 @@ export default async function MoodPage() {
         </p>
       </header>
 
-      <div className={styles.moodGrid}>
-        {previews.map(({ def, tracks }) => (
-          <Link key={def.key} href={`/mood/${def.key}`} className={styles.moodCard}>
-            <div className={styles.moodCovers} aria-hidden>
-              {tracks.slice(0, 4).map((t, i) =>
-                t.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={t.imageUrl} alt="" className={styles.moodCover} />
-                ) : (
-                  <div key={i} className={styles.moodCoverEmpty} />
-                ),
-              )}
-              {tracks.length === 0 && <div className={styles.moodCoverEmpty} />}
-            </div>
-            <div className={styles.moodBody}>
-              <span className={styles.moodEmoji} aria-hidden>{def.emoji}</span>
-              <h2 className={styles.moodTitle}>{def.title}</h2>
-              <p className={styles.moodTagline}>{def.tagline}</p>
-            </div>
-          </Link>
+      <div className={playlistStyles.grid} aria-label="Anlar ızgarası">
+        {cards.map(({ def, data }) => (
+          <PlaylistCard key={def.key} playlist={data} href={`/mood/${def.key}`} compact />
         ))}
       </div>
     </div>

@@ -3,26 +3,27 @@
 import { useState } from 'react'
 import { Plus, Check, Loader2 } from 'lucide-react'
 import type { MoodKey } from '@/lib/analytics/mood'
-import styles from '@/components/playlists/playlist-detail.module.css'
-import moodStyles from './mood.module.css'
+import { MoodCover } from './mood-cover'
+import styles from './mood.module.css'
 
 interface MoodHeroProps {
   moodKey: MoodKey
-  emoji: string
   title: string
   tagline: string
-  coverUrl: string | null
+  /** Mood atmosfer rengi (--mood-tint). Hero'yu kendi renginde yıkar. */
+  tint: string
   trackCount: number
 }
 
 type AddState = 'idle' | 'loading' | 'done' | 'error'
 
 /**
- * Mood detay hero — playlist DETAY hero'suyla BİREBİR aynı görsel yapı
- * (playlist-detail.module.css class'ları). Fark: eylem şeridinde sync/taşı
- * yerine "Spotify'a ekle" (mood'un kalıcı playlist'i yok, kullanıcı üretir).
+ * Mood detay hero — sinematik vitrin. Playlist detay hero'suyla aynı ROL
+ * (kapak + başlık + eylem) ama mood'un kendi cazibesi: ÜRETİLMİŞ SVG kapak +
+ * mood renginden beslenen atmosfer. "Spotify'a ekle" gerçek bir pill buton
+ * (eski hata: 48px yuvarlak ikon dairesine metin sıkışıp "potify ekle" olmuştu).
  */
-export function MoodHero({ moodKey, emoji, title, tagline, coverUrl, trackCount }: MoodHeroProps) {
+export function MoodHero({ moodKey, title, tagline, tint, trackCount }: MoodHeroProps) {
   const [addState, setAddState] = useState<AddState>('idle')
   const [message, setMessage] = useState<string | null>(null)
 
@@ -46,47 +47,43 @@ export function MoodHero({ moodKey, emoji, title, tagline, coverUrl, trackCount 
     }
   }
 
-  const contextLine = `${emoji} ${tagline}`
+  const isDone = addState === 'done'
+  const isBusy = addState === 'loading'
 
   return (
-    <header className={styles.hero}>
-      <div className={styles.heroCoverFull}>
-        {coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={coverUrl} alt="" className={styles.heroCoverImg} />
-        ) : (
-          <div className={moodStyles.heroCoverEmpty} aria-hidden>
-            <span className={moodStyles.heroCoverEmojiBig}>{emoji}</span>
-          </div>
-        )}
-        <div className={styles.heroOverlay}>
-          <h1 className={styles.heroTitle}>{title}</h1>
-          <p className={styles.heroContext}>
-            {trackCount} şarkı · {contextLine}
-          </p>
-        </div>
+    <header
+      className={styles.hero}
+      style={{ ['--mood-tint' as string]: tint }}
+    >
+      <div className={styles.heroCover}>
+        <MoodCover moodKey={moodKey} size={240} />
       </div>
 
-      <div className={styles.heroActionStrip}>
-        <div className={styles.heroActionsLeft}>
+      <div className={styles.heroBody}>
+        <p className={styles.heroEyebrow}>ROSSO · AN</p>
+        <h1 className={styles.heroTitle}>{title}</h1>
+        <p className={styles.heroTagline}>{tagline}</p>
+        <p className={styles.heroCount}>{trackCount} şarkı · senin verinden</p>
+
+        <div className={styles.actionStrip}>
           <button
             type="button"
-            className={styles.heroActionPrimary}
+            className={`${styles.addButton} ${isDone ? styles.addButtonDone : ''}`}
             onClick={addToSpotify}
-            disabled={addState === 'loading' || addState === 'done' || trackCount === 0}
+            disabled={isBusy || isDone || trackCount === 0}
           >
-            {addState === 'loading' ? (
-              <Loader2 size={18} className={moodStyles.spin} aria-hidden />
-            ) : addState === 'done' ? (
+            {isBusy ? (
+              <Loader2 size={18} className={styles.spin} aria-hidden />
+            ) : isDone ? (
               <Check size={18} aria-hidden />
             ) : (
               <Plus size={18} aria-hidden />
             )}
-            {addState === 'done' ? 'Eklendi' : "Spotify'a ekle"}
+            {isDone ? 'Spotify’a eklendi' : 'Spotify’a ekle'}
           </button>
           {message && (
             <span
-              className={addState === 'error' ? moodStyles.actionMsgError : moodStyles.actionMsg}
+              className={addState === 'error' ? styles.actionMsgError : styles.actionMsg}
               role="status"
             >
               {message}

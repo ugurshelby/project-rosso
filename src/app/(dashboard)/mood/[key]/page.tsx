@@ -31,7 +31,6 @@ export default async function MoodDetailPage({ params }: PageProps) {
 
   const user = await requireAuth()
   const tracks = await getMoodPlaylist(user.id, mood.key, 40)
-  const cover = tracks.find((t) => t.imageUrl)?.imageUrl ?? null
 
   // Mood şarkılarını TrackTable'ın beklediği satır şekline map et.
   const trackRows = tracks.map((t, i) => ({
@@ -59,10 +58,9 @@ export default async function MoodDetailPage({ params }: PageProps) {
 
       <MoodHero
         moodKey={mood.key}
-        emoji={mood.emoji}
         title={mood.title}
         tagline={mood.tagline}
-        coverUrl={cover}
+        tint={mood.tint}
         trackCount={tracks.length}
       />
 

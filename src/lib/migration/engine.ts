@@ -165,10 +165,14 @@ export async function createTargetPlaylist(
   userId: string,
   target: MigrationPlatform,
   name: string,
+  description?: string,
 ): Promise<string> {
+  // Açıklama Spotify'da max 300 karakter; boşsa hiç gönderilmez.
+  const desc = description?.trim().slice(0, 300) || undefined
+
   if (target === 'apple_music') {
     const { createPlaylist } = await import('@/lib/services/apple-music')
-    const id = await createPlaylist(userId, name)
+    const id = await createPlaylist(userId, name, desc)
     if (!id) throw new Error('Failed to create Apple Music playlist')
     return id
   }
@@ -177,7 +181,7 @@ export async function createTargetPlaylist(
     const { createYtPlaylistOfficial } = await import('@/lib/services/yt-music/client')
     const tokens = await getUserTokens(userId, 'yt_music')
     if (!tokens.access_token) throw new Error('YT Music not connected')
-    const result = await createYtPlaylistOfficial(tokens.access_token, name)
+    const result = await createYtPlaylistOfficial(tokens.access_token, name, desc)
     if (!result.available || !result.data.playlistId) {
       throw new Error('YT Music worker unavailable or playlist creation failed')
     }
@@ -199,7 +203,7 @@ export async function createTargetPlaylist(
           Authorization: `Bearer ${tokens.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ name, public: false }),
+        body: JSON.stringify(desc ? { name, description: desc, public: false } : { name, public: false }),
       },
     )
     if (!res.ok) {

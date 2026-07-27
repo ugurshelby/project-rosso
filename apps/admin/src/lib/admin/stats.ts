@@ -81,13 +81,31 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
   const peRes = await client.from('play_events').select('id', { count: 'exact', head: true })
   const playEvents = { total: peRes.count ?? 0 }
 
-  // Pipeline runs (son export + son enrichment + platform senkron cron'ları)
+  // Pipeline runs (son export + son enrichment + platform senkron cron'ları).
+  //
+  // ⚠ BUG'DI (Efendim panelde gördü 2026-07-27): eski `.limit(20)` son 20 kaydı
+  // çekiyordu — ama isrc_backfill/enrichment/export HER 5 DAKİKADA çalışıyor,
+  // yani son 20 kayıt neredeyse TAMAMEN bu 3 cron. SEYREK cron'lar
+  // (spotify_recently_played saatte 1, playlist_refresh/nightly_sync günde 1-3)
+  // 20'lik pencereye HİÇ girmiyordu → find() null → panel "hiç çalışma kaydı yok"
+  // diyordu. Cron'lar ÇALIŞIYORDU (pipeline_runs'ta canlı kayıt var), panel
+  // 20-satır penceresinde onları göremiyordu (§1.65 "limit kırpması" dersinin bir
+  // çeşidi — sık olaylar seyrekleri boğuyor).
+  //
+  // Çözüm: yalnız İZLENEN run_type'ları filtrele (5-dakikalık cron'lar hariç
+  // tutulmasa da, filtre + geniş limit her izlenenin son kaydını garanti eder).
+  const TRACKED_RUN_TYPES = [
+    'export', 'enrichment', 'spotify_recently_played', 'playlist_refresh',
+    'nightly_sync', 'ytmusic_liked', 'ytmusic_history',
+  ]
   const runsResult = await client
     .from('pipeline_runs')
     .select('run_type, outcome, created_at')
+    .in('run_type', TRACKED_RUN_TYPES)
     .order('created_at', { ascending: false })
-    .limit(20)
+    .limit(400)
   const runList = (runsResult.data ?? []) as Array<{ run_type: string; outcome: string; created_at: string }>
+  // runList created_at DESC sıralı → her run_type için ilk bulunan = en son kayıt.
   const lastExportRun = runList.find((r) => r.run_type === 'export') ?? null
   const lastEnrichmentRun = runList.find((r) => r.run_type === 'enrichment') ?? null
   const findRun = (runType: string): PipelineRun | null => runList.find((r) => r.run_type === runType) ?? null

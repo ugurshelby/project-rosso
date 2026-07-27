@@ -8,6 +8,7 @@ function makeQuery(resolveWith: { data?: unknown; count?: number; error: null })
     then: (resolve: (v: unknown) => void) => resolve(resolveWith),
     not: () => q,
     is: () => q,
+    in: () => q,
     order: () => q,
     limit: () => q,
     select: () => q,

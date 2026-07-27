@@ -23,15 +23,15 @@ import { dirname, join } from 'node:path'
 import sharp from 'sharp'
 import { moodCoverSvg } from '../src/lib/analytics/mood-cover-svg.ts'
 
-// MOODS title→key (mood.ts ile aynı; mood.ts import edilemiyor çünkü @/lib alias
-// zinciri Node'da çözülmüyor — moodCoverSvg saf olduğu için o import ediliyor).
-// 5 sabit mood, drift riski yok. mood.ts değişirse burası da güncellenmeli.
+// MOODS title+tagline→key (mood.ts ile aynı; mood.ts import edilemiyor çünkü
+// @/lib alias zinciri Node'da çözülmüyor — moodCoverSvg saf olduğu için o
+// import ediliyor). 5 sabit mood, drift riski yok. mood.ts değişirse burası da.
 const MOODS = [
-  { key: 'gece3', title: 'Gecenin Üçü' },
-  { key: 'gecesurus', title: 'Gece Sürüşü' },
-  { key: 'gunduz', title: 'Gündüz Yakıtı' },
-  { key: 'sabah', title: 'Sabah' },
-  { key: 'odak', title: 'Odak' },
+  { key: 'gece3', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.' },
+  { key: 'gecesurus', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.' },
+  { key: 'gunduz', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.' },
+  { key: 'sabah', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.' },
+  { key: 'odak', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.' },
 ]
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -119,26 +119,48 @@ async function main() {
   })
   console.log(`— ${candidates.length} mood-adlı Spotify playlist bulundu —`)
 
-  let uploaded = 0, failed = 0
+  let fixed = 0, failed = 0
   for (const p of candidates) {
-    const moodKey = moodKeyFromName(p.name)
+    const mood = MOODS.find((m) => p.name.toLocaleLowerCase('tr').includes(m.title.toLocaleLowerCase('tr')))
+    if (!mood) continue
     try {
       const token = await getValidSpotifyToken(p.user_id)
-      const svg = moodCoverSvg(moodKey, 640)
-      const jpegB64 = (await sharp(Buffer.from(svg)).jpeg({ quality: 82 }).toBuffer()).toString('base64')
 
-      const res = await fetch(`https://api.spotify.com/v1/playlists/${p.platform_id}/images`, {
+      // 1) Ad ("Rosso ·" öneki temizle → sadece mood.title) + açıklama (tagline).
+      //    Spotify PUT /playlists/{id} — name + description güncellenir.
+      const metaRes = await fetch(`https://api.spotify.com/v1/playlists/${p.platform_id}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: mood.title, description: mood.tagline }),
+      })
+      const metaOk = metaRes.ok
+
+      // 2) Kapak (SVG → JPEG → PUT /images).
+      const svg = moodCoverSvg(mood.key, 640)
+      const jpegB64 = (await sharp(Buffer.from(svg)).jpeg({ quality: 82 }).toBuffer()).toString('base64')
+      const imgRes = await fetch(`https://api.spotify.com/v1/playlists/${p.platform_id}/images`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' },
         body: jpegB64,
       })
-      if (res.ok) { console.log(`  ✓ ${p.name} (${moodKey}) — kapak yüklendi`); uploaded++ }
-      else { console.error(`  ✗ ${p.name}: Spotify ${res.status} ${(await res.text()).slice(0, 120)}`); failed++ }
+
+      // 3) Rosso DB'sini de tutarlı tut (name öneksiz + description).
+      await supabase.from('playlists')
+        .update({ name: mood.title, description: mood.tagline })
+        .eq('id', p.id)
+
+      if (metaOk && imgRes.ok) {
+        console.log(`  ✓ ${p.name} → "${mood.title}" — ad+açıklama+kapak düzeltildi`)
+        fixed++
+      } else {
+        console.error(`  ⚠ ${p.name}: ad/açıklama ${metaRes.status}, kapak ${imgRes.status}`)
+        failed++
+      }
     } catch (e) {
       console.error(`  ✗ ${p.name}: ${e.message}`); failed++
     }
   }
-  console.log(`\nBitti. Yüklendi: ${uploaded}, başarısız: ${failed}.`)
+  console.log(`\nBitti. Düzeltildi: ${fixed}, başarısız: ${failed}.`)
 }
 
 main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1) })

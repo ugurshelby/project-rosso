@@ -18,6 +18,7 @@
 
 | Konu | Doküman | Efendim aksiyonu |
 |---|---|---|
+| **İki yeni ZIP ürün entegrasyonu** | [`veri-envanteri-iki-yeni-zip-entegrasyonu.md`](veri-envanteri-iki-yeni-zip-entegrasyonu.md) | Account Data + Technical Log verisi (beğeni/playlist olayları, araba seansları, Wrapped/Inferences sinyalleri) DB'de dolu ama **hiçbir ekranda okunmuyor**. Nereye bağlanacağını Claude ile tartışıp karar ver (envanter §5'te 5 açık soru). |
 | **Spotify Extended Quota** | [`karar-spotify-extended-quota.md`](karar-spotify-extended-quota.md) | Ürün konumlandırma kararı ("kütüphane yönetim aracı" olarak mı?) + başvuru zamanlaması. Acele yok — 25 kullanıcıya kadar sorun değil. |
 | **Vibe Kartı — nereye yazılır** | *(dosyası yok, envanterde madde 5)* | `recaps.payload` vs `user_taste_profile`. Küçük karar, sonrası kolay. |
 | **Storage sağlayıcı** | *(fiilen kapandı, teyit gerek)* | Supabase Storage seçildi ve **canlıda kullanılıyor** (migration 0084) — envanterdeki "açık" maddesi güncellenmeli mi? |

@@ -38,8 +38,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const name = `Rosso · ${mood.title}`
-    const result = await createPlaylistFromTracks(user.id, trackUuids, name, parsed.data.platforms)
+    // Ad: sadece mood adı ("Gecenin Üçü") — "Rosso ·" öneki YOK (Efendim 2026-07-27).
+    // Açıklama: mood tagline'ı (null yerine anlamlı kısa açıklama — Efendim 2026-07-27).
+    const name = mood.title
+    const result = await createPlaylistFromTracks(
+      user.id, trackUuids, name, parsed.data.platforms, mood.tagline,
+    )
 
     // Ürettiğimiz mood SVG kapağını Spotify playlist'ine de yükle (Efendim
     // 2026-07-26: "yaptığın kapak Spotify'a da gelse süper olur"). İKİNCİL —

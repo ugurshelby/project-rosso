@@ -155,6 +155,7 @@ export async function createPlaylistFromTracks(
   trackUuids: string[],
   name: string,
   platforms: MigrationPlatform[],
+  description?: string,
 ): Promise<ManualPlaylistResult> {
   const supabase = await createClient()
   if (trackUuids.length === 0) {
@@ -169,7 +170,7 @@ export async function createPlaylistFromTracks(
         outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
         continue
       }
-      const playlistId = await createTargetPlaylist(userId, platform, name)
+      const playlistId = await createTargetPlaylist(userId, platform, name, description)
       const addResult = await addTracksToTarget(userId, platform, playlistId, platformIds)
       outcomes.push({
         platform,

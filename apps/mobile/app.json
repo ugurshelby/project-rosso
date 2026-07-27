@@ -18,9 +18,13 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.rosso.mobile"
     },
-    "plugins": ["expo-secure-store"],
+    "plugins": [
+      "expo-secure-store"
+    ],
     "extra": {
-      "eas": {}
+      "eas": {
+        "projectId": "e27005c9-ea66-4e06-a7f3-682bdcfbaf60"
+      }
     }
   }
 }

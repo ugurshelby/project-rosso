@@ -1,6 +1,6 @@
 import { getHourlyPattern, getPlatformBreakdown } from '@/lib/analytics/engine'
 import { LazyHourlyBarChart, LazyDonutChart } from '@/components/charts/lazy-visible-chart'
-import { ChronotypeCard } from '@/components/dashboard/chronotype-card'
+import { DiscoverPagesCard } from '@/components/dashboard/discover-pages-card'
 import styles from './dashboard.module.css'
 
 interface InsightsRowProps {
@@ -48,24 +48,22 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
         )}
       </section>
 
-      {/* KATMAN 3: tek platformda "Platform Dağılımı" donut ölü alandı → kronotip
-          persona kartı. Çok platformda mevcut donut kalır. Veri (hourlyPattern)
-          zaten çekildi, ekstra RPC yok. */}
-      {platformBreakdown.length === 1 && hourlyPattern.length > 0 ? (
-        <section className={styles.insightCard} aria-label="Kronotip">
-          <p className={styles.insightCardEyebrow}>Dinleme Kronotipin</p>
-          <ChronotypeCard hourlyPattern={hourlyPattern} />
-        </section>
-      ) : (
+      {/* 2026-07-27 (Efendim): eski "Dinleme Kronotipin" kartı yandaki "Dinleme
+          Dağılımı" bar chart'ıyla AYNI hourlyPattern + zirve saati gösteriyordu
+          → çakışma. Yerine iki yeni sayfaya (/gecmis, /mood) götüren keşif kartı.
+          Çok platformlu kullanıcıda "Platform Dağılımı" donut'u korunur (o ölü
+          alan değil, gerçek dağılım). */}
+      {platformBreakdown.length > 1 ? (
         <section className={styles.insightCard} aria-label="Platform dağılımı">
           <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
-          {platformBreakdown.length > 0 ? (
-            <div className={styles.insightDonutWrap}>
-              <LazyDonutChart data={platformBreakdown} />
-            </div>
-          ) : (
-            <div className={styles.insightEmpty}>Veri bekleniyor</div>
-          )}
+          <div className={styles.insightDonutWrap}>
+            <LazyDonutChart data={platformBreakdown} />
+          </div>
+        </section>
+      ) : (
+        <section className={styles.insightCard} aria-label="Keşfet">
+          <p className={styles.insightCardEyebrow}>Keşfet</p>
+          <DiscoverPagesCard />
         </section>
       )}
     </div>

@@ -1,13 +1,15 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useCallback, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Disc3, RefreshCw, Loader2 } from 'lucide-react'
+import { Disc3, RefreshCw, Loader2, Plus, Check } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt } from '@/components/media/cover-art'
 import type { PlaylistRecommendation } from '@/lib/playlists/recommendations'
 import { refreshPlaylistRecommendations } from '@/lib/playlists/recommendations-action'
 import styles from './playlist-recommendations.module.css'
+
+type AddState = 'idle' | 'adding' | 'added' | 'error'
 
 /**
  * FAZ 7 (B21) — "Sana göre buraya ait" bento bölümü.
@@ -36,6 +38,7 @@ const REASON_LABEL: Record<PlaylistRecommendation['reason'], string> = {
 export function PlaylistRecommendations({ playlistId, recommendations: initial }: Props) {
   const [items, setItems] = useState(initial)
   const [pending, startTransition] = useTransition()
+  const [addState, setAddState] = useState<Record<string, AddState>>({})
   const reduced = usePrefersReducedMotion()
 
   function handleRefresh() {
@@ -44,9 +47,36 @@ export function PlaylistRecommendations({ playlistId, recommendations: initial }
         playlistId,
         items.map((r) => r.trackId),
       )
-      if (next.length > 0) setItems(next)
+      if (next.length > 0) {
+        setItems(next)
+        setAddState({}) // yeni öneriler → ekleme durumları sıfırlanır
+      }
     })
   }
+
+  // Şarkıyı playliste ekle (Efendim 2026-07-27): Rosso'da en alta + Spotify'a
+  // anında (API route). "added" olunca öneri listeden düşer (artık listede).
+  const handleAdd = useCallback(
+    async (trackId: string) => {
+      setAddState((s) => ({ ...s, [trackId]: 'adding' }))
+      try {
+        const res = await fetch('/api/playlists/add-track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playlistId, trackId }),
+        })
+        if (!res.ok) throw new Error('add failed')
+        setAddState((s) => ({ ...s, [trackId]: 'added' }))
+        // Eklenen şarkı artık bu listede — kısa bir onaydan sonra öneriden çıkar.
+        setTimeout(() => {
+          setItems((prev) => prev.filter((r) => r.trackId !== trackId))
+        }, 900)
+      } catch {
+        setAddState((s) => ({ ...s, [trackId]: 'error' }))
+      }
+    },
+    [playlistId],
+  )
 
   // Dürüstlük ilkesi: öneri yoksa bölüm HİÇ render edilmez.
   if (items.length === 0) return null
@@ -84,43 +114,67 @@ export function PlaylistRecommendations({ playlistId, recommendations: initial }
       <div className={styles.grid}>
         {items.map((rec) => {
           const artist = rec.artists[0] ?? 'Bilinmeyen sanatçı'
+          const state = addState[rec.trackId] ?? 'idle'
 
           return (
-            <Link
-              key={rec.trackId}
-              className={styles.card}
-              href={`/track/${rec.trackId}`}
-              aria-label={`${rec.title} — ${artist}`}
-            >
-              <div className={styles.cardArt}>
-                <CoverArt
-                  kind="track"
-                  id={rec.trackId}
-                  size={112}
-                  alt=""
-                  fallback={<Disc3 size={18} strokeWidth={1.5} />}
-                />
-              </div>
+            <div key={rec.trackId} className={styles.card}>
+              {/* Kart gövdesi şarkı detayına götürür (Link içine buton konamaz —
+                  ekle butonu Link'in DIŞINDA, kartın köşesinde). */}
+              <Link
+                className={styles.cardLink}
+                href={`/track/${rec.trackId}`}
+                aria-label={`${rec.title} — ${artist}`}
+              >
+                <div className={styles.cardArt}>
+                  <CoverArt
+                    kind="track"
+                    id={rec.trackId}
+                    size={112}
+                    alt=""
+                    fallback={<Disc3 size={18} strokeWidth={1.5} />}
+                  />
+                </div>
 
-              <span className={styles.trackTitle} title={rec.title}>
-                {rec.title}
-              </span>
-              <span className={styles.artist} title={artist}>
-                {artist}
-              </span>
-              <div className={styles.meta}>
-                {rec.genres.slice(0, 2).map((g) => (
-                  <span key={g} className={styles.genre}>
-                    {g}
-                  </span>
-                ))}
-                <span className={rec.reason === 'artist_discovery' ? styles.discoveryTag : styles.plays}>
-                  {rec.reason === 'artist_discovery'
-                    ? REASON_LABEL.artist_discovery
-                    : `${rec.playCount.toLocaleString('tr-TR')} kez dinledin`}
+                <span className={styles.trackTitle} title={rec.title}>
+                  {rec.title}
                 </span>
-              </div>
-            </Link>
+                <span className={styles.artist} title={artist}>
+                  {artist}
+                </span>
+                <div className={styles.meta}>
+                  {rec.genres.slice(0, 2).map((g) => (
+                    <span key={g} className={styles.genre}>
+                      {g}
+                    </span>
+                  ))}
+                  <span className={rec.reason === 'artist_discovery' ? styles.discoveryTag : styles.plays}>
+                    {rec.reason === 'artist_discovery'
+                      ? REASON_LABEL.artist_discovery
+                      : `${rec.playCount.toLocaleString('tr-TR')} kez dinledin`}
+                  </span>
+                </div>
+              </Link>
+
+              {/* Playliste ekle — Rosso'da en alta + Spotify'a anında (Efendim). */}
+              <button
+                type="button"
+                className={styles.addBtn}
+                onClick={() => handleAdd(rec.trackId)}
+                disabled={state === 'adding' || state === 'added'}
+                aria-label={
+                  state === 'added' ? `${rec.title} eklendi` : `${rec.title} şarkısını bu listeye ekle`
+                }
+                data-state={state}
+              >
+                {state === 'adding' ? (
+                  reduced ? <Plus size={16} strokeWidth={2} aria-hidden /> : <Loader2 size={16} strokeWidth={2} className={styles.spin} aria-hidden />
+                ) : state === 'added' ? (
+                  <Check size={16} strokeWidth={2.5} aria-hidden />
+                ) : (
+                  <Plus size={16} strokeWidth={2} aria-hidden />
+                )}
+              </button>
+            </div>
           )
         })}
       </div>

@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { DeleteAccount } from '@/components/settings/delete-account'
 import { PalettePicker } from '@/components/settings/palette-picker'
 import { AccountSummary } from '@/components/settings/account-summary'
+import { DataExportButton } from '@/components/settings/data-export-button'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { PrivacyToggles } from '@/components/settings/privacy-toggles'
@@ -12,7 +13,7 @@ import {
 } from '@/components/settings/settings-platform-connections'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { HelpCircle, Download, ChevronRight } from 'lucide-react'
+import { HelpCircle, ChevronRight } from 'lucide-react'
 import styles from './settings.module.css'
 
 /**
@@ -208,13 +209,11 @@ export default async function SettingsPage() {
             <ChevronRight size={13} className={styles.actionExternal} aria-hidden />
           </Link>
 
-          <a
-            href="mailto:destek@rosso.app?subject=Verilerimi%20talep%20ediyorum&body=Hesab%C4%B1m%20ile%20ilgili%20t%C3%BCm%20verilerimin%20bir%20kopyas%C4%B1n%C4%B1%20talep%20ediyorum."
+          <DataExportButton
             className={styles.actionItem}
-          >
-            <Download size={16} className={styles.actionIcon} aria-hidden />
-            <span className={styles.actionLabel}>Verilerimi talep et</span>
-          </a>
+            iconClassName={styles.actionIcon}
+            labelClassName={styles.actionLabel}
+          />
 
         </div>
       </div>

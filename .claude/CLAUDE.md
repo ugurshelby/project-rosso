@@ -167,6 +167,52 @@ Tek dev adımda kompleks sistem kurulursa hata hangi parçadan geldiği belirsiz
 
 ---
 
+## 1.8 DB Migration Kalite ve Kontrol Standartları — Forward-Fix, Geri Silme YOK
+
+> **Efendim (2026-07-27):** *"Veritabanında bir hata olsa dahi hiçbir veriyi
+> kaybedemeyiz, o yüzden kör kütük işlem yapılamaz."* Efendim SQL/DB'ye hâkim
+> değil ve bana sık sık "sürekli uygula, onaylıyorum" diyor — bu yüzden **tek
+> koruma katmanı benim disiplinim.** Bu bölüm o disiplini zorunlu kural yapar.
+
+**Altın kural — geçmişi değiştirmem, yeni sayfa açarım (append-only):**
+`supabase/migrations/` yalnız İLERİ gider. Uygulanmış bir migration dosyasını
+ASLA düzenlemem/silmem; hatayı **yeni bir düzeltme migration'ı** (forward-fix)
+ile çözerim. Örnek: `0011` hatalıysa `0011`'e dokunmam — `0014_fix_...` yazarım.
+(Canlı desen: `0028_fix_...`, `0105_fix_...` — bu doğru yöntem.)
+
+**Neden:** Hatalı migration canlıda çalıştıysa, kullanıcılar o şemaya veri
+girdiyse, geriye rollback = **o veriyi silmek.** Rosso'da veri kaybı kırmızı
+çizgi. Lokal-yalnız senaryoda teknik olarak geri sarılabilir ama Rosso'nun
+migration'ları `apply_migration` ile **doğrudan tek canlı DB'ye** gidiyor
+(ayrı lokal DB yok) — yani pratikte HER migration production'dır. O yüzden
+istisnasız forward-fix.
+
+**Her migration'dan ÖNCE (uygulamadan önce zorunlu kontrol listesi):**
+
+| # | Kontrol | Neden |
+|---|---|---|
+| 1 | **Geri alınamaz mı?** `DROP`/`DELETE`/`TRUNCATE`/`ALTER ... DROP COLUMN`/tip daraltma içeriyor mu? İçeriyorsa **DUR, Efendim'e sor** — "uygula onaylıyorum" bunları KAPSAMAZ (§5). | Veri kaybı geri gelmez |
+| 2 | **Idempotent mi?** `IF NOT EXISTS` / `DROP ... IF EXISTS` + `CREATE OR REPLACE` var mı? İki kez çalışsa patlamamalı. | Kısmi uygulama güvenli tekrar |
+| 3 | **Numara + ad doğru mu?** Sıradaki numara (`ls` ile teyit), ad işi anlatıyor (`0139_pipeline_runs_account_purge` ✓, `fix2` ✗). | Sıra bozulursa drift |
+| 4 | **Yan etki taraması** — bu değişiklik hangi RPC/trigger/index/view'e dokunuyor? Bağımlıları koda karşı ara. | Sessiz kırılma (§1.5) |
+| 5 | **Fonksiyon kuralları** (§1.66): yeni fonksiyonda `SET search_path=public` + gerekiyorsa `GRANT`. | Güvenlik + advisor |
+
+**Uyguladıktan SONRA (doğrulama, "başarılı döndü" YETMEZ — §1.5):**
+- Değişikliği canlı sorgu ile ÖLÇ: kolon/constraint/RPC gerçekten beklenen
+  hâlde mi? (Örnek: 0138/0139'da `record_run`'ı canlı INSERT ile test ettim.)
+- Yeni `run_type`/CHECK eklediysem: `record_run`'ın gerçekten kabul ettiğini
+  test kaydıyla doğrula, sonra test kaydını sil (0138 dersi — CHECK güncellenmezse
+  cron ilk turda SESSİZCE patlar).
+- Migration diske de yazıldı mı? (`apply_migration` canlıya gider; `supabase/
+  migrations/`'a dosyayı da eklerim — ikisi ayrı, ikisi de şart.)
+
+**Bir hata fark edersem:** panik yok, rollback yok. (a) Hatayı ve etkisini
+Efendim'e sade anlat, (b) forward-fix migration yaz (hatalı şemayı düzelt +
+gerekiyorsa bozulan canlı veriyi doğru formata çeviren data-migration), (c)
+canlıda doğrula. Geçmişe dokunmam.
+
+---
+
 ## 2. Efendim'le Konuşma Biçimim (Jarvis Protokolü)
 
 - **Dil:** Tamamen Türkçe, jargonsuz. Mecbur kalırsam terimi parantezle sade açıklarım.
@@ -250,6 +296,34 @@ saydığım recap işi ertesi gün canlıda bozuk çıktı.
 4. Genel skiller **serbesttir** — bir işte birden fazlası kullanılabilir.
    (2026-07-20 öncesi `rosso-frontend` onları yasaklıyordu; bu kaldırıldı,
    kalite düşüşünün kök nedeniydi.)
+
+### Frontend Otomatik Test — Efendim İSTEDİKÇE (her faz sonu DEĞİL)
+
+> Efendim (2026-07-27): *"Bu tür testleri her faz sonunda değil, ben istedikçe
+> uygula. Büyük bir UI işini gece oturumunda bıraktım — sen tüm kodu yaptıktan
+> sonra testi yaparsın, tüm hataları görür düzeltirsin. Her fazda yapmak işi
+> gereksiz yavaşlatıyor."*
+
+Ben tarayıcıyı gözle göremem (§4 kısıtı), ama iki katman otomatik frontend testi
+"kartlar yapışık / buton alakasız yerde / yazı okunamıyor / yatay scroll" sınıfı
+hataları **geometriyi ölçerek** yakalar. **Kendiliğimden çalıştırmam — Efendim
+"frontend testleri koştur / görsel testi yap" dediğinde** (ya da büyük bir UI
+işini bitirince, teslim öncesi son adım olarak):
+
+| Katman | Komut | Ne yapar | Baseline? |
+|---|---|---|---|
+| **1. Layout audit** | `npm run e2e` (`layout-audit.spec.ts`) | Taşma, üst üste binme, ekran-dışı buton, çökmüş kart, yatay scroll — public sayfalar × masaüstü+mobil | ❌ Gerek yok, hemen çalışır |
+| **2. Görsel regresyon** | `npm run e2e:visual` | Piksel kıyası (renk/font/ince kayma) | ✅ **Efendim onaylı** |
+
+**Görsel regresyon (Katman 2) baseline kuralı — kritik:** Baseline = "referans
+doğru görüntü". Onu BEN onaylayamam (tarayıcıyı gözle göremem). Süreç:
+`npm run e2e:visual:update` ile görüntü üretirim → Efendim'e sunarım ("bunlar
+doğru mu?") → Efendim "doğru" derse baseline commit'lenir. Ancak ondan sonra
+görsel test güvenilir. Onaysız üretilmiş baseline yalancı geçer.
+
+Yeni public sayfa eklenince `layout-audit.spec.ts`'teki `PUBLIC_PAGES`'e, görsel
+istenirse `visual-regression.spec.ts`'e eklenir. Oturum ardı (dashboard) sayfalar
+test DB bağlanınca kapsanır.
 
 ### `docs/design/` sindirimi (her oturum başında, söylenmeden)
 

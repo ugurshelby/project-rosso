@@ -2,7 +2,6 @@
 
 import { ExternalLink, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
-import { PlaylistDetailActions } from './playlist-detail-actions'
 import { CoverArt } from '@/components/media/cover-art'
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
@@ -115,12 +114,6 @@ export function PlaylistDetailHero({
               {syncEnabled ? 'Senkron' : 'Senkron'}
             </span>
           </button>
-
-          {/* Taşıma artık ayrı sayfa değil, buradan açılan panel (Efendim'in isteği). */}
-          <PlaylistDetailActions
-            playlist={{ id, name, platform, track_count: trackCount }}
-            connectedPlatforms={connectedPlatforms}
-          />
 
           <details className={styles.heroMenu}>
             <summary

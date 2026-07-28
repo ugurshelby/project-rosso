@@ -13,7 +13,7 @@ import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
 
 const Schema = z.object({
   moodKey: z.enum(['gece3', 'gecesurus', 'gunduz', 'sabah', 'odak']),
-  platforms: z.array(z.enum(['spotify', 'apple_music', 'yt_music'])).min(1).default(['spotify']),
+  platforms: z.array(z.enum(['spotify'])).min(1).default(['spotify']),
 })
 
 export async function POST(req: NextRequest) {

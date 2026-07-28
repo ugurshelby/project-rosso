@@ -12,7 +12,7 @@ const GenerateSchema = z.object({
   from: DateStr,
   to: DateStr,
   count: z.number().int().min(1).max(500),
-  platforms: z.array(z.enum(['spotify', 'apple_music', 'yt_music'])).min(1),
+  platforms: z.array(z.enum(['spotify'])).min(1),
   name: z.string().trim().min(1).max(120).optional(),
 }).refine((d) => d.from <= d.to, { message: 'from, to tarihinden büyük olamaz', path: ['from'] })
 

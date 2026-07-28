@@ -87,6 +87,34 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
   outcome'larına ve `api_cooldowns`'a bak — `quota_hit=true` sık geliyorsa
   schedule'ı seyrelt (`*/30`).
 
+## 11. Sanatçı görseli ön-doldurma cron'u (bug-error P1, 2026-07-28)
+- Cron schedule: `7 */2 * * *` (2 saatte bir, dakika 7'de)
+- Start command: `python -m app.cron.artist_image_backfill`
+- `artists.image_url`'i boş sanatçılara Spotify köprüsüyle görsel doldurur.
+  Recap/Taste/Geçmiş/dashboard'daki sanatçı kartlarının görselini artırır.
+  **Efendim'in isteği:** görsel eskiden YALNIZ kullanıcı ekranda görünce
+  çekiliyordu ("lazy cache on view") → yalnız görüntülenen sanatçılar doluydu
+  (canlı ölçüm %2,5). Bu cron ÖNDEN, görüntüleme beklemeden doldurur.
+- **KÖPRÜ (spotify_artist_ids %0 dolu, /api/images/artist ile aynı mantık):**
+  sanatçı adını taşıyan TEK-SANATÇILI bir track'in `spotify_id`'si →
+  `/v1/tracks/{id}` → yanıttaki artists[] içinden ADA eşleşen artist.id →
+  `/v1/artists/{id}` → görsel. Ad kesin eşleşmezse YAZMA (yanlış görsel
+  koruması, FAZ İ1). Aday RPC: `artist_image_backfill_candidates` (0143/0144).
+- **KOTA GÜVENLİĞİ (§1.6):** cover_backfill (§10) ile AYNI ortak Spotify Client
+  Credentials havuzunu paylaşır. Sanatçı başına 2 istek (/tracks + /artists) →
+  cover'dan 2× ağır, o yüzden tur başına ≤60 sanatçı / 200 sn bütçe, batch küçük.
+  **Zamanlama cover'dan (`*/15`) SEYREK (`7 */2`) — bilinçli:** ikisi aynı havuzu
+  çekiyor; çakışırlarsa birbirini aç bırakır + 429 riski artar. Sanatçı cron'u
+  seyrek koşup cover'a yol açar. Tur başı `is_blocked(spotify)` → bloklu ise token
+  bile almadan çıkar. 250ms geçit. 429 → ortak cooldown'a 1 saat damga.
+  Kuyruk boşalınca `empty` döner (5.673 sanatçı bitince bakım moduna girer).
+- Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SPOTIFY_CLIENT_ID`,
+  `SPOTIFY_CLIENT_SECRET` (kullanıcı token'ı YOK → `TOKEN_ENCRYPTION_KEY` gerekmez).
+- ⚠ İlk gün gözetimle izle: `pipeline_runs` (run_type='artist_image_backfill')
+  outcome'ları + `api_cooldowns`. `quota_hit=true` sık geliyorsa schedule'ı
+  seyrelt (`7 */4` gibi) VEYA cover_backfill ile aynı anda çalışmadıklarından
+  emin ol. `updated` artıyorsa sanatçı doluluğu tırmanır (canlı: %2,5'ten başladı).
+
 ## Ortak env değişkenleri (tüm cron servislerinde)
 - `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
 - `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key

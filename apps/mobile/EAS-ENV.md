@@ -17,6 +17,11 @@
 
 `eas env:create` interaktif login ister; agent tetikleyemez, Efendim çalıştırır.
 
+> ⚠ **PowerShell:** aşağıdaki `\` satır-devamı BASH sözdizimidir; PowerShell'de
+> "Missing expression after unary operator '--'" hatası verir. PowerShell'de her
+> komutu **TEK SATIRDA** yaz (`\` ve satır sonlarını kaldır). Git Bash'te `\`
+> sorunsuz. (Efendim 2026-07-27'de bu hataya düştü.)
+
 ```bash
 # apps/mobile içinde:
 npx eas-cli login          # ugurshelby (parola = .env.local Rosso parolası)

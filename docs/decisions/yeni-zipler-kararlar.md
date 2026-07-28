@@ -1,5 +1,10 @@
 # Claude Code Prompt — Faz Bazlı İlerleme & Bilgilendirme Paneli
 
+> ⚠ **2026-07-28 (plan 07):** Rosso saf Spotify — YT Music + Apple Music +
+> playlist taşıma kaldırıldı. Bu prompt'ta "playlist taşıma/üretimi" geçen
+> yerler artık YALNIZ Spotify playlist OLUŞTURMA'dır. Faz panelinde YT/Apple
+> bağlama adımı YOK (yalnız Spotify OAuth). Bu iş henüz UYGULANMADI.
+
 Rosso'da kullanıcının veri olgunluğu **katman katman** artıyor. Her katman yeni
 özellikler açıyor ama kullanıcı bunu göremiyor — "ZIP'i yükledim, şimdi ne
 olacak?" sorusu cevapsız kalıyor.

@@ -8,6 +8,11 @@
 >
 > **Statü:** Karar öncesi envanter. Karar verilince bu dosya `archive/`'a taşınır,
 > uygulama planı `docs/plans/`'a girer.
+>
+> ⚠ **2026-07-28 GÜNCELLEME (plan 07):** Rosso saf Spotify oldu — YT Music + Apple
+> Music + **playlist taşıma** kaldırıldı. Bu belgede "playlist taşıma/üretimi" geçen
+> yerlerde artık YALNIZ **Spotify playlist OLUŞTURMA** var (taşıma yok). Envanterin
+> asıl konusu (iki yeni ZIP verisi → hangi ekran) bundan etkilenmez.
 
 ---
 

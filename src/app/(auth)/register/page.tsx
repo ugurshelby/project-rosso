@@ -11,7 +11,7 @@ export default function RegisterPage() {
     <AuthShell
       eyebrow="Ücretsiz başla"
       title={<>Arşivini<br />kur,<br />başla</>}
-      feature="Spotify, Apple Music ve YouTube Music geçmişini tek kimlikte topla."
+      feature="Spotify geçmişini tek kimlikte topla."
       footer="Ücretsiz · Her zaman"
     >
       <RegisterForm />

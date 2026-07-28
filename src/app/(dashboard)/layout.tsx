@@ -5,7 +5,7 @@ import { hasOnboarded } from '@/lib/social/onboarding'
 import { recoverIfSelfDeleted } from '@/lib/account/recovery'
 import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { getUnreadMessageCount } from '@/lib/social/unread'
-import { refreshSpotifyToken, refreshYouTubeToken } from '@/lib/platform-auth'
+import { refreshSpotifyToken } from '@/lib/platform-auth'
 import { Sidebar } from '@/components/nav/sidebar'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { BottomNav } from '@/components/nav/bottom-nav'
@@ -46,22 +46,6 @@ async function refreshPlatformTokensIfNeeded(userId: string): Promise<void> {
       if (tokens.refresh_token) payload.refresh_token = tokens.refresh_token
       await supabase.from('platform_connections').update(payload)
         .eq('user_id', userId).eq('platform', 'spotify')
-    }
-
-    if (conn.platform === 'yt_music') {
-      const tokens = await refreshYouTubeToken(conn.refresh_token)
-      if (!tokens) continue
-      const payload: {
-        access_token: string
-        token_expires: string
-        refresh_token?: string
-      } = {
-        access_token: tokens.access_token,
-        token_expires: new Date(now + tokens.expires_in * 1000).toISOString(),
-      }
-      if (tokens.refresh_token) payload.refresh_token = tokens.refresh_token
-      await supabase.from('platform_connections').update(payload)
-        .eq('user_id', userId).eq('platform', 'yt_music')
     }
   }
 }

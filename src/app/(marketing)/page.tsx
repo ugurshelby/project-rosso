@@ -22,8 +22,8 @@ import styles from './marketing.module.css'
 const FEATURES = [
   {
     icon: ArrowLeftRight,
-    title: 'Çalma listesi taşıma',
-    text: 'Spotify, Apple Music ve YouTube Music arasında playlistlerini taşı. Eşleşmeyenler raporda görünür.',
+    title: 'Çalma listesi oluştur',
+    text: 'Dinleme geçmişinden yeni Spotify çalma listeleri kur — dönem, tür veya ruh haline göre.',
   },
   {
     icon: Compass,
@@ -63,12 +63,12 @@ const STEPS = [
   {
     n: '01',
     title: 'Platformunu bağla',
-    desc: 'Spotify, Apple Music veya YouTube Music hesabını güvenle bağla — geçmiş dinleme verini de içe aktarabilirsin.',
+    desc: 'Spotify hesabını güvenle bağla — geçmiş dinleme verini de içe aktarabilirsin.',
   },
   {
     n: '02',
     title: 'Rosso geçmişini okur',
-    desc: 'Dinleme verinden müzik kimliğini, kelimelerini ve dönemsel değişimini çıkarır. Playlistlerini de platformlar arasında eşleştirir.',
+    desc: 'Dinleme verinden müzik kimliğini, kelimelerini ve dönemsel değişimini çıkarır.',
   },
   {
     n: '03',
@@ -119,9 +119,8 @@ export default function LandingPage() {
           <div className={styles.heroLead}>
             <p>
               Müzik geçmişin senin. Rosso onu{' '}
-              <em className={styles.leadEmphasis}>anlatır</em> — platformlar arasında
-              taşır, yıllardır dinlediğin müziği özetler ve dinleme alışkanlıklarını
-              gösterir.
+              <em className={styles.leadEmphasis}>anlatır</em> — yıllardır dinlediğin
+              müziği özetler ve dinleme alışkanlıklarını gösterir.
             </p>
           </div>
         </HeroReveal>

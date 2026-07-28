@@ -52,7 +52,6 @@ export default async function PlaylistsPage() {
   const totalTracks = list.reduce((sum, p) => sum + (p.track_count ?? 0), 0)
   const platformCount = new Set(list.map((p) => p.platform)).size
   const hasConnections = connectedPlatforms.size > 0
-  const canMigrate = connectedPlatforms.size >= 2
 
   return (
     <>
@@ -99,12 +98,10 @@ export default async function PlaylistsPage() {
           </div>
         </div>
       ) : (
-        /* Araçlar sayfanın ALTINDA. Taşıma düğmesi de FAZ UI-4'te oraya indi,
-           ama seçim çubuğu yukarıda kalmalı → durum Workspace'te paylaşılıyor. */
+        /* Araçlar sayfanın ALTINDA. */
         <PlaylistWorkspace
           playlists={list}
           connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
-          canMigrate={canMigrate}
           autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
           activeSyncRules={syncRuleCount ?? 0}
         />

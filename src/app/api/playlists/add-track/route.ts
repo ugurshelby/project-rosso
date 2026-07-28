@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { addTracksToTarget } from '@/lib/migration/engine'
+import { addTracksToSpotify } from '@/lib/playlists/spotify-target'
 
 /**
  * Öneri bölümünden ("Sana göre buraya ait") bir şarkıyı playliste ekler
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   let spotifyNote: string | undefined
   if (pl.platform === 'spotify' && pl.platform_id && track.spotify_id) {
     try {
-      const res = await addTracksToTarget(user.id, 'spotify', pl.platform_id, [track.spotify_id])
+      const res = await addTracksToSpotify(user.id, pl.platform_id, [track.spotify_id])
       spotifyAdded = res.addedCount > 0
       if (!spotifyAdded) spotifyNote = 'Spotify\'a eklenemedi (tekrar denenebilir)'
     } catch {

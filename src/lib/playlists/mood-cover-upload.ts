@@ -3,8 +3,8 @@ import 'server-only'
 import sharp from 'sharp'
 import { moodCoverSvg } from '@/lib/analytics/mood-cover-svg'
 import type { MoodKey } from '@/lib/analytics/mood'
-import { getUserTokens } from '@/lib/migration/engine'
-import { fetchWithRetry } from '@/lib/migration/fetch-retry'
+import { getSpotifyToken } from './spotify-target'
+import { fetchWithRetry } from './fetch-retry'
 
 /**
  * FAZ MOOD Katman 4 (Efendim 2026-07-26): "Spotify'a ekle"nce ürettiğimiz SVG
@@ -39,8 +39,8 @@ export async function uploadMoodCoverToSpotify(
   moodKey: MoodKey,
 ): Promise<{ ok: boolean }> {
   try {
-    const tokens = await getUserTokens(userId, 'spotify')
-    if (!tokens.access_token) return { ok: false }
+    const token = await getSpotifyToken(userId)
+    if (!token) return { ok: false }
 
     const base64 = await renderMoodCoverJpegBase64(moodKey)
 
@@ -50,7 +50,7 @@ export async function uploadMoodCoverToSpotify(
       {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${tokens.access_token}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'image/jpeg',
         },
         body: base64,

@@ -1,31 +1,23 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import {
-  createTargetPlaylist,
-  addTracksToTarget,
-  type MigrationPlatform,
-} from '@/lib/migration/engine'
+import { createSpotifyPlaylist, addTracksToSpotify } from '@/lib/playlists/spotify-target'
 
 /**
  * Manuel playlist üretimi (FAZ PLAYLIST).
  *
- * Kullanıcı bir tarih aralığı + şarkı sayısı + hedef platform(lar) seçer;
- * o aralıkta en çok dinlediği N şarkıdan (çoktan aza) yeni playlist oluşturulur.
- * Otomatik playlist ile AYNI temel taşı kullanır: get_top_tracks_for_rule RPC
- * (migration 0055) + engine.ts platform yazıcıları.
+ * Kullanıcı bir tarih aralığı + şarkı sayısı seçer; o aralıkta en çok dinlediği
+ * N şarkıdan (çoktan aza) yeni Spotify playlist'i oluşturulur.
+ * (2026-07-28 plan 07: YT/Apple kaldırıldı → yalnız Spotify hedefi.)
  */
+
+/** Rosso saf Spotify (plan 07). Tip, eski çok-platform imzasını sadeleştirir. */
+export type MigrationPlatform = 'spotify'
 
 const TR_MONTHS = [
   '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
   'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
 ]
-
-const PLATFORM_ID_COL: Record<MigrationPlatform, 'spotify_id' | 'apple_id' | 'yt_video_id'> = {
-  spotify: 'spotify_id',
-  apple_music: 'apple_id',
-  yt_music: 'yt_video_id',
-}
 
 export interface ManualPlaylistParams {
   from: string // 'YYYY-MM-DD'
@@ -112,17 +104,17 @@ export async function generateManualPlaylist(
   // 2. Her platform için bağımsız üret (izole hata yönetimi)
   const outcomes: PlatformOutcome[] = []
   for (const platform of params.platforms) {
-    const platformIds = await resolvePlatformIds(supabase, trackUuids, platform)
+    const platformIds = await resolvePlatformIds(supabase, trackUuids)
     try {
       if (platformIds.length === 0) {
         outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
         continue
       }
-      const playlistId = await createTargetPlaylist(userId, platform, name)
+      const playlistId = await createSpotifyPlaylist(userId, name)
       // trackCount GERÇEKTEN eklenen sayıdır — platformIds.length yalnızca eşleşme
       // sayısıydı, ekleme başarısız olsa bile "completed" yazan bug'la aynı sınıf
-      // (bkz. src/lib/migration/engine.ts addTracksToTarget yorumu, 2026-07-13).
-      const addResult = await addTracksToTarget(userId, platform, playlistId, platformIds)
+      // (addTracksToSpotify addedCount ile bunu kapatır, 2026-07-13).
+      const addResult = await addTracksToSpotify(userId, playlistId, platformIds)
       outcomes.push({
         platform,
         status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',
@@ -164,14 +156,14 @@ export async function createPlaylistFromTracks(
 
   const outcomes: PlatformOutcome[] = []
   for (const platform of platforms) {
-    const platformIds = await resolvePlatformIds(supabase, trackUuids, platform)
+    const platformIds = await resolvePlatformIds(supabase, trackUuids)
     try {
       if (platformIds.length === 0) {
         outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
         continue
       }
-      const playlistId = await createTargetPlaylist(userId, platform, name, description)
-      const addResult = await addTracksToTarget(userId, platform, playlistId, platformIds)
+      const playlistId = await createSpotifyPlaylist(userId, name, description)
+      const addResult = await addTracksToSpotify(userId, playlistId, platformIds)
       outcomes.push({
         platform,
         status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',
@@ -194,9 +186,8 @@ export async function createPlaylistFromTracks(
 async function resolvePlatformIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   trackUuids: string[],
-  platform: MigrationPlatform,
 ): Promise<string[]> {
-  const idCol = PLATFORM_ID_COL[platform]
+  const idCol = 'spotify_id'
   const { data } = await supabase.from('tracks').select(`id, ${idCol}`).in('id', trackUuids)
   if (!data) return []
   const map = new Map<string, string>()

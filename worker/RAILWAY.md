@@ -88,7 +88,7 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
   schedule'ı seyrelt (`*/30`).
 
 ## 11. Sanatçı görseli ön-doldurma cron'u (bug-error P1, 2026-07-28)
-- Cron schedule: `7 */2 * * *` (2 saatte bir, dakika 7'de)
+- Cron schedule: `7 1,13 * * *` (günde 2 tur — 01:07 + 13:07 UTC)
 - Start command: `python -m app.cron.artist_image_backfill`
 - `artists.image_url`'i boş sanatçılara Spotify köprüsüyle görsel doldurur.
   Recap/Taste/Geçmiş/dashboard'daki sanatçı kartlarının görselini artırır.
@@ -103,11 +103,19 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
 - **KOTA GÜVENLİĞİ (§1.6):** cover_backfill (§10) ile AYNI ortak Spotify Client
   Credentials havuzunu paylaşır. Sanatçı başına 2 istek (/tracks + /artists) →
   cover'dan 2× ağır, o yüzden tur başına ≤60 sanatçı / 200 sn bütçe, batch küçük.
-  **Zamanlama cover'dan (`*/15`) SEYREK (`7 */2`) — bilinçli:** ikisi aynı havuzu
-  çekiyor; çakışırlarsa birbirini aç bırakır + 429 riski artar. Sanatçı cron'u
-  seyrek koşup cover'a yol açar. Tur başı `is_blocked(spotify)` → bloklu ise token
-  bile almadan çıkar. 250ms geçit. 429 → ortak cooldown'a 1 saat damga.
-  Kuyruk boşalınca `empty` döner (5.673 sanatçı bitince bakım moduna girer).
+  **Zamanlama GECE + günde 2 tur (`7 1,13`) — bilinçli, Efendim: "yavaş ama
+  emniyetli, ceza yemeyelim" (2026-07-28):** canlı ölçümde ortak Spotify havuzu
+  cover_backfill'in KENDİ yüküyle bile sürekli 429 yiyordu (24 turun 11'i kota,
+  7'si bloklu). İkinci bir tüketici havuzu daha da açlığa iter. Çözüm: sanatçı
+  cron'u günde yalnız 2 kez, cover'ın en sakin olduğu GECE saatlerinde koşar →
+  çakışma pratikte SIFIR. ~120 sanatçı/gün, 6.178 sanatçı ~1,5 ayda dolar.
+  Tur başı `is_blocked(spotify)` → bloklu ise token bile almadan çıkar. 250ms
+  geçit. 429 → ortak cooldown'a 1 saat damga. Kuyruk boşalınca `empty` döner.
+  **Ceza-üstüne-ceza koruması (kod okumasıyla doğrulandı 2026-07-28):**
+  `_with_retry` 429'da Retry-After>60sn ise HEMEN durur + 1 saat damga vurur,
+  daha fazla istek atmaz; sonraki tur `is_blocked` görüp Spotify'a HİÇ dokunmaz.
+  İki cron aynı havuza damga vurduğu için biri ceza yerse diğeri de otomatik
+  susar — ceza paylaşılır, çoğalmaz.
 - Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SPOTIFY_CLIENT_ID`,
   `SPOTIFY_CLIENT_SECRET` (kullanıcı token'ı YOK → `TOKEN_ENCRYPTION_KEY` gerekmez).
 - ⚠ İlk gün gözetimle izle: `pipeline_runs` (run_type='artist_image_backfill')

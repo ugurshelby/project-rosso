@@ -13,24 +13,15 @@ interface DonutChartProps {
   data: PlatformItem[]
 }
 
+// 2026-07-28 (plan 07): Rosso saf Spotify.
 export const PLATFORM_COLORS: Record<string, string> = {
   spotify: '#1DB954',
   spotifyexport: '#1DB954',
-  applemusic: '#FC3C44',
-  apple: '#FC3C44',
-  ytmusic: '#FF0000',
-  youtube: '#FF0000',
-  youtubemusic: '#FF0000',
 }
 
 export const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
   spotify: 'Spotify',
   spotifyexport: 'Spotify',
-  applemusic: 'Apple Music',
-  apple: 'Apple Music',
-  ytmusic: 'YouTube Music',
-  youtube: 'YouTube Music',
-  youtubemusic: 'YouTube Music',
   notrealtime: 'Diğer',
   apiinactive: 'Diğer',
 }

@@ -16,15 +16,11 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Rosso ne yapar?',
-    a: 'Spotify, Apple Music ve YouTube Music dinleme geçmişini bir araya getirir; recap, müzik kimliği ve playlist taşıma gibi özellikler sunar.',
+    a: 'Spotify dinleme geçmişinden recap, müzik kimliği ve çalma listeleri üretir; müzik zevkine göre eşleşme ve sosyal keşif sunar.',
   },
   {
-    q: 'Platform bağlantısını kaldırırsam verilerim silinir mi?',
-    a: 'Hayır. Geçmiş dinleme verilerin korunur; yalnızca o platformdan güncelleme durur. Bağlantıyı kaldırdığında o platforma bağlı özellikler kilitlenir; yeniden bağlayınca açılır.',
-  },
-  {
-    q: 'Apple Music “yeniden giriş gerekli” diyor — ne yapmalıyım?',
-    a: 'Ayarlar’daki platform bağlantılarından “Yeniden giriş” ile Apple hesabını yeniden yetkilendir. Bağlantıyı tamamen kaldırmak istersen “Bağlantıyı kaldır”ı kullan; geçmişin silinmez.',
+    q: 'Spotify bağlantısını kaldırırsam verilerim silinir mi?',
+    a: 'Hayır. Geçmiş dinleme verilerin korunur; yalnızca güncelleme durur. Yeniden bağlayınca kaldığın yerden devam eder.',
   },
   {
     q: 'Hesabımı nasıl silerim?',
@@ -33,39 +29,6 @@ const FAQ: { q: string; a: string }[] = [
   {
     q: 'Verilerimin bir kopyasını nasıl isterim?',
     a: 'Ayarlar’daki “Verilerimi talep et” bağlantısından veya destek e-postası üzerinden talep edebilirsin.',
-  },
-]
-
-/** stats.fm tarzı platform dürüstlük matrisi — kullanıcı neyin nerede çalıştığını bilir. */
-const PLATFORM_MATRIX: {
-  feature: string
-  spotify: string
-  apple: string
-  yt: string
-}[] = [
-  {
-    feature: 'Bağlantı ile senkron',
-    spotify: 'Evet',
-    apple: 'Evet',
-    yt: 'Evet',
-  },
-  {
-    feature: 'Tam dinleme geçmişi (dosya yükleme)',
-    spotify: 'Evet — ZIP',
-    apple: 'Planlı',
-    yt: 'Planlı',
-  },
-  {
-    feature: 'Recap ve dinleme profili',
-    spotify: 'Evet',
-    apple: 'Kısmi',
-    yt: 'Kısmi',
-  },
-  {
-    feature: 'Playlist taşıma',
-    spotify: 'Evet',
-    apple: 'Evet',
-    yt: 'Evet',
   },
 ]
 
@@ -98,38 +61,6 @@ export default function HelpPage() {
             </div>
           ))}
         </dl>
-      </section>
-
-      <section className={styles.section} aria-labelledby="platform-matrix-heading">
-        <h2 id="platform-matrix-heading" className={styles.heading}>
-          Platform özellikleri
-        </h2>
-        <p className={styles.body}>
-          Her platformun Rosso&apos;da neleri desteklediğini özetler. Ayrıntılı bağlantı
-          adımları için Ayarlar → Platformlar sayfasına bak.
-        </p>
-        <div className={styles.matrixWrap}>
-          <table className={styles.matrixTable}>
-            <thead>
-              <tr>
-                <th scope="col">Özellik</th>
-                <th scope="col">Spotify</th>
-                <th scope="col">Apple Music</th>
-                <th scope="col">YouTube Music</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PLATFORM_MATRIX.map((row) => (
-                <tr key={row.feature}>
-                  <td>{row.feature}</td>
-                  <td>{row.spotify}</td>
-                  <td>{row.apple}</td>
-                  <td>{row.yt}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="contact-heading">

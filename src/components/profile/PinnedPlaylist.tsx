@@ -15,8 +15,6 @@ interface PinnedPlaylistProps {
 
 const PLATFORM_ADI: Record<string, string> = {
   spotify: 'Spotify',
-  yt_music: 'YouTube Music',
-  apple_music: 'Apple Music',
 }
 
 /**

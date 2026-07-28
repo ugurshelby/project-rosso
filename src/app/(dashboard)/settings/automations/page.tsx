@@ -113,13 +113,7 @@ export default async function AutomationsPage() {
             }) => (
               <div key={run.id} className={styles.runRow}>
                 <span className={styles.runPlatform}>
-                  {run.platform === 'spotify'
-                    ? 'Spotify'
-                    : run.platform === 'apple_music'
-                    ? 'Apple Music'
-                    : run.platform === 'yt_music'
-                    ? 'YouTube Music'
-                    : run.platform.replace('_', ' ')}
+                  {run.platform === 'spotify' ? 'Spotify' : run.platform.replace('_', ' ')}
                 </span>
                 <span
                   className={`${styles.runStatus} ${

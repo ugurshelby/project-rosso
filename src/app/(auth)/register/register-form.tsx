@@ -31,7 +31,12 @@ export function RegisterForm() {
       password: valid.data.password,
       options: {
         data: { display_name: valid.data.displayName },
-        emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+        // Onay linki callback'e döner; callback session'ı kurup `next`'e yönlendirir.
+        // Kayıt akışında hedef GİRİŞ ekranı (Efendim: "onaydan sonra giriş yap
+        // ekranına gitsin"). `confirmed=1` giriş sayfasında "hesabın doğrulandı,
+        // giriş yap" mesajı için. Diğer akışlar (OAuth) kendi next'ini kullanır,
+        // callback default'u /dashboard bozulmaz.
+        emailRedirectTo: `${window.location.origin}/api/auth/callback?next=/login%3Fconfirmed%3D1`,
       },
     })
 

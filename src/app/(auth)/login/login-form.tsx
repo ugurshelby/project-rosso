@@ -12,6 +12,8 @@ export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const next = safeNextPath(searchParams.get('next'))
+  // E-posta onayından gelindi mi? (register → callback → /login?confirmed=1)
+  const justConfirmed = searchParams.get('confirmed') === '1'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -65,6 +67,12 @@ export function LoginForm() {
         <span className={styles.title}>Tekrar hoş geldin</span>
         <span className={styles.subtitle}>Müzik arşivine giriş yap</span>
       </div>
+
+      {justConfirmed && (
+        <p className={styles.success} role="status">
+          E-postan doğrulandı. Şimdi giriş yapabilirsin.
+        </p>
+      )}
 
       <div className={styles.field}>
         <label className={styles.label} htmlFor="email">

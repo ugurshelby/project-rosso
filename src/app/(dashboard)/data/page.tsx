@@ -18,9 +18,8 @@ async function getPlatformStatuses(userId: string) {
     (connections ?? []).map((c) => [c.platform, c]),
   )
 
+  // 2026-07-28 (plan 07): Rosso saf Spotify.
   const spotify = byPlatform['spotify']
-  const apple = byPlatform['apple_music']
-  const yt = byPlatform['yt_music']
 
   return [
     {
@@ -28,20 +27,6 @@ async function getPlatformStatuses(userId: string) {
       displayName: 'Spotify',
       connected: Boolean(spotify?.is_active),
       lastSyncedAt: spotify?.last_synced_at ?? null,
-    },
-    {
-      platform: 'apple_music' as const,
-      displayName: 'Apple Music',
-      connected: Boolean(apple?.is_active),
-      subscriptionActive: apple?.subscription_active ?? undefined,
-      reAuthRequired: apple?.apple_reauth_required ?? false,
-      lastSyncedAt: apple?.last_synced_at ?? null,
-    },
-    {
-      platform: 'yt_music' as const,
-      displayName: 'YouTube Music',
-      connected: Boolean(yt?.is_active),
-      lastSyncedAt: yt?.last_synced_at ?? null,
     },
   ]
 }

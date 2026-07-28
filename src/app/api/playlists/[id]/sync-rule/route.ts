@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
-const PLATFORMS = ['spotify', 'apple_music', 'yt_music'] as const
+const PLATFORMS = ['spotify'] as const
 
 const UpsertSyncRuleSchema = z.object({
   targetPlatforms: z.array(z.enum(PLATFORMS)).min(1),
@@ -44,14 +44,6 @@ export async function POST(
   }
 
   const { targetPlatforms, conflictPolicy, enabled } = parsed.data
-
-  // Apple as target with source_wins is not supported (append-only)
-  if (conflictPolicy === 'source_wins' && targetPlatforms.includes('apple_music')) {
-    return NextResponse.json(
-      { error: 'Apple Music hedefinde source_wins desteklenmez — Apple yalnızca append-only. union veya manual seç.' },
-      { status: 422 },
-    )
-  }
 
   // Check active sync rule limit (10 per user — Faz 5.7 snowball prevention)
   const { count } = await supabase

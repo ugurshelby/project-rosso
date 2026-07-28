@@ -27,7 +27,6 @@ type ExportStatus = {
 
 type TokenStatusResponse = {
   spotify: PlatformStatus | null
-  yt_music: PlatformStatus | null
   export: ExportStatus
 }
 
@@ -42,7 +41,7 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
       .from('platform_connections')
       .select('platform, is_active, token_expires, export_imported')
       .eq('user_id', user.id)
-      .in('platform', ['spotify', 'yt_music']),
+      .eq('platform', 'spotify'),
     supabase
       .from('export_jobs')
       .select('id, status, pipeline_step, total_events, processed_events, matched_events, completed_at, period_start, period_end')
@@ -91,7 +90,6 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
 
   const result: TokenStatusResponse = {
     spotify: toStatus(byPlatform['spotify']),
-    yt_music: toStatus(byPlatform['yt_music']),
     export: exportStatus,
   }
 

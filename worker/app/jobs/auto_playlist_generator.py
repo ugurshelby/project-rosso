@@ -24,7 +24,6 @@ import httpx
 from supabase import create_client
 
 from app.playlist_rules.rules import top_month, top_year, RuleTrack
-from app.services.yt_throttle import throttle_sleep, backoff_sleep
 
 logger = logging.getLogger(__name__)
 
@@ -208,126 +207,6 @@ async def _create_spotify_playlist(
     return playlist_id
 
 
-async def _create_apple_playlist(
-    user_id: str,
-    name: str,
-    track_ids: list[str],
-) -> Optional[str]:
-    """Create Apple Music playlist (NEW list each month — no sync). Returns playlist_id or None."""
-    tokens = _get_platform_token(user_id, "apple_music")
-    if not tokens.get("is_active") or not tokens.get("music_user_token"):
-        logger.warning("Apple Music not connected for user %s", user_id)
-        return None
-    if not tokens.get("subscription_active"):
-        logger.warning("Apple Music no subscription for user %s", user_id)
-        return None
-
-    music_user_token = _decrypt_token(tokens["music_user_token"])
-
-    # Get Apple developer token via worker endpoint
-    async with httpx.AsyncClient() as client:
-        dev_token_resp = await client.get(f"{WORKER_URL}/apple-music/token")
-        if dev_token_resp.status_code != 200:
-            logger.error("Failed to get Apple developer token")
-            return None
-        developer_token = dev_token_resp.json().get("token", "")
-
-        # Create playlist
-        create_resp = await client.post(
-            "https://api.music.apple.com/v1/me/library/playlists",
-            headers={
-                "Authorization": f"Bearer {developer_token}",
-                "Music-User-Token": music_user_token,
-                "Content-Type": "application/json",
-            },
-            json={"attributes": {"name": name}},
-        )
-        if create_resp.status_code not in (200, 201):
-            logger.error("Apple create playlist failed: %s", create_resp.status_code)
-            return None
-        playlist_data = create_resp.json().get("data", [])
-        if not playlist_data:
-            return None
-        playlist_id = playlist_data[0]["id"]
-
-        # Add tracks in batches of 100
-        for i in range(0, len(track_ids), 100):
-            batch = track_ids[i : i + 100]
-            tracks_payload = [{"id": tid, "type": "songs"} for tid in batch]
-            await client.post(
-                f"https://api.music.apple.com/v1/me/library/playlists/{playlist_id}/tracks",
-                headers={
-                    "Authorization": f"Bearer {developer_token}",
-                    "Music-User-Token": music_user_token,
-                    "Content-Type": "application/json",
-                },
-                json={"data": tracks_payload},
-            )
-
-    logger.info("Apple playlist created: %s (%d tracks)", playlist_id, len(track_ids))
-    return playlist_id
-
-
-async def _create_yt_playlist(
-    user_id: str,
-    name: str,
-    video_ids: list[str],
-) -> Optional[str]:
-    """Create YT Music playlist via worker service. Uses throttle + 429 backoff."""
-    tokens = _get_platform_token(user_id, "yt_music")
-    if not tokens.get("is_active") or not tokens.get("refresh_token"):
-        logger.warning("YT Music not connected for user %s", user_id)
-        return None
-
-    import json as _json
-    oauth_token = _json.loads(_decrypt_token(tokens["refresh_token"]))
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        # Create playlist
-        throttle_sleep()
-        create_resp = await client.post(
-            f"{WORKER_URL}/yt-music/create-playlist",
-            json={"oauth_token": oauth_token, "name": name, "privacy": "PRIVATE"},
-        )
-        if not create_resp.is_success:
-            if create_resp.status_code == 429:
-                backoff_sleep(1)
-            logger.error("YT create playlist failed: %s", create_resp.status_code)
-            return None
-        result = create_resp.json()
-        if not result.get("available"):
-            logger.warning("YT worker unavailable")
-            return None
-        playlist_id = result.get("data", {}).get("playlistId")
-        if not playlist_id:
-            return None
-
-        # Add tracks
-        throttle_sleep()
-        add_resp = await client.post(
-            f"{WORKER_URL}/yt-music/add-playlist-items",
-            json={
-                "oauth_token": oauth_token,
-                "playlist_id": playlist_id,
-                "video_ids": video_ids,
-            },
-        )
-        if add_resp.status_code == 429:
-            backoff_sleep(1)
-            # retry once
-            add_resp = await client.post(
-                f"{WORKER_URL}/yt-music/add-playlist-items",
-                json={
-                    "oauth_token": oauth_token,
-                    "playlist_id": playlist_id,
-                    "video_ids": video_ids,
-                },
-            )
-
-    logger.info("YT playlist created: %s (%d tracks)", playlist_id, len(video_ids))
-    return playlist_id
-
-
 # ── Track ID resolution ────────────────────────────────────────────────────────
 
 def _resolve_track_ids(tracks: list[RuleTrack], platform: str) -> list[str]:
@@ -344,8 +223,6 @@ def _resolve_track_ids(tracks: list[RuleTrack], platform: str) -> list[str]:
 
     id_col = {
         "spotify": "spotify_id",
-        "apple_music": "apple_id",
-        "yt_music": "yt_video_id",
     }.get(platform)
     if not id_col:
         return []
@@ -390,10 +267,6 @@ async def _push_rule_to_platforms(
                 playlist_id = await _create_spotify_playlist(
                     user_id, playlist_name, platform_ids, cover_path=cover_path
                 )
-            elif platform == "apple_music":
-                playlist_id = await _create_apple_playlist(user_id, playlist_name, platform_ids)
-            elif platform == "yt_music":
-                playlist_id = await _create_yt_playlist(user_id, playlist_name, platform_ids)
 
             if playlist_id:
                 status = "completed" if len(platform_ids) == len(tracks) else "partial"

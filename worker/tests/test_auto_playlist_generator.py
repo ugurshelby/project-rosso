@@ -118,8 +118,8 @@ class TestResolveTrackIds:
         from app.jobs.auto_playlist_generator import _resolve_track_ids, RuleTrack
 
         rows = [
-            {"id": "uuid-1", "apple_id": None},
-            {"id": "uuid-2", "apple_id": "am2"},
+            {"id": "uuid-1", "spotify_id": None},
+            {"id": "uuid-2", "spotify_id": "sp2"},
         ]
         table_mock = MagicMock()
         table_mock.select.return_value.in_.return_value.execute.return_value = MagicMock(data=rows)
@@ -129,8 +129,8 @@ class TestResolveTrackIds:
             RuleTrack("uuid-1", "Song A", "Artist", 10, 10.0),
             RuleTrack("uuid-2", "Song B", "Artist", 5, 5.0),
         ]
-        result = _resolve_track_ids(tracks, "apple_music")
-        assert result == ["am2"]
+        result = _resolve_track_ids(tracks, "spotify")
+        assert result == ["sp2"]
 
 
 class TestCreateSpotifyPlaylist:

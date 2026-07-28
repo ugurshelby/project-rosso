@@ -13,7 +13,7 @@ from typing import Optional
 class TrackRef:
     """Platform-agnostic track reference used for diffing."""
     isrc: Optional[str]
-    platform_id: str  # spotify_id / apple_id / yt videoId
+    platform_id: str  # spotify_id
     title: str
     artist: str
 
@@ -38,18 +38,11 @@ def compute_playlist_diff(
     """
     Computes what needs to be added/removed from *target* to match *source*.
 
-    Rules (plan §6.7):
-    - source_wins + Apple target → ValueError (Apple can't remove).
+    Rules:
     - source_wins: to_add = in source not target; to_remove = in target not source.
     - union: to_add = in source not target; to_remove = [] (never remove).
     - manual: no-op (caller notifies user).
     """
-    if conflict_policy == "source_wins" and target_platform == "apple_music":
-        raise ValueError(
-            "source_wins is not supported when target is Apple Music — "
-            "Apple is append-only. Use 'union' or 'manual'."
-        )
-
     if conflict_policy == "manual":
         return PlaylistDiff()
 

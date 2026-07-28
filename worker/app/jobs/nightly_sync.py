@@ -4,11 +4,9 @@ Nightly library sync job.
 Triggered by pgmq message (pg_cron sends it every night at 02:00).
 Processes all active sync_rules within the per-user limit.
 
-Platform-specific rules (plan §6.7):
+Spotify-only (2026-07-28: YT Music + Apple Music kaldırıldı, plan 07):
 - Spotify: snapshot_id no-op if unchanged; /playlists/{id}/items (Feb 2026).
-- Apple:   append-only; to_remove skipped + logged.
-- YT:      fresh snapshot at start; add first, then remove; 429 backoff.
-- One platform failing doesn't affect others (isolation).
+- One rule failing doesn't affect others (isolation).
 """
 import asyncio
 import logging
@@ -21,12 +19,7 @@ from supabase import create_client
 from app.services import cooldown
 from app.services.token_cipher import decrypt_token
 from app.sync.diff import compute_playlist_diff, TrackRef
-from app.sync.strategy import (
-    apply_spotify_diff,
-    apply_apple_diff,
-    apply_yt_diff,
-    SyncResult,
-)
+from app.sync.strategy import apply_spotify_diff, SyncResult
 
 logger = logging.getLogger(__name__)
 
@@ -73,62 +66,6 @@ async def _get_platform_tracks(
                 url = data.get("next")
                 params = {}  # next URL includes all params
             return tracks
-
-    if platform == "apple_music":
-        from app.services.apple_jwt import generate_developer_token
-        token = decrypt_token(user_conn.get("music_user_token", ""), crypto_key)
-        dev_token = generate_developer_token()
-        async with httpx.AsyncClient(timeout=30) as client:
-            tracks: list[TrackRef] = []
-            url = f"https://api.music.apple.com/v1/me/library/playlists/{platform_playlist_id}/tracks"
-            params = {"limit": 100}
-            headers = {
-                "Authorization": f"Bearer {dev_token}",
-                "Music-User-Token": token,
-            }
-            while url:
-                r = await client.get(url, headers=headers, params=params)
-                if not r.is_success:
-                    break
-                data = r.json()
-                for item in data.get("data", []):
-                    attrs = item.get("attributes", {})
-                    tracks.append(TrackRef(
-                        isrc=attrs.get("isrc"),
-                        platform_id=item["id"],
-                        title=attrs.get("name", ""),
-                        artist=attrs.get("artistName", ""),
-                    ))
-                next_url = data.get("next")
-                url = f"https://api.music.apple.com{next_url}" if next_url else None
-                params = {}
-            return tracks
-
-    if platform == "yt_music":
-        access_token = decrypt_token(user_conn.get("access_token", ""), crypto_key)
-        refresh_token = decrypt_token(user_conn.get("refresh_token", ""), crypto_key)
-        oauth_token = {"access_token": access_token, "refresh_token": refresh_token}
-        from app.services.worker_auth import worker_secret_headers
-        async with httpx.AsyncClient(timeout=60) as client:
-            r = await client.post(
-                f"{WORKER_URL}/yt/playlists/tracks",
-                json={"oauth_token": oauth_token, "playlist_id": platform_playlist_id},
-                headers=worker_secret_headers(),
-            )
-            if not r.is_success:
-                return []
-            items = r.json()
-            return [
-                TrackRef(
-                    isrc=None,  # YT has no ISRC
-                    platform_id=item.get("videoId", ""),
-                    title=item.get("title", ""),
-                    artist=", ".join(
-                        a["name"] for a in item.get("artists", []) if isinstance(a, dict)
-                    ),
-                )
-                for item in (items if isinstance(items, list) else [])
-            ]
 
     return []
 
@@ -209,9 +146,9 @@ async def run_nightly_sync():
                     logger.warning("Rule %s: target %s not connected — skip", rule_id, target_platform)
                     continue
 
-                # Apple subscription required for target
-                if target_platform == "apple_music" and not target_conn.get("subscription_active"):
-                    logger.warning("Rule %s: Apple Music no subscription — skip", rule_id)
+                # 2026-07-28 (plan 07): yalnız Spotify hedefi desteklenir.
+                if target_platform != "spotify":
+                    logger.warning("Rule %s: desteklenmeyen hedef %s — skip", rule_id, target_platform)
                     continue
 
                 # Create sync_runs record
@@ -239,33 +176,12 @@ async def run_nightly_sync():
                         target_platform=target_platform,
                     )
 
-                    if target_platform == "spotify":
-                        token = _decrypt(target_conn.get("access_token", ""), crypto_key)
-                        if not token:
-                            raise ValueError("spotify access_token çözülemedi (şifreleme/anahtar hatası)")
-                        result = await apply_spotify_diff(
-                            diff, target_platform_id, token, snapshot_id
-                        )
-
-                    elif target_platform == "apple_music":
-                        music_token = _decrypt(target_conn.get("music_user_token", ""), crypto_key)
-                        if not music_token:
-                            raise ValueError("apple_music music_user_token çözülemedi (şifreleme/anahtar hatası)")
-                        from app.services.apple_jwt import generate_developer_token
-                        dev_token = generate_developer_token()
-                        result = await apply_apple_diff(
-                            diff, target_platform_id, music_token, dev_token
-                        )
-
-                    elif target_platform == "yt_music":
-                        access_token = _decrypt(target_conn.get("access_token", ""), crypto_key)
-                        refresh_token = _decrypt(target_conn.get("refresh_token", ""), crypto_key)
-                        if not access_token and not refresh_token:
-                            raise ValueError("yt_music token'ları çözülemedi (şifreleme/anahtar hatası)")
-                        oauth_token = {"access_token": access_token, "refresh_token": refresh_token}
-                        result = await apply_yt_diff(
-                            diff, target_platform_id, WORKER_URL, oauth_token
-                        )
+                    token = _decrypt(target_conn.get("access_token", ""), crypto_key)
+                    if not token:
+                        raise ValueError("spotify access_token çözülemedi (şifreleme/anahtar hatası)")
+                    result = await apply_spotify_diff(
+                        diff, target_platform_id, token, snapshot_id
+                    )
 
                     if result.errors > 0:
                         final_status = "partial"

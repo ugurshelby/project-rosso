@@ -42,19 +42,6 @@ class TestComputeDiff:
         assert diff.to_add == []
         assert diff.to_remove == []
 
-    def test_source_wins_apple_raises(self):
-        source = [_t("USABC1234567", "sp1")]
-        target: list[TrackRef] = []
-        with pytest.raises(ValueError, match="Apple Music"):
-            compute_playlist_diff(source, target, "source_wins", "apple_music")
-
-    def test_union_apple_is_allowed(self):
-        source = [_t("USABC1234567", "sp1")]
-        target: list[TrackRef] = []
-        diff = compute_playlist_diff(source, target, "union", "apple_music")
-        assert len(diff.to_add) == 1
-        assert diff.to_remove == []
-
     def test_uses_isrc_as_key_over_platform_id(self):
         """Same ISRC → same track even with different platform_id."""
         source = [_t("USABC1234567", "spotify-id-1")]
@@ -67,6 +54,6 @@ class TestComputeDiff:
         """When ISRC is None, platform_id is used as key."""
         source = [_t(None, "vid1")]
         target = [_t(None, "vid2")]
-        diff = compute_playlist_diff(source, target, "source_wins", "yt_music")
+        diff = compute_playlist_diff(source, target, "source_wins", "spotify")
         assert len(diff.to_add) == 1   # vid1 not in target
         assert len(diff.to_remove) == 1  # vid2 not in source

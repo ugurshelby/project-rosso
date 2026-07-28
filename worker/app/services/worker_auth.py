@@ -1,10 +1,8 @@
-"""Worker→worker HTTP çağrıları için paylaşılan gizli anahtar header'ı.
+"""Worker→worker / Next→worker HTTP çağrıları için paylaşılan gizli anahtar header'ı.
 
-Cron servisleri (nightly_sync, ytmusic_history) health/router servisinin
-/yt/* endpoint'lerine HTTP atar; bu endpoint'ler artık X-Worker-Secret ile
-korunuyor (routers/ytmusic_router.py:require_worker_secret). Bu helper aynı
-secret'ı header olarak üretir. Secret tanımlı değilse (yerel dev) boş dict
-döner ve endpoint tarafındaki kontrol de atlanır.
+Next.js'in korumalı iç uçları (internal_router: /internal/refresh) X-Worker-Secret
+ile korunuyor. Bu helper aynı secret'ı header olarak üretir. Secret tanımlı
+değilse (yerel dev) boş dict döner ve endpoint tarafındaki kontrol de atlanır.
 """
 from __future__ import annotations
 

@@ -31,13 +31,6 @@ def health_ready() -> JSONResponse:
         return JSONResponse({"status": "not_ready", "db": str(e)}, status_code=503)
 
 
-# YT Music router korunur (Faz 5 OAuth)
-try:
-    from app.routers.ytmusic_router import router as yt_router
-    app.include_router(yt_router)
-except Exception as e:  # noqa: BLE001
-    logging.getLogger("rosso.worker").error("YT Router yüklenemedi: %s", e)
-
 # Internal refresh router — Next.js'ten anlık tazeleme (FAZ 2, X-Worker-Secret korumalı)
 try:
     from app.routers.internal_router import router as internal_router

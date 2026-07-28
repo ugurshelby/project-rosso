@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
   // için Google Console'a kayıtlı origin) — HMR'ın cross-origin engeline
   // takılmaması için (2026-07-03).
   ...(isProd ? {} : { allowedDevOrigins: ["127.0.0.1", "localhost"] }),
+  // Bundle küçültme (2026-07-28 performans turu): barrel import edilen
+  // paketleri parça-parça çeker → yalnız kullanılan ikon/fonksiyon bundle'a
+  // girer. lucide-react 82 dosyada import ediliyordu; tüm ikon paketi yerine
+  // yalnız kullanılanlar taşınır (ölçülen kök neden — client bundle şişkinliği).
+  experimental: {
+    optimizePackageImports: ["lucide-react", "recharts"],
+  },
   compiler: {
     styledComponents: true,
     // Production build'de console.* temizlenir; hata/uyarı korunur.

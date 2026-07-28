@@ -1,23 +1,22 @@
-# Platform Veri Haritası — Rosso
+# Platform Veri Haritası — Rosso (SAF SPOTIFY)
 
-> **Amaç:** Spotify / YouTube Music / Apple Music verilerinin Rosso'da hangi özelliklere
-> bağlandığını ve platform kombinasyonlarında neler mümkün olduğunu özetler.
+> ⚠ **2026-07-28 (plan 07): Rosso artık YALNIZ SPOTIFY.** YouTube Music + Apple
+> Music komple kaldırıldı. Aşağıdaki YT/Apple bölümleri (Bölüm 2 karşılaştırma
+> tablosunun YT/Apple sütunları, Bölüm 3 Senaryo B/C/D/E) **artık geçersiz** —
+> tarihsel bağlam için tutuluyor, gerçek durum yalnız Spotify. Detay:
+> `archive/planlar/07-yt-music-apple-music-kaldirma-TAMAMLANDI.md`.
 >
-> **Durum:** 2026-06-29 klasör yeniden yapılandırması sonrası **yeniden sentezlendi**.
-> Kaynak: `reference/veri-ozellik-kilit-haritasi.md`, `reference/spotify-veri-yonergesi.md`,
-> `platform-dev-docs/` araştırma notları. Eski dosyanın birebir kopyası değildir.
+> **Amaç:** Spotify verilerinin Rosso'da hangi özelliklere bağlandığını özetler.
 >
-> **Son güncelleme:** 2026-06-29
+> **Son güncelleme:** 2026-07-28 (plan 07 — saf Spotify)
 
 ---
 
-## Önce: Veri Nasıl Geliyor?
+## Önce: Veri Nasıl Geliyor? (yalnız Spotify)
 
 ```
 Spotify OAuth (API)          → profil, playlist, gerçek zamanlı meta
 Spotify ZIP (3 tip)          → streaming history, account data, technical log
-YouTube Music OAuth          → kütüphane, playlist (API/ytmusicapi)
-Apple Music MusicKit         → kütüphane, playlist (sınırlı sync)
 ```
 
 Detaylı aşama kilidi: [`reference/veri-ozellik-kilit-haritasi.md`](../reference/veri-ozellik-kilit-haritasi.md).

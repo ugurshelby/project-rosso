@@ -8,9 +8,8 @@
 > vizyon/gerekçe metniyse `reference/`'a taşınır ve **otorite olmaktan çıkar**
 > (referans olur — bağlayıcı değil, aydınlatıcı).
 >
-> **Son güncelleme:** 2026-07-19 — 6 kırık link onarıldı, 3 kapanmış karar
-> `archive/planlar/`'a taşındı, Efendim'in revizyon notu bölündü (mobil blokları
-> `reference/`'a).
+> **Son güncelleme:** 2026-07-28 — YT/Apple kaldırma kararı (07) kapandı + arşive
+> taşındı (Rosso saf Spotify). Önceki: 2026-07-19 link onarımları.
 
 ---
 
@@ -38,6 +37,7 @@
 
 | # | Konu | Nasıl kapandı |
 |---|---|---|
+| **07** | YT Music + Apple Music kaldırma (saf Spotify) | ✅ 2026-07-28 — Efendim: "komple Rosso'dan ayır, tamamen Spotify ile devam." Worker/API/UI/DB + **playlist taşıma özelliği** kaldırıldı (migration 0146, CHECK='spotify'). → [`07-yt-music-apple-music-kaldirma-TAMAMLANDI.md`](../../archive/planlar/07-yt-music-apple-music-kaldirma-TAMAMLANDI.md) |
 | **7** | Zıt-kutup öneri motoru | ✅ 2026-07-15 — genre contrast ana skor, davranış eşiği 0.85 (ölçüldü), sosyal çevre birincil + zıt-kutup fallback. → [`karar-7-zit-kutup-oneri-motoru.md`](../../archive/planlar/karar-7-zit-kutup-oneri-motoru.md) · **kod hâlâ bekliyor:** [`03-oneri-motoru-zit-kutup-ve-sosyal-cevre.md`](../plans/03-oneri-motoru-zit-kutup-ve-sosyal-cevre.md) |
 | **9** | Story-deck + Vibe Kartı backend | ✅ 2026-07-15 — vibe persist çözüldü, 10 sanat eseri canlı. → [`karar-9-story-deck-vibe-karti-backend.md`](../../archive/planlar/karar-9-story-deck-vibe-karti-backend.md) |
 | **10** | RLS performans temizliği | ✅ 2026-07-19 — migration `0112`, 77 policy sarmalandı. → [`karar-10-rls-performans-temizligi.md`](../../archive/planlar/karar-10-rls-performans-temizligi.md) |

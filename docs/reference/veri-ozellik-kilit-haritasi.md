@@ -34,9 +34,11 @@ Her aşama bir öncekini kapsar. Kullanıcı aşamalar arasında Rosso'yu kullan
 | Profil görüntüleme | `/profile` | Spotify API `/v1/me` |
 | Playlist listesi | `/playlists` | Spotify API `/v1/me/playlists` |
 | Playlist detay | `/playlists/{id}` | Spotify API `/v1/playlists/{id}/tracks` |
-| YT Music bağlantısı | `/settings` | YT Music OAuth |
-| YT Music'e playlist taşıma | `/tasi` | Spotify API + YT Music API |
+| Playlist oluşturma | `/playlists` | Spotify API `/v1/me/playlists` (taşıma DEĞİL — plan 07) |
 | Export ZIP yükleme arayüzü | `/settings` | — (yükleme bekleniyor) |
+
+> ⚠ 2026-07-28 (plan 07): YT Music + Apple Music bağlantısı ve **playlist taşıma**
+> özelliği kaldırıldı — Rosso saf Spotify.
 
 ### Kilitli Özellikler
 

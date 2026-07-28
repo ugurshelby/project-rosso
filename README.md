@@ -1,6 +1,7 @@
 # Rosso
 
-Müzik dinleme analitiği — Spotify / YT Music / Apple Music → taste, recap, playlist taşıma.
+Müzik dinleme analitiği — **Spotify** → taste, recap, journey, playlist oluşturma, sosyal keşif.
+(2026-07-28: YT Music + Apple Music kaldırıldı, Rosso saf Spotify.)
 
 **Stack:** Next.js 16 · React 19 · TypeScript strict · Tailwind v4 · Supabase · Python worker (Railway)
 

@@ -5,7 +5,8 @@
 > Her export sistemi değişikliğinde bu dosya güncellenir.
 > Claude Code ve diğer agentlar için bağlam dosyasıdır.
 >
-> **Son güncelleme:** 2026-07-19 (FAZ EXPORT-V2 kapanışı — karne + export_type +
+> **Son güncelleme:** 2026-07-28 (ZIP-sonrası anında recap+taste tetikleme).
+> Önceki: 2026-07-19 (FAZ EXPORT-V2 kapanışı — karne + export_type +
 > gerçek-veri doğrulaması)
 
 ---
@@ -39,6 +40,17 @@ direkt yükler, Vercel'den geçmez.
 Kuyruk artık `export_jobs.status = 'queued'` DB alanıdır. pgmq / `export_queue_send`
 RPC'si yoktur. Worker 2 dk'da bir tabloyu poll eder: `status='queued'` olan ilk
 işi alır, işler, `completed`/`failed` yapar.
+
+### ZIP-sonrası ANINDA recap+taste tetikleme (2026-07-28)
+
+Bir ZIP `completed` olduğunda `cron/export.py`, o kullanıcının recap+taste'ini
+HEMEN üretir (`post_import_refresh.refresh_after_import`). Böylece yeni kullanıcı
+(ör. Yankı, 3. organik) ZIP yükleyip **hemen dolu dashboard** görür — günlük
+`recap_refresh`/`taste_refresh` cron'unu beklemez. İzole: tetikleme hatası
+export'u BOZMAZ (export zaten bitti, veri DB'de; gece cron yedek katman).
+Tek-kullanıcı fonksiyonları: `refresh_user_taste(p_user_id)` RPC + Python
+`refresh_user_recaps(client, user_id)`. (Genre vektörü `log(0)` bug'ı bu tetikleme
+sırasında açığa çıktı → migration 0142 ile düzeltildi.)
 
 ---
 

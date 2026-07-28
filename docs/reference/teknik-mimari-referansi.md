@@ -86,11 +86,10 @@
 │  cron jobs                 │   │  sync · auto-playlist       │
 └───────────────────────────┘   └──────────────┬──────────────┘
                                                │
-                    ┌──────────────────────────┼──────────────────┐
-                    ▼                          ▼                  ▼
-              Spotify API              YouTube Data API      Apple Music API
-              (OAuth + export)         (ytmusicapi)          (MusicKit JWT)
-                    │                          │                  │
+                    ▼
+              Spotify API
+              (OAuth + export)
+                    │
                     └──────── Deezer · MusicBrainz · Last.fm (genre enrichment)
 ```
 
@@ -100,7 +99,7 @@
 |------|--------|------|
 | **Marketing** | `/`, `/pricing`, `/blog`, `/privacy` | Landing, fiyatlandırma, blog |
 | **Auth** | `/login`, `/register`, `/forgot-password`, `/update-password` | Supabase Auth |
-| **Dashboard** | `/dashboard`, `/recap`, `/taste`, `/profile`, `/playlists`, `/migrate`, `/settings/*` | Giriş sonrası ürün |
+| **Dashboard** | `/dashboard`, `/recap`, `/taste`, `/profile`, `/playlists`, `/gecmis`, `/mood`, `/settings/*` | Giriş sonrası ürün (`/migrate` kaldırıldı — plan 07) |
 | **Social** | `/discover`, `/messages`, `/messages/[id]`, `/u/[username]`, `/settings/privacy` | Sosyal platform (eşleşme, mesaj, profil) — dashboard shell içinde |
 | **Onboarding** | `/onboarding` | Sosyal profil kurulumu — **(dashboard) grubu DIŞINDA** (kendi minimal layout'u; redirect döngüsü önlemi) |
 | **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN). Kullanıcı detayı social profil + taste kriterleri + yönetim (keşfe aç/gizle, sil) gösterir |
@@ -112,12 +111,11 @@
 | Auth | `/api/auth/callback`, `/api/auth/logout`, `/api/auth/login-guard` |
 | Export | `/api/export/upload`, `/api/export/delete` |
 | Analytics | `/api/analytics/recap`, `/api/analytics/taste`, `/api/analytics/top-*`, `/api/analytics/listening-pattern` |
-| Platform | `/api/spotify/connect`, `/api/spotify/callback`, `/api/spotify/refresh`, `/api/yt-music/connect`, `/api/yt-music/callback`, `/api/yt-music/refresh`, `/api/apple-music/connect`, `/api/apple-music/token` |
+| Platform | `/api/spotify/connect`, `/api/spotify/callback`, `/api/spotify/refresh` (yalnız Spotify — YT/Apple route'ları plan 07'de silindi) |
 | Token | `/api/auth/token-status` |
-| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule`, `/api/playlists/generate` (POST — manuel top playlist: tarih aralığı + sayı + platform) |
-| Migrate | `/api/migrate`, `/api/migrate/job/[jobId]` |
+| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule`, `/api/playlists/generate` (POST — manuel top playlist), `/api/playlists/add-track` (şarkıyı playlist'e + Spotify'a ekle), `/api/mood/create-playlist` |
 | Profil | `/api/profile/[userId]` |
-| Ayarlar | `/api/settings/preferences`, `/api/account/delete` |
+| Ayarlar | `/api/settings/preferences`, `/api/account/delete` (soft-delete), `/api/account/export-data` (KVKK veri paketi — JSON indir) |
 | Otomasyon | `/api/automations/playlist-rule` |
 | **Admin** | `/api/admin/verify` (POST), `/api/admin/jobs/[id]/retry` (POST), `/api/admin/cooldowns/[provider]` (DELETE), `/api/admin/users/[id]` (PATCH keşfedilebilirlik / DELETE kullanıcı) |
 | **Social** | Aksiyonlar Server Action + Postgres RPC üzerinden (REST endpoint yok): `src/lib/social/*-actions.ts` → `send_message`, `follow_user`, `send_comment`, `block_user`, `report_target`, `mark_message_read` vb. Okuma: `src/lib/social/{profile,discover,messages,privacy}.ts` (server-only) |
@@ -141,10 +139,12 @@
 
 ### Platform & kütüphane
 
-- **OAuth bağlantıları:** Spotify, YouTube Music (tam); Apple Music (kısmi — kurulum ertelenebilir).
-- **Token yönetimi:** `platform-auth.ts` — `getAppOrigin()`, `oauthCookieOptions()`, refresh helpers.
-- **Kütüphane migrasyonu** — platformlar arası playlist/track taşıma UI + job takibi.
-- **Playlist yönetimi** — liste, detay, sync toggle, sync kuralları.
+- **OAuth bağlantısı:** yalnız Spotify (2026-07-28 plan 07 — YT/Apple kaldırıldı).
+- **Token yönetimi:** `platform-auth.ts` + `token-refresh.ts` — Spotify OAuth refresh.
+- **Playlist oluşturma** — dinleme geçmişinden Spotify playlist (`spotify-target.ts` +
+  `playlists/generate.ts`). ⚠ Platformlar arası TAŞIMA özelliği kaldırıldı (hedefi
+  YT/Apple'dı).
+- **Playlist yönetimi** — liste, detay, otomasyon kuralları.
 - **Otomasyonlar** — aylık auto-playlist kuralları (`/settings/automations`).
 - **Spotify export** ayarları — dönem seçimi, geçmiş, silme.
 
@@ -181,19 +181,30 @@
 - **Account/Technical Log parser'ları** (gerçek Spotify formatı): `message_item_uri`,
   `timestamp_utc`, `message_is_car_connected`, `message_playlist_title`, `message_daypart`,
   `message_title`, Inferences `Interest | Music |` prefix.
-- Nightly sync, auto-playlist generation (tablo hazır; aktif kullanıcı gerektiriyor).
+- Nightly sync (Spotify-only), auto-playlist generation (Spotify).
+- **ZIP-sonrası anında recap+taste tetikleme** (`post_import_refresh.py`, 2026-07-28):
+  bir ZIP `completed` olunca o kullanıcının recap+taste'i HEMEN üretilir (yeni
+  kullanıcı gece cron'unu beklemez). İzole: hata export'u bozmaz, gece cron yedek.
+- **account_purge cron** (2026-07-27): soft-delete süresi (30 gün) dolan hesapları
+  otomatik siler (Storage + auth.users CASCADE). Railway: `python -m app.cron.account_purge`.
 
 ---
 
 ## 4. Platformlar & Dış API'ler
 
-### Müzik platformları
+### Müzik platformu — YALNIZ SPOTIFY
+
+> **2026-07-28 (plan 07): Rosso saf Spotify.** YouTube Music + Apple Music
+> **komple kaldırıldı** (Efendim: "komple Rosso'dan ayır, tamamen Spotify ile
+> devam"). Worker cron/servisleri, Next API'leri (`/api/yt-music`, `/api/apple-music`),
+> **playlist taşıma özelliği** (hedefi YT/Apple'dı), UI ve DB (migration 0146,
+> `platform` CHECK = 'spotify') temizlendi. İlerde playlist taşıma başka bir
+> web sitesinde yapılabilir; Rosso'da yok. Detay: `archive/planlar/07-yt-music-
+> apple-music-kaldirma-TAMAMLANDI.md`.
 
 | Platform | Entegrasyon | Kısıtlar & notlar |
 |----------|-------------|-------------------|
-| **Spotify** | OAuth, Extended Streaming History ZIP, playlist API | **Development Mode:** ~5 test kullanıcısı; Audio Features / Recommendations yeni uygulamalara kapalı (Kas 2024+). Genre track seviyesinde yok — enrichment dış kaynak. `localhost` redirect yasak — `127.0.0.1` kullan. |
-| **YouTube Music** | `ytmusicapi` (Python worker), OAuth | Resmi YT Music API yok. YouTube Data API **10.000 unit/gün** kota. `prompt: 'consent'` zorunlu (refresh_token). |
-| **Apple Music** | MusicKit JS + JWT Developer Token | Append-only (silme API yok). JWT max 6 ay. Aktif abonelik şart. Kurulum ertelenebilir. |
+| **Spotify** | OAuth, Extended Streaming History ZIP, playlist API | **Development Mode:** ~5 test kullanıcısı; Audio Features / Recommendations yeni uygulamalara kapalı (Kas 2024+). Genre track seviyesinde yok — enrichment dış kaynak. `localhost` redirect yasak — `127.0.0.1` kullan. Extended Quota başvurusu bekliyor (docs/decisions). |
 
 ### Spotify canlı senkron sistemi (recently-played · playlist · nightly_sync — 2026-07-02)
 
@@ -464,8 +475,8 @@ yani düz `<img src>` (mevcut `top-list.tsx` böyle kullanıyor) **hiçbir
 whitelist olmadan** platform CDN'lerinden görsel gösterebilir. `next.config.ts`'de
 **`images.remotePatterns` şu an tanımsız** — Next.js `<Image>` bileşenine
 geçilecekse (spec'in `CoverArt` bileşeni önerisi) bu whitelist zorunlu hale
-gelir: `i.scdn.co`, `mosaic.scdn.co` (Spotify), `is[1-4]-ssl.mzstatic.com`
-(Apple Music), `i.ytimg.com`, `lh3.googleusercontent.com` (YouTube).
+gelir: `i.scdn.co`, `mosaic.scdn.co` (Spotify). (Apple/YouTube host'ları plan
+07 sonrası gereksiz — Rosso saf Spotify.)
 
 **DB durumu (2026-07-03 doğrulandı):** `tracks` tablosunda görsel URL kolonu
 YOK (bilinçli — sözleşme uyumu), `artists` tablosunda da `spotify_id` bile
@@ -541,7 +552,7 @@ Beş kullanıcı paleti (2026-06-30 itibarıyla); `html` class: `palette-v1` …
 
 **Admin paneli** kendi monokrom CSS değişkenlerini kullanır (`admin-theme.css`); palet sistemiyle çakışmaz.
 
-**Platform renkleri** (yalnızca rozet/chart): Spotify `#1DB954` · Apple `#FC3C44` · YouTube Music `#FF0000`
+**Platform rengi** (yalnızca rozet/chart): Spotify `#1DB954` (YT/Apple renkleri plan 07'de kaldırıldı)
 
 **Semantik:** success `#10B981` · error `#EF4444` · info `#3B82F6`
 
@@ -562,7 +573,7 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `podcast_events` | Podcast dinlemeleri (play_events'ten ayrı) |
 | `playlists` / `playlist_tracks` | Çok platformlu playlist mirror |
 | `export_jobs` | ZIP işleme durumu; `export_type`, `genre_pending` (UI rozeti), stale recovery kodu export cron başında |
-| `migration_jobs` | Kütüphane taşıma işleri |
+| `migration_jobs` | (Kullanılmıyor) — playlist taşıma özelliği plan 07'de kaldırıldı; tablo boş |
 | `sync_rules` / `sync_runs` | Playlist senkron kuralları |
 | `auto_playlist_rules` / `auto_playlist_runs` | Otomatik playlist |
 | `user_preferences` | Kullanıcı ayarları |
@@ -643,12 +654,21 @@ recap/taste modülüyle doğrudan örtüşüyor.
 - **Token cipher:** AES-256-GCM (TS↔Python uyumlu). Anahtar 64-char OLMAMALI (TS UTF-8
   slice ↔ Python fromhex uyumsuzluğu → guard reddeder). Çözme başarısızsa RAISE (sessiz 401 yok).
 - Client bundle secret-leak guard (CI: `bundle-secrets.test.ts`).
-- Service role key ve Apple JWT private key yalnızca server-side; client'ta `anon` key.
+- Service role key yalnızca server-side; client'ta `anon` key.
 - Spotify export'tan `ip_addr` gibi hassas alanlar DB'ye yazılmaz.
 - **Admin paneli:** İki katmanlı kapı — Supabase `role=admin` metadata + 6 haneli PIN → HMAC-imzalı
   httpOnly cookie (8 saat TTL, SameSite=Strict). PIN ve session secret client'a sızmaz.
   `src/lib/admin/auth.ts` · Env: `ADMIN_PIN`, `ADMIN_SESSION_SECRET`.
-- **KVKK/GDPR:** Sosyal modül öncesi avukat danışmanlığı planlı.
+- **KVKK/GDPR (2026-07-27/28):**
+  - **Hesap silme:** soft-delete (`social_profiles.deleted_at` + 30 gün grace,
+    geri alınabilir) → 30 gün sonra `account_purge` cron KALICI siler. Anında
+    kalıcı silme YOK (yanlışlıkla silme kurtarılabilir).
+  - **Veri taşınabilirliği:** `/api/account/export-data` → kullanıcının kişisel
+    verisini JSON paketi olarak ANINDA indirir (`collectUserDataExport`). Token'lar
+    HARİÇ (şifreli sır), başka kullanıcıyı ifşa eden veri HARİÇ. SMTP (Resend)
+    gelince maile ZIP olarak da bağlanacak. Detay: `src/lib/account/data-export.ts`.
+  - **Auth:** e-posta onayı sonrası `/login`'e yönlendirir (Supabase Site URL =
+    `project-rosso.vercel.app`).
 
 ---
 

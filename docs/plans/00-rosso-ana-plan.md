@@ -6,11 +6,11 @@
 > **açık işlerin listesidir.** "✅ uygulandı" satırı burada yaşamaz.
 >
 > **Aktif branch:** `feature/phase-5` (Railway/Vercel auto-deploy bağlı).
-> **Son temizlik:** 2026-07-27 gece oturumu — bitmiş işler kaldırıldı:
-> PLAYLIST-KLASÖR (07-26), UI-4 `/migrate` birleştirme (07-27), TEST-PLAYLIST kod
-> (07-27), Mobil M6 mesaj gönderme (07-27), erken recap guard (§1.5: zaten vardı).
-> Kapak dolgu cron'u Railway'e kuruldu (değişkenler Efendim'e — manuel bölüm).
-> Her "bitti" iddiası koda/canlıya karşı ölçüldü (§1.5).
+> **Son temizlik:** 2026-07-28 — **YT Music + Apple Music + playlist taşıma
+> KALDIRILDI** (plan 07, Rosso saf Spotify); ilgili tüm P0/P1/manuel maddeler
+> silindi. Ayrıca eklendi/bitti: KVKK "Verilerimi talep et" export (canlı),
+> `account_purge` + ZIP-sonrası anında recap/taste tetikleme, genre log(0) fix
+> (0142), auth onay→/login. Her "bitti" iddiası koda/canlıya karşı ölçüldü (§1.5).
 
 > **Kuzey Yıldızı:** *"Spotify sana ne dinlediğini gösterir. Rosso ise bunu
 > dinleyen insanı anlatır."* İmza: Journey. Yeni özellik varsayılan **hayır** —
@@ -25,7 +25,7 @@
 canlı doğrulandı 2026-07-26). Artık kural kaydedilebilir; tablo hâlâ 0 satır
 çünkü henüz kimse denemedi.
 - [ ] Arayüzden ilk kural kaydı (aylık top) + **Spotify'da playlist oluşturma
-      manuel testi** — YT Music doğrulandı, Spotify hiç uçtan uca denenmedi.
+      manuel testi** — uçtan uca hiç denenmedi (Rosso saf Spotify).
 - [ ] UI'da **"Ocak'ta üretilecek" notu** görünmeli — Temmuz'da yıllık kural açan
       kullanıcı "kaydettim ama boş" sanmasın (Wrapped ritmi bilinçli).
 - [ ] Kapsam yalnız **aylık + yıllık**; diğer 4 kural motorda bekler, UI'ya çıkmaz.
@@ -36,12 +36,6 @@ canlı doğrulandı 2026-07-26). Artık kural kaydedilebilir; tablo hâlâ 0 sat
       _(Cari-dönem erken recap guard'ı bu maddeden çıkarıldı — §1.5 ile ölçüldü,
       `is_period_completed` guard'ı `recap_runner.py`'de ZATEN var + test geçiyor,
       2026-07-25'te eklenmiş. Plan güncelliğini yitirmişti.)_
-
-### YT Music — kök neden (token neden düşüyor?)
-- [ ] Token ~7 günde bir düşüyor; yeniden bağlama geçici çözüm. `ytmusic_history`
-      + `ytmusic_liked` cron'ları tekrar tekrar `error` dönüyor. **Refresh
-      mantığının kök nedeni araştırılmalı** (yeniden bağlama Efendim'de — manuel
-      bölüme bakın; ama kod tarafı ayrı iş).
 
 ---
 
@@ -93,14 +87,6 @@ veriyle **dolu ama hiçbir ürün yüzeyi okumuyor.**
 - [ ] Veri kapsam kontrolü — yalnız ZIP yükleyende var; `NULL` durumu ürün tarafı.
 - [ ] §1.7 — önce tek sinyal + tek yüzey uçtan uca, sonra katman katman.
 
-### FAZ YT-2 — Taşıma kuyruğu + plan limitleri
-Kota gerçeği ölçüldü: `search.list` 100 birim, 1 taşıma = 150 → 66 şarkı/gün.
-Eşleşme önbelleği taşımayı 150→50'ye indirir (~200 şarkı/gün, 3 kat).
-- [ ] Kota sayacı — `engine.ts`'teki `total>50→reddet` kapısı kuyruğa dönmeli.
-- [ ] Kuyruk işleyici cron — `worker/app/cron/migration_queue.py` **yazılmış** ama
-      Railway servisi yok. **Efendim onayı gerekli.**
-- [ ] UI: tahmini süre, bekleyen iş kartı (iptal/ertele/sıra değiştir).
-
 ### FAZ ADMIN-V2 — Kontrol kulesi
 Rosso çökse bile admin ayakta kalmalı (ayrı hata sınırları), ölçeklenebilir
 kullanıcı/iş/hata görünürlüğü. Uzun vadeli.
@@ -119,15 +105,14 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
 
 > Bunlar kod değil; Efendim'in panelden/hesaptan yapması gereken işler.
 
-- 🔴 **YT Music'i OAuth ile yeniden bağla** — token düştü, geçmiş/beğeni cron'ları
-  `error` (kök neden araştırması ayrı, P0'da).
 - 🔴 **Katalog Dolgu Cron'unu Railway panelinden sil** — işini `isrc_backfill`
   devraldı; MCP `remove_service` çalışmıyor, panelden. (`apply_catalog_backfill`
   RPC'si ISRC cron'unda KALIYOR.)
-- **Apple Music/MusicKit** — Apple Developer Program gerekli.
 - **Auth "leaked password protection"** — yalnız Supabase dashboard'dan açılır.
-- **`migration_queue` cron servisi** — modül hazır, Railway servisi yok, onay gerekli.
 - ⏸ **SMTP → Resend** — Efendim "bekletecek" dedi (Gmail SMTP geçici iş görüyor).
+  SMTP gelince KVKK export'u maile bağla + otomatik ZIP.
+- **`account_purge` cron servisi Railway'e kur** — modül hazır (2026-07-28), 30
+  gün dolan soft-delete hesapları siler. Env: SUPABASE_URL + SERVICE_ROLE_KEY.
 
 ---
 

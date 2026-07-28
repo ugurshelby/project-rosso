@@ -108,6 +108,16 @@ def main() -> int:
                 result.get("elapsed_ms", 0),
             )
             run_log.record_run(client, "export", job_id=job_id, outcome="success", stats=result)
+
+            # ZIP-sonrası anında tazeleme (Efendim 2026-07-28, Yankı): yeni
+            # kullanıcı yüklemesini beklemesin — recap+taste'i HEMEN üret.
+            # İzole: hata export'u BOZMAZ (gece cron yedek). §1.7 ince katman.
+            try:
+                from app.pipeline.post_import_refresh import refresh_after_import
+
+                refresh_after_import(client, job["user_id"])
+            except Exception:  # noqa: BLE001
+                logger.warning("ZIP-sonrası tazeleme atlandı (export başarılı, cron toparlar)")
         else:
             _fail: dict = {
                 "status": "failed",

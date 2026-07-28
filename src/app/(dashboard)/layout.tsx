@@ -73,16 +73,21 @@ export default async function DashboardLayout({
 }) {
   const user = await requireAuth()
 
-  // ── Hesap kurtarma guard'ı (KATMAN 1) ────────────────────────────────────────
-  // Kullanıcı kendi hesabını soft-delete ettikten sonra 30 gün içinde tekrar giriş
-  // yaparsa = vazgeçti → otomatik geri al (admin'in sildiği kayıt geçemez).
-  await recoverIfSelfDeleted(user.id)
+  // ── Paralel guard'lar (2026-07-28 performans turu) ────────────────────────────
+  // Eskiden bu iki iş SERİ await'lenıyordu (recovery → onboarding), her sayfa
+  // gezişinde iki ardışık ağ turu ödüyordu. İkisi farklı kolonlara bakar
+  // (recovery: social_profiles.deleted_at yazar; onboarding: onboarded_at okur),
+  // recovery'nin yazması onboarding okumasını değiştirmez → güvenle paralel.
+  //   • recoverIfSelfDeleted: kendi hesabını soft-delete edip 30 gün içinde geri
+  //     dönen kullanıcı = vazgeçti → otomatik geri al (admin silmesi geçmez).
+  //   • hasOnboarded: profilini kurmamış kullanıcıyı /onboarding'e yolla.
+  //     (/onboarding bu route grubunun DIŞINDA → sonsuz redirect imkânsız.)
+  const [, onboarded] = await Promise.all([
+    recoverIfSelfDeleted(user.id),
+    hasOnboarded(user.id),
+  ])
 
-  // ── Onboarding kapısı ────────────────────────────────────────────────────────
-  // Profilini henüz kurmamış kullanıcıyı /onboarding'e yönlendir. /onboarding
-  // (dashboard) route grubunun DIŞINDA olduğu için bu layout onu hiç sarmalamaz
-  // → header'a/pathname'e bağlı muafiyet GEREKMEZ, sonsuz redirect imkânsız.
-  if (!(await hasOnboarded(user.id))) {
+  if (!onboarded) {
     redirect('/onboarding')
   }
 
@@ -91,10 +96,13 @@ export default async function DashboardLayout({
     user.email?.split('@')[0] ??
     'Kullanıcı'
 
-  const avatarUrl =
-    (await getMyMainPhotoUrl(user.id)) ?? resolveAvatarUrl(user.user_metadata)
-
-  const unreadCount = await getUnreadMessageCount()
+  // Avatar + okunmamış mesaj sayısı birbirinden bağımsız → paralel çekilir
+  // (eskiden seri: avatar await → unread await, iki ağ turu peş peşe).
+  const [mainPhotoUrl, unreadCount] = await Promise.all([
+    getMyMainPhotoUrl(user.id),
+    getUnreadMessageCount(),
+  ])
+  const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
 
   // Token 10 dakika içinde dolacaksa arka planda sessizce yenile
   void refreshPlatformTokensIfNeeded(user.id)

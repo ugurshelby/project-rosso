@@ -387,27 +387,30 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
   try {
     const supabase = await createClient()
 
-    // Yeni şema: özet sayımlar IDOR-korumalı RPC ile (tracks JOIN içeride yapılır).
-    // raw_* kolonları kaldırıldığı için play_events'i doğrudan saymak yerine RPC kullanılır.
-    // Favori tür: KULLANICININ dinlediği türlerden (eskiden user_id filtresiz global
-    // tracks kataloğundan alınıyordu → çok kullanıcıda başkalarının müziğiyle kirlenir).
-    const summaryResp = await supabase.rpc('recap_listening_summary', {
-      p_user_id: userId,
-      p_from: undefined,
-      p_to: new Date().toISOString(),
-    })
+    // İki RPC birbirinden bağımsız → paralel çekilir (2026-07-28 performans turu).
+    // Eskiden seri await'leniyordu (summary → sonra genre), iki ağ turu peş peşe.
+    //   • recap_listening_summary: özet sayımlar (IDOR-korumalı, tracks JOIN içeride).
+    //   • user_genre_primary_counts (0106): DB tarafında birincil-tür toplaması
+    //     (§1.65: eski sayfalama 1000-satır tavanı yüzünden ilk 1000 olayı sayıyordu).
+    // Favori tür KULLANICININ dinlediklerinden gelir (global katalogdan değil →
+    // çok kullanıcıda başkalarının müziğiyle kirlenmez).
+    const [summaryResp, genreResp] = await Promise.all([
+      supabase.rpc('recap_listening_summary', {
+        p_user_id: userId,
+        p_from: undefined,
+        p_to: new Date().toISOString(),
+      }),
+      supabase.rpc('user_genre_primary_counts', {
+        p_user_id: userId,
+      }),
+    ])
 
     const summary = summaryResp.data?.[0]
     if (!summary) return empty
 
-    // Tür dağılımı — 0106: DB tarafında birincil-tür toplaması (§1.65: eski
-    // sayfalama 1000-satır tavanı yüzünden ilk 1000 olayı sayıyordu).
     // Favori tür = en çok dinlenen (topGenres[0]); tüm dağılım da döndürülür.
     let favoriteGenre: string | null = null
     let topGenres: GenreCount[] = []
-    const genreResp = await supabase.rpc('user_genre_primary_counts', {
-      p_user_id: userId,
-    })
     if (!genreResp.error && genreResp.data) {
       topGenres = genreResp.data.map((r) => ({
         genre: r.genre,

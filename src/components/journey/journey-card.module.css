@@ -75,10 +75,11 @@
 }
 
 .title {
-  /* Journey serif'i (2026-07-18, typography.md): Bodoni Moda Italic —
-     Journey'nin "anlatıcı sesi", tek kart olsa bile kimliğine sadık. */
-  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
-  font-style: italic;
+  /* 2026-07-28 (bug-error, Efendim onayı): bu kart Recap LİSTE sayfasında
+     (dashboard katmanı) duruyor; sayfadaki diğer tüm başlıklar --font-analytics
+     sans. Journey'nin Bodoni serif'i buraya yabancı düşüyordu → dashboard
+     fontuna hizalandı. (Journey'nin İÇ sayfası hâlâ Bodoni — o katmanın kimliği.) */
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
   font-weight: 700;
   font-size: clamp(1.6rem, 3vw, 2.1rem);
   letter-spacing: -0.01em;

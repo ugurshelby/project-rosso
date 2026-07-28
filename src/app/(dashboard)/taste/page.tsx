@@ -15,10 +15,10 @@ import type {
 import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
 import { IdentityBadges } from '@/components/taste/identity-badges'
-import { IdentityTriptych } from '@/components/taste/identity-triptych'
+import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
+import { GenreDNA } from '@/components/taste/genre-dna'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
-import { VIBE_CARDS } from '@/lib/vibe-cards/data'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
 import { getGenreColor } from '@/lib/genre-colors'
@@ -122,7 +122,6 @@ export default async function TastePage() {
 
   const identity = deriveMusicalIdentity(chronotype, genre, eraShift)
   const dominantGenreColor = getDominantGenreColor(genre)
-  const vibeCardId = matchVibeCard(tasteProfile, user.id)
 
   return (
     <>
@@ -143,18 +142,15 @@ export default async function TastePage() {
         )}
       </div>
 
-      {/* FAZ A (2026-07-25, bug raporu): kimlik özeti = tek plaket + 3 kompakt
-          iç hücre (Tür DNA / Kronotip / Vibe), her biri tıklanınca backdrop-blur
-          drawer'da tam bileşeni açar. Eskiden bunlar tam-genişlik ayrı bölümlerdi
-          ("3 dev kutu"). Vibe içeriği drawer'da VibeCardHero olarak render edilir. */}
-      <IdentityTriptych
-        genre={genre}
-        chronotype={chronotype}
-        vibeName={VIBE_CARDS[vibeCardId].nameTr}
-        vibeContent={<VibeCardHero seed={user.id} vibeCardId={vibeCardId} />}
-      />
-
+      {/* 2026-07-28 (Efendim onayı): FAZ A'da Tür DNA / Kronotip / Vibe küçük
+          şeritli Triptych'e çevrilmişti — Efendim "eski tam-bölüm halleri iyiydi,
+          geri döndür" dedi. Bug raporu bunları "3 dev kutu" sanıp küçültmüştü ama
+          asıl devasa olan üstteki IdentityBadges'ti (o ayrıca kompaktlaştırıldı).
+          Vibe kartı → Kronotip → Tür DNA tam-genişlik ayrı bölümler (1003d66 öncesi). */}
+      <VibeCardHero seed={user.id} vibeCardId={matchVibeCard(tasteProfile, user.id)} />
       <TwoStrips strips={topStrips} />
+      <HeatmapChrono data={chronotype} />
+      <GenreDNA data={genre} />
       {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
           "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
           yeterince ayrışmıyor"). Akış artık: kimlik özeti → Yıldız Sanatçılar.

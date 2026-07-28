@@ -309,6 +309,11 @@
   gap: var(--space-4);
   margin-top: var(--space-8);
   min-width: 0;
+  /* 2026-07-28 (bug-error, Efendim onayı): align-items eksikti → varsayılan
+     stretch, yan yana iki kart en uzun olana geriliyordu. "Sabitlenmiş Liste"
+     uzayınca yanındaki "Tür Haritası" boşlukla dolup asimetri yaratıyordu.
+     start ile her kart kendi içeriği kadar yükseklikte durur. */
+  align-items: start;
 }
 /* Tablet: 2 sütun kart ızgarası */
 @media (min-width: 720px) and (max-width: 899px) {

@@ -544,6 +544,29 @@
   overflow: hidden;
 }
 
+/* ─── Keşif kartı (Dinleme Geçmişi + Anlar) — tam-genişlik ayrı satır ───
+   2026-07-28 (Efendim): /gecmis + /mood mobilde tek erişim noktası. insightRow
+   grid'inden bağımsız; aynı .insightCard görsel diliyle ama tam genişlik.
+   insightRow'dan --space-4 boşlukla ayrılır (grid gap'iyle aynı ritim). */
+.discoverCard {
+  composes: insightCard;
+  margin-top: var(--space-4);
+}
+
+/* Tam-genişlik satırda iki bağlantı yan yana (masaüstü); mobilde alt alta —
+   DiscoverPagesCard'ın varsayılan column akışını yalnız BU bağlamda ezer. */
+.discoverCard .discoverNav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@media (max-width: 680px) {
+  .discoverCard .discoverNav {
+    grid-template-columns: 1fr;
+  }
+}
+
 .insightCardEyebrow {
   font-family: var(--font-geist-mono);
   font-size: var(--text-xs);

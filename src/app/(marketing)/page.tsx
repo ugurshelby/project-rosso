@@ -52,9 +52,9 @@ const FEATURES = [
   },
 ]
 
-const PLATFORMS: Platform[] = ['spotify', 'apple_music', 'yt_music']
+const PLATFORMS: Platform[] = ['spotify']
 
-const STATS = [{ value: '3 platform', label: 'tek arşiv' }]
+const STATS = [{ value: 'Spotify', label: 'tek arşiv' }]
 
 // 2026-07-18 (Efendim: "Rosso'nun nasıl çalıştığı daha anlaşılır şekilde
 // ifade edilmeli") — adımlar yalnız taşıma mekaniğini değil, taşımadan

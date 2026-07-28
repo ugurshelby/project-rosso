@@ -1,17 +1,16 @@
 'use client'
 
-import { useState } from 'react'
-import { CheckCircle, XCircle, AlertCircle, Loader2 } from 'lucide-react'
+import { CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
-export type PlatformId = 'spotify' | 'apple_music' | 'yt_music'
+// 2026-07-28 (plan 07): Rosso saf Spotify.
+export type PlatformId = 'spotify'
 
 interface PlatformConnectionCardProps {
   platform: PlatformId
   displayName: string
   connected: boolean
-  subscriptionActive?: boolean
   reAuthRequired?: boolean
   lastSyncedAt?: string | null
   onConnect: () => void
@@ -21,8 +20,6 @@ interface PlatformConnectionCardProps {
 
 const PLATFORM_COLORS: Record<PlatformId, string> = {
   spotify: '#1DB954',
-  apple_music: '#FC3C44',
-  yt_music: '#FF0000',
 }
 
 function formatLastSync(iso: string): string {
@@ -34,7 +31,6 @@ export function PlatformConnectionCard({
   platform,
   displayName,
   connected,
-  subscriptionActive,
   reAuthRequired,
   lastSyncedAt,
   onConnect,
@@ -84,10 +80,6 @@ export function PlatformConnectionCard({
 
             {reAuthRequired && (
               <Badge tone="error">Yeniden giriş gerekli</Badge>
-            )}
-
-            {connected && platform === 'apple_music' && subscriptionActive === false && (
-              <Badge tone="neutral">Abonelik yok — kütüphane kapalı</Badge>
             )}
           </div>
 

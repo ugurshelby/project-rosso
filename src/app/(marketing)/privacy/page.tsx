@@ -17,7 +17,7 @@ const DATA_CATEGORIES: { name: string; purpose: string; retention: string }[] = 
   },
   {
     name: 'Platform bağlantı token’ları',
-    purpose: 'Spotify / Apple Music / YouTube Music kütüphane erişimi.',
+    purpose: 'Spotify kütüphane erişimi.',
     retention: 'Bağlantı kaldırılana veya hesap silinene kadar (şifrelenmiş).',
   },
   {

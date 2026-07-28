@@ -49,7 +49,7 @@ export default async function PlatformsPage({ searchParams }: PlatformsPageProps
     <>
       <PageHeader
         title="Platform Bağlantıları"
-        subtitle="Spotify, Apple Music ve YouTube Music hesaplarını bağla"
+        subtitle="Spotify hesabını bağla"
       />
       <PlatformConnectionsSection
         platforms={platforms}

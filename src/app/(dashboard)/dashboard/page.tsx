@@ -192,7 +192,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                 <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
                 <div className={styles.actionBody}>
                   <span className={styles.actionTitle}>Platform bağla</span>
-                  <span className={styles.actionDesc}>Spotify, Apple Music veya YouTube Music bağla.</span>
+                  <span className={styles.actionDesc}>Spotify hesabını bağla.</span>
                 </div>
                 <div className={styles.actionArrow}><ArrowRight size={14} /></div>
               </Link>

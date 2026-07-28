@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import styles from './sync-toggle.module.css'
 
 type ConflictPolicy = 'source_wins' | 'union' | 'manual'
-type Platform = 'spotify' | 'apple_music' | 'yt_music'
 
 interface SyncRule {
   id: string
@@ -22,16 +21,13 @@ interface SyncToggleProps {
   connectedPlatforms: string[]
 }
 
+// 2026-07-28 (plan 07): Rosso saf Spotify.
 const PLATFORM_LABELS: Record<string, string> = {
   spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  yt_music: 'YouTube Music',
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
   spotify: 'var(--color-spotify)',
-  apple_music: 'var(--color-apple)',
-  yt_music: 'var(--color-yt-music)',
 }
 
 const CONFLICT_LABELS: Record<ConflictPolicy, string> = {
@@ -232,21 +228,12 @@ export function SyncToggle({
               onChange={(e) => setConflictPolicy(e.target.value as ConflictPolicy)}
               aria-label="Çakışma politikası"
             >
-              {(Object.entries(CONFLICT_LABELS) as [ConflictPolicy, string][]).map(([v, l]) => {
-                const hasApple = selectedTargets.has('apple_music')
-                if (v === 'source_wins' && hasApple) return null
-                return (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                )
-              })}
+              {(Object.entries(CONFLICT_LABELS) as [ConflictPolicy, string][]).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
             </select>
-            {selectedTargets.has('apple_music') && (
-              <p className={styles.appleNote}>
-                Apple Music hedef olduğunda kaynak-kazanır seçilemez — Apple yalnızca ekleme yapar, silmez.
-              </p>
-            )}
           </div>
 
           {error && <p className={styles.error}>{error}</p>}

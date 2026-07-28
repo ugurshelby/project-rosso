@@ -40,8 +40,6 @@ const RUN_STATUS_LABELS: Record<string, string> = {
 
 const PLATFORM_LABELS: Record<string, string> = {
   spotify: 'Spotify',
-  apple_music: 'Apple Music',
-  yt_music: 'YouTube Music',
 }
 
 const POLICY_LABELS: Record<string, string> = {

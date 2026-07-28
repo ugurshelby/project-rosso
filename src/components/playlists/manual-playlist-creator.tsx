@@ -19,8 +19,6 @@ const TR_MONTHS = [
 
 const PLATFORM_LABELS: Record<Platform, { label: string; color: string }> = {
   spotify: { label: 'Spotify', color: '#1DB954' },
-  apple_music: { label: 'Apple Music', color: '#FC3C44' },
-  yt_music: { label: 'YouTube Music', color: '#FF0000' },
 }
 
 const COUNT_OPTIONS = [20, 50, 100]

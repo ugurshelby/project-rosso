@@ -8,7 +8,8 @@ export type Json =
 
 // GOTCHA: bu satır `generate_typescript_types` (MCP/CLI) her çalıştığında
 // silinir — yeniden üretimden sonra mutlaka elle geri eklenir.
-export type Platform = 'spotify' | 'apple_music' | 'yt_music'
+// 2026-07-28 (plan 07): Rosso saf Spotify — YT Music + Apple Music kaldırıldı.
+export type Platform = 'spotify'
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options

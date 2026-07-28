@@ -42,12 +42,6 @@ describe('sabitlenen playlist — platform bağlantısı', () => {
     )
   })
 
-  it('YouTube Music playlist adresi üretir', () => {
-    expect(getPlaylistExternalUrl('yt_music', 'PL9')).toBe(
-      'https://music.youtube.com/playlist?list=PL9',
-    )
-  })
-
   it('platform_id yoksa null döner — kart bağlantısız gösterilir', () => {
     expect(getPlaylistExternalUrl('spotify', null)).toBeNull()
     expect(getPlaylistExternalUrl('spotify', undefined)).toBeNull()

@@ -3,8 +3,6 @@ import type { Platform } from '@rosso/shared-types'
 /** Platform görsel konfigürasyonu — tek kaynak (design.md §5). */
 export const platformConfig: Record<Platform, { color: string; label: string }> = {
   spotify: { color: 'var(--color-spotify)', label: 'Spotify' },
-  apple_music: { color: 'var(--color-apple)', label: 'Apple Music' },
-  yt_music: { color: 'var(--color-yt-music)', label: 'YouTube Music' },
 }
 
 /**
@@ -35,10 +33,6 @@ export function getPlaylistExternalUrl(
   switch (platform) {
     case 'spotify':
       return `https://open.spotify.com/playlist/${platformId}`
-    case 'apple_music':
-      return `https://music.apple.com/playlist/${platformId}`
-    case 'yt_music':
-      return `https://music.youtube.com/playlist?list=${platformId}`
     default: {
       const _exhaustive: never = platform
       return _exhaustive

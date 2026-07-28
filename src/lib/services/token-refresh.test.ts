@@ -172,36 +172,4 @@ describe('ensureValidToken', () => {
     const { ensureValidToken } = await import('./token-refresh')
     await expect(ensureValidToken('user1', 'spotify')).resolves.toBeNull()
   })
-
-  it('apple_music is excluded from Platform type — type system prevents refresh attempt', () => {
-    type Platform = 'spotify' | 'yt_music'
-    const apple = 'apple_music'
-    // @ts-expect-error apple_music is not assignable to Platform
-    const _unused: Platform = apple
-    expect(true).toBe(true)
-  })
-})
-
-describe('flagAppleReAuth', () => {
-  it('sets apple_reauth_required and clears token', async () => {
-    const updateFn = vi.fn().mockReturnValue({
-      eq: vi.fn().mockReturnThis(),
-    })
-
-    const { createClient } = await import('@/lib/supabase/server')
-    ;(createClient as ReturnType<typeof vi.fn>).mockResolvedValue({
-      from: vi.fn(() => ({ update: updateFn })),
-    })
-
-    const { flagAppleReAuth } = await import('./token-refresh')
-    await flagAppleReAuth('user1')
-
-    expect(updateFn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apple_reauth_required: true,
-        music_user_token: null,
-        is_active: false,
-      }),
-    )
-  })
 })

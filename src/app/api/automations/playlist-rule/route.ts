@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 const UpsertSchema = z.object({
   rule_type: z.enum(['top_month', 'top_year', 'morning_routine', 'nostalgia', 'most_skipped', 'obsession']).default('top_month'),
   track_count: z.union([z.literal(20), z.literal(50), z.literal(100)]).default(50),
-  target_platforms: z.array(z.enum(['spotify', 'apple_music', 'yt_music'])).min(1),
+  target_platforms: z.array(z.enum(['spotify'])).min(1),
   enabled: z.boolean().default(true),
 })
 

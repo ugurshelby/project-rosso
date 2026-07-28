@@ -34,8 +34,6 @@ const TRACK_COUNT_OPTIONS: Array<20 | 50 | 100> = [20, 50, 100]
 
 const PLATFORM_OPTIONS = [
   { value: 'spotify', label: 'Spotify', color: '#1DB954' },
-  { value: 'apple_music', label: 'Apple Music', color: '#FC3C44' },
-  { value: 'yt_music', label: 'YouTube Music', color: '#FF0000' },
 ] as const
 
 const VARIANT_CONFIG = {

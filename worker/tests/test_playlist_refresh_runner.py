@@ -11,6 +11,7 @@ class _WriteClient:
         self.playlist_tracks_inserted: list[dict] = []
         self.tracks_inserted: list[dict] = []
         self.playlists_deleted_ids: list[str] = []  # SBA-7: reconcile ile silinen platform_id'ler
+        self.connection_updates: list[dict] = []  # spotify_user_id geri yazımı
 
     def table(self, name):
         client = self
@@ -33,6 +34,13 @@ class _WriteClient:
                 return self
             def limit(self, *a, **k): return self
             def ilike(self, *a, **k): return self
+            def is_(self, col, val):
+                self._filters[f"is_{col}"] = val
+                return self
+            def update(self, payload):
+                self._payload = payload
+                client.connection_updates.append(payload)
+                return self
             def delete(self):
                 self._is_delete = True
                 return self
@@ -123,7 +131,7 @@ def test_only_own_playlists_processed(monkeypatch):
     """B6: kullanıcının SAHİBİ olmadığı (takip ettiği) playlist item fetch'e gitmez.
     owner_id != me_id olan liste atlanır."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: "me-123")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: "me-123")
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "own", "name": "Benim", "snapshot_id": "s1", "track_count": 1, "owner_id": "me-123"},
         {"spotify_id": "followed", "name": "Başkasının", "snapshot_id": "s2", "track_count": 9, "owner_id": "other-999"},
@@ -144,7 +152,7 @@ def test_playlist_403_skips_that_playlist_not_whole_cron(monkeypatch):
     """B1: bir playlist item fetch'i 403 verirse o liste atlanır, cron ÇÖKMEZ,
     sonraki playlist işlenmeye devam eder."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: None)  # filtre yok
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: None)  # filtre yok
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "bad", "name": "Kötü", "snapshot_id": "s1", "track_count": 1, "owner_id": None},
         {"spotify_id": "good", "name": "İyi", "snapshot_id": "s2", "track_count": 1, "owner_id": None},
@@ -178,7 +186,7 @@ def test_playlist_403_skips_that_playlist_not_whole_cron(monkeypatch):
 def test_playlist_5xx_still_raises(monkeypatch):
     """B1 sınırı: 403/404 dışındaki hata (5xx) YUTULMAZ — cron kaydına yansısın."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: None)
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: None)
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "pl", "name": "P", "snapshot_id": "s1", "track_count": 1, "owner_id": None},
     ])
@@ -366,7 +374,7 @@ def test_spotifyda_silinen_playlist_db_den_temizlenir(monkeypatch):
     Beklenen: bu tur Spotify'dan dönen platform_id setinde OLMAYAN DB satırları
     silinir. Burada DB'de pl1+pl2 var, Spotify yalnız pl1 döndürüyor → pl2 silinir."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: "me-123")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: "me-123")
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "pl1", "name": "Kalan", "snapshot_id": "ayni",
          "track_count": 1, "owner_id": "me-123"},
@@ -392,7 +400,7 @@ def test_me_id_yoksa_hicbir_playlist_silinmez(monkeypatch):
     remote set güvenilmez. Körü körüne silmek 178 canlı playlist'i yok edebilir
     (§1.5). me_id None iken reconcile ÇALIŞMAMALI."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: None)  # /me alınamadı
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: None)  # /me alınamadı
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [
         {"spotify_id": "pl1", "name": "P1", "snapshot_id": "ayni",
          "track_count": 1, "owner_id": None},
@@ -417,7 +425,7 @@ def test_remote_bos_donerse_hicbir_playlist_silinmez(monkeypatch):
     vermiş olabilir. Boş sete güvenip her şeyi silmek felaket. Reconcile boş
     remote'ta ÇALIŞMAMALI — DB satırları korunur."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h: "me-123")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: "me-123")
     monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [])  # boş!
     monkeypatch.setattr(runner, "fetch_playlist_items", lambda *a, **k: [])
 
@@ -432,3 +440,124 @@ def test_remote_bos_donerse_hicbir_playlist_silinmez(monkeypatch):
 
     assert client.playlists_deleted_ids == []  # boş remote'a güvenilmedi
     assert result["playlists_deleted"] == 0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# S3 (2026-07-29): Kullanıcı seviyesinde 403 → yalnız o kullanıcı atlanır.
+# Canlı olay: Yankı allowlist dışıydı ("The user is not registered for this
+# application") ve TÜM cron çöküyordu — Ferzan'ın + Efendim'in playlist'leri
+# de tazelenmiyordu. Railway "Crashed", pipeline_runs outcome=error.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class _Resp:
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+
+class _HttpError(Exception):
+    def __init__(self, status_code):
+        super().__init__(f"HTTP {status_code}")
+        self.response = _Resp(status_code)
+
+
+def test_kullanici_403_verirse_digerleri_islenmeye_devam_eder(monkeypatch):
+    """EN KRİTİK: erişilemeyen kullanıcı (allowlist dışı) tüm turu KIRMAZ.
+    u_bad 403 alır → atlanır; u_ok normal işlenir."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: None)
+
+    def fake_list(tok, h):
+        # İlk çağrı (u_bad) 403; ikinci çağrı (u_ok) normal liste döner.
+        if not fake_list.called:
+            fake_list.called = True
+            raise _HttpError(403)
+        return [{"spotify_id": "pl1", "name": "P1", "snapshot_id": "s1", "track_count": 1}]
+    fake_list.called = False
+    monkeypatch.setattr(runner, "fetch_user_playlists", fake_list)
+    monkeypatch.setattr(runner, "fetch_playlist_items", lambda tok, pid, h: [])
+
+    client = _WriteClient(
+        connections=[
+            {"user_id": "u_bad", "access_token": "enc"},
+            {"user_id": "u_ok", "access_token": "enc"},
+        ],
+        existing_playlists=[],
+    )
+    result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    # u_ok'un playlist'i İŞLENDİ — 403 onu engellemedi
+    assert result["playlists_updated"] == 1
+    assert result["skipped_users"] == 1
+    # Atlama sessizce yutulmadı: panelde görünsün diye partial
+    assert result["outcome"] == "partial"
+
+
+def test_kullanici_401_de_atlanir(monkeypatch):
+    """401 (token geçersiz) de tüm turu kırmamalı — aynı guard."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: None)
+    monkeypatch.setattr(runner, "fetch_user_playlists",
+                        lambda tok, h: (_ for _ in ()).throw(_HttpError(401)))
+
+    client = _WriteClient(connections=[{"user_id": "u1", "access_token": "enc"}],
+                          existing_playlists=[])
+    result = runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+
+    assert result["skipped_users"] == 1
+    assert result["playlists_updated"] == 0
+
+
+def test_beklenmedik_hata_yukari_firlar(monkeypatch):
+    """500/ağ hatası YUTULMAZ — cron kaydına yansımalı (sessiz başarısızlık yok).
+    §1.5: 'success' deyip yutmak gerçeği gizler."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "_fetch_me_id", lambda tok, h, **kw: None)
+    monkeypatch.setattr(runner, "fetch_user_playlists",
+                        lambda tok, h: (_ for _ in ()).throw(_HttpError(500)))
+
+    client = _WriteClient(connections=[{"user_id": "u1", "access_token": "enc"}],
+                          existing_playlists=[])
+    try:
+        runner.run_one_playlist_refresh(client, http=object(), crypto_key="key")
+        raise AssertionError("500 yutuldu — yukarı fırlamalıydı")
+    except _HttpError as exc:
+        assert exc.response.status_code == 500
+
+
+def test_spotify_user_id_bos_ise_kaydedilir(monkeypatch):
+    """Ferzan senaryosu: bağlantı kimlik-yakalama kodundan ÖNCE açıldığı için
+    spotify_user_id NULL → her tur boşuna /v1/me atılıyordu. /me başarılıysa
+    değer DB'ye yazılmalı (§1.6: gereksiz istek = kota yeme)."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [])
+
+    class _Http:
+        def get(self, url, headers=None, **k):
+            class _R:
+                status_code = 200
+                def raise_for_status(self): pass
+                def json(self): return {"id": "9vrq6p8v8xevf1lwwj4k213vc"}
+            return _R()
+
+    client = _WriteClient(connections=[{"user_id": "u1", "access_token": "enc"}],
+                          existing_playlists=[])
+    runner.run_one_playlist_refresh(client, http=_Http(), crypto_key="key")
+
+    assert client.connection_updates == [{"spotify_user_id": "9vrq6p8v8xevf1lwwj4k213vc"}]
+
+
+def test_me_403_ise_spotify_user_id_yazilmaz(monkeypatch):
+    """/me 403 verirse (Yankı) kimlik öğrenilemez — yanlış/boş değer YAZILMAZ."""
+    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    monkeypatch.setattr(runner, "fetch_user_playlists", lambda tok, h: [])
+
+    class _Http:
+        def get(self, url, headers=None, **k):
+            raise _HttpError(403)
+
+    client = _WriteClient(connections=[{"user_id": "u1", "access_token": "enc"}],
+                          existing_playlists=[])
+    runner.run_one_playlist_refresh(client, http=_Http(), crypto_key="key")
+
+    assert client.connection_updates == []

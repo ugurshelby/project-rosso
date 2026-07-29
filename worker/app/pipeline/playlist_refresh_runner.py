@@ -50,6 +50,7 @@ def run_one_playlist_refresh(
     deleted = 0            # SBA-7: Spotify'da silinen → DB'den temizlenen playlist
     errors = 0             # S2: token'sız kullanıcı = arıza, sessiz kalmasın
     skipped_playlists = 0  # S2: 403/404 ile atlanan listeler görünür olsun
+    skipped_users = 0      # S3: erişilemeyen (allowlist dışı) kullanıcılar
 
     for conn in connections:
         user_id = conn["user_id"]
@@ -65,9 +66,38 @@ def run_one_playlist_refresh(
         # B6: Kullanıcının kendi Spotify ID'sini bir kez al; yalnız SAHİBİ olduğu
         # playlist'leri işle. Takip edilen (başkasının) listeler item fetch'te 403
         # verir ve eskiden tüm cron'u kırardı.
-        me_id = _fetch_me_id(token, http)
+        #
+        # 🔴 2026-07-29: `_fetch_me_id` başarılıysa DB'ye yaz. Ferzan'ın kaydı
+        # 10 Tem'de (kimlik yakalama kodu eklenmeden önce) açıldığı için
+        # `spotify_user_id` NULL'dı → cron HER turda boşuna /v1/me atıyordu.
+        # Değer elimizdeyken saklamak §1.6 gereği (gereksiz istek = kota yeme).
+        me_id = _fetch_me_id(token, http, client=client, user_id=user_id)
 
-        remote_playlists = fetch_user_playlists(token, http)
+        # 🔴 2026-07-29 (S3): Kullanıcı seviyesinde 403 → SADECE O KULLANICI atlanır.
+        # Eskiden burada `raise_for_status()` yukarı fırlıyor ve TÜM cron çöküyordu:
+        # Yankı allowlist dışı olduğu için ("The user is not registered for this
+        # application") Ferzan'ın ve Efendim'in playlist'leri de tazelenmiyordu.
+        # Canlı kanıt: Railway "Crashed", pipeline_runs outcome=error.
+        # B1 (liste bazlı 403) zaten vardı ama kullanıcı bazlı olan eksikti.
+        try:
+            remote_playlists = fetch_user_playlists(token, http)
+        except Exception as exc:  # noqa: BLE001
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status in (401, 403, 404):
+                logger.warning(
+                    "Spotify playlist listesi alınamadı (HTTP %s) — user=%s ATLANDI, tur sürüyor",
+                    status, user_id,
+                )
+                log_event(operation="playlist_refresh", severity="warn",
+                          user_id=user_id, platform="spotify",
+                          error_code=f"user_playlists_http_{status}",
+                          error_message=(
+                              "Kullanıcının playlist'leri alınamadı (erişim yok — "
+                              "Spotify Dev Mode allowlist'te olmayabilir); bu tur atlandı"
+                          ))
+                skipped_users += 1
+                continue
+            raise  # beklenmedik hata (5xx, ağ) yukarı gitsin — cron kaydına yansısın
         if me_id:
             remote_playlists = [
                 rp for rp in remote_playlists
@@ -218,11 +248,14 @@ def run_one_playlist_refresh(
                 except Exception:  # noqa: BLE001
                     logger.warning("stale playlist silme başarısız: user=%s", user_id)
 
-    # S2: arıza/atlama sağlıklı raporlanmasın. Token'sız kullanıcı varken hiç iş
-    # yapılamadıysa 'error'; kısmi arıza ya da atlanan liste varsa 'partial'.
+    # S2/S3: arıza/atlama sağlıklı raporlansın. Token'sız kullanıcı varken hiç iş
+    # yapılamadıysa 'error'; kısmi arıza, atlanan liste ya da atlanan kullanıcı
+    # varsa 'partial'. Atlanan kullanıcı 'error' DEĞİL — sistem doğru çalışıyor,
+    # o kişi Spotify tarafında erişilemez (allowlist). Panelde görünür kalsın diye
+    # 'partial'; "success" deyip yutmak §1.65'teki sessiz kayıp tuzağı olurdu.
     if errors > 0 and updated == 0:
         outcome = "error"
-    elif errors > 0 or skipped_playlists > 0:
+    elif errors > 0 or skipped_playlists > 0 or skipped_users > 0:
         outcome = "partial"
     else:
         outcome = "success"
@@ -233,14 +266,22 @@ def run_one_playlist_refresh(
         "playlists_deleted": deleted,
         "errors": errors,
         "skipped_playlists": skipped_playlists,
+        "skipped_users": skipped_users,
     }
 
 
-def _fetch_me_id(token: str, http: Any) -> str | None:
+def _fetch_me_id(
+    token: str, http: Any, client: Any = None, user_id: str | None = None
+) -> str | None:
     """Kullanıcının Spotify hesap ID'sini /v1/me'den al (sahiplik filtresi için).
 
     Başarısız olursa None döner — o durumda filtre uygulanmaz (güvenli taraf:
     hepsini işle, eski davranış). B1 sayesinde 403 veren liste zaten atlanır.
+
+    2026-07-29: `client`+`user_id` verilirse ve DB'de `spotify_user_id` boşsa
+    değer kaydedilir. Ferzan'ın bağlantısı kimlik yakalama kodundan (11 Tem)
+    ÖNCE açıldığı için NULL'dı ve her tur boşuna /v1/me isteği atılıyordu.
+    Yazma hatası akışı bozmaz — ID zaten elimizde, senkron devam eder.
     """
     try:
         resp = http.get(
@@ -248,10 +289,22 @@ def _fetch_me_id(token: str, http: Any) -> str | None:
             headers={"Authorization": f"Bearer {token}"},
         )
         resp.raise_for_status()
-        return resp.json().get("id")
+        me_id = resp.json().get("id")
     except Exception:  # noqa: BLE001
         logger.warning("Spotify /me alınamadı — sahiplik filtresi bu tur atlandı")
         return None
+
+    if me_id and client is not None and user_id:
+        try:
+            client.table("platform_connections").update(
+                {"spotify_user_id": me_id}
+            ).eq("user_id", user_id).eq("platform", "spotify").is_(
+                "spotify_user_id", "null"
+            ).execute()
+        except Exception:  # noqa: BLE001
+            logger.warning("spotify_user_id kaydedilemedi: user=%s", user_id)
+
+    return me_id
 
 
 def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -> str | None:

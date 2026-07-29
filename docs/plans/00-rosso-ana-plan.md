@@ -207,14 +207,13 @@ aynı altyapıyı paylaşacak.
 - [ ] Önce mevcut motoru canlı ölç (`pair_match_score`, `get_match_slots`).
 - [ ] Üç kulvar ayrı sıralama tasarımı → onay → kod.
 
-### FAZ EXPORT-ENTEGRASYON — Dolan sinyallerin ürüne bağlanması
-`user_export_signals` (wrapped_2025/sound_capsule/inferences/daylist/on_repeat/
-home_categories/playlist_created), `car_sessions`, `playlist_track_events` gerçek
-veriyle **dolu ama hiçbir ürün yüzeyi okumuyor.**
-- [ ] Hangi sinyal hangi yüzeyde — tasarım kararı (aday: wrapped/capsule → recap
-      zenginleştirme; car/on_repeat → taste davranış; track_events → küratörlük).
-- [ ] Veri kapsam kontrolü — yalnız ZIP yükleyende var; `NULL` durumu ürün tarafı.
-- [ ] §1.7 — önce tek sinyal + tek yüzey uçtan uca, sonra katman katman.
+### FAZ ZIP-ÜRÜN → [`02-zip-verisi-urune-baglama.md`](02-zip-verisi-urune-baglama.md)
+**Kararlar KAPANDI (2026-07-29), kod bekliyor.** A1–A13 onaylandı, B1/B4/B9/B10
+vazgeçildi; 7 iş paketine bölündü (P1 Playlist&Beğeni · P2 Taste · P3 Journey ·
+P4 Worker · P5 Motor · P6 Recap v2 · P7 Faz paneli).
+⚠ Ölçüldü: bu verilerin hepsi **yalnız 1 kullanıcıda** (Faz 3 tek kişi) — eşik
+kalibrasyonu ikinci Faz-3 kullanıcısında yeniden yapılmalı.
+Gerekçe arşivi: [`../reference/zip-verisi-karar-gerekceleri.md`](../reference/zip-verisi-karar-gerekceleri.md)
 
 ### FAZ ADMIN-V2 — Kontrol kulesi
 Rosso çökse bile admin ayakta kalmalı (ayrı hata sınırları), ölçeklenebilir

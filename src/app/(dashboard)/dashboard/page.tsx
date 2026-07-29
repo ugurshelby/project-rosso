@@ -209,18 +209,21 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                 </div>
                 <div className={styles.actionArrow}><ArrowRight size={14} /></div>
               </Link>
-              <Link href="/recap" className={styles.actionCard}>
-                <div className={styles.actionIcon}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-                  </svg>
-                </div>
-                <div className={styles.actionBody}>
-                  <span className={styles.actionTitle}>Recaplerini gör</span>
-                  <span className={styles.actionDesc}>Aylık ve yıllık dinleme özetlerin.</span>
-                </div>
-                <div className={styles.actionArrow}><ArrowRight size={14} /></div>
-              </Link>
+              {/* Kilitli sayfaya götüren kart gösterilmez (faz kilidi). */}
+              {phaseState.capabilities.canSeeRecap && (
+                <Link href="/recap" className={styles.actionCard}>
+                  <div className={styles.actionIcon}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                    </svg>
+                  </div>
+                  <div className={styles.actionBody}>
+                    <span className={styles.actionTitle}>Recaplerini gör</span>
+                    <span className={styles.actionDesc}>Aylık ve yıllık dinleme özetlerin.</span>
+                  </div>
+                  <div className={styles.actionArrow}><ArrowRight size={14} /></div>
+                </Link>
+              )}
             </div>
           </div>
         </section>
@@ -272,7 +275,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
       )}
 
-      {/* ── Your Recaps — hızlı erişim ── */}
+      {/* ── Your Recaps — hızlı erişim ──
+          🔴 Faz kilidi: recap'ler Streaming History ZIP'ine dayanır (Efendim
+          2026-07-29 ikinci denetimi: "recapler hâlâ görülüyor"). Faz 3 altında
+          kullanıcının recap kaydı DB'de dursa bile gösterilmez — kilitli
+          /recap/[period] sayfasına götüren bağlantı sunmayız. */}
+      {phaseState.capabilities.canSeeRecap && (
       <section className={styles.recapsSection}>
         <span className={styles.sectionLabel}>Recaplerın</span>
         <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
@@ -306,6 +314,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           )}
         </div>
       </section>
+      )}
 
       {/* ── Your Listenings — period-selectable ──
           🔴 Faz kilidi: "Tüm Zamanlar / Yıllık" seçenekleri ve top listeler

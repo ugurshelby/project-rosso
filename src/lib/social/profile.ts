@@ -3,6 +3,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import { getProfileData, type ProfileData } from '@/lib/profile/queries'
+import { getPhaseState } from '@/lib/phase/read'
 
 // ---------------------------------------------------------------------------
 // FAZ SOCIAL S3 — Public profil okuma katmanı (server-only).
@@ -305,7 +306,15 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     }))
     const distanceRaw = (distanceRes as { data: number | null }).data
     const distanceKm = typeof distanceRaw === 'number' ? distanceRaw : null
-    const rich = richData ?? null
+    // P0.3 faz kilidi (2026-07-29): `rich` bloğunun TAMAMI play_events'e dayanır
+    // (user_listening_stats · user_genre_primary_counts · user_hourly_play_counts ·
+    // user_streaks). Faz 3'ün altındaki kullanıcıda bu kartlar — tür haritası,
+    // dinleme yoğunluğu, seri, keşif skoru, son çalınan — geçmiş verisi sızdırır.
+    // Efendim'in Ferzan denetiminde yakalandı: kilit rotalara uygulanmıştı ama
+    // profil kartları ZIP verisini göstermeye devam ediyordu.
+    // Tek noktada kapatmak, her kartı tek tek sarmalamaktan güvenli.
+    const profilePhase = await getPhaseState(profileUserId)
+    const rich = profilePhase.capabilities.canSeeHistory ? (richData ?? null) : null
 
     // §5.1: profil tamamlanma % (nazik ipucu; 8 sinyal).
     const completionSignals = [

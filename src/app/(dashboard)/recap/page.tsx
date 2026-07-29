@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
+import { phaseGuard } from '@/lib/phase/guard'
 import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
@@ -11,6 +12,10 @@ import styles from './recap.module.css'
 
 export default async function RecapPage() {
   const user = await requireAuth('/recap')
+
+  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
+  const locked = await phaseGuard(user.id, 'canSeeRecap', 'Recap', 3)
+  if (locked) return locked
 
   const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] =
     await Promise.all([

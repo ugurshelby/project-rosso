@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
+import { phaseGuard } from '@/lib/phase/guard'
 import {
   getJourneyArc,
   getJourneyYearCovers,
@@ -23,6 +24,10 @@ const COVERS_PER_YEAR = 12
 // Kural: veriyi doğrudan gösteren her şey kalır, kural-tabanlı yorum gider.
 export default async function JourneyPage() {
   const user = await requireAuth('/journey')
+
+  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
+  const locked = await phaseGuard(user.id, 'canSeeJourney', 'Musical Journey', 3)
+  if (locked) return locked
 
   const [arc, years] = await Promise.all([
     getJourneyArc(user.id),

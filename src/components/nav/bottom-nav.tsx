@@ -11,10 +11,20 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function BottomNav({ unreadCount = 0 }: { unreadCount?: number }) {
+export function BottomNav({
+  unreadCount = 0,
+  lockedHrefs = [],
+}: {
+  unreadCount?: number
+  /** P0.3 faz kilidi — kullanıcının fazında açık olmayan rotalar (sunucuda hesaplanır). */
+  lockedHrefs?: string[]
+}) {
   const pathname = usePathname()
   const { mode } = useNavMode()
-  const items = mode === 'music' ? MOBILE_NAV_ITEMS_MUSIC : MOBILE_NAV_ITEMS_DATE
+  const base = mode === 'music' ? MOBILE_NAV_ITEMS_MUSIC : MOBILE_NAV_ITEMS_DATE
+  // Kilitli maddeler çıkarılır. Alt menü esnek (space-between) — 5'ten az madde
+  // kalması düzeni bozmaz; boş slot yerine kalanlar yayılır.
+  const items = base.filter((item) => !lockedHrefs.includes(item.href))
 
   return (
     <nav className={styles.bottomNav} aria-label="Ana menü (mobil)">

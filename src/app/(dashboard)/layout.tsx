@@ -5,6 +5,13 @@ import { hasOnboarded } from '@/lib/social/onboarding'
 import { recoverIfSelfDeleted } from '@/lib/account/recovery'
 import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
 import { getUnreadMessageCount } from '@/lib/social/unread'
+import {
+  getPhaseState,
+  isRouteUnlocked,
+  shouldShowPhasePanel,
+  ROUTE_CAPABILITY,
+} from '@/lib/phase/read'
+import { PhasePanel } from '@/components/phase/phase-panel'
 import { refreshSpotifyToken } from '@/lib/platform-auth'
 import { Sidebar } from '@/components/nav/sidebar'
 import { resolveAvatarUrl } from '@/components/user-avatar'
@@ -80,13 +87,24 @@ export default async function DashboardLayout({
     user.email?.split('@')[0] ??
     'Kullanıcı'
 
-  // Avatar + okunmamış mesaj sayısı birbirinden bağımsız → paralel çekilir
+  // Avatar + okunmamış mesaj + faz durumu birbirinden bağımsız → paralel çekilir
   // (eskiden seri: avatar await → unread await, iki ağ turu peş peşe).
-  const [mainPhotoUrl, unreadCount] = await Promise.all([
+  // P0.3: faz durumu `cache()`'li — sayfalar aynı istekte tekrar sorgulamaz.
+  const [mainPhotoUrl, unreadCount, phaseState] = await Promise.all([
     getMyMainPhotoUrl(user.id),
     getUnreadMessageCount(),
+    getPhaseState(user.id),
   ])
   const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
+
+  // Faz kilidi: kullanıcının fazında açık OLMAYAN rotalar menüden gizlenir.
+  // Boş/kilitli sayfaya götüren bağlantı sunmayız (plan §P0.3).
+  const lockedHrefs = Object.keys(ROUTE_CAPABILITY).filter(
+    (href) => !isRouteUnlocked(href, phaseState),
+  )
+
+  // P0.5: yeni faza geçildiyse bilgilendirme paneli bir kez gösterilir.
+  const showPhasePanel = await shouldShowPhasePanel(user.id, phaseState.phase)
 
   // Token 10 dakika içinde dolacaksa arka planda sessizce yenile
   void refreshPlatformTokensIfNeeded(user.id)
@@ -95,9 +113,15 @@ export default async function DashboardLayout({
     <ToastProvider>
       <SidebarProvider>
         <NavModeProvider>
-          <Sidebar displayName={displayName} avatarUrl={avatarUrl} unreadCount={unreadCount} />
+          <Sidebar
+            displayName={displayName}
+            avatarUrl={avatarUrl}
+            unreadCount={unreadCount}
+            lockedHrefs={lockedHrefs}
+          />
           <DashboardShell>{children}</DashboardShell>
-          <BottomNav unreadCount={unreadCount} />
+          <BottomNav unreadCount={unreadCount} lockedHrefs={lockedHrefs} />
+          {showPhasePanel && <PhasePanel phase={phaseState.phase} />}
         </NavModeProvider>
       </SidebarProvider>
     </ToastProvider>

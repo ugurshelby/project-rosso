@@ -7,6 +7,8 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
+import { PhaseBanner } from '@/components/phase/phase-banner'
+import { getPhaseState } from '@/lib/phase/read'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   getDashboardStats,
@@ -80,6 +82,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const resolvedParams = await searchParams
   const period = parsePeriod(resolvedParams.period)
+
+  // P0.3 — faz durumu. `cache()`'li: layout zaten çağırdıysa ek sorgu YOK.
+  const phaseState = await getPhaseState(user.id)
 
   const email = user.email ?? ''
   const namePart = email.split('@')[0] ?? ''
@@ -164,6 +169,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           {timeGreeting()}, <em>{name}</em>
         </h1>
       </header>
+
+      {/* P0.3: ZIP işleniyor / bir dosya eksik → sessiz kalma, durumu söyle. */}
+      <PhaseBanner state={phaseState} />
 
       <FreshnessBar lastSyncLabel={lastSyncLabel} />
 

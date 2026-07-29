@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
+import { phaseGuard } from '@/lib/phase/guard'
 import type { Period } from '@/lib/analytics/engine'
 import {
   getHistoryTopTracks,
@@ -43,6 +44,10 @@ function parseCustomRange(from?: string, to?: string): HistoryRange | null {
 
 export default async function HistoryPage({ searchParams }: PageProps) {
   const user = await requireAuth()
+
+  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
+  const locked = await phaseGuard(user.id, 'canSeeHistory', 'Dinleme Geçmişi', 3)
+  if (locked) return locked
   const params = await searchParams
 
   const tab: HistoryTab = VALID_TABS.includes(params.tab as HistoryTab)

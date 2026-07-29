@@ -208,11 +208,14 @@ aynı altyapıyı paylaşacak.
 - [ ] Üç kulvar ayrı sıralama tasarımı → onay → kod.
 
 ### FAZ ZIP-ÜRÜN → [`02-zip-verisi-urune-baglama.md`](02-zip-verisi-urune-baglama.md)
-**Kararlar KAPANDI (2026-07-29), kod bekliyor.** A1–A13 onaylandı, B1/B4/B9/B10
-vazgeçildi; 7 iş paketine bölündü (P1 Playlist&Beğeni · P2 Taste · P3 Journey ·
-P4 Worker · P5 Motor · P6 Recap v2 · P7 Faz paneli).
-⚠ Ölçüldü: bu verilerin hepsi **yalnız 1 kullanıcıda** (Faz 3 tek kişi) — eşik
-kalibrasyonu ikinci Faz-3 kullanıcısında yeniden yapılmalı.
+**Kararlar KAPANDI (2026-07-29), kod bekliyor.** Sıra **kronolojik ve bağlayıcı**:
+**P0 FAZ KİLİDİ** (ilk adım — DB'den faz hesabı + capabilities + UI guard +
+bilgilendirme paneli) → P1 Playlist&Beğeni → P2 Taste → P3 Journey → P4 Worker →
+P5 Motor → P6 Recap v2. P0 bitmeden diğerleri başlamaz.
+
+4 katman test matrisi **canlıda hazır**: uguracielma1@=Faz1 · Ferzan=Faz2
+(override ile, **veri silinmeden**) · Yankı=Faz3 · Efendim=Faz4.
+⚠ Faz 4 verisi bugün **tek kullanıcıda** — A4 eşikleri yeniden kalibre edilmeli.
 Gerekçe arşivi: [`../reference/zip-verisi-karar-gerekceleri.md`](../reference/zip-verisi-karar-gerekceleri.md)
 
 ### FAZ ADMIN-V2 — Kontrol kulesi

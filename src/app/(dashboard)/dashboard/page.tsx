@@ -158,7 +158,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     },
   ]
 
-  const hasData = dashStats.uniqueTracks > 0
+  // P0.3 — faz kilidi. `hasData` artık YALNIZ "veri var mı" demek değil:
+  // Faz 3'ün altındaki kullanıcıya geçmişe dayalı hiçbir bölüm gösterilmez.
+  // (Efendim ölçtü, 2026-07-29: kilit yalnız rotalara uygulanmıştı; dashboard
+  // içindeki "Tüm Zamanlar", top listeler, son dinlenenler ve StatBar hâlâ
+  // ZIP verisini sızdırıyordu → Faz 2 gerçekçi olmuyordu.)
+  const hasData = phaseState.capabilities.canSeeHistory && dashStats.uniqueTracks > 0
 
   return (
     <div className={styles.page}>
@@ -175,8 +180,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       <FreshnessBar lastSyncLabel={lastSyncLabel} />
 
-      {/* ── Alltime stat bar ── */}
-      <StatBar stats={stats} />
+      {/* ── Alltime stat bar — geçmişe dayalı, faz kilidine tabi ── */}
+      {hasData && <StatBar stats={stats} />}
 
       {/* ── Hızlı Başlangıç (sadece veri yoksa) ── */}
       {!hasData && (
@@ -221,8 +226,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
       )}
 
-      {/* ── Recently Played — Son 5 şarkı ── */}
-      {recentPlays.length > 0 && (
+      {/* ── Recently Played — Son 5 şarkı (geçmiş verisi → faz kilidi) ── */}
+      {hasData && recentPlays.length > 0 && (
         <section className={styles.recentPlayedSection}>
           <span className={styles.sectionLabel}>Son Dinlenenler</span>
           <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
@@ -302,20 +307,26 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </div>
       </section>
 
-      {/* ── Your Listenings — period-selectable ── */}
-      <section className={styles.listeningsSection}>
-        <div className={styles.listeningSectionHeader}>
-          <span className={styles.sectionLabel}>Dinlemelerim</span>
-          <PeriodSelector value={period} basePath="/dashboard" />
-        </div>
+      {/* ── Your Listenings — period-selectable ──
+          🔴 Faz kilidi: "Tüm Zamanlar / Yıllık" seçenekleri ve top listeler
+          tamamen Streaming History ZIP'ine dayanır (Efendim 2026-07-29 tespiti:
+          "tüm zamanlar ve yıllık veriler zip ile gelen verilerdi, hâlâ
+          görünüyor"). Faz 3 altında bu bölüm HİÇ render edilmez. */}
+      {hasData && (
+        <section className={styles.listeningsSection}>
+          <div className={styles.listeningSectionHeader}>
+            <span className={styles.sectionLabel}>Dinlemelerim</span>
+            <PeriodSelector value={period} basePath="/dashboard" />
+          </div>
 
-        <ListeningsContent
-          period={period}
-          summary={summary}
-          topTracks={topTracks}
-          topArtists={topArtists}
-        />
-      </section>
+          <ListeningsContent
+            period={period}
+            summary={summary}
+            topTracks={topTracks}
+            topArtists={topArtists}
+          />
+        </section>
+      )}
 
       {/* ── Dinleme Dağılımı + Platform Dağılımı ──
           B2.4: en ağır 2 RPC'yi taşıyan bölüm — Suspense ile ayrıca akar,
@@ -343,19 +354,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           navbar'da zaten var; Playlist artık Taste ile aynı imza-kart dilinde,
           ayırt edici detay: hero kelime yerine playlist sayısı) ── */}
       <div className={styles.ctaGrid}>
-        <Link href="/taste" className={`${styles.ctaCard} ${styles.ctaCardAccent}`}>
-          <div className={styles.ctaCardContent}>
-            <span className={styles.ctaEyebrow}>Müzik Zevkin</span>
-            <span className={styles.ctaHero}>TASTE</span>
-            <span className={styles.ctaBody}>Sana özel hazırlanmış müzik zevki haritası</span>
-          </div>
-          <span className={styles.ctaCTA}>
-            Keşfet
-            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </span>
-        </Link>
+        {/* Taste kartı kilitli sayfaya götürmemeli — faz kilidine tabi. */}
+        {phaseState.capabilities.canSeeTaste && (
+          <Link href="/taste" className={`${styles.ctaCard} ${styles.ctaCardAccent}`}>
+            <div className={styles.ctaCardContent}>
+              <span className={styles.ctaEyebrow}>Müzik Zevkin</span>
+              <span className={styles.ctaHero}>TASTE</span>
+              <span className={styles.ctaBody}>Sana özel hazırlanmış müzik zevki haritası</span>
+            </div>
+            <span className={styles.ctaCTA}>
+              Keşfet
+              <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </span>
+          </Link>
+        )}
 
         <Link href="/playlists" className={`${styles.ctaCard} ${styles.ctaCardPlaylist}`}>
           <div className={styles.ctaCardContent}>

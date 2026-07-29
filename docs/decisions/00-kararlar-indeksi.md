@@ -37,6 +37,7 @@
 
 | # | Konu | Nasıl kapandı |
 |---|---|---|
+| — | **Görsel dolum önceliği** ("kullanıcının gördüğü önce") | ✅ 2026-07-29 — Efendim C seçeneğini onayladı: hızlandırma değil **öncelik**. Kritik sorusu ("bu hesap UI'ı yavaşlatır mı?") ölçümle cevaplandı: `play_events` taraması 5.371 ms vs recap payload'ı 106 ms → 50 kat fark, recap seçildi. Migration 0147 canlıda (58 ms). → [`karar-gorsel-dolum-onceligi.md`](karar-gorsel-dolum-onceligi.md) |
 | **07** | YT Music + Apple Music kaldırma (saf Spotify) | ✅ 2026-07-28 — Efendim: "komple Rosso'dan ayır, tamamen Spotify ile devam." Worker/API/UI/DB + **playlist taşıma özelliği** kaldırıldı (migration 0146, CHECK='spotify'). → [`07-yt-music-apple-music-kaldirma-TAMAMLANDI.md`](../../archive/planlar/07-yt-music-apple-music-kaldirma-TAMAMLANDI.md) |
 | **7** | Zıt-kutup öneri motoru | ✅ 2026-07-15 — genre contrast ana skor, davranış eşiği 0.85 (ölçüldü), sosyal çevre birincil + zıt-kutup fallback. → [`karar-7-zit-kutup-oneri-motoru.md`](../../archive/planlar/karar-7-zit-kutup-oneri-motoru.md) · **kod hâlâ bekliyor:** [`03-oneri-motoru-zit-kutup-ve-sosyal-cevre.md`](../plans/03-oneri-motoru-zit-kutup-ve-sosyal-cevre.md) |
 | **9** | Story-deck + Vibe Kartı backend | ✅ 2026-07-15 — vibe persist çözüldü, 10 sanat eseri canlı. → [`karar-9-story-deck-vibe-karti-backend.md`](../../archive/planlar/karar-9-story-deck-vibe-karti-backend.md) |

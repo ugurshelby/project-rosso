@@ -28,13 +28,17 @@
 - Yavaşlığın sebebi §1.6 koruması + Spotify Dev Mode tavanı; bu **bilinçli**,
   hızlandırma kararı ölçüm ister (429 cezası 6,4 saat sürmüştü — project rules §1.6).
 
-- [ ] **Karar: bu hızda bırakılsın mı, hızlandırılsın mı?** Bugünkü tempoda
-      %85'e ulaşmak aylar alır. Seçenekler ölçülmeli: batch büyütme · tur sıklığı ·
-      yalnız *dinlenen* track'lere öncelik (materialized skor gerekir — 0143'te
-      denendi, `play_events` taraması TIMEOUT verdi, forward-fix 0144 ile geri alındı).
-- [ ] **Öncelik sırası v2:** "çok dinlenen önce" hâlâ yok (ORDER BY id ile geliyor).
-      Kullanıcının gördüğü ilk kartlar dolsun diye bu anlamlı — ama ucuz bir
-      skor kaynağı bulunmalı (recap payload'ları aday).
+- [x] **Karar verildi + uygulandı (2026-07-29): "kullanıcının gördüğü önce".**
+      Efendim hızlandırmayı değil **önceliklendirmeyi** seçti (429 riski almadan).
+      Sanatçı görseli artık recap `top_artists` ağırlığına göre sıralanıyor
+      (migration 0147, canlı 58 ms; ilk adaylar Imagine Dragons/XXXTENTACION/
+      Eminem…). Gerekçe + ölçümler:
+      [`../decisions/karar-gorsel-dolum-onceligi.md`](../decisions/karar-gorsel-dolum-onceligi.md)
+- [ ] **Track kapağı (`cover_backfill`) için aynı öncelik** — bu turda ele
+      alınmadı. Kapak %8 ve en görünür eksik; recap `top_tracks` aynı yöntemle
+      kullanılabilir (payload'da hazır).
+- [ ] **Ölç (birkaç gün sonra):** öncelikli 194 sanatçı doldu mu, AŞAMA 2'ye
+      geçildi mi? Doluluk eğrisi beklendiği gibi mi?
 
 ---
 

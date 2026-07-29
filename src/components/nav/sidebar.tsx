@@ -16,11 +16,23 @@ interface SidebarProps {
   displayName: string
   avatarUrl?: string | null
   unreadCount?: number
+  /**
+   * P0.3 faz kilidi: kullanıcının fazında AÇIK olmayan rotalar. Menüde
+   * gösterilmez — boş/kilitli sayfaya götüren bağlantı sunmayız.
+   * Sunucuda hesaplanır (layout), buraya hazır gelir.
+   */
+  lockedHrefs?: string[]
 }
 
-export function Sidebar({ displayName, avatarUrl, unreadCount = 0 }: SidebarProps) {
+export function Sidebar({
+  displayName,
+  avatarUrl,
+  unreadCount = 0,
+  lockedHrefs = [],
+}: SidebarProps) {
   const pathname = usePathname()
   const { collapsed, setCollapsed } = useSidebar()
+  const items = NAV_ITEMS.filter((item) => !lockedHrefs.includes(item.href))
   return (
     <aside className={cn(styles.sidebar, collapsed && styles.sidebarCollapsed)}>
       {/* Hamburger toggle */}
@@ -49,7 +61,7 @@ export function Sidebar({ displayName, avatarUrl, unreadCount = 0 }: SidebarProp
       </Link>
 
       <nav className={styles.nav} aria-label="Ana menü">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
           const showBadge = href === '/messages' && unreadCount > 0
           return (

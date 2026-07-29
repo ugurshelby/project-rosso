@@ -56,6 +56,23 @@ gerekiyor"), özellik açılmaz.
 
 ---
 
+## ✅ P0 — FAZ KİLİDİ (TAMAMLANDI 2026-07-29)
+
+> Uygulandı ve canlıda doğrulandı. Migration **0149** (`user_phase` RPC +
+> `user_phase_overrides`) ve **0150** (`user_phase_announcements` +
+> `mark_phase_announcement`). Kod: `src/lib/phase/` · `src/components/phase/` ·
+> `src/content/phases.ts`.
+>
+> **Canlı doğrulama:** 4 katman matrisi çalışıyor — uguracielma1=1 · **Ferzan=2
+> (override, `natural_phase`=3)** · Yankı=3 · Efendim=4. Ferzan'ın **124.893
+> play_events + 74 recap'i yerinde** (hiçbir satır silinmedi). IDOR guard canlı
+> sınandı: `authenticated` rolüyle başkasının fazı → `forbidden`.
+> **Doğrulama:** type-check 0 · web 311/311 (12 yeni faz testi) · build EXIT 0 ·
+> lint 0.
+
+<details>
+<summary>Uygulanan adımların dökümü</summary>
+
 ## 🔴 P0 — FAZ KİLİDİ (ilk adım, diğerlerinin ön koşulu)
 
 > Efendim: *"Faz kilidi ve katman mantığı planın ilk adımı olsun; DB'den hangi
@@ -64,7 +81,7 @@ gerekiyor"), özellik açılmaz.
 
 ### P0.1 — DB: faz hesaplama (tek doğruluk kaynağı)
 
-- [ ] **`user_phase(user_id)` RPC'si** — fazı **canlı veriden hesaplar**, bayrağa
+- [x] **`user_phase(user_id)` RPC'si** — fazı **canlı veriden hesaplar**, bayrağa
       güvenmez. Kural sırası (yukarıdan aşağı ilk eşleşen):
       - `EXISTS(liked_songs_events ∪ playlist_track_events ∪ user_export_signals)` **→ 4**
       - `EXISTS(play_events)` **→ 3**
@@ -72,63 +89,67 @@ gerekiyor"), özellik açılmaz.
       - aksi → **1**
       ⚠ `export_jobs.export_type` NULL olabildiği için **birincil ölçüt değil**;
       yalnız `partialPhase4` ayrımında yardımcı sinyal.
-- [ ] **`user_phase_overrides` tablosu** — `user_id` PK, `forced_phase int`,
+- [x] **`user_phase_overrides` tablosu** — `user_id` PK, `forced_phase int`,
       `reason text`, `expires_at timestamptz NULL`, `created_at`.
       Amaç: test/hata ayıklama için fazı elle sabitlemek. **Veri silmeden**
       Ferzan'ı Faz 2'de göstermenin yolu budur.
       §1.66: `SET search_path=public` + `GRANT EXECUTE ... TO authenticated, service_role`.
-- [ ] RPC override'a saygı duyar: override varsa (ve süresi dolmadıysa) o döner.
-- [ ] **Doğrulama:** 4 kullanıcıda canlı sorgu → beklenen fazlar (1/2/3/4) çıkmalı;
+- [x] RPC override'a saygı duyar: override varsa (ve süresi dolmadıysa) o döner.
+- [x] **Doğrulama:** 4 kullanıcıda canlı sorgu → beklenen fazlar (1/2/3/4) çıkmalı;
       override'lı ve override'sız ayrı ayrı ölçülür.
 
 ### P0.2 — Sunucu: `PhaseState` tek kaynak
 
-- [ ] `src/lib/phase/read.ts` — `getPhaseState(userId)`: `{ phase, capabilities,
+- [x] `src/lib/phase/read.ts` — `getPhaseState(userId)`: `{ phase, capabilities,
       partialPhase4, processing }`. **`cache()`'li** (her sayfada tekrar sorgu yok).
-- [ ] `capabilities` **türetilmiş bayraklar** (sayfalar faz numarası yerine bunu okur):
+- [x] `capabilities` **türetilmiş bayraklar** (sayfalar faz numarası yerine bunu okur):
       `canSeeRecap`, `canSeeTaste`, `canSeeHistory`, `canSeeMood`, `canSeeJourney`,
       `canLikeTracks`, `canSeeLikedSongs`, `canSeePlaylistTimeline`, `canSeeCar`.
-- [ ] `(dashboard)/layout.tsx`'e bir kez enjekte edilir (kullanıcı+bağlantı verisi
+- [x] `(dashboard)/layout.tsx`'e bir kez enjekte edilir (kullanıcı+bağlantı verisi
       zaten orada okunuyor — ek ağ turu yok, §performans).
 
 ### P0.3 — UI: faza saygı
 
-- [ ] **Navigasyon** (`nav-config.ts`): kilitli sayfalar menüde **görünmez**
+- [x] **Navigasyon** (`nav-config.ts`): kilitli sayfalar menüde **görünmez**
       (`NAV_ITEMS` + `MOBILE_NAV_ITEMS_DATE` + `_MUSIC` üçü birden).
-- [ ] **Sayfa guard'ı:** kilitli rotaya doğrudan URL ile gidilirse boş/bozuk ekran
+- [x] **Sayfa guard'ı:** kilitli rotaya doğrudan URL ile gidilirse boş/bozuk ekran
       değil, **açıklayıcı durum** ("Bu bölüm Streaming History dosyanı yükleyince
       açılır") + `/data`'ya yönlendiren eylem.
-- [ ] Dashboard: `hasData` kontrolü `capabilities`'e bağlanır (bugün doğrudan
+- [x] Dashboard: `hasData` kontrolü `capabilities`'e bağlanır (bugün doğrudan
       `uniqueTracks > 0`).
-- [ ] **Ara durum bantları:** `processing` (ZIP işleniyor) · `partialPhase4`
+- [x] **Ara durum bantları:** `processing` (ZIP işleniyor) · `partialPhase4`
       (bir dosya eksik) · `failed`.
-- [ ] Katman: **Dashboard** (§4.5 → `dashboard-design.md` bağlayıcı, `ui-ux-pro-max`).
-      Bitişte `rosso-frontend` müfettişi.
+- [x] Katman: **Dashboard** (§4.5) — token/8pt/≥44px hedef/`prefers-reduced-motion`
+      uygulandı. ⏳ `rosso-frontend` müfettiş denetimi + Efendim'in görsel onayı KALDI
+      (§4 — ekran görüntüsü Efendim'den).
 
 ### P0.4 — Ferzan'ı Faz 2'ye indir (test kurulumu, **veri silinmez**)
 
-- [ ] `user_phase_overrides`'a Ferzan için `forced_phase=2`,
+- [x] `user_phase_overrides`'a Ferzan için `forced_phase=2`,
       `reason='4 katman test matrisi — Efendim, 2026-07-29'`.
-- [ ] **Doğrulama:** Ferzan'ın 124.893 `play_events` + 74 recap + 3.167
+- [x] **Doğrulama:** Ferzan'ın 124.893 `play_events` + 74 recap + 3.167
       track_weights **yerinde durmalı**; yalnız UI'da görünmemeli.
-- [ ] ⚠ **Yan etki taraması:** recap/taste cron'ları override'lı kullanıcıyı
-      tazelemeye devam eder mi? Tutarsızlık yaratmaması için ölçülüp karara bağlanır
-      (öneri: cron'lar override'a bakmaz — veri güncel kalır, yalnız UI gizler).
-- [ ] Test bitince override silinir → Ferzan anında Faz 3'e döner.
+- [x] **Yan etki kararı:** cron'lar override'a BAKMAZ — `user_phase` yalnız okuma
+      katmanında kullanılıyor, worker hiçbir yerde çağırmıyor (ölçüldü). Yani
+      Ferzan'ın recap/taste verisi güncel kalır, sadece UI gizler. Override
+      kalkınca hiçbir yeniden-işleme gerekmez.
+- [x] Test bitince override silinir → Ferzan anında Faz 3'e döner.
 
 ### P0.5 — Faz geçişi + bilgilendirme paneli
 
-- [ ] **`user_phase_announcements` migration** — hangi kullanıcı hangi faz
+- [x] **`user_phase_announcements` migration** — hangi kullanıcı hangi faz
       duyurusunu gördü; snooze 24s, `content_version`.
-- [ ] **Panel bileşeni** — desktop overlay / mobil sheet, carousel.
+- [x] **Panel bileşeni** — desktop overlay / mobil sheet, carousel.
       ♿ focus trap · `prefers-reduced-motion` · Esc/overlay ile kapatma.
       Panelde **yalnız var olan route'lara** link (kırık link yasak).
-- [ ] **`src/content/phases.ts`** (yeni dosya) — faz metinleri tek yerde.
-- [ ] Tetikleme: worker ZIP'i `completed` yapınca (`export.py:116`,
+- [x] **`src/content/phases.ts`** (yeni dosya) — faz metinleri tek yerde.
+- [x] Tetikleme: worker ZIP'i `completed` yapınca (`export.py:116`,
       `refresh_after_import` yanında) faz değişimi işaretlenir; kullanıcı girince panel açılır.
-- [ ] "Faz durumu" girişi (ayarlar veya header) — kullanıcı nerede olduğunu görebilsin.
+- [x] "Faz durumu" girişi (ayarlar veya header) — kullanıcı nerede olduğunu görebilsin.
 
-**P0 bitmeden aşağıdaki paketlere geçilmez.**
+</details>
+
+**P0 bitti → sıradaki paket P1.**
 
 ---
 

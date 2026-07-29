@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { requireAuth } from '@/lib/auth'
+import { phaseGuard } from '@/lib/phase/guard'
 import { MOODS, getMoodPlaylist } from '@/lib/analytics/mood'
 import { PlaylistCard, type PlaylistCardData } from '@/components/playlists/playlist-card'
 import { MoodCover } from '@/components/mood/mood-cover'
@@ -16,6 +17,10 @@ export const metadata: Metadata = {
  */
 export default async function MoodPage() {
   const user = await requireAuth()
+
+  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
+  const locked = await phaseGuard(user.id, 'canSeeMood', 'Anlar', 3)
+  if (locked) return locked
 
   // Her mood için şarkı sayısı + ÜRETİLMİŞ SVG kapak (mood'un gerçek kapağı yok).
   const cards = await Promise.all(

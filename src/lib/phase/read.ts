@@ -1,0 +1,184 @@
+import 'server-only'
+import { cache } from 'react'
+import { createClient } from '@/lib/supabase/server'
+
+/**
+ * P0.2 — Faz kilidi, sunucu tarafı tek doğruluk kaynağı.
+ * Plan: docs/plans/02-zip-verisi-urune-baglama.md §P0
+ *
+ * Fazlar (Efendim'in katman dili):
+ *   1 = kayıt var, bağlantı yok
+ *   2 = + Spotify OAuth bağlı
+ *   3 = + Streaming History ZIP işlendi
+ *   4 = + Account Data ve Technical Log ZIP (ikisi birlikte)
+ *
+ * Sayfalar faz NUMARASINA bakmaz — `capabilities` okur. Böylece bir özelliğin
+ * hangi fazda açıldığı değişirse tek yer güncellenir.
+ */
+
+export type Phase = 1 | 2 | 3 | 4
+
+export interface PhaseCapabilities {
+  /** Faz 2+ — Spotify canlı API'sine dayanan yüzeyler */
+  canSeePlaylists: boolean
+  canLikeTracks: boolean
+  /** Faz 3+ — Streaming History gerektiren yüzeyler */
+  canSeeRecap: boolean
+  canSeeTaste: boolean
+  canSeeHistory: boolean
+  canSeeMood: boolean
+  canSeeJourney: boolean
+  /** Faz 4 — iki ZIP birlikte gerektiren yüzeyler */
+  canSeeLikedSongs: boolean
+  canSeePlaylistTimeline: boolean
+  canSeeCar: boolean
+}
+
+export interface PhaseState {
+  phase: Phase
+  /** Test override'ı aktif mi (UI "test modu" rozetı gösterebilir). */
+  isOverride: boolean
+  /** Override maskelese bile gerçek durum — admin/hata ayıklama için. */
+  naturalPhase: Phase
+  /** Faz 4'e bir dosya kaldı mı? (biri var, diğeri yok) */
+  partialPhase4: boolean
+  /** ZIP şu an işleniyor mu — "işleniyor" bandı için. */
+  processing: boolean
+  capabilities: PhaseCapabilities
+}
+
+function buildCapabilities(phase: Phase): PhaseCapabilities {
+  return {
+    canSeePlaylists: phase >= 2,
+    canLikeTracks: phase >= 2,
+    canSeeRecap: phase >= 3,
+    canSeeTaste: phase >= 3,
+    canSeeHistory: phase >= 3,
+    canSeeMood: phase >= 3,
+    canSeeJourney: phase >= 3,
+    canSeeLikedSongs: phase >= 4,
+    canSeePlaylistTimeline: phase >= 4,
+    canSeeCar: phase >= 4,
+  }
+}
+
+/** Veri okunamazsa en kısıtlı hâl — açık kalmaktansa kapalı kal (güvenli taraf). */
+const FALLBACK: PhaseState = {
+  phase: 1,
+  isOverride: false,
+  naturalPhase: 1,
+  partialPhase4: false,
+  processing: false,
+  capabilities: buildCapabilities(1),
+}
+
+interface PhaseRow {
+  phase: number
+  is_override: boolean
+  natural_phase: number
+  has_account_data: boolean
+  has_technical_log: boolean
+  processing: boolean
+}
+
+function toPhase(value: number): Phase {
+  if (value >= 4) return 4
+  if (value === 3) return 3
+  if (value === 2) return 2
+  return 1
+}
+
+/**
+ * Kullanıcının faz durumunu döner.
+ *
+ * `cache()` ile sarılı: aynı istek içinde kaç kez çağrılırsa çağrılsın DB'ye
+ * tek tur gider (layout + sayfa + bileşen hepsi aynı sonucu paylaşır).
+ */
+export const getPhaseState = cache(async (userId: string): Promise<PhaseState> => {
+  const supabase = await createClient()
+  // NOT: `user_phase` migration 0149 ile eklendi; üretilmiş tip dosyası (db:types)
+  // henüz onu tanımıyor. `db:types` scripti bozuk olduğu için (bkz. hafıza:
+  // aşama-D dersi, tip dosyasını sessizce bozuyor) elle yenilemek yerine burada
+  // dar bir cast kullanıyoruz. Şekil doğrulaması aşağıda zaten yapılıyor.
+  const { data, error } = await (
+    supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: unknown }>
+  )('user_phase', { p_user: userId })
+
+  if (error || !data || (Array.isArray(data) && data.length === 0)) {
+    return FALLBACK
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as PhaseRow
+  const phase = toPhase(Number(row.phase))
+
+  return {
+    phase,
+    isOverride: Boolean(row.is_override),
+    naturalPhase: toPhase(Number(row.natural_phase)),
+    // Faz 4'e "bir dosya kaldı": biri var, diğeri yok.
+    partialPhase4: Boolean(row.has_account_data) !== Boolean(row.has_technical_log),
+    processing: Boolean(row.processing),
+    capabilities: buildCapabilities(phase),
+  }
+})
+
+/**
+ * P0.5 — Faz geçiş paneli bu kullanıcıya şu an gösterilmeli mi?
+ *
+ * Gösterilir ki: bu faz için kayıt yok (hiç görülmemiş) VEYA snooze süresi
+ * dolmuş ve henüz "Anladım" denmemiş.
+ * Faz 1'de panel yok — kullanıcı zaten onboarding'den yeni çıktı.
+ */
+export const shouldShowPhasePanel = cache(async (userId: string, phase: Phase): Promise<boolean> => {
+  if (phase < 2) return false
+
+  const supabase = await createClient()
+  // NOT: tablo migration 0150 ile eklendi; üretilmiş tip dosyası henüz tanımıyor
+  // (bkz. yukarıdaki `user_phase` notu — db:types scripti güvenilmez).
+  const { data, error } = await (
+    supabase.from as unknown as (t: string) => {
+      select: (c: string) => {
+        eq: (c: string, v: unknown) => {
+          eq: (c: string, v: unknown) => {
+            maybeSingle: () => Promise<{
+              data: { dismissed_at: string | null; snoozed_until: string | null } | null
+              error: unknown
+            }>
+          }
+        }
+      }
+    }
+  )('user_phase_announcements')
+    .select('dismissed_at, snoozed_until')
+    .eq('user_id', userId)
+    .eq('phase', phase)
+    .maybeSingle()
+
+  // Okuma hatasında paneli GÖSTERME — kullanıcıyı her sayfada rahatsız etmektense
+  // duyuruyu kaçırmak yeğdir.
+  if (error) return false
+  if (!data) return true
+  if (data.dismissed_at) return false
+  if (data.snoozed_until) return new Date(data.snoozed_until) <= new Date()
+  return false
+})
+
+/** Rota → gereken yetenek. Sayfa guard'ı ve nav gizleme buradan okur. */
+export const ROUTE_CAPABILITY: Record<string, keyof PhaseCapabilities> = {
+  '/recap': 'canSeeRecap',
+  '/journey': 'canSeeJourney',
+  '/taste': 'canSeeTaste',
+  '/gecmis': 'canSeeHistory',
+  '/mood': 'canSeeMood',
+  '/playlists': 'canSeePlaylists',
+}
+
+/** Bu rota şu faz durumunda açık mı? Tanımsız rota → her zaman açık. */
+export function isRouteUnlocked(href: string, state: PhaseState): boolean {
+  const need = ROUTE_CAPABILITY[href]
+  if (!need) return true
+  return state.capabilities[need]
+}

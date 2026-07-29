@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
+import { phaseGuard } from '@/lib/phase/guard'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import {
   getGenreDistribution,
@@ -106,6 +107,10 @@ function deriveMusicalIdentity(
 // ── Page ────────────────────────────────────────────────────────────────────
 export default async function TastePage() {
   const user = await requireAuth()
+
+  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
+  const locked = await phaseGuard(user.id, 'canSeeTaste', 'Zevkin', 3)
+  if (locked) return locked
 
   // FAZ 2: recently-played'i arka planda tazele (fire-and-forget, debounce worker'da).
   void triggerUserRefresh(user.id, 'recently_played')

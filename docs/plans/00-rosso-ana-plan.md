@@ -101,11 +101,13 @@ Ferzan'ın `spotify_user_id`'si NULL olduğu için cron **her turda** fazladan b
 `9vrq6p8v8xevf1lwwj4k213vc`.
 - [ ] `/me` başarılıysa `spotify_user_id`'yi kaydet, bir daha sorma.
 
-### Görsel doluluğu → [`01-dinleme-gecmisi-sayfasi.md`](01-dinleme-gecmisi-sayfasi.md)
-Track kapağı **%7,9**, sanatçı görseli **%2,3** (2026-07-29 canlı). Cron'lar kurulu
-ve çalışıyor ama Spotify Dev Mode tavanı + §1.6 koruması yüzünden çok yavaş —
-bu hızda hedefe (%85) ulaşmak aylar alır. **Hızlandırma kararı ölçüm ister.**
-Kullanıcı şu an çoğunlukla gri kutu görüyor (recap + dashboard + /gecmis hepsi).
+### Görsel doluluğu — ✅ öncelik uygulandı, dolum sürüyor (izleme)
+Sıralama düzeltildi: **0147** (sanatçı) + **0148** (track kapağı) recap
+ağırlığına göre "kullanıcının gördüğü önce" doldurur. 0148 ayrıca ağır bir
+performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
+[`archive/planlar/01-dinleme-gecmisi-sayfasi-TAMAMLANDI.md`](../../archive/planlar/01-dinleme-gecmisi-sayfasi-TAMAMLANDI.md)'e taşındı.
+- [ ] **Birkaç gün sonra ÖLÇ:** öncelikli küme doldu mu, sonraki aşamaya geçildi
+      mi? Başlangıç: kapak %8 · sanatçı %2,3. (Dev Mode tavanı → yavaş ama doğru sırayla.)
 
 ---
 

@@ -1,4 +1,4 @@
-# FAZ ZIP-ÜRÜN — Account Data + Technical Log verisini ürüne bağlama
+# FAZ ZIP-ÜRÜN — Faz kilidi + Account Data/Technical Log verisini ürüne bağlama
 
 > **Kararlar kapalı, kod bekliyor.** Karar spec'i 2026-07-29'da tamamlandı
 > (A1–A13 onaylı, B1/B4/B9/B10 vazgeçildi) ve bu plana dönüştürüldü.
@@ -6,79 +6,161 @@
 > **Ek kataloglar:** [`../decisions/inferences-katalog.md`](../decisions/inferences-katalog.md) (A12) ·
 > [`../decisions/wrapped2025-katalog.md`](../decisions/wrapped2025-katalog.md) (A13)
 >
-> **Neden bu plan var:** `liked_songs_events`, `playlist_track_events`,
-> `car_sessions`, `user_export_signals` tabloları **gerçek veriyle dolu ama
-> hiçbir ürün yüzeyi okumuyor.** Bu plan o boşluğu kapatır.
+> **Sıra bağlayıcıdır.** P0 → P1 → … kronolojik uygulanır; P0 bitmeden diğerleri
+> başlamaz (faz kilidi olmadan her özellik "boş kart" gösterme riski taşır).
+> Plan bittiğinde her şey hazır olmalı — ara sürüm/etiket yok.
 
 ---
 
-## ⚠ ÖNCE OKU — canlı veri gerçeği (2026-07-29 ölçüldü, §1.5)
+## Faz tanımı (Efendim'in katman dili, 2026-07-29)
 
-| Tablo | Satır | **Kaç kullanıcıda?** |
+| Faz | Koşul | Kullanıcı görür |
 |---|---|---|
-| `liked_songs_events` | 3.005 | **1** (yalnız Efendim) |
-| `playlist_track_events` | 7.614 (`added_at` %100) | **1** |
-| `car_sessions` | 114 | **1** |
-| `user_export_signals` | 7 | **1** |
-| `play_events.shuffle` | 331.247 (%99,5) | 3 (hepsi) |
+| **1** | Kayıt + profil (bağlantı yok) | Hoş geldin, profil, ayarlar |
+| **2** | + Spotify OAuth bağlı | Canlı API verisi, playlist'ler, beğen/kaldır (A5) |
+| **3** | + **Streaming History ZIP** işlendi | `/gecmis`, `/recap`, `/taste`, `/journey`, `/mood`, shuffle (A9) |
+| **4** | + **Account Data ve Technical Log ZIP** (**ikisi birlikte**) | A1–A4, A6–A8, A10–A12 |
 
-**Bu planın tamamı Faz 3'e bağlı ve Faz 3'te bugün TEK kullanıcı var.** Ferzan ve
-Yankı yalnız Streaming History yükledi (Faz 2). Dolayısıyla:
-
-- Her özellik **veri yoksa görünmemeli** (boş kart yasak — faz kilidi bunun içindir).
-- Test/doğrulama tek kullanıcıyla yapılacak; "3 kullanıcıda çalışıyor" denemez.
-- ⚠ **Eşik kalibrasyonu riski:** A4'ün sayıları (1.271 / 326 / 1.500) tek kişinin
-  verisinden. İkinci Faz-3 kullanıcısı gelince eşikler yeniden ölçülmeli.
+**Faz 4 kuralı:** tek ZIP yeterli değil → `partialPhase4` bandı ("bir dosya daha
+gerekiyor"), özellik açılmaz.
 
 ---
 
-## Faz kilidi (tüm paketler için bağlayıcı)
+## ⚠ Canlı gerçek (2026-07-29 ölçüldü, §1.5)
 
-| Faz | Koşul | Bu planda açılan |
-|---|---|---|
-| 1 | Spotify OAuth | A5 (beğen/kaldır) |
-| 2 | Streaming History ZIP | A9 (shuffle), A13 kısmen |
-| **3** | Account Data **+** Technical Log (**ikisi birlikte**) | A1–A4, A6–A8, A10–A12 |
+**Test matrisi zaten canlıda mevcut** — dört fazın da gerçek kullanıcısı var:
 
-**Faz 3 kuralı:** tek ZIP yeterli değil → `partialPhase3` bandı gösterilir.
+| Kişi | Spotify | play_events | ZIP-2 sinyalleri | Doğal faz |
+|---|---|---|---|---|
+| uguracielma1@gmail.com | ❌ | 0 | 0 | **1** |
+| Ferzan | ✅ | 124.893 | 0 | 3 → *test için 2'ye indirilecek* |
+| Yankı | ✅ | 77.312 | 0 | **3** |
+| Uğur (Efendim) | ✅ | 124.182 | 3.005 / 7.614 / 7 | **4** |
+
+**Faz 4 verisi bugün TEK kullanıcıda.** Sonuçları:
+- Her özellik veri yoksa görünmemeli (boş kart yasak — faz kilidinin varlık sebebi).
+- ⚠ A4 eşikleri (1.271 / 326 / 1.500) tek kişiden kalibre; ikinci Faz-4
+  kullanıcısı gelince yeniden ölçülmeli.
+
+### Ölçülen kod gerçekleri (plan bunlara dayanıyor — varsayım değil)
+
+| Bulgu | Sonuç |
+|---|---|
+| `platform_connections.export_imported` **üç kullanıcıda da `false`**, API'de dönüyor ama **hiçbir UI tüketmiyor** | Bayrak güvenilmez → faz **hesaplanacak** |
+| `export_jobs.export_type` Ferzan+Uğur'un eski işlerinde **NULL** (alan sonradan eklendi) | Faz hesabı yalnız bu alana dayanamaz |
+| Dashboard boş-durum kriteri: `dashStats.uniqueTracks > 0` → doğrudan `play_events` | Faz 3 sinyali = `play_events` varlığı |
+| Faz-bağımlı sayfalar: dashboard (4 dosya), recap (5), journey (1) | Kilit noktaları belli |
+| `src/content/phases.ts` **yok** | P0'da yeni dosya |
+| Navigasyon: `src/components/nav/nav-config.ts` (`NAV_ITEMS` + 2 mobil liste) | Menü gizleme tek yerden |
+| Worker ZIP `completed` → `refresh_after_import` (`worker/app/cron/export.py:116`) | Faz geçişi buraya bağlanır |
 
 ---
 
-## 🔵 P1 — Playlists & Beğeni
+## 🔴 P0 — FAZ KİLİDİ (ilk adım, diğerlerinin ön koşulu)
 
-Yüzey: `/playlists`, playlist detay. Katman: **Dashboard** (§4.5 →
-`dashboard-design.md` bağlayıcı, `ui-ux-pro-max`).
+> Efendim: *"Faz kilidi ve katman mantığı planın ilk adımı olsun; DB'den hangi
+> kullanıcı hangi katmanda takip edilebilsin, UI ona göre şekillensin. Ferzan
+> için de bir şey silmemize gerek kalmaz."*
 
-- [ ] **A5 — Beğen / beğeniden kaldır** (Faz 1'den itibaren)
+### P0.1 — DB: faz hesaplama (tek doğruluk kaynağı)
+
+- [ ] **`user_phase(user_id)` RPC'si** — fazı **canlı veriden hesaplar**, bayrağa
+      güvenmez. Kural sırası (yukarıdan aşağı ilk eşleşen):
+      - `EXISTS(liked_songs_events ∪ playlist_track_events ∪ user_export_signals)` **→ 4**
+      - `EXISTS(play_events)` **→ 3**
+      - `EXISTS(platform_connections WHERE platform='spotify' AND is_active)` **→ 2**
+      - aksi → **1**
+      ⚠ `export_jobs.export_type` NULL olabildiği için **birincil ölçüt değil**;
+      yalnız `partialPhase4` ayrımında yardımcı sinyal.
+- [ ] **`user_phase_overrides` tablosu** — `user_id` PK, `forced_phase int`,
+      `reason text`, `expires_at timestamptz NULL`, `created_at`.
+      Amaç: test/hata ayıklama için fazı elle sabitlemek. **Veri silmeden**
+      Ferzan'ı Faz 2'de göstermenin yolu budur.
+      §1.66: `SET search_path=public` + `GRANT EXECUTE ... TO authenticated, service_role`.
+- [ ] RPC override'a saygı duyar: override varsa (ve süresi dolmadıysa) o döner.
+- [ ] **Doğrulama:** 4 kullanıcıda canlı sorgu → beklenen fazlar (1/2/3/4) çıkmalı;
+      override'lı ve override'sız ayrı ayrı ölçülür.
+
+### P0.2 — Sunucu: `PhaseState` tek kaynak
+
+- [ ] `src/lib/phase/read.ts` — `getPhaseState(userId)`: `{ phase, capabilities,
+      partialPhase4, processing }`. **`cache()`'li** (her sayfada tekrar sorgu yok).
+- [ ] `capabilities` **türetilmiş bayraklar** (sayfalar faz numarası yerine bunu okur):
+      `canSeeRecap`, `canSeeTaste`, `canSeeHistory`, `canSeeMood`, `canSeeJourney`,
+      `canLikeTracks`, `canSeeLikedSongs`, `canSeePlaylistTimeline`, `canSeeCar`.
+- [ ] `(dashboard)/layout.tsx`'e bir kez enjekte edilir (kullanıcı+bağlantı verisi
+      zaten orada okunuyor — ek ağ turu yok, §performans).
+
+### P0.3 — UI: faza saygı
+
+- [ ] **Navigasyon** (`nav-config.ts`): kilitli sayfalar menüde **görünmez**
+      (`NAV_ITEMS` + `MOBILE_NAV_ITEMS_DATE` + `_MUSIC` üçü birden).
+- [ ] **Sayfa guard'ı:** kilitli rotaya doğrudan URL ile gidilirse boş/bozuk ekran
+      değil, **açıklayıcı durum** ("Bu bölüm Streaming History dosyanı yükleyince
+      açılır") + `/data`'ya yönlendiren eylem.
+- [ ] Dashboard: `hasData` kontrolü `capabilities`'e bağlanır (bugün doğrudan
+      `uniqueTracks > 0`).
+- [ ] **Ara durum bantları:** `processing` (ZIP işleniyor) · `partialPhase4`
+      (bir dosya eksik) · `failed`.
+- [ ] Katman: **Dashboard** (§4.5 → `dashboard-design.md` bağlayıcı, `ui-ux-pro-max`).
+      Bitişte `rosso-frontend` müfettişi.
+
+### P0.4 — Ferzan'ı Faz 2'ye indir (test kurulumu, **veri silinmez**)
+
+- [ ] `user_phase_overrides`'a Ferzan için `forced_phase=2`,
+      `reason='4 katman test matrisi — Efendim, 2026-07-29'`.
+- [ ] **Doğrulama:** Ferzan'ın 124.893 `play_events` + 74 recap + 3.167
+      track_weights **yerinde durmalı**; yalnız UI'da görünmemeli.
+- [ ] ⚠ **Yan etki taraması:** recap/taste cron'ları override'lı kullanıcıyı
+      tazelemeye devam eder mi? Tutarsızlık yaratmaması için ölçülüp karara bağlanır
+      (öneri: cron'lar override'a bakmaz — veri güncel kalır, yalnız UI gizler).
+- [ ] Test bitince override silinir → Ferzan anında Faz 3'e döner.
+
+### P0.5 — Faz geçişi + bilgilendirme paneli
+
+- [ ] **`user_phase_announcements` migration** — hangi kullanıcı hangi faz
+      duyurusunu gördü; snooze 24s, `content_version`.
+- [ ] **Panel bileşeni** — desktop overlay / mobil sheet, carousel.
+      ♿ focus trap · `prefers-reduced-motion` · Esc/overlay ile kapatma.
+      Panelde **yalnız var olan route'lara** link (kırık link yasak).
+- [ ] **`src/content/phases.ts`** (yeni dosya) — faz metinleri tek yerde.
+- [ ] Tetikleme: worker ZIP'i `completed` yapınca (`export.py:116`,
+      `refresh_after_import` yanında) faz değişimi işaretlenir; kullanıcı girince panel açılır.
+- [ ] "Faz durumu" girişi (ayarlar veya header) — kullanıcı nerede olduğunu görebilsin.
+
+**P0 bitmeden aşağıdaki paketlere geçilmez.**
+
+---
+
+## 🔵 P1 — Playlists & Beğeni (Faz 4; A5 Faz 2'den)
+
+- [ ] **A5 — Beğen / beğeniden kaldır** (Faz 2'den itibaren)
       Spotify Web API **yazma**. §1.6 zorunlu: kuyruk + 250ms geçit + 429'da
-      cooldown'ı DB'ye yaz. *Bu paketteki tek dış-API-yazan iş — önce bu yapılmalı,
-      A4 ona dayanıyor.*
-- [ ] **A1 — Playlist tarih + sıralama** — oluşturma tarihi + her şarkıda
-      eklenme tarihi (`playlist_track_events.added_at`, %100 dolu), eklenmeye göre sırala.
+      cooldown'ı DB'ye yaz. *Paketteki tek dış-API-yazan iş; A4 buna dayanır.*
+- [ ] **A1 — Playlist tarih + sıralama** — oluşturma tarihi + şarkı bazında
+      eklenme tarihi (`playlist_track_events.added_at`, **%100 dolu** — ölçüldü).
 - [ ] **A2 — "Beğenilen Şarkılar" oto-playlist** (~3.000 satır)
-      ⚠ İki zorunluluk: **sanallaştırma** (virtualize) + **DB-taraflı sıralı RPC**.
-      Supabase REST ~1000 satırda sessizce kırpar (project rules §1.65) — `.limit()` yalan söyler.
-- [ ] **A4 — "Gözden Kaçırdıkların" + "Tozlu Raflar"** (2 sekme, her satırda A5 aksiyonu)
+      ⚠ **Sanallaştırma** + **DB-taraflı sıralı RPC** zorunlu. Supabase REST
+      ~1000 satırda sessizce kırpar (project rules §1.65) — `.limit()` yalan söyler.
+- [ ] **A4 — "Gözden Kaçırdıkların" + "Tozlu Raflar"** (2 sekme, satırda A5 aksiyonu)
 
       | Sekme | Filtre | Ölçülen (tek kullanıcı) |
       |---|---|---|
       | Gözden Kaçırdıkların | beğenilmemiş + 20+ dinleme | 1.271 |
       | Tozlu Raflar | beğenmiş + ≤2 çalma | 326 |
       | Tozlu Raflar (nostalji) | beğenmiş + 1 yıldır dinlenmemiş | 1.500 |
-- [ ] **A8 — Playlist büyüme grafiği** — `added_at` → kümülatif alan grafiği.
-      Görselleştirme öncesi `dataviz` skill'i yüklenir.
+- [ ] **A8 — Playlist büyüme grafiği** — `added_at` → kümülatif alan.
+      Grafik öncesi `dataviz` skill'i yüklenir.
 
 ---
 
 ## 🔵 P2 — Taste & Kimlik
 
-- [ ] **A9 — Shuffle → kimlik metriği** (Faz 2, **veri hazır: %99,5**)
+- [ ] **A9 — Shuffle → kimlik metriği** (Faz 3; **veri hazır: %99,5** — ölçüldü)
       Ayrı kart DEĞİL; recap/journey/taste kimlik metriği + eşleşme girdisi.
-      Anlam: bilinçli sıralı çalma vs akışa bırakma.
-- [ ] **A3 — Beğeni → taste skoru** — beğeni pozitif sinyal; ağırlık bu pakette belirlenir.
-- [ ] **A11 — Daylist → öneri adı havuzu** ("metal monday morning" tarzı) +
-      Rosso kimlik metinleriyle kıyas. **Ayrı UI yok.**
-- [ ] **A13.9 — Motor girdileri:** `avgTrackPopularityScore` (mainstream↔niş),
+- [ ] **A3 — Beğeni → taste skoru** — ağırlık bu pakette belirlenir.
+- [ ] **A11 — Daylist → öneri adı havuzu** + Rosso kimlik metinleriyle kıyas. **UI yok.**
+- [ ] **A13.9 — Motor girdileri:** `avgTrackPopularityScore`,
       `percentListenedExplicit`, `multilinguistRankingScore`.
 
 ---
@@ -92,25 +174,22 @@ Yüzey: `/playlists`, playlist detay. Katman: **Dashboard** (§4.5 →
 
 ## 🔵 P4 — Worker & ZIP Parser
 
-- [ ] **A7 — YourLibrary parser** — bugün yalnız `tracks` okunuyor; `albums` +
-      `artists` de yakalanacak (albüm kaydetmek şarkı beğenmekten güçlü niyet sinyali).
-      Worker + migration.
-- [ ] **A10 — SoundCapsule** — arka plan **doğrulama** sinyali ("Spotify haftanı
-      böyle özetledi"); ayrı özellik değil, kullanıcıya gösterilmez.
-- [ ] **A12 — Inferences normalize** → `user_export_signals`.
-      ~31 etiket tutulur, ~120 çöp (3P reklam/hash/test/tautoloji) **atılır**.
-      Detay: [`../decisions/inferences-katalog.md`](../decisions/inferences-katalog.md)
+- [ ] **A7 — YourLibrary parser** — bugün yalnız `tracks`; `albums` + `artists`
+      eklenecek (albüm kaydetmek beğenmekten güçlü niyet sinyali). Worker + migration.
+- [ ] **A10 — SoundCapsule** — arka plan **doğrulama** sinyali; kullanıcıya gösterilmez.
+- [ ] **A12 — Inferences normalize** → `user_export_signals`. ~31 etiket tutulur,
+      ~120 çöp atılır. Detay: [`../decisions/inferences-katalog.md`](../decisions/inferences-katalog.md)
 
 ---
 
 ## 🔵 P5 — Eşleşme & Öneri Motoru
 
-> ⚠ **Ön koşul:** eşleşme motorunun bugün gerçek kullanıcıyı atladığı ölçüldü
-> (2026-07-29: Yankı'nın 5 slotunun **hepsi test profili**, oysa Ferzan'la 224
-> ortak şarkısı var). Bu pakete girmeden önce o kalibrasyon sorunu incelenmeli —
-> yoksa yeni sinyaller bozuk bir motora eklenmiş olur.
+> ⚠ **Ön koşul (2026-07-29 ölçüldü):** motor bugün gerçek kullanıcıyı atlıyor —
+> Yankı'nın 5 slotunun **hepsi test profili**, oysa Ferzan'la **224 ortak şarkısı**
+> var. Bu kalibrasyon sorunu çözülmeden yeni sinyal eklemek bozuk motoru besler.
 
-- [ ] A12 — ~31 normalize etiketin eşleşme/öneriye entegrasyonu
+- [ ] Kalibrasyon sorununu ölç ve düzelt (ön koşul)
+- [ ] A12 — ~31 normalize etiketin entegrasyonu
 - [ ] A13.9 — Multilinguist skoru
 - [ ] A9 + A13.1 — Shuffle + duygu profili motor girdisi
 
@@ -119,50 +198,20 @@ Yüzey: `/playlists`, playlist detay. Katman: **Dashboard** (§4.5 →
 ## 🔵 P6 — Recap v2 (A13)
 
 Katman: **Recap & Journey** (§4.5 → `recap-journey-design.md` bağlayıcı,
-`design-taste-frontend`). ⚠ [`recap-kart-tasarim-prensipleri`] hafıza kaydı
-bağlayıcı: 1:1 oran kutsal, ellipsis yasak, dikey yazım yasak.
+`design-taste-frontend`). ⚠ Recap kart prensipleri bağlayıcı: 1:1 oran kutsal,
+ellipsis yasak, dikey yazım yasak.
 
-- [ ] **A13.1 — Duygu profili** ⭐ *kritik* — party/love/sad/angry.
-      Önce **kalibrasyon** (Wrapped 2025 değerleriyle Rosso algoritmasını sına),
-      sonra UI (yıllık + aylık). Kaynak `play_events` — Spotify'ın sayısı kopyalanmaz.
-- [ ] **A13.2 — Yıllık keşif toplamı** — mevcut ay-bazlı Discovery kartı korunur, toplam eklenir.
-- [ ] **A13.3 — #1 sanatçı/şarkı vurgusu** + dinleme saati.
-- [ ] **A13.4 — Sanatçı yıllık akış grafikleri** (yıllık only) — smooth akış,
-      12 keskin sütun DEĞİL.
-- [ ] **A13.5 — Takıntı AHA kartı** (yıllık only) — streak'lerden en çarpıcısı.
-- [ ] **A13.6 — Top albümler** (yıllık only).
-- [ ] **A13.7 — Tür çeşitliliği** — manifesto satırı ("bu yıl X tür").
+- [ ] **Wrapped kalibrasyon scripti** (Holocraft hesabı) — A13.1'in ön koşulu
+- [ ] **A13.1 — Duygu profili** ⭐ party/love/sad/angry. Önce kalibrasyon, sonra UI
+      (yıllık + aylık). Kaynak `play_events`; Spotify'ın sayısı **kopyalanmaz**.
+- [ ] **A13.2 — Yıllık keşif toplamı** (ay-bazlı Discovery kartı korunur)
+- [ ] **A13.3 — #1 sanatçı/şarkı vurgusu** + dinleme saati
+- [ ] **A13.4 — Sanatçı yıllık akış grafikleri** (yıllık only) — smooth, 12 keskin sütun DEĞİL
+- [ ] **A13.5 — Takıntı AHA kartı** (yıllık only)
+- [ ] **A13.6 — Top albümler** (yıllık only)
+- [ ] **A13.7 — Tür çeşitliliği** manifesto satırı
 - [ ] **A13.8 — Dinleme dönemi metaforu** — *"Sen 2010'ların insanısın"*.
-      ⚠ Şart: Spotify'ın `listeningAge` algoritmasını çöz; kopyalama yok, "DNA" dili yasak.
-- [ ] **Wrapped kalibrasyon scripti** (Holocraft hesabı) — A13.1'in ön koşulu.
-
----
-
-## 🔵 P7 — Faz Sistemi & Bilgilendirme Paneli
-
-> Bu paket ZIP özelliklerinden **bağımsız** ama hepsinin görünürlüğünü yönetir.
-> Faz kilidi olmadan diğer paketler "boş kart" gösterme riskine girer.
-
-- [ ] Faz hesaplama katmanı + tipler — `PhaseState` **tek kaynak (sunucu)**,
-      yetenek bayrakları (`capabilities`)
-- [ ] `user_phase_announcements` migration (snooze 24s, `content_version`)
-- [ ] Panel bileşeni — desktop overlay / mobil sheet, carousel
-      ♿ focus trap · `prefers-reduced-motion` · Esc/overlay ile kapatma
-- [ ] `src/content/phases.ts` (**bugün YOK** — ölçüldü, yeni dosya)
-- [ ] Tetikleme kancası + snooze/dismiss
-- [ ] "Faz durumu" girişi (header/ayarlar)
-- [ ] Ara durum bantları: `processing` · `partialPhase3` · `failed`
-- [ ] Panelde **yalnız var olan route'lara** link (kırık link yasak)
-
----
-
-## Uygulama sırası önerisi (§1.7 — katman katman)
-
-1. **P7 faz kilidi** (v1: yalnız hesaplama + bantlar) — diğerlerinin ön koşulu
-2. **P1/A5** (beğen-kaldır) → **P1/A4** — en somut kullanıcı değeri
-3. **P4** worker/parser — arka plan sinyalleri dolsun
-4. **P6/A13.1** kalibrasyon → sonra recap UI
-5. **P5** — *ancak eşleşme kalibrasyon sorunu çözüldükten sonra*
+      ⚠ Spotify'ın `listeningAge` algoritması çözülmeden yapılmaz; "DNA" dili yasak.
 
 ---
 
@@ -187,3 +236,4 @@ bağlayıcı: 1:1 oran kutsal, ellipsis yasak, dikey yazım yasak.
   Inferences ve Wrapped **motor yakıtı**, ürün yüzeyi değil.
 - **Rate-limit** (§1.6): her Spotify yazma işlemi kuyruk + 250ms geçit + cooldown.
 - **~1000 satır tuzağı** (§1.65): A2 gibi büyük listelerde DB-taraflı RPC şart.
+- **Faz kilidi veri silmez** — görünürlüğü yönetir; test override'ı geri alınabilir.

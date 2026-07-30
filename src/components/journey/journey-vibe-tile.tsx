@@ -11,6 +11,9 @@ interface JourneyVibeTileProps {
   slotIndex?: number
   label?: string
   reduced?: boolean
+  stacked?: boolean
+  /** Scroll hareketi üst monolit sarmalayıcıda — tile içinde tekrarlanmaz. */
+  motionHost?: 'self' | 'external'
 }
 
 export function JourneyVibeTile({
@@ -21,19 +24,32 @@ export function JourneyVibeTile({
   slotIndex = 0,
   label,
   reduced = false,
+  stacked = false,
+  motionHost = 'self',
 }: JourneyVibeTileProps) {
   const isHero = variant === 'hero'
+  const inMonolith = stacked && motionHost === 'external'
 
   return (
     <div
-      className={`${styles.tile} ${isHero ? styles.tileHero : styles.tileCompanion}`}
+      className={`${styles.tile} ${
+        isHero
+          ? stacked
+            ? styles.tileHeroStacked
+            : styles.tileHero
+          : styles.tileCompanion
+      }`}
       data-slot={slotIndex}
     >
       <div
         className={styles.tileInner}
-        style={vibeMotionStyle(motion, reduced ? 0 : scrollProgress)}
+        style={
+          motionHost === 'external'
+            ? undefined
+            : vibeMotionStyle(motion, reduced ? 0 : scrollProgress)
+        }
       >
-        <div className={styles.frame}>
+        <div className={`${styles.frame} ${inMonolith ? styles.frameMonolith : ''}`}>
           <Image
             src={journeyVibeArtSrc(slug)}
             alt=""

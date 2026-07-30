@@ -12,6 +12,7 @@ import {
 import {
   COMPANION_VIBE_MOTIONS,
   HERO_VIBE_MOTION,
+  vibeMotionStyle,
 } from '@/lib/vibe-cards/journey-vibe-motion'
 import { JourneyVibeTile } from './journey-vibe-tile'
 import styles from './journey-hero.module.css'
@@ -50,15 +51,27 @@ export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
           />
         ))}
       </div>
-      <div className={styles.vibeFieldHero}>
-        <JourneyVibeTile
-          slug={vibeCardId}
-          variant="hero"
-          label={vibeCard.nameTr}
-          motion={HERO_VIBE_MOTION}
-          scrollProgress={scrollP}
-          reduced={reduced}
-        />
+      <div className={styles.heroStage}>
+        <div
+          className={styles.heroStageMotion}
+          style={vibeMotionStyle(HERO_VIBE_MOTION, reduced ? 0 : scrollP)}
+        >
+          <div className={styles.heroIdentity}>
+            <JourneyVibeTile
+              slug={vibeCardId}
+              variant="hero"
+              stacked
+              motionHost="external"
+              label={vibeCard.nameTr}
+              motion={HERO_VIBE_MOTION}
+              scrollProgress={scrollP}
+              reduced={reduced}
+            />
+            <div className={styles.heroTitlePlaque}>
+              <h1 className={styles.heroTitle}>Journey</h1>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div

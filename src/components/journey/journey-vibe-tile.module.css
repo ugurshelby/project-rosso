@@ -25,6 +25,21 @@
   z-index: 4;
 }
 
+.tileHeroStacked {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  transform: none;
+  z-index: 4;
+}
+
+.frameMonolith {
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-bottom: none;
+  box-shadow: none;
+}
+
 .tileCompanion {
   z-index: 2;
 }
@@ -156,6 +171,10 @@
 }
 
 @media (max-width: 640px) {
+  .tileHeroStacked {
+    width: 100%;
+  }
+
   .tileHero {
     width: min(64vw, 300px);
     top: 36%;

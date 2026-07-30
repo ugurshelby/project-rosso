@@ -14,6 +14,13 @@ interface IdentityHeroProps {
   dominantGenreColor: string
 }
 
+// HERO REVİZYONU (2026-07-30): Bu bölüm artık kendi kutusu/arka planı değil —
+// ortak sahnenin (taste/page.tsx → .identityPlate) sol sütunu. Atmosfer
+// (tür rengi + vibe kartı sanatının bulanık sızıntısı) sahne seviyesinde
+// tek katman olarak uygulanıyor; `--identity-color` de aynı sahneden miras
+// alınıyor (CSS custom property üst düğümden aşağı sızar) — burada tekrar
+// set etmeye gerek yok, ama bileşen tek başına da kullanılabilsin diye prop
+// korunuyor ve kendi üstünde de set ediliyor.
 export function IdentityHero({ identity, dominantGenreColor }: IdentityHeroProps) {
   return (
     <section
@@ -21,7 +28,6 @@ export function IdentityHero({ identity, dominantGenreColor }: IdentityHeroProps
       aria-label="Müzikal kimlik"
       style={{ '--identity-color': dominantGenreColor } as React.CSSProperties}
     >
-      <div className={styles.heroBg} aria-hidden="true" />
       <span className={styles.eyebrow}>Müzikal Kimlik</span>
       {identity ? (
         <>

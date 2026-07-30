@@ -4,15 +4,22 @@ import styles from './taste-loading.module.css'
 export default function TasteLoading() {
   return (
     <div className={styles.page}>
-      {/* Identity hero */}
+      {/* Identity hero — 2026-07-30: gerçek sahne artık başlık + kimlik kartı
+          birleşik tek plaket (bkz. taste.module.css .identityPlate); iskelet
+          de aynı geometriyi (metin sütunu + kare kart) yansıtır, aksi halde
+          yükleme bitince sayfa zıplar. */}
       <div className={styles.hero}>
-        <Skeleton height="0.75rem" width="6rem" radius="4px" />
-        <Skeleton height="2.5rem" width="14rem" radius="6px" style={{ marginTop: '0.75rem' }} />
-        <div className={styles.tagRow}>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} height="1.5rem" width={`${4 + i}rem`} radius="20px" />
-          ))}
+        <div className={styles.heroTextCol}>
+          <Skeleton height="0.75rem" width="6rem" radius="4px" />
+          <Skeleton height="2.5rem" width="14rem" radius="6px" style={{ marginTop: '0.75rem' }} />
+          <Skeleton height="1rem" width="10rem" radius="4px" style={{ marginTop: '0.5rem' }} />
+          <div className={styles.tagRow}>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} height="1.5rem" width={`${4 + i}rem`} radius="20px" />
+            ))}
+          </div>
         </div>
+        <Skeleton radius="12px" className={styles.heroCardArt} />
       </div>
 
       {/* Heatmap */}

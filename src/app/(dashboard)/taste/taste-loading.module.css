@@ -6,11 +6,36 @@
   max-width: 860px;
 }
 
+/* 2026-07-30: gerçek hero artık metin + kare kart tek plakette (bkz.
+   taste.module.css .identityPlate) — iskelet aynı iki-sütun geometrisini
+   taşır ki yükleme bitince düzen zıplamasın. */
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: var(--space-6);
   padding: var(--space-8) 0 var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-8);
+  }
+}
+
+.heroTextCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1.2;
+}
+
+.heroCardArt {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1 / 1;
+  flex: 0.8;
 }
 
 .tagRow {

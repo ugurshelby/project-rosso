@@ -1,24 +1,21 @@
 /* ── Vibe Kartı — Taste hero (kalıcı kimlik gösterimi) ──
    Kare-format hero revizyonu (2026-07-17, Efendim): "yatay/dikey değil kare,
-   çok daha hero bir his, kimlik kartım gibi dursun." 480px tavanı kaldırıldı —
-   kart artık sayfa genişliğine göre büyüyen gerçek bir hero. */
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-8);
-  align-items: center;
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg, 16px);
-  background: var(--color-bg-elevated);
-}
+   çok daha hero bir his, kimlik kartım gibi dursun."
 
-@media (max-width: 767px) {
-  .card {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-    padding: var(--space-5);
-  }
+   HERO REVİZYONU (2026-07-30, Efendim: "başlık ve kart masaüstünde iki kopuk
+   kutu gibi duruyor"): Bu bileşen artık bağımsız bir bölüm/kutu değil —
+   `IdentityHero` ile aynı ortak sahnenin (taste/page.tsx → .identityPlate)
+   ikinci sütunu. Kendi çerçevesini/arka planını/padding'ini bıraktı — sahne
+   onu üstleniyor. Sanat + metin artık DİKEY dizili (üstte kare, altta metin);
+   eskiden yan yana (1fr/1fr) idi ama dar bir sütuna sıkışınca (sahnenin
+   sağ tarafı) hem görsel hem metin küçülüp okunmaz oluyordu. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: relative;
+  z-index: 1;
+  min-width: 0;
 }
 
 /* ── Progressive blur sahnesi (2026-07-17 revizyon — Efendim'in teknik teşhisi) ──
@@ -28,10 +25,13 @@
    TEK katman, backdrop-blur + saf siyah gradient + mask-image birlikte;
    kartın en fazla %38'i kaplanır (görseli boğmaz), metin yoğun kontrast
    bölgesine sıkı padding'le oturur. Kare format (1:1) — "kimlik kartı" hissi
-   16:9'dan çok daha güçlü; sanat eseri artık tam kare çerçevede hero gibi durur. */
+   16:9'dan çok daha güçlü; sanat eseri artık tam kare çerçevede hero gibi durur.
+   2026-07-30: `max-width` eklendi — artık tam sayfa genişliği değil, sahnenin
+   bir sütunu; sınırsız büyüme yerine paylaşılan alanla dengeli ölçek. */
 .artStage {
   position: relative;
   width: 100%;
+  max-width: 420px;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -59,7 +59,7 @@
 .overlayText {
   position: absolute;
   inset: auto 0 0 0;
-  /* Metin blur'un en yoğun/en alt bölgesine sıkı oturur (madde 2) */
+  /* Etiket blur'un en yoğun/en alt bölgesine sıkı oturur (madde 2) */
   padding: var(--space-4) var(--space-5) var(--space-4);
   display: flex;
   flex-direction: column;
@@ -73,25 +73,16 @@
   text-transform: uppercase;
   /* Görsel üstü: token yerine sabit off-white — kontrast her sanat eserinde garanti */
   color: rgba(255, 255, 255, 0.72);
-  margin: 0 0 var(--space-1);
-}
-
-.name {
-  /* Taste = müzik kimliği analitiği — Bebas Neue display (typography.md) */
-  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
-  font-weight: 400;
-  font-size: var(--text-3xl, 2rem);
-  letter-spacing: 0.03em;
-  color: #fafafa;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
   margin: 0;
 }
 
-/* ── Metin sütunu (kare görselin yanında, hero'nun ikinci yarısı) ── */
+/* ── Metin sütunu (artık sanat eserinin ALTINDA, hero sahnesinin ikinci
+   satırı) — kart adı yalnız burada gösterilir, görsel üstündeki tekrar
+   2026-07-30'da kaldırıldı. */
 .textCol {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -108,23 +99,19 @@
 .textColName {
   font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
   font-weight: 400;
-  font-size: var(--text-4xl, 2.5rem);
+  /* İkincil kimlik — ana başlıktan (IdentityHero .name) belirgin şekilde
+     küçük, ama Bebas display ile yine de kendine has bir sinyal taşıyor. */
+  font-size: var(--text-2xl, 1.5rem);
   letter-spacing: 0.03em;
   color: var(--color-text-primary);
-  line-height: 1.1;
+  line-height: 1.15;
   margin: 0;
 }
 
 .desc {
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  line-height: 1.65;
+  line-height: 1.6;
   margin: 0;
-  max-width: 42ch;
-}
-
-@media (max-width: 767px) {
-  .textColName {
-    font-size: var(--text-2xl, 1.75rem);
-  }
+  max-width: 46ch;
 }

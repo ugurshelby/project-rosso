@@ -1,108 +1,80 @@
 'use client'
 
+import { useMemo, useRef } from 'react'
 import Link from 'next/link'
-import type { JourneyArc } from '@/lib/journey/read'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { useSectionScrollProgress } from '@/lib/journey/use-section-scroll-progress'
+import { VIBE_CARDS, type VibeCardId } from '@/lib/vibe-cards/data'
+import {
+  pickJourneyHeroCompanions,
+  JOURNEY_HERO_COMPANION_COUNT,
+} from '@/lib/vibe-cards/journey-hero-picks'
+import {
+  COMPANION_VIBE_MOTIONS,
+  HERO_VIBE_MOTION,
+} from '@/lib/vibe-cards/journey-vibe-motion'
+import { JourneyVibeTile } from './journey-vibe-tile'
 import styles from './journey-hero.module.css'
 
 interface JourneyHeroProps {
-  arc: JourneyArc
-  totalPlays: number
-  hasSilenceGap: boolean
-  silenceStartYear: number
-  silenceEndYear: number
-  firstDataYear: number | null
-}
-
-const nf = new Intl.NumberFormat('tr-TR')
-
-function parseOriginDate(iso: string): { day: number; month: string; year: number } | null {
-  if (!iso) return null
-  try {
-    const d = new Date(iso)
-    return {
-      day: d.getDate(),
-      month: d.toLocaleDateString('tr-TR', { month: 'long' }),
-      year: d.getFullYear(),
-    }
-  } catch {
-    return null
-  }
+  vibeCardId: VibeCardId
+  userSeed: string
 }
 
 /**
- * Journey açılış sahnesi — tam viewport prolog.
- * Eski eyebrow + "Senin hikâyen" + paragraf yığını yerine tipografik tableau:
- * ilk dinleme anı → (varsa) sessizlik perdesi → aşağı kaydır ipucu.
+ * Journey açılış — kimlik vibe kartı + 8 eşlik kartı, tam viewport.
  */
-export function JourneyHero({
-  arc,
-  totalPlays,
-  hasSilenceGap,
-  silenceStartYear,
-  silenceEndYear,
-  firstDataYear,
-}: JourneyHeroProps) {
-  const origin = parseOriginDate(arc.firstTrack.playedAt)
+export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
+  const reduced = usePrefersReducedMotion()
+  const heroRef = useRef<HTMLElement>(null)
+  const scrollP = useSectionScrollProgress(heroRef, reduced)
+  const vibeCard = VIBE_CARDS[vibeCardId]
+
+  const companions = useMemo(
+    () => pickJourneyHeroCompanions(vibeCardId, userSeed, JOURNEY_HERO_COMPANION_COUNT),
+    [vibeCardId, userSeed],
+  )
 
   return (
-    <section className={styles.hero} aria-label="Yolculuk açılışı">
-      <Link href="/recap" className={styles.heroExit} aria-label="Recap arşivine dön">
-        <span className={styles.heroExitArrow} aria-hidden>←</span>
-        <span className={styles.heroExitLabel}>Recap arşivi</span>
-      </Link>
-
-      <div className={styles.heroStage}>
-        <div className={styles.origin}>
-          {origin ? (
-            <p className={styles.originYear} aria-hidden>
-              {origin.year}
-            </p>
-          ) : null}
-
-          <div className={styles.originBody}>
-            {origin ? (
-              <span className={styles.originDate}>
-                {origin.day} {origin.month} {origin.year}
-              </span>
-            ) : null}
-
-            <p className={styles.originArtist}>{arc.firstTrack.artist}</p>
-            <p className={styles.originTrack}>{arc.firstTrack.title}</p>
-
-            <p className={styles.originStat}>
-              <span className={styles.originStatNum}>{nf.format(totalPlays)}</span>
-              <span className={styles.originStatLabel}>dinleme · bugüne</span>
-            </p>
-          </div>
-        </div>
-
-        {hasSilenceGap ? (
-          <>
-            <div className={styles.actBreak} aria-hidden>
-              <span className={styles.actLine} />
-              <span className={styles.actDot} />
-              <span className={styles.actLine} />
-            </div>
-
-            <div className={styles.silence}>
-              <p className={styles.silenceYears} aria-label={`${silenceStartYear} ile ${silenceEndYear} arası`}>
-                <span>{silenceStartYear}</span>
-                <span className={styles.silenceDash} aria-hidden />
-                <span>{silenceEndYear}</span>
-              </p>
-              <p className={styles.silenceText}>
-                Sessizlik. Müzik vardı ama iz bırakmadı — anlatacak kadar değil.
-              </p>
-              {firstDataYear ? (
-                <p className={styles.silenceNext}>
-                  <span className={styles.silenceNextLabel}>Arşiv başlıyor</span>
-                  <span className={styles.silenceNextYear}>{firstDataYear}</span>
-                </p>
-              ) : null}
-            </div>
-          </>
-        ) : null}
+    <section ref={heroRef} className={styles.hero} aria-label="Yolculuk açılışı">
+      <div className={styles.vibeField} aria-hidden>
+        {companions.map((slug, i) => (
+          <JourneyVibeTile
+            key={slug}
+            slug={slug}
+            variant="companion"
+            slotIndex={i}
+            motion={COMPANION_VIBE_MOTIONS[i] ?? COMPANION_VIBE_MOTIONS[0]!}
+            scrollProgress={scrollP}
+            reduced={reduced}
+          />
+        ))}
       </div>
+      <div className={styles.vibeFieldHero}>
+        <JourneyVibeTile
+          slug={vibeCardId}
+          variant="hero"
+          label={vibeCard.nameTr}
+          motion={HERO_VIBE_MOTION}
+          scrollProgress={scrollP}
+          reduced={reduced}
+        />
+      </div>
+
+      <div
+        className={styles.heroScrim}
+        style={reduced ? undefined : { opacity: 0.68 + scrollP * 0.28 }}
+        aria-hidden
+      />
+
+      <header className={styles.heroChrome}>
+        <Link href="/recap" className={styles.heroExit} aria-label="Recap arşivine dön">
+          <span className={styles.heroExitArrow} aria-hidden>←</span>
+          <span className={styles.heroExitLabel}>Recap arşivi</span>
+        </Link>
+      </header>
+
+      <div className={styles.heroSpine} aria-hidden />
 
       <p className={styles.scrollCue} aria-hidden>
         <span className={styles.scrollCueLine} />

@@ -3450,14 +3450,27 @@ gereken satırlar için indeksten bakmak** (ölçülen 9 kat kazanç).
 
 Sıralama ölçütü: **kazanç ÷ risk × etki alanı.**
 
-#### 🟢 Aşama 0 — Kararı verilmiş, uygulanmayı bekliyor
+#### ✅ Aşama 0 — UYGULANDI (2026-07-30, commit `b42f622`)
 
-| # | İş | Kazanç | Risk |
+| # | İş | Hedef | Gerçekleşen |
 |---|---|---|---|
-| 5.1-A | Mood kart sayısı sabit 50 → 5 sorgu silinir | 1533 → **0 ms** | Çok düşük |
-| 0.1-A | Middleware: çerez yoksa Auth turu atlanır | Marketing sayfaları + bot yükü | Düşük |
+| 5.1-A | Mood kart sayısı sabit 50 → 5 sorgu silinir | 1533 → 0 ms | ✅ **Sayfa DB'ye hiç gitmiyor** (kalan 2 await: auth + faz kilidi) |
+| 0.1-A | Middleware: çerez yoksa Auth turu atlanır | Marketing + bot yükü | ✅ **11 test** ile kapatıldı |
 
-*İkisi de Efendim'in kararı, uygulama turunda ilk yapılacaklar.*
+**5.1-A'da karar uygulandı ama tarifi değişti — ölçüm zorladı.** "Sabit 50"
+karta yazılacaktı; ölçüm gösterdi ki RPC her zaman 50 döndürmüyor (gerçek
+kullanıcılarda 50/50/**32**/50/**47**; dinlemesi az olanlarda **0–1**). Sabit
+sayı basmak verisi az kullanıcıya yalan olurdu. Çözüm: kartta sayı yerine
+mood'un **kimliği** (tagline) gösteriliyor; gerçek sayı detay sayfasında.
+
+⚠ **Üçüncü bir çağıran bulundu:** `api/mood/create-playlist` 40 istiyordu.
+Düzeltilmeseydi kullanıcı 50 şarkı görüp Spotify'a **40** kaydederdi.
+(§12.3'ün kuralı: silmeden/değiştirmeden önce **tüm** çağıranları ara.)
+
+**0.1-A'da güvenlik yüzeyi değişmedi:** Çerez kontrolü kimlik doğrulama değil,
+*"sormaya değer mi"* kapısı. Sahte çerez kapıdan geçer ama `getUser()`'a takılır.
+Testler iki felaketi de kapatıyor: korumalı sayfa oturumsuz açılmasın, oturumlu
+kullanıcı login'e atılmasın.
 
 #### ⭐ Aşama 1 — Tek satırlık, büyük kazanç (risk neredeyse sıfır)
 
@@ -3479,11 +3492,50 @@ Sıralama ölçütü: **kazanç ÷ risk × etki alanı.**
 ⚠ **II. turda öne alındı, III. turda İÇERİĞİ DEĞİŞTİ.** Ölçüm, aşamanın
 gerekçesini `tracks`'ten `play_events`'e kaydırdı (§11.4).
 
-| # | İş | Kazanç | Not |
+| # | İş | Hedef | Gerçekleşen |
 |---|---|---|---|
-| 1.6-A | `play_events(user_id, source, played_at)` indeksi | Faz 2: 1609 → ~50 ms | ✅ Tek indeks, ölçülmüş |
+| 1.6-A | `play_events` **kısmi** indeksi + RPC sabit yüklem dalı | Faz 2: 1609 → ~50 ms | ✅ **UYGULANDI** (`a729705`, migration 0155+0156) — aşağıda |
 | 11.4 | [Hastalık-T] — JOIN → skaler alt-sorgu (**yalnız bu**) | 1954 → 215 ms | ⚠ Sorgu bazında, geniş tarama değil |
 | ~~11.4~~ | ~~`tracks` kapsayıcı indeksi~~ | ~~9×~~ | ❌ **III. turda DÜŞTÜ** — ölçüldü, payı %4 |
+
+##### ✅ 1.6-A uygulandı — hedefin üstünde, ama iki ders çıktı
+
+**Ölçülen kazanç (canlı):**
+
+| Sorgu | Önce | Sonra | Kat |
+|---|---|---|---|
+| Toplama (API verisi var) | 897 ms | **2,97 ms** | **302×** |
+| Liste (API verisi yok) | 348 ms | **0,62 ms** | **561×** |
+| `recap_listening_summary` RPC | 411 ms | **30 ms** | 13,7× |
+
+**Ders 1 — kısmi indeks, tam indeksten iyiydi.** `api_realtime` toplam verinin
+**%0,55'i** (1.837 / 333.084). Tam indeks 333 bin satırı kapsardı; `play_events`
+indeksleri zaten **82 MB** (heap 45 MB'ın ~2 katı) ve her `INSERT` bunu öder.
+Kısmi indeks **144 kB** — toplama %0,17 ekledi.
+
+**Ders 2 — "indeks eklendi" ≠ "indeks kullanılıyor".** 🔴
+
+İndeks eklendi ve doğrudan sorguda çalıştı. Ama **RPC üzerinden çağrıldığında
+devreye girmedi** (411 ms). Sebep: yüklem `(p_source IS NULL OR pe.source =
+p_source)` — **değişken**. Kısmi indeks yalnız yüklemin **sabiti** ima ettiği
+durumda seçilebilir; planlayıcı bir değişkenin o sabite eşit olacağını
+kanıtlayamaz.
+
+⚠ Bu tuzak **0155'in kendi yorumunda öngörülmüştü** ama RPC gövdesi kontrol
+edilmemişti. Migration 0156 `p_source = 'api_realtime'` için ayrı dal ekledi.
+
+*Alegori:* Kütüphaneye yeni bir fihrist astınız. Ama görevliye "bana bir kitap
+lazım, adı ne olursa" dediğiniz sürece fihristi açmıyor — raflara tek tek bakıyor.
+
+**Kanıt EXPLAIN'dir (§4.1): indeksin varlığı değil, PLANIN onu seçmesi ölçülür.**
+
+**Ders 3 — kanıtsız iş yapılmadı.** Aynı değişken-yüklem deseni **üç RPC'de daha**
+var (`recap_top_tracks`, `recap_top_artists`, `user_genre_primary_counts`).
+Ölçüldü: **9,8 / 15,1 / 10,2 ms** — zaten hızlılar, dokunulmadı.
+
+**Doğruluk korundu:** Yeni dal ile eski dal birebir aynı sonuç (247.940.987 ms /
+420 şarkı / 198 sanatçı). Faz 3+ yolu bozulmadı (6,7 ms, önbellekten).
+`audit_secdef_anon_exec()` **boş** döndü (§4.5).
 
 #### 🏗 Aşama 3 — Komponent paketleri (asıl çözüm)
 
@@ -3934,6 +3986,39 @@ kırık `main` üzerine bina ediyor.
 **Bu kural §12.2'deki her düzeltme satırı için geçerlidir.** Paketleme turunda
 7 paket × (migration + RPC + okuma katmanı + tip dosyası) commit'lenecek;
 bağımlılık zinciri buradan çok daha uzun olacak.
+
+### 12.4.2 ⚠ "İndeks eklendi" ≠ "indeks kullanılıyor"
+
+⚠ **Uygulama turunda canlıda öğrenildi (2026-07-30, migration 0155 → 0156).**
+
+Kısmi indeks eklendi, doğrudan sorguda **302 kat** kazandırdı. Ama ürünün
+gerçekten kullandığı yolda — RPC üzerinden — **hiç devreye girmedi**:
+
+| Çağrı biçimi | Süre |
+|---|---|
+| RPC ile (`p_source` parametresi) | 411 ms ❌ |
+| Aynı sorgu, sabit yazılmış hâli | 7,6 ms ✅ |
+
+Sebep: kısmi indeksin yüklemi `WHERE source = 'api_realtime'` bir **sabit**;
+RPC'deki `(p_source IS NULL OR pe.source = p_source)` ise **değişken**.
+Planlayıcı değişkenin sabite eşit olacağını kanıtlayamaz, indeksi eler.
+
+**Bağlayıcı kural — her indeks/RPC düzeltmesinde:**
+
+1. İndeksi ekle
+2. `EXPLAIN ANALYZE` ile **doğrudan sorguyu** ölç
+3. ⚠ **`EXPLAIN ANALYZE` ile ÜRÜNÜN ÇAĞIRDIĞI YOLU ölç** — RPC ise RPC'yi
+4. Plan çıktısında indeks **adını** ara. Yoksa iş bitmemiştir
+5. Süre kadar `Rows Removed by Filter` satırına da bak — kaybolmalı
+
+**Bu, §12.2'deki "sökülen eski yol" sütununun ikizidir.** Orada soru *"eski yol
+kaldı mı"*, burada *"yeni yol gerçekten kullanılıyor mu"*. İkisi de "yapıldı"
+demeden önce **kanıt** ister.
+
+⚠ Aynı ders paketleme turunda daha pahalıya patlar: paket tablosu yazılır, cron
+doldurur, sayfa hâlâ eski RPC'yi çağırıyor olabilir — ve **hiçbir test bunu
+yakalamaz** çünkü sonuç doğrudur, yalnız yavaştır. `scripts/perf-watch.sql`
+(§12.5) tam bu yüzden var.
 
 ### 12.5 🔔 Regresyon alarmı — bu belgenin bayatlamaması için
 

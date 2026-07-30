@@ -8,24 +8,22 @@
 
 .page {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
+  --journey-reserved-top: 0px;
+  --journey-reserved-bottom: 0px;
   /* Yatay taşma YASAK (Efendim'in kalıcı kuralı). Bento hücreleri geniş içerik
      taşıyor → min-width:0 zinciri her seviyede kuruluyor (playlist grid bug'ı). */
   overflow-x: hidden;
   color: #fff;
 }
 
-/* Akan arka plan — aktif yılın rengine yumuşak geçer.
-   soft-touch §4: renkler "pat diye" değil birbirinin içinde ERİMELİ. Framer
-   useScroll eklemek perf turunda söktüğümüz ağır bağımlılığı geri getirirdi
-   (§1.5); bunun yerine geçiş süresi 900→1400ms'e uzatıldı + yumuşak easing →
-   yıllar arası renk kayması gözle "erime" gibi okunur, JS maliyeti sıfır. */
+/* Akan arka plan — scroll-linked lerp ile JS her karede --j-* günceller.
+   CSS transition yok; snap tick-tick hissi önlenir. */
 .bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   background: linear-gradient(170deg, var(--j-from) 0%, var(--j-to) 72%);
-  transition: background 1400ms cubic-bezier(0.33, 0, 0.15, 1);
   pointer-events: none;
 }
 
@@ -585,7 +583,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bg,
   .finaleCta {
     transition: none;
   }

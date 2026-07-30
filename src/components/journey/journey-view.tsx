@@ -7,7 +7,8 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { formatMinutes } from '@/components/catalog/listening-stats'
-import { getJourneyYearColors, eraLabelFromYear } from '@/lib/journey/palette'
+import { getJourneyYearColors, blendJourneyYearColors, eraLabelFromYear } from '@/lib/journey/palette'
+import { journeyColorIndexFromSections } from '@/lib/journey/scroll-gradient'
 import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
 import { JourneyHero } from './journey-hero'
@@ -57,7 +58,11 @@ export function JourneyView({
 }: JourneyViewProps) {
   const reduced = usePrefersReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
+  const [scrollColors, setScrollColors] = useState(() =>
+    getJourneyYearColors(0, years.length || 1),
+  )
   const sectionRefs = useRef(new Map<number, HTMLElement>())
+  const rafRef = useRef(0)
 
   const palette = useMemo(() => {
     const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
@@ -65,10 +70,13 @@ export function JourneyView({
     return m
   }, [years])
 
+  const paletteArray = useMemo(
+    () => years.map((_, i) => getJourneyYearColors(i, years.length)),
+    [years],
+  )
+
   // Rekor kıyaslaması tek kaynaktan — hem etiket hem rozet buradan beslenir.
   const peaks = useMemo(() => computeJourneyPeaks(years), [years])
-
-  const active = palette.get(activeYear) ?? getJourneyYearColors(0, years.length)
 
   const registerRef = useCallback((year: number, el: HTMLElement | null) => {
     if (el) sectionRefs.current.set(year, el)
@@ -85,35 +93,42 @@ export function JourneyView({
     [reduced],
   )
 
-  // Görünürdeki yılı izle → arka plan gradyanı ona göre akar.
-  //
-  // NOT (2026-07-17, Efendim kararı): burada daha önce her yıla ilk girişte
-  // otomatik açılan bir "O yılın havası neydi?" bottom sheet'i (MilestonesSurvey)
-  // vardı — navbar'ın altında kaybolan bir z-index bug'ı vardı VE kullanıcı
-  // Journey'i keşfederken sürekli soru sorup deneyimi bölüyordu. Kaldırıldı.
-  // Gelecekte "Journey bir ritüel/olay" konseptine (Beklenti→Deneyim→Paylaşım)
-  // dönüldüğünde MilestonesSurvey bilinçli, tetiklenmesi kullanıcı kontrolünde
-  // bir yerde yeniden değerlendirilecek — bkz. hafıza:
-  // rosso-journey-pattern-recognition-cekirdek.
   useEffect(() => {
-    const els = Array.from(sectionRefs.current.entries())
-    if (els.length === 0) return
+    const syncFromScroll = () => {
+      rafRef.current = 0
+      const sections = years
+        .map((y) => sectionRefs.current.get(y.year))
+        .filter((el): el is HTMLElement => el != null)
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (!visible) return
-        const y = Number((visible.target as HTMLElement).dataset.year)
-        if (Number.isNaN(y)) return
-        setActiveYear(y)
-      },
-      { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
-    )
-    els.forEach(([, el]) => io.observe(el))
-    return () => io.disconnect()
-  }, [years])
+      const continuous = journeyColorIndexFromSections(sections)
+      const index = reduced ? Math.round(continuous) : continuous
+      setScrollColors(blendJourneyYearColors(index, paletteArray))
+
+      const yearIdx = Math.min(
+        years.length - 1,
+        Math.max(0, Math.round(continuous)),
+      )
+      const nextYear = years[yearIdx]?.year ?? years[0]?.year ?? 0
+      setActiveYear((prev) => (prev === nextYear ? prev : nextYear))
+    }
+
+    const onScroll = () => {
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(syncFromScroll)
+      }
+    }
+
+    syncFromScroll()
+    const afterMount = window.setTimeout(syncFromScroll, 0)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(afterMount)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    }
+  }, [years, paletteArray, reduced])
 
   const breakpointYear = years.find((y) => y.isBreakpoint) ?? null
   const prevOfBreak = breakpointYear
@@ -132,10 +147,10 @@ export function JourneyView({
       className={styles.page}
       style={
         {
-          '--j-from': active.from,
-          '--j-to': active.to,
-          '--j-accent': active.accent,
-          '--j-accent-fg': active.accentFg,
+          '--j-from': scrollColors.from,
+          '--j-to': scrollColors.to,
+          '--j-accent': scrollColors.accent,
+          '--j-accent-fg': scrollColors.accentFg,
         } as CSSProperties
       }
     >

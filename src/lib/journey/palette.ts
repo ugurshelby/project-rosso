@@ -105,6 +105,39 @@ function mix(a: string, b: string, k: number): string {
  * (Eski `playCount` parametresi 2026-07-25'te söküldü — era artık konumdan
  * hesaplanmadığı için gereksizdi.)
  */
+/**
+ * Kesirli yıl indeksi (0 … palettes.length-1) arasında renkleri sürekli karıştırır.
+ * Scroll-linked gradyan için — yıl sınırlarında snap yok.
+ */
+export function blendJourneyYearColors(
+  continuousIndex: number,
+  palettes: readonly JourneyYearColors[],
+): JourneyYearColors {
+  if (palettes.length === 0) {
+    return getJourneyYearColors(0, 1)
+  }
+  if (palettes.length === 1) {
+    return palettes[0]!
+  }
+
+  const clamped = Math.max(0, Math.min(palettes.length - 1, continuousIndex))
+  const lo = Math.floor(clamped)
+  const hi = Math.ceil(clamped)
+  const k = clamped - lo
+  const a = palettes[lo]!
+  const b = palettes[hi]!
+
+  if (lo === hi || k === 0) return a
+
+  return {
+    from: mix(a.from, b.from, k),
+    to: mix(a.to, b.to, k),
+    accent: mix(a.accent, b.accent, k),
+    accentFg: '#FFFFFF',
+    era: '',
+  }
+}
+
 export function getJourneyYearColors(
   index: number,
   total: number,

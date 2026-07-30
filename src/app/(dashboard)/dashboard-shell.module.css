@@ -9,6 +9,12 @@
   --sidebar-w: 0px;
 }
 
+/* Kabuk navigasyonu gizle — RecapStage `body.recap-stage-open` ile aynı kontrat. */
+:global(body.journey-immersive) :global(aside),
+:global(body.journey-immersive) :global(nav[aria-label]) {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .main {
     margin-left: 220px;
@@ -19,6 +25,13 @@
   .mainCollapsed {
     margin-left: 60px;
     --sidebar-w: 60px;
+  }
+
+  /* Immersive rotalar sidebar'ı gizler — boş margin şeridi kalmasın. */
+  :global(body.journey-immersive) .main,
+  :global(body.recap-stage-open) .main {
+    margin-left: 0;
+    --sidebar-w: 0px;
   }
 }
 
@@ -31,6 +44,24 @@
 @media (max-width: 767px) {
   .content {
     padding: var(--space-6) var(--space-4) calc(var(--space-16) + var(--space-4));
+  }
+}
+
+/* Journey + Recap story-deck — topBar yok; hero/sahne içerik alanının tepesinden başlar. */
+.contentImmersive {
+  max-width: none;
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+  min-height: 100dvh;
+}
+
+@media (max-width: 767px) {
+  .contentImmersive {
+    padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
   }
 }
 

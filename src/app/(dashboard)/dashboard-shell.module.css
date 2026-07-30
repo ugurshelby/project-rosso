@@ -2,16 +2,23 @@
 .main {
   min-height: 100dvh;
   background: var(--color-bg);
+  /* Full-bleed bölümler (bkz. playlist-detail-hero) sidebar genişliğini
+     bilmeden `.main`in tam kenarına yayılabilsin diye — mobilde sidebar
+     yok, sıfır. Sayı burada TEK yerden gelir; sidebar genişliği değişirse
+     (nav.module.css .sidebar/.sidebarCollapsed) yalnızca burası güncellenir. */
+  --sidebar-w: 0px;
 }
 
 @media (min-width: 768px) {
   .main {
     margin-left: 220px;
+    --sidebar-w: 220px;
     transition: margin-left var(--duration-slow) cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .mainCollapsed {
     margin-left: 60px;
+    --sidebar-w: 60px;
   }
 }
 
@@ -35,6 +42,13 @@
   gap: var(--space-2);
   margin-bottom: var(--space-4);
   min-height: 40px;
+  /* Full-bleed sayfa üstü sahneler (playlist hero) `.content`in üst
+     boşluğunu iptal edip buraya kadar yükselebiliyor — bu şerit üstte
+     yüzsün diye kendi konumlandırma bağlamı + z-index alır (Spotify'daki
+     hero üstü ikonlar gibi). Konumlandırma yoksa (diğer tüm sayfalarda
+     olduğu gibi) görsel fark yaratmaz. */
+  position: relative;
+  z-index: 1;
 }
 
 .topAction {

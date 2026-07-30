@@ -97,8 +97,12 @@ export function PlaylistDetailHero({
   } as CSSProperties
 
   return (
-    <header className={styles.hero}>
-      <div className={styles.heroStage} style={heroStyle}>
+    <header className={styles.hero} style={heroStyle}>
+      {/* Tam-kenar zemin — `.heroStage`in DIŞINDA duruyor çünkü stage'in
+          `overflow:hidden`i (kapak görseli için) onu `.content` sütununa
+          kırpardı. Bkz. playlist-detail.module.css `.heroBleed` yorumu. */}
+      <div className={styles.heroBleed} aria-hidden />
+      <div className={styles.heroStage}>
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={coverUrl} alt="" className={styles.heroCoverImg} />

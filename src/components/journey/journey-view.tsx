@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { Music } from 'lucide-react'
+import { Music, X } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
@@ -138,6 +138,9 @@ export function JourneyView({
       {/* ── Yatay üst timeline — "8 yıllık arşiv" hissini ilk saniyede verir
           (spec §1.5). rail'in dikey-sağ-kenar hâlinin yerini alır. ────────── */}
       <nav className={styles.hRail} aria-label="Yıllar">
+        <Link href="/recap" className={styles.hRailClose} aria-label="Recap arşivine dön">
+          <X size={18} strokeWidth={2} aria-hidden />
+        </Link>
         <div className={styles.hRailTrack}>
           {years.map((y, i) => {
             const isBreak = y.isBreakpoint
@@ -429,6 +432,15 @@ export function JourneyView({
               </p>
             </div>
           </div>
+        </section>
+
+        <section className={styles.finale} aria-label="Yolculuk sonu">
+          <p className={styles.finaleLine}>
+            Her dinleme yeni bir satır — hikâye burada bitmiyor.
+          </p>
+          <Link href="/recap" className={styles.finaleCta}>
+            Recap arşivine dön
+          </Link>
         </section>
       </div>
 

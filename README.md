@@ -79,6 +79,7 @@ project-rosso/
 │
 ├── .claude/                   Claude Code ayarları — CLAUDE.md (çalışma anayasası), skills/
 ├── AGENTS.md                  Next.js 16 kırılım notları (agent'lar için)
+├── vercel.json                Vercel bölgesi = fra1 (Supabase Frankfurt'ta — ikisi AYNI bölgede kalmalı)
 └── package.json                npm script'leri, bağımlılıklar
 ```
 

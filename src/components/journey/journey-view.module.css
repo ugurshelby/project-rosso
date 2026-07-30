@@ -35,96 +35,8 @@
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-8);
+  padding: var(--space-6) var(--space-4) var(--space-8);
   min-width: 0;
-}
-
-/* ── Başlık ──────────────────────────────────────────────────────────────── */
-
-.header {
-  padding: 0 0 var(--space-8);
-}
-
-.backLink {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
-  text-decoration: none;
-  min-height: 44px; /* WCAG dokunma hedefi */
-  line-height: 44px;
-}
-
-.backLink:hover {
-  color: #fff;
-}
-
-.eyebrow {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
-  margin-top: var(--space-4);
-}
-
-.title {
-  /* Journey tipografik kimliği (2026-07-18, typography.md): Bodoni Moda
-     Italic — ince, yüksek kontrastlı serif. Kalın sans (Barlow 900,
-     --font-journey-sans) ile "Recoleta + Berthold" gerilimi kurar: retro,
-     sinematik, nostaljik ama teknolojik. Journey "sistem raporu" değil
-     hikâye anlatıcısı — dashboard'un grotesk sesinden bilinçli ayrışır. */
-  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: clamp(2.6rem, 9vw, 4.75rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  margin: var(--space-2) 0 var(--space-4);
-  text-wrap: balance;
-}
-
-.lede {
-  max-width: 46ch;
-  font-size: 15px;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.78);
-  margin: 0;
-}
-
-.lede strong {
-  color: #fff;
-  font-weight: 700;
-}
-
-/* ── Sessizlik perdesi — boş yıllar GİZLENMEZ ────────────────────────────── */
-
-.silence {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-  margin-bottom: var(--space-8);
-  border-left: 2px solid rgba(255, 255, 255, 0.18);
-  opacity: 0.62; /* kasten SÖNÜK: bu bir dönem değil, bir öncesi */
-}
-
-.silenceYears {
-  font-family: var(--font-journey-sans);
-  font-weight: 900;
-  font-size: clamp(1.6rem, 6vw, 2.4rem);
-  letter-spacing: -0.03em;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.silenceText {
-  font-size: 14px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.6);
-  margin: 0;
-  max-width: 40ch;
 }
 
 /* ── Zaman çizgisi ───────────────────────────────────────────────────────── */
@@ -140,7 +52,7 @@
 }
 
 .yearBlock {
-  scroll-margin-top: var(--space-6);
+  scroll-margin-top: 56px;
   min-width: 0;
 }
 
@@ -672,121 +584,8 @@
   outline-offset: 3px;
 }
 
-/* ── Yatay üst timeline (spec §1.5, dikey sağ-ray'ın yerini aldı) ──────────
-   "8 yıllık arşiv, uçtan uca" hissi ilk saniyede — soldan sağa yıllar,
-   tıklanınca sayfa o yıla kayar. Kırılma yılı 🔥 ile işaretlenir. */
-
-.hRail {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  overflow: hidden;
-  background: rgba(5, 6, 13, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.hRailClose {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  min-height: 44px;
-  color: rgba(255, 255, 255, 0.72);
-  text-decoration: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.hRailClose:hover,
-.hRailClose:focus-visible {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.hRailClose:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -2px;
-}
-
-.hRailTrack {
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  display: flex;
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
-  gap: 2px;
-}
-
-.hRailTrack::-webkit-scrollbar {
-  display: none;
-}
-
-.hRailDot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: var(--space-2) 4px;
-  min-height: 44px; /* WCAG dokunma hedefi */
-}
-
-.hRailYear {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.42);
-  white-space: nowrap;
-  transition: color 200ms ease;
-}
-
-.hRailDotOn .hRailYear {
-  color: #fff;
-  font-weight: 700;
-}
-
-.hRailBreakMark {
-  font-size: 11px;
-  margin-left: 2px;
-}
-
-.hRailLine {
-  display: inline-block;
-  width: 20px;
-  height: 1.5px;
-  margin: 0 2px;
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.hRailDotOn .hRailLine {
-  background: var(--j-accent);
-}
-
-.hRailDotBreak .hRailYear {
-  color: var(--j-accent);
-}
-
-.hRailDot:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bg,
-  .hRailYear,
-  .hRailLine,
   .finaleCta {
     transition: none;
   }

@@ -1,0 +1,126 @@
+/* Journey yıl şeridi — hero sonrası sticky chapter navigasyonu. */
+
+.rail {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 6, 13, 0.78);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.railClose {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  color: rgba(255, 255, 255, 0.68);
+  text-decoration: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.railClose:hover,
+.railClose:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.railClose:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.railTrack {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.railTrack::-webkit-scrollbar {
+  display: none;
+}
+
+.chapter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.chapter:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.chapterOn {
+  background: color-mix(in srgb, var(--j-accent) 16%, rgba(255, 255, 255, 0.04));
+}
+
+.chapterOn .chapterYear {
+  color: #fff;
+}
+
+.chapterBreak .chapterYear {
+  color: var(--j-accent);
+}
+
+.chapterYear {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.42);
+  transition: color 160ms ease;
+}
+
+.chapterMark {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.chapterSpine {
+  display: inline-block;
+  width: 16px;
+  height: 1px;
+  margin-left: var(--space-2);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.chapterOn .chapterSpine {
+  background: color-mix(in srgb, var(--j-accent) 70%, rgba(255, 255, 255, 0.2));
+}
+
+.chapter:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railClose,
+  .chapter,
+  .chapterYear {
+    transition: none;
+  }
+}

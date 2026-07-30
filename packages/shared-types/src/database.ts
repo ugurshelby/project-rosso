@@ -2189,6 +2189,16 @@ export type Database = {
           item_type: string
         }[]
       }
+      get_journey_first_played: {
+        Args: { p_user_id: string }
+        Returns: {
+          artist: string
+          image_url: string
+          played_at: string
+          title: string
+          track_id: string
+        }[]
+      }
       get_journey_last_played: {
         Args: { p_user_id: string }
         Returns: {

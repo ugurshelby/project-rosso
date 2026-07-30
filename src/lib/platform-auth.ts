@@ -30,6 +30,10 @@ export function oauthCookieOptions(path: string): Partial<ResponseCookie> {
 
 /** Spotify access token'ı refresh token ile yeniler. Hata → null döner.
  *  Spotify bazen yeni refresh_token döndürmez — döndürürse sakla, yoksa eskiyi koru.
+ *
+ *  ⚠ DB'deki platform_connections token'ları şifrelidir — canlı yenileme için
+ *  `@/lib/services/token-refresh` (`ensureValidToken` / `refreshPlatformTokensIfNeeded`)
+ *  kullanın. Bu fonksiyon yalnızca düz (decrypt edilmiş) refresh token bekler.
  */
 export async function refreshSpotifyToken(
   refreshToken: string,
@@ -51,8 +55,10 @@ export async function refreshSpotifyToken(
       }),
     })
     if (!res.ok) {
-      // S5: revoke (400) ile geçici hata (5xx) ayrımı log'da görünsün
-      console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
+      // 400 = revoke/geçersiz grant (beklenen); 5xx = geçici — revoke'da error gürültüsü yok
+      if (res.status >= 500) {
+        console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
+      }
       return null
     }
     const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }
@@ -89,8 +95,10 @@ export async function refreshYouTubeToken(
       }),
     })
     if (!res.ok) {
-      // S5: revoke (400) ile geçici hata (5xx) ayrımı log'da görünsün
-      console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
+      // 400 = revoke/geçersiz grant (beklenen); 5xx = geçici — revoke'da error gürültüsü yok
+      if (res.status >= 500) {
+        console.error('[platform-auth] token refresh reddedildi: HTTP', res.status)
+      }
       return null
     }
     const data = (await res.json()) as { access_token: string; expires_in: number; refresh_token?: string }

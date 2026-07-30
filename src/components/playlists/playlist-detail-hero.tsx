@@ -1,9 +1,11 @@
 'use client'
 
 import { ExternalLink, MoreHorizontal, RefreshCw } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
+import { useCoverPalette } from '@/hooks/use-cover-palette'
 import type { Platform } from '@rosso/shared-types'
 import styles from './playlist-detail.module.css'
 
@@ -14,12 +16,16 @@ export interface PlaylistDetailHeroProps {
   coverUrl: string | null
   platform: Platform
   trackCount: number | null
+  /** Playlist_tracks.duration_ms toplamı — bilinmiyorsa (hiç track/duration yoksa) null. */
+  totalDurationMs: number | null
   syncedAt: string | null
   platformId: string | null
   syncEnabled: boolean
   /** Taşı eylemi için — kaynak dışında bağlı platform varsa düğme çıkar. */
   connectedPlatforms: Platform[]
 }
+
+const NF = new Intl.NumberFormat('tr-TR')
 
 function formatSyncedAt(iso: string): string {
   return new Date(iso).toLocaleDateString('tr-TR', {
@@ -37,16 +43,30 @@ function openSyncPanel(): void {
   }
 }
 
-function buildContextLine(
-  description: string | null,
+/** Toplam süreyi insan diline çevirir: 565 dk → "9s 25dk" (catalog-detail'in
+    `formatMinutes`'ı ile aynı kural — hero'ya özel küçük kopya, modüller
+    arası bağımlılık yaratmamak için). */
+function formatTotalDuration(ms: number): string {
+  const totalMinutes = Math.round(ms / 60000)
+  if (totalMinutes < 60) return `${NF.format(totalMinutes)} dk`
+  const h = Math.floor(totalMinutes / 60)
+  const m = totalMinutes % 60
+  return m === 0 ? `${NF.format(h)} sa` : `${NF.format(h)}s ${m}dk`
+}
+
+/** Spotify'daki gibi tek satırlık, hep görünen metadata — açıklama varsa bile
+    gizlenmez (eskiden açıklama varsa şarkı/süre bilgisi hiç gösterilmiyordu). */
+function buildMetaLine(
   trackCount: number | null,
+  totalDurationMs: number | null,
   platform: Platform,
 ): string {
-  if (description?.trim()) return description.trim()
   const platformLabel = platformConfig[platform]?.label ?? platform
-  const countPart =
-    trackCount != null ? `${trackCount} şarkı` : 'Şarkı listesi'
-  return `${countPart} · ${platformLabel}`
+  const parts: string[] = []
+  if (trackCount != null) parts.push(`${NF.format(trackCount)} şarkı`)
+  if (totalDurationMs) parts.push(formatTotalDuration(totalDurationMs))
+  parts.push(platformLabel)
+  return parts.join(' · ')
 }
 
 export function PlaylistDetailHero({
@@ -56,6 +76,7 @@ export function PlaylistDetailHero({
   coverUrl,
   platform,
   trackCount,
+  totalDurationMs,
   syncedAt,
   platformId,
   syncEnabled,
@@ -63,11 +84,21 @@ export function PlaylistDetailHero({
 }: PlaylistDetailHeroProps) {
   const externalUrl = getPlaylistExternalUrl(platform, platformId)
   const platformLabel = platformConfig[platform]?.label ?? platform
-  const contextLine = buildContextLine(description, trackCount, platform)
+  const metaLine = buildMetaLine(trackCount, totalDurationMs, platform)
+  const trimmedDescription = description?.trim() || null
+
+  // Kapak yalnız `coverUrl` (DB'den hazır) varsa örneklenir — lazy CoverArt
+  // yolunda gerçek URL parent'a hiç gelmediği için o durumda varsayılan
+  // gradient'e (--color-bg-elevated) düşülür.
+  const palette = useCoverPalette(coverUrl)
+  const heroStyle = {
+    ...(palette.dominant ? { '--hero-color': palette.dominant } : {}),
+    ...(palette.muted ? { '--hero-color-muted': palette.muted } : {}),
+  } as CSSProperties
 
   return (
     <header className={styles.hero}>
-      <div className={styles.heroCoverFull}>
+      <div className={styles.heroStage} style={heroStyle}>
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={coverUrl} alt="" className={styles.heroCoverImg} />
@@ -90,9 +121,13 @@ export function PlaylistDetailHero({
             }
           />
         )}
-        <div className={styles.heroOverlay}>
+        <div className={styles.heroInfo}>
+          <span className={styles.heroEyebrow}>Çalma listesi</span>
           <h1 className={styles.heroTitle}>{name}</h1>
-          <p className={styles.heroContext}>{contextLine}</p>
+          {trimmedDescription && (
+            <p className={styles.heroDescription}>{trimmedDescription}</p>
+          )}
+          <p className={styles.heroMeta}>{metaLine}</p>
         </div>
       </div>
 

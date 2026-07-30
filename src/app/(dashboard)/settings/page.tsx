@@ -53,6 +53,11 @@ export default async function SettingsPage() {
   // KATMAN 6: hesap özeti placeholder gösteriyordu — yalnız OAuth metadata avatar'ı
   // (resolveAvatarUrl), yüklenen gerçek fotoğrafı DEĞİL. Ayrıca username/bio bağlı
   // değildi. Artık gerçek fotoğraf (getMyMainPhotoUrl) + social profil çekilir.
+  //
+  // 2026-07-30: sidebar'ın 128px transform'ı burada da kullanılıyordu ama hesap
+  // kartı avatarı daha büyük (progressive-blur hero + 80px sharp daire) çiziyor —
+  // 128px kaynak bu boyutta upscale edilip bulanıklaşıyordu. Kart kendi boyutuna
+  // göre 256px ister.
   const [prefsResp, platforms, mainPhotoUrl, socialResp] = await Promise.all([
     supabase
       .from('user_preferences')
@@ -60,7 +65,7 @@ export default async function SettingsPage() {
       .eq('user_id', user.id)
       .single(),
     getSettingsPlatformStatuses(user.id),
-    getMyMainPhotoUrl(user.id),
+    getMyMainPhotoUrl(user.id, 256),
     supabase
       .from('social_profiles')
       .select('username, display_name, bio')

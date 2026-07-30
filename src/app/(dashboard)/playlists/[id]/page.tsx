@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -6,8 +7,7 @@ import { isUuid } from '@/lib/security/route-params'
 import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { TrackTable } from '@/components/playlists/track-table'
 import { SyncToggle } from '@/components/playlists/sync-toggle'
-import { PlaylistRecommendations } from '@/components/playlists/playlist-recommendations'
-import { getPlaylistRecommendations, getRecommendationMode } from '@/lib/playlists/recommendations'
+import { RecommendationsSection } from './recommendations-section'
 import {
   SyncPanelRoot,
   SyncPanelAccordion,
@@ -29,46 +29,45 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  const { data: playlist } = await supabase
-    .from('playlists')
-    .select(`
-      id, name, platform, platform_id, track_count, cover_url, description, synced_at,
-      playlist_tracks (
-        position,
-        tracks (
-          id, title, artists, isrc, duration_ms, album, spotify_id
-        )
-      )
-    `)
-    .eq('id', id)
-    .eq('user_id', user.id)
-    .order('position', { referencedTable: 'playlist_tracks' })
-    .single()
+  // ── Üç sorgu PARALEL (2026-07-30 performans turu, Aşama 1 — Bulgu 6.2-B) ──
+  // Eskiden üç aşama SERİ bekliyordu: playlist → sync_rules → mode → bağlantılar.
+  // Oysa üçü de yalnız URL'deki `id` ve `user.id`'ye bağlı; birbirlerinin
+  // sonucuna ihtiyaçları yok → aynı anda gidebilirler (bir ağ turu kazancı).
+  //
+  // Öneri motoru bu listeden ÇIKARILDI: ölçülen en pahalı sayfa sorgusuydu
+  // (4400 ms ort., 7933 ms en kötü) ve hero + şarkı tablosunu bekletiyordu.
+  // Artık <Suspense> ile ayrıca akıyor → `recommendations-section.tsx`.
+  const [{ data: playlist }, { data: syncRuleRaw }, { data: connections }] =
+    await Promise.all([
+      supabase
+        .from('playlists')
+        .select(`
+          id, name, platform, platform_id, track_count, cover_url, description, synced_at,
+          playlist_tracks (
+            position,
+            tracks (
+              id, title, artists, isrc, duration_ms, album, spotify_id
+            )
+          )
+        `)
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .order('position', { referencedTable: 'playlist_tracks' })
+        .single(),
+      supabase
+        .from('sync_rules')
+        .select('id, target_platforms, conflict_policy, enabled, last_synced_at')
+        .eq('user_id', user.id)
+        .eq('playlist_id', id)
+        .single(),
+      supabase
+        .from('platform_connections')
+        .select('platform')
+        .eq('user_id', user.id)
+        .eq('is_active', true),
+    ])
 
   if (!playlist) notFound()
-
-  const { data: syncRuleRaw } = await supabase
-    .from('sync_rules')
-    .select('id, target_platforms, conflict_policy, enabled, last_synced_at')
-    .eq('user_id', user.id)
-    .eq('playlist_id', id)
-    .single()
-
-  // P0.6 — öneri modu faza bağlı: Faz 2'de (ZIP yok) global katalogdan öneri
-  // gelir ve "N kez dinledin" gösterilmez; Faz 3+'ta kendi dinleme geçmişinden.
-  // `getPhaseState` `cache()`'li → layout zaten çağırdığı için ek sorgu yok.
-  const mode = await getRecommendationMode(user.id)
-
-  // FAZ 7: bağlantılar + öneriler birbirini beklemesin.
-  const [{ data: connections }, recommendations] = await Promise.all([
-    supabase
-      .from('platform_connections')
-      .select('platform')
-      .eq('user_id', user.id)
-      .eq('is_active', true),
-    // 6→5 (2026-07-18, Efendim revizyonu).
-    getPlaylistRecommendations(user.id, id, 5, mode),
-  ])
 
   const connectedPlatforms = connections?.map((c) => c.platform) ?? []
 
@@ -126,8 +125,14 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         <TrackTable rows={trackRows} />
       </section>
 
-      {/* FAZ 7 (B21): öneri yoksa bileşen kendisi null döner — boş kutu göstermeyiz. */}
-      <PlaylistRecommendations playlistId={id} recommendations={recommendations} />
+      {/* FAZ 7 (B21): öneri yoksa bileşen kendisi null döner — boş kutu göstermeyiz.
+          2026-07-30 (Aşama 1, Bulgu 6.2-A): en ağır sorgu (4400 ms ort.) buradan
+          ayrıldı; sayfa artık onu beklemiyor, bölüm <Suspense> ile akıyor.
+          fallback boş — bileşenin kendisi de öneri yoksa null döndürüyor, sayfa
+          sonunda iskelet titremesi yaratmaya değmez (taste'teki aynı gerekçe). */}
+      <Suspense fallback={null}>
+        <RecommendationsSection userId={user.id} playlistId={id} />
+      </Suspense>
 
       <SyncPanelAccordion>
         <SyncToggle

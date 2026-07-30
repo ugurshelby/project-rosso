@@ -168,7 +168,14 @@ export const getPhaseState = cache(async (userId: string): Promise<PhaseState> =
  * dolmuş ve henüz "Anladım" denmemiş.
  * Faz 1'de panel yok — kullanıcı zaten onboarding'den yeni çıktı.
  */
-export const shouldShowPhasePanel = cache(async (userId: string, phase: Phase): Promise<boolean> => {
+export const shouldShowPhasePanel = cache(async (userId: string): Promise<boolean> => {
+  // 2026-07-30 (Aşama 1, Bulgu 0.2-A): `phase` artık PARAMETRE DEĞİL — burada
+  // `getPhaseState`'ten okunuyor. Sebep: layout eskiden faz durumunu bekleyip
+  // SONRA bu fonksiyonu çağırıyordu (dördüncü, seri ağ turu; 28 dashboard
+  // sayfasının hepsinde ödeniyordu). Fazı içeriden okumak bağımlılığı kaldırır
+  // → çağrı `Promise.all`'a girebilir. `getPhaseState` `cache()`'li olduğu için
+  // aynı istekte EK SORGU DOĞMAZ; iki çağrı aynı sonucu paylaşır.
+  const { phase } = await getPhaseState(userId)
   if (phase < 2) return false
 
   const supabase = await createClient()

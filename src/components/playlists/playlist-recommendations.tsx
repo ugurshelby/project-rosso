@@ -33,6 +33,23 @@ interface Props {
 const REASON_LABEL: Record<PlaylistRecommendation['reason'], string> = {
   loved: 'zaten seviyorsun',
   artist_discovery: 'keşfet',
+  // P0.6 — Faz 2: kullanıcının dinleme geçmişi okunmadı, öneri global
+  // katalogdan tür/dil yakınlığıyla geldi. "Kaç kez dinledin" bilgisi YOK
+  // (Efendim: "zipi yokmuş gibi davranıyoruz").
+  catalog: 'bu listeye yakın',
+}
+
+/**
+ * "N kez dinledin" etiketi yalnız `loved` önerilerinde anlamlı — orada sayı
+ * kullanıcının GERÇEK dinleme geçmişinden gelir. `catalog` ve
+ * `artist_discovery` önerilerinde `playCount` 0'dır; sayı göstermek Faz 2'de
+ * ZIP verisi varmış izlenimi yaratırdı.
+ */
+function reasonText(rec: PlaylistRecommendation): string {
+  if (rec.reason === 'loved') {
+    return `${rec.playCount.toLocaleString('tr-TR')} kez dinledin`
+  }
+  return REASON_LABEL[rec.reason]
 }
 
 export function PlaylistRecommendations({ playlistId, recommendations: initial }: Props) {
@@ -147,10 +164,8 @@ export function PlaylistRecommendations({ playlistId, recommendations: initial }
                       {g}
                     </span>
                   ))}
-                  <span className={rec.reason === 'artist_discovery' ? styles.discoveryTag : styles.plays}>
-                    {rec.reason === 'artist_discovery'
-                      ? REASON_LABEL.artist_discovery
-                      : `${rec.playCount.toLocaleString('tr-TR')} kez dinledin`}
+                  <span className={rec.reason === 'loved' ? styles.plays : styles.discoveryTag}>
+                    {reasonText(rec)}
                   </span>
                 </div>
               </Link>

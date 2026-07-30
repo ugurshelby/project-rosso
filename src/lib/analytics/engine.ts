@@ -8,6 +8,19 @@ import { createClient } from '@/lib/supabase/server'
 
 export type Period = 'week' | 'month' | 'year' | 'alltime'
 
+/**
+ * P0.6 — Dinleme kaynağı süzgeci (`play_events.source`).
+ *
+ * `undefined` = süzgeç yok, tüm kaynaklar (Faz 3/4 davranışı; bu modülün
+ * bugüne kadarki tek davranışı, geriye dönük uyumlu).
+ * `'api_realtime'` = yalnız canlı Spotify API verisi → **Faz 2**.
+ *
+ * Faz 2'de bu süzgeç ZORUNLU: aksi hâlde ZIP'ten gelen `spotify_export`
+ * satırları da sayılır ve kullanıcı "geçmişim yükledim" sanır (Efendim'in
+ * 2026-07-30 tespiti). Faz eşlemesi: `src/lib/phase/read.ts` → `sourceFilter()`.
+ */
+export type SourceFilter = 'api_realtime'
+
 export interface DateRange {
   from: Date | null
   to: Date
@@ -105,7 +118,8 @@ function buildEmptyWeekdays(): WeekdayPattern[] {
 export async function getTopTracks(
   userId: string,
   period: Period,
-  limit = 5
+  limit = 5,
+  source?: SourceFilter
 ): Promise<TopTrack[]> {
   try {
     const supabase = await createClient()
@@ -116,6 +130,7 @@ export async function getTopTracks(
       p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
       p_limit: limit,
+      p_source: source,
     })
 
     if (error || !data) return []
@@ -151,7 +166,8 @@ export async function getTopTracks(
 export async function getTopArtists(
   userId: string,
   period: Period,
-  limit = 5
+  limit = 5,
+  source?: SourceFilter
 ): Promise<TopArtist[]> {
   try {
     const supabase = await createClient()
@@ -162,6 +178,7 @@ export async function getTopArtists(
       p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
       p_limit: limit,
+      p_source: source,
     })
 
     if (error || !data) return []
@@ -184,7 +201,8 @@ export async function getTopArtists(
 
 export async function getTotalListeningTime(
   userId: string,
-  period: Period
+  period: Period,
+  source?: SourceFilter
 ): Promise<ListeningTimeSummary> {
   const zero: ListeningTimeSummary = {
     total_ms: 0,
@@ -201,6 +219,7 @@ export async function getTotalListeningTime(
       p_user_id: userId,
       p_from: range.from?.toISOString() ?? undefined,
       p_to: range.to.toISOString(),
+      p_source: source,
     })
 
     if (error || !data || data.length === 0) return zero
@@ -375,7 +394,10 @@ export interface DashboardStats {
   totalMinutes: number
 }
 
-export async function getDashboardStats(userId: string): Promise<DashboardStats> {
+export async function getDashboardStats(
+  userId: string,
+  source?: SourceFilter
+): Promise<DashboardStats> {
   const empty: DashboardStats = {
     uniqueTracks: 0,
     uniqueArtists: 0,
@@ -394,14 +416,21 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
     //     (§1.65: eski sayfalama 1000-satır tavanı yüzünden ilk 1000 olayı sayıyordu).
     // Favori tür KULLANICININ dinlediklerinden gelir (global katalogdan değil →
     // çok kullanıcıda başkalarının müziğiyle kirlenmez).
+    //
+    // P0.6: `p_source` verildiğinde (Faz 2) yalnız canlı API verisi sayılır.
+    // ⚠ `recap_listening_summary` p_from=NULL iken ÖNBELLEKTEN okur; önbellek tüm
+    // kaynakları topluyor. Migration 0151 bu yüzden p_source verildiğinde
+    // önbelleği ATLAR — yoksa Faz 2'ye ZIP toplamı dönerdi.
     const [summaryResp, genreResp] = await Promise.all([
       supabase.rpc('recap_listening_summary', {
         p_user_id: userId,
         p_from: undefined,
         p_to: new Date().toISOString(),
+        p_source: source,
       }),
       supabase.rpc('user_genre_primary_counts', {
         p_user_id: userId,
+        p_source: source,
       }),
     ])
 
@@ -445,15 +474,26 @@ export interface RecentPlay {
   source: string | null
 }
 
-export async function getRecentActivity(userId: string, limit = 3): Promise<RecentPlay[]> {
+export async function getRecentActivity(
+  userId: string,
+  limit = 3,
+  source?: SourceFilter
+): Promise<RecentPlay[]> {
   try {
     const supabase = await createClient()
     // Yeni şema: isim/sanatçı tracks JOIN'inden gelir (raw_* kaldırıldı).
     // track_id de alınır → dashboard'da gerçek kapak görseli çekmek için.
-    const { data, error } = await supabase
+    //
+    // P0.6: Faz 2'de `source='api_realtime'` süzgeci uygulanır. Burada RPC yok,
+    // doğrudan tablo okunuyor → süzgeç `.eq()` ile eklenir.
+    let query = supabase
       .from('play_events')
       .select('played_at, source, track_id, tracks(title, artists)')
       .eq('user_id', userId)
+
+    if (source) query = query.eq('source', source)
+
+    const { data, error } = await query
       .order('played_at', { ascending: false })
       .limit(limit)
 

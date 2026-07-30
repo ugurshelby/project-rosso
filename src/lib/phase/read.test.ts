@@ -12,7 +12,7 @@ vi.mock('react', async () => {
   return { ...actual, cache: <T,>(fn: T) => fn }
 })
 
-const { getPhaseState, isRouteUnlocked } = await import('./read')
+const { getPhaseState, isRouteUnlocked, sourceFilter } = await import('./read')
 
 function row(over: Partial<Record<string, unknown>> = {}) {
   return {
@@ -108,39 +108,87 @@ describe('getPhaseState', () => {
   })
 })
 
+/**
+ * P0.6 — Faz 2 "boş ekran" regresyonunun bekçisi.
+ *
+ * Efendim 30 Tem'de ölçtü: faz kilidi ZIP'i kapatırken canlı API verisini de
+ * kapatmıştı. Faz 2'nin ayırt edici özelliği "veri yok" DEĞİL, "yalnız
+ * `api_realtime` var". Bu blok o ayrımı kilitler.
+ */
+describe('kaynak-farkındalıklı geçmiş penceresi (P0.6)', () => {
+  it('Faz 1 hiç veri okumaz', async () => {
+    rpcMock.mockResolvedValue({ data: [row({ phase: 1, natural_phase: 1 })], error: null })
+    const s = await getPhaseState('w1')
+    expect(s.capabilities.historyWindow).toBe('none')
+    expect(s.capabilities.canSeeRecentPlays).toBe(false)
+    expect(s.capabilities.canSeeShortTermStats).toBe(false)
+  })
+
+  it('Faz 2 canlı API verisini GÖRÜR ama uzun geçmiş KAPALI', async () => {
+    rpcMock.mockResolvedValue({ data: [row({ phase: 2, natural_phase: 2 })], error: null })
+    const s = await getPhaseState('w2')
+    expect(s.capabilities.historyWindow).toBe('api')
+    // Faz 2'nin dolu görünmesini sağlayan yetenekler:
+    expect(s.capabilities.canSeeRecentPlays).toBe(true)
+    expect(s.capabilities.canSeeShortTermStats).toBe(true)
+    // ...ama ZIP gerektiren yüzeyler hâlâ kilitli:
+    expect(s.capabilities.canSeeHistory).toBe(false)
+    expect(s.capabilities.canSeeRecap).toBe(false)
+  })
+
+  it('Faz 3+ tüm kaynakları okur', async () => {
+    rpcMock.mockResolvedValue({ data: [row()], error: null })
+    expect((await getPhaseState('w3')).capabilities.historyWindow).toBe('full')
+  })
+
+  it('RPC hatasında pencere de en kısıtlı hâle düşer', async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { message: 'boom' } })
+    expect((await getPhaseState('w4')).capabilities.historyWindow).toBe('none')
+  })
+})
+
+describe('sourceFilter', () => {
+  it("yalnız 'api' penceresi DB süzgecine çevrilir", () => {
+    expect(sourceFilter('api')).toBe('api_realtime')
+  })
+
+  it("'full' süzgeç uygulamaz — Faz 3/4 davranışı değişmez (regresyon bekçisi)", () => {
+    expect(sourceFilter('full')).toBeUndefined()
+  })
+
+  it("'none' de süzgeç döndürmez — o durumda sorgu hiç çalışmaz, kilit üstte", () => {
+    expect(sourceFilter('none')).toBeUndefined()
+  })
+})
+
 describe('isRouteUnlocked', () => {
-  const state = (phase: 1 | 2 | 3 | 4) => ({
-    phase,
-    isOverride: false,
-    naturalPhase: phase,
-    partialPhase4: false,
-    processing: false,
-    capabilities: {
-      canSeePlaylists: phase >= 2,
-      canLikeTracks: phase >= 2,
-      canSeeRecap: phase >= 3,
-      canSeeTaste: phase >= 3,
-      canSeeHistory: phase >= 3,
-      canSeeMood: phase >= 3,
-      canSeeJourney: phase >= 3,
-      canSeeLikedSongs: phase >= 4,
-      canSeePlaylistTimeline: phase >= 4,
-      canSeeCar: phase >= 4,
-    },
+  /**
+   * Yetenekleri GERÇEK `getPhaseState`'ten üretir — elle kopyalanmış bir
+   * yetenek listesi tutmuyoruz. Kopya liste, `PhaseCapabilities`'e her yeni
+   * alan eklendiğinde testi kırıyordu (P0.6'da `historyWindow` +
+   * `canSeeRecentPlays` + `canSeeShortTermStats` eklenince oldu) ve daha
+   * kötüsü: kopya, ürün kodundaki faz eşlemesinden SESSİZCE sapabilirdi.
+   */
+  const state = async (phase: 1 | 2 | 3 | 4) => {
+    rpcMock.mockResolvedValue({ data: [row({ phase, natural_phase: phase })], error: null })
+    return getPhaseState(`route-u${phase}`)
+  }
+
+  it('Faz 2 kullanıcısı /recap göremez, /playlists görür', async () => {
+    const s = await state(2)
+    expect(isRouteUnlocked('/recap', s)).toBe(false)
+    expect(isRouteUnlocked('/playlists', s)).toBe(true)
   })
 
-  it('Faz 2 kullanıcısı /recap göremez, /playlists görür', () => {
-    expect(isRouteUnlocked('/recap', state(2))).toBe(false)
-    expect(isRouteUnlocked('/playlists', state(2))).toBe(true)
+  it('Faz 3 kullanıcısı /recap ve /gecmis görür', async () => {
+    const s = await state(3)
+    expect(isRouteUnlocked('/recap', s)).toBe(true)
+    expect(isRouteUnlocked('/gecmis', s)).toBe(true)
   })
 
-  it('Faz 3 kullanıcısı /recap ve /gecmis görür', () => {
-    expect(isRouteUnlocked('/recap', state(3))).toBe(true)
-    expect(isRouteUnlocked('/gecmis', state(3))).toBe(true)
-  })
-
-  it('haritada olmayan rota her zaman açık (/dashboard, /settings)', () => {
-    expect(isRouteUnlocked('/dashboard', state(1))).toBe(true)
-    expect(isRouteUnlocked('/settings', state(1))).toBe(true)
+  it('haritada olmayan rota her zaman açık (/dashboard, /settings)', async () => {
+    const s = await state(1)
+    expect(isRouteUnlocked('/dashboard', s)).toBe(true)
+    expect(isRouteUnlocked('/settings', s)).toBe(true)
   })
 })

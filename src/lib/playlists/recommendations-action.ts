@@ -1,7 +1,11 @@
 'use server'
 
 import { requireAuth } from '@/lib/auth'
-import { getPlaylistRecommendations, type PlaylistRecommendation } from './recommendations'
+import {
+  getPlaylistRecommendations,
+  getRecommendationMode,
+  type PlaylistRecommendation,
+} from './recommendations'
 
 /**
  * Refresh butonu server action'ı (2026-07-18, Efendim: "mevcut öneriler
@@ -16,8 +20,10 @@ export async function refreshPlaylistRecommendations(
   excludeTrackIds: string[],
 ): Promise<PlaylistRecommendation[]> {
   const user = await requireAuth()
+  // P0.6: mod faza bağlı — Faz 2'de global katalog, Faz 3+'ta kendi geçmişi.
+  const mode = await getRecommendationMode(user.id)
   // Önceki + yeni tur için yeterli havuz — dışlananları çıkarıp ilk 5'i döneriz.
-  const pool = await getPlaylistRecommendations(user.id, playlistId, 20)
+  const pool = await getPlaylistRecommendations(user.id, playlistId, 20, mode)
   const filtered = pool.filter((r) => !excludeTrackIds.includes(r.trackId))
   return (filtered.length > 0 ? filtered : pool).slice(0, 5)
 }

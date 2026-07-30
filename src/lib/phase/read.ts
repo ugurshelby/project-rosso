@@ -18,10 +18,40 @@ import { createClient } from '@/lib/supabase/server'
 
 export type Phase = 1 | 2 | 3 | 4
 
+/**
+ * P0.6 — Hangi dinleme verisi okunabilir?
+ *
+ * 🔴 Faz kilidi ikili (var/yok) DEĞİL, **kaynak-farkındalıklı** olmak zorunda.
+ * `play_events.source` iki değer taşır ve Faz 2 ile Faz 3 arasındaki gerçek
+ * fark budur (Efendim ölçtü, 2026-07-30):
+ *   • `api_realtime`   → Spotify canlı API'si · Faz 2'de VAR (Ferzan'da 558 satır)
+ *   • `spotify_export` → Streaming History ZIP · Faz 3'te açılır
+ *
+ * P0'da bu ayrım yoktu; `canSeeHistory` kapatılınca API verisi de kapandı ve
+ * Faz 2 "boş ekran" oldu. Bu tür bunu önler.
+ */
+export type HistoryWindow = 'none' | 'api' | 'full'
+
+/** `historyWindow`'un DB `p_source` parametresine çevrimi. `undefined` = süzgeç yok. */
+export function sourceFilter(w: HistoryWindow): 'api_realtime' | undefined {
+  return w === 'api' ? 'api_realtime' : undefined
+}
+
 export interface PhaseCapabilities {
   /** Faz 2+ — Spotify canlı API'sine dayanan yüzeyler */
   canSeePlaylists: boolean
   canLikeTracks: boolean
+  /**
+   * Faz 2+ — canlı API'den gelen son dinlemeler ("Son Dinlenenler" bölümü).
+   * Uzun geçmiş GEREKTİRMEZ; bağlantı kurulduğu andan itibaren doludur.
+   */
+  canSeeRecentPlays: boolean
+  /**
+   * Faz 2+ — kısa vadeli istatistikler (StatBar + "Dinlemelerim" hafta/ay).
+   * Efendim onayı 2026-07-30: Faz 2'de yalnız **Hafta + Ay**; Tüm Zamanlar ve
+   * Yıllık ZIP ister (20 günlük API penceresinde yanıltıcı olurdu).
+   */
+  canSeeShortTermStats: boolean
   /** Faz 3+ — Streaming History gerektiren yüzeyler */
   canSeeRecap: boolean
   canSeeTaste: boolean
@@ -32,6 +62,8 @@ export interface PhaseCapabilities {
   canSeeLikedSongs: boolean
   canSeePlaylistTimeline: boolean
   canSeeCar: boolean
+  /** Dinleme verisi hangi pencereden okunacak (yukarıdaki tür notuna bak). */
+  historyWindow: HistoryWindow
 }
 
 export interface PhaseState {
@@ -51,6 +83,8 @@ function buildCapabilities(phase: Phase): PhaseCapabilities {
   return {
     canSeePlaylists: phase >= 2,
     canLikeTracks: phase >= 2,
+    canSeeRecentPlays: phase >= 2,
+    canSeeShortTermStats: phase >= 2,
     canSeeRecap: phase >= 3,
     canSeeTaste: phase >= 3,
     canSeeHistory: phase >= 3,
@@ -59,6 +93,8 @@ function buildCapabilities(phase: Phase): PhaseCapabilities {
     canSeeLikedSongs: phase >= 4,
     canSeePlaylistTimeline: phase >= 4,
     canSeeCar: phase >= 4,
+    // Faz 1'de hiç veri yok · Faz 2 yalnız canlı API · Faz 3+ tüm geçmiş.
+    historyWindow: phase >= 3 ? 'full' : phase === 2 ? 'api' : 'none',
   }
 }
 
@@ -166,8 +202,17 @@ export const shouldShowPhasePanel = cache(async (userId: string, phase: Phase): 
   return false
 })
 
+/**
+ * Yalnız aç/kapa yetenekleri — `historyWindow` bunun DIŞINDA kalır (o bir
+ * pencere değeri, kilit değil). Böylece `isRouteUnlocked` bir rotayı yanlışlıkla
+ * `'api'` gibi truthy bir dizgeye bağlayamaz; derleyici engeller.
+ */
+export type BooleanCapability = {
+  [K in keyof PhaseCapabilities]: PhaseCapabilities[K] extends boolean ? K : never
+}[keyof PhaseCapabilities]
+
 /** Rota → gereken yetenek. Sayfa guard'ı ve nav gizleme buradan okur. */
-export const ROUTE_CAPABILITY: Record<string, keyof PhaseCapabilities> = {
+export const ROUTE_CAPABILITY: Record<string, BooleanCapability> = {
   '/recap': 'canSeeRecap',
   '/journey': 'canSeeJourney',
   '/taste': 'canSeeTaste',

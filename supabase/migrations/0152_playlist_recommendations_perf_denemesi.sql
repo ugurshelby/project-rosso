@@ -1,0 +1,24 @@
+-- 0152 — get_playlist_recommendations "performans iyileştirmesi" DENEMESİ
+--
+-- 🔴 BU MIGRATION HEDEFİNE ULAŞMADI. Hemen ardından 0153 ile geri alındı.
+--    Dosya §1.8 gereği SİLİNMEDİ (append-only) — ders burada duruyor.
+--
+-- NİYET: 0151 sonrası ölçüm kötüydü (catalog 753 ms / personal 2.784 ms,
+-- ~500k buffer). Skorlama içindeki korelasyonlu alt sorguları tek bir
+-- LATERAL geçişe taşıyıp `group by`'ı kaldırmayı denedim.
+--
+-- SONUÇ (ölçüldü — §1.5, varsayım yanlış çıktı):
+--   mod      | 0151     | 0152     | sonuç
+--   ---------|----------|----------|-------------
+--   catalog  |   753 ms | 2.141 ms | 2,8× YAVAŞ
+--   personal | 2.784 ms | 4.607 ms | 1,7× YAVAŞ
+--
+-- KÖK NEDEN: `owned o`'yu scored_* CTE'lerinin FROM listesine çapraz eklemek,
+-- `t.id not in (select ... where pt.playlist_id = o.id)` alt sorgusunu
+-- KORELASYONLU hâle getirdi → aday başına yeniden çalıştı. LATERAL'dan
+-- kazanılan buradan fazlasıyla geri gitti.
+--
+-- DERS: "alt sorguyu LATERAL'a taşımak hızlandırır" bir varsayımdır, kural
+-- değil. Ölçmeden uygulanırsa iyileştirme diye yavaşlama gelir.
+--
+-- Yürürlükteki gövde için bkz. 0153.

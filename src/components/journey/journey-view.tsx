@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
-import { Music, X } from 'lucide-react'
+import { Music } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
@@ -10,6 +10,8 @@ import { formatMinutes } from '@/components/catalog/listening-stats'
 import { getJourneyYearColors, eraLabelFromYear } from '@/lib/journey/palette'
 import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
+import { JourneyHero } from './journey-hero'
+import { JourneyChapterRail } from './journey-chapter-rail'
 import styles from './journey-view.module.css'
 
 /**
@@ -119,6 +121,11 @@ export function JourneyView({
     : null
 
   const totalPlays = years.reduce((s, y) => s + y.playCount, 0)
+  const firstListenYear = new Date(arc.firstTrack.playedAt).getFullYear()
+  const firstDataYear = years[0]?.year ?? firstListenYear
+  const hasSilenceGap = firstListenYear < firstDataYear
+  const silenceStartYear = firstListenYear
+  const silenceEndYear = firstDataYear - 1
 
   return (
     <div
@@ -135,59 +142,22 @@ export function JourneyView({
       {/* Akan arka plan — aktif yılın rengine yumuşak geçer */}
       <div className={styles.bg} aria-hidden />
 
-      {/* ── Yatay üst timeline — "8 yıllık arşiv" hissini ilk saniyede verir
-          (spec §1.5). rail'in dikey-sağ-kenar hâlinin yerini alır. ────────── */}
-      <nav className={styles.hRail} aria-label="Yıllar">
-        <Link href="/recap" className={styles.hRailClose} aria-label="Recap arşivine dön">
-          <X size={18} strokeWidth={2} aria-hidden />
-        </Link>
-        <div className={styles.hRailTrack}>
-          {years.map((y, i) => {
-            const isBreak = y.isBreakpoint
-            return (
-              <button
-                key={y.year}
-                type="button"
-                className={`${styles.hRailDot} ${y.year === activeYear ? styles.hRailDotOn : ''} ${isBreak ? styles.hRailDotBreak : ''}`}
-                onClick={() => scrollToYear(y.year)}
-                aria-label={`${y.year} yılına git`}
-                aria-current={y.year === activeYear ? 'true' : undefined}
-              >
-                <span className={styles.hRailYear}>{y.year}</span>
-                {isBreak && <span className={styles.hRailBreakMark} aria-hidden>🔥</span>}
-                {i < years.length - 1 && <span className={styles.hRailLine} aria-hidden />}
-              </button>
-            )
-          })}
-        </div>
-      </nav>
+      <JourneyHero
+        arc={arc}
+        totalPlays={totalPlays}
+        hasSilenceGap={hasSilenceGap}
+        silenceStartYear={silenceStartYear}
+        silenceEndYear={silenceEndYear}
+        firstDataYear={years[0]?.year ?? null}
+      />
+
+      <JourneyChapterRail
+        years={years}
+        activeYear={activeYear}
+        onYearSelect={scrollToYear}
+      />
 
       <div className={styles.shell}>
-        <header className={styles.header}>
-          <Link href="/recap" className={styles.backLink}>← Recap&apos;lere dön</Link>
-          <span className={styles.eyebrow}>Müzikal Yolculuk</span>
-          <h1 className={styles.title}>Senin hikâyen</h1>
-          <p className={styles.lede}>
-            <strong>{formatPlayedAt(arc.firstTrack.playedAt)}</strong> günü{' '}
-            <strong>{arc.firstTrack.artist}</strong> — {arc.firstTrack.title} ile başladı.
-            O günden bugüne <strong>{nf.format(totalPlays)}</strong> dinleme.
-          </p>
-        </header>
-
-        {/* ── Sessizlik perdesi: 2018 gibi boş yıllar GİZLENMEZ ────────────────
-            Boşluk da hikâyenin parçası. Ama sahte bir recap üretmiyoruz — sadece
-            "burada sessizlik vardı" diyoruz. */}
-        {years[0] && new Date(arc.firstTrack.playedAt).getFullYear() < years[0].year && (
-          <section className={styles.silence} aria-label="Sessizlik">
-            <span className={styles.silenceYears}>
-              {new Date(arc.firstTrack.playedAt).getFullYear()}–{years[0].year - 1}
-            </span>
-            <p className={styles.silenceText}>
-              Sessizlik. Müzik vardı ama iz bırakmadı — anlatacak kadar değil.
-            </p>
-          </section>
-        )}
-
         {/* ── Katman 1+2: yıllar, her biri kendi KAPAĞIYLA açılır ──────────── */}
         <ol className={styles.timeline}>
           {years.map((y, i) => {

@@ -17,44 +17,12 @@
   -webkit-backdrop-filter: blur(20px) saturate(1.12);
 }
 
-.railClose {
-  position: absolute;
-  top: 50%;
-  left: var(--space-4);
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.32);
-  color: rgba(255, 255, 255, 0.76);
-  text-decoration: none;
-  transform: translateY(-50%);
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-
-.railClose:hover,
-.railClose:focus-visible {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.34);
-  background: rgba(0, 0, 0, 0.48);
-}
-
-.railClose:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
 .railCenter {
   display: flex;
   justify-content: center;
   width: 100%;
   max-width: 920px;
   margin: 0 auto;
-  padding: 0 var(--space-10);
 }
 
 .railCapsule {
@@ -162,10 +130,6 @@
 }
 
 @media (max-width: 640px) {
-  .railCenter {
-    padding: 0 var(--space-8);
-  }
-
   .chapter {
     padding: 0 var(--space-2);
   }
@@ -177,7 +141,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .railClose,
   .chapter,
   .chapterYear {
     transition: none;

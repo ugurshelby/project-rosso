@@ -16,28 +16,45 @@ interface AccountSummaryProps {
 /**
  * Salt-okunur hesap özeti — fotoğraf/isim düzenleme profil sayfasında
  * (PhotoManagerModal) yaşar, burada tekrarlanmaz (2026-07-17 Efendim notu).
+ *
+ * HERO BANT REVİZYONU (2026-07-30): avatar tek başına küçük bir daire olarak
+ * sıkışık duruyordu (bkz. `vibe-card-hero.tsx` progressive blur tekniği).
+ * Artık profil fotoğrafı, kartın üstünde bulanıklaştırılmış bir "atmosfer"
+ * bandı olarak da kullanılıyor — aynı `docs/design/teknik/progressive-blur-card-design.md`
+ * tekniği: TEK katman blur+gradient+mask, isim/kullanıcı adı bu bandın en
+ * yoğun kontrast bölgesine oturuyor. Net (bulanık olmayan) avatar dairesi
+ * bandın üstünde ayrı katmanda kalıyor — düşük çözünürlük sorunu kaynağı
+ * (`getMyMainPhotoUrl`, 128px sabit) ayrıca büyütüldü (bkz. settings/page.tsx).
  */
 export function AccountSummary({ avatarUrl, displayName, email, username, bio }: AccountSummaryProps) {
   return (
     <div className={styles.wrap}>
-      <div className={styles.identity}>
-        <UserAvatar
-          src={avatarUrl}
-          name={displayName}
-          className={styles.avatar}
-          imgClassName={styles.avatarImg}
-          initialClassName={styles.avatarInitial}
-        />
-        <div className={styles.identityText}>
-          <p className={styles.name}>{displayName}</p>
-          {username ? (
-            <p className={styles.username}>@{username}</p>
-          ) : (
-            <p className={styles.email}>{email}</p>
-          )}
-          {bio && <p className={styles.bio}>{bio}</p>}
+      <div className={styles.heroBand}>
+        {avatarUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- yalnız atmosfer/blur kaynağı, dekoratif
+          <img src={avatarUrl} alt="" aria-hidden className={styles.heroBg} referrerPolicy="no-referrer" />
+        )}
+        <div className={styles.heroScrim} aria-hidden />
+        <div className={styles.heroContent}>
+          <UserAvatar
+            src={avatarUrl}
+            name={displayName}
+            className={styles.avatar}
+            imgClassName={styles.avatarImg}
+            initialClassName={styles.avatarInitial}
+          />
+          <div className={styles.identityText}>
+            <p className={styles.name}>{displayName}</p>
+            {username ? (
+              <p className={styles.username}>@{username}</p>
+            ) : (
+              <p className={styles.email}>{email}</p>
+            )}
+          </div>
         </div>
       </div>
+
+      {bio && <p className={styles.bio}>{bio}</p>}
 
       <div className={styles.actions}>
         <Link href="/profile" className={styles.editLink}>

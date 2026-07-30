@@ -3512,8 +3512,37 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 
 | # | İş | Ne zaman |
 |---|---|---|
+| **11.9-A** | **`reactivate_small_artist_pending` — 31 günde 43 dk CPU** 🔴 | ⚠ Aşağıda |
 | 7.4-A | `messages` kısmi indeksi | ~10k mesajda |
 | 9.0-A | `export_jobs` kuyruk indeksi | Worker konusu |
+| 11.4 | `tracks` seq scan | `tracks` 100 bin satırı geçince |
+
+#### 🔴 Bulgu 11.9-A — `reactivate_small_artist_pending` (IV. tur, yeni)
+
+⚠ **Bu bulgu belgenin ilk üç turunda GÖRÜLMEDİ** çünkü sayfa yolunda değil.
+`scripts/perf-watch.sql`'in **ilk çalıştırmasında** ortaya çıktı — aracın kendini
+daha yazıldığı gün doğrulaması.
+
+| Ölçüm | Değer |
+|---|---|
+| Toplam CPU (31 gün) | **2600 saniye ≈ 43 dakika** 🔴 |
+| Çağrı | 7253 |
+| Ortalama | 358 ms |
+
+**Projedeki en pahalı tek iş.** Kıyas: tüm sayfa RPC'lerinin en pahalısı
+(`recap_listening_summary`) 1171 sn — bunun **yarısından az**.
+
+**Neden önemli:** Cron işi, kullanıcıyı doğrudan bekletmiyor. Ama Rosso ile
+worker **aynı Postgres'i paylaşıyor** (§11.4'te ölçülen 14 kat CPU oynaklığının
+muhtemel kaynaklarından biri). Kullanıcının hissettiği yavaşlığın bir kısmı
+buradan geliyor olabilir.
+
+*Alegori:* Salonda kimse beklemiyor gibi görünüyor, ama mutfakta bir aşçı
+durmadan aynı tencereyi karıştırıyor ve ocağın tamamını kaplıyor.
+
+⚠ **Ölçülmedi:** Ne yaptığı, neden 7253 kez çağrıldığı, gerçekten gerekli olup
+olmadığı. Bu tur kapsamı dışı — ama **kayda geçti.** İncelenmeden "gereksiz"
+denmez (§4.1).
 
 ---
 

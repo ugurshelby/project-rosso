@@ -195,6 +195,85 @@ export async function getLoyalArtists(
 }
 
 // ---------------------------------------------------------------------------
+// getListeningYearRange
+// ---------------------------------------------------------------------------
+
+/** Dinleme geçmişinin ilk ve son yılı — hero alt başlığındaki "2019–2026". */
+export interface ListeningYearRange {
+  available: boolean
+  firstYear: number | null
+  lastYear: number | null
+}
+
+/**
+ * Yalnız yıl ARALIĞINI döner — iki sayı, iki indeksli sorgu.
+ *
+ * NEDEN VAR (2026-07-30 performans turu, Aşama 1 —
+ * `docs/reference/performans-anatomisi.md` Bulgu 2.4-A):
+ * Taste hero'sunun alt başlığı `getEraShift()`'ten YALNIZ ilk ve son yılı
+ * okuyordu (`years[0].year` ve `years[son].year`). Ama o RPC yıl başına
+ * şampiyon sanatçı + baskın tür hesaplıyor: ölçümde 1412 ms ortalama (max
+ * 3725 ms), çünkü CTE'yi iki kez tarayıp 124 bin satırı iki kez diske
+ * sıralıyor. İki sayı için.
+ *
+ * ⚠ `getEraShift()` SİLİNMEDİ — `/api/analytics/taste` (mobil istemci) zengin
+ * çıktının tamamını döndürüyor. Sayfa artık bu ucuz yolu kullanıyor, API
+ * eski davranışını aynen koruyor.
+ *
+ * Zemin: eskiden aralık, "veri yeterli mi" süzgecinden geçmiş yıllardan
+ * geliyordu (`data.length < 2` → available=false). Burada süzgeç YOK; ilk/son
+ * çalma tarihine bakılır. Tek satırlık dinlemede iki yıl aynı olabilir —
+ * çağıran taraf `firstYear !== lastYear` kontrolüyle "aralık" gösterir
+ * (bkz. taste/page.tsx), yani tek yıllık kullanıcıda "2026–2026" yazılmaz.
+ */
+export async function getListeningYearRange(
+  userId: string,
+): Promise<ListeningYearRange> {
+  const empty: ListeningYearRange = { available: false, firstYear: null, lastYear: null }
+
+  try {
+    const supabase = await createClient()
+
+    // İki tekil sorgu: `idx_play_events_user_time` (user_id, played_at DESC)
+    // ikisini de indeksin uçlarından okur — tablo taraması yok.
+    const [oldest, newest] = await Promise.all([
+      supabase
+        .from('play_events')
+        .select('played_at')
+        .eq('user_id', userId)
+        .order('played_at', { ascending: true })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('play_events')
+        .select('played_at')
+        .eq('user_id', userId)
+        .order('played_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ])
+
+    const from = oldest.data?.played_at
+    const to = newest.data?.played_at
+    if (!from || !to) return empty
+
+    // Europe/Istanbul — RPC'lerin tamamı bu dilimi kullanıyor (tek referans).
+    const yearOf = (iso: string): number =>
+      Number(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Europe/Istanbul',
+          year: 'numeric',
+        }).format(new Date(iso)),
+      )
+
+    return { available: true, firstYear: yearOf(from), lastYear: yearOf(to) }
+  } catch (err) {
+    console.error('[analytics] getListeningYearRange başarısız — boş veri döndü:', err)
+    return empty
+  }
+}
+
+// ---------------------------------------------------------------------------
 // getEraShift
 // ---------------------------------------------------------------------------
 

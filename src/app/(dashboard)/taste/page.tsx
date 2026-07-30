@@ -6,12 +6,12 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import {
   getGenreDistribution,
   getChronotype,
-  getEraShift,
+  getListeningYearRange,
 } from '@/lib/analytics/identity'
 import type {
   ChronotypeSummary,
   GenreDistribution,
-  EraShift,
+  ListeningYearRange,
 } from '@/lib/analytics/identity'
 import { IdentityHero } from '@/components/taste/identity-hero'
 import type { MusicalIdentity } from '@/components/taste/identity-hero'
@@ -73,7 +73,7 @@ function getChronoKey(peakHour: number): string {
 function deriveMusicalIdentity(
   chronotype: ChronotypeSummary,
   genre: GenreDistribution,
-  eraShift: EraShift
+  yearRange: ListeningYearRange
 ): MusicalIdentity | null {
   if (!chronotype.available && !genre.available) return null
 
@@ -93,10 +93,17 @@ function deriveMusicalIdentity(
   const subtitleParts: string[] = []
   if (topGenre) subtitleParts.push(topGenre)
   if (chronotype.available) subtitleParts.push(`Zirve ${chronotype.peakHourLabel}`)
-  if (eraShift.available && eraShift.years.length >= 2) {
-    const first = eraShift.years[0]!.year
-    const last = eraShift.years[eraShift.years.length - 1]!.year
-    subtitleParts.push(`${first}–${last}`)
+  // 2026-07-30 (Bulgu 2.4-A): aralık artık ilk/son çalma tarihinden geliyor
+  // (iki indeksli sorgu), yıl-başına-şampiyon RPC'sinden değil (1412 ms).
+  // `firstYear !== lastYear` şartı eski `years.length >= 2` davranışını korur:
+  // tek yıllık kullanıcıda "2026–2026" yazılmaz, aralık hiç gösterilmez.
+  if (
+    yearRange.available &&
+    yearRange.firstYear !== null &&
+    yearRange.lastYear !== null &&
+    yearRange.firstYear !== yearRange.lastYear
+  ) {
+    subtitleParts.push(`${yearRange.firstYear}–${yearRange.lastYear}`)
   }
 
   const prefix = chronoKey === 'night' ? 'Gece' : chronoKey === 'morning' ? 'Sabah' : chronoKey === 'noon' ? 'Öğle' : 'Akşam'
@@ -118,15 +125,19 @@ export default async function TastePage() {
 
   // B2.4 (2026-07-19): en ağır sorgu (getLoyalArtists — tüm-geçmiş RPC) bu
   // Promise.all'dan çıkarıldı, LoyalArtistsSection içinde Suspense ile akıyor.
-  const [genre, chronotype, eraShift, tasteProfile, topStrips] = await Promise.all([
+  // 2026-07-30 (Aşama 1, Bulgu 2.4-A): `getEraShift` → `getListeningYearRange`.
+  // Hero alt başlığı bu sorgudan YALNIZ ilk/son yılı okuyordu; eski RPC ise yıl
+  // başına şampiyon sanatçı + tür hesaplıyordu (1412 ms ort., max 3725 ms).
+  // Zengin çıktı `/api/analytics/taste`'te aynen duruyor — orası değişmedi.
+  const [genre, chronotype, yearRange, tasteProfile, topStrips] = await Promise.all([
     getGenreDistribution(user.id),
     getChronotype(user.id),
-    getEraShift(user.id),
+    getListeningYearRange(user.id),
     getTasteProfile(user.id),
     getTopStrips(user.id, 10),
   ])
 
-  const identity = deriveMusicalIdentity(chronotype, genre, eraShift)
+  const identity = deriveMusicalIdentity(chronotype, genre, yearRange)
   const dominantGenreColor = getDominantGenreColor(genre)
   const vibeCardId = matchVibeCard(tasteProfile, user.id)
 

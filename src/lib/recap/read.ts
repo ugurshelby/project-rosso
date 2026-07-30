@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
 
@@ -54,11 +55,28 @@ function toSummary(r: RawRecapRow): RecapSummary {
   }
 }
 
-/** Dönem tipine göre recap arşivi (yeni → eski). */
-export async function listRecaps(
+/**
+ * Dönem tipine göre recap arşivi (yeni → eski).
+ *
+ * `cache()` ile sarılı (2026-07-30 performans turu, Aşama 1 —
+ * `docs/reference/performans-anatomisi.md` Bulgu 3.1-A):
+ * Aynı istek içinde aynı `(userId, periodType)` ile kaç kez çağrılırsa
+ * çağrılsın DB'ye TEK tur gider.
+ *
+ * NEDEN GEREKTİ: `getLatestMonthlyRecap` içeride bu fonksiyonu çağırıp `rows[0]`
+ * alıyor. `/recap` sayfası hem onu hem `listRecaps`'i ayrı ayrı çağırdığı için
+ * aynı sorgu iki kez koşuyordu (aylık+yıllık = 4 çağrı, 2 sonuç; ölçüm: 61 ms
+ * + 9,4 ms boşa). Dashboard'da da iki çağrı vardı. Düzeltmeyi ÇAĞIRAN yerlerde
+ * değil burada yapmak, ikisini birden çözer ve ileride üçüncü bir çağıran
+ * eklenirse o da bedava kazanır.
+ *
+ * `cache()` yalnız aynı server-request içinde tekilleştirir; istekler arası
+ * paylaşmaz → bir kullanıcının arşivi başkasına sızmaz.
+ */
+export const listRecaps = cache(async (
   userId: string,
   periodType: 'month' | 'year',
-): Promise<RecapSummary[]> {
+): Promise<RecapSummary[]> => {
   try {
     const supabase = await createClient()
     const { data, error } = await supabase.rpc('list_recaps', {
@@ -77,7 +95,7 @@ export async function listRecaps(
     })
     return []
   }
-}
+})
 
 /** En son aylık recap (yoksa null). */
 export async function getLatestMonthlyRecap(userId: string): Promise<RecapSummary | null> {

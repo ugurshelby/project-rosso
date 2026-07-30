@@ -1,0 +1,127 @@
+# Öğrenilen Dersler — Kuralların Arkasındaki Canlı Bedeller
+
+> Bu dosya **otorite değildir**; `project rules`'deki kuralların *neden* var olduğunu saklar.
+> Kural project rules'de, gerekçe burada. Yeni bir canlı hata yaşanınca kural project rules'ye
+> tek satır olarak, hikâyesi buraya yazılır.
+
+---
+
+## 1. Doğru kaynağa sahip araç da yanılır → project rules §4.1
+
+NotebookLM'in elinde gerçek Spotify/YouTube dokümanları vardı ve yine de yanlış cevap verdi.
+
+| İddia | Gerçek |
+|---|---|
+| "Spotify toplu uç `/v1/tracks?ids=` çalışıyor" | **403 Forbidden** — tekil uç gerekiyordu; cron ilk turda patladı |
+| "duration_ms = 0 → çalınamaz içerik" | Değer **NULL**'du; kök neden bizim kodumuzdaydı |
+| "31 fonksiyon `anon`'a açık" | **28'i güvenliydi**; gerçek açık yalnız 3'ündeydi |
+
+**Daha kötüsü:** iddia teste çevrildiğinde test yanlış gerçeği korur.
+`test_fetch_batch_50lik_tek_istek_atar` geçiyordu — koruduğu davranış canlıda 403 alıyordu.
+
+Aynısı kendi kodum için: plan limiti `least(NULL, …)` yüzünden sessizce etkisizdi; ancak
+uygulamadan sonra ölçünce görüldü.
+
+---
+
+## 2. Spotify 6,4 saatlik ceza (2026-07-12) → project rules §4.2
+
+**Zincir:** Toplu uç 403 verdi → tekil uca geçtim → tekil uç **50 kat fazla istek** demek →
+cron 50 isteği arka arkaya attı → platform uygulamayı **6,4 saat** cezalandırdı. Tek bir yavaş
+istek bile 429 aldı; görseller ve zenginleştirme de durdu. 403'ü çözerken daha büyük bir sorun
+yarattım.
+
+**Daha kötüsü:** `catalog_backfill` cooldown'ı hiç kullanmıyordu. Altyapı 0010'dan beri vardı;
+kod 429 yiyor, DB'ye yazmıyor, 10 dk sonra yine deniyordu — **cezayı kendi kendine besliyordu.**
+
+**Ders:** 50 kat artış masum bir değişiklikle sessizce gelir. Toplu iş yazarken "bu kaç istek
+atıyor?" sorusu zorunlu.
+
+---
+
+## 3. Supabase REST kırpması — sessiz kullanıcı kaybı (2026-07-17) → project rules §4.3
+
+**Belirti:** Bir kullanıcının recap'i VE taste'i hiç üretilmedi — hiçbir hata, hiçbir log satırı yok.
+İki ayrı cron'da aynı bug, aynı gün.
+
+**Kök neden:** `recap_runner` ve `taste_runner` kullanıcı listesini
+`play_events.select("user_id").limit(100000)` ile çekip Python'da `set()` ile tekilleştiriyordu.
+Supabase REST ~1000 satırda **sessizce kırpıyor** (hata yok, `.limit(100000)` yazsan bile).
+253k satırlık `play_events`'te bu, yalnız **en eski** kullanıcıların görünmesi demekti; tabloda
+geç satırlarda olan 2. organik kullanıcı iki cron'dan da düşüyordu.
+
+**Neden yakalanması zor:** Cron `{"outcome":"success","errors":0}` diyordu — işlediği kullanıcılar
+için gerçekten başarılıydı. Eksik olan, hiç görülmeyen kullanıcıydı.
+
+**Çözüm:** DB tarafında `DISTINCT` yapan RPC — `recap_user_ids()`, migration 0102.
+"Limit'i büyütürsem çözülür" varsayımı yanlış: REST kendi tavanını uyguluyor.
+
+---
+
+## 4. REVOKE boilerplate'i — 7 kez tekrarlayan desen (0052…0106) → project rules §4.5
+
+`CREATE FUNCTION` sonrası PUBLIC+anon otomatik EXECUTE alıyor, `REVOKE ... FROM public` satırı
+unutuluyordu. Desen en az 7 migration'da tekrarladı. **2026-07-18'de sınıf yapısal olarak
+kapatıldı** (0107-0109): global + şema default-privilege'leri söküldü. Canlı probe ile doğrulandı:
+yeni fonksiyon ACL'i `{postgres, authenticated, service_role}`.
+
+0113 ile eski `SET search_path` eksikleri kapatıldı; advisor `function_search_path_mutable`
+uyarısı sıfırlandı.
+
+---
+
+## 5. Forward-fix disiplininin gerekçesi (2026-07-27) → project rules §4.4
+
+**Efendim:** *"Veritabanında bir hata olsa dahi hiçbir veriyi kaybedemeyiz, o yüzden kör kütük
+işlem yapılamaz."*
+
+Efendim SQL/DB'ye hâkim değil ve sık sık "sürekli uygula, onaylıyorum" diyor — bu yüzden **tek
+koruma katmanı benim disiplinim.** Migration'lar `apply_migration` ile doğrudan tek canlı DB'ye
+gidiyor; ayrı lokal DB yok, yani her migration production'dır.
+
+Canlı doğru desen: `0028_fix_...`, `0105_fix_...`.
+0138 dersi: CHECK güncellenmezse yeni `run_type` ile cron ilk turda **sessizce** patlar —
+`record_run`'ı canlı test kaydıyla denemek şart.
+
+---
+
+## 6. Katman katman büyütme prensibi (2026-07-16) → project rules §2
+
+**Efendim:** *"Önce çalışan en basit hâlini yap, sonra istediğimiz kompleksiteye getirene kadar
+çalışan katmanın üstüne sağlam adımlarla kat kat çık."*
+
+**Gerekçe:** Kompleks hedefi tek adımda kurmak iki riski birleştirir — "ölçmeden varsayma" ve
+"tahminle kod yazma". Basit hâl çalışırken her yeni katman kendi başına doğrulanabilir; hata
+nerede belli olur. Tek dev adımda kurulursa hatanın hangi parçadan geldiği belirsizleşir.
+
+---
+
+## 7. Frontend kararlarının gerekçeleri → project rules §5
+
+**Katman + skill zorunluluğu (2026-07-20).** Efendim: *"Her frontend işinde hangi katmanda iş
+yapılıyorsa o katmanın design.md'sine uygun iş yapılmalı, skill kullanılsa da buna biat etmeli."*
+Ve: *"Ben bir frontend işi verdiğimde bunu otomatik olarak uygun skilleri kullanarak design
+klasörü içeriğinden yararlanarak yapmanı istiyorum."*
+
+**Genel skill yasağı kaldırıldı (2026-07-20).** Öncesinde `rosso-frontend` genel skilleri
+yasaklıyordu; bu, kalite düşüşünün kök nedeniydi.
+
+**Screenshots skill'i kaldırıldı (2026-07-20).** Efendim: *"iyi çalışmıyor, kullanılmasın"*,
+ayrıca *"inanılmaz yavaş"*. Bu bir kısıt değil kalibrasyon: bir gün "test geçti" deyip bitmiş
+saydığım recap işi ertesi gün canlıda bozuk çıktı.
+
+**Test sıklığı (2026-07-27).** Efendim: *"Bu tür testleri her faz sonunda değil, ben istedikçe
+uygula. Büyük bir UI işini gece oturumunda bıraktım — sen tüm kodu yaptıktan sonra testi
+yaparsın, tüm hataları görür düzeltirsin. Her fazda yapmak işi gereksiz yavaşlatıyor."*
+
+---
+
+## 8. Belge düzeni kararları → project rules §6
+
+**İç klasörleme yok (2026-07-19).** Efendim: *"plan varsa henüz uygulanmamıştır, yani zaten
+aktiftir."*
+
+**`archive/` neden var (2026-07-19).** Geçerliliğini yitiren ama çöpe atmak istemediğimiz
+dosyalar: *"belki ilerde lazım olur diyebileceğimiz türde."* Silme değil taşıma.
+
+**Paralel hiyerarşi istenmiyor.** Efendim: *"bize paralel bir ikilik yaratıyor, bunu sevmiyorum."*

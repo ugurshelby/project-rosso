@@ -25,6 +25,14 @@ export interface PlaylistCardData {
   synced_at: string | null
   /** Kapak yerine basılacak özel node (mood SVG kapakları). cover_url'i ezer. */
   coverNode?: React.ReactNode
+  /**
+   * Şarkı sayısı yerine gösterilecek kısa açıklama (2026-07-30, Bulgu 5.1-A).
+   * Mood kartları için: `/mood` ızgarası artık playlist ÇEKMİYOR (5 ağır sorgu
+   * yalnız bir sayı için atılıyordu), bu yüzden `track_count` null geliyor —
+   * kart boş kalmasın diye mood'un tagline'ı basılır.
+   * `track_count` doluysa YOK SAYILIR; playlist kartları etkilenmez.
+   */
+  subtitle?: string
 }
 
 function formatLastSync(iso: string): string {
@@ -127,9 +135,11 @@ export function PlaylistCard({
       <div className={styles.cardBody}>
         <p className={styles.cardName}>{playlist.name}</p>
         <div className={styles.cardMeta}>
-          {playlist.track_count != null && (
+          {playlist.track_count != null ? (
             <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
-          )}
+          ) : playlist.subtitle ? (
+            <span className={styles.cardTrackCount}>{playlist.subtitle}</span>
+          ) : null}
           {!compact && playlist.synced_at && (
             <span className={styles.cardSyncedAt}>Son güncelleme: {formatLastSync(playlist.synced_at)}</span>
           )}

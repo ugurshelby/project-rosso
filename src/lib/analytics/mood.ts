@@ -9,6 +9,23 @@ import { createClient } from '@/lib/supabase/server'
 
 export type MoodKey = 'gece3' | 'gecesurus' | 'gunduz' | 'sabah' | 'odak'
 
+/**
+ * Mood playlist uzunluğu — **ürün kararı** (Efendim, 2026-07-30):
+ * *"Rosso'nun kullanıcıya hazırladığı bu playlist'lerin her birinin 50 adet
+ * olmasını istiyorum."*
+ *
+ * Tazelik sınıfı **D · Sabit** (belge §Çerçeve): hiç değişmez, kodda durur.
+ *
+ * Öncesinde iki farklı değer vardı — liste sayfası 30, detay 40 — yani aynı
+ * mood iki yerde iki farklı uzunlukta görünüyordu. Tek sabit bunu bitirir.
+ *
+ * ⚠ Bu bir ÜST SINIR: `mood_playlist` yeterli veri yoksa daha az döndürür.
+ * Ölçüm (2026-07-30, gerçek kullanıcılar): çoğu mood 50, ama biri 32 ve 47;
+ * dinlemesi az kullanıcılarda 0–1. Bu yüzden arayüzde "50 şarkı" diye SABİT
+ * yazılmaz — gösterilen sayı her zaman gerçek sonuçtan gelir.
+ */
+export const MOOD_TRACK_LIMIT = 50
+
 export interface MoodDef {
   key: MoodKey
   emoji: string
@@ -44,7 +61,7 @@ export interface MoodTrack {
 export async function getMoodPlaylist(
   userId: string,
   moodKey: MoodKey,
-  limit = 30,
+  limit: number = MOOD_TRACK_LIMIT,
 ): Promise<MoodTrack[]> {
   try {
     const supabase = await createClient()

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
-import { moodByKey, getMoodPlaylist } from '@/lib/analytics/mood'
+import { moodByKey, getMoodPlaylist, MOOD_TRACK_LIMIT } from '@/lib/analytics/mood'
 import { TrackTable } from '@/components/playlists/track-table'
 import { MoodHero } from '@/components/mood/mood-hero'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
@@ -30,7 +30,10 @@ export default async function MoodDetailPage({ params }: PageProps) {
   if (!mood) notFound()
 
   const user = await requireAuth()
-  const tracks = await getMoodPlaylist(user.id, mood.key, 40)
+  // 2026-07-30: Efendim'in ürün kararı — mood playlist'leri sabit 50 şarkı
+  // (`MOOD_TRACK_LIMIT`). Eskiden 40'tı; liste sayfası ise 30 istiyordu, yani
+  // aynı mood iki yerde iki farklı uzunlukta görünüyordu.
+  const tracks = await getMoodPlaylist(user.id, mood.key, MOOD_TRACK_LIMIT)
 
   // Mood şarkılarını TrackTable'ın beklediği satır şekline map et.
   const trackRows = tracks.map((t, i) => ({

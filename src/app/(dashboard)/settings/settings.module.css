@@ -19,7 +19,7 @@
   grid-column: span 2;
 }
 
-/* Gizlilik — tam genişlik, toggle satırları yatayda nefes alır */
+/* Görünüm/Palet — tam genişlik (4 palet kartı yatayda nefes alır) */
 .bentoCardWide {
   grid-column: 1 / -1;
 }
@@ -95,9 +95,17 @@
   line-height: 1.5;
 }
 
+/* display:flex eklendi (2026-07-30): HESAP/GİZLİLİK yarım kartları grid satırında
+   eşit yüksekliğe geriliyordu ama içerik flex bağlamı olmadığı için taşan boşluğu
+   doldurmuyordu — HESAP alt aksiyonları üste yapışık, GİZLİLİK altında boş alan
+   kalıyordu ("masaüstü bozuk" şikâyeti). Artık iki kart da içeriğini eşit
+   yükseklikte, aynı hizada dolduruyor. */
 .bentoContent {
   flex: 1;
+  min-height: 0;
   margin-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
 }
 
 /* ── Link kart ok ── */

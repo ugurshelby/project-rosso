@@ -1,8 +1,10 @@
+/* min-height 44px = WCAG dokunma hedefi. */
 .button {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
+  min-height: 44px;
   background: none;
   border: none;
   padding: 0;

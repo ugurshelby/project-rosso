@@ -3265,20 +3265,33 @@ yapılmamış, "en ağır kullanıcı" sayıları manşete taşınmıştı — s
 - **En ağır:** `EXPLAIN ANALYZE` — 124.934 kayıtlı kullanıcı. Ölçeklendiğinde
   herkesin göreceği hâl; **yapısal riski** gösterir.
 
-| Sayfa | **Ortalama** | En ağır kullanıcı | En yavaş bileşen | Sınıf |
-|---|---|---|---|---|
-| `/playlists/[id]` | 🔴 **~4400 ms** | ~7900 ms | Öneri motoru | B |
-| `/gecmis` | 🔴 **~3205 ms** | ~7900 ms | Top şarkılar | B (kısmî) |
-| `/journey` | 🔴 **~3300 ms** | ~5700 ms | Yıl sinyalleri | B+C |
-| `/profile` · `/u/[username]` | 🔴 **~1814 ms** | ~7580 ms | Tür haritası | B |
-| `/mood` · `/mood/[key]` | 🔴 **~1533 ms** | ~3640 ms | Mood playlist | B / **D** ✅ |
-| `/dashboard` | 🔴 **~1050 ms** | **~4700 ms** | Tür sayısı | B |
-| `/taste` | 🔴 **~1050 ms** | ~1400 ms | Tür DNA | B |
-| `/artist/[name]` | 🟠 **~621 ms** | ~4000 ms | Sanatçı detayı | B / indeks |
-| `/discover` | 🟢 **~101 ms** | 258 ms | Öneri havuzu | B ✅ |
-| `/track/[id]` | 🟢 **~71 ms** | 304 ms | — | — |
-| `/recap` | 🟢 **~26 ms** | 61 ms | — | — |
-| `/messages` · ayarlar (6) · `/data` | 🟢 **< 50 ms** | — | — | — |
+⚠ **"Sonra" kolonu (IV. tur, 2026-07-30):** Uygulama turunda düzeltilenler.
+Boş olanlar henüz dokunulmadı.
+
+| Sayfa | **Ortalama** | En ağır kullanıcı | **Sonra** ✅ | En yavaş bileşen | Sınıf |
+|---|---|---|---|---|---|
+| `/playlists/[id]` | 🔴 **~4400 ms** | ~7900 ms | **~55 ms** (Suspense) | Öneri motoru | B |
+| `/gecmis` | 🔴 **~3205 ms** | **8689 ms** | **~1398 ms** 🔧 | Top şarkılar | B (kısmî) |
+| `/journey` | 🔴 **~3300 ms** | ~5700 ms | — | Yıl sinyalleri | B+C |
+| `/profile` · `/u/[username]` | 🔴 **~1814 ms** | ~7580 ms | — | Tür haritası | B |
+| `/mood` | 🔴 **~1533 ms** ×5 | ~3640 ms | **0 ms** ✅ | ~~Mood playlist~~ | **D** |
+| `/mood/[key]` | 🔴 **~1533 ms** | ~3640 ms | — | Mood playlist | B |
+| `/dashboard` | 🔴 **~1050 ms** | **~4700 ms** | — | Tür sayısı | B |
+| `/taste` | 🔴 **~1050 ms** | ~1400 ms | ~%50 (2.4-A) | Tür DNA | B |
+| `/artist/[name]` | 🟠 **~621 ms** | ~4000 ms | — | Sanatçı detayı | B / indeks |
+| Faz 2 okumaları | 🔴 **897 ms** | — | **2,97 ms** ✅ | Kaynak süzgeci | — |
+| Marketing (6 sayfa) | — | — | **Auth turu yok** ✅ | ~~middleware~~ | — |
+| `/discover` | 🟢 **~101 ms** | 258 ms | — | Öneri havuzu | B ✅ |
+| `/track/[id]` | 🟢 **~71 ms** | 304 ms | — | — | — |
+| `/recap` | 🟢 **~26 ms** | 61 ms | — | — | — |
+| `/messages` · ayarlar (6) · `/data` | 🟢 **< 50 ms** | — | — | — | — |
+
+🔧 = kısmen çözüldü, paketleme değil sorgu düzeltmesiyle (paketlenemiyor).
+
+**Kalan üç ağır sayfa — `/journey`, `/profile`, `/dashboard` — Aşama 3'ün
+(komponent paketleri) konusu.** Üçü de sorgu düzeltmesiyle çözülemez; hesabın
+kendisi pahalı (örn. `get_journey_years` 12 CTE, `ev` alt-sorgusu altı yerde
+kullanılıyor). Çözüm hesabı kaldırmak, hızlandırmak değil.
 | `/recap/[period]` | 🟢 **~1,7 ms** | — | — | C ✅ |
 | Marketing (6 sayfa) | 🟢 **~0 ms** (DB) | — | — | Auth turu ödüyor 🔴 |
 
@@ -3558,7 +3571,46 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 `build_journey_arc`'ın 948 ms'si gölgeden çıkar (§4.2).
 
 ⚠ **`/gecmis` bu listede yok** — özel tarih aralığı yüzünden paketlenemiyor
-(§5.2-A). Tek çıkışı Aşama 2'deki [Hastalık-T] düzeltmesi; hedef ~350 ms.
+(§5.2-A). Tek çıkışı sorgunun kendisini düzeltmek.
+
+##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
+
+Hedef ~350 ms'ti. Sonuç:
+
+| RPC | Önce | Sonra | Kat | Buffer |
+|---|---|---|---|---|
+| `history_top_tracks` | **8689 ms** 🔴 | **1398 ms** | 6,2× | 307.935 → 5.130 |
+| `history_top_artists` | 1666 ms | **184 ms** ✅ | 9× | 25.399 → 7.113 |
+
+⚠ **8689 ms — belgedeki 3205 ms'nin iki buçuk katı.** O rakam
+`pg_stat_statements` **ortalamasıydı**; ağır kullanıcıda gerçek maliyet çok daha
+yüksek. §11.1'in "ortalama vs en ağır" ayrımının bir örneği daha.
+
+**Tek bir desen iki sorunu da çözdü: ÖNCE DARALT, SONRA ZENGİNLEŞTİR.**
+
+`history_top_tracks`'ta `JOIN tracks` **`GROUP BY`ın içindeydi** — 100 bin
+dinleme katalogla birleşiyor, 5 kolonluk geniş anahtarla gruplanıyor,
+sıralanıyor, **en sonda** `LIMIT 50` uygulanıyordu. 8.313 şarkının kataloğu
+okunuyordu; ekranda 50 tanesi görünsün diye.
+
+`history_top_artists`'ta aynı hata farklı kılıkta: görsel alt-sorgusu
+`LIMIT`ten **önce** çalışıyor, 2.571 sanatçı için görsel aranıyordu.
+
+*Alegori:* Bütün kitapları masaya yığıp kapaklarını inceledikten sonra
+"aslında ilk elli tanesi yeterliydi" demek.
+
+**Ve bir yan bulgu: `artists.name` indekssizmiş.** Düzeltmeden sonra bile plan
+`Seq Scan` gösteriyordu — 6.180 satır × 50 döngü = toplam okumanın **%76'sı**.
+Tabloda yalnız `name_normalized` üzerinde indeks vardı.
+
+⚠ `name_normalized` kullanılamazdı: eşleşen değer `tracks.artists[1]`'den
+geliyor (**ham ad**) ve normalize kuralının birebir aynı olduğu doğrulanmadı —
+yanlış eşleşme sanatçı görselini **yanlış kişiye** bağlardı.
+
+**§12.4.2 uygulandı:** `idx_scan = 51`, `idx_tup_read = 51` → satır başına tam
+1 okuma (öncesinde 6.180).
+
+**Toplam indeks maliyeti (0155 + 0158): 344 kB.**
 
 #### 🔧 Aşama 4 — Ölçek geldiğinde
 

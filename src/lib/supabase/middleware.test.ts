@@ -1,0 +1,136 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+/**
+ * Middleware çerez kapısı testleri (Bulgu 0.1-A, 2026-07-30).
+ *
+ * NEDEN VAR: Bu değişiklik AUTH KAPISINA dokunuyor. Kazanç gerçek (oturumsuz
+ * isteklerde Supabase turu atlanıyor) ama yanlış yazılırsa iki felaket mümkün:
+ *   1. Korumalı sayfa oturumsuz açılır  → veri sızıntısı
+ *   2. Oturumlu kullanıcı login'e atılır → herkes dışarıda kalır
+ *
+ * Testler bu ikisini de kapatıyor. `auth.getUser` casus fonksiyonla izleniyor;
+ * "çağrıldı mı" sorusu kazancın KANITI, "ne döndü" sorusu güvenliğin kanıtı.
+ */
+
+const getUserSpy = vi.fn()
+
+vi.mock('@supabase/ssr', () => ({
+  createServerClient: () => ({
+    auth: { getUser: getUserSpy },
+  }),
+}))
+
+import { updateSession } from './middleware'
+import type { NextRequest } from 'next/server'
+
+/** Gerçek NextRequest yerine testin ihtiyaç duyduğu en küçük şekil. */
+function makeRequest(pathname: string, cookieNames: string[] = []): NextRequest {
+  const url = new URL(`https://rosso.test${pathname}`)
+  return {
+    nextUrl: Object.assign(url, { clone: () => new URL(url.toString()) }),
+    url: url.toString(),
+    cookies: {
+      getAll: () => cookieNames.map((name) => ({ name, value: 'x' })),
+      set: vi.fn(),
+    },
+    headers: new Headers(),
+  } as unknown as NextRequest
+}
+
+/** `@supabase/ssr`'ın gerçek adlandırması: sb-<project-ref>-auth-token[.N] */
+const AUTH_COOKIE = 'sb-jcnkhyqxvufctjzvxrcp-auth-token'
+
+beforeEach(() => {
+  getUserSpy.mockReset()
+  getUserSpy.mockResolvedValue({ data: { user: null } })
+})
+
+describe('middleware çerez kapısı — kazanç', () => {
+  it('çerez YOKSA public sayfada Supabase’e HİÇ gitmez', async () => {
+    const res = await updateSession(makeRequest('/'))
+
+    expect(getUserSpy).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
+  })
+
+  it('çerez YOKSA marketing alt sayfalarında da gitmez', async () => {
+    for (const path of ['/pricing', '/blog', '/blog/bir-yazi', '/help', '/privacy']) {
+      getUserSpy.mockReset()
+      await updateSession(makeRequest(path))
+      expect(getUserSpy, `${path} için çağrı yapılmamalı`).not.toHaveBeenCalled()
+    }
+  })
+
+  it('bot/robots.txt gibi istekler de bedava geçer', async () => {
+    await updateSession(makeRequest('/robots.txt'))
+    expect(getUserSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('middleware çerez kapısı — güvenlik', () => {
+  it('çerez YOKSA korumalı sayfa login’e YÖNLENDİRİLİR (sızıntı yok)', async () => {
+    const res = await updateSession(makeRequest('/dashboard'))
+
+    expect(res.status).toBe(307)
+    const location = new URL(res.headers.get('location')!)
+    expect(location.pathname).toBe('/login')
+    // Kullanıcı giriş sonrası geldiği yere dönebilmeli
+    expect(location.searchParams.get('next')).toBe('/dashboard')
+    // Kazanç burada da geçerli: yönlendirme için Supabase'e sormaya gerek yok
+    expect(getUserSpy).not.toHaveBeenCalled()
+  })
+
+  it('her korumalı alt-ağaç kapalı kalır', async () => {
+    for (const path of ['/settings/privacy', '/messages/42', '/taste', '/onboarding']) {
+      const res = await updateSession(makeRequest(path))
+      expect(res.status, `${path} korumalı olmalı`).toBe(307)
+    }
+  })
+
+  it('çerez VARSA tam doğrulama eskisi gibi çalışır', async () => {
+    await updateSession(makeRequest('/dashboard', [AUTH_COOKIE]))
+
+    // Kapı yalnız "sormaya değer mi" diyor; gerçek doğrulama hâlâ Supabase'de
+    expect(getUserSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('SAHTE çerez kapıdan geçer ama getUser’a takılır — güvenlik yüzeyi değişmez', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: null } })
+
+    const res = await updateSession(makeRequest('/dashboard', [AUTH_COOKIE]))
+
+    expect(getUserSpy).toHaveBeenCalledTimes(1)
+    expect(res.status).toBe(307)
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
+  })
+
+  it('parçalanmış çerez (.0 / .1) de tanınır', async () => {
+    await updateSession(makeRequest('/dashboard', [`${AUTH_COOKIE}.0`, `${AUTH_COOKIE}.1`]))
+
+    expect(getUserSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('alakasız çerezler kapıyı AÇMAZ', async () => {
+    await updateSession(makeRequest('/dashboard', ['theme', 'sb-locale', 'analytics-id']))
+
+    expect(getUserSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('middleware — oturumlu kullanıcı', () => {
+  it('login sayfasına giden oturumlu kullanıcı dashboard’a gider', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: { id: 'u1' } } })
+
+    const res = await updateSession(makeRequest('/login', [AUTH_COOKIE]))
+
+    expect(res.status).toBe(307)
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
+  })
+
+  it('çerezsiz ziyaretçi login sayfasını görebilir (yönlendirme döngüsü yok)', async () => {
+    const res = await updateSession(makeRequest('/login'))
+
+    expect(res.status).toBe(200)
+    expect(getUserSpy).not.toHaveBeenCalled()
+  })
+})

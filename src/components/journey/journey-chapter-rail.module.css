@@ -1,54 +1,92 @@
-/* Journey yıl şeridi — hero sonrası sticky chapter navigasyonu. */
+/* Journey yıl şeridi — ortalanmış glass kapsül, hero ile aynı dil. */
 
 .rail {
   position: sticky;
   top: 0;
   z-index: 4;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  overflow: hidden;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(5, 6, 13, 0.78);
-  backdrop-filter: blur(18px) saturate(1.15);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(5, 6, 13, 0.84) 100%);
+  backdrop-filter: blur(20px) saturate(1.12);
+  -webkit-backdrop-filter: blur(20px) saturate(1.12);
 }
 
 .railClose {
-  flex-shrink: 0;
+  position: absolute;
+  top: 50%;
+  left: var(--space-4);
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  min-height: 48px;
-  color: rgba(255, 255, 255, 0.68);
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.32);
+  color: rgba(255, 255, 255, 0.76);
   text-decoration: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  transition: color 160ms ease, background 160ms ease;
+  transform: translateY(-50%);
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 .railClose:hover,
 .railClose:focus-visible {
   color: #fff;
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(0, 0, 0, 0.48);
 }
 
 .railClose:focus-visible {
   outline: 2px solid #fff;
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+
+.railCenter {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 var(--space-10);
+}
+
+.railCapsule {
+  display: flex;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) 100%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 28px rgba(0, 0, 0, 0.22);
 }
 
 .railTrack {
-  flex: 1;
-  min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0;
-  padding: var(--space-2) var(--space-3);
+  max-width: 100%;
+  padding: 2px var(--space-2);
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
 }
 
 .railTrack::-webkit-scrollbar {
@@ -56,18 +94,22 @@
 }
 
 .chapter {
-  position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   flex-shrink: 0;
-  padding: var(--space-2) var(--space-3);
-  min-height: 44px;
-  border: none;
-  border-radius: 3px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: transparent;
   cursor: pointer;
-  transition: background 160ms ease;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .chapter:hover {
@@ -75,46 +117,63 @@
 }
 
 .chapterOn {
-  background: color-mix(in srgb, var(--j-accent) 16%, rgba(255, 255, 255, 0.04));
+  background: color-mix(in srgb, var(--j-accent) 20%, rgba(255, 255, 255, 0.05));
+  border-color: color-mix(in srgb, var(--j-accent) 48%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 0 20px -6px color-mix(in srgb, var(--j-accent) 55%, transparent);
 }
 
 .chapterOn .chapterYear {
   color: #fff;
 }
 
-.chapterBreak .chapterYear {
-  color: var(--j-accent);
+.chapterBreak:not(.chapterOn) .chapterYear {
+  color: color-mix(in srgb, var(--j-accent) 82%, #fff);
 }
 
 .chapterYear {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.42);
-  transition: color 160ms ease;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.44);
+  transition: color 180ms ease;
 }
 
 .chapterMark {
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
 }
 
 .chapterSpine {
-  display: inline-block;
-  width: 16px;
+  flex-shrink: 0;
+  width: 14px;
   height: 1px;
-  margin-left: var(--space-2);
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.chapterOn .chapterSpine {
-  background: color-mix(in srgb, var(--j-accent) 70%, rgba(255, 255, 255, 0.2));
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.22),
+    rgba(255, 255, 255, 0.08)
+  );
 }
 
 .chapter:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .railCenter {
+    padding: 0 var(--space-8);
+  }
+
+  .chapter {
+    padding: 0 var(--space-2);
+  }
+
+  .chapterYear {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

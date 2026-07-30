@@ -3643,11 +3643,29 @@ bu bedeli ödüyor. Bölüm 0'daki sayılara bakın — dashboard layout'u 4 tur
 | Supabase'i `us-east-1`'e taşı | Aynı kazanç | 🔴 Yüksek — veri taşıma, kesinti |
 | Olduğu gibi bırak | — | Paketleme sonrası **kalan tek darboğaz bu olur** |
 
-⭐ **Önerilen: Vercel'i `fra1`'e almak.** Kullanıcı kitlesi Türkiye — Frankfurt
-hem DB'ye hem kullanıcıya yakın. Tek ayar, geri alınabilir, kod değişmiyor.
+> **✅ KARAR — Efendim, 2026-07-30: *"taşınsın"***
 
-⚠ Bu **Efendim'in kararını bekliyor** (Vercel proje ayarı = production etkisi,
-§7 durma kapısı).
+**Uygulandı:** Repoya `vercel.json` eklendi (proje daha önce hiç bölge ayarı
+tutmuyordu — `iad1` Vercel'in **varsayılanıydı**, bilinçli bir seçim değildi):
+
+```json
+{ "regions": ["fra1"] }
+```
+
+Ayar panelde değil **repoda** tutuluyor: git geçmişinde kayıtlı, gözden geçirilebilir
+ve tek `revert` ile geri alınabilir. Dosyaya gerekçe notu da yazıldı — ileride biri
+değiştirmeye kalkarsa önce Supabase bölgesine bakması gerektiğini görecek.
+
+⚠ **Bağlayıcı kural:** Vercel bölgesi ile Supabase bölgesi **birlikte** değişir.
+Biri taşınırsa diğeri de taşınmalı; ayrı kalmaları bu bulgunun tekrarıdır.
+
+**Beklenen etki (henüz ölçülmedi):** Her ağ turundan ~90–110 ms. Kullanıcının
+gördüğü kazanç sayfanın **seri** tur sayısıyla çarpılır — Aşama 1'de tur sayılarını
+zaten düşürmüştük, bu ikisi birbirini güçlendirir.
+
+**Doğrulama — dağıtım sonrası:** `get_deployment` çıktısındaki `regions` alanı
+`["fra1"]` göstermeli. Gerçek kazanç Vercel fonksiyon loglarından ölçülecek
+(§11.6'daki "ağ turu süreleri" maddesi hâlâ açık).
 
 ---
 
@@ -3935,8 +3953,9 @@ Sorun kaybolmadı, **ertelendi** — 10.000'de hâlâ kırılıyor.
 **🔴 YENİ BULGU — §11.6.1:** **Vercel `iad1` (Washington), Supabase Frankfurt.**
 Her sorgu Atlantik'i geçiyor (~90–110 ms/tur). Bu belgedeki tüm ölçümler DB'nin
 *içinde* yapıldığı için bu kalem hiç görünmemişti. Paketleme bitince **kalan tek
-darboğaz bu olur.** Önerilen çözüm: Vercel'i `fra1`'e taşımak (tek ayar, kod
-değişmiyor) — ⚠ Efendim'in kararını bekliyor.
+darboğaz bu olurdu.**
+→ **✅ Efendim "taşınsın" dedi; `vercel.json` ile `fra1` sabitlendi.** Proje daha
+önce hiç bölge ayarı tutmuyordu — `iad1` varsayılandı, seçim değildi.
 
 **✅ Kapanan diğer ölçümler:**
 

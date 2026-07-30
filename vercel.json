@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "//": "regions=fra1 (2026-07-30, ölçüm): Supabase Frankfurt'ta, Vercel varsayılanı iad1 (Washington) idi. Her sorgu Atlantik'i geçip ~90-110 ms ağ turu ödüyordu. Gerekçe + ölçüm: docs/reference/performans-anatomisi.md §11.6.1. DEĞİŞTİRMEDEN ÖNCE Supabase bölgesini kontrol et — ikisi AYNI bölgede kalmalı.",
+  "regions": ["fra1"]
+}

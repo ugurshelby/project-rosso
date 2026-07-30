@@ -79,6 +79,7 @@ project-rosso/
 │
 ├── local/                   Claude Code ayarları — project rules (çalışma anayasası), skills/
 ├── project rules                  Next.js 16 kırılım notları (agent'lar için)
+├── vercel.json                Vercel bölgesi = fra1 (Supabase Frankfurt'ta — ikisi AYNI bölgede kalmalı)
 └── package.json                npm script'leri, bağımlılıklar
 ```
 

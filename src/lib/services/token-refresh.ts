@@ -3,8 +3,10 @@ import { encrypt, decrypt } from '@/lib/crypto/token-cipher'
 import { createClient } from '@/lib/supabase/server'
 import { serverEnv } from '@/lib/env.server'
 
-// Refresh 5 dakika kala başlasın
+// Refresh 5 dakika kala başlasın (ensureValidToken)
 const REFRESH_THRESHOLD_MS = 5 * 60 * 1000
+// Dashboard layout: 10 dakika kala proaktif yenile
+const LAYOUT_REFRESH_BUFFER_MS = 10 * 60 * 1000
 
 // ─── Spotify refresh ─────────────────────────────────────────────────────────
 
@@ -103,4 +105,26 @@ export async function ensureValidToken(
   }
 
   return decrypt(conn.access_token)
+}
+
+/**
+ * Dashboard layout'tan çağrılır — token süresi dolmak üzereyse arka planda yeniler.
+ * DB'deki şifreli token'ları decrypt/encrypt eder (platform-auth.ts bunu yapmıyordu → 400).
+ */
+export async function refreshPlatformTokensIfNeeded(userId: string): Promise<void> {
+  const supabase = await createClient()
+  const { data: conn } = await supabase
+    .from('platform_connections')
+    .select('platform, refresh_token, token_expires, is_active')
+    .eq('user_id', userId)
+    .eq('platform', 'spotify')
+    .eq('is_active', true)
+    .maybeSingle()
+
+  if (!conn?.refresh_token || !conn.token_expires) return
+
+  const expiresAt = new Date(conn.token_expires).getTime()
+  if (expiresAt - Date.now() > LAYOUT_REFRESH_BUFFER_MS) return
+
+  await refreshSpotifyToken(userId, conn.refresh_token)
 }

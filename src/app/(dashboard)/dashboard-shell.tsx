@@ -1,11 +1,19 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect } from 'react'
 import { Settings, Heart, Music2 } from 'lucide-react'
 import { useSidebar } from '@/lib/sidebar-context'
 import { useNavMode } from '@/lib/nav-mode-context'
 import styles from './dashboard-shell.module.css'
 import { cn } from '@/lib/cn'
+
+/** Journey ve Recap story-deck — topBar yok, içerik tam yükseklik. `/recap` liste sayfası dahil değil. */
+function isImmersiveRoute(pathname: string): boolean {
+  if (pathname === '/journey') return true
+  return pathname.startsWith('/recap/') && pathname.length > '/recap/'.length
+}
 
 /**
  * Dashboard kabuğu + global üst aksiyon şeridi.
@@ -21,9 +29,20 @@ import { cn } from '@/lib/cn'
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { collapsed } = useSidebar()
   const { mode, setMode } = useNavMode()
+  const pathname = usePathname()
+  const immersive = isImmersiveRoute(pathname)
+  const journeyImmersive = pathname === '/journey'
+
+  useEffect(() => {
+    if (!journeyImmersive) return
+    document.body.classList.add('journey-immersive')
+    return () => document.body.classList.remove('journey-immersive')
+  }, [journeyImmersive])
+
   return (
     <main className={cn(styles.main, collapsed && styles.mainCollapsed)}>
-      <div className={styles.content}>
+      <div className={cn(styles.content, immersive && styles.contentImmersive)}>
+        {!immersive && (
         <div className={styles.topBar}>
           <div className={styles.modeSwitch} role="group" aria-label="Navigasyon modu">
             <button
@@ -49,6 +68,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <Settings size={18} strokeWidth={1.5} aria-hidden />
           </Link>
         </div>
+        )}
         {children}
       </div>
     </main>

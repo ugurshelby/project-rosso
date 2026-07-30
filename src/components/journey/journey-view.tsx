@@ -11,7 +11,9 @@ import { getJourneyYearColors, blendJourneyYearColors, eraLabelFromYear } from '
 import { journeyColorIndexFromSections } from '@/lib/journey/scroll-gradient'
 import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
+import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { JourneyHero } from './journey-hero'
+import { JourneyOrigin } from './journey-origin'
 import { JourneyChapterRail } from './journey-chapter-rail'
 import styles from './journey-view.module.css'
 
@@ -34,6 +36,8 @@ interface JourneyViewProps {
   arc: JourneyArc
   years: JourneyYear[]
   covers: Record<number, JourneyCover[]>
+  vibeCardId: VibeCardId
+  userId: string
 }
 
 function pct(v: number): string {
@@ -55,6 +59,8 @@ export function JourneyView({
   arc,
   years,
   covers,
+  vibeCardId,
+  userId,
 }: JourneyViewProps) {
   const reduced = usePrefersReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
@@ -136,11 +142,36 @@ export function JourneyView({
     : null
 
   const totalPlays = years.reduce((s, y) => s + y.playCount, 0)
-  const firstListenYear = new Date(arc.firstTrack.playedAt).getFullYear()
-  const firstDataYear = years[0]?.year ?? firstListenYear
-  const hasSilenceGap = firstListenYear < firstDataYear
-  const silenceStartYear = firstListenYear
-  const silenceEndYear = firstDataYear - 1
+  const parsedFirstListenYear = new Date(arc.firstTrack.playedAt).getFullYear()
+  const journeyStartYear = Number.isFinite(parsedFirstListenYear)
+    ? parsedFirstListenYear
+    : (years[0]?.year ?? new Date().getFullYear())
+  const journeyEndYear = years[years.length - 1]?.year ?? new Date().getFullYear()
+
+  const originArc = useMemo(() => {
+    if (arc.firstTrack.trackId) return arc
+
+    const norm = (value: string) => value.trim().toLowerCase()
+    const match =
+      Object.values(covers)
+        .flat()
+        .find(
+          (cover) =>
+            norm(cover.title) === norm(arc.firstTrack.title) &&
+            norm(cover.artist) === norm(arc.firstTrack.artist),
+        ) ?? null
+
+    if (!match) return arc
+
+    return {
+      ...arc,
+      firstTrack: {
+        ...arc.firstTrack,
+        trackId: match.trackId,
+        imageUrl: match.imageUrl,
+      },
+    }
+  }, [arc, covers])
 
   return (
     <div
@@ -157,13 +188,13 @@ export function JourneyView({
       {/* Akan arka plan — aktif yılın rengine yumuşak geçer */}
       <div className={styles.bg} aria-hidden />
 
-      <JourneyHero
-        arc={arc}
+      <JourneyHero vibeCardId={vibeCardId} userSeed={userId} />
+
+      <JourneyOrigin
+        arc={originArc}
         totalPlays={totalPlays}
-        hasSilenceGap={hasSilenceGap}
-        silenceStartYear={silenceStartYear}
-        silenceEndYear={silenceEndYear}
-        firstDataYear={years[0]?.year ?? null}
+        journeyStartYear={journeyStartYear}
+        journeyEndYear={journeyEndYear}
       />
 
       <JourneyChapterRail
@@ -171,6 +202,8 @@ export function JourneyView({
         activeYear={activeYear}
         onYearSelect={scrollToYear}
       />
+
+      <div className={styles.pageSpine} aria-hidden />
 
       <div className={styles.shell}>
         {/* ── Katman 1+2: yıllar, her biri kendi KAPAĞIYLA açılır ──────────── */}

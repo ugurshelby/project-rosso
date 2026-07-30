@@ -37,6 +37,22 @@
   min-width: 0;
 }
 
+/* Hero spine → ilk yıl timeline sürekliliği */
+.pageSpine {
+  position: relative;
+  z-index: 1;
+  width: 2px;
+  height: clamp(32px, 6vh, 56px);
+  margin: -1px auto 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  pointer-events: none;
+}
+
 /* ── Zaman çizgisi ───────────────────────────────────────────────────────── */
 
 .timeline {

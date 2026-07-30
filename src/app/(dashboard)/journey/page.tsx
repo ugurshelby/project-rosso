@@ -8,6 +8,8 @@ import {
   getJourneyYears,
   type JourneyCover,
 } from '@/lib/journey/read'
+import { getTasteProfile } from '@/lib/analytics/taste-profile'
+import { matchVibeCard } from '@/lib/vibe-cards/match'
 import styles from './journey.module.css'
 
 // B2.5 (2026-07-19, gece oturumu performans turu): ağır motion/react
@@ -29,9 +31,10 @@ export default async function JourneyPage() {
   const locked = await phaseGuard(user.id, 'canSeeJourney', 'Musical Journey', 3)
   if (locked) return locked
 
-  const [arc, years] = await Promise.all([
+  const [arc, years, tasteProfile] = await Promise.all([
     getJourneyArc(user.id),
     getJourneyYears(user.id),
+    getTasteProfile(user.id),
   ])
 
   // Kapak mozaikleri: her yıl için paralel. Yıl sayısı az (Efendim'de 7), tek
@@ -59,6 +62,8 @@ export default async function JourneyPage() {
       arc={arc}
       years={years}
       covers={covers}
+      vibeCardId={matchVibeCard(tasteProfile, user.id)}
+      userId={user.id}
     />
   )
 }

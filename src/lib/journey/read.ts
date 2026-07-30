@@ -20,7 +20,13 @@ export interface JourneyEra {
 }
 
 export interface JourneyArc {
-  firstTrack: { title: string; artist: string; playedAt: string }
+  firstTrack: {
+    title: string
+    artist: string
+    playedAt: string
+    trackId: string | null
+    imageUrl: string | null
+  }
   /** trackId varsa canlı sorgudan (0088) — kapak gösterilebilir.
    *  imageUrl doluysa (0125) kapak lazy istek atmadan basılır. */
   lastTrack: {
@@ -193,19 +199,48 @@ export async function getJourneyYearCovers(
   }
 }
 
+interface JourneyPlayedLiveRow {
+  track_id: string
+  title: string
+  artist: string | null
+  image_url: string | null
+  played_at: string
+}
+
 /** Kronolojik akış + zevk evrimi + dönem obsesyonları (§10.1). */
 export async function getJourneyArc(userId: string): Promise<JourneyArc | null> {
   try {
     const supabase = await createClient()
 
-    // Kayıtlı arc'ı oku; yoksa üret (ilk ziyaret).
-    const { data: existing } = await supabase
-      .from('journey_arc')
-      .select('payload')
-      .eq('user_id', userId)
-      .maybeSingle()
+    // 2026-07-30 (Aşama 1, Bulgu 4.6-A): arc payload'ı ile "Bugün" kartı
+    // PARALEL çekilir. Eskiden seri bekliyordu (payload oku → sonra son çalan),
+    // oysa ikisi birbirinden bağımsız: biri kayıtlı payload'ı, diğeri canlı son
+    // şarkıyı getiriyor. Bir ağ turu kazancı (~45 ms).
+    //
+    // "Bugün" kartının canlı kalması BİLİNÇLİ (2026-07-14, Efendim: 11 Temmuz'dan
+    // kalma şarkı görünüyordu — cache yalnız satır yokken üretiliyordu). Yani bu
+    // sorgu A·Canlı sınıfında; paketlenmeyecek, sadece paralelleştirildi.
+    const [existingResp, liveLastResp, liveFirstResp] = await Promise.all([
+      supabase
+        .from('journey_arc')
+        .select('payload')
+        .eq('user_id', userId)
+        .maybeSingle(),
+      Promise.resolve(
+        supabase.rpc('get_journey_last_played', { p_user_id: userId }),
+      )
+        .then((r) => (r.error ? null : r.data))
+        .catch(() => null),
+      Promise.resolve(
+        supabase.rpc('get_journey_first_played' as 'get_journey_last_played', {
+          p_user_id: userId,
+        }),
+      )
+        .then((r) => (r.error ? null : (r.data as JourneyPlayedLiveRow[] | null)))
+        .catch(() => null),
+    ])
 
-    let payload = existing?.payload as Record<string, unknown> | undefined
+    let payload = existingResp.data?.payload as Record<string, unknown> | undefined
 
     if (!payload) {
       const { data: built, error } = await supabase.rpc('build_journey_arc', {
@@ -219,28 +254,26 @@ export async function getJourneyArc(userId: string): Promise<JourneyArc | null> 
     const arc = mapArc(payload)
     if (!arc) return null
 
-    // "Bugün" kartı (last_track) arc cache'inden BAĞIMSIZ, her zaman taze
-    // (2026-07-14, Efendim: 11 Temmuz'dan kalma şarkı görünüyordu — cache
-    // yalnız satır yokken yeniden üretiliyordu). Hata olursa cache'teki
-    // (bayat ama en azından mevcut) değere sessizce düşülür.
-    try {
-      const { data: live, error: liveErr } = await supabase.rpc('get_journey_last_played', {
-        p_user_id: userId,
-      })
-      if (liveErr) throw liveErr
-      const row = live?.[0]
-      if (row) {
-        arc.lastTrack = {
-          title: row.title,
-          artist: row.artist ?? 'Bilinmeyen sanatçı',
-          playedAt: row.played_at,
-          trackId: row.track_id,
-          // 0125: kapak sunucudan hazır gelir → lazy istek yok.
-          imageUrl: (row as { image_url?: string | null }).image_url ?? null,
-        }
+    const lastRow = liveLastResp?.[0]
+    if (lastRow) {
+      arc.lastTrack = {
+        title: lastRow.title,
+        artist: lastRow.artist ?? 'Bilinmeyen sanatçı',
+        playedAt: lastRow.played_at,
+        trackId: lastRow.track_id,
+        imageUrl: (lastRow as { image_url?: string | null }).image_url ?? null,
       }
-    } catch {
-      // sessiz düşüş — arc.lastTrack zaten cache'ten dolu
+    }
+
+    const firstRow = liveFirstResp?.[0]
+    if (firstRow) {
+      arc.firstTrack = {
+        title: firstRow.title,
+        artist: firstRow.artist ?? 'Bilinmeyen sanatçı',
+        playedAt: firstRow.played_at,
+        trackId: firstRow.track_id,
+        imageUrl: firstRow.image_url ?? null,
+      }
     }
 
     return arc
@@ -278,6 +311,8 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
       title: first.title,
       artist: first.artist ?? 'Bilinmeyen sanatçı',
       playedAt: first.played_at ?? '',
+      trackId: null,
+      imageUrl: null,
     },
     lastTrack: {
       title: last.title ?? '',

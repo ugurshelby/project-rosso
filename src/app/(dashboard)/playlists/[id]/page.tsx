@@ -7,7 +7,7 @@ import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { TrackTable } from '@/components/playlists/track-table'
 import { SyncToggle } from '@/components/playlists/sync-toggle'
 import { PlaylistRecommendations } from '@/components/playlists/playlist-recommendations'
-import { getPlaylistRecommendations } from '@/lib/playlists/recommendations'
+import { getPlaylistRecommendations, getRecommendationMode } from '@/lib/playlists/recommendations'
 import {
   SyncPanelRoot,
   SyncPanelAccordion,
@@ -54,6 +54,11 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     .eq('playlist_id', id)
     .single()
 
+  // P0.6 — öneri modu faza bağlı: Faz 2'de (ZIP yok) global katalogdan öneri
+  // gelir ve "N kez dinledin" gösterilmez; Faz 3+'ta kendi dinleme geçmişinden.
+  // `getPhaseState` `cache()`'li → layout zaten çağırdığı için ek sorgu yok.
+  const mode = await getRecommendationMode(user.id)
+
   // FAZ 7: bağlantılar + öneriler birbirini beklemesin.
   const [{ data: connections }, recommendations] = await Promise.all([
     supabase
@@ -62,7 +67,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       .eq('user_id', user.id)
       .eq('is_active', true),
     // 6→5 (2026-07-18, Efendim revizyonu).
-    getPlaylistRecommendations(user.id, id, 5),
+    getPlaylistRecommendations(user.id, id, 5, mode),
   ])
 
   const connectedPlatforms = connections?.map((c) => c.platform) ?? []
@@ -83,6 +88,14 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       : null,
   }))
 
+  // Hero metadata satırı (§ playlist hero redesign, 2026-07-30) — bilinmeyen
+  // (null) duration_ms'ler toplama katılmaz; hiç bilinen yoksa null (satırda
+  // gösterilmez, uydurma "0 dk" yazılmaz).
+  const totalDurationMs = trackRows.reduce(
+    (sum, row) => sum + (row.tracks?.duration_ms ?? 0),
+    0,
+  )
+
   const syncRule = syncRuleRaw
     ? {
         id: syncRuleRaw.id,
@@ -102,6 +115,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         coverUrl={playlist.cover_url}
         platform={playlist.platform as Platform}
         trackCount={playlist.track_count}
+        totalDurationMs={totalDurationMs > 0 ? totalDurationMs : null}
         syncedAt={playlist.synced_at}
         platformId={playlist.platform_id}
         syncEnabled={syncRule?.enabled ?? false}

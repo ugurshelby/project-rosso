@@ -9,8 +9,9 @@ export default function PlaylistDetailLoading() {
       <div className={styles.loadingHero}>
         <Skeleton className={styles.loadingHeroCover} />
         <div className={styles.loadingHeroBody}>
-          <Skeleton height="2rem" width="min(100%, 260px)" radius="6px" />
-          <Skeleton height="0.875rem" width="min(100%, 180px)" radius="4px" />
+          <Skeleton height="0.75rem" width="90px" radius="4px" />
+          <Skeleton height="3rem" width="min(100%, 340px)" radius="8px" />
+          <Skeleton height="0.875rem" width="min(100%, 200px)" radius="4px" />
         </div>
       </div>
 

@@ -1,15 +1,27 @@
 /* ─── Playlist detail — hero (Spotify tarzı sahne: büyük kapak + büyük başlık) ─── */
 
+/* Üst boşluk (2026-07-30 full-bleed düzeltmesi): eskiden yalnız -space-2
+   iptal ediyordu — `.content`in gerçek üst dolgusu (mobil space-6, masaüstü
+   space-10) hiç karşılanmıyordu, sahnenin üstünde "kullanılmayan" koyu bir
+   şerit kalıyordu. Artık dolgu TAM iptal edilir → sahne `.content`in en
+   tepesine, yani sayfanın gerçek üst kenarına yaslanır (sağ üstteki Ayarlar
+   şeridi bunun ÜSTÜNDE yüzer — bkz. dashboard-shell.module.css .topBar). */
 .hero {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) var(--space-6);
+  margin-top: calc(-1 * var(--space-6));
+  margin-left: calc(-1 * var(--space-4));
+  margin-right: calc(-1 * var(--space-4));
+  margin-bottom: var(--space-6);
   max-width: calc(100% + 2 * var(--space-4));
 }
 
 @media (min-width: 768px) {
   .hero {
+    margin-top: calc(-1 * var(--space-10));
     margin-left: calc(-1 * var(--space-8));
     margin-right: calc(-1 * var(--space-8));
     max-width: calc(100% + 2 * var(--space-8));
@@ -24,9 +36,21 @@
    sızan bir gradient (`useCoverPalette`, `--hero-color`/`--hero-color-muted`).
    Renk yoksa (kapak yok / CORS engeli) `--color-bg-elevated`'e düşer; hiçbir
    zaman hardcoded hex kullanılmaz. Sahne tam genişlik + belirgin yükseklik
-   (ince şerit değil) — Spotify'ın hero "stage"i ile aynı ölçek mantığı. */
+   (ince şerit değil) — Spotify'ın hero "stage"i ile aynı ölçek mantığı.
+
+   KATMAN 7 (2026-07-30, tam-kenar düzeltmesi): gradient artık `.heroStage`in
+   KENDİ arka planı değil — `.hero` seviyesinde ayrı bir `.heroBleed` katmanı
+   (`.heroStage`in KARDEŞİ, aşağıda). Sebep: hem `.heroStage` hâlâ `.content`in
+   1100px okuma sütununa hapsizdi (masaüstünde sidebar dışındaki tüm genişlik
+   boşta duruyordu — Efendim'in ekran görüntüsü), HEM DE `.heroStage`in kendi
+   `overflow: hidden`i (kapak görseli için) zemini sütuna kırpardı. Zemin artık
+   `.main`in TAM genişliğine (`--sidebar-w` ile) yayılır; kapak/başlık
+   okunabilirlik için hâlâ bu sütunda kalır. `position: relative; z-index: 1`
+   yalnız `.heroBleed` (z-index: 0, aynı `.hero` içinde kardeş) ÜSTÜNDE
+   kalmak için. */
 .heroStage {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
@@ -34,6 +58,34 @@
   min-height: clamp(280px, 38vh, 420px);
   padding: var(--space-6) var(--space-4);
   overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .heroStage {
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-8) var(--space-6);
+  }
+}
+
+/* Tam-kenar zemin: `.heroStage`in kendi genişliği (`.content` sütunu) yerine
+   `.main`in tüm genişliğine yayılır — sidebar'a DOKUNMADAN (sidebar ayrı bir
+   kardeş ağaç; `--sidebar-w` yalnız bir sayı okur, konumlandırmaya karışmaz).
+   Klasik "100vw + negatif margin" tam-kenar hilesinin sidebar'lı sürümü:
+   `left: 50%` + `margin-left`, sahnenin kendi sütununa göre ortalanmayı iptal
+   eder; `--sidebar-w` terimi de sidebar'ın kaydırdığı ekseni telafi eder.
+   Formül viewport genişliğinden bağımsız her ekran boyutunda doğru sonuç
+   verir. Dikey eksen `.hero`e (position: relative) bağlı — top/bottom:0
+   `.heroStage` + `.heroActionStrip`in tam boyunu kapsar (taşma zararsız,
+   gradient zaten `.heroStage` bitmeden `--color-bg`e döner). */
+.heroBleed {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 0;
+  width: calc(100vw - var(--sidebar-w, 0px));
+  margin-left: calc(-50vw + (var(--sidebar-w, 0px) / 2));
+  pointer-events: none;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--hero-color, var(--color-bg-elevated)) 85%, black) 0%,
@@ -44,15 +96,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heroStage {
+  .heroBleed {
     transition: none;
-  }
-}
-
-@media (min-width: 768px) {
-  .heroStage {
-    gap: var(--space-6);
-    padding: var(--space-8) var(--space-8) var(--space-6);
   }
 }
 
@@ -130,6 +175,8 @@
 /* ─── Hero action strip ─── */
 
 .heroActionStrip {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -632,19 +679,23 @@
   gap: var(--space-8);
 }
 
-/* Gerçek hero ile aynı geometri — yükleme bitince sayfa zıplamasın. */
+/* Gerçek hero ile aynı geometri — yükleme bitince sayfa zıplamasın (üst
+   margin da gerçek `.hero` ile birebir aynı, bkz. yukarısı). */
 .loadingHero {
   display: flex;
   align-items: flex-end;
   gap: var(--space-5);
   min-height: clamp(280px, 38vh, 420px);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0;
+  margin-top: calc(-1 * var(--space-6));
+  margin-left: calc(-1 * var(--space-4));
+  margin-right: calc(-1 * var(--space-4));
   padding: var(--space-6) var(--space-4);
 }
 
 @media (min-width: 768px) {
   .loadingHero {
     gap: var(--space-6);
+    margin-top: calc(-1 * var(--space-10));
     margin-left: calc(-1 * var(--space-8));
     margin-right: calc(-1 * var(--space-8));
     padding: var(--space-8) var(--space-8) var(--space-6);

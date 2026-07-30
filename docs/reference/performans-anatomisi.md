@@ -3869,6 +3869,43 @@ Her paket için karara bağlanacak alanlar:
 | **Emekli ettiği RPC** | §12.3'ten | Ölü kod bırakmamak |
 | **KVKK kapsamı** | export + purge'e eklendi mi | Uyum |
 
+### 12.4.1 ⚠ "Yeşil build" commit'in derlendiğini KANITLAMAZ
+
+⚠ **Bu ders bu belgenin kendi uygulama turunda, canlıda öğrenildi (2026-07-30).**
+
+Aşama 1 commit'i (`04b977f`) `npm run build` EXIT 0 verdikten sonra atıldı.
+Production'da **derlenmedi.** Sebep:
+
+| | |
+|---|---|
+| `layout.tsx` (commit'te ✅) | `refreshPlatformTokensIfNeeded` import ediyordu |
+| `token-refresh.ts` (commit'te ❌) | Fonksiyonun bulunduğu dosya, "başkasının işi" diye dışarıda bırakılmıştı |
+
+**Lokal build geçti çünkü disk her iki dosyayı da görüyordu. Vercel yalnız
+commit'lenenleri görür.**
+
+*Alegori:* Evde prova ettiniz, her şey yerindeydi. Sahneye çıkarken yalnız
+valizdekileri götürdünüz — ve piyano evde kaldı.
+
+**Bağlayıcı kural — çalışma ağacı karışıkken commit atarken:**
+
+1. Sahnele (`git add`)
+2. **Sahnelenmemiş kod dosyalarını listele:**
+   ```bash
+   git status --short | grep -E "^( M|\?\?)" | grep -E "\.(ts|tsx|js|jsx|css)$"
+   ```
+3. Her biri için sor: **commit'lediğim dosyalardan biri buna bağlı mı?**
+   (import, tip, RPC adı — `grep` ile ara)
+4. Bağlıysa ya birlikte commit'le ya ikisini de dışarıda bırak — **ayırma**
+
+⚠ Aynı hata **iki dağıtım** bozdu: benim commit'im ve hemen ardından gelen
+Journey commit'i. Bir eksik dosya, sonraki masum commit'i de kırar — çünkü
+kırık `main` üzerine bina ediyor.
+
+**Bu kural §12.2'deki her düzeltme satırı için geçerlidir.** Paketleme turunda
+7 paket × (migration + RPC + okuma katmanı + tip dosyası) commit'lenecek;
+bağımlılık zinciri buradan çok daha uzun olacak.
+
 ### 12.5 🔔 Regresyon alarmı — bu belgenin bayatlamaması için
 
 ⚠ **Uygulama turundan sonraki İLK iş bu olmalı.**

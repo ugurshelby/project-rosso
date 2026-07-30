@@ -1,8 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { X } from 'lucide-react'
-import type { JourneyArc, JourneyYear } from '@/lib/journey/read'
+import type { JourneyArc } from '@/lib/journey/read'
 import styles from './journey-hero.module.css'
 
 interface JourneyHeroProps {
@@ -47,11 +46,9 @@ export function JourneyHero({
 
   return (
     <section className={styles.hero} aria-label="Yolculuk açılışı">
-      <div className={styles.heroScrim} aria-hidden />
-      <div className={styles.heroGrain} aria-hidden />
-
-      <Link href="/recap" className={styles.heroClose} aria-label="Recap arşivine dön">
-        <X size={18} strokeWidth={2} aria-hidden />
+      <Link href="/recap" className={styles.heroExit} aria-label="Recap arşivine dön">
+        <span className={styles.heroExitArrow} aria-hidden>←</span>
+        <span className={styles.heroExitLabel}>Recap arşivi</span>
       </Link>
 
       <div className={styles.heroStage}>

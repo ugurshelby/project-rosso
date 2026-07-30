@@ -10,6 +10,13 @@ interface PeriodSelectorProps {
   value: Period
   onChange?: (p: Period) => void
   basePath?: string
+  /**
+   * P0.6 — hangi dönemler seçilebilir (faz kilidi).
+   * Verilmezse dördü de açık (Faz 3/4 davranışı, geriye dönük uyumlu).
+   * Faz 2'de `['week','month']` gelir: API penceresi ~20 gün olduğu için
+   * "Yıllık"/"Tüm Zamanlar" sekmeleri yanıltıcı olurdu (Efendim onayı 30 Tem).
+   */
+  periods?: Period[]
 }
 
 const PERIOD_LABELS: Record<Period, string> = {
@@ -19,7 +26,7 @@ const PERIOD_LABELS: Record<Period, string> = {
   alltime: 'Tüm Zamanlar',
 }
 
-const PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
+const ALL_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
 
 function getPeriodSubLabel(period: Period): string | null {
   const now = new Date()
@@ -39,7 +46,12 @@ function getPeriodSubLabel(period: Period): string | null {
   return null
 }
 
-export function PeriodSelector({ value, onChange, basePath = '/recap' }: PeriodSelectorProps) {
+export function PeriodSelector({
+  value,
+  onChange,
+  basePath = '/recap',
+  periods = ALL_PERIODS,
+}: PeriodSelectorProps) {
   const router = useRouter()
   const reduced = useReducedMotion()
   const subLabel = getPeriodSubLabel(value)
@@ -64,7 +76,7 @@ export function PeriodSelector({ value, onChange, basePath = '/recap' }: PeriodS
       data-pending={isPending && !reduced ? 'true' : undefined}
     >
       <nav className={styles.periodStrip} aria-label="Zaman dilimi" aria-busy={isPending || undefined}>
-        {PERIODS.map((p) => (
+        {periods.map((p) => (
           <button
             key={p}
             type="button"

@@ -1,6 +1,7 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
+import { getPhaseState } from '@/lib/phase/read'
 
 /**
  * FAZ 7 (B21) — Playlist öneri motoru.
@@ -16,7 +17,15 @@ import { systemLog } from '@/lib/observability/logger'
  * altında kalır.
  *
  * Skor = (IDF ağırlıklı tür yakınlığı) × ln(1 + çalma sayısı), sanatçı başına 1.
- * Ayrıntı: migration 0064, 0114.
+ *
+ * P0.6 (2026-07-30) — **Faz 2 yolu:** kullanıcının ZIP'i yoksa yukarıdaki iki
+ * öncelik de çalışmaz (ikisi de kendi dinleme geçmişini okur). O durumda
+ * `mode: 'catalog'` kullanılır: havuz global `tracks`, skor yalnız playlist
+ * DNA'sından (tür IDF + sanatçı + dönem + dil), `playCount` her zaman 0.
+ * Efendim'in kararı: *"genel katalog üstünden öneri... dinleme sayısı gözükmez
+ * çünkü zipi yokmuş gibi davranıyoruz."*
+ *
+ * Ayrıntı: migration 0064, 0114, **0153**.
  */
 
 export interface PlaylistRecommendation {
@@ -27,14 +36,38 @@ export interface PlaylistRecommendation {
   spotifyId: string | null
   genres: string[]
   playCount: number
-  /** 'loved' = zaten dinlediğin, 'artist_discovery' = sevdiğin sanatçının keşfetmediğin şarkısı. */
-  reason: 'loved' | 'artist_discovery'
+  /**
+   * 'loved' = zaten dinlediğin · 'artist_discovery' = sevdiğin sanatçının
+   * keşfetmediğin şarkısı · 'catalog' = **Faz 2**, global katalogdan tür/dil
+   * yakınlığıyla seçildi (kullanıcının geçmişi hiç okunmadı → `playCount` 0,
+   * UI "N kez dinledin" GÖSTERMEZ).
+   */
+  reason: 'loved' | 'artist_discovery' | 'catalog'
+}
+
+/**
+ * P0.6 — Öneri modu.
+ *   'personal' = kullanıcının kendi dinleme geçmişinden (Faz 3+).
+ *   'catalog'  = global katalogdan, playlist DNA'sına göre (Faz 2 — ZIP yok).
+ * Ayrıntı: migration 0153.
+ */
+export type RecommendationMode = 'personal' | 'catalog'
+
+/**
+ * Kullanıcının fazına göre doğru öneri modunu döner — çağıranlar faz mantığını
+ * kendi başına kurmasın (iki yerde tekrarlanıyordu: sayfa + refresh action).
+ * Faz 3+ kendi geçmişini okuyabilir → 'personal'; Faz 2 → 'catalog'.
+ */
+export async function getRecommendationMode(userId: string): Promise<RecommendationMode> {
+  const { capabilities } = await getPhaseState(userId)
+  return capabilities.canSeeHistory ? 'personal' : 'catalog'
 }
 
 export async function getPlaylistRecommendations(
   userId: string,
   playlistId: string,
   limit = 5,
+  mode: RecommendationMode = 'personal',
 ): Promise<PlaylistRecommendation[]> {
   try {
     const supabase = await createClient()
@@ -42,6 +75,7 @@ export async function getPlaylistRecommendations(
       p_user_id: userId,
       p_playlist_id: playlistId,
       p_limit: limit,
+      p_mode: mode,
     })
     if (error) throw error
 
@@ -53,7 +87,12 @@ export async function getPlaylistRecommendations(
       spotifyId: r.spotify_id,
       genres: r.genres ?? [],
       playCount: r.play_count,
-      reason: r.reason === 'artist_discovery' ? 'artist_discovery' : 'loved',
+      reason:
+        r.reason === 'artist_discovery'
+          ? 'artist_discovery'
+          : r.reason === 'catalog'
+            ? 'catalog'
+            : 'loved',
     }))
   } catch (err) {
     // Öneriler süs; patlarsa sayfa yine açılmalı. Ama sessizce yutmuyoruz (B19) —

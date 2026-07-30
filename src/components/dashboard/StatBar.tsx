@@ -16,6 +16,12 @@ interface Stat {
 
 interface StatBarProps {
   stats: Stat[]
+  /**
+   * P0.6 — sayıların hangi zaman penceresinden geldiğini söyleyen bağlam etiketi.
+   * Faz 2'de sayılar yalnız canlı API verisinden gelir (Spotify bağlantısından
+   * bu yana), kullanıcı bunu tüm dinleme geçmişi sanmasın. Faz 3+'ta `null`.
+   */
+  windowLabel?: string | null
 }
 
 function useCountUp(target: number, enabled: boolean, duration = 900) {
@@ -62,7 +68,7 @@ function StatItem({ raw, display, label, chips, animate }: Stat & { animate: boo
   )
 }
 
-export function StatBar({ stats }: StatBarProps) {
+export function StatBar({ stats, windowLabel = null }: StatBarProps) {
   const reduced = usePrefersReducedMotion()
   const [mounted, setMounted] = useState(false)
 
@@ -75,10 +81,15 @@ export function StatBar({ stats }: StatBarProps) {
   const animate = mounted && !reduced
 
   return (
-    <div className={styles.statBar}>
-      {stats.map((s) => (
-        <StatItem key={s.label} {...s} animate={animate} />
-      ))}
+    <div>
+      <div className={styles.statBar}>
+        {stats.map((s) => (
+          <StatItem key={s.label} {...s} animate={animate} />
+        ))}
+      </div>
+      {windowLabel && (
+        <p className={styles.statWindowLabel}>{windowLabel}</p>
+      )}
     </div>
   )
 }

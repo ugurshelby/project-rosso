@@ -102,6 +102,19 @@
   color: var(--color-text-tertiary);
 }
 
+/* P0.6 — StatBar altındaki zaman penceresi bağlamı ("Spotify bağlantından beri").
+   Faz 2'de sayılar yalnız canlı API verisinden geliyor; kullanıcı bunu tüm
+   dinleme geçmişi sanmasın. Faz 3+'ta hiç render edilmez. */
+.statWindowLabel {
+  margin-top: var(--space-2);
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  text-align: right;
+}
+
 /* Tür istatistiği kutusundaki chip listesi — en çok dinlenen türler */
 .statChips {
   display: flex;

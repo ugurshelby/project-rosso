@@ -149,7 +149,140 @@ gerekiyor"), özellik açılmaz.
 
 </details>
 
-**P0 bitti → sıradaki paket P1.**
+---
+
+## 🔴 P0.6 — Faz 2 "canlı API deneyimi" (Efendim'in denetimi, 2026-07-30)
+
+> Efendim Ferzan'ın (Faz 2) tüm ekranlarını gezdi ve **doğru** tespit etti:
+> *"Platform bağlı olmasına rağmen veri bağla kartı gözüküyor, son dinlenenler
+> kısmı Ferzan için yok... Spotify API bağlı ama ona bağlı olan özellikler hiç
+> yok. ZIP olmazsa bir kullanıcı böyle mi gözükecek?"*
+>
+> **Cevap: hayır.** P0'un kilidi doğruydu ama **fazla geniş kesti** — ZIP'i
+> kapatırken canlı API verisini de birlikte kapattı. Faz 2 "boş ekran" değil,
+> "canlı API deneyimi" olmalı.
+
+### ⚠ Kök neden (ölçüldü, §1.5)
+
+`play_events.source` **iki değer** taşıyor ve P0 bunu ayırt etmiyordu:
+
+| Kullanıcı | `spotify_export` (ZIP) | `api_realtime` (canlı API) | API son gün |
+|---|---|---|---|
+| Efendim | 122.996 | **1.218** | 30 Tem |
+| **Ferzan** | 124.371 | **558** | **29 Tem** |
+| Yankı | 77.312 | 0 | — |
+
+Ferzan'da **558 satır gerçek API verisi var** (9–29 Tem, 404 tekil şarkı, son 7
+günde 195 dinleme) — Faz 2'de gösterilmesi gereken tam olarak bu. Ama
+`getRecentActivity` ve `getDashboardStats` **kaynak ayrımı yapmıyor**; dashboard
+`hasData`'yı `canSeeHistory`'ye bağlayınca API verisi de kapandı.
+
+**Ders:** faz kilidi ikili (`var/yok`) değil, **kaynak-farkındalıklı** olmalı.
+
+### P0.6.1 — `capabilities` kaynak-farkındalıklı olur
+
+- [x] `PhaseCapabilities`'e **`historyWindow: 'none' | 'api' | 'full'`** eklenir
+      (`canSeeHistory` boolean'ı korunur — uzun-geçmiş sayfaları onu okumaya devam eder).
+      - Faz 1 → `'none'` · Faz 2 → `'api'` · Faz 3+ → `'full'`
+- [x] Faz 2'ye açılan yeni yetenekler: `canSeeRecentPlays`, `canSeeShortTermStats`.
+- [x] `/recap` `/taste` `/journey` `/mood` `/gecmis` **kilitli kalır** — uzun
+      geçmiş isterler, 20 günlük pencereyle anlamsızlar.
+- [x] Bonus: `BooleanCapability` tipi — `ROUTE_CAPABILITY` artık `historyWindow`
+      gibi dizge bir alana bağlanamaz (derleyici engelliyor; truthy `'api'`
+      kilidi sessizce açardı).
+
+### P0.6.2 — Analitik sorguları kaynağa saygı duyar
+
+- [x] `recap_listening_summary` · `recap_top_tracks` · `recap_top_artists` ·
+      `user_genre_primary_counts`'a **`p_source text DEFAULT NULL`** parametresi
+      (NULL = bugünkü davranış → **geriye dönük uyumlu**, Faz 3/4 etkilenmez).
+      §1.8: forward-fix, yeni migration **0151**; `CREATE OR REPLACE` + idempotent.
+      ⚠ `DROP FUNCTION` gerekti (yeni parametre overload yaratıp "function is not
+      unique" verirdi) — canlıda tek imza olduğu doğrulandı, veri dokunulmadı.
+- [x] `getDashboardStats` / `getRecentActivity` / `getTotalListeningTime` /
+      `getTopTracks` / `getTopArtists` → `historyWindow === 'api'` ise
+      `source='api_realtime'` süzgeciyle çağrılır.
+- [x] `recap_listening_summary` **önbellek tuzağı** kapatıldı: `p_from=NULL`
+      iken önbellekten okuyordu ve önbellek tüm kaynakları topluyor →
+      `p_source` verildiğinde önbellek atlanır (yoksa Faz 2'ye ZIP toplamı dönerdi).
+- [x] **Doğrulama (§1.8) — canlı ölçüldü 30 Tem:**
+      | Kullanıcı | süzgeçsiz (Faz 3/4) | `api_realtime` (Faz 2) |
+      |---|---|---|
+      | Ferzan | 15.892 şarkı / 5.135 sanatçı | **404 / 229** ✓ |
+      | Efendim (Faz 4) | 8.312 / 2.571 — **değişmedi** ✓ | 402 / 186 |
+      | Yankı (Faz 3) | 3.551 / 1.656 — **değişmedi** ✓ | 0 (API verisi yok) |
+
+### P0.6.3 — Dashboard Faz 2'de dolu görünür
+
+- [x] 🔴 **Onboarding kartı hatası:** "Platform bağla" kartı `!hasData` bloğunda —
+      Spotify bağlıyken de görünüyor. Kart artık **bağlantı durumuna** bakar
+      (`phase >= 2` → gösterilmez). "Spotify geçmişini yükle" kartı Faz 2'de
+      **kalır** (asıl çağrı: Faz 3'e davet) ve metni Faz 2'de değişir:
+      *"Recap, müzik zevkin ve yolculuğun bu dosyayla açılıyor."*
+      Yerine gelen kart: **"Çalma listelerin"** (Faz 2'de zaten açık bir yüzey).
+- [x] **Son Dinlenenler** Faz 2'de açılır (`canSeeRecentPlays`).
+- [x] **StatBar** Faz 2'de açılır, ama API penceresinden sayılır + altına
+      pencere etiketi (**"Spotify bağlantından beri"**) — kullanıcı 404 şarkının
+      tüm geçmişi olduğunu sanmasın.
+- [x] **Dinlemelerim** Faz 2'de açılır, `PeriodSelector` **yalnız Hafta + Ay**
+      (Efendim onayı, 2026-07-30). Tüm Zamanlar / Yıllık → Faz 3.
+      ⚠ `?period=alltime` **URL parametresi de süzülüyor** — nav'ı sınırlamak
+      yetmez, elle yazan kullanıcı ZIP verisi görürdü.
+- [x] `InsightsRow` Faz 2'de **kapalı** — `hasData` değil `canSeeHistory`'ye
+      bağlandı: bu iki RPC kaynak süzgeci ALMIYOR, `hasData` ile bırakılsa
+      Faz 2'ye ZIP verisi sızardı (Platform Dağılımı zaten kaldırılacak).
+
+### P0.6.4 — Playlist önerisi Faz 2'de global katalogdan
+
+> Efendim: *"ZIP yüklemeden sadece Spotify bağlantısı varsa genel katalog
+> üstünden öneri usulü olabilir... dinleme sayısı gözükmez çünkü Ferzan'ın zipi
+> yokmuş gibi davranıyoruz."*
+
+Ölçüm: `get_playlist_recommendations` **tamamen kullanıcının kendi
+`play_events`'ine** dayanıyor (`loved` CTE'si) → Ferzan'da bu ZIP verisi demek.
+
+- [x] **Migration 0151→0153** (yürürlükteki gövde **0153**): `p_mode text DEFAULT
+      'personal'`. `'catalog'` modunda `loved` CTE'si devre dışı; skor yalnız
+      playlist DNA'sından (tür IDF + sanatçı yakınlığı + dönem + dil profili)
+      hesaplanır, havuz **global `tracks`** kataloğu.
+      ⚠ Arada **0152 performans denemesi başarısız oldu** (LATERAL'a taşımak
+      alt sorguyu korelasyonlu yaptı → catalog 2,8× / personal 1,7× YAVAŞ).
+      0153 ile geri alındı; dosya §1.8 gereği silinmedi, ders orada.
+- [x] ⚠ **Sıkı yakınlık filtresi zorunlu.** Zorunlu tür kesişimi (INNER JOIN
+      `dna_idf`) + dil profili yakınlığı + dönem yakınlığı + yabancı-tür cezası.
+- [x] `reason` yeni değer: **`'catalog'`** → UI etiketi **"bu listeye yakın"**.
+- [x] UI: `reason === 'catalog'` ise **"N kez dinledin" gösterilmez**
+      (`reasonText()`; sayı yalnız `loved`'da anlamlı). Faz 2'de `playCount` 0.
+- [x] `getRecommendationMode()` — mod faza göre tek noktadan türetilir (sayfa +
+      refresh action ikisi de oradan okur, mantık kopyalanmıyor).
+- [x] **Doğrulama — canlı ölçüldü 30 Tem** (Ferzan'ın "araba" listesi, 22 şarkı):
+      - `catalog` → Aşık Veysel · Tarkan · Ahmet Kaya · Müslüm Gürses · Ahmet Şafak
+        — **hepsi Türkçe**, `play_count=0`, alakasız İngilizce pop YOK ✓
+      - `personal` → Aydın Kurtoğlu 47 · Aynur Aydın 33 · karaca 11 · Mabel Matiz 14
+        — Efendim'in 29 Tem ekran görüntüsüyle **birebir aynı → regresyon yok** ✓
+      - ⚠ Ölçüm notu: fonksiyon `postgres` rolüyle **boş döner** — IDOR guard'ı
+        (`p_user_id = auth.uid()`) doğru çalışıyor. Ölçmek için
+        `set_config('request.jwt.claims', …)` ile gerçek kullanıcı bağlamı şart.
+        (İlk turda bunu atlayıp "bug var" sandım; guard'ın kendisiydi.)
+
+### P0.6.5 — Doğrulama
+
+- [x] type-check **0** · web **318/318** (7 yeni kaynak-süzgeç testi) · build
+      **EXIT 0** · lint: dokunulan 10 dosyada **0 hata 0 uyarı**.
+      ⚠ Depoda 1 lint hatası duruyor (`apps/mobile/metro.config.js` —
+      `require()` yasağı). Bu turda **dokunulmadı**, mobil iskeletten (8b15e46)
+      kalma; ölçüldü, bizim değişikliğimizden gelmiyor. Ayrı iş.
+- [x] **Canlı 4 katman matrisi koşuldu** — Yankı (Faz 3) ve Efendim (Faz 4)
+      sayıları **birebir aynı kaldı**; yalnız Faz 2 doldu (P0.6.2 tablosu).
+- [x] Test borcu kapatıldı: `read.test.ts`'teki elle kopyalanmış yetenek listesi
+      kaldırıldı, artık **gerçek `getPhaseState`'ten** üretiliyor. Kopya liste
+      hem her yeni alanda testi kırıyordu hem de ürün kodundan sessizce
+      sapabilirdi.
+- [ ] ⏳ Efendim'in görsel onayı (§4) — **Ferzan'ın dashboard'u + playlist
+      detay ekranı** gezilecek: StatBar "Spotify bağlantından beri" etiketiyle
+      dolu mu, Son Dinlenenler geldi mi, dönem seçici yalnız Hafta/Ay mı,
+      öneriler "bu listeye yakın" etiketli ve sayısız mı?
+- [ ] ⏳ `rosso-frontend` müfettişi (dashboard katmanı).
 
 ---
 

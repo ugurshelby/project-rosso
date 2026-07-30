@@ -8,7 +8,7 @@ import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
 import { PhaseBanner } from '@/components/phase/phase-banner'
-import { getPhaseState } from '@/lib/phase/read'
+import { getPhaseState, sourceFilter } from '@/lib/phase/read'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   getDashboardStats,
@@ -24,11 +24,16 @@ import { ListeningsContent } from './listenings-content'
 import { InsightsRow } from './insights-row'
 import styles from './dashboard.module.css'
 
-const VALID_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
-
-function parsePeriod(raw: string | undefined): Period {
-  if (raw && (VALID_PERIODS as string[]).includes(raw)) return raw as Period
-  return 'month'
+/**
+ * URL'den gelen dönemi doğrular.
+ *
+ * 🔴 `allowed` faz kilidinin bir parçası: Faz 2'de yalnız hafta/ay geçerlidir.
+ * Bu kontrol olmadan `?period=alltime` yazan Faz 2 kullanıcısı ZIP verisini
+ * görürdü — nav'ı gizlemek yetmez, parametre de süzülmeli.
+ */
+function parsePeriod(raw: string | undefined, allowed: Period[]): Period {
+  if (raw && (allowed as string[]).includes(raw)) return raw as Period
+  return allowed.includes('month') ? 'month' : (allowed[0] ?? 'month')
 }
 
 function formatRelativeTime(isoString: string): string {
@@ -81,10 +86,23 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   void triggerUserRefresh(user.id, 'recently_played')
 
   const resolvedParams = await searchParams
-  const period = parsePeriod(resolvedParams.period)
 
   // P0.3 — faz durumu. `cache()`'li: layout zaten çağırdıysa ek sorgu YOK.
   const phaseState = await getPhaseState(user.id)
+  const caps = phaseState.capabilities
+
+  // P0.6 — kaynak süzgeci. Faz 2'de yalnız canlı API verisi okunur; Faz 3+'ta
+  // `undefined` → tüm kaynaklar (bugüne kadarki davranış, regresyon yok).
+  const source = sourceFilter(caps.historyWindow)
+
+  // P0.6 — Faz 2'de dönem seçici yalnız Hafta + Ay (Efendim onayı 2026-07-30).
+  // API penceresi ~20 gün; "Tüm Zamanlar"/"Yıllık" burada yanıltıcı olurdu.
+  const allowedPeriods: Period[] = caps.canSeeHistory
+    ? ['week', 'month', 'year', 'alltime']
+    : ['week', 'month']
+
+  // Dönem faz kilidine tabi — parametre de süzülür (bkz. parsePeriod notu).
+  const period = parsePeriod(resolvedParams.period, allowedPeriods)
 
   const email = user.email ?? ''
   const namePart = email.split('@')[0] ?? ''
@@ -101,11 +119,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
   ] =
     await Promise.all([
-      getDashboardStats(user.id),
-      getRecentActivity(user.id, 5),
-      getTotalListeningTime(user.id, period),
-      getTopTracks(user.id, period, 5),
-      getTopArtists(user.id, period, 5),
+      getDashboardStats(user.id, source),
+      getRecentActivity(user.id, 5, source),
+      getTotalListeningTime(user.id, period, source),
+      getTopTracks(user.id, period, 5, source),
+      getTopArtists(user.id, period, 5, source),
       getLatestMonthlyRecap(user.id),
       getLatestYearlyRecap(user.id),
       supabase
@@ -158,12 +176,25 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     },
   ]
 
-  // P0.3 — faz kilidi. `hasData` artık YALNIZ "veri var mı" demek değil:
-  // Faz 3'ün altındaki kullanıcıya geçmişe dayalı hiçbir bölüm gösterilmez.
-  // (Efendim ölçtü, 2026-07-29: kilit yalnız rotalara uygulanmıştı; dashboard
-  // içindeki "Tüm Zamanlar", top listeler, son dinlenenler ve StatBar hâlâ
-  // ZIP verisini sızdırıyordu → Faz 2 gerçekçi olmuyordu.)
-  const hasData = phaseState.capabilities.canSeeHistory && dashStats.uniqueTracks > 0
+  // P0.6 — 🔴 Bu satır iki turda düzeltildi, hikâyesi ders niteliğinde:
+  //
+  //  1) P0'da kilit yalnız ROTALARA uygulanmıştı → dashboard içindeki StatBar,
+  //     "Tüm Zamanlar", top listeler ZIP verisini sızdırıyordu (Efendim, 29 Tem).
+  //  2) Düzeltirken `canSeeHistory && ...` yazdım → bu sefer FAZLA GENİŞ kesti:
+  //     ZIP kapanırken canlı API verisi de kapandı, Faz 2 boş ekran oldu
+  //     (Efendim, 30 Tem: "Spotify API bağlı ama ona bağlı özellikler hiç yok").
+  //
+  // Doğrusu: veri gösterilir mi sorusu "hangi KAYNAK okunabilir"e bağlı.
+  // `source` süzgeci Faz 2'de yalnız `api_realtime` okur; `uniqueTracks` de o
+  // pencereden sayıldığı için tek koşul yeterli — faz ayrımı süzgecin içinde.
+  const hasData = caps.historyWindow !== 'none' && dashStats.uniqueTracks > 0
+
+  // Faz 2'de gösterilen sayılar KISA pencereden geliyor; kullanıcı bunu tüm
+  // geçmişi sanmasın diye StatBar'a bir bağlam etiketi geçilir.
+  const statsWindowLabel =
+    caps.historyWindow === 'api' && recentPlays.length > 0
+      ? 'Spotify bağlantından beri'
+      : null
 
   return (
     <div className={styles.page}>
@@ -180,11 +211,18 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       <FreshnessBar lastSyncLabel={lastSyncLabel} />
 
-      {/* ── Alltime stat bar — geçmişe dayalı, faz kilidine tabi ── */}
-      {hasData && <StatBar stats={stats} />}
+      {/* ── Stat bar — Faz 2'de API penceresinden, Faz 3+'ta tüm geçmişten ── */}
+      {hasData && <StatBar stats={stats} windowLabel={statsWindowLabel} />}
 
-      {/* ── Hızlı Başlangıç (sadece veri yoksa) ── */}
-      {!hasData && (
+      {/* ── Hızlı Başlangıç ──
+          🔴 Faz kilidi dersi (Efendim, 2026-07-30): bu bölüm eskiden `!hasData`
+          ile açılıyordu ve içindeki "Platform bağla" kartı, Spotify BAĞLI olan
+          Faz 2 kullanıcısına da görünüyordu. Kartlar artık veri durumuna değil,
+          kullanıcının gerçekten eksik olan ADIMINA bakıyor:
+            • Spotify bağlı değil (Faz 1)  → "Platform bağla"
+            • ZIP yüklenmemiş (Faz 1–2)    → "Spotify geçmişini yükle"
+          İkisi de tamamsa bölüm hiç render edilmez. */}
+      {!caps.canSeeHistory && (
         <section>
           <span className={styles.sectionLabel}>Hızlı Başlangıç</span>
           <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
@@ -195,31 +233,34 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <div className={styles.actionBody}>
                 <span className={styles.actionTitle}>Spotify geçmişini yükle</span>
                 <span className={styles.actionDesc}>
-                  Dinleme geçmişini ZIP olarak yükle. İstatistiklerin otomatik işlenir.
+                  {caps.canSeePlaylists
+                    ? 'Recap, müzik zevkin ve yolculuğun bu dosyayla açılıyor. Şu an yalnız bağlantıdan sonrasını görüyorsun.'
+                    : 'Dinleme geçmişini ZIP olarak yükle. İstatistiklerin otomatik işlenir.'}
                 </span>
               </div>
               <div className={styles.actionArrow}><ArrowRight size={16} /></div>
             </Link>
             <div className={styles.actionsBentoRight}>
-              <Link href="/data" className={styles.actionCard}>
-                <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
-                <div className={styles.actionBody}>
-                  <span className={styles.actionTitle}>Platform bağla</span>
-                  <span className={styles.actionDesc}>Spotify hesabını bağla.</span>
-                </div>
-                <div className={styles.actionArrow}><ArrowRight size={14} /></div>
-              </Link>
-              {/* Kilitli sayfaya götüren kart gösterilmez (faz kilidi). */}
-              {phaseState.capabilities.canSeeRecap && (
-                <Link href="/recap" className={styles.actionCard}>
-                  <div className={styles.actionIcon}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-                    </svg>
-                  </div>
+              {/* Spotify zaten bağlıysa bu kart anlamsız — Faz 2'de gizlenir. */}
+              {!caps.canSeePlaylists && (
+                <Link href="/data" className={styles.actionCard}>
+                  <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
                   <div className={styles.actionBody}>
-                    <span className={styles.actionTitle}>Recaplerini gör</span>
-                    <span className={styles.actionDesc}>Aylık ve yıllık dinleme özetlerin.</span>
+                    <span className={styles.actionTitle}>Platform bağla</span>
+                    <span className={styles.actionDesc}>Spotify hesabını bağla.</span>
+                  </div>
+                  <div className={styles.actionArrow}><ArrowRight size={14} /></div>
+                </Link>
+              )}
+              {/* Faz 2'de playlist'ler zaten açık — kullanıcıyı oraya yönlendir. */}
+              {caps.canSeePlaylists && (
+                <Link href="/playlists" className={styles.actionCard}>
+                  <div className={styles.actionIcon}><Disc3 size={16} strokeWidth={1.5} /></div>
+                  <div className={styles.actionBody}>
+                    <span className={styles.actionTitle}>Çalma listelerin</span>
+                    <span className={styles.actionDesc}>
+                      Spotify listelerini gör, öneriler al.
+                    </span>
                   </div>
                   <div className={styles.actionArrow}><ArrowRight size={14} /></div>
                 </Link>
@@ -317,15 +358,17 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       )}
 
       {/* ── Your Listenings — period-selectable ──
-          🔴 Faz kilidi: "Tüm Zamanlar / Yıllık" seçenekleri ve top listeler
-          tamamen Streaming History ZIP'ine dayanır (Efendim 2026-07-29 tespiti:
-          "tüm zamanlar ve yıllık veriler zip ile gelen verilerdi, hâlâ
-          görünüyor"). Faz 3 altında bu bölüm HİÇ render edilmez. */}
+          🔴 Faz kilidi iki turda oturdu:
+          • 29 Tem: bölüm tamamen kapatıldı (ZIP sızıntısı vardı).
+          • 30 Tem: FAZLA kapatılmış olduğu görüldü — Faz 2'de canlı API verisiyle
+            hafta/ay anlamlı (Ferzan: 162 şarkı/hafta, 404/ay). Bölüm açık, ama
+            dönem seçici `allowedPeriods` ile sınırlı: Tüm Zamanlar + Yıllık
+            gerçekten ZIP ister, o ikisi Faz 3'te açılıyor. */}
       {hasData && (
         <section className={styles.listeningsSection}>
           <div className={styles.listeningSectionHeader}>
             <span className={styles.sectionLabel}>Dinlemelerim</span>
-            <PeriodSelector value={period} basePath="/dashboard" />
+            <PeriodSelector value={period} basePath="/dashboard" periods={allowedPeriods} />
           </div>
 
           <ListeningsContent
@@ -339,8 +382,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       {/* ── Dinleme Dağılımı + Platform Dağılımı ──
           B2.4: en ağır 2 RPC'yi taşıyan bölüm — Suspense ile ayrıca akar,
-          sayfanın geri kalanı bu sorguları beklemez. */}
-      {hasData && (
+          sayfanın geri kalanı bu sorguları beklemez.
+          P0.6: `hasData` DEĞİL `canSeeHistory` — bu iki grafik saat/gün
+          dağılımı gösteriyor, 20 günlük API penceresinde istatistiksel olarak
+          anlamsız (ayrıca RPC'leri kaynak süzgeci almıyor → ZIP sızardı). */}
+      {caps.canSeeHistory && dashStats.uniqueTracks > 0 && (
         <Suspense
           fallback={
             <div className={styles.insightRow}>

@@ -1,18 +1,104 @@
-/* ── Kimlik plaketi (KATMAN 4, 2026-07-25) ──
-   IdentityHero + IdentityBadges eskiden 3 ayrık "dev kutu" gibiydi. Tek görsel
-   plakete toplandı: yükseltilmiş yüzey (bento/glass ölçülü, design.md §2) →
-   hero ile rozetler artık tek kimlik bloğu okunur, aralarında kopukluk yok. */
+/* ── Kimlik sahnesi / hero stage (2026-07-30 revizyonu) ──
+   Efendim: "masaüstünde başlık ve kimlik kartı iki kopuk kutu gibi duruyor."
+   Eskiden (KATMAN 4, 2026-07-25) yalnız IdentityHero + IdentityBadges bu
+   plakette birleşmişti; VibeCardHero ayrı, tam-genişlik bir bölümdü — tam da
+   şikayet edilen kopukluk buydu. Artık plaket IdentityHero + VibeCardHero'yu
+   TEK sahnede birleştiriyor (IdentityBadges kendi bağımsız bölümüne taşındı,
+   bkz. page.tsx — "Kimliğin" rozetleri kavramsal olarak ayrı bir katman).
+   Masaüstünde 2 sütun (metin | kimlik kartı), mobilde tek sütun (dikey akış —
+   Efendim'in "mobil zaten iyi" tespiti korunuyor, yalnız artık ortak çerçeve
+   ve atmosfer altında). */
 .identityPlate {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-bg-elevated) 55%, transparent);
-  padding: 0 var(--space-6);
-  margin-bottom: var(--space-6);
+  background: var(--color-bg-elevated);
+  padding: var(--space-8) var(--space-5);
+  margin-bottom: var(--space-8);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+@media (min-width: 768px) {
+  .identityPlate {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    align-items: center;
+    padding: var(--space-10) var(--space-8);
+    gap: var(--space-10);
+  }
 }
 
 @media (max-width: 640px) {
   .identityPlate {
-    padding: 0 var(--space-4);
+    padding: var(--space-6) var(--space-4);
+    gap: var(--space-6);
+  }
+}
+
+/* ── Ortak atmosfer — vibe kartı sanatının bulanık sızıntısı ──
+   Teknik: docs/design/teknik/progressive-blur-card-design.md (TEK katman
+   backdrop-blur + gradient + mask-image, aynı hizada başlar/biter). Kartın
+   kendi üstündeki kullanımından farkı: burada metin kontrastı için değil,
+   sahnenin TAMAMINA "kapaktan sızan" bir atmosfer katmak için kullanılıyor
+   (Spotify çalma listesi hero'sundaki "kapak rengi zemine sızar" hissiyle
+   aynı aile — bkz. playlist-detail-hero.tsx / useCoverPalette). Sanat eseri
+   solda (metin sütunu) tamamen bulanık+koyu, sağda (kart sütunu, kendi net
+   kopyası zaten orada durduğu için) kademeli olarak netleşip görünür olur —
+   "sanat sahneye taşıyor" hissi verir, iki ayrı görsel değil tek kompozisyon. */
+.plateArt {
+  z-index: 0;
+  /* Düşük opaklık — sahne dekoru, ikinci bir "sanat eseri" değil. Kartın
+     kendi net kopyası (VibeCardHero.artStage) tek net görsel kalmalı. */
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.plateBlurLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  backdrop-filter: blur(46px) saturate(1.25);
+  -webkit-backdrop-filter: blur(46px) saturate(1.25);
+  background: linear-gradient(
+    100deg,
+    var(--color-bg-elevated) 0%,
+    color-mix(in srgb, var(--color-bg-elevated) 88%, transparent) 42%,
+    color-mix(in srgb, var(--color-bg-elevated) 45%, transparent) 78%,
+    color-mix(in srgb, var(--color-bg-elevated) 20%, transparent) 100%
+  ),
+  radial-gradient(
+    ellipse 70% 65% at 8% 15%,
+    color-mix(in srgb, var(--identity-color, var(--color-accent)) 18%, transparent),
+    transparent 70%
+  );
+  /* Sağ uçta bile TAM şeffaf olmaz (%100 durağı transparent değil, %40 alfa) —
+     ambient katman hiçbir noktada çıplak/net görsele dönüşmesin (madde: Rosso
+     ölçülü glow ister, "ikinci parlak görsel" değil). */
+  -webkit-mask-image: linear-gradient(100deg, #000 0%, #000 58%, rgba(0, 0, 0, 0.4) 100%);
+  mask-image: linear-gradient(100deg, #000 0%, #000 58%, rgba(0, 0, 0, 0.4) 100%);
+}
+
+@media (max-width: 767px) {
+  /* Dikey akışta sahne tek sütun; sızıntı yönü de yataydan dikeye döner —
+     üstte (başlık) koyu/bulanık, altta (kart) kademeli netleşir. */
+  .plateBlurLayer {
+    background: linear-gradient(
+      170deg,
+      var(--color-bg-elevated) 0%,
+      color-mix(in srgb, var(--color-bg-elevated) 88%, transparent) 38%,
+      color-mix(in srgb, var(--color-bg-elevated) 40%, transparent) 75%,
+      color-mix(in srgb, var(--color-bg-elevated) 18%, transparent) 100%
+    ),
+    radial-gradient(
+      ellipse 80% 50% at 50% 0%,
+      color-mix(in srgb, var(--identity-color, var(--color-accent)) 16%, transparent),
+      transparent 70%
+    );
+    -webkit-mask-image: linear-gradient(170deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.4) 100%);
+    mask-image: linear-gradient(170deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.4) 100%);
   }
 }
 

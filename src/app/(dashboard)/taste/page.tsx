@@ -19,6 +19,7 @@ import { IdentityBadges } from '@/components/taste/identity-badges'
 import { HeatmapChrono } from '@/components/taste/heatmap-chrono'
 import { GenreDNA } from '@/components/taste/genre-dna'
 import { VibeCardHero } from '@/components/taste/vibe-card-hero'
+import { VibeCardArt } from '@/components/vibe-cards/vibe-card-art'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
@@ -127,32 +128,44 @@ export default async function TastePage() {
 
   const identity = deriveMusicalIdentity(chronotype, genre, eraShift)
   const dominantGenreColor = getDominantGenreColor(genre)
+  const vibeCardId = matchVibeCard(tasteProfile, user.id)
 
   return (
     <>
-      {/* KATMAN 4 (2026-07-25): kimlik hero + rozetler eskiden 3 ayrık "dev kutu"
-          gibiydi → tek görsel plakete toplandı (identityPlate). Rozet tıklanınca
-          zaten anlam Modal'ı açılıyor (drawer deseni). Vibe kartı kendi görsel
-          kimliğiyle plaketin altında kalır. */}
-      <div className={styles.identityPlate}>
+      {/* HERO REVİZYONU (2026-07-30, Efendim: "başlık ve kimlik kartı masaüstünde
+          iki kopuk kutu gibi duruyor"). Başlık (IdentityHero) + kimlik kartı
+          (VibeCardHero) artık TEK sahne: ortak çerçeve, ortak atmosfer (tür rengi
+          + vibe kartı sanatının bulanık sızıntısı — teknik: docs/design/teknik/
+          progressive-blur-card-design.md, TEK katman backdrop-blur+gradient+mask,
+          burada tüm sahnenin arka planına uygulandı). İki bileşen kendi
+          çerçeve/arka planlarını bıraktı, sahneye devretti (bkz. taste.module.css
+          → .identityPlate). "Kimliğin" rozetleri (IdentityBadges) bu sahnenin
+          parçası değil — kendi bağımsız bölümü olarak sahnenin altında kalır. */}
+      <div
+        className={styles.identityPlate}
+        style={{ '--identity-color': dominantGenreColor } as React.CSSProperties}
+      >
+        <VibeCardArt id={vibeCardId} className={styles.plateArt} />
+        <div className={styles.plateBlurLayer} aria-hidden="true" />
         <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
-        {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
-        {tasteProfile.available && (
-          <IdentityBadges
-            words={tasteProfile.identityWords}
-            blurb={tasteProfile.identityBlurb}
-            coveragePct={tasteProfile.genreCoveragePct}
-            isMature={tasteProfile.isMature}
-          />
-        )}
+        <VibeCardHero seed={user.id} vibeCardId={vibeCardId} />
       </div>
+
+      {/* FAZ P6 — katmanlı kimlik + iki şerit (RPC-tabanlı, yeni motor) */}
+      {tasteProfile.available && (
+        <IdentityBadges
+          words={tasteProfile.identityWords}
+          blurb={tasteProfile.identityBlurb}
+          coveragePct={tasteProfile.genreCoveragePct}
+          isMature={tasteProfile.isMature}
+        />
+      )}
 
       {/* 2026-07-28 (Efendim onayı): FAZ A'da Tür DNA / Kronotip / Vibe küçük
           şeritli Triptych'e çevrilmişti — Efendim "eski tam-bölüm halleri iyiydi,
           geri döndür" dedi. Bug raporu bunları "3 dev kutu" sanıp küçültmüştü ama
           asıl devasa olan üstteki IdentityBadges'ti (o ayrıca kompaktlaştırıldı).
-          Vibe kartı → Kronotip → Tür DNA tam-genişlik ayrı bölümler (1003d66 öncesi). */}
-      <VibeCardHero seed={user.id} vibeCardId={matchVibeCard(tasteProfile, user.id)} />
+          Kronotip → Tür DNA tam-genişlik ayrı bölümler (1003d66 öncesi). */}
       <TwoStrips strips={topStrips} />
       <HeatmapChrono data={chronotype} />
       <GenreDNA data={genre} />

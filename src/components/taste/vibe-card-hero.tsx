@@ -16,6 +16,14 @@ interface VibeCardHeroProps {
  * bir his versin, görsele bakınca 'vay bu benim kimlik kartım' desin").
  * Recap'in dönemsel kapanış kartındaki aynı görsel dilini, kalıcı kimlik bağlamında
  * tekrar kullanır (bkz. `src/components/story-deck/cards/closing-card.tsx`).
+ *
+ * HERO REVİZYONU (2026-07-30): Artık bağımsız tam-genişlik bölüm değil —
+ * `IdentityHero` ile aynı sahnenin (taste/page.tsx → .identityPlate) ikinci
+ * sütunu/satırı. İki değişiklik: (1) kendi çerçeve/arka planı kaldırıldı,
+ * sahnenin ortak sınırına devretti; (2) sanat eseri üstündeki isim tekrarı
+ * kaldırıldı — aynı kart adı hem görselin üstünde hem altındaki metinde iki
+ * kez gösteriliyordu, kafa karıştırıyordu. Görsel artık yalnız "Kalıcı
+ * Kimlik" etiketini taşıyor, gerçek ad tek yerde (alttaki metin sütunu).
  */
 export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
   const vibeCardId = matched ?? pickVibeCardId(seed)
@@ -25,14 +33,13 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
   return (
     <section className={styles.card} aria-label="Vibe Kartı">
       {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
-          sanat eseri kare çerçevede; TEK katman blur+gradient+mask — metin her
+          sanat eseri kare çerçevede; TEK katman blur+gradient+mask — etiket her
           görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
       <div className={styles.artStage}>
         <VibeCardArt id={vibeCardId} />
         <div className={styles.blurLayer} aria-hidden />
         <div className={styles.overlayText}>
           <p className={styles.eyebrow}>Kalıcı Kimlik</p>
-          <p className={styles.name}>{vibeCard.nameTr}</p>
         </div>
       </div>
       <div className={styles.textCol}>

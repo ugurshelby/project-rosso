@@ -1,20 +1,16 @@
-/* ── Identity Hero ── */
+/* ── Identity Hero ──
+   2026-07-30: artık bağımsız kutu değil — ortak sahnenin (.identityPlate)
+   sol sütunu. Kendi padding/arka planını bıraktı, sahne bunu üstleniyor;
+   `position: relative` yalnız sahnenin ambient katmanlarının (vibe kartı
+   sızıntısı + blur) ÜSTÜNDE kalmak için (parent zaten z-index bağlamı kurar,
+   tek tek çocuklarda tekrar z-index vermeye gerek yok). */
 .hero {
   position: relative;
-  overflow: hidden;
-  /* KATMAN 4: dikey nefes azaltıldı (space-16→space-12) — hero domine etmesin. */
-  padding: var(--space-12) 0 var(--space-10);
+  z-index: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-}
-
-.heroBg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.06;
-  background: radial-gradient(ellipse 80% 60% at 20% 50%, var(--identity-color, var(--color-accent)), transparent 70%);
+  gap: var(--space-3);
 }
 
 .eyebrow {
@@ -24,21 +20,18 @@
   letter-spacing: 0.4em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
-  position: relative;
-  z-index: 1;
 }
 
 .name {
-  /* KATMAN 4 (2026-07-25): masaüstünde devasaydı (6rem), metin kayboluyordu
-     (bug raporu). Üst sınır 6→4.25rem — hero artık sayfayı domine etmiyor,
-     tipografik hiyerarşi net kalıyor (subtitle/description ile dengeli). */
-  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  /* KATMAN 4 (2026-07-25): masaüstünde devasaydı (6rem), metin kayboluyordu.
+     2026-07-30: art sütunuyla aynı sahneyi paylaştığı için üst sınır bir kez
+     daha ayarlandı (4.25rem→3.75rem) — kimlik kartına yer açar, yine de
+     subtitle/description'dan belirgin şekilde büyük kalır. */
+  font-size: clamp(2.25rem, 4.4vw, 3.75rem);
   font-weight: 900;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.05;
   color: var(--color-text-primary);
-  position: relative;
-  z-index: 1;
   margin: 0;
 }
 
@@ -58,8 +51,6 @@
   color: var(--identity-color, var(--color-accent));
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  position: relative;
-  z-index: 1;
 }
 
 .description {
@@ -67,8 +58,6 @@
   color: var(--color-text-secondary);
   line-height: 1.6;
   max-width: 480px;
-  position: relative;
-  z-index: 1;
   margin: 0;
 }
 
@@ -81,9 +70,6 @@
 }
 
 @media (max-width: 480px) {
-  .hero {
-    padding: var(--space-10) 0 var(--space-8);
-  }
   .description {
     font-size: var(--text-sm);
   }

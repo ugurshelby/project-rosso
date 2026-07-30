@@ -3,6 +3,40 @@
    tıklanabilir segmentler. Alt şerit sahnenin tabanına oturur. */
 
 /* Tap-zone'lar sahnenin tamamını kaplar ama içerik üstünde durur. */
+.closeBtn {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.closeBtn:hover,
+.closeBtn:focus-visible {
+  background: rgba(0, 0, 0, 0.62);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #fff;
+}
+
+.closeBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 .navZones {
   position: absolute;
   inset: 0;
@@ -102,8 +136,27 @@
   color: #fff;
 }
 
+.footerHint {
+  text-align: right;
+}
+
+.footerExitCue {
+  color: rgba(255, 255, 255, 0.5);
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 480px) {
+  .footerExitCue {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .segment {
+    transition: none;
+  }
+
+  .closeBtn {
     transition: none;
   }
 }

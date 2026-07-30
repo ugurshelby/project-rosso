@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useCallback, useEffect } from 'react'
+import { X } from 'lucide-react'
 import { RecapStage } from './recap-stage'
 import { useStoryDeck } from './use-story-deck'
 import { CoverCard } from './cards/cover-card'
@@ -44,6 +47,8 @@ export interface RecapDeckData {
 }
 
 export function RecapDeck({ data }: { data: RecapDeckData }) {
+  const router = useRouter()
+  const exitToArchive = useCallback(() => router.push('/recap'), [router])
   // Yalnız verisi olan kartlar deck'e girer — boş kart basılmaz.
   const cards: Array<{ key: string; node: React.ReactNode }> = [
     {
@@ -92,13 +97,36 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   // Tüm gezinme (index/klavye/swipe/otomatik ilerleme) tek beyinde: useStoryDeck.
   // Otomatik ilerleme Instagram Stories ritmi (design.md §1); reduced-motion'da
   // hook otomatik durdurur.
-  const { index, go, touchHandlers } = useStoryDeck({ total, autoAdvanceMs: 6500 })
+  const { index, go, touchHandlers } = useStoryDeck({
+    total,
+    autoAdvanceMs: 6500,
+    onExitForward: exitToArchive,
+  })
 
   const current = cards[index] ?? cards[0]!
+  const isLastCard = index >= total - 1
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') exitToArchive()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [exitToArchive])
 
   return (
     <RecapStage cardKey={current.key} touchHandlers={touchHandlers}>
       {current.node}
+
+      {/* Kapat — her zaman erişilebilir (sidebar gizliyken tek güvenli çıkış). */}
+      <button
+        type="button"
+        className={styles.closeBtn}
+        onClick={exitToArchive}
+        aria-label="Recap arşivine dön"
+      >
+        <X size={20} strokeWidth={2} aria-hidden />
+      </button>
 
       {/* Story-bar — tıklanabilir segmentler (§5 hızlı gezinme) */}
       {total > 1 ? (
@@ -118,7 +146,7 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
         </div>
       ) : null}
 
-      {/* Sol/sağ tap-zone — yan ok butonu YOK (§5) */}
+      {/* Sol/sağ tap-zone — yan ok butonu YOK (§5); son kartta sağ = arşive dön. */}
       {total > 1 ? (
         <div className={styles.navZones}>
           <button
@@ -131,9 +159,8 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
           <button
             type="button"
             className={styles.zone}
-            aria-label="Sonraki kart"
+            aria-label={isLastCard ? 'Recap arşivine dön' : 'Sonraki kart'}
             onClick={() => go(index + 1)}
-            disabled={index === total - 1}
           />
         </div>
       ) : null}
@@ -143,8 +170,17 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
         <Link href="/recap" className={styles.footerLink}>
           ROSSO
         </Link>
-        <span>
-          {index + 1} / {total}
+        <span className={styles.footerHint}>
+          {isLastCard ? (
+            <>
+              {index + 1} / {total}
+              <span className={styles.footerExitCue}> · sağa dokun, arşive dön</span>
+            </>
+          ) : (
+            <>
+              {index + 1} / {total}
+            </>
+          )}
         </span>
       </div>
     </RecapStage>

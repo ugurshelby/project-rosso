@@ -619,6 +619,59 @@
   margin: 0;
 }
 
+/* ── Yolculuk sonu — scroll bittiğinde net çıkış ─────────────────────────── */
+
+.finale {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-8);
+  padding: var(--space-8) 0 var(--space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.finaleLine {
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.25rem, 4.5vw, 1.75rem);
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.88);
+  margin: 0;
+  max-width: 28ch;
+}
+
+.finaleCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--j-accent) 55%, rgba(255, 255, 255, 0.2));
+  background: color-mix(in srgb, var(--j-accent) 18%, rgba(255, 255, 255, 0.06));
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.finaleCta:hover,
+.finaleCta:focus-visible {
+  background: color-mix(in srgb, var(--j-accent) 32%, rgba(255, 255, 255, 0.08));
+  border-color: color-mix(in srgb, var(--j-accent) 72%, rgba(255, 255, 255, 0.28));
+}
+
+.finaleCta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 /* ── Yatay üst timeline (spec §1.5, dikey sağ-ray'ın yerini aldı) ──────────
    "8 yıllık arşiv, uçtan uca" hissi ilk saniyede — soldan sağa yıllar,
    tıklanınca sayfa o yıla kayar. Kırılma yılı 🔥 ile işaretlenir. */
@@ -627,28 +680,54 @@
   position: sticky;
   top: 0;
   z-index: 3;
+  display: flex;
+  align-items: stretch;
   width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
   background: rgba(5, 6, 13, 0.72);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  scrollbar-width: none;
 }
 
-.hRail::-webkit-scrollbar {
-  display: none;
+.hRailClose {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 44px;
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hRailClose:hover,
+.hRailClose:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hRailClose:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
 }
 
 .hRailTrack {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   display: flex;
   align-items: center;
-  width: max-content;
-  min-width: 100%;
   padding: var(--space-3) var(--space-4);
   gap: 2px;
+}
+
+.hRailTrack::-webkit-scrollbar {
+  display: none;
 }
 
 .hRailDot {
@@ -707,7 +786,8 @@
 @media (prefers-reduced-motion: reduce) {
   .bg,
   .hRailYear,
-  .hRailLine {
+  .hRailLine,
+  .finaleCta {
     transition: none;
   }
 }

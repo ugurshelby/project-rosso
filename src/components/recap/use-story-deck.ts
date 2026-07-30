@@ -32,6 +32,8 @@ export interface UseStoryDeckOptions {
   total: number
   /** Otomatik ilerleme aralığı (ms). 0 → timer kapalı. */
   autoAdvanceMs?: number
+  /** Son karttan ileri geçişte (sağ tap, →, swipe) çağrılır — genelde arşive dönüş. */
+  onExitForward?: () => void
 }
 
 export interface StoryDeckApi {
@@ -54,6 +56,7 @@ const SWIPE_THRESHOLD = 48
 export function useStoryDeck({
   total,
   autoAdvanceMs = 0,
+  onExitForward,
 }: UseStoryDeckOptions): StoryDeckApi {
   const [index, setIndex] = useState(0)
 
@@ -62,8 +65,14 @@ export function useStoryDeck({
   const reduced = usePrefersReducedMotion()
 
   const go = useCallback(
-    (next: number) => setIndex((i) => Math.min(Math.max(next, 0), Math.max(total - 1, 0))),
-    [total],
+    (next: number) => {
+      if (next >= total) {
+        onExitForward?.()
+        return
+      }
+      setIndex((i) => Math.min(Math.max(next, 0), Math.max(total - 1, 0)))
+    },
+    [total, onExitForward],
   )
   const next = useCallback(() => go(index + 1), [go, index])
   const prev = useCallback(() => go(index - 1), [go, index])

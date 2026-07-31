@@ -67,6 +67,7 @@ import {
   getHourlyPattern,
   getPlatformBreakdown,
   getPatternPackage,
+  getDashboardStats,
   getMostSkippedTracks,
   getTopArtists,
   getObsessionTracks,
@@ -316,6 +317,115 @@ describe('getPatternPackage', () => {
 
     expect(result?.hourly).toEqual([])
     expect(result?.platforms).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getDashboardStats — user_stats_pkg (migration 0165, Aşama 3 · paket #4)
+//
+// ⚠ Bu fonksiyonun 2026-07-31'e kadar HİÇ testi yoktu; paket #4 turunda
+// davranışı değiştirildiğinde 345 test geçmeye devam etti — yani o yol
+// sınanmıyordu. Buradaki testler o boşluğu kapatıyor.
+//
+// EN KRİTİK OLAN `packageMissing`: paket yokken sayılar SIFIR değil BİLİNMİYOR.
+// Bayrak düşerse dashboard "hiç şarkı dinlememişsin" der ve ZIP'i olan
+// kullanıcıya "Spotify geçmişini yükle" gösterir — sessiz, görünür kırılma yok.
+// ---------------------------------------------------------------------------
+
+describe('getDashboardStats', () => {
+  it('Faz 3+ (source yok) paketten okur, RPC çağırmaz', async () => {
+    mockSingleData = {
+      payload: {
+        unique_tracks: 15894,
+        unique_artists: 5135,
+        total_ms: 14785937724,
+        genres: [
+          { genre: 'pop', play_count: 30000 },
+          { genre: 'rock', play_count: 20000 },
+        ],
+      },
+    }
+
+    const result = await getDashboardStats('user-1')
+
+    expect(recordedFromTables).toContain('user_stats_pkg')
+    expect(recordedRpcCalls).toHaveLength(0) // canlı hesaba DÜŞMEDİ
+    expect(result.uniqueTracks).toBe(15894)
+    expect(result.uniqueArtists).toBe(5135)
+    expect(result.favoriteGenre).toBe('pop')
+    expect(result.topGenres).toHaveLength(2)
+    expect(result.totalMinutes).toBe(Math.round(14785937724 / 60000))
+    expect(result.packageMissing).toBeUndefined()
+  })
+
+  it('⚠ paket YOKSA packageMissing=true — sıfırlar "veri yok" DEĞİL', async () => {
+    mockSingleData = null
+
+    const result = await getDashboardStats('user-1')
+
+    expect(result.packageMissing).toBe(true)
+    expect(result.uniqueTracks).toBe(0)
+    // Canlı hesaba düşmemeli: paket yok = "hazırlanıyor", "hesapla" değil.
+    expect(recordedRpcCalls).toHaveLength(0)
+  })
+
+  it('okuma hatasında da packageMissing=true, RPC yedeğine düşmez', async () => {
+    mockSingleError = { message: 'DB error' }
+
+    const result = await getDashboardStats('user-1')
+
+    expect(result.packageMissing).toBe(true)
+    expect(recordedRpcCalls).toHaveLength(0)
+  })
+
+  it('Faz 2 (source verilince) RPC yolunda kalır — paket OKUNMAZ', async () => {
+    // Ölçüldü: Faz 2 penceresi küçük (411 şarkı, 109 ms) ve günde 60-180 satır
+    // büyüyor; paketlense sürekli bayatlardı. Bilinçli olarak RPC'de kaldı.
+    mockRpcData = [{ total_tracks: 411, total_artists: 250, total_ms: 6000000 }]
+
+    const result = await getDashboardStats('user-1', 'api_realtime')
+
+    expect(recordedFromTables).not.toContain('user_stats_pkg')
+    expect(recordedRpcCalls.map((c) => c.fn)).toContain('recap_listening_summary')
+    expect(result.uniqueTracks).toBe(411)
+    expect(result.packageMissing).toBeUndefined()
+  })
+
+  it('bigint alanları string gelirse Number ile eşler', async () => {
+    mockSingleData = {
+      payload: {
+        unique_tracks: '15894',
+        unique_artists: '5135',
+        total_ms: '14785937724',
+        genres: [{ genre: 'pop', play_count: '30000' }],
+      },
+    }
+
+    const result = await getDashboardStats('user-1')
+
+    expect(result.uniqueTracks).toBe(15894)
+    expect(result.topGenres[0].count).toBe(30000)
+  })
+
+  it('⚠ Faz 2 RPC hatasında packageMissing KOYULMAZ', async () => {
+    // Faz 2'nin paketi zaten hiç üretilmeyecek. Bu yola `packageMissing`
+    // konsaydı Faz 2 kullanıcısı SONSUZA DEK "hazırlanıyor" görürdü.
+    mockRpcError = { message: 'RPC patladı' }
+
+    const result = await getDashboardStats('user-1', 'api_realtime')
+
+    expect(result.packageMissing).toBeUndefined()
+    expect(result.uniqueTracks).toBe(0)
+  })
+
+  it('payload alanları eksikse sıfırlanır, patlamaz', async () => {
+    mockSingleData = { payload: {} }
+
+    const result = await getDashboardStats('user-1')
+
+    expect(result.uniqueTracks).toBe(0)
+    expect(result.topGenres).toEqual([])
+    expect(result.favoriteGenre).toBeNull()
   })
 })
 

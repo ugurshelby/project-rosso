@@ -187,7 +187,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // Doğrusu: veri gösterilir mi sorusu "hangi KAYNAK okunabilir"e bağlı.
   // `source` süzgeci Faz 2'de yalnız `api_realtime` okur; `uniqueTracks` de o
   // pencereden sayıldığı için tek koşul yeterli — faz ayrımı süzgecin içinde.
-  const hasData = caps.historyWindow !== 'none' && dashStats.uniqueTracks > 0
+  //
+  //  3) 2026-07-31 (paket #4): `uniqueTracks > 0` bir kez daha yetmez oldu.
+  //     Paket (`user_stats_pkg`) henüz üretilmemişse sayılar SIFIR değil
+  //     BİLİNMİYOR — sıfırı "veri yok" sanıp Hızlı Başlangıç'ı açsaydık,
+  //     ZIP'i olan kullanıcıya "Spotify geçmişini yükle" derdik. Aynı sınıf
+  //     hata, üçüncü kez. `packageMissing` bu yüzden AYRI durum.
+  const statsPreparing = dashStats.packageMissing === true
+  const hasData =
+    caps.historyWindow !== 'none' && !statsPreparing && dashStats.uniqueTracks > 0
 
   // Faz 2'de gösterilen sayılar KISA pencereden geliyor; kullanıcı bunu tüm
   // geçmişi sanmasın diye StatBar'a bir bağlam etiketi geçilir.
@@ -213,6 +221,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       {/* ── Stat bar — Faz 2'de API penceresinden, Faz 3+'ta tüm geçmişten ── */}
       {hasData && <StatBar stats={stats} windowLabel={statsWindowLabel} />}
+
+      {/* Paket henüz üretilmedi (ZIP yeni işlendi / faz yeni geçti). Sayılar
+          sıfır DEĞİL, bilinmiyor — canlı hesaba düşmek yerine durumu söyleriz
+          (§12.4-A). Gece cron'u üretecek. */}
+      {statsPreparing && (
+        <p className={styles.statsPreparing} role="status">
+          Müzik geçmişin analiz ediliyor — istatistiklerin birazdan hazır.
+        </p>
+      )}
 
       {/* ── Hızlı Başlangıç ──
           🔴 Faz kilidi dersi (Efendim, 2026-07-30): bu bölüm eskiden `!hasData`

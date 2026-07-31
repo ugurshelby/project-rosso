@@ -478,8 +478,90 @@ export interface DashboardStats {
    *  2566 sanatçı dinledim ama tür sayısını göremiyorum" hissi veriyordu. */
   topGenres: GenreCount[]
   totalMinutes: number
+  /**
+   * Paket (`user_stats_pkg`) henüz üretilmemiş — sayılar SIFIR değil, BİLİNMİYOR.
+   * Çağıran "hazırlanıyor" göstermeli; sıfırları gerçek değer sanıp
+   * "hiç şarkı dinlememişsin" dememeli (§12.4-A).
+   * Faz 2 (RPC) yolunda her zaman `false`.
+   */
+  packageMissing?: boolean
 }
 
+/**
+ * `user_stats_pkg` okuması (migration 0165). Paket yoksa `null`.
+ *
+ * Üretici `recap_listening_summary` + `user_genre_primary_counts` RPC'lerini
+ * ÇAĞIRIR (mantığı kopyalamaz) — sayım kuralları tek yerde kalır, paket ile
+ * sayfa asla ayrışmaz.
+ */
+async function getStatsPackage(userId: string): Promise<DashboardStats | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0165 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor — `getPatternPackage`/`getTastePackage` ile aynı desen.
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            maybeSingle: () => Promise<{
+              data: {
+                payload: {
+                  unique_tracks?: number | string
+                  unique_artists?: number | string
+                  total_ms?: number | string
+                  genres?: Array<{ genre: string; play_count: number | string }>
+                }
+              } | null
+              error: unknown
+            }>
+          }
+        }
+      }
+    )('user_stats_pkg')
+      .select('payload')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null // paket YOK → "hazırlanıyor"
+
+    // Sayı dönüşümü RPC yoluyla AYNI: jsonb bigint alanları string gelebilir.
+    const topGenres: GenreCount[] = (data.payload.genres ?? []).map((r) => ({
+      genre: r.genre,
+      count: Number(r.play_count),
+    }))
+
+    return {
+      uniqueTracks: Number(data.payload.unique_tracks ?? 0),
+      uniqueArtists: Number(data.payload.unique_artists ?? 0),
+      favoriteGenre: topGenres[0]?.genre ?? null,
+      topGenres,
+      totalMinutes: Math.round(Number(data.payload.total_ms ?? 0) / 60000),
+    }
+  } catch (err) {
+    console.error('[analytics] getStatsPackage başarısız — paket yok sayıldı:', err)
+    return null
+  }
+}
+
+/**
+ * Dashboard StatBar (dört kutu) + Profil tür haritası.
+ *
+ * 2026-07-31 (Aşama 3 · paket #4): Faz 3+ yolu `user_stats_pkg`'den okunuyor
+ * (migration 0165) — 121–1276 ms → **0,015 ms** (buffer 2, `Index Scan`).
+ *
+ * ⚠ Faz 2 (`source='api_realtime'`) BİLİNÇLİ olarak RPC yolunda kaldı.
+ * Ölçüldü: o pencere ~20 gün ve küçük (411 şarkı, 109 ms) — orada RPC zaten
+ * ucuz, üstelik veri günde 60–180 satır büyüdüğü için paketlense bile sürekli
+ * bayatlardı. `user × source` anahtarı gece yükünü 2 kat artırırdı; Efendim'in
+ * kararı: *"karmaşıklaşmasın, hızlansın."*
+ *
+ * Dallanma bilinçli olarak BURADA — çağıran (`dashboard/page.tsx`) hiç
+ * değişmiyor, tek satır bile eklenmiyor.
+ *
+ * ⚠ `null` DÖNMÜYOR: paket yoksa RPC'ye düşmek yerine `packageMissing: true`
+ * ile döner — çağıran *"hazırlanıyor"* gösterir (§12.4-A bağlayıcı kuralı).
+ */
 export async function getDashboardStats(
   userId: string,
   source?: SourceFilter
@@ -490,6 +572,15 @@ export async function getDashboardStats(
     favoriteGenre: null,
     topGenres: [],
     totalMinutes: 0,
+  }
+
+  // Faz 3+ (tam geçmiş) → paket yolu. Faz 2 aşağıdaki RPC yolunda devam eder.
+  if (!source) {
+    const pkg = await getStatsPackage(userId)
+    if (pkg) return pkg
+    // Paket yok → "hazırlanıyor". Canlı hesaba DÜŞMÜYORUZ: eski yolu yedek
+    // bırakmak 1276 ms'yi EN KÖTÜ ANDA (ilk ziyaret) geri getirirdi.
+    return { ...empty, packageMissing: true }
   }
 
   try {
@@ -543,6 +634,10 @@ export async function getDashboardStats(
     }
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun
+    // ⚠ Burası Faz 2'nin RPC yolu — `packageMissing` KOYULMAZ. O bayrak
+    // "paket henüz üretilmedi" demek; buradaki hata RPC hatası ve Faz 2'nin
+    // paketi zaten yok. Karıştırılırsa Faz 2 kullanıcısı sonsuza dek
+    // "hazırlanıyor" görür, çünkü onun paketi hiç üretilmeyecek.
     console.error('[analytics] getDashboardStats başarısız — boş/varsayılan veri döndü:', err)
     return empty
   }

@@ -178,6 +178,26 @@ Efendim Instagram/X'ten derlediği UI/UX fikirlerini md olarak klasöre atıyor.
 - **Adlandırma:** dosya adı içeriği doğrudan anlatır (`rosso-technical.md` ❌ → `teknik-mimari-referansi.md` ✓). Sayı öneki **yalnız `plans/`** için (orada sayı = öncelik)
 - **`docs/superpowers/` açılmaz.** Superpowers çıktısı bizim düzenimize yazılır: açık iş → `plans/`, canlı referans → `reference/`, bitmiş kayıt → `archive/`. Paralel hiyerarşi kurulmaz
 
+### 6.1 İnceleme belgesi: yöntem yazılır, ölçüm dondurulmaz
+
+Bir sorunu araştırıp belgeye dökerken **amaç–yöntem–kural** yazarım; sayfa sayfa ölçüm dökümü değil. Belge şu dördünü içerir, fazlası değil:
+
+| # | Ne | Örnek |
+|---|---|---|
+| 1 | **Sorun** — Efendim ne dedi, belirti ne | "dashboard yavaş açılıyor" |
+| 2 | **Nerede olabilir + neden** (hipotez, *iddia değil*) | "şu 3 sorgu şüpheli, şu nedenle" |
+| 3 | **Nasıl ölçülecek** — yöntem ve kabul eşiği | kimlikli `EXPLAIN ANALYZE`; 🟢<100ms 🔴>1500ms |
+| 4 | **Kalite/güvenlik standardı** — düzeltme neye uymalı | RLS · CASCADE · `tz` damgası · "paket yoksa hazırlanıyor" |
+
+**Bağlayıcı kurallar:**
+
+- **Ölçüm bozulur, yöntem bozulmaz.** Sayı belgeye girerse yanına **ölçüm tarihi** + *"karar anında yeniden ölç"* damgası girer. Damgasız sayı yasak
+- **Kapsam kapsamlılıkla doğrulanmaz.** Bir bölümü ikinci kez ölçmek, onu üçüncü kez yazmaktan daha çok hata bulur
+- **Bir işe başlarken belgedeki sayıya güvenmem** — o kısmı **yeniden ölçerim.** Belge nereye bakacağımı söyler, ne bulacağımı değil
+- **Ölçülmüş sayı kod yorumuna yazılmaz** (yorum eskir, kimse fark etmez). Yoruma davranış kuralı yazılır, oran değil
+
+*Bedeli:* `performans-anatomisi.md` 4.447 satır oldu, dört düzeltme turu geçirdi ve uygulama turunda kapsamı yine yanlış çıktı → `ogrenilen-dersler.md` §9.
+
 ---
 
 ## 7. Durma ve Onay Kapıları

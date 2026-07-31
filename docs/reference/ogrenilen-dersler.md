@@ -125,3 +125,46 @@ aktiftir."*
 dosyalar: *"belki ilerde lazım olur diyebileceğimiz türde."* Silme değil taşıma.
 
 **Paralel hiyerarşi istenmiyor.** Efendim: *"bize paralel bir ikilik yaratıyor, bunu sevmiyorum."*
+
+---
+
+## 9. İnceleme belgesi kendi ölçümünü eskitti (2026-07-31) → CLAUDE.md §6.1
+
+**Bedel:** `performans-anatomisi.md` **4.447 satır** oldu — CLAUDE.md'nin (214) **21 katı.**
+Yazması uzun sürdü, çok token yedi. Buna rağmen **kapsamlı olması onu doğru yapmadı.**
+
+**Belgenin kendi içinde dört düzeltme turu var** — ve her tur bir öncekinin *ölçülmemiş*
+iddiasını çürüttü:
+
+| Tur | Ne çürüdü |
+|---|---|
+| II | "EXPLAIN = en iyi durum, pg_stat = gerçek durum, fark önbellek" → **yanlış.** Önbellek isabeti %100'dü; suçlu değişken CPU (14 kat oynaklık) |
+| II | Cron bütçesi bölümü **hiç yoktu** — belge tüm ağır işi cron'a taşıyıp maliyetini hesaplamamıştı |
+| III | "refresh_user_taste 5107 ms" → **505 ms.** İlk sayı **2 örneklik** ölçümdendi |
+| IV | Ölçek alarmı ("1.000 kullanıcıda 10 saat") → tasarım kararlarıyla ~3 saate indi |
+
+**Ve uygulama turunda bir kez daha:** Paket #3'ün kapsamı belgede
+`user_hourly_play_counts` + `recap_hourly_pattern` yazıyordu. Gerçek:
+- Birincisi **zaten paket #2'de çözülmüştü** — kapsamın yarısı boşunaydı
+- Belgedeki **1342 + 988 ms**, kimlikli ölçümde **126 + 61 ms** çıktı — **14 kat abartı**
+- Sözleşmedeki anahtar (`user`) **yanlıştı**; her iki RPC de dönem parametresi alıyordu
+
+Yani hatalar belge *daha çok yazılarak* değil, **o kısım yeniden ölçülerek** bulundu.
+
+**Efendim'in teşhisi:** *"Belge en iyi olmaya çalışsa da gözden kaçırdığı ve ancak o kısım
+yeniden incelendiğinde fark edilen hatalar oldu. Bu denli karmaşık ve kapsamlı olmasına
+gerek bile yokmuş — ana başlıkları, yöntemi, kalite ve güvenlik standartlarını içerse
+yeterliymiş. Amaç, yöntem, kural bazlı olsa yeterliymiş."*
+
+**Kök neden:** Ölçüm **bozulur**, yöntem bozulmaz. Belge ölçümü *dondurdu* ve dondurduğu
+her sayı, okunduğu anda yanlış olma riski taşıdı. 4.447 satırın büyük kısmı bir günlük
+`pg_stat_statements` fotoğrafıydı; kalıcı olan kısım ise birkaç sayfalık **yöntem**:
+tazelik sınıfları (A/B/C/D), paket sözleşmesi, "paket yoksa hazırlanıyor" kuralı.
+
+**Daha kötüsü — ölçülen sayı kod yorumuna kaçtı:** `insights-row.tsx`'te *"çok
+platformluların oranı %91"* yorumu var. Canlı ölçüm: 3 gerçek kullanıcının **üçü de tek
+platformlu.** Yorum yazıldığı gün doğruydu; bugün yanlış ve **kimse fark etmedi.**
+
+**Ders:** Belge ne yapılacağını ve hangi standartla yapılacağını yazar; **kaç milisaniye
+sürdüğünü yazmaz** — onu ölçüm anında sorgular. Sayı belgeye girecekse yanına ölçüm
+tarihi ve *"karar anında yeniden ölç"* damgası girer.

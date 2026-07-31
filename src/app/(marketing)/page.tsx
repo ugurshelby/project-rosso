@@ -5,7 +5,6 @@ import {
   Compass,
   BookOpen,
   Share2,
-  Check,
   Heart,
   MessageCircle,
 } from 'lucide-react'
@@ -23,70 +22,69 @@ import styles from './marketing.module.css'
 const FEATURES = [
   {
     icon: ArrowLeftRight,
-    title: 'Çalma listesi oluştur',
-    text: 'Dinleme geçmişinden yeni Spotify çalma listeleri kur — dönem, tür veya ruh haline göre.',
+    title: 'Kendi listelerini kur',
+    text: 'Dinleme geçmişinden çalma listesi — dönem, tür veya ruh hâline göre.',
   },
   {
     icon: Compass,
-    title: 'Müzik kimliği',
-    text: 'Yılların dinleme verisinden profil kartı ve kimlik kelimeleri çıkarır — skor değil, ayna.',
+    title: 'Müzik kimliğin',
+    text: 'Yılların verisinden profil kartı ve kelimeler. Skor değil — ayna.',
   },
   {
     icon: BookOpen,
-    title: 'Recap & Journey',
-    text: 'Aylık ve yıllık özetler; dinleme geçmişin zaman içinde nasıl değiştiğini anlatan bir arşiv.',
+    title: 'Recap ve Journey',
+    text: 'Aylık aynalar ve ömür boyu arşiv. Değişimini zaman içinde gör.',
   },
   {
     icon: Heart,
-    title: 'Müzik zevkine göre eşleşme',
-    text: 'Ortak sanatçı ve tür örtüşmesine göre, gerçekten aynı müziği dinleyen insanlarla eşleş.',
+    title: 'Aynı frekanstan tanış',
+    text: 'Gerçekten aynı müziği dinleyenlerle eşleş — yüze değil, zevke göre.',
   },
   {
     icon: MessageCircle,
-    title: 'Mesajlaşma & sosyal keşif',
-    text: 'Eşleştiğin kişilerle sohbet et, profilleri keşfet — müzik zevkin üzerinden bağlantı kur.',
+    title: 'Sohbet ve keşif',
+    text: 'Eşleştiğin kişilerle konuş. Müzik zaten ortak dilin.',
   },
   {
     icon: Share2,
-    title: 'Paylaşım',
-    text: 'Kimlik kartlarını ve recap slaytlarını hikâye formatında paylaş.',
+    title: 'Hikâyeni paylaş',
+    text: 'Kimlik kartını ve recap slaytlarını dışarı taşı.',
   },
 ]
 
 const PLATFORMS: Platform[] = ['spotify']
 
-const STATS = [{ value: 'Spotify', label: 'tek arşiv' }]
-
-// 2026-07-18 (Efendim: "Rosso'nun nasıl çalıştığı daha anlaşılır şekilde
-// ifade edilmeli") — adımlar yalnız taşıma mekaniğini değil, taşımadan
-// sonraki gerçek deneyimi de anlatır (kimlik + eşleşme).
 const STEPS = [
   {
     n: '01',
-    title: 'Platformunu bağla',
-    desc: 'Spotify hesabını güvenle bağla — geçmiş dinleme verini de içe aktarabilirsin.',
+    title: 'Spotify\'ını bağla',
+    desc: 'Hesabını güvenle bağla — dinleme geçmişin Rosso\'ya açılır, verin sende kalır.',
   },
   {
     n: '02',
-    title: 'Rosso geçmişini okur',
-    desc: 'Dinleme verinden müzik kimliğini, kelimelerini ve dönemsel değişimini çıkarır.',
+    title: 'Rosso seni okur',
+    desc: 'Kimlik kelimelerin, aylık recap\'lerin ve Journey\'n hazırlanır. İstatistik değil — anlam.',
   },
   {
     n: '03',
-    title: 'Kendini gör, keşfet',
-    desc: 'Profilin, aylık/yıllık recap\'in ve kimlik kartın hazır. Dilersen aynı müziği dinleyenlerle eşleş, sohbet et.',
+    title: 'Kendini gör',
+    desc: 'Profilini keşfet, dönemlerini hatırla. İstersen aynı müziği dinleyenlerle tanış.',
   },
 ]
 
 export default function LandingPage() {
   return (
     <main className={styles.main}>
-      <div className={styles.ambientOrb1} aria-hidden />
-      <div className={styles.ambientOrb2} aria-hidden />
-
-      {/* ── Hero viewport ── Hero + marquee birlikte ilk ekrana (100dvh) sığar;
-          marquee her zaman hero'nun dip şeridi olarak görünür. */}
+      {/* ── Hero viewport ── Reklam & ikna paneli: sinematik koyu kapı */}
       <div className={styles.heroViewport}>
+        <div className={styles.heroAtmosphere} aria-hidden>
+          <div className={styles.heroAtmosphereOrbWarm} />
+          <div className={styles.heroAtmosphereOrbCool} />
+          <div className={styles.heroAtmospherePortal} />
+          <div className={styles.heroAtmosphereVignette} />
+          <div className={styles.heroAtmosphereGrain} />
+        </div>
+
       {/* ── Hero ── KATMAN 2 (2026-07-24): masaüstünde asimetrik iki-kolon
           (landing-design.md §5 "masaüstünde asimetrik"). Sol = metin/CTA,
           sağ = dekoratif floating recap kart yığını — "hero sağı boş" +
@@ -94,111 +92,131 @@ export default function LandingPage() {
           görsel sütun gizlenir (yatay scroll yok). */}
       <section className={styles.hero}>
         <div className={styles.heroContent}>
-        <HeroReveal delay={0}>
-          <div className={styles.eyebrowWrap}>
-            <span className={styles.eyebrowDot} aria-hidden />
-            <span className={styles.eyebrow}>Müzik geçmişin, tek yerde</span>
-          </div>
-        </HeroReveal>
+            <HeroReveal delay={0}>
+              <h1 className={styles.heroTitle}>
+                <span className={styles.heroAccent}>ROSSO</span>
+              </h1>
+            </HeroReveal>
 
-        <HeroReveal delay={0.06}>
-          <h1 className={styles.heroTitle}>
-            <span className={styles.heroAccent}>ROSSO</span>
-          </h1>
-        </HeroReveal>
+            <HeroReveal delay={0.1}>
+              <p className={styles.heroLead}>
+                <span className={styles.heroLeadMuted}>
+                  Spotify ne dinlediğini gösterir.
+                </span>
+                <span className={styles.heroLeadStatement}>
+                  Rosso <em className={styles.leadEmphasis}>seni</em> anlatır.
+                </span>
+              </p>
+            </HeroReveal>
 
-        <HeroReveal delay={0.12}>
-          <div className={styles.heroLead}>
-            <p>
-              Müzik geçmişin senin. Rosso onu{' '}
-              <em className={styles.leadEmphasis}>anlatır</em> — yıllardır dinlediğin
-              müziği özetler ve dinleme alışkanlıklarını gösterir.
-            </p>
-          </div>
-        </HeroReveal>
-
-        <HeroReveal delay={0.18}>
-          <div className={styles.heroActions}>
-            {/* "Nasıl Çalışır" kaldırıldı, tek net aksiyon kaldı (2026-07-18,
-                Efendim: "ilk aksiyon daha net ve daha doğru yönlendirme
-                yapmalı"). Metin "Kayıt Ol"a çevrildi. */}
-            <Link href="/register" className={styles.ctaPrimary}>
-              Kayıt ol
-              <ArrowRight size={18} aria-hidden />
-            </Link>
-          </div>
-        </HeroReveal>
-
-        <HeroReveal delay={0.24}>
-          {/* Platform metinleri/tekrarı kaldırıldı (2026-07-18, Efendim:
-              "gereksiz tekrar oluşturuyor") — yalnız renk noktaları kalır,
-              sade bir "3 platform destekleniyor" imzası. */}
-          <div className={styles.platformStrip} aria-label="Desteklenen platformlar">
-            {PLATFORMS.map((p) => (
-              <span
-                key={p}
-                className={styles.platformDotOnly}
-                style={{ background: platformConfig[p].color }}
-                aria-hidden
-              />
-            ))}
-            <span className="sr-only">
-              {PLATFORMS.map((p) => platformConfig[p].label).join(', ')} destekleniyor
-            </span>
-          </div>
-        </HeroReveal>
-
-        <HeroReveal delay={0.30}>
-          <div className={styles.statsRow} aria-label="Rakamlarla Rosso">
-            {STATS.map(({ value, label }) => (
-              <div key={label} className={styles.statItem}>
-                <span className={styles.statValue}>{value}</span>
-                <span className={styles.statLabel}>{label}</span>
+            <HeroReveal delay={0.16}>
+              <div className={styles.heroFoot}>
+                <Link href="/register" className={styles.ctaPrimary}>
+                  Kayıt ol
+                  <ArrowRight size={18} aria-hidden />
+                </Link>
+                <div className={styles.heroTrust} aria-label="Desteklenen platformlar">
+                  {PLATFORMS.map((p) => (
+                    <span
+                      key={p}
+                      className={styles.heroTrustDot}
+                      style={{ background: platformConfig[p].color }}
+                      aria-hidden
+                    />
+                  ))}
+                  <span className={styles.heroTrustCopy}>
+                    <span className={styles.heroTrustPlatform}>Spotify</span>
+                  </span>
+                  <span className="sr-only">
+                    {PLATFORMS.map((p) => platformConfig[p].label).join(', ')} destekleniyor
+                  </span>
+                </div>
               </div>
-            ))}
-          </div>
-        </HeroReveal>
+            </HeroReveal>
         </div>
 
-        {/* Sağ görsel sütun — dekoratif floating recap kart yığını (aria-hidden).
-            Her kart kendi renk dünyası: caz / indie / kimlik — merak uyandıran
-            önizleme, tek tip koyu kutu değil (2026-07-30). */}
+        {/* Sağ görsel sütun — Journey / Recap / Kimlik önizleme yığını. */}
         <HeroReveal delay={0.2} className={styles.heroVisual}>
           <div className={styles.floatCards} aria-hidden>
+            {/* Journey — arka katman */}
             <div
-              className={`${styles.floatCard} ${styles.floatCardBack} ${styles.floatCardJazz}`}
+              className={`${styles.floatCard} ${styles.floatCardBack} ${styles.floatCardJourney}`}
             >
-              <span className={styles.floatCardEyebrow}>2024</span>
+              <span className={styles.floatCardEyebrow}>Journey · 2024</span>
+              <div className={styles.floatCardArt}>
+                <img
+                  src="/vibe-cards/memory-collector.webp"
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                />
+              </div>
               <p className={styles.floatCardTitle}>
-                <span className={styles.floatCardTitleLine}>Gece Yarısı</span>
-                <span className={styles.floatCardTitleAccent}>Cazcısı</span>
+                <span className={styles.floatCardTitleLine}>Keşif patlaması</span>
+                <span className={styles.floatCardTitleAccent}>yılı</span>
               </p>
-              <span className={styles.floatCardVibe}>gece oturumu</span>
+              <span className={styles.floatCardMeta}>Hip-Hop · 6 yıl veri</span>
             </div>
+
+            {/* Recap — orta katman */}
             <div
-              className={`${styles.floatCard} ${styles.floatCardMid} ${styles.floatCardIndie}`}
+              className={`${styles.floatCard} ${styles.floatCardMid} ${styles.floatCardRecap}`}
             >
-              <span className={styles.floatCardEyebrow}>Nisan 2026</span>
-              <p className={styles.floatCardTitle}>
-                <span className={styles.floatCardTitleLine}>Melankolik</span>
-                <span className={styles.floatCardTitleAccent}>Indie Ayı</span>
-              </p>
-              <span className={styles.floatCardMeta}>1.980 dakika · 34 sanatçı</span>
-              <div className={styles.floatCardMeter} aria-hidden>
-                <span className={styles.floatCardMeterFill} />
+              <div className={styles.floatCardCoverStage}>
+                <img
+                  src="/vibe-cards/night-melancholist.webp"
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                  className={styles.floatCardCoverImg}
+                />
+                <div className={styles.floatCardCoverScrim} />
+                <div className={styles.floatCardCoverTop}>
+                  <span className={styles.floatCardPeriod}>Nisan 2026</span>
+                  <span className={styles.floatCardCounter}>02 / 05</span>
+                </div>
+                <div className={styles.floatCardCoverBottom}>
+                  <p className={styles.floatCardCoverTitle}>Melankolik Indie Ayı</p>
+                  <span className={styles.floatCardCoverStats}>1.980 dk · 34 sanatçı</span>
+                </div>
               </div>
             </div>
+
+            {/* Kimlik — ön katman */}
             <div
               className={`${styles.floatCard} ${styles.floatCardFront} ${styles.floatCardIdentity}`}
             >
-              <span className={styles.floatCardEyebrow}>Müzikal Kimlik</span>
-              <p className={styles.floatCardTraits}>
-                <span className={styles.floatCardTrait} data-tone="calm">Sakin</span>
-                <span className={styles.floatCardTraitSep} aria-hidden>·</span>
-                <span className={styles.floatCardTrait} data-tone="layered">Katmanlı</span>
-                <span className={styles.floatCardTraitSep} aria-hidden>·</span>
-                <span className={styles.floatCardTrait} data-tone="night">Gece</span>
-              </p>
+              <span className={styles.floatCardEyebrow}>Müzikal kimlik</span>
+              <div className={styles.floatCardIdentityBody}>
+                <div className={styles.floatCardIdentityArt}>
+                  <img
+                    src="/vibe-cards/twilight-seeker.webp"
+                    alt=""
+                    decoding="async"
+                    draggable={false}
+                  />
+                </div>
+                <div className={styles.floatCardIdentityCopy}>
+                  <p className={styles.floatCardIdentityName}>Gece Kurdu</p>
+                  <p className={styles.floatCardTraits}>
+                    <span className={styles.floatCardTrait} data-tone="calm">
+                      Sakin
+                    </span>
+                    <span className={styles.floatCardTraitSep} aria-hidden>
+                      ·
+                    </span>
+                    <span className={styles.floatCardTrait} data-tone="layered">
+                      Katmanlı
+                    </span>
+                    <span className={styles.floatCardTraitSep} aria-hidden>
+                      ·
+                    </span>
+                    <span className={styles.floatCardTrait} data-tone="night">
+                      Gece
+                    </span>
+                  </p>
+                </div>
+              </div>
               <div className={styles.floatCardDots}>
                 {PLATFORMS.map((p) => (
                   <span
@@ -207,6 +225,7 @@ export default function LandingPage() {
                     style={{ background: platformConfig[p].color }}
                   />
                 ))}
+                <span className={styles.floatCardDotLabel}>Spotify bağlı</span>
               </div>
             </div>
           </div>
@@ -220,13 +239,19 @@ export default function LandingPage() {
       {/* ── Features: desktop 4 kolon eşit kart; mobil tek kolon ── */}
       <section className={styles.features} aria-label="Özellikler">
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionTag}>Özellikler</span>
-          <h2 className={styles.sectionTitle}>Ne yapar</h2>
+          <span className={styles.sectionTag}>Neler var</span>
+          <h2 className={styles.sectionTitle}>Müziğin üzerinden seni anlatır</h2>
+          <p className={styles.sectionLead}>
+            İstatistik ilk durak; hikâye, kimlik ve bağlantı son durak.
+          </p>
         </div>
         <div className={styles.featureGrid}>
-          {FEATURES.map(({ icon: Icon, title, text }) => (
+          {FEATURES.map(({ icon: Icon, title, text }, index) => (
             <article key={title} className={styles.feature}>
               <div className={styles.featureTopRow}>
+                <span className={styles.featureIndex} aria-hidden>
+                  {String(index + 1).padStart(2, '0')}
+                </span>
                 <div className={styles.featureIconWrap}>
                   <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />
                 </div>
@@ -245,7 +270,10 @@ export default function LandingPage() {
       <section className={styles.howItWorks} aria-label="Nasıl çalışır">
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Süreç</span>
-          <h2 className={styles.sectionTitle}>Üç adımda tamamlanır</h2>
+          <h2 className={styles.sectionTitle}>Üç adım, bir kapı</h2>
+          <p className={styles.sectionLead}>
+            Kayıt olduktan sonra ne olacağını bil — sürpriz yok, birkaç dakika.
+          </p>
         </div>
         <ol className={styles.steps}>
           {STEPS.map(({ n, title, desc }) => (
@@ -263,16 +291,17 @@ export default function LandingPage() {
       {/* ── CTA band ── */}
       <section className={styles.ctaBand}>
         <div className={styles.ctaBandGlow} aria-hidden />
+        <div className={styles.ctaBandVignette} aria-hidden />
         <div className={styles.ctaBandInner}>
-          <div className={styles.ctaBandBadge}>
-            <Check size={13} aria-hidden />
-            Alfa — ödeme yok
-          </div>
-          <h2 className={styles.ctaBandTitle}>Dinleme geçmişin hazır</h2>
-          <p className={styles.ctaBandSub}>
-            Bağlan, kütüphaneni taşı. Alfa boyunca ücretsiz.
+          <p className={styles.ctaBandEpilogue} aria-hidden>
+            Son
           </p>
-          <Link href="/register" className={styles.ctaPrimary}>
+          <h2 className={styles.ctaBandTitle}>Perde burada açılıyor</h2>
+          <p className={styles.ctaBandSub}>
+            Spotify&apos;ını bağla; müzik kimliğin birkaç dakikada hazır. Alfa döneminde
+            ücretsiz.
+          </p>
+          <Link href="/register" className={`${styles.ctaPrimary} ${styles.ctaPrimaryFinale}`}>
             Ücretsiz başla
             <ArrowRight size={18} aria-hidden />
           </Link>

@@ -1,6 +1,14 @@
 import type { CSSProperties, ImgHTMLAttributes, ReactNode } from 'react'
 import { memo } from 'react'
-import { MOCK_COVERS } from '@/lib/marketing/product-showcase'
+import {
+  MOCK_COVERS,
+  MOCK_DISCOVER,
+  MOCK_JOURNEY,
+  MOCK_MESSAGES,
+  MOCK_PLAYLISTS,
+  MOCK_PROFILE,
+  MOCK_TASTE,
+} from '@/lib/marketing/product-showcase'
 import styles from './showcase-mockups.module.css'
 
 type MockImgProps = {
@@ -66,7 +74,7 @@ function ArtFrame({
   )
 }
 
-function MockChrome({ route }: { route: string }) {
+function MockChrome({ label }: { label: string }) {
   return (
     <div className={styles.mockChrome}>
       <div className={styles.mockDots} aria-hidden>
@@ -74,17 +82,17 @@ function MockChrome({ route }: { route: string }) {
         <span className={`${styles.mockDot} ${styles.mockDotActive}`} />
         <span className={styles.mockDot} />
       </div>
-      <span className={styles.mockRoute}>{route}</span>
+      <span className={styles.mockLabel}>{label}</span>
     </div>
   )
 }
 
 function MockShell({
-  route,
+  label,
   accent,
   children,
 }: {
-  route: string
+  label: string
   accent: string
   children: ReactNode
 }) {
@@ -93,21 +101,45 @@ function MockShell({
       className={styles.mockRoot}
       style={{ ['--mock-accent' as string]: accent } as CSSProperties}
     >
-      <MockChrome route={route} />
+      <MockChrome label={label} />
       <div className={styles.mockBody}>{children}</div>
     </div>
   )
 }
 
+/** Albüm kapağı — Journey podyum ve origin için. */
+function TrackCover({
+  src,
+  className,
+  size,
+}: {
+  src: string
+  className?: string
+  size?: number
+}) {
+  return (
+    <img
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={className}
+    />
+  )
+}
+
 export const RecapMockup = memo(function RecapMockup({ accent }: { accent: string }) {
   return (
-    <MockShell route="/recap/mayis-2026" accent={accent}>
+    <MockShell label="Recap" accent={accent}>
       <div className={styles.recapStage}>
         <MockImg src={MOCK_COVERS.recap} fill fit="cover" eager className={styles.recapCover} />
         <div className={styles.recapScrim} aria-hidden />
         <div className={styles.recapTop}>
           <span className={styles.recapPeriod}>Mayıs 2026</span>
-          <span className={styles.recapCounter}>02 / 05</span>
+          <span className={styles.recapCounter}>01 / 05</span>
         </div>
         <div className={styles.recapBottom}>
           <h4 className={styles.recapTitle}>Uykusuz Indie Ayı</h4>
@@ -123,37 +155,131 @@ export const RecapMockup = memo(function RecapMockup({ accent }: { accent: strin
 })
 
 export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: string }) {
+  const j = MOCK_JOURNEY
+  const topGenreShare = j.genres[0]?.share ?? 100
+
   return (
-    <MockShell route="/journey" accent={accent}>
-      <div className={styles.journeyGrid}>
-        <div className={styles.journeySpine}>
-          <div className={styles.journeyYear}>
-            <span className={`${styles.journeyYearNum} ${styles.journeyYearNumMuted}`}>2023</span>
-            <span className={styles.journeyYearTag}>Maksimum hacim</span>
-          </div>
-          <div className={styles.journeyYear}>
-            <span className={styles.journeyYearNum}>2025</span>
-            <span className={styles.journeyYearTag}>Kırılma yılı</span>
-          </div>
-        </div>
-        <div className={styles.journeyBento}>
-          <div className={`${styles.journeyCell} ${styles.journeyCellWide}`}>
-            <span className={styles.journeyCellLabel}>Dinlediğin türler</span>
-            <span className={styles.journeyCellValue}>Hip-Hop · 43 tür · 6 yıl</span>
-          </div>
-          <div className={styles.journeyCell}>
-            <span className={styles.journeyCellLabel}>O yılın yüzleri</span>
-            <div className={styles.journeyCovers}>
-              <ArtFrame src={MOCK_COVERS.journeyA} className={styles.journeyCoverFrame} />
-              <ArtFrame src={MOCK_COVERS.journeyB} className={styles.journeyCoverFrame} />
-              <ArtFrame src={MOCK_COVERS.journeyC} className={styles.journeyCoverFrame} />
+    <MockShell label="Journey" accent={accent}>
+      <div className={styles.journeyShowcase}>
+        <nav className={styles.journeyRail} aria-label="Yıllar">
+          {j.years.map((year) => {
+            const isActive = year === j.activeYear
+            const isBreak = year === j.breakYear
+            return (
+              <span
+                key={year}
+                className={`${styles.journeyRailYear} ${isActive ? styles.journeyRailYearOn : ''} ${isBreak ? styles.journeyRailYearBreak : ''}`}
+              >
+                {year}
+                {isBreak ? <span className={styles.journeyRailMark} aria-hidden>·</span> : null}
+              </span>
+            )
+          })}
+        </nav>
+
+        <div className={styles.journeyHeadRow}>
+          <div className={styles.journeyOrigin}>
+            <TrackCover src={j.origin.cover} className={styles.journeyOriginCover} size={32} />
+            <div className={styles.journeyOriginText}>
+              <span className={styles.journeyOriginLabel}>İlk dinleme · {j.origin.date}</span>
+              <span className={styles.journeyOriginTrack}>
+                {j.origin.artist} — {j.origin.title}
+              </span>
             </div>
           </div>
-          <div className={styles.journeyCell}>
-            <span className={styles.journeyCellLabel}>Keşif oranı</span>
-            <span className={styles.journeyCellValue}>%33 → %27</span>
-            <span className={styles.journeyCellHint}>Daha derine indin</span>
-          </div>
+          <header className={styles.journeyYearHead}>
+            <span className={styles.journeyYearNum}>{j.activeYear}</span>
+            <p className={styles.journeyYearChapter}>{j.eraLabel}</p>
+          </header>
+        </div>
+
+        <div className={styles.journeyBento}>
+          <section className={`${styles.journeyCell} ${styles.journeyCellGenre}`}>
+            <span className={styles.journeyCellLabel}>Dinlediğin türler</span>
+            <div className={styles.journeyGenreHead}>
+              <p className={styles.journeyGenreHero}>{j.genres[0]?.label}</p>
+              <p className={styles.journeyGenreSub}>{j.genres.length} farklı tür</p>
+            </div>
+            <ul className={styles.journeyBars}>
+              {j.genres.map((g, i) => (
+                <li key={g.label} className={styles.journeyBarRow}>
+                  <span className={styles.journeyBarName}>{g.label}</span>
+                  <span className={styles.journeyBarTrack}>
+                    <span
+                      className={styles.journeyBarFill}
+                      style={{
+                        width: `${Math.round(16 + (g.share / topGenreShare) * 84)}%`,
+                        opacity: i === 0 ? 1 : 0.72,
+                      }}
+                    />
+                  </span>
+                  <span className={styles.journeyBarPct}>%{g.share}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={`${styles.journeyCell} ${styles.journeyCellDiscovery}`}>
+            <span className={styles.journeyCellLabel}>Keşif</span>
+            <div className={styles.journeyStatCore}>
+              <p className={styles.journeyBigNum}>%{j.discovery.rate}</p>
+            </div>
+            <ul className={styles.journeySignalStats}>
+              <li>
+                <span className={styles.journeySignalNum}>{j.discovery.newArtists}</span>
+                <span className={styles.journeySignalLabel}>yeni sanatçı</span>
+              </li>
+              <li>
+                <span className={styles.journeySignalNum}>{j.discovery.totalArtists}</span>
+                <span className={styles.journeySignalLabel}>toplam sanatçı</span>
+              </li>
+            </ul>
+          </section>
+
+          <section className={`${styles.journeyCell} ${styles.journeyCellVolume}`}>
+            <span className={styles.journeyCellLabel}>Dinleme</span>
+            <div className={styles.journeyStatCore}>
+              <p className={styles.journeyBigNum}>
+                {j.volume.plays.toLocaleString('tr-TR')}
+                <span className={styles.journeyBigUnit}> çalma</span>
+              </p>
+            </div>
+            <ul className={styles.journeySignalStats}>
+              <li>
+                <span className={styles.journeySignalNum}>{j.volume.minutes}</span>
+                <span className={styles.journeySignalLabel}>süre</span>
+              </li>
+              <li>
+                <span className={styles.journeySignalNum}>{j.volume.tracks.toLocaleString('tr-TR')}</span>
+                <span className={styles.journeySignalLabel}>şarkı</span>
+              </li>
+            </ul>
+          </section>
+
+          <section className={`${styles.journeyCell} ${styles.journeyCellPodium}`}>
+            <span className={styles.journeyCellLabel}>O yılın yüzleri</span>
+            <div className={styles.journeyPodium}>
+              {[j.podium[1], j.podium[0], j.podium[2]].map((track) => (
+                <div
+                  key={track.rank}
+                  className={`${styles.journeyPodiumSlot} ${track.rank === 1 ? styles.journeyPodiumCenter : styles.journeyPodiumSide}`}
+                >
+                  <div className={styles.journeyPodiumArt}>
+                    <TrackCover
+                      src={track.cover}
+                      className={styles.journeyPodiumCover}
+                      size={track.rank === 1 ? 104 : 80}
+                    />
+                  </div>
+                  <div className={styles.journeyPodiumMeta}>
+                    <span className={styles.journeyPodiumRank}>#{track.rank}</span>
+                    <span className={styles.journeyPodiumTitle}>{track.title}</span>
+                    <span className={styles.journeyPodiumArtist}>{track.artist}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </MockShell>
@@ -162,59 +288,95 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
 
 export const VibeMockup = memo(function VibeMockup({ accent }: { accent: string }) {
   return (
-    <MockShell route="/taste" accent={accent}>
-      <div className={styles.vibeFan}>
-        <div className={`${styles.vibeCard} ${styles.vibeCardA}`}>
-          <ArtFrame src={MOCK_COVERS.vibeA} />
+    <MockShell label="Vibe" accent={accent}>
+      <div className={styles.vibeStage}>
+        <div className={styles.vibeGlow} aria-hidden />
+        <div className={styles.vibeFan}>
+          <div className={`${styles.vibeCard} ${styles.vibeCardA}`}>
+            <ArtFrame src={MOCK_COVERS.vibeA} />
+          </div>
+          <div className={`${styles.vibeCard} ${styles.vibeCardB}`}>
+            <ArtFrame src={MOCK_COVERS.vibeB} eager />
+          </div>
+          <div className={`${styles.vibeCard} ${styles.vibeCardC}`}>
+            <ArtFrame src={MOCK_COVERS.vibeC} />
+          </div>
         </div>
-        <div className={`${styles.vibeCard} ${styles.vibeCardB}`}>
-          <ArtFrame src={MOCK_COVERS.vibeB} eager />
+        <div className={styles.vibeCaption}>
+          <span className={styles.vibeLabel}>Neon Drifter</span>
+          <span className={styles.vibeSub}>Gece · synth · tekrar</span>
         </div>
-        <div className={`${styles.vibeCard} ${styles.vibeCardC}`}>
-          <ArtFrame src={MOCK_COVERS.vibeC} />
-        </div>
-        <span className={styles.vibeLabel}>Neon Drifter</span>
-        <span className={styles.vibeSub}>Gece · synth · tekrar</span>
       </div>
     </MockShell>
   )
 })
 
 export const TasteMockup = memo(function TasteMockup({ accent }: { accent: string }) {
+  const t = MOCK_TASTE
+
   return (
-    <MockShell route="/taste" accent={accent}>
-      <div className={styles.tasteLayout}>
-        <div className={styles.tasteHero}>
-          <h4 className={styles.tasteIdentity}>Gece Kurdu</h4>
-          <p className={styles.tasteBlurb}>
-            Çekirdeğin rock ve hip-hop; bugün ambient ve geç saat synth&apos;leriyle açılıyor.
-          </p>
-        </div>
-        <div className={styles.tasteStrips}>
-          <div className={styles.tasteStrip}>
-            <span className={styles.tasteStripLabel}>Şu an</span>
-            <ArtFrame src={MOCK_COVERS.tasteNow} className={styles.tasteStripFrame} />
-            <p className={styles.tasteStripTrack}>Midnight City</p>
-            <p className={styles.tasteStripArtist}>M83 · 03:42</p>
-          </div>
-          <div className={styles.tasteStrip}>
-            <span className={styles.tasteStripLabel}>Değişmeyenler</span>
-            <ArtFrame src={MOCK_COVERS.tasteCore} className={styles.tasteStripFrame} />
-            <div className={styles.tasteBars}>
-              <div className={styles.tasteBarRow}>
-                <span>Hip-Hop</span>
-                <span className={styles.tasteBarTrack}>
-                  <span className={styles.tasteBarFill} style={{ width: '72%' }} />
-                </span>
-              </div>
-              <div className={styles.tasteBarRow}>
-                <span>Indie</span>
-                <span className={styles.tasteBarTrack}>
-                  <span className={styles.tasteBarFill} style={{ width: '48%' }} />
-                </span>
-              </div>
+    <MockShell label="Taste" accent={accent}>
+      <div className={styles.tasteShowcase}>
+        <header className={styles.tasteHeroBand}>
+          <div className={styles.tasteHeroGlow} aria-hidden />
+          <span className={styles.tasteHeroEyebrow}>Müzikal kimlik</span>
+          <h4 className={styles.tasteIdentity}>{t.identity.name}</h4>
+          <p className={styles.tasteHeroSubtitle}>{t.identity.subtitle}</p>
+          <p className={styles.tasteBlurb}>{t.identity.blurb}</p>
+        </header>
+
+        <div className={styles.tasteDualGrid}>
+          <section className={`${styles.tastePanel} ${styles.tastePanelNow}`}>
+            <div className={styles.tastePanelHead}>
+              <span className={styles.tastePanelLabel}>Şu an</span>
+              <p className={styles.tastePanelHint}>Son dönem çaldıkların.</p>
             </div>
-          </div>
+            <div className={styles.tasteArtSlot}>
+              <ArtFrame src={MOCK_COVERS.tasteNow} className={styles.tastePanelArt} eager />
+            </div>
+            <ol className={styles.tasteTrackList}>
+              {t.now.map((track) => (
+                <li key={track.rank} className={styles.tasteTrackRow}>
+                  <span className={styles.tasteTrackRank}>
+                    {String(track.rank).padStart(2, '0')}
+                  </span>
+                  <div className={styles.tasteTrackCover}>
+                    <MockImg src={track.cover} fill fit="cover" />
+                  </div>
+                  <div className={styles.tasteTrackMeta}>
+                    <p className={styles.tasteStripTrack}>{track.title}</p>
+                    <p className={styles.tasteStripArtist}>{track.artist}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className={`${styles.tastePanel} ${styles.tastePanelCore}`}>
+            <div className={styles.tastePanelHead}>
+              <span className={styles.tastePanelLabel}>Değişmeyenler</span>
+              <p className={styles.tastePanelHint}>Yıllardır yanında olanlar.</p>
+            </div>
+            <div className={styles.tasteArtSlot}>
+              <ArtFrame src={MOCK_COVERS.tasteCore} className={styles.tastePanelArt} />
+            </div>
+            <ol className={styles.tasteTrackList}>
+              {t.evergreen.map((track) => (
+                <li key={track.rank} className={styles.tasteTrackRow}>
+                  <span className={styles.tasteTrackRank}>
+                    {String(track.rank).padStart(2, '0')}
+                  </span>
+                  <div className={styles.tasteTrackCover}>
+                    <MockImg src={track.cover} fill fit="cover" />
+                  </div>
+                  <div className={styles.tasteTrackMeta}>
+                    <p className={styles.tasteStripTrack}>{track.title}</p>
+                    <p className={styles.tasteStripArtist}>{track.artist}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       </div>
     </MockShell>
@@ -222,32 +384,108 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
 })
 
 export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent: string }) {
+  const d = MOCK_DISCOVER
+  const h = d.hero
+  const laneKeys = ['now', 'evergreen', 'rare'] as const
+  const laneLabels: Record<(typeof laneKeys)[number], string> = {
+    now: 'Şu an',
+    evergreen: 'Değişmeyenler',
+    rare: 'Nadir ortak',
+  }
+
   return (
-    <MockShell route="/discover" accent={accent}>
-      <div className={styles.discoverList}>
-        <div className={styles.matchRow}>
-          <ArtFrame src={MOCK_COVERS.discoverA} className={styles.matchAvatarFrame} />
-          <div className={styles.matchInfo}>
-            <p className={styles.matchName}>selin.k</p>
-            <p className={styles.matchShared}>Khruangbin · Mac DeMarco · gece seansları</p>
+    <MockShell label="Keşfet" accent={accent}>
+      <div className={styles.discoverShowcase}>
+        <header className={styles.discoverHead}>
+          <div className={styles.discoverHeadRow}>
+            <div>
+              <span className={styles.discoverHeadLabel}>Eşleşme</span>
+              <p className={styles.discoverHeadTitle}>{d.headline}</p>
+            </div>
+            <span className={styles.discoverSlotBadge}>{d.slotLabel}</span>
           </div>
-          <span className={styles.matchScore}>%87</span>
-        </div>
-        <div className={styles.matchRow}>
-          <ArtFrame src={MOCK_COVERS.discoverB} className={styles.matchAvatarFrame} />
-          <div className={styles.matchInfo}>
-            <p className={styles.matchName}>emre.v</p>
-            <p className={styles.matchShared}>Tame Impala · Aspova · indie keşif</p>
+        </header>
+
+        <article className={styles.discoverHeroCard}>
+          <div className={styles.discoverHeroGlow} aria-hidden />
+          <div className={styles.discoverHeroArt}>
+            <div
+              className={styles.discoverAffinityRing}
+              style={
+                {
+                  ['--affinity-pct' as string]: `${h.affinity}%`,
+                } as CSSProperties
+              }
+            >
+              <ArtFrame src={h.vibeArt} className={styles.discoverHeroArtFrame} eager />
+            </div>
           </div>
-          <span className={styles.matchScore}>%79</span>
-        </div>
-        <div className={styles.matchRow}>
-          <ArtFrame src={MOCK_COVERS.vibeC} className={styles.matchAvatarFrame} />
-          <div className={styles.matchInfo}>
-            <p className={styles.matchName}>deniz.m</p>
-            <p className={styles.matchShared}>Radiohead · Daft Punk · odak modu</p>
+          <div className={styles.discoverHeroBody}>
+            <div className={styles.discoverHeroTop}>
+              <div className={styles.discoverHeroIdentity}>
+                <p className={styles.discoverHeroName}>{h.name}</p>
+                <p className={styles.discoverHeroHandle}>@{h.handle}</p>
+                <p className={styles.discoverHeroHint}>{h.hint}</p>
+              </div>
+              <div className={styles.discoverHeroAffinity}>
+                <span className={styles.discoverAffinityNum}>{h.affinity}</span>
+                <span className={styles.discoverAffinityUnit}>% uyum</span>
+              </div>
+            </div>
+
+            <div className={styles.discoverLanes}>
+              {laneKeys.map((lane) => (
+                <div
+                  key={lane}
+                  className={`${styles.discoverLane} ${h.highlightLane === lane ? styles.discoverLaneOn : ''}`}
+                >
+                  <span className={styles.discoverLaneValue}>{h.lanes[lane]}</span>
+                  <span className={styles.discoverLaneBar}>
+                    <span
+                      className={styles.discoverLaneFill}
+                      style={{ width: `${h.lanes[lane]}%` }}
+                    />
+                  </span>
+                  <span className={styles.discoverLaneLabel}>{laneLabels[lane]}</span>
+                </div>
+              ))}
+            </div>
+
+            <p className={styles.discoverSharedCounts}>
+              {h.sharedArtists} ortak sanatçı · {h.sharedTracks} ortak şarkı
+            </p>
+            <ul className={styles.discoverRareChips}>
+              {h.sharedRare.map((artist) => (
+                <li key={artist.name} className={styles.discoverRareChip}>
+                  <span className={styles.discoverRareCover}>
+                    <MockImg src={artist.cover} fill fit="cover" />
+                  </span>
+                  <span>{artist.name}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className={styles.discoverActions}>
+              <span className={styles.discoverActionPass}>Geç</span>
+              <span className={styles.discoverActionMeet}>Tanış</span>
+            </div>
           </div>
-          <span className={styles.matchScore}>%74</span>
+        </article>
+
+        <div className={styles.discoverCompactGrid}>
+          {d.others.map((match) => (
+            <article key={match.handle} className={styles.discoverCompactCard}>
+              <ArtFrame src={match.vibeArt} className={styles.discoverCompactArt} />
+              <div className={styles.discoverCompactMeta}>
+                <p className={styles.discoverCompactName}>{match.name}</p>
+                <p className={styles.discoverCompactHint}>{match.hint}</p>
+                <span className={styles.discoverCompactLane}>
+                  {laneLabels[match.lane]}
+                </span>
+              </div>
+              <span className={styles.discoverCompactScore}>%{match.affinity}</span>
+            </article>
+          ))}
         </div>
       </div>
     </MockShell>
@@ -255,29 +493,99 @@ export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent:
 })
 
 export const MessagesMockup = memo(function MessagesMockup({ accent }: { accent: string }) {
+  const m = MOCK_MESSAGES
+
   return (
-    <MockShell route="/messages" accent={accent}>
-      <div className={styles.msgLayout}>
-        <div className={styles.msgSidebar}>
-          <div className={`${styles.msgThread} ${styles.msgThreadActive}`}>
-            <ArtFrame src={MOCK_COVERS.discoverA} className={styles.msgThreadAvatarFrame} />
-            <span className={styles.msgThreadName}>selin.k</span>
+    <MockShell label="Mesajlar" accent={accent}>
+      <div className={styles.messagesShowcase}>
+        <header className={styles.messagesChatHead}>
+          <ArtFrame src={m.active.vibeArt} className={styles.messagesHeadAvatar} eager />
+          <div className={styles.messagesHeadMeta}>
+            <p className={styles.messagesHeadName}>{m.active.name}</p>
+            <p className={styles.messagesHeadHandle}>@{m.active.handle}</p>
+            <ul className={styles.messagesMutualCovers} aria-label="Ortak sanatçı kapakları">
+              {m.active.mutual.map((cover) => (
+                <li key={cover} className={styles.messagesMutualCover}>
+                  <MockImg src={cover} fill fit="cover" />
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className={styles.msgThread}>
-            <ArtFrame src={MOCK_COVERS.discoverB} className={styles.msgThreadAvatarFrame} />
-            <span className={styles.msgThreadName}>emre.v</span>
+          <span className={styles.messagesHeadAffinity}>%{m.active.affinity} uyum</span>
+        </header>
+
+        <div className={styles.msgLayout}>
+          <div className={styles.msgSidebar}>
+            {m.threads.map((thread) => (
+              <div
+                key={thread.handle}
+                className={`${styles.msgThread} ${thread.active ? styles.msgThreadActive : ''}`}
+              >
+                <ArtFrame src={thread.vibeArt} className={styles.msgThreadAvatarFrame} />
+                <div className={styles.msgThreadCopy}>
+                  <div className={styles.msgThreadTop}>
+                    <span className={styles.msgThreadName}>@{thread.handle}</span>
+                    <span className={styles.msgThreadTime}>{thread.time}</span>
+                  </div>
+                  <span className={styles.msgThreadPreview}>{thread.preview}</span>
+                </div>
+                {thread.unread > 0 ? (
+                  <span className={styles.msgThreadUnread}>{thread.unread}</span>
+                ) : null}
+              </div>
+            ))}
           </div>
-        </div>
-        <div className={styles.msgPane}>
-          <div className={`${styles.msgBubble} ${styles.msgBubbleThem}`}>
-            Mayıs recap&apos;indeki Khruangbin parçası çok iyiymiş — aynı frekanstayız galiba.
-            <span className={styles.msgTrackChip}>
-              <ArtFrame src={MOCK_COVERS.journeyB} className={styles.msgTrackArt} />
-              Time (You and I)
-            </span>
-          </div>
-          <div className={`${styles.msgBubble} ${styles.msgBubbleMe}`}>
-            Dinledim, playlist&apos;ine de baktım. Gece sürüşü listesi tam benlik.
+
+          <div className={styles.msgChat}>
+            <div className={styles.msgPane}>
+              <span className={styles.messagesDayDivider}>{m.dayLabel}</span>
+              {m.messages.map((message, index) => (
+                <div
+                  key={index}
+                  className={`${styles.msgBubbleWrap} ${message.from === 'them' ? styles.msgBubbleWrapThem : styles.msgBubbleWrapMe}`}
+                >
+                  <div
+                    className={`${styles.msgBubble} ${message.from === 'them' ? styles.msgBubbleThem : styles.msgBubbleMe}`}
+                  >
+                    {message.text}
+                    {'track' in message && message.track ? (
+                      <span className={styles.msgTrackChip}>
+                        <span className={styles.msgTrackCover}>
+                          <MockImg src={message.track.cover} fill fit="cover" />
+                        </span>
+                        <span className={styles.msgTrackCopy}>
+                          <span className={styles.msgTrackTitle}>{message.track.title}</span>
+                          <span className={styles.msgTrackArtist}>{message.track.artist}</span>
+                        </span>
+                      </span>
+                    ) : null}
+                    {'playlist' in message && message.playlist ? (
+                      <span className={styles.msgPlaylistChip}>
+                        <span className={styles.msgTrackCover}>
+                          <MockImg src={message.playlist.cover} fill fit="cover" />
+                        </span>
+                        <span className={styles.msgTrackCopy}>
+                          <span className={styles.msgTrackTitle}>{message.playlist.title}</span>
+                          <span className={styles.msgTrackArtist}>{message.playlist.meta}</span>
+                        </span>
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className={styles.msgTime}>{message.time}</span>
+                </div>
+              ))}
+              {m.typing ? (
+                <div className={styles.msgTyping} aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              ) : null}
+            </div>
+            <div className={styles.msgComposer}>
+              <span className={styles.msgComposerField}>{m.composer}</span>
+              <span className={styles.msgComposerSend} aria-hidden />
+            </div>
           </div>
         </div>
       </div>
@@ -286,29 +594,108 @@ export const MessagesMockup = memo(function MessagesMockup({ accent }: { accent:
 })
 
 export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: string }) {
+  const p = MOCK_PROFILE
+
   return (
-    <MockShell route="/u/emre-v" accent={accent}>
-      <div className={styles.profileLayout}>
-        <div className={styles.profileHeader}>
-          <ArtFrame src={MOCK_COVERS.discoverB} className={styles.profileAvatarFrame} />
-          <div>
-            <h4 className={styles.profileName}>Emre V.</h4>
-            <span className={styles.profileHandle}>@emre.v · İstanbul</span>
-            <span className={styles.profileVibeTag}>Gece Kurdu</span>
+    <MockShell label="Profil" accent={accent}>
+      <div className={styles.profileShowcase}>
+        <header className={styles.profileHeroBand}>
+          <ArtFrame src={p.avatarArt} className={styles.profileAvatarFrame} eager />
+          <div className={styles.profileHeroMeta}>
+            <h4 className={styles.profileName}>{p.displayName}</h4>
+            <p className={styles.profileHandle}>
+              @{p.handle} · {p.city}
+            </p>
+            <span className={styles.profileVibeTag}>{p.vibeTag}</span>
           </div>
-        </div>
-        <div className={styles.profileBody}>
-          <ArtFrame src={MOCK_COVERS.profileVibe} className={styles.profileVibeFrame} />
-          <div className={styles.profileFeatured}>
-            <span className={styles.profileFeaturedLabel}>Öne çıkan liste</span>
-            <div className={styles.profilePlaylist}>
-              <ArtFrame src={MOCK_COVERS.profilePlaylist} className={styles.profilePlaylistArt} />
-              <div>
-                <p className={styles.profilePlaylistTitle}>Gece sürüşü</p>
-                <p className={styles.profilePlaylistMeta}>42 parça · Spotify · her Cuma</p>
-              </div>
+          <div className={styles.profileActions}>
+            <span className={styles.profileActionGhost}>Mesaj</span>
+            <span className={styles.profileActionPrimary}>Takip et</span>
+          </div>
+        </header>
+
+        <div className={styles.profileMain}>
+          <section className={styles.profileVibePanel}>
+            <span className={styles.profileVibeEyebrow}>Kalıcı kimlik</span>
+            <div className={styles.profileVibeArtSlot}>
+              <div className={styles.profileVibeGlow} aria-hidden />
+              <ArtFrame src={p.vibeArt} className={styles.profileVibeHeroArt} eager />
             </div>
-          </div>
+            <p className={styles.profileVibeName}>{p.vibeTag}</p>
+            <p className={styles.profileVibeBlurb}>{p.vibeNarrative}</p>
+          </section>
+
+          <aside className={styles.profileAside}>
+            <div className={styles.profileStatRow}>
+              {p.stats.map((stat) => (
+                <div key={stat.label} className={styles.profileStatCell}>
+                  <span className={styles.profileStatValue}>{stat.value}</span>
+                  <span className={styles.profileStatLabel}>{stat.label}</span>
+                </div>
+              ))}
+            </div>
+
+            <section className={styles.profileTopArtist}>
+              <span className={styles.profileFeaturedLabel}>En çok dinlenen</span>
+              <div className={styles.profileTopArtistRow}>
+                <span className={styles.profileTopArtistCover}>
+                  <MockImg src={p.topArtist.cover} fill fit="cover" eager />
+                </span>
+                <div className={styles.profileTopArtistCopy}>
+                  <p className={styles.profileTopArtistName}>{p.topArtist.name}</p>
+                  <p className={styles.profileTopArtistMeta}>{p.topArtist.plays}</p>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.profileGenres}>
+              <span className={styles.profileFeaturedLabel}>Tür dağılımı</span>
+              <ul className={styles.profileGenreList}>
+                {p.genres.map((genre) => (
+                  <li key={genre.label} className={styles.profileGenreRow}>
+                    <span className={styles.profileGenreLabel}>{genre.label}</span>
+                    <span className={styles.profileGenreBar}>
+                      <span
+                        className={styles.profileGenreFill}
+                        style={{ width: `${genre.pct}%` }}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className={styles.profilePinned}>
+              <span className={styles.profileFeaturedLabel}>Öne çıkan liste</span>
+              <div className={styles.profilePinnedCard}>
+                <span className={styles.profilePlaylistCover}>
+                  <MockImg src={p.featured.cover} fill fit="cover" eager />
+                </span>
+                <div className={styles.profilePinnedCopy}>
+                  <p className={styles.profilePlaylistTitle}>{p.featured.title}</p>
+                  <p className={styles.profilePlaylistMeta}>{p.featured.meta}</p>
+                  <span className={styles.profilePlaylistSchedule}>{p.featured.schedule}</span>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.profileRecent}>
+              <span className={styles.profileRecentLabel}>Son dinlediklerin</span>
+              <ul className={styles.profileRecentList}>
+                {p.recent.map((track) => (
+                  <li key={track.title} className={styles.profileRecentRow}>
+                    <span className={styles.profileRecentCover}>
+                      <MockImg src={track.cover} fill fit="cover" />
+                    </span>
+                    <div className={styles.profileRecentCopy}>
+                      <span className={styles.profileRecentTitle}>{track.title}</span>
+                      <span className={styles.profileRecentArtist}>{track.artist}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </aside>
         </div>
       </div>
     </MockShell>
@@ -316,23 +703,112 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
 })
 
 export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accent: string }) {
-  const items = [
-    { cover: MOCK_COVERS.playlistA, title: 'Sabah ritüeli', meta: '28 parça · Spotify' },
-    { cover: MOCK_COVERS.playlistB, title: 'Yaz günlüğü', meta: '64 parça · YouTube' },
-    { cover: MOCK_COVERS.playlistC, title: 'Odak modu', meta: '19 parça · Apple' },
-    { cover: MOCK_COVERS.playlistD, title: 'Taşıma kuyruğu', meta: '12 parça · bekliyor' },
-  ] as const
+  const pl = MOCK_PLAYLISTS
+  const d = pl.detail
+  const transfer = pl.transfer
 
   return (
-    <MockShell route="/playlists" accent={accent}>
-      <div className={styles.playlistGrid}>
-        {items.map((item) => (
-          <div key={item.title} className={styles.playlistCard}>
-            <ArtFrame src={item.cover} className={styles.playlistArtFrame} />
-            <p className={styles.playlistTitle}>{item.title}</p>
-            <span className={styles.playlistMeta}>{item.meta}</span>
+    <MockShell label="Listeler" accent={accent}>
+      <div className={styles.playlistsShowcase}>
+        <header className={styles.playlistsToolbar}>
+          <span className={styles.playlistsToolbarSearch}>Liste ara…</span>
+          <div className={styles.playlistsToolbarFilters}>
+            <span className={`${styles.playlistsFilterChip} ${styles.playlistsFilterChipOn}`}>
+              Tümü
+            </span>
+            <span className={styles.playlistsFilterChip}>Rosso</span>
           </div>
-        ))}
+          <span className={styles.playlistsToolbarMeta}>Son senkron · bugün</span>
+        </header>
+
+        <div className={styles.playlistsWorkspace}>
+          <section className={styles.playlistsLibrary} aria-label="Kütüphane">
+            <span className={styles.playlistsLibraryLabel}>{pl.headline}</span>
+            <div className={styles.playlistsGrid}>
+              {pl.library.map((item) => (
+                <article
+                  key={item.id}
+                  className={`${styles.playlistLibCard} ${'active' in item && item.active ? styles.playlistLibCardActive : ''}`}
+                >
+                  <div className={styles.playlistLibCover}>
+                    <MockImg
+                      src={item.cover}
+                      fill
+                      fit="cover"
+                      eager={'active' in item && Boolean(item.active)}
+                    />
+                    <span className={styles.playlistLibPlatform} aria-hidden />
+                  </div>
+                  <p className={styles.playlistLibName}>{item.name}</p>
+                  <p className={styles.playlistLibMeta}>
+                    {'rossoGenerated' in item && item.rossoGenerated ? (
+                      <span className={styles.playlistRossoBadge}>Rosso</span>
+                    ) : null}
+                    <span>{item.trackCount} şarkı</span>
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <div className={styles.playlistTransfer}>
+              <span className={styles.playlistTransferLabel}>{transfer.label}</span>
+              <div className={styles.playlistTransferRow}>
+                <span className={styles.playlistTransferCover}>
+                  <MockImg src={transfer.item.cover} fill fit="cover" />
+                </span>
+                <div className={styles.playlistTransferCopy}>
+                  <p className={styles.playlistTransferName}>{transfer.item.name}</p>
+                  <p className={styles.playlistTransferMeta}>
+                    {transfer.item.trackCount} şarkı · {transfer.item.from} → {transfer.item.to}
+                  </p>
+                </div>
+                <span className={styles.playlistTransferStatus}>Bekliyor</span>
+              </div>
+            </div>
+          </section>
+
+          <section className={styles.playlistsDetail} aria-label="Liste detayı">
+            <div className={styles.playlistDetailHero}>
+              <div className={styles.playlistDetailCover}>
+                <MockImg src={d.cover} fill fit="cover" eager />
+                <span className={styles.playlistDetailPlay} aria-hidden />
+              </div>
+              <div className={styles.playlistDetailHeroCopy}>
+                <span className={styles.playlistDetailType}>Çalma listesi</span>
+                <h4 className={styles.playlistDetailTitle}>{d.name}</h4>
+                <p className={styles.playlistDetailDesc}>{d.description}</p>
+                <p className={styles.playlistDetailMeta}>
+                  {d.trackCount} şarkı · {d.duration} · {d.platform}
+                </p>
+              </div>
+            </div>
+
+            <ol className={styles.playlistTrackTable}>
+              {d.tracks.map((track) => (
+                <li
+                  key={track.rank}
+                  className={`${styles.playlistTrackRow} ${track.rank === d.playingRank ? styles.playlistTrackRowPlaying : ''}`}
+                >
+                  <span className={styles.playlistTrackRank}>
+                    {track.rank === d.playingRank ? (
+                      <span className={styles.playlistTrackNow} aria-hidden />
+                    ) : (
+                      track.rank
+                    )}
+                  </span>
+                  <div className={styles.playlistTrackThumb}>
+                    <MockImg src={track.cover} fill fit="cover" />
+                  </div>
+                  <div className={styles.playlistTrackInfo}>
+                    <p className={styles.playlistTrackTitle}>{track.title}</p>
+                    <p className={styles.playlistTrackArtist}>{track.artist}</p>
+                  </div>
+                  <span className={styles.playlistTrackDuration}>{track.duration}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
       </div>
     </MockShell>
   )

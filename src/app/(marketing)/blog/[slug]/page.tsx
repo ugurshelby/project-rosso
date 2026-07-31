@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import { POSTS, getPost, readingMinutes, formatPostDate } from '../posts'
 import styles from '../blog.module.css'
 
@@ -41,7 +42,8 @@ export default async function BlogPostPage({
   const [lede, ...paragraphs] = post.body
 
   return (
-    <main className={styles.wrapper}>
+    <main className={`mkt-page ${styles.wrapper}`}>
+      <MarketingAtmosphere />
       <article className={styles.postWrapper}>
         <Link href="/blog" className={styles.backLink}>
           <ArrowLeft size={14} aria-hidden />
@@ -104,7 +106,7 @@ export default async function BlogPostPage({
             Rosso alfa aşamasında ve ücretsiz. Bağlan, kütüphaneni taşı,
             dinleme alışkanlıklarına bak.
           </p>
-          <Link href="/register" className={styles.postCtaButton}>
+          <Link href="/register" className="mkt-btn-primary">
             Geçmişini keşfet
             <ArrowUpRight size={16} aria-hidden />
           </Link>

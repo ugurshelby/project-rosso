@@ -1,8 +1,9 @@
 .wrapper {
+  position: relative;
+  z-index: 1;
   max-width: var(--container-md);
   width: 100%;
   margin: 0 auto;
-  /* Fixed nav'ı (≈66px) her viewport'ta geçecek üst boşluk. */
   padding: clamp(7rem, 10vw, 8rem) var(--space-6) var(--space-16);
 }
 
@@ -14,24 +15,30 @@
   color: var(--color-text-secondary);
   text-decoration: none;
   margin-bottom: var(--space-8);
+  transition: color 200ms ease;
 }
+
 .backLink:hover {
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
 }
 
 .title {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: var(--font-bold);
-  letter-spacing: var(--tracking-tight);
+  font-weight: 800;
+  letter-spacing: -0.04em;
   color: var(--color-text-primary);
   margin-bottom: var(--space-3);
+  text-shadow: 0 0 48px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 .lead {
   font-size: var(--text-lg);
-  color: var(--color-text-secondary);
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
   line-height: var(--leading-relaxed);
   margin-bottom: var(--space-12);
+  font-weight: 300;
+  max-width: 65ch;
 }
 
 .section {
@@ -39,94 +46,59 @@
 }
 
 .heading {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-xl);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--landing-glow-rose) 22%, var(--color-text-primary));
   margin-bottom: var(--space-4);
 }
 
 .body {
   font-size: var(--text-base);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-relaxed);
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
+  line-height: 1.7;
+  font-weight: 300;
+  max-width: 68ch;
 }
 
 .link {
-  color: var(--color-accent);
-  text-decoration: none;
-}
-.link:hover {
+  color: color-mix(in srgb, var(--landing-glow-violet) 72%, var(--color-text-secondary));
   text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 200ms ease;
+}
+
+.link:hover {
+  color: color-mix(in srgb, var(--landing-glow-violet) 88%, #fff);
 }
 
 .faqList {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+  padding: 0;
 }
 
 .faqItem {
-  padding-bottom: var(--space-6);
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 .faqItem:last-child {
   border-bottom: none;
-  padding-bottom: 0;
 }
 
 .faqQ {
-  font-size: var(--text-base);
-  font-weight: var(--font-semibold);
+  font-weight: 600;
   color: var(--color-text-primary);
-  margin: 0 0 var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
 }
 
 .faqA {
   margin: 0;
-  font-size: var(--text-base);
-  color: var(--color-text-secondary);
-  line-height: var(--leading-relaxed);
-}
-
-.matrixWrap {
-  overflow-x: auto;
-  margin-top: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.matrixTable {
-  width: 100%;
-  border-collapse: collapse;
   font-size: var(--text-sm);
-}
-
-.matrixTable th,
-.matrixTable td {
-  padding: var(--space-3) var(--space-4);
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.matrixTable th {
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-  background: var(--color-surface-raised);
-}
-
-.matrixTable td {
-  color: var(--color-text-secondary);
-}
-
-.matrixTable tbody tr:last-child td {
-  border-bottom: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .backLink,
-  .link {
-    transition: none;
-  }
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
+  line-height: 1.65;
+  font-weight: 300;
+  max-width: 68ch;
 }

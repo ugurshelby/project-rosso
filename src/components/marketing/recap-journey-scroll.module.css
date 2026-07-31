@@ -7,8 +7,14 @@
   position: relative;
   height: calc(var(--bridge-height) + var(--scene-count, 8) * var(--stage-scroll-unit));
   width: 100%;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid color-mix(in srgb, var(--color-accent) 14%, rgba(255, 255, 255, 0.04));
   isolation: isolate;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-bg-sunken) 90%, #000) 0%,
+    color-mix(in srgb, var(--color-bg) 94%, #000) 18%,
+    transparent 42%
+  );
 }
 
 .bridgeHead {
@@ -20,6 +26,35 @@
     clamp(var(--space-6), 4vh, var(--space-8));
   box-sizing: border-box;
   min-height: var(--bridge-height);
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.bridgeHead::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 65% 80% at 8% 55%,
+      color-mix(in srgb, var(--color-accent) 7%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 80% 55% at 50% 100%,
+      rgba(0, 0, 0, 0.42),
+      transparent 58%
+    );
+}
+
+.bridgeHead > * {
+  position: relative;
+  z-index: 1;
 }
 
 .stickyStage {
@@ -110,19 +145,41 @@
   font-weight: 500;
   letter-spacing: 0.4em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
   margin-bottom: var(--space-2);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--landing-glow-violet) 18%, transparent);
+}
+
+.sectionTag::before {
+  content: '';
+  display: block;
+  width: clamp(3rem, 7vw, 4.5rem);
+  height: 3px;
+  margin: 0 auto var(--space-5);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-rose) 65%, transparent),
+    var(--color-accent),
+    color-mix(in srgb, var(--landing-glow-violet) 70%, transparent)
+  );
+  opacity: 0.92;
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--landing-glow-rose) 14%, transparent),
+    0 0 32px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
 }
 
 .sectionTitle {
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1.05;
   color: var(--color-text-primary);
-  max-width: 14ch;
-  margin: 0;
+  max-width: 18ch;
+  margin: 0 auto;
   -webkit-font-smoothing: antialiased;
+  text-shadow: 0 0 60px color-mix(in srgb, var(--color-text-primary) 10%, transparent);
 }
 
 .sectionEmphasis {
@@ -131,11 +188,13 @@
 }
 
 .sectionLead {
-  margin: var(--space-3) 0 0;
-  max-width: 42ch;
+  margin: var(--space-4) auto 0;
+  max-width: 46ch;
   font-size: clamp(var(--text-sm), 1.6vw, var(--text-base));
-  line-height: 1.55;
-  color: var(--color-text-secondary);
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
+  font-weight: 300;
+  text-align: center;
 }
 
 .stageChrome {
@@ -197,32 +256,35 @@
   text-align: center;
 }
 
-.copyPanel {
+.copyNarrative {
   position: relative;
   z-index: 4;
   width: min(94vw, 720px);
   text-align: center;
-  padding: clamp(var(--space-5), 3vw, var(--space-8)) clamp(var(--space-5), 4vw, var(--space-8));
-  border-radius: 16px;
-  background: rgba(8, 10, 12, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-left: 3px solid var(--scene-accent, var(--color-accent));
+  padding: 0;
   transform: translateZ(0);
 }
 
+.copyNarrative::before {
+  content: '';
+  display: block;
+  width: clamp(3rem, 7vw, 4.5rem);
+  height: 3px;
+  margin: 0 auto var(--space-5);
+  background: var(--scene-accent, var(--color-accent));
+  border-radius: 2px;
+  opacity: 0.9;
+}
+
 .moduleChip {
-  display: inline-block;
-  margin-bottom: var(--space-2);
-  padding: 4px 10px;
-  border-radius: 3px;
+  display: block;
+  margin-bottom: var(--space-3);
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.5625rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--scene-accent, var(--color-accent));
-  border: 1px solid color-mix(in srgb, var(--scene-accent, var(--color-accent)) 40%, transparent);
-  background: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 12%, transparent);
 }
 
 .eyebrow {
@@ -237,22 +299,24 @@
 }
 
 .sceneTitle {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
   font-family: var(--font-display), var(--font-sans), sans-serif;
-  font-size: clamp(1.35rem, 3.5vw, 2.125rem);
+  font-size: clamp(1.75rem, 4.2vw, 2.75rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
   color: var(--color-text-primary);
+  text-wrap: balance;
   -webkit-font-smoothing: antialiased;
 }
 
 .sceneHook {
-  margin: 0 0 var(--space-3);
-  font-size: clamp(var(--text-base), 2vw, 1.125rem);
-  font-weight: 500;
-  line-height: 1.45;
-  color: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 55%, var(--color-text-primary));
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(var(--text-lg), 2.4vw, 1.375rem);
+  font-weight: 400;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 70%, var(--color-text-primary));
   font-style: italic;
 }
 
@@ -260,8 +324,10 @@
   margin: 0;
   font-size: clamp(var(--text-sm), 1.8vw, var(--text-base));
   font-weight: 300;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--color-text-secondary);
+  max-width: 38ch;
+  margin-inline: auto;
 }
 
 .scrollCue {
@@ -328,19 +394,27 @@
     justify-self: stretch;
   }
 
-  .copyPanel {
+  .copyNarrative {
     grid-column: 2;
     grid-row: 1;
     justify-self: stretch;
     align-self: center;
     text-align: left;
     width: 100%;
-    max-width: 40ch;
-    padding: clamp(var(--space-6), 3.5vw, var(--space-10));
+    max-width: 42ch;
+    padding-left: clamp(var(--space-2), 2vw, var(--space-4));
+  }
+
+  .copyNarrative::before {
+    margin: 0 0 var(--space-6);
+  }
+
+  .sceneBody {
+    margin-inline: 0;
   }
 
   .sceneTitle {
-    font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+    font-size: clamp(2rem, 3.2vw, 3rem);
   }
 }
 
@@ -357,12 +431,52 @@
 
 @media (max-width: 899px) {
   .mockupStage {
-    height: min(54dvh, 500px);
+    width: min(94vw, 560px);
+    height: min(50dvh, 460px);
+    max-height: min(50dvh, calc(100dvh - 22rem));
+  }
+
+  .sceneLayer {
+    justify-content: flex-start;
+    gap: clamp(var(--space-3), 2.5vh, var(--space-5));
+    padding-top: clamp(3.25rem, 9vh, 4.75rem);
+    overflow: hidden;
+  }
+
+  .copyNarrative {
+    flex: 0 1 auto;
+    width: min(94vw, 560px);
+    max-width: 100%;
+    padding-bottom: var(--space-2);
+  }
+
+  .sceneTitle {
+    margin-bottom: var(--space-3);
+    font-size: clamp(1.5rem, 6.5vw, 2.125rem);
+  }
+
+  .sceneHook {
+    margin-bottom: var(--space-3);
+  }
+
+  .sceneBody {
+    max-width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .sharedOrb {
     filter: blur(52px);
     opacity: 0.22;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .mockupStage {
+    height: min(52dvh, 500px);
+    max-height: min(52dvh, calc(100dvh - 21rem));
   }
 }
 
@@ -376,8 +490,24 @@
     padding-bottom: clamp(7rem, 18vh, 10rem);
   }
 
-  .copyPanel {
-    padding: var(--space-4) var(--space-5);
+  .mockupStage {
+    height: min(46dvh, 400px);
+    max-height: min(46dvh, calc(100dvh - 20rem));
+  }
+}
+
+@media (max-height: 700px) and (max-width: 899px) {
+  .mockupStage {
+    height: min(40dvh, 340px);
+    max-height: min(40dvh, calc(100dvh - 18rem));
+  }
+
+  .sceneBody {
+    -webkit-line-clamp: 2;
+  }
+
+  .sceneHook {
+    font-size: clamp(var(--text-sm), 2.2vw, 1rem);
   }
 }
 
@@ -405,13 +535,11 @@
   height: min(480px, 72dvh);
 }
 
-.staticScene .copyPanel {
+.staticScene .copyNarrative {
   text-align: left;
-  background: var(--color-bg-elevated);
-  border-color: var(--color-border);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 900px) {
   .staticScene {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: center;
@@ -420,6 +548,23 @@
 
   .staticMockup {
     height: min(520px, 75dvh);
+  }
+}
+
+@media (max-width: 767px) {
+  .staticScene {
+    gap: var(--space-5);
+  }
+
+  .staticMockup {
+    height: min(420px, 52dvh);
+  }
+
+  .staticScene .sceneBody {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 

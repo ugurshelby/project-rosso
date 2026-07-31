@@ -69,6 +69,24 @@
 > yumuşattığı için **karar verirken onlar esas alınmalı.**
 >
 > **Durum:** Yazılıyor. Bölümler sırayla ekleniyor; en altta ilerleme tablosu var.
+>
+> ### 🔴🔴 BU BELGEYİ KULLANMA KURALI (2026-07-31, project rules §6.1)
+>
+> **Buradaki hiçbir sayıya iş yaparken güvenme — o kısmı YENİDEN ÖLÇ.**
+> Belge *nereye bakacağını* söyler, *ne bulacağını* değil.
+>
+> Bu belge dört düzeltme turu geçirdi ve her tur bir öncekinin ölçülmemiş
+> iddiasını çürüttü. Uygulama turunda bir kez daha: paket #3'ün kapsamı yanlış
+> yazılmıştı (yarısı zaten çözülmüştü) ve maliyeti **14 kat abartılıydı**
+> (1342+988 ms → gerçek 126+61 ms).
+>
+> **Sebep basit: ölçüm bozulur, yöntem bozulmaz.** Bu belgenin kalıcı kısmı
+> birkaç sayfalık yöntemdir — tazelik sınıfları (A/B/C/D), paket sözleşmesi
+> (§12.4), *"paket yoksa hazırlanıyor"* kuralı. Geri kalanı bir günlük
+> `pg_stat_statements` fotoğrafı.
+>
+> Bundan sonraki inceleme belgeleri bu boyutta yazılmaz → project rules §6.1,
+> gerekçesi `ogrenilen-dersler.md` §9.
 
 ---
 

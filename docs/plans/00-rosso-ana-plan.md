@@ -27,6 +27,40 @@
 
 ## 🔴 P0 — ŞU AN AÇIK, ÖLÇÜLMÜŞ İŞLER
 
+### FAZ PAKET — Komponent paketleri (Aşama 3) · 5/7 BİTTİ, 2 kaldı
+
+> Otorite: [`../reference/performans-anatomisi.md`](../reference/performans-anatomisi.md) §12.4
+> Yöntem kuralı: **CLAUDE.md §6.1** — belgedeki sayıya güvenme, o kısmı yeniden ölç.
+
+**Biten paketler** (hepsi canlı, doğruluk `INTERSECT` ile birebir doğrulandı):
+
+| # | Paket | Migration | Kazanç |
+|---|---|---|---|
+| 1 | `journey_year_pkg` | 0159+0160 | 3303 ms → 0,128 ms |
+| 2 | `user_taste_pkg` | 0161+0162 | 423 ms → 0,102 ms |
+| 3 | `user_pattern_pkg` | 0163+0164 | 187 ms → 0,016 ms |
+| 4 | `user_stats_pkg` | 0165+0166 | 121–1276 ms → 0,015 ms |
+| 5 | `user_period_pkg` | 0167+0168 | 2211 ms → 0,012 ms |
+
+**Dashboard artık tamamen paketlerden besleniyor** (StatBar · Dinlemelerim ·
+saatlik dağılım · platform donut). `/journey`, `/taste`, `/profile` de öyle.
+
+- [ ] 🔴 **Railway cron'ları kurulmadı — BEŞİ birden bekliyor.**
+      `journey_pkg` · `taste_pkg` · `pattern_pkg` · `stats_pkg` · `period_pkg`.
+      Paketler bugünkü hâllerinde **donmuş**; her gün biraz daha bayatlıyorlar.
+      *Efendim 2026-07-31: "Railway hâlâ sıkıntılı" — çözülünce ilk iş bu.*
+      Hepsi `python -m app.cron.<ad>`, günlük (journey aylık mantığı runner'da).
+- [ ] **Paket #6 `mood_pkg`** — `/mood/[key]`, belge 1533 ms diyor (⚠ §6.1:
+      önce yeniden ölç). Anahtar `user × mood` (5 sabit).
+- [ ] **Paket #7 `playlist_reco_pkg`** — belge 4400 ms diyor. **Ön koşul:**
+      `playlists.last_viewed_at` alanı YOK, paketle birlikte eklenecek
+      (Efendim kararı: yalnız son 30 günde açılan playlist'lere paket üretilir).
+
+⚠ **Ölçüm belgeyi her pakette düzeltti** — sayılar 14 kat abartıdan 2 kat
+eksiğe kadar sapıyordu; iki pakette sözleşmedeki **anahtar** yanlıştı
+(`p_source` / dönem parametresi gözden kaçmış). Kalan iki pakette de aynısı
+beklenmeli.
+
 ### FAZ ADMIN-GÖRÜNÜRLÜK — "Her hata panelde görülebilmeli" (Efendim kararı, 2026-07-29)
 
 > Efendim: *"Admin servisimizin göremeyeceği bir hata olması inanılmaz büyük bir

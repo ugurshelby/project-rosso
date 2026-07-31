@@ -28,6 +28,12 @@ type AddState = 'idle' | 'adding' | 'added' | 'error'
 interface Props {
   playlistId: string
   recommendations: PlaylistRecommendation[]
+  /**
+   * `playlist_reco_pkg` henüz üretilmedi (playlist ilk kez açılıyor).
+   * Öneri YOK demek değil — BİLİNMİYOR demek. Bölüm gizlenmez, durum gösterilir
+   * (§12.4-A); kullanıcı girdiği an damga yazılır, ertesi gece paket gelir.
+   */
+  preparing?: boolean
 }
 
 const REASON_LABEL: Record<PlaylistRecommendation['reason'], string> = {
@@ -52,7 +58,11 @@ function reasonText(rec: PlaylistRecommendation): string {
   return REASON_LABEL[rec.reason]
 }
 
-export function PlaylistRecommendations({ playlistId, recommendations: initial }: Props) {
+export function PlaylistRecommendations({
+  playlistId,
+  recommendations: initial,
+  preparing = false,
+}: Props) {
   const [items, setItems] = useState(initial)
   const [pending, startTransition] = useTransition()
   const [addState, setAddState] = useState<Record<string, AddState>>({})
@@ -94,6 +104,26 @@ export function PlaylistRecommendations({ playlistId, recommendations: initial }
     },
     [playlistId],
   )
+
+  // ⚠ 2026-08-01 (paket #7): "hazırlanıyor" ile "öneri yok" AYRI durumlar.
+  // Paket henüz üretilmediyse öneri sayısı sıfır DEĞİL, BİLİNMİYOR — bölümü
+  // gizlemek "bu listeye önerimiz yok" demek olurdu ki yanlış (§12.4-A).
+  if (preparing && items.length === 0) {
+    return (
+      <section className={styles.section} aria-labelledby="reco-title">
+        <div className={styles.header}>
+          <div>
+            <h2 id="reco-title" className={styles.title}>
+              Sana göre buraya ait
+            </h2>
+            <p className={styles.subtitle} role="status">
+              Öneriler hazırlanıyor — bu liste birazdan dolacak.
+            </p>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   // Dürüstlük ilkesi: öneri yoksa bölüm HİÇ render edilmez.
   if (items.length === 0) return null

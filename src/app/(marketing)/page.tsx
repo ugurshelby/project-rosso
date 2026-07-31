@@ -13,6 +13,7 @@ import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
+import { RecapJourneyScroll } from '@/components/marketing/RecapJourneyScroll'
 import styles from './marketing.module.css'
 
 /** Ürün vaatleri — eşit ağırlık, sakin ürün dili. 2026-07-18 (Efendim
@@ -76,15 +77,6 @@ const STEPS = [
     desc: 'Profilin, aylık/yıllık recap\'in ve kimlik kartın hazır. Dilersen aynı müziği dinleyenlerle eşleş, sohbet et.',
   },
 ]
-
-// Recap kart iskeleti — gerçek ekran kaydı gelene kadar önizleme içeriği.
-const RECAP_PREVIEW = {
-  period: 'Mayıs 2026',
-  fusionTitle: 'Uykusuz Indie Ayı',
-  volumeRaw: '2.340 dakika',
-  volumeFramed: 'Yani 39 saat — tek ayda.',
-  topTrack: 'En çok dinlediğin şarkı 41 kez çaldı. Bu ayın kimliği bu.',
-}
 
 export default function LandingPage() {
   return (
@@ -168,21 +160,45 @@ export default function LandingPage() {
         </HeroReveal>
         </div>
 
-        {/* Sağ görsel sütun — dekoratif floating kartlar (aria-hidden, sunum). */}
+        {/* Sağ görsel sütun — dekoratif floating recap kart yığını (aria-hidden).
+            Her kart kendi renk dünyası: caz / indie / kimlik — merak uyandıran
+            önizleme, tek tip koyu kutu değil (2026-07-30). */}
         <HeroReveal delay={0.2} className={styles.heroVisual}>
           <div className={styles.floatCards} aria-hidden>
-            <div className={`${styles.floatCard} ${styles.floatCardBack}`}>
+            <div
+              className={`${styles.floatCard} ${styles.floatCardBack} ${styles.floatCardJazz}`}
+            >
               <span className={styles.floatCardEyebrow}>2024</span>
-              <span className={styles.floatCardTitle}>Gece Yarısı Cazcısı</span>
+              <p className={styles.floatCardTitle}>
+                <span className={styles.floatCardTitleLine}>Gece Yarısı</span>
+                <span className={styles.floatCardTitleAccent}>Cazcısı</span>
+              </p>
+              <span className={styles.floatCardVibe}>gece oturumu</span>
             </div>
-            <div className={`${styles.floatCard} ${styles.floatCardMid}`}>
+            <div
+              className={`${styles.floatCard} ${styles.floatCardMid} ${styles.floatCardIndie}`}
+            >
               <span className={styles.floatCardEyebrow}>Nisan 2026</span>
-              <span className={styles.floatCardTitle}>Melankolik Indie Ayı</span>
+              <p className={styles.floatCardTitle}>
+                <span className={styles.floatCardTitleLine}>Melankolik</span>
+                <span className={styles.floatCardTitleAccent}>Indie Ayı</span>
+              </p>
               <span className={styles.floatCardMeta}>1.980 dakika · 34 sanatçı</span>
+              <div className={styles.floatCardMeter} aria-hidden>
+                <span className={styles.floatCardMeterFill} />
+              </div>
             </div>
-            <div className={`${styles.floatCard} ${styles.floatCardFront}`}>
+            <div
+              className={`${styles.floatCard} ${styles.floatCardFront} ${styles.floatCardIdentity}`}
+            >
               <span className={styles.floatCardEyebrow}>Müzikal Kimlik</span>
-              <span className={styles.floatCardTitle}>Sakin · Katmanlı · Gece</span>
+              <p className={styles.floatCardTraits}>
+                <span className={styles.floatCardTrait} data-tone="calm">Sakin</span>
+                <span className={styles.floatCardTraitSep} aria-hidden>·</span>
+                <span className={styles.floatCardTrait} data-tone="layered">Katmanlı</span>
+                <span className={styles.floatCardTraitSep} aria-hidden>·</span>
+                <span className={styles.floatCardTrait} data-tone="night">Gece</span>
+              </p>
               <div className={styles.floatCardDots}>
                 {PLATFORMS.map((p) => (
                   <span
@@ -222,53 +238,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Önizleme ── Gerçek Recap kartının görsel dilini taşıyan statik
-          önizleme (2026-07-18, Efendim: "burada gerçek bir Recap ekranı
-          kullanılmasını istiyorum" — hangi ekranın kullanılacağına dair
-          nihai karar birlikte verilecek; bu, kapanış kartı estetiğine
-          (story-deck ClosingCard) en yakın statik temsilci — kart-üstü
-          rozet + dönem + kaynaşma başlığı + istatistik şeridi + kapanış
-          notu, tam ekran deck deneyiminin küçük bir aynası). */}
-      <section className={styles.liveDemo} aria-label="Ürün önizlemesi">
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionTag}>Önizleme</span>
-          <h2 className={styles.sectionTitle}>
-            Wrapped bir yılı gösterir.
-            <br />
-            Rosso tüm geçmişini.
-          </h2>
-        </div>
-
-        {/* FAZ C (2026-07-25, bug raporu): tek kart yerine 3'lü stack — Wrapped
-            "WOW" hissi. Arka 2 kart dekoratif (aria-hidden), vurucu istatistiklerle;
-            ön kart tam recap önizlemesi. */}
-        <div className={styles.demoFrame}>
-          <div className={`${styles.recapCard} ${styles.recapStackBack2}`} aria-hidden>
-            <span className={styles.recapStackEyebrow}>Synthwave Romantiği</span>
-            <span className={styles.recapStackStat}>Gece 02:13</span>
-          </div>
-          <div className={`${styles.recapCard} ${styles.recapStackBack1}`} aria-hidden>
-            <span className={styles.recapStackEyebrow}>Zirve Ayı</span>
-            <span className={styles.recapStackStat}>2.340 dakika</span>
-          </div>
-          <div className={`${styles.recapCard} ${styles.recapStackFront}`}>
-            <div className={styles.recapCardTopRow}>
-              <span className={styles.recapPeriod}>{RECAP_PREVIEW.period}</span>
-              <span className={styles.recapBadge}>Aylık Recap</span>
-            </div>
-            <h3 className={styles.recapFusionTitle}>{RECAP_PREVIEW.fusionTitle}</h3>
-            <div className={styles.recapVolume}>
-              <span className={styles.recapVolumeRaw}>{RECAP_PREVIEW.volumeRaw}</span>
-              <span className={styles.recapVolumeFramed}>{RECAP_PREVIEW.volumeFramed}</span>
-            </div>
-            <p className={styles.recapTopTrack}>{RECAP_PREVIEW.topTrack}</p>
-            <div className={styles.recapCardFooter}>
-              <span className={styles.recapMark}>ROSSO</span>
-              <span className={styles.recapPageTag}>05/12</span>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ── Önizleme — scroll-scrub recap/journey (viewport sabit, modüller sırayla) ── */}
+      <RecapJourneyScroll />
 
       {/* ── How it works ── */}
       <section className={styles.howItWorks} aria-label="Nasıl çalışır">

@@ -1,0 +1,751 @@
+/* Ürün mockup'ları — landing scrolly vitrin (CSS-only mini UI). */
+
+.mockRoot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(12px, 2vw, 20px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 10, 12, 0.88);
+  box-shadow:
+    0 32px 80px -24px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.mockChrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.mockDots {
+  display: flex;
+  gap: 6px;
+}
+
+.mockDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.mockDotActive {
+  background: var(--mock-accent, var(--color-accent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mock-accent, var(--color-accent)) 60%, transparent);
+}
+
+.mockRoute {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.mockBody {
+  position: relative;
+  height: calc(100% - 44px);
+  min-height: 0;
+}
+
+/* ── 1:1 vibe kart çerçevesi (crop yok) ─────────────────────────────────── */
+
+.artFrame {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.artFrame img {
+  object-fit: contain !important;
+}
+
+/* ── Recap ───────────────────────────────────────────────────────────────── */
+
+.recapStage {
+  position: relative;
+  height: 100%;
+}
+
+.recapCover {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+.recapScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.15) 0%,
+    rgba(0, 0, 0, 0.35) 45%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+}
+
+.recapTop {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 2;
+}
+
+.recapPeriod {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.recapCounter {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.recapBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.recapTitle {
+  margin: 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  color: #fff;
+  max-width: 14ch;
+}
+
+.recapStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.recapStat {
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* ── Journey ─────────────────────────────────────────────────────────────── */
+
+.journeyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  height: 100%;
+  gap: 0;
+}
+
+.journeySpine {
+  padding: var(--space-5);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.journeyYear {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.journeyYearNum {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+  color: #fff;
+}
+
+.journeyYearNumMuted {
+  opacity: 0.35;
+}
+
+.journeyYearTag {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mock-accent, #38bdf8);
+}
+
+.journeyBento {
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: var(--space-3);
+  align-content: center;
+}
+
+.journeyCell {
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.journeyCellWide {
+  grid-column: span 2;
+}
+
+.journeyCellLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.journeyCellValue {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.journeyCovers {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.journeyCoverFrame {
+  width: 44px;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+.journeyCellHint {
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 2px;
+}
+
+.vibeFan {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+}
+
+.vibeCard {
+  position: absolute;
+  width: min(38%, 180px);
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 48px -16px rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.vibeCard .artFrame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: unset;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.vibeCardA {
+  transform: rotate(-10deg) translateX(-38%) translateY(6%);
+  z-index: 1;
+}
+
+.vibeCardB {
+  transform: rotate(2deg) scale(1.05);
+  z-index: 3;
+}
+
+.vibeCardC {
+  transform: rotate(11deg) translateX(38%) translateY(4%);
+  z-index: 2;
+}
+
+.vibeLabel {
+  position: absolute;
+  bottom: clamp(var(--space-6), 8%, var(--space-8));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+}
+
+.vibeSub {
+  position: absolute;
+  bottom: clamp(var(--space-4), 5%, var(--space-5));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+}
+
+/* ── Taste ───────────────────────────────────────────────────────────────── */
+
+.tasteLayout {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  gap: 0;
+}
+
+.tasteHero {
+  padding: var(--space-5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tasteIdentity {
+  margin: 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+
+.tasteBlurb {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.62);
+  max-width: 36ch;
+}
+
+.tasteStrips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.tasteStrip {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tasteStrip:first-child {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tasteStripLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mock-accent, var(--color-accent));
+}
+
+.tasteStripFrame {
+  max-width: 120px;
+}
+
+.tasteStripTrack {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.tasteStripArtist {
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 2px 0 0;
+}
+
+.tasteBars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.tasteBarRow {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.tasteBarTrack {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.tasteBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mock-accent, var(--color-accent));
+}
+
+/* ── Discover ────────────────────────────────────────────────────────────── */
+
+.discoverList {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  justify-content: center;
+}
+
+.matchRow {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.matchAvatarFrame {
+  width: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.matchInfo {
+  min-width: 0;
+}
+
+.matchName {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.matchShared {
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 2px 0 0;
+}
+
+.matchScore {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--mock-accent, var(--color-accent));
+}
+
+/* ── Messages ────────────────────────────────────────────────────────────── */
+
+.msgLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  height: 100%;
+}
+
+.msgSidebar {
+  padding: var(--space-4);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.msgThread {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 8px;
+}
+
+.msgThreadActive {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.msgThreadAvatarFrame {
+  width: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.msgThreadName {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.msgPane {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.msgBubble {
+  max-width: 85%;
+  padding: var(--space-3);
+  border-radius: 12px 12px 12px 4px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.msgBubbleThem {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.msgBubbleMe {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--mock-accent, var(--color-accent)) 22%, rgba(255, 255, 255, 0.06));
+  border: 1px solid color-mix(in srgb, var(--mock-accent, var(--color-accent)) 35%, transparent);
+  border-radius: 12px 12px 4px 12px;
+}
+
+.msgTrackChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.msgTrackArt {
+  width: 24px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* ── Profile ─────────────────────────────────────────────────────────────── */
+
+.profileLayout {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.profileHeader {
+  padding: var(--space-5);
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: var(--space-4);
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profileAvatarFrame {
+  width: 72px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--mock-accent, var(--color-accent)) 50%, transparent);
+}
+
+.profileName {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.profileHandle {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 2px;
+}
+
+.profileVibeTag {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mock-accent, var(--color-accent));
+}
+
+.profileBody {
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.profileVibeFrame {
+  width: 100%;
+  max-width: 200px;
+}
+
+.profileFeatured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.profileFeaturedLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.profilePlaylist {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profilePlaylistArt {
+  width: 56px;
+  flex-shrink: 0;
+}
+
+.profilePlaylistTitle {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.profilePlaylistMeta {
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 2px 0 0;
+}
+
+/* ── Playlists ───────────────────────────────────────────────────────────── */
+
+.playlistGrid {
+  padding: var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  height: 100%;
+  align-content: center;
+}
+
+.playlistCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.playlistArtFrame {
+  width: 100%;
+}
+
+.playlistTitle {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.playlistMeta {
+  font-size: 0.625rem;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+@media (max-width: 640px) {
+  .journeyGrid,
+  .msgLayout,
+  .profileBody {
+    grid-template-columns: 1fr;
+  }
+
+  .journeySpine {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .tasteStrips {
+    grid-template-columns: 1fr;
+  }
+
+  .tasteStrip:first-child {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .msgSidebar {
+    display: none;
+  }
+}

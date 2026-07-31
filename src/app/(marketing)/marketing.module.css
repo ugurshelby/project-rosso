@@ -6,7 +6,8 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  /* overflow-x:hidden sticky'yi kırar (y overflow auto hesaplanır) — clip kullan */
+  overflow-x: clip;
 }
 
 .main {
@@ -259,7 +260,9 @@
   }
 }
 
-/* ── Floating recap kart yığını (dekoratif, aria-hidden) ── */
+/* ── Floating recap kart yığını (dekoratif, aria-hidden) ──
+   2026-07-30: her kart kendi renk dünyası — caz moru, indie mercan, kimlik
+   gece mavisi. CTA accent'i tek kalır; kart renkleri dekoratif önizleme. */
 .floatCards {
   position: relative;
   width: 100%;
@@ -267,87 +270,248 @@
   min-height: 380px;
 }
 
+/* Arkada çok renkli ambient glow — yığının arkasından sızan ışık */
+.floatCards::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 320px;
+  height: 320px;
+  transform: translate(-40%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(139, 92, 246, 0.35) 0%, transparent 55%),
+    radial-gradient(circle at 70% 60%, rgba(244, 114, 182, 0.28) 0%, transparent 50%),
+    radial-gradient(circle at 50% 80%, rgba(56, 189, 248, 0.22) 0%, transparent 45%);
+  filter: blur(40px);
+  pointer-events: none;
+  z-index: 0;
+}
+
 .floatCard {
   position: absolute;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  width: 260px;
+  width: 268px;
   padding: var(--space-5);
   border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-elevated) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  overflow: hidden;
+}
+
+/* Üst şerit — kartın "türü"ne göre renkli accent çizgisi */
+.floatCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
 /* Üst üste hafif kaymış yığın — derinlik hissi (eşit grid DEĞİL). */
 .floatCardBack {
   top: 0;
   right: 24px;
-  transform: rotate(-5deg) scale(0.92);
-  opacity: 0.62;
+  transform: rotate(-6deg) scale(0.9);
+  opacity: 0.88;
 }
 .floatCardMid {
-  top: 96px;
-  right: 60px;
-  transform: rotate(2.5deg);
-  opacity: 0.85;
+  top: 92px;
+  right: 56px;
+  transform: rotate(3deg);
+  opacity: 0.94;
 }
 .floatCardFront {
-  top: 210px;
-  right: 8px;
-  border-color: var(--color-accent-muted);
-  box-shadow:
-    0 24px 70px rgba(0, 0, 0, 0.45),
-    0 0 0 1px var(--color-accent-muted);
+  top: 204px;
+  right: 4px;
+  transform: rotate(-1.5deg);
 }
+
+/* ── Kart renk temaları ── */
+.floatCardJazz {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #7c3aed 42%, var(--color-bg-elevated)) 0%,
+    color-mix(in srgb, #1e1b4b 88%, var(--color-bg)) 100%
+  );
+  box-shadow:
+    0 20px 50px rgba(124, 58, 237, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.floatCardJazz::before {
+  background: linear-gradient(90deg, #a78bfa, #7c3aed, #4c1d95);
+}
+.floatCardJazz .floatCardEyebrow { color: #c4b5fd; }
+.floatCardJazz .floatCardTitleLine { color: #ede9fe; }
+.floatCardJazz .floatCardTitleAccent { color: #ddd6fe; }
+
+.floatCardIndie {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #e11d48 32%, var(--color-bg-elevated)) 0%,
+    color-mix(in srgb, #4c0519 85%, var(--color-bg)) 100%
+  );
+  box-shadow:
+    0 22px 55px rgba(225, 29, 72, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.floatCardIndie::before {
+  background: linear-gradient(90deg, #fda4af, #f43f5e, #be123c);
+}
+.floatCardIndie .floatCardEyebrow { color: #fecdd3; }
+.floatCardIndie .floatCardTitleLine { color: #fff1f2; }
+.floatCardIndie .floatCardTitleAccent { color: #fda4af; }
+.floatCardIndie .floatCardMeta { color: rgba(255, 228, 230, 0.78); }
+
+.floatCardIdentity {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #0ea5e9 30%, var(--color-bg-elevated)) 0%,
+    color-mix(in srgb, #0c4a6e 82%, var(--color-bg)) 100%
+  );
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow:
+    0 26px 65px rgba(14, 165, 233, 0.25),
+    0 0 0 1px rgba(56, 189, 248, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.floatCardIdentity::before {
+  background: linear-gradient(90deg, #7dd3fc, #38bdf8, var(--color-accent));
+}
+.floatCardIdentity .floatCardEyebrow { color: #bae6fd; }
 
 .floatCardEyebrow {
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
+  font-weight: 600;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  /* landing-design.md §3: accent enflasyonu yasak — floating kartlar dekoratif,
-     accent yalnız hero CTA'da kalır. Eyebrow'lar tertiary (nötr mono etiket). */
-  color: var(--color-text-tertiary);
 }
+
+/* Başlık — iki satırlı editorial kırılım (kutucuk yok). */
 .floatCardTitle {
-  font-family: var(--font-display), var(--font-sans), sans-serif;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-text-primary);
-  line-height: 1.15;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
+.floatCardTitleLine {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.125rem, 2.2vw, 1.3125rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.floatCardTitleAccent {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
 .floatCardMeta {
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.02em;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
 }
+.floatCardVibe {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-style: italic;
+  color: rgba(196, 181, 253, 0.8);
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  margin-top: var(--space-1);
+}
+
+/* Kimlik kelimeleri — renkli tipografi, chip/kutu yok. */
+.floatCardTraits {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em 0.5em;
+  line-height: 1.1;
+}
+.floatCardTrait {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.25rem, 2.5vw, 1.625rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.floatCardTrait[data-tone='calm'] { color: #e0f2fe; }
+.floatCardTrait[data-tone='layered'] { color: #ddd6fe; }
+.floatCardTrait[data-tone='night'] {
+  color: #fef3c7;
+  font-style: italic;
+  font-weight: 900;
+}
+.floatCardTraitSep {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 1rem;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.28);
+  user-select: none;
+}
+
+/* Indie kartı — mini dinleme çubuğu (dekoratif) */
+.floatCardMeter {
+  margin-top: var(--space-2);
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.floatCardMeterFill {
+  display: block;
+  width: 72%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fb7185, #f43f5e);
+}
+
 .floatCardDots {
   display: flex;
   gap: var(--space-2);
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
 }
 .floatCardDot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
 }
 
-/* Yumuşak yüzme animasyonu — landing-design.md §8: ince, transform-only. */
+/* Yumuşak yüzme — hafif sallanma ile daha canlı (landing-design.md §8). */
 @media (prefers-reduced-motion: no-preference) {
-  .floatCardBack { animation: heroFloat 7s ease-in-out infinite; }
-  .floatCardMid { animation: heroFloat 6s ease-in-out 0.4s infinite; }
-  .floatCardFront { animation: heroFloat 8s ease-in-out 0.2s infinite; }
+  .floatCardBack { animation: heroFloatJazz 7.5s ease-in-out infinite; }
+  .floatCardMid { animation: heroFloatIndie 6.2s ease-in-out 0.35s infinite; }
+  .floatCardFront { animation: heroFloatIdentity 8s ease-in-out 0.15s infinite; }
 }
-@keyframes heroFloat {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -10px; }
+@keyframes heroFloatJazz {
+  0%, 100% { translate: 0 0; rotate: -6deg; }
+  50% { translate: 0 -12px; rotate: -4deg; }
+}
+@keyframes heroFloatIndie {
+  0%, 100% { translate: 0 0; rotate: 3deg; }
+  50% { translate: 4px -10px; rotate: 5deg; }
+}
+@keyframes heroFloatIdentity {
+  0%, 100% { translate: 0 0; rotate: -1.5deg; }
+  50% { translate: -3px -14px; rotate: 0deg; }
 }
 
 /* Mono eyebrow label */
@@ -1343,6 +1507,10 @@
   .brandDot { animation: none; }
 
   .marqueeTrack { animation: none; }
+
+  .floatCardBack,
+  .floatCardMid,
+  .floatCardFront { animation: none; }
 
   .ctaPrimary:hover,
   .ctaSecondary:hover,

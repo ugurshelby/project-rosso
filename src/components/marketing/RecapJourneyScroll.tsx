@@ -3,6 +3,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   motion,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -96,11 +97,19 @@ const SceneLayer = memo(function SceneLayer({
   const hidden = useTransform(presence, (v) => (v < 0.015 ? 'hidden' : 'visible'))
   const pointerEvents = useTransform(presence, (v) => (v < 0.015 ? 'none' : 'auto'))
 
+  // ⚠ 2026-07-31: `aria-hidden={index !== 0}` STATİKTİ — kullanıcı 4. sahnedeyken
+  // ekran okuyucu hâlâ 1. sahneyi okuyor, görünen sahneler gizli işaretliydi.
+  // Görünürlükle aynı eşiğe bağlandı: görünen sahne okunur, gizli olan okunmaz.
+  const [ariaHidden, setAriaHidden] = useState(index !== 0)
+  useMotionValueEvent(presence, 'change', (v) => {
+    setAriaHidden(v < 0.015)
+  })
+
   return (
     <motion.div
       className={styles.sceneLayer}
       style={{ opacity: presence, visibility: hidden, pointerEvents }}
-      aria-hidden={index !== 0}
+      aria-hidden={ariaHidden}
     >
       <motion.div
         className={styles.mockupStage}

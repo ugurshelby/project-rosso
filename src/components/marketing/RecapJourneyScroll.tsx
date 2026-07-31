@@ -110,7 +110,7 @@ const SceneLayer = memo(function SceneLayer({
       </motion.div>
 
       <motion.div
-        className={styles.copyPanel}
+        className={styles.copyNarrative}
         style={{
           transform: copy,
           opacity: copyOpacity,
@@ -133,7 +133,7 @@ function StaticScene({ scene }: { scene: (typeof SCENES)[number] }) {
       <div className={styles.staticMockup}>
         <ShowcaseMockup sceneKey={scene.key} accent={scene.accent} />
       </div>
-      <div className={styles.copyPanel} style={{ ['--scene-accent' as string]: scene.accent } as CSSProperties}>
+      <div className={styles.copyNarrative} style={{ ['--scene-accent' as string]: scene.accent } as CSSProperties}>
         <span className={styles.moduleChip}>{scene.module}</span>
         <span className={styles.eyebrow}>{scene.eyebrow}</span>
         <h3 className={styles.sceneTitle}>{scene.title}</h3>
@@ -194,14 +194,11 @@ export function RecapJourneyScroll() {
     return (
       <div className={styles.staticRoot}>
         <header className={styles.bridgeHead}>
-          <span className={styles.sectionTag}>Rosso içinde</span>
-          <h2 className={styles.sectionTitle}>
-            Veriyi yaşamak için
-            <br />
-            <em className={styles.sectionEmphasis}>sekiz modül</em>
-          </h2>
+          <span className={styles.sectionTag}>Vitrin</span>
+          <h2 className={styles.sectionTitle}>Sekiz modül, tek hikâye</h2>
           <p className={styles.sectionLead}>
-            Her modül gerçek arayüze benzeyen bir mockup ile — kaydırarak keşfet.
+            Aşağı kaydır — her durakta Rosso&apos;nun bir yüzünü, gerçek arayüze benzeyen
+            mockup&apos;larla gör.
           </p>
         </header>
         <div className={styles.staticStack}>
@@ -221,14 +218,11 @@ export function RecapJourneyScroll() {
       aria-label="Rosso modül vitrini"
     >
       <header className={styles.bridgeHead}>
-        <span className={styles.sectionTag}>Rosso içinde</span>
-        <h2 className={styles.sectionTitle}>
-          Veriyi yaşamak için
-          <br />
-          <em className={styles.sectionEmphasis}>sekiz modül</em>
-        </h2>
+        <span className={styles.sectionTag}>Vitrin</span>
+        <h2 className={styles.sectionTitle}>Sekiz modül, tek hikâye</h2>
         <p className={styles.sectionLead}>
-          Kaydır — her durakta ekran rengi değişir ve gerçek arayüze benzeyen bir mockup açılır.
+          Aşağı kaydır — her durakta Rosso&apos;nun bir yüzünü, gerçek arayüze benzeyen
+          mockup&apos;larla gör.
         </p>
       </header>
 

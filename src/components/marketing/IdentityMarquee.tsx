@@ -21,6 +21,8 @@ const IDENTITY_WORDS = [
 // İki kopya art arda — CSS animasyonu -50% kaydığında dikişsiz döngüye giriyor.
 const LOOP = [...IDENTITY_WORDS, ...IDENTITY_WORDS]
 
+const MARQUEE_TONES = ['rose', 'violet', 'wine', 'silver'] as const
+
 export function IdentityMarquee() {
   return (
     <div className={styles.marqueeWrap}>
@@ -29,12 +31,18 @@ export function IdentityMarquee() {
         {IDENTITY_WORDS.join(', ')}.
       </span>
       <div className={styles.marqueeTrack} aria-hidden="true">
-        {LOOP.map((word, i) => (
-          <span key={`${word}-${i}`} className={styles.marqueeItem}>
-            {word}
-            <span className={styles.marqueeDot} aria-hidden />
-          </span>
-        ))}
+        {LOOP.map((word, i) => {
+          const tone = MARQUEE_TONES[i % MARQUEE_TONES.length]
+          return (
+            <span
+              key={`${word}-${i}`}
+              className={`${styles.marqueeItem} ${styles[`marqueeTone${tone}`]}`}
+            >
+              {word}
+              <span className={styles.marqueeDot} aria-hidden />
+            </span>
+          )
+        })}
       </div>
     </div>
   )

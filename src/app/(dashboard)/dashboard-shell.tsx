@@ -8,6 +8,7 @@ import { useSidebar } from '@/lib/sidebar-context'
 import { useNavMode } from '@/lib/nav-mode-context'
 import styles from './dashboard-shell.module.css'
 import { cn } from '@/lib/cn'
+import '@/styles/dashboard-atmosphere.css'
 
 /** Journey ve Recap story-deck — topBar yok, içerik tam yükseklik. `/recap` liste sayfası dahil değil. */
 function isImmersiveRoute(pathname: string): boolean {
@@ -40,7 +41,21 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [journeyImmersive])
 
   return (
-    <main className={cn(styles.main, collapsed && styles.mainCollapsed)}>
+    <main
+      className={cn(
+        styles.main,
+        collapsed && styles.mainCollapsed,
+        immersive && styles.mainImmersive,
+      )}
+    >
+      {/* Her zaman aynı DOM — immersive'de CSS ile gizlenir (hydration uyumu). */}
+      <div className="dash-atmosphere" aria-hidden>
+        <div className="dash-atmosphere__spot" />
+        <div className="dash-atmosphere__accent" />
+        <div className="dash-atmosphere__warm" />
+        <div className="dash-atmosphere__depth" />
+        <div className="dash-atmosphere__vignette" />
+      </div>
       <div className={cn(styles.content, immersive && styles.contentImmersive)}>
         {!immersive && (
         <div className={styles.topBar}>

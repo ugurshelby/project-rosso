@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import styles from './help.module.css'
 
 export const metadata: Metadata = {
@@ -37,7 +38,8 @@ export default function HelpPage() {
   const supportEmail = 'destek@rosso.app'
 
   return (
-    <main className={styles.wrapper}>
+    <main className={`mkt-page ${styles.wrapper}`}>
+      <MarketingAtmosphere />
       <Link href="/" className={styles.backLink}>
         <ArrowLeft size={16} aria-hidden />
         Ana sayfa

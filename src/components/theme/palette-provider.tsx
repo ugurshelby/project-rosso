@@ -5,6 +5,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 // Aktif palet seti — Efendim'in isteğiyle 4'e indirildi (2026-07-17,
 // Donmuş Sis/palette-metal kaldırıldı — style-picker karşılaştırma turu sonrası).
 // Sweet Cream → Roland & Clay ile değiştirildi (2026-07-23).
+// NOT: Marketing/landing/auth katmanı bu seçimden BAĞIMSIZ — marketing-theme.css.
 // Sıra önemli: bu sırayla kartlarda gösterilir. İlk eleman default.
 export type Palette =
   | 'palette-v2'           // Green Butter (default)

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 import {
   Geist,
   Geist_Mono,
@@ -94,7 +95,7 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} palette-v2 h-full antialiased`}
     >
       <head>
         {/* PERF-1 (2026-07-24): Dış görsel kaynaklarına preconnect — DNS+TLS
@@ -110,18 +111,11 @@ export default function RootLayout({
         )}
         <link rel="dns-prefetch" href="https://image-cdn-fa.spotifycdn.com" />
         <link rel="dns-prefetch" href="https://image-cdn-ak.spotifycdn.com" />
-
-        {/* Palet flash önleyici — hydration öncesi localStorage'dan okur.
-            Liste palette-provider.tsx'teki ALL_PALETTES ile senkron tutulmalı
-            (2026-07-17: eski liste 'palette-metal'i biliyordu, alternative/latin'i
-            bilmiyordu — kod ile senkron değildi, düzeltildi). */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=localStorage.getItem('rosso-palette');if(p&&['palette-v1','palette-v2','palette-alternative','palette-latin'].includes(p)){document.documentElement.classList.add(p);}else{document.documentElement.classList.add('palette-v2');}}catch(e){}})();`,
-          }}
-        />
       </head>
       <body className="min-h-full flex flex-col">
+        {/* Palet flash önleyici — beforeInteractive; palette-provider ile senkron.
+            public/rosso-palette-boot.js (palette-clay + palette-latin migrasyonu). */}
+        <Script src="/rosso-palette-boot.js" strategy="beforeInteractive" />
         {/* Gezinme çubuğu: useSearchParams gerektirdiği için Suspense şart */}
         <Suspense fallback={null}>
           <NavigationProgress />

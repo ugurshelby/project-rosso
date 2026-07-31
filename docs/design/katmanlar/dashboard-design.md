@@ -64,6 +64,17 @@ Dashboard tek bir stile ait değil; üç stilin ölçülü karışımı:
 - **Renk yalnız token.** Bileşende hardcoded hex YASAK.
 - **Ops-teal (`#56B6C2`) burada kullanılmaz** — o Admin'in imzası.
 
+### Sinematik zemin (2026-07-31)
+
+- **Kabuk:** `DashboardShell` içinde sabit `.dash-atmosphere` katmanı + `--color-bg`
+  gradyanı (`src/styles/dashboard-atmosphere.css`). Immersive rotalarda CSS ile gizlenir.
+- **Palet uyumu:** Işıklar `--color-accent` ve `--color-accent-gold` ile türetilir;
+  marketing'in sabit rose/violet/wine paleti **dashboard'a sızamaz**.
+- **Kapsam:** `/dashboard`, `/taste`, `/playlists`, `/recap` liste, `/settings`,
+  sosyal yüzeyler — tüm standart dashboard rotaları.
+- **İstisna:** `/journey` ve `/recap/[period]` story-deck (immersive) — kendi
+  tam ekran anlatı zeminleri vardır; kabuk atmosferi kapalıdır.
+
 **Sosyal alt-yüzey farkı:** Keşif/mesajlar/profil aynı paleti kullanır; ayrışma
 renkle değil **tipografiyle** yapılır (bkz. §4).
 

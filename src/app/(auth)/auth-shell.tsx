@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import '@/styles/marketing-surfaces.css'
+import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import styles from './auth.module.css'
 
 /**
@@ -20,7 +22,8 @@ interface AuthShellProps {
 
 export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güvenli', children }: AuthShellProps) {
   return (
-    <div className={styles.wrapper}>
+    <div className={`${styles.wrapper} marketing-theme`}>
+      <MarketingAtmosphere />
       {/* Sol panel — negatif alan (lg+) */}
       <div className={styles.leftPanel}>
         <div className={styles.leftPanelBadge}>

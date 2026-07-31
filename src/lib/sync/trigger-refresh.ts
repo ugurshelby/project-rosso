@@ -10,7 +10,7 @@ import 'server-only'
  * Bu yüzden dönüş değeri void; çağıran `await` etmese de olur (etmemeli).
  */
 
-const WORKER_URL = process.env.WORKER_URL ?? process.env.YT_WORKER_URL ?? 'http://localhost:8000'
+const DEFAULT_WORKER_URL = 'http://localhost:8000'
 
 type RefreshKind = 'recently_played' | 'playlists' | 'both'
 
@@ -19,16 +19,36 @@ function workerSecretHeaders(): Record<string, string> {
   return secret ? { 'X-Worker-Secret': secret } : {}
 }
 
+/** Worker URL veya paylaşılan sır açıkça yapılandırılmadıysa tetikleme atlanır (dev gürültüsü). */
+function isWorkerRefreshEnabled(): boolean {
+  return Boolean(
+    process.env.WORKER_URL ||
+      process.env.YT_WORKER_URL ||
+      process.env.WORKER_SHARED_SECRET,
+  )
+}
+
+function resolveWorkerUrl(): string {
+  return process.env.WORKER_URL ?? process.env.YT_WORKER_URL ?? DEFAULT_WORKER_URL
+}
+
+function isBenignWorkerError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false
+  return err.name === 'TimeoutError' || err.name === 'AbortError'
+}
+
 /**
  * Worker'a tek kullanıcı için tazeleme isteği atar. Yanıtı beklemez sayılır:
- * kısa timeout, tüm hatalar yutulur (yalnız dev'de console'a düşer).
+ * kısa timeout, tüm hatalar yutulur (yalnız dev'de beklenmedik hatalar debug'a düşer).
  */
 export async function triggerUserRefresh(
   userId: string,
   kind: RefreshKind = 'both',
 ): Promise<void> {
+  if (!isWorkerRefreshEnabled()) return
+
   try {
-    await fetch(`${WORKER_URL}/internal/refresh`, {
+    await fetch(`${resolveWorkerUrl()}/internal/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -36,11 +56,13 @@ export async function triggerUserRefresh(
       },
       body: JSON.stringify({ user_id: userId, kind }),
       // Anlık tetik sayfayı bloklamasın: kısa timeout. Debounce zaten worker'da.
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(3_000),
     })
   } catch (err) {
-    // Worker down / timeout / ağ — sessiz. Cron güvenlik ağı devrede.
-    // Görünürlük için loglanır ama kullanıcıya HİÇBİR etki yok.
-    console.error('[trigger-refresh] worker tazeleme tetiklenemedi (cron yedekte):', err)
+    if (isBenignWorkerError(err)) return
+
+    if (process.env.NODE_ENV === 'development') {
+      console.debug('[trigger-refresh] worker tazeleme tetiklenemedi (cron yedekte):', err)
+    }
   }
 }

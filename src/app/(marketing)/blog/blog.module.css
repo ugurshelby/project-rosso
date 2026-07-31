@@ -1,14 +1,8 @@
-/* ═══════════════════════════════════════════
-   Blog / Journal — Rosso Design System
-   Editorial dark · Archivo display · Geist Mono meta
-   Border-first ritim, amber accent (%10), 8pt boşluk.
-   Not: token ölçeğinde --space-7/9/14 YOK; yalnız
-   1,2,3,4,5,6,8,10,12,16,20 kullanılır.
-   ═══════════════════════════════════════════ */
+/* Sinematik Gece — landing ile aynı dil. Ortak primitifler: marketing-surfaces.css */
 
 .wrapper {
-  min-height: 100vh;
-  background: var(--color-bg);
+  position: relative;
+  z-index: 1;
 }
 
 /* ─── Ortak metadata parçacıkları ─── */
@@ -19,8 +13,9 @@
   font-size: 0.625rem;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: var(--color-accent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 88%, #fff);
+  border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 32%, transparent);
+  background: color-mix(in srgb, var(--landing-glow-violet) 8%, transparent);
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   white-space: nowrap;
@@ -45,9 +40,10 @@
 
 /* ─── Hero / Header ─── */
 .hero {
+  position: relative;
+  z-index: 1;
   max-width: 1080px;
   margin: 0 auto;
-  /* Fixed nav'ı (≈66px) her viewport'ta geçecek üst boşluk. */
   padding: clamp(7rem, 12vw, 9rem) var(--space-6) 0;
   display: grid;
   grid-template-columns: 1fr auto;
@@ -61,25 +57,6 @@
   gap: var(--space-4);
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.65rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.eyebrow::before {
-  content: '';
-  display: block;
-  width: 20px;
-  height: 1px;
-  background: var(--color-accent);
-}
 
 .title {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
@@ -112,10 +89,11 @@
   font-family: var(--font-geist-mono), monospace;
   font-size: clamp(3rem, 8vw, 5.5rem);
   font-weight: 700;
-  color: var(--color-border-strong);
+  color: color-mix(in srgb, var(--landing-glow-violet) 35%, var(--color-border-strong));
   letter-spacing: -0.06em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 48px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
 }
 
 .heroCountLabel {
@@ -140,32 +118,46 @@
   flex-direction: column;
   gap: var(--space-5);
   padding: clamp(var(--space-8), 4vw, var(--space-12));
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--color-accent) 4%, transparent) 0%,
-    var(--color-bg-elevated) 60%
-  );
+  border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 22%, transparent);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(
+      ellipse 90% 55% at 50% 0%,
+      color-mix(in srgb, var(--landing-glow-violet) 10%, transparent),
+      transparent 58%
+    ),
+    color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.52));
+  backdrop-filter: blur(16px) saturate(1.08);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
   text-decoration: none;
   overflow: hidden;
-  transition: border-color 220ms ease, transform 220ms ease;
+  transition: border-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35);
 }
 
 .featured::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 0;
-  width: 3px;
-  height: 100%;
-  background: var(--color-accent);
-  opacity: 0.7;
+  left: var(--space-6);
+  right: var(--space-6);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--landing-glow-rose) 55%, transparent),
+    color-mix(in srgb, var(--landing-glow-violet) 65%, transparent),
+    transparent
+  );
 }
 
 .featured:hover {
-  border-color: var(--color-border-strong);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--landing-glow-violet) 35%, transparent);
+  transform: translateY(-3px);
+  box-shadow:
+    0 28px 56px rgba(0, 0, 0, 0.45),
+    0 0 40px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
 }
 
 .featuredMeta {
@@ -188,7 +180,7 @@
 }
 
 .featured:hover .featuredTitle {
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 75%, var(--color-text-primary));
 }
 
 .featuredExcerpt {
@@ -209,7 +201,7 @@
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-rose) 82%, var(--color-accent));
 }
 
 .featured:hover .featuredCue svg {
@@ -270,14 +262,14 @@
 }
 
 .entry:hover {
-  background: var(--color-bg-elevated);
+  background: color-mix(in srgb, var(--landing-glow-violet) 5%, var(--color-bg-elevated));
 }
 
 .entryIndex {
   font-family: var(--font-geist-mono), monospace;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-border-strong);
+  color: color-mix(in srgb, var(--landing-glow-rose) 55%, var(--color-border-strong));
   letter-spacing: -0.02em;
   padding-top: 2px;
   font-variant-numeric: tabular-nums;
@@ -285,7 +277,7 @@
 }
 
 .entry:hover .entryIndex {
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 85%, #fff);
 }
 
 .entryBody {
@@ -314,7 +306,7 @@
 }
 
 .entry:hover .entryTitle {
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 72%, var(--color-text-primary));
 }
 
 .entryExcerpt {
@@ -335,16 +327,17 @@
 
 .entry:hover .entryArrow {
   transform: translate(3px, -3px);
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-rose) 80%, var(--color-accent));
 }
 
 /* ═══════════════════════════════════════════
    POST DETAY
    ═══════════════════════════════════════════ */
 .postWrapper {
+  position: relative;
+  z-index: 1;
   max-width: 720px;
   margin: 0 auto;
-  /* Fixed nav'ı (≈66px) geçecek üst boşluk. */
   padding: clamp(7rem, 10vw, 8rem) var(--space-6) var(--space-20);
 }
 
@@ -362,7 +355,7 @@
 }
 
 .backLink:hover {
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
 }
 
 .backLink:hover svg {
@@ -457,8 +450,12 @@
 }
 
 .postNavLink:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-bg-elevated);
+  border-color: color-mix(in srgb, var(--landing-glow-violet) 28%, transparent);
+  background: color-mix(in srgb, var(--landing-glow-violet) 5%, var(--color-bg-elevated));
+}
+
+.postNavLink:hover .postNavTitle {
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, var(--color-text-primary));
 }
 
 .postNavDir {
@@ -479,21 +476,18 @@
   transition: color 200ms ease;
 }
 
-.postNavLink:hover .postNavTitle {
-  color: var(--color-accent);
-}
-
-/* ─── Yazı sonu CTA ─── */
 .postCta {
   margin-top: var(--space-16);
   padding: clamp(var(--space-8), 5vw, var(--space-10)) var(--space-8);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--color-accent) 6%, transparent) 0%,
-    var(--color-bg-elevated) 55%
-  );
+  border: 1px solid color-mix(in srgb, var(--landing-glow-wine) 20%, transparent);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(
+      ellipse 90% 60% at 50% 0%,
+      color-mix(in srgb, var(--landing-glow-wine) 10%, transparent),
+      transparent 58%
+    ),
+    color-mix(in srgb, var(--color-bg-elevated) 55%, rgba(0, 0, 0, 0.48));
   text-align: center;
 }
 
@@ -515,105 +509,13 @@
   font-weight: 300;
 }
 
-.postCtaButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 12px var(--space-6);
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-accent-fg);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 200ms ease, transform 200ms ease, box-shadow 200ms ease;
-}
-
-.postCtaButton:hover {
-  background: var(--color-accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-accent) 35%, transparent);
-}
-
-.postCtaButton:active {
-  transform: scale(0.98);
-}
-
-/* ─── Blog liste sonu CTA band (landing dili) ─── */
 .ctaBand {
-  position: relative;
-  overflow: hidden;
   max-width: 1080px;
   margin: clamp(var(--space-16), 9vw, var(--space-20)) auto 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.ctaBandGlow {
-  position: absolute;
-  bottom: -120px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 700px;
-  max-width: 100%;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse,
-    color-mix(in srgb, var(--color-accent) 9%, transparent) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
 }
 
 .ctaBandInner {
-  position: relative;
-  text-align: center;
-  padding: clamp(var(--space-16), 8vw, 6rem) var(--space-6) var(--space-20);
-}
-
-.ctaBandTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  color: var(--color-text-primary);
-  margin: 0 0 var(--space-4);
-}
-
-.ctaBandSub {
-  font-size: var(--text-base);
-  color: var(--color-text-secondary);
-  line-height: 1.65;
-  max-width: 46ch;
-  margin: 0 auto var(--space-8);
-  font-weight: 300;
-}
-
-.ctaBandButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 12px var(--space-8);
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-accent-fg);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 200ms ease, transform 200ms ease, box-shadow 200ms ease;
-}
-
-.ctaBandButton:hover {
-  background: var(--color-accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-accent) 35%, transparent);
-}
-
-.ctaBandButton:active {
-  transform: scale(0.98);
+  padding-bottom: var(--space-20);
 }
 
 /* ═══════════════════════════════════════════
@@ -678,8 +580,6 @@
 @media (prefers-reduced-motion: reduce) {
   .featured,
   .featured .featuredCue svg,
-  .postCtaButton,
-  .ctaBandButton,
   .postNavLink,
   .entryArrow,
   .backLink svg {
@@ -693,11 +593,6 @@
   .featured:hover .featuredCue svg,
   .backLink:hover svg,
   .entry:hover .entryArrow {
-    transform: none;
-  }
-
-  .postCtaButton:hover,
-  .ctaBandButton:hover {
     transform: none;
   }
 }

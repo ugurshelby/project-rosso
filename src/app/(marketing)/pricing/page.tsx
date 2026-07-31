@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Check, Minus } from 'lucide-react'
+import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import styles from './pricing.module.css'
 
 export const metadata: Metadata = {
@@ -73,7 +74,9 @@ function CellValue({ value }: { value: string | boolean }) {
 
 export default function PricingPage() {
   return (
-    <main className={styles.wrapper}>
+    <main className={`mkt-page ${styles.wrapper}`}>
+      <MarketingAtmosphere />
+
       <header className={styles.hero}>
         <div className={styles.eyebrow}>Planlar</div>
         <h1 className={styles.title}>Alfa — ödeme yok</h1>
@@ -166,7 +169,11 @@ export default function PricingPage() {
 
       <section className={styles.ctaBand} aria-label="Alfaya katıl">
         <div className={styles.ctaBandGlow} aria-hidden />
+        <div className={styles.ctaBandVignette} aria-hidden />
         <div className={styles.ctaBandInner}>
+          <p className={styles.ctaBandEpilogue} aria-hidden>
+            Son
+          </p>
           <h2 className={styles.ctaBandTitle}>Alfa boyunca ödeme yok</h2>
           <p className={styles.ctaBandSub}>
             Kart istenmez. Erken katılanlar fiyatlandırmanın nasıl olması

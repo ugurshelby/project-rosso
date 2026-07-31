@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import styles from './privacy.module.css'
 
 export const metadata: Metadata = {
@@ -34,7 +35,8 @@ const DATA_CATEGORIES: { name: string; purpose: string; retention: string }[] = 
 
 export default function PrivacyPage() {
   return (
-    <main className={styles.wrapper}>
+    <main className={`mkt-page ${styles.wrapper}`}>
+      <MarketingAtmosphere />
       <Link href="/" className={styles.backLink}>
         <ArrowLeft size={16} aria-hidden />
         Ana sayfa

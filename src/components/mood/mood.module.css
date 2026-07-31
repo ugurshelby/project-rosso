@@ -57,6 +57,19 @@
   color: var(--color-text-primary);
 }
 
+/* Paket hazırlanıyor durumu (2026-08-01, Aşama 3 · paket #6).
+   `mood_pkg` üretilene kadar sayfa CANLI HESABA DÜŞMEZ — bu durumu gösterir
+   (§12.4-A bağlayıcı kuralı). Dashboard'daki `.statsPreparing` ile aynı dil. */
+.preparing {
+  margin: 0;
+  padding: var(--space-8) 0;
+  text-align: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+}
+
 /* ── Mood HERO — sinematik. SVG kapak + mood renginden beslenen atmosfer.
    Kapağın baskın rengi CSS değişkeniyle geliyor (--mood-tint), her mood kendi
    renginde yıkanıyor. Playlist hero'sundan farkı: gerçek foto değil, üretilmiş

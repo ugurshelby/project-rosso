@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
-import { moodByKey, getMoodPlaylist, MOOD_TRACK_LIMIT } from '@/lib/analytics/mood'
+import { moodByKey, getMoodPackage } from '@/lib/analytics/mood'
 import { TrackTable } from '@/components/playlists/track-table'
 import { MoodHero } from '@/components/mood/mood-hero'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
@@ -33,7 +33,14 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // 2026-07-30: Efendim'in ürün kararı — mood playlist'leri sabit 50 şarkı
   // (`MOOD_TRACK_LIMIT`). Eskiden 40'tı; liste sayfası ise 30 istiyordu, yani
   // aynı mood iki yerde iki farklı uzunlukta görünüyordu.
-  const tracks = await getMoodPlaylist(user.id, mood.key, MOOD_TRACK_LIMIT)
+  //
+  // 2026-08-01 (Aşama 3 · paket #6): sayfa `mood_pkg`'den okuyor (0169+0171) —
+  // ~300 ms → 0,071 ms. Paket yoksa CANLI HESABA DÜŞMEZ, "hazırlanıyor" der
+  // (§12.4-A). `/api/mood/create-playlist` bilinçli olarak RPC'de kaldı:
+  // Spotify'a bayat liste yazmamak için.
+  const pkg = await getMoodPackage(user.id, mood.key)
+  const preparing = pkg === null
+  const tracks = pkg ?? []
 
   // Mood şarkılarını TrackTable'ın beklediği satır şekline map et.
   const trackRows = tracks.map((t, i) => ({
@@ -68,7 +75,13 @@ export default async function MoodDetailPage({ params }: PageProps) {
       />
 
       <section className={playlistDetailStyles.trackSection} aria-label="Şarkılar">
-        <TrackTable rows={trackRows} />
+        {preparing ? (
+          <p className={styles.preparing} role="status">
+            Müzik geçmişin analiz ediliyor — bu an birazdan hazır.
+          </p>
+        ) : (
+          <TrackTable rows={trackRows} />
+        )}
       </section>
     </div>
   )

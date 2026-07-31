@@ -198,7 +198,7 @@ Belgede ölçülen ağır sorgular, **doğru sınıfına yerleştirildiğinde** 
 | 1.4-A · `tracks` seq scan [Hastalık-T] | 🔴 1656 ms/sorgu | — | ⚠ **Paketleme GİZLER, çözmez** — cron aynı JOIN'i öder (bkz. §11.4) |
 | 1.6-A · Faz 2 önbelleksiz özet | 🔴 1609 ms/tık | **B · Günlük** | ~4 ms |
 | 1.7-A · Saatlik dağılım | ~~1342~~ → 🟢 126 ms/tık | **B · Günlük** ✅ **YAPILDI** (0163) | **0,016 ms** ölçüldü |
-| 1.8-A · Dönem değişimi 13 sorgu | 🟠 ~5,2 s boşa | **B** (hafta/ay/yıl/tümü hepsi B) | tıklama ~0 sorgu |
+| 1.8-A · Dönem değişimi 13 sorgu | 🟠 yalnız `alltime` pahalı (2211 ms) | **B** — ama **yalnız `alltime`** ✅ **YAPILDI** (0167) | **0,012 ms** · hafta/ay/yıl RPC'de kaldı (6–55 ms, bayatlamasın) |
 | 2.3-A · Taste Tür DNA | 🔴 1047 ms/tık | **B · Günlük** | ~5 ms |
 | 2.4-A · `user_era_shift` | 🟠 1412 ms/tık | **B · Günlük** | ~2 ms |
 | 2.5-A · Kronotip | 🟠 988 ms/tık | **B · Günlük** | ~5 ms |
@@ -334,7 +334,7 @@ tutulursa günlük ekleme sıralamayı paket içinde düzeltebilir.
 | Paket | Besleyeceği komponentler | Sınıf | Bugünkü maliyet |
 |---|---|---|---|
 | ✅ **`user_stats_pkg`** **VAR** (0165) | Dashboard StatBar (4 kutu) · **Profil tür haritası** | B · Günlük | ~~4684~~ → 🟢 **0,015 ms** |
-| **`user_period_pkg`** (4 satır: hafta/ay/yıl/tümü) | Dashboard "Dinlemelerim" · dönem seçici | B · Günlük | 🟠 ~1000 ms/tık |
+| ✅ **`user_period_pkg`** **VAR** (0167) — **1 satır**, 4 değil | Dashboard "Dinlemelerim" (yalnız Tüm Zamanlar) | B · Günlük | ~~2211+1424~~ → 🟢 **0,012 ms** |
 | ✅ **`user_pattern_pkg`** **VAR** (0163) | Saatlik dağılım · platform donut (Dashboard) | B · Günlük | ~~1342 + 988~~ → 🟢 **0,016 ms** |
 | **`user_taste_pkg`** (kısmen VAR) | Tür DNA · kimlik rozetleri · era | B · Günlük | 🔴 1047 + 1412 ms |
 | **`journey_year_pkg`** | Journey yıl kartları + kapak mozaiği | B+C | 🔴 3303 + 1200 ms |
@@ -919,8 +919,8 @@ kaydı, Faz 3/4 profili). Süreler `EXPLAIN ANALYZE` ile doğrudan veritabanınd
 | ② | **Son Dinlenenler** (5 satır) | `play_events` + `tracks` JOIN, limit 5 | 🟢 ~10 ms | limit 5, indeksli |
 | ③ | **Dinlemelerim** → özet | `recap_listening_summary` (ay) | 🟡 ~310 ms | önbellek atlanıyor |
 | ④ | **Dinlemelerim** → top şarkı | `recap_top_tracks` (ay) | 🟡 **308 ms** | ay penceresi |
-| ④ | aynısı, **"Tüm Zamanlar"** seçilince | `recap_top_tracks` (null) | 🔴 **1568 ms** | 5 kat artış |
-| ⑤ | **Dinlemelerim** → top sanatçı | `recap_top_artists` | 🟠 ~647 ms\* | \*`pg_stat_statements` ortalaması |
+| ④ | aynısı, **"Tüm Zamanlar"** seçilince | ~~`recap_top_tracks` (null)~~ → ✅ `user_period_pkg` | ~~1568 ms~~ → 🟢 **0,012 ms** | paket #5, 0167 · gerçek ölçüm 2211 ms'ti |
+| ⑤ | **Dinlemelerim** → top sanatçı | `recap_top_artists` · `alltime` → ✅ **aynı paket** | dar pencere 🟢 133 ms · ~~alltime 1424~~ → **0 ek sorgu** | tek `select` üçünü besler |
 | ⑥⑦ | **Recaplerın** (2 kart) | `list_recaps` × **2** | 🟡 **61 ms × 2** | bkz. Bulgu 1.5-A |
 | ⑧ | **FreshnessBar** ("2sa önce") | `platform_connections` | 🟢 ~5 ms | küçük tablo |
 | ⑨ | **Playlist CTA** (sayı) | `playlists` COUNT | 🟢 ~5 ms | 141 satır |
@@ -1313,6 +1313,24 @@ gerçekten yapılıyor.
 %75'i tek başına Tür sayısı sorgusu (4684 ms). O önbelleğe alınınca sekme geçişi
 ~1,5 saniyeye düşer ve bu bulgunun önceliği kendiliğinden azalır. **Önce kök nedeni
 düzeltmek, sonra kalanı ölçmek** — yoksa gereksiz mimari değişikliği yapılır.
+
+> ### ✅ ÇÖZÜLDÜ — 2026-07-31, Aşama 3 · paket #4 + #5 (0165, 0167)
+>
+> **"Önce kök nedeni düzelt, sonra kalanı ölç" önerisi doğru çıktı** — ama
+> beklenenden farklı bir yerde. Yeniden ölçüm (§6.1) sekmelerin **zaten ucuz**
+> olduğunu gösterdi:
+>
+> | Sekme | `recap_top_tracks` |
+> |---|---|
+> | Hafta | 6 ms · Ay 55 ms · Yıl 43 ms |
+> | **Tüm Zamanlar** | **2211 ms** — tek pahalı sekme |
+>
+> Yani "13 sorgu × 4 sekme" tablosu yanıltıcıydı: maliyet sekme sayısında değil,
+> **tek bir sekmede** toplanmıştı. Üç sekme dokunulmadan bırakıldı (paketlenselerdi
+> bayat veri gösterirlerdi), yalnız `alltime` paketlendi → **0,012 ms**.
+>
+> Dönem-**bağımsız** kısım da (Tür sayısı, StatBar) paket #4 ile çözüldü.
+> A/B/C yollarının hiçbiri gerekmedi — sayfa yapısı hiç değişmedi.
 
 ---
 
@@ -3628,7 +3646,7 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 | 2 | ✅ **`user_taste_pkg`** | Taste + **Profil** + `/u/…` | 🔴 423 ms × 3 sayfa | 🟠 günlük, tam hesap |
 | 3 | ✅ **`user_pattern_pkg`** | **Dashboard** (yalnız — kapsam ölçümle daraldı) | 🟢 **187 ms** (belge 972 dedi, 5 kat abartı) | 🟢 günlük, tam hesap |
 | 4 | ✅ **`user_stats_pkg`** | Dashboard + Profil | 🟢 **121–1276 ms** (belge 4684 dedi — bulunamadı) | 🟢 günlük, tam hesap |
-| 5 | **`user_period_pkg`** (4 pencere) | Dashboard dönem seçici | 🟠 ~1000 ms/tık | 🟢 günlük, **delta** |
+| 5 | ✅ **`user_period_pkg`** (**1 pencere**, 4 değil) | Dashboard "Dinlemelerim" | 🔴 **2211 ms** (yalnız `alltime`) | 🟢 günlük, tam hesap |
 | 6 | **`mood_pkg`** | `/mood/[key]` | 🔴 1533 ms | 🟠 günlük × 5 mood |
 | 7 | **`playlist_reco_pkg`** | Playlist detayı | 🔴 **4400 ms** | 🔴 en pahalı — **son 30 gün süzgeci şart** |
 
@@ -3844,6 +3862,84 @@ paket bu (tüm zamanlar).
 sonra silindi.
 
 ⚠ Railway cron'u **kurulmadı** — dördü birden bekliyor.
+
+##### ✅ Paket #5 `user_period_pkg` UYGULANDI (2026-07-31, migration 0167+0168)
+
+Dashboard "Dinlemelerim": özet + top şarkılar + top sanatçılar.
+
+| Yol *(ölçüm: 2026-07-31, `alltime`)* | Önce | Sonra |
+|---|---|---|
+| `recap_top_tracks` | **2211 ms** (tekrar 145 — 15 kat oynaklık) | — |
+| `recap_top_artists` | **1424 ms** | — |
+| `recap_listening_summary` | 17 ms (önbellekli) | — |
+| **Paket okuma** | — | **0,012 ms** · buffer **2** · `Index Scan` |
+
+**Doğruluk birebir (`INTERSECT`):** 15/15 şarkı + 15/15 sanatçı + 3/3 özet —
+üç gerçek kullanıcının hepsinde (paketin ilk 5'i = canlı RPC top-5).
+
+###### ⚠ Belgenin "4 pencere" şeması ölçümle çürüdü
+
+§12.4-B bu paketi `user × dönem` (4 sabit satır) + delta diye tanımlıyordu.
+Ölçüm maliyetin **tek pencerede** toplandığını gösterdi:
+
+| Pencere | `recap_top_tracks` |
+|---|---|
+| Hafta | **6 ms** 🟢 |
+| Ay *(sayfanın varsayılanı)* | **55 ms** 🟢 |
+| Yıl | **43 ms** 🟢 |
+| **Tüm Zamanlar** | **2211 ms** 🔴 |
+
+Sebep: dar pencerelerde tarih indeksi satırları **önce** kesiyor. `alltime`'da
+süzgeç düşünce 124 bin satır katalogla JOIN'lenip gruplanıyor ve `LIMIT 5`
+**en sonda** uygulanıyor — [Hastalık-T] deseni.
+
+> **✅ KARAR (Efendim, 2026-07-31):** yalnız `alltime` paketlenir.
+
+- Kazancın **%97'si** tek pencerede
+- Gece yükü 4 kat yerine **1 kat**
+- Hafta/ay/yıl zaten hızlı **ve sık değişiyor** — paketlenselerdi kullanıcı dün
+  dinlediğini bugün "bu hafta"da göremezdi. Bu **yanlış** olurdu, yalnız yavaş
+  değil. Tazelik bütçesi burada hıza değil **doğruluğa** hizmet ediyor
+- `alltime` ise donmuş veri (%99,4'ü 30 günden eski) — asıl uygun olan o
+
+Anahtar böylece gerçekten `user` (tek satır), paket #4'ün aynı deseni.
+
+⚠ Belgedeki **"~1000 ms/tık"** da yanlıştı — bu sefer **aşağı** yönlü. Gerçek
+`alltime`: 2211 / 1701 / 866 ms (üç kullanıcı). Ve aynı sorgu ikinci koşumda
+**145 ms** — 15 kat oynaklık (§11.4). Tek sayıya değil **büyüklük sırasına**
+bakılmalı, belgenin kendi kuralı.
+
+###### 📐 Top-50 tut, 5 göster
+
+§12.4'ün top-N kuralı uygulandı: paket **50** satır tutuyor (payload 5,7 kB).
+Yalnız top-5 tutulsaydı altıncı şarkı öne geçtiğinde paket bunu bilemez, baştan
+hesap gerekirdi. UI 5'ini gösteriyor; fazlası ileride "daha fazla göster" için
+hazır duruyor.
+
+###### 🔬 İki mevcut test kırıldı — ve haklıydılar
+
+`alltime sends undefined p_from` ve `maps summary row` testleri `alltime` ile
+**RPC sözleşmesini** sınıyordu; o yol artık pakete gidiyor. İkisi de amacı
+korunarak taşındı (biri Faz 2'ye — RPC'ye düşen tek `alltime` yolu, diğeri dar
+pencereye). **Testler davranış değişikliğini doğru yakaladı.**
+
+⚠ **Bu paket üç fonksiyonu birden etkiliyor** (`getTopTracks`, `getTopArtists`,
+`getTotalListeningTime`) ve mobil API rotaları da (`/api/analytics/*`) `source`
+vermeden çağırıyor — onlar da `alltime` istediklerinde paketten besleniyor.
+Dönem/kaynak koşulu bozulursa hafta/ay/yıl da pakete düşer ve kullanıcı **bayat**
+veri görür; "yanlış" olmadığı için hiçbir hata üretmez. 7 test bu koşulun bekçisi.
+
+**Paket sözleşmesi (§12.4):** `user` anahtar · `ON DELETE CASCADE` (KVKK
+otomatik) · RLS okuma-yalnız · aday `recap_real_user_ids()` · **paket yoksa boş
+döner, canlı hesaba düşmez**. Saat dilimi damgası yok (tüm zamanlar).
+
+⚠ Faz 2'de "Tüm Zamanlar" seçeneği zaten **kapalı** (`allowedPeriods` yalnız
+hafta+ay), yani bu paket o yola hiç uğramıyor.
+
+**0168:** `run_type`'a `period_pkg` eklendi; §4.4 gereği test kaydıyla denendi,
+sonra silindi.
+
+⚠ Railway cron'u **kurulmadı** — beşi birden bekliyor.
 
 ##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
 
@@ -4245,6 +4341,7 @@ Bu tablo, 2.4-A'nın tekrarlanmaması için **bağlayıcıdır.**
 | ✅ `user_pattern_pkg` | `recap_hourly_pattern` · `recap_platform_breakdown` **sayfa yolundan** çıktı | 126 / 61 ms | ⚠ **SİLİNMEDİ** — dönemli çağrılar: `/api/analytics/listening-pattern` + `/api/analytics/recap` (mobil). `user_hourly_play_counts` zaten paket #2'de çıkmıştı |
 | `user_taste_pkg` | `user_genre_all_counts` | 1047 ms | Taste |
 | `journey_year_pkg` | `get_journey_years` · `get_journey_year_covers` | 3303 / 171 ms | Journey |
+| ✅ `user_period_pkg` | `recap_top_tracks` · `recap_top_artists` **`alltime` yolundan** çıktı | 2211 / 1424 ms | ⚠ **SİLİNMEDİ** — hafta/ay/yıl (6–55 ms) ve Faz 2 hâlâ kullanıyor |
 | `playlist_reco_pkg` | — (RPC kalır, cron çağırır) | 4400 ms | — |
 | `mood_pkg` | — (RPC kalır, cron çağırır) | 1533 ms | — |
 | **Aşama 1'de yapıldı** | `user_era_shift` **sayfa yolundan** çıktı ✅ | 1412 ms | ⚠ `/api/analytics/taste` hâlâ kullanıyor → **SİLİNMEDİ** |
@@ -4285,7 +4382,7 @@ geride kalır ve **kimse fark etmez.**
 | 4 | ✅ `user_pattern_pkg` | `user` (**yalnız `alltime`** — dönemli çağrılar RPC'de kalır) | B · Günlük | ⚠ delta **mümkün ama YAZILMADI**: tam hesap 187 ms, altyapı bu fiyata değmez | cron · faz geçişi |
 | 5 | ✅ `user_stats_pkg` | `user` (**yalnız Faz 3+** — Faz 2 `p_source` yolu RPC'de kalır) | B · Günlük | ❌ **delta YAZILMADI**: ürünü tekil sayımlar, §12.4-C'nin "tekil sayımlar toplanamaz" uyarısı bunu çürütüyor | cron · faz geçişi |
 | 6 | `mood_pkg` | `user × mood` (5 sabit) | B · Günlük | ❌ tam hesap | cron · faz geçişi |
-| 7 | `user_period_pkg` | `user × dönem` (4 sabit) | B · Günlük | ✅ **delta (kayan pencere)** | cron · faz geçişi |
+| 7 | ✅ `user_period_pkg` | **`user`** (tek satır — ölçüm `user × dönem`'i çürüttü: hafta/ay/yıl 6–55 ms, RPC'de kalır) | B · Günlük | ❌ **delta YAZILMADI**: top-N sıralaması + tekil sayımlar toplanamaz | cron · faz geçişi |
 
 #### C. Efendim'in üç kararı — gerekçeleriyle
 

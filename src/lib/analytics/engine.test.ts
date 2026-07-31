@@ -144,9 +144,12 @@ describe('getTopTracks', () => {
     expect(recordedRpcCalls[0].args.p_limit).toBe(3)
   })
 
-  it('alltime sends undefined p_from', async () => {
+  it('alltime + Faz 2 sends undefined p_from', async () => {
+    // ⚠ 2026-07-31 (paket #5): `alltime` + tam geçmiş artık PAKETE gidiyor,
+    // bu sözleşme yalnız RPC yolunda geçerli. Faz 2 (`source` verili) alltime
+    // hâlâ RPC'ye düşen tek yol — sözleşme orada sınanıyor.
     mockRpcData = []
-    await getTopTracks('user-1', 'alltime', 5)
+    await getTopTracks('user-1', 'alltime', 5, 'api_realtime')
     expect(recordedRpcCalls[0].args.p_from).toBeUndefined()
   })
 })
@@ -187,8 +190,10 @@ describe('getTotalListeningTime', () => {
   })
 
   it('maps summary row', async () => {
+    // ⚠ 2026-07-31 (paket #5): `alltime` + tam geçmiş pakete geçti; RPC
+    // eşlemesi dar pencerelerde (ve Faz 2'de) sınanıyor.
     mockRpcData = [{ total_ms: 450000, total_tracks: 2, total_artists: 2 }]
-    const result = await getTotalListeningTime('user-1', 'alltime')
+    const result = await getTotalListeningTime('user-1', 'month')
     expect(result.total_ms).toBe(450000)
     expect(result.total_tracks).toBe(2)
     expect(result.total_artists).toBe(2)
@@ -426,6 +431,121 @@ describe('getDashboardStats', () => {
     expect(result.uniqueTracks).toBe(0)
     expect(result.topGenres).toEqual([])
     expect(result.favoriteGenre).toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// user_period_pkg (migration 0167, Aşama 3 · paket #5)
+//
+// ⚠ Bu paket ÜÇ fonksiyonu birden etkiliyor ve YALNIZ `alltime` + tam geçmiş
+// yolunda devreye giriyor. Dönem/kaynak koşulu bozulursa hafta/ay/yıl da
+// pakete düşer ve kullanıcı BAYAT veri görür — üstelik "yanlış" değil sadece
+// "eski" olduğu için hiçbir test/hata bunu yakalamaz.
+// ---------------------------------------------------------------------------
+
+describe('user_period_pkg — alltime yolu', () => {
+  const payload = {
+    summary: { total_ms: 14785937724, total_tracks: 15894, total_artists: 5135 },
+    top_tracks: Array.from({ length: 50 }, (_, i) => ({
+      track_id: `t${i}`,
+      title: `Şarkı ${i}`,
+      artist_name: `Sanatçı ${i}`,
+      play_count: 100 - i,
+      total_ms: 60000,
+      skip_count: 0,
+    })),
+    top_artists: Array.from({ length: 50 }, (_, i) => ({
+      artist_name: `Sanatçı ${i}`,
+      play_count: 200 - i,
+      total_ms: 90000,
+    })),
+  }
+
+  it('getTopTracks alltime → paketten, RPC çağırmaz', async () => {
+    mockSingleData = { payload }
+
+    const result = await getTopTracks('user-1', 'alltime', 5)
+
+    expect(recordedFromTables).toContain('user_period_pkg')
+    expect(recordedRpcCalls).toHaveLength(0)
+    // Paket 50 tutar, çağıran limit kadarını alır (§12.4 top-N kuralı).
+    expect(result).toHaveLength(5)
+    expect(result[0].raw_track_name).toBe('Şarkı 0')
+    expect(result[0].play_count).toBe(100)
+  })
+
+  it('getTopArtists alltime → paketten', async () => {
+    mockSingleData = { payload }
+
+    const result = await getTopArtists('user-1', 'alltime', 5)
+
+    expect(recordedRpcCalls).toHaveLength(0)
+    expect(result).toHaveLength(5)
+    expect(result[0].artist_name).toBe('Sanatçı 0')
+  })
+
+  it('getTotalListeningTime alltime → paketten', async () => {
+    mockSingleData = { payload }
+
+    const result = await getTotalListeningTime('user-1', 'alltime')
+
+    expect(recordedRpcCalls).toHaveLength(0)
+    expect(result.total_tracks).toBe(15894)
+    expect(result.total_artists).toBe(5135)
+    expect(result.total_playlists).toBe(0)
+  })
+
+  it('⚠ hafta/ay/yıl pakete DÜŞMEZ — RPC yolunda kalır', async () => {
+    // Bu koşul bozulursa kullanıcı "bu hafta"da dünkü dinlemelerini göremez:
+    // yanlış değil, sadece BAYAT — ve hiçbir hata üretmez.
+    mockRpcData = [{ track_id: 't1', title: 'X', artist_name: 'Y', play_count: 3, total_ms: 1, skip_count: 0 }]
+
+    for (const period of ['week', 'month', 'year'] as const) {
+      recordedRpcCalls = []
+      recordedFromTables = []
+      await getTopTracks('user-1', period, 5)
+
+      expect(recordedFromTables).not.toContain('user_period_pkg')
+      expect(recordedRpcCalls.map((c) => c.fn)).toContain('recap_top_tracks')
+    }
+  })
+
+  it('⚠ Faz 2 (source verilince) alltime bile pakete DÜŞMEZ', async () => {
+    mockRpcData = [{ track_id: 't1', title: 'X', artist_name: 'Y', play_count: 3, total_ms: 1, skip_count: 0 }]
+
+    await getTopTracks('user-1', 'alltime', 5, 'api_realtime')
+
+    expect(recordedFromTables).not.toContain('user_period_pkg')
+    expect(recordedRpcCalls.map((c) => c.fn)).toContain('recap_top_tracks')
+  })
+
+  it('paket YOKSA boş döner — canlı hesaba DÜŞMEZ', async () => {
+    mockSingleData = null
+
+    const tracks = await getTopTracks('user-1', 'alltime', 5)
+    const artists = await getTopArtists('user-1', 'alltime', 5)
+    const summary = await getTotalListeningTime('user-1', 'alltime')
+
+    expect(tracks).toEqual([])
+    expect(artists).toEqual([])
+    expect(summary.total_tracks).toBe(0)
+    expect(recordedRpcCalls).toHaveLength(0) // yedek RPC'ye düşmedi
+  })
+
+  it('bigint alanları string gelirse Number ile eşler', async () => {
+    mockSingleData = {
+      payload: {
+        summary: { total_ms: '14785937724', total_tracks: '15894', total_artists: '5135' },
+        top_tracks: [{ track_id: 't1', title: 'X', artist_name: 'Y', play_count: '42', total_ms: '60000', skip_count: '0' }],
+        top_artists: [{ artist_name: 'Y', play_count: '99', total_ms: '90000' }],
+      },
+    }
+
+    const tracks = await getTopTracks('user-1', 'alltime', 5)
+    const summary = await getTotalListeningTime('user-1', 'alltime')
+
+    expect(tracks[0].play_count).toBe(42)
+    expect(summary.total_tracks).toBe(15894)
   })
 })
 

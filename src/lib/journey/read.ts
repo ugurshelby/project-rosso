@@ -112,8 +112,135 @@ interface RawYear {
 }
 
 /**
+ * Paketten okunan yıl kartları + kapak mozaiği — TEK sorgu (Aşama 3, paket #1).
+ *
+ * `null` dönerse **paket henüz üretilmemiş** demektir; çağıran taraf
+ * *"hazırlanıyor"* göstermeli — **asla canlı hesaba düşmemeli** (§12.4-A
+ * bağlayıcı kuralı). Canlı hesap 3303 ms + yıl başına bir kapak sorgusu eder;
+ * bunu "yedek yol" diye bırakmak, düzelttiğimiz yavaşlığı en kötü anda
+ * (ilk ziyaret) geri getirirdi — Bulgu 4.5-A'nın hikâyesi.
+ */
+export interface JourneyYearsPackage {
+  years: JourneyYear[]
+  covers: Record<number, JourneyCover[]>
+  /** Paketin üretildiği an — tazelik göstergesi için. */
+  generatedAt: string
+}
+
+interface PkgPayload extends RawYear {
+  covers?: {
+    track_id: string
+    title: string
+    artist: string | null
+    spotify_id: string | null
+    image_url: string | null
+    plays: number
+  }[]
+}
+
+/** Ham paket satırını arayüz tiplerine çevirir (RPC yolundaki map ile aynı). */
+function mapPkgYear(p: PkgPayload): JourneyYear {
+  return {
+    year: p.year,
+    playCount: Number(p.play_count),
+    totalMinutes: Number(p.total_minutes),
+    trackCount: Number(p.track_count),
+    artistCount: Number(p.artist_count),
+    newArtistCount: Number(p.new_artist_count),
+    discoveryRate: Number(p.discovery_rate),
+    loyalty: Number(p.loyalty),
+    genreLabel: p.genre_label ?? '',
+    genreVariety: Number(p.genre_variety),
+    dominantShare: Number(p.dominant_share),
+    genreBreakdown: p.genre_breakdown ?? [],
+    isBreakpoint: p.is_breakpoint,
+    topTrack: p.top_track_title
+      ? {
+          title: p.top_track_title,
+          artist: p.top_track_artist ?? 'Bilinmeyen sanatçı',
+          plays: Number(p.top_track_plays ?? 0),
+        }
+      : null,
+  }
+}
+
+/**
+ * @param coversPerYear Kaç kapak döndürülsün. Paket 20 kapakla üretilir
+ * (§"paket ne tutmalı": top-N'de fazlasını sakla, azını göster) — sayfa 12
+ * istiyor. Fazla saklamak, gösterim sayısı değişince paketi yeniden üretme
+ * ihtiyacını kaldırır.
+ */
+export async function getJourneyYearsPackage(
+  userId: string,
+  coversPerYear = 12,
+): Promise<JourneyYearsPackage | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0159 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor (`db:types` scripti güvenilmez — bkz. lib/phase/read.ts notu).
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            order: (c: string, o: { ascending: boolean }) => Promise<{
+              data: { year: number; payload: PkgPayload; generated_at: string }[] | null
+              error: unknown
+            }>
+          }
+        }
+      }
+    )('journey_year_pkg')
+      .select('year, payload, generated_at')
+      .eq('user_id', userId)
+      .order('year', { ascending: true })
+
+    if (error) throw error
+    if (!data || data.length === 0) return null // paket YOK → "hazırlanıyor"
+
+    const years: JourneyYear[] = []
+    const covers: Record<number, JourneyCover[]> = {}
+
+    for (const row of data) {
+      years.push(mapPkgYear(row.payload))
+      covers[row.year] = (row.payload.covers ?? [])
+        .slice(0, coversPerYear)
+        .map((c) => ({
+          trackId: c.track_id,
+          title: c.title,
+          artist: c.artist ?? 'Bilinmeyen sanatçı',
+          spotifyId: c.spotify_id,
+          imageUrl: c.image_url,
+          plays: Number(c.plays),
+        }))
+    }
+
+    return {
+      years,
+      covers,
+      generatedAt: data[0]?.generated_at ?? new Date().toISOString(),
+    }
+  } catch (err) {
+    void systemLog({
+      operation: 'journey_year_pkg_read',
+      userId,
+      severity: 'warn',
+      errorCode: 'pkg_read_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+    })
+    // Okuma HATASI da "paket yok" sayılır — canlı hesaba düşmeyiz.
+    return null
+  }
+}
+
+/**
  * Yıl bazlı sinyaller (0071). Veri yetersiz yıllar HİÇ dönmez — Efendim'in
  * 2017/2018/2019'u (14 / 0 / 73 dinleme) burada yok.
+ *
+ * ⚠ 2026-07-31 (Aşama 3): Sayfa artık bunu ÇAĞIRMIYOR —
+ * `getJourneyYearsPackage` kullanıyor. Bu fonksiyon **paket üreticisinin**
+ * (SQL tarafı, `build_journey_year_pkg`) dayandığı RPC'yi sarmalıyor ve
+ * `/api/analytics/*` gibi başka çağıranlar için duruyor.
+ * Silmeden önce `grep` ile tüm çağıranlar aranmalı (§12.3).
  */
 export async function getJourneyYears(userId: string): Promise<JourneyYear[]> {
   try {

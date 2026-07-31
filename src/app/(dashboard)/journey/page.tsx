@@ -2,12 +2,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
 import { phaseGuard } from '@/lib/phase/guard'
-import {
-  getJourneyArc,
-  getJourneyYearCovers,
-  getJourneyYears,
-  type JourneyCover,
-} from '@/lib/journey/read'
+import { getJourneyArc, getJourneyYearsPackage } from '@/lib/journey/read'
 import { getTasteProfile } from '@/lib/analytics/taste-profile'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import styles from './journey.module.css'
@@ -31,18 +26,38 @@ export default async function JourneyPage() {
   const locked = await phaseGuard(user.id, 'canSeeJourney', 'Musical Journey', 3)
   if (locked) return locked
 
-  const [arc, years, tasteProfile] = await Promise.all([
+  // 2026-07-31 (Aşama 3, paket #1): Yıl kartları + kapak mozaiği artık TEK
+  // sorguda `journey_year_pkg`'den geliyor.
+  //
+  // ÖNCESİ: `get_journey_years` (3303 ms ort.) + yıl başına AYRI kapak sorgusu
+  // (N+1, Bulgu 4.4-A) — üstelik kapaklar yıllar gelene kadar BAŞLAYAMIYORDU.
+  // SONRASI: tek `select` → 0,13 ms (ölçüldü).
+  //
+  // Paket cron'la üretilir: açık yıl AYLIK, kapanmış yıl bir kez ve DONAR
+  // (Efendim kararı 2026-07-31; ölçüm: kapalı yılların son kaydı hep 31 Aralık).
+  const [arc, pkg, tasteProfile] = await Promise.all([
     getJourneyArc(user.id),
-    getJourneyYears(user.id),
+    getJourneyYearsPackage(user.id, COVERS_PER_YEAR),
     getTasteProfile(user.id),
   ])
 
-  // Kapak mozaikleri: her yıl için paralel. Yıl sayısı az (Efendim'de 7), tek
-  // seferde çekmek sayfayı yavaşlatmıyor ve istemcide bekleme olmuyor.
-  const coverPairs = await Promise.all(
-    years.map(async (y) => [y.year, await getJourneyYearCovers(user.id, y.year, COVERS_PER_YEAR)] as const),
-  )
-  const covers: Record<number, JourneyCover[]> = Object.fromEntries(coverPairs)
+  // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
+  // Kullanıcı Faz 3'e yeni geçtiyse ya da ZIP yeni işlendiyse paket henüz
+  // üretilmemiş olabilir. Eski yola düşmek 3303 ms + N sorguyu EN KÖTÜ ANDA
+  // (ilk ziyaret) geri getirirdi — Bulgu 4.5-A'nın hikâyesi.
+  if (!pkg) {
+    return (
+      <div className={styles.emptyPage}>
+        <h1 className={styles.emptyTitle}>Yolculuğun hazırlanıyor</h1>
+        <p className={styles.emptyBody}>
+          Müzik geçmişin analiz ediliyor. Birkaç dakika içinde burada olacak.
+        </p>
+        <Link href="/recap" className={styles.backLink}>← Recap&apos;lere dön</Link>
+      </div>
+    )
+  }
+
+  const { years, covers } = pkg
 
   // Yıl verisi yoksa yolculuk anlatılamaz — uydurma ekran göstermeyiz.
   if (!arc || years.length === 0) {

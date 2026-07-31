@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getDateRange, getTopTracks, getTopArtists } from '@/lib/analytics/engine'
+import { getTastePackage } from '@/lib/analytics/identity'
 import { getPlaylistExternalUrl } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
 export type Mood = 'Electric Indie' | 'Midnight Jazz' | 'Neon Pop' | 'Lo-fi Dawn'
@@ -421,17 +422,40 @@ export async function getProfileData(
   userId: string,
   featuredPlaylistId: string | null = null,
 ): Promise<ProfileData> {
-  const [stats, genreSpectrum, peakHour, streak, favorites, lastPlayed, hourlyBuckets, featuredPlaylist] =
+  // 2026-07-31 (Aşama 3, paket #2): `getPeakListeningHour` ve `getHourlyBuckets`
+  // AYNI 24 satırı (`user_hourly_play_counts`, 133 ms) ayrı ayrı çekiyordu —
+  // aynı `Promise.all` içinde, iki kez. Artık paketten TEK okuma yapılıyor
+  // (0,083 ms) ve ikisi de ondan türetiliyor.
+  //
+  // ⚠ Burada paket yoksa "hazırlanıyor" DEĞİL, eski RPC yoluna düşülür.
+  // Sebep: `/profile` başkasına da açık bir sayfa (`/u/[username]`) ve
+  // saatlik ısı haritası orada YAN bir bölüm — tüm profili "hazırlanıyor"
+  // diye kapatmak, bir bölüm için sayfayı kurban etmek olurdu. §12.4-A'nın
+  // "asla canlı hesap" kuralı, paketin BİRİNCİL veri olduğu yüzeyler için;
+  // burada birincil veri profilin kendisi.
+  const tastePkg = await getTastePackage(userId)
+
+  const [stats, genreSpectrum, peakHourFallback, streak, favorites, lastPlayed, hourlyFallback, featuredPlaylist] =
     await Promise.all([
       getListeningStats(userId),
       getGenreSpectrum(userId),
-      getPeakListeningHour(userId),
+      tastePkg ? Promise.resolve(null) : getPeakListeningHour(userId),
       getLongestStreak(userId),
       getTopFavorites(userId),
       getLastPlayedTrack(userId),
-      getHourlyBuckets(userId),
+      tastePkg ? Promise.resolve([]) : getHourlyBuckets(userId),
       getFeaturedPlaylist(userId, featuredPlaylistId),
     ])
+
+  const hourlyBuckets: HourlyBucket[] = tastePkg
+    ? tastePkg.chronotype.hourlyData.map((h) => ({ hour: h.hour, count: h.play_count }))
+    : hourlyFallback
+
+  const peakHour: PeakHour | null = tastePkg
+    ? (tastePkg.chronotype.available
+        ? { hour: tastePkg.chronotype.peakHour, playCount: tastePkg.chronotype.hourlyData[tastePkg.chronotype.peakHour]?.play_count ?? 0 }
+        : null)
+    : peakHourFallback
 
   const { archetype, mood } = deriveArchetype(
     peakHour,

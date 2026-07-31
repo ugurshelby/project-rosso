@@ -3,11 +3,7 @@ import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
 import { phaseGuard } from '@/lib/phase/guard'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
-import {
-  getGenreDistribution,
-  getChronotype,
-  getListeningYearRange,
-} from '@/lib/analytics/identity'
+import { getTastePackage, getListeningYearRange } from '@/lib/analytics/identity'
 import type {
   ChronotypeSummary,
   GenreDistribution,
@@ -129,14 +125,29 @@ export default async function TastePage() {
   // Hero alt başlığı bu sorgudan YALNIZ ilk/son yılı okuyordu; eski RPC ise yıl
   // başına şampiyon sanatçı + tür hesaplıyordu (1412 ms ort., max 3725 ms).
   // Zengin çıktı `/api/analytics/taste`'te aynen duruyor — orası değişmedi.
-  const [genre, chronotype, yearRange, tasteProfile, topStrips] = await Promise.all([
-    getGenreDistribution(user.id),
-    getChronotype(user.id),
+  // 2026-07-31 (Aşama 3, paket #2): Tür DNA + Kronotip artık TEK sorguda
+  // `user_taste_pkg`'den geliyor (0,083 ms). Öncesi: iki ayrı RPC, 290 + 133 ms.
+  const [tastePkg, yearRange, tasteProfile, topStrips] = await Promise.all([
+    getTastePackage(user.id),
     getListeningYearRange(user.id),
     getTasteProfile(user.id),
     getTopStrips(user.id, 10),
   ])
 
+  // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
+  if (!tastePkg) {
+    return (
+      <div className={styles.emptyState}>
+        <h1 className={styles.emptyTitle}>Zevkin hazırlanıyor</h1>
+        <p className={styles.emptyBody}>
+          Müzik geçmişin analiz ediliyor. Birkaç dakika içinde burada olacak.
+        </p>
+        <Link href="/dashboard" className={styles.emptyLink}>← Panele dön</Link>
+      </div>
+    )
+  }
+
+  const { genre, chronotype } = tastePkg
   const identity = deriveMusicalIdentity(chronotype, genre, yearRange)
   const dominantGenreColor = getDominantGenreColor(genre)
   const vibeCardId = matchVibeCard(tasteProfile, user.id)

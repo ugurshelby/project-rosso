@@ -56,9 +56,149 @@ function formatHourLabel(hour: number): string {
 }
 
 // ---------------------------------------------------------------------------
+// Paket okuma (Aşama 3, paket #2 — migration 0161)
+// ---------------------------------------------------------------------------
+
+/**
+ * Ham tür sayımlarını `GenreDistribution`'a çevirir.
+ *
+ * ⚠ Bu mantık hem RPC hem paket yolunda AYNI olmak zorunda — ayrışırsa iki
+ * yüzey farklı yüzde gösterir ve bunu kimse fark etmez. Bu yüzden tek yerde.
+ */
+function toGenreDistribution(
+  rows: Array<{ genre: string; play_count: number }>,
+): GenreDistribution {
+  const empty: GenreDistribution = { available: false, genres: [] }
+  if (rows.length === 0) return empty
+
+  const total = rows.reduce((sum, r) => sum + Number(r.play_count), 0)
+  if (total === 0) return empty
+
+  return {
+    available: true,
+    genres: rows
+      .map((r) => ({
+        genre: r.genre,
+        track_count: Number(r.play_count),
+        percentage: Math.round((Number(r.play_count) / total) * 10000) / 100,
+      }))
+      .slice(0, 6),
+  }
+}
+
+/** Ham saat kutularını `ChronotypeSummary`'ye çevirir (bkz. yukarıdaki not). */
+function toChronotype(
+  rows: Array<{ hour: number; play_count: number }>,
+): ChronotypeSummary {
+  const empty: ChronotypeSummary = {
+    available: false,
+    label: '',
+    peakHour: 0,
+    peakHourLabel: '00:00',
+    hourlyData: [],
+  }
+  if (rows.length === 0) return empty
+
+  const hourMap = new Map<number, number>()
+  let totalPlays = 0
+  for (const row of rows) {
+    hourMap.set(row.hour, Number(row.play_count))
+    totalPlays += Number(row.play_count)
+  }
+  // Eşik korunuyor: 20 dinlemenin altında "kronotip" demek yanıltıcı olur.
+  if (totalPlays < 20) return empty
+
+  const hourlyData = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    play_count: hourMap.get(hour) ?? 0,
+  }))
+
+  let peakHour = 0
+  let peakCount = 0
+  for (const { hour, play_count } of hourlyData) {
+    if (play_count > peakCount) {
+      peakCount = play_count
+      peakHour = hour
+    }
+  }
+
+  return {
+    available: true,
+    label: chronotypeLabel(peakHour),
+    peakHour,
+    peakHourLabel: formatHourLabel(peakHour),
+    hourlyData,
+  }
+}
+
+export interface TastePackage {
+  genre: GenreDistribution
+  chronotype: ChronotypeSummary
+  generatedAt: string
+}
+
+/**
+ * Tür DNA + Kronotip — TEK sorguda (`user_taste_pkg`, migration 0161).
+ *
+ * ÖNCESİ: iki ayrı RPC, 290 + 133 ms — ve `user_hourly_play_counts` profil
+ * sayfasında İKİ KEZ çağrılıyordu (`getPeakListeningHour` + `getHourlyBuckets`
+ * aynı 24 satırı ayrı ayrı çekiyordu).
+ * SONRASI: tek `select` → 0,083 ms (ölçüldü).
+ *
+ * `null` dönerse paket henüz üretilmemiş → çağıran *"hazırlanıyor"* göstermeli,
+ * **canlı hesaba düşmemeli** (§12.4-A bağlayıcı kuralı).
+ */
+export async function getTastePackage(userId: string): Promise<TastePackage | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0161 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor (`db:types` güvenilmez — bkz. lib/phase/read.ts notu).
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            maybeSingle: () => Promise<{
+              data: {
+                payload: {
+                  genres?: Array<{ genre: string; play_count: number }>
+                  hourly?: Array<{ hour: number; play_count: number }>
+                }
+                generated_at: string
+              } | null
+              error: unknown
+            }>
+          }
+        }
+      }
+    )('user_taste_pkg')
+      .select('payload, generated_at')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null // paket YOK → "hazırlanıyor"
+
+    return {
+      genre: toGenreDistribution(data.payload.genres ?? []),
+      chronotype: toChronotype(data.payload.hourly ?? []),
+      generatedAt: data.generated_at,
+    }
+  } catch {
+    // Okuma hatası da "paket yok" sayılır — canlı hesaba düşmeyiz.
+    return null
+  }
+}
+
+// ---------------------------------------------------------------------------
 // getGenreDistribution
 // ---------------------------------------------------------------------------
 
+/**
+ * ⚠ 2026-07-31 (Aşama 3): `/taste` sayfası artık bunu ÇAĞIRMIYOR —
+ * `getTastePackage` kullanıyor. Bu fonksiyon **paket üreticisinin** dayandığı
+ * RPC'yi sarmalıyor ve `/api/analytics/taste` (mobil) için duruyor.
+ * Silmeden önce `grep` ile tüm çağıranlar aranmalı (§12.3).
+ */
 export async function getGenreDistribution(
   userId: string
 ): Promise<GenreDistribution> {
@@ -73,24 +213,11 @@ export async function getGenreDistribution(
       p_user_id: userId,
     })
 
-    if (error || !data || data.length === 0) return empty
+    if (error || !data) return empty
 
-    const totalGenreOccurrences = data.reduce(
-      (sum, r) => sum + Number(r.play_count),
-      0
-    )
-    if (totalGenreOccurrences === 0) return empty
-
-    const genres = data
-      .map((r) => ({
-        genre: r.genre,
-        track_count: Number(r.play_count),
-        percentage:
-          Math.round((Number(r.play_count) / totalGenreOccurrences) * 10000) / 100,
-      }))
-      .slice(0, 6)
-
-    return { available: true, genres }
+    // Yüzde/sıralama mantığı paket yoluyla ORTAK (`toGenreDistribution`) —
+    // ikisi ayrışırsa aynı kullanıcı iki yüzeyde farklı yüzde görür.
+    return toGenreDistribution(data)
   } catch {
     return empty
   }
@@ -119,38 +246,10 @@ export async function getChronotype(userId: string): Promise<ChronotypeSummary> 
 
     if (error || !data) return empty
 
-    const hourMap = new Map<number, number>()
-    let totalPlays = 0
-    for (const row of data) {
-      hourMap.set(row.hour, Number(row.play_count))
-      totalPlays += Number(row.play_count)
-    }
-
-    if (totalPlays < 20) return empty
-
-    const hourlyData = Array.from({ length: 24 }, (_, hour) => ({
-      hour,
-      play_count: hourMap.get(hour) ?? 0,
-    }))
-
-    let peakHour = 0
-    let peakCount = 0
-    for (const { hour, play_count } of hourlyData) {
-      if (play_count > peakCount) {
-        peakCount = play_count
-        peakHour = hour
-      }
-    }
-
-    const label = chronotypeLabel(peakHour)
-
-    return {
-      available: true,
-      label,
-      peakHour,
-      peakHourLabel: formatHourLabel(peakHour),
-      hourlyData,
-    }
+    // Zirve saati / etiket / 20-dinleme eşiği mantığı paket yoluyla ORTAK
+    // (`toChronotype`) — ayrışırsa aynı kullanıcı iki yüzeyde farklı
+    // kronotip etiketi görür.
+    return toChronotype(data)
   } catch {
     return empty
   }

@@ -3571,8 +3571,8 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 
 | # | Paket | Düzelttiği sayfa | Ortalama maliyet | Gece yükü |
 |---|---|---|---|---|
-| 1 | **`journey_year_pkg`** | Journey | 🔴 **3303 ms** (+948 açığa çıkar) | 🟢 **aylık** — 10k kullanıcıda günde 333 |
-| 2 | **`user_taste_pkg`** (kısmen var) | Taste + Dashboard + **Profil** | 🔴 1047 / 1814 ms | 🟠 günlük, tam hesap |
+| 1 | ✅ **`journey_year_pkg`** | Journey | 🔴 **3303 ms** (+948 açığa çıkar) | 🟢 **aylık** — 10k kullanıcıda günde 333 |
+| 2 | ✅ **`user_taste_pkg`** | Taste + **Profil** + `/u/…` | 🔴 423 ms × 3 sayfa | 🟠 günlük, tam hesap |
 | 3 | **`user_pattern_pkg`** | Taste + Profil + Dashboard | 🟠 972 ms | 🟢 günlük, **delta** |
 | 4 | **`user_stats_pkg`** | Dashboard + Profil | 🟠 837 ms ort. (**4684 en ağır**) | 🟢 günlük, **delta** |
 | 5 | **`user_period_pkg`** (4 pencere) | Dashboard dönem seçici | 🟠 ~1000 ms/tık | 🟢 günlük, **delta** |
@@ -3596,6 +3596,49 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 
 ⚠ **`/gecmis` bu listede yok** — özel tarih aralığı yüzünden paketlenemiyor
 (§5.2-A). Tek çıkışı sorgunun kendisini düzeltmek.
+
+##### ✅ Paket #1 `journey_year_pkg` UYGULANDI (2026-07-30, `9d9c7c2`, migration 0159+0160)
+
+| Ölçüm | Önce | Sonra |
+|---|---|---|
+| Journey yıl kartları + kapaklar | **3303 ms + N sorgu** | **0,128 ms** (tek `select`) |
+
+**Doğruluk birebir:** 7/7 yıl × 14 alan, 20/20 kapak (`INTERSECT`).
+
+**Efendim'in "aylık yeter" kararı ölçüldü:** 19 paketin **16'sı donmuş**, yalnız
+3'ü aylık tazeleniyor. 10.000 kullanıcıda günde **333** paket (~18 dk) — günlük
+olsaydı 10.000. **30 kat** tasarruf.
+
+Üretim: `worker/app/cron/journey_pkg.py` (`STALE_AFTER_DAYS = 30`,
+`COVERS_PER_YEAR = 20`), 11 test. ⚠ **Railway cron'u henüz kurulmadı.**
+
+##### ✅ Paket #2 `user_taste_pkg` UYGULANDI (2026-07-31, migration 0161+0162)
+
+İki RPC tek pakete indi. Ölçüm **kimlikli** canlı sorgu (§11.5.2: `rows=0`
+dönen ölçüm ölçüm değildir — `auth.uid()` bekçisi işi bloklar):
+
+| RPC | Önce | Sonra |
+|---|---|---|
+| `user_genre_all_counts` | 290 ms | — |
+| `user_hourly_play_counts` | 133 ms | — |
+| **Paket okuma (toplam)** | **423 ms** | **0,102 ms** · buffer 4 · `Index Scan` |
+
+**Doğruluk birebir:** 59/59 tür satırı, 24/24 saat kutusu (`INTERSECT`).
+
+**Bu paket ÜÇ yüzeyi birden besliyor:** `/taste` (birincil), `/profile` ve
+`/u/[username]` (yan bölüm).
+
+⚠ **Bulunan sessiz israf:** `user_hourly_play_counts` profil sayfasında **iki
+kez** çağrılıyordu — `getPeakListeningHour` ve `getHourlyBuckets`, *aynı*
+`Promise.all` içinde, *aynı* 24 satır için. Paket tek okumayla ikisini besliyor.
+
+**Ayrışma önlemi:** yüzde/eşik/etiket mantığı `toGenreDistribution` ve
+`toChronotype`'a alındı; RPC yolu da paket yolu da bunları çağırıyor. Ayrı
+kalsalardı aynı kullanıcı iki yüzeyde farklı yüzde görür ve **hiçbir test bunu
+yakalamazdı**.
+
+⚠ `/api/analytics/taste` (mobil) bilinçli olarak **eski RPC yolunda bırakıldı**
+(§12.3: silmeden önce tüm çağıranları ara). ⚠ Railway cron'u **kurulmadı**.
 
 ##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
 

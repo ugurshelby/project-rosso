@@ -194,7 +194,7 @@ Belgede ölçülen ağır sorgular, **doğru sınıfına yerleştirildiğinde** 
 
 | Bulgu | Bugün | Doğru sınıf | Sınıfına konursa |
 |---|---|---|---|
-| 1.3-A · Dashboard tür sayısı | 🔴 4684 ms/tık | **B · Günlük** | ~4 ms |
+| 1.3-A · Dashboard tür sayısı | ~~4684~~ → 🟠 121–1276 ms/tık | **B · Günlük** ✅ **YAPILDI** (0165) | **0,015 ms** ölçüldü |
 | 1.4-A · `tracks` seq scan [Hastalık-T] | 🔴 1656 ms/sorgu | — | ⚠ **Paketleme GİZLER, çözmez** — cron aynı JOIN'i öder (bkz. §11.4) |
 | 1.6-A · Faz 2 önbelleksiz özet | 🔴 1609 ms/tık | **B · Günlük** | ~4 ms |
 | 1.7-A · Saatlik dağılım | ~~1342~~ → 🟢 126 ms/tık | **B · Günlük** ✅ **YAPILDI** (0163) | **0,016 ms** ölçüldü |
@@ -333,7 +333,7 @@ tutulursa günlük ekleme sıralamayı paket içinde düzeltebilir.
 
 | Paket | Besleyeceği komponentler | Sınıf | Bugünkü maliyet |
 |---|---|---|---|
-| **`user_stats_pkg`** | Dashboard StatBar (4 kutu) · `/gecmis` özet | B · Günlük | 🔴 4684 + 1609 ms |
+| ✅ **`user_stats_pkg`** **VAR** (0165) | Dashboard StatBar (4 kutu) · **Profil tür haritası** | B · Günlük | ~~4684~~ → 🟢 **0,015 ms** |
 | **`user_period_pkg`** (4 satır: hafta/ay/yıl/tümü) | Dashboard "Dinlemelerim" · dönem seçici | B · Günlük | 🟠 ~1000 ms/tık |
 | ✅ **`user_pattern_pkg`** **VAR** (0163) | Saatlik dağılım · platform donut (Dashboard) | B · Günlük | ~~1342 + 988~~ → 🟢 **0,016 ms** |
 | **`user_taste_pkg`** (kısmen VAR) | Tür DNA · kimlik rozetleri · era | B · Günlük | 🔴 1047 + 1412 ms |
@@ -915,7 +915,7 @@ kaydı, Faz 3/4 profili). Süreler `EXPLAIN ANALYZE` ile doğrudan veritabanınd
 | # | Bölüm (ekranda) | Fonksiyon | Ölçüm | Not |
 |---|---|---|---|---|
 | ① | **Stat Bar** (Şarkı/Sanatçı/Tür/Dinleme) | `recap_listening_summary` (önbellek yolu) | 🟢 **3,6 ms** | önbellekten okuyor — mükemmel |
-| ① | **Stat Bar** → Tür sayısı | `user_genre_primary_counts` | 🔴 **4684 ms** | **en yavaş halka** |
+| ① | **Stat Bar** → Tür sayısı | ~~`user_genre_primary_counts`~~ → ✅ `user_stats_pkg` | ~~4684 ms~~ → 🟢 **0,015 ms** | paket #4, 0165 · gerçek ölçüm 121–1276 ms'ti |
 | ② | **Son Dinlenenler** (5 satır) | `play_events` + `tracks` JOIN, limit 5 | 🟢 ~10 ms | limit 5, indeksli |
 | ③ | **Dinlemelerim** → özet | `recap_listening_summary` (ay) | 🟡 ~310 ms | önbellek atlanıyor |
 | ④ | **Dinlemelerim** → top şarkı | `recap_top_tracks` (ay) | 🟡 **308 ms** | ay penceresi |
@@ -997,6 +997,26 @@ nadir), ama **her dashboard açılışında** yeniden hesaplanıyor.
 dashboard yalnız `.length`'ini kullanıyor. Başka bir sayfa bu diziyi gerçekten
 kullanıyor mu — Bölüm 2'de (`/taste`) kontrol edilecek. Kullanıyorsa iki ayrı
 fonksiyon gerekir: biri sayı (önbellekli), biri liste.
+
+> ### ✅ ÇÖZÜLDÜ — 2026-07-31, Aşama 3 · paket #4 (migration 0165+0166)
+>
+> **C yolu seçildi** (ayrı paket tablosu), A değil: `user_listening_summary_cache`
+> tür sayımını tutmuyor ve oraya kolon eklemek iki farklı tazelik ihtiyacını
+> tek tabloya bağlardı. Sonuç: **0,015 ms** · buffer 2 · `Index Scan`.
+>
+> **Yukarıdaki "Dikkat" sorusunun cevabı: EVET, kullanılıyor.** `getGenreSpectrum`
+> (Profil tür haritası) aynı diziyi okuyor. Ama **iki ayrı fonksiyon GEREKMEDİ** —
+> ikisi de aynı paketten besleniyor, payda toplamları ölçümle eşit doğrulandı
+> (118.454 / 73.528 / 117.326). Ayrı tutulsalardı aynı kullanıcı iki yüzeyde
+> farklı tür yüzdesi görürdü.
+>
+> ⚠ **Ama bu bulgunun 4684 ms'si yanlıştı.** Kimlikli ölçüm (2026-07-31):
+> **121 / 862 / 1276 ms** — 4684 hiçbir koşumda görülmedi. Yukarıdaki
+> "her dashboard açılışında yeniden hesaplanıyor" teşhisi doğruydu; **maliyeti
+> abartılmıştı** (§11.4 değişken CPU, CLAUDE.md §6.1).
+>
+> RPC **silinmedi**: Faz 2 (`p_source='api_realtime'`) yolu onu kullanmaya
+> devam ediyor (§12.3).
 
 ---
 
@@ -3607,7 +3627,7 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 | 1 | ✅ **`journey_year_pkg`** | Journey | 🔴 **3303 ms** (+948 açığa çıkar) | 🟢 **aylık** — 10k kullanıcıda günde 333 |
 | 2 | ✅ **`user_taste_pkg`** | Taste + **Profil** + `/u/…` | 🔴 423 ms × 3 sayfa | 🟠 günlük, tam hesap |
 | 3 | ✅ **`user_pattern_pkg`** | **Dashboard** (yalnız — kapsam ölçümle daraldı) | 🟢 **187 ms** (belge 972 dedi, 5 kat abartı) | 🟢 günlük, tam hesap |
-| 4 | **`user_stats_pkg`** | Dashboard + Profil | 🟠 837 ms ort. (**4684 en ağır**) | 🟢 günlük, **delta** |
+| 4 | ✅ **`user_stats_pkg`** | Dashboard + Profil | 🟢 **121–1276 ms** (belge 4684 dedi — bulunamadı) | 🟢 günlük, tam hesap |
 | 5 | **`user_period_pkg`** (4 pencere) | Dashboard dönem seçici | 🟠 ~1000 ms/tık | 🟢 günlük, **delta** |
 | 6 | **`mood_pkg`** | `/mood/[key]` | 🔴 1533 ms | 🟠 günlük × 5 mood |
 | 7 | **`playlist_reco_pkg`** | Playlist detayı | 🔴 **4400 ms** | 🔴 en pahalı — **son 30 gün süzgeci şart** |
@@ -3738,6 +3758,92 @@ log yazarken patlardı** — ve bu, koşumu başarısız *göstermezdi* (log ayr
 
 ⚠ Railway cron'u **kurulmadı** — `journey_pkg`, `taste_pkg`, `pattern_pkg` üçü
 birden bekliyor.
+
+##### ✅ Paket #4 `user_stats_pkg` UYGULANDI (2026-07-31, migration 0165+0166)
+
+Dashboard StatBar (4 kutu) + Profil tür haritası — iki yüzey, tek paket.
+
+| Yol | Önce *(ölçüm: 2026-07-31)* | Sonra |
+|---|---|---|
+| `recap_listening_summary` (önbellek) | 17 ms | — |
+| `user_genre_primary_counts` | **121 · 862 · 1276 ms** (3 kullanıcı) | — |
+| **Paket okuma** | — | **0,015 ms** · buffer **2** · `Index Scan` |
+
+**Doğruluk birebir (`INTERSECT`):** **129/129 tür** satırı + **3/3 özet** satırı —
+üç gerçek kullanıcının hepsinde. Tür payda toplamları da eşit (118.454 /
+73.528 / 117.326), yani Profil yüzdeleri kaymıyor.
+
+###### ⚠ Belgedeki 4684 ms bulunamadı — §6.1'in ilk sınavı
+
+CLAUDE.md §6.1 gereği bu bölümün sayısına güvenilmedi, **yeniden ölçüldü:**
+
+| Kullanıcı | Olay | Tür | Ölçüm |
+|---|---|---|---|
+| `dde78cac` | 124.957 | 47 | **121 ms** · tekrar **189 ms** |
+| `08850f96` | 124.259 | 50 | **1276 ms** |
+| `ae1a8193` | 77.312 | 32 | **862 ms** |
+
+**4684 ms hiçbir koşumda görülmedi.** Üstelik en ÇOK veriye sahip kullanıcı
+EN HIZLISI — süre veri miktarıyla orantılı değil, §11.4'ün değişken CPU'su
+baskın. Belgedeki sayı en kötü anı manşete taşımıştı.
+
+⚠ İlk ölçümüm `rows=0` döndü — `user_genre_primary_counts`'un bekçisi bir
+`WHERE` **koşulu** (`p_user_id = auth.uid() OR auth.role() = 'service_role'`),
+yani yetkisiz çağrı hata vermez, **sessizce sıfır satır** döner. §11.5.2.
+
+###### ⚠ Sözleşme yine iki yerde yanlıştı
+
+§12.4-B bu paketi `user` anahtarlı + "✅ delta" yazıyordu; **ikisi de tutmadı.**
+
+**1. Anahtar:** `getDashboardStats` RPC'ye `p_source` geçiyor ve iki yol farklı
+sonuç veriyor — gerçek anahtar `user × source` olurdu:
+
+| Yol | Tür | Şarkı | Süre |
+|---|---|---|---|
+| Faz 3+ (tam geçmiş) | 47 | 15.894 | 121–189 ms |
+| Faz 2 (`api_realtime`) | **15** | **411** | 109–139 ms |
+
+Ve teorik değil: `dde78cac` bugün **Faz 2 override'lı** (doğal fazı 3).
+
+> **✅ KARAR (Efendim, 2026-07-31):** *"Karmaşıklaşmasın, hızlansın."*
+> → **Yalnız Faz 3+ paketlenir; Faz 2 RPC'de kalır.**
+
+Gerekçe ölçümle: Faz 2 penceresi ~20 gün ve küçük (411 şarkı, 109 ms) — orada
+RPC zaten ucuz, üstelik veri günde 60–180 satır büyüdüğü için paketlense bile
+sürekli bayatlardı. `user × source` gece yükünü **2 kat** artırırdı; zaten
+ucuz olan yol için. ⚠ Dallanma **sayfaya değil** `getDashboardStats` içine
+kondu — `page.tsx` tek satır bile değişmedi.
+
+**2. Delta:** §12.4-C'nin kendi uyarısı bunu çürütüyor — *"tekil sayımlar
+toplanamaz"*. Bu paketin ürünü tam da tekil sayımlar (kaç farklı şarkı/
+sanatçı/tür). Delta için gün bazlı `track_id` kümesi gerekirdi; ölçülen
+maliyet bunu haklı çıkarmıyor. **Tam hesap.**
+
+###### 🔬 Sıfır test kapsamı bulundu
+
+`getDashboardStats` ve `getGenreSpectrum`'un **hiç testi yoktu.** Davranışları
+değiştirildiğinde 345 test geçmeye devam etti — yani o yol sınanmıyordu.
+7 test eklendi; en kritiği `packageMissing` bayrağı **sabotajla doğrulandı**
+(bayrak kaldırılınca 2 test kırmızıya döndü).
+
+⚠ **`packageMissing` neden ayrı bir durum:** Paket yokken sayılar sıfır değil
+**bilinmiyor**. `hasData` bunu sıfır sansaydı ZIP'i olan kullanıcıya *"Spotify
+geçmişini yükle"* derdik — [page.tsx:190](src/app/(dashboard)/dashboard/page.tsx#L190)
+satırının **üçüncü** kez aynı sınıf hataya düşmesi olurdu (ilk ikisini Efendim
+yakalamıştı).
+⚠ Faz 2'nin RPC `catch`'ine bu bayrak **konulmaz** — konsaydı Faz 2 kullanıcısı
+sonsuza dek "hazırlanıyor" görürdü, çünkü onun paketi hiç üretilmeyecek.
+Bu da teste bağlandı.
+
+**Paket sözleşmesi (§12.4):** `user` anahtar · `ON DELETE CASCADE` (KVKK
+otomatik) · RLS okuma-yalnız · aday `recap_real_user_ids()` · **paket yoksa
+"hazırlanıyor"**. Saat dilimi damgası **yok** — tarih penceresi olmayan tek
+paket bu (tüm zamanlar).
+
+**0166:** `run_type`'a `stats_pkg` eklendi; §4.4 gereği test kaydıyla denendi,
+sonra silindi.
+
+⚠ Railway cron'u **kurulmadı** — dördü birden bekliyor.
 
 ##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
 
@@ -4135,7 +4241,7 @@ Bu tablo, 2.4-A'nın tekrarlanmaması için **bağlayıcıdır.**
 
 | Paket geldiğinde | Emekliye ayrılacak | Bugünkü maliyeti | Başka çağıran var mı? |
 |---|---|---|---|
-| `user_stats_pkg` | `user_genre_primary_counts` | 837 / 1814 ms | ⚠ Dashboard + Profil — ikisi de geçmeli |
+| ✅ `user_stats_pkg` | `user_genre_primary_counts` · `recap_listening_summary` **sayfa yolundan** çıktı | 121–1276 / 17 ms | ⚠ **SİLİNMEDİ** — Faz 2 (`p_source='api_realtime'`) hâlâ kullanıyor. Dashboard **ve** Profil ikisi de geçti ✅ |
 | ✅ `user_pattern_pkg` | `recap_hourly_pattern` · `recap_platform_breakdown` **sayfa yolundan** çıktı | 126 / 61 ms | ⚠ **SİLİNMEDİ** — dönemli çağrılar: `/api/analytics/listening-pattern` + `/api/analytics/recap` (mobil). `user_hourly_play_counts` zaten paket #2'de çıkmıştı |
 | `user_taste_pkg` | `user_genre_all_counts` | 1047 ms | Taste |
 | `journey_year_pkg` | `get_journey_years` · `get_journey_year_covers` | 3303 / 171 ms | Journey |
@@ -4177,7 +4283,7 @@ geride kalır ve **kimse fark etmez.**
 | 2 | `journey_year_pkg` | `user × yıl` | **C · Aylık** | ❌ tam hesap | cron (**yalnız açık yıl**) · faz geçişi |
 | 3 | `user_taste_pkg` | `user` | B · Günlük | ❌ tam hesap | cron · faz geçişi |
 | 4 | ✅ `user_pattern_pkg` | `user` (**yalnız `alltime`** — dönemli çağrılar RPC'de kalır) | B · Günlük | ⚠ delta **mümkün ama YAZILMADI**: tam hesap 187 ms, altyapı bu fiyata değmez | cron · faz geçişi |
-| 5 | `user_stats_pkg` | `user` | B · Günlük | ✅ **delta** | cron · faz geçişi |
+| 5 | ✅ `user_stats_pkg` | `user` (**yalnız Faz 3+** — Faz 2 `p_source` yolu RPC'de kalır) | B · Günlük | ❌ **delta YAZILMADI**: ürünü tekil sayımlar, §12.4-C'nin "tekil sayımlar toplanamaz" uyarısı bunu çürütüyor | cron · faz geçişi |
 | 6 | `mood_pkg` | `user × mood` (5 sabit) | B · Günlük | ❌ tam hesap | cron · faz geçişi |
 | 7 | `user_period_pkg` | `user × dönem` (4 sabit) | B · Günlük | ✅ **delta (kayan pencere)** | cron · faz geçişi |
 

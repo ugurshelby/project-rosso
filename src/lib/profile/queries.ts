@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import { getDateRange, getTopTracks, getTopArtists } from '@/lib/analytics/engine'
+import { getDateRange, getTopTracks, getTopArtists, getDashboardStats } from '@/lib/analytics/engine'
 import { getTastePackage } from '@/lib/analytics/identity'
 import { getPlaylistExternalUrl } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
@@ -124,23 +124,31 @@ export async function getListeningStats(userId: string): Promise<ListeningStats>
 // getGenreSpectrum — genre dağılımı (tracks.metadata join üzerinden)
 // ---------------------------------------------------------------------------
 
+/**
+ * 2026-07-31 (Aşama 3 · paket #4): `user_stats_pkg`'den okunuyor (0165).
+ * Önce `user_genre_primary_counts` RPC'si — 121–1276 ms; şimdi 0,015 ms.
+ *
+ * Profil sayfası Faz 3+ yüzeyi olduğu için `p_source` dallanması YOK
+ * (Dashboard'daki Faz 2 yolu buraya uğramıyor). Paket yoksa boş dizi döner —
+ * sayfa zaten tür haritasını gizler, canlı hesaba DÜŞMEZ (§12.4-A).
+ *
+ * ⚠ Yüzde mantığı `getDashboardStats` ile ORTAK girdi kullanıyor (aynı paket,
+ * aynı `genres` dizisi) — ayrışırlarsa aynı kullanıcı iki yüzeyde farklı tür
+ * görür ve hiçbir test bunu yakalamaz.
+ */
 export async function getGenreSpectrum(userId: string): Promise<GenreSlice[]> {
   try {
-    // 0106: DB tarafında birincil-tür toplaması (§1.65 düzeltmesi).
-    const supabase = await createClient()
-    const { data, error } = await supabase.rpc('user_genre_primary_counts', {
-      p_user_id: userId,
-    })
+    const stats = await getDashboardStats(userId)
+    const genres = stats.topGenres
+    if (genres.length === 0) return []
 
-    if (error || !data || data.length === 0) return []
-
-    const total = data.reduce((a, r) => a + Number(r.play_count), 0)
+    const total = genres.reduce((a, r) => a + r.count, 0)
     if (total === 0) return []
 
-    return data
+    return genres
       .map((r) => ({
         genre: r.genre,
-        pct: Math.round((Number(r.play_count) / total) * 100),
+        pct: Math.round((r.count / total) * 100),
       }))
       .slice(0, 6)
   } catch {

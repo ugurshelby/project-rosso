@@ -707,6 +707,19 @@
   color: var(--color-accent);
 }
 
+/* Paket hazırlanıyor durumu (2026-07-31, Aşama 3 · paket #4).
+   StatBar'ın yerini tutar: `user_stats_pkg` üretilene kadar sayılar
+   BİLİNMİYOR — canlı hesaba düşmek yerine durum gösterilir (§12.4-A).
+   `insightEmpty` ile aynı dil; kart içinde değil satır olarak durur. */
+.statsPreparing {
+  margin: 0;
+  padding: var(--space-4) 0;
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+}
+
 .insightEmpty {
   display: flex;
   align-items: center;

@@ -179,7 +179,7 @@ Belgede ölçülen ağır sorgular, **doğru sınıfına yerleştirildiğinde** 
 | 1.3-A · Dashboard tür sayısı | 🔴 4684 ms/tık | **B · Günlük** | ~4 ms |
 | 1.4-A · `tracks` seq scan [Hastalık-T] | 🔴 1656 ms/sorgu | — | ⚠ **Paketleme GİZLER, çözmez** — cron aynı JOIN'i öder (bkz. §11.4) |
 | 1.6-A · Faz 2 önbelleksiz özet | 🔴 1609 ms/tık | **B · Günlük** | ~4 ms |
-| 1.7-A · Saatlik dağılım | 🟠 1342 ms/tık | **B · Günlük** | ~4 ms |
+| 1.7-A · Saatlik dağılım | ~~1342~~ → 🟢 126 ms/tık | **B · Günlük** ✅ **YAPILDI** (0163) | **0,016 ms** ölçüldü |
 | 1.8-A · Dönem değişimi 13 sorgu | 🟠 ~5,2 s boşa | **B** (hafta/ay/yıl/tümü hepsi B) | tıklama ~0 sorgu |
 | 2.3-A · Taste Tür DNA | 🔴 1047 ms/tık | **B · Günlük** | ~5 ms |
 | 2.4-A · `user_era_shift` | 🟠 1412 ms/tık | **B · Günlük** | ~2 ms |
@@ -317,7 +317,7 @@ tutulursa günlük ekleme sıralamayı paket içinde düzeltebilir.
 |---|---|---|---|
 | **`user_stats_pkg`** | Dashboard StatBar (4 kutu) · `/gecmis` özet | B · Günlük | 🔴 4684 + 1609 ms |
 | **`user_period_pkg`** (4 satır: hafta/ay/yıl/tümü) | Dashboard "Dinlemelerim" · dönem seçici | B · Günlük | 🟠 ~1000 ms/tık |
-| **`user_pattern_pkg`** | Saatlik dağılım · kronotip · platform donut | B · Günlük | 🟠 1342 + 988 ms |
+| ✅ **`user_pattern_pkg`** **VAR** (0163) | Saatlik dağılım · platform donut (Dashboard) | B · Günlük | ~~1342 + 988~~ → 🟢 **0,016 ms** |
 | **`user_taste_pkg`** (kısmen VAR) | Tür DNA · kimlik rozetleri · era | B · Günlük | 🔴 1047 + 1412 ms |
 | **`journey_year_pkg`** | Journey yıl kartları + kapak mozaiği | B+C | 🔴 3303 + 1200 ms |
 | **`playlist_reco_pkg`** | Playlist önerileri | B · Günlük | 🔴 4400 ms |
@@ -906,8 +906,8 @@ kaydı, Faz 3/4 profili). Süreler `EXPLAIN ANALYZE` ile doğrudan veritabanınd
 | ⑥⑦ | **Recaplerın** (2 kart) | `list_recaps` × **2** | 🟡 **61 ms × 2** | bkz. Bulgu 1.5-A |
 | ⑧ | **FreshnessBar** ("2sa önce") | `platform_connections` | 🟢 ~5 ms | küçük tablo |
 | ⑨ | **Playlist CTA** (sayı) | `playlists` COUNT | 🟢 ~5 ms | 141 satır |
-| — | **Dinleme Dağılımı** (bar chart) | `recap_hourly_pattern` | 🟠 **1342 ms** | Suspense'te ✅ |
-| — | **Platform Dağılımı** (donut) | `recap_platform_breakdown` | 🟢 **80 ms** | Suspense'te ✅ |
+| — | **Dinleme Dağılımı** (bar chart) | ~~`recap_hourly_pattern`~~ → ✅ `user_pattern_pkg` | ~~1342 ms~~ → 🟢 **0,016 ms** | paket #3, 0163 |
+| — | **Platform Dağılımı** (donut) | ~~`recap_platform_breakdown`~~ → ✅ **aynı paket** | ~~80 ms~~ → 🟢 **0 ek sorgu** | tek `select` ikisini besler |
 
 **Sayfanın gerçek açılış süresi** = en yavaş paralel sorgu = **~4684 ms** (Tür sayısı).
 Buna lobi (~250–600 ms) eklenir.
@@ -1200,6 +1200,21 @@ Kullanıcı sayfayı görüyor, grafik biraz sonra doluyor. Öncelik listesinde 
 ⚠ Ama unutulmamalı: aynı fonksiyon `/taste` ve `/gecmis` sayfalarında **Suspense
 olmadan** kullanılıyor olabilir — Bölüm 2 ve 5'te kontrol edilecek. Orada
 bloklayıcıysa öncelik yükselir.
+
+> ### ✅ ÇÖZÜLDÜ — 2026-07-31, Aşama 3 · paket #3 (migration 0163+0164)
+>
+> **B yolu seçildi** (önbelleğe al): `user_pattern_pkg`. Sayfa yolu artık tek
+> `select` — **0,016 ms · buffer 2 · `Index Scan`.**
+>
+> ⚠ **Ama bu bulgunun 1342 ms'si yanlıştı.** Kimlikli `EXPLAIN ANALYZE` ile
+> yeniden ölçüldü: **126 ms.** Buradaki sayı `pg_stat_statements` ortalamasıydı
+> ve paylaşımlı CPU oynaklığını taşıyordu (§11.4) — **on kat abartı.**
+>
+> Yukarıdaki "diske yazıyor" teşhisi de artık geçersiz: II. turda ölçülerek
+> çürütüldü (belge başındaki ⚠⚠ kutusu) — diske taşmanın **bittiği** koşum en
+> yavaşıydı. Suçlu sıralama değil, değişken CPU.
+>
+> RPC **silinmedi**: dönemli çağrılar (mobil API) hâlâ kullanıyor (§12.3).
 
 ---
 
@@ -3573,7 +3588,7 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 |---|---|---|---|---|
 | 1 | ✅ **`journey_year_pkg`** | Journey | 🔴 **3303 ms** (+948 açığa çıkar) | 🟢 **aylık** — 10k kullanıcıda günde 333 |
 | 2 | ✅ **`user_taste_pkg`** | Taste + **Profil** + `/u/…` | 🔴 423 ms × 3 sayfa | 🟠 günlük, tam hesap |
-| 3 | **`user_pattern_pkg`** | Taste + Profil + Dashboard | 🟠 972 ms | 🟢 günlük, **delta** |
+| 3 | ✅ **`user_pattern_pkg`** | **Dashboard** (yalnız — kapsam ölçümle daraldı) | 🟢 **187 ms** (belge 972 dedi, 5 kat abartı) | 🟢 günlük, tam hesap |
 | 4 | **`user_stats_pkg`** | Dashboard + Profil | 🟠 837 ms ort. (**4684 en ağır**) | 🟢 günlük, **delta** |
 | 5 | **`user_period_pkg`** (4 pencere) | Dashboard dönem seçici | 🟠 ~1000 ms/tık | 🟢 günlük, **delta** |
 | 6 | **`mood_pkg`** | `/mood/[key]` | 🔴 1533 ms | 🟠 günlük × 5 mood |
@@ -3639,6 +3654,72 @@ yakalamazdı**.
 
 ⚠ `/api/analytics/taste` (mobil) bilinçli olarak **eski RPC yolunda bırakıldı**
 (§12.3: silmeden önce tüm çağıranları ara). ⚠ Railway cron'u **kurulmadı**.
+
+##### ✅ Paket #3 `user_pattern_pkg` UYGULANDI (2026-07-31, migration 0163+0164)
+
+Dashboard `insights-row` (saatlik bar chart + zirve saat + platform donut).
+
+| Yol | Önce | Sonra |
+|---|---|---|
+| `recap_hourly_pattern` | **126 ms** · buffer 4.617 | — |
+| `recap_platform_breakdown` | 61 ms | — |
+| **Paket okuma (toplam)** | **~187 ms** | **0,016 ms** · buffer **2** · `Index Scan` |
+
+**Doğruluk birebir (`INTERSECT`):** 24/24 saat kutusu, platform satırlarının
+tamamı — 3 gerçek kullanıcının **üçünde de** eşleşme.
+
+###### ⚠ Ölçüm belgeyi İKİ kez düzeltti
+
+Bu bölüm bu paketi `user_hourly_play_counts` + `recap_hourly_pattern` diye
+tanımlıyor ve **2330 ms** yazıyordu. İkisi de yanlıştı:
+
+1. **`user_hourly_play_counts` zaten paketlenmişti** (0161, paket #2) — kapsamın
+   yarısı çoktan çözülmüştü.
+2. Kalan ikisinin kimlikli `EXPLAIN ANALYZE` maliyeti **1342 → 107 ms** ve
+   **988 → 61 ms** çıktı. Belgedeki sayılar `pg_stat_statements`
+   **ortalamalarıydı** — paylaşımlı CPU oynaklığı (§11.4). **14 kat abartılmış.**
+
+Efendim'in kararı: *"168 ms de olsa iyileştirebiliyorsak yapalım."* Kazanç
+küçük ama gerçek, ve Dashboard'un `<Suspense>` bloğunu **tamamen boşaltıyor.**
+
+###### ⚠ Sözleşmedeki anahtar hatası düzeltildi
+
+§12.4-B bu paketin anahtarını `user` yazıyordu **ama her iki RPC de dönem
+parametresi alıyor** — gerçek anahtar `user × dönem` olurdu (4 kat gece yükü).
+
+Çözüm şema şişirmekle değil **kapsam daraltmakla** geldi: `insights-row.tsx`
+yalnız `'alltime'` çağırıyor (ölçüldü, tek çağıran). Dönemli çağrılar yalnız
+mobil API rotalarından geliyor → onlar **RPC'de kalıyor** (§12.3'ün `getEraShift`
+dersi: sayfa ucuz yola geçer, RPC mobil için durur). Paket böylece gerçekten
+`user` anahtarlı ve sözleşme geçerli.
+
+###### ⚠ Delta YAZILMADI — bilinçli
+
+§12.4-B bu paketi *"✅ delta (saat kutuları toplanır)"* diye işaretliyor. Teknik
+olarak doğru, **ama tam hesap 187 ms.** Delta altyapısı (gün bazlı ara ürün +
+birleştirme) bu fiyata değmez — karmaşıklık kazançtan pahalı. Tam hesap seçildi.
+**Delta paket #4/#5'te gerçekten gerekli olacak** (orada tam hesap 837–1000 ms).
+
+###### 🔬 Ölçülen bir çelişki — kayda geçsin
+
+`insights-row.tsx`'te *"çok platformluların oranı %91"* yorumu var. Canlı ölçüm
+bunu **doğrulamadı**: 3 gerçek kullanıcının **üçü de tek platformlu** (yalnız
+Spotify). `multiPlatform` dallanması **değiştirilmedi** — davranış korundu, ama
+o dal bugün canlı veriyle sınanamıyor.
+
+**Paket sözleşmesi (§12.4):** `user` anahtar · `ON DELETE CASCADE` (KVKK
+otomatik) · `tz` damgası (zirve saat UTC'ye düşerse sessizce 3 saat kayar) ·
+RLS okuma-yalnız · aday listesi `recap_real_user_ids()` (test profilleri
+dışlanır) · **paket yoksa "hazırlanıyor"**, canlı hesaba asla düşmez.
+
+Üretici **mevcut RPC'leri ÇAĞIRIYOR**, mantığı kopyalamıyor — saat/platform
+kuralları tek yerde kalır, paket ile sayfa asla ayrışmaz (0159 + 0161 deseni).
+
+**0164:** `run_type`'a `pattern_pkg` eklendi. Eklenmeseydi cron **çalışır ama
+log yazarken patlardı** — ve bu, koşumu başarısız *göstermezdi* (log ayrı çağrı).
+
+⚠ Railway cron'u **kurulmadı** — `journey_pkg`, `taste_pkg`, `pattern_pkg` üçü
+birden bekliyor.
 
 ##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
 
@@ -4037,7 +4118,7 @@ Bu tablo, 2.4-A'nın tekrarlanmaması için **bağlayıcıdır.**
 | Paket geldiğinde | Emekliye ayrılacak | Bugünkü maliyeti | Başka çağıran var mı? |
 |---|---|---|---|
 | `user_stats_pkg` | `user_genre_primary_counts` | 837 / 1814 ms | ⚠ Dashboard + Profil — ikisi de geçmeli |
-| `user_pattern_pkg` | `user_hourly_play_counts` · `recap_hourly_pattern` | 972 / 1342 ms | ⚠ Taste + Profil + Dashboard |
+| ✅ `user_pattern_pkg` | `recap_hourly_pattern` · `recap_platform_breakdown` **sayfa yolundan** çıktı | 126 / 61 ms | ⚠ **SİLİNMEDİ** — dönemli çağrılar: `/api/analytics/listening-pattern` + `/api/analytics/recap` (mobil). `user_hourly_play_counts` zaten paket #2'de çıkmıştı |
 | `user_taste_pkg` | `user_genre_all_counts` | 1047 ms | Taste |
 | `journey_year_pkg` | `get_journey_years` · `get_journey_year_covers` | 3303 / 171 ms | Journey |
 | `playlist_reco_pkg` | — (RPC kalır, cron çağırır) | 4400 ms | — |
@@ -4077,7 +4158,7 @@ geride kalır ve **kimse fark etmez.**
 | 1 | `playlist_reco_pkg` | `user × playlist` | B · Günlük | ❌ tam hesap | cron (**yalnız son 30 günde açılanlar**) |
 | 2 | `journey_year_pkg` | `user × yıl` | **C · Aylık** | ❌ tam hesap | cron (**yalnız açık yıl**) · faz geçişi |
 | 3 | `user_taste_pkg` | `user` | B · Günlük | ❌ tam hesap | cron · faz geçişi |
-| 4 | `user_pattern_pkg` | `user` | B · Günlük | ✅ **delta** (saat kutuları toplanır) | cron · faz geçişi |
+| 4 | ✅ `user_pattern_pkg` | `user` (**yalnız `alltime`** — dönemli çağrılar RPC'de kalır) | B · Günlük | ⚠ delta **mümkün ama YAZILMADI**: tam hesap 187 ms, altyapı bu fiyata değmez | cron · faz geçişi |
 | 5 | `user_stats_pkg` | `user` | B · Günlük | ✅ **delta** | cron · faz geçişi |
 | 6 | `mood_pkg` | `user × mood` (5 sabit) | B · Günlük | ❌ tam hesap | cron · faz geçişi |
 | 7 | `user_period_pkg` | `user × dönem` (4 sabit) | B · Günlük | ✅ **delta (kayan pencere)** | cron · faz geçişi |

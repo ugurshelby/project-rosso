@@ -18,6 +18,12 @@ let mockRpcError: { message: string } | null = null
 
 let recordedEqCalls: Array<[unknown, unknown]> = []
 let recordedRpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = []
+let recordedFromTables: string[] = []
+
+// `maybeSingle()` tek satır döndürür — paket okuması (getPatternPackage, 0163)
+// bunu kullanır, diziyle çalışan `then` yolundan ayrıdır.
+let mockSingleData: MockRow | null = null
+let mockSingleError: { message: string } | null = null
 
 function makeFromBuilder(data: MockRow[] | null, error: { message: string } | null) {
   const builder = {
@@ -30,6 +36,8 @@ function makeFromBuilder(data: MockRow[] | null, error: { message: string } | nu
     gte: (..._args: unknown[]) => builder,
     lte: (..._args: unknown[]) => builder,
     not: (..._args: unknown[]) => builder,
+    maybeSingle: () =>
+      Promise.resolve({ data: mockSingleData, error: mockSingleError }),
     then: (
       resolve: (v: { data: MockRow[] | null; error: { message: string } | null }) => unknown
     ) => Promise.resolve(resolve({ data, error })),
@@ -37,7 +45,10 @@ function makeFromBuilder(data: MockRow[] | null, error: { message: string } | nu
   return builder
 }
 
-const fromMock = vi.fn(() => makeFromBuilder(mockFromData, mockFromError))
+const fromMock = vi.fn((table: string) => {
+  recordedFromTables.push(table)
+  return makeFromBuilder(mockFromData, mockFromError)
+})
 const rpcMock = vi.fn((fn: string, args: Record<string, unknown>) => {
   recordedRpcCalls.push({ fn, args })
   return Promise.resolve({ data: mockRpcData, error: mockRpcError })
@@ -55,6 +66,7 @@ import {
   getTotalListeningTime,
   getHourlyPattern,
   getPlatformBreakdown,
+  getPatternPackage,
   getMostSkippedTracks,
   getTopArtists,
   getObsessionTracks,
@@ -66,9 +78,15 @@ beforeEach(() => {
   mockFromError = null
   mockRpcData = null
   mockRpcError = null
+  mockSingleData = null
+  mockSingleError = null
   recordedEqCalls = []
   recordedRpcCalls = []
-  fromMock.mockImplementation(() => makeFromBuilder(mockFromData, mockFromError))
+  recordedFromTables = []
+  fromMock.mockImplementation((table: string) => {
+    recordedFromTables.push(table)
+    return makeFromBuilder(mockFromData, mockFromError)
+  })
   rpcMock.mockImplementation((fn: string, args: Record<string, unknown>) => {
     recordedRpcCalls.push({ fn, args })
     return Promise.resolve({ data: mockRpcData, error: mockRpcError })
@@ -217,6 +235,87 @@ describe('getPlatformBreakdown', () => {
     mockRpcError = { message: 'error' }
     const result = await getPlatformBreakdown('user-1', 'week')
     expect(result).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getPatternPackage — user_pattern_pkg (migration 0163, Aşama 3 · paket #3)
+//
+// En kritik test `null döner` olanlar: paket yoksa çağıran "hazırlanıyor"
+// göstermeli. Bu bozulursa hiçbir şey GÖRÜNÜR biçimde kırılmaz — sayfa sessizce
+// canlı hesaba düşer ve 187 ms geri gelir (§12.4-A bağlayıcı kuralı).
+// ---------------------------------------------------------------------------
+
+describe('getPatternPackage', () => {
+  it('paketi okur ve iki bölümü de eşler', async () => {
+    mockSingleData = {
+      payload: {
+        hourly: [
+          { hour: 0, play_count: 3, total_ms: 900 },
+          { hour: 14, play_count: 12, total_ms: 4200 },
+        ],
+        platforms: [{ source: 'spotify', play_count: 15, percentage: 100 }],
+      },
+      generated_at: '2026-07-31T11:37:19.350Z',
+    }
+
+    const result = await getPatternPackage('user-1')
+
+    expect(recordedFromTables).toContain('user_pattern_pkg')
+    expect(result?.hourly).toHaveLength(2)
+    expect(result?.hourly.find((h) => h.hour === 14)?.play_count).toBe(12)
+    expect(result?.platforms[0]).toEqual({
+      source: 'spotify',
+      play_count: 15,
+      percentage: 100,
+    })
+    expect(result?.generatedAt).toBe('2026-07-31T11:37:19.350Z')
+  })
+
+  it('bigint alanları string gelirse Number ile eşler (RPC yoluyla aynı)', async () => {
+    // jsonb'den okunan bigint'ler PostgREST'te string olarak gelebilir; iki yol
+    // ayrışırsa aynı kullanıcı iki yüzeyde farklı sayı görür.
+    mockSingleData = {
+      payload: {
+        hourly: [{ hour: '9', play_count: '7', total_ms: '2500' }],
+        platforms: [{ source: 'spotify', play_count: '7', percentage: '100' }],
+      },
+      generated_at: '2026-07-31T11:37:19.350Z',
+    }
+
+    const result = await getPatternPackage('user-1')
+
+    expect(result?.hourly[0]).toEqual({ hour: 9, play_count: 7, total_ms: 2500 })
+    expect(result?.platforms[0].play_count).toBe(7)
+    expect(result?.platforms[0].percentage).toBe(100)
+  })
+
+  it('paket YOKSA null döner — canlı hesaba DÜŞMEZ', async () => {
+    mockSingleData = null
+
+    const result = await getPatternPackage('user-1')
+
+    expect(result).toBeNull()
+    // Hiçbir RPC çağrılmamalı: null "hazırlanıyor" demek, "hesapla" demek değil.
+    expect(recordedRpcCalls).toHaveLength(0)
+  })
+
+  it('okuma hatasında da null döner ve RPC yedeğine düşmez', async () => {
+    mockSingleError = { message: 'DB error' }
+
+    const result = await getPatternPackage('user-1')
+
+    expect(result).toBeNull()
+    expect(recordedRpcCalls).toHaveLength(0)
+  })
+
+  it('payload bölümleri eksikse boş dizi döner, patlamaz', async () => {
+    mockSingleData = { payload: {}, generated_at: '2026-07-31T11:37:19.350Z' }
+
+    const result = await getPatternPackage('user-1')
+
+    expect(result?.hourly).toEqual([])
+    expect(result?.platforms).toEqual([])
   })
 })
 

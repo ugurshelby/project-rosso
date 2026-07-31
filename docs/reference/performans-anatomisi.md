@@ -376,6 +376,20 @@ değil). Bir kullanıcının hatası diğerlerini durdurmuyor (izole) — desen 
 Ama **sorun kaybolmadı, ertelendi**: 10.000'de hâlâ kırılıyor. Efendim'in
 "olabilirmiş gibi sağlam temele oturtalım" talimatı geçerli.
 
+**✅ IV. tur — paket sözleşmesi kararları bu tabloyu bir kez daha küçülttü
+(2026-07-31, §12.4-C):**
+
+| Karar | Etkisi |
+|---|---|
+| Journey **aylık** (günlük değil) | Bu paketin gece yükü **30 kat** düştü |
+| 3 paket **delta** (`user_stats`, `user_pattern`, `user_period`) | 124 bin satır yerine ~62 satır işlenir |
+| Playlist önerisi **son 30 gün süzgeci** | 113 playlist yerine ~15 → 8,5 dk yerine ~70 sn |
+| `is_test` **tazelenmez** | Gece işi 33 değil **3** kullanıcıyla ölçeklenir |
+
+**Yani mimari, ölçek sorununu tasarım aşamasında karşıladı** — kuyruk/batch
+altyapısı hâlâ 10.000 kullanıcı için gerekli, ama artık **ertelenebilir** bir
+iş; kırılma noktası çok daha uzağa taşındı.
+
 **Ve bu, [Hastalık-T] düzeltilmeden hesaplandı** — ancak III. turda o da ölçüldü
 ve beklenenden küçük çıktı (bkz. §11.4).
 
@@ -3555,15 +3569,25 @@ var (`recap_top_tracks`, `recap_top_artists`, `user_genre_primary_counts`).
 Sıra, **ortalama** maliyete ve etki alanına göre (II. turda yeniden sıralandı —
 ilk turda "en ağır kullanıcı" sayılarına göreydi):
 
-| # | Paket | Düzelttiği sayfa | Ortalama maliyet |
-|---|---|---|---|
-| 1 | **`playlist_reco_pkg`** | Playlist detayı | 🔴 **4400 ms** |
-| 2 | **`journey_year_pkg`** + `journey_refresh` cron | Journey | 🔴 **3303 ms** (+948 açığa çıkar) |
-| 3 | **`user_taste_pkg`** (kısmen var) | Taste + Dashboard + **Profil** | 🔴 1047 / 1814 ms |
-| 4 | **`user_pattern_pkg`** | Taste + Profil + Dashboard | 🟠 972 ms |
-| 5 | **`user_stats_pkg`** | Dashboard + Profil | 🟠 837 ms ort. (**4684 en ağır**) |
-| 6 | **`mood_pkg`** | `/mood/[key]` | 🔴 1533 ms |
-| 7 | **`user_period_pkg`** (4 pencere) | Dashboard dönem seçici | 🟠 ~1000 ms/tık |
+| # | Paket | Düzelttiği sayfa | Ortalama maliyet | Gece yükü |
+|---|---|---|---|---|
+| 1 | **`journey_year_pkg`** | Journey | 🔴 **3303 ms** (+948 açığa çıkar) | 🟢 **aylık** — 10k kullanıcıda günde 333 |
+| 2 | **`user_taste_pkg`** (kısmen var) | Taste + Dashboard + **Profil** | 🔴 1047 / 1814 ms | 🟠 günlük, tam hesap |
+| 3 | **`user_pattern_pkg`** | Taste + Profil + Dashboard | 🟠 972 ms | 🟢 günlük, **delta** |
+| 4 | **`user_stats_pkg`** | Dashboard + Profil | 🟠 837 ms ort. (**4684 en ağır**) | 🟢 günlük, **delta** |
+| 5 | **`user_period_pkg`** (4 pencere) | Dashboard dönem seçici | 🟠 ~1000 ms/tık | 🟢 günlük, **delta** |
+| 6 | **`mood_pkg`** | `/mood/[key]` | 🔴 1533 ms | 🟠 günlük × 5 mood |
+| 7 | **`playlist_reco_pkg`** | Playlist detayı | 🔴 **4400 ms** | 🔴 en pahalı — **son 30 gün süzgeci şart** |
+
+⚠ **Sıra IV. turda DEĞİŞTİ** (2026-07-31, §12.4-C kararları):
+
+- **Journey 2. → 1.** Efendim'in "aylık yeter" kararı gece yükünü 30 kat
+  düşürdü; artık en yüksek kazanç/maliyet oranına sahip paket bu.
+- **Playlist önerisi 1. → 7.** Kazancı en büyük ama **gece yükü de en ağır**
+  (113 playlist × 4,5 sn). Önce `playlists.last_viewed_at` altyapısı gerekiyor
+  (bugün yok). Sıranın sonunda olması onu değersizleştirmiyor — Aşama 1'de
+  `<Suspense>` ile kullanıcıdan zaten gizlendi (4450 → ~55 ms).
+- **Delta olanlar öne alındı** (3, 4, 5): gece yükü düşük, ölçekte kırılmıyor.
 
 **3, 4 ve 5 birden fazla sayfayı besliyor** — bir paket üç sayfayı düzeltiyor.
 
@@ -3981,26 +4005,107 @@ Bu tablo, 2.4-A'nın tekrarlanmaması için **bağlayıcıdır.**
 RPC silinmedi, çünkü mobil API onu kullanıyor. **Silmeden önce her zaman
 `grep` ile tüm çağıranlar aranmalı.**
 
-### 12.4 Paket sözleşmesi tablosu — 7 paket, tek şablon
+### 12.4 Paket sözleşmesi — ✅ TAMAMLANDI (2026-07-31)
 
-⚠ Bu tablo **uygulama turunda doldurulacak.** Boş bırakılırsa 7 paket 7 farklı
-tasarım kararıyla doğar ve tutarsızlıklar sonradan bulunur.
+⚠ Bu tablo boş bırakılsaydı 7 paket **7 farklı tasarım kararıyla** doğardı.
+Doldurulması Aşama 3'ün ön koşuluydu.
 
-Her paket için karara bağlanacak alanlar:
+**Yedi alandan dördü ölçümle kendiliğinden çözüldü, üçü Efendim'in kararı.**
 
-| Alan | Seçenekler | Neden kritik |
+#### A. Tüm paketler için geçerli kurallar (bağlayıcı)
+
+| Alan | Karar | Kaynak |
 |---|---|---|
-| **Anahtar granülerliği** | `user` / `user×yıl` / `user×dönem` | Satır sayısını ve cron maliyetini belirler |
-| **Toplanabilir mi** | evet (delta) / hayır (tam hesap) | ⚠ Cron bütçesinin **tek belirleyicisi** (§Çerçeve) |
-| **Paket yoksa davranış** | **"hazırlanıyor"** (bağlayıcı ✅) | §11.7-2 kararı |
-| **`incognito_mode` politikası** | zorunlu süzgeç | Gizlilik — donmuş veride kalıcı hata |
-| **Saat dilimi** | `Europe/Istanbul` damgası | Sessiz 3 saat kayması riski |
-| **`is_test` politikası** | **üret, tazeleme** ✅ | Efendim kararı — test profili statik yeterli (§Çerçeve) |
-| **Faz politikası** | **faz geçişi ilk üretimi tetikler; modül üretim bitince açılır** ✅ | Efendim kararı — 4.5-A'nın kapanışı |
-| **Kim yazar** | ZIP sonu · cron · faz geçişi | Üçü de gerekli olabilir |
-| **Kim okur** | hangi sayfalar | Emeklilik tablosunu besler |
-| **Emekli ettiği RPC** | §12.3'ten | Ölü kod bırakmamak |
-| **KVKK kapsamı** | export + purge'e eklendi mi | Uyum |
+| **Paket yoksa davranış** | **"hazırlanıyor"** — asla canlı hesap | Efendim, §11.7-2 |
+| **`is_test` politikası** | **üret, tazeleme** — cron test profiline dokunmaz | Efendim, §Çerçeve |
+| **Faz politikası** | Faz geçişi **ilk üretimi tetikler**; modül **üretim bitince** açılır | Efendim, §Çerçeve |
+| **`incognito_mode`** | **Her pakette zorunlu süzgeç** (`pe.incognito_mode = false`) | Gizlilik — donmuş veride hata kalıcı olur |
+| **Saat dilimi** | **`Europe/Istanbul`** damgası şemada | UTC'ye düşerse ısı haritası sessizce 3 saat kayar |
+| **KVKK** | ✅ **Otomatik — ek kod YOK** | Ölçüldü: purge `auth.users` CASCADE'ine dayanıyor (`account_purge_runner.py`) ve mevcut 6 paket tablosunun **hepsi** `ON DELETE CASCADE` taşıyor. Yeni tablolar aynı deseni kullanmak **zorunda** |
+
+⚠ **KVKK'nın tek şartı:** her paket tablosu `user_id uuid references auth.users(id)
+on delete cascade` taşımalı. Taşımazsa silinen kullanıcının türetilmiş verisi
+geride kalır ve **kimse fark etmez.**
+
+#### B. Paket bazlı sözleşme
+
+| # | Paket | Anahtar | Tazelik | Toplanabilir mi | Kim yazar |
+|---|---|---|---|---|---|
+| 1 | `playlist_reco_pkg` | `user × playlist` | B · Günlük | ❌ tam hesap | cron (**yalnız son 30 günde açılanlar**) |
+| 2 | `journey_year_pkg` | `user × yıl` | **C · Aylık** | ❌ tam hesap | cron (**yalnız açık yıl**) · faz geçişi |
+| 3 | `user_taste_pkg` | `user` | B · Günlük | ❌ tam hesap | cron · faz geçişi |
+| 4 | `user_pattern_pkg` | `user` | B · Günlük | ✅ **delta** (saat kutuları toplanır) | cron · faz geçişi |
+| 5 | `user_stats_pkg` | `user` | B · Günlük | ✅ **delta** | cron · faz geçişi |
+| 6 | `mood_pkg` | `user × mood` (5 sabit) | B · Günlük | ❌ tam hesap | cron · faz geçişi |
+| 7 | `user_period_pkg` | `user × dönem` (4 sabit) | B · Günlük | ✅ **delta (kayan pencere)** | cron · faz geçişi |
+
+#### C. Efendim'in üç kararı — gerekçeleriyle
+
+**① Journey: kapanmış yıl DONAR, açık yıl AYLIK tazelenir**
+
+> *"Bence içinde bulunduğumuz yıl bile her gün tazelenmeye ihtiyaç duymuyor.
+> Aylık bile yeter; sadece 'bugün' kısmı günlük tazelenir zaten."*
+
+Ölçüm kararı destekliyor: kapalı yılların son kaydı **hep 31 Aralık** —
+2025, 2024, 2023... hiçbiri değişmiyor.
+
+| Yıl | Durum | Tazelik |
+|---|---|---|
+| 2026 (açık) | Büyüyor | **Aylık** |
+| 2025 ve öncesi | Donmuş (son kayıt 31 Ara) | **Bir kez, sonra hiç** |
+| "Bugün" kartı | Canlı | **A · Canlı** — `get_journey_last_played`, zaten paketlenmiyor |
+
+**Cron etkisi ölçüldü:** Kullanıcı başına ayda 1 paket →
+
+| Kullanıcı | Günlük paket |
+|---|---|
+| 3 (bugün) | **0,1** |
+| 1.000 | 33 |
+| 10.000 | **333** (~18 dk) |
+
+⚠ Bu karar Journey'i **cron sorunu olmaktan çıkardı.** Günlük tazeleme
+seçilseydi 10.000 kullanıcıda günde 10.000 paket olurdu — 30 kat fazla.
+
+⚠ **Tek risk:** Geçmişe dönük ZIP yüklenirse kapalı yıl paketi bayat kalır.
+Çözüm: ZIP işleme sonu **etkilenen yılların** paketini geçersiz kılar
+(faz geçişi tetikleyicisiyle aynı kapı).
+
+**② Dashboard "Dinlemelerim": delta (kayan pencere)**
+
+Efendim'in özgün tarifi: *"son günü ekle, 1 hafta/1 ay'dan 1 gün eski olan
+günü sil."*
+
+| Pencere | Delta işlemi |
+|---|---|
+| Tüm zamanlar | eski toplam **+ bugün** |
+| Yıl / Ay | + bugün, − pencereden çıkan gün |
+| Hafta | + bugün, − 8 gün öncesi |
+
+**Ölçüm:** Canlı API günde **~62 satır** ekliyor (7 günlük ortalama).
+Delta 124 bin satır değil o 62 satırı işler — **2.000 kat az iş.**
+
+⚠ **Şart:** Paket **birleştirilebilir ara ürün** tutmalı (§"Paket ne tutmalı").
+Süre toplanabilir ✅ ama **tekil sayımlar toplanamaz** — bunun için gün bazlı
+`track_id` kümesi veya HyperLogLog benzeri bir yapı gerekir. Aksi hâlde
+"kaç farklı şarkı" değeri sessizce şişer.
+
+**③ Playlist önerisi: yalnız son 30 günde açılanlar**
+
+| | Değer |
+|---|---|
+| Toplam playlist (3 kullanıcı) | **113** |
+| Hepsine paket üretilse | 113 × ~4,5 sn ≈ **8,5 dakika** |
+| Son 30 günde açılanlar | ~15 → **~70 saniye** |
+
+Açılmamış bir playlist'e girilirse *"hazırlanıyor"* görünür, gece hazır olur —
+A grubundaki bağlayıcı kuralla uyumlu.
+
+⚠ **Gereken altyapı:** Playlist açılışını kaydeden bir alan
+(`playlists.last_viewed_at`). Bugün **YOK** — paketle birlikte eklenecek.
+
+#### D. Kim okur / emekli ettiği RPC
+
+§12.3'teki emeklilik tablosundan gelir; paket yazılırken oradan işlenir.
 
 ### 12.4.1 ⚠ "Yeşil build" commit'in derlendiğini KANITLAMAZ
 

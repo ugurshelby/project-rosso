@@ -2178,12 +2178,28 @@
   background: color-mix(in srgb, var(--mock-accent, #f472b6) 75%, rgba(255, 255, 255, 0.2));
 }
 
+/* ⚠ 2026-07-31: `flex-shrink` tanımsızdı (varsayılan 1) ama içerik
+   min-content'in altına inemediği için bölümler ÜST ÜSTE BİNİYORDU
+   (Efendim'in ekran görüntüsü: "Son dinlediklerin" başlığı "Öne çıkan liste"
+   kartının üzerine taşmıştı). `overflow: hidden` taşmayı kırpar, `flex-shrink`
+   sıralaması hangi bölümün önce küçüleceğini belirler. */
 .profilePinned,
 .profileRecent {
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: clamp(4px, 1cqh, 6px);
+}
+
+/* Dar alanda önce "son dinlediklerin" listesi kısalsın; öne çıkan liste
+   kartı korunur (profilin imza bölümü). */
+.profileRecent {
+  flex: 1 1 auto;
+}
+
+.profilePinned {
+  flex: 0 0 auto;
 }
 
 .profileFeaturedLabel,
@@ -2406,9 +2422,15 @@
   color: color-mix(in srgb, var(--mock-accent, #d4845a) 70%, rgba(255, 255, 255, 0.5));
 }
 
+/* ⚠ 2026-07-31: `flex: 1` idi → grid alanı doldurmaya zorlanıyor, taşıma
+   kuyruğu (`margin-top: auto`) kartların ÜSTÜNE biniyordu (Efendim'in ekran
+   görüntüsü: "Sabah ritüeli" ile "Taşıma kuyruğu" çakışmış).
+   `flex: 0 1 auto` + `overflow: hidden`: grid içeriği kadar yer kaplar,
+   dar alanda büyümek yerine kırpılır. */
 .playlistsGrid {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
+  overflow: hidden;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(5px, 1.5cqmin, 10px);

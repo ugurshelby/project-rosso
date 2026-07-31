@@ -61,7 +61,7 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
     eyebrow: 'Ortak frekans',
     title: 'Aynı müziği dinleyen insanlar',
     body: 'Şu An, Değişmeyenler ve nadir ortak sanatçılar — üç kulvarda uyum. Profil fotoğrafına değil, dinleme alışkanlığına bakılır.',
-    hook: 'Selin ile %87: Khruangbin geceleri, Mac DeMarco sabahları.',
+    hook: 'Selin ile %87: Mac DeMarco geceleri, Tame Impala sabahları.',
     canvas: '#100a06',
     accent: '#f59e0b',
   },
@@ -71,7 +71,7 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
     eyebrow: 'Konuşmaya giriş',
     title: 'Müzik kapıyı açar',
     body: 'Recap\'teki bir parça, profildeki bir liste — ortak zemin hazır gelir. Kelimeler sonra gelir.',
-    hook: '"Mayıs recap\'indeki Khruangbin parçası çok iyiymiş."',
+    hook: '"Mayıs recap\'indeki Mac DeMarco parçası çok iyiymiş."',
     canvas: '#0c0a10',
     accent: '#b794f6',
   },
@@ -184,14 +184,14 @@ export const MOCK_TASTE = {
       title: 'Midnight City',
       artist: 'M83',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c5649add07ed0050be9d36e3',
+        'https://i.scdn.co/image/ab67616d0000b27362100064780b1d919a95fcf4',
     },
     {
       rank: 2,
       title: 'Nightcall',
       artist: 'Kavinsky',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+        'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
     },
   ],
   evergreen: [
@@ -200,14 +200,14 @@ export const MOCK_TASTE = {
       title: 'Lose Yourself',
       artist: 'Eminem',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2734ce841ba414c9a351dd5c610',
+        'https://i.scdn.co/image/ab67616d0000b273eab40fc794b88b9d1e012578',
     },
     {
       rank: 2,
       title: 'Creep',
       artist: 'Radiohead',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2739293bb0a702b304d9029f1a6',
+        'https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d',
     },
   ],
 } as const
@@ -228,19 +228,19 @@ export const MOCK_DISCOVER = {
     lanes: { now: 92, evergreen: 84, rare: 71 },
     sharedRare: [
       {
-        name: 'Khruangbin',
-        cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c8a11e48c91fef04f16fdb23',
-      },
-      {
         name: 'Mac DeMarco',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2737ccea217c86e9d69012f1c82',
+          'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
       },
       {
-        name: 'Men I Trust',
+        name: 'Tame Impala',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273d9194aa18b4b24d2fb77a750',
+          'https://i.scdn.co/image/ab67616d0000b2734806a1c10aa685b1b936158b',
+      },
+      {
+        name: 'Radiohead',
+        cover:
+          'https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d',
       },
     ],
     sharedArtists: 12,
@@ -276,16 +276,16 @@ export const MOCK_MESSAGES = {
     vibeArt: '/vibe-cards/quiet-minimalist.webp',
     affinity: 87,
     mutual: [
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c8a11e48c91fef04f16fdb23',
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2737ccea217c86e9d69012f1c82',
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273d9194aa18b4b24d2fb77a750',
+      'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
+      'https://i.scdn.co/image/ab67616d0000b2734806a1c10aa685b1b936158b',
+      'https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d',
     ],
   },
   threads: [
     {
       handle: 'selin.k',
       vibeArt: '/vibe-cards/quiet-minimalist.webp',
-      preview: 'Khruangbin parçası çok iyiymiş…',
+      preview: 'Mac DeMarco parçası çok iyiymiş…',
       time: '22:14',
       unread: 1,
       active: true,
@@ -311,12 +311,12 @@ export const MOCK_MESSAGES = {
     {
       from: 'them' as const,
       time: '22:12',
-      text: 'Mayıs recap\'indeki Khruangbin parçası çok iyiymiş — aynı frekanstayız galiba.',
+      text: 'Mayıs recap\'indeki Mac DeMarco parçası çok iyiymiş — aynı frekanstayız galiba.',
       track: {
-        title: 'Time (You and I)',
-        artist: 'Khruangbin',
+        title: 'Chamber Of Reflection',
+        artist: 'Mac DeMarco',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c8a11e48c91fef04f16fdb23',
+          'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
       },
     },
     {
@@ -327,7 +327,7 @@ export const MOCK_MESSAGES = {
         title: 'Gece sürüşü',
         meta: '42 parça',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+          'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
       },
     },
   ],
@@ -355,36 +355,36 @@ export const MOCK_PROFILE = {
     { label: 'Rock', pct: 36 },
   ],
   topArtist: {
-    name: 'Khruangbin',
+    name: 'Mac DeMarco',
     plays: '1.240 dinleme',
     cover:
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c8a11e48c91fef04f16fdb23',
+      'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
   },
   featured: {
     title: 'Gece sürüşü',
     meta: '42 parça · Spotify',
     schedule: 'Her Cuma',
     cover:
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+      'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
   },
   recent: [
     {
       title: 'Midnight City',
       artist: 'M83',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c5649add07ed0050be9d36e3',
+        'https://i.scdn.co/image/ab67616d0000b27362100064780b1d919a95fcf4',
     },
     {
-      title: 'Redbone',
-      artist: 'Childish Gambino',
+      title: 'Dracula',
+      artist: 'Tame Impala',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273429338688d3dc0040c83d0c3',
+        'https://i.scdn.co/image/ab67616d0000b2734806a1c10aa685b1b936158b',
     },
     {
       title: 'Nightcall',
       artist: 'Kavinsky',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+        'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
     },
   ],
 } as const
@@ -399,7 +399,7 @@ export const MOCK_PLAYLISTS = {
       trackCount: 42,
       platform: 'spotify',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+        'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
       active: true,
     },
     {
@@ -408,7 +408,7 @@ export const MOCK_PLAYLISTS = {
       trackCount: 28,
       platform: 'spotify',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0238eea5bdb0e0944cdf78d5eb',
+        'https://i.scdn.co/image/ab67616d0000b27347a5eb940967bc37b899f3bd',
       rossoGenerated: true,
     },
     {
@@ -417,7 +417,7 @@ export const MOCK_PLAYLISTS = {
       trackCount: 19,
       platform: 'spotify',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273d9194aa18b4b24d2fb77a750',
+        'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
     },
     {
       id: 'odak',
@@ -425,7 +425,7 @@ export const MOCK_PLAYLISTS = {
       trackCount: 64,
       platform: 'spotify',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c5649add07ed0050be9d36e3',
+        'https://i.scdn.co/image/ab67616d0000b27362100064780b1d919a95fcf4',
     },
   ],
   detail: {
@@ -435,7 +435,7 @@ export const MOCK_PLAYLISTS = {
     duration: '2s 18dk',
     platform: 'Spotify',
     cover:
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+      'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
     playingRank: 1,
     tracks: [
       {
@@ -444,7 +444,7 @@ export const MOCK_PLAYLISTS = {
         artist: 'M83',
         duration: '4:03',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c5649add07ed0050be9d36e3',
+          'https://i.scdn.co/image/ab67616d0000b27362100064780b1d919a95fcf4',
       },
       {
         rank: 2,
@@ -452,23 +452,23 @@ export const MOCK_PLAYLISTS = {
         artist: 'Kavinsky',
         duration: '4:18',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273b2e21fcf37277aedb629ed65',
+          'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
       },
       {
         rank: 3,
-        title: 'Redbone',
-        artist: 'Childish Gambino',
+        title: 'Dracula',
+        artist: 'Tame Impala',
         duration: '5:26',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273429338688d3dc0040c83d0c3',
+          'https://i.scdn.co/image/ab67616d0000b2734806a1c10aa685b1b936158b',
       },
       {
         rank: 4,
-        title: 'Time (You and I)',
-        artist: 'Khruangbin',
+        title: 'Chamber Of Reflection',
+        artist: 'Mac DeMarco',
         duration: '5:42',
         cover:
-          'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273c8a11e48c91fef04f16fdb23',
+          'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
       },
     ],
   },
@@ -480,7 +480,7 @@ export const MOCK_PLAYLISTS = {
       from: 'YouTube',
       to: 'Spotify',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2737ccea217c86e9d69012f1c82',
+        'https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d',
     },
   },
 } as const

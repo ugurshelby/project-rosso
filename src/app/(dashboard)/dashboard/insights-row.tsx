@@ -1,4 +1,4 @@
-import { getHourlyPattern, getPlatformBreakdown } from '@/lib/analytics/engine'
+import { getPatternPackage } from '@/lib/analytics/engine'
 import { LazyHourlyBarChart, LazyDonutChart } from '@/components/charts/lazy-visible-chart'
 import { DiscoverPagesCard } from '@/components/dashboard/discover-pages-card'
 import styles from './dashboard.module.css'
@@ -12,12 +12,39 @@ interface InsightsRowProps {
  * (recap_hourly_pattern, recap_platform_breakdown) ayrı bir async bileşene taşındı
  * — sayfa artık bunları beklemeden üstteki header/stat-bar/recap bölümlerini
  * gösterir, bu bölüm <Suspense> ile ayrıca akar (page.tsx).
+ *
+ * 2026-07-31 (Aşama 3 · paket #3): iki RPC yerine TEK paket okuması
+ * (`user_pattern_pkg`, migration 0163). 126 + 61 ms → 0,016 ms (buffer 4617 → 2).
+ * Bu, yukarıdaki <Suspense> bloğunu pratikte boşaltıyor.
+ *
+ * ⚠ Paket yoksa CANLI HESABA DÜŞMEZ — "hazırlanıyor" gösterir (§12.4-A
+ * bağlayıcı kuralı). Eski yolu yedek bırakmak 187 ms'yi EN KÖTÜ ANDA
+ * (ilk ziyaret) geri getirirdi.
  */
 export async function InsightsRow({ userId }: InsightsRowProps) {
-  const [hourlyPattern, platformBreakdown] = await Promise.all([
-    getHourlyPattern(userId, 'alltime'),
-    getPlatformBreakdown(userId, 'alltime'),
-  ])
+  const pkg = await getPatternPackage(userId)
+
+  // Paket yok → gece cron'u üretecek. Kartların iskeleti korunur ki sayfa
+  // düzeni zıplamasın; içerik yerine durum metni gösterilir.
+  if (!pkg) {
+    return (
+      <>
+        <div className={styles.insightRow}>
+          <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
+            <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
+            <div className={styles.insightEmpty}>Müzik geçmişin analiz ediliyor</div>
+          </section>
+          <section className={styles.insightCard} aria-label="Keşfet">
+            <p className={styles.insightCardEyebrow}>Keşfet</p>
+            <DiscoverPagesCard />
+          </section>
+        </div>
+      </>
+    )
+  }
+
+  const hourlyPattern = pkg.hourly
+  const platformBreakdown = pkg.platforms
 
   const peakHour = hourlyPattern.length > 0
     ? hourlyPattern.reduce((best, h) => (h.play_count > best.play_count ? h : best), hourlyPattern[0])

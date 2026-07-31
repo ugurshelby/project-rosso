@@ -239,9 +239,95 @@ export async function getTotalListeningTime(
 }
 
 // ---------------------------------------------------------------------------
+// getPatternPackage — user_pattern_pkg (migration 0163, Aşama 3 · paket #3)
+// ---------------------------------------------------------------------------
+
+export interface PatternPackage {
+  hourly: HourlyPattern[]
+  platforms: PlatformBreakdown[]
+  generatedAt: string
+}
+
+/**
+ * Saatlik dağılım + platform donut — TEK `select` (`user_pattern_pkg`, 0163).
+ *
+ * ÖNCESİ: iki ayrı RPC, `recap_hourly_pattern` 126 ms + `recap_platform_breakdown`
+ * 61 ms (kimlikli `EXPLAIN ANALYZE`, buffer 4617).
+ * SONRASI: 0,016 ms · buffer 2 · `Index Scan` (ölçüldü).
+ *
+ * ⚠ YALNIZ 'alltime'. Kaynak RPC'ler dönem parametresi alıyor ama paket tek
+ * satır (`user` anahtarı). Dönemli çağrılar (`/api/analytics/*`, mobil) RPC'de
+ * KALIR — paketlemek 4 dönem × kullanıcı = 4 kat gece yükü demekti (0163 notu).
+ *
+ * `null` dönerse paket henüz üretilmemiş → çağıran *"hazırlanıyor"* göstermeli,
+ * **canlı hesaba düşmemeli** (§12.4-A bağlayıcı kuralı). Eski yolu yedek
+ * bırakmak 126 ms'yi EN KÖTÜ ANDA (ilk ziyaret) geri getirirdi.
+ */
+export async function getPatternPackage(
+  userId: string
+): Promise<PatternPackage | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0163 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor — `getTastePackage` (identity.ts) ile aynı desen.
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            maybeSingle: () => Promise<{
+              data: {
+                payload: {
+                  hourly?: Array<{ hour: number; play_count: number; total_ms: number }>
+                  platforms?: Array<{ source: string; play_count: number; percentage: number }>
+                }
+                generated_at: string
+              } | null
+              error: unknown
+            }>
+          }
+        }
+      }
+    )('user_pattern_pkg')
+      .select('payload, generated_at')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null // paket YOK → "hazırlanıyor"
+
+    return {
+      // Sayı dönüşümü RPC yoluyla AYNI: jsonb sayıları JS'e number gelir ama
+      // bigint alanlar string olabilir — iki yol ayrışmasın diye Number() aynen.
+      hourly: (data.payload.hourly ?? []).map((row) => ({
+        hour: Number(row.hour),
+        play_count: Number(row.play_count),
+        total_ms: Number(row.total_ms),
+      })),
+      platforms: (data.payload.platforms ?? []).map((row) => ({
+        source: row.source,
+        play_count: Number(row.play_count),
+        percentage: Number(row.percentage),
+      })),
+      generatedAt: data.generated_at,
+    }
+  } catch (err) {
+    // Okuma hatası da "paket yok" sayılır — canlı hesaba düşmeyiz.
+    console.error('[analytics] getPatternPackage başarısız — paket yok sayıldı:', err)
+    return null
+  }
+}
+
+// ---------------------------------------------------------------------------
 // getHourlyPattern — always returns 24 entries
 // ---------------------------------------------------------------------------
 
+/**
+ * ⚠ 2026-07-31 (Aşama 3): Dashboard `insights-row` artık bunu ÇAĞIRMIYOR —
+ * `getPatternPackage` kullanıyor. Bu fonksiyon **paket üreticisinin** dayandığı
+ * RPC'yi sarmalıyor ve dönemli çağrılar (`/api/analytics/listening-pattern`,
+ * `/api/analytics/recap` — mobil) için duruyor.
+ * Silmeden önce `grep` ile tüm çağıranlar aranmalı (§12.3).
+ */
 export async function getHourlyPattern(
   userId: string,
   period: Period
@@ -524,6 +610,11 @@ export async function getRecentActivity(
 // getPlatformBreakdown
 // ---------------------------------------------------------------------------
 
+/**
+ * ⚠ 2026-07-31 (Aşama 3): Dashboard `insights-row` artık bunu ÇAĞIRMIYOR —
+ * `getPatternPackage` kullanıyor. Paket üreticisinin dayandığı RPC budur ve
+ * dönemli çağrılar (`/api/analytics/recap` — mobil) için duruyor (§12.3).
+ */
 export async function getPlatformBreakdown(
   userId: string,
   period: Period

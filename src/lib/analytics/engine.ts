@@ -115,12 +115,114 @@ function buildEmptyWeekdays(): WeekdayPattern[] {
 // getTopTracks
 // ---------------------------------------------------------------------------
 
+/**
+ * `user_period_pkg` okuması (migration 0167). Paket yoksa `null`.
+ *
+ * ⚠ YALNIZ `alltime` + tam geçmiş. Ölçüm (2026-07-31) maliyetin tek pencerede
+ * toplandığını gösterdi: hafta 6 ms · ay 55 ms · yıl 43 ms · **alltime 2211 ms**.
+ * Dar pencerelerde tarih indeksi satırları önce kesiyor.
+ *
+ * Efendim'in kararı: hafta/ay/yıl RPC'de kalır — zaten hızlılar VE sık
+ * değişiyorlar; paketlenselerdi kullanıcı dün dinlediğini bugün "bu hafta"da
+ * göremezdi (yanlış olurdu, yalnız yavaş değil).
+ */
+async function getPeriodPackage(userId: string): Promise<{
+  summary: ListeningTimeSummary
+  topTracks: TopTrack[]
+  topArtists: TopArtist[]
+} | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0167 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor — diğer paket okumalarıyla aynı desen.
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            maybeSingle: () => Promise<{
+              data: {
+                payload: {
+                  summary?: {
+                    total_ms?: number | string
+                    total_tracks?: number | string
+                    total_artists?: number | string
+                  }
+                  top_tracks?: Array<{
+                    track_id: string | null
+                    title: string | null
+                    artist_name: string | null
+                    play_count: number | string
+                    total_ms: number | string
+                    skip_count: number | string
+                  }>
+                  top_artists?: Array<{
+                    artist_name: string
+                    play_count: number | string
+                    total_ms: number | string
+                  }>
+                }
+              } | null
+              error: unknown
+            }>
+          }
+        }
+      }
+    )('user_period_pkg')
+      .select('payload')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null // paket YOK → "hazırlanıyor"
+
+    const s = data.payload.summary ?? {}
+    return {
+      summary: {
+        total_ms: Number(s.total_ms ?? 0),
+        total_tracks: Number(s.total_tracks ?? 0),
+        total_artists: Number(s.total_artists ?? 0),
+        total_playlists: 0, // RPC yolu da her zaman 0 döndürüyor
+      },
+      // Paket top-50 tutar (§12.4); çağıran `limit` kadarını alır.
+      topTracks: (data.payload.top_tracks ?? []).map((row) => ({
+        track_id: row.track_id ?? null,
+        raw_track_name: row.title ?? null,
+        raw_artist_name: row.artist_name ?? null,
+        play_count: Number(row.play_count),
+        total_ms: Number(row.total_ms),
+        skip_count: Number(row.skip_count),
+      })),
+      topArtists: (data.payload.top_artists ?? []).map((row) => ({
+        artist_name: row.artist_name,
+        play_count: Number(row.play_count),
+        total_ms: Number(row.total_ms),
+      })),
+    }
+  } catch (err) {
+    console.error('[analytics] getPeriodPackage başarısız — paket yok sayıldı:', err)
+    return null
+  }
+}
+
+/**
+ * ⚠ 2026-07-31 (paket #5): `alltime` + tam geçmiş yolu `user_period_pkg`'den
+ * okunuyor (0167) — 2211 ms → 0,012 ms. Diğer dönemler ve Faz 2 RPC'de kalır.
+ *
+ * Paket yoksa **boş dizi** döner (canlı hesaba düşmez, §12.4-A). Çağıran zaten
+ * boş listeyi gizliyor; "hazırlanıyor" mesajı StatBar'ın altında tek yerde
+ * gösteriliyor (`packageMissing`, paket #4).
+ */
 export async function getTopTracks(
   userId: string,
   period: Period,
   limit = 5,
   source?: SourceFilter
 ): Promise<TopTrack[]> {
+  if (period === 'alltime' && !source) {
+    const pkg = await getPeriodPackage(userId)
+    return pkg ? pkg.topTracks.slice(0, limit) : []
+  }
+
   try {
     const supabase = await createClient()
     const range = getDateRange(period)
@@ -163,12 +265,21 @@ export async function getTopTracks(
 // getTopArtists
 // ---------------------------------------------------------------------------
 
+/**
+ * ⚠ 2026-07-31 (paket #5): `alltime` + tam geçmiş yolu pakete geçti (0167) —
+ * 1424 ms → 0,012 ms. Dar pencerelerde RPC zaten 133 ms, orada kalıyor.
+ */
 export async function getTopArtists(
   userId: string,
   period: Period,
   limit = 5,
   source?: SourceFilter
 ): Promise<TopArtist[]> {
+  if (period === 'alltime' && !source) {
+    const pkg = await getPeriodPackage(userId)
+    return pkg ? pkg.topArtists.slice(0, limit) : []
+  }
+
   try {
     const supabase = await createClient()
     const range = getDateRange(period)
@@ -199,6 +310,12 @@ export async function getTopArtists(
 // getTotalListeningTime
 // ---------------------------------------------------------------------------
 
+/**
+ * ⚠ 2026-07-31 (paket #5): `alltime` + tam geçmiş yolu pakete geçti (0167).
+ * Bu RPC alltime'da zaten önbellekli (17 ms) — pakete alınma sebebi hız değil,
+ * **tek okuma**: aynı bölüm top listelerle birlikte çiziliyor, ayrı bırakmak
+ * ikinci bir tur demekti.
+ */
 export async function getTotalListeningTime(
   userId: string,
   period: Period,
@@ -209,6 +326,11 @@ export async function getTotalListeningTime(
     total_tracks: 0,
     total_artists: 0,
     total_playlists: 0,
+  }
+
+  if (period === 'alltime' && !source) {
+    const pkg = await getPeriodPackage(userId)
+    return pkg ? pkg.summary : zero
   }
 
   try {

@@ -58,6 +58,86 @@ export interface MoodTrack {
   moodPlayCount: number
 }
 
+/**
+ * Mood listesi — PAKETTEN (`mood_pkg`, migration 0169+0171).
+ *
+ * ÖNCESİ: `mood_playlist` RPC'si ~280–350 ms (kimlikli ölçüm, 2026-08-01;
+ * ilk koşum 3061 ms görünüyordu ama o soğuk başlangıçtı).
+ * SONRASI: tek `select` → **0,071 ms** · buffer 2 · `Index Scan`.
+ *
+ * `null` dönerse paket henüz üretilmemiş → çağıran *"hazırlanıyor"* göstermeli,
+ * **canlı hesaba düşmemeli** (§12.4-A bağlayıcı kuralı).
+ *
+ * ⚠ Yalnız SAYFA bunu kullanır. `/api/mood/create-playlist` bilinçli olarak
+ * `getMoodPlaylist` (RPC) yolunda kalır — bkz. o fonksiyonun notu.
+ */
+export async function getMoodPackage(
+  userId: string,
+  moodKey: MoodKey,
+): Promise<MoodTrack[] | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0169 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor — diğer paket okumalarıyla aynı desen.
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            eq: (c: string, v: unknown) => {
+              maybeSingle: () => Promise<{
+                data: {
+                  payload: Array<{
+                    track_id: string | null
+                    title: string | null
+                    artist_name: string | null
+                    album: string | null
+                    image_url: string | null
+                    play_count: number | string
+                  }>
+                } | null
+                error: unknown
+              }>
+            }
+          }
+        }
+      }
+    )('mood_pkg')
+      .select('payload')
+      .eq('user_id', userId)
+      .eq('mood_key', moodKey)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null // paket YOK → "hazırlanıyor"
+
+    // Eşleme RPC yoluyla BİREBİR aynı — ayrışırsa aynı kullanıcı sayfada ve
+    // Spotify'a yazılan listede farklı veri görür.
+    return (data.payload ?? []).map((r) => ({
+      trackId: r.track_id ?? null,
+      title: r.title ?? '',
+      artistName: r.artist_name ?? null,
+      album: r.album ?? null,
+      imageUrl: r.image_url ?? null,
+      moodPlayCount: Number(r.play_count),
+    }))
+  } catch (err) {
+    console.error('[mood] getMoodPackage başarısız — paket yok sayıldı:', err)
+    return null
+  }
+}
+
+/**
+ * ⚠ 2026-08-01 (paket #6): `/mood/[key]` SAYFASI artık bunu ÇAĞIRMIYOR —
+ * `getMoodPackage` kullanıyor.
+ *
+ * Bu fonksiyon **paket üreticisinin dayandığı RPC'yi** sarmalıyor ve
+ * `/api/mood/create-playlist` için DURUYOR. O uç kullanıcının Spotify
+ * hesabına gerçek playlist yazıyor; pakete bağlansaydı kullanıcı "gece yarısı
+ * üretilmiş" listeyi Spotify'a yazardı — dış dünyaya taşan, geri alınamaz bir
+ * bayatlık. Sayfada bayat liste kabul edilebilir, Spotify'a bayat yazmak değil.
+ *
+ * Silmeden önce `grep` ile tüm çağıranlar aranmalı (§12.3).
+ */
 export async function getMoodPlaylist(
   userId: string,
   moodKey: MoodKey,

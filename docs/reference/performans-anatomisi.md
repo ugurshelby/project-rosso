@@ -339,7 +339,7 @@ tutulursa günlük ekleme sıralamayı paket içinde düzeltebilir.
 | **`user_taste_pkg`** (kısmen VAR) | Tür DNA · kimlik rozetleri · era | B · Günlük | 🔴 1047 + 1412 ms |
 | **`journey_year_pkg`** | Journey yıl kartları + kapak mozaiği | B+C | 🔴 3303 + 1200 ms |
 | **`playlist_reco_pkg`** | Playlist önerileri | B · Günlük | 🔴 4400 ms |
-| **`mood_pkg`** | Mood şarkı listeleri | B · Günlük | 🔴 1533 ms |
+| ✅ **`mood_pkg`** **VAR** (0169) | Mood şarkı listeleri (`/mood/[key]`) | B · Günlük | ~~1533~~ → 🟢 **0,071 ms** |
 | `recaps.payload` ✅ **VAR** | Recap kartları | C · Dönemsel | 🟢 1,7 ms |
 | `match_daily_slots` ✅ **VAR** | Keşif eşleşmeleri | B · Günlük | 🟢 23,7 ms |
 | `user_top_strips` ✅ **VAR** | Taste iki şerit | B · Günlük | 🟢 5 ms |
@@ -3647,7 +3647,7 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 | 3 | ✅ **`user_pattern_pkg`** | **Dashboard** (yalnız — kapsam ölçümle daraldı) | 🟢 **187 ms** (belge 972 dedi, 5 kat abartı) | 🟢 günlük, tam hesap |
 | 4 | ✅ **`user_stats_pkg`** | Dashboard + Profil | 🟢 **121–1276 ms** (belge 4684 dedi — bulunamadı) | 🟢 günlük, tam hesap |
 | 5 | ✅ **`user_period_pkg`** (**1 pencere**, 4 değil) | Dashboard "Dinlemelerim" | 🔴 **2211 ms** (yalnız `alltime`) | 🟢 günlük, tam hesap |
-| 6 | **`mood_pkg`** | `/mood/[key]` | 🔴 1533 ms | 🟠 günlük × 5 mood |
+| 6 | ✅ **`mood_pkg`** | `/mood/[key]` (yalnız — API RPC'de kalır) | 🟢 **~300 ms** (belge 1533 dedi; asıl dert liste sayfasıydı, o zaten çözülmüştü) | 🔴 günlük × 5 mood — **en pahalı gece yükü** |
 | 7 | **`playlist_reco_pkg`** | Playlist detayı | 🔴 **4400 ms** | 🔴 en pahalı — **son 30 gün süzgeci şart** |
 
 ⚠ **Sıra IV. turda DEĞİŞTİ** (2026-07-31, §12.4-C kararları):
@@ -3940,6 +3940,81 @@ hafta+ay), yani bu paket o yola hiç uğramıyor.
 sonra silindi.
 
 ⚠ Railway cron'u **kurulmadı** — beşi birden bekliyor.
+
+##### ✅ Paket #6 `mood_pkg` UYGULANDI (2026-08-01, migration 0169+0170+0171)
+
+`/mood/[key]` an listeleri — beş sabit an, 50'şer şarkı.
+
+| Yol *(ölçüm: 2026-08-01)* | Önce | Sonra |
+|---|---|---|
+| `mood_playlist` (`gece3`) | 3061 ms **soğuk** → tekrar **279 ms** | — |
+| `mood_playlist` (diğer 4) | **283–351 ms** | — |
+| **Paket okuma** | — | **0,071 ms** · buffer **2** · `Index Scan` |
+
+**Doğruluk birebir:** **250/250** — 5 mood × 50 satır, **sıra dahil** tam eşleşme.
+
+###### ⚠ Kapsamın yarısı zaten çözülmüştü
+
+Belge bu paketi "🔴 1533 ms" diye tanımlıyordu ve asıl derdi `/mood` **liste**
+sayfasıydı (5 × 1533 ≈ 7,6 sn). O sorun **Bulgu 5.1-A kararıyla zaten
+çözülmüş**: liste sayfası artık `getMoodPlaylist` çağırmıyor (Efendim'in
+"kart şarkı sayısı 50 sabit" ürün kararı, D sınıfı). Kalan tek yüzey detay
+sayfasıydı ve orada maliyet **~300 ms**.
+
+⚠ İlk ölçümüm 3061 ms gösterdi — **soğuk başlangıçtı**, tekrarında 279 ms.
+Tek koşuma bakılsaydı bu paket 10 kat abartılı gerekçeyle yazılırdı (§11.4).
+
+###### 🔴 Sessiz SIRA hatası — ölçümle yakalandı, forward-fix (0171)
+
+0169'da üretici `order by m.score desc, m.play_count desc` yazıyordu. Bu,
+§12.4'ün *"üretici mevcut RPC'yi ÇAĞIRIR, mantığını KOPYALAMAZ"* kuralının
+ihlaliydi: `mood_playlist` eşit skorlu şarkılar için deterministik tie-breaker
+taşımıyor, dolayısıyla kendi `ORDER BY`'ım sırayı RPC'ninkinden **ayırıyordu**.
+
+| Mood | Sıra sıra eşleşme (0169) | 0171 sonrası |
+|---|---|---|
+| `gece3` · `odak` | 50/50 ✅ | 50/50 ✅ |
+| `gunduz` | **45/50** 🔴 | 50/50 ✅ |
+| `sabah` | **44/50** 🔴 | 50/50 ✅ |
+| `gecesurus` | **38/50** 🔴 | 50/50 ✅ |
+
+⚠ **İçerik DOĞRUYDU** — `track_id` + `play_count` 50/50 eşleşiyordu. Bozuk
+olan yalnız **sıraydı**. Tam sessiz hata sınıfı: kullanıcı listeyi görür,
+yanlış bir şey fark etmez, ama sayfadaki sıra ile Spotify'a yazılan sıra
+**farklı** olurdu.
+
+⚠ **Bunu `INTERSECT` yakalamadı** (küme semantiği mükerrer satırları teke
+indiriyor); `with ordinality` ile **sıra sıra** karşılaştırınca çıktı.
+Yeni paketlerde doğruluk kontrolü sıralı yapılmalı.
+
+###### ⛔ `create-playlist` API'si PAKETE BAĞLANMADI — bilinçli
+
+`mood_playlist`'in iki çağıranı var (§12.3 taraması):
+
+| Çağıran | Karar | Gerekçe |
+|---|---|---|
+| `/mood/[key]` sayfası | ✅ **pakete geçti** | Sayfada bayat liste kabul edilebilir |
+| `/api/mood/create-playlist` | ⛔ **RPC'de kaldı** | Kullanıcının **Spotify hesabına gerçek playlist yazıyor** |
+
+Pakete bağlansaydı kullanıcı *"şu an"* değil *"gece yarısı üretilmiş"* listeyi
+Spotify'a yazardı — **dış dünyaya taşan, geri alınamaz** bir bayatlık.
+
+###### 🔬 Sıfır test kapsamı (yine)
+
+`mood.ts`'in hiç testi yoktu. 10 test eklendi; "paket yoksa null döner"
+koruması **sabotajla doğrulandı** (guard kaldırılınca test kırmızıya döndü).
+
+**Paket sözleşmesi (§12.4):** `user × mood` anahtar (5 sabit) · `ON DELETE
+CASCADE` · **`tz` damgası ZORUNLU** (mood seçimi saat dilimine bağlı —
+`gece3` = 03:00 civarı; UTC'ye düşerse listeler 3 saat kayar) · RLS
+okuma-yalnız · aday `recap_real_user_ids()` · **paket yoksa "hazırlanıyor"**.
+
+⚠ **Gece yükü Aşama 3'ün en pahalısı:** kullanıcı başına **5 satır**. Bugün
+3 kullanıcı = 15 paket; 10.000 kullanıcıda **50.000**. Kuyruk/batch
+gerekliliği ölçekte burada başlar.
+
+**0170:** `run_type`'a `mood_pkg` eklendi; §4.4 gereği test kaydıyla denendi,
+sonra silindi.
 
 ##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
 
@@ -4343,7 +4418,7 @@ Bu tablo, 2.4-A'nın tekrarlanmaması için **bağlayıcıdır.**
 | `journey_year_pkg` | `get_journey_years` · `get_journey_year_covers` | 3303 / 171 ms | Journey |
 | ✅ `user_period_pkg` | `recap_top_tracks` · `recap_top_artists` **`alltime` yolundan** çıktı | 2211 / 1424 ms | ⚠ **SİLİNMEDİ** — hafta/ay/yıl (6–55 ms) ve Faz 2 hâlâ kullanıyor |
 | `playlist_reco_pkg` | — (RPC kalır, cron çağırır) | 4400 ms | — |
-| `mood_pkg` | — (RPC kalır, cron çağırır) | 1533 ms | — |
+| ✅ `mood_pkg` | `mood_playlist` **sayfa yolundan** çıktı | ~300 ms | ⚠ **SİLİNMEDİ** — `/api/mood/create-playlist` kullanıyor (Spotify'a yazıyor, bayat olamaz) |
 | **Aşama 1'de yapıldı** | `user_era_shift` **sayfa yolundan** çıktı ✅ | 1412 ms | ⚠ `/api/analytics/taste` hâlâ kullanıyor → **SİLİNMEDİ** |
 
 ⚠ **`getEraShift` örneği doğru davranışı gösteriyor:** Sayfa ucuz yola geçti ama
@@ -4381,7 +4456,7 @@ geride kalır ve **kimse fark etmez.**
 | 3 | `user_taste_pkg` | `user` | B · Günlük | ❌ tam hesap | cron · faz geçişi |
 | 4 | ✅ `user_pattern_pkg` | `user` (**yalnız `alltime`** — dönemli çağrılar RPC'de kalır) | B · Günlük | ⚠ delta **mümkün ama YAZILMADI**: tam hesap 187 ms, altyapı bu fiyata değmez | cron · faz geçişi |
 | 5 | ✅ `user_stats_pkg` | `user` (**yalnız Faz 3+** — Faz 2 `p_source` yolu RPC'de kalır) | B · Günlük | ❌ **delta YAZILMADI**: ürünü tekil sayımlar, §12.4-C'nin "tekil sayımlar toplanamaz" uyarısı bunu çürütüyor | cron · faz geçişi |
-| 6 | `mood_pkg` | `user × mood` (5 sabit) | B · Günlük | ❌ tam hesap | cron · faz geçişi |
+| 6 | ✅ `mood_pkg` | `user × mood` (5 sabit) — **yalnız sayfa; `create-playlist` RPC'de kalır** | B · Günlük | ❌ tam hesap | cron · faz geçişi |
 | 7 | ✅ `user_period_pkg` | **`user`** (tek satır — ölçüm `user × dönem`'i çürüttü: hafta/ay/yıl 6–55 ms, RPC'de kalır) | B · Günlük | ❌ **delta YAZILMADI**: top-N sıralaması + tekil sayımlar toplanamaz | cron · faz geçişi |
 
 #### C. Efendim'in üç kararı — gerekçeleriyle

@@ -338,7 +338,7 @@ tutulursa günlük ekleme sıralamayı paket içinde düzeltebilir.
 | ✅ **`user_pattern_pkg`** **VAR** (0163) | Saatlik dağılım · platform donut (Dashboard) | B · Günlük | ~~1342 + 988~~ → 🟢 **0,016 ms** |
 | **`user_taste_pkg`** (kısmen VAR) | Tür DNA · kimlik rozetleri · era | B · Günlük | 🔴 1047 + 1412 ms |
 | **`journey_year_pkg`** | Journey yıl kartları + kapak mozaiği | B+C | 🔴 3303 + 1200 ms |
-| **`playlist_reco_pkg`** | Playlist önerileri | B · Günlük | 🔴 4400 ms |
+| ✅ **`playlist_reco_pkg`** **VAR** (0173) | Playlist önerileri | B · Günlük | ~~4400~~ → 🟢 **0,081 ms** (gerçek: 6163 ms'ti) |
 | ✅ **`mood_pkg`** **VAR** (0169) | Mood şarkı listeleri (`/mood/[key]`) | B · Günlük | ~~1533~~ → 🟢 **0,071 ms** |
 | `recaps.payload` ✅ **VAR** | Recap kartları | C · Dönemsel | 🟢 1,7 ms |
 | `match_daily_slots` ✅ **VAR** | Keşif eşleşmeleri | B · Günlük | 🟢 23,7 ms |
@@ -3648,7 +3648,7 @@ ilk turda "en ağır kullanıcı" sayılarına göreydi):
 | 4 | ✅ **`user_stats_pkg`** | Dashboard + Profil | 🟢 **121–1276 ms** (belge 4684 dedi — bulunamadı) | 🟢 günlük, tam hesap |
 | 5 | ✅ **`user_period_pkg`** (**1 pencere**, 4 değil) | Dashboard "Dinlemelerim" | 🔴 **2211 ms** (yalnız `alltime`) | 🟢 günlük, tam hesap |
 | 6 | ✅ **`mood_pkg`** | `/mood/[key]` (yalnız — API RPC'de kalır) | 🟢 **~300 ms** (belge 1533 dedi; asıl dert liste sayfasıydı, o zaten çözülmüştü) | 🔴 günlük × 5 mood — **en pahalı gece yükü** |
-| 7 | **`playlist_reco_pkg`** | Playlist detayı | 🔴 **4400 ms** | 🔴 en pahalı — **son 30 gün süzgeci şart** |
+| 7 | ✅ **`playlist_reco_pkg`** | Playlist detayı | 🔴 **6163 ms** (belge 4400 dedi — **düşük** kalmış) | 🟢 son 30 gün süzgeci + tavan → bugün ~6 sn |
 
 ⚠ **Sıra IV. turda DEĞİŞTİ** (2026-07-31, §12.4-C kararları):
 
@@ -4015,6 +4015,109 @@ gerekliliği ölçekte burada başlar.
 
 **0170:** `run_type`'a `mood_pkg` eklendi; §4.4 gereği test kaydıyla denendi,
 sonra silindi.
+
+##### ✅ Paket #7 `playlist_reco_pkg` UYGULANDI (2026-08-01, migration 0172+0173+0174)
+
+**Aşama 3'ün SON paketi.** `/playlists/[id]` öneri bölümü.
+
+| Yol *(ölçüm: 2026-08-01)* | Önce | Sonra |
+|---|---|---|
+| `get_playlist_recommendations` | **5979 ms** · tekrar **6163 ms** | — |
+| **Paket okuma** | — | **0,081 ms** · buffer **2** · `Index Scan` |
+
+**Doğruluk birebir:** 20/20 — **sıra dahil** (paket #6'nın 0171 dersi uygulandı).
+
+###### ⚠ Belgenin sayısı bu kez DÜŞÜK kalmış
+
+Belge "4400 ms (max 7933)" diyordu. Kimlikli ölçüm **5979 → 6163 ms**; ikinci
+koşumda da aynı, yani **soğuk başlangıç değil, kalıcı maliyet**. Paket #6'da
+tersi olmuştu (3061 → 279, soğuktu). **Tek koşuma asla güvenilmemeli** —
+§6.1'in tam da söylediği şey.
+
+Bu, Aşama 3'ün **en büyük tek kazancı**: 6163 ms → 0,081 ms.
+
+###### 🔑 Ön koşul kuruldu: `playlists.last_viewed_at` (0172)
+
+Efendim'in kararı (*"yalnız son 30 günde açılanlar"*) bu alan olmadan
+uygulanamıyordu — bugün **yoktu**. Ölçüm kararı doğruladı:
+
+| | Değer |
+|---|---|
+| Gerçek kullanıcı playlist'i | **113** (dağılım: **112 · 1 · 0**) |
+| Hepsi paketlenirse | 113 × ~6 sn ≈ **11 dakika** |
+| Son 30 gün süzgeci | bugün **1 aday** ≈ 6 saniye |
+
+⚠ Dağılım çok dengesiz — **tek kullanıcı yükün %99'unu** üretiyor. Süzgeç
+olmadan bu paket ölçekte kırılırdı.
+
+**`touch_playlist_viewed()` RPC'si** damgayı yazıyor; **IDOR koruması canlıda
+sınandı**: yabancı kimlikle çağrıldığında damga yazılmadı (`null`), sahibiyle
+çağrıldığında yazıldı. Runner ayrıca `MAX_PACKAGES_PER_RUN = 40` tavanı taşıyor.
+
+###### ⚠ Mod parametresi — paket #4'ün `p_source` dersi
+
+`get_playlist_recommendations` `p_mode` alıyor (`personal` | `catalog`) ve mod
+**faza bağlı**. İki mod farklı sonuç verir → gerçek anahtar
+`user × playlist × mode` olurdu. Çözüm yine **kapsam daraltmak**: yalnız
+`personal` paketlenir, `catalog` (Faz 2) RPC'de kalır — o modda kullanıcının
+kendi geçmişi okunmadığı için sorgu zaten ucuz.
+
+⚠ **"Yenile" aksiyonu da RPC'de kaldı** (`recommendations-action.ts`):
+kullanıcı bilinçli olarak taze havuz istiyor, paket ona bayat veri veremez.
+
+###### 🔬 Sessiz hata: kolon kayması (uygulamadan ÖNCE yakalandı)
+
+RPC dönüşü `... play_count, score, reason` — yani `score` **`reason`dan önce**
+geliyor. `with ordinality` kolon listesinde `score`'u atlasaydım `reason`
+alanına **skor** yazılacaktı. Migration uygulanmadan önce
+`pg_get_function_result` ile teyit edilerek yakalandı.
+
+**Paket sözleşmesi (§12.4):** `user × playlist` anahtar · **çift CASCADE**
+(`auth.users` + `playlists` — playlist silinirse paketi de gider) · RLS
+okuma-yalnız · aday listesi DB'de (`playlist_reco_candidates()`, test
+profilleri hariç) · **paket yoksa "hazırlanıyor"**.
+
+⚠ **"Hazırlanıyor" ile "öneri yok" ayrımı korundu:** bileşen eskiden öneri
+sıfırsa bölümü tamamen gizliyordu ("dürüstlük ilkesi"). Paket yokken sayı
+sıfır değil **bilinmiyor** — gizlemek *"bu listeye önerimiz yok"* demek olurdu.
+`preparing` bayrağı bu yüzden ayrı.
+
+**0174:** `run_type`'a `playlist_reco_pkg` eklendi; §4.4 gereği test kaydıyla
+denendi, sonra silindi.
+
+---
+
+#### 🏁 AŞAMA 3 TAMAMLANDI — 7/7 paket (2026-08-01)
+
+| # | Paket | Migration | Önce → Sonra |
+|---|---|---|---|
+| 1 | `journey_year_pkg` | 0159+0160 | 3303 ms → **0,128 ms** |
+| 2 | `user_taste_pkg` | 0161+0162 | 423 ms → **0,102 ms** |
+| 3 | `user_pattern_pkg` | 0163+0164 | 187 ms → **0,016 ms** |
+| 4 | `user_stats_pkg` | 0165+0166 | 121–1276 ms → **0,015 ms** |
+| 5 | `user_period_pkg` | 0167+0168 | 2211 ms → **0,012 ms** |
+| 6 | `mood_pkg` | 0169+0170+0171 | ~300 ms → **0,071 ms** |
+| 7 | `playlist_reco_pkg` | 0172+0173+0174 | **6163 ms** → **0,081 ms** |
+
+**Kapsanan sayfalar:** `/dashboard` · `/taste` · `/profile` · `/u/[username]` ·
+`/journey` · `/mood/[key]` · `/playlists/[id]`
+
+**§6.1'in bilançosu — belge 7 pakette 7 kez saptı:**
+
+| Paket | Belge dedi | Ölçüm | Sapma |
+|---|---|---|---|
+| #3 | 1342+988 ms | 126+61 ms | **14 kat fazla** |
+| #4 | 4684 ms | 121–1276 ms | **4 kat fazla** |
+| #5 | ~1000 ms | 2211 ms | 2 kat **az** |
+| #6 | 1533 ms | ~300 ms (+ yarısı zaten çözülmüş) | 5 kat fazla |
+| #7 | 4400 ms | **6163 ms** | 1,4 kat **az** |
+
+Ve **üç pakette sözleşmedeki anahtar yanlıştı** (`p_source`, dönem, mod
+parametreleri gözden kaçmış). Hepsi şema şişirmeden, **kapsam daraltarak**
+çözüldü — Efendim'in *"karmaşıklaşmasın, hızlansın"* ilkesi.
+
+⚠ **Kalan tek iş: Railway cron'ları.** `mood_pkg` ve `playlist_reco_pkg`
+kurulmadı (diğer beşi 2026-07-31'de kuruldu ve doğrulandı).
 
 ##### ✅ `/gecmis` ÇÖZÜLDÜ (2026-07-30, commit `e42f9b1`, migration 0157+0158)
 
@@ -4417,7 +4520,7 @@ Bu tablo, 2.4-A'nın tekrarlanmaması için **bağlayıcıdır.**
 | `user_taste_pkg` | `user_genre_all_counts` | 1047 ms | Taste |
 | `journey_year_pkg` | `get_journey_years` · `get_journey_year_covers` | 3303 / 171 ms | Journey |
 | ✅ `user_period_pkg` | `recap_top_tracks` · `recap_top_artists` **`alltime` yolundan** çıktı | 2211 / 1424 ms | ⚠ **SİLİNMEDİ** — hafta/ay/yıl (6–55 ms) ve Faz 2 hâlâ kullanıyor |
-| `playlist_reco_pkg` | — (RPC kalır, cron çağırır) | 4400 ms | — |
+| ✅ `playlist_reco_pkg` | `get_playlist_recommendations` **`personal` sayfa yolundan** çıktı | 6163 ms | ⚠ **SİLİNMEDİ** — `catalog` (Faz 2) + "yenile" aksiyonu kullanıyor |
 | ✅ `mood_pkg` | `mood_playlist` **sayfa yolundan** çıktı | ~300 ms | ⚠ **SİLİNMEDİ** — `/api/mood/create-playlist` kullanıyor (Spotify'a yazıyor, bayat olamaz) |
 | **Aşama 1'de yapıldı** | `user_era_shift` **sayfa yolundan** çıktı ✅ | 1412 ms | ⚠ `/api/analytics/taste` hâlâ kullanıyor → **SİLİNMEDİ** |
 
@@ -4451,7 +4554,7 @@ geride kalır ve **kimse fark etmez.**
 
 | # | Paket | Anahtar | Tazelik | Toplanabilir mi | Kim yazar |
 |---|---|---|---|---|---|
-| 1 | `playlist_reco_pkg` | `user × playlist` | B · Günlük | ❌ tam hesap | cron (**yalnız son 30 günde açılanlar**) |
+| 1 | ✅ `playlist_reco_pkg` | `user × playlist` (**yalnız `personal` mod**; `catalog` + "yenile" RPC'de kalır) | B · Günlük | ❌ tam hesap | cron (**yalnız son 30 günde açılanlar** — 0172 `last_viewed_at`) |
 | 2 | `journey_year_pkg` | `user × yıl` | **C · Aylık** | ❌ tam hesap | cron (**yalnız açık yıl**) · faz geçişi |
 | 3 | `user_taste_pkg` | `user` | B · Günlük | ❌ tam hesap | cron · faz geçişi |
 | 4 | ✅ `user_pattern_pkg` | `user` (**yalnız `alltime`** — dönemli çağrılar RPC'de kalır) | B · Günlük | ⚠ delta **mümkün ama YAZILMADI**: tam hesap 187 ms, altyapı bu fiyata değmez | cron · faz geçişi |

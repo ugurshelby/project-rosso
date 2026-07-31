@@ -63,6 +63,131 @@ export async function getRecommendationMode(userId: string): Promise<Recommendat
   return capabilities.canSeeHistory ? 'personal' : 'catalog'
 }
 
+/**
+ * Öneri paketi (`playlist_reco_pkg`, migration 0173). Paket yoksa `null`.
+ *
+ * ÖNCESİ: `get_playlist_recommendations` — kimlikli ölçüm (2026-08-01)
+ * **5979 ms · tekrar 6163 ms**. Soğuk başlangıç DEĞİL: iki koşumda da aynı,
+ * yani kalıcı maliyet. Aşama 3'ün en büyük tek kazancı.
+ * SONRASI: tek `select` → **0,081 ms** · buffer 2 · `Index Scan`.
+ *
+ * ⚠ YALNIZ `personal` mod. `catalog` (Faz 2) RPC'de kalır — o modda
+ * kullanıcının kendi geçmişi okunmadığı için sorgu zaten ucuz, üstelik Faz 2
+ * kullanıcısı ZIP yükleyince Faz 3'e geçip paket alacak.
+ *
+ * ⚠ Paket yalnız **son 30 günde açılmış** playlist'ler için üretilir
+ * (Efendim kararı: 113 playlist × 6 sn = 11 dk yerine ~90 sn). Hiç açılmamış
+ * playlist'te `null` döner → çağıran *"hazırlanıyor"* gösterir; kullanıcı
+ * girdiği an `touchPlaylistViewed` damgayı yazar, ertesi gece paket gelir.
+ */
+export async function getPlaylistRecommendationPackage(
+  userId: string,
+  playlistId: string,
+  limit = 5,
+): Promise<PlaylistRecommendation[] | null> {
+  try {
+    const supabase = await createClient()
+    // NOT: tablo migration 0173 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor — diğer paket okumalarıyla aynı desen.
+    const { data, error } = await (
+      supabase.from as unknown as (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: unknown) => {
+            eq: (c: string, v: unknown) => {
+              maybeSingle: () => Promise<{
+                data: {
+                  payload: Array<{
+                    track_id: string
+                    title: string
+                    artists: string[] | null
+                    album: string | null
+                    spotify_id: string | null
+                    genres: string[] | null
+                    play_count: number
+                    reason: string
+                  }>
+                } | null
+                error: unknown
+              }>
+            }
+          }
+        }
+      }
+    )('playlist_reco_pkg')
+      .select('payload')
+      .eq('user_id', userId)
+      .eq('playlist_id', playlistId)
+      .maybeSingle()
+
+    if (error) throw error
+    if (!data) return null // paket YOK → "hazırlanıyor"
+
+    // Paket 20 tutar (havuz); çağıran `limit` kadarını alır.
+    // Eşleme RPC yoluyla BİREBİR aynı — ayrışırsa aynı öneri iki yüzeyde
+    // farklı sebeple görünür.
+    return (data.payload ?? []).slice(0, limit).map((r) => ({
+      trackId: r.track_id,
+      title: r.title,
+      artists: r.artists ?? [],
+      album: r.album,
+      spotifyId: r.spotify_id,
+      genres: r.genres ?? [],
+      playCount: r.play_count,
+      reason:
+        r.reason === 'artist_discovery'
+          ? 'artist_discovery'
+          : r.reason === 'catalog'
+            ? 'catalog'
+            : 'loved',
+    }))
+  } catch (err) {
+    void systemLog({
+      operation: 'playlist_recommendations',
+      userId,
+      severity: 'warn',
+      errorCode: 'reco_package_read_failed',
+      errorMessage: err instanceof Error ? err.message : String(err),
+      relatedId: playlistId,
+    })
+    return null
+  }
+}
+
+/**
+ * Playlist detayı açıldığında son-görüntülenme damgası yazar (migration 0172).
+ *
+ * ⚠ Bu damga `playlist_reco_pkg` cron'unun aday süzgeci: yalnız son 30 günde
+ * açılmış playlist'lere paket üretilir (Efendim kararı — 113 playlist × 6 sn
+ * = 11 dakika yerine ~90 saniye).
+ *
+ * FIRE-AND-FORGET: sayfayı ASLA bloklamaz, hata yutulur. Damga yazılamazsa
+ * en kötü ihtimalle paket bir gece gecikir — sayfa yine açılır.
+ * IDOR koruması DB tarafında (`auth.uid()` eşleşmesi, 0172).
+ */
+export async function touchPlaylistViewed(playlistId: string): Promise<void> {
+  try {
+    const supabase = await createClient()
+    // NOT: RPC migration 0172 ile eklendi; üretilmiş tip dosyası henüz
+    // tanımıyor (`db:types` güvenilmez — bkz. lib/phase/read.ts notu).
+    await (supabase.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<unknown>)('touch_playlist_viewed', { p_playlist_id: playlistId })
+  } catch {
+    // Sessiz: damga kozmetik değil ama kritik de değil (paket bir gece gecikir).
+  }
+}
+
+/**
+ * ⚠ 2026-08-01 (paket #7): `personal` mod SAYFASI artık bunu ÇAĞIRMIYOR —
+ * `getPlaylistRecommendationPackage` kullanıyor.
+ *
+ * Bu fonksiyon **paket üreticisinin dayandığı RPC'yi** sarmalıyor ve şunlar
+ * için DURUYOR: Faz 2 (`catalog` modu) + "yenile" aksiyonu
+ * (`recommendations-action.ts`, kullanıcı isteğiyle taze havuz çeker).
+ *
+ * Silmeden önce `grep` ile tüm çağıranlar aranmalı (§12.3).
+ */
 export async function getPlaylistRecommendations(
   userId: string,
   playlistId: string,

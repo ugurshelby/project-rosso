@@ -12,6 +12,7 @@ import {
   type PlaylistFolderMode,
 } from './playlist-library-toolbar'
 import { PlaylistYearFolders } from './playlist-year-folders'
+import { DisconnectedPlatformNotice } from './disconnected-platform-notice'
 import { hasFoldablePlaylists } from './group-by-year'
 import { useIncrementalReveal } from './use-incremental-reveal'
 import type { Platform } from '@rosso/shared-types'
@@ -45,6 +46,18 @@ export function PlaylistLibrary({
   connectedPlatforms,
 }: PlaylistLibraryProps) {
   const connectedSet = useMemo(() => new Set(connectedPlatforms), [connectedPlatforms])
+
+  // Bağlantısı kopmuş platformlar — yalnız KÜTÜPHANEDE playlist'i olanlar.
+  // Kullanıcının hiç kullanmadığı bir platform için "bağlantın kopmuş" demek
+  // yanlış olurdu; uyarı ancak gerçekten etkilenen içerik varsa anlamlı.
+  const disconnected = useMemo(() => {
+    const seen = new Set<Platform>()
+    for (const p of playlists) {
+      const platform = p.platform as Platform
+      if (!connectedSet.has(platform)) seen.add(platform)
+    }
+    return [...seen]
+  }, [playlists, connectedSet])
 
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<PlaylistSortOption>('synced_desc')
@@ -86,6 +99,8 @@ export function PlaylistLibrary({
 
   return (
     <>
+      {disconnected.length > 0 && <DisconnectedPlatformNotice platforms={disconnected} />}
+
       <PlaylistLibraryToolbar
         key={toolbarResetKey}
         onSearchChange={handleSearchChange}
@@ -118,21 +133,12 @@ export function PlaylistLibrary({
         /* Klasörlü görünüm — ay+yıl playlist'leri yıl klasörlerinde. Arama VEYA
            seçim modunda düz görünüme düşer (aşağıdaki dallar): arama zaten
            filtreliyor, seçim modunda gruplama etkileşimi karmaşıklaştırır. */
-        <PlaylistYearFolders
-          playlists={filtered}
-          viewMode={viewMode}
-          connectedSet={connectedSet}
-        />
+        <PlaylistYearFolders playlists={filtered} viewMode={viewMode} />
       ) : viewMode === 'grid' ? (
         <>
           <div className={styles.grid} aria-label="Playlist ızgarası">
             {visible.map((p) => (
-              <PlaylistCard
-                key={p.id}
-                playlist={p}
-                hasMismatch={!connectedSet.has(p.platform as Platform)}
-                compact
-              />
+              <PlaylistCard key={p.id} playlist={p} compact />
             ))}
           </div>
           {hasMore && <div ref={sentinelRef} aria-hidden className={styles.revealSentinel} />}
@@ -142,10 +148,7 @@ export function PlaylistLibrary({
           <div className={styles.listView} aria-label="Playlist listesi" role="list">
             {visible.map((p) => (
               <div key={p.id} role="listitem">
-                <PlaylistListRow
-                  playlist={p}
-                  hasMismatch={!connectedSet.has(p.platform as Platform)}
-                />
+                <PlaylistListRow playlist={p} />
               </div>
             ))}
           </div>

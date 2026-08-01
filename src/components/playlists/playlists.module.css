@@ -235,23 +235,6 @@
   z-index: 1;
 }
 
-.listMismatchBadge {
-  position: absolute;
-  top: 50%;
-  right: var(--space-3);
-  transform: translateY(-50%);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent) 15%, var(--color-bg-elevated));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
-  color: var(--color-accent);
-  pointer-events: none;
-}
 
 .listThumb {
   width: 40px;
@@ -302,9 +285,6 @@
   padding-right: var(--space-1);
 }
 
-.listRowWrap:has(.listMismatchBadge) .listSyncedAt {
-  padding-right: calc(var(--space-6) + 22px);
-}
 
 /* ─── Empty state ─── */
 .emptyState {
@@ -392,22 +372,72 @@
   opacity: 0.6;
 }
 
-/* ─── Mismatch badge ─── */
-.mismatchBadge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
+/* ─── Bağlantı koptu şeridi ───
+   Kart başına uyarı rozeti KALDIRILDI (2026-08-01): sorun tek, alarm 17 kezdi
+   ve rozet tıklanamıyordu. Tek şerit, tek mesaj, tıklanabilir çıkış.
+   Renk --color-error — accent DEĞİL (dashboard-design.md §3.1: mor yalnız
+   durum ve aksiyon işaretler, hata değil). */
+.disconnectNotice {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent) 15%, var(--color-bg-elevated));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
-  color: var(--color-accent);
-  cursor: help;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-error) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--color-error) 32%, transparent);
+}
+
+.disconnectIcon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-error);
+}
+
+.disconnectText {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-secondary);
+}
+
+.disconnectText strong {
+  color: var(--color-text-primary);
+  font-weight: var(--font-semibold);
+}
+
+.disconnectAction {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+  transition: background var(--duration-base) var(--ease-default);
+}
+
+.disconnectAction:hover {
+  background: var(--accent-hover);
+}
+
+.disconnectAction:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Dar ekranda buton alta iner — yatay scroll yasak (§5) */
+@media (max-width: 560px) {
+  .disconnectNotice {
+    flex-wrap: wrap;
+  }
+
+  .disconnectAction {
+    width: 100%;
+    text-align: center;
+  }
 }
 
 /* ─── Platform micro logo (cover corner) ─── */

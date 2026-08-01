@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
 import { platformConfig } from '@/lib/platforms'
@@ -55,7 +55,6 @@ function PlatformMicroLogo({ platform }: { platform: string }) {
 
 interface PlaylistCardProps {
   playlist: PlaylistCardData
-  hasMismatch?: boolean
   /** Yoğun grid modu — daha kompakt kart */
   compact?: boolean
   /** Çoklu seçim modu açık mı? Açıkken kart NAVİGASYON YAPMAZ, seçer. */
@@ -68,7 +67,6 @@ interface PlaylistCardProps {
 
 export function PlaylistCard({
   playlist,
-  hasMismatch,
   compact,
   selecting = false,
   selected = false,
@@ -152,17 +150,6 @@ export function PlaylistCard({
     /* Kart artık kutu değil (Spotify düzeni) → yükselme/gölge animasyonu kalktı.
        Hover geri bildirimi: kart zemini belirir (CSS) + kapak hafifçe yakınlaşır. */
     <div style={{ position: 'relative', minWidth: 0 }}>
-      {hasMismatch && !selecting && (
-        <div
-          className={styles.mismatchBadge}
-          title="Bu platform bağlı değil — sync etkinleştirmek için Veri sayfasına git"
-          role="img"
-          aria-label="Platform bağlantısı eksik"
-        >
-          <AlertTriangle size={11} />
-        </div>
-      )}
-
       {/* Seçim modunda kart bir BUTON'dur — tıklayınca playlist'e gitmez, seçer.
           Link bırakıp preventDefault etmek klavye/orta-tık ile yine gezinmeye
           izin verirdi; rol değişince davranış da net değişmeli. */}

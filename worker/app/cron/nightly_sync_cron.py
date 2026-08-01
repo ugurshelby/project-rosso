@@ -6,7 +6,7 @@ import asyncio
 import logging
 import sys
 
-from app.cron._logging import setup_logging
+from app.cron._logging import log_run, setup_logging
 
 setup_logging()
 logger = logging.getLogger("rosso.worker.cron.nightly_sync")
@@ -20,7 +20,7 @@ def main() -> int:
     client = get_client()
     try:
         result = asyncio.run(run_nightly_sync())
-        logger.info('{"run":"nightly_sync","status":"%s"}', result.get("outcome", "unknown"))
+        log_run(logger, "nightly_sync", status=result.get("outcome", "unknown"))
         run_log.record_run(client, "nightly_sync", outcome=result.get("outcome", "unknown"), stats=result)
         return 0
     except Exception as exc:  # noqa: BLE001

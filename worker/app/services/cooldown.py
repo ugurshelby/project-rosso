@@ -59,17 +59,29 @@ def set_cooldown(
 
     SLEEP YOK — sadece DB'ye blocked_until = now() + min(retry_after, cap) yazılır.
     """
-    used = int(min(max(retry_after_s, 0), max_cap_s))
+    requested = int(max(retry_after_s, 0))
+    used = min(requested, max_cap_s)
     blocked_until = (datetime.now(timezone.utc) + timedelta(seconds=used)).isoformat()
     try:
         client.rpc(
             "cooldown_set",
             {"p_provider": provider, "p_blocked_until": blocked_until, "p_reason": reason},
         ).execute()
-        logger.warning(
-            "Cooldown: %s %ds (%dh) bloklandı — sebep=%s",
-            provider, used, used // 3600, reason,
-        )
+        if requested > used:
+            # Cap devreye girdi: blok, platformun istediğinden KISA. Tur bitince
+            # muhtemelen yine 429 gelir — bu normaldir (cap bilinçli bir tercih),
+            # ama log bunu söylemeli. Aksi hâlde "cooldown yazdık ama yine ceza
+            # yiyoruz" tablosu sebepsiz görünür (2026-08-01 kapak dolgusu dersi).
+            logger.warning(
+                "Cooldown: %s %ds (%.1fh) bloklandı — sebep=%s ⚠ platform %ds (%.1fh) "
+                "istemişti, %ds cap'i uygulandı; süre dolunca yine 429 gelebilir",
+                provider, used, used / 3600, reason, requested, requested / 3600, max_cap_s,
+            )
+        else:
+            logger.warning(
+                "Cooldown: %s %ds (%.1fh) bloklandı — sebep=%s",
+                provider, used, used / 3600, reason,
+            )
     except Exception:  # noqa: BLE001
         logger.error("cooldown_set başarısız (%s) — sonraki cron yine deneyecek", provider)
     return used

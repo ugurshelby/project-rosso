@@ -191,6 +191,56 @@ def test_429_ortak_cooldowna_damga_vurur(monkeypatch):
     assert calls["set"][0][0] == "spotify"
 
 
+def test_cooldown_spotifynin_istedigi_sureyle_vurulur(monkeypatch):
+    """REGRESYON (2026-08-01): cooldown SABİT 3600s ile vuruluyordu.
+
+    Canlı olay: Spotify Retry-After=64926s (18 saat) istedi, kod 3600s yazdı.
+    Bir saat sonra cron uyandı, Spotify hâlâ cezadaydı → yeni 429 → yeni 3600s.
+    10 saat boyunca her saat başı ceza tazelendi (Railway logları).
+
+    Kural: cooldown süresi platformun İSTEDİĞİ süredir. Üst sınırı uygulamak
+    cooldown.set_cooldown'ın işi (MAX_COOLDOWN_S) — çağıran onu kısaltmaz.
+    """
+    _patch_token(monkeypatch)
+    calls = _patch_cooldown(monkeypatch)
+    monkeypatch.setattr(
+        runner, "_with_retry",
+        lambda fn, *a, **k: (_ for _ in ()).throw(
+            runner.SpotifyQuotaExhausted("kota", retry_after=64926.0)
+        ),
+    )
+
+    client = _Client([{"id": "t1", "spotify_id": "sp1"}])
+    runner.run_cover_backfill(client, _Settings(), _FakeHttp())
+
+    assert len(calls["set"]) == 1
+    provider, seconds, reason = calls["set"][0]
+    assert provider == "spotify"
+    assert seconds == 64926.0, "Retry-After iletilmeli — sabit süre cezayı besler"
+    assert reason == "cover_backfill_429"
+
+
+def test_cooldown_sure_bilinmiyorsa_bir_saat_varsayar(monkeypatch):
+    """HTTP/2 kopmasında Retry-After yok (retry_after=None).
+
+    §4.2: süre okunamazsa 1 saat varsayılır. SIFIR varsaymak devre kesiciyi
+    işlevsiz bırakır — cron hemen yine dener ve cezayı besler.
+    """
+    _patch_token(monkeypatch)
+    calls = _patch_cooldown(monkeypatch)
+    monkeypatch.setattr(
+        runner, "_with_retry",
+        lambda fn, *a, **k: (_ for _ in ()).throw(
+            runner.SpotifyQuotaExhausted("HTTP/2 ConnectionTerminated")
+        ),
+    )
+
+    client = _Client([{"id": "t1", "spotify_id": "sp1"}])
+    runner.run_cover_backfill(client, _Settings(), _FakeHttp())
+
+    assert calls["set"][0][1] == 3600.0
+
+
 def test_largest_image_en_buyugu_secer():
     """Sıralamaya güvenme — width'e göre seç (playlist deseni)."""
     images = [

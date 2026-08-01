@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from app.cron._logging import setup_logging
+from app.cron._logging import log_run, setup_logging
 
 setup_logging()
 logger = logging.getLogger("rosso.worker.cron.export")
@@ -63,7 +63,7 @@ def main() -> int:
     )
     jobs = res.data or []
     if not jobs:
-        logger.info('{"run":"export","status":"empty","msg":"bekleyen is yok"}')
+        log_run(logger, "export", status="empty", msg="bekleyen is yok")
         run_log.record_run(client, "export", outcome="empty")
         return 0
 

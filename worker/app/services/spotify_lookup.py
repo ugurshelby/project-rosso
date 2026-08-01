@@ -30,7 +30,17 @@ class SpotifyQuotaExhausted(Exception):
     Bu, normal "track bulunamadı" (None) durumundan ayrıdır. Çağıran (process_export)
     bunu yakalayıp circuit breaker açar: o job boyunca Spotify lookup'ı tamamen bırakır,
     böylece binlerce boşuna istek + HTTP/2 bağlantı çöküşü (last_stream_id) önlenir.
+
+    `retry_after`: Spotify'ın istediği bekleme (saniye), biliniyorsa. Cooldown
+    damgası bu değerle vurulmalı — sabit bir süre uydurmak cezayı besler
+    (2026-08-01: kapak dolgusu Retry-After=64926s'ye karşılık sabit 3600s
+    yazıyordu; her saat uyanıp yeni 429 yiyordu). HTTP/2 kopmasında süre
+    bilinmez → None; çağıran §4.2 gereği 1 saat varsayar.
     """
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
@@ -56,7 +66,8 @@ def _with_retry(fn: Any, *args: Any, **kwargs: Any) -> Any:
                         retry_after, _MAX_RETRY_AFTER,
                     )
                     raise SpotifyQuotaExhausted(
-                        f"Retry-After={retry_after}s > cap={_MAX_RETRY_AFTER}s"
+                        f"Retry-After={retry_after}s > cap={_MAX_RETRY_AFTER}s",
+                        retry_after=retry_after,
                     ) from exc
                 logger.warning("Spotify 429 rate-limit, %ss bekleniyor (deneme %d)", retry_after, attempt)
                 time.sleep(retry_after)

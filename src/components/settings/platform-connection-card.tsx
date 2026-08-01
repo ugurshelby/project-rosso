@@ -11,6 +11,14 @@ interface PlatformConnectionCardProps {
   platform: PlatformId
   displayName: string
   connected: boolean
+  /**
+   * OAuth tamamlandı ama Spotify hesabı allowlist'te DEĞİL — veri akmıyor.
+   * Bu durumda kart "Bağlı" DEMEZ (2026-08-01, Efendim'in bug raporu:
+   * ekranda iki uyarı "kayıtlı değilsin" derken kart "Bağlı ✓" gösteriyordu;
+   * üçü aynı anda doğru olamaz). Canlı kanıt: bir kullanıcının
+   * `is_active=true` ama Spotify /me 403 "user is not registered".
+   */
+  awaitingApproval?: boolean
   reAuthRequired?: boolean
   lastSyncedAt?: string | null
   onConnect: () => void
@@ -31,6 +39,7 @@ export function PlatformConnectionCard({
   platform,
   displayName,
   connected,
+  awaitingApproval,
   reAuthRequired,
   lastSyncedAt,
   onConnect,
@@ -61,7 +70,11 @@ export function PlatformConnectionCard({
             width: 10,
             height: 10,
             borderRadius: '50%',
-            background: connected ? color : 'var(--color-text-muted)',
+            background: awaitingApproval
+              ? 'var(--color-warning)'
+              : connected
+                ? color
+                : 'var(--color-text-muted)',
             flexShrink: 0,
           }}
         />
@@ -70,7 +83,7 @@ export function PlatformConnectionCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <span style={{ fontWeight: 600, fontSize: 'var(--text-base)' }}>{displayName}</span>
 
-            {connected && !reAuthRequired && (
+            {connected && !reAuthRequired && !awaitingApproval && (
               <CheckCircle
                 size={14}
                 aria-label="Bağlı"
@@ -78,17 +91,24 @@ export function PlatformConnectionCard({
               />
             )}
 
+            {/* neutral: bu bir hata değil, bekleyen bir durum. Accent (mor)
+                kullanılmaz — mor "aksiyon alabilirsin" der, burada kullanıcının
+                yapacağı bir şey yok (dashboard-design.md §3.1). */}
+            {awaitingApproval && <Badge tone="neutral">Onay bekliyor</Badge>}
+
             {reAuthRequired && (
               <Badge tone="error">Yeniden giriş gerekli</Badge>
             )}
           </div>
 
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 2 }}>
-            {connected && lastSyncedAt
-              ? `Son sync: ${formatLastSync(lastSyncedAt)}`
-              : connected
-                ? 'Bağlı'
-                : 'Bağlı değil'}
+            {awaitingApproval
+              ? 'Hesap bağlandı, erişim onayı bekleniyor'
+              : connected && lastSyncedAt
+                ? `Son sync: ${formatLastSync(lastSyncedAt)}`
+                : connected
+                  ? 'Bağlı'
+                  : 'Bağlı değil'}
           </p>
         </div>
       </div>

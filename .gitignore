@@ -91,3 +91,7 @@ screenshots/
 /design-components/
 /rosso-reference-apk-docs/
 /lighthouse/
+
+# Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.
+# Ölçüm dondurulmaz (CLAUDE.md §6.1): bulgular logs/YYYY-AA-GG.md'ye yazılır.
+docs/logs.*.json

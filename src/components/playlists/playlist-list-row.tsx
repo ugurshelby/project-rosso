@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
@@ -15,10 +14,9 @@ function formatLastSync(iso: string): string {
 
 interface PlaylistListRowProps {
   playlist: PlaylistCardData
-  hasMismatch?: boolean
 }
 
-export function PlaylistListRow({ playlist, hasMismatch }: PlaylistListRowProps) {
+export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
   const config = platformConfig[playlist.platform as Platform]
   const platformLabel = config?.label ?? playlist.platform
   const trackLabel =
@@ -27,16 +25,6 @@ export function PlaylistListRow({ playlist, hasMismatch }: PlaylistListRowProps)
 
   return (
     <div className={styles.listRowWrap}>
-      {hasMismatch && (
-        <div
-          className={styles.listMismatchBadge}
-          title="Bu platform bağlı değil — sync etkinleştirmek için Veri sayfasına git"
-          role="img"
-          aria-label="Platform bağlantısı eksik"
-        >
-          <AlertTriangle size={11} />
-        </div>
-      )}
       <Link href={`/playlists/${playlist.id}`} className={styles.listRow} aria-label={playlist.name}>
         <div className={styles.listThumb} aria-hidden>
           {playlist.cover_url ? (

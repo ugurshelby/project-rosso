@@ -97,6 +97,17 @@ yapabileceği**.
 **Kural:** Bir yere mor koymadan önce sor — *"bu bir durum ya da aksiyon mu?"*
 Değilse `--text` veya `--muted` kullan.
 
+⚠ **Hata/uyarı accent DEĞİLDİR.** Mor "buradasın / bunu yapabilirsin" der;
+bir şeyin bozuk olduğunu söylemez. Uyarı ve hata `--color-error` kullanır.
+(2026-08-01: playlist kartlarındaki bağlantı uyarısı mor rozetle gösteriliyordu
+— Efendim "bu ikon neden var?" diye sordu, çünkü mor bir alarm gibi okunmuyor.)
+
+**Aynı sorun bir kez uyarır.** Bir koşul N öğeyi birden etkiliyorsa (bağlantı
+koptu → 17 playlist), her öğeye rozet basma; sayfa başında **tek şerit** göster.
+Uyarı çözümü tarif ediyorsa **tıklanabilir olmalı** — `role="img"` bir rozet
+kullanıcıya "git şunu yap" deyip yolu açmıyorsa iş yaptırmış olur.
+Örnek: `src/components/playlists/disconnected-platform-notice.tsx`
+
 **60-30-10 hâlâ geçerli:** %60 zemin, %30 yapı/metin, %10 vurgu. Bir
 viewport'ta TEK bağıran vurgu; iki accent CTA yan yana durmaz.
 

@@ -6,13 +6,11 @@ import { PlaylistCard, type PlaylistCardData } from './playlist-card'
 import { PlaylistListRow } from './playlist-list-row'
 import { groupByYear } from './group-by-year'
 import type { PlaylistViewMode } from './playlist-library-toolbar'
-import type { Platform } from '@rosso/shared-types'
 import styles from './playlists.module.css'
 
 interface PlaylistYearFoldersProps {
   playlists: PlaylistCardData[]
   viewMode: PlaylistViewMode
-  connectedSet: Set<Platform>
 }
 
 /**
@@ -25,7 +23,6 @@ interface PlaylistYearFoldersProps {
 export function PlaylistYearFolders({
   playlists,
   viewMode,
-  connectedSet,
 }: PlaylistYearFoldersProps) {
   const { folders, unfoldered } = useMemo(() => groupByYear(playlists), [playlists])
 
@@ -46,22 +43,14 @@ export function PlaylistYearFolders({
     viewMode === 'grid' ? (
       <div className={styles.grid} aria-label="Playlist ızgarası">
         {items.map((p) => (
-          <PlaylistCard
-            key={p.id}
-            playlist={p}
-            hasMismatch={!connectedSet.has(p.platform as Platform)}
-            compact
-          />
+          <PlaylistCard key={p.id} playlist={p} compact />
         ))}
       </div>
     ) : (
       <div className={styles.listView} aria-label="Playlist listesi" role="list">
         {items.map((p) => (
           <div key={p.id} role="listitem">
-            <PlaylistListRow
-              playlist={p}
-              hasMismatch={!connectedSet.has(p.platform as Platform)}
-            />
+            <PlaylistListRow playlist={p} />
           </div>
         ))}
       </div>

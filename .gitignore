@@ -86,3 +86,6 @@ screenshots/
 /design-components/
 /rosso-reference-apk-docs/
 /lighthouse/
+
+# Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.
+docs/logs.*.json

@@ -66,16 +66,20 @@ _PROVIDER = "spotify"
 
 
 def _retry_after_seconds(exc: Exception) -> float:
-    """SpotifyQuotaExhausted mesajından Retry-After saniyesini çıkarır.
+    """SpotifyQuotaExhausted'tan Retry-After saniyesini okur.
 
-    Mesaj formatı (spotify_lookup._with_retry):
-        "Retry-After=22881.0s > cap=60.0s"
-        "HTTP/2 ConnectionTerminated: ..."   ← süre YOK
+    2026-08-01'den beri süre exception'ın ALANI (`exc.retry_after`); mesaj
+    metnini regex'le ayıklamak gerekmez. Eski davranış yedek olarak duruyor —
+    başka bir yol bu exception'ı süre vermeden fırlatırsa yine de çalışsın.
 
-    Süre okunamazsa **1 saat** varsayılır: sıfır varsaymak devre kesiciyi
-    işlevsiz bırakır (cron hemen yine dener ve cezayı besler). Fazla beklemek,
-    az beklemekten iyidir — Spotify'ı kızdırmak pahalıya patlıyor.
+    Süre okunamazsa (HTTP/2 kopması gibi) **1 saat** varsayılır: sıfır varsaymak
+    devre kesiciyi işlevsiz bırakır (cron hemen yine dener ve cezayı besler).
+    Fazla beklemek, az beklemekten iyidir — Spotify'ı kızdırmak pahalıya patlıyor.
     """
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after:
+        return float(retry_after)
+
     import re
 
     m = re.search(r"Retry-After=([\d.]+)", str(exc))

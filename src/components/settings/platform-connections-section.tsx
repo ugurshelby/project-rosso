@@ -44,11 +44,12 @@ const INFO_MESSAGES: Record<string, string> = {
 }
 
 const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: string }> = {
-  success: { base: 'var(--color-success, #22c55e)', text: 'var(--color-success, #16a34a)' },
-  error: { base: 'var(--color-error, #ef4444)', text: 'var(--color-error, #dc2626)' },
-  // Bekleme durumu: alarm kırmızısı değil, dikkat tonu (amber). Metin ana renkte
-  // kalır ki kontrast her temada güvenli olsun.
-  info: { base: 'var(--color-accent, #F59E0B)', text: 'var(--color-text-primary)' },
+  success: { base: 'var(--color-success)', text: 'var(--color-success)' },
+  error: { base: 'var(--color-error)', text: 'var(--color-error)' },
+  // Bekleme durumu: alarm kırmızısı değil, dikkat tonu. Accent (mor) KULLANILMAZ
+  // — mor "durum ve aksiyon" işaretler, bekleme bildirimi değil
+  // (dashboard-design.md §3.1). Metin ana renkte kalır ki kontrast güvenli olsun.
+  info: { base: 'var(--color-warning)', text: 'var(--color-text-primary)' },
 }
 
 /**
@@ -58,11 +59,23 @@ const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: st
  */
 const ACCESS_NOTES: Record<string, string> = {
   pending:
-    'Spotify erişimin sırada. Sınırlı beta’da olduğumuz için hesabını elle onaylıyoruz — onaylandığında verilerin otomatik akmaya başlayacak.',
+    'Spotify erişimin sırada. Sınırlı beta’da olduğumuz için hesapları elle onaylıyoruz — onaylandığında verilerin otomatik akmaya başlayacak.',
   approved:
     'Spotify erişimin onaylandı. İlk verilerin birkaç dakika içinde görünmeye başlayacak.',
   rejected:
     'Spotify erişim isteğin şu an karşılanamıyor. Ayrıntı için bizimle iletişime geçebilirsin.',
+}
+
+/**
+ * Aynı durum iki kez söylenmez (2026-08-01, Efendim'in bug raporu).
+ *
+ * URL banner'ı (`?error=spotify_pending_access`, OAuth dönüşünde bir kez) ve
+ * kalıcı `accessNote` ikisi de "hesabın onay bekliyor" diyordu — ekranda iki
+ * uyarı üst üste çıkıyordu. Kalıcı not zaten her ziyarette görünür; geçici
+ * banner aynı şeyi tekrarlıyorsa bastırılır.
+ */
+const BANNER_DUPLICATES_NOTE: Record<string, string[]> = {
+  spotify_pending_access: ['pending'],
 }
 
 export function PlatformConnectionsSection({
@@ -82,8 +95,20 @@ export function PlatformConnectionsSection({
     const id = requestAnimationFrame(() => {
       if (connectedPlatform) {
         const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
+        // Erişim onaylanmadıysa "başarıyla bağlandı" yanıltıcı: OAuth bitti ama
+        // veri akmıyor. Durumu olduğu gibi söyle.
+        if (spotifyAccess === 'pending') {
+          setBanner({
+            type: 'info',
+            message: `${label} hesabın bağlandı. Erişim onayı verilince verilerin akmaya başlayacak.`,
+          })
+          return
+        }
         setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
       } else if (errorCode && INFO_MESSAGES[errorCode]) {
+        // Kalıcı not aynı şeyi söylüyorsa banner'ı gösterme — tek mesaj yeter.
+        const duplicates = BANNER_DUPLICATES_NOTE[errorCode] ?? []
+        if (spotifyAccess && duplicates.includes(spotifyAccess)) return
         setBanner({ type: 'info', message: INFO_MESSAGES[errorCode] })
       } else if (errorCode) {
         const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
@@ -91,7 +116,7 @@ export function PlatformConnectionsSection({
       }
     })
     return () => cancelAnimationFrame(id)
-  }, [connectedPlatform, errorCode])
+  }, [connectedPlatform, errorCode, spotifyAccess])
 
   async function handleConnect(platform: PlatformId) {
     setConnecting(platform)
@@ -139,9 +164,9 @@ export function PlatformConnectionsSection({
             borderRadius: 'var(--radius-md)',
             fontSize: 'var(--text-sm)',
             lineHeight: 1.55,
-            background: 'var(--color-accent-muted, rgba(245, 158, 11, 0.10))',
+            background: 'color-mix(in srgb, var(--color-warning) 10%, transparent)',
             color: 'var(--color-text-primary)',
-            border: '1px solid var(--color-accent-subtle, rgba(245, 158, 11, 0.15))',
+            border: '1px solid color-mix(in srgb, var(--color-warning) 28%, transparent)',
           }}
         >
           {accessNote}
@@ -153,6 +178,7 @@ export function PlatformConnectionsSection({
           platform={p.platform}
           displayName={p.displayName}
           connected={p.connected}
+          awaitingApproval={p.platform === 'spotify' && p.connected && spotifyAccess === 'pending'}
           reAuthRequired={p.reAuthRequired}
           lastSyncedAt={p.lastSyncedAt}
           isConnecting={connecting === p.platform}

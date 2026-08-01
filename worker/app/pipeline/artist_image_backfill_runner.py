@@ -143,9 +143,17 @@ def run_artist_image_backfill(
                 return r
 
             track_resp = _with_retry(_fetch_track)
-        except SpotifyQuotaExhausted:
-            logger.warning("Sanatçı görseli: Spotify kotası tükendi — cooldown + tur durduruluyor")
-            cooldown.set_cooldown(client, _SPOTIFY_PROVIDER, 3600.0, reason="artist_image_backfill_429")
+        except SpotifyQuotaExhausted as exc:
+            # Cooldown Spotify'ın istediği süreyle — sabit süre cezayı besler
+            # (bkz. cover_backfill_runner, 2026-08-01).
+            retry_after = exc.retry_after or 3600.0
+            cooldown.set_cooldown(
+                client, _SPOTIFY_PROVIDER, retry_after, reason="artist_image_backfill_429"
+            )
+            logger.warning(
+                "Sanatçı görseli: Spotify kotası tükendi (Retry-After=%.0fs) — cooldown + tur durduruluyor",
+                retry_after,
+            )
             quota_hit = True
             processed -= 1  # bu satır işlenmeden kaldı
             break
@@ -180,9 +188,15 @@ def run_artist_image_backfill(
                 return r
 
             artist_resp = _with_retry(_fetch_artist)
-        except SpotifyQuotaExhausted:
-            logger.warning("Sanatçı görseli: Spotify kotası tükendi — cooldown + tur durduruluyor")
-            cooldown.set_cooldown(client, _SPOTIFY_PROVIDER, 3600.0, reason="artist_image_backfill_429")
+        except SpotifyQuotaExhausted as exc:
+            retry_after = exc.retry_after or 3600.0
+            cooldown.set_cooldown(
+                client, _SPOTIFY_PROVIDER, retry_after, reason="artist_image_backfill_429"
+            )
+            logger.warning(
+                "Sanatçı görseli: Spotify kotası tükendi (Retry-After=%.0fs) — cooldown + tur durduruluyor",
+                retry_after,
+            )
             quota_hit = True
             break
         except Exception:  # noqa: BLE001

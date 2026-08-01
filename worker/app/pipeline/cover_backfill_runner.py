@@ -131,13 +131,27 @@ def run_cover_backfill(
                 return r
 
             resp = _with_retry(_fetch)
-        except SpotifyQuotaExhausted:
+        except SpotifyQuotaExhausted as exc:
             # 429/kota — devre kesici. Turu bitir, DB'ye yazılanlar korunur.
             # §1.6: ORTAK cooldown'a damga vur → aynı Spotify havuzunu kullanan
             # diğer işler (genre fallback, katalog, sonraki kapak turu) is_blocked
             # ile bunu görüp durur. Ceza kendi kendine beslenmez.
-            logger.warning("Kapak dolgusu: Spotify kotası tükendi — cooldown damgası + tur durduruluyor")
-            cooldown.set_cooldown(client, _SPOTIFY_PROVIDER, 3600.0, reason="cover_backfill_429")
+            #
+            # ⚠ Cooldown Spotify'ın İSTEDİĞİ süreyle vurulur (exc.retry_after).
+            # Sabit süre uydurmak cezayı besler: 2026-08-01'de burada sabit
+            # 3600s yazılıyordu, Spotify ise 64926s (18 saat) istiyordu — cron
+            # her saat uyanıp yeni 429 yiyor, Retry-After hiç düşmüyordu.
+            # Süre bilinmiyorsa (HTTP/2 kopması) §4.2 gereği 1 saat.
+            retry_after = exc.retry_after or 3600.0
+            cooldown.set_cooldown(
+                client, _SPOTIFY_PROVIDER, retry_after, reason="cover_backfill_429"
+            )
+            # Kaç saniye YAZILDIĞINI cooldown.set_cooldown loglar (cap'i o bilir).
+            # Burada yalnız platformun ne istediğini söyleriz.
+            logger.warning(
+                "Kapak dolgusu: Spotify kotası tükendi (Retry-After=%.0fs) — cooldown damgası + tur durduruluyor",
+                retry_after,
+            )
             quota_hit = True
             break
         except Exception:  # noqa: BLE001

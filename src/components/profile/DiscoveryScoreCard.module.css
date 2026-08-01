@@ -52,11 +52,14 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-family: var(--font-analytics), var(--font-sans), sans-serif;
+  /* Sayı veri gibi dizilir: mono + tabular (dashboard-design.md §3.5).
+     Renk accent DEĞİL — istatistik sayısı vurgu almaz (§3.1). */
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 0.9375rem;
-  font-weight: 400;
+  font-weight: var(--font-semibold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 /* Info */

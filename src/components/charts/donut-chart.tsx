@@ -31,7 +31,10 @@ export function normKey(source: string): string {
 }
 
 export function getPlatformColor(source: string): string {
-  return PLATFORM_COLORS[normKey(source)] ?? '#6B7280'
+  // Bilinmeyen kaynak: nötr gri değil, palet tokeni (2026-08-01 denetimi).
+  // Platform MARKA renkleri (Spotify yeşili vb.) tabloda kalır — onlar
+  // dokunulmaz; yalnız fallback tek renkli dile bağlanır.
+  return PLATFORM_COLORS[normKey(source)] ?? 'var(--faint)'
 }
 
 export function getPlatformDisplayName(source: string): string {

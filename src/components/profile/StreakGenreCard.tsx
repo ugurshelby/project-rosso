@@ -2,21 +2,13 @@
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { GenreSlice, Streak } from '@/lib/profile/queries'
+import { getGenreColor } from '@/lib/genre-colors'
 import styles from './StreakGenreCard.module.css'
 
 interface StreakGenreCardProps {
   streak: Streak
   genreSpectrum: GenreSlice[]
 }
-
-const GENRE_COLORS = [
-  '#F59E0B',
-  '#10B981',
-  '#3B82F6',
-  '#9333EA',
-  '#F472B6',
-  '#34D399',
-]
 
 export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps) {
   const reduced = usePrefersReducedMotion()
@@ -51,14 +43,18 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
               className={styles.flamePathInner}
             />
             <defs>
+              {/* Alev artık amber/kırmızı DEĞİL — tek renkli arayüz dili
+                  (dashboard-design.md §3.6). Rampa dıştan içe doygunlaşır;
+                  "yanan" hissi renk sıcaklığından değil parlaklık farkından
+                  gelir. (2026-08-01 müfettiş denetimi: 5 hardcoded hex.) */}
               <linearGradient id="flameOuter" x1="12" y1="2" x2="12" y2="18" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#FBBF24" />
-                <stop offset="50%" stopColor="#F97316" />
-                <stop offset="100%" stopColor="#DC2626" />
+                <stop offset="0%" stopColor="var(--accent-hover)" />
+                <stop offset="50%" stopColor="var(--accent)" />
+                <stop offset="100%" stopColor="var(--v3)" />
               </linearGradient>
               <linearGradient id="flameInner" x1="12" y1="8" x2="12" y2="15" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#FEF08A" />
-                <stop offset="100%" stopColor="#FBBF24" />
+                <stop offset="0%" stopColor="var(--text)" />
+                <stop offset="100%" stopColor="var(--accent-hover)" />
               </linearGradient>
             </defs>
           </svg>
@@ -86,24 +82,24 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
         {topGenre ? (
           <>
             <div className={styles.pieRow}>
-              {top.map((g, i) => (
+              {top.map((g) => (
                 <div
                   key={g.genre}
                   className={styles.pieSeg}
                   style={{
                     width: `${g.pct}%`,
-                    background: GENRE_COLORS[i % GENRE_COLORS.length],
+                    background: getGenreColor(g.genre),
                   }}
                   title={`${g.genre} %${g.pct}`}
                 />
               ))}
             </div>
             <ul className={styles.genreList}>
-              {top.map((g, i) => (
+              {top.map((g) => (
                 <li key={g.genre} className={styles.genreListRow}>
                   <span
                     className={styles.genreDot}
-                    style={{ background: GENRE_COLORS[i % GENRE_COLORS.length] }}
+                    style={{ background: getGenreColor(g.genre) }}
                     aria-hidden
                   />
                   <span className={styles.genreListName}>{g.genre}</span>

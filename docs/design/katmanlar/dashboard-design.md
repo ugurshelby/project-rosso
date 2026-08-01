@@ -80,6 +80,18 @@ Tüm renkler **tek dosyada** CSS değişkeni olarak tanımlıdır:
 ⚠ **Nötr griler kasıtlı olarak saf değil**, morun içine hafifçe kaydırılmış.
 Bunları `#09090B` / `#18181B` gibi nötr karşılıklarıyla **değiştirme**.
 
+⚠ **İki token referans paketten SAPAR — ölçüm sonucu, hata değil**
+(2026-08-01 müfettiş denetimi, WCAG luminance ile hesaplandı):
+
+| Token | Referans | Rosso | Neden |
+|---|---|---|---|
+| `--on-accent` | `#FFFFFF` | `#0A0910` | Beyaz metin accent üstünde 4,35:1, **hover'da 2,93:1** — AA ihlali. Koyu metin: 4,56 / 6,78 ✓ |
+| `--faint` | `#6E6980` | `#8B85A6` | surface üstünde 3,46:1 — AA altı. Hue korunarak yükseltildi |
+
+**Kural:** Yeni bir renk çifti eklerken kontrastı **hesapla**, göz kararına
+güvenme — ve eşiği **en açık zemine** göre seç (`--surface-hi`, yani hover).
+Sadece `--bg` üzerinde ölçmek hover durumunu kaçırır.
+
 Eski `--color-*` adları (`--color-accent`, `--color-bg-elevated` …) korundu ve
 yukarıdaki kanonik adlara bağlandı — mevcut 200+ kullanım yeri çalışmaya devam
 eder. **Yeni kodda kanonik adları kullan.**

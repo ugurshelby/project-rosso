@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from app.cron._logging import setup_logging
+from app.cron._logging import log_run, setup_logging
 
 setup_logging()
 logger = logging.getLogger("rosso.worker.cron.enrichment")
@@ -41,10 +41,15 @@ def main() -> int:
                 result["outcome"] = "success"
                 result["updated"] = bf.get("updated", 0)
 
-        logger.info(
-            '{"run":"enrichment","status":"%s","processed":%d,"updated":%d,"skipped_deadline":%d,"backfill":%s}',
-            result["outcome"], result.get("processed", 0), result.get("updated", 0),
-            result.get("skipped_deadline", 0), result.get("backfill", {}),
+        # ⚠ `backfill` bir DICT — elle `%s` ile basıldığında `repr()` uygulanıp
+        # tek tırnaklı, GEÇERSİZ JSON üretiyordu (2026-08-01'de yakalandı).
+        log_run(
+            logger, "enrichment",
+            status=result["outcome"],
+            processed=result.get("processed", 0),
+            updated=result.get("updated", 0),
+            skipped_deadline=result.get("skipped_deadline", 0),
+            backfill=result.get("backfill", {}),
         )
         run_log.record_run(client, "enrichment", outcome=result["outcome"], stats=result)
         return 0

@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from app.cron._logging import setup_logging
+from app.cron._logging import log_run, setup_logging
 
 setup_logging()
 logger = logging.getLogger("rosso.worker.cron.cover_backfill")
@@ -31,10 +31,15 @@ def main() -> int:
             result = run_cover_backfill(
                 client, settings, http, batch_limit=100, time_budget_s=200.0
             )
-        logger.info(
-            '{"run":"cover_backfill","status":"%s","processed":%d,"updated":%d,"skipped":%d,"quota_hit":%s}',
-            result["outcome"], result.get("processed", 0), result.get("updated", 0),
-            result.get("skipped", 0), result.get("quota_hit", False),
+        # ⚠ `quota_hit` bir BOOL — elle `%s` ile basıldığında Python'un
+        # `True`/`False`'ı yazılıyordu; JSON `true`/`false` bekler (2026-08-01).
+        log_run(
+            logger, "cover_backfill",
+            status=result["outcome"],
+            processed=result.get("processed", 0),
+            updated=result.get("updated", 0),
+            skipped=result.get("skipped", 0),
+            quota_hit=result.get("quota_hit", False),
         )
         run_log.record_run(client, "cover_backfill", outcome=result["outcome"], stats=result)
         return 0

@@ -24,11 +24,23 @@
 
   --text:          #F4F4F5;
   --muted:         #A5A0B5;
-  --faint:         #6E6980;
+  /* ⚠ ÖLÇÜLDÜ (2026-08-01): referans paketin #6E6980'i surface üzerinde
+     3,46:1 — AA (4,5) altında. Bugün yalnız gerçekten üçüncül yerlerde
+     (placeholder, tire, meta) kullanılıyor, ama bir gün küçük bir metne
+     düşerse sessizce okunmaz olurdu. Hue korunarak AA'nın üstüne çekildi.
+     Eşik EN AÇIK zemine göre seçilir (surface-hi = hover): 4,76:1 · surface
+     5,20:1 · bg 5,67:1. Hiyerarşi bozulmuyor — hâlâ belirgin sönük. */
+  --faint:         #8B85A6;
 
   --accent:        #7C5CFF;
   --accent-hover:  #9D84FF;
-  --on-accent:     #FFFFFF;
+  /* ⚠ ÖLÇÜLDÜ (2026-08-01, WCAG luminance): referans paket `--on-accent`i
+     #FFFFFF veriyordu ama beyaz metin accent üstünde 4.35:1 — AA (4,5) ALTINDA,
+     hover renginde (#9D84FF) ise 2.93:1'e düşüyor: net ihlal. #7C5CFF orta
+     parlaklıkta bir mor; beyaz da siyah da rahat geçmiyor. Koyu metin her iki
+     durumda güvenli: accent'te 4.56:1, hover'da 6.78:1. Göz kararı bunu
+     görmezdi — buton metni hover'da okunmaz hâle geliyordu. */
+  --on-accent:     #0A0910;
   --glow:          rgba(124, 92, 255, 0.25);
 
   /* ─── Veri yoğunluğu rampası — grafik, ısı haritası, bar ─── */

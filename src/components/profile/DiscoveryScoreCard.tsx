@@ -19,11 +19,20 @@ function getScoreLabel(score: number): string {
   return 'Odaklı'
 }
 
+/**
+ * Keşif skoru TEK bir metriktir — kategori değil. Tek renkli grafikler
+ * mor yoğunluk rampasını kullanır (dashboard-design.md §3.6); kategori
+ * renkleri (§3.6 tablosu) yalnız tür ayrımı içindir.
+ *
+ * Skor yükseldikçe halka doygunlaşır: düşük skor sönük, yüksek skor parlak.
+ * Eski sürüm yeşil/mavi/amber/mor karışımı veriyordu — dört ayrı renk ailesi,
+ * tek renkli arayüz diliyle çelişiyordu (2026-08-01 müfettiş denetimi).
+ */
 function getScoreColor(score: number): string {
-  if (score >= 80) return '#10B981'
-  if (score >= 60) return '#3B82F6'
-  if (score >= 40) return '#F59E0B'
-  return '#9333EA'
+  if (score >= 80) return 'var(--v1)'
+  if (score >= 60) return 'var(--v2)'
+  if (score >= 40) return 'var(--v3)'
+  return 'var(--v4)'
 }
 
 const SCORE_STORY: Record<string, string> = {
@@ -67,14 +76,15 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
               strokeDasharray={`${dash} ${circumference}`}
               strokeDashoffset={circumference * 0.25}
               style={{
-                filter: `drop-shadow(0 0 4px ${color}88)`,
+                // ⚠ `${color}88` alfa eki CSS değişkeniyle çalışmaz
+                // (var(--v1)88 geçersiz) — glow rampanın kendi alfasından gelir.
+                filter: 'drop-shadow(0 0 4px var(--glow))',
                 transition: reduced ? 'none' : 'stroke-dasharray 1s cubic-bezier(0.16,1,0.3,1)',
               }}
             />
           </svg>
-          <span className={styles.ringScore} style={{ color }}>
-            {score}
-          </span>
+          {/* İstatistik sayısı accent/renk almaz (§3.1) — veri olarak okunur. */}
+          <span className={styles.ringScore}>{score}</span>
         </div>
 
         <div className={styles.info}>

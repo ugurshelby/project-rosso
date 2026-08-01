@@ -45,13 +45,16 @@
 **Kapsanan sayfalar:** `/dashboard` · `/taste` · `/profile` · `/u/[username]` ·
 `/journey` · `/mood/[key]` · `/playlists/[id]`
 
-**Kalan tek iş:**
+**Kalan iş YOK — 7/7 cron kuruldu ve uçtan uca doğrulandı (2026-08-01).**
 
-- [ ] 🔴 **Railway cron'u: `mood_pkg` + `playlist_reco_pkg`** — ikisi kurulmadı.
-      Diğer beşi 2026-07-31'de kuruldu ve **uçtan uca doğrulandı**
-      (`stats_pkg` bayat paketle sınandı: `success · users:1 · skipped:2`).
-      Komutlar: `python -m app.cron.mood_pkg` · `python -m app.cron.playlist_reco_pkg`
-      Öneri: `50 5 * * *` ve `0 6 * * *` (mevcut beşi 05:00–05:40 arası).
+- [x] ✅ **Railway cron'u: 7/7** — son ikisi (`mood_pkg`, `playlist_reco_pkg`)
+      2026-08-01'de kuruldu. **Bayat paketle sınandı** (ilk tetikte ikisi de
+      `empty · skipped` döndü — bu üretim yolunu KOŞTURMAZ, §4.1):
+      `mood_pkg → success · users:1 · moods:5 · skipped:2` ·
+      `playlist_reco_pkg → success · packages:1 · skipped:0`
+- [x] ✅ **0171 diske yazıldı** — canlıda kayıtlıydı ama dosyası YOKTU (§4.4
+      ihlali). Depodan kurulacak yeni ortam sessizce sıra-hatalı üreticiyle
+      açılırdı. `0155–0174` aralığı disk ↔ canlı tarandı: başka boşluk yok.
 
 ⚠ **§6.1'in bilançosu: belge 7 pakette de saptı** — 14 kat abartıdan 1,4 kat
 eksiğe. Ve **üç pakette sözleşmedeki anahtar yanlıştı** (`p_source`, dönem,

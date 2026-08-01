@@ -6,10 +6,11 @@
   overflow: hidden;
 }
 
+/* Tek renkli veri barı — yoğunluk rampası (dashboard-design.md §3.6) */
 .bar {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--color-accent), #ff5e7e);
+  background: linear-gradient(90deg, var(--v1), var(--v3));
   transition: width var(--duration-slow, 600ms) ease-out;
 }
 
@@ -17,10 +18,10 @@
 .shimmer {
   background-image: linear-gradient(
     90deg,
-    var(--color-accent) 0%,
-    #ffd27a 40%,
-    #ff5e7e 60%,
-    var(--color-accent) 100%
+    var(--v1) 0%,
+    var(--accent-hover) 40%,
+    var(--v2) 60%,
+    var(--v1) 100%
   );
   background-size: 200% 100%;
   animation: barShimmer 2.4s linear infinite;

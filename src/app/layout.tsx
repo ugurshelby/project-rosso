@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Script from 'next/script'
 import {
   Geist,
   Geist_Mono,
@@ -9,7 +8,6 @@ import {
   Bodoni_Moda,
 } from 'next/font/google'
 import { Suspense } from 'react'
-import { PaletteProvider } from '@/components/theme/palette-provider'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import './globals.css'
@@ -95,7 +93,7 @@ export default function RootLayout({
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} palette-v2 h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} h-full antialiased`}
     >
       <head>
         {/* PERF-1 (2026-07-24): Dış görsel kaynaklarına preconnect — DNS+TLS
@@ -113,9 +111,6 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://image-cdn-ak.spotifycdn.com" />
       </head>
       <body className="min-h-full flex flex-col">
-        {/* Palet flash önleyici — beforeInteractive; palette-provider ile senkron.
-            public/rosso-palette-boot.js (palette-clay + palette-latin migrasyonu). */}
-        <Script src="/rosso-palette-boot.js" strategy="beforeInteractive" />
         {/* Gezinme çubuğu: useSearchParams gerektirdiği için Suspense şart */}
         <Suspense fallback={null}>
           <NavigationProgress />
@@ -127,7 +122,7 @@ export default function RootLayout({
             bileşen (WaveInput) CSS module'e taşındı, styled-components artık
             hiçbir render yolunda yok; SSR registry maliyeti + paylaşımlı
             bundle'daki styled-components yükü kalktı. */}
-        <PaletteProvider>{children}</PaletteProvider>
+        {children}
       </body>
     </html>
   )

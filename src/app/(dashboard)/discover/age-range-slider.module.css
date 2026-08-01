@@ -17,11 +17,12 @@
   gap: var(--space-2);
 }
 
+/* Sayı veri gibi dizilir: mono + tabular, accent YOK (dashboard-design.md §3.1/§3.5) */
 .value {
-  font-family: var(--font-analytics), var(--font-sans), sans-serif;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: var(--text-2xl);
-  font-weight: 400;
-  color: var(--color-accent);
+  font-weight: var(--font-semibold);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   min-width: 2ch;
   text-align: center;

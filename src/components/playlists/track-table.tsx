@@ -58,7 +58,7 @@ export function TrackTable({ rows }: TrackTableProps) {
               role="listitem"
             >
               <div className={styles.trackThumbWrap}>
-                <TrackThumb trackId={t.id} />
+                <TrackThumb trackId={t.id} title={t.title} artist={artistLabel(t.artist_name)} />
               </div>
 
               <div className={styles.trackInfo}>

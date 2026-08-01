@@ -242,7 +242,7 @@
 
 .actionMsgError {
   font-size: var(--text-sm);
-  color: var(--color-error, #ef4444);
+  color: var(--color-error);
 }
 
 .spin {

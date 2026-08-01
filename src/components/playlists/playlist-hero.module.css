@@ -8,11 +8,9 @@
    → Yalnızca BAŞLIK ALANI büyür. Araç çubuğu ve ızgara dokunulmadan kalır;
      sayfa açılışında ilk playlist'ler görünmeye devam eder.
 
-   Kontrast ÖLÇÜLDÜ (Green Butter zemin #013e37):
-     başlık #ffefb3   10.46:1  ✓
-     alt    #9cd1c7    7.08:1  ✓
-     etiket #76a9a0    4.56:1  ✓
-   (göz kararı yetmez — bkz. gece paleti dersi: 1.9:1 çıkmıştı) */
+   Renkler token'dan gelir; hero metni zemine karşı AA eşiğini geçmelidir
+   (gövde ≥4,5:1, büyük metin ≥3:1). Göz kararı yetmez — palet değişince
+   yeniden ÖLÇ (bkz. gece paleti dersi). */
 
 .hero {
   display: flex;

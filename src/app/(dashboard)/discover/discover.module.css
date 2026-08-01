@@ -183,7 +183,15 @@
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
 }
 
 /* Zıt-kutup fallback'inden gelen öneriler (Karar #7, V1=D) — sosyal çevre
@@ -324,11 +332,12 @@
   gap: var(--space-1);
 }
 
+/* İstatistik sayısı accent almaz (dashboard-design.md §3.1) */
 .affinityValue {
   font-family: var(--font-mono, monospace);
   font-size: var(--text-4xl);
   font-weight: var(--font-bold);
-  color: var(--color-accent);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--tracking-tight);
   line-height: 1;
@@ -436,11 +445,12 @@
   flex-shrink: 0;
 }
 
+/* İstatistik sayısı accent almaz (dashboard-design.md §3.1) */
 .suggestAffinityValue {
   font-family: var(--font-mono, monospace);
   font-size: var(--text-2xl);
   font-weight: var(--font-bold);
-  color: var(--color-accent);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }

@@ -194,7 +194,15 @@
   padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: 2px;
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   text-decoration: none;
   color: inherit;
   transition: border-color var(--duration-base) ease,
@@ -202,9 +210,17 @@
               transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
 .actionCard:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
-  background: color-mix(in srgb, var(--color-bg-elevated) 80%, var(--color-accent) 3%);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface)),
+    var(--surface) 52%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
+    0 16px 34px -20px rgba(0, 0, 0, 0.95);
   transform: translateY(-1px);
 }
 
@@ -447,7 +463,15 @@
   border: 1px solid var(--color-border);
   border-top: 2px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   text-decoration: none;
   color: inherit;
   transition: border-color var(--duration-base) ease,
@@ -455,9 +479,17 @@
               transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
 .recapQuickCard:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
-  background: color-mix(in srgb, var(--color-bg-elevated) 80%, var(--color-accent) 3%);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface)),
+    var(--surface) 52%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
+    0 16px 34px -20px rgba(0, 0, 0, 0.95);
   transform: translateY(-1px);
 }
 
@@ -553,7 +585,15 @@
   border: 1px solid var(--color-border);
   border-top: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   overflow: hidden;
 }
 
@@ -703,8 +743,10 @@
   color: var(--color-text-tertiary);
 }
 
+/* Ok işareti accent almaz (dashboard-design.md §3.1) — hover'da yalnız
+   metin rengine yükselir. */
 .discoverNavItem:hover .discoverNavArrow {
-  color: var(--color-accent);
+  color: var(--text);
 }
 
 /* Paket hazırlanıyor durumu (2026-07-31, Aşama 3 · paket #4).
@@ -756,7 +798,15 @@
   padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   text-decoration: none;
   color: inherit;
   transition: border-color var(--duration-base) ease,
@@ -764,8 +814,17 @@
   min-height: 140px;
 }
 
+/* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
 .ctaCard:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface)),
+    var(--surface) 52%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
+    0 16px 34px -20px rgba(0, 0, 0, 0.95);
   transform: translateY(-1px);
 }
 

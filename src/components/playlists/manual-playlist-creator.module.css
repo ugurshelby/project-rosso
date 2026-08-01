@@ -2,7 +2,15 @@
    Desktop: sol seçimler · sağ canlı önizleme. Mobil: dikey, dokunma dostu. */
 
 .card {
-  background: var(--color-surface);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   padding: var(--space-6);
@@ -185,7 +193,15 @@
   padding: var(--space-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   min-width: 0;
 }
 
@@ -264,7 +280,7 @@
   line-height: 1.5;
 }
 .resultOk { color: var(--color-accent); }
-.resultErr { color: #e5484d; }
+.resultErr { color: var(--color-error); }
 
 .spin { animation: mpc-spin 0.8s linear infinite; }
 @keyframes mpc-spin { to { transform: rotate(360deg); } }

@@ -2,7 +2,7 @@
  * Matrix data-loading animasyonu — export işleme bekleme ekranı.
  * Kaynak: design-components/data-loading-screen-like-matrix (Uiverse PriyanshuGupta28).
  * Uyarlama (project rules §7):
- *  - Sabit renk #00ff88 → var(--color-accent) (tema paletine bağlı: V1 amber / V2 green / V3 cherry)
+ *  - Sabit renk #00ff88 → var(--color-accent) (tek palet: Deep Violet)
  *  - Sabit width/height korunur ama merkezleme fluid (margin auto + responsive)
  *  - Animasyon hızları, easing ve glow derinlikleri BİREBİR korundu (tasarımın kimliği)
  */

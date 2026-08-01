@@ -142,9 +142,9 @@
   color: var(--color-text-tertiary);
 }
 
-/* eta ve ipucu: surface zeminde (#025549) tertiary yalnız 3,32:1 çıkıyor —
-   küçük metin için AA (4,5) altında. secondary'de 5,15:1. Ölçülerek seçildi
-   (göz kararı değil — bkz. gece paleti dersi). */
+/* eta ve ipucu KÜÇÜK metin → AA eşiği 4,5:1. tertiary bu eşiği surface
+   zemininde geçemiyordu, bu yüzden secondary kullanılır. Palet değişirse
+   yeniden ölç (göz kararı değil — bkz. gece paleti dersi). */
 .eta {
   display: inline-flex;
   align-items: center;

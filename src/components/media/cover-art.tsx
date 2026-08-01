@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { coverFallback } from '@/lib/cover-fallback'
 import styles from './cover-art.module.css'
 
 /**
@@ -27,6 +28,15 @@ interface CoverArtProps {
   size?: number
   /** Görsel yokken gösterilecek placeholder (ör. platform ikonu) */
   fallback: React.ReactNode
+  /**
+   * Kapak yoksa boş gri kutu yerine deterministik gradyan üretilir
+   * (dashboard-design.md §3.7). Bu verilirse `fallback` ikonu yerine
+   * ad+sanatçıdan türeyen sabit gradyan + baş harf gösterilir; aynı içerik
+   * her zaman aynı kapağı alır.
+   */
+  fallbackTitle?: string
+  /** Gradyan hash'ine karışan ikincil ad (sanatçı vb.) */
+  fallbackSubtitle?: string
   alt?: string
   className?: string
   rounded?: boolean
@@ -168,6 +178,8 @@ export function CoverArt({
   id,
   size = 64,
   fallback,
+  fallbackTitle,
+  fallbackSubtitle,
   alt = '',
   className,
   rounded,
@@ -283,8 +295,27 @@ export function CoverArt({
       ) : !resolved ? (
         // Henüz çekiliyor (fetch/observer sürüyor) → yükleniyor hissi
         <span className={styles.skeleton} aria-hidden="true" />
+      ) : fallbackTitle ? (
+        // Kesin görsel yok → deterministik gradyan (§3.7): boş gri kutu bırakma
+        (() => {
+          const fb = coverFallback(fallbackTitle, fallbackSubtitle)
+          return (
+            <span
+              className={styles.generated}
+              style={{ background: fb.background }}
+              aria-hidden="true"
+            >
+              <span
+                className={styles.generatedInitial}
+                style={{ fontSize: Math.max(12, Math.round(size * 0.42)) }}
+              >
+                {fb.initial}
+              </span>
+            </span>
+          )
+        })()
       ) : (
-        // Kesin görsel yok → durağan fallback ikonu
+        // Kesin görsel yok, ad da verilmemiş → durağan fallback ikonu
         <span className={styles.placeholder}>{fallback}</span>
       )}
     </span>

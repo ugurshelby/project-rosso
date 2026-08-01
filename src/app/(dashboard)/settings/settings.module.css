@@ -41,7 +41,15 @@
   padding: var(--space-6);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -57,15 +65,24 @@
   cursor: pointer;
 }
 
+/* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
 .bentoCardLink:hover {
-  border-color: var(--color-border-strong);
-  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-bg-elevated));
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface)),
+    var(--surface) 52%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
+    0 16px 34px -20px rgba(0, 0, 0, 0.95);
   transform: translateY(-1px);
 }
 
+/* Ok işareti accent almaz (dashboard-design.md §3.1). */
 .bentoCardLink:hover .bentoArrow {
   transform: translate(3px, -3px);
-  color: var(--color-accent);
+  color: var(--text);
 }
 
 /* ── Kart içi elemanlar ── */

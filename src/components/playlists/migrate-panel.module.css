@@ -158,7 +158,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   transition: transform 180ms ease;
 }
 

@@ -300,6 +300,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                     id={play.track_id}
                     size={36}
                     alt=""
+                    fallbackTitle={play.raw_track_name ?? undefined}
+                    fallbackSubtitle={play.raw_artist_name ?? undefined}
                     fallback={<Disc3 size={15} strokeWidth={1.5} />}
                   />
                 ) : (

@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/page-header'
 import { DeleteAccount } from '@/components/settings/delete-account'
-import { PalettePicker } from '@/components/settings/palette-picker'
 import { AccountSummary } from '@/components/settings/account-summary'
 import { DataExportButton } from '@/components/settings/data-export-button'
 import { resolveAvatarUrl } from '@/components/user-avatar'
@@ -117,18 +116,6 @@ export default async function SettingsPage() {
               includeIncognito={preferences.include_incognito}
               collaborativeSync={preferences.collaborative_sync}
             />
-          </div>
-        </div>
-
-        {/* ── Görünüm / Palet — tam genişlik (4 palet kartının rahat oturması için) ── */}
-        <div className={styles.bentoCard + ' ' + styles.bentoCardWide}>
-          <p className={styles.bentoEyebrow}>Görünüm</p>
-          <h2 className={styles.bentoTitle}>Renk Paleti</h2>
-          <p className={styles.bentoDesc}>
-            Seçim kaydedilir ve her oturumda korunur.
-          </p>
-          <div className={styles.bentoContent}>
-            <PalettePicker />
           </div>
         </div>
 

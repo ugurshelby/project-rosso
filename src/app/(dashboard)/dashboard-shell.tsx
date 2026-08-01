@@ -50,10 +50,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     >
       {/* Her zaman aynı DOM — immersive'de CSS ile gizlenir (hydration uyumu). */}
       <div className="dash-atmosphere" aria-hidden>
-        <div className="dash-atmosphere__spot" />
         <div className="dash-atmosphere__accent" />
         <div className="dash-atmosphere__warm" />
-        <div className="dash-atmosphere__depth" />
+        <div className="dash-atmosphere__spot" />
         <div className="dash-atmosphere__vignette" />
       </div>
       <div className={cn(styles.content, immersive && styles.contentImmersive)}>

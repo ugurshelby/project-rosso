@@ -55,28 +55,133 @@ Dashboard tek bir stile ait değil; üç stilin ölçülü karışımı:
 
 ---
 
-## 3. Renk
+## 3. Renk — TEK PALET: Deep Violet
 
-- **Palet:** kullanıcının seçtiği tema (`renk-paleti.md`) — varsayılan v1.
-- **60-30-10 katı:** %60 zemin (`--color-bg`), %30 yapı/metin
-  (`--color-bg-elevated`, `--color-text-*`), %10 vurgu (`--color-accent`).
-- **Bir viewport'ta TEK bağıran vurgu.** İki accent CTA yan yana durmaz.
-- **Renk yalnız token.** Bileşende hardcoded hex YASAK.
-- **Ops-teal (`#56B6C2`) burada kullanılmaz** — o Admin'in imzası.
+**Palet seçici YOKTUR** (2026-08-01). Dört seçilebilir tema (Green Butter,
+Amber Dark, Monokrom, Roland & Clay), `PaletteProvider`, `PalettePicker` ve
+`rosso-palette` storage anahtarı kaldırıldı. Tek palet, tek dil.
 
-### Sinematik zemin (2026-07-31)
+Tüm renkler **tek dosyada** CSS değişkeni olarak tanımlıdır:
+`src/app/globals.css` → `:root`. Hiçbir bileşende hardcoded hex kalmaz.
 
-- **Kabuk:** `DashboardShell` içinde sabit `.dash-atmosphere` katmanı + `--color-bg`
-  gradyanı (`src/styles/dashboard-atmosphere.css`). Immersive rotalarda CSS ile gizlenir.
-- **Palet uyumu:** Işıklar `--color-accent` ve `--color-accent-gold` ile türetilir;
-  marketing'in sabit rose/violet/wine paleti **dashboard'a sızamaz**.
-- **Kapsam:** `/dashboard`, `/taste`, `/playlists`, `/recap` liste, `/settings`,
-  sosyal yüzeyler — tüm standart dashboard rotaları.
+```
+--bg            #0A0910      --text          #F4F4F5
+--surface       #16141F      --muted         #A5A0B5
+--surface-hi    #1F1C2C      --faint         #6E6980
+--border        #2A2637
+
+--accent        #7C5CFF      --on-accent     #FFFFFF
+--accent-hover  #9D84FF      --glow          rgba(124,92,255,.25)
+
+/* veri yoğunluğu rampası — grafik, ısı haritası, bar */
+--v1 .85 · --v2 .62 · --v3 .42 · --v4 .26 · --v5 .14   (hepsi 124,92,255)
+```
+
+⚠ **Nötr griler kasıtlı olarak saf değil**, morun içine hafifçe kaydırılmış.
+Bunları `#09090B` / `#18181B` gibi nötr karşılıklarıyla **değiştirme**.
+
+Eski `--color-*` adları (`--color-accent`, `--color-bg-elevated` …) korundu ve
+yukarıdaki kanonik adlara bağlandı — mevcut 200+ kullanım yeri çalışmaya devam
+eder. **Yeni kodda kanonik adları kullan.**
+
+### 3.1 Accent nerede kullanılır
+
+Mor yalnızca iki şeyi işaretler: kullanıcının **nerede olduğu** ve **ne
+yapabileceği**.
+
+| ✅ Kullanılır | ❌ Kullanılmaz |
+|---|---|
+| Aktif menü · birincil buton · aktif segment/sekme | İstatistik sayıları · sıra numaraları |
+| Focus ring · aktif filtre · seçili durum | Ok işaretleri · dekoratif ikonlar · gövde metni |
+
+**Kural:** Bir yere mor koymadan önce sor — *"bu bir durum ya da aksiyon mu?"*
+Değilse `--text` veya `--muted` kullan.
+
+**60-30-10 hâlâ geçerli:** %60 zemin, %30 yapı/metin, %10 vurgu. Bir
+viewport'ta TEK bağıran vurgu; iki accent CTA yan yana durmaz.
+
+### 3.2 Işık tek yönlüdür
+
+`box-shadow: 0 0 Xpx accent` biçiminde **her yöne yayılan glow YASAK.**
+Kartlarda ışık üstten gelir:
+
+```css
+background: linear-gradient(155deg, color-mix(in srgb, #fff 4%, var(--surface)), var(--surface) 46%);
+box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 12px 28px -18px rgba(0,0,0,.9);
+```
+
+Hover'da üst kenar mora döner, gölge derinleşir:
+
+```css
+background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 52%);
+box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent), 0 16px 34px -20px rgba(0,0,0,.95);
+```
+
+Hazır yardımcı sınıf: `.surface-lit` (globals.css). Küçük kontroller
+(chip, input, select, tooltip, menü öğesi) düz yüzey kalır — onlarda ışık
+gradyanı gürültüdür.
+
+### 3.3 Sayfa arka planı düz siyah değildir
+
+Her dashboard sayfasının üstünde, işaretlenemeyecek kadar zayıf **iki radyal
+ışık katmanı** bulunur; üstüne düşük opaklıkta grain + vignette
+(`pointer-events: none`):
+
+```css
+radial-gradient(700px 420px at 88% -6%, rgba(124,92,255,.16), transparent 62%)
+radial-gradient(620px 400px at 4% 34%, rgba(59,130,246,.09), transparent 60%)
+```
+
+- **Kabuk:** `DashboardShell` → `.dash-atmosphere` (`src/styles/dashboard-atmosphere.css`)
+- **Kapsam:** tüm standart dashboard rotaları
 - **İstisna:** `/journey` ve `/recap/[period]` story-deck (immersive) — kendi
-  tam ekran anlatı zeminleri vardır; kabuk atmosferi kapalıdır.
+  tam ekran anlatı zeminleri vardır, kabuk atmosferi kapalıdır
 
-**Sosyal alt-yüzey farkı:** Keşif/mesajlar/profil aynı paleti kullanır; ayrışma
-renkle değil **tipografiyle** yapılır (bkz. §4).
+### 3.4 Aktif menü dolu kutu değil, sol kenar çizgisidir
+
+Sidebar'da aktif öğe: **sol kenarda 2px mor çizgi + hafif glow.** Dolgu ve
+kenarlık yok. Hover'da yalnızca `--surface` — kenarlık/gölge eklenmez.
+
+### 3.5 Sayılar veri gibi dizilir
+
+İstatistik ve metrik sayıları **mono + `font-variant-numeric: tabular-nums`**,
+Türkçe binlik ayraçla (`278.923`). Yardımcı sınıf: `.num-data`.
+
+Display/analytics font (Bebas Neue) yalnız **kimlik anlarında** kalır: büyük
+"68 SAAT", recap başlıkları, kimlik kartı. Sıradan bir istatistik sayısı
+başlık değil veridir.
+
+### 3.6 Çok renklilik yalnızca veri görselleştirmede
+
+Arayüz tek renklidir. Grafiklerde kategori ayrımı için **sabit altı renk**:
+
+```
+hip-hop #8B5CF6 · pop #F59E0B · alternatif #10B981
+rock    #3B82F6 · elektronik #EC4899 · r&b #84CC16
+```
+
+Bu renkler **kart zeminine, butona veya navigasyona taşınmaz** — yalnız bar,
+yüzde ve tür etiketinde görünür. Tabloda olmayan türler mor rampasına düşer
+(`src/lib/genre-colors.ts`). Tek renkli grafikler (kronotip, ısı haritası)
+`--v1`–`--v5` rampasını kullanır.
+
+### 3.7 Kapağı olmayan içerik boş gri kutu bırakılmaz
+
+Kapak URL'i yoksa şarkı adı + sanatçıdan türetilen **deterministik gradyan**
+üretilir: aynı şarkı her zaman aynı kapağı alır. Hue morun çevresinde dar bir
+aralıkta kalır (~223–273), üzerine sol üstten gelen zayıf parlaklık ve düşük
+opaklıkta baş harf gelir.
+
+Uygulama: `src/lib/cover-fallback.ts` → `CoverArt`'ın `fallbackTitle` /
+`fallbackSubtitle` prop'ları. Yeni bir kapak yüzeyi eklerken bunları geç.
+
+### 3.8 Sınırlar
+
+- **Ops-teal (`#56B6C2`) burada kullanılmaz** — o Admin'in imzası.
+- Marketing/landing/auth katmanı bu paletten **bağımsızdır**
+  (`src/styles/marketing-theme.css`) — iki taraf birbirine sızmaz.
+- **Sosyal alt-yüzey farkı:** Keşif/mesajlar/profil aynı paleti kullanır;
+  ayrışma renkle değil **tipografiyle** yapılır (bkz. §4).
 
 ---
 
@@ -85,8 +190,8 @@ renkle değil **tipografiyle** yapılır (bkz. §4).
 | Rol | Font | Kullanım |
 |---|---|---|
 | UI iskelet | **Geist** | Gövde, etiket, buton, form |
-| Sayısal display | **Bebas Neue** | Büyük istatistik sayıları, süre, sayaç |
-| Teknik/mono | **Geist Mono** | Tabular sayı, ID, teknik etiket, eyebrow |
+| Sayısal display | **Bebas Neue** | YALNIZ kimlik anları: büyük "68 SAAT", kimlik kartı (§3.5) |
+| Teknik/mono | **Geist Mono** | **Tüm istatistik/metrik sayıları** (§3.5), ID, teknik etiket, eyebrow |
 | Sosyal başlık | **Barlow Semi Condensed** | Profil adı, keşif kartı başlığı, sohbet adı |
 
 **Sızma yasakları (kesin):**
@@ -157,7 +262,8 @@ Kart-içinde-kart-içinde-kart = AI slop.
   (rgba beyaz %8) + `backdrop-filter: blur(14px)`
 - Gölge = **derinlik sinyali**, dekorasyon değil. Yükselen öğe gölge alır,
   zemindeki almaz.
-- Glow yalnız accent öğelerde ve **seyrek** — her kart parlarsa hiçbiri parlamaz.
+- **Her yöne yayılan accent glow YASAK** (§3.2). Işık üstten gelir; glow yalnız
+  küçük durum göstergelerinde (aktif menü çizgisi, nokta rozeti) ve **seyrek**.
 - Progressive blur kullanılacaksa: TEK katman blur+gradient+mask, 3 duraklı
   geçiş, alan %35-40 max (bkz. `teknik/progressive-blur-card-design.md`).
 
@@ -169,10 +275,10 @@ Kart-içinde-kart-içinde-kart = AI slop.
 |---|---|
 | Instagram/Spotify **davranışını** ödünç al | Onların rengini/tipografisini kopyala |
 | Boyutla önem belirt (Bento) | 3 eşit kart yan yana diz |
-| Tek accent CTA | Ekranda 3 turuncu buton |
+| Tek accent CTA | Ekranda 3 mor buton · sayıya/oka mor ver |
 | Boşlukla ayır | Kart içine kart iç içe |
-| Token kullan | Hardcoded `#F59E0B` |
-| Sayılarda Bebas + tabular mono | Sayıları gövde fontuyla yaz |
+| Token kullan | Hardcoded hex (`#F59E0B`, `#7C5CFF` …) |
+| Sayılarda mono + tabular-nums (`.num-data`) | Sayılara accent rengi ver (§3.1) |
 | Loading/empty/error durumlarını tasarla | Yalnız "mutlu yol"u tasarla |
 
 ---
@@ -189,7 +295,13 @@ yüzeylerine sızmaz.
 
 ## 12. Denetim (iş bitince `rosso-frontend` müfettişi bunu çalıştırır)
 
-- [ ] Tüm renkler token mu? (hardcoded hex taraması)
+- [ ] Tüm renkler token mu? (hardcoded hex taraması — `#fff` gradyan reçetesi
+      ve maske `#000`'ı hariç)
+- [ ] Accent yalnız durum/aksiyonda mı? Sayı, sıra no, ok mor almış mı? (§3.1)
+- [ ] Kart yüzeyleri üstten ışıklı mı, her yöne glow var mı? (§3.2)
+- [ ] Aktif menü sol çizgi mi, dolu kutu mu? (§3.4)
+- [ ] İstatistik sayıları mono + tabular + `tr-TR` ayraç mı? (§3.5)
+- [ ] Kapaksız içerik deterministik gradyan alıyor mu, gri kutu mu? (§3.7)
 - [ ] Tek accent vurgusu mu, yoksa vurgu enflasyonu mu?
 - [ ] Tipografi rolleri doğru mu? Sızma var mı?
 - [ ] 8pt ızgarasına oturuyor mu?

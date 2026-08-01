@@ -23,15 +23,15 @@
 }
 
 .bannerSuccess {
-  background: color-mix(in srgb, var(--color-success, #22c55e) 12%, transparent);
-  color: var(--color-success, #16a34a);
-  border: 1px solid color-mix(in srgb, var(--color-success, #22c55e) 30%, transparent);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
 }
 
 .bannerError {
-  background: color-mix(in srgb, var(--color-error, #ef4444) 12%, transparent);
-  color: var(--color-error, #dc2626);
-  border: 1px solid color-mix(in srgb, var(--color-error, #ef4444) 30%, transparent);
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: var(--color-error);
+  border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent);
 }
 
 .list {
@@ -44,7 +44,15 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4) var(--space-5);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

@@ -57,13 +57,33 @@ performans önceliği gereği yalnız sabit yüzeylerde (tab bar, header), liste
 
 ---
 
-## 3. Renk
+## 3. Renk — TEK PALET: Deep Violet
 
-- **Web ile aynı palet token'ları** (`rosso-kimligi/renk-paleti.md`) — tasarım
-  sistemi ortak, arayüz kodu platforma özel (karar-8).
+**Palet seçici YOKTUR** (2026-08-01, web ile birlikte kaldırıldı).
+Token kaynağı: `apps/mobile/src/theme/tokens.ts` — değerler web
+`globals.css` Deep Violet paletinden birebir alınır. Tasarım sistemi ortak,
+arayüz kodu platforma özel (karar-8).
+
+```
+bg #0A0910 · surface #16141F · surfaceHi #1F1C2C · border #2A2637
+textPrimary #F4F4F5 · textSecondary #A5A0B5 · textTertiary #6E6980
+accent #7C5CFF · accentHover #9D84FF · accentFg #FFFFFF
+dataRamp[5] — grafik/bar/ısı haritası
+categoryColors{6} — yalnız veri görselleştirmede
+```
+
 - Dark-first zorunlu: OLED'de gerçek siyaha yakın zemin pil tasarrufu sağlar,
-  ama **saf siyah (#000) değil** — `--color-bg` tonu korunur.
-- Tek accent kuralı geçerli.
+  ama **saf siyah (#000) değil** — `bg` tonu korunur. Nötr griler kasıtlı
+  olarak morun içine kaydırılmış; nötr karşılıklarıyla değiştirme.
+- **Accent disiplini web ile aynı** (`dashboard-design.md` §3.1): mor yalnız
+  *nerede olduğunu* ve *ne yapabileceğini* işaretler. İstatistik sayıları,
+  sıra numaraları, oklar ve dekoratif ikonlar accent almaz.
+- **Işık tek yönlü** (§3.2): kart yüzeyinde üstten gelen gradyan + alta düşen
+  gölge. Her yöne yayılan accent glow yasak. React Native'de gradyan için
+  `expo-linear-gradient`, iç ışık için üstte 1px `rgba(255,255,255,.05)` şerit.
+- **Sayılar mono + tabular**, `tr-TR` binlik ayraçla (§3.5).
+- **Kapaksız içerik** deterministik gradyan alır (§3.7) — mantık
+  `src/lib/cover-fallback.ts` ile aynı; mobilde port edilir.
 - **Ops-teal yasak.**
 
 ---

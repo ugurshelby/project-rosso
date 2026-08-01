@@ -148,7 +148,7 @@
 .error {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--color-error, #ff6b57);
+  color: var(--color-error);
 }
 
 .actions {

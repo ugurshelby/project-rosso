@@ -5,7 +5,12 @@
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
   color: var(--color-text-primary);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
 }

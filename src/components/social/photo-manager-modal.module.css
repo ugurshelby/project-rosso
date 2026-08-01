@@ -70,14 +70,14 @@
   border-radius: 50%;
   /* Görsel üstünde okunur kalması için sabit koyu zemin (tema-bağımsız). */
   background: rgba(0, 0, 0, 0.62);
-  color: #fff;
+  color: var(--on-accent);
   cursor: pointer;
   transition: background-color 0.18s ease;
 }
 .tileBtn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.8); }
-.tileBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.tileBtn:focus-visible { outline: 2px solid var(--on-accent); outline-offset: 2px; }
 .tileBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-.danger:hover:not(:disabled) { background: #d1373b; }
+.danger:hover:not(:disabled) { background: var(--color-error-hover); }
 
 .addTile {
   display: flex;

@@ -99,10 +99,11 @@
   letter-spacing: -0.01em;
 }
 
+/* Hover'da YALNIZCA yüzey rengi — kenarlık/gölge yok
+   (dashboard-design.md §3.4: aktif menü dolu kutu değil, sol kenar çizgisidir) */
 .navItem:hover {
   color: var(--color-text-primary);
-  background: var(--color-bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--color-border);
+  background: var(--surface);
   transform: translateX(2px);
 }
 
@@ -115,24 +116,23 @@
   outline-offset: 2px;
 }
 
-/* Aktif: amber left bar indicator + inner border */
+/* Aktif öğe: sol kenarda 2px mor çizgi + hafif glow.
+   DOLGU VE KENARLIK YOK (dashboard-design.md §3.4). */
 .navItemActive {
   color: var(--color-text-primary);
   font-weight: var(--font-semibold);
-  background: var(--color-bg-sunken);
-  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .navItemActive::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 18px;
-  background: var(--color-accent);
-  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  left: 2px;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 0 12px var(--glow);
 }
 
 .spacer {
@@ -157,7 +157,7 @@
   padding: 0 3px;
   border-radius: var(--radius-full);
   background: var(--color-error);
-  color: #fff;
+  color: var(--on-accent);
   font-family: var(--font-geist-mono), monospace;
   font-size: 9px;
   font-weight: var(--font-bold);

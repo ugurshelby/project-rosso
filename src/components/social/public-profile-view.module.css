@@ -112,7 +112,7 @@
   border-radius: var(--radius-full);
   border: none;
   background: color-mix(in srgb, var(--color-bg-base) 55%, transparent);
-  color: #fff;
+  color: var(--on-accent);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -134,7 +134,7 @@
   border-radius: var(--radius-full);
   border: none;
   background: color-mix(in srgb, var(--color-bg-base) 62%, transparent);
-  color: #fff;
+  color: var(--on-accent);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -177,12 +177,12 @@
   height: 7px;
   border-radius: var(--radius-full);
   border: none;
-  background: color-mix(in srgb, #fff 45%, transparent);
+  background: color-mix(in srgb, var(--on-accent) 45%, transparent);
   cursor: pointer;
   padding: 0;
   transition: background 150ms ease, transform 150ms ease;
 }
-.dotActive { background: #fff; transform: scale(1.25); }
+.dotActive { background: var(--on-accent); transform: scale(1.25); }
 .dot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* ── Kimlik başlık ── */
@@ -328,7 +328,15 @@
 .card {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  background: var(--color-bg-elevated);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
   padding: var(--space-5);
   min-width: 0;
 }

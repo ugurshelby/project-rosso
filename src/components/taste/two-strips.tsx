@@ -59,6 +59,8 @@ function StripColumn({
                 size={40}
                 rounded
                 alt=""
+                fallbackTitle={item.title ?? undefined}
+                fallbackSubtitle={item.artist ?? undefined}
                 fallback={<Music2 size={16} strokeWidth={1.5} />}
               />
               <div className={styles.info}>

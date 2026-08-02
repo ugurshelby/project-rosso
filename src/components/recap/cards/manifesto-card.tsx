@@ -24,6 +24,14 @@ export interface ManifestoData {
   tracks: number
   artists: number
   dominant_genre: string | null
+  /**
+   * A6 — araba dinlemesi. Plan (P3): *"ayrı ekran YOK, tek satır"*.
+   * Dört dev satırın arasına beşinci bir sayı olarak GİRMEZ — poster ritmi
+   * bozulur. Kartın altında ince bir dipnot olarak durur.
+   * Veri yoksa alan hiç gelmez (worker yazmaz) → satır basılmaz.
+   */
+  car_hours?: number
+  car_sessions?: number
 }
 
 const nf = new Intl.NumberFormat('tr-TR')
@@ -70,6 +78,18 @@ export function ManifestoCard({ data }: { data: ManifestoData }) {
             <span className={styles.unit}>{unit}</span>
           </motion.p>
         ))}
+
+        {/* A6 — dipnot. Sayı bağırmaz, hatırlatır. */}
+        {data.car_sessions ? (
+          <motion.p
+            className={styles.footnote}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 }}
+          >
+            Bunun {nf.format(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.
+          </motion.p>
+        ) : null}
       </div>
     </div>
   )

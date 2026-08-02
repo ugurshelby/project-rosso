@@ -9,6 +9,7 @@ import {
   MessageCircle,
   History,
   Sparkle,
+  Heart,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -28,6 +29,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/mood', label: 'Anlar', icon: Sparkle },
   { href: '/taste', label: 'Zevkin', icon: Sparkles },
   { href: '/playlists', label: 'Çalma listeleri', icon: ListMusic },
+  // A2/A4 (Faz 4) — kilitliyse nav'da GÖRÜNMEZ (ROUTE_CAPABILITY üzerinden).
+  { href: '/kitapligim', label: 'Kitaplığım', icon: Heart },
   { href: '/settings', label: 'Ayarlar', icon: Settings },
 ]
 

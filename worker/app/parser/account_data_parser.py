@@ -69,6 +69,43 @@ def parse_your_library(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
+def parse_saved_library(data: Any) -> list[dict[str, Any]]:
+    """YourLibrary.json → `albums` + `artists` bölümleri (A7).
+
+    Bugüne kadar YALNIZ `tracks` okunuyordu; albüm ve sanatçı kayıtları
+    sessizce atılıyordu. Plan (P4): *"albüm kaydetmek beğenmekten güçlü niyet
+    sinyali"* — tek şarkı anlık tepkidir, albüm "bunu bütün olarak istiyorum"
+    demektir.
+
+    Track'ler BURAYA girmez; onlar `liked_songs_events`'te kalır — o tablonun
+    tüm tüketicileri (A2, A4, taste) uri'yi track varsayıyor.
+
+    Dönüş: [{"item_type": "album"|"artist", "spotify_uri": str, "name": str|None}]
+    """
+    rows: list[dict[str, Any]] = []
+    if not isinstance(data, dict):
+        return rows
+
+    for key, item_type, uri_prefix in (
+        ("albums", "album", "spotify:album:"),
+        ("artists", "artist", "spotify:artist:"),
+    ):
+        for item in data.get(key) or []:
+            if not isinstance(item, dict):
+                continue
+            uri = item.get("uri") or item.get("spotify_uri")
+            if not isinstance(uri, str) or not uri.startswith(uri_prefix):
+                continue
+            # Albümde "album" + "artist", sanatçıda yalnız "name" gelir.
+            name = item.get("name") or item.get("album") or item.get("artist")
+            rows.append({
+                "item_type": item_type,
+                "spotify_uri": uri,
+                "name": name if isinstance(name, str) else None,
+            })
+    return rows
+
+
 def parse_inferences(data: Any) -> dict[str, Any]:
     """Inferences.json → user_export_signals signal_data.
 
@@ -94,7 +131,66 @@ def parse_inferences(data: Any) -> dict[str, Any]:
         "all_count": len(raw_labels),
         "music_labels": music_labels,
         "music_count": len(music_labels),
+        # A12: motora giren normalize hâli. Ham etiket saklanmaya devam eder
+        # (kaynağı kaybetmeyelim), ama tüketiciler bunu okur.
+        "normalized_genres": normalize_inference_genres(music_labels),
     }
+
+
+# A12 — Spotify tür etiketi → Rosso tür anahtarı.
+# Yalnız ANLAMLI olanlar; tautoloji ("Music | Music") ve jenerik kova atılır.
+# Katalog: docs/decisions/inferences-katalog.md
+_INFERENCE_GENRE_MAP = {
+    "pop": "pop",
+    "rock": "rock",
+    "metal": "metal",
+    "punk": "punk",
+    "indie": "indie",
+    "trap": "trap",
+    "hip-hop": "hip-hop",
+    "r&b": "r&b",
+    "soul": "soul",
+    "blues": "blues",
+    "jazz": "jazz",
+    "folk": "folk",
+    "classical": "classical",
+    "edm": "electronic",
+    "emo": "emo",
+    "soundtrack": "soundtrack",
+    "eras oldies": "oldies",
+}
+
+
+def normalize_inference_genres(music_labels: list[str]) -> list[str]:
+    """A12 — ham Spotify etiketlerini Rosso tür anahtarlarına indirger.
+
+    Girdi formatı (canlıda doğrulandı, 18 etiket):
+        "Interest | Music | Hip-hop | Hip-hop(1P)"
+
+    Yapılan üç iş:
+      1. Üçüncü parçayı (asıl tür) al — dördüncü yalnız "(1P)" tekrarı.
+      2. Sözlükten Rosso anahtarına çevir ("EDM" → "electronic").
+      3. Tautoloji ve bilinmeyeni AT ("Music | Music" bir tür değil, kova).
+
+    ⚠ Bu etiketler kullanıcıya GÖSTERİLMEZ (plan §Değişmez ilkeler:
+    *"Spotify verisi kullanıcıya 'Spotify böyle dedi' diye gösterilmez"*).
+    Eşleşme ve öneri motoruna yakıttır.
+
+    Dönüş: sıralı, tekrarsız Rosso tür anahtarları.
+    """
+    out: set[str] = set()
+    for label in music_labels or []:
+        if not isinstance(label, str):
+            continue
+        parts = [p.strip() for p in label.split("|")]
+        # "Interest | Music | <tür> | <tür>(1P)" → en az 3 parça şart
+        if len(parts) < 3:
+            continue
+        raw = parts[2].lower()
+        mapped = _INFERENCE_GENRE_MAP.get(raw)
+        if mapped:
+            out.add(mapped)
+    return sorted(out)
 
 
 def parse_wrapped(data: Any) -> dict[str, Any]:
@@ -230,6 +326,10 @@ def process_account_data(
         if entry_type == "your_library":
             rows = parse_your_library(data)
             _insert_liked_songs_snapshot(client, user_id, job_id, rows, import_at, counts)
+            # A7: aynı dosyanın albums/artists bölümleri (ayrı tabloya).
+            _upsert_saved_library(
+                client, user_id, job_id, parse_saved_library(data), import_at, counts
+            )
 
         elif entry_type == "inferences":
             signal_data = parse_inferences(data)
@@ -283,6 +383,57 @@ def _insert_liked_songs_snapshot(
     except Exception:
         counts["errors"] += len(db_rows)
         logger.exception("liked_songs_events insert hatası (job=%s)", job_id)
+
+
+def _upsert_saved_library(
+    client: Any,
+    user_id: str,
+    job_id: str,
+    rows: list[dict[str, Any]],
+    import_at: str,
+    counts: dict[str, int],
+) -> None:
+    """A7 — kaydedilen albüm/sanatçıları `user_saved_library`'ye yaz (0179).
+
+    SNAPSHOT semantiği: ZIP "şu an kütüphanemde bunlar var" der, ne zaman
+    eklendiğini söylemez. Bu yüzden upsert — aynı öğe tekrar gelirse
+    çoğaltılmaz (`unique(user_id, item_type, spotify_uri)`).
+
+    ⚠ Kullanıcı kütüphaneden bir albümü ÇIKARIRSA bu tablo bunu bilmez
+    (sonraki ZIP'te o satır gelmez ama eski kayıt durur). Silme senaryosu
+    bugün kapsam dışı: ZIP zaten seyrek yükleniyor ve "eskiden kaydetmiştin"
+    bilgisi de bir sinyal. Gerçek bir sorun olursa import başına temizlik
+    (delete-then-insert) eklenir.
+    """
+    if not rows:
+        return
+
+    db_rows = [
+        {
+            "user_id": user_id,
+            "item_type": r["item_type"],
+            "spotify_uri": r["spotify_uri"],
+            "name": r.get("name"),
+            "import_job_id": job_id,
+            "imported_at": import_at,
+        }
+        for r in rows
+    ]
+
+    try:
+        client.table("user_saved_library").upsert(
+            db_rows,
+            on_conflict="user_id,item_type,spotify_uri",
+            ignore_duplicates=True,
+        ).execute()
+        counts["saved_library_inserted"] = counts.get("saved_library_inserted", 0) + len(db_rows)
+        logger.info(
+            "user_saved_library: %d kayit (album+sanatci) yazildi (job=%s)",
+            len(db_rows), job_id,
+        )
+    except Exception:
+        counts["errors"] += len(db_rows)
+        logger.exception("user_saved_library upsert hatasi (job=%s)", job_id)
 
 
 def _insert_playlist_track_events(

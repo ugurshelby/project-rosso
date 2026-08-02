@@ -69,6 +69,20 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
 
   if (!playlist) notFound()
 
+  // A1 — şarkı bazında eklenme tarihi (Faz 4; migration 0180).
+  // ⚠ Eşleşme KISMİ: Spotify export'unda playlist URI'si yok, ad üzerinden
+  // eşleşiyoruz (112 listenin ~30'u). Eşleşmeyen listede harita boş döner ve
+  // sütun hiç görünmez — "bilinmiyor" yazmayız.
+  const { data: addedRows } = await supabase.rpc('playlist_track_added_dates', {
+    p_user_id: user.id,
+    p_playlist_id: id,
+  })
+  const addedAtByTrack = new Map<string, string>(
+    (addedRows ?? [])
+      .filter((r): r is { track_id: string; added_at: string } => Boolean(r.added_at))
+      .map((r) => [r.track_id, r.added_at]),
+  )
+
   const connectedPlatforms = connections?.map((c) => c.platform) ?? []
 
   const trackRows = (playlist.playlist_tracks ?? []).map((pt) => ({
@@ -84,6 +98,9 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
           album_image_url: null,
           spotify_id: (pt.tracks as { spotify_id: string | null }).spotify_id,
         }
+      : null,
+    addedAt: pt.tracks
+      ? addedAtByTrack.get((pt.tracks as { id: string }).id) ?? null
       : null,
   }))
 

@@ -438,6 +438,66 @@ def build_soundscape_payload(
     }
 
 
+def build_mood_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """A13.1 (Duygu Profili) — party / love / sad / angry oranları.
+
+    Kaynak `mood_profile` RPC (0191): `play_events` + `tracks.genres`.
+    ⚠ Spotify'ın Wrapped sayısı KOPYALANMAZ (plan §Değişmez ilkeler) —
+    Wrapped yalnız kalibrasyon referansıydı. Kalibrasyon hatası ort. 2,62 puan
+    (harita E, scripts/wrapped-duygu-kalibrasyon.mjs, 2026-08-02).
+
+    RPC 50 dinlemeden az örneklemde null döndürür: o dönem için kart basılmaz.
+    Dört oranın hepsi 0 ise de basılmaz — hiçbir tür haritada yoksa profil
+    bir şey anlatmaz.
+
+    ⚠ Bu blok kendi try/except'inde: duygu profili çökerse recap'in TAMAMI
+    düşmesin (A6'da öğrenilen ders).
+    """
+    try:
+        res = client.rpc(
+            "mood_profile",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+    except Exception:
+        logger.warning("mood_profile okunamadi user=%s donem=%s", user_id, start)
+        return {}
+
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    row = rows[0] or {}
+    party = row.get("party_pct")
+    love = row.get("love_pct")
+    sad = row.get("sad_pct")
+    angry = row.get("angry_pct")
+
+    # Örneklem yetersizse RPC null döndürür — uydurma profil basmayız.
+    if party is None or love is None or sad is None or angry is None:
+        return {}
+
+    party_f = float(party)
+    love_f = float(love)
+    sad_f = float(sad)
+    angry_f = float(angry)
+
+    # Hiçbir tür haritaya girmemişse dördü de 0 olur: gösterilecek bir şey yok.
+    if party_f + love_f + sad_f + angry_f <= 0:
+        return {}
+
+    return {
+        "mood": {
+            "party": party_f,
+            "love": love_f,
+            "sad": sad_f,
+            "angry": angry_f,
+            "unclassified": float(row.get("unclassified_pct") or 0),
+        }
+    }
+
+
 def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
     """Bir kullanıcının tüm dönemleri için recap payload'ını tazeler.
 
@@ -474,6 +534,8 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
             payload.update(build_streak_payload(client, user_id, start, end))
             payload.update(build_peak_day_payload(client, user_id, start, end))
             payload.update(build_soundscape_payload(client, user_id, start, end))
+            # A13.1 — duygu profili (0191). Örneklem yetersizse boş döner.
+            payload.update(build_mood_payload(client, user_id, start, end))
 
             client.rpc(
                 "upsert_recap_partial",

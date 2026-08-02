@@ -1,0 +1,164 @@
+/* A13.1 — "Duygu Profili" kartı (P6, 2026-08-02).
+   ★ Bağlayıcı kart prensipleri:
+     1. 1:1 KİLİDİ — kart kırpılmaz, esnetilmez
+     2. Ellipsis YASAK — dört etiket sabit ve kısa, sarma gerekmez
+     3. Dikey yazım YASAK
+     4. Yorum cümlesi YOK — dört oran, sıfat değil
+     5. Dikey merkez varsayılan
+
+   Kırılım @media ile (Kart 1-5 ile aynı sözleşme). */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #050506;
+  container-type: size;
+  overflow: hidden;
+}
+
+/* Tek radyal parlama — tek katman kuralı. */
+.glow {
+  position: absolute;
+  inset: -20% -15% auto auto;
+  width: 72%;
+  height: 72%;
+  background: radial-gradient(
+    ellipse at 80% 10%,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.025) 40%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: clamp(1.25rem, 5cqw, 3.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1.5rem, 5cqh, 3rem);
+}
+
+/* ── Baskın duygu bloğu ── */
+.head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.5rem, 1.5cqw, 0.7rem);
+  letter-spacing: 0.2em;
+  color: var(--color-text-tertiary);
+  margin-bottom: clamp(0.5rem, 1.5cqh, 1rem);
+}
+
+/* Baskın duygu adı: display ölçek. Dört etiket de kısa (COŞKU/SEVGİ/
+   HÜZÜN/ÖFKE) → sarma riski yok, ellipsis'e gerek kalmıyor. */
+.dominant {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.75rem, 13cqw, 7rem);
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.dominantPct {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1em;
+  margin-top: clamp(0.25rem, 1cqh, 0.6rem);
+}
+
+.pctNum {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(1.1rem, 4cqw, 2rem);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.pctSign {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.7rem, 2.2cqw, 1.1rem);
+  color: rgba(255, 255, 255, 0.38);
+}
+
+/* ── Dört bar ── */
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 2cqh, 1rem);
+}
+
+.row {
+  display: grid;
+  /* Etiket sabit genişlikte: dört bar aynı hizada başlar. */
+  grid-template-columns: minmax(0, auto) 1fr minmax(0, auto);
+  align-items: center;
+  gap: clamp(0.5rem, 2cqw, 1rem);
+}
+
+.label {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.7cqw, 0.8rem);
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: clamp(4px, 1.2cqh, 8px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  /* scaleX animasyonu için: sol kenardan büyür. */
+  transform-origin: left center;
+}
+
+/* Dört kategori rengi. Sıralı bir ölçek DEĞİL (v1-v5 rampası burada yanlış
+   olurdu) — ama mor ailesinden çıkmıyoruz, ton farkıyla ayrışıyorlar. */
+.party {
+  background: linear-gradient(90deg, #a78bfa, #c4b5fd);
+}
+
+.love {
+  background: linear-gradient(90deg, #f472b6, #fbcfe8);
+}
+
+.sad {
+  background: linear-gradient(90deg, #60a5fa, #bfdbfe);
+}
+
+.angry {
+  background: linear-gradient(90deg, #fb7185, #fda4af);
+}
+
+.value {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.7cqw, 0.8rem);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  /* Sağ hizalı sabit genişlik: yüzdeler alt alta dizilir. */
+  min-width: 3ch;
+  text-align: right;
+}
+
+/* Dar kartta baskın blok küçülür, barlar öne çıkar. */
+@media (max-width: 480px) {
+  .content {
+    gap: clamp(1rem, 4cqh, 2rem);
+  }
+}

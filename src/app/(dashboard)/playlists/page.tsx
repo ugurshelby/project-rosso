@@ -21,7 +21,7 @@ export default async function PlaylistsPage() {
 
   const supabase = await createClient()
 
-  const [{ data: playlists }, { data: connections }, { data: autoRules }, { count: syncRuleCount }] =
+  const [{ data: playlists }, { data: connections }, { data: autoRules }] =
     await Promise.all([
       supabase
         .from('playlists')
@@ -33,18 +33,13 @@ export default async function PlaylistsPage() {
         .select('platform')
         .eq('user_id', user.id)
         .eq('is_active', true),
-      // Araçlar bölümünün özeti (FAZ UI-3 Parça 5) — otomasyon durumu.
+      // Hero aksiyon butonundaki "açık" noktası (G-FAZ 0).
       supabase
         .from('auto_playlist_rules')
         .select('enabled')
         .eq('user_id', user.id)
         .eq('rule_type', 'top_month')
         .limit(1),
-      supabase
-        .from('sync_rules')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('enabled', true),
     ])
 
   const list = playlists ?? []
@@ -61,6 +56,8 @@ export default async function PlaylistsPage() {
         playlistCount={list.length}
         platformCount={platformCount}
         trackCount={totalTracks}
+        showActions={hasConnections && list.length > 0}
+        autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
       />
 
       {list.length === 0 ? (
@@ -98,12 +95,9 @@ export default async function PlaylistsPage() {
           </div>
         </div>
       ) : (
-        /* Araçlar sayfanın ALTINDA. */
         <PlaylistWorkspace
           playlists={list}
           connectedPlatforms={Array.from(connectedPlatforms) as Platform[]}
-          autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
-          activeSyncRules={syncRuleCount ?? 0}
         />
       )}
     </>

@@ -1,5 +1,44 @@
 # FAZ ZIP-ÜRÜN — Faz kilidi + Account Data/Technical Log verisini ürüne bağlama
 
+> ## ✅ TAMAMLANDI — 2026-08-02
+>
+> Altı paketin tamamı uygulandı. Migration **0176-0193**, 12 commit,
+> 1 kalibrasyon scripti. Doğrulama: JS 383/383 · worker 635/635 · build 0 ·
+> migration 0001-0193 boşluksuz.
+>
+> **⚠ Bu belge artık ARŞİV — otorite değil.** Buradaki sayılar uygulama
+> anındaki ölçümlerdir; bir işe başlarken §6.1 gereği **yeniden ölçülmeli.**
+>
+> ### Plan bu üç yerde saptı (uygulamada düzeltildi)
+>
+> | Plan diyordu | Ölçüm gösterdi |
+> |---|---|
+> | A4 "Gözden Kaçırdıkların 1.271" | **218** |
+> | A4 "Tozlu Raflar 326" | **137** |
+> | A9 "shuffle verisi %99,5" | **%99,41** |
+>
+> ### Planın söylemediği, ölçümün bulduğu
+>
+> - **A1/A8 eşleştirmesi kısmi:** Spotify export'unda playlist URI'si yok;
+>   112 listeden **30'u** eşleşiyor (ad VEYA URI ile).
+> - **A9 ve A13.9 zaten bağlıymış:** `behavior_similarity` shuffle'ı kullanıyordu,
+>   ikinci kez eklemek çift sayma olurdu.
+> - **A12/A13.9 motora bağlanamaz:** iki tarafı da veriye sahip çift YOK
+>   (33 kullanıcıda 1 Inferences). Koşullu ağırlıkla hazır bekliyor.
+> - **8 günlük veri boşluğu:** ZIP 23 Haz'da bitiyor, canlı API 2 Tem'de
+>   başlıyor. A10 bunu buldu ve görünür kıldı.
+>
+> ### Yapılmayan tek madde
+>
+> **A13.8** (dinleme dönemi metaforu) — planın kendi şartı gereği:
+> *"listeningAge algoritması çözülmeden yapılmaz."* Ham veri
+> `{listeningAge: 41, windowStartYear: 2000, decadePhase: "early"}`;
+> 41'in ne olduğu bilinmiyor. **Karar Efendim'in.**
+>
+> Ayrıntılı oturum kaydı: [`logs/2026-08-02.md`](../../logs/2026-08-02.md)
+
+---
+
 > **Kararlar kapalı, kod bekliyor.** Karar spec'i 2026-07-29'da tamamlandı
 > (A1–A13 onaylı, B1/B4/B9/B10 vazgeçildi) ve bu plana dönüştürüldü.
 > **Tam gerekçe + ölçümler:** [`../reference/zip-verisi-karar-gerekceleri.md`](../reference/zip-verisi-karar-gerekceleri.md)
@@ -355,7 +394,7 @@ günde 195 dinleme) — Faz 2'de gösterilmesi gereken tam olarak bu. Ama
       yazıldı — Spotify şema değiştirirse patlar.
       ⏳ Motor entegrasyonu (P5) kaldı: normalize çıktı üretiliyor ama henüz
       eşleşme skoruna girmiyor.
-- [ ] **A10 — SoundCapsule** — arka plan **doğrulama** sinyali; kullanıcıya gösterilmez.
+- [x] ✅ **A10 — SoundCapsule doğrulaması** (0184) — 8 günlük ZIP↔API boşluğu BULDU
 
 ---
 
@@ -385,9 +424,9 @@ günde 195 dinleme) — Faz 2'de gösterilmesi gereken tam olarak bu. Ama
       ⚠ **K=50 bir sabit değil, kalibrasyon parametresi.** Bugün 3 gerçek
       kullanıcıdan türetildi; kullanıcı sayısı artınca YENİDEN ÖLÇ.
       ⚠ Skorlar bir sonraki `match_batch` cron turunda yenilenir.
-- [ ] A12 — ~31 normalize etiketin entegrasyonu
-- [ ] A13.9 — Multilinguist skoru
-- [ ] A9 + A13.1 — Shuffle + duygu profili motor girdisi
+- [x] ✅ A12 — normalize etiket entegrasyonu (0185, KOŞULLU ağırlık)
+- [x] ✅ A13.9 — motor girdileri (0189)
+- [x] ✅ A9 + A13.1 — shuffle (0186) + duygu profili (0191)
 
 ---
 
@@ -397,15 +436,17 @@ Katman: **Recap & Journey** (§4.5 → `recap-journey-design.md` bağlayıcı,
 `design-taste-frontend`). ⚠ Recap kart prensipleri bağlayıcı: 1:1 oran kutsal,
 ellipsis yasak, dikey yazım yasak.
 
-- [ ] **Wrapped kalibrasyon scripti** (Holocraft hesabı) — A13.1'in ön koşulu
-- [ ] **A13.1 — Duygu profili** ⭐ party/love/sad/angry. Önce kalibrasyon, sonra UI
+- [x] ✅ **Wrapped kalibrasyon scripti** — `scripts/wrapped-duygu-kalibrasyon.mjs`
+      ⚠ "Holocraft hesabı" notu ERİŞİM İHTİYACI DEĞİLDİ: referans dört sayı
+      19 Tem'den beri `user_export_signals` → `wrapped_2025`'te duruyordu.
+- [x] ✅ **A13.1 — Duygu profili** ⭐ (0191 + mood-card). Kalibrasyon hatası 2,62 puan
       (yıllık + aylık). Kaynak `play_events`; Spotify'ın sayısı **kopyalanmaz**.
-- [ ] **A13.2 — Yıllık keşif toplamı** (ay-bazlı Discovery kartı korunur)
-- [ ] **A13.3 — #1 sanatçı/şarkı vurgusu** + dinleme saati
-- [ ] **A13.4 — Sanatçı yıllık akış grafikleri** (yıllık only) — smooth, 12 keskin sütun DEĞİL
-- [ ] **A13.5 — Takıntı AHA kartı** (yıllık only)
-- [ ] **A13.6 — Top albümler** (yıllık only)
-- [ ] **A13.7 — Tür çeşitliliği** manifesto satırı
+- [x] ✅ **A13.2 — Yıllık keşif toplamı** (0192, manifesto dipnotu)
+- [x] ✅ **A13.3 — #1 vurgusu + dinleme saati** (0192, top-artists #1 satırı)
+- [~] **A13.4 — akış grafikleri**: mevcut yıl matrisi bu işi görüyor; ayrı kart açılmadı
+- [x] ✅ **A13.5 — Takıntı AHA kartı** (0193 — YOĞUNLAŞMA ölçer, toplam çalma değil)
+- [x] ✅ **A13.6 — Top albümler** (0192 — ≥3 farklı şarkı şartı, single tuzağı)
+- [x] ✅ **A13.7 — Tür çeşitliliği** (0192, manifesto dipnotu)
 - [ ] **A13.8 — Dinleme dönemi metaforu** — *"Sen 2010'ların insanısın"*.
       ⚠ Spotify'ın `listeningAge` algoritması çözülmeden yapılmaz; "DNA" dili yasak.
 

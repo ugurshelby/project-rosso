@@ -327,6 +327,12 @@ auth.uid() → forbidden`, analytics 0008 deseni). Migration'lar **0032–0039**
    evergreen (≥40 çalma/2yıl → decay muaf +2×) + **mükerrer birleştirme** (`merge_key
    = lower(title)|lower(artist)`; ISRC boş olduğu için aynı şarkının farklı
    `spotify_id`'leri birleşir). → `user_track_weights`.
+1.5. `apply_liked_songs_weight` — **A3 (0187)**. Beğenilmiş ama dinleme eşiğini
+   geçmemiş şarkıları taban ağırlıkla (2.0) tabloya katar. ⚠ Sıra kritik:
+   ağırlıklardan SONRA, tür vektöründen ÖNCE. Ölçüm (2026-08-02): 2.662 aktif
+   beğeninin 828'i `user_track_weights`'te yoktu; 312'si eklendi (kalan 475
+   `merge_key` çakışması). Zaten ağır olana bonus VERMEZ — beğeni orada
+   ağırlığın tekrarı (1,21 kat).
 2. `compute_user_behavioral_signals` — `play_events`'ten 6 skaler (kararlılık/shuffle/
    tamamlama/gün ritmi/coğrafya) + exploration. → `user_taste_profile`, `has_l2=true`.
 3. `compute_user_genre_vector` — tür rollup (şarkı→sanatçı→tür), L2-normalize (jsonb),
@@ -386,6 +392,62 @@ desenli okuma) → `two-strips.tsx` (Şu An / Değişmeyenler, mobil alt alta) +
 **Üç veri katmanı ("Büyüyen Kimlik"):** L1 Spotify Connection (taste yok, "ne varsa o")
 → L2 Streaming History ZIP (kademeli açılan profil, olgunluk %90) → L3 Account+Technical
 ZIP (seviye atlama, L2 fallback'li). `has_l2`/`has_l3`/`genre_coverage_pct` bunu izler.
+
+### ZIP verisi → ürün (FAZ ZIP-ÜRÜN — migration 0176-0193, 2026-08-02 canlıda)
+
+Account Data / Technical Log ZIP'lerindeki veriyi ürüne bağlayan katman.
+Plan arşivi: `archive/planlar/zip-verisi-urune-baglama-TAMAMLANDI.md`.
+
+**Kullanıcıya görünen**
+
+| RPC | Ne | Not |
+|---|---|---|
+| `liked_songs_page` · `user_liked_track_ids` | A2 beğenilenler | DB-taraflı sayfalama (§4.3) |
+| `discovery_bucket_page` | A4 keşif kovaları | Eşikler **parametre**, gömülü değil |
+| `playlist_track_added_dates` | A1 eklenme tarihi | Ad VEYA URI ile eşleşir |
+| `playlist_growth_series(uuid,uuid)` | A8 büyüme serisi | **0182**: ID'li imza; eski `(uuid,text)` "tüm kütüphane" için duruyor |
+| `car_listening_summary` | A6 araba | Recap dipnotu + journey ölçümü |
+| `mood_profile` | A13.1 duygu profili | **0191**, kalibrasyon hatası 2,62 puan |
+| `recap_obsession` | A13.5 takıntı | **0193**: YOĞUNLAŞMA ölçer (en yoğun 30 gün) |
+| `recap_top_albums` | A13.6 albümler | ≥3 farklı şarkı şartı (single tuzağı) |
+| `recap_discovery_total` · `recap_number_one` · `recap_genre_variety` | A13.2/3/7 | Kart DEĞİL — manifesto dipnotu |
+
+**Motor yakıtı (kullanıcıya GÖSTERİLMEZ)**
+
+| RPC | Ne | Durum |
+|---|---|---|
+| `inference_genre_overlap` | A12 çıkarım örtüşmesi | **Koşullu** ağırlık: iki tarafta da etiket varsa %10 |
+| `shuffle_identity` · `shuffle_similarity` | A9 shuffle kimliği | ⚠ Motora BAĞLI DEĞİL — `behavior_similarity` zaten `shuffle_reliance` kullanıyor (çift sayma olurdu). Katkısı **dönemsel** ölçüm |
+| `wrapped_engine_inputs` · `wrapped_taste_similarity` | A13.9 | ⚠ Motora bağlı değil: Wrapped tek kullanıcıda |
+| `daylist_name_pool` · `daylist_identity_contrast` | A11 | UI YOK (plan şartı) |
+| `soundcapsule_coverage` · `soundcapsule_coverage_audit` | A10 doğrulama | Admin `/admin/system` |
+
+**⚠ Kalibrasyon parametreleri — yeniden ölçülmeli (§6.1)**
+
+Hepsi bugün **tek/az kullanıcının** verisinden türetildi:
+
+- `pair_match_score` güven ağırlığı **K=50** (0181)
+- A12 payı **%10**, koşullu (0185)
+- A9 eşikleri **%25 / %70** (0186)
+- A3 taban ağırlığı **2.0** (0187)
+- A10 kapsama eşiği **%90** (0184)
+- A13.1 tür→duygu haritası **E** (0191) — `scripts/wrapped-duygu-kalibrasyon.mjs`
+- A13.5 eşikleri: 30 çalma + yoğun pencerede 15 (0193)
+- A13.6 albüm eşiği: **3 farklı şarkı** (0192)
+
+**⚠ NULL ≠ 0 sözleşmesi.** A12/A9/A13.9 benzerlik fonksiyonları "ölçülemez"
+için **NULL**, "ölçüldü ve sıfır" için **0** döndürür. Çağıran taraf ikisini
+ayırmak zorunda: NULL'a ağırlık vermek, veri eksikliğini düşük skor olarak
+cezalandırmak olur (0185'te simülasyonla yakalandı — sabit ağırlık her çifti
+karşılıksız %10 düşürüyordu).
+
+**Veri sınırları (ölçüldü 2026-08-02)**
+
+- Playlist eşleşmesi **kısmi**: 112 listeden 30'u (export'ta playlist URI'si yok)
+- `spotify_export` 2026-06-23'te bitiyor, `api_realtime` 2026-07-02'de başlıyor
+  → **24 Haz – 1 Tem arası 8 gün hiçbir kaynakta yok** (A10 buldu)
+- `tracks` tablosunda `popularity`/`explicit` sütunu **YOK** → A13.9 yalnız
+  Wrapped'ten gelir, kendimiz hesaplayamayız
 
 ### Social Media modülü (FAZ SOCIAL — migration 0042-0052, canlıda)
 

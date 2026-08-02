@@ -1,0 +1,59 @@
+/* ── Recap kart atmosferi (H-FAZ 3, 2026-08-02) ──────────────────────────────
+
+   Efendim'in teşhisi (R3): kart 5-8'de "çok fazla negatif alan, sinematik
+   katman yok" — düz `#050506` zemin + tipografi. Boşluk "nefes" değil
+   "eksik" hissi veriyordu.
+
+   ⚠ KURAL: bu dosya GLOW EKLEMEZ. Kartların kendi `.glow` katmanı var ve
+   "TEK div + box-shadow, üst üste blur YASAK (kirli leke)" kuralı bağlayıcı
+   (bkz. streak-card.module.css başlığı). Buradaki iki katman glow'un
+   ALTINDA yaşar ve ışık üretmez:
+
+     1. grain  — çok ince film dokusu (opacity 0.04); düz siyahın "boş dijital
+                 yüzey" hissini kırar, ışık eklemez
+     2. vignette — kenarlardan merkeze doğru koyulaşma; kadrajı toplar
+
+   Kullanım: kartın `.frame`ine `recap-atmosphere` sınıfını ekle. Kartın
+   kendi zemini (`background`) korunur — bu katmanlar pseudo-element.
+
+   `prefers-reduced-motion` konusu yok: iki katman da statik. */
+
+.recap-atmosphere {
+  position: relative;
+}
+
+/* 1. Film grain — SVG feTurbulence, data URI (dış istek yok, CSP güvenli). */
+.recap-atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Kart ne kadar büyürse büyüsün doku tanesi aynı kalsın. */
+  background-size: 140px 140px;
+  mix-blend-mode: overlay;
+}
+
+/* 2. Vignette — kenarlardan koyulaşma. Işık EKLEMEZ, yalnız karartır. */
+.recap-atmosphere::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 45%,
+    transparent 45%,
+    rgba(0, 0, 0, 0.42) 100%
+  );
+}
+
+/* Kart içeriği bu iki katmanın ÜSTÜNDE kalmalı. Kartların `.content` /
+   `.glow` katmanları zaten `position: relative; z-index: 1` alıyor; bu
+   kural onu tüm doğrudan çocuklar için garantiye alır. */
+.recap-atmosphere > * {
+  position: relative;
+  z-index: 1;
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
 import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
 import styles from './placard-card.module.css'
@@ -62,8 +63,14 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         </figcaption>
       </motion.figure>
 
-      {/* Kaba buton YOK — zarif export etiketi (canvas Faz R4). */}
-      <span className={styles.exportTag}>TAP TO EXPORT CANVAS</span>
+      {/* H-FAZ 4.2 (2026-08-02): burada "TAP TO EXPORT CANVAS" yazan bir
+          <span> vardı — tıklanabilir görünüp hiçbir şey yapmıyordu (R4:
+          "export etiketi işlevsiz his"). Canvas export Faz R4'te; o gelene
+          kadar etiket ANLAMLI bir çıkışa bağlandı. Kaba buton yasağı
+          korunuyor: aynı zarif şerit, artık gerçek bir bağlantı. */}
+      <Link href="/recap" className={styles.exportTag}>
+        ARŞİVE DÖN
+      </Link>
     </div>
   )
 }

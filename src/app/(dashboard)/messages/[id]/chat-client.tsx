@@ -14,6 +14,8 @@ import type { ChatMessage, ConversationDetail } from '@/lib/social/messages'
 import { sendMessage, endConversation, markRead } from '@/lib/social/message-actions'
 import { blockUser, reportTarget } from '@/lib/social/moderation-actions'
 import { REPORT_CATEGORIES } from '@/lib/social/moderation-constants'
+import { DashboardTopActions } from '@/components/dashboard/dashboard-top-actions'
+import { useKeyboardViewport } from '@/lib/use-keyboard-viewport'
 import styles from './chat.module.css'
 
 interface ChatClientProps {
@@ -45,6 +47,9 @@ export function ChatClient({ conversation }: ChatClientProps) {
   const listEndRef = useRef<HTMLDivElement | null>(null)
   const markedRef = useRef<Set<string>>(new Set())
   const menuRef = useRef<HTMLDivElement | null>(null)
+
+  // Klavye açılınca `100dvh` yalan söyler — gerçek görünür alanı CSS'e taşı.
+  useKeyboardViewport()
 
   // Realtime — INSERT (yeni mesaj) + UPDATE (karşı taraf okudu → tek tik çift tike döner)
   useEffect(() => {
@@ -153,6 +158,9 @@ export function ChatClient({ conversation }: ChatClientProps) {
           </span>
         )}
 
+        {/* Kabuk üst şeridi bu sayfada yok — mode switch + ayarlar burada. */}
+        <DashboardTopActions compact />
+
         {/* 3-nokta menü */}
         <div className={styles.menuWrap} ref={menuRef}>
           <button type="button" className={styles.menuBtn} aria-label="Sohbet seçenekleri"
@@ -220,6 +228,12 @@ export function ChatClient({ conversation }: ChatClientProps) {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit() }
+            }}
+            onFocus={() => {
+              // Klavye açılırken viewport küçülür; son mesaj görünür kalsın.
+              // Tek kare yetmiyor — klavye animasyonu bitince tekrar dene.
+              listEndRef.current?.scrollIntoView({ block: 'end' })
+              window.setTimeout(() => listEndRef.current?.scrollIntoView({ block: 'end' }), 300)
             }}
             placeholder="Mesaj yaz…" rows={1} maxLength={2000} aria-label="Mesaj metni" />
           <button type="submit" className={styles.sendBtn}

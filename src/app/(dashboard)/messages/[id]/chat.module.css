@@ -2,6 +2,16 @@
    Sakin, okunur; balonlar yüzey token'ları. Gönderen ben → amber-ince kenar;
    karşı → nötr yüzey. Mobilde yatay scroll YOK. prefers-reduced-motion korumalı. */
 
+/* ── Üç bölgeli sabit layout (Instagram DM) ──
+   header (sabit) · thread (tek kaydıran alan) · composer (sabit)
+
+   Kabuk artık bu rotada padding vermiyor ve topBar basmıyor
+   (`dashboard-shell` → `isChatThreadRoute`), o yüzden sayfa doğrudan
+   viewport'a oturur.
+
+   `--vv-height`: klavye açıkken gerçek görünür yükseklik
+   (`useKeyboardViewport`). Yoksa `100dvh` fallback devrede. Klavye açılınca
+   `100dvh` küçülmediği için header ekran dışına itiliyordu — kök neden buydu. */
 .page {
   width: 100%;
   max-width: 720px;
@@ -9,25 +19,33 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  /* Sohbet dashboard shell'in padding'i içinde yaşar. Composer'ı altta tutmak
-     için page'i mevcut içerik yüksekliğine oturt; thread büyürse thread kaydırır.
-     min-height: shell content padding'ini telafi edecek şekilde viewport'a yakın. */
-  min-height: calc(100dvh - var(--space-16));
+  height: var(--vv-height, 100dvh);
+  max-height: var(--vv-height, 100dvh);
+  overflow: hidden;
 }
 
-/* ── Başlık (üst bar, sticky) ── */
+/* ── Başlık (layout'un birinci bölgesi; sabit üst) ──
+   Sohbet ekranındaki TEK üst bar — kabuk şeridi bu rotada render edilmiyor.
+   Sabit yükseklikli flex kolonda doğal olarak üstte kaldığı için `sticky`
+   gerekmiyor (sticky klavye açılınca fazladan offset kaynağıydı). */
 .header {
-  position: sticky;
-  top: 0;
   z-index: 10;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-bg-base);
   min-width: 0;
+}
+
+/* Sohbet başlığı sıkışık — geri ve menü butonları biraz daralır ki
+   avatar+isim ve üst aksiyonlar aynı satıra sığsın. */
+.back,
+.menuBtn {
+  width: 36px;
+  height: 36px;
 }
 
 .back {
@@ -203,9 +221,12 @@ a.peer:hover .peerName {
 }
 .reportDetail:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 
-/* ── Thread (tek kaydırılan alan) ── */
+/* ── Thread (tek kaydırılan alan) ──
+   `min-height: 0` şart: flex çocuğu varsayılan `min-height: auto` ile içeriği
+   kadar büyür ve ebeveyni taşırır — composer ekran dışına iner. */
 .thread {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: var(--space-4);
@@ -289,7 +310,8 @@ a.peer:hover .peerName {
 
 /* ── Hata / bitmiş ── */
 .error {
-  margin: var(--space-2) 0 0;
+  flex-shrink: 0;
+  margin: 0 var(--space-4) var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-strong);
@@ -298,9 +320,8 @@ a.peer:hover .peerName {
   font-size: var(--text-sm);
 }
 
+/* Composer'ın yerini alır — aynı sabit alt bölge kuralı. */
 .endedNote {
-  position: sticky;
-  bottom: 0;
   flex-shrink: 0;
   margin: 0;
   padding: var(--space-4);
@@ -313,16 +334,13 @@ a.peer:hover .peerName {
   z-index: 45;
 }
 
-/* ── Composer (her zaman altta; sticky → viewport dibine yapışır, mobilde
-   klavye açılınca içerik onun üstüne akar) ──
-   2026-07-17 bug düzeltmesi: composer sticky ile gerçek viewport dibine
-   oturuyordu ama mobil bottom-nav (position:fixed, z-index:40) de aynı
-   banda oturduğu için composer'ın arkasında/altında kalıyordu — kullanıcı
-   mesaj yazamıyordu. z-index bottom-nav'ın üstüne çıkarıldı + <768px'te
-   --bottom-nav-height kadar ekstra alt boşluk ayrıldı (bkz. globals.css). */
+/* ── Composer (layout'un üçüncü bölgesi; sabit alt) ──
+   2026-08-02: `position: sticky` + `bottom: var(--bottom-nav-height)` kaldırıldı.
+   Sticky, klavye açılınca ikinci bir offset kaynağı olup composer'ı ekran
+   dışına itiyordu (M5). Artık `.page` sabit yükseklikli bir flex kolon —
+   composer doğal olarak en altta durur, ayrı konumlandırmaya gerek yok.
+   Mobilde bottom-nav `body.chat-thread-open` ile gizleniyor, çakışma yok. */
 .composer {
-  position: sticky;
-  bottom: 0;
   flex-shrink: 0;
   display: flex;
   align-items: flex-end;
@@ -332,17 +350,6 @@ a.peer:hover .peerName {
   border-top: 1px solid var(--color-border);
   background: var(--color-bg-base);
   z-index: 45;
-}
-
-@media (max-width: 767px) {
-  .composer {
-    bottom: var(--bottom-nav-height);
-    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .endedNote {
-    bottom: var(--bottom-nav-height);
-  }
 }
 
 .input {

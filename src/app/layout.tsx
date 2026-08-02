@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import {
   Geist,
   Geist_Mono,
@@ -82,6 +82,18 @@ export const metadata: Metadata = {
   title: 'Rosso',
   description:
     'Spotify, YouTube Music ve Apple Music arası müzik kütüphaneni taşı; dinleme istatistiklerini ve kişisel recap\'ini gör.',
+}
+
+/**
+ * `interactive-widget: resizes-content` — Android Chrome'da klavye açılınca
+ * layout viewport'u küçültür (varsayılan `resizes-visual` küçültmez, sonuç:
+ * sabit yükseklikli sohbet ekranı klavyenin altında kalır). iOS Safari bunu
+ * yok sayar; orada `useKeyboardViewport` (`visualViewport`) devrede.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  interactiveWidget: 'resizes-content',
 }
 
 export default function RootLayout({

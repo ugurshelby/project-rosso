@@ -36,14 +36,14 @@ const ERROR_MESSAGES: Record<string, string> = {
 }
 
 const PLATFORM_META: Record<PlatformId, {
+  /** Ham marka rengi. Karıştırma/alfa kararları CSS'te (`color-mix`) — burada
+      türetilmiş varyant tutulmaz (E-FAZ 2, 2026-08-02: `bgGlow` kaldırıldı). */
   color: string
-  bgGlow: string
   icon: string
   desc: string
 }> = {
   spotify: {
     color: '#1DB954',
-    bgGlow: 'rgba(29,185,84,0.08)',
     icon: '♪',
     desc: 'Dinleme geçmişi ve top listeler',
   },
@@ -73,12 +73,12 @@ function PlatformCard({
         // Platforma özel marka rengi — veriye bağlı, statik değil; design
         // system'in "hardcoded hex yasak" kuralı statik stiller içindir,
         // bu değer PLATFORM_META'dan (veri) geliyor.
+        //
+        // E-FAZ 2 (2026-08-02): türetilmiş `${color}40` gibi alfa-ekli
+        // değişkenler kaldırıldı — CSS artık `color-mix` ile aynı işi tek
+        // kaynaktan yapıyor. Buradan yalnız HAM renk geçer; karıştırma
+        // kararı stil dosyasında kalır.
         '--platform-color': meta.color,
-        '--platform-color-border': connected ? `${meta.color}40` : undefined,
-        '--platform-glow': connected ? meta.bgGlow : undefined,
-        '--platform-glow-strong': `${meta.color}30`,
-        '--platform-icon-bg': `${meta.color}18`,
-        '--platform-icon-border': `${meta.color}30`,
       } as React.CSSProperties}
     >
       {/* Subtle corner glow when connected */}
@@ -188,7 +188,7 @@ export function PlatformConnectionsGrid({
         </div>
       )}
 
-      {/* 3 cards side-by-side */}
+      {/* Kart sayisi kadar kolon (auto-fit) — bos hucre yok. */}
       <div className={styles.grid}>
         {platforms.map((p) => (
           <PlatformCard

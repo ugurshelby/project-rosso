@@ -10,6 +10,7 @@ import { formatMinutes } from '@/components/catalog/listening-stats'
 import { getJourneyYearColors, blendJourneyYearColors, eraLabelFromYear } from '@/lib/journey/palette'
 import { journeyColorIndexFromSections } from '@/lib/journey/scroll-gradient'
 import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
+import { displayTrackTitle } from '@/lib/journey/display-title'
 import type { JourneyArc, JourneyCover, JourneyYear } from '@/lib/journey/read'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { JourneyHero } from './journey-hero'
@@ -368,7 +369,9 @@ export function JourneyView({
                               />
                             </div>
                             <span className={styles.podiumRank}>#2</span>
-                            <span className={styles.podiumTitle}>{yearCovers[1]!.title}</span>
+                            <span className={styles.podiumTitle} title={yearCovers[1]!.title}>
+                              {displayTrackTitle(yearCovers[1]!.title)}
+                            </span>
                             <span className={styles.podiumArtist}>{yearCovers[1]!.artist}</span>
                           </div>
                           <div className={`${styles.podiumSlot} ${styles.podiumCenter}`}>
@@ -384,7 +387,9 @@ export function JourneyView({
                               />
                             </div>
                             <span className={`${styles.podiumRank} ${styles.podiumRankCenter}`}>#1</span>
-                            <span className={styles.podiumTitleCenter}>{yearCovers[0]!.title}</span>
+                            <span className={styles.podiumTitleCenter} title={yearCovers[0]!.title}>
+                              {displayTrackTitle(yearCovers[0]!.title)}
+                            </span>
                             <span className={styles.podiumArtist}>{yearCovers[0]!.artist}</span>
                           </div>
                           <div className={`${styles.podiumSlot} ${styles.podiumSide}`}>
@@ -400,7 +405,9 @@ export function JourneyView({
                               />
                             </div>
                             <span className={styles.podiumRank}>#3</span>
-                            <span className={styles.podiumTitle}>{yearCovers[2]!.title}</span>
+                            <span className={styles.podiumTitle} title={yearCovers[2]!.title}>
+                              {displayTrackTitle(yearCovers[2]!.title)}
+                            </span>
                             <span className={styles.podiumArtist}>{yearCovers[2]!.artist}</span>
                           </div>
                         </div>
@@ -515,7 +522,7 @@ export function JourneyView({
           </section>
         )}
 
-        <section className={styles.today} aria-label="Şu an">
+        <section className={styles.today} aria-label="Bugün">
           <div className={styles.todayStage}>
             {arc.lastTrack.trackId ? (
               <div className={styles.todayCoverFrame}>
@@ -532,9 +539,11 @@ export function JourneyView({
               </div>
             ) : null}
             <div className={styles.todayPlaque}>
-              <span className={styles.todayEyebrow}>Şu an</span>
+              <span className={styles.todayEyebrow}>Bugün</span>
               <p className={styles.todayArtist}>{arc.lastTrack.artist}</p>
-              <p className={styles.todayTrack}>{arc.lastTrack.title}</p>
+              <p className={styles.todayTrack} title={arc.lastTrack.title}>
+                {displayTrackTitle(arc.lastTrack.title)}
+              </p>
               {arc.lastTrack.playedAt ? (
                 <span className={styles.todayStamp}>{formatPlayedAt(arc.lastTrack.playedAt)}</span>
               ) : null}

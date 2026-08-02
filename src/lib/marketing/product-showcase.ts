@@ -106,8 +106,6 @@ export const MOCK_COVERS = {
   vibeA: '/vibe-cards/neon-drifter.webp',
   vibeB: '/vibe-cards/synthwave-romantic.webp',
   vibeC: '/vibe-cards/stormbearer.webp',
-  tasteNow: '/vibe-cards/hand-blue-light-streak.webp',
-  tasteCore: '/vibe-cards/analog-collector.webp',
   discoverA: '/vibe-cards/quiet-minimalist.webp',
   discoverB: '/vibe-cards/light-chaser.webp',
   playlistA: '/vibe-cards/pastel-valley-river-blossoms.webp',
@@ -124,12 +122,14 @@ export const MOCK_JOURNEY = {
   eraLabel: 'Keşif patlaması',
   breakYear: 2025,
   years: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025] as const,
+  /* İlk dinleme — vitrinin duygusal çapası. A-FAZ 5: kapak doğrulanmış
+     CDN kümesine çekildi (podyum ve login kolajıyla aynı kaynak). */
   origin: {
     date: '12 Mart 2018',
-    artist: 'Aspova',
-    title: 'Öpünce geçer mi',
+    artist: 'Tame Impala',
+    title: 'The Less I Know The Better',
     cover:
-      'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0238eea5bdb0e0944cdf78d5eb',
+      'https://i.scdn.co/image/ab67616d0000b2734806a1c10aa685b1b936158b',
   },
   genres: [
     { label: 'Hip-Hop', share: 48 },
@@ -146,27 +146,35 @@ export const MOCK_JOURNEY = {
     tracks: 1_930,
     artists: 641,
   },
+  /* A-FAZ 5 (2026-08-02) — E5 "niche parçalar":
+     Podyum niş Türkçe rap parçalarıyla doluydu; vitrin bir tanıtım yüzeyi,
+     ziyaretçinin ilk saniyede TANIDIĞI bir şey görmesi gerekiyor. Ayrıca
+     "Mevsim Olmayan V" tam da I-FAZ 0'daki seri-öneki sorununun örneğiydi
+     — mockup'ta bile o hatayı sergilememeli.
+
+     Kapaklar Taste vitrini ve login kolajıyla AYNI doğrulanmış Spotify
+     CDN kümesinden — üç yüzey tek görsel dünya. */
   podium: [
     {
       rank: 1,
-      title: 'Öpünce geçer mi',
-      artist: 'Aspova',
+      title: 'Midnight City',
+      artist: 'M83',
       cover:
-        'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0238eea5bdb0e0944cdf78d5eb',
+        'https://i.scdn.co/image/ab67616d0000b27362100064780b1d919a95fcf4',
     },
     {
       rank: 2,
-      title: 'Mevsim Olmayan V',
-      artist: 'Farazi V Kayra',
+      title: 'Nightcall',
+      artist: 'Kavinsky',
       cover:
-        'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02ca6b924a83b88c57c1cdf0c8',
+        'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
     },
     {
       rank: 3,
-      title: 'Nude',
-      artist: 'Aspova',
+      title: 'Creep',
+      artist: 'Radiohead',
       cover:
-        'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0247a5eb940967bc37b899f3bd',
+        'https://i.scdn.co/image/ab67616d0000b273ec548c00d3ac2f10be73366d',
     },
   ],
 } as const
@@ -178,6 +186,18 @@ export const MOCK_TASTE = {
     subtitle: 'Gece dinleyicisi · Hip-Hop çekirdek',
     blurb: 'Rock ve hip-hop omurganda; bu hafta gece yarısı ambient ve synth açılıyor.',
   },
+  /* A-FAZ 3 (2026-08-02) — E4 "taste mockup zayıf, gerçek taste zenginliği
+     yok": panellerde büyük vibe kartları vardı ama ürünün asıl imzası olan
+     Tür DNA hiç görünmüyordu. Kompakt şerit olarak eklendi.
+     Renkler `getGenreColor` ile üründeki tam karşılığından alınır —
+     mockup'ta ayrı palet İCAT EDİLMEZ. */
+  genreStrip: [
+    { label: 'Hip-Hop', share: 34 },
+    { label: 'Rock', share: 22 },
+    { label: 'Elektronik', share: 17 },
+    { label: 'Pop', share: 14 },
+    { label: 'Alternatif', share: 13 },
+  ],
   now: [
     {
       rank: 1,

@@ -9,6 +9,7 @@ import {
   MOCK_PROFILE,
   MOCK_TASTE,
 } from '@/lib/marketing/product-showcase'
+import { getGenreColor } from '@/lib/genre-colors'
 import styles from './showcase-mockups.module.css'
 
 type MockImgProps = {
@@ -17,12 +18,37 @@ type MockImgProps = {
   width?: number
   height?: number
   fill?: boolean
+  /**
+   * A-FAZ 5 (2026-08-02) — L1 "boş kapak" kök nedeni ve VARSAYILANIN
+   * DEĞİŞMESİ:
+   *
+   * Vitrin sahneleri `visibility: hidden` + `opacity: 0` ile başlıyor
+   * (`RecapJourneyScroll` → `.sceneLayer`). Tarayıcı `loading="lazy"`
+   * görselleri "görünür değil" sayıp hiç indirmiyor; kullanıcı scroll'la
+   * sahneye geldiğinde kutular BOŞ kalıyordu.
+   *
+   * Ölçüldü (2026-08-02): şüphelenilen kapakların tamamı CDN'de 200
+   * dönüyor — sorun veride değil, yükleme stratejisindeydi.
+   *
+   * Bu yüzden varsayılan `eager`. Mockup görselleri küçük (kapak pulları)
+   * ve sayıları sınırlı; hepsinin baştan yüklenmesi kabul edilebilir bir
+   * bedel, boş kutu değil. Bilinçli olarak ertelenmesi gereken bir görsel
+   * çıkarsa `eager={false}` ile geçilir.
+   */
   eager?: boolean
   /** Recap dışında tüm vibe kartları contain ile gösterilir. */
   fit?: 'cover' | 'contain'
 }
 
-function MockImg({ src, className, width, height, fill, eager, fit = 'contain' }: MockImgProps) {
+function MockImg({
+  src,
+  className,
+  width,
+  height,
+  fill,
+  eager = true,
+  fit = 'contain',
+}: MockImgProps) {
   const shared: ImgHTMLAttributes<HTMLImageElement> = {
     src,
     alt: '',
@@ -325,14 +351,30 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
           <p className={styles.tasteBlurb}>{t.identity.blurb}</p>
         </header>
 
+        {/* A-FAZ 3 (2026-08-02) — E4: panellerde iki büyük vibe kartı vardı;
+            ürünün asıl imzası olan Tür DNA hiç görünmüyordu ("gerçek taste
+            zenginliği yok"). Vibe kartları kaldırıldı, yerine kompakt tür
+            şeridi geldi. Renkler `getGenreColor` ile üründeki tam
+            karşılığından — mockup ayrı palet icat etmez. */}
+        <div className={styles.tasteGenreStrip} aria-hidden>
+          {t.genreStrip.map((g) => (
+            <span
+              key={g.label}
+              className={styles.tasteGenreChip}
+              style={{ ['--genre-color' as string]: getGenreColor(g.label) }}
+            >
+              <span className={styles.tasteGenreDot} />
+              {g.label}
+              <span className={styles.tasteGenrePct}>%{g.share}</span>
+            </span>
+          ))}
+        </div>
+
         <div className={styles.tasteDualGrid}>
           <section className={`${styles.tastePanel} ${styles.tastePanelNow}`}>
             <div className={styles.tastePanelHead}>
               <span className={styles.tastePanelLabel}>Şu an</span>
               <p className={styles.tastePanelHint}>Son dönem çaldıkların.</p>
-            </div>
-            <div className={styles.tasteArtSlot}>
-              <ArtFrame src={MOCK_COVERS.tasteNow} className={styles.tastePanelArt} eager />
             </div>
             <ol className={styles.tasteTrackList}>
               {t.now.map((track) => (
@@ -356,9 +398,6 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
             <div className={styles.tastePanelHead}>
               <span className={styles.tastePanelLabel}>Değişmeyenler</span>
               <p className={styles.tastePanelHint}>Yıllardır yanında olanlar.</p>
-            </div>
-            <div className={styles.tasteArtSlot}>
-              <ArtFrame src={MOCK_COVERS.tasteCore} className={styles.tastePanelArt} />
             </div>
             <ol className={styles.tasteTrackList}>
               {t.evergreen.map((track) => (
@@ -731,12 +770,9 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
                   className={`${styles.playlistLibCard} ${'active' in item && item.active ? styles.playlistLibCardActive : ''}`}
                 >
                   <div className={styles.playlistLibCover}>
-                    <MockImg
-                      src={item.cover}
-                      fill
-                      fit="cover"
-                      eager={'active' in item && Boolean(item.active)}
-                    />
+                    {/* L1 "boş kapak": eskiden yalnız `active` kart eager'dı.
+                        Gerekçe `MockImg.eager` tanımında. */}
+                    <MockImg src={item.cover} fill fit="cover" />
                     <span className={styles.playlistLibPlatform} aria-hidden />
                   </div>
                   <p className={styles.playlistLibName}>{item.name}</p>

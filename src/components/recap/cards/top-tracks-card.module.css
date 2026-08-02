@@ -23,11 +23,18 @@
   flex-direction: column;
 }
 
+/* H-FAZ 0 (2026-08-02): ROSSO künye şeridi `position: absolute` overlay —
+   5 satır tam yüksekliği bölüşünce sonuncusu şeridin altında kalıyordu.
+   Liste chrome kadar içeri çekilir; satırlar kalan alanı eşit bölüşür.
+   Token `recap-stage.module.css` → `.cardShell`te; fallback yalnız kart
+   sahne dışında (test/Storybook) render edilirse devreye girer. */
 .list {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  padding-bottom: var(--recap-chrome-bottom, 56px);
+  padding-top: var(--recap-chrome-top, 40px);
 }
 
 /* ── MOBİL (varsayılan): 5 yatay satır, tek bütün ── */

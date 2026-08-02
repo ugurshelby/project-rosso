@@ -53,13 +53,17 @@
   pointer-events: none;
 }
 
+/* H-FAZ 0 (2026-08-02): dikey padding genislik tabanliydi (`cqw`) — dar
+   telefonda story-bar ve kunye seridinin altina giriyordu. Yatay padding
+   korunur; dikey chrome token'indan gelir (recap-stage.module.css). */
 .content {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: clamp(1.25rem, 5cqw, 3rem);
+  padding: var(--recap-chrome-top, 40px) clamp(1.25rem, 5cqw, 3rem)
+    var(--recap-chrome-bottom, 56px);
   min-width: 0;
 }
 

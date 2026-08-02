@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import './recap-card-atmosphere.css'
 import styles from './soundscape-card.module.css'
 
 /**
@@ -55,7 +56,7 @@ export function SoundscapeCard({ data }: { data: SoundscapeData }) {
   const rangeEnd = hh(peak + 1)
 
   return (
-    <div className={styles.frame}>
+    <div className={`${styles.frame} recap-atmosphere`}>
       {/* Sol üst: devasa saat aralığı + atmosferik etiket (asimetrik). */}
       <motion.div
         className={styles.head}
@@ -74,9 +75,18 @@ export function SoundscapeCard({ data }: { data: SoundscapeData }) {
         <span className={styles.atmosphere}>{atmosphereLabel(peak)}</span>
       </motion.div>
 
-      {/* Ufuk çizgisi + ışık sütunları (glass waveform). */}
-      <div className={styles.horizon} aria-hidden>
+      {/* Ufuk çizgisi + ışık sütunları (glass waveform).
+          `--peak-ratio`: zirve sütununun yatay konumu, 0..1 oran. 24 sütun
+          eşit bölüşüyor, h'inci sütunun merkezi (h + 0.5) / 24. Ufuk halesi
+          bu noktaya oturur (H-FAZ 3) — göz zirveyi aramadan bulur.
+          Oran olarak veriliyor ki CSS padding'i hesaba katabilsin. */}
+      <div
+        className={styles.horizon}
+        style={{ '--peak-ratio': (peak + 0.5) / 24 } as React.CSSProperties}
+        aria-hidden
+      >
         <div className={styles.horizonLine} />
+        <div className={styles.horizonGlow} />
         <div className={styles.columns}>
           {hours.map((v, h) => {
             const ratio = v / max

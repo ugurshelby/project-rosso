@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Music } from 'lucide-react'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { RecapImage } from './recap-image'
+import './recap-card-atmosphere.css'
 import styles from './peak-day-card.module.css'
 
 /**
@@ -52,7 +53,7 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
     : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
 
   return (
-    <div className={styles.frame}>
+    <div className={`${styles.frame} recap-atmosphere`}>
       <div className={styles.content}>
         {/* Üst: devasa tarih */}
         <motion.div

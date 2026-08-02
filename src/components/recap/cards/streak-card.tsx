@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import './recap-card-atmosphere.css'
 import styles from './streak-card.module.css'
 
 /**
@@ -43,7 +44,7 @@ export function StreakCard({ data }: { data: StreakData }) {
   const dots = Math.min(data.days, MAX_DOTS)
 
   return (
-    <div className={styles.frame}>
+    <div className={`${styles.frame} recap-atmosphere`}>
       {/* Nokta dokusu — arka planda homojen, dikkat çalmaz. */}
       <div className={styles.dots} aria-hidden>
         {Array.from({ length: dots }, (_, i) => (

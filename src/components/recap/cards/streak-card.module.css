@@ -31,15 +31,20 @@
   pointer-events: none;
 }
 
+/* H-FAZ 3 (2026-08-02): 0.1 opaklıkta noktalar pratikte görünmüyordu —
+   "süreklilik" metaforu okunmuyor, kart boş hissediyordu. 0.18 hâlâ
+   sayının önüne geçmez ama doku artık var. */
 .dot {
   width: 2px;
   height: 2px;
   border-radius: 50%;
   background: var(--color-accent);
-  opacity: 0.1;
+  opacity: 0.18;
 }
 
-/* ── TEK katman glow ── */
+/* ── TEK katman glow ──
+   H-FAZ 3: yayılım ve opaklık artırıldı (R3: "boş / eksik his").
+   Katman SAYISI değişmedi — üst üste blur yasağı korunuyor. */
 .glow {
   position: absolute;
   top: 50%;
@@ -48,8 +53,8 @@
   height: 1px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  box-shadow: 0 0 120px 40px var(--color-accent);
-  opacity: 0.3;
+  box-shadow: 0 0 160px 60px var(--color-accent);
+  opacity: 0.42;
   pointer-events: none;
 }
 

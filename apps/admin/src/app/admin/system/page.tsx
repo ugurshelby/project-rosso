@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminStats } from '@/lib/admin/stats'
 import { getSystemLogsSummary } from '@/lib/admin/system-logs'
+import { getImportCoverage, coverageVerdict } from '@/lib/admin/import-coverage'
 import { CooldownDeleteButton } from './cooldown-delete-button'
 
 /** "3 saat önce" — mutlak zaman yanında tazelik hissi. */
@@ -17,9 +18,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function AdminSystemPage() {
   const client = await createServiceClient()
-  const [stats, logs] = await Promise.all([
+  const [stats, logs, coverage] = await Promise.all([
     getAdminStats(client),
     getSystemLogsSummary(client, { windowDays: 7 }),
+    getImportCoverage(client),
   ])
 
   const enrichmentPct = stats.tracks.total > 0
@@ -123,6 +125,73 @@ export default async function AdminSystemPage() {
             ⚠ Üst sınıra ulaşıldı (1000 satır) — pencerede daha fazla kayıt olabilir.
           </div>
         )}
+      </section>
+
+      {/* ── A10: Import bütünlüğü (migration 0184) ──
+          SoundCapsule, Spotify'ın KENDİ haftalık saniyesini veriyor; bizim
+          play_events toplamımızla karşılaştırıyoruz. Import "başarılı" dönüp
+          eksik olabilir — bu tablo onu görünür kılar (§4.1).
+          İlk ölçümde 24 Haz–1 Tem arası 8 günlük ZIP↔API boşluğu buldu. */}
+      <section style={{ marginBottom: '36px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
+          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>Import bütünlüğü</h2>
+          {!coverage.failed && coverage.rows.length > 0 && (
+            <span style={{ fontSize: '12px', fontFamily: 'monospace', color: coverage.usersWithGaps > 0 ? 'var(--admin-warn)' : 'var(--admin-ok)' }}>
+              {coverage.usersWithGaps > 0
+                ? `${coverage.usersWithGaps} kullanıcıda boşluk`
+                : 'tümü temiz'}
+            </span>
+          )}
+        </div>
+
+        {coverage.failed ? (
+          <div style={{ fontSize: '13px', color: 'var(--admin-err)' }}>
+            ⚠ Kapsama sorgusu başarısız — bu &quot;sorun yok&quot; anlamına GELMEZ.
+          </div>
+        ) : coverage.rows.length === 0 ? (
+          <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)' }}>
+            SoundCapsule verisi olan kullanıcı yok — karşılaştırılacak referans yok.
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
+                {['Kullanıcı', 'Hafta', 'Temiz', 'Kısmi', 'Eksik', 'En kötü', 'Durum'].map((h) => (
+                  <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {coverage.rows.map((r) => {
+                const verdict = coverageVerdict(r)
+                const color =
+                  verdict === 'eksik' ? 'var(--admin-err)'
+                  : verdict === 'incele' ? 'var(--admin-warn)'
+                  : 'var(--admin-ok)'
+                return (
+                  <tr key={r.userId} style={{ borderBottom: '1px solid var(--admin-border)' }}>
+                    <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '11px' }}>
+                      {r.userId.slice(0, 8)}
+                    </td>
+                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>{r.weeksChecked}</td>
+                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>{r.weeksOk}</td>
+                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>{r.weeksPartial || '—'}</td>
+                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>{r.weeksMissing || '—'}</td>
+                    <td style={{ padding: '8px', fontFamily: 'monospace' }}>
+                      {r.worstPct == null ? '—' : `%${r.worstPct}`}
+                    </td>
+                    <td style={{ padding: '8px', color }}>{verdict}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+
+        <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '8px' }}>
+          &quot;Kısmi&quot; her zaman arıza değildir — ZIP&apos;in bittiği haftaya denk gelen
+          kapsül doğal olarak eksik görünür.
+        </div>
       </section>
 
       {/* API Cooldowns */}

@@ -8,6 +8,21 @@
   flex-direction: column;
   /* overflow-x:hidden sticky'yi kırar (y overflow auto hesaplanır) — clip kullan */
   overflow-x: clip;
+
+  /* A-FAZ 0.2 (2026-08-02) — O1: mobilde nav ALTA sabitleniyor
+     (`position: fixed; bottom`) ve sayfa içeriğinin son kısmını örtüyordu.
+     Bu token nav'ın kapladığı dikey alanı TEK yerden bildirir; içerik
+     bölümleri kendi alt boşluklarını buradan alır.
+
+     Masaüstünde nav üstte → offset 0 (içerik altta serbest). */
+  --marketing-bottom-nav-offset: 0px;
+}
+
+@media (max-width: 600px) {
+  .page {
+    /* nav yüksekliği (~52px) + alt boşluk + güvenli alan */
+    --marketing-bottom-nav-offset: calc(52px + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .main {
@@ -404,6 +419,25 @@
     display: block;
     position: relative;
     min-height: 420px;
+  }
+}
+
+/* A-FAZ 1 (2026-08-02) — E6: `heroVisual` 1024px ALTINDA tamamen gizliydi;
+   yani yalnız mobil değil TABLET de ürünün yüzünü hiç görmüyordu. Tablette
+   kartlar metnin altında, ölçeklenmiş olarak gösterilir — hero tek sütun
+   kalır (grid'e geçmez), kartlar dekoratif bir kapanış bandı olur.
+
+   Mobil (<768px) hâlâ gizli: 420px'lik yığın orada dikey bütçeyi yer ve
+   O2 (vitrin sığmıyor) sorununu büyütürdü. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .heroVisual {
+    display: block;
+    position: relative;
+    min-height: 340px;
+    margin-top: var(--space-8);
+    /* Kartlar masaüstü ölçeğinde tasarlandı — tablette küçültülür. */
+    transform: scale(0.82);
+    transform-origin: top center;
   }
 }
 
@@ -887,15 +921,26 @@
   text-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
+/* A-FAZ 1 (2026-08-02) — H1: "ROSSO sağdan kesiliyor".
+   Ölçülen kök neden: `24vw` × 5 harf ≈ 1.2 × viewport genişliği. 390px'te
+   ~468px'lik bir kelime çıkıyor, taşma kaçınılmazdı. Alt sınır (6.5rem =
+   104px) da dar telefonda tek başına taşırıyordu.
+
+   `18vw` + 5rem alt sınır: 390px'te ~70px/harf → ~340px, kenar boşluğuyla
+   sığar. Masaüstü üst sınırı (15rem) DEĞİŞMEDİ — geniş ekranda aynı
+   dramatik ölçek. */
 .heroTitle {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(6.5rem, 24vw, 15rem);
+  font-size: clamp(5rem, 18vw, 15rem);
   font-weight: 900;
   letter-spacing: -0.055em;
   line-height: 0.78;
   color: var(--color-text-primary);
   margin: 0 0 clamp(var(--space-8), 5vh, var(--space-12));
   -webkit-font-smoothing: antialiased;
+  /* Son savunma: yine de sığmazsa kesilmek yerine küçülemeyeceği için
+     en azından taşmayı görünür kılma — kenar boşluğu korunur. */
+  max-width: 100%;
 }
 
 .heroAccent {
@@ -1907,11 +1952,15 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* A-FAZ 0.2 (2026-08-02) — O1: mobilde nav `position: fixed` ile alta
+   oturuyor ve sayfanın SON içeriğini (footer) örtüyordu. Alt boşluk nav
+   offset'ini içerir; masaüstünde offset 0 → davranış değişmez. */
 .footerInner {
   max-width: var(--container-xl);
   width: 100%;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-6);
+  padding: var(--space-8) var(--space-6)
+    calc(var(--space-8) + var(--marketing-bottom-nav-offset, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1980,6 +2029,28 @@
     black 92%,
     transparent 100%
   );
+}
+
+/* A-FAZ 1 — H3: "marquee kenarlardan kesik". Mask %8 yeterliydi masaüstünde
+   (1440px'de ~115px yumuşama) ama 390px'te yalnız ~31px — bir kelime tam
+   solmadan kesiliyordu. Dar ekranda geçiş bandı genişletildi. */
+@media (max-width: 600px) {
+  .marqueeWrap {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 18%,
+      black 82%,
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 18%,
+      black 82%,
+      transparent 100%
+    );
+  }
 }
 
 .marqueeTrack {

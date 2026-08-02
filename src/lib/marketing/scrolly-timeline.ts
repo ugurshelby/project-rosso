@@ -61,6 +61,69 @@ export function layerMotion(
   }
 }
 
+/* ── A-FAZ 0.3 (2026-08-02) — E7: "scroll animasyonu soluk crossfade" ──
+   `layerMotion` sahneleri simetrik hareket ettiriyor: `y` hem çıkışta hem
+   girişte aynı yönde ilerliyor, sonuç gözde iki görüntünün üst üste
+   solmasından ibaret kalıyor.
+
+   Sinema dili yönlüdür: giden sahne YUKARI kayarak solar, gelen sahne
+   ALTTAN yükselir. Aşağıdaki üç fonksiyon bunu ayrıştırır. Saf (pure) —
+   test edilebilir, React'e bağlı değil. */
+
+/** Sahnenin zaman çizgisindeki işaretli uzaklığı: <0 gelecek, >0 geçmiş. */
+function sceneDrift(progress: number, index: number, steps: number): number {
+  return timelineIndex(progress, steps) - index
+}
+
+/**
+ * Giden sahnenin dikey kaçışı (px, negatif = yukarı).
+ * Sahne geçmişte kaldıkça (`drift > 0`) yukarı süzülür. Henüz gelmemişse 0 —
+ * çıkış hareketi yalnız çıkarken uygulanır.
+ */
+export function sceneExitY(
+  progress: number,
+  index: number,
+  steps: number,
+  distance = 64,
+): number {
+  const drift = sceneDrift(progress, index, steps)
+  if (drift <= 0) return 0
+  return -Math.min(1, drift) * distance
+}
+
+/**
+ * Gelen sahnenin dikey girişi (px, pozitif = aşağıdan).
+ * Sahne henüz gelmemişse (`drift < 0`) aşağıda bekler ve yükselir.
+ * Geçmişte kaldıysa 0 — giriş hareketi bittikten sonra devreye girmez.
+ */
+export function sceneEnterY(
+  progress: number,
+  index: number,
+  steps: number,
+  distance = 64,
+): number {
+  const drift = sceneDrift(progress, index, steps)
+  if (drift >= 0) return 0
+  return Math.min(1, -drift) * distance
+}
+
+/**
+ * Sahnenin opaklığı — `smoothScenePresence` üzerine keskinleştirilmiş eğri.
+ *
+ * Düz `presence` doğrusal olduğu için iki sahne uzun süre yarı yarıya
+ * görünüyor ("soluk crossfade"). Üs alma geçişi kısaltır: aktif sahne daha
+ * uzun süre tam opak kalır, devir teslim daha net olur.
+ */
+export function sceneFade(
+  progress: number,
+  index: number,
+  steps: number,
+  sharpness = 1.6,
+): number {
+  const base = smoothScenePresence(progress, index, steps)
+  return Math.pow(base, sharpness)
+}
+
 type Rgb = readonly [number, number, number]
 
 const HEX_CACHE = new Map<string, Rgb>()

@@ -181,6 +181,23 @@ export interface RecapDetail {
   streak: RecapStreakPayload | null
   peakDay: RecapPeakDayPayload | null
   soundscape: RecapSoundscapePayload | null
+  /** A13.1 — duygu profili (0191). Örneklem yetersizse cron hiç yazmaz. */
+  mood: RecapMoodPayload | null
+}
+
+/**
+ * A13.1 — duygu profili payload'ı.
+ *
+ * ⚠ Bu oranlar `play_events` + `tracks.genres`'ten hesaplanır; Spotify'ın
+ * Wrapped sayısı KOPYALANMAZ (plan §Değişmez ilkeler). Wrapped yalnız
+ * kalibrasyon referansıydı — ortalama sapma 2,62 puan (2026-08-02).
+ */
+export interface RecapMoodPayload {
+  party: number
+  love: number
+  sad: number
+  angry: number
+  unclassified: number
 }
 
 /**
@@ -221,6 +238,7 @@ export async function getRecapDetail(
       streak: (payload.streak ?? null) as RecapStreakPayload | null,
       peakDay: (payload.peak_day ?? null) as RecapPeakDayPayload | null,
       soundscape: (payload.soundscape ?? null) as RecapSoundscapePayload | null,
+      mood: (payload.mood ?? null) as RecapMoodPayload | null,
     }
   } catch (err) {
     void systemLog({

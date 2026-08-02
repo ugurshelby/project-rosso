@@ -90,6 +90,8 @@ export default async function RecapDetailPage({
           soundscape: recap.soundscape
             ? { hourly: recap.soundscape.hourly, peakHour: recap.soundscape.peak_hour }
             : null,
+          // A13.1 — payload'dan geldiği gibi; cron örneklem yetersizse hiç yazmaz.
+          mood: recap.mood,
           yearMatrix,
           placard,
         }}

@@ -38,6 +38,14 @@ export interface JourneyArc {
   }
   eras: JourneyEra[]
   biggestShift: { from: string; to: string; year: string } | null
+  /**
+   * A6 — araba dinlemesi (migration 0183, payload schema_version 2).
+   *
+   * ⚠ Ayrı ekran YOK: journey'de tek satır. Seansı olmayan kullanıcıda `null`
+   * gelir ve satır hiç basılmaz. Eski (v1) payload'larda alan yoktur —
+   * o da null'a düşer, cron bir sonraki turda doldurur.
+   */
+  car: { sessions: number; hours: number } | null
 }
 
 /** Tür kırılımı — hero'nun altındaki barlar. */
@@ -433,6 +441,15 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
   const rawEras = (p.eras as RawEra[] | undefined) ?? []
   const shift = p.biggest_shift as { from?: string; to?: string; year?: string } | null
 
+  // A6 (0183): araba özeti. Üç durumda da null olmalı — alan hiç yok (v1
+  // payload), JSON null (seans yok), ya da sessions 0. Sıfır saatlik bir
+  // "yolculuk" cümlesi kurmayız.
+  const rawCar = p.car as { sessions?: number; hours?: number } | null | undefined
+  const car =
+    rawCar && (rawCar.sessions ?? 0) > 0
+      ? { sessions: rawCar.sessions ?? 0, hours: Number(rawCar.hours ?? 0) }
+      : null
+
   return {
     firstTrack: {
       title: first.title,
@@ -467,5 +484,6 @@ function mapArc(p: Record<string, unknown>): JourneyArc | null {
       shift?.from && shift.to
         ? { from: shift.from, to: shift.to, year: shift.year ?? '' }
         : null,
+    car,
   }
 }

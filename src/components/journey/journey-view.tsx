@@ -540,6 +540,29 @@ export function JourneyView({
               ) : null}
             </div>
           </div>
+
+          {/* A6 — araba dinlemesi (plan P3: "ayrı ekran YOK, tek satır").
+              ⚠ Bu katmanda YORUM CÜMLESİ yasak (recap-journey-design.md §Kalıcı
+              felsefe): "Şimdiye dek arabada X saat müzik dinledin" bir anlatı
+              cümlesidir ve buraya giremez. Aynı veri ÖLÇÜM olarak sunuluyor —
+              etiket + sayı, tıpkı "14 gün üst üste" rozeti gibi.
+              Seans yoksa `car` null gelir ve satır hiç basılmaz. */}
+          {arc.car && (
+            <dl className={styles.carStrip}>
+              <div className={styles.carItem}>
+                <dt className={styles.carLabel}>Arabada</dt>
+                <dd className={styles.carValue}>
+                  {nf.format(Math.round(arc.car.hours))} <span className={styles.carUnit}>saat</span>
+                </dd>
+              </div>
+              <div className={styles.carItem}>
+                <dt className={styles.carLabel}>Yolculuk</dt>
+                <dd className={styles.carValue}>
+                  {nf.format(arc.car.sessions)} <span className={styles.carUnit}>seans</span>
+                </dd>
+              </div>
+            </dl>
+          )}
         </section>
 
         <section className={styles.finale} aria-label="Yolculuk sonu">

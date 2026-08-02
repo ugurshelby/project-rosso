@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import '@/styles/marketing-surfaces.css'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
+import { AUTH_PREVIEW_COVERS } from '@/lib/marketing/auth-preview'
 import styles from './auth.module.css'
 
 /**
@@ -42,10 +43,12 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
               (albüm kolajı + hafif nabız animasyonu). Salt sunum, aria-hidden. */}
           <div className={styles.leftPanelPreview} aria-hidden>
             <div className={styles.previewCollage}>
-              <span className={styles.previewTile} />
-              <span className={styles.previewTile} />
-              <span className={styles.previewTile} />
-              <span className={styles.previewTile} />
+              {AUTH_PREVIEW_COVERS.map((src) => (
+                <span key={src} className={styles.previewTile}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
+                </span>
+              ))}
             </div>
             <div className={styles.previewMeta}>
               <span className={styles.previewEyebrow}>Mayıs 2026</span>

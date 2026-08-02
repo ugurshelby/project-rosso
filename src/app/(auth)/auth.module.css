@@ -210,14 +210,27 @@
   gap: var(--space-1);
 }
 
+/* B-FAZ 1 (2026-08-02): kolaj boş gradient kutulardan ibaretti (AU1/AU2) —
+   artık gerçek albüm kapağı basar. Gradient altta KALIR: kapak yüklenene
+   kadar (veya CDN erişilemezse) kutu boş görünmesin.
+   Nabız animasyonu tile'ın kendisinde; img'e ayrı opacity verilmez. */
 .previewTile {
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
+  overflow: hidden;
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--landing-glow-rose) 18%, var(--color-bg-sunken)),
     var(--color-bg-sunken)
   );
+}
+
+.previewTile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .previewTile:nth-child(2) {
   background: linear-gradient(
@@ -242,8 +255,11 @@
     animation: previewPulse 3.2s ease-in-out infinite;
   }
 }
+/* Nabız aralığı daraltıldı (B-FAZ 1): boş gradient kutularda 0.6→1 uygundu,
+   ama gerçek kapaklarda aynı genlik "titreyen görsel" gibi duruyor ve formdan
+   dikkat çalıyor. Sol panel dekoratif kalmalı. */
 @keyframes previewPulse {
-  0%, 100% { opacity: 0.6; }
+  0%, 100% { opacity: 0.82; }
   50% { opacity: 1; }
 }
 

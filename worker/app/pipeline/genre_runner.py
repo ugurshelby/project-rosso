@@ -176,7 +176,22 @@ def run_one_genre_batch(
 
     # ── 0. Az-track'li sanatçı pending'lerini yeniden aktive et (olay-tabanlı) ───
     # Track sayısı 5'e ulaşmış sanatçıların 'pending' track'lerini işlenebilir yap.
-    # Ucuz, idempotent tek RPC — sonsuz retry yaratmaz (yalnız eşiği yeni geçenler).
+    #
+    # ⚠ ESKİ YORUM "ucuz, idempotent tek RPC" DİYORDU — ölçüm çürüttü (2026-08-02):
+    # 34 günde 8.067 çağrı · 3.123 sn CPU · ort. 387 ms. Projedeki en pahalı tek
+    # iş. Sebebi: her çağrıda 31.636 satır gruplanıyor ve `actual rows=0` —
+    # yani hiç iş çıkmıyor. Canlı durum: 1.576 pending sanatçının HİÇBİRİ eşiği
+    # geçmiyor (1.164'ü tek track'li, ortalama 1,42 track).
+    #
+    # Düzeltme RPC tarafında (0194): erken çıkış + JOIN'li sayım.
+    #   pending YOKSA  → 0,144 ms (Index Only Scan, hiç hesap yok)
+    #   pending VARSA  → 22 ms (eskiden 387 ms ort.)
+    #
+    # ⚠ Kod tarafında seyreltme (günde bir) DENENDİ ve VAZGEÇİLDİ: zamanlamayı
+    # `pipeline_runs`'tan okumak için "son 24 saatte genre_backfill turu var mı"
+    # diye bakıyordum — ama o kayıt HER turda yazılıyor, yani koşul ilk turdan
+    # sonra hep "yapıldı" der ve iş BİR DAHA HİÇ çalışmazdı. Sessizce ölen bir
+    # bakım işi, pahalı çalışandan kötüdür.
     _reactivate_small_artist_pending(client)
 
     # ── 1. Cooldown kapısı (her iki HTTP kaynağı da bloklu ise çık) ──────────────

@@ -1,42 +1,31 @@
 'use client'
 
 import { PlaylistLibrary } from './playlist-library'
-import { PlaylistToolsSection } from './playlist-tools-section'
 import type { PlaylistCardData } from './playlist-card'
 import type { Platform } from '@rosso/shared-types'
 
 interface PlaylistWorkspaceProps {
   playlists: PlaylistCardData[]
   connectedPlatforms: Platform[]
-  autoPlaylistEnabled: boolean
-  activeSyncRules: number
 }
 
 /**
- * Kütüphane + Araçlar sarmalayıcısı.
+ * Kütüphane sarmalayıcısı.
  *
- * Sıra (2026-07-18, Efendim revizyonu): Hero → Araçlar → Playlist listesi.
- * (2026-07-28 plan 07: taşıma kaldırıldı → seçim modu + MigrationQueuePanel
- * çıkarıldı, Rosso saf Spotify.)
+ * Sıra (2026-08-02, G-FAZ 0): Hero (+ kompakt aksiyonlar) → Toolbar → Liste.
+ * "Araçlar" bölümü kaldırıldı: iki büyük kart kütüphaneyi ~209px aşağı
+ * itiyordu ve "Playlist oluştur" sayfa içinde panel açıyordu. Oluşturma akışı
+ * artık `/settings/automations`'ta, hero'dan yönlendirilir.
+ * (2026-07-28 plan 07: taşıma kaldırıldı → Rosso saf Spotify.)
  */
 export function PlaylistWorkspace({
   playlists,
   connectedPlatforms,
-  autoPlaylistEnabled,
-  activeSyncRules,
 }: PlaylistWorkspaceProps) {
   return (
-    <>
-      <PlaylistToolsSection
-        connectedPlatforms={connectedPlatforms}
-        autoPlaylistEnabled={autoPlaylistEnabled}
-        activeSyncRules={activeSyncRules}
-      />
-
-      <PlaylistLibrary
-        playlists={playlists}
-        connectedPlatforms={connectedPlatforms}
-      />
-    </>
+    <PlaylistLibrary
+      playlists={playlists}
+      connectedPlatforms={connectedPlatforms}
+    />
   )
 }

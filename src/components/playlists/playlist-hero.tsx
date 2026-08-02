@@ -1,9 +1,15 @@
+import Link from 'next/link'
+import { Plus, Zap } from 'lucide-react'
 import styles from './playlist-hero.module.css'
 
 interface PlaylistHeroProps {
   playlistCount: number
   platformCount: number
   trackCount: number
+  /** Aksiyon şeridi — yalnız bağlı platform varsa anlamlı. */
+  showActions?: boolean
+  /** Aylık otomatik playlist kuralı açık mı? (butonda nokta göstergesi) */
+  autoPlaylistEnabled?: boolean
 }
 
 /**
@@ -23,6 +29,8 @@ export function PlaylistHero({
   playlistCount,
   platformCount,
   trackCount,
+  showActions = false,
+  autoPlaylistEnabled = false,
 }: PlaylistHeroProps) {
   const stats: Array<{ value: string; label: string }> = [
     { value: playlistCount.toLocaleString('tr-TR'), label: 'Playlist' },
@@ -49,6 +57,25 @@ export function PlaylistHero({
           </dl>
         )}
       </div>
+
+      {/* G-FAZ 0 (2026-08-02): araçlar iki büyük kart halinde ayrı bölümdeydi
+          ve kütüphaneyi ~209px aşağı itiyordu. Artık hero'da kompakt
+          yönlendirme — panel açılmaz, otomasyonlar sayfasına gider. */}
+      {showActions && (
+        <div className={styles.actions}>
+          <Link href="/settings/automations#create" className={styles.action}>
+            <Plus size={15} strokeWidth={1.75} aria-hidden />
+            Playlist oluştur
+          </Link>
+          <Link href="/settings/automations" className={styles.action}>
+            <Zap size={15} strokeWidth={1.75} aria-hidden />
+            Otomasyonlar
+            {autoPlaylistEnabled && (
+              <span className={styles.actionDot} aria-label="açık" title="Aylık top playlist açık" />
+            )}
+          </Link>
+        </div>
+      )}
     </header>
   )
 }

@@ -32,10 +32,13 @@
 }
 
 /* ─── Library toolbar ─── */
+/* G-FAZ 3 (2026-08-02): araçlar bölümü kalkınca toolbar hero'ya yapışık
+   hissediyordu — kendi üst nefesini alır. */
 .libraryToolbar {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  margin-top: var(--space-4);
   margin-bottom: var(--space-6);
 }
 

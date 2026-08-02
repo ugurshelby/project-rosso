@@ -1,9 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, ListMusic, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ListMusic, RefreshCw, Plus } from 'lucide-react'
 import { AutoPlaylistRule, type AutoPlaylistRuleData } from '@/components/automations/auto-playlist-rule'
 import { SyncRulesList } from '@/components/automations/sync-rules-list'
+import { ManualPlaylistCreator } from '@/components/playlists/manual-playlist-creator'
+import type { Platform } from '@rosso/shared-types'
 import styles from './automations.module.css'
 
 export default async function AutomationsPage() {
@@ -34,6 +36,17 @@ export default async function AutomationsPage() {
   const yearlyRule = normalizeRule(
     rules.find((r) => r.rule_type === 'top_year') ?? null,
   )
+
+  // G-FAZ 1 (2026-08-02): manuel oluşturma playlist sayfasından buraya taşındı.
+  // Bileşen bağlı platformları bilmeli — kurulacak listenin hedefi o.
+  const { data: connections } = await supabase
+    .from('platform_connections')
+    .select('platform')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+  const connectedPlatforms = [
+    ...new Set((connections ?? []).map((c) => c.platform)),
+  ] as Platform[]
 
   const { data: syncRules } = await supabase
     .from('sync_rules')
@@ -139,6 +152,25 @@ export default async function AutomationsPage() {
           </div>
         )}
       </section>
+
+      {/* ── Manuel playlist oluştur (G-FAZ 1) ──
+          Playlist sayfasındaki accordion kaldırıldı; oluşturma akışı
+          otomasyonların yanında, tek yerde. Hero'daki buton buraya çapa atar. */}
+      {connectedPlatforms.length > 0 && (
+        <section className={styles.section} id="create">
+          <div className={styles.sectionHeader}>
+            <span className={styles.sectionLabel}>
+              <Plus size={13} strokeWidth={1.75} aria-hidden />
+              Manuel playlist oluştur
+            </span>
+            <span className={styles.sectionHint}>
+              Dinleme geçmişinden tek seferlik liste
+            </span>
+          </div>
+
+          <ManualPlaylistCreator connectedPlatforms={connectedPlatforms} />
+        </section>
+      )}
 
       {/* ── Senkronizasyon Kuralları ── */}
       <section className={styles.section}>

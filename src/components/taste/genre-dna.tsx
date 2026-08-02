@@ -77,34 +77,47 @@ export function GenreDNA({ data }: GenreDNAProps) {
           const isOpen = openGenre === genre
           const rank = index + 1
           return (
+            /* Erişilebilirlik (C-FAZ 1): eskiden `role="listitem"` üzerinde
+               `aria-expanded` + `tabIndex` + `onClick` vardı — listitem bu
+               nitelikleri desteklemez (lint uyarısı) ve klavye/ekran okuyucu
+               için gerçek bir düğme değildi. Artık listitem yalnız sarmalayıcı;
+               açma işini içindeki gerçek `<button>` yapar. */
             <div
               key={genre}
               className={[styles.tile, isOpen ? styles.tileActive : ''].filter(Boolean).join(' ')}
               style={{ '--genre-color': color } as React.CSSProperties}
               role="listitem"
-              onClick={() => toggle(genre)}
-              aria-expanded={isOpen}
-              tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(genre) } }}
             >
-              <div className={styles.tileContent}>
-                <div className={styles.tileTop}>
+              <button
+                type="button"
+                className={styles.tileButton}
+                aria-expanded={isOpen}
+                aria-controls={`genre-panel-${rank}`}
+                onClick={() => toggle(genre)}
+              >
+                <span className={styles.tileTop}>
                   <span className={styles.tileTopLeft}>
                     <span className={styles.genreDot} aria-hidden />
                     <span className={styles.genreRank}>#{rank}</span>
                     <span className={styles.genreName}>{genre}</span>
                   </span>
                   <span className={styles.genrePercent}>{percentage.toFixed(1)}%</span>
-                </div>
-                <div
+                </span>
+                <span
                   className={styles.progressBar}
                   style={{ width: `${Math.min(100, percentage * 2)}%` }}
                   aria-hidden="true"
                 />
-                <span className={styles.tapHint}>{isOpen ? 'kapat ↑' : 'detay ↓'}</span>
-              </div>
+                <span className={styles.tapHint} aria-hidden>
+                  {isOpen ? 'kapat ↑' : 'detay ↓'}
+                </span>
+              </button>
               {isOpen && (
-                <div className={styles.accordionPanel} aria-label={`${genre} detayı`}>
+                <div
+                  id={`genre-panel-${rank}`}
+                  className={styles.accordionPanel}
+                  aria-label={`${genre} detayı`}
+                >
                   <div className={styles.accordionRow}>
                     <span className={styles.accordionKey}>Dinleme sayısı</span>
                     <span className={styles.accordionVal}>{track_count.toLocaleString('tr-TR')}</span>

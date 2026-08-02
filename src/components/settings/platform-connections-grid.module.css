@@ -23,21 +23,20 @@
   gap: var(--space-4);
 }
 
-/* ── 3 kart yan yana ── */
+/* E-FAZ 1 (2026-08-02) — DT1: 3 sabit kolon, tek platform (Spotify) varken
+   masaüstünde kartı sola sıkıştırıp sağda iki boş hücre bırakıyordu.
+   `auto-fit` + `minmax`: kart sayısı kadar kolon açılır, boş hücre olmaz.
+   Üst sınır (`--platform-card-max`) tek kartın ekranı boydan boya kaplayıp
+   şişmesini engeller — boşluk bilinçli, dağınık değil. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(280px, var(--platform-card-max, 420px)));
   gap: var(--space-4);
-}
-
-@media (max-width: 900px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 640px) {
   .grid {
+    /* Mobilde tek sütun tam genişlik — üst sınır burada engel olurdu. */
     grid-template-columns: 1fr;
   }
 }
@@ -66,20 +65,52 @@
   min-width: 0;
 }
 
+/* E-FAZ 2 (2026-08-02) — DT2/DT3: bağlı kart düz elevated yüzeydi ve
+   Spotify yeşili o kadar soluktu ki marka tanınmıyordu.
+
+   Renk `--platform-color`dan gelir (bileşen bastırır) — hardcoded hex YOK,
+   bu yüzden yarın bir platform daha eklenirse kural olduğu gibi çalışır.
+   Çok katmanlı radial: sol üstten güçlü, sağ alttan zayıf ışık; tek yönlü
+   aydınlatma korunur (dashboard-design.md §3.2). */
 .cardConnected {
-  border-color: var(--platform-color-border, var(--color-border));
-  background: linear-gradient(135deg, var(--platform-glow, transparent) 0%, var(--color-bg-elevated) 60%);
+  border-color: color-mix(in srgb, var(--platform-color) 35%, transparent);
+  background:
+    radial-gradient(
+      ellipse 90% 70% at 0% 0%,
+      color-mix(in srgb, var(--platform-color) 22%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 100% 100%,
+      color-mix(in srgb, var(--platform-color) 8%, transparent),
+      transparent 50%
+    ),
+    color-mix(in srgb, var(--platform-color) 6%, var(--color-bg-elevated));
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
 }
 
+/* Bağlıyken sağ üst orb büyür ve güçlenir — "bu kanal canlı" sinyali.
+   Bağlı değilken nötr kalır (durum ayrımı gözle okunur). */
 .cardGlow {
   position: absolute;
-  top: -24px;
-  right: -24px;
-  width: 80px;
-  height: 80px;
+  top: -36px;
+  right: -36px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--platform-glow-strong, transparent), transparent 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--platform-color) 30%, transparent),
+    transparent 70%
+  );
   pointer-events: none;
+}
+
+/* İkon kutusu bağlıyken platform renginde belirginleşir. */
+.cardConnected .cardIcon {
+  background: color-mix(in srgb, var(--platform-color) 18%, transparent);
+  border-color: color-mix(in srgb, var(--platform-color) 38%, transparent);
 }
 
 .cardTop {
@@ -93,8 +124,9 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-md);
-  background: var(--platform-icon-bg, var(--color-bg-sunken));
-  border: 1px solid var(--platform-icon-border, var(--color-border));
+  /* Bagli degilken notr; bagliyken .cardConnected .cardIcon ezer. */
+  background: var(--color-bg-sunken);
+  border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,7 +146,7 @@
 
 .statusDotConnected {
   background: var(--platform-color, var(--color-accent));
-  box-shadow: 0 0 8px var(--platform-glow-strong, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--platform-color) 45%, transparent);
 }
 
 .cardBody {

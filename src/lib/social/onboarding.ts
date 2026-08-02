@@ -8,6 +8,7 @@ import { stripImageMetadata } from '@/lib/social/image-strip'
 import {
   onboardingSchema,
   usernameSchema,
+  displayNameSchema,
   CONSENT_TYPES,
   type OnboardingInput,
 } from '@/lib/social/validation'
@@ -299,6 +300,43 @@ export async function saveOnboarding(
   }
 
   return { ok: true, data: { username: d.username } }
+}
+
+/**
+ * Yalnız görünen adı günceller — D-FAZ 1 (2026-08-02), ayarlar hesap kartı.
+ *
+ * `saveOnboarding` TÜM profili yazar (username, rızalar, fotoğraf zorunluluğu)
+ * — tek bir alan için onu çağırmak yanlış olurdu. Bu action `display_name`
+ * dışında hiçbir alana dokunmaz.
+ *
+ * Kayıt yoksa güncelleme sessizce 0 satır etkiler; bu durumda hata döner —
+ * onboarding'i bitirmemiş bir kullanıcının ayarlar kartından ad değiştirmesi
+ * beklenen akış değil.
+ */
+export async function updateDisplayName(
+  raw: string,
+): Promise<ActionResult<{ displayName: string }>> {
+  const user = await requireAuth()
+
+  const parsed = displayNameSchema.safeParse(raw)
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Ad geçersiz.' }
+  }
+  const displayName = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('social_profiles')
+    .update({ display_name: displayName, updated_at: new Date().toISOString() })
+    .eq('user_id', user.id)
+    .select('user_id')
+
+  if (error) return { ok: false, error: 'Ad kaydedilemedi, tekrar dene.' }
+  if (!data || data.length === 0) {
+    return { ok: false, error: 'Profilin henüz oluşturulmamış.' }
+  }
+
+  return { ok: true, data: { displayName } }
 }
 
 /**

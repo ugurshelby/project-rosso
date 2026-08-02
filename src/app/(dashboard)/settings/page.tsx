@@ -50,8 +50,9 @@ export default async function SettingsPage() {
   const supabase = await createClient()
 
   // KATMAN 6: hesap özeti placeholder gösteriyordu — yalnız OAuth metadata avatar'ı
-  // (resolveAvatarUrl), yüklenen gerçek fotoğrafı DEĞİL. Ayrıca username/bio bağlı
+  // (resolveAvatarUrl), yüklenen gerçek fotoğrafı DEĞİL. Ayrıca username bağlı
   // değildi. Artık gerçek fotoğraf (getMyMainPhotoUrl) + social profil çekilir.
+  // (2026-08-02 D-FAZ 1: `bio` çekimi kaldırıldı — profil sayfasının işi.)
   //
   // 2026-07-30: sidebar'ın 128px transform'ı burada da kullanılıyordu ama hesap
   // kartı avatarı daha büyük (progressive-blur hero + 80px sharp daire) çiziyor —
@@ -67,7 +68,7 @@ export default async function SettingsPage() {
     getMyMainPhotoUrl(user.id, 256),
     supabase
       .from('social_profiles')
-      .select('username, display_name, bio')
+      .select('username, display_name')
       .eq('user_id', user.id)
       .maybeSingle(),
   ])
@@ -92,7 +93,7 @@ export default async function SettingsPage() {
 
       <div className={styles.bentoGrid}>
 
-        {/* ── Hesap özeti — sol, salt-okunur (fotoğraf/isim düzenleme profilde) ── */}
+        {/* ── Hesap kartı — sol: görünen ad · şifre · çıkış (D-FAZ 1) ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
           <p className={styles.bentoEyebrow}>Hesap</p>
           <h2 className={styles.bentoTitle}>Profil</h2>
@@ -102,7 +103,6 @@ export default async function SettingsPage() {
               displayName={displayName}
               email={user.email}
               username={social?.username ?? null}
-              bio={social?.bio ?? null}
             />
           </div>
         </div>

@@ -200,15 +200,18 @@ aynı altyapıyı paylaşacak.
 - [ ] Önce mevcut motoru canlı ölç (`pair_match_score`, `get_match_slots`).
 - [ ] Üç kulvar ayrı sıralama tasarımı → onay → kod.
 
-### FAZ ZIP-ÜRÜN → [`02-zip-verisi-urune-baglama.md`](02-zip-verisi-urune-baglama.md)
-**Kararlar KAPANDI (2026-07-29), kod bekliyor.** Sıra **kronolojik ve bağlayıcı**:
-**P0 FAZ KİLİDİ** (ilk adım — DB'den faz hesabı + capabilities + UI guard +
-bilgilendirme paneli) → P1 Playlist&Beğeni → P2 Taste → P3 Journey → P4 Worker →
-P5 Motor → P6 Recap v2. P0 bitmeden diğerleri başlamaz.
+### ✅ FAZ ZIP-ÜRÜN — TAMAMLANDI (2026-08-02)
+Altı paketin tamamı uygulandı; migration **0176-0193**. Belge arşive taşındı:
+[`../../archive/planlar/zip-verisi-urune-baglama-TAMAMLANDI.md`](../../archive/planlar/zip-verisi-urune-baglama-TAMAMLANDI.md)
+(☆ referans — otorite değil, sayıları yeniden ölç).
 
-4 katman test matrisi **canlıda hazır**: uguracielma1@=Faz1 · Ferzan=Faz2
-(override ile, **veri silinmeden**) · Yankı=Faz3 · Efendim=Faz4.
-⚠ Faz 4 verisi bugün **tek kullanıcıda** — A4 eşikleri yeniden kalibre edilmeli.
+**Açık kalan tek madde — Efendim'in kararı bekliyor:**
+**A13.8** (dinleme dönemi metaforu). Planın kendi şartı: *"listeningAge
+algoritması çözülmeden yapılmaz."* Wrapped ham verisi
+`{listeningAge: 41, windowStartYear: 2000, decadePhase: "early"}` — 41'in
+ne olduğu bilinmiyor. Kendi `release_year` ortalamamızdan metafor uydurmak,
+Spotify'ın söylediğinden başka bir şeyi onun diliyle söylemek olur.
+
 Gerekçe arşivi: [`../reference/zip-verisi-karar-gerekceleri.md`](../reference/zip-verisi-karar-gerekceleri.md)
 
 ### FAZ ADMIN-V2 — Kontrol kulesi

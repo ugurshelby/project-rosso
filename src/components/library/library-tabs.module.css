@@ -102,7 +102,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px 1fr auto auto;
   gap: var(--space-3);
   align-items: center;
   min-height: 56px;
@@ -202,7 +202,7 @@
 
 @media (max-width: 560px) {
   .row {
-    grid-template-columns: 40px 1fr;
+    grid-template-columns: 40px 1fr auto;
   }
 
   /* Dar ekranda çalma sayısı ikinci satıra iner — yatay scroll YASAK */

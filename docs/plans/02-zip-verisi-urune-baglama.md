@@ -288,23 +288,35 @@ günde 195 dinleme) — Faz 2'de gösterilmesi gereken tam olarak bu. Ama
 
 ## 🔵 P1 — Playlists & Beğeni (Faz 4; A5 Faz 2'den)
 
-- [ ] **A5 — Beğen / beğeniden kaldır** (Faz 2'den itibaren)
-      Spotify Web API **yazma**. §1.6 zorunlu: kuyruk + 250ms geçit + 429'da
-      cooldown'ı DB'ye yaz. *Paketteki tek dış-API-yazan iş; A4 buna dayanır.*
-- [ ] **A1 — Playlist tarih + sıralama** — oluşturma tarihi + şarkı bazında
-      eklenme tarihi (`playlist_track_events.added_at`, **%100 dolu** — ölçüldü).
-- [ ] **A2 — "Beğenilen Şarkılar" oto-playlist** (~3.000 satır)
-      ⚠ **Sanallaştırma** + **DB-taraflı sıralı RPC** zorunlu. Supabase REST
-      ~1000 satırda sessizce kırpar (project rules §1.65) — `.limit()` yalan söyler.
-- [ ] **A4 — "Gözden Kaçırdıkların" + "Tozlu Raflar"** (2 sekme, satırda A5 aksiyonu)
+- [x] ✅ **A5 — Beğen / beğeniden kaldır** (2026-08-02) — `lib/library/like-track.ts`
+      + `like-action.ts` + `LikeButton`. §4.2'nin dördü de uygulandı: 250ms geçit ·
+      429'da cooldown DB'ye · tur başında `is_blocked` · Retry-After yoksa 1 saat.
+      **11 test; geçit ve `is_blocked` sabotajla doğrulandı.**
+- [x] ✅ **A1 — Playlist eklenme tarihi** (migration 0180)
+      ⚠ **Planın söylemediği:** `added_at` %100 dolu AMA **playlist eşleştirmesi
+      kısmi** — Spotify export'unda playlist URI'si YOK, parser adı kullanıyor
+      (`account_data_parser.py:224`). Ölçüm: 112 listeden URI ile 13, URI+ad ile
+      **30** eşleşiyor. Eşleşmeyen listede sütun hiç görünmez.
+      Track eşleşmesi güçlü: **7.556/7.614 (%99,2)**.
+- [x] ✅ **A2 — "Beğenilen Şarkılar"** (migration 0176) — `liked_songs_page`,
+      DB-taraflı sıralı + sayfalı. Canlı: **2.650 şarkı**. `user_liked_track_ids`
+      olay tablosunu son duruma indirger (10 `unliked` doğru elenir).
+- [x] ✅ **A4 — Keşif kovaları** (migration 0176) — `/kitapligim`, 4 sekme,
+      satırda A5 aksiyonu.
+      ⚠ **Plandaki üç eşik de SAPTI** (§6.1 — 2026-08-02 kimlikli ölçüm):
 
-      | Sekme | Filtre | Ölçülen (tek kullanıcı) |
+      | Sekme | Plan | Ölçüm |
       |---|---|---|
-      | Gözden Kaçırdıkların | beğenilmemiş + 20+ dinleme | 1.271 |
-      | Tozlu Raflar | beğenmiş + ≤2 çalma | 326 |
-      | Tozlu Raflar (nostalji) | beğenmiş + 1 yıldır dinlenmemiş | 1.500 |
-- [ ] **A8 — Playlist büyüme grafiği** — `added_at` → kümülatif alan.
-      Grafik öncesi `dataviz` skill'i yüklenir.
+      | Gözden Kaçırdıkların | 1.271 | **218** |
+      | Tozlu Raflar | 326 | **137** |
+      | Nostalji | 1.500 | **1.549** |
+
+      Eşikler **koda gömülmedi** — hepsi RPC parametresi (`p_min_plays`,
+      `p_max_plays`, `p_stale_days`). Tek kullanıcıdan kalibre sayı sabitlenirse
+      ikinci kullanıcıda sessizce yanlış olur.
+- [x] ✅ **A8 — Playlist büyüme serisi** (0177 + 0178 forward-fix) —
+      `playlist_growth_series`, kümülatif DB'de. Canlı: 69 ay / 7.614.
+      ⏳ **Grafik UI kaldı** (`dataviz` skill'i ile).
 
 ---
 
@@ -321,18 +333,29 @@ günde 195 dinleme) — Faz 2'de gösterilmesi gereken tam olarak bu. Ama
 
 ## 🔵 P3 — Journey & Bağlam
 
-- [ ] **A6 — Araba seansı, tek satır** — ayrı ekran YOK. Recap & Journey'de
-      *"Bu yıl/ay arabada X saat"* (114 seans ≈ 18,4 saat).
+- [x] ✅ **A6 — Araba seansı, tek satır** (migration 0177) — recap manifesto
+      kartının altında dipnot. Ayrı ekran YOK; dört dev satırın arasına beşinci
+      sayı olarak da GİRMEDİ (poster ritmi). Plandaki **114 seans / 18,4 saat
+      DOĞRULANDI**. Worker payload'a yazar; veri yoksa anahtar hiç yazılmaz.
+      ⏳ Journey tarafı kaldı (recap bağlandı).
 
 ---
 
 ## 🔵 P4 — Worker & ZIP Parser
 
-- [ ] **A7 — YourLibrary parser** — bugün yalnız `tracks`; `albums` + `artists`
-      eklenecek (albüm kaydetmek beğenmekten güçlü niyet sinyali). Worker + migration.
+- [x] ✅ **A7 — YourLibrary `albums` + `artists`** (migration 0179 + parser) —
+      yeni `user_saved_library` tablosu (SNAPSHOT semantiği, RLS'li).
+      Track'ler BİLİNÇLİ dışarıda: `liked_songs_events`'e karıştırmak A2/A4/taste
+      sorgularını sessizce bozardı. **6 test, sabotajla doğrulandı.**
+      ⚠ Kullanıcı bir albümü kütüphaneden çıkarırsa tablo bunu bilmez (silme
+      senaryosu kapsam dışı — "eskiden kaydetmiştin" de bir sinyal).
+- [x] ✅ **A12 — Inferences normalize** — `normalize_inference_genres`.
+      Canlı 18 etiket → **17 Rosso türü**; "Music | Music" tautolojisi eleniyor.
+      Kullanıcıya GÖSTERİLMEZ (motor yakıtı). 6 test; biri gerçek 18 etiketle
+      yazıldı — Spotify şema değiştirirse patlar.
+      ⏳ Motor entegrasyonu (P5) kaldı: normalize çıktı üretiliyor ama henüz
+      eşleşme skoruna girmiyor.
 - [ ] **A10 — SoundCapsule** — arka plan **doğrulama** sinyali; kullanıcıya gösterilmez.
-- [ ] **A12 — Inferences normalize** → `user_export_signals`. ~31 etiket tutulur,
-      ~120 çöp atılır. Detay: [`../decisions/inferences-katalog.md`](../decisions/inferences-katalog.md)
 
 ---
 
@@ -342,7 +365,26 @@ günde 195 dinleme) — Faz 2'de gösterilmesi gereken tam olarak bu. Ama
 > Yankı'nın 5 slotunun **hepsi test profili**, oysa Ferzan'la **224 ortak şarkısı**
 > var. Bu kalibrasyon sorunu çözülmeden yeni sinyal eklemek bozuk motoru besler.
 
-- [ ] Kalibrasyon sorununu ölç ve düzelt (ön koşul)
+- [x] ✅ **Kalibrasyon sorunu ÖLÇÜLDÜ ve DÜZELTİLDİ** (migration 0181, 2026-08-02)
+
+      Plan doğrulandı: Yankı'nın 5 slotunun hepsi test profiliydi, Ferzan yoktu.
+      **Kök neden:** skor tamamen kosinüs benzerliği — oransal, büyüklükten
+      bağımsız. Kütüphane boyutları: Ferzan 3.170 · Uğur 2.583 · Yankı 817 ·
+      **test profilleri 3-6 şarkı.** 4 şarkının 3'ü örtüşünce %75, Ferzan'ın
+      3.170'inde 225 örtüşünce %7 → sahte profil gerçeği eziyordu.
+
+      **Çözüm:** güven ağırlığı `n/(n+50)`. Canlı sonuç:
+
+      | Çift | Önce | Sonra | Ortak şarkı |
+      |---|---|---|---|
+      | Uğur × Ferzan | — | **0,322** | 536 |
+      | Yankı × Ferzan | 0,345 | **0,282** | 225 |
+      | Yankı × Gizem (test) | 1,000 | 0,022 | 4 |
+      | Yankı × Pelin (test) | 1,000 | 0,010 | 2 |
+
+      ⚠ **K=50 bir sabit değil, kalibrasyon parametresi.** Bugün 3 gerçek
+      kullanıcıdan türetildi; kullanıcı sayısı artınca YENİDEN ÖLÇ.
+      ⚠ Skorlar bir sonraki `match_batch` cron turunda yenilenir.
 - [ ] A12 — ~31 normalize etiketin entegrasyonu
 - [ ] A13.9 — Multilinguist skoru
 - [ ] A9 + A13.1 — Shuffle + duygu profili motor girdisi

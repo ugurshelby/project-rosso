@@ -100,6 +100,29 @@ performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
 
 ## 🟡 P1 — TASARIM/KARAR VERİLDİ, KOD BEKLİYOR
 
+### FAZ UI-REVISION — çoğu uygulandı, 2 kalem Efendim'de (2026-08-02)
+
+> Plan: [`ui-revision-plan.md`](ui-revision-plan.md)
+> Kapsam: landing vitrin · auth · taste Genre DNA · settings hesap · data
+> Spotify · mesajlaşma mobil · playlist kütüphane · recap story-deck ·
+> journey podyum/shift/finale
+
+**Biten:** B-1 · C-1 · D-1 · E-1,2 · F-0,1,2 · G-0..4 · H-0,3,4 · I-0..4 ·
+A-0.2, A-0.3, A-1, A-3, A-5, A-6 → `logs/2026-08-02.md`
+
+**Kalan (ikisi de Efendim'in kararına bağlı):**
+
+1. **A-FAZ 0.1 / 2 / 4 — avatar varlıkları.** Repoda gerçek profil fotoğrafı
+   yok; vitrin avatar yerine vibe kartı kullanıyor — planın kuzey yıldızı
+   #3'ünün doğrudan ihlali. 4 avatar dosyası gerekiyor, görsel üretilemez.
+   Keşfet ve Profil/Mesajlar mockup'ları buna bağlı.
+2. **H-FAZ 1 — manifesto kart 2.** Planın kendi onay kapısı: A/B/C yaratıcı
+   yön seçimi Efendim'de.
+
+Ayrıca **görsel doğrulama** bekliyor (§5.2): uygulanan tüm yüzeyler Efendim'in
+ekran görüntüsüyle denetlenecek.
+
+
 ### FAZ BUG-SPEC-KALAN — bug/hata raporunun açık maddeleri (2026-07-29 ölçüldü)
 
 > Kaynak: [`archive/spec-tasarim/bug-error-mistake-report-UYGULANDI.md`](../../archive/spec-tasarim/bug-error-mistake-report-UYGULANDI.md)

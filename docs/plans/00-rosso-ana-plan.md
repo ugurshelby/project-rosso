@@ -6,6 +6,14 @@
 > **açık işlerin listesidir.** "✅ uygulandı" satırı burada yaşamaz.
 >
 > **Aktif branch:** `feature/phase-5` (Railway/Vercel auto-deploy bağlı).
+> **Son ölçüm:** 2026-08-02 — plan **koda/canlıya karşı tarandı** (§6.1: belgedeki
+> maddeye güvenme, yeniden ölç). **Beş P0/P1 maddesi ölçümde ZATEN ÇÖZÜLÜ çıktı**
+> ve plandan silindi: playlist cron 403 guard'ı (`skipped_users:1` ile canlıda
+> doğrulandı) · `spotify_user_id` dolumu (Ferzan'ınki yazılmış) · AUTO-PL Ocak
+> notu (`auto-playlist-rule.tsx:59`) · AUTO-PL kapsam (yalnız 2 varyant çıkıyor) ·
+> sidebar amblemi (`.logoMark`). **FAZ PAKET 7/7** de arşive taşındı.
+> Yeni biten: **ADMIN-GÖRÜNÜRLÜK v1**.
+>
 > **Son ekleme:** 2026-07-29 — Efendim'in iki kesin kararı faz olarak eklendi:
 > **FAZ ADMIN-GÖRÜNÜRLÜK** ("her hata panelde görülebilmeli") ve **FAZ
 > SPOTIFY-EPOSTA** (bağlantıda Spotify e-postası iste). Tetikleyen canlı olay:
@@ -27,39 +35,6 @@
 
 ## 🔴 P0 — ŞU AN AÇIK, ÖLÇÜLMÜŞ İŞLER
 
-### 🏁 FAZ PAKET — Komponent paketleri (Aşama 3) · **7/7 TAMAMLANDI** (2026-08-01)
-
-> Otorite: [`../reference/performans-anatomisi.md`](../reference/performans-anatomisi.md) §12.4
-> Yöntem kuralı: **CLAUDE.md §6.1** — belgedeki sayıya güvenme, o kısmı yeniden ölç.
-
-| # | Paket | Migration | Önce → Sonra |
-|---|---|---|---|
-| 1 | `journey_year_pkg` | 0159+0160 | 3303 ms → **0,128 ms** |
-| 2 | `user_taste_pkg` | 0161+0162 | 423 ms → **0,102 ms** |
-| 3 | `user_pattern_pkg` | 0163+0164 | 187 ms → **0,016 ms** |
-| 4 | `user_stats_pkg` | 0165+0166 | 121–1276 ms → **0,015 ms** |
-| 5 | `user_period_pkg` | 0167+0168 | 2211 ms → **0,012 ms** |
-| 6 | `mood_pkg` | 0169+0170+0171 | ~300 ms → **0,071 ms** |
-| 7 | `playlist_reco_pkg` | 0172+0173+0174 | **6163 ms** → **0,081 ms** |
-
-**Kapsanan sayfalar:** `/dashboard` · `/taste` · `/profile` · `/u/[username]` ·
-`/journey` · `/mood/[key]` · `/playlists/[id]`
-
-**Kalan iş YOK — 7/7 cron kuruldu ve uçtan uca doğrulandı (2026-08-01).**
-
-- [x] ✅ **Railway cron'u: 7/7** — son ikisi (`mood_pkg`, `playlist_reco_pkg`)
-      2026-08-01'de kuruldu. **Bayat paketle sınandı** (ilk tetikte ikisi de
-      `empty · skipped` döndü — bu üretim yolunu KOŞTURMAZ, §4.1):
-      `mood_pkg → success · users:1 · moods:5 · skipped:2` ·
-      `playlist_reco_pkg → success · packages:1 · skipped:0`
-- [x] ✅ **0171 diske yazıldı** — canlıda kayıtlıydı ama dosyası YOKTU (§4.4
-      ihlali). Depodan kurulacak yeni ortam sessizce sıra-hatalı üreticiyle
-      açılırdı. `0155–0174` aralığı disk ↔ canlı tarandı: başka boşluk yok.
-
-⚠ **§6.1'in bilançosu: belge 7 pakette de saptı** — 14 kat abartıdan 1,4 kat
-eksiğe. Ve **üç pakette sözleşmedeki anahtar yanlıştı** (`p_source`, dönem,
-mod parametreleri). Hepsi şema şişirmeden, **kapsam daraltarak** çözüldü.
-
 ### FAZ ADMIN-GÖRÜNÜRLÜK — "Her hata panelde görülebilmeli" (Efendim kararı, 2026-07-29)
 
 > Efendim: *"Admin servisimizin göremeyeceği bir hata olması inanılmaz büyük bir
@@ -79,9 +54,14 @@ tekrarlamış (son: 2026-07-29 07:04) — kimse görmedi. `recap_refresh` cron'u
 Railway deploy/crash durumu yok (RAILWAY_TOKEN `.env.local`'de mevcut ama kullanılmıyor).
 
 §1.7 gereği katman katman — her katman kendi başına doğrulanır:
-- [ ] **v1 — `system_logs` hata akışı panelde.** Son hatalar, tekrar sayısı,
-      severity/operation filtresi. *En büyük kazanç, en küçük iş; tek başına
-      bugünkü olayı görünür kılardı.*
+- [x] ✅ **v1 — `system_logs` hata akışı panelde** (2026-08-02). Sistem
+      sayfasının EN ÜSTÜNDE: `operation + error_code` ile gruplanmış hata
+      listesi, tekrar sayısı, **etkilenen kullanıcı sayısı**, son görülme.
+      Sıralama: önce ciddiyet, sonra TAZELİK (çok tekrarlayan ama durmuş bir
+      sorun, yeni başlayanın üstünde durmasın). Sorgu patlarsa "hata yok"
+      DEMEZ — panelin kör olduğunu söyler. 8 test, sabotajla doğrulandı.
+      ⚠ Ölçüm: 7 günde **331 kayıt**, 14 farklı sorun. En büyüğü Yankı'nın
+      allowlist 403'ü — **126 kez**.
 - [ ] **v2 — Tüm cron'lar tek tabloda** (5 değil, `pipeline_runs`'taki 16 tür) +
       her birinin son hata mesajı + beklenen tur aralığına göre ölü/sağlıklı damgası.
 - [ ] **v3 — Railway servis durumu** (deploy state, crash, son log satırı).
@@ -107,32 +87,6 @@ Kod tarafı doğru kurulmuş (`user-read-email` scope + `fetchSpotifyIdentity` +
       yalnız 403 yolunda sor (gereksiz sürtünme yaratma).
 - [ ] Geriye dönük: Ferzan (10 Tem, kod öncesi bağlanmış → `spotify_email` NULL)
       yeniden bağlanınca kendiliğinden dolar; ayrı veri işi gerekmez.
-
-### AUTO-PL — kural motoru (kalan: UI notu + kapsam)
-İndex bug'ı **çözüldü** (migration 0132) ve `auto_playlist_rules` artık **2 satır**
-— kural kaydedilebiliyor. **Spotify'a playlist YAZMA da çalışıyor:** 2026-07-29
-canlı ölçümde `playlists` tablosunda **74 Rosso imzalı playlist** var (2020/2025
-yıllıkları 100'er şarkı, 2021 ayları 50'şer). Eski plandaki "hiç denenmedi"
-maddesi **yanlıştı** — Efendim düzeltti, ölçümle doğrulandı.
-- [ ] UI'da **"Ocak'ta üretilecek" notu** görünmeli — Temmuz'da yıllık kural açan
-      kullanıcı "kaydettim ama boş" sanmasın (Wrapped ritmi bilinçli).
-- [ ] Kapsam yalnız **aylık + yıllık**; diğer 4 kural motorda bekler, UI'ya çıkmaz.
-
-### Playlist cron dayanıklılığı — 403 tüm turu kırıyor (2026-07-29 ölçüldü)
-Erişilemeyen tek kullanıcı (Yankı, allowlist dışı) yüzünden `playlist_refresh`
-cron'u **çöküyor** → Ferzan'ın ve Efendim'in playlist'leri de tazelenmiyor.
-Railway log: `Crashed` · `/me` 403 → `/me/playlists` 403 → tur biter.
-Kodda liste bazlı 403 guard'ı var (B1/B6) ama **kullanıcı seviyesindeki**
-`/me/playlists` 403'ü yakalanmamış.
-- [ ] 403 → kullanıcıyı atla, turu sürdür, `skipped` olarak raporla.
-      *Yankı'nın e-postasından bağımsız; sebep ne olursa olsun doğru davranış.*
-- [ ] Aynı kusur `spotify_recently_played`'de de var mı — ölç (29 hata kaydı).
-
-### `spotify_user_id` dolumu — gereksiz `/v1/me` isteği (küçük, §1.6)
-Ferzan'ın `spotify_user_id`'si NULL olduğu için cron **her turda** fazladan bir
-`/v1/me` atıyor; oysa çağrı başarılı, sonucu yazılabilir. Ölçülen gerçek ID:
-`9vrq6p8v8xevf1lwwj4k213vc`.
-- [ ] `/me` başarılıysa `spotify_user_id`'yi kaydet, bir daha sorma.
 
 ### Görsel doluluğu — ✅ öncelik uygulandı, dolum sürüyor (izleme)
 Sıralama düzeltildi: **0147** (sanatçı) + **0148** (track kapağı) recap
@@ -201,6 +155,10 @@ duruyor. Ama Rosso artık **saf Spotify** → donut her kullanıcıda %100 Spoti
 gösteriyor, yani spec'in şikayet ettiği "ölü alan" sorunu **geri döndü**.
 - [ ] Karar: donut kaldırılsın mı (saf Spotify'da içgörü sıfır), yerine ne gelsin?
       Kronotip taste'te zaten var (`heatmap-chrono`) — tekrar olmamalı.
+      **ÖLÇÜLDÜ 2026-08-02:** donut `source` kırılımı gösteriyor, platform değil
+      — Efendim'de `spotify_export` **%98,9** · `api_realtime` **%1,1**. Yani
+      neredeyse tam daire; şikayet edilen "ölü alan" ölçümle doğrulandı.
+      ⚠ Karar Efendim'in: bu bir tasarım tercihi, kendiliğinden değiştirilmedi.
 
 #### Açık madde 6 — ZIP verilerinin ürüne bağlanması
 Spec: hesap/teknik log ZIP'leri DB'ye işlendi ama hangi ekranda kullanılacağı
@@ -276,20 +234,22 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
   not registered") — Spotify hesabı **başka bir e-postaya** kayıtlı (Facebook/
   Apple ile giriş olabilir). Yankı'dan: Spotify → Ayarlar → Hesap'taki adres.
   Kapasite müsait (2/5). Bu çözülene dek Yankı'nın playlist + canlı takibi ölü.
-- 🔴 **`recap_refresh` cron'una Railway'de zamanlama** — servis var, kod doğru,
-  ama `pipeline_runs`'ta **21 Tem'den beri tek kayıt yok** (deploy log'u da boş).
-  Zamanlama alanı gerçekten kayıtlı değil; `0 3 * * *` tekrar kontrol edilmeli.
-- 🔴 **YT Music cron servislerini Railway'den sil** — Rosso saf Spotify oldu ama
-  `ytmusic_history` + `ytmusic_liked` hâlâ gece dönüp hata yazıyor (system_logs'ta
-  24 kayıt).
+- 🟡 **YT Music cron servislerini Railway'den sil** — ÖLÇÜM (2026-08-02):
+  `ytmusic_history`/`ytmusic_liked` son kayıt **28 Tem**, artık dönmüyorlar.
+  Zarar vermiyor; silme işi düşük öncelik oldu.
 - 🔴 **Katalog Dolgu Cron'unu Railway panelinden sil** — işini `isrc_backfill`
   devraldı; MCP `remove_service` çalışmıyor, panelden. (`apply_catalog_backfill`
   RPC'si ISRC cron'unda KALIYOR.)
 - **Auth "leaked password protection"** — yalnız Supabase dashboard'dan açılır.
 - ⏸ **SMTP → Resend** — Efendim "bekletecek" dedi (Gmail SMTP geçici iş görüyor).
   SMTP gelince KVKK export'u maile bağla + otomatik ZIP.
-- **`account_purge` cron servisi Railway'e kur** — modül hazır (2026-07-28), 30
-  gün dolan soft-delete hesapları siler. Env: SUPABASE_URL + SERVICE_ROLE_KEY.
+- **`account_purge` cron servisi Railway'e kur** — ✅ ÖLÇÜM (2026-08-02): kuruldu,
+  04:01'de dönüyor. (Bu satır bir sonraki temizlikte silinebilir.)
+
+**✅ Ölçümle kapanan manuel işler (2026-08-02):** `recap_refresh` zamanlaması
+ÇALIŞIYOR (1 Ağu 03:04'te döndü — "21 Tem'den beri kayıt yok" teşhisi artık
+geçersiz) · Efendim'in Spotify bağlantısı yenilendi (`spotify_user_id` +
+`spotify_email` doldu, canlı `/me` probu 200).
 
 ---
 

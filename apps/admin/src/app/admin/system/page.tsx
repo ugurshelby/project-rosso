@@ -1,12 +1,26 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminStats } from '@/lib/admin/stats'
+import { getSystemLogsSummary } from '@/lib/admin/system-logs'
 import { CooldownDeleteButton } from './cooldown-delete-button'
+
+/** "3 saat önce" — mutlak zaman yanında tazelik hissi. */
+function since(iso: string): string {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (mins < 1) return 'az önce'
+  if (mins < 60) return `${mins} dk önce`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours} sa önce`
+  return `${Math.round(hours / 24)} gün önce`
+}
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminSystemPage() {
   const client = await createServiceClient()
-  const stats = await getAdminStats(client)
+  const [stats, logs] = await Promise.all([
+    getAdminStats(client),
+    getSystemLogsSummary(client, { windowDays: 7 }),
+  ])
 
   const enrichmentPct = stats.tracks.total > 0
     ? Math.round((stats.tracks.withGenres / stats.tracks.total) * 100)
@@ -15,6 +29,101 @@ export default async function AdminSystemPage() {
   return (
     <div style={{ maxWidth: '800px' }}>
       <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>Sistem</h1>
+
+      {/* ── Hata akışı (FAZ ADMIN-GÖRÜNÜRLÜK v1) ──
+          EN ÜSTTE: panelin ilk gösterdiği şey arıza olmalı. Bu tablo 2026-08-02
+          öncesinde HİÇ okunmuyordu; 331 kayıt birikmişti ve Yankı'nın 403'ü
+          126 kez tekrarlamıştı — kimse görmedi. */}
+      <section style={{ marginBottom: '36px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
+          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>
+            Hatalar (son {logs.windowDays} gün)
+          </h2>
+          {!logs.failed && logs.totalRows > 0 && (
+            <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>
+              <span style={{ color: 'var(--admin-err)' }}>{logs.errorCount} hata</span>
+              {logs.warnCount > 0 && (
+                <span style={{ color: 'var(--admin-warn)' }}> · {logs.warnCount} uyarı</span>
+              )}
+              <span style={{ color: 'var(--admin-text-dim)' }}> · {logs.groups.length} farklı sorun</span>
+            </span>
+          )}
+        </div>
+
+        {logs.failed ? (
+          /* Sorgu patlarsa "hata yok" DEMEYIZ — panelin kör olduğunu söyler.
+             Sessiz boşluk, yanlış güven verir. */
+          <div style={{ fontSize: '13px', color: 'var(--admin-err)' }}>
+            system_logs okunamadı — panel şu an hataları göremiyor.
+          </div>
+        ) : logs.groups.length === 0 ? (
+          <div style={{ color: 'var(--admin-ok)', fontSize: '13px' }}>
+            Son {logs.windowDays} günde hata/uyarı yok.
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
+                {['', 'İşlem / kod', 'Adet', 'Kullanıcı', 'Son görülme'].map((h, i) => (
+                  <th key={i} style={{ textAlign: i >= 2 ? 'right' : 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {logs.groups.map((g) => {
+                const tone =
+                  g.severity === 'error' ? 'var(--admin-err)'
+                  : g.severity === 'warn' ? 'var(--admin-warn)'
+                  : 'var(--admin-text-dim)'
+                return (
+                  <tr key={`${g.operation}-${g.errorCode ?? ''}`} style={{ borderBottom: '1px solid var(--admin-border)' }}>
+                    <td style={{ padding: '8px', width: '8px' }}>
+                      <span
+                        aria-hidden
+                        style={{ display: 'block', width: '6px', height: '6px', borderRadius: '50%', background: tone }}
+                      />
+                    </td>
+                    <td style={{ padding: '8px' }}>
+                      <div style={{ fontFamily: 'monospace' }}>{g.operation}</div>
+                      {g.errorCode && (
+                        <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', fontFamily: 'monospace' }}>
+                          {g.errorCode}
+                        </div>
+                      )}
+                      {g.sampleMessage && (
+                        <div
+                          style={{
+                            fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '2px',
+                            maxWidth: '380px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          }}
+                          title={g.sampleMessage}
+                        >
+                          {g.sampleMessage}
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: tone }}>
+                      {g.count.toLocaleString('tr-TR')}
+                    </td>
+                    <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--admin-text-dim)' }}>
+                      {g.affectedUsers || '—'}
+                    </td>
+                    <td style={{ padding: '8px', textAlign: 'right', color: 'var(--admin-text-dim)', whiteSpace: 'nowrap' }}>
+                      {since(g.lastSeen)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {!logs.failed && logs.totalRows >= 1000 && (
+          <div style={{ fontSize: '11px', color: 'var(--admin-warn)', marginTop: '8px' }}>
+            ⚠ Üst sınıra ulaşıldı (1000 satır) — pencerede daha fazla kayıt olabilir.
+          </div>
+        )}
+      </section>
 
       {/* API Cooldowns */}
       <section style={{ marginBottom: '36px' }}>

@@ -676,7 +676,9 @@ ve veritabanı yükünü ciddi düşürür, ama **dashboard/taste/recap yavaşl�
 1000–4700 ms'lik sorunlar başka sınıftan (Bölüm 1–2). İki iş birbirini ikame
 etmiyor; ikisi de yapılmalı.
 
-**Durum:** Karar alındı, **uygulanmadı.** Belge tamamlandıktan sonra uygulanacak.
+**Durum:** ✅ **UYGULANDI** — `src/lib/supabase/middleware.ts` → `hasAuthCookie()`.
+Çerez yoksa korumalı yolda doğrudan `/login`, public yolda dokunmadan geçiliyor.
+(2026-08-02 taramasında doğrulandı; belgedeki "uygulanmadı" damgası bayatmış.)
 
 ---
 
@@ -2499,7 +2501,9 @@ veriye sahip kullanıcıda 50'den az dönebilir — kart yine "50" der, sayfa da
 gösterir. Bu, kabul edilebilir bir tutarsızlık mı, yoksa kart "en fazla 50" mi
 demeli? Uygulama turunda Efendim'e sorulacak küçük bir ayrıntı.
 
-**Durum:** Karar alındı, **uygulanmadı.** Belge tamamlandıktan sonra uygulanacak.
+**Durum:** ✅ **UYGULANDI** — `/mood` liste sayfasında `getMoodPlaylist` çağrısı
+kaldırıldı; `track_count: null` (sayı yerine mood tagline'ı gösteriliyor).
+Sayfa DB'ye hiç sorgu atmıyor. (2026-08-02 taramasında doğrulandı.)
 
 ---
 
@@ -4756,6 +4760,51 @@ trafik) + `EXPLAIN ANALYZE` (canlı DB) + kod okuması.
 ---
 
 ## Revizyon geçmişi
+
+### IV. tur — 2026-08-02 (uygulama turu · gece oturumu)
+
+Belgedeki açık maddeler **yeniden ölçüldü** (§6.1: belge nereye bakacağımı
+söyler, ne bulacağımı değil). Sonuç: iki madde çoktan kapanmış, üç yeni iş
+çıktı.
+
+**✅ Belgede "uygulanmadı" yazan ama ÇOKTAN YAPILMIŞ iki madde**
+
+| Madde | Gerçek durum |
+|---|---|
+| **0.1-A** middleware çerez kapısı | `hasAuthCookie()` kodda — damga bayatmış |
+| **5.1** `/mood` sabit `track_count` | Uygulanmış; sayfa DB'ye hiç gitmiyor |
+
+**🔧 Ölçümle bulunan ve düzeltilen üç iş**
+
+| İş | Ölçüm | Sonuç |
+|---|---|---|
+| `reactivate_small_artist_pending` (0194) | 387 ms · 8.067 çağrı · **52 dk CPU/34 gün** | **22 ms** · pending yoksa 0,144 ms |
+| `/profile` dinleme dakikası (0195) | `recap_listening_summary` 1.262 ms · 777 çağrı | Paketten okunuyor · sayfa 0 sorgu |
+| Mobil journey yıl kartları | `get_journey_years` **3.604 ms** | `journey_year_pkg` · web'de 0,13 ms |
+
+**🔴 En değerli bulgu — paketleme "bitti" sanılmıştı ama bir tüketici geride
+kalmıştı.** Web `journey_year_pkg`'e 31 Temmuz'da geçmiş; **mobil aynı ağır
+RPC'yi çağırmaya devam ediyordu**. Belgedeki paket tablosu (§12) her satırda
+"başka çağıran var mı?" diye soruyor — o sütun `journey_year_pkg` satırında
+boştu. Soru sorulmuş ama cevaplanmamış.
+
+**⚠ Kendi hatam, kayda geçsin:** `reactivate_small_artist_pending`'i
+düzeltirken önce korelasyonlu alt sorgu yazdım — *"daha az satır tarar"* diye
+**varsaydım, ölçmeden**. Sonuç **12.803 ms**, yani 450 kat yavaşlama (1.576
+sanatçının her biri için ayrı `Seq Scan`). JOIN'e çevirince 22 ms. Bu belgenin
+kendi §11.5.2 uyarısının bir kez daha doğrulanması.
+
+**🟢 Alarm gibi görünüp ölçümde eleneni de yazayım:** `pipeline_runs` tablosu
+**%85,4 sıralı tarama** yapıyor (22.305 satır). İndeks eksikliği sandım;
+doğru indeksler zaten varmış. Toplam maliyet 34 günde **10 saniye** —
+kovalamaya değmez. Yüksek oran tek başına sorun değildir.
+
+**Kalan açık kalem:** `reactivate_small_artist_pending` artık ucuz ama hâlâ
+**boşa çalışıyor** — 1.576 pending sanatçının hiçbiri 5-track eşiğini geçmiyor
+(1.164'ü tek track'li). Kalıcı çözüm: ayrı `run_type` ile gerçek zamanlama ya
+da olay tabanlı tetikleme. Kod tarafında "günde bir" denendi ve vazgeçildi
+(gerekçe `genre_runner.py`'de: `pipeline_runs`'tan okunan koşul işi sessizce
+tamamen durduruyordu).
 
 ### III. tur — 2026-07-30 (Efendim'in 4 kararı + 4 ölçüm onayı)
 

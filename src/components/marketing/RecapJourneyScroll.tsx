@@ -18,6 +18,9 @@ import {
   badgeLabelAtProgress,
   canvasBackground,
   layerMotion,
+  sceneEnterY,
+  sceneExitY,
+  sceneFade,
   sceneMountWindow,
   smoothScenePresence,
   timelineIndex,
@@ -60,24 +63,37 @@ function useMountedScenes(progress: MotionValue<number>) {
   return mounted
 }
 
+/**
+ * A-FAZ 0.3 (2026-08-02) — E7: geçiş "soluk crossfade" idi.
+ *
+ * İki değişiklik:
+ *   1. Opaklık `sceneFade` ile keskinleştirildi — iki sahne daha kısa süre
+ *      yarı yarıya görünür, devir teslim net olur.
+ *   2. Dikey hareket YÖNLÜ: giden sahne yukarı süzülür (`sceneExitY`), gelen
+ *      sahne alttan yükselir (`sceneEnterY`). Eskiden `layerMotion.y` her iki
+ *      yönde aynıydı; göz bunu hareket değil bulanıklık olarak okuyordu.
+ *
+ * Copy mockup'la SENKRON hareket eder (aynı yön, daha kısa mesafe) —
+ * ikisi tek kompozisyon gibi girip çıksın.
+ */
 function useLayerTransforms(progress: MotionValue<number>, index: number) {
-  const presence = useTransform(progress, (p) => smoothScenePresence(p, index, SCRUB_STEPS))
+  const presence = useTransform(progress, (p) => sceneFade(p, index, SCRUB_STEPS))
 
   const mockup = useTransform(progress, (p) => {
     const m = layerMotion(p, index, SCRUB_STEPS, SCRUB_DEPTH.visual, 28)
     const pres = smoothScenePresence(p, index, SCRUB_STEPS)
     const scale = 0.94 + pres * 0.06
-    return `translate3d(${m.x * 0.28}px, ${m.y * 0.85}px, 0) scale(${scale})`
+    const dirY = sceneExitY(p, index, SCRUB_STEPS, 72) + sceneEnterY(p, index, SCRUB_STEPS, 72)
+    return `translate3d(${m.x * 0.28}px, ${m.y * 0.4 + dirY}px, 0) scale(${scale})`
   })
 
   const copy = useTransform(progress, (p) => {
     const m = layerMotion(p, index, SCRUB_STEPS, SCRUB_DEPTH.copy, 18)
-    return `translate3d(0, ${m.y * 0.75}px, 0)`
+    const dirY = sceneExitY(p, index, SCRUB_STEPS, 44) + sceneEnterY(p, index, SCRUB_STEPS, 44)
+    return `translate3d(0, ${m.y * 0.35 + dirY}px, 0)`
   })
 
-  const copyOpacity = useTransform(progress, (p) =>
-    smoothScenePresence(p, index, SCRUB_STEPS),
-  )
+  const copyOpacity = useTransform(progress, (p) => sceneFade(p, index, SCRUB_STEPS))
 
   return { presence, mockup, copy, copyOpacity }
 }

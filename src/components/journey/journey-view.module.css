@@ -384,14 +384,27 @@
 .podiumSide {
   justify-content: flex-end;
   padding-bottom: var(--space-2);
+  /* I-FAZ 1: yan slotlar geri çekilir — kontrast #1'i öne çıkarır. */
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
+/* I-FAZ 1 (2026-08-02) — J3: podyum hiyerarşik ve sinematik değildi.
+   #1 slot artık kazanan gibi duruyor: daha güçlü accent kenar, altından
+   yükselen ışık huzmesi (pedestal) ve daha derin gölge. */
 .podiumCenter {
-  padding-bottom: var(--space-5);
-  border-color: color-mix(in srgb, var(--y-accent) 42%, rgba(255, 255, 255, 0.14));
+  padding-bottom: var(--space-6);
+  border-color: color-mix(in srgb, var(--y-accent) 58%, rgba(255, 255, 255, 0.14));
+  background:
+    radial-gradient(
+      ellipse 90% 60% at 50% 100%,
+      color-mix(in srgb, var(--y-accent) 22%, transparent),
+      transparent 70%
+    ),
+    rgba(255, 255, 255, 0.07);
   box-shadow:
-    0 16px 44px -16px color-mix(in srgb, var(--y-accent) 55%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 20px 56px -18px color-mix(in srgb, var(--y-accent) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .podiumArtWrap {
@@ -523,13 +536,22 @@
 
 /* ── Kırılma hero'su — diptych: iki yıl, bir fay hattı ─────────────────── */
 
+/* I-FAZ 2 (2026-08-02) — J5: "düz kart; JourneyOrigin kadar etkileyici değil".
+   Kök fark ÖLÇEKTİ: origin tam viewport yüksekliği alıp içeriği ortalıyordu
+   (`journey-origin.module.css` .origin), shift ise sıradan bir kart kadar
+   yer kaplıyordu. Aynı sahne bütçesi verildi — %72 ile tam ekranı yutmaz
+   ama "bölüm" ağırlığı kazanır. Dikey ortalama origin'in DNA'sı. */
 .shift {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  justify-content: center;
+  gap: var(--space-7);
   margin-top: var(--space-10);
-  padding: var(--space-7) var(--space-5);
+  min-height: calc(
+    (100dvh - var(--journey-reserved-top, 0px) - var(--journey-reserved-bottom, 0px)) * 0.72
+  );
+  padding: var(--space-9) clamp(var(--space-5), 5vw, var(--space-10));
   border-radius: 20px;
   overflow: hidden;
   background:
@@ -594,14 +616,16 @@
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--j-accent) 70%, transparent);
 }
 
+/* I-FAZ 2: tür geçişi (Hip-Hop → Pop) sahnenin kahramanı — origin'deki
+   `storyArtist` ölçeğine (clamp 2–3.25rem) çıkarıldı. */
 .shiftChapter {
   margin: 0;
   font-family: var(--font-journey-sans);
   font-weight: 900;
-  font-size: clamp(1.35rem, 4.5vw, 2rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  color: rgba(255, 255, 255, 0.95);
+  font-size: clamp(1.9rem, 6vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: #fff;
   text-wrap: balance;
 }
 
@@ -946,25 +970,42 @@
 
 /* ── Yolculuk sonu — ufuk çizgisi + çıkış ───────────────────────────────── */
 
+/* I-FAZ 4 (2026-08-02) — J7: "şiirsel değil, üçlemenin ilk film kapanışı
+   hissi yok". Kapanış bir perde inişi: geniş boşluk + ufuktan süzülen ışık.
+   Sert ayraç çizgisi kaldırıldı — perde çizgiyle değil boşlukla iner. */
 .finale {
   position: relative;
-  margin-top: var(--space-10);
+  margin-top: var(--space-12);
   margin-bottom: var(--space-8);
-  padding: var(--space-10) 0 var(--space-6);
+  padding: var(--space-12) 0 var(--space-10);
   overflow: hidden;
 }
 
+/* Ufuk — daha yayvan ve daha yüksek; "ışık süzülmesi" hissi. */
 .finaleHorizon {
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: min(120%, 48rem);
-  height: 140px;
+  width: min(140%, 60rem);
+  height: 240px;
   transform: translateX(-50%);
   background: radial-gradient(
     ellipse 70% 100% at 50% 100%,
-    color-mix(in srgb, var(--j-accent) 22%, transparent) 0%,
+    color-mix(in srgb, var(--j-accent) 34%, transparent) 0%,
     transparent 72%
+  );
+  pointer-events: none;
+}
+
+/* Vignette — kadrajı toplar, perde kenarı. Işık EKLEMEZ, karartır. */
+.finale::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 80% 70% at 50% 50%,
+    transparent 40%,
+    rgba(0, 0, 0, 0.35) 100%
   );
   pointer-events: none;
 }
@@ -974,9 +1015,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-5);
-  padding-top: var(--space-6);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  gap: var(--space-6);
+  /* Sert `border-top` kaldırıldı (I-FAZ 4): kapanış bir ayraçla değil
+     boşlukla başlar. Üstteki `padding` o nefesi veriyor. */
 }
 
 .finaleEyebrow {

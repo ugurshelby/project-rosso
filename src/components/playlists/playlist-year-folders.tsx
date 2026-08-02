@@ -15,7 +15,11 @@ interface PlaylistYearFoldersProps {
 
 /**
  * FAZ PLAYLIST-KLASÖR: ay+yıl playlist'lerini açılır-kapanır yıl klasörlerinde
- * gösterir. Ay içermeyen playlist'ler (yıllık, rastgele) "Klasörsüz" bölümünde.
+ * gösterir.
+ *
+ * Sıra (2026-08-02): önce klasörsüz playlist'ler (kullanıcının kendi kurduğu
+ * listeler), sonra yıl klasörleri. Otomatik arşiv, günlük kullanımın üstüne
+ * çıkmaz.
  *
  * Efendim (2026-07-26): "açılır-kapanır başlık" + varsayılan açık. Tüm yıllar
  * ilk açılışta genişletilmiş gelir; kullanıcı tıklayarak katlar.
@@ -58,6 +62,17 @@ export function PlaylistYearFolders({
 
   return (
     <div className={styles.folderView}>
+      {/* Klasörsüz playlist'ler ÖNCE (2026-08-02, Efendim): "Nowadays",
+          "Summer Hits" gibi kullanıcının kendi kurduğu listeler günlük
+          kullanımdır — otomatik ay/yıl klasörlerinin altında kalmamalı.
+          Spotify kütüphane deseni. Başlık yok: bunlar "asıl liste", klasörler
+          arşiv. */}
+      {unfoldered.length > 0 && (
+        <section className={styles.yearFolder}>
+          <div className={styles.folderPanel}>{renderPlaylists(unfoldered)}</div>
+        </section>
+      )}
+
       {folders.map((folder) => {
         const isOpen = !collapsed.has(folder.year)
         const panelId = `folder-panel-${folder.year}`
@@ -86,16 +101,6 @@ export function PlaylistYearFolders({
           </section>
         )
       })}
-
-      {unfoldered.length > 0 && (
-        <section className={styles.yearFolder}>
-          <div className={styles.folderHeaderStatic}>
-            <span className={styles.folderYear}>Klasörsüz</span>
-            <span className={styles.folderCount}>{unfoldered.length} playlist</span>
-          </div>
-          <div className={styles.folderPanel}>{renderPlaylists(unfoldered)}</div>
-        </section>
-      )}
     </div>
   )
 }

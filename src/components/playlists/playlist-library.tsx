@@ -90,7 +90,12 @@ export function PlaylistLibrary({
 
   // FAZ PERF-P1: kademeli görünürlük — ilk yükte 104 kartı değil ~24'ünü
   // hydrate et, kullanıcı aşağı kaydırdıkça açılsın. TBT'nin kök nedeni buydu.
-  const { count, hasMore, sentinelRef } = useIncrementalReveal({ total: filtered.length })
+  // `resetKey`: ızgara ↔ liste geçişinde satır yüksekliği değişir; aynı sayaçla
+  // ekran ya boş kalır ya taşar. Görünüm değişince baştan açılır.
+  const { count, hasMore, sentinelRef } = useIncrementalReveal({
+    total: filtered.length,
+    resetKey: viewMode,
+  })
   const visible = useMemo(() => filtered.slice(0, count), [filtered, count])
 
   // Klasörlü görünüm yalnız: tercih 'folder' + klasörlenebilir playlist var +

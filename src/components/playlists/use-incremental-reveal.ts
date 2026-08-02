@@ -23,16 +23,23 @@ interface Options {
   initial?: number
   /** Her genişletmede eklenecek kart sayısı. */
   step?: number
+  /**
+   * Görünüm kimliği (ör. 'grid' / 'list'). Değişince sayaç başa döner.
+   * Toplam sayı aynı kaldığı için tek başına `total` bunu yakalamaz: ızgaradan
+   * listeye geçince satır yüksekliği değişir, aynı sayaçla ekran ya boş kalır
+   * ya taşar. Sentinel de yeniden konumlanmalı.
+   */
+  resetKey?: string
 }
 
-export function useIncrementalReveal({ total, initial = 24, step = 24 }: Options) {
+export function useIncrementalReveal({ total, initial = 24, step = 24, resetKey = '' }: Options) {
   const [count, setCount] = useState(() => Math.min(initial, total))
   const sentinelRef = useRef<HTMLDivElement | null>(null)
 
-  // Liste boyutu değişince (arama/sıralama) sayacı sıfırla.
+  // Liste boyutu veya görünüm değişince (arama/sıralama/grid↔liste) sayacı sıfırla.
   useEffect(() => {
     setCount(Math.min(initial, total)) // eslint-disable-line react-hooks/set-state-in-effect
-  }, [total, initial])
+  }, [total, initial, resetKey])
 
   useEffect(() => {
     if (count >= total) return

@@ -221,6 +221,12 @@
   transition: background 120ms ease;
 }
 
+/* Son satırın alt kenarlığı kalkar. `listRowWrap` bir `role="listitem"`
+   sarmalayıcının içinde yaşıyor (bkz. playlist-library / year-folders), o
+   yüzden `:last-child` doğrudan eşleşmez — listenin son çocuğu üzerinden
+   inilir. Yalnız `.listRowWrap:last-child` yazmak sessizce hiçbir şey
+   seçmiyordu, her satırda kenarlık kalıyordu. */
+.listView > :last-child .listRow,
 .listRowWrap:last-child .listRow {
   border-bottom: none;
 }
@@ -845,8 +851,7 @@ button.card {
 
 /* Başlık = tıklanabilir satır. Hiyerarşi boşlukla kurulur; kart-içinde-kart yok.
    Alt kenarda hairline ayraç — yıl bloğunu görsel olarak sabitler. */
-.folderHeader,
-.folderHeaderStatic {
+.folderHeader {
   display: flex;
   align-items: center;
   gap: var(--space-3);

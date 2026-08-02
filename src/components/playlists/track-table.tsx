@@ -17,6 +17,18 @@ interface Track {
 interface TrackRow {
   position: number
   tracks: Track | null
+  /**
+   * A1 — bu şarkının listeye eklendiği tarih (Faz 4).
+   * ⚠ Çoğu listede NULL: Spotify export'unda playlist URI'si yok, eşleştirme
+   * ad üzerinden yapılıyor (ölçüm: 112 listenin ~30'u). Null ise sütun
+   * boş kalır — "bilinmiyor" yazmayız (boş etiket gürültüdür).
+   */
+  addedAt?: string | null
+}
+
+/** "Nis 2024" — gün gereksiz, listeye ekleme bir ANI değil bir DÖNEM. */
+function formatAdded(iso: string): string {
+  return new Date(iso).toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' })
 }
 
 interface TrackTableProps {
@@ -79,6 +91,13 @@ export function TrackTable({ rows }: TrackTableProps) {
                   <span className={styles.trackArtist}>{artistLabel(t.artist_name)}</span>
                 )}
               </div>
+
+              {/* A1 — eklenme tarihi. Yoksa hiç basılmaz (boş etiket yazmayız). */}
+              {row.addedAt && (
+                <span className={styles.trackAddedAt} title="Listeye eklendi">
+                  {formatAdded(row.addedAt)}
+                </span>
+              )}
 
               <TrackRowMenu
                 trackId={t.id}

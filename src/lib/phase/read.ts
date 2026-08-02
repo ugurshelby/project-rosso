@@ -226,6 +226,7 @@ export const ROUTE_CAPABILITY: Record<string, BooleanCapability> = {
   '/gecmis': 'canSeeHistory',
   '/mood': 'canSeeMood',
   '/playlists': 'canSeePlaylists',
+  '/kitapligim': 'canSeeLikedSongs',
 }
 
 /** Bu rota şu faz durumunda açık mı? Tanımsız rota → her zaman açık. */

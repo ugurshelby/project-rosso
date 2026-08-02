@@ -147,3 +147,13 @@
     padding-left: 0;
   }
 }
+
+/* A6 — araba dipnotu (plan P3: "ayrı ekran YOK, tek satır").
+   Dört dev satırın ritmini bozmaz: küçük, sönük, en altta. */
+.footnote {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--muted);
+  opacity: 0.85;
+}

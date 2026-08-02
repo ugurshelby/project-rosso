@@ -3,6 +3,8 @@ from app.parser.account_data_parser import (
     classify_account_entry,
     parse_inferences,
     parse_playlist_track_events,
+    normalize_inference_genres,
+    parse_saved_library,
     parse_your_library,
     parse_sound_capsule,
     parse_wrapped,
@@ -73,6 +75,109 @@ def test_parse_library_occurred_at_none():
     data = [{"uri": "spotify:track:abc123"}]
     rows = parse_your_library(data)
     assert rows[0]["occurred_at"] is None
+
+
+# ─── normalize_inference_genres (A12) ────────────────────────────────────────
+
+def test_a12_etiketi_rosso_turune_cevirir():
+    labels = [
+        "Interest | Music | Hip-hop | Hip-hop(1P)",
+        "Interest | Music | EDM | EDM(1P)",
+    ]
+    assert normalize_inference_genres(labels) == ["electronic", "hip-hop"]
+
+
+def test_a12_tautolojiyi_atar():
+    """"Music | Music" bir tur degil, jenerik kova — motora girmemeli."""
+    assert normalize_inference_genres(["Interest | Music | Music | Music(1P)"]) == []
+
+
+def test_a12_tekrari_teklestirir():
+    labels = [
+        "Interest | Music | Pop | Pop(1P)",
+        "Interest | Music | Pop | Pop(1P)",
+    ]
+    assert normalize_inference_genres(labels) == ["pop"]
+
+
+def test_a12_bilinmeyen_etiketi_atar():
+    assert normalize_inference_genres(["Interest | Music | Zurna | Zurna(1P)"]) == []
+
+
+def test_a12_bozuk_girdide_patlamaz():
+    assert normalize_inference_genres(["Interest | Music", "", None, 42]) == []
+    assert normalize_inference_genres([]) == []
+    assert normalize_inference_genres(None) == []
+
+
+def test_a12_canli_18_etiket_beklenen_kumeyi_verir():
+    """Canli veri (Efendim, 2026-08-02): 18 etiket → 17 anlamli tur.
+
+    Tek elenen "Music | Music" tautolojisi. Bu test gercek girdiyle yazildi;
+    format degisirse (Spotify sema degistirirse) burada patlar.
+    """
+    labels = [
+        "Interest | Music | Pop | Pop(1P)", "Interest | Music | Trap | Trap(1P)",
+        "Interest | Music | Emo | Emo(1P)", "Interest | Music | Soundtrack | Soundtrack(1P)",
+        "Interest | Music | Eras Oldies | Eras Oldies(1P)", "Interest | Music | Rock | Rock(1P)",
+        "Interest | Music | Indie | Indie(1P)", "Interest | Music | Soul | Soul(1P)",
+        "Interest | Music | R&B | R&B(1P)", "Interest | Music | Hip-hop | Hip-hop(1P)",
+        "Interest | Music | Metal | Metal(1P)", "Interest | Music | Blues | Blues(1P)",
+        "Interest | Music | Punk | Punk(1P)", "Interest | Music | Folk | Folk(1P)",
+        "Interest | Music | Jazz | Jazz(1P)", "Interest | Music | Music | Music(1P)",
+        "Interest | Music | Classical | Classical(1P)", "Interest | Music | EDM | EDM(1P)",
+    ]
+    result = normalize_inference_genres(labels)
+    assert len(result) == 17
+    assert "electronic" in result and "oldies" in result
+    assert "music" not in result
+
+
+# ─── parse_saved_library (A7) ─────────────────────────────────────────────────
+
+def test_saved_library_album_ve_sanatci_okunur():
+    """A7: albums + artists artik atilmiyor (once yalniz tracks okunuyordu)."""
+    data = {
+        "tracks": [{"uri": "spotify:track:t1"}],
+        "albums": [{"uri": "spotify:album:a1", "album": "Muptezhel", "artist": "Ezhel"}],
+        "artists": [{"uri": "spotify:artist:r1", "name": "Ezhel"}],
+    }
+    rows = parse_saved_library(data)
+    assert len(rows) == 2
+    types = {r["item_type"] for r in rows}
+    assert types == {"album", "artist"}
+
+
+def test_saved_library_track_ALMAZ():
+    """Track'ler liked_songs_events'te kalir — bu tabloya SIZMAMALI.
+
+    Sizarsa A2/A4 ve taste sorgulari uri'yi track varsayarak bozulurdu.
+    """
+    data = {"tracks": [{"uri": "spotify:track:t1"}], "albums": [], "artists": []}
+    assert parse_saved_library(data) == []
+
+
+def test_saved_library_yanlis_uri_onekini_eler():
+    """albums listesinde track uri'si gelirse alinmaz (savunmaci)."""
+    data = {"albums": [{"uri": "spotify:track:sahte"}], "artists": []}
+    assert parse_saved_library(data) == []
+
+
+def test_saved_library_album_adi_album_alanindan_gelir():
+    # Albumde "name" yok, "album" var; sanatcida "name" var.
+    data = {"albums": [{"uri": "spotify:album:a1", "album": "Muptezhel"}], "artists": []}
+    rows = parse_saved_library(data)
+    assert rows[0]["name"] == "Muptezhel"
+
+
+def test_saved_library_liste_formatinda_bos_doner():
+    """Eski format (duz liste) albums/artists icermez — patlamamali."""
+    assert parse_saved_library([{"uri": "spotify:track:x"}]) == []
+
+
+def test_saved_library_bos_girdi():
+    assert parse_saved_library({}) == []
+    assert parse_saved_library(None) == []
 
 
 # ─── parse_inferences ─────────────────────────────────────────────────────────

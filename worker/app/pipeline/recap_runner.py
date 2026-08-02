@@ -97,14 +97,36 @@ def build_manifesto_payload(
     ).execute()
     genre_row = (genre_res.data or [{}])[0] if genre_res.data else {}
 
-    return {
-        "manifesto": {
-            "minutes": total_ms // 60000,
-            "tracks": int(row.get("total_tracks") or 0),
-            "artists": int(row.get("total_artists") or 0),
-            "dominant_genre": genre_row.get("genre_name"),
-        }
+    # A6 — araba dinlemesi TEK SATIR (plan P3: "ayrı ekran YOK").
+    # Manifesto'nun içine iliştirilir; veri yoksa anahtar HİÇ yazılmaz
+    # ("veri yoksa özellik yok" — boş satır basılmaz).
+    car_hours: float | None = None
+    car_sessions: int | None = None
+    try:
+        car_res = client.rpc(
+            "car_listening_summary",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+        car_row = (car_res.data or [{}])[0] if car_res.data else {}
+        if car_row and (car_row.get("session_count") or 0) > 0:
+            car_sessions = int(car_row["session_count"])
+            car_hours = float(car_row.get("total_hours") or 0)
+    except Exception:  # noqa: BLE001
+        # Araba verisi bir SÜS — yoksa recap yine tam basılır. Bu çağrının
+        # hatası tüm manifesto kartını düşürmemeli.
+        logger.warning("car_listening_summary okunamadi user=%s", user_id)
+
+    manifesto: dict[str, Any] = {
+        "minutes": total_ms // 60000,
+        "tracks": int(row.get("total_tracks") or 0),
+        "artists": int(row.get("total_artists") or 0),
+        "dominant_genre": genre_row.get("genre_name"),
     }
+    if car_sessions:
+        manifesto["car_hours"] = round(car_hours or 0, 1)
+        manifesto["car_sessions"] = car_sessions
+
+    return {"manifesto": manifesto}
 
 
 def build_top_artists_payload(

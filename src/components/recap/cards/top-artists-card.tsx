@@ -25,6 +25,15 @@ export interface TopArtist {
   name: string
   plays: number
   image_url: string | null
+  /**
+   * A13.3 — gerçek dinleme SAATİ. Yalnız #1 için gelir ve yalnız orada
+   * gösterilir: plan "#1 vurgusu + dinleme saati" diyor, beş satıra birden
+   * saat basmak vurguyu dağıtırdı.
+   *
+   * ⚠ Çalma sayısından farklı bir gerçeği söyler: 2 dakikalık şarkının 100
+   * kez çalınması, 8 dakikalıkın 40 kez çalınmasından az zaman eder.
+   */
+  hours?: number | null
 }
 
 const nf = new Intl.NumberFormat('tr-TR')
@@ -52,7 +61,13 @@ export function TopArtistsCard({ artists }: { artists: TopArtist[] }) {
           <div className={styles.meta}>
             <p className={styles.rank}>{String(i + 1).padStart(2, '0')}</p>
             <h2 className={styles.name}>{artist.name}</h2>
-            <p className={styles.plays}>{nf.format(artist.plays)} ÇALMA</p>
+            <p className={styles.plays}>
+              {nf.format(artist.plays)} ÇALMA
+              {/* A13.3 — saat yalnız #1'de; vurgu dağılmasın. */}
+              {i === 0 && artist.hours ? (
+                <span className={styles.hours}> · {artist.hours.toFixed(1)} SAAT</span>
+              ) : null}
+            </p>
           </div>
         </motion.div>
       ))}

@@ -127,22 +127,45 @@
   transform-origin: left center;
 }
 
-/* Dört kategori rengi. Sıralı bir ölçek DEĞİL (v1-v5 rampası burada yanlış
-   olurdu) — ama mor ailesinden çıkmıyoruz, ton farkıyla ayrışıyorlar. */
+/* ── Dört kategori tonu ──────────────────────────────────────────────────────
+   ⚠ İlk yazımda dört HAM HEX uydurmuştum (#a78bfa, #f472b6, #60a5fa, #fb7185).
+   Müfettiş denetiminde yakalandı: bu katmanın deseni değil. Soundscape (tek
+   diğer grafik kartı) `var(--color-accent)` + `color-mix` kullanıyor ve
+   dashboard-design.md §3.6 kategori renklerini SABİT altıyla sınırlıyor —
+   ben o listede olmayan dört renk icat etmiştim.
+
+   Doğrusu: accent'in kendisinden türetilen tonlar. Dört duygu opaklık ve
+   karışım oranıyla ayrışır; palet dışına çıkılmaz. */
 .party {
-  background: linear-gradient(90deg, #a78bfa, #c4b5fd);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent) 92%, #fff),
+    color-mix(in srgb, var(--color-accent) 45%, #fff)
+  );
 }
 
 .love {
-  background: linear-gradient(90deg, #f472b6, #fbcfe8);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent) 72%, #fff),
+    color-mix(in srgb, var(--color-accent) 32%, #fff)
+  );
 }
 
 .sad {
-  background: linear-gradient(90deg, #60a5fa, #bfdbfe);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent) 52%, transparent),
+    color-mix(in srgb, var(--color-accent) 20%, transparent)
+  );
 }
 
 .angry {
-  background: linear-gradient(90deg, #fb7185, #fda4af);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent) 100%, #000 12%),
+    color-mix(in srgb, var(--color-accent) 55%, #000 8%)
+  );
 }
 
 .value {

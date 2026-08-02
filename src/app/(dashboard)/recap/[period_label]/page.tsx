@@ -81,8 +81,23 @@ export default async function RecapDetailPage({
           title: recap.year !== null ? String(recap.year) : recap.periodLabel,
           coverArtId,
           issueLabel: recap.cover.issue_label,
-          manifesto: recap.manifesto,
-          topArtists: recap.topArtists,
+          // A13.7 + A13.2 — manifesto DİPNOTU (ayrı kart değil, plan gereği).
+          // Mevcut manifesto payload'ına eklenir; yoksa alan gelmez, satır basılmaz.
+          manifesto: recap.manifesto
+            ? {
+                ...recap.manifesto,
+                genre_count: recap.extras?.genre_variety?.genre_count,
+                new_artists: recap.extras?.discovery_total?.new_artists,
+              }
+            : null,
+          // A13.3 — #1 sanatçıya gerçek dinleme SAATİ eklenir (yalnız ilk sıra).
+          // Ad eşleşmezse saat basılmaz: yanlış sanatçıya saat yazmaktansa hiç
+          // yazmamak doğru.
+          topArtists: recap.topArtists.map((a, i) =>
+            i === 0 && recap.extras?.number_one?.artist_name === a.name
+              ? { ...a, hours: recap.extras.number_one.artist_hours }
+              : a,
+          ),
           topTracks: recap.topTracks,
           discovery: recap.discovery,
           streak: recap.streak,
@@ -92,6 +107,31 @@ export default async function RecapDetailPage({
             : null,
           // A13.1 — payload'dan geldiği gibi; cron örneklem yetersizse hiç yazmaz.
           mood: recap.mood,
+          // A13.5 — snake_case payload → camelCase prop.
+          obsession: recap.obsession
+            ? {
+                title: recap.obsession.title,
+                artist: recap.obsession.artist,
+                plays: recap.obsession.plays,
+                hours: recap.obsession.hours,
+                sharePct: recap.obsession.share_pct,
+                spanDays: recap.obsession.span_days,
+                peakWindowPlays: recap.obsession.peak_window_plays,
+                peakWindowStart: recap.obsession.peak_window_start,
+              }
+            : null,
+          // A13.6 — yalnız yıllıkta göster: bir ayda "baştan sona albüm"
+          // iddiası zayıf kalır (3 farklı şarkı bir ayda kolayca birikir).
+          topAlbums:
+            recap.year !== null
+              ? recap.topAlbums.map((a) => ({
+                  album: a.album,
+                  artist: a.artist,
+                  distinctTracks: a.distinct_tracks,
+                  plays: a.plays,
+                  hours: a.hours,
+                }))
+              : [],
           yearMatrix,
           placard,
         }}

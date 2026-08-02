@@ -21,9 +21,11 @@ import styles from './mood-card.module.css'
  * · Baskın duygu büyük yazılır — ama SIFAT olarak değil, ÖLÇÜM olarak.
  *
  * ── RENK ───────────────────────────────────────────────────────────────────
- * Dört duygu dört ayrı renk alır (veri görselleştirme istisnası). Renkler
- * `--v1`–`--v5` rampasından DEĞİL, çünkü bunlar kategori — sıralı bir ölçek
- * değil. Yine de mor ailesinden çıkılmıyor; ton farkıyla ayrışıyorlar.
+ * Dört duygu accent'ten türetilen TONLARLA ayrışır (`color-mix`), yeni renk
+ * icat edilmez. İlk yazımda dört ham hex kullanmıştım; müfettiş denetiminde
+ * yakalandı — dashboard-design.md §3.6 kategori renklerini sabit altıyla
+ * sınırlıyor ve bu katmanın tek diğer grafik kartı (soundscape) da accent
+ * + color-mix deseninde.
  */
 
 export interface MoodData {

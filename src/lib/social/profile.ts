@@ -150,8 +150,6 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
 
     // Paralel: taste kimliği + top strips + follow sayıları + follow durumu +
     // dinleme özeti + main foto.
-    const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString()
-
     const [
       tasteRes,
       stripsRes,
@@ -206,10 +204,18 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
             .eq('followee_id', viewer.id)
             .maybeSingle()
         : Promise.resolve({ data: null, error: null }),
-      supabase.rpc('recap_listening_summary', {
-        p_user_id: profileUserId,
-        p_from: oneYearAgo,
-      }),
+      // ── Dinleme dakikası: PAKETTEN (0195) ────────────────────────────────
+      // Eskiden `recap_listening_summary` RPC'si çağrılıyordu: ort. 1.262 ms,
+      // en kötü 7.972 ms — pg_stat_statements'ta 2. sıra. Tek bir sayı için.
+      //
+      // ⚠ Paketteki `total_ms` KULLANILAMAZDI: o tüm zamanlar, kart ise
+      // "son 1 yıl" diyor (ölçüm: 279.186 dk vs 35.508 dk — 8 kat fark).
+      // 0195 pakete `total_ms_1y` ekledi; hesap cron'a taşındı.
+      supabase
+        .from('user_stats_pkg')
+        .select('payload')
+        .eq('user_id', profileUserId)
+        .maybeSingle(),
       // Tüm fotoğraflar (galeri) — main önce, sonra pozisyon.
       supabase
         .from('profile_photos')
@@ -257,10 +263,17 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       .slice(0, 5)
       .map((r) => ({ rank: r.rank, trackId: r.track_id, title: r.title, artist: r.artist }))
 
-    // Dinleme dakikası: recap_listening_summary total_ms → dakika.
-    const totalMs = listeningRes.data?.[0]?.total_ms ?? null
+    // Dinleme dakikası: paketten `total_ms_1y` → dakika.
+    //
+    // ⚠ Eski paketlerde bu alan YOK (0195 öncesi üretilenler). O durumda null
+    // kalır ve kart "—" gösterir; cron bir sonraki turda doldurur. Eski RPC
+    // yoluna DÜŞMÜYORUZ: 1.262 ms'lik sorguyu "yedek" diye bırakmak, düzelttiğimiz
+    // yavaşlığı en kötü anda geri getirirdi (Bulgu 4.5-A'nın dersi).
+    const statsPayload = (listeningRes.data as { payload?: Record<string, unknown> } | null)
+      ?.payload
+    const totalMs1y = statsPayload?.total_ms_1y
     const listeningMinutes =
-      typeof totalMs === 'number' ? Math.round(totalMs / 60000) : null
+      typeof totalMs1y === 'number' ? Math.round(totalMs1y / 60000) : null
 
     // Tüm fotoğraflar → signed URL galerisi (main önce). Toplu imzalama.
     // Dönen imzalar path'e göre eşlenir (sıra garanti edilmez), böylece

@@ -102,7 +102,7 @@
 | **Dashboard** | `/dashboard`, `/recap`, `/taste`, `/profile`, `/playlists`, `/gecmis`, `/mood`, `/settings/*` | Giriş sonrası ürün (`/migrate` kaldırıldı — plan 07) |
 | **Social** | `/discover`, `/messages`, `/messages/[id]`, `/u/[username]`, `/settings/privacy` | Sosyal platform (eşleşme, mesaj, profil) — dashboard shell içinde |
 | **Onboarding** | `/onboarding` | Sosyal profil kurulumu — **(dashboard) grubu DIŞINDA** (kendi minimal layout'u; redirect döngüsü önlemi) |
-| **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN). Kullanıcı detayı social profil + taste kriterleri + yönetim (keşfe aç/gizle, sil) gösterir |
+| **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system`, `/admin/platform-sync` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN). Kullanıcı detayı social profil + taste kriterleri + yönetim (keşfe aç/gizle, sil) gösterir. **`/admin/system` en üstte `system_logs` hata akışı** (gruplu: işlem+kod, tekrar, etkilenen kullanıcı, tazelik) — `lib/admin/system-logs.ts` |
 
 ### API yüzeyi
 
@@ -538,19 +538,27 @@ gerçekçi üst sınırı temsil ediyor. Bu ölçekte:
 
 ## 5. Renk Sistemi
 
-**Kanonik kaynak:** `src/app/globals.css` · Seçim: `src/components/theme/palette-provider.tsx`
+**Kanonik kaynak:** `src/app/globals.css` → `:root` · Mobil: `apps/mobile/src/theme/tokens.ts`
+**Bağlayıcı kurallar:** `docs/design/katmanlar/dashboard-design.md` §3
 
-Beş kullanıcı paleti (2026-06-30 itibarıyla); `html` class: `palette-v1` … `palette-v5`
+**TEK PALET: Deep Violet** (2026-08-01). Palet seçici, `PaletteProvider` ve
+`rosso-palette` storage anahtarı KALDIRILDI — önceki 4 seçilebilir tema
+arşivde: `archive/tasarim/eski-4-palet-katalogu.md`.
 
-| Palet | Ad | Zemin | Vurgu |
-|-------|-----|-------|-------|
-| **V2** (varsayılan) | Green Butter | `#013e37` | `#ffefb3` butter |
-| **V1** | Amber Dark | `#0A0A0A` | `#F59E0B` amber |
-| **V3** | Monochrome | `#0a0a0a` | `#e8e8e8` |
-| **V4** | Sweet Cream | açık zemin | sıcak |
-| **V5** | Frozen Mist | soğuk açık | mavi-gri |
+| Token | Değer | Rol |
+|-------|-------|-----|
+| `--bg` | `#0A0910` | Sayfa zemini |
+| `--surface` / `--surface-hi` | `#16141F` / `#1F1C2C` | Kart / hover |
+| `--text` / `--muted` / `--faint` | `#F4F4F5` / `#A5A0B5` / `#8B85A6` | Metin hiyerarşisi |
+| `--accent` / `--accent-hover` | `#7C5CFF` / `#9D84FF` | Yalnız durum ve aksiyon |
+| `--on-accent` | `#0A0910` | Accent zemin üstünde metin (ölçüm: beyaz AA'yı geçmiyor) |
+| `--v1`…`--v5` | mor alfa rampası | Grafik, ısı haritası, bar |
 
-**Admin paneli** kendi monokrom CSS değişkenlerini kullanır (`admin-theme.css`); palet sistemiyle çakışmaz.
+Eski `--color-*` adları korundu ve kanonik adlara bağlandı (200+ kullanım yeri).
+**Yeni kodda kanonik adları kullan.**
+
+**Admin paneli** kendi ops-teal CSS değişkenlerini kullanır (`admin-theme.css`);
+ürün paletiyle çakışmaz — `#56B6C2` ürüne SIZAMAZ.
 
 **Platform rengi** (yalnızca rozet/chart): Spotify `#1DB954` (YT/Apple renkleri plan 07'de kaldırıldı)
 

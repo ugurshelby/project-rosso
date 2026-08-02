@@ -43,15 +43,37 @@ export interface JourneyYearRow {
   genre_variety: number
 }
 
+/**
+ * Journey yıl kartları — **paketten** okur (`journey_year_pkg`).
+ *
+ * ⚠ Eskiden `get_journey_years` RPC'si çağrılıyordu: ölçüm (2026-08-02)
+ * **ort. 3.604 ms · en kötü 7.577 ms**. Web tarafı 2026-07-31'de paketlemeye
+ * geçmişti (Aşama 3, paket #1) ama **mobil atlanmıştı** — aynı ağır sorgu
+ * telefondan çağrılmaya devam ediyordu.
+ *
+ * Paket cron'la üretilir; okuma tek `select` (web'de 0,13 ms ölçüldü).
+ *
+ * ⚠ Paket yoksa BOŞ döner, canlı hesaba DÜŞMEZ (§12.4-A). Kullanıcı Faz 3'e
+ * yeni geçtiyse ekran "hazırlanıyor" demeli — 3,6 saniyelik sorguyu yedek yol
+ * diye tutmak, düzeltilen yavaşlığı en kötü anda geri getirir.
+ */
 export function useJourneyYears() {
   return useQuery({
     queryKey: ['journey-years'],
     queryFn: async (): Promise<JourneyYearRow[]> => {
       const { data: user } = await supabase.auth.getUser()
       if (!user.user) return []
-      const { data, error } = await supabase.rpc('get_journey_years', { p_user_id: user.user.id })
+
+      const { data, error } = await supabase
+        .from('journey_year_pkg')
+        .select('year, payload')
+        .eq('user_id', user.user.id)
+        .order('year', { ascending: true })
+
       if (error) throw error
-      return (data ?? []) as JourneyYearRow[]
+
+      // Paket payload'ı RPC satırıyla aynı alanları taşır (0159 sözleşmesi).
+      return (data ?? []).map((row) => (row as { payload: JourneyYearRow }).payload)
     },
     staleTime: 10 * 60 * 1000,
   })

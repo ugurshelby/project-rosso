@@ -498,6 +498,160 @@ def build_mood_payload(
     }
 
 
+def build_obsession_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """A13.5 (Takıntı AHA kartı) — tek şarkıya saplanma anı.
+
+    `recap_obsession` (0193) YOĞUNLAŞMA ölçer: en yoğun 30 günlük pencerede
+    ≥15 çalma şartı var. Eşik altındaysa RPC hiç satır döndürmez → kart yok.
+
+    ⚠ 0192'nin ilk hâli en çok ÇALINAN şarkıyı seçiyordu ve 342 güne yayılmış
+    bir dinlemeyi "takıntı" diye sunuyordu. Yayılmış dinleme sadakattir.
+    """
+    try:
+        res = client.rpc(
+            "recap_obsession",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+    except Exception:
+        logger.warning("recap_obsession okunamadi user=%s donem=%s", user_id, start)
+        return {}
+
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    r = rows[0] or {}
+    if not r.get("title"):
+        return {}
+
+    return {
+        "obsession": {
+            "title": r["title"],
+            "artist": r.get("artist") or "",
+            "plays": int(r.get("plays") or 0),
+            "hours": float(r.get("hours") or 0),
+            "share_pct": float(r.get("share_pct") or 0),
+            "span_days": int(r.get("span_days") or 0),
+            "peak_window_plays": int(r.get("peak_window_plays") or 0),
+            "peak_window_start": r.get("peak_window_start"),
+        }
+    }
+
+
+def build_top_albums_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """A13.6 (Top albümler) — yalnız GERÇEK albüm dinlemeleri.
+
+    `recap_top_albums` (0192) aynı albümden ≥3 farklı şarkı şartı koyar;
+    aksi hâlde single'lar albüm gibi listeleniyordu (ölçüldü).
+    """
+    try:
+        res = client.rpc(
+            "recap_top_albums",
+            {"p_user_id": user_id, "p_from": start, "p_to": end, "p_limit": 5},
+        ).execute()
+    except Exception:
+        logger.warning("recap_top_albums okunamadi user=%s donem=%s", user_id, start)
+        return {}
+
+    rows = res.data or []
+    if not rows:
+        return {}
+
+    albums = [
+        {
+            "album": r.get("album") or "",
+            "artist": r.get("artist") or "",
+            "distinct_tracks": int(r.get("distinct_tracks") or 0),
+            "plays": int(r.get("plays") or 0),
+            "hours": float(r.get("hours") or 0),
+        }
+        for r in rows
+        if r.get("album")
+    ]
+    if not albums:
+        return {}
+
+    return {"top_albums": albums}
+
+
+def build_recap_extras_payload(
+    client: Any, user_id: str, start: str, end: str
+) -> dict[str, Any]:
+    """A13.2 + A13.3 + A13.7 — manifesto/vurgu satırlarını besleyen sayılar.
+
+    Üçü de AYRI KART DEĞİL:
+      A13.2 dönem keşif toplamı  → yıllık özet satırı
+      A13.3 #1 sanatçı/şarkı     → vurgu (mevcut top-5 listelerinden farklı:
+                                    tek zirve + gerçek dinleme SAATİ)
+      A13.7 tür çeşitliliği      → manifesto satırı (plan açıkça böyle diyor)
+
+    Hepsi tek bir `extras` anahtarında toplanır: her biri için ayrı payload
+    dalı açmak, kart olmayan şeylere kart muamelesi yapmak olurdu.
+    """
+    out: dict[str, Any] = {}
+
+    try:
+        res = client.rpc(
+            "recap_discovery_total",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+        r = (res.data or [{}])[0] or {}
+        if r.get("total_tracks"):
+            out["discovery_total"] = {
+                "new_artists": int(r.get("new_artists") or 0),
+                "new_tracks": int(r.get("new_tracks") or 0),
+                "total_artists": int(r.get("total_artists") or 0),
+                "total_tracks": int(r.get("total_tracks") or 0),
+                "discovery_rate": float(r["discovery_rate"])
+                if r.get("discovery_rate") is not None
+                else None,
+            }
+    except Exception:
+        logger.warning("recap_discovery_total okunamadi user=%s", user_id)
+
+    try:
+        res = client.rpc(
+            "recap_number_one",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+        r = (res.data or [{}])[0] or {}
+        if r.get("artist_name") or r.get("track_title"):
+            out["number_one"] = {
+                "artist_name": r.get("artist_name"),
+                "artist_hours": float(r["artist_hours"]) if r.get("artist_hours") else None,
+                "artist_plays": int(r.get("artist_plays") or 0),
+                "track_title": r.get("track_title"),
+                "track_artist": r.get("track_artist"),
+                "track_hours": float(r["track_hours"]) if r.get("track_hours") else None,
+                "track_plays": int(r.get("track_plays") or 0),
+            }
+    except Exception:
+        logger.warning("recap_number_one okunamadi user=%s", user_id)
+
+    try:
+        res = client.rpc(
+            "recap_genre_variety",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+        r = (res.data or [{}])[0] or {}
+        if r.get("genre_count"):
+            out["genre_variety"] = {
+                "genre_count": int(r.get("genre_count") or 0),
+                "top_genre": r.get("top_genre"),
+                "top_genre_pct": float(r["top_genre_pct"])
+                if r.get("top_genre_pct") is not None
+                else None,
+            }
+    except Exception:
+        logger.warning("recap_genre_variety okunamadi user=%s", user_id)
+
+    return {"extras": out} if out else {}
+
+
 def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
     """Bir kullanıcının tüm dönemleri için recap payload'ını tazeler.
 
@@ -536,6 +690,12 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
             payload.update(build_soundscape_payload(client, user_id, start, end))
             # A13.1 — duygu profili (0191). Örneklem yetersizse boş döner.
             payload.update(build_mood_payload(client, user_id, start, end))
+            # A13.5 — takıntı (0193). Yoğunlaşma eşiği altındaysa boş döner.
+            payload.update(build_obsession_payload(client, user_id, start, end))
+            # A13.6 — top albümler (0192). ≥3 farklı şarkı şartı RPC'de.
+            payload.update(build_top_albums_payload(client, user_id, start, end))
+            # A13.2 + A13.3 + A13.7 — kart değil, satır besleyen sayılar.
+            payload.update(build_recap_extras_payload(client, user_id, start, end))
 
             client.rpc(
                 "upsert_recap_partial",

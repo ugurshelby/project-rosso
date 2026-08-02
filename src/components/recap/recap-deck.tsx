@@ -15,6 +15,8 @@ import { StreakCard, type StreakData } from './cards/streak-card'
 import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
 import { SoundscapeCard, type SoundscapeData } from './cards/soundscape-card'
 import { MoodCard, type MoodData } from './cards/mood-card'
+import { ObsessionCard, type ObsessionData } from './cards/obsession-card'
+import { TopAlbumsCard, type TopAlbum } from './cards/top-albums-card'
 import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
 import { PlacardCard, type PlacardData } from './cards/placard-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
@@ -43,6 +45,10 @@ export interface RecapDeckData {
   soundscape: SoundscapeData | null
   /** A13.1 — duygu profili. Örneklem yetersizse cron hiç yazmaz → null. */
   mood: MoodData | null
+  /** A13.5 — takıntı. Yoğunlaşma eşiği altındaysa null. */
+  obsession: ObsessionData | null
+  /** A13.6 — top albümler (yalnız yıllıkta anlamlı; ≥3 farklı şarkı şartı). */
+  topAlbums: TopAlbum[]
   /** Kart 9 — yıl özeti poster (yalnız yıllıkta). */
   yearMatrix: YearMatrixData | null
   /** Kart 10 — kapanış plaketi. Ad + toplam dakika hazırsa basılır. */
@@ -90,6 +96,14 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   // sorusunun ardından "ne hissederek dinledin" gelir.
   if (data.mood) {
     cards.push({ key: 'mood', node: <MoodCard data={data.mood} /> })
+  }
+  // A13.5 — takıntı. Duygudan sonra: genel resimden tek bir ana iner.
+  if (data.obsession) {
+    cards.push({ key: 'obsession', node: <ObsessionCard data={data.obsession} /> })
+  }
+  // A13.6 — albümler. Takıntıdan sonra: tek şarkıdan bütün albümlere açılır.
+  if (data.topAlbums.length > 0) {
+    cards.push({ key: 'albums', node: <TopAlbumsCard albums={data.topAlbums} /> })
   }
   // Yıl özeti poster — kapanıştan hemen önce (yalnız yıllık recap'te dolu).
   if (data.yearMatrix) {

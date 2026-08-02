@@ -32,6 +32,16 @@ export interface ManifestoData {
    */
   car_hours?: number
   car_sessions?: number
+  /**
+   * A13.7 — tür çeşitliliği. Plan: *"manifesto SATIRI"* — ayrı kart değil.
+   * Dört dev satıra beşinci eklemez; A6 ile aynı dipnot bölgesinde durur.
+   */
+  genre_count?: number
+  /**
+   * A13.2 — dönem keşif toplamı. Aylık Discovery kartı (Kart 5) korunur;
+   * bu, dönemin tamamına bakan ayrı bir sayı.
+   */
+  new_artists?: number
 }
 
 const nf = new Intl.NumberFormat('tr-TR')
@@ -79,7 +89,10 @@ export function ManifestoCard({ data }: { data: ManifestoData }) {
           </motion.p>
         ))}
 
-        {/* A6 — dipnot. Sayı bağırmaz, hatırlatır. */}
+        {/* Dipnotlar — sayı bağırmaz, hatırlatır.
+            A6 (araba) · A13.7 (tür çeşitliliği) · A13.2 (keşif toplamı).
+            Üçü de "ayrı kart DEĞİL" kuralına tabi; dört dev satırın ritmini
+            bozmadan altta dururlar. Verisi olmayan satır hiç basılmaz. */}
         {data.car_sessions ? (
           <motion.p
             className={styles.footnote}
@@ -88,6 +101,28 @@ export function ManifestoCard({ data }: { data: ManifestoData }) {
             transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 }}
           >
             Bunun {nf.format(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.
+          </motion.p>
+        ) : null}
+
+        {data.genre_count ? (
+          <motion.p
+            className={styles.footnote}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 + 0.05 }}
+          >
+            {nf.format(data.genre_count)} farklı tür arasında dolaştın.
+          </motion.p>
+        ) : null}
+
+        {data.new_artists ? (
+          <motion.p
+            className={styles.footnote}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 + 0.1 }}
+          >
+            {nf.format(data.new_artists)} sanatçıyla ilk kez tanıştın.
           </motion.p>
         ) : null}
       </div>

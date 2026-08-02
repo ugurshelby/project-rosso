@@ -183,6 +183,61 @@ export interface RecapDetail {
   soundscape: RecapSoundscapePayload | null
   /** A13.1 — duygu profili (0191). Örneklem yetersizse cron hiç yazmaz. */
   mood: RecapMoodPayload | null
+  /** A13.5 — takıntı. Yoğunlaşma eşiği altındaysa cron hiç yazmaz. */
+  obsession: RecapObsessionPayload | null
+  /** A13.6 — top albümler (≥3 farklı şarkı şartı RPC'de). */
+  topAlbums: RecapAlbumPayload[]
+  /** A13.2 + A13.3 + A13.7 — kart değil, satır besleyen sayılar. */
+  extras: RecapExtrasPayload | null
+}
+
+/** A13.5 — takıntı payload'ı. Yoğunlaşma ölçer, toplam çalma değil (0193). */
+export interface RecapObsessionPayload {
+  title: string
+  artist: string
+  plays: number
+  hours: number
+  share_pct: number
+  span_days: number
+  peak_window_plays: number
+  peak_window_start: string | null
+}
+
+/** A13.6 — albüm satırı. */
+export interface RecapAlbumPayload {
+  album: string
+  artist: string
+  distinct_tracks: number
+  plays: number
+  hours: number
+}
+
+/**
+ * A13.2 + A13.3 + A13.7 — üçü de AYRI KART DEĞİL, satır besler.
+ * Ayrı payload dalı açmak kart olmayan şeye kart muamelesi olurdu.
+ */
+export interface RecapExtrasPayload {
+  discovery_total?: {
+    new_artists: number
+    new_tracks: number
+    total_artists: number
+    total_tracks: number
+    discovery_rate: number | null
+  }
+  number_one?: {
+    artist_name: string | null
+    artist_hours: number | null
+    artist_plays: number
+    track_title: string | null
+    track_artist: string | null
+    track_hours: number | null
+    track_plays: number
+  }
+  genre_variety?: {
+    genre_count: number
+    top_genre: string | null
+    top_genre_pct: number | null
+  }
 }
 
 /**
@@ -239,6 +294,9 @@ export async function getRecapDetail(
       peakDay: (payload.peak_day ?? null) as RecapPeakDayPayload | null,
       soundscape: (payload.soundscape ?? null) as RecapSoundscapePayload | null,
       mood: (payload.mood ?? null) as RecapMoodPayload | null,
+      obsession: (payload.obsession ?? null) as RecapObsessionPayload | null,
+      topAlbums: (payload.top_albums ?? []) as RecapAlbumPayload[],
+      extras: (payload.extras ?? null) as RecapExtrasPayload | null,
     }
   } catch (err) {
     void systemLog({

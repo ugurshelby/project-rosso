@@ -17,10 +17,14 @@
   overflow: hidden;
 }
 
+/* H-FAZ 0: dikey padding `cqw` (genişlik) tabanlıydı — dar telefonda ~20px'e
+   düşüp story-bar ve künye şeridinin altına giriyordu. Yatay padding aynı
+   kalır; dikeyi chrome token'ından gelir. */
 .content {
   height: 100%;
   width: 100%;
-  padding: clamp(1.25rem, 5cqw, 3.5rem);
+  padding: var(--recap-chrome-top, 40px) clamp(1.25rem, 5cqw, 3.5rem)
+    var(--recap-chrome-bottom, 56px);
   display: grid;
   /* Mobil: iki eşit parça — üstte tarih, altta pullar. */
   grid-template-rows: 1fr 1fr;

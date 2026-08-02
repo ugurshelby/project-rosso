@@ -15,6 +15,10 @@
      Tablet   : 2×3 bento matrisi — Top 1 geniş hücre, kalan 4 kare
      Masaüstü : dikey 5 sütun, üstte kare görsel + altta dikey ad */
 
+/* H-FAZ 0 (2026-08-02): mobilde chrome payı YOKTU — tablet/masaüstü
+   kırılımları `.frame`e dikey padding veriyordu ama mobil varsayılan
+   vermiyordu, 5 satır tam yüksekliği bölüşünce sonuncusu ROSSO künye
+   şeridinin altında kalıyordu (R2). Token `recap-stage.module.css`te. */
 .frame {
   position: relative;
   height: 100%;
@@ -24,6 +28,8 @@
   container-type: size;
   display: flex;
   flex-direction: column;
+  padding-top: var(--recap-chrome-top, 40px);
+  padding-bottom: var(--recap-chrome-bottom, 56px);
 }
 
 /* ── MOBİL (varsayılan): 5 yatay satır, solda kare pul ── */

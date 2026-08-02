@@ -55,4 +55,16 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
+
+  /* ── Chrome güvenli bölgeleri (H-FAZ 0, 2026-08-02) ──
+     Story-bar (üst) ve ROSSO künye şeridi (alt) `position: absolute` overlay.
+     Kartlar tam yüksekliği kullandığı için liste yoğun kartlarda son satır
+     footer'ın ALTINDA kalıyordu (R2: kart 3-4'te 5. satır okunmuyordu).
+
+     Kartlar bu token'ları okuyup içeriklerini o kadar içeri çeker. Tek yerden
+     tanımlanır: şerit yüksekliği değişirse yalnız burası güncellenir.
+     Değerler ölçüldü (2026-08-02): footer padding 16+20 + 10px satır ≈ 56px,
+     story-bar padding 12+16 + 3px segment ≈ 40px. */
+  --recap-chrome-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  --recap-chrome-top: 40px;
 }

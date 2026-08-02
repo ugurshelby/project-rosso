@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Disc3 } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
+import { LikeButton } from './like-button'
 import type { DiscoveryBucket, DiscoveryTrack, LikedSong } from '@/lib/library/liked-songs'
 import styles from './library-tabs.module.css'
 
@@ -124,6 +125,14 @@ export function LibraryTabs({ activeTab, page, pageSize, items, total, counts }:
                   <span className={styles.artist}>{item.artistName}</span>
                 </span>
                 <span className={styles.plays}>{playLabel(item)}</span>
+                {/* A5 — satırda beğeni aksiyonu (plan P1: "satırda A5 aksiyonu").
+                    "Gözden Kaçırdıkların" sekmesinde henüz beğenilmemiş,
+                    diğerlerinde beğenilidir — durum sekmeye göre türetilir. */}
+                <LikeButton
+                  spotifyTrackId={item.spotifyId}
+                  initialLiked={activeTab !== 'overlooked'}
+                  title={item.title}
+                />
               </li>
             ))}
           </ol>

@@ -5,7 +5,9 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { isUuid } from '@/lib/security/route-params'
 import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
+import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-chart'
 import { TrackTable } from '@/components/playlists/track-table'
+import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
 import { SyncToggle } from '@/components/playlists/sync-toggle'
 import { RecommendationsSection } from './recommendations-section'
 import {
@@ -69,14 +71,20 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
 
   if (!playlist) notFound()
 
-  // A1 — şarkı bazında eklenme tarihi (Faz 4; migration 0180).
+  // A1 + A8 — ikisi de `playlist_track_events`'ten okur ve birbirine bağlı
+  // değil → paralel. (A8 = migration 0182: eşleştirme A1 ile birebir aynı,
+  // ad VEYA URI. Tek parametreli eski imza 21 listede çalışıyordu, bu 30'da.)
+  //
   // ⚠ Eşleşme KISMİ: Spotify export'unda playlist URI'si yok, ad üzerinden
-  // eşleşiyoruz (112 listenin ~30'u). Eşleşmeyen listede harita boş döner ve
-  // sütun hiç görünmez — "bilinmiyor" yazmayız.
-  const { data: addedRows } = await supabase.rpc('playlist_track_added_dates', {
-    p_user_id: user.id,
-    p_playlist_id: id,
-  })
+  // eşleşiyoruz (112 listenin 30'u — ölçüldü). Eşleşmeyen listede harita boş
+  // döner ve sütun hiç görünmez; grafik de hiç render edilmez.
+  const [{ data: addedRows }, growthSeries] = await Promise.all([
+    supabase.rpc('playlist_track_added_dates', {
+      p_user_id: user.id,
+      p_playlist_id: id,
+    }),
+    getPlaylistGrowth(user.id, id),
+  ])
   const addedAtByTrack = new Map<string, string>(
     (addedRows ?? [])
       .filter((r): r is { track_id: string; added_at: string } => Boolean(r.added_at))
@@ -141,6 +149,11 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       <section className={styles.trackSection} aria-label="Şarkılar">
         <TrackTable rows={trackRows} />
       </section>
+
+      {/* A8 — büyüme grafiği. Şarkı tablosundan SONRA: önce "bu listede ne var"
+          sorusu cevaplanır, sonra "nasıl bu hâle geldi". Seri 3 aydan kısaysa
+          bileşen kendisi null döner (eşleşen 30 listenin 16'sı geçiyor). */}
+      <PlaylistGrowthChart series={growthSeries} title={`${playlist.name} nasıl büyüdü`} />
 
       {/* FAZ 7 (B21): öneri yoksa bileşen kendisi null döner — boş kutu göstermeyiz.
           2026-07-30 (Aşama 1, Bulgu 6.2-A): en ağır sorgu (4400 ms ort.) buradan

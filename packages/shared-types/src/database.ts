@@ -2864,14 +2864,23 @@ export type Database = {
       }
       pass_candidate: { Args: { p_candidate: string }; Returns: undefined }
       plan_daily_migration_limit: { Args: { p_plan: string }; Returns: number }
-      playlist_growth_series: {
-        Args: { p_playlist_uri?: string; p_user_id: string }
-        Returns: {
-          added_count: number
-          cumulative_count: number
-          month: string
-        }[]
-      }
+      playlist_growth_series:
+        | {
+            Args: { p_playlist_id: string; p_user_id: string }
+            Returns: {
+              added_count: number
+              cumulative_count: number
+              month: string
+            }[]
+          }
+        | {
+            Args: { p_playlist_uri?: string; p_user_id: string }
+            Returns: {
+              added_count: number
+              cumulative_count: number
+              month: string
+            }[]
+          }
       playlist_reco_candidates: {
         Args: never
         Returns: {

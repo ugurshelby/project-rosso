@@ -354,10 +354,14 @@
 /* ── Top-3 podyum (eski "Yılın şarkısı" kartı buraya taşındı, 2026-07-14) ──
    Ortada #1 (büyük/vurgulu), yanlarda #2/#3 (küçük). */
 
+/* `align-items: end` yerine `stretch`: slotlar aynı yüksekliği paylaşır,
+   podyum farkı içerik uzunluğundan değil BİLİNÇLİ padding'den gelir
+   (`.podiumSide` alçak, `.podiumCenter` yüksek). Uzun bir ad artık yan
+   slotu yukarı itemez. */
 .podium {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr) minmax(0, 1fr);
-  align-items: end;
+  align-items: stretch;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
@@ -374,7 +378,11 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Yan slotlar alta yaslanır — üstte kalan boşluk podyum basamağı hissini
+   verir (#1 daha yüksekte durur). `stretch` ile slot yükseklikleri eşit
+   olduğu için bu boşluk artık içerik uzunluğuna göre kaymaz. */
 .podiumSide {
+  justify-content: flex-end;
   padding-bottom: var(--space-2);
 }
 
@@ -428,12 +436,34 @@
   text-shadow: 0 0 12px color-mix(in srgb, var(--y-accent) 80%, transparent);
 }
 
+/* I-FAZ 0 (2026-08-02) — J2 kök nedeni:
+   Podyum `align-items: end` ile hizalanıyor. Uzun bir şarkı adı yan slotun
+   metin bloğunu büyütünce o slot yukarı taşıyor ve #1 görsel olarak #2'nin
+   ALTINDA kalıyordu — podyum hiyerarşisi tersine dönüyordu.
+
+   İki katmanlı savunma:
+     1. `displayTrackTitle` seri önekini keser (kaynakta kısaltma)
+     2. Buradaki 2 satır clamp + sabit metin yüksekliği (layout garantisi)
+
+   Tam başlık `title` attribute'unda — bilgi kaybolmaz. */
+.podiumTitle,
+.podiumTitleCenter {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .podiumTitle {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
-  text-align: center;
-  overflow-wrap: anywhere;
+  /* 2 satır × 1.25 line-height — bir satırlık ad da aynı yeri kaplar,
+     slot yüksekliği içerikten bağımsız sabit kalır. */
+  min-height: calc(2em * 1.25);
   color: rgba(255, 255, 255, 0.92);
 }
 
@@ -441,8 +471,7 @@
   font-size: clamp(0.9rem, 2.6vw, 1rem);
   font-weight: 800;
   line-height: 1.25;
-  text-align: center;
-  overflow-wrap: anywhere;
+  min-height: calc(2em * 1.25);
   color: #fff;
 }
 
@@ -452,6 +481,13 @@
   text-align: center;
   color: rgba(255, 255, 255, 0.58);
   overflow-wrap: anywhere;
+  /* Sanatçı adı tek satır — ikinci satıra taşarsa slot dengesi yine bozulur. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  min-height: 1.3em;
 }
 
 /* ── Kalan şarkılar — endless-loop şerit (src/components/media/marquee.tsx) ── */
@@ -733,7 +769,7 @@
   }
 }
 
-/* ── Şu an — yolculuğun devam eden anı ─────────────────────────────────── */
+/* ── Bugün — yolculuğun devam eden anı ─────────────────────────────────── */
 
 .today {
   margin-top: var(--space-10);

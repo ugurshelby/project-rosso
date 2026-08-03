@@ -48,10 +48,19 @@
 }
 
 /* ── Sekmeler ───────────────────────────────────────────────────────────── */
+/* ⚠ 5 sekme dar ekrana sığmaz. Sayfa gövdesi ASLA yatay kaymaz (CLAUDE.md
+   §5.1) — bu yüzden taşma şeridin KENDİ içinde çözülür: kaydırılabilir kap.
+   `flex-shrink: 0` olmadan sekmeler ezilir ve etiketler kırpılır. */
 .tabs {
   display: flex;
   gap: var(--space-1);
   border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab {
@@ -63,6 +72,8 @@
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 160ms ease, border-color 160ms ease;
 }
 
@@ -303,12 +314,15 @@
   color: var(--color-text-secondary);
 }
 
-/* Çok çip uyarısı — ENGELLEMEZ, yalnız söyler. */
+/* Çok çip uyarısı — ENGELLEMEZ, yalnız söyler.
+   ⚠ Accent DEĞİL (dashboard-design §3.1): mor "buradasın / bunu yapabilirsin"
+   der, bir şeyin dikkat istediğini söylemez. Uyarı `--color-warning` kullanır.
+   Aynı hata daha önce playlist kartlarında yapılmış ve Efendim yakalamıştı. */
 .warn {
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--color-text-secondary);
-  border-left: 2px solid var(--color-accent);
+  border-left: 2px solid var(--color-warning);
   padding-left: var(--space-3);
 }
 
@@ -472,11 +486,22 @@
   min-height: 3.5rem;
 }
 
+/* ⚠ Focus ring TÜM etkileşimli öğelerde — yalnız form alanlarında değil.
+   Bu sayfa klavyeyle kullanılmak üzere tasarlandı (Enter/Esc/A/1-9/←→); çipler
+   ve sekmeler odakta görünmezse klavye kullanıcısı nerede olduğunu bilemez.
+   `:focus-visible` fare tıklamasında halka çıkarmaz, yalnız klavyede. */
 .textarea:focus-visible,
 .input:focus-visible,
-.select:focus-visible {
+.select:focus-visible,
+.chip:focus-visible,
+.tab:focus-visible,
+.primaryButton:focus-visible,
+.ghostButton:focus-visible,
+.anchorButton:focus-visible,
+.editorHeader:focus-visible,
+.anchorRow input:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .select {
@@ -622,11 +647,34 @@
   padding: var(--space-4) 0 var(--space-5);
 }
 
+/* ── Dar ekran ──────────────────────────────────────────────────────────────
+   `.select` min-width 9rem + `.input` + "Ekle" butonu bir satıra sığmaz;
+   `.inlineForm` zaten sarmalıyor ama select dar ekranda tam genişlik almalı,
+   yoksa yanında 2rem'lik kullanışsız bir input artığı kalır. */
+@media (max-width: 480px) {
+  .select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .input {
+    flex: 1 1 100%;
+  }
+
+  /* Kısayol ipuçları dar ekranda yer kaplıyor ve dokunmatikte anlamsız —
+     klavye yok. Gizlenir; işlev kaybolmaz. */
+  .shortcuts {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tab,
   .chip,
   .primaryButton,
-  .ghostButton {
+  .ghostButton,
+  .anchorButton,
+  .editorHeader {
     transition: none;
   }
 }

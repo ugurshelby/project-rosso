@@ -391,7 +391,13 @@ export function AnnotatePanel({ targetType, targets, tagsByFacet, existing }: Pr
         <button type="button" className={styles.primaryButton} onClick={save} disabled={saving}>
           {saving ? 'Kaydediliyor…' : isLast ? 'Kaydet' : 'Kaydet ve devam'}
         </button>
-        {status && <span className={styles.statusText}>{status}</span>}
+        {/* ⚠ role="status" şart: kaydetme sonucu sessizce metin değiştirirse
+            ekran okuyucu kullanıcısı işlemin bitip bitmediğini bilemez. */}
+        {status && (
+          <span className={styles.statusText} role="status">
+            {status}
+          </span>
+        )}
         <span className={styles.shortcuts}>
           <kbd className={styles.kbd}>Enter</kbd> kaydet
           <kbd className={styles.kbd}>Esc</kbd> atla
@@ -419,18 +425,26 @@ function CustomTagInput({
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
+  // ⚠ Hata SÖYLENİR. Sessizce `return` edilirse kullanıcı "Ekle"ye basar,
+  // hiçbir şey olmaz ve nedenini bilmez — bozuk sanır ya da tekrar tekrar
+  // dener.
+  const [error, setError] = useState<string | null>(null)
 
   const submit = useCallback(async () => {
     const label = value.trim()
     if (!label || busy) return
     setBusy(true)
+    setError(null)
     try {
       const res = await fetch('/api/rosetta/tag', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ label, facet }),
       })
-      if (!res.ok) return
+      if (!res.ok) {
+        setError('Çip eklenemedi — tekrar dene')
+        return
+      }
       const json = (await res.json()) as { tag_key: string; label: string }
       onAdded({
         tag_key: json.tag_key,
@@ -443,6 +457,8 @@ function CustomTagInput({
       })
       setValue('')
       setOpen(false)
+    } catch {
+      setError('Ağ hatası — tekrar dene')
     } finally {
       setBusy(false)
     }
@@ -480,10 +496,16 @@ function CustomTagInput({
         placeholder="örn. Ankara gecesi"
         className={styles.input}
         aria-label={`${FACET_LABELS[facet]} için yeni çip`}
+        aria-invalid={error ? true : undefined}
       />
       <button type="button" className={styles.ghostButton} onClick={submit} disabled={busy}>
-        Ekle
+        {busy ? '…' : 'Ekle'}
       </button>
+      {error && (
+        <span className={styles.statusText} role="status">
+          {error}
+        </span>
+      )}
     </span>
   )
 }

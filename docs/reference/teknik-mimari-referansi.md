@@ -684,6 +684,51 @@ kolonlar hariç + block filtreli) · `profile-photos` (private storage bucket, E
 
 **Not:** `enrichment_cache`, `enrichment_checkpoints` tabloları eski mimariye aitti — yeni cron-tabanlı sistemde kullanılmıyor. Genre enrichment artık `genres IS NULL` filtresiyle idempotent; cursor gerekmez.
 
+### 6.1 Rosetta — Müzik İşletim Sistemi (Beta, 2026-08-03)
+
+Kullanıcının playlist'lerine **anlam, sınır ve amaç** yükleyip bunları
+çalıştırılabilir kurala çeviren katman. Beta: `canUseRosetta()` allowlist'i
+(`src/lib/rosetta/access.ts`) — erişim yoksa **404** döner (403 değil: beta
+özelliğin varlığı sızdırılmaz). Sayfa ve **her API rotası aynı** fonksiyonu
+çağırır.
+
+> ⚠ **Spotify Audio Features YOK** (ölçüldü 2026-08-03: `energy`, `valence`,
+> `tempo`… için sıfır kolon). Sistemin tüm mimarisi buna dayanır: "kirli gitar"
+> gibi tercihler ölçülemez, **kullanıcının işaretlediği MİHENK TAŞI
+> şarkılardan** öğrenilir. `anchor_count = 0` olan etiket skorlamaya GİRMEZ.
+
+| Tablo | Ne tutar |
+|---|---|
+| `rosetta_manifesto` | Kullanıcı başına TEK satır. `payload` jsonb: `hard_filters` (TÜM listelerde geçerli kırmızı çizgi), `era_bias {from,to}`. ⚠ `vocal_pref` YOK — sanatçı vokal cinsiyeti verisi mevcut değil (0204) |
+| `rosetta_constitution` | Playlist başına anayasa: `class` (6 sınıf, **eşiği belirler**), `purpose`, `red_lines`, `seeking`, `dna_statement`, `siblings` (Jaccard). ⚠ `purpose`/`red_lines` ÜRETİLMEZ — ölçümden çıkarılamaz |
+| `rosetta_tag` | Çip sözlüğü + **ÜRETİLEN** `signature`. 4 facet: `emotion(10)·context(6)·atmosphere(12)·sound(5)` = 33 sistem çipi (0203). Kullanıcı çipi `is_system=false`. ⚠ MEVSİM burada DEĞİL |
+| `rosetta_annotation` | Etiketleme — üç hedef tipi TEK tabloda (`track`/`artist`/`playlist`). `tags[]`, `energy`, **`season` (mevsimin TEK kaynağı)**, `story`, `is_anchor`, `is_exception`. `target_id` FK TAŞIMAZ (üç farklı tablo) |
+
+**RPC'ler** (11 adet, hepsi `security definer` + `search_path=public`, izin
+`{postgres, authenticated, service_role}`):
+
+| Fonksiyon | İş |
+|---|---|
+| `rosetta_gate(user, playlist, track)` | **BEKÇİ.** Kırmızı çizgi eşleşirse skor HİÇ hesaplanmaz; gerekçe kaynağı söyler (`liste`/`manifesto`). `era_bias` EĞİLİMDİR: skoru ×0.75, sıfırlamaz — yılı bilinmeyen cezalandırılmaz. Eşik SINIFA göre (genre 55 · mood/activity 45 · artist/collection 35 · dynamic 25) |
+| `rosetta_suggest` | Kullanıcının dinlediği ama listede olmayan şarkılardan bekçiden geçenler. ⚠ Dış kaynak YOK |
+| `rosetta_build_tag_signature` | İmza çıkarır (sanatçı %35 · tür %35 · yıl %15 · süre %15). Etiketleme sonrası tetiklenir, cron yok |
+| `rosetta_track_affinity` | Şarkı × imza yakınlığı |
+| `rosetta_seed_tags` · `rosetta_add_custom_tag` | Sözlük. ⚠ `tag_key` normalizasyonu **yalnız DB'de** (Türkçe aksan + boşluk) — iki yerde olsa aynı çip iki anahtarla bölünür |
+| `rosetta_seed_constitution` · `rosetta_refresh_draft_classes` | Taslak anayasa üretici (`on conflict do nothing` = kullanıcı emeğini ezmez) |
+| `rosetta_annotation_candidates` · `rosetta_artist_candidates` · `rosetta_playlist_candidates` | Etiketleme adayları. ⚠ Gürültü filtresi: `reason_start <> 'unknown'` + `ms_played >= 30000` |
+
+**API:** `/api/rosetta/annotate` · `/constitution` · `/manifesto` · `/tag` ·
+`/gate` (`?track=` tekil karar, `?suggest=1` aday listesi).
+**Sayfa:** `/rosetta` — 5 sekme (Etiketle · Anayasalar · Manifesto · Listeyi
+büyüt · Genel bakış).
+
+⚠ **Spotify'a HİÇBİR ŞEY YAZMAZ** — yalnız öneri gösterir. Dış dünyaya otomatik
+yazma yok.
+
+**Migration'lar:** 0196 (şema) · 0197 (motor) · 0198 (fix 42702) · 0199 (taslak
+üretici) · 0200 (sınıf heuristiği fix) · 0201-0202 (adaylar) · 0203 (çip
+sözlüğü 6→4 facet, mevsim tek kaynağa) · 0204 (era_bias + kırmızı çizgi kaynağı).
+
 ---
 
 ## 7. AI Özellik Referansları (İleride)

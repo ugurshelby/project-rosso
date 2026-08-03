@@ -79,7 +79,11 @@ export function SuggestPanel({ playlists }: Props) {
         Bu ekran Spotify&apos;a hiçbir şey yazmaz.
       </p>
 
-      {status && <div className={styles.empty}>{status}</div>}
+      {status && (
+        <div className={styles.empty} role="status">
+          {status}
+        </div>
+      )}
 
       {rows && rows.length > 0 && (
         <div className={styles.rows}>
@@ -88,7 +92,8 @@ export function SuggestPanel({ playlists }: Props) {
               <div className={styles.rowMain}>
                 <span className={styles.rowTitle}>{r.title}</span>
                 <span className={styles.rowSub}>
-                  {r.artist_name ?? '—'} · {r.play_count} dinleme
+                  {/* Sayı Türkçe binlik ayraçla — dashboard-design §3.5 */}
+                  {r.artist_name ?? '—'} · {r.play_count.toLocaleString('tr-TR')} dinleme
                 </span>
               </div>
               <span

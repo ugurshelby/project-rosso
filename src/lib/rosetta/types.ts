@@ -81,11 +81,22 @@ export interface RosettaTag {
   computed_at: string | null
 }
 
-/** Global manifesto — tüm playlist'lerin üstünde geçerli. */
+/**
+ * Global manifesto — tüm playlist'lerin üstünde geçerli.
+ *
+ * ⚠ `vocal_pref` YOK ve eklenmemeli (0204). Ölçüldü 2026-08-03: `gender`
+ * kolonu yalnız `social_profiles`'ta var ve o KULLANICILARIN cinsiyeti —
+ * şarkıcıların değil. Sanatçı vokal cinsiyeti verisi bu veritabanında yok.
+ * Alanı tipte tutmak ileride birini "veri var" sanmaya iter; motor da onu
+ * hiç okumadığı için sessizce hiçbir şey yapmayan bir ayar üretirdi.
+ *
+ * `era_bias` EĞİLİMDİR, sınır değil: bekçi skoru 0.75 çarpar, sıfırlamaz
+ * (0204). Sert sınır isteyen `year_before`/`year_after` kırmızı çizgisini
+ * kullanır.
+ */
 export interface ManifestoPayload {
   audio_prefs?: { tag: string; note?: string }[]
   hard_filters?: RedLine[]
-  vocal_pref?: 'male' | 'female' | 'any'
   era_bias?: { from?: number; to?: number }
 }
 
@@ -127,12 +138,20 @@ export interface RosettaAnnotation {
   exception_note: string | null
 }
 
-/** `rosetta_gate` çıktısı. */
+/**
+ * `rosetta_gate` çıktısı.
+ *
+ * `red_line_source` yalnız `verdict === 'rejected'` iken gelir (0204) ve
+ * sınırın NEREDE tanımlı olduğunu söyler: `'manifesto'` = global, tüm
+ * listelerde geçerli · `'liste'` = yalnız bu playlist'e özel. Kullanıcı 39
+ * listeden birinde ret görünce sınırı doğru yerde arayabilsin diye var.
+ */
 export interface GateResult {
   verdict: GateVerdict
   score: number | null
   threshold?: number
   class?: PlaylistClass
+  red_line_source?: 'manifesto' | 'liste'
   matched_tags: { tag: string; label: string; affinity: number }[]
   reasons: string[]
 }

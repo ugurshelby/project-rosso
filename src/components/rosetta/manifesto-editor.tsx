@@ -12,9 +12,14 @@ import styles from './rosetta.module.css'
  * hiç hesaplamaz. Buraya "Bengü" yazmak, 39 listenin hepsinde Bengü'yü kapatır.
  * Metin bunu açıkça söylemeli — kullanıcı sandığından geniş bir sınır koyuyor.
  *
- * ⚠ `vocal_pref` ve `era_bias` şu an motor tarafından OKUNMUYOR (0197 yalnız
- * `hard_filters` okuyor). Kaydedilirler ama davranışı değiştirmezler; arayüz
- * bunu gizlemez — çalıştığı sanılan bir ayar, çalışmayan bir ayardan kötüdür.
+ * ⚠ `era_bias` bir EĞİLİMDİR, sınır değil: bekçi skoru 0.75 çarpar, sıfırlamaz
+ * (0204). "1990 sonrasını severim" diyen biri 1989 yapımı bir başyapıtı
+ * sessizce kaybetmemeli. Sert sınır isteyen `year_before`/`year_after`
+ * kırmızı çizgisini kullanır — arayüz bu ayrımı açıkça söyler.
+ *
+ * ⚠ `vocal_pref` YOK: ölçüldü, sanatçı vokal cinsiyeti verisi bu veritabanında
+ * yok (`gender` yalnız `social_profiles`'ta = kullanıcı cinsiyeti). Çalıştığı
+ * sanılan bir ayar, hiç olmayan ayardan kötüdür.
  */
 
 const RED_LINE_TYPES: { key: RedLineType; label: string; placeholder: string }[] = [
@@ -29,8 +34,17 @@ export function ManifestoEditor({ initial }: { initial: ManifestoPayload }) {
   const [filters, setFilters] = useState<RedLine[]>(initial.hard_filters ?? [])
   const [rlType, setRlType] = useState<RedLineType>('artist')
   const [rlValue, setRlValue] = useState('')
+  // Yıl alanları METİN olarak tutulur: `number` state'te kullanıcı alanı
+  // silmeye çalışınca NaN ya da 0 sıkışır ve kutu temizlenemez.
+  const [eraFrom, setEraFrom] = useState(initial.era_bias?.from?.toString() ?? '')
+  const [eraTo, setEraTo] = useState(initial.era_bias?.to?.toString() ?? '')
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
+
+  const eraError =
+    eraFrom && eraTo && Number(eraFrom) > Number(eraTo)
+      ? 'Başlangıç yılı bitiş yılından büyük olamaz'
+      : null
 
   const add = useCallback(() => {
     const v = rlValue.trim()
@@ -42,13 +56,27 @@ export function ManifestoEditor({ initial }: { initial: ManifestoPayload }) {
   }, [rlType, rlValue])
 
   const save = useCallback(async () => {
+    if (eraError) {
+      setStatus(eraError)
+      return
+    }
     setSaving(true)
     setStatus(null)
     try {
+      const from = eraFrom ? Number(eraFrom) : undefined
+      const to = eraTo ? Number(eraTo) : undefined
       const res = await fetch('/api/rosetta/manifesto', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hard_filters: filters }),
+        body: JSON.stringify({
+          hard_filters: filters,
+          // İki uç da boşsa alan hiç gönderilmez — boş bir `era_bias` nesnesi
+          // yazmak, motorda "eğilim var ama sınırsız" gibi anlamsız bir durum
+          // üretirdi.
+          ...(from != null || to != null
+            ? { era_bias: { ...(from != null ? { from } : {}), ...(to != null ? { to } : {}) } }
+            : {}),
+        }),
       })
       setStatus(res.ok ? 'Kaydedildi' : 'Kaydedilemedi — tekrar dene')
     } catch {
@@ -56,7 +84,7 @@ export function ManifestoEditor({ initial }: { initial: ManifestoPayload }) {
     } finally {
       setSaving(false)
     }
-  }, [filters])
+  }, [filters, eraFrom, eraTo, eraError])
 
   return (
     <div className={styles.annotate}>
@@ -124,11 +152,73 @@ export function ManifestoEditor({ initial }: { initial: ManifestoPayload }) {
         </div>
       </div>
 
+      {/* Dönem eğilimi — SINIR DEĞİL, eğilim. Bu ayrım metinde açıkça yazılı:
+          kullanıcı sert sınır sandığı bir şeyi yumuşak zannetmemeli, tersi de. */}
+      <div className={styles.facetGroup}>
+        <div className={styles.facetHead}>
+          <span className={styles.facetLabel}>DÖNEM EĞİLİMİ</span>
+          <span className={styles.facetQuestion}>Hangi yıllara yakınsın? (opsiyonel)</span>
+        </div>
+        <div className={styles.inlineForm}>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={2100}
+            value={eraFrom}
+            onChange={(e) => setEraFrom(e.target.value)}
+            placeholder="1990"
+            className={styles.input}
+            aria-label="Başlangıç yılı"
+          />
+          <span className={styles.cardMeta}>—</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1900}
+            max={2100}
+            value={eraTo}
+            onChange={(e) => setEraTo(e.target.value)}
+            placeholder="2026"
+            className={styles.input}
+            aria-label="Bitiş yılı"
+          />
+          {(eraFrom || eraTo) && (
+            <button
+              type="button"
+              className={styles.ghostButton}
+              onClick={() => {
+                setEraFrom('')
+                setEraTo('')
+              }}
+            >
+              Temizle
+            </button>
+          )}
+        </div>
+        <p className={styles.criterion}>
+          Bu bir <strong>sınır değil, eğilim</strong>: aralık dışındaki şarkının skoru düşer ama
+          elenmez — 1989 yapımı bir başyapıtı kaybetmeyesin diye. Kesin sınır istiyorsan yukarıdan{' '}
+          <em>&quot;Şu yıldan önce/sonra&quot;</em> ekle. Yılı bilinmeyen şarkılar
+          cezalandırılmaz.
+        </p>
+        {eraError && <p className={styles.warn}>{eraError}</p>}
+      </div>
+
       <div className={styles.actionRow}>
-        <button type="button" className={styles.primaryButton} onClick={save} disabled={saving}>
+        <button
+          type="button"
+          className={styles.primaryButton}
+          onClick={save}
+          disabled={saving || Boolean(eraError)}
+        >
           {saving ? 'Kaydediliyor…' : 'Manifestoyu kaydet'}
         </button>
-        {status && <span className={styles.statusText}>{status}</span>}
+        {status && (
+          <span className={styles.statusText} role="status">
+            {status}
+          </span>
+        )}
       </div>
     </div>
   )

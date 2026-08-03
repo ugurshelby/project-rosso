@@ -23,8 +23,6 @@ const VALID_RED_LINE_TYPES = new Set<RedLineType>([
   'year_after',
 ])
 
-const VALID_VOCAL = new Set(['male', 'female', 'any'])
-
 function parseRedLines(input: unknown): RedLine[] | null {
   if (!Array.isArray(input)) return null
   const out: RedLine[] = []
@@ -54,25 +52,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'invalid_json' }, { status: 400 })
   }
 
-  const { hard_filters, vocal_pref, era_bias, audio_prefs } = (body ?? {}) as Record<
-    string,
-    unknown
-  >
+  const { hard_filters, era_bias, audio_prefs } = (body ?? {}) as Record<string, unknown>
 
   const filters = parseRedLines(hard_filters ?? [])
   if (!filters) {
     return NextResponse.json({ error: 'invalid_hard_filters' }, { status: 400 })
   }
 
-  if (vocal_pref != null && (typeof vocal_pref !== 'string' || !VALID_VOCAL.has(vocal_pref))) {
-    return NextResponse.json({ error: 'invalid_vocal_pref' }, { status: 400 })
-  }
-
   const payload: ManifestoPayload = { hard_filters: filters }
-
-  if (vocal_pref != null && vocal_pref !== 'any') {
-    payload.vocal_pref = vocal_pref as 'male' | 'female'
-  }
 
   // Dönem eğilimi: yalnız iki uç da makulse yazılır. Ters aralık (from > to)
   // sessizce kabul edilirse hiçbir şarkı eşleşmez ve kullanıcı sebebini

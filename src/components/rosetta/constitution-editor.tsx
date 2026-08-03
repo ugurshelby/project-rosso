@@ -243,7 +243,11 @@ export function ConstitutionEditor({ row, allTags }: Props) {
             >
               {saving ? 'Kaydediliyor…' : 'Anayasayı kaydet'}
             </button>
-            {status && <span className={styles.statusText}>{status}</span>}
+            {status && (
+              <span className={styles.statusText} role="status">
+                {status}
+              </span>
+            )}
           </div>
         </div>
       )}

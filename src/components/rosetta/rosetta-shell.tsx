@@ -80,14 +80,19 @@ export function RosettaShell({
 
   return (
     <>
-      <nav className={styles.tabs}>
+      {/* ⚠ `aria-current="page"` DEĞİL: bunlar sayfa bağlantısı değil, aynı
+          sayfadaki görünüm değiştiriciler. Ekran okuyucu "sayfa" derse
+          kullanıcı gezindiğini sanır. Doğrusu `aria-pressed` — segment
+          davranışını dürüstçe anlatır (tam `role="tablist"` klavye sözleşmesi
+          ok tuşlarını da devralırdı; burada ok tuşları kart gezinmede kullanılıyor). */}
+      <nav className={styles.tabs} aria-label="Rosetta bölümleri">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
             className={`${styles.tab} ${tab === t.key ? styles.tabActive : ''}`}
-            aria-current={tab === t.key ? 'page' : undefined}
+            aria-pressed={tab === t.key}
           >
             {t.label}
           </button>
@@ -158,6 +163,9 @@ export function RosettaShell({
             <h2 className={styles.cardTitle}>Global manifesto</h2>
             <span className={styles.cardMeta}>
               {manifesto.hard_filters?.length ?? 0} sınır
+              {manifesto.era_bias && (manifesto.era_bias.from || manifesto.era_bias.to)
+                ? ` · ${manifesto.era_bias.from ?? '…'}-${manifesto.era_bias.to ?? '…'}`
+                : ''}
             </span>
           </div>
           <ManifestoEditor initial={manifesto} />

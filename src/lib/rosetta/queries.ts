@@ -1,0 +1,185 @@
+import 'server-only'
+
+import { createClient } from '@/lib/supabase/server'
+import type { Json } from '@rosso/shared-types'
+import type {
+  GateResult,
+  ManifestoPayload,
+  PlaylistClass,
+  RedLine,
+  RosettaAnnotation,
+  RosettaConstitution,
+  RosettaTag,
+  SeekingTag,
+  SiblingRef,
+  SuggestRow,
+  TagFacet,
+} from './types'
+
+/**
+ * Rosetta veri erişimi — tüm sorgular burada.
+ *
+ * RLS (0196) kullanıcıyı zaten kendi verisine kilitliyor; buradaki
+ * `user_id` filtreleri ikinci savunma hattıdır, tek savunma değil.
+ */
+
+/** Playlist kartı + anayasası — Anayasalar sekmesini besler. */
+export interface ConstitutionRow extends RosettaConstitution {
+  playlist_name: string
+  track_count: number | null
+}
+
+export async function getConstitutions(userId: string): Promise<ConstitutionRow[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('rosetta_constitution')
+    .select(
+      'playlist_id, class, purpose, red_lines, seeking, dna_statement, siblings, updated_at, playlists!inner(name, track_count)',
+    )
+    .eq('user_id', userId)
+
+  if (error || !data) return []
+
+  // ⚠ `jsonb` kolonları TS'e `Json` olarak gelir; şekilleri DB'de değil bizde
+  // tanımlı (0196 sözleşmesi). `unknown` üzerinden daraltmak zorunlu — `any`
+  // yasak (CLAUDE.md §1).
+  return data.map((row) => {
+    const pl = row.playlists as unknown as { name: string; track_count: number | null }
+    return {
+      playlist_id: row.playlist_id,
+      class: row.class as PlaylistClass,
+      purpose: row.purpose,
+      red_lines: (row.red_lines ?? []) as unknown as RedLine[],
+      seeking: (row.seeking ?? []) as unknown as SeekingTag[],
+      dna_statement: row.dna_statement,
+      siblings: (row.siblings ?? []) as unknown as SiblingRef[],
+      updated_at: row.updated_at,
+      playlist_name: pl?.name ?? '—',
+      track_count: pl?.track_count ?? null,
+    }
+  })
+}
+
+/** Çip sözlüğü, facet'e göre gruplu. */
+export async function getTags(userId: string): Promise<Record<TagFacet, RosettaTag[]>> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('rosetta_tag')
+    .select('tag_key, facet, label, is_system, signature, anchor_count, computed_at')
+    .eq('user_id', userId)
+    .order('label')
+
+  const grouped = {
+    emotion: [],
+    context: [],
+    technical: [],
+    color: [],
+    space: [],
+    season: [],
+  } as Record<TagFacet, RosettaTag[]>
+
+  for (const row of data ?? []) {
+    const facet = row.facet as TagFacet
+    if (grouped[facet]) grouped[facet].push(row as unknown as RosettaTag)
+  }
+  return grouped
+}
+
+export async function getManifesto(userId: string): Promise<ManifestoPayload> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('rosetta_manifesto')
+    .select('payload')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  return (data?.payload ?? {}) as ManifestoPayload
+}
+
+export async function saveManifesto(userId: string, payload: ManifestoPayload): Promise<boolean> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('rosetta_manifesto').upsert({
+    user_id: userId,
+    // ManifestoPayload'ın index imzası yok; `jsonb` kolonu `Json` bekliyor.
+    payload: payload as unknown as Json,
+    updated_at: new Date().toISOString(),
+  })
+  return !error
+}
+
+/**
+ * Etiketleme akışı için aday şarkılar: kullanıcının en çok dinlediği ama
+ * HENÜZ etiketlenmemiş parçalar.
+ *
+ * ⚠ `unknown` reason_start ve 30 sn altı dinlemeler elenir — bunlar gerçek
+ * dinleme değil (ölçüldü: 104 kayıt, biri tek günde 35 kez takılı kalmış bir
+ * cihaz). Etiketleme akışına gürültü sokmamalı.
+ */
+export interface AnnotationCandidate {
+  track_id: string
+  title: string
+  artist_name: string | null
+  image_url: string | null
+  play_count: number
+}
+
+export async function getAnnotationCandidates(
+  userId: string,
+  limit = 30,
+): Promise<AnnotationCandidate[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_annotation_candidates', {
+    p_user_id: userId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as AnnotationCandidate[]
+}
+
+export async function getAnnotations(
+  userId: string,
+  targetType: RosettaAnnotation['target_type'],
+): Promise<RosettaAnnotation[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('rosetta_annotation')
+    .select(
+      'id, target_type, target_id, tags, energy, hour_hint, season, story, is_anchor, is_exception, exception_note',
+    )
+    .eq('user_id', userId)
+    .eq('target_type', targetType)
+  return (data ?? []) as RosettaAnnotation[]
+}
+
+/** Bekçi: tek şarkı × tek playlist. */
+export async function runGate(
+  userId: string,
+  playlistId: string,
+  trackId: string,
+): Promise<GateResult | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_gate', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+    p_track_id: trackId,
+  })
+  if (error || !data) return null
+  // `rosetta_gate` jsonb döner; şekli 0197 sözleşmesinde tanımlı.
+  return data as unknown as GateResult
+}
+
+/** Genişletme: listeye eklenebilecek adaylar. */
+export async function runSuggest(
+  userId: string,
+  playlistId: string,
+  limit = 25,
+): Promise<SuggestRow[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_suggest', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as SuggestRow[]
+}

@@ -7,8 +7,7 @@ export type Json =
   | Json[]
 
 // GOTCHA: bu satır `generate_typescript_types` (MCP/CLI) her çalıştığında
-// silinir — yeniden üretimden sonra mutlaka elle geri eklenir.
-// 2026-07-28 (plan 07): Rosso saf Spotify — YT Music + Apple Music kaldırıldı.
+// silinir — scripts/db-types-safe.mjs otomatik geri enjekte eder.
 export type Platform = 'spotify'
 
 export type Database = {
@@ -1373,6 +1372,152 @@ export type Database = {
         }
         Relationships: []
       }
+      rosetta_annotation: {
+        Row: {
+          created_at: string
+          energy: number | null
+          exception_note: string | null
+          hour_hint: number | null
+          id: string
+          is_anchor: boolean
+          is_exception: boolean
+          season: string | null
+          story: string | null
+          tags: string[]
+          target_id: string
+          target_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          energy?: number | null
+          exception_note?: string | null
+          hour_hint?: number | null
+          id?: string
+          is_anchor?: boolean
+          is_exception?: boolean
+          season?: string | null
+          story?: string | null
+          tags?: string[]
+          target_id: string
+          target_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          energy?: number | null
+          exception_note?: string | null
+          hour_hint?: number | null
+          id?: string
+          is_anchor?: boolean
+          is_exception?: boolean
+          season?: string | null
+          story?: string | null
+          tags?: string[]
+          target_id?: string
+          target_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rosetta_constitution: {
+        Row: {
+          class: string
+          dna_statement: string | null
+          playlist_id: string
+          purpose: string | null
+          red_lines: Json
+          seeking: Json
+          siblings: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          class?: string
+          dna_statement?: string | null
+          playlist_id: string
+          purpose?: string | null
+          red_lines?: Json
+          seeking?: Json
+          siblings?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          class?: string
+          dna_statement?: string | null
+          playlist_id?: string
+          purpose?: string | null
+          red_lines?: Json
+          seeking?: Json
+          siblings?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rosetta_constitution_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rosetta_manifesto: {
+        Row: {
+          payload: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          payload?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          payload?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rosetta_tag: {
+        Row: {
+          anchor_count: number
+          computed_at: string | null
+          facet: string
+          is_system: boolean
+          label: string
+          signature: Json | null
+          tag_key: string
+          user_id: string
+        }
+        Insert: {
+          anchor_count?: number
+          computed_at?: string | null
+          facet: string
+          is_system?: boolean
+          label: string
+          signature?: Json | null
+          tag_key: string
+          user_id: string
+        }
+        Update: {
+          anchor_count?: number
+          computed_at?: string | null
+          facet?: string
+          is_system?: boolean
+          label?: string
+          signature?: Json | null
+          tag_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       social_profiles: {
         Row: {
           bio: string | null
@@ -2315,6 +2460,13 @@ export type Database = {
       }
       _ordered_pair: { Args: { x: string; y: string }; Returns: string[] }
       apply_catalog_backfill: { Args: { p_rows: Json }; Returns: number }
+      apply_liked_songs_weight: {
+        Args: { p_user_id: string }
+        Returns: {
+          inserted_count: number
+          skipped_existing: number
+        }[]
+      }
       are_blocked: { Args: { a: string; b: string }; Returns: boolean }
       artist_image_backfill_candidates: {
         Args: { p_limit?: number }
@@ -2420,6 +2572,23 @@ export type Database = {
           spotify_id: string
         }[]
       }
+      daylist_identity_contrast: {
+        Args: { p_user_id: string }
+        Returns: {
+          overlap_count: number
+          rosso_words: string[]
+          spotify_top_words: string[]
+          spotify_word_count: number
+        }[]
+      }
+      daylist_name_pool: {
+        Args: { p_min_count?: number; p_user_id: string }
+        Returns: {
+          occurrences: number
+          share: number
+          word: string
+        }[]
+      }
       discovery_bucket_page: {
         Args: {
           p_bucket: string
@@ -2450,6 +2619,18 @@ export type Database = {
       follow_user: { Args: { p_target: string }; Returns: undefined }
       genre_contrast_raw: { Args: { a: string; b: string }; Returns: number }
       genre_cosine: { Args: { a: Json; b: Json }; Returns: number }
+      genre_mood_weight: {
+        Args: { p_genre: string; p_mood: string }
+        Returns: number
+      }
+      genre_play_counts_2025: {
+        Args: { p_user_id: string }
+        Returns: {
+          genre: string
+          play_count: number
+          total_plays: number
+        }[]
+      }
       genre_to_archetype_noun: { Args: { p_genre: string }; Returns: string }
       genre_to_label: {
         Args: { p_entropy?: number; p_genre: string }
@@ -2791,6 +2972,11 @@ export type Database = {
           track_id: string
         }[]
       }
+      inference_genre_overlap: {
+        Args: { a: string; b: string }
+        Returns: number
+      }
+      inference_label_to_genre: { Args: { p_label: string }; Returns: string }
       insert_tracks_batch: {
         Args: { p_tracks: Json }
         Returns: {
@@ -2799,6 +2985,7 @@ export type Database = {
         }[]
       }
       invalidate_journey_years: { Args: { p_user_id: string }; Returns: number }
+      is_calendar_word: { Args: { p_word: string }; Returns: boolean }
       is_real_user: { Args: { p_user_id: string }; Returns: boolean }
       liked_songs_page: {
         Args: {
@@ -2848,6 +3035,17 @@ export type Database = {
           score: number
           title: string
           track_id: string
+        }[]
+      }
+      mood_profile: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          angry_pct: number
+          love_pct: number
+          party_pct: number
+          sad_pct: number
+          total_plays: number
+          unclassified_pct: number
         }[]
       }
       open_or_get_conversation: { Args: { p_target: string }; Returns: string }
@@ -2905,11 +3103,29 @@ export type Database = {
           new_tracks: number
         }[]
       }
+      recap_discovery_total: {
+        Args: { p_from: string; p_to: string; p_user_id: string }
+        Returns: {
+          discovery_rate: number
+          new_artists: number
+          new_tracks: number
+          total_artists: number
+          total_tracks: number
+        }[]
+      }
       recap_dominant_genre: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
           genre_name: string
           play_count: number
+        }[]
+      }
+      recap_genre_variety: {
+        Args: { p_from: string; p_to: string; p_user_id: string }
+        Returns: {
+          genre_count: number
+          top_genre: string
+          top_genre_pct: number
         }[]
       }
       recap_hourly_distribution: {
@@ -2949,6 +3165,33 @@ export type Database = {
           streak_start: string
         }[]
       }
+      recap_number_one: {
+        Args: { p_from: string; p_to: string; p_user_id: string }
+        Returns: {
+          artist_hours: number
+          artist_name: string
+          artist_plays: number
+          track_artist: string
+          track_hours: number
+          track_plays: number
+          track_title: string
+        }[]
+      }
+      recap_obsession: {
+        Args: { p_from: string; p_to: string; p_user_id: string }
+        Returns: {
+          artist: string
+          first_played: string
+          hours: number
+          last_played: string
+          peak_window_plays: number
+          peak_window_start: string
+          plays: number
+          share_pct: number
+          span_days: number
+          title: string
+        }[]
+      }
       recap_peak_day: {
         Args: { p_from?: string; p_to?: string; p_user_id: string }
         Returns: {
@@ -2980,6 +3223,21 @@ export type Database = {
         }[]
       }
       recap_real_user_ids: { Args: never; Returns: string[] }
+      recap_top_albums: {
+        Args: {
+          p_from: string
+          p_limit?: number
+          p_to: string
+          p_user_id: string
+        }
+        Returns: {
+          album: string
+          artist: string
+          distinct_tracks: number
+          hours: number
+          plays: number
+        }[]
+      }
       recap_top_artists: {
         Args: {
           p_from?: string
@@ -3044,6 +3302,48 @@ export type Database = {
         Args: { p_accept: boolean; p_request: string }
         Returns: string
       }
+      rosetta_annotation_candidates: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          artist_name: string
+          image_url: string
+          play_count: number
+          title: string
+          track_id: string
+        }[]
+      }
+      rosetta_build_tag_signature: {
+        Args: { p_tag_key: string; p_user_id: string }
+        Returns: Json
+      }
+      rosetta_gate: {
+        Args: { p_playlist_id: string; p_track_id: string; p_user_id: string }
+        Returns: Json
+      }
+      rosetta_refresh_draft_classes: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+      rosetta_seed_constitution: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
+      rosetta_seed_tags: { Args: { p_user_id: string }; Returns: number }
+      rosetta_suggest: {
+        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          play_count: number
+          score: number
+          title: string
+          track_id: string
+          verdict: string
+        }[]
+      }
+      rosetta_track_affinity: {
+        Args: { p_signature: Json; p_track_id: string }
+        Returns: number
+      }
       save_year_milestones: {
         Args: {
           p_career: string[]
@@ -3089,6 +3389,37 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      shuffle_identity: {
+        Args: { p_from?: string; p_to?: string; p_user_id: string }
+        Returns: {
+          measurable_events: number
+          shuffle_pct: number
+          style: string
+        }[]
+      }
+      shuffle_similarity: { Args: { a: string; b: string }; Returns: number }
+      soundcapsule_coverage: {
+        Args: { p_user_id: string }
+        Returns: {
+          coverage_pct: number
+          our_events: number
+          our_seconds: number
+          spotify_seconds: number
+          verdict: string
+          week_start: string
+        }[]
+      }
+      soundcapsule_coverage_audit: {
+        Args: never
+        Returns: {
+          user_id: string
+          weeks_checked: number
+          weeks_missing: number
+          weeks_ok: number
+          weeks_partial: number
+          worst_pct: number
+        }[]
+      }
       strip_overlap: {
         Args: { a: string; b: string; p_evergreen: boolean }
         Returns: number
@@ -3100,6 +3431,13 @@ export type Database = {
       touch_playlist_viewed: {
         Args: { p_playlist_id: string }
         Returns: undefined
+      }
+      track_genre_plays_2025: {
+        Args: { p_user_id: string }
+        Returns: {
+          genres: string[]
+          play_count: number
+        }[]
       }
       unblock_user: { Args: { p_target: string }; Returns: undefined }
       unfollow_user: { Args: { p_target: string }; Returns: undefined }
@@ -3209,6 +3547,22 @@ export type Database = {
           total_ms: number
           weekday: number
         }[]
+      }
+      wrapped_engine_inputs: {
+        Args: { p_user_id: string }
+        Returns: {
+          avg_track_popularity: number
+          chaos_score: number
+          is_stale: boolean
+          multilinguist_score: number
+          percent_explicit: number
+          percent_top_artist: number
+          source_year: number
+        }[]
+      }
+      wrapped_taste_similarity: {
+        Args: { a: string; b: string }
+        Returns: number
       }
       year_has_enough_data: {
         Args: { p_user_id: string; p_year: number }

@@ -6,7 +6,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-// GOTCHA: bu satır `generate_typescript_types` (MCP/CLI) her çalıştığında
+// GOTCHA: bu satır generate_typescript_types (MCP/CLI) her calistiginda
 // silinir — scripts/db-types-safe.mjs otomatik geri enjekte eder.
 export type Platform = 'spotify'
 
@@ -3312,6 +3312,16 @@ export type Database = {
           track_id: string
         }[]
       }
+      rosetta_artist_candidates: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          artist_id: string
+          artist_name: string
+          image_url: string
+          play_count: number
+          track_count: number
+        }[]
+      }
       rosetta_build_tag_signature: {
         Args: { p_tag_key: string; p_user_id: string }
         Returns: Json
@@ -3319,6 +3329,16 @@ export type Database = {
       rosetta_gate: {
         Args: { p_playlist_id: string; p_track_id: string; p_user_id: string }
         Returns: Json
+      }
+      rosetta_playlist_candidates: {
+        Args: { p_limit?: number; p_user_id: string }
+        Returns: {
+          has_annotation: boolean
+          image_url: string
+          name: string
+          playlist_id: string
+          track_count: number
+        }[]
       }
       rosetta_refresh_draft_classes: {
         Args: { p_user_id: string }

@@ -3302,6 +3302,10 @@ export type Database = {
         Args: { p_accept: boolean; p_request: string }
         Returns: string
       }
+      rosetta_add_custom_tag: {
+        Args: { p_facet: string; p_label: string; p_user_id: string }
+        Returns: string
+      }
       rosetta_annotation_candidates: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {

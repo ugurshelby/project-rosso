@@ -62,6 +62,20 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient()
+
+  // ⚠ ÖNCEKİ hâli oku — imza tazelemesi için şart. Kullanıcı mihenk taşını
+  // KALDIRDIĞINDA ya da çip çıkardığında, artık listede olmayan etiketin imzası
+  // da yeniden hesaplanmalı. Yalnız yeni etiketlere bakmak, kaldırılan etiketin
+  // imzasını eski hâlinde dondurur (motor silinmiş bir örnekten öğrenmeye
+  // devam eder).
+  const { data: previous } = await supabase
+    .from('rosetta_annotation')
+    .select('tags, is_anchor')
+    .eq('user_id', user.id)
+    .eq('target_type', target_type)
+    .eq('target_id', target_id)
+    .maybeSingle()
+
   const { error } = await supabase.from('rosetta_annotation').upsert(
     {
       user_id: user.id,
@@ -84,18 +98,34 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'save_failed', detail: error.message }, { status: 500 })
   }
 
-  // Mihenk taşı işaretlendiyse ilgili etiketlerin imzasını TAZELE.
-  // ⚠ Yalnız is_anchor için: normal etiketleme imzayı değiştirmez, boşuna
-  // hesap yapılmaz.
+  // İmza tazelemesi — hangi etiketler etkilendi?
+  //
+  // İmzayı besleyen tek şey mihenk taşı şarkılardır (0197). Bu yüzden imza
+  // ANCAK şu üç durumda değişir:
+  //   · şarkı mihenk taşı OLDU        → yeni çiplerinin imzası değişir
+  //   · şarkı mihenk taşı OLMAKTAN ÇIKTI → eski çiplerinin imzası değişir
+  //   · mihenk taşıyken ÇİPLERİ değişti → hem eklenen hem çıkarılanlar
+  //
+  // ⚠ Eskiden yalnız `is_anchor && yeni çipler` tazeleniyordu. Kullanıcı
+  // işareti kaldırdığında ya da bir çipi çıkardığında o etiketin imzası eski
+  // hâlinde donuyordu — motor artık var olmayan bir örnekten öğrenmeye devam
+  // ediyordu. İki tarafın BİRLEŞİMİ alınır.
+  const wasAnchor = Boolean(previous?.is_anchor)
+  const nowAnchor = Boolean(is_anchor)
+  const affected = new Set<string>()
+
+  if (target_type === 'track' && (wasAnchor || nowAnchor)) {
+    if (nowAnchor) for (const t of tags as string[]) affected.add(t)
+    if (wasAnchor) for (const t of previous?.tags ?? []) affected.add(t)
+  }
+
   const rebuilt: string[] = []
-  if (is_anchor && target_type === 'track') {
-    for (const tag of tags as string[]) {
-      const { error: sigErr } = await supabase.rpc('rosetta_build_tag_signature', {
-        p_user_id: user.id,
-        p_tag_key: tag,
-      })
-      if (!sigErr) rebuilt.push(tag)
-    }
+  for (const tag of affected) {
+    const { error: sigErr } = await supabase.rpc('rosetta_build_tag_signature', {
+      p_user_id: user.id,
+      p_tag_key: tag,
+    })
+    if (!sigErr) rebuilt.push(tag)
   }
 
   return NextResponse.json({ ok: true, signatures_rebuilt: rebuilt })

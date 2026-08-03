@@ -20,8 +20,15 @@ export type PlaylistClass =
   | 'dynamic' // Güncel/akış — iç tutarlılık ARANMAZ
   | 'genre' // Tür — prodüksiyon kalıbı
 
-/** Çip yüzü (facet) — UI'da panel başlıkları. */
-export type TagFacet = 'emotion' | 'context' | 'technical' | 'color' | 'space' | 'season'
+/**
+ * Çip yüzü (facet) — UI'da panel başlıkları.
+ *
+ * ⚠ MEVSİM BURADA YOK ve eklenmemeli (0203). Mevsim `annotation.season`
+ * sütununda tutulur — TEK kaynak. Önceden hem çip hem sütun vardı ve ölçüldü:
+ * gerçekten çakıştılar (bir şarkıda çip "kış+sonbahar", sütun "sonbahar").
+ * İki kaynak birbirini yalanlayınca hangisinin doğru olduğu bilinemez.
+ */
+export type TagFacet = 'emotion' | 'context' | 'atmosphere' | 'sound'
 
 export type Season = 'yaz' | 'sonbahar' | 'kis' | 'ilkbahar'
 
@@ -156,11 +163,33 @@ export const CLASS_LABELS: Record<PlaylistClass, { label: string; criterion: str
   genre: { label: 'Tür', criterion: 'Prodüksiyon ve ses kalıpları kontrol edilir' },
 }
 
+/**
+ * Panel başlıkları ve altlarındaki soru.
+ *
+ * Soru metni süs değil: kullanıcı 37 çipi eşit ağırlıkta görünce hepsini
+ * basıyordu (ölçüldü: ortalama 10,25 çip/şarkı). Her panelin ne sorduğu
+ * yazılınca seçim daralır, imza keskinleşir.
+ */
 export const FACET_LABELS: Record<TagFacet, string> = {
   emotion: 'Duygu',
   context: 'Ortam',
-  technical: 'Teknik',
-  color: 'Renk',
-  space: 'Mekân',
-  season: 'Mevsim',
+  atmosphere: 'Atmosfer',
+  sound: 'Ses',
 }
+
+export const FACET_QUESTIONS: Record<TagFacet, string> = {
+  emotion: 'Sende ne bırakıyor?',
+  context: 'Nerede dinlersin?',
+  atmosphere: 'Hangi sahnede geçiyor?',
+  sound: 'Nasıl duyuluyor?',
+}
+
+/**
+ * Çip sayısı uyarı eşiği.
+ *
+ * Bunun üstünde uyarı gösterilir ama KAYDETME ENGELLENMEZ — kullanıcı gerçekten
+ * çok yönlü bir şarkı işaretliyor olabilir. Ölçüm (2026-08-03): ortalama 10,25
+ * çip/şarkı; 4 şarkının hiçbiri mihenk taşı değildi, yani bu çiplerin hiçbiri
+ * motora geçmiyordu. Sayı değil davranış kuralı: az çip = keskin imza.
+ */
+export const CHIP_WARN_THRESHOLD = 5

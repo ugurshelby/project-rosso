@@ -108,7 +108,7 @@ PK (user_id, playlist_id)
 ```
 user_id      uuid
 tag_key      text   -- 'ozlem','bassline','bos-otoyol','siyah'...
-facet        text   -- emotion|context|technical|color|space|season
+facet        text   -- emotion|context|atmosphere|sound  (0203: 6→4)
 label        text
 signature    jsonb  -- ÜRETİLEN imza (0197 hesaplar) — asla elle yazılmaz
 anchor_count int    -- kaç mihenk taşı var (0 → skorlamaya GİRMEZ)
@@ -127,7 +127,7 @@ target_id    uuid   -- track_id | artist_id | playlist_id
 tags         text[] -- rosetta_tag.tag_key dizisi
 energy       int    -- 1..10 (null olabilir)
 hour_hint    int    -- 0..23 (null)
-season       text   -- yaz|sonbahar|kis|ilkbahar (null)
+season       text   -- yaz|sonbahar|kis|ilkbahar (null) — mevsimin TEK kaynağı
 story        text   -- serbest kısa anı (null)
 is_anchor    bool   -- MİHENK TAŞI mı? imza bundan çıkar
 is_exception bool   -- aykırı/köprü şarkı
@@ -231,7 +231,7 @@ Beta bayrağı: yalnız `holocraftai@gmail.com`. Diğer kullanıcılar `/rosetta
 ## 7. Uygulama sırası (v1 → v3, CLAUDE.md §2)
 
 **v1 — çalışan en küçük hâl** ✅ 2026-08-03
-- [x] 0196 şema (4 tablo + RLS + izinler) — 37 çip/6 facet, idempotent doğrulandı
+- [x] 0196 şema (4 tablo + RLS + izinler), idempotent doğrulandı
 - [x] TS tipleri + çip sözlüğü
 - [x] `/rosetta` sayfası (okuma: sınıf dağılımı, çip sözlüğü, 39 anayasa listesi)
 
@@ -239,19 +239,52 @@ Beta bayrağı: yalnız `holocraftai@gmail.com`. Diğer kullanıcılar `/rosetta
 - [x] 0197 imza çıkarıcı + `rosetta_gate` (+ 0198 fix: 42702 ambiguous)
 - [x] `/api/rosetta/gate` · `/api/rosetta/annotate` · `/api/rosetta/constitution`
 - [x] 0201 etiketleme adayları (gürültü filtreli)
-- [ ] Etiketleme sekmesi — client akışı (çip basma UI) **kaldı**
+- [x] 0202 sanatçı + playlist adayları
+- [x] Etiketleme sekmesi — client akışı (çip basma UI)
 
-**v3 — genişletme motoru** ✅ kısmen
+**v3 — genişletme motoru** ✅ 2026-08-03
 - [x] 0199 taslak üretici + 0200 fix (sınıflandırma iki hata düzeltildi)
 - [x] `rosetta_suggest` — canlı doğrulandı
-- [ ] Anayasalar sekmesi düzenleme UI (39 kart, form) **kaldı**
-- [ ] "listeyi büyüt" akışı **kaldı**
+- [x] Anayasalar sekmesi düzenleme UI (39 kart, form)
+- [x] "listeyi büyüt" akışı (öneri listesi; Spotify'a YAZMAZ — kasıtlı)
 
-**Doğrulama (2026-08-03):** `type-check` temiz · `lint` Rosetta'da sıfır sorun ·
-`test` 405/405 · `build` OK, `/rosetta` rotada.
+**v4 — kullanım turu sonrası düzeltme** ✅ 2026-08-03 (0203)
 
-**Sıradaki tek adım:** Etiketleme sekmesinin client akışı — mihenk taşı işaretlemeden
-bekçi gerçek gücünü göstermiyor (bkz. §8.4 bilinen zayıflık).
+Efendim gerçekten kullandı; sistem bunun üzerine düzeldi. Ölçüm önce yapıldı:
+
+- [x] **Mevsim tek kaynağa indi.** İki kaynak vardı ve ölçüldü — *gerçekten
+      çakıştılar* (bir şarkıda çip `kis+sonbahar`, sütun `sonbahar`). Çip
+      silindi, `annotation.season` tek otorite
+- [x] **6 facet → 4** — Renk+Mekân → Atmosfer (ikisi de "hangi sahnede
+      geçiyor"u soruyordu), `nostalji` teknikten duyguya
+- [x] **Mihenk taşı büyük butona** — ölçüldü: 4 şarkının hiçbirinde işaretli
+      değildi, yani 10,25 çip/şarkı girilmesine rağmen motora hiçbir şey
+      geçmiyordu
+- [x] **Klavye kısayolları** (Enter/Esc/A/1-9/←→), yazma alanlarında devre dışı
+- [x] **Çip uyarısı** (>5) — engellemez, söyler
+- [x] **Özel çip** — `rosetta_add_custom_tag` + `/api/rosetta/tag`;
+      `tag_key` normalizasyonu YALNIZ DB'de (iki yerde olsa aynı çip iki
+      anahtarla bölünür, imza da bölünür)
+- [x] **İmza donması hatası** — mihenk taşı *kaldırılınca* imza tazelenmiyordu;
+      motor var olmayan örnekten öğrenmeye devam ediyordu. Eski+yeni çiplerin
+      birleşimi tazeleniyor, canlıda sınandı (`anchor_count` 1 → 0)
+
+**Doğrulama (2026-08-03, 0203 sonrası):** `type-check` temiz · Rosetta lint
+sıfır · `test` 405/405 · `build` OK (`/api/rosetta/tag` rotada) · canlı sınama
+5 senaryo geçti, test verisi silindi.
+
+- [x] **Manifesto sekmesi** — `/api/rosetta/manifesto` + `ManifestoEditor`.
+      Global `hard_filters` artık arayüzden kurulabiliyor. Canlı sınandı:
+      `{"type":"genre","value":"metalcore"}` → bekçi `rejected`, `score: 0`,
+      gerekçe `Kirmizi cizgi: tur "metalcore"` (skor HİÇ hesaplanmadı)
+
+**Kalan:**
+- [ ] Görsel doğrulama — CLAUDE.md §5.2: tarayıcıyı göremem, Efendim'in ekran
+      görüntüsü gerekir
+- [ ] `vocal_pref` / `era_bias` motor tarafında OKUNMUYOR (0197 yalnız
+      `hard_filters` okuyor). Bu yüzden manifesto UI'ında da gösterilmiyorlar —
+      çalıştığı sanılan ayar, olmayan ayardan kötüdür. Motor okuyacaksa önce
+      0197 genişletilmeli
 
 ---
 

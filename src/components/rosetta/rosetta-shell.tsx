@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from 'react'
 import type { ConstitutionRow } from '@/lib/rosetta/queries'
-import type { RosettaAnnotation, RosettaTag, TagFacet } from '@/lib/rosetta/types'
-import { CLASS_LABELS, FACET_LABELS } from '@/lib/rosetta/types'
+import type { ManifestoPayload, RosettaAnnotation, RosettaTag, TagFacet } from '@/lib/rosetta/types'
+import { CLASS_LABELS, FACET_LABELS, FACET_QUESTIONS } from '@/lib/rosetta/types'
 import { AnnotatePanel, type AnnotateTarget } from './annotate-panel'
 import { ConstitutionEditor } from './constitution-editor'
+import { ManifestoEditor } from './manifesto-editor'
 import { SuggestPanel } from './suggest-panel'
 import styles from './rosetta.module.css'
 
@@ -17,7 +18,7 @@ import styles from './rosetta.module.css'
  * (Audio Features olmadığı için imza yalnız örnekten çıkar).
  */
 
-type TabKey = 'annotate' | 'constitution' | 'suggest' | 'overview'
+type TabKey = 'annotate' | 'constitution' | 'manifesto' | 'suggest' | 'overview'
 
 interface Props {
   tagsByFacet: Record<TagFacet, RosettaTag[]>
@@ -28,11 +29,13 @@ interface Props {
   artistAnnotations: Record<string, RosettaAnnotation>
   playlistAnnotations: Record<string, RosettaAnnotation>
   constitutions: ConstitutionRow[]
+  manifesto: ManifestoPayload
 }
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'annotate', label: 'Etiketle' },
   { key: 'constitution', label: 'Anayasalar' },
+  { key: 'manifesto', label: 'Manifesto' },
   { key: 'suggest', label: 'Listeyi büyüt' },
   { key: 'overview', label: 'Genel bakış' },
 ]
@@ -48,11 +51,15 @@ export function RosettaShell({
   artistAnnotations,
   playlistAnnotations,
   constitutions,
+  manifesto,
 }: Props) {
   const [tab, setTab] = useState<TabKey>('annotate')
   const [mode, setMode] = useState<AnnotateMode>('track')
 
-  const facets = useMemo(() => Object.keys(FACET_LABELS) as TagFacet[], [])
+  // ⚠ Sıra sabit ve niyetli (0203): soyuttan somuta — ne hissettirdi, nerede
+  // dinledin, hangi sahne, nasıl duyuldu. `Object.keys` sırası tip düzeyinde
+  // garanti değil, o yüzden elle yazılı.
+  const facets = useMemo<TagFacet[]>(() => ['emotion', 'context', 'atmosphere', 'sound'], [])
   const allTags = useMemo(() => facets.flatMap((f) => tagsByFacet[f] ?? []), [facets, tagsByFacet])
   const anchored = useMemo(() => allTags.filter((t) => t.anchor_count > 0), [allTags])
 
@@ -145,6 +152,18 @@ export function RosettaShell({
         </section>
       )}
 
+      {tab === 'manifesto' && (
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>Global manifesto</h2>
+            <span className={styles.cardMeta}>
+              {manifesto.hard_filters?.length ?? 0} sınır
+            </span>
+          </div>
+          <ManifestoEditor initial={manifesto} />
+        </section>
+      )}
+
       {tab === 'suggest' && (
         <section className={styles.card}>
           <div className={styles.cardHeader}>
@@ -214,7 +233,10 @@ export function RosettaShell({
               if (!list?.length) return null
               return (
                 <div key={facet} className={styles.facetGroup}>
-                  <span className={styles.facetLabel}>{FACET_LABELS[facet].toUpperCase()}</span>
+                  <div className={styles.facetHead}>
+                    <span className={styles.facetLabel}>{FACET_LABELS[facet].toUpperCase()}</span>
+                    <span className={styles.facetQuestion}>{FACET_QUESTIONS[facet]}</span>
+                  </div>
                   <div className={styles.chips}>
                     {list.map((t) => (
                       <span

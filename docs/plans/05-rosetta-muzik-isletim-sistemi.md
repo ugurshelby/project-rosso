@@ -278,13 +278,56 @@ sıfır · `test` 405/405 · `build` OK (`/api/rosetta/tag` rotada) · canlı s�
       `{"type":"genre","value":"metalcore"}` → bekçi `rejected`, `score: 0`,
       gerekçe `Kirmizi cizgi: tur "metalcore"` (skor HİÇ hesaplanmadı)
 
-**Kalan:**
+**v5 — açık işlerin kapatılması + müfettiş denetimi** ✅ 2026-08-03 (0204)
+
+- [x] **`era_bias` motora bağlandı.** Ölçüldü: `release_year` %86,7 dolu
+      (27.440/31.648, 1931-2026). **EĞİLİM olarak** uygulandı — skoru 0.75
+      çarpar, sıfırlamaz. "1990 sonrasını severim" diyen biri 1989 yapımı bir
+      başyapıtı sessizce kaybetmemeli; sert sınır isteyen `year_before`/
+      `year_after` kırmızı çizgisini kullanır. **Yılı bilinmeyen şarkı
+      cezalandırılmaz** — eksik veri, tercihe aykırılık kanıtı değildir
+- [x] **`vocal_pref` KALDIRILDI** (tipten de). Ölçüldü: `gender` kolonu yalnız
+      `social_profiles`'ta ve o *kullanıcıların* cinsiyeti — şarkıcıların değil.
+      Sanatçı vokal cinsiyeti verisi yok. Olmayan veriyi tipte tutmak ileride
+      birini "var" sanmaya iter
+- [x] **Kırmızı çizgi artık KAYNAĞINI söylüyor** — `(global manifesto)` /
+      `(bu listeye özel)` + `red_line_source` alanı. Kullanıcı 39 listeden
+      birinde ret görünce sınırı doğru yerde arasın
+
+**Müfettiş denetimi (`rosso-frontend`, Dashboard katmanı) — 7 sapma düzeltildi:**
+
+- [x] ⛔ **Focus ring yalnız form alanlarındaydı** — çipler, sekmeler, butonlar
+      klavyeyle gezilince görünmüyordu. Tam da klavye kısayolu eklenen sayfada
+- [x] ⛔ **5 sekme dar ekranda sayfayı yatay kaydırıyordu** — şerit kendi
+      içinde kaydırılır oldu (`overflow-x` + `flex-shrink: 0`)
+- [x] ⛔ **Özel çip hatası SESSİZDİ** — istek başarısızsa `return`; kullanıcı
+      "Ekle"ye basıp hiçbir şey olmadığını görüyordu. Ağ hatası da yakalanmıyordu
+- [x] ⚠ `.warn` accent kullanıyordu → `--color-warning` (design §3.1: mor
+      "buradasın" der, uyarı demez — aynı hata playlist kartlarında yapılmıştı)
+- [x] ⚠ Kaydetme durumları `role="status"` taşımıyordu (4 yer)
+- [x] ⚠ Sayılar `tr-TR` ayracı almıyordu (§3.5) — 5 yer
+- [x] ⚠ Sekmelerde `aria-current="page"` vardı → `aria-pressed` (sayfa
+      bağlantısı değil, görünüm değiştirici)
+- [x] `prefers-reduced-motion` yeni `.anchorButton`/`.editorHeader`'ı kapsamıyordu
+- [x] Dar ekran (≤480px): select tam genişlik, kısayol ipuçları gizli
+
+**Geçen denetim maddeleri:** hardcoded hex YOK · 8pt (kalan px'ler hairline/
+optik) · her yöne glow YOK · uppercase YOK · 3 eşit kart YOK (Bento 7+5) ·
+loading/empty/error her panelde · ops-teal sızması YOK · Bodoni/Archivo YOK.
+
+**Güvenlik (§4.5):** 11 Rosetta fonksiyonunun tamamı `security definer` +
+`search_path=public` pinli, izinler `{postgres, authenticated, service_role}`.
+`audit_secdef_anon_exec()` **boş döndü** — anon'a açık fonksiyon yok.
+
+**Doğrulama (0204 sonrası):** `type-check` temiz · Rosetta lint sıfır ·
+`test` 405/405 · `build` OK (5 API rotası) · canlı sınama **5 senaryo**:
+global çizgi kaynağı · era dışı (86→65) · era içi (düşüm yok) · yılı bilinmeyen
+(cezalandırılmadı) · özel çip normalizasyon. Test verisi silindi, sınamada
+ezilen `Benimle Kayboldun` anayasası 0200 mantığıyla geri kuruldu.
+
+**Kalan (bende değil):**
 - [ ] Görsel doğrulama — project rules §5.2: tarayıcıyı göremem, Efendim'in ekran
       görüntüsü gerekir
-- [ ] `vocal_pref` / `era_bias` motor tarafında OKUNMUYOR (0197 yalnız
-      `hard_filters` okuyor). Bu yüzden manifesto UI'ında da gösterilmiyorlar —
-      çalıştığı sanılan ayar, olmayan ayardan kötüdür. Motor okuyacaksa önce
-      0197 genişletilmeli
 
 ---
 
@@ -306,5 +349,8 @@ sıfır · `test` 405/405 · `build` OK (`/api/rosetta/tag` rotada) · canlı s�
    imza az örnekten çıktığı için geniş kalıyor. Çözüm iki yönlü:
    (a) playlist başına 2-3 `seeking` etiketi, (b) etiket başına 5+ mihenk taşı.
 
-   Bu yüzden **etiketleme sekmesi en yüksek öncelikli kalan iş** — o olmadan
-   kullanıcı mihenk taşı işaretleyemiyor ve bekçi gerçek gücünü göstermiyor.
+   **Durum (2026-08-03):** Etiketleme sekmesi yazıldı ve mihenk taşı büyük
+   butona çevrildi, yani araç hazır. Zayıflık **kapanmadı** çünkü kapanması
+   koda değil kullanıma bağlı: canlıda hâlâ `imzalı çip = 0`. Efendim birkaç
+   şarkıyı mihenk taşı yaptıkça daralacak. Bunu "çözüldü" saymak, ölçülmemiş
+   bir iyileşmeyi kaydetmek olurdu.

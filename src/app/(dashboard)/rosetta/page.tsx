@@ -20,6 +20,9 @@ export const metadata: Metadata = {
   title: 'Rosetta — Rosso',
 }
 
+/** Sayıyı Türkçe binlik ayraçla yazar — dashboard-design §3.5 (`3.456`). */
+const tr = (n: number) => n.toLocaleString('tr-TR')
+
 /** Anotasyon dizisini `target_id → kayıt` haritasına çevirir. */
 function byTarget(list: RosettaAnnotation[]): Record<string, RosettaAnnotation> {
   const map: Record<string, RosettaAnnotation> = {}
@@ -71,15 +74,15 @@ export default async function RosettaPage() {
     title: t.title,
     subtitle: t.artist_name,
     imageUrl: t.image_url,
-    meta: `${t.play_count} dinleme`,
+    meta: `${tr(t.play_count)} dinleme`,
   }))
 
   const artistTargets: AnnotateTarget[] = artistCands.map((a) => ({
     id: a.artist_id,
     title: a.artist_name,
-    subtitle: `${a.track_count} şarkı`,
+    subtitle: `${tr(a.track_count)} şarkı`,
     imageUrl: a.image_url,
-    meta: `${a.play_count} dinleme`,
+    meta: `${tr(a.play_count)} dinleme`,
   }))
 
   const playlistTargets: AnnotateTarget[] = playlistCands.map((p) => ({
@@ -87,7 +90,7 @@ export default async function RosettaPage() {
     title: p.name,
     subtitle: p.has_annotation ? 'etiketli' : null,
     imageUrl: p.image_url,
-    meta: p.track_count != null ? `${p.track_count} şarkı` : null,
+    meta: p.track_count != null ? `${tr(p.track_count)} şarkı` : null,
   }))
 
   return (

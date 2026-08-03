@@ -101,6 +101,7 @@ docs/
 | Modül kararları (sosyal, recap)? | [`reference/sosyal-platform-kararlari.md`](reference/sosyal-platform-kararlari.md) · [`reference/recap-journey-backend-mimarisi.md`](reference/recap-journey-backend-mimarisi.md) |
 | Canlı teknik referanslar (veri rehberleri, harita)? | [`reference/`](reference/) |
 | **Bir şarkının karakteri nereden gelir (dış kaynak kapsaması)?** | [`reference/sarki-karakteri-dis-kaynak-olcumu.md`](reference/sarki-karakteri-dis-kaynak-olcumu.md) — 40 şarkı × 6 kaynak ölçümü; yöntem otorite, sayılar damgalı |
+| **Üç katmanlı model gerçek veride ne veriyor?** | [`reference/uc-katmanli-model-orneklem-denemesi.md`](reference/uc-katmanli-model-orneklem-denemesi.md) — top 100/20/20 örneklem; Last.fm yakınlığın %83'ünü kaçırıyor, 6 yeni özellik önerisi |
 | UI alt-planı (eski, geçerliliği düşük)? | [`archive/planlar/ui-improvement-plan.md`](../archive/planlar/ui-improvement-plan.md) |
 | Tasarım? | [`design/README.md`](design/README.md) → [`design/rosso-kimligi/rosso-design-system.md`](design/rosso-kimligi/rosso-design-system.md) |
 | Export / worker? | [`reference/export-zip-sistemi.md`](reference/export-zip-sistemi.md) |

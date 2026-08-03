@@ -7,6 +7,7 @@ import {
   getAnnotations,
   getArtistCandidates,
   getConstitutions,
+  getManifesto,
   getPlaylistCandidates,
   getTags,
 } from '@/lib/rosetta/queries'
@@ -49,6 +50,7 @@ export default async function RosettaPage() {
     trackAnns,
     artistAnns,
     playlistAnns,
+    manifesto,
   ] = await Promise.all([
     getConstitutions(user.id),
     getTags(user.id),
@@ -58,6 +60,7 @@ export default async function RosettaPage() {
     getAnnotations(user.id, 'track'),
     getAnnotations(user.id, 'artist'),
     getAnnotations(user.id, 'playlist'),
+    getManifesto(user.id),
   ])
 
   // Zaten etiketlenmiş hedefler de akışta görünmeli — kullanıcı geri dönüp
@@ -110,6 +113,7 @@ export default async function RosettaPage() {
         artistAnnotations={byTarget(artistAnns)}
         playlistAnnotations={byTarget(playlistAnns)}
         constitutions={constitutions}
+        manifesto={manifesto}
       />
     </div>
   )

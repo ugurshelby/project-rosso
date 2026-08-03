@@ -69,13 +69,15 @@ export async function getTags(userId: string): Promise<Record<TagFacet, RosettaT
     .eq('user_id', userId)
     .order('label')
 
+  // ⚠ 4 facet (0203). Eski facet'ler ('technical','color','space','season')
+  // migration'da taşındı; buraya düşen satır olmamalı. Yine de bilinmeyen bir
+  // facet gelirse sessizce ELENİR — çökmek yerine görünmez olmak doğrusu,
+  // çünkü kullanıcı SQL ile elle satır eklemiş olabilir.
   const grouped = {
     emotion: [],
     context: [],
-    technical: [],
-    color: [],
-    space: [],
-    season: [],
+    atmosphere: [],
+    sound: [],
   } as Record<TagFacet, RosettaTag[]>
 
   for (const row of data ?? []) {
@@ -83,6 +85,28 @@ export async function getTags(userId: string): Promise<Record<TagFacet, RosettaT
     if (grouped[facet]) grouped[facet].push(row as unknown as RosettaTag)
   }
   return grouped
+}
+
+/**
+ * Kullanıcının kendi çipini ekler.
+ *
+ * ⚠ `tag_key` normalizasyonu DB tarafında (0203) — burada TEKRAR yapılmaz.
+ * İki yerde normalize edilseydi biri değişince diğeri sessizce sapardı ve
+ * aynı çip iki anahtarla bölünürdü (imza da bölünür).
+ */
+export async function addCustomTag(
+  userId: string,
+  label: string,
+  facet: TagFacet,
+): Promise<string | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_add_custom_tag', {
+    p_user_id: userId,
+    p_label: label,
+    p_facet: facet,
+  })
+  if (error || !data) return null
+  return data as string
 }
 
 export async function getManifesto(userId: string): Promise<ManifestoPayload> {

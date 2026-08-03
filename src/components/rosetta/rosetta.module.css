@@ -166,6 +166,22 @@
   color: var(--color-text-secondary);
 }
 
+/* Panel başlığı + sorusu.
+   Soru süs değil: 31 çip eşit ağırlıkta serilince kullanıcı hepsini basıyor
+   (ölçüldü: ortalama 10,25 çip/şarkı). Panelin ne sorduğu yazılınca seçim
+   daralır. Dar ekranda alt alta iner. */
+.facetHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.facetQuestion {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -202,12 +218,98 @@
   color: var(--color-text-primary);
 }
 
+/* "+ kendi çipin" — mevcut çiplerden ayrışsın ama öne çıkmasın: bir seçenek
+   değil, bir kapı. */
+.chipAdd {
+  border-style: dashed;
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}
+
 .anchorCount {
   font-family: var(--font-mono, monospace);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
   margin-left: var(--space-1);
+}
+
+/* ── Mihenk taşı butonu ─────────────────────────────────────────────────────
+   Önceden küçük bir onay kutusuydu ve ölçüldü: 4 şarkının hiçbirinde
+   işaretlenmemişti — yani girilen hiçbir veri motora geçmiyordu (imza YALNIZ
+   mihenk taşlarından çıkar, 0197). Bu yüzden kart genişliğinde bir buton. */
+.anchorButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-primary);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.anchorButton:hover {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.anchorButtonOn {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  border-style: solid;
+}
+
+.anchorStar {
+  font-size: var(--text-xl);
+  line-height: 1;
+  color: var(--color-accent);
+}
+
+.anchorText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.anchorHint {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+/* Klavye kısayolu rozeti */
+.kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-2);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Çok çip uyarısı — ENGELLEMEZ, yalnız söyler. */
+.warn {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  border-left: 2px solid var(--color-accent);
+  padding-left: var(--space-3);
 }
 
 /* ── Boş / bilgi durumu — "mutlu yol" tek başına tasarlanmaz ───────────── */

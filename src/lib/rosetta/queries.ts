@@ -136,6 +136,48 @@ export async function getAnnotationCandidates(
   return data as AnnotationCandidate[]
 }
 
+export interface ArtistCandidate {
+  artist_id: string
+  artist_name: string
+  image_url: string | null
+  play_count: number
+  track_count: number
+}
+
+export async function getArtistCandidates(
+  userId: string,
+  limit = 30,
+): Promise<ArtistCandidate[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_artist_candidates', {
+    p_user_id: userId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as ArtistCandidate[]
+}
+
+export interface PlaylistCandidate {
+  playlist_id: string
+  name: string
+  image_url: string | null
+  track_count: number | null
+  has_annotation: boolean
+}
+
+export async function getPlaylistCandidates(
+  userId: string,
+  limit = 60,
+): Promise<PlaylistCandidate[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_playlist_candidates', {
+    p_user_id: userId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as PlaylistCandidate[]
+}
+
 export async function getAnnotations(
   userId: string,
   targetType: RosettaAnnotation['target_type'],

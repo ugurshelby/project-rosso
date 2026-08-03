@@ -1,0 +1,166 @@
+/**
+ * Rosetta — Müzik İşletim Sistemi tipleri (Beta)
+ *
+ * Şema: migration 0196 · Motor: 0197/0198 · Taslak üretici: 0199/0200
+ * Plan: docs/plans/05-rosetta-muzik-isletim-sistemi.md
+ *
+ * ⚠ Audio Features YOK (ölçüldü 2026-08-03: energy/valence/tempo için sıfır
+ * kolon). "Kirli gitar", "bassline" gibi tercihler doğrudan ölçülemez; imza
+ * kullanıcının işaretlediği MİHENK TAŞI şarkılardan çıkar. Bu yüzden burada
+ * bir `AudioFeatures` tipi yoktur ve eklenmemelidir — olmayan veriyi tipe
+ * yazmak, ilerideki bir geliştiriciyi var sanmaya iter.
+ */
+
+/** Playlist sınıfı — her sınıfın FARKLI başarı ölçütü var (0196 §2). */
+export type PlaylistClass =
+  | 'mood' // Ruh hali/atmosfer — iç tutarlılık aranır
+  | 'activity' // Spor/araba/ders — enerji sürekliliği
+  | 'collection' // Koleksiyon/dönem — düşük çeşitlilik ERDEM
+  | 'artist' // Sanatçı arşivi — düşük çeşitlilik ERDEM
+  | 'dynamic' // Güncel/akış — iç tutarlılık ARANMAZ
+  | 'genre' // Tür — prodüksiyon kalıbı
+
+/** Çip yüzü (facet) — UI'da panel başlıkları. */
+export type TagFacet = 'emotion' | 'context' | 'technical' | 'color' | 'space' | 'season'
+
+export type Season = 'yaz' | 'sonbahar' | 'kis' | 'ilkbahar'
+
+export type AnnotationTarget = 'track' | 'artist' | 'playlist'
+
+/** Bekçi kararı. `unknown` = karar verilemedi (ret DEĞİL). */
+export type GateVerdict = 'accepted' | 'weak' | 'rejected' | 'unknown'
+
+/** Kırmızı çizgi tipleri — hepsi KESİN red üretir, skora çevrilmez. */
+export type RedLineType = 'artist' | 'genre' | 'year_before' | 'year_after' | 'tag'
+
+export interface RedLine {
+  type: RedLineType
+  value: string
+  note?: string
+}
+
+/** Aranan his — olasılıksal skor katkısı. */
+export interface SeekingTag {
+  tag: string
+  weight: number
+}
+
+export interface SiblingRef {
+  playlist_id: string
+  overlap_pct: number
+  difference?: string
+}
+
+/**
+ * Etiket imzası — 0197 üretir, ELLE yazılmaz.
+ * `anchor_n = 0` ise etiket skorlamaya girmez (0196 sözleşmesi).
+ */
+export interface TagSignature {
+  artists: Record<string, number>
+  genres: Record<string, number>
+  year_p25: number | null
+  year_p75: number | null
+  dur_med: number | null
+  anchor_n: number
+}
+
+export interface RosettaTag {
+  tag_key: string
+  facet: TagFacet
+  label: string
+  is_system: boolean
+  signature: TagSignature | null
+  anchor_count: number
+  computed_at: string | null
+}
+
+/** Global manifesto — tüm playlist'lerin üstünde geçerli. */
+export interface ManifestoPayload {
+  audio_prefs?: { tag: string; note?: string }[]
+  hard_filters?: RedLine[]
+  vocal_pref?: 'male' | 'female' | 'any'
+  era_bias?: { from?: number; to?: number }
+}
+
+export interface RosettaManifesto {
+  user_id: string
+  payload: ManifestoPayload
+  updated_at: string
+}
+
+/**
+ * Playlist anayasası.
+ * ⚠ `purpose` ve `red_lines` ÜRETİLMEZ — ölçümden çıkarılamaz, kullanıcı
+ * doldurur. Boş olmaları normaldir, eksik veri değildir.
+ */
+export interface RosettaConstitution {
+  playlist_id: string
+  class: PlaylistClass
+  purpose: string | null
+  red_lines: RedLine[]
+  seeking: SeekingTag[]
+  dna_statement: string | null
+  siblings: SiblingRef[]
+  updated_at: string
+}
+
+export interface RosettaAnnotation {
+  id: string
+  target_type: AnnotationTarget
+  target_id: string
+  tags: string[]
+  energy: number | null
+  hour_hint: number | null
+  season: Season | null
+  story: string | null
+  /** Mihenk taşı — imza bundan çıkar. */
+  is_anchor: boolean
+  /** Aykırı/köprü şarkı — genel zevke uymaz ama listede yeri var. */
+  is_exception: boolean
+  exception_note: string | null
+}
+
+/** `rosetta_gate` çıktısı. */
+export interface GateResult {
+  verdict: GateVerdict
+  score: number | null
+  threshold?: number
+  class?: PlaylistClass
+  matched_tags: { tag: string; label: string; affinity: number }[]
+  reasons: string[]
+}
+
+/** `rosetta_suggest` satırı. */
+export interface SuggestRow {
+  track_id: string
+  title: string
+  artist_name: string | null
+  play_count: number
+  score: number | null
+  verdict: GateVerdict
+}
+
+/** Sınıf etiketleri ve başarı ölçütü açıklamaları (UI'da gösterilir). */
+export const CLASS_LABELS: Record<PlaylistClass, { label: string; criterion: string }> = {
+  mood: { label: 'Ruh Hali', criterion: 'İç tutarlılık ve duygusal rezonans aranır' },
+  activity: { label: 'Aktivite', criterion: 'Enerji sürekliliği ve tempo odağı ölçülür' },
+  collection: {
+    label: 'Koleksiyon',
+    criterion: 'Kişisel seçki — düşük çeşitlilik kusur değil, kasıtlı tercih',
+  },
+  artist: {
+    label: 'Sanatçı Arşivi',
+    criterion: 'Sevilen seçki (külliyat değil) — düşük çeşitlilik beklenir',
+  },
+  dynamic: { label: 'Dinamik', criterion: 'Zamansal akış önemli, iç tutarlılık aranmaz' },
+  genre: { label: 'Tür', criterion: 'Prodüksiyon ve ses kalıpları kontrol edilir' },
+}
+
+export const FACET_LABELS: Record<TagFacet, string> = {
+  emotion: 'Duygu',
+  context: 'Ortam',
+  technical: 'Teknik',
+  color: 'Renk',
+  space: 'Mekân',
+  season: 'Mevsim',
+}

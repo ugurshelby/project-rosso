@@ -1,0 +1,277 @@
+# Rosetta — Müzik İşletim Sistemi (Beta)
+
+> **Kim için:** Yalnız Uğur Acıelma (`holocraftai@gmail.com`). Beta bayrağıyla kapalı.
+> **Ne:** Playlist'lere anlamsal/duygusal/mekânsal bağlam ekleyen nitel katman + bu bağlamı
+> çalıştırılabilir kurala çeviren **bekçi motoru** (şarkı öner/reddet).
+> **Karar (2026-08-03):** Çıktı önce **bekçi**, konum **`/rosetta` ayrı sayfa**.
+
+---
+
+## 1. Temel ilke — anayasa bir FİLTREdir
+
+Her anayasa maddesi çalıştırılabilir bir kurala dönüşür, yoksa süs kalır.
+
+### 1.1 ⚠ Audio Features yok — proxy mimarisi
+
+**Ölçüldü (2026-08-03):** `energy`, `valence`, `danceability`, `tempo`, `acousticness`,
+`instrumentalness`, `speechiness`, `loudness` için **sıfır kolon.** Spotify bu API'yi
+Kasım 2024'te yeni uygulamalara kapattı.
+
+"Kirli gitar tonu", "motive edici bassline", "synthwave gece hissi" doğrudan ölçülemez.
+Uydurmak yerine **örnekten öğrenen imza** kuruyoruz:
+
+```
+Etiket [Kirli Gitar]  →  kullanıcı 3-5 mihenk taşı şarkı seçer
+                      →  sistem ortak imzayı çıkarır:
+                           · sanatçı kümesi
+                           · tür slotları (genre_data->slots, ağırlıklı)
+                           · yıl aralığı (p25–p75)
+                           · süre profili (medyan ± sapma)
+                           · davranış profili (tamamlanma, skip)
+                      →  yeni şarkı: bu imzaya uzaklık = skor
+```
+
+**Bağlayıcı sonuç: mihenk taşı şarkı ZORUNLU.** Örnek şarkısı olmayan etiket
+skorlamaya girmez — yalnız anlatı olarak saklanır.
+
+### 1.2 Reddetme kesin, kabul olasılıksal
+
+| Kural tipi | Karar | Örnek |
+|---|---|---|
+| **Kırmızı çizgi** (hard) | Kesin RED | sanatçı, tür slotu, yıl aralığı, dil |
+| **Aranan his** (soft) | Skor katkısı | etiket imzasına yakınlık |
+
+Bir hard kural eşleşirse skor hesaplanmaz — doğrudan `rejected`.
+
+### 1.3 Sistem soğuk başlamaz
+
+39 playlist için ölçülmüş imzalar var (`docs/reference/playlist-derin-analiz-raporu.md`):
+tür dağılımı, omurga sanatçılar, saat/mevsim imzası, tamamlanma/skip/shuffle.
+Anayasa bunların **üstüne** yazılır; migration 0198 her playlist için taslak üretir.
+
+### 1.4 Mevcut altyapıya biniyor, sıfırdan kurmuyor
+
+`user_taste_profile` zaten davranışsal DNA tutuyor: `intentionality`, `shuffle_reliance`,
+`completion_loyalty`, `is_night_owl`, `exploration_rate`, `entropy`.
+Rosetta'nın eklediği **nitel** katman; nicel taraf hazır.
+
+---
+
+## 2. Playlist sınıfları — farklı başarı kriterleri
+
+Tek metrikle yargılama yok. Her sınıfın kendi kabul ölçütü var:
+
+| Sınıf | Başarı ölçütü | Çeşitlilik düşüklüğü |
+|---|---|---|
+| `mood` Ruh Hali/Atmosfer | iç tutarlılık + duygusal rezonans | ✅ erdem |
+| `activity` Aktivite | enerji sürekliliği + tempo odağı | ✅ erdem |
+| `collection` Koleksiyon/Dönem | seçki bütünlüğü | ✅ **kasıtlı** |
+| `artist` Sanatçı Arşivi | sevilen seçki (külliyat değil) | ✅ **kasıtlı** |
+| `dynamic` Dinamik/Güncel | zamansal akış, tazelik | ⛔ aranmaz |
+| `genre` Tür | prodüksiyon/ses kalıbı | ⚠ kısmen |
+
+**Kural motoru sınıfa göre farklı eşik uygular.** `collection` için düşük tür çeşidi
+uyarı üretmez; `genre` için üretir.
+
+---
+
+## 3. Veri şeması (migration 0196)
+
+### 3.1 `rosetta_manifesto` — Global Müzik Manifestosu
+Kullanıcı başına **tek satır**. Tüm playlist'lerin üstünde geçerli kurallar.
+
+```
+user_id       uuid PK → auth.users
+payload       jsonb   -- { audio_prefs[], hard_filters[], vocal_pref, era_bias }
+updated_at    timestamptz
+```
+
+### 3.2 `rosetta_constitution` — Playlist Anayasası
+Playlist başına tek satır. §2'deki 5 soru + sınıf.
+
+```
+user_id       uuid  → auth.users
+playlist_id   uuid  → playlists (on delete cascade)
+class         text  -- mood|activity|collection|artist|dynamic|genre
+purpose       text  -- "Bu playlist neden var?"
+red_lines     jsonb -- [{type:artist|genre|year|lang|tag, value, note}]
+seeking       jsonb -- [{tag, weight}] aranan his
+dna_statement text  -- "Silinirse ne kaybolur?"
+siblings      jsonb -- [{playlist_id, difference}]
+updated_at    timestamptz
+PK (user_id, playlist_id)
+```
+
+### 3.3 `rosetta_tag` — Etiket sözlüğü + imza
+Çip taksonomisi. Sistem çipleri (`is_system`) + kullanıcının eklediği.
+
+```
+user_id      uuid
+tag_key      text   -- 'ozlem','bassline','bos-otoyol','siyah'...
+facet        text   -- emotion|context|technical|color|space|season
+label        text
+signature    jsonb  -- ÜRETİLEN imza (0197 hesaplar) — asla elle yazılmaz
+anchor_count int    -- kaç mihenk taşı var (0 → skorlamaya GİRMEZ)
+computed_at  timestamptz
+PK (user_id, tag_key)
+```
+
+### 3.4 `rosetta_annotation` — Etiketleme (şarkı/sanatçı/playlist)
+Asıl veri girişi burada. Tek tabloda üç hedef tipi.
+
+```
+id           uuid PK
+user_id      uuid
+target_type  text   -- track|artist|playlist
+target_id    uuid   -- track_id | artist_id | playlist_id
+tags         text[] -- rosetta_tag.tag_key dizisi
+energy       int    -- 1..10 (null olabilir)
+hour_hint    int    -- 0..23 (null)
+season       text   -- yaz|sonbahar|kis|ilkbahar (null)
+story        text   -- serbest kısa anı (null)
+is_anchor    bool   -- MİHENK TAŞI mı? imza bundan çıkar
+is_exception bool   -- aykırı/köprü şarkı
+exception_note text
+created_at   timestamptz
+UNIQUE (user_id, target_type, target_id)
+```
+
+**Neden tek tablo:** üç ayrı tablo aynı kolonları taşırdı; sorgu ve RLS üçe katlanırdı.
+
+---
+
+## 4. Bekçi motoru (migration 0197)
+
+### 4.1 `rosetta_build_tag_signature(user_id, tag_key)`
+`is_anchor = true` işaretli annotation'lardan imza çıkarır → `rosetta_tag.signature`.
+
+İmza içeriği:
+```json
+{
+  "artists":  {"Reignwolf": 0.4, "Black Pistol Fire": 0.3},
+  "genres":   {"rock": 0.5, "garage rock": 0.3, "alternatif": 0.2},
+  "year_p25": 2012, "year_p75": 2021,
+  "dur_med":  218000,
+  "anchor_n": 5
+}
+```
+
+### 4.2 `rosetta_gate(user_id, playlist_id, track_id)` → jsonb
+Bekçi kararı. **Tek şarkı, tek playlist.**
+
+```
+1. HARD: red_lines taranır → eşleşme varsa {verdict:'rejected', reason}
+2. HARD: global manifesto hard_filters → aynı
+3. SOFT: seeking etiketlerinin imzalarına yakınlık → 0..100 skor
+4. SINIF eşiği: class'a göre kabul barajı
+5. → {verdict:'accepted'|'weak'|'rejected', score, reasons[], matched_tags[]}
+```
+
+**Skor bileşenleri (ağırlıklar):**
+- sanatçı örtüşmesi %35
+- tür slotu örtüşmesi %35
+- yıl aralığı uyumu %15
+- süre profili uyumu %15
+
+`anchor_count = 0` olan etiket **skora katılmaz** (§1.1).
+
+### 4.3 `rosetta_suggest(user_id, playlist_id, limit)` → tablo
+Kullanıcının kütüphanesinden (dinlediği ama listede olmayan şarkılar) bekçiden geçen
+adayları skor sırasıyla döndürür. **Genişletme motoru** — sil/böl değil.
+
+---
+
+## 5. Taslak üretici (migration 0198)
+
+`rosetta_seed_constitution(user_id)` — 39 playlist için ölçümden taslak anayasa üretir:
+
+| Alan | Nereden |
+|---|---|
+| `class` | tür saflığı + sanatçı yoğunluğu + shuffle oranı heuristiği |
+| `red_lines` | *boş* — kullanıcı doldurur (ölçümden çıkarılamaz) |
+| `seeking` | baskın tür slotları → tür çipleri |
+| `purpose` | *boş* — kullanıcı doldurur |
+| `dna_statement` | çakışma matrisinden: "en yakın liste X, fark Y" |
+| `siblings` | Jaccard ≥ %15 olan listeler |
+
+**Kullanıcı hiçbir şey doldurmadan sistem çalışır durumda olur**; doldurdukça keskinleşir.
+
+---
+
+## 6. UI — `/rosetta` (Dashboard katmanı)
+
+**Anayasa:** `docs/design/katmanlar/dashboard-design.md` · Skill: `ui-ux-pro-max`
+**Müfettiş:** iş bitiminde `rosetta-frontend` (project rules §5.1)
+
+### 6.1 Üç sekme
+
+```
+┌─ Manifesto ──┬─ Anayasalar ──┬─ Etiketleme ─┐
+```
+
+1. **Manifesto** — global kurallar, tek ekran, çip tabanlı
+2. **Anayasalar** — 39 playlist kartı; her kart 5 soru + sınıf seçici
+3. **Etiketleme** — hızlı kart akışı (low-friction): şarkı gelir, çip basılır, geçilir
+
+### 6.2 Düşük sürtünme kuralı
+
+- Her ekranda **tek birincil eylem**
+- Çip paneli: tek dokunuş = seç, uzun dokunuş = mihenk taşı işaretle
+- Serbest metin **her zaman opsiyonel**, hiçbir akışı bloklamaz
+- Klavye: `1-9` çip seçimi, `Enter` sonraki, `Esc` atla
+
+### 6.3 Faz kilidi
+
+Beta bayrağı: yalnız `holocraftai@gmail.com`. Diğer kullanıcılar `/rosetta` → 404.
+⚠ Kilit **kaynak-farkındalıklı** olmalı (bkz. memory: faz-kilidi-kaynak-farkindalikli-olmali)
+— sayfaya değil, **veriye** bakan bir kontrol; API rotaları da aynı kontrolü yapar.
+
+---
+
+## 7. Uygulama sırası (v1 → v3, project rules §2)
+
+**v1 — çalışan en küçük hâl** ✅ 2026-08-03
+- [x] 0196 şema (4 tablo + RLS + izinler) — 37 çip/6 facet, idempotent doğrulandı
+- [x] TS tipleri + çip sözlüğü
+- [x] `/rosetta` sayfası (okuma: sınıf dağılımı, çip sözlüğü, 39 anayasa listesi)
+
+**v2 — bekçi devrede** ✅ 2026-08-03
+- [x] 0197 imza çıkarıcı + `rosetta_gate` (+ 0198 fix: 42702 ambiguous)
+- [x] `/api/rosetta/gate` · `/api/rosetta/annotate` · `/api/rosetta/constitution`
+- [x] 0201 etiketleme adayları (gürültü filtreli)
+- [ ] Etiketleme sekmesi — client akışı (çip basma UI) **kaldı**
+
+**v3 — genişletme motoru** ✅ kısmen
+- [x] 0199 taslak üretici + 0200 fix (sınıflandırma iki hata düzeltildi)
+- [x] `rosetta_suggest` — canlı doğrulandı
+- [ ] Anayasalar sekmesi düzenleme UI (39 kart, form) **kaldı**
+- [ ] "listeyi büyüt" akışı **kaldı**
+
+**Doğrulama (2026-08-03):** `type-check` temiz · `lint` Rosetta'da sıfır sorun ·
+`test` 405/405 · `build` OK, `/rosetta` rotada.
+
+**Sıradaki tek adım:** Etiketleme sekmesinin client akışı — mihenk taşı işaretlemeden
+bekçi gerçek gücünü göstermiyor (bkz. §8.4 bilinen zayıflık).
+
+---
+
+## 8. Açık kararlar
+
+1. **Etiket sözlüğü genişletilebilir mi?** v1'de sistem çipleri sabit; kullanıcı çipi v3.
+2. **Bekçi Spotify'a yazar mı?** v1-v3 **HAYIR** — yalnız öneri gösterir.
+   Yazma ayrı bir onay adımı gerektirir (mood/create-playlist dersi: dış dünyaya
+   bayat/otomatik yazma yok).
+3. **Cron gerekir mi?** İmza yeniden hesabı ucuz ve nadir → v1-v3'te **cron yok**,
+   annotation değişince tetiklenir.
+
+4. **⚠ BİLİNEN ZAYIFLIK — tek etiketli anayasa gevşek kalıyor.**
+   Canlı ölçüm (2026-08-03, `Blues`): tek `seeking` etiketiyle kurulan anayasada
+   Türkçe alternatif parçalar (Madrigal, Mavi Gri, 163) 43-45 skor topluyor ve
+   `weak` çıkıyor — çünkü "kirli gitar" imzasında `alternatif` ağırlığı %39.
+
+   Bu bir **tasarım kusuru değil, girdi yetersizliği.** Motor doğru çalışıyor;
+   imza az örnekten çıktığı için geniş kalıyor. Çözüm iki yönlü:
+   (a) playlist başına 2-3 `seeking` etiketi, (b) etiket başına 5+ mihenk taşı.
+
+   Bu yüzden **etiketleme sekmesi en yüksek öncelikli kalan iş** — o olmadan
+   kullanıcı mihenk taşı işaretleyemiyor ve bekçi gerçek gücünü göstermiyor.

@@ -93,6 +93,83 @@ export interface AddTracksResult {
   events: unknown[]
 }
 
+export interface RemoveTracksResult {
+  /** Spotify'dan GERÇEKTEN silinen şarkı sayısı. */
+  removedCount: number
+  events: unknown[]
+}
+
+/**
+ * Spotify playlist'inden şarkı siler (Rosetta atölyesi, 2026-08-04).
+ *
+ * ⚠ **GERİ ALINAMAZ.** Bu yüzden Rosetta'da iki aşamalı: kullanıcı önce
+ * Rosso'da işaretler (`decision='remove'`), sonra ayrıca "senkron et" der.
+ * Bu fonksiyon yalnız o ikinci adımda çağrılır — asla tek tıkla değil.
+ *
+ * ⚠ Uç nokta `/items` — `/tracks` DEĞİL. Spotify `POST|GET|PUT|DELETE
+ * /playlists/{id}/tracks`'in dördünü de KALDIRDI, yerine `/items` geldi
+ * (`documentation_web_api_MERGED.md` "Changes" bölümü). Ekleme fonksiyonu da
+ * `/items` kullanıyor; ikisi tutarlı olmalı.
+ *
+ * ⚠ `snapshot_id` GÖNDERİLMEZ. Spotify'ın DELETE'i isteğe bağlı bir snapshot
+ * kabul eder; verilirse playlist o snapshot'tan beri değiştiyse istek reddedilir.
+ * Kullanıcı Rosso'da işaretleyip telefonundan playlist'e şarkı eklemiş olabilir —
+ * o durumda silme boş yere patlardı. Snapshot'suz çağrı "bu URI'yi bul ve sil"
+ * anlamına gelir, aradaki değişiklikten etkilenmez.
+ *
+ * ⚠ Aynı şarkı playlist'te BİRDEN ÇOK kez varsa Spotify hepsini siler. Bu
+ * istenen davranış: kullanıcı "bu şarkı bu listede olmasın" diyor.
+ */
+export async function removeTracksFromSpotify(
+  userId: string,
+  targetPlaylistId: string,
+  trackIds: string[], // spotify track id'leri
+): Promise<RemoveTracksResult> {
+  const events: unknown[] = []
+  if (trackIds.length === 0) return { removedCount: 0, events }
+
+  const token = await getSpotifyToken(userId)
+  if (!token) return { removedCount: 0, events }
+
+  let removedCount = 0
+  // Spotify: batch başına max 100 (ekleme ile aynı sınır).
+  for (let i = 0; i < trackIds.length; i += 100) {
+    const batch = trackIds.slice(i, i + 100)
+    const tracks = batch.map((id) => ({ uri: `spotify:track:${id}` }))
+    try {
+      const res = await fetchWithRetry(
+        `https://api.spotify.com/v1/playlists/${targetPlaylistId}/items`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tracks }),
+        },
+      )
+      if (res.ok) {
+        removedCount += batch.length
+      } else {
+        // ⚠ `break`: kalan batch'leri denemiyoruz. Yetki/playlist hatası
+        // kalıcıdır; körlemesine devam etmek Spotify'ı boşuna dürtmek olur.
+        const detail = await res.text().catch(() => '')
+        events.push({
+          step: 'batch_failed',
+          status: res.status,
+          batchSize: batch.length,
+          detail: detail.slice(0, 200),
+        })
+        break
+      }
+    } catch (err) {
+      events.push({
+        step: 'batch_exception',
+        error: err instanceof Error ? err.message : String(err),
+      })
+      break
+    }
+  }
+  return { removedCount, events }
+}
+
 /**
  * Spotify track id'lerini playlist'e ekler, GERÇEK ekleme sonucunu döner.
  * (Eski addTracksToTarget'in Spotify dalı — "34/34 taşındı" yalanı bug'ı

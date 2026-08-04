@@ -103,7 +103,8 @@ last_synced_at`.
 - [x] lint: **14 hata → 0** (kalan 25 uyarı önceden vardı, web tarafı)
 - [x] test 405/405 · build başarılı
 - [x] müfettiş turu: 3 sapma bulundu ve düzeltildi, ihlal yok
-- [x] APK: EAS build `880fb18f-c96a-494a-9777-34989c9193eb` (commit `ca6dec9`)
+- [x] APK: EAS build `6c2b5d10` (commit `719b99e`) — **üretildi ve doğrulandı**
+      (ilk build `880fb18f` denetim öncesi koda aitti, iptal edildi)
 
 ## 6. Tasarım kuralları (bağlayıcı özet)
 
@@ -131,7 +132,17 @@ last_synced_at`.
 - [x] Hardcoded hex taraması temiz (token dışı sıfır)
 - [x] Token'lar `platform_connections`'tan sızmıyor (tarama ile doğrulandı)
 - [x] `rosso-frontend` müfettiş turu geçti (3 sapma → düzeltildi)
-- [x] APK build başlatıldı
+- [x] APK üretildi ve APK'nın kendisinden doğrulandı (manifest çözüldü):
+      `allowBackup=false` · `usesCleartextTraffic=false` · `debuggable=false` ·
+      tehlikeli izin yok · yalnız arm64+armv7 · 35 MB
+
+## 12. Açık kalan (V3'e devreden)
+
+| # | Konu | Durum |
+|---|---|---|
+| 1 | **R8 küçültmesi APK'da görünmüyor** | `gradle.properties` doğru (`enableMinifyInReleaseBuilds=true`) ama dex'te 280 tam adlı RN sınıfı duruyor, kısaltma yok. Kök neden **ölçülemedi** (EAS logları kimlik ister, `gradlew` yerelde koşamıyor: Java 8 + SDK yok). Etkisi yalnız boyut/obfuscation — işlev ve güvenlik etkilenmiyor. İlk bakılacak yer: EAS `preview` profilinin gerçekten `assembleRelease` koşup koşmadığı. |
+| 2 | Cihaz üzerinde görsel doğrulama | Efendim'in kurup bakması bekleniyor |
+| 3 | 13 npm audit uyarısı | Ölçüldü: hiçbiri APK bundle'ında yok (build-time araçlar). Düzeltmesi Expo 57 kırıcı yükseltme — onay gerektirir |
 
 ## 9. Müfettiş turu bulguları (2026-08-04)
 

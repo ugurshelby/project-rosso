@@ -146,5 +146,5 @@ Detay: [`reference/export-zip-sistemi.md`](../reference/export-zip-sistemi.md).
 |---|---|
 | Spotify alan seçimi | `reference/spotify-veri-yonergesi.md` |
 | Özellik kilidi | `reference/veri-ozellik-kilit-haritasi.md` |
-| Recap kartları | `reference/recap-journey-backend-mimarisi.md` |
+| Recap kartları | `design/katmanlar/recap-journey-design.md` · `vision/recap-journey-ilkeleri.md` |
 | DB şema | `platform-dev-docs/shared/database-schema.md` |

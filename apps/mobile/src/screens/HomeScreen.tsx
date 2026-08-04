@@ -196,7 +196,13 @@ export function HomeScreen() {
                         <ListRow
                           index={i + 1}
                           leading={
-                            <CoverArt title={t.title} subtitle={t.artist_name} size={44} />
+                            // Kapak paketten gelir (0214) — yoksa §3.7 gradyan.
+                            <CoverArt
+                              url={t.image_url}
+                              title={t.title}
+                              subtitle={t.artist_name}
+                              size={44}
+                            />
                           }
                           title={t.title}
                           subtitle={t.artist_name}
@@ -226,6 +232,7 @@ export function HomeScreen() {
                           index={i + 1}
                           leading={
                             <CoverArt
+                              url={a.image_url}
                               title={a.artist_name}
                               size={44}
                               radius={radius.full}

@@ -106,12 +106,23 @@ export interface PeriodTopTrack {
   play_count: number
   total_ms: number
   skip_count?: number
+  /**
+   * Kapak — paketin alanı (migration 0214, plan 08).
+   *
+   * Doluysa `CoverArt url=` ile anında basılır. `null` ise §3.7 deterministik
+   * gradyan devreye girer (boş gri kutu bırakılmaz).
+   *
+   * ⚠ Eski paketlerde bu alan YOK — cron bir sonraki turda üzerine yazar.
+   */
+  image_url?: string | null
 }
 
 export interface PeriodTopArtist {
   artist_name: string
   play_count: number
   total_ms: number
+  /** Sanatçı görseli — paketten (bkz. PeriodTopTrack.image_url). */
+  image_url?: string | null
 }
 
 export interface PeriodPackage {
@@ -128,10 +139,12 @@ export interface PeriodPackage {
  * Ana Sayfa'nın "en çok" listeleri.
  * Ölçülen sözleşme: `{summary{total_ms,total_tracks,total_artists}, top_tracks[], top_artists[]}`
  *
- * ⚠ Paket görsel taşımıyor (ölçüldü: top_tracks'te `image_url` YOK) — kapaklar
- * `CoverArt` fallback'ine düşer (§3.7 deterministik gradyan). Bu bir eksiklik
- * değil, tasarlanmış davranış: kapak için ayrıca sorgu atmak, listeyi
- * yavaşlatırdı.
+ * Kapaklar da PAKETİN İÇİNDE gelir (migration 0214, plan 08 — 2026-08-05):
+ * `top_tracks[].image_url` ve `top_artists[].image_url`. Ayrıca sorgu atılmaz,
+ * kapak listeyle birlikte tek okumada gelir.
+ *
+ * ⚠ Görseli olmayan içerikte alan `null` olur → `CoverArt` §3.7 deterministik
+ * gradyanı çizer (boş gri kutu bırakılmaz).
  */
 export function usePeriodPackage() {
   return useQuery({

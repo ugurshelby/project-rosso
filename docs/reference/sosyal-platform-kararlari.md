@@ -13,7 +13,7 @@
 > **Felsefe (2026-07-15):** Bu modül "Tinder ama müzik" değildir. Ortak müzik
 > verisi **kişilik sinyali** olarak kullanılır — müzik kimliği anlatısının sosyal
 > uzantısı. Taste'teki **Şu An / Değişmeyenler** ayrımı eşleşmede de geçerlidir
-> (iki kişilik). Kuzey yıldızı: `docs/vision/urun-felsefesi-kuzey-yildizi.md`.
+> (iki kişilik). Kuzey yıldızı: `docs/vision/kuzey-yildizi.md`.
 >
 > **Durum:** Geliştirme aşaması, canlı kullanıcı yok. Yayın öncesi mutlaka Türk
 > veri-koruma avukatına danışılacak (özellikle Modül 4 — cross-border barındırma).
@@ -141,7 +141,7 @@ decay          = 0.5 ^ (ay / 3)                 (half-life 3 ay — ayarlanabili
 - **Curation index** (Playlist1.json + AddedToPlaylist.json): oluşturulan playlist sayısı × ekleme sıklığı, normalize edilir. Dinleyici mi yoksa küratör mü? Identity'de "Sessiz Küratör" etiketine giden yol.
 - **Mood signature** (DaylistGenerated.json): Spotify'ın ürettiği daylist'lerden dominant mood token'ları. Streaming history'den çıkarılamayan bir boyut — Spotify'ın kendi ruh hali yorumu.
 
-> Bu skalerler `user_identity_signals` tablosundan okunur (bkz. recap-journey-backend-mimarisi.md FAZ RECAP-DATA).
+> Bu skalerler `user_identity_signals` tablosundan okunur (bkz. `teknik-mimari-referansi.md`).
 > Export olmayan kullanıcılarda bu skalerler `null` olur — identity algoritması graceful fallback'le
 > çalışır (sadece streaming history bazlı skalerler kullanılır).
 
@@ -741,7 +741,7 @@ gör(X, Y) = (X.tercih ⊇ Y.cinsiyet)  VE  (Y.tercih ⊇ X.cinsiyet)
 #### social-çelişki-2 — "Gece Melankolisti" ve mood tabanlı identity — kamusal profil
 
 - **Rapor:** Product Design §4, §10 (Garrido) — depresif tema yoğunluğu + tartışma zararlı; Mental Health §1 I-focus rumination.
-- **Mevcut docs:** §1.8 "Gece Melankolisti" identity kelimesi; recap modülüyle paylaşımlı (recap-journey-backend-mimarisi.md §4).
+- **Mevcut docs:** §1.8 "Gece Melankolisti" identity kelimesi; recap modülüyle paylaşımlı (`vision/recap-journey-ilkeleri.md`).
 - **✅ KARAR (2026-07) — İlke 1 "Estetik kimlik EVET, klinik metrik HAYIR":** "Gece Melankolisti" profil kartında ve eşleşme kırılımında estetik persona olarak kalır. Mood yüzdesi, Sad %X veya klinik tonlu negatif ölçüm gösterilmez.
 
 #### social-çelişki-3 — Çeşitlilik enjeksiyonu — yalnızca keşif mi, duygusal güvenlik mi?

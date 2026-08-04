@@ -29,7 +29,10 @@ const FALLBACK_COOLDOWN_S = 3600
 export type LikeResult =
   | { ok: true; liked: boolean }
   | { ok: false; reason: 'blocked'; retryAfterSeconds: number }
-  | { ok: false; reason: 'no_token' | 'not_found' | 'failed'; status?: number }
+  // `scope_missing`: token'da `user-library-modify` yok → yeniden bağlanmalı.
+  // `failed`'dan AYRI tutulur çünkü çözümü farklı: beklemek işe yaramaz,
+  // kullanıcının Spotify'ı yeniden yetkilendirmesi gerekir.
+  | { ok: false; reason: 'no_token' | 'not_found' | 'failed' | 'scope_missing'; status?: number }
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
@@ -98,8 +101,23 @@ export async function setTrackLiked(
     )
 
     if (!res.ok) {
-      // 403 = allowlist dışı (Dev Mode) · 404 = şarkı yok.
       if (res.status === 404) return { ok: false, reason: 'not_found' }
+
+      // ⚠ `/me/tracks` YAZMADA 403 = izin sorunu. Kullanıcı yeniden
+      // yetkilendirmeli; beklemek veya tekrar denemek ASLA çözmez.
+      //
+      // ⚠ Gövdeye BAKMIYORUZ — ÖLÇÜLDÜ (2026-08-05): Spotify bu uçta yalnız
+      // `{"error":{"status":403,"message":"Forbidden"}}` döner, "scope"
+      // kelimesi GEÇMEZ. Gövdede 'scope' arayan bir ayrım hiç tetiklenmez ve
+      // kullanıcı yine anlamsız "Kaydedilemedi" görürdü.
+      //
+      // İki olası sebep de aynı çözüme çıkar (yeniden bağlan / izin ver):
+      //   · token'da `user-library-modify` yok — 2026-08-05'e kadar bu izin
+      //     hiç istenmiyordu, o tarihten önceki TÜM token'lar böyle
+      //   · Dev Mode allowlist dışı hesap
+      if (res.status === 403) {
+        return { ok: false, reason: 'scope_missing', status: 403 }
+      }
       return { ok: false, reason: 'failed', status: res.status }
     }
 

@@ -32,6 +32,7 @@ function waitLabel(seconds: number): string {
 export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
   const [liked, setLiked] = useState(initialLiked)
   const [error, setError] = useState<string | null>(null)
+  const [needsReconnect, setNeedsReconnect] = useState(false)
   const [pending, startTransition] = useTransition()
 
   // Spotify id yoksa beğeni yazılamaz (ZIP'ten gelmiş ama katalogda eşleşmemiş).
@@ -52,6 +53,9 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
         setError(`Spotify şu an yoğun — ${waitLabel(res.retryAfterSeconds)} sonra dene.`)
       } else if (res.reason === 'no_token') {
         setError('Spotify bağlantın gerekiyor.')
+      } else if (res.reason === 'scope_missing') {
+        // Beklemek çözmez — izin eksik. Kullanıcıyı doğrudan çözüme gönder.
+        setNeedsReconnect(true)
       } else {
         setError('Kaydedilemedi.')
       }
@@ -71,10 +75,19 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
       >
         <Heart size={16} strokeWidth={2} fill={liked ? 'currentColor' : 'none'} />
       </button>
-      {error && (
-        <span className={styles.error} role="alert">
-          {error}
-        </span>
+      {/* İzin eksikse hata metni değil ÇÖZÜM gösterilir — "Kaydedilemedi"
+          kullanıcıyı butona tekrar bastırırdı, oysa tekrar denemek hiç
+          çalışmaz. Bağlantı ayarlar sayfasına götürür. */}
+      {needsReconnect ? (
+        <a href="/settings/platforms" className={styles.error} role="alert">
+          Spotify iznini yenile
+        </a>
+      ) : (
+        error && (
+          <span className={styles.error} role="alert">
+            {error}
+          </span>
+        )
       )}
     </span>
   )

@@ -61,18 +61,11 @@ aşağıda.
 
 ## Hazırladığım dosyalar (okumak isterseniz)
 
-Her biri kısa, tek bir konuya odaklı:
+> **2026-08-05:** Dört ayrı `oneri-*.md` dosyası [`gerilimler.md`](../../docs/vision/gerilimler.md) altında birleştirildi.
 
-1. **[`oneri-landing-sayfasi.md`](../../docs/vision/oneri-landing-sayfasi.md)** —
-   Ana sayfanın başlığı, butonu ve Journey'in neden hiç görünmediği.
-2. **[`oneri-zip-bekleme-deneyimi.md`](../../docs/vision/oneri-zip-bekleme-deneyimi.md)** —
-   Veri yüklerken bekleme ekranının nasıl daha "canlı" hissettirebileceği.
-3. **[`oneri-statik-sayfalar.md`](../../docs/vision/oneri-statik-sayfalar.md)** —
-   Fiyatlandırma ve Yardım sayfalarındaki küçük dil sorunları.
-4. **[`oneri-urun-dili-ve-jargon.md`](../../docs/vision/oneri-urun-dili-ve-jargon.md)** —
-   Zevkin (Taste) sayfasındaki teknik kelimelerin listesi ve alternatifleri.
-5. **[`gece-turu-dokuman-envanteri.md`](gece-turu-dokuman-envanteri.md)** —
-   Hangi eski dokümanların artık güncel olmadığı, tam liste.
+Güncel özet: **[`gerilimler.md`](../../docs/vision/gerilimler.md)** — landing, bekleme, statik sayfalar, ürün dili gerilimleri.
+
+Eski ayrı dosyalar (arşiv): `oneri-landing-sayfasi.md`, `oneri-zip-bekleme-deneyimi.md`, `oneri-statik-sayfalar.md`, `oneri-urun-dili-ve-jargon.md` — artık `docs/vision/`'da yok.
 
 ---
 

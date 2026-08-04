@@ -238,6 +238,21 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
                 ).is_("isrc", "null").execute()
             except Exception:  # noqa: BLE001
                 pass
+
+        # Kapak — plan 08 (2026-08-05). Görsel yanıtta ZATEN geliyordu ve
+        # atılıyordu; kör dolgu cron'u sonra AYNI görseli ayrı istekle
+        # topluyordu. Burada yazmak ek Spotify isteği getirmez.
+        #
+        # ⚠ `.is_("image_url","null")` — mevcut kapağı EZMEZ. Kendi Storage
+        # kopyamız (kalıcı, boyutlandırılabilir) Spotify CDN URL'inden
+        # değerlidir; onu geçici bir CDN linkiyle değiştirmek gerileme olurdu.
+        if item.get("image_url"):
+            try:
+                client.table("tracks").update({"image_url": item["image_url"]}).eq(
+                    "id", hit["id"]
+                ).is_("image_url", "null").execute()
+            except Exception:  # noqa: BLE001
+                pass
         return hit["id"]
 
     try:
@@ -253,6 +268,10 @@ def _resolve_or_create_track(client: Any, repo: SupabaseTrackRepo, item: dict) -
         }
         if item.get("duration_ms"):
             row["duration_ms"] = item["duration_ms"]
+        # Kapak ilk kayıtta yazılır (plan 08) — yeni dinlenen şarkı Dashboard'un
+        # "Son Dinlenenler" bölümünde görselli belirir, kör dolgu beklenmez.
+        if item.get("image_url"):
+            row["image_url"] = item["image_url"]
         res = client.table("tracks").insert(row).execute()
         rows = res.data or []
         return rows[0]["id"] if rows else None

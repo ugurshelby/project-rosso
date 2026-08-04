@@ -7,17 +7,24 @@ import { TopList } from '@/components/recap/top-list'
 import styles from './dashboard.module.css'
 
 interface TrackItem {
+  track_id?: string | null
   raw_track_name: string | null
   raw_artist_name: string | null
   play_count: number
   total_ms: number
   album_image_url?: string | null
+  /**
+   * Paketten gelen kapak (plan 08). Bu ara katman veriyi yalnız TAŞIR; alan
+   * burada tanımlı olmasaydı `TopList`'e ulaşsa bile sözleşme eksik kalırdı.
+   */
+  image_url?: string | null
 }
 
 interface ArtistItem {
   artist_name: string
   play_count: number
   total_ms: number
+  image_url?: string | null
 }
 
 interface SummaryData {

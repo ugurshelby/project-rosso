@@ -10,6 +10,11 @@ const SPOTIFY_SCOPES = [
   'playlist-modify-public',
   'playlist-modify-private',
   'user-library-read',
+  // 2026-08-05: Beğeni YAZMA (PUT|DELETE /v1/me/tracks) bu izni ister —
+  // `user-library-read` yalnız OKUR. Bu satır olmadan her beğeni denemesi
+  // 403 döner ve kullanıcı "Kaydedilemedi." görür (canlı ölçüldü: kalp
+  // butonu hiç çalışmıyordu). Okuma izni yazmaya YETMEZ.
+  'user-library-modify',
   'user-read-recently-played',
   // FAZ 6: Dev Mode allowlist'e eklenecek e-postayı öğrenmek için (B17 — ekleme
   // elle yapılır, ama hangi e-postanın ekleneceği artık tahmine kalmaz).
@@ -38,6 +43,13 @@ export async function GET(_req: NextRequest): Promise<NextResponse> {
     scope: SPOTIFY_SCOPES,
     redirect_uri: redirectUri,
     state,
+    // 2026-08-05: izin listesi büyüdüğünde (örn. `user-library-modify`)
+    // kullanıcının onay ekranını GÖRMESİ şart. Bu parametre olmadan Spotify,
+    // uygulamayı daha önce onaylamış kullanıcıyı ekranı göstermeden geri
+    // çevirebilir — o durumda yeniden bağlanma "başarılı" görünür ama yeni
+    // izin gelmez ve kalp butonu hâlâ 403 alır. Sessiz başarısızlık yerine
+    // bir ek tıklama tercih edilir.
+    show_dialog: 'true',
   })
 
   const res = NextResponse.redirect(

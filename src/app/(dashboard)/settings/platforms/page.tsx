@@ -3,6 +3,7 @@ import { PlatformConnectionsSection } from '@/components/settings/platform-conne
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getSpotifyAccessStatus } from '@/lib/spotify/allowlist'
+import { begeniYazmaIzniVarMi } from '@/lib/spotify/scope-durumu'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
@@ -20,12 +21,20 @@ async function getPlatformStatuses(userId: string) {
   // 2026-07-28 (plan 07): Rosso saf Spotify — YT Music + Apple Music kaldırıldı.
   const spotify = byPlatform['spotify']
 
+  // 2026-08-05: beğeni yazma izni (`user-library-modify`) o tarihte eklendi.
+  // Daha önce bağlanmış hesaplarda yok → kalp butonu 403 alır. Kullanıcı
+  // bunu ancak burada görüp yeniden bağlanarak çözebilir.
+  const eskiBaglanti =
+    Boolean(spotify?.is_active) &&
+    !(await begeniYazmaIzniVarMi(userId))
+
   return [
     {
       platform: 'spotify' as const,
       displayName: 'Spotify',
       connected: Boolean(spotify?.is_active),
       lastSyncedAt: spotify?.last_synced_at ?? null,
+      reAuthRequired: eskiBaglanti,
     },
   ]
 }

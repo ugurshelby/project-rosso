@@ -220,4 +220,4 @@ Bu envanter kararı vermez; zemini kurar. Efendim + Claude'un tartışacağı so
 | `docs/reference/export-zip-sistemi.md` | ZIP upload + worker + 3 ZIP tipi + parser mimarisi |
 | `docs/reference/veri-ozellik-kilit-haritasi.md` | Hangi veri → hangi özelliği açar |
 | `docs/reference/spotify-veri-yonergesi.md` | Tüm ZIP dosyaları + seçim kararları |
-| `docs/vision/urun-felsefesi-kuzey-yildizi.md` | "Hatırlama" ekseni — 4. sorunun felsefi zemini |
+| `docs/vision/kuzey-yildizi.md` | "Hatırlama" ekseni — Journey imza zemini |

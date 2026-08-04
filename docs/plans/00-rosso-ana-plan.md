@@ -29,7 +29,7 @@
 
 > **Kuzey Yıldızı:** *"Spotify sana ne dinlediğini gösterir. Rosso ise bunu
 > dinleyen insanı anlatır."* İmza: Journey. Yeni özellik varsayılan **hayır** —
-> önce felsefe süzgeci. Tam metin: [`../vision/urun-felsefesi-kuzey-yildizi.md`](../vision/urun-felsefesi-kuzey-yildizi.md).
+> önce felsefe süzgeci. Tam metin: [`../vision/kuzey-yildizi.md`](../vision/kuzey-yildizi.md).
 
 ---
 
@@ -153,7 +153,7 @@ Spec: *"arşiv düz monoton liste olmamalı; yıllık recap'ler poster kartları
 aylık'lar kompakt rozet/filmstrip"*. Ölçüm: `recap/page.tsx` 102 satır, yıllık/
 aylık ayrımı var ama **görsel boyut/prestij farkı yok** — ikisi de aynı kart.
 - [ ] Yıllık = geniş poster kart · Aylık = kompakt gruplanmış ızgara.
-- [ ] Dönemsel ayırıcılar + edebi başlıklar (`yaratici-vizyon-ui-copy.md` §8 tonu).
+- [ ] Dönemsel ayırıcılar + edebi başlıklar (`uygulamali-vizyon.md` §Ürün dili tonu).
 
 #### Açık madde 3 — Landing "WOW" ritmi ve Wrapped vurgusu
 Spec: hero sağı boş · monoton görsel ritim · Wrapped odağı sönük · kartlar düz ·
@@ -299,10 +299,13 @@ geçersiz) · Efendim'in Spotify bağlantısı yenilendi (`spotify_user_id` +
 | Dosya | İçerik |
 |---|---|
 | `docs/design/rosso-design-system.md` | Rosso özgü token, Bento, motion |
-| `docs/vision/urun-felsefesi-kuzey-yildizi.md` | Kuzey yıldızı, felsefe süzgeci |
+| `docs/vision/kuzey-yildizi.md` | Kuzey yıldızı, felsefe süzgeci |
+| `docs/vision/uygulamali-vizyon.md` | UI/copy/motion uygulamalı vizyon |
+| `docs/vision/gerilimler.md` | Vizyon ↔ ürün boşlukları |
 | `docs/reference/teknik-mimari-referansi.md` | Stack, mimari, API yüzeyi, veri modeli |
 | `docs/reference/sosyal-platform-kararlari.md` | Sosyal platform mimari kararları |
-| `docs/reference/recap-journey-backend-mimarisi.md` | Recap & Journey modül kararları |
+| `docs/vision/recap-journey-ilkeleri.md` | Recap & Journey ürün ilkeleri |
+| `docs/design/katmanlar/recap-journey-design.md` | Recap & Journey tasarım otoritesi |
 | `docs/reference/export-zip-sistemi.md` | Worker mimarisi, 3 ZIP tipi, pipeline |
 
 > **Tamamlanmış fazların özeti** bu dosyada tutulmaz →

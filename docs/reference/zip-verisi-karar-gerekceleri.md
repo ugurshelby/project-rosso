@@ -346,7 +346,7 @@ Kararlar tamamlandı. Plana bölünecek paketler:
 | `docs/decisions/inferences-katalog.md` | A12 — 233 inference, temizlik kuralları |
 | `docs/decisions/wrapped2025-katalog.md` | A13 — Wrapped blok analizi, gap tablosu |
 | `docs/platform-dev-docs/spotify zip/` | Ham ZIP örnekleri |
-| `docs/vision/philosophy/rosso-philosophy.md` | Ürün süzgeci |
+| `docs/vision/kuzey-yildizi.md` | Ürün süzgeci |
 | `src/lib/recap/read.ts` | Mevcut recap kart payload'ları |
 
 ---

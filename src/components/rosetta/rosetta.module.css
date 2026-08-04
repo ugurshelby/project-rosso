@@ -552,6 +552,34 @@
   min-width: 12rem;
 }
 
+/* Keşif şeridi — dış API turu buradan tetiklenir. Senkron şeridiyle aynı
+   yapı ama accent kenarlı: bu yıkıcı değil, üretici bir eylem. */
+.discoverBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated, var(--surface));
+  margin-bottom: var(--space-3);
+}
+
+/* "yeni" rozeti — kütüphanede olmayan şarkı. Accent DEĞİL: bu bir durum
+   göstergesi değil, bir sınıflandırma etiketi (dashboard-design §3.1). */
+.newBadge {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  padding: 2px var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* ⚠ Yıkıcı eylem butonu. `--color-error` kullanır: accent DEĞİL — mor
    "buradasın" der, "bu geri alınamaz" demez (dashboard-design §3.1). */
 .dangerButton {

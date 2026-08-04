@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import type { OffenderRow, PlaylistTrackRaw } from '@/lib/rosetta/queries'
+import type { ExternalSuggestion, OffenderRow, PlaylistTrackRaw } from '@/lib/rosetta/queries'
 import type { PendingSyncRow, SuggestRow, TrackDecision } from '@/lib/rosetta/types'
 import styles from './rosetta.module.css'
 
@@ -27,12 +27,14 @@ interface Props {
   tracks: PlaylistTrackRaw[]
   offenders: OffenderRow[]
   suggestions: SuggestRow[]
+  /** Kütüphane DIŞI öneriler — hiç dinlemediklerin (0208). */
+  external: ExternalSuggestion[]
   pending: PendingSyncRow[]
   /** Ad önerileri — ikincil özellik, boş olabilir. */
   nameIdeas: string[]
 }
 
-type Panel = 'suggest' | 'offenders' | 'tracks'
+type Panel = 'discover' | 'suggest' | 'offenders' | 'tracks'
 
 const tr = (n: number) => n.toLocaleString('tr-TR')
 
@@ -50,14 +52,22 @@ export function PlaylistWorkbench({
   tracks,
   offenders,
   suggestions,
+  external,
   pending,
   nameIdeas,
 }: Props) {
-  const [panel, setPanel] = useState<Panel>('suggest')
+  const [panel, setPanel] = useState<Panel>('discover')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
+
+  // Kütüphane dışı öneriler — "yenile" ile canlı çekilir (Efendim'in kararı:
+  // cron değil, istek üzerine).
+  const [ext, setExt] = useState<ExternalSuggestion[]>(external)
+  const [discovering, setDiscovering] = useState(false)
+  const [discoverMsg, setDiscoverMsg] = useState<string | null>(null)
+  const [rejected, setRejected] = useState<Set<string>>(new Set())
 
   // Yerel kararlar — sunucudan gelen listelerin üstüne biner.
   const [decided, setDecided] = useState<Record<string, TrackDecision>>(() => {
@@ -75,6 +85,7 @@ export function PlaylistWorkbench({
     () => suggestions.filter((s) => !decided[s.track_id]),
     [suggestions, decided],
   )
+  const visibleExternal = useMemo(() => ext.filter((e) => !rejected.has(e.id)), [ext, rejected])
 
   const decide = useCallback(
     async (
@@ -125,6 +136,116 @@ export function PlaylistWorkbench({
         setDecided((p) => {
           const n = { ...p }
           delete n[trackId]
+          return n
+        })
+        setError('Ağ hatası — tekrar dene')
+      } finally {
+        setBusy(null)
+      }
+    },
+    [busy, playlistId],
+  )
+
+  /**
+   * Kütüphane dışı öneri çeker (Last.fm → Spotify).
+   *
+   * ⚠ Dış API turu: ~10 Last.fm + ~30 Spotify çağrısı, 250ms geçitle
+   * yaklaşık 10 saniye. Buton bu süre boyunca kilitli — çift tık iki tur
+   * başlatır ve dış API'yi gereksiz dürter (§4.2).
+   */
+  const discover = useCallback(async () => {
+    if (discovering) return
+    setDiscovering(true)
+    setDiscoverMsg(null)
+    try {
+      const res = await fetch('/api/rosetta/discover', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ playlist_id: playlistId }),
+      })
+      const json = (await res.json()) as {
+        ok?: boolean
+        added?: number
+        reason?: string
+        message?: string
+        error?: string
+        retry_after_seconds?: number
+        not_found_on_spotify?: number
+      }
+      if (res.status === 429) {
+        setDiscoverMsg(
+          json.error === 'lastfm_cooldown'
+            ? 'Last.fm geçici olarak kapalı — biraz sonra dene'
+            : `Spotify hız sınırı — ${json.retry_after_seconds ?? '?'} sn sonra dene`,
+        )
+        return
+      }
+      if (!res.ok) {
+        setDiscoverMsg('Öneri alınamadı')
+        return
+      }
+      if (json.reason) {
+        // "Neden boş" açıkça söylenir — sessiz boş liste kullanıcıyı bozuk
+        // sanmaya iter.
+        setDiscoverMsg(json.message ?? 'Öneri bulunamadı')
+        return
+      }
+      // Yeni adaylar DB'ye yazıldı; sayfayı yenilemeden göstermek için
+      // listeyi tekrar çek.
+      const r2 = await fetch(`/api/rosetta/discover?playlist=${encodeURIComponent(playlistId)}`)
+      if (r2.ok) {
+        const j2 = (await r2.json()) as { suggestions?: ExternalSuggestion[] }
+        setExt(j2.suggestions ?? [])
+      }
+      setDiscoverMsg(
+        `${tr(json.added ?? 0)} yeni öneri` +
+          (json.not_found_on_spotify ? ` · ${json.not_found_on_spotify} aday Spotify'da bulunamadı` : ''),
+      )
+    } catch {
+      setDiscoverMsg('Ağ hatası — tekrar dene')
+    } finally {
+      setDiscovering(false)
+    }
+  }, [discovering, playlistId])
+
+  /** Dış aday için karar: ekle ya da bir daha önerme. */
+  const decideExternal = useCallback(
+    async (s: ExternalSuggestion, action: 'add' | 'never') => {
+      if (busy) return
+      setBusy(s.id)
+      setError(null)
+      setRejected((p) => new Set(p).add(s.id))
+      try {
+        const res = await fetch('/api/rosetta/discover', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ candidate_id: s.id, action, playlist_id: playlistId }),
+        })
+        if (!res.ok) {
+          setRejected((p) => {
+            const n = new Set(p)
+            n.delete(s.id)
+            return n
+          })
+          setError('Kaydedilemedi — tekrar dene')
+          return
+        }
+        if (action === 'add') {
+          setQueued((q) => [
+            ...q,
+            {
+              track_id: s.id,
+              spotify_track_id: s.spotify_id,
+              title: s.title,
+              artist_name: s.artist_name,
+              decision: 'add',
+            },
+          ])
+        }
+      } catch {
+        setRejected((p) => {
+          const n = new Set(p)
+          n.delete(s.id)
           return n
         })
         setError('Ağ hatası — tekrar dene')
@@ -230,7 +351,8 @@ export function PlaylistWorkbench({
       <nav className={styles.tabs} aria-label="Tezgâh bölümleri">
         {(
           [
-            ['suggest', `Öneriler${visibleSuggestions.length ? ` (${visibleSuggestions.length})` : ''}`],
+            ['discover', `Keşif${visibleExternal.length ? ` (${visibleExternal.length})` : ''}`],
+            ['suggest', `Kütüphanenden${visibleSuggestions.length ? ` (${visibleSuggestions.length})` : ''}`],
             ['offenders', `Kaldırma${visibleOffenders.length ? ` (${visibleOffenders.length})` : ''}`],
             ['tracks', `Liste (${tr(tracks.length)})`],
           ] as const
@@ -253,7 +375,72 @@ export function PlaylistWorkbench({
         </p>
       )}
 
-      {/* ── ÖNERİLER ── */}
+      {/* ── KEŞİF: kütüphanende OLMAYAN şarkılar ── */}
+      {panel === 'discover' && (
+        <div className={styles.rows}>
+          <div className={styles.discoverBar}>
+            <span className={styles.syncText}>
+              Bu listenin <strong>5 mihenk şarkısına</strong> benzeyen, hiç dinlemediğin
+              parçalar. Kaynak: Last.fm benzerliği → Spotify&apos;da bulunanlar.
+            </span>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={discover}
+              disabled={discovering}
+            >
+              {discovering ? 'Aranıyor… (~10 sn)' : 'Yeni öneri getir'}
+            </button>
+            {discoverMsg && (
+              <span className={styles.statusText} role="status">
+                {discoverMsg}
+              </span>
+            )}
+          </div>
+
+          {visibleExternal.length === 0 ? (
+            <div className={styles.empty}>
+              Henüz keşif önerisi yok. <strong>Yeni öneri getir</strong>&apos;e bas — sistem
+              bu listenin mihenk şarkılarına benzeyen, kütüphanende olmayan parçaları arar.
+            </div>
+          ) : (
+            visibleExternal.map((s) => (
+              <div key={s.id} className={styles.row}>
+                <div className={styles.rowMain}>
+                  <span className={styles.rowTitle}>{s.title}</span>
+                  <span className={styles.rowSub}>
+                    {s.artist_name}
+                    {s.reason_artist && ` · ${s.reason_artist} gibi`}
+                    {s.release_year && ` · ${s.release_year}`}
+                  </span>
+                </div>
+                <span className={styles.newBadge}>yeni</span>
+                <div className={styles.rowActions}>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    disabled={busy === s.id}
+                    onClick={() => decideExternal(s, 'add')}
+                  >
+                    Ekle
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.ghostButton}
+                    disabled={busy === s.id}
+                    onClick={() => decideExternal(s, 'never')}
+                    title="Bu şarkı bir daha hiçbir yerde önerilmesin"
+                  >
+                    Bir daha önerme
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* ── KÜTÜPHANENDEN ÖNERİLER ── */}
       {panel === 'suggest' && (
         <div className={styles.rows}>
           {visibleSuggestions.length === 0 ? (

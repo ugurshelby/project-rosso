@@ -1467,6 +1467,65 @@ export type Database = {
           },
         ]
       }
+      rosetta_external_candidate: {
+        Row: {
+          album: string | null
+          artist_name: string
+          fetched_at: string
+          id: string
+          image_url: string | null
+          playlist_id: string
+          preview_url: string | null
+          reason_artist: string | null
+          release_year: number | null
+          similarity: number | null
+          source: string
+          spotify_id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          album?: string | null
+          artist_name: string
+          fetched_at?: string
+          id?: string
+          image_url?: string | null
+          playlist_id: string
+          preview_url?: string | null
+          reason_artist?: string | null
+          release_year?: number | null
+          similarity?: number | null
+          source?: string
+          spotify_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          album?: string | null
+          artist_name?: string
+          fetched_at?: string
+          id?: string
+          image_url?: string | null
+          playlist_id?: string
+          preview_url?: string | null
+          reason_artist?: string | null
+          release_year?: number | null
+          similarity?: number | null
+          source?: string
+          spotify_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rosetta_external_candidate_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rosetta_manifesto: {
         Row: {
           payload: Json
@@ -3515,6 +3574,20 @@ export type Database = {
         Args: { p_tag_key: string; p_user_id: string }
         Returns: Json
       }
+      rosetta_external_suggestions: {
+        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          fetched_at: string
+          id: string
+          image_url: string
+          reason_artist: string
+          release_year: number
+          similarity: number
+          spotify_id: string
+          title: string
+        }[]
+      }
       rosetta_gate: {
         Args: { p_playlist_id: string; p_track_id: string; p_user_id: string }
         Returns: Json
@@ -3537,6 +3610,17 @@ export type Database = {
           name: string
           playlist_id: string
           track_count: number
+        }[]
+      }
+      rosetta_playlist_dna: {
+        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          dna_score: number
+          is_core: boolean
+          play_count: number
+          title: string
+          track_id: string
         }[]
       }
       rosetta_playlist_offenders: {

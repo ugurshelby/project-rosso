@@ -303,6 +303,84 @@ export async function getPendingSync(
   return data as PendingSyncRow[]
 }
 
+export interface DnaTrack {
+  track_id: string
+  title: string
+  artist_name: string | null
+  play_count: number
+  dna_score: number
+  /** İlk 3 = Core (değişmez omurga, K9). 4-5 = Flexible. */
+  is_core: boolean
+}
+
+/**
+ * Playlist DNA — 5 referans şarkı (K5-K10).
+ *
+ * ⚠ Kural DB'de (0209/0210), burada tekrar edilmez. Çapraz ölçümle
+ * doğrulandı: `%45 dinleme + %35 bağlılık + %20 güncellik`, sanatçı başına
+ * tek referans.
+ */
+export async function getPlaylistDna(
+  userId: string,
+  playlistId: string,
+  limit = 5,
+): Promise<DnaTrack[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_playlist_dna', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as DnaTrack[]
+}
+
+/** DNA'nın sanatçı adları — Last.fm tohumu olarak kullanılır. */
+export async function getPlaylistDnaArtists(
+  userId: string,
+  playlistId: string,
+  limit = 5,
+): Promise<string[]> {
+  const dna = await getPlaylistDna(userId, playlistId, limit)
+  // ⚠ Tekilleştirme: aynı sanatçı iki kez tohum olursa Last.fm'e boşuna
+  // istek atılır (§4.2 — her istek sayılır).
+  return [...new Set(dna.map((d) => d.artist_name).filter((a): a is string => Boolean(a)))]
+}
+
+export interface ExternalSuggestion {
+  id: string
+  title: string
+  artist_name: string
+  spotify_id: string
+  image_url: string | null
+  release_year: number | null
+  /** Hangi DNA sanatçısına benzediği için önerildi — kullanıcıya gösterilir. */
+  reason_artist: string | null
+  similarity: number | null
+  fetched_at: string
+}
+
+/**
+ * Kütüphane DIŞI öneriler (0208).
+ *
+ * ⚠ Reddedilenler, arada dinlenmiş olanlar ve zaten listede olanlar **DB
+ * tarafında** elenir — burada tekrar filtrelenmez, kural tek yerde yaşar.
+ */
+export async function getExternalSuggestions(
+  userId: string,
+  playlistId: string,
+  limit = 20,
+): Promise<ExternalSuggestion[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_external_suggestions', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as ExternalSuggestion[]
+}
+
 /** Playlist başlığı ve Spotify kimliği — detay sayfası kabuğu. */
 export interface PlaylistHeader {
   id: string

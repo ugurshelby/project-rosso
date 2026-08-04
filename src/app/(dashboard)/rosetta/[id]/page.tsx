@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth/index'
 import { canUseRosetta } from '@/lib/rosetta/access'
 import {
+  getExternalSuggestions,
   getPendingSync,
   getPlaylistHeader,
   getPlaylistOffenders,
@@ -45,10 +46,13 @@ export default async function RosettaPlaylistPage({
   // 404 doğru cevap: varlığını sızdırma.
   if (!header) notFound()
 
-  const [tracks, offenders, suggestions, pending] = await Promise.all([
+  const [tracks, offenders, suggestions, external, pending] = await Promise.all([
     getPlaylistTracks(user.id, id),
     getPlaylistOffenders(user.id, id, 25),
     runSuggest(user.id, id, 25),
+    // ⚠ Sayfa açılışında dış API'ye DOKUNULMAZ — yalnız DB'deki mevcut
+    // öneriler okunur. Yeni çekim kullanıcının "yenile" tıklamasıyla olur.
+    getExternalSuggestions(user.id, id, 20),
     getPendingSync(user.id, id),
   ])
 
@@ -72,6 +76,7 @@ export default async function RosettaPlaylistPage({
         tracks={tracks}
         offenders={offenders}
         suggestions={suggestions}
+        external={external}
         pending={pending}
         // Ad önerisi ikincil özellik (Efendim: "güzel ama ikincil"). Gerçek
         // üretim öneri algoritmasıyla birlikte gelecek; şimdilik boş —

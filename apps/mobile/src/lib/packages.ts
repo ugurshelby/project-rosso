@@ -75,10 +75,10 @@ export function useStatsPackage() {
 
 // ── Zevk paketi (`user_taste_pkg`) ──
 
-export interface HourlyCount {
-  hour: number
-  play_count: number
-}
+// Saatlik sayaç tipi kronotip modülünde tanımlı — tek kaynak (iki yerde
+// ayrı tanımlamak, biri değişince sessizce ayrışmaya davetiye çıkarır).
+export type { HourlyCount } from './chronotype'
+import type { HourlyCount } from './chronotype'
 
 export interface TastePackage {
   genres: GenreCount[]
@@ -172,50 +172,15 @@ export function usePatternPackage() {
   })
 }
 
-// ── Kronotip türetimi (paketten, UI'da hesap DEĞİL) ──
-
-export type Chronotype = 'night' | 'morning' | 'noon' | 'evening'
-
-export const CHRONOTYPE_LABEL: Record<Chronotype, string> = {
-  night: 'Gece Dinleyicisi',
-  morning: 'Sabah Dinleyicisi',
-  noon: 'Öğle Dinleyicisi',
-  evening: 'Akşam Dinleyicisi',
-}
-
-export const CHRONOTYPE_DESCRIPTION: Record<Chronotype, string> = {
-  night: 'Gece saatlerinde dinlersin; sessizlikte ritim bulursun.',
-  morning: 'Güne müzikle başlarsın.',
-  noon: 'Günün ortasında müzik sana iyi gelir.',
-  evening: 'Günü kapatırken müzik yanındadır.',
-}
-
-/**
- * Saatlik dağılımdan baskın zaman dilimini bulur.
- *
- * Bu bir AĞIR hesap değil — 24 elemanlı bir dizide toplama. Paket zaten
- * saatlik kırılımı hazır veriyor; buradaki tek iş etiketleme. Web'in
- * `taste/page.tsx` içindeki dilim sınırlarıyla aynı:
- * gece 0-5 · sabah 6-11 · öğle 12-17 · akşam 18-23
- */
-export function deriveChronotype(hourly: HourlyCount[] | undefined | null): Chronotype | null {
-  if (!hourly || hourly.length === 0) return null
-
-  const buckets: Record<Chronotype, number> = { night: 0, morning: 0, noon: 0, evening: 0 }
-  for (const h of hourly) {
-    const hour = Number(h.hour)
-    const count = Number(h.play_count) || 0
-    if (!Number.isFinite(hour)) continue
-    if (hour < 6) buckets.night += count
-    else if (hour < 12) buckets.morning += count
-    else if (hour < 18) buckets.noon += count
-    else buckets.evening += count
-  }
-
-  const total = Object.values(buckets).reduce((a, b) => a + b, 0)
-  if (total === 0) return null
-
-  return (Object.keys(buckets) as Chronotype[]).reduce((best, key) =>
-    buckets[key] > buckets[best] ? key : best,
-  )
-}
+// ── Kronotip türetimi ──
+//
+// Mantık `./chronotype.ts` içinde: orası React Native'e bağımlı DEĞİL, bu
+// yüzden Node test ortamında koşabiliyor (bu dosya `supabase.ts` üzerinden
+// RN'i çekiyor ve RN'in Flow sözdizimi test derleyicisinde parse edilemiyor).
+// Ekranlar buradan da içe aktarabilsin diye yeniden dışa aktarıyoruz.
+export {
+  deriveChronotype,
+  CHRONOTYPE_LABEL,
+  CHRONOTYPE_DESCRIPTION,
+  type Chronotype,
+} from './chronotype'

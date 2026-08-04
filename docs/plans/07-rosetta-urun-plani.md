@@ -1,6 +1,6 @@
 # Rosetta — Ürün Planı
 
-> **Tarih:** 2026-08-04 · **Durum:** uygulanmaya hazır · **Öncül:** üçlü değerlendirme sentezi (GPT · Gemini · Claude)
+> **Tarih:** 2026-08-04 · **Durum:** ✅ **KARARLAR VERİLDİ — uygulanabilir** · **Öncül:** üçlü değerlendirme sentezi (GPT · Gemini · Claude)
 > **Yerine geçtiği belge:** `07-rosetta-sadelestirme.md` (envanter + teşhis orada kalır; **karar bu belgededir**)
 >
 > ⚠ §6.1: Bu belge **yöntem** yazar. Sayılar **2026-08-04'te ölçüldü** — karar anında yeniden ölç.
@@ -80,8 +80,31 @@ yok. Bugün 06:00'da koşmuş, 20'şer öneri üretmiş — **algoritma sağlam,
 | **Dream of Me — Holding Absence** | 31 | ❌ metalcore |
 | Afraid — The Neighbourhood | 30 | ✅ |
 
-**3'te 1 sapma.** Motor "tür + çalma sayısı"na bakıyor; *hikâyeye* bakmıyor.
-Bu, v2.5'in (negatif geri bildirim) neden ertelenemez olduğunu gösteriyor.
+**3'te 1 sapma.**
+
+### 1.4.1 🔴 Sapmanın gerçek sebebi — süzgeç ÇÖZEMEZ (2026-08-04 ölçüldü)
+
+⚠ İlk açıklamam *"motor tür+çalma sayısına bakıyor, hikâyeye bakmıyor"* idi.
+**Ölçüm bunu çürüttü.** 12 önerinin **tür örtüşmesi = %100**, sapanlar dâhil:
+
+| Öneri | Türleri | Playlist ile örtüşme |
+|---|---|---|
+| Demons — Jacob Lee ✅ | pop · elektronik | **%100** |
+| **Caliente — INNA** ❌ | pop · electropop | **%100** |
+| **Dream of Me — Holding Absence** ❌ | rock · alternatif | **%100** |
+| Afraid — The Neighbourhood ✅ | alternatif · rock · alternative rock | **%100** |
+| **Hepsi Kafamda — Dilan Balkay** ❌ | elektronik · pop | **%100** |
+
+INNA'nın türleri Chase Atlantic'inkiyle **birebir aynı.**
+
+**Sonuç: bir tür-uzaklık süzgeci hiçbir şey elemez.** Sebep motorun zayıflığı değil,
+**tür etiketinin bu ayrımı yapamaması** — "pop" hem *Sunrise*'ı hem *Caliente*'yi
+kapsıyor. Audio Features de yok (Spotify Kasım 2024'te kapattı). Yani *"bu şarkı bu
+hikâyeye ait mi"* sorusunun **veriden** cevaplanabileceği bir yol bugün YOK.
+
+⛔ **Bu yüzden `p_limit` artırmak, skoru ayarlamak veya tür süzgeci eklemek
+sapmayı çözmez.** Tek gerçek çözüm insan geri bildirimidir → v2.5 v2'den
+AYRILAMAZ (§2.5).
 
 ### 1.5 Last.fm tek nokta arıza
 
@@ -93,31 +116,71 @@ Kütüphane dışı önerinin **tek** kaynağı. Ölçüldü: Spotify `/recommen
 
 ## 2. Sürümler
 
-### v1 — Erişimi aç (paket kapsamı) 🔴 P0
+### v1 — Erişimi aç: KULLANICI TETİKLER 🔴 P0
 
 **Sorun:** 108 playlist hiç öneri almıyor (§1.3).
-**Kısıt:** 112 × 6,4 sn ≈ 12 dk gece yükü; dağılım dengesiz — tek kullanıcı yükün %99'u.
 
-**Karar: iki yollu, süzgeci değiştirmeden.**
+✅ **KARAR (Efendim, 2026-08-04):** *"Arka plan — yani ben UI'dan tetiklerim.
+Benim istediğim liste güncellenir, öneriler gelir."*
 
-| Yol | Ne | Maliyet |
+**Bu karar gece cron'unu GEREKSİZ kılıyor** — ve bu, planın ilk hâlinden daha iyi:
+
+| | Eski tasarım | Kararlaştırılan |
 |---|---|---|
-| **A. Gece** | `last_viewed_at` süzgeci **KALIR**, yanına *"en çok dinlenen 20 liste"* eklenir | ~20 × 6,4 sn ≈ **2 dk** |
-| **B. Anında** | Kullanıcı paketi olmayan bir listeye girerse **o an** üret (tek liste, 6,4 sn), "hazırlanıyor" yerine | 1 istek |
+| Tetikleyici | Gece cron, tahminî liste seçimi | **Kullanıcı, istediği an** |
+| Kapsam sorusu | "20 mi 40 mı?" (tahmin) | **Sorun ortadan kalktı** — istenen liste üretilir |
+| Boşa üretim | 20 listenin belki 15'i hiç açılmaz | **Sıfır** |
+| Gece yükü | +2 dk | **0** |
 
-⚠ B yolu 6,4 sn'lik bir bekleme demek — **arka planda** tetiklenmeli, sayfa
-bloklanmamalı. Kullanıcı "hazırlanıyor" görür, ~7 sn sonra öneriler belirir.
+**Akış:**
+```
+Kullanıcı → /playlists/[id]  →  paket var mı?
+                                 ├─ VAR  → anında göster (0,081 ms)
+                                 └─ YOK  → "Öneri getir" düğmesi
+                                            ↓ (arka plan, ~6,4 sn)
+                                           öneriler belirir + paket kalıcı yazılır
+```
 
-**Kabul kriteri:** en çok dinlenen 20 listenin **hepsinde** paket var; bir listeye ilk
-girişte 10 sn içinde öneri geliyor.
-⚠ Doğrulama: `cron_runs` 'success' demesi **yetmez** — paket satırını say
-([[cron-empty-skipped-kanit-degildir]]).
+**Tasarım şartları:**
+1. ⚠ **Sayfa ASLA bloklanmaz.** Üretim arka planda; kullanıcı "hazırlanıyor" görür.
+2. ⚠ **Çift tetikleme koruması** — düğmeye iki kez basılırsa iki kez 6,4 sn'lik iş
+   koşmamalı (aynı `user × playlist` için tek çalışan iş).
+3. ⚠ **"Yenile" her zaman açık** — paketi olan listede de kullanıcı tazeleyebilmeli
+   (Efendim: *"benim istediğim liste güncellenir"*).
+4. Gece cron'u **olduğu gibi kalır** (son 30 gün süzgeci) — dokunulmaz, sadece artık
+   tek yol değil. Silmek gereksiz risk.
 
-### v2 — Öneri yüzeyi (playlist sayfasında)
+**Kabul kriteri:** Paketi olmayan bir listede düğmeye basılınca ≤10 sn içinde öneri
+görünüyor **ve** `playlist_reco_pkg`'de satır oluşuyor (kalıcı).
+⚠ Doğrulama: UI'da öneri görünmesi yetmez — **DB satırını say**
+([[cron-empty-skipped-kanit-degildir]]: "başarılı göründü" kanıt değildir).
 
-**Yer: `/playlists/[id]`** — `/rosetta` DEĞİL. Gerekçe: kullanıcı zaten oraya
-gidiyor; ayrı sayfa öğrenmek zorunda kalmamalı. **Rosetta bir sayfa değil, playlist
+### v2 + v2.5 — Öneri yüzeyi **ve** geri bildirim (TEK İŞ)
+
+✅ **KARAR (Efendim, 2026-08-04):**
+- *"Playlist sayfasına taşı, `/rosetta`'yı kapat — Rosetta gelişmiş bir **backend
+  özelliği** olur."*
+- *"Kabullen, geri bildirimle çöz."*
+
+⚠ **v2 ve v2.5 AYRILAMAZ.** §1.4.1 gösterdi ki sapma veriyle çözülemez ve
+kaçınılmaz. `✕` düğmesi olmadan öneri listesi yayına alınırsa, kullanıcıya
+**düzeltemeyeceği bir hata listesi** gösterilmiş olur. İkisi birlikte çıkar.
+
+**Yer: `/playlists/[id]`** — `/rosetta` DEĞİL. **Rosetta bir sayfa değil, playlist
 sayfasının zekâsıdır.**
+
+#### 2.0 `/rosetta` rotalarının akıbeti
+
+| Rota | Karar |
+|---|---|
+| `/rosetta` (ızgara) | **Kapatılır** — playlist ızgarası zaten `/playlists`'te var |
+| `/rosetta/[id]` (tezgâh) | **Kapatılır** — işlevi `/playlists/[id]`'ye taşınır |
+| `/rosetta/gelismis` | **Kapatılır** — terk edilmiş etiketleme akışı |
+
+⚠ **Kod SİLİNMEZ, rota kapatılır.** `src/lib/rosetta/*` ve 17 RPC **backend olarak
+yaşamaya devam eder** — Efendim'in tarifi: *"gelişmiş bir backend özelliği".*
+Silme geri alınamaz; rota kapatma geri alınabilir (CLAUDE.md §7).
+⚠ Beta kilidi (`canUseRosetta`) korunur — konum değişir, **erişim değişmez.**
 
 ```
 late departure                                          50 şarkı
@@ -152,11 +215,12 @@ Bu listeyi taşıyanlar     Friends · Reflections · Late Night Thoughts
 ⛔ Bu terimler **buton etiketi, başlık, tooltip veya kullanıcıya gösterilen hiçbir
 metinde** geçemez. Component prop'u olarak da geçmemeli (sızma yolu budur).
 
-### v2.5 — Negatif geri bildirim ne YAPAR? (yeni, sentezden çıktı)
+### 2.5 — Negatif geri bildirim ne YAPAR? (v2'nin ayrılmaz parçası)
 
 GPT'nin *"sistem öğreniyor mu?"* sorusu + Claude'un *"never_suggest kalıcı birikirse
-havuz kısırlaşır"* riski **aynı deliğin iki ucu**. §1.4 gösterdi ki motor 3'te 1
-sapıyor — yani bu katman ertelenirse kullanıcı aynı hatalı öneriyi tekrar tekrar görür.
+havuz kısırlaşır"* riski **aynı deliğin iki ucu**. §1.4.1 gösterdi ki sapma
+**veriden çözülemez** — bu katman ertelenirse kullanıcı aynı hatalı öneriyi
+tekrar tekrar görür ve ürüne güveni biter.
 
 **Karar — üç model arasından:**
 
@@ -204,16 +268,32 @@ Motor bunlarsız çalışıyor (v1-v3'ün hiçbiri bunlara bakmıyor).
 
 | # | Sürüm | Ön koşul | Manuel iş | Gece yükü |
 |---|---|---|---|---|
-| 1 | **v1** erişim | — | sıfır | +2 dk |
-| 2 | **v2** yüzey | v1 | sıfır | — |
-| 3 | **v2.5** geri bildirim | v2 | sıfır | — |
-| 4 | **v3** Last.fm | v2.5 + düşme senaryosu | sıfır | — |
-| 5 | v4 kimlik | — (bağımsız) | isteğe bağlı | — |
+| 1 | **v1** kullanıcı-tetiklemeli üretim | — | sıfır | **0** (cron gerekmez) |
+| 2 | **v2 + v2.5** yüzey **ve** geri bildirim (TEK İŞ) | v1 | sıfır | — |
+| 3 | **v3** Last.fm | v2 + düşme senaryosu | sıfır | — |
+| 4 | v4 kimlik (opsiyonel) | — (bağımsız) | isteğe bağlı | — |
 
 **Kapılar:**
-- v1 → v2: paket sayısı ölçülür (`select count(*) from playlist_reco_pkg`), 20+ olmalı
-- v2 → v2.5: isimlendirme sözleşmesi (§2.1) `grep` ile doğrulanır
-- v2.5 → v3: Last.fm düşme senaryosu yazılı olmalı
+- v1 → v2: düğmeye basınca `playlist_reco_pkg`'de **satır oluştuğu** doğrulanır
+  (UI'da görünmesi yetmez)
+- v2 → v3: isimlendirme sözleşmesi (§2.1) `grep` ile doğrulanır **ve** Last.fm
+  düşme senaryosu yazılı olmalı
+
+⚠ **v2 içinde v2.5 atlanamaz** — §1.4.1 gereği `✕` düğmesi olmadan öneri
+yayınlanmaz.
+
+### 3.1 v1+v2 tek iş olarak — bittiğinde ne olur
+
+Efendim'in tarifi (*"sen incele, öneride bulun; ben beğenmediğimi silerim"*)
+karşılanmış olur:
+
+1. `/playlists/late-departure`'a girersiniz
+2. Paket yoksa **"Öneri getir"** dersiniz → ~6,4 sn arka planda → öneriler belirir
+3. Beğendiğinize `+ Ekle` (Spotify'a yazılır) · beğenmediğinize `✕` (bir daha çıkmaz)
+4. "Bu listeden çıkabilir" bölümünde `Çıkar` / `Kalsın`
+5. İstediğiniz an **"Yenile"** ile taze öneri
+
+**Sizden istenen tek şey: dört düğmeden birine basmak.** Yazı yok, form yok.
 
 ---
 
@@ -230,10 +310,24 @@ Motor bunlarsız çalışıyor (v1-v3'ün hiçbiri bunlara bakmıyor).
 
 ---
 
-## 5. Açık sorular (Efendim)
+## 5. ✅ Kararlar (Efendim, 2026-08-04) — hepsi verildi
 
-1. **v1-B (anında üretim)** — 6,4 sn arka planda mı, yoksa yalnız gece mi? (Öneri: arka plan)
-2. **"En çok dinlenen 20"** eşiği doğru mu, yoksa 30-40 mı? (20 ≈ 2 dk)
-3. `/rosetta` sayfası ne olacak — kalsın mı, `/playlists/[id]`'ye taşınıp kapansın mı?
-4. §1.4'teki sapmalar (INNA · metalcore) v2.5'i beklesin mi, yoksa v2'de basit bir
-   tür-uzaklık süzgeci mi eklensin?
+| # | Soru | Karar | Sonucu |
+|---|---|---|---|
+| 1 | Üretim ne zaman? | **Arka planda, kullanıcı UI'dan tetikler** | Gece cron'u gereksizleşti; boşa üretim sıfır |
+| 2 | Gece kapsamı kaç liste? | **Sorun ortadan kalktı** (karar 1'in sonucu) | Mevcut cron dokunulmadan kalır |
+| 3 | `/rosetta` ne olacak? | **Kapatılır** — Rosetta *gelişmiş backend özelliği* olur | 3 rota kapanır, kod+RPC yaşar |
+| 4 | Sapan öneriler? | **Kabullen, geri bildirimle çöz** | v2 ve v2.5 tek iş olur |
+
+**Karar 1'in beklenmedik kazancı:** "ben tetiklerim" demek, planın en belirsiz
+sorusunu (*"20 mi 40 mı liste paketlensin?"*) tamamen ortadan kaldırdı. Tahminî
+kapsam seçmek yerine, **istenen liste** üretiliyor. Bu, planın ilk hâlinden daha
+basit **ve** daha ucuz.
+
+---
+
+## 6. Sıradaki tek adım
+
+**v1'i uygula:** `/playlists/[id]` sayfasına "Öneri getir / Yenile" düğmesi +
+arka plan üretimi. Motorlar hazır (`build_playlist_reco_pkg` var, 6,4 sn ölçüldü).
+Yeni migration **gerekmez** — yalnız server action + UI.

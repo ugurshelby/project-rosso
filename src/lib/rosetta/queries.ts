@@ -4,7 +4,9 @@ import { createClient } from '@/lib/supabase/server'
 import type { Json } from '@rosso/shared-types'
 import type {
   GateResult,
+  GateVerdict,
   ManifestoPayload,
+  PendingSyncRow,
   PlaylistClass,
   RedLine,
   RosettaAnnotation,
@@ -14,6 +16,8 @@ import type {
   SiblingRef,
   SuggestRow,
   TagFacet,
+  TrackDecision,
+  WorkshopPlaylist,
 } from './types'
 
 /**
@@ -215,6 +219,123 @@ export async function getAnnotations(
     .eq('user_id', userId)
     .eq('target_type', targetType)
   return (data ?? []) as RosettaAnnotation[]
+}
+
+/* ── ATÖLYE (0205-0207) ───────────────────────────────────────────────────── */
+
+/** Atölye ızgarası: el yapımı playlist'ler (dönemsel Rosso arşivi hariç). */
+export async function getWorkshopPlaylists(userId: string): Promise<WorkshopPlaylist[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_workshop_playlists', {
+    p_user_id: userId,
+  })
+  if (error || !data) return []
+  return data as WorkshopPlaylist[]
+}
+
+export interface PlaylistTrackRaw {
+  track_id: string
+  title: string
+  artist_name: string | null
+  image_url: string | null
+  duration_ms: number | null
+  track_pos: number
+  decision: TrackDecision | null
+  synced_at: string | null
+}
+
+/** Playlist içeriği + kullanıcının kararları. */
+export async function getPlaylistTracks(
+  userId: string,
+  playlistId: string,
+): Promise<PlaylistTrackRaw[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_playlist_tracks', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+  })
+  if (error || !data) return []
+  return data as PlaylistTrackRaw[]
+}
+
+export interface OffenderRow {
+  track_id: string
+  title: string
+  artist_name: string | null
+  image_url: string | null
+  score: number | null
+  verdict: GateVerdict
+  reason: string
+}
+
+/**
+ * "Bu listenin havasını bozanlar".
+ *
+ * ⚠ `keep` işaretli şarkılar DB tarafında elenir (0206) — burada tekrar
+ * filtrelemeye gerek yok ve gerekmemeli: kural tek yerde yaşar.
+ */
+export async function getPlaylistOffenders(
+  userId: string,
+  playlistId: string,
+  limit = 25,
+): Promise<OffenderRow[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_playlist_offenders', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+    p_limit: limit,
+  })
+  if (error || !data) return []
+  return data as OffenderRow[]
+}
+
+/** Spotify senkronunu bekleyen şarkılar (ekleme + çıkarma). */
+export async function getPendingSync(
+  userId: string,
+  playlistId: string,
+): Promise<PendingSyncRow[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('rosetta_pending_sync', {
+    p_user_id: userId,
+    p_playlist_id: playlistId,
+  })
+  if (error || !data) return []
+  return data as PendingSyncRow[]
+}
+
+/** Playlist başlığı ve Spotify kimliği — detay sayfası kabuğu. */
+export interface PlaylistHeader {
+  id: string
+  name: string
+  description: string | null
+  image_url: string | null
+  track_count: number | null
+  spotify_id: string | null
+}
+
+export async function getPlaylistHeader(
+  userId: string,
+  playlistId: string,
+): Promise<PlaylistHeader | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('playlists')
+    .select('id, name, description, image_url, track_count, platform_id')
+    .eq('user_id', userId)
+    .eq('id', playlistId)
+    .maybeSingle()
+
+  if (!data) return null
+  return {
+    id: data.id,
+    name: data.name,
+    description: data.description,
+    image_url: data.image_url,
+    track_count: data.track_count,
+    // ⚠ `playlists.platform_id` Spotify playlist id'sidir (tracks tablosunda
+    // aynı bilgi `spotify_id` adıyla durur — iki tablo farklı adlandırmış).
+    spotify_id: data.platform_id,
+  }
 }
 
 /** Bekçi: tek şarkı × tek playlist. */

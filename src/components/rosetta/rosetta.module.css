@@ -351,8 +351,12 @@
   flex-direction: column;
 }
 
+/* ⚠ `flex-wrap` şart: tezgâh satırlarında artık başlık + skor + İKİ buton var
+   (Çıkar / Bu kalıcı). Sarmalamazsa dar ekranda satır taşar ve sayfa yatay
+   kayar (project rules §5.1). `.rowMain` esner, butonlar alta iner. */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -366,6 +370,9 @@
 
 .rowMain {
   min-width: 0;
+  /* Sarmalayan satırda başlık esner, butonlar sabit kalır. `flex: 1 1 12rem`
+     olmadan uzun şarkı adları butonları ekran dışına iterdi. */
+  flex: 1 1 12rem;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -390,6 +397,183 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
   flex-shrink: 0;
+}
+
+/* Satır sonundaki karar butonları. Dar ekranda satırın altına iner —
+   `.row` zaten `flex-wrap` yok, o yüzden burada kendi sarmalamasını yapar. */
+.rowActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ── Atölye ızgarası ────────────────────────────────────────────────────────
+   ⚠ `auto-fill` + `minmax`: sabit sütun sayısı YOK. "3 eşit kart yan yana"
+   yasağı (dashboard-design §10) sabit 3'lü ızgaraya karşıdır; burada kart
+   sayısı 39 ve ekran genişliğine göre akar — envanter ızgarası, vitrin değil. */
+.workshopGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-4);
+}
+
+.workshopCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-lg);
+  transition: transform 160ms ease;
+}
+
+.workshopCard:hover .workshopCover {
+  border-color: var(--color-accent);
+}
+
+.workshopCover {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  background: var(--color-bg-elevated, var(--surface));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 160ms ease;
+}
+
+.workshopImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Kapağı olmayan liste boş gri kutu bırakılmaz (dashboard-design §3.7). */
+.workshopInitial {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-2xl, 1.5rem);
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}
+
+/* Senkron bekleyen değişiklik sayısı — kapağın üstünde, kaçırılmasın. */
+.pendingBadge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-warning);
+  color: var(--color-bg);
+}
+
+.workshopBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.workshopName {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workshopMeta {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+/* Canlı / arşiv ayrımı — kullanıcı hangi listeye emek vereceğini bilsin.
+   ⚠ Renk TEK başına anlam taşımaz: metin de farklı ("… dinleme" vs "sessiz"). */
+.liveTag {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.archiveTag {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary, var(--color-text-secondary));
+}
+
+/* ── Sayfa üstü şerit ───────────────────────────────────────────────────── */
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ghostLink,
+.backLink {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.ghostLink:hover,
+.backLink:hover {
+  color: var(--color-text-primary);
+  border-bottom-color: var(--color-border);
+}
+
+.backLink {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+}
+
+/* ── Senkron şeridi — dış dünyaya yazma eşiği ───────────────────────────── */
+.syncBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated, var(--surface));
+}
+
+.syncText {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  flex: 1;
+  min-width: 12rem;
+}
+
+/* ⚠ Yıkıcı eylem butonu. `--color-error` kullanır: accent DEĞİL — mor
+   "buradasın" der, "bu geri alınamaz" demez (dashboard-design §3.1). */
+.dangerButton {
+  appearance: none;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  background: transparent;
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+  white-space: nowrap;
+  transition: background 160ms ease;
+}
+
+.dangerButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+}
+
+.dangerButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* ── Etiketleme paneli ─────────────────────────────────────────────────── */
@@ -497,8 +681,12 @@
 .tab:focus-visible,
 .primaryButton:focus-visible,
 .ghostButton:focus-visible,
+.dangerButton:focus-visible,
 .anchorButton:focus-visible,
 .editorHeader:focus-visible,
+.workshopCard:focus-visible,
+.ghostLink:focus-visible,
+.backLink:focus-visible,
 .anchorRow input:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -673,8 +861,11 @@
   .chip,
   .primaryButton,
   .ghostButton,
+  .dangerButton,
   .anchorButton,
-  .editorHeader {
+  .editorHeader,
+  .workshopCard,
+  .workshopCover {
     transition: none;
   }
 }

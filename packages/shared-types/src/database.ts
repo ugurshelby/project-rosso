@@ -1485,6 +1485,140 @@ export type Database = {
         }
         Relationships: []
       }
+      rosetta_never_suggest: {
+        Row: {
+          created_at: string
+          reason: string | null
+          spotify_track_id: string | null
+          title: string | null
+          track_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          reason?: string | null
+          spotify_track_id?: string | null
+          title?: string | null
+          track_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          reason?: string | null
+          spotify_track_id?: string | null
+          title?: string | null
+          track_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rosetta_never_suggest_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rosetta_suggested_playlist: {
+        Row: {
+          created_at: string
+          description: string | null
+          exported_at: string | null
+          id: string
+          name: string
+          rationale: string | null
+          source: string
+          spotify_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          week_of: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          exported_at?: string | null
+          id?: string
+          name: string
+          rationale?: string | null
+          source?: string
+          spotify_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          week_of?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          exported_at?: string | null
+          id?: string
+          name?: string
+          rationale?: string | null
+          source?: string
+          spotify_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          week_of?: string | null
+        }
+        Relationships: []
+      }
+      rosetta_suggested_track: {
+        Row: {
+          artist_name: string | null
+          bucket: string | null
+          created_at: string
+          id: string
+          is_removed: boolean
+          position: number
+          spotify_track_id: string | null
+          suggestion_id: string
+          title: string
+          track_id: string | null
+        }
+        Insert: {
+          artist_name?: string | null
+          bucket?: string | null
+          created_at?: string
+          id?: string
+          is_removed?: boolean
+          position?: number
+          spotify_track_id?: string | null
+          suggestion_id: string
+          title: string
+          track_id?: string | null
+        }
+        Update: {
+          artist_name?: string | null
+          bucket?: string | null
+          created_at?: string
+          id?: string
+          is_removed?: boolean
+          position?: number
+          spotify_track_id?: string | null
+          suggestion_id?: string
+          title?: string
+          track_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rosetta_suggested_track_suggestion_id_fkey"
+            columns: ["suggestion_id"]
+            isOneToOne: false
+            referencedRelation: "rosetta_suggested_playlist"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rosetta_suggested_track_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rosetta_tag: {
         Row: {
           anchor_count: number
@@ -1517,6 +1651,57 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      rosetta_track_decision: {
+        Row: {
+          created_at: string
+          decision: string
+          id: string
+          note: string | null
+          playlist_id: string
+          synced_at: string | null
+          track_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decision: string
+          id?: string
+          note?: string | null
+          playlist_id: string
+          synced_at?: string | null
+          track_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decision?: string
+          id?: string
+          note?: string | null
+          playlist_id?: string
+          synced_at?: string | null
+          track_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rosetta_track_decision_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rosetta_track_decision_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       social_profiles: {
         Row: {
@@ -3334,6 +3519,16 @@ export type Database = {
         Args: { p_playlist_id: string; p_track_id: string; p_user_id: string }
         Returns: Json
       }
+      rosetta_pending_sync: {
+        Args: { p_playlist_id: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          decision: string
+          spotify_track_id: string
+          title: string
+          track_id: string
+        }[]
+      }
       rosetta_playlist_candidates: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {
@@ -3342,6 +3537,31 @@ export type Database = {
           name: string
           playlist_id: string
           track_count: number
+        }[]
+      }
+      rosetta_playlist_offenders: {
+        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          image_url: string
+          reason: string
+          score: number
+          title: string
+          track_id: string
+          verdict: string
+        }[]
+      }
+      rosetta_playlist_tracks: {
+        Args: { p_playlist_id: string; p_user_id: string }
+        Returns: {
+          artist_name: string
+          decision: string
+          duration_ms: number
+          image_url: string
+          synced_at: string
+          title: string
+          track_id: string
+          track_pos: number
         }[]
       }
       rosetta_refresh_draft_classes: {
@@ -3367,6 +3587,20 @@ export type Database = {
       rosetta_track_affinity: {
         Args: { p_signature: Json; p_track_id: string }
         Returns: number
+      }
+      rosetta_workshop_playlists: {
+        Args: { p_user_id: string }
+        Returns: {
+          class: string
+          decided_count: number
+          image_url: string
+          name: string
+          pending_sync: number
+          playlist_id: string
+          purpose: string
+          recent_plays: number
+          track_count: number
+        }[]
       }
       save_year_milestones: {
         Args: {

@@ -166,6 +166,67 @@ export interface SuggestRow {
   verdict: GateVerdict
 }
 
+/* ── ATÖLYE (0205) ─────────────────────────────────────────────────────────
+ * Efendim'in yön değişikliği (2026-08-04): soru sorulmuyor, SEÇİM yaptırılıyor.
+ * Playlist ızgarası → detay sayfası → öner/kaldır → senkron et.
+ */
+
+/**
+ * Kullanıcının bir şarkı hakkındaki kararı.
+ * ⚠ `add`/`remove` dış dünyaya uygulanır (iki aşamalı); `keep`/`never_suggest`
+ * yalnız algoritmaya girdi olur, Spotify'a dokunmaz.
+ */
+export type TrackDecision = 'never_suggest' | 'keep' | 'remove' | 'add'
+
+/** Haftalık Discover karışım kovası — Efendim'in oranları (2026-08-04). */
+export type DiscoverBucket = 'fresh' | 'adjacent' | 'revisit' | 'release'
+
+export const BUCKET_LABELS: Record<DiscoverBucket, { label: string; share: number }> = {
+  fresh: { label: 'Hiç dinlemediklerin', share: 40 },
+  adjacent: { label: 'Sevdiklerine benzeyenler', share: 30 },
+  revisit: { label: 'Şans hak edenler', share: 20 },
+  release: { label: 'Yeni çıkanlar', share: 10 },
+}
+
+/** Atölye ızgarası satırı — `rosetta_workshop_playlists` çıktısı. */
+export interface WorkshopPlaylist {
+  playlist_id: string
+  name: string
+  image_url: string | null
+  track_count: number | null
+  class: PlaylistClass | null
+  purpose: string | null
+  /** Son 90 günün gürültü filtreli dinlemesi — liste canlı mı arşiv mi. */
+  recent_plays: number
+  /** İşaretlenmiş ama Spotify'a uygulanmamış karar sayısı. */
+  pending_sync: number
+  decided_count: number
+}
+
+/** Senkron bekleyen şarkı — `rosetta_pending_sync` çıktısı. */
+export interface PendingSyncRow {
+  track_id: string
+  /** ⚠ NULL ise Spotify'a gönderilemez; kullanıcıya SÖYLENMELİ, atlanmamalı. */
+  spotify_track_id: string | null
+  title: string
+  artist_name: string | null
+  decision: 'add' | 'remove'
+}
+
+/** Playlist içindeki bir şarkı (detay sayfası). */
+export interface PlaylistTrackRow {
+  track_id: string
+  title: string
+  artist_name: string | null
+  image_url: string | null
+  duration_ms: number | null
+  /** Bekçi bu şarkıyı listenin havasına uygun buluyor mu? */
+  verdict?: GateVerdict
+  score?: number | null
+  /** Kullanıcının verdiği karar (varsa). */
+  decision?: TrackDecision
+}
+
 /** Sınıf etiketleri ve başarı ölçütü açıklamaları (UI'da gösterilir). */
 export const CLASS_LABELS: Record<PlaylistClass, { label: string; criterion: string }> = {
   mood: { label: 'Ruh Hali', criterion: 'İç tutarlılık ve duygusal rezonans aranır' },

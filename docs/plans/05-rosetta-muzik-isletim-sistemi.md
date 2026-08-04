@@ -4,6 +4,8 @@
 > **Ne:** Playlist'lere anlamsal/duygusal/mekânsal bağlam ekleyen nitel katman + bu bağlamı
 > çalıştırılabilir kurala çeviren **bekçi motoru** (şarkı öner/reddet).
 > **Karar (2026-08-03):** Çıktı önce **bekçi**, konum **`/rosetta` ayrı sayfa**.
+> **Karar referansı (2026-08-04):** [`../reference/oneri-motoru-karar-referansi.md`](../reference/oneri-motoru-karar-referansi.md)
+> — his-tabanlı 5 katman, DNA Tracks, build-time JSON.
 
 ---
 

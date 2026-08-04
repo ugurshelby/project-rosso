@@ -7,6 +7,10 @@
  *
  * Dark-first: saf siyah (#000) DEĞİL. Nötr griler kasıtlı olarak morun içine
  * hafifçe kaydırılmış — #09090B / #18181B gibi nötr karşılıklarıyla DEĞİŞTİRME.
+ *
+ * ⚠ Bu dosya renk/ölçü değerlerinin TEK kaynağıdır. Bileşenlerde hardcoded hex
+ * yasak (dashboard-design.md §10) — tek istisna gradyan reçetesindeki beyaz
+ * (`rgba(255,255,255,…)`) ve maske siyahı, çünkü onlar renk değil ışık/maskedir.
  */
 
 export const colors = {
@@ -23,11 +27,23 @@ export const colors = {
   accentSubtle: 'rgba(124, 92, 255, 0.18)',
   textPrimary: '#F4F4F5',
   textSecondary: '#A5A0B5',
-  textTertiary: '#6E6980',
+  /**
+   * ⚠ Web'de `--faint` ölçüm sonucu #6E6980 → #8B85A6'ya yükseltildi
+   * (dashboard-design.md §3, surface üstünde 3,46:1 = AA altı). Mobilde
+   * kontrast eşiği DAHA cömert olmalı (mobil §7: dış mekân faktörü), bu yüzden
+   * web'in düzeltilmiş değeri burada da geçerlidir.
+   */
+  textTertiary: '#8B85A6',
   navBg: '#0C0B13',
   navBorder: '#211E2D',
   success: '#10B981',
   error: '#EF4444',
+  warning: '#F59E0B',
+  /** Kart yüzeyinde üstten gelen ışık (§3.2) — her yöne glow YASAK. */
+  litHighlight: 'rgba(255, 255, 255, 0.05)',
+  litHighlightStrong: 'rgba(255, 255, 255, 0.08)',
+  /** Görsel üstü metin için scrim (dashboard §7: çıplak metin fotoğrafa konmaz). */
+  scrim: 'rgba(10, 9, 16, 0.72)',
 } as const
 
 /**
@@ -45,6 +61,7 @@ export const dataRamp = [
 /**
  * Veri görselleştirmede kategori renkleri. Kart zeminine, butona veya
  * navigasyona TAŞINMAZ — yalnız bar, yüzde ve tür etiketinde (design.md §3.6).
+ * Web `src/lib/genre-colors.ts` ile aynı altı renk.
  */
 export const categoryColors = {
   hiphop: '#8B5CF6',
@@ -100,5 +117,79 @@ export const sizing = {
 export const motion = {
   fast: 180,
   base: 220,
+  slow: 300,
   spring: { stiffness: 380, damping: 34 },
+} as const
+
+/**
+ * Gölge — design.md §9: RN'de platform-bağımlı (`elevation` Android /
+ * `shadow*` iOS), token katmanında soyutlanır.
+ *
+ * Işık üstten gelir, gölge ALTA düşer (§3.2) — bu yüzden `height` daima pozitif.
+ * Her yöne yayılan accent glow YASAK.
+ */
+export const shadow = {
+  /** Zemindeki öğe — gölge almaz (§9: yükselen öğe gölge alır, zemindeki almaz). */
+  none: {
+    shadowColor: 'transparent',
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
+  },
+  /** Kart — hafif derinlik. */
+  card: {
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  /** Yükseltilmiş yüzey — sheet, modal, sabit üst şerit. */
+  raised: {
+    shadowColor: '#000000',
+    shadowOpacity: 0.6,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 12,
+  },
+} as const
+
+/**
+ * Kart yüzeyi gradyanı (§3.2 "ışık tek yönlüdür").
+ * Web reçetesi: linear-gradient(155deg, #fff 4% → surface, surface 46%).
+ * RN'de `expo-linear-gradient` start/end ile ~155° taklit edilir.
+ */
+export const surfaceGradient = {
+  colors: ['rgba(255,255,255,0.045)', 'rgba(255,255,255,0.008)'] as const,
+  start: { x: 0.15, y: 0 },
+  end: { x: 0.85, y: 1 },
+} as const
+
+/** Sayfa atmosferi (§3.3): işaretlenemeyecek kadar zayıf mor ışık. */
+export const atmosphere = {
+  primary: 'rgba(124, 92, 255, 0.16)',
+  secondary: 'rgba(59, 130, 246, 0.09)',
+} as const
+
+/**
+ * Tipografi rolleri (design.md §4). Mobilde sistem fontuna düşüş kabul
+ * edilebilir (performans önceliği) — bu yüzden aile adı değil AĞIRLIK ve
+ * `fontVariant` üzerinden ayrışırlar.
+ *
+ * ⚠ `tabular` istatistik/metrik sayılarında ZORUNLU (dashboard §3.5) —
+ * sayılar veri gibi dizilir, sıçramaz.
+ */
+export const fontRole = {
+  /** Tüm istatistik/metrik sayıları — mono + tabular. */
+  numeric: {
+    fontVariant: ['tabular-nums'] as const,
+    fontWeight: '700' as const,
+    letterSpacing: -0.5,
+  },
+  /** Eyebrow/etiket — küçük, harf aralığı açık. */
+  eyebrow: {
+    fontWeight: '600' as const,
+    letterSpacing: 0.8,
+  },
 } as const

@@ -1,6 +1,6 @@
 import React from 'react'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { colors, fontSize } from '@/theme/tokens'
+import { stackScreenOptions } from '@/navigation/screen-options'
 import { HomeScreen } from '@/screens/HomeScreen'
 import { HistoryScreen } from '@/screens/HistoryScreen'
 
@@ -18,16 +18,10 @@ const Stack = createNativeStackNavigator<HomeStackParams>()
 
 export function HomeNavigator() {
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.navBg },
-        headerTitleStyle: { color: colors.textPrimary, fontSize: fontSize.lg, fontWeight: '700' },
-        headerTintColor: colors.accent,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Stack.Screen name="HomeMain" component={HomeScreen} options={{ title: 'Ana Sayfa' }} />
+    <Stack.Navigator screenOptions={stackScreenOptions}>
+      {/* Ana Sayfa kendi başlığını içeride çiziyor (büyük selamlama) — üstte
+          ikinci bir başlık çubuğu gereksiz gürültü olurdu. */}
+      <Stack.Screen name="HomeMain" component={HomeScreen} options={{ headerShown: false }} />
       <Stack.Screen name="History" component={HistoryScreen} options={{ title: 'Dinleme Geçmişi' }} />
     </Stack.Navigator>
   )

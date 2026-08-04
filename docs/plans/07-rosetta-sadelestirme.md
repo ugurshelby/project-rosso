@@ -1,5 +1,14 @@
 # Rosetta Sadeleştirme — "minimum manuel iş, maksimum değer"
 
+> 🔴 **BU BELGE ARTIK KARAR OTORİTESİ DEĞİL.** Karar → **`07-rosetta-urun-plani.md`**
+> Burası envanter + teşhis olarak durur.
+>
+> ⚠ **§5.5'teki v1 satırı YANLIŞTI:** "sıfır manuel iş" doğru, ama *"sıfır maliyet"*
+> ima ediyordu. Kimlikli ölçüm (2026-08-04): `get_playlist_recommendations`
+> **6.391 ms** — kimliksiz ölçüm 195 ms/rows=0 gösteriyor çünkü `auth.uid()` guard'ı
+> boşalıyor. 112 playlist ≈ **12 dakika** gece yükü. 0173'ün kısıtı hâlâ geçerli.
+> Düzeltilmiş karar: ürün planı §2/v1.
+
 > **Tarih:** 2026-08-04 · **Durum:** karar bekliyor (Efendim çalışacak)
 > **Tetikleyen:** *"Bu kadar şeyi belirleyip uğraşacaksam ben zaten kendim yaparım."*
 >

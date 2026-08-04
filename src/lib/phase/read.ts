@@ -226,7 +226,11 @@ export const ROUTE_CAPABILITY: Record<string, BooleanCapability> = {
   '/gecmis': 'canSeeHistory',
   '/mood': 'canSeeMood',
   '/playlists': 'canSeePlaylists',
-  '/kitapligim': 'canSeeLikedSongs',
+  // ⚠ Beğenilen şarkılar `/playlists` ALTINDA ama onun kilidini MİRAS ALMAZ:
+  // playlist'ler senkrondan, beğeniler Account Data ZIP'inden gelir — ayrı
+  // kaynaklar, ayrı yetenekler. Kilit "nereye" değil "NEYE" baktığı için
+  // burada açıkça yazılır (harita tam eşleşmedir, önek eşleşmesi değil).
+  '/playlists/liked': 'canSeeLikedSongs',
 }
 
 /** Bu rota şu faz durumunda açık mı? Tanımsız rota → her zaman açık. */

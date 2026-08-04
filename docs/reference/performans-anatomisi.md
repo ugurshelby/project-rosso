@@ -70,7 +70,7 @@
 >
 > **Durum:** Yazılıyor. Bölümler sırayla ekleniyor; en altta ilerleme tablosu var.
 >
-> ### 🔴🔴 BU BELGEYİ KULLANMA KURALI (2026-07-31, CLAUDE.md §6.1)
+> ### 🔴🔴 BU BELGEYİ KULLANMA KURALI (2026-07-31, `docs/README.md` «İnceleme belgesi»)
 >
 > **Buradaki hiçbir sayıya iş yaparken güvenme — o kısmı YENİDEN ÖLÇ.**
 > Belge *nereye bakacağını* söyler, *ne bulacağını* değil.
@@ -85,7 +85,7 @@
 > (§12.4), *"paket yoksa hazırlanıyor"* kuralı. Geri kalanı bir günlük
 > `pg_stat_statements` fotoğrafı.
 >
-> Bundan sonraki inceleme belgeleri bu boyutta yazılmaz → CLAUDE.md §6.1,
+> Bundan sonraki inceleme belgeleri bu boyutta yazılmaz → `docs/README.md` «İnceleme belgesi»,
 > gerekçesi `ogrenilen-dersler.md` §9.
 
 ---
@@ -1015,7 +1015,7 @@ fonksiyon gerekir: biri sayı (önbellekli), biri liste.
 > ⚠ **Ama bu bulgunun 4684 ms'si yanlıştı.** Kimlikli ölçüm (2026-07-31):
 > **121 / 862 / 1276 ms** — 4684 hiçbir koşumda görülmedi. Yukarıdaki
 > "her dashboard açılışında yeniden hesaplanıyor" teşhisi doğruydu; **maliyeti
-> abartılmıştı** (§11.4 değişken CPU, CLAUDE.md §6.1).
+> abartılmıştı** (§11.4 değişken CPU, `docs/README.md` «İnceleme belgesi»).
 >
 > RPC **silinmedi**: Faz 2 (`p_source='api_realtime'`) yolu onu kullanmaya
 > devam ediyor (§12.3).
@@ -2869,7 +2869,7 @@ satır. PostgREST'in iç içe select'i burada doğru araç — üç ayrı sorgu 
 JavaScript'te birleştirmekten hızlı.
 
 ⚠ **Tek dikkat noktası:** Bu sorgu **1000 satır tavanına** yakalanabilir
-(CLAUDE.md §4.3 — Supabase REST ~1000 satırda sessizce kırpar). 1000+ şarkılı bir
+(`kural-veritabani-islemleri.md` §2 — Supabase REST ~1000 satırda sessizce kırpar). 1000+ şarkılı bir
 playlist'te şarkılar sessizce eksik görünür. Bugün en büyük playlist bunun çok
 altında, ama **ölçülmedi.** Kapanış bölümünde "ölçülmesi gerekenler"e giriyor.
 
@@ -3797,7 +3797,7 @@ Dashboard StatBar (4 kutu) + Profil tür haritası — iki yüzey, tek paket.
 
 ###### ⚠ Belgedeki 4684 ms bulunamadı — §6.1'in ilk sınavı
 
-CLAUDE.md §6.1 gereği bu bölümün sayısına güvenilmedi, **yeniden ölçüldü:**
+`docs/README.md` «İnceleme belgesi» gereği bu bölümün sayısına güvenilmedi, **yeniden ölçüldü:**
 
 | Kullanıcı | Olay | Tür | Ölçüm |
 |---|---|---|---|

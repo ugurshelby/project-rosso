@@ -7,7 +7,7 @@
 > gerçek RPC'ler, mesaj gönderme, story-deck, dinleme geçmişi ekranı, React Query
 > cache (`staleTime`/`gcTime` ayarlı). Metro bundle sıfır hata.
 >
-> **Bu dosyada yalnız AÇIK iş kalır** (Belge Yaşam Döngüsü, CLAUDE.md §4.5).
+> **Bu dosyada yalnız AÇIK iş kalır** (Belge Yaşam Döngüsü — `docs/README.md`).
 > Stack/mimari gerekçeleri (Expo seçimi, monorepo, ayrı UI katmanı, dark-first,
 > 5 sekme kuralı) yukarıdaki iki referans belgede — burada tekrarlanmaz.
 

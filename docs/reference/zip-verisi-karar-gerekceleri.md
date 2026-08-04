@@ -1,6 +1,6 @@
 # Rosso — ZIP Verisi & Faz Sistemi · Karar GEREKÇELERİ
 
-> ☆ **REFERANS — otorite DEĞİL** (Belge Yaşam Döngüsü, CLAUDE.md §4.5).
+> ☆ **REFERANS — otorite DEĞİL** (Belge Yaşam Döngüsü — `docs/README.md`).
 > Kararlar 2026-07-29'da tamamlandı ve plana dönüştürüldü; bu belge artık
 > *"neden böyle karar verildi"* sorusunun arşividir.
 >

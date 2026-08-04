@@ -22,13 +22,11 @@
 | Ne yapıyorsam | Önce şunu oku |
 |---|---|
 | Migration · RPC · cron/batch · dış API | `docs/reference/kural-veritabani-islemleri.md` |
-| Herhangi bir UI işi | `docs/reference/kural-frontend-akisi.md` |
+| Herhangi bir UI işi | `docs/reference/kural-frontend-akisi.md` (katman→design.md→skill→müfettiş) |
+| Mobil (`apps/mobile`) | üstteki + `docs/design/katmanlar/mobil-design.md` |
 | Belge yazma/taşıma · inceleme raporu | `docs/README.md` |
-| Mobil (`apps/mobile`) | `docs/design/katmanlar/mobil-design.md` |
-| Ürün kararı · "bunu neden yapıyoruz" | `docs/vision/urun-felsefesi-kuzey-yildizi.md` |
-| UI dili · metin · landing | `docs/vision/yaratici-vizyon-ui-copy.md` |
-| Skill seçimi | `docs/reference/skill-haritasi.md` |
-| Mimari · entegrasyon · tablo | `docs/reference/teknik-mimari-referansi.md` |
+| Ürün kararı · UI dili · metin | `docs/vision/` — felsefe + yaratıcı vizyon |
+| Mimari · entegrasyon · skill seçimi | `docs/reference/` — teknik-mimari · skill-haritasi |
 | Bir kuralın **nedeni** merak edilirse | `docs/reference/ogrenilen-dersler.md` |
 
 > Bu dosya **sınırları** tanımlar. Kural eklerken sor: *"her işte mi geçerli?"*

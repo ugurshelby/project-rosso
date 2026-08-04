@@ -9,7 +9,6 @@ import {
   MessageCircle,
   History,
   Sparkle,
-  Heart,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -28,9 +27,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/gecmis', label: 'Dinleme Geçmişi', icon: History },
   { href: '/mood', label: 'Anlar', icon: Sparkle },
   { href: '/taste', label: 'Zevkin', icon: Sparkles },
+  // Beğenilen şarkılar artık ayrı bir nav girdisi DEĞİL: "Beğenilen Şarkılar"
+  // sanal listesi olarak /playlists içinde yaşıyor (2026-08-04).
   { href: '/playlists', label: 'Çalma listeleri', icon: ListMusic },
-  // A2/A4 (Faz 4) — kilitliyse nav'da GÖRÜNMEZ (ROUTE_CAPABILITY üzerinden).
-  { href: '/kitapligim', label: 'Kitaplığım', icon: Heart },
   { href: '/settings', label: 'Ayarlar', icon: Settings },
 ]
 

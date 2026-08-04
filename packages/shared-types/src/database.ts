@@ -3546,144 +3546,15 @@ export type Database = {
         Args: { p_accept: boolean; p_request: string }
         Returns: string
       }
-      rosetta_add_custom_tag: {
-        Args: { p_facet: string; p_label: string; p_user_id: string }
-        Returns: string
-      }
-      rosetta_annotation_candidates: {
-        Args: { p_limit?: number; p_user_id: string }
-        Returns: {
-          artist_name: string
-          image_url: string
-          play_count: number
-          title: string
-          track_id: string
-        }[]
-      }
-      rosetta_artist_candidates: {
-        Args: { p_limit?: number; p_user_id: string }
-        Returns: {
-          artist_id: string
-          artist_name: string
-          image_url: string
-          play_count: number
-          track_count: number
-        }[]
-      }
-      rosetta_build_tag_signature: {
-        Args: { p_tag_key: string; p_user_id: string }
-        Returns: Json
-      }
-      rosetta_external_suggestions: {
-        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
-        Returns: {
-          artist_name: string
-          fetched_at: string
-          id: string
-          image_url: string
-          reason_artist: string
-          release_year: number
-          similarity: number
-          spotify_id: string
-          title: string
-        }[]
-      }
-      rosetta_gate: {
-        Args: { p_playlist_id: string; p_track_id: string; p_user_id: string }
-        Returns: Json
-      }
-      rosetta_pending_sync: {
+      playlist_tracks_page: {
         Args: { p_playlist_id: string; p_user_id: string }
         Returns: {
           artist_name: string
-          decision: string
-          spotify_track_id: string
-          title: string
-          track_id: string
-        }[]
-      }
-      rosetta_playlist_candidates: {
-        Args: { p_limit?: number; p_user_id: string }
-        Returns: {
-          has_annotation: boolean
-          image_url: string
-          name: string
-          playlist_id: string
-          track_count: number
-        }[]
-      }
-      rosetta_playlist_dna: {
-        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
-        Returns: {
-          artist_name: string
-          dna_score: number
-          is_core: boolean
-          play_count: number
-          title: string
-          track_id: string
-        }[]
-      }
-      rosetta_playlist_offenders: {
-        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
-        Returns: {
-          artist_name: string
-          image_url: string
-          reason: string
-          score: number
-          title: string
-          track_id: string
-          verdict: string
-        }[]
-      }
-      rosetta_playlist_tracks: {
-        Args: { p_playlist_id: string; p_user_id: string }
-        Returns: {
-          artist_name: string
-          decision: string
           duration_ms: number
           image_url: string
-          synced_at: string
           title: string
           track_id: string
           track_pos: number
-        }[]
-      }
-      rosetta_refresh_draft_classes: {
-        Args: { p_user_id: string }
-        Returns: number
-      }
-      rosetta_seed_constitution: {
-        Args: { p_user_id: string }
-        Returns: number
-      }
-      rosetta_seed_tags: { Args: { p_user_id: string }; Returns: number }
-      rosetta_suggest: {
-        Args: { p_limit?: number; p_playlist_id: string; p_user_id: string }
-        Returns: {
-          artist_name: string
-          play_count: number
-          score: number
-          title: string
-          track_id: string
-          verdict: string
-        }[]
-      }
-      rosetta_track_affinity: {
-        Args: { p_signature: Json; p_track_id: string }
-        Returns: number
-      }
-      rosetta_workshop_playlists: {
-        Args: { p_user_id: string }
-        Returns: {
-          class: string
-          decided_count: number
-          image_url: string
-          name: string
-          pending_sync: number
-          playlist_id: string
-          purpose: string
-          recent_plays: number
-          track_count: number
         }[]
       }
       save_year_milestones: {

@@ -27,10 +27,12 @@ export async function toggleTrackLike(
 
   const result = await setTrackLiked(user.id, spotifyTrackId, liked)
 
-  // Beğeni değişince kitaplık sayfalarının sayıları kayar (A2 toplamı,
-  // A4 kovaları). Yeniden doğrula ki kullanıcı eski sayıyı görmesin.
+  // Beğeni değişince iki yerdeki sayı birden kayar: sanal listenin kendisi
+  // (üç görünümün toplamları) ve playlist sayfasındaki giriş satırı. İkisi de
+  // tazelenmezse kullanıcı az önce eklediği şarkıyı sayıda göremez.
   if (result.ok) {
-    revalidatePath('/kitapligim')
+    revalidatePath('/playlists/liked')
+    revalidatePath('/playlists')
   }
 
   return result

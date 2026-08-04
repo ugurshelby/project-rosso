@@ -173,7 +173,7 @@ Ham dinleme geçmişi. Her satır bir dinleme olayı.
 **Önemli kurallar:**
 - `ms_played < 5000` olan eventler import sırasında discard edilir (worker filtresi).
 - `skipped = true` eventler silinmez; istatistiksel bütünlük için korunur.
-- `ip_addr` gibi hassas alanlar hiçbir zaman yazılmaz (project rules §5).
+- `ip_addr` gibi hassas alanlar hiçbir zaman yazılmaz (KVKK — veri en aza indirme).
 - `track_id = NULL` eşleşme başarısızlığı — retry için `raw_track_name` saklanır.
 
 **Deduplication:** `0014_play_events_dedup_unique_index.sql` migration'ı ile `(user_id, played_at, spotify_track_uri)` üzerinde unique index eklendi.
@@ -377,7 +377,7 @@ Uygulama genelinde operasyonel log tablosu.
 
 **RLS:** Kullanıcı kendi log'larını okuyabilir (`auth.uid() = user_id`).  
 Yazma yalnızca `service_role` (worker + API route'ları).  
-**Not:** `ip_addr` hiçbir zaman bu tabloya yazılmaz (project rules §5).
+**Not:** `ip_addr` hiçbir zaman bu tabloya yazılmaz (KVKK — veri en aza indirme).
 
 ---
 

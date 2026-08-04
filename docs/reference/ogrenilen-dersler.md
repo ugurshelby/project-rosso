@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Doğru kaynağa sahip araç da yanılır → project rules §4.1
+## 1. Doğru kaynağa sahip araç da yanılır → `project rules` «Ölçüme güven»
 
 NotebookLM'in elinde gerçek Spotify/YouTube dokümanları vardı ve yine de yanlış cevap verdi.
 
@@ -24,7 +24,7 @@ uygulamadan sonra ölçünce görüldü.
 
 ---
 
-## 2. Spotify 6,4 saatlik ceza (2026-07-12) → project rules §4.2
+## 2. Spotify 6,4 saatlik ceza (2026-07-12) → `kural-veritabani-islemleri.md` §1
 
 **Zincir:** Toplu uç 403 verdi → tekil uca geçtim → tekil uç **50 kat fazla istek** demek →
 cron 50 isteği arka arkaya attı → platform uygulamayı **6,4 saat** cezalandırdı. Tek bir yavaş
@@ -39,7 +39,7 @@ atıyor?" sorusu zorunlu.
 
 ---
 
-## 3. Supabase REST kırpması — sessiz kullanıcı kaybı (2026-07-17) → project rules §4.3
+## 3. Supabase REST kırpması — sessiz kullanıcı kaybı (2026-07-17) → `kural-veritabani-islemleri.md` §2
 
 **Belirti:** Bir kullanıcının recap'i VE taste'i hiç üretilmedi — hiçbir hata, hiçbir log satırı yok.
 İki ayrı cron'da aynı bug, aynı gün.
@@ -58,7 +58,7 @@ için gerçekten başarılıydı. Eksik olan, hiç görülmeyen kullanıcıydı.
 
 ---
 
-## 4. REVOKE boilerplate'i — 7 kez tekrarlayan desen (0052…0106) → project rules §4.5
+## 4. REVOKE boilerplate'i — 7 kez tekrarlayan desen (0052…0106) → `kural-veritabani-islemleri.md` §4
 
 `CREATE FUNCTION` sonrası PUBLIC+anon otomatik EXECUTE alıyor, `REVOKE ... FROM public` satırı
 unutuluyordu. Desen en az 7 migration'da tekrarladı. **2026-07-18'de sınıf yapısal olarak
@@ -70,7 +70,7 @@ uyarısı sıfırlandı.
 
 ---
 
-## 5. Forward-fix disiplininin gerekçesi (2026-07-27) → project rules §4.4
+## 5. Forward-fix disiplininin gerekçesi (2026-07-27) → `kural-veritabani-islemleri.md` §3
 
 **Efendim:** *"Veritabanında bir hata olsa dahi hiçbir veriyi kaybedemeyiz, o yüzden kör kütük
 işlem yapılamaz."*
@@ -85,7 +85,7 @@ Canlı doğru desen: `0028_fix_...`, `0105_fix_...`.
 
 ---
 
-## 6. Katman katman büyütme prensibi (2026-07-16) → project rules §2
+## 6. Katman katman büyütme prensibi (2026-07-16) → `project rules` «Önce basit çalışan hâl»
 
 **Efendim:** *"Önce çalışan en basit hâlini yap, sonra istediğimiz kompleksiteye getirene kadar
 çalışan katmanın üstüne sağlam adımlarla kat kat çık."*
@@ -96,7 +96,7 @@ nerede belli olur. Tek dev adımda kurulursa hatanın hangi parçadan geldiği b
 
 ---
 
-## 7. Frontend kararlarının gerekçeleri → project rules §5
+## 7. Frontend kararlarının gerekçeleri → `kural-frontend-akisi.md`
 
 **Katman + skill zorunluluğu (2026-07-20).** Efendim: *"Her frontend işinde hangi katmanda iş
 yapılıyorsa o katmanın design.md'sine uygun iş yapılmalı, skill kullanılsa da buna biat etmeli."*
@@ -116,7 +116,7 @@ yaparsın, tüm hataları görür düzeltirsin. Her fazda yapmak işi gereksiz y
 
 ---
 
-## 8. Belge düzeni kararları → project rules §6
+## 8. Belge düzeni kararları → `docs/README.md` «Belge Yaşam Döngüsü»
 
 **İç klasörleme yok (2026-07-19).** Efendim: *"plan varsa henüz uygulanmamıştır, yani zaten
 aktiftir."*
@@ -128,7 +128,7 @@ dosyalar: *"belki ilerde lazım olur diyebileceğimiz türde."* Silme değil ta�
 
 ---
 
-## 9. İnceleme belgesi kendi ölçümünü eskitti (2026-07-31) → project rules §6.1
+## 9. İnceleme belgesi kendi ölçümünü eskitti (2026-07-31) → `docs/README.md` «İnceleme belgesi»
 
 **Bedel:** `performans-anatomisi.md` **4.447 satır** oldu — project rules'nin (214) **21 katı.**
 Yazması uzun sürdü, çok token yedi. Buna rağmen **kapsamlı olması onu doğru yapmadı.**

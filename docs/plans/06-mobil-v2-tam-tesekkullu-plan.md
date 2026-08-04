@@ -26,9 +26,9 @@ Eksik olan sayfalar: **playlists · settings · data · automations** (hiç yok)
 |---|---|---|
 | Dashboard (Ana Sayfa) | Keşif (`/discover`) | Efendim: "ilk başta sosyal medya sayfalarına gerek yok" |
 | Zevkin (taste) | Mesajlar (`/messages`) | aynı |
-| Recap + story-deck | Rosetta | beta, Efendim'e özel |
-| Çalma listeleri + detay | Journey (tam anlatı) | anlatı katmanı, ayrı iş |
-| Ayarlar · Veri · Otomasyonlar | Mood, Kitaplığım | ikinci dalga |
+| Recap + story-deck | Journey (tam anlatı) | anlatı katmanı, ayrı iş |
+| Çalma listeleri + detay | Mood | ikinci dalga |
+| Ayarlar · Veri · Otomasyonlar | Beğenilen Şarkılar | ikinci dalga |
 | Profil | | |
 | Dinleme Geçmişi | | |
 
@@ -157,7 +157,9 @@ Ek: SocialScreen avatar baş harfi accent almış → `textSecondary`;
 
 ## 10. Ölçümün yakaladığı sözleşme sapmaları
 
-1. **`rosetta_playlist_tracks` sıra kolonu `position` DEĞİL `track_pos`.**
+1. **`playlist_tracks_page` sıra kolonu `position` DEĞİL `track_pos`.**
+   (Eskiden `rosetta_playlist_tracks`; Rosetta kaldırılınca 0211 ile tarafsız
+   ada taşındı, sözleşme birebir korundu.)
    Tahminle yazılsaydı her satır `i+1`'e düşer, playlist sırası **hata vermeden**
    bozulurdu. Playlist bir dizidir, küme değil.
 2. **`journey_year_pkg.covers[]` pakette vardı ama tipe alınmamıştı** — mobilde
@@ -168,7 +170,7 @@ Ek: SocialScreen avatar baş harfi accent almış → `textSecondary`;
 - Yazma işlemleri: otomasyon kuralı aç/kapa, profil düzenleme (onay akışıyla)
 - Spotify OAuth deep-link (mobilden platform bağlama)
 - Keşif/Mesajlar sekmeye geri dönerse 5 sekme dengesi yeniden kurulmalı
-- Mood ve Kitaplığım ekranları
+- Mood ve Beğenilen Şarkılar ekranları
 - Görsel doğrulama: Efendim'in ekran görüntüsü / cihaz testi
 
 ## 8. Riskler

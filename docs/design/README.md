@@ -63,7 +63,7 @@ Jarvis her oturum başında bu klasörü tarar ve yeni/değişmiş dosyaları si
 3. **YENİDEN YAZ** — uygulama formatına: somut değer + CSS örneği + DO/DON'T +
    Rosso'da nasıl uygulanır. **Tam güç kuralı geçerli.**
 4. **ADLANDIR** — ad içeriği anlatsın (`IMG_2847.md` ❌ → `kinetik-tipografi.md` ✓)
-5. **BAĞLA** — bu README'ye + gerekirse project rules §4.5 tablosuna
+5. **BAĞLA** — bu README'ye + gerekirse `kural-veritabani-islemleri.md` §4 tablosuna
 6. **ARŞİVLE** — ham dosya `archive/tasarim/ham-ilham/`'a (silinmez)
 7. **LOGLA** — `logs/` günlük dosyasına
 

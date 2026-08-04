@@ -2,7 +2,7 @@
 
 > **Amaç:** Rosso'da **yalnızca yapılacak işleri** izleyen tek çatı dosyası.
 > Bir iş bitince maddesi buradan **SİLİNİR** — bitmiş kayıt `archive/planlar/`'a
-> gider (Belge Yaşam Döngüsü, project rules §4.5). Bu dosya bir durum defteri değil;
+> gider (Belge Yaşam Döngüsü — `docs/README.md`). Bu dosya bir durum defteri değil;
 > **açık işlerin listesidir.** "✅ uygulandı" satırı burada yaşamaz.
 >
 > **Aktif branch:** `feature/phase-5` (Railway/Vercel auto-deploy bağlı).

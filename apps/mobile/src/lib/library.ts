@@ -93,12 +93,13 @@ export interface PlaylistTrackRow {
 }
 
 /**
- * Bir listenin şarkıları. `rosetta_playlist_tracks` RPC'si listeyi sırasıyla
+ * Bir listenin şarkıları. `playlist_tracks_page` RPC'si listeyi sırasıyla
  * döner — mobil aynı RPC'yi kullanır ki web'le sıra ve içerik birebir aynı olsun.
  *
- * ⚠ Sözleşme canlıdan ÖLÇÜLDÜ (2026-08-04):
+ * ⚠ Sözleşme canlıdan ÖLÇÜLDÜ (2026-08-04, migration 0211 — 201 şarkılık
+ * listede 201 satır, sıralı):
  * `TABLE(track_id uuid, title text, artist_name text, image_url text,
- *        duration_ms integer, track_pos integer, decision text, synced_at timestamptz)`
+ *        duration_ms integer, track_pos integer)`
  *
  * Sıra kolonu `position` DEĞİL **`track_pos`**. Tahminle `position` yazılsaydı
  * her satır `i+1`'e düşer, liste sırası sessizce bozulurdu (hata vermeden).
@@ -115,7 +116,7 @@ export function usePlaylistTracks(playlistId: string | null) {
       const userId = await currentUserId()
       if (!userId || !playlistId) return []
 
-      const { data, error } = await supabase.rpc('rosetta_playlist_tracks', {
+      const { data, error } = await supabase.rpc('playlist_tracks_page', {
         p_user_id: userId,
         p_playlist_id: playlistId,
       })

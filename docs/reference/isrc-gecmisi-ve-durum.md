@@ -3,7 +3,7 @@
 > Efendim (2026-07-20): *"ISRC işi ile ilgili bilgi topla, geçmişten bugüne
 > neler yaşadık, tüm bağlamı bir özetle."*
 >
-> Kaynak: `logs/` (17 gün), project rules §1.5-1.6, worker kodu, **canlı ölçüm**.
+> Kaynak: `logs/` (17 gün), `project rules` «Ölçüme güven», worker kodu, **canlı ölçüm**.
 > Bu belge referanstır — otorite değil. Karar verildiğinde `docs/plans/`'a
 > plan yazılacak.
 
@@ -87,14 +87,14 @@ Aynı gün ayrı bir ölçüm: `recently_played` ucunda **5/5 şarkıda
 
 ### 07-12: İki canlı ders aynı gün
 
-**Ders 1 — batch uç yalanı (project rules §1.5):**
+**Ders 1 — batch uç yalanı (`project rules` «Ölçüme güven»):**
 ```
 GET /v1/tracks?ids=a,b,c   → 403 Forbidden   (raporun iddiası)
 GET /v1/tracks/{id}        → 200 OK          (gerçek)
 ```
 Dev Mode'da toplu uç kapalıydı. Cron ilk turda patladı.
 
-**Ders 2 — 403'ü çözerken daha büyük sorun (project rules §1.6):**
+**Ders 2 — 403'ü çözerken daha büyük sorun (`project rules` «Ölçüme güven»):**
 Tekil uca geçtim → **50 kat fazla istek** → cron 50 isteği arka arkaya attı
 → **Spotify uygulamayı 6,4 SAAT cezalandırdı.** Görseller ve zenginleştirme
 de durdu.

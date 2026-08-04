@@ -5,6 +5,9 @@ import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { createClient } from '@/lib/supabase/server'
 import { PlaylistHero } from '@/components/playlists/playlist-hero'
 import { PlaylistWorkspace } from '@/components/playlists/playlist-workspace'
+import { LikedSongsEntry } from '@/components/playlists/liked-songs-entry'
+import { getPhaseState } from '@/lib/phase/read'
+import { getLikedSongsPage } from '@/lib/library/liked-songs'
 import type { Platform } from '@rosso/shared-types'
 import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
@@ -21,7 +24,7 @@ export default async function PlaylistsPage() {
 
   const supabase = await createClient()
 
-  const [{ data: playlists }, { data: connections }, { data: autoRules }] =
+  const [{ data: playlists }, { data: connections }, { data: autoRules }, phase] =
     await Promise.all([
       supabase
         .from('playlists')
@@ -40,7 +43,15 @@ export default async function PlaylistsPage() {
         .eq('user_id', user.id)
         .eq('rule_type', 'top_month')
         .limit(1),
+      getPhaseState(user.id),
     ])
+
+  // "Beğenilen Şarkılar" girişindeki sayı. Faz 4 kilitliyse hiç sorulmaz —
+  // kilitli kullanıcıda RPC boş döner, boşuna tur atmaya gerek yok.
+  // `limit: 1` yeter: RPC toplamı her satırda taşıyor (ayrı COUNT turu yok).
+  const likedCount = phase.capabilities.canSeeLikedSongs
+    ? (await getLikedSongsPage(user.id, { limit: 1, offset: 0 })).total
+    : null
 
   const list = playlists ?? []
   const connectedPlatforms = new Set((connections ?? []).map((c) => c.platform))
@@ -59,6 +70,11 @@ export default async function PlaylistsPage() {
         showActions={hasConnections && list.length > 0}
         autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
       />
+
+      {/* Beğenilen Şarkılar — kütüphaneden BAĞIMSIZ giriş. Playlist hiç yokken
+          bile gösterilir: beğeniler ZIP'ten gelir, playlist senkronuna bağlı
+          değil (Faz 4 kilitliyse sayfa kendi açıklamasını gösterir). */}
+      <LikedSongsEntry trackCount={likedCount} />
 
       {list.length === 0 ? (
         <div className={styles.emptyState}>

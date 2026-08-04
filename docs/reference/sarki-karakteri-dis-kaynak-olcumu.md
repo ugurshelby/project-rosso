@@ -173,7 +173,7 @@ Bu bulgular koda dökülürse:
 
 | #   | Kural                                                                                                                       |
 | --- | --------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **project rules §4.2** — her dış kaynak döngüsünde ≥250ms geçit, 429'da cooldown DB'ye, tur başında `is_blocked`                |
+| 1   | **`kural-veritabani-islemleri.md` §1** — her dış kaynak döngüsünde ≥250ms geçit, 429'da cooldown DB'ye, tur başında `is_blocked`                |
 | 2   | MusicBrainz politikası **1 istek/sn** — diğerlerinden daha sıkı, ayrı geçit gerekir                                         |
 | 3   | iTunes ve Last.fm anahtarsız/ucuz; **MusicBrainz + AcousticBrainz pahalı ve düşük getirili** — toplu doldurmada son sıraya  |
 | 4   | Kapsama oranı düşük alanlar (BPM, mood) **NULL bırakılır**, tahminle doldurulmaz                                            |

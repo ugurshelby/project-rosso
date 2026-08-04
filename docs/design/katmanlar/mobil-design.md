@@ -47,6 +47,30 @@ otomasyon kuralı aç/kapa, platform bağlama) web'e yönlendirilir — geri al�
 veya dış etkili (Spotify'a playlist yazar). Okuma turu tamam; yazma kendi turunu
 bekliyor.
 
+### 0.1 Üretim sertleştirmesi (2026-08-04 denetimi) — BAĞLAYICI
+
+APK öncesi 7 katmanlı denetimde kurulan ve **korunması gereken** ayarlar:
+
+| Alan | Kural | Nerede |
+|---|---|---|
+| **İzinler** | APK'da YALNIZ `INTERNET`. Yeni bir izin ancak onu gerektiren bir özellik gelirse eklenir | `app.json` → `blockedPermissions` (8 izin engelli) |
+| **Yedekleme** | `allowBackup: false` — oturum SecureStore'da, Android yedeği buluta taşımasın | `app.json` |
+| **Ağ** | `usesCleartextTraffic: false` — HTTP tamamen yasak | `expo-build-properties` |
+| **Mimari** | Yalnız `armeabi-v7a` + `arm64-v8a`. x86 emülatör içindir, APK'yı iki katına çıkarır | `expo-build-properties` → `buildArchs` |
+| **Küçültme** | R8 + `shrinkResources` AÇIK; `keep` kuralları korunur | `expo-build-properties` |
+| **Hata sınırı** | `ErrorBoundary` en dışta — sağlayıcıların hatasını da yakalamalı | `src/App.tsx` |
+| **Depolama** | SecureStore çağrıları try/catch'li; okuma hatası = "oturum yok" | `src/lib/supabase.ts` |
+| **Açılış** | `getSession()` daima `.catch().finally()` — yoksa açılışta sonsuz kilit | `src/lib/auth.tsx` |
+| **İkonlar** | `scripts/generate-icons.js` üretir, paletten türetir. Palet değişirse `node scripts/generate-icons.js` | `assets/` |
+
+**Liste kuralı:** sınırsız büyüyebilen hiçbir liste `ScrollView` + `.map()` ile
+çizilmez → `FlatList` + sanallaştırma + `React.memo`. (Recap her ay bir satır
+ekler; journey kartı 10 kapak görseli taşır.)
+
+**Test kuralı:** saf mantık (biçimlendirme, renk, türetme) React Native'e
+bağımlı modüllerden AYRI tutulur — RN'in Flow sözdizimi Node test ortamında
+parse edilemez. Örnek: `chronotype.ts` (test edilir) ↔ `packages.ts` (RN çeker).
+
 ---
 
 ## 1. Katmanın kimliği

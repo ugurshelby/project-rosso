@@ -71,6 +71,21 @@ ekler; journey kartı 10 kapak görseli taşır.)
 bağımlı modüllerden AYRI tutulur — RN'in Flow sözdizimi Node test ortamında
 parse edilemez. Örnek: `chronotype.ts` (test edilir) ↔ `packages.ts` (RN çeker).
 
+**Deep link — henüz İŞLENMİYOR (bilinçli):** `rosso://` şeması manifest'te
+kayıtlı (`autoVerify: false`, App Links iddiası yok) ama kodda **hiçbir
+işleyici yok** — `NavigationContainer`'da `linking` prop'u da yok. Yani gelen
+link uygulamayı yalnızca AÇAR, hiçbir parametre okunmaz; şu an enjeksiyon
+yüzeyi bulunmuyor.
+
+⚠ Şema OAuth dönüşü için ileride gerekecek. **İşleyici eklendiği gün** şu üçü
+aynı turda yapılır, yoksa dışarıdan gelen URL doğrudan gezinme parametresine
+dönüşür: ① gelen URL'in şeması ve host'u beyaz listeye karşı doğrulanır,
+② parametreler tip/uzunluk kontrolünden geçirilir, ③ hiçbir ham parametre
+doğrudan `navigate()`'e verilmez.
+
+**Doğrulama komutları** (kökten): `npm run mobile:check` — type-check + 46 test
++ `expo-doctor` (18/18 beklenir). İkonlar palet değişince: `npm run mobile:icons`.
+
 ---
 
 ## 1. Katmanın kimliği

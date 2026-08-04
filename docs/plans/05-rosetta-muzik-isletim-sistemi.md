@@ -9,6 +9,64 @@
 
 ---
 
+## 0. ★ ÜRÜN TANIMI (Efendim, 2026-08-04) — diğer her şeyi ezer
+
+> **Rosetta, kişisel müzik küratörüdür.** Kullanıcının müzik hafızasını korur,
+> playlistlerini geliştirir ve aynı hikâyeye ait yeni müzikler keşfetmesini sağlar.
+
+**Ne DEĞİL:** ❌ Spotify alternatifi · ❌ AI chat uygulaması · ❌ şarkı etiketleme
+aracı · ❌ müzik kütüphanesi yöneticisi.
+
+### 0.1 Konumlandırma cümlesi
+
+> Spotify sana **müzik önerir.** Rosetta ise playlistlerinin **hikâyesini koruyarak
+> onları yıllar içinde olgunlaştırır.**
+
+### 0.2 ⭐ Rosetta şarkı önermez — KARAR önerir
+
+Bu, çıktı biçimini bağlayan kuraldır. Öneri bir liste öğesi değil; **gerekçesi ve
+dört olası cevabı olan bir teklif**tir.
+
+```
+ÖNER   Hazlett
+SEBEP  Friends ile Sunrise arasındaki boşluğu dolduruyor.
+
+ÇIKAR  XXXX
+SEBEP  Playlist son 3 yılda evrilirken bu parça yalnız kaldı.
+```
+
+⚠ Gerekçe **iki Milestone arasına** konumlanmalı — tür/sanatçı benzerliğine değil.
+"X'e benziyor" diyen bir öneri kriteri geçmemiştir
+(bkz. `../reference/chill-space-playlist-manifestosu.md` §4.7).
+
+### 0.3 Merkez PLAYLIST'tir
+
+Etiket · embedding · LLM = **altyapı**, ürün değil. Kullanıcı Rosetta'ya hiçbir zaman
+*"bana şarkı öner"* diye gelmez; şöyle gelir:
+
+> **"late departure'ı biraz daha güçlendirelim."**
+
+Her ekran, öneri ve algoritma **bu soruya** hizmet ediyorsa ürün doğru yoldadır.
+
+### 0.4 Öneri türleri (tek liste DEĞİL)
+
+| Tür | Anlamı |
+|---|---|
+| **Yeni Keşif** | Hiç dinlemedin |
+| **Yeniden Keşfet** | Bir zamanlar dinledin |
+| **Eksik Halka** | Bu playlistte olmalıydı |
+| **Yeni Çıkan** | Takip ettiğin dünyadan |
+| **Cesur Öneri** | Normalde önermezdi — ama sevebilirsin |
+
+### 0.5 Karar sistemi — yalnız dört seçenek
+
+`✅ Ekle` · `❌ Bir daha önerme` · `❤️ DNA` · `🧠 Hafıza` — **fazlası gereksiz.**
+
+⚠ `❤️ DNA` ve `🧠 Hafıza` yalnız **kullanıcının** basabileceği düğmelerdir; Claude/motor
+bu atamayı **asla** yapmaz (§4.5 otorite kuralı).
+
+---
+
 ## 1. Temel ilke — anayasa bir FİLTREdir
 
 Her anayasa maddesi çalıştırılabilir bir kurala dönüşür, yoksa süs kalır.
@@ -205,15 +263,41 @@ adayları skor sırasıyla döndürür. **Genişletme motoru** — sil/böl değ
 **Anayasa:** `docs/design/katmanlar/dashboard-design.md` · Skill: `ui-ux-pro-max`
 **Müfettiş:** iş bitiminde `rosetta-frontend` (CLAUDE.md §5.1)
 
-### 6.1 Üç sekme
+### 6.1 Dört modül (Efendim, 2026-08-04)
+
+⚠ Bu bölüm **eski "üç sekme" (Manifesto · Anayasalar · Etiketleme) tarifinin yerine
+geçer.** O akış 2026-08-04'te bırakıldı: 130 kart × 33 çip ≈ 65 dk mesai üretiyordu ve
+sanatçı/playlist etiketinin motora katkısı **sıfır** ölçüldü.
+
+| # | Modül | Ağırlık | Ne yapar |
+|---|---|---|---|
+| 1 | **Playlist Studio** ⭐ | **ürünün %70'i** | Her şey buradan başlar |
+| 2 | **Discovery** ⭐ | haftalık | Keşif — ama Discover Weekly gibi DEĞİL |
+| 3 | **Memory** | koruma | Playlist kimliği. **LLM dokunamaz, yalnız okur** |
+| 4 | **Insights** | **2. faz** | Analitik — playlist ne kadar değişti |
+
+**2. Discovery** — her şarkının altında **"neden önerildi?"** zorunlu. Haftalık küme
+hangi kimlikten geldiğini söyler (örn. *late departure · space · kirli gitar ·
+2021 atmosferi*).
+
+**3. Memory** — Story · Scene · DNA · Memory Songs · Manifesto · Notlar.
+⚠ **Yazma yetkisi yalnız kullanıcıda.** Motor ve Claude buradan **okur**, yazamaz.
+
+**4. Insights (2. faz)** — playlist son 6 ayda ne kadar değişti · hangi sanatçılar
+arttı · hangi dönemler bitti · en çok gelişen / en çok **donan** playlist.
+
+### 6.1.1 Playlist sayfası — beş sekme
 
 ```
-┌─ Manifesto ──┬─ Anayasalar ──┬─ Etiketleme ─┐
+┌─ Overview ─┬─ Improve ─┬─ Discover ─┬─ History ─┐
 ```
 
-1. **Manifesto** — global kurallar, tek ekran, çip tabanlı
-2. **Anayasalar** — 39 playlist kartı; her kart 5 soru + sınıf seçici
-3. **Etiketleme** — hızlı kart akışı (low-friction): şarkı gelir, çip basılır, geçilir
+| Sekme | İçerik |
+|---|---|
+| **Overview** | Playlist · Spotify · Story · Scene · DNA |
+| **Improve** | ➕ yeni şarkılar · ➖ çıkarılacaklar · ✏️ isim · 📝 açıklama |
+| **Discover** | Bu playlist için yeni şarkılar |
+| **History** | Bu playlist nasıl değişti? |
 
 ### 6.2 Düşük sürtünme kuralı
 

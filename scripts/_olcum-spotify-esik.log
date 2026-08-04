@@ -19,3 +19,18 @@
 2026-08-04T23:04:18.211Z  CEZA BİTTİ — HTTP 200. Eşik taraması yapılabilir.
 2026-08-04T23:05:45.468Z  === EŞİK TARAMASI BAŞLADI ===
 2026-08-04T23:05:45.537Z  Yöntem: her kademede sabit hızda 40 istek. 429 gelirse kademe kırılma noktasıdır.
+2026-08-04T23:06:33.606Z  ✅ 1 istek/sn: 40/40 istek geçti, ceza yok
+2026-08-04T23:07:02.013Z  ✅ 2 istek/sn: 40/40 istek geçti, ceza yok
+2026-08-04T23:07:20.317Z  ✅ 4 istek/sn  ← mevcut kodun hızı: 40/40 istek geçti, ceza yok
+2026-08-04T23:07:33.125Z  ✅ 8 istek/sn: 40/40 istek geçti, ceza yok
+2026-08-04T23:07:42.599Z  ✅ 20 istek/sn: 40/40 istek geçti, ceza yok
+2026-08-04T23:07:44.620Z  === TARAMA BİTTİ ===
+2026-08-04T23:07:44.641Z  Ayrıntılı kayıt: scripts/_olcum-spotify-esik.log
+2026-08-04T23:10:04.419Z  === HACİM DENEYİ === aralık=250ms (4.0 istek/sn)
+2026-08-04T23:10:23.340Z     50 istek geçti (19. sn) — ceza yok
+2026-08-04T23:10:42.657Z     100 istek geçti (38. sn) — ceza yok
+2026-08-04T23:11:21.307Z     200 istek geçti (77. sn) — ceza yok
+2026-08-04T23:12:00.626Z     300 istek geçti (116. sn) — ceza yok
+2026-08-04T23:12:39.278Z  ❌ KIRILDI: 398 başarılı istekten sonra (155. saniyede) 429 — ceza 85898s (1431.6 dk / 23.86 saat)
+2026-08-04T23:12:39.305Z     → efektif dayanma: 398 istek / 155 sn = 2.6 istek/sn ortalama
+2026-08-04T23:14:30.558Z  DURUM: cezalı — 85787s (1429.8 dk) kaldı

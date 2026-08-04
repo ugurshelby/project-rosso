@@ -1,5 +1,6 @@
-import React from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import React, { useMemo } from 'react'
+import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Card,
   EmptyState,
@@ -11,7 +12,7 @@ import {
   Text,
 } from '@/components/ui'
 import { CoverArt } from '@/components/cover-art'
-import { useJourneyYears, type JourneyCover } from '@/lib/queries'
+import { useJourneyYears, type JourneyCover, type JourneyYearRow } from '@/lib/queries'
 import { formatNumber, formatPercent, formatMinutesHuman } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
 import { colors, radius, space } from '@/theme/tokens'
@@ -24,10 +25,22 @@ import { colors, radius, space } from '@/theme/tokens'
  * VERİ görünümüdür — bu yüzden Dashboard dilini kullanır, anlatı tipografisini
  * (Bodoni) ödünç almaz (dashboard §11 sızma yasağı).
  *
+ * ⚠ FlatList: her yıl kartı 10 kapak GÖRSELİ taşır. `ScrollView` + `.map()` ile
+ * 6 yıllık geçmiş = 60 görsel aynı anda bellekte — sanallaştırma şart
+ * (mobil §1: Performans önce).
+ *
  * Veri: `journey_year_pkg` — hazır paket (`useJourneyYears`).
  */
 export function JourneyYearsScreen() {
   const years = useJourneyYears()
+  const insets = useSafeAreaInsets()
+
+  // Yeni → eski: en taze yıl önce görünür. `?? []` her render'da yeni dizi
+  // üretir; memo'suz `sort` her render'da yeniden koşardı.
+  const sorted = useMemo(
+    () => [...(years.data ?? [])].sort((a, b) => b.year - a.year),
+    [years.data],
+  )
 
   if (years.isError) {
     return (
@@ -56,8 +69,7 @@ export function JourneyYearsScreen() {
     )
   }
 
-  const data = years.data ?? []
-  if (data.length === 0) {
+  if (sorted.length === 0) {
     return (
       <Screen atmosphere={false}>
         <PreparingState what="Yolculuğun" />
@@ -65,12 +77,14 @@ export function JourneyYearsScreen() {
     )
   }
 
-  // Yeni → eski: en taze yıl önce görünür.
-  const sorted = [...data].sort((a, b) => b.year - a.year)
-
   return (
     <Screen atmosphere={false}>
-      <ScreenScroll
+      <FlatList
+        data={sorted}
+        keyExtractor={(item) => String(item.year)}
+        contentContainerStyle={[styles.listContent, { paddingBottom: space[16] + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item, index }) => <YearCard year={item} index={index} />}
         refreshControl={
           <RefreshControl
             refreshing={years.isRefetching}
@@ -80,44 +94,56 @@ export function JourneyYearsScreen() {
             progressBackgroundColor={colors.surface}
           />
         }
-      >
-        {sorted.map((y, i) => (
-          <FadeIn key={y.year} delay={i * 40}>
-            <Card style={styles.card}>
-              {/* Yıl başlığı + baskın tür */}
-              <View style={styles.head}>
-                <Text variant="num" style={styles.year}>
-                  {y.year}
-                </Text>
-                {y.genre_label ? (
-                  <View style={styles.genreTag}>
-                    <View
-                      style={[styles.genreDot, { backgroundColor: getGenreColor(y.genre_label) }]}
-                    />
-                    <Text variant="label" color={colors.textSecondary}>
-                      {y.genre_label}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-
-              {/* Metrikler — 2×2, asimetrik değil ama 3'lü sıra da değil (§5) */}
-              <View style={styles.metrics}>
-                <Metric label="Çalma" value={formatNumber(y.play_count)} />
-                <Metric label="Süre" value={formatMinutesHuman(y.total_minutes)} />
-                <Metric label="Sanatçı" value={formatNumber(y.artist_count)} />
-                <Metric label="Keşif" value={formatPercent(y.discovery_rate)} />
-              </View>
-
-              {/* O yılın kapakları — yatay şerit (yatay scroll KAB İÇİNDE, §5) */}
-              <YearCovers covers={y.covers} />
-            </Card>
-          </FadeIn>
-        ))}
-      </ScreenScroll>
+        // Her kart görsel taşıdığı için pencere dar tutuldu.
+        initialNumToRender={3}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        removeClippedSubviews
+      />
     </Screen>
   )
 }
+
+/** `React.memo`: yenileme sırasında değişmeyen yıl kartları yeniden çizilmesin. */
+const YearCard = React.memo(function YearCard({
+  year: y,
+  index,
+}: {
+  year: JourneyYearRow
+  index: number
+}) {
+  return (
+    <FadeIn delay={index < 4 ? index * 40 : 0}>
+      <Card style={styles.card}>
+        {/* Yıl başlığı + baskın tür */}
+        <View style={styles.head}>
+          <Text variant="num" style={styles.year}>
+            {y.year}
+          </Text>
+          {y.genre_label ? (
+            <View style={styles.genreTag}>
+              <View style={[styles.genreDot, { backgroundColor: getGenreColor(y.genre_label) }]} />
+              <Text variant="label" color={colors.textSecondary}>
+                {y.genre_label}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Metrikler — 2×2 (3'lü eşit sıra yasağı, §5) */}
+        <View style={styles.metrics}>
+          <Metric label="Çalma" value={formatNumber(y.play_count)} />
+          <Metric label="Süre" value={formatMinutesHuman(y.total_minutes)} />
+          <Metric label="Sanatçı" value={formatNumber(y.artist_count)} />
+          <Metric label="Keşif" value={formatPercent(y.discovery_rate)} />
+        </View>
+
+        {/* O yılın kapakları — yatay şerit (yatay scroll KAB İÇİNDE, §5) */}
+        <YearCovers covers={y.covers} year={y.year} />
+      </Card>
+    </FadeIn>
+  )
+})
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -139,7 +165,7 @@ function Metric({ label, value }: { label: string; value: string }) {
  * ⚠ Sayfa gövdesi yatay kaymaz (§5 yatay scroll yasağı); kaydırma bu şeridin
  * KENDİ kabında olur — kural bunu açıkça serbest bırakır.
  */
-function YearCovers({ covers: input }: { covers?: JourneyCover[] }) {
+function YearCovers({ covers: input, year }: { covers?: JourneyCover[]; year: number }) {
   const covers = (input ?? []).slice(0, 10)
   if (covers.length === 0) return null
 
@@ -149,10 +175,11 @@ function YearCovers({ covers: input }: { covers?: JourneyCover[] }) {
       showsHorizontalScrollIndicator={false}
       style={styles.coverStrip}
       contentContainerStyle={styles.coverStripContent}
+      accessibilityLabel={`${year} yılının öne çıkan kapakları`}
     >
       {covers.map((c, i) => (
         <CoverArt
-          key={`${c.title}-${i}`}
+          key={c.track_id ?? `${c.title}-${i}`}
           url={c.image_url}
           title={c.title}
           subtitle={c.artist}
@@ -165,6 +192,7 @@ function YearCovers({ covers: input }: { covers?: JourneyCover[] }) {
 }
 
 const styles = StyleSheet.create({
+  listContent: { paddingHorizontal: space[5], paddingTop: space[4] },
   card: { marginBottom: space[3] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   /** Yıl bir kimlik anıdır — büyük sayı (§3.5). Accent ALMAZ (§3.1). */

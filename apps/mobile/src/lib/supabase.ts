@@ -42,11 +42,42 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   )
 }
 
-/** SecureStore, 2KB üstü değerde uyarır; Supabase session ~1-2KB — güvenli aralık. */
+/**
+ * SecureStore adaptörü — oturum cihaz keychain/keystore'unda saklanır.
+ * (2KB üstü değerde uyarır; Supabase session ~1-2KB, güvenli aralık.)
+ *
+ * ⚠ HER ÇAĞRI KORUMALI (2026-08-04 denetimi): SecureStore gerçek hayatta
+ * reddedebilir — Android keystore bozulması, kullanıcının ekran kilidini
+ * kaldırması/değiştirmesi, cihaz geri yüklemesi. Korumasız bırakılırsa bu hata
+ * `getSession()`'a yükselir ve uygulama açılışta kilitlenir (auth.tsx'teki
+ * ikinci savunma hattı bunu yakalar, ama sorunu kaynağında kesmek daha doğru).
+ *
+ * Okuma başarısızsa `null` = "oturum yok" → kullanıcı tekrar giriş yapar.
+ * Yazma/silme başarısızsa sessiz: oturum o cihazda kalıcı olmaz, ama uygulama
+ * çalışmaya devam eder. İkisi de çökmekten iyidir.
+ */
 const SecureStoreAdapter = {
-  getItem: (key: string) => SecureStore.getItemAsync(key),
-  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
-  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+  getItem: async (key: string): Promise<string | null> => {
+    try {
+      return await SecureStore.getItemAsync(key)
+    } catch {
+      return null
+    }
+  },
+  setItem: async (key: string, value: string): Promise<void> => {
+    try {
+      await SecureStore.setItemAsync(key, value)
+    } catch {
+      // Oturum kalıcı olmayacak; uygulama yine de çalışır.
+    }
+  },
+  removeItem: async (key: string): Promise<void> => {
+    try {
+      await SecureStore.deleteItemAsync(key)
+    } catch {
+      // Silinemedi; token zaten süresi dolunca geçersizleşir.
+    }
+  },
 }
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

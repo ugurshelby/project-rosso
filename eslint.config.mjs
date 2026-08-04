@@ -21,13 +21,16 @@ const eslintConfig = defineConfig([
   /**
    * React Native (apps/mobile) — Next.js/web varsayımları burada geçerli değil.
    *
-   * `metro.config.js` ve `babel.config.js` Node tarafında CommonJS olarak
+   * `metro.config.js` / `babel.config.js` Node tarafında CommonJS olarak
    * yüklenir; Metro bunları `require` ile okur, ESM `import` kabul etmez.
-   * Bu yüzden `no-require-imports` yalnız bu yapılandırma dosyalarında kapatılır
-   * — kaynak kodda (src/) kural aynen geçerli kalır.
+   * `scripts/*.js` de doğrudan `node` ile çalıştırılan yardımcı araçlardır
+   * (örn. ikon üreteci) — uygulamaya paketlenmez.
+   *
+   * `no-require-imports` yalnız bu Node dosyalarında kapatılır; uygulama
+   * kaynağında (apps/mobile/src/) kural aynen geçerli kalır.
    */
   {
-    files: ["apps/mobile/*.js", "apps/mobile/*.cjs"],
+    files: ["apps/mobile/*.js", "apps/mobile/*.cjs", "apps/mobile/scripts/**/*.js"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },

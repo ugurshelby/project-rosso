@@ -44,13 +44,33 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
     }
   }, [meId, messages])
 
-  // Yeni mesaj gelince/gönderilince en alta kaydır (native, layout animasyonu değil).
+  /**
+   * Yeni mesaj gelince/gönderilince en alta kaydır (native, layout animasyonu değil).
+   *
+   * ⚠ `requestAnimationFrame` İPTAL EDİLİR (2026-08-04 denetimi): kare
+   * zamanlanmışken kullanıcı geri tuşuna basarsa, callback sökülmüş bir
+   * FlatList'e erişir. `listRef.current?.` optional chaining çökmeyi önler ama
+   * zamanlanmış kare yine de tutulur — iptal, hem sızıntıyı hem gereksiz işi keser.
+   */
+  const rafRef = useRef<number | null>(null)
   const scrollToEnd = useCallback(() => {
-    requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }))
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      listRef.current?.scrollToEnd({ animated: true })
+    })
   }, [])
+
   useEffect(() => {
     if (messages.length > 0) scrollToEnd()
   }, [messages.length, scrollToEnd])
+
+  // Ekran sökülürken bekleyen kareyi bırak.
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
 
   const onSend = useCallback(() => {
     const body = draft.trim()

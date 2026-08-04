@@ -44,12 +44,23 @@ export function SettingsScreen() {
 
   const appVersion = Constants.expoConfig?.version ?? '—'
 
+  /**
+   * Web'deki karşılık sayfayı tarayıcıda açar.
+   *
+   * ⚠ `canOpenURL`/`openURL` REDDEDİLEBİLİR (tarayıcı yok, intent engellendi,
+   * cihaz kısıtlaması). Korumasız bırakılırsa unhandled promise rejection olur
+   * ve kullanıcı hiçbir şey görmez — dokunur, hiçbir şey olmaz.
+   */
   async function openWeb(path: string) {
     const url = `${WEB_BASE}${path}`
-    const can = await Linking.canOpenURL(url)
-    if (can) {
+    try {
+      const can = await Linking.canOpenURL(url)
+      if (!can) {
+        Alert.alert('Bağlantı açılamadı', 'Cihazında bu adresi açabilecek bir tarayıcı bulunamadı.')
+        return
+      }
       await Linking.openURL(url)
-    } else {
+    } catch {
       Alert.alert('Bağlantı açılamadı', 'Tarayıcı açılamadı. Daha sonra tekrar dene.')
     }
   }
@@ -63,7 +74,13 @@ export function SettingsScreen() {
         onPress: () => {
           setSigningOut(true)
           // Oturum kapanınca Gate LoginScreen'e düşer; bu ekran unmount olur.
-          void signOut().finally(() => setSigningOut(false))
+          void signOut()
+            .then(({ error }) => {
+              // Sunucuya ulaşılamasa bile yerel oturum düşer (auth.tsx). Yine de
+              // sessiz kalmayız: kullanıcı ne olduğunu bilsin (§10 hata durumu).
+              if (error) Alert.alert('Çıkış yapıldı', error)
+            })
+            .finally(() => setSigningOut(false))
         },
       },
     ])

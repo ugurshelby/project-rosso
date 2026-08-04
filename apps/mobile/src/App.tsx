@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { RootNavigator } from '@/navigation/RootNavigator'
 import { LoginScreen } from '@/screens/LoginScreen'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { Loading } from '@/components/ui'
 import { colors } from '@/theme/tokens'
 
@@ -21,8 +22,26 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       gcTime: 24 * 60 * 60 * 1000, // 24 saat cache tut (offline erişim)
-      retry: 1,
+      /**
+       * Ağ hatasında 2 kez daha dene, ARTAN bekleme ile.
+       *
+       * ⚠ Sabit/agresif retry mobilde zararlıdır: kopuk ağda istekler arka
+       * arkaya gider, pil ve veri harcar, kullanıcı yine hata görür. Üstel
+       * geri çekilme (1s → 2s, tavan 5s) geçici kopmayı kurtarır, kalıcı
+       * kopmada ısrar etmez.
+       */
+      retry: 2,
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 5000),
       refetchOnWindowFocus: false,
+      /**
+       * Ağ geri gelince tazele — mobilde kullanıcı uygulamayı saatlerce açık
+       * bırakır; tünelden çıkınca bayat veri görmemeli.
+       */
+      refetchOnReconnect: true,
+    },
+    mutations: {
+      // Yazma işlemleri tekrar denenmez: çift gönderim riski (mesaj vb.).
+      retry: 0,
     },
   },
 })
@@ -43,13 +62,20 @@ function Gate() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <StatusBar style="light" />
-          <Gate />
-        </AuthProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    /**
+     * ErrorBoundary EN DIŞTA: sağlayıcıların kendisi de hata fırlatabilir
+     * (örn. supabase.ts env guard'ı). İçeriye koyarsak o hatayı yakalayamaz
+     * ve kullanıcı yine beyaz ekran görür.
+     */
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <StatusBar style="light" />
+            <Gate />
+          </AuthProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   )
 }

@@ -12,7 +12,7 @@ interface AuthState {
   session: Session | null
   loading: boolean
   signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>
-  signOut: () => Promise<void>
+  signOut: () => Promise<{ error: string | null }>
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined)
@@ -22,26 +22,77 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // İlk açılış: kayıtlı session'ı oku.
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setLoading(false)
-    })
+    let alive = true
+
+    /**
+     * ⚠ AÇILIŞTA DONMA KORUMASI (2026-08-04 denetimi):
+     * Eskiden `.then()` vardı ama `.catch()` YOKTU. `getSession()` SecureStore
+     * okuma hatası veya ağ sorunuyla reddedilirse `setLoading(false)` hiç
+     * çağrılmaz → Gate sonsuza dek `<Loading />` gösterir, uygulama açılış
+     * ekranında KİLİTLENİR. Mobilde ağın kopması normaldir, istisna değil.
+     *
+     * Hata hâlinde oturumsuz kabul edip giriş ekranına düşüyoruz: kullanıcı
+     * en kötü ihtimalle tekrar giriş yapar — donmuş bir ekrandan iyidir.
+     */
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!alive) return
+        setSession(data.session)
+      })
+      .catch(() => {
+        if (!alive) return
+        setSession(null)
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
 
     // Sonraki değişiklikler (login/logout/refresh).
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s)
+      if (alive) setSession(s)
     })
-    return () => sub.subscription.unsubscribe()
+
+    return () => {
+      alive = false
+      sub.subscription.unsubscribe()
+    }
   }, [])
 
   async function signInWithPassword(email: string, password: string) {
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    return { error: error?.message ?? null }
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+      return { error: error?.message ?? null }
+    } catch {
+      // Ağ hatası kütüphane katmanında fırlatılabilir (Supabase her zaman
+      // `{error}` döndürmez) — ekranda "giriş başarısız" görünsün, çökmesin.
+      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.' }
+    }
   }
 
-  async function signOut() {
-    await supabase.auth.signOut()
+  /**
+   * Çıkış. Ağ kopukken `signOut()` reddedilebilir; eskiden korumasızdı
+   * (unhandled rejection + kullanıcı çıkamıyor, geri bildirim de yok).
+   *
+   * Sunucu oturumu kapatılamasa bile YEREL oturum düşürülür: kullanıcı
+   * "çıkış yap"a bastıysa cihazda oturumun kapanmasını bekler. Token zaten
+   * süresi dolunca geçersizleşir.
+   */
+  async function signOut(): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) {
+        setSession(null)
+        return { error: error.message }
+      }
+      return { error: null }
+    } catch {
+      setSession(null)
+      return { error: 'Sunucuya ulaşılamadı, oturum bu cihazda kapatıldı.' }
+    }
   }
 
   return (

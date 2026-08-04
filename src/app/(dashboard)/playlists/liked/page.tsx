@@ -36,7 +36,7 @@ interface PageProps {
 }
 
 function parseView(raw: string | undefined): LikedView {
-  return raw === 'overlooked' || raw === 'dusty' ? raw : 'liked'
+  return raw === 'overlooked' || raw === 'nostalgia' ? raw : 'liked'
 }
 
 export default async function LikedSongsPage({ searchParams }: PageProps) {
@@ -86,7 +86,7 @@ export default async function LikedSongsPage({ searchParams }: PageProps) {
       pageSize={PAGE_SIZE}
       items={data.items}
       total={data.total}
-      counts={{ overlooked: counts.overlooked, dusty: counts.dusty }}
+      counts={{ overlooked: counts.overlooked, nostalgia: counts.nostalgia }}
       likedTotal={likedTotal}
     />
   )

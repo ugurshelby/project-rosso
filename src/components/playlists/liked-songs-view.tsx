@@ -29,7 +29,13 @@ import heroStyles from './liked-songs-hero.module.css'
  * yaratırdı.
  */
 
-export type LikedView = 'liked' | 'overlooked' | 'dusty'
+/**
+ * ⚠ "Tozlu Raflar" DB'de `nostalgia` kovasıdır, `dusty` DEĞİL.
+ * Efendim'in tarifi: "beğenmesine rağmen bir yıl veya daha uzun süredir hiç
+ * dinlemediği şarkılar" → bu `nostalgia` (son çalma > 365 gün).
+ * `dusty` ise "≤2 kez çalınmış" demek — farklı soru, burada kullanılmıyor.
+ */
+export type LikedView = 'liked' | 'overlooked' | 'nostalgia'
 
 interface Props {
   activeView: LikedView
@@ -37,7 +43,7 @@ interface Props {
   pageSize: number
   items: Array<LikedSong | DiscoveryTrack>
   total: number
-  counts: Record<'overlooked' | 'dusty', number>
+  counts: Record<'overlooked' | 'nostalgia', number>
   likedTotal: number
 }
 
@@ -52,14 +58,14 @@ const VIEW_META: Record<LikedView, { label: string; empty: string; hint: string 
     empty: 'Gözden kaçan bir şey yok — beğenilerin dinlediklerinle örtüşüyor.',
     hint: 'Çok dinledin ama hiç beğenmedin. Kalbi bas, beğenilenlerine eklensin.',
   },
-  dusty: {
+  nostalgia: {
     label: 'Tozlu Raflar',
-    empty: 'Tozlanan bir şey yok — beğendiklerini dinliyorsun.',
+    empty: 'Tozlanan bir şey yok — beğendiklerinin hepsi son bir yılda çalındı.',
     hint: 'Beğendin ama bir yıldan uzun süredir hiç çalmadın.',
   },
 }
 
-const VIEW_ORDER: LikedView[] = ['liked', 'overlooked', 'dusty']
+const VIEW_ORDER: LikedView[] = ['liked', 'overlooked', 'nostalgia']
 
 function viewHref(view: LikedView): string {
   return view === 'liked' ? '/playlists/liked' : `/playlists/liked?liste=${view}`
@@ -161,7 +167,7 @@ export function LikedSongsView({
                   <span className={styles.plays}>{playLabel(item)}</span>
                   {/* Tozlu Raflar'da kalp YOK — orada tek işlevi "beğeniden çıkar"
                       olurdu; bu görünümün amacı hatırlatmak. */}
-                  {activeView === 'dusty' ? (
+                  {activeView === 'nostalgia' ? (
                     <span aria-hidden />
                   ) : (
                     <LikeButton

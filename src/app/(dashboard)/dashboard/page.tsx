@@ -300,6 +300,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                     id={play.track_id}
                     size={36}
                     alt=""
+                    // Plan 08: kapak DB'den hazır geldiyse `src` ile basılır —
+                    // observer kurulmaz, istek atılmaz. `null` ise (henüz hiç
+                    // çekilmemiş şarkı) bileşen lazy yola düşüp çeker ve
+                    // arka planda DB'ye yazar.
+                    src={play.image_url ?? null}
                     fallbackTitle={play.raw_track_name ?? undefined}
                     fallbackSubtitle={play.raw_artist_name ?? undefined}
                     fallback={<Disc3 size={15} strokeWidth={1.5} />}

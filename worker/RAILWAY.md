@@ -24,6 +24,13 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
 - Cron schedule: `0 * * * *` (saatlik)
 - Start command: `python -m app.cron.spotify_recently_played`
 - Spotify yeni dinlemeleri `play_events`'e yazar, ISRC toplar.
+- **Albüm kapağını da yazar (plan 08, 2026-08-05).** Kapak `/me/player/
+  recently-played` yanıtında ZATEN geliyordu ve atılıyordu; kör dolgu cron'u
+  sonra aynı görseli AYRI istekle topluyordu. Artık okunup `tracks.image_url`'e
+  yazılır → **ek Spotify isteği yok**, Dashboard'un "Son Dinlenenler" bölümü
+  DB'den hazır gelir.
+  ⚠ Mevcut kapağı EZMEZ (`.is_("image_url","null")`): kendi Storage kopyamız
+  geçici Spotify CDN linkinden değerlidir.
 
 ## 5. Playlist tazeleme cron
 - Cron schedule: `0 */12 * * *` (günde 2 kez)
@@ -66,92 +73,43 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
 - Koruma: 429/kota → `cooldown` (provider=deezer) DB'ye yazılır, sonraki
   turlar devre kesiciyle atlar. Migration 0121 (`pipeline_runs.run_type`).
 
-## 10. Kapak dolgu cron'u (FAZ DİNLEME-GEÇMİŞİ Katman 0, 2026-07-26)
-- Cron schedule: `*/15 * * * *` (15 dakikada bir)
-- Start command: `python -m app.cron.cover_backfill`
-- `tracks.image_url`'i boş, `spotify_id`'si dolu track'lere Spotify'dan kapak
-  doldurur. `/gecmis` ve mood/playlist grid'lerinin kapak doluluğunu artırır.
-- **ÖNCELİK (Efendim: "Rosso'da göremeyeceği görseli çekme"):** aday RPC'si
-  (`cover_backfill_candidates`, migration 0135) sıralar: 1) kullanıcı
-  playlist'lerindeki şarkılar, 2) en çok dinlenenler, 3) diğerleri.
-- **KOTA GÜVENLİĞİ (§1.6):** ortak Spotify Client Credentials havuzunu genre
-  fallback + katalog ile PAYLAŞIR. Tur başı `is_blocked(spotify)` kontrolü →
-  bloklu ise token bile almadan çıkar (düşük öncelikli, diğerlerine yol açar).
-  İstekler arası 250ms geçit (~4 istek/sn). 429 → ortak cooldown'a 1 saat
-  damga (diğer Spotify işleri de durur). Tur başına ≤100 track / 200 sn bütçe.
-  Kuyruk boşalınca `empty` döner, HİÇ istek atmaz (sürekli bakım modu).
-- Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SPOTIFY_CLIENT_ID`,
-  `SPOTIFY_CLIENT_SECRET` (kullanıcı token'ı YOK → `TOKEN_ENCRYPTION_KEY`
-  gerekmez; app-wide Client Credentials havuzu kullanır).
-- ⚠ İlk gün gözetimle izle: `pipeline_runs` (run_type='cover_backfill')
-  outcome'larına ve `api_cooldowns`'a bak — `quota_hit=true` sık geliyorsa
-  schedule'ı seyrelt (`*/30`).
+## 10-11. Kapak + Sanatçı görseli dolgu cron'ları — ⛔ EMEKLİ (2026-08-05)
 
-## 11. Sanatçı görseli ön-doldurma cron'u (bug-error P1, 2026-07-28)
-- Cron schedule: `7 1,13 * * *` (günde 2 tur — 01:07 + 13:07 UTC)
-- Start command: `python -m app.cron.artist_image_backfill`
-- `artists.image_url`'i boş sanatçılara Spotify köprüsüyle görsel doldurur.
-  Recap/Taste/Geçmiş/dashboard'daki sanatçı kartlarının görselini artırır.
-  **Efendim'in isteği:** görsel eskiden YALNIZ kullanıcı ekranda görünce
-  çekiliyordu ("lazy cache on view") → yalnız görüntülenen sanatçılar doluydu
-  (canlı ölçüm %2,5). Bu cron ÖNDEN, görüntüleme beklemeden doldurur.
-- **KÖPRÜ (spotify_artist_ids %0 dolu, /api/images/artist ile aynı mantık):**
-  sanatçı adını taşıyan TEK-SANATÇILI bir track'in `spotify_id`'si →
-  `/v1/tracks/{id}` → yanıttaki artists[] içinden ADA eşleşen artist.id →
-  `/v1/artists/{id}` → görsel. Ad kesin eşleşmezse YAZMA (yanlış görsel
-  koruması, FAZ İ1). Aday RPC: `artist_image_backfill_candidates` (0143/0144).
-- **KOTA GÜVENLİĞİ (§1.6):** cover_backfill (§10) ile AYNI ortak Spotify Client
-  Credentials havuzunu paylaşır. Sanatçı başına 2 istek (/tracks + /artists) →
-  cover'dan 2× ağır, o yüzden tur başına ≤60 sanatçı / 200 sn bütçe, batch küçük.
-  **Zamanlama GECE + günde 2 tur (`7 1,13`) — bilinçli, Efendim: "yavaş ama
-  emniyetli, ceza yemeyelim" (2026-07-28):** canlı ölçümde ortak Spotify havuzu
-  cover_backfill'in KENDİ yüküyle bile sürekli 429 yiyordu (24 turun 11'i kota,
-  7'si bloklu). İkinci bir tüketici havuzu daha da açlığa iter. Çözüm: sanatçı
-  cron'u günde yalnız 2 kez, cover'ın en sakin olduğu GECE saatlerinde koşar →
-  çakışma pratikte SIFIR. ~120 sanatçı/gün, 6.178 sanatçı ~1,5 ayda dolar.
-  Tur başı `is_blocked(spotify)` → bloklu ise token bile almadan çıkar. 250ms
-  geçit. 429 → ortak cooldown'a 1 saat damga. Kuyruk boşalınca `empty` döner.
-  **Ceza-üstüne-ceza koruması (kod okumasıyla doğrulandı 2026-07-28):**
-  `_with_retry` 429'da Retry-After>60sn ise HEMEN durur + 1 saat damga vurur,
-  daha fazla istek atmaz; sonraki tur `is_blocked` görüp Spotify'a HİÇ dokunmaz.
-  İki cron aynı havuza damga vurduğu için biri ceza yerse diğeri de otomatik
-  susar — ceza paylaşılır, çoğalmaz.
-- Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SPOTIFY_CLIENT_ID`,
-  `SPOTIFY_CLIENT_SECRET` (kullanıcı token'ı YOK → `TOKEN_ENCRYPTION_KEY` gerekmez).
-- ⚠ İlk gün gözetimle izle: `pipeline_runs` (run_type='artist_image_backfill')
-  outcome'ları + `api_cooldowns`. `quota_hit=true` sık geliyorsa schedule'ı
-  seyrelt (`7 */4` gibi) VEYA cover_backfill ile aynı anda çalışmadıklarından
-  emin ol. `updated` artıyorsa sanatçı doluluğu tırmanır (canlı: %2,5'ten başladı).
+> **Durum: DURDURULDU.** Servisler Railway panelinden kaldırıldı.
+> Kod dosyaları (`app/cron/cover_backfill.py`, `app/cron/artist_image_backfill.py`
+> ve runner'ları) **silinmedi** — ileride tek seferlik elle çalıştırma
+> gerekebilir. Karar ve gerekçe: `docs/plans/08-gorsel-mimarisi-paket-ici-gorsel.md`
 
-## Ortak env değişkenleri (tüm cron servislerinde)
-- `SUPABASE_URL` = yeni proje URL (`jcnkhyqxvufctjzvxrcp`)
-- `SUPABASE_SERVICE_ROLE_KEY` = yeni service_role key
-- `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
-- `TOKEN_ENCRYPTION_KEY` — worker'ın `platform_connections`'daki şifreli
-  token'ları çözebilmesi için (recently-played cron'u ile eklendi, TS
-  tarafıyla aynı değer).
+**Neden kaldırıldı (Efendim, 2026-08-05):**
+> *"Kör dolguyu direkt kaldırabiliriz. Paketlerin içine görselleri almak
+> yeterli, anlık görmeye bağlı çekme de zamanla bize yeter. Kör dolgu bize
+> limit kaybettiriyor boşuna."*
 
-### Sadece Health, YT Music Beğeni ve YT Music History servislerinde
-- `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` — hem `ytmusicapi`'nin
-  OAuth custom client kurulumu (Health, `/yt/*` endpoint'leri) hem de
-  `get_valid_youtube_token()`'ın (YT Music Beğeni cron'u) Google token
-  refresh çağrısı için zorunlu (2026-07-03 canlı keşif: eksikliği hem
-  401 hem "oauth_credentials not provided" hatasına yol açtı).
-- `WORKER_URL` — YT Music History ve Nightly Sync cron'larının Health
-  servisinin gerçek public domain'ine (`.../yt/history` vb.) HTTP
-  atabilmesi için (`https://` önekli, sonda `/` olmadan).
+**Ölçüm (2026-08-04, 7 gün):**
 
-### Sadece health servisinde
-- `INTERNAL_API_TOKEN` (varsa korumalı endpoint'ler için)
+| Bulgu | Değer |
+|---|---|
+| `cover_backfill` bloklu tur oranı | %25 → **%71** (7 günde 3 kat) |
+| Günlük yazılan görsel | 596 → **461** (düşüyor) |
+| Ceza durumu | ölçüm anında **aktif** (`cover_backfill_429`) |
+| Kuyruk | 26.090 track — çoğu hiçbir pakette/playlist'te YOK |
 
-### Opsiyonel ayar override'ları
-- `SPOTIFY_ARTIST_DELAY_S` (varsayılan 1.5) — tekil /tracks ve /artists çağrıları arası bekleme
-- `SPOTIFY_LOOKUP_MAX_RETRY_AFTER` (varsayılan 60) — 429 Retry-After cap'i (saniye)
+Cron saatlik uyanıp ceza bitmeden 429 yiyor, cezayı tazeliyordu: **verim
+düşerken ceza artıyordu.** Bu sırada paketlerdeki 49 kritik eksik bekliyordu
+(hepsinin `spotify_id`'si vardı — ~13 saniyelik iş).
 
-## Önemli notlar
-- Cron servisleri çalışıp çıkar; sürekli ayakta durmaz → Railway maliyeti düşük.
-- Kota durumu DB'de (`api_cooldowns`); restart bilgi kaybetmez, amansız retry yok.
-- Detaylı çalıştırma kaydı DB'de (`pipeline_runs`); Railway stdout kısa tutulur.
-- ISRC backfill, Apple Music, MusicBrainz, pgmq KALDIRILDI.
-- Genre kaynağı: **Deezer + Last.fm** (Spotify terk edildi — Dev Mode 23 saat kota).
-- Last.fm key: `LAST_FM_API_KEY` (Railway'de bu isimle eklenmiş olmalı).
+**Yerine ne geldi:**
+
+1. **Görsel artık paketin alanı** (migration 0214): `user_period_pkg.top_tracks`
+   ve `top_artists` `image_url` taşır. Journey ve Mood zaten taşıyordu.
+2. **Son dinlenenler kendi kapağını yazar:** `/me/player/recently-played` yanıtı
+   albüm görselini ZATEN içeriyordu, kod onu atıyordu — artık okunup `tracks`'a
+   yazılıyor. **Ek Spotify isteği YOK**, mevcut israf kalktı.
+3. **Keşif yüzeyleri lazy kalır:** artist/track detay gibi öngörülemeyen
+   yerlerde `CoverArt` görseli o an çeker, arka planda Storage'a yazar; sonraki
+   açılışta DB'den hazır gelir. Bu sistem zaten vardı ve kendi kendini
+   dolduruyor.
+
+⚠ **Kaldırma sonrası ölçülecek:** 1 hafta boyunca paketlerdeki görsel doluluğu
+düşüyor mu? Düşmüyorsa karar doğrulanmış olur. `api_cooldowns`'da
+`cover_backfill_429` kaydının kaybolması da beklenir.

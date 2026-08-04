@@ -107,11 +107,28 @@ describe('setTrackLiked — §4.2 dış API disiplini', () => {
   })
 
   it('Spotify BASARISIZSA yerel olay YAZILMAZ (iki taraf ayrismasin)', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 500 })
+
+    const res = await setTrackLiked('u1', 'track1', true)
+
+    expect(res).toMatchObject({ ok: false, reason: 'failed', status: 500 })
+    expect(inserted).toHaveLength(0)
+  })
+
+  it('403 -> scope_missing (izin eksik; beklemek COZMEZ)', async () => {
+    // 2026-08-05 canlı ölçüm: `/me/tracks` yazmada 403 geliyordu çünkü
+    // token'da `user-library-modify` yoktu (scope listesine o gün eklendi).
+    // Bu durum `failed`'dan AYRI raporlanır: çözümü tekrar denemek değil,
+    // kullanıcının Spotify'ı yeniden yetkilendirmesi.
+    //
+    // ⚠ Gövdeye BAKILMAZ — ölçüldü: Spotify yalnız `{"error":{"status":403,
+    // "message":"Forbidden"}}` döner, "scope" kelimesi GEÇMEZ. Gövdede
+    // 'scope' arayan bir ayrım hiç tetiklenmezdi.
     fetchMock.mockResolvedValue({ ok: false, status: 403 })
 
     const res = await setTrackLiked('u1', 'track1', true)
 
-    expect(res).toMatchObject({ ok: false, reason: 'failed', status: 403 })
+    expect(res).toMatchObject({ ok: false, reason: 'scope_missing', status: 403 })
     expect(inserted).toHaveLength(0)
   })
 

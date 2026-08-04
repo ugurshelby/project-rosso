@@ -10,17 +10,17 @@ class _Resp:
         return self._payload
 
 
-def _item(played_at, track_id, isrc=None, duration_ms=210000):
-    return {
-        "played_at": played_at,
-        "track": {
-            "id": track_id,
-            "name": f"Track {track_id}",
-            "artists": [{"name": "Artist"}],
-            "external_ids": {"isrc": isrc} if isrc else {},
-            "duration_ms": duration_ms,
-        },
+def _item(played_at, track_id, isrc=None, duration_ms=210000, images=None):
+    track = {
+        "id": track_id,
+        "name": f"Track {track_id}",
+        "artists": [{"name": "Artist"}],
+        "external_ids": {"isrc": isrc} if isrc else {},
+        "duration_ms": duration_ms,
     }
+    if images is not None:
+        track["album"] = {"images": images}
+    return {"played_at": played_at, "track": track}
 
 
 def test_single_page_no_pagination_needed():
@@ -114,3 +114,90 @@ def test_429_raises_rate_limit_error_with_retry_after():
     with pytest.raises(SpotifyRateLimitError) as exc:
         fetch_recently_played("token", None, _Http())
     assert exc.value.retry_after == 30.0
+
+
+# ── Albüm kapağı (plan 08, 2026-08-05) ────────────────────────────────────────
+#
+# Kapak yanıtta ZATEN geliyordu ama okunmuyordu; kör dolgu cron'u aynı görseli
+# ayrı bir istekle topluyordu. Bu testler alanın gerçekten okunduğunu ve
+# en BÜYÜK görselin seçildiğini sabitler.
+
+
+def test_album_kapagi_okunur():
+    """Yanıttaki album.images kapağı `image_url` olarak döner (ek istek YOK)."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [_item(
+                    "2026-08-05T10:00:00Z", "t1",
+                    images=[{"url": "https://i.scdn.co/kucuk", "width": 64}],
+                )],
+                "next": None,
+            })
+
+    result = fetch_recently_played("token", None, _Http())
+    assert result[0]["image_url"] == "https://i.scdn.co/kucuk"
+
+
+def test_en_buyuk_gorsel_secilir_siraya_guvenilmez():
+    """Sıra değil GENİŞLİK belirler — Spotify sıralamayı garanti etmez."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [_item(
+                    "2026-08-05T10:00:00Z", "t1",
+                    images=[
+                        {"url": "https://i.scdn.co/orta", "width": 300},
+                        {"url": "https://i.scdn.co/buyuk", "width": 640},
+                        {"url": "https://i.scdn.co/kucuk", "width": 64},
+                    ],
+                )],
+                "next": None,
+            })
+
+    result = fetch_recently_played("token", None, _Http())
+    assert result[0]["image_url"] == "https://i.scdn.co/buyuk"
+
+
+def test_album_yoksa_image_url_none_olur():
+    """Kapak gelmezse None — çökmez. UI o zaman deterministik gradyana düşer."""
+    class _Http:
+        def get(self, url, headers=None, params=None):
+            return _Resp({
+                "items": [_item("2026-08-05T10:00:00Z", "t1")],  # album YOK
+                "next": None,
+            })
+
+    result = fetch_recently_played("token", None, _Http())
+    assert result[0]["image_url"] is None
+
+
+def test_bozuk_images_alani_cokmez():
+    """`album.images` beklenmedik şekilde gelirse sessizce None döner.
+
+    ⚠ `_item(images=None)` `album` anahtarını HİÇ eklemiyor (yukarıdaki test
+    onu kapsıyor). Burada album'ü elle kuruyoruz ki `images` alanının kendisi
+    bozuk olduğunda ne olduğunu ölçelim — ikisi FARKLI senaryo.
+    """
+    for bozuk in (None, [], [{"width": 640}], "metin", {"url": "x"}):
+        payload = {
+            "items": [{
+                "played_at": "2026-08-05T10:00:00Z",
+                "track": {
+                    "id": "t1",
+                    "name": "Track t1",
+                    "artists": [{"name": "Artist"}],
+                    "external_ids": {},
+                    "duration_ms": 210000,
+                    "album": {"images": bozuk},
+                },
+            }],
+            "next": None,
+        }
+
+        class _Http:
+            def get(self, url, headers=None, params=None, _p=payload):
+                return _Resp(_p)
+
+        result = fetch_recently_played("token", None, _Http())
+        assert result[0]["image_url"] is None, f"bozuk girdi: {bozuk!r}"

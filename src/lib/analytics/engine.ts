@@ -54,12 +54,25 @@ export interface TopTrack {
   play_count: number
   total_ms: number
   skip_count: number
+  /**
+   * Kapak URL'i — PAKETTEN gelir (migration 0214, plan 08).
+   *
+   * Doluysa `CoverArt src=` yoluna girer: observer kurulmaz, `/api/images/…`
+   * isteği ATILMAZ, kapak ilk render'da basılır. `null` ise bileşen eski lazy
+   * yola düşer (davranış korunur) — yani alan boş kalsa da hiçbir şey kırılmaz.
+   *
+   * ⚠ Yalnız `alltime` (paket) yolunda dolar; hafta/ay/yıl RPC'den gelir ve
+   * orada görsel taşınmaz — o pencerelerde lazy yol geçerlidir.
+   */
+  image_url?: string | null
 }
 
 export interface TopArtist {
   artist_name: string
   play_count: number
   total_ms: number
+  /** Sanatçı görseli — paketten (bkz. TopTrack.image_url). */
+  image_url?: string | null
 }
 
 export interface ListeningTimeSummary {
@@ -154,11 +167,16 @@ async function getPeriodPackage(userId: string): Promise<{
                     play_count: number | string
                     total_ms: number | string
                     skip_count: number | string
+                    // Migration 0214 (plan 08): kapak paketin alanı.
+                    // Eski paketlerde YOK → `?` ile opsiyonel; cron bir sonraki
+                    // turda üzerine yazar.
+                    image_url?: string | null
                   }>
                   top_artists?: Array<{
                     artist_name: string
                     play_count: number | string
                     total_ms: number | string
+                    image_url?: string | null
                   }>
                 }
               } | null
@@ -191,11 +209,14 @@ async function getPeriodPackage(userId: string): Promise<{
         play_count: Number(row.play_count),
         total_ms: Number(row.total_ms),
         skip_count: Number(row.skip_count),
+        // Paketten gelen kapak → UI `src=` yoluna girer, istek atılmaz.
+        image_url: row.image_url ?? null,
       })),
       topArtists: (data.payload.top_artists ?? []).map((row) => ({
         artist_name: row.artist_name,
         play_count: Number(row.play_count),
         total_ms: Number(row.total_ms),
+        image_url: row.image_url ?? null,
       })),
     }
   } catch (err) {
@@ -775,6 +796,15 @@ export interface RecentPlay {
   raw_artist_name: string | null
   played_at: string
   source: string | null
+  /**
+   * Kapak — `tracks` JOIN'inden gelir (plan 08). Doluysa `CoverArt src=` yolu
+   * devreye girer ve istek atılmaz; `null` ise eski lazy yol çalışır.
+   *
+   * "Güncelle"ye basıldığında hiç kaydedilmemiş bir şarkı gelebilir; o zaman
+   * `null` döner, lazy yol onu çeker ve DB'ye yazar — bir sonraki açılışta
+   * buradan hazır gelir.
+   */
+  image_url?: string | null
 }
 
 export async function getRecentActivity(
@@ -789,9 +819,12 @@ export async function getRecentActivity(
     //
     // P0.6: Faz 2'de `source='api_realtime'` süzgeci uygulanır. Burada RPC yok,
     // doğrudan tablo okunuyor → süzgeç `.eq()` ile eklenir.
+    // `image_url` de JOIN'den gelir (plan 08): zaten `tracks` okunuyordu, tek
+    // kolon eklemek ek sorgu DEĞİL — ama dashboard'daki 5 kapak için atılan
+    // `/api/images/track/{id}` isteklerini tamamen kaldırır.
     let query = supabase
       .from('play_events')
-      .select('played_at, source, track_id, tracks(title, artists)')
+      .select('played_at, source, track_id, tracks(title, artists, image_url)')
       .eq('user_id', userId)
 
     if (source) query = query.eq('source', source)
@@ -806,7 +839,11 @@ export async function getRecentActivity(
       played_at: string
       source: string | null
       track_id: string | null
-      tracks: { title: string | null; artists: string[] | null } | null
+      tracks: {
+        title: string | null
+        artists: string[] | null
+        image_url: string | null
+      } | null
     }
 
     return (data as unknown as RecentRow[]).map((row) => ({
@@ -815,6 +852,7 @@ export async function getRecentActivity(
       raw_artist_name: row.tracks?.artists?.[0] ?? null,
       played_at: row.played_at,
       source: row.source,
+      image_url: row.tracks?.image_url ?? null,
     }))
   } catch (err) {
     // S4: hata yutulmasın — Vercel loglarında görünür olsun

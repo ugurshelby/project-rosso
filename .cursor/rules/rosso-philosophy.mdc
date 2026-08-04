@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Rosso — Ürün Felsefesi (Hafıza)
 
-> Felsefe: `docs/vision/philosophy/rosso-philosophy.md` · Uygulamalı vizyon: `docs/vision/philosophy/rosso-creative-vision.md`
+> Felsefe: `docs/vision/kuzey-yildizi.md` · Uygulamalı vizyon: `docs/vision/uygulamali-vizyon.md`
 
 ## Teşhis
 
@@ -48,4 +48,4 @@ Anlatıcı tercihen **müzik** ("Seni 2019'da fark ettim…"), sistem değil.
 ## Risk / öncelik
 
 Yeni özellik varsayılan **hayır**. Öncelik: UX · onboarding · motion · yazı dili.
-UI/copy/motion işinde `rosso-creative-vision.md` kontrol listesini uygula.
+UI/copy/motion işinde `uygulamali-vizyon.md` kontrol listesini uygula.

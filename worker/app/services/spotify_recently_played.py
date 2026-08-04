@@ -57,6 +57,22 @@ class SpotifyRateLimitError(Exception):
         self.retry_after = retry_after
 
 
+def _largest_image(images: Any) -> str | None:
+    """Spotify images dizisinden en büyük görsel URL'i (width'e göre, sıra değil).
+
+    Sıraya güvenilmez: Spotify çoğunlukla büyükten küçüğe döndürür ama bunu
+    garanti etmez. `cover_backfill_runner._largest_image` ile aynı davranış.
+    """
+    if not isinstance(images, list) or not images:
+        return None
+    best = max(
+        (im for im in images if isinstance(im, dict) and im.get("url")),
+        key=lambda im: im.get("width") or 0,
+        default=None,
+    )
+    return best.get("url") if best else None
+
+
 def fetch_recently_played(
     access_token: str, after_ms: int | None, http: Any
 ) -> list[dict]:
@@ -97,6 +113,15 @@ def fetch_recently_played(
                 "title": track.get("name", ""),
                 "artists": artists,
                 "duration_ms": track.get("duration_ms", 0),
+                # Albüm kapağı — plan 08 (2026-08-05).
+                #
+                # ⚠ Bu alan yanıtta ZATEN GELİYOR, kod onu atıyordu; sonra kör
+                # dolgu cron'u aynı görseli AYRI bir istekle tekrar istiyordu.
+                # Okumak ek istek DEĞİL, mevcut israfı kaldırır.
+                #
+                # Dashboard'un ilk gördüğü bölüm "Son Dinlenenler" — kapağın
+                # burada yazılması, o ekranın DB'den hazır gelmesini sağlar.
+                "image_url": _largest_image((track.get("album") or {}).get("images")),
                 # B8: /me/player/recently-played ISRC VERMİYOR — `external_ids` bu uçta
                 # hiç gelmiyor (canlı doğrulama 2026-07-02 ve 2026-07-11: 5/5 şarkıda
                 # None). Yani bu satır pratikte hep None üretir ve aşağı akıştaki ISRC

@@ -102,19 +102,43 @@ export function PlatformConnectionCard({
           </div>
 
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 2 }}>
-            {awaitingApproval
-              ? 'Hesap bağlandı, erişim onayı bekleniyor'
-              : connected && lastSyncedAt
-                ? `Son sync: ${formatLastSync(lastSyncedAt)}`
-                : connected
-                  ? 'Bağlı'
-                  : 'Bağlı değil'}
+            {/* Rozet "yeniden giriş gerekli" diyor; NEDEN gerektiğini burada
+                söylüyoruz. Sebepsiz bir uyarı kullanıcıyı tıklatmaz. */}
+            {reAuthRequired
+              ? 'Beğeni ekleme/çıkarma için yeni izin gerekiyor — yeniden bağlan'
+              : awaitingApproval
+                ? 'Hesap bağlandı, erişim onayı bekleniyor'
+                : connected && lastSyncedAt
+                  ? `Son sync: ${formatLastSync(lastSyncedAt)}`
+                  : connected
+                    ? 'Bağlı'
+                    : 'Bağlı değil'}
           </p>
         </div>
       </div>
 
-      {/* Sağ: aksiyon */}
-      {connected ? (
+      {/* Sağ: aksiyon.
+          İzin eksikse birincil eylem "Kes" DEĞİL "Yeniden bağlan": kullanıcının
+          burada yapması gereken tek şey yetkiyi tazelemek. Önce kesmek zorunda
+          bırakmak, çözümü iki adıma bölüp terk edilme ihtimalini artırırdı.
+          `/api/spotify/connect` var olan bağlantıyı günceller — kesme gerekmez. */}
+      {connected && reAuthRequired ? (
+        <Button
+          variant="primary"
+          onClick={onConnect}
+          disabled={isConnecting}
+          aria-label={`${displayName} iznini yenile`}
+        >
+          {isConnecting ? (
+            <>
+              <Loader2 size={14} className="animate-spin" aria-hidden />
+              Bağlanıyor…
+            </>
+          ) : (
+            'Yeniden bağlan'
+          )}
+        </Button>
+      ) : connected ? (
         <Button
           variant="secondary"
           onClick={onDisconnect}

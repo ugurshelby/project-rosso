@@ -12,8 +12,8 @@
 > Tasarım → `docs/design.md` · Worker → `docs/reference/export-zip-sistemi.md` ·
 > Sosyal mimari → `docs/reference/sosyal-platform-kararlari.md` ·
 > Platform kısıtları → `docs/platform-dev-docs/` ·
-> Ürün felsefesi (kuzey yıldızı) → `docs/vision/urun-felsefesi-kuzey-yildizi.md` ·
-> Uygulamalı yaratıcı vizyon → `docs/vision/yaratici-vizyon-ui-copy.md`
+> Ürün felsefesi (kuzey yıldızı) → `docs/vision/kuzey-yildizi.md` ·
+> Uygulamalı vizyon → `docs/vision/uygulamali-vizyon.md`
 
 ---
 
@@ -794,7 +794,7 @@ project-rosso/
 | Spotify 5 kullanıcı limiti? | `docs/platform-dev-docs/spotify/critical-points.md` |
 | Agent günlük log + plan kuralları? | `.claude/CLAUDE.md` |
 | Ürün kimliği, ilkeler, marka tonu? | `docs/vision/kimlik-ve-ilkeler.md` |
-| Vizyon, narratif, konumlandırma? | `docs/vision/konumlandirma-ve-narratif.md` |
+| Vizyon, narratif, konumlandırma? | `docs/vision/konumlandirma.md` |
 
 ---
 

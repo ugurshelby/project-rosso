@@ -2,7 +2,7 @@
 
 > Tarih: 2026-07-10 · Faz: **3 (referans analizi)** — Faz 4 ile birlikte değerlendirilmez; bu dosya Faz 3 otoritesidir.
 > Görseller: Efendim tarafından sağlanan mobil ekran PNG'leri (oturum içi analiz + `assets/` arşivi).
-> İlişkili: `docs/reference/ui-referans-analizi.md` (ilk uygulama özet) · `docs/vision/konumlandirma-ve-narratif.md` · `docs/vision/kimlik-ve-ilkeler.md` · `docs/design/rosso-design-system.md`
+> İlişkili: `docs/reference/ui-referans-analizi.md` (ilk uygulama özet) · `docs/vision/konumlandirma.md` · `docs/vision/kimlik-ve-ilkeler.md` · `docs/design/rosso-kimligi/rosso-design-system.md`
 >
 > **UI kararı:** Rosso arayüzü bu referansları **ilham ve iyileştirme fikri** olarak alır; ana tasarım felsefesi ve özgünlük korunur. Ayrıntı: §0.1.
 
@@ -35,7 +35,7 @@ Bu spec'teki görseller ve ekran analizleri **kopya şablonu değildir**. Rosso'
 **Korunacak çekirdek (değişmez):**
 
 - `rosso-design-system.md` — koyu zemin, amber vurgu, Bento düzen, premium minimalizm, sıfıra yakın bilişsel yük
-- `kimlik-ve-ilkeler.md` / `konumlandirma-ve-narratif.md` — kıyas yok ayna var, feed yok, lehine çerçeveleme, süreklilik
+- `kimlik-ve-ilkeler.md` / `konumlandirma.md` — kıyas yok ayna var, feed yok, lehine çerçeveleme, süreklilik
 - Rosso özgün dili — Türkçe, sakin, laboratuvar + müzik platformu hissi; Spotify yeşili veya makromusic flört ekonomisi **kopyalanmaz**
 
 **Pratik kural (her UI kararında):**
@@ -65,7 +65,7 @@ UI geliştirme veya metin revizyonu öncesi: bu dosya + `rosso-design-system.md`
 
 ## Rosso süzgeci (tüm referanslar için)
 
-Aşağıdaki ilkeler `kimlik-ve-ilkeler.md` ve `konumlandirma-ve-narratif.md`'den; her çıkarım bunlara göre filtrelenir.
+Aşağıdaki ilkeler `kimlik-ve-ilkeler.md` ve `konumlandirma.md`'den; her çıkarım bunlara göre filtrelenir.
 
 | İlke | Referansta ihlal örneği |
 |---|---|
@@ -404,7 +404,7 @@ Bu taşıma **henüz yapılmadı** — spec metin otoritesi bu dosyadır; görse
 | `docs/reference/ui-metin-envanteri.md` | Faz 1 teşhis |
 | `docs/reference/ui-referans-analizi.md` | Faz 3 ilk uygulama özeti |
 | `archive/oturum-notlari/faz2-uygulama-ozeti.md` | Faz 2 metin düzeltmeleri |
-| `docs/vision/konumlandirma-ve-narratif.md` | Konumlandırma otoritesi |
+| `docs/vision/konumlandirma.md` | Konumlandırma otoritesi |
 | `docs/vision/kimlik-ve-ilkeler.md` | İlke otoritesi |
 
 **Faz 4:** Bu spec ile birlikte değerlendirilmez. Faz 4 (`ui-sozluk.md`, aria taraması) ayrı onay gerektirir.

@@ -59,10 +59,9 @@ değirmenin **içi** — çarklar nasıl dönüyor.
 > En büyük risk: özellik çöplüğü. Teknik temel oluştu; asıl ihtiyaç UX ·
 > onboarding · animasyon · yazı dili — ilk 60 saniyede "neden var?" hissi.
 > Konumlandırma: *"Müziğin üzerinden seni anlatıyorum."*
-> Tam metin + yakınlık takibi → `docs/vision/urun-felsefesi-kuzey-yildizi.md`.
-> Uygulamalı yaratıcı vizyon (Veri→Anlam→Kimlik, landing merakı, ZIP/Journey
-> bekleme = gerçek analiz, ürün dili, müzik-anlatıcı) →
-> `docs/vision/yaratici-vizyon-ui-copy.md`.
+> Tam metin + yakınlık takibi → `docs/vision/kuzey-yildizi.md`.
+> Uygulamalı vizyon (Veri→Anlam→Kimlik, landing, bekleme, dil, anlatıcı) →
+> `docs/vision/uygulamali-vizyon.md`.
 > Teşhis: sorun özellik eksikliği değil — hikâyenin her yüzeye aynı güçle
 > yansımaması. Spotify veri gösterir; Rosso insanı anlatır. Rakip = kendi hafıza.
 

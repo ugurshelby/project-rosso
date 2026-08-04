@@ -99,7 +99,7 @@ docs/
 ├── plans/              → ★ AÇIK planlar (00 çatı + 05 mobil; 01-04 bitti→archive, iç klasör YOK)
 ├── decisions/          → ★ AÇIK kararlar (uygulanınca çıkar)
 ├── reference/          → ☆ canlı referanslar — "nasıl çalışıyor" + gerekçe
-├── vision/             → felsefe + fikir/öneri (oneri-*), iç klasör YOK
+├── vision/             → felsefe + modül kavramları + gerilimler/backlog; iç klasör YOK
 ├── design/             → tasarım sistemi ve yönergeler
 └── platform-dev-docs/  → platform ham arşivi — DOKUNMA
 
@@ -131,16 +131,18 @@ docs/
 |---|---|
 | **Şimdi ne yapıyoruz?** | [`plans/00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) — tek yol haritası |
 | **Bekleyen işler (öncelik sıralı)?** | [`plans/00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) (bug planı 06 uygulandı → [`archive/planlar/06-...-TAMAMLANDI.md`](../archive/planlar/06-bug-ve-hata-onarimlari-TAMAMLANDI.md)) |
-| **Ürün felsefesi / vizyona yakınlık?** | [`vision/urun-felsefesi-kuzey-yildizi.md`](vision/urun-felsefesi-kuzey-yildizi.md) — kuzey yıldızı + yakınlık takibi |
-| **Yaratıcı / uygulamalı ürün vizyonu?** | [`vision/yaratici-vizyon-ui-copy.md`](vision/yaratici-vizyon-ui-copy.md) — landing, dil, bekleme, Veri→Anlam→Kimlik |
-| **Açık kararlar (#7–10)?** | [`decisions/00-kararlar-indeksi.md`](decisions/00-kararlar-indeksi.md) |
+| **Vision klasörü haritası?** | [`vision/README.md`](vision/README.md) — dosya rehberi |
+| **Ürün felsefesi / vizyona yakınlık?** | [`vision/kuzey-yildizi.md`](vision/kuzey-yildizi.md) — süzgeç + yakınlık takibi |
+| **Uygulamalı vizyon (UI/copy)?** | [`vision/uygulamali-vizyon.md`](vision/uygulamali-vizyon.md) — landing, dil, bekleme, katmanlar |
+| **Açık kararlar?** | [`decisions/`](decisions/) — uygulanınca çıkar |
 | **Tamamlanmış planlar?** | [`archive/planlar/`](../archive/planlar/) — arşiv |
-| Gece turu önerileri (2026-07-15)? | [`archive/GECE-OZETI-2026-07-15.md`](../archive/oturum-notlari/GECE-OZETI-2026-07-15.md) — jargonsuz, Efendim için |
+| Gece turu özeti (2026-07-15, arşiv)? | [`archive/oturum-notlari/GECE-OZETI-2026-07-15.md`](../archive/oturum-notlari/GECE-OZETI-2026-07-15.md) — güncel özet: [`vision/gerilimler.md`](vision/gerilimler.md) |
 | Efendim'in yapması gerekenler? | [`decisions/karar-spotify-extended-quota.md`](decisions/karar-spotify-extended-quota.md) — açık karar · tamamlananlar: [`archive/planlar/eylem-listesi-2026-07-12-tamamlanan.md`](../archive/planlar/eylem-listesi-2026-07-12-tamamlanan.md) |
 | Stack, mimari, veri akışı? | [`reference/teknik-mimari-referansi.md`](reference/teknik-mimari-referansi.md) |
-| Ürün kimliği / anlatı dili? | [`vision/kimlik-ve-ilkeler.md`](vision/kimlik-ve-ilkeler.md) · [`vision/konumlandirma-ve-narratif.md`](vision/konumlandirma-ve-narratif.md) |
+| Ürün kimliği / anlatı dili? | [`vision/kimlik-ve-ilkeler.md`](vision/kimlik-ve-ilkeler.md) · [`vision/konumlandirma.md`](vision/konumlandirma.md) |
+| Vizyon ↔ ürün boşlukları? | [`vision/gerilimler.md`](vision/gerilimler.md) |
 | Arka plan (Efendim dili)? | [`ROSSO-ARKA-PLAN-REHBERI.md`](ROSSO-ARKA-PLAN-REHBERI.md) |
-| Modül kararları (sosyal, recap)? | [`reference/sosyal-platform-kararlari.md`](reference/sosyal-platform-kararlari.md) · [`reference/recap-journey-backend-mimarisi.md`](reference/recap-journey-backend-mimarisi.md) |
+| Modül kararları (sosyal, recap)? | [`reference/sosyal-platform-kararlari.md`](reference/sosyal-platform-kararlari.md) · [`vision/recap-journey-ilkeleri.md`](vision/recap-journey-ilkeleri.md) · [`design/katmanlar/recap-journey-design.md`](design/katmanlar/recap-journey-design.md) |
 | Canlı teknik referanslar (veri rehberleri, harita)? | [`reference/`](reference/) |
 | **Bir şarkının karakteri nereden gelir (dış kaynak kapsaması)?** | [`reference/sarki-karakteri-dis-kaynak-olcumu.md`](reference/sarki-karakteri-dis-kaynak-olcumu.md) — 40 şarkı × 6 kaynak ölçümü; yöntem otorite, sayılar damgalı |
 | **Üç katmanlı model gerçek veride ne veriyor?** | [`reference/uc-katmanli-model-orneklem-denemesi.md`](reference/uc-katmanli-model-orneklem-denemesi.md) — top 100/20/20 örneklem; Last.fm yakınlığın %83'ünü kaçırıyor, 6 yeni özellik önerisi |
@@ -166,9 +168,9 @@ kod  >  plans/ · decisions/ (açık iş)  >  reference/  >  vision/  >  archive
 **Kod her zaman kazanır.** Bir doküman kodla çelişiyorsa doküman eskimiştir —
 düzelt ya da sil, ikisinin arasında bırakma.
 
-**Ürün amacı / öncelik tartışması** için önce `vision/urun-felsefesi-kuzey-yildizi.md` —
+**Ürün amacı / öncelik tartışması** için önce [`vision/kuzey-yildizi.md`](vision/kuzey-yildizi.md) —
 özellik backlog'u veya yeni modül önerisi buradaki süzgeçten geçer.
-**UI / landing / copy / bekleme deneyimi** için `vision/yaratici-vizyon-ui-copy.md`.
+**UI / landing / copy / bekleme** için [`vision/uygulamali-vizyon.md`](vision/uygulamali-vizyon.md).
 
 **Kök dizindeki `../archive/`** arşivdir: tamamlanmış planlar, geçmiş oturum
 notları, dış araştırmalar, eski spec'ler. Bir kararın *neden* alındığını saklar (bu koddan okunamaz), ama güncel

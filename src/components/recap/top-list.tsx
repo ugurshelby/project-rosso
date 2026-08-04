@@ -13,12 +13,20 @@ interface TrackItem {
   play_count: number
   total_ms: number
   album_image_url?: string | null
+  /**
+   * Paketten gelen kapak (plan 08 / migration 0214). Doluysa `CoverArt src=`
+   * yolu: observer kurulmaz, `/api/images/…` isteği ATILMAZ, kapak ilk
+   * render'da basılır. `null` ise eski lazy yol çalışır.
+   */
+  image_url?: string | null
 }
 
 interface ArtistItem {
   artist_name: string
   play_count: number
   total_ms: number
+  /** Sanatçı görseli — paketten (bkz. TrackItem.image_url). */
+  image_url?: string | null
 }
 
 interface TopListProps {
@@ -85,6 +93,10 @@ export function TopList({ tracks, artists }: TopListProps) {
                   id={track.track_id}
                   size={40}
                   alt={track.raw_track_name ?? 'Şarkı kapağı'}
+                  // Paketten geldiyse anında basılır; yoksa lazy yol (plan 08).
+                  src={track.image_url ?? null}
+                  fallbackTitle={track.raw_track_name ?? undefined}
+                  fallbackSubtitle={track.raw_artist_name ?? undefined}
                   fallback={<Disc3 size={16} strokeWidth={1.5} />}
                 />
               ) : (
@@ -128,6 +140,9 @@ export function TopList({ tracks, artists }: TopListProps) {
                 size={40}
                 rounded
                 alt={`${artist.artist_name} — sanatçı`}
+                // Paketten geldiyse anında basılır; yoksa lazy yol (plan 08).
+                src={artist.image_url ?? null}
+                fallbackTitle={artist.artist_name}
                 fallback={<Mic2 size={16} strokeWidth={1.5} />}
               />
               <div className={styles.trackInfo}>

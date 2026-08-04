@@ -1,116 +1,78 @@
-# Rosso — Kimlik & İlkeler
+# Rosso — Kimlik ve İlkeler
 
-> **Kitle:** Agent, geliştirici ve proje ortakları.
-> **Bu dosya ne değildir:** Stack tabloları, API listesi, migration kuralları —
-> bunlar `docs/reference/teknik-mimari-referansi.md`'de. Uygulama adımları
-> `docs/plans/rosso-production-continuous-plan.md`'de.
+> **Kitle:** Agent, geliştirici, proje ortakları.
+> **Teknik detay:** [`reference/teknik-mimari-referansi.md`](../reference/teknik-mimari-referansi.md) · **Plan:** [`plans/00-rosso-ana-plan.md`](../plans/00-rosso-ana-plan.md)
 >
-> **Vizyon & narratif için:** `docs/vision/konumlandirma-ve-narratif.md`
-> **Ürün felsefesi (kuzey yıldızı):** `docs/vision/urun-felsefesi-kuzey-yildizi.md`
->
-> **Son güncelleme:** 2026-07-15
+> **Son güncelleme:** 2026-08-05
 
 ---
 
-## 1. Rosso Nedir?
+## Rosso nedir?
 
-**Tek cümle (amaç):** Rosso, insanın **müzik kimliğini** anlatır — "en çok
-özelliği olan uygulama" olmak değil; müziğin üzerinden seni anlatmak.
+**Amaç:** Müziğin üzerinden insanı anlatmak — özellik sayısı değil, kimlik anlatısı.
 
-**Tek cümle (ürün):** Spotify · YouTube Music · Apple Music dinleme verisini
-ortak bir modelde birleştiren; Taste · Recap · Journey · playlist taşıma ve
-uzun vadede **müzik zevki temelli sosyal keşif** sunan bir web uygulamasıdır.
+**Ürün:** Spotify · YouTube Music · Apple Music verisini ortak modelde birleştiren; Taste · Recap · Journey · playlist taşıma ve uzun vadede müzik zevki temelli sosyal keşif sunan web uygulaması.
 
-> Felsefe özeti: ortak veri → ekosistem; imza adayı **Journey**; risk =
-> özellik çöplüğü. Tam metin → `urun-felsefesi-kuzey-yildizi.md`.
-
-**İki kişilik:**
-
-| Kişilik | Hissiyat | UI'da nasıl görünür |
-|---------|----------|---------------------|
-| **Veri laboratuvarı / Hi-Fi** | Otoriter, sakin, koyu | Tabular sayılar, monospace metadata, Bento metrik kartları |
-| **Müzik platformu** | Tanıdık, ergonomik | Cover art, track satırları, platform rozetleri, playlist ergonomisi |
-
-> Hiyerarşi: veri ciddiyeti **omurga** (güveni taşır), müzik sıcaklığı **yüzey**
-> (ilişkiyi kurar). İki kişilik çatışmaz; birinin zemini, diğerinin dokusu.
-
-**Uzun vadeli vizyon** (`docs/reference/sosyal-platform-kararlari.md`): Dinleme
-verisinden çıkarılan müzik zevki üzerinden insanların saygılı biçimde
-tanışabildiği bir platform. Çekirdek: **Kimlik** (profil kartı) ·
-**Keşif** (eşleşme + öneri) · **İletişim** (mesaj + intro).
-Feed/gönderi **yok** (v1) — bu teknik değil, değer kararıdır.
+Felsefe: [`kuzey-yildizi.md`](kuzey-yildizi.md) · Dış anlatı: [`konumlandirma.md`](konumlandirma.md)
 
 ---
 
-## 2. Ürün İlkeleri
+## İki kişilik
 
-0. **Kimlik anlatısı > özellik sayısı** — Her özellik "müzik kimliğini anlatmaya
-   hizmet ediyor mu?" testinden geçer. Geçmiyorsa plana girmez.
-   (`urun-felsefesi-kuzey-yildizi.md` · uygulamalı: `yaratici-vizyon-ui-copy.md`)
-0b. **Veri → Anlam → Kimlik** — İstatistik ilk katman (silinmez); her veri anlam
-   üretmeli, her anlam kullanıcı hakkında yeni bir şey söylemeli. Sadece veri
-   gösterme yasak.
-0c. **Ürün dili** — Öne çıkar: hikâye, dönem, değişim, iz, anı, yolculuk,
-   alışkanlık, ses. Gizle: identity/analysis/insight/behavioral signals/profile
-   jargon. Anlatıcı tercihen müzik, sistem değil.
-1. **Netlik > süsleme** — Efekt bilgiyi netleştirmiyorsa kaldırılır.
-2. **Tutarlılık > tekil yaratıcılık** — Aynı işi yapan iki bileşen aynı görünür.
-3. **Affedici UI** — Yıkıcı işlemlerde 5 sn Undo; işlem bitince özet kartı; boş ekran yok.
-4. **ISRC = tek doğru kaynak** — Cross-platform track eşleştirmesi ISRC üzerinden; platform ID'leri ikincil.
-5. **Veri kaybı yok** — Eşleşmeyen track silinmez (`track_id` nullable); atlanan şarkılar `skipped=true` ile korunur.
-6. **Platform izolasyonu** — Bir platform servisi çökerse ana sistem ayakta kalır (graceful degradation).
-7. **Kullanıcı kahramandır** — Her özellik "kullanıcı bununla kim olur?" testinden geçer. Rosso ayna ve sahne; yıldız kullanıcıdır.
-8. **Lehine çerçeveleme** — Hiçbir veri metriği kullanıcıyı küçümseyecek şekilde sunulmaz. "Tutarlı bir zevkin var" > "keşif oranın düşük."
-9. **Kıyas yok, ayna var** — Feed'in olmaması bir teknik karar değil, bir değer beyanıdır.
-10. **Güven, özellik değil zemindir** — Özellikle sosyal modülde, güvenlik en baştan mimaride kurulur.
-11. **Kalite katmanı öncelikli** — Teknik temel sonrası asıl yatırım UX, onboarding,
-    motion ve yazı dilidir; yeni özellik varsayılan hayır.
+| Kişilik | Hissiyat | UI |
+|---|---|---|
+| **Veri laboratuvarı** | Otoriter, sakin, koyu | Tabular sayılar, monospace metadata, Bento kartlar |
+| **Müzik platformu** | Tanıdık, ergonomik | Cover art, track satırları, platform rozetleri |
+
+Omurga = güven; yüzey = ilişki. Çatışmazlar.
+
+Tasarım otoritesi: [`design/rosso-kimligi/rosso-design-system.md`](../design/rosso-kimligi/rosso-design-system.md) (giriş: [`design/README.md`](../design/README.md))
 
 ---
 
-## 3. Teknik İlkeler
+## Ürün ilkeleri
 
-- **TypeScript strict** — `any` yasak. Tüm parametreler ve dönüş tipleri tanımlı.
-- **DB değişiklikleri yalnızca migration** — `supabase/migrations/` altında. Doğrudan şema değişikliği yapılmaz.
-- **Servis izolasyonu** — Her platform entegrasyonu bağımsız; fail-safe / graceful degradation zorunlu.
-- **Cascade delete** — Kullanıcı silinince tüm ilişkili veri kaskad silinir.
-- **Hassas veri DB'ye yazılmaz** — `ip_addr` gibi alanlar asla kaydedilmez.
-- **Key ayrımı** — Service role key ve Apple JWT private key yalnızca server-side.
-
----
-
-## 4. Tasarım İlkeleri (Özet)
-
-**Tek otorite:** `docs/design/rosso-design-system.md` (giriş: `docs/design.md`)
-
-- **Dark-first**, saf siyah (`#000`) yasak, generic "AI slop" UI yasak.
-- **60-30-10** renk dağılımı: %60 zemin · %30 yapı/metin · %10 accent.
-- **8pt grid** her zaman geçerli; kompozisyon asimetrik Bento olabilir.
-- **İki yoğunluk modu:** Canvas (özet, nefes alan) vs Index (track listeleri, yoğun ama ritmik).
-- **Erişilebilirlik pazarlık konusu değil** — WCAG kontrast, 44px dokunmatik hedef, focus ring.
-- **Paylaşım yerleşiktir, sonradan eklenmez** — Living Avatar, identity kelimeleri paylaşılabilir çıktılar olarak tasarlanır.
-
-### Tipografi üçlüsü
-
-| Token | Font | Kullanım |
-|-------|------|----------|
-| `--font-display` | Archivo | Hero, büyük H1, display metrikler |
-| `--font-body` | Hanken Grotesk | UI metni, butonlar, paragraf |
-| `--font-mono` | Geist Mono / JetBrains Mono | ISRC, süre, sayaçlar (tabular-nums) |
+0. **Kimlik anlatısı > özellik** — "Müzik kimliğini anlatmaya hizmet ediyor mu?" testi
+0b. **Veri → Anlam → Kimlik** — İstatistik ilk katman; sadece veri gösterme yasak
+0c. **Ürün dili** — Bkz. [`uygulamali-vizyon.md`](uygulamali-vizyon.md) §Ürün dili
+1. **Netlik > süsleme** — Efekt bilgiyi netleştirmiyorsa gider
+2. **Tutarlılık > tekil yaratıcılık** — Aynı iş, aynı görünüm
+3. **Affedici UI** — Yıkıcı işlemde 5 sn Undo; boş ekran yok
+4. **ISRC = tek doğru kaynak** — Cross-platform eşleşme; platform ID ikincil
+5. **Veri kaybı yok** — Eşleşmeyen track silinmez; atlananlar `skipped=true`
+6. **Platform izolasyonu** — Bir servis çökerse ana sistem ayakta
+7. **Kullanıcı kahramandır** — Rosso ayna ve sahne
+8. **Lehine çerçeveleme** — Metrik küçültmez
+9. **Kıyas yok, ayna var** — Feed yok (değer kararı)
+10. **Güven zemindir** — Özellikle sosyal modülde
+11. **Kalite katmanı öncelikli** — UX, onboarding, motion, copy; yeni özellik varsayılan hayır
 
 ---
 
-## 5. Rosso Adı & Marka Tonu
+## Teknik ilkeler
 
-- **Rosso** — İtalyanca "kırmızı"; garnet/amber sıcaklığıyla ilişkilendirilir.
-- **Ton:** Premium ama cezalandırıcı değil; veri ciddiyeti + müzik sıcaklığı.
-- **Dil:** UI Türkçe (`lang="tr"`); teknik dokümantasyon karışık TR/EN.
-- **Marka anlamı:** "Neden kırmızı?" sorusunun cevabı henüz belirlenmedi — bu, `konumlandirma-ve-narratif.md`'de kurucunun sesini bekliyor.
+- TypeScript strict — `any` yasak
+- DB değişikliği yalnızca `supabase/migrations/`
+- Servis izolasyonu — graceful degradation
+- Cascade delete — kullanıcı silinince tüm veri gider
+- Hassas veri DB'ye yazılmaz (`ip_addr` vb.)
+- Service role / Apple JWT yalnızca server-side
 
 ---
 
-*Ürün felsefesi (kuzey yıldızı) → `docs/vision/urun-felsefesi-kuzey-yildizi.md`*
-*Uygulamalı yaratıcı vizyon → `docs/vision/yaratici-vizyon-ui-copy.md`*
-*Teknik detaylar için → `docs/reference/teknik-mimari-referansi.md`*
-*Vizyon, narratif, konumlandırma için → `docs/vision/konumlandirma-ve-narratif.md`*
-*Aktif geliştirme adımları için → `docs/plans/rosso-production-continuous-plan.md`*
+## Tasarım özeti
+
+- Dark-first; saf siyah (`#000`) ve generic AI slop yasak
+- 60-30-10 renk · 8pt grid · Canvas vs Index yoğunluk modları
+- WCAG kontrast · 44px dokunma · focus ring
+- Paylaşım yerleşik tasarlanır (Living Avatar, identity kelimeleri)
+
+**Tipografi:** Archivo (display) · Hanken Grotesk (body) · Geist Mono / JetBrains Mono (metadata)
+
+---
+
+## Marka tonu
+
+- **Rosso** — İtalyanca "kırmızı"; garnet/amber sıcaklığı
+- Premium ama cezalandırıcı değil; veri ciddiyeti + müzik sıcaklığı
+- UI Türkçe (`lang="tr"`)

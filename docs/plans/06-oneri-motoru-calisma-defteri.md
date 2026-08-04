@@ -163,7 +163,64 @@ boşluğu dolduruyor.
 
 ---
 
-## 5. Sıradaki adım — duyarlılığı %57'den çıkarmak
+## 4.3 ✅ ÇAPRAZ ÖLÇÜM — 14 liste, 9.618 ölçüm (2026-08-04)
+
+İki listelik deneme **yanıltıcıydı**. 14 canlı listenin tamamında ölçünce:
+
+| Sürüm | Duyarlılık | Yabancı kabul |
+|---|---|---|
+| v3 — sanatçı imzası **DNA'dan** (5 referans) | **%32** | %8 |
+| v4 — sanatçı imzası **LİSTENİN TAMAMINDAN** | **%82** | %14 |
+
+**Kök neden (ölçüldü):** kaçan 466 şarkının **%97'sinde sanatçı eşleşmesi
+sıfır**, %93'ünde tür puanı sıfır. Ama türü hiç olmayan %2, yılı olmayan %8 —
+**veri var, imza görmüyordu.**
+
+5 referans yalnız 5 sanatçı tanıyor. `Atmosphere` 23 şarkıda 21 farklı sanatçı
+taşıyor; imza %76'sını görmüyordu.
+
+### v4 kuralı (kazanan)
+
+| Bileşen | Kaynak | Neden |
+|---|---|---|
+| Sanatçı %35 | **Listenin tamamı** | "Bu sanatçı bu listede zaten var mı?" — kimlik sorusu değil, aidiyet sorusu |
+| Tür %40 | **DNA'nın 5 referansı** (yaygın türler susturulmuş) | Kimlik burada; liste tamamı alınırsa bulanır |
+| Yıl %25 | **DNA** min-max ± 3 | — |
+
+⚠ **Sanatçı ve tür farklı kaynaklardan gelir — bu kasıtlı.** İkisi de DNA'dan
+alınınca duyarlılık %32; ikisi de listeden alınınca kimlik bulanır.
+
+### Denenip BIRAKILAN: dereceli sanatçı ağırlığı (v5)
+
+"1 şarkısı olan sanatçı ile 8 şarkısı olan aynı puanı almasın" fikri denendi
+(DNA'daki 1.0, diğerleri 0.3-0.8 yoğunluğa göre). Sonuç eşik 30'da %84/%15 —
+**v4'ten kazanç yok**, karmaşıklık var. Bırakıldı.
+
+### ⚠ "Yabancı kabul" metriği yanıltıcı
+
+`Araba` imzasının kabul ettiği yabancı listeler ölçüldü:
+
+| Yabancı liste | Kabul | Ortak şarkı |
+|---|---|---|
+| Grace's Secret | %59 | **15** |
+| Benimle Kayboldun | %57 | **12** |
+| Türkçe Pop | %6 | 6 |
+| Atmosphere | %9 | 0 |
+
+En çok kabul edilenler **zaten kardeş listeler** (15 ve 12 ortak şarkı). Uzak
+listeler doğru reddediliyor. Yani %14'lük "hata"nın büyük kısmı hata değil.
+
+**Ders: çapraz ölçümde "yabancı" varsayımı, listeler örtüşüyorsa çöker.**
+Gerçek hata oranı için ortak şarkısı olmayan liste çiftlerine bakılmalı.
+
+### Liste bazında v4 (eşik 40)
+
+11/14 liste %70 hedefini geçiyor. Geçemeyenler: Nowadays %56.
+En iyiler: Türkçe Pop %94 · TrapSoul %91 · workout %89 · Tragedy %89.
+
+---
+
+## 5. Sıradaki adım (v4 öncesi yazıldı — kısmen çözüldü)
 
 v3 ayrımı çözdü (%3 yabancı) ama **kendi listesinin %43'ünü kaçırıyor.**
 Denenecek, sırayla:
@@ -176,16 +233,92 @@ Denenecek, sırayla:
 3. **Eşiği sınıfa göre değiştirmek** — `rosetta_gate` zaten yapıyor
    (genre 55 · mood 45 · collection 35). Uyum skoru da sınıfa duyarlı olmalı mı?
 
-## 6. Açık sorular (Efendim'le)
+---
 
-1. **Duyarlılık hedefi %70 makul mü?** Bir listenin %30'unu "yabancı" saymak
-   fazla mı? Kaldırma panelinde bu %30 karşınıza çıkar.
-2. **Haftalık Discover karışımı** (%40 fresh / %30 adjacent / %20 revisit /
-   %10 release) — şema hazır (`rosetta_suggested_track.bucket`), algoritma yok.
-   Ne zaman kuralım?
-3. **Kaç listede daha sınayalım?** Şu an 2 liste. 14 canlı listenin hepsinde
-   çapraz ölçüm (196 çift) zayıflığın genel mi Amalfi'ye özgü mü olduğunu
-   söyler.
+## 5b. HAFTALIK DISCOVER — algoritma kuruldu (2026-08-04)
+
+Efendim'in karışımı: **%40 fresh · %30 adjacent · %20 revisit · %10 release**
+→ 30 şarkılık listede 12 / 9 / 6 / 3.
+
+### ⚠ `fresh` kütüphaneden ÜRETİLEMEZ — ölçüldü
+
+"Hiç dinlenmemiş" 20.355 şarkı görünüyor, ama ölçüldü: **20.190'ı hiçbir
+yerde yok** — ne playlist'te, ne beğenilerde, ne dinlemede. Bunlar tür
+zenginleştirme için çekilmiş katalog kayıtları, sizin müziğiniz değil.
+
+Bunları `fresh` sanmak rastgele şarkı önermek olurdu. **Gerçek `fresh` dış API
+gerektirir** (§4.2 kuralları: 250ms geçit, cooldown, `is_blocked`).
+Bu turda `fresh` payı `adjacent`'a eklendi — 21 şarkı.
+
+### Havuzlar (ölçüldü, sevdiğiniz 100 sanatçı üzerinden)
+
+| Kova | Havuz | Tanım |
+|---|---|---|
+| adjacent | **1.314** | sevdiğin sanatçının dinlemediğin şarkısı (<2025) |
+| revisit | **4.412** | 1-2 kez dinleyip bıraktığın, 6+ ay geçmiş |
+| release | **206** | sevdiğin sanatçının 2025+ çıkışı, dinlenmemiş |
+| fresh | **0** | ⛔ dış API şart |
+
+### Kural (v3 — kazanan)
+
+```
+1. Havuz: sevdiğin 100 sanatçının şarkıları, kovaya ayrılmış
+2. Sanatçı başına TEK şarkı (hangi şarkı? hafta tohumu seçer)
+3. Kova başına sevgiye göre ilk 40 aday
+4. O 40 içinde HAFTA TOHUMU ile karıştır → kotayı doldur
+```
+
+**Hafta tohumu:** `md5(track_id || haftanın_pazartesisi)`. Aynı hafta hep aynı
+sonuç (determinist), hafta değişince liste değişir.
+
+### Denenip düzeltilen iki kusur
+
+| v1 kusuru | Ölçüm | v3 çözümü |
+|---|---|---|
+| Kovalar aynı sanatçıyı tekrarlıyordu | 30 şarkının 6'sı tekrar (Elyas & Taha, Ati242, Motive…) | Sanatçı başına tek şarkı, **tüm kovalarda** |
+| Hep aynı 10 sanatçı geliyordu | sıralama saf "en çok dinlenen" | Sevgi ilk 40'ı seçer, hafta tohumu içinden karıştırır |
+| (v2'de) tohum sevgiyi tamamen ezdi | liste rastgeleleşti (Bengü, Kenan Doğulu) | İki aşama: önce sevgi süzer, sonra tohum karıştırır |
+
+### Doğrulama
+
+| Ölçüt | Sonuç |
+|---|---|
+| Liste boyu | 30 şarkı ✅ |
+| Farklı sanatçı | **30/30** ✅ tekrar yok |
+| **Tazelik** | bu hafta ↔ gelecek hafta **1 ortak şarkı** ✅ |
+| İki hafta sonra | **1 ortak** ✅ |
+
+---
+
+## 6. Durum ve kalan işler
+
+### ✅ Çözülenler
+
+| İş | Sonuç |
+|---|---|
+| DNA seçimi (K5-K10) | 5 referans, Core 3 + Flex 2 · çalışıyor |
+| Uyum skoru | **v4: duyarlılık %82 · yabancı %14** (11/14 liste hedefi geçti) |
+| Çapraz ölçüm | 14 liste × 9.618 ölçüm yapıldı |
+| Haftalık Discover | 30 şarkı · 30 farklı sanatçı · haftaya **1 ortak** |
+
+### ⛔ Kalan — koda dökülmeden önce
+
+1. **`fresh` kovası dış API gerektiriyor.** Kütüphanede "hiç duymadığın"
+   yok (§5b). Kurulacaksa CLAUDE.md §4.2 zorunlu: 250ms geçit · 429'da
+   cooldown'ı DB'ye yaz · tur başında `is_blocked`. Spotify 6,4 saat ceza dersi.
+2. **Kararların algoritmaya geri beslenmesi.** `never_suggest` ve `keep`
+   tabloları var (0205) ama uyum skoru henüz onları okumuyor. Karar referansı
+   §1.5 Katman 5 ("geri bildirim döngüsü olmazsa olmaz").
+3. **Davranış katmanı** (Katman 2): saat imzası + aynı oturumda birlikte
+   dinlenenler. v4 hedefi tutturduğu için ACİL değil, ama Nowadays (%56) gibi
+   zayıf listeleri o kurtarır.
+4. **Kod yazımı.** Şu an hepsi SQL denemesi; `rosetta_gate`/`rosetta_suggest`
+   v4 kuralına göre güncellenecek, haftalık Discover cron'a bağlanacak.
+
+### Açık soru
+
+- Haftalık Discover **kaç şarkı** olsun? Denemede 30. Spotify'ın Discover
+  Weekly'si 30, sizinki daha kişisel olduğu için 20 de yeterli olabilir.
 
 ---
 

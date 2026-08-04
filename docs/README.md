@@ -50,6 +50,48 @@ diye başvurulan bir **çıkarım kaynağı** olur. Bağlayıcı değil, aydınl
 | [`reference/efendim-mobil-vizyonu.md`](reference/efendim-mobil-vizyonu.md) | `reference/` | ☆ Karara dönüştü — artık gerekçe kaynağı |
 | [`archive/planlar/big-changes-journey-blogu-uygulandi.md`](../archive/planlar/big-changes-journey-blogu-uygulandi.md) | `archive/planlar/` | ☆ Uygulandı (`a59fcd0`+`a02d14b`) |
 
+---
+
+## Adlandırma
+
+Dosya adı içeriği **doğrudan** anlatır: `rosso-technical.md` ❌ →
+`teknik-mimari-referansi.md` ✓. Sayı öneki **yalnız `plans/`** için kullanılır
+(orada sayı = öncelik).
+
+`archive/` bir kararın *neden* alındığını saklar, güncel gerçeği değil. Cevap
+ararken oradaysan muhtemelen yanlış yerdesin. **Arşivden silme Efendim'in
+onayını ister.**
+
+---
+
+## İnceleme belgesi: yöntem yazılır, ölçüm dondurulmaz
+
+> Kaynak: `.claude/CLAUDE.md` §6.1'den taşındı (2026-08-04, sadeleştirme).
+> Bedeli: `performans-anatomisi.md` 4.447 satır oldu, dört düzeltme turu
+> geçirdi ve uygulama turunda kapsamı yine yanlış çıktı →
+> [`reference/ogrenilen-dersler.md`](reference/ogrenilen-dersler.md) §9.
+
+Bir sorunu araştırıp belgeye dökerken **amaç–yöntem–kural** yazılır; sayfa sayfa
+ölçüm dökümü değil. Belge şu dördünü içerir, fazlasını değil:
+
+| # | Ne | Örnek |
+|---|---|---|
+| 1 | **Sorun** — Efendim ne dedi, belirti ne | "dashboard yavaş açılıyor" |
+| 2 | **Nerede olabilir + neden** (hipotez, *iddia değil*) | "şu 3 sorgu şüpheli, şu nedenle" |
+| 3 | **Nasıl ölçülecek** — yöntem ve kabul eşiği | kimlikli `EXPLAIN ANALYZE`; 🟢<100ms 🔴>1500ms |
+| 4 | **Kalite/güvenlik standardı** — düzeltme neye uymalı | RLS · CASCADE · `tz` damgası · "paket yoksa hazırlanıyor" |
+
+**Bağlayıcı kurallar:**
+
+- **Ölçüm bozulur, yöntem bozulmaz.** Sayı belgeye girerse yanına **ölçüm
+  tarihi** + *"karar anında yeniden ölç"* damgası girer. Damgasız sayı yasak
+- **Kapsam kapsamlılıkla doğrulanmaz.** Bir bölümü ikinci kez ölçmek, onu
+  üçüncü kez yazmaktan daha çok hata bulur
+- **Bir işe başlarken belgedeki sayıya güvenme** — o kısmı **yeniden ölç.**
+  Belge nereye bakacağını söyler, ne bulacağını değil
+- **Ölçülmüş sayı kod yorumuna yazılmaz** (yorum eskir, kimse fark etmez).
+  Yoruma davranış kuralı yazılır, oran değil
+
 ## Klasör haritası
 
 ```

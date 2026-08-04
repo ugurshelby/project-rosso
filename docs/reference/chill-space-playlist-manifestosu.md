@@ -112,8 +112,18 @@ DOLDURMAZ** — boş bırakır, gerekirse öneri sunar ve "öneri" olduğunu aç
 |---|---|---|
 | **DNA şarkısı** (3-5 adet) | Playlist onsuz o playlist olmaz | Sıralamada yeri **sabitlenir**; öneri motoru bunlara *benzer* öneri üretir |
 | **Hafıza şarkısı** (0-∞) | Müzikal olarak uymayabilir bile — ama çıkarılırsa **anı silinir** | **HİÇBİR motor dokunamaz.** Aykırı değer sayılamaz, temizlik önerisine giremez, "uyumsuz" diye işaretlenemez |
+| **Milestone** (5-10 adet) | Playlist'in **evrimini** temsil eden kilometre taşları | Motorun *referans noktası*: "bu playlist'i anlamak istiyorsan önce bunları dinle" |
 
-İkisi farklıdır: DNA **kimliği**, Hafıza **anıyı** korur. Bir şarkı ikisi birden olabilir.
+Üçü farklı şeyi korur: DNA **kimliği**, Hafıza **anıyı**, Milestone **evrimi**.
+Bir şarkı birden fazla sınıfa girebilir; Milestone olmak için DNA olmak **gerekmez**.
+
+**Milestone neden ayrı bir katman (Efendim, 2026-08-04):** DNA motora *"neye benzemeli"*
+der; Milestone *"hikâye nereden nereye gitti"* der. İkincisi olmadan motor yalnız
+**benzerlik** üretir, **devam** üretemez.
+
+Örnek (late departure — Efendim'in taslağı, kesinleşince §4.6'ya işlenecek):
+`Friends` "her şey bununla başladı" · `Sweater Weather` "playlist'in merkezi" ·
+`Sunrise` "açılış hissi" · `Bandito` "2021 kuruluş gecesi" · `Late Night Thoughts` "kapanış".
 
 Rol sözlüğü (Efendim'in önerisi — kullanımda oturacak):
 `Origin Story` · `Peak Atmosphere` · `Opening Scene` · `World Building` · `Ending Credits`
@@ -150,8 +160,23 @@ Sıra bağlayıcıdır; adım atlanmaz.
 |---|---|---|
 | 1 | **Dondur** — isim, sıralama, hikâye otursun | ✅ 2026-08-04 |
 | 2 | **Kimlik alanları** — Hikâye · Scene · DNA · Hafıza (Efendim doldurur) | ⬜ alanlar açıldı, dolum bekliyor |
-| 3 | **Öneri motoru** — DNA'ya göre öner · Hafıza'ya DOKUNMA · Story/Scene'e göre *açıkla* | ⬜ |
+| 3 | **Öneri motoru** — DNA'ya göre öner · Hafıza'ya DOKUNMA · Milestone'a göre *devam et* · Story/Scene'e göre *açıkla* | ⬜ |
 | 4 | **Keşif sistemi** — haftalık yeni şarkılar, bu kimlik üzerinden | ⬜ |
+
+### ★ Öneri motorunun KABUL KRİTERİ (Efendim, 2026-08-04)
+
+> Motorun en büyük başarısı *"aynı türde şarkı bulması"* değil,
+> **aynı hikâyeye yeni bir bölüm yazabilmesi** olacak.
+
+Hedeflenen çıktı biçimi:
+
+> *"Bu şarkı The Neighbourhood'a benzediği için değil; **Friends ile Sunrise
+> arasındaki hissi devam ettirdiği için** öneriliyor."*
+
+Yani gerekçe **iki Milestone arasına konumlanmalı** — tür/sanatçı benzerliğine değil.
+Bir öneri "X'e benziyor" diyerek savunuluyorsa, o öneri bu kriteri geçmemiştir.
+⚠ Test yazarken dikkat (§4.1): kriteri *"benzerlik skoru yüksek"* diye ölçen bir test,
+tam da elemek istediğimiz davranışı **onaylar**.
 
 **Dondurma mührü (2026-08-04 ölçüldü):** sıralama teyit edildi, snapshot kimlikleri:
 `late departure` → `AAAAb0oVR13U/d4kur4EzMZXA9mqBO/Y` ·

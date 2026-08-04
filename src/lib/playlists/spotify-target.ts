@@ -170,6 +170,109 @@ export async function removeTracksFromSpotify(
   return { removedCount, events }
 }
 
+export interface ReorderResult {
+  /** Spotify'a gönderilen taşıma (move) sayısı. Zaten doğru yerdeki şarkı taşınmaz. */
+  moveCount: number
+  /** Son başarılı snapshot_id — bir sonraki taşımada kullanılır. */
+  snapshotId: string | null
+  events: unknown[]
+}
+
+/**
+ * Spotify playlist'ini verilen URI sırasına göre yeniden dizer (Rosetta, 2026-08-04).
+ *
+ * ⚠ **Şarkı SİLMEZ, EKLEMEZ.** Yalnız sıra değiştirir. Bu bilinçli: playlist bir
+ * "zaman kapsülü" olabilir ve `added_at` damgaları (örn. "19 Şubat 2021'de eklendi")
+ * kullanıcı için verinin kendisi kadar değerlidir. Sil-ve-yeniden-ekle yaklaşımı o
+ * damgaların HEPSİNİ sıfırlar ve işlem ortasında hata olursa playlist'i yarı boş
+ * bırakır. Taşıma ise atomiktir: her adım ya tamamlanır ya hiç olmaz.
+ *
+ * ⚠ Uç nokta `/items` (PUT) — `/tracks` DEĞİL. Spotify `/tracks`'in dört metodunu
+ * da kaldırdı. ÖLÇÜLDÜ (2026-08-04): GET `/tracks` bu hesapta **403** dönüyor,
+ * GET `/items` 200. Ayrıca `/items` cevabında şarkı alanı `track` değil **`item`**.
+ *
+ * ⚠ `snapshot_id` burada GÖNDERİLİR — silmenin aksine. Sebep: sıralama ardışık
+ * taşımalardan oluşur ve her taşıma bir sonrakinin varsaydığı dizilimi değiştirir.
+ * Araya kullanıcının telefonundan gelen bir değişiklik girerse kalan taşımalar
+ * şarkıları YANLIŞ yerlere dağıtır. Snapshot bunu sessiz bozulma yerine açık
+ * hataya çevirir — playlist yanlış dizilmektense işlem durmalıdır.
+ *
+ * ⚠ Algoritma seçim-sıralaması (selection sort): hedef sırayı baştan kurar, her
+ * adımda yanlış olan ilk pozisyona doğru şarkıyı çeker. O(n) taşıma — 50 şarkı
+ * için en fazla 50 istek. §4.2 gereği her istek arası 250ms geçit var.
+ */
+export async function reorderSpotifyPlaylist(
+  userId: string,
+  targetPlaylistId: string,
+  desiredUris: string[], // 'spotify:track:...' — hedef sıra
+  currentUris: string[], // playlist'in ŞU ANKİ sırası (canlıdan okunmuş olmalı)
+  initialSnapshotId?: string,
+): Promise<ReorderResult> {
+  const events: unknown[] = []
+  const token = await getSpotifyToken(userId)
+  if (!token) return { moveCount: 0, snapshotId: null, events }
+
+  // Çalışma kopyası: her taşımadan sonra yerel olarak da uygularız ki bir sonraki
+  // adımın indeksleri doğru olsun.
+  const working = [...currentUris]
+  let snapshotId = initialSnapshotId ?? null
+  let moveCount = 0
+
+  for (let target = 0; target < desiredUris.length; target++) {
+    const wanted = desiredUris[target]
+    if (working[target] === wanted) continue // zaten doğru yerde
+
+    const from = working.indexOf(wanted, target)
+    if (from === -1) {
+      // Hedefte olup playlist'te olmayan URI: sessizce atlama — bildir.
+      events.push({ step: 'uri_not_found', uri: wanted, target })
+      continue
+    }
+
+    // §4.2: dış API'ye döngüyle istek — istekler arası ≥250ms.
+    await new Promise((r) => setTimeout(r, 260))
+
+    try {
+      const body: Record<string, unknown> = {
+        range_start: from,
+        insert_before: target,
+        range_length: 1,
+      }
+      if (snapshotId) body.snapshot_id = snapshotId
+
+      const res = await fetchWithRetry(
+        `https://api.spotify.com/v1/playlists/${targetPlaylistId}/items`,
+        {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      )
+
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '')
+        // ⚠ `break`: yetki/snapshot hatası kalıcıdır. Devam etmek hem Spotify'ı
+        // boşuna dürtmek hem de playlist'i yarı dizilmiş bırakmak olur.
+        events.push({ step: 'move_failed', status: res.status, from, to: target, detail: detail.slice(0, 200) })
+        break
+      }
+
+      const data = (await res.json().catch(() => null)) as { snapshot_id?: string } | null
+      if (data?.snapshot_id) snapshotId = data.snapshot_id
+
+      // Yerel kopyada da aynı taşımayı uygula (Spotify semantiği ile birebir).
+      const [moved] = working.splice(from, 1)
+      working.splice(target, 0, moved)
+      moveCount++
+    } catch (err) {
+      events.push({ step: 'move_exception', error: err instanceof Error ? err.message : String(err) })
+      break
+    }
+  }
+
+  return { moveCount, snapshotId, events }
+}
+
 /**
  * Spotify track id'lerini playlist'e ekler, GERÇEK ekleme sonucunu döner.
  * (Eski addTracksToTarget'in Spotify dalı — "34/34 taşındı" yalanı bug'ı

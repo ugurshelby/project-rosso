@@ -72,6 +72,94 @@ hikâyesini bozar.
 
 ---
 
+## 4.5 ★ Otorite: veriler değil, ANILAR
+
+> **Rosso'nun otoritesi veriler değil, kullanıcının anılarıdır.** — Efendim, 2026-08-04
+
+Bu, bu belgedeki en üstün kuraldır ve çelişki hâlinde diğer her şeyi ezer.
+
+**Doğrudan sonucu — Claude yalnız EDİTÖRDÜR:**
+
+| Claude YAPAR | Claude ASLA YAPMAZ |
+|---|---|
+| Sıralar, düzenler, biçimlendirir | Rol/DNA/Hafıza **atamaz** |
+| Öneri sunar (gerekçesiyle) | Anı **tahmin etmez**, uydurmaz |
+| Boş alanı boş bırakır, sorar | `added_at`'ten hatıra **çıkarsamaz** |
+| Ölçtüğünü ölçtüğü gibi söyler | Tahmini kesinlik gibi **sunmaz** |
+
+⚠ **Uydurulmuş bir hatıra, hiç olmayan hatıradan kötüdür** — çünkü gerçeğinin yerine
+geçer ve kimse yanlış olduğunu fark etmez. `added_at` "19 Şubat 23:17"yi verir;
+*"Ayşe'yle ilk buluşmadan dönerken"i* ASLA veremez. O alan boş kalır, ta ki Efendim
+doldurana kadar.
+
+⚠ **Ders (2026-08-04):** Claude ilk sıralamayı kurarken süre dengeledi, sanatçı
+kümeledi, tür geçişi pürüzsüzleştirdi — yani **optimize etti.** Efendim yakaladı:
+istenen optimizasyon değil, *"2021 ilkbaharını bana yeniden yaşat"*. Örnek: *Bandito*
+akış olarak finale yakın doğru duruyor, ama **kuruluş gecesinin ortasında** (19 Şubat
+23:17:51) eklenmiş. Optimizasyon onu bir yere, kişisel tarih başka yere koyar.
+**Doğru soru "bu şarkı buraya ait mi" değil, "neden oradaydı".**
+
+---
+
+## 4.6 Playlist kimlik alanları (Efendim doldurur)
+
+Her playlist yalnız şarkı listesi değildir; bir kimliği vardır. **Bu alanları Claude
+DOLDURMAZ** — boş bırakır, gerekirse öneri sunar ve "öneri" olduğunu açıkça söyler.
+
+### Şarkı rolleri — iki koruma sınıfı
+
+| Sınıf | Tanım | Koruma |
+|---|---|---|
+| **DNA şarkısı** (3-5 adet) | Playlist onsuz o playlist olmaz | Sıralamada yeri **sabitlenir**; öneri motoru bunlara *benzer* öneri üretir |
+| **Hafıza şarkısı** (0-∞) | Müzikal olarak uymayabilir bile — ama çıkarılırsa **anı silinir** | **HİÇBİR motor dokunamaz.** Aykırı değer sayılamaz, temizlik önerisine giremez, "uyumsuz" diye işaretlenemez |
+
+İkisi farklıdır: DNA **kimliği**, Hafıza **anıyı** korur. Bir şarkı ikisi birden olabilir.
+
+Rol sözlüğü (Efendim'in önerisi — kullanımda oturacak):
+`Origin Story` · `Peak Atmosphere` · `Opening Scene` · `World Building` · `Ending Credits`
+
+### ▸ late departure
+
+| Alan | Değer |
+|---|---|
+| **Hikâye** | _(Efendim dolduracak)_ |
+| **Scene** | _(Efendim dolduracak — örn. "Tren. 17:40. İnce ceket. Cam kenarı.")_ |
+| **DNA şarkıları** (3-5) | _(Efendim dolduracak)_ |
+| **Hafıza şarkıları** | _(Efendim dolduracak — her biri için: tarih + anı + "dokunma")_ |
+
+### ▸ space
+
+| Alan | Değer |
+|---|---|
+| **Hikâye** | _(Efendim dolduracak)_ |
+| **Scene** | _(Efendim dolduracak)_ |
+| **DNA şarkıları** (3-5) | _(Efendim dolduracak)_ |
+| **Hafıza şarkıları** | _(Efendim dolduracak)_ |
+
+⚠ **Mood skoru (87/100 gibi) şimdilik YOK.** Audio Features'ımız yok
+([[rosetta-muzik-isletim-sistemi]]); uydurma skor koymaktansa alan boş kalır.
+Hesaplanabilir bir tanım bulunursa eklenir.
+
+---
+
+## 4.7 Yol haritası (Efendim'in sırası — 2026-08-04)
+
+Sıra bağlayıcıdır; adım atlanmaz.
+
+| # | Adım | Durum |
+|---|---|---|
+| 1 | **Dondur** — isim, sıralama, hikâye otursun | ✅ 2026-08-04 |
+| 2 | **Kimlik alanları** — Hikâye · Scene · DNA · Hafıza (Efendim doldurur) | ⬜ alanlar açıldı, dolum bekliyor |
+| 3 | **Öneri motoru** — DNA'ya göre öner · Hafıza'ya DOKUNMA · Story/Scene'e göre *açıkla* | ⬜ |
+| 4 | **Keşif sistemi** — haftalık yeni şarkılar, bu kimlik üzerinden | ⬜ |
+
+**Dondurma mührü (2026-08-04 ölçüldü):** sıralama teyit edildi, snapshot kimlikleri:
+`late departure` → `AAAAb0oVR13U/d4kur4EzMZXA9mqBO/Y` ·
+`space` → `AAAAZI2XD0TsVub8U7pvoMIVX4Q5dKno`.
+Bu mühürler değişmişse playlist'e dışarıdan dokunulmuş demektir.
+
+---
+
 ## 5. Düzenleme kuralları
 
 **Sıralama popülerliğe, albüme veya sanatçıya göre YAPILMAZ. Bunun yerine bir hikâye
@@ -83,8 +171,11 @@ kurulur:**
 
 **Playlist bir film gibi akmalıdır.**
 
-⚠ **Şarkı silme Efendim'in kararıdır.** Hikâyeye ait olmadığı düşünülen şarkılar
-gerekçesiyle *işaretlenir*, listeden çıkarılmaz (2026-08-04 kararı).
+⚠ **Şarkı silme Efendim'in kararıdır** (2026-08-04). Claude listeden çıkarmaz.
+Bir şarkı hakkında şüphesi varsa **soru sorar** — "bu şarkı buraya ait mi?" diye
+işaretlemez bile, çünkü §4.5 gereği aidiyet hükmü Claude'un yetkisinde değildir.
+Doğru biçim: *"Bandito kuruluş gecesinin ortasında eklenmiş ama finalde duruyor —
+hangisi doğru?"*
 
 ⚠ **`added_at` damgaları veridir.** "19 Şubat 2021'de eklendi" bilgisi kapsülün
 kendisidir. Sıralama **taşıyarak** yapılır (`reorderSpotifyPlaylist`), asla

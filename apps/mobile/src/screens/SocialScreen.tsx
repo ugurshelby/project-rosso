@@ -55,7 +55,8 @@ function SuggestionCard({ s }: { s: Suggestion }) {
     <Card style={styles.suggestion}>
       <View style={styles.suggestionHead}>
         <View style={styles.avatar}>
-          <Text variant="title" color={colors.accent}>{name.slice(0, 1).toUpperCase()}</Text>
+          {/* §3.1: avatar baş harfi dekoratif — accent almaz (2026-08-04 müfettiş turu). */}
+          <Text variant="title" color={colors.textSecondary}>{name.slice(0, 1).toLocaleUpperCase("tr-TR")}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="body" style={{ fontWeight: '700' }} numberOfLines={1}>
@@ -63,7 +64,7 @@ function SuggestionCard({ s }: { s: Suggestion }) {
             {s.age ? <Text variant="body" color={colors.textTertiary}>{`  ${s.age}`}</Text> : null}
           </Text>
           {/* Karar #7 UI dili — "Keşif önerisi" */}
-          <Text variant="mono" color={colors.textTertiary}>Keşif önerisi · %{s.affinityPct} uyum</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Keşif önerisi · %{s.affinityPct} uyum</Text>
         </View>
       </View>
       {s.bio ? (
@@ -75,7 +76,7 @@ function SuggestionCard({ s }: { s: Suggestion }) {
         <View style={styles.chips}>
           {s.sharedRare.slice(0, 3).map((r) => (
             <View key={r} style={styles.chip}>
-              <Text variant="mono" color={colors.textSecondary} style={{ fontSize: 12 }}>{r}</Text>
+              <Text variant="eyebrow" color={colors.textSecondary} style={{ fontSize: 12 }}>{r}</Text>
             </View>
           ))}
         </View>
@@ -126,17 +127,18 @@ function ConversationRowView({ c, onPress }: { c: ConversationRow; onPress: () =
       accessibilityLabel={`${name} ile sohbet`}
     >
       <View style={styles.avatar}>
-        <Text variant="title" color={colors.accent}>{name.slice(0, 1).toUpperCase()}</Text>
+        {/* §3.1: avatar baş harfi dekoratif — accent almaz (2026-08-04 müfettiş turu). */}
+          <Text variant="title" color={colors.textSecondary}>{name.slice(0, 1).toLocaleUpperCase("tr-TR")}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="body" style={{ fontWeight: '700' }} numberOfLines={1}>{name}</Text>
-        <Text variant="mono" color={colors.textTertiary} numberOfLines={1}>
+        <Text variant="eyebrow" color={colors.textTertiary} numberOfLines={1}>
           {c.lastMessageBody ?? 'Yeni sohbet'}
         </Text>
       </View>
       {c.unreadCount > 0 ? (
         <View style={styles.badge}>
-          <Text variant="mono" color={colors.accentFg} style={{ fontSize: 12, fontWeight: '700' }}>
+          <Text variant="eyebrow" color={colors.accentFg} style={{ fontSize: 12, fontWeight: '700' }}>
             {c.unreadCount}
           </Text>
         </View>

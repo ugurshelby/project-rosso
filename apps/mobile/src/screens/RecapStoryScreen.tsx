@@ -1,13 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react'
-import {
-  FlatList,
-  Image,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { EmptyState, Loading, Text } from '@/components/ui'
+import { CoverArt } from '@/components/cover-art'
 import { useRecapDetail } from '@/lib/queries'
+import { formatNumber, formatPeriodLabel } from '@/lib/format'
 import { colors, radius, space } from '@/theme/tokens'
 import type { RecapStackParams } from '@/navigation/RecapNavigator'
 
@@ -44,7 +41,7 @@ export function RecapStoryScreen({ route }: Props) {
     const d = recap.data
     if (!d) return []
     const out: Card[] = []
-    const title = d.year !== null ? String(d.year) : d.periodLabel
+    const title = d.year !== null ? String(d.year) : formatPeriodLabel(d.periodLabel)
 
     // Kart 1 — Kapak
     out.push({
@@ -62,14 +59,13 @@ export function RecapStoryScreen({ route }: Props) {
     // Kart 2 — Manifesto (dakika/şarkı/sanatçı/tür)
     if (d.manifesto) {
       const m = d.manifesto // closure'da null-daralması korunsun diye yerel
-      const nf = new Intl.NumberFormat('tr-TR')
       out.push({
         key: 'manifesto',
         render: () => (
           <CardShell>
-            <ManifestoRow big={nf.format(m.minutes)} label="DAKİKA" />
-            <ManifestoRow big={nf.format(m.tracks)} label="ŞARKI" />
-            <ManifestoRow big={nf.format(m.artists)} label="SANATÇI" />
+            <ManifestoRow big={formatNumber(m.minutes)} label="DAKİKA" />
+            <ManifestoRow big={formatNumber(m.tracks)} label="ŞARKI" />
+            <ManifestoRow big={formatNumber(m.artists)} label="SANATÇI" />
             {m.dominant_genre ? (
               <Text variant="body" color={colors.accent} style={{ marginTop: space[4], fontWeight: '700' }}>
                 {m.dominant_genre}
@@ -182,7 +178,7 @@ export function RecapStoryScreen({ route }: Props) {
 
       {/* Alt sayaç */}
       <View style={styles.footer}>
-        <Text variant="mono" color={colors.textTertiary}>
+        <Text variant="eyebrow" color={colors.textTertiary}>
           {index + 1} / {cards.length}
         </Text>
       </View>
@@ -221,25 +217,20 @@ function MediaRow({
   image: string | null
   plays: number
 }) {
-  const nf = new Intl.NumberFormat('tr-TR')
   return (
     <View style={styles.mediaRow}>
-      <Text variant="mono" color={colors.textTertiary} style={styles.mediaRank}>
+      <Text variant="eyebrow" color={colors.textTertiary} style={styles.mediaRank}>
         {String(rank).padStart(2, '0')}
       </Text>
-      {image ? (
-        // 1:1 görsel kuralı (design.md §13) — kırpılmadan kare.
-        <Image source={{ uri: image }} style={styles.mediaThumb} resizeMode="cover" />
-      ) : (
-        <View style={[styles.mediaThumb, styles.mediaThumbFallback]} />
-      )}
+      {/* 1:1 görsel kuralı (recap kart prensipleri) — kapak yoksa §3.7 gradyan. */}
+      <CoverArt url={image} title={title} subtitle={sub} size={44} radius={radius.sm} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="body" numberOfLines={2} style={{ fontWeight: '700' }}>{title}</Text>
         {sub ? (
-          <Text variant="mono" color={colors.textTertiary} numberOfLines={1}>{sub}</Text>
+          <Text variant="eyebrow" color={colors.textTertiary} numberOfLines={1}>{sub}</Text>
         ) : null}
       </View>
-      <Text variant="mono" color={colors.textSecondary}>{nf.format(plays)}</Text>
+      <Text variant="eyebrow" color={colors.textSecondary}>{formatNumber(plays)}</Text>
     </View>
   )
 }
@@ -256,8 +247,11 @@ const styles = StyleSheet.create({
   listHead: { marginBottom: space[5] },
   mediaRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[4] },
   mediaRank: { width: 24 },
-  mediaThumb: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.bgElevated },
-  mediaThumbFallback: { borderWidth: 1, borderColor: colors.border },
-  streakNum: { fontSize: 96, fontWeight: '800', color: colors.accent, letterSpacing: -3 },
+  /**
+   * §3.1: istatistik SAYILARI accent almaz — accent yalnız "nerede olduğunu"
+   * ve "ne yapabileceğini" işaretler. Seri sayısı bir veri, bir aksiyon değil.
+   * (2026-08-04 müfettiş turu: mor yazılmıştı, `textPrimary`'ye çevrildi.)
+   */
+  streakNum: { fontSize: 96, fontWeight: '800', color: colors.textPrimary, letterSpacing: -3 },
   footer: { alignItems: 'center', paddingVertical: space[3] },
 })

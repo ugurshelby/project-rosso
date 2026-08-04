@@ -32,6 +32,15 @@ export function useRecaps(periodType: 'month' | 'year') {
 }
 
 // ── Journey yılları (Zevkin/Ana Sayfa istatistik kaynağı) ──
+/** Paketin `covers[]` öğesi (canlıdan ölçüldü, 2026-08-04). */
+export interface JourneyCover {
+  title: string
+  artist: string | null
+  image_url: string | null
+  plays: number
+  track_id: string | null
+}
+
 export interface JourneyYearRow {
   year: number
   play_count: number
@@ -41,6 +50,12 @@ export interface JourneyYearRow {
   discovery_rate: number
   genre_label: string | null
   genre_variety: number
+  /**
+   * O yılın en çok dinlenen şarkı kapakları. Paket bunu taşıyor (ölçüldü);
+   * eski tip tanımı atlamıştı, bu yüzden mobilde kapak şeridi çizilemiyordu.
+   * Eski paketlerde alan olmayabilir → opsiyonel.
+   */
+  covers?: JourneyCover[]
 }
 
 /**

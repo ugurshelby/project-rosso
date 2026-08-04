@@ -1,6 +1,6 @@
 import React from 'react'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { colors, fontSize } from '@/theme/tokens'
+import { stackScreenOptions } from '@/navigation/screen-options'
 import { RecapScreen } from '@/screens/RecapScreen'
 import { RecapStoryScreen } from '@/screens/RecapStoryScreen'
 
@@ -18,16 +18,8 @@ const Stack = createNativeStackNavigator<RecapStackParams>()
 
 export function RecapNavigator() {
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.navBg },
-        headerTitleStyle: { color: colors.textPrimary, fontSize: fontSize.lg, fontWeight: '700' },
-        headerTintColor: colors.accent,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Stack.Screen name="RecapList" component={RecapScreen} options={{ title: 'Recap' }} />
+    <Stack.Navigator screenOptions={stackScreenOptions}>
+      <Stack.Screen name="RecapList" component={RecapScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name="RecapStory"
         component={RecapStoryScreen}

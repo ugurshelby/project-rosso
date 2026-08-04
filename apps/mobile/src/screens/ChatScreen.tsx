@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -32,7 +32,9 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
   const listRef = useRef<FlatList<ChatMessage>>(null)
 
   const meId = q.data?.meId ?? ''
-  const messages = q.data?.messages ?? []
+  // `?? []` her render'da yeni dizi üretir → aşağıdaki useEffect her render'da
+  // yeniden koşar (okundu-işaretleme RPC'sini gereksiz yere tekrar çağırırdı).
+  const messages = useMemo(() => q.data?.messages ?? [], [q.data?.messages])
 
   // Karşı tarafın okunmamış mesajlarını okundu işaretle (sohbet açılışında).
   useEffect(() => {
@@ -88,7 +90,15 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
         )}
 
         {send.isError ? (
-          <Text variant="mono" color={colors.accent} style={styles.errorLine}>
+          // §3.1: hata accent DEĞİLDİR — mor "buradasın/bunu yapabilirsin" der,
+          // bir şeyin bozuk olduğunu söylemez. (2026-08-04 müfettiş turu.)
+          <Text
+            variant="eyebrow"
+            color={colors.error}
+            style={styles.errorLine}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+          >
             {(send.error as Error)?.message ?? 'Mesaj gönderilemedi.'}
           </Text>
         ) : null}

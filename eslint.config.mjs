@@ -17,6 +17,21 @@ const eslintConfig = defineConfig([
     // Design reference components — not production code, may contain invalid JSX syntax
     "design-components/**",
   ]),
+
+  /**
+   * React Native (apps/mobile) — Next.js/web varsayımları burada geçerli değil.
+   *
+   * `metro.config.js` ve `babel.config.js` Node tarafında CommonJS olarak
+   * yüklenir; Metro bunları `require` ile okur, ESM `import` kabul etmez.
+   * Bu yüzden `no-require-imports` yalnız bu yapılandırma dosyalarında kapatılır
+   * — kaynak kodda (src/) kural aynen geçerli kalır.
+   */
+  {
+    files: ["apps/mobile/*.js", "apps/mobile/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

@@ -1,6 +1,14 @@
 import React, { useState } from 'react'
-import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native'
-import { EmptyState, Loading, Screen, Text } from '@/components/ui'
+import { FlatList, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import {
+  EmptyState,
+  Screen,
+  SegmentedControl,
+  SkeletonList,
+  Text,
+} from '@/components/ui'
+import { CoverArt } from '@/components/cover-art'
 import {
   useHistoryTop,
   type HistoryItem,
@@ -8,119 +16,121 @@ import {
   type HistoryPeriod,
   type HistorySort,
 } from '@/lib/queries'
+import { formatNumber, formatMinutesHuman } from '@/lib/format'
 import { colors, radius, space } from '@/theme/tokens'
 
 /**
- * Dinleme Geçmişi (mobil) — Ana Sayfa'dan push. Web /gecmis'in mobil karşılığı:
- * 3 sekme (Şarkı/Sanatçı/Albüm) × zaman aralığı × süre/çalma sıralaması.
- * design.md: 2 sütun ızgara (mobilde okunurluk), 1:1 kapak, native driver, 44pt.
+ * Dinleme Geçmişi — web `/gecmis` karşılığı.
+ * 3 sekme (Şarkı/Sanatçı/Albüm) × dönem × sıralama.
+ *
+ * Düzen: 2 sütun ızgara — mobilde kapak odaklı okunurluk. 1:1 kapak oranı
+ * korunur (recap kart prensipleri: "1:1 kutsal").
+ *
+ * ⚠ Sıra numarası kapak üzerinde scrim'li rozet olarak durur — dashboard §7:
+ * "Görsel üstündeki metin her zaman scrim/gradient ister."
  */
-
-const TABS: { key: HistoryTab; label: string }[] = [
-  { key: 'tracks', label: 'Şarkılar' },
-  { key: 'artists', label: 'Sanatçılar' },
-  { key: 'albums', label: 'Albümler' },
-]
-const PERIODS: { key: HistoryPeriod; label: string }[] = [
-  { key: 'month', label: 'Aylık' },
-  { key: 'year', label: 'Yıllık' },
-  { key: 'alltime', label: 'Tümü' },
-]
-
-const nf = new Intl.NumberFormat('tr-TR')
 function statLabel(item: HistoryItem, sort: HistorySort): string {
   return sort === 'count'
-    ? `${nf.format(item.playCount)} çalma`
-    : `${nf.format(Math.round(item.totalMs / 60000))} dk`
-}
-function initialOf(name: string): string {
-  const t = name.trim()
-  return t ? t[0].toLocaleUpperCase('tr') : '•'
+    ? `${formatNumber(item.playCount)} çalma`
+    : formatMinutesHuman(Math.round(item.totalMs / 60000))
 }
 
 export function HistoryScreen() {
   const [tab, setTab] = useState<HistoryTab>('tracks')
   const [period, setPeriod] = useState<HistoryPeriod>('month')
   const [sort, setSort] = useState<HistorySort>('time')
+  const insets = useSafeAreaInsets()
 
-  const { data, isLoading, isError } = useHistoryTop(tab, period, sort)
+  const { data, isLoading, isError, refetch } = useHistoryTop(tab, period, sort)
   const items = data ?? []
 
   return (
-    <Screen>
-      {/* Sekmeler */}
-      <View style={styles.tabs}>
-        {TABS.map((t) => (
-          <Pressable
-            key={t.key}
-            style={[styles.tab, tab === t.key && styles.tabActive]}
-            onPress={() => setTab(t.key)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: tab === t.key }}
-          >
-            <Text variant="body" color={tab === t.key ? colors.textPrimary : colors.textTertiary}>
-              {t.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Zaman aralığı + sıralama */}
+    <Screen atmosphere={false}>
       <View style={styles.controls}>
-        <View style={styles.pillRow}>
-          {PERIODS.map((p) => (
-            <Pressable
-              key={p.key}
-              style={[styles.pill, period === p.key && styles.pillActive]}
-              onPress={() => setPeriod(p.key)}
-            >
-              <Text variant="label" color={period === p.key ? colors.accentFg : colors.textSecondary}>
-                {p.label}
-              </Text>
-            </Pressable>
-          ))}
+        <SegmentedControl
+          label="İçerik türü"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'tracks', label: 'Şarkı' },
+            { value: 'artists', label: 'Sanatçı' },
+            { value: 'albums', label: 'Albüm' },
+          ]}
+        />
+        <View style={styles.controlRow}>
+          <SegmentedControl
+            label="Dönem"
+            value={period}
+            onChange={setPeriod}
+            options={[
+              { value: 'month', label: 'Ay' },
+              { value: 'year', label: 'Yıl' },
+              { value: 'alltime', label: 'Tümü' },
+            ]}
+          />
         </View>
-        <Pressable
-          style={styles.sortBtn}
-          onPress={() => setSort((s) => (s === 'time' ? 'count' : 'time'))}
-          accessibilityRole="button"
-          accessibilityLabel={sort === 'time' ? 'Süreye göre sıralı, çalma sayısına geç' : 'Çalma sayısına göre sıralı, süreye geç'}
-        >
-          <Text variant="label" color={colors.textSecondary}>
-            {sort === 'time' ? 'Süre' : 'Çalma'}
-          </Text>
-        </Pressable>
+        <View style={styles.controlRow}>
+          <SegmentedControl
+            label="Sıralama"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: 'time', label: 'Süreye göre' },
+              { value: 'count', label: 'Çalmaya göre' },
+            ]}
+          />
+        </View>
       </View>
 
-      {/* İçerik */}
       {isLoading ? (
-        <Loading />
+        <View style={styles.loadingWrap}>
+          <SkeletonList rows={8} />
+        </View>
       ) : isError ? (
-        <EmptyState title="Yüklenemedi" body="Bağlantını kontrol et." />
+        <EmptyState
+          tone="error"
+          title="Geçmiş yüklenemedi"
+          body="Bağlantını kontrol edip tekrar dene."
+          action="Tekrar dene"
+          onAction={() => void refetch()}
+        />
       ) : items.length === 0 ? (
-        <EmptyState title="Kayıt yok" body="Bu aralıkta dinleme bulunamadı." />
+        <EmptyState
+          icon="time-outline"
+          title="Bu aralıkta kayıt yok"
+          body="Farklı bir dönem seçmeyi dene."
+        />
       ) : (
         <FlatList
           data={items}
           keyExtractor={(it) => it.key}
           numColumns={2}
           columnWrapperStyle={styles.gridRow}
-          contentContainerStyle={styles.gridContent}
+          contentContainerStyle={[styles.gridContent, { paddingBottom: space[12] + insets.bottom }]}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          removeClippedSubviews
           renderItem={({ item, index }) => (
             <View style={styles.cell}>
-              <View style={[styles.cover, tab === 'artists' && styles.coverCircle]}>
-                {item.imageUrl ? (
-                  <Image source={{ uri: item.imageUrl }} style={styles.coverImg} />
-                ) : (
-                  <Text variant="title" color={colors.textTertiary} style={{ fontSize: 28 }}>
-                    {initialOf(item.title)}
-                  </Text>
-                )}
+              <View style={styles.coverWrap}>
+                <CoverArt
+                  url={item.imageUrl}
+                  title={item.title}
+                  subtitle={item.subtitle}
+                  size={COVER_SIZE}
+                  radius={tab === 'artists' ? radius.full : radius.md}
+                  style={styles.cover}
+                />
+                {/* Sıra rozeti: scrim'li, accent DEĞİL (§3.1) */}
                 <View style={styles.rank}>
-                  <Text variant="label" color={colors.textPrimary}>{index + 1}</Text>
+                  <Text variant="eyebrow" color={colors.textPrimary}>
+                    {index + 1}
+                  </Text>
                 </View>
               </View>
-              <Text variant="body" color={colors.textPrimary} numberOfLines={1} style={{ marginTop: space[2] }}>
+              <Text variant="body" numberOfLines={1} style={{ marginTop: space[2] }}>
                 {item.title}
               </Text>
               {item.subtitle ? (
@@ -128,7 +138,9 @@ export function HistoryScreen() {
                   {item.subtitle}
                 </Text>
               ) : null}
-              <Text variant="label" color={colors.textTertiary}>{statLabel(item, sort)}</Text>
+              <Text variant="eyebrow" style={{ marginTop: 2 }}>
+                {statLabel(item, sort)}
+              </Text>
             </View>
           )}
         />
@@ -137,59 +149,22 @@ export function HistoryScreen() {
   )
 }
 
+/**
+ * Kapak, hücre genişliğini doldurur. `CoverArt` sabit `size` ister; ızgara
+ * hücresi esnek olduğu için stil ile %100'e çekiyoruz — `size` yalnız fallback
+ * baş harfinin ölçeğini belirliyor.
+ */
+const COVER_SIZE = 160
+
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
-    gap: space[5],
-    paddingHorizontal: space[5],
-    paddingBottom: space[3],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  tab: { paddingVertical: space[2], minHeight: 44, justifyContent: 'center' },
-  tabActive: { borderBottomWidth: 2, borderBottomColor: colors.accent, marginBottom: -1 },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[5],
-    paddingVertical: space[3],
-  },
-  pillRow: { flexDirection: 'row', gap: space[2] },
-  pill: {
-    paddingHorizontal: space[3],
-    paddingVertical: space[2],
-    minHeight: 36,
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pillActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  sortBtn: {
-    paddingHorizontal: space[3],
-    paddingVertical: space[2],
-    minHeight: 36,
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  gridContent: { padding: space[5], paddingBottom: space[12] },
+  controls: { paddingHorizontal: space[5], paddingTop: space[4], paddingBottom: space[4] },
+  controlRow: { marginTop: space[3] },
+  loadingWrap: { paddingHorizontal: space[5] },
+  gridContent: { paddingHorizontal: space[5], paddingTop: space[2] },
   gridRow: { gap: space[3] },
   cell: { flex: 1, marginBottom: space[5], minWidth: 0 },
-  cover: {
-    aspectRatio: 1,
-    borderRadius: radius.md,
-    backgroundColor: colors.bgElevated,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  coverCircle: { borderRadius: radius.full },
-  coverImg: { width: '100%', height: '100%' },
+  coverWrap: { width: '100%', aspectRatio: 1 },
+  cover: { width: '100%', height: '100%' },
   rank: {
     position: 'absolute',
     top: space[2],
@@ -198,7 +173,8 @@ const styles = StyleSheet.create({
     height: 24,
     paddingHorizontal: space[1],
     borderRadius: radius.full,
-    backgroundColor: 'rgba(8,8,8,0.78)',
+    // Görsel üstü metin scrim ister (§7) — token'daki scrim rengi.
+    backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',
   },

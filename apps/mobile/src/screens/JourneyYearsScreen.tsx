@@ -1,0 +1,181 @@
+import React from 'react'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import {
+  Card,
+  EmptyState,
+  FadeIn,
+  PreparingState,
+  Screen,
+  ScreenScroll,
+  SkeletonCard,
+  Text,
+} from '@/components/ui'
+import { CoverArt } from '@/components/cover-art'
+import { useJourneyYears, type JourneyCover } from '@/lib/queries'
+import { formatNumber, formatPercent, formatMinutesHuman } from '@/lib/format'
+import { getGenreColor } from '@/lib/genre-colors'
+import { colors, radius, space } from '@/theme/tokens'
+
+/**
+ * Yıl Yıl Yolculuğun — web `/journey`'nin veri özeti (anlatı/story hâli değil).
+ *
+ * ⚠ Katman notu: `/journey` web'de ANLATI katmanıdır (Bodoni, tam ekran
+ * story). Buradaki mobil ekran o anlatının kendisi değil, Zevkin'in altındaki
+ * VERİ görünümüdür — bu yüzden Dashboard dilini kullanır, anlatı tipografisini
+ * (Bodoni) ödünç almaz (dashboard §11 sızma yasağı).
+ *
+ * Veri: `journey_year_pkg` — hazır paket (`useJourneyYears`).
+ */
+export function JourneyYearsScreen() {
+  const years = useJourneyYears()
+
+  if (years.isError) {
+    return (
+      <Screen atmosphere={false}>
+        <EmptyState
+          tone="error"
+          title="Yolculuk yüklenemedi"
+          body="Bağlantını kontrol edip tekrar dene."
+          action="Tekrar dene"
+          onAction={() => void years.refetch()}
+        />
+      </Screen>
+    )
+  }
+
+  if (years.isLoading) {
+    return (
+      <Screen atmosphere={false}>
+        <ScreenScroll>
+          <View style={{ gap: space[3] }}>
+            <SkeletonCard lines={5} height={220} />
+            <SkeletonCard lines={5} height={220} />
+          </View>
+        </ScreenScroll>
+      </Screen>
+    )
+  }
+
+  const data = years.data ?? []
+  if (data.length === 0) {
+    return (
+      <Screen atmosphere={false}>
+        <PreparingState what="Yolculuğun" />
+      </Screen>
+    )
+  }
+
+  // Yeni → eski: en taze yıl önce görünür.
+  const sorted = [...data].sort((a, b) => b.year - a.year)
+
+  return (
+    <Screen atmosphere={false}>
+      <ScreenScroll
+        refreshControl={
+          <RefreshControl
+            refreshing={years.isRefetching}
+            onRefresh={() => void years.refetch()}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surface}
+          />
+        }
+      >
+        {sorted.map((y, i) => (
+          <FadeIn key={y.year} delay={i * 40}>
+            <Card style={styles.card}>
+              {/* Yıl başlığı + baskın tür */}
+              <View style={styles.head}>
+                <Text variant="num" style={styles.year}>
+                  {y.year}
+                </Text>
+                {y.genre_label ? (
+                  <View style={styles.genreTag}>
+                    <View
+                      style={[styles.genreDot, { backgroundColor: getGenreColor(y.genre_label) }]}
+                    />
+                    <Text variant="label" color={colors.textSecondary}>
+                      {y.genre_label}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Metrikler — 2×2, asimetrik değil ama 3'lü sıra da değil (§5) */}
+              <View style={styles.metrics}>
+                <Metric label="Çalma" value={formatNumber(y.play_count)} />
+                <Metric label="Süre" value={formatMinutesHuman(y.total_minutes)} />
+                <Metric label="Sanatçı" value={formatNumber(y.artist_count)} />
+                <Metric label="Keşif" value={formatPercent(y.discovery_rate)} />
+              </View>
+
+              {/* O yılın kapakları — yatay şerit (yatay scroll KAB İÇİNDE, §5) */}
+              <YearCovers covers={y.covers} />
+            </Card>
+          </FadeIn>
+        ))}
+      </ScreenScroll>
+    </Screen>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.metric}>
+      <Text variant="num" style={styles.metricValue} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text variant="eyebrow" style={{ marginTop: 2 }}>
+        {label}
+      </Text>
+    </View>
+  )
+}
+
+/**
+ * O yılın en çok dinlenen şarkı kapakları.
+ * Kapak URL'i yoksa §3.7 fallback (deterministik gradyan) devreye girer.
+ *
+ * ⚠ Sayfa gövdesi yatay kaymaz (§5 yatay scroll yasağı); kaydırma bu şeridin
+ * KENDİ kabında olur — kural bunu açıkça serbest bırakır.
+ */
+function YearCovers({ covers: input }: { covers?: JourneyCover[] }) {
+  const covers = (input ?? []).slice(0, 10)
+  if (covers.length === 0) return null
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.coverStrip}
+      contentContainerStyle={styles.coverStripContent}
+    >
+      {covers.map((c, i) => (
+        <CoverArt
+          key={`${c.title}-${i}`}
+          url={c.image_url}
+          title={c.title}
+          subtitle={c.artist}
+          size={64}
+          radius={radius.sm}
+        />
+      ))}
+    </ScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  card: { marginBottom: space[3] },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  /** Yıl bir kimlik anıdır — büyük sayı (§3.5). Accent ALMAZ (§3.1). */
+  year: { fontSize: 34, lineHeight: 40 },
+  genreTag: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  genreDot: { width: 8, height: 8, borderRadius: 4 },
+
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space[4] },
+  metric: { width: '50%', paddingVertical: space[2], paddingRight: space[3] },
+  metricValue: { fontSize: 18 },
+
+  coverStrip: { marginTop: space[4], marginHorizontal: -space[4] },
+  coverStripContent: { paddingHorizontal: space[4], gap: space[2] },
+})

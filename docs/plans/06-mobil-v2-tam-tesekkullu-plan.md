@@ -99,7 +99,11 @@ last_synced_at`.
 - [x] Ana Sayfa (bento) · Zevkin (tür DNA + kronotip) · Recap · Listeler · Profil · Ayarlar · Veri · Otomasyonlar
 
 ### v4 — Doğrulama + paketleme
-- [ ] type-check · lint · test · müfettiş turu · APK
+- [x] type-check (kök + mobil) temiz
+- [x] lint: **14 hata → 0** (kalan 25 uyarı önceden vardı, web tarafı)
+- [x] test 405/405 · build başarılı
+- [x] müfettiş turu: 3 sapma bulundu ve düzeltildi, ihlal yok
+- [x] APK: EAS build `880fb18f-c96a-494a-9777-34989c9193eb` (commit `ca6dec9`)
 
 ## 6. Tasarım kuralları (bağlayıcı özet)
 
@@ -119,15 +123,42 @@ last_synced_at`.
 
 ## 7. Kabul kriterleri
 
-- [ ] 8 ekran çalışıyor, gerçek veriyle doluyor
-- [ ] Her ekranın skeleton/boş/hata hâli var
-- [ ] Bottom nav 5 sekme, ikonlu, aktif durum accent
-- [ ] `npm run type-check` mobilde temiz
-- [ ] Kök `build` + `test` + `lint` + `type-check` bozulmadı (sıfır regresyon)
-- [ ] Hardcoded hex taraması temiz
-- [ ] Token'lar `platform_connections`'tan sızmıyor
-- [ ] `rosso-frontend` müfettiş turu geçti
-- [ ] APK üretildi
+- [x] 11 ekran çalışıyor, gerçek veriyle doluyor
+- [x] Her ekranın skeleton/boş/hata hâli var (11/11 — Settings müfettişte eklendi)
+- [x] Bottom nav 5 sekme, ikonlu, aktif durum accent + üst kenar çizgisi
+- [x] `type-check` mobilde temiz
+- [x] Kök `build` + `test` + `lint` + `type-check` bozulmadı (sıfır regresyon)
+- [x] Hardcoded hex taraması temiz (token dışı sıfır)
+- [x] Token'lar `platform_connections`'tan sızmıyor (tarama ile doğrulandı)
+- [x] `rosso-frontend` müfettiş turu geçti (3 sapma → düzeltildi)
+- [x] APK build başlatıldı
+
+## 9. Müfettiş turu bulguları (2026-08-04)
+
+| # | Sapma | Kural | Düzeltme |
+|---|---|---|---|
+| 1 | RecapStory streak sayısı accent almış | §3.1 istatistik sayısı accent almaz | `textPrimary` |
+| 2 | ChatScreen hata mesajı accent renginde | §3.1 hata accent DEĞİLDİR | `colors.error` + `role="alert"` |
+| 3 | SettingsScreen'de hata durumu yok | §10 üç durum zorunlu | Hata kartı + "Tekrar dene" |
+
+Ek: SocialScreen avatar baş harfi accent almış → `textSecondary`;
+`toUpperCase()` → `toLocaleUpperCase('tr-TR')` (Türkçe "i/İ").
+
+## 10. Ölçümün yakaladığı sözleşme sapmaları
+
+1. **`rosetta_playlist_tracks` sıra kolonu `position` DEĞİL `track_pos`.**
+   Tahminle yazılsaydı her satır `i+1`'e düşer, playlist sırası **hata vermeden**
+   bozulurdu. Playlist bir dizidir, küme değil.
+2. **`journey_year_pkg.covers[]` pakette vardı ama tipe alınmamıştı** — mobilde
+   kapak şeridi hiç çizilemiyordu.
+
+## 11. Sıradaki tur (V3 önerisi)
+
+- Yazma işlemleri: otomasyon kuralı aç/kapa, profil düzenleme (onay akışıyla)
+- Spotify OAuth deep-link (mobilden platform bağlama)
+- Keşif/Mesajlar sekmeye geri dönerse 5 sekme dengesi yeniden kurulmalı
+- Mood ve Kitaplığım ekranları
+- Görsel doğrulama: Efendim'in ekran görüntüsü / cihaz testi
 
 ## 8. Riskler
 

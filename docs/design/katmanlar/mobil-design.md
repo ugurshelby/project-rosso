@@ -1,16 +1,51 @@
-# Mobil (V1) — design.md (★ BAĞLAYICI)
+# Mobil (V2) — design.md (★ BAĞLAYICI)
 
 > **Kapsam:** `apps/mobile` — React Native + Expo (managed), hedef Android APK.
-> **Durum:** 🟨 **KOD CANLI** (2026-07-25 iskelet + M3/M6). Expo SDK 54, auth
-> (secure-store), 5 sekme, ekranlar gerçek RPC veri çekiyor (Ana Sayfa · Zevkin ·
-> Recap+story-deck · Keşif+Mesajlar · Profil). Bu dosya artık **uygulanmış koda
-> bağlayıcı** — sapma varsa düzeltilir. Kalan: mesaj gönderme + M8 APK build.
+> **Durum:** 🟩 **KOD CANLI — V2 (2026-08-04)**. Expo SDK 54, auth (secure-store),
+> 5 sekme, **11 ekran**, kendi tasarım sistemi (`components/ui.tsx`) ve
+> paket-tabanlı veri katmanı. Bu dosya **uygulanmış koda bağlayıcı** — sapma
+> varsa düzeltilir.
 >
-> **İlişkili:** `plans/05-mobil-v1-teknik-plan.md` (8 faz M0-M8) ·
+> **İlişkili:** `plans/06-mobil-v2-tam-tesekkullu-plan.md` (güncel) ·
 > `decisions/karar-mobil-uygulama-stratejisi.md` (mimari karar) ·
 > `reference/efendim-mobil-vizyonu.md` (Efendim'in özgün gerekçesi)
 >
 > ★ Bu dosya bağlayıcıdır. Skill kullanılsa bile **skill buna biat eder.**
+
+---
+
+## 0. Uygulanmış yapı (V2 — 2026-08-04)
+
+**Sekmeler (TAM 5, §5 sınırı):**
+`Ana Sayfa · Zevkin · Recap · Listeler · Profil`
+
+| Sekme | Stack içeriği | Web karşılığı |
+|---|---|---|
+| Ana Sayfa | Home → History | `/dashboard`, `/gecmis` |
+| Zevkin | Taste → JourneyYears | `/taste`, `/journey` (veri hâli) |
+| Recap | RecapList → RecapStory | `/recap`, `/recap/[period]` |
+| Listeler | Playlists → PlaylistDetail | `/playlists`, `/playlists/[id]` |
+| Profil | Profile → Settings · Data · Automations · Social | `/profile`, `/settings/*`, `/data` |
+
+**Tasarım sistemi:** `src/components/ui.tsx` — `Card` · `PressableCard` ·
+`Skeleton*` · `StatTile` · `SegmentedControl` · `ListRow` · `SettingRow` ·
+`StatusPill` · `SectionHeader` · `EmptyState` · `PreparingState` · `FadeIn` ·
+`useReduceMotion`. Kapak: `src/components/cover-art.tsx`.
+
+**Veri:** paket tabloları okunur, **UI hesaplamaz** —
+`user_stats_pkg` · `user_taste_pkg` · `user_period_pkg` · `user_pattern_pkg` ·
+`journey_year_pkg`. Paket yoksa **boş döner, canlı hesaba düşmez** (§12.4-A);
+ekran `PreparingState` gösterir.
+
+🔒 **Güvenlik kırmızı çizgisi:** `platform_connections`'tan `access_token` /
+`refresh_token` / `music_user_token` **asla seçilmez.** RLS "kendi satırın" der,
+yani `select('*')` yazılırsa sorgu ÇALIŞIR ve token'lar telefona iner — hata
+vermez, sessizce sızar. Her sorgu kolonlarını açıkça sayar (`src/lib/library.ts`).
+
+**Kapsam dışı (bilinçli, V2):** yazma işlemleri (hesap silme, veri dışa aktarma,
+otomasyon kuralı aç/kapa, platform bağlama) web'e yönlendirilir — geri alınamaz
+veya dış etkili (Spotify'a playlist yazar). Okuma turu tamam; yazma kendi turunu
+bekliyor.
 
 ---
 

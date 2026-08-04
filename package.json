@@ -21,7 +21,12 @@
     "dev:admin": "npm run dev -w apps/admin",
     "build:admin": "npm run build -w apps/admin",
     "mobile": "npm --prefix apps/mobile run start",
-    "mobile:android": "npm --prefix apps/mobile run android"
+    "mobile:android": "npm --prefix apps/mobile run android",
+    "mobile:test": "npm --prefix apps/mobile run test",
+    "mobile:type-check": "npm --prefix apps/mobile run type-check",
+    "mobile:doctor": "npm --prefix apps/mobile run doctor",
+    "mobile:icons": "node apps/mobile/scripts/generate-icons.js",
+    "mobile:check": "npm run mobile:type-check && npm run mobile:test && npm run mobile:doctor"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

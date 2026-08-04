@@ -9,7 +9,10 @@
     "ios": "expo run:ios",
     "type-check": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "doctor": "npx --yes expo-doctor",
+    "icons": "node scripts/generate-icons.js",
+    "check": "npm run type-check && npm run test && npm run doctor"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

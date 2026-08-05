@@ -5,7 +5,11 @@
 .wrapper {
   position: relative;
   isolation: isolate;
-  min-height: 100vh;
+  /* FAZ 1: `100vh` → `100svh`. iOS'ta `vh` adres çubuğu GİZLİYKEN ölçülür;
+     çubuk görünürken sayfa ekrandan taşar ve scroll sırasında zıplar.
+     `svh` (small viewport height) en küçük hâli baz alır — zıplama olmaz.
+     `min-height` olduğu için içerik uzunsa yine büyür. */
+  min-height: 100svh;
   overflow-x: clip;
 }
 

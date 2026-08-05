@@ -84,3 +84,31 @@ describe('recordSpotifyAccess', () => {
     expect(upsert.mock.calls[0]?.[0]).toMatchObject({ status: 'rejected' })
   })
 })
+
+describe('spotifyEpostasiBiliniyorMu (B17)', () => {
+  it('e-posta doluysa TRUE — kullaniciya sorulmaz', async () => {
+    maybeSingle.mockResolvedValue({ data: { spotify_email: 'a@spotify.test' } })
+    const { spotifyEpostasiBiliniyorMu } = await import('./allowlist')
+    expect(await spotifyEpostasiBiliniyorMu('u1')).toBe(true)
+  })
+
+  it('e-posta NULL ise FALSE — form gosterilir', async () => {
+    // ÖLÇÜLDÜ (2026-08-06): canlida 3 kayittan 2'sinde spotify_email NULL,
+    // biri `pending`. Yani Efendim'in Dashboard'a ekleyecegi adres HIC yok.
+    maybeSingle.mockResolvedValue({ data: { spotify_email: null } })
+    const { spotifyEpostasiBiliniyorMu } = await import('./allowlist')
+    expect(await spotifyEpostasiBiliniyorMu('u1')).toBe(false)
+  })
+
+  it('kayit yoksa FALSE', async () => {
+    maybeSingle.mockResolvedValue({ data: null })
+    const { spotifyEpostasiBiliniyorMu } = await import('./allowlist')
+    expect(await spotifyEpostasiBiliniyorMu('u1')).toBe(false)
+  })
+
+  it('okuma HATA verirse FALSE doner — formu gostermek, kullaniciyi sirada unutmaktan iyidir', async () => {
+    maybeSingle.mockRejectedValue(new Error('db down'))
+    const { spotifyEpostasiBiliniyorMu } = await import('./allowlist')
+    expect(await spotifyEpostasiBiliniyorMu('u1')).toBe(false)
+  })
+})

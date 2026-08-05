@@ -2,7 +2,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { getSpotifyAccessStatus } from '@/lib/spotify/allowlist'
+import { getSpotifyAccessStatus, spotifyEpostasiBiliniyorMu } from '@/lib/spotify/allowlist'
 import { begeniYazmaIzniVarMi } from '@/lib/spotify/scope-durumu'
 
 async function getPlatformStatuses(userId: string) {
@@ -45,13 +45,15 @@ interface PlatformsPageProps {
 
 export default async function PlatformsPage({ searchParams }: PlatformsPageProps) {
   const user = await requireAuth()
-  const [platforms, params, spotifyAccess] = await Promise.all([
+  const [platforms, params, spotifyAccess, spotifyEmailBiliniyor] = await Promise.all([
     getPlatformStatuses(user.id),
     searchParams,
     // FAZ 6: Spotify sınırlı beta'da. Kullanıcı bağlantıyı kurmuş ama allowlist'e
     // henüz eklenmemişse verisi akmaz — bunu banner'ın ötesinde, sayfaya her
     // gelişinde görmeli. Yoksa "neden boş?" sorusuyla baş başa kalır.
     getSpotifyAccessStatus(user.id),
+    // B17: e-posta zaten kayıtlıysa form gösterilmez.
+    spotifyEpostasiBiliniyorMu(user.id),
   ])
 
   return (
@@ -65,6 +67,7 @@ export default async function PlatformsPage({ searchParams }: PlatformsPageProps
         connectedPlatform={params.connected}
         errorCode={params.error}
         spotifyAccess={spotifyAccess}
+        spotifyEmailBiliniyor={spotifyEmailBiliniyor}
       />
     </>
   )

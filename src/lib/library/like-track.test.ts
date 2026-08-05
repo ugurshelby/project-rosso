@@ -86,6 +86,26 @@ describe('setTrackLiked — §4.2 dış API disiplini', () => {
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
+  it('YENI ucu kullanir: /me/library?uris= (id ile /me/tracks DEGIL)', async () => {
+    // Şubat 2026 Dev Mode değişikliği: `/me/tracks` KALDIRILDI → 403.
+    // Bu test olmadan uç nokta sessizce eskiyebiliyordu (2026-08-05'te
+    // kalp butonu haftalarca çalışmadı, kimse fark etmedi).
+    //
+    // İki sözleşme birden korunuyor, ikisi de canlıda ölçüldü:
+    //   · id değil URI (`spotify:track:...`)
+    //   · gövde değil sorgu dizesi (gövdeyle → 400 "Missing required field")
+    fetchMock.mockResolvedValue({ ok: true, status: 200 })
+
+    await setTrackLiked('u1', 'track1', true)
+
+    const url = String(fetchMock.mock.calls[0]?.[0])
+    expect(url).toContain('/v1/me/library')
+    expect(url).not.toContain('/me/tracks')
+    expect(decodeURIComponent(url)).toContain('uris=spotify:track:track1')
+    // Gövde GÖNDERİLMEZ — Spotify bu uçta gövdeyi yok sayıp 400 döner.
+    expect(fetchMock.mock.calls[0]?.[1]).not.toHaveProperty('body')
+  })
+
   it('kural 2+4: 429 alinca cooldown DB\'ye YAZILIR', async () => {
     fetchMock.mockRejectedValue(new RateLimitedError(7200_000)) // 2 saat
 
@@ -154,6 +174,12 @@ describe('setLikedBulk — §4.2 kural 1 (250ms geçit)', () => {
 
     expect(res.done).toBe(120)
     expect(fetchMock).toHaveBeenCalledTimes(3) // 50 + 50 + 20
+
+    // Toplu çağrı da YENİ uca gitmeli — tekil düzeltilip bu unutulursa
+    // "beğen" çalışır ama toplu işlem sessizce 403 alır.
+    const url = decodeURIComponent(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url).toContain('/v1/me/library?uris=')
+    expect(url).toContain('spotify:track:t0,spotify:track:t1')
   })
 
   it('partiler arasi GECIT bekler (ilk parti haric)', async () => {

@@ -92,8 +92,17 @@ export async function setTrackLiked(
   if (!token) return { ok: false, reason: 'no_token' }
 
   try {
+    // ⚠ `/me/library` — `/me/tracks` DEĞİL. Şubat 2026 Dev Mode değişikliğinde
+    // tür-özel kütüphane uçlarının HEPSİ kaldırıldı (`/me/tracks`, `/me/albums`,
+    // `/me/following`…) ve tek bir genel uçla değiştirildi. Eskisi 403 döner —
+    // 2026-08-05'te canlıda ölçüldü, kalp butonu bu yüzden hiç çalışmıyordu.
+    //
+    // ⚠ İKİ fark birden, ikisi de ölçümle bulundu (2026-08-05):
+    //   1. id DEĞİL **URI** alır (`spotify:track:...`)
+    //   2. gövde DEĞİL **sorgu dizesi** (`?uris=`) — gövdeyle gönderince
+    //      Spotify `400 Missing required field: uris` döner
     const res = await fetchWithRetry(
-      `https://api.spotify.com/v1/me/tracks?ids=${encodeURIComponent(spotifyTrackId)}`,
+      `https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(`spotify:track:${spotifyTrackId}`)}`,
       {
         method: liked ? 'PUT' : 'DELETE',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -103,17 +112,16 @@ export async function setTrackLiked(
     if (!res.ok) {
       if (res.status === 404) return { ok: false, reason: 'not_found' }
 
-      // ⚠ `/me/tracks` YAZMADA 403 = izin sorunu. Kullanıcı yeniden
-      // yetkilendirmeli; beklemek veya tekrar denemek ASLA çözmez.
+      // ⚠ Kütüphane yazmada 403 = kullanıcının yetkilendirmesi eksik.
+      // Beklemek veya tekrar denemek ASLA çözmez; yeniden bağlanmak gerekir.
       //
       // ⚠ Gövdeye BAKMIYORUZ — ÖLÇÜLDÜ (2026-08-05): Spotify bu uçta yalnız
-      // `{"error":{"status":403,"message":"Forbidden"}}` döner, "scope"
-      // kelimesi GEÇMEZ. Gövdede 'scope' arayan bir ayrım hiç tetiklenmez ve
-      // kullanıcı yine anlamsız "Kaydedilemedi" görürdü.
+      // `{"error":{"status":403,"message":"Forbidden"}}` döner, sebebi
+      // söylemez. Gövdede 'scope' arayan bir ayrım hiç tetiklenmez.
       //
-      // İki olası sebep de aynı çözüme çıkar (yeniden bağlan / izin ver):
-      //   · token'da `user-library-modify` yok — 2026-08-05'e kadar bu izin
-      //     hiç istenmiyordu, o tarihten önceki TÜM token'lar böyle
+      // Olası sebepler, ikisi de aynı çözüme çıkar (yeniden bağlan / izin ver):
+      //   · token'da `user-library-modify` yok — bu izin 2026-08-05'te
+      //     eklendi, öncesinde alınan TÜM token'larda eksik
       //   · Dev Mode allowlist dışı hesap
       if (res.status === 403) {
         return { ok: false, reason: 'scope_missing', status: 403 }
@@ -160,9 +168,9 @@ async function recordLikeEvent(
 /**
  * Toplu beğeni — §4.2 kural 1: her istek arasında **250ms geçit**.
  *
- * Spotify `/me/tracks` tek çağrıda 50 id kabul eder; yine de partiler arası
- * bekleriz. "50 kat artış masum bir değişiklikle sessizce gelir" (§4.2) —
- * bugün 3 şarkı olan liste yarın 300 olur.
+ * Spotify `/me/library` tek çağrıda çok URI kabul eder; yine de 50'lik partiler
+ * hâlinde ve aralarda bekleyerek gideriz. "50 kat artış masum bir değişiklikle
+ * sessizce gelir" (§4.2) — bugün 3 şarkı olan liste yarın 300 olur.
  *
  * İlk 429'da DURUR: kalanları denemek cezayı büyütür.
  */
@@ -185,8 +193,10 @@ export async function setLikedBulk(
     if (i > 0) await sleep(GATE_MS)
 
     try {
+      // Sorgu dizesi, virgülle ayrılmış URI'ler (tekil çağrıyla aynı sözleşme).
+      const uris = batch.map((id) => `spotify:track:${id}`).join(',')
       const res = await fetchWithRetry(
-        `https://api.spotify.com/v1/me/tracks?ids=${batch.map(encodeURIComponent).join(',')}`,
+        `https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(uris)}`,
         {
           method: liked ? 'PUT' : 'DELETE',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

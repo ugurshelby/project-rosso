@@ -1,5 +1,25 @@
 """playlist_refresh_runner — snapshot_id diff ile playlist tazeleme testleri."""
+import pytest
+
 from app.pipeline import playlist_refresh_runner as runner
+from app.services.api_gate import GateDecision
+
+
+@pytest.fixture(autouse=True)
+def _gecit_acik(monkeypatch):
+    """Merkezî geçit varsayılan olarak AÇIK (plan 08, 2026-08-05).
+
+    Runner artık her turun başında `api_gate.check` çağırıyor; fake client
+    `budget_check_and_consume` RPC'sini bilmediği için gerçek geçit "kapalı"
+    döner ve TÜM testler anlamsızca `skipped` alırdı. Geçidin kendi davranışı
+    ayrıca test edilir (aşağıda), burada açık varsayılır.
+    """
+    monkeypatch.setattr(
+        runner.api_gate, "check",
+        lambda c, s, **k: GateDecision(allowed=True, reason="ok",
+                                       remaining=299, used=1, budget=300),
+    )
+    monkeypatch.setattr(runner.api_gate, "refund", lambda c, s, n=1: None)
 
 
 class _WriteClient:

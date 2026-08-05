@@ -135,8 +135,22 @@ class TestResolveTrackIds:
 
 class TestCreateSpotifyPlaylist:
     """B13 (2026-07-10): create POST'u kaldırılmış /users/{id}/playlists ucuna
-    DEĞİL, yeni /me/playlists ucuna gitmeli."""
+    DEĞİL, yeni /me/playlists ucuna gitmeli.
 
+    ⚠ Plan 08 (2026-08-05): `_create_spotify_playlist` artık merkezî geçitten
+    (`api_gate.check`) geçiyor. Testlerde geçit AÇIK varsayılır ve `_db()`
+    gerçek Supabase istemcisi kurmaya çalışmasın diye mock'lanır — geçidin
+    kendi davranışı `test_api_gate.py`'de ayrıca sınanır.
+    """
+
+    @patch("app.jobs.auto_playlist_generator._db", lambda: None)
+    @patch("app.services.api_gate.refund", lambda c, s, n=1: None)
+    @patch(
+        "app.services.api_gate.check",
+        lambda c, s, **k: __import__(
+            "app.services.api_gate", fromlist=["GateDecision"]
+        ).GateDecision(allowed=True, reason="ok", remaining=299, used=1, budget=300),
+    )
     @patch("app.jobs.auto_playlist_generator.httpx.AsyncClient")
     @patch("app.jobs.auto_playlist_generator._decrypt_token", lambda c: "plain-token")
     @patch("app.jobs.auto_playlist_generator._get_platform_token")
@@ -183,6 +197,14 @@ class TestCreateSpotifyPlaylist:
         # 2026-07-25: follow çağrısı (kütüphaneye ekleme) yapılmalı.
         assert any("/followers" in u for u in put_urls), "follow (kütüphane) çağrılmadı"
 
+    @patch("app.jobs.auto_playlist_generator._db", lambda: None)
+    @patch("app.services.api_gate.refund", lambda c, s, n=1: None)
+    @patch(
+        "app.services.api_gate.check",
+        lambda c, s, **k: __import__(
+            "app.services.api_gate", fromlist=["GateDecision"]
+        ).GateDecision(allowed=True, reason="ok", remaining=299, used=1, budget=300),
+    )
     @patch("app.jobs.auto_playlist_generator.httpx.AsyncClient")
     @patch("app.jobs.auto_playlist_generator._decrypt_token", lambda c: "plain-token")
     @patch("app.jobs.auto_playlist_generator._get_platform_token")

@@ -117,9 +117,32 @@ async def _create_spotify_playlist(
       `ugc-image-upload` scope'u ister (0 kullanıcı yeniden bağlanınca gelir);
       yoksa 403 → yalnız loglanır, playlist yine tam.
     """
+    # ── Merkezî geçit (plan 08 / 2026-08-05) ────────────────────────────────
+    # Bu iş ESKİDEN tamamen korumasızdı: ne cooldown ne bütçe. Playlist
+    # oluşturma tek turda ~5 istek atar (/me, create, items, followers, images).
+    #
+    # Öncelik NORMAL: kullanıcı tetikler ama sonucu anında beklemez (playlist
+    # arka planda oluşur). Bütçe kısıtlıysa paket ve son-dinlenenler öncelikli.
+    #
+    # `count=5`: turun tamamı için bütçe BAŞTAN ayrılır. Tek tek saymak,
+    # ortada bütçe bitince yarım playlist bırakırdı (oluşturulmuş ama şarkısız).
+    from app.services import api_gate
+
+    _db_client = _db()
+    gate = api_gate.check(
+        _db_client, api_gate.SCOPE_USER, count=5, priority=api_gate.PRIORITY_NORMAL
+    )
+    if not gate.allowed:
+        logger.warning(
+            "Otomatik playlist: geçit kapalı (%s) — oluşturma ertelendi, user=%s",
+            gate.reason, user_id,
+        )
+        return None
+
     tokens = _get_platform_token(user_id, "spotify")
     if not tokens.get("is_active") or not tokens.get("access_token"):
         logger.warning("Spotify not connected for user %s", user_id)
+        api_gate.refund(_db_client, api_gate.SCOPE_USER, 5)  # istek atılmadı
         return None
     access_token = _decrypt_token(tokens["access_token"])
 

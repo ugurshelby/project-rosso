@@ -73,10 +73,29 @@ async def _get_platform_tracks(
 async def run_nightly_sync():
     """Main entry point — processes all enabled sync rules."""
     from app.db import get_client
-    blocked, _ = cooldown.is_blocked(get_client(), "nightly_sync")
-    if blocked:
-        logger.warning("Nightly sync: cooldown aktif — atlanıyor")
-        return {"outcome": "blocked"}
+    from app.services import api_gate
+
+    # ── Merkezî geçit (plan 08 / 2026-08-05) ────────────────────────────────
+    # ⚠ ESKİDEN ayrı bir havuz kullanıyordu (`"nightly_sync"`) ve Spotify'ın
+    # gerçek cezasından habersizdi: catalog uçları 429 alırken bu havuz "temiz"
+    # görünüyor, senkron istek atmaya devam ediyordu.
+    #
+    # Öncelik LOW: gece senkronu kullanıcının o an baktığı bir şey değil,
+    # ertesi gün de çalışabilir. Bütçe azaldığında ilk duran bu olmalı.
+    #
+    # `count=20`: senkron turu playlist başına birkaç istek atar. Bütçe baştan
+    # ayrılır ki tur ortasında kota bitip yarım senkron kalmasın.
+    _gate_client = get_client()
+    gate = api_gate.check(
+        _gate_client, api_gate.SCOPE_USER, count=20, priority=api_gate.PRIORITY_LOW
+    )
+    if not gate.allowed:
+        logger.warning(
+            "Nightly sync: geçit kapalı (%s) — tur atlandı, kota üst katlara saklandı",
+            gate.reason,
+        )
+        return {"outcome": "blocked" if gate.reason == "blocked" else "skipped",
+                "gate_reason": gate.reason}
 
     db = _get_supabase()
     crypto_key = os.environ.get("TOKEN_ENCRYPTION_KEY", "")

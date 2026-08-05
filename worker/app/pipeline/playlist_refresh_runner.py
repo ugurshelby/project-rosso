@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.matching.repo import SupabaseTrackRepo
+from app.services import api_gate
 from app.services.logger import log_event
 from app.services.spotify_playlists import fetch_playlist_items, fetch_user_playlists
 from app.services.spotify_token import get_valid_spotify_token
@@ -32,6 +33,30 @@ def run_one_playlist_refresh(
     user_id verilirse YALNIZ o kullanıcı (anlık tazelik, FAZ 2); verilmezse tüm
     aktif bağlantılar (cron). Mantık tek yerde. {outcome, playlists_updated, errors}.
     """
+    # ── Merkezî geçit (plan 08 / 2026-08-05) ────────────────────────────────
+    # Bu runner ESKİDEN korumasızdı: 250ms geçidi vardı ama ne cooldown
+    # kontrolü ne bütçe farkındalığı. Ölçüm (2026-08-05) sınırın HIZ değil
+    # HACİM olduğunu gösterdi (398 istekte 429, ceza 23,86 SAAT) — yani hız
+    # geçidi tek başına hiçbir şey korumuyordu.
+    #
+    # Öncelik NORMAL: playlist tazeleme kullanıcının o an baktığı bir şey
+    # değil (12 saatte bir cron). Bütçe azaldığında üst katlara yol verir.
+    #
+    # ⚠ Anlık tazelik yolunda (user_id verilmiş = kullanıcı ekranda bekliyor)
+    # öncelik HIGH'a çıkar — aynı kod iki farklı bağlamda çalışıyor.
+    priority = api_gate.PRIORITY_HIGH if user_id is not None else api_gate.PRIORITY_NORMAL
+    gate = api_gate.check(client, api_gate.SCOPE_USER, priority=priority)
+    if not gate.allowed:
+        logger.info(
+            "Playlist tazeleme: geçit kapalı (%s) — tur atlandı, kota korunuyor",
+            gate.reason,
+        )
+        return {
+            "outcome": "blocked" if gate.reason == "blocked" else "skipped",
+            "playlists_updated": 0,
+            "gate_reason": gate.reason,
+        }
+
     q = (
         client.table("platform_connections")
         .select("user_id, access_token")
@@ -43,6 +68,8 @@ def run_one_playlist_refresh(
     res = q.execute()
     connections = res.data or []
     if not connections:
+        # İstek atılmadı → ayrılan bütçeyi iade et (sayaç gerçeği göstersin).
+        api_gate.refund(client, api_gate.SCOPE_USER)
         return {"outcome": "empty", "playlists_updated": 0}
 
     repo = SupabaseTrackRepo(client)
@@ -97,6 +124,29 @@ def run_one_playlist_refresh(
                           ))
                 skipped_users += 1
                 continue
+
+            # ── 429: ceza damgası + bütçe kapatma (plan 08, 2026-08-05) ──
+            # ⚠ ESKİDEN BU DAL YOKTU: 429 `raise` ile yukarı gidiyor, cron
+            # çöküyor ama cooldown YAZILMIYORDU. Sonraki tur hiçbir şey
+            # bilmeden yeniden istek atıyor, cezayı tazeliyordu.
+            #
+            # Ölçüm (2026-08-05): ceza 23,86 SAAT. Damga vurulmazsa diğer
+            # Spotify işleri de körlemesine duvara koşar.
+            if status == 429:
+                retry_after = getattr(getattr(exc, "response", None), "headers", {}).get(
+                    "Retry-After"
+                )
+                api_gate.record_429(
+                    client,
+                    api_gate.SCOPE_USER,
+                    float(retry_after) if retry_after else None,
+                    reason="playlist_refresh_429",
+                )
+                logger.warning(
+                    "Playlist tazeleme: 429 — ceza damgası vuruldu, tur durduruluyor"
+                )
+                break  # turu bitir; DB'ye yazılanlar korunur
+
             raise  # beklenmedik hata (5xx, ağ) yukarı gitsin — cron kaydına yansısın
         if me_id:
             remote_playlists = [

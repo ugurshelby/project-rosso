@@ -147,7 +147,7 @@ docs/
 | **Bir şarkının karakteri nereden gelir (dış kaynak kapsaması)?** | [`reference/sarki-karakteri-dis-kaynak-olcumu.md`](reference/sarki-karakteri-dis-kaynak-olcumu.md) — 40 şarkı × 6 kaynak ölçümü; yöntem otorite, sayılar damgalı |
 | **Üç katmanlı model gerçek veride ne veriyor?** | [`reference/uc-katmanli-model-orneklem-denemesi.md`](reference/uc-katmanli-model-orneklem-denemesi.md) — top 100/20/20 örneklem; Last.fm yakınlığın %83'ünü kaçırıyor, 6 yeni özellik önerisi |
 | UI alt-planı (eski, geçerliliği düşük)? | [`archive/planlar/ui-improvement-plan.md`](../archive/planlar/ui-improvement-plan.md) |
-| Tasarım? | [`design/README.md`](design/README.md) → [`design/rosso-kimligi/rosso-design-system.md`](design/rosso-kimligi/rosso-design-system.md) |
+| Tasarım? | [`design/README.md`](design/README.md) → [`design/katmanlar/landing-page-rehberi.md`](design/katmanlar/landing-page-rehberi.md) (landing UX) · [`design/rosso-kimligi/rosso-design-system.md`](design/rosso-kimligi/rosso-design-system.md) |
 | Export / worker? | [`reference/export-zip-sistemi.md`](reference/export-zip-sistemi.md) |
 | Skill seçimi (agent)? | [`reference/skill-haritasi.md`](reference/skill-haritasi.md) |
 | Platform kısıtları (Spotify/YT/Apple)? | [`platform-dev-docs/`](platform-dev-docs/) — **ham arşiv, dokunma** |

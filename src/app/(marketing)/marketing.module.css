@@ -3,7 +3,11 @@
 /* ─── Page shell ─── */
 .page {
   position: relative;
-  min-height: 100dvh;
+  /* FAZ 1: `dvh` → `svh`. `dvh` scroll sırasında adres çubuğu gizlenirken
+     DEĞİŞİR; sayfa kabuğu bu yüzden yeniden ölçülüp altındaki her şeyi
+     kaydırıyordu. `svh` sabittir → kayma yok. Sadece taban yükseklik;
+     içerik uzunsa `min-height` zaten büyür. */
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   /* overflow-x:hidden sticky'yi kırar (y overflow auto hesaplanır) — clip kullan */
@@ -217,7 +221,9 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  /* FAZ 1: `dvh` → `svh` — hero tam ekran açılışta adres çubuğu yüzünden
+     zıplıyordu (bkz. `.page`). */
+  min-height: 100svh;
   overflow: hidden;
   background:
     radial-gradient(
@@ -422,22 +428,91 @@
   }
 }
 
-/* A-FAZ 1 (2026-08-02) — E6: `heroVisual` 1024px ALTINDA tamamen gizliydi;
-   yani yalnız mobil değil TABLET de ürünün yüzünü hiç görmüyordu. Tablette
-   kartlar metnin altında, ölçeklenmiş olarak gösterilir — hero tek sütun
-   kalır (grid'e geçmez), kartlar dekoratif bir kapanış bandı olur.
-
-   Mobil (<768px) hâlâ gizli: 420px'lik yığın orada dikey bütçeyi yer ve
-   O2 (vitrin sığmıyor) sorununu büyütürdü. */
+/* FAZ 1 (2026-08-05) — tablet: `transform: scale(0.82)` KALDIRILDI.
+   `scale` düzeni gerçekten küçültmez, yalnız boyar: kart 300px yer kaplamaya
+   devam eder ama 246px görünür, altında ölü boşluk kalır; metin de bulanık
+   ölçeklenir ve dokunma hedefleri küçülür (44px kural altına düşebilir).
+   Bunun yerine kartların KENDİ genişlikleri küçültülüyor — gerçek düzen. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .heroVisual {
     display: block;
     position: relative;
     min-height: 340px;
     margin-top: var(--space-8);
-    /* Kartlar masaüstü ölçeğinde tasarlandı — tablette küçültülür. */
-    transform: scale(0.82);
-    transform-origin: top center;
+  }
+  .floatCards {
+    min-height: 340px;
+  }
+  .floatCardBack {
+    width: 208px;
+    top: 2px;
+    right: 20px;
+  }
+  .floatCardMid {
+    width: 248px;
+    top: 88px;
+    right: 36px;
+  }
+  .floatCardFront {
+    width: 240px;
+    top: 200px;
+  }
+}
+
+/* FAZ 1 (2026-08-05) — mobil (<768px): kartlar artık GİZLİ DEĞİL.
+   Önceden `display: none` ile tamamen kaldırılıyordu; ürünün yüzünü
+   telefonda kimse görmüyordu — landing'in tek işi ürünü göstermekken.
+
+   Neden dikey yığın değil: kartlar mutlak konumlu ve üst üste biniyor;
+   mobilde alt alta dizmek 3 × ~200px ≈ 600px dikey bütçe yerdi ve vitrini
+   ekrandan iterdi. Bunun yerine **yatay scroll-snap şerit**: tek ekran
+   yüksekliği, kullanıcı kaydırarak üçünü de görüyor.
+
+   ⚠ Bu şerit kendi taşma bağlamında (`overflow-x: auto`) — sayfa gövdesi
+   yatay scroll etmiyor (feedback_no_horizontal_scroll kuralı korunuyor). */
+@media (max-width: 767px) {
+  .heroVisual {
+    display: block;
+    position: relative;
+    min-height: 0;
+    margin-top: var(--space-6);
+    /* Şerit kenardan kenara aksın — hero'nun yan boşluğunu iptal et. */
+    margin-inline: calc(-1 * var(--mkt-space-md));
+  }
+
+  /* ⚠ Bu blok dekoratif (`aria-hidden`). Kaydırılabilir kutu tarayıcıda
+     klavyeyle odaklanabilir hâle gelir; `aria-hidden` + odaklanabilir =
+     ekran okuyucu kullanıcısının "boş" bir yere düşmesi. `page.tsx`'te
+     `inert` ile klavye sırasından çıkarıldı. */
+  .floatCards {
+    display: flex;
+    gap: var(--mkt-space-sm);
+    min-height: 0;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-inline: var(--mkt-space-md);
+    padding-block: var(--space-2);
+    scrollbar-width: none;
+  }
+  .floatCards::-webkit-scrollbar {
+    display: none;
+  }
+  /* Arkadaki ışık halesi mutlak konumluydu; şeritte yeri yok. */
+  .floatCards::before {
+    display: none;
+  }
+
+  .floatCard {
+    position: static;
+    flex: 0 0 auto;
+    width: min(78vw, 300px);
+    /* Yığın eğimleri (rotate) burada geçersiz — şerit düz durmalı. */
+    transform: none;
+    opacity: 1;
+    scroll-snap-align: center;
   }
 }
 

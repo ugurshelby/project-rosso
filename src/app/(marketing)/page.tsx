@@ -137,7 +137,12 @@ export default function LandingPage() {
 
         {/* Sağ görsel sütun — Journey / Recap / Kimlik önizleme yığını. */}
         <HeroReveal delay={0.2} className={styles.heroVisual}>
-          <div className={styles.floatCards} aria-hidden>
+          {/* `inert`: mobilde bu yığın yatay scroll-snap şeride dönüşüyor
+              (FAZ 1). Kaydırılabilir kutular klavyeyle odaklanabilir olur;
+              `aria-hidden` bir öğeye odaklanmak ekran okuyucu kullanıcısını
+              "duyurulmayan" bir alana düşürür. `inert` hem odağı hem
+              etkileşimi kapatır — dekoratif olduğu için kayıp yok. */}
+          <div className={styles.floatCards} aria-hidden inert>
             {/* Journey — arka katman */}
             <div
               className={`${styles.floatCard} ${styles.floatCardBack} ${styles.floatCardJourney}`}

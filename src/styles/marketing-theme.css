@@ -4,8 +4,62 @@
   Otorite: docs/design/katmanlar/landing-design.md §3
 */
 
+/*
+  ─── FAZ 1: Responsive omurga (2026-08-05) ───────────────────────────────
+
+  Landing CSS'inde **20 farklı breakpoint** ölçüldü (`399/400`, `599/600/601`,
+  `767/768`, `899/900` gibi bir-piksel farklı ikizler dahil). Sonuç: aynı
+  ekran genişliğinde iki kural birden ya da hiçbiri uygulanıyordu.
+
+  Aşağıdaki 6 token TEK kaynak. `@media` sorguları CSS değişkeni kabul
+  ETMEZ — bu yüzden token'lar doğrudan sorguya yazılamaz; belge + referans
+  görevi görürler ve `--step-*` gibi akışkan hesaplarda kullanılırlar.
+  Yeni kural yazarken bu altı değerin DIŞINA çıkma:
+
+    xs  360px   küçük telefon
+    sm  480px   telefon
+    md  768px   tablet dikey
+    lg  1024px  tablet yatay / küçük dizüstü
+    xl  1280px  masaüstü
+    2xl 1536px  geniş masaüstü
+
+  Kanıt: `docs/audit/landing-responsive-audit.md` + `faz0-overflow.json`.
+*/
 .marketing-theme,
 body.marketing-route-active {
+  --mkt-bp-xs: 360px;
+  --mkt-bp-sm: 480px;
+  --mkt-bp-md: 768px;
+  --mkt-bp-lg: 1024px;
+  --mkt-bp-xl: 1280px;
+  --mkt-bp-2xl: 1536px;
+
+  /*
+    Akışkan tipografi — `clamp(min, tercih, max)`.
+
+    Neden: sabit px'te 320px telefonda başlık taşıyor, 2560px'te kayboluyordu;
+    her aralık için ayrı `@media` yazmak da yukarıdaki breakpoint enflasyonunu
+    doğurmuştu. `clamp` aradaki HER genişlikte sürekli ölçekler.
+
+    `vw` katsayısı 360px→1280px arasını kapsar; `rem` tabanı erişilebilirlik
+    için korunur (kullanıcı tarayıcı yazı boyutunu büyütünce büyür).
+    ⚠ Alt sınır asla 14px'in altına inmez (mobil-design.md min gövde).
+  */
+  --mkt-step--1: clamp(0.82rem, 0.78rem + 0.20vw, 0.94rem);
+  --mkt-step-0: clamp(0.94rem, 0.88rem + 0.30vw, 1.06rem);
+  --mkt-step-1: clamp(1.10rem, 1.00rem + 0.50vw, 1.35rem);
+  --mkt-step-2: clamp(1.35rem, 1.15rem + 1.00vw, 1.90rem);
+  --mkt-step-3: clamp(1.70rem, 1.30rem + 2.00vw, 2.75rem);
+  --mkt-step-4: clamp(2.10rem, 1.45rem + 3.25vw, 4.00rem);
+  --mkt-step-5: clamp(2.60rem, 1.55rem + 5.25vw, 5.75rem);
+
+  /* Akışkan boşluk — aynı gerekçe, aynı ölçek mantığı. */
+  --mkt-space-xs: clamp(0.5rem, 0.42rem + 0.4vw, 0.75rem);
+  --mkt-space-sm: clamp(0.75rem, 0.62rem + 0.65vw, 1.25rem);
+  --mkt-space-md: clamp(1.25rem, 0.95rem + 1.5vw, 2.5rem);
+  --mkt-space-lg: clamp(2rem, 1.4rem + 3vw, 4.5rem);
+  --mkt-space-xl: clamp(3rem, 1.9rem + 5.5vw, 7rem);
+
   /* ─── Sinematik gümüş spot ─── */
   --landing-glow-silver: #d8d4cc;
   --landing-glow-silver-bright: #f2efea;

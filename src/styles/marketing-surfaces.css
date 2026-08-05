@@ -48,7 +48,8 @@
 .mkt-page {
   position: relative;
   isolation: isolate;
-  min-height: 100vh;
+  /* FAZ 1: `100vh` → `100svh` (iOS adres çubuğu zıplaması — bkz. pricing). */
+  min-height: 100svh;
   overflow-x: clip;
 }
 

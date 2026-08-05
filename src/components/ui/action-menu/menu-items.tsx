@@ -60,7 +60,17 @@ export function MenuItems({ actions, onSelect, onClose, variant = 'popover' }: P
     focusIndex(actionableIndexes[nextPos] ?? 0)
   }
 
-  let sawDestructive = false
+  /**
+   * İlk yıkıcı eylemin indeksi — ayırıcı çizgi YALNIZ onun üstüne çizilir
+   * ("Sil" gibi eylemler görsel olarak ayrılsın).
+   *
+   * ⚠ Önce `map` içinde `let sawDestructive` bayrağı güncelleniyordu; bu
+   * render sırasında dış değişkeni değiştirmek demek. React aynı render'ı
+   * atabilir/tekrarlayabilir (StrictMode, concurrent) — bayrak kirli kalınca
+   * çizgi yanlış satıra düşebilir veya hiç çıkmaz. Değeri önceden hesaplamak
+   * hem saf hem de niyeti açık kılıyor.
+   */
+  const ilkYikiciIndeks = actions.findIndex((a) => a.kind !== 'meta' && a.destructive)
 
   return (
     <ul
@@ -79,8 +89,7 @@ export function MenuItems({ actions, onSelect, onClose, variant = 'popover' }: P
           )
         }
 
-        const showDivider = action.destructive && !sawDestructive && index > 0
-        if (action.destructive) sawDestructive = true
+        const showDivider = index === ilkYikiciIndeks && index > 0
 
         const className = [
           styles.item,

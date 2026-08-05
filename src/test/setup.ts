@@ -37,6 +37,42 @@ if (typeof window !== 'undefined' && typeof window.matchMedia === 'undefined') {
     }) as unknown as MediaQueryList
 }
 
+// jsdom `<dialog>`in modal API'sini uygulamıyor: `showModal`/`close` YOK,
+// çağrılınca `TypeError: dialog.showModal is not a function` fırlıyor.
+// `ActionMenu`in mobil alt sayfası native `<dialog>` kullanıyor (odak tuzağı
+// ve Escape'i tarayıcı bedava veriyor — kendi kurgumuzu yazmaktan iyi), bu
+// yüzden testte minimum bir karşılık gerekiyor.
+//
+// ⚠ Bu mock DAVRANIŞI taklit eder, doğrulamaz: `open` özniteliğini gerçekten
+// açıp kapar ki `dialog.open` kontrolleri ve görünürlük iddiaları çalışsın.
+// Gerçek odak tuzağı davranışı ancak tarayıcıda sınanır.
+if (typeof HTMLDialogElement !== 'undefined') {
+  const proto = HTMLDialogElement.prototype as HTMLDialogElement & {
+    showModal: () => void
+    show: () => void
+    close: (returnValue?: string) => void
+  }
+  if (typeof proto.showModal !== 'function') {
+    proto.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+  }
+  if (typeof proto.show !== 'function') {
+    proto.show = function show(this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+  }
+  if (typeof proto.close !== 'function') {
+    proto.close = function close(this: HTMLDialogElement, returnValue?: string) {
+      this.removeAttribute('open')
+      if (returnValue !== undefined) this.returnValue = returnValue
+      // Gerçek `<dialog>` kapanınca `close` olayı yayar; `cancel`/`close`
+      // dinleyen bileşenler testte de haber alsın.
+      this.dispatchEvent(new Event('close'))
+    }
+  }
+}
+
 // Her testten sonra DOM'u temizle (RTL otomatik cleanup globals olmadan çalışmaz)
 afterEach(() => {
   cleanup()

@@ -16,7 +16,7 @@ beforeEach(() => _clearAllRateLimits())
 
 describe('applyAuthRateLimit', () => {
   it('login-guard POST IP limitini middleware katmanında uygular', () => {
-    const { limit, windowMs } = LOGIN_RATE_LIMIT
+    const { limit } = LOGIN_RATE_LIMIT
     const max = limit * 3
 
     for (let i = 0; i < max; i++) {
@@ -41,7 +41,7 @@ describe('applyAuthRateLimit', () => {
   })
 
   it('IP anahtarlarını izole eder', () => {
-    const { limit, windowMs } = LOGIN_RATE_LIMIT
+    const { limit } = LOGIN_RATE_LIMIT
     const max = limit * 3
     for (let i = 0; i < max; i++) {
       applyAuthRateLimit(makeRequest('/api/auth/login-guard', 'POST', '10.0.0.1'))

@@ -204,7 +204,7 @@
 
 | Platform | Entegrasyon | Kısıtlar & notlar |
 |----------|-------------|-------------------|
-| **Spotify** | OAuth, Extended Streaming History ZIP, playlist API | **Development Mode:** ~5 test kullanıcısı; Audio Features / Recommendations yeni uygulamalara kapalı (Kas 2024+). Genre track seviyesinde yok — enrichment dış kaynak. `localhost` redirect yasak — `127.0.0.1` kullan. Extended Quota başvurusu bekliyor (docs/decisions). |
+| **Spotify** | OAuth, Extended Streaming History ZIP, playlist API | **Development Mode:** 5 test kullanıcısı; Audio Features / Recommendations yeni uygulamalara kapalı (Kas 2024+). Genre track seviyesinde yok — enrichment dış kaynak. `localhost` redirect yasak — `127.0.0.1` kullan. Extended Quota başvurusu bekliyor (docs/decisions). ⚠ **Şubat 2026'da uçlar değişti** (`/me/tracks`→`/me/library`, toplu uçlar kaldırıldı): yazma işlemi yazmadan önce **`reference/spotify-veri-yonergesi.md` §2 "YAZMA İŞLEMLERİ"** oku — eski uç 403 döner ve sebebini söylemez. |
 
 ### Spotify canlı senkron sistemi (recently-played · playlist · nightly_sync — 2026-07-02)
 

@@ -5,6 +5,10 @@ import { fetchWithRetry } from './fetch-retry'
 /**
  * Spotify playlist oluşturma + şarkı ekleme çekirdeği.
  *
+ * ★ Uç nokta sözleşmesi: `docs/reference/spotify-veri-yonergesi.md` §2
+ *   "YAZMA İŞLEMLERİ". ⚠ Playlist uçları GÖVDE kullanır, `/me/library`
+ *   SORGU DİZESİ — ikisi karıştırılırsa 400 döner.
+ *
  * 2026-07-28 (plan 07): YT Music + Apple Music kaldırıldı → taşıma motoru
  * (eski src/lib/migration/engine.ts) silindi. Ama bu üç fonksiyon Spotify
  * playlist ÜRETİMİ için de gerekliydi (mood playlist, add-track, generate).

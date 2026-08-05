@@ -214,15 +214,16 @@ birbirinden habersiz**: biri ceza yerken diğeri istek atmaya devam eder.
 **Ölçülen sorun 2 — kalan limit bilinmiyor:** sistem 429'u *yedikten sonra*
 öğreniyor. Limit yönetimi değil, **çarpma-sonrası fren**.
 
-**Kurulacak:**
+**Kurulacak** *(bu liste v4'te uygulandı — §v4'teki "Kurulan" bölümü sonucu
+anlatır; aşağısı planlandığı andaki hâlidir, tarihsel kayıt):*
 
-- [ ] **Tek merkezî geçit** — Spotify'a istek atan HER yol aynı kapıdan geçer
-      (üç korumasız dosya dahil); iki havuz tek mantıkta birleşir
-- [ ] **Gerçek limit takibi** — yanıt başlıklarından kalan kota DB'ye yazılır,
-      işler "kalan bütçe" bilerek çalışır
-- [ ] **Hiyerarşi + limit** — kota azaldıkça yalnız üst kat çalışır
-      (paket içeriği → son dinlenenler → playlist), alt kat bekler
-- [ ] **Admin görünürlüğü** — kalan limit + cooldown durumu panelde
+- [x] **Tek merkezî geçit** — `worker/app/services/api_gate.py`, 5 nokta bağlandı
+- [x] ~~**Gerçek limit takibi** — yanıt başlıklarından kalan kota~~
+      ⚠ **UYGULANAMAZ:** `X-RateLimit-Remaining` başlığı **YOK** (ölçüldü).
+      Yerine kendi sayacımız kuruldu (migration 0215/0216).
+- [x] **Hiyerarşi + limit** — CRITICAL %0 · HIGH %10 · NORMAL %25 · LOW %60
+- [x] **Admin görünürlüğü** — cooldown paneli + `/admin/platform-sync`
+      tam cron envanteri (2026-08-06, plan 00 v2)
 
 ⚠ **İşe başlarken İLK adım:** Spotify'ın `X-RateLimit-Remaining` başlığını
 gerçekten gönderip göndermediğini **tek istekle ölç.** Ölçmeden "gönderiyor"
@@ -320,14 +321,36 @@ doğruluyor. Gerekçe: iki kuyruk aynı şekli döndürdüğü için varsayılan
 sessizce kör kuyruğa dönmesi **hiçbir testi kırmazdı**. Testi kasten bozarak
 sınadım — gerilemede kırılıyor, düzeltince geçiyor.
 
-### ⏳ Kalan: dolumun kendisi
+### ✅ Dolum KOŞTU — 2026-08-06 03:06
 
-Spotify **429 cezalı** (5 Ağu 23:04'e kadar, `katalog_dolum_429`). Kuyruk hazır
-ama çekim yapılamadı — ceza penceresinde istek atmak §4.2'ye aykırı.
+Ceza (`katalog_dolum_429`, 5 Ağu 23:04) bitince tur otomatik koştu. §4.2 kapısı
+beklerken **doğru davrandı**: her denemede "BLOKLU — N dk kaldı" deyip hiç
+istek atmadı, kotayı korudu.
 
-Ceza bitince `cover_backfill` / `artist_image_backfill` bir kez koşturulunca
-61 eksik kapanır ve doluluk ≥%95 kriterine ulaşır. Cron servisleri silinmiş
-olduğundan **elle tetikleme** gerekiyor (Railway'den veya tek seferlik script).
+```
+track aday: 49  ->  yazilan: 49
+sanatci aday: 12 -> yazilan: 12
+KALAN -> track: 0 · sanatci: 0
+```
+
+Paketler yeniden üretildi (`build_user_period_pkg` × 3 kullanıcı):
+
+| | önce | sonra |
+|---|---|---|
+| Şarkı kapağı | %76–%100 | **150/150 = %100** |
+| Sanatçı görseli | %86–%98 | **148/150 = %98,7** |
+
+⚠ **Paket tazelemek ZORUNLU:** görseli `tracks`/`artists`'e yazmak yetmiyor —
+paket JSON'u üretim anında donuyor. Dolumdan sonra paket yeniden üretilmezse
+ekranda hiçbir şey değişmez. (Cron zaten günlük üretiyor; burada elle
+tetiklendi ki sonuç aynı turda ölçülebilsin.)
+
+⚠ Kalan 2 sanatçı (**Djo**, **Whales**) kuyrukta **değil**: `artists`
+tablosunda karşılıkları yok, ad eşleşmesi tutmuyor. Kuyruk `artists` ile JOIN
+yaptığı için bunlar hiç aday olmuyor — kapak dolumu sorunu değil, **katalog
+eşleştirme** sorunu. Ayrı bir iş.
+
+⚠ **Yeni ceza YOK:** 61 istek 250ms geçitle atıldı, 429 alınmadı.
 
 ---
 
@@ -343,9 +366,9 @@ olduğundan **elle tetikleme** gerekiyor (Railway'den veya tek seferlik script).
       son tur **4 Ağustos 22:02**, son 8 turun tamamı `blocked`, hiç iş yok
 - [x] `api_cooldowns`'da `cover_backfill_429` kaydı **yok** — tek kayıt
       `katalog_dolum_429` (benim ölçümümden, 5 Ağustos)
-- [ ] ⏳ Paketlerdeki görsel doluluğu ≥ %95 — **ölçüldü: %76–%100 (track) ·
-      %86–%98 (sanatçı)**. Kuyruk kuruldu (0221), Spotify **cezalı** olduğu
-      için dolum koşamadı. Bkz. §5.6.
+- [x] ✅ Paketlerdeki görsel doluluğu ≥ %95 — **HEDEF AŞILDI (2026-08-06 03:06)**
+      Şarkı **150/150 = %100** · sanatçı **148/150 = %98,7**
+      (öncesi: %76–%100 ve %86–%98). Kuyruk **0/0**. Bkz. §5.6.
 - [x] `build` + `test` + `lint` + `type-check` temiz — worker **654/654**
 
 ---

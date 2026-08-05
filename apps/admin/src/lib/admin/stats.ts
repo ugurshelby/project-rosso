@@ -6,6 +6,25 @@ interface PipelineRun {
   created_at: string
 }
 
+/**
+ * Bir cron türünün TAM durumu — panelin "hepsi tek tabloda" görünümü için
+ * (plan 00, admin görünürlüğü v2).
+ *
+ * ⚠ Neden gerekli: panel yalnız **7 tür** izliyordu; canlıda `pipeline_runs`'ta
+ * **22 tür** var (ölçüldü 2026-08-06). Görünmeyenler arasında 7 paket cron'u,
+ * `recap_refresh`, `match_batch`, `account_purge` gibi kritik işler vardı —
+ * biri ölse panelde hiçbir iz olmazdı.
+ */
+export interface CronDurumu {
+  runType: string
+  outcome: string
+  createdAt: string
+  /** Son koşumdan bu yana geçen saat — "ölü mü" kararı bunun üstüne kurulur. */
+  saatOnce: number
+  /** Son BAŞARISIZ turun hata mesajı (varsa) — panelde tıklamadan görünsün. */
+  sonHata: string | null
+}
+
 export interface AdminStats {
   users: { total: number; todayCount: number }
   exports: { total: number; queued: number; processing: number; completed: number; failed: number }
@@ -34,6 +53,11 @@ export interface AdminStats {
     ytmusicLiked: PipelineRun | null
     ytmusicHistory: PipelineRun | null
   }
+  /**
+   * TÜM cron türlerinin son durumu (plan 00 v2) — tazeden bayata sıralı.
+   * `platformSyncRuns` seçki, bu liste **tam envanter**.
+   */
+  cronDurumlari: CronDurumu[]
   /** sync_rules tablosundaki (playlist otomatik senkron) kural sayıları. */
   syncRules: { total: number; enabled: number }
   /** Her kullanıcı-platform bağlantısının aktiflik durumu (admin görünürlüğü). */
@@ -117,6 +141,47 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     ytmusicHistory: findRun('ytmusic_history'),
   }
 
+  // ── TÜM cron türleri (plan 00 v2) ────────────────────────────────────────
+  // Yukarıdaki `TRACKED_RUN_TYPES` bilinçli bir seçki; bu blok ise **hiçbir
+  // türü dışarıda bırakmaz**. Ayrı sorgu: `.in()` filtresi olmadan geniş
+  // pencere alıyoruz ki 5-dakikalık cron'lar (export/enrichment/isrc) seyrek
+  // olanları boğmasın — aynı "limit kırpması" tuzağının bir çeşidi.
+  //
+  // Pencere 14 gün: daha eskisi "ölü" sayılır ve zaten listeye girmemeli.
+  const tumRunsResult = await client
+    .from('pipeline_runs')
+    .select('run_type, outcome, created_at, error')
+    .gte('created_at', new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(5000)
+
+  const tumRuns = (tumRunsResult.data ?? []) as Array<{
+    run_type: string
+    outcome: string
+    created_at: string
+    error: string | null
+  }>
+
+  // Her tür için EN SON kayıt (liste zaten created_at DESC) + son hata.
+  const gorulen = new Map<string, CronDurumu>()
+  for (const r of tumRuns) {
+    if (!gorulen.has(r.run_type)) {
+      gorulen.set(r.run_type, {
+        runType: r.run_type,
+        outcome: r.outcome,
+        createdAt: r.created_at,
+        saatOnce: (Date.now() - new Date(r.created_at).getTime()) / 3_600_000,
+        sonHata: null,
+      })
+    }
+    // Son hata ayrı aranır: en son tur başarılı olsa bile önceki hata
+    // bilinmeli ("çalışıyor ama arada patlıyor" durumu görünsün).
+    const kayit = gorulen.get(r.run_type)!
+    if (kayit.sonHata === null && r.error) kayit.sonHata = r.error.slice(0, 200)
+  }
+
+  const cronDurumlari = [...gorulen.values()].sort((a, b) => a.saatOnce - b.saatOnce)
+
   // Cooldowns — aktif olanlar önce, sonra geçmişler (en yenisi üstte).
   const cooldownResult = await client
     .from('api_cooldowns')
@@ -160,6 +225,7 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     lastEnrichmentRun,
     cooldowns,
     platformSyncRuns,
+    cronDurumlari,
     syncRules,
     platformConnections,
   }

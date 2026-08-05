@@ -13,6 +13,8 @@ function makeQuery(resolveWith: { data?: unknown; count?: number; error: null })
     limit: () => q,
     select: () => q,
     eq: () => q,
+    // `cronDurumlari` sorgusu tarih penceresi kullanıyor (son 14 gün).
+    gte: () => q,
   }
   return q
 }
@@ -126,5 +128,45 @@ describe('getAdminStats', () => {
   it('platform_connections durumlarını platform bazında döner', async () => {
     const stats = await getAdminStats(makeFakeClient() as never)
     expect(Array.isArray(stats.platformConnections)).toBe(true)
+  })
+
+  it('cronDurumlari SEÇKİ değil TAM envanter döner (plan 00 v2)', async () => {
+    // ⚠ ÖLÇÜLDÜ (2026-08-06): panel 7 tür izliyordu, canlıda `pipeline_runs`
+    // 22 tür taşıyor. Görünmeyenler arasında 7 paket cron'u, `recap_refresh`,
+    // `match_batch`, `account_purge` vardı — biri ölse panelde iz kalmazdı.
+    const simdi = new Date().toISOString()
+    const stats = await getAdminStats(
+      makeFakeClient({
+        runs: [
+          { run_type: 'period_pkg', outcome: 'success', created_at: simdi },
+          { run_type: 'recap_refresh', outcome: 'error', created_at: simdi },
+          { run_type: 'export', outcome: 'success', created_at: simdi },
+        ],
+      }) as never,
+    )
+
+    const turler = stats.cronDurumlari.map((c) => c.runType)
+    // `TRACKED_RUN_TYPES` seçkisinde OLMAYAN türler de listede olmalı.
+    expect(turler).toContain('period_pkg')
+    expect(turler).toContain('recap_refresh')
+    expect(turler).toContain('export')
+  })
+
+  it('cronDurumlari her tür için TEK satır döner (en son koşum)', async () => {
+    const yeni = new Date().toISOString()
+    const eski = new Date(Date.now() - 3 * 3_600_000).toISOString()
+    const stats = await getAdminStats(
+      makeFakeClient({
+        runs: [
+          { run_type: 'export', outcome: 'success', created_at: yeni },
+          { run_type: 'export', outcome: 'error', created_at: eski },
+        ],
+      }) as never,
+    )
+
+    const exportSatirlari = stats.cronDurumlari.filter((c) => c.runType === 'export')
+    expect(exportSatirlari).toHaveLength(1)
+    // Liste created_at DESC geldiği için en YENİ kayıt alınmalı.
+    expect(exportSatirlari[0]?.outcome).toBe('success')
   })
 })

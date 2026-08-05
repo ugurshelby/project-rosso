@@ -43,6 +43,26 @@ npx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY \
   --environment production --environment preview --environment development
 ```
 
+```bash
+# Web adresi (2026-08-05 eklendi — AŞAĞIDAKİ UYARIYI OKU):
+npx eas-cli env:create --name EXPO_PUBLIC_WEB_BASE \
+  --value "https://<rosso'nun GERÇEK production adresi>" \
+  --visibility plaintext \
+  --environment production --environment preview --environment development
+```
+
+> 🔴 **`EXPO_PUBLIC_WEB_BASE` neden eklendi (2026-08-05):** Ayarlar ekranındaki
+> web bağlantıları `SettingsScreen.tsx`'te `'https://rosso.app'` diye **koda
+> gömülüydü ve o domain bize ait değil** — ölçüldü: `rosso.app/privacy` İtalyan
+> "Ema Health S.r.l. / Easyblood" şirketinin gizlilik metnini açıyor, `/help`
+> 404. Kullanıcı "Gizlilik politikası"na dokununca başka bir şirketin hukuki
+> metnini okuyordu.
+>
+> Kod artık env'den okuyor; **tanımlı değilse bağlantılar hiç açılmaz** (yanlış
+> siteye götürmektense hiç götürmemek doğru — kullanıcı açıklayıcı uyarı görür).
+> Bu değişken tanımlanana kadar Ayarlar'daki dış bağlantılar çalışmaz; bu
+> bilinçli bir tercih, hata değil.
+
 > Not: CLI sürümüne göre bayrak `--environment` çoğul kabul etmezse her ortam için
 > komutu ayrı çalıştır (production, preview, development). `preview` profili APK
 > build'idir (eas.json) — asıl gereken odur; diğer ikisi ileride lazım olur.

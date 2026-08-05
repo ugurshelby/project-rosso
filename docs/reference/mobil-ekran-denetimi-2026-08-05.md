@@ -11,6 +11,26 @@
 
 ---
 
+## ✅ UYGULAMA DURUMU (2026-08-05 akşam)
+
+Üç kırık ve üç uyarının tamamı kapatıldı. **APK yeniden alınmadan
+görülemezler** — Efendim'in elindeki APK bu düzeltmelerden öncesine ait.
+
+| # | Bulgu | Durum |
+|---|---|---|
+| 1 | Recap açılmıyor | ✅ `list_recaps`'e `p_user_id` eklendi — canlıda **8 yıllık + 82 aylık** döndüğü doğrulandı |
+| 2 | Keşif açılmıyor | ✅ **teşhis düzeltildi** → migration `0220` (`42702 ambiguous`); ayrıca `p_user_id` açık geçiliyor |
+| 3 | Ayarlar yabancı siteye gidiyor | ✅ `WEB_BASE` env'e taşındı (`EXPO_PUBLIC_WEB_BASE`); **env yoksa bağlantı açılmaz** |
+| 4 | Veri ekranı yanlış metin | ✅ `platform_connections.last_synced_at` canlıda NULL — playlist `synced_at`'ine düşülüyor; metin "Bağlı" |
+| 5 | Sohbet: saat/okundu yok | ✅ baloncuğa saat + ✓/✓✓ eklendi (veri zaten geliyordu, gösterilmiyordu) |
+| 6 | Ana Sayfa kapak yok | ✅ **kod hatası değildi** — paket `user_period_pkg` ölçüldü: 50/50 şarkı, 49/50 sanatçı kapaklı; eldeki APK paketten (4 Ağu 21:33) eski |
+
+> 🔴 **Efendim'in yapması gereken:** `EXPO_PUBLIC_WEB_BASE` EAS'a tanımlanmalı
+> (`apps/mobile/EAS-ENV.md`). Tanımlanana kadar Ayarlar'daki dış bağlantılar
+> açılmaz — bu bilinçli, yabancı siteye götürmektense hiç götürmemek doğru.
+
+---
+
 ## 0. Özet — durum tablosu
 
 | # | Ekran | Durum |
@@ -69,18 +89,40 @@ yani desen biliniyordu, bu çağrıda atlanmış.
 
 **Görülen:** Nota ikonu · *"Keşif yüklenemedi — Tekrar dene."*
 
-**Kök neden:** Recap ile **aynı hata**.
+> ### ⚠️ BU BÖLÜMÜN İLK TEŞHİSİ YANLIŞTI (düzeltme: 2026-08-05 akşam)
+>
+> Burada "Recap ile aynı hata, `p_user_id` eksik" yazıyordu. **Değildi.**
+> Fonksiyon canlıda çalıştırılınca gerçek sebep çıktı:
+>
+> ```
+> ERROR 42702: column reference "shared_rare" is ambiguous
+> DETAIL: It could refer to either a PL/pgSQL variable or a table column.
+> ```
+>
+> `get_suggestions`'ın kendi OUT parametresi `shared_rare`; CTE'lerin içinde
+> sütun çıplak yazıldığı yerlerde PL/pgSQL ikisini karıştırıyor ve sorgu daha
+> planlanırken patlıyordu. Fonksiyon **hiçbir kullanıcı için** çalışmıyordu.
+>
+> İlk teşhisin yanlış olduğunun iki kanıtı:
+> - Canlı imza `get_suggestions(p_user_id uuid DEFAULT auth.uid(), ...)` —
+>   parametre **isteğe bağlı**, eksik olması hata vermez.
+> - Web tarafı da (`src/lib/social/discover.ts:168`) aynı şekilde yalnız
+>   `p_limit` göndererek çağırıyor. Yani Keşif **web'de de kırıktı**; mobile
+>   özgü bir hata değildi.
+>
+> **Neden yanlış çıktı:** bu bölüm koda bakarak yazıldı, fonksiyon
+> ÇALIŞTIRILMADI (CLAUDE.md §1.2 — "ölçüme güven, kaynağa değil"). İmza bile
+> hafızadan yazılmış, `pg_proc`'tan doğrulanmamıştı.
+>
+> **Düzeltme:** migration `0220_get_suggestions_shared_rare_belirsizligi.sql`
+> — tüm CTE sütunları takma adla nitelendi. Mantık değişmedi.
 
-```
-DB imzası : get_suggestions(p_user_id uuid, p_limit integer)
-Mobil      : supabase.rpc('get_suggestions', { p_limit: 12 })
-                                              ^^^ p_user_id YOK
-```
+**Ek düzeltme (yine de yapıldı):** `queries.ts:167` artık `p_user_id`'yi
+**açıkça** geçiyor. Zorunlu olduğu için değil — fonksiyon kendini
+`p_user_id IS DISTINCT FROM auth.uid()` ile koruyor ve oturum düşmüşse
+varsayılan `NULL` olup sessizce boş liste dönerdi. Açık geçince niyet net.
 
-**Dosya:** `apps/mobile/src/lib/queries.ts:167`
-
-**Not:** Hafızadaki kayda göre Keşif'te zaten 5 test profili + 3 organik
-kullanıcı var. Yani veri var, çağrı kırık.
+**Not:** Keşif'te 5 test profili + 3 organik kullanıcı var; veri mevcut.
 
 ---
 

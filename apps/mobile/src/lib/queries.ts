@@ -23,7 +23,16 @@ export function useRecaps(periodType: 'month' | 'year') {
   return useQuery({
     queryKey: ['recaps', periodType],
     queryFn: async (): Promise<RecapRow[]> => {
-      const { data, error } = await supabase.rpc('list_recaps', { p_period_type: periodType })
+      // ⚠ `p_user_id` ZORUNLU (canlı imza: `list_recaps(p_user_id uuid,
+      // p_period_type text)` — varsayılanı YOK). Eksikken PostgREST fonksiyonu
+      // hiç bulamıyor (`42883 does not exist`) → 404 → ekran "yüklenemedi"
+      // deyip kullanıcıya "bağlantını kontrol et" diyordu; yanlış sebep.
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user) return []
+      const { data, error } = await supabase.rpc('list_recaps', {
+        p_user_id: user.user.id,
+        p_period_type: periodType,
+      })
       if (error) throw error
       return (data ?? []) as RecapRow[]
     },
@@ -164,7 +173,16 @@ export function useSuggestions() {
   return useQuery({
     queryKey: ['suggestions'],
     queryFn: async (): Promise<Suggestion[]> => {
-      const { data, error } = await supabase.rpc('get_suggestions', { p_limit: 12 })
+      // `p_user_id`'nin varsayılanı `auth.uid()`; yine de AÇIKÇA geçiyoruz.
+      // Sebep: fonksiyon `p_user_id IS DISTINCT FROM auth.uid()` ile kendini
+      // koruyor — oturum düşmüşse varsayılan NULL olur ve sessizce boş liste
+      // döner. Açık geçince niyet net, davranış aynı.
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user) return []
+      const { data, error } = await supabase.rpc('get_suggestions', {
+        p_user_id: user.user.id,
+        p_limit: 12,
+      })
       if (error) throw error
       type Row = {
         candidate_id: string

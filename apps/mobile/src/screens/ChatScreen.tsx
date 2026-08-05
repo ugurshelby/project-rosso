@@ -157,13 +157,45 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
   )
 }
 
+/** Baloncuk altındaki saat — `14:32`. Cihazın yerel saatine göre. */
+function saat(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+}
+
 function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
+  const zaman = saat(message.createdAt)
   return (
     <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowOther]}>
       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
         <Text variant="body" color={mine ? colors.accentFg : colors.textPrimary}>
           {message.body}
         </Text>
+        {/* Zaman damgası + okundu (2026-08-05 denetimi): veri (`createdAt`,
+            `readAt`) zaten geliyordu ama HİÇ gösterilmiyordu — kullanıcı
+            mesajın ne zaman gittiğini ve okunup okunmadığını göremiyordu.
+            Okundu yalnız KENDİ mesajımda anlamlı; karşı tarafınkinde
+            göstermek bilgi vermez. */}
+        <View style={styles.meta}>
+          {zaman ? (
+            <Text
+              style={styles.metaText}
+              color={mine ? colors.accentFg : colors.textSecondary}
+            >
+              {zaman}
+            </Text>
+          ) : null}
+          {mine ? (
+            <Text
+              style={styles.metaText}
+              color={colors.accentFg}
+              accessibilityLabel={message.readAt ? 'Okundu' : 'İletildi'}
+            >
+              {message.readAt ? '✓✓' : '✓'}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </View>
   )
@@ -182,6 +214,17 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     borderRadius: radius.lg,
   },
+  // Saat + okundu satırı: baloncuğun İÇİNDE, metnin altında, sağa yaslı.
+  // `opacity` ile geri plana atılır — mesajın kendisi baskın kalmalı.
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: space[1],
+    marginTop: space[1],
+    opacity: 0.7,
+  },
+  metaText: { fontSize: fontSize.xs },
   bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: radius.sm },
   bubbleOther: {
     backgroundColor: colors.navBg,

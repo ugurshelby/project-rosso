@@ -62,23 +62,39 @@ albüm kaydetme, sanatçı takip, playlist follow) artık **tek uçtan** yapıl�
 
 | İşlem | Doğru çağrı |
 |---|---|
-| **Şarkı beğen** | `PUT /v1/me/library?uris=spotify:track:{id}` |
-| **Beğeniyi kaldır** | `DELETE /v1/me/library?uris=spotify:track:{id}` |
-| **Playlist oluştur** | `POST /v1/me/playlists` (gövde: `{name, description?, public}`) |
-| **Playlist'i kütüphaneye ekle** (follow) | `PUT /v1/me/library?uris=spotify:playlist:{id}` |
-| **Playlist'e şarkı ekle** | `POST /v1/playlists/{id}/items` (gövde: `{uris:[...]}`) |
-| **Playlist'ten şarkı çıkar** | `DELETE /v1/playlists/{id}/items` (gövde: `{tracks:[{uri}]}`) |
-| **Playlist sırasını değiştir** | `PUT /v1/playlists/{id}/items` |
-| **Playlist adı/açıklaması** | `PUT /v1/playlists/{id}` |
-| **Playlist kapağı yükle** | `PUT /v1/playlists/{id}/images` (`ugc-image-upload` izni) |
+| İşlem | Doğru çağrı | Ölçüldü |
+|---|---|---|
+| **Şarkı beğen** | `PUT /v1/me/library?uris=spotify:track:{id}` | ✅ 200 |
+| **Beğeniyi kaldır** | `DELETE /v1/me/library?uris=spotify:track:{id}` | ✅ 200 |
+| **Playlist oluştur** | `POST /v1/me/playlists` · gövde `{name, description?, public}` | ✅ 201 |
+| **Playlist'e şarkı ekle** | `POST /v1/playlists/{id}/items` · gövde `{uris:[...]}` | ✅ 201 |
+| **Playlist'ten şarkı çıkar** | `DELETE /v1/playlists/{id}/items` · gövde **`{items:[{uri}]}`** | ✅ 200 |
+| **Playlist adı/açıklaması** | `PUT /v1/playlists/{id}` · gövde `{name, description}` | ✅ 200 |
+| **Playlist içeriğini oku** | `GET /v1/playlists/{id}/items` | ✅ 200 |
+| **Playlist sırasını değiştir** | `PUT /v1/playlists/{id}/items` | 📄 belgeden |
+| **Playlist kapağı yükle** | `PUT /v1/playlists/{id}/images` (`ugc-image-upload`) | 📄 belgeden |
+| **Playlist'i kütüphaneden çıkar** | `DELETE /v1/me/library?uris=spotify:playlist:{id}` | ✅ 200 |
 
-⚠ **`/me/library`'nin iki tuzağı** (ikisi de ölçümle bulundu):
+⛔ **Playlist "follow" çağrısı YAPMA.** `POST /me/playlists` listeyi zaten
+kütüphaneye ekler (ölçüldü: hemen `contains → [true]`, `/me/playlists`'te
+görünüyor). Ayrıca follow denemesi **500** döndürür — zaten üye olana tekrar
+üyelik yok. Eski `PUT /playlists/{id}/followers` ise tamamen kaldırıldı (403).
 
-1. **id değil URI** — `spotify:track:...`, `spotify:playlist:...`
-2. **gövde değil SORGU DİZESİ** — `?uris=a,b`. Gövdeyle `{uris:[...]}`
-   gönderilirse `400 Missing required field: uris` döner.
+⚠ **Üç tuzak — hepsi canlı ölçümle bulundu, hiçbiri belgede açıkça yazmıyor:**
 
-Playlist uçları ise tam tersi: **gövde** kullanır. İkisini karıştırma.
+1. **`/me/library` id değil URI alır** — `spotify:track:...`
+2. **`/me/library` gövde değil SORGU DİZESİ** — `?uris=a,b`.
+   Gövdeyle → `400 Missing required field: uris`
+3. **Playlist uçları tam tersi: GÖVDE kullanır.** Üstelik anahtar adları
+   metoda göre değişir:
+
+| Çağrı | Gövde anahtarı | Yanlışı |
+|---|---|---|
+| `POST /playlists/{id}/items` | `{"uris": ["spotify:track:x"]}` | — |
+| `DELETE /playlists/{id}/items` | `{"items": [{"uri": "spotify:track:x"}]}` | `{"tracks":...}` → 400 *"No uris provided"* · `{"items":["uri"]}` → 400 *"Invalid base62 id"* |
+
+Ekleme düz URI dizisi, silme ise `{uri}` **nesnesi** ister. Bu asimetri
+belgede yok; 2026-08-05'te dört biçim denenerek bulundu.
 
 ⚠ **403 sebebini SÖYLEMEZ** — yalnız `{"error":{"status":403,"message":
 "Forbidden"}}`. Bir çağrı 403 veriyorsa **önce uç noktanın hâlâ var olduğunu

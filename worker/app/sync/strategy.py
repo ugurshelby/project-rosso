@@ -74,15 +74,23 @@ async def apply_spotify_diff(
                 logger.error("Spotify add exception: %s", exc)
 
         # Remove tracks — Feb 2026: /playlists/{id}/items (DELETE)
+        #
+        # ⚠ Gövde anahtarı "tracks" DEĞİL **"items"**. Uç yeniden adlandırılırken
+        # parametre de değişti (Migration Guide: "Parameter tracks renamed to
+        # items"). Eskisi 400 "No uris provided" döner — 2026-08-05'te canlıda
+        # ölçüldü, silme sessizce hiç çalışmıyordu.
+        #
+        # ⚠ Öğe biçimi de sabit: {"uri": "..."} nesnesi. Düz string dizisi
+        # ("items": ["spotify:track:x"]) 400 "Invalid base62 id" verir.
         for i in range(0, len(diff.to_remove), 100):
             batch = diff.to_remove[i:i + 100]
-            tracks_body = [{"uri": f"spotify:track:{t.platform_id}"} for t in batch]
+            items_body = [{"uri": f"spotify:track:{t.platform_id}"} for t in batch]
             try:
                 r = await client.request(
                     "DELETE",
                     f"https://api.spotify.com/v1/playlists/{playlist_platform_id}/items",
                     headers=headers,
-                    json={"tracks": tracks_body},
+                    json={"items": items_body},
                 )
                 if r.status_code in (200, 201):
                     result.removed += len(batch)

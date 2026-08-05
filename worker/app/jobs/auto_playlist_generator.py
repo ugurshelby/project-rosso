@@ -188,23 +188,13 @@ async def _create_spotify_playlist(
                 json={"uris": uris},
             )
 
-        # FOLLOW — kütüphaneye ekle (ikincil, hata playlist'i düşürmez).
-        try:
-            follow_resp = await client.put(
-                f"https://api.spotify.com/v1/playlists/{playlist_id}/followers",
-                headers={
-                    "Authorization": f"Bearer {access_token}",
-                    "Content-Type": "application/json",
-                },
-                json={"public": False},
-            )
-            if follow_resp.status_code not in (200, 204):
-                logger.warning(
-                    "Spotify follow failed (%s) — playlist %s kütüphanede görünmeyebilir",
-                    follow_resp.status_code, playlist_id,
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Spotify follow exception %s: %s", playlist_id, exc)
+        # ⚠ FOLLOW ÇAĞRISI KALDIRILDI (2026-08-05). İki ayrı sebeple ölüydü:
+        #   1. `PUT /playlists/{id}/followers` Şubat 2026'da KALDIRILDI → 403
+        #   2. Gereksiz: `POST /me/playlists` listeyi zaten kütüphaneye ekliyor
+        #      (canlıda ölçüldü — oluşturur oluşturmaz `/me/library/contains`
+        #      `[true]` dönüyor ve liste `/me/playlists`'te görünüyor).
+        # Halefi `PUT /me/library` ile denendi: zaten üye olana tekrar üyelik
+        # **500** veriyor. Doğru davranış hiç çağırmamak.
 
         # KAPAK — varsayılan kapak (ikincil, ugc-image-upload scope ister).
         if cover_path is not None:

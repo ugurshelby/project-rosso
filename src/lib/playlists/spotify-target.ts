@@ -41,13 +41,13 @@ export async function getSpotifyToken(userId: string): Promise<string> {
  *
  * KRİTİK (2026-07-09): /users/{uuid}/playlists DEĞİL /me/playlists — Supabase
  * UUID'si Spotify user id sanılınca 404 alınıyordu.
- * KRİTİK (2026-07-25): /me/playlists POST playlist'i oluşturur ama KÜTÜPHANEYE
- * otomatik EKLEMEZ — ayrıca "follow" gerekir, yoksa "Kitaplığım"da görünmez.
- * Follow ikincil: başarısız olsa da playlist oluştu.
- * KRİTİK (2026-08-05): follow artık `PUT /playlists/{id}/followers` DEĞİL
- * `PUT /me/library` (Şubat 2026 Dev Mode değişikliği — eskisi KALDIRILDI, 403
- * döner). Yeni uç **id değil URI** alır ve URI'yi **sorgu dizesinde** bekler
- * (gövdeyle gönderilirse `400 Missing required field: uris` — ölçüldü).
+ *
+ * ⚠ AYRI FOLLOW ÇAĞRISI YOK (2026-08-05 ölçümü). Eskiden `POST /me/playlists`
+ * sonrası ayrıca "follow" ediliyordu, yoksa listenin Kitaplığım'da görünmediği
+ * varsayılıyordu. Canlıda ölçüldü: oluşturma zaten kütüphaneye ekliyor —
+ * `/me/library/contains` hemen `[true]` dönüyor ve liste `/me/playlists`'te
+ * görünüyor. Fazladan follow çağrısı işe yaramadığı gibi **500** döndürüyor
+ * (zaten üye olan listeye tekrar üye olunmuyor) ve log'u kirletiyordu.
  */
 export async function createSpotifyPlaylist(
   userId: string,
@@ -70,26 +70,6 @@ export async function createSpotifyPlaylist(
     throw new Error(`Spotify create playlist error: ${res.status} ${detail.slice(0, 200)}`)
   }
   const data = (await res.json()) as { id: string }
-
-  try {
-    const followRes = await fetchWithRetry(
-      `https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(`spotify:playlist:${data.id}`)}`,
-      {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      },
-    )
-    if (!followRes.ok) {
-      console.warn(
-        `Spotify follow playlist ${data.id} başarısız: ${followRes.status} — ` +
-          `playlist oluştu ama kütüphanede görünmeyebilir`,
-      )
-    }
-  } catch (err) {
-    console.warn(
-      `Spotify follow playlist ${data.id} exception: ${err instanceof Error ? err.message : String(err)}`,
-    )
-  }
 
   return data.id
 }

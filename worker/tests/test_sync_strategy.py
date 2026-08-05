@@ -61,3 +61,14 @@ class TestSpotifyStrategy:
 
         assert result.removed == 1
 
+        # ⚠ Gövde sözleşmesi — 2026-08-05'te canlıda ölçüldü, dört biçim denendi:
+        #   {"items":[{"uri":...}]}  -> 200 ✅ (tek doğru)
+        #   {"tracks":[{"uri":...}]} -> 400 "No uris provided"   (Şub 2026 öncesi)
+        #   {"items":["uri"]}        -> 400 "Invalid base62 id"
+        # Bu assert olmadan anahtar adı sessizce eskiyebilir ve silme hiç
+        # çalışmazken testler yeşil kalır (aynı hata beğenide yaşandı).
+        _, kwargs = mock_client.request.call_args
+        body = kwargs["json"]
+        assert "items" in body, "gövde anahtarı 'items' olmalı ('tracks' değil)"
+        assert body["items"] == [{"uri": "spotify:track:sp1"}]
+

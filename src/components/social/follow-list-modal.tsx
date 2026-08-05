@@ -62,6 +62,10 @@ export function FollowListModal({
     abortRef.current?.abort()
     const ac = new AbortController()
     abortRef.current = ac
+    // `load` veri çekmeye `setLoading(true)` ile başlar. Modal AÇILDIĞINDA
+    // istek atmak tam olarak "harici sistemle senkronizasyon"dur; yükleniyor
+    // durumunu ilk turda göstermek isteriz (geciktirmek boş liste flaşı yapar).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load(tab, 0, ac.signal)
 
     return () => ac.abort()

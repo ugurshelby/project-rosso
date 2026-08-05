@@ -69,16 +69,32 @@ export function useAutosave<T>(options: UseAutosaveOptions<T>) {
   const savedHideRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const flushInFlightRef = useRef<Promise<AutosaveFlushResult> | null>(null)
 
+  // Seçenekleri ref'te tutmanın amacı: `flush`/`payloadDirty` her render'da
+  // yeniden kurulmasın ama HER ZAMAN en güncel callback'i çağırsın.
+  //
+  // ⚠ Atama render gövdesinde yapılıyordu (`optionsRef.current = {...}`).
+  // React bir render'ı atabilir veya iki kez koşabilir (StrictMode,
+  // concurrent); ekrana ULAŞMAYAN bir render'ın değerleri ref'e yazılırsa
+  // sonraki kayıt eski/yanlış `save`i çağırabilir. Yazma efektte yapılır —
+  // efekt yalnız işlenen (committed) render'dan sonra koşar.
   const optionsRef = useRef({ getPayload, isEqual, save, queueKey, onSaved })
-  optionsRef.current = { getPayload, isEqual, save, queueKey, onSaved }
+  useEffect(() => {
+    optionsRef.current = { getPayload, isEqual, save, queueKey, onSaved }
+  }, [getPayload, isEqual, save, queueKey, onSaved])
 
   const payloadDirty = useCallback(() => {
     const current = optionsRef.current.getPayload()
     return !optionsRef.current.isEqual(current, lastSavedRef.current)
   }, [])
 
+  // `resetKey` değişimi = "başka bir kaydı düzenlemeye geçtik" (örn. farklı
+  // profil). Bekleyen kaydetmeyi iptal edip durumu sıfırlamak ZORUNLU;
+  // yoksa önceki formun "Kaydedildi"si yeni formda asılı kalır.
   useEffect(() => {
     lastSavedRef.current = optionsRef.current.getPayload()
+    // Durum sıfırlama harici bir değişime (resetKey) tepkidir; sonraki tura
+    // ertelemek eski durumu bir kare boyunca gösterirdi.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setStatus('idle')
     setErrorMessage(null)
     if (debounceRef.current) {
@@ -208,6 +224,12 @@ export function useAutosave<T>(options: UseAutosaveOptions<T>) {
     scheduleSave,
     markDirty,
     flush,
+    /* `isDirty` formun ANLIK hâlini bildirir ("kaydedilmemiş değişiklik var
+       mı?"). Kaynağı zaten çağıranın kendi state'i; `lastSavedRef` yalnız son
+       kaydedilen kopyayı tutar. State'e kopyalamak iki gerçek kaynağı senkron
+       tutmayı gerektirir ve her tuş vuruşunda fazladan render doğurur. Değer
+       her render'da yeniden hesaplandığı için bayatlamaz. */
+    // eslint-disable-next-line react-hooks/refs
     isDirty: payloadDirty(),
   }
 }

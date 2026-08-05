@@ -35,24 +35,79 @@ Kullanıcı → Spotify OAuth → authorization_code
 
 **Token yenileme:** `access_token` 1 saat geçerli. Worker ve API route'ları kullanmadan önce `refresh_token` ile otomatik yeniler.
 
-### Kullanılan Endpoint'ler (Mevcut)
+### Kullanılan Endpoint'ler — OKUMA
 
 | Endpoint | Kullanım |
 |---|---|
-| `GET /v1/me` | Kullanıcı profili (display_name, country, product) |
+| `GET /v1/me` | Kullanıcı profili (display_name, id) — ⚠ `country`/`product`/`email` **artık dönmez** |
 | `GET /v1/me/playlists` | Kullanıcı playlist listesi |
-| `GET /v1/playlists/{id}/tracks` | Playlist şarkıları |
+| `GET /v1/playlists/{id}/items` | Playlist şarkıları — ⚠ `/tracks` DEĞİL |
 | `GET /v1/artists/{id}` | Sanatçı metadata (ISRC backfill için) |
-| `GET /v1/tracks/{id}` | Track metadata + ISRC |
+| `GET /v1/tracks/{id}` | Track metadata + ISRC — ⚠ **tekil**, `?ids=` toplu uç kaldırıldı |
+| `GET /v1/me/top/{type}` | En çok dinlenen sanatçı/şarkı (çalışıyor — 2026-08-05 ölçüldü) |
+| `GET /v1/me/player/recently-played` | Son çalınanlar (50 kayıt) |
+| `GET /v1/me/library/contains?uris=` | Bir şey kütüphanede mi? — ⚠ `/me/tracks/contains` DEĞİL |
 
-### Dev Mode Kısıtları
+### ★ YAZMA İŞLEMLERİ — nasıl yapılır (2026-08-05, canlıda doğrulandı)
 
-Spotify uygulaması şu an **Development Mode**'da. Bu modda:
-- Yalnızca allowlist'e eklenen 25 kullanıcı uygulamamızı kullanabilir
-- `GET /v1/me/top` (top tracks/artists) endpoint'i **kapalı** — Extended Access gerekiyor
-- `GET /v1/me/player/recently-played` erişilebilir (25 track limiti)
+> Bu bölüm bir kez pahalıya mal oldu: Şubat 2026'da uçlar değişti, Rosso
+> eskilerini çağırmaya devam etti, **beğeni butonu haftalarca sessizce
+> çalışmadı** ve dört doğrulama (build/lint/test/type-check) de geçti.
+> Ayrıntı: `logs/2026-08-05.md`.
 
-Production'a geçiş için Spotify Extended Access başvurusu gerekiyor (ilk 10 gerçek kullanıcıda).
+**Altın kural:** Kütüphaneye bir şey **eklemek/çıkarmak** (şarkı beğenisi,
+albüm kaydetme, sanatçı takip, playlist follow) artık **tek uçtan** yapılır:
+`/v1/me/library`. Tür-özel uçların (`/me/tracks`, `/me/albums`,
+`/me/following`, `/playlists/{id}/followers`) **hepsi kaldırıldı → 403.**
+
+| İşlem | Doğru çağrı |
+|---|---|
+| **Şarkı beğen** | `PUT /v1/me/library?uris=spotify:track:{id}` |
+| **Beğeniyi kaldır** | `DELETE /v1/me/library?uris=spotify:track:{id}` |
+| **Playlist oluştur** | `POST /v1/me/playlists` (gövde: `{name, description?, public}`) |
+| **Playlist'i kütüphaneye ekle** (follow) | `PUT /v1/me/library?uris=spotify:playlist:{id}` |
+| **Playlist'e şarkı ekle** | `POST /v1/playlists/{id}/items` (gövde: `{uris:[...]}`) |
+| **Playlist'ten şarkı çıkar** | `DELETE /v1/playlists/{id}/items` (gövde: `{tracks:[{uri}]}`) |
+| **Playlist sırasını değiştir** | `PUT /v1/playlists/{id}/items` |
+| **Playlist adı/açıklaması** | `PUT /v1/playlists/{id}` |
+| **Playlist kapağı yükle** | `PUT /v1/playlists/{id}/images` (`ugc-image-upload` izni) |
+
+⚠ **`/me/library`'nin iki tuzağı** (ikisi de ölçümle bulundu):
+
+1. **id değil URI** — `spotify:track:...`, `spotify:playlist:...`
+2. **gövde değil SORGU DİZESİ** — `?uris=a,b`. Gövdeyle `{uris:[...]}`
+   gönderilirse `400 Missing required field: uris` döner.
+
+Playlist uçları ise tam tersi: **gövde** kullanır. İkisini karıştırma.
+
+⚠ **403 sebebini SÖYLEMEZ** — yalnız `{"error":{"status":403,"message":
+"Forbidden"}}`. Bir çağrı 403 veriyorsa **önce uç noktanın hâlâ var olduğunu
+kontrol et**, izin aramaya sonra geç. (Bu sırayı ters yapmak iki tur kaybettirdi.)
+
+**Gereken izinler:** `user-library-modify` (beğeni/kütüphane yazma) ·
+`playlist-modify-private` + `playlist-modify-public` · `ugc-image-upload`.
+Yeni izin eklerken OAuth'a `show_dialog=true` şart — yoksa Spotify onay
+ekranını atlar ve yeni izin sessizce gelmez.
+
+### Dev Mode Kısıtları (Şubat 2026 sonrası)
+
+Spotify uygulaması **Development Mode**'da (`Client ID: bd2ed9d1...`):
+
+- **5 kullanıcı** sınırı (eskiden 25). Şu an 2/5: Efendim + Ferzan
+- App sahibinin **Spotify Premium** olması şart — düşerse uygulama durur
+- Toplu metadata uçları (`GET /tracks?ids=`, `/artists?ids=`…) **kaldırıldı**;
+  tekil çağrı + 250ms geçit
+- `GET /search` limiti **maks 10** (varsayılan 5) — eskiden 50
+- `/browse/*`, `/artists/{id}/top-tracks`, `/markets`, `GET /users/{id}` yok
+- Playlist içeriği yalnız kullanıcının **sahibi/katkıcısı olduğu** listelerde döner
+
+**Kaybolan alanlar** (kod `undefined` beklemeli): Track/Album `popularity`,
+`available_markets` · Artist `followers`, `popularity` · User `country`,
+`email`, `product`, `explicit_content`.
+✅ `external_ids` (ISRC) Mart 2026'da **geri alındı** — duruyor.
+
+Kaynak: `docs/platform-dev-docs/` → Şubat 2026 Changelog + Migration Guide.
+Extended Quota'ya geçilirse bu kısıtların hiçbiri uygulanmaz.
 
 ### Ek Araçlar
 

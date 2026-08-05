@@ -38,8 +38,12 @@ export async function getSpotifyToken(userId: string): Promise<string> {
  * KRİTİK (2026-07-09): /users/{uuid}/playlists DEĞİL /me/playlists — Supabase
  * UUID'si Spotify user id sanılınca 404 alınıyordu.
  * KRİTİK (2026-07-25): /me/playlists POST playlist'i oluşturur ama KÜTÜPHANEYE
- * otomatik EKLEMEZ — ayrıca "follow" (PUT .../followers) gerekir, yoksa
- * "Kitaplığım"da görünmez. Follow ikincil: başarısız olsa da playlist oluştu.
+ * otomatik EKLEMEZ — ayrıca "follow" gerekir, yoksa "Kitaplığım"da görünmez.
+ * Follow ikincil: başarısız olsa da playlist oluştu.
+ * KRİTİK (2026-08-05): follow artık `PUT /playlists/{id}/followers` DEĞİL
+ * `PUT /me/library` (Şubat 2026 Dev Mode değişikliği — eskisi KALDIRILDI, 403
+ * döner). Yeni uç **id değil URI** alır ve URI'yi **sorgu dizesinde** bekler
+ * (gövdeyle gönderilirse `400 Missing required field: uris` — ölçüldü).
  */
 export async function createSpotifyPlaylist(
   userId: string,
@@ -65,11 +69,10 @@ export async function createSpotifyPlaylist(
 
   try {
     const followRes = await fetchWithRetry(
-      `https://api.spotify.com/v1/playlists/${data.id}/followers`,
+      `https://api.spotify.com/v1/me/library?uris=${encodeURIComponent(`spotify:playlist:${data.id}`)}`,
       {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ public: false }),
       },
     )
     if (!followRes.ok) {

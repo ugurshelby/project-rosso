@@ -8,7 +8,7 @@ from typing import Any
 
 from app.matching.matcher import match_track
 from app.matching.repo import SupabaseTrackRepo
-from app.services import cooldown
+from app.services import api_gate
 from app.services.logger import log_event
 from app.services.spotify_allowlist import mark_access
 from app.services.spotify_recently_played import (
@@ -21,7 +21,10 @@ from app.services.spotify_token import get_valid_spotify_token
 
 logger = logging.getLogger("rosso.worker.recently_played_runner")
 
-_PROVIDER = "spotify_recently_played"
+# ⚠ Eski `_PROVIDER = "spotify_recently_played"` KALDIRILDI (plan 08, 2026-08-05).
+# Ayrı havuz, cezanın hesap geneli olduğu ölçülünce yanlış model çıktı:
+# catalog uçları 429 alırken bu havuz "temiz" görünüyor ve istek atmaya devam
+# ediyordu. Artık merkezî geçit (`api_gate.SCOPE_USER`) kullanılıyor.
 
 
 def run_one_recently_played_sync(
@@ -34,10 +37,26 @@ def run_one_recently_played_sync(
     Mantık tek yerde — cron ile anlık tetik aynı runner'ı kullanır.
     {outcome, users_processed, events_written, errors} döner.
     """
-    blocked, _ = cooldown.is_blocked(client, _PROVIDER)
-    if blocked:
-        logger.warning("Spotify recently-played cron: cooldown aktif — atlanıyor")
-        return {"outcome": "blocked", "users_processed": 0, "events_written": 0}
+    # ── Merkezî geçit (plan 08 / 2026-08-05) ────────────────────────────────
+    # ⚠ Bu runner ESKİDEN kendi ayrı havuzunu kullanıyordu
+    # (`spotify_recently_played`). Ölçüm cezanın HESAP GENELİ olduğunu
+    # gösterdi: catalog uçları 429 alırken bu da aynı kotayı yiyor. İki havuz
+    # birbirinden habersizken biri ceza yerken diğeri istek atmaya devam
+    # ediyordu — merkezî geçit ikisini tek mantıkta birleştirir.
+    #
+    # Öncelik HIGH: Dashboard'un İLK gördüğü bölüm "Son Dinlenenler".
+    # Bütçe kısıtlandığında paket içeriğinden sonraki sırayı bu alır.
+    gate = api_gate.check(client, api_gate.SCOPE_USER, priority=api_gate.PRIORITY_HIGH)
+    if not gate.allowed:
+        logger.warning(
+            "Spotify recently-played: geçit kapalı (%s) — atlanıyor", gate.reason
+        )
+        return {
+            "outcome": "blocked" if gate.reason == "blocked" else "skipped",
+            "users_processed": 0,
+            "events_written": 0,
+            "gate_reason": gate.reason,
+        }
 
     q = (
         client.table("platform_connections")
@@ -104,7 +123,19 @@ def run_one_recently_played_sync(
             errors += 1  # S1: atlandı ama sayıldı — outcome dürüst kalsın
             continue
         except SpotifyRateLimitError as exc:
-            cooldown.set_cooldown(client, _PROVIDER, exc.retry_after or 60.0, reason="429")
+            # ⚠ Varsayılan 60 sn DEĞİL 1 saat (kural §1): ölçüm Spotify'ın
+            # 23,86 SAAT ceza verebildiğini gösterdi. `Retry-After` okunamazsa
+            # 60 sn beklemek, ceza sürerken tekrar tekrar duvara koşmaktır.
+            #
+            # `record_429` ayrıca BÜTÇEYİ de kapatır: 429 aldıysak günlük
+            # kotayı zaten aşmışız demektir; sayacı olduğu yerde bırakmak
+            # ceza bitince aynı hataya koşmak olurdu.
+            api_gate.record_429(
+                client,
+                api_gate.SCOPE_USER,
+                exc.retry_after,
+                reason="recently_played_429",
+            )
             interrupted = True  # kalan kullanıcılar bu turda hiç denenmedi
             break
 

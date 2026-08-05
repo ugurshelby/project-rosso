@@ -155,13 +155,41 @@ isteniyor — israf buradaydı.
 ⚠ **Silmeden önce ölç:** kaldırıldıktan sonra 1 hafta boyunca paketlerdeki
 doluluk düşüyor mu? Düşmüyorsa karar doğrulanmış olur.
 
-### v4 — 🔑 "railway limit takibi sistemi" (BEKLİYOR — anahtar sözle başlar)
+### v4 — 🔑 "railway limit takibi sistemi" ✅ **UYGULANDI (2026-08-05)**
 
-> **Efendim (2026-08-05):** Bu iş YALNIZ **"railway limit takibi sistemi
-> kuralım"** dendiğinde uygulamaya geçer. O sözü duymadan kod yazılmaz.
+> Anahtar söz verildi, sistem kuruldu. Ayrıntı: `logs/2026-08-05.md`.
 >
 > **Amaç:** *"Hiç ceza yemeyeceğiz çünkü sistem her zaman hiyerarşiye uygun,
 > limitten haberdar ve limit sınırına uygun çalışacak."*
+
+**⚠ İLK ÖLÇÜM PLANIN VARSAYIMINI ÇÜRÜTTÜ:** `X-RateLimit-Remaining` diye bir
+başlık **YOK** (canlı ölçüm, tüm başlıklar döküldü). "Başlıktan kalan limiti
+oku" maddesi uygulanamaz — **kendi sayacımızı** kurduk.
+
+**Ceza yiye yiye ölçüldü (Efendim'in kararı):**
+
+| # | Bulgu |
+|---|---|
+| 1 | Sınır **HIZ DEĞİL** — 20 istek/sn'de bile 200 istek ceza almadı |
+| 2 | Sınır **HACİM** — 4 istek/sn'de **398 istekte** 429 |
+| 3 | Ceza **85.898 sn = 23,86 SAAT** — bir kez çarpınca gün bitiyor |
+| 4 | Ceza **uç bazlı** — `search` çalışırken `tracks` 429 |
+| 5 | Ceza **sabit bitişe sayar** — istek atmak uzatmıyor (önceki tezim yanlıştı) |
+
+**Kurulan:**
+- Migration **0215** (`api_budgets` + 3 RPC) · **0216** (forward-fix: iade
+  `used`'i eksiye düşürüyordu, canlı sınamada yakalandı)
+- `worker/app/services/api_gate.py` — üç kapılı merkezî geçit
+- 5 nokta bağlandı; 2 ayrı havuz (`spotify_recently_played`, `nightly_sync`)
+  kaldırıldı — biri ceza yerken diğeri istek atmaya devam ediyordu
+- Hiyerarşi: CRITICAL %0 · HIGH %10 · NORMAL %25 · LOW %60
+- Testler **651/651** (+12; `test_api_gate.py` geçidin kendi kanıtı)
+
+**Kalan:** admin görünürlüğü (`budget_status` panelde) — ayrı tur.
+
+---
+
+<details><summary>Uygulama öncesi plan notları (tarihsel)</summary>
 
 **Ölçülen sorun 1 — üç iş cooldown'a hiç uymuyor** (2026-08-05 taraması):
 
@@ -195,6 +223,12 @@ birbirinden habersiz**: biri ceza yerken diğeri istek atmaya devam eder.
 gerçekten gönderip göndermediğini **tek istekle ölç.** Ölçmeden "gönderiyor"
 varsaymak, ölçülmemiş bir iddiayı kurala çevirmek olur — ve tüm sistem o
 varsayımın üstüne kurulur.
+
+> ✅ **Bu uyarı işe yaradı:** ilk ölçüm başlığın var olmadığını gösterdi ve
+> tasarım daha kod yazılmadan değişti. Ölçmeden başlasaydık, sistemin tamamı
+> olmayan bir başlığı okumak üzere kurulmuş olurdu.
+
+</details>
 
 ---
 

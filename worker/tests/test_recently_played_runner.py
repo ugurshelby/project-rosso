@@ -1,5 +1,20 @@
 """recently_played_runner — play_events yazımı + yeni track INSERT + ISRC testleri."""
 from app.pipeline import recently_played_runner as runner
+from app.services.api_gate import GateDecision
+
+
+def _gecit_acik():
+    """Merkezî geçit izin veriyor (bütçe var, ceza yok).
+
+    Plan 08 (2026-08-05): runner artık `cooldown.is_blocked` yerine
+    `api_gate.check` kullanıyor — testler de o sözleşmeyi taklit eder.
+    """
+    return GateDecision(allowed=True, reason="ok", remaining=299, used=1, budget=300)
+
+
+def _gecit_kapali(reason="blocked", blocked_seconds=300):
+    """Geçit kapalı — istek atılmamalı."""
+    return GateDecision(allowed=False, reason=reason, blocked_seconds=blocked_seconds)
 
 
 class _WriteClient:
@@ -82,7 +97,7 @@ class _WriteClient:
 def test_new_track_inserted_with_isrc_and_play_event_written(monkeypatch):
     """Eşleşmeyen track yeni satır olarak eklenir (ISRC dahil), play_event yazılır."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-02T10:00:00Z", "spotify_id": "sp1", "title": "Song",
          "artists": ["Artist"], "isrc": "US1234567", "duration_ms": 180000},
@@ -111,7 +126,7 @@ def test_empty_garbage_item_not_inserted(monkeypatch):
     """Boş title/artists/spotify_id olan item track olarak INSERT edilmez,
     play_event de yazılmaz (P0 çöp bug'ı guard'ı, 2026-07-03)."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-02T10:00:00Z", "spotify_id": None, "title": "",
          "artists": [], "isrc": None, "duration_ms": 0},
@@ -128,24 +143,36 @@ def test_empty_garbage_item_not_inserted(monkeypatch):
     assert client.play_events_written == []   # play_event de yazılmaz
 
 
-def test_blocked_provider_skips_sync():
-    """Cooldown aktifse hiçbir işlem yapılmaz."""
-    import app.pipeline.recently_played_runner as r
-    orig_is_blocked = r.cooldown.is_blocked
-    r.cooldown.is_blocked = lambda c, p: (True, 300)
-    try:
-        client = _WriteClient(connections=[], existing_tracks=[])
-        result = r.run_one_recently_played_sync(client, http=None, crypto_key="key")
-        assert result["outcome"] == "blocked"
-    finally:
-        r.cooldown.is_blocked = orig_is_blocked
+def test_blocked_provider_skips_sync(monkeypatch):
+    """Ceza aktifse hiçbir işlem yapılmaz (merkezî geçit kapalı)."""
+    monkeypatch.setattr(
+        runner.api_gate, "check", lambda c, s, **k: _gecit_kapali("blocked")
+    )
+    client = _WriteClient(connections=[], existing_tracks=[])
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert result["outcome"] == "blocked"
+
+
+def test_butce_dolunca_istek_atilmaz(monkeypatch):
+    """Ceza YOKKEN de bütçe bittiyse durulur — asıl koruma bu (plan 08).
+
+    Ölçüm (2026-08-05): Spotify ~400 istekte 429 veriyor ve ceza 23,86 SAAT.
+    Yani "429 gelince dur" yetmez, 429'a hiç varmamak gerekir.
+    """
+    monkeypatch.setattr(
+        runner.api_gate, "check", lambda c, s, **k: _gecit_kapali("budget")
+    )
+    client = _WriteClient(connections=[], existing_tracks=[])
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert result["outcome"] == "skipped"
+    assert result["gate_reason"] == "budget"
 
 
 def test_401_deactivates_connection(monkeypatch):
     """401 alınca platform_connections.is_active=false yazılır, cron devam eder."""
     from app.services.spotify_recently_played import SpotifyAuthError
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
 
     def raise_401(tok, after, h):
         raise SpotifyAuthError()
@@ -168,7 +195,7 @@ def test_403_skips_user_without_deactivating(monkeypatch):
     atlanır ama cron çöker gibi görünmez — sessizce 'success' de demez (B3)."""
     from app.services.spotify_recently_played import SpotifyForbiddenError
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
 
     def raise_403(tok, after, h):
         raise SpotifyForbiddenError()
@@ -191,7 +218,7 @@ def test_mixed_403_and_ok_user_reports_partial(monkeypatch):
     """S1: bir kullanıcı 403, diğeri sağlıklı → 'partial' (dürüst karışık sonuç)."""
     from app.services.spotify_recently_played import SpotifyForbiddenError
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
 
     def fetch(tok, after, h):
         if fetch.calls == 0:
@@ -220,7 +247,7 @@ def test_latest_sync_stamp_is_newest_not_last(monkeypatch):
     """Spotify newest-first döner; damga en YENİ played_at olmalı, listenin son
     (en eski) item'ı değil (B2 — damga geriye yazma bug'ı)."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
     # API sırası: newest ilk, oldest son
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-10T12:57:00Z", "spotify_id": "sp-new", "title": "New",
@@ -241,7 +268,7 @@ def test_track_insert_conflict_rereads_instead_of_losing(monkeypatch):
     """INSERT çakışırsa (başka tur araya ekledi) None dönmek yerine tekrar okunur,
     play_event yine yazılır — dinleme kaybolmaz (B4)."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-02T10:00:00Z", "spotify_id": "sp-race", "title": "Race",
          "artists": ["A"], "isrc": None, "duration_ms": 150000},
@@ -290,7 +317,7 @@ def test_nearby_zip_play_event_skips_duplicate_write(monkeypatch):
     varsa (ZIP export'undan gelmiş olabilir) api_realtime satırı YAZILMAZ —
     Ferzan'da 328 çift kayıt / ~20 saat fazla süre yaratan bug'ın koruması."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-17T10:00:02Z", "spotify_id": "sp1", "title": "Song",
          "artists": ["Artist"], "isrc": None, "duration_ms": 180000},
@@ -311,7 +338,7 @@ def test_nearby_zip_play_event_skips_duplicate_write(monkeypatch):
 def test_no_nearby_play_event_writes_normally(monkeypatch):
     """Pencere içinde çakışan kayıt yoksa normal yazım devam eder (regresyon)."""
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
     monkeypatch.setattr(runner, "fetch_recently_played", lambda tok, after, h: [
         {"played_at": "2026-07-17T10:00:00Z", "spotify_id": "sp1", "title": "Song",
          "artists": ["Artist"], "isrc": None, "duration_ms": 180000},
@@ -329,22 +356,35 @@ def test_no_nearby_play_event_writes_normally(monkeypatch):
 
 
 def test_429_sets_cooldown_and_stops_batch(monkeypatch):
-    """429 alınca set_cooldown çağrılır, kalan kullanıcılar bu turda işlenmez."""
+    """429 alınca ceza damgası + bütçe kapatma; kalan kullanıcılar işlenmez.
+
+    ⚠ Artık `cooldown.set_cooldown` değil `api_gate.record_429` çağrılır —
+    o hem cezayı yazar HEM bütçeyi kapatır. Bütçe kapatılmazsa ceza bitince
+    aynı duvara koşulur (ölçülen desen: cover_backfill 06:04'te 81 istekte
+    çarpmış, 13:04 ve 20:02'de 0 istekte).
+    """
     from app.services.spotify_recently_played import SpotifyRateLimitError
     monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
-    monkeypatch.setattr(runner.cooldown, "is_blocked", lambda c, p: (False, 0))
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
 
     def raise_429(tok, after, h):
         raise SpotifyRateLimitError(30.0)
     monkeypatch.setattr(runner, "fetch_recently_played", raise_429)
 
-    cooldowns = []
-    monkeypatch.setattr(runner.cooldown, "set_cooldown",
-                        lambda c, p, ra, reason: cooldowns.append((p, ra)))
+    kayitlar = []
+    monkeypatch.setattr(
+        runner.api_gate, "record_429",
+        lambda c, scope, ra, reason: kayitlar.append((scope, ra, reason)) or 30,
+    )
 
     client = _WriteClient(
         connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
         existing_tracks=[],
     )
-    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
-    assert ("spotify_recently_played", 30.0) in cooldowns
+    runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+
+    assert len(kayitlar) == 1, "429'da tam bir kez damga vurulmalı"
+    scope, retry_after, reason = kayitlar[0]
+    assert scope == "spotify:user", "merkezî geçidin kapsamı kullanılmalı"
+    assert retry_after == 30.0, "Spotify'ın istediği süre AYNEN geçirilmeli"
+    assert reason == "recently_played_429"

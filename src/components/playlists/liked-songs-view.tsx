@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Disc3, Heart } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { LikeButton } from '@/components/library/like-button'
+import { RefreshLikedButton } from './refresh-liked-button'
 import type { DiscoveryTrack, LikedSong } from '@/lib/library/liked-songs'
 import styles from '@/components/library/library-tabs.module.css'
 import heroStyles from './liked-songs-hero.module.css'
@@ -108,6 +109,10 @@ export function LikedSongsView({
           <p className={heroStyles.meta}>
             {likedTotal.toLocaleString('tr-TR')} şarkı · Spotify
           </p>
+          {/* Beğeniler ZIP'ten geldi (fotoğraf, canlı akış değil). Bu düğme
+              Spotify'daki gerçekle farkı kapatır — sayının neden tutmadığını
+              kullanıcı sormadan çözebilsin. */}
+          <RefreshLikedButton />
         </div>
       </header>
 

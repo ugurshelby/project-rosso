@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { Shield, Flag, Check } from 'lucide-react'
+import { ActionMenu } from '@/components/ui/action-menu/action-menu'
+import type { MenuAction } from '@/components/ui/action-menu/types'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
@@ -22,12 +24,11 @@ interface ReportBlockMenuProps {
   onBlocked?: () => void
 }
 
-type DialogMode = 'menu' | 'block' | 'report'
+type DialogMode = 'block' | 'report'
 
 /**
- * FAZ SOCIAL S6 — Yeniden kullanılabilir engelle/bildir aksiyonu.
- * Profil/mesaj/yorum yüzeylerinden çağrılır. Erişilebilir modal (native <dialog>:
- * focus trap + Esc). prefers-reduced-motion Modal/Button içinde ele alınır.
+ * FAZ SOCIAL S6 — Engelle/bildir aksiyonu.
+ * İlk adım ActionMenu (popover / bottom sheet); onay ve form Modal'da kalır.
  */
 export function ReportBlockMenu({
   targetUserId,
@@ -37,19 +38,16 @@ export function ReportBlockMenu({
   onBlocked,
 }: ReportBlockMenuProps) {
   const { toast } = useToast()
-  const [mode, setMode] = useState<DialogMode>('menu')
-  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<DialogMode | null>(null)
   const [category, setCategory] = useState<string>('')
   const [detail, setDetail] = useState('')
   const [pending, startTransition] = useTransition()
 
   const reportId = reportTargetId ?? targetUserId
 
-  function close() {
-    setOpen(false)
-    // Kapanış animasyonu sonrası mod/alanları sıfırla.
+  function closeModal() {
+    setMode(null)
     setTimeout(() => {
-      setMode('menu')
       setCategory('')
       setDetail('')
     }, 200)
@@ -60,7 +58,7 @@ export function ReportBlockMenu({
       const res = await blockUser(targetUserId)
       if (res.ok) {
         toast('success', `${targetName} engellendi.`)
-        close()
+        closeModal()
         onBlocked?.()
       } else {
         toast('error', res.error)
@@ -82,67 +80,59 @@ export function ReportBlockMenu({
       })
       if (res.ok) {
         toast('success', 'Raporun alındı. İncelenecek.')
-        close()
+        closeModal()
       } else {
         toast('error', res.error)
       }
     })
   }
 
-  const modalTitle =
-    mode === 'block'
-      ? 'Kullanıcıyı engelle'
-      : mode === 'report'
-        ? 'Bildir'
-        : 'Seçenekler'
+  const menuActions = useMemo<MenuAction[]>(
+    () => [
+      {
+        id: 'report',
+        label: 'Bildir',
+        description: 'Kural ihlali için ekibe ilet.',
+        icon: <Flag size={18} strokeWidth={1.5} aria-hidden />,
+        onSelect: () => setMode('report'),
+      },
+      {
+        id: 'block',
+        label: 'Engelle',
+        description: 'Karşılıklı takipler kaldırılır.',
+        icon: <Shield size={18} strokeWidth={1.5} aria-hidden />,
+        destructive: true,
+        onSelect: () => setMode('block'),
+      },
+    ],
+    [],
+  )
+
+  const modalTitle = mode === 'block' ? 'Kullanıcıyı engelle' : 'Bildir'
 
   return (
     <>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => {
-          setMode('menu')
-          setOpen(true)
-        }}
-        aria-label={`${targetName} için engelle veya bildir`}
+      <ActionMenu
+        actions={menuActions}
+        triggerLabel={`${targetName} için engelle veya bildir`}
+        sheetTitle="Seçenekler"
       >
-        <Shield size={16} strokeWidth={1.5} aria-hidden />
-        Engelle / Bildir
-      </Button>
-
-      <Modal open={open} onClose={close} title={modalTitle}>
-        {mode === 'menu' && (
-          <div className={styles.menu}>
-            <button
-              type="button"
-              className={styles.menuItem}
-              onClick={() => setMode('report')}
-            >
-              <Flag size={18} strokeWidth={1.5} aria-hidden />
-              <span className={styles.menuItemBody}>
-                <span className={styles.menuItemTitle}>Bildir</span>
-                <span className={styles.menuItemDesc}>
-                  Kural ihlali için ekibe ilet.
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.menuItem} ${styles.menuItemDanger}`}
-              onClick={() => setMode('block')}
-            >
-              <Shield size={18} strokeWidth={1.5} aria-hidden />
-              <span className={styles.menuItemBody}>
-                <span className={styles.menuItemTitle}>Engelle</span>
-                <span className={styles.menuItemDesc}>
-                  Karşılıklı takipler kaldırılır.
-                </span>
-              </span>
-            </button>
-          </div>
+        {({ ref, onClick, longPressHandlers, ...aria }) => (
+          <Button
+            ref={ref}
+            variant="secondary"
+            size="sm"
+            onClick={onClick}
+            {...longPressHandlers}
+            {...aria}
+          >
+            <Shield size={16} strokeWidth={1.5} aria-hidden />
+            Engelle / Bildir
+          </Button>
         )}
+      </ActionMenu>
 
+      <Modal open={mode !== null} onClose={closeModal} title={modalTitle}>
         {mode === 'block' && (
           <div className={styles.confirm}>
             <p className={styles.confirmText}>
@@ -151,7 +141,7 @@ export function ReportBlockMenu({
               alınsa bile eski takipler geri gelmez.
             </p>
             <div className={styles.actions}>
-              <Button variant="ghost" onClick={() => setMode('menu')} disabled={pending}>
+              <Button variant="ghost" onClick={closeModal} disabled={pending}>
                 Vazgeç
               </Button>
               <Button variant="danger" onClick={handleBlock} loading={pending}>
@@ -199,8 +189,8 @@ export function ReportBlockMenu({
             />
 
             <div className={styles.actions}>
-              <Button variant="ghost" onClick={() => setMode('menu')} disabled={pending}>
-                Geri
+              <Button variant="ghost" onClick={closeModal} disabled={pending}>
+                Vazgeç
               </Button>
               <Button
                 variant="primary"

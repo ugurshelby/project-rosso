@@ -4,6 +4,7 @@ import { useRef, useState, useEffect, useCallback } from 'react'
 import { Upload, CheckCircle2, AlertTriangle, RotateCcw, FileArchive, Clock, XCircle, Trash2, CalendarRange, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MatrixLoader } from '@/components/export/matrix-loader'
+import { ExportStageProgress, exportStagePresentation } from '@/components/export/export-stage-progress'
 import { useExportProgress } from '@/lib/export/use-export-progress'
 import { useToast } from '@/components/ui/toast'
 import { createClient } from '@/lib/supabase/client'
@@ -145,19 +146,14 @@ function PastJobRow({
 // dürüst bir bekleme deneyimi: Matrix animasyonu + "analiz ediliyor" mesajı.
 function ProcessingView({ job }: { job: ExportJobState | null }) {
   const period = formatPeriod(job?.period_start, job?.period_end)
-  const queued = job?.status === 'queued'
+  const stage = exportStagePresentation(job)
   return (
     <div className={styles.statusBox}>
       <MatrixLoader />
       <div className={styles.processingInfo}>
-        <span className={styles.processingHeadline}>
-          {queued ? 'Sıraya alındı' : 'Verilerin analiz ediliyor'}
-        </span>
-        <span className={styles.processingMessage}>
-          {queued
-            ? 'Yüklemen alındı, işleme birazdan başlayacak.'
-            : 'Bu işlem biraz sürebilir — tamamlandığında burada göreceksin. Sayfadan ayrılabilirsin.'}
-        </span>
+        <span className={styles.processingHeadline}>{stage.headline}</span>
+        <span className={styles.processingMessage}>{stage.detail}</span>
+        <ExportStageProgress job={job} />
         {job?.file_name && (
           <span className={styles.processingFileName}>
             <FileArchive size={13} aria-hidden />

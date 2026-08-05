@@ -798,7 +798,64 @@ project-rosso/
 
 ---
 
-## 9. Hızlı Komutlar
+---
+
+## 10. API İstek Pipeline & İstemci İptali (2026-08-05)
+
+> Instagram ilham envanteri · Orta öncelik
+
+### Middleware sırası (hedef)
+
+Next.js `middleware.ts` + route handler guard'ları şu sıraya yaklaşmalı:
+
+```
+1. Rate limit (auth / hassas uçlar)
+2. Oturum doğrulama (Supabase SSR)
+3. Yetkilendirme (rol / sahiplik)
+4. İş mantığı (route handler)
+5. Merkezi hata formatı
+```
+
+**Bugün:** Pipeline sırası uygulandı — `runMiddlewarePipeline`: (1) auth rate limit → (2) Supabase oturum. `safeNextPath` login redirect'lerinde.
+
+### AbortSignal (istemci)
+
+Kullanıcı sayfadan ayrılınca **okuma** istekleri iptal edilmeli:
+
+```tsx
+import { useAbortableEffect } from '@/lib/hooks/use-abortable-effect'
+import { isAbortError } from '@/lib/fetch/is-abort-error'
+
+useAbortableEffect((signal) => {
+  void (async () => {
+    try {
+      const res = await fetch('/api/playlists', { signal })
+      // ...
+    } catch (error) {
+      if (isAbortError(error)) return
+      // gerçek hata
+    }
+  })()
+}, [])
+```
+
+Manuel alternatif:
+
+```tsx
+useEffect(() => {
+  const ac = new AbortController()
+  fetch(url, { signal: ac.signal })
+  return () => ac.abort()
+}, [])
+```
+
+**İptal edilmez:** beğeni yazma, taşıma job'ı, şifre değişimi — yarım yazma riski.
+
+Detay: worker tarafında `api_gate` + cooldown ayrı konu (`ogrenilen-dersler.md`).
+
+---
+
+## 11. Hızlı Komutlar
 
 ```bash
 npm run dev          # http://localhost:3847 (veya 127.0.0.1:3847)

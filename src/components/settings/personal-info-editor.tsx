@@ -1,21 +1,26 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useCallback, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, Loader2 } from 'lucide-react'
+import { AutosaveStatusPill } from '@/components/ui/autosave-status-pill'
+import { useAutosave } from '@/lib/hooks/use-autosave'
 import { useToast } from '@/components/ui/toast'
 import { PROMPTS, TR_CITIES } from '@/lib/social/profile-constants'
 import { InterestPicker } from '@/components/social/interest-picker'
 import { TrackPromptPicker, type TrackChoice } from '@/components/social/track-prompt-picker'
 import {
-  updatePersonalInfo, setInterests, setPrompt,
+  updatePersonalInfo,
+  setInterests,
+  setPrompt,
 } from '@/lib/social/profile-edit-actions'
 import styles from '@/app/(dashboard)/settings/profile-info/profile-info.module.css'
 
 /**
  * Kişisel bilgiler — adım adım sihirbaz (Playdate deseni):
  * üstte dolan ilerleme çubuğu, her ekranda tek konu, geri (‹) + Atla + Devam.
- * Her adım kaydedilerek ilerler; atlanabilir (hiçbir alan zorunlu değil).
+ *
+ * P6 pilot: debounced autosave + FSM pill (autosave-rehberi.md).
  */
 
 /** Prompt cevabı: serbest metin veya (kind='track' ise) seçilmiş şarkı. */
@@ -37,6 +42,53 @@ interface Props {
 const STEP_TITLES = ['Konum', 'Hakkında', 'İlgi Alanları', 'Müzik Soruları'] as const
 const STEP_COUNT = STEP_TITLES.length
 
+type StepPayload =
+  | { step: 0; city: string }
+  | { step: 1; university: string; occupation: string }
+  | { step: 2; interests: string[] }
+  | { step: 3; prompts: Record<string, PromptAnswer> }
+
+async function persistStepPayload(
+  payload: StepPayload,
+  baselinePrompts: Record<string, PromptAnswer>,
+): Promise<{ ok: true } | { ok: false; error?: string }> {
+  if (payload.step === 0) {
+    const found = TR_CITIES.find((c) => c.city === payload.city)
+    const res = await updatePersonalInfo({
+      city: payload.city || null,
+      country: found?.country ?? (payload.city ? 'TR' : null),
+      lat: found?.lat ?? null,
+      lon: found?.lon ?? null,
+    })
+    return res.ok ? { ok: true } : { ok: false, error: res.error }
+  }
+
+  if (payload.step === 1) {
+    const res = await updatePersonalInfo({
+      university: payload.university || null,
+      occupation: payload.occupation || null,
+    })
+    return res.ok ? { ok: true } : { ok: false, error: res.error }
+  }
+
+  if (payload.step === 2) {
+    const res = await setInterests(payload.interests)
+    return res.ok ? { ok: true } : { ok: false, error: res.error }
+  }
+
+  for (const p of PROMPTS) {
+    const cur = payload.prompts[p.key] ?? { answer: '', trackId: null }
+    const orig = baselinePrompts[p.key] ?? { answer: '', trackId: null }
+    const unchanged =
+      cur.answer.trim() === orig.answer.trim() && cur.trackId === orig.trackId
+    if (unchanged) continue
+    const res = await setPrompt(p.key, cur.answer, cur.trackId)
+    if (!res.ok) return { ok: false, error: res.error }
+  }
+
+  return { ok: true }
+}
+
 export function PersonalInfoEditor({ initial }: Props) {
   const { toast } = useToast()
   const router = useRouter()
@@ -47,18 +99,55 @@ export function PersonalInfoEditor({ initial }: Props) {
   const [occupation, setOccupation] = useState(initial.occupation)
   const [interests, setLocalInterests] = useState<string[]>(initial.interests)
   const [prompts, setPrompts] = useState<Record<string, PromptAnswer>>(initial.prompts)
+  const [savedPromptsBaseline, setSavedPromptsBaseline] = useState(initial.prompts)
   const [pending, startTransition] = useTransition()
 
   const progress = Math.round(((step + 1) / STEP_COUNT) * 100)
   const isLast = step === STEP_COUNT - 1
 
+  const getPayload = useCallback((): StepPayload => {
+    if (step === 0) return { step: 0, city }
+    if (step === 1) return { step: 1, university, occupation }
+    if (step === 2) return { step: 2, interests: [...interests] }
+    return { step: 3, prompts }
+  }, [step, city, university, occupation, interests, prompts])
+
+  const savePayload = useCallback(
+    async (payload: StepPayload) => persistStepPayload(payload, savedPromptsBaseline),
+    [savedPromptsBaseline],
+  )
+
+  const autosave = useAutosave<StepPayload>({
+    debounceMs: 1000,
+    resetKey: step,
+    getPayload,
+    save: savePayload,
+    guardNavigation: true,
+    queueKey: `rosso:autosave:profile-info:step-${step}`,
+    onSaved: () => {
+      const payload = getPayload()
+      if (payload.step === 3) setSavedPromptsBaseline({ ...payload.prompts })
+    },
+  })
+
   function goBack() {
-    if (step > 0) setStep((s) => s - 1)
+    if (step > 0) {
+      startTransition(async () => {
+        await autosave.flush()
+        setStep((s) => s - 1)
+      })
+    }
   }
 
   function finish() {
-    toast('success', 'Kişisel bilgilerin kaydedildi.')
-    router.push('/profile')
+    startTransition(async () => {
+      const result = await autosave.flush()
+      if (!result.ok) {
+        if (result.error) toast('error', result.error)
+        return
+      }
+      router.push('/profile')
+    })
   }
 
   function advance() {
@@ -66,37 +155,13 @@ export function PersonalInfoEditor({ initial }: Props) {
     else setStep((s) => s + 1)
   }
 
-  /** Adımın verisini kaydet, sonra ilerle. Atla → kaydetmeden ilerle. */
+  /** Devam: bekleyen autosave'i yaz, sonra ilerle. Atla → kaydetmeden ilerler. */
   function saveAndAdvance() {
     startTransition(async () => {
-      if (step === 0) {
-        const found = TR_CITIES.find((c) => c.city === city)
-        const res = await updatePersonalInfo({
-          city: city || null,
-          country: found?.country ?? (city ? 'TR' : null),
-          lat: found?.lat ?? null,
-          lon: found?.lon ?? null,
-        })
-        if (!res.ok) { toast('error', res.error); return }
-      } else if (step === 1) {
-        const res = await updatePersonalInfo({
-          university: university || null,
-          occupation: occupation || null,
-        })
-        if (!res.ok) { toast('error', res.error); return }
-      } else if (step === 2) {
-        const res = await setInterests(interests)
-        if (!res.ok) { toast('error', res.error); return }
-      } else if (step === 3) {
-        for (const p of PROMPTS) {
-          const cur = prompts[p.key] ?? { answer: '', trackId: null }
-          const orig = initial.prompts[p.key] ?? { answer: '', trackId: null }
-          const unchanged =
-            cur.answer.trim() === orig.answer.trim() && cur.trackId === orig.trackId
-          if (unchanged) continue
-          const res = await setPrompt(p.key, cur.answer, cur.trackId)
-          if (!res.ok) { toast('error', res.error); return }
-        }
+      const result = await autosave.flush()
+      if (!result.ok) {
+        if (result.error) toast('error', result.error)
+        return
       }
       advance()
     })
@@ -110,6 +175,7 @@ export function PersonalInfoEditor({ initial }: Props) {
         ? { answer: `${choice.title} — ${choice.artist}`, trackId: choice.trackId }
         : { answer: '', trackId: null },
     }))
+    autosave.scheduleSave()
   }
 
   /** Kaydedilmiş şarkı cevabını seçici için geri çöz. */
@@ -120,25 +186,28 @@ export function PersonalInfoEditor({ initial }: Props) {
     return { trackId: v.trackId, title: title ?? v.answer, artist: artist ?? '' }
   }
 
+  const continueDisabled = pending || autosave.status === 'saving'
+
   return (
     <div className={styles.wizard}>
-      {/* İlerleme çubuğu */}
       <div className={styles.progressTrack} role="progressbar"
         aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}
         aria-label={`Adım ${step + 1} / ${STEP_COUNT}`}>
         <div className={styles.progressFill} style={{ width: `${progress}%` }} />
       </div>
 
-      {/* Üst çubuk: geri + adım adı + atla */}
       <div className={styles.wizardTop}>
         <button type="button" className={styles.backBtn} onClick={goBack}
           disabled={step === 0 || pending} aria-label="Önceki adım">
           <ChevronLeft size={20} strokeWidth={1.5} />
         </button>
         <span className={styles.stepName}>{STEP_TITLES[step]}</span>
-        <button type="button" className={styles.skipBtn} onClick={advance} disabled={pending}>
-          Atla
-        </button>
+        <div className={styles.wizardTopRight}>
+          <AutosaveStatusPill status={autosave.status} errorMessage={autosave.errorMessage} />
+          <button type="button" className={styles.skipBtn} onClick={advance} disabled={pending}>
+            Atla
+          </button>
+        </div>
       </div>
 
       <div className={styles.stepBody}>
@@ -148,7 +217,14 @@ export function PersonalInfoEditor({ initial }: Props) {
             <p className={styles.stepHint}>Şehir, mesafe hesabı için kullanılır — kesin konumun değil.</p>
             <label className={styles.field}>
               <span className={styles.label}>Şehir</span>
-              <select className={styles.select} value={city} onChange={(e) => setCity(e.target.value)}>
+              <select
+                className={styles.select}
+                value={city}
+                onChange={(e) => {
+                  setCity(e.target.value)
+                  autosave.scheduleSave()
+                }}
+              >
                 <option value="">Seçilmedi</option>
                 {TR_CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
               </select>
@@ -162,13 +238,29 @@ export function PersonalInfoEditor({ initial }: Props) {
             <p className={styles.stepHint}>Profilinde küçük birer rozet olarak görünür (opsiyonel).</p>
             <label className={styles.field}>
               <span className={styles.label}>Üniversite</span>
-              <input className={styles.input} value={university} maxLength={120}
-                onChange={(e) => setUniversity(e.target.value)} placeholder="örn. ODTÜ" />
+              <input
+                className={styles.input}
+                value={university}
+                maxLength={120}
+                onChange={(e) => {
+                  setUniversity(e.target.value)
+                  autosave.scheduleSave()
+                }}
+                placeholder="örn. ODTÜ"
+              />
             </label>
             <label className={styles.field}>
               <span className={styles.label}>Meslek</span>
-              <input className={styles.input} value={occupation} maxLength={120}
-                onChange={(e) => setOccupation(e.target.value)} placeholder="örn. Yazılım geliştirici" />
+              <input
+                className={styles.input}
+                value={occupation}
+                maxLength={120}
+                onChange={(e) => {
+                  setOccupation(e.target.value)
+                  autosave.scheduleSave()
+                }}
+                placeholder="örn. Yazılım geliştirici"
+              />
             </label>
           </>
         )}
@@ -177,7 +269,14 @@ export function PersonalInfoEditor({ initial }: Props) {
           <>
             <h2 className={styles.stepTitle}>Nelerden hoşlanırsın?</h2>
             <p className={styles.stepHint}>Kategorilere göz at ya da ara. En fazla 12 seçebilirsin.</p>
-            <InterestPicker selected={interests} max={12} onChange={setLocalInterests} />
+            <InterestPicker
+              selected={interests}
+              max={12}
+              onChange={(next) => {
+                setLocalInterests(next)
+                autosave.scheduleSave()
+              }}
+            />
           </>
         )}
 
@@ -187,18 +286,28 @@ export function PersonalInfoEditor({ initial }: Props) {
             <p className={styles.stepHint}>Şarkı soruları için dinlediklerinden seç; hepsini doldurmak zorunda değilsin.</p>
             {PROMPTS.map((p) =>
               p.kind === 'track' ? (
-                <TrackPromptPicker key={p.key} question={p.question}
+                <TrackPromptPicker
+                  key={p.key}
+                  question={p.question}
                   value={trackChoiceOf(p.key)}
-                  onChange={(choice) => setTrackAnswer(p.key, choice)} />
+                  onChange={(choice) => setTrackAnswer(p.key, choice)}
+                />
               ) : (
                 <label key={p.key} className={styles.field}>
                   <span className={styles.label}>{p.question}</span>
-                  <input className={styles.input} maxLength={200}
+                  <input
+                    className={styles.input}
+                    maxLength={200}
                     value={prompts[p.key]?.answer ?? ''}
-                    onChange={(e) => setPrompts((prev) => ({
-                      ...prev, [p.key]: { answer: e.target.value, trackId: null },
-                    }))}
-                    placeholder="Cevabın…" />
+                    onChange={(e) => {
+                      setPrompts((prev) => ({
+                        ...prev,
+                        [p.key]: { answer: e.target.value, trackId: null },
+                      }))
+                      autosave.scheduleSave()
+                    }}
+                    placeholder="Cevabın…"
+                  />
                 </label>
               )
             )}
@@ -206,9 +315,22 @@ export function PersonalInfoEditor({ initial }: Props) {
         )}
       </div>
 
-      <button type="button" className={styles.continueBtn} onClick={saveAndAdvance} disabled={pending}>
-        {pending ? <><Loader2 size={16} className={styles.spin} /> Kaydediliyor…</>
-          : isLast ? 'Bitir' : 'Devam'}
+      <button
+        type="button"
+        className={styles.continueBtn}
+        onClick={saveAndAdvance}
+        disabled={continueDisabled}
+      >
+        {pending || autosave.status === 'saving' ? (
+          <>
+            <Loader2 size={16} className={styles.spin} />
+            Kaydediliyor…
+          </>
+        ) : isLast ? (
+          'Bitir'
+        ) : (
+          'Devam'
+        )}
       </button>
     </div>
   )

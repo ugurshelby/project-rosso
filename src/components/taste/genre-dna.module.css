@@ -70,18 +70,26 @@
   flex-direction: column;
 }
 
-.tile:hover {
-  transform: translateY(-2px);
-  border-color: var(--genre-color, var(--color-accent));
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.2),
-    0 0 24px color-mix(in srgb, var(--genre-color, var(--color-accent)) 22%, transparent);
-}
-
 .tileActive {
   border-color: var(--genre-color, var(--color-accent));
   box-shadow: 0 0 0 1px var(--genre-color, var(--color-accent)),
               0 4px 16px color-mix(in srgb, var(--genre-color, var(--color-accent)) 20%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--genre-color, var(--color-accent));
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.2),
+      0 0 24px color-mix(in srgb, var(--genre-color, var(--color-accent)) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile:hover {
+    transform: none;
+  }
 }
 
 /* Üst kenar neon çizgi + ondan yayılan glow. */

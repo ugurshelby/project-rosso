@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { Search, X, Check } from 'lucide-react'
 import { CoverArt } from '@/components/media/cover-art'
 import { PlaylistCoverFallback } from '@/components/playlists/playlist-cover-fallback'
+import { isAbortError } from '@/lib/fetch/is-abort-error'
+import { useAbortableEffect } from '@/lib/hooks/use-abortable-effect'
 import styles from './playlist-picker-modal.module.css'
 
 interface PickerPlaylist {
@@ -29,20 +31,17 @@ export function PlaylistPickerModal({ onClose, onSelected }: PlaylistPickerModal
   const [query, setQuery] = useState('')
   const [saving, setSaving] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
+  useAbortableEffect((signal) => {
     void (async () => {
       try {
-        const res = await fetch('/api/playlists')
+        const res = await fetch('/api/playlists', { signal })
         const data = (await res.json()) as { playlists?: PickerPlaylist[] }
-        if (!cancelled) setPlaylists(data.playlists ?? [])
-      } catch {
-        if (!cancelled) setPlaylists([])
+        setPlaylists(data.playlists ?? [])
+      } catch (error) {
+        if (isAbortError(error)) return
+        setPlaylists([])
       }
     })()
-    return () => {
-      cancelled = true
-    }
   }, [])
 
   useEffect(() => {

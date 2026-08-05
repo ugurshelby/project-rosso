@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
+import { isAbortError } from '@/lib/fetch/is-abort-error'
 import { Modal } from '@/components/ui/modal'
 import { UserAvatar } from '@/components/user-avatar'
 import type { FollowListItem } from '@/lib/social/profile'
@@ -22,12 +23,7 @@ interface FollowListModalProps {
 
 /**
  * Takipçi/Takip listesi — Instagram tarzı, sekmeli, tıklanınca profile gider.
- * 2026-07-17, Efendim: "takipçi sayısına tıklayınca kimse listelenmiyordu."
- *
- * `key={initialTab}` ile çağrılır (bkz. public-profile-view.tsx) — modal her
- * açılışta initialTab'a göre yeniden mount olur, bu yüzden `tab` state'i
- * effect içinde senkronize edilmez (React'in "reset state via key" deseni,
- * setState-in-effect kuralını da önler).
+ * Okuma istekleri AbortSignal ile iptal edilir (P7 · teknik-mimari §10).
  */
 export function FollowListModal({
   open, onClose, userId, followerCount, followingCount, initialTab,
@@ -37,36 +33,50 @@ export function FollowListModal({
   const [loading, setLoading] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState(false)
-  const [loaded, setLoaded] = useState(false)
+  const abortRef = useRef<AbortController | null>(null)
 
-  const load = useCallback(async (nextTab: Tab, offset: number) => {
+  const load = useCallback(async (nextTab: Tab, offset: number, signal: AbortSignal) => {
     setLoading(true)
     setError(false)
     try {
-      const res = await fetch(`/api/profile/${userId}/follows?kind=${nextTab}&offset=${offset}`)
+      const res = await fetch(
+        `/api/profile/${userId}/follows?kind=${nextTab}&offset=${offset}`,
+        { signal },
+      )
       if (!res.ok) throw new Error('fetch failed')
       const data = (await res.json()) as { items: FollowListItem[]; hasMore: boolean }
+      if (signal.aborted) return
       setItems((prev) => (offset === 0 ? data.items : [...prev, ...data.items]))
       setHasMore(data.hasMore)
-    } catch {
+    } catch (err) {
+      if (isAbortError(err) || signal.aborted) return
       setError(true)
     } finally {
-      setLoading(false)
+      if (!signal.aborted) setLoading(false)
     }
   }, [userId])
 
-  // İlk açılış: modal her zaman DOM'da (open=false'ken de) — veri yalnız
-  // gerçekten açıldığında bir kez çekilir (render sırasında, effect'te değil).
-  if (open && !loaded) {
-    setLoaded(true)
-    void load(tab, 0)
-  }
+  useEffect(() => {
+    if (!open) return
+
+    abortRef.current?.abort()
+    const ac = new AbortController()
+    abortRef.current = ac
+    void load(tab, 0, ac.signal)
+
+    return () => ac.abort()
+  }, [open, tab, load])
 
   function switchTab(next: Tab) {
     if (next === tab) return
     setTab(next)
     setItems([])
-    void load(next, 0)
+  }
+
+  function loadMore() {
+    const ac = abortRef.current
+    if (!ac || ac.signal.aborted) return
+    void load(tab, items.length, ac.signal)
   }
 
   return (
@@ -130,7 +140,7 @@ export function FollowListModal({
           <button
             type="button"
             className={styles.loadMore}
-            onClick={() => load(tab, items.length)}
+            onClick={loadMore}
           >
             Daha fazla göster
           </button>

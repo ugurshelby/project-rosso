@@ -1,7 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
 import { ExternalLink, MoreHorizontal, RefreshCw } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { ActionMenu } from '@/components/ui/action-menu/action-menu'
+import type { MenuAction } from '@/components/ui/action-menu/types'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
 import { CoverArt } from '@/components/media/cover-art'
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
@@ -96,6 +99,31 @@ export function PlaylistDetailHero({
     ...(palette.muted ? { '--hero-color-muted': palette.muted } : {}),
   } as CSSProperties
 
+  const heroMenuActions = useMemo<MenuAction[]>(
+    () => [
+      {
+        id: 'sync-settings',
+        label: 'Senkronizasyon ayarları',
+        onSelect: openSyncPanel,
+      },
+      ...(syncedAt
+        ? [
+            {
+              id: 'synced-at',
+              kind: 'meta' as const,
+              label: `Son güncelleme: ${formatSyncedAt(syncedAt)}`,
+            },
+          ]
+        : []),
+      {
+        id: 'sync-status',
+        kind: 'meta',
+        label: syncEnabled ? 'Senkron aktif' : 'Senkron pasif',
+      },
+    ],
+    [syncEnabled, syncedAt],
+  )
+
   return (
     <header className={styles.hero} style={heroStyle}>
       {/* Tam-kenar zemin — `.heroStage`in DIŞINDA duruyor çünkü stage'in
@@ -154,32 +182,24 @@ export function PlaylistDetailHero({
             </span>
           </button>
 
-          <details className={styles.heroMenu}>
-            <summary
-              className={styles.heroActionSecondary}
-              aria-label="Daha fazla seçenek"
-            >
-              <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
-            </summary>
-            <div className={styles.heroMenuPanel} role="menu">
+          <ActionMenu
+            actions={heroMenuActions}
+            triggerLabel="Daha fazla seçenek"
+            sheetTitle="Playlist seçenekleri"
+          >
+            {({ ref, onClick, longPressHandlers, ...aria }) => (
               <button
+                ref={ref}
                 type="button"
-                role="menuitem"
-                className={styles.heroMenuItem}
-                onClick={openSyncPanel}
+                className={styles.heroActionSecondary}
+                onClick={onClick}
+                {...longPressHandlers}
+                {...aria}
               >
-                Senkronizasyon ayarları
+                <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
               </button>
-              {syncedAt && (
-                <p className={styles.heroMenuMeta}>
-                  Son güncelleme: {formatSyncedAt(syncedAt)}
-                </p>
-              )}
-              <p className={styles.heroMenuMeta}>
-                {syncEnabled ? 'Senkron aktif' : 'Senkron pasif'}
-              </p>
-            </div>
-          </details>
+            )}
+          </ActionMenu>
         </div>
 
         <div className={styles.heroActionsRight}>

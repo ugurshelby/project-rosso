@@ -22,26 +22,36 @@
 
 ---
 
-## 🟡 V1 kapsamında olup HENÜZ YAZILMAMIŞ ekranlar (2026-07-29 ölçüldü)
+## ✅ V1 ekranları — TAMAMLANDI (2026-08-06 ölçümü)
 
-Plan "web'deki tüm ana sayfalar V1'de" diyordu; ekran dosyaları sayıldı, **ikisi yok**:
+Bu bölüm "Playlist ve Ayarlar ekranları YOK" diyordu — **2026-07-29 ölçümüydü,
+bayatlamış**. Bugün `apps/mobile/src/screens/` sayıldı: **16 ekran** var.
 
-- [ ] **Çalma Listeleri ekranı** — `apps/mobile/src/screens/` altında playlist
-      ekranı YOK (web'de `/playlists` canlı). Hangi sekmenin altına gireceği
-      tasarım kararı (5 sekme sınırı aşılamaz — muhtemelen Ana Sayfa yığını).
-- [ ] **Ayarlar ekranı** — mobilde YOK. Hesap/platform bağlantısı/çıkış akışı
-      web'de var, mobilde yok. Profil sekmesi altına yığın olarak eklenebilir.
+- [x] **Çalma Listeleri** — `PlaylistsScreen.tsx` + `PlaylistDetailScreen.tsx`
+- [x] **Ayarlar** — `SettingsScreen.tsx` (Profil sekmesi altında yığın)
 
-> Not: Bu iki ekran olmadan da APK alınabilir — M8'i bloklamazlar. Ama "V1 = web'in
-> tüm ana sayfaları" kabul kriteri (bkz. aşağı) bunlar olmadan karşılanmıyor.
+⚠ Ders: plan maddesi "yok" diyorsa **karar anında yeniden say** — bu iki ekran
+plan güncellenmeden yazılmıştı ve madde bir haftadır yanlış duruyordu.
 
 ---
 
 ## 🟡 M7 — Offline deneyim (yarım)
 
 React Query cache **var** (bellekte), ama:
-- [ ] **Kalıcı cache yok** — `AsyncStorage` + `persistQueryClient` kullanılmıyor.
-      Uygulama kapanınca cache uçuyor → yeniden açılışta her şey ağdan geliyor.
+- [ ] 🔴 **Kalıcı cache — EFENDİM'İN ONAYI GEREKİYOR** (agent tek başına yapmaz)
+      `AsyncStorage` + `persistQueryClient` kullanılmıyor; uygulama kapanınca
+      cache uçuyor, yeniden açılışta her şey ağdan geliyor.
+
+      ⚠ **Neden durdum (2026-08-06):** iki yeni bağımlılık gerekiyor —
+      `@react-native-async-storage/async-storage` ve
+      `@tanstack/react-query-persist-client`. İkisi de kurulu DEĞİL (ölçüldü).
+      CLAUDE.md §5 `package.json` değişikliğini ve bağımlılık eklemeyi
+      **"dur ve sor"** listesine koyuyor. Gece oturumunda tek başıma
+      eklemedim.
+
+      Onay gelirse iş küçük: iki paket + `App.tsx`'te `PersistQueryClientProvider`
+      sarmalaması + `maxAge` ayarı. ⚠ Token'lar `expo-secure-store`'da kalmalı,
+      AsyncStorage'a **asla** yazılmamalı (düz metin — mobil kırmızı çizgisi).
 - [ ] **Offline görünüm doğrulanmadı** — "bağlantı kopunca çökmez, cache'ten
       gösterir" kriteri canlı cihazda hiç test edilmedi (§1.5: ölçülmeden "var" denmez).
       APK elde edilince fiziksel cihazda uçak modu testi.
@@ -50,8 +60,18 @@ React Query cache **var** (bellekte), ama:
 
 ## 🟡 Kalan içerik işi (ana plandan buraya taşındı)
 
-- [ ] **Recap story-deck — kalan kartlar mobilde.** Web'de 10 kart canlı; mobil
-      `RecapStoryScreen` soundscape/discovery/matrix/placard kartlarını taşımıyor.
+- [x] **Recap story-deck — kalan kartlar mobilde** *(2026-08-06)*.
+      3 kart eklendi: **ses manzarası** (24 saatlik sütun grafiği + zirve saat) ·
+      **keşif** (o dönem ilk tanışılanlar) · **zirve gün** (en yoğun tek gün).
+      Mobil artık 5 değil **8 kart** gösteriyor.
+
+      ⚠ **Kök neden veri değil, sözleşmeydi:** `recaps.payload` canlıda **12
+      alan** taşıyor (ölçüldü), mobil okuyucusu yalnız 5'ini alıyordu. Yani
+      kartlar "yazılmamış" değildi — `queries.ts`'e üç alan eklemek yetti.
+      Plan "sonraki katmanda" diyerek işi olduğundan büyük göstermiş.
+
+      Kalan `matrix`/`placard`: payload'da **yok** (12 alan sayıldı), yani web'e
+      özgü türetilmiş kartlar. Mobile taşınması ayrı bir iş.
 
 ---
 

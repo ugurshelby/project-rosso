@@ -115,6 +115,28 @@ export interface RecapTrack {
   plays: number
   image_url: string | null
 }
+/** Kart 6 — Ses manzarası: 24 saatlik dinleme dağılımı + zirve saat. */
+export interface RecapSoundscape {
+  hourly: number[]
+  peak_hour: number
+}
+
+/** Kart 7 — Keşif: o dönem ilk kez dinlenenler. */
+export interface RecapDiscovery {
+  new_tracks: number
+  new_artists: number
+  top_track: { title: string; artist: string; image_url: string | null } | null
+  top_artist: { name: string; image_url: string | null } | null
+}
+
+/** Kart 8 — Zirve gün: en çok dinlenen tek gün. */
+export interface RecapPeakDay {
+  day: string
+  plays: number
+  minutes: number
+  tracks: { title: string; artist: string; plays: number; image_url: string | null }[]
+}
+
 export interface RecapDetailData {
   periodLabel: string
   year: number | null
@@ -123,6 +145,13 @@ export interface RecapDetailData {
   topArtists: RecapArtist[]
   topTracks: RecapTrack[]
   streak: { days: number; start: string; end: string } | null
+  // ⚠ Aşağıdaki üçü payload'da ZATEN VARDI ama okunmuyordu (ölçüldü
+  // 2026-08-06: `recaps.payload` 12 alan taşıyor, mobil yalnız 5'ini
+  // alıyordu). Web 10 kart gösterirken mobil 5 kart gösteriyordu —
+  // veri eksikliği değil, okuyucu eksikliği.
+  soundscape: RecapSoundscape | null
+  discovery: RecapDiscovery | null
+  peakDay: RecapPeakDay | null
 }
 
 export function useRecapDetail(periodLabel: string | null) {
@@ -151,6 +180,9 @@ export function useRecapDetail(periodLabel: string | null) {
         topArtists: (p.top_artists ?? []) as RecapArtist[],
         topTracks: (p.top_tracks ?? []) as RecapTrack[],
         streak: (p.streak ?? null) as RecapDetailData['streak'],
+        soundscape: (p.soundscape ?? null) as RecapSoundscape | null,
+        discovery: (p.discovery ?? null) as RecapDiscovery | null,
+        peakDay: (p.peak_day ?? null) as RecapPeakDay | null,
       }
     },
     staleTime: 10 * 60 * 1000,

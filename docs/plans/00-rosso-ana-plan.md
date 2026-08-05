@@ -62,8 +62,21 @@ Railway deploy/crash durumu yok (RAILWAY_TOKEN `.env.local`'de mevcut ama kullan
       DEMEZ — panelin kör olduğunu söyler. 8 test, sabotajla doğrulandı.
       ⚠ Ölçüm: 7 günde **331 kayıt**, 14 farklı sorun. En büyüğü Yankı'nın
       allowlist 403'ü — **126 kez**.
-- [ ] **v2 — Tüm cron'lar tek tabloda** (5 değil, `pipeline_runs`'taki 16 tür) +
-      her birinin son hata mesajı + beklenen tur aralığına göre ölü/sağlıklı damgası.
+- [x] ✅ **v2 — Tüm cron'lar tek tabloda** (2026-08-06). `/admin/platform-sync`
+      sayfasına **tam envanter** tablosu eklendi: her tür + durum + son çalışma
+      (mutlak saat *ve* "N saat önce") + **son hata mesajı**.
+
+      ⚠ **Ölçüm planı düzeltti:** plan "16 tür" diyordu, canlıda **22 tür** var.
+      Panel yalnız **7'sini** izliyordu (`TRACKED_RUN_TYPES` seçkisi).
+      Görünmeyenler arasında 7 paket cron'u, `recap_refresh`, `match_batch`,
+      `account_purge` vardı — biri ölse panelde hiçbir iz olmazdı.
+
+      Liste **dinamik**: yeni bir cron türü eklendiğinde panel kendiliğinden
+      görür, kod değişikliği gerekmez. Son hata ayrı aranıyor — son tur
+      başarılı olsa bile "arada patlıyor" durumu görünsün.
+
+      2 test eklendi (admin 45 → 47): seçki değil tam envanter döndüğü ·
+      her tür için tek satır (en son koşum) geldiği.
 - [ ] **v3 — Railway servis durumu** (deploy state, crash, son log satırı).
       Token hazır; §1.6 gereği okuma-yalnız.
 

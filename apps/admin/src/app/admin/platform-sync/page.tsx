@@ -95,6 +95,66 @@ export default async function AdminPlatformSyncPage() {
         </table>
       </section>
 
+      {/* TÜM cron türleri — plan 00 admin görünürlüğü v2.
+          Yukarıdaki tablo SEÇKİ (5 platform senkronu); bu tablo tam envanter.
+          ⚠ Neden gerekli: panel 7 tür izliyordu, canlıda 22 tür var (ölçüldü
+          2026-08-06). Görünmeyenler arasında 7 paket cron'u, `recap_refresh`,
+          `match_batch`, `account_purge` vardı — biri ölse iz kalmazdı. */}
+      <section style={{ marginBottom: '36px' }}>
+        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>
+          Tüm Cron Türleri ({stats.cronDurumlari.length})
+        </h2>
+        <p style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
+          Son 14 günde koşan her tür. Taze olan üstte. &quot;Son hata&quot; dolu ise
+          o tür arada patlıyor demektir — son turu başarılı olsa bile.
+        </p>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+          <thead>
+            <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
+              {['Cron', 'Durum', 'Son Çalışma', 'Son Hata'].map((h) => (
+                <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {stats.cronDurumlari.map((c) => (
+              <tr key={c.runType} style={{ borderBottom: '1px solid var(--admin-border)' }}>
+                <td style={{ padding: '8px', fontFamily: 'var(--font-geist-mono), monospace' }}>
+                  {c.runType}
+                </td>
+                <td style={{ padding: '8px' }}>
+                  <span style={{ color: OUTCOME_COLOR[c.outcome] ?? 'var(--admin-text)' }}>
+                    {OUTCOME_LABELS[c.outcome] ?? c.outcome}
+                  </span>
+                </td>
+                <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
+                  {/* Bayatlık saat olarak da yazılır: "3 gün önce" demek yerine
+                      sayıyı göstermek, beklenen tur aralığıyla karşılaştırmayı
+                      kolaylaştırır. */}
+                  {new Date(c.createdAt).toLocaleString('tr-TR')}
+                  {' · '}
+                  {c.saatOnce < 1
+                    ? '<1 sa'
+                    : c.saatOnce < 48
+                      ? `${Math.round(c.saatOnce)} sa önce`
+                      : `${Math.round(c.saatOnce / 24)} gün önce`}
+                </td>
+                <td
+                  style={{
+                    padding: '8px',
+                    color: c.sonHata ? 'var(--admin-error, #f87171)' : 'var(--admin-text-dim)',
+                    maxWidth: '280px',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {c.sonHata ?? '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
       {/* Platform bağlantıları */}
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>

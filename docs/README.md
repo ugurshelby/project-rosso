@@ -96,7 +96,7 @@ Bir sorunu araştırıp belgeye dökerken **amaç–yöntem–kural** yazılır;
 
 ```
 docs/
-├── plans/              → ★ AÇIK planlar (00 çatı + 05 mobil; 01-04 bitti→archive, iç klasör YOK)
+├── plans/              → ★ AÇIK planlar (iç klasör YOK — 2026-08-05'te 6 dosya, aşağıda)
 ├── decisions/          → ★ AÇIK kararlar (uygulanınca çıkar)
 ├── reference/          → ☆ canlı referanslar — "nasıl çalışıyor" + gerekçe
 ├── vision/             → felsefe + modül kavramları + gerilimler/backlog; iç klasör YOK
@@ -105,6 +105,21 @@ docs/
 
 (bitmiş her şey → kök dizindeki  ../archive/  — bkz. archive/README.md)
 ```
+
+### Açık planlar — ne bekliyor? (2026-08-05)
+
+| Plan | Durum |
+|---|---|
+| [`00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) | çatı — hep açık |
+| [`05-mobil-v1-teknik-plan.md`](plans/05-mobil-v1-teknik-plan.md) | mobil V1 |
+| [`06-mobil-v2-tam-tesekkullu-plan.md`](plans/06-mobil-v2-tam-tesekkullu-plan.md) | mobil V2 — yazma işlemleri V3'e kaldı |
+| [`08-gorsel-mimarisi-paket-ici-gorsel.md`](plans/08-gorsel-mimarisi-paket-ici-gorsel.md) | v1–v4 uygulandı; **tek açık:** 61 görselin dolumu (Spotify cezası bitince, §5.6) |
+| [`09-instagram-ux-teknik-uygulama-plani.md`](plans/09-instagram-ux-teknik-uygulama-plani.md) | P1–P8 uygulandı |
+| [`ui-revision-plan.md`](plans/ui-revision-plan.md) | vitrin mockup'ları uygulandı; **bekleyen:** H-FAZ 1 manifesto kart 2 → Efendim'in A/B/C seçimi |
+
+> ⚠ Hiçbiri `archive/planlar/`'a taşınmadı: yaşam döngüsü kuralı *"planın
+> **tamamı** bitince taşınır"* diyor, altısında da açık madde var. 08 ve
+> `ui-revision` yalnızca **Efendim'e bağlı** birer maddeyle bekliyor.
 
 > **İç klasörleme yok** (Efendim, 2026-07-19): `plans/active`+`plans/done` ve
 > `vision/philosophy`+`vision/backlog` ayrımları kaldırıldı — *"plan varsa henüz

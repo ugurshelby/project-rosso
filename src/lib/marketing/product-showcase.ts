@@ -97,6 +97,14 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
   },
 ] as const
 
+/** Vitrin profil fotoğrafları — vibe kartından ayrı (A-FAZ 0.1). */
+export const MOCK_AVATARS = {
+  selin: '/marketing/fixtures/avatars/selin.jpg',
+  emre: '/marketing/fixtures/avatars/emre.jpg',
+  deniz: '/marketing/fixtures/avatars/deniz.jpg',
+  kaan: '/marketing/fixtures/avatars/kaan.jpg',
+} as const
+
 /** Mock kapaklar — public/vibe-cards (1:1 vibe görselleri). */
 export const MOCK_COVERS = {
   recap: '/vibe-cards/night-melancholist.webp',
@@ -239,10 +247,12 @@ export type DiscoverHighlightLane = 'now' | 'evergreen' | 'rare'
 export const MOCK_DISCOVER = {
   headline: 'Frekansına yakın kişiler',
   slotLabel: '2 / 5',
+  filterChips: ['Şu An', 'Değişmeyenler', 'Nadir ortak', 'Tümü'] as const,
+  activeFilter: 'Şu An' as const,
   hero: {
     name: 'Selin',
     handle: 'selin.k',
-    vibeArt: '/vibe-cards/quiet-minimalist.webp',
+    avatar: MOCK_AVATARS.selin,
     affinity: 87,
     highlightLane: 'now' as DiscoverHighlightLane,
     lanes: { now: 92, evergreen: 84, rare: 71 },
@@ -272,7 +282,7 @@ export const MOCK_DISCOVER = {
       name: 'Emre',
       handle: 'emre.v',
       affinity: 79,
-      vibeArt: '/vibe-cards/light-chaser.webp',
+      avatar: MOCK_AVATARS.emre,
       hint: 'Tame Impala · Aspova',
       lane: 'evergreen' as DiscoverHighlightLane,
     },
@@ -280,9 +290,17 @@ export const MOCK_DISCOVER = {
       name: 'Deniz',
       handle: 'deniz.m',
       affinity: 74,
-      vibeArt: '/vibe-cards/stormbearer.webp',
+      avatar: MOCK_AVATARS.deniz,
       hint: 'Radiohead · odak modu',
       lane: 'rare' as DiscoverHighlightLane,
+    },
+    {
+      name: 'Kaan',
+      handle: 'kaan.p',
+      affinity: 71,
+      avatar: MOCK_AVATARS.kaan,
+      hint: 'Gece synth · indie',
+      lane: 'now' as DiscoverHighlightLane,
     },
   ],
 } as const
@@ -293,7 +311,7 @@ export const MOCK_MESSAGES = {
   active: {
     name: 'Selin',
     handle: 'selin.k',
-    vibeArt: '/vibe-cards/quiet-minimalist.webp',
+    avatar: MOCK_AVATARS.selin,
     affinity: 87,
     mutual: [
       'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
@@ -304,7 +322,8 @@ export const MOCK_MESSAGES = {
   threads: [
     {
       handle: 'selin.k',
-      vibeArt: '/vibe-cards/quiet-minimalist.webp',
+      name: 'Selin',
+      avatar: MOCK_AVATARS.selin,
       preview: 'Mac DeMarco parçası çok iyiymiş…',
       time: '22:14',
       unread: 1,
@@ -312,7 +331,8 @@ export const MOCK_MESSAGES = {
     },
     {
       handle: 'emre.v',
-      vibeArt: '/vibe-cards/light-chaser.webp',
+      name: 'Emre',
+      avatar: MOCK_AVATARS.emre,
       preview: 'Gece sürüşü listesi tam benlik',
       time: 'Dün',
       unread: 0,
@@ -320,7 +340,8 @@ export const MOCK_MESSAGES = {
     },
     {
       handle: 'deniz.m',
-      vibeArt: '/vibe-cards/stormbearer.webp',
+      name: 'Deniz',
+      avatar: MOCK_AVATARS.deniz,
       preview: 'Radiohead setin harika',
       time: 'Pzt',
       unread: 0,
@@ -361,7 +382,7 @@ export const MOCK_PROFILE = {
   handle: 'emre.v',
   city: 'İstanbul',
   vibeTag: 'Gece Kurdu',
-  avatarArt: '/vibe-cards/light-chaser.webp',
+  avatar: MOCK_AVATARS.emre,
   vibeArt: '/vibe-cards/twilight-seeker.webp',
   vibeNarrative: 'Gece yarısı synth ve rock arasında duran bir dinleyici.',
   stats: [

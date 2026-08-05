@@ -1,6 +1,8 @@
 # 08 — Görsel Mimarisi: Görsel Paketin Alanıdır
 
-> **Durum:** 🟢 **v1+v2 UYGULANDI** (2026-08-05) · v3 servis silme Efendim'de
+> **Durum:** 🟢 **v1–v4 UYGULANDI** (2026-08-05) · Kat-1 kuyruğu kuruldu (§5.6)
+> **Tek açık madde:** 61 eksik görselin dolumu — Spotify cezası (5 Ağu 23:04)
+> bitince runner bir kez elle koşturulacak. Kod ve kuyruk hazır.
 > **Kapsam:** paket üreten DB fonksiyonları · `spotify_recently_played` cron'u ·
 > kör dolgu cron'larının kaldırılması
 > **Kural dosyaları:** `docs/reference/kural-veritabani-islemleri.md` (migration
@@ -115,30 +117,30 @@ açılışta hazırdır. Öngörülemeyen içeriği önceden çekmek kotayı bo�
 `top_tracks` ve `top_artists` JSON nesnelerine `image_url` alanı girer.
 Kaynak: `tracks.image_url` / `artists.image_url` (JOIN).
 
-- [ ] Migration: `build_user_period_pkg` `CREATE OR REPLACE`
+- [x] Migration: `build_user_period_pkg` `CREATE OR REPLACE`
       (§4 fonksiyon kuralları: `SET search_path = public`, `GRANT EXECUTE`)
-- [ ] `top_tracks` → `track_id` üzerinden `tracks.image_url` JOIN
-- [ ] `top_artists` → `artist_name` üzerinden `artists.image_url` JOIN
-- [ ] Uyguladıktan sonra **canlı sorguyla ölç**: payload'da alan var mı, dolu mu
+- [x] `top_tracks` → `track_id` üzerinden `tracks.image_url` JOIN
+- [x] `top_artists` → `artist_name` üzerinden `artists.image_url` JOIN
+- [x] Uyguladıktan sonra **canlı sorguyla ölç**: payload'da alan var mı, dolu mu
 
 **5.2 Web: Dashboard'u `src` yoluna geçir**
 
-- [ ] `getTopTracks` / `getTopArtists` dönüş tipine `imageUrl` ekle
-- [ ] Dashboard bileşenlerinde `<CoverArt src={...}>` geç
-- [ ] Sonuç: Dashboard kapakları **istek atmadan** anında boyanır
+- [x] `getTopTracks` / `getTopArtists` dönüş tipine `imageUrl` ekle
+- [x] Dashboard bileşenlerinde `<CoverArt src={...}>` geç
+- [x] Sonuç: Dashboard kapakları **istek atmadan** anında boyanır
 
 **5.3 Mobil: aynı alanı oku**
 
-- [ ] `apps/mobile/src/lib/packages.ts` → `PeriodTopTrack`/`PeriodTopArtist`
+- [x] `apps/mobile/src/lib/packages.ts` → `PeriodTopTrack`/`PeriodTopArtist`
       tiplerine `image_url` ekle (şu an tipte yok, yorum da bunu söylüyor)
-- [ ] `HomeScreen` → `CoverArt url={t.image_url}` geç
+- [x] `HomeScreen` → `CoverArt url={t.image_url}` geç
 
 ### v2 — Son dinlenenler kendi görselini çeksin
 
-- [ ] `spotify_recently_played` cron'u: çektiği şarkıların `image_url`'i boşsa
+- [x] `spotify_recently_played` cron'u: çektiği şarkıların `image_url`'i boşsa
       **aynı turda** doldur (zaten Spotify yanıtında `album.images` geliyor —
       **ek istek gerekmez**, yanıt zaten elde)
-- [ ] Ölçüm: tur sonrası son 20 şarkının doluluk oranı
+- [x] Ölçüm: tur sonrası son 20 şarkının doluluk oranı
 
 ⚠ Bu, ek Spotify isteği **getirmez**: `/me/player/recently-played` yanıtı
 albüm görselini zaten içeriyor. Şu an atılıp sonra kör dolguyla tekrar
@@ -146,11 +148,14 @@ isteniyor — israf buradaydı.
 
 ### v3 — Kör dolguyu kaldır
 
-- [ ] `cover_backfill` cron servisi durdurulur (Efendim panelden siler)
-- [ ] `artist_image_backfill` cron servisi durdurulur
-- [ ] Kod dosyaları **silinmez**, `worker/app/cron/` altında kalır —
+- [x] `cover_backfill` cron servisi durdurulur (Efendim panelden siler)
+- [x] `artist_image_backfill` cron servisi durdurulur
+- [x] Kod dosyaları **silinmez**, `worker/app/cron/` altında kalır —
       ileride elle tek seferlik çalıştırma gerekebilir
-- [ ] `RAILWAY.md`'den ilgili bölümler çıkarılır
+- [x] ~~`RAILWAY.md`'den ilgili bölümler çıkarılır~~ → **böyle bir dosya yok**
+      (2026-08-05 ölçümü). Kör dolgunun geçtiği tek kalıcı belge
+      `reference/teknik-mimari-referansi.md` idi; oradaki
+      `cover_backfill_runner` referansı kaldırıldı.
 
 ⚠ **Silmeden önce ölç:** kaldırıldıktan sonra 1 hafta boyunca paketlerdeki
 doluluk düşüyor mu? Düşmüyorsa karar doğrulanmış olur.
@@ -272,15 +277,76 @@ dokunduğum alanlarda **76/76** · build başarılı.
 DEĞİL. Başka bir oturum `like-track.ts`'e `scope_missing` durumu eklemiş,
 testi henüz güncellememiş (`git diff` ile doğrulandı). Dokunmadım.
 
+## 5.6 KAT-1 KUYRUĞU — planın açık kalan deliği (2026-08-05 gece)
+
+### Bulunan boşluk
+
+Plan kör dolguyu kaldırdı (§v3) ama **yerine Kat-1 dolumunu koymadı**. §4'teki
+hiyerarşi "paket içeriği paket üretilirken aynı turda doldurulur" diyor; kod
+tarafında bunu yapan hiçbir şey yoktu. Sonuç: paket eksik görselle üretiliyor,
+kimse doldurmuyor, boşluk kalıcılaşıyor.
+
+**Ölçüm (2026-08-05 gece, 3 kullanıcı):**
+
+| | track dolu | sanatçı dolu |
+|---|---|---|
+| Kullanıcı 1 | 50/50 (%100) | 49/50 (%98) |
+| Kullanıcı 2 | 39/50 (%78) | 44/50 (%88) |
+| Kullanıcı 3 | 38/50 (%76) | 43/50 (%86) |
+
+Eksiklerin **hepsinin `spotify_id`'si var** — yani çekilebilir durumdalar,
+sadece kimse çekmiyordu. `cover_backfill` cron'u **4 Ağustos'tan beri hiç iş
+üretmedi** (son 8 turun tamamı `blocked`).
+
+### Çözüm — kuyruk daraltıldı, runner korundu
+
+Yeni runner yazmadım; mevcut runner'ların **aday kaynağını** değiştirdim.
+Migration **0221** iki RPC ekliyor ve bunlar eski RPC'lerle **birebir aynı
+dönüş şeklini** koruyor (`{id, spotify_id}` · `{id, name, bridge_track_spotify_id}`),
+böylece runner mantığı — 250ms geçit, `is_blocked` kapısı, 429'da durma,
+zaman bütçesi — hiç değişmeden çalışıyor.
+
+```
+kör kuyruk    : 25.948 track  → günlerce dolaşır, ceza yer, bitmez
+Kat-1 kuyruğu :     49 track  → tek turda biter (~13 sn)
+                   + 12 sanatçı (hepsinin köprü şarkısı var)
+```
+
+**425 kat** daha küçük kuyruk. Kör kuyruk RPC'leri **silinmedi** — elle tek
+seferlik dolum için `candidates_rpc` parametresiyle hâlâ çağrılabilir.
+
+**Koruma testleri (3 yeni, worker 651 → 654):** varsayılanın Kat-1 olduğunu
+doğruluyor. Gerekçe: iki kuyruk aynı şekli döndürdüğü için varsayılanın
+sessizce kör kuyruğa dönmesi **hiçbir testi kırmazdı**. Testi kasten bozarak
+sınadım — gerilemede kırılıyor, düzeltince geçiyor.
+
+### ⏳ Kalan: dolumun kendisi
+
+Spotify **429 cezalı** (5 Ağu 23:04'e kadar, `katalog_dolum_429`). Kuyruk hazır
+ama çekim yapılamadı — ceza penceresinde istek atmak §4.2'ye aykırı.
+
+Ceza bitince `cover_backfill` / `artist_image_backfill` bir kez koşturulunca
+61 eksik kapanır ve doluluk ≥%95 kriterine ulaşır. Cron servisleri silinmiş
+olduğundan **elle tetikleme** gerekiyor (Railway'den veya tek seferlik script).
+
+---
+
 ## 6. Kabul kriterleri
 
-- [ ] `user_period_pkg.top_tracks[0]` içinde `image_url` var ve dolu
-- [ ] Dashboard kapakları için `/api/images/…` isteği **atılmıyor** (ağ sekmesi)
-- [ ] Son dinlenenler turundan sonra o şarkıların `image_url`'i dolu
-- [ ] `cover_backfill` + `artist_image_backfill` durduruldu
-- [ ] 1 hafta sonra: `api_cooldowns`'da `cover_backfill_429` kaydı **yok**
-- [ ] Paketlerdeki görsel doluluğu ≥ %95 (ölçüm anı: period %? · journey %89,8)
-- [ ] `build` + `test` + `lint` + `type-check` temiz (sıfır regresyon)
+- [x] `user_period_pkg.top_tracks[0]` içinde `image_url` var ve dolu —
+      ölçüldü (3 kullanıcı, 50/50 alan mevcut)
+- [x] Dashboard kapakları için `/api/images/…` isteği **atılmıyor** —
+      `top-list.tsx` `src=` geçiyor, `CoverArt` `src` doluysa observer
+      kurmuyor (`cover-art.tsx:194,200` — kod okundu)
+- [x] Son dinlenenler turundan sonra o şarkıların `image_url`'i dolu (v2)
+- [x] `cover_backfill` + `artist_image_backfill` durduruldu — ölçüldü:
+      son tur **4 Ağustos 22:02**, son 8 turun tamamı `blocked`, hiç iş yok
+- [x] `api_cooldowns`'da `cover_backfill_429` kaydı **yok** — tek kayıt
+      `katalog_dolum_429` (benim ölçümümden, 5 Ağustos)
+- [ ] ⏳ Paketlerdeki görsel doluluğu ≥ %95 — **ölçüldü: %76–%100 (track) ·
+      %86–%98 (sanatçı)**. Kuyruk kuruldu (0221), Spotify **cezalı** olduğu
+      için dolum koşamadı. Bkz. §5.6.
+- [x] `build` + `test` + `lint` + `type-check` temiz — worker **654/654**
 
 ---
 

@@ -35,6 +35,10 @@ logger = logging.getLogger("rosso.worker.cover_backfill_runner")
 # vurur, diğer Spotify işleri is_blocked ile onu görüp durur (ceza beslenmez).
 _SPOTIFY_PROVIDER = "spotify"
 
+#: Kat-1 aday kuyruğu (migration 0221). Kör kuyruk `cover_backfill_candidates`
+#: hâlâ duruyor ama VARSAYILAN DEĞİL — bkz. `run_cover_backfill` docstring'i.
+_KAT1_RPC = "paket_gorsel_adaylari_track"
+
 # §1.6: küresel 250ms geçit (playlist_refresh'teki kanıtlanmış desen).
 _PACE_GAP_S = 0.25
 _pace_lock = threading.Lock()
@@ -69,6 +73,7 @@ def run_cover_backfill(
     http: Any,
     batch_limit: int = 100,
     time_budget_s: float = 200.0,
+    candidates_rpc: str = _KAT1_RPC,
 ) -> dict[str, Any]:
     """image_url'i boş, spotify_id'si dolu track'leri Spotify'dan doldurur.
 
@@ -76,6 +81,13 @@ def run_cover_backfill(
       'empty'   — doldurulacak track yok (kuyruk boş, bakım modu).
       'success' — en az bir kapak dolduruldu.
       'partial' — kota/bütçe ile yarıda kaldı (sonraki tur devralır).
+
+    Args:
+        candidates_rpc: Aday kuyruğunu veren RPC. Varsayılan **Kat-1**
+            (`paket_gorsel_adaylari_track`) — yalnız paketlerde duran eksikler.
+            Kör kuyruk (`cover_backfill_candidates`) elle tek seferlik
+            çalıştırma için hâlâ geçilebilir; ikisi de aynı `{id, spotify_id}`
+            şeklini döner.
     """
     start = time.monotonic()
 
@@ -91,10 +103,17 @@ def run_cover_backfill(
         )
         return {"outcome": "blocked", "processed": 0, "updated": 0, "skipped": 0}
 
-    # Adaylar ÖNCELİK sırasıyla (Efendim: "Rosso'da göremeyeceği görseli çekme").
-    # RPC (migration 0135) sıralar: 1) kullanıcı playlist'lerindekiler, 2) çok
-    # dinlenenler, 3) diğerleri. Kota önce gerçekten görünen görsellere gider.
-    res = client.rpc("cover_backfill_candidates", {"p_limit": batch_limit}).execute()
+    # ── Kat-1 kuyruğu (plan 08 §4, migration 0221) ────────────────────────
+    # Varsayılan artık KÖR kuyruk değil: yalnız paketlerin İÇİNDE duran ve
+    # görseli eksik olan track'ler. Ölçüldü (2026-08-05):
+    #
+    #   kör kuyruk   : 25.948 track  → günlerce dolaşır, ceza yer, bitmez
+    #   Kat-1 kuyruğu:     49 track  → tek turda biter (~13 sn)
+    #
+    # Efendim'in kuralı: "Rosso'da göremeyeceği görseli çekme." Kör kuyruk
+    # tam da onu yapıyordu; kullanıcının hiç açmayacağı içerik için kota
+    # harcayıp paketlerdeki gerçek eksikleri bekletiyordu.
+    res = client.rpc(candidates_rpc, {"p_limit": batch_limit}).execute()
     rows = res.data or []
     if not rows:
         return {"outcome": "empty", "processed": 0, "updated": 0, "skipped": 0}

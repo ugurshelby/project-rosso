@@ -8,7 +8,8 @@
 > - Landing / Auth → `docs/design/katmanlar/landing-design.md`
 > - Dashboard (taste, settings, data) → `docs/design/katmanlar/dashboard-design.md`
 >
-> **Durum (2026-08-02 gece oturumu sonu):** ÇOĞU UYGULANDI.
+> **Durum (2026-08-05 gece oturumu):** Vitrin mockup kalanları uygulandı (A-FAZ 0.1, 2, 4, J2).
+> **Bekleyen:** H-FAZ 1 manifesto kart 2 — Efendim A/B/C seçimi.
 >
 > **Biten:** B-1 · C-1 · D-1 · E-1,2 · F-0,1,2 · G-0,1,2,3,4 · H-0,3,4 ·
 > I-0,1,2,3,4 · A-0.2, A-0.3, A-1, A-3, A-5, A-6
@@ -80,8 +81,8 @@
 
 ### 0.1 — Avatar varlıkları (`test-fixtures` → `public`)
 
-- [ ] `public/marketing/fixtures/avatars/` — selin, emre, deniz, kaan kopyala
-- [ ] `MOCK_AVATARS` sabiti; vibe URL'lerini profil alanlarından ayır
+- [x] `public/marketing/fixtures/avatars/` — selin, emre, deniz, kaan kopyala
+- [x] `MOCK_AVATARS` sabiti; vibe URL'lerini profil alanlarından ayır
 
 ### 0.2 — Nav offset + vitrin merkezleme
 
@@ -94,7 +95,7 @@
 
 - [x] `sceneExitY` / `sceneEnterY` / `sceneFade` fonksiyonları
 - [x] Mockup yukarı kayarak solar; yenisi alttan girer; copy senkron
-- [ ] Sahne sızıntısı fix (J2)  ← yapılmadı (ayrı teşhis gerekiyor)
+- [x] Sahne sızıntısı fix (J2) — sceneLayer/mockupStage overflow + isolation
 
 ---
 
@@ -113,9 +114,9 @@
 
 **Dosyalar:** `showcase-mockups.tsx` · `showcase-mockups.module.css` · `product-showcase.ts`
 
-- [ ] Vibe kartı + `discoverAffinityRing` kaldır
-- [ ] Avatar + kulvar pill'leri + filtre chip şeridi + compact öneri kartları
-- [ ] Container kuralları sadeleştir; mobil tek sütun
+- [x] Vibe kartı + `discoverAffinityRing` kaldır
+- [x] Avatar + kulvar pill'leri + filtre chip şeridi + compact öneri kartları
+- [x] Container kuralları sadeleştir; mobil tek sütun
 
 ---
 
@@ -128,8 +129,8 @@
 
 ## A-FAZ 4 — Profil + Mesajlar mockup (E1, E2)
 
-- [ ] `profileHeroBand` yeniden tasarım; yatay Mesaj/Takip butonları
-- [ ] Mesajlar: avatar, `%87 uyum` pill, ortak sanatçı kapakları görünür
+- [x] `profileHeroBand` yeniden tasarım; yatay Mesaj/Takip butonları
+- [x] Mesajlar: avatar, `%87 uyum` pill, ortak sanatçı kapakları görünür
 
 ---
 

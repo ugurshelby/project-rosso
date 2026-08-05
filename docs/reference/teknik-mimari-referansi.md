@@ -132,7 +132,7 @@
 - **Dinleme Geçmişi** (`/gecmis` + mobil Ana Sayfa'dan) — stats.fm ilhamı: 3 sekme
   (şarkı/sanatçı/albüm) × zaman aralığı (aylık/yıllık/tümü + özel) × kapak+istatistik
   × grid seçici. RPC: `history_top_tracks/artists/albums` (migration 0133, kapak +
-  süre/çalma sıralaması). Kapak dolgusu: `cover_backfill_runner` → `tracks.image_url`.
+  süre/çalma sıralaması).
 - **Taste** — tür dağılımı ve dinleme profili (enrichment tamamlanınca tam güç).
 - **Profil** — Living Avatar (genre→palet), dinleme imzası, streak, yoğunluk kartları.
 - **Dashboard** — hızlı başlangıç, stat bar, bento aksiyon grid.

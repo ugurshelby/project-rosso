@@ -109,7 +109,10 @@ export function DataScreen() {
                       c.connected
                         ? c.lastSyncedAt
                           ? `${formatRelativeTime(c.lastSyncedAt)} eşitlendi`
-                          : 'Bağlı — ilk eşitleme bekleniyor'
+                          : // Zaman bilinmiyor ≠ eşitleme yapılmadı. Eskiden
+                            // "ilk eşitleme bekleniyor" yazıyordu ve bu, aynı
+                            // ekranda binlerce şarkı sayılırken yanlıştı.
+                            'Bağlı'
                         : 'Bağlı değil'
                     }
                     right={

@@ -180,12 +180,32 @@ export function usePlatformConnections() {
       const rows = (data ?? []) as Row[]
       const spotify = rows.find((r) => r.platform === 'spotify')
 
+      // ⚠ `platform_connections.last_synced_at` canlıda NULL (ölçüldü
+      // 2026-08-05) — senkron akışı bu alanı güncellemiyor. Buna körü körüne
+      // güvenince Veri ekranı "Bağlı — ilk eşitleme bekleniyor" diyordu, oysa
+      // AYNI ekranda 8.319 şarkı ve 112 liste sayılıyordu. Kullanıcı açısından
+      // apaçık bir çelişki.
+      //
+      // Gerçek senkron zamanı playlist'lerde duruyor (ölçüldü: bugün 00:01).
+      // Alan dolduğunda bu yedek kendiliğinden devre dışı kalır.
+      let lastSyncedAt = spotify?.last_synced_at ?? null
+      if (!lastSyncedAt) {
+        const { data: p } = await supabase
+          .from('playlists')
+          .select('synced_at')
+          .eq('user_id', userId)
+          .not('synced_at', 'is', null)
+          .order('synced_at', { ascending: false })
+          .limit(1)
+        lastSyncedAt = (p?.[0] as { synced_at: string } | undefined)?.synced_at ?? null
+      }
+
       return [
         {
           platform: 'spotify',
           displayName: 'Spotify',
           connected: Boolean(spotify?.is_active),
-          lastSyncedAt: spotify?.last_synced_at ?? null,
+          lastSyncedAt,
         },
       ]
     },

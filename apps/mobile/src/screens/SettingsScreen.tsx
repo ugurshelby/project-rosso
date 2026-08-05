@@ -21,8 +21,23 @@ import { formatDate } from '@/lib/format'
 import type { ProfileStackParams } from '@/navigation/ProfileNavigator'
 import { colors, space } from '@/theme/tokens'
 
-/** Hesap işlemlerinin web karşılığı — mobilde web'e yönlendiriyoruz. */
-const WEB_BASE = 'https://rosso.app'
+/**
+ * Hesap işlemlerinin web karşılığı — mobilde web'e yönlendiriyoruz.
+ *
+ * ⚠ ÖNCEDEN `'https://rosso.app'` KODA GÖMÜLÜYDÜ ve o domain BİZE AİT DEĞİL
+ * (ölçüldü 2026-08-05): `rosso.app/privacy` İtalyan "Ema Health S.r.l. /
+ * Easyblood" şirketinin KVKK metnini açıyor, `/help` ise 404. Yani kullanıcı
+ * "Gizlilik politikası"na dokununca BAŞKA BİR ŞİRKETİN hukuki metnini
+ * okuyordu. Tek satırlık sabit, en ciddi bulgumuzdu.
+ *
+ * Artık env'den gelir (`EXPO_PUBLIC_WEB_BASE`, web'in `NEXT_PUBLIC_APP_URL`
+ * karşılığı). Tanımlı değilse **boş kalır ve bağlantılar açılmaz** — yanlış
+ * siteye götürmektense hiç götürmemek doğru. `supabase.ts`'teki env deseninin
+ * aynısı; EAS build için `apps/mobile/EAS-ENV.md`'ye eklenmeli.
+ */
+const extra = Constants.expoConfig?.extra ?? {}
+const WEB_BASE =
+  process.env.EXPO_PUBLIC_WEB_BASE ?? (extra.webBase as string | undefined) ?? ''
 
 /**
  * Ayarlar — web `/settings` karşılığı.
@@ -52,6 +67,15 @@ export function SettingsScreen() {
    * ve kullanıcı hiçbir şey görmez — dokunur, hiçbir şey olmaz.
    */
   async function openWeb(path: string) {
+    // Env tanımsızsa hiçbir yere gitme. Boş `WEB_BASE` ile `openURL('/settings')`
+    // çağırmak ya sessizce başarısız olur ya da beklenmedik bir uygulamayı açar.
+    if (!WEB_BASE) {
+      Alert.alert(
+        'Bağlantı yapılandırılmamış',
+        'Web adresi bu sürümde tanımlı değil. Bu işlemi rosso web sitesinden yapabilirsin.',
+      )
+      return
+    }
     const url = `${WEB_BASE}${path}`
     try {
       const can = await Linking.canOpenURL(url)

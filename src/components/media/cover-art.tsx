@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { coverFallback } from '@/lib/cover-fallback'
+import { isAbortError } from '@/lib/fetch/is-abort-error'
 import styles from './cover-art.module.css'
 
 /**
@@ -215,6 +216,7 @@ export function CoverArt({
     if (!el) return
 
     let cancelled = false
+    const ac = new AbortController()
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries[0]?.isIntersecting) return
@@ -224,15 +226,13 @@ export function CoverArt({
           try {
             let images: SpotifyImage[] | null
             if (kind === 'track') {
-              // B2.3: track istekleri toplu birleştiriciden geçer (üstte).
               images = await requestTrackImages(id)
             } else {
-              // artist: isim query param'ı; playlist: path id — tekil yol.
               const endpoint =
                 kind === 'artist'
                   ? `/api/images/artist?name=${encodeURIComponent(id)}`
                   : `/api/images/${kind}/${id}`
-              const res = await fetch(endpoint)
+              const res = await fetch(endpoint, { signal: ac.signal })
               images = res.ok ? ((await res.json()) as { images?: SpotifyImage[] }).images ?? null : null
             }
 
@@ -247,18 +247,20 @@ export function CoverArt({
               setUrl(picked)
               setResolved(true)
             }
-          } catch {
+          } catch (error) {
+            if (isAbortError(error) || cancelled) return
             _cache.set(cacheKey, null)
             if (!cancelled) setResolved(true)
           }
         })()
       },
-      { rootMargin: '200px' }, // ekrana girmeden biraz önce çek
+      { rootMargin: '200px' },
     )
 
     observer.observe(el)
     return () => {
       cancelled = true
+      ac.abort()
       observer.disconnect()
     }
   }, [cacheKey, kind, id, size, src])

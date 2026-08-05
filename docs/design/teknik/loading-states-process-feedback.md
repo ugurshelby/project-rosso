@@ -109,6 +109,59 @@ Tüm bu sinyaller tek bir üst prensibe bağlanıyor: **kullanıcıya her an "si
 
 ---
 
+---
+
+## Bölüm 3 — Optimistic UI & Algılanan Hız (2026-08-05)
+
+> Instagram ilham envanteri · **Öncelik:** Yüksek
+
+### Ne işe yarar
+
+Ağ gecikmesi her zaman kaldırılamaz; kullanıcı **anında tepki** görmezse uygulama yavaş hissedilir. Optimistic UI: düşük riskli aksiyonda UI'ı hemen güncelle, API arkada gitsin; hata olursa **geri al + açıkla**.
+
+### Rosso — optimistic İZİNLİ
+
+| Aksiyon | Gerekçe |
+|---|---|
+| Beğeni / beğeniden kaldır | `LikeButton` — geri al + rate-limit mesajı ✓ |
+| Takip toggle (gelecek) | Düşük risk, rollback toast |
+| UI-only tercihler (tema, görünüm) | Yerel + arka plan sync |
+
+### Rosso — optimistic YASAK
+
+| Aksiyon | Gerekçe |
+|---|---|
+| Playlist taşıma / silme | Geri alınamaz yan etki |
+| Şifre / hesap silme | Güvenlik |
+| Ödeme / plan değişimi | Finansal tutarlılık |
+
+### Rollback kuralı
+
+```tsx
+setLiked(next) // iyimser
+const res = await api(...)
+if (!res.ok) {
+  setLiked(!next) // geri al
+  toast('error', 'Kaydedilemedi.')
+}
+```
+
+Sessiz geri alma **yasak** — kullanıcı "tıklamadım mı?" der.
+
+### Sahte progress yasağı (Rosso felsefesi)
+
+Non-linear %70 animasyonu **ZIP/Journey bekleme** için kullanılmaz — sahte loading felsefeye aykırı. Bunun yerine:
+
+- **Gerçek aşama etiketi:** "Eşleştiriliyor…" · "Kapaklar yazılıyor…"
+- **Belirsiz progress bar** (indeterminate) veya worker'dan gelen gerçek %
+- Skeleton anında — spinner-only tam sayfa yasak (Bölüm 1)
+
+### Skeleton envanteri (web)
+
+`src/app/(dashboard)/**/loading.tsx` — 21 route. Eksik route eklenirken layout kimliği korunmalı (CLS ≈ 0).
+
+---
+
 ## Proje Uygulama Notları
 
 - **Rosso (Spotify ZIP işleme):** pgmq worker ile arka planda uzun süren işlemler (analiz, eşleştirme) için Sinyal 02 (Honest Progress) ve Sinyal 05 (Independent Queue) doğrudan uygulanabilir — kullanıcı yükleme sırasında "analiz ediliyor / eşleştiriliyor / tamamlanıyor" aşamalarını görmeli.

@@ -334,3 +334,67 @@ yüzeylerine sızmaz.
 - [ ] Yatay scroll oluşuyor mu? (mobil dahil)
 - [ ] Loading/empty/error durumları var mı?
 - [ ] "Bu Instagram klonu" hissi veriyor mu? (özgünlük testi)
+
+---
+
+## 13. Bildirimler (severity → surface)
+
+> Detay: `docs/design/teknik/bildirim-severity-rehberi.md`
+
+| Severity | Yüzey | Örnek |
+|---|---|---|
+| Düşük | Toast (≤3 stack) | "Kaydedildi", "Kopyalandı" |
+| Orta | Banner (sticky üst) | Spotify cezası, eşitleme gecikmesi |
+| Yüksek | Modal | Sil, hesap kapat |
+| Pasif | Badge | Okunmamış mesaj |
+
+- Hata rengi accent **değildir** — `--color-error`
+- Error toast: `role="alert"` · success/info: `role="status"`
+- Modal yalnızca explicit onay gerektiren işlerde
+
+---
+
+## 14. Jakob's Law — rutin UI (2026-08-05)
+
+> Anlatı yüzeylerinde (Recap/Journey/Landing hero) bilinçli sapma serbest; **rutin kontroller** platform beklentisine uyar.
+
+| Kontrol | Beklenen konum |
+|---|---|
+| Logo | Ana sayfaya döner |
+| Profil / ayarlar | Sağ üst (web) · Ayarlar sekmesi (mobil) |
+| Birincil nav | Sol sidebar (web) · Alt tab bar (mobil) |
+| Arama | `Cmd+K` / üst bar (dashboard) |
+| Geri | Sol üst veya platform back gesture |
+
+Yenilik **yalnızca ürün değeri** ekleyen akışlarda (Journey story, Recap slayt) — form, tablo, checkout rutininde değil.
+
+### 14.1 Denetim sonucu (2026-08-05, P8)
+
+| Kontrol | Beklenen | Mevcut kod | Sonuç |
+|---|---|---|---|
+| Logo | Ana sayfaya döner | `sidebar.tsx` → `/dashboard` | ✅ |
+| Birincil nav | Sol sidebar (web) · alt tab (mobil) | `Sidebar` + `BottomNav` | ✅ |
+| Profil | Sağ üst (web) · profil sekmesi (mobil) | Web: sidebar alt footer · Mobil: bottom-nav `/profile` | ⚠️ bilinçli sapma |
+| Ayarlar | Sağ üst (web) · ayarlar sekmesi (mobil) | Web: üst şerit ⚙ + sidebar madde · Mobil: üst şerit ⚙ | ⚠️ kısmen (mobilde tab yok) |
+| Arama | `Cmd+K` / üst bar | Global yok; sayfa-içi (`playlist-library-toolbar`, `playlist-picker-modal`) | ❌ backlog |
+| Geri | Sol üst / gesture | `BackButton` (track/artist), chat `←`, wizard `ChevronLeft` | ✅ |
+
+### 14.2 Sapma listesi
+
+**Bilinçli (dokunma):**
+
+| Sapma | Gerekçe |
+|---|---|
+| Profil sidebar altında (web) | Discord/Slack deseni — nav ile aynı hizada, avatar + isim |
+| Ayarlar çift giriş (sidebar + üst ⚙) | `dashboard-shell` Gmail deseni — her sayfada aynı köşe |
+| Date/Music mode switch (mobil) | Alt nav alanı kısıtlı; iki deneyim ayrı tab setleri |
+| Immersive rotalarda nav gizleme | Journey/Recap story + sohbet thread tam ekran |
+
+**Düzeltilecek / backlog:**
+
+| Sapma | Öneri | Öncelik |
+|---|---|---|
+| Global arama yok | Üst şeride arama ikonu + `Cmd+K` komut paleti (playlist/track/sayfa) | Orta — ayrı faz |
+| Mobil ayarlar bottom-tab değil | Üst ⚙ yeterli mi kullanıcı testi; gerekirse profil alt menüsü | Düşük |
+| `Cmd+K` kısayolu | Komut paleti gelince `useEffect` keyboard listener | Komut paleti ile birlikte |
+

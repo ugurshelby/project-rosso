@@ -1,0 +1,3488 @@
+{
+  "home@320": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 324,
+      "left": 129,
+      "vw": 320
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 324,
+      "left": 227,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 205,
+      "left": -26,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 333,
+      "left": 192,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__heroAccent",
+      "right": 328,
+      "left": 40,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4279,
+      "left": 0,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 366,
+      "left": 150,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 342,
+      "left": 339,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 550,
+      "left": 366,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 526,
+      "left": 523,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 733,
+      "left": 550,
+      "vw": 320
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 709,
+      "left": 706,
+      "vw": 320
+    }
+  ],
+  "pricing@320": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 324,
+      "left": 129,
+      "vw": 320
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 324,
+      "left": 227,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "blog@320": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 324,
+      "left": 129,
+      "vw": 320
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 324,
+      "left": 227,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "blog-slug@320": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 324,
+      "left": 129,
+      "vw": 320
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 324,
+      "left": 227,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "help@320": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 324,
+      "left": 129,
+      "vw": 320
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 324,
+      "left": 227,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "privacy@320": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 324,
+      "left": 129,
+      "vw": 320
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 324,
+      "left": 227,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    },
+    {
+      "tag": "TABLE",
+      "cls": "privacy-module__G8BeQa__table",
+      "right": 375,
+      "left": 24,
+      "vw": 320
+    },
+    {
+      "tag": "THEAD",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 320
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 320
+    },
+    {
+      "tag": "TH",
+      "cls": "",
+      "right": 375,
+      "left": 256,
+      "vw": 320
+    },
+    {
+      "tag": "TBODY",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 320
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 320
+    },
+    {
+      "tag": "TD",
+      "cls": "",
+      "right": 375,
+      "left": 256,
+      "vw": 320
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 320
+    }
+  ],
+  "login@320": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "register@320": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "forgot-password@320": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "update-password@320": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 186,
+      "left": -38,
+      "vw": 320
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 352,
+      "left": 176,
+      "vw": 320
+    }
+  ],
+  "home@360": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__navLinks",
+      "right": 372,
+      "left": 153,
+      "vw": 360
+    },
+    {
+      "tag": "A",
+      "cls": "marketing-module__FZtMtG__navCta",
+      "right": 372,
+      "left": 263,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 230,
+      "left": -29,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 374,
+      "left": 216,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__heroAccent",
+      "right": 376,
+      "left": 40,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4388,
+      "left": 0,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 377,
+      "left": 166,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 561,
+      "left": 377,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 537,
+      "left": 534,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 750,
+      "left": 561,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 726,
+      "left": 723,
+      "vw": 360
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 959,
+      "left": 750,
+      "vw": 360
+    }
+  ],
+  "pricing@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "blog@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "blog-slug@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "help@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "privacy@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    },
+    {
+      "tag": "TABLE",
+      "cls": "privacy-module__G8BeQa__table",
+      "right": 375,
+      "left": 24,
+      "vw": 360
+    },
+    {
+      "tag": "THEAD",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 360
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 360
+    },
+    {
+      "tag": "TH",
+      "cls": "",
+      "right": 375,
+      "left": 256,
+      "vw": 360
+    },
+    {
+      "tag": "TBODY",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 360
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 360
+    },
+    {
+      "tag": "TD",
+      "cls": "",
+      "right": 375,
+      "left": 256,
+      "vw": 360
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 360
+    },
+    {
+      "tag": "TD",
+      "cls": "",
+      "right": 375,
+      "left": 256,
+      "vw": 360
+    },
+    {
+      "tag": "TR",
+      "cls": "",
+      "right": 375,
+      "left": 25,
+      "vw": 360
+    }
+  ],
+  "login@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "register@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "forgot-password@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "update-password@360": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 209,
+      "left": -43,
+      "vw": 360
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 396,
+      "left": 198,
+      "vw": 360
+    }
+  ],
+  "home@375": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 240,
+      "left": -30,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 390,
+      "left": 225,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__heroAccent",
+      "right": 376,
+      "left": 40,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 555,
+      "left": 371,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 531,
+      "left": 528,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 738,
+      "left": 555,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 714,
+      "left": 711,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 375
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 375
+    }
+  ],
+  "pricing@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "blog@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "blog-slug@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "help@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "privacy@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "login@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "register@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "forgot-password@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "update-password@375": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 218,
+      "left": -45,
+      "vw": 375
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 413,
+      "left": 206,
+      "vw": 375
+    }
+  ],
+  "home@390": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 250,
+      "left": -31,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 406,
+      "left": 234,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 555,
+      "left": 371,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 531,
+      "left": 528,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 738,
+      "left": 555,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 714,
+      "left": 711,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 390
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1396,
+      "left": 1163,
+      "vw": 390
+    }
+  ],
+  "pricing@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "blog@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "blog-slug@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "help@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "privacy@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "login@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "register@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "forgot-password@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "update-password@390": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 226,
+      "left": -47,
+      "vw": 390
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 429,
+      "left": 215,
+      "vw": 390
+    }
+  ],
+  "home@414": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 265,
+      "left": -33,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 431,
+      "left": 248,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 555,
+      "left": 371,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 531,
+      "left": 528,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 738,
+      "left": 555,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 714,
+      "left": 711,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 414
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1396,
+      "left": 1163,
+      "vw": 414
+    }
+  ],
+  "pricing@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "blog@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "blog-slug@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "help@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "privacy@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "login@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "register@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "forgot-password@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "update-password@414": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 240,
+      "left": -50,
+      "vw": 414
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 455,
+      "left": 228,
+      "vw": 414
+    }
+  ],
+  "home@430": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 275,
+      "left": -34,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 447,
+      "left": 258,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4279,
+      "left": 0,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 550,
+      "left": 366,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 526,
+      "left": 523,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 733,
+      "left": 550,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 709,
+      "left": 706,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 941,
+      "left": 733,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 917,
+      "left": 914,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1157,
+      "left": 941,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1133,
+      "left": 1130,
+      "vw": 430
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1390,
+      "left": 1157,
+      "vw": 430
+    }
+  ],
+  "pricing@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "blog@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "blog-slug@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "help@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "privacy@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "login@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "register@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "forgot-password@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "update-password@430": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 249,
+      "left": -52,
+      "vw": 430
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 473,
+      "left": 237,
+      "vw": 430
+    }
+  ],
+  "home@480": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 307,
+      "left": -38,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 499,
+      "left": 288,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 555,
+      "left": 371,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 531,
+      "left": 528,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 738,
+      "left": 555,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 714,
+      "left": 711,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 480
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1396,
+      "left": 1163,
+      "vw": 480
+    }
+  ],
+  "pricing@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "blog@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "blog-slug@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "help@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "privacy@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "login@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "register@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "forgot-password@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "update-password@480": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 278,
+      "left": -58,
+      "vw": 480
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 528,
+      "left": 264,
+      "vw": 480
+    }
+  ],
+  "home@600": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 384,
+      "left": -48,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 624,
+      "left": 360,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 738,
+      "left": 555,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 714,
+      "left": 711,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1396,
+      "left": 1163,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1372,
+      "left": 1369,
+      "vw": 600
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 1604,
+      "left": 1396,
+      "vw": 600
+    }
+  ],
+  "pricing@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "blog@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "blog-slug@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "help@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "privacy@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "login@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "register@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "forgot-password@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "update-password@600": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 348,
+      "left": -72,
+      "vw": 600
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 660,
+      "left": 330,
+      "vw": 600
+    }
+  ],
+  "home@768": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 492,
+      "left": -61,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 799,
+      "left": 461,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1396,
+      "left": 1163,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1372,
+      "left": 1369,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 1604,
+      "left": 1396,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1580,
+      "left": 1577,
+      "vw": 768
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 1779,
+      "left": 1604,
+      "vw": 768
+    }
+  ],
+  "pricing@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "blog@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "blog-slug@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "help@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "privacy@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "login@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "register@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "forgot-password@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "update-password@768": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 445,
+      "left": -92,
+      "vw": 768
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 845,
+      "left": 422,
+      "vw": 768
+    }
+  ],
+  "home@834": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 534,
+      "left": -67,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 867,
+      "left": 500,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 947,
+      "left": 738,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 923,
+      "left": 920,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1163,
+      "left": 947,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1139,
+      "left": 1136,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1396,
+      "left": 1163,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1372,
+      "left": 1369,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 1604,
+      "left": 1396,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1580,
+      "left": 1577,
+      "vw": 834
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 1779,
+      "left": 1604,
+      "vw": 834
+    }
+  ],
+  "pricing@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "blog@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "blog-slug@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "help@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 525,
+      "left": -59,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 878,
+      "left": 419,
+      "vw": 834
+    }
+  ],
+  "privacy@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 525,
+      "left": -59,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 878,
+      "left": 419,
+      "vw": 834
+    }
+  ],
+  "login@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "register@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "forgot-password@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "update-password@834": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 484,
+      "left": -100,
+      "vw": 834
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 917,
+      "left": 459,
+      "vw": 834
+    }
+  ],
+  "home@1024": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 655,
+      "left": -82,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 1065,
+      "left": 614,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4279,
+      "left": 0,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1157,
+      "left": 941,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1133,
+      "left": 1130,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1390,
+      "left": 1157,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1366,
+      "left": 1363,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 1598,
+      "left": 1390,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1574,
+      "left": 1571,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 1773,
+      "left": 1598,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1749,
+      "left": 1746,
+      "vw": 1024
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1957,
+      "left": 1773,
+      "vw": 1024
+    }
+  ],
+  "pricing@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "blog@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "blog-slug@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "login@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "register@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "forgot-password@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "update-password@1024": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 594,
+      "left": -123,
+      "vw": 1024
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1126,
+      "left": 566,
+      "vw": 1024
+    }
+  ],
+  "home@1280": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 818,
+      "left": -102,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 1331,
+      "left": 851,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4279,
+      "left": 0,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 1390,
+      "left": 1157,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1366,
+      "left": 1363,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 1598,
+      "left": 1390,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1574,
+      "left": 1571,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 1773,
+      "left": 1598,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1749,
+      "left": 1746,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1957,
+      "left": 1773,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1933,
+      "left": 1930,
+      "vw": 1280
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 2140,
+      "left": 1957,
+      "vw": 1280
+    }
+  ],
+  "pricing@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "blog@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "blog-slug@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "login@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "register@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "forgot-password@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "update-password@1280": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 566,
+      "left": -154,
+      "vw": 1280
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1408,
+      "left": 848,
+      "vw": 1280
+    }
+  ],
+  "home@1440": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 805,
+      "left": -115,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 1498,
+      "left": 1018,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4295,
+      "left": 0,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 1604,
+      "left": 1396,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1580,
+      "left": 1577,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 1779,
+      "left": 1604,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1755,
+      "left": 1752,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1963,
+      "left": 1779,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1939,
+      "left": 1936,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 2147,
+      "left": 1963,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 2123,
+      "left": 2120,
+      "vw": 1440
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 2298,
+      "left": 2147,
+      "vw": 1440
+    }
+  ],
+  "pricing@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "blog@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "blog-slug@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "login@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "register@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "forgot-password@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "update-password@1440": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 547,
+      "left": -173,
+      "vw": 1440
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 1584,
+      "left": 1024,
+      "vw": 1440
+    }
+  ],
+  "home@1920": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 766,
+      "left": -154,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 1997,
+      "left": 1517,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4279,
+      "left": 0,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 1957,
+      "left": 1773,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 1933,
+      "left": 1930,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 2140,
+      "left": 1957,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 2116,
+      "left": 2113,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 2290,
+      "left": 2140,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 2266,
+      "left": 2263,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 2506,
+      "left": 2290,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 2482,
+      "left": 2479,
+      "vw": 1920
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 2689,
+      "left": 2506,
+      "vw": 1920
+    }
+  ],
+  "pricing@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "blog@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "blog-slug@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "login@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "register@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "forgot-password@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "update-password@1920": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 490,
+      "left": -230,
+      "vw": 1920
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2112,
+      "left": 1552,
+      "vw": 1920
+    }
+  ],
+  "home@2560": [
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbWarm",
+      "right": 715,
+      "left": -205,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__heroAtmosphereOrbCool",
+      "right": 2662,
+      "left": 2182,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "marketing-module__FZtMtG__marqueeTrack",
+      "right": 4279,
+      "left": 0,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 2689,
+      "left": 2506,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 2665,
+      "left": 2662,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonewine",
+      "right": 2872,
+      "left": 2689,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 2848,
+      "left": 2845,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonesilver",
+      "right": 3080,
+      "left": 2872,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 3056,
+      "left": 3053,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeTonerose",
+      "right": 3297,
+      "left": 3080,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeDot",
+      "right": 3273,
+      "left": 3270,
+      "vw": 2560
+    },
+    {
+      "tag": "SPAN",
+      "cls": "marketing-module__FZtMtG__marqueeItem marketing-module__FZtMtG__marqueeToneviolet",
+      "right": 3530,
+      "left": 3297,
+      "vw": 2560
+    }
+  ],
+  "pricing@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ],
+  "blog@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ],
+  "blog-slug@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ],
+  "login@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ],
+  "register@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ],
+  "forgot-password@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ],
+  "update-password@2560": [
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__rose",
+      "right": 413,
+      "left": -307,
+      "vw": 2560
+    },
+    {
+      "tag": "DIV",
+      "cls": "mkt-atmosphere__violet",
+      "right": 2816,
+      "left": 2256,
+      "vw": 2560
+    }
+  ]
+}

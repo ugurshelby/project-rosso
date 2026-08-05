@@ -138,9 +138,19 @@
   transition: background 150ms ease, color 150ms ease;
 }
 
-.viewBtn:hover {
-  color: var(--color-text-primary);
-  background: var(--color-hover);
+@media (hover: hover) and (pointer: fine) {
+  .viewBtn:hover {
+    color: var(--color-text-primary);
+    background: var(--color-hover);
+  }
+
+  .listRow:hover {
+    background: var(--color-hover);
+  }
+
+  .card:hover {
+    background: var(--color-hover);
+  }
 }
 
 .viewBtn:focus-visible {
@@ -232,10 +242,6 @@
 .listView > :last-child .listRow,
 .listRowWrap:last-child .listRow {
   border-bottom: none;
-}
-
-.listRow:hover {
-  background: var(--color-hover);
 }
 
 .listRow:focus-visible {
@@ -484,10 +490,6 @@
   color: inherit;
   transition: background 200ms ease;
   cursor: pointer;
-}
-
-.card:hover {
-  background: var(--color-hover);
 }
 
 .card:focus-visible {

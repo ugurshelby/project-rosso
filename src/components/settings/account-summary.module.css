@@ -233,22 +233,25 @@
 
 .fieldAction {
   color: var(--color-accent);
+  min-height: 44px;
 }
 
-.fieldAction:hover:not(:disabled) {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .fieldAction:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  .fieldActionPrimary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
 }
 
 .fieldActionPrimary {
   padding: 0 var(--space-4);
-  min-height: 36px;
+  min-height: 44px;
   border-radius: var(--radius-full);
   background: var(--color-accent);
   color: var(--color-accent-fg);
-}
-
-.fieldActionPrimary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
 }
 
 .fieldAction:disabled,

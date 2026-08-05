@@ -68,6 +68,13 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+.wizardTopRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .backBtn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border-radius: var(--radius-full);

@@ -18,6 +18,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_budgets: {
+        Row: {
+          budget: number
+          scope: string
+          updated_at: string
+          used: number
+          window_seconds: number
+          window_start: string
+        }
+        Insert: {
+          budget: number
+          scope: string
+          updated_at?: string
+          used?: number
+          window_seconds?: number
+          window_start?: string
+        }
+        Update: {
+          budget?: number
+          scope?: string
+          updated_at?: string
+          used?: number
+          window_seconds?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       api_cooldowns: {
         Row: {
           blocked_until: string | null
@@ -2347,6 +2374,28 @@ export type Database = {
       }
       behavior_similarity: { Args: { a: string; b: string }; Returns: number }
       block_user: { Args: { p_target: string }; Returns: undefined }
+      budget_check_and_consume: {
+        Args: { p_count?: number; p_scope: string }
+        Returns: {
+          allowed: boolean
+          budget: number
+          remaining: number
+          used: number
+        }[]
+      }
+      budget_reset: { Args: { p_scope?: string }; Returns: number }
+      budget_status: {
+        Args: never
+        Returns: {
+          blocked_until: string
+          budget: number
+          remaining: number
+          scope: string
+          used: number
+          window_resets_in_seconds: number
+          window_start: string
+        }[]
+      }
       build_discover_contrast_batch: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: {
@@ -2857,6 +2906,14 @@ export type Database = {
           title: string
           total_count: number
           track_id: string
+        }[]
+      }
+      liked_sync_diff: {
+        Args: { p_spotify_ids: string[]; p_user_id: string }
+        Returns: {
+          catalog_missing: string[]
+          to_add: string[]
+          to_remove: string[]
         }[]
       }
       list_recaps: {

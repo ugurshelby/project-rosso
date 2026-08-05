@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@rosso/shared-types'
 import { isProtectedPath } from '@/lib/auth/route-access'
+import { safeNextPath } from '@/lib/auth/validation'
 
 /**
  * Bu istekte Supabase oturum çerezi VAR MI? (ad'a bağlı olmayan kontrol)
@@ -42,7 +43,8 @@ export async function updateSession(request: NextRequest) {
     if (isProtectedPath(request.nextUrl.pathname)) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
-      url.searchParams.set('next', request.nextUrl.pathname)
+      const returnTo = request.nextUrl.pathname + request.nextUrl.search
+      url.searchParams.set('next', safeNextPath(returnTo))
       return NextResponse.redirect(url)
     }
     return NextResponse.next({ request })
@@ -78,15 +80,17 @@ export async function updateSession(request: NextRequest) {
   if (isProtectedPath(request.nextUrl.pathname) && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    url.searchParams.set('next', request.nextUrl.pathname)
+    const returnTo = request.nextUrl.pathname + request.nextUrl.search
+    url.searchParams.set('next', safeNextPath(returnTo))
     return NextResponse.redirect(url)
   }
 
-  // Login/register sayfalarına giden auth kullanıcıyı dashboard'a yönlendir
+  // Login/register sayfalarına giden auth kullanıcıyı güvenli `next` veya dashboard'a yönlendir
   const AUTH_ONLY_PATHS = ['/login', '/register']
   if (user && AUTH_ONLY_PATHS.includes(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = safeNextPath(request.nextUrl.searchParams.get('next'))
+    url.search = ''
     return NextResponse.redirect(url)
   }
 

@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
-import Link from 'next/link'
+import { useMemo } from 'react'
 import { MoreHorizontal, ExternalLink, Disc3, Mic2 } from 'lucide-react'
+import { ActionMenu } from '@/components/ui/action-menu/action-menu'
+import type { MenuAction } from '@/components/ui/action-menu/types'
 import { getTrackSpotifyUrl } from '@/lib/platforms'
 import styles from './playlist-detail.module.css'
 
@@ -15,102 +16,63 @@ interface TrackRowMenuProps {
 }
 
 /**
- * Şarkı satırı menüsü.
- *
- * ÖNCEKİ HALİNDEKİ BUG (Efendim bildirdi): her satır kendi `<details>`
- * elementiydi. Native <details>'ler birbirinden habersizdir → biri açıkken
- * başkasına tıklayınca ilki AÇIK KALIYORDU. Ayrıca menü ISRC gösteriyordu;
- * albüm/süre alanları canlıda 0/11679 dolu olduğu için genelde "ek bilgi yok"
- * yazıyordu. Kimse ISRC görmek istemez.
- *
- * Artık: tek seferde tek menü (dışarı tık + Escape kapatır), ve içerik
- * kullanıcının işine yarayan üç eylem.
+ * Şarkı satırı menüsü — tek ActionMenu kaynağı; masaüstü popover, mobil sheet.
  */
 export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenuProps) {
-  const [open, setOpen] = useState(false)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const menuId = useId()
-
-  useEffect(() => {
-    if (!open) return
-
-    function onPointerDown(e: MouseEvent | TouchEvent) {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        triggerRef.current?.focus() // odağı geri ver (a11y)
-      }
-    }
-
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('touchstart', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('touchstart', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
-
   const spotifyUrl = getTrackSpotifyUrl(spotifyId)
 
+  const actions = useMemo<MenuAction[]>(() => {
+    const items: MenuAction[] = [
+      {
+        id: 'track',
+        label: 'Şarkı detayı',
+        icon: <Disc3 size={15} strokeWidth={1.75} aria-hidden />,
+        href: `/track/${trackId}`,
+      },
+    ]
+
+    if (artist) {
+      items.push({
+        id: 'artist',
+        label: 'Sanatçı detayı',
+        icon: <Mic2 size={15} strokeWidth={1.75} aria-hidden />,
+        href: `/artist/${encodeURIComponent(artist)}`,
+      })
+    }
+
+    if (spotifyUrl) {
+      items.push({
+        id: 'spotify',
+        label: 'Spotify\u2019da aç',
+        icon: <ExternalLink size={15} strokeWidth={1.75} aria-hidden />,
+        href: spotifyUrl,
+        external: true,
+      })
+    }
+
+    return items
+  }, [artist, spotifyUrl, trackId])
+
   return (
-    <div className={styles.trackRowMenu} ref={wrapRef}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={styles.trackRowMenuTrigger}
-        onClick={() => setOpen((v) => !v)}
-        aria-label={`${title} — seçenekler`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-controls={open ? menuId : undefined}
-      >
-        <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
-      </button>
-
-      {open && (
-        <div className={styles.trackRowMenuPanel} role="menu" id={menuId}>
-          <Link
-            href={`/track/${trackId}`}
-            role="menuitem"
-            className={styles.trackMenuAction}
-            onClick={() => setOpen(false)}
-          >
-            <Disc3 size={15} strokeWidth={1.75} aria-hidden />
-            Şarkı detayı
-          </Link>
-
-          {artist && (
-            <Link
-              href={`/artist/${encodeURIComponent(artist)}`}
-              role="menuitem"
-              className={styles.trackMenuAction}
-              onClick={() => setOpen(false)}
-            >
-              <Mic2 size={15} strokeWidth={1.75} aria-hidden />
-              Sanatçı detayı
-            </Link>
-          )}
-
-          {spotifyUrl && (
-            <a
-              href={spotifyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              role="menuitem"
-              className={styles.trackMenuAction}
-              onClick={() => setOpen(false)}
-            >
-              <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
-              Spotify&apos;da aç
-            </a>
-          )}
-        </div>
+    <ActionMenu
+      actions={actions}
+      triggerLabel={`${title} — seçenekler`}
+      sheetTitle={title}
+      className={styles.trackRowMenu}
+      enableLongPress
+    >
+      {({ ref, onClick, longPressHandlers, ...aria }) => (
+        <button
+          ref={ref}
+          type="button"
+          className={styles.trackRowMenuTrigger}
+          onClick={onClick}
+          {...longPressHandlers}
+          {...aria}
+        >
+          <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden />
+        </button>
       )}
-    </div>
+    </ActionMenu>
   )
 }

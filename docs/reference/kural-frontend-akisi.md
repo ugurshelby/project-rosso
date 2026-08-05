@@ -49,6 +49,16 @@ AI slop yok · WCAG kontrast · `prefers-reduced-motion` · token kullan
 (hardcoded hex yasak) · 8pt ızgara · **3 eşit kart yan yana yasak** ·
 neumorphism yasak · **yatay scroll yasak** (geniş içerik kendi kabında kayar).
 
+**Touch/hover:** `docs/design/teknik/touch-hover-capability.md` — dekoratif `:hover`
+yalnız `@media (hover: hover) and (pointer: fine)`; birincil aksiyon mobilde
+gizlenmez; dokunma hedefi ≥44px.
+
+**Bildirimler:** `docs/design/teknik/bildirim-severity-rehberi.md` — toast /
+banner / modal / badge eşlemesi.
+
+**Yükleme & optimistic:** `docs/design/teknik/loading-states-process-feedback.md`
+§3 — düşük risk optimistic; taşıma/silme yasak.
+
 ⚠ Yeni yüzeylerde tekrar eden 4 boşluk (build/lint/test hiçbirini yakalamaz):
 focus ring · taşan sekme şeridi · sessiz hata · accent'i uyarı sanmak.
 **Hata/uyarı accent DEĞİLDİR** — accent yalnız durum ve aksiyon işaretler.

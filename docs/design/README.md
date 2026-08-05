@@ -27,7 +27,7 @@
 | **`katmanlar/`** | 5 × `design.md` | ★ **BAĞLAYICI ANAYASA** |
 | `rosso-kimligi/` | design-system, renk paleti, tipografi, palet denetimi | Rosso'ya özel taban |
 | `stiller/` | 10 stil uygulama rehberi | Nasıl uygulanır (tam güç) |
-| `teknik/` | blur, loading, kurulum rehberleri | Uygulama teknikleri |
+| `teknik/` | blur, loading, touch/hover, bildirim, context menu, autosave | Uygulama teknikleri |
 | `referans/` | Encore, UX yasaları, trendler, mimari | Dış referans (otorite değil) |
 
 ### Beş katman

@@ -12,6 +12,7 @@ import {
 } from '@/lib/phase/read'
 import { PhasePanel } from '@/components/phase/phase-panel'
 import { refreshPlatformTokensIfNeeded } from '@/lib/services/token-refresh'
+import { getDashboardAlerts } from '@/lib/platform/dashboard-alerts'
 import { Sidebar } from '@/components/nav/sidebar'
 import { resolveAvatarUrl } from '@/components/user-avatar'
 import { BottomNav } from '@/components/nav/bottom-nav'
@@ -19,6 +20,7 @@ import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
 import { NavModeProvider } from '@/lib/nav-mode-context'
 import { DashboardShell } from './dashboard-shell'
+import { DashboardStatusBanners } from '@/components/dashboard/dashboard-status-banners'
 
 export default async function DashboardLayout({
   children,
@@ -76,10 +78,13 @@ export default async function DashboardLayout({
   // Token 10 dakika içinde dolacaksa arka planda sessizce yenile (şifreli DB yolu).
   void refreshPlatformTokensIfNeeded(user.id)
 
+  const dashboardAlerts = await getDashboardAlerts(user.id)
+
   return (
     <ToastProvider>
       <SidebarProvider>
         <NavModeProvider>
+          <DashboardStatusBanners alerts={dashboardAlerts} />
           <Sidebar
             displayName={displayName}
             avatarUrl={avatarUrl}

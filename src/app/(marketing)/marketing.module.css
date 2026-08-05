@@ -1416,33 +1416,35 @@
   transition: opacity 220ms ease;
 }
 
-.feature:hover::before {
-  opacity: 1;
-}
+@media (hover: hover) and (pointer: fine) {
+  .feature:hover::before {
+    opacity: 1;
+  }
 
-.feature:hover {
-  background: color-mix(in srgb, var(--color-bg-elevated) 72%, rgba(0, 0, 0, 0.35));
-  transform: translateY(-4px);
-  border-color: color-mix(in srgb, var(--feature-tint) 32%, transparent);
-  box-shadow:
-    0 28px 64px rgba(0, 0, 0, 0.5),
-    0 0 48px color-mix(in srgb, var(--feature-tint) 12%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-  z-index: 1;
-}
+  .feature:hover {
+    background: color-mix(in srgb, var(--color-bg-elevated) 72%, rgba(0, 0, 0, 0.35));
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--feature-tint) 32%, transparent);
+    box-shadow:
+      0 28px 64px rgba(0, 0, 0, 0.5),
+      0 0 48px color-mix(in srgb, var(--feature-tint) 12%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+    z-index: 1;
+  }
 
-.feature:hover .featureIconWrap {
-  border-color: color-mix(in srgb, var(--feature-tint) 42%, transparent);
-  background: color-mix(in srgb, var(--feature-tint) 10%, transparent);
-}
+  .feature:hover .featureIconWrap {
+    border-color: color-mix(in srgb, var(--feature-tint) 42%, transparent);
+    background: color-mix(in srgb, var(--feature-tint) 10%, transparent);
+  }
 
-.feature:hover .featureTitle {
-  color: color-mix(in srgb, var(--feature-tint) 82%, var(--color-text-primary));
-}
+  .feature:hover .featureTitle {
+    color: color-mix(in srgb, var(--feature-tint) 82%, var(--color-text-primary));
+  }
 
-.feature:hover .featureTag {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  color: var(--color-accent);
+  .feature:hover .featureTag {
+    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    color: var(--color-accent);
+  }
 }
 
 .featureTopRow {
@@ -1527,13 +1529,6 @@
 
   .feature {
     padding: var(--space-6);
-  }
-
-  .feature:hover {
-    transform: none;
-    box-shadow:
-      0 20px 48px rgba(0, 0, 0, 0.38),
-      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 7%, transparent);
   }
 }
 

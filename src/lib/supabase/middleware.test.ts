@@ -34,6 +34,7 @@ function makeRequest(pathname: string, cookieNames: string[] = []): NextRequest 
       set: vi.fn(),
     },
     headers: new Headers(),
+    method: 'GET',
   } as unknown as NextRequest
 }
 
@@ -124,6 +125,24 @@ describe('middleware — oturumlu kullanıcı', () => {
     const res = await updateSession(makeRequest('/login', [AUTH_COOKIE]))
 
     expect(res.status).toBe(307)
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
+  })
+
+  it('oturumlu kullanıcı login?next= ile güvenli hedefe gider', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: { id: 'u1' } } })
+
+    const req = makeRequest('/login?next=/taste', [AUTH_COOKIE])
+    const res = await updateSession(req)
+
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/taste')
+  })
+
+  it('oturumlu kullanıcı login?next= open redirect ile dashboard’a düşer', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: { id: 'u1' } } })
+
+    const req = makeRequest('/login?next=//evil.com', [AUTH_COOKIE])
+    const res = await updateSession(req)
+
     expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
   })
 

@@ -194,8 +194,16 @@ class TestCreateSpotifyPlaylist:
         assert create_url == "https://api.spotify.com/v1/me/playlists"
         # kaldırılmış uç ASLA kullanılmamalı
         assert not any("/users/" in u for u in posted_urls)
-        # 2026-07-25: follow çağrısı (kütüphaneye ekleme) yapılmalı.
-        assert any("/followers" in u for u in put_urls), "follow (kütüphane) çağrılmadı"
+        # 2026-08-05: follow çağrısı KALDIRILDI. `POST /me/playlists` listeyi
+        # zaten kütüphaneye ekliyor (canlıda ölçüldü: contains -> [true]).
+        # Eski `/followers` ucu Şubat 2026'da kaldırıldı (403); halefi
+        # `PUT /me/library` ise zaten üye olana 500 veriyor.
+        assert not any("/followers" in u for u in put_urls), (
+            "kaldırılmış /followers ucu çağrılmamalı"
+        )
+        assert not any("/me/library" in u for u in put_urls), (
+            "gereksiz follow: oluşturma zaten kütüphaneye ekliyor"
+        )
 
     @patch("app.jobs.auto_playlist_generator._db", lambda: None)
     @patch("app.services.api_gate.refund", lambda c, s, n=1: None)

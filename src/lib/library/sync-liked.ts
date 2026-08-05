@@ -239,7 +239,14 @@ export async function syncLikedSongs(
   const katalogEksik = new Set(fark.catalog_missing ?? [])
 
   // ── Katalog: eksik şarkıları aç ────────────────────────────────────────
-  // `in_catalog` bilgisi de yukarıdaki RPC'den geldi — ayrı sorgu yok.
+  // `catalog_missing` yukarıdaki RPC'den geldi — ayrı sorgu yok.
+  //
+  // ⚠ 0219: bu liste artık YALNIZ yeni beğenileri değil, Spotify'daki TÜM
+  // beğeniler içinden katalogsuz olanları kapsar. Ölçüldü (2026-08-05):
+  // ZIP'ten gelen 11 şarkının `tracks` karşılığı yoktu; `liked_songs_page`
+  // JOIN yaptığı için sayıya girip LİSTEDE görünmüyorlardı (2.697 vs 2.686).
+  // Bunlar hem Spotify'da hem Rosso'da beğenili olduğundan farka hiç
+  // girmiyor, dolayısıyla eski `to_add` temelli filtre onları hiç görmezdi.
   let catalogAdded = 0
   if (katalogEksik.size > 0) {
     const eksik = fetched.items.filter((it) => it.track?.id && katalogEksik.has(it.track.id))

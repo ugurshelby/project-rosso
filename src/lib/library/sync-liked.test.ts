@@ -50,7 +50,9 @@ vi.mock('@/lib/supabase/server', () => ({
             {
               to_add: toAdd,
               to_remove: toRemove,
-              catalog_missing: toAdd.filter((id) => !katalogSet.has(id)),
+              // ⚠ 0219: `toAdd` degil TUM Spotify listesi taranir. Eski
+              // begenilerin katalog boslugu ancak boyle kapanir.
+              catalog_missing: sonSpotifyIds.filter((id) => !katalogSet.has(id)),
             },
           ],
           error: null,
@@ -275,6 +277,29 @@ describe('syncLikedSongs — olay sozlesmesi', () => {
     const res = await syncLikedSongs('u1')
 
     expect(res).toMatchObject({ ok: true, added: 0, removed: 0 })
+    expect(inserted).toHaveLength(0)
+  })
+
+  it('0219: ZATEN begenili ama katalogsuz sarki da `tracks`e acilir', async () => {
+    // ÖLÇÜLDÜ (2026-08-05): ZIP'ten gelen 11 sarkinin `tracks` karsiligi yoktu.
+    // `liked_songs_page` JOIN yaptigi icin sayiya girip LISTEDE gorunmuyorlardi
+    // (user_liked_track_ids 2.697 vs liked_songs_page 2.686).
+    //
+    // Bu sarkilar hem Spotify'da hem Rosso'da begenili -> farka HIC girmiyor.
+    // Eski `to_add` temelli katalog filtresi onlari asla goremezdi; boşluk her
+    // senkronda hayatta kaliyordu. Sessiz ve kalici bir kor nokta.
+    fetchMock.mockResolvedValue(sayfa(['eski1', 'eski2']))
+    // Ikisi de ZATEN begenili -> to_add bos kalir
+    bilinen = [
+      { spotify_id: 'eski1', liked_at: '2026-07-19T00:00:00Z' },
+      { spotify_id: 'eski2', liked_at: '2026-07-19T00:00:00Z' },
+    ]
+    katalogda = [] // ikisi de katalogsuz
+
+    const res = await syncLikedSongs('u1')
+
+    // Yeni olay YOK ama katalog bosluğu KAPANMALI.
+    expect(res).toMatchObject({ ok: true, added: 0, removed: 0, catalogAdded: 2 })
     expect(inserted).toHaveLength(0)
   })
 

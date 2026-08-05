@@ -130,6 +130,32 @@ export async function recordSpotifyAccess(
   }
 }
 
+/**
+ * B17 — Bu kullanıcının Spotify e-postası KAYITLI mı?
+ *
+ * `pending` kullanıcıya e-posta formu gösterip göstermeyeceğimizi belirler.
+ * Dolu ise sormayız (gereksiz sürtünme); boşsa Efendim hesabı Spotify
+ * Dashboard'a ekleyemez, kullanıcı sırada kalır.
+ *
+ * ⚠ E-postanın KENDİSİ döndürülmez, yalnız var/yok. Değeri UI'a taşımak
+ * gereksiz — form onu göstermiyor, sadece istiyor.
+ */
+export async function spotifyEpostasiBiliniyorMu(userId: string): Promise<boolean> {
+  try {
+    const supabase = await createServiceClient()
+    const { data } = await supabase
+      .from('spotify_allowlist_requests')
+      .select('spotify_email')
+      .eq('user_id', userId)
+      .maybeSingle()
+    return Boolean(data?.spotify_email)
+  } catch {
+    // Okunamıyorsa formu GÖSTER (false dön): fazladan sormak, hiç sormayıp
+    // kullanıcıyı sırada unutmaktan iyidir.
+    return false
+  }
+}
+
 /** Kullanıcının Spotify erişim durumu — ürün mesajı bunun üstüne kurulur (6.3). */
 export type SpotifyAccessStatus = 'pending' | 'approved' | 'active' | 'rejected' | null
 

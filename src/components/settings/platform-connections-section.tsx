@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { PlatformConnectionCard, type PlatformId } from './platform-connection-card'
+import { SpotifyEpostaFormu } from './spotify-eposta-formu'
 
 interface PlatformStatus {
   platform: PlatformId
@@ -18,6 +19,11 @@ interface PlatformConnectionsSectionProps {
   errorCode?: string
   /** FAZ 6: Spotify sınırlı beta kabul durumu (null = istek yok). */
   spotifyAccess?: 'pending' | 'approved' | 'active' | 'rejected' | null
+  /**
+   * B17: `spotify_allowlist_requests.spotify_email` dolu mu?
+   * Doluysa e-posta formu gösterilmez — zaten biliyoruz, sormak sürtünme.
+   */
+  spotifyEmailBiliniyor?: boolean
 }
 
 // 2026-07-28 (plan 07): Rosso saf Spotify.
@@ -83,6 +89,7 @@ export function PlatformConnectionsSection({
   connectedPlatform,
   errorCode,
   spotifyAccess,
+  spotifyEmailBiliniyor = false,
 }: PlatformConnectionsSectionProps) {
   const accessNote = spotifyAccess ? ACCESS_NOTES[spotifyAccess] : undefined
   const [connecting, setConnecting] = useState<PlatformId | null>(null)
@@ -170,6 +177,12 @@ export function PlatformConnectionsSection({
           }}
         >
           {accessNote}
+
+          {/* B17: sırada bekleyen VE e-postası bilinmeyen kullanıcıdan iste.
+              `/v1/me` 403 verdiği için otomatik öğrenemiyoruz; e-posta olmadan
+              Efendim hesabı Spotify Dashboard'a ekleyemez ve kullanıcı sırada
+              kalır. E-posta zaten varsa form GÖSTERİLMEZ. */}
+          {spotifyAccess === 'pending' && !spotifyEmailBiliniyor && <SpotifyEpostaFormu />}
         </div>
       )}
       {platforms.map((p) => (

@@ -85,6 +85,7 @@ Rosso **sadece veri** göstermemeli:
 UI/copy/motion işine başlarken hizala — haftalık görev listesi değil:
 
 - Landing merak · ZIP/Journey gerçek ilerleme · Veri→Anlam→Kimlik
+- Landing frontend rehberi: `design/katmanlar/landing-page-rehberi.md`
 - Jargon gizle · anlatıcı müzik sesi · Journey imza görünürlüğü
 - Somut iş çıkarsa → [`plans/00-rosso-ana-plan.md`](../plans/00-rosso-ana-plan.md)
 

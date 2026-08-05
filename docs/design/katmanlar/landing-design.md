@@ -1,5 +1,7 @@
 # Landing / Marketing — design.md (★ BAĞLAYICI)
 
+> Görsel kurallar (token, renk, motion): aşağıdaki bölümler. **Sayfa amacı, bileşen haritası, copy mantığı:** [`landing-page-rehberi.md`](landing-page-rehberi.md).
+
 > **Kapsam:** `/` (landing), `/pricing`, `/blog`, `/blog/[slug]`, `/help`,
 > hukuki sayfalar (`/privacy`, `/terms`), `/login`, `/register`,
 > `/forgot-password`, `/update-password`.

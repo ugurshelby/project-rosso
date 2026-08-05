@@ -71,14 +71,38 @@ albüm kaydetme, sanatçı takip, playlist follow) artık **tek uçtan** yapıl�
 | **Playlist'ten şarkı çıkar** | `DELETE /v1/playlists/{id}/items` · gövde **`{items:[{uri}]}`** | ✅ 200 |
 | **Playlist adı/açıklaması** | `PUT /v1/playlists/{id}` · gövde `{name, description}` | ✅ 200 |
 | **Playlist içeriğini oku** | `GET /v1/playlists/{id}/items` | ✅ 200 |
-| **Playlist sırasını değiştir** | `PUT /v1/playlists/{id}/items` | 📄 belgeden |
-| **Playlist kapağı yükle** | `PUT /v1/playlists/{id}/images` (`ugc-image-upload`) | 📄 belgeden |
+| **Playlist sırasını değiştir** | `PUT /v1/playlists/{id}/items` · gövde `{range_start, insert_before, range_length}` | ✅ 200 |
+| **Playlist kapağı yükle** | `PUT /v1/playlists/{id}/images` · **ham base64 JPEG gövde**, `Content-Type: image/jpeg` (`ugc-image-upload`) | ✅ **202** |
 | **Playlist'i kütüphaneden çıkar** | `DELETE /v1/me/library?uris=spotify:playlist:{id}` | ✅ 200 |
 
 ⛔ **Playlist "follow" çağrısı YAPMA.** `POST /me/playlists` listeyi zaten
 kütüphaneye ekler (ölçüldü: hemen `contains → [true]`, `/me/playlists`'te
 görünüyor). Ayrıca follow denemesi **500** döndürür — zaten üye olana tekrar
 üyelik yok. Eski `PUT /playlists/{id}/followers` ise tamamen kaldırıldı (403).
+
+⚠ **Kapak yükleme 202 döner, 200 değil.** Durum kontrolü `in (200, 202)`
+olmalı; yalnız `200` bekleyen kod başarılı yüklemeyi hata sayar.
+
+> **Tablo 2026-08-05'te uçtan uca ölçüldü** —
+> `scripts/olc-spotify-yetenek-haritasi.mjs` ile tekrar koşulabilir (yazdığını
+> geri alır, iz bırakmaz). ✅ = canlıda çalıştığı görüldü.
+> §6.1 gereği: **karar anında yeniden ölç**, tablo nereye bakacağını söyler.
+
+### Yanıt alan adları — `tracks` → `items` (ölçüldü)
+
+Playlist yanıtında eski adlar **tamamen gitti**, geriye dönük uyumluluk YOK:
+
+| Alan | Durum |
+|---|---|
+| `playlist.items` | ✅ VAR |
+| `playlist.tracks` | ❌ YOK |
+| satırda `.item` | ✅ VAR |
+| satırda `.track` | ❌ YOK |
+
+Kod her ikisini de deneyecek şekilde yazılmalı (`item.get("item") or
+item.get("track")`) — worker'daki `spotify_playlists.py` bu deseni kullanıyor.
+⚠ Playlist **içeriği** yalnız kullanıcının sahibi/katkıcısı olduğu listelerde
+döner; başkasının listesinde `items` alanı hiç gelmez (metadata gelir).
 
 ⚠ **Üç tuzak — hepsi canlı ölçümle bulundu, hiçbiri belgede açıkça yazmıyor:**
 

@@ -63,6 +63,20 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
         </div>
       </div>
 
+      {/* FAZ 5 — mobil/tablet: sol hikâye bandı (lg altı form-only idi). */}
+      <div className={styles.mobileStory} aria-hidden>
+        <span className={styles.mobileStoryEyebrow}>{eyebrow}</span>
+        <div className={styles.mobileStoryCollage}>
+          {AUTH_PREVIEW_COVERS.map((src) => (
+            <span key={src} className={styles.mobileStoryTile}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
+            </span>
+          ))}
+        </div>
+        <p className={styles.mobileStoryFeature}>{feature}</p>
+      </div>
+
       {/* Sağ panel — form */}
       <div className={styles.rightPanel}>{children}</div>
     </div>

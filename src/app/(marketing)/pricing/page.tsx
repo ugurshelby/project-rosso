@@ -7,7 +7,7 @@ import styles from './pricing.module.css'
 export const metadata: Metadata = {
   title: 'Fiyatlandırma — Rosso',
   description:
-    'Analitik ve kimlik ücretsiz kalır. Taşıma ve eşitleme Pro katmanında — alfa boyunca hepsi açık.',
+    'Kimlik ve recap ücretsiz kalır. Taşıma ve eşitleme Pro katmanında — alfa boyunca hepsi açık.',
 }
 
 type PlanFeature = { label: string; planned?: boolean }
@@ -25,7 +25,7 @@ const PLANS = [
       { label: 'Aylık otomatik Top 50 listesi' },
       { label: 'Tek platform bağlantısı' },
     ] as PlanFeature[],
-    cta: 'Müziğini taşımaya başla',
+    cta: 'Hikâyeni başlat',
     ctaHref: '/register',
     featured: false,
   },
@@ -42,7 +42,7 @@ const PLANS = [
       { label: 'Gece otomatik eşitleme', planned: true },
       { label: 'Öncelikli işleme', planned: true },
     ] as PlanFeature[],
-    cta: 'Müziğini taşımaya başla',
+    cta: 'Hikâyeni başlat',
     ctaHref: '/register',
     featured: true,
   },
@@ -81,7 +81,7 @@ export default function PricingPage() {
         <div className={styles.eyebrow}>Planlar</div>
         <h1 className={styles.title}>Alfa — ödeme yok</h1>
         <p className={styles.lead}>
-          Analitik ve kimlik ücretsiz kalacak; platformlar arası taşıma ve gece
+          Kimlik ve recap ücretsiz kalacak; platformlar arası taşıma ve gece
           eşitleme Pro katmanında. Alfa boyunca hepsi açık — kalıcı fiyatlar
           yayın öncesi duyurulur.
         </p>
@@ -139,10 +139,11 @@ export default function PricingPage() {
         <div className={styles.comparisonHead}>
           <h2 className={styles.comparisonTitle}>Ne fark eder</h2>
           <p className={styles.comparisonNote}>
-            Temel analitik her planda. Pro, taşıma ve eşitleme yükünü taşır —
+            Temel kimlik her planda. Pro, taşıma ve eşitleme yükünü taşır —
             alfa boyunca hepsi ücretsiz.
           </p>
         </div>
+        <div className={styles.comparisonScroll}>
         <table className={styles.comparisonTable}>
           <thead>
             <tr>
@@ -165,6 +166,7 @@ export default function PricingPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className={styles.ctaBand} aria-label="Alfaya katıl">
@@ -180,7 +182,7 @@ export default function PricingPage() {
             gerektiğine de yön verir.
           </p>
           <Link href="/register" className={styles.ctaBandButton}>
-            Ücretsiz başla
+            Hikâyeni başlat
             <ArrowRight size={18} aria-hidden />
           </Link>
         </div>

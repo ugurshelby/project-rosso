@@ -2077,6 +2077,7 @@
   width: 100%;
   flex-shrink: 0;
   overflow: hidden;
+  overflow-x: clip;
   border-top: 1px solid color-mix(in srgb, var(--landing-glow-rose) 14%, rgba(255, 255, 255, 0.06));
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, #000);
   padding: var(--space-4) 0;
@@ -2136,6 +2137,22 @@
 @keyframes marqueeScroll {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
+}
+
+/* FAZ 2 — reduced-motion: animasyon yerine statik şerit. */
+@media (prefers-reduced-motion: reduce) {
+  .marqueeTrack {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .marqueeItem {
+    padding: 0 var(--space-2);
+  }
 }
 
 .marqueeItem {

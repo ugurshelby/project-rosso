@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,32 +11,50 @@ import { Ionicons } from '@expo/vector-icons'
 import { Button, Screen, Text } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+import { LoginIntro, shouldShowLoginIntro } from './LoginIntro'
 
 /**
  * Giriş ekranı — sade, başparmak bölgesinde aksiyon (design.md §5).
- * V1: e-posta + parola (Spotify OAuth deep-link sonraki faz).
+ * FAZ 6: ilk açılışta perde açılışı intro; sonra form.
  */
 export function LoginScreen() {
   const { signInWithPassword } = useAuth()
+  const [showIntro, setShowIntro] = useState<boolean | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const passwordRef = useRef<TextInput>(null)
 
+  useEffect(() => {
+    void shouldShowLoginIntro().then(setShowIntro)
+  }, [])
+
   async function onSubmit() {
-    const trimmedEmail = email.trim()
-    if (!trimmedEmail || !password) {
+    const normalizedEmail = email.trim().toLowerCase()
+    if (!normalizedEmail || !password) {
       setError('E-posta ve parola gerekli.')
       return
     }
     setLoading(true)
     setError(null)
-    const { error: signInError } = await signInWithPassword(trimmedEmail, password)
+    const { error: signInError } = await signInWithPassword(normalizedEmail, password)
     setLoading(false)
     // Hata mesajı bilerek genel: hangi alanın yanlış olduğunu söylemek,
     // saldırgana geçerli e-posta listesi çıkarma imkânı verir.
     if (signInError) setError('Giriş başarısız. Bilgileri kontrol et.')
+  }
+
+  if (showIntro === null) {
+    return (
+      <Screen>
+        <View style={styles.boot} />
+      </Screen>
+    )
+  }
+
+  if (showIntro) {
+    return <LoginIntro onDone={() => setShowIntro(false)} />
   }
 
   return (
@@ -116,6 +134,7 @@ export function LoginScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  boot: { flex: 1 },
   container: { flexGrow: 1, justifyContent: 'space-between', padding: space[6] },
   brand: { marginTop: space[16] },
   /** Marka adı accent alır — kimlik anı, tek vurgu (§3.1 60-30-10). */

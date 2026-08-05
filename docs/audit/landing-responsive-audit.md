@@ -259,12 +259,15 @@ Siyah → gümüş spot → ROSSO mask reveal → 3 sahneli yatay anlatı → Sp
 
 ## Sıradaki adım
 
-**FAZ 1 — Responsive omurga** (onay sonrası):
+**FAZ 1–6 uygulandı** (2026-08-05, `feature/phase-5`):
 
-1. `marketing-theme.css` → 6 breakpoint token
-2. Akışkan `--step-*` tipografi + spacing
-3. `100vh` → `100svh`; pin `dvh` → `svh`
-4. Container query iskeleti
-5. Hex migrasyon planı (`showcase-mockups` öncelik)
+| Faz | Özet |
+|---|---|
+| FAZ 1 | Responsive omurga (`marketing-theme.css`, hero scroll-snap, `100svh`) |
+| FAZ 2 | `IdentityMarquee` clip + `prefers-reduced-motion` statik şerit |
+| FAZ 3 | `RecapJourneyScroll` mobil kısa scroll (`svh`, 72–80svh); showcase `#e8a04a` |
+| FAZ 4 | Pricing copy (kimlik/recap); mobil karşılaştırma yatay kaydırma; `/terms` linki yok |
+| FAZ 5 | Auth mobil hikâye bandı, `PasswordField`, e-posta normalize, `100svh` |
+| FAZ 6 | Mobil `LoginIntro` + `LoginScreen` kapısı (`SecureStore`) |
 
-**FAZ 0 tamamlandı — kod değişmedi. Onayınızı bekliyorum.**
+FAZ 0 kanıt dosyaları geçerlidir; sonraki iş vitrin mockup hex migrasyonu (A-FAZ planı).

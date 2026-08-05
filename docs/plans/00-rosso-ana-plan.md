@@ -79,14 +79,21 @@ allowlist için e-posta.* Yankı bu yüzden 28 Tem'den beri `pending`, e-postas�
 Kod tarafı doğru kurulmuş (`user-read-email` scope + `fetchSpotifyIdentity` +
 `callback/route.ts:84` yazıyor) — eksik olan, 403 hâlinde **kullanıcıya sormak**.
 
-- [ ] OAuth dönüşünden sonra **e-posta adımı**: "Spotify hesabının e-posta adresi"
-      (Spotify → Ayarlar → Hesap'ta yazan). İkisi tamamlanmadan "bağlandı" denmez.
-- [ ] Girilen adres `spotify_allowlist_requests.spotify_email`'e yazılır →
-      admin panelde kopyalanabilir görünür (Efendim Dashboard'a elle ekler, B17).
-- [ ] `/v1/me` **başarılıysa** e-posta zaten otomatik gelir — kullanıcıya sorma,
-      yalnız 403 yolunda sor (gereksiz sürtünme yaratma).
-- [ ] Geriye dönük: Ferzan (10 Tem, kod öncesi bağlanmış → `spotify_email` NULL)
-      yeniden bağlanınca kendiliğinden dolar; ayrı veri işi gerekmez.
+- [x] E-posta adımı **uygulandı (2026-08-06)** — OAuth dönüşünde ayrı ekran
+      DEĞİL, `/settings/platforms`'taki bekleme uyarısının içinde inline form.
+      Gerekçe: ayrı adım OAuth akışını böler; kullanıcı zaten "sıradasın"
+      notunu okuduğu yerde soruluyor, bağlam kaybı yok.
+- [x] Girilen adres `spotify_allowlist_requests.spotify_email`'e yazılır
+      (`src/lib/spotify/eposta-action.ts`). ⚠ `status`'a DOKUNULMAZ — onay
+      Efendim'in kararı, kullanıcı kendini onaylayamaz.
+- [x] `/v1/me` başarılıysa sorulmaz: `spotifyEpostasiBiliniyorMu()` kapısı
+      (4 test). E-posta doluysa form hiç render edilmez.
+- [x] Geriye dönük: Ferzan yeniden bağlanınca dolar; ek olarak artık **elle
+      de girebiliyor** — yeniden bağlanmayı beklemeye gerek yok.
+
+**Canlı ölçüm (2026-08-06):** 3 kayıttan **2'sinde `spotify_email` NULL**,
+biri `pending`. Yani Efendim'in Dashboard'a ekleyeceği adres hiçbir yerde
+yoktu; kullanıcı sırada kalıyor, sebebi görünmüyordu.
 
 ### Görsel doluluğu — ✅ öncelik uygulandı, dolum sürüyor (izleme)
 Sıralama düzeltildi: **0147** (sanatçı) + **0148** (track kapağı) recap
@@ -148,12 +155,18 @@ bileşeni yok; `taste/page.tsx:130`'da yalnız *yorum* olarak "Modal açılıyor
       IdentityTriptych silindi, tam-genişlik bölümlere dönüldü. Drawer isteği o
       düzenle çelişebilir; önce bu netleşmeli.)*
 
-#### Açık madde 2 — Recap arşiv katmanlaması (yıllık poster vs aylık kompakt)
+#### ✅ Açık madde 2 — Recap arşiv katmanlaması → **UYGULANMIŞ** (2026-08-06 ölçümü)
 Spec: *"arşiv düz monoton liste olmamalı; yıllık recap'ler poster kartları,
-aylık'lar kompakt rozet/filmstrip"*. Ölçüm: `recap/page.tsx` 102 satır, yıllık/
-aylık ayrımı var ama **görsel boyut/prestij farkı yok** — ikisi de aynı kart.
-- [ ] Yıllık = geniş poster kart · Aylık = kompakt gruplanmış ızgara.
-- [ ] Dönemsel ayırıcılar + edebi başlıklar (`uygulamali-vizyon.md` §Ürün dili tonu).
+aylık'lar kompakt rozet/filmstrip"*.
+
+⚠ Bu madde **bayattı**: "ikisi de aynı kart" ölçümü artık geçerli değil.
+`ArchiveByYear` bileşeni (`archive-by-year.tsx`) yıl bölümlerine ayırıyor:
+- [x] Yıllık = geniş poster kart (`.yearlyArchiveCard`, tam genişlik + eyebrow)
+- [x] Aylık = kompakt bento ızgara (`.archiveBento` / `.archiveBentoCard`)
+- [x] Dönemsel ayırıcılar — `.yearRule` yıl başlıkları arasında
+
+Ayrıca veri yetersiz yıllarda placeholder gösterilmiyor (yalnız içinde
+bulunulan yıl "henüz hazırlanacak" der) — spec'in ötesinde bir incelik.
 
 #### Açık madde 3 — Landing "WOW" ritmi ve Wrapped vurgusu
 Spec: hero sağı boş · monoton görsel ritim · Wrapped odağı sönük · kartlar düz ·
@@ -164,11 +177,13 @@ var ama spec'in istediği **stack kart + devasa Wrapped sahnesi** doğrulanmadı
 - [ ] ⚠ Landing metinleri saf Spotify'a göre güncellendi (07-28) — spec'teki
       "3 platform ikonu" ifadesi ARTIK GEÇERSİZ, uygulanmayacak.
 
-#### Açık madde 4 — Sidebar daraltılmış "R" harfi
+#### ✅ Açık madde 4 — Sidebar daraltılmış "R" → **KONUSUZ** (2026-08-06 ölçümü)
 Spec: daraltılınca "ROSSO" tek "R"ye düşüyor, marka kimliğini zedeliyor.
-- [ ] Minimal amblem mi, ölçeklenen metin mi — karar + uygulama. *(Ölçümde
-      `src/components/layout/sidebar.tsx` bulunamadı; bileşen yolu önce tespit
-      edilmeli — dosya taşınmış olabilir.)*
+
+⚠ Ölçüldü: dashboard kabuğunda **daraltma özelliği YOK** (`collapsed`/`daralt`
+araması boş döndü). Sorun tarif edilen davranıştan doğuyordu; o davranış
+mevcut değil, dolayısıyla madde de yok. İleride daraltma eklenirse bu karar
+(minimal amblem vs ölçeklenen metin) o zaman verilir.
 
 #### Açık madde 5 — Dashboard kronotip kartı (BİLİNÇLİ KALDIRILDI, karar gerek)
 Spec "Platform Dağılımı yerine Kronotip kartı" istiyordu. Ölçüm:
@@ -182,6 +197,13 @@ gösteriyor, yani spec'in şikayet ettiği "ölü alan" sorunu **geri döndü**.
       — Efendim'de `spotify_export` **%98,9** · `api_realtime` **%1,1**. Yani
       neredeyse tam daire; şikayet edilen "ölü alan" ölçümle doğrulandı.
       ⚠ Karar Efendim'in: bu bir tasarım tercihi, kendiliğinden değiştirilmedi.
+
+      **YENİ ÖLÇÜM (2026-08-06):** kod zaten korunuyor —
+      `insights-row.tsx:94` `multiPlatform ? <donut> : <DiscoverPagesCard>`.
+      Yani **tek platformlu kullanıcıda donut hiç çizilmiyor**, yerine "Keşfet"
+      kartı geliyor. Saf Spotify'da "ölü alan" sorunu pratikte YOK.
+      Geriye yalnız şu kalıyor: donut'un `source` kırılımı (export vs realtime)
+      kullanıcıya bir şey anlatıyor mu? Bu hâlâ Efendim'in kararı.
 
 #### Açık madde 6 — ZIP verilerinin ürüne bağlanması
 Spec: hesap/teknik log ZIP'leri DB'ye işlendi ama hangi ekranda kullanılacağı

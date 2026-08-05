@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { EmptyState, Loading, Text } from '@/components/ui'
 import { CoverArt } from '@/components/cover-art'
 import { useRecapDetail } from '@/lib/queries'
-import { formatNumber, formatPeriodLabel } from '@/lib/format'
+import { formatDate, formatNumber, formatPeriodLabel } from '@/lib/format'
 import { colors, radius, space } from '@/theme/tokens'
 import type { RecapStackParams } from '@/navigation/RecapNavigator'
 
@@ -15,8 +15,13 @@ import type { RecapStackParams } from '@/navigation/RecapNavigator'
  * (RN'de en akıcı yol, layout animasyonu YOK). Web'in useStoryDeck swipe/klavye
  * mantığının mobil karşılığı — mobilde native paging zaten var.
  *
- * §1.7: çekirdek kartlar (kapak · manifesto · top şarkı · top sanatçı · seri).
- * Kalan kartlar (soundscape/discovery/matrix/placard) sonraki katmanda.
+ * Kartlar: kapak · manifesto · top şarkı · top sanatçı · **ses manzarası** ·
+ * **keşif** · **zirve gün** · seri.
+ *
+ * ⚠ Son üçü 2026-08-06'da eklendi. Veri `recaps.payload`'da ZATEN VARDI
+ * (12 alan taşıyor); mobil okuyucusu yalnız 5 alanı alıyordu. Yani eksik olan
+ * veri değil, sözleşmeydi — plan "kalan kartlar sonraki katmanda" diyordu ama
+ * gereken tek şey `queries.ts`'e üç alan eklemekti.
  */
 type Props = NativeStackScreenProps<RecapStackParams, 'RecapStory'>
 
@@ -110,7 +115,98 @@ export function RecapStoryScreen({ route }: Props) {
       })
     }
 
-    // Kart 5 — Seri (varsa)
+    // Kart 5 — Ses manzarası (24 saatlik dağılım + zirve saat)
+    // Payload'da zaten vardı, mobil okumuyordu (2026-08-06).
+    if (d.soundscape && d.soundscape.hourly?.length === 24) {
+      const s = d.soundscape
+      const enYuksek = Math.max(...s.hourly, 1)
+      out.push({
+        key: 'soundscape',
+        render: () => (
+          <CardShell>
+            <Text variant="label" color={colors.textTertiary} style={styles.listHead}>
+              GÜNÜN HANGİ SAATİ
+            </Text>
+            {/* Basit sütun grafiği — kütüphane yok, yükseklik oranıyla çizilir.
+                Yatay scroll YOK: 24 sütun flex ile sığar. */}
+            <View style={styles.hourRow}>
+              {s.hourly.map((v, h) => (
+                <View
+                  key={h}
+                  style={[
+                    styles.hourBar,
+                    { height: Math.max(2, (v / enYuksek) * 120) },
+                    h === s.peak_hour ? styles.hourBarPeak : null,
+                  ]}
+                />
+              ))}
+            </View>
+            <Text style={styles.bigStat}>{String(s.peak_hour).padStart(2, '0')}:00</Text>
+            <Text variant="label" color={colors.textSecondary}>
+              EN ÇOK BU SAATTE
+            </Text>
+          </CardShell>
+        ),
+      })
+    }
+
+    // Kart 6 — Keşif (o dönem ilk kez dinlenenler)
+    if (d.discovery && (d.discovery.new_tracks > 0 || d.discovery.new_artists > 0)) {
+      const k = d.discovery
+      out.push({
+        key: 'discovery',
+        render: () => (
+          <CardShell>
+            <Text variant="label" color={colors.textTertiary} style={styles.listHead}>
+              İLK KEZ TANIŞTIKLARIN
+            </Text>
+            <ManifestoRow big={formatNumber(k.new_tracks)} label="YENİ ŞARKI" />
+            <ManifestoRow big={formatNumber(k.new_artists)} label="YENİ SANATÇI" />
+            {k.top_track ? (
+              <View style={{ marginTop: space[5] }}>
+                <MediaRow
+                  title={k.top_track.title}
+                  sub={k.top_track.artist}
+                  image={k.top_track.image_url}
+                  plays={null}
+                />
+              </View>
+            ) : null}
+          </CardShell>
+        ),
+      })
+    }
+
+    // Kart 7 — Zirve gün
+    if (d.peakDay && d.peakDay.plays > 0) {
+      const z = d.peakDay
+      out.push({
+        key: 'peak-day',
+        render: () => (
+          <CardShell>
+            <Text variant="label" color={colors.textTertiary} style={styles.listHead}>
+              EN YOĞUN GÜNÜN
+            </Text>
+            <Text style={styles.bigStat}>{formatDate(z.day) ?? z.day}</Text>
+            <Text variant="label" color={colors.textSecondary} style={{ marginBottom: space[5] }}>
+              {formatNumber(z.plays)} ÇALMA · {formatNumber(z.minutes)} DAKİKA
+            </Text>
+            {(z.tracks ?? []).slice(0, 3).map((t, i) => (
+              <MediaRow
+                key={i}
+                rank={i + 1}
+                title={t.title}
+                sub={t.artist}
+                image={t.image_url}
+                plays={t.plays}
+              />
+            ))}
+          </CardShell>
+        ),
+      })
+    }
+
+    // Kart 8 — Seri (varsa)
     if (d.streak) {
       const s = d.streak
       out.push({
@@ -211,17 +307,21 @@ function MediaRow({
   image,
   plays,
 }: {
-  rank: number
+  /** Sıra numarası. Keşif kartında tek öğe var — sıra anlamsız, verilmez. */
+  rank?: number
   title: string
   sub: string | null
   image: string | null
-  plays: number
+  /** Çalma sayısı. Bilinmiyorsa `null` — "0" yazmak yanlış bilgi olurdu. */
+  plays: number | null
 }) {
   return (
     <View style={styles.mediaRow}>
-      <Text variant="eyebrow" color={colors.textTertiary} style={styles.mediaRank}>
-        {String(rank).padStart(2, '0')}
-      </Text>
+      {rank !== undefined ? (
+        <Text variant="eyebrow" color={colors.textTertiary} style={styles.mediaRank}>
+          {String(rank).padStart(2, '0')}
+        </Text>
+      ) : null}
       {/* 1:1 görsel kuralı (recap kart prensipleri) — kapak yoksa §3.7 gradyan. */}
       <CoverArt url={image} title={title} subtitle={sub} size={44} radius={radius.sm} />
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -230,7 +330,9 @@ function MediaRow({
           <Text variant="eyebrow" color={colors.textTertiary} numberOfLines={1}>{sub}</Text>
         ) : null}
       </View>
-      <Text variant="eyebrow" color={colors.textSecondary}>{formatNumber(plays)}</Text>
+      {plays !== null ? (
+        <Text variant="eyebrow" color={colors.textSecondary}>{formatNumber(plays)}</Text>
+      ) : null}
     </View>
   )
 }
@@ -253,5 +355,35 @@ const styles = StyleSheet.create({
    * (2026-08-04 müfettiş turu: mor yazılmıştı, `textPrimary`'ye çevrildi.)
    */
   streakNum: { fontSize: 96, fontWeight: '800', color: colors.textPrimary, letterSpacing: -3 },
+
+  // Ses manzarası — 24 sütunluk saat grafiği (kütüphane yok).
+  // `alignItems: flex-end` sütunlar TABANDAN yükselsin diye; sabit yükseklik
+  // olmadan `height` oranı bir şeye dayanmaz.
+  hourRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    height: 120,
+    gap: 2,
+    marginBottom: space[6],
+  },
+  hourBar: {
+    flex: 1,
+    // ⚠ `minWidth` YOK bilerek: 24 × minWidth + 23 × gap dar ekranda kart
+    // genişliğini aşarsa yatay taşma olur (mobil kırmızı çizgi). `flex: 1`
+    // her genişlikte böler; 320px'te bile sütun ~11px kalır — görünür.
+    backgroundColor: colors.border,
+    borderRadius: radius.sm,
+    minHeight: 2,
+  },
+  hourBarPeak: { backgroundColor: colors.accent },
+
+  bigStat: {
+    fontSize: 56,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: -2,
+    marginBottom: space[2],
+  },
   footer: { alignItems: 'center', paddingVertical: space[3] },
 })

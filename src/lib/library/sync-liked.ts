@@ -290,7 +290,17 @@ export async function syncLikedSongs(
 
   if (olaylar.length > 0) {
     const { error } = await supabase.from('liked_songs_events').insert(olaylar)
-    if (error) return { ok: false, reason: 'failed' }
+    if (error) {
+      // ⚠ Sessiz yutma YASAK. Bu satır önce çıplak `return failed` idi ve RLS
+      // reddi (42501) hiçbir yere düşmüyordu: log `POST 200`, kullanıcı
+      // "tazelenemedi", sebep GÖRÜNMEZ. Teşhis 3 tur gecikti.
+      console.error('[sync-liked] olay yazilamadi:', {
+        code: error.code,
+        message: error.message,
+        olaySayisi: olaylar.length,
+      })
+      return { ok: false, reason: 'failed' }
+    }
   }
 
   return {

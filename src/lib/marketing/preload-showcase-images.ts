@@ -1,4 +1,5 @@
 import {
+  MOCK_AVATARS,
   MOCK_COVERS,
   MOCK_DISCOVER,
   MOCK_JOURNEY,
@@ -37,7 +38,7 @@ export function preloadShowcaseImages(): void {
     MOCK_PLAYLISTS.transfer.item.cover,
   ]
 
-  const unique = [...new Set([...Object.values(MOCK_COVERS), ...cdnUrls])]
+  const unique = [...new Set([...Object.values(MOCK_COVERS), ...Object.values(MOCK_AVATARS), ...cdnUrls])]
   for (const src of unique) {
     const img = new Image()
     img.decoding = 'async'

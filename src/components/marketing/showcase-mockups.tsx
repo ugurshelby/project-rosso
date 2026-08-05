@@ -100,6 +100,23 @@ function ArtFrame({
   )
 }
 
+/** Profil fotoğrafı — vibe kartı değil (A-FAZ 0.1). */
+function MockAvatar({
+  src,
+  className,
+  eager = true,
+}: {
+  src: string
+  className?: string
+  eager?: boolean
+}) {
+  return (
+    <span className={`${styles.mockAvatar} ${className ?? ''}`}>
+      <MockImg src={src} fill fit="cover" eager={eager} />
+    </span>
+  )
+}
+
 function MockChrome({ label }: { label: string }) {
   return (
     <div className={styles.mockChrome}>
@@ -445,82 +462,69 @@ export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent:
           </div>
         </header>
 
+        <div className={styles.discoverFilterRow} aria-hidden>
+          {d.filterChips.map((chip) => (
+            <span
+              key={chip}
+              className={`${styles.discoverFilterChip} ${chip === d.activeFilter ? styles.discoverFilterChipOn : ''}`}
+            >
+              {chip}
+            </span>
+          ))}
+        </div>
+
         <article className={styles.discoverHeroCard}>
           <div className={styles.discoverHeroGlow} aria-hidden />
-          <div className={styles.discoverHeroArt}>
-            <div
-              className={styles.discoverAffinityRing}
-              style={
-                {
-                  ['--affinity-pct' as string]: `${h.affinity}%`,
-                } as CSSProperties
-              }
-            >
-              <ArtFrame src={h.vibeArt} className={styles.discoverHeroArtFrame} eager />
+          <div className={styles.discoverHeroRow}>
+            <MockAvatar src={h.avatar} className={styles.discoverHeroAvatar} eager />
+            <div className={styles.discoverHeroIdentity}>
+              <p className={styles.discoverHeroName}>{h.name}</p>
+              <p className={styles.discoverHeroHandle}>@{h.handle}</p>
+              <p className={styles.discoverHeroHint}>{h.hint}</p>
             </div>
+            <span className={styles.discoverAffinityPill}>{h.affinity}% uyum</span>
           </div>
-          <div className={styles.discoverHeroBody}>
-            <div className={styles.discoverHeroTop}>
-              <div className={styles.discoverHeroIdentity}>
-                <p className={styles.discoverHeroName}>{h.name}</p>
-                <p className={styles.discoverHeroHandle}>@{h.handle}</p>
-                <p className={styles.discoverHeroHint}>{h.hint}</p>
-              </div>
-              <div className={styles.discoverHeroAffinity}>
-                <span className={styles.discoverAffinityNum}>{h.affinity}</span>
-                <span className={styles.discoverAffinityUnit}>% uyum</span>
-              </div>
-            </div>
 
-            <div className={styles.discoverLanes}>
-              {laneKeys.map((lane) => (
-                <div
-                  key={lane}
-                  className={`${styles.discoverLane} ${h.highlightLane === lane ? styles.discoverLaneOn : ''}`}
-                >
-                  <span className={styles.discoverLaneValue}>{h.lanes[lane]}</span>
-                  <span className={styles.discoverLaneBar}>
-                    <span
-                      className={styles.discoverLaneFill}
-                      style={{ width: `${h.lanes[lane]}%` }}
-                    />
-                  </span>
-                  <span className={styles.discoverLaneLabel}>{laneLabels[lane]}</span>
-                </div>
-              ))}
-            </div>
+          <div className={styles.discoverLanePills}>
+            {laneKeys.map((lane) => (
+              <span
+                key={lane}
+                className={`${styles.discoverLanePill} ${h.highlightLane === lane ? styles.discoverLanePillOn : ''}`}
+              >
+                <span className={styles.discoverLanePillValue}>{h.lanes[lane]}</span>
+                <span className={styles.discoverLanePillLabel}>{laneLabels[lane]}</span>
+              </span>
+            ))}
+          </div>
 
-            <p className={styles.discoverSharedCounts}>
-              {h.sharedArtists} ortak sanatçı · {h.sharedTracks} ortak şarkı
-            </p>
-            <ul className={styles.discoverRareChips}>
-              {h.sharedRare.map((artist) => (
-                <li key={artist.name} className={styles.discoverRareChip}>
-                  <span className={styles.discoverRareCover}>
-                    <MockImg src={artist.cover} fill fit="cover" />
-                  </span>
-                  <span>{artist.name}</span>
-                </li>
-              ))}
-            </ul>
+          <p className={styles.discoverSharedCounts}>
+            {h.sharedArtists} ortak sanatçı · {h.sharedTracks} ortak şarkı
+          </p>
+          <ul className={styles.discoverRareChips}>
+            {h.sharedRare.map((artist) => (
+              <li key={artist.name} className={styles.discoverRareChip}>
+                <span className={styles.discoverRareCover}>
+                  <MockImg src={artist.cover} fill fit="cover" />
+                </span>
+                <span>{artist.name}</span>
+              </li>
+            ))}
+          </ul>
 
-            <div className={styles.discoverActions}>
-              <span className={styles.discoverActionPass}>Geç</span>
-              <span className={styles.discoverActionMeet}>Tanış</span>
-            </div>
+          <div className={styles.discoverActions}>
+            <span className={styles.discoverActionPass}>Geç</span>
+            <span className={styles.discoverActionMeet}>Tanış</span>
           </div>
         </article>
 
         <div className={styles.discoverCompactGrid}>
           {d.others.map((match) => (
             <article key={match.handle} className={styles.discoverCompactCard}>
-              <ArtFrame src={match.vibeArt} className={styles.discoverCompactArt} />
+              <MockAvatar src={match.avatar} className={styles.discoverCompactAvatar} />
               <div className={styles.discoverCompactMeta}>
                 <p className={styles.discoverCompactName}>{match.name}</p>
                 <p className={styles.discoverCompactHint}>{match.hint}</p>
-                <span className={styles.discoverCompactLane}>
-                  {laneLabels[match.lane]}
-                </span>
+                <span className={styles.discoverCompactLane}>{laneLabels[match.lane]}</span>
               </div>
               <span className={styles.discoverCompactScore}>%{match.affinity}</span>
             </article>
@@ -538,7 +542,7 @@ export const MessagesMockup = memo(function MessagesMockup({ accent }: { accent:
     <MockShell label="Mesajlar" accent={accent}>
       <div className={styles.messagesShowcase}>
         <header className={styles.messagesChatHead}>
-          <ArtFrame src={m.active.vibeArt} className={styles.messagesHeadAvatar} eager />
+          <MockAvatar src={m.active.avatar} className={styles.messagesHeadAvatar} eager />
           <div className={styles.messagesHeadMeta}>
             <p className={styles.messagesHeadName}>{m.active.name}</p>
             <p className={styles.messagesHeadHandle}>@{m.active.handle}</p>
@@ -560,7 +564,7 @@ export const MessagesMockup = memo(function MessagesMockup({ accent }: { accent:
                 key={thread.handle}
                 className={`${styles.msgThread} ${thread.active ? styles.msgThreadActive : ''}`}
               >
-                <ArtFrame src={thread.vibeArt} className={styles.msgThreadAvatarFrame} />
+                <MockAvatar src={thread.avatar} className={styles.msgThreadAvatar} />
                 <div className={styles.msgThreadCopy}>
                   <div className={styles.msgThreadTop}>
                     <span className={styles.msgThreadName}>@{thread.handle}</span>
@@ -639,7 +643,7 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
     <MockShell label="Profil" accent={accent}>
       <div className={styles.profileShowcase}>
         <header className={styles.profileHeroBand}>
-          <ArtFrame src={p.avatarArt} className={styles.profileAvatarFrame} eager />
+          <MockAvatar src={p.avatar} className={styles.profileAvatar} eager />
           <div className={styles.profileHeroMeta}>
             <h4 className={styles.profileName}>{p.displayName}</h4>
             <p className={styles.profileHandle}>

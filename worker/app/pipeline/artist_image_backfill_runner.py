@@ -42,6 +42,10 @@ logger = logging.getLogger("rosso.worker.artist_image_backfill_runner")
 # cover_backfill + genre fallback + katalog ile AYNI Spotify havuzu (§1.6).
 _SPOTIFY_PROVIDER = "spotify"
 
+#: Kat-1 aday kuyruğu (migration 0221). Kör kuyruk
+#: `artist_image_backfill_candidates` duruyor ama VARSAYILAN DEĞİL.
+_KAT1_RPC = "paket_gorsel_adaylari_sanatci"
+
 # §1.6: küresel 250ms geçit (cover_backfill'teki kanıtlanmış desen).
 _PACE_GAP_S = 0.25
 _pace_lock = threading.Lock()
@@ -76,6 +80,7 @@ def run_artist_image_backfill(
     http: Any,
     batch_limit: int = 60,
     time_budget_s: float = 200.0,
+    candidates_rpc: str = _KAT1_RPC,
 ) -> dict[str, Any]:
     """image_url'i boş sanatçıları Spotify köprüsüyle doldurur.
 
@@ -87,6 +92,13 @@ def run_artist_image_backfill(
       'success' — en az bir görsel dolduruldu.
       'partial' — kota/bütçe ile yarıda kaldı (sonraki tur devralır).
       'blocked' — Spotify cooldown aktif, tur atlandı.
+
+    Args:
+        candidates_rpc: Aday kuyruğunu veren RPC. Varsayılan **Kat-1**
+            (`paket_gorsel_adaylari_sanatci`) — yalnız paketlerde duran
+            eksikler. Kör kuyruk (`artist_image_backfill_candidates`) elle
+            tek seferlik çalıştırma için hâlâ geçilebilir; ikisi de aynı
+            `{id, name, bridge_track_spotify_id}` şeklini döner.
     """
     start = time.monotonic()
 
@@ -99,9 +111,10 @@ def run_artist_image_backfill(
         )
         return {"outcome": "blocked", "processed": 0, "updated": 0, "skipped": 0}
 
-    res = client.rpc(
-        "artist_image_backfill_candidates", {"p_limit": batch_limit}
-    ).execute()
+    # ── Kat-1 kuyruğu (plan 08 §4, migration 0221) ────────────────────────
+    # Kör kuyruk yerine yalnız paketlerde duran eksik sanatçılar (ölçüldü:
+    # 12 sanatçı, hepsinin köprü şarkısı var). Bkz. `cover_backfill_runner`.
+    res = client.rpc(candidates_rpc, {"p_limit": batch_limit}).execute()
     rows = res.data or []
     if not rows:
         return {"outcome": "empty", "processed": 0, "updated": 0, "skipped": 0}

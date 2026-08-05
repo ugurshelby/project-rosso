@@ -139,6 +139,8 @@
   padding: inherit;
   box-sizing: border-box;
   contain: layout paint style;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .mockupStage {
@@ -149,6 +151,7 @@
   max-height: calc(100svh - 10rem);
   flex-shrink: 0;
   transform: translateZ(0);
+  overflow: hidden;
 }
 
 .sectionTag {

@@ -4634,6 +4634,43 @@ A grubundaki bağlayıcı kuralla uyumlu.
 
 §12.3'teki emeklilik tablosundan gelir; paket yazılırken oradan işlenir.
 
+### 12.4.3 Görsel paketin bir ALANIDIR — Kat-1 kuyruğu (2026-08-05)
+
+**Kural (Efendim):** *"Görsel ayrı bir dolgu işi değil, paketin bir alanı.
+Paket üretilirken görseli de içine girer."*
+
+Paket `image_url` taşırsa UI `<CoverArt src=…>` yolundan gider: **hiç istek
+atmadan** boyar. Taşımazsa lazy yola düşer — görsel DB'de olsa bile en az bir
+HTTP gidiş-dönüş. "DB'de kayıtlı" yeterli değil, **pakette gelmiş olmalı**.
+
+| Paket | `image_url` |
+|---|---|
+| `user_period_pkg.top_tracks` / `.top_artists` | ✅ (migration 0214) |
+| `journey_year_pkg.covers` · `mood_pkg` | ✅ |
+| `user_taste_pkg` | — tür/saat verisi, görsel istemiyor |
+
+**Aday kuyruğu — kör katalog DEĞİL** (migration **0221**):
+
+```
+paket_gorsel_adaylari_track(p_limit)     → {id, spotify_id}
+paket_gorsel_adaylari_sanatci(p_limit)   → {id, name, bridge_track_spotify_id}
+```
+
+Bunlar `cover_backfill_runner` / `artist_image_backfill_runner`'ın
+**varsayılan** aday kaynağıdır. Eski kör RPC'lerle birebir aynı dönüş şeklini
+korurlar — runner mantığı (250ms geçit, `is_blocked`, 429'da durma) değişmedi.
+
+⚠ **Neden dar kuyruk:** ölçüldü (2026-08-05) — kör kuyruk **25.948** track
+döndürüyordu; runner günlerce dolaşıp Spotify cezası yiyor, paketlerdeki
+gerçek eksikler bekliyordu. Kat-1 kuyruğu **61** satır: tek turda biter.
+
+⚠ **Gerileme riski:** iki kuyruk aynı şekli döndürdüğü için varsayılanın
+sessizce kör kuyruğa dönmesi hiçbir testi kırmazdı. 3 koruma testi bunu
+kapatıyor (`test_cover_backfill_runner.py`, `test_artist_image_backfill_runner.py`).
+
+⚠ `artists` tablosunda **`spotify_id` sütunu YOK** — sanatçı görseli ancak bir
+şarkısı üzerinden (`bridge_track_spotify_id`) bulunur.
+
 ### 12.4.1 ⚠ "Yeşil build" commit'in derlendiğini KANITLAMAZ
 
 ⚠ **Bu ders bu belgenin kendi uygulama turunda, canlıda öğrenildi (2026-07-30).**

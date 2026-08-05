@@ -31,14 +31,20 @@ class _BridgeHttp:
 
 
 class _Client:
+    # Bkz. `test_cover_backfill_runner.py` — varsayılan Kat-1 kuyruğu
+    # (`paket_gorsel_adaylari_sanatci`, migration 0221).
+    _ADAY_RPCLERI = ("paket_gorsel_adaylari_sanatci", "artist_image_backfill_candidates")
+
     def __init__(self, candidates):
-        self._candidates = candidates   # artist_image_backfill_candidates RPC sonucu
+        self._candidates = candidates   # aday RPC sonucu
         self.updates = []               # (id, image_url)
+        self.rpc_cagrilari = []
     def rpc(self, name, params=None):
         client = self
+        client.rpc_cagrilari.append(name)
         class _R:
             def execute(self):
-                if name == "artist_image_backfill_candidates":
+                if name in _Client._ADAY_RPCLERI:
                     return type("R", (), {"data": client._candidates})()
                 return type("R", (), {"data": []})()
         return _R()
@@ -203,3 +209,24 @@ def test_token_yoksa_error(monkeypatch):
                                               _BridgeHttp([], []))
     assert result["outcome"] == "error"
     assert result["updated"] == 0
+
+
+def test_varsayilan_kuyruk_KAT1_dir(monkeypatch):
+    """Plan 08 §4 — sanatçı tarafı. Bkz. test_cover_backfill_runner.py.
+
+    Kör kuyruk ile Kat-1 aynı şekli döndürdüğü için varsayılanın sessizce
+    geri dönmesi HİÇBİR testi kırmazdı; bu test tam olarak onu yakalar.
+    """
+    _patch_token(monkeypatch)
+    _patch_cooldown(monkeypatch)
+    monkeypatch.setattr(runner, "_with_retry", lambda fn, *a, **k: fn())
+
+    client = _Client([_cand("a1", "Post Malone")])
+    http = _BridgeHttp(
+        track_artists=[{"id": "spid1", "name": "Post Malone"}],
+        artist_images=[{"url": "https://i/pm.jpg", "width": 640}],
+    )
+    runner.run_artist_image_backfill(client, _Settings(), http)
+
+    assert "paket_gorsel_adaylari_sanatci" in client.rpc_cagrilari
+    assert "artist_image_backfill_candidates" not in client.rpc_cagrilari

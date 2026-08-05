@@ -22,14 +22,22 @@ class _FakeHttp:
 
 
 class _Client:
+    # Aday kuyruğunu veren RPC adları. Varsayılan artık Kat-1
+    # (`paket_gorsel_adaylari_track`, migration 0221); kör kuyruk elle
+    # çalıştırma için duruyor. Sahte ikisini de tanır ki runner hangi
+    # kuyrukla çağrılırsa çağrılsın test aynı adayları görsün.
+    _ADAY_RPCLERI = ("paket_gorsel_adaylari_track", "cover_backfill_candidates")
+
     def __init__(self, tracks):
-        self._tracks = tracks       # cover_backfill_candidates RPC'sinin döndüreceği adaylar
+        self._tracks = tracks       # aday RPC'sinin döndüreceği adaylar
         self.updates = []           # (id, image_url)
+        self.rpc_cagrilari = []     # hangi RPC'ler çağrıldı (sözleşme testi)
     def rpc(self, name, params=None):
         client = self
+        client.rpc_cagrilari.append(name)
         class _R:
             def execute(self):
-                if name == "cover_backfill_candidates":
+                if name in _Client._ADAY_RPCLERI:
                     return type("R", (), {"data": client._tracks})()
                 return type("R", (), {"data": []})()
         return _R()
@@ -253,3 +261,30 @@ def test_largest_image_en_buyugu_secer():
 def test_largest_image_bos():
     assert runner._largest_image([]) is None
     assert runner._largest_image(None) is None
+
+
+def test_varsayilan_kuyruk_KAT1_dir_kor_kuyruk_DEGIL():
+    """Plan 08 §4: kuyruk paketlerin içi olmalı, kör katalog değil.
+
+    ÖLÇÜLDÜ (2026-08-05): kör kuyruk 25.948 track döndürüyordu; runner
+    günlerce dolaşıp ceza yiyor, paketlerdeki 49 gerçek eksik bekliyordu.
+    Kat-1 kuyruğu aynı işi 49 istekte bitiriyor.
+
+    Bu test varsayılanın sessizce kör kuyruğa dönmesini engeller — ikisi de
+    aynı şekli döndürdüğü için böyle bir gerileme HİÇBİR testi kırmazdı.
+    """
+    client = _Client([{"id": "t1", "spotify_id": "sp1"}])
+    runner.run_cover_backfill(client, _Settings(), _FakeHttp())
+
+    assert "paket_gorsel_adaylari_track" in client.rpc_cagrilari
+    assert "cover_backfill_candidates" not in client.rpc_cagrilari
+
+
+def test_kor_kuyruk_elle_gecilebilir():
+    """Kör kuyruk SİLİNMEDİ: tek seferlik elle dolum için hâlâ çağrılabilir."""
+    client = _Client([{"id": "t1", "spotify_id": "sp1"}])
+    runner.run_cover_backfill(
+        client, _Settings(), _FakeHttp(), candidates_rpc="cover_backfill_candidates"
+    )
+
+    assert "cover_backfill_candidates" in client.rpc_cagrilari

@@ -64,6 +64,17 @@ export interface PublicProfile {
   isFollowing: boolean
   /** Karşılıklı takip var mı? (→ Message; yoksa Comment) */
   isMutual: boolean
+  /**
+   * Viewer ile bu profil arasındaki eşleşme durumu (Efendim'in isteği,
+   * 2026-08-06): *"Zaten eşleşme olduğu durumlarda küçük bir 'Eşleşmen'
+   * rozeti gösterilebilir."*
+   *
+   * `matched`   — istek kabul edilmiş, sohbet açık
+   * `sent`      — ben istek gönderdim, yanıt bekliyor
+   * `received`  — bana istek geldi, yanıtım bekleniyor
+   * `none`      — ilişki yok (veya kendi profilim)
+   */
+  matchState: 'matched' | 'sent' | 'received' | 'none'
 
   // ── P3 Kişisel bilgiler (public-güvenli; ham birth_date/lat/lon ASLA yok) ──
   city: string | null
@@ -109,6 +120,7 @@ function emptyProfile(): PublicProfile {
     isSelf: false,
     isFollowing: false,
     isMutual: false,
+    matchState: 'none',
     city: null,
     country: null,
     zodiac: null,
@@ -165,6 +177,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       hiddenRes,
       richData,
       distanceRes,
+      matchRes,
     ] = await Promise.all([
       supabase
         .from('user_taste_profile')
@@ -241,6 +254,18 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       viewer && !isSelf
         ? supabase.rpc('distance_between_users', { p_a: viewer.id, p_b: profileUserId })
         : Promise.resolve({ data: null, error: null }),
+      // Eşleşme durumu (Efendim'in "Eşleşmen" rozeti isteği, 2026-08-06).
+      // RLS (mr_select) yalnız taraf olduğum satırları döndürür.
+      viewer && !isSelf
+        ? supabase
+            .from('match_requests')
+            .select('sender_id, status')
+            .or(
+              `and(sender_id.eq.${viewer.id},receiver_id.eq.${profileUserId}),` +
+                `and(sender_id.eq.${profileUserId},receiver_id.eq.${viewer.id})`,
+            )
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
     ])
 
     // P2: gizli öğe kümeleri (bakılan profilin — herkese uygulanır).
@@ -312,6 +337,19 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     const profileFollowsViewer = !isSelf && followsViewerRes.data != null
     const isMutual = isFollowing && profileFollowsViewer
 
+    // Eşleşme durumu — "Eşleşmen" rozeti için (Efendim, 2026-08-06).
+    // Yön önemli: aynı `pending` satırı gönderende "sent", alıcıda "received".
+    const matchRow = matchRes.data as { sender_id: string; status: string } | null
+    const matchState: PublicProfile['matchState'] = !matchRow
+      ? 'none'
+      : matchRow.status === 'accepted'
+        ? 'matched'
+        : matchRow.status === 'pending'
+          ? matchRow.sender_id === viewer?.id
+            ? 'sent'
+            : 'received'
+          : 'none' // rejected → ilişki yokmuş gibi davran (baskı yaratmasın)
+
     // P3: KB verileri.
     const interests = (interestsRes.data ?? []).map((r) => r.interest_key)
     const prompts = (promptsRes.data ?? []).map((r) => ({
@@ -362,6 +400,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       isSelf,
       isFollowing,
       isMutual,
+      matchState,
       city: prof.city ?? null,
       country: prof.country ?? null,
       zodiac: prof.zodiac ?? null,

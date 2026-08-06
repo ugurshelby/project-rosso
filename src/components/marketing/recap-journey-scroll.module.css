@@ -219,121 +219,175 @@
   text-align: center;
 }
 
-.stageChrome {
+.cinematicDock {
   position: absolute;
-  bottom: clamp(1rem, 3vh, 1.75rem);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 6;
-  width: min(calc(100% - var(--space-8)), 840px);
+  z-index: 7;
+  width: min(calc(100% - var(--space-6)), 720px);
   padding: 0 var(--space-4);
   box-sizing: border-box;
+  top: clamp(46svh, 52svh, 56svh);
+  pointer-events: none;
 }
 
-.carouselControls {
+.dockRow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  width: 100%;
+  gap: clamp(var(--space-2), 2vw, var(--space-4));
+  pointer-events: auto;
 }
 
-.navButton {
+.dockArrow {
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-full);
-  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
-  color: var(--color-text-primary);
-  cursor: pointer;
-  backdrop-filter: blur(12px);
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.navButton:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
-}
-
-.navButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.dotRail {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  flex: 1;
-  min-width: 0;
-}
-
-.dotButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   width: 44px;
   height: 44px;
   padding: 0;
   border: none;
   background: transparent;
   cursor: pointer;
+  color: rgba(255, 255, 255, 0.92);
 }
 
-.dotButton:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+.dockArrow::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
   border-radius: var(--radius-full);
-}
-
-.dot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-border) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dock-accent, var(--color-accent)) 35%, rgba(255, 255, 255, 0.22));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 12%, rgba(255, 255, 255, 0.1)),
+    rgba(0, 0, 0, 0.35)
+  );
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
   transition:
-    width 0.25s ease,
-    background-color 0.25s ease;
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
 }
 
-.dotActive {
-  width: 22px;
-  background: var(--color-accent);
+.dockArrow:hover::before,
+.dockArrow:focus-visible::before {
+  border-color: color-mix(in srgb, var(--dock-accent, var(--color-accent)) 55%, white);
+  box-shadow:
+    0 0 32px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transform: scale(1.04);
 }
 
-.dotActive:not([style*='animationDuration']) {
-  /* reduced-motion veya duraklatılmış timer */
+.dockArrow:focus-visible {
+  outline: none;
+}
+
+.dockArrow:focus-visible::before {
+  outline: 2px solid var(--dock-accent, var(--color-accent));
+  outline-offset: 2px;
+}
+
+.dockArrowGlyph {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.storyTrack {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
+.storyTrackGlow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 45%, transparent) 20%,
+    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 65%, white) 50%,
+    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 45%, transparent) 80%,
+    transparent
+  );
+  opacity: 0.55;
+  filter: blur(0.5px);
+  pointer-events: none;
+}
+
+.storySegment {
+  flex: 1;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.storySegment:focus-visible {
+  outline: 2px solid var(--dock-accent, var(--color-accent));
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.storySegmentFill {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+.storySegmentSeen {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.storySegmentActive {
+  position: relative;
+  height: 4px;
+  background: color-mix(in srgb, var(--dock-accent, var(--color-accent)) 35%, rgba(255, 255, 255, 0.25));
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 45%, transparent),
+    0 0 2px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 80%, white);
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dotActive[style*='animationDuration'] {
-    position: relative;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
-  }
-
-  .dotActive[style*='animationDuration']::after {
+  .storySegmentActive[style*='animationDuration']::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: var(--color-accent);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--dock-accent, var(--color-accent)) 70%, white),
+      var(--dock-accent, var(--color-accent))
+    );
     transform-origin: left center;
-    animation: dotProgress linear forwards;
+    transform: scaleX(0);
+    animation: storyBeam linear forwards;
     animation-duration: inherit;
   }
 }
 
-@keyframes dotProgress {
+@keyframes storyBeam {
   from {
     transform: scaleX(0);
   }
@@ -342,12 +396,14 @@
   }
 }
 
-.chromeMeta {
+.dockMeta {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: var(--space-4);
   margin-top: var(--space-2);
+  padding: 0 var(--space-1);
+  pointer-events: none;
 }
 
 .stepCounter {
@@ -362,13 +418,13 @@
 }
 
 .scrubBadge {
-  margin: var(--space-2) 0 0;
+  margin: 0;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-accent);
-  text-align: center;
+  color: var(--dock-accent, var(--color-accent));
+  text-align: left;
 }
 
 .copyNarrative {
@@ -479,6 +535,11 @@
 }
 
 @media (min-width: 900px) {
+  .cinematicDock {
+    top: clamp(50svh, 54svh, 58svh);
+    width: min(calc(100% - var(--space-12)), 680px);
+  }
+
   .bridgeHead {
     padding-bottom: var(--space-4);
   }
@@ -541,6 +602,10 @@
 }
 
 @media (max-width: 899px) {
+  .cinematicDock {
+    top: clamp(44svh, 48svh, 50svh);
+  }
+
   .mockupStage {
     width: min(94vw, 560px);
     height: min(50svh, 460px);

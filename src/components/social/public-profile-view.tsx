@@ -92,6 +92,24 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             )}
           </div>
 
+          {/* İlişki rozeti (Efendim'in isteği, 2026-08-06): profil tasarımını
+              bozmadan mevcut durumu tek bakışta anlatır. `none`da hiç basılmaz. */}
+          {profile.matchState !== 'none' && (
+            <p
+              className={`${styles.matchBadge} ${
+                profile.matchState === 'matched' ? styles.matchBadgeActive : ''
+              }`}
+            >
+              {profile.matchState === 'matched' && (
+                <>
+                  <Sparkles size={13} strokeWidth={1.5} aria-hidden /> Eşleşmen
+                </>
+              )}
+              {profile.matchState === 'sent' && 'İstek gönderildi'}
+              {profile.matchState === 'received' && 'Sana istek gönderdi'}
+            </p>
+          )}
+
           {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
 
           <div className={styles.counts}>
@@ -241,8 +259,19 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* ── Yalnız kendi profilinde: kişisel içgörü kartları (tam ayna değil) ── */}
-        {profile.isSelf && profile.rich && (
+        {/* ── TAM AYNA (Efendim kararı 2026-08-06) ──
+            Bu üç kart eskiden `profile.isSelf` ile kilitliydi; başkasının
+            profili kendi profilimize göre çorak görünüyordu.
+
+            Efendim: "Profil sayfası şablon olur — kendi profilime bakarken
+            ekstra düzenleme yapabilirim, başkasınınkinde yapamam ama
+            section'ları ve verileri aynı zenginlikte görürüm."
+
+            ⚠ Gizlilik engeli YOK: `rich` sunucuda zaten `isSelf`'e göre değil
+            FAZ YETKİSİNE göre dolduruluyor (profile.ts §P0.3) — veri
+            görüntüleyene zaten gönderiliyordu, yalnız UI gizliyordu.
+            Sahiplik farkı **düzenleme** yetkisinde kalır (canHide vb.). */}
+        {profile.rich && (
           <>
             <section className={styles.card}>
               <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>

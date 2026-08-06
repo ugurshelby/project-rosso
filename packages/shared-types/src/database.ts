@@ -2576,6 +2576,23 @@ export type Database = {
           item_type: string
         }[]
       }
+      get_incoming_match_requests: {
+        Args: { p_limit?: number }
+        Returns: {
+          affinity_pct: number
+          age: number
+          bio: string
+          created_at: string
+          display_name: string
+          main_photo_path: string
+          request_id: string
+          sender_id: string
+          shared_artist_count: number
+          shared_rare: Json
+          shared_track_count: number
+          username: string
+        }[]
+      }
       get_journey_first_played: {
         Args: { p_user_id: string }
         Returns: {
@@ -2693,6 +2710,18 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+        }[]
+      }
+      get_outgoing_match_requests: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          display_name: string
+          main_photo_path: string
+          receiver_id: string
+          request_id: string
+          status: string
+          username: string
         }[]
       }
       get_playlist_recommendations: {

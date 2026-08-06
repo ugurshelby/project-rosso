@@ -34,10 +34,10 @@ Merak (hero) → Kanıt (marquee + vitrin) → Kapsam (özellikler) → Güven (
 |---|---|---|
 | **Hero** | "Bu beni tanıyor olabilir" | Spotify veri gösterir; Rosso **insanı** anlatır |
 | **Marquee** | "Bana benzer etiketler var" | Persona motorunun gerçek çıktı türleri (örnek kelimeler) |
-| **Vitrin scroll** | "Uygulama içi gerçekten böyle görünüyor" | 8 modül, tek ekosistem — mockup'lar ürün dilini taşır |
+| **Vitrin carousel** | "Uygulama içi gerçekten böyle görünüyor" | 8 modül, tek ekosistem — otomatik akan vitrin + mockup'lar |
 | **Özellikler** | "Ne yapabilirim?" | Kimlik, recap, journey, keşif, mesaj, paylaşım — eşit ağırlık |
 | **Nasıl çalışır** | "Kayıt olunca ne olacak?" | 3 adım, sürpriz yok |
-| **Finale CTA** | "Kapı açılıyor" | Ücretsiz başla — alfa dönemi |
+| **Finale CTA** | "Kapı açılıyor" | Ücretsiz başla — şimdilik ücretsiz |
 
 **Veri → Anlam → Kimlik:** Hero ve vitrin istatistiği **ilk katman** olarak gösterir; metinler skor değil **anlam** ve **karakter** vurgular.
 
@@ -58,9 +58,9 @@ Merak (hero) → Kanıt (marquee + vitrin) → Kapsam (özellikler) → Güven (
 │    └─ floatCards (Journey / Recap / Kimlik önizleme)     │
 │    IdentityMarquee                                       │
 ├─────────────────────────────────────────────────────────┤
-│  FEATURES (6 kart)                                       │
+│  RecapJourneyScroll (vitrin carousel, 8 sahne)         │
 ├─────────────────────────────────────────────────────────┤
-│  RecapJourneyScroll (scrolly vitrin, 8 sahne)            │
+│  FEATURES (6 kart)                                       │
 ├─────────────────────────────────────────────────────────┤
 │  HOW IT WORKS (3 adım)                                   │
 ├─────────────────────────────────────────────────────────┤

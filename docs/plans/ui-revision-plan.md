@@ -51,12 +51,15 @@
 
 # Doğrulama matrisi
 
-| Yüzey | iPhone SE | iPhone 15 | Desktop |
-|-------|-----------|-----------|---------|
-| Vitrin carousel (A-FAZ 7) | ☐ görsel | ☐ görsel | ☐ görsel |
-| Recap manifesto (H-FAZ 1) | ☐ görsel | ☐ görsel | ☐ görsel |
+| Yüzey | 320px | 768px | 1440px |
+|-------|-------|-------|--------|
+| Landing (tam sayfa) | ✅ `docs/audit/ui-revision/landing-320.png` | ✅ `landing-768.png` | ✅ `landing-1440.png` |
+| Vitrin carousel (A-FAZ 7) | ✅ `vitrin-320.png` | ✅ `vitrin-768.png` | ✅ `vitrin-1440.png` |
+| Recap manifesto (H-FAZ 1) | ✅ `manifesto-320.png` | ✅ `manifesto-768.png` | ✅ `manifesto-1440.png` |
 
-**Otomatik regresyon:** `type-check` ✅ · `test` 502 ✅ · `build` ✅
+Manifesto önizleme: `/preview/manifesto` (auth gerektirmez; canlı kart `/recap/[period]` story 2).
+
+**Otomatik regresyon:** `type-check` · `test` · `build` — commit öncesi doğrula.
 
 ---
 

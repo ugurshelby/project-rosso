@@ -6,8 +6,12 @@ import { getCurrentUser } from '@/lib/auth'
 // ---------------------------------------------------------------------------
 // Navbar/bottom-nav bildirim rozeti — Mesajlar ikonunda okunmamış sayısı.
 //   Okunmamış mesajlar (messages.read_at IS NULL, benim göndermediğim) +
-//   bekleyen tanışma istekleri (comments.status='sent', bana gelen).
+//   bekleyen tanışma istekleri (comments.status='sent', bana gelen) +
+//   bekleyen eşleşme istekleri (match_requests.status='pending', bana gelen).
 // RLS zaten katılımcı/alıcı filtresini uygular; burada yalnız sayaç.
+//
+// ⚠ `match_requests` 0247'ye kadar bu sayaçta YOKTU — Keşfet'ten gelen istek
+//   ne rozette ne de bir ekranda görünüyordu, kullanıcı hiç fark etmiyordu.
 // ---------------------------------------------------------------------------
 
 export async function getUnreadMessageCount(): Promise<number> {
@@ -18,7 +22,7 @@ export async function getUnreadMessageCount(): Promise<number> {
 
     // RLS (mg_select) zaten yalnızca benim konuşmalarımdaki satırları döndürür —
     // ek bir user_a/user_b filtresine gerek yok.
-    const [unreadMessages, pendingComments] = await Promise.all([
+    const [unreadMessages, pendingComments, pendingMatchRequests] = await Promise.all([
       supabase
         .from('messages')
         .select('id', { count: 'exact', head: true })
@@ -29,9 +33,18 @@ export async function getUnreadMessageCount(): Promise<number> {
         .select('id', { count: 'exact', head: true })
         .eq('receiver_id', me.id)
         .eq('status', 'sent'),
+      supabase
+        .from('match_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('receiver_id', me.id)
+        .eq('status', 'pending'),
     ])
 
-    return (unreadMessages.count ?? 0) + (pendingComments.count ?? 0)
+    return (
+      (unreadMessages.count ?? 0) +
+      (pendingComments.count ?? 0) +
+      (pendingMatchRequests.count ?? 0)
+    )
   } catch {
     return 0
   }

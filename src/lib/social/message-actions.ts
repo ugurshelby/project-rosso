@@ -107,3 +107,37 @@ export async function respondComment(
   const conversationId = accept && typeof data === 'string' && data.length > 0 ? data : null
   return { ok: true, data: { conversationId } }
 }
+
+/**
+ * **Eşleşme isteğine** yanıt verir (Keşfet "Tanış" karşılığı).
+ * Kabul → sohbet açılır, conversation id döner. Ret → null.
+ *
+ * ⚠ `respondComment` ile KARIŞTIRMA: o `comments` tablosunu, bu
+ * `match_requests`'i işler. İkisi ayrı tanışma yolu (bkz. messages.ts
+ * `MatchRequestInboxItem`). RPC sözleşmesi: `respond_match_request(p_request,
+ * p_accept)` → uuid.
+ */
+export async function respondMatchRequest(
+  requestId: string,
+  accept: boolean,
+): Promise<ActionResult<{ conversationId: string | null }>> {
+  await requireAuth()
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('respond_match_request', {
+    p_request: requestId,
+    p_accept: accept,
+  })
+
+  if (error) {
+    return {
+      ok: false,
+      error: accept
+        ? 'İstek kabul edilemedi, tekrar dene.'
+        : 'İstek reddedilemedi, tekrar dene.',
+    }
+  }
+
+  const conversationId = accept && typeof data === 'string' && data.length > 0 ? data : null
+  return { ok: true, data: { conversationId } }
+}

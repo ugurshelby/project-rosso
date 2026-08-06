@@ -21,6 +21,8 @@ export interface RecapManifestoPayload {
 export interface RecapManifestoEnriched extends RecapManifestoPayload {
   genre_count?: number
   new_artists?: number
+  /** A13.8 — dinleme yaşı; alan yoksa satır basılmaz (migration 0249). */
+  listening_age?: number
 }
 
 export interface RecapArtist {
@@ -117,6 +119,14 @@ export interface RecapExtras {
     genre_count: number
     top_genre: string | null
     top_genre_pct: number | null
+  }
+  /** A13.8 — dinleme yaşı; anahtar yoksa ön koşullar sağlanmamıştır. */
+  listening_age?: {
+    age: number
+    user_age: number
+    avg_release_year: number | null
+    coverage_pct: number | null
+    sample_size: number
   }
 }
 

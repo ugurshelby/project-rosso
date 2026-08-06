@@ -84,6 +84,10 @@ export const space = {
   10: 40,
   12: 48,
   16: 64,
+  // ⚠ 20 (80px) — recap story kartlarının ALT payı: sayfa sayacı + safe-area
+  //   üstünde metin kalmasın diye. Beş kart bunu kullanıyordu ama ölçekte
+  //   tanımlı değildi → `mobile:check` 5 TS7053 hatası veriyordu (2026-08-06).
+  20: 80,
 } as const
 
 export const radius = {

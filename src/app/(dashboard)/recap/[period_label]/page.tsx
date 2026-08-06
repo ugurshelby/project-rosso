@@ -81,13 +81,14 @@ export default async function RecapDetailPage({
           title: recap.year !== null ? String(recap.year) : recap.periodLabel,
           coverArtId,
           issueLabel: recap.cover.issue_label,
-          // A13.7 + A13.2 — manifesto DİPNOTU (ayrı kart değil, plan gereği).
+          // A13.7 + A13.2 + A13.8 — manifesto DİPNOTU (ayrı kart değil, plan gereği).
           // Mevcut manifesto payload'ına eklenir; yoksa alan gelmez, satır basılmaz.
           manifesto: recap.manifesto
             ? {
                 ...recap.manifesto,
                 genre_count: recap.extras?.genre_variety?.genre_count,
                 new_artists: recap.extras?.discovery_total?.new_artists,
+                listening_age: recap.extras?.listening_age?.age,
               }
             : null,
           // A13.3 — #1 sanatçıya gerçek dinleme SAATİ eklenir (yalnız ilk sıra).

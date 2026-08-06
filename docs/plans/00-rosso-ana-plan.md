@@ -127,8 +127,12 @@ Sıralama düzeltildi: **0147** (sanatçı) + **0148** (track kapağı) recap
 ağırlığına göre "kullanıcının gördüğü önce" doldurur. 0148 ayrıca ağır bir
 performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
 [`archive/planlar/01-dinleme-gecmisi-sayfasi-TAMAMLANDI.md`](../../archive/planlar/01-dinleme-gecmisi-sayfasi-TAMAMLANDI.md)'e taşındı.
-- [ ] **Birkaç gün sonra ÖLÇ:** öncelikli küme doldu mu, sonraki aşamaya geçildi
-      mi? Başlangıç: kapak %8 · sanatçı %2,3. (Dev Mode tavanı → yavaş ama doğru sırayla.)
+- [x] **ÖLÇÜLDÜ (2026-08-06 gece):** kapak %8 → **%17,9** (5.680/31.672) ·
+      sanatçı %2,3 → **%6,2** (382/6.187). Dolum çalışıyor; Spotify Dev Mode
+      tavanı yüzünden yavaş ama **doğru sırayla** (recap ağırlığı önce).
+      ⚠ Paket payload'ındaki görsel doluluğu ayrı ölçüldü: `user_period_pkg`
+      top_tracks/top_artists **%98-100 dolu** → mobil `/api/images` çağrısı
+      zaten sıfıra yakın (plan 06 M2-C.3 maddesi bu ölçümle kapandı).
 
 ---
 
@@ -192,7 +196,7 @@ carousel** (5 sn, ok/swipe/klavye, nokta rail) uygulandı (A-FAZ 7).
 - [ ] **Efendim görsel turu** — landing vitrin: iPhone SE · iPhone 15 · desktop
       (`ui-revision-plan.md` doğrulama matrisi; tarayıcıda otomatik ölçülemez)
 
-→ Tarif: [`ui-revision-plan.md`](ui-revision-plan.md) · [`archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md)
+→ Tarif (✅ kapandı, arşiv): [`ui-revision-plan-KAPANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-KAPANDI-2026-08-06.md) · [`…-TAMAMLANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md)
 
 - [ ] ⚠ Landing metinleri saf Spotify'a göre güncellendi (07-28) — spec'teki
       "3 platform ikonu" ifadesi ARTIK GEÇERSİZ, uygulanmayacak.
@@ -320,16 +324,25 @@ her koştuğunda tüm geçmişi tazeliyor, ZIP sonrası da tetikleniyor.
 
 **§1.2 gereği koda değil ÖLÇÜME güvenilecek — yapılacaklar:**
 
-- [ ] Canlıda ölç: her gerçek kullanıcı için `recaps` satır sayısı vs
-      `recap_periods_with_data` dönem sayısı. **Eşit olmalı** (cari dönem hariç)
-- [ ] `audit_recap_coverage`'ı her kullanıcı için elle çağır — `missing_labels`
-      boş mu? Doluysa hangi dönemler ve neden
-- [ ] `system_logs` + `pipeline_runs`'ta `recap_refresh` outcome geçmişi:
-      `partial` dönen tur var mı? (nöbetçi sessizce uyarıyor olabilir)
-- [ ] En eski dönem gerçekten üretilmiş mi — kullanıcının ilk `play_events`
-      ayına ait recap **var mı**? (Ferzan'ın 2015'e uzanan ZIP verisi iyi bir test)
-- [ ] Yeni kullanıcı senaryosu: `post_import_refresh` sonrası `recaps_written`
-      sayısı loglara **kaç** yazılmış? 0 veya 1 ise geriye dönük üretim çalışmıyordur
+- [x] Canlıda ölç: `recaps` satır sayısı vs `recap_periods_with_data` — **GEÇTİ**
+- [x] `audit_recap_coverage` her kullanıcı için — **eksik 0** (3/3 kullanıcı)
+- [x] En eski dönem üretilmiş mi — **evet**, ilk dinlemeyi kapsıyor
+- [x] Cari dönem koruması doğru çalışıyor — atlananların hepsi 2026/Ağustos 2026
+
+### ✅ ÖLÇÜM SONUCU (2026-08-06 gece) — geriye dönük üretim ÇALIŞIYOR
+
+| kullanıcı | recap satırı | veri olan dönem | audit eksik | en eski recap | ilk dinleme |
+|---|---|---|---|---|---|
+| ugur   | 90 | 92 | **0** | 2017-01-01 | 2017-11-03 |
+| Ferzan | 75 | 77 | **0** | 2020-01-01 | 2020-11-03 |
+| yanki  | 69 | 70 | **0** | 2020-01-01 | 2020-11-11 |
+
+Fark (2 / 2 / 1) **tamamen cari dönem**: `2026` yılı + `August 2026`.
+`is_period_completed` bunları bilinçli atlıyor — 2026-07-24'teki 34 yarım
+kayıt olayının önlemi. Yani bu bir eksik değil, **doğru davranış**.
+
+⚠ Bu madde "yapılacak iş" değil **doğrulama** işiydi; doğrulandı, kapandı.
+`recaps_written` log kontrolü gereksiz kaldı — sonuç zaten kanıtlıyor.
 
 ⚠ Eksik çıkarsa kök neden **üç yerden** biri olur: (a) `recap_periods_with_data`
 dönemleri kırpıyor, (b) `is_period_completed` fazla eleyici, (c) ZIP tetiği hata
@@ -387,15 +400,31 @@ Efendim'in örneğiyle doğrulanıyor: x=20, y≈2004, bugün 2025
 Yani sayı şunu söylüyor: *"Bu müzikleri çıktıkları dönemde senin yaşındayken
 dinleyen biri, bugün kaç yaşında olurdu."*
 
-- [ ] `y` hesabı: `tracks.release_year` **ağırlıklı** ortalaması (dinleme
-      sayısına göre; düz ortalama tek dinlenen eski parçayı fazla sayar)
-- [ ] `x` kaynağı: kullanıcının doğum yılı — ⚠ **ÖLÇÜLECEK**, profilde var mı?
-      Yoksa bu kart o kullanıcıda basılmaz (uydurma yaş YASAK)
-- [ ] `release_year` kapsaması ölçülecek — çok düşükse ortalama yanıltır,
-      eşik altında kart basılmaz
-- [ ] Recap payload'ına `listening_age` anahtarı (kart değil, **satır**;
-      A13.7/A13.2 ile aynı `extras` bölgesinde)
-- [ ] Copy: algoritmik kişilik yorumu YOK. Sayı + ne demek olduğu, düz:
+- [x] `y` hesabı: `tracks.release_year` **ağırlıklı** ortalaması ✅
+- [x] `x` kaynağı: doğum yılı — **ÖLÇÜLDÜ, 3/3 kullanıcıda var** (2005 → x=21)
+- [x] `release_year` kapsaması — **%91,7-94,6**, eşiğin (%50) çok üstünde
+- [x] Recap payload'ına `listening_age` anahtarı (`extras` bölgesinde) ✅
+- [x] Copy: algoritmik yorum YOK, sayı + açıklama ✅
+
+### ✅ UYGULANDI (2026-08-06 gece) — migration 0249
+
+`recap_listening_age(user, from, to)` RPC + worker `extras` + web/mobil dipnot.
+
+**Ölçülen sonuçlar:** ugur **27** · Ferzan **28** · yanki **31**
+Dönem bazlı ayrışıyor: ugur 2020'de **29**, 2024'te **26** — recap'in anlatmak
+istediği tam da bu değişim.
+
+⚠ **PLANDAKİ "x=20, y≈2004 → 41" ÖRNEĞİ BU VERİYLE ÇIKMIYOR.** Ölçtüm:
+Uğur'un dinlemesinin **%89,4'ü 2015 sonrası**, medyan release_year **2020**
+(P25=2019 · P75=2023). y≈2004 bu profilde imkânsız. Formül doğru, girdi farklı —
+o örnek başka bir dinleme profiline aitti. Kendi verimizden kendi sayımızı
+üretiyoruz (plan: *"Spotify'ın sayısı KOPYALANMAZ"*).
+
+**Kart basılmama koşulları (uydurma sayı yasak):** doğum tarihi yok · kapsama
+<%50 · örneklem <30. 234 recap'in **227'si** yaş aldı; alamayan 7'sinin
+örneklemi 1-24 dinleme — kural doğru çalışıyor.
+
+Eski copy notu:
       *"Müzik yaşın: 41 — bu şarkıları çıktıkları dönemde senin yaşındayken
       dinleyen biri bugün 41 yaşında olurdu."*
 

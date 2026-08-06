@@ -73,6 +73,13 @@ describe('parseRecapDetail', () => {
           track_hours: null,
           track_plays: 0,
         },
+        listening_age: {
+          age: 27,
+          user_age: 21,
+          avg_release_year: 2019.6,
+          coverage_pct: 94.6,
+          sample_size: 117795,
+        },
       },
     },
   }
@@ -84,6 +91,8 @@ describe('parseRecapDetail', () => {
     expect(d.coverArtId).toBeTruthy()
     expect(d.manifesto?.genre_count).toBe(18)
     expect(d.manifesto?.new_artists).toBe(200)
+    // A13.8 — extras.listening_age.age manifesto dipnotuna taşınır.
+    expect(d.manifesto?.listening_age).toBe(27)
     expect(d.topArtists[0]?.hours).toBe(52.5)
     expect(d.discovery?.month_start).toBe('2025-12-01')
     expect(d.mood?.party).toBe(10)
@@ -119,5 +128,20 @@ describe('parseRecapDetail', () => {
     expect(d.year).toBeNull()
     expect(d.yearMatrix).toBeNull()
     expect(d.placard?.volumeLabel).toBe('2025-07')
+  })
+
+  // ⚠ A13.8 kirmizi cizgisi: on kosullar saglanmazsa RPC bos doner, extras'ta
+  // anahtar hic olmaz -> dipnot BASILMAZ. Uydurma yas gostermek yasak (0249).
+  it('extras yoksa listening_age undefined kalır (uydurma yaş basılmaz)', () => {
+    const row = {
+      period_type: 'month',
+      period_label: '2025-07',
+      payload: {
+        manifesto: { minutes: 100, tracks: 10, artists: 5, dominant_genre: null },
+      },
+    }
+    const d = parseRecapDetail(row, 'u', 'Test')
+    expect(d.manifesto?.listening_age).toBeUndefined()
+    expect(d.manifesto?.genre_count).toBeUndefined()
   })
 })

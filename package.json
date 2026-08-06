@@ -26,7 +26,8 @@
     "mobile:type-check": "npm --prefix apps/mobile run type-check",
     "mobile:doctor": "npm --prefix apps/mobile run doctor",
     "mobile:icons": "node apps/mobile/scripts/generate-icons.js",
-    "mobile:check": "npm run mobile:type-check && npm run mobile:test && npm run mobile:doctor"
+    "mobile:check": "npm run mobile:type-check && npm run mobile:test && npm run mobile:doctor",
+    "mobile:build:apk": "npm --prefix apps/mobile run build:apk"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

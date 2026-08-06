@@ -23,7 +23,7 @@ export function RecapNavigator() {
       <Stack.Screen
         name="RecapStory"
         component={RecapStoryScreen}
-        options={({ route }) => ({ title: route.params.periodLabel })}
+        options={{ headerShown: false, animation: 'fade' }}
       />
     </Stack.Navigator>
   )

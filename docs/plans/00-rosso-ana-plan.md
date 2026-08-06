@@ -252,11 +252,50 @@ Spec: hesap/teknik log ZIP'leri DB'ye işlendi ama hangi ekranda kullanılacağ�
 bağlayıcı karara bağlanmadı. **Bu madde zaten `FAZ EXPORT-ENTEGRASYON`'da (P2)
 izleniyor** — burada tekrar açılmadı, oraya bakılır.
 
-### FAZ MOBIL-V1 — kalan işler → [`05-mobil-v1-teknik-plan.md`](05-mobil-v1-teknik-plan.md)
-Uygulama canlı (Expo SDK 54, 5 sekme, gerçek RPC). Kalan: **M8 APK build**
-(Efendim'in EAS hesabı) · **Playlist + Ayarlar ekranları yazılmamış** (2026-07-29
-ölçüldü — "kod %100 bitti" damgası yanlıştı) · **kalıcı offline cache** yok ·
-recap story-deck kalan kartları. Detay alt planda.
+### FAZ MOBIL-V1 — tamamlandı → arşiv (2026-08-06)
+
+[`archive/planlar/05-mobil-v1-teknik-plan-TAMAMLANDI.md`](../../archive/planlar/05-mobil-v1-teknik-plan-TAMAMLANDI.md)
+— 16 ekran, MR/MJ sinematik parite, M7 offline, M8 APK pipeline.
+
+### FAZ KIMLIK-V2 — Çok kanallı giriş ve güvenlik (web + mobil)
+
+> **Efendim kararı (2026-08-06):** Giriş ve kayıtta yalnız e-posta+şifre yetmez —
+> **Google · Apple · Spotify** seçenekleri de olmalı. Bu kural **web ve mobil
+> için eşit**; tek kimlik modeli, aynı güvenlik standardı.
+>
+> Detaylı madde listesi: [`06-mobil-v2-teknik-plan.md`](06-mobil-v2-teknik-plan.md)
+> **M2-0 + M2-B** (uygulama web+mobil birlikte planlanır).
+
+**Hedef:** Kullanıcı hangi yüzeyden girse aynı Rosso hesabına bağlanır; parola
+ve token'lar her yolda güvenli saklanır.
+
+| Yüzey | Bugün | V2 hedef |
+|---|---|---|
+| **Web giriş** | `signInWithPassword` · `/api/auth/callback` (OAuth code hazır) | + Google · Apple · Spotify düğmeleri (`/login`, `/register`) |
+| **Mobil giriş** | `signInWithPassword` | + aynı üç sağlayıcı · deep link dönüşü |
+| **Spotify** | `/api/spotify/connect` — platform bağlantısı | Kimlik girişi ile **birleşik** akış (çift OAuth yok) |
+
+**Güvenlik (tüm yollar — bağlayıcı):**
+
+- [ ] **Kimlik otoritesi:** Supabase Auth (`auth.users`) — uygulama tablosunda düz metin parola **yok**
+- [ ] **Parola yolu:** mevcut `login-guard` brute-force koruması korunur
+- [ ] **OAuth token'ları:** `platform_connections` — şifreli saklama (`token-cipher` uyumu); mobil `select('*')` yasağı
+- [ ] **Oturum:** web cookie · mobil SecureStore; çıkışta hassas cache temizliği
+- [ ] **Hesap birleştirme:** aynı e-posta farklı sağlayıcılar → tek profil; çakışmada net Türkçe hata
+- [ ] **Spotify kenar durumu:** e-posta her zaman gelmeyebilir — `spotify_user_id` ile birleştirme politikası
+- [ ] **Apple:** Google sunulduğunda Sign in with Apple (App Store / iOS zorunluluğu)
+- [ ] **Deep link (mobil):** OAuth eklenirken beyaz liste + parametre doğrulama (`mobil-design.md` §0.1)
+- [ ] **Dokümantasyon:** `docs/reference/rosso-technical.md` kimlik bölümü güncellenir
+
+**Kabul:** Web ve mobilde dört giriş yolu canlı; güvenlik gözden geçirmesi geçer;
+mevcut e-posta kayıt/giriş akışı bozulmaz.
+
+### FAZ MOBIL-V2 — açık işler → [`06-mobil-v2-teknik-plan.md`](06-mobil-v2-teknik-plan.md)
+
+Kimlik ve güvenlik → yukarı **FAZ KIMLIK-V2** (web ile ortak). Mobil özel işler:
+çift platform (Android+iOS), performans mimarisi, dashboard katmanı UX cilası.
+APK/iOS build ve fiziksel doğrulama **Efendim tetikler** — plan maddeleri bitene
+kadar build yok.
 
 ### FAZ UI-4 — Playlist sayfası hero (kalan)
 Stil kararı verildi ("Sakin Dev" + "Sessiz Şerit" — başlık 72px, sayılar sessiz

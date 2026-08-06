@@ -221,7 +221,7 @@ export function TasteScreen() {
               </FadeIn>
             ) : null}
 
-            {/* ── Yıl yıl yolculuk ── */}
+            {/* ── Yıl yıl yolculuk (veri özeti) ── */}
             <FadeIn delay={240}>
               <PressableCard
                 style={styles.linkCard}
@@ -237,6 +237,29 @@ export function TasteScreen() {
                     <Text variant="body">Yıl Yıl Yolculuğun</Text>
                     <Text variant="label" color={colors.textTertiary} style={{ marginTop: 2 }}>
                       Her yılın türü, keşfi ve hacmi
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+                </View>
+              </PressableCard>
+            </FadeIn>
+
+            {/* ── Tam immersive journey (web /journey) ── */}
+            <FadeIn delay={280}>
+              <PressableCard
+                style={styles.linkCard}
+                onPress={() => navigation.navigate('JourneyImmersive')}
+                accessibilityLabel="Tam yolculuğu aç"
+                accessibilityHint="Tek uzun sahne — yıllar, kırılma ve bugün"
+              >
+                <View style={styles.linkInner}>
+                  <View style={styles.linkIcon}>
+                    <Ionicons name="map-outline" size={20} color={colors.accent} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="body">Tam Yolculuk</Text>
+                    <Text variant="label" color={colors.textTertiary} style={{ marginTop: 2 }}>
+                      Journey — tek uzun anlatı sahnesi
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />

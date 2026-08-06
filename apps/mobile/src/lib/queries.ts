@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { PhaseState, UserPhaseRow } from './phase'
+import { parsePhaseState } from './phase'
 import { supabase } from './supabase'
 
 /**
@@ -17,6 +19,7 @@ export interface RecapRow {
   period_label: string
   period_start: string
   period_end: string
+  generated_at?: string
 }
 
 export function useRecaps(periodType: 'month' | 'year') {
@@ -40,46 +43,79 @@ export function useRecaps(periodType: 'month' | 'year') {
   })
 }
 
-// ── Journey yılları (Zevkin/Ana Sayfa istatistik kaynağı) ──
-/** Paketin `covers[]` öğesi (canlıdan ölçüldü, 2026-08-04). */
-export interface JourneyCover {
-  title: string
-  artist: string | null
-  image_url: string | null
-  plays: number
-  track_id: string | null
+export function usePhaseState() {
+  return useQuery({
+    queryKey: ['phase-state'],
+    queryFn: async (): Promise<PhaseState | null> => {
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user) return null
+      const { data, error } = await supabase.rpc('user_phase', { p_user: user.user.id })
+      if (error) throw error
+      const row = (data as UserPhaseRow[] | null)?.[0]
+      if (!row) return null
+      return parsePhaseState(row)
+    },
+    staleTime: 2 * 60 * 1000,
+  })
 }
 
-export interface JourneyYearRow {
-  year: number
-  play_count: number
-  total_minutes: number
-  artist_count: number
-  new_artist_count: number
-  discovery_rate: number
-  genre_label: string | null
-  genre_variety: number
-  /**
-   * O yılın en çok dinlenen şarkı kapakları. Paket bunu taşıyor (ölçüldü);
-   * eski tip tanımı atlamıştı, bu yüzden mobilde kapak şeridi çizilemiyordu.
-   * Eski paketlerde alan olmayabilir → opsiyonel.
-   */
-  covers?: JourneyCover[]
+// ── Journey (MJ-0 veri katmanı — web `src/lib/journey/read.ts`) ──
+import type {
+  JourneyArc,
+  JourneyCover,
+  JourneyPlayedRow,
+  JourneyYearsPackage,
+  RawJourneyPkgPayload,
+} from './journey-types'
+export type {
+  GenreSlice,
+  JourneyArc,
+  JourneyCover,
+  JourneyEra,
+  JourneyYear,
+  JourneyYearsPackage,
+} from './journey-types'
+import {
+  journeyYearToRow,
+  mapJourneyArc,
+  mapJourneyRpcCovers,
+  parseJourneyYearsPackage,
+  type JourneyCoverRow,
+  type JourneyYearRow,
+} from './journey-parse'
+export type { JourneyCoverRow, JourneyYearRow } from './journey-parse'
+
+async function fetchJourneyYearPkgRows(userId: string) {
+  const { data, error } = await supabase
+    .from('journey_year_pkg')
+    .select('year, payload, generated_at')
+    .eq('user_id', userId)
+    .order('year', { ascending: true })
+
+  if (error) throw error
+  return (data ?? []) as { year: number; payload: RawJourneyPkgPayload; generated_at: string }[]
 }
 
 /**
- * Journey yıl kartları — **paketten** okur (`journey_year_pkg`).
- *
- * ⚠ Eskiden `get_journey_years` RPC'si çağrılıyordu: ölçüm (2026-08-02)
- * **ort. 3.604 ms · en kötü 7.577 ms**. Web tarafı 2026-07-31'de paketlemeye
- * geçmişti (Aşama 3, paket #1) ama **mobil atlanmıştı** — aynı ağır sorgu
- * telefondan çağrılmaya devam ediyordu.
- *
- * Paket cron'la üretilir; okuma tek `select` (web'de 0,13 ms ölçüldü).
- *
- * ⚠ Paket yoksa BOŞ döner, canlı hesaba DÜŞMEZ (§12.4-A). Kullanıcı Faz 3'e
- * yeni geçtiyse ekran "hazırlanıyor" demeli — 3,6 saniyelik sorguyu yedek yol
- * diye tutmak, düzeltilen yavaşlığı en kötü anda geri getirir.
+ * Journey yıl paketi — web `getJourneyYearsPackage`.
+ * Paket yoksa `null` (canlı hesaba düşmez).
+ */
+export function useJourneyYearsPackage(coversPerYear = 12) {
+  return useQuery({
+    queryKey: ['journey-years-package', coversPerYear],
+    queryFn: async (): Promise<JourneyYearsPackage | null> => {
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user) return null
+      const rows = await fetchJourneyYearPkgRows(user.user.id)
+      return parseJourneyYearsPackage(rows, coversPerYear)
+    },
+    staleTime: 10 * 60 * 1000,
+  })
+}
+
+/**
+ * Journey yıl kartları — `JourneyYearsScreen` geriye uyumluluk.
+ * Aynı paket kaynağı; snake_case satır şekli.
  */
 export function useJourneyYears() {
   return useQuery({
@@ -88,71 +124,131 @@ export function useJourneyYears() {
       const { data: user } = await supabase.auth.getUser()
       if (!user.user) return []
 
-      const { data, error } = await supabase
-        .from('journey_year_pkg')
-        .select('year, payload')
-        .eq('user_id', user.user.id)
-        .order('year', { ascending: true })
+      const rows = await fetchJourneyYearPkgRows(user.user.id)
+      const pkg = parseJourneyYearsPackage(rows, 12)
+      if (!pkg) return []
 
-      if (error) throw error
-
-      // Paket payload'ı RPC satırıyla aynı alanları taşır (0159 sözleşmesi).
-      return (data ?? []).map((row) => (row as { payload: JourneyYearRow }).payload)
+      return pkg.years.map((y) => journeyYearToRow(y, pkg.covers[y.year] ?? []))
     },
     staleTime: 10 * 60 * 1000,
   })
 }
 
-// ── Recap detay (M3 story-deck) ──
-export interface RecapArtist {
-  name: string
-  plays: number
-  image_url: string | null
-}
-export interface RecapTrack {
-  title: string
-  artist: string | null
-  plays: number
-  image_url: string | null
-}
-/** Kart 6 — Ses manzarası: 24 saatlik dinleme dağılımı + zirve saat. */
-export interface RecapSoundscape {
-  hourly: number[]
-  peak_hour: number
+/** Bir yılın kapak mozaiği — paket yetersizse RPC yedeği (canlı hesap değil). */
+export function useJourneyYearCovers(year: number | null, limit = 20) {
+  return useQuery({
+    queryKey: ['journey-year-covers', year, limit],
+    enabled: year != null,
+    queryFn: async (): Promise<JourneyCover[]> => {
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user || year == null) return []
+
+      const { data, error } = await supabase.rpc('get_journey_year_covers', {
+        p_user_id: user.user.id,
+        p_year: year,
+        p_limit: limit,
+      })
+      if (error) throw error
+      return mapJourneyRpcCovers(
+        (data ?? []) as {
+          track_id: string
+          title: string
+          artist: string | null
+          spotify_id: string | null
+          image_url: string | null
+          plays: number
+        }[],
+      )
+    },
+    staleTime: 10 * 60 * 1000,
+  })
 }
 
-/** Kart 7 — Keşif: o dönem ilk kez dinlenenler. */
-export interface RecapDiscovery {
-  new_tracks: number
-  new_artists: number
-  top_track: { title: string; artist: string; image_url: string | null } | null
-  top_artist: { name: string; image_url: string | null } | null
+/**
+ * Journey arc + canlı ilk/son parça — web `getJourneyArc`.
+ * `build_journey_arc` yalnız payload yoksa çağrılır.
+ */
+export function useJourneyArc() {
+  return useQuery({
+    queryKey: ['journey-arc'],
+    queryFn: async (): Promise<JourneyArc | null> => {
+      const { data: user } = await supabase.auth.getUser()
+      if (!user.user) return null
+
+      const userId = user.user.id
+
+      const [existingResp, liveLastResp, liveFirstResp] = await Promise.all([
+        supabase.from('journey_arc').select('payload').eq('user_id', userId).maybeSingle(),
+        supabase.rpc('get_journey_last_played', { p_user_id: userId }),
+        supabase.rpc('get_journey_first_played', { p_user_id: userId }),
+      ])
+
+      if (existingResp.error) throw existingResp.error
+      if (liveLastResp.error) throw liveLastResp.error
+      if (liveFirstResp.error) throw liveFirstResp.error
+
+      let payload = existingResp.data?.payload as Record<string, unknown> | undefined
+
+      if (!payload) {
+        const { data: built, error } = await supabase.rpc('build_journey_arc', {
+          p_user_id: userId,
+        })
+        if (error) throw error
+        payload = (built as Record<string, unknown>) ?? undefined
+      }
+
+      if (!payload) return null
+
+      const arc = mapJourneyArc(payload)
+      if (!arc) return null
+
+      const lastRow = (liveLastResp.data as JourneyPlayedRow[] | null)?.[0]
+      if (lastRow) {
+        arc.lastTrack = {
+          title: lastRow.title,
+          artist: lastRow.artist ?? 'Bilinmeyen sanatçı',
+          playedAt: lastRow.played_at,
+          trackId: lastRow.track_id,
+          imageUrl: lastRow.image_url ?? null,
+        }
+      }
+
+      const firstRow = (liveFirstResp.data as JourneyPlayedRow[] | null)?.[0]
+      if (firstRow) {
+        arc.firstTrack = {
+          title: firstRow.title,
+          artist: firstRow.artist ?? 'Bilinmeyen sanatçı',
+          playedAt: firstRow.played_at,
+          trackId: firstRow.track_id,
+          imageUrl: firstRow.image_url ?? null,
+        }
+      }
+
+      return arc
+    },
+    staleTime: 5 * 60 * 1000,
+  })
 }
 
-/** Kart 8 — Zirve gün: en çok dinlenen tek gün. */
-export interface RecapPeakDay {
-  day: string
-  plays: number
-  minutes: number
-  tracks: { title: string; artist: string; plays: number; image_url: string | null }[]
-}
-
-export interface RecapDetailData {
-  periodLabel: string
-  year: number | null
-  cover: { issue_label: string; period_label: string } | null
-  manifesto: { minutes: number; tracks: number; artists: number; dominant_genre: string | null } | null
-  topArtists: RecapArtist[]
-  topTracks: RecapTrack[]
-  streak: { days: number; start: string; end: string } | null
-  // ⚠ Aşağıdaki üçü payload'da ZATEN VARDI ama okunmuyordu (ölçüldü
-  // 2026-08-06: `recaps.payload` 12 alan taşıyor, mobil yalnız 5'ini
-  // alıyordu). Web 10 kart gösterirken mobil 5 kart gösteriyordu —
-  // veri eksikliği değil, okuyucu eksikliği.
-  soundscape: RecapSoundscape | null
-  discovery: RecapDiscovery | null
-  peakDay: RecapPeakDay | null
-}
+// ── Recap detay (M3 story-deck + MR-0 veri sözleşmesi) ──
+import type { RecapDetailData } from './recap-types'
+export type {
+  RecapAlbum,
+  RecapArtist,
+  RecapDetailData,
+  RecapDiscovery,
+  RecapExtras,
+  RecapManifestoEnriched,
+  RecapMood,
+  RecapObsession,
+  RecapPeakDay,
+  RecapPlacard,
+  RecapSoundscape,
+  RecapStreak,
+  RecapTrack,
+  RecapYearMatrix,
+} from './recap-types'
+import { parseRecapDetail } from './recap-parse'
 
 export function useRecapDetail(periodLabel: string | null) {
   return useQuery({
@@ -170,20 +266,18 @@ export function useRecapDetail(periodLabel: string | null) {
         | { period_type: string; period_label: string; payload: Record<string, unknown> }
         | null
       if (!row) return null
-      const p = row.payload ?? {}
-      const yearMatch = /^\d{4}$/.exec(row.period_label)
-      return {
-        periodLabel: row.period_label,
-        year: yearMatch ? Number(row.period_label) : null,
-        cover: (p.cover ?? null) as RecapDetailData['cover'],
-        manifesto: (p.manifesto ?? null) as RecapDetailData['manifesto'],
-        topArtists: (p.top_artists ?? []) as RecapArtist[],
-        topTracks: (p.top_tracks ?? []) as RecapTrack[],
-        streak: (p.streak ?? null) as RecapDetailData['streak'],
-        soundscape: (p.soundscape ?? null) as RecapSoundscape | null,
-        discovery: (p.discovery ?? null) as RecapDiscovery | null,
-        peakDay: (p.peak_day ?? null) as RecapPeakDay | null,
-      }
+
+      const { data: profile } = await supabase
+        .from('social_profiles')
+        .select('display_name')
+        .eq('user_id', user.user.id)
+        .maybeSingle()
+
+      return parseRecapDetail(
+        row,
+        user.user.id,
+        (profile?.display_name as string | null) ?? null,
+      )
     },
     staleTime: 10 * 60 * 1000,
   })

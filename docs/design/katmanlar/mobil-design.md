@@ -6,8 +6,8 @@
 > paket-tabanlı veri katmanı. Bu dosya **uygulanmış koda bağlayıcı** — sapma
 > varsa düzeltilir.
 >
-> **İlişkili:** `plans/06-mobil-v2-tam-tesekkullu-plan.md` (güncel) ·
-> `decisions/karar-mobil-uygulama-stratejisi.md` (mimari karar) ·
+> **İlişkili:** `plans/06-mobil-v2-teknik-plan.md` (güncel) ·
+> `archive/planlar/05-mobil-v1-teknik-plan-TAMAMLANDI.md` (V1 bitti) ·
 > `reference/efendim-mobil-vizyonu.md` (Efendim'in özgün gerekçesi)
 >
 > ★ Bu dosya bağlayıcıdır. Skill kullanılsa bile **skill buna biat eder.**

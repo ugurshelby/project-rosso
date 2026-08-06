@@ -1,11 +1,12 @@
 import React from 'react'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { stackScreenOptions } from '@/navigation/screen-options'
+import { JourneyImmersiveScreen } from '@/screens/JourneyImmersiveScreen'
 import { TasteScreen } from '@/screens/TasteScreen'
 import { JourneyYearsScreen } from '@/screens/JourneyYearsScreen'
 
 /**
- * Zevkin sekmesi: kimlik özeti (Taste) → yıl yıl yolculuk (JourneyYears).
+ * Zevkin sekmesi: kimlik özeti (Taste) → yıl yıl özet / tam immersive journey.
  *
  * Web'de bu ikisi ayrı rotalar (`/taste` ve `/journey`); mobilde 5 sekme
  * sınırı gereği aynı sekmede push ile bağlanır — ikisi de "sen kimsin"
@@ -14,6 +15,7 @@ import { JourneyYearsScreen } from '@/screens/JourneyYearsScreen'
 export type TasteStackParams = {
   TasteMain: undefined
   JourneyYears: undefined
+  JourneyImmersive: undefined
 }
 
 const Stack = createNativeStackNavigator<TasteStackParams>()
@@ -26,6 +28,11 @@ export function TasteNavigator() {
         name="JourneyYears"
         component={JourneyYearsScreen}
         options={{ title: 'Yıl Yıl Yolculuğun' }}
+      />
+      <Stack.Screen
+        name="JourneyImmersive"
+        component={JourneyImmersiveScreen}
+        options={{ headerShown: false, animation: 'fade' }}
       />
     </Stack.Navigator>
   )

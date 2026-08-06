@@ -1,5 +1,5 @@
 import React from 'react'
-import { Platform, StyleSheet, Text as RNText, View } from 'react-native'
+import { StyleSheet, Text as RNText, View } from 'react-native'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
@@ -9,6 +9,8 @@ import { TasteNavigator } from '@/navigation/TasteNavigator'
 import { RecapNavigator } from '@/navigation/RecapNavigator'
 import { LibraryNavigator } from '@/navigation/LibraryNavigator'
 import { ProfileNavigator } from '@/navigation/ProfileNavigator'
+import { tabBarStyles } from '@/navigation/tab-bar-styles'
+import { OfflineBanner } from '@/components/offline-banner'
 
 /**
  * Kök gezinme — Bottom Navigation, TAM 5 sekme (design.md §5 kesin sınır).
@@ -95,10 +97,13 @@ function TabItem({
 export function RootNavigator() {
   return (
     <NavigationContainer theme={navTheme}>
-      <Tab.Navigator
+      <View style={styles.root}>
+        <OfflineBanner />
+        <View style={styles.tabs}>
+          <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false, // her sekme kendi stack header'ını yönetir
-          tabBarStyle: styles.tabBar,
+          tabBarStyle: tabBarStyles.tabBar,
           tabBarShowLabel: false, // özel etiket kullanıyoruz (ikon+metin birlikte)
           tabBarItemStyle: styles.tabBarItem,
           // Dokunma hedefi ≥44pt (§6) — tabBarItem yüksekliği bunu karşılar.
@@ -111,25 +116,20 @@ export function RootNavigator() {
         <Tab.Screen name="Recap" component={RecapNavigator} />
         <Tab.Screen name="Library" component={LibraryNavigator} />
         <Tab.Screen name="Profile" component={ProfileNavigator} />
-      </Tab.Navigator>
+          </Tab.Navigator>
+        </View>
+      </View>
     </NavigationContainer>
   )
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  tabs: { flex: 1 },
   /**
    * §9: blur YALNIZ sabit yüzeylerde meşru — tab bar sabit bir yüzey.
-   * Yine de performans önceliği (§1) gereği gerçek blur yerine opak zemin
-   * kullanıyoruz: OLED'de fark görünmez, kare hızı garanti.
+   * Stil: `navigation/tab-bar-styles.ts` (immersive ekranlar aynı kaynaktan geri alır).
    */
-  tabBar: {
-    backgroundColor: colors.navBg,
-    borderTopColor: colors.navBorder,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    height: Platform.OS === 'ios' ? 88 : 68,
-    paddingTop: space[1],
-    paddingBottom: Platform.OS === 'ios' ? space[6] : space[2],
-  },
   tabBarItem: { minHeight: 44 },
   tabItem: { alignItems: 'center', justifyContent: 'flex-start', width: 76, paddingTop: space[2] },
   tabIndicator: {

@@ -13,9 +13,10 @@
 1. **Sıfır regresyon.** Büyük iş sonunda `build`+`test`+`lint`+`type-check`.
 2. **Ölçüme güven, kaynağa değil.** Doküman/rapor bir davranış iddia ediyorsa koda dökmeden canlıda test et. "Başarılı döndü" ve `{"outcome":"success"}` kanıt değildir; iddiayı teste çevirirsen test yanlış gerçeği korur.
 3. **Önce basit çalışan hâl, sonra katman katman** — her katman kendi doğrulamasını geçmeden sonrakine geçme. Planda olmayan iş: önce `docs/plans/`'a madde → yap → `[x]`.
-4. **Görev sonunda:** `logs/YYYY-AA-GG.md`'ye 1-2 satır · commit+push (Efendim Vercel'den bakıyor) · kalıcı API/tablo → `reference/teknik-mimari-referansi.md`, üst-düzey dosya → kök `README.md` ağacı.
-5. **Dur ve sor:** production etkisi · `.env`/`package.json` · silme · geri alınamaz migration · mimari değişiklik · bağımlılık güncellemesi · Railway deploy · kapsam dışı iş · birden çok makul yol.
-6. **Rapor:** Ne yaptım → Sonuç → Sıradaki tek adım. Ham log yapıştırma; "bu şu demek, önerim şu" diye çevir.
+4. **🔴 Disk ve canlı HER ZAMAN eşit.** Migration **önce dosyaya yazılır**, sonra canlıya uygulanır — asla tersi. `apply_migration` diske YAZMAZ; onunla uygulayıp dosyayı unutmak, repoda olmayan bir şemayı canlıda bırakır (deploy'da o migration hiç koşmaz). Faz sonunda **aralık taraması** yap: son numara boşluk yokluğunu kanıtlamaz. *(2026-08-06: 19 migration yalnız canlıda kaldı, commit'ten hemen önce yakalandı.)*
+5. **Görev sonunda:** `logs/YYYY-AA-GG.md`'ye 1-2 satır · commit+push (Efendim Vercel'den bakıyor) · kalıcı API/tablo → `reference/teknik-mimari-referansi.md`, üst-düzey dosya → kök `README.md` ağacı.
+6. **Dur ve sor:** production etkisi · `.env`/`package.json` · silme · geri alınamaz migration · mimari değişiklik · bağımlılık güncellemesi · Railway deploy · kapsam dışı iş · birden çok makul yol · **commit+push**.
+7. **Rapor:** Ne yaptım → Sonuç → Sıradaki tek adım. Ham log yapıştırma; "bu şu demek, önerim şu" diye çevir.
 
 ## Duruma göre OKU (bağlayıcı)
 

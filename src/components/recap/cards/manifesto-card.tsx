@@ -1,130 +1,143 @@
 'use client'
 
-import { motion, useReducedMotion } from 'motion/react'
+import { animate, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useState } from 'react'
 import styles from './manifesto-card.module.css'
 
 /**
- * Kart 2 — "The Manifesto Poster / Festival Line-up" (FAZ R1, 2026-07-20).
+ * Kart 2 — "The Manifesto Poster" (H-FAZ 1, 2026-08-06).
  *
- * Efendim'in tarifi ★ KABUL KRİTERİ:
- *   · Dashboard'daki gibi kutucuklara bölünmez — tek tipografik manifesto
- *   · 4 dev satır, aralarında çizgi/border/radius YOK, yalnız whitespace
- *   · Sayı %100 opak, birim etiketi %50 → hiyerarşi
- *   · Metinler algoritmik yorum İÇERMEZ, yalnız verinin ham adı
- *   · Motion: şelale gibi stagger, 200ms'i aşmaz, spring(380/34)
- *
- * FAZ R1.2 — "Balanced Brutalism" (Efendim'in mobil düzeltmesi):
- *   Satırlar mobilde/tablette ZİKZAK yaslanır (tek→sol, çift→sağ) ve dikey
- *   viewport'a space-between ile dağılır. Böylece "sol-orta kısımda sıkışmış
- *   küçük blok + üstte altta kara delik" sorunu kapanır. Masaüstünde zikzak
- *   CSS'te sıfırlanır (2 sütun, ikisi de sola yaslı blok).
+ * Efendim kararı: tek kahraman — dakika ortada büyük; şarkı · sanatçı · tür
+ * uydu şeridi; dipnotlar altta. Zikzak kaldırıldı.
  */
 export interface ManifestoData {
   minutes: number
   tracks: number
   artists: number
   dominant_genre: string | null
-  /**
-   * A6 — araba dinlemesi. Plan (P3): *"ayrı ekran YOK, tek satır"*.
-   * Dört dev satırın arasına beşinci bir sayı olarak GİRMEZ — poster ritmi
-   * bozulur. Kartın altında ince bir dipnot olarak durur.
-   * Veri yoksa alan hiç gelmez (worker yazmaz) → satır basılmaz.
-   */
   car_hours?: number
   car_sessions?: number
-  /**
-   * A13.7 — tür çeşitliliği. Plan: *"manifesto SATIRI"* — ayrı kart değil.
-   * Dört dev satıra beşinci eklemez; A6 ile aynı dipnot bölgesinde durur.
-   */
   genre_count?: number
-  /**
-   * A13.2 — dönem keşif toplamı. Aylık Discovery kartı (Kart 5) korunur;
-   * bu, dönemin tamamına bakan ayrı bir sayı.
-   */
   new_artists?: number
 }
 
 const nf = new Intl.NumberFormat('tr-TR')
 
-export function ManifestoCard({ data }: { data: ManifestoData }) {
-  const reduced = useReducedMotion()
+function AnimatedMinutes({ value, reduced }: { value: number; reduced: boolean }) {
+  if (reduced) {
+    return (
+      <span className={styles.heroValue} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {nf.format(value)}
+      </span>
+    )
+  }
 
-  // Satırlar: [sayı/söz, birim]. Baskın tür yoksa o satır hiç basılmaz —
-  // "boş kutu içinde yalnız sayı" yasağının kardeşi: boş satır da basmayız.
-  const lines: Array<[string, string]> = [
-    [nf.format(data.minutes), 'DAKİKA'],
-    [nf.format(data.tracks), 'ŞARKI'],
-    [nf.format(data.artists), 'SANATÇI'],
+  return <AnimatedMinutesCounter value={value} />
+}
+
+function AnimatedMinutesCounter({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0)
+
+  useEffect(() => {
+    const controls = animate(0, value, {
+      type: 'spring',
+      stiffness: 380,
+      damping: 34,
+      onUpdate: (v) => setDisplay(Math.round(v)),
+    })
+    return () => controls.stop()
+  }, [value])
+
+  return (
+    <span className={styles.heroValue} style={{ fontVariantNumeric: 'tabular-nums' }}>
+      {nf.format(display)}
+    </span>
+  )
+}
+
+function buildSatelliteLine(data: ManifestoData): string {
+  const parts = [
+    `${nf.format(data.tracks)} şarkı`,
+    `${nf.format(data.artists)} sanatçı`,
   ]
   if (data.dominant_genre) {
-    lines.push([data.dominant_genre.toLocaleUpperCase('tr-TR'), 'BASKIN TÜR'])
+    parts.push(data.dominant_genre.toLocaleLowerCase('tr-TR'))
   }
+  return parts.join(' · ')
+}
+
+export function ManifestoCard({
+  data,
+  periodLabel,
+}: {
+  data: ManifestoData
+  periodLabel?: string
+}) {
+  const reduced = useReducedMotion() ?? false
+  const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
+  const satellite = buildSatelliteLine(data)
+  const footnoteBaseDelay = 0.2
 
   return (
     <div className={styles.frame}>
       <div className={styles.glow} />
       <div className={styles.content}>
-        {lines.map(([value, unit], i) => (
+        <div className={styles.poster}>
+          {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
+
+          <div className={styles.hero}>
+            <AnimatedMinutes value={data.minutes} reduced={reduced} />
+            <span className={styles.heroUnit}>DAKİKA</span>
+          </div>
+
           <motion.p
-            key={unit}
-            /* Zikzak: tek satır sola, çift satır sağa yaslanır (mobil/tablet).
-               Masaüstünde CSS bu iki sınıfı da sola sabitler. */
-            className={`${styles.line} ${i % 2 === 0 ? styles.lineLeft : styles.lineRight}`}
-            initial={reduced ? false : { opacity: 0, y: 18 }}
+            className={styles.satellite}
+            initial={reduced ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={
               reduced
                 ? { duration: 0 }
-                : {
-                    type: 'spring',
-                    stiffness: 380,
-                    damping: 34,
-                    // Şelale: 4 satır toplam 200ms'i aşmaz (3×0.06 = 0.18s)
-                    delay: i * 0.06,
-                  }
+                : { type: 'spring', stiffness: 380, damping: 34, delay: footnoteBaseDelay }
             }
           >
-            {value}
-            <span className={styles.unit}>{unit}</span>
+            {satellite}
           </motion.p>
-        ))}
+        </div>
 
-        {/* Dipnotlar — sayı bağırmaz, hatırlatır.
-            A6 (araba) · A13.7 (tür çeşitliliği) · A13.2 (keşif toplamı).
-            Üçü de "ayrı kart DEĞİL" kuralına tabi; dört dev satırın ritmini
-            bozmadan altta dururlar. Verisi olmayan satır hiç basılmaz. */}
-        {data.car_sessions ? (
-          <motion.p
-            className={styles.footnote}
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 }}
-          >
-            Bunun {nf.format(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.
-          </motion.p>
-        ) : null}
+        <div className={styles.footnotes}>
+          {data.car_sessions ? (
+            <motion.p
+              className={styles.footnote}
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={reduced ? { duration: 0 } : { delay: footnoteBaseDelay + 0.05 }}
+            >
+              Bunun {nf.format(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.
+            </motion.p>
+          ) : null}
 
-        {data.genre_count ? (
-          <motion.p
-            className={styles.footnote}
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 + 0.05 }}
-          >
-            {nf.format(data.genre_count)} farklı tür arasında dolaştın.
-          </motion.p>
-        ) : null}
+          {data.genre_count ? (
+            <motion.p
+              className={styles.footnote}
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={reduced ? { duration: 0 } : { delay: footnoteBaseDelay + 0.1 }}
+            >
+              {nf.format(data.genre_count)} farklı tür arasında dolaştın.
+            </motion.p>
+          ) : null}
 
-        {data.new_artists ? (
-          <motion.p
-            className={styles.footnote}
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={reduced ? { duration: 0 } : { delay: lines.length * 0.06 + 0.1 }}
-          >
-            {nf.format(data.new_artists)} sanatçıyla ilk kez tanıştın.
-          </motion.p>
-        ) : null}
+          {data.new_artists ? (
+            <motion.p
+              className={styles.footnote}
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={reduced ? { duration: 0 } : { delay: footnoteBaseDelay + 0.15 }}
+            >
+              {nf.format(data.new_artists)} sanatçıyla ilk kez tanıştın.
+            </motion.p>
+          ) : null}
+        </div>
       </div>
     </div>
   )

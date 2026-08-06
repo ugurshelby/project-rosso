@@ -43,7 +43,7 @@
 | **M2-A** | Çift platform build altyapısı (Android APK + iOS IPA/TestFlight) |
 | **M2-B** | OAuth — Google · Apple · Spotify (web + mobil, tek kimlik modeli) |
 | **M2-C** | Performans mimarisi — kademeli yükleme, istek optimizasyonu |
-| **M2-D** | Dashboard katmanı UI/UX cilası (Ana · Zevkin · Listeler · Profil …) |
+| **M2-D** | **UI/UX tasarım sistemi** — primitifler, chrome, auth yüzeyleri, ekran paketleri (D.5a–f), motion, durumlar, a11y *(performans/güvenlik uyumlu)* |
 | **M2-E** | V1 sarı maddeler + görsel doluluk ölçümü |
 | **M2-F** | Doğrulama matrisi *(build + fiziksel — Efendim tetikler)* |
 
@@ -136,6 +136,7 @@ Dosyalar: `src/app/(auth)/login/*`, `register/*`, `api/auth/callback/route.ts`
 
 - [ ] Giriş formu: Google · Apple · Spotify düğmeleri (mevcut form korunur)
 - [ ] Kayıt formu: aynı üç düğme + e-posta akışı
+- [ ] Görsel dil: web `auth.module.css` ile mobil **M2-D.3** aynı hiyerarşi (marka · form · sağlayıcılar)
 - [ ] `signInWithOAuth({ provider })` — Google/Apple
 - [ ] Hata durumları: kullanıcıya Türkçe, teknik detay log (mevcut `ErrorCard` dili)
 - [ ] `login-guard` brute-force — parola yolunda korunur; OAuth yolları ayrı değerlendirilir
@@ -163,7 +164,7 @@ Dosyalar: `apps/mobile/src/screens/LoginScreen.tsx`, kayıt ekranı (yoksa eklen
 - [ ] Deep link dönüşü → `supabase.auth.exchangeCodeForSession` (web callback ile aynı mantık)
 - [ ] Spotify: web API route üzerinden veya AuthSession ile — **M2-B.2 kararına bağlı**
 - [ ] Oturum: mevcut SecureStore + `PersistQueryClientProvider` — logout'ta cache temizliği korunur
-- [ ] UI: `mobil-design.md` §6 — düğmeler ≥44pt, sağlayıcı ikonları tutarlı, dark-first
+- [ ] UI: `mobil-design.md` §6 — düğmeler ≥44pt; detaylı auth yüzeyi → **M2-D.3**
 - [ ] **Kabul:** Mobilde üç dış sağlayıcı + e-posta; cold start sonrası oturum persist
 
 ### M2-B.4 — Hesap birleştirme ve kenar durumlar
@@ -200,9 +201,15 @@ Standart ekran katmanları (sıra zorunlu):
 4. Görseller                    — görünür = high priority; geri kalan low
 ```
 
+**Tasarım kuralı (performansla çelişmez):** Skeleton = gerçek layout iskeleti
+(`mobil-design.md` §10) — ortada spinner yasak. Shimmer yalnız `opacity` /
+native driver; liste içinde eşzamanlı 6+ shimmer yok. `prefers-reduced-motion`
+→ statik skeleton, animasyon kapalı. Boş flash yok (`backgroundColor` sabit `bg`).
+
 - [ ] `ScreenProgressive` yardımcısı veya ekran başına aynı pattern (abartılı abstraction yok)
 - [ ] `useFocusEffect` + `prefetchQuery` — sekme öncesi ısıtma (Ana · Recap · Zevkin)
 - [ ] `placeholderData` — persist cache'ten anında gösterim (M7 üzerine)
+- [ ] Detaylı skeleton kuralları → **M2-D.4**
 
 ### M2-C.2 — İstek haritası denetimi
 
@@ -246,40 +253,161 @@ Plan 08 sonrası ölçüm (`archive/planlar/08-gorsel-mimarisi-…` tamamlandı)
 
 ---
 
-## 7. M2-D — UI/UX sinematik dil (dashboard katmanı)
+## 7. M2-D — UI/UX tasarım sistemi ve yüzey cilası
 
-> Recap/Journey sinematik katman V1'de yapıldı. V2: **geri kalan yüzeyler**
-> web dashboard dili + Rosso creative vision.
+> Recap/Journey sinematik katman V1'de yapıldı. V2: **geri kalan yüzeyler** web
+> dashboard dili + Rosso felsefesi — ama **performans ve güvenlik öncelik sırasının
+> altında kalır** (`mobil-design.md`: Performans > Hız > Güvenlik > Kullanılabilirlik > Tasarım).
+>
+> **Tasarım ≠ yavaşlatma:** blur liste içinde yok · layout animasyonu yok · spinner
+> yerine layout-skeleton · glass yalnız tab bar / sabit chrome.
 
-### M2-D.1 — Tasarım otoritesi uygulaması
+### M2-D.0 — Referans tur ve denetim öncesi (her ekran partisi öncesi)
 
-- [ ] `rosso-creative-vision.md` kontrol listesi — her değişen ekranda
-- [ ] `dashboard-design.md` — liste/grid/hero ritmi (anlatı tipografisi yalnız Recap/Journey)
-- [ ] Jargon gizleme: identity/analysis/insight yerine hikâye/dönem/iz dili
+Uygulama başlamadan önce o partinin web referansı netlenir; kod yazılırken sapma olmaz.
 
-### M2-D.2 — Ekran bazlı hedefler
+- [ ] **Web ↔ mobil yan yana envanter** — 16 ekran × web rotası eşlemesi (boş hücre = bilinçli mobil-only)
+- [ ] Her partide `rosso-creative-vision.md` kontrol listesi (hikâye dili · jargon yasağı · müzik anlatıcı)
+- [ ] `dashboard-design.md` §1 alışkanlık testi: *"biliyorum"* ama *"bu Instagram klonu"* değil
+- [ ] Genişlik hedefleri: **320 · 393 · 428** pt — tasarım QA'da zorunlu (`ui-revision-plan` mobil maddeleriyle çakışanlar işaretlenir)
+- [ ] **Ölçüm notu:** ekran görüntüsü envanteri tarih damgası; uygulama sonrası aynı matris yeniden doldurulur
 
-| Ekran | Web referans | Mobil iş |
-|---|---|---|
-| Ana Sayfa | `/dashboard` hero + period band | Hero band, kapak kolajı, istatistik ritmi |
-| Zevkin | `/taste` Genre DNA | Tür şeridi, saat grafiği, journey CTA görsel hiyerarşi |
-| Listeler | `/playlists` | Grid/list toggle, kapak dominant 2 sütun |
-| Playlist detay | track list ergonomisi | Satır ritmi, kapak contain |
-| Profil | `/profile` | Avatar, vibe, sosyal giriş net |
-| Ayarlar | settings grupları | `SettingRow` tutarlılık, web yönlendirme metinleri Türkçe |
-| Keşif / Mesajlar | discover/messages | Plan 10 + mobil denetim maddeleri (backend hazır olduğunda) |
+### M2-D.1 — Tasarım sistemi sertleştirme (`ui.tsx` + `tokens.ts`)
 
-- [ ] Motion: `prefers-reduced-motion` her yeni animasyonda
-- [ ] Dokunma: ≥44pt (`mobil-design.md` §6)
-- [ ] Safe area: immersive + banner + klavye (`KeyboardAvoidingView` iOS)
+Performans/güvenlik uyumlu primitive katmanı — yeni ekranlarda dağılma önlenir.
 
-### M2-D.3 — Recap/Journey sürdürme
+- [ ] **Token denetimi:** `apps/mobile/src/screens/**` içinde hardcoded hex **yok** (`tokens.ts` tek kaynak)
+- [ ] **Accent disiplini** (`dashboard-design.md` §3.1): mor yalnız etkileşim/nerede olduğun; istatistik sayıları ve sıra numaraları accent almaz
+- [ ] **Işık tek yönlü:** kart üst şerit `rgba(255,255,255,.05)` — her yöne glow yasak
+- [ ] **Kapak yedek:** `cover-fallback.ts` — genre tint gradient; boş kare gri kutu yasak
+- [ ] Eksik primitifler (gerektiğinde, minimal):
+  - [ ] `AuthProviderButton` — ≥48px yükseklik, ≥44pt genişlik, sağlayıcı ikon + metin
+  - [ ] `ScreenSkeleton` ailesi — `StatTile` / liste satırı / kapak kolaj iskeleti
+  - [ ] `SectionChrome` — `SectionHeader` + isteğe bağlı alt çizgi ritmi (dashboard §layout)
+- [ ] **Glass/blur:** yalnız tab bar ve sabit chrome (`mobil-design.md` §2) — liste satırında **asla**
+- [ ] **Kabul:** Yeni UI hardcoded renk eklemez; primitifler dokunma hedefini garanti eder
 
-- [ ] V1 sinematik yüzeylerde regresyon yok (MR/MJ testleri yeşil)
-- [ ] Plan 08 sonrası kapak doluluğu görsel tur
-- [ ] İsteğe bağlı: Journey marquee — yalnız performans profili yeşilse
+### M2-D.2 — Chrome ve gezinme (tüm uygulama)
 
-**M2-D kabul:** Efendim web ile yan yana koyduğunda “mobil ikinci sınıf” hissi kalkmış.
+- [ ] **Tab bar:** aktif sekme accent + ikon+metin ritmi; iOS 88pt / Android padding (`tab-bar-styles.ts`) korunur
+- [ ] **Stack header:** geri düğmesi ≥44pt; başlık hiyerarşisi tutarlı (Ana Sayfa büyük başlık vs detay orta)
+- [ ] **Geçişler:** 200–250ms · yalnız `opacity`/`transform` (`screen-options.ts` ile uyum)
+- [ ] **Offline şeridi:** banner içerikle çakışmaz; cached içerik normal tipografi (panik kırmızısı yok)
+- [ ] **OAuth dönüşü:** deep link işlenirken tam ekran beyaz flash yok — koyu zemin + kısa durum metni (`M2-0.2` güvenliği bozulmaz)
+- [ ] **Kabul:** Sekme değişimi akıcı; immersive çıkışta tab bar sızıntısı yok (V1 testleri yeşil kalır)
+
+### M2-D.3 — Kimlik yüzeyleri tasarımı (M2-B ile **aynı PR**)
+
+Güvenlik UX'i: net hata, sağlayıcı kimliği şeffaf, parola yolu görünür kalır.
+
+- [ ] **Düzen:** üstte marka anı (kısa, abartısız) · ortada e-posta formu · altta sağlayıcılar (**başparmak bölgesi**)
+- [ ] **Kayıt = giriş görsel dili** — ayrı "ucube kayıt sayfası" yok; `RegisterScreen` yoksa oluşturulurken aynı şablon
+- [ ] **Sağlayıcı sırası:** Google · Apple · Spotify — eşit görsel ağırlık; birincil mor düğme yalnız e-posta "Giriş yap"
+- [ ] **Ayırıcı:** ince "veya" — üçüncü şerit veya gereksiz kutu yok
+- [ ] **Hata:** `ErrorCard` / `styles.success` dili; teknik kod kullanıcıya gösterilmez
+- [ ] **Yükleme:** OAuth browser açılırken düğme disabled + inline durum; çift tıklama ile çift OAuth **yok** (güvenlik)
+- [ ] **Erişilebilirlik:** her sağlayıcı `accessibilityLabel` ("Google ile giriş yap" …)
+- [ ] **Kabul:** Dört yol bir bakışta anlaşılır; güvenlik kuralları (login-guard, token) bozulmaz
+
+### M2-D.4 — Kademeli yükleme × tasarım (M2-C ile **ayrılmaz**)
+
+| ❌ Yasak (perf + UX) | ✅ Rosso pattern |
+|---|---|
+| Ortada `ActivityIndicator` | Layout-iskelet skeleton |
+| Tüm ekran blur | Statik chrome hemen |
+| Veri gelene kadar boş beyaz | Cache'ten soluk içerik + üstte ince güncelleme |
+| 10+ eşzamanlı shimmer | Görünür bölümde ≤4 shimmer |
+
+- [ ] `PreparingState` / `EmptyState` — spinner yerine iskelet veya müzik-anlatıcı kısa metin
+- [ ] Stale-while-revalidate: eski veri görünür kalır; üstte hafif "güncelleniyor" (tam ekran reload yok)
+- [ ] `prefers-reduced-motion`: shimmer kapalı, skeleton statik
+- [ ] Liste: `FlatList` `ListEmptyComponent` iskelet — `ScrollView` içinde sahte liste yok
+
+### M2-D.5 — Ekran tasarım paketleri (web referans → RN)
+
+Her paket: **hiyerarşi · ritim · kapak · boş/hata** — sadece "veri bağla" yetmez.
+
+#### D.5a — Ana Sayfa (`HomeScreen` · `/dashboard`)
+
+- [ ] Bento ritmi: istatistik kutuları — büyük sayı `Bebas`/mono tabular, etiket `textSecondary` (güneş altında `textTertiary` zayıf kalır — §7 kontrast)
+- [ ] Dönem bandı: web `user_period_pkg` kolajı — 3–5 kapak overlap, dominant tür rengi zemin
+- [ ] Dinleme geçmişi girişi: başparmak bölgesinde net satır (Spotify liste ergonomisi)
+- [ ] Faz / paket yok: `PreparingState` — "hazırlanıyor" sistem dili değil, müzik bekleme dili
+
+#### D.5b — Zevkin (`TasteScreen` · `JourneyYearsScreen` · `/taste`)
+
+- [ ] Genre DNA: bar genişliği sqrt easing (web `barVisualWidth`); yüzde okunaklı mobil `text-base`
+- [ ] Saat grafiği 320px'te etiket çakışması yok
+- [ ] `JourneyYearsScreen`: veri kartları vs **"Tam yolculuk"** portal kartı görsel olarak ayrışır (CTA = kapı, sıradan `Button` değil)
+- [ ] Journey immersive giriş CTA — V1 copy korunur; görsel önizleme bandı (tek kapak strip veya gradient)
+
+#### D.5c — Listeler (`PlaylistsScreen` · `PlaylistDetailScreen`)
+
+- [ ] Izgara: 2 sütun, kapak **dominant**; liste modu grid'den ayırt edilir (toggle görsel geri bildirim)
+- [ ] Detay: satır min 56px · kapak contain 1:1 · başlık 2 satır clamp · süre mono sağda
+- [ ] Uzun liste: `FlatList` sanallaştırma (performans); pull-to-refresh varsa accent tint yalnız indicator'da
+
+#### D.5d — Profil yığını (`ProfileScreen` · Ayarlar · Veri · Otomasyonlar)
+
+- [ ] Profil üstü: avatar + vibe / handle hiyerarşisi (Instagram **davranışı**, görünümü değil)
+- [ ] Ayarlar: `SettingRow` grupları `SectionHeader` ile — web settings gruplama ritmi
+- [ ] Web'e yönlendirme satırları: net Türkçe subtitle; ölü link yok (`EXPO_PUBLIC_WEB_BASE`)
+- [ ] Veri ekranı: platform durumu `StatusPill` — yanlış "bağlı değil" panik rengi yok
+
+#### D.5e — Sosyal (`DiscoverScreen` · `MessagesScreen` · `ChatScreen`) — Plan 10 hazır olduğunda
+
+- [ ] Keşif kartı: büyük kapak / vibe halkası bozulmaz (`ui-revision` E3/K1 mobil)
+- [ ] Mesaj listesi: Instagram akış **davranışı** — avatar, önizleme, saat sağda
+- [ ] Sohbet: balon spacing, klavye `KeyboardAvoidingView` iOS, input bar safe-area; okundu işareti kontrastlı
+
+#### D.5f — Recap + Journey sürdürme (sinematik katman)
+
+- [ ] Arşiv: öne çıkan recap kartı story'ye **önizleme** verir (vibe kapak, dönem tipografisi)
+- [ ] Story: alt sayaç/footer safe-zone SE 320 (`recap-card-chrome` padding)
+- [ ] Journey: chapter rail aktif yıl; hero accent scroll titremesi yok (V1 fix korunur)
+- [ ] Regresyon: `story-deck-policy` · `journey-immersive-scroll` testleri yeşil
+
+### M2-D.6 — Motion ve mikro-etkileşim
+
+- [ ] `PressableCard`: hafif scale/opacity — native driver; reduced-motion'da statik
+- [ ] Sekme geçişi: ağır shared-element yok; opacity yeterli
+- [ ] Haptic: yalnız birincil CTA'da isteğe bağlı hafif (her dokunuşta yok — pil/perf)
+- [ ] Recap story auto-advance: V1 kuralları; reduced-motion kapalı
+- [ ] **Yasak:** liste öğesi layout animasyonu, parallax scroll (Journey blend opacity hariç — V1)
+
+### M2-D.7 — Durum tasarımı (boş · hata · faz kilidi)
+
+`mobil-design.md` §10 — üç durum **her liste/ekran**:
+
+- [ ] **Yükleniyor:** skeleton (D.4)
+- [ ] **Boş:** `EmptyState` — müzik anlatıcı copy; özellik listesi değil
+- [ ] **Hata:** ağ vs yetki vs faz kilidi **ayırt edilir**; hepsi aynı kırmızı ünlem değil
+- [ ] `PhaseLockedScreen`: web `phaseGuard` eşdeğeri metinleri; kilit = merak, ceza değil
+- [ ] Offline: banner yeterli; içerik grileştirilmez (cache güven verir)
+
+### M2-D.8 — Erişilebilirlik ve kontrast
+
+- [ ] Gövde metin ≥14px (`mobil-design.md` §4)
+- [ ] Kontrast: dış mekân senaryosu — `textSecondary` on `surface` ölçülür (güneş altında)
+- [ ] `accessibilityLabel` / `accessibilityRole`: OAuth, recap tap-zone, tab bar
+- [ ] VoiceOver: story sol/sağ tap bölgeleri anlamlı etiket
+- [ ] Dynamic Type: kritik ekranlarda +1 kademe kırılma yok (aşırı büyüme clamp veya `maxFontSizeMultiplier`)
+
+### M2-D.9 — Tasarım QA matrisi (M2-F öncesi)
+
+| Kontrol | Yöntem |
+|---|---|
+| 320 / 393 / 428 genişlik | Emulator veya layout test sabitleri |
+| Web yan yana | Aynı hesap, aynı veri — hiyerarşi kaybı var mı? |
+| "Instagram klonu" kokusu | `mobil-design.md` §11 smell test |
+| Performans geri adım | Yeni blur/liste animasyonu eklenmedi |
+| Güvenlik geri adım | Token seçimi · OAuth çift tıklama · deep link beyaz liste |
+| Sinematik regresyon | MR/MJ otomatik testler |
+
+- [ ] Sonuçlar `docs/reference/mobil-ekran-denetimi-*.md` yenilemesine girdi (M2-E)
+
+**M2-D kabul:** Efendim web ile yan yana koyduğunda mobil **ikinci sınıf** hissi kalkmış;
+performans bütçesi (M2-0.4) ve güvenlik maddeleri bozulmamış; 320px'te kırık layout yok.
 
 ---
 
@@ -354,6 +482,8 @@ Plan 08 sonrası ölçüm (`archive/planlar/08-gorsel-mimarisi-…` tamamlandı)
 | Recap story SE 320px | | iPhone SE |
 | Journey immersive scroll | Gesture nav | iOS safe area |
 | Deep link OAuth dönüşü | `rosso://` | Aynı |
+| Tasarım QA 320/393/428 | Layout test + emulator | Aynı |
+| Web yan yana hiyerarşi | `mobil-ekran-denetimi` | Aynı |
 | VoiceOver / TalkBack spot | İsteğe bağlı | **Önerilir** |
 
 Checklist kaynağı: `APK-NASIL-ALINIR.md` genişletilir → `MOBIL-DOGULAMA.md`
@@ -365,14 +495,22 @@ Checklist kaynağı: `APK-NASIL-ALINIR.md` genişletilir → `MOBIL-DOGULAMA.md`
 ## 11. Önerilen uygulama sırası
 
 ```
-1. M2-0   Ortak zemin (kimlik sözleşmesi · deep link · env · bütçe)
-2. M2-B   OAuth — web+mobil birlikte (B.0→B.2 Spotify kararı → B.1/B.3 paralel)
-3. M2-C   Performans şablonu — Ana Sayfa + Zevkin önce (C.1→C.2)
-4. M2-D   UI cilası — C ile aynı ekranlarda birlikte (çift iş, tek PR mantığı)
-5. M2-A   iOS/Android eas altyapısı (OAuth redirect'ler bilindikten sonra)
-6. M2-E   Ölçüm ve denetim belgesi yenileme
-7. M2-F   Build + fiziksel — yalnız Efendim "build al" dediğinde
+1. M2-0    Ortak zemin (kimlik · deep link · env · bütçe)
+2. M2-D.0  Referans tur + D.1 primitif/skeleton (bloklayıcı tasarım zemin)
+3. M2-B    OAuth — web+mobil + M2-D.3 auth yüzeyi (aynı PR)
+4. Parti 1 — Ana Sayfa + Zevkin: M2-C kademeli yükleme + M2-D.5a/b (tek tur)
+5. Parti 2 — Listeler + Profil yığını: M2-C + M2-D.5c/d
+6. Parti 3 — Sosyal (Plan 10 hazır): M2-D.5e + performans
+7. Parti 4 — Recap/Journey sürdürme: M2-D.5f + görsel doluluk ölçümü
+8. M2-D.2  Chrome gezinme + D.6 motion + D.7 durumlar (regresyon taraması)
+9. M2-D.8  Erişilebilirlik + D.9 tasarım QA matrisi
+10. M2-A   iOS/Android eas (OAuth redirect'ler bilindikten sonra)
+11. M2-E   Denetim belgesi yenileme
+12. M2-F   Build + fiziksel — yalnız Efendim "build al" dediğinde
 ```
+
+**Kural:** Performans (C) ve tasarım (D) **aynı ekranda ayrı PR olmaz** — spinner
+ekleyerek hızlandırma veya blur ekleyerek güzelleştirme yasak.
 
 Paralel izlenebilir:
 - Plan 10 sosyal motor (Keşif için)
@@ -386,7 +524,7 @@ Paralel izlenebilir:
 - [ ] **Kimlik:** E-posta+şifre + Google + Apple + Spotify — web ve mobil
 - [ ] **Güvenlik:** Parola/token standardı; OAuth token'ları şifreli; mobil token sızıntısı yok
 - [ ] **Performans:** Kademeli yükleme ana ekranlarda; waterfall yok; paket-görsel öncelik
-- [ ] **UX:** Dashboard katmanı web paritesi; Recap/Journey sinematik korunur
+- [ ] **UX / tasarım:** M2-D.9 QA geçer; 320px kırık layout yok; skeleton/spinner yasağı; web yan yana ikinci sınıf hissi yok
 - [ ] **Süreç:** Build/fiziksel doğrulama Efendim kontrolünde; plan maddeleri `[x]` ile izlenir
 
 ---
@@ -399,6 +537,8 @@ Paralel izlenebilir:
 | Apple Sign in zorunluluğu | Google sunulursa Apple da sunulur (M2-B.0) |
 | OAuth deep link karmaşası | M2-0.2 beyaz liste; tek callback path |
 | Performans iyileştirmesi regresyon | Ekran bazlı checklist + test |
+| Tasarım perf geri adımı | M2-D.9 QA; blur/liste animasyonu yasak listesi |
+| Skeleton yerine spinner | M2-D.4 + mobil-design §10 denetimi |
 | Eski APK beklentisi | Efendim'e "build öncesi iş listesi" net (bu plan) |
 
 ---

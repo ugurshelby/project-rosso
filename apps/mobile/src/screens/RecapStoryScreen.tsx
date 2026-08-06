@@ -72,7 +72,9 @@ export function RecapStoryScreen({ route }: Props) {
     if (d.manifesto) {
       out.push({
         key: 'manifesto',
-        render: () => <RecapManifestoCard data={d.manifesto!} />,
+        render: () => (
+          <RecapManifestoCard data={d.manifesto!} periodLabel={title} />
+        ),
       })
     }
 

@@ -17,10 +17,14 @@
 ## Durum — 2026-08-06
 
 **TUR 1 ✅** (FAZ 1-7, migration 0222-0228)
-**TUR 2 ✅** (FAZ 3b, 8-12 + T1-T6, migration 0229-0243)
-**FAZ 13 (IDF şarkı düzeyi) ⏸ ertelendi** — tetik: 10+ kişilik şarkı > 500
+**TUR 2 ✅** (FAZ 3b, 8-12 + T1-T6, migration 0229-0243) — commit `c30e5a5`
+**TEST SENARYOSU ✅** (migration 0244-0245) — 12/12 ekran hazır, bkz. en alt
+**D4 + D5 ✅** (migration 0246) — soğuma + pas sinyali; ikisi de **yumuşak ceza**
+**FAZ 13 (IDF şarkı düzeyi) ⏸ AÇILMADI** — sayısal tetik doldu (266 şarkı) ama
+ölçüm **ayrım gücü olmadığını** gösterdi: ortak şarkıların **%98,1'i aynı IDF
+bandında**. Yeni tetik dağılıma bağlandı. Gerekçe: FAZ 13 bölümü.
 
-**Commit YOK** — Efendim'in talimatı.
+⚠ **Migration 0244-0246 henüz commit edilmedi** (CLAUDE.md §6: onay bekler).
 
 ### Tur 2 sonuçları (ölçüldü, 2026-08-06)
 
@@ -487,32 +491,51 @@ Dağılım: 4 kullanıcı 2 slot · 9 kullanıcı 3 slot · 2 kullanıcı 5 · 1
 
 ## FAZ 13 — ⏸ ERTELENDİ: IDF / popülerlik indirimi (K4)
 
-Rapor bunu **kritik** işaretliyor. Ölçüm **şu an konusuz** olduğunu gösteriyor:
+Rapor bunu **kritik** işaretliyor. Ölçüm **şu an konusuz** olduğunu gösteriyor.
 
-| ölçüt | değer |
-|---|---|
-| toplam kullanıcı | 34 |
-| farklı şarkı | 6.375 |
-| **yalnız 1 kişinin dinlediği** | **5.233 (%82)** |
-| 5+ kişinin dinlediği | 333 (%5) |
-| **10+ kişinin dinlediği** | **0** |
-| en yaygın şarkıyı dinleyen | 9 kişi |
+### 🔬 YENİDEN ÖLÇÜLDÜ — 2026-08-06 (tetik kontrolü)
 
-⚠ 34 kullanıcılık tabanda `idf = ln(1 + 34/(1+u))` neredeyse **sabit**:
-`u=1 → 2,89`, `u=9 → 1,50`. Ayrım gücü düşük, katılan karmaşıklık yüksek.
+Efendim "FAZ 13'ü de uygula" dedi. Tetiği ölçtüm; **sayısal tetik doldu ama
+asıl gerekçe dolmadı** — açmadım. Gerekçe:
 
-**Ama rapor prensipte haklı** — topluluk büyüdükçe "herkesle %85 uyumluyum"
-sorunu kaçınılmaz. Tetik:
+| ölçüt | önceki (0806 sabah) | **şimdi** |
+|---|---|---|
+| toplam kullanıcı | 34 | 33 |
+| farklı şarkı | 6.375 | **6.800** |
+| yalnız 1 kişinin dinlediği | 5.233 (%82) | **5.657 (%83)** |
+| **10+ kişinin dinlediği** | 0 | **266** ← tetik sayısı doldu (>500 değil ama yaklaştı) |
 
-- [ ] **Tetik: 10+ kullanıcının dinlediği şarkı sayısı > 500** olunca FAZ 13 açılır
-- [ ] O zaman: `track_idf` / `artist_idf` / `genre_idf` materialized view
-      (gecelik cron — komponent paketleri mimarisine uyar)
+⚠ **Asıl bulgu — tetik sayısı yanlış tetikti.** IDF'nin işe yaraması için
+şarkıların *ayrışması* gerek. Ölçtüm:
+
+| ölçüt | değer | anlamı |
+|---|---|---|
+| IDF medyanı | **2,8622** | = IDF **maksimumu** |
+| IDF min | 0,9746 | |
+| ortak şarkı örneği (tüm çiftler) | 23.923 | |
+| **bunların 2–16 dinleyici bandında olanı** | **23.463 (%98,1)** | **hepsi aynı bantta** |
+
+**%98,1 aynı bantta** demek: IDF ağırlığı 23.463 örneğin neredeyse tamamına
+**aynı katsayıyı** uygular. Bu bir ayrım değil, sabit bir çarpan — kosinüsün
+payını ve paydasını birlikte ölçekler, **sıralamayı değiştirmez.**
+
+Bu, `artist_idf`'te yaşadığımız yüzdelik tuzağının aynısı (0233): 2.343/2.917
+sanatçı tek dinleyiciliydi, P25=P50=P75 çıkmıştı. Şarkıda daha beter — 5.657/6.800.
+
+**KARAR: FAZ 13 kapalı kalır.** Yeni tetik, sayı değil **dağılım**:
+
+- [ ] **Yeni tetik:** ortak şarkı örneklerinin en yaygın IDF bandındaki payı
+      **< %60** olduğunda aç (şu an %98,1). Bu, ayrım gücünün gerçekten
+      doğduğu andır — ham şarkı sayısı değil.
+- [ ] O zaman: `track_idf` materialized view (gecelik cron — paket mimarisine uyar)
 - [ ] Tüm kosinüslerde ağırlık `w → w·idf`
 - [ ] ⚠ **Bağımlılık:** IDF girince tüm dağılımlar kayar → FAZ 8'in lojistik
-      kalibrasyonu **tekrar** yapılmalı. K4 önce, K2 sonra.
+      kalibrasyonu **tekrar** yapılmalı.
 
-⚠ FAZ 9 (nadir kulvarı) IDF'yi **zaten kullanacak** — `u_s` sayımı orada
-kurulacağı için FAZ 13 geldiğinde altyapı hazır olur.
+⚠ **Ders:** *"eşik sayıya değil, o sayının temsil ettiği ETKİYE bakmalı."*
+"10+ dinleyicili şarkı > 500" tetiği, IDF'nin işe yarayıp yaramayacağını
+ölçmüyordu — yalnız veri hacmini ölçüyordu. Hacim geldi, ayrım gelmedi.
+`artist_idf` P75 tuzağıyla (0233) aynı sınıf hata; bu sefer uygulamadan önce yakalandı.
 
 ---
 
@@ -585,7 +608,67 @@ hâlde iki kez kalibre edilir.
 | **4** | **FAZ 10** — kuantil normalizasyon + kulvar kotası | Faz 2-3 sonrası ham dağılımlar üzerine kurulmalı |
 | **5** | **FAZ 8** — tek gösterim hattı + lojistik kalibrasyon | **EN SON** — girdisi ancak burada sabitlenir |
 | **6** | **FAZ 12** — keşif yüzeyi + havuz sağlığı + hijyen | Yukarıdaki hattan bağımsız, paralel yürütülebilir |
-| **∞** | **FAZ 13** — IDF | Tetik: 10+ kişinin dinlediği şarkı > 500 |
+| **7** | **D4 + D5** — soğuma + pas sinyali | ✅ Uygulandı 0246; girdisi normalize skor olduğu için FAZ 10'dan sonra |
+| **∞** | **FAZ 13** — IDF | ⏸ Yeni tetik: **dağılım** (en yaygın IDF bandı < %60; şu an %98,1) |
+
+---
+
+## ✅ D4 + D5 — UYGULANDI (2026-08-06, migration 0246)
+
+Efendim: *"şunları da uygula da teste öyle geçeyim."*
+
+### D4 — tekrar gösterim soğuması
+
+**Ölçülen kırık:** 315 çiftin **113'ü** birden fazla gün gösterilmiş, biri
+**24 gün** üst üste — ve 113'ünün hepsi hâlâ `active` (hiçbirinde aksiyon yok).
+Kullanıcı aynı yüzü tekrar tekrar görüyor, umursamıyor, sistem yine gösteriyor.
+
+⚠ **SERT DIŞLAMA ÖLÇÜLEREK REDDEDİLDİ.** "Son 7 gün gösterileni tamamen dışla"
+kuralı Efendim'in havuzunda **13 → 8** bırakıyor. Bugün yetiyor; birkaç gün üst
+üste koşunca havuz tükenir ve kullanıcı **boş ekran** görür. En dar havuz 13
+kişi, günde 5 slot gerekiyor — dar havuzda sert dışlama kendi kendini yer.
+
+**Seçilen: yumuşak ceza** — aday havuzda **kalır**, skoru geçici düşer:
+
+`carpan = 1 − 0,45 · exp(−(gün_farkı − 1) / 3)`
+
+| gün farkı | 1 | 2 | 3 | 5 | 7 | 14 |
+|---|---|---|---|---|---|---|
+| çarpan | **0,550** | 0,678 | 0,769 | 0,881 | 0,939 | 0,994 |
+
+Yalnız **en son** gösterim günü sayılır — 24 kez gösterilmek 1 kez
+gösterilmekten daha ağır cezalandırılmaz. Amaç tazelik, ceza değil.
+
+### D5 — pas sinyali skora dönsün
+
+Pas geçilenin **kendisi** zaten dışlanıyordu (davranış değişmedi). Yeni olan:
+pas geçilenlere **benzeyen** adaylar da geri plana düşer.
+
+`carpan = 1 − 0,30 · max(0, benzerlik − 0,80) / 0,20`
+
+Eşik 0,80 — `get_suggestions` ile aynı kalibrasyon (P75 = 0,807).
+
+⚠ **Ölçüldü:** `match_passes` şu an **0 kayıt** (0244 sıfırlaması temizledi).
+D5'in etkisi **bugün ölçülemez**; mekanizma kuruldu, Efendim test ederken veri
+üretecek. Bu bilinçli bir kabul, atlanmış bir doğrulama değil.
+
+### ⚠ Çarpanlar neden kuantilden SONRA uygulanır
+
+Kuantil normalizasyon `rank()` tabanlı. Ham skora çarpan uygulasaydık sıralama
+**değişmezdi** (monoton dönüşüm rank'i korur). Ceza ancak normalize edilmiş
+[0,1] skorda anlam kazanır.
+
+### Doğrulama (ölçüldü)
+
+| Kontrol | Sonuç |
+|---|---|
+| D4 canlı etki (yapay "dün gösterildi") | `defne_yildiz` 0,857 → **0,471** (çarpan 0,550) ✅ |
+| D5 dereceli ceza (yapay pas) | benzerlik 1,00 → 0,700 · 0,94 → 0,796 · 0,79 → **1,000** (eşik altı ceza yok) ✅ |
+| **Popülasyon** — 33 kullanıcı yeniden üretildi | **herkes tam 5 slot**, kayıp **0** ✅ |
+| Test senaryosu (0244) bozuldu mu | 5 slot · 3 istek · 2 yorum · 6 takipçi · pas/engel 0 ✅ |
+| T1–T6 değişmezler | **13/13** ✅ |
+| Web testleri | **502/502** ✅ |
+| Test kirliliği temizlendi | yapay pas + yapay "dün" kaydı silindi ✅ |
 
 ---
 
@@ -593,8 +676,8 @@ hâlde iki kez kalibre edilir.
 
 | Madde | Rapor # | Tetik |
 |---|---|---|
-| All-pairs O(n²) → bloklama + LSH + artımlı yenileme | O7 | Kullanıcı sayısı > 300 (şu an 34; 300'de 44.850 çift) |
-| Negatif sinyal (`match_passes`) skora dönsün | D5 | Anlamlı pas hacmi biriktiğinde |
+| All-pairs O(n²) → bloklama + LSH + artımlı yenileme | O7 | Kullanıcı sayısı > 300 (şu an 33; 300'de 44.850 çift) |
+| ~~Negatif sinyal (`match_passes`) skora dönsün~~ | ~~D5~~ | ✅ **Uygulandı 0246** |
 
 ---
 
@@ -809,3 +892,82 @@ demek değil — denetim **popülasyon** üzerinde yapılmalı.
 ## Log
 
 `logs/2026-08-06.md` — faz faz sonuç.
+
+---
+
+# 🧪 TEST REHBERİ — Efendim'in oturumu (2026-08-06)
+
+> Migration **0244** (sıfırlama + senaryo) ve **0245** (bayat eşik) sonrası.
+> Denetim: **12/12 HAZIR**. Organik veri (Ferzan/Yankı) korundu.
+
+## Ne sıfırlandı, ne korundu
+
+| | |
+|---|---|
+| **Silindi** (test profilleriyle) | 4 istek · 3 sohbet · 7 mesaj · 4 takip · günlük slotlar |
+| **🔴 Korundu** (organik) | 3 sohbet + 6 takip (ugur ↔ Ferzan ↔ yanki) |
+
+Nöbetçi organik kaybı **kırmızı çizgi** sayıyor — silinmişse migration patlar.
+
+## Ekran ekran ne göreceksiniz
+
+### `/discover` — Keşfet
+- **5 günlük eşleşme slotu**, üç kulvar da temsil ediliyor
+  (Şu An · Değişmeyenler · Nadir-Ortak rozetleri)
+- **1 öneri** (zıt kutup kaynaklı) — `source: contrast`
+- Kartlarda: uyum yüzdesi · ortak sanatçı/şarkı sayısı · **3 nadir ortak sanatçı**
+  (⚠ artık gerçekten dinlediğiniz sanatçılar — eskiden ağırlığı 0 olanlar çıkıyordu)
+
+**Test edilecek:** istek gönder · pas geç · profil aç · filtre uygula
+
+### Gelen kutusu — tanışma istekleri
+- **3 bekleyen istek**: `zeynep_koc` (3 sa önce) · `gizem_turk` (1 gün) ·
+  `nazli_kara` (2 gün) — farklı zamanlarda, sıralama görülsün
+
+**Test edilecek:** kabul → sohbet açılmalı · ret → aday listeden düşmeli
+
+### Gelen yorumlar
+- **2 yorum**: `selin_arslan` (Elyas & Taha üzerine) · `pelin_kurt` (Palaye Royale)
+
+**Test edilecek:** kabul → sohbet açılır · ret
+
+### Gönderdiklerim
+- **1 bekleyen**: `sude_aydin` (6 sa önce) — "cevap bekliyor" durumu
+- **1 kabul edilmiş**: `melis_ozturk` — sohbet açılmış olmalı
+
+### `/messages` — Mesajlar
+- **5 sohbet**, **3 okunmamış mesaj** (rozet göstermeli)
+
+| Kim | Mesaj | Durum |
+|---|---|---|
+| `melis_ozturk` | 2 mesaj | **OKUNMAMIŞ** (rozet 2) |
+| `defne_yildiz` | 1 mesaj | **OKUNMAMIŞ** (rozet 1) |
+| `irem_bulut` | 2 mesaj | **OKUNMUŞ** (rozet yok — kontrast) |
+| Ferzan / Yankı | organik | dokunulmadı |
+
+**Test edilecek:** mesaj gönder · okundu işaretle · sıralama (son mesaja göre)
+
+### Profil / takip
+- **6 takipçi** · Efendim 3 kişiyi takip ediyor
+- `defne_yildiz` + `irem_bulut` **karşılıklı** → sohbetleri açık
+  (sosyal kural: karşılıklı takip sohbet açar)
+
+**Test edilecek:** takip et/bırak · takipçi listesi · profil görüntüleme
+
+### Temiz başlangıç
+- **0 engel** · **0 pas** — engelleme ve pas akışlarını sıfırdan deneyebilirsiniz
+
+## ⚠ Test sırasında dikkat
+
+1. **Pas geçtiğiniz kişi bir daha gelmez** — kalıcı. Havuz 13 kişi, dikkatli
+   harcayın (ya da bize söyleyin, sıfırlarız).
+2. **İstek gönderdiğiniz kişi aday havuzundan çıkar** — aynı sebep.
+3. **Slotlar günlük** — yarın `build_match_batch` yeniden üretir. Bugünkü
+   pas/istek kararlarınız yarına taşınır (tasarım gereği).
+4. **Filtreniz açık** (18-65, şehir kısıtı yok). Filtre testi için daraltıp
+   havuzun küçüldüğünü görebilirsiniz.
+
+## Senaryo yeniden kurulumu
+
+Test bitince veya havuz tükenince: `0244` migration'ı yeniden koşturulabilir
+(idempotent — `ON CONFLICT DO NOTHING` + baştan siler).

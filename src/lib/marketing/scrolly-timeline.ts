@@ -108,6 +108,112 @@ export function sceneEnterY(
 }
 
 /**
+ * Giden sahnenin yatay kaçışı (px, negatif = sola).
+ * Scroll scrub ve carousel için aynı drift mantığı.
+ */
+export function sceneExitX(
+  progress: number,
+  index: number,
+  steps: number,
+  distance = 72,
+): number {
+  const drift = sceneDrift(progress, index, steps)
+  if (drift <= 0) return 0
+  return -Math.min(1, drift) * distance
+}
+
+/**
+ * Gelen sahnenin yatay girişi (px, pozitif = sağdan).
+ */
+export function sceneEnterX(
+  progress: number,
+  index: number,
+  steps: number,
+  distance = 72,
+): number {
+  const drift = sceneDrift(progress, index, steps)
+  if (drift >= 0) return 0
+  return Math.min(1, -drift) * distance
+}
+
+/** Carousel aktif indeksten 0→1 scroll progress. */
+export function progressFromSceneIndex(index: number, steps: number): number {
+  if (steps <= 0) return 0
+  return Math.min(1, Math.max(0, index / steps))
+}
+
+/** Carousel timeline pozisyonu (wrap geçişleri için negatif / count üstü). */
+export function carouselSceneDistance(
+  timelinePos: number,
+  index: number,
+  count: number,
+): number {
+  const last = count - 1
+  if (timelinePos > last && index === 0) return timelinePos - count
+  if (timelinePos < 0 && index === last) return timelinePos
+  return timelinePos - index
+}
+
+export function carouselScenePresence(
+  timelinePos: number,
+  index: number,
+  count: number,
+): number {
+  const dist = carouselSceneDistance(timelinePos, index, count)
+  return Math.max(0, 1 - Math.abs(dist))
+}
+
+export function carouselSceneFade(
+  timelinePos: number,
+  index: number,
+  count: number,
+  sharpness = 1.6,
+): number {
+  const base = carouselScenePresence(timelinePos, index, count)
+  const eased = base * base * (3 - 2 * base)
+  return Math.pow(eased, sharpness)
+}
+
+export function carouselSceneExitX(
+  timelinePos: number,
+  index: number,
+  count: number,
+  distance = 72,
+): number {
+  const dist = carouselSceneDistance(timelinePos, index, count)
+  if (dist <= 0) return 0
+  return -Math.min(1, dist) * distance
+}
+
+export function carouselSceneEnterX(
+  timelinePos: number,
+  index: number,
+  count: number,
+  distance = 72,
+): number {
+  const dist = carouselSceneDistance(timelinePos, index, count)
+  if (dist >= 0) return 0
+  return Math.min(1, -dist) * distance
+}
+
+export function carouselSceneMountWindow(
+  timelinePos: number,
+  index: number,
+  count: number,
+  radius = 1,
+): boolean {
+  const dist = Math.abs(carouselSceneDistance(timelinePos, index, count))
+  return dist <= radius + 0.35
+}
+
+export function carouselProgressForBackground(timelinePos: number, steps: number): number {
+  if (steps <= 0) return 0
+  if (timelinePos > steps) return 1
+  if (timelinePos < 0) return 0
+  return timelinePos / steps
+}
+
+/**
  * Sahnenin opaklığı — `smoothScenePresence` üzerine keskinleştirilmiş eğri.
  *
  * Düz `presence` doğrusal olduğu için iki sahne uzun süre yarı yarıya

@@ -11,8 +11,8 @@
 >
 > | Konu | Karar |
 > |---|---|
-> | Manifesto kart 2 | ✅ **A — Tek kahraman**, ortaya hizalı → `ui-revision-plan.md` H-FAZ 1 |
-> | Landing vitrin | 🔴 Scroll scrub **bırakıldı** → otomatik yatay carousel → **A-FAZ 7** |
+> | Manifesto kart 2 | ✅ **A — Tek kahraman** uygulandı (H-FAZ 1, 2026-08-06) |
+> | Landing vitrin | ✅ Otomatik yatay carousel uygulandı (A-FAZ 7, 2026-08-06) · görsel tur Efendim'de |
 > | Taste kimlik drawer | ✅ Kapandı — *"mevcut hâli gayet güzel"* |
 > | Dashboard donut | ✅ Kapandı — zaten yok, yerinde Keşfet kartı |
 > | Eşleşme V2 (üç kulvar) | 🗑 **SİLİNDİ** — sosyal modül planı sıfırdan yazılacak |
@@ -134,31 +134,11 @@ performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
 
 ## 🟡 P1 — TASARIM/KARAR VERİLDİ, KOD BEKLİYOR
 
-### FAZ UI-REVISION — çoğu uygulandı, kalan 2 iş karara bağlandı (2026-08-06)
+### FAZ UI-REVISION — ✅ tamamlandı (2026-08-06)
 
-> Plan: [`ui-revision-plan.md`](ui-revision-plan.md)
-> Kapsam: landing vitrin · auth · taste Genre DNA · settings hesap · data
-> Spotify · mesajlaşma mobil · playlist kütüphane · recap story-deck ·
-> journey podyum/shift/finale
-
-**Biten:** B-1 · C-1 · D-1 · E-1,2 · F-0,1,2 · G-0..4 · H-0,3,4 · I-0..4 ·
-A-0.2, A-0.3, A-1, A-3, A-5, A-6 → `logs/2026-08-02.md`
-
-**Kalan — 2026-08-06'da KARARA BAĞLANDI, onay beklemiyor:**
-
-1. 🔴 **A-FAZ 7 — Vitrin yatay carousel** (YENİ, büyük iş). Dikey scroll scrub
-   kaldırılıyor; 5 sn'de bir otomatik ilerleyen yatay carousel + ok butonları +
-   swipe + senkron arka plan geçişi. Efendim: *"landing için tek sorunumuz
-   vitrin, istediğim kaliteye getiremedim."*
-2. ✅ **H-FAZ 1 — manifesto kart 2:** **A (Tek kahraman)** seçildi, ortaya
-   hizalı. Dakika kahraman; şarkı/sanatçı/tür uydu şeridine iner. Zikzak kalkar.
-3. ✅ **A-FAZ 0.1 / 2 / 4 — konusuz.** "Repoda profil fotoğrafı yok" maddesi
-   BAYATMIŞ: `test-fixtures/` altında 15 erkek + 15 kadın profil, her birinde 2
-   fotoğraf var; 4'ü zaten `public/`'e kopyalanmış (ölçüldü 2026-08-06).
-
-Ayrıca **görsel doğrulama** bekliyor (§5.2): uygulanan tüm yüzeyler Efendim'in
-ekran görüntüsüyle denetlenecek.
-
+> A-FAZ 7 (vitrin carousel) + H-FAZ 1 (manifesto tek kahraman) uygulandı.
+> Özet: [`archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md)
+> · kalan yalnız **Efendim görsel doğrulama turu** (`ui-revision-plan.md` matrisi).
 
 ### FAZ BUG-SPEC-KALAN — bug/hata raporunun açık maddeleri (2026-07-29 ölçüldü)
 
@@ -200,24 +180,19 @@ aylık'lar kompakt rozet/filmstrip"*.
 Ayrıca veri yetersiz yıllarda placeholder gösterilmiyor (yalnız içinde
 bulunulan yıl "henüz hazırlanacak" der) — spec'in ötesinde bir incelik.
 
-#### 🔴 Açık madde 3 — Landing: tek sorun VİTRİN (Efendim, 2026-08-06)
+#### ✅ Açık madde 3 — Landing vitrin → **KOD TAMAM** (2026-08-06)
 
 > Efendim: *"Landing için tek sorunumuz vitrin, istediğim kaliteye getiremedim."*
 
 Spec'in eski şikayetleri (hero sağı boş · monoton ritim · CTA zayıf) **kapandı** —
-A-FAZ 1/3/5/6 uygulandı. Geriye kalan tek yüzey **vitrin bölümü**.
+A-FAZ 1/3/5/6 uygulandı. Vitrin scroll scrub **kaldırıldı**; **otomatik yatay
+carousel** (5 sn, ok/swipe/klavye, nokta rail) uygulandı (A-FAZ 7).
 
-**Karar: etkileşim modeli değişiyor.** Dikey scroll'a bağlı scrub bırakılıyor;
-yerine **otomatik ilerleyen yatay carousel** geliyor (5 sn'de bir tık tık, ok
-butonları + swipe, arka plan senkron geçişli).
+- [x] A-FAZ 7 — `RecapJourneyScroll` yatay carousel (2026-08-06)
+- [ ] **Efendim görsel turu** — landing vitrin: iPhone SE · iPhone 15 · desktop
+      (`ui-revision-plan.md` doğrulama matrisi; tarayıcıda otomatik ölçülemez)
 
-→ Tam tarif: [`ui-revision-plan.md`](ui-revision-plan.md) **A-FAZ 7**
-(etkileşim · durma kuralları · geçiş animasyonu · cihaza özel butonlar ·
-gösterge · erişilebilirlik · temizlik · doğrulama).
-
-⚠ Kök neden tek tek mockup'larda değildi: sahne kullanıcının kaydırma hızına
-teslim olduğu için kompozisyon hiçbir zaman "oturmuş" görünmüyordu. Altı faz
-boyunca içerik düzeltildi ama sorun **modeldeydi**.
+→ Tarif: [`ui-revision-plan.md`](ui-revision-plan.md) · [`archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md)
 
 - [ ] ⚠ Landing metinleri saf Spotify'a göre güncellendi (07-28) — spec'teki
       "3 platform ikonu" ifadesi ARTIK GEÇERSİZ, uygulanmayacak.

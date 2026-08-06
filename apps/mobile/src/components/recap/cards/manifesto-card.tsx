@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
@@ -8,52 +8,65 @@ import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
 
 /**
- * Kart 2 — manifesto poster: zikzak satırlar, dipnotlar (web manifesto-card).
+ * Kart 2 — manifesto poster: tek kahraman ortada, uydu şerit, dipnotlar (H-FAZ 1).
  */
-export function RecapManifestoCard({ data }: { data: RecapManifestoEnriched }) {
+export function RecapManifestoCard({
+  data,
+  periodLabel,
+}: {
+  data: RecapManifestoEnriched
+  periodLabel?: string
+}) {
   const reduced = usePrefersReducedMotion()
+  const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
 
-  const lines: Array<[string, string]> = [
-    [formatNumber(data.minutes), 'DAKİKA'],
-    [formatNumber(data.tracks), 'ŞARKI'],
-    [formatNumber(data.artists), 'SANATÇI'],
+  const satelliteParts = [
+    `${formatNumber(data.tracks)} şarkı`,
+    `${formatNumber(data.artists)} sanatçı`,
   ]
   if (data.dominant_genre) {
-    lines.push([data.dominant_genre.toLocaleUpperCase('tr-TR'), 'BASKIN TÜR'])
+    satelliteParts.push(data.dominant_genre.toLocaleLowerCase('tr-TR'))
   }
+  const satellite = satelliteParts.join(' · ')
 
   return (
     <RecapCardFrame>
       <RecapCardGlow />
       <View style={styles.content}>
-        <View style={styles.lines}>
-          {lines.map(([value, unit], i) => (
-            <ManifestoLine
-              key={unit}
-              value={value}
-              unit={unit}
-              alignRight={i % 2 === 1}
-              delay={i * 60}
-              reduced={reduced}
-            />
-          ))}
+        <View style={styles.poster}>
+          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+
+          <View style={styles.hero}>
+            <AnimatedMinutes value={data.minutes} reduced={reduced} />
+            <Text style={styles.heroUnit}>DAKİKA</Text>
+          </View>
+
+          <FadeIn delay={200} reduced={reduced}>
+            <Text style={styles.satellite}>{satellite}</Text>
+          </FadeIn>
         </View>
 
         <View style={styles.footnotes}>
           {data.car_sessions ? (
-            <Footnote reduced={reduced} delay={lines.length * 60}>
-              {`Bunun ${formatNumber(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.`}
-            </Footnote>
+            <FadeIn delay={250} reduced={reduced}>
+              <Text style={styles.footnote}>
+                {`Bunun ${formatNumber(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.`}
+              </Text>
+            </FadeIn>
           ) : null}
           {data.genre_count ? (
-            <Footnote reduced={reduced} delay={lines.length * 60 + 50}>
-              {`${formatNumber(data.genre_count)} farklı tür arasında dolaştın.`}
-            </Footnote>
+            <FadeIn delay={300} reduced={reduced}>
+              <Text style={styles.footnote}>
+                {`${formatNumber(data.genre_count)} farklı tür arasında dolaştın.`}
+              </Text>
+            </FadeIn>
           ) : null}
           {data.new_artists ? (
-            <Footnote reduced={reduced} delay={lines.length * 60 + 100}>
-              {`${formatNumber(data.new_artists)} sanatçıyla ilk kez tanıştın.`}
-            </Footnote>
+            <FadeIn delay={350} reduced={reduced}>
+              <Text style={styles.footnote}>
+                {`${formatNumber(data.new_artists)} sanatçıyla ilk kez tanıştın.`}
+              </Text>
+            </FadeIn>
           ) : null}
         </View>
       </View>
@@ -61,24 +74,63 @@ export function RecapManifestoCard({ data }: { data: RecapManifestoEnriched }) {
   )
 }
 
-function ManifestoLine({
-  value,
-  unit,
-  alignRight,
+function AnimatedMinutes({ value, reduced }: { value: number; reduced: boolean }) {
+  if (reduced) {
+    return <Text style={styles.heroValue}>{formatNumber(value)}</Text>
+  }
+  return <AnimatedMinutesCounter key={value} value={value} />
+}
+
+function AnimatedMinutesCounter({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0)
+  const animated = useMemo(() => new Animated.Value(0), [])
+
+  useEffect(() => {
+    animated.setValue(0)
+
+    const id = animated.addListener(({ value: v }) => setDisplay(Math.round(v)))
+
+    Animated.spring(animated, {
+      toValue: value,
+      stiffness: 380,
+      damping: 34,
+      useNativeDriver: false,
+    }).start()
+
+    return () => {
+      animated.removeListener(id)
+    }
+  }, [value, animated])
+
+  return <Text style={styles.heroValue}>{formatNumber(display)}</Text>
+}
+
+function FadeIn({
+  children,
   delay,
   reduced,
 }: {
-  value: string
-  unit: string
-  alignRight: boolean
+  children: React.ReactNode
   delay: number
   reduced: boolean
 }) {
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-  const translateY = useRef(new Animated.Value(reduced ? 0 : 18)).current
+  if (reduced) {
+    return <View>{children}</View>
+  }
+  return <FadeInAnimated delay={delay}>{children}</FadeInAnimated>
+}
+
+function FadeInAnimated({
+  children,
+  delay,
+}: {
+  children: React.ReactNode
+  delay: number
+}) {
+  const opacity = useMemo(() => new Animated.Value(0), [])
+  const translateY = useMemo(() => new Animated.Value(10), [])
 
   useEffect(() => {
-    if (reduced) return
     Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
       Animated.spring(translateY, {
@@ -89,42 +141,12 @@ function ManifestoLine({
         useNativeDriver: true,
       }),
     ]).start()
-  }, [reduced, delay, opacity, translateY])
+  }, [delay, opacity, translateY])
 
   return (
-    <Animated.View
-      style={[
-        styles.line,
-        alignRight ? styles.lineRight : styles.lineLeft,
-        { opacity, transform: [{ translateY }] },
-      ]}
-    >
-      <Text style={styles.value}>{value}</Text>
-      <Text style={styles.unit}>{unit}</Text>
-    </Animated.View>
-  )
-}
-
-function Footnote({
-  children,
-  reduced,
-  delay,
-}: {
-  children: string
-  reduced: boolean
-  delay: number
-}) {
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-
-  useEffect(() => {
-    if (reduced) return
-    Animated.timing(opacity, { toValue: 1, duration: 300, delay, useNativeDriver: true }).start()
-  }, [reduced, delay, opacity])
-
-  return (
-    <Animated.Text style={[styles.footnote, { opacity }]}>
+    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
       {children}
-    </Animated.Text>
+    </Animated.View>
   )
 }
 
@@ -134,37 +156,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingTop: space[16],
     paddingBottom: space[20],
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  lines: {
-    flex: 1,
-    justifyContent: 'space-between',
+  poster: {
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: space[4],
+    width: '100%',
+    maxWidth: 360,
   },
-  line: {
-    maxWidth: '88%',
+  eyebrow: {
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    letterSpacing: 2.4,
+    color: 'rgba(244,244,245,0.45)',
+    textTransform: 'uppercase',
   },
-  lineLeft: { alignSelf: 'flex-start' },
-  lineRight: { alignSelf: 'flex-end', alignItems: 'flex-end' },
-  value: {
-    fontSize: 48,
+  hero: {
+    alignItems: 'center',
+    gap: space[1],
+  },
+  heroValue: {
+    fontSize: 56,
     fontWeight: '800',
     color: colors.textPrimary,
-    letterSpacing: -1.5,
+    letterSpacing: -2,
+    fontVariant: ['tabular-nums'],
   },
-  unit: {
+  heroUnit: {
     fontSize: fontSize.xs,
     fontWeight: '700',
-    letterSpacing: 0.14,
+    letterSpacing: 2.8,
     color: 'rgba(244,244,245,0.5)',
-    marginTop: space[1],
+    textTransform: 'uppercase',
+  },
+  satellite: {
+    fontSize: fontSize.sm,
+    lineHeight: 22,
+    color: 'rgba(244,244,245,0.72)',
+    textAlign: 'center',
   },
   footnotes: {
     gap: space[2],
-    marginTop: space[6],
+    marginTop: space[8],
+    width: '100%',
+    maxWidth: 360,
   },
   footnote: {
     fontSize: fontSize.sm,
     color: colors.textTertiary,
     lineHeight: 20,
+    textAlign: 'center',
   },
 })

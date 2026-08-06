@@ -72,7 +72,10 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
     },
   ]
   if (data.manifesto) {
-    cards.push({ key: 'manifesto', node: <ManifestoCard data={data.manifesto} /> })
+    cards.push({
+      key: 'manifesto',
+      node: <ManifestoCard data={data.manifesto} periodLabel={data.title} />,
+    })
   }
   if (data.topArtists.length > 0) {
     cards.push({ key: 'artists', node: <TopArtistsCard artists={data.topArtists} /> })

@@ -1,23 +1,5 @@
-/* Kart 2 — "The Manifesto Poster / Balanced Brutalism" (FAZ R1.2).
-   ★ Tarif kabul kriteridir:
-     1. Kutucuk/border/border-radius YOK — 4 dev satır, saf whitespace ile ayrılır
-     2. Archivo Black poster ölçeği, clamp()+cqw ile asla scroll oluşturmaz
-     3. Sayılar %100 opak, birim etiketleri %50 → hiyerarşi
-     4. Arka plan: derin siyah/füme, hafif glassmorphism parlaması
-     5. Motion: 4 satır şelale gibi, 200ms'i aşmayan stagger
-
-   🔴 R1.1'de kırılım `@container` idi ama `.content` `.frame`in içinde olduğu
-      için çalışıyordu; yine de tutarlılık ve `.frame` hedefleyebilmek adına
-      `@media`ye çevrildi (Kart 1/3/4 ile aynı sözleşme).
-
-   Efendim'in R1.2 teşhisi:
-     Mobil    : "sol-orta kısımda küçük bir blok, üstte altta kara delik"
-                → zikzak: 1. sola, 2. sağa, 3. sola, 4. sağa yaslı;
-                  space-between ile tüm dikey viewport'a homojen dağılır
-     Tablet   : "alt yarı bomboş, veriler ortaya yığılmış"
-                → gap 8vh + dikey dağıtım
-     Masaüstü : "HİP-HOP sağ sınıra dayandı, 680 SANATÇI geride kaldı"
-                → 2 eşit sütun, HER İKİ sütun da SOLA yaslı (blok takibi) */
+/* Kart 2 — Manifesto poster, tek kahraman (H-FAZ 1, 2026-08-06).
+   Merkez hizalı editorial kompozisyon; kutucuk/border yok. */
 
 .frame {
   position: relative;
@@ -28,14 +10,12 @@
   overflow: hidden;
 }
 
-/* Hafif glass parlaması — tarif: "sadece çok hafif glassmorphism parlama
-   efektleri taşıyan derin siyah ve füme zemin". Tek radyal, kontrastı ezmez. */
 .glow {
   position: absolute;
   inset: -20% -10% auto -10%;
   height: 70%;
   background: radial-gradient(
-    ellipse at 30% 0%,
+    ellipse at 50% 0%,
     rgba(255, 255, 255, 0.09) 0%,
     rgba(255, 255, 255, 0.03) 38%,
     transparent 70%
@@ -43,117 +23,96 @@
   pointer-events: none;
 }
 
-/* ── MOBİL (varsayılan): zikzak editorial poster ──
-   space-between → üstteki ve alttaki "kara delik" kapanır, kompozisyon
-   tüm dikey viewport'a yayılır. */
 .content {
   position: relative;
   z-index: 1;
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(0.5rem, 2cqh, 1.5rem);
-  /* Alt şerit (footer) ve story-bar ile çakışmasın diye dikey bütçe ayrıldı. */
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(var(--space-4), 4cqh, var(--space-8));
   padding: clamp(4rem, 12cqh, 7rem) var(--space-5) clamp(4.5rem, 13cqh, 7.5rem);
 }
 
-/* Dev satır — kutu YOK, yalnız tipografi ve boşluk. */
-.line {
+.poster {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0 0.32em;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-3), 3cqh, var(--space-6));
+  width: min(100%, 42rem);
+}
+
+.eyebrow {
   margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.25rem, 1cqh, 0.5rem);
+}
+
+.heroValue {
   font-family: var(--font-display);
   font-weight: 900;
-  /* cqw: sahne genişliğine göre ölçeklenir; clamp üst sınırı taşmayı keser. */
-  font-size: clamp(1.55rem, 7.2cqw, 4.15rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.75rem, 38cqw, 9rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
   color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroUnit {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(0.625rem, 2.8cqw, 0.875rem);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.satellite {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(var(--text-sm), 3.2cqw, var(--text-base));
+  line-height: 1.5;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-/* 🔴 Zikzak (Balanced Brutalism): tek satırlar sola, çift satırlar sağa.
-   Ekranın hem sağını hem solunu cesurca kullanan gerçek editorial poster. */
-.lineLeft {
-  justify-content: flex-start;
-  text-align: left;
+.footnotes {
+  width: min(100%, 36rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.lineRight {
-  justify-content: flex-end;
-  text-align: right;
-}
-
-/* Birim etiketi: tarif → sayılar %100, birimler %50 opaklık. */
-.unit {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.3em;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
-  white-space: nowrap;
-}
-
-/* ── TABLET (720–899px): zikzak korunur, dikey nefes açılır ──
-   Efendim: "gap: 8vh ile hücrelerin arasını aç, dikeyde ortala." */
-@media (min-width: 720px) and (max-width: 899px) {
-  .content {
-    justify-content: center;
-    gap: clamp(2rem, 8cqh, 6rem);
-    padding: clamp(4rem, 12cqh, 8rem) clamp(2rem, 6vw, 4rem);
-  }
-
-  .line {
-    font-size: clamp(2.4rem, 8cqw, 5rem);
-  }
-}
-
-/* ── MASAÜSTÜ (≥900px): "Manifesto Anchor" — merkezlenmiş 2×2 kütle ──
-   🔴 R1.3, Efendim'in teşhisi: "Veriler bir grid konteyner içinde değil, bir
-      boşlukta yüzer gibi. Manifesto gibi değil, 4 ayrı satır gibi duruyor."
-      Kök neden: hücreler grid'de ortalansa da metinlerin SOLA dayalı akışı
-      görsel ağırlığı sola çekip simetriyi bozuyordu.
-      Çözüm: her hücre kendi içinde bağımsız, MERKEZLENMİŞ esnek kutu;
-      grid 90cqw'ye yayılıp tek bir görsel kütle oluşturur. */
-@media (min-width: 900px) {
-  .content {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: 1fr 1fr;
-    align-content: center;
-    justify-items: stretch;
-    gap: clamp(1.5rem, 4cqh, 3.5rem) clamp(1.5rem, 4cqw, 4rem);
-    /* Ekranın geneline yayılan tek kütle — havada asılı 4 satır değil. */
-    width: min(90cqw, 1400px);
-    margin: 0 auto;
-    padding: clamp(4rem, 10cqh, 6rem) 0 clamp(4.5rem, 11cqh, 6.5rem);
-  }
-
-  /* Zikzak sıfırlanır; her hücre kendi içinde YATAY MERKEZLİ. */
-  .line,
-  .lineLeft,
-  .lineRight {
-    display: flex;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: center;
-    text-align: center;
-    width: 100%;
-    font-size: clamp(2rem, 5.6cqw, 4.8rem);
-    padding-left: 0;
-  }
-}
-
-/* A6 — araba dipnotu (plan P3: "ayrı ekran YOK, tek satır").
-   Dört dev satırın ritmini bozmaz: küçük, sönük, en altta. */
 .footnote {
-  margin-top: var(--space-4);
+  margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--muted);
   opacity: 0.85;
+}
+
+@media (min-width: 900px) {
+  .heroValue {
+    font-size: clamp(4rem, 42cqw, 8.5rem);
+  }
+
+  .content {
+    padding-inline: clamp(var(--space-6), 4vw, var(--space-10));
+  }
 }

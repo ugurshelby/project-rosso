@@ -17,6 +17,11 @@ export interface ManifestoData {
   car_sessions?: number
   genre_count?: number
   new_artists?: number
+  /**
+   * A13.8 — dinleme yaşı. Alan **yoksa satır basılmaz** (doğum tarihi yok ya
+   * da release_year kapsaması yetersiz). Uydurma yaş göstermek yasak.
+   */
+  listening_age?: number
 }
 
 const nf = new Intl.NumberFormat('tr-TR')
@@ -126,7 +131,7 @@ export function ManifestoCard({
           </motion.div>
         </div>
 
-        {(data.car_sessions || data.genre_count || data.new_artists) ? (
+        {(data.car_sessions || data.genre_count || data.new_artists || data.listening_age) ? (
           <motion.div
             className={styles.footnotes}
             initial={reduced ? false : { opacity: 0 }}
@@ -146,6 +151,15 @@ export function ManifestoCard({
             {data.new_artists ? (
               <p className={styles.footnote}>
                 {nf.format(data.new_artists)} sanatçıyla ilk kez tanıştın.
+              </p>
+            ) : null}
+            {/* A13.8 — sayı + ne demek olduğu. Algoritmik kişilik yorumu YOK
+                (plan 00 açıkça böyle diyor). */}
+            {data.listening_age ? (
+              <p className={styles.footnote}>
+                Müzik yaşın {nf.format(data.listening_age)} — bu şarkıları çıktıkları
+                dönemde senin yaşındayken dinleyen biri bugün {nf.format(data.listening_age)}{' '}
+                yaşında olurdu.
               </p>
             ) : null}
           </motion.div>

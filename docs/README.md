@@ -112,7 +112,7 @@ docs/
 |---|---|
 | [`00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) | çatı — hep açık. Kalan maddelerin çoğu **Efendim'in kararına** bağlı (landing WOW ritmi, donut, drawer/modal, eşleşme kulvarları) |
 | [`06-mobil-v2-teknik-plan.md`](plans/06-mobil-v2-teknik-plan.md) | **açık:** çift platform (Android+iOS) · OAuth (Google/Apple/Spotify) · performans · UX cilası · build/fiziksel doğrulama Efendim tetikler |
-| [`ui-revision-plan.md`](plans/ui-revision-plan.md) | **açık (2 iş):** A-FAZ 7 vitrin carousel · H-FAZ 1 manifesto tek kahraman — geri kalan arşivde |
+| ~~`ui-revision-plan.md`~~ | ✅ **kapandı 2026-08-06** → [`archive/planlar/ui-revision-plan-KAPANDI-2026-08-06.md`](../archive/planlar/ui-revision-plan-KAPANDI-2026-08-06.md) |
 
 > **2026-08-06'da arşive taşınanlar (4):** `05-mobil-v1` (MR/MJ/M7/M8 tamam) ·
 > `06-mobil-v2` eski sürüm (2026-08-04 prototip — kalanlar yeni `06-mobil-v2-teknik-plan`'a

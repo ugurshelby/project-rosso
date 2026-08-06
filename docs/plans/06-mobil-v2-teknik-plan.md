@@ -232,7 +232,12 @@ Her ekran için tablo (uygulama öncesi doldurulur, sonra `[x]`):
 
 Plan 08 sonrası ölçüm (`archive/planlar/08-gorsel-mimarisi-…` tamamlandı):
 
-- [ ] Paket payload'ında `image_url` doluluğu **yeniden ölç** (tarih + oran log)
+- [x] Paket payload'ında `image_url` doluluğu **ÖLÇÜLDÜ (2026-08-06 gece)**:
+      `user_period_pkg.top_tracks` **50/50** · `top_artists` **48-50/50**
+      (ugur · Ferzan **%100**, yanki %96) → kapaklar paketten geliyor,
+      mobilde `/api/images/*` çağrısı zaten sıfıra yakın.
+      ⚠ Katalog geneli daha düşük (track %17,9 · sanatçı %6,2) ama paketler
+      **recap ağırlığına göre** dolduğu için kullanıcının GÖRDÜĞÜ yüzey dolu.
 - [ ] Dashboard/Taste/Liste: kapaklar paketten — `/api/images/*` mobilde **sıfıra yakın**
 - [ ] `expo-image`: `cachePolicy` + `priority` + `placeholder` (blur hash veya genre renk)
 - [ ] Recap/Journey: mevcut sinematik kapaklar korunur

@@ -581,13 +581,14 @@ def build_top_albums_payload(
 def build_recap_extras_payload(
     client: Any, user_id: str, start: str, end: str
 ) -> dict[str, Any]:
-    """A13.2 + A13.3 + A13.7 — manifesto/vurgu satırlarını besleyen sayılar.
+    """A13.2 + A13.3 + A13.7 + A13.8 — manifesto/vurgu satırlarını besleyen sayılar.
 
-    Üçü de AYRI KART DEĞİL:
+    Dördü de AYRI KART DEĞİL:
       A13.2 dönem keşif toplamı  → yıllık özet satırı
       A13.3 #1 sanatçı/şarkı     → vurgu (mevcut top-5 listelerinden farklı:
                                     tek zirve + gerçek dinleme SAATİ)
       A13.7 tür çeşitliliği      → manifesto satırı (plan açıkça böyle diyor)
+      A13.8 dinleme yaşı         → satır (kart DEĞİL — plan açıkça böyle diyor)
 
     Hepsi tek bir `extras` anahtarında toplanır: her biri için ayrı payload
     dalı açmak, kart olmayan şeylere kart muamelesi yapmak olurdu.
@@ -648,6 +649,30 @@ def build_recap_extras_payload(
             }
     except Exception:
         logger.warning("recap_genre_variety okunamadi user=%s", user_id)
+
+    # A13.8 — dinleme yaşı. RPC ön koşulları sağlamazsa (doğum tarihi yok,
+    # release_year kapsaması <%50, örneklem <30) BOŞ döner; o zaman anahtar
+    # hiç yazılmaz. Uydurma sayı basmaktansa satırı hiç göstermemek doğru.
+    try:
+        res = client.rpc(
+            "recap_listening_age",
+            {"p_user_id": user_id, "p_from": start, "p_to": end},
+        ).execute()
+        r = (res.data or [{}])[0] or {}
+        if r.get("listening_age") is not None:
+            out["listening_age"] = {
+                "age": int(r["listening_age"]),
+                "user_age": int(r.get("user_age") or 0),
+                "avg_release_year": float(r["avg_release_year"])
+                if r.get("avg_release_year") is not None
+                else None,
+                "coverage_pct": float(r["coverage_pct"])
+                if r.get("coverage_pct") is not None
+                else None,
+                "sample_size": int(r.get("sample_size") or 0),
+            }
+    except Exception:
+        logger.warning("recap_listening_age okunamadi user=%s", user_id)
 
     return {"extras": out} if out else {}
 

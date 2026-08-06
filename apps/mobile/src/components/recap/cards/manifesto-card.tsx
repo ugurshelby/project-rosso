@@ -63,7 +63,7 @@ export function RecapManifestoCard({
           </FadeIn>
         </View>
 
-        {(data.car_sessions || data.genre_count || data.new_artists) ? (
+        {(data.car_sessions || data.genre_count || data.new_artists || data.listening_age) ? (
           <View style={styles.footnotes}>
             {data.car_sessions ? (
               <FadeIn delay={250} reduced={reduced}>
@@ -83,6 +83,14 @@ export function RecapManifestoCard({
               <FadeIn delay={350} reduced={reduced}>
                 <Text style={styles.footnote}>
                   {`${formatNumber(data.new_artists)} sanatçıyla ilk kez tanıştın.`}
+                </Text>
+              </FadeIn>
+            ) : null}
+            {/* A13.8 — web ile aynı metin (parite). Algoritmik yorum YOK. */}
+            {data.listening_age ? (
+              <FadeIn delay={400} reduced={reduced}>
+                <Text style={styles.footnote}>
+                  {`Müzik yaşın ${formatNumber(data.listening_age)} — bu şarkıları çıktıkları dönemde senin yaşındayken dinleyen biri bugün ${formatNumber(data.listening_age)} yaşında olurdu.`}
                 </Text>
               </FadeIn>
             ) : null}

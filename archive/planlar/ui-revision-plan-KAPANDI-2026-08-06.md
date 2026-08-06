@@ -7,7 +7,9 @@
 > **Otorite:** `docs/design/katmanlar/landing-design.md` · `dashboard-design.md` ·
 > `recap-journey-design.md`
 >
-> **Durum (2026-08-06):** Tüm açık işler uygulandı — bu dosya arşive taşınabilir.
+> **Durum: ✅ KAPANDI (2026-08-06 gece).** İki açık faz da (A-FAZ 7 carousel,
+> H-FAZ 1 manifesto) uygulandı ve doğrulandı; dosya arşive taşındı.
+> Geriye yalnız **Efendim'in görsel turu** kaldı — tarayıcıda otomatik ölçülemez.
 
 ---
 

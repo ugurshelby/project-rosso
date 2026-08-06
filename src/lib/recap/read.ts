@@ -213,7 +213,7 @@ export interface RecapAlbumPayload {
 }
 
 /**
- * A13.2 + A13.3 + A13.7 — üçü de AYRI KART DEĞİL, satır besler.
+ * A13.2 + A13.3 + A13.7 + A13.8 — dördü de AYRI KART DEĞİL, satır besler.
  * Ayrı payload dalı açmak kart olmayan şeye kart muamelesi olurdu.
  */
 export interface RecapExtrasPayload {
@@ -237,6 +237,20 @@ export interface RecapExtrasPayload {
     genre_count: number
     top_genre: string | null
     top_genre_pct: number | null
+  }
+  /**
+   * A13.8 — dinleme yaşı. `(bugünkü_yıl − ort_release_year) + kullanıcı_yaşı`.
+   *
+   * ⚠ Anahtar **yoksa satır basılmaz**: doğum tarihi bilinmiyor, release_year
+   * kapsaması %50'nin altında ya da örneklem 30'dan az demektir. Uydurma yaş
+   * göstermek yasak (migration 0249).
+   */
+  listening_age?: {
+    age: number
+    user_age: number
+    avg_release_year: number | null
+    coverage_pct: number | null
+    sample_size: number
   }
 }
 

@@ -103,6 +103,18 @@ function parseExtras(raw: unknown): RecapExtras | null {
       top_genre_pct: gv.top_genre_pct != null ? Number(gv.top_genre_pct) : null,
     }
   }
+  // A13.8 — dinleme yaşı. Payload'da anahtar yoksa hiç yazılmaz; kart da o
+  // zaman satır basmaz (ön koşullar sağlanmamış demektir — migration 0249).
+  const la = asRecord(e.listening_age)
+  if (la && la.age != null) {
+    out.listening_age = {
+      age: Number(la.age),
+      user_age: Number(la.user_age ?? 0),
+      avg_release_year: la.avg_release_year != null ? Number(la.avg_release_year) : null,
+      coverage_pct: la.coverage_pct != null ? Number(la.coverage_pct) : null,
+      sample_size: Number(la.sample_size ?? 0),
+    }
+  }
   return Object.keys(out).length > 0 ? out : null
 }
 
@@ -141,6 +153,8 @@ function enrichManifesto(
     ...manifesto,
     genre_count: extras?.genre_variety?.genre_count,
     new_artists: extras?.discovery_total?.new_artists,
+    // A13.8 — anahtar yoksa undefined kalır, kart satırı basmaz (web ile aynı).
+    listening_age: extras?.listening_age?.age,
   }
 }
 

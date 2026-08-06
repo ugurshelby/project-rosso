@@ -8,18 +8,19 @@
 > - Landing / Auth → `docs/design/katmanlar/landing-design.md`
 > - Dashboard (taste, settings, data) → `docs/design/katmanlar/dashboard-design.md`
 >
-> **Durum (2026-08-05 gece oturumu):** Vitrin mockup kalanları uygulandı (A-FAZ 0.1, 2, 4, J2).
-> **Bekleyen:** H-FAZ 1 manifesto kart 2 — Efendim A/B/C seçimi.
+> **Durum (2026-08-06):** Efendim'in açık kararları KAPANDI — üç madde karara
+> bağlandı, biri (avatar) konusuz çıktı.
 >
 > **Biten:** B-1 · C-1 · D-1 · E-1,2 · F-0,1,2 · G-0,1,2,3,4 · H-0,3,4 ·
 > I-0,1,2,3,4 · A-0.2, A-0.3, A-1, A-3, A-5, A-6
 >
-> **Kalan — ikisi de Efendim'in kararına bağlı:**
+> **Kalan — kodu yazılacak, karar beklemiyor:**
 >
-> | # | Faz | Neden bekliyor |
+> | # | Faz | Karar (2026-08-06) |
 > |---|---|---|
-> | 1 | **A-FAZ 0.1 · A-FAZ 2 · A-FAZ 4** | Repoda gerçek profil fotoğrafı YOK. Vitrin avatar yerine vibe kartı kullanıyor — kuzey yıldızı #3'ün ("vibe kartı profil fotoğrafı olarak kullanılmaz") doğrudan ihlali. **4 avatar dosyası gerekiyor**; görsel üretilemez. Bunlar gelmeden Keşfet (A-2) ve Profil/Mesajlar (A-4) mockup'ları doğru yapılamaz. |
-> | 2 | **H-FAZ 1** (manifesto kart 2) | Planın kendi onay kapısı: "Efendim A/B/C seçimi — mockup veya canvas önizleme sonrası kod". Seçim yapılmadı. |
+> | 1 | **A-FAZ 7 — Vitrin yatay swipe** | 🔴 YENİ. Efendim: *"vitrin ekranları scroll ile değişme özelliğinden vazgeçelim."* Dikey scroll'a bağlı scrub → **otomatik ilerleyen yatay carousel**. Aşağıda tam tarif. |
+> | 2 | **H-FAZ 1** (manifesto kart 2) | ✅ **A — Tek kahraman** seçildi, **ortaya hizalı**. |
+> | 3 | **A-FAZ 0.1 · A-2 · A-4** | ✅ Konusuz — avatarlar `test-fixtures/`'ta ZATEN VAR (ölçüldü: 15 erkek + 15 kadın, her birinde 2 fotoğraf). 4'ü `public/`'e kopyalanmış durumda. |
 >
 > **Görsel doğrulama:** tüm uygulanan yüzeyler Efendim'in ekran
 > görüntüsüyle denetlenecek (§5.2 — tarayıcı gözle görülemez).
@@ -79,10 +80,18 @@
 
 ## A-FAZ 0 — Landing altyapı
 
-### 0.1 — Avatar varlıkları (`test-fixtures` → `public`)
+### 0.1 — Avatar varlıkları (`test-fixtures` → `public`) — ✅ KONUSUZ
 
 - [x] `public/marketing/fixtures/avatars/` — selin, emre, deniz, kaan kopyala
 - [x] `MOCK_AVATARS` sabiti; vibe URL'lerini profil alanlarından ayır
+
+⚠ **"Repoda gerçek profil fotoğrafı YOK" maddesi BAYATMIŞ** (ölçüldü 2026-08-06,
+Efendim uyardı). `test-fixtures/` altında **15 erkek + 15 kadın** profil klasörü
+var, her birinde 2 fotoğraf (`<isim>.jpg`, `<isim>-2.jpg`). Dördü zaten
+`public/marketing/fixtures/avatars/`'a kopyalanmış (selin, emre, deniz, kaan).
+
+→ A-FAZ 2 (Keşfet) ve A-FAZ 4 (Profil/Mesajlar) için **beklenecek bir şey yok**;
+daha fazla yüz gerekirse aynı klasörden kopyalanır.
 
 ### 0.2 — Nav offset + vitrin merkezleme
 
@@ -145,6 +154,152 @@
 ## A-FAZ 6 — Tablet + copy cilası
 
 - [x] Vitrin tablet düzeni; copy line-clamp; nav offset tablet=0
+
+---
+
+## 🔴 A-FAZ 7 — Vitrin: dikey scroll scrub → YATAY OTOMATİK CAROUSEL
+
+> **Efendim'in kararı (2026-08-06):** *"Vitrin ekranları scroll ile değişme
+> özelliğinden vazgeçelim. Vitrin section'u otomatik, tık tık diye belli bir
+> zaman aralığında — birkaç saniyede bir — kendiliğinden sağa kaydırılır.
+> İsterse şık butonlar ile kullanıcı sağ veya soldaki page'e geçer. Yani dikey
+> scroll'a bağlı değil, yatay swipe ile olur."*
+
+**Neden:** A-FAZ 0–6 boyunca vitrin defalarca elden geçti ama Efendim
+istediği kaliteye ulaşamadı. Sorun tek tek mockup'larda değil, **etkileşim
+modelinde**: dikey scroll'a bağlı scrub sahneyi kullanıcının kaydırma hızına
+teslim ediyor — kompozisyon asla "oturmuş" görünmüyor. Karar: sahneyi
+scroll'dan **kopar**, kendi ritmine kavuştur.
+
+### Mevcut mimari (ölçüldü 2026-08-06)
+
+| Dosya | Rol | A-FAZ 7'de |
+|---|---|---|
+| `RecapJourneyScroll.tsx` | `useScroll` + pin + 8 sahne scrub | 🔴 Etkileşim katmanı **yeniden yazılır** |
+| `scrolly-timeline.ts` | saf fonksiyonlar (`canvasBackground`, `accentAtProgress`, `mixHex`, `sceneFade`…) | ✅ **KORUNUR** — renk geçişi ve fade eğrileri aynen kullanılır |
+| `scrolly-timeline.test.ts` | mevcut testler | ✅ Korunur; yeni carousel için ayrı test |
+| `showcase-mockups.tsx` | 8 mockup | ✅ Dokunulmaz |
+| `product-showcase.ts` | sahne verisi (`canvas`, `accent`, `module`, copy) | ✅ Dokunulmaz |
+
+⚠ **`scrolly-timeline.ts` SİLİNMEZ.** İçindeki `mixHex` / `canvasBackground` /
+`accentAtProgress` tam da Efendim'in istediği *"arka plan zarif bir şekilde
+geçişli biçimde değişmeli"* işini yapıyor. Girdisi `progress` (0→1) — bu değer
+artık scroll'dan değil, **aktif sahne indeksinden** türetilir. Fonksiyonlar saf
+olduğu için değişiklik gerekmez; yalnız çağıran taraf değişir.
+
+### 7.1 — Etkileşim modeli
+
+- [ ] `pinSection` (sticky + `--scene-count` yüksekliği) **kaldırılır** — bölüm
+      artık normal akışta, tek viewport yüksekliğinde
+- [ ] Aktif sahne `useState<number>` ile tutulur (0…7)
+- [ ] **Otomatik ilerleme:** her **5 sn**'de bir sağa geçer, sona gelince başa
+      döner (döngüsel)
+- [ ] Sonsuz döngü: sahne 7 → sahne 0 (kullanıcı "bitti" hissi almasın)
+
+### 7.2 — Otomatik ilerlemenin durma kuralları (zorunlu)
+
+Karusel kullanıcıyı **kovalamaz**. Şu hâllerde timer durur:
+
+- [ ] Kullanıcı ok butonuna basınca veya swipe yapınca → timer **sıfırlanır**
+      (hemen kaymasın, tam 5 sn daha dursun)
+- [ ] Bölüm viewport dışındayken → timer **hiç çalışmaz** (`IntersectionObserver`;
+      mevcut `preloadShowcaseImages` gözlemcisi zaten var, genişletilir)
+- [ ] Sekme arka plandayken → timer durur (`document.visibilitychange`)
+- [ ] `prefers-reduced-motion` → **otomatik ilerleme YOK**; yalnız butonlar
+      çalışır, geçişler anlık (mevcut `reduced` dalı bu davranışa uyarlanır)
+- [ ] Fare bölümün üstündeyken (`pointer: fine`) → timer duraklar
+- [ ] Klavye odağı bölüm içindeyken → timer duraklar (okuyan kullanıcıyı kesme)
+
+### 7.3 — Geçiş animasyonu (Efendim'in tarifi)
+
+> *"Mockup ekranı, yanındaki yazılar vs hep birlikte uyum içinde diğer sayfaya
+> geçiş için uygun animasyonla değişmeli. Smooth ve akıcı."*
+
+- [ ] **Yön duyarlı:** sağa geçişte yeni sahne SAĞDAN girer, eski SOLA çıkar;
+      geriye geçişte tersi. (Mevcut `sceneExitY`/`sceneEnterY` dikey mantığının
+      yatay kardeşi: `sceneExitX` / `sceneEnterX` — aynı dosyaya eklenir, aynı
+      saf fonksiyon deseniyle, testli.)
+- [ ] **Mockup + copy TEK KOMPOZİSYON** hareket eder — ikisi aynı yönde, copy
+      biraz daha kısa mesafe (parallax derinliği; `SCRUB_DEPTH` korunur)
+- [ ] Spring: mevcut dil (`380/34`) korunur — Rosso'nun her yerinde aynı yay
+- [ ] Geçiş süresi ~600–700ms; 5 sn'lik bekleme buna dahil değil
+- [ ] Aynı anda yalnız 2 sahne görünür (giden + gelen) — `sceneMountWindow`
+      mantığı indeks tabanlı hâle gelir
+
+### 7.4 — Arka plan geçişi
+
+> *"Arka plan rengi vs her ekran farklı olacağından bir sayfadan diğerine
+> geçerken arka plan zarif bir şekilde geçişli biçimde değişmeli."*
+
+- [ ] `canvasBackground` + `accentAtProgress` **aynen kullanılır**; girdi
+      `progress` artık `useSpring`/`useMotionValue` ile aktif indekse yumuşatılır
+      (`index / (SCENE_COUNT - 1)`)
+- [ ] Renk geçişi mockup geçişiyle **aynı süreyi** paylaşır (senkron)
+- [ ] `canvasVignette` · `canvasGrain` · `sharedOrb` korunur — orb artık
+      indeks tabanlı sürüklenir
+
+### 7.5 — Butonlar (her cihaz tipi için özel)
+
+> *"Butonlar her cihaz tipi için özel olmalı, yatay kaydırmaya uygun olmalı."*
+
+| Cihaz | Kontrol |
+|---|---|
+| **Desktop** (`pointer: fine`) | Sahnenin sol/sağ **dışında** dikey ortalanmış yuvarlak cam butonlar (`‹` `›`). Hover'da accent glow. Sahneyi örtmez. |
+| **Tablet** | Aynı butonlar, sahneye daha yakın; dokunma hedefi **min 44×44px** |
+| **Mobil** | Ok butonları sahnenin **altında**, nokta göstergesiyle aynı satırda — yanlarda yer yok. Asıl etkileşim **swipe**. |
+
+- [ ] **Swipe:** tüm dokunmatik cihazlarda yatay sürükleme (mevcut `motion/react`
+      `drag="x"` + `dragConstraints`); eşik aşılırsa geçer, aşılmazsa geri yaylanır
+- [ ] ⚠ **Dikey scroll'u ÇALMAZ:** yatay sürükleme yalnız yatay niyet belirginse
+      yakalanır (`dragDirectionLock`) — kullanıcı sayfayı aşağı kaydırabilmeli
+- [ ] **Klavye:** bölüm odaktayken `←` / `→` sahne değiştirir
+- [ ] İlk sahnede `‹` ve son sahnede `›` **devre dışı değil** — döngüsel
+
+### 7.6 — Gösterge (mevcut `storyRail` yerine)
+
+- [ ] Mevcut `storyRailFill` (scroll'a bağlı ilerleme çubuğu) → **nokta dizisi**
+      (8 nokta; aktif olan accent renginde ve geniş)
+- [ ] Noktalar **tıklanabilir** — doğrudan o sahneye atlar
+- [ ] `stepCounter` (`03/08`) korunabilir, noktaların yanında mono
+- [ ] Otomatik ilerleme açıkken aktif nokta **5 sn'lik ilerleme halkası** çizer
+      (kullanıcı ne zaman geçeceğini bilsin; `reduced-motion`'da halka yok)
+
+### 7.7 — Erişilebilirlik (yeni yüzey — 4 boşluk denetimi)
+
+- [ ] `role="region"` + `aria-roledescription="carousel"` + `aria-label`
+- [ ] Ok butonları ve noktalar gerçek `<button>` — `aria-label` Türkçe
+      ("Sonraki modül", "3. modüle git")
+- [ ] Aktif sahne `aria-hidden={false}`, diğerleri `true` — ⚠ mevcut kodda bu
+      dinamik bağlanmıştı (2026-07-31 düzeltmesi), **korunmalı**
+- [ ] `aria-live="polite"` yalnız modül etiketinde (mevcut `scrubBadge` deseni)
+- [ ] **Focus ring:** ok butonları ve noktalarda görünür (§ 4 boşluk dersi)
+- [ ] Otomatik ilerleme kullanıcı odaktayken durur → WCAG 2.2.2 (Pause/Stop)
+
+### 7.8 — Temizlik
+
+- [ ] `pinSection` yüksekliği (`--scene-count` × 100vh) kalkınca **sayfa
+      belirgin kısalır** — sonraki bölümle arası boşluk yeniden ölçülür
+- [ ] `recap-journey-scroll.module.css`: `stickyStage` / `storyRail*` /
+      `scrollCue` ("Kaydır" ipucu) **kaldırılır** — artık yanlış yönlendirme
+- [ ] `bridgeHead` metni güncellenir: *"Aşağı kaydır"* → yatay dile uygun
+      (ör. *"Sekiz modül, tek hikâye"* başlığı kalır; alt satır değişir)
+- [ ] `preload-showcase-images.ts` korunur — komşu sahne önden yüklenir
+
+### 7.9 — Doğrulama
+
+| Adım | Beklenen |
+|---|---|
+| Sayfa açılır, vitrine gelinir | 5 sn sonra kendiliğinden 2. sahneye geçer |
+| Sağ oka basılır | Anında geçer, timer sıfırlanır |
+| Mobilde sola swipe | Sahne değişir; dikey scroll bozulmaz |
+| Bölüm ekrandan çıkar | Otomatik ilerleme durur (arka planda dönmez) |
+| `prefers-reduced-motion` | Otomatik ilerleme yok, butonlar çalışır |
+| Klavye `→` | Sahne değişir, focus ring görünür |
+| 8. sahnede `›` | 1. sahneye döner |
+| Arka plan | Her geçişte mockup'la senkron, zarif renk geçişi |
+
+**Regresyon:** `scrolly-timeline.test.ts` geçer · yatay scroll YASAK (§ feedback)
+· `npm run type-check` · `lint` · `build`.
 
 ---
 
@@ -815,39 +970,68 @@ liste kartları (`top-artists-card.module.css`, `top-tracks-card.module.css`, �
 
 ---
 
-## H-FAZ 1 — Kart 2 yeniden tasarım: Manifesto (R1)
+## H-FAZ 1 — Kart 2 yeniden tasarım: Manifesto (R1) — ✅ KARAR VERİLDİ
 
 **Dosyalar:** `manifesto-card.tsx` · `manifesto-card.module.css`
 
 Mevcut: 4 dev sayı zikzak — Efendim *"ekrana 4 veri koymaktan başka bir şey değil"*.
 
-### 1.1 — Yaratıcı yön (3 seçenek — uygulamada biri seçilir)
+### ✅ Seçim: **A — Tek kahraman**, ORTAYA HİZALI (Efendim, 2026-08-06)
 
-**A — Tek kahraman (önerilen):**
-- Dakika viewport'un ~%35–45'i — tek odak
-- Şarkı / sanatçı / tür küçük uydu etiketler (köşe veya alt bant)
-- Arka plan: çok hafif radial glow (dominant tür renginden veya nötr amber)
-- Motion: dakika sayacı 0→N; uydu etiketler 200ms stagger
+> *"A — Tek kahraman seçelim, ortaya hizalanmış olur iyi durur."*
 
-**B — Dalga / ritim:**
-- 4 metrik, tek yatay waveform üzerinde peak noktaları
-- "Dinleme nabzı" — veri görselleştirme, yorum cümlesi yok
-- Motion: çizgi soldan çizilir, peak'lerde sayılar belirir
+Kararın özü: sorun "4 veri" değil, **4 veriye eşit ağırlık vermek**. Poster tek
+bir şey söyler. Dakika kahraman olur; diğer üçü uyduya iner.
 
-**C — Film poster credits:**
-- Dikey tipografi kolonu; sayılar tek kompozisyonda ama hiyerarşik
-- Üstte ince eyebrow: dönem etiketi (issue label recap'ten)
-- Alt dipnot: mevcut `car_sessions` / `genre_count` / `new_artists` korunur
+⚠ **Zikzak KALDIRILIR.** Mevcut `lineLeft`/`lineRight` düzeni (R1.2 "Balanced
+Brutalism") Efendim'in kararıyla geçersiz — yeni düzen **merkez hizalı**.
 
-### 1.2 — Kurallar (design.md §1)
+### 1.1 — Hedef kompozisyon
+
+```
+        ┌──────────────────────────┐
+        │       TEMMUZ 2026        │  ← ince eyebrow, mono, letter-spacing
+        │                          │
+        │                          │
+        │        12.847            │  ← KAHRAMAN, viewport'un %35–45'i
+        │        DAKİKA            │  ← birim, sayının %50 opaklığı
+        │                          │
+        │  418 şarkı · 197 sanatçı │  ← uydu şerit, tek satır
+        │       · indie rock       │
+        │                          │
+        │  Bunun 31 saatini        │  ← dipnotlar (mevcut, korunur)
+        │  arabada dinledin.       │
+        └──────────────────────────┘
+```
+
+- [ ] Dakika: `clamp()` ile viewport'un %35–45'i; `font-variant-numeric: tabular-nums`
+- [ ] Birim (`DAKİKA`): sayının altında, %50 opaklık — mevcut `.unit` hiyerarşisi korunur
+- [ ] Şarkı / sanatçı / baskın tür → **tek satırlık uydu şeridi** (`·` ayraçlı)
+- [ ] Dar ekranda uydu şeridi 2 satıra sarar — yatay scroll YASAK (§ feedback)
+- [ ] Eyebrow: dönem etiketi (`cover.period_label` payload'da mevcut)
+- [ ] Tüm blok merkez hizalı (`text-align: center`), dikey olarak da ortalanmış
+
+### 1.2 — Motion
+
+- [ ] Dakika sayacı **0 → N** sayar (spring 380/34, mevcut dil)
+- [ ] Uydu şeridi + dipnotlar 200ms gecikmeyle belirir (mevcut stagger korunur)
+- [ ] `prefers-reduced-motion`: sayaç yok, doğrudan son değer
+
+### 1.3 — Kurallar (design.md §1 — değişmedi)
 
 - [ ] Algoritmik yorum cümlesi **eklenmez** ("sen bir X'sin" vb.)
 - [ ] Kutucuk/border/radius yok — editorial poster
-- [ ] Mevcut dipnotlar (araba, tür çeşitliliği, keşif) korunabilir
+- [ ] Mevcut dipnotlar (araba, tür çeşitliliği, keşif) **korunur**
+- [ ] Baskın tür yoksa uydu şeridinden düşer, satır boş basılmaz (mevcut kural)
 
-### 1.3 — Onay kapısı
+### 1.4 — Veri notu (ölçüldü 2026-08-06)
 
-- [ ] Efendim A/B/C seçimi — mockup veya canvas önizleme sonrası kod
+`build_manifesto_payload` (`worker/app/pipeline/recap_runner.py`) zaten
+`minutes` / `tracks` / `artists` / `dominant_genre` üretiyor. **Yeni alan
+gerekmez** — bu tamamen bir sunum değişikliği, worker'a dokunulmaz.
+
+**Doğrulama:** iPhone SE'de dakika taşmaz · uydu şeridi yatay scroll yapmaz ·
+dipnotlar footer safe-zone'un (H-FAZ 0) üstünde kalır.
 
 ---
 
@@ -1155,40 +1339,33 @@ Hedef his: *"Hikâye burada bitmiyor ama bir perde iniyor — devam sinyali var.
 
 ---
 
-# Uygulama sırası (tüm plan)
+# Uygulama sırası — KALAN İŞ (2026-08-06 güncellendi)
+
+Yukarıdaki fazların çoğu bitti. **Kalan yalnız iki iş var**, ikisi de
+Efendim'in kararına bağlanmış durumda — beklenen onay YOK:
 
 ```
-Öncelik 0 (mobil kırık — kullanıcı engeli):
-  F-FAZ 0–1 → mesajlaşma klavye + viewport (M1 kritik)
-  F-FAZ 2   → toggle/ayarlar → sohbet header
-  G-FAZ 2   → playlist grid/list toggle (çalışmayan buton)
-  H-FAZ 0   → recap footer safe-zone (kart 3–4 örtüşme)
-
-Öncelik 1 (görünür kırık / sayfa karmaşıklığı):
-  I-FAZ 0   → journey podyum uzun isim + layout fix (hızlı)
-  H-FAZ 1   → manifesto kart 2 yeniden tasarım (Efendim onayı A/B/C)
-  H-FAZ 3–4 → recap 5–9 sinematik + plaket
-  I-FAZ 1–4 → journey podyum + shift + bugün + finale
-  G-FAZ 0–1 → playlist hero aksiyonlar + automations taşıma
-  G-FAZ 3–4 → toolbar boşluk + klasör sırası
-  B-FAZ 1  → login kolaj görselleri (hızlı kazanım)
-  D-FAZ 1  → settings hesap kartı
-  E-FAZ 1–2 → data spotify kartı
-
-Öncelik 2 (ürün yüzü):
-  C-FAZ 1  → genre DNA sinematik
-  A-FAZ 0  → landing altyapı
-  A-FAZ 1  → hero responsive
-
-Öncelik 3 (vitrin mockup'ları):
-  A-FAZ 2 → keşfet (en kritik)
-  A-FAZ 3–6 → taste, profil/mesajlar, journey, tablet
-  F-FAZ 3 → vitrin mesajlar mockup (A-FAZ 4 ile birlikte)
+1. A-FAZ 7 → Vitrin yatay carousel        (büyük; etkileşim modeli değişiyor)
+2. H-FAZ 1 → Manifesto kart 2 "tek kahraman"  (küçük; tek bileşen + CSS)
 ```
 
-Paralel: B + D + E farklı dosyalar — aynı sprint'te yapılabilir.
-**F-FAZ 0–1** mesajlaşma dosyalarına dokunur — diğerleriyle çakışmaz.
-A-FAZ 0 bitmeden A-FAZ 2'ye geçme.
+**Sıra önerisi:** önce **H-FAZ 1** (küçük, kapalı devre, tek kart), sonra
+**A-FAZ 7** (geniş yüzey, testli). İkisi farklı dosyalarda — çakışmaz, ama
+A-FAZ 7 `scrolly-timeline.ts`'e yeni fonksiyon ekleyeceği için o dosyaya
+paralel dokunulmamalı.
+
+<details>
+<summary>Biten fazların özgün sırası (referans)</summary>
+
+```
+Öncelik 0: F-FAZ 0–1 · F-FAZ 2 · G-FAZ 2 · H-FAZ 0
+Öncelik 1: I-FAZ 0 · H-FAZ 3–4 · I-FAZ 1–4 · G-FAZ 0–1 · G-FAZ 3–4 ·
+           B-FAZ 1 · D-FAZ 1 · E-FAZ 1–2
+Öncelik 2: C-FAZ 1 · A-FAZ 0 · A-FAZ 1
+Öncelik 3: A-FAZ 2 · A-FAZ 3–6 · F-FAZ 3
+```
+
+</details>
 
 ---
 

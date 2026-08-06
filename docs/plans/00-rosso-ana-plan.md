@@ -6,6 +6,20 @@
 > **açık işlerin listesidir.** "✅ uygulandı" satırı burada yaşamaz.
 >
 > **Aktif branch:** `feature/phase-5` (Railway/Vercel auto-deploy bağlı).
+>
+> ## 🔔 2026-08-06 — Efendim'in 7 açık kararı KAPANDI (uygulama yok, yalnız plan)
+>
+> | Konu | Karar |
+> |---|---|
+> | Manifesto kart 2 | ✅ **A — Tek kahraman**, ortaya hizalı → `ui-revision-plan.md` H-FAZ 1 |
+> | Landing vitrin | 🔴 Scroll scrub **bırakıldı** → otomatik yatay carousel → **A-FAZ 7** |
+> | Taste kimlik drawer | ✅ Kapandı — *"mevcut hâli gayet güzel"* |
+> | Dashboard donut | ✅ Kapandı — zaten yok, yerinde Keşfet kartı |
+> | Eşleşme V2 (üç kulvar) | 🗑 **SİLİNDİ** — sosyal modül planı sıfırdan yazılacak |
+> | Dinleme yaşı (A13.8) | ✅ **Algoritma çözüldü** → `(bugün − y) + x`; artık uygulanabilir |
+> | Geçmiş recap üretimi | 🔍 Kod zaten yapıyor görünüyor → **doğrulama fazı** açıldı |
+> | Vitrin avatarları | ✅ Konusuz — `test-fixtures/`'ta 30 profil var, madde bayatmış |
+>
 > **Son ölçüm:** 2026-08-02 — plan **koda/canlıya karşı tarandı** (§6.1: belgedeki
 > maddeye güvenme, yeniden ölç). **Beş P0/P1 maddesi ölçümde ZATEN ÇÖZÜLÜ çıktı**
 > ve plandan silindi: playlist cron 403 guard'ı (`skipped_users:1` ile canlıda
@@ -120,7 +134,7 @@ performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
 
 ## 🟡 P1 — TASARIM/KARAR VERİLDİ, KOD BEKLİYOR
 
-### FAZ UI-REVISION — çoğu uygulandı, 2 kalem Efendim'de (2026-08-02)
+### FAZ UI-REVISION — çoğu uygulandı, kalan 2 iş karara bağlandı (2026-08-06)
 
 > Plan: [`ui-revision-plan.md`](ui-revision-plan.md)
 > Kapsam: landing vitrin · auth · taste Genre DNA · settings hesap · data
@@ -130,14 +144,17 @@ performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
 **Biten:** B-1 · C-1 · D-1 · E-1,2 · F-0,1,2 · G-0..4 · H-0,3,4 · I-0..4 ·
 A-0.2, A-0.3, A-1, A-3, A-5, A-6 → `logs/2026-08-02.md`
 
-**Kalan (ikisi de Efendim'in kararına bağlı):**
+**Kalan — 2026-08-06'da KARARA BAĞLANDI, onay beklemiyor:**
 
-1. **A-FAZ 0.1 / 2 / 4 — avatar varlıkları.** Repoda gerçek profil fotoğrafı
-   yok; vitrin avatar yerine vibe kartı kullanıyor — planın kuzey yıldızı
-   #3'ünün doğrudan ihlali. 4 avatar dosyası gerekiyor, görsel üretilemez.
-   Keşfet ve Profil/Mesajlar mockup'ları buna bağlı.
-2. **H-FAZ 1 — manifesto kart 2.** Planın kendi onay kapısı: A/B/C yaratıcı
-   yön seçimi Efendim'de.
+1. 🔴 **A-FAZ 7 — Vitrin yatay carousel** (YENİ, büyük iş). Dikey scroll scrub
+   kaldırılıyor; 5 sn'de bir otomatik ilerleyen yatay carousel + ok butonları +
+   swipe + senkron arka plan geçişi. Efendim: *"landing için tek sorunumuz
+   vitrin, istediğim kaliteye getiremedim."*
+2. ✅ **H-FAZ 1 — manifesto kart 2:** **A (Tek kahraman)** seçildi, ortaya
+   hizalı. Dakika kahraman; şarkı/sanatçı/tür uydu şeridine iner. Zikzak kalkar.
+3. ✅ **A-FAZ 0.1 / 2 / 4 — konusuz.** "Repoda profil fotoğrafı yok" maddesi
+   BAYATMIŞ: `test-fixtures/` altında 15 erkek + 15 kadın profil, her birinde 2
+   fotoğraf var; 4'ü zaten `public/`'e kopyalanmış (ölçüldü 2026-08-06).
 
 Ayrıca **görsel doğrulama** bekliyor (§5.2): uygulanan tüm yüzeyler Efendim'in
 ekran görüntüsüyle denetlenecek.
@@ -158,15 +175,17 @@ sihirbazı · palet duplikasyonu · admin jobs pagination + danger zone · KVKK 
 30 gün soft-delete · SSR streaming/Suspense · **auth iki-sütun** (`AuthShell` tüm
 sayfalarda, `forgot-password` dahil — sol panel kaybolmuyor).
 
-#### Açık madde 1 — Taste kimlik detay paneli (drawer) YOK
-Spec 3 ayrı görev promptunda "kartlardan birine tıklayınca `backdrop-blur-xl`
-detay paneli açılsın" diyordu. Ölçüm: `src/components/taste/` altında drawer
-bileşeni yok; `taste/page.tsx:130`'da yalnız *yorum* olarak "Modal açılıyor
-(drawer deseni)" yazıyor.
-- [ ] Karar: Modal deseni yeterli mi, yoksa spec'teki drawer yazılacak mı?
-      *(Efendim'in taste kimlik bölümü 2026-07-28'de yeniden düzenlendi —
-      IdentityTriptych silindi, tam-genişlik bölümlere dönüldü. Drawer isteği o
-      düzenle çelişebilir; önce bu netleşmeli.)*
+#### ✅ Açık madde 1 — Taste kimlik detay paneli (drawer) → **KAPANDI** (Efendim, 2026-08-06)
+
+> Efendim: *"Mevcut taste kimlik kısmı gayet güzel, değişikliğe gerek yok."*
+
+Eski spec "kartlara tıklayınca `backdrop-blur-xl` drawer açılsın" diyordu. O
+istek, 2026-07-28'de Efendim'in taste kimlik bölümünü yeniden düzenlemesinden
+(IdentityTriptych silindi, tam-genişlik bölümlere dönüldü) **önceki** dünyaya
+aitti. Yeni düzen kartlara tıklamayı gerektirmiyor → madde konusuz.
+
+⚠ Ders: bir tasarım değişince, eski tasarımın detay istekleri kendiliğinden
+geçersiz olur. Spec maddesi hayatta kaldı diye iş hayatta demek değil.
 
 #### ✅ Açık madde 2 — Recap arşiv katmanlaması → **UYGULANMIŞ** (2026-08-06 ölçümü)
 Spec: *"arşiv düz monoton liste olmamalı; yıllık recap'ler poster kartları,
@@ -181,12 +200,25 @@ aylık'lar kompakt rozet/filmstrip"*.
 Ayrıca veri yetersiz yıllarda placeholder gösterilmiyor (yalnız içinde
 bulunulan yıl "henüz hazırlanacak" der) — spec'in ötesinde bir incelik.
 
-#### Açık madde 3 — Landing "WOW" ritmi ve Wrapped vurgusu
-Spec: hero sağı boş · monoton görsel ritim · Wrapped odağı sönük · kartlar düz ·
-CTA/footer zayıf. Ölçüm: `(marketing)/page.tsx`'te mockup/floating/waveform izi
-var ama spec'in istediği **stack kart + devasa Wrapped sahnesi** doğrulanmadı.
-- [ ] Landing katmanı denetimi (§4.5: `landing-design.md` BAĞLAYICI +
-      `design-taste-frontend` + `high-end-visual-design`), sonra eksikler.
+#### 🔴 Açık madde 3 — Landing: tek sorun VİTRİN (Efendim, 2026-08-06)
+
+> Efendim: *"Landing için tek sorunumuz vitrin, istediğim kaliteye getiremedim."*
+
+Spec'in eski şikayetleri (hero sağı boş · monoton ritim · CTA zayıf) **kapandı** —
+A-FAZ 1/3/5/6 uygulandı. Geriye kalan tek yüzey **vitrin bölümü**.
+
+**Karar: etkileşim modeli değişiyor.** Dikey scroll'a bağlı scrub bırakılıyor;
+yerine **otomatik ilerleyen yatay carousel** geliyor (5 sn'de bir tık tık, ok
+butonları + swipe, arka plan senkron geçişli).
+
+→ Tam tarif: [`ui-revision-plan.md`](ui-revision-plan.md) **A-FAZ 7**
+(etkileşim · durma kuralları · geçiş animasyonu · cihaza özel butonlar ·
+gösterge · erişilebilirlik · temizlik · doğrulama).
+
+⚠ Kök neden tek tek mockup'larda değildi: sahne kullanıcının kaydırma hızına
+teslim olduğu için kompozisyon hiçbir zaman "oturmuş" görünmüyordu. Altı faz
+boyunca içerik düzeltildi ama sorun **modeldeydi**.
+
 - [ ] ⚠ Landing metinleri saf Spotify'a göre güncellendi (07-28) — spec'teki
       "3 platform ikonu" ifadesi ARTIK GEÇERSİZ, uygulanmayacak.
 
@@ -198,25 +230,22 @@ araması boş döndü). Sorun tarif edilen davranıştan doğuyordu; o davranı�
 mevcut değil, dolayısıyla madde de yok. İleride daraltma eklenirse bu karar
 (minimal amblem vs ölçeklenen metin) o zaman verilir.
 
-#### Açık madde 5 — Dashboard kronotip kartı (BİLİNÇLİ KALDIRILDI, karar gerek)
-Spec "Platform Dağılımı yerine Kronotip kartı" istiyordu. Ölçüm:
-`insights-row.tsx:62` — kart **2026-07-27'de Efendim kararıyla kaldırıldı**
-(yandaki "Dinleme Ritmi" ile çakışıyordu); yerinde Platform Dağılımı donut'u
-duruyor. Ama Rosso artık **saf Spotify** → donut her kullanıcıda %100 Spotify
-gösteriyor, yani spec'in şikayet ettiği "ölü alan" sorunu **geri döndü**.
-- [ ] Karar: donut kaldırılsın mı (saf Spotify'da içgörü sıfır), yerine ne gelsin?
-      Kronotip taste'te zaten var (`heatmap-chrono`) — tekrar olmamalı.
-      **ÖLÇÜLDÜ 2026-08-02:** donut `source` kırılımı gösteriyor, platform değil
-      — Efendim'de `spotify_export` **%98,9** · `api_realtime` **%1,1**. Yani
-      neredeyse tam daire; şikayet edilen "ölü alan" ölçümle doğrulandı.
-      ⚠ Karar Efendim'in: bu bir tasarım tercihi, kendiliğinden değiştirilmedi.
+#### ✅ Açık madde 5 — Dashboard donut'u → **KAPANDI** (Efendim, 2026-08-06)
 
-      **YENİ ÖLÇÜM (2026-08-06):** kod zaten korunuyor —
-      `insights-row.tsx:94` `multiPlatform ? <donut> : <DiscoverPagesCard>`.
-      Yani **tek platformlu kullanıcıda donut hiç çizilmiyor**, yerine "Keşfet"
-      kartı geliyor. Saf Spotify'da "ölü alan" sorunu pratikte YOK.
-      Geriye yalnız şu kalıyor: donut'un `source` kırılımı (export vs realtime)
-      kullanıcıya bir şey anlatıyor mu? Bu hâlâ Efendim'in kararı.
+> Efendim: *"Dashboard donutu yok, yani olmamalı. Şu an zaten onun yerine
+> Keşfet kartı getirdik — o eski bir istekti."*
+
+Ölçüm bunu doğruluyor: `insights-row.tsx:94` →
+`multiPlatform ? <donut> : <DiscoverPagesCard>`. Rosso saf Spotify olduğu için
+**hiçbir kullanıcıda donut çizilmiyor**; yerine Keşfet kartı geliyor. Efendim'in
+ekran görüntüsünde de (2026-08-06) sağ üstte Keşfet kartı görünüyor —
+Dinleme Geçmişi + Anlar bağlantılarıyla.
+
+Spec'in şikayet ettiği "ölü alan" sorunu **çözülmüş**; `source` kırılımının
+(export %98,9 / realtime %1,1) kullanıcıya sunulması gündemden kalktı.
+
+⚠ `multiPlatform` dalı kodda duruyor ama pratikte ölü. Silmek için bir sebep
+yok (zararsız, ileride çok platform dönerse hazır) — kendiliğinden dokunulmadı.
 
 #### Açık madde 6 — ZIP verilerinin ürüne bağlanması
 Spec: hesap/teknik log ZIP'leri DB'ye işlendi ama hangi ekranda kullanılacağı
@@ -251,24 +280,118 @@ Yıllık motor (`top_year`) zaten canlı ve doğru. Genişletme işi:
 - [ ] `top_year` "yalnız Ocak" — yıl ortasında açan kullanıcı Ocak'a dek üretim
       görmez (Efendim kabul etti; UI notu telafi eder — bkz. AUTO-PL P0).
 
-### FAZ EŞLEŞME-V2 — Üç kulvar sıralama + gelişmiş filtreler
-Kulvarlar (Şu An / Değişmeyenler / Nadir-Ortak) ayrı sıralanacak, ortalama
-alınmayacak. Filtreler (yaş/şehir/cinsiyet/ilgi, ters-ilgi dahil) öneri motoruyla
-aynı altyapıyı paylaşacak.
-- [ ] Önce mevcut motoru canlı ölç (`pair_match_score`, `get_match_slots`).
-- [ ] Üç kulvar ayrı sıralama tasarımı → onay → kod.
+### 🔴 FAZ RECAP-GERİYE-DÖNÜK — geçmiş recap'lerin üretimini DOĞRULA (Efendim, 2026-08-06)
+
+> Efendim: *"Recap üretim motoru — kullanıcı Ağustos 2026'da kaydoldu, verilerini
+> getirdi ve verileri işlendiyse, kullanıcının tüm geçmiş recap'lerini üretir tek
+> seferlik. Sonrasında yeni aylık ve yıllıklar uygun aralıklarda üretilir. Yani
+> bunu bir kontrol etmeliyiz — kullanıcının geçmiş recap'leri verisi hazır
+> olduğunda üretilmeli."*
+
+⚠ **Bu bir "yapılacak iş" DEĞİL, bir DOĞRULAMA işi.** Kod okundu (2026-08-06):
+istenen davranış **zaten yazılmış** görünüyor.
+
+**Ölçülen kod yolu:**
+
+| Katman | Dosya | Davranış |
+|---|---|---|
+| Dönem listesi | `recap_periods_with_data` RPC | Kullanıcının **verisi olan TÜM dönemlerini** döndürür — tarih sınırı yok |
+| Üretim | `recap_runner.py::refresh_user_recaps` | Dönemleri **döngüyle dolaşır**, her biri için payload yazar |
+| Cari dönem koruması | `is_period_completed` | Bitmemiş ay/yılı **atlar** (2026-07-24 canlı olayı: 34 yarım kayıt) |
+| ZIP sonrası tetik | `post_import_refresh.py::refresh_after_import` | ZIP işlenir işlenmez **anında** çağırır — günlük cron beklenmez |
+| Nöbetçi | `audit_recap_coverage` | Beklenen ≠ yazılan ise `partial` + eksik etiketleri loglar |
+
+Yani "tek seferlik toplu geçmiş üretimi" ayrı bir iş değil: `refresh_user_recaps`
+her koştuğunda tüm geçmişi tazeliyor, ZIP sonrası da tetikleniyor.
+
+**§1.2 gereği koda değil ÖLÇÜME güvenilecek — yapılacaklar:**
+
+- [ ] Canlıda ölç: her gerçek kullanıcı için `recaps` satır sayısı vs
+      `recap_periods_with_data` dönem sayısı. **Eşit olmalı** (cari dönem hariç)
+- [ ] `audit_recap_coverage`'ı her kullanıcı için elle çağır — `missing_labels`
+      boş mu? Doluysa hangi dönemler ve neden
+- [ ] `system_logs` + `pipeline_runs`'ta `recap_refresh` outcome geçmişi:
+      `partial` dönen tur var mı? (nöbetçi sessizce uyarıyor olabilir)
+- [ ] En eski dönem gerçekten üretilmiş mi — kullanıcının ilk `play_events`
+      ayına ait recap **var mı**? (Ferzan'ın 2015'e uzanan ZIP verisi iyi bir test)
+- [ ] Yeni kullanıcı senaryosu: `post_import_refresh` sonrası `recaps_written`
+      sayısı loglara **kaç** yazılmış? 0 veya 1 ise geriye dönük üretim çalışmıyordur
+
+⚠ Eksik çıkarsa kök neden **üç yerden** biri olur: (a) `recap_periods_with_data`
+dönemleri kırpıyor, (b) `is_period_completed` fazla eleyici, (c) ZIP tetiği hata
+yutuyor (`post_import_refresh` her hatayı sessizce yutar — tasarım gereği, ama
+o yüzden log okunmalı).
+
+### 🗑 FAZ EŞLEŞME-V2 — SİLİNDİ (Efendim kararı, 2026-08-06)
+
+> Efendim: *"Eşleşme ve öneri keşif, yani genel olarak tüm sosyal medya
+> modülüne ilişkin kapsamlı bir istek setini getireceğim. Mevcutta bu sosyal
+> medya modülü ile ilgili plan dosyası varsa ya da plan kısmı, onları sil —
+> çünkü bayatlar."*
+
+Üç kulvar sıralaması, gelişmiş filtreler ve ilgili tüm alt maddeler bu
+dosyadan **kaldırıldı**. Sosyal modülün yeni planı Efendim'in getireceği
+istek setiyle **sıfırdan** yazılacak.
+
+⚠ Silinen maddeleri geri getirme: bayat oldukları için kaldırıldılar, unutuldukları
+için değil. Yeni set gelene kadar sosyal modüle plan yazılmaz.
+
+**Kod DEĞİŞMEDİ** — bu bir belge temizliği. Mevcut eşleşme motoru
+(`pair_match_score`, `get_match_slots`) canlıda çalışmaya devam ediyor.
 
 ### ✅ FAZ ZIP-ÜRÜN — TAMAMLANDI (2026-08-02)
 Altı paketin tamamı uygulandı; migration **0176-0193**. Belge arşive taşındı:
 [`../../archive/planlar/zip-verisi-urune-baglama-TAMAMLANDI.md`](../../archive/planlar/zip-verisi-urune-baglama-TAMAMLANDI.md)
 (☆ referans — otorite değil, sayıları yeniden ölç).
 
-**Açık kalan tek madde — Efendim'in kararı bekliyor:**
-**A13.8** (dinleme dönemi metaforu). Planın kendi şartı: *"listeningAge
-algoritması çözülmeden yapılmaz."* Wrapped ham verisi
-`{listeningAge: 41, windowStartYear: 2000, decadePhase: "early"}` — 41'in
-ne olduğu bilinmiyor. Kendi `release_year` ortalamamızdan metafor uydurmak,
-Spotify'ın söylediğinden başka bir şeyi onun diliyle söylemek olur.
+**Açık kalan tek madde — ✅ ALGORİTMA ÇÖZÜLDÜ (Efendim, 2026-08-06):**
+
+### A13.8 — Dinleme yaşı ("müzik yaşın")
+
+Planın şartı *"listeningAge algoritması çözülmeden yapılmaz"* idi. **Efendim
+algoritmayı çözdü** — Spotify'ın 41 sayısı artık bilinmeyen değil:
+
+> Efendim: *"Spotify 2025 verimi inceleyip '2000'lerin erken dönemini
+> dinlemeyi seviyorsun ve müzik yaşın 41' demiş. Düşündüğünde, 2025'te 41
+> yaşında biri erken 2000'lerde 16–20 yaşlarında oluyor. Ben aslında 20
+> yaşındayım. Spotify şunu düşünüyor: kullanıcının yaşı x, dinlediği
+> müziklerin dönemlerinin ortalaması y. Kullanıcı y yılında x yaşında olmak
+> için şu an kaç yaşında olurdu?"*
+
+**Formül:**
+
+```
+dinleme_yasi = (bugünkü_yıl − y) + x
+
+  x = kullanıcının gerçek yaşı
+  y = dinlediği müziklerin çıkış yıllarının ortalaması
+```
+
+Efendim'in örneğiyle doğrulanıyor: x=20, y≈2004, bugün 2025
+→ (2025 − 2004) + 20 = **41**. ✅ Spotify'ın sayısıyla birebir.
+
+Yani sayı şunu söylüyor: *"Bu müzikleri çıktıkları dönemde senin yaşındayken
+dinleyen biri, bugün kaç yaşında olurdu."*
+
+- [ ] `y` hesabı: `tracks.release_year` **ağırlıklı** ortalaması (dinleme
+      sayısına göre; düz ortalama tek dinlenen eski parçayı fazla sayar)
+- [ ] `x` kaynağı: kullanıcının doğum yılı — ⚠ **ÖLÇÜLECEK**, profilde var mı?
+      Yoksa bu kart o kullanıcıda basılmaz (uydurma yaş YASAK)
+- [ ] `release_year` kapsaması ölçülecek — çok düşükse ortalama yanıltır,
+      eşik altında kart basılmaz
+- [ ] Recap payload'ına `listening_age` anahtarı (kart değil, **satır**;
+      A13.7/A13.2 ile aynı `extras` bölgesinde)
+- [ ] Copy: algoritmik kişilik yorumu YOK. Sayı + ne demek olduğu, düz:
+      *"Müzik yaşın: 41 — bu şarkıları çıktıkları dönemde senin yaşındayken
+      dinleyen biri bugün 41 yaşında olurdu."*
+
+⚠ **Spotify'ın sayısı KOPYALANMAZ.** Kendi verimizden kendi hesabımızı
+yaparız; Wrapped yalnız algoritmayı anlamak için referans oldu (mood
+profilinde olduğu gibi — bkz. `wrapped-duygu-kalibrasyon.mjs`).
+
+⚠ Doğrulama fırsatı: Efendim'in kendi Wrapped'ı 41 diyor. Bizim hesabımız
+Efendim'in verisinde 41'e yakın çıkmalı — çıkmıyorsa `y` tanımımız Spotify'ınkinden
+farklı demektir (§1.2: ölçüme güven).
 
 Gerekçe arşivi: [`../reference/zip-verisi-karar-gerekceleri.md`](../reference/zip-verisi-karar-gerekceleri.md)
 

@@ -1,7 +1,10 @@
 import React, { useMemo } from 'react'
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
+  Button,
   Card,
   EmptyState,
   FadeIn,
@@ -12,9 +15,10 @@ import {
   Text,
 } from '@/components/ui'
 import { CoverArt } from '@/components/cover-art'
-import { useJourneyYears, type JourneyCover, type JourneyYearRow } from '@/lib/queries'
+import { useJourneyYears, type JourneyCoverRow, type JourneyYearRow } from '@/lib/queries'
 import { formatNumber, formatPercent, formatMinutesHuman } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
+import type { TasteStackParams } from '@/navigation/TasteNavigator'
 import { colors, radius, space } from '@/theme/tokens'
 
 /**
@@ -32,6 +36,7 @@ import { colors, radius, space } from '@/theme/tokens'
  * Veri: `journey_year_pkg` — hazır paket (`useJourneyYears`).
  */
 export function JourneyYearsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<TasteStackParams>>()
   const years = useJourneyYears()
   const insets = useSafeAreaInsets()
 
@@ -82,6 +87,19 @@ export function JourneyYearsScreen() {
       <FlatList
         data={sorted}
         keyExtractor={(item) => String(item.year)}
+        ListHeaderComponent={
+          <View style={styles.immersiveBand}>
+            <Text variant="eyebrow" color={colors.accent}>Tam yolculuk</Text>
+            <Text variant="body" color={colors.textSecondary} style={styles.immersiveBody}>
+              Yılların, kırılman ve bugünün tek uzun sahnede — dinleme hikâyenin tam hâli.
+            </Text>
+            <Button
+              label="Tam yolculuğu aç"
+              onPress={() => navigation.navigate('JourneyImmersive')}
+              style={styles.immersiveBtn}
+            />
+          </View>
+        }
         contentContainerStyle={[styles.listContent, { paddingBottom: space[16] + insets.bottom }]}
         showsVerticalScrollIndicator={false}
         renderItem={({ item, index }) => <YearCard year={item} index={index} />}
@@ -165,7 +183,7 @@ function Metric({ label, value }: { label: string; value: string }) {
  * ⚠ Sayfa gövdesi yatay kaymaz (§5 yatay scroll yasağı); kaydırma bu şeridin
  * KENDİ kabında olur — kural bunu açıkça serbest bırakır.
  */
-function YearCovers({ covers: input, year }: { covers?: JourneyCover[]; year: number }) {
+function YearCovers({ covers: input, year }: { covers?: JourneyCoverRow[]; year: number }) {
   const covers = (input ?? []).slice(0, 10)
   if (covers.length === 0) return null
 
@@ -193,6 +211,14 @@ function YearCovers({ covers: input, year }: { covers?: JourneyCover[]; year: nu
 
 const styles = StyleSheet.create({
   listContent: { paddingHorizontal: space[5], paddingTop: space[4] },
+  immersiveBand: {
+    marginBottom: space[6],
+    paddingBottom: space[6],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  immersiveBody: { marginTop: space[2], lineHeight: 20 },
+  immersiveBtn: { marginTop: space[4], alignSelf: 'flex-start' },
   card: { marginBottom: space[3] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   /** Yıl bir kimlik anıdır — büyük sayı (§3.5). Accent ALMAZ (§3.1). */

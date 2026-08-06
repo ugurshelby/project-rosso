@@ -1,0 +1,17 @@
+# EAS build arşivinden gereksiz dosyaları çıkar (182 MB → küçük paket).
+# Kaynak: apps/mobile — monorepo kökü yine dahil olabilir; üst dizinleri de süz.
+
+../.next
+../node_modules
+../docs
+../logs
+../worker
+../supabase
+../.git
+../archive
+**/.next
+**/node_modules
+**/*.test.ts
+**/*.test.tsx
+coverage
+.git

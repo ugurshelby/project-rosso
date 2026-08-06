@@ -1,0 +1,240 @@
+import React from 'react'
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Ionicons } from '@expo/vector-icons'
+import { Text } from '@/components/ui'
+import { colors, radius, space } from '@/theme/tokens'
+
+/** Dokunma hedefi ≥44pt (design.md §6). */
+const MIN_TOUCH = 44
+const HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 }
+
+interface StoryBarProps {
+  keys: string[]
+  index: number
+  onGo: (i: number) => void
+  style?: StyleProp<ViewStyle>
+}
+
+/**
+ * Üst story-bar — tıklanabilir segmentler (web recap-deck §5).
+ * İnce çubuk görünür; dokunma alanı dikeyde genişletilir.
+ */
+export function RecapStoryBar({ keys, index, onGo, style }: StoryBarProps) {
+  if (keys.length <= 1) return null
+
+  return (
+    <View style={[styles.storyBar, style]} accessibilityRole="tablist">
+      {keys.map((key, i) => {
+        const seen = i <= index
+        const active = i === index
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityLabel={`${i + 1}. karta git`}
+            accessibilityState={{ selected: active }}
+            onPress={() => onGo(i)}
+            hitSlop={HIT_SLOP}
+            style={styles.segmentPressable}
+          >
+            <View
+              style={[
+                styles.segment,
+                seen && styles.segmentSeen,
+                active && styles.segmentActive,
+              ]}
+            />
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+interface CloseButtonProps {
+  onPress: () => void
+  topInset: number
+}
+
+export function RecapStoryClose({ onPress, topInset }: CloseButtonProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Recap arşivine dön"
+      hitSlop={HIT_SLOP}
+      style={[styles.closeBtn, { top: topInset + space[2] }]}
+    >
+      <Ionicons name="close" size={24} color={colors.textPrimary} />
+    </Pressable>
+  )
+}
+
+interface NavZonesProps {
+  index: number
+  total: number
+  onPrev: () => void
+  onNext: () => void
+  isLastCard: boolean
+}
+
+/**
+ * Sol/sağ tap-zone — yan ok butonu yok (web ile aynı).
+ * Geniş alan: başparmakla rahat gezinme.
+ */
+export function RecapStoryNavZones({ index, total, onPrev, onNext, isLastCard }: NavZonesProps) {
+  if (total <= 1) return null
+
+  return (
+    <View style={styles.navZones} pointerEvents="box-none">
+      <Pressable
+        style={styles.navZoneLeft}
+        accessibilityRole="button"
+        accessibilityLabel="Önceki kart"
+        accessibilityState={{ disabled: index === 0 }}
+        disabled={index === 0}
+        onPress={onPrev}
+      />
+      <Pressable
+        style={styles.navZoneRight}
+        accessibilityRole="button"
+        accessibilityLabel={isLastCard ? 'Recap arşivine dön' : 'Sonraki kart'}
+        onPress={onNext}
+      />
+    </View>
+  )
+}
+
+interface FooterProps {
+  index: number
+  total: number
+  bottomInset: number
+}
+
+export function RecapStoryFooter({ index, total, bottomInset }: FooterProps) {
+  return (
+    <View
+      style={[styles.footer, { paddingBottom: Math.max(bottomInset, space[3]) }]}
+      accessibilityLabel={`Kart ${index + 1} / ${total}`}
+    >
+      <Text variant="eyebrow" color={colors.textTertiary}>
+        {index + 1} / {total}
+      </Text>
+    </View>
+  )
+}
+
+/** Chrome katmanı — safe-area + overlay düzeni. */
+export function RecapStoryChrome({
+  cardKeys,
+  index,
+  total,
+  onGo,
+  onPrev,
+  onNext,
+  onClose,
+  isLastCard,
+}: {
+  cardKeys: string[]
+  index: number
+  total: number
+  onGo: (i: number) => void
+  onPrev: () => void
+  onNext: () => void
+  onClose: () => void
+  isLastCard: boolean
+}) {
+  const insets = useSafeAreaInsets()
+
+  return (
+    <View style={styles.chromeRoot} pointerEvents="box-none">
+      <RecapStoryClose onPress={onClose} topInset={insets.top} />
+      <RecapStoryBar
+        keys={cardKeys}
+        index={index}
+        onGo={onGo}
+        style={{ paddingTop: insets.top + space[2] + MIN_TOUCH }}
+      />
+      <RecapStoryNavZones
+        index={index}
+        total={total}
+        onPrev={onPrev}
+        onNext={onNext}
+        isLastCard={isLastCard}
+      />
+      <RecapStoryFooter index={index} total={total} bottomInset={insets.bottom} />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  chromeRoot: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 2,
+  },
+  storyBar: {
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: space[4],
+    paddingBottom: space[2],
+  },
+  segmentPressable: {
+    flex: 1,
+    minHeight: MIN_TOUCH,
+    alignItems: 'stretch',
+    justifyContent: 'flex-end',
+    paddingBottom: space[1],
+  },
+  segment: {
+    height: 3,
+    borderRadius: radius.sm,
+    backgroundColor: colors.border,
+  },
+  segmentSeen: {
+    backgroundColor: colors.accentSubtle,
+  },
+  segmentActive: {
+    backgroundColor: colors.accent,
+    height: 4,
+  },
+  closeBtn: {
+    position: 'absolute',
+    left: space[3],
+    zIndex: 3,
+    minWidth: MIN_TOUCH,
+    minHeight: MIN_TOUCH,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(10, 9, 16, 0.55)',
+  },
+  navZones: {
+    ...StyleSheet.absoluteFillObject,
+    flexDirection: 'row',
+    zIndex: 1,
+  },
+  navZoneLeft: {
+    width: '38%',
+    minHeight: MIN_TOUCH,
+  },
+  navZoneRight: {
+    flex: 1,
+    minHeight: MIN_TOUCH,
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingTop: space[3],
+    zIndex: 2,
+  },
+})

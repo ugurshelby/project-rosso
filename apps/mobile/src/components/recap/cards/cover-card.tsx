@@ -1,0 +1,153 @@
+import React, { useEffect, useRef } from 'react'
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Image } from 'expo-image'
+import { LinearGradient } from 'expo-linear-gradient'
+import { Text } from '@/components/ui'
+import { RecapCardFrame } from '../recap-card-frame'
+import { recapCoverArtUri, type RecapCoverArtId } from '@/lib/recap-cover'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { getWebBase } from '@/lib/web-base'
+import { colors, fontSize, space } from '@/theme/tokens'
+
+/**
+ * Kart 1 — vibe kapak, scrim, dönem başlığı (web cover-card mobil portu).
+ */
+export function RecapCoverCard({
+  title,
+  coverArtId,
+  issueLabel,
+}: {
+  title: string
+  coverArtId: string
+  issueLabel: string
+}) {
+  const reduced = usePrefersReducedMotion()
+  const { width } = useWindowDimensions()
+  const artSize = Math.min(width * 0.72, 320)
+  const webBase = getWebBase()
+  const uri =
+    webBase ? recapCoverArtUri(coverArtId as RecapCoverArtId, webBase) : null
+
+  const titleOpacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
+  const artScale = useRef(new Animated.Value(reduced ? 1 : 0.96)).current
+
+  useEffect(() => {
+    if (reduced) return
+    Animated.parallel([
+      Animated.timing(titleOpacity, {
+        toValue: 1,
+        duration: 220,
+        delay: 180,
+        useNativeDriver: true,
+      }),
+      Animated.spring(artScale, {
+        toValue: 1,
+        stiffness: 60,
+        damping: 22,
+        mass: 1,
+        useNativeDriver: true,
+      }),
+    ]).start()
+  }, [reduced, titleOpacity, artScale])
+
+  return (
+    <RecapCardFrame backgroundColor="#000">
+      {uri ? (
+        <>
+          <Image
+            source={{ uri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            alt=""
+            accessible={false}
+          />
+          <View style={styles.mirrorOverlay} />
+        </>
+      ) : null}
+
+      <LinearGradient
+        colors={[
+          'rgba(0,0,0,0.55)',
+          'rgba(0,0,0,0.35)',
+          'rgba(0,0,0,0.72)',
+          'rgba(0,0,0,0.92)',
+        ]}
+        locations={[0, 0.4, 0.78, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
+      <View style={styles.content}>
+        <Animated.View
+          style={[
+            styles.artWrap,
+            { width: artSize, height: artSize, transform: [{ scale: artScale }] },
+          ]}
+        >
+          {uri ? (
+            <Image
+              source={{ uri }}
+              style={styles.art}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              alt=""
+              accessible={false}
+            />
+          ) : (
+            <View style={[styles.art, styles.artFallback]} />
+          )}
+        </Animated.View>
+
+        <Animated.View style={{ opacity: titleOpacity }}>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+          <Text variant="label" color={colors.textTertiary} style={styles.issue}>
+            {issueLabel}
+          </Text>
+        </Animated.View>
+      </View>
+    </RecapCardFrame>
+  )
+}
+
+const styles = StyleSheet.create({
+  mirrorOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space[5],
+    paddingTop: space[16],
+    paddingBottom: space[20],
+    gap: space[6],
+  },
+  artWrap: {
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  art: {
+    width: '100%',
+    height: '100%',
+  },
+  artFallback: {
+    backgroundColor: colors.surfaceHi,
+  },
+  title: {
+    fontSize: 64,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: -2,
+    textAlign: 'center',
+  },
+  issue: {
+    textAlign: 'center',
+    marginTop: space[2],
+    letterSpacing: 0.14,
+    fontSize: fontSize.xs,
+  },
+})

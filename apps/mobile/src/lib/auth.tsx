@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { clearPersistedQueryCache } from './query-client'
 
 /**
  * Mobil auth durumu — Supabase session'ı dinler, tüm uygulamaya sağlar.
@@ -49,8 +50,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
 
     // Sonraki değişiklikler (login/logout/refresh).
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      if (alive) setSession(s)
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (!alive) return
+      if (event === 'SIGNED_OUT') {
+        void clearPersistedQueryCache()
+      }
+      setSession(s)
     })
 
     return () => {
@@ -84,12 +89,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signOut(): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase.auth.signOut()
+      await clearPersistedQueryCache()
+      setSession(null)
       if (error) {
-        setSession(null)
         return { error: error.message }
       }
       return { error: null }
     } catch {
+      await clearPersistedQueryCache()
       setSession(null)
       return { error: 'Sunucuya ulaşılamadı, oturum bu cihazda kapatıldı.' }
     }

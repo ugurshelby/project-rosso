@@ -12,15 +12,20 @@
     "test": "vitest run",
     "doctor": "npx --yes expo-doctor",
     "icons": "node scripts/generate-icons.js",
-    "check": "npm run type-check && npm run test && npm run doctor"
+    "check": "npm run type-check && npm run test && npm run doctor",
+    "build:apk": "eas build --platform android --profile preview --non-interactive"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "11.4.1",
     "@react-navigation/bottom-tabs": "^7.2.0",
     "@react-navigation/native": "^7.0.14",
     "@react-navigation/native-stack": "^7.2.0",
     "@supabase/supabase-js": "^2.108.2",
+    "@tanstack/query-async-storage-persister": "^5.101.4",
     "@tanstack/react-query": "^5.62.7",
+    "@tanstack/react-query-persist-client": "^5.101.4",
     "expo": "~54.0.0",
     "expo-build-properties": "~1.0.10",
     "expo-constants": "~18.0.0",

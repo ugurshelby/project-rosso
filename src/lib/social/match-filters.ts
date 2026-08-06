@@ -17,12 +17,32 @@ export interface MatchFilters {
   desiredPartnerInterests: string[]
 }
 
-export const EMPTY_MATCH_FILTERS: MatchFilters = {
+/**
+ * "Filtre yok" hâlinin referans değeri — karşılaştırma ve varsayılan için.
+ *
+ * ⚠ `readonly`: bu sabit PAYLAŞILAN bir nesne. Eskiden `getMatchFilters()`
+ * filtre kaydı olmayan her kullanıcıya bunun KENDİSİNİ döndürüyordu; çağıran
+ * taraf `interestKeys.push(...)` yapsa sabit kalıcı olarak kirleniyor ve
+ * sonraki tüm kullanıcılar yanlış filtre görüyordu (test yakaladı, Plan 10
+ * FAZ 7). Artık her çağrı kendi kopyasını alır — aşağıdaki `bosFiltreler()`.
+ */
+export const EMPTY_MATCH_FILTERS: Readonly<MatchFilters> = Object.freeze({
   ageMin: null,
   ageMax: null,
   sameCityOnly: false,
-  interestKeys: [],
-  desiredPartnerInterests: [],
+  interestKeys: Object.freeze([]) as unknown as string[],
+  desiredPartnerInterests: Object.freeze([]) as unknown as string[],
+})
+
+/** Her çağrıda TAZE "filtre yok" nesnesi — paylaşılan sabit sızmasın. */
+function bosFiltreler(): MatchFilters {
+  return {
+    ageMin: null,
+    ageMax: null,
+    sameCityOnly: false,
+    interestKeys: [],
+    desiredPartnerInterests: [],
+  }
 }
 
 export async function getMatchFilters(): Promise<MatchFilters> {
@@ -32,7 +52,7 @@ export async function getMatchFilters(): Promise<MatchFilters> {
     .select('age_min, age_max, same_city_only, interest_keys, desired_partner_interests')
     .maybeSingle()
 
-  if (!data) return EMPTY_MATCH_FILTERS
+  if (!data) return bosFiltreler()
 
   return {
     ageMin: data.age_min,

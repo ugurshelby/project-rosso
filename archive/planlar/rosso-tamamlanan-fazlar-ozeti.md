@@ -39,6 +39,10 @@ Commit `a59fcd0` + `a02d14b`. Plan: `done/recap-journey-anlati-kaldirma-ve-tam-v
 **Recap & Playlist backend:** `build_recap` RPC + persona motoru + aylık cron ·
 otomatik + manuel playlist üretimi (`get_top_tracks_for_rule` RPC + cron).
 
+**Mobil V1 (2026-08-06):** MR/MJ sinematik parite · M7 offline · M8 APK pipeline ·
+16 ekran. Plan: `archive/planlar/05-mobil-v1-teknik-plan-TAMAMLANDI.md`.
+Devam: `docs/plans/06-mobil-v2-teknik-plan.md`.
+
 **YT Music device-code OAuth geçişi:** Web redirect flow `ytmusicapi` ile
 uyumsuzdu, device-code akışına taşındı — bağlantı çalışıyor (playlist yazma
 kütüphane seviyesinde hâlâ kırık, bizim kodumuzda düzeltilecek bir şey yok).

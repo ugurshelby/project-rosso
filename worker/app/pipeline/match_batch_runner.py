@@ -54,6 +54,8 @@ def run_match_batch(client: Any) -> dict[str, Any]:
 
     processed = 0
     errors = 0
+    contrast_written = 0
+    contrast_errors = 0
     for uid in user_ids:
         try:
             client.rpc("build_match_batch", {"p_user_id": uid}).execute()
@@ -62,6 +64,31 @@ def run_match_batch(client: Any) -> dict[str, Any]:
             errors += 1
             logger.warning("match batch başarısız user=%s: %s", uid, str(exc)[:200])
 
+        # Plan 10 FAZ 5 — zıt kutup önerileri kalıcı tabloya (0226).
+        # ⚠ Efendim: "Zıt kutup da anlık hesaplanmamalı, performansı gözetmeliyiz."
+        # Ölçüldü (2026-08-06): anlık yol 20,2 ms / 1.683 blok; kalıcı tablodan
+        # okuma 0,36 ms / 8 blok — 56 kat hızlı, 210 kat az disk. Fark topluluk
+        # büyüdükçe açılır (anlık yol HER adayı tek tek hesaplıyor).
+        #
+        # ⚠ AYRI CRON AÇILMADI: yeni Railway servisi project rules §5 "dur ve sor"
+        # listesinde. Ayrıca aynı kullanıcı listesini iki kez dolaşmak gereksiz;
+        # zıt kutup zaten match_daily_slots'a bakıyor (aynı turda üretilmiş
+        # olması DOĞRU sıralama).
+        #
+        # ⚠ İZOLE: zıt kutup hatası eşleşme turunu BOZMAZ. Eşleşme ana üründür;
+        # zıt kutup keşif zenginleştirmesidir. Tablo boş kalırsa okuyucu RPC
+        # anlık yola düşer (0226 fallback) — ekran boşalmaz.
+        try:
+            client.rpc(
+                "persist_discover_contrast", {"p_user_id": uid, "p_limit": 10}
+            ).execute()
+            contrast_written += 1
+        except Exception as exc:  # noqa: BLE001
+            contrast_errors += 1
+            logger.warning(
+                "zıt kutup yazımı başarısız user=%s: %s", uid, str(exc)[:200]
+            )
+
     if processed == 0 and errors > 0:
         outcome = "error"
     elif errors > 0:
@@ -69,4 +96,10 @@ def run_match_batch(client: Any) -> dict[str, Any]:
     else:
         outcome = "success"
 
-    return {"outcome": outcome, "users_processed": processed, "errors": errors}
+    return {
+        "outcome": outcome,
+        "users_processed": processed,
+        "errors": errors,
+        "contrast_written": contrast_written,
+        "contrast_errors": contrast_errors,
+    }

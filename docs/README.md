@@ -111,15 +111,14 @@ docs/
 | Plan | Durum |
 |---|---|
 | [`00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) | çatı — hep açık. Kalan maddelerin çoğu **Efendim'in kararına** bağlı (landing WOW ritmi, donut, drawer/modal, eşleşme kulvarları) |
-| [`05-mobil-v1-teknik-plan.md`](plans/05-mobil-v1-teknik-plan.md) | **bekleyen:** kalıcı cache → 2 yeni bağımlılık, §5 gereği onay şart · APK build (agent login tetikleyemez) |
+| [`06-mobil-v2-teknik-plan.md`](plans/06-mobil-v2-teknik-plan.md) | **açık:** çift platform (Android+iOS) · OAuth (Google/Apple/Spotify) · performans · UX cilası · build/fiziksel doğrulama Efendim tetikler |
 | [`ui-revision-plan.md`](plans/ui-revision-plan.md) | vitrin mockup'ları uygulandı; **bekleyen:** H-FAZ 1 manifesto kart 2 → Efendim'in A/B/C seçimi |
 
-> **2026-08-06'da arşive taşınanlar (3):** `06-mobil-v2` (kalanlar V3'e
-> devredildi) · `09-instagram-ux` (P1–P8) · `08-gorsel-mimarisi` (görsel
-> doluluğu **%100 / %98,7**, hedef ≥%95'ti).
+> **2026-08-06'da arşive taşınanlar (4):** `05-mobil-v1` (MR/MJ/M7/M8 tamam) ·
+> `06-mobil-v2` eski sürüm (2026-08-04 prototip — kalanlar yeni `06-mobil-v2-teknik-plan`'a
+> devredildi) · `09-instagram-ux` · `08-gorsel-mimarisi`.
 >
-> ⚠ Kalan üçü taşınmadı: yaşam döngüsü kuralı *"planın **tamamı** bitince
-> taşınır"* diyor. `05` ve `ui-revision`'ın açık maddesi **yalnızca
+> ⚠ Kalan iki plan taşınmadı: `ui-revision`'ın açık maddesi **yalnızca
 > Efendim'e bağlı**; `00` çatı plan, hep açık kalır.
 
 > **İç klasörleme yok** (Efendim, 2026-07-19): `plans/active`+`plans/done` ve

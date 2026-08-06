@@ -71,6 +71,38 @@ export interface CommentInboxItem {
   senderAvatarUrl: string | null
 }
 
+/**
+ * Bana gelen bekleyen **eşleşme isteği** (Keşfet'teki "Tanış" karşılığı).
+ *
+ * ⚠ `comments` ile KARIŞTIRMA: iki ayrı tanışma yolu var —
+ *   · profil → "Tanış" → `comments`        (serbest metin, mesajlı)
+ *   · Keşfet → "Tanış" → `match_requests`  (mesajsız, uyum skorlu)
+ * Bu tip ikincisi. 0247'ye kadar hiçbir ekranda gösterilmiyordu.
+ */
+export interface MatchRequestInboxItem {
+  /** `respond_match_request(p_request, …)` bunu bekler. */
+  requestId: string
+  senderId: string
+  senderUsername: string | null
+  senderDisplayName: string | null
+  senderAvatarUrl: string | null
+  senderAge: number | null
+  senderBio: string | null
+  createdAt: string
+  /** Keşfet ile AYNI kaynaktan (0239 O5) — iki yüzeyde farklı sayı çıkmaz. */
+  affinityPct: number | null
+  sharedRare: SharedRareItem[]
+  sharedArtistCount: number
+  sharedTrackCount: number
+}
+
+/** Ortak nadir şarkı/sanatçı kartı (Keşfet ile aynı şekil). */
+export interface SharedRareItem {
+  name?: string
+  artist?: string
+  [key: string]: unknown
+}
+
 interface PublicRow {
   user_id: string | null
   username: string | null
@@ -317,6 +349,77 @@ export async function getCommentInbox(): Promise<CommentInboxItem[]> {
         senderAvatarUrl: prof?.avatarUrl ?? null,
       }
     })
+  } catch {
+    return []
+  }
+}
+
+/** `get_incoming_match_requests` ham satırı (0247 sözleşmesi). */
+interface MatchRequestRow {
+  request_id: string
+  sender_id: string
+  username: string | null
+  display_name: string | null
+  age: number | null
+  bio: string | null
+  main_photo_path: string | null
+  created_at: string
+  affinity_pct: number | null
+  shared_rare: SharedRareItem[] | null
+  shared_artist_count: number | null
+  shared_track_count: number | null
+}
+
+/**
+ * Bana gelen bekleyen **eşleşme istekleri** (Keşfet "Tanış" karşılığı).
+ *
+ * ⚠ 0247 öncesi bu veri HİÇBİR ekranda gösterilmiyordu: `match_requests`
+ * `src/` altında bir kez bile geçmiyordu. Keşfet'in ana aksiyonu karşı tarafa
+ * ulaşmıyordu — kabul RPC'si (`respond_match_request`) hazır olduğu hâlde.
+ *
+ * Fotoğraf `main_photo_path` → private bucket signed URL (`loadProfiles`
+ * deseni; burada tek sorgudan geldiği için doğrudan imzalanıyor).
+ * Hata/oturumsuz → boş dizi.
+ */
+export async function getMatchRequestInbox(): Promise<MatchRequestInboxItem[]> {
+  try {
+    const supabase = await createClient()
+    const me = await getCurrentUser()
+    if (!me) return []
+
+    const { data, error } = await supabase.rpc('get_incoming_match_requests', {
+      p_limit: 50,
+    })
+    if (error || !data) return []
+
+    const rows = data as MatchRequestRow[]
+    if (rows.length === 0) return []
+
+    // Fotoğrafları signed URL'e çevir (RPC yalnız storage_path döner).
+    const signed = await Promise.all(
+      rows.map(async (r) => {
+        if (!r.main_photo_path) return null
+        const { data: url } = await supabase.storage
+          .from('profile-photos')
+          .createSignedUrl(r.main_photo_path, SIGNED_URL_TTL)
+        return url?.signedUrl ?? null
+      }),
+    )
+
+    return rows.map((r, i): MatchRequestInboxItem => ({
+      requestId: r.request_id,
+      senderId: r.sender_id,
+      senderUsername: r.username,
+      senderDisplayName: r.display_name,
+      senderAvatarUrl: signed[i],
+      senderAge: r.age,
+      senderBio: r.bio,
+      createdAt: r.created_at,
+      affinityPct: r.affinity_pct,
+      sharedRare: Array.isArray(r.shared_rare) ? r.shared_rare : [],
+      sharedArtistCount: r.shared_artist_count ?? 0,
+      sharedTrackCount: r.shared_track_count ?? 0,
+    }))
   } catch {
     return []
   }

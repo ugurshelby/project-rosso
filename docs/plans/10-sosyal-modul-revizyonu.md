@@ -971,3 +971,109 @@ Nöbetçi organik kaybı **kırmızı çizgi** sayıyor — silinmişse migratio
 
 Test bitince veya havuz tükenince: `0244` migration'ı yeniden koşturulabilir
 (idempotent — `ON CONFLICT DO NOTHING` + baştan siler).
+
+
+---
+
+## 🔴 EFENDİM'İN TESTİ — 3 KIRIK BULUNDU VE DÜZELTİLDİ (2026-08-06)
+
+Efendim sistemi gerçek kullanıcı gibi test etti. Motor doğru çalışıyordu ama
+**üç kırık** çıktı — üçü de ölçümle kök nedene indirildi.
+
+### KIRIK 1 — `match_requests` hiçbir ekranda GÖSTERİLMİYORDU 🔴
+
+Efendim senaryodaki zeynep/gizem/nazlı'yı bulamadı. Sebep senaryo hatası değildi:
+
+| Ölçüm | Sonuç |
+|---|---|
+| `match_requests` kelimesi `src/` altında | **0 kez** geçiyor |
+| DB'de bekleyen istek | **3 adet** (`pending`) |
+| `respond_match_request` RPC | ✅ VAR (kabul/ret çalışıyor) |
+| Listeleyen RPC/sorgu | ❌ **YOK** |
+
+**Mimari ikiye bölünmüştü:**
+
+| Yol | Yazan | Okuyan ekran |
+|---|---|---|
+| Keşfet "Tanış" → `match_requests` | ✅ | ❌ **YOK** |
+| Profil "Tanış" → `comments` | ✅ | ✅ Tanışma İstekleri |
+
+Yani Keşfet'in **ana aksiyonu** karşı tarafa hiç ulaşmıyordu.
+
+**Çözüm (0247 + UI):** `get_incoming_match_requests` / `get_outgoing_match_requests`
+RPC'leri · Mesajlar'a **üçüncü sekme** ("Eşleşme İstekleri") · `getMatchRequestInbox()`
+· `respondMatchRequest()` · bildirim rozetine dahil edildi.
+
+⚠ Uyum yüzdesi `_affinity_pct` ile **Keşfet'le aynı kaynaktan** (0239 O5) —
+ayrı hesap yazsaydım iki yüzeyde farklı sayı çıkardı.
+
+### KIRIK 2 — yaş filtresi uygulanmıyordu 🔴
+
+| Ölçüm | Değer |
+|---|---|
+| Filtre DB'de | 25-30 ✅ (12:27'de kaydedilmiş) |
+| Slotların üretim zamanı | **11:22** ← filtreden ÖNCE |
+
+Filtre `build_match_batch` içinde **doğru çalışıyordu**; sorun o fonksiyonun
+filtre kaydından sonra hiç çağrılmamasıydı. Slotlar günlük donmuştu.
+
+**Çözüm:** `saveMatchFilters` / `clearMatchFilters` sonrası `refreshMatchSlots()`.
+
+⚠ `build_match_batch` idempotent (0237): `active` silinir, **`requested` /
+`matched` KORUNUR** — istek gönderdiğiniz kişi filtre daralsa da kaybolmaz.
+
+**Doğrulandı:** `nisa_erol` (20 yaş) düştü · `deniz_ozkan` (25) kaldı ·
+`defne`+`irem` (istek gönderilmiş) korundu.
+
+### KIRIK 3 — test profilleri boş görünüyordu 🟡
+
+| kaynak | ugur | test profilleri (önce) |
+|---|---|---|
+| user_taste_profile | 1 | 1 ✅ |
+| profile_interests | 8 | 7 ✅ |
+| **user_stats_pkg** | **1** | **0** ❌ |
+| **user_top_strips** | **40** | **3-11** ❌ |
+
+Dinleme kartı `stats_pkg`'den besleniyor — paket yoksa kart boş. `evergreen`
+şeridi test profillerinde **hiç yoktu**.
+
+**Çözüm (0248):** paketler her profilin **kendi verisinden türetildi** (uydurma
+sayı yok) → dinleme süresi ↔ şarkı sayısı ↔ tür dağılımı tutarlı.
+
+| | now | evergreen | tür | şarkı | sanatçı | söz |
+|---|---|---|---|---|---|---|
+| önce | 3-11 | **0** | — | — | — | 2-3 |
+| sonra | **20** | **20** | **20** | 237-323 | 130-166 | **4-5** |
+
+### Profil şablonu — TAM AYNA (Efendim kararı)
+
+> *"Profil sayfası şablon olur; kendi profilimde ekstra düzenleme yapabilirim,
+> başkasınınkinde yapamam ama section'ları aynı zenginlikte görürüm."*
+
+Üç kart `isSelf` ile kilitliydi (Seri & Tür Spektrumu · Öne Çıkanlar · Keşif
+Skoru). ⚠ Ölçüm: `rich` verisi sunucuda **zaten faz yetkisine göre**
+dolduruluyordu (`isSelf`'e göre değil) — veri görüntüleyene gönderiliyordu,
+yalnız UI gizliyordu. **Gizlilik engeli yoktu**, kilit açıldı.
+Sahiplik farkı artık yalnız **düzenleme** yetkisinde.
+
+### İki UX iyileştirmesi (Efendim'in önerileri)
+
+1. **Göreli zaman** — `formatRelativeTime` (yeni modül + **11 test**):
+   "az önce" → "12 dakika önce" → "3 saat önce" → "2 gün önce" → "30 Temmuz".
+   Eskiden aynı gün "08.58", sonrası "05.08" gösteriyordu.
+2. **İlişki rozeti** — profilde `Eşleşmen` / `İstek gönderildi` /
+   `Sana istek gönderdi`. `none` durumunda hiç basılmaz.
+
+### Doğrulama
+
+| Kontrol | Sonuç |
+|---|---|
+| Gelen istek RPC (kimlikli) | **3** ✅ |
+| Filtre uygulanması | `nisa_erol` düştü, istekler korundu ✅ |
+| stats_pkg dolu test profili | **31/31** ✅ |
+| Web testleri | **513/513** ✅ (11 yeni) |
+| type-check · build | temiz ✅ |
+
+⚠ **Not:** Öneri havuzu artık 0 — regresyon DEĞİL. Efendim testte
+`elif_sahin`'e tanışma mesajı gönderdi; `get_suggestions` yorum gönderilmiş
+kişiyi havuzdan çıkarır. Doğru davranış.

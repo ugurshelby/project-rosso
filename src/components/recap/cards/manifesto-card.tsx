@@ -5,10 +5,8 @@ import { useEffect, useState } from 'react'
 import styles from './manifesto-card.module.css'
 
 /**
- * Kart 2 — "The Manifesto Poster" (H-FAZ 1, 2026-08-06).
- *
- * Efendim kararı: tek kahraman — dakika ortada büyük; şarkı · sanatçı · tür
- * uydu şeridi; dipnotlar altta. Zikzak kaldırıldı.
+ * Kart 2 — Sinematik manifesto poster (H-FAZ 1 rev 2).
+ * Tek kahraman dakika; uydu hücreleri; katmanlı ışık ve editorial ritim.
  */
 export interface ManifestoData {
   minutes: number
@@ -31,7 +29,6 @@ function AnimatedMinutes({ value, reduced }: { value: number; reduced: boolean }
       </span>
     )
   }
-
   return <AnimatedMinutesCounter value={value} />
 }
 
@@ -55,17 +52,6 @@ function AnimatedMinutesCounter({ value }: { value: number }) {
   )
 }
 
-function buildSatelliteLine(data: ManifestoData): string {
-  const parts = [
-    `${nf.format(data.tracks)} şarkı`,
-    `${nf.format(data.artists)} sanatçı`,
-  ]
-  if (data.dominant_genre) {
-    parts.push(data.dominant_genre.toLocaleLowerCase('tr-TR'))
-  }
-  return parts.join(' · ')
-}
-
 export function ManifestoCard({
   data,
   periodLabel,
@@ -75,69 +61,95 @@ export function ManifestoCard({
 }) {
   const reduced = useReducedMotion() ?? false
   const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
-  const satellite = buildSatelliteLine(data)
-  const footnoteBaseDelay = 0.2
+  const stagger = reduced ? 0 : 0.08
 
   return (
     <div className={styles.frame}>
-      <div className={styles.glow} />
+      <div className={styles.atmosphere} aria-hidden />
+      <div className={styles.beam} aria-hidden />
+      <div className={styles.grain} aria-hidden />
+
       <div className={styles.content}>
         <div className={styles.poster}>
-          {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
+          {eyebrow ? (
+            <motion.div
+              className={styles.eyebrowRow}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={reduced ? { duration: 0 } : { duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <span className={styles.eyebrowRule} />
+              <p className={styles.eyebrow}>{eyebrow}</p>
+              <span className={styles.eyebrowRule} />
+            </motion.div>
+          ) : null}
 
-          <div className={styles.hero}>
-            <AnimatedMinutes value={data.minutes} reduced={reduced} />
-            <span className={styles.heroUnit}>DAKİKA</span>
+          <div className={styles.heroStack}>
+            <div className={styles.heroHalo} aria-hidden />
+            <div className={styles.hero}>
+              <AnimatedMinutes value={data.minutes} reduced={reduced} />
+              <span className={styles.heroUnit}>dakika</span>
+            </div>
+            <div className={styles.heroHorizon} aria-hidden />
           </div>
 
-          <motion.p
-            className={styles.satellite}
-            initial={reduced ? false : { opacity: 0, y: 10 }}
+          <motion.div
+            className={styles.satelliteStrip}
+            initial={reduced ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={
               reduced
                 ? { duration: 0 }
-                : { type: 'spring', stiffness: 380, damping: 34, delay: footnoteBaseDelay }
+                : { duration: 0.5, delay: stagger, ease: [0.16, 1, 0.3, 1] }
             }
           >
-            {satellite}
-          </motion.p>
+            <div className={styles.satelliteCell}>
+              <span className={styles.satelliteValue}>{nf.format(data.tracks)}</span>
+              <span className={styles.satelliteLabel}>şarkı</span>
+            </div>
+            <span className={styles.satelliteDot} aria-hidden>·</span>
+            <div className={styles.satelliteCell}>
+              <span className={styles.satelliteValue}>{nf.format(data.artists)}</span>
+              <span className={styles.satelliteLabel}>sanatçı</span>
+            </div>
+            {data.dominant_genre ? (
+              <>
+                <span className={styles.satelliteDot} aria-hidden>·</span>
+                <div className={styles.satelliteCell}>
+                  <span className={styles.satelliteValueGenre}>
+                    {data.dominant_genre.toLocaleLowerCase('tr-TR')}
+                  </span>
+                  <span className={styles.satelliteLabel}>baskın tür</span>
+                </div>
+              </>
+            ) : null}
+          </motion.div>
         </div>
 
-        <div className={styles.footnotes}>
-          {data.car_sessions ? (
-            <motion.p
-              className={styles.footnote}
-              initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={reduced ? { duration: 0 } : { delay: footnoteBaseDelay + 0.05 }}
-            >
-              Bunun {nf.format(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.
-            </motion.p>
-          ) : null}
-
-          {data.genre_count ? (
-            <motion.p
-              className={styles.footnote}
-              initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={reduced ? { duration: 0 } : { delay: footnoteBaseDelay + 0.1 }}
-            >
-              {nf.format(data.genre_count)} farklı tür arasında dolaştın.
-            </motion.p>
-          ) : null}
-
-          {data.new_artists ? (
-            <motion.p
-              className={styles.footnote}
-              initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={reduced ? { duration: 0 } : { delay: footnoteBaseDelay + 0.15 }}
-            >
-              {nf.format(data.new_artists)} sanatçıyla ilk kez tanıştın.
-            </motion.p>
-          ) : null}
-        </div>
+        {(data.car_sessions || data.genre_count || data.new_artists) ? (
+          <motion.div
+            className={styles.footnotes}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={reduced ? { duration: 0 } : { delay: stagger + 0.12, duration: 0.45 }}
+          >
+            {data.car_sessions ? (
+              <p className={styles.footnote}>
+                Bunun {nf.format(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.
+              </p>
+            ) : null}
+            {data.genre_count ? (
+              <p className={styles.footnote}>
+                {nf.format(data.genre_count)} farklı tür arasında dolaştın.
+              </p>
+            ) : null}
+            {data.new_artists ? (
+              <p className={styles.footnote}>
+                {nf.format(data.new_artists)} sanatçıyla ilk kez tanıştın.
+              </p>
+            ) : null}
+          </motion.div>
+        ) : null}
       </div>
     </div>
   )

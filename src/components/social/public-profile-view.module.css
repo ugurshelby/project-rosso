@@ -522,3 +522,30 @@
 @media (prefers-reduced-motion: reduce) {
   .navBtn, .dot, .action { transition: none; }
 }
+
+/* ── İlişki rozeti (Efendim, 2026-08-06) ──
+   "Zaten eşleşme olduğu durumlarda küçük bir 'Eşleşmen' rozeti gösterilebilir.
+    Bu, profil tasarımını bozmadan mevcut ilişki durumunu anlatır."
+   Nötr durumlar (istek gönderildi/geldi) sessiz; eşleşme accent alır. */
+
+.matchBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  margin: 0;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface-2, rgb(255 255 255 / 6%));
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* Eşleşme kurulmuş — tek vurgulu durum. */
+.matchBadgeActive {
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+}

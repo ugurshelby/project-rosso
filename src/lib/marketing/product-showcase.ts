@@ -56,6 +56,16 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
     accent: '#e8a04a',
   },
   {
+    key: 'playlists',
+    module: 'Çalma listeleri',
+    eyebrow: 'Kütüphanen',
+    title: 'Listelerin tek yerde',
+    body: 'Spotify listelerin, Rosso\'nun ürettiği aylık derlemeler ve detay sayfası — gerçek kapaklar, gerçek şarkı sırası.',
+    hook: 'Mayıs - 2026 Rosso\'da üretildi; Gece sürüşü\'nde şarkıları tek tek görürsün.',
+    canvas: '#0e0a08',
+    accent: '#d4845a',
+  },
+  {
     key: 'discover',
     module: 'Keşfet',
     eyebrow: 'Ortak frekans',
@@ -84,16 +94,6 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
     hook: 'Emre\'nin profilinde gece sürüşü listesi öne çıkıyor.',
     canvas: '#0e0812',
     accent: '#f472b6',
-  },
-  {
-    key: 'playlists',
-    module: 'Çalma listeleri',
-    eyebrow: 'Kütüphanen',
-    title: 'Listelerin tek yerde',
-    body: 'Spotify listelerin, Rosso\'nun ürettiği aylık derlemeler ve detay sayfası — gerçek kapaklar, gerçek şarkı sırası.',
-    hook: 'Mayıs - 2026 Rosso\'da üretildi; Gece sürüşü\'nde şarkıları tek tek görürsün.',
-    canvas: '#0e0a08',
-    accent: '#d4845a',
   },
 ] as const
 

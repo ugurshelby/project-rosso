@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -12,19 +13,18 @@ import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
-import { RecapJourneyScroll } from '@/components/marketing/RecapJourneyScroll'
 import styles from './marketing.module.css'
 
-/** Ürün vaatleri — eşit ağırlık, sakin ürün dili. 2026-07-18 (Efendim
- *  revizyonu): "artık Rosso'nun sunduğu deneyimi tam olarak temsil etmiyor —
- *  sosyal özellikler de burada anlatılmalı." 4 → 6 kart: taşıma+recap+profil
- *  (müzik tarafı) + eşleşme+mesajlaşma+Journey (sosyal/keşif tarafı). */
-const FEATURES = [
+const RecapJourneyScroll = dynamic(
+  () =>
+    import('@/components/marketing/RecapJourneyScroll').then((m) => m.RecapJourneyScroll),
   {
-    icon: ArrowLeftRight,
-    title: 'Kendi listelerini kur',
-    text: 'Dinleme geçmişinden çalma listesi — dönem, tür veya ruh hâline göre.',
+    loading: () => <div className={styles.vitrinPlaceholder} aria-hidden />,
   },
+)
+
+/** Omurga: kimlik → dönem → üretim → bağlantı (vitrin sonrası özet). */
+const FEATURES = [
   {
     icon: Compass,
     title: 'Müzik kimliğin',
@@ -36,19 +36,24 @@ const FEATURES = [
     text: 'Aylık aynalar ve ömür boyu arşiv. Değişimini zaman içinde gör.',
   },
   {
+    icon: ArrowLeftRight,
+    title: 'Kendi listelerini kur',
+    text: 'Dinleme geçmişinden çalma listesi — dönem, tür veya ruh hâline göre.',
+  },
+  {
     icon: Heart,
-    title: 'Aynı frekanstan tanış',
-    text: 'Gerçekten aynı müziği dinleyenlerle eşleş — yüze değil, zevke göre.',
+    title: 'Ortak frekans',
+    text: 'Aynı müziği dinleyenlerle tanış — yüze değil, zevke göre.',
   },
   {
     icon: MessageCircle,
-    title: 'Sohbet ve keşif',
+    title: 'Sohbet',
     text: 'Eşleştiğin kişilerle konuş. Müzik zaten ortak dilin.',
   },
   {
     icon: Share2,
-    title: 'Hikâyeni paylaş',
-    text: 'Kimlik kartını ve recap slaytlarını dışarı taşı.',
+    title: 'Hikâyeni taşı',
+    text: 'Kimlik kartını ve recap slaytlarını dışarı paylaş.',
   },
 ]
 
@@ -62,8 +67,8 @@ const STEPS = [
   },
   {
     n: '02',
-    title: 'Rosso seni okur',
-    desc: 'Kimlik kelimelerin, aylık recap\'lerin ve Journey\'n hazırlanır. İstatistik değil — anlam.',
+    title: 'Anlam çıkar',
+    desc: 'Dinleme geçmişinden kimlik kelimeleri, aylık recap\'ler ve Journey hazırlanır. Sayı değil — anlam.',
   },
   {
     n: '03',
@@ -112,7 +117,7 @@ export default function LandingPage() {
             <HeroReveal delay={0.16}>
               <div className={styles.heroFoot}>
                 <Link href="/register" className={styles.ctaPrimary}>
-                  Kayıt ol
+                  Ücretsiz başla
                   <ArrowRight size={18} aria-hidden />
                 </Link>
                 <div className={styles.heroTrust} aria-label="Desteklenen platformlar">
@@ -153,6 +158,7 @@ export default function LandingPage() {
                   src="/vibe-cards/memory-collector.webp"
                   alt=""
                   decoding="async"
+                  fetchPriority="low"
                   draggable={false}
                 />
               </div>
@@ -172,6 +178,7 @@ export default function LandingPage() {
                   src="/vibe-cards/night-melancholist.webp"
                   alt=""
                   decoding="async"
+                  fetchPriority="high"
                   draggable={false}
                   className={styles.floatCardCoverImg}
                 />
@@ -241,35 +248,55 @@ export default function LandingPage() {
       <IdentityMarquee />
       </div>
 
-      {/* ── Features: desktop 4 kolon eşit kart; mobil tek kolon ── */}
+      {/* ── Vitrin — önce kanıt: uygulama içi yüz (landing-page-rehberi §2) ── */}
+      <RecapJourneyScroll />
+
+      {/* ── Özellikler — vitrin sonrası kapsam özeti ── */}
       <section className={styles.features} aria-label="Özellikler">
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionTag}>Neler var</span>
-          <h2 className={styles.sectionTitle}>Müziğin üzerinden seni anlatır</h2>
+          <span className={styles.sectionTag}>Derinlik</span>
+          <h2 className={styles.sectionTitle}>İstatistikten öteye</h2>
           <p className={styles.sectionLead}>
-            İstatistik ilk durak; hikâye, kimlik ve bağlantı son durak.
+            Aynı veri modeli üzerinde kimlik, dönem ve bağlantı — tek ekosistem.
           </p>
         </div>
-        <div className={styles.featureGrid}>
-          {FEATURES.map(({ icon: Icon, title, text }, index) => (
-            <article key={title} className={styles.feature}>
-              <div className={styles.featureTopRow}>
-                <span className={styles.featureIndex} aria-hidden>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div className={styles.featureIconWrap}>
-                  <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />
+        <div className={styles.featureGroup}>
+          <div className={styles.featureGrid}>
+            {FEATURES.slice(0, 3).map(({ icon: Icon, title, text }, index) => (
+              <article key={title} className={styles.feature}>
+                <div className={styles.featureTopRow}>
+                  <span className={styles.featureIndex} aria-hidden>
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <div className={styles.featureIconWrap}>
+                    <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />
+                  </div>
                 </div>
-              </div>
-              <h3 className={styles.featureTitle}>{title}</h3>
-              <p className={styles.featureText}>{text}</p>
-            </article>
-          ))}
+                <h3 className={styles.featureTitle}>{title}</h3>
+                <p className={styles.featureText}>{text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+        <div className={styles.featureGroup}>
+          <div className={styles.featureGrid}>
+            {FEATURES.slice(3).map(({ icon: Icon, title, text }, index) => (
+              <article key={title} className={styles.feature}>
+                <div className={styles.featureTopRow}>
+                  <span className={styles.featureIndex} aria-hidden>
+                    {String(index + 4).padStart(2, '0')}
+                  </span>
+                  <div className={styles.featureIconWrap}>
+                    <Icon className={styles.featureIcon} size={22} strokeWidth={1.5} aria-hidden />
+                  </div>
+                </div>
+                <h3 className={styles.featureTitle}>{title}</h3>
+                <p className={styles.featureText}>{text}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
-
-      {/* ── Önizleme — scroll-scrub recap/journey (viewport sabit, modüller sırayla) ── */}
-      <RecapJourneyScroll />
 
       {/* ── How it works ── */}
       <section className={styles.howItWorks} aria-label="Nasıl çalışır">
@@ -303,8 +330,7 @@ export default function LandingPage() {
           </p>
           <h2 className={styles.ctaBandTitle}>Perde burada açılıyor</h2>
           <p className={styles.ctaBandSub}>
-            Spotify&apos;ını bağla; müzik kimliğin birkaç dakikada hazır. Alfa döneminde
-            ücretsiz.
+            Spotify&apos;ını bağla; müzik kimliğin birkaç dakikada hazır. Şimdilik ücretsiz.
           </p>
           <Link href="/register" className={`${styles.ctaPrimary} ${styles.ctaPrimaryFinale}`}>
             Ücretsiz başla

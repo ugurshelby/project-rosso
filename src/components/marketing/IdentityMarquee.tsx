@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
 import styles from '@/app/(marketing)/marketing.module.css'
 
 // Bu kelimeler rosso-recap-module.md §4'teki "Persona Motoru & Karakterizasyon
@@ -24,13 +27,31 @@ const LOOP = [...IDENTITY_WORDS, ...IDENTITY_WORDS]
 const MARQUEE_TONES = ['rose', 'violet', 'wine', 'silver'] as const
 
 export function IdentityMarquee() {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setPaused(!entry?.isIntersecting),
+      { threshold: 0.05, rootMargin: '40px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div className={styles.marqueeWrap}>
+    <div ref={wrapRef} className={styles.marqueeWrap}>
       <span className="sr-only">
         Rosso&apos;nun gösterdiği dinleme profili örnekleri:{' '}
         {IDENTITY_WORDS.join(', ')}.
       </span>
-      <div className={styles.marqueeTrack} aria-hidden="true">
+      <div
+        className={`${styles.marqueeTrack} ${paused ? styles.marqueeTrackPaused : ''}`}
+        aria-hidden="true"
+      >
         {LOOP.map((word, i) => {
           const tone = MARQUEE_TONES[i % MARQUEE_TONES.length]
           return (

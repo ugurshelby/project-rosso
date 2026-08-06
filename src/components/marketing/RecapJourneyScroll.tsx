@@ -1,7 +1,6 @@
 'use client'
 
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   animate,
   motion,
@@ -14,15 +13,8 @@ import {
 import { SHOWCASE_SCENES } from '@/lib/marketing/product-showcase'
 import { preloadShowcaseImages } from '@/lib/marketing/preload-showcase-images'
 import {
-  SCRUB_DEPTH,
   accentAtProgress,
-  badgeLabelAtProgress,
   canvasBackground,
-  carouselProgressForBackground,
-  carouselSceneEnterX,
-  carouselSceneExitX,
-  carouselSceneFade,
-  carouselSceneMountWindow,
   layerMotion,
 } from '@/lib/marketing/scrolly-timeline'
 import { ShowcaseMockup } from '@/components/marketing/showcase-mockups'
@@ -31,106 +23,132 @@ import styles from './recap-journey-scroll.module.css'
 const SCENES = SHOWCASE_SCENES
 const SCENE_COUNT = SCENES.length
 const SCRUB_STEPS = SCENE_COUNT - 1
-const AUTO_MS = 5000
-const TRANSITION_S = 0.65
+const AUTO_MS = 3000
+const TRANSITION_S = 0.52
+const EXIT_PX = 52
+const ENTER_PX = 52
 const CANVAS_STOPS = SCENES.map((s) => s.canvas)
 const ACCENT_STOPS = SCENES.map((s) => s.accent)
 const MODULE_LABELS = SCENES.map((s) => s.module)
 
-function useMountedScenes(timelinePos: MotionValue<number>) {
-  const [mounted, setMounted] = useState<ReadonlySet<number>>(() => new Set([0]))
-  const mountedRef = useRef(mounted)
+type NavRef = { from: number; to: number; dir: 1 | -1 }
 
-  useEffect(() => {
-    mountedRef.current = mounted
-  }, [mounted])
-
-  useEffect(() => {
-    const sync = (pos: number) => {
-      const next = new Set<number>()
-      for (let i = 0; i < SCENE_COUNT; i++) {
-        if (carouselSceneMountWindow(pos, i, SCENE_COUNT)) next.add(i)
-      }
-      const prev = mountedRef.current
-      if (next.size === prev.size && [...next].every((i) => prev.has(i))) return
-      mountedRef.current = next
-      setMounted(next)
-    }
-
-    sync(timelinePos.get())
-    const unsub = timelinePos.on('change', sync)
-    return () => unsub()
-  }, [timelinePos])
-
-  return mounted
+/** Aktif merkez ±1 — lazy-mount penceresi (en fazla 3–4 sahne DOM'da). */
+function neighborIndices(center: number): number[] {
+  const prev = (center - 1 + SCENE_COUNT) % SCENE_COUNT
+  const next = (center + 1) % SCENE_COUNT
+  return [prev, center, next]
 }
 
-function useLayerTransforms(timelinePos: MotionValue<number>, index: number) {
-  const presence = useTransform(timelinePos, (pos) =>
-    carouselSceneFade(pos, index, SCENE_COUNT),
-  )
+function sceneMotion(
+  index: number,
+  from: number,
+  to: number,
+  blend: number,
+  dir: 1 | -1,
+): { opacity: number; x: number; scale: number } {
+  if (from === to && index === from) {
+    return { opacity: 1, x: 0, scale: 1 }
+  }
+  if (from === to) {
+    return { opacity: 0, x: 0, scale: 0.965 }
+  }
+  if (index === from) {
+    return {
+      opacity: 1 - blend,
+      x: -dir * blend * EXIT_PX,
+      scale: 1 - blend * 0.04,
+    }
+  }
+  if (index === to) {
+    return {
+      opacity: blend,
+      x: dir * (1 - blend) * ENTER_PX,
+      scale: 0.96 + blend * 0.04,
+    }
+  }
+  return { opacity: 0, x: 0, scale: 0.965 }
+}
 
-  const mockup = useTransform(timelinePos, (pos) => {
-    const progress = carouselProgressForBackground(pos, SCRUB_STEPS)
-    const m = layerMotion(progress, index, SCRUB_STEPS, SCRUB_DEPTH.visual, 28)
-    const pres = carouselSceneFade(pos, index, SCENE_COUNT)
-    const scale = 0.94 + pres * 0.06
-    const dirX =
-      carouselSceneExitX(pos, index, SCENE_COUNT, 72) +
-      carouselSceneEnterX(pos, index, SCENE_COUNT, 72)
-    return `translate3d(${m.x * 0.28 + dirX}px, ${m.y * 0.4}px, 0) scale(${scale})`
+function progressAtBlend(from: number, to: number, blend: number): number {
+  const raw = (from + (to - from) * blend) / SCRUB_STEPS
+  return Math.max(0, Math.min(1, raw))
+}
+
+function useSceneStyles(
+  index: number,
+  blend: MotionValue<number>,
+  navRef: RefObject<NavRef>,
+) {
+  const layerOpacity = useTransform(blend, (b) => {
+    const { from, to, dir } = navRef.current
+    return sceneMotion(index, from, to, b, dir).opacity
   })
 
-  const copy = useTransform(timelinePos, (pos) => {
-    const progress = carouselProgressForBackground(pos, SCRUB_STEPS)
-    const m = layerMotion(progress, index, SCRUB_STEPS, SCRUB_DEPTH.copy, 18)
-  return `translate3d(0, ${m.y * 0.35}px, 0)`
+  const mockupTransform = useTransform(blend, (b) => {
+    const { from, to, dir } = navRef.current
+    const m = sceneMotion(index, from, to, b, dir)
+    const progress = progressAtBlend(from, to, b)
+    const parallax = layerMotion(progress, index, SCRUB_STEPS, 14, 12)
+    return `translate3d(${m.x + parallax.x * 0.15}px, ${parallax.y * 0.12}px, 0) scale(${m.scale})`
   })
 
-  const copyOpacity = useTransform(timelinePos, (pos) =>
-    carouselSceneFade(pos, index, SCENE_COUNT),
-  )
+  const copyTransform = useTransform(blend, (b) => {
+    const { from, to, dir } = navRef.current
+    const m = sceneMotion(index, from, to, b, dir)
+    return `translate3d(${m.x * 0.55}px, 0, 0)`
+  })
 
-  return { presence, mockup, copy, copyOpacity }
+  const copyOpacity = useTransform(blend, (b) => {
+    const { from, to, dir } = navRef.current
+    return sceneMotion(index, from, to, b, dir).opacity
+  })
+
+  return { layerOpacity, mockupTransform, copyTransform, copyOpacity }
 }
 
 const SceneLayer = memo(function SceneLayer({
   scene,
   index,
-  timelinePos,
-  mounted,
+  blend,
+  navRef,
 }: {
   scene: (typeof SCENES)[number]
   index: number
-  timelinePos: MotionValue<number>
-  mounted: boolean
+  blend: MotionValue<number>
+  navRef: RefObject<NavRef>
 }) {
-  const { presence, mockup, copy, copyOpacity } = useLayerTransforms(timelinePos, index)
-  const hidden = useTransform(presence, (v) => (v < 0.015 ? 'hidden' : 'visible'))
-  const pointerEvents = useTransform(presence, (v) => (v < 0.015 ? 'none' : 'auto'))
+  const { layerOpacity, mockupTransform, copyTransform, copyOpacity } = useSceneStyles(
+    index,
+    blend,
+    navRef,
+  )
+
+  const hidden = useTransform(layerOpacity, (v) => (v < 0.02 ? 'hidden' : 'visible'))
+  const pointerEvents = useTransform(layerOpacity, (v) => (v < 0.02 ? 'none' : 'auto'))
 
   const [ariaHidden, setAriaHidden] = useState(index !== 0)
-  useMotionValueEvent(presence, 'change', (v) => {
-    setAriaHidden(v < 0.015)
+  useMotionValueEvent(layerOpacity, 'change', (v) => {
+    setAriaHidden(v < 0.02)
   })
 
   return (
     <motion.div
       className={styles.sceneLayer}
-      style={{ opacity: presence, visibility: hidden, pointerEvents }}
+      style={{ opacity: layerOpacity, visibility: hidden, pointerEvents }}
       aria-hidden={ariaHidden}
     >
       <motion.div
         className={styles.mockupStage}
-        style={{ transform: mockup, opacity: presence }}
+        style={{ transform: mockupTransform, opacity: layerOpacity }}
       >
-        {mounted ? <ShowcaseMockup sceneKey={scene.key} accent={scene.accent} /> : null}
+        <ShowcaseMockup sceneKey={scene.key} accent={scene.accent} />
       </motion.div>
 
       <motion.div
         className={styles.copyNarrative}
         style={{
-          transform: copy,
+          transform: copyTransform,
           opacity: copyOpacity,
           ['--scene-accent' as string]: scene.accent,
         }}
@@ -153,7 +171,7 @@ function StaticScene({ scene }: { scene: (typeof SCENES)[number] }) {
       </div>
       <div
         className={styles.copyNarrative}
-        style={{ ['--scene-accent' as string]: scene.accent } as CSSProperties}
+        style={{ ['--scene-accent' as string]: scene.accent }}
       >
         <span className={styles.moduleChip}>{scene.module}</span>
         <span className={styles.eyebrow}>{scene.eyebrow}</span>
@@ -165,28 +183,13 @@ function StaticScene({ scene }: { scene: (typeof SCENES)[number] }) {
   )
 }
 
-function resolveCarouselTarget(
-  from: number,
-  to: number,
-  direction: 1 | -1,
-): { animTo: number; snapTo: number } {
-  if (from === to) return { animTo: from, snapTo: from }
-
-  if (direction === 1 && from === SCRUB_STEPS && to === 0) {
-    return { animTo: SCENE_COUNT, snapTo: 0 }
-  }
-  if (direction === -1 && from === 0 && to === SCRUB_STEPS) {
-    return { animTo: -1, snapTo: SCRUB_STEPS }
-  }
-
-  return { animTo: to, snapTo: to }
-}
-
 export function RecapJourneyScroll() {
   const sectionRef = useRef<HTMLElement>(null)
   const reduced = useReducedMotion() ?? false
-  const timelinePos = useMotionValue(0)
+  const blend = useMotionValue(1)
+  const navRef = useRef<NavRef>({ from: 0, to: 0, dir: 1 })
   const [settledIndex, setSettledIndex] = useState(0)
+  const [displayIndex, setDisplayIndex] = useState(0)
   const [isInView, setIsInView] = useState(false)
   const [isVisible, setIsVisible] = useState(true)
   const [isHovered, setIsHovered] = useState(false)
@@ -194,8 +197,6 @@ export function RecapJourneyScroll() {
   const [autoKey, setAutoKey] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
   const autoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const mountedScenes = useMountedScenes(timelinePos)
 
   const autoPaused =
     reduced || !isInView || !isVisible || isHovered || isFocused || isAnimating
@@ -212,24 +213,25 @@ export function RecapJourneyScroll() {
       const from = settledIndex
       if (from === targetIndex || isAnimating) return
 
-      const { animTo, snapTo } = resolveCarouselTarget(from, targetIndex, direction)
+      navRef.current = { from, to: targetIndex, dir: direction }
       setIsAnimating(true)
+      setDisplayIndex(targetIndex)
       clearAutoTimer()
       setAutoKey((k) => k + 1)
-      timelinePos.set(from)
+      blend.set(0)
 
-      animate(timelinePos, animTo, {
+      animate(blend, 1, {
         duration: reduced ? 0 : TRANSITION_S,
-        ease: [0.32, 0.72, 0, 1],
+        ease: [0.16, 1, 0.3, 1],
         onComplete: () => {
-          timelinePos.set(snapTo)
-          setSettledIndex(snapTo)
+          navRef.current = { from: targetIndex, to: targetIndex, dir: direction }
+          setSettledIndex(targetIndex)
           setIsAnimating(false)
           setAutoKey((k) => k + 1)
         },
       })
     },
-    [clearAutoTimer, isAnimating, reduced, settledIndex, timelinePos],
+    [blend, clearAutoTimer, isAnimating, reduced, settledIndex],
   )
 
   const goNext = useCallback(() => {
@@ -291,34 +293,40 @@ export function RecapJourneyScroll() {
     return () => window.removeEventListener('keydown', onKey)
   }, [goNext, goPrev, isFocused])
 
-  const canvasBg = useTransform(timelinePos, (pos) => {
-    const p = carouselProgressForBackground(pos, SCRUB_STEPS)
-    return canvasBackground(p, CANVAS_STOPS)
+  const canvasBg = useTransform(blend, (b) => {
+    const { from, to } = navRef.current
+    return canvasBackground(progressAtBlend(from, to, b), CANVAS_STOPS)
   })
 
-  const vignette = useTransform(timelinePos, (pos) => {
-    const p = carouselProgressForBackground(pos, SCRUB_STEPS)
-    const accent = accentAtProgress(p, ACCENT_STOPS)
-    return `radial-gradient(ellipse 110% 75% at 48% 42%, color-mix(in srgb, ${accent} 24%, transparent), transparent 70%)`
+  const vignette = useTransform(blend, (b) => {
+    const { from, to } = navRef.current
+    const progress = progressAtBlend(from, to, b)
+    const accent = accentAtProgress(progress, ACCENT_STOPS)
+    return `radial-gradient(ellipse 110% 75% at 48% 42%, color-mix(in srgb, ${accent} 26%, transparent), transparent 70%)`
   })
 
-  const sharedOrb = useTransform(timelinePos, (pos) => {
-    const p = carouselProgressForBackground(pos, SCRUB_STEPS)
-    const drift = p * SCRUB_STEPS - 3.5
+  const sharedOrb = useTransform(blend, (b) => {
+    const { from, to } = navRef.current
+    const progress = progressAtBlend(from, to, b)
+    const drift = progress * SCRUB_STEPS - 3.5
     return `translate3d(${drift * -18}px, ${drift * 8}px, 0) scale(${1 + Math.abs(drift) * 0.02})`
   })
 
-  const sharedOrbColor = useTransform(timelinePos, (pos) => {
-    const p = carouselProgressForBackground(pos, SCRUB_STEPS)
-    return accentAtProgress(p, ACCENT_STOPS)
+  const sharedOrbColor = useTransform(blend, (b) => {
+    const { from, to } = navRef.current
+    return accentAtProgress(progressAtBlend(from, to, b), ACCENT_STOPS)
   })
 
-  const moduleLabel = useTransform(timelinePos, (pos) => {
-    const p = carouselProgressForBackground(pos, SCRUB_STEPS)
-    return badgeLabelAtProgress(p, MODULE_LABELS, SCRUB_STEPS)
-  })
+  const activeAccent = SCENES[displayIndex]?.accent ?? SCENES[0].accent
+  const stepCounter = `${String(displayIndex + 1).padStart(2, '0')}/${String(SCENE_COUNT).padStart(2, '0')}`
+  const moduleLabel = MODULE_LABELS[displayIndex] ?? MODULE_LABELS[0]
 
-  const stepCounter = `${String(settledIndex + 1).padStart(2, '0')}/${String(SCENE_COUNT).padStart(2, '0')}`
+  const mountedSet = useMemo(() => {
+    const s = new Set<number>()
+    for (const i of neighborIndices(settledIndex)) s.add(i)
+    for (const i of neighborIndices(displayIndex)) s.add(i)
+    return s
+  }, [settledIndex, displayIndex])
 
   const onPointerEnter = () => {
     if (window.matchMedia('(pointer: fine)').matches) setIsHovered(true)
@@ -330,8 +338,8 @@ export function RecapJourneyScroll() {
     _: MouseEvent | TouchEvent | PointerEvent,
     info: { offset: { x: number }; velocity: { x: number } },
   ) => {
-    if (info.offset.x < -48 || info.velocity.x < -280) goNext()
-    else if (info.offset.x > 48 || info.velocity.x > 280) goPrev()
+    if (info.offset.x < -40 || info.velocity.x < -260) goNext()
+    else if (info.offset.x > 40 || info.velocity.x > 260) goPrev()
   }
 
   if (reduced) {
@@ -372,8 +380,8 @@ export function RecapJourneyScroll() {
         <span className={styles.sectionTag}>Vitrin</span>
         <h2 className={styles.sectionTitle}>Sekiz modül, tek hikâye</h2>
         <p className={styles.sectionLead}>
-          Otomatik akan vitrin — her durakta Rosso&apos;nun bir yüzünü, gerçek arayüze benzeyen
-          mockup&apos;larla gör. Kaydır veya oklarla geç.
+          Uygulamanın içi böyle görünüyor. Bekle, kaydır veya okla — sekiz modül aynı
+          ekosistemde.
         </p>
       </header>
 
@@ -391,35 +399,42 @@ export function RecapJourneyScroll() {
           className={styles.stageCanvas}
           drag="x"
           dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.08}
+          dragElastic={0.06}
           dragDirectionLock
           onDragEnd={onDragEnd}
         >
-          {SCENES.map((scene, i) => (
-            <SceneLayer
-              key={scene.key}
-              scene={scene}
-              index={i}
-              timelinePos={timelinePos}
-              mounted={mountedScenes.has(i)}
-            />
-          ))}
+          {SCENES.map((scene, i) =>
+            mountedSet.has(i) ? (
+              <SceneLayer
+                key={scene.key}
+                scene={scene}
+                index={i}
+                blend={blend}
+                navRef={navRef}
+              />
+            ) : null,
+          )}
         </motion.div>
 
-        <div className={styles.stageChrome}>
-          <div className={styles.carouselControls}>
+        <div
+          className={styles.cinematicDock}
+          style={{ ['--dock-accent' as string]: activeAccent }}
+        >
+          <div className={styles.dockRow}>
             <button
               type="button"
-              className={styles.navButton}
+              className={styles.dockArrow}
               onClick={goPrev}
               aria-label="Önceki sahne"
             >
-              <ChevronLeft size={20} strokeWidth={2.25} aria-hidden />
+              <span className={styles.dockArrowGlyph} aria-hidden>‹</span>
             </button>
 
-            <div className={styles.dotRail} role="group" aria-label="Sahne seçici">
+            <div className={styles.storyTrack} role="group" aria-label="Sahne ilerleme">
+              <div className={styles.storyTrackGlow} aria-hidden />
               {SCENES.map((scene, i) => {
-                const active = i === settledIndex
+                const active = i === displayIndex
+                const seen = i < settledIndex
                 const dir: 1 | -1 =
                   i === settledIndex
                     ? 1
@@ -430,17 +445,17 @@ export function RecapJourneyScroll() {
                   <button
                     key={scene.key}
                     type="button"
-                    className={styles.dotButton}
+                    className={styles.storySegment}
                     aria-label={`${scene.module} sahnesine git`}
                     aria-current={active ? 'true' : undefined}
                     onClick={() => goToIndex(i, dir)}
                   >
                     <span
-                      className={`${styles.dot} ${active ? styles.dotActive : ''}`}
-                      key={active ? `dot-${i}-${autoKey}` : `dot-${i}`}
+                      className={`${styles.storySegmentFill} ${active ? styles.storySegmentActive : ''} ${seen ? styles.storySegmentSeen : ''}`}
+                      key={active && !autoPaused ? `seg-${i}-${autoKey}` : `seg-${i}`}
                       style={
                         active && !autoPaused
-                          ? ({ animationDuration: `${AUTO_MS}ms` } as CSSProperties)
+                          ? { animationDuration: `${AUTO_MS}ms` }
                           : undefined
                       }
                     />
@@ -451,19 +466,17 @@ export function RecapJourneyScroll() {
 
             <button
               type="button"
-              className={styles.navButton}
+              className={styles.dockArrow}
               onClick={goNext}
               aria-label="Sonraki sahne"
             >
-              <ChevronRight size={20} strokeWidth={2.25} aria-hidden />
+              <span className={styles.dockArrowGlyph} aria-hidden>›</span>
             </button>
           </div>
 
-          <div className={styles.chromeMeta}>
+          <div className={styles.dockMeta}>
+            <p className={styles.scrubBadge} aria-live="polite">{moduleLabel}</p>
             <span className={styles.stepCounter}>{stepCounter}</span>
-            <motion.p className={styles.scrubBadge} aria-live="polite">
-              {moduleLabel}
-            </motion.p>
           </div>
         </div>
       </div>

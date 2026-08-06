@@ -8,7 +8,7 @@ import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
 
 /**
- * Kart 2 — manifesto poster: tek kahraman ortada, uydu şerit, dipnotlar (H-FAZ 1).
+ * Kart 2 — sinematik manifesto poster (H-FAZ 1 rev 2, web parite).
  */
 export function RecapManifestoCard({
   data,
@@ -20,55 +20,74 @@ export function RecapManifestoCard({
   const reduced = usePrefersReducedMotion()
   const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
 
-  const satelliteParts = [
-    `${formatNumber(data.tracks)} şarkı`,
-    `${formatNumber(data.artists)} sanatçı`,
-  ]
-  if (data.dominant_genre) {
-    satelliteParts.push(data.dominant_genre.toLocaleLowerCase('tr-TR'))
-  }
-  const satellite = satelliteParts.join(' · ')
-
   return (
     <RecapCardFrame>
       <RecapCardGlow />
       <View style={styles.content}>
         <View style={styles.poster}>
-          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+          {eyebrow ? (
+            <View style={styles.eyebrowRow}>
+              <View style={styles.eyebrowRule} />
+              <Text style={styles.eyebrow}>{eyebrow}</Text>
+              <View style={styles.eyebrowRule} />
+            </View>
+          ) : null}
 
-          <View style={styles.hero}>
-            <AnimatedMinutes value={data.minutes} reduced={reduced} />
-            <Text style={styles.heroUnit}>DAKİKA</Text>
+          <View style={styles.heroStack}>
+            <View style={styles.hero}>
+              <AnimatedMinutes value={data.minutes} reduced={reduced} />
+              <Text style={styles.heroUnit}>dakika</Text>
+            </View>
+            <View style={styles.heroHorizon} />
           </View>
 
           <FadeIn delay={200} reduced={reduced}>
-            <Text style={styles.satellite}>{satellite}</Text>
+            <View style={styles.satelliteStrip}>
+              <View style={styles.satelliteCell}>
+                <Text style={styles.satelliteValue}>{formatNumber(data.tracks)}</Text>
+                <Text style={styles.satelliteLabel}>şarkı</Text>
+              </View>
+              <View style={styles.satelliteCell}>
+                <Text style={styles.satelliteValue}>{formatNumber(data.artists)}</Text>
+                <Text style={styles.satelliteLabel}>sanatçı</Text>
+              </View>
+              {data.dominant_genre ? (
+                <View style={styles.satelliteCell}>
+                  <Text style={styles.satelliteValueGenre}>
+                    {data.dominant_genre.toLocaleLowerCase('tr-TR')}
+                  </Text>
+                  <Text style={styles.satelliteLabel}>baskın tür</Text>
+                </View>
+              ) : null}
+            </View>
           </FadeIn>
         </View>
 
-        <View style={styles.footnotes}>
-          {data.car_sessions ? (
-            <FadeIn delay={250} reduced={reduced}>
-              <Text style={styles.footnote}>
-                {`Bunun ${formatNumber(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.`}
-              </Text>
-            </FadeIn>
-          ) : null}
-          {data.genre_count ? (
-            <FadeIn delay={300} reduced={reduced}>
-              <Text style={styles.footnote}>
-                {`${formatNumber(data.genre_count)} farklı tür arasında dolaştın.`}
-              </Text>
-            </FadeIn>
-          ) : null}
-          {data.new_artists ? (
-            <FadeIn delay={350} reduced={reduced}>
-              <Text style={styles.footnote}>
-                {`${formatNumber(data.new_artists)} sanatçıyla ilk kez tanıştın.`}
-              </Text>
-            </FadeIn>
-          ) : null}
-        </View>
+        {(data.car_sessions || data.genre_count || data.new_artists) ? (
+          <View style={styles.footnotes}>
+            {data.car_sessions ? (
+              <FadeIn delay={250} reduced={reduced}>
+                <Text style={styles.footnote}>
+                  {`Bunun ${formatNumber(Math.round(data.car_hours ?? 0))} saatini arabada dinledin.`}
+                </Text>
+              </FadeIn>
+            ) : null}
+            {data.genre_count ? (
+              <FadeIn delay={300} reduced={reduced}>
+                <Text style={styles.footnote}>
+                  {`${formatNumber(data.genre_count)} farklı tür arasında dolaştın.`}
+                </Text>
+              </FadeIn>
+            ) : null}
+            {data.new_artists ? (
+              <FadeIn delay={350} reduced={reduced}>
+                <Text style={styles.footnote}>
+                  {`${formatNumber(data.new_artists)} sanatçıyla ilk kez tanıştın.`}
+                </Text>
+              </FadeIn>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </RecapCardFrame>
   )
@@ -87,19 +106,14 @@ function AnimatedMinutesCounter({ value }: { value: number }) {
 
   useEffect(() => {
     animated.setValue(0)
-
     const id = animated.addListener(({ value: v }) => setDisplay(Math.round(v)))
-
     Animated.spring(animated, {
       toValue: value,
       stiffness: 380,
       damping: 34,
       useNativeDriver: false,
     }).start()
-
-    return () => {
-      animated.removeListener(id)
-    }
+    return () => animated.removeListener(id)
   }, [value, animated])
 
   return <Text style={styles.heroValue}>{formatNumber(display)}</Text>
@@ -128,11 +142,11 @@ function FadeInAnimated({
   delay: number
 }) {
   const opacity = useMemo(() => new Animated.Value(0), [])
-  const translateY = useMemo(() => new Animated.Value(10), [])
+  const translateY = useMemo(() => new Animated.Value(12), [])
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 320, delay, useNativeDriver: true }),
       Animated.spring(translateY, {
         toValue: 0,
         stiffness: 380,
@@ -161,52 +175,108 @@ const styles = StyleSheet.create({
   },
   poster: {
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: space[4],
+    gap: space[5],
     width: '100%',
     maxWidth: 360,
+  },
+  eyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    width: '72%',
+  },
+  eyebrowRule: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
   eyebrow: {
     fontSize: fontSize.xs,
     fontWeight: '600',
     letterSpacing: 2.4,
-    color: 'rgba(244,244,245,0.45)',
+    color: 'rgba(244,244,245,0.5)',
     textTransform: 'uppercase',
+  },
+  heroStack: {
+    alignItems: 'center',
+    width: '100%',
   },
   hero: {
     alignItems: 'center',
     gap: space[1],
   },
   heroValue: {
-    fontSize: 56,
+    fontSize: 60,
     fontWeight: '800',
     color: colors.textPrimary,
-    letterSpacing: -2,
+    letterSpacing: -2.5,
     fontVariant: ['tabular-nums'],
   },
   heroUnit: {
     fontSize: fontSize.xs,
-    fontWeight: '700',
-    letterSpacing: 2.8,
-    color: 'rgba(244,244,245,0.5)',
+    fontWeight: '600',
+    letterSpacing: 3,
+    color: 'rgba(244,244,245,0.42)',
     textTransform: 'uppercase',
   },
-  satellite: {
-    fontSize: fontSize.sm,
-    lineHeight: 22,
-    color: 'rgba(244,244,245,0.72)',
-    textAlign: 'center',
+  heroHorizon: {
+    width: 72,
+    height: 2,
+    marginTop: space[4],
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    shadowColor: '#fff',
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+  },
+  satelliteStrip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space[4],
+    width: '100%',
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  satelliteCell: {
+    alignItems: 'center',
+    minWidth: 72,
+    gap: 2,
+  },
+  satelliteValue: {
+    fontSize: fontSize.lg,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    letterSpacing: -0.5,
+  },
+  satelliteValueGenre: {
+    fontSize: fontSize.base,
+    fontWeight: '700',
+    color: 'rgba(244,244,245,0.9)',
+  },
+  satelliteLabel: {
+    fontSize: 9,
+    fontWeight: '600',
+    letterSpacing: 1.6,
+    color: 'rgba(244,244,245,0.38)',
+    textTransform: 'uppercase',
   },
   footnotes: {
     gap: space[2],
-    marginTop: space[8],
+    marginTop: space[6],
     width: '100%',
     maxWidth: 360,
+    paddingLeft: space[4],
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(255,255,255,0.14)',
   },
   footnote: {
     fontSize: fontSize.sm,
     color: colors.textTertiary,
     lineHeight: 20,
-    textAlign: 'center',
+    textAlign: 'left',
   },
 })

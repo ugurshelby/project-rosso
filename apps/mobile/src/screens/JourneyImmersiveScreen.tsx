@@ -50,10 +50,10 @@ import {
 } from '@/lib/queries'
 import { useRecapArchiveNavigation } from '@/navigation/recap-archive-link'
 import { useImmersiveTabBar } from '@/navigation/use-immersive-tab-bar'
-import type { TasteStackParams } from '@/navigation/TasteNavigator'
+import type { RecapStackParams } from '@/navigation/RecapNavigator'
 import { colors, space } from '@/theme/tokens'
 
-type Props = NativeStackScreenProps<TasteStackParams, 'JourneyImmersive'>
+type Props = NativeStackScreenProps<RecapStackParams, 'JourneyImmersive'>
 
 const RAIL_OFFSET = 52
 

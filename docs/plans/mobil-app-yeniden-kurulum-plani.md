@@ -350,7 +350,27 @@ senaryoda kontrol.
 
 ---
 
-### FAZ 1 — Navigasyon iskeleti
+### ✅ FAZ 1 — TAMAMLANDI (2026-08-07)
+
+**Doğrulama:** mobil type-check temiz · **137/137** · doctor **18/18** ·
+web type-check temiz.
+
+| # | Çıktı |
+| --- | --- |
+| 1.1-1.3 | Bottom-nav **5 sekme**: `Playlists · Recap · [Dashboard] · Social · History`; Taste ve Profil sekmeden çıktı |
+| 1.4 | `TopBar` — bildirim (rozetli) · ayarlar · **avatar** |
+| 1.5 | Dashboard **merkezde ve her zaman vurgulu** (accent değil — o yalnız aktif sekmenin) |
+| 1.6 | **27 rota**; yeni: `TrackDetail` · `ArtistDetail` · `AlbumDetail` · `PublicProfile` · `CreatePlaylist` · `Mood` · `MoodDetail` · `LikedSongs` |
+| 1.7 | Detaylar stack push · Recap story + Journey immersive tam ekran (tab bar gizli) |
+| 1.8 | `goBack()` bağlı · kaydırma jesti açık · Android donanım tuşu RN varsayılanı |
+| + | `cross-tab.ts` — sekmeler arası gezinme, tip daraltma tek yerde |
+| + | Journey **Recap'e taşındı** (eski Zevkin sekmesi kalktı) |
+
+⚠ **Ekranlar henüz eski içerikle** — yeni bileşenler Faz 4+ ile bağlanacak.
+
+---
+
+### FAZ 1 — Navigasyon iskeleti *(referans)*
 
 | # | İş |
 | --- | --- |

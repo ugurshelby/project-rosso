@@ -25,8 +25,9 @@ import {
 } from '@/lib/packages'
 import { formatNumber, formatPercentValue, titleCaseGenre } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
-import type { TasteStackParams } from '@/navigation/TasteNavigator'
+import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, dataRamp, radius, space } from '@/theme/tokens'
+import { goToJourneyImmersive, goToJourneyYears } from '@/navigation/cross-tab'
 
 /**
  * Zevkin — müzik kimliği. Web `/taste` karşılığı.
@@ -35,7 +36,7 @@ import { colors, dataRamp, radius, space } from '@/theme/tokens'
  * Veri: `user_taste_pkg` + `user_pattern_pkg` (hazır paket, UI hesaplamaz).
  */
 export function TasteScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<TasteStackParams>>()
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
   const taste = useTastePackage()
   const pattern = usePatternPackage()
 
@@ -225,7 +226,7 @@ export function TasteScreen() {
             <FadeIn delay={240}>
               <PressableCard
                 style={styles.linkCard}
-                onPress={() => navigation.navigate('JourneyYears')}
+                onPress={() => goToJourneyYears(navigation)}
                 accessibilityLabel="Yıl yıl yolculuğunu aç"
                 accessibilityHint="Her yılın baskın türü, keşif oranı ve hacmi"
               >
@@ -248,7 +249,7 @@ export function TasteScreen() {
             <FadeIn delay={280}>
               <PressableCard
                 style={styles.linkCard}
-                onPress={() => navigation.navigate('JourneyImmersive')}
+                onPress={() => goToJourneyImmersive(navigation)}
                 accessibilityLabel="Tam yolculuğu aç"
                 accessibilityHint="Tek uzun sahne — yıllar, kırılma ve bugün"
               >

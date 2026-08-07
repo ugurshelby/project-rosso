@@ -1,16 +1,25 @@
 import React from 'react'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { colors, fontSize } from '@/theme/tokens'
+import { stackScreenOptions } from '@/navigation/screen-options'
+import { sharedDetailScreens, type SharedDetailParams } from '@/navigation/shared-routes'
 import { SocialScreen } from '@/screens/SocialScreen'
 import { ChatScreen } from '@/screens/ChatScreen'
 
 /**
- * Keşif+Mesajlar sekmesi bir STACK: liste (Social) → sohbet (Chat).
- * M6 mesaj gönderme (2026-07-27): sohbet satırına dokununca ChatScreen push'lanır.
- * 5 sekme sınırı KORUNUR (design.md §5) — Social hâlâ tek tab, içinde stack
- * (HomeNavigator/RecapNavigator ile aynı desen).
+ * **Social** sekmesi — bottom-nav'ın 4. sırası (Efendim, 2026-08-07).
+ *
+ * Web'de `/discover` + `/messages` BİRLEŞTİ → `/social`. Üç sekme:
+ *   ① Eşleşme   — üstte eşleşmeler, kaydırınca öneriler
+ *   ② İstekler  — üstte eşleşme istekleri, altta tanışma istekleri
+ *   ③ Sohbetler
+ *
+ * Her sekme kendi rozetini gösterir; genel rozet bottom-nav'da.
+ * "Eşleşme" (aday) ile "Eşleşme İstekleri" (gelen) AYRI sekmelerde —
+ * adlandırma karışıklığı böyle çözüldü.
+ *
+ * ⚠ İçerik FAZ 5'te; burada rota iskeleti kuruluyor.
  */
-export type SocialStackParams = {
+export type SocialStackParams = SharedDetailParams & {
   SocialMain: undefined
   Chat: { conversationId: string; title?: string }
 }
@@ -19,21 +28,16 @@ const Stack = createNativeStackNavigator<SocialStackParams>()
 
 export function SocialNavigator() {
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.navBg },
-        headerTitleStyle: { color: colors.textPrimary, fontSize: fontSize.lg, fontWeight: '700' },
-        headerTintColor: colors.accent,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Stack.Screen name="SocialMain" component={SocialScreen} options={{ title: 'Keşif' }} />
+    <Stack.Navigator screenOptions={stackScreenOptions}>
+      {/* Ekran kendi sekme şeridini çiziyor — üstte ikinci başlık gürültü. */}
+      <Stack.Screen name="SocialMain" component={SocialScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name="Chat"
         component={ChatScreen}
         options={({ route }) => ({ title: route.params?.title ?? 'Sohbet' })}
       />
+
+      {sharedDetailScreens(Stack)}
     </Stack.Navigator>
   )
 }

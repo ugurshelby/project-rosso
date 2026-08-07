@@ -81,3 +81,20 @@ export function goToJourneyImmersive(
 ): void {
   goToTab(navigation, 'Recap', 'JourneyImmersive', year ? { year } : undefined)
 }
+
+/**
+ * Recap sekmesi — isteğe bağlı olarak doğrudan bir story'ye.
+ *
+ * Dashboard'daki "Recaplerin" kartları bunu kullanır: kullanıcı Ana Sayfa'dan
+ * bir recap'e dokunduğunda Recap sekmesine geçip story'yi açar.
+ */
+export function goToRecap(
+  navigation: NavigationProp<Record<string, object | undefined>>,
+  periodLabel?: string,
+): void {
+  if (periodLabel) {
+    goToTab(navigation, 'Recap', 'RecapStory', { periodLabel })
+  } else {
+    goToTab(navigation, 'Recap')
+  }
+}

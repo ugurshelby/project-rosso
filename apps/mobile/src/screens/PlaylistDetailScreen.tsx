@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
@@ -16,6 +16,8 @@ import { usePlaylists, usePlaylistTracks } from '@/lib/library'
 import { formatDuration, formatMinutesHuman, formatNumber, formatRelativeTime } from '@/lib/format'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
 import { colors, radius, space } from '@/theme/tokens'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 type Props = NativeStackScreenProps<LibraryStackParams, 'PlaylistDetail'>
 
@@ -27,6 +29,7 @@ type Props = NativeStackScreenProps<LibraryStackParams, 'PlaylistDetail'>
  */
 export function PlaylistDetailScreen({ route }: Props) {
   const { playlistId } = route.params
+  const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
   const tracks = usePlaylistTracks(playlistId)
   const playlists = usePlaylists()
   const insets = useSafeAreaInsets()
@@ -120,20 +123,40 @@ export function PlaylistDetailScreen({ route }: Props) {
         renderItem={({ item, index }) => (
           <>
             {index > 0 ? <Divider /> : null}
-            <ListRow
-              index={index + 1}
-              leading={
-                <CoverArt
-                  url={item.imageUrl}
-                  title={item.title}
-                  subtitle={item.artist}
-                  size={44}
-                />
+            {/* Satır TIKLANABİLİR (FAZ 3, B2): 2026-08-07 ölçümünde bu
+                ekranda 0 `onPress` vardı — hiçbir şarkıya dokunulamıyordu.
+                Katalogda karşılığı olmayan satır (trackId null) basılamaz. */}
+            <Pressable
+              onPress={
+                item.trackId
+                  ? () =>
+                      navigation.navigate('TrackDetail', {
+                        trackId: item.trackId!,
+                        title: item.title,
+                      })
+                  : undefined
               }
-              title={item.title}
-              subtitle={item.artist}
-              value={item.durationMs ? formatDuration(item.durationMs) : undefined}
-            />
+              disabled={!item.trackId}
+              accessibilityRole={item.trackId ? 'button' : undefined}
+              accessibilityLabel={item.artist ? `${item.title}, ${item.artist}` : item.title}
+              accessibilityHint={item.trackId ? 'Şarkı detayını aç' : undefined}
+              style={({ pressed }) => (pressed ? styles.rowPressed : undefined)}
+            >
+              <ListRow
+                index={index + 1}
+                leading={
+                  <CoverArt
+                    url={item.imageUrl}
+                    title={item.title}
+                    subtitle={item.artist}
+                    size={44}
+                  />
+                }
+                title={item.title}
+                subtitle={item.artist}
+                value={item.durationMs ? formatDuration(item.durationMs) : undefined}
+              />
+            </Pressable>
           </>
         )}
         initialNumToRender={14}
@@ -146,6 +169,7 @@ export function PlaylistDetailScreen({ route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  rowPressed: { opacity: 0.72 },
   header: { marginBottom: space[5] },
   loadingWrap: { paddingHorizontal: space[5], paddingTop: space[4] },
   listContent: { paddingHorizontal: space[5], paddingTop: space[4] },

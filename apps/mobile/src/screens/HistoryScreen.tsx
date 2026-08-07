@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import React, { useMemo, useState } from 'react'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   EmptyState,
@@ -18,6 +18,9 @@ import {
 } from '@/lib/queries'
 import { formatNumber, formatMinutesHuman } from '@/lib/format'
 import { colors, radius, space } from '@/theme/tokens'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { HistoryStackParams } from '@/navigation/HistoryNavigator'
 
 /**
  * Dinleme Geçmişi — web `/gecmis` karşılığı.
@@ -41,8 +44,40 @@ export function HistoryScreen() {
   const [sort, setSort] = useState<HistorySort>('time')
   const insets = useSafeAreaInsets()
 
-  const { data, isLoading, isError, refetch } = useHistoryTop(tab, period, sort)
-  const items = data ?? []
+  const navigation = useNavigation<NativeStackNavigationProp<HistoryStackParams>>()
+
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useHistoryTop(tab, period, sort)
+
+  // Sayfaları tek listeye düzleştir (FAZ 3.8 — sayfalama).
+  const items = useMemo(
+    () => (data?.pages ?? []).flat(),
+    [data],
+  )
+
+  /**
+   * Satıra dokunma → detay ekranı (B2'nin panzehiri).
+   *
+   * ⚠ 2026-08-07 ölçümünde bu ekranda **0 `onPress`** vardı; hiçbir şarkıya,
+   *   sanatçıya, albüme dokunulamıyordu. Efendim: *"hangi şarkının veya
+   *   artistin, albümün üstüne tıklarsam tıklayayım detay sayfası açılmalı."*
+   */
+  const openDetail = (item: HistoryItem) => {
+    if (tab === 'tracks' && item.trackId) {
+      navigation.navigate('TrackDetail', { trackId: item.trackId, title: item.title })
+    } else if (tab === 'artists') {
+      navigation.navigate('ArtistDetail', { artistName: item.title })
+    } else if (tab === 'albums') {
+      navigation.navigate('AlbumDetail', { albumName: item.title, artistName: item.subtitle ?? undefined })
+    }
+  }
 
   return (
     <Screen atmosphere={false}>
@@ -112,8 +147,24 @@ export function HistoryScreen() {
           maxToRenderPerBatch={10}
           windowSize={7}
           removeClippedSubviews
+          // Sona yaklaşınca sonraki sayfa — kullanıcı boşluğa bakmaz.
+          onEndReached={hasNextPage && !isFetchingNextPage ? () => void fetchNextPage() : undefined}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <View style={styles.footer}>
+                <ActivityIndicator color={colors.accent} />
+              </View>
+            ) : null
+          }
           renderItem={({ item, index }) => (
-            <View style={styles.cell}>
+            <Pressable
+              style={({ pressed }) => [styles.cell, pressed && styles.cellPressed]}
+              onPress={() => openDetail(item)}
+              accessibilityRole="button"
+              accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
+              accessibilityHint="Detayını aç"
+            >
               <View style={styles.coverWrap}>
                 <CoverArt
                   url={item.imageUrl}
@@ -141,7 +192,7 @@ export function HistoryScreen() {
               <Text variant="eyebrow" style={{ marginTop: 2 }}>
                 {statLabel(item, sort)}
               </Text>
-            </View>
+            </Pressable>
           )}
         />
       )}
@@ -163,6 +214,8 @@ const styles = StyleSheet.create({
   gridContent: { paddingHorizontal: space[5], paddingTop: space[2] },
   gridRow: { gap: space[3] },
   cell: { flex: 1, marginBottom: space[5], minWidth: 0 },
+  cellPressed: { opacity: 0.72 },
+  footer: { paddingVertical: space[5], alignItems: 'center' },
   coverWrap: { width: '100%', aspectRatio: 1 },
   cover: { width: '100%', height: '100%' },
   rank: {

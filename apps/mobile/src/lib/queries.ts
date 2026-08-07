@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { PhaseState, UserPhaseRow } from './phase'
 import { parsePhaseState } from './phase'
 import { supabase } from './supabase'
@@ -39,7 +39,8 @@ export function useRecaps(periodType: 'month' | 'year') {
       if (error) throw error
       return (data ?? []) as RecapRow[]
     },
-    staleTime: 5 * 60 * 1000, // 5 dk — cache'ten hızlı açılış
+    staleTime: cacheFor('frozen').staleTime,
+    gcTime: cacheFor('frozen').gcTime,
   })
 }
 
@@ -55,7 +56,8 @@ export function usePhaseState() {
       if (!row) return null
       return parsePhaseState(row)
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: cacheFor('live').staleTime,
+    gcTime: cacheFor('live').gcTime,
   })
 }
 
@@ -109,7 +111,8 @@ export function useJourneyYearsPackage(coversPerYear = 12) {
       const rows = await fetchJourneyYearPkgRows(user.user.id)
       return parseJourneyYearsPackage(rows, coversPerYear)
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('frozen').staleTime,
+    gcTime: cacheFor('frozen').gcTime,
   })
 }
 
@@ -130,7 +133,8 @@ export function useJourneyYears() {
 
       return pkg.years.map((y) => journeyYearToRow(y, pkg.covers[y.year] ?? []))
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('frozen').staleTime,
+    gcTime: cacheFor('frozen').gcTime,
   })
 }
 
@@ -160,7 +164,8 @@ export function useJourneyYearCovers(year: number | null, limit = 20) {
         }[],
       )
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('frozen').staleTime,
+    gcTime: cacheFor('frozen').gcTime,
   })
 }
 
@@ -226,7 +231,8 @@ export function useJourneyArc() {
 
       return arc
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: cacheFor('frozen').staleTime,
+    gcTime: cacheFor('frozen').gcTime,
   })
 }
 
@@ -249,6 +255,7 @@ export type {
   RecapYearMatrix,
 } from './recap-types'
 import { parseRecapDetail } from './recap-parse'
+import { cacheFor } from './cache-policy'
 
 export function useRecapDetail(periodLabel: string | null) {
   return useQuery({
@@ -279,7 +286,8 @@ export function useRecapDetail(periodLabel: string | null) {
         (profile?.display_name as string | null) ?? null,
       )
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('frozen').staleTime,
+    gcTime: cacheFor('frozen').gcTime,
   })
 }
 
@@ -333,7 +341,8 @@ export function useSuggestions() {
         source: r.source === 'contrast' ? 'contrast' : 'social',
       }))
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: cacheFor('social').staleTime,
+    gcTime: cacheFor('social').gcTime,
   })
 }
 
@@ -404,7 +413,8 @@ export function useConversations() {
         }),
       )
     },
-    staleTime: 60 * 1000, // mesajlar daha taze
+    staleTime: cacheFor('messages').staleTime,
+    gcTime: cacheFor('messages').gcTime,
   })
 }
 
@@ -447,7 +457,8 @@ export function useMessages(conversationId: string | null) {
       }))
       return { meId: me.id, messages }
     },
-    staleTime: 30 * 1000, // sohbet taze olmalı
+    staleTime: cacheFor('messages').staleTime,
+    gcTime: cacheFor('messages').gcTime,
   })
 }
 
@@ -520,10 +531,26 @@ function periodRange(period: HistoryPeriod): { from: string | undefined; to: str
   return { from: from.toISOString(), to: to.toISOString() }
 }
 
+/** Sayfa boyutu — bir istekte kaç satır. Ekranı doldurup biraz artacak kadar. */
+const HISTORY_PAGE_SIZE = 30
+
+/**
+ * Dinleme geçmişi — **sayfalanmış** (FAZ 3.8, bulgu M1).
+ *
+ * ⚠ Önceden `p_limit: 100` SABİTTİ ve sayfalama yoktu: 8.341 şarkılı
+ *   kullanıcıda ilk açılış tek seferde 100 satır çekiyordu. Artık 30'ar
+ *   satır; `FlatList` sona yaklaşınca sonrakini ister.
+ *
+ * Migration 0254 RPC'lere `p_offset` ekledi (ölçüldü: sayfa 1 ↔ 2 çakışma 0).
+ */
 export function useHistoryTop(tab: HistoryTab, period: HistoryPeriod, sort: HistorySort) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['history-top', tab, period, sort],
-    queryFn: async (): Promise<HistoryItem[]> => {
+    initialPageParam: 0,
+    getNextPageParam: (sonSayfa: HistoryItem[], tumSayfalar) =>
+      // Tam sayfa geldiyse devamı olabilir; eksikse liste bitti.
+      sonSayfa.length < HISTORY_PAGE_SIZE ? undefined : tumSayfalar.length * HISTORY_PAGE_SIZE,
+    queryFn: async ({ pageParam }): Promise<HistoryItem[]> => {
       const { data: user } = await supabase.auth.getUser()
       if (!user.user) return []
       const range = periodRange(period)
@@ -535,8 +562,9 @@ export function useHistoryTop(tab: HistoryTab, period: HistoryPeriod, sort: Hist
         p_user_id: user.user.id,
         p_from: range.from,
         p_to: range.to,
-        p_limit: 100,
+        p_limit: HISTORY_PAGE_SIZE,
         p_sort: sort,
+        p_offset: pageParam,
       })
       if (error) throw error
       type Row = {
@@ -582,7 +610,8 @@ export function useHistoryTop(tab: HistoryTab, period: HistoryPeriod, sort: Hist
         }
       })
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: cacheFor('daily').staleTime,
+    gcTime: cacheFor('daily').gcTime,
   })
 }
 
@@ -608,6 +637,7 @@ export function useMyProfile() {
       if (error) throw error
       return (data as MyProfile | null) ?? { user_id: user.user.id, username: null, display_name: null, bio: null }
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('library').staleTime,
+    gcTime: cacheFor('library').gcTime,
   })
 }

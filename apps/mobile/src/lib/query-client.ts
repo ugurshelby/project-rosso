@@ -8,12 +8,20 @@ import {
   shouldPersistQueryKey,
   shouldPersistQueryState,
 } from './query-persist-policy'
+import { cacheFor } from './cache-policy'
 
+/**
+ * ⚠ Varsayılanlar TABANDır — her sorgu kendi katmanını `cacheFor(tier)` ile
+ *   verir (`lib/cache-policy.ts`). Elle `staleTime` yazımı YASAK (M4).
+ *
+ * Varsayılan `gcTime` en uzun ömre eşit: kısa olsaydı 30 günlük recap
+ * önbelleği erken silinir, çevrimdışı kullanıcı boş ekran görürdü.
+ */
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       gcTime: QUERY_PERSIST_MAX_AGE_MS,
-      staleTime: 5 * 60 * 1000,
+      staleTime: cacheFor('daily').staleTime,
       retry: 2,
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 5000),
       refetchOnWindowFocus: false,

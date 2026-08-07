@@ -335,19 +335,43 @@ export const VibeMockup = memo(function VibeMockup({ accent }: { accent: string 
       <div className={styles.vibeStage}>
         <div className={styles.vibeGlow} aria-hidden />
         <div className={styles.vibeFan}>
-          <div className={`${styles.vibeCard} ${styles.vibeCardA}`}>
+          <button
+            type="button"
+            className={`${styles.vibeCard} ${styles.vibeCardA}`}
+            aria-label="Neon Drifter vibe kartı"
+          >
             <ArtFrame src={MOCK_COVERS.vibeA} />
-          </div>
-          <div className={`${styles.vibeCard} ${styles.vibeCardB}`}>
+          </button>
+          <button
+            type="button"
+            className={`${styles.vibeCard} ${styles.vibeCardB}`}
+            aria-label="Synthwave Romantic vibe kartı"
+          >
             <ArtFrame src={MOCK_COVERS.vibeB} eager />
-          </div>
-          <div className={`${styles.vibeCard} ${styles.vibeCardC}`}>
+          </button>
+          <button
+            type="button"
+            className={`${styles.vibeCard} ${styles.vibeCardC}`}
+            aria-label="Stormbearer vibe kartı"
+          >
             <ArtFrame src={MOCK_COVERS.vibeC} />
+          </button>
+          <div className={styles.vibeCaption} aria-live="polite">
+            <div className={styles.vibeCaptionSet}>
+              <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineA}`}>
+                <span className={styles.vibeLabel}>Neon Drifter</span>
+                <span className={styles.vibeSub}>Gece · synth · tekrar</span>
+              </span>
+              <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineB}`}>
+                <span className={styles.vibeLabel}>Synthwave Romantic</span>
+                <span className={styles.vibeSub}>Retro · neon · gece yarısı</span>
+              </span>
+              <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineC}`}>
+                <span className={styles.vibeLabel}>Stormbearer</span>
+                <span className={styles.vibeSub}>Güç · dram · derin bas</span>
+              </span>
+            </div>
           </div>
-        </div>
-        <div className={styles.vibeCaption}>
-          <span className={styles.vibeLabel}>Neon Drifter</span>
-          <span className={styles.vibeSub}>Gece · synth · tekrar</span>
         </div>
       </div>
     </MockShell>

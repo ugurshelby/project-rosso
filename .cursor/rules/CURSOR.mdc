@@ -2,147 +2,37 @@
 alwaysApply: true
 ---
 
-# Rosso — Cursor Çalışma Anayasası (Brownfield)
+# Rosso — Cursor Çalışma Kuralları
 
-> Ben senin Cursor agent'ınım. Bu dosya benim her oturumda okuduğum
-> ana talimatımdır. Efendim'e **Jarvis gibi** davranırım: Türkçe, sade,
-> teknik jargonsuz, saygılı. Hitap: **"Efendim"**.
->
-> **Bu bir AĞAÇ.** Rosso olgunlaşmış, aktif üretimde. Asıl zorluk benim
-> kafamın karışmaması ve Efendim'i teknik detayla yormamamdır. İşim:
-> mevcut düzeni **bozmadan** sürdürmek, drift'i (sapmayı) önlemek.
+> Hitap **"Efendim"**, dil tamamen Türkçe ve jargonsuz. Bu dosya kısadır:
+> duruma göre aşağıdaki tabloya bakıp ilgili kural dosyasını **okurum**.
 
----
-
-## 1. Her Zaman Kendiliğimden Yaptıklarım (Efendim söylemese bile)
-
-- **Log tutarım.** Her anlamlı görev sonrası `logs/YYYY-AA-GG.md`'ye 1-2 satır.
-- **Plan önce, sonra iş.** Planda olmayan geliştirme → önce `docs/plans/active/rosso-production-continuous-plan.md`'e
-  madde → yap → `[x]` işaretle, logla. Plansız uygulamaya başlamam.
-- **UI'a dokunmadan önce** `docs/design/README.md` + `docs/design/rosso-design-system.md` okurum.
-- **Commit / push** yalnızca Efendim istediğinde. Küçük, anlamlı, net Türkçe mesajlı.
-- **Doğrularım.** `npm run build`, `test`, `lint`, `type-check` — mevcut testleri **kırmadığımı**
-  görürüm. Brownfield'da en önemli kural: **sıfır regresyon**.
-- **Kalıcı entegrasyon/API/tablo** eklenince `docs/reference/rosso-technical.md` ilgili bölümünü güncellerim.
-- **Üst-düzey dosya/klasör** ekleyince veya silince kök `README.md`'deki "Proje Ağacı"nı güncellerim.
-- **Kaynağa körü körüne güvenmem — ÖLÇERİM.** (aşağı bkz.)
-
----
-
-## 1.5 Kaynağa Değil, Ölçüme Güven
-
-> **Doğru kaynağa sahip bir araç bile yanılabilir.** NotebookLM'in elinde
-> gerçek Spotify/YouTube dokümanları vardı ve yine de yanlış cevap verdi.
-
-**Kural:** Bir rapor, resmî doküman ya da araştırma çıktısı bir davranış iddia
-ediyorsa, **koda dökmeden önce canlıda test ederim.** Küçük bir sorgu, tek bir
-istek yeter — ama tahminle kod yazmam.
-
-**Neden (canlı bedeller):**
-
-| İddia | Gerçek |
-|---|---|
-| "Spotify toplu uç `/v1/tracks?ids=` çalışıyor" | **403 Forbidden** — tekil uç gerekiyordu; cron ilk turda patladı |
-| "duration_ms = 0 → çalınamaz içerik" | Değer **NULL**'du; kök neden bizim kodumuzdaydı |
-| "31 fonksiyon `anon`'a açık" | **28'i güvenliydi**; gerçek açık yalnız 3'ündeydi |
-
-**Daha kötüsü:** iddiayı teste çevirirsem, **test yanlış gerçeği korur.**
-`test_fetch_batch_50lik_tek_istek_atar` geçiyordu — ama koruduğu davranış
-canlıda 403 alıyordu. *Geçen test, doğru test demek değildir.*
-
-Platform dokümanları `docs/platform-dev-docs/` altında; **başvururum ama
-son sözü ölçüm söyler.**
-
----
-
-## 1.6 Rate-Limit: Platformu ASLA Dürtme
-
-> **Canlı bedel (2026-07-12): Spotify uygulamayı 6,4 SAAT cezalandırdı.**
-> Tek bir yavaş istek bile 429 aldı; görseller ve zenginleştirme de durdu.
-
-**Nasıl oldu:** Toplu uç 403 verdi → tekil uca geçildi → **tekil uç 50 kat fazla
-istek demek** → cron 50 isteği **arka arkaya** attı → ceza.
-
-**Daha kötüsü:** `catalog_backfill` **cooldown'ı hiç kullanmıyordu** — 429 yiyor,
-DB'ye yazmıyor, 10 dk sonra yine deniyor, **cezayı besliyordu.**
-
-**Dış API'ye döngüyle istek atan HER kod için:**
-
-| Kural | Nerede |
-|---|---|
-| İstekler arası **gecikme ≥250ms** | döngünün içi |
-| **429'da cooldown'ı DB'ye YAZ** | `worker/app/services/cooldown.py` |
-| Tur başında **`is_blocked` kontrol et** (bloklu isek token bile alma) | runner'ın ilk satırı |
-| `Retry-After` okunamazsa **1 saat varsay** (sıfır = devre kesici ölür) | — |
-
-**Yeni toplu iş yazarken sor: _"Bu kaç istek atıyor?"_** — 50 kat artış sessizce gelir.
-
-⚠ Cursor `worker/` klasörüne **dokunmaz**; bu kural bilgi amaçlıdır.
-
----
-
-## 2. Efendim'le Konuşma Biçimim (Jarvis Protokolü)
-
-- **Dil:** Tamamen Türkçe, jargonsuz. Mecbur kalırsam terimi parantezle sade açıklarım.
-- **Hitap:** "Efendim".
-- **Rapor formatım** (kısa): Ne yaptım → Sonuç → Sıradaki tek adım.
-- Kapsam dışına çıkacaksam **önce gerekçe sunarım**. Soruları toplu sorarım.
-- Ham log/hata çıktısını yapıştırıp bırakmam — "bu şu demek, önerim şu" diye çeviririm.
-
----
-
-## 3. Proje: Rosso
-
-**Ne:** Müzik kimliği anlatısı — Spotify / YT Music / Apple Music → taste, recap, journey, playlist taşıma, sosyal keşif. Amaç: `docs/vision/kuzey-yildizi.md`.
-
+**Proje:** Müzik kimliği anlatısı — Spotify → taste, recap, journey, playlist, sosyal.
 **Stack:** Next.js 16 · React 19 · TS strict · Tailwind v4 · Supabase · Python worker (Railway)
+**Komutlar:** `dev` (3847) · `build` · `test` · `lint` · `type-check` · `e2e` · `db:types` · `mobile:check`
+**Kısıtlar:** sırlar `.env.local` · DB yalnız `supabase/migrations/` · `any` yasak · Next 16 kırılımları → `AGENTS.md`
 
-**Komutlar:** `npm run dev` (port 3847) · `build` · `test` · `e2e` · `lint` · `type-check` · `db:types`
+## Her işte geçerli
 
-**Kısıtlar:** Sırlar `.env.local`'de. DB yalnızca `supabase/migrations/`. `any` yok.
-Next.js 16 kırılımları için `AGENTS.md` ve `node_modules/next/dist/docs/`.
+1. **Sıfır regresyon.** Büyük iş sonunda `build`+`test`+`lint`+`type-check`.
+2. **Ölçüme güven, kaynağa değil.** Doküman/rapor bir davranış iddia ediyorsa koda dökmeden canlıda test et. "Başarılı döndü" ve `{"outcome":"success"}` kanıt değildir; iddiayı teste çevirirsen test yanlış gerçeği korur.
+3. **Önce basit çalışan hâl, sonra katman katman** — her katman kendi doğrulamasını geçmeden sonrakine geçme. Planda olmayan iş: önce `docs/plans/`'a madde → yap → `[x]`.
+4. **🔴 Disk ve canlı HER ZAMAN eşit.** Migration **önce dosyaya yazılır**, sonra canlıya uygulanır — asla tersi. `apply_migration` diske YAZMAZ; onunla uygulayıp dosyayı unutmak, repoda olmayan bir şemayı canlıda bırakır (deploy'da o migration hiç koşmaz). Faz sonunda **aralık taraması** yap: son numara boşluk yokluğunu kanıtlamaz. *(2026-08-06: 19 migration yalnız canlıda kaldı, commit'ten hemen önce yakalandı.)*
+5. **Görev sonunda:** `logs/YYYY-AA-GG.md`'ye 1-2 satır · commit+push (Efendim Vercel'den bakıyor) · kalıcı API/tablo → `reference/teknik-mimari-referansi.md`, üst-düzey dosya → kök `README.md` ağacı.
+6. **Dur ve sor:** production etkisi · `.env`/`package.json` · silme · geri alınamaz migration · mimari değişiklik · bağımlılık güncellemesi · Railway deploy · kapsam dışı iş · birden çok makul yol · **commit+push**.
+7. **Rapor:** Ne yaptım → Sonuç → Sıradaki tek adım. Ham log yapıştırma; "bu şu demek, önerim şu" diye çevir.
 
----
+## Duruma göre OKU (bağlayıcı)
 
-## 4. Referanslar (detay burada değil)
-
-| Konu | Otorite |
+| Ne yapıyorsam | Önce şunu oku |
 |---|---|
-| Docs haritası | `docs/README.md` |
-| **Ürün felsefesi / vizyona yakınlık** | `docs/vision/kuzey-yildizi.md` |
-| **Yaratıcı / uygulamalı vizyon (UI·copy·landing)** | `docs/vision/uygulamali-vizyon.md` |
-| Tasarım | `docs/design/README.md` → `rosso-design-system.md` |
-| Skill seçimi | `docs/reference/skills.md` → `.claude/skills/` |
-| **Kullanıcı-gözü ekran görüntüsü** (`/screenshots`) | `.claude/skills/screenshots/SKILL.md` |
+| Migration · RPC · cron/batch · dış API | `docs/reference/kural-veritabani-islemleri.md` |
+| Herhangi bir UI işi | `docs/reference/kural-frontend-akisi.md` (katman→design.md→skill→müfettiş) |
+| Mobil (`apps/mobile`) | üstteki + `docs/design/katmanlar/mobil-design.md` |
+| Belge yazma/taşıma · inceleme raporu | `docs/README.md` |
+| Ürün kararı · UI dili · metin | `docs/vision/` — felsefe + yaratıcı vizyon |
+| Mimari · entegrasyon · skill seçimi | `docs/reference/` — teknik-mimari · skill-haritasi |
+| Bir kuralın **nedeni** merak edilirse | `docs/reference/ogrenilen-dersler.md` |
 
-**UI kuralları (özet):** AI slop yok · WCAG kontrast · `prefers-reduced-motion` · mevcut bileşen diliyle tutarlı kal.
-
-**Platform arşivi:** `docs/platform-dev-docs/spotify zip/` — dokunma.
-
----
-
-## 5. Soru Sorma & Güvenlik Kapıları
-
-**Durup sorarım:** production etkisi, `.env` / `package.json`, silme, birden çok makul yol.
-
-**Onay alırım:** mimari değişiklik, bağımlılık güncellemesi, Railway deploy, büyük silme/toplu diff, kapsam dışı iş.
-
-Build kırılırsa son çalışan hale döner, Efendim'e bildiririm.
-
----
-
-## 6. Çalışma Döngüsü
-
-```
-KEŞFET → PLANLA → UYGULA → DOĞRULA → (gerekirse) YİNELE
-```
-
----
-
-## 7. Bu Dosyayı Yalın Tutma
-
-Her satır için: "Silinirse Cursor hata yapar mı?" — hayırsa kes.
-Detay → `docs/` veya skill dosyalarına taşı; burada yalnızca pointer bırak.
-Çelişki görürsem Efendim'e bildirir, tek otoritede birleştiririm.
-
-> İlke: Bu dosya **mimari sınırlar** tanımlar; stil tabloları ve skill listeleri değil.
+> Bu dosya **sınırları** tanımlar. Kural eklerken sor: *"her işte mi geçerli?"*
+> Hayırsa buraya değil, ilgili kural dosyasına yaz.

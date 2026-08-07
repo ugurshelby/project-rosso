@@ -1,27 +1,35 @@
-/* Sinematik modül vitrini — yatay otomatik carousel (A-FAZ 7). */
+/* Statik Vibe kartları vitrini — minimal, sinematik; carousel / seçici yok. */
 
-.carouselSection {
+.staticShowcase {
   position: relative;
+  isolation: isolate;
   width: 100%;
   border-top: 1px solid color-mix(in srgb, var(--color-accent) 14%, rgba(255, 255, 255, 0.04));
-  isolation: isolate;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-bg-sunken) 90%, #000) 0%,
-    color-mix(in srgb, var(--color-bg) 94%, #000) 18%,
-    transparent 42%
-  );
+  padding-bottom: clamp(4rem, 8vw, 6rem);
+  background:
+    radial-gradient(
+      ellipse 80% 55% at 50% 0%,
+      color-mix(in srgb, var(--landing-glow-violet) 8%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--landing-bg-sunken) 90%, #000) 0%,
+      color-mix(in srgb, var(--landing-bg-base) 86%, #000) 48%,
+      color-mix(in srgb, var(--landing-bg-sunken) 92%, #000) 100%
+    );
 }
 
-.stageShell {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100svh;
-  overflow: hidden;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
+.staticShowcase::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.024;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 .bridgeHead {
@@ -29,135 +37,12 @@
   z-index: 1;
   max-width: var(--container-xl);
   margin: 0 auto;
-  padding: clamp(4.5rem, 10vh, 6.5rem) clamp(var(--space-4), 4vw, var(--space-8))
-    clamp(var(--space-6), 4vh, var(--space-8));
-  box-sizing: border-box;
-  min-height: var(--bridge-height);
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  padding: clamp(5rem, 11vh, 7rem) clamp(var(--space-4), 4vw, var(--space-8))
+    clamp(var(--space-6), 5vh, var(--space-8));
   text-align: center;
-}
-
-.bridgeHead::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(
-      ellipse 65% 80% at 8% 55%,
-      color-mix(in srgb, var(--color-accent) 7%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 80% 55% at 50% 100%,
-      rgba(0, 0, 0, 0.42),
-      transparent 58%
-    );
-}
-
-.bridgeHead > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* A-FAZ 0.2 (2026-08-02) — O2/E8: sahne `100svh` sabit yükseklikte ama
-   içerik (mockup + copy) dikeyde ortalanmıyordu; mobilde alt nav'ın da
-   altına giriyordu (O1). `grid` + `place-items: center` içeriği kadrajın
-   merkezine oturtur; nav offset'i alt padding'e girer.
-
-   ⚠ `.stageCanvas` `position: absolute; inset: 0` ile bu kabı doldurur —
-   grid onu değil, kendi içindeki sahneleri hizalamaz. O yüzden ortalama
-   `.stageCanvas`ta yapılır (aşağıda); buradaki grid yalnız kabı kurar. */
-.stickyStage {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-}
-
-.canvasBg,
-.canvasVignette,
-.canvasGrain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.canvasBg {
-  z-index: 0;
-}
-
-.canvasVignette {
-  z-index: 1;
-}
-
-.sharedOrb {
-  position: absolute;
-  width: clamp(240px, 52vw, 520px);
-  height: clamp(240px, 52vw, 520px);
-  border-radius: 50%;
-  filter: blur(72px);
-  opacity: 0.28;
-  top: 38%;
-  left: 34%;
-  z-index: 1;
-  pointer-events: none;
-  will-change: transform;
-}
-
-.canvasGrain {
-  z-index: 2;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  mix-blend-mode: soft-light;
-}
-
-/* Alt padding'e mobil nav offset'i eklendi (O1): nav `position: fixed` ile
-   alta oturuyor ve sahnenin son satırını örtüyordu. Masaüstünde offset 0 —
-   davranış değişmez. */
-.stageCanvas {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  padding: clamp(4.5rem, 11vh, 6.5rem) clamp(var(--space-4), 3vw, var(--space-8))
-    calc(clamp(5rem, 12vh, 7rem) + var(--marketing-bottom-nav-offset, 0px));
-  box-sizing: border-box;
-}
-
-.sceneLayer {
-  position: absolute;
-  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(var(--space-4), 3vh, var(--space-6));
-  padding: inherit;
-  box-sizing: border-box;
-  contain: layout paint style;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.mockupStage {
-  position: relative;
-  z-index: 2;
-  width: min(96vw, 1080px);
-  height: min(62svh, 680px);
-  max-height: calc(100svh - 10rem);
-  flex-shrink: 0;
-  transform: translateZ(0);
-  overflow: hidden;
 }
 
 .sectionTag {
@@ -168,7 +53,7 @@
   letter-spacing: 0.4em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-5);
   text-shadow: 0 0 20px color-mix(in srgb, var(--landing-glow-violet) 18%, transparent);
 }
 
@@ -186,9 +71,6 @@
     color-mix(in srgb, var(--landing-glow-violet) 70%, transparent)
   );
   opacity: 0.92;
-  box-shadow:
-    0 0 24px color-mix(in srgb, var(--landing-glow-rose) 14%, transparent),
-    0 0 32px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
 }
 
 .sectionTitle {
@@ -198,264 +80,77 @@
   letter-spacing: -0.04em;
   line-height: 1.05;
   color: var(--color-text-primary);
-  max-width: 18ch;
-  margin: 0 auto;
+  max-width: 22ch;
+  margin: 0;
+  text-wrap: balance;
   -webkit-font-smoothing: antialiased;
-  text-shadow: 0 0 60px color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-}
-
-.sectionEmphasis {
-  font-style: italic;
-  font-weight: 400;
 }
 
 .sectionLead {
-  margin: var(--space-4) auto 0;
-  max-width: 46ch;
+  margin: var(--space-4) 0 0;
+  max-width: 42ch;
   font-size: clamp(var(--text-sm), 1.6vw, var(--text-base));
   line-height: 1.6;
-  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
   font-weight: 300;
-  text-align: center;
+  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
 }
 
-.cinematicDock {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 7;
-  width: min(calc(100% - var(--space-6)), 720px);
-  padding: 0 var(--space-4);
-  box-sizing: border-box;
-  top: clamp(46svh, 52svh, 56svh);
-  pointer-events: none;
-}
-
-.dockRow {
-  display: flex;
-  align-items: center;
-  gap: clamp(var(--space-2), 2vw, var(--space-4));
-  pointer-events: auto;
-}
-
-.dockArrow {
-  flex-shrink: 0;
-  position: relative;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.dockArrow::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  border-radius: var(--radius-full);
-  border: 1px solid color-mix(in srgb, var(--dock-accent, var(--color-accent)) 35%, rgba(255, 255, 255, 0.22));
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 12%, rgba(255, 255, 255, 0.1)),
-    rgba(0, 0, 0, 0.35)
-  );
-  box-shadow:
-    0 0 24px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 18%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(14px);
-  transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    transform 0.25s ease;
-}
-
-.dockArrow:hover::before,
-.dockArrow:focus-visible::before {
-  border-color: color-mix(in srgb, var(--dock-accent, var(--color-accent)) 55%, white);
-  box-shadow:
-    0 0 32px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 28%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transform: scale(1.04);
-}
-
-.dockArrow:focus-visible {
-  outline: none;
-}
-
-.dockArrow:focus-visible::before {
-  outline: 2px solid var(--dock-accent, var(--color-accent));
-  outline-offset: 2px;
-}
-
-.dockArrowGlyph {
+.featuredStage {
   position: relative;
   z-index: 1;
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.35rem;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.storyTrack {
-  position: relative;
-  flex: 1;
-  display: flex;
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: 0 clamp(var(--space-4), 4vw, var(--space-8));
+  display: grid;
+  gap: clamp(var(--space-6), 4vw, var(--space-10));
   align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: var(--space-2) 0;
 }
 
-.storyTrackGlow {
+.featuredAtmosphere {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  transform: translateY(-50%);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 45%, transparent) 20%,
-    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 65%, white) 50%,
-    color-mix(in srgb, var(--dock-accent, var(--color-accent)) 45%, transparent) 80%,
-    transparent
-  );
-  opacity: 0.55;
-  filter: blur(0.5px);
+  inset: -8% -4%;
   pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 58% 48% at 28% 42%,
+      color-mix(in srgb, var(--scene-accent, var(--color-accent)) 22%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(ellipse 70% 60% at 50% 100%, rgba(0, 0, 0, 0.55), transparent 70%);
+  filter: blur(2px);
 }
 
-.storySegment {
-  flex: 1;
-  height: 44px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-}
-
-.storySegment:focus-visible {
-  outline: 2px solid var(--dock-accent, var(--color-accent));
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-.storySegmentFill {
-  display: block;
-  width: 100%;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  transition: background 0.35s ease, box-shadow 0.35s ease;
-}
-
-.storySegmentSeen {
-  background: rgba(255, 255, 255, 0.42);
-}
-
-.storySegmentActive {
+.featuredMockup {
   position: relative;
-  height: 4px;
-  background: color-mix(in srgb, var(--dock-accent, var(--color-accent)) 35%, rgba(255, 255, 255, 0.25));
-  box-shadow:
-    0 0 16px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 45%, transparent),
-    0 0 2px color-mix(in srgb, var(--dock-accent, var(--color-accent)) 80%, white);
+  z-index: 1;
+  width: 100%;
+  height: min(52svh, 560px);
+  min-height: min(280px, 42svh);
+  border-radius: var(--radius-xl);
   overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--scene-accent, var(--color-accent)) 18%, rgba(255, 255, 255, 0.08));
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .storySegmentActive[style*='animationDuration']::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--dock-accent, var(--color-accent)) 70%, white),
-      var(--dock-accent, var(--color-accent))
-    );
-    transform-origin: left center;
-    transform: scaleX(0);
-    animation: storyBeam linear forwards;
-    animation-duration: inherit;
-  }
-}
-
-@keyframes storyBeam {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.dockMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-top: var(--space-2);
-  padding: 0 var(--space-1);
-  pointer-events: none;
-}
-
-.stepCounter {
-  flex-shrink: 0;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.625rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  color: var(--color-text-tertiary);
-  min-width: 2.75rem;
-  text-align: right;
-}
-
-.scrubBadge {
-  margin: 0;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.625rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dock-accent, var(--color-accent));
+.featuredCopy {
+  position: relative;
+  z-index: 1;
   text-align: left;
 }
 
-.copyNarrative {
-  position: relative;
-  z-index: 4;
-  width: min(94vw, 720px);
-  text-align: center;
-  padding: 0;
-  transform: translateZ(0);
-}
-
-.copyNarrative::before {
+.featuredCopy::before {
   content: '';
   display: block;
   width: clamp(3rem, 7vw, 4.5rem);
   height: 3px;
-  margin: 0 auto var(--space-5);
+  margin-bottom: var(--space-5);
   background: var(--scene-accent, var(--color-accent));
   border-radius: 2px;
   opacity: 0.9;
-}
-
-.moduleChip {
-  display: block;
-  margin-bottom: var(--space-3);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--scene-accent, var(--color-accent));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--scene-accent, var(--color-accent)) 35%, transparent);
 }
 
 .eyebrow {
@@ -466,291 +161,71 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
-  margin-bottom: var(--space-2);
-}
-
-.sceneTitle {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-display), var(--font-sans), sans-serif;
-  font-size: clamp(1.75rem, 4.2vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.04;
-  color: var(--color-text-primary);
-  text-wrap: balance;
-  -webkit-font-smoothing: antialiased;
+  margin-bottom: var(--space-3);
 }
 
 .sceneHook {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-display), var(--font-sans), sans-serif;
-  font-size: clamp(var(--text-lg), 2.4vw, 1.375rem);
-  font-weight: 400;
-  line-height: 1.4;
-  color: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 70%, var(--color-text-primary));
-  font-style: italic;
-}
-
-.sceneBody {
   margin: 0;
-  font-size: clamp(var(--text-sm), 1.8vw, var(--text-base));
-  font-weight: 300;
-  line-height: 1.65;
-  color: var(--color-text-secondary);
-  max-width: 38ch;
-  margin-inline: auto;
-}
-
-.scrollCue {
-  position: absolute;
-  bottom: clamp(1rem, 3.5vh, 1.75rem);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  pointer-events: none;
-}
-
-.scrollCueLine {
-  width: 1px;
-  height: 24px;
-  background: linear-gradient(to bottom, transparent, var(--color-accent));
-  animation: scrollCuePulse 1.8s ease-in-out infinite;
-}
-
-.scrollCueText {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.5625rem;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: var(--color-text-tertiary);
-}
-
-@keyframes scrollCuePulse {
-  0%, 100% { opacity: 0.35; transform: scaleY(0.85); }
-  50% { opacity: 1; transform: scaleY(1); }
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(var(--text-base), 2vw, 1.25rem);
+  font-weight: 400;
+  line-height: 1.45;
+  font-style: italic;
+  color: color-mix(in srgb, var(--scene-accent, var(--color-accent)) 72%, var(--color-text-primary));
+  max-width: 36ch;
 }
 
 @media (min-width: 900px) {
-  .cinematicDock {
-    top: clamp(50svh, 54svh, 58svh);
-    width: min(calc(100% - var(--space-12)), 680px);
-  }
-
-  .bridgeHead {
-    padding-bottom: var(--space-4);
-  }
-
-  .stageCanvas {
-    padding-inline: clamp(var(--space-6), 4vw, var(--space-12));
-  }
-
-  .sceneLayer {
-    display: grid;
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-    grid-template-rows: 1fr;
-    align-items: center;
+  .featuredStage {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     gap: clamp(var(--space-8), 5vw, var(--space-12));
-    padding-inline: clamp(var(--space-6), 4vw, var(--space-12));
   }
 
-  .mockupStage {
-    grid-column: 1;
-    grid-row: 1;
-    width: 100%;
-    height: min(74svh, 820px);
-    max-height: calc(100svh - 8rem);
-    justify-self: stretch;
-  }
-
-  .copyNarrative {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: stretch;
-    align-self: center;
-    text-align: left;
-    width: 100%;
-    max-width: 42ch;
-    padding-left: clamp(var(--space-2), 2vw, var(--space-4));
-  }
-
-  .copyNarrative::before {
-    margin: 0 0 var(--space-6);
-  }
-
-  .sceneBody {
-    margin-inline: 0;
-  }
-
-  .sceneTitle {
-    font-size: clamp(2rem, 3.2vw, 3rem);
-  }
-}
-
-@media (min-width: 1280px) {
-  .sceneLayer {
-    grid-template-columns: minmax(0, 1.85fr) minmax(280px, 0.95fr);
-    gap: clamp(var(--space-10), 6vw, 5rem);
-  }
-
-  .mockupStage {
-    height: min(76svh, 860px);
-  }
-}
-
-@media (max-width: 899px) {
-  .cinematicDock {
-    top: clamp(44svh, 48svh, 50svh);
-  }
-
-  .mockupStage {
-    width: min(94vw, 560px);
-    height: min(50svh, 460px);
-    max-height: min(50svh, calc(100svh - 22rem));
-  }
-
-  .sceneLayer {
-    justify-content: flex-start;
-    gap: clamp(var(--space-3), 2.5vh, var(--space-5));
-    padding-top: clamp(3.25rem, 9vh, 4.75rem);
-    overflow: hidden;
-  }
-
-  .copyNarrative {
-    flex: 0 1 auto;
-    width: min(94vw, 560px);
-    max-width: 100%;
-    padding-bottom: var(--space-2);
-  }
-
-  .sceneTitle {
-    margin-bottom: var(--space-3);
-    font-size: clamp(1.5rem, 6.5vw, 2.125rem);
-  }
-
-  .sceneHook {
-    margin-bottom: var(--space-3);
-  }
-
-  .sceneBody {
-    max-width: 100%;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .sharedOrb {
-    filter: blur(52px);
-    opacity: 0.22;
-  }
-}
-
-@media (min-width: 640px) and (max-width: 899px) {
-  .mockupStage {
-    height: min(52svh, 500px);
-    max-height: min(52svh, calc(100svh - 21rem));
+  .featuredMockup {
+    height: min(58svh, 620px);
   }
 }
 
 @media (max-width: 640px) {
-  .stageCanvas {
-    padding-bottom: clamp(7rem, 18vh, 10rem);
+  .bridgeHead {
+    padding-top: clamp(4.5rem, 10vh, 5.5rem);
+    padding-bottom: var(--space-6);
+    padding-inline: var(--space-4);
   }
 
-  .mockupStage {
-    height: min(46svh, 400px);
-    max-height: min(46svh, calc(100svh - 20rem));
-  }
-}
-
-@media (max-height: 700px) and (max-width: 899px) {
-  .mockupStage {
-    height: min(40svh, 340px);
-    max-height: min(40svh, calc(100svh - 18rem));
+  .featuredStage {
+    padding-inline: var(--space-4);
   }
 
-  .sceneBody {
-    -webkit-line-clamp: 2;
+  .featuredMockup {
+    height: min(44svh, 400px);
+    min-height: 220px;
+  }
+
+  .featuredCopy {
+    text-align: center;
+  }
+
+  .featuredCopy::before {
+    margin-inline: auto;
   }
 
   .sceneHook {
-    font-size: clamp(var(--text-sm), 2.2vw, 1rem);
-  }
-}
-
-.staticRoot {
-  max-width: var(--container-xl);
-  margin: 0 auto;
-  padding: clamp(4rem, 8vw, 6rem) var(--space-6);
-  border-top: 1px solid var(--color-border);
-}
-
-.staticStack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-10);
-  margin-top: var(--space-8);
-}
-
-.staticScene {
-  display: grid;
-  gap: var(--space-6);
-}
-
-.staticMockup {
-  width: 100%;
-  height: min(480px, 72svh);
-}
-
-.staticScene .copyNarrative {
-  text-align: left;
-}
-
-@media (min-width: 900px) {
-  .staticScene {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-8);
+    margin-inline: auto;
+    font-size: var(--text-base);
   }
 
-  .staticMockup {
-    height: min(520px, 75svh);
-  }
-}
-
-@media (max-width: 767px) {
-  .staticScene {
-    gap: var(--space-5);
+  .sectionTitle {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
   }
 
-  .staticMockup {
-    height: min(420px, 52svh);
-  }
-
-  .staticScene .sceneBody {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .sectionTag {
+    letter-spacing: 0.28em;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scrollCueLine {
-    animation: none;
-    opacity: 0.5;
-  }
-
-  .sharedOrb {
-    filter: none;
-    opacity: 0.16;
-  }
-
-  .canvasGrain {
+  .staticShowcase::after {
     display: none;
   }
 }

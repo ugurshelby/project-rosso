@@ -728,6 +728,9 @@
   filter: blur(28px);
   opacity: 0.9;
   pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .vibeFan {
@@ -749,6 +752,16 @@
   box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.65);
   background: rgba(0, 0, 0, 0.35);
   will-change: transform;
+  cursor: pointer;
+  padding: 0;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.32s ease,
+    box-shadow 0.38s ease,
+    border-color 0.32s ease,
+    filter 0.32s ease;
 }
 
 .vibeCard .artFrame {
@@ -758,6 +771,11 @@
   border: none;
   border-radius: 0;
   background: transparent;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vibeCard .artFrame img {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .vibeCardA {
@@ -784,20 +802,134 @@
   opacity: 0.94;
 }
 
+@media (hover: hover) {
+  .vibeFan:hover .vibeCard:not(:hover):not(:focus-visible) {
+    opacity: 0.62;
+    filter: brightness(0.82) saturate(0.88);
+  }
+
+  .vibeCardA:hover,
+  .vibeCardA:focus-visible {
+    transform: rotate(-8deg) translateX(-44%) translateY(-10%) scale(1.045);
+    z-index: 5;
+    opacity: 1;
+    border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 42%, rgba(255, 255, 255, 0.28));
+    box-shadow:
+      0 32px 72px -16px rgba(0, 0, 0, 0.75),
+      0 0 56px color-mix(in srgb, var(--mock-accent, #c084fc) 32%, transparent);
+  }
+
+  .vibeCardB:hover,
+  .vibeCardB:focus-visible {
+    transform: rotate(0deg) translateY(-12%) scale(1.05);
+    z-index: 5;
+    border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 55%, rgba(255, 255, 255, 0.32));
+    box-shadow:
+      0 36px 80px -14px rgba(0, 0, 0, 0.78),
+      0 0 64px color-mix(in srgb, var(--mock-accent, #c084fc) 38%, transparent);
+  }
+
+  .vibeCardC:hover,
+  .vibeCardC:focus-visible {
+    transform: rotate(8deg) translateX(44%) translateY(-10%) scale(1.045);
+    z-index: 5;
+    opacity: 1;
+    border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 42%, rgba(255, 255, 255, 0.28));
+    box-shadow:
+      0 32px 72px -16px rgba(0, 0, 0, 0.75),
+      0 0 56px color-mix(in srgb, var(--mock-accent, #c084fc) 32%, transparent);
+  }
+
+  .vibeCard:hover .artFrame img,
+  .vibeCard:focus-visible .artFrame img {
+    transform: scale(1.06);
+  }
+
+  .vibeFan:hover .vibeGlow {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+.vibeCard:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--mock-accent, #c084fc) 70%, #fff);
+  outline-offset: 3px;
+}
+
 .vibeCaption {
   position: absolute;
-  z-index: 4;
+  z-index: 6;
   bottom: clamp(6px, 2.5cqh, 18px);
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(2px, 0.8cqh, 6px);
   padding: clamp(6px, 1.8cqh, 12px) clamp(14px, 3.5cqw, 22px);
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.52);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  transition:
+    border-color 0.32s ease,
+    box-shadow 0.32s ease,
+    background 0.32s ease;
+}
+
+.vibeCaptionSet {
+  position: relative;
+  display: block;
+  min-width: clamp(120px, 28cqw, 180px);
+  min-height: clamp(28px, 10cqh, 40px);
+}
+
+.vibeCaptionLine {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2px, 0.8cqh, 6px);
+  width: max-content;
+  max-width: 100%;
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vibeCaptionLineB {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (hover: hover) {
+  .vibeFan:hover .vibeCaption {
+    border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 28%, rgba(255, 255, 255, 0.16));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .vibeFan:hover .vibeCaptionLine {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+
+  .vibeCardA:hover ~ .vibeCaption .vibeCaptionLineA,
+  .vibeCardA:focus-visible ~ .vibeCaption .vibeCaptionLineA {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .vibeCardB:hover ~ .vibeCaption .vibeCaptionLineB,
+  .vibeCardB:focus-visible ~ .vibeCaption .vibeCaptionLineB {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .vibeCardC:hover ~ .vibeCaption .vibeCaptionLineC,
+  .vibeCardC:focus-visible ~ .vibeCaption .vibeCaptionLineC {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 .vibeLabel {
@@ -3019,6 +3151,47 @@
 
   .vibeCardB {
     width: clamp(100px, 54cqmin, 240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vibeCard,
+  .vibeCard .artFrame,
+  .vibeCard .artFrame img,
+  .vibeGlow,
+  .vibeCaption,
+  .vibeCaptionLine {
+    transition: none;
+  }
+
+  .vibeFan:hover .vibeCard:not(:hover):not(:focus-visible) {
+    opacity: 0.78;
+    filter: none;
+  }
+
+  .vibeCard:hover,
+  .vibeCard:focus-visible {
+    transform: none;
+  }
+
+  .vibeCardA:hover,
+  .vibeCardA:focus-visible {
+    transform: rotate(-11deg) translateX(-44%) translateY(-1%);
+  }
+
+  .vibeCardB:hover,
+  .vibeCardB:focus-visible {
+    transform: rotate(1deg) translateY(-3%);
+  }
+
+  .vibeCardC:hover,
+  .vibeCardC:focus-visible {
+    transform: rotate(11deg) translateX(44%) translateY(-1%);
+  }
+
+  .vibeCard:hover .artFrame img,
+  .vibeCard:focus-visible .artFrame img {
+    transform: none;
   }
 }
 

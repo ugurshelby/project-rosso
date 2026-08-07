@@ -25,21 +25,29 @@
   display: none;
   position: relative;
   z-index: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 3rem;
-  border-right: 1px solid color-mix(in srgb, var(--landing-glow-violet) 12%, var(--color-border));
+  align-items: center;
+  justify-content: center;
+  padding: clamp(var(--space-6), 4vw, var(--space-10));
+  border-right: 1px solid color-mix(in srgb, var(--landing-glow-silver) 10%, rgba(255, 255, 255, 0.04));
   overflow: hidden;
   background:
     radial-gradient(
-      ellipse 80% 55% at 0% 0%,
-      color-mix(in srgb, var(--landing-glow-rose) 8%, transparent),
+      ellipse 90% 65% at 18% 0%,
+      color-mix(in srgb, var(--landing-glow-rose) 9%, transparent),
       transparent 58%
     ),
-    var(--color-bg);
+    radial-gradient(
+      ellipse 75% 55% at 88% 100%,
+      color-mix(in srgb, var(--landing-glow-violet) 8%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--landing-bg-deep) 92%, #000) 0%,
+      color-mix(in srgb, var(--landing-bg-base) 88%, #000) 50%,
+      color-mix(in srgb, var(--landing-bg-sunken) 90%, #000) 100%
+    );
 }
-
 
 @media (min-width: 1024px) {
   .leftPanel {
@@ -50,11 +58,9 @@
 
 /* FAZ 5 — mobil auth hikâye şeridi (sol panel lg+; bu band <lg). */
 .mobileStory {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-6) var(--space-2);
-  border-bottom: 1px solid color-mix(in srgb, var(--landing-glow-violet) 14%, var(--color-border));
+  display: block;
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--landing-glow-silver) 12%, rgba(255, 255, 255, 0.04));
   background:
     radial-gradient(
       ellipse 90% 70% at 20% 0%,
@@ -62,6 +68,55 @@
       transparent 62%
     ),
     var(--color-bg);
+}
+
+.mobileBento {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 14%, rgba(255, 255, 255, 0.06));
+  background:
+    radial-gradient(
+      ellipse 100% 80% at 50% 0%,
+      var(--landing-spot-soft),
+      transparent 58%
+    ),
+    color-mix(in srgb, var(--color-bg-elevated) 55%, rgba(0, 0, 0, 0.5));
+}
+
+.mobileBentoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'hero hero recap'
+    'art1 art2 art3';
+  gap: var(--space-2);
+}
+
+.mobileBentoGrid > .bentoArt:nth-child(1) {
+  grid-area: hero;
+  min-height: clamp(5.5rem, 22vw, 7rem);
+}
+
+.mobileBentoGrid > .bentoArt:nth-child(2) {
+  grid-area: art1;
+}
+
+.mobileBentoGrid > .bentoArt:nth-child(3) {
+  grid-area: art2;
+}
+
+.mobileBentoGrid > .bentoArt:nth-child(4) {
+  grid-area: art3;
+}
+
+.mobileBentoRecap {
+  grid-area: recap;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: clamp(5.5rem, 22vw, 7rem);
 }
 
 @media (min-width: 1024px) {
@@ -72,37 +127,19 @@
 
 .mobileStoryEyebrow {
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.18em;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--color-text-tertiary);
-}
-
-.mobileStoryCollage {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.mobileStoryTile {
-  aspect-ratio: 1;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-}
-
-.mobileStoryTile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
 }
 
 .mobileStoryFeature {
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-  max-width: 36ch;
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
+  line-height: 1.6;
+  font-weight: 300;
+  max-width: 40ch;
 }
 
 /* Amber ambient glow → sinematik rose/violet */
@@ -116,7 +153,7 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--landing-glow-rose) 14%, transparent) 0%,
+    color-mix(in srgb, var(--landing-glow-rose) 12%, transparent) 0%,
     transparent 60%
   );
   pointer-events: none;
@@ -132,240 +169,437 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--landing-glow-violet) 10%, transparent) 0%,
+    color-mix(in srgb, var(--landing-glow-violet) 9%, transparent) 0%,
     transparent 62%
   );
   pointer-events: none;
 }
 
-/* ─── Sol panel bileşenleri ─── */
-.leftPanelBadge {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+/* ─── Sinematik bento sahne ─── */
+.leftPanelStage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 32rem;
+  max-height: calc(100svh - var(--space-12));
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 18%, rgba(255, 255, 255, 0.08));
+  background:
+    radial-gradient(
+      ellipse 110% 85% at 50% 0%,
+      var(--landing-spot-soft),
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.55));
+  backdrop-filter: blur(22px) saturate(1.12);
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.leftPanelAtmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 70% 50% at 12% 18%,
+      color-mix(in srgb, var(--landing-glow-rose) 10%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 65% 48% at 88% 72%,
+      color-mix(in srgb, var(--landing-glow-violet) 8%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 90% 70% at 50% 100%,
+      rgba(0, 0, 0, 0.42),
+      transparent 72%
+    );
+}
+
+.leftPanelSpot {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: 120%;
+  height: 55%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 55% 100% at 50% 0%,
+    var(--landing-spot-core),
+    transparent 72%
+  );
+  opacity: 0.95;
+}
+
+.leftPanelIntro {
   position: relative;
   z-index: 1;
 }
 
-/* 44x44 border box, pulsing dot inside */
-.leftPanelIcon {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+.leftPanelEyebrow {
+  display: block;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.36em;
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
+  margin-bottom: var(--space-5);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--landing-glow-violet) 16%, transparent);
+}
+
+.leftPanelEyebrow::before {
+  content: '';
+  display: block;
+  width: clamp(2.5rem, 6vw, 3.5rem);
+  height: 3px;
+  margin-bottom: var(--space-4);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-rose) 65%, transparent),
+    var(--color-accent),
+    color-mix(in srgb, var(--landing-glow-violet) 70%, transparent)
+  );
+  opacity: 0.92;
+}
+
+.leftPanelTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--color-text-primary);
+  margin: 0;
+  text-wrap: pretty;
+  -webkit-font-smoothing: antialiased;
+}
+
+.leftPanelLead {
+  margin: var(--space-4) 0 0;
+  font-size: clamp(var(--text-sm), 1.5vw, var(--text-base));
+  line-height: 1.65;
+  font-weight: 300;
+  color: color-mix(in srgb, var(--color-text-secondary) 90%, #fff);
+  max-width: 34ch;
+}
+
+/* ── Bento grid ── */
+.leftPanelBento {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    'intro intro art0 art0'
+    'intro intro art0 art0'
+    'intro intro art1 art2'
+    'recap recap stats art3'
+    'trust trust trust trust';
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+.bentoCell {
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--landing-glow-silver) 14%, rgba(255, 255, 255, 0.06));
+  background:
+    radial-gradient(
+      ellipse 100% 80% at 50% 0%,
+      color-mix(in srgb, var(--landing-spot-soft) 80%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--color-bg-elevated) 48%, rgba(0, 0, 0, 0.48));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.bentoIntro {
+  grid-area: intro;
+  padding: clamp(var(--space-5), 4vh, var(--space-8)) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: bento-intro;
+  border-color: color-mix(in srgb, var(--landing-glow-violet) 16%, rgba(255, 255, 255, 0.08));
+}
+
+.bentoIntro .leftPanelTitle {
+  font-size: clamp(1.5rem, 13cqi, 2rem);
+  line-height: 1.06;
+  max-width: 100%;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.bentoIntro .leftPanelLead {
+  max-width: 100%;
+}
+
+.bentoArt {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(4.25rem, 11vw, 5.5rem);
+  background: color-mix(in srgb, var(--color-bg-sunken) 72%, rgba(0, 0, 0, 0.55));
+}
+
+.bentoArt0 {
+  grid-area: art0;
+  min-height: clamp(6.5rem, 16vw, 8.5rem);
+}
+
+.bentoArt1 {
+  grid-area: art1;
+}
+
+.bentoArt2 {
+  grid-area: art2;
+}
+
+.bentoArt3 {
+  grid-area: art3;
+}
+
+.bentoArtFrame {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--space-2);
 }
 
-/* Gümüş nabız noktası */
-.leftPanelDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--landing-glow-rose) 88%, #fff);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--landing-glow-rose) 35%, transparent);
-  animation: pulse 2.5s ease-in-out infinite;
+.bentoArt img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.25; }
-}
-
-/* font-mono eyebrow — uppercase tracking */
-.leftPanelEyebrow {
-  font-size: 0.625rem;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-weight: var(--font-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.4em;
-  color: color-mix(in srgb, var(--landing-glow-rose) 72%, var(--color-text-tertiary));
-  margin-top: var(--space-8);
-}
-
-/* Ghost başlık — sinematik gölge */
-.leftPanelTitle {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(3.5rem, 6vw, 5.5rem);
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 0.88;
-  color: color-mix(in srgb, var(--landing-glow-violet) 28%, var(--color-border-strong));
-  opacity: 0.72;
-  text-transform: uppercase;
-  -webkit-font-smoothing: antialiased;
-  position: relative;
-  z-index: 1;
-}
-
-/* Horizontal rule above title */
-.leftPanelRule {
-  width: 100%;
-  height: 1px;
-  background: var(--color-border);
-  border: none;
-  margin-bottom: var(--space-6);
-  flex-shrink: 0;
-}
-
-/* Feature list below title */
-.leftPanelFeatures {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.bentoRecap {
+  grid-area: recap;
+  padding: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  position: relative;
-  z-index: 1;
-}
-
-.leftPanelFeatureItem {
-  font-size: 0.8rem;
-  color: var(--color-text-secondary);
-  letter-spacing: -0.01em;
-  line-height: 1.5;
-  display: flex;
-  align-items: center;
-}
-
-.leftPanelFeatureItem::before {
-  content: "✓";
-  color: color-mix(in srgb, var(--landing-glow-violet) 85%, var(--color-accent));
-  margin-right: var(--space-2);
-  font-size: 0.7rem;
-  flex-shrink: 0;
-}
-
-/* ── Sol panel dekoratif mini recap kartı (FAZ C, 2026-07-25) ── */
-.leftPanelPreview {
-  margin-top: var(--space-8);
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 18%, var(--color-border));
-  border-radius: var(--radius-lg);
+  gap: var(--space-1);
+  align-items: flex-start;
+  justify-content: center;
+  border-color: color-mix(in srgb, var(--landing-glow-wine) 22%, rgba(255, 255, 255, 0.08));
   background:
     radial-gradient(
-      ellipse 90% 60% at 50% 0%,
-      color-mix(in srgb, var(--landing-glow-wine) 8%, transparent),
-      transparent 58%
+      ellipse 100% 90% at 50% 100%,
+      color-mix(in srgb, var(--landing-glow-wine) 12%, transparent),
+      transparent 62%
     ),
-    color-mix(in srgb, var(--color-bg-elevated) 62%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+    color-mix(in srgb, var(--color-bg-elevated) 52%, rgba(0, 0, 0, 0.5));
+}
+
+.bentoStats {
+  grid-area: stats;
+  padding: var(--space-3) var(--space-4);
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  max-width: 300px;
-  position: relative;
-  z-index: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  border-color: color-mix(in srgb, var(--landing-glow-violet) 18%, rgba(255, 255, 255, 0.08));
 }
 
-.previewCollage {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-1);
-}
-
-/* B-FAZ 1 (2026-08-02): kolaj boş gradient kutulardan ibaretti (AU1/AU2) —
-   artık gerçek albüm kapağı basar. Gradient altta KALIR: kapak yüklenene
-   kadar (veya CDN erişilemezse) kutu boş görünmesin.
-   Nabız animasyonu tile'ın kendisinde; img'e ayrı opacity verilmez. */
-.previewTile {
-  aspect-ratio: 1;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--landing-glow-rose) 18%, var(--color-bg-sunken)),
-    var(--color-bg-sunken)
-  );
-}
-
-.previewTile img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-.previewTile:nth-child(2) {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--landing-glow-violet) 16%, var(--color-bg-sunken)),
-    var(--color-bg-sunken)
-  );
-}
-.previewTile:nth-child(3) {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--landing-glow-wine) 14%, var(--color-bg-sunken)),
-    var(--color-bg-sunken)
-  );
-}
-.previewTile:nth-child(2) { animation-delay: 0.4s; }
-.previewTile:nth-child(3) { animation-delay: 0.8s; }
-.previewTile:nth-child(4) { animation-delay: 1.2s; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .previewTile {
-    animation: previewPulse 3.2s ease-in-out infinite;
-  }
-}
-/* Nabız aralığı daraltıldı (B-FAZ 1): boş gradient kutularda 0.6→1 uygundu,
-   ama gerçek kapaklarda aynı genlik "titreyen görsel" gibi duruyor ve formdan
-   dikkat çalıyor. Sol panel dekoratif kalmalı. */
-@keyframes previewPulse {
-  0%, 100% { opacity: 0.82; }
-  50% { opacity: 1; }
-}
-
-.previewMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.previewEyebrow {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.5625rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--landing-glow-rose) 82%, var(--color-accent));
-}
-
-.previewTitle {
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  color: var(--color-text-primary);
-}
-
-.previewStat {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.625rem;
-  color: var(--color-text-tertiary);
-  letter-spacing: 0.02em;
-}
-
-/* Absolute footer: border-top çizgisi + mono text */
-.leftPanelFooter {
+.bentoTrust {
+  grid-area: trust;
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
   font-size: 0.625rem;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-weight: var(--font-medium);
+  font-family: var(--font-geist-mono), monospace;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: var(--color-text-tertiary);
-  position: relative;
-  z-index: 1;
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--color-text-tertiary) 88%, #fff);
+  background: color-mix(in srgb, var(--color-bg-sunken) 40%, transparent);
+  border-color: color-mix(in srgb, var(--landing-glow-silver) 10%, rgba(255, 255, 255, 0.05));
+}
+
+.previewEyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--landing-glow-rose) 82%, #fff);
+}
+
+.previewTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(0.9375rem, 2vw, 1.0625rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.previewStat {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--color-text-tertiary) 88%, #fff);
+}
+
+.previewStatSep {
+  color: color-mix(in srgb, var(--landing-glow-violet) 45%, var(--color-text-tertiary));
+  font-size: 0.625rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bentoArt:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--landing-glow-violet) 32%, rgba(255, 255, 255, 0.14));
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent),
+      0 14px 32px rgba(0, 0, 0, 0.42),
+      0 0 28px color-mix(in srgb, var(--landing-glow-violet) 10%, transparent);
+    z-index: 1;
+  }
+
+  .bentoArt:hover img {
+    transform: scale(1.04);
+  }
+
+  .bentoRecap:hover,
+  .bentoStats:hover {
+    border-color: color-mix(in srgb, var(--landing-glow-rose) 28%, rgba(255, 255, 255, 0.12));
+  }
 }
 
 .leftPanelFooterLine {
-  width: 32px;
+  width: clamp(1.5rem, 4vw, 2rem);
   height: 1px;
-  background: var(--color-border-strong);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-rose) 55%, transparent),
+    color-mix(in srgb, var(--landing-glow-violet) 45%, transparent)
+  );
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bentoCell,
+  .bentoArt img {
+    transition: none;
+  }
+
+  .bentoArt:hover {
+    transform: none;
+  }
+
+  .bentoArt:hover img {
+    transform: none;
+  }
+}
+
+/* ─── Mobil / küçük ekran ─── */
+@media (max-width: 640px) {
+  .mobileStory {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+
+  .mobileBento {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .mobileBentoGrid > .bentoArt:nth-child(1) {
+    min-height: clamp(4.5rem, 28vw, 6.5rem);
+  }
+
+  .mobileBentoRecap {
+    min-height: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .rightPanel {
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-height: auto;
+    padding: var(--space-3) var(--space-4)
+      calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .form {
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-lg);
+    gap: var(--space-4);
+  }
+
+  .title {
+    font-size: 1.375rem;
+  }
+
+  .subtitle {
+    font-size: 0.8125rem;
+  }
+
+  .leftPanel {
+    padding: var(--space-5);
+  }
+
+  .leftPanelStage {
+    max-width: none;
+    max-height: none;
+  }
+
+  .leftPanelBento {
+    padding: var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .bentoIntro {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+@media (max-width: 400px) {
+  .mobileBentoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'hero hero'
+      'recap recap'
+      'art1 art2'
+      'art3 art3';
+  }
+
+  .leftPanelBento {
+    grid-template-areas:
+      'intro intro'
+      'intro intro'
+      'art0 art0'
+      'art1 art2'
+      'recap stats'
+      'trust trust';
+  }
 }
 
 /* ─── Sağ panel: form alanı ─── */

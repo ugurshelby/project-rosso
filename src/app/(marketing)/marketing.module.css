@@ -56,14 +56,6 @@
   background-size: 180px 180px;
 }
 
-.vitrinPlaceholder {
-  position: relative;
-  z-index: 1;
-  min-height: 100svh;
-  border-top: 1px solid color-mix(in srgb, var(--color-accent) 14%, rgba(255, 255, 255, 0.04));
-  background: color-mix(in srgb, var(--landing-bg-sunken) 96%, #000);
-}
-
 /* ─── Ambient orbs ─── */
 .ambientOrb1,
 .ambientOrb2 {
@@ -1668,6 +1660,86 @@
     font-size: 0.8125rem;
     line-height: 1.55;
   }
+
+  .sectionHeader {
+    margin-bottom: var(--space-8);
+    padding: 0 var(--space-4);
+  }
+
+  .sectionTitle {
+    font-size: clamp(1.75rem, 7.5vw, 2.25rem);
+    max-width: none;
+  }
+
+  .sectionLead {
+    font-size: var(--text-sm);
+    max-width: none;
+  }
+
+  .features {
+    padding: clamp(3rem, 8vw, 4rem) 0 clamp(2.5rem, 6vw, 3.5rem);
+  }
+
+  .featureGroup,
+  .featureGrid {
+    padding: 0 var(--space-4);
+  }
+
+  .howItWorks {
+    padding: clamp(3rem, 8vw, 4rem) 0;
+  }
+
+  .howItWorks .sectionHeader {
+    padding: 0 var(--space-4);
+  }
+
+  .steps {
+    padding: 0 var(--space-4);
+    max-width: none;
+  }
+
+  .ctaBandInner {
+    padding: clamp(var(--space-10), 12vw, var(--space-16)) var(--space-4);
+  }
+
+  .ctaBandTitle {
+    font-size: clamp(1.75rem, 7.5vw, 2.5rem);
+  }
+
+  .ctaBandSub {
+    font-size: var(--text-sm);
+  }
+
+  .footerInner {
+    padding: var(--space-6) var(--space-4)
+      calc(var(--space-6) + var(--marketing-bottom-nav-offset, 0px));
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+  }
+
+  .footerLinks {
+    gap: var(--space-3) var(--space-4);
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .featureGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .nav {
+    left: var(--space-3);
+    right: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .navLink,
+  .navCta {
+    font-size: 0.5625rem;
+    letter-spacing: 0.14em;
+  }
 }
 
 
@@ -1735,6 +1807,12 @@
   padding: var(--space-8) 0;
   position: relative;
   --step-tint: var(--landing-glow-silver);
+  cursor: default;
+  transition:
+    background 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
 }
 
 .step:nth-child(1) {
@@ -1798,6 +1876,10 @@
     inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   position: relative;
   z-index: 1;
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .stepTitle {
@@ -1808,6 +1890,7 @@
   color: color-mix(in srgb, var(--step-tint) 28%, var(--color-text-primary));
   margin-bottom: var(--space-2);
   -webkit-font-smoothing: antialiased;
+  transition: color 220ms ease;
 }
 
 .stepDesc {
@@ -1863,7 +1946,52 @@
       color-mix(in srgb, var(--step-tint) 72%, transparent),
       transparent
     );
-    opacity: 0.9;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .step:hover .stepNumber {
+    border-color: color-mix(in srgb, var(--step-tint) 52%, transparent);
+    background: color-mix(in srgb, var(--step-tint) 16%, rgba(0, 0, 0, 0.4));
+    box-shadow:
+      0 0 36px color-mix(in srgb, var(--step-tint) 32%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  }
+
+  .step:hover .stepTitle {
+    color: color-mix(in srgb, var(--step-tint) 82%, var(--color-text-primary));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .step:hover::after {
+    opacity: 1;
+  }
+
+  .step:hover {
+    background: color-mix(in srgb, var(--color-bg-elevated) 72%, rgba(0, 0, 0, 0.35));
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--step-tint) 32%, transparent);
+    box-shadow:
+      0 28px 64px rgba(0, 0, 0, 0.5),
+      0 0 48px color-mix(in srgb, var(--step-tint) 12%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .stepNumber,
+  .stepTitle,
+  .step::after {
+    transition: none;
+  }
+
+  .step:hover {
+    transform: none;
   }
 }
 
@@ -2495,6 +2623,16 @@
   .heroFoot {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .heroTitle {
+    font-size: clamp(3.75rem, 15vw, 6rem);
+    line-height: 0.82;
+    margin-bottom: var(--space-6);
+  }
+
+  .sectionTag {
+    letter-spacing: 0.28em;
   }
 }
 

@@ -11,7 +11,15 @@ export default function LoginPage() {
   return (
     <AuthShell
       eyebrow="Güvenli giriş"
-      title={<>Müzik<br />arşivine<br />giriş</>}
+      title={
+        <>
+          Müzik
+          <br />
+          arşivine
+          <br />
+          giriş
+        </>
+      }
       feature="Müzik geçmişini üç platformda bir araya getir — taşı, analiz et, paylaş."
     >
       <Suspense>

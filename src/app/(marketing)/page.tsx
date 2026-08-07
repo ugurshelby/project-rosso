@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -13,15 +12,8 @@ import { platformConfig } from '@/lib/platforms'
 import type { Platform } from '@rosso/shared-types'
 import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
+import { RecapJourneyScroll } from '@/components/marketing/RecapJourneyScroll'
 import styles from './marketing.module.css'
-
-const RecapJourneyScroll = dynamic(
-  () =>
-    import('@/components/marketing/RecapJourneyScroll').then((m) => m.RecapJourneyScroll),
-  {
-    loading: () => <div className={styles.vitrinPlaceholder} aria-hidden />,
-  },
-)
 
 /** Omurga: kimlik → dönem → üretim → bağlantı (vitrin sonrası özet). */
 const FEATURES = [

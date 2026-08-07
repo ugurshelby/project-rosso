@@ -102,3 +102,31 @@
   font-weight: 300;
   max-width: 68ch;
 }
+
+@media (max-width: 640px) {
+  .wrapper {
+    padding: clamp(5.5rem, 18vw, 7rem) var(--space-4)
+      calc(var(--space-12) + var(--marketing-bottom-nav-offset, 0px));
+  }
+
+  .title {
+    font-size: clamp(1.75rem, 7vw, 2.25rem);
+  }
+
+  .lead {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-8);
+  }
+
+  .section {
+    margin-bottom: var(--space-8);
+  }
+
+  .heading {
+    font-size: var(--text-lg);
+  }
+
+  .faqItem {
+    padding: var(--space-4) 0;
+  }
+}

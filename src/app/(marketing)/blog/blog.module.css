@@ -550,6 +550,25 @@
 }
 
 @media (max-width: 640px) {
+  .hero {
+    padding: clamp(5.5rem, 18vw, 7rem) var(--space-4) var(--space-6);
+    grid-template-columns: 1fr;
+  }
+
+  .featuredSection {
+    padding-inline: var(--space-4);
+  }
+
+  .list {
+    padding: 0 var(--space-4);
+    margin-bottom: calc(var(--space-12) + var(--marketing-bottom-nav-offset, 0px));
+  }
+
+  .postWrapper {
+    padding: clamp(5.5rem, 18vw, 7rem) var(--space-4)
+      calc(var(--space-16) + var(--marketing-bottom-nav-offset, 0px));
+  }
+
   .postNav {
     grid-template-columns: 1fr;
   }

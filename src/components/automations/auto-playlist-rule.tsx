@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import styles from '@/app/(dashboard)/settings/automations/automations.module.css'
+import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 /**
  * AutoPlaylistRule — tek bileşen, hem aylık hem yıllık kuralı yönetir

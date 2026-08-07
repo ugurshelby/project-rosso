@@ -218,19 +218,37 @@ export type BooleanCapability = {
   [K in keyof PhaseCapabilities]: PhaseCapabilities[K] extends boolean ? K : never
 }[keyof PhaseCapabilities]
 
-/** Rota → gereken yetenek. Sayfa guard'ı ve nav gizleme buradan okur. */
+/**
+ * Rota → gereken yetenek. Sayfa guard'ı ve nav gizleme buradan okur.
+ *
+ * ⚠ **Harita TAM EŞLEŞMEDİR, önek eşleşmesi değil.** Kilit "nereye" değil
+ *   "NEYE" bakar — alt rotalar üstünkünü miras ALMAZ, tek tek yazılır.
+ *   (Bu ders projede üç kez aynı sınıf hatayla öğrenildi.)
+ */
 export const ROUTE_CAPABILITY: Record<string, BooleanCapability> = {
   '/recap': 'canSeeRecap',
   '/journey': 'canSeeJourney',
   '/taste': 'canSeeTaste',
   '/gecmis': 'canSeeHistory',
-  '/mood': 'canSeeMood',
   '/playlists': 'canSeePlaylists',
   // ⚠ Beğenilen şarkılar `/playlists` ALTINDA ama onun kilidini MİRAS ALMAZ:
   // playlist'ler senkrondan, beğeniler Account Data ZIP'inden gelir — ayrı
-  // kaynaklar, ayrı yetenekler. Kilit "nereye" değil "NEYE" baktığı için
-  // burada açıkça yazılır (harita tam eşleşmedir, önek eşleşmesi değil).
+  // kaynaklar, ayrı yetenekler.
   '/playlists/liked': 'canSeeLikedSongs',
+  // ── FAZ 2 rota taşımaları (2026-08-07) ────────────────────────────────
+  // `/mood` → `/playlists/mood`. Eski yol 308 ile yönlendiriliyor ama
+  // KİLİT KAYDI DA TAŞINDI: yalnız sayfayı taşıyıp burayı unutmak,
+  // taşınan rotayı sessizce KİLİTSİZ bırakırdı (M7 riski).
+  '/playlists/mood': 'canSeeMood',
+  // Eski yol da haritada kalıyor: redirect'ten ÖNCE middleware çalışır,
+  // kilitli kullanıcı doğrudan `/mood`'a giderse orada durdurulmalı.
+  '/mood': 'canSeeMood',
+  // `/playlists/create` — otomasyonlar buraya taşındı. Playlist üretimi
+  // senkron bağlantısı ister, yani `/playlists` ile aynı yetenek.
+  '/playlists/create': 'canSeePlaylists',
+  // ⚠ `/social` haritada YOK — bilinçli. Sosyal modül faz kilidine tabi
+  //   değil: profil oluşturan herkes eşleşebilir, dinleme geçmişi
+  //   gerektirmez. (Eski `/discover` ve `/messages` de kilitli değildi.)
 }
 
 /** Bu rota şu faz durumunda açık mı? Tanımsız rota → her zaman açık. */

@@ -450,19 +450,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           </Link>
         )}
 
-        <Link href="/playlists" className={`${styles.ctaCard} ${styles.ctaCardPlaylist}`}>
-          <div className={styles.ctaCardContent}>
-            <span className={styles.ctaEyebrow}>Playlistlerim</span>
-            <span className={styles.ctaHeroCount}>{playlistCount}</span>
-            <span className={styles.ctaBody}>Otomatik playlist&apos;lerin ve geçişlerin</span>
-          </div>
-          <span className={styles.ctaCTA}>
-            Görüntüle
-            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </span>
-        </Link>
+        {/* Playlistlerim CTA'sı kaldırıldı (Efendim kararı, 2026-08-07):
+            Çalma listeleri artık navbar'da kendi sekmesi — Dashboard'da
+            ikinci bir giriş noktası gereksiz. Taste kartı kalıyor, çünkü
+            Taste navbar'da YOK (S1 kararı). */}
       </div>
     </div>
   )

@@ -1,6 +1,5 @@
 import { getPatternPackage } from '@/lib/analytics/engine'
 import { LazyHourlyBarChart, LazyDonutChart } from '@/components/charts/lazy-visible-chart'
-import { DiscoverPagesCard } from '@/components/dashboard/discover-pages-card'
 import styles from './dashboard.module.css'
 
 interface InsightsRowProps {
@@ -33,10 +32,6 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
           <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
             <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
             <div className={styles.insightEmpty}>Müzik geçmişin analiz ediliyor</div>
-          </section>
-          <section className={styles.insightCard} aria-label="Keşfet">
-            <p className={styles.insightCardEyebrow}>Keşfet</p>
-            <DiscoverPagesCard />
           </section>
         </div>
       </>
@@ -91,6 +86,13 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
             → çakışma, kaldırıldı. Çok platformluda yanına "Platform Dağılımı"
             donut'u gelir (gerçek dağılım). Tek platformluda donut anlamsız (tek
             dilim) → ikinci hücreyi keşif kartı doldurur. */}
+        {/* Keşfet kartı KALDIRILDI (Efendim kararı, 2026-08-07): Dinleme
+            Geçmişi artık navbar'da kendi sekmesi, Anlar ise Playlists
+            hero'sundaki Mood kartında. İki ayrı giriş noktası gereksizdi.
+
+            Platform Dağılımı da zaten kalkmıştı (tek platform = tek dilim,
+            donut anlamsız). Bu hücre şimdilik boş kalıyor; ızgara tek
+            kartla da dengeli duruyor. */}
         {multiPlatform ? (
           <section className={styles.insightCard} aria-label="Platform dağılımı">
             <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
@@ -98,24 +100,8 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
               <LazyDonutChart data={platformBreakdown} />
             </div>
           </section>
-        ) : (
-          <section className={styles.insightCard} aria-label="Keşfet">
-            <p className={styles.insightCardEyebrow}>Keşfet</p>
-            <DiscoverPagesCard />
-          </section>
-        )}
+        ) : null}
       </div>
-
-      {/* Keşif kartı ayrı tam-genişlik satır: çok platformluda donut yukarıda
-          kaldığı için Geçmiş+Anlar girişi burada garanti edilir (mobilde tek
-          erişim noktası). Tek platformluda kart zaten yukarıda göründü → tekrar
-          etmemek için burada gizlenir. */}
-      {multiPlatform && (
-        <section className={styles.discoverCard} aria-label="Keşfet">
-          <p className={styles.insightCardEyebrow}>Keşfet</p>
-          <DiscoverPagesCard />
-        </section>
-      )}
     </>
   )
 }

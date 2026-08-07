@@ -18,7 +18,6 @@ import { resolveAvatarUrl } from '@/components/user-avatar'
 import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
-import { NavModeProvider } from '@/lib/nav-mode-context'
 import { DashboardShell } from './dashboard-shell'
 import { DashboardStatusBanners } from '@/components/dashboard/dashboard-status-banners'
 
@@ -83,7 +82,6 @@ export default async function DashboardLayout({
   return (
     <ToastProvider>
       <SidebarProvider>
-        <NavModeProvider>
           <DashboardStatusBanners alerts={dashboardAlerts} />
           <Sidebar
             displayName={displayName}
@@ -91,10 +89,10 @@ export default async function DashboardLayout({
             unreadCount={unreadCount}
             lockedHrefs={lockedHrefs}
           />
-          <DashboardShell>{children}</DashboardShell>
+          {/* Bildirim rozeti üst şeritte — Date/Music toggle'ın yerini aldı. */}
+          <DashboardShell unreadCount={unreadCount}>{children}</DashboardShell>
           <BottomNav unreadCount={unreadCount} lockedHrefs={lockedHrefs} />
           {showPhasePanel && <PhasePanel phase={phaseState.phase} />}
-        </NavModeProvider>
       </SidebarProvider>
     </ToastProvider>
   )

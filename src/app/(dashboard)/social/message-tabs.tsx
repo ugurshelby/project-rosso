@@ -3,7 +3,6 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { motion } from 'motion/react'
 import { MessageCircle, UserPlus, Check, X, Sparkles } from 'lucide-react'
 import type {
   ConversationSummary,
@@ -12,18 +11,7 @@ import type {
 } from '@/lib/social/messages'
 import { respondComment, respondMatchRequest } from '@/lib/social/message-actions'
 import { formatRelativeTime, formatRelativeTimeShort } from '@/lib/social/relative-time'
-import styles from './messages.module.css'
-
-const TAB_SPRING = { type: 'spring' as const, stiffness: 380, damping: 34 }
-
-interface MessagesClientProps {
-  conversations: ConversationSummary[]
-  comments: CommentInboxItem[]
-  /** Keşfet "Tanış" karşılığı — 0247 öncesi hiçbir ekranda gösterilmiyordu. */
-  matchRequests: MatchRequestInboxItem[]
-}
-
-type Tab = 'chats' | 'requests' | 'matches'
+import styles from './message-tabs.module.css'
 
 // FAZ SOCIAL S5 — Mesajlar (Minimalism): üç sekme.
 //   Sohbetler          → /messages/[id] link listesi.
@@ -31,109 +19,43 @@ type Tab = 'chats' | 'requests' | 'matches'
 //   Eşleşme İstekleri  → match_requests kartları (uyum skoru, Kabul/Reddet).
 // ⚠ Son sekme 0247'de eklendi: Keşfet'teki "Tanış" match_requests'e yazıyordu
 //   ama hiçbir ekran onu OKUMUYORDU — istekler boşluğa düşüyordu.
-export function MessagesClient({ conversations, comments, matchRequests }: MessagesClientProps) {
-  // Bekleyen eşleşme isteği varsa o sekmeyle aç — Efendim testte "gelen istek
-  // yok" sandı, çünkü veri vardı ama hiçbir yerde görünmüyordu.
-  const [tab, setTab] = useState<Tab>(matchRequests.length > 0 ? 'matches' : 'chats')
-
+/**
+ * **İstekler** sekmesi — üstte eşleşme istekleri, altta tanışma istekleri.
+ *
+ * Efendim kararı (2026-08-07): *"istekler kısmı da yine öyle, yukarda
+ * eşleşme istekleri altında da tanışma istekleri."*
+ *
+ * ⚠ Adlandırma çözümü: "Eşleşme" sekmesi (aday havuzu) ile "Eşleşme
+ *   İstekleri" (gelen istek) artık AYRI sekmelerde — karışıklık kalktı.
+ */
+export function RequestsTab({
+  comments,
+  matchRequests,
+}: {
+  comments: CommentInboxItem[]
+  matchRequests: MatchRequestInboxItem[]
+}) {
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Mesajlar</h1>
-      </header>
+    <>
+      <section className={styles.requestSection} aria-label="Eşleşme istekleri">
+        <h2 className={styles.sectionTitle}>Eşleşme İstekleri</h2>
+        <MatchRequestInbox requests={matchRequests} />
+      </section>
 
-      <div className={styles.tabs} role="tablist" aria-label="Mesaj sekmeleri">
-        <button
-          type="button"
-          role="tab"
-          id="tab-chats"
-          aria-selected={tab === 'chats'}
-          aria-controls="panel-chats"
-          className={styles.tab}
-          onClick={() => setTab('chats')}
-        >
-          {tab === 'chats' && (
-            <motion.span
-              layoutId="messages-tab-indicator"
-              className={styles.tabIndicator}
-              transition={TAB_SPRING}
-              aria-hidden
-            />
-          )}
-          <MessageCircle size={16} strokeWidth={1.5} className={styles.tabIcon} />
-          <span className={styles.tabLabel}>Sohbetler</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-requests"
-          aria-selected={tab === 'requests'}
-          aria-controls="panel-requests"
-          className={styles.tab}
-          onClick={() => setTab('requests')}
-        >
-          {tab === 'requests' && (
-            <motion.span
-              layoutId="messages-tab-indicator"
-              className={styles.tabIndicator}
-              transition={TAB_SPRING}
-              aria-hidden
-            />
-          )}
-          <UserPlus size={16} strokeWidth={1.5} className={styles.tabIcon} />
-          <span className={styles.tabLabel}>Tanışma İstekleri</span>
-          {comments.length > 0 && (
-            <span className={styles.badge} aria-label={`${comments.length} bekleyen istek`}>
-              {comments.length}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-matches"
-          aria-selected={tab === 'matches'}
-          aria-controls="panel-matches"
-          className={styles.tab}
-          onClick={() => setTab('matches')}
-        >
-          {tab === 'matches' && (
-            <motion.span
-              layoutId="messages-tab-indicator"
-              className={styles.tabIndicator}
-              transition={TAB_SPRING}
-              aria-hidden
-            />
-          )}
-          <Sparkles size={16} strokeWidth={1.5} className={styles.tabIcon} />
-          <span className={styles.tabLabel}>Eşleşme İstekleri</span>
-          {matchRequests.length > 0 && (
-            <span
-              className={styles.badge}
-              aria-label={`${matchRequests.length} bekleyen eşleşme isteği`}
-            >
-              {matchRequests.length}
-            </span>
-          )}
-        </button>
-      </div>
+      <section className={styles.requestSection} aria-label="Tanışma istekleri">
+        <h2 className={styles.sectionTitle}>Tanışma İstekleri</h2>
+        <CommentInbox comments={comments} />
+      </section>
+    </>
+  )
+}
 
-      {tab === 'chats' && (
-        <section id="panel-chats" role="tabpanel" aria-labelledby="tab-chats">
-          <ConversationList conversations={conversations} />
-        </section>
-      )}
-      {tab === 'requests' && (
-        <section id="panel-requests" role="tabpanel" aria-labelledby="tab-requests">
-          <CommentInbox comments={comments} />
-        </section>
-      )}
-      {tab === 'matches' && (
-        <section id="panel-matches" role="tabpanel" aria-labelledby="tab-matches">
-          <MatchRequestInbox requests={matchRequests} />
-        </section>
-      )}
-    </main>
+/** **Sohbetler** sekmesi. */
+export function ChatsTab({ conversations }: { conversations: ConversationSummary[] }) {
+  return (
+    <section aria-label="Sohbetler">
+      <ConversationList conversations={conversations} />
+    </section>
   )
 }
 

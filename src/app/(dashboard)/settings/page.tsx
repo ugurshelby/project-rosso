@@ -133,19 +133,10 @@ export default async function SettingsPage() {
           </div>
         </Link>
 
-        {/* ── Otomasyonlar → link kart ── */}
-        <Link href="/settings/automations" className={styles.bentoCardLink}>
-          <p className={styles.bentoEyebrow}>Otomasyon</p>
-          <h2 className={styles.bentoTitle}>Otomasyonlar</h2>
-          <p className={styles.bentoDesc}>
-            Aylık Top 50 listesi ve senkronizasyon kuralları
-          </p>
-          <div className={styles.bentoArrow} aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-        </Link>
+        {/* Otomasyonlar kartı kaldırıldı (Efendim kararı, 2026-08-07):
+            artık Playlists hero'sundaki Create kartından açılıyor. İki
+            yerden aynı sayfaya girmek, eski iki düğmenin de aynı yere
+            gitmesi hatasının tekrarı olurdu. */}
 
         {/* ── Veri & Bağlantılar → link kart ── */}
         <Link href="/data" className={styles.bentoCardLink}>

@@ -35,7 +35,14 @@ function isChatThreadRoute(pathname: string): boolean {
  * Sağ üstte Ayarlar'ın yanına, hamburger'in (sol üst) simetriği olarak
  * yerleşir — sade, tek dokunuşluk, keşfedilebilir.
  */
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  unreadCount = 0,
+}: {
+  children: React.ReactNode
+  /** Bildirim rozeti — sunucuda hesaplanıp layout'tan geçer. */
+  unreadCount?: number
+}) {
   const { collapsed } = useSidebar()
   const pathname = usePathname()
   const immersive = isImmersiveRoute(pathname)
@@ -82,7 +89,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* Sohbet thread'inde bu şerit yok — aksiyonlar sohbet header'ında. */}
         {!immersive && !chatThread && (
           <div className={styles.topBar}>
-            <DashboardTopActions />
+            <DashboardTopActions unreadCount={unreadCount} />
           </div>
         )}
         {children}

@@ -117,7 +117,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
       const res = await blockUser(conversation.otherUserId)
       if (!res.ok) { toast('error', res.error); return }
       toast('success', `${otherName} engellendi.`)
-      router.push('/messages')
+      router.push('/social')
     })
   }
   function doReport() {
@@ -139,7 +139,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
     <div className={styles.page}>
       {/* ── Üst bar ── */}
       <header className={styles.header}>
-        <Link href="/messages" className={styles.back} aria-label="Mesajlara dön">
+        <Link href="/social" className={styles.back} aria-label="Sosyal'a dön">
           <ArrowLeft size={20} strokeWidth={1.5} />
         </Link>
 

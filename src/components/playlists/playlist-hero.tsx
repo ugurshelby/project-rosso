@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Plus, Zap } from 'lucide-react'
+import { Heart, Plus, Sparkle } from 'lucide-react'
 import styles from './playlist-hero.module.css'
 
 interface PlaylistHeroProps {
@@ -58,21 +58,40 @@ export function PlaylistHero({
         )}
       </div>
 
-      {/* G-FAZ 0 (2026-08-02): araçlar iki büyük kart halinde ayrı bölümdeydi
-          ve kütüphaneyi ~209px aşağı itiyordu. Artık hero'da kompakt
-          yönlendirme — panel açılmaz, otomasyonlar sayfasına gider. */}
+      {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
+          Önceki hâlde "Playlist oluştur" ve "Otomasyonlar" AYNI sayfaya
+          gidiyordu (yalnız `#create` çapası farklıydı) — iki kart gereksizdi.
+          Artık tek `Create` kartı; yanına `Mood` ve `Liked` geldi.
+
+          Üçünün YAPISI aynı, `Mood` yalnız RENK ve efektte ayrışır
+          (§4.1 Von Restorff: aynı yapı, farklı renk → göz oraya gider). */}
       {showActions && (
-        <div className={styles.actions}>
-          <Link href="/settings/automations#create" className={styles.action}>
-            <Plus size={15} strokeWidth={1.75} aria-hidden />
-            Playlist oluştur
-          </Link>
-          <Link href="/settings/automations" className={styles.action}>
-            <Zap size={15} strokeWidth={1.75} aria-hidden />
-            Otomasyonlar
+        <div className={styles.heroCards}>
+          <Link href="/playlists/create" className={styles.heroCard}>
+            <span className={styles.heroCardIcon}>
+              <Plus size={18} strokeWidth={1.75} aria-hidden />
+            </span>
+            <span className={styles.heroCardTitle}>Create</span>
+            <span className={styles.heroCardDesc}>Playlist oluştur · otomasyonlar</span>
             {autoPlaylistEnabled && (
               <span className={styles.actionDot} aria-label="açık" title="Aylık top playlist açık" />
             )}
+          </Link>
+
+          <Link href="/playlists/mood" className={`${styles.heroCard} ${styles.heroCardMood}`}>
+            <span className={styles.heroCardIcon}>
+              <Sparkle size={18} strokeWidth={1.75} aria-hidden />
+            </span>
+            <span className={styles.heroCardTitle}>Mood</span>
+            <span className={styles.heroCardDesc}>Gününün farklı sen&apos;leri</span>
+          </Link>
+
+          <Link href="/playlists/liked" className={styles.heroCard}>
+            <span className={styles.heroCardIcon}>
+              <Heart size={18} strokeWidth={1.75} aria-hidden />
+            </span>
+            <span className={styles.heroCardTitle}>Liked</span>
+            <span className={styles.heroCardDesc}>Beğendiğin şarkılar</span>
           </Link>
         </div>
       )}

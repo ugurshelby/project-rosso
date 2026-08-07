@@ -18,8 +18,9 @@ import {
 import { useMyProfile } from '@/lib/queries'
 import { useStatsPackage } from '@/lib/packages'
 import { formatHours, formatNumber } from '@/lib/format'
-import type { ProfileStackParams } from '@/navigation/ProfileNavigator'
+import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, radius, space } from '@/theme/tokens'
+import { goToCreatePlaylist, goToSocial } from '@/navigation/cross-tab'
 
 /**
  * Profil — web `/profile` karşılığı + hesap işlerinin giriş kapısı.
@@ -29,7 +30,7 @@ import { colors, radius, space } from '@/theme/tokens'
  * edilir (§5: 6. sekme YASAK).
  */
 export function ProfileScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParams>>()
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
   const profile = useMyProfile()
   const stats = useStatsPackage()
 
@@ -138,7 +139,7 @@ export function ProfileScreen() {
                     icon="repeat-outline"
                     title="Otomasyonlar"
                     subtitle="Otomatik listeler ve eşitleme kuralları"
-                    onPress={() => navigation.navigate('Automations')}
+                    onPress={() => goToCreatePlaylist(navigation)}
                   />
                 </Card>
               </View>
@@ -153,7 +154,7 @@ export function ProfileScreen() {
                     icon="people-outline"
                     title="Keşif ve Mesajlar"
                     subtitle="Zevkine yakın kişiler ve sohbetlerin"
-                    onPress={() => navigation.navigate('Social')}
+                    onPress={() => goToSocial(navigation)}
                   />
                 </Card>
               </View>

@@ -18,7 +18,7 @@ import { CoverArt } from '@/components/cover-art'
 import { useJourneyYears, type JourneyCoverRow, type JourneyYearRow } from '@/lib/queries'
 import { formatNumber, formatPercent, formatMinutesHuman } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
-import type { TasteStackParams } from '@/navigation/TasteNavigator'
+import type { RecapStackParams } from '@/navigation/RecapNavigator'
 import { colors, radius, space } from '@/theme/tokens'
 
 /**
@@ -36,7 +36,7 @@ import { colors, radius, space } from '@/theme/tokens'
  * Veri: `journey_year_pkg` — hazır paket (`useJourneyYears`).
  */
 export function JourneyYearsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<TasteStackParams>>()
+  const navigation = useNavigation<NativeStackNavigationProp<RecapStackParams>>()
   const years = useJourneyYears()
   const insets = useSafeAreaInsets()
 

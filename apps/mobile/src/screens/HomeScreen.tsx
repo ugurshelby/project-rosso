@@ -26,6 +26,7 @@ import { formatHours, formatNumber, titleCaseGenre } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, radius, space } from '@/theme/tokens'
+import { goToHistory } from '@/navigation/cross-tab'
 
 /**
  * Ana Sayfa — mobilin kapağı. Web `/dashboard` karşılığı.
@@ -187,7 +188,7 @@ export function HomeScreen() {
                   <SectionHeader
                     title="En çok dinlediğin şarkılar"
                     action="Tümü"
-                    onAction={() => navigation.navigate('History')}
+                    onAction={() => goToHistory(navigation)}
                   />
                   <Card>
                     {topTracks.map((t, i) => (
@@ -222,7 +223,7 @@ export function HomeScreen() {
                   <SectionHeader
                     title="En çok dinlediğin sanatçılar"
                     action="Tümü"
-                    onAction={() => navigation.navigate('History')}
+                    onAction={() => goToHistory(navigation)}
                   />
                   <Card>
                     {topArtists.map((a, i) => (
@@ -253,7 +254,7 @@ export function HomeScreen() {
             <FadeIn delay={240}>
               <PressableCard
                 style={styles.linkCard}
-                onPress={() => navigation.navigate('History')}
+                onPress={() => goToHistory(navigation)}
                 accessibilityLabel="Dinleme Geçmişi'ni aç"
                 accessibilityHint="Şarkı, sanatçı ve albüm listelerini dönem seçerek incele"
               >

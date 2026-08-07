@@ -18,8 +18,9 @@ import {
 import { useAuth } from '@/lib/auth'
 import { useAccountSummary } from '@/lib/library'
 import { formatDate } from '@/lib/format'
-import type { ProfileStackParams } from '@/navigation/ProfileNavigator'
+import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, space } from '@/theme/tokens'
+import { goToCreatePlaylist } from '@/navigation/cross-tab'
 
 /**
  * Hesap işlemlerinin web karşılığı — mobilde web'e yönlendiriyoruz.
@@ -52,7 +53,7 @@ const WEB_BASE =
  * doğru yere gidiyor — gizlenmiş değil, yönlendirilmiş.
  */
 export function SettingsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParams>>()
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
   const { signOut } = useAuth()
   const account = useAccountSummary()
   const [signingOut, setSigningOut] = useState(false)
@@ -176,7 +177,7 @@ export function SettingsScreen() {
               icon="repeat-outline"
               title="Otomasyonlar"
               subtitle="Otomatik listeler ve eşitleme kuralları"
-              onPress={() => navigation.navigate('Automations')}
+              onPress={() => goToCreatePlaylist(navigation)}
             />
           </Card>
         </View>

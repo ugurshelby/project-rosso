@@ -19,8 +19,9 @@ import {
 import { usePlatformConnections, usePlaylists } from '@/lib/library'
 import { useStatsPackage } from '@/lib/packages'
 import { formatNumber, formatRelativeTime } from '@/lib/format'
-import type { ProfileStackParams } from '@/navigation/ProfileNavigator'
+import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, space } from '@/theme/tokens'
+import { goToCreatePlaylist } from '@/navigation/cross-tab'
 
 /**
  * Veri — web `/data` karşılığı: platform bağlantıları + veri durumu.
@@ -33,7 +34,7 @@ import { colors, space } from '@/theme/tokens'
  * GÖRÜR ve web'e yönlendirilir — sessiz kalmaz (§10: hata durumu tasarlanır).
  */
 export function DataScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<ProfileStackParams>>()
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
   const connections = usePlatformConnections()
   const stats = useStatsPackage()
   const playlists = usePlaylists()
@@ -166,7 +167,7 @@ export function DataScreen() {
               icon="repeat-outline"
               title="Otomasyonlar"
               subtitle="Otomatik listeler ve eşitleme kuralları"
-              onPress={() => navigation.navigate('Automations')}
+              onPress={() => goToCreatePlaylist(navigation)}
             />
           </Card>
         </View>

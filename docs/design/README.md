@@ -38,7 +38,7 @@
 | **Recap & Journey** | `/recap/[period]` story ekranları, `/journey` | [`katmanlar/recap-journey-design.md`](katmanlar/recap-journey-design.md) |
 | **Admin** | `apps/admin` | [`katmanlar/admin-design.md`](katmanlar/admin-design.md) |
 | **Landing** | `/`, pricing, blog, help, hukuki | [`katmanlar/landing-design.md`](katmanlar/landing-design.md) · **frontend amaç:** [`katmanlar/landing-page-rehberi.md`](katmanlar/landing-page-rehberi.md) |
-| **Mobil** | `apps/mobile` (Expo) | [`katmanlar/mobil-design.md`](katmanlar/mobil-design.md) |
+| **Mobil** | `apps/mobile` (Expo) | [`katmanlar/mobil-design.md`](katmanlar/mobil-design.md) — 🟧 **V3 (2026-08-07)**, yeniden kurulum hedefine bağlayıcı |
 
 ⚠ **En sık karışan sınır:** `/recap` liste sayfası **Dashboard**'dur.
 Katman belirsizse Dashboard varsayılır.

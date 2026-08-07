@@ -5,9 +5,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import Constants from 'expo-constants'
 import { Ionicons } from '@expo/vector-icons'
 import {
+  BentoGrid,
+  BentoRow,
   Button,
   Card,
   Divider,
+  PressableCard,
   Screen,
   ScreenScroll,
   SectionHeader,
@@ -19,7 +22,7 @@ import { useAuth } from '@/lib/auth'
 import { useAccountSummary } from '@/lib/library'
 import { formatDate } from '@/lib/format'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
-import { colors, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 import { goToCreatePlaylist } from '@/navigation/cross-tab'
 
 /**
@@ -162,44 +165,54 @@ export function SettingsScreen() {
           </Card>
         )}
 
-        {/* ── Uygulama ── */}
+        {/* ── BENTO GRID (Efendim kararı, 2026-08-07) ──
+            *"Ayarlar sayfası hem web hem app için bento grid tasarımında
+            olacak."* Web'deki `bentoGrid` ile aynı dil: boyut = önem.
+
+            ⚠ 3 eşit kart YASAK (§3) — `BentoRow` en fazla 2 hücre alır. */}
         <View style={styles.section}>
           <SectionHeader title="Uygulama" />
-          <Card>
-            <SettingRow
-              icon="link-outline"
-              title="Veri ve bağlantılar"
-              subtitle="Spotify bağlantısı ve eşitleme durumu"
-              onPress={() => navigation.navigate('Data')}
-            />
-            <Divider />
-            <SettingRow
-              icon="repeat-outline"
-              title="Otomasyonlar"
-              subtitle="Otomatik listeler ve eşitleme kuralları"
-              onPress={() => goToCreatePlaylist(navigation)}
-            />
-          </Card>
+          <BentoGrid>
+            <BentoRow>
+              <BentoTile
+                icon="link-outline"
+                eyebrow="Veri"
+                title="Veri & Bağlantılar"
+                desc="Spotify bağlantısı, eşitleme"
+                onPress={() => navigation.navigate('Data')}
+              />
+              <BentoTile
+                icon="repeat-outline"
+                eyebrow="Otomasyon"
+                title="Otomasyonlar"
+                desc="Otomatik listeler, kurallar"
+                onPress={() => goToCreatePlaylist(navigation)}
+              />
+            </BentoRow>
+            <BentoRow>
+              <BentoTile
+                icon="person-circle-outline"
+                eyebrow="Profil"
+                title="Kişisel Bilgiler"
+                desc="Web'de açılır"
+                onPress={() => void openWeb('/settings/profile-info')}
+              />
+              <BentoTile
+                icon="lock-closed-outline"
+                eyebrow="Gizlilik"
+                title="Tercihler"
+                desc="Web'de açılır"
+                onPress={() => void openWeb('/settings/privacy')}
+              />
+            </BentoRow>
+          </BentoGrid>
         </View>
 
         {/* ── Hesap yönetimi (web'de) ── */}
         <View style={styles.section}>
           <SectionHeader title="Hesap yönetimi" />
           <Card>
-            <SettingRow
-              icon="person-circle-outline"
-              title="Profil bilgilerini düzenle"
-              subtitle="Rosso web'de açılır"
-              onPress={() => void openWeb('/settings/profile-info')}
-            />
-            <Divider />
-            <SettingRow
-              icon="lock-closed-outline"
-              title="Gizlilik"
-              subtitle="Keşfedilebilirlik ve görünürlük — web'de açılır"
-              onPress={() => void openWeb('/settings/privacy')}
-            />
-            <Divider />
+            {/* Profil ve Gizlilik yukarıdaki bento'ya taşındı. */}
             <SettingRow
               icon="download-outline"
               title="Verilerimi indir"
@@ -249,7 +262,58 @@ export function SettingsScreen() {
   )
 }
 
+/**
+ * Bento hücresi — ikon + eyebrow + başlık + açıklama.
+ *
+ * Web'deki `bentoCardLink` karşılığı. Hiyerarşi BOŞLUKLA kurulur
+ * (dashboard §6), kutu içine kutu ile değil.
+ */
+function BentoTile({
+  icon,
+  eyebrow,
+  title,
+  desc,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap
+  eyebrow: string
+  title: string
+  desc: string
+  onPress: () => void
+}) {
+  return (
+    <PressableCard
+      style={styles.bentoTile}
+      onPress={onPress}
+      accessibilityLabel={`${title} — ${desc}`}
+    >
+      <View style={styles.bentoIcon}>
+        <Ionicons name={icon} size={17} color={colors.textSecondary} />
+      </View>
+      <Text variant="eyebrow" style={{ marginTop: space[2] }}>
+        {eyebrow}
+      </Text>
+      <Text variant="body" style={styles.bentoTitle} numberOfLines={1}>
+        {title}
+      </Text>
+      <Text variant="label" color={colors.textTertiary} numberOfLines={2}>
+        {desc}
+      </Text>
+    </PressableCard>
+  )
+}
+
 const styles = StyleSheet.create({
+  bentoTile: { minHeight: 132, justifyContent: 'flex-start' },
+  bentoIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceHi,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bentoTitle: { fontWeight: '700', marginTop: 2, marginBottom: 2 },
   section: { marginTop: space[8] },
   errorRow: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start' },
   note: { marginTop: space[3], lineHeight: 20 },

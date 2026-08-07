@@ -122,8 +122,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space[5],
-    paddingTop: space[16],
-    paddingBottom: space[20],
     gap: space[6],
   },
   artWrap: {

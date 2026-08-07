@@ -102,6 +102,36 @@ export function RecapScreen({ navigation }: Props) {
         </Text>
       </FadeIn>
 
+      {/* ── Journey hero — İMZA ÜRÜN, EN ÜSTTE ──
+          Efendim kararı (2026-08-07): *"Journey her iki yerde de en üstte
+          hero section olarak olacak; journey bizim imzamız, onu
+          parlatacağız."* Web'de de aynı konumda (recap/page.tsx).
+          Journey eskiden Zevkin sekmesindeydi; o sekme kalktı. */}
+      <FadeIn delay={40}>
+        <PressableCard
+          style={styles.journeyHero}
+          onPress={() => navigation.navigate('JourneyYears')}
+          accessibilityLabel="Müzikal Yolculuk'u aç"
+          accessibilityHint="Yıl yıl dinleme hikâyen"
+        >
+          <Text variant="eyebrow" color={colors.accent}>
+            Müzikal Yolculuk
+          </Text>
+          <Text variant="title" style={styles.journeyTitle}>
+            Yıl yıl, sen
+          </Text>
+          <Text variant="label" color={colors.textSecondary}>
+            Dinleme geçmişinin baştan sona hikâyesi
+          </Text>
+          <View style={styles.journeyAction}>
+            <Text variant="label" color={colors.accent}>
+              Yolculuğa başla
+            </Text>
+            <Ionicons name="arrow-forward" size={15} color={colors.accent} />
+          </View>
+        </PressableCard>
+      </FadeIn>
+
       {phase.data?.processing && !phase.data.capabilities.canSeeRecap ? (
         <View style={styles.processingBand}>
           <Text variant="eyebrow" color={colors.accent}>
@@ -323,6 +353,15 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
 })
 
 const styles = StyleSheet.create({
+  journeyHero: { marginTop: space[6] },
+  journeyTitle: { marginTop: space[1], marginBottom: space[1] },
+  journeyAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    marginTop: space[4],
+    minHeight: 44,
+  },
   title: { marginTop: space[1] },
   subtitle: { marginTop: space[2], lineHeight: 22 },
   staticWrap: { paddingHorizontal: space[5], paddingTop: space[4] },

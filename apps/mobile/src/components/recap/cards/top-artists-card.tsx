@@ -97,8 +97,6 @@ function ArtistRow({
 
 const styles = StyleSheet.create({
   framePad: {
-    paddingTop: space[16],
-    paddingBottom: space[20],
   },
   row: {
     flex: 1,

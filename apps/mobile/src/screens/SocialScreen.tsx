@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
@@ -31,6 +31,8 @@ import {
 import { formatRelativeTime } from '@/lib/format'
 import type { SocialStackParams } from '@/navigation/SocialNavigator'
 import { colors, radius, space } from '@/theme/tokens'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
+import { ConnectionLost, OfflineNotice } from '@/components/offline'
 
 /**
  * Sosyal — web `/social` karşılığı (FAZ 5).
@@ -102,8 +104,20 @@ function MatchTab({
   slots: ReturnType<typeof useMatchSlots>
   suggestions: ReturnType<typeof useSuggestions>
 }) {
+  const offline = useOnlineStatus()
   const request = useRequestMatch()
   const pass = usePassCandidate()
+
+  /*
+   * Efendim'in 9.5 kararı: *"eğer sayfada bir tane bile online bağlı özellik
+   * varsa direkt connection lost paneli çıkar."*
+   *
+   * Eşleşme sekmesi TAMAMEN online: Tanış/Geç sunucuya yazar, aday havuzu
+   * günlük üretilir. Önbellekten dünkü listeyi göstermek yanıltıcı olurdu.
+   */
+  if (offline) {
+    return <ConnectionLost what="Eşleşmeler ve öneriler" onRetry={() => void slots.refetch()} />
+  }
 
   if (slots.isLoading) return <Loading />
   if (slots.isError) return <EmptyState tone="error" title="Eşleşmeler yüklenemedi" body="Tekrar dene." />
@@ -111,61 +125,73 @@ function MatchTab({
   const slotList = slots.data ?? []
   const sugList = suggestions.data ?? []
 
+  /*
+   * ⚠ `FlatList` — `ScrollView` + `.map()` DEĞİL (mobil-design.md §13):
+   *   aday havuzu sınırsız büyüyebilir. Öneriler bölümü `ListFooterComponent`
+   *   olarak aynı listede akıyor; iki ayrı kaydırma alanı olsaydı iç içe
+   *   scroll (nested scroll) sorunu çıkardı.
+   */
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {/* ── Üst bölüm: günün eşleşmeleri ── */}
-      <SectionHeader title="Eşleşmeler" />
-      {slotList.length === 0 ? (
+    <FlatList
+      data={slotList}
+      keyExtractor={(s) => s.candidateId}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      ListHeaderComponent={<SectionHeader title="Eşleşmeler" />}
+      ListEmptyComponent={
         <EmptyState
           title="Bugünlük eşleşme yok"
           body="Her gün en uyumlu kişileri burada gösteriyoruz. Yarın yeni yüzler için tekrar uğra."
         />
-      ) : (
-        slotList.map((s) => (
-          <PersonCard
-            key={s.candidateId}
-            name={s.displayName ?? s.username ?? 'Rosso Dinleyicisi'}
-            username={s.username}
-            age={s.age}
-            bio={s.bio}
-            affinityPct={s.affinityPct}
-            sharedRare={s.sharedRare}
-            meta={`${s.sharedArtistCount} ortak sanatçı · ${s.sharedTrackCount} ortak şarkı`}
-            requested={s.state === 'requested'}
-            busy={request.isPending || pass.isPending}
-            onRequest={() => request.mutate(s.candidateId)}
-            onPass={() => pass.mutate(s.candidateId)}
-          />
-        ))
+      }
+      renderItem={({ item: s }) => (
+        <PersonCard
+          name={s.displayName ?? s.username ?? 'Rosso Dinleyicisi'}
+          username={s.username}
+          age={s.age}
+          bio={s.bio}
+          affinityPct={s.affinityPct}
+          sharedRare={s.sharedRare}
+          meta={`${s.sharedArtistCount} ortak sanatçı · ${s.sharedTrackCount} ortak şarkı`}
+          requested={s.state === 'requested'}
+          busy={request.isPending || pass.isPending}
+          onRequest={() => request.mutate(s.candidateId)}
+          onPass={() => pass.mutate(s.candidateId)}
+        />
       )}
-
-      {/* ── Alt bölüm: öneriler (Efendim: "aynı sekmede alt alta") ── */}
-      <View style={styles.section}>
-        <SectionHeader title="Öneriler" />
-        {sugList.length === 0 ? (
-          <EmptyState
-            title="Şimdilik öneri yok"
-            body="Zevk profilin olgunlaştıkça daha fazla kişi burada görünecek."
-          />
-        ) : (
-          sugList.map((c) => (
-            <PersonCard
-              key={c.candidateId}
-              name={c.displayName ?? c.username ?? 'Rosso Dinleyicisi'}
-              username={c.username}
-              age={c.age}
-              bio={c.bio}
-              affinityPct={c.affinityPct}
-              sharedRare={c.sharedRare}
-              meta={c.source === 'contrast' ? 'Zıt kutup önerisi' : 'Keşif önerisi'}
-              busy={request.isPending || pass.isPending}
-              onRequest={() => request.mutate(c.candidateId)}
-              onPass={() => pass.mutate(c.candidateId)}
+      ListFooterComponent={
+        /* Öneriler — Efendim: "aynı sekmede alt alta, section gibi" */
+        <View style={styles.section}>
+          <SectionHeader title="Öneriler" />
+          {sugList.length === 0 ? (
+            <EmptyState
+              title="Şimdilik öneri yok"
+              body="Zevk profilin olgunlaştıkça daha fazla kişi burada görünecek."
             />
-          ))
-        )}
-      </View>
-    </ScrollView>
+          ) : (
+            sugList.map((c) => (
+              <PersonCard
+                key={c.candidateId}
+                name={c.displayName ?? c.username ?? 'Rosso Dinleyicisi'}
+                username={c.username}
+                age={c.age}
+                bio={c.bio}
+                affinityPct={c.affinityPct}
+                sharedRare={c.sharedRare}
+                meta={c.source === 'contrast' ? 'Zıt kutup önerisi' : 'Keşif önerisi'}
+                busy={request.isPending || pass.isPending}
+                onRequest={() => request.mutate(c.candidateId)}
+                onPass={() => pass.mutate(c.candidateId)}
+              />
+            ))
+          )}
+        </View>
+      }
+      initialNumToRender={5}
+      maxToRenderPerBatch={5}
+      windowSize={7}
+      removeClippedSubviews
+    />
   )
 }
 
@@ -178,8 +204,14 @@ function RequestsTab({
   matchReqs: ReturnType<typeof useMatchRequests>
   commentReqs: ReturnType<typeof useCommentRequests>
 }) {
+  const offline = useOnlineStatus()
   const respondMatch = useRespondMatchRequest()
   const respondComment = useRespondComment()
+
+  // Kabul/Reddet sunucuya yazar — çevrimdışı anlamsız (9.5).
+  if (offline) {
+    return <ConnectionLost what="İstekler" onRetry={() => void matchReqs.refetch()} />
+  }
 
   if (matchReqs.isLoading) return <Loading />
 
@@ -234,7 +266,15 @@ function RequestsTab({
 
 function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConversations> }) {
   const navigation = useNavigation<NativeStackNavigationProp<SocialStackParams>>()
+  const offline = useOnlineStatus()
 
+  /*
+   * ⚠ MESAJLAR — 9.5 KURALININ İSTİSNASI (Efendim onayı, 2026-08-07):
+   *   *"mesaj geçmişi offline okunur, gönderme pasif görünür — panel çıkmaz."*
+   *
+   *   Bu yüzden `ConnectionLost` DEĞİL, ince `OfflineNotice` şeridi.
+   *   Sohbet listesi önbellekten gelir (cache katmanı `messages`, 7 gün).
+   */
   if (conversations.isLoading) return <Loading />
   if (conversations.isError) {
     return <EmptyState tone="error" title="Sohbetler yüklenemedi" body="Tekrar dene." />
@@ -245,18 +285,27 @@ function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConve
     return <EmptyState title="Henüz sohbet yok" body="Biriyle eşleştiğinde sohbetin burada başlar." />
   }
 
+  // §13: sohbet listesi sınırsız büyür → FlatList.
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {rows.map((c) => (
+    <FlatList
+      data={rows}
+      keyExtractor={(c) => c.id}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      ListHeaderComponent={offline ? <OfflineNotice /> : null}
+      renderItem={({ item: c }) => (
         <ConversationRowView
-          key={c.id}
           row={c}
           onPress={() =>
             navigation.navigate('Chat', { conversationId: c.id, title: c.otherName ?? 'Sohbet' })
           }
         />
-      ))}
-    </ScrollView>
+      )}
+      initialNumToRender={12}
+      maxToRenderPerBatch={12}
+      windowSize={9}
+      removeClippedSubviews
+    />
   )
 }
 

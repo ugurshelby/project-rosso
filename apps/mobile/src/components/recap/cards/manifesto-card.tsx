@@ -176,8 +176,6 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: space[5],
-    paddingTop: space[16],
-    paddingBottom: space[20],
     alignItems: 'center',
     justifyContent: 'center',
   },

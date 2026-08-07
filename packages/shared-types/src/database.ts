@@ -2743,6 +2743,46 @@ export type Database = {
           track_id: string
         }[]
       }
+      get_public_genre_vector: {
+        Args: { p_user_id: string }
+        Returns: {
+          dominant_genre: string
+          vector: Json
+        }[]
+      }
+      get_public_identity_words: {
+        Args: { p_user_id: string }
+        Returns: {
+          identity_words: string[]
+        }[]
+      }
+      get_public_last_played: {
+        Args: { p_user_id: string }
+        Returns: {
+          artist: string
+          played_at: string
+          title: string
+          track_id: string
+        }[]
+      }
+      get_public_profile_stats: {
+        Args: { p_user_id: string }
+        Returns: {
+          genres: Json
+          listening_minutes_1y: number
+          unique_artists: number
+          unique_tracks: number
+        }[]
+      }
+      get_public_top_strips: {
+        Args: { p_user_id: string }
+        Returns: {
+          artist: string
+          rank: number
+          title: string
+          track_id: string
+        }[]
+      }
       get_recap_by_label: {
         Args: { p_period_label: string; p_user_id: string }
         Returns: {

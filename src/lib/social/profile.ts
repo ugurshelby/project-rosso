@@ -179,18 +179,13 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       distanceRes,
       matchRes,
     ] = await Promise.all([
-      supabase
-        .from('user_taste_profile')
-        .select('identity_words')
-        .eq('user_id', profileUserId)
-        .maybeSingle(),
-      supabase
-        .from('user_top_strips')
-        .select('rank, track_id, title, artist, strip, is_hidden')
-        .eq('user_id', profileUserId)
-        .eq('strip', 'now')
-        .eq('is_hidden', false)
-        .order('rank', { ascending: true }),
+      // ⚠ TABLOLARA DOĞRUDAN SORGU YAPILAMAZ (0253): `user_taste_profile`,
+      // `user_top_strips` ve `user_genre_vectors` RLS'i `user_id = auth.uid()`.
+      // Veri 33/34 profilde dolu ama sahibinden başkası okuyamıyordu — kartlar
+      // bu yüzden boş görünüyordu. RPC'ler dar yüzey döndürür; `is_hidden`
+      // süzgeci RPC'nin İÇİNDE, çağıran unutsa da sızıntı olmaz.
+      supabase.rpc('get_public_identity_words', { p_user_id: profileUserId }),
+      supabase.rpc('get_public_top_strips', { p_user_id: profileUserId }),
       supabase
         .from('follows')
         .select('*', { count: 'exact', head: true })
@@ -224,11 +219,13 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       // ⚠ Paketteki `total_ms` KULLANILAMAZDI: o tüm zamanlar, kart ise
       // "son 1 yıl" diyor (ölçüm: 279.186 dk vs 35.508 dk — 8 kat fark).
       // 0195 pakete `total_ms_1y` ekledi; hesap cron'a taşındı.
-      supabase
-        .from('user_stats_pkg')
-        .select('payload')
-        .eq('user_id', profileUserId)
-        .maybeSingle(),
+      //
+      // ⚠ TABLOYA DOĞRUDAN SORGU YAPILAMAZ (0251): `user_stats_pkg` RLS'i
+      // `user_id = auth.uid()` — yalnız sahibi okur. Başkasının profilinde
+      // sorgu sessizce boş dönüyor, kart "— dakika" gösteriyordu. Kartın
+      // görünürlüğünü 2026-08-06'da açtım ama veri yolunu açmamıştım.
+      // RPC yalnız toplu/türetilmiş alanları döndürür; ham geçmiş açılmaz.
+      supabase.rpc('get_public_profile_stats', { p_user_id: profileUserId }),
       // Tüm fotoğraflar (galeri) — main önce, sonra pozisyon.
       supabase
         .from('profile_photos')
@@ -236,12 +233,8 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
         .eq('user_id', profileUserId)
         .order('is_main', { ascending: false })
         .order('position', { ascending: true }),
-      // Tür vektörü (dominant tür + görsel için ilk türler).
-      supabase
-        .from('user_genre_vectors')
-        .select('vector, dominant_genre')
-        .eq('user_id', profileUserId)
-        .maybeSingle(),
+      // Tür vektörü (dominant tür + görsel için ilk türler) — RPC (0253).
+      supabase.rpc('get_public_genre_vector', { p_user_id: profileUserId }),
       // P3: ilgi alanları + prompt'lar (public okunur).
       supabase.from('profile_interests').select('interest_key').eq('user_id', profileUserId),
       supabase.from('profile_prompts').select('prompt_key, answer, position, track_id')
@@ -288,17 +281,19 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       .slice(0, 5)
       .map((r) => ({ rank: r.rank, trackId: r.track_id, title: r.title, artist: r.artist }))
 
-    // Dinleme dakikası: paketten `total_ms_1y` → dakika.
+    // Dinleme dakikası: RPC dakikayı hazır döndürür (0251).
     //
-    // ⚠ Eski paketlerde bu alan YOK (0195 öncesi üretilenler). O durumda null
-    // kalır ve kart "—" gösterir; cron bir sonraki turda doldurur. Eski RPC
+    // ⚠ Eski paketlerde `total_ms_1y` YOK (0195 öncesi üretilenler). O durumda
+    // null kalır ve kart "—" gösterir; cron bir sonraki turda doldurur. Eski RPC
     // yoluna DÜŞMÜYORUZ: 1.262 ms'lik sorguyu "yedek" diye bırakmak, düzelttiğimiz
     // yavaşlığı en kötü anda geri getirirdi (Bulgu 4.5-A'nın dersi).
-    const statsPayload = (listeningRes.data as { payload?: Record<string, unknown> } | null)
-      ?.payload
-    const totalMs1y = statsPayload?.total_ms_1y
+    const statsRow = (
+      listeningRes.data as
+        | Array<{ listening_minutes_1y: number | null }>
+        | null
+    )?.[0]
     const listeningMinutes =
-      typeof totalMs1y === 'number' ? Math.round(totalMs1y / 60000) : null
+      typeof statsRow?.listening_minutes_1y === 'number' ? statsRow.listening_minutes_1y : null
 
     // Tüm fotoğraflar → signed URL galerisi (main önce). Toplu imzalama.
     // Dönen imzalar path'e göre eşlenir (sıra garanti edilmez), böylece
@@ -323,9 +318,12 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     const photoUrls = photos.map((p) => p.url)
     const avatarUrl = photoUrls[0] ?? null
 
-    // Tür vektörü → dominant + sıralı ilk 6 [tür, ağırlık].
-    const dominantGenre = genreRes.data?.dominant_genre ?? null
-    const rawVector = genreRes.data?.vector as Record<string, number> | null | undefined
+    // Tür vektörü → dominant + sıralı ilk 6 [tür, ağırlık]. RPC dizi döner (0253).
+    const genreRow = (
+      genreRes.data as Array<{ dominant_genre: string | null; vector: unknown }> | null
+    )?.[0]
+    const dominantGenre = genreRow?.dominant_genre ?? null
+    const rawVector = genreRow?.vector as Record<string, number> | null | undefined
     const topGenres = rawVector
       ? Object.entries(rawVector)
           .map(([genre, weight]) => ({ genre, weight: Number(weight) }))
@@ -385,7 +383,9 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       bio: prof.bio,
       gender: prof.gender,
       age: prof.age,
-      identityWords: tasteRes.data?.identity_words ?? [],
+      identityWords:
+        (tasteRes.data as Array<{ identity_words: string[] | null }> | null)?.[0]
+          ?.identity_words ?? [],
       topArtists,
       topTracks,
       listeningMinutes,

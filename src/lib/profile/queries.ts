@@ -248,27 +248,27 @@ export async function getTopFavorites(userId: string): Promise<ProfileFavorites>
 export async function getLastPlayedTrack(userId: string): Promise<LastPlayedTrack | null> {
   try {
     const supabase = await createClient()
-    // Yeni şema: isim/sanatçı tracks JOIN'inden (raw_* kaldırıldı)
-    const { data, error } = await supabase
-      .from('play_events')
-      .select('played_at, track_id, tracks(title, artists)')
-      .eq('user_id', userId)
-      .not('track_id', 'is', null)
-      .order('played_at', { ascending: false })
-      .limit(1)
-      .single()
-
-    if (error || !data) return null
-    const track = (data as unknown as {
-      played_at: string
-      track_id: string | null
-      tracks: { title: string | null; artists: string[] | null } | null
+    // ⚠ TABLOYA DOĞRUDAN SORGU YAPILAMAZ (0252): `play_events` RLS'i
+    // `auth.uid() = user_id` — yalnız sahibi okur. Başkasının profilinde bu
+    // sorgu sessizce boş dönüyor, kart hiç görünmüyordu. RPC yalnız EN SON
+    // 1 satırı döndürür; ham dinleme geçmişi kapalı kalır.
+    const { data, error } = await supabase.rpc('get_public_last_played', {
+      p_user_id: userId,
     })
+
+    const row = (data as Array<{
+      track_id: string | null
+      title: string | null
+      artist: string | null
+      played_at: string
+    }> | null)?.[0]
+
+    if (error || !row) return null
     return {
-      trackId: track.track_id,
-      trackName: track.tracks?.title ?? 'Bilinmeyen',
-      artistName: track.tracks?.artists?.[0] ?? null,
-      playedAt: track.played_at,
+      trackId: row.track_id,
+      trackName: row.title ?? 'Bilinmeyen',
+      artistName: row.artist,
+      playedAt: row.played_at,
     }
   } catch {
     return null

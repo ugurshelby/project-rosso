@@ -280,7 +280,34 @@ Rota değişimi geniş: `/discover` + `/messages` → `/social`, `/mood` →
 
 ---
 
-### FAZ 0 — Temel: tasarım sistemi + bileşen kütüphanesi
+### ✅ FAZ 0 — TAMAMLANDI (2026-08-07)
+
+**Doğrulama:** mobil type-check temiz · **137/137 test** (108'den +29) ·
+`expo-doctor` **18/18** · web type-check temiz.
+
+| # | Çıktı | Not |
+| --- | --- | --- |
+| 0.1 | `ui.tsx` 971 satır → `components/ui/` **10 modül** | barrel ile 46 çağıran dosya değişmedi |
+| 0.2 | `HourlyBarChart` · `PeakRow` · `lib/chart-scale.ts` | recharts YOK, saf `View`; **20 test** |
+| 0.3 | `PeriodSelector` | kilitli dönem **mühürlü görünür**, gizlenmez |
+| 0.4 | `FreshnessBar` | 5sn cooldown · offline'da pasif |
+| 0.5 | `TabBar` | 3+ sekmede **taşmaz**, rozet destekli |
+| 0.6 | `BentoGrid` · `BentoRow` | **3 eşit kart yasağı kodda** (`__DEV__` uyarısı) |
+| 0.7 | `CatalogRow` | **`onPress` ZORUNLU** — B2'nin panzehiri |
+| 0.8 | `UserAvatar` | foto tabanlı; baş harf accent almaz |
+| 0.9 | `LockedShell` | blur+mühür → titreşim → congrats (§7) |
+| 0.10 | `ConnectionLost` · `OfflineNotice` | Efendim 9.4/9.5 |
+| 0.11 | `StageFrame` · `StageContent` | **B1'in yapısal çözümü** (§9.1) |
+| 0.12 | *(beş durum `states.tsx`'te mevcuttu)* | `PagedList` üçünü yönetiyor |
+| 0.13 | `React.memo` liste bileşenlerinde | M5 |
+| 0.14 | `PagedList` | FlatList + `onEndReached` — M1/M2 |
+| 0.15-16 | `CACHE_POLICY` · `expo-image` politikası | M4; **9 test** |
+
+⚠ **Bileşenler yazıldı, ekranlara BAĞLANMADI** — bağlama Faz 1+ işidir.
+
+---
+
+### FAZ 0 — Temel: tasarım sistemi + bileşen kütüphanesi *(referans)*
 
 **Neden önce:** Efendim'in kararı — *"önce bileşenler, sonra sayfa yolları,
 sonra bağlama."* Her fazın malzemesi burada üretilir.

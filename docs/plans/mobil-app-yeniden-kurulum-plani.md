@@ -486,7 +486,38 @@ Sayfalama için: 100+ satırlı listede ilk açılış süresi ölçülür.
 
 ---
 
-### FAZ 4 — Dashboard
+### ✅ FAZ 4 — TAMAMLANDI (2026-08-07)
+
+8 bölüm web ile **birebir** bağlandı: Genel Bakış · FreshnessBar ·
+StatBar (**2 → 4 metrik**) · Son Dinlenenler · Recaplerin · Dinlemelerim +
+dönem seçici · Dinleme Dağılımı · Taste CTA.
+
+Kaldırılan: Türler · En çok şarkılar · En çok sanatçılar *(web'de `/gecmis`'te)*.
+Son Dinlenenler ve Dinlemelerim satırları **tıklanabilir** (B2).
+
+⚠ `MyProfile`'da `avatar_url` yok (ölçüldü) — `UserAvatar` gradyan çiziyor,
+boş kutu değil. Foto desteği Faz 7'de.
+
+### ✅ FAZ 5 — TAMAMLANDI (2026-08-07)
+
+3 sekme: **Eşleşme** (eşleşmeler → öneriler alt alta) · **İstekler**
+(eşleşme → tanışma) · **Sohbetler**. Her sekme kendi rozetiyle.
+
+Önceki hâl: 2 sekme · kartlar tıklanamıyor · **hiçbir aksiyon yok**.
+Artık **Tanış · Geç · Kabul Et · Reddet** çalışıyor.
+
+Yeni veri katmanı `lib/social.ts` — 7 hook.
+
+🔴 **RPC adı tahminim yanlış çıktı:** `request_match` yazmıştım, gerçek ad
+**`send_match_request`**. Canlı imza ölçümü düzeltti — ölçüm olmasa "Tanış"
+sessizce çalışmayan bir düğme olurdu.
+
+**Doğrulama:** mobil type-check temiz · **140/140** · doctor **18/18** ·
+web type-check temiz.
+
+---
+
+### FAZ 4 — Dashboard *(referans)*
 
 Karar tablosundaki **8 bölüm**, sırasıyla:
 

@@ -1,0 +1,404 @@
+# Marketing Sinematik Yüzey — Uygulama Planı
+
+> **Amaç:** Landing, auth ve tüm marketing sayfalarında Rosso'yu anlatan **sinematik,
+> açıklayıcı, profesyonel** bir tasarım dili; bütün section'lar, tutarlı bileşenler
+> ve **her cihazda responsive** deneyim.
+>
+> **Durum:** 🟡 Plan — uygulama bekliyor (2026-08-07).
+>
+> **Otoriteler:** `landing-design.md` · `landing-page-rehberi.md` ·
+> `kural-frontend-akisi.md` · `kuzey-yildizi.md` · `uygulamali-vizyon.md`
+>
+> **Önceki iş:** `ui-revision-plan` kapandı (A-FAZ 7 carousel, H-FAZ 1 manifesto).
+> FAZ 0 teşhisi: `docs/audit/landing-responsive-audit.md` (2026-08-05).
+> Bu plan = **marketing yüzeyinin tamamlanması + responsive omurga + tutarlılık**.
+
+---
+
+## 1. Efendim vizyonu (iyileştirilmiş hedef)
+
+### Tek cümle
+
+Ziyaretçi *"Ben bunu görmek istiyorum"* hissine kapılır; Rosso **insanı** anlatır,
+özellik listesi değil.
+
+### Sayfa omurgası (değişmez)
+
+```
+Merak (hero) → Kanıt (marquee + vitrin) → Kapsam (özellikler) → Güven (3 adım) → Davet (CTA)
+```
+
+### Başarı kriterleri (ölçülebilir)
+
+| # | Kriter | Nasıl ölçülür |
+|---|---|---|
+| V1 | Sinematik dil — katmanlı ışık, gümüş spot, sakin Türkçe | Müfettiş + Efendim turu |
+| V2 | Section'lar birbirine bağlı; kopuk "blok" hissi yok | 320/768/1440 PNG |
+| V3 | Hero etkileyici; floatCards mobilde kaybolmuyor / bilinçli alternatif | `faz1-dogrula.mjs` |
+| V4 | Vitrin: vibe kartları estetik, okunaklı, carousel çalışıyor | `ui-revision/vitrin-*.png` |
+| V5 | Özellikler + 3 adım süreç net; copy jargon içermiyor | Manuel + müfettiş |
+| V6 | Login, register, pricing, blog, help, privacy aynı dil | 10 sayfa × 3 genişlik |
+| V7 | Responsive: 320–2560; **yatay sayfa scroll yok** | `faz0-audit-fast.mjs` |
+| V8 | Token kullanımı; hardcoded hex yok; reduced-motion | `rosso-frontend` müfettiş |
+
+### Kapsam dışı (bu planda yok)
+
+- Dashboard, recap story ekranları, mobil app (`apps/mobile` ayrı plan)
+- Yeni ürün özelliği / backend / worker
+- Copy tam rewrite (yalnız landing rehberine uyum düzeltmesi)
+
+---
+
+## 2. Prompt Engineering şablonu (tek faz)
+
+Her faz için agent'a verilecek prompt bu iskelete oturur.
+
+### KDOÖ — Kapsam · Düzelt · Ölç · Onay
+
+```
+┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│ KAPSAM   │ →  │ DÜZELT   │ →  │ ÖLÇ      │ →  │ ONAY     │
+│ sorun +  │    │ minimal  │    │ betik +  │    │ matris   │
+│ dosyalar │    │ diff     │    │ PNG +    │    │ tamam →  │
+│ kriterler│    │          │    │ müfettiş │    │ sonraki  │
+└──────────┘    └──────────┘    └──────────┘    └──────────┘
+```
+
+### Kopyala-yapıştır iskelet
+
+```markdown
+## Faz: [M1|M2|…] — [kısa ad]
+
+### KAPSAM
+- Sorun: [FAZ 0 veya önceki fazdan kalan tek cümle]
+- Bu turda yap: [dosya/bileşen listesi]
+- Bu turda yapma: [açık red listesi]
+
+### Otoriteler (önce oku)
+landing-design.md · landing-page-rehberi.md · kural-frontend-akisi.md
+
+### DÜZELT
+- En fazla [N] dosya / [1] bileşen ailesi
+- Token kullan; hex ekleme; scale() ile sıkıştırma yasak
+
+### ÖLÇ (sıra sabit)
+1. node scripts/ui-revision-screenshots.mjs
+2. node scripts/faz0-audit-fast.mjs  (bu fazın sayfaları)
+3. node scripts/faz1-dogrula.mjs     (home odaklıysa)
+4. İlgili PNG'leri incele: 320 · 768 · 1440
+5. rosso-frontend müfettiş (landing katmanı)
+6. npm run build && npm run test && npm run lint && npm run type-check
+
+### ONAY — geçiş matrisi
+| Kontrol | 320 | 768 | 1440 |
+|---------|-----|-----|------|
+| [madde 1] | ☐ | ☐ | ☐ |
+| [madde 2] | ☐ | ☐ | ☐ |
+
+Tümü ✓ → fazı [x] işaretle, log yaz, sonraki faza geç.
+Değilse → LOOP'a al (Bölüm 3).
+```
+
+---
+
+## 3. Loop Engineering şablonu (faz içi iterasyon)
+
+Faz ONAY alamazsa veya CSS/layout birkaç tur gerektiriyorsa:
+
+### Döngü kuralı
+
+```
+TUR N (max 5):
+  ÖLÇ → KARAR → (geçmediyse) TEK kök neden → DÜZELT → ÖLÇ
+  Matris tamam → ONAY, döngüden çık
+  N=5 ve hâlâ eksik → DUR, raporla (tahmin etme)
+  Regresyon → önce geri al, sonra devam
+```
+
+### Kopyala-yapıştır loop prompt'u
+
+```markdown
+Faz [MX] LOOP — max 5 tur.
+
+Hedef: [fazın geçiş matrisi — değişmez]
+Otoriteler: landing-design.md · landing-page-rehberi.md
+
+Her tur:
+1. ÖLÇ: ui-revision-screenshots + faz0-audit-fast + (home ise) faz1-dogrula
+2. KARAR: matrisde hangi hücreler ✗?
+3. DÜZELT: yalnız 1 kök neden, max 2 dosya
+4. ÖLÇ tekrar
+5. Yaz: "TUR N/5 — geçen: … — kalan: … — sonraki tek düzeltme: …"
+
+Çıkış: matris tamam VE build+test+lint+type-check VE müfettiş temiz.
+```
+
+### Ne zaman prompt, ne zaman loop?
+
+| Durum | Yöntem |
+|---|---|
+| Faz başlangıcı, salt okuma, plan | **Prompt** (KDOÖ, DÜZELT atlanır) |
+| Tek net düzeltme, matris hemen geçer | **Prompt** (1 tur KDOÖ) |
+| Responsive/CSS 2+ tur | **Loop** (max 5) |
+| Tüm fazlar bitti | **Prompt** (M7 tam denetim, tek tur) |
+
+---
+
+## 4. Mevcut durum (ölçülmüş gap)
+
+Kaynak: `docs/audit/landing-responsive-audit.md` (FAZ 0, 2026-08-05).
+
+| Alan | Durum | Bu planda faz |
+|---|---|---|
+| 12+ farklı breakpoint | Tutarsız | **M1** |
+| Hero floatCards `<768px` gizli | Hikâye kaybı | **M2** |
+| Vitrin 8×125dvh ≈ 10 ekran scroll | Mobil yorucu | **M3** |
+| showcase-mockups 117 hex, 727 px | Token ihlali | **M3** |
+| Auth sol panel `lg` altı yok | Mobilde form-only | **M5** |
+| pricing/blog/help hex/px dağınık | Tutarsız dil | **M6** |
+| `/terms` route yok | Footer riski | **M6** |
+| ui-revision carousel + manifesto | ✅ Uygulandı | Doğrulama **M7** |
+
+---
+
+## 5. Fazlar (uygulama sırası)
+
+Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` → log.
+
+---
+
+### M0 — Baseline (salt okuma)
+
+**Sorun:** Eski kanıt güncel mi?
+
+**Kapsam:** Kod yok. `npm run dev` → `faz0-audit-fast.mjs` + `ui-revision-screenshots.mjs`.
+
+**ONAY:**
+- [ ] `docs/audit/ui-revision/` güncel PNG
+- [ ] `faz0-overflow.json` mevcut
+- [ ] Gap listesi (Bölüm 4) hâlâ geçerli mi — değiştiyse bu plana not
+
+**Agent prompt:**
+> M0 uygula: dev ayakta, baseline ölçüm, kod değiştirme. Gap listesini güncelle.
+
+---
+
+### M1 — Responsive omurga
+
+**Sorun:** 12+ breakpoint; `100vh`/`100dvh` karışık; marketing genelinde token dağınıklığı.
+
+**Kapsam:**
+- `marketing-theme.css` — 6 breakpoint token (`xs`…`2xl`)
+- `marketing-surfaces.css` — `100vh` → `svh` geçişi
+- `marketing.module.css` — breakpoint konsolidasyonu (davranış değiştirmeden)
+
+**Yapma:** Hero/vitrin içerik redesign.
+
+**Geçiş matrisi:**
+
+| Kontrol | 320 | 768 | 1440 |
+|---|---|---|---|
+| Yatay sayfa scroll yok | ☐ | ☐ | ☐ |
+| `@media` sayısı azaldı (envanter) | ☐ | — | ☐ |
+| Tam ekran yüzeyler `svh` tabanlı | ☐ | ☐ | ☐ |
+
+**LOOP tetik:** taşma JSON'da home/login @320 artıyorsa.
+
+---
+
+### M2 — Hero + marquee + floatCards
+
+**Sorun:** Mobilde kart yığını yok; marquee kenar kesik; atmosfer taşması.
+
+**Kapsam:**
+- `marketing.module.css` (hero*, floatCards)
+- `HeroReveal.tsx`
+- `IdentityMarquee.tsx` + clip/mask
+- `MarketingAtmosphere.tsx` / kabuk `overflow` düzeltmeleri
+
+**Hedef:** Sinematik hero; **320'de** floatCards görünür veya eşdeğer önizleme (kaybolma yok).
+
+**Geçiş matrisi:**
+
+| Kontrol | 320 | 768 | 1440 |
+|---|---|---|---|
+| Hero metin + CTA okunaklı | ☐ | ☐ | ☐ |
+| floatCards / mobil alternatif görünür | ☐ | ☐ | ☐ |
+| `scale(0.82)` sıkıştırma yok | ☐ | ☐ | — |
+| Marquee kelime kesikliği yok | ☐ | ☐ | — |
+| `faz1-dogrula`: kartlarGorunur | ☐ | ☐ | ☐ |
+
+---
+
+### M3 — Vitrin (vibe kartları)
+
+**Sorun:** Çok uzun scroll; mockup'ta 117 hex; mobil okunurluk.
+
+**Kapsam:**
+- `RecapJourneyScroll.tsx` + `recap-journey-scroll.module.css`
+- `showcase-mockups.tsx` + `.module.css` (token'a taşıma)
+- `scrolly-timeline.ts` — mobil sahne yüksekliği (125dvh → svh/clamp)
+- A-FAZ 7 carousel: koru, estetik iyileştir
+
+**Hedef:** Vibe kartları **estetik vitrin**; mobilde makul scroll (≤ ~4 ekran vitrin payı).
+
+**Geçiş matrisi:**
+
+| Kontrol | 320 | 768 | 1440 |
+|---|---|---|---|
+| Vitrin carousel çalışıyor (swipe/ok/nokta) | ☐ | ☐ | ☐ |
+| Vibe kartları okunaklı, taşmıyor | ☐ | ☐ | ☐ |
+| Mockup hex → token (müfettiş) | — | — | ☐ |
+| `ui-revision/vitrin-*.png` onay | ☐ | ☐ | ☐ |
+
+---
+
+### M4 — Özellikler + 3 adım + finale CTA
+
+**Sorun:** Section'lar arası görsel kopukluk; "nasıl çalışır" güven eksikliği.
+
+**Kapsam:**
+- `marketing.module.css` — features, how-it-works, finale band
+- `marketing-surfaces.css` — paylaşılan section primitifleri
+- Copy: jargon yok (`landing-page-rehberi.md` §2)
+
+**Geçiş matrisi:**
+
+| Kontrol | 320 | 768 | 1440 |
+|---|---|---|---|
+| 6 özellik kartı dengeli (3 eşit yan yana yok) | ☐ | ☐ | ☐ |
+| 3 adım süreç net okunuyor | ☐ | ☐ | ☐ |
+| Finale CTA ("perde açılıyor") görünür | ☐ | ☐ | ☐ |
+| Section geçişleri tutarlı spacing | ☐ | ☐ | ☐ |
+
+---
+
+### M5 — Auth yüzeyleri
+
+**Sorun:** `lg` altında sol hikâye bandı kayboluyor; auth marketing dilinden kopuk.
+
+**Kapsam:**
+- `auth-shell.tsx` + `auth.module.css`
+- login · register · forgot-password · update-password
+
+**Hedef:** Mobilde de **hikâye/önizleme** (split veya üst band); formlar kullanıcı dostu.
+
+**Geçiş matrisi:**
+
+| Kontrol | 320 | 768 | 1440 |
+|---|---|---|---|
+| login: hikâye/önizleme var | ☐ | ☐ | ☐ |
+| register/forgot/update aynı kabuk | ☐ | ☐ | ☐ |
+| Form alanları ≥44pt dokunma | ☐ | ☐ | — |
+| Autocomplete + safeNextPath korunuyor | ☐ | ☐ | ☐ |
+
+---
+
+### M6 — Pricing · blog · help · privacy
+
+**Sorun:** Alt sayfalar landing sinematik dilinden kopuk; `/terms` eksik.
+
+**Kapsam:**
+- `pricing.module.css` · `blog.module.css` · `help.module.css` · `privacy.module.css`
+- `MarketingNav` + `MarketingFooter` tutarlılık
+- `/terms` → route ekle VEYA footer linkini kaldır (karar bu fazda)
+
+**Geçiş matrisi (her sayfa):**
+
+| Sayfa | 320 | 768 | 1440 |
+|---|---|---|---|
+| pricing | ☐ | ☐ | ☐ |
+| blog liste | ☐ | ☐ | ☐ |
+| blog slug | ☐ | ☐ | ☐ |
+| help | ☐ | ☐ | ☐ |
+| privacy | ☐ | ☐ | ☐ |
+
+---
+
+### M7 — Tam denetim + Efendim onayı
+
+**Sorun:** Kısmi düzeltmelerin birleşik regresyonu.
+
+**Kapsam:** Salt ölçüm + rapor. İsteğe bağlı tam FAZ 0 replay.
+
+**Adımlar:**
+1. `node scripts/faz0-landing-audit.mjs` (150 PNG — isteğe bağlı, ağır)
+2. `node scripts/faz0-audit-fast.mjs` (zorunlu)
+3. `ui-revision-screenshots.mjs`
+4. `rosso-frontend` müfettiş — tüm marketing katmanı
+5. `build` + `test` + `lint` + `type-check`
+6. Özet rapor: `docs/audit/marketing-sinematik-sonuc-YYYY-MM-DD.md` (yeni)
+
+**ONAY:**
+- [ ] Bölüm 1 başarı kriterleri V1–V8
+- [ ] 10 sayfa × 3 genişlik matrisi tamam
+- [ ] **Efendim görsel turu** (gerçek cihaz — otomatik ölçülemez)
+
+**Agent prompt:**
+> M7 uygula: tam denetim, kod değiştirme yalnız regresyon varsa. Sonuç raporu yaz.
+
+---
+
+## 6. Uygulama protokolü (agent / Efendim)
+
+### Sıra
+
+```
+M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → Efendim turu
+```
+
+Faz atlanmaz. Önceki faz matrisi ✓ olmadan sonrakine geçilmez.
+
+### Her faz sonunda (zorunlu)
+
+1. `logs/YYYY-MM-DD.md` — 1-2 satır
+2. Bu dosyada ilgili faz `[x]`
+3. Commit+push (Efendim onayı ile)
+
+### Tek komutla faz başlatma
+
+| Faz | Efendim der ki |
+|---|---|
+| M0 | *"Marketing planı M0 baseline — ölç, kod yok."* |
+| M1 | *"Marketing planı M1 — responsive omurga; KDOÖ + gerekirse loop."* |
+| M2 | *"Marketing planı M2 — hero + marquee + floatCards."* |
+| M3 | *"Marketing planı M3 — vitrin vibe kartları."* |
+| M4 | *"Marketing planı M4 — özellikler + 3 adım + CTA."* |
+| M5 | *"Marketing planı M5 — auth yüzeyleri."* |
+| M6 | *"Marketing planı M6 — pricing blog help privacy."* |
+| M7 | *"Marketing planı M7 — tam denetim raporu."* |
+
+Agent: bu dosyayı (`marketing-sinematik-yuzey-plani.md`) okur → ilgili faz
+şablonunu (Bölüm 2–3) uygular.
+
+---
+
+## 7. İlerleme takibi
+
+- [ ] **M0** — Baseline
+- [ ] **M1** — Responsive omurga
+- [ ] **M2** — Hero + marquee + floatCards
+- [ ] **M3** — Vitrin (vibe kartları)
+- [ ] **M4** — Özellikler + 3 adım + CTA
+- [ ] **M5** — Auth yüzeyleri
+- [ ] **M6** — Pricing · blog · help · privacy
+- [ ] **M7** — Tam denetim
+- [ ] **Efendim** — Gerçek cihaz görsel turu
+
+---
+
+## 8. Araçlar (ölçüm otoritesi)
+
+| Betik | Ne zaman |
+|---|---|
+| `scripts/ui-revision-screenshots.mjs` | Her faz sonu (hızlı 3 genişlik) |
+| `scripts/faz0-audit-fast.mjs` | Her loop turu + M7 |
+| `scripts/faz1-dogrula.mjs` | M2, M3 (home) |
+| `scripts/faz0-landing-audit.mjs` | M7 isteğe bağlı tam baseline |
+| `rosso-frontend` skill | Her faz sonu müfettiş |
+
+> Ölçüme güven, kaynağa değil. Agent "güzel görünüyor" demez — matris + PNG + betik.
+
+---
+
+*Oluşturulma: 2026-08-07 — Efendim vizyonu + prompt/loop şablonları.*

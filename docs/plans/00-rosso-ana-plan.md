@@ -142,7 +142,18 @@ performans tuzağını kapattı (3.057 ms → **70 ms**). Plan
 
 > A-FAZ 7 (vitrin carousel) + H-FAZ 1 (manifesto tek kahraman) uygulandı.
 > Özet: [`archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md)
-> · kalan yalnız **Efendim görsel doğrulama turu** (`ui-revision-plan.md` matrisi).
+> · devamı: **FAZ MARKETING-SINEMATIK** (aşağı).
+
+### FAZ MARKETING-SINEMATIK — landing + auth + marketing tutarlılık (2026-08-07)
+
+> Efendim vizyonu: sinematik anlatı, bütün section'lar, vibe vitrin, 3 adım süreç,
+> tüm marketing/auth sayfalarında tutarlı dil, **responsive her cihaz**.
+> Uygulama: KDOÖ (kapsam→düzelt→ölç→onay) + faz içi loop (max 5 tur).
+>
+> **Otorite:** [`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md)
+> (M0–M7 fazları, prompt/loop şablonları, geçiş matrisleri).
+>
+> FAZ 0 teşhisi: `docs/audit/landing-responsive-audit.md` · araçlar: `scripts/ui-revision-screenshots.mjs`, `faz0-audit-fast.mjs`.
 
 ### FAZ BUG-SPEC-KALAN — bug/hata raporunun açık maddeleri (2026-07-29 ölçüldü)
 
@@ -193,8 +204,8 @@ A-FAZ 1/3/5/6 uygulandı. Vitrin scroll scrub **kaldırıldı**; **otomatik yata
 carousel** (5 sn, ok/swipe/klavye, nokta rail) uygulandı (A-FAZ 7).
 
 - [x] A-FAZ 7 — `RecapJourneyScroll` yatay carousel (2026-08-06)
-- [ ] **Efendim görsel turu** — landing vitrin: iPhone SE · iPhone 15 · desktop
-      (`ui-revision-plan.md` doğrulama matrisi; tarayıcıda otomatik ölçülemez)
+- [ ] **Efendim görsel turu** — M7 sonrası gerçek cihaz (iPhone SE · iPhone 15 · desktop);
+      otomatik ölçülemez → [`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md) §M7
 
 → Tarif (✅ kapandı, arşiv): [`ui-revision-plan-KAPANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-KAPANDI-2026-08-06.md) · [`…-TAMAMLANDI-2026-08-06.md`](../../archive/planlar/ui-revision-plan-TAMAMLANDI-2026-08-06.md)
 

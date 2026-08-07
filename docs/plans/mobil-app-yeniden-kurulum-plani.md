@@ -388,7 +388,42 @@ immersive ekranlarda gizleniyor.
 
 ---
 
-### FAZ 2 — Web tarafı yapısal değişiklikler
+### ✅ FAZ 2 — TAMAMLANDI (2026-08-07) · commit `833e18c`
+
+| # | Çıktı |
+| --- | --- |
+| 2.1 | `/discover` + `/messages` → **`/social`** (3 sekme, her biri rozetli) |
+| 2.2-2.3 | `/mood` → `/playlists/mood` · `/settings/automations` → `/playlists/create` |
+| 2.4 | Playlists hero **3 kart**: Create · Mood · Liked (Mood renkte ayrışır) |
+| 2.5-2.6 | Date/Music toggle **kaldırıldı** · nav statik 5 madde · bildirim ikonu eklendi |
+| 2.7 | Dashboard: Keşfet kartı + Playlistlerim CTA kaldırıldı |
+| 2.8 | Journey **zaten Recap'in en üstündeymiş** — ölçümle doğrulandı |
+| 2.10-2.12 | `ROUTE_CAPABILITY`'ye taşınan rotalar eklendi (M7) · 308 redirect |
+
+**Doğrulama:** type-check temiz · 513/513 · **build geçti**.
+
+### ✅ FAZ 3 — TAMAMLANDI (2026-08-07)
+
+| # | Çıktı |
+| --- | --- |
+| 3.1-3.2 | `lib/catalog.ts`: `useRecentPlays` · `useTrackDetail` · `useArtistDetail` — şema **canlıda ölçüldü** (10/10 kolon) |
+| 3.6+3.9 | **`CACHE_POLICY` bağlandı** — 14 elle `staleTime` merkezîleşti, `gcTime` tip bazlı (M4) |
+| 3.7 | Mesajlar önbelleğe girdi; cache anahtarı **v2** · test eski davranışı koruyordu, düzeltildi |
+| 3.8 | **Sayfalama** — migration 0254 (`p_offset`) + `useInfiniteQuery` (M1) |
+| + | **B2 panzehiri**: `HistoryScreen` ve `PlaylistDetailScreen` artık tıklanabilir |
+
+⚠ **Nöbetçi ilk denemede yakaladı:** `CREATE OR REPLACE` yeni parametre
+eklemeye yetmiyor — PostgreSQL bunu **aşırı yükleme** olarak yaratır, eskisi
+yaşamaya devam eder, PostgREST belirsizlikten (PGRST203) kırılırdı.
+`DROP` + yeniden yaratma ile çözüldü.
+
+**Ölçüldü:** sayfa 1 ↔ sayfa 2 **çakışma 0**.
+**Doğrulama:** mobil 140/140 · doctor 18/18 · web type-check temiz ·
+migration 0001-0254 boşluksuz, disk = canlı.
+
+---
+
+### FAZ 2 — Web tarafı yapısal değişiklikler *(referans)*
 
 > ⚠ Mobil değil **web** işi, ama mobil ondan türeyecek — önce web oturmalı.
 

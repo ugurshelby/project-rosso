@@ -69,7 +69,8 @@ export function useStatsPackage() {
   return useQuery({
     queryKey: ['pkg', 'stats'],
     queryFn: () => readPackage<StatsPackage>('user_stats_pkg'),
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('daily').staleTime,
+    gcTime: cacheFor('daily').gcTime,
   })
 }
 
@@ -79,6 +80,7 @@ export function useStatsPackage() {
 // ayrı tanımlamak, biri değişince sessizce ayrışmaya davetiye çıkarır).
 export type { HourlyCount } from './chronotype'
 import type { HourlyCount } from './chronotype'
+import { cacheFor } from './cache-policy'
 
 export interface TastePackage {
   genres: GenreCount[]
@@ -93,7 +95,8 @@ export function useTastePackage() {
   return useQuery({
     queryKey: ['pkg', 'taste'],
     queryFn: () => readPackage<TastePackage>('user_taste_pkg'),
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('daily').staleTime,
+    gcTime: cacheFor('daily').gcTime,
   })
 }
 
@@ -150,7 +153,8 @@ export function usePeriodPackage() {
   return useQuery({
     queryKey: ['pkg', 'period'],
     queryFn: () => readPackage<PeriodPackage>('user_period_pkg'),
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('daily').staleTime,
+    gcTime: cacheFor('daily').gcTime,
   })
 }
 
@@ -181,7 +185,8 @@ export function usePatternPackage() {
   return useQuery({
     queryKey: ['pkg', 'pattern'],
     queryFn: () => readPackage<PatternPackage>('user_pattern_pkg'),
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('daily').staleTime,
+    gcTime: cacheFor('daily').gcTime,
   })
 }
 

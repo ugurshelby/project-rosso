@@ -85,6 +85,14 @@ export function usePlaylists() {
 
 export interface PlaylistTrackRow {
   key: string
+  /**
+   * Gerçek şarkı kimliği — detay ekranına gitmek için (FAZ 3, B2).
+   *
+   * ⚠ `key`'den AYRI: `key` katalogda karşılığı olmayan satırlarda
+   *   `row-{i}` fallback'i taşır. Ona güvenip `TrackDetail`'e göndermek
+   *   var olmayan bir şarkıyı açmaya çalışırdı — bu yüzden ayrı alan.
+   */
+  trackId: string | null
   title: string
   artist: string | null
   imageUrl: string | null
@@ -133,6 +141,7 @@ export function usePlaylistTracks(playlistId: string | null) {
 
       const rows = ((data ?? []) as Row[]).map((r, i) => ({
         key: r.track_id ?? `row-${i}`,
+        trackId: r.track_id ?? null,
         title: r.title ?? 'Bilinmeyen şarkı',
         artist: r.artist_name,
         imageUrl: r.image_url,

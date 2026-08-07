@@ -106,20 +106,23 @@ docs/
 (bitmiş her şey → kök dizindeki  ../archive/  — bkz. archive/README.md)
 ```
 
-### Açık planlar — ne bekliyor? (2026-08-06)
+### Açık planlar — ne bekliyor? (2026-08-07)
+
+**`plans/` klasöründe yalnız İKİ dosya var** (Efendim kararı, 2026-08-07):
 
 | Plan | Durum |
 |---|---|
-| [`00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) | çatı — hep açık. Kalan maddelerin çoğu **Efendim'in kararına** bağlı (landing WOW ritmi, donut, drawer/modal, eşleşme kulvarları) |
-| [`06-mobil-v2-teknik-plan.md`](plans/06-mobil-v2-teknik-plan.md) | **açık:** çift platform (Android+iOS) · OAuth (Google/Apple/Spotify) · performans · UX cilası · build/fiziksel doğrulama Efendim tetikler |
-| ~~`ui-revision-plan.md`~~ | ✅ **kapandı 2026-08-06** → [`archive/planlar/ui-revision-plan-KAPANDI-2026-08-06.md`](../archive/planlar/ui-revision-plan-KAPANDI-2026-08-06.md) |
+| [`00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) | çatı — hep açık. Kalan maddelerin çoğu **Efendim'in kararına** bağlı |
+| [`mobil-app-yeniden-kurulum-plani.md`](plans/mobil-app-yeniden-kurulum-plani.md) | 🔴 **AKTİF, 1. ÖNCELİK** — mobil app web seviyesine çıkarılıyor. 9 faz: bileşen kütüphanesi → navigasyon → **web yapısal değişimi** → veri → ekranlar → offline/bildirim. ⏸ OAuth + iOS **Faz 8-EK**'te, Efendim tetikler |
 
-> **2026-08-06'da arşive taşınanlar (4):** `05-mobil-v1` (MR/MJ/M7/M8 tamam) ·
-> `06-mobil-v2` eski sürüm (2026-08-04 prototip — kalanlar yeni `06-mobil-v2-teknik-plan`'a
-> devredildi) · `09-instagram-ux` · `08-gorsel-mimarisi`.
+> **2026-08-07'de arşive taşınan (3):**
+> `06-mobil-v2-teknik-plan` (**devralındı** — M2-C→Faz 0/3, M2-B/M2-A→Faz 8-EK) ·
+> `10-sosyal-modul-revizyonu` (**tamamlandı** — FAZ 1-13, migration 0222-0250;
+> kalan 2 teknik borç `00`'a taşındı) ·
+> `mobil-web-yapi-kararlari` (**kararlar alındı** — plana ve `mobil-design.md` V3'e işlendi).
 >
-> ⚠ Kalan iki plan taşınmadı: `ui-revision`'ın açık maddesi **yalnızca
-> Efendim'e bağlı**; `00` çatı plan, hep açık kalır.
+> **2026-08-06'da arşive taşınanlar (5):** `05-mobil-v1` · `06-mobil-v2` eski
+> sürüm · `09-instagram-ux` · `08-gorsel-mimarisi` · `ui-revision-plan`.
 
 > **İç klasörleme yok** (Efendim, 2026-07-19): `plans/active`+`plans/done` ve
 > `vision/philosophy`+`vision/backlog` ayrımları kaldırıldı — *"plan varsa henüz

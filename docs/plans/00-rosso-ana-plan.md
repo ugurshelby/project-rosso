@@ -242,8 +242,9 @@ izleniyor** — burada tekrar açılmadı, oraya bakılır.
 > **Google · Apple · Spotify** seçenekleri de olmalı. Bu kural **web ve mobil
 > için eşit**; tek kimlik modeli, aynı güvenlik standardı.
 >
-> Detaylı madde listesi: [`06-mobil-v2-teknik-plan.md`](06-mobil-v2-teknik-plan.md)
-> **M2-0 + M2-B** (uygulama web+mobil birlikte planlanır).
+> Detaylı madde listesi: [`mobil-app-yeniden-kurulum-plani.md`](mobil-app-yeniden-kurulum-plani.md)
+> **Faz 8-EK** (uygulama web+mobil birlikte planlanır).
+> ⏸ Efendim: *"tüm UI işleri bitince hatırlat, ben eklerim."*
 
 **Hedef:** Kullanıcı hangi yüzeyden girse aynı Rosso hesabına bağlanır; parola
 ve token'lar her yolda güvenli saklanır.
@@ -269,12 +270,25 @@ ve token'lar her yolda güvenli saklanır.
 **Kabul:** Web ve mobilde dört giriş yolu canlı; güvenlik gözden geçirmesi geçer;
 mevcut e-posta kayıt/giriş akışı bozulmaz.
 
-### FAZ MOBIL-V2 — açık işler → [`06-mobil-v2-teknik-plan.md`](06-mobil-v2-teknik-plan.md)
+### 🔴 FAZ MOBIL-V3 — **AKTİF, 1. ÖNCELİK** → [`mobil-app-yeniden-kurulum-plani.md`](mobil-app-yeniden-kurulum-plani.md)
 
-Kimlik ve güvenlik → yukarı **FAZ KIMLIK-V2** (web ile ortak). Mobil özel işler:
-çift platform (Android+iOS), performans mimarisi, dashboard katmanı UX cilası.
-APK/iOS build ve fiziksel doğrulama **Efendim tetikler** — plan maddeleri bitene
-kadar build yok.
+**Efendim'in 2026-08-07 kararı:** mobil app web seviyesine çıkarılacak.
+Denetimde çıkan: web 419 dosya / 45.800 satır ↔ mobil 97 / 13.349 (**%29**);
+24 bileşen klasörü ↔ 3; track/artist/album detay ekranı **hiç yok**.
+
+Ana ilke: ***"Web nasılsa app de öyle."*** Tasarım anayasası
+`docs/design/katmanlar/mobil-design.md` **V3** olarak yeniden yazıldı.
+
+**9 faz:** bileşen kütüphanesi → navigasyon → **web yapısal değişimi** →
+veri katmanı → Dashboard → Social → Recap/Journey → sayfalar → kimlik →
+offline/bildirim.
+
+⚠ **Faz 2 web'i de değiştiriyor:** `/discover`+`/messages` → `/social` ·
+`/mood` → `/playlists/mood` · `/settings/automations` → `/playlists/create` ·
+faz kilidi *gizleme → mühürlü gösterme*.
+
+⏸ **OAuth + iOS** (eski Plan 06 M2-A/M2-B) → o planın **Faz 8-EK**'i.
+Efendim tetikler; Apple hesabı + sağlayıcı kayıtları + `.env` sırları gerek.
 
 ### FAZ UI-4 — Playlist sayfası hero (kalan)
 Stil kararı verildi ("Sakin Dev" + "Sessiz Şerit" — başlık 72px, sayılar sessiz
@@ -359,6 +373,19 @@ o yüzden log okunmalı).
 Üç kulvar sıralaması, gelişmiş filtreler ve ilgili tüm alt maddeler bu
 dosyadan **kaldırıldı**. Sosyal modülün yeni planı Efendim'in getireceği
 istek setiyle **sıfırdan** yazılacak.
+
+### ✅ FAZ SOSYAL-MOTOR — TAMAMLANDI (2026-08-07, arşive taşındı)
+
+`10-sosyal-modul-revizyonu.md` (1.079 satır) kapandı. **FAZ 1-13 uygulandı**,
+migration **0222-0250**. Kazanımlar: nadirlik (IDF kosinüs) · kulvar seçimi
+(kuantil kota) · tek gösterim hattı · zıt kutup kalıcı tablosu · D4 soğuma +
+D5 pas sinyali · test profilleri · `lib/social` testleri.
+
+Kalan **2 madde** teknik borca taşındı (aşağıdaki tablo): **O7** (all-pairs) ve
+**FAZ 13** (IDF dağılım tetiği).
+
+⚠ **Sosyal UI'ın yeniden yapılanması** ayrı iştir → `mobil-app-yeniden-kurulum-plani.md`
+**Faz 2.1 + Faz 5** (`/discover`+`/messages` → `/social`, 3 sekme).
 
 ⚠ Silinen maddeleri geri getirme: bayat oldukları için kaldırıldılar, unutuldukları
 için değil. Yeni set gelene kadar sosyal modüle plan yazılmaz.
@@ -484,6 +511,8 @@ geçersiz) · Efendim'in Spotify bağlantısı yenilendi (`spotify_user_id` +
 
 | Madde | Tetik |
 |---|---|
+| **Sosyal O7** — all-pairs O(n²) → bloklama + LSH + artımlı yenileme | Kullanıcı sayısı **> 300** (şu an 33; 300'de 44.850 çift) |
+| **Sosyal FAZ 13** — IDF / popülerlik indirimi (K4) | Dağılım tetiği: en yaygın IDF bandı **< %60** (şu an %98,1 — sayısal tetik doldu ama ayırt edicilik yok) |
 | `rules.py::nostalgia` bug'lı (`top_year` ile aynı sorgu, "ilk duyulan" değil) | `nostalgia` UI'ya çıkmadan önce |
 | ISRC Aşama C hasadı — 3.752 track'in `catalog_backfill_at` damgası | Efendim damga temizliği onayı |
 | SBA-6 kaydedilen playlist'ler (owner filtresi) | Spotify Extended Access veya yeni ürün fikri (Efendim "dokunmayalım") |

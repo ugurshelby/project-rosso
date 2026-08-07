@@ -104,5 +104,6 @@ project-rosso/
 | Docs haritası (konuya göre) | `docs/README.md` |
 | Çalışma anayasası (Claude Code) | `local/project rules` |
 | Aktif üretim planı | `docs/plans/00-rosso-ana-plan.md` |
+| 🔴 **Şu anki 1. öncelik** | `docs/plans/mobil-app-yeniden-kurulum-plani.md` — mobil app web seviyesine çıkarılıyor |
 | Tasarım sistemi | `docs/design/README.md` |
 | Worker deploy | `worker/RAILWAY.md` |

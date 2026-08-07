@@ -1,3 +1,11 @@
+> 🗄 **ARŞİV — 2026-08-07. TAMAMLANDI.** FAZ 1-13 uygulandı (migration
+> 0222-0250). Kalan 2 madde (**O7** all-pairs · **FAZ 13** IDF dağılım
+> tetiği) `plans/00-rosso-ana-plan.md` teknik borç tablosuna taşındı.
+> Sosyal UI'ın yeniden yapılanması ayrı iştir →
+> `plans/mobil-app-yeniden-kurulum-plani.md` Faz 2.1 + Faz 5.
+
+---
+
 # Plan 10 — Sosyal Modül Revizyonu (Efendim kararı, 2026-08-06)
 
 > **Amaç:** Eşleşme motorunu Efendim'in profili üzerinden **test edilebilir**

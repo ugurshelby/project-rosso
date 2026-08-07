@@ -1,3 +1,10 @@
+> 🗄 **ARŞİV — 2026-08-07.** Bu plan `plans/mobil-app-yeniden-kurulum-plani.md`
+> tarafından **devralındı**. M2-C (performans) → Faz 0/3 · M2-B (OAuth) +
+> M2-A (iOS) → **Faz 8-EK** · kabul kriterleri ve deep link güvenliği yeni
+> plana taşındı. Tarihsel kayıt için saklanıyor.
+
+---
+
 # 06 — Mobil V2: Çift Platform · OAuth · Performans · Sinematik UX
 
 > **Durum:** 🔴 AÇIK (2026-08-06)

@@ -1,0 +1,154 @@
+/**
+ * Ortak stil tablosu — bölünen ui modüllerinin tamamı buradan okur.
+ *
+ * ⚠ Bu dosya `ui.tsx`'in bölünmesiyle oluştu (FAZ 0.1, 2026-08-07).
+ * Bileşenler `@/components/ui` barrel'ından çekilir — çağıran dosyalar
+ * değişmedi. Kurallar: `docs/design/katmanlar/mobil-design.md`.
+ */
+
+
+
+import { StyleSheet } from 'react-native'
+import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+
+/** Basili hâl — §8: yalnız `opacity` (layout animasyonu YASAK). */
+export const pressedStyle = { opacity: 0.72 } as const
+
+export const sharedStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  screenInner: { flex: 1 },
+  scrollContent: { paddingHorizontal: space[5], paddingTop: space[4] },
+
+  // Atmosfer (§3.3)
+  glow: { position: 'absolute', borderRadius: 999 },
+  glowTopRight: { width: 460, height: 420, top: -180, right: -160 },
+  glowMidLeft: { width: 400, height: 380, top: 180, left: -180 },
+
+  // Kart (§3.2)
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space[4],
+    overflow: 'hidden',
+  },
+  cardFlat: { backgroundColor: colors.surfaceHi },
+  cardTopLight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: colors.litHighlight,
+  },
+  pressed: { opacity: 0.72 },
+
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: space[3],
+    minHeight: 24,
+  },
+
+  // Buton (§6)
+  button: {
+    minHeight: sizing.buttonHeight,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space[5],
+    flexDirection: 'row',
+  },
+  buttonPrimary: { backgroundColor: colors.accent },
+  buttonGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.error },
+  buttonDisabled: { opacity: 0.5 },
+  buttonLabel: { fontSize: fontSize.base, fontWeight: '700' },
+
+  // Segment (§6: her segment ≥44pt)
+  segment: {
+    flexDirection: 'row',
+    gap: space[2],
+    padding: space[1],
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  segmentBtn: {
+    flex: 1,
+    minHeight: sizing.touchTarget,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space[2],
+  },
+  segmentBtnActive: { backgroundColor: colors.accent },
+
+  // İstatistik
+  statTile: { justifyContent: 'center' },
+  statValueMd: { fontSize: fontSize['2xl'] },
+  statValueLg: { fontSize: fontSize['3xl'] },
+
+  ratioTrack: { width: '100%', backgroundColor: colors.surfaceHi, overflow: 'hidden' },
+
+  // Liste (§6: min 56px)
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: sizing.listRow,
+    paddingVertical: space[2],
+  },
+  rowIndex: { fontSize: fontSize.sm, width: 24, textAlign: 'right' },
+  rowBody: { flex: 1, minWidth: 0 },
+  rowValue: { alignItems: 'flex-end' },
+  rowValueText: { fontSize: fontSize.sm },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+
+  // Ayar satırı
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: sizing.listRow,
+    paddingVertical: space[3],
+  },
+  settingIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceHi,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  pill: {
+    paddingHorizontal: space[3],
+    paddingVertical: space[1],
+    borderRadius: radius.full,
+    alignSelf: 'flex-start',
+  },
+
+  // Durumlar
+  skeletonCard: { minHeight: 120 },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: sizing.listRow,
+    paddingVertical: space[2],
+  },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[6] },
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})

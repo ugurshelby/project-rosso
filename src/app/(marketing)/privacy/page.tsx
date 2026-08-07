@@ -51,7 +51,8 @@ export default function PrivacyPage() {
 
       <section className={styles.section}>
         <h2 className={styles.heading}>İşlenen veri kategorileri</h2>
-        <table className={styles.table}>
+        <div className={styles.tableScroll}>
+          <table className={styles.table}>
           <thead>
             <tr>
               <th>Veri</th>
@@ -69,6 +70,7 @@ export default function PrivacyPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
       <section className={styles.section}>

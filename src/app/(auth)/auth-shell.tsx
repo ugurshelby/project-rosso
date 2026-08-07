@@ -4,17 +4,18 @@ import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import { AUTH_PREVIEW_COVERS } from '@/lib/marketing/auth-preview'
 import styles from './auth.module.css'
 
+const BENTO_ART_CLASS = [
+  styles.bentoArt0,
+  styles.bentoArt1,
+  styles.bentoArt2,
+  styles.bentoArt3,
+] as const
+
 /**
  * KATMAN 2 (2026-07-24): Auth split-screen kabuğu.
- *
- * ÖNCEDEN: login/register split-screen (wrapper+leftPanel+rightPanel) kullanıyordu
- * ama forgot-password/update-password yalnız formu döndürüyordu → "şifremi unuttum"
- * ekranında SOL PANEL KAYBOLUYORDU (bug raporu Katman 2). Artık 4 akış da bu ortak
- * kabuğu kullanır → iki-sütun layout tutarlı. Sol panel metni sayfaya göre değişir.
  */
 interface AuthShellProps {
   eyebrow: string
-  /** Sol panel ghost başlığı — satır sonları için ReactNode (br dahil). */
   title: ReactNode
   feature: string
   footer?: string
@@ -25,59 +26,71 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
   return (
     <div className={`${styles.wrapper} marketing-theme`}>
       <MarketingAtmosphere />
-      {/* Sol panel — negatif alan (lg+) */}
       <div className={styles.leftPanel}>
-        <div className={styles.leftPanelBadge}>
-          <div className={styles.leftPanelIcon}>
-            <span className={styles.leftPanelDot} aria-hidden />
-          </div>
-          <span className={styles.leftPanelEyebrow}>{eyebrow}</span>
-          <h2 className={styles.leftPanelTitle}>{title}</h2>
-          <div className={styles.leftPanelRule} role="presentation" aria-hidden />
-          <ul className={styles.leftPanelFeatures} aria-label="Rosso özellikleri">
-            <li className={styles.leftPanelFeatureItem}>{feature}</li>
-          </ul>
+        <div className={styles.leftPanelStage}>
+          <div className={styles.leftPanelAtmosphere} aria-hidden />
+          <div className={styles.leftPanelSpot} aria-hidden />
 
-          {/* FAZ C (2026-07-25, bug raporu): sol panelde statik dev yazı yalnızdı
-              → markanın müzikal karakterini hissettiren dekoratif mini recap kartı
-              (albüm kolajı + hafif nabız animasyonu). Salt sunum, aria-hidden. */}
-          <div className={styles.leftPanelPreview} aria-hidden>
-            <div className={styles.previewCollage}>
-              {AUTH_PREVIEW_COVERS.map((src) => (
-                <span key={src} className={styles.previewTile}>
+          <div className={styles.leftPanelBento}>
+            <header className={`${styles.bentoCell} ${styles.bentoIntro}`}>
+              <span className={styles.leftPanelEyebrow}>{eyebrow}</span>
+              <h2 className={styles.leftPanelTitle}>{title}</h2>
+              <p className={styles.leftPanelLead}>{feature}</p>
+            </header>
+
+            {AUTH_PREVIEW_COVERS.map((src, index) => (
+              <div
+                key={src}
+                className={`${styles.bentoCell} ${styles.bentoArt} ${BENTO_ART_CLASS[index]}`}
+                aria-hidden
+              >
+                <div className={styles.bentoArtFrame}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
-                </span>
-              ))}
-            </div>
-            <div className={styles.previewMeta}>
+                </div>
+              </div>
+            ))}
+
+            <div className={`${styles.bentoCell} ${styles.bentoRecap}`} aria-hidden>
               <span className={styles.previewEyebrow}>Mayıs 2026</span>
               <span className={styles.previewTitle}>Uykusuz Indie Ayı</span>
-              <span className={styles.previewStat}>2.340 dakika · 39 saat</span>
             </div>
+
+            <div className={`${styles.bentoCell} ${styles.bentoStats}`} aria-hidden>
+              <span className={styles.previewStat}>2.340 dakika</span>
+              <span className={styles.previewStatSep} aria-hidden>·</span>
+              <span className={styles.previewStat}>39 saat</span>
+            </div>
+
+            <footer className={`${styles.bentoCell} ${styles.bentoTrust}`}>
+              <span className={styles.leftPanelFooterLine} aria-hidden />
+              <span>{footer}</span>
+            </footer>
           </div>
         </div>
-        <div className={styles.leftPanelFooter}>
-          <span className={styles.leftPanelFooterLine} aria-hidden />
-          <span>{footer}</span>
-        </div>
       </div>
 
-      {/* FAZ 5 — mobil/tablet: sol hikâye bandı (lg altı form-only idi). */}
       <div className={styles.mobileStory} aria-hidden>
-        <span className={styles.mobileStoryEyebrow}>{eyebrow}</span>
-        <div className={styles.mobileStoryCollage}>
-          {AUTH_PREVIEW_COVERS.map((src) => (
-            <span key={src} className={styles.mobileStoryTile}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
-            </span>
-          ))}
+        <div className={styles.mobileBento}>
+          <span className={styles.mobileStoryEyebrow}>{eyebrow}</span>
+          <div className={styles.mobileBentoGrid}>
+            {AUTH_PREVIEW_COVERS.map((src) => (
+              <div key={src} className={`${styles.bentoCell} ${styles.bentoArt} ${styles.mobileBentoArt}`}>
+                <div className={styles.bentoArtFrame}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" decoding="async" loading="lazy" draggable={false} />
+                </div>
+              </div>
+            ))}
+            <div className={`${styles.bentoCell} ${styles.bentoRecap} ${styles.mobileBentoRecap}`}>
+              <span className={styles.previewEyebrow}>Mayıs 2026</span>
+              <span className={styles.previewTitle}>Uykusuz Indie Ayı</span>
+            </div>
+          </div>
+          <p className={styles.mobileStoryFeature}>{feature}</p>
         </div>
-        <p className={styles.mobileStoryFeature}>{feature}</p>
       </div>
 
-      {/* Sağ panel — form */}
       <div className={styles.rightPanel}>{children}</div>
     </div>
   )

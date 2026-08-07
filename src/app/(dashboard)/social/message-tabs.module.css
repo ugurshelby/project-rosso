@@ -416,3 +416,18 @@ a.commentName:hover {
   /* Uzun şarkı adları kartı yatay taşırmasın — sarılır. */
   overflow-wrap: anywhere;
 }
+
+/* ── FAZ 2.1: İstekler sekmesinde iki bölüm alt alta ──────────────────── */
+.sectionTitle {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-text-tertiary);
+}
+
+/* ⚠ CSS module'de çıplak eleman seçici YASAK ("not pure") — sınıfla yazılır. */
+.requestSection + .requestSection {
+  margin-top: var(--space-10);
+}

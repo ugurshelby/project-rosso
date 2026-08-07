@@ -1,34 +1,15 @@
-import type { Metadata } from 'next'
-import { requireAuth } from '@/lib/auth'
-import {
-  getConversations,
-  getCommentInbox,
-  getMatchRequestInbox,
-} from '@/lib/social/messages'
-import { MessagesClient } from './messages-client'
+import { permanentRedirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-  title: 'Mesajlar — Rosso',
-}
-
-// FAZ SOCIAL S5 — Mesajlar ana sayfası (sohbetler + iki istek türü).
-//   Dashboard grubu → oturum zorunlu. Veri server'da çekilir, client'a props.
-// ⚠ `getMatchRequestInbox` 0247'de eklendi: Keşfet'ten gelen istekler
-//   (`match_requests`) hiçbir ekranda okunmuyordu.
-export default async function MessagesPage() {
-  await requireAuth('/messages')
-
-  const [conversations, comments, matchRequests] = await Promise.all([
-    getConversations(),
-    getCommentInbox(),
-    getMatchRequestInbox(),
-  ])
-
-  return (
-    <MessagesClient
-      conversations={conversations}
-      comments={comments}
-      matchRequests={matchRequests}
-    />
-  )
+/**
+ * `/messages` → `/social` (301 kalıcı yönlendirme).
+ *
+ * Mesajlar ve Keşif 2026-08-07'de `/social` altında birleşti (Efendim kararı).
+ * Yer imi ve paylaşılan linkler kırılmasın diye duruyor.
+ *
+ * ⚠ `/messages/[id]` (sohbet thread) TAŞINMADI — o hâlâ kendi rotasında.
+ *   Sohbet açıkken URL paylaşılabilir olmalı; `/social` sekmeli bir kabuk,
+ *   tek bir sohbeti adresleyemez.
+ */
+export default function MessagesRedirect() {
+  permanentRedirect('/social')
 }

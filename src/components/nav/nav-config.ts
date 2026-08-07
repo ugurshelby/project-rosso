@@ -2,13 +2,8 @@ import {
   Home,
   ListMusic,
   BarChart2,
-  Settings,
-  Sparkles,
-  User,
-  Compass,
-  MessageCircle,
   History,
-  Sparkle,
+  MessageCircle,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -18,41 +13,56 @@ export interface NavItem {
   icon: LucideIcon
 }
 
-// Desktop sidebar sırası: Ana Sayfa → Keşif → Mesajlar → Recap → Geçmiş → Taste → Playlists → Ayarlar
+/**
+ * ## Navigasyon — V3 (Efendim kararı, 2026-08-07)
+ *
+ * Web ve mobil **aynı beş maddeyi** taşır. Efendim:
+ * *"Bizim kesinlikle navbarda yer etmesi gereken sayfalarımız: dashboard,
+ * discover, messages, recap, playlists, gecmis"* — Keşif ve Mesajlar
+ * `/social` altında birleşince altı madde **beşe** indi ve
+ * **Date/Music toggle'a gerek kalmadı**.
+ *
+ * ### Neden toggle kalktı
+ * İki mod, aynı konumda farklı sayfa demekti: Jakob's Law (tanıdık kalıp)
+ * ve Consistency Principle'ı birden deliyordu. Kullanıcı 2. sekmeye
+ * dokunduğunda ne açılacağını moda bakmadan bilemiyordu.
+ *
+ * ### Navbar'da OLMAYANLAR ve nedenleri
+ * | Sayfa | Nerede |
+ * |---|---|
+ * | `/taste` | Dashboard'da CTA kartı (S1 kararı) |
+ * | `/journey` | Recap'te **en üstte hero** — Efendim: *"journey bizim imzamız"* |
+ * | `/playlists/mood` | Playlists hero'sunda **Mood** kartı |
+ * | `/playlists/create` | Playlists hero'sunda **Create** kartı |
+ * | `/playlists/liked` | Playlists hero'sunda **Liked** kartı |
+ * | `/data` | Ayarlar → "Veri & Bağlantılar" kartı |
+ * | `/settings` | Üst şeritteki ⚙ ikonu |
+ * | `/profile` | Sidebar footer (web) · üst şerit avatar (mobil) |
+ */
+
+/** Desktop sidebar sırası — Dashboard ilk ve vurgulu. */
 export const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard', label: 'Ana Sayfa', icon: Home },
-  { href: '/discover', label: 'Keşif', icon: Compass },
-  { href: '/messages', label: 'Mesajlar', icon: MessageCircle },
+  { href: '/social', label: 'Sosyal', icon: MessageCircle },
+  { href: '/playlists', label: 'Çalma listeleri', icon: ListMusic },
   { href: '/recap', label: 'Recap', icon: BarChart2 },
   { href: '/gecmis', label: 'Dinleme Geçmişi', icon: History },
-  { href: '/mood', label: 'Anlar', icon: Sparkle },
-  { href: '/taste', label: 'Zevkin', icon: Sparkles },
-  // Beğenilen şarkılar artık ayrı bir nav girdisi DEĞİL: "Beğenilen Şarkılar"
-  // sanal listesi olarak /playlists içinde yaşıyor (2026-08-04).
-  { href: '/playlists', label: 'Çalma listeleri', icon: ListMusic },
-  { href: '/settings', label: 'Ayarlar', icon: Settings },
 ]
 
-// ── Mobil bottom-nav — Date/Music Mode (2026-07-18, Efendim revizyonu) ──
-// Rosso iki deneyim sunar: sosyal (Date) ve müzik (Music). Mobilde alan
-// kısıtlı olduğu için ikisi aynı anda gösterilmez — kullanıcı mode switch
-// ile geçiş yapar. Recap/Ana Sayfa/Profil HER İKİ modda da aynı konumda
-// kalır (Efendim: "konumları değişmemeli").
-export const MOBILE_NAV_ITEMS_DATE: NavItem[] = [
+/**
+ * Mobil bottom-nav — **STATİK**, mod anahtarı YOK.
+ *
+ * Sıra mobil uygulamayla birebir aynı (`apps/mobile/.../RootNavigator.tsx`):
+ * Dashboard **3. sırada** — başparmağın en rahat ulaştığı nokta ve görsel
+ * merkez.
+ */
+export const MOBILE_NAV_ITEMS: NavItem[] = [
+  { href: '/playlists', label: 'Listeler', icon: ListMusic },
   { href: '/recap', label: 'Recap', icon: BarChart2 },
-  { href: '/discover', label: 'Keşif', icon: Compass },
   { href: '/dashboard', label: 'Ana Sayfa', icon: Home },
-  { href: '/messages', label: 'Mesajlar', icon: MessageCircle },
-  { href: '/profile', label: 'Profil', icon: User },
+  { href: '/social', label: 'Sosyal', icon: MessageCircle },
+  { href: '/gecmis', label: 'Geçmiş', icon: History },
 ]
 
-export const MOBILE_NAV_ITEMS_MUSIC: NavItem[] = [
-  { href: '/recap', label: 'Recap', icon: BarChart2 },
-  { href: '/taste', label: 'Taste', icon: Sparkles },
-  { href: '/dashboard', label: 'Ana Sayfa', icon: Home },
-  { href: '/playlists', label: 'Playlist', icon: ListMusic },
-  { href: '/profile', label: 'Profil', icon: User },
-]
-
-/** Geriye dönük varsayılan (Date Mode) — yeni kod useNavMode + doğru diziyi kullanmalı. */
-export const MOBILE_NAV_ITEMS: NavItem[] = MOBILE_NAV_ITEMS_DATE
+/** Dashboard her iki gezinmede de vurgulu — Efendim'in açık kararı. */
+export const ALWAYS_HIGHLIGHTED_HREF = '/dashboard'

@@ -1,31 +1,15 @@
-import type { Metadata } from 'next'
-import { requireAuth } from '@/lib/auth'
-import { getMatchSlots, getSuggestions } from '@/lib/social/discover'
-import { getMatchFilters } from '@/lib/social/match-filters'
-import { DiscoverClient } from './discover-client'
+import { permanentRedirect } from 'next/navigation'
 
-// FAZ SOCIAL S4 — Keşif (Discover).
-//   Eşleşme (günlük 5 slot) + Öneri (havuz) sekmeleri.
-//   Server component: iki okuma katmanını çağırır, client'a props geçer.
-
-export const metadata: Metadata = {
-  title: 'Keşif — Rosso',
-}
-
-export default async function DiscoverPage() {
-  await requireAuth('/discover')
-
-  const [matchSlots, suggestions, filters] = await Promise.all([
-    getMatchSlots(),
-    getSuggestions(),
-    getMatchFilters(),
-  ])
-
-  return (
-    <DiscoverClient
-      initialSlots={matchSlots.slots}
-      initialSuggestions={suggestions.suggestions}
-      initialFilters={filters}
-    />
-  )
+/**
+ * `/discover` → `/social` (301 kalıcı yönlendirme).
+ *
+ * Keşif ve Mesajlar 2026-08-07'de `/social` altında birleşti (Efendim kararı).
+ * Bu dosya **yer imi ve paylaşılan linkler kırılmasın** diye duruyor —
+ * silinirse eski bağlantılar 404 verirdi.
+ *
+ * `permanentRedirect` (308) kullanılıyor: arama motorları ve tarayıcılar
+ * yeni adresi kalıcı olarak öğrensin.
+ */
+export default function DiscoverRedirect() {
+  permanentRedirect('/social')
 }

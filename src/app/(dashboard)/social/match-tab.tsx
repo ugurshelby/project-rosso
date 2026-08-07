@@ -9,26 +9,23 @@ import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
 import type { MatchFilters } from '@/lib/social/match-filters'
 import { requestMatch, passCandidate } from '@/lib/social/discover-actions'
 import { MatchFiltersPanel } from './match-filters-panel'
-import styles from './discover.module.css'
+import styles from './social.module.css'
 
-interface DiscoverClientProps {
+interface MatchTabProps {
   initialSlots: MatchSlot[]
   initialSuggestions: DiscoverCandidate[]
   initialFilters: MatchFilters
 }
 
-type Tab = 'match' | 'suggest'
-
 // FAZ SOCIAL S4 — Keşif client (Bento Grid + Swiss).
 //   Eşleşme sekmesi: günlük 5 slot, büyük asimetrik Bento kartları.
 //   Öneri sekmesi: havuz, kompakt kartlar.
 //   Optimistic UI: useTransition + toast; aksiyon sonrası kart listeden düşer.
-export function DiscoverClient({
+export function MatchTab({
   initialSlots,
   initialSuggestions,
   initialFilters,
-}: DiscoverClientProps) {
-  const [tab, setTab] = useState<Tab>('match')
+}: MatchTabProps) {
   const [slots, setSlots] = useState<MatchSlot[]>(initialSlots)
   const [suggestions, setSuggestions] =
     useState<DiscoverCandidate[]>(initialSuggestions)
@@ -81,54 +78,15 @@ export function DiscoverClient({
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.headerTop}>
-          <div>
-            <h1 className={styles.title}>Frekansına yakın kişiler</h1>
-            <p className={styles.lede}>
-              Müzik zevkin senin için eşleşmeler ve öneriler buluyor.
-            </p>
-          </div>
-          <MatchFiltersPanel initial={initialFilters} />
-        </div>
-      </header>
-
-      {/* ── Sekme geçişi ── */}
-      <div className={styles.tabs} role="tablist" aria-label="Keşif türü">
-        <button
-          type="button"
-          role="tab"
-          id="tab-match"
-          aria-selected={tab === 'match'}
-          aria-controls="panel-match"
-          className={`${styles.tab} ${tab === 'match' ? styles.tabActive : ''}`}
-          onClick={() => setTab('match')}
-        >
-          <Heart size={15} strokeWidth={1.75} aria-hidden />
-          Eşleşme
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-suggest"
-          aria-selected={tab === 'suggest'}
-          aria-controls="panel-suggest"
-          className={`${styles.tab} ${tab === 'suggest' ? styles.tabActive : ''}`}
-          onClick={() => setTab('suggest')}
-        >
-          <Sparkles size={15} strokeWidth={1.75} aria-hidden />
-          Öneri
-        </button>
+      {/* Filtre paneli — sayfa başlığı artık /social'da (sekme şeridiyle). */}
+      <div className={styles.headerTop}>
+        <p className={styles.lede}>Müzik zevkin senin için eşleşmeler ve öneriler buluyor.</p>
+        <MatchFiltersPanel initial={initialFilters} />
       </div>
 
-      {/* ── Eşleşme paneli ── */}
-      {tab === 'match' && (
-        <section
-          id="panel-match"
-          role="tabpanel"
-          aria-labelledby="tab-match"
-          className={styles.panel}
-        >
+      {/* ── Eşleşmeler (üst bölüm) ── */}
+      <section id="panel-match" aria-label="Günlük eşleşmeler" className={styles.panel}>
+        <h2 className={styles.sectionTitle}>Eşleşmeler</h2>
           {slots.length === 0 ? (
             <EmptyState
               icon={<Heart size={28} strokeWidth={1.25} aria-hidden />}
@@ -148,17 +106,13 @@ export function DiscoverClient({
               ))}
             </div>
           )}
-        </section>
-      )}
+      </section>
 
-      {/* ── Öneri paneli ── */}
-      {tab === 'suggest' && (
-        <section
-          id="panel-suggest"
-          role="tabpanel"
-          aria-labelledby="tab-suggest"
-          className={styles.panel}
-        >
+      {/* ── Öneriler (alt bölüm — kaydırınca gelir) ──
+          Efendim kararı 2026-08-07: eşleşmeler bitince öneriler AYNI
+          sekmede alt alta devam eder; ayrı sekme değil. */}
+      <section id="panel-suggest" aria-label="Öneriler" className={styles.panel}>
+        <h2 className={styles.sectionTitle}>Öneriler</h2>
           {suggestions.length === 0 ? (
             <EmptyState
               icon={<Sparkles size={28} strokeWidth={1.25} aria-hidden />}
@@ -178,8 +132,7 @@ export function DiscoverClient({
               ))}
             </div>
           )}
-        </section>
-      )}
+      </section>
     </div>
   )
 }

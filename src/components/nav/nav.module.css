@@ -390,3 +390,17 @@
 @media (min-width: 768px) {
   .bottomNav { display: none; }
 }
+
+/* ── FAZ 2.6: Dashboard vurgusu (Efendim kararı, 2026-08-07) ───────────────
+   Dashboard aktif olmasa bile bir tık öne çıkar — "burası merkez" hissi.
+   ⚠ Accent DEĞİL: accent yalnız gerçekten bulunulan sayfaya ait; aksi hâlde
+   iki yerde birden "buradasın" denmiş olurdu. */
+.bottomItemHighlighted {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-semibold, 600);
+}
+
+.sidebarItemHighlighted {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-semibold, 600);
+}

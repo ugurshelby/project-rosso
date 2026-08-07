@@ -13,6 +13,23 @@ import { colors, radius, space } from '@/theme/tokens'
 
 /** Dokunma hedefi ≥44pt (design.md §6). */
 const MIN_TOUCH = 44
+
+/**
+ * Chrome'un KAPLADIĞI yükseklikler — safe-area HARİÇ (§9.1 sözleşmesi).
+ *
+ * 🔴 Bu iki sabit B1'in çözümünün kalbi: chrome kendi ölçüsünü **yayınlar**,
+ *    `StageFrame` safe-area'yı ekleyip `RecapCardFrame`'e padding olarak
+ *    geçirir. Kartlar artık kendi başına hesap yapmaz.
+ *
+ * ⚠ Chrome'un düzeni değişirse BU DEĞERLER de değişmeli. Aksi hâlde yorum
+ *   yine gerçeği anlatmaz — B1'in tekrarı olur.
+ *
+ * Üst  = kapatma düğmesi (space[2] + 44) + story-bar (3px çubuk + space[2]
+ *        alt boşluk + space[1] iç boşluk ≈ 22)
+ * Alt  = sayaç (space[3] üst boşluk + ~16 metin + space[3] alt) ≈ 40
+ */
+export const RECAP_CHROME_TOP = 8 + MIN_TOUCH + 22
+export const RECAP_CHROME_BOTTOM = 40
 const HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 }
 
 interface StoryBarProps {

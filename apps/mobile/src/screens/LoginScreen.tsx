@@ -12,6 +12,8 @@ import { Button, Screen, Text } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 import { LoginIntro, shouldShowLoginIntro } from './LoginIntro'
+import { RegisterScreen } from './RegisterScreen'
+import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 
 /**
  * Giriş ekranı — sade, başparmak bölgesinde aksiyon (design.md §5).
@@ -20,6 +22,12 @@ import { LoginIntro, shouldShowLoginIntro } from './LoginIntro'
 export function LoginScreen() {
   const { signInWithPassword } = useAuth()
   const [showIntro, setShowIntro] = useState<boolean | null>(null)
+  /**
+   * Kimlik akışı modu (FAZ 8). Ayrı NAVIGATOR kurmuyoruz: oturum yokken
+   * tek bir ekran ağacı var, üç yüzey aynı yerde yaşıyor — stack eklemek
+   * geri tuşu davranışını gereksiz karmaşıklaştırırdı.
+   */
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -55,6 +63,14 @@ export function LoginScreen() {
 
   if (showIntro) {
     return <LoginIntro onDone={() => setShowIntro(false)} />
+  }
+
+  if (mode === 'register') {
+    return <RegisterScreen onDone={() => setMode('login')} onBack={() => setMode('login')} />
+  }
+
+  if (mode === 'forgot') {
+    return <ForgotPasswordScreen onBack={() => setMode('login')} />
   }
 
   return (
@@ -122,8 +138,18 @@ export function LoginScreen() {
               </View>
             ) : null}
 
-            <View style={{ marginTop: space[3] }}>
+            <View style={{ marginTop: space[3], gap: space[2] }}>
               <Button label="Giriş yap" onPress={() => void onSubmit()} loading={loading} />
+              <Button
+                label="Hesap oluştur"
+                variant="ghost"
+                onPress={() => setMode('register')}
+              />
+              <Button
+                label="Parolamı unuttum"
+                variant="ghost"
+                onPress={() => setMode('forgot')}
+              />
             </View>
           </View>
         </ScrollView>

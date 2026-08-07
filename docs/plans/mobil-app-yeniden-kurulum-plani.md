@@ -568,7 +568,40 @@ tüm aksiyonlar (Tanış/Geç/Kabul/Reddet/Engelle).
 
 ---
 
-### FAZ 6 — Recap + Journey *(B1 düzeltmesi burada)*
+### ✅ FAZ 6-9 — TAMAMLANDI (2026-08-07)
+
+| Faz | Çıktı |
+| --- | --- |
+| **6** | **B1 yapısal çözümü** — chrome yüksekliğini `StageFrame` yayınlıyor, `RecapCardFrame` padding olarak alıyor. 13/13 kart kapsandı; 4 karttaki elle `space[16]`/`space[20]` yamaları kaldırıldı (çift boşluk olurdu). Journey hero Recap'in **en üstüne** eklendi |
+| **7** | Playlists hero **3 kart** (Create·Mood·Liked) · Ayarlar **bento grid** · TrackDetail + ArtistDetail gerçek veriye bağlandı |
+| **8** | `signUpWithPassword` + `sendPasswordReset` · `RegisterScreen` · `ForgotPasswordScreen` — LoginScreen'de mod dallanması (ayrı navigator değil) |
+| **9** | `offline-policy.ts` (saf) + `useOnlineStatus` (abonelik). Eşleşme/İstekler → panel; **Mesajlar istisna** — geçmiş okunur, composer pasif, panel çıkmaz |
+
+### 🔍 DENETİM — kabul kriterleri ölçüldü, **2 eksik bulundu ve kapatıldı**
+
+| Kriter | Sonuç |
+| --- | --- |
+| B2 tıklanabilirlik | ✅ History 2 · PlaylistDetail 2 · Home 9 · Social 7 · TrackDetail 2 · ArtistDetail 1 *(önceden 0'dı)* |
+| Güvenlik `select('*')` | ✅ 0 ihlal |
+| Skeleton/spinner | ✅ spinner yalnız sayfalama + gönderme (meşru) |
+| Beş durum | ✅ Home 10 · Social 13 kullanım |
+| **M4 elle `staleTime`** | 🔴 `library.ts`'te **5 tane kalmış** → merkezîleştirildi, artık 0 |
+| **M2 `ScrollView`+`.map()`** | 🔴 `SocialScreen` **sınırsız liste çiziyordu** → `FlatList`'e çevrildi |
+
+⚠ `JourneyYears` ve `JourneyImmersive` de tarandı: ilkinde `.map()` sabit
+10 kapaklık şeritte, ikincisinde yalnız hesaplama — **ihlal değil**.
+
+⚠ **§14 test kuralını bizzat çiğnedim:** offline kararını `NetInfo` çeken
+dosyaya koydum, test `SyntaxError` ile çöktü. Saf mantık ayrıldı.
+
+**Doğrulama:** mobil type-check temiz · **148/148** · doctor **18/18** ·
+web type-check temiz · **build geçti**.
+⚠ Web'de 2 test timeout verdi; izole koşuda **7/7** geçti (2,3sn vs 127sn)
+— yük altında flakiness, kod sorunu değil.
+
+---
+
+### FAZ 6 — Recap + Journey *(referans)*
 
 | # | İş |
 | --- | --- |

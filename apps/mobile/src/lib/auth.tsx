@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { clearPersistedQueryCache } from './query-client'
+import { getWebBase } from './web-base'
 
 /**
  * Mobil auth durumu — Supabase session'ı dinler, tüm uygulamaya sağlar.
@@ -13,6 +14,13 @@ interface AuthState {
   session: Session | null
   loading: boolean
   signInWithPassword: (email: string, password: string) => Promise<{ error: string | null }>
+  /** Yeni hesap — e-posta doğrulaması Supabase ayarına bağlı (FAZ 8). */
+  signUpWithPassword: (
+    email: string,
+    password: string,
+  ) => Promise<{ error: string | null; needsConfirmation: boolean }>
+  /** Şifre sıfırlama e-postası gönderir (FAZ 8). */
+  sendPasswordReset: (email: string) => Promise<{ error: string | null }>
   signOut: () => Promise<{ error: string | null }>
 }
 
@@ -79,6 +87,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   /**
+   * Kayıt — e-posta + şifre.
+   *
+   * ⚠ `needsConfirmation`: Supabase'de e-posta doğrulaması AÇIKSA oturum
+   *   hemen açılmaz, kullanıcıya "kutunu kontrol et" demek gerekir. Bunu
+   *   `session` yokluğundan anlıyoruz — proje ayarını koda gömmüyoruz
+   *   (ayar değişirse kod sessizce yanlış ekran gösterirdi).
+   */
+  async function signUpWithPassword(email: string, password: string) {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+      })
+      if (error) return { error: error.message, needsConfirmation: false }
+      return { error: null, needsConfirmation: data.session === null }
+    } catch {
+      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.', needsConfirmation: false }
+    }
+  }
+
+  /**
+   * Şifre sıfırlama e-postası.
+   *
+   * ⚠ Dönüş linki WEB'e gider: mobilde derin link işleyicisi henüz YOK
+   *   (mobil-design.md §14 — `rosso://` şeması kayıtlı ama kodda işleyici
+   *   yok). İşleyici eklendiği gün burası `redirectTo: 'rosso://...'`
+   *   olabilir; şimdi web'e göndermek hem çalışır hem güvenlidir.
+   */
+  async function sendPasswordReset(email: string) {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${getWebBase()}/update-password`,
+      })
+      return { error: error?.message ?? null }
+    } catch {
+      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.' }
+    }
+  }
+
+  /**
    * Çıkış. Ağ kopukken `signOut()` reddedilebilir; eskiden korumasızdı
    * (unhandled rejection + kullanıcı çıkamıyor, geri bildirim de yok).
    *
@@ -103,7 +151,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ session, loading, signInWithPassword, signOut }}>
+    <AuthContext.Provider
+      value={{
+        session,
+        loading,
+        signInWithPassword,
+        signUpWithPassword,
+        sendPasswordReset,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

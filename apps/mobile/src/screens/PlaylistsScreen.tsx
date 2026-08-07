@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -82,6 +83,32 @@ export function PlaylistsScreen() {
       <Text variant="display" style={styles.title}>
         Çalma Listeleri
       </Text>
+
+      {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
+          Web'le birebir. Üçünün YAPISI aynı; `Mood` yalnız RENK ve efektte
+          ayrışır (§4.1 Von Restorff: aynı yapı + farklı renk = göz oraya
+          gider). Başlıklar tek kelime İngilizce — Efendim'in açık isteği. */}
+      <View style={styles.heroCards}>
+        <HeroCard
+          icon="add"
+          title="Create"
+          desc="Oluştur · otomasyon"
+          onPress={() => navigation.navigate('CreatePlaylist')}
+        />
+        <HeroCard
+          icon="sparkles"
+          title="Mood"
+          desc="Gününün senleri"
+          mood
+          onPress={() => navigation.navigate('Mood')}
+        />
+        <HeroCard
+          icon="heart"
+          title="Liked"
+          desc="Beğendiklerin"
+          onPress={() => navigation.navigate('LikedSongs')}
+        />
+      </View>
 
       {playlists.isLoading ? null : list.length > 0 ? (
         <>
@@ -204,7 +231,78 @@ function PlaylistItem({
   )
 }
 
+/**
+ * Hero kartı — Create · Mood · Liked.
+ *
+ * ⚠ `mood` bayrağı YALNIZ renk/efekt değiştirir; yapı, boyut ve tipografi
+ *   aynı kalır. Yapıyı da değiştirmek hiyerarşiyi bozardı (§4.1).
+ */
+function HeroCard({
+  icon,
+  title,
+  desc,
+  mood = false,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap
+  title: string
+  desc: string
+  mood?: boolean
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title} — ${desc}`}
+      style={({ pressed }) => [
+        styles.heroCard,
+        mood && styles.heroCardMood,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.heroIcon, mood && styles.heroIconMood]}>
+        <Ionicons name={icon} size={18} color={mood ? '#FCD34D' : colors.accent} />
+      </View>
+      <Text variant="heading" style={styles.heroTitle}>
+        {title}
+      </Text>
+      <Text variant="eyebrow" numberOfLines={2}>
+        {desc}
+      </Text>
+    </Pressable>
+  )
+}
+
 const styles = StyleSheet.create({
+  heroCards: { flexDirection: 'row', gap: space[2], marginTop: space[5] },
+  heroCard: {
+    flex: 1,
+    minHeight: 96,
+    padding: space[3],
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    gap: 2,
+  },
+  /** TEK bilinçli renk sapması — sarı-turuncu-mor (§4.1). */
+  heroCardMood: {
+    backgroundColor: '#2A1F2E',
+    borderColor: '#5C3A2E',
+  },
+  heroIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: space[1],
+  },
+  heroIconMood: { backgroundColor: 'rgba(0,0,0,0.32)' },
+  heroTitle: { letterSpacing: 0.3 },
+  pressed: { opacity: 0.72 },
   title: { marginTop: space[1], marginBottom: space[2] },
   loadingWrap: { paddingHorizontal: space[5], paddingTop: space[4] },
   listContent: { paddingHorizontal: space[5], paddingTop: space[4] },

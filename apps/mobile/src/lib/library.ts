@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { cacheFor } from './cache-policy'
 
 /**
  * Kütüphane ve hesap verisi — çalma listeleri, platform bağlantıları,
@@ -77,7 +78,8 @@ export function usePlaylists() {
         description: p.description,
       }))
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: cacheFor('library').staleTime,
+    gcTime: cacheFor('library').gcTime,
   })
 }
 
@@ -152,7 +154,8 @@ export function usePlaylistTracks(playlistId: string | null) {
       // RPC sıralı döner; yine de sırayı açıkça garantiye alıyoruz.
       return rows.sort((a, b) => a.position - b.position)
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: cacheFor('library').staleTime,
+    gcTime: cacheFor('library').gcTime,
   })
 }
 
@@ -218,7 +221,8 @@ export function usePlatformConnections() {
         },
       ]
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: cacheFor('live').staleTime,
+    gcTime: cacheFor('live').gcTime,
   })
 }
 
@@ -341,7 +345,8 @@ export function useAutomations() {
         })),
       }
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: cacheFor('library').staleTime,
+    gcTime: cacheFor('library').gcTime,
   })
 }
 
@@ -382,6 +387,7 @@ export function useAccountSummary() {
         createdAt: user.created_at ?? null,
       }
     },
-    staleTime: 10 * 60 * 1000,
+    staleTime: cacheFor('library').staleTime,
+    gcTime: cacheFor('library').gcTime,
   })
 }

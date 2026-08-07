@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { EmptyState, Loading, Text } from '@/components/ui'
 import { useMessages, useSendMessage, markMessageRead, type ChatMessage } from '@/lib/queries'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
+import { OfflineNotice } from '@/components/offline'
 
 /**
  * Sohbet ekranı — M6 mesaj GÖNDERME (mobil-design.md §Instagram sohbet).
@@ -72,6 +74,17 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
     }
   }, [])
 
+  /*
+   * ⚠ MESAJ İSTİSNASI (Efendim onayı, 2026-08-07):
+   *   *"mesaj geçmişi offline okunur, gönderme pasif görünür — panel çıkmaz."*
+   *
+   *   Bu yüzden burada `ConnectionLost` YOK. Geçmiş önbellekten görünür
+   *   (cache katmanı `messages`, 7 gün), yalnız composer pasifleşir.
+   *   Gizlemek yerine pasifleştirmek: kullanıcı özelliğin VAR olduğunu
+   *   görsün (§10.3, Recognition over Recall).
+   */
+  const offline = useOnlineStatus()
+
   const onSend = useCallback(() => {
     const body = draft.trim()
     if (body.length === 0 || send.isPending) return
@@ -123,6 +136,8 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
           </Text>
         ) : null}
 
+        {offline ? <OfflineNotice style={styles.offlineNotice} /> : null}
+
         <View style={styles.composer}>
           <TextInput
             style={styles.input}
@@ -132,18 +147,20 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             placeholderTextColor={colors.textTertiary}
             multiline
             maxLength={2000}
-            editable={!send.isPending}
+            editable={!send.isPending && !offline}
             accessibilityLabel="Mesaj metni"
+            accessibilityHint={offline ? 'Çevrimdışıyken mesaj gönderilemez' : undefined}
           />
           <Pressable
             onPress={onSend}
-            disabled={draft.trim().length === 0 || send.isPending}
+            disabled={draft.trim().length === 0 || send.isPending || offline}
             style={[
               styles.sendBtn,
-              (draft.trim().length === 0 || send.isPending) && styles.sendBtnDisabled,
+              (draft.trim().length === 0 || send.isPending || offline) && styles.sendBtnDisabled,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Gönder"
+            accessibilityState={{ disabled: offline }}
           >
             {send.isPending ? (
               <ActivityIndicator color={colors.accentFg} size="small" />
@@ -202,6 +219,7 @@ function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  offlineNotice: { marginHorizontal: space[4], marginBottom: space[2] },
   safe: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   listContent: { paddingHorizontal: space[4], paddingVertical: space[4], gap: space[2] },

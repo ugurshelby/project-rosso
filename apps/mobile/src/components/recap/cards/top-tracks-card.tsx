@@ -91,8 +91,6 @@ function TrackRow({
 const styles = StyleSheet.create({
   list: {
     flex: 1,
-    paddingTop: space[16],
-    paddingBottom: space[20],
   },
   row: {
     flex: 1,

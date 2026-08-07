@@ -17,7 +17,12 @@ import { RecapTopAlbumsCard } from '@/components/recap/cards/top-albums-card'
 import { RecapTopArtistsCard } from '@/components/recap/cards/top-artists-card'
 import { RecapTopTracksCard } from '@/components/recap/cards/top-tracks-card'
 import { RecapYearMatrixCard } from '@/components/recap/cards/year-matrix-card'
-import { RecapStoryChrome } from '@/components/recap/recap-story-chrome'
+import {
+  RecapStoryChrome,
+  RECAP_CHROME_TOP,
+  RECAP_CHROME_BOTTOM,
+} from '@/components/recap/recap-story-chrome'
+import { StageFrame } from '@/components/scene'
 import { useStoryDeck } from '@/lib/hooks/use-story-deck'
 import { storyDeckItemLayout } from '@/lib/story-deck-policy'
 import { useRecapDetail } from '@/lib/queries'
@@ -210,11 +215,17 @@ export function RecapStoryScreen({ route }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.stage} edges={['left', 'right']}>
-      <View
-        style={styles.stageInner}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      >
+    /*
+     * 🔴 B1 ÇÖZÜMÜ: `StageFrame` chrome yüksekliğini safe-area ile birleştirip
+     *    yayınlar; `RecapCardFrame` onu padding olarak alır. Önceden kartlar
+     *    `flex: 1` ile tam ekranı kaplıyordu ve chrome üstlerine biniyordu.
+     */
+    <StageFrame chromeTop={RECAP_CHROME_TOP} chromeBottom={RECAP_CHROME_BOTTOM}>
+      <SafeAreaView style={styles.stage} edges={['left', 'right']}>
+        <View
+          style={styles.stageInner}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        >
         {width > 0 ? (
           <FlatList
             ref={listRef}
@@ -239,18 +250,19 @@ export function RecapStoryScreen({ route }: Props) {
           <View style={{ flex: 1 }} />
         )}
 
-        <RecapStoryChrome
-          cardKeys={cardKeys}
-          index={deck.index}
-          total={cards.length}
-          onGo={deck.go}
-          onPrev={deck.prev}
-          onNext={deck.next}
-          onClose={exitToArchive}
-          isLastCard={isLastCard}
-        />
-      </View>
-    </SafeAreaView>
+          <RecapStoryChrome
+            cardKeys={cardKeys}
+            index={deck.index}
+            total={cards.length}
+            onGo={deck.go}
+            onPrev={deck.prev}
+            onNext={deck.next}
+            onClose={exitToArchive}
+            isLastCard={isLastCard}
+          />
+        </View>
+      </SafeAreaView>
+    </StageFrame>
   )
 }
 

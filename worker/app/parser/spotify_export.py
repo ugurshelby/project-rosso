@@ -109,3 +109,47 @@ def normalize_event(
         "offline": bool(raw.get("offline", False)),
         "incognito_mode": bool(raw.get("incognito_mode", False)),
     }
+
+
+# ─────────────────── ZIP girdisi sınıflandırma (export_runner için) ───────────
+# Önceden app/jobs/process_export.py içindeydi; cron-tabanlı export_runner'a
+# taşındı (eski process_export.py silindi).
+
+def classify_zip_entry(name: str) -> str:
+    """ZIP içindeki dosyayı tipine göre sınıflandır.
+
+    Önce dosya adına göre hızlı karar verilir (bilinen Spotify formatları).
+    .json uzantılı ama adı tanınmayan dosyalar "unknown_json" döner —
+    içerik taraması _iter_streaming_events'te yapılır.
+    """
+    base = name.rsplit("/", 1)[-1]
+
+    if base.startswith("StreamingHistory_") or base.startswith("Streaming_History_"):
+        return "streaming"
+
+    if base.startswith("Playlist") and base.endswith(".json"):
+        return "playlist"
+
+    if base == "YourLibrary.json":
+        return "library"
+
+    if base == "identity.json":
+        return "identity"  # işlenmez, silinir (güvenlik)
+
+    if base.endswith(".json"):
+        return "unknown_json"
+
+    return "ignore"
+
+
+# Bir JSON dosyasının streaming history olduğunu doğrulayan alan seti.
+# Herhangi biri yeterliyse streaming sayılır.
+_STREAMING_SIGNAL_KEYS = frozenset({
+    "ts", "ms_played", "master_metadata_track_name",
+    "spotify_track_uri", "reason_start", "reason_end",
+})
+
+
+def _looks_like_streaming_json(first_item: dict[str, Any]) -> bool:
+    """İlk JSON objesinin streaming history formatında olup olmadığını kontrol et."""
+    return bool(_STREAMING_SIGNAL_KEYS & first_item.keys())

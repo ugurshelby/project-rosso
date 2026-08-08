@@ -49,21 +49,11 @@ export function DeleteAccount() {
 
   return (
     <div className="space-y-3">
-      <div>
-        <p className="text-sm font-medium text-(--color-text-primary)">
-          Hesabı sil
-        </p>
-        <p className="text-xs text-(--color-text-secondary) mt-0.5">
-          Hesabın ve tüm verin (dinlemeler, playlist&apos;ler, bağlantılar,
-          yüklediğin dosyalar) kalıcı olarak silinir. Bu işlem geri alınamaz.
-        </p>
-      </div>
-
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="text-sm font-medium text-(--color-error) border border-(--color-error) rounded-(--radius-md) px-3 py-1.5 hover:bg-(--color-error) hover:text-white transition-colors"
+          className="text-sm font-medium text-(--color-error) border border-(--color-error) rounded-md px-3 py-1.5 hover:bg-(--color-error) hover:text-white transition-colors"
         >
           Hesabı sil
         </button>
@@ -72,7 +62,7 @@ export function DeleteAccount() {
           role="dialog"
           aria-modal="true"
           aria-label="Hesap silme onayı"
-          className="border border-(--color-error) rounded-(--radius-md) p-4 space-y-3"
+          className="border border-(--color-error) rounded-md p-4 space-y-3"
         >
           <p className="text-sm text-(--color-text-primary)">
             Onaylamak için şifreni gir ve aşağıya{' '}
@@ -85,14 +75,14 @@ export function DeleteAccount() {
             placeholder="Şifren"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full text-sm rounded-(--radius-md) border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
+            className="w-full text-sm rounded-md border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
           />
           <input
             type="text"
             placeholder={CONFIRM_PHRASE}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="w-full text-sm rounded-(--radius-md) border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
+            className="w-full text-sm rounded-md border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
           />
 
           {error && (
@@ -106,7 +96,7 @@ export function DeleteAccount() {
               type="button"
               onClick={handleDelete}
               disabled={!canDelete || loading}
-              className="text-sm font-medium text-white bg-(--color-error) rounded-(--radius-md) px-3 py-1.5 disabled:opacity-50"
+              className="text-sm font-medium text-white bg-(--color-error) rounded-md px-3 py-1.5 disabled:opacity-50"
             >
               {loading ? 'Siliniyor…' : 'Kalıcı olarak sil'}
             </button>

@@ -1,14 +1,10 @@
 """
-Platform-specific sync strategies.
+Spotify sync strategy (2026-07-28: YT Music + Apple Music kaldırıldı, plan 07).
 
-apply_diff(platform, diff, ...) → SyncResult
+apply_spotify_diff(diff, ...) → SyncResult
 
-Key rules (plan §6.7 + research):
 - Spotify: check snapshot_id first — if equal, no-op.
            Use /playlists/{id}/items (Feb 2026 endpoints — old /tracks removed).
-- Apple:   append-only. to_remove is NOT applied; count written to skipped_removals.
-- YT:      fresh snapshot at sync start, add first then remove.
-           429 backoff via yt_throttle. No formula-based quota.
 """
 import asyncio
 import logging
@@ -78,15 +74,23 @@ async def apply_spotify_diff(
                 logger.error("Spotify add exception: %s", exc)
 
         # Remove tracks — Feb 2026: /playlists/{id}/items (DELETE)
+        #
+        # ⚠ Gövde anahtarı "tracks" DEĞİL **"items"**. Uç yeniden adlandırılırken
+        # parametre de değişti (Migration Guide: "Parameter tracks renamed to
+        # items"). Eskisi 400 "No uris provided" döner — 2026-08-05'te canlıda
+        # ölçüldü, silme sessizce hiç çalışmıyordu.
+        #
+        # ⚠ Öğe biçimi de sabit: {"uri": "..."} nesnesi. Düz string dizisi
+        # ("items": ["spotify:track:x"]) 400 "Invalid base62 id" verir.
         for i in range(0, len(diff.to_remove), 100):
             batch = diff.to_remove[i:i + 100]
-            tracks_body = [{"uri": f"spotify:track:{t.platform_id}"} for t in batch]
+            items_body = [{"uri": f"spotify:track:{t.platform_id}"} for t in batch]
             try:
                 r = await client.request(
                     "DELETE",
                     f"https://api.spotify.com/v1/playlists/{playlist_platform_id}/items",
                     headers=headers,
-                    json={"tracks": tracks_body},
+                    json={"items": items_body},
                 )
                 if r.status_code in (200, 201):
                     result.removed += len(batch)
@@ -100,121 +104,3 @@ async def apply_spotify_diff(
     return result
 
 
-# ─── Apple Music ─────────────────────────────────────────────────────────────
-
-async def apply_apple_diff(
-    diff: PlaylistDiff,
-    playlist_platform_id: str,
-    music_user_token: str,
-    developer_token: str,
-) -> SyncResult:
-    """
-    Apple Music is append-only (plan sync §9, apple-critical §3).
-    to_remove is NOT applied — count written to skipped_removals.
-    """
-    result = SyncResult()
-    result.skipped_removals = len(diff.to_remove)
-
-    if diff.to_remove:
-        result.notes.append(
-            f"{len(diff.to_remove)} tracks would be removed but Apple Music is append-only"
-        )
-
-    if not diff.to_add:
-        return result
-
-    headers = {
-        "Authorization": f"Bearer {developer_token}",
-        "Music-User-Token": music_user_token,
-        "Content-Type": "application/json",
-    }
-    url = f"https://api.music.apple.com/v1/me/library/playlists/{playlist_platform_id}/tracks"
-
-    async with httpx.AsyncClient(timeout=30) as client:
-        for i in range(0, len(diff.to_add), 100):
-            batch = diff.to_add[i:i + 100]
-            data_payload = [{"id": t.platform_id, "type": "songs"} for t in batch]
-            try:
-                r = await client.post(url, headers=headers, json={"data": data_payload})
-                if r.status_code in (200, 204):
-                    result.added += len(batch)
-                else:
-                    result.errors += len(batch)
-                    logger.warning("Apple add error %s: %s", r.status_code, r.text[:200])
-            except Exception as exc:
-                result.errors += len(batch)
-                logger.error("Apple add exception: %s", exc)
-
-    return result
-
-
-# ─── YouTube Music ───────────────────────────────────────────────────────────
-
-async def apply_yt_diff(
-    diff: PlaylistDiff,
-    playlist_platform_id: str,
-    worker_url: str,
-    oauth_token: dict,
-) -> SyncResult:
-    """
-    YT Music sync (plan sync §14-15, yt-critical §5):
-    1. Fresh snapshot is taken at the start of nightly_sync (caller).
-    2. Add first (duplicates=False), then remove.
-    3. 429 backoff via YtThrottle.
-    No formula-based quota.
-    """
-    from app.services.yt_throttle import YtThrottle
-
-    result = SyncResult()
-    throttle = YtThrottle()
-
-    async with httpx.AsyncClient(timeout=60) as client:
-        # Add
-        if diff.to_add:
-            video_ids = [t.platform_id for t in diff.to_add]
-            try:
-                await throttle.wait()
-                r = await client.post(
-                    f"{worker_url}/yt/playlists/add-items",
-                    json={"oauth_token": oauth_token, "playlist_id": playlist_platform_id, "video_ids": video_ids},
-                )
-                if r.status_code == 429:
-                    await throttle.on_429()
-                    await throttle.wait()
-                    r = await client.post(
-                        f"{worker_url}/yt/playlists/add-items",
-                        json={"oauth_token": oauth_token, "playlist_id": playlist_platform_id, "video_ids": video_ids},
-                    )
-                if r.status_code == 200:
-                    result.added += len(video_ids)
-                else:
-                    result.errors += len(video_ids)
-            except Exception as exc:
-                result.errors += len(diff.to_add)
-                logger.error("YT add exception: %s", exc)
-
-        # Remove
-        if diff.to_remove:
-            video_ids = [t.platform_id for t in diff.to_remove]
-            try:
-                await throttle.wait()
-                r = await client.post(
-                    f"{worker_url}/yt/playlists/remove-items",
-                    json={"oauth_token": oauth_token, "playlist_id": playlist_platform_id, "video_ids": video_ids},
-                )
-                if r.status_code == 429:
-                    await throttle.on_429()
-                    await throttle.wait()
-                    r = await client.post(
-                        f"{worker_url}/yt/playlists/remove-items",
-                        json={"oauth_token": oauth_token, "playlist_id": playlist_platform_id, "video_ids": video_ids},
-                    )
-                if r.status_code == 200:
-                    result.removed += len(video_ids)
-                else:
-                    result.errors += len(video_ids)
-            except Exception as exc:
-                result.errors += len(diff.to_remove)
-                logger.error("YT remove exception: %s", exc)
-
-    return result

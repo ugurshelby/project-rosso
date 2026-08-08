@@ -1,0 +1,284 @@
+/* ── Bento Grid Layout ──
+   Satır 1: Hesap özeti (1fr) + Gizlilik (1fr) — eşit ağırlık, ikisi de kompakt
+   ayar kartı.
+   Satır 2: Görünüm/Palet — tam genişlik (4 palet kartı rahat oturur; dar bir
+   yarım-kartta 4'lü grid sıkışırdı).
+   Satır 3: Kişisel Bilgiler (geniş) / Otomasyonlar / Veri — 3 gezinme linki,
+   asimetrik (2fr + 1fr + 1fr) böylece "3 eşit kart" tekdüzeliğine düşülmüyor.
+   Satır 4: Platform bağlantıları — tam genişlik. */
+.bentoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: auto;
+  gap: var(--space-4);
+  max-width: 100%;
+  padding-bottom: var(--space-12);
+}
+
+.bentoCardHalf {
+  grid-column: span 2;
+}
+
+/* Görünüm/Palet — tam genişlik (4 palet kartı yatayda nefes alır) */
+.bentoCardWide {
+  grid-column: 1 / -1;
+}
+
+/* Platform bağlantıları — tam genişlik */
+.bentoCardFull {
+  grid-column: 1 / -1;
+}
+
+/* Kişisel Bilgiler link kartı — geniş; Otomasyon + Veri span 1 (varsayılan) */
+.bentoCardLinkWide {
+  grid-column: span 2;
+}
+
+/* ── Baz kart ── */
+.bentoCard,
+.bentoCardLink {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow: hidden;
+  transition: border-color 250ms cubic-bezier(0.32, 0.72, 0, 1),
+              background 250ms cubic-bezier(0.32, 0.72, 0, 1),
+              transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.bentoCardLink {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
+.bentoCardLink:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 12%, var(--surface)),
+    var(--surface) 52%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
+    0 16px 34px -20px rgba(0, 0, 0, 0.95);
+  transform: translateY(-1px);
+}
+
+/* Ok işareti accent almaz (dashboard-design.md §3.1). */
+.bentoCardLink:hover .bentoArrow {
+  transform: translate(3px, -3px);
+  color: var(--text);
+}
+
+/* ── Kart içi elemanlar ── */
+.bentoEyebrow {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+.bentoTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.bentoDesc {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* display:flex eklendi (2026-07-30): HESAP/GİZLİLİK yarım kartları grid satırında
+   eşit yüksekliğe geriliyordu ama içerik flex bağlamı olmadığı için taşan boşluğu
+   doldurmuyordu — HESAP alt aksiyonları üste yapışık, GİZLİLİK altında boş alan
+   kalıyordu ("masaüstü bozuk" şikâyeti). Artık iki kart da içeriğini eşit
+   yükseklikte, aynı hizada dolduruyor. */
+.bentoContent {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Link kart ok ── */
+.bentoArrow {
+  margin-top: auto;
+  align-self: flex-end;
+  color: var(--color-text-tertiary);
+  transition: transform 250ms cubic-bezier(0.32, 0.72, 0, 1),
+              color 250ms ease;
+}
+
+/* ── Aksiyonlar bölümü ── */
+.actionsSection {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.actionsSectionLabel {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  margin: 0 0 var(--space-3);
+}
+
+.actionsList {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.actionItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  background: var(--color-bg-elevated);
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+  width: 100%;
+  text-align: left;
+}
+
+.actionItem:last-child {
+  border-bottom: none;
+}
+
+.actionItem:hover {
+  background: var(--color-bg-sunken);
+  color: var(--color-text-primary);
+}
+
+.actionIcon {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.actionLabel {
+  flex: 1;
+}
+
+.actionExternal {
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+/* ── Tehlike bölgesi ── */
+.dangerSection {
+  margin-top: var(--space-8);
+  padding-bottom: var(--space-12);
+}
+
+.dangerSectionLabel {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-error);
+  opacity: 0.7;
+  margin: 0 0 var(--space-3);
+}
+
+.dangerCard {
+  border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-error) 4%, var(--color-bg-elevated));
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dangerCardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dangerCardTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-error);
+  margin: 0;
+}
+
+.dangerCardDesc {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ── Responsive ── */
+/* Tablet: Hesap/Görünüm ve link kartları 2 kolona iner (span 2 → tam satır olur) */
+@media (max-width: 900px) {
+  .bentoGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .bentoCardHalf,
+  .bentoCardLinkWide,
+  .bentoCardWide,
+  .bentoCardFull {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Mobil: tek sütun, hepsi tam genişlik */
+@media (max-width: 640px) {
+  .bentoGrid {
+    grid-template-columns: 1fr;
+  }
+  .bentoCard,
+  .bentoCardLink {
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bentoCard,
+  .bentoCardLink,
+  .bentoArrow,
+  .actionItem {
+    transition: none;
+  }
+  .bentoCardLink:hover {
+    transform: none;
+  }
+}

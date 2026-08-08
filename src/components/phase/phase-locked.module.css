@@ -1,0 +1,94 @@
+/* P0.3 — kilitli sayfa durumu. Dashboard katmanı (dashboard-design.md):
+   token kullanılır, hardcoded renk yok; 8pt ritim; dokunma hedefi ≥44px. */
+
+.wrap {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.eyebrow {
+  font-family: var(--font-analytics);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  margin: 0;
+}
+
+.title {
+  font-family: var(--font-analytics);
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0;
+  max-width: 36rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.cta,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px; /* dokunma hedefi */
+  padding: 0 20px;
+  border-radius: var(--radius-md, 10px);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.cta {
+  background: var(--color-accent);
+  color: var(--color-bg);
+  border: 1px solid var(--color-accent);
+}
+
+.cta:hover {
+  background: var(--color-accent-hover, var(--color-accent));
+}
+
+.secondary {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.secondary:hover {
+  border-color: var(--color-text-dim);
+  color: var(--color-text-primary);
+}
+
+.meta {
+  font-family: var(--font-mono, var(--font-analytics));
+  font-size: 12px;
+  color: var(--color-text-dim);
+  margin: 8px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta,
+  .secondary {
+    transition: none;
+  }
+}

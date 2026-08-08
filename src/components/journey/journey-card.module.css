@@ -1,0 +1,116 @@
+/* İmza ürün vurgusu (2026-07-17): recap sayfasında artık en üstte, tam-genişlik
+   bant olarak açılıyor — küçük bir yatay kart değil. Recap "özet", Journey
+   "hikâye" — görsel ağırlık bu farkı yansıtmalı. */
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--color-bg-elevated);
+  width: 100%;
+  text-align: left;
+  min-height: 148px;
+}
+
+.cardLocked {
+  opacity: 0.8;
+}
+
+.cardUnlocked {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  border-top: 2px solid var(--color-accent);
+  opacity: 1;
+  box-shadow: 0 12px 40px -16px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+}
+
+.cardUnlocked:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 75%, transparent);
+  box-shadow: 0 16px 48px -14px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.unlockedGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 70% at 15% 0%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent);
+  pointer-events: none;
+}
+
+.lockIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-bg-sunken);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-tertiary);
+  flex-shrink: 0;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.cardUnlocked .eyebrow {
+  color: var(--color-accent);
+}
+
+.title {
+  /* 2026-07-28 (bug-error, Efendim onayı): bu kart Recap LİSTE sayfasında
+     (dashboard katmanı) duruyor; sayfadaki diğer tüm başlıklar --font-analytics
+     sans. Journey'nin Bodoni serif'i buraya yabancı düşüyordu → dashboard
+     fontuna hizalandı. (Journey'nin İÇ sayfası hâlâ Bodoni — o katmanın kimliği.) */
+  font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.body {
+  font-size: var(--text-base, 1rem);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  max-width: 520px;
+  margin: 0;
+}
+
+.cta {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-6);
+    min-height: unset;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardUnlocked {
+    transition: none;
+  }
+}

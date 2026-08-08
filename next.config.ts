@@ -7,6 +7,11 @@ const isProd = process.env.NODE_ENV === "production";
  * Supabase'e (REST/Realtime/Storage) bağlantıya izin verir. Next/dev için
  * 'unsafe-eval' yalnızca development'ta; production'da kaldırılır.
  * styled-components + Tailwind inline stil ürettiği için style-src 'unsafe-inline'.
+ *
+ * NOT (Fable 5 #2): script-src 'unsafe-inline' bilinçli. Nonce-tabanlı CSP denendi
+ * (2026-07-08) ama Next.js 16'nın kendi hydration inline-script'lerine nonce
+ * uygulanamadı → tüm client component'ler (Motion/hero animasyonları) donuyordu.
+ * Nonce'lu CSP ayrı bir kapsamlı iş olarak ertelendi (bkz. güvenlik bulguları md).
  */
 const csp = [
   "default-src 'self'",
@@ -33,6 +38,17 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // 127.0.0.1 üzerinden dev'e erişim (YT Music OAuth redirect_uri testi
+  // için Google Console'a kayıtlı origin) — HMR'ın cross-origin engeline
+  // takılmaması için (2026-07-03).
+  ...(isProd ? {} : { allowedDevOrigins: ["127.0.0.1", "localhost"] }),
+  // Bundle küçültme (2026-07-28 performans turu): barrel import edilen
+  // paketleri parça-parça çeker → yalnız kullanılan ikon/fonksiyon bundle'a
+  // girer. lucide-react 82 dosyada import ediliyordu; tüm ikon paketi yerine
+  // yalnız kullanılanlar taşınır (ölçülen kök neden — client bundle şişkinliği).
+  experimental: {
+    optimizePackageImports: ["lucide-react", "recharts"],
+  },
   compiler: {
     styledComponents: true,
     // Production build'de console.* temizlenir; hata/uyarı korunur.

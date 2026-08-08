@@ -1,0 +1,51 @@
+---
+description: Rosso ürün felsefesi + yaratıcı vizyon — hikâye tutarlılığı, Journey, dil
+alwaysApply: true
+---
+
+# Rosso — Ürün Felsefesi (Hafıza)
+
+> Felsefe: `docs/vision/kuzey-yildizi.md` · Uygulamalı vizyon: `docs/vision/uygulamali-vizyon.md`
+
+## Teşhis
+
+Sorun özellik eksikliği değil — **hikâyenin ürünün her yerine aynı güçle yansımaması**.
+
+## Amaç (süzgeç)
+
+Amacı: **insanın müzik kimliğini en iyi anlatan uygulama** olmak.
+"En çok özellik" değil.
+
+> Spotify sana ne dinlediğini gösterir. Rosso ise bunu dinleyen insanı anlatır.
+> Unuttuğun hâlleri müzik aracılığıyla yeniden hatırlatmak.
+
+Rakip Spotify değil — **insanın kendi hafızası**.
+"Müziğin hafızası senden daha güçlü olabilir."
+
+## Katman (uygula)
+
+**Veri → Anlam → Kimlik.** İstatistikler ilk katman (silme); son durak değil.
+Her veri anlam üretmeli; her anlam kullanıcı hakkında yeni bir şey söylemeli.
+
+## Güçler (koru)
+
+- Ortak müzik veri modeli
+- **Journey** = imza (ömür boyu hikâye; Recap dönemsel ayna)
+- Taste: Şu An = ruh hali · Değişmeyenler = karakter ("Bugün nasılsın?" / "Nasıl biri oldun?")
+- Dating: kişilik sinyali, Tinder klonu değil
+
+## Landing / bekleme
+
+- Landing: özellik listesi değil → **"Ben bunu görmek istiyorum"** merakı (app'ten bağımsız dil/motion olabilir)
+- ZIP / Journey bekleme: sahte loading yok → **gerçek analiz yaşanıyor** hissi
+
+## Dil
+
+Öne çıkar: hikâye, dönem, değişim, iz, anı, yolculuk, alışkanlık, ses.
+Gizle: identity, analysis, insight, behavioral signals, profile (jargon).
+Anlatıcı tercihen **müzik** ("Seni 2019'da fark ettim…"), sistem değil.
+
+## Risk / öncelik
+
+Yeni özellik varsayılan **hayır**. Öncelik: UX · onboarding · motion · yazı dili.
+UI/copy/motion işinde `uygulamali-vizyon.md` kontrol listesini uygula.

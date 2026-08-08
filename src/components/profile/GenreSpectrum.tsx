@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducedMotion } from 'motion/react'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import type { GenreSlice } from '@/lib/profile/queries'
 import styles from './GenreSpectrum.module.css'
 
@@ -9,11 +9,11 @@ interface GenreSpectrumProps {
 }
 
 export function GenreSpectrum({ slices }: GenreSpectrumProps) {
-  const prefersReducedMotion = useReducedMotion()
+  const prefersReducedMotion = usePrefersReducedMotion()
 
   return (
     <section>
-      <h3 className="font-display text-lg font-bold text-(--color-text-primary) mb-3">
+      <h3 className="text-lg font-bold text-(--color-text-primary) mb-3">
         Tür Spektrumu
       </h3>
 
@@ -35,7 +35,7 @@ export function GenreSpectrum({ slices }: GenreSpectrumProps) {
                   style={{ width: `${slice.pct}%` }}
                 />
               </div>
-              <span className="font-(--font-jetbrains-mono) text-xs text-(--color-text-tertiary) w-10 text-right">
+              <span className="font-(--font-geist-mono) text-xs text-(--color-text-tertiary) w-10 text-right">
                 %{slice.pct}
               </span>
             </div>

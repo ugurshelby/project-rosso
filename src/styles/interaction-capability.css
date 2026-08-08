@@ -1,0 +1,54 @@
+/*
+  Touch/hover capability omurga — docs/design/teknik/touch-hover-capability.md
+  Import: globals.css
+*/
+
+/* Dekoratif hover yalnız gerçek fare + ince pointer */
+@media (hover: hover) and (pointer: fine) {
+  .hoverLift:hover {
+    transform: translateY(-2px);
+  }
+
+  .hoverSurface:hover {
+    background: var(--color-hover, var(--surface-hi));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoverLift:hover {
+    transform: none;
+  }
+}
+
+/* Dokunmatikte en az 44×44 CSS px hedef */
+.touchTarget {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.touchTargetCompact {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.touchTargetCompact::before {
+  content: '';
+  position: absolute;
+  inset: 50%;
+  width: max(44px, 100%);
+  height: max(44px, 100%);
+  transform: translate(-50%, -50%);
+}
+
+@media (pointer: coarse) {
+  .hoverOnly {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}

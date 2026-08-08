@@ -1,4 +1,7 @@
-import styles from './playlists.module.css'
+import Link from 'next/link'
+import { TrackThumb } from './track-thumb'
+import { TrackRowMenu } from './track-row-menu'
+import styles from './playlist-detail.module.css'
 
 interface Track {
   id: string
@@ -7,22 +10,35 @@ interface Track {
   isrc: string | null
   duration_ms: number | null
   album: string | null
+  album_image_url?: string | null
+  spotify_id?: string | null
 }
 
 interface TrackRow {
   position: number
   tracks: Track | null
+  /**
+   * A1 — bu şarkının listeye eklendiği tarih (Faz 4).
+   * ⚠ Çoğu listede NULL: Spotify export'unda playlist URI'si yok, eşleştirme
+   * ad üzerinden yapılıyor (ölçüm: 112 listenin ~30'u). Null ise sütun
+   * boş kalır — "bilinmiyor" yazmayız (boş etiket gürültüdür).
+   */
+  addedAt?: string | null
+}
+
+/** "Nis 2024" — gün gereksiz, listeye ekleme bir ANI değil bir DÖNEM. */
+function formatAdded(iso: string): string {
+  return new Date(iso).toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' })
 }
 
 interface TrackTableProps {
   rows: TrackRow[]
 }
 
-function formatDuration(ms: number): string {
-  const totalSecs = Math.floor(ms / 1000)
-  const mins = Math.floor(totalSecs / 60)
-  const secs = totalSecs % 60
-  return `${mins}:${secs.toString().padStart(2, '0')}`
+/** Birincil sanatçı — detay sayfası bununla açılır (RPC tracks.artists[1] kullanır). */
+function primaryArtist(artist: string | string[]): string | null {
+  if (Array.isArray(artist)) return artist[0] ?? null
+  return artist || null
 }
 
 function artistLabel(artist: string | string[]): string {
@@ -33,30 +49,66 @@ function artistLabel(artist: string | string[]): string {
 export function TrackTable({ rows }: TrackTableProps) {
   if (rows.length === 0) {
     return (
-      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+      <p className={styles.trackEmpty}>
         Bu playlist&apos;te henüz şarkı yok.
       </p>
     )
   }
 
   return (
-    <div className={styles.trackTable} role="list" aria-label="Playlist şarkıları">
-      {rows.map((row) => {
-        if (!row.tracks) return null
-        const t = row.tracks
-        return (
-          <div key={`${row.position}-${t.id}`} className={styles.trackRow} role="listitem">
-            <span className={styles.trackNum}>{row.position}</span>
-            <div className={styles.trackInfo}>
-              <span className={styles.trackTitle}>{t.title}</span>
-              <span className={styles.trackArtist}>{artistLabel(t.artist_name)}</span>
+    <div className={styles.trackTableWrap}>
+      <div className={styles.trackTableBody} role="list" aria-label="Playlist şarkıları">
+        {rows.map((row) => {
+          if (!row.tracks) return null
+          const t = row.tracks
+          const artist = primaryArtist(t.artist_name)
+
+          return (
+            <div
+              key={`${row.position}-${t.id}`}
+              className={styles.trackRow}
+              role="listitem"
+            >
+              <div className={styles.trackThumbWrap}>
+                <TrackThumb trackId={t.id} title={t.title} artist={artistLabel(t.artist_name)} />
+              </div>
+
+              <div className={styles.trackInfo}>
+                {/* Şarkı ve sanatçı adları artık detay sayfalarına götürür.
+                    Albüm adı LINK DEĞİL — tracks.album canlıda 0/11679 dolu,
+                    albüm sayfası boş çıkardı. */}
+                <Link href={`/track/${t.id}`} className={styles.trackTitleLink}>
+                  {t.title}
+                </Link>
+                {artist ? (
+                  <Link
+                    href={`/artist/${encodeURIComponent(artist)}`}
+                    className={styles.trackArtistLink}
+                  >
+                    {artistLabel(t.artist_name)}
+                  </Link>
+                ) : (
+                  <span className={styles.trackArtist}>{artistLabel(t.artist_name)}</span>
+                )}
+              </div>
+
+              {/* A1 — eklenme tarihi. Yoksa hiç basılmaz (boş etiket yazmayız). */}
+              {row.addedAt && (
+                <span className={styles.trackAddedAt} title="Listeye eklendi">
+                  {formatAdded(row.addedAt)}
+                </span>
+              )}
+
+              <TrackRowMenu
+                trackId={t.id}
+                title={t.title}
+                artist={artist}
+                spotifyId={t.spotify_id ?? null}
+              />
             </div>
-            {t.duration_ms != null && (
-              <span className={styles.trackDuration}>{formatDuration(t.duration_ms)}</span>
-            )}
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }

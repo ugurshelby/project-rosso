@@ -1,0 +1,687 @@
+/* ── FAZ SOCIAL S4 — Keşif (Discover) ──
+   Bento Grid (asimetrik eşleşme kartları) + Swiss (net grid, tipografik
+   uyum% metrikleri, monospace sayılar). Uyum% amber vurgulu.
+   Mobilde yatay scroll YOK (min-width:0). prefers-reduced-motion korumalı. */
+
+.page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-12);
+}
+
+/* ── Başlık (Swiss editorial) ── */
+.header {
+  margin-bottom: var(--space-6);
+}
+
+.headerTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .headerTop {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.title {
+  margin: 0;
+  /* Keşfet = sosyal katman — Barlow Semi Condensed (typography.md) */
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-size: var(--text-3xl);
+  font-weight: var(--font-bold);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  line-height: 1.1;
+}
+
+.lede {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  max-width: 46ch;
+}
+
+/* ── Sekmeler ──────────────────────────────────────────────────────────────
+   🔴 ÖLÇÜLMÜŞ KIRIK (2026-08-08): `display: inline-flex` üç sekmeye sabit
+      genişlik veriyordu; 375px'te "Sohbetler" düğmesi x=326+w=141=467px
+      çıkıyor, yani **%65'i ekran dışında** kalıyordu — kullanıcı mobilde
+      sohbetlerine ULAŞAMIYORDU.
+
+      Sayfa gövdesi yatay kaymadığı için (`docOverflow: 0`) denetim bunu
+      "taşma yok" diye geçmişti. **Taşma yok ≠ erişilebilir.**
+
+   ÇÖZÜM mobil `TabBar`'dan alındı (apps/mobile/.../ui/tab-bar.tsx):
+      şerit tam genişlik + segmentler `flex: 1` ile bölüşür + sığmazsa
+      metin kırpılır. Yatay scroll YASAK (mobil-design.md §18) — şerit
+      kaymaz, içerik uyum sağlar. */
+.tabs {
+  display: flex;
+  width: 100%;
+  gap: var(--space-1);
+  padding: 3px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-sunken);
+  margin-bottom: var(--space-8);
+}
+
+@media (min-width: 640px) {
+  /* Geniş ekranda şerit içeriği kadar — tam genişliğe yayılmasın. */
+  .tabs {
+    display: inline-flex;
+    width: auto;
+  }
+}
+
+.tab {
+  /* `flex: 1` → sabit genişlik yok, şerit taşmaz. `min-width: 0` şart:
+     flex öğesi varsayılan `min-width: auto` ile içeriğinden küçülemez. */
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  /* 44px — dokunma hedefi alt sınırı (Fitts). Eskiden 40px'ti. */
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease;
+}
+
+@media (min-width: 640px) {
+  .tab {
+    flex: 0 0 auto;
+    padding: var(--space-2) var(--space-5);
+  }
+}
+
+/* Etiket dar ekranda kırpılır — şeridi kaydırmaz. */
+.tabLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabActive {
+  color: var(--color-accent-fg);
+  background: var(--color-accent);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── Bento Grid (eşleşme) — asimetrik hücreler ── */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-4);
+}
+
+/* Asimetri: ilk kart geniş (öne çıkan), sonrakiler değişken sütun genişliği. */
+.matchCard {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(
+    180deg,
+    var(--color-bg-elevated) 0%,
+    var(--color-bg-sunken) 100%
+  );
+  position: relative;
+  overflow: hidden;
+}
+
+/* Amber üst hairline — Rosso accent */
+.matchCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-accent),
+    transparent
+  );
+  opacity: 0.6;
+}
+
+.bento .matchCard:first-child {
+  grid-column: span 6;
+}
+
+.bento .matchCard:nth-child(2),
+.bento .matchCard:nth-child(3) {
+  grid-column: span 3;
+}
+
+.bento .matchCard:nth-child(4),
+.bento .matchCard:nth-child(5) {
+  grid-column: span 3;
+}
+
+.matchTop {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-lg);
+  transition: opacity 150ms ease;
+}
+.matchTop:hover .name { color: var(--color-accent); }
+.matchTop:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+
+.matchIdentity {
+  min-width: 0;
+  flex: 1;
+}
+
+/* ── Öneri grid (kompakt kartlar) ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.suggestCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+}
+
+/* Zıt-kutup fallback'inden gelen öneriler (Karar #7, V1=D) — sosyal çevre
+   dışı kaynak, kullanıcıya dürüstçe işaretlenir. */
+.discoveryTag {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+}
+
+.suggestTop {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.suggestPeer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+.suggestPeer:hover .name { color: var(--color-accent); }
+.suggestPeer:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+
+.suggestIdentity {
+  min-width: 0;
+  flex: 1;
+}
+
+/* ── Avatar ── */
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-bg-sunken);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatarLarge {
+  width: 80px;
+  height: 80px;
+  box-shadow: 0 0 0 4px var(--color-accent-muted);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatarFallback {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--color-accent);
+}
+
+/* ── Kimlik ── */
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-size: var(--text-xl);
+  font-weight: var(--font-bold);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.age {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.handle {
+  margin: 2px 0 0;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bio {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Uyum% + iki şerit örtüşme (Swiss tipografik metrik) ── */
+.affinity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-sunken);
+  flex-wrap: wrap;
+}
+
+.affinityMain {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+/* İstatistik sayısı accent almaz (dashboard-design.md §3.1) */
+.affinityValue {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-4xl);
+  font-weight: var(--font-bold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+}
+
+.affinityUnit {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.overlaps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.overlap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.overlapValue {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.overlapLabel {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.overlapDivider {
+  width: 1px;
+  height: 28px;
+  background: var(--color-border-strong);
+}
+
+/* ── Nadir ortak sanatçı chip'leri (amber) ── */
+.rare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ── Ortak sanatçı/şarkı sayacı (§2.1 kart kırılımı) ── */
+.overlapCounts {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+.rareLead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.rareList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rareChip {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  color: var(--color-accent);
+  background: var(--color-accent-muted);
+  border: 1px solid var(--color-accent-subtle);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Öneri kartı uyum% (kompakt) ── */
+.suggestAffinity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+/* İstatistik sayısı accent almaz (dashboard-design.md §3.1) */
+.suggestAffinityValue {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.suggestAffinityUnit {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+/* ── Aksiyonlar ── */
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+  align-items: center;
+}
+
+.actions > :first-child {
+  flex: 1;
+}
+
+.requestedBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--color-accent-subtle);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+}
+
+/* ── Boş durum ── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-sunken);
+}
+
+.emptyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+}
+
+.emptyBody {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  max-width: 42ch;
+}
+
+/* ── Tablet: Bento tek/çift sütun sadeleşir ── */
+@media (max-width: 900px) {
+  .bento {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .matchCard,
+  .bento .matchCard:first-child,
+  .bento .matchCard:nth-child(2),
+  .bento .matchCard:nth-child(3),
+  .bento .matchCard:nth-child(4),
+  .bento .matchCard:nth-child(5) {
+    grid-column: span 1;
+  }
+}
+
+/* ── Mobil: tek sütun, yatay taşma yok ── */
+@media (max-width: 600px) {
+  .page {
+    padding: var(--space-6) var(--space-4) var(--space-10);
+  }
+  .title {
+    font-size: var(--text-2xl);
+  }
+  .bento,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .affinity {
+    justify-content: flex-start;
+  }
+  .affinityValue {
+    font-size: var(--text-3xl);
+  }
+}
+
+/* ── FAZ 2.1: /social birleşmesi — 3 sekme + rozet ─────────────────────────
+   Eski `.tabActive` (düz zemin) yerine `motion` ile kayan gösterge:
+   messages sayfasındaki desenle aynı, tek dil. */
+
+.tabIndicator {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  z-index: 0;
+}
+
+.tab {
+  position: relative;
+}
+
+/* İkon ve etiket göstergenin ÜSTÜNDE kalmalı (z-index sırası). */
+.tabIcon,
+.tabLabel {
+  position: relative;
+  z-index: 1;
+}
+
+/* Dar ekranda ikon ve rozet KÜÇÜLMEZ — daralan yalnız etikettir.
+   Aksi hâlde `flex: 1` bölüşmesi ikonu ezip tanınmaz hâle getirirdi. */
+.tabIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--on-accent);
+}
+
+/* Sekme rozeti — bekleyen istek / okunmamış mesaj sayısı.
+   §3.1: rozet bir DURUMdur, meşru accent kullanımı. Aktif sekmede zemin
+   zaten accent olduğu için rozet ters kontrastla okunur kalır. */
+.tabBadge {
+  position: relative;
+  z-index: 1;
+  /* Rozet de küçülmez (bkz. .tabIcon notu). */
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--on-accent);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab[aria-selected='true'] .tabBadge {
+  background: var(--on-accent);
+  color: var(--color-accent);
+}
+
+/* Bölüm başlığı — "Eşleşmeler" / "Öneriler" / "Eşleşme İstekleri" …
+   Sekme içinde iki bölüm alt alta durduğu için ayırıcı gerekiyor. */
+.sectionTitle {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-text-tertiary);
+}
+
+/* İkinci bölüm ilkinden nefes payıyla ayrılır (hiyerarşi boşlukla kurulur). */
+.panel + .panel {
+  margin-top: var(--space-10);
+}

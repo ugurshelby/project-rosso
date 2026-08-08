@@ -1,55 +1,33 @@
+import { redirect } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
-import { getProfileData } from '@/lib/profile/queries'
-import { HeroCard } from '@/components/profile/HeroCard'
-import { FavoritesStrip } from '@/components/profile/FavoritesStrip'
-import { GenreSpectrum } from '@/components/profile/GenreSpectrum'
-import { ListeningSignature } from '@/components/profile/ListeningSignature'
-import { ShareProfileButton } from '@/components/profile/ShareProfileButton'
+import { createClient } from '@/lib/supabase/server'
+import { getPublicProfile } from '@/lib/social/profile'
+import { PublicProfileView } from '@/components/social/public-profile-view'
 
 export const metadata = {
   title: 'Profil — Rosso',
 }
 
+// FAZ PROFİL P1 — Kendi profil sayfası artık birleşik viewer-bazlı bileşeni
+// kullanır (isSelf=true). Eski ProfileHeader + ayrı kartlar emekli edildi;
+// tek kaynak public-profile-view (kendi + başkası aynı zenginlik). Kişi kendi
+// profilinde Takip/Mesaj görmez (isSelf guard), takipçi sayısı gerçek, top-5
+// görselli + gizlenebilir.
 export default async function ProfilePage() {
   const user = await requireAuth('/profile')
-  const profile = await getProfileData(user.id)
 
-  const displayName =
-    (user.user_metadata?.display_name as string | undefined) ??
-    user.email?.split('@')[0] ??
-    'Dinleyici'
-  const handle = `@${user.email?.split('@')[0] ?? 'rosso'}`
-  const memberSince = user.created_at
-    ? new Date(user.created_at).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long' })
-    : null
+  // Kendi username'i (social_profiles). Onboarding tamamlanmamışsa yönlendir.
+  const supabase = await createClient()
+  const { data: sp } = await supabase
+    .from('social_profiles')
+    .select('username')
+    .eq('user_id', user.id)
+    .maybeSingle()
 
-  return (
-    <div className="space-y-8 max-w-4xl">
-      <div className="flex items-start justify-between gap-4">
-        <h1 className="font-display text-2xl font-bold text-(--color-text-primary)">
-          Müzik Kimliğin
-        </h1>
-        <ShareProfileButton handle={handle} />
-      </div>
+  if (!sp?.username) redirect('/onboarding')
 
-      <HeroCard
-        displayName={displayName}
-        handle={handle}
-        memberSince={memberSince}
-        archetype={profile.archetype}
-        mood={profile.mood}
-        stats={profile.stats}
-      />
+  const profile = await getPublicProfile(sp.username)
+  if (!profile.available) redirect('/onboarding')
 
-      <FavoritesStrip favorites={profile.favorites} />
-
-      <GenreSpectrum slices={profile.genreSpectrum} />
-
-      <ListeningSignature
-        discoveryScore={profile.discoveryScore}
-        peakHour={profile.peakHour}
-        streak={profile.streak}
-      />
-    </div>
-  )
+  return <PublicProfileView profile={profile} />
 }

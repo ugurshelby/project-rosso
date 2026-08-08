@@ -1,0 +1,240 @@
+/* Kart 5 — "The Discovery Archive" (FAZ R1.5).
+   ★ Tarif kabul kriteridir:
+     1. Müzik dergisi "Yeni Yetenekler" indeksi — asimetrik, tipografi odaklı
+     2. Mobil: üst yarı devasa ay adı + sayı, alt yarı iki BİNDİRMELİ kare
+     3. Masaüstü: 1fr 1fr + ortada dikey ayraç (mimari çerçeve)
+     4. 1:1 KİLİDİ — görsel esnetilmez (Kart 3/4 hatası tekrarlanmaz)
+     5. Uzun ay adları clamp+cqi ile sınırlanır; ellipsis YASAK, sarma serbest
+
+   Kırılım `@media` ile (Kart 1/2/3/4 ile aynı sözleşme — R1.2 kararı). */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #050506;
+  container-type: size;
+  overflow: hidden;
+}
+
+/* Tek radyal parlama — tek katman kuralı (üst üste blur = kirli leke). */
+.glow {
+  position: absolute;
+  inset: -20% auto auto -15%;
+  width: 70%;
+  height: 70%;
+  background: radial-gradient(
+    ellipse at 20% 10%,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.025) 40%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+/* H-FAZ 0 (2026-08-02): dikey padding genislik tabanliydi (`cqw`) — dar
+   telefonda story-bar ve kunye seridinin altina giriyordu. Yatay padding
+   korunur; dikey chrome token'indan gelir (recap-stage.module.css). */
+.content {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: var(--recap-chrome-top, 40px) clamp(1.25rem, 5cqw, 3.5rem)
+    var(--recap-chrome-bottom, 56px);
+  display: flex;
+  flex-direction: column;
+  /* Dikey merkez varsayılan (plan §6.1) — içerik yukarı yapışmaz. */
+  justify-content: center;
+  gap: clamp(1.25rem, 4cqh, 2.5rem);
+}
+
+/* ── Sol blok: tipografik manifesto ── */
+.manifesto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.5rem, 1.5cqw, 0.7rem);
+  letter-spacing: 0.2em;
+  color: var(--color-text-tertiary);
+  margin-bottom: clamp(0.5rem, 1.5cqh, 1rem);
+}
+
+.month {
+  font-family: var(--font-display), sans-serif;
+  /* Uzun aylar (SEPTEMBER/NOVEMBER) taşmasın: cqi tabanlı ölçek + sarma. */
+  font-size: clamp(2.25rem, 14cqi, 7rem);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  /* Ellipsis YASAK — sığmazsa sarılır, kesilmez. */
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+  text-wrap: balance;
+  margin: 0;
+}
+
+.count {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.5rem, 7cqi, 3.25rem);
+  line-height: 1;
+  color: var(--color-text-primary);
+  margin: clamp(0.75rem, 2.5cqh, 1.5rem) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+/* Birim %50 opaklık — Kart 2'deki hiyerarşi sözleşmesi. */
+.countUnit,
+.subUnit {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.6cqw, 0.75rem);
+  letter-spacing: 0.18em;
+  opacity: 0.5;
+}
+
+.sub {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1rem, 4cqi, 1.75rem);
+  line-height: 1;
+  color: var(--color-text-secondary);
+  margin: clamp(0.25rem, 1cqh, 0.6rem) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+/* ── Sağ blok: keşif hücreleri ── */
+.cells {
+  display: flex;
+  min-width: 0;
+  /* Mobil: asimetrik bindirme (tarif). */
+  align-items: flex-start;
+  gap: clamp(0.75rem, 3cqw, 1.5rem);
+}
+
+.cell {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1 1 0;
+}
+
+/* Bindirme: ikinci hücre hafif aşağı ve sola kayar — "havada asılı" değil,
+   bilinçli asimetri. Masaüstünde sıfırlanır. */
+.cellB {
+  transform: translate(-8%, 12%);
+}
+
+/* 1:1 KİLİDİ — kutsal (plan §6.2). Görsel esnetilmez, kare kabın İÇİNDE
+   cover serbest. */
+.square {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.imgFallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.capLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.45rem, 1.3cqw, 0.6rem);
+  letter-spacing: 0.18em;
+  color: var(--color-text-tertiary);
+}
+
+.capTitle {
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.7rem, 2.2cqw, 1rem);
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  /* Sarma zorunlu, kesme yasak (plan §6.3). */
+  max-width: 18ch;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+  text-wrap: balance;
+}
+
+.capMeta {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.5rem, 1.4cqw, 0.68rem);
+  color: var(--color-text-secondary);
+  max-width: 20ch;
+  overflow-wrap: break-word;
+}
+
+/* ── Masaüstü: iki sütun + dikey ayraç ── */
+@media (min-width: 900px) {
+  .content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: clamp(2rem, 6cqw, 5rem);
+  }
+
+  /* Mimari ayraç — iki alanı birbirinden koparır (tarif). */
+  .cells {
+    position: relative;
+    padding-left: clamp(2rem, 6cqw, 5rem);
+    align-items: center;
+  }
+
+  .cells::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 62%;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Masaüstünde bindirme sıfırlanır — hücreler ardışık ve hizalı. */
+  .cellB {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cellB {
+    transform: none;
+  }
+}

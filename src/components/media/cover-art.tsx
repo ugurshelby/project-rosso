@@ -1,0 +1,325 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { coverFallback } from '@/lib/cover-fallback'
+import { isAbortError } from '@/lib/fetch/is-abort-error'
+import styles from './cover-art.module.css'
+
+/**
+ * Lazy platform görseli (Fable 5 görsel sistemi 2026-07-05).
+ *
+ * ToS-uyumlu runtime proxy: görsel URL'si DB'de tutulmaz. Bileşen ekrana
+ * girince (IntersectionObserver) `/api/images/{kind}/{id}`'den çeker; böylece
+ * 100+ track'te yalnızca görünür olanlar istek atar. Placeholder → fade-in.
+ *
+ * Aynı görsel için modül-içi kısa cache (aynı id'yi iki kez çekmez).
+ */
+
+type CoverKind = 'track' | 'artist' | 'playlist'
+
+interface CoverArtProps {
+  kind: CoverKind
+  /**
+   * track/playlist için Rosso DB id'si (path'e gider).
+   * artist için sanatçı ADI (query param `?name=` olarak gider — id yok,
+   * spotify_artist_ids köprüsü sunucuda kurulur).
+   */
+  id: string
+  /** İstenen kenar boyutu (px) — en yakın Spotify boyutu seçilir */
+  size?: number
+  /** Görsel yokken gösterilecek placeholder (ör. platform ikonu) */
+  fallback: React.ReactNode
+  /**
+   * Kapak yoksa boş gri kutu yerine deterministik gradyan üretilir
+   * (dashboard-design.md §3.7). Bu verilirse `fallback` ikonu yerine
+   * ad+sanatçıdan türeyen sabit gradyan + baş harf gösterilir; aynı içerik
+   * her zaman aynı kapağı alır.
+   */
+  fallbackTitle?: string
+  /** Gradyan hash'ine karışan ikincil ad (sanatçı vb.) */
+  fallbackSubtitle?: string
+  alt?: string
+  className?: string
+  rounded?: boolean
+  /**
+   * Kalıcı Storage kopyamızın URL'si — sunucudan HAZIR geldiyse.
+   *
+   * Verilirse bileşen lazy davranışını tamamen atlar: IntersectionObserver
+   * kurulmaz, ağ isteği atılmaz, görsel ilk render'da basılır. Recap zaten
+   * bu deseni kullanıyordu (payload'a donmuş `image_url`); Journey de
+   * 2026-07-21'de buna geçti — Efendim: *"journey'de de tak diye gelmeli,
+   * lazy olmamalı."*
+   *
+   * `null`/verilmemiş → eski lazy davranış aynen korunur (dashboard, taste,
+   * playlist ekranları hâlâ bunu kullanıyor).
+   */
+  src?: string | null
+}
+
+interface SpotifyImage {
+  url: string
+  width: number | null
+  height: number | null
+}
+
+// Modül-içi cache: id → url (veya null = görsel yok). Runtime, kalıcı değil.
+const _cache = new Map<string, string | null>()
+
+// ── Toplu istek birleştirici — yalnız track (B2.3, 2026-07-19) ──
+// Aynı anda görünür olan track kapakları (bir liste render'ında observer'lar
+// aynı birkaç frame içinde tetiklenir) 40ms'lik pencerede biriktirilip tek
+// /api/images/tracks?ids=... çağrısında birleşir: 20 kapak = 20 auth'lu istek
+// yerine 1. Batch yalnız DB-cache'li görselleri bilir; cache'te olmayanlar
+// (missing) mevcut tekil uca düşer — canlı Spotify çekme + arka plan Storage
+// cache davranışı orada, birebir korunur. Artist/playlist tekil yolda kalır
+// (artist isim-köprülü ayrı uç, playlist nadiren liste halinde).
+const BATCH_WINDOW_MS = 40
+const BATCH_MAX = 50
+
+type ImageResolver = (images: SpotifyImage[] | null) => void
+let pendingTrackBatch: Map<string, ImageResolver[]> | null = null
+let batchTimer: ReturnType<typeof setTimeout> | null = null
+
+async function fetchSingleTrackImages(id: string): Promise<SpotifyImage[] | null> {
+  try {
+    const res = await fetch(`/api/images/track/${id}`)
+    if (!res.ok) return null
+    const data = (await res.json()) as { images?: SpotifyImage[] }
+    return data.images ?? null
+  } catch {
+    return null
+  }
+}
+
+function flushTrackBatch() {
+  const batch = pendingTrackBatch
+  pendingTrackBatch = null
+  if (batchTimer) {
+    clearTimeout(batchTimer)
+    batchTimer = null
+  }
+  if (!batch || batch.size === 0) return
+
+  void (async () => {
+    const ids = [...batch.keys()]
+    let found: Record<string, SpotifyImage[]> = {}
+    try {
+      const res = await fetch(`/api/images/tracks?ids=${ids.join(',')}`)
+      if (res.ok) {
+        const data = (await res.json()) as { found?: Record<string, SpotifyImage[]> }
+        found = data.found ?? {}
+      }
+    } catch {
+      // Batch ucu düşerse hiçbir görsel kaybolmaz — hepsi tekil yola düşer.
+    }
+
+    for (const id of ids) {
+      const resolvers = batch.get(id)!
+      const images = found[id]
+      if (images) {
+        for (const r of resolvers) r(images)
+      } else {
+        // Cache'te yok (veya batch başarısız) → tekil uç: canlı Spotify +
+        // arka planda Storage'a kalıcı kopya (bir sonraki açılış batch'ten gelir).
+        void fetchSingleTrackImages(id).then((imgs) => {
+          for (const r of resolvers) r(imgs)
+        })
+      }
+    }
+  })()
+}
+
+function requestTrackImages(id: string): Promise<SpotifyImage[] | null> {
+  return new Promise((resolve) => {
+    if (!pendingTrackBatch) pendingTrackBatch = new Map()
+    const resolvers = pendingTrackBatch.get(id) ?? []
+    resolvers.push(resolve)
+    pendingTrackBatch.set(id, resolvers)
+
+    if (pendingTrackBatch.size >= BATCH_MAX) {
+      flushTrackBatch()
+      return
+    }
+    if (!batchTimer) batchTimer = setTimeout(flushTrackBatch, BATCH_WINDOW_MS)
+  })
+}
+
+function pickImage(images: SpotifyImage[], targetSize: number): string | null {
+  if (images.length === 0) return null
+  // width null olabilir (Spotify playlist kapakları): null'ları en sona koy,
+  // hedef boyuta en yakın (ondan büyük tercih) görseli seç.
+  const withW = images.filter((im): im is SpotifyImage & { width: number } => typeof im.width === 'number')
+  if (withW.length === 0) return sizedUrl(images[0]!.url, targetSize) // boyut bilinmiyor → ilkini al
+  const sorted = withW.sort((a, b) => a.width - b.width)
+  const bigEnough = sorted.find((im) => im.width >= targetSize)
+  return sizedUrl((bigEnough ?? sorted[sorted.length - 1]!).url, targetSize)
+}
+
+/**
+ * P0 (2026-07-24): Kendi Supabase Storage kopyalarımız 640×640 sabit servis
+ * ediliyordu — 36px'lik yere 111 KB inmek (~57× israf, Lighthouse'ta ölçüldü).
+ * Storage image-transform CANLI test edildi: `render/image/public` + `?width`
+ * → 111 KB → 2 KB. Yalnız KENDİ Storage URL'lerimize uygulanır (Spotify CDN
+ * transform desteklemez). DPR için 2× istenir (retina netliği korunur).
+ */
+export function sizedUrl(url: string, size: number): string {
+  if (!url.includes('/storage/v1/object/public/')) return url // Spotify CDN vb. → dokunma
+  const px = Math.min(Math.round(size * 2), 640) // 2× DPR, üst sınır kaynağın 640'ı
+  // PERF-4 (2026-07-24): webp — canlı test 2434→2000 bytes. Storage transform
+  // Accept header'a bakmadan format=webp'yi doğrudan uygular; tüm modern
+  // tarayıcılar destekler (CanIUse %98+), fallback gerekmez.
+  return (
+    url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') +
+    `?width=${px}&height=${px}&resize=cover&quality=80&format=webp`
+  )
+}
+
+export function CoverArt({
+  kind,
+  id,
+  size = 64,
+  fallback,
+  fallbackTitle,
+  fallbackSubtitle,
+  alt = '',
+  className,
+  rounded,
+  src,
+}: CoverArtProps) {
+  const cacheKey = `${kind}:${id}`
+  const [url, setUrl] = useState<string | null>(() => src ?? _cache.get(cacheKey) ?? null)
+  // resolved: fetch tamamlandı mı? Cache'te giriş VARSA (url veya kesin-null)
+  // sonuç bellidir. Aksi halde henüz çekiliyor → skeleton göster.
+  // src verildiyse sonuç en baştan bellidir — skeleton hiç gösterilmez.
+  const [resolved, setResolved] = useState<boolean>(() => src != null || _cache.has(cacheKey))
+  const [loaded, setLoaded] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    // Sunucudan hazır URL geldiyse hiçbir ağ işi yapma — observer bile kurma.
+    if (src != null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUrl(src)
+      setResolved(true)
+      return
+    }
+    // Zaten cache'te (url veya kesin-yok) ise fetch etme. id/kind değiştiğinde
+    // state'i cache sonucuna göre eşitlemek gerekir; setState burada bilinçli.
+    if (_cache.has(cacheKey)) {
+      setUrl(_cache.get(cacheKey) ?? null)
+      setResolved(true)
+      return
+    }
+    setResolved(false)
+
+    const el = ref.current
+    if (!el) return
+
+    let cancelled = false
+    const ac = new AbortController()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return
+        observer.disconnect()
+
+        void (async () => {
+          try {
+            let images: SpotifyImage[] | null
+            if (kind === 'track') {
+              images = await requestTrackImages(id)
+            } else {
+              const endpoint =
+                kind === 'artist'
+                  ? `/api/images/artist?name=${encodeURIComponent(id)}`
+                  : `/api/images/${kind}/${id}`
+              const res = await fetch(endpoint, { signal: ac.signal })
+              images = res.ok ? ((await res.json()) as { images?: SpotifyImage[] }).images ?? null : null
+            }
+
+            if (!images || images.length === 0) {
+              _cache.set(cacheKey, null)
+              if (!cancelled) setResolved(true)
+              return
+            }
+            const picked = pickImage(images, size)
+            _cache.set(cacheKey, picked)
+            if (!cancelled) {
+              setUrl(picked)
+              setResolved(true)
+            }
+          } catch (error) {
+            if (isAbortError(error) || cancelled) return
+            _cache.set(cacheKey, null)
+            if (!cancelled) setResolved(true)
+          }
+        })()
+      },
+      { rootMargin: '200px' },
+    )
+
+    observer.observe(el)
+    return () => {
+      cancelled = true
+      ac.abort()
+      observer.disconnect()
+    }
+  }, [cacheKey, kind, id, size, src])
+
+  return (
+    <span
+      ref={ref}
+      className={`${styles.wrap} ${rounded ? styles.rounded : ''} ${className ?? ''}`}
+      style={{ width: size, height: size }}
+    >
+      {url ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={alt}
+            className={`${styles.img} ${
+              src != null ? styles.imgInstant : loaded ? styles.imgLoaded : ''
+            }`}
+            onLoad={() => setLoaded(true)}
+            // src sunucudan hazır geldiyse tarayıcı da ERTELEMEMELİ. Aksi
+            // hâlde ağ isteğini kaldırmış olur ama görsel yine geç boyanırdı
+            // — Efendim'in "tak diye gelsin" isteği yarım kalırdı.
+            loading={src != null ? 'eager' : 'lazy'}
+            fetchPriority={src != null ? 'high' : 'auto'}
+            decoding={src != null ? 'sync' : 'async'}
+            draggable={false}
+          />
+          {/* Görsel decode edilene kadar shimmer.
+              src hazırsa gösterilmez: kapak zaten anında boyanıyor, araya
+              shimmer sokmak "tak diye geldi" hissini titremeye çevirirdi. */}
+          {!loaded && src == null && <span className={styles.skeleton} aria-hidden="true" />}
+        </>
+      ) : !resolved ? (
+        // Henüz çekiliyor (fetch/observer sürüyor) → yükleniyor hissi
+        <span className={styles.skeleton} aria-hidden="true" />
+      ) : fallbackTitle ? (
+        // Kesin görsel yok → deterministik gradyan (§3.7): boş gri kutu bırakma
+        (() => {
+          const fb = coverFallback(fallbackTitle, fallbackSubtitle)
+          return (
+            <span
+              className={styles.generated}
+              style={{ background: fb.background }}
+              aria-hidden="true"
+            >
+              <span
+                className={styles.generatedInitial}
+                style={{ fontSize: Math.max(12, Math.round(size * 0.42)) }}
+              >
+                {fb.initial}
+              </span>
+            </span>
+          )
+        })()
+      ) : (
+        // Kesin görsel yok, ad da verilmemiş → durağan fallback ikonu
+        <span className={styles.placeholder}>{fallback}</span>
+      )}
+    </span>
+  )
+}

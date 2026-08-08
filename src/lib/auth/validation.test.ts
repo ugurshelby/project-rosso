@@ -45,4 +45,11 @@ describe('safeNextPath (open redirect koruması)', () => {
     expect(safeNextPath('http://evil.com')).toBe('/dashboard')
     expect(safeNextPath('javascript:alert(1)')).toBe('/dashboard')
   })
+
+  it('query string içeren göreli yolu geçirir (kayıt onay akışı: /login?confirmed=1)', () => {
+    // Register formu emailRedirectTo'da next=/login?confirmed=1 gönderir; callback
+    // bunu safeNextPath'ten geçirir. Bu yol kabul edilmezse onaydan sonra kullanıcı
+    // yanlış yere gider. Aynı-origin + '/' başlangıçlı → güvenli.
+    expect(safeNextPath('/login?confirmed=1')).toBe('/login?confirmed=1')
+  })
 })

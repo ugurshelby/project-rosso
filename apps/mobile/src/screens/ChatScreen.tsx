@@ -1,0 +1,287 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { EmptyState, Loading, Text } from '@/components/ui'
+import { useMessages, useSendMessage, markMessageRead, type ChatMessage } from '@/lib/queries'
+import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
+import { OfflineNotice } from '@/components/offline'
+
+/**
+ * Sohbet ekranı — M6 mesaj GÖNDERME (mobil-design.md §Instagram sohbet).
+ * Sohbet listesinden (SocialScreen → SocialNavigator) push ile açılır.
+ *
+ * Kurallar (design.md): mesaj baloncukları benimki accent / karşı yüzey;
+ * min 44pt gönder butonu; min 14px metin; klavye açılınca input yukarı
+ * (KeyboardAvoidingView — layout animasyonu değil, native davranış); yatay
+ * scroll yok. Gerçek-zaman aboneliği YOK (web'de var) — gönderdikten sonra
+ * cache invalidate ile yenilenir; V1 için yeterli, sonraki katman realtime.
+ */
+export function ChatScreen({ route }: { route: { params: { conversationId: string; title?: string } } }) {
+  const { conversationId } = route.params
+  const q = useMessages(conversationId)
+  const send = useSendMessage(conversationId)
+  const [draft, setDraft] = useState('')
+  const listRef = useRef<FlatList<ChatMessage>>(null)
+
+  const meId = q.data?.meId ?? ''
+  // `?? []` her render'da yeni dizi üretir → aşağıdaki useEffect her render'da
+  // yeniden koşar (okundu-işaretleme RPC'sini gereksiz yere tekrar çağırırdı).
+  const messages = useMemo(() => q.data?.messages ?? [], [q.data?.messages])
+
+  // Karşı tarafın okunmamış mesajlarını okundu işaretle (sohbet açılışında).
+  useEffect(() => {
+    if (!meId || messages.length === 0) return
+    for (const m of messages) {
+      if (m.senderId !== meId && m.readAt === null) markMessageRead(m.id)
+    }
+  }, [meId, messages])
+
+  /**
+   * Yeni mesaj gelince/gönderilince en alta kaydır (native, layout animasyonu değil).
+   *
+   * ⚠ `requestAnimationFrame` İPTAL EDİLİR (2026-08-04 denetimi): kare
+   * zamanlanmışken kullanıcı geri tuşuna basarsa, callback sökülmüş bir
+   * FlatList'e erişir. `listRef.current?.` optional chaining çökmeyi önler ama
+   * zamanlanmış kare yine de tutulur — iptal, hem sızıntıyı hem gereksiz işi keser.
+   */
+  const rafRef = useRef<number | null>(null)
+  const scrollToEnd = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      listRef.current?.scrollToEnd({ animated: true })
+    })
+  }, [])
+
+  useEffect(() => {
+    if (messages.length > 0) scrollToEnd()
+  }, [messages.length, scrollToEnd])
+
+  // Ekran sökülürken bekleyen kareyi bırak.
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
+
+  /*
+   * ⚠ MESAJ İSTİSNASI (Efendim onayı, 2026-08-07):
+   *   *"mesaj geçmişi offline okunur, gönderme pasif görünür — panel çıkmaz."*
+   *
+   *   Bu yüzden burada `ConnectionLost` YOK. Geçmiş önbellekten görünür
+   *   (cache katmanı `messages`, 7 gün), yalnız composer pasifleşir.
+   *   Gizlemek yerine pasifleştirmek: kullanıcı özelliğin VAR olduğunu
+   *   görsün (§10.3, Recognition over Recall).
+   */
+  const offline = useOnlineStatus()
+
+  const onSend = useCallback(() => {
+    const body = draft.trim()
+    if (body.length === 0 || send.isPending) return
+    send.mutate(body, {
+      onSuccess: () => {
+        setDraft('')
+        scrollToEnd()
+      },
+    })
+  }, [draft, send, scrollToEnd])
+
+  if (q.isLoading) return <Loading />
+  if (q.isError) return <EmptyState title="Sohbet yüklenemedi" body="Tekrar dene." />
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+      >
+        {messages.length === 0 ? (
+          <View style={styles.flex}>
+            <EmptyState title="Sohbet başlasın" body="İlk mesajı sen yaz." />
+          </View>
+        ) : (
+          <FlatList
+            ref={listRef}
+            data={messages}
+            keyExtractor={(m) => m.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => <Bubble message={item} mine={item.senderId === meId} />}
+            onContentSizeChange={scrollToEnd}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+
+        {send.isError ? (
+          // §3.1: hata accent DEĞİLDİR — mor "buradasın/bunu yapabilirsin" der,
+          // bir şeyin bozuk olduğunu söylemez. (2026-08-04 müfettiş turu.)
+          <Text
+            variant="eyebrow"
+            color={colors.error}
+            style={styles.errorLine}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+          >
+            {(send.error as Error)?.message ?? 'Mesaj gönderilemedi.'}
+          </Text>
+        ) : null}
+
+        {offline ? <OfflineNotice style={styles.offlineNotice} /> : null}
+
+        <View style={styles.composer}>
+          <TextInput
+            style={styles.input}
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Mesaj yaz…"
+            placeholderTextColor={colors.textTertiary}
+            multiline
+            maxLength={2000}
+            editable={!send.isPending && !offline}
+            accessibilityLabel="Mesaj metni"
+            accessibilityHint={offline ? 'Çevrimdışıyken mesaj gönderilemez' : undefined}
+          />
+          <Pressable
+            onPress={onSend}
+            disabled={draft.trim().length === 0 || send.isPending || offline}
+            style={[
+              styles.sendBtn,
+              (draft.trim().length === 0 || send.isPending || offline) && styles.sendBtnDisabled,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Gönder"
+            accessibilityState={{ disabled: offline }}
+          >
+            {send.isPending ? (
+              <ActivityIndicator color={colors.accentFg} size="small" />
+            ) : (
+              <Text variant="label" color={colors.accentFg}>Gönder</Text>
+            )}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
+}
+
+/** Baloncuk altındaki saat — `14:32`. Cihazın yerel saatine göre. */
+function saat(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+}
+
+function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
+  const zaman = saat(message.createdAt)
+  return (
+    <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowOther]}>
+      <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
+        <Text variant="body" color={mine ? colors.accentFg : colors.textPrimary}>
+          {message.body}
+        </Text>
+        {/* Zaman damgası + okundu (2026-08-05 denetimi): veri (`createdAt`,
+            `readAt`) zaten geliyordu ama HİÇ gösterilmiyordu — kullanıcı
+            mesajın ne zaman gittiğini ve okunup okunmadığını göremiyordu.
+            Okundu yalnız KENDİ mesajımda anlamlı; karşı tarafınkinde
+            göstermek bilgi vermez. */}
+        <View style={styles.meta}>
+          {zaman ? (
+            <Text
+              style={styles.metaText}
+              color={mine ? colors.accentFg : colors.textSecondary}
+            >
+              {zaman}
+            </Text>
+          ) : null}
+          {mine ? (
+            <Text
+              style={styles.metaText}
+              color={colors.accentFg}
+              accessibilityLabel={message.readAt ? 'Okundu' : 'İletildi'}
+            >
+              {message.readAt ? '✓✓' : '✓'}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  offlineNotice: { marginHorizontal: space[4], marginBottom: space[2] },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  listContent: { paddingHorizontal: space[4], paddingVertical: space[4], gap: space[2] },
+  bubbleRow: { flexDirection: 'row' },
+  rowMine: { justifyContent: 'flex-end' },
+  rowOther: { justifyContent: 'flex-start' },
+  bubble: {
+    maxWidth: '78%',
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    borderRadius: radius.lg,
+  },
+  // Saat + okundu satırı: baloncuğun İÇİNDE, metnin altında, sağa yaslı.
+  // `opacity` ile geri plana atılır — mesajın kendisi baskın kalmalı.
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: space[1],
+    marginTop: space[1],
+    opacity: 0.7,
+  },
+  metaText: { fontSize: fontSize.xs },
+  bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: radius.sm },
+  bubbleOther: {
+    backgroundColor: colors.navBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderBottomLeftRadius: radius.sm,
+  },
+  errorLine: { paddingHorizontal: space[4], paddingBottom: space[2], fontSize: fontSize.sm },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.navBg,
+  },
+  input: {
+    flex: 1,
+    minHeight: sizing.buttonHeight,
+    maxHeight: 120,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bg,
+    color: colors.textPrimary,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    fontSize: fontSize.base,
+  },
+  sendBtn: {
+    minWidth: 72,
+    minHeight: sizing.buttonHeight,
+    paddingHorizontal: space[4],
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendBtnDisabled: { opacity: 0.45 },
+})

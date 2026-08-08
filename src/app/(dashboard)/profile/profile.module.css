@@ -1,0 +1,81 @@
+/* Profile page layout */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 1100px;
+}
+
+/* Desktop 2-column grid */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.leftCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rightCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* 2×2 alt kart grid: StreakGenre (tam genişlik) + TopArtist + Discovery */
+.bottomGrid {
+  display: grid;
+  /* StreakGenre kendi içinde zaten 2 sütun (streak + genre),
+     TopArtist ve Discovery yan yana */
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* StreakGenreCard kendi grid'i var, tam genişlik kaplasın */
+.bottomGrid > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* Tablet — single column */
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rightCol {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+}
+
+/* Mobile — full single column */
+@media (max-width: 640px) {
+  .page {
+    gap: 1rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .rightCol {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .bottomGrid > :first-child {
+    grid-column: 1;
+  }
+}

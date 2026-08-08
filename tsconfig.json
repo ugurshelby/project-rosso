@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@rosso/shared-types": ["./packages/shared-types/src/database.ts"]
     }
   },
   "include": [
@@ -30,5 +31,13 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "design-components", "ytmusicapi-repository"]
+  "exclude": [
+    "node_modules",
+    "design-components",
+    "ytmusicapi-repository",
+    "docs",
+    "rosso-landing-page-redesign-spec",
+    "apps",
+    "packages"
+  ]
 }

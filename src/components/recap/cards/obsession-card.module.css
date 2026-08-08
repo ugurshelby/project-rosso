@@ -1,0 +1,144 @@
+/* A13.5 — "Takıntı" kartı (P6).
+   ★ Bağlayıcı: 1:1 kilidi · ellipsis YASAK · dikey yazım YASAK ·
+     dikey merkez varsayılan · yorum cümlesi yok. */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  background: #050506;
+  container-type: size;
+  overflow: hidden;
+}
+
+/* Tek radyal parlama — tek katman kuralı. Alttan geliyor: kart "derinlik"
+   hissi versin, takıntı bir çukurdur. */
+.glow {
+  position: absolute;
+  inset: auto auto -25% -20%;
+  width: 80%;
+  height: 80%;
+  background: radial-gradient(
+    ellipse at 20% 80%,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.028) 42%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+/* H-FAZ 0 (2026-08-02): dikey padding genislik tabanliydi (`cqw`) — dar
+   telefonda story-bar ve kunye seridinin altina giriyordu. Yatay padding
+   korunur; dikey chrome token'indan gelir (recap-stage.module.css). */
+.content {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  padding: var(--recap-chrome-top, 40px) clamp(1.25rem, 5cqw, 3.5rem)
+    var(--recap-chrome-bottom, 56px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1.5rem, 5cqh, 3rem);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.5rem, 1.5cqw, 0.7rem);
+  letter-spacing: 0.2em;
+  color: var(--color-text-tertiary);
+  margin-bottom: clamp(0.5rem, 1.5cqh, 1rem);
+}
+
+/* Şarkı adı: uzun olabilir → SARAR, kesilmez. Ellipsis yasak. */
+.title {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.6rem, 7.5cqw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.artist {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.7rem, 2.2cqw, 1.05rem);
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.56);
+  margin-top: clamp(0.3rem, 1.2cqh, 0.7rem);
+  overflow-wrap: anywhere;
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.85rem, 3cqh, 1.75rem);
+}
+
+/* Asıl sayı — kartın tüm iddiası. */
+.big {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.1rem, 0.6cqh, 0.35rem);
+}
+
+.bigNum {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(3rem, 16cqw, 8.5rem);
+  line-height: 0.86;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.bigUnit {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.8cqw, 0.85rem);
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.44);
+}
+
+/* Yan sayılar — bağlam, iddia değil. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1rem, 4cqw, 2.5rem);
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.metaLabel {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.45rem, 1.4cqw, 0.65rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.metaValue {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.75rem, 2.4cqw, 1.15rem);
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .content {
+    gap: clamp(1rem, 4cqh, 2rem);
+  }
+
+  .meta {
+    gap: clamp(0.75rem, 3cqw, 1.5rem);
+  }
+}

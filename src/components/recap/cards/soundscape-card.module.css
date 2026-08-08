@@ -1,0 +1,179 @@
+/* Kart 8 — "The Soundscape Horizon" (Plan 01 §5.4).
+   Zaman = ufuk çizgisi. Yoğun saatler glass ışık sütunu olarak yükselir. */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  /* Atmosferik zemin — nötr gece-mavisi, tek katman (kirli leke yok). Off-white
+     metin kontrastını korur (Dark Mode First). */
+  background:
+    radial-gradient(120% 80% at 50% 120%,
+      color-mix(in srgb, var(--color-accent) 10%, #070a12) 0%, #05070d 70%),
+    #05070d;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+}
+
+/* Sol üst asimetrik başlık bloğu. */
+.head {
+  position: relative;
+  z-index: 2;
+  padding: clamp(3rem, 12cqh, 6rem) clamp(1.5rem, 6cqw, 4rem) 0;
+}
+
+.eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.4cqw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: var(--space-3);
+}
+
+/* Devasa saat aralığı — poster ölçek (Archivo Black). */
+.range {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: clamp(0.5rem, 2cqw, 1.25rem);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 13cqw, 6rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #f4f1ee;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rangeDash {
+  color: var(--color-accent);
+  font-weight: 400;
+}
+
+.atmosphere {
+  display: inline-block;
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.6cqw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--color-accent);
+}
+
+/* Ufuk + sütunlar — alt yarıyı kaplar, dikeyde büyük boşluk (nefes). */
+.horizon {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  margin-top: auto;
+  padding: 0 clamp(1rem, 4cqw, 3rem) clamp(3rem, 9cqh, 5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* Brutalist ufuk çizgisi — tüm genişlik.
+   H-FAZ 3 (2026-08-02): çizgi düzdü, zirve saatle ilişkisi yoktu (R3:
+   "grafik etiketle birleşik değil"). Artık zirvenin yatay konumunda
+   (`--peak-x`, bileşenden gelir) accent'e dönüp parlıyor — göz sütunu
+   aramadan zirveyi buluyor. Değişken yoksa (eski payload) çizgi eski
+   düz hâline döner. */
+.horizonLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(3.6rem, 11cqh, 5.6rem);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35) 12%,
+    rgba(255, 255, 255, 0.35) 88%,
+    transparent
+  );
+}
+
+/* Zirve halesi — ufuk çizgisi üzerinde tek yumuşak leke.
+   TEK katman (recap kart kuralı: üst üste blur yasak).
+
+   ⚠ `--peak-x` sütun şeridine göre yüzdedir; `.horizon`ın yatay padding'i
+   varsa yüzde kutunun tamamına göre hesaplanır ve hale kayar. `left`
+   padding'den başlatılıp genişlik padding kadar daraltılarak sütunların
+   yaşadığı alana hizalanır. */
+.horizonGlow {
+  --horizon-pad: clamp(1rem, 4cqw, 3rem);
+  position: absolute;
+  left: calc(var(--horizon-pad) + (100% - 2 * var(--horizon-pad)) * var(--peak-ratio, 0.5));
+  bottom: clamp(3.6rem, 11cqh, 5.6rem);
+  width: clamp(90px, 22cqw, 200px);
+  height: 2px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 50%,
+    color-mix(in srgb, var(--color-accent) 85%, transparent),
+    transparent 70%
+  );
+  box-shadow: 0 0 40px 6px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  pointer-events: none;
+}
+
+.columns {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2px, 0.6cqw, 6px);
+  height: clamp(90px, 34cqh, 260px);
+}
+
+/* Işık sütunu — glassmorphic panel (§5.4.2), düz renk değil. Yükseklik
+   --h (0..1) oranından; scaleY ile animasyon transform-origin alt. */
+.column {
+  flex: 1;
+  min-width: 0;
+  height: calc(max(var(--h), 0.04) * 100%);
+  border-radius: 2px 2px 0 0;
+  transform-origin: bottom;
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: none;
+}
+
+/* Zirve saat — accent rim + glow, dikkat çeker. */
+.columnPeak {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-accent) 55%, transparent) 0%,
+    color-mix(in srgb, var(--color-accent) 14%, transparent) 100%
+  );
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+  box-shadow: 0 0 24px -4px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
+/* Saat kılavuzu — 00/06/12/18, çizginin altında sessiz. */
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.2cqw, 11px);
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column {
+    transition: none;
+  }
+}

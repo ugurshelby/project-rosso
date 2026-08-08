@@ -3,16 +3,57 @@
 /* ─── Page shell ─── */
 .page {
   position: relative;
-  min-height: 100vh;
+  /* FAZ 1: `dvh` → `svh`. `dvh` scroll sırasında adres çubuğu gizlenirken
+     DEĞİŞİR; sayfa kabuğu bu yüzden yeniden ölçülüp altındaki her şeyi
+     kaydırıyordu. `svh` sabittir → kayma yok. Sadece taban yükseklik;
+     içerik uzunsa `min-height` zaten büyür. */
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  /* overflow-x:hidden sticky'yi kırar (y overflow auto hesaplanır) — clip kullan */
+  overflow-x: clip;
+
+  /* A-FAZ 0.2 (2026-08-02) — O1: mobilde nav ALTA sabitleniyor
+     (`position: fixed; bottom`) ve sayfa içeriğinin son kısmını örtüyordu.
+     Bu token nav'ın kapladığı dikey alanı TEK yerden bildirir; içerik
+     bölümleri kendi alt boşluklarını buradan alır.
+
+     Masaüstünde nav üstte → offset 0 (içerik altta serbest). */
+  --marketing-bottom-nav-offset: 0px;
+}
+
+@media (max-width: 600px) {
+  .page {
+    /* nav yüksekliği (~52px) + alt boşluk + güvenli alan */
+    --marketing-bottom-nav-offset: calc(52px + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .main {
   flex: 1;
   position: relative;
   z-index: 1;
+  background: linear-gradient(
+    180deg,
+    #000 0%,
+    color-mix(in srgb, var(--landing-bg-sunken) 42%, #000) 14%,
+    color-mix(in srgb, var(--landing-bg-base) 28%, #000) 48%,
+    color-mix(in srgb, var(--landing-bg-sunken) 38%, #000) 82%,
+    #000 100%
+  );
+}
+
+/* Sayfa düzeyi grain — bölüm bazlı tekrarları azaltır (performans + bütünlük). */
+.main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.026;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 /* ─── Ambient orbs ─── */
@@ -27,20 +68,22 @@
 .ambientOrb1 {
   width: 800px;
   height: 800px;
-  background: radial-gradient(circle, rgba(245,158,11,0.10) 0%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, transparent 65%);
   top: -300px;
   left: -250px;
 }
 .ambientOrb2 {
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 4%, transparent) 0%, transparent 65%);
   bottom: 10%;
   right: -200px;
 }
 
 /* ════════════════════════════════════════════
-   NAV — floating pill
+   NAV — floating glassmorphism pill
+   Desktop: fixed top, fades into page from top
+   Mobile: bottom bar, fades from bottom
    ════════════════════════════════════════════ */
 .nav {
   position: fixed;
@@ -54,10 +97,46 @@
   gap: var(--space-4);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 14%, rgba(255, 255, 255, 0.06));
+  background: color-mix(in srgb, var(--color-bg-sunken) 78%, rgba(0, 0, 0, 0.62));
+  backdrop-filter: blur(28px) saturate(1.15);
+  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 9%, transparent),
+    0 10px 44px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+/* Fade halo above nav — hero koyu kapısıyla uyumlu */
+.navFade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  z-index: 49;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-bg-sunken) 88%, #000) 0%,
+    transparent 100%
+  );
+}
+
+@media (max-width: 600px) {
+  .nav {
+    /* Mobile: move to bottom */
+    top: auto;
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-full);
+  }
+
+  .navFade {
+    top: auto;
+    bottom: 0;
+    height: 140px;
+    background: linear-gradient(to top, var(--color-bg) 0%, transparent 100%);
+  }
 }
 
 .brand {
@@ -82,6 +161,7 @@
   border: 1.5px solid var(--color-accent);
   border-radius: 3px;
   flex-shrink: 0;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-accent) 28%, transparent);
 }
 
 .brandDot {
@@ -104,46 +184,46 @@
 }
 
 .navLink {
+  position: relative;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-text-secondary);
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
   text-decoration: none;
   border-radius: var(--radius-full);
-  transition: color var(--duration-base) ease, background var(--duration-base) ease;
+  transition: color 180ms ease, background 180ms ease;
   white-space: nowrap;
+}
+
+.navLink::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: var(--space-3);
+  right: var(--space-3);
+  height: 1px;
+  background: var(--color-accent);
+  border-radius: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .navLink:hover {
   color: var(--color-text-primary);
-  background: var(--color-bg-sunken);
+  background: color-mix(in srgb, var(--color-bg-sunken) 70%, rgba(0, 0, 0, 0.4));
+}
+
+.navLink:hover::after {
+  transform: scaleX(1);
 }
 
 .navCta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  font-family: var(--font-geist-mono), monospace;
+  padding: 0.55rem 1.15rem;
   font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  background: var(--color-accent);
-  color: #000;
-  border-radius: var(--radius-full);
-  text-decoration: none;
-  transition: background var(--duration-base) ease,
-              transform var(--duration-slow) var(--ease-default);
-  white-space: nowrap;
-}
-
-.navCta:hover {
-  background: var(--color-accent-hover);
-  transform: translateY(-1px);
 }
 
 .navLinkHideMobile { }
@@ -155,21 +235,775 @@
 /* ════════════════════════════════════════════
    HERO
    ════════════════════════════════════════════ */
+
+/* Hero + marquee — tam ekran ikna paneli, sinematik koyu kapı */
+.heroViewport {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  /* FAZ 1: `dvh` → `svh` — hero tam ekran açılışta adres çubuğu yüzünden
+     zıplıyordu (bkz. `.page`). */
+  min-height: 100svh;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 90% 65% at 22% 0%,
+      color-mix(in srgb, var(--landing-glow-rose) 8%, var(--landing-bg-base)) 0%,
+      color-mix(in srgb, var(--landing-glow-silver) 6%, var(--landing-bg-base)) 38%,
+      color-mix(in srgb, var(--landing-bg-sunken) 92%, #000) 58%,
+      #000 100%
+    );
+}
+
+/* ── Sinematik atmosfer katmanları (dekoratif) ── */
+.heroAtmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.heroAtmosphereOrbWarm {
+  position: absolute;
+  width: min(72vw, 920px);
+  height: min(58vw, 720px);
+  top: -8%;
+  left: -8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 55% 48% at 42% 38%,
+    color-mix(in srgb, var(--landing-glow-rose) 24%, transparent) 0%,
+    color-mix(in srgb, var(--landing-glow-silver) 6%, transparent) 48%,
+    transparent 68%
+  );
+  filter: blur(64px);
+  opacity: 0.92;
+}
+
+.heroAtmosphereOrbCool {
+  position: absolute;
+  width: min(44vw, 480px);
+  height: min(44vw, 480px);
+  top: 18%;
+  right: -4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--landing-glow-violet) 18%, transparent) 0%,
+    color-mix(in srgb, var(--landing-glow-wine) 6%, transparent) 42%,
+    transparent 68%
+  );
+  filter: blur(88px);
+  opacity: 0.8;
+}
+
+/* İki kolon arasından sızan ışık — kapı aralığı */
+.heroAtmospherePortal {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .heroAtmospherePortal {
+    display: block;
+    position: absolute;
+    top: 12%;
+    bottom: 18%;
+    left: 54%;
+    width: 1px;
+    transform: translateX(-50%);
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--color-accent) 55%, #fff) 35%,
+      color-mix(in srgb, var(--color-accent) 80%, #fff) 50%,
+      color-mix(in srgb, var(--color-accent) 45%, transparent) 72%,
+      transparent 100%
+    );
+    box-shadow:
+      0 0 48px 10px color-mix(in srgb, var(--color-accent) 18%, transparent),
+      0 0 120px 32px color-mix(in srgb, var(--color-accent) 9%, transparent);
+    opacity: 0.68;
+  }
+}
+
+.heroAtmosphereVignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 78% 62% at 50% 44%,
+      transparent 32%,
+      rgba(0, 0, 0, 0.52) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.55) 0%,
+      transparent 22%,
+      transparent 78%,
+      rgba(0, 0, 0, 0.72) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.45) 0%,
+      transparent 28%,
+      transparent 72%,
+      rgba(0, 0, 0, 0.5) 100%
+    );
+}
+
+.heroAtmosphereGrain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
 .hero {
   position: relative;
   z-index: 1;
   width: 100%;
   max-width: var(--container-xl);
   margin: 0 auto;
-  padding: clamp(8rem, 18vw, 12rem) var(--space-6) clamp(4rem, 8vw, 6rem);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(6rem, 12vh, 8rem) var(--space-6) clamp(2rem, 5vh, 3.5rem);
 }
 
-/* Mono eyebrow label */
+.heroContent {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: min(44rem, 94vw);
+  min-height: min(48vh, 480px);
+  padding-left: clamp(var(--space-5), 2.8vw, var(--space-8));
+}
+
+/* Gümüş spot — başlığın üstünden düşen sinema ışığı */
+.heroContent::after {
+  content: '';
+  position: absolute;
+  top: -35%;
+  left: -25%;
+  width: 150%;
+  height: 75%;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 52% 42% at 32% 0%,
+    var(--landing-spot-core),
+    var(--landing-spot-soft) 38%,
+    transparent 72%
+  );
+  filter: blur(8px);
+}
+
+/* Sol kenar gümüş ışık şeridi */
+.heroContent::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  border-radius: 2px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--landing-glow-rose) 55%, #fff) 18%,
+      color-mix(in srgb, var(--landing-glow-violet) 45%, var(--color-accent)) 52%,
+      color-mix(in srgb, var(--landing-glow-wine) 35%, transparent) 100%
+    );
+  opacity: 0.82;
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--landing-glow-rose) 14%, transparent),
+    0 0 48px color-mix(in srgb, var(--landing-glow-violet) 10%, transparent);
+}
+
+/* Sağ görsel sütun — yalnız geniş masaüstünde (asimetrik hero). Mobil/tablette
+   gizli → yatay scroll yok, metin tam genişlik. */
+.heroVisual {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    display: grid;
+    /* Asimetrik: sol metin daha geniş (7), sağ görsel dar (5). 3 eşit kart
+       değil — landing-design.md §5 asimetri kuralı. */
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4.5rem);
+  }
+  .heroVisual {
+    display: block;
+    position: relative;
+    min-height: 420px;
+  }
+}
+
+/* FAZ 1 (2026-08-05) — tablet: `transform: scale(0.82)` KALDIRILDI.
+   `scale` düzeni gerçekten küçültmez, yalnız boyar: kart 300px yer kaplamaya
+   devam eder ama 246px görünür, altında ölü boşluk kalır; metin de bulanık
+   ölçeklenir ve dokunma hedefleri küçülür (44px kural altına düşebilir).
+   Bunun yerine kartların KENDİ genişlikleri küçültülüyor — gerçek düzen. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: var(--space-6);
+    padding-top: clamp(5rem, 10vh, 6.5rem);
+    padding-bottom: clamp(2rem, 4vh, 3rem);
+  }
+
+  .heroContent {
+    min-height: 0;
+    padding-left: clamp(var(--space-4), 2vw, var(--space-6));
+  }
+
+  .heroVisual {
+    display: block;
+    position: relative;
+    min-height: 360px;
+    margin-top: 0;
+  }
+  .floatCards {
+    min-height: 340px;
+  }
+  .floatCardBack {
+    width: 208px;
+    top: 2px;
+    right: 20px;
+  }
+  .floatCardMid {
+    width: 248px;
+    top: 88px;
+    right: 36px;
+  }
+  .floatCardFront {
+    width: 240px;
+    top: 200px;
+  }
+}
+
+/* FAZ 1 (2026-08-05) — mobil (<768px): kartlar artık GİZLİ DEĞİL.
+   Önceden `display: none` ile tamamen kaldırılıyordu; ürünün yüzünü
+   telefonda kimse görmüyordu — landing'in tek işi ürünü göstermekken.
+
+   Neden dikey yığın değil: kartlar mutlak konumlu ve üst üste biniyor;
+   mobilde alt alta dizmek 3 × ~200px ≈ 600px dikey bütçe yerdi ve vitrini
+   ekrandan iterdi. Bunun yerine **yatay scroll-snap şerit**: tek ekran
+   yüksekliği, kullanıcı kaydırarak üçünü de görüyor.
+
+   ⚠ Bu şerit kendi taşma bağlamında (`overflow-x: auto`) — sayfa gövdesi
+   yatay scroll etmiyor (feedback_no_horizontal_scroll kuralı korunuyor). */
+@media (max-width: 767px) {
+  .heroVisual {
+    display: block;
+    position: relative;
+    min-height: 0;
+    margin-top: var(--space-6);
+    /* Şerit kenardan kenara aksın — hero'nun yan boşluğunu iptal et. */
+    margin-inline: calc(-1 * var(--mkt-space-md));
+  }
+
+  /* ⚠ Bu blok dekoratif (`aria-hidden`). Kaydırılabilir kutu tarayıcıda
+     klavyeyle odaklanabilir hâle gelir; `aria-hidden` + odaklanabilir =
+     ekran okuyucu kullanıcısının "boş" bir yere düşmesi. `page.tsx`'te
+     `inert` ile klavye sırasından çıkarıldı. */
+  .floatCards {
+    display: flex;
+    gap: var(--mkt-space-sm);
+    min-height: 0;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding-inline: var(--mkt-space-md);
+    padding-block: var(--space-2);
+    scrollbar-width: none;
+  }
+  .floatCards::-webkit-scrollbar {
+    display: none;
+  }
+  /* Arkadaki ışık halesi mutlak konumluydu; şeritte yeri yok. */
+  .floatCards::before {
+    display: none;
+  }
+
+  .floatCard {
+    position: static;
+    flex: 0 0 auto;
+    width: min(78vw, 300px);
+    /* Yığın eğimleri (rotate) burada geçersiz — şerit düz durmalı. */
+    transform: none;
+    opacity: 1;
+    scroll-snap-align: center;
+  }
+}
+
+/* ── Floating ürün önizleme yığını (dekoratif, aria-hidden) ──
+   Journey / Recap / Kimlik — vitrin mockup'larıyla aynı dil; hero'nun
+   editorial cam yüzeyi ve seyrek amber vurgusuyla uyumlu. */
+.floatCards {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+}
+
+/* Kartların arkasından sızan ışık — kapı içinden */
+.floatCards::before {
+  content: '';
+  position: absolute;
+  top: 46%;
+  left: 42%;
+  width: min(360px, 90%);
+  height: min(360px, 90%);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 35% 38%,
+      color-mix(in srgb, var(--landing-glow-rose) 16%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      circle at 68% 62%,
+      color-mix(in srgb, var(--landing-glow-violet) 14%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 50% 82%,
+      color-mix(in srgb, var(--landing-glow-wine) 8%, transparent) 0%,
+      transparent 48%
+    );
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.floatCard {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  background: color-mix(in srgb, var(--color-bg-elevated) 62%, rgba(0, 0, 0, 0.55));
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--color-text-primary) 5%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+  overflow: hidden;
+}
+
+.floatCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  opacity: 0.9;
+}
+
+.floatCardBack {
+  top: 4px;
+  right: 28px;
+  width: 248px;
+  transform: rotate(-7deg) scale(0.92);
+  opacity: 0.9;
+}
+
+.floatCardMid {
+  top: 108px;
+  right: 48px;
+  width: 300px;
+  padding: var(--space-3);
+  transform: rotate(2.5deg);
+  opacity: 0.96;
+}
+
+.floatCardFront {
+  top: 248px;
+  right: 0;
+  width: 292px;
+  transform: rotate(-1deg);
+}
+
+/* Float kartlar — hafif ton; vitrin kadar canlı değil, hero'da derinlik */
+.floatCardJourney::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-rose) 42%, transparent),
+    color-mix(in srgb, var(--color-text-primary) 10%, transparent)
+  );
+}
+
+.floatCardRecap::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-violet) 40%, transparent),
+    color-mix(in srgb, var(--color-text-primary) 10%, transparent)
+  );
+}
+
+.floatCardJourney {
+  border-color: color-mix(in srgb, var(--landing-glow-rose) 18%, transparent);
+}
+
+.floatCardRecap {
+  gap: 0;
+  border-color: color-mix(in srgb, var(--landing-glow-violet) 16%, transparent);
+}
+
+.floatCardJourney .floatCardEyebrow,
+.floatCardRecap .floatCardEyebrow {
+  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
+}
+
+.floatCardJourney .floatCardTitleAccent {
+  color: var(--color-text-primary);
+}
+
+.floatCardArt {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 132px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.floatCardArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Recap — tam kapak sahnesi */
+.floatCardCoverStage {
+  position: relative;
+  width: 100%;
+  min-height: 168px;
+  border-radius: calc(var(--radius-xl) - 6px);
+  overflow: hidden;
+  background: #12060c;
+}
+
+.floatCardCoverImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.floatCardCoverScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.42) 0%,
+    rgba(0, 0, 0, 0.08) 38%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+  pointer-events: none;
+}
+
+.floatCardCoverTop,
+.floatCardCoverBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.floatCardCoverTop {
+  top: 0;
+}
+
+.floatCardCoverBottom {
+  bottom: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.floatCardPeriod,
+.floatCardCounter {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.floatCardCoverTitle {
+  margin: 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  color: #fff;
+}
+
+.floatCardCoverStats {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Kimlik — ön kart, wine vurgu */
+.floatCardIdentity::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-wine) 44%, transparent),
+    color-mix(in srgb, var(--landing-glow-rose) 18%, transparent)
+  );
+}
+
+.floatCardIdentity {
+  border-color: color-mix(in srgb, var(--landing-glow-wine) 22%, transparent);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.42),
+    0 0 0 1px color-mix(in srgb, var(--landing-glow-wine) 12%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.floatCardIdentity .floatCardEyebrow {
+  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
+}
+
+.floatCardIdentityBody {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.floatCardIdentityArt {
+  width: 92px;
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 32px -16px rgba(0, 0, 0, 0.55);
+}
+
+.floatCardIdentityArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.floatCardIdentityCopy {
+  min-width: 0;
+}
+
+.floatCardIdentityName {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-text-primary);
+}
+
+.floatCardEyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.floatCardTitle {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.floatCardTitleLine {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.floatCardTitleAccent {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.125rem, 2.1vw, 1.375rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.floatCardMeta {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.floatCardTraits {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3em 0.45em;
+  line-height: 1.1;
+}
+
+.floatCardTrait {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(0.9375rem, 1.6vw, 1.125rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.floatCardTrait[data-tone='calm'] {
+  color: color-mix(in srgb, var(--color-text-primary) 88%, #bae6fd);
+}
+
+.floatCardTrait[data-tone='layered'] {
+  color: color-mix(in srgb, var(--color-text-primary) 82%, #ddd6fe);
+}
+
+.floatCardTrait[data-tone='night'] {
+  color: var(--color-accent);
+  font-style: italic;
+  font-weight: 900;
+}
+
+.floatCardTraitSep {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.875rem;
+  font-weight: 300;
+  color: color-mix(in srgb, var(--color-text-primary) 24%, transparent);
+  user-select: none;
+}
+
+.floatCardDots {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+
+.floatCardDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.floatCardDotLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .floatCardBack {
+    animation: heroFloatJourney 7.5s ease-in-out infinite;
+  }
+
+  .floatCardMid {
+    animation: heroFloatRecap 6.4s ease-in-out 0.35s infinite;
+  }
+
+  .floatCardFront {
+    animation: heroFloatIdentity 8s ease-in-out 0.15s infinite;
+  }
+}
+
+@keyframes heroFloatJourney {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -7deg;
+  }
+
+  50% {
+    translate: 0 -10px;
+    rotate: -5deg;
+  }
+}
+
+@keyframes heroFloatRecap {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 2.5deg;
+  }
+
+  50% {
+    translate: 4px -12px;
+    rotate: 4deg;
+  }
+}
+
+@keyframes heroFloatIdentity {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -1deg;
+  }
+
+  50% {
+    translate: -4px -14px;
+    rotate: 0.5deg;
+  }
+}
+
+/* Sinematik tipografi — kart yok, saf editorial */
 .eyebrowWrap {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-8);
+  margin-bottom: clamp(var(--space-5), 2.5vh, var(--space-7));
 }
 
 .eyebrowDot {
@@ -190,39 +1024,60 @@
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 500;
-  letter-spacing: 0.4em;
+  letter-spacing: 0.38em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--color-accent) 72%, #fff);
   line-height: 1;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
-/* Hero title — massive, editorial */
+/* A-FAZ 1 (2026-08-02) — H1: "ROSSO sağdan kesiliyor".
+   Ölçülen kök neden: `24vw` × 5 harf ≈ 1.2 × viewport genişliği. 390px'te
+   ~468px'lik bir kelime çıkıyor, taşma kaçınılmazdı. Alt sınır (6.5rem =
+   104px) da dar telefonda tek başına taşırıyordu.
+
+   `18vw` + 5rem alt sınır: 390px'te ~70px/harf → ~340px, kenar boşluğuyla
+   sığar. Masaüstü üst sınırı (15rem) DEĞİŞMEDİ — geniş ekranda aynı
+   dramatik ölçek. */
 .heroTitle {
-  font-size: clamp(4.5rem, 14vw, 9rem);
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(5rem, 18vw, 15rem);
   font-weight: 900;
-  letter-spacing: -0.05em;
-  line-height: 0.9;
+  letter-spacing: -0.055em;
+  line-height: 0.78;
   color: var(--color-text-primary);
-  margin: 0 0 var(--space-8);
+  margin: 0 0 clamp(var(--space-8), 5vh, var(--space-12));
   -webkit-font-smoothing: antialiased;
-}
-
-.heroAccentWrap {
-  display: block;
+  /* Son savunma: yine de sığmazsa kesilmek yerine küçülemeyeceği için
+     en azından taşmayı görünür kılma — kenar boşluğu korunur. */
+  max-width: 100%;
 }
 
 .heroAccent {
-  background: linear-gradient(
-    160deg,
-    #FBBF24 0%,
-    #F59E0B 35%,
-    #FDE68A 60%,
-    #D97706 100%
+  position: relative;
+  display: inline-block;
+  color: var(--landing-glow-silver-bright);
+  text-shadow:
+    0 0 100px color-mix(in srgb, var(--landing-glow-silver-bright) 48%, transparent),
+    0 0 48px color-mix(in srgb, var(--landing-glow-silver) 32%, transparent),
+    0 2px 24px rgba(0, 0, 0, 0.45);
+}
+
+.heroAccent::before {
+  content: '';
+  position: absolute;
+  top: -55%;
+  left: -20%;
+  right: -20%;
+  bottom: -35%;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse 68% 58% at 50% 42%,
+    color-mix(in srgb, var(--landing-glow-silver-bright) 28%, transparent),
+    transparent 70%
   );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0 0 48px rgba(245,158,11,0.60));
+  filter: blur(18px);
 }
 
 .heroSubTitle {
@@ -234,122 +1089,181 @@
   line-height: 0.9;
 }
 
-/* Lead paragraph */
+/* Tek vaat — kuzey yıldızı cümlesi, bir vurgu kelimesi */
 .heroLead {
-  font-size: clamp(0.9rem, 1.8vw, 1.05rem);
-  font-weight: 300;
-  color: var(--color-text-secondary);
-  line-height: 1.75;
-  max-width: 42ch;
-  margin: 0 0 var(--space-10);
-}
-
-/* Hero CTA row */
-.heroActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-10);
-}
-
-/* Platform strip */
-.platformStrip {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-12);
-}
-
-.platformItem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.625rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-text-tertiary);
-}
-
-.platformDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-/* Stats row — borderless with left-accent per item */
-.statsRow {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-8);
-  max-width: 520px;
-}
-
-.statItem {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 0 var(--space-6) 0 var(--space-6);
-  border-left: 2px solid var(--color-accent);
-  position: relative;
+  gap: clamp(var(--space-4), 2vh, var(--space-6));
+  margin: 0 0 clamp(var(--space-9), 5vh, var(--space-12));
+  max-width: 32ch;
 }
 
-.statItem + .statItem {
-  margin-left: var(--space-8);
+.heroLeadMuted {
+  display: block;
+  font-size: clamp(1rem, 1.8vw, 1.125rem);
+  font-weight: 300;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--color-text-tertiary) 88%, var(--color-text-secondary));
 }
 
-.statValue {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: var(--text-2xl);
-  font-weight: 800;
+.heroLeadStatement {
+  display: block;
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.625rem, 3.5vw, 2.5rem);
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.2;
   letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+  text-shadow: 0 0 48px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.leadEmphasis {
+  font-style: italic;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--landing-glow-rose) 78%, var(--color-text-primary));
+  text-shadow: 0 0 32px color-mix(in srgb, var(--landing-glow-rose) 22%, transparent);
+}
+
+.heroFoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin-top: 0;
+}
+
+.heroTrust {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.heroTrustDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.heroTrustCopy {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.heroTrustPlatform {
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
-.statLabel {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6rem;
+.heroTrustSep {
+  color: color-mix(in srgb, var(--color-text-primary) 28%, transparent);
+}
+
+.heroTrustLabel {
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
   color: var(--color-text-tertiary);
 }
 
 /* ════════════════════════════════════════════
-   BUTTONS
+   BUTTONS — sinematik CTA (yumuşak köşe, parlak metin)
    ════════════════════════════════════════════ */
+.navCta,
 .ctaPrimary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  padding: 0.875rem 2rem;
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-weight: 800;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  background: var(--color-accent);
-  color: #000;
-  border-radius: 2px; /* sharp editorial */
   text-decoration: none;
-  transition: background var(--duration-base) ease,
-              transform var(--duration-slow) var(--ease-default),
-              box-shadow var(--duration-slow) ease;
-  cursor: pointer;
   white-space: nowrap;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid var(--landing-cta-border);
+  background: linear-gradient(
+    180deg,
+    var(--landing-cta-highlight) 0%,
+    var(--landing-cta-mid) 46%,
+    var(--landing-cta-deep) 100%
+  );
+  color: var(--landing-cta-text);
+  -webkit-font-smoothing: antialiased;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 8px rgba(0, 0, 0, 0.1),
+    0 10px 32px -8px color-mix(in srgb, var(--landing-cta-mid) 58%, transparent);
+  transition:
+    background var(--duration-base) ease,
+    border-color var(--duration-base) ease,
+    transform var(--duration-slow) var(--ease-default),
+    box-shadow var(--duration-slow) ease,
+    filter var(--duration-base) ease;
 }
 
+.navCta::before,
+.ctaPrimary::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 52%;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.navCta > *,
+.ctaPrimary > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ctaPrimary {
+  padding: 0.9rem 1.85rem;
+  font-size: 0.6875rem;
+}
+
+.navCta:hover,
 .ctaPrimary:hover {
-  background: var(--color-accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(245,158,11,0.35);
+  border-color: color-mix(in srgb, var(--landing-cta-border) 88%, #fff);
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 8px rgba(0, 0, 0, 0.08),
+    0 0 28px color-mix(in srgb, var(--landing-cta-mid) 42%, transparent),
+    0 14px 40px -8px color-mix(in srgb, var(--landing-cta-mid) 62%, transparent);
+}
+
+.navCta:active,
+.ctaPrimary:active {
+  transform: translateY(0) scale(0.99);
+  filter: brightness(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navCta:hover,
+  .ctaPrimary:hover,
+  .navCta:active,
+  .ctaPrimary:active {
+    transform: none;
+    filter: none;
+  }
 }
 
 .ctaSecondary {
@@ -364,10 +1278,11 @@
   text-transform: uppercase;
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-md);
   text-decoration: none;
   transition: border-color var(--duration-base) ease,
               color var(--duration-base) ease,
+              background var(--duration-base) ease,
               transform var(--duration-slow) var(--ease-default);
   cursor: pointer;
   background: transparent;
@@ -377,14 +1292,61 @@
 .ctaSecondary:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
-  transform: translateY(-2px);
+  background: var(--color-accent-muted);
+  transform: translateY(-1px);
+}
+
+.ctaSecondary:active {
+  transform: translateY(0) scale(0.98);
 }
 
 /* ════════════════════════════════════════════
-   SECTION — shared header
+   SECTION — shared header (vitrin bridgeHead dili)
    ════════════════════════════════════════════ */
 .sectionHeader {
-  margin-bottom: var(--space-12);
+  position: relative;
+  z-index: 1;
+  max-width: var(--container-xl);
+  margin: 0 auto var(--space-12);
+  padding: 0 var(--space-6);
+}
+
+.sectionHeader::before {
+  content: '';
+  display: block;
+  width: clamp(3rem, 7vw, 4.5rem);
+  height: 3px;
+  margin-bottom: var(--space-5);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-rose) 70%, transparent),
+    var(--color-accent),
+    color-mix(in srgb, var(--landing-glow-violet) 70%, transparent)
+  );
+  opacity: 0.92;
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--landing-glow-rose) 16%, transparent),
+    0 0 32px color-mix(in srgb, var(--landing-glow-violet) 12%, transparent);
+}
+
+.features .sectionTag {
+  color: color-mix(in srgb, var(--landing-glow-rose) 78%, #fff);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--landing-glow-rose) 20%, transparent);
+}
+
+.howItWorks .sectionTag {
+  color: color-mix(in srgb, var(--landing-glow-violet) 78%, #fff);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--landing-glow-violet) 20%, transparent);
+}
+
+.howItWorks .sectionHeader::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--landing-glow-violet) 75%, transparent),
+    var(--color-accent),
+    color-mix(in srgb, var(--landing-glow-wine) 55%, transparent)
+  );
 }
 
 .sectionTag {
@@ -394,87 +1356,242 @@
   font-weight: 500;
   letter-spacing: 0.4em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: color-mix(in srgb, var(--color-accent) 78%, #fff);
   margin-bottom: var(--space-5);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .sectionTitle {
-  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
   font-weight: 900;
   letter-spacing: -0.04em;
-  line-height: 1;
+  line-height: 1.02;
   color: var(--color-text-primary);
-  max-width: 20ch;
+  max-width: 18ch;
+  margin: 0;
   -webkit-font-smoothing: antialiased;
+  text-shadow: 0 0 60px color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.sectionEmphasis {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.sectionLead {
+  margin: var(--space-4) 0 0;
+  max-width: 42ch;
+  font-size: clamp(var(--text-sm), 1.6vw, var(--text-base));
+  line-height: 1.6;
+  font-weight: 300;
+  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
 }
 
 /* ════════════════════════════════════════════
-   FEATURES
+   FEATURES — sinematik ikna bandı
    ════════════════════════════════════════════ */
 .features {
   position: relative;
+  isolation: isolate;
   z-index: 1;
   width: 100%;
-  max-width: var(--container-xl);
-  margin: 0 auto;
-  padding: 0 var(--space-6) clamp(4rem, 8vw, 6rem);
-  border-top: 1px solid var(--color-border);
-  padding-top: clamp(4rem, 8vw, 6rem);
+  max-width: none;
+  margin: 0;
+  padding: clamp(4rem, 8vw, 6rem) 0 clamp(3.5rem, 7vw, 5rem);
+  border-top: 1px solid color-mix(in srgb, var(--color-accent) 10%, rgba(255, 255, 255, 0.03));
+  background:
+    radial-gradient(
+      ellipse 75% 55% at 18% 0%,
+      color-mix(in srgb, var(--landing-glow-rose) 10%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 88% 18%,
+      color-mix(in srgb, var(--landing-glow-violet) 8%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--landing-bg-sunken) 88%, transparent) 0%,
+      color-mix(in srgb, var(--landing-bg-base) 86%, transparent) 100%
+    );
+  overflow: hidden;
+}
+
+.features::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 85% 70% at 50% 45%,
+      transparent 28%,
+      rgba(0, 0, 0, 0.38) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.28) 0%,
+      transparent 22%,
+      transparent 78%,
+      rgba(0, 0, 0, 0.32) 100%
+    );
 }
 
 .featureGrid {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0;
-  border: 1px solid var(--color-border);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+  border: none;
 }
 
-@media (max-width: 900px) {
-  .featureGrid { grid-template-columns: 1fr; }
+.featureGroup {
+  position: relative;
+  z-index: 1;
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
 }
 
-@media (min-width: 600px) and (max-width: 900px) {
-  .featureGrid { grid-template-columns: repeat(2, 1fr); }
+.featureGroup + .featureGroup {
+  margin-top: var(--space-4);
 }
 
 .feature {
   position: relative;
-  background: transparent;
-  border-right: 1px solid var(--color-border);
-  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--feature-tint) 16%, transparent);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(
+      ellipse 85% 58% at 50% 0%,
+      color-mix(in srgb, var(--feature-tint) 9%, transparent),
+      transparent 58%
+    ),
+    color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.52));
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 7%, transparent);
   overflow: hidden;
-  transition: border-color 200ms ease, background 200ms ease;
   cursor: default;
+  --feature-tint: var(--landing-glow-silver);
+  transition:
+    background 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
 }
 
-.feature:last-child {
-  border-right: none;
+.feature:nth-child(6n + 1),
+.feature:nth-child(6n + 4) {
+  --feature-tint: var(--landing-glow-rose);
 }
 
-.feature:hover {
-  background: color-mix(in srgb, var(--color-bg-elevated) 60%, transparent);
-  border-color: var(--color-accent);
+.feature:nth-child(6n + 2),
+.feature:nth-child(6n + 5) {
+  --feature-tint: var(--landing-glow-violet);
+}
+
+.feature:nth-child(6n + 3),
+.feature:nth-child(6n) {
+  --feature-tint: var(--landing-glow-wine);
+}
+
+.feature::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--space-6);
+  right: var(--space-6);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--feature-tint) 55%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .feature:hover::before {
+    opacity: 1;
+  }
+
+  .feature:hover {
+    background: color-mix(in srgb, var(--color-bg-elevated) 72%, rgba(0, 0, 0, 0.35));
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--feature-tint) 32%, transparent);
+    box-shadow:
+      0 28px 64px rgba(0, 0, 0, 0.5),
+      0 0 48px color-mix(in srgb, var(--feature-tint) 12%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+    z-index: 1;
+  }
+
+  .feature:hover .featureIconWrap {
+    border-color: color-mix(in srgb, var(--feature-tint) 42%, transparent);
+    background: color-mix(in srgb, var(--feature-tint) 10%, transparent);
+  }
+
+  .feature:hover .featureTitle {
+    color: color-mix(in srgb, var(--feature-tint) 82%, var(--color-text-primary));
+  }
+
+  .feature:hover .featureTag {
+    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    color: var(--color-accent);
+  }
 }
 
 .featureTopRow {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: var(--space-8);
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.featureIndex {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--feature-tint) 78%, var(--color-text-tertiary));
+  opacity: 0.92;
+  line-height: 1;
+  padding-top: 0.4rem;
 }
 
 .featureIconWrap {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  /* no border-radius — sharp editorial */
+  border: 1px solid color-mix(in srgb, var(--feature-tint) 22%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--feature-tint) 7%, transparent);
+  transition: border-color 200ms ease, background 200ms ease, box-shadow 200ms ease;
 }
 
-.featureIcon { color: var(--color-accent); }
+.featureIcon {
+  color: color-mix(in srgb, var(--feature-tint) 88%, var(--color-accent));
+}
 
 .featureTag {
   font-family: var(--font-geist-mono), monospace;
@@ -486,120 +1603,504 @@
   background: transparent;
   border: 1px solid var(--color-border);
   padding: 3px 8px;
-  /* sharp: no border-radius */
+  transition: border-color 200ms ease, color 200ms ease;
 }
 
 .featureTitle {
-  font-size: var(--text-xl);
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   color: var(--color-text-primary);
   margin-bottom: var(--space-3);
   -webkit-font-smoothing: antialiased;
+  transition: color 200ms ease;
 }
 
 .featureText {
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.7;
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
+  line-height: 1.75;
   font-weight: 300;
+  flex: 1;
 }
 
-/* Removed featureGlow for editorial look — no soft glows on cards */
-.featureGlow { display: none; }
+@media (max-width: 1024px) {
+  .featureGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .featureGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .featureGroup + .featureGroup {
+    margin-top: var(--space-4);
+  }
+
+  .feature {
+    padding: var(--space-5);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: color-mix(in srgb, var(--color-bg-elevated) 72%, rgba(0, 0, 0, 0.55));
+    box-shadow:
+      0 12px 28px rgba(0, 0, 0, 0.32),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  }
+
+  .featureTitle {
+    font-size: 1rem;
+    margin-bottom: var(--space-2);
+  }
+
+  .featureText {
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
+  .sectionHeader {
+    margin-bottom: var(--space-8);
+    padding: 0 var(--space-4);
+  }
+
+  .sectionTitle {
+    font-size: clamp(1.75rem, 7.5vw, 2.25rem);
+    max-width: none;
+  }
+
+  .sectionLead {
+    font-size: var(--text-sm);
+    max-width: none;
+  }
+
+  .features {
+    padding: clamp(3rem, 8vw, 4rem) 0 clamp(2.5rem, 6vw, 3.5rem);
+  }
+
+  .featureGroup,
+  .featureGrid {
+    padding: 0 var(--space-4);
+  }
+
+  .howItWorks {
+    padding: clamp(3rem, 8vw, 4rem) 0;
+  }
+
+  .howItWorks .sectionHeader {
+    padding: 0 var(--space-4);
+  }
+
+  .steps {
+    padding: 0 var(--space-4);
+    max-width: none;
+  }
+
+  .ctaBandInner {
+    padding: clamp(var(--space-10), 12vw, var(--space-16)) var(--space-4);
+  }
+
+  .ctaBandTitle {
+    font-size: clamp(1.75rem, 7.5vw, 2.5rem);
+  }
+
+  .ctaBandSub {
+    font-size: var(--text-sm);
+  }
+
+  .footerInner {
+    padding: var(--space-6) var(--space-4)
+      calc(var(--space-6) + var(--marketing-bottom-nav-offset, 0px));
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+  }
+
+  .footerLinks {
+    gap: var(--space-3) var(--space-4);
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .featureGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .nav {
+    left: var(--space-3);
+    right: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .navLink,
+  .navCta {
+    font-size: 0.5625rem;
+    letter-spacing: 0.14em;
+  }
+}
+
 
 /* ════════════════════════════════════════════
-   HOW IT WORKS
+   HOW IT WORKS — sinematik süreç bandı
    ════════════════════════════════════════════ */
 .howItWorks {
   position: relative;
+  isolation: isolate;
   z-index: 1;
   width: 100%;
-  max-width: var(--container-xl);
-  margin: 0 auto;
-  padding: clamp(4rem, 8vw, 6rem) var(--space-6);
-  border-top: 1px solid var(--color-border);
+  max-width: none;
+  margin: 0;
+  padding: clamp(4rem, 8vw, 6rem) 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent) 10%, rgba(255, 255, 255, 0.03));
+  background:
+    radial-gradient(
+      ellipse 65% 48% at 12% 28%,
+      color-mix(in srgb, var(--landing-glow-rose) 7%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 82% 20%,
+      color-mix(in srgb, var(--landing-glow-violet) 7%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--landing-bg-base) 86%, transparent) 0%,
+      color-mix(in srgb, var(--landing-bg-sunken) 90%, transparent) 100%
+    );
+  overflow: hidden;
+}
+
+.howItWorks::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 80% 65% at 50% 50%,
+      transparent 30%,
+      rgba(0, 0, 0, 0.36) 100%
+    );
 }
 
 .steps {
+  position: relative;
+  z-index: 1;
   list-style: none;
-  padding: 0;
-  margin: 0;
+  padding: 0 var(--space-6);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  max-width: 680px;
+  max-width: calc(var(--container-xl) - var(--space-12));
 }
 
+/* Mobil: dikey timeline. Masaüstü: 3 eşit kart — kurallar aşağıda, base'ten sonra. */
 .step {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-8);
+  gap: var(--space-6);
   padding: var(--space-8) 0;
-  border-top: 1px solid var(--color-border);
+  position: relative;
+  --step-tint: var(--landing-glow-silver);
+  cursor: default;
+  transition:
+    background 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
 }
 
-.step:first-child {
-  border-top: none;
-  padding-top: 0;
+.step:nth-child(1) {
+  --step-tint: var(--landing-glow-rose);
+}
+
+.step:nth-child(2) {
+  --step-tint: var(--landing-glow-violet);
+}
+
+.step:nth-child(3) {
+  --step-tint: var(--landing-glow-wine);
+}
+
+@media (max-width: 899px) {
+  .step::before {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: calc(var(--space-8) + 36px);
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--step-tint) 35%, transparent),
+      var(--color-border) 60%,
+      transparent
+    );
+  }
+
+  .step:last-child::before {
+    display: none;
+  }
+
+  .step:first-child {
+    padding-top: 0;
+  }
+
+  .step:first-child::before {
+    top: 36px;
+  }
 }
 
 .stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-geist-mono), monospace;
-  font-size: 0.6rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--step-tint) 88%, #fff);
   flex-shrink: 0;
-  width: 32px;
-  padding-top: 4px; /* align with title baseline */
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--step-tint) 45%, transparent);
+  background: color-mix(in srgb, var(--step-tint) 12%, rgba(0, 0, 0, 0.45));
+  box-shadow:
+    0 0 28px color-mix(in srgb, var(--step-tint) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  position: relative;
+  z-index: 1;
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .stepTitle {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-xl);
   font-weight: 700;
-  letter-spacing: -0.025em;
-  color: var(--color-text-primary);
+  letter-spacing: -0.03em;
+  color: color-mix(in srgb, var(--step-tint) 28%, var(--color-text-primary));
   margin-bottom: var(--space-2);
   -webkit-font-smoothing: antialiased;
+  transition: color 220ms ease;
 }
 
 .stepDesc {
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  color: color-mix(in srgb, var(--color-text-secondary) 92%, #fff);
   line-height: 1.7;
   font-weight: 300;
 }
 
+@media (min-width: 900px) {
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: var(--space-5);
+    max-width: var(--container-xl);
+  }
+
+  .step {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+    padding: var(--space-8) var(--space-6);
+    min-height: 100%;
+    border: 1px solid color-mix(in srgb, var(--step-tint) 22%, transparent);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(
+        ellipse 95% 72% at 50% 0%,
+        color-mix(in srgb, var(--step-tint) 14%, transparent),
+        transparent 62%
+      ),
+      color-mix(in srgb, var(--color-bg-elevated) 52%, rgba(0, 0, 0, 0.48));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      0 20px 48px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 color-mix(in srgb, var(--step-tint) 12%, transparent);
+    overflow: hidden;
+  }
+
+  .step::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--space-6);
+    right: var(--space-6);
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--step-tint) 72%, transparent),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .step:hover .stepNumber {
+    border-color: color-mix(in srgb, var(--step-tint) 52%, transparent);
+    background: color-mix(in srgb, var(--step-tint) 16%, rgba(0, 0, 0, 0.4));
+    box-shadow:
+      0 0 36px color-mix(in srgb, var(--step-tint) 32%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  }
+
+  .step:hover .stepTitle {
+    color: color-mix(in srgb, var(--step-tint) 82%, var(--color-text-primary));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .step:hover::after {
+    opacity: 1;
+  }
+
+  .step:hover {
+    background: color-mix(in srgb, var(--color-bg-elevated) 72%, rgba(0, 0, 0, 0.35));
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--step-tint) 32%, transparent);
+    box-shadow:
+      0 28px 64px rgba(0, 0, 0, 0.5),
+      0 0 48px color-mix(in srgb, var(--step-tint) 12%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+    z-index: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .stepNumber,
+  .stepTitle,
+  .step::after {
+    transition: none;
+  }
+
+  .step:hover {
+    transform: none;
+  }
+}
+
 /* ════════════════════════════════════════════
-   CTA BAND — full-width, border-framed
+   CTA BAND — sinematik ikna kapanışı
    ════════════════════════════════════════════ */
 .ctaBand {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   overflow: hidden;
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
-  background: transparent;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent) 20%, rgba(255, 255, 255, 0.05));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, #000);
+  background:
+    radial-gradient(
+      ellipse 75% 55% at 50% 110%,
+      color-mix(in srgb, var(--landing-glow-wine) 16%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 50% 0%,
+      color-mix(in srgb, var(--landing-glow-rose) 10%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 90% 75% at 50% 40%,
+      transparent 22%,
+      rgba(0, 0, 0, 0.58) 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg-sunken) 92%, #000) 0%,
+      #000 100%
+    );
+}
+
+.ctaBand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.034;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 .ctaBandGlow {
   position: absolute;
+  top: -80px;
   bottom: -120px;
   left: 50%;
   transform: translateX(-50%);
-  width: 700px;
-  height: 400px;
+  width: min(900px, 95vw);
+  height: auto;
+  aspect-ratio: 2 / 1;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(245,158,11,0.10) 0%, transparent 70%);
+  background:
+    radial-gradient(
+      ellipse,
+      color-mix(in srgb, var(--landing-glow-rose) 12%, transparent) 0%,
+      color-mix(in srgb, var(--landing-glow-wine) 8%, transparent) 38%,
+      transparent 68%
+    );
   pointer-events: none;
+  z-index: 0;
+}
+
+.ctaBandVignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse 88% 78% at 50% 50%,
+      transparent 12%,
+      rgba(0, 0, 0, 0.72) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.55) 0%,
+      transparent 28%,
+      transparent 72%,
+      rgba(0, 0, 0, 0.85) 100%
+    );
 }
 
 .ctaBandInner {
   position: relative;
+  z-index: 1;
   text-align: center;
   max-width: var(--container-xl);
   margin: 0 auto;
-  padding: clamp(5rem, 10vw, 8rem) var(--space-6);
+  padding: clamp(6.5rem, 14vw, 10rem) var(--space-6);
+}
+
+.ctaBandEpilogue {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(0.75rem, 1.2vw, 0.875rem);
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--landing-glow-rose) 62%, var(--color-text-tertiary));
+  margin: 0 0 var(--space-7);
+  opacity: 0.82;
+  text-shadow: 0 0 28px color-mix(in srgb, var(--landing-glow-wine) 18%, transparent);
 }
 
 .ctaBandBadge {
@@ -611,31 +2112,85 @@
   font-weight: 500;
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: var(--color-success);
-  border: 1px solid rgba(16,185,129,0.25);
+  color: color-mix(in srgb, var(--color-accent) 82%, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 32%, transparent);
+  background: color-mix(in srgb, var(--color-bg-elevated) 55%, rgba(0, 0, 0, 0.45));
   padding: var(--space-1) var(--space-4);
   margin-bottom: var(--space-8);
-  /* sharp: no border-radius */
+  box-shadow: 0 0 28px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .ctaBandTitle {
-  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(2.75rem, 7vw, 5.25rem);
   font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
   color: var(--color-text-primary);
   margin-bottom: var(--space-5);
   -webkit-font-smoothing: antialiased;
+  text-shadow:
+    0 0 80px color-mix(in srgb, var(--color-text-primary) 14%, transparent),
+    0 0 100px color-mix(in srgb, var(--landing-glow-rose) 10%, transparent),
+    0 0 120px color-mix(in srgb, var(--landing-glow-wine) 8%, transparent);
 }
 
 .ctaBandSub {
-  font-size: var(--text-base);
+  font-size: clamp(var(--text-base), 1.8vw, 1.125rem);
   font-weight: 300;
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-10);
+  color: color-mix(in srgb, var(--color-text-secondary) 88%, #fff);
+  margin-bottom: var(--space-12);
   max-width: 42ch;
   margin-left: auto;
   margin-right: auto;
+  line-height: 1.65;
+}
+
+.ctaPrimaryFinale {
+  padding: 1.15rem 2.65rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.12),
+    0 0 56px color-mix(in srgb, var(--landing-cta-mid) 38%, transparent),
+    0 22px 64px -14px rgba(0, 0, 0, 0.72);
+  animation: ctaFinaleGlow 5s ease-in-out infinite;
+}
+
+.ctaPrimaryFinale:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -2px 10px rgba(0, 0, 0, 0.08),
+    0 0 72px color-mix(in srgb, var(--landing-cta-highlight) 45%, transparent),
+    0 26px 72px -12px rgba(0, 0, 0, 0.78);
+}
+
+@keyframes ctaFinaleGlow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.52),
+      inset 0 -2px 10px rgba(0, 0, 0, 0.12),
+      0 0 48px color-mix(in srgb, var(--landing-cta-mid) 32%, transparent),
+      0 0 64px color-mix(in srgb, var(--landing-glow-wine) 10%, transparent),
+      0 22px 64px -14px rgba(0, 0, 0, 0.72);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.58),
+      inset 0 -2px 10px rgba(0, 0, 0, 0.1),
+      0 0 80px color-mix(in srgb, var(--landing-cta-highlight) 42%, transparent),
+      0 0 88px color-mix(in srgb, var(--landing-glow-rose) 14%, transparent),
+      0 24px 68px -12px rgba(0, 0, 0, 0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaPrimaryFinale {
+    animation: none;
+  }
 }
 
 /* ════════════════════════════════════════════
@@ -646,11 +2201,15 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* A-FAZ 0.2 (2026-08-02) — O1: mobilde nav `position: fixed` ile alta
+   oturuyor ve sayfanın SON içeriğini (footer) örtüyordu. Alt boşluk nav
+   offset'ini içerir; masaüstünde offset 0 → davranış değişmez. */
 .footerInner {
   max-width: var(--container-xl);
   width: 100%;
   margin: 0 auto;
-  padding: var(--space-8) var(--space-6);
+  padding: var(--space-8) var(--space-6)
+    calc(var(--space-8) + var(--marketing-bottom-nav-offset, 0px));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -687,6 +2246,397 @@
 }
 
 /* ════════════════════════════════════════════
+   IDENTITY MARQUEE
+   Persona motorunun gerçek çıktılarından oluşan sonsuz kayan şerit
+   (Cooldock'un "widget şeridi" tekniğinin Rosso'ya özgü hali).
+   ════════════════════════════════════════════ */
+.marqueeWrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  overflow-x: clip;
+  border-top: 1px solid color-mix(in srgb, var(--landing-glow-rose) 14%, rgba(255, 255, 255, 0.06));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, #000);
+  padding: var(--space-4) 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--landing-glow-violet) 6%, rgba(0, 0, 0, 0.42)) 0%,
+    color-mix(in srgb, var(--landing-glow-wine) 5%, var(--color-bg-sunken)) 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+/* A-FAZ 1 — H3: "marquee kenarlardan kesik". Mask %8 yeterliydi masaüstünde
+   (1440px'de ~115px yumuşama) ama 390px'te yalnız ~31px — bir kelime tam
+   solmadan kesiliyordu. Dar ekranda geçiş bandı genişletildi. */
+@media (max-width: 600px) {
+  .marqueeWrap {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 18%,
+      black 82%,
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 18%,
+      black 82%,
+      transparent 100%
+    );
+  }
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.marqueeTrack:hover {
+  animation-play-state: paused;
+}
+
+.marqueeTrackPaused {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* FAZ 2 — reduced-motion: animasyon yerine statik şerit. */
+@media (prefers-reduced-motion: reduce) {
+  .marqueeTrack {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .marqueeItem {
+    padding: 0 var(--space-2);
+  }
+}
+
+.marqueeItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.marqueeDot {
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+/* Metin rengi — landing sinematik tonları (vitrin ile aynı aile) */
+.marqueeTonerose {
+  color: color-mix(in srgb, var(--landing-glow-rose) 92%, #fff);
+}
+
+.marqueeToneviolet {
+  color: color-mix(in srgb, var(--landing-glow-violet) 92%, #fff);
+}
+
+.marqueeTonewine {
+  color: color-mix(in srgb, var(--landing-glow-wine) 95%, #fff);
+}
+
+.marqueeTonesilver {
+  color: color-mix(in srgb, var(--landing-glow-silver-bright) 90%, #fff);
+}
+
+/* ════════════════════════════════════════════
+   LIVE DEMO — ürün önizlemesi
+   Cooldock'un autoplay video tekniği. Gerçek ekran kaydı gelene kadar
+   recap kartı önizlemesi placeholder olarak duruyor.
+   ════════════════════════════════════════════ */
+.liveDemo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: clamp(4rem, 8vw, 6rem) var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.demoFrame {
+  margin-top: var(--space-10);
+  /* FAZ C: stack konteyneri — arka kartların dışarı taşabilmesi için relative +
+     üstte/altta stack payı. */
+  position: relative;
+  padding-top: var(--space-10);
+  padding-bottom: var(--space-6);
+}
+
+/* ── Wrapped WOW stack — 3 kart üst üste (FAZ C, 2026-07-25) ── */
+.recapStackFront {
+  position: relative;
+  z-index: 3;
+  border: 1px solid var(--color-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.recapStackBack1,
+.recapStackBack2 {
+  position: absolute;
+  left: 50%;
+  width: min(100%, 460px);
+  gap: var(--space-2);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+}
+
+.recapStackBack1 {
+  top: var(--space-4);
+  transform: translateX(-50%) rotate(-3deg) scale(0.96);
+  opacity: 0.75;
+  z-index: 2;
+}
+
+.recapStackBack2 {
+  top: 0;
+  transform: translateX(-50%) rotate(3deg) scale(0.92);
+  opacity: 0.55;
+  z-index: 1;
+}
+
+.recapStackEyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.recapStackStat {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.demoVideo {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-lg);
+}
+
+/* Recap kart önizlemesi — recap-module.md §2.2'deki 3 katmanlı iskelet:
+   ham veri / çerçeve cümlesi / duygu. */
+.recapCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: clamp(var(--space-8), 5vw, var(--space-12));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    180deg,
+    var(--color-bg-elevated) 0%,
+    var(--color-bg) 100%
+  );
+}
+
+.recapCardTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.recapPeriod {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.recapBadge {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.recapCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.recapMark {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--color-text-tertiary);
+}
+
+.recapPageTag {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+
+.recapFusionTitle {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--color-accent);
+  margin: 0;
+}
+
+.recapVolume {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.recapVolumeRaw {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.recapVolumeFramed {
+  font-size: var(--text-sm);
+  font-weight: 300;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  max-width: 42ch;
+}
+
+.recapTopTrack {
+  font-size: var(--text-sm);
+  font-weight: 300;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* ════════════════════════════════════════════
+   HERO — kısa ekran (laptop) sıkılaştırması
+   1366×768 / 1440×900 gibi viewport'larda marquee dahil ilk ekrana sığsın.
+   ════════════════════════════════════════════ */
+@media (min-width: 601px) and (max-height: 820px) {
+  .hero {
+    padding-top: clamp(5rem, 10vh, 7rem);
+    padding-bottom: var(--space-6);
+  }
+
+  .heroTitle {
+    font-size: clamp(4.5rem, 9vh, 7.5rem);
+    margin-bottom: var(--space-5);
+  }
+
+  .eyebrowWrap {
+    margin-bottom: var(--space-4);
+  }
+
+  .heroLead {
+    margin-bottom: var(--space-4);
+  }
+
+  .heroLayerTrail {
+    margin-bottom: var(--space-5);
+  }
+}
+
+/* Mobil: nav alt bara taşınır, marquee'yi dibe sabitlemek çakışır.
+   Bu yüzden mobilde tam-ekran hero davranışını kapatıp doğal akışa döneriz. */
+@media (max-width: 600px) {
+  .heroViewport {
+    display: block;
+    min-height: 0;
+  }
+
+  .hero {
+    display: block;
+    justify-content: initial;
+    padding: clamp(6rem, 20vw, 8rem) var(--space-6) clamp(3rem, 8vw, 4rem);
+  }
+
+  .heroAtmospherePortal {
+    display: none;
+  }
+
+  .heroContent {
+    max-width: none;
+    padding-left: clamp(var(--space-4), 4vw, var(--space-6));
+  }
+
+  .heroFoot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .heroTitle {
+    font-size: clamp(3.75rem, 15vw, 6rem);
+    line-height: 0.82;
+    margin-bottom: var(--space-6);
+  }
+
+  .sectionTag {
+    letter-spacing: 0.28em;
+  }
+}
+
+/* ════════════════════════════════════════════
    REDUCED MOTION
    ════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
@@ -694,7 +2644,14 @@
   .navDotPulse,
   .brandDot { animation: none; }
 
+  .marqueeTrack { animation: none; }
+
+  .floatCardBack,
+  .floatCardMid,
+  .floatCardFront { animation: none; }
+
   .ctaPrimary:hover,
   .ctaSecondary:hover,
-  .navCta:hover { transform: none; }
+  .navCta:hover,
+  .feature:hover { transform: none; box-shadow: none; }
 }

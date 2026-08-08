@@ -1,8 +1,8 @@
 import { type NextRequest } from 'next/server'
-import { updateSession } from '@/lib/supabase/middleware'
+import { runMiddlewarePipeline } from '@/lib/middleware/pipeline'
 
 export async function middleware(request: NextRequest) {
-  return await updateSession(request)
+  return runMiddlewarePipeline(request)
 }
 
 export const config = {

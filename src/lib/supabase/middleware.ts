@@ -1,11 +1,55 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import type { Database } from '@/types/database'
+import type { Database } from '@rosso/shared-types'
 import { isProtectedPath } from '@/lib/auth/route-access'
+import { safeNextPath } from '@/lib/auth/validation'
+
+/**
+ * Bu istekte Supabase oturum çerezi VAR MI? (ad'a bağlı olmayan kontrol)
+ *
+ * `@supabase/ssr` çerezi `sb-<project-ref>-auth-token` biçiminde adlandırır ve
+ * büyük oturumları `...auth-token.0`, `.1` diye parçalara böler. Proje ref'ini
+ * koda gömmek kırılgan olurdu (ortam değişince sessizce bozulur), bu yüzden
+ * ÖNEK + ARA PARÇA eşleşmesi kullanılıyor.
+ *
+ * ⚠ Bu bir KİMLİK DOĞRULAMA DEĞİL — yalnız "sorulmaya değer mi" kapısı.
+ * Çerez varsa gerçek doğrulama `auth.getUser()` ile yapılır (aşağıda).
+ * Sahte bir çerez bu kapıdan geçer ama `getUser()`'a takılır; güvenlik
+ * yüzeyi değişmez, yalnız gereksiz çağrı elenir.
+ */
+function hasAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'))
+}
 
 // Her request'te session token'ını yeniler
 // Auth korumalı sayfaları yönetir
 export async function updateSession(request: NextRequest) {
+  // ── Kapıdaki güvenlik (Efendim'in kararı, 2026-07-30; belge §0.1) ──────────
+  // "Kapıdan geçene kimlik soramazsın, ancak otele girmek isteyene."
+  //
+  // Middleware `_next/static` dışındaki HER isteği yakalıyor: marketing
+  // sayfaları, bloglar, botlar, robots.txt... 31 günde ~350 bin çağrı. Bunların
+  // her biri `auth.getUser()` ile Supabase'e gidiyordu — oturumu OLMAYAN bir
+  // ziyaretçi için sonucu baştan belli bir tur.
+  //
+  // Oturum çerezi yoksa kullanıcı da yoktur. O hâlde:
+  //   • korumalı yol istiyorsa → doğrudan /login (Supabase'e sormaya gerek yok)
+  //   • public yol istiyorsa   → dokunmadan geç
+  //
+  // ⚠ Çerez VARSA hiçbir şey değişmez; tam doğrulama eskisi gibi çalışır.
+  if (!hasAuthCookie(request)) {
+    if (isProtectedPath(request.nextUrl.pathname)) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      const returnTo = request.nextUrl.pathname + request.nextUrl.search
+      url.searchParams.set('next', safeNextPath(returnTo))
+      return NextResponse.redirect(url)
+    }
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient<Database>(
@@ -36,15 +80,17 @@ export async function updateSession(request: NextRequest) {
   if (isProtectedPath(request.nextUrl.pathname) && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
-    url.searchParams.set('next', request.nextUrl.pathname)
+    const returnTo = request.nextUrl.pathname + request.nextUrl.search
+    url.searchParams.set('next', safeNextPath(returnTo))
     return NextResponse.redirect(url)
   }
 
-  // Login/register sayfalarına giden auth kullanıcıyı dashboard'a yönlendir
+  // Login/register sayfalarına giden auth kullanıcıyı güvenli `next` veya dashboard'a yönlendir
   const AUTH_ONLY_PATHS = ['/login', '/register']
   if (user && AUTH_ONLY_PATHS.includes(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = safeNextPath(request.nextUrl.searchParams.get('next'))
+    url.search = ''
     return NextResponse.redirect(url)
   }
 

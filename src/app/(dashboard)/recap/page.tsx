@@ -1,221 +1,107 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
-import {
-  getTopTracks,
-  getTotalListeningTime,
-  getHourlyPattern,
-  getPlatformBreakdown,
-  type Period,
-} from '@/lib/analytics/engine'
-import { PeriodSelector } from '@/components/recap/period-selector'
-import { StatBlock } from '@/components/recap/stat-block'
-import { TopList } from '@/components/recap/top-list'
-import { HourlyBarChart } from '@/components/charts/bar-chart'
-import { DonutChart } from '@/components/charts/donut-chart'
+import { phaseGuard } from '@/lib/phase/guard'
+import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
+import { ArchiveByYear } from '@/components/recap/archive-by-year'
+import { JourneyCard } from '@/components/journey/journey-card'
+import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
 import styles from './recap.module.css'
 
-interface RecapPageProps {
-  searchParams: Promise<{ period?: string }>
-}
+// Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
+// Canlı istatistikler dashboard'a taşındı. Veri: build_recap RPC (migration 0053).
 
-const VALID_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
-
-function parsePeriod(raw: string | undefined): Period {
-  if (raw && (VALID_PERIODS as string[]).includes(raw)) {
-    return raw as Period
-  }
-  return 'month'
-}
-
-function getPlatformDotClass(source: string): string {
-  const key = source.toLowerCase().replace(/[\s-]/g, '')
-  if (key === 'spotify') return styles.platformDotSpotify
-  if (key === 'applemusic' || key === 'apple') return styles.platformDotApple
-  if (key === 'ytmusic' || key === 'youtube') return styles.platformDotYT
-  return ''
-}
-
-export default async function RecapPage({ searchParams }: RecapPageProps) {
+export default async function RecapPage() {
   const user = await requireAuth('/recap')
-  const resolvedParams = await searchParams
-  const period = parsePeriod(resolvedParams.period)
 
-  const [summary, topTracks, hourlyPattern, platformBreakdown] =
+  // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
+  const locked = await phaseGuard(user.id, 'canSeeRecap', 'Recap', 3)
+  if (locked) return locked
+
+  const [lastMonthlyRecap, lastYearlyRecap, archivedMonthly, archivedYearly] =
     await Promise.all([
-      getTotalListeningTime(user.id, period),
-      getTopTracks(user.id, period, 5),
-      getHourlyPattern(user.id, period),
-      getPlatformBreakdown(user.id, period),
+      getLatestMonthlyRecap(user.id),
+      getLatestYearlyRecap(user.id),
+      listRecaps(user.id, 'month'),
+      listRecaps(user.id, 'year'),
     ])
 
-  const hasData = summary.total_ms > 0
-
   return (
-    <>
-      {/* ── Period selector (client island) ── */}
-      <PeriodSelector value={period} />
+    <div className={styles.recapArchivePage}>
+      <StaggerReveal>
 
-      {/* ── Preview banner — shown when no data ── */}
-      {!hasData && (
-        <div className={styles.previewBanner} role="note" aria-label="Veri yok">
-          <p className={styles.previewBannerText}>
-            Henuz veri yok &mdash; export yuklediginde gercek istatistiklerin burada belirsin.{' '}
-            <Link href="/settings/export" className={styles.previewBannerLink}>
-              Export yukle
-            </Link>
-          </p>
-        </div>
-      )}
+        {/* ── Sayfa başlığı ── */}
+        <StaggerItem>
+          <header className={styles.archiveHeader}>
+            <span className={styles.archiveEyebrow}>Recaplerın</span>
+            <h1 className={styles.archiveTitle}>Dinleme Özeti</h1>
+            <p className={styles.archiveSubtitle}>
+              Tamamlanan aylık ve yıllık dinleme özetlerin. Her recap o dönemin müzikal bir fotoğrafıdır.
+            </p>
+          </header>
+        </StaggerItem>
 
-      {/* ── Hero stat block ── */}
-      <StatBlock
-        totalMs={summary.total_ms}
-        totalTracks={summary.total_tracks}
-        totalArtists={summary.total_artists}
-        totalPlaylists={summary.total_playlists}
-      />
+        {/* ── Musical Journey — imza ürün, en üstte ve en vurgulu (2026-07-17,
+            Efendim kararı: "journey en aşağıda kalıyor, hak ettiği biçimde
+            gösterilsin"). Aylık/yıllık recap listesi büyüdükçe Journey artık
+            en alta itilmiyor. ── */}
+        <StaggerItem>
+          <section className={styles.journeyHero} aria-label="Müzikal yolculuk">
+            <JourneyCard />
+          </section>
+        </StaggerItem>
 
-      {/* ── Top tracks ── */}
-      {hasData ? (
-        <TopList tracks={topTracks} />
-      ) : (
-        <section className={styles.section} aria-label="En cok dinlenen sarkilar">
-          <p className={styles.sectionEyebrow}>En Cok Dinlenen</p>
-          <ol className={styles.trackList}>
-            {(['01', '02', '03', '04', '05'] as const).map((rank) => (
-              <li key={rank} className={styles.trackRow}>
-                <span className={styles.trackRank} aria-label={`Siralama ${rank}`}>
-                  {rank}
-                </span>
-                <div className={styles.trackInfo}>
-                  <span className={styles.trackName} aria-label="Sarki adi bekleniyor">
-                    ---
-                  </span>
-                  <span className={styles.trackArtist} aria-label="Sanatci bekleniyor">
-                    ---
+        {/* ── İkili hızlı erişim kartı: Son Aylık + Son Yıllık ── */}
+        <StaggerItem>
+          <section aria-label="En son recaplar">
+            <p className={styles.sectionEyebrow}>En Son</p>
+            <div className={styles.latestRecapGrid}>
+              {lastMonthlyRecap ? (
+                <Link
+                  href={`/recap/${lastMonthlyRecap.period_label}`}
+                  className={`${styles.recapCard} ${styles.recapCardMonthly}`}
+                >
+                  <span className={styles.recapCardEyebrow}>Son Aylık</span>
+                  <span className={styles.recapCardTitle}>{lastMonthlyRecap.period_label}</span>
+                  <span className={styles.recapCardCTA}>Aç →</span>
+                </Link>
+              ) : (
+                <div className={`${styles.recapCard} ${styles.recapCardEmpty}`}>
+                  <span className={styles.recapCardEyebrow}>Son Aylık</span>
+                  <span className={styles.recapCardEmptyText}>
+                    Geçen ay tamamlandığında burada görünecek
                   </span>
                 </div>
-                <span className={styles.trackDuration}>0:00</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+              )}
 
-      {/* ── Listening pattern chart ── */}
-      <section className={styles.section} aria-label="Dinleme dagilimi saatlik">
-        <p className={styles.sectionEyebrow}>Dinleme Dagilimi</p>
-
-        <div className={styles.chartWrap}>
-          {hasData ? (
-            <HourlyBarChart data={hourlyPattern} />
-          ) : (
-            <div
-              className={styles.barGroup}
-              role="img"
-              aria-label="Saatlik dinleme dagilimi grafigi - veri bekleniyor"
-              style={{ alignItems: 'center', justifyContent: 'center' }}
-            >
-              <span
-                style={{
-                  fontFamily: 'var(--font-geist-mono, monospace)',
-                  fontSize: 'var(--text-xs)',
-                  color: 'var(--color-text-tertiary)',
-                  letterSpacing: '0.06em',
-                }}
-              >
-                Veri bekleniyor
-              </span>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ── Platform distribution ── */}
-      <section className={styles.section} aria-label="Platform dagilimi">
-        <p className={styles.sectionEyebrow}>Platform Dagilimi</p>
-
-        {hasData && platformBreakdown.length > 0 ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)', flexWrap: 'wrap' }}>
-            <DonutChart data={platformBreakdown} />
-            <div className={styles.platformRow} role="list">
-              {platformBreakdown.map((item) => (
-                <div key={item.source} className={styles.platformItem} role="listitem">
-                  <span
-                    className={[styles.platformDot, getPlatformDotClass(item.source)]
-                      .filter(Boolean)
-                      .join(' ')}
-                    aria-hidden="true"
-                  />
-                  <span className={styles.platformPercent}>{item.percentage}%</span>
-                  <span className={styles.platformName}>{item.source}</span>
+              {lastYearlyRecap ? (
+                <Link
+                  href={`/recap/${lastYearlyRecap.period_label}`}
+                  className={`${styles.recapCard} ${styles.recapCardYearly}`}
+                >
+                  <span className={styles.recapCardEyebrow}>Son Yıllık</span>
+                  <span className={styles.recapCardTitle}>{lastYearlyRecap.period_label}</span>
+                  <span className={styles.recapCardCTA}>Aç →</span>
+                </Link>
+              ) : (
+                <div className={`${styles.recapCard} ${styles.recapCardEmpty}`}>
+                  <span className={styles.recapCardEyebrow}>Son Yıllık</span>
+                  <span className={styles.recapCardEmptyText}>
+                    2025 yıllık recap&apos;in hazırlanıyor
+                  </span>
                 </div>
-              ))}
+              )}
             </div>
-          </div>
-        ) : (
-          <div className={styles.platformRow} role="list">
-            <div className={styles.platformItem} role="listitem">
-              <span
-                className={[styles.platformDot, styles.platformDotSpotify].join(' ')}
-                aria-hidden="true"
-              />
-              <span className={styles.platformPercent}>0%</span>
-              <span className={styles.platformName}>Spotify</span>
-            </div>
-            <div className={styles.platformItem} role="listitem">
-              <span
-                className={[styles.platformDot, styles.platformDotApple].join(' ')}
-                aria-hidden="true"
-              />
-              <span className={styles.platformPercent}>0%</span>
-              <span className={styles.platformName}>Apple Music</span>
-            </div>
-            <div className={styles.platformItem} role="listitem">
-              <span
-                className={[styles.platformDot, styles.platformDotYT].join(' ')}
-                aria-hidden="true"
-              />
-              <span className={styles.platformPercent}>0%</span>
-              <span className={styles.platformName}>YouTube Music</span>
-            </div>
-          </div>
-        )}
-      </section>
+          </section>
+        </StaggerItem>
 
-      {/* ── Taste link band ── */}
-      <div className={styles.tasteBand}>
-        <div className={styles.tasteBandLeft}>
-          <p className={styles.sectionEyebrow} style={{ margin: 0 }}>
-            Muzikal Kimlik
-          </p>
-          <p className={styles.tasteBandBody}>
-            Dinleme oruntülerinden kim oldugunu gor
-          </p>
-          <Link
-            href="/taste"
-            className={styles.tasteBandLink}
-            aria-label="Taste sayfasina git"
-          >
-            Taste sayfasina git{' '}
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 6h8M7 3l3 3-3 3"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
-        </div>
-      </div>
-    </>
+        {/* ── Arşiv — yıl bölümleri (2026-07-18, Efendim kararı: toggle kaldırıldı;
+            kullanıcı "2023'e gideceğim" diye düşünür, "önce Aylık mı?" değil.
+            Her yılın başında Yıllık Recap kartı, altında o yılın ayları.) ── */}
+        <StaggerItem>
+          <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} />
+        </StaggerItem>
+
+      </StaggerReveal>
+    </div>
   )
 }

@@ -18,12 +18,14 @@ class Settings(BaseModel):
     supabase_url: str
     supabase_service_role_key: str
 
-    # Storage bucket — Spotify ZIP'leri (migration 0001 ile uyumlu)
+    # Storage bucket — Spotify ZIP'leri (migration 0009 ile uyumlu)
     export_bucket: str = "spotify-exports"
-    # pgmq kuyruk adı (migration 0002 ile uyumlu)
-    export_queue: str = "export_processing"
     # play_events batch insert boyutu
     batch_size: int = 1000
+
+    # Spotify API (G.2 track lookup)
+    spotify_client_id: str = ""
+    spotify_client_secret: str = ""
 
     # YT Music OAuth (Faz 5)
     youtube_client_id: str = ""
@@ -32,10 +34,10 @@ class Settings(BaseModel):
     # Token şifreleme (Faz 5) — Python worker token'ları çözmek için
     token_encryption_key: str = ""
 
-    # Apple Music (Faz 3.8 metadata enrichment)
-    apple_team_id: str = ""
-    apple_key_id: str = ""
-    apple_private_key: str = ""  # ES256 .p8 key content (PEM string)
+    # Genre enrichment: Deezer (birincil) + Last.fm (fallback) — spec 2026-06-30.
+    # Spotify Dev Mode kotası (23 saat 429) genre için kullanılamadığından terk edildi.
+    # Last.fm key TR coverage için kritik (Deezer TR albümlerde sık boş döner).
+    lastfm_api_key: str = ""
 
 
 @lru_cache
@@ -49,10 +51,11 @@ def get_settings() -> Settings:
     return Settings(
         supabase_url=url,
         supabase_service_role_key=key,
+        spotify_client_id=os.environ.get("SPOTIFY_CLIENT_ID", ""),
+        spotify_client_secret=os.environ.get("SPOTIFY_CLIENT_SECRET", ""),
         youtube_client_id=os.environ.get("YOUTUBE_CLIENT_ID", ""),
         youtube_client_secret=os.environ.get("YOUTUBE_CLIENT_SECRET", ""),
         token_encryption_key=os.environ.get("TOKEN_ENCRYPTION_KEY", ""),
-        apple_team_id=os.environ.get("APPLE_TEAM_ID", ""),
-        apple_key_id=os.environ.get("APPLE_KEY_ID", ""),
-        apple_private_key=os.environ.get("APPLE_PRIVATE_KEY", ""),
+        # İki isim de desteklenir: LAST_FM_API_KEY (.env.local standardı) ya da LASTFM_API_KEY.
+        lastfm_api_key=os.environ.get("LAST_FM_API_KEY") or os.environ.get("LASTFM_API_KEY", ""),
     )

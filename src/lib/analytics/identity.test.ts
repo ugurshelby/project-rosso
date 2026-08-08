@@ -1,43 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // ---------------------------------------------------------------------------
-// Mock Supabase server client
+// Mock Supabase server client — identity.ts artık tamamen RPC tabanlı (0106).
+//
+// NOT (§1.65 / §1.5): eski testler .range() sayfalama zincirini mock'luyordu.
+// O sayfalama canlıda PostgREST'in 1000-satır tavanına takılıp verinin %99'unu
+// görmüyordu — yani testler yanlış gerçeği koruyordu. Fonksiyonlar DB tarafında
+// toplayan RPC'lere taşındı (migration 0106); testler artık RPC sözleşmesini
+// (fonksiyon adı + parametre + dönüş şekli) doğrular.
 // ---------------------------------------------------------------------------
 
-type MockRow = Record<string, unknown>
+let mockRpcResults: Record<string, unknown>
+let mockRpcError: { message: string } | null = null
 
-let mockSelectData: MockRow[] | null = null
-let mockSelectError: { message: string } | null = null
-let mockSingleData: MockRow | null = null
-
-// Fluent builder stub
-function makeMockQueryBuilder(
-  data: MockRow[] | null,
-  error: { message: string } | null
-) {
-  const builder = {
-    select: (..._args: unknown[]) => builder,
-    eq: (..._args: unknown[]) => builder,
-    not: (..._args: unknown[]) => builder,
-    lte: (..._args: unknown[]) => builder,
-    gte: (..._args: unknown[]) => builder,
-    maybeSingle: () =>
-      Promise.resolve({ data: mockSingleData, error: null }),
-    then: (
-      resolve: (v: {
-        data: MockRow[] | null
-        error: { message: string } | null
-      }) => unknown
-    ) => Promise.resolve(resolve({ data, error })),
-  }
-  return builder
-}
-
-const fromMock = vi.fn(() => makeMockQueryBuilder(mockSelectData, mockSelectError))
+const rpcMock = vi.fn(async (fn: string) => ({
+  data: mockRpcError ? null : (mockRpcResults[fn] ?? null),
+  error: mockRpcError,
+}))
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
-    from: fromMock,
+    rpc: rpcMock,
   })),
 }))
 
@@ -53,27 +36,17 @@ import {
 } from './identity'
 
 beforeEach(() => {
-  mockSelectData = null
-  mockSelectError = null
-  mockSingleData = null
-  fromMock.mockImplementation(() =>
-    makeMockQueryBuilder(mockSelectData, mockSelectError)
-  )
+  mockRpcResults = {}
+  mockRpcError = null
+  rpcMock.mockClear()
 })
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function makePlayEvent(overrides: Partial<MockRow> = {}): MockRow {
-  return {
-    raw_artist_name: 'Artist X',
-    ms_played: 200_000,
-    played_at: '2024-03-15T23:30:00Z',
-    track_id: 'track-1',
-    tracks: null,
-    ...overrides,
-  }
+// Saatlik RPC satırları üretici: verilen saatlere verilen sayıda çalma.
+function hourRows(counts: Record<number, number>) {
+  return Object.entries(counts).map(([hour, play_count]) => ({
+    hour: Number(hour),
+    play_count,
+  }))
 }
 
 // ---------------------------------------------------------------------------
@@ -82,13 +55,7 @@ function makePlayEvent(overrides: Partial<MockRow> = {}): MockRow {
 
 describe('getChronotype', () => {
   it('returns correct label "Gece Dinleyicisi" when peak is at hour 23', async () => {
-    // 25 events all at 23:00 UTC → peak hour 23 → Gece Dinleyicisi
-    mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T23:30:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 23: 25 })
 
     const result = await getChronotype('user-1')
 
@@ -96,15 +63,11 @@ describe('getChronotype', () => {
     expect(result.label).toBe('Gece Dinleyicisi')
     expect(result.peakHour).toBe(23)
     expect(result.peakHourLabel).toBe('23:00')
+    expect(rpcMock).toHaveBeenCalledWith('user_hourly_play_counts', { p_user_id: 'user-1' })
   })
 
   it('returns correct label "Sabah Dinleyicisi" when peak is at hour 8', async () => {
-    mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T08:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 8: 25 })
 
     const result = await getChronotype('user-1')
 
@@ -113,12 +76,7 @@ describe('getChronotype', () => {
   })
 
   it('returns correct label "Öğle Dinleyicisi" when peak is at hour 13', async () => {
-    mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T13:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 13: 25 })
 
     const result = await getChronotype('user-1')
 
@@ -127,12 +85,7 @@ describe('getChronotype', () => {
   })
 
   it('returns correct label "Akşam Dinleyicisi" when peak is at hour 19', async () => {
-    mockSelectData = Array.from({ length: 25 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T19:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 19: 25 })
 
     const result = await getChronotype('user-1')
 
@@ -140,13 +93,8 @@ describe('getChronotype', () => {
     expect(result.label).toBe('Akşam Dinleyicisi')
   })
 
-  it('returns available: false when fewer than 20 plays', async () => {
-    mockSelectData = Array.from({ length: 15 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T23:30:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+  it('returns available: false when fewer than 20 total plays', async () => {
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 23: 15 })
 
     const result = await getChronotype('user-1')
 
@@ -154,12 +102,7 @@ describe('getChronotype', () => {
   })
 
   it('returns available: false when exactly 19 plays (boundary)', async () => {
-    mockSelectData = Array.from({ length: 19 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T23:30:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 10: 9, 23: 10 })
 
     const result = await getChronotype('user-1')
 
@@ -167,10 +110,7 @@ describe('getChronotype', () => {
   })
 
   it('returns available: false on DB error', async () => {
-    mockSelectError = { message: 'DB boom' }
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(null, mockSelectError)
-    )
+    mockRpcError = { message: 'DB boom' }
 
     const result = await getChronotype('user-1')
 
@@ -178,13 +118,7 @@ describe('getChronotype', () => {
   })
 
   it('always returns exactly 24 hourlyData entries when available', async () => {
-    // 20 events at hour 14 only — other 23 hours should be 0
-    mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T14:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 14: 20 })
 
     const result = await getChronotype('user-1')
 
@@ -193,12 +127,7 @@ describe('getChronotype', () => {
   })
 
   it('hourlyData has 24 entries in order 0–23', async () => {
-    mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T14:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 14: 20 })
 
     const result = await getChronotype('user-1')
 
@@ -208,12 +137,7 @@ describe('getChronotype', () => {
   })
 
   it('fills missing hours with 0 play_count', async () => {
-    mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T14:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 14: 20 })
 
     const result = await getChronotype('user-1')
 
@@ -225,12 +149,7 @@ describe('getChronotype', () => {
   })
 
   it('peak hour at boundary 22 → Gece Dinleyicisi', async () => {
-    mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T22:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 22: 20 })
 
     const result = await getChronotype('user-1')
 
@@ -238,12 +157,7 @@ describe('getChronotype', () => {
   })
 
   it('peak hour at boundary 5 → Gece Dinleyicisi', async () => {
-    mockSelectData = Array.from({ length: 20 }, () =>
-      makePlayEvent({ played_at: '2024-03-15T05:00:00Z' })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_hourly_play_counts'] = hourRows({ 5: 20 })
 
     const result = await getChronotype('user-1')
 
@@ -255,87 +169,45 @@ describe('getChronotype', () => {
 // getLoyalArtists
 // ---------------------------------------------------------------------------
 
-describe('getLoyalArtists', () => {
-  it('filters out artists with only 1 year of data', async () => {
-    mockSelectData = [
-      // Artist X: only 2023 → should be filtered out
-      makePlayEvent({ raw_artist_name: 'Artist X', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist X', played_at: '2023-06-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist X', played_at: '2023-12-01T00:00:00Z' }),
-      // Artist Y: 2022 and 2023 → loyal
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2023-01-01T00:00:00Z' }),
+describe('getLoyalArtists (yılın şampiyonu)', () => {
+  it('her yıl için o yılın kazananını döner (RPC pass-through)', async () => {
+    mockRpcResults['get_yearly_champion_artists'] = [
+      { year: 2020, artist_name: 'Aspova', play_count: 697, total_ms: 106_000_000 },
+      { year: 2021, artist_name: 'Elyas & Taha', play_count: 1368, total_ms: 203_000_000 },
+      { year: 2022, artist_name: 'Mavi Gri', play_count: 1177, total_ms: 206_000_000 },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getLoyalArtists('user-1')
 
-    const names = result.map((a) => a.artist_name)
-    expect(names).not.toContain('Artist X')
-    expect(names).toContain('Artist Y')
+    expect(result).toHaveLength(3)
+    expect(result[0]).toEqual({
+      year: 2020, artist_name: 'Aspova', play_count: 697, total_ms: 106_000_000,
+    })
+    expect(rpcMock).toHaveBeenCalledWith('get_yearly_champion_artists', { p_user_id: 'user-1' })
   })
 
-  it('sets years_active as range when min !== max', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2021-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist Y', played_at: '2023-01-01T00:00:00Z' }),
+  it('kronolojik sırayı RPC verdiği gibi korur (eski→yeni)', async () => {
+    mockRpcResults['get_yearly_champion_artists'] = [
+      { year: 2019, artist_name: 'A', play_count: 10, total_ms: 1000 },
+      { year: 2020, artist_name: 'B', play_count: 20, total_ms: 2000 },
+      { year: 2021, artist_name: 'C', play_count: 30, total_ms: 3000 },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getLoyalArtists('user-1')
 
-    expect(result[0].years_active).toBe('2021–2023')
+    expect(result.map((r) => r.year)).toEqual([2019, 2020, 2021])
   })
 
-  it('sorts by play_count descending', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-06-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2023-01-01T00:00:00Z' }),
-    ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
-
-    const result = await getLoyalArtists('user-1')
-
-    expect(result[0].artist_name).toBe('Artist B')
-    expect(result[0].play_count).toBe(3)
-  })
-
-  it('returns empty array on DB error', async () => {
-    mockSelectError = { message: 'DB boom' }
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(null, mockSelectError)
-    )
+  it('DB hatasında boş dizi döner', async () => {
+    mockRpcError = { message: 'DB boom' }
 
     const result = await getLoyalArtists('user-1')
     expect(result).toEqual([])
   })
 
-  it('respects limit parameter', async () => {
-    // 4 loyal artists (each across 2 years)
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'A1', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A1', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A2', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A2', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A3', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'A3', played_at: '2023-01-01T00:00:00Z' }),
-    ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
-
-    const result = await getLoyalArtists('user-1', 2)
-    expect(result.length).toBeLessThanOrEqual(2)
+  it('veri yoksa boş dizi döner', async () => {
+    const result = await getLoyalArtists('user-1')
+    expect(result).toEqual([])
   })
 })
 
@@ -344,13 +216,8 @@ describe('getLoyalArtists', () => {
 // ---------------------------------------------------------------------------
 
 describe('getGenreDistribution', () => {
-  it('returns available: false when fewer than 10 plays', async () => {
-    mockSelectData = Array.from({ length: 9 }, () =>
-      makePlayEvent({ track_id: 'track-1', tracks: { genres: ['pop'] } })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+  it('returns available: false when RPC returns no rows', async () => {
+    mockRpcResults['user_genre_all_counts'] = []
 
     const result = await getGenreDistribution('user-1')
 
@@ -358,29 +225,18 @@ describe('getGenreDistribution', () => {
   })
 
   it('returns available: false on DB error', async () => {
-    mockSelectError = { message: 'error' }
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(null, mockSelectError)
-    )
+    mockRpcError = { message: 'error' }
 
     const result = await getGenreDistribution('user-1')
 
     expect(result.available).toBe(false)
   })
 
-  it('computes genre percentages from track genres', async () => {
-    // 10 rows, each with genres: 8 pop, 2 rock
-    mockSelectData = [
-      ...Array.from({ length: 8 }, () =>
-        makePlayEvent({ tracks: { genres: ['pop'] } })
-      ),
-      ...Array.from({ length: 2 }, () =>
-        makePlayEvent({ tracks: { genres: ['rock'] } })
-      ),
+  it('computes genre percentages from aggregated counts', async () => {
+    mockRpcResults['user_genre_all_counts'] = [
+      { genre: 'pop', play_count: 8 },
+      { genre: 'rock', play_count: 2 },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getGenreDistribution('user-1')
 
@@ -391,32 +247,20 @@ describe('getGenreDistribution', () => {
     expect(rockEntry).toBeDefined()
     expect(popEntry!.percentage).toBe(80)
     expect(rockEntry!.percentage).toBe(20)
+    expect(rpcMock).toHaveBeenCalledWith('user_genre_all_counts', { p_user_id: 'user-1' })
   })
 
   it('returns at most 6 genres', async () => {
-    // 10 rows each with a different genre → should cap at 6
-    const genres = ['pop', 'rock', 'jazz', 'classical', 'hip-hop', 'r&b', 'country', 'metal']
-    mockSelectData = genres.slice(0, 10).flatMap((genre, i) =>
-      i < 8
-        ? [makePlayEvent({ tracks: { genres: [genre] } })]
-        : []
-    )
-    // Ensure at least 10 events with 8 genres
-    mockSelectData = [
-      makePlayEvent({ tracks: { genres: ['pop'] } }),
-      makePlayEvent({ tracks: { genres: ['rock'] } }),
-      makePlayEvent({ tracks: { genres: ['jazz'] } }),
-      makePlayEvent({ tracks: { genres: ['classical'] } }),
-      makePlayEvent({ tracks: { genres: ['hip-hop'] } }),
-      makePlayEvent({ tracks: { genres: ['r&b'] } }),
-      makePlayEvent({ tracks: { genres: ['country'] } }),
-      makePlayEvent({ tracks: { genres: ['metal'] } }),
-      makePlayEvent({ tracks: { genres: ['pop'] } }),
-      makePlayEvent({ tracks: { genres: ['rock'] } }),
+    mockRpcResults['user_genre_all_counts'] = [
+      { genre: 'pop', play_count: 10 },
+      { genre: 'rock', play_count: 9 },
+      { genre: 'jazz', play_count: 8 },
+      { genre: 'classical', play_count: 7 },
+      { genre: 'hip-hop', play_count: 6 },
+      { genre: 'r&b', play_count: 5 },
+      { genre: 'country', play_count: 4 },
+      { genre: 'metal', play_count: 3 },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getGenreDistribution('user-1')
 
@@ -431,62 +275,42 @@ describe('getGenreDistribution', () => {
 
 describe('getEraShift', () => {
   it('returns available: false when fewer than 2 distinct years', async () => {
-    mockSelectData = Array.from({ length: 10 }, () =>
-      makePlayEvent({
-        raw_artist_name: 'Artist X',
-        played_at: '2023-01-01T00:00:00Z',
-      })
-    )
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
+    mockRpcResults['user_era_shift'] = [
+      { year: 2023, top_artist: 'Artist X', top_genre: 'pop' },
+    ]
 
     const result = await getEraShift('user-1')
 
     expect(result.available).toBe(false)
   })
 
-  it('returns years sorted ascending', async () => {
-    mockSelectData = [
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2023-06-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-01-01T00:00:00Z' }),
+  it('returns years in RPC order (ascending)', async () => {
+    mockRpcResults['user_era_shift'] = [
+      { year: 2022, top_artist: 'Artist B', top_genre: null },
+      { year: 2023, top_artist: 'Artist A', top_genre: 'rock' },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getEraShift('user-1')
 
     expect(result.available).toBe(true)
     expect(result.years[0].year).toBe(2022)
     expect(result.years[1].year).toBe(2023)
+    expect(rpcMock).toHaveBeenCalledWith('user_era_shift', { p_user_id: 'user-1' })
   })
 
   it('returns available: false on DB error', async () => {
-    mockSelectError = { message: 'DB boom' }
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(null, mockSelectError)
-    )
+    mockRpcError = { message: 'DB boom' }
 
     const result = await getEraShift('user-1')
 
     expect(result.available).toBe(false)
   })
 
-  it('returns correct top_artist per year', async () => {
-    mockSelectData = [
-      // 2022: Artist B appears twice, Artist A once → Artist B is top
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2022-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-06-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist B', played_at: '2022-09-01T00:00:00Z' }),
-      // 2023: Artist A appears twice → Artist A is top
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2023-01-01T00:00:00Z' }),
-      makePlayEvent({ raw_artist_name: 'Artist A', played_at: '2023-06-01T00:00:00Z' }),
+  it('maps top_artist and top_genre per year', async () => {
+    mockRpcResults['user_era_shift'] = [
+      { year: 2022, top_artist: 'Artist B', top_genre: 'hip-hop' },
+      { year: 2023, top_artist: 'Artist A', top_genre: null },
     ]
-    fromMock.mockImplementation(() =>
-      makeMockQueryBuilder(mockSelectData, null)
-    )
 
     const result = await getEraShift('user-1')
 
@@ -494,6 +318,8 @@ describe('getEraShift', () => {
     const year2022 = result.years.find((y) => y.year === 2022)
     const year2023 = result.years.find((y) => y.year === 2023)
     expect(year2022?.top_artist).toBe('Artist B')
+    expect(year2022?.top_genre).toBe('hip-hop')
     expect(year2023?.top_artist).toBe('Artist A')
+    expect(year2023?.top_genre).toBeNull()
   })
 })

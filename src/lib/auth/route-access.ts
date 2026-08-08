@@ -5,11 +5,16 @@
 export const PROTECTED_PATHS = [
   '/dashboard',
   '/recap',
+  '/gecmis',
+  '/mood',
   '/taste',
   '/playlists',
   '/migrate',
   '/settings',
   '/profile',
+  '/onboarding',
+  '/discover',
+  '/messages',
 ] as const
 
 /** Verilen path korumalı bir alt-ağaca mı düşüyor? */

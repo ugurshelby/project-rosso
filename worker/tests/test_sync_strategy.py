@@ -2,7 +2,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from app.sync.diff import PlaylistDiff, TrackRef
-from app.sync.strategy import apply_spotify_diff, apply_apple_diff, SyncResult
+from app.sync.strategy import apply_spotify_diff, SyncResult
 
 
 def _t(isrc, pid, title="Song", artist="Artist") -> TrackRef:
@@ -61,33 +61,14 @@ class TestSpotifyStrategy:
 
         assert result.removed == 1
 
+        # ⚠ Gövde sözleşmesi — 2026-08-05'te canlıda ölçüldü, dört biçim denendi:
+        #   {"items":[{"uri":...}]}  -> 200 ✅ (tek doğru)
+        #   {"tracks":[{"uri":...}]} -> 400 "No uris provided"   (Şub 2026 öncesi)
+        #   {"items":["uri"]}        -> 400 "Invalid base62 id"
+        # Bu assert olmadan anahtar adı sessizce eskiyebilir ve silme hiç
+        # çalışmazken testler yeşil kalır (aynı hata beğenide yaşandı).
+        _, kwargs = mock_client.request.call_args
+        body = kwargs["json"]
+        assert "items" in body, "gövde anahtarı 'items' olmalı ('tracks' değil)"
+        assert body["items"] == [{"uri": "spotify:track:sp1"}]
 
-class TestAppleStrategy:
-    @pytest.mark.asyncio
-    async def test_apple_skips_removals(self):
-        """Apple: to_remove is NOT applied — written to skipped_removals."""
-        with patch("app.sync.strategy.httpx.AsyncClient") as mock_client_cls:
-            mock_client = AsyncMock()
-            mock_client_cls.return_value.__aenter__.return_value = mock_client
-            mock_client.post = AsyncMock(return_value=MagicMock(status_code=204))
-
-            diff = PlaylistDiff(
-                to_add=[_t("US1", "apple1")],
-                to_remove=[_t("US2", "apple2"), _t("US3", "apple3")],
-            )
-            result = await apply_apple_diff(diff, "playlist-id", "music-token", "dev-token")
-
-        assert result.added == 1
-        assert result.removed == 0
-        assert result.skipped_removals == 2
-        assert any("append-only" in n for n in result.notes)
-
-    @pytest.mark.asyncio
-    async def test_apple_no_add_when_empty(self):
-        """Apple: empty to_add → no HTTP call."""
-        with patch("app.sync.strategy.httpx.AsyncClient"):
-            diff = PlaylistDiff(to_add=[], to_remove=[])
-            result = await apply_apple_diff(diff, "pid", "token", "dev")
-
-        assert result.added == 0
-        assert result.skipped_removals == 0

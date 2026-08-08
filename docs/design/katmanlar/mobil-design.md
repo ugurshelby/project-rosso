@@ -1,0 +1,511 @@
+# Mobil (V3) — design.md (★ BAĞLAYICI)
+
+> **Kapsam:** `apps/mobile` — React Native + Expo (managed), hedef Android APK.
+> **Durum:** 🟧 **YENİDEN KURULUM (2026-08-07)**. V2 kodu canlı ama Efendim'in
+> denetiminde *"web tarafıyla alakası yok"* çıktı; yapı kararları yeniden
+> alındı. Bu dosya **V3 hedefine bağlayıcı** — V2 kodu buna göre düzeltilir.
+>
+> **İlişkili:** `plans/mobil-app-yeniden-kurulum-plani.md` (9 faz — ★ aktif) ·
+> `archive/planlar/mobil-web-yapi-kararlari-KARARLAR-ALINDI-2026-08-07.md`
+> (kararların gerekçesi) ·
+> `teknik/mobile-design.md` (evrensel mobil sistem) ·
+> `referans/ux-laws-reference.md` (25 davranışsal yasa)
+>
+> ★ Bu dosya bağlayıcıdır. Skill kullanılsa bile **skill buna biat eder.**
+
+---
+
+## 0. ANA İLKE — "Web nasılsa app de öyle"
+
+Efendim'in 2026-08-07 kararı, bu dosyadaki her maddeden önce gelir:
+
+> **Aynı sayfalar · aynı section'lar · aynı sıra · aynı içerik.**
+> Fark yalnız **uyarlama**dır: dokunma, başparmak, ekran genişliği, offline.
+
+Bu, "mobil basitleştirilmiş sürümdür" fikrinin **reddi**. Mobilde bir section
+eksikse bu bir tasarım kararı değil, **eksik iştir**.
+
+⚠ **İstisna yok** demek değil: mobilde *nasıl* göründüğü değişebilir (bento
+sütun sayısı, sekme yerine kaydırma), *ne* gösterdiği değişemez.
+
+### V2'de bu ilkenin çiğnenme sicili (2026-08-07 derin okuma)
+
+| Bulgu | Ölçüm |
+| --- | --- |
+| Web `src/` ↔ mobil kapsam | 419 dosya / 45.800 satır ↔ 97 / 13.349 (**%29**) |
+| Web bileşen klasörü ↔ mobil | 24 ↔ **3** |
+| Dashboard bölümü | web 11 ↔ mobil **3** |
+| Track/artist/album detay ekranı | web var ↔ mobil **hiç yok** |
+| `HistoryScreen` tıklanabilirlik | **0** `onPress` |
+| `PlaylistDetailScreen` tıklanabilirlik | **0** `onPress` |
+
+**Ders:** Mobil ekran yazarken web karşılığı **yan yana açılır**. Bölüm
+listesi ve sıra oradan kopyalanır, sonra mobile uyarlanır.
+
+---
+
+## 1. Katmanın kimliği
+
+Efendim'in konumlandırması (revizyon notu blok 4-5):
+
+> *"Rosso 'yalnızca web sitesi' değil — Instagram gibi, web destekleyici,
+> **asıl ürün mobil uygulama.**"*
+
+Mobil, web'in küçültülmüş hâli **değil**. Sosyal/mesajlaşma/profil/keşif/
+bildirim doğal olarak mobile ait; mobil bunların **evi**.
+
+### Öncelik sırası (Efendim'in kesin sıralaması)
+
+> **Performans > Hız > Güvenlik > Kullanılabilirlik > Tasarım**
+
+Bu, bu dosyadaki her estetik kararın üstündedir. Güzel ama takılan bir ekran,
+sade ama akıcı olana yenilir. **Tasarım listenin sonunda — ama listede.**
+
+### Alışkanlık transferi — Jakob's Law
+
+| Kaynak | Ne alınır |
+| --- | --- |
+| **Instagram** | Mesajlaşma/sohbet · profil (görüntüleme+düzenleme) · fotoğraf ekleme · takip/etkileşim · **bildirim paneli** · gezinme mantığı |
+| **Spotify** | Müzik odaklı deneyim · sanatçı/albüm sayfaları · geçiş animasyonları · liste yapıları · görsel hiyerarşi |
+
+**Hedef:** kullanıcı ilk açılışta *"nereye dokunacağını tahmin edebilmeli."*
+**Kopyalama değil** — alışkanlıktan yararlanma.
+*(Jakob's Law → `referans/ux-laws-reference.md` #13; web karşılığı
+`dashboard-design.md` §14 denetim tablosu.)*
+
+---
+
+## 2. Navigasyon — V3 yapısı (KESİN)
+
+### 2.1 Bottom navigation — 5 sekme, statik
+
+```
+Playlists · Recap · [Dashboard] · Social · History
+```
+
+| Kural | Değer |
+| --- | --- |
+| Sekme sayısı | **TAM 5** — sınır aşılmaz |
+| Dashboard | **merkez + her zaman vurgulu** |
+| Date/Music toggle | **KALDIRILDI** (2026-08-07) — nav statik |
+| Taste sekmesi | **YOK** → Dashboard'da CTA kartı |
+| Profil sekmesi | **YOK** → üst şeritte avatar |
+
+⚠ **Neden toggle kalktı:** İki mod, aynı konumda farklı sayfa demekti — Jakob's
+Law ve Consistency Principle'ın ikisini de deliyordu. Social birleşmesi
+(Keşif+Mesajlar) yer açtı, toggle gereksizleşti.
+
+### 2.2 Üst şerit
+
+```
+[bildirim 🔔] [ayarlar ⚙] [avatar]
+```
+
+- **Avatar** profil fotoğrafı tabanlı — ikon değil. Fotoğraf yoksa
+  deterministik gradyan + baş harf (§3.7 mantığı).
+- Üst köşe = **ikincil/nadir** eylem bölgesi (Fitts). Birincil eylem asla buraya.
+
+### 2.3 Menü kalıpları — hangisi nerede
+
+| Kalıp | Nerede |
+| --- | --- |
+| **Tab Bar** | Birincil gezinme (5 sekme) |
+| **Sheet** | Bağlam koruyan ikincil eylem · filtre paneli · bildirim paneli |
+| **Three Dots** | Kart içi taşma menüsü |
+| **Stack push** | Detay sayfaları (track/artist/album/playlist/profil/sohbet) |
+| **Tam ekran** | Recap story · Journey immersive (tab bar gizlenir) |
+
+🚫 **Kullanılmayanlar:** Grid (3 eşit kart yasağı) · Rectangular (başparmak
+erişimini bozar) · **Rudder** (merkezî "+" içerik-üretme vaadi verir — Rosso
+*hatırlama* ürünü) · **Drawer** (V3'te bottom nav + üst şerit yeterli).
+
+### 2.4 Geri davranışı
+
+- **Android donanım geri tuşu** her stack ekranında çalışır — pazarlık yok.
+- Kaydırma jesti desteklenir.
+- Detay ekranında sol üstte geri oku.
+- Tam ekran sahnelerde (Recap/Journey) **kapat (✕)** — geri değil, çıkış.
+
+---
+
+## 3. Stil karması
+
+| Stil | Oran | Nerede | Dosya |
+| --- | --- | --- | --- |
+| **Card-Based** | %50 | Liste satırı, profil kartı, sohbet balonu | `stiller/card-based.md` |
+| **Dark Mode First** | %30 | Zemin — OLED'de pil + kontrast | `stiller/dark-mode-first.md` |
+| **Bento Grid** | %20 | Dashboard istatistik blokları · **Ayarlar** | `stiller/bento-grid.md` |
+
+⚠ **Glassmorphism ölçülü** — `backdrop-filter` RN'de pahalı; yalnız sabit
+yüzeylerde (tab bar, header), liste öğelerinde **asla**.
+
+---
+
+## 4. Renk — TEK PALET: Deep Violet
+
+**Palet seçici YOKTUR** (2026-08-01). Token kaynağı:
+`apps/mobile/src/theme/tokens.ts` — değerler web `globals.css` Deep Violet
+paletinden **birebir** alınır.
+
+```
+bg #0A0910 · surface #16141F · surfaceHi #1F1C2C · border #2A2637
+textPrimary #F4F4F5 · textSecondary #A5A0B5 · textTertiary #6E6980
+accent #7C5CFF · accentHover #9D84FF · accentFg #FFFFFF
+dataRamp[5] · categoryColors{6} — yalnız veri görselleştirmede
+```
+
+- Dark-first zorunlu, ama **saf siyah (#000) değil** — halation önlenir.
+  Nötr griler kasıtlı morun içine kaydırılmış; nötr karşılığıyla değiştirme.
+- **Accent disiplini** (`dashboard-design.md` §3.1 ile aynı): mor yalnız
+  *nerede olduğunu* ve *ne yapabileceğini* işaretler. İstatistik sayıları,
+  sıra numaraları, oklar, dekoratif ikonlar accent **almaz**.
+- ⚠ **Hata/uyarı accent DEĞİLDİR.** *(Von Restorff #6 — accent'i uyarı
+  sanmak, projede daha önce yakalanmış bir hatadır.)*
+- **Işık tek yönlü:** üstten gradyan + alta gölge. Her yöne yayılan glow yasak.
+  RN'de `expo-linear-gradient` + üstte 1px `rgba(255,255,255,.05)`.
+- **Sayılar mono + tabular**, `tr-TR` binlik ayraç.
+- **Kapaksız içerik** deterministik gradyan (`cover-fallback.ts`).
+- **Ops-teal yasak.**
+
+### 4.1 Mood kartı — tek bilinçli sapma (2026-08-07)
+
+Playlists hero'sundaki **Mood** kartı, sarı-turuncu-mor geçiş + canlı ışık
+efektiyle diğer ikisinden ayrışır. Bu **Von Restorff Effect**'in kasıtlı
+uygulamasıdır: üç kart aynı **yapıda**, biri farklı **renkte** → göz oraya gider.
+
+⚠ Sınır: yapı/boyut/tipografi **aynı kalır**. Ayrışma yalnız renk ve efektte.
+Bu sapma **yalnız bu karta** özeldir, palete genel bir kapı açmaz.
+
+---
+
+## 5. Tipografi
+
+| Rol | Font | Not |
+| --- | --- | --- |
+| UI iskelet | Geist | Sistem fontuna düşüş kabul edilebilir (performans) |
+| Sayısal | Bebas Neue | Büyük istatistikler |
+| Sosyal başlık | Barlow Semi Condensed | Profil/keşif |
+| Mono | Geist Mono | Tabular sayı |
+
+| Kural | Değer |
+| --- | --- |
+| Gövde metni | **≥16px** (`teknik/mobile-design.md` §3) |
+| Mutlak taban | **14px** — altına inilmez |
+| Hiyerarşi | En fazla **3 boyut**; gerisi ağırlık/renkle |
+| Satır uzunluğu | 30–50 karakter |
+| Satır yüksekliği | Gövde 1.3–1.5 · başlık 1.1–1.3 |
+
+⚠ **Ellipsis yasağı** (recap kartlarından miras): metin kırpılacaksa önce
+**boyut/satır sayısı** ayarlanır. `…` son çare değil, **tasarım hatasının
+işareti**dir.
+
+---
+
+## 6. Layout & ergonomi
+
+### 6.1 Izgara ve boşluk
+
+| Kural | Değer |
+| --- | --- |
+| Izgara | 4 sütun (375px viewport) |
+| Kenar boşluğu | 16px |
+| Sütun aralığı | 16px |
+| Dikey ritim | **8pt taban** — 8/16/24/32/40/48/64 |
+| Mikro boşluk | 4px (yalnız ikon↔etiket) |
+
+🚫 Masaüstü 12 sütunlu ızgara mobile **kopyalanmaz**.
+
+### 6.2 Dokunma — Fitts's Law
+
+| Öğe | Değer |
+| --- | --- |
+| Dokunma hedefi | **min 44×44pt** — pazarlık yok |
+| Liste satırı | min 56px |
+| Buton | min 48px yükseklik · `radius.md` |
+| Kart yarıçapı | `radius.lg` (16px) |
+| Küçük ikon | görünmez 44pt alan (`touchTargetCompact` deseni) |
+
+**Başparmak bölgesi:** birincil eylemler ekranın **alt üçte biri**nde.
+Ardışık kontroller arasındaki başparmak yolu kısaltılır.
+
+### 6.3 Safe area — ZORUNLU
+
+> ⚠ **Bu maddeyi atlamak V2'nin en görünür arızasını üretti.**
+
+- Her tam ekran sahne `useSafeAreaInsets` kullanır.
+- Üstte çentik/durum çubuğu, altta home indicator payı **içeriğe** verilir,
+  yalnız kabuğa değil.
+- **Overlay kabuk, içeriğe kendi yüksekliğini bildirmek zorundadır.** Bkz. §9.
+
+---
+
+## 7. Faz kilidi — mühürlü göster (2026-08-07, BAĞLAYICI)
+
+Efendim'in kararı, hem web hem mobil için:
+
+> Hiçbir kart **boş** veya **placeholder** görünmez. Kullanıcı ilk günden son
+> fazdaki tasarımın **tamamını** görür — aynı sayfalar, aynı section'lar,
+> aynı boyutlar. Fark yalnızca **kilit**.
+
+| Aşama | Davranış |
+| --- | --- |
+| Kilitli | **blur + mühür** — düzen bozulmaz, boyut korunur |
+| Faz açıldı | Kilit **titreşir** ("tıkla" der gibi) |
+| Dokunuldu | **Congrats animasyonu** → kilit kırılır, içerik açılır |
+| Sonuç | Kullanıcı hangi kilidin ne zaman açılacağını **bilir** |
+
+**Neden:** Gizem + hedef duygusu. Kullanıcı bir sonraki faza geçmek **ister**,
+çünkü ne kazanacağını görüyor. *(UX: Goal Gradient #16 + Zeigarnik #17 —
+bitmemiş görev hatırlanır; Endowed Progress #18 — ilerleme görünür.)*
+
+⚠ **Dürüstlük şartı:** Mühür arkasındaki içerik **gerçek olmalı** — sahte
+önizleme, uydurma sayı gösterilmez. Blur gerçek bir şeyi örter.
+
+🔴 **V2/web mevcut durumu bunu YAPMIYOR:**
+- Mobil `phase-locked.tsx` → **tam ekran engel** döndürüyor
+- Web → `{caps.canSeeX && ...}` ile bölümü **tamamen gizliyor** (düzen kayıyor)
+
+Düzeltme: ortak **kilit kabuğu** bileşeni (`components/phase/locked-shell`).
+
+---
+
+## 8. Durumlar — üç değil, BEŞ
+
+Her liste/ekran için tasarlanır:
+
+| Durum | Gösterim |
+| --- | --- |
+| **Yükleniyor** | Skeleton — gerçek içeriğin iskeleti, spinner **değil** |
+| **Boş** | Anlamlı boşluk mesajı + varsa eylem |
+| **Hata** | Ne oldu + tekrar dene |
+| **Hazırlanıyor** | Paket üretilmedi → *"analiz ediliyor"* — canlı hesaba **düşme** |
+| **Çevrimdışı** | §10 |
+
+⚠ **Sıfır ≠ bilinmiyor.** Paket yoksa `0` yazılmaz; durum söylenir.
+
+---
+
+## 9. Tam ekran sahneler — Recap & Journey
+
+> ⚠ Bu bölüm `recap-journey-design.md` katmanının **mobil uygulamasıdır**.
+> Web'de "üç ayrı turda düzeltildi denip üçünde de scroll kaldı" sicili var;
+> mobilde **aynı sınıf hata** V2'de tekrarlandı.
+
+### 9.1 Chrome ↔ içerik sözleşmesi (BAĞLAYICI)
+
+**V2 arızası (2026-08-07 ölçümü):**
+- `recap-story-chrome.tsx` → `absoluteFillObject`, `zIndex: 2` — içeriğin üstünde
+- Kartlar → `<View style={{ width, flex: 1 }}>` — tam ekranı kaplıyor
+- `recap-card-frame.tsx` yorumu: *"chrome overlay ile uyumlu padding"* →
+  **kodda hiç padding yok**
+- **13 kartın hiçbirinde** `useSafeAreaInsets` yok (ölçüldü: 0 dosya)
+
+→ Story-bar, kapatma düğmesi ve sayaç metinleri **eziyor**; içerik üstten ve
+alttan **kırpılıyor**.
+
+**Kural — yapısal çözüm, nokta düzeltme değil:**
+
+1. Chrome kendi yüksekliğini **hesaplar ve yayınlar**
+   (üst: `insets.top + storyBar` · alt: `insets.bottom + footer`).
+2. Kart çerçevesi bu değerleri **padding olarak alır** — varsayılan değil,
+   gerçek ölçüm.
+3. Hiçbir kart bileşeni kendi başına safe-area hesaplamaz — çerçeveden gelir.
+4. Yorum bir şey iddia ediyorsa **kod onu yapmalı**. *(V2'de yorum "padding var"
+   diyordu, kod yapmıyordu — bu yalnız bir hata değil, güven kaybıdır.)*
+
+### 9.2 Sahne kuralları
+
+- Sahne **ekranın kendisidir** — kart çerçevesi (radius/border/gölge) yok.
+- Tab bar **gizlenir** (`useImmersiveTabBar`).
+- Çıkış **✕** ile; geri tuşu da çalışır.
+- Scroll **yok** — kart kart ilerler (web ile aynı).
+- Sıra web `RecapDeck` ile **birebir aynı**.
+
+### 9.3 Denetim (her kart için ayrı)
+
+- [ ] Üst kırpma yok mu? (story-bar altında)
+- [ ] Alt kırpma yok mu? (sayaç üstünde)
+- [ ] Ellipsis oluşmuş mu? → tasarım hatası
+- [ ] Küçük ekranda (360×640) taşma var mı?
+- [ ] Metin `numberOfLines` ile susturulmuş mu? → kırpma gizleniyor demektir
+
+---
+
+## 10. Offline — mobile özgü (2026-08-07 kararları)
+
+Web'de internet yoksa sayfa **açılmaz**; mobilde **açılmalı**.
+
+### 10.1 Ekran politikası
+
+| Tip | Davranış |
+| --- | --- |
+| Statik/önbelleklenmiş içerik | **Açılır** — önbellekten gösterilir |
+| Dış kaynağa muhtaç sayfa/panel | **Connection lost paneli** |
+| Sayfada ≥1 online-bağımlı özellik | Panel çıkar *(9.5 kararı)* |
+| **Mesajlar** | ⚠ **İSTİSNA** — geçmiş okunur, **gönderme pasif**, panel **çıkmaz** |
+
+### 10.2 Cache süreleri (tip bazlı)
+
+| Tip | Süre | Gerekçe |
+| --- | --- | --- |
+| Recap · Journey · geçmiş dönem | **30 gün** | donmuş veri |
+| Paketler (stats/period/taste/pattern) | **24 saat** | cron günlük üretir |
+| Playlist kütüphanesi | **24 saat** | |
+| Social (slot/istek) | **1 saat** | günlük değişir |
+| Mesajlar | **7 gün** | 9.3 kararı |
+
+⚠ Mesajların önbelleğe girmesi **eski gizlilik kararını değiştirir**
+(`PERSIST_BLOCKLIST`). Cihaz kilidi tek koruma katmanı olur — Efendim onayladı.
+
+### 10.3 Gösterim
+
+- Uyarı **ikonu + "bağlantı kopuk"** metni.
+- Tasarım *"veri yok"* değil, ***"önbellekten"*** durumunu anlatır.
+- Online-bağımlı eylemler **pasif** görünür — gizlenmez.
+  *(Recognition over Recall #12: kullanıcı neyin var olduğunu görmeli.)*
+
+---
+
+## 11. Motion
+
+- Yalnız **native driver** (`transform`, `opacity`). Layout animasyonu pahalı.
+- Süre web'den bir tık kısa: **200–250ms**.
+- Spring: `{ stiffness: 380, damping: 34 }`.
+- `AccessibilityInfo.isReduceMotionEnabled` **onurlandırılır**.
+- **60fps altına düşen animasyon kaldırılır**, iyileştirilmez.
+
+⚠ Faz kilidi titreşimi ve congrats animasyonu da bu kurala tabidir —
+reduce-motion açıksa titreşim yerine statik vurgu.
+
+---
+
+## 12. Efekt & gölge
+
+- Gölge platform-bağımlı (`elevation` / `shadow*`) — token katmanında soyutlanır.
+- **Blur maliyetlidir:** yalnız sabit yüzeylerde, liste içinde **asla**.
+  *(İstisna: faz kilidi mührü — statik, listede değil.)*
+- Glow minimum.
+
+---
+
+## 13. Liste & performans
+
+- Sınırsız büyüyebilen hiçbir liste `ScrollView` + `.map()` ile çizilmez →
+  **`FlatList` + sanallaştırma + `React.memo`**.
+- Kütüphane ızgarası kuralı (2026-08-07): klasörler **kapalı** · klasörler
+  **en altta** · **son değiştirme** sıralı · **en kompakt** grid.
+- Görseller lazy; kapak paketten gelirse istek atılmaz.
+
+---
+
+## 14. Güvenlik & üretim sertleştirmesi (BAĞLAYICI)
+
+🔒 **Kırmızı çizgi:** `platform_connections`'tan `access_token` /
+`refresh_token` / `music_user_token` **asla seçilmez.** RLS "kendi satırın"
+der — `select('*')` yazılırsa sorgu **çalışır** ve token telefona iner, hata
+vermez, sessizce sızar. Her sorgu kolonlarını açıkça sayar.
+
+| Alan | Kural | Nerede |
+| --- | --- | --- |
+| **İzinler** | APK'da YALNIZ `INTERNET` | `app.json` → `blockedPermissions` |
+| **Yedekleme** | `allowBackup: false` | `app.json` |
+| **Ağ** | `usesCleartextTraffic: false` | `expo-build-properties` |
+| **Mimari** | Yalnız `armeabi-v7a` + `arm64-v8a` | `buildArchs` |
+| **Küçültme** | R8 + `shrinkResources` açık | `expo-build-properties` |
+| **Hata sınırı** | `ErrorBoundary` en dışta | `src/App.tsx` |
+| **Depolama** | SecureStore try/catch'li | `src/lib/supabase.ts` |
+| **Açılış** | `getSession()` daima `.catch().finally()` | `src/lib/auth.tsx` |
+| **İkonlar** | `scripts/generate-icons.js` paletten türetir | `assets/` |
+
+**Deep link:** `rosso://` manifest'te kayıtlı, kodda **işleyici yok**.
+İşleyici eklendiği gün üçü aynı turda: ① şema/host beyaz liste ② parametre
+tip/uzunluk kontrolü ③ ham parametre asla doğrudan `navigate()`'e verilmez.
+
+**Test kuralı:** saf mantık (biçimlendirme, renk, türetme) RN'e bağımlı
+modüllerden **ayrı** tutulur — RN'in Flow sözdizimi Node test ortamında parse
+edilemez.
+
+**Doğrulama:** `npm run mobile:check` (type-check + test + `expo-doctor` 18/18).
+
+---
+
+## 15. UX yasaları — mobilde nasıl uygulanır
+
+`referans/ux-laws-reference.md`'deki 25 yasanın bu katmandaki karşılıkları:
+
+| Yasa | Mobildeki uygulaması |
+| --- | --- |
+| **Fitts** #10 | 44pt hedef · başparmak bölgesi · kenar hedefleri |
+| **Jakob** #13 | Instagram/Spotify davranış transferi · §2 nav konumları |
+| **Hick** #1 | 5 sekme sınırı · Social'da 3 sekme (5 değil) |
+| **Miller** #11 | Listeler 3–6 arası kırpılır ("Tümü" ile açılır) |
+| **Von Restorff** #6 | Tek accent CTA · Mood kartı (§4.1) |
+| **Serial Position** #8 | Dashboard: en önemli üstte (StatBar) ve altta (CTA) |
+| **Progressive Disclosure** #4 | Kütüphane klasörleri **kapalı** başlar |
+| **Recognition > Recall** #12 | Offline'da eylem gizlenmez, pasifleşir |
+| **Goal Gradient** #16 | Faz kilidi ilerlemesi (§7) |
+| **Zeigarnik** #17 | Kilitli kart = bitmemiş görev, hatırlanır |
+| **Peak-End** #20 | Recap story: kapak açar, plaket kapatır |
+| **Consistency** #15 | "Web nasılsa app de öyle" (§0) |
+
+⚠ **Trust kategorisi** (Social Proof, Scarcity, Loss Aversion) — Rosso'nun
+*"manipülatif dönüşüm taktiklerini reddet"* ilkesi gereği **kullanılmaz**.
+Sahte aciliyet, uydurma sayaç yok.
+
+---
+
+## 16. DO / DON'T
+
+| ✅ DO | ❌ DON'T |
+| --- | --- |
+| Web karşılığını yan yana aç, section listesini kopyala | "Mobilde bu gerek yok" diye section atla |
+| 5 sekme sınırına uy | 6. sekmeyi sığdır |
+| Başparmak bölgesine birincil eylem | Üst köşeye ana CTA |
+| 44×44pt dokunma hedefi | Küçük ikon butonlar |
+| Chrome yüksekliğini içeriğe bildir | Overlay'i içeriğin üstüne serbest bırak |
+| Kilitli içeriği **mühürlü göster** | Kilitli bölümü gizle (düzen kayar) |
+| Native driver animasyon | Layout animasyonu |
+| Offline'da eylemi pasifleştir | Offline'da eylemi gizle |
+| Skeleton (içerik iskeleti) | Ortada dönen spinner |
+| Her satırı tıklanabilir yap (şarkı/sanatçı/albüm) | Ölü liste satırı |
+| Instagram/Spotify **davranışı** | Onların **görünüşü** |
+
+---
+
+## 17. Sızma yasağı
+
+**Buraya GİRMEZ:** ops-teal · web'in Index yoğunluk modu · liste içinde
+glassmorphism · algoritmik yorum cümlesi (Recap katmanı kuralı) · Rudder nav.
+
+**Web'den MİRAS ALINIR:** palet token'ları · tipografi rolleri · 8pt ·
+spring ailesi · accent disiplini · sayfa/section listesi ve sırası (§0).
+
+---
+
+## 18. Denetim
+
+### Her ekranda
+- [ ] Web karşılığındaki **tüm** section'lar var mı, **aynı sırada** mı? (§0)
+- [ ] Dokunma hedefleri ≥44×44pt mi?
+- [ ] Birincil eylemler başparmak bölgesinde mi?
+- [ ] Gövde metni ≥16px mi? (mutlak taban 14px)
+- [ ] Safe area hesaba katıldı mı?
+- [ ] Beş durum tasarlandı mı? (yükleniyor/boş/hata/hazırlanıyor/çevrimdışı)
+- [ ] Liste satırları **tıklanabilir** mi? (detay sayfasına gidiyor mu?)
+- [ ] Yatay scroll var mı? → **yasak**
+- [ ] Kilitli içerik gizlenmiş mi, mühürlenmiş mi? (§7)
+
+### Tam ekran sahnelerde ek
+- [ ] Chrome içeriği eziyor mu? (§9.1)
+- [ ] Üstten/alttan kırpma var mı?
+- [ ] Ellipsis oluşmuş mu?
+- [ ] 360×640'ta taşma var mı?
+
+### Performans
+- [ ] Sınırsız liste `FlatList` mi?
+- [ ] Animasyonlar native driver mı? 60fps mi?
+- [ ] Liste içinde blur var mı?
+
+### Güvenlik
+- [ ] Token kolonu seçen sorgu var mı? (§14 kırmızı çizgi)
+- [ ] `select('*')` kullanılmış mı?

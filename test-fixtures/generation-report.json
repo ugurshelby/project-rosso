@@ -1,0 +1,167 @@
+{
+  "total_files": 80,
+  "models": 5,
+  "users_per_model": 5,
+  "files_per_user": 3,
+  "avg_play_events_per_profile": 219.1,
+  "min_play_events": 203,
+  "max_play_events": 238,
+  "overlap_summary": {
+    "user-01_user-02": "HIGH — 18 ortak track_id",
+    "user-02_user-03": "MEDIUM — ortak türler, 0 ortak şarkı",
+    "user-03_user-04": "RARE — Burial (3 ortak track_id)",
+    "user-04_user-05": "LOW — 0 ortak şarkı/sanatçı"
+  },
+  "per_profile": [
+    {
+      "model": "claude-opus-4-8-thinking-high",
+      "user": "user-01",
+      "play_events": 238,
+      "tracks": 33
+    },
+    {
+      "model": "claude-opus-4-8-thinking-high",
+      "user": "user-02",
+      "play_events": 238,
+      "tracks": 33
+    },
+    {
+      "model": "claude-opus-4-8-thinking-high",
+      "user": "user-03",
+      "play_events": 221,
+      "tracks": 30
+    },
+    {
+      "model": "claude-opus-4-8-thinking-high",
+      "user": "user-04",
+      "play_events": 220,
+      "tracks": 19
+    },
+    {
+      "model": "claude-opus-4-8-thinking-high",
+      "user": "user-05",
+      "play_events": 209,
+      "tracks": 20
+    },
+    {
+      "model": "gpt-5.3-codex",
+      "user": "user-01",
+      "play_events": 219,
+      "tracks": 33
+    },
+    {
+      "model": "gpt-5.3-codex",
+      "user": "user-02",
+      "play_events": 223,
+      "tracks": 33
+    },
+    {
+      "model": "gpt-5.3-codex",
+      "user": "user-03",
+      "play_events": 231,
+      "tracks": 30
+    },
+    {
+      "model": "gpt-5.3-codex",
+      "user": "user-04",
+      "play_events": 205,
+      "tracks": 19
+    },
+    {
+      "model": "gpt-5.3-codex",
+      "user": "user-05",
+      "play_events": 237,
+      "tracks": 20
+    },
+    {
+      "model": "claude-sonnet-5-thinking-high",
+      "user": "user-01",
+      "play_events": 204,
+      "tracks": 33
+    },
+    {
+      "model": "claude-sonnet-5-thinking-high",
+      "user": "user-02",
+      "play_events": 237,
+      "tracks": 33
+    },
+    {
+      "model": "claude-sonnet-5-thinking-high",
+      "user": "user-03",
+      "play_events": 237,
+      "tracks": 30
+    },
+    {
+      "model": "claude-sonnet-5-thinking-high",
+      "user": "user-04",
+      "play_events": 224,
+      "tracks": 19
+    },
+    {
+      "model": "claude-sonnet-5-thinking-high",
+      "user": "user-05",
+      "play_events": 209,
+      "tracks": 20
+    },
+    {
+      "model": "grok-4.5-fast-xhigh",
+      "user": "user-01",
+      "play_events": 203,
+      "tracks": 33
+    },
+    {
+      "model": "grok-4.5-fast-xhigh",
+      "user": "user-02",
+      "play_events": 231,
+      "tracks": 33
+    },
+    {
+      "model": "grok-4.5-fast-xhigh",
+      "user": "user-03",
+      "play_events": 215,
+      "tracks": 30
+    },
+    {
+      "model": "grok-4.5-fast-xhigh",
+      "user": "user-04",
+      "play_events": 223,
+      "tracks": 19
+    },
+    {
+      "model": "grok-4.5-fast-xhigh",
+      "user": "user-05",
+      "play_events": 223,
+      "tracks": 20
+    },
+    {
+      "model": "gpt-5.6-terra-medium",
+      "user": "user-01",
+      "play_events": 205,
+      "tracks": 33
+    },
+    {
+      "model": "gpt-5.6-terra-medium",
+      "user": "user-02",
+      "play_events": 203,
+      "tracks": 33
+    },
+    {
+      "model": "gpt-5.6-terra-medium",
+      "user": "user-03",
+      "play_events": 210,
+      "tracks": 30
+    },
+    {
+      "model": "gpt-5.6-terra-medium",
+      "user": "user-04",
+      "play_events": 203,
+      "tracks": 19
+    },
+    {
+      "model": "gpt-5.6-terra-medium",
+      "user": "user-05",
+      "play_events": 210,
+      "tracks": 20
+    }
+  ]
+}

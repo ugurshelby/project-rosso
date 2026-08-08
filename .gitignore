@@ -51,3 +51,70 @@ __pycache__/
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Personal data — Spotify export files
+/docs/platform-dev-docs/Spotify Extended Streaming History/
+
+.vercel
+
+# Test profili görselleri (telifli olabilir — repoya girmez)
+test-profiles/
+
+# Efendim'in kişisel Spotify playlist kapakları (~51 MB, 149 görsel; kişisel
+# fotoğraflar dahil). Yerel referans — repoya girmez (kişisel veri + boyut).
+ugur-spotify-personal/
+
+# Superpowers brainstorm/mockup çıktıları
+.superpowers/
+
+# Spotify ham export arşivi (~205 MB, yerel referans — repoya girmez)
+docs/platform-dev-docs/spotify zip/
+
+# Sayfa ekran görüntüleri (Cursor için yerel referans — repoya girmez)
+docs/superpowers/reports/screens/
+
+# Platform ham dokumantasyon arsivi (Efendim'in NotebookLM kaynaklari, 2026-07-12).
+# YERELDE durur, repo'ya girmez: 446 dosya / ~265 bin satir -> repo'yu sisirir.
+# Agent bu dosyalari okuyabilir; ama "kaynaga degil, olcume guven" (CLAUDE.md 1.5).
+docs/platform-dev-docs/platform-developer-docs/
+
+# Jarvis /screenshots ciktilari (repo sismesin)
+screenshots/
+
+# docs/ ve logs/ Git takibinde (Efendim kararı, 2026-07-26 gece oturumu):
+# 2026-07-17'de "yerel-özel kalsın" denip ignore edilmişti; 22-07 kayıp-veri
+# olayından sonra Efendim versiyon geçmişinin korunmasını istedi (gece
+# talimatı §6). İç dokümantasyon+loglar artık commit edilir ki çalışma
+# ağacından güvenle geri yüklenebilsin. İRİ HAM ARŞİVLER hâlâ ignore'da
+# (yukarıda satır: "spotify zip/" 205M + "platform-developer-docs/" 15M) —
+# repo şişmesin. Yalnız markdown/plan/log/karar dosyaları girer (~1 MB).
+/design-components/
+/rosso-reference-apk-docs/
+/lighthouse/
+
+# Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.
+# Ölçüm dondurulmaz (CLAUDE.md §6.1): bulgular logs/YYYY-AA-GG.md'ye yazılır.
+docs/logs.*.json
+
+# ══════════════════════════════════════════════════════════════════════════
+# 🔴 DENETİM ÇIKTILARI — REPOYA GİRMEZ (Efendim kararı, 2026-08-08)
+#
+# Tüm denetim malzemesi repo AĞACININ DIŞINDA durur:
+#     ../rosso-audit/                     ← 847 MB
+#       ├── <TARIH>/                      rapor + ham ölçüm (overflow.json)
+#       ├── <TARIH>-shots/                ekran görüntüleri
+#       ├── <TARIH>-performans/           Lighthouse json/html
+#       └── .auth-state.json              🔴 CANLI Supabase token'ı
+#
+# ÜÇ AYRI OLAY bu kararı doğurdu, üçü de commit sırasında yakalandı:
+#   1. `fullPage` çekimler 772 MB tuttu; gecmis-1920.png tek başına 52 MB
+#      (GitHub sınırı 50). Git geçmişi kalıcı — commit yeniden kurulmak
+#      zorunda kaldı (4365045 → 0a3d90c).
+#   2. `.auth-state.json` 3.180 karakterlik gerçek erişim jetonu taşıyordu.
+#   3. Denetim betiğinin ham çalışma logu e-posta sızdırıyordu.
+#
+# Repoda kalan: yalnız BULGU. Rapor sayıyla anlatır; kanıt yereldedir.
+# Betik (scripts/dashboard-gorsel-dogrulama.mjs) yolları kendi kurar.
+# ══════════════════════════════════════════════════════════════════════════
+docs/audit/
+**/.auth-state.json

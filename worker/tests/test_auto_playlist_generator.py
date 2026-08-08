@@ -7,9 +7,25 @@ import pytest
 
 from app.jobs.auto_playlist_generator import (
     _previous_month,
-    _playlist_name,
+    _month_playlist_name,
+    _year_playlist_name,
+    _cover_path_for,
     MONTH_NAMES,
 )
+
+
+class TestCoverPath:
+    """Varsayılan kapak seçimi (2026-07-25) — dosya yoksa None (güvenli atla)."""
+
+    def test_aylik_kapak_ay_numarasiyla_secilir(self):
+        # Dosya diskte yoksa None döner (henüz eklenmedi) — ama mantık ay-bazlı.
+        p = _cover_path_for("top_month", 5)
+        # None ya da .../monthly/05.jpg ile biten yol.
+        assert p is None or str(p).endswith("monthly/05.jpg") or str(p).endswith("monthly\\05.jpg")
+
+    def test_yillik_kapak_annual_dosyasi(self):
+        p = _cover_path_for("top_year", 1)
+        assert p is None or str(p).endswith("annual.jpg")
 
 
 class TestPreviousMonth:
@@ -46,26 +62,26 @@ class TestPreviousMonth:
 
 
 class TestPlaylistName:
-    def test_name_contains_month_and_year(self):
-        name = _playlist_name(2026, 5, 50)
-        assert "Mayıs" in name
-        assert "2026" in name
-        assert "50" in name
+    def test_month_name_format(self):
+        """Kullanıcı kararı 2026-07-09: 'Mayıs - 2026' (Top-N YOK)."""
+        assert _month_playlist_name(2026, 5) == "Mayıs - 2026"
 
-    def test_name_format_n_20(self):
-        name = _playlist_name(2025, 12, 20)
-        assert "Aralık" in name
-        assert "20" in name
+    def test_month_name_aralik(self):
+        assert _month_playlist_name(2025, 12) == "Aralık - 2025"
+
+    def test_year_name_only_year(self):
+        """Yıllık playlist adı yalnız yıl: '2025'."""
+        assert _year_playlist_name(2025) == "2025"
 
     def test_previous_month_name_not_current(self):
-        """Verify cron on June 1 produces 'Mayıs 2026', not 'Haziran 2026'."""
+        """Cron on June 1 → 'Mayıs - 2026', not 'Haziran'."""
         with patch("app.jobs.auto_playlist_generator.datetime") as mock_dt:
             mock_now = datetime(2026, 6, 1, 1, 0, tzinfo=timezone.utc)
             mock_dt.now.return_value = mock_now
             year, month = _previous_month()
 
-        name = _playlist_name(year, month, 50)
-        assert "Mayıs 2026" in name
+        name = _month_playlist_name(year, month)
+        assert name == "Mayıs - 2026"
         assert "Haziran" not in name
 
 
@@ -102,8 +118,8 @@ class TestResolveTrackIds:
         from app.jobs.auto_playlist_generator import _resolve_track_ids, RuleTrack
 
         rows = [
-            {"id": "uuid-1", "apple_id": None},
-            {"id": "uuid-2", "apple_id": "am2"},
+            {"id": "uuid-1", "spotify_id": None},
+            {"id": "uuid-2", "spotify_id": "sp2"},
         ]
         table_mock = MagicMock()
         table_mock.select.return_value.in_.return_value.execute.return_value = MagicMock(data=rows)
@@ -113,5 +129,194 @@ class TestResolveTrackIds:
             RuleTrack("uuid-1", "Song A", "Artist", 10, 10.0),
             RuleTrack("uuid-2", "Song B", "Artist", 5, 5.0),
         ]
-        result = _resolve_track_ids(tracks, "apple_music")
-        assert result == ["am2"]
+        result = _resolve_track_ids(tracks, "spotify")
+        assert result == ["sp2"]
+
+
+class TestCreateSpotifyPlaylist:
+    """B13 (2026-07-10): create POST'u kaldırılmış /users/{id}/playlists ucuna
+    DEĞİL, yeni /me/playlists ucuna gitmeli.
+
+    ⚠ Plan 08 (2026-08-05): `_create_spotify_playlist` artık merkezî geçitten
+    (`api_gate.check`) geçiyor. Testlerde geçit AÇIK varsayılır ve `_db()`
+    gerçek Supabase istemcisi kurmaya çalışmasın diye mock'lanır — geçidin
+    kendi davranışı `test_api_gate.py`'de ayrıca sınanır.
+    """
+
+    @patch("app.jobs.auto_playlist_generator._db", lambda: None)
+    @patch("app.services.api_gate.refund", lambda c, s, n=1: None)
+    @patch(
+        "app.services.api_gate.check",
+        lambda c, s, **k: __import__(
+            "app.services.api_gate", fromlist=["GateDecision"]
+        ).GateDecision(allowed=True, reason="ok", remaining=299, used=1, budget=300),
+    )
+    @patch("app.jobs.auto_playlist_generator.httpx.AsyncClient")
+    @patch("app.jobs.auto_playlist_generator._decrypt_token", lambda c: "plain-token")
+    @patch("app.jobs.auto_playlist_generator._get_platform_token")
+    def test_create_uses_me_playlists_not_removed_endpoint(self, mock_tokens, mock_client_cls):
+        import asyncio
+        from app.jobs.auto_playlist_generator import _create_spotify_playlist
+
+        mock_tokens.return_value = {"is_active": True, "access_token": "enc"}
+
+        posted_urls = []
+
+        class _Resp:
+            def __init__(self, status, payload):
+                self.status_code = status
+                self._payload = payload
+            def json(self):
+                return self._payload
+
+        put_urls = []
+
+        class _FakeClient:
+            async def __aenter__(self):
+                return self
+            async def __aexit__(self, *a):
+                return False
+            async def get(self, url, **k):
+                return _Resp(200, {"id": "me-user-id"})
+            async def post(self, url, **k):
+                posted_urls.append(url)
+                return _Resp(201, {"id": "new-playlist"})
+            async def put(self, url, **k):
+                put_urls.append(url)
+                return _Resp(200, {})
+
+        mock_client_cls.return_value = _FakeClient()
+
+        result = asyncio.run(_create_spotify_playlist("u1", "Mayıs - 2026", ["t1", "t2"]))
+
+        assert result == "new-playlist"
+        create_url = posted_urls[0]
+        assert create_url == "https://api.spotify.com/v1/me/playlists"
+        # kaldırılmış uç ASLA kullanılmamalı
+        assert not any("/users/" in u for u in posted_urls)
+        # 2026-08-05: follow çağrısı KALDIRILDI. `POST /me/playlists` listeyi
+        # zaten kütüphaneye ekliyor (canlıda ölçüldü: contains -> [true]).
+        # Eski `/followers` ucu Şubat 2026'da kaldırıldı (403); halefi
+        # `PUT /me/library` ise zaten üye olana 500 veriyor.
+        assert not any("/followers" in u for u in put_urls), (
+            "kaldırılmış /followers ucu çağrılmamalı"
+        )
+        assert not any("/me/library" in u for u in put_urls), (
+            "gereksiz follow: oluşturma zaten kütüphaneye ekliyor"
+        )
+
+    @patch("app.jobs.auto_playlist_generator._db", lambda: None)
+    @patch("app.services.api_gate.refund", lambda c, s, n=1: None)
+    @patch(
+        "app.services.api_gate.check",
+        lambda c, s, **k: __import__(
+            "app.services.api_gate", fromlist=["GateDecision"]
+        ).GateDecision(allowed=True, reason="ok", remaining=299, used=1, budget=300),
+    )
+    @patch("app.jobs.auto_playlist_generator.httpx.AsyncClient")
+    @patch("app.jobs.auto_playlist_generator._decrypt_token", lambda c: "plain-token")
+    @patch("app.jobs.auto_playlist_generator._get_platform_token")
+    def test_follow_ve_kapak_hatasi_playlisti_DUSURMEZ(self, mock_tokens, mock_client_cls):
+        """Follow/kapak İKİNCİL — 403/hata olsa da playlist ID yine döner."""
+        import asyncio
+        from pathlib import Path
+        from app.jobs.auto_playlist_generator import _create_spotify_playlist
+
+        mock_tokens.return_value = {"is_active": True, "access_token": "enc"}
+
+        class _Resp:
+            def __init__(self, status, payload=None):
+                self.status_code = status
+                self._payload = payload or {}
+            def json(self):
+                return self._payload
+
+        class _FakeClient:
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def get(self, url, **k): return _Resp(200, {"id": "me"})
+            async def post(self, url, **k): return _Resp(201, {"id": "pl-x"})
+            async def put(self, url, **k): return _Resp(403)  # follow + kapak PATLAR
+
+        mock_client_cls.return_value = _FakeClient()
+
+        # Var olmayan kapak yolu → kod is_file() ile atlamalı; follow 403 → yut.
+        result = asyncio.run(
+            _create_spotify_playlist("u1", "2025", ["t1"], cover_path=Path("/yok/kapak.jpg"))
+        )
+        assert result == "pl-x", "follow/kapak hatası playlist'i düşürdü"
+
+
+class TestYearlyRuleTiming:
+    """FAZ AUTO-PL-V2 (2026-07-21): yıllık kuralın Ocak ritmi.
+
+    Denetimde bulundu: yıllık motor yazılmıştı ama davranışı kilitleyen test
+    yoktu. Efendim kararı: yıllık YALNIZ Ocak'ta üretilir (Wrapped ritmi).
+    Bu sınıf o davranışı sabitler — yanlışlıkla her ay üretmeye başlamasın.
+    """
+
+    def _rule(self, rule_type):
+        return {
+            "id": "r1",
+            "user_id": "u1",
+            "rule_type": rule_type,
+            "track_count": 50,
+            "target_platforms": ["spotify"],
+            "name_format": None,
+            "enabled": True,
+        }
+
+    def _run_in_month(self, month, rules):
+        """Belirli bir ayda job'ı koştur; push'u yakalayıp hangi kuralların
+        işlendiğini döndür."""
+        import asyncio
+        from app.jobs import auto_playlist_generator as gen
+
+        pushed: list[str] = []
+
+        db = MagicMock()
+        # rules sorgusu
+        db.table.return_value.select.return_value.eq.return_value.in_.return_value.execute.return_value.data = rules
+        # last_run_at update zinciri
+        db.table.return_value.update.return_value.eq.return_value.execute.return_value = None
+
+        async def fake_push(db_, *, rule_id, user_id, playlist_name, tracks, target_platforms, cover_path=None):
+            pushed.append(f"{rule_id}:{playlist_name}")
+            return 1
+
+        with patch.object(gen, "_db", return_value=db), \
+             patch.object(gen, "datetime") as mock_dt, \
+             patch.object(gen, "top_month", return_value=[MagicMock(track_id="t1")]), \
+             patch.object(gen, "top_year", return_value=[MagicMock(track_id="t1")]), \
+             patch.object(gen, "_push_rule_to_platforms", side_effect=fake_push):
+            mock_dt.now.return_value = datetime(2026, month, 1, 1, 0, tzinfo=timezone.utc)
+            result = asyncio.run(gen.run_auto_playlist_job())
+
+        return pushed, result
+
+    def test_yillik_ocak_disinda_uretilmez(self):
+        """Temmuz'da yıllık kural İŞLENMEZ (sadece Ocak)."""
+        pushed, _ = self._run_in_month(7, [self._rule("top_year")])
+        assert pushed == [], "yıllık kural Ocak dışında üretilmemeli"
+
+    def test_yillik_ocakta_uretilir_onceki_yil_adiyla(self):
+        """Ocak 2026'da yıllık kural '2025' adıyla üretilir."""
+        pushed, _ = self._run_in_month(1, [self._rule("top_year")])
+        assert len(pushed) == 1
+        assert pushed[0].endswith(":2025"), f"beklenen '2025', gelen {pushed[0]}"
+
+    def test_aylik_her_ay_uretilir(self):
+        """Aylık kural Ocak-dışı ayda da çalışır (yıllıkla karışmaz)."""
+        pushed, _ = self._run_in_month(7, [self._rule("top_month")])
+        assert len(pushed) == 1
+        # Temmuz'da çalışınca bir önceki ay = Haziran 2026
+        assert pushed[0].endswith(":Haziran - 2026")
+
+    def test_ocakta_hem_aylik_hem_yillik_calisir(self):
+        """Ocak'ta iki kural birden: aylık (Aralık) + yıllık (2025)."""
+        pushed, _ = self._run_in_month(
+            1, [self._rule("top_month"), self._rule("top_year")]
+        )
+        names = {p.split(":", 1)[1] for p in pushed}
+        assert "Aralık - 2025" in names  # bir önceki ay
+        assert "2025" in names           # bir önceki yıl

@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
@@ -25,13 +25,25 @@
   cursor: not-allowed;
 }
 
-/* Primary — amber solid (tek ana CTA, ghost CTA YASAK: design-rules §3) */
+/* Primary — accent solid (tek ana CTA, ghost CTA YASAK: design-rules §3) */
 .primary {
   background: var(--color-accent);
-  color: var(--color-text-inverse);
+  color: var(--color-accent-fg);
+  transition: background var(--duration-base) ease,
+              transform var(--duration-slow) cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow var(--duration-slow) ease;
 }
 .primary:hover:not(:disabled) {
   background: var(--color-accent-hover);
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 20px color-mix(in srgb, var(--color-accent) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  transition-duration: 80ms;
 }
 
 /* Secondary — border + metin, bg yok */
@@ -44,6 +56,10 @@
   background: var(--color-bg-sunken);
   border-color: var(--color-border-strong);
 }
+.secondary:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
 
 /* Ghost — sadece metin, hover'da hafif bg (nav/subtle aksiyon, CTA değil) */
 .ghost {
@@ -54,6 +70,10 @@
   background: var(--color-bg-sunken);
   color: var(--color-text-primary);
 }
+.ghost:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
 
 /* Danger — kırmızı solid (silme, bağlantı kesme) */
 .danger {
@@ -61,7 +81,11 @@
   color: var(--color-text-inverse);
 }
 .danger:hover:not(:disabled) {
-  background: #dc2626;
+  background: var(--color-error-hover);
+}
+.danger:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
 }
 
 /* Icon — kare, sadece ikon (toolbar) */
@@ -77,6 +101,10 @@
   background: var(--color-bg-sunken);
   color: var(--color-text-primary);
 }
+.icon:active:not(:disabled) {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+}
 
 /* Boyutlar */
 .sm {
@@ -90,4 +118,26 @@
 
 .fullWidth {
   width: 100%;
+}
+
+.spinner {
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    opacity: 0.6;
+  }
+  /* PERF-P3: framer'daki `reducedMotion → tapAnimation:{}` karşılığı — basma
+     ölçekleme kapatılır, hover translate'ler de sakinleştirilir. */
+  .base:active:not(:disabled),
+  .primary:hover:not(:disabled) {
+    transform: none;
+  }
 }

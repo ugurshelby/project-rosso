@@ -4,24 +4,21 @@ interface StatBlockProps {
   totalMs: number
   totalTracks: number
   totalArtists: number
-  totalPlaylists: number
 }
 
 function formatMs(ms: number): string {
-  const totalMinutes = Math.floor(ms / 60000)
-  const hours = Math.floor(totalMinutes / 60)
-  const minutes = totalMinutes % 60
+  const hours = Math.floor(ms / 3600000)
   if (hours === 0) {
-    return `${minutes}dak`
+    const minutes = Math.floor(ms / 60000)
+    return `${minutes} Dak`
   }
-  return `${hours}saat ${minutes}dak`
+  return `${hours} Saat`
 }
 
 export function StatBlock({
   totalMs,
   totalTracks,
   totalArtists,
-  totalPlaylists,
 }: StatBlockProps) {
   const timeLabel = formatMs(totalMs)
 
@@ -37,16 +34,12 @@ export function StatBlock({
 
       <div className={styles.heroSecondaryRow} role="list">
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalTracks}</span>
-          <span className={styles.heroSecondaryLabel}>Sarki</span>
+          <span className={styles.heroSecondaryValue}>{totalTracks.toLocaleString('tr-TR')}</span>
+          <span className={styles.heroSecondaryLabel}>Şarkı</span>
         </div>
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalArtists}</span>
-          <span className={styles.heroSecondaryLabel}>Sanatci</span>
-        </div>
-        <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalPlaylists}</span>
-          <span className={styles.heroSecondaryLabel}>Playlist</span>
+          <span className={styles.heroSecondaryValue}>{totalArtists.toLocaleString('tr-TR')}</span>
+          <span className={styles.heroSecondaryLabel}>Sanatçı</span>
         </div>
       </div>
     </section>

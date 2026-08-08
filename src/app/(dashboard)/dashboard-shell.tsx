@@ -38,10 +38,15 @@ function isChatThreadRoute(pathname: string): boolean {
 export function DashboardShell({
   children,
   unreadCount = 0,
+  avatarUrl = null,
+  displayName = 'Profil',
 }: {
   children: React.ReactNode
   /** Bildirim rozeti — sunucuda hesaplanıp layout'tan geçer. */
   unreadCount?: number
+  /** Üst şerit avatarı (2026-08-08) — sidebar ile AYNI kaynak. */
+  avatarUrl?: string | null
+  displayName?: string
 }) {
   const { collapsed } = useSidebar()
   const pathname = usePathname()
@@ -89,7 +94,11 @@ export function DashboardShell({
         {/* Sohbet thread'inde bu şerit yok — aksiyonlar sohbet header'ında. */}
         {!immersive && !chatThread && (
           <div className={styles.topBar}>
-            <DashboardTopActions unreadCount={unreadCount} />
+            <DashboardTopActions
+              unreadCount={unreadCount}
+              avatarUrl={avatarUrl}
+              displayName={displayName}
+            />
           </div>
         )}
         {children}

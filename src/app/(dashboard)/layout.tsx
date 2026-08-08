@@ -90,7 +90,13 @@ export default async function DashboardLayout({
             lockedHrefs={lockedHrefs}
           />
           {/* Bildirim rozeti üst şeritte — Date/Music toggle'ın yerini aldı. */}
-          <DashboardShell unreadCount={unreadCount}>{children}</DashboardShell>
+          <DashboardShell
+            unreadCount={unreadCount}
+            avatarUrl={avatarUrl}
+            displayName={displayName}
+          >
+            {children}
+          </DashboardShell>
           <BottomNav unreadCount={unreadCount} lockedHrefs={lockedHrefs} />
           {showPhasePanel && <PhasePanel phase={phaseState.phase} />}
       </SidebarProvider>

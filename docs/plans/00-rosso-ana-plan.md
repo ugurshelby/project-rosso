@@ -104,15 +104,17 @@ Planda **14 madde açık** ve hepsi **cihazda gözle** doğrulanacak şeyler:
 
 APK: `cd apps\mobile && npm run build:apk`
 
-### FAZ MARKETING-SINEMATIK — **hiç başlamadı**, 8 fazın hepsi açık
+### 🔴 FAZ MARKETING-SINEMATIK — **M0+M1 bitti**, M2-M7 açık (1. sırada)
 
 → [`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md)
 (M0–M7, KDOÖ + loop şablonları, geçiş matrisleri)
 
-FAZ 0 teşhisi hazır: `../rosso-audit/landing-responsive-audit.md` (2026-08-05).
-
-- [ ] **M0** — Baseline (salt okuma)
-- [ ] **M1** — Responsive omurga
+- [x] **M0** — Baseline ✅ (2026-08-08). 140 "taşma"nın **hepsi sahte** çıktı
+      (ebeveyn `overflow:hidden` ile kapsanmış); gap listesinin **4 maddesi
+      bayat**tı, tablo yeniden ölçüldü.
+- [x] **M1** — Responsive omurga ✅ (2026-08-08). Ölü `640px` kuralı kaldırıldı;
+      `600/601` ve `899/900` sapmaları **gerekçeleriyle korundu** (gerçek eşik,
+      taşımak davranışı bozardı). Sapma 10→9.
 - [ ] **M2** — Hero + marquee + floatCards
 - [ ] **M3** — Vitrin (vibe kartları)
 - [ ] **M4** — Özellikler + 3 adım + CTA

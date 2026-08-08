@@ -777,15 +777,37 @@ kayıtları · `.env` sırları. Agent bunlara giremez (CLAUDE.md §6).
 
 Bu plan şu maddeler sağlandığında **bitmiş** sayılır:
 
+**Ölçülebilir olanlar — ✅ doğrulandı (2026-08-08):**
+
+- [x] **Güvenlik:** Token sızıntısı yok. Ölçüldü: kodda `select('*')` **0**
+      (tek geçtiği yer `library.ts:13`'teki *uyarı yorumu*); hiçbir sorguda
+      `access_token`/`refresh_token`/`music_user_token` kolonu **geçmiyor**.
+- [x] **Test:** Veri katmanı korunuyor — **19 test dosyası**, 148/148 geçiyor
+      (`cache-policy` · `offline-policy` · `journey-*` · `chronotype` · …)
+
+**Cihazda gözle doğrulanacaklar — Efendim'in APK testi:**
+
 - [ ] **Parite:** Web'deki her sayfa/section mobilde **aynı sırada** var (§0)
 - [ ] **Detay:** Her şarkı/sanatçı/albüm satırı tıklanabilir, detay açılıyor
 - [ ] **Tasarım:** `mobil-design.md` §18 denetimi geçiyor; 360×640'ta kırık layout yok
 - [ ] **Skeleton/spinner:** Ortada dönen spinner **yok**, içerik iskeleti var
 - [ ] **Performans:** Kademeli yükleme ana ekranlarda; waterfall yok; sayfalama çalışıyor
 - [ ] **Offline:** Beş durum tasarlandı; önbellekten gösterim çalışıyor
-- [ ] **Güvenlik:** Token sızıntısı yok (`select('*')` denetimi temiz)
-- [ ] **Test:** Veri katmanı karakterizasyon testleriyle korunuyor (M3)
 - [ ] **"Web yan yana ikinci sınıf hissi yok"** — Efendim'in görsel onayı
+
+**🔴 YENİ — mobil erişilebilirlik hiç ölçülmedi (2026-08-08 denetim boşluğu):**
+
+Web'de Lighthouse ile 8 rota tarandı ve gerçek bulgular çıktı (`role="img"`
+eksikliği, kontrast, `<main>`). **Mobilde bunun karşılığı hiç yapılmadı** —
+Lighthouse React Native'de çalışmaz.
+
+Kod taraması iyi görünüyor (41 tıklanabilir ↔ 65 `accessibilityLabel` +
+49 `accessibilityRole`; kontrast düzeltildi: `accentFg` 4.35 → **4.56**)
+ama **kod taraması "ekran okuyucu doğru okuyor" demek DEĞİL**.
+
+- [ ] **TalkBack (Android) turu** — odak sırası · etiket doğruluğu ·
+      dokunma hedefleri · gezinme mantığı
+- [ ] iOS'a geçilirse **VoiceOver** turu (Faz 8-EK sonrası)
 
 ---
 

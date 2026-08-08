@@ -228,6 +228,18 @@ Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` �
 | Marquee kelime kesikliği yok | ☐ | ☐ | — |
 | `faz1-dogrula`: kartlarGorunur | ☐ | ☐ | ☐ |
 
+**🔴 PERFORMANS KABUL KRİTERİ (2026-08-08 ölçümü — bkz. `denetim-duzeltme-plani.md` D3.1):**
+
+Landing gerçek telefonda **LCP medyan 6.508 ms** (eşik 2.500). Kontrol grubu
+`/pricing` aynı koşulda **2.232 ms** — yani altyapı değil, **bu sayfanın kendi
+ağırlığı**. Kök neden ölçüldü: tek düzen hesabı **903 ms** (262/262 düğüm),
+`marqueeTrack` altında **22 çocuk**.
+
+- [ ] Marquee `transform`'a taşınsın — `left`/`margin` animasyonu düzen
+      tetikler, `transform` tetiklemez
+- [ ] **Kabul:** 4x CPU + Slow 4G · 390×844'te LCP **< 2.500 ms**
+      (ölçüm yöntemi: 3 tur, medyan al — tek tur yanıltır)
+
 ---
 
 ### M3 — Vitrin (vibe kartları)
@@ -250,6 +262,20 @@ Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` �
 | Vibe kartları okunaklı, taşmıyor | ☐ | ☐ | ☐ |
 | Mockup hex → token (müfettiş) | — | — | ☐ |
 | `ui-revision/vitrin-*.png` onay | ☐ | ☐ | ☐ |
+
+**🔴 PERFORMANS KABUL KRİTERİ (2026-08-08 ölçümü):**
+
+`showcase-mockups` DOM'un en derin noktası — **14 seviye**, en dipte
+`vibeLabel`. DOM'un *boyutu* sorun değil (313 element, normal); sorun
+**yapısı**: derin iç içe geçme + pahalı seçiciler düzen hesabını
+262 düğümün tamamına yayıyor.
+
+- [ ] `content-visibility: auto` — ekran dışı vitrin bölümleri düzen
+      hesabından çıksın (`contain-intrinsic-size` ile birlikte, yoksa
+      kaydırma çubuğu zıplar)
+- [ ] DOM derinliği **14'ten** düşsün
+- [ ] Masaüstünde `PAGE_HUNG` bir kez görüldü ama **0/5 tekrar etmedi**
+      → kalıcı kırık değil; yine de M3 sonrası 3 tur yeniden ölçülsün
 
 ---
 

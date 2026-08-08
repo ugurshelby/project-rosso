@@ -95,3 +95,22 @@ screenshots/
 # Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.
 # Ölçüm dondurulmaz (CLAUDE.md §6.1): bulgular logs/YYYY-AA-GG.md'ye yazılır.
 docs/logs.*.json
+
+# 🔴 Playwright oturum durumu — CANLI Supabase erişim token'ı taşır.
+# 2026-08-08: görsel denetim betiği bunu docs/audit/ altına yazdı, commit'ten
+# hemen önce yakalandı (3.180 karakterlik gerçek jeton). Betik her koşuda
+# yeniden üretir — bir dahaki sefere gözden kaçmasın.
+**/.auth-state.json
+
+# Denetim betiklerinin ham çalışma logları — kimlik/e-posta sızdırabilir.
+# Bulgular rapora yazılır, ham log repoda tutulmaz.
+docs/audit/**/*run*.log
+
+# 🔴 GÖRSEL DOĞRULAMA EKRAN GÖRÜNTÜLERİ — REPOYA GİRMEZ.
+# 2026-08-08 dersi: `fullPage` çekimler 772 MB tuttu, tek dosya 52 MB
+# (GitHub sınırı 50 MB) — commit'ten sonra yakalandı, commit yeniden kuruldu.
+# Kanıt görüntüleri repo DIŞINDA durur:
+#     ../rosso-audit-shots/YYYY-AA-GG/
+# Rapor bulguyu SAYIYLA anlatır; görüntü yalnız yerel doğrulama içindir.
+docs/audit/**/shots/
+docs/audit/**/*.png

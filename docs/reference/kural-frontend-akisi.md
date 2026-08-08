@@ -65,6 +65,11 @@ focus ring · taşan sekme şeridi · sessiz hata · accent'i uyarı sanmak.
 
 ## 5. Görsel doğrulama ve testler
 
+**Agent iş şablonları (landing / responsive):**
+[`sablon-prompt-engineering.md`](sablon-prompt-engineering.md) (tek tur) ·
+[`sablon-loop-engineering.md`](sablon-loop-engineering.md) (ölç–düzelt döngüsü).
+Betikler: `scripts/ui-revision-screenshots.mjs`, `faz0-audit-fast.mjs`, `faz1-dogrula.mjs`.
+
 Tarayıcı görülemez. Görsel doğrulama gerekiyorsa **Efendim'den ekran görüntüsü
 veya Lighthouse raporu istenir**; kendi başına tarayıcı açılmaz.
 

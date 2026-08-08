@@ -171,3 +171,54 @@ export async function getMoodPlaylist(
     return []
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ÇALIŞMA ALANI (migration 0255) — kullanıcının mood listesi üzerindeki niyeti
+//
+// ⚠ `mood_pkg` CRON'un ürettiği paket; her tazelemede `payload` yeniden
+//   yazılır. Kullanıcı düzenlemesi oraya yazılsaydı bir sonraki turda
+//   sessizce silinirdi. Bu yüzden ayrı tablo: `mood_workspace`.
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface MoodWorkspace {
+  /** Kullanıcının listeden çıkardığı şarkılar. */
+  hiddenTrackIds: string[]
+  /** Spotify'a en son aktarım zamanı — `null` ise hiç aktarılmadı. */
+  exportedAt: string | null
+  /** Aktarılan Spotify playlist kimliği ("Spotify'da aç" için). */
+  exportedPlaylistId: string | null
+}
+
+const BOS_CALISMA_ALANI: MoodWorkspace = {
+  hiddenTrackIds: [],
+  exportedAt: null,
+  exportedPlaylistId: null,
+}
+
+/**
+ * Mood çalışma alanını okur. Kayıt yoksa boş varsayılan döner — çağıran
+ * taraf ayrıca "var mı" kontrolü yapmasın diye RPC `LEFT JOIN` kullanıyor.
+ *
+ * ⚠ Hata yutuluyor ve boş dönüyor: çalışma alanı **ikincil** veridir.
+ *   Okunamazsa mood listesi yine de gösterilmeli — kullanıcı şarkılarını
+ *   göremez hâle gelmemeli. (Kaybolan tek şey: gizleme ve export damgası.)
+ */
+export async function getMoodWorkspace(moodKey: MoodKey): Promise<MoodWorkspace> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.rpc('get_mood_workspace', {
+      p_mood_key: moodKey,
+    })
+    if (error) throw error
+    const row = Array.isArray(data) ? data[0] : null
+    if (!row) return BOS_CALISMA_ALANI
+    return {
+      hiddenTrackIds: row.hidden_track_ids ?? [],
+      exportedAt: row.exported_at ?? null,
+      exportedPlaylistId: row.exported_playlist_id ?? null,
+    }
+  } catch (err) {
+    console.error('[mood] getMoodWorkspace başarısız:', err)
+    return BOS_CALISMA_ALANI
+  }
+}

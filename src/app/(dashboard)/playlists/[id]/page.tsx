@@ -8,12 +8,8 @@ import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-chart'
 import { TrackTable } from '@/components/playlists/track-table'
 import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
-import { SyncToggle } from '@/components/playlists/sync-toggle'
 import { RecommendationsSection } from './recommendations-section'
-import {
-  SyncPanelRoot,
-  SyncPanelAccordion,
-} from '@/components/playlists/sync-panel-accordion'
+import { SyncPanelRoot } from '@/components/playlists/sync-panel-accordion'
 import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
@@ -39,8 +35,12 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   // Öneri motoru bu listeden ÇIKARILDI: ölçülen en pahalı sayfa sorgusuydu
   // (4400 ms ort., 7933 ms en kötü) ve hero + şarkı tablosunu bekletiyordu.
   // Artık <Suspense> ile ayrıca akıyor → `recommendations-section.tsx`.
-  const [{ data: playlist }, { data: syncRuleRaw }, { data: connections }] =
-    await Promise.all([
+  /* 2026-08-08 (P3): ÜÇ sorgu → BİR sorgu. `sync_rules` ve
+     `platform_connections` yalnız kaldırılan senkron panelini besliyordu;
+     canlıda ölçüldü: sync_rules 0 kayıt, platform_connections yalnız
+     'spotify'. İki gereksiz ağ turu daha gitti. */
+  const { data: playlist } =
+    await (
       supabase
         .from('playlists')
         .select(`
@@ -55,19 +55,8 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         .eq('id', id)
         .eq('user_id', user.id)
         .order('position', { referencedTable: 'playlist_tracks' })
-        .single(),
-      supabase
-        .from('sync_rules')
-        .select('id, target_platforms, conflict_policy, enabled, last_synced_at')
-        .eq('user_id', user.id)
-        .eq('playlist_id', id)
-        .single(),
-      supabase
-        .from('platform_connections')
-        .select('platform')
-        .eq('user_id', user.id)
-        .eq('is_active', true),
-    ])
+        .single()
+    )
 
   if (!playlist) notFound()
 
@@ -90,8 +79,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       .filter((r): r is { track_id: string; added_at: string } => Boolean(r.added_at))
       .map((r) => [r.track_id, r.added_at]),
   )
-
-  const connectedPlatforms = connections?.map((c) => c.platform) ?? []
 
   const trackRows = (playlist.playlist_tracks ?? []).map((pt) => ({
     position: pt.position,
@@ -120,16 +107,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
     0,
   )
 
-  const syncRule = syncRuleRaw
-    ? {
-        id: syncRuleRaw.id,
-        target_platforms: syncRuleRaw.target_platforms as string[],
-        conflict_policy: syncRuleRaw.conflict_policy as 'source_wins' | 'union' | 'manual',
-        enabled: syncRuleRaw.enabled,
-        last_synced_at: syncRuleRaw.last_synced_at,
-      }
-    : null
-
   return (
     <SyncPanelRoot>
       <PlaylistDetailHero
@@ -142,8 +119,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         totalDurationMs={totalDurationMs > 0 ? totalDurationMs : null}
         syncedAt={playlist.synced_at}
         platformId={playlist.platform_id}
-        syncEnabled={syncRule?.enabled ?? false}
-        connectedPlatforms={connectedPlatforms as Platform[]}
       />
 
       <section className={styles.trackSection} aria-label="Şarkılar">
@@ -164,19 +139,19 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         <RecommendationsSection userId={user.id} playlistId={id} />
       </Suspense>
 
-      <SyncPanelAccordion>
-        <SyncToggle
-          playlistId={id}
-          playlistPlatform={playlist.platform}
-          initialRule={syncRule}
-          connectedPlatforms={connectedPlatforms}
-        />
-        {connectedPlatforms.length > 0 && (
-          <p className={styles.syncHint}>
-            Sıra korunmaz — şarkılar ekleme sırasıyla görünür.
-          </p>
-        )}
-      </SyncPanelAccordion>
+      {/* 🗑 SENKRONİZASYON PANELİ KALDIRILDI (2026-08-08, P3 temizliği)
+          Rosso 2026-07-28'de saf Spotify oldu. Panel "başka platforma
+          senkronize et" sunuyordu ama gidecek başka platform yok.
+
+          ÖLÇÜLDÜ (canlı):
+            platform_connections → yalnız 'spotify' (3 bağlantı, başka 0)
+            sync_rules           → 0 kayıt, 0 etkin kural
+
+          Yani panel kullanıcıya HİÇBİR ŞEY sunmuyordu; yalnız yer kaplıyor
+          ve "bir şey eksik" hissi veriyordu.
+
+          ⚠ `sync_rules` TABLOSU DURUYOR (Efendim kararı: "kalabilir ama UI
+            göstermemeli"). Çok platform dönerse panel geri getirilebilir. */}
     </SyncPanelRoot>
   )
 }

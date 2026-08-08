@@ -1,0 +1,74 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+import { moodByKey } from '@/lib/analytics/mood'
+
+/**
+ * Mood çalışma alanı eylemleri (migration 0255).
+ *
+ * ⚠ Server action: kimlik `auth.uid()` üzerinden RPC'nin İÇİNDE çözülüyor,
+ *   istemciden `userId` ALINMIYOR. RLS `security invoker` ile uygulanıyor —
+ *   kullanıcı başkasının çalışma alanına yazamaz.
+ *
+ * ⚠ `moodByKey` doğrulaması: DB'de zaten CHECK kısıtı var
+ *   (`mood_workspace_key_gecerli`), ama hatayı kullanıcıya SQL hatası olarak
+ *   göstermek yerine burada erken kesiyoruz.
+ */
+
+type Sonuc = { ok: true } | { ok: false; hata: string }
+
+/** Kullanıcının listeden çıkardığı şarkıları kaydeder (tam liste yazılır). */
+export async function moodGizlenenleriKaydet(
+  moodKey: string,
+  hiddenTrackIds: string[],
+): Promise<Sonuc> {
+  if (!moodByKey(moodKey)) return { ok: false, hata: 'Geçersiz an anahtarı.' }
+
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.rpc('set_mood_hidden_tracks', {
+      p_mood_key: moodKey,
+      p_hidden: hiddenTrackIds,
+    })
+    if (error) throw error
+
+    revalidatePath(`/playlists/mood/${moodKey}`)
+    return { ok: true }
+  } catch (err) {
+    console.error('[mood] gizlenenler kaydedilemedi:', err)
+    return { ok: false, hata: 'Değişiklik kaydedilemedi. Tekrar dene.' }
+  }
+}
+
+/**
+ * Spotify aktarımını damgalar — CTA durumu bunu okur.
+ *
+ * ⚠ Bu eylem export'u YAPMAZ, yalnız **kaydeder**. Aktarımın kendisi
+ *   `/api/mood/create-playlist` üzerinden gidiyor; damga ondan sonra atılır.
+ *   Ayrı tutulmasının sebebi: Spotify çağrısı başarısız olursa damga da
+ *   atılmamalı, yoksa kullanıcı "eklendi" görüp aslında eklenmemiş olurdu.
+ */
+export async function moodExportDamgala(
+  moodKey: string,
+  playlistId?: string,
+): Promise<Sonuc> {
+  if (!moodByKey(moodKey)) return { ok: false, hata: 'Geçersiz an anahtarı.' }
+
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.rpc('mark_mood_exported', {
+      p_mood_key: moodKey,
+      ...(playlistId ? { p_playlist_id: playlistId } : {}),
+    })
+    if (error) throw error
+
+    revalidatePath(`/playlists/mood/${moodKey}`)
+    return { ok: true }
+  } catch (err) {
+    console.error('[mood] export damgalanamadı:', err)
+    // Aktarım BAŞARILI oldu, yalnız damga atılamadı — kullanıcıya hata
+    // göstermek yanıltıcı olur. Sessiz geç, bir sonraki yüklemede düzelir.
+    return { ok: false, hata: '' }
+  }
+}

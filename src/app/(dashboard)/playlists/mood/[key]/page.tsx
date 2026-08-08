@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
-import { moodByKey, getMoodPackage } from '@/lib/analytics/mood'
-import { TrackTable } from '@/components/playlists/track-table'
+import { moodByKey, getMoodPackage, getMoodWorkspace } from '@/lib/analytics/mood'
+import { MoodWorkspace } from '@/components/mood/mood-workspace'
 import { MoodHero } from '@/components/mood/mood-hero'
 import playlistDetailStyles from '@/components/playlists/playlist-detail.module.css'
 import styles from '@/components/mood/mood.module.css'
@@ -38,7 +38,12 @@ export default async function MoodDetailPage({ params }: PageProps) {
   // ~300 ms → 0,071 ms. Paket yoksa CANLI HESABA DÜŞMEZ, "hazırlanıyor" der
   // (§12.4-A). `/api/mood/create-playlist` bilinçli olarak RPC'de kaldı:
   // Spotify'a bayat liste yazmamak için.
-  const pkg = await getMoodPackage(user.id, mood.key)
+  // Paket (cron üretimi) ve çalışma alanı (kullanıcı niyeti) PARALEL okunur —
+  // ikisi ayrı tablo (migration 0255), biri diğerini beklemez.
+  const [pkg, calismaAlani] = await Promise.all([
+    getMoodPackage(user.id, mood.key),
+    getMoodWorkspace(mood.key),
+  ])
   const preparing = pkg === null
   const tracks = pkg ?? []
 
@@ -71,7 +76,9 @@ export default async function MoodDetailPage({ params }: PageProps) {
         title={mood.title}
         tagline={mood.tagline}
         tint={mood.tint}
-        trackCount={tracks.length}
+        trackCount={tracks.length - calismaAlani.hiddenTrackIds.length}
+        exportedAt={calismaAlani.exportedAt}
+        exportedPlaylistId={calismaAlani.exportedPlaylistId}
       />
 
       <section className={playlistDetailStyles.trackSection} aria-label="Şarkılar">
@@ -80,7 +87,11 @@ export default async function MoodDetailPage({ params }: PageProps) {
             Müzik geçmişin analiz ediliyor — bu an birazdan hazır.
           </p>
         ) : (
-          <TrackTable rows={trackRows} />
+          <MoodWorkspace
+            moodKey={mood.key}
+            rows={trackRows}
+            initialHidden={calismaAlani.hiddenTrackIds}
+          />
         )}
       </section>
     </div>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { moodByKey, getMoodPlaylist, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
+import { moodByKey, getMoodPlaylist, getMoodWorkspace, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 import { createPlaylistFromTracks } from '@/lib/playlists/generate'
 import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
 
@@ -35,7 +35,17 @@ export async function POST(req: NextRequest) {
   // detay sayfasında 40 şarkı görüyordu ama karar 50'ye çıkınca burası 40'ta
   // kalsaydı, gördüğünden AZ şarkı Spotify'a yazılırdı.
   const tracks = await getMoodPlaylist(user.id, parsed.data.moodKey as MoodKey, MOOD_TRACK_LIMIT)
-  const trackUuids = tracks.map((t) => t.trackId).filter((x): x is string => Boolean(x))
+
+  /* Kullanıcının ÇIKARDIĞI şarkılar hariç tutulur (migration 0255) —
+     Efendim: *"düzenlenmiş final liste Spotify'a gitsin."*
+     ⚠ Liste İSTEMCİDEN alınmaz, sunucu `mood_workspace`'ten kendisi okur:
+       yukarıdaki "istemci track ID'si gönderemez" kuralının aynısı. */
+  const calismaAlani = await getMoodWorkspace(parsed.data.moodKey as MoodKey)
+  const gizli = new Set(calismaAlani.hiddenTrackIds)
+
+  const trackUuids = tracks
+    .map((t) => t.trackId)
+    .filter((x): x is string => Boolean(x) && !gizli.has(x as string))
   if (trackUuids.length === 0) {
     return NextResponse.json({ error: 'Bu an için şarkı bulunamadı' }, { status: 404 })
   }

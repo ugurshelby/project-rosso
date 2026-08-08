@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { EmptyState, Loading, Text } from '@/components/ui'
+import { EmptyState, SkeletonCard, Text } from '@/components/ui'
 import { useMessages, useSendMessage, markMessageRead, type ChatMessage } from '@/lib/queries'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
@@ -96,7 +96,20 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
     })
   }, [draft, send, scrollToEnd])
 
-  if (q.isLoading) return <Loading />
+  /* Yükleniyor: iskelet, spinner DEĞİL (plan kabul kriteri).
+     Sohbet bir LİSTE — Journey/Recap gibi sinematik sahne değil, dolayısıyla
+     `<Loading />` (tam ekran spinner) burada yanlış katmandı. */
+  if (q.isLoading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['bottom']}>
+        <View style={styles.iskelet}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <SkeletonCard key={i} lines={2} />
+          ))}
+        </View>
+      </SafeAreaView>
+    )
+  }
   if (q.isError) return <EmptyState title="Sohbet yüklenemedi" body="Tekrar dene." />
 
   return (
@@ -221,6 +234,7 @@ function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
 const styles = StyleSheet.create({
   offlineNotice: { marginHorizontal: space[4], marginBottom: space[2] },
   safe: { flex: 1, backgroundColor: colors.bg },
+  iskelet: { padding: space[5], gap: space[3] },
   flex: { flex: 1 },
   listContent: { paddingHorizontal: space[4], paddingVertical: space[4], gap: space[2] },
   bubbleRow: { flexDirection: 'row' },

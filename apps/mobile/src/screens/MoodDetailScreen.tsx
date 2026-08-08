@@ -1,5 +1,5 @@
 /**
- * Tek bir "an" listesi — web `/mood/[key]` karşılığı.
+ * Tek bir "an" listesi — web `/playlists/mood/[key]` karşılığı.
  *
  * ⚠ İSKELET (FAZ 1): rota kuruldu, içerik FAZ 7'de.
  */

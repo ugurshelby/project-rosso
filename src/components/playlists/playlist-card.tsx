@@ -64,7 +64,7 @@ interface PlaylistCardProps {
   selecting?: boolean
   selected?: boolean
   onSelect?: (id: string) => void
-  /** Kartın gideceği rota. Verilmezse `/playlists/{id}`. Mood için `/mood/{key}`. */
+  /** Kartın gideceği rota. Verilmezse `/playlists/{id}`. Mood için `/playlists/mood/{key}`. */
   href?: string
 }
 

@@ -194,3 +194,39 @@ describe('MOODS sabiti', () => {
     )
   })
 })
+
+describe('Mood rota sözleşmesi', () => {
+  /**
+   * 🔴 2026-08-08: mood kartları `/mood/${key}` adresine bağlıydı ama o sayfa
+   *    HİÇ YOKTU — `/mood` yalnız dizin kökünü yönlendiriyordu, alt rotalar
+   *    kapsam dışıydı. Her mood kartı **404** veriyordu (Efendim bildirdi).
+   *
+   *    Bu test o kırığın bekçisi: link ile sayfa dosyası ayrışırsa yakalar.
+   *    `build`/`lint`/`type-check` bunu YAKALAMAZ — Next rotaları dosya
+   *    sisteminden çözülür, `href` bir dizedir.
+   */
+  it('her mood anahtarı için detay sayfası dosyası var', async () => {
+    const { existsSync } = await import('node:fs')
+    const { join } = await import('node:path')
+
+    // Dinamik segment: tek dosya tüm anahtarlara hizmet eder.
+    const detay = join(process.cwd(), 'src/app/(dashboard)/playlists/mood/[key]/page.tsx')
+    expect(existsSync(detay), 'mood detay sayfası bulunamadı').toBe(true)
+
+    // Eski adres kırılmamalı — yer imleri ve paylaşılan bağlantılar için.
+    const yonlendirme = join(process.cwd(), 'src/app/(dashboard)/mood/[key]/page.tsx')
+    expect(existsSync(yonlendirme), 'eski /mood/[key] yönlendirmesi yok').toBe(true)
+  })
+
+  it('liste kartları /playlists/mood/[key] adresine bağlanıyor', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const src = readFileSync(
+      join(process.cwd(), 'src/app/(dashboard)/playlists/mood/page.tsx'),
+      'utf8',
+    )
+    // Eski kırık desen geri gelmesin.
+    expect(src).not.toMatch(/href=\{`\/mood\/\$\{/)
+    expect(src).toMatch(/href=\{`\/playlists\/mood\/\$\{/)
+  })
+})

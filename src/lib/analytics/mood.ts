@@ -127,7 +127,7 @@ export async function getMoodPackage(
 }
 
 /**
- * ⚠ 2026-08-01 (paket #6): `/mood/[key]` SAYFASI artık bunu ÇAĞIRMIYOR —
+ * ⚠ 2026-08-01 (paket #6): `/playlists/mood/[key]` SAYFASI artık bunu ÇAĞIRMIYOR —
  * `getMoodPackage` kullanıyor.
  *
  * Bu fonksiyon **paket üreticisinin dayandığı RPC'yi** sarmalıyor ve

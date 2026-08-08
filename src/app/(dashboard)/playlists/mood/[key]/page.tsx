@@ -61,7 +61,7 @@ export default async function MoodDetailPage({ params }: PageProps) {
 
   return (
     <div className={styles.detailPage}>
-      <Link href="/mood" className={styles.backLink}>
+      <Link href="/playlists/mood" className={styles.backLink}>
         <ArrowLeft size={16} aria-hidden />
         Anlar
       </Link>

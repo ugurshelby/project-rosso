@@ -66,7 +66,7 @@ export default async function MoodPage() {
 
       <div className={playlistStyles.grid} aria-label="Anlar ızgarası">
         {cards.map(({ def, data }) => (
-          <PlaylistCard key={def.key} playlist={data} href={`/mood/${def.key}`} compact />
+          <PlaylistCard key={def.key} playlist={data} href={`/playlists/mood/${def.key}`} compact />
         ))}
       </div>
     </div>

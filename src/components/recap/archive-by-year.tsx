@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { RecapSummary } from '@/lib/recap/read'
+import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 // Arşiv — yıl bölümleri (2026-07-18, Efendim'in bilgi mimarisi kararı):
@@ -11,6 +12,13 @@ import styles from '@/app/(dashboard)/recap/recap.module.css'
 interface ArchiveByYearProps {
   monthly: RecapSummary[]
   yearly: RecapSummary[]
+  /**
+   * Kapak seçimi için tohum bileşeni. **İç recap ekranıyla AYNI formül**
+   * kullanılır: `${userId}:${periodLabel}` (`[period_label]/page.tsx:42`).
+   * Böylece listede görülen kapak, recap açılınca da aynı çıkar — kullanıcı
+   * için görsel bir "kimlik" oluşur, kart tanınır hâle gelir.
+   */
+  userId: string
 }
 
 interface YearSection {
@@ -54,9 +62,13 @@ function buildSections(monthly: RecapSummary[], yearly: RecapSummary[]): YearSec
   return sections
 }
 
-export function ArchiveByYear({ monthly, yearly }: ArchiveByYearProps) {
+export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
   const sections = buildSections(monthly, yearly)
   const currentYear = String(new Date().getFullYear())
+
+  /** Kartın kapak yolu — iç ekranla aynı tohum (bkz. `userId` prop notu). */
+  const kapak = (periodLabel: string) =>
+    recapCoverArtSrc(pickRecapCoverArt(`${userId}:${periodLabel}`))
 
   if (sections.length === 0) {
     return (
@@ -89,7 +101,12 @@ export function ArchiveByYear({ monthly, yearly }: ArchiveByYearProps) {
               <Link
                 href={`/recap/${s.yearly.period_label}`}
                 className={styles.yearlyArchiveCard}
+                style={{ ['--kapak' as string]: `url(${kapak(s.yearly.period_label)})` }}
               >
+                {/* Kapak katmanı: CSS `--kapak` değişkeniyle çiziliyor —
+                    `<img>` değil, çünkü bu dekoratif bir zemin. Ekran
+                    okuyucuya bir şey söylemez, `alt` gerektirmez. */}
+                <span className={styles.archiveCoverLayer} aria-hidden />
                 <span className={styles.yearlyArchiveInfo}>
                   <span className={styles.recapCardEyebrow}>Yıllık Recap</span>
                   <span className={styles.yearlyArchiveTitle}>{s.year}</span>
@@ -117,7 +134,9 @@ export function ArchiveByYear({ monthly, yearly }: ArchiveByYearProps) {
                     key={m.id}
                     href={`/recap/${m.period_label}`}
                     className={styles.archiveBentoCard}
+                    style={{ ['--kapak' as string]: `url(${kapak(m.period_label)})` }}
                   >
+                    <span className={styles.archiveCoverLayer} aria-hidden />
                     <span className={styles.archiveBentoLabel}>{monthOf(m.period_label)}</span>
                     <span className={styles.archiveBentoCTA}>Aç →</span>
                   </Link>

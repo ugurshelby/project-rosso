@@ -125,6 +125,74 @@
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   color: var(--color-accent);
+  position: relative;
+  z-index: 1;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   KAPAK KATMANI (2026-08-08 — Efendim: "onlarca kart yan yana aynı görünüyor")
+
+   Sorun: liste kartları yalnız metindi (eyebrow + dönem + "Aç →"). 10 recap
+   arşivde birikince hepsi tek tip görünüyordu; kullanıcı aradığını gözüyle
+   bulamıyordu.
+
+   Çözüm: her karta o döneme **deterministik** atanmış vibe kapağı.
+   Tohum iç recap ekranıyla AYNI (`${userId}:${periodLabel}`) — listede
+   görülen kapak, recap açılınca da aynı çıkıyor. Kart bir "kimlik" kazanıyor.
+
+   ⚠ Neden `<img>` değil CSS zemin: bu dekoratif bir yüzey, içerik değil.
+     Ekran okuyucuya bir şey söylemez → `aria-hidden` + `alt` yok.
+     `--kapak` değişkeni satır-içi `style` ile geliyor (dinamik URL, CSS
+     modülünde ifade edilemez).
+
+   ⚠ Neden bu kadar sönük (%22-30 opaklık + koyu perde): kart bir POSTER
+     değil, bir LİSTE ÖĞESİ. Metin okunabilirliği kapaktan önce gelir —
+     kontrast oranı korunmalı (dashboard-design.md §7).
+   ══════════════════════════════════════════════════════════════════════════ */
+.archiveCoverLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--kapak);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.3;
+  pointer-events: none;
+  /* Metnin oturduğu tarafı koyulaştır — kapak sağda nefes alsın, sol
+     alt köşede tipografi güvenli kalsın. */
+  -webkit-mask-image: linear-gradient(105deg, transparent 8%, #000 62%);
+  mask-image: linear-gradient(105deg, transparent 8%, #000 62%);
+  transition: opacity var(--duration-base) ease;
+}
+
+/* Kapak taşıyan kartlar konumlandırma çapası + metin katmanı üstte. */
+.recapCard,
+.yearlyArchiveCard,
+.archiveBentoCard {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.recapCard > *:not(.archiveCoverLayer),
+.yearlyArchiveCard > *:not(.archiveCoverLayer),
+.archiveBentoCard > *:not(.archiveCoverLayer) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hover'da kapak hafifçe canlanır — "bu kartı seçtim" geri bildirimi.
+   Ölçü küçük: %30 → %42. Abartı, metni okunmaz yapardı. */
+.recapCard:hover .archiveCoverLayer,
+.yearlyArchiveCard:hover .archiveCoverLayer,
+.archiveBentoCard:hover .archiveCoverLayer {
+  opacity: 0.42;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archiveCoverLayer {
+    transition: none;
+  }
 }
 
 /* ── Arşiv — yıl bölümleri (2026-07-18: toggle kaldırıldı, her yıl kendi
@@ -241,6 +309,16 @@
 .archiveBentoCard:hover {
   border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
   transform: translateY(-1px);
+}
+
+/* Aylık kart küçük (`min-height: 100px`) — kapak burada DAHA sönük.
+   Aynı opaklıkta metin boğulurdu; kartın yüzeyi az, kontrast payı dar. */
+.archiveBentoCard .archiveCoverLayer {
+  opacity: 0.22;
+}
+
+.archiveBentoCard:hover .archiveCoverLayer {
+  opacity: 0.34;
 }
 
 .archiveBentoLabel {

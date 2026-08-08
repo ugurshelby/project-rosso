@@ -13,9 +13,13 @@
 > dağıtımı `githubCommitRef: master` · `sha 364366e` · `target: production` ·
 > `alias: project-rosso.vercel.app`. Artık her `master` push'u üretime çıkar.
 >
-> ⚠ **Railway ayrı kontrol istiyor** — cron servisleri push'la dağıtılıyor,
-> oradaki dal ayarı Efendim'in panelinde doğrulanmalı.
-> ⚠ `feature/phase-5` artık gereksiz (master ile aynı noktada) — silinebilir.
+> ✅ **Railway geçişi TAMAM** — Efendim 19 servisi `master`'a çevirdi (ölçüldü:
+> `e6486eb` üç servise de ulaştı). `rosso-admin` ayrı proje, Efendim onu da
+> çevirecek.
+>
+> 🔴 **KURAL: bundan sonra TÜM push'lar `master`'a.** `feature/phase-5`
+> Efendim'in kararıyla **duruyor** ama artık oraya push edilmez — edilirse
+> üretime çıkmaz, preview'a düşer (sessiz kayıp).
 >
 > **Son temizlik:** 2026-08-08 — dosya kendi kuralına göre budandı (553 → ~230
 > satır). Silinen her şey ya tamamlanmıştı ya konusuzdu; gerekçeleri
@@ -191,11 +195,14 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
 
 > Bunlar kod değil; Efendim'in panelden/hesaptan yapması gereken işler.
 
-- 🔴 **RAILWAY DAL AYARI** — Efendim hatırlatılmasını istedi (2026-08-08).
-  Vercel `master`'a alındı ve doğrulandı, ama **Railway hâlâ `feature/phase-5`'e
-  bağlı olabilir**. Cron/worker servisleri push'la dağıtıldığı için, ayar
-  yapılmazsa `master`'a giden worker değişiklikleri Railway'e **gitmez** —
-  sessizce eski kod koşar. Agent Railway'de yalnız okuma yapar.
+- ✅ ~~RAILWAY DAL AYARI~~ — **yapıldı ve ÖLÇÜLDÜ** (2026-08-08). Efendim
+  19 servisi `master`'a çevirdi. Doğrulama: `e6486eb` (yalnız `master`'da olan
+  commit) üç servise de ulaştı — Health **SUCCESS**, `spotify-recently-played`
+  BUILDING, `stats-pkg` QUEUED.
+  ⚠ **`rosso-admin` projesi ayrı** (tek servis, `apps/admin` izliyor): son 4
+  dağıtımı **SKIPPED** — o commit'lerde `apps/admin` değişmediği için normal,
+  ama dalı **henüz kanıtlanmadı**. Bir sonraki `apps/admin` değişikliğinde
+  dağıtımın gelip gelmediği kontrol edilmeli.
 - ✅ ~~Vercel Authentication'ı geri aç~~ — **yapıldı** (2026-08-08, ölçüldü:
   `ssoProtection.enabled: true`)
 - 🔴 **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — panelde

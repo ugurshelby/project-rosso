@@ -22,6 +22,26 @@
   --marketing-bottom-nav-offset: 0px;
 }
 
+/* ─── M1 (2026-08-08): BREAKPOINT SAPMALARI — ölçülüp GEREKÇELENDİ ────────
+   `marketing-theme.css` altı standart token tanımlıyor
+   (360·480·768·1024·1280·1536) ve *"bu değerlerin DIŞINA çıkma"* diyor.
+   Ölçümde 10 sapma bulundu. Hepsi standarda ZORLANMADI — çünkü ikisi
+   gerçek işlevsel eşik. Ölçüm (localhost, home):
+
+     600 → 601 : nav ALTTAN ÜSTE geçiyor (navTop 827px → 16px) ve
+                 `navLinkHideMobile` 2 link gizli → görünür oluyor.
+                 768'e taşımak 601-768 arası tabletlerde nav'ı aşağı
+                 indirirdi = DAVRANIŞ DEĞİŞİKLİĞİ. M1 bunu yasaklıyor.
+     899 / 900 : 3 adım bölümü — altında dikey bağlantı çizgisi,
+                 üstünde 3 sütun ızgara. 1024'e taşımak tablet yatayda
+                 3 sütunu bozardı.
+
+   KALDIRILANLAR (davranış değişmedi, ölçüldü):
+     640 → 480 : `featureGrid`'in `grid-template-columns` satırı ÖLÜ koddu
+                 (üstteki max-width:1024 zaten repeat(2) diyordu).
+
+   ⚠ Yeni kural yazarken yine altı token'a uy. Bu üç sapma **istisna**,
+   emsal değil — gerekçesi burada yazılı olduğu için korunuyorlar. */
 @media (max-width: 600px) {
   .page {
     /* nav yüksekliği (~52px) + alt boşluk + güvenli alan */
@@ -1631,9 +1651,13 @@
   }
 }
 
-@media (max-width: 640px) {
+/* M1 (2026-08-08): eşik 640 → **480** (`--mkt-bp-sm`).
+   ⚠ `grid-template-columns` BURADAN KALDIRILDI — üstteki `max-width:1024px`
+   bloğu zaten `repeat(2, …)` diyordu; bu satır aynı değeri yeniden yazan
+   ölü koddu (ölçüldü: 481px'te sütun sayısı zaten 2). Kalanlar (gap,
+   padding, blur kaldırma) mobil yoğunluk ayarı — onlar korunuyor. */
+@media (max-width: 480px) {
   .featureGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
 

@@ -50,8 +50,16 @@ async function main() {
       fullPage: true,
     })
 
-    // Vitrin bölümü — carousel sahnesi
-    const vitrin = page.locator('[aria-label="Rosso modül vitrini"]')
+    // Vitrin bölümü — carousel sahnesi.
+    // ⚠ 2026-08-08 (M0): eski seçici `[aria-label="Rosso modül vitrini"]`
+    //   BAYATTI — A-FAZ 7'de vitrin vibe kartları carousel'ine dönüştü ve
+    //   etiket "Vibe kartları vitrini" oldu. Betik 30sn timeout ile çöküyordu.
+    //   Ders: seçici bir SÖZLEŞMEDİR; bileşen yeniden yazılınca betik de
+    //   güncellenmeli, yoksa baseline sessizce eksik üretilir.
+    //   Dayanıklılık için iki etiket de deneniyor (eskisi geri gelirse çalışsın).
+    const vitrin = page
+      .locator('[aria-label="Vibe kartları vitrini"], [aria-label="Rosso modül vitrini"]')
+      .first()
     await vitrin.scrollIntoViewIfNeeded()
     await page.waitForTimeout(800)
     await freeze(page)

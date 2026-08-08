@@ -144,20 +144,48 @@ Her tur:
 
 ---
 
-## 4. Mevcut durum (ölçülmüş gap)
+## 4. Mevcut durum — ✅ M0'da YENİDEN ÖLÇÜLDÜ (2026-08-08)
 
-Kaynak: `../rosso-audit/landing-responsive-audit.md` (FAZ 0, 2026-08-05).
+> Eski kaynak: `../rosso-audit/landing-responsive-audit.md` (FAZ 0, 2026-08-05).
+> **M0'ın işi tam olarak buydu: "eski kanıt güncel mi?"** Cevap: **çoğu bayat.**
+> Aşağıdaki tablo koda/canlıya karşı yeniden ölçülmüş hâlidir.
 
-| Alan | Durum | Bu planda faz |
+| Eski iddia (05 Ağu) | 08 Ağu ÖLÇÜMÜ | Faz |
 |---|---|---|
-| 12+ farklı breakpoint | Tutarsız | **M1** |
-| Hero floatCards `<768px` gizli | Hikâye kaybı | **M2** |
-| Vitrin 8×125dvh ≈ 10 ekran scroll | Mobil yorucu | **M3** |
-| showcase-mockups 117 hex, 727 px | Token ihlali | **M3** |
-| Auth sol panel `lg` altı yok | Mobilde form-only | **M5** |
-| pricing/blog/help hex/px dağınık | Tutarsız dil | **M6** |
-| `/terms` route yok | Footer riski | **M6** |
-| ui-revision carousel + manifesto | ✅ Uygulandı | Doğrulama **M7** |
+| 12+ farklı breakpoint | ⚠ **GEÇERLİ** — 11 benzersiz değer, 24 `@media` | **M1** |
+| `100vh`/`100dvh` karışık | ✅ **ÇÖZÜLMÜŞ** — `100vh` 0 kullanım (kalan tek satır *yorum*), `svh` 4 | — |
+| Hero floatCards `<768px` gizli | ✅ **ÇÖZÜLMÜŞ** — mobilde `display:flex` + `overflow-x:auto` yatay şerit, `inert` ile klavye dışı | — |
+| Tablet `scale(0.82)` sıkıştırma | ✅ **KALDIRILMIŞ** (kod satır 452 bunu yazıyor) | — |
+| Vitrin 8×125dvh ≈ 10 ekran | ✅ **YOK** — `125dvh` kodda 0 kullanım | — |
+| showcase-mockups 117 hex | ⚠ **GEÇERLİ, azalmış** — **100** hex | **M3** |
+| showcase-mockups 727 px | 🔴 **KÖTÜLEŞMİŞ** — **785** sabit px | **M3** |
+| Auth sol panel `lg` altı yok | ⚠ **KISMEN** — panel `display:none` ama `mobileStory` alternatifi var | **M5** |
+| `/terms` route yok | ⚠ **GEÇERLİ** — klasör yok | **M6** |
+| pricing/blog/help hex/px dağınık | ölçülmedi (M6'da) | **M6** |
+
+### 🔴 M0'ın en önemli bulgusu — 140 "taşma" vakasının hepsi SAHTE
+
+`faz0-audit-fast.mjs` **140 taşma** raporladı. Ama ebeveyn zincirini de
+ölçtüğümde: **hepsi `overflow:hidden`/`clip` ile kapsanmış.**
+
+```
+7 sayfa × 6 genişlik = 42 hücre  →  gerçek yatay kayma: 0
+```
+
+En çok "taşan" elemanlar: `mkt-atmosphere__rose` (125×) ve `__violet` (125×) —
+ikisi de `.mkt-atmosphere { overflow: hidden }` içinde, yani **kasıtlı dekoratif
+küreler**. `marqueeItem`/`marqueeDot` de aynı şekilde kapsanmış.
+
+⚠ **Ders:** "element viewport'u aşıyor" ≠ "sayfa kayıyor". Ölçüm betiği ebeveyn
+`overflow`'unu hesaba katmazsa **sahte kritik üretir** — 2026-08-08 denetiminde
+Cursor'un düştüğü tuzağın aynısı ([[ham veriyi okumadan rapora güvenme]]).
+
+### ⚠ İkinci bulgu — baseline betiği bayat seçiciye takılıyordu
+
+`ui-revision-screenshots.mjs` `[aria-label="Rosso modül vitrini"]` arıyordu;
+A-FAZ 7'de vitrin **vibe kartları carousel'ine** dönüşmüş, etiket
+`"Vibe kartları vitrini"` olmuş. Betik 30sn timeout ile çöküyor, vitrin
+görüntüleri **sessizce üretilmiyordu**. Düzeltildi (iki etiket de deneniyor).
 
 ---
 
@@ -173,10 +201,10 @@ Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` �
 
 **Kapsam:** Kod yok. `npm run dev` → `faz0-audit-fast.mjs` + `ui-revision-screenshots.mjs`.
 
-**ONAY:**
-- [ ] `../rosso-audit/ui-revision/` güncel PNG
-- [ ] `faz0-overflow.json` mevcut
-- [ ] Gap listesi (Bölüm 4) hâlâ geçerli mi — değiştiyse bu plana not
+**ONAY — ✅ TAMAMLANDI (2026-08-08):**
+- [x] `../rosso-audit/ui-revision/` güncel PNG — **9/9** (landing·vitrin·manifesto × 320/768/1440)
+- [x] `faz0-overflow.json` mevcut — 140 vaka
+- [x] Gap listesi (Bölüm 4) yeniden ölçüldü — **çoğu bayat çıktı**, tablo güncellendi
 
 **Agent prompt:**
 > M0 uygula: dev ayakta, baseline ölçüm, kod değiştirme. Gap listesini güncelle.
@@ -194,15 +222,36 @@ Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` �
 
 **Yapma:** Hero/vitrin içerik redesign.
 
-**Geçiş matrisi:**
+**Geçiş matrisi — ✅ TAMAMLANDI (2026-08-08):**
 
 | Kontrol | 320 | 768 | 1440 |
 |---|---|---|---|
-| Yatay sayfa scroll yok | ☐ | ☐ | ☐ |
-| `@media` sayısı azaldı (envanter) | ☐ | — | ☐ |
-| Tam ekran yüzeyler `svh` tabanlı | ☐ | ☐ | ☐ |
+| Yatay sayfa scroll yok | ✅ | ✅ | ✅ |
+| `@media` sayısı azaldı (envanter) | ✅ | — | ✅ |
+| Tam ekran yüzeyler `svh` tabanlı | ✅ | ✅ | ✅ |
 
-**LOOP tetik:** taşma JSON'da home/login @320 artıyorsa.
+**ÖLÇÜM — sapma 10 → 9, standart 7 → 8:**
+
+`marketing-theme.css` altı token tanımlıyor (360·480·768·1024·1280·1536) ve
+*"dışına çıkma"* diyor. Sapmaların **hepsi zorla standarda çekilmedi** —
+plan "davranış değiştirmeden" diyor, ölçüm hangisinin gerçek olduğunu söyledi:
+
+| Sapma | Karar | Gerekçe (ölçüldü) |
+|---|---|---|
+| `640px` | ✅ **KALDIRILDI → 480** | `featureGrid`'in `grid-template-columns` satırı **ölü koddu** — üstteki `max-width:1024` zaten `repeat(2)` diyordu |
+| `600/601px` ×6 | ⚠ **KORUNDU** | Gerçek eşik: nav **alttan üste** geçiyor (navTop 827px → 16px), 2 link gizli→görünür. 768'e taşımak 601-768 tabletlerde nav'ı indirirdi |
+| `899/900px` ×3 | ⚠ **KORUNDU** | 3 adım bölümü: altında dikey bağlantı çizgisi, üstünde 3 sütun. 1024'e taşımak tablet yatayda ızgarayı bozardı |
+
+Korunan sapmaların **gerekçesi CSS'e yazıldı** (satır 25 öncesi blok) — istisna
+olduğu, emsal olmadığı belirtildi.
+
+**Davranış korundu — 9 genişlikte önce/sonra birebir aynı:**
+479·480·481·599·600·601·767·768·769 → nav konumu, gizli link sayısı,
+`featureGrid` sütunu, yatay kayma **hiçbiri değişmedi**.
+
+**Doğrulama:** type-check temiz · **513/513** test · build geçti.
+
+**LOOP tetik:** taşma JSON'da home/login @320 artıyorsa. *(Tetiklenmedi.)*
 
 ---
 
@@ -401,8 +450,8 @@ Agent: bu dosyayı (`marketing-sinematik-yuzey-plani.md`) okur → ilgili faz
 
 ## 7. İlerleme takibi
 
-- [ ] **M0** — Baseline
-- [ ] **M1** — Responsive omurga
+- [x] **M0** — Baseline ✅ (2026-08-08: 140 taşmanın hepsi sahte, gap listesi güncellendi)
+- [x] **M1** — Responsive omurga ✅ (2026-08-08: ölü 640px kuralı kaldırıldı, 2 sapma gerekçelendi)
 - [ ] **M2** — Hero + marquee + floatCards
 - [ ] **M3** — Vitrin (vibe kartları)
 - [ ] **M4** — Özellikler + 3 adım + CTA

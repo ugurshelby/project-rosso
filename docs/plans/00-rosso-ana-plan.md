@@ -5,7 +5,13 @@
 > gider (Belge Yaşam Döngüsü — `docs/README.md`). Bu dosya bir durum defteri değil;
 > **açık işlerin listesidir.** "✅ uygulandı" satırı burada yaşamaz.
 >
-> **Aktif branch:** `feature/phase-5` (Railway/Vercel auto-deploy bağlı).
+> **Ana dal:** `master` — Efendim kararı (2026-08-08): tek dal, tek deploy,
+> tek gerçek. `feature/phase-5` 736 commit ile master'a birleştirildi
+> (`93f0771`); master 22 Haziran'dan beri güncellenmemişti.
+>
+> ⚠ **Deploy dalı geçişi bekliyor:** Vercel/Railway hâlâ `feature/phase-5`'e
+> bağlı. Efendim panelden **production branch → `master`** yapacak; o zamana
+> kadar dağıtım phase-5'ten sürüyor. Geçiş bitince `feature/phase-5` silinebilir.
 >
 > **Son temizlik:** 2026-08-08 — dosya kendi kuralına göre budandı (553 → ~230
 > satır). Silinen her şey ya tamamlanmıştı ya konusuzdu; gerekçeleri

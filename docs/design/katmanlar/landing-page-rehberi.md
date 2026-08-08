@@ -34,7 +34,7 @@ Merak (hero) → Kanıt (marquee + vitrin) → Kapsam (özellikler) → Güven (
 |---|---|---|
 | **Hero** | "Bu beni tanıyor olabilir" | Spotify veri gösterir; Rosso **insanı** anlatır |
 | **Marquee** | "Bana benzer etiketler var" | Persona motorunun gerçek çıktı türleri (örnek kelimeler) |
-| **Vitrin carousel** | "Uygulama içi gerçekten böyle görünüyor" | 8 modül, tek ekosistem — otomatik akan vitrin + mockup'lar |
+| **Vitrin (statik)** | "Uygulama içi böyle görünüyor" | Yalnız Vibe kartları ekranı — seçici / carousel yok |
 | **Özellikler** | "Ne yapabilirim?" | Kimlik, recap, journey, keşif, mesaj, paylaşım — eşit ağırlık |
 | **Nasıl çalışır** | "Kayıt olunca ne olacak?" | 3 adım, sürpriz yok |
 | **Finale CTA** | "Kapı açılıyor" | Ücretsiz başla — şimdilik ücretsiz |
@@ -58,7 +58,7 @@ Merak (hero) → Kanıt (marquee + vitrin) → Kapsam (özellikler) → Güven (
 │    └─ floatCards (Journey / Recap / Kimlik önizleme)     │
 │    IdentityMarquee                                       │
 ├─────────────────────────────────────────────────────────┤
-│  RecapJourneyScroll (vitrin carousel, 8 sahne)         │
+│  RecapJourneyScroll (statik Vibe kartları vitrini)       │
 ├─────────────────────────────────────────────────────────┤
 │  FEATURES (6 kart)                                       │
 ├─────────────────────────────────────────────────────────┤
@@ -97,26 +97,17 @@ Merak (hero) → Kanıt (marquee + vitrin) → Kapsam (özellikler) → Güven (
 
 **Anlatı:** Rosso seni tek skorla etiketlemez; **çok boyutlu dinleme karakteri** kelimeleri üretir.
 
-### 3.3 RecapJourneyScroll — scrolly vitrin
+### 3.3 RecapJourneyScroll — statik Vibe kartları vitrini
 
-**Dosyalar:** `RecapJourneyScroll.tsx`, `showcase-mockups.tsx`, `product-showcase.ts`, `scrolly-timeline.ts`
+**Dosyalar:** `RecapJourneyScroll.tsx`, `showcase-mockups.tsx`, `product-showcase.ts`
 
-Scroll sırasında viewport **sabitlenir** (pin); arka plan rengi ve mockup sahnesi adım adım değişir.
+Tek sahne: **Vibe kartları** mockup + editorial metin. Modül seçici, carousel ve client state yok — server bileşeni.
 
-| # | Modül | Eyebrow | Mesaj özü |
-|---|---|---|---|
-| 1 | Recap | Dönemsel ayna | Aylık kapak — Wrapped yetmez |
-| 2 | Journey | Ömür boyu arşiv | Yıl yıl kırılma — imza ürün |
-| 3 | Vibe kartları | Sanatsal kimlik | Zevkin görsel yüzü |
-| 4 | Taste | Ruh hali ve karakter | Şu An / Değişmeyenler |
-| 5 | Keşfet | Ortak frekans | Zevke göre tanışma |
-| 6 | Mesajlar | Konuşmaya giriş | Müzik ortak dil |
-| 7 | Profil | Sosyal yüz | Vibe + liste + iz |
-| 8 | Çalma listeleri | Kütüphanen | Spotify + Rosso derlemeleri |
+| Modül | Eyebrow | Mesaj özü |
+|---|---|---|
+| Vibe kartları | Sanatsal kimlik | Zevkin görsel yüzü — profil fotoğrafı değil, müziğinin kişisel yüzü |
 
-**UX:** Scroll = "ürün turu"; her sahne editorial panel (başlık + hook + mockup). Reduced-motion'da dikey statik stack.
-
-**Anlatı:** Rosso tek özellik değil — **ortak veri modeli üzerinde büyüyen ekosistem**.
+**Anlatı:** Rosso'nun imza görsel kimliği; dinleme alışkanlığından doğan sanatsal kartlar.
 
 ### 3.4 Özellik grid — 6 kart
 

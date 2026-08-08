@@ -23,7 +23,20 @@ export const colors = {
   surfaceHi: '#1F1C2C',
   accent: '#7C5CFF',
   accentHover: '#9D84FF',
-  accentFg: '#FFFFFF',
+  /**
+   * 🔴 ÖLÇÜLDÜ (2026-08-08, WCAG): beyaz (#FFFFFF) accent üstünde yalnız
+   * **4.35:1** veriyordu — AA normal metin eşiği 4.5. Mor birincil düğmedeki
+   * HER etiketi etkiliyordu.
+   *
+   * Web bu problemi zaten çözmüş: `globals.css` → `--on-accent: #0A0910`
+   * (**4.56:1**). Mobil sapmıştı; web'e hizalandı — tek palet ilkesi
+   * (§3: "değerler web globals.css'ten birebir alındı") burada tutmuyordu.
+   *
+   * ⚠ Accent'i koyulaştırmak da bir seçenekti (#7350F5 → 5.01) ama o
+   * paletin kimlik rengini değiştirirdi; metin rengini düzeltmek doğru
+   * müdahale — Efendim'in "token ADINI koru değeri değiştir" yöntemi.
+   */
+  accentFg: '#0A0910',
   accentSubtle: 'rgba(124, 92, 255, 0.18)',
   textPrimary: '#F4F4F5',
   textSecondary: '#A5A0B5',

@@ -44,15 +44,25 @@ sınıflandırılmıştı** (kasıtlı ince elemanlar · lazy-loading · oturums
 yönlendirme). Buna karşılık **ham veride duran 1 gerçek kritik** rapora
 çıkmamıştı. Ders: *ham veriyi okumadan rapora güvenme.*
 
-**Kalan iş → `denetim-duzeltme-plani.md`:**
+**✅ D1 + D2 TAMAMLANDI** (2026-08-08 gece) → [`denetim-duzeltme-plani.md`](denetim-duzeltme-plani.md)
 
-- [ ] **D1.1 🔴** `/social` sekme şeridi taşması — `Sohbetler` düğmesinin
-      **%65'i ekran dışında** (375/430px); mobilde sohbetlere ulaşılamıyor
-- [ ] **D1.2-D1.5** `<main>` · `role="img"` ×10 · çerez kontrastı · `dot` hitSlop
-      (toplam ~18 satır)
-- [ ] **D2** ölçüm boşlukları — test kimliği · mobil kontrast · `PAGE_HUNG`
-      tekrarı · **mobil TalkBack/VoiceOver turu**
-- [ ] **D3** performans → M2/M3'e kabul kriteri · CSP nonce (Efendim kararı)
+- [x] **D1.1** `/social` sekme taşması — 6 genişlikte 0 ihlal, `min-height` 44px
+- [x] **D1.2** auth `<main>` — 3 rotada doğrulandı
+- [x] **D1.3** `role="img"` — plan 10 diyordu, **12 çıktı**; eksik 116 → **0**
+- [x] **D1.4** çerez onayı — kontrast 4.15 → **13.46**, `<h5>` → `<p>`, palet token'a
+- [x] **D1.5** dokunma hedefleri — plan 1 bileşen diyordu, **8 çıktı**; ihlal 20 → **0**
+- [x] **D2.1** dashboard ölçümü **ilk kez** yapıldı (10 rota)
+- [x] **D2.2** mobil kontrast **ilk kez** hesaplandı — `accentFg` 4.35 → **4.56**
+- [x] **D2.3** `PAGE_HUNG` **0/5 tekrar etmedi** (kalıcı kırık değil)
+
+**Kalan (gerekçeleri planda):**
+
+- [ ] **D3.1** landing LCP → `marketing-sinematik-yuzey-plani.md` M2/M3 kabul kriteri
+- [ ] **D3.2** ⏸ CSP nonce — Temmuz'da denenip **başarısız olmuş**; Next 16.2.9'da
+      altyapı var ama mimari değişiklik, **Efendim'in kararı**
+- [ ] **D3.3** 🔴 **YENİ:** dashboard LCP — 10 rotanın 10'u eşik üstü
+      (`/journey` 7.260ms · `/profile` 7.156ms · `/gecmis` 6.932ms)
+- [ ] Mobil TalkBack/VoiceOver turu — fiziksel cihaz (Efendim'in APK testi)
 
 ⚠ **Güvenlik borcu:** Vercel Authentication 2026-08-08'de denetim için KAPATILDI.
 Site şu an herkese açık — **denetim bitince geri açılmalı.**

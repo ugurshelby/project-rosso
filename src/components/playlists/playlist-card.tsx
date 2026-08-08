@@ -48,6 +48,9 @@ function PlatformMicroLogo({ platform }: { platform: string }) {
       className={styles.platformMicro}
       style={{ background: config.color }}
       title={config.label}
+      // `role="img"` şart: rol taşımayan <span>'de `aria-label` YOK SAYILIR
+      // (ölçüldü 2026-08-08 — /playlists'te 113 adet sessizce kayıptı).
+      role="img"
       aria-label={config.label}
     />
   )

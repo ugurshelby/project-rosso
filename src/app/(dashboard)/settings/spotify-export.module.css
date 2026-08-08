@@ -445,6 +445,7 @@
   flex-shrink: 0;
 }
 .pastJobDeleteBtn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -457,6 +458,21 @@
   cursor: pointer;
   transition: border-color var(--duration-base) ease, color var(--duration-base) ease, background var(--duration-base) ease;
 }
+
+/* 🔴 DOKUNMA HEDEFİ (ölçüldü 2026-08-08, canlı 390px): görsel çap 28px (SİLME eylemi — yanlış dokunma pahalı),
+   44px kuralının altında. Görsel boyut DEĞİŞMEZ — genişleyen yalnız dokunma
+   alanı (Fitts). `transform` kullanılmaz; hover/aktif durumlar onu kullanır. */
+.pastJobDeleteBtn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: inherit;
+}
+
 .pastJobDeleteBtn:hover {
   border-color: var(--color-error);
   color: var(--color-error);

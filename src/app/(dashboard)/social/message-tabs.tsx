@@ -130,7 +130,7 @@ function ConversationList({
                     {preview}
                   </span>
                   {c.unreadCount > 0 && (
-                    <span className={styles.unread} aria-label={`${c.unreadCount} okunmamış`}>
+                    <span className={styles.unread} role="img" aria-label={`${c.unreadCount} okunmamış`}>
                       {c.unreadCount}
                     </span>
                   )}
@@ -313,6 +313,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
                 {r.affinityPct !== null && (
                   <span
                     className={styles.affinityChip}
+                    role="img"
                     aria-label={`Uyum yüzde ${r.affinityPct}`}
                   >
                     %{r.affinityPct}

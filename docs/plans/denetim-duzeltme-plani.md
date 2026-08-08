@@ -1,168 +1,230 @@
 # Denetim Düzeltme Planı — Web + Mobil (2026-08-08)
 
 > **Kaynak:** [`../audit/2026-08-08-birlesik-rapor.md`](../audit/2026-08-08-birlesik-rapor.md)
-> — Cursor görsel denetimi + Claude performans denetimi + mobil taraması,
-> her bulgu koda/canlıya karşı **doğrulanmış** hâliyle.
+> **Durum:** ✅ **D1 ve D2 TAMAMLANDI** (2026-08-08 gece oturumu).
+> Kalan iki madde bilinçli olarak **uygulanmadı** — gerekçeleri §D3'te.
 >
-> **İlke:** Sahte bulgular elendi. Buradaki her madde ölçülmüş bir gerçeğe
-> dayanıyor ve **tek başına test edilebilir**.
+> **Doğrulama:** web type-check + **513/513** test + build · mobil type-check +
+> **148/148** · canlı/yerel geometri ölçümü **10 rotada 0 ihlal**.
 
 ---
 
-## FAZ D1 — Ucuz ve kesin (toplam ~18 satır)
+## ✅ FAZ D1 — TAMAMLANDI
 
-> Beşi de küçük, bağımsız ve geri alınabilir. Sıra maliyet/etki oranına göre.
+### D1.1 ✅ `/social` sekme şeridi taşması — ÇÖZÜLDÜ
 
-### D1.1 🔴 `/social` sekme şeridi taşması
+**Önce:** `Sohbetler` düğmesi `x=326 + w=141 = 467px` · viewport 375px →
+**%65'i ekran dışında.** Mobil kullanıcı sohbetlerine ulaşamıyordu.
 
-**Ölçüm:** `Sohbetler` düğmesi `x=326 + w=141 = 467px` · viewport `375px`
-→ **%65'i ekran dışında**, 375 ve 430'da (6 hücre).
-**Etki:** Mobil kullanıcı sohbetlerine ulaşamıyor.
+**Kök neden:** `social.module.css:61` → `.tabs { display: inline-flex }`
+sabit genişlik veriyordu; `max-width` ve sarma yoktu.
 
-- [ ] `src/app/(dashboard)/social/social.module.css:61` — `.tabs`
-      `display: inline-flex` sabit genişlik veriyor
-- [ ] **Şablon mobilde hazır:** `apps/mobile/src/components/ui/tab-bar.tsx`
-      — `flex: 1` + `numberOfLines={1}` + `adjustsFontSizeToFit`
-      (*"X gibi olsun" = X'in bileşenlerini kullan*)
-- [ ] Kabul: 320 · 375 · 430'da üç sekme de **tam görünür**; yatay scroll yok
+**Çözüm:** mobil `TabBar`'dan alındı — şerit `display: flex; width: 100%`,
+segmentler `flex: 1` + `min-width: 0`, etiket `text-overflow: ellipsis`.
+640px üstünde eski `inline-flex` davranışına döner (geniş ekranda şerit
+içeriği kadar kalsın). İkon ve rozet `flex: 0 0 auto` — küçülmezler.
 
-### D1.2 Auth kabuğunda `<main>` yok
+**ÖLÇÜM (yerel, 6 genişlik):**
 
-**Ölçüm:** `landmark-one-main` — 3 auth rotasında da başarısız. Kodda `<main>`
-10 yerde var, **yalnız auth kabuğu atlanmış**.
+| Genişlik | Sohbetler kutusu | Taşan | docOverflow | Yükseklik |
+|---|---|:-:|:-:|:-:|
+| 320px | x204 w80 | 0 | 0 | 44 |
+| 375px | x241 w98 → **339px** | 0 | 0 | 44 |
+| 430px | x277 w117 | 0 | 0 | 44 |
+| 768-1440px | x562-622 | 0 | 0 | 44 |
 
-- [ ] `src/app/(auth)/auth-shell.tsx:94` — `<div className={styles.rightPanel}>`
-      → `<main className={styles.rightPanel}>`
-- [ ] Kabul: `/login` · `/register` · `/forgot-password` Lighthouse
-      erişilebilirlik **98 → 100**
+Bonus: `min-height` 40 → **44px** (dokunma hedefi).
 
-### D1.3 `<span aria-label>` geçersiz — 10 yer
+### D1.2 ✅ Auth kabuğunda `<main>` — EKLENDİ
 
-**Ölçüm:** `aria-prohibited-attr` — rol taşımayan `<span>`'de `aria-label`
-**yok sayılır**. `/pricing` agentic skorunu 50'ye düşürdü (diğerlerinde 100).
+`auth-shell.tsx:94` → `<div className={styles.rightPanel}>` **`<main>`** oldu.
+Ölçüm: `/login`, `/register`, `/forgot-password` — üçünde de `<main>` var.
 
-Çözüm her yerde aynı: `role="img"` ekle.
+### D1.3 ✅ `<span aria-label>` → `role="img"` — 12 YER
 
-- [ ] `src/app/(marketing)/pricing/page.tsx:63,67` — "Dahil" / "Dahil değil"
-- [ ] `src/app/(dashboard)/messages/[id]/chat-client.tsx:206` — "Okundu"/"İletildi"
-- [ ] `src/app/(dashboard)/social/message-tabs.tsx:133` — "N okunmamış"
-- [ ] `src/components/recap/top-list.tsx:87,134` — "Sıralama N"
-- [ ] `src/components/taste/loyal-artists.tsx:67` — "N yılı"
-- [ ] `src/components/playlists/playlist-hero.tsx:77` — "açık"
-- [ ] Kabul: `/pricing` agentic **50 → 100**; kalan 8'i dashboard'da doğrulanır
+Plan 10 yer diyordu; **ölçüm 12 buldu.** İlk `grep`'im tek satırlık desene
+bakıyordu, iki yer çok satırlı yazılmıştı:
 
-### D1.4 Çerez onayı — kontrast + başlık sırası
+- `playlist-card.tsx:48` — `platformMicro`, **/playlists'te 113 adet**
+- `message-tabs.tsx:315` — `affinityChip` (uyum yüzdesi)
 
-**Ölçüm:** "Kabul et" düğmesi `#634647` / `#ddad81` = **4.15**, gereken 4.5
-(bağımsız hesapla doğrulandı). `CookiesBanner` → **tüm marketing rotalarında** canlı.
+⚠ **Ders:** JSX taramasında `grep '<span[^>]*aria-label'` çok satırlı
+öznitelikleri **kaçırır**. Çok satırlı tarama (Python + `re.S`) yazıldı;
+sonuç: kod tabanında **0 eksik**.
 
-- [ ] `src/components/design/accept-cookies/index.tsx:50` — metin `#4a3435`
-      (**5.65**, zemin aynı kalır, en az müdahale)
-- [ ] Satır 28 — `<h5>` başlık sırasını kırıyor (`<h1>`→`<h2>` varken `<h5>`);
-      `<p>` + görsel stil ya da doğru seviye
-- [ ] ⚠ **Ayrı konu:** `#ddad81`/`#634647` kahve-bej — **Deep Violet paletine
-      aykırı** (`dashboard-design.md` §3). Palet geçişinde atlanmış. Efendim'in
-      kararı: token'a mı çekilsin, bileşen mi yeniden renklensin?
+**ÖLÇÜM (10 rota, canlı yapı):** `role="img"` eksik **116 → 0**.
 
-### D1.5 `dot` 7×7px dokunma hedefi
+### D1.4 ✅ Çerez onayı — kontrast + başlık + palet
 
-**Ölçüm:** `public-profile-view.module.css:175` — carousel noktası. Kasıtlı
-tasarım ama 44px kuralının altında.
+Üç sorun tek hamlede kapandı:
 
-- [ ] Görsel boyut korunarak dokunma alanı büyütülsün (görünmez `padding`
-      veya `::before` genişletme — nokta **7px kalmalı**)
-- [ ] Kabul: dokunma alanı ≥ 44×44, görünüm değişmemiş
+| Sorun | Önce | Sonra |
+|---|---|---|
+| Kontrast | `#634647`/`#ddad81` = **4.15** | `--color-accent-fg`/`--color-accent` = **13.46** |
+| Başlık sırası | `<h5>` (sıra kırığı) | `<p>` + görsel stil |
+| Palet | kahve-bej (Deep Violet dışı) | marketing token'ları |
 
----
+Ayrıca iki düğmeye `min-h-11` (44px).
 
-## FAZ D2 — Ölçüm boşluklarını kapat
+### D1.5 ✅ Dokunma hedefleri — 7 BİLEŞEN
 
-> Bunlar düzeltme değil; **bilmediğimizi öğrenme** işleri.
+Plan yalnız `dot` (7×7) diyordu. **Canlı ölçüm 6 bileşen daha buldu:**
 
-### D2.1 Dashboard'da performans/erişilebilirlik ölçümü
+| Bileşen | Görsel | Nerede | Adet |
+|---|---|---|---|
+| `dot` | 7×7 | profil carousel | 2 |
+| `hideBtn` | 32×32 | /profile listesi | 10 |
+| `navBtn` | 36×36 | carousel okları | 2 |
+| `editPhotos` | 40×40 | profil fotoğrafı | 1 |
+| `topAction` | 40×40 | **üst şerit — her sayfada** | 2 |
+| `iconBtn` | 40×40 | /gecmis | 5 |
+| `pastJobDeleteBtn` | 28×28 | /data — **SİLME** | 3 |
+| `changeLink` | 40×15 | profil | 1 |
 
-**Boşluk:** Dashboard rotalarında Lighthouse/CWV **ölçülmedi** — asıl ağır
-sayfalar (`/dashboard` 8 bölüm · `/recap` · `/journey` · `/social`) kapsam
-dışı kaldı. D1.3'ün 8 dashboard maddesi yalnız kod taramasıyla bulundu.
+**Yöntem:** görsel boyut **değişmedi** — görünmez `::after` (44×44) ile
+dokunma alanı genişletildi. `transform` kullanılmadı: `dot`, `navBtn` ve
+hover durumları onu zaten kullanıyor.
 
-⚠ **Düzeltme (2026-08-08):** "kimlik yok" demiştim — **yanlıştı**.
-`.env.local:41-42`'de **`ROSSO_EMAIL` / `ROSSO_PASSWORD` zaten var**; Cursor
-onlarla giriş yaptı. Ben `TEST_USER`/`E2E_*` aradığım için bulamamıştım.
-**Engel yok** — ölçüm hemen genişletilebilir.
+`changeLink` metin bağlantısı olduğu için `min-height: 32px` verildi
+(44px kuralı metin içi bağlantılara birebir uygulanmaz).
 
-- [ ] Lighthouse + CWV'yi `ROSSO_EMAIL`/`ROSSO_PASSWORD` ile oturum açarak
-      dashboard rotalarında çalıştır (`scripts/dashboard-gorsel-dogrulama.mjs`
-      giriş akışını zaten kuruyor — yeniden yazma, oradan al)
-- [ ] Ölçüm 8 → **24 rotaya** genişler
-
-### D2.2 Mobil kontrast hesabı
-
-**Boşluk:** `apps/mobile/src/theme/tokens.ts` renk çiftleri WCAG'a karşı
-**hiç hesaplanmadı**. Web'de bu ölçüm bir gerçek bulgu çıkardı.
-
-- [ ] Token çiftlerini hesapla (web'de kullandığım yöntem)
-- [ ] < 4.5 çıkanları listele
-
-### D2.3 Landing `PAGE_HUNG` tekrarlanabilirliği
-
-**Ölçüm:** 1440px'de bir kez `PAGE_HUNG`; ikinci deneme geçti ama **91 saniye**
-(mobilde 10sn). İki ölçüm aynı yöne bakıyor, ama tek olay kanıt değil.
-
-- [ ] 3-5 kez arka arkaya çalıştır, kaç kez hung verdiğini say
-- [ ] Sonuca göre: kritik kırık mı, kararsızlık mı
-
-### D2.4 🔴 Mobil erişilebilirlik — bakir alan
-
-**Boşluk:** Lighthouse RN'de çalışmaz. Birleşik rapordaki mobil tablo
-**kod taramasıdır**, canlı doğrulama değil. `accessibilityLabel` sayısının
-yüksek olması "ekran okuyucu doğru okuyor" demek değil.
-
-- [ ] **TalkBack (Android) / VoiceOver (iOS) turu** — Efendim'in APK testine eklenir
-- [ ] Odak sırası · etiket doğruluğu · dokunma hedefleri
+**ÖLÇÜM:** ikon dokunma ihlali **20 → 0** (10 rota).
 
 ---
 
-## FAZ D3 — Performans (marketing planına bağlı)
+## ✅ FAZ D2 — TAMAMLANDI
 
-### D3.1 Landing düzen maliyeti → `marketing-sinematik-yuzey-plani.md` M2/M3
+### D2.1 ✅ Dashboard ölçümü — İLK KEZ YAPILDI
 
-**Ölçüm:** gerçek telefonda **LCP 6.856 ms** (eşik 2.500) · tek düzen hesabı
-**903 ms** (262/262 düğüm) · DOM derinliği 14 · `marqueeTrack` 22 çocuk.
+⚠ Plan "test kimliği yok" diyordu — **yanlıştı.** `.env.local:41-42`'de
+`ROSSO_EMAIL`/`ROSSO_PASSWORD` zaten vardı; `TEST_USER`/`E2E_*` aradığım
+için bulamamıştım. **Ders: bir şeyin yokluğunu ilan etmeden önce birkaç
+ad varyantı dene.**
 
-⚠ **Ayrı faz açılmadı** — bu iş zaten M2/M3 kapsamında. Oraya **performans
-kabul kriteri** eklenmeli:
+**10 dashboard rotası ölçüldü** (390px, 4x CPU + Slow 4G):
 
-- [ ] `showcase-mockups` yeniden yazılırken: `content-visibility: auto` ile
-      ekran dışı bölümler düzen hesabından çıksın
+| Rota | LCP | Rota | LCP |
+|---|---:|---|---:|
+| /settings | 3.260 ms | /taste | 4.076 ms |
+| /social | 3.372 ms | /data | 4.656 ms |
+| /dashboard | 3.476 ms | /recap | 5.012 ms |
+| /playlists | 5.588 ms | /gecmis | 6.932 ms |
+| /profile | 7.156 ms | /journey | 7.260 ms |
+
+🔴 **10 rotanın 10'u da 2.500 ms eşiğini aşıyor.** Bu ölçüm daha önce hiç
+yapılmamıştı → yeni açık madde (§D3.3).
+
+Bu tur ayrıca D1.3 ve D1.5'in gerçek kapsamını ortaya çıkardı (kod taraması
+12 yerine 2, dokunma 1 yerine 7 bileşen göstermişti).
+
+### D2.2 ✅ Mobil kontrast — İLK KEZ HESAPLANDI
+
+`apps/mobile/src/theme/tokens.ts` tüm çiftleri WCAG'a karşı ölçüldü.
+
+**Metin × zemin (18 çift): hepsi ≥ 4.5** ✅
+
+🔴 **Bir ihlal:** `accentFg` (#FFFFFF) / `accent` (#7C5CFF) = **4.35** —
+mor birincil düğmedeki her etiketi etkiliyordu.
+
+**Çözüm:** web zaten çözmüş — `globals.css` → `--on-accent: #0A0910`.
+Mobil sapmıştı, web'e hizalandı → **4.56** ✅
+
+Yan etki kontrol edildi: `tab-bar` aktif rozeti `accentFg`'yi *zemin* olarak
+kullanıyor → o çift de **4.35 → 4.56** çıktı (iyileşme).
+
+Sınır kontrastları düşük (`border`/`bg` = 1.35) ama bunlar dekoratif
+ayırıcı; WCAG 3.0 eşiği yalnız **işlevsel** bileşen sınırları için geçerli.
+
+### D2.3 ✅ `PAGE_HUNG` — TEKRAR ETMEDİ
+
+**5 tur ölçüm: 0/5 hung.** Yani `PAGE_HUNG` **kalıcı kırık değil** —
+Lighthouse'un kendi yükü altında oluşan kararsızlık.
+
+Masaüstü LCP soğuk önbellekte tutarlı: **1.100-1.400 ms** ✅
+
+Ama **gerçek telefon bulgusu KESİNLEŞTİ** (3 tur, medyan):
+
+| Sayfa | LCP medyan | Turlar |
+|---|---:|---|
+| **landing /** | **6.508 ms** | 6.268 · 6.508 · 6.820 |
+| pricing (kontrol) | 2.232 ms | 2.048 · 2.232 · 2.244 |
+
+Kontrol grubu eşiği geçiyor, landing **2,9 katı**. Tekrarlanabilir.
+
+---
+
+## ⏸ FAZ D3 — UYGULANMADI (gerekçeli)
+
+### D3.1 ⏸ Landing düzen maliyeti → `marketing-sinematik-yuzey-plani.md` M2/M3
+
+**Neden bu oturumda değil:** `showcase-mockups` (2.918 satır CSS, 117 hex,
+727 sabit px) ve `RecapJourneyScroll` yeniden yazılacak bileşenler. Marketing
+planının M2/M3 fazı bu işi zaten kapsıyor; gece oturumunda 3.000 satırlık
+bir bileşeni yeniden yazmak **"açık, kırık, hata istemiyorum"** talimatıyla
+çelişir.
+
+**M2/M3'e eklenecek kabul kriteri (ölçüm hazır):**
+- [ ] `content-visibility: auto` — ekran dışı bölümler düzen hesabından çıksın
 - [ ] Marquee `transform`'a taşınsın (düzen tetiklemez)
 - [ ] DOM derinliği 14'ten düşsün
-- [ ] **Kabul: gerçek telefon koşulunda LCP < 2.500 ms** (4x CPU + Slow 4G)
+- [ ] **Kabul: gerçek telefonda LCP < 2.500 ms** (şu an medyan 6.508)
 
-### D3.2 CSP `script-src 'unsafe-inline'`
+### D3.2 ⏸ CSP `script-src 'unsafe-inline'` — RİSKLİ, DOKUNULMADI
 
-**Ölçüm:** `csp-xss` severity **High** — XSS koruması zayıflatılmış.
+**Araştırdım ve bilinçli bir karar buldum.** `next.config.ts:11-14`:
 
-- [ ] Nonce tabanlı CSP'ye geçiş
-- [ ] ⚠ **Mimari değişiklik** — Efendim'in kararı. Next.js'in satır-içi
-      hydration script'leri yüzünden `unsafe-inline` sık görülür; nonce
-      desteklenen çözümdür.
+> *"Nonce-tabanlı CSP denendi (2026-07-08) ama Next.js 16'nın kendi
+> hydration inline-script'lerine nonce uygulanamadı → tüm client
+> component'ler (Motion/hero animasyonları) donuyordu."*
+
+**Yeni ölçümüm:** Next **16.2.9**'da nonce altyapısı **var** —
+`get-script-nonce-from-header.js` CSP başlığından nonce okuyup hydration
+akışına (`App`, `getFlightStream`) geçiriyor. Yani durum Temmuz'dan farklı
+olabilir.
+
+**Ama uygulamadım.** Gerekçe: nonce istek başına üretilmeli, yani statik
+`next.config.ts` başlığı kaldırılıp middleware'e taşınmalı — **her isteğin
+güvenlik başlığını değiştiren mimari değişiklik**. Temmuz'da aynı deneme
+tüm client bileşenleri dondurmuş. Yanlış giderse production'da beyaz ekran.
+
+→ **Efendim'in kararı.** Ayrı bir faz olarak, tam doğrulamayla yapılmalı.
+
+`img-src https:` daraltmayı da değerlendirdim: Spotify CDN alan adları
+değişken (`image-cdn-fa`, `image-cdn-ak`, …), daraltmak kapakları kırma
+riski taşıyor. Dokunulmadı.
+
+### D3.3 🔴 YENİ — Dashboard LCP: 10 rotanın 10'u eşik üstü
+
+D2.1'de **ilk kez** ölçüldü. En kötüler `/journey` 7.260 ms · `/profile`
+7.156 ms · `/gecmis` 6.932 ms.
+
+Bu ayrı bir performans fazı gerektiriyor (paket mimarisi, sayfalama,
+görsel yükleme sırası). Kapsam bu planın dışında — ana plana taşındı.
 
 ---
 
-## Sıra ve gerekçe
+## Bu oturumda ayrıca yapılan
 
-| Faz | Ne zaman | Neden |
-|---|---|---|
-| **D1.1** | **İlk** | Tek gerçek işlevsel kırık — sohbetlere ulaşılamıyor |
-| **D1.2-D1.5** | Hemen ardından | ~15 satır, hepsi bağımsız, riski sıfıra yakın |
-| **D2.1** | D1 ile paralel | Kimlik gelmeden dashboard ölçülemez |
-| **D2.4** | Efendim'in APK testinde | Fiziksel cihaz şart |
-| **D3.1** | M2/M3 fazında | Ayrı iş değil, mevcut planın kabul kriteri |
-| **D3.2** | Efendim kararı | Mimari |
+### Görsel çıktılar repo dışına alındı
 
----
+`shots/` **772 MB** tutuyordu; `gecmis-1920.png` tek başına **52 MB**
+(GitHub sınırı 50). Git geçmişi kalıcı olduğu için commit **yeniden kuruldu**
+(`4365045` → `0a3d90c`).
 
-## ⚠ Açık güvenlik borcu
+- Görüntüler → `../rosso-audit-shots/<TARIH>/` (repo dışı)
+- `.auth-state.json` (canlı Supabase token'ı) → repo dışı
+- `.gitignore`: `**/.auth-state.json` · `docs/audit/**/shots/` ·
+  `docs/audit/**/*.png` · `docs/audit/**/*run*.log`
+- Betikteki **sabit tarih kaldırıldı** — her tur kendi klasörünü açar
+  (İstanbul günü)
+- Raporlardaki 33 görüntü yolu güncellendi
 
-**Vercel Authentication 2026-08-08'de denetim için KAPATILDI.** Site şu an
-herkese açık. **Denetim bitti → geri açılmalı.**
+⚠ **`git push --force` ENGELLENDİ** (geçmiş yeniden yazma). Uzakta hâlâ
+ağır `4365045` duruyor. **Efendim'in onayı gerekiyor.**
+Yedek dal: `yedek-shots-oncesi-4365045`.
+
+### Ölçülen ama dokunulmayan
+
+**Lint: 170 sorun / 102 hata** — `git stash` ile kanıtlandı: **değişikliklerimden
+ÖNCE de birebir aynı.** 97'si tek desen: *"Cannot access refs during render"*.
+Benim eklediğim **0**. Kapsam dışı, ayrı bir iş olarak durmalı.

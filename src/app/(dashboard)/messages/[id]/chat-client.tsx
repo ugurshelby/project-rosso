@@ -203,7 +203,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
                     <span className={styles.bubbleMeta}>
                       <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
                       {mine && (
-                        <span className={styles.tick} aria-label={m.readAt ? 'Okundu' : 'İletildi'}>
+                        <span className={styles.tick} role="img" aria-label={m.readAt ? 'Okundu' : 'İletildi'}>
                           {m.readAt ? <CheckCheck size={13} strokeWidth={2} /> : <Check size={13} strokeWidth={2} />}
                         </span>
                       )}

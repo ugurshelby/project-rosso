@@ -57,9 +57,22 @@
   max-width: 46ch;
 }
 
-/* ── Sekmeler ── */
+/* ── Sekmeler ──────────────────────────────────────────────────────────────
+   🔴 ÖLÇÜLMÜŞ KIRIK (2026-08-08): `display: inline-flex` üç sekmeye sabit
+      genişlik veriyordu; 375px'te "Sohbetler" düğmesi x=326+w=141=467px
+      çıkıyor, yani **%65'i ekran dışında** kalıyordu — kullanıcı mobilde
+      sohbetlerine ULAŞAMIYORDU.
+
+      Sayfa gövdesi yatay kaymadığı için (`docOverflow: 0`) denetim bunu
+      "taşma yok" diye geçmişti. **Taşma yok ≠ erişilebilir.**
+
+   ÇÖZÜM mobil `TabBar`'dan alındı (apps/mobile/.../ui/tab-bar.tsx):
+      şerit tam genişlik + segmentler `flex: 1` ile bölüşür + sığmazsa
+      metin kırpılır. Yatay scroll YASAK (mobil-design.md §18) — şerit
+      kaymaz, içerik uyum sağlar. */
 .tabs {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   gap: var(--space-1);
   padding: 3px;
   border-radius: var(--radius-full);
@@ -68,12 +81,26 @@
   margin-bottom: var(--space-8);
 }
 
+@media (min-width: 640px) {
+  /* Geniş ekranda şerit içeriği kadar — tam genişliğe yayılmasın. */
+  .tabs {
+    display: inline-flex;
+    width: auto;
+  }
+}
+
 .tab {
+  /* `flex: 1` → sabit genişlik yok, şerit taşmaz. `min-width: 0` şart:
+     flex öğesi varsayılan `min-width: auto` ile içeriğinden küçülemez. */
+  flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  min-height: 40px;
-  padding: var(--space-2) var(--space-5);
+  /* 44px — dokunma hedefi alt sınırı (Fitts). Eskiden 40px'ti. */
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
@@ -83,6 +110,21 @@
   letter-spacing: 0.02em;
   cursor: pointer;
   transition: color 150ms ease, background 150ms ease;
+}
+
+@media (min-width: 640px) {
+  .tab {
+    flex: 0 0 auto;
+    padding: var(--space-2) var(--space-5);
+  }
+}
+
+/* Etiket dar ekranda kırpılır — şeridi kaydırmaz. */
+.tabLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tabActive {
@@ -588,6 +630,14 @@
   z-index: 1;
 }
 
+/* Dar ekranda ikon ve rozet KÜÇÜLMEZ — daralan yalnız etikettir.
+   Aksi hâlde `flex: 1` bölüşmesi ikonu ezip tanınmaz hâle getirirdi. */
+.tabIcon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+}
+
 .tab[aria-selected='true'] {
   color: var(--on-accent);
 }
@@ -598,6 +648,8 @@
 .tabBadge {
   position: relative;
   z-index: 1;
+  /* Rozet de küçülmez (bkz. .tabIcon notu). */
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

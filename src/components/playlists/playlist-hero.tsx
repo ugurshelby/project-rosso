@@ -74,7 +74,7 @@ export function PlaylistHero({
             <span className={styles.heroCardTitle}>Create</span>
             <span className={styles.heroCardDesc}>Playlist oluştur · otomasyonlar</span>
             {autoPlaylistEnabled && (
-              <span className={styles.actionDot} aria-label="açık" title="Aylık top playlist açık" />
+              <span className={styles.actionDot} role="img" aria-label="açık" title="Aylık top playlist açık" />
             )}
           </Link>
 

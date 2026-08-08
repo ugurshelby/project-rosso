@@ -56,6 +56,8 @@
 
 /* ── Ayarlar ── */
 .topAction {
+  /* `position: relative` → ::after dokunma alanı için çapa. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -65,6 +67,25 @@
   color: var(--color-text-tertiary);
   border: 1px solid transparent;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* 🔴 DOKUNMA HEDEFİ (ölçüldü 2026-08-08, canlı, 390px mobil):
+   Görsel çap 40px (compact'ta 36px) — 44px kuralının altındaydı ve bu
+   düğmeler ÜST ŞERİTTE, yani **her dashboard sayfasında** görünüyor
+   (10 rotanın 10'unda ölçüldü).
+
+   Görsel boyut DEĞİŞMEZ: üst şerit dengesi ve daire hizası korunur.
+   Genişleyen yalnız dokunma alanıdır (Fitts). `transform` kullanılmaz —
+   hover/aktif durumları onu kullanabilir. */
+.topAction::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
 }
 
 .actionsCompact .topAction {

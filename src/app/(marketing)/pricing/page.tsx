@@ -60,11 +60,11 @@ const COMPARISON_ROWS = [
 function CellValue({ value }: { value: string | boolean }) {
   if (typeof value === 'boolean') {
     return value ? (
-      <span className={styles.checkIcon} aria-label="Dahil">
+      <span className={styles.checkIcon} role="img" aria-label="Dahil">
         <Check size={16} aria-hidden />
       </span>
     ) : (
-      <span className={styles.dashIcon} aria-label="Dahil değil">
+      <span className={styles.dashIcon} role="img" aria-label="Dahil değil">
         <Minus size={16} aria-hidden />
       </span>
     )

@@ -51,6 +51,12 @@
   background: transparent;
   border: none;
   cursor: pointer;
+  /* Ölçüldü (2026-08-08): kutu 40×15px idi — metin bağlantısı olduğu için
+     44px kuralı birebir uygulanmaz, ama 15px dokunmak için fazla ince.
+     Dikey nefes payı verildi; düzen kaymaz (satır içi, inline-flex). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   padding: 0;
 }
 

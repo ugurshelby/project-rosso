@@ -1,6 +1,6 @@
 # Denetim Düzeltme Planı — Web + Mobil (2026-08-08)
 
-> **Kaynak:** [`../audit/2026-08-08-birlesik-rapor.md`](../audit/2026-08-08-birlesik-rapor.md)
+> **Kaynak:** `../rosso-audit/2026-08-08-birlesik-rapor.md`
 > **Durum:** ✅ **D1 ve D2 TAMAMLANDI** (2026-08-08 gece oturumu).
 > Kalan iki madde bilinçli olarak **uygulanmadı** — gerekçeleri §D3'te.
 >
@@ -213,8 +213,8 @@ görsel yükleme sırası). Kapsam bu planın dışında — ana plana taşınd�
 
 - Görüntüler → `../rosso-audit-shots/<TARIH>/` (repo dışı)
 - `.auth-state.json` (canlı Supabase token'ı) → repo dışı
-- `.gitignore`: `**/.auth-state.json` · `docs/audit/**/shots/` ·
-  `docs/audit/**/*.png` · `docs/audit/**/*run*.log`
+- `.gitignore`: `**/.auth-state.json` · `../rosso-audit/**/shots/` ·
+  `../rosso-audit/**/*.png` · `../rosso-audit/**/*run*.log`
 - Betikteki **sabit tarih kaldırıldı** — her tur kendi klasörünü açar
   (İstanbul günü)
 - Raporlardaki 33 görüntü yolu güncellendi

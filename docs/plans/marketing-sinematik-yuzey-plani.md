@@ -10,7 +10,7 @@
 > `kural-frontend-akisi.md` · `kuzey-yildizi.md` · `uygulamali-vizyon.md`
 >
 > **Önceki iş:** `ui-revision-plan` kapandı (A-FAZ 7 carousel, H-FAZ 1 manifesto).
-> FAZ 0 teşhisi: `docs/audit/landing-responsive-audit.md` (2026-08-05).
+> FAZ 0 teşhisi: `../rosso-audit/landing-responsive-audit.md` (2026-08-05).
 > Bu plan = **marketing yüzeyinin tamamlanması + responsive omurga + tutarlılık**.
 
 ---
@@ -146,7 +146,7 @@ Her tur:
 
 ## 4. Mevcut durum (ölçülmüş gap)
 
-Kaynak: `docs/audit/landing-responsive-audit.md` (FAZ 0, 2026-08-05).
+Kaynak: `../rosso-audit/landing-responsive-audit.md` (FAZ 0, 2026-08-05).
 
 | Alan | Durum | Bu planda faz |
 |---|---|---|
@@ -174,7 +174,7 @@ Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` �
 **Kapsam:** Kod yok. `npm run dev` → `faz0-audit-fast.mjs` + `ui-revision-screenshots.mjs`.
 
 **ONAY:**
-- [ ] `docs/audit/ui-revision/` güncel PNG
+- [ ] `../rosso-audit/ui-revision/` güncel PNG
 - [ ] `faz0-overflow.json` mevcut
 - [ ] Gap listesi (Bölüm 4) hâlâ geçerli mi — değiştiyse bu plana not
 
@@ -327,7 +327,7 @@ Her faz: **KDOÖ** ile başla → gerekirse **LOOP** → matris ✓ → `[x]` �
 3. `ui-revision-screenshots.mjs`
 4. `rosso-frontend` müfettiş — tüm marketing katmanı
 5. `build` + `test` + `lint` + `type-check`
-6. Özet rapor: `docs/audit/marketing-sinematik-sonuc-YYYY-MM-DD.md` (yeni)
+6. Özet rapor: `../rosso-audit/marketing-sinematik-sonuc-YYYY-MM-DD.md` (yeni)
 
 **ONAY:**
 - [ ] Bölüm 1 başarı kriterleri V1–V8

@@ -84,7 +84,7 @@ export function TopList({ tracks, artists }: TopListProps) {
         <ol className={styles.trackList}>
           {tracks.map((track, i) => (
             <li key={i} className={styles.trackRow}>
-              <span className={styles.trackRank} aria-label={`Sıralama ${formatRank(i)}`}>
+              <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
                 {formatRank(i)}
               </span>
               {track.track_id ? (
@@ -131,7 +131,7 @@ export function TopList({ tracks, artists }: TopListProps) {
         <ol className={styles.trackList}>
           {(artists ?? []).map((artist, i) => (
             <li key={i} className={styles.trackRow}>
-              <span className={styles.trackRank} aria-label={`Sıralama ${formatRank(i)}`}>
+              <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
                 {formatRank(i)}
               </span>
               <CoverArt

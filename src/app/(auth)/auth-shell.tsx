@@ -91,7 +91,16 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
         </div>
       </div>
 
-      <div className={styles.rightPanel}>{children}</div>
+      {/* 🔴 `<main>` — `<div>` DEĞİL (ölçüldü 2026-08-08).
+          Lighthouse `landmark-one-main` üç auth rotasında da başarısızdı:
+          kabuk baştan sona `<div>`di. Kodda `<main>` 10 yerde vardı
+          (dashboard kabuğu, recap, social, 6 marketing sayfası) — yalnız
+          burası atlanmış.
+
+          Etki: ekran okuyucu kullanıcısı "ana içeriğe atla" yapamıyor,
+          giriş formuna ulaşmak için soldaki dekoratif bento panelini
+          baştan sona geçmek zorunda kalıyordu. */}
+      <main className={styles.rightPanel}>{children}</main>
     </div>
   )
 }

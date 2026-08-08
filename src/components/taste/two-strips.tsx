@@ -50,7 +50,7 @@ function StripColumn({
         <ol className={styles.list}>
           {items.map((item) => (
             <li key={`${item.rank}-${item.title}`} className={styles.row}>
-              <span className={styles.rank} aria-label={`${item.rank}. sıra`}>
+              <span className={styles.rank} role="img" aria-label={`${item.rank}. sıra`}>
                 {String(item.rank).padStart(2, '0')}
               </span>
               <CoverArt

@@ -64,7 +64,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
         <ol className={styles.list}>
           {artists.map(({ year, artist_name, play_count, total_ms }) => (
             <li key={year} className={styles.row}>
-              <span className={styles.rank} aria-label={`${year} yılı`}>
+              <span className={styles.rank} role="img" aria-label={`${year} yılı`}>
                 {year}
               </span>
               <CoverArt
@@ -84,7 +84,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 </Link>
                 <span className={styles.years}>{year} yılının sanatçısı</span>
               </div>
-              <span className={styles.playCount} aria-label={`${year} yılında ${play_count} dinleme, ${formatMs(total_ms)}`}>
+              <span className={styles.playCount} role="img" aria-label={`${year} yılında ${play_count} dinleme, ${formatMs(total_ms)}`}>
                 {play_count.toLocaleString('tr-TR')} · {formatMs(total_ms)}
               </span>
             </li>

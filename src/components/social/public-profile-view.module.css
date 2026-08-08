@@ -119,6 +119,19 @@
   backdrop-filter: blur(6px);
   transition: background 150ms ease;
 }
+/* Dokunma hedefi 36px → 44px. `transform` KULLANILMAZ: `.navBtn` onu
+   dikey ortalama için (`translateY(-50%)`) zaten tutuyor. */
+.navBtn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+
 .navBtn:hover { background: color-mix(in srgb, var(--color-bg-base) 75%, transparent); }
 .navBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .navPrev { left: var(--space-2); }
@@ -141,6 +154,19 @@
   backdrop-filter: blur(6px);
   transition: background-color 0.18s ease;
 }
+/* Dokunma hedefi 40px → 44px. Görsel çap 40px kalır: fotoğrafın sağ üst
+   köşesinde duruyor, büyümesi kapağı fazla kapatırdı. */
+.editPhotos::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+
 .editPhotos:hover { background: color-mix(in srgb, var(--color-bg-base) 82%, transparent); }
 .editPhotos:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
@@ -170,9 +196,16 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 6px;
+  /* Genişletilmiş dokunma alanları (bkz. .dot::after) üst üste binmesin diye
+     boşluk 6px'ten büyütüldü — görsel aralık `.dot` kenarları arası. */
+  gap: var(--space-3);
 }
 .dot {
+  /* ⚠ GÖRSEL BOYUT 7px KALIR — nokta göstergesi büyütülmez.
+     Dokunma hedefi `::after` ile genişletiliyor (aşağı). Denetimde
+     (2026-08-08) bu eleman "çökmüş kutu" diye işaretlenmişti; çökmüş
+     değil, kasıtlı — ama 7px dokunma hedefi 44px kuralının altındaydı. */
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: var(--radius-full);
@@ -182,6 +215,20 @@
   padding: 0;
   transition: background 150ms ease, transform 150ms ease;
 }
+
+/* Görünmez dokunma alanı: 7px nokta → 44×44 hedef (Fitts).
+   `transform` KULLANILMAZ — `.dotActive` onu scale için tutuyor. */
+.dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+
 .dotActive { background: var(--on-accent); transform: scale(1.25); }
 .dot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
@@ -430,10 +477,24 @@
 
 /* Gizle butonu (yalnız kendi profil) */
 .hideBtn {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border: none; background: transparent;
   color: var(--color-text-tertiary); cursor: pointer; border-radius: var(--radius-full);
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Dokunma hedefi 32px → 44px (ölçüldü 2026-08-08: /profile'da 10 adet).
+   Görsel çap 32px kalır — satır ızgarası (`.listRow`) bozulmasın. */
+.hideBtn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
 }
 .hideBtn:hover { background: var(--color-hover); color: var(--color-text-primary); }
 .hideBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

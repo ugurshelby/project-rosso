@@ -23,9 +23,7 @@ export interface PlaylistDetailHeroProps {
   totalDurationMs: number | null
   syncedAt: string | null
   platformId: string | null
-  syncEnabled: boolean
   /** Taşı eylemi için — kaynak dışında bağlı platform varsa düğme çıkar. */
-  connectedPlatforms: Platform[]
 }
 
 const NF = new Intl.NumberFormat('tr-TR')
@@ -82,8 +80,6 @@ export function PlaylistDetailHero({
   totalDurationMs,
   syncedAt,
   platformId,
-  syncEnabled,
-  connectedPlatforms,
 }: PlaylistDetailHeroProps) {
   const externalUrl = getPlaylistExternalUrl(platform, platformId)
   const platformLabel = platformConfig[platform]?.label ?? platform
@@ -115,13 +111,11 @@ export function PlaylistDetailHero({
             },
           ]
         : []),
-      {
-        id: 'sync-status',
-        kind: 'meta',
-        label: syncEnabled ? 'Senkron aktif' : 'Senkron pasif',
-      },
+      /* 🗑 'Senkron aktif/pasif' rozeti kaldırıldı (P3): canlıda
+         `sync_rules` 0 kayıt — rozet her kullanıcıda "pasif" diyordu,
+         yani bilgi taşımıyordu, yalnız eksiklik hissi veriyordu. */
     ],
-    [syncEnabled, syncedAt],
+    [syncedAt],
   )
 
   return (
@@ -165,23 +159,12 @@ export function PlaylistDetailHero({
 
       <div className={styles.heroActionStrip}>
         <div className={styles.heroActionsLeft}>
-          <button
-            type="button"
-            className={styles.heroActionSecondary}
-            onClick={openSyncPanel}
-            aria-label={
-              syncEnabled
-                ? 'Senkronizasyon ayarlarını aç (aktif)'
-                : 'Senkronizasyon ayarlarını aç'
-            }
-            aria-controls="playlist-sync-panel"
-          >
-            <RefreshCw size={18} strokeWidth={1.75} aria-hidden />
-            <span className={styles.heroActionSecondaryLabel}>
-              {syncEnabled ? 'Senkron' : 'Senkron'}
-            </span>
-          </button>
-
+          {/* 🗑 "Senkron" DÜĞMESİ KALDIRILDI (2026-08-08, P3).
+              Düğme `openSyncPanel` çağırıyordu ama panelin kendisi
+              kaldırıldı — yani hiçbir şey açmayacaktı. Ölü UI.
+              ⚠ Ayrıca iki dal da AYNI metni veriyordu
+                (`syncEnabled ? 'Senkron' : 'Senkron'`) — kod zaten
+                anlamını yitirmişti. */}
           <ActionMenu
             actions={heroMenuActions}
             triggerLabel="Daha fazla seçenek"

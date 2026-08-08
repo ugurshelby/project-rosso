@@ -861,6 +861,33 @@ export type Database = {
         }
         Relationships: []
       }
+      mood_workspace: {
+        Row: {
+          exported_at: string | null
+          exported_playlist_id: string | null
+          hidden_track_ids: string[]
+          mood_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          exported_at?: string | null
+          exported_playlist_id?: string | null
+          hidden_track_ids?: string[]
+          mood_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          exported_at?: string | null
+          exported_playlist_id?: string | null
+          hidden_track_ids?: string[]
+          mood_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pipeline_runs: {
         Row: {
           created_at: string
@@ -2417,6 +2444,22 @@ export type Database = {
       build_mood_pkg: {
         Args: { p_mood_key: string; p_user_id: string }
         Returns: boolean
+      }
+      get_mood_workspace: {
+        Args: { p_mood_key: string }
+        Returns: {
+          exported_at: string | null
+          exported_playlist_id: string | null
+          hidden_track_ids: string[]
+        }[]
+      }
+      mark_mood_exported: {
+        Args: { p_mood_key: string; p_playlist_id?: string }
+        Returns: undefined
+      }
+      set_mood_hidden_tracks: {
+        Args: { p_hidden: string[]; p_mood_key: string }
+        Returns: undefined
       }
       build_playlist_reco_pkg: {
         Args: { p_playlist_id: string; p_user_id: string }

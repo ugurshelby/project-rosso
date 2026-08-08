@@ -9,9 +9,13 @@
 > tek gerçek. `feature/phase-5` 736 commit ile master'a birleştirildi
 > (`93f0771`); master 22 Haziran'dan beri güncellenmemişti.
 >
-> ⚠ **Deploy dalı geçişi bekliyor:** Vercel/Railway hâlâ `feature/phase-5`'e
-> bağlı. Efendim panelden **production branch → `master`** yapacak; o zamana
-> kadar dağıtım phase-5'ten sürüyor. Geçiş bitince `feature/phase-5` silinebilir.
+> ✅ **Vercel geçişi TAMAM** (ölçüldü): Branch Tracking → `master`; üretim
+> dağıtımı `githubCommitRef: master` · `sha 364366e` · `target: production` ·
+> `alias: project-rosso.vercel.app`. Artık her `master` push'u üretime çıkar.
+>
+> ⚠ **Railway ayrı kontrol istiyor** — cron servisleri push'la dağıtılıyor,
+> oradaki dal ayarı Efendim'in panelinde doğrulanmalı.
+> ⚠ `feature/phase-5` artık gereksiz (master ile aynı noktada) — silinebilir.
 >
 > **Son temizlik:** 2026-08-08 — dosya kendi kuralına göre budandı (553 → ~230
 > satır). Silinen her şey ya tamamlanmıştı ya konusuzdu; gerekçeleri

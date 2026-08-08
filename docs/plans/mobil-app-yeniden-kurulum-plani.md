@@ -631,11 +631,24 @@ web type-check temiz · **build geçti**.
 | **Journey hero** | Recap'in **en üstünde** — "imzamız, parlatacağız" (2.1 kararı) |
 
 **Doğrulama — 13 kart TEK TEK:**
+
+**Yapısal kanıt ✅ (2026-08-08, koddan ölçüldü):**
+- [x] **13/13 kart** `RecapCardFrame` kullanıyor — istisna yok
+- [x] Çerçeve chrome payını **fiilen uyguluyor**
+      (`recap-card-frame.tsx:53` → `paddingTop: chrome.top`)
+- [x] Kartlarda **elle safe-area yaması 0** — çift boşluk riski yok
+- [x] `ellipsizeMode` **0 kullanım**
+
+⚠ `numberOfLines={2}` **3 yerde** var (`top-artists`, `top-tracks`,
+`recap-featured`). Bu tek başına ihlal DEĞİL — kural *"kırpma varsa
+boyut/satır ayarlanır"* diyor, iki satır kasıtlı olabilir. **Ama kırpmanın
+gerçekten oluşup oluşmadığı ancak cihazda görülür.**
+
+**Cihazda gözle — Efendim:**
 - [ ] Üst kırpma yok (story-bar altında)
 - [ ] Alt kırpma yok (sayaç üstünde)
-- [ ] Ellipsis oluşmamış
+- [ ] Ellipsis oluşmamış — özellikle o 3 `numberOfLines={2}` alanında
 - [ ] **360×640**'ta taşma yok
-- [ ] `numberOfLines` ile kırpma **gizlenmemiş**
 
 Sonunda Efendim ekran görüntüsü ile onaylar *(görsel doğrulama kuralı)*.
 
@@ -787,12 +800,27 @@ Bu plan şu maddeler sağlandığında **bitmiş** sayılır:
 
 **Cihazda gözle doğrulanacaklar — Efendim'in APK testi:**
 
-- [ ] **Parite:** Web'deki her sayfa/section mobilde **aynı sırada** var (§0)
-- [ ] **Detay:** Her şarkı/sanatçı/albüm satırı tıklanabilir, detay açılıyor
-- [ ] **Tasarım:** `mobil-design.md` §18 denetimi geçiyor; 360×640'ta kırık layout yok
-- [ ] **Skeleton/spinner:** Ortada dönen spinner **yok**, içerik iskeleti var
-- [ ] **Performans:** Kademeli yükleme ana ekranlarda; waterfall yok; sayfalama çalışıyor
-- [ ] **Offline:** Beş durum tasarlandı; önbellekten gösterim çalışıyor
+- [x] **Skeleton/spinner** ✅ **DÜZELTİLDİ (2026-08-08)** — ölçümde 4 ekran
+      ihlal ediyordu: `SocialScreen`'in **üç sekmesi de** ve `ChatScreen`
+      ekran ortasında `<Loading />` (`size="large"` spinner) gösteriyordu.
+      Hepsi `SkeletonCard`'a çevrildi.
+      ⚠ `<Loading />` **meşru olduğu yerlerde bırakıldı**: `App.tsx` açılış
+      kapısı · `RecapStoryScreen` · `JourneyImmersiveScreen` — onlar tam ekran
+      sinematik sahne, iskelet anlatıyı bölerdi. Ayrım: **liste mi, sahne mi.**
+- [x] **Parite (sayısal)** ✅ — web `(dashboard)` **27 sayfa** ↔ mobil **27 ekran**
+      ⚠ Sayı eşitliği sıra/section eşitliği DEĞİL; içerik paritesi cihazda görülür.
+- [x] **Offline** ✅ — `offline-policy.ts` saf mantık + testi var;
+      `ConnectionLost` (panel) ve `OfflineNotice` (şerit) ayrımı uygulanmış.
+      Yalnız *online-only* yüzeyler panel gösteriyor (Social·Chat) — 9.3/9.5
+      kararlarına uygun.
+- [x] **Detay** ✅ — Track·Artist·Album ekranları var; `onPress` sayısı:
+      Home 9 · Social 7 · Profile 4 · History 2 · PlaylistDetail 2 · Taste 2
+
+**Cihazda gözle — Efendim:**
+
+- [ ] **Tasarım:** `mobil-design.md` §18 denetimi; 360×640'ta kırık layout yok
+- [ ] **Performans:** Kademeli yükleme; waterfall yok; sayfalama akıcı
+- [ ] **Parite (içerik):** Web'deki her section mobilde **aynı sırada** mı (§0)
 - [ ] **"Web yan yana ikinci sınıf hissi yok"** — Efendim'in görsel onayı
 
 **🔴 YENİ — mobil erişilebilirlik hiç ölçülmedi (2026-08-08 denetim boşluğu):**

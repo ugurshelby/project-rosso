@@ -7,9 +7,9 @@ import {
   Button,
   Card,
   EmptyState,
-  Loading,
   Screen,
   SectionHeader,
+  SkeletonCard,
   TabBar,
   Text,
   type TabItem,
@@ -95,6 +95,28 @@ export function SocialScreen() {
   )
 }
 
+/**
+ * Sosyal sekmelerinin yükleniyor hâli — **iskelet, spinner DEĞİL**.
+ *
+ * 🔴 ÖLÇÜLDÜ (2026-08-08): üç sekme de `<Loading />` (ekran ortasında
+ *    `size="large"` spinner) gösteriyordu. Plan kabul kriteri bunu açıkça
+ *    yasaklıyor: *"Ortada dönen spinner YOK, içerik iskeleti var."*
+ *
+ * ⚠ `<Loading />` hâlâ meşru olduğu yerlerde duruyor: `App.tsx` açılış kapısı,
+ *   `RecapStoryScreen` ve `JourneyImmersiveScreen` — onlar tam ekran sinematik
+ *   geçiş, iskelet göstermek anlatıyı bölerdi. Ayrım "liste mi, sahne mi".
+ */
+function SosyalIskelet({ adet }: { adet: number }) {
+  // `styles.content` zaten `gap: space[3]` veriyor — ayrı aralık stili gereksiz.
+  return (
+    <View style={styles.content}>
+      {Array.from({ length: adet }).map((_, i) => (
+        <SkeletonCard key={i} lines={3} />
+      ))}
+    </View>
+  )
+}
+
 // ── Sekme 1: Eşleşme (eşleşmeler → öneriler, alt alta) ─────────────────────
 
 function MatchTab({
@@ -119,7 +141,7 @@ function MatchTab({
     return <ConnectionLost what="Eşleşmeler ve öneriler" onRetry={() => void slots.refetch()} />
   }
 
-  if (slots.isLoading) return <Loading />
+  if (slots.isLoading) return <SosyalIskelet adet={3} />
   if (slots.isError) return <EmptyState tone="error" title="Eşleşmeler yüklenemedi" body="Tekrar dene." />
 
   const slotList = slots.data ?? []
@@ -213,7 +235,7 @@ function RequestsTab({
     return <ConnectionLost what="İstekler" onRetry={() => void matchReqs.refetch()} />
   }
 
-  if (matchReqs.isLoading) return <Loading />
+  if (matchReqs.isLoading) return <SosyalIskelet adet={2} />
 
   const mr = matchReqs.data ?? []
   const cr = commentReqs.data ?? []
@@ -275,7 +297,7 @@ function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConve
    *   Bu yüzden `ConnectionLost` DEĞİL, ince `OfflineNotice` şeridi.
    *   Sohbet listesi önbellekten gelir (cache katmanı `messages`, 7 gün).
    */
-  if (conversations.isLoading) return <Loading />
+  if (conversations.isLoading) return <SosyalIskelet adet={4} />
   if (conversations.isError) {
     return <EmptyState tone="error" title="Sohbetler yüklenemedi" body="Tekrar dene." />
   }

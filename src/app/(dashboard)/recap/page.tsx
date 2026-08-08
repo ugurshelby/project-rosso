@@ -5,6 +5,7 @@ import { StaggerReveal, StaggerItem } from '@/components/recap/StaggerReveal'
 import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
 import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
+import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
 import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
@@ -24,6 +25,14 @@ export default async function RecapPage() {
       listRecaps(user.id, 'month'),
       listRecaps(user.id, 'year'),
     ])
+
+  /**
+   * Kart kapağı — **iç recap ekranıyla AYNI tohum**
+   * (`[period_label]/page.tsx:42` → `${user.id}:${periodLabel}`).
+   * Listede görülen kapak, recap açılınca da aynı çıkar.
+   */
+  const kapak = (periodLabel: string) =>
+    recapCoverArtSrc(pickRecapCoverArt(`${user.id}:${periodLabel}`))
 
   return (
     <div className={styles.recapArchivePage}>
@@ -59,7 +68,9 @@ export default async function RecapPage() {
                 <Link
                   href={`/recap/${lastMonthlyRecap.period_label}`}
                   className={`${styles.recapCard} ${styles.recapCardMonthly}`}
+                  style={{ ['--kapak' as string]: `url(${kapak(lastMonthlyRecap.period_label)})` }}
                 >
+                  <span className={styles.archiveCoverLayer} aria-hidden />
                   <span className={styles.recapCardEyebrow}>Son Aylık</span>
                   <span className={styles.recapCardTitle}>{lastMonthlyRecap.period_label}</span>
                   <span className={styles.recapCardCTA}>Aç →</span>
@@ -77,7 +88,9 @@ export default async function RecapPage() {
                 <Link
                   href={`/recap/${lastYearlyRecap.period_label}`}
                   className={`${styles.recapCard} ${styles.recapCardYearly}`}
+                  style={{ ['--kapak' as string]: `url(${kapak(lastYearlyRecap.period_label)})` }}
                 >
+                  <span className={styles.archiveCoverLayer} aria-hidden />
                   <span className={styles.recapCardEyebrow}>Son Yıllık</span>
                   <span className={styles.recapCardTitle}>{lastYearlyRecap.period_label}</span>
                   <span className={styles.recapCardCTA}>Aç →</span>
@@ -98,7 +111,7 @@ export default async function RecapPage() {
             kullanıcı "2023'e gideceğim" diye düşünür, "önce Aylık mı?" değil.
             Her yılın başında Yıllık Recap kartı, altında o yılın ayları.) ── */}
         <StaggerItem>
-          <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} />
+          <ArchiveByYear monthly={archivedMonthly} yearly={archivedYearly} userId={user.id} />
         </StaggerItem>
 
       </StaggerReveal>

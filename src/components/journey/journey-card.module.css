@@ -25,20 +25,77 @@
   border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
   border-top: 2px solid var(--color-accent);
   opacity: 1;
-  box-shadow: 0 12px 40px -16px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  /* Zemin düz `--color-bg-elevated` değil: hafif dikey geçiş, kartı
+     sayfadaki diğer yüzeylerden ayırır (Von Restorff — imza öğe). */
+  background: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--color-accent) 7%, var(--color-bg-elevated)),
+    var(--color-bg-elevated) 58%
+  );
+  /* İki katmanlı gölge: yakın tanım + uzak yayılım. Tek gölge "yapışık"
+     duruyordu; kartın sayfadan kalkması gerekiyor. */
+  box-shadow:
+    0 2px 0 -1px color-mix(in srgb, var(--color-accent) 22%, transparent) inset,
+    0 16px 48px -20px color-mix(in srgb, var(--color-accent) 34%, transparent);
   transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
 }
 
 .cardUnlocked:hover {
   border-color: color-mix(in srgb, var(--color-accent) 75%, transparent);
-  box-shadow: 0 16px 48px -14px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  box-shadow:
+    0 2px 0 -1px color-mix(in srgb, var(--color-accent) 34%, transparent) inset,
+    0 22px 60px -18px color-mix(in srgb, var(--color-accent) 44%, transparent);
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   İMZA ATMOSFERİ (2026-08-08 — Efendim: "daha imza, 'bize özel bir şey'
+   hissi versin")
+
+   Önceki hâl: tek radyal parıltı, düz zemin. Kart "bir kart"tı; oysa Journey
+   Rosso'nun imza ürünü ve sayfanın EN ÜSTÜNDE duruyor.
+
+   ⚠ Neden hazır bir vibe-card görseli KULLANILMADI: `public/vibe-cards/`
+     altındaki 21 görselin hepsi zaten sahipli — 11'i recap kapak havuzu,
+     10'u taste arketipi. Journey'ye birini "ödünç" vermek, kullanıcının
+     başka yerde gördüğü bir görseli burada tekrar göstermek olurdu; imza
+     değil, tekrar hissi verirdi. Bunun yerine kendi atmosferi kuruldu:
+     katmanlı ışık + ince ızgara + akan ufuk çizgisi.
+
+   ⚠ Katman sınırı korundu: Bodoni/serif YOK (dashboard-design.md §11 sızma
+     yasağı). İmza hissi tipografiden değil, IŞIKTAN geliyor.
+   ══════════════════════════════════════════════════════════════════════════ */
 .unlockedGlow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 90% 70% at 15% 0%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent);
   pointer-events: none;
+  background:
+    /* 1) Sol üstten gelen ana ışık — mevcut karakteri koruyor */
+    radial-gradient(ellipse 90% 70% at 15% 0%,
+      color-mix(in srgb, var(--color-accent) 20%, transparent), transparent 62%),
+    /* 2) Sağ alttan karşı ışık — derinlik; tek kaynak düz görünüyordu */
+    radial-gradient(ellipse 70% 90% at 92% 108%,
+      color-mix(in srgb, var(--color-accent-gold, var(--color-accent)) 14%, transparent), transparent 58%);
+}
+
+/**
+ * Ufuk çizgileri — "yolculuk" metaforunun görsel karşılığı.
+ * Perspektifte uzaklaşan yatay şeritler; hareket YOK, yalnız derinlik.
+ * `repeating-linear-gradient` tek boyama, DOM düğümü eklemiyor.
+ */
+.horizon {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-accent) 9%, transparent) 0 1px,
+    transparent 1px 14px
+  );
+  /* Aşağı indikçe sıklaşan ritim yerine, üstte yoğun alta doğru kaybolan
+     bir perde — metin alanı temiz kalsın. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 72%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 72%);
 }
 
 .lockIcon {

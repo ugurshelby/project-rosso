@@ -25,7 +25,10 @@ export function JourneyCard() {
       transition={SPRING}
       aria-label="Müzikal yolculuğunu aç"
     >
+      {/* Üç katmanlı atmosfer — hepsi dekoratif, hiçbiri DOM'a içerik eklemiyor.
+          Sıra önemli: ışık altta, ızgara üstünde, metin en üstte. */}
       <div className={styles.unlockedGlow} aria-hidden />
+      <div className={styles.horizon} aria-hidden />
       <div className={styles.content}>
         <span className={styles.eyebrow}>Müzikal Yolculuk</span>
         <span className={styles.title}>Yolculuğun hazır.</span>

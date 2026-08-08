@@ -30,52 +30,45 @@
 
 ## 🔴 P0 — ŞU AN AÇIK
 
-### FAZ DENETİM-BİRLEŞİK — iki denetimi birleştir + mobili tara (2026-08-08)
+### 🔴 FAZ DASHBOARD-PERFORMANS — 10 rotanın 10'u LCP eşiği üstünde (YENİ)
 
-> **Efendim kararı:** *"Cursor'ın da işi bittiğinde bu ikisini birlikte ele alıp
-> tüm veriyi değerlendirip, web için bu taramayı yapmış olsak da benzer sorun ve
-> hatalar mobil app'te de var mı bunu da detaylıca kontrol edip denetleyeceğiz ve
-> bir uygulama planı hâline getireceğiz."*
+**İlk kez ölçüldü** (2026-08-08, 390px · 4x CPU + Slow 4G · canlı üretim):
 
-**Girdi (ikisi de canlı üretimde ölçüldü):**
+| Rota | LCP | Rota | LCP |
+|---|---:|---|---:|
+| /settings | 3.260 ms | /taste | 4.076 ms |
+| /social | 3.372 ms | /data | 4.656 ms |
+| /dashboard | 3.476 ms | /recap | 5.012 ms |
+| /playlists | 5.588 ms | /gecmis | 6.932 ms |
+| /profile | 7.156 ms | **/journey** | **7.260 ms** |
 
-| Katman | Rapor | Ne ölçtü |
-|---|---|---|
-| Görsel / geometri | `../rosso-audit/2026-08-08/raporu.md` (Cursor) | 24 rota × 6 çözünürlük, taşma/çökme/dokunma hedefi |
-| Performans / erişilebilirlik | `../rosso-audit/2026-08-08-performans/raporu.md` (Claude) | 8 rota Lighthouse + Core Web Vitals + kısıtlı ölçüm |
+Eşik **2.500 ms** — hiçbiri geçmiyor. Landing'in aksine bu rotalar veri çekiyor;
+kök neden ayrı ölçülmeli (paket mimarisi · sayfalama · görsel yükleme sırası).
 
-- [x] **1. Birleştir** ✅ → `../rosso-audit/2026-08-08-birlesik-rapor.md`
-- [x] **2. Mobil app'te aynı sınıfları ara** ✅ — 8 sınıf tarandı, **mobil
-      çoğundan yapısal olarak bağışık** (`TabBar` `flex:1`, 65 a11y etiketi)
-- [x] **3. Tek uygulama planına dök** ✅ → [`denetim-duzeltme-plani.md`](denetim-duzeltme-plani.md)
+- [ ] Kök neden ölçümü — hangi katman: RSC mi, paket sorgusu mu, görsel mi?
+- [ ] En kötü üçten başla (`/journey` · `/profile` · `/gecmis`)
+- [ ] **Kabul:** 4x CPU + Slow 4G'de LCP < 2.500 ms (3 tur, medyan)
 
-**⚠ Doğrulama sonucu:** Cursor'un **3 kritik iddiasının 3'ü de yanlış
-sınıflandırılmıştı** (kasıtlı ince elemanlar · lazy-loading · oturumsuz
-yönlendirme). Buna karşılık **ham veride duran 1 gerçek kritik** rapora
-çıkmamıştı. Ders: *ham veriyi okumadan rapora güvenme.*
+⚠ Landing'in LCP'si ayrı iş → `marketing-sinematik-yuzey-plani.md` M2/M3.
 
-**✅ D1 + D2 TAMAMLANDI** (2026-08-08 gece) → [`denetim-duzeltme-plani.md`](denetim-duzeltme-plani.md)
+### ⏸ CSP nonce — Efendim'in kararı bekliyor
 
-- [x] **D1.1** `/social` sekme taşması — 6 genişlikte 0 ihlal, `min-height` 44px
-- [x] **D1.2** auth `<main>` — 3 rotada doğrulandı
-- [x] **D1.3** `role="img"` — plan 10 diyordu, **12 çıktı**; eksik 116 → **0**
-- [x] **D1.4** çerez onayı — kontrast 4.15 → **13.46**, `<h5>` → `<p>`, palet token'a
-- [x] **D1.5** dokunma hedefleri — plan 1 bileşen diyordu, **8 çıktı**; ihlal 20 → **0**
-- [x] **D2.1** dashboard ölçümü **ilk kez** yapıldı (10 rota)
-- [x] **D2.2** mobil kontrast **ilk kez** hesaplandı — `accentFg` 4.35 → **4.56**
-- [x] **D2.3** `PAGE_HUNG` **0/5 tekrar etmedi** (kalıcı kırık değil)
+`next.config.ts:11` → nonce **2026-07-08'de denenmiş**, Next 16'nın hydration
+script'lerine uygulanamamış, **tüm client bileşenler donmuş**. Next 16.2.9'da
+altyapı var (`get-script-nonce-from-header.js`) ama nonce **istek başına**
+üretilmeli → statik başlık middleware'e taşınmalı = mimari değişiklik.
+Yanlış giderse production beyaz ekran.
 
-**Kalan (gerekçeleri planda):**
+- [ ] Efendim kararı: ayrı faz olarak, tam doğrulamayla yapılsın mı?
 
-- [ ] **D3.1** landing LCP → `marketing-sinematik-yuzey-plani.md` M2/M3 kabul kriteri
-- [ ] **D3.2** ⏸ CSP nonce — Temmuz'da denenip **başarısız olmuş**; Next 16.2.9'da
-      altyapı var ama mimari değişiklik, **Efendim'in kararı**
-- [ ] **D3.3** 🔴 **YENİ:** dashboard LCP — 10 rotanın 10'u eşik üstü
-      (`/journey` 7.260ms · `/profile` 7.156ms · `/gecmis` 6.932ms)
-- [ ] Mobil TalkBack/VoiceOver turu — fiziksel cihaz (Efendim'in APK testi)
-
-⚠ **Güvenlik borcu:** Vercel Authentication 2026-08-08'de denetim için KAPATILDI.
-Site şu an herkese açık — **denetim bitince geri açılmalı.**
+> **Denetim turu tamamlandı** (D1+D2) → arşiv:
+> [`denetim-duzeltme-plani-TAMAMLANDI-2026-08-08.md`](../archive/planlar/denetim-duzeltme-plani-TAMAMLANDI-2026-08-08.md)
+> · raporlar `../rosso-audit/`. Kazanım: `role="img"` 116→0 · dokunma ihlali
+> 20→0 · çerez kontrastı 4.15→13.46 · mobil `accentFg` 4.35→4.56 ·
+> `/social` sekmesi artık 320px'de bile taşmıyor.
+>
+> ⚠ Kalıcı ders: **ham veriyi okumadan rapora güvenme** — Cursor'un 3 kritik
+> iddiasının 3'ü de yanlış sınıflandırılmıştı, gerçek kritik ham veride duruyordu.
 
 ### FAZ ADMIN-GÖRÜNÜRLÜK v3 — Railway servis durumu
 
@@ -198,8 +191,13 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
 
 > Bunlar kod değil; Efendim'in panelden/hesaptan yapması gereken işler.
 
-- 🔴 **Vercel Authentication'ı geri aç** (2026-08-08 denetim için kapatıldı;
-  site şu an herkese açık)
+- 🔴 **RAILWAY DAL AYARI** — Efendim hatırlatılmasını istedi (2026-08-08).
+  Vercel `master`'a alındı ve doğrulandı, ama **Railway hâlâ `feature/phase-5`'e
+  bağlı olabilir**. Cron/worker servisleri push'la dağıtıldığı için, ayar
+  yapılmazsa `master`'a giden worker değişiklikleri Railway'e **gitmez** —
+  sessizce eski kod koşar. Agent Railway'de yalnız okuma yapar.
+- ✅ ~~Vercel Authentication'ı geri aç~~ — **yapıldı** (2026-08-08, ölçüldü:
+  `ssoProtection.enabled: true`)
 - 🔴 **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — panelde
   `yankiboran06@gmail.com` yazıyor ama Spotify tanımıyor; hesabı **başka bir
   e-postaya** kayıtlı olabilir (Facebook/Apple girişi). Kapasite müsait (2/5).

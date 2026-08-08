@@ -163,11 +163,13 @@ planının M2/M3 fazı bu işi zaten kapsıyor; gece oturumunda 3.000 satırlık
 bir bileşeni yeniden yazmak **"açık, kırık, hata istemiyorum"** talimatıyla
 çelişir.
 
-**M2/M3'e eklenecek kabul kriteri (ölçüm hazır):**
-- [ ] `content-visibility: auto` — ekran dışı bölümler düzen hesabından çıksın
-- [ ] Marquee `transform`'a taşınsın (düzen tetiklemez)
-- [ ] DOM derinliği 14'ten düşsün
-- [ ] **Kabul: gerçek telefonda LCP < 2.500 ms** (şu an medyan 6.508)
+✅ **Kabul kriterleri M2/M3'e TAŞINDI** (2026-08-08) —
+[`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md)
+§M2 (marquee → `transform`, LCP < 2.500 ms) ve §M3 (`content-visibility`,
+DOM derinliği). Ölçüm sayıları oraya işlendi.
+
+⚠ Burada **tekrar listelenmiyor** — belge yaşam döngüsü: bir madde tek yerde
+yaşar. Bu bölüm yalnız *neden orada* olduğunu açıklar.
 
 ### D3.2 ⏸ CSP `script-src 'unsafe-inline'` — RİSKLİ, DOKUNULMADI
 

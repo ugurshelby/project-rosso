@@ -1,0 +1,141 @@
+'use client'
+
+import { useState } from 'react'
+import type { GenreDistribution } from '@/lib/analytics/identity'
+import { getGenreColor } from '@/lib/genre-colors'
+import { LockedPreview } from '@/components/ui/locked-preview'
+import styles from './genre-dna.module.css'
+
+interface GenreDNAProps {
+  data: GenreDistribution
+}
+
+// Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — temsili türler.
+const PREVIEW_GENRES: GenreDistribution['genres'] = [
+  { genre: 'pop', percentage: 34.2, track_count: 512 },
+  { genre: 'hip-hop', percentage: 22.8, track_count: 341 },
+  { genre: 'alternatif', percentage: 16.5, track_count: 247 },
+  { genre: 'rock', percentage: 12.1, track_count: 181 },
+  { genre: 'elektronik', percentage: 9.4, track_count: 141 },
+  { genre: 'r&b', percentage: 5.0, track_count: 75 },
+]
+
+export function GenreDNA({ data }: GenreDNAProps) {
+  const [openGenre, setOpenGenre] = useState<string | null>(null)
+
+  function toggle(genre: string) {
+    setOpenGenre((prev) => (prev === genre ? null : genre))
+  }
+
+  if (!data.available || data.genres.length === 0) {
+    return (
+      <section className={styles.section} aria-label="Tür DNA'sı">
+        <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
+        <LockedPreview label="Dinleme geçmişini yüklediğinde türlerin burada görünecek.">
+          <div className={styles.grid} role="list">
+            {PREVIEW_GENRES.map(({ genre, percentage }, index) => {
+              const color = getGenreColor(genre)
+              return (
+                <div
+                  key={genre}
+                  className={styles.tile}
+                  style={{ '--genre-color': color } as React.CSSProperties}
+                >
+                  <div className={styles.tileContent}>
+                    <div className={styles.tileTop}>
+                      <span className={styles.tileTopLeft}>
+                        <span className={styles.genreDot} aria-hidden />
+                        <span className={styles.genreRank}>#{index + 1}</span>
+                        <span className={styles.genreName}>{genre}</span>
+                      </span>
+                      <span className={styles.genrePercent}>{percentage.toFixed(1)}%</span>
+                    </div>
+                    <div
+                      className={styles.progressBar}
+                      style={{ width: `${Math.min(100, percentage * 2)}%` }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </LockedPreview>
+      </section>
+    )
+  }
+
+  const totalPlays = data.genres.reduce((sum, g) => sum + g.track_count, 0)
+
+  return (
+    <section className={styles.section} aria-label="Tür DNA'sı">
+      <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
+      <p className={styles.hint}>En çok dinlediğin {data.genres.length} tür — her biri kendi rengiyle. Detay için dokun.</p>
+      <div className={styles.grid} role="list">
+        {data.genres.map(({ genre, percentage, track_count }, index) => {
+          const color = getGenreColor(genre)
+          const isOpen = openGenre === genre
+          const rank = index + 1
+          return (
+            /* Erişilebilirlik (C-FAZ 1): eskiden `role="listitem"` üzerinde
+               `aria-expanded` + `tabIndex` + `onClick` vardı — listitem bu
+               nitelikleri desteklemez (lint uyarısı) ve klavye/ekran okuyucu
+               için gerçek bir düğme değildi. Artık listitem yalnız sarmalayıcı;
+               açma işini içindeki gerçek `<button>` yapar. */
+            <div
+              key={genre}
+              className={[styles.tile, isOpen ? styles.tileActive : ''].filter(Boolean).join(' ')}
+              style={{ '--genre-color': color } as React.CSSProperties}
+              role="listitem"
+            >
+              <button
+                type="button"
+                className={styles.tileButton}
+                aria-expanded={isOpen}
+                aria-controls={`genre-panel-${rank}`}
+                onClick={() => toggle(genre)}
+              >
+                <span className={styles.tileTop}>
+                  <span className={styles.tileTopLeft}>
+                    <span className={styles.genreDot} aria-hidden />
+                    <span className={styles.genreRank}>#{rank}</span>
+                    <span className={styles.genreName}>{genre}</span>
+                  </span>
+                  <span className={styles.genrePercent}>{percentage.toFixed(1)}%</span>
+                </span>
+                <span
+                  className={styles.progressBar}
+                  style={{ width: `${Math.min(100, percentage * 2)}%` }}
+                  aria-hidden="true"
+                />
+                <span className={styles.tapHint} aria-hidden>
+                  {isOpen ? 'kapat ↑' : 'detay ↓'}
+                </span>
+              </button>
+              {isOpen && (
+                <div
+                  id={`genre-panel-${rank}`}
+                  className={styles.accordionPanel}
+                  aria-label={`${genre} detayı`}
+                >
+                  <div className={styles.accordionRow}>
+                    <span className={styles.accordionKey}>Dinleme sayısı</span>
+                    <span className={styles.accordionVal}>{track_count.toLocaleString('tr-TR')}</span>
+                  </div>
+                  <div className={styles.accordionRow}>
+                    <span className={styles.accordionKey}>Toplam içinde payı</span>
+                    <span className={styles.accordionVal}>%{percentage.toFixed(1)}</span>
+                  </div>
+                  <div className={styles.accordionRow}>
+                    <span className={styles.accordionKey}>Sıralaman</span>
+                    <span className={styles.accordionVal}>{rank}. tür{totalPlays > 0 ? ` / ${data.genres.length}` : ''}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}

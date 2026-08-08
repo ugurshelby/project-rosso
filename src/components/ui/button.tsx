@@ -1,9 +1,16 @@
 'use client'
 
 import { forwardRef } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import styles from './button.module.css'
+
+// FAZ PERF-P3 (2026-07-24): framer-motion (`motion/react`) SÖKÜLDÜ. Button tek
+// bir efekt (`whileTap` basma animasyonu) için 136KB framer runtime'ını TÜM
+// dashboard katmanına sokuyordu (ölçüldü: taste route'unda %99 boşta chunk'ın
+// kök nedeni bu ortak bileşendi). Basma animasyonu zaten button.module.css'te
+// `:active { scale }` olarak vardı — framer'ın eklediği tek fark minik spring'ti,
+// saf CSS `:active` ile görsel olarak eşdeğer + `prefers-reduced-motion` korunur.
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'icon'
 export type ButtonSize = 'sm' | 'md' | 'lg'
@@ -13,6 +20,7 @@ export interface ButtonProps
   variant?: ButtonVariant
   size?: ButtonSize
   fullWidth?: boolean
+  loading?: boolean
 }
 
 const sizeClass: Record<ButtonSize, string | undefined> = {
@@ -22,21 +30,11 @@ const sizeClass: Record<ButtonSize, string | undefined> = {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', size = 'md', fullWidth, className, type = 'button', disabled, ...props }, ref) => {
-    const reducedMotion = useReducedMotion()
-
-    const tapAnimation = reducedMotion || disabled
-      ? {}
-      : { scale: 0.96, y: 1 }
-
-    const hoverAnimation = reducedMotion || disabled
-      ? {}
-      : variant === 'primary'
-        ? { boxShadow: '0 0 16px rgba(245,158,11,0.45)' }
-        : {}
+  ({ variant = 'primary', size = 'md', fullWidth, loading, className, type = 'button', disabled, children, ...props }, ref) => {
+    const isDisabled = disabled || loading
 
     return (
-      <motion.button
+      <button
         ref={ref}
         type={type}
         className={cn(
@@ -46,12 +44,19 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           fullWidth && styles.fullWidth,
           className
         )}
-        disabled={disabled}
-        whileTap={tapAnimation}
-        whileHover={hoverAnimation}
-        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-        {...(props as React.ComponentPropsWithoutRef<typeof motion.button>)}
-      />
+        disabled={isDisabled}
+        aria-busy={loading || undefined}
+        {...props}
+      >
+        {loading && (
+          <Loader2
+            size={14}
+            className={styles.spinner}
+            aria-hidden
+          />
+        )}
+        {children}
+      </button>
     )
   }
 )

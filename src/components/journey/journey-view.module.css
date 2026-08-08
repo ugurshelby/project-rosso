@@ -1,0 +1,1181 @@
+/* Musical Journey — gezilebilir zaman çizgisi (2026-07-12 yeniden tasarım).
+
+   Swiss (devasa tipografi) + Bento (her veriye kendi odası) + Glassmorphism.
+   Neumorphism YASAK.
+
+   Renk TÜRE değil YOLCULUĞUN EVRESİNE bağlı: --j-* değişkenleri JS'ten gelir
+   (lib/journey/palette.ts) ve aktif yıla göre AKAR. */
+
+.page {
+  position: relative;
+  min-height: 100dvh;
+  --journey-reserved-top: 0px;
+  --journey-reserved-bottom: 0px;
+  /* Yatay taşma YASAK (Efendim'in kalıcı kuralı). Bento hücreleri geniş içerik
+     taşıyor → min-width:0 zinciri her seviyede kuruluyor (playlist grid bug'ı). */
+  overflow-x: hidden;
+  color: #fff;
+}
+
+/* Akan arka plan — scroll-linked lerp ile JS her karede --j-* günceller.
+   CSS transition yok; snap tick-tick hissi önlenir. */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(170deg, var(--j-from) 0%, var(--j-to) 72%);
+  pointer-events: none;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+  min-width: 0;
+}
+
+/* Hero spine → ilk yıl timeline sürekliliği */
+.pageSpine {
+  position: relative;
+  z-index: 1;
+  width: 2px;
+  height: clamp(32px, 6vh, 56px);
+  margin: -1px auto 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  pointer-events: none;
+}
+
+/* ── Zaman çizgisi ───────────────────────────────────────────────────────── */
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.yearBlock {
+  scroll-margin-top: 56px;
+  min-width: 0;
+}
+
+.yearHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.yearMeta {
+  width: 100%;
+}
+
+.yearChapter {
+  position: relative;
+  margin: 0;
+  padding-top: var(--space-3);
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.2rem, 3.8vw, 1.75rem);
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--y-accent) 28%, rgba(255, 255, 255, 0.88));
+  text-wrap: balance;
+  max-width: 22ch;
+}
+
+.yearChapter::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(36px, 10vw, 64px);
+  height: 2px;
+  background: var(--y-accent);
+  opacity: 0.9;
+}
+
+/* Swiss: devasa yıl */
+.yearNum {
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(3.2rem, 15vw, 7rem);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: #fff;
+}
+
+/* ── Bento ───────────────────────────────────────────────────────────────── */
+
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (min-width: 720px) {
+  .bento {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    /* dense: genre hücresi 2 satır kaplarken yanındaki hücrelerin otomatik
+       yerleşimi boşluk bırakmasın — Efendim'in "kart kesiliyor" şikayetinin
+       olası kaynaklarından biri buydu (2026-07-13). */
+    grid-auto-flow: dense;
+  }
+  .cellGenre     { grid-column: span 3; grid-row: span 2; }
+  .cellDiscovery { grid-column: span 3; grid-row: span 1; }
+  .cellVolume    { grid-column: span 3; grid-row: span 1; }
+  .cellMosaic    { grid-column: span 6; }
+}
+
+/* Cam katman */
+.cell {
+  min-width: 0; /* grid taşma koruması */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.cellLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.cellCore {
+  gap: var(--space-3);
+}
+
+.cellCore .cellLabel::after {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 2px;
+  margin-top: var(--space-2);
+  background: var(--y-accent);
+  opacity: 0.8;
+}
+
+.signalStats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.cellDiscovery .signalStats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.signalStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.signalStatNum {
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(0.95rem, 2.8vw, 1.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+
+.signalStatLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.44);
+}
+
+.cellBody {
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.78);
+  margin: 0;
+}
+
+.cellBody strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── Tür HERO — "Eklektik" sıfatı YOK ────────────────────────────────────── */
+
+/* soft-touch §8.3: tür adı bir istatistik panelinin başlığı — payı (%48)
+   ezmemeli. Üst sınır 3rem→2.4rem'e çekildi, dengeli hiyerarşi. */
+.genreHero {
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Dağınıklık artık SIFAT değil SAYI: "50 farklı tür" > "eklektik". */
+.genreSub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 var(--space-2);
+}
+
+.bars {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(0, 6.25rem) minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.barRowDominant .barName {
+  color: #fff;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--y-accent) 70%, transparent);
+}
+
+.barRowDominant .barFill {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--y-accent) 55%, transparent);
+}
+
+.barRowDominant .barPct {
+  color: #fff;
+  font-weight: 700;
+}
+
+.barName {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--y-accent) 42%, rgba(255, 255, 255, 0.82));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barRow:not(.barRowDominant) .barName {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--y-accent) 35%, transparent);
+}
+
+.barTrack {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--y-accent) 72%, #fff),
+    var(--y-accent)
+  );
+}
+
+.barPct {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.58);
+  text-align: right;
+}
+
+/* ── Büyük rakamlar ──────────────────────────────────────────────────────── */
+
+.bigNum {
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(2.2rem, 8vw, 3.4rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+
+/* Büyük sayının birimi (2026-07-17): "19.925 çalma" — birimsiz büyük punto
+   dakikayla karıştırılıyordu (Ferzan yanlış anlaşılması). */
+.bigNumUnit {
+  font-family: var(--font-mono);
+  font-size: 0.32em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.delta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0;
+}
+
+/* ── Top-3 podyum (eski "Yılın şarkısı" kartı buraya taşındı, 2026-07-14) ──
+   Ortada #1 (büyük/vurgulu), yanlarda #2/#3 (küçük). */
+
+/* `align-items: end` yerine `stretch`: slotlar aynı yüksekliği paylaşır,
+   podyum farkı içerik uzunluğundan değil BİLİNÇLİ padding'den gelir
+   (`.podiumSide` alçak, `.podiumCenter` yüksek). Uzun bir ad artık yan
+   slotu yukarı itemez. */
+.podium {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.podiumSlot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Yan slotlar alta yaslanır — üstte kalan boşluk podyum basamağı hissini
+   verir (#1 daha yüksekte durur). `stretch` ile slot yükseklikleri eşit
+   olduğu için bu boşluk artık içerik uzunluğuna göre kaymaz. */
+.podiumSide {
+  justify-content: flex-end;
+  padding-bottom: var(--space-2);
+  /* I-FAZ 1: yan slotlar geri çekilir — kontrast #1'i öne çıkarır. */
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* I-FAZ 1 (2026-08-02) — J3: podyum hiyerarşik ve sinematik değildi.
+   #1 slot artık kazanan gibi duruyor: daha güçlü accent kenar, altından
+   yükselen ışık huzmesi (pedestal) ve daha derin gölge. */
+.podiumCenter {
+  padding-bottom: var(--space-6);
+  border-color: color-mix(in srgb, var(--y-accent) 58%, rgba(255, 255, 255, 0.14));
+  background:
+    radial-gradient(
+      ellipse 90% 60% at 50% 100%,
+      color-mix(in srgb, var(--y-accent) 22%, transparent),
+      transparent 70%
+    ),
+    rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 20px 56px -18px color-mix(in srgb, var(--y-accent) 70%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.podiumArtWrap {
+  position: relative;
+  width: 100%;
+  max-width: 148px;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.podiumCenter .podiumArtWrap {
+  max-width: 168px;
+}
+
+.podiumArtWrap > span {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.podiumArtWrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.podiumRank {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--y-accent) 75%, rgba(255, 255, 255, 0.7));
+}
+
+.podiumRankCenter {
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--y-accent) 80%, transparent);
+}
+
+/* I-FAZ 0 (2026-08-02) — J2 kök nedeni:
+   Podyum `align-items: end` ile hizalanıyor. Uzun bir şarkı adı yan slotun
+   metin bloğunu büyütünce o slot yukarı taşıyor ve #1 görsel olarak #2'nin
+   ALTINDA kalıyordu — podyum hiyerarşisi tersine dönüyordu.
+
+   İki katmanlı savunma:
+     1. `displayTrackTitle` seri önekini keser (kaynakta kısaltma)
+     2. Buradaki 2 satır clamp + sabit metin yüksekliği (layout garantisi)
+
+   Tam başlık `title` attribute'unda — bilgi kaybolmaz. */
+.podiumTitle,
+.podiumTitleCenter {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.podiumTitle {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  /* 2 satır × 1.25 line-height — bir satırlık ad da aynı yeri kaplar,
+     slot yüksekliği içerikten bağımsız sabit kalır. */
+  min-height: calc(2em * 1.25);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.podiumTitleCenter {
+  font-size: clamp(0.9rem, 2.6vw, 1rem);
+  font-weight: 800;
+  line-height: 1.25;
+  min-height: calc(2em * 1.25);
+  color: #fff;
+}
+
+.podiumArtist {
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.58);
+  overflow-wrap: anywhere;
+  /* Sanatçı adı tek satır — ikinci satıra taşarsa slot dengesi yine bozulur. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  min-height: 1.3em;
+}
+
+/* ── Kalan şarkılar — endless-loop şerit (src/components/media/marquee.tsx) ── */
+
+/* Alt kayan şerit üstteki 3 Hero podyumla yarışmamalı (soft-touch §3):
+   hafif sönük + kenarlardan karanlığa maskeleme → "sonsuz döngü" hissi. */
+.mosaicMarqueeWrap {
+  min-width: 0;
+  opacity: 0.82;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 12%,
+    #000 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 12%,
+    #000 88%,
+    transparent 100%
+  );
+}
+
+/* CoverArt inline width/height style'ı yazıyor → ezmek zorundayız. */
+.mosaicCover {
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+/* ── Kırılma hero'su — diptych: iki yıl, bir fay hattı ─────────────────── */
+
+/* I-FAZ 2 (2026-08-02) — J5: "düz kart; JourneyOrigin kadar etkileyici değil".
+   Kök fark ÖLÇEKTİ: origin tam viewport yüksekliği alıp içeriği ortalıyordu
+   (`journey-origin.module.css` .origin), shift ise sıradan bir kart kadar
+   yer kaplıyordu. Aynı sahne bütçesi verildi — %72 ile tam ekranı yutmaz
+   ama "bölüm" ağırlığı kazanır. Dikey ortalama origin'in DNA'sı. */
+.shift {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-7);
+  margin-top: var(--space-10);
+  min-height: calc(
+    (100dvh - var(--journey-reserved-top, 0px) - var(--journey-reserved-bottom, 0px)) * 0.72
+  );
+  padding: var(--space-9) clamp(var(--space-5), 5vw, var(--space-10));
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--shift-from-accent) 16%, rgba(255, 255, 255, 0.06)) 0%,
+      rgba(255, 255, 255, 0.04) 42%,
+      color-mix(in srgb, var(--shift-to-accent) 18%, rgba(255, 255, 255, 0.05)) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 24px 56px -24px rgba(0, 0, 0, 0.55);
+}
+
+.shift::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 55% 80% at 18% 20%,
+      color-mix(in srgb, var(--shift-from-accent) 28%, transparent) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 55% 80% at 82% 80%,
+      color-mix(in srgb, var(--shift-to-accent) 32%, transparent) 0%,
+      transparent 68%
+    );
+  pointer-events: none;
+}
+
+.shiftHead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.shiftEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.shiftEyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--j-accent);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--j-accent) 70%, transparent);
+}
+
+/* I-FAZ 2: tür geçişi (Hip-Hop → Pop) sahnenin kahramanı — origin'deki
+   `storyArtist` ölçeğine (clamp 2–3.25rem) çıkarıldı. */
+.shiftChapter {
+  margin: 0;
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(1.9rem, 6vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.shiftChapterArrow {
+  display: inline-block;
+  margin: 0 var(--space-2);
+  font-family: var(--font-journey-sans);
+  font-style: normal;
+  font-weight: 900;
+  font-size: 0.85em;
+  color: color-mix(in srgb, var(--j-accent) 80%, #fff);
+  vertical-align: baseline;
+}
+
+.shiftDiptych {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.shiftPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.shiftPanelAfter {
+  border-color: color-mix(in srgb, var(--shift-to-accent) 45%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 0 28px -10px color-mix(in srgb, var(--shift-to-accent) 55%, transparent);
+}
+
+.shiftPanelLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.shiftPanelYear {
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+
+.shiftPanel:first-child .shiftPanelYear {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--shift-from-accent) 45%, transparent);
+}
+
+.shiftPanelAfter .shiftPanelYear {
+  text-shadow: 0 0 24px color-mix(in srgb, var(--shift-to-accent) 50%, transparent);
+}
+
+.shiftPanelGenre {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.shiftFault {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.shiftFaultCore {
+  display: block;
+  width: 2px;
+  height: 72%;
+  min-height: 48px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--shift-from-accent) 30%, transparent),
+    var(--j-accent),
+    color-mix(in srgb, var(--shift-to-accent) 30%, transparent)
+  );
+  box-shadow: 0 0 16px color-mix(in srgb, var(--j-accent) 60%, transparent);
+}
+
+.shiftSignals {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: var(--space-5) 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.shiftSignal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.shiftSignalLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.shiftSignalValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(1rem, 3.5vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.shiftSignalArrow {
+  font-size: 0.85em;
+  color: color-mix(in srgb, var(--j-accent) 75%, rgba(255, 255, 255, 0.6));
+}
+
+@media (max-width: 520px) {
+  .shiftDiptych {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+
+  .shiftFault {
+    width: 100%;
+    height: 24px;
+  }
+
+  .shiftFaultCore {
+    width: 72%;
+    height: 2px;
+    min-height: 0;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--shift-from-accent) 30%, transparent),
+      var(--j-accent),
+      color-mix(in srgb, var(--shift-to-accent) 30%, transparent)
+    );
+  }
+
+  .shiftSignals {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Bugün — yolculuğun devam eden anı ─────────────────────────────────── */
+
+.today {
+  margin-top: var(--space-10);
+  padding-top: var(--space-2);
+}
+
+.todayStage {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+.todayCoverFrame {
+  position: relative;
+  flex-shrink: 0;
+  width: clamp(88px, 22vw, 120px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.todayCoverFrame > span {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.todayCover {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+.todayCoverGlow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    transparent 40%,
+    color-mix(in srgb, var(--j-accent) 35%, transparent) 100%
+  );
+  pointer-events: none;
+}
+
+.todayPlaque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.todayEyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--j-accent);
+}
+
+.todayEyebrow::after {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 2px;
+  margin-top: var(--space-2);
+  background: var(--j-accent);
+  opacity: 0.85;
+}
+
+.todayArtist {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  font-size: clamp(1.5rem, 5vw, 2.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.todayTrack {
+  margin: 0;
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1rem, 2.8vw, 1.25rem);
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.62);
+  overflow-wrap: anywhere;
+}
+
+.todayStamp {
+  margin-top: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+/* ─── A6: araba ölçümü (0183) ───────────────────────────────────────────────
+   Yorum cümlesi değil ÖLÇÜM: etiket + sayı. Sahnenin altında ince bir şerit,
+   kendi kartı yok — "ayrı ekran YOK" kuralının görsel karşılığı. */
+.carStrip {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+}
+
+.carItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.carLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.carValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.1;
+}
+
+/* Birim sayıdan sönük: göz önce sayıyı okur. */
+.carUnit {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+@media (max-width: 480px) {
+  .carStrip {
+    justify-content: center;
+    gap: var(--space-5);
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (max-width: 480px) {
+  .todayStage {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .todayCoverFrame {
+    margin: 0 auto;
+  }
+
+  .todayEyebrow::after {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* ── Yolculuk sonu — ufuk çizgisi + çıkış ───────────────────────────────── */
+
+/* I-FAZ 4 (2026-08-02) — J7: "şiirsel değil, üçlemenin ilk film kapanışı
+   hissi yok". Kapanış bir perde inişi: geniş boşluk + ufuktan süzülen ışık.
+   Sert ayraç çizgisi kaldırıldı — perde çizgiyle değil boşlukla iner. */
+.finale {
+  position: relative;
+  margin-top: var(--space-12);
+  margin-bottom: var(--space-8);
+  padding: var(--space-12) 0 var(--space-10);
+  overflow: hidden;
+}
+
+/* Ufuk — daha yayvan ve daha yüksek; "ışık süzülmesi" hissi. */
+.finaleHorizon {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(140%, 60rem);
+  height: 240px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 70% 100% at 50% 100%,
+    color-mix(in srgb, var(--j-accent) 34%, transparent) 0%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+/* Vignette — kadrajı toplar, perde kenarı. Işık EKLEMEZ, karartır. */
+.finale::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 80% 70% at 50% 50%,
+    transparent 40%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+  pointer-events: none;
+}
+
+.finaleBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  /* Sert `border-top` kaldırıldı (I-FAZ 4): kapanış bir ayraçla değil
+     boşlukla başlar. Üstteki `padding` o nefesi veriyor. */
+}
+
+.finaleEyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.finaleLine {
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.35rem, 5vw, 2.1rem);
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+.finaleCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--j-accent) 55%, rgba(255, 255, 255, 0.2));
+  background: color-mix(in srgb, var(--j-accent) 18%, rgba(255, 255, 255, 0.06));
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.finaleCta:hover,
+.finaleCta:focus-visible {
+  background: color-mix(in srgb, var(--j-accent) 32%, rgba(255, 255, 255, 0.08));
+  border-color: color-mix(in srgb, var(--j-accent) 72%, rgba(255, 255, 255, 0.28));
+}
+
+.finaleCta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finaleCta {
+    transition: none;
+  }
+}
+
+/* ── Yıl kapağı (spec §1.1) ─────────────────────────────────────────────────
+   Yıl bölümü artık düz istatistikle açılmıyor — önce bir "kapak": ritüel
+   rozeti (varsa) + mikro başlık (varsa) + anı-merkezli mikro milestone'lar. */
+
+.yearCover {
+  margin-bottom: var(--space-5);
+}
+
+/* Rekor rozetleri (Plan 02 soft-touch §6). Artık madde-imli cümle DEĞİL —
+   brutalist veri damgası: mono, uppercase, accent kenarlıklı çip. Yalnız
+   gerçek rekor kırılınca basılır (rekor yoksa liste hiç render edilmez). */
+.microMilestones {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.microMilestone {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--y-accent) 22%, rgba(255, 255, 255, 0.04));
+  border: 1px solid color-mix(in srgb, var(--y-accent) 55%, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 0 24px -8px color-mix(in srgb, var(--y-accent) 60%, transparent);
+}
+
+/* ── Kırılma geçiş işareti (spec §1.7) — timeline üzerinde bir "iz". ────── */
+
+.shiftMarker {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: var(--space-5) 0;
+}
+
+.shiftMarkerRail {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--y-accent) 70%, rgba(255, 255, 255, 0.2)),
+    transparent
+  );
+}
+
+.shiftMarkerPlaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--y-accent) 42%, rgba(255, 255, 255, 0.14));
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 0 32px -12px color-mix(in srgb, var(--y-accent) 55%, transparent);
+}
+
+.shiftMarkerEyebrow {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.shiftMarkerChapter {
+  margin: 0;
+  font-family: var(--font-journey-serif), 'Bodoni Moda', Didot, Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1rem, 3vw, 1.2rem);
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .shiftMarkerChapter {
+    white-space: normal;
+    text-align: center;
+    max-width: 14ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiftMarkerRail {
+    background: color-mix(in srgb, var(--y-accent) 60%, rgba(255, 255, 255, 0.2));
+  }
+}

@@ -1,28 +1,39 @@
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/page-header'
-import { Card } from '@/components/ui/card'
-import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
-import { SpotifyExport } from './spotify-export'
-import { PrivacyToggles } from '@/components/settings/privacy-toggles'
 import { DeleteAccount } from '@/components/settings/delete-account'
+import { AccountSummary } from '@/components/settings/account-summary'
+import { DataExportButton } from '@/components/settings/data-export-button'
+import { resolveAvatarUrl } from '@/components/user-avatar'
+import { getMyMainPhotoUrl } from '@/lib/social/my-avatar'
+import { PrivacyToggles } from '@/components/settings/privacy-toggles'
+import {
+  SettingsPlatformConnections,
+  type SettingsPlatformStatus,
+} from '@/components/settings/settings-platform-connections'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { HelpCircle, ChevronRight } from 'lucide-react'
+import styles from './settings.module.css'
 
-async function getPlatformStatuses(userId: string) {
+/**
+ * Platform durumları — aktif bağlantılar + bozuk Apple (is_active=false,
+ * apple_reauth_required=true). Bozuk tanımı şimdilik yalnızca Apple reAuth.
+ */
+async function getSettingsPlatformStatuses(
+  userId: string,
+): Promise<SettingsPlatformStatus[]> {
   const supabase = await createClient()
   const { data: connections } = await supabase
     .from('platform_connections')
     .select('platform, is_active, last_synced_at, apple_reauth_required, subscription_active')
     .eq('user_id', userId)
-    .eq('is_active', true)
 
   const byPlatform = Object.fromEntries(
     (connections ?? []).map((c) => [c.platform, c]),
   )
 
+  // 2026-07-28 (plan 07): Rosso saf Spotify.
   const spotify = byPlatform['spotify']
-  const apple = byPlatform['apple_music']
-  const yt = byPlatform['yt_music']
 
   return [
     {
@@ -31,20 +42,6 @@ async function getPlatformStatuses(userId: string) {
       connected: Boolean(spotify?.is_active),
       lastSyncedAt: spotify?.last_synced_at ?? null,
     },
-    {
-      platform: 'apple_music' as const,
-      displayName: 'Apple Music',
-      connected: Boolean(apple?.is_active),
-      subscriptionActive: apple?.subscription_active ?? undefined,
-      reAuthRequired: apple?.apple_reauth_required ?? false,
-      lastSyncedAt: apple?.last_synced_at ?? null,
-    },
-    {
-      platform: 'yt_music' as const,
-      displayName: 'YouTube Music',
-      connected: Boolean(yt?.is_active),
-      lastSyncedAt: yt?.last_synced_at ?? null,
-    },
   ]
 }
 
@@ -52,14 +49,38 @@ export default async function SettingsPage() {
   const user = await requireAuth()
   const supabase = await createClient()
 
-  const [platforms, prefsResp] = await Promise.all([
-    getPlatformStatuses(user.id),
+  // KATMAN 6: hesap özeti placeholder gösteriyordu — yalnız OAuth metadata avatar'ı
+  // (resolveAvatarUrl), yüklenen gerçek fotoğrafı DEĞİL. Ayrıca username bağlı
+  // değildi. Artık gerçek fotoğraf (getMyMainPhotoUrl) + social profil çekilir.
+  // (2026-08-02 D-FAZ 1: `bio` çekimi kaldırıldı — profil sayfasının işi.)
+  //
+  // 2026-07-30: sidebar'ın 128px transform'ı burada da kullanılıyordu ama hesap
+  // kartı avatarı daha büyük (progressive-blur hero + 80px sharp daire) çiziyor —
+  // 128px kaynak bu boyutta upscale edilip bulanıklaşıyordu. Kart kendi boyutuna
+  // göre 256px ister.
+  const [prefsResp, platforms, mainPhotoUrl, socialResp] = await Promise.all([
     supabase
       .from('user_preferences')
       .select('include_incognito, collaborative_sync')
       .eq('user_id', user.id)
       .single(),
+    getSettingsPlatformStatuses(user.id),
+    getMyMainPhotoUrl(user.id, 256),
+    supabase
+      .from('social_profiles')
+      .select('username, display_name')
+      .eq('user_id', user.id)
+      .maybeSingle(),
   ])
+
+  const social = socialResp.data
+  const displayName =
+    social?.display_name ??
+    (user.user_metadata?.display_name as string | undefined) ??
+    user.email?.split('@')[0] ??
+    'U'
+
+  const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
 
   const preferences = prefsResp.data ?? {
     include_incognito: false,
@@ -68,65 +89,115 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Ayarlar" subtitle="Hesap ve platform tercihleri" />
-      <div className="space-y-6 max-w-2xl">
+      <PageHeader title="Ayarlar" subtitle="Hesap tercihleri" />
 
-        {/* ── Platformlar ─────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Platformlar
-          </h2>
-          <PlatformConnectionsSection platforms={platforms} />
-        </section>
+      <div className={styles.bentoGrid}>
 
-        {/* ── Export ──────────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Export
-          </h2>
-          <Card>
-            <SpotifyExport />
-          </Card>
-        </section>
+        {/* ── Hesap kartı — sol: görünen ad · şifre · çıkış (D-FAZ 1) ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
+          <p className={styles.bentoEyebrow}>Hesap</p>
+          <h2 className={styles.bentoTitle}>Profil</h2>
+          <div className={styles.bentoContent}>
+            <AccountSummary
+              avatarUrl={avatarUrl}
+              displayName={displayName}
+              email={user.email}
+              username={social?.username ?? null}
+            />
+          </div>
+        </div>
 
-        {/* ── Hesap ───────────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Hesap
-          </h2>
-          <Card>
-            <div className="space-y-4">
-              <p className="text-sm text-(--color-text-primary)">
-                {user.email}
-              </p>
-              <hr className="border-(--color-border)" />
-              <DeleteAccount />
-            </div>
-          </Card>
-        </section>
+        {/* ── Gizlilik — sağ ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
+          <p className={styles.bentoEyebrow}>Gizlilik</p>
+          <h2 className={styles.bentoTitle}>Tercihler</h2>
+          <div className={styles.bentoContent}>
+            <PrivacyToggles
+              includeIncognito={preferences.include_incognito}
+              collaborativeSync={preferences.collaborative_sync}
+            />
+          </div>
+        </div>
 
-        {/* ── Gizlilik ────────────────────────────────────────────────────── */}
-        <section>
-          <h2 className="text-lg font-semibold mb-3 text-(--color-text-primary)">
-            Gizlilik
-          </h2>
-          <PrivacyToggles
-            includeIncognito={preferences.include_incognito}
-            collaborativeSync={preferences.collaborative_sync}
-          />
-        </section>
+        {/* ── Kişisel Bilgiler → link kart (geniş) ── */}
+        <Link href="/settings/profile-info" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
+          <p className={styles.bentoEyebrow}>Profil</p>
+          <h2 className={styles.bentoTitle}>Kişisel Bilgiler</h2>
+          <p className={styles.bentoDesc}>
+            Konum, ilgi alanları, üniversite/meslek ve müzik soruların
+          </p>
+          <div className={styles.bentoArrow} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+        </Link>
 
-        {/* ── Otomasyonlar → ──────────────────────────────────────────────── */}
-        <Card interactive>
-          <Link href="/settings/automations" className="block no-underline text-inherit">
-            <h2 className="text-lg font-semibold text-(--color-text-primary)">
-              Otomasyonlar →
-            </h2>
-            <p className="text-sm text-(--color-text-secondary) mt-1">
-              Aylık Top 50 listesi ve senkronizasyon kuralları
-            </p>
+        {/* Otomasyonlar kartı kaldırıldı (Efendim kararı, 2026-08-07):
+            artık Playlists hero'sundaki Create kartından açılıyor. İki
+            yerden aynı sayfaya girmek, eski iki düğmenin de aynı yere
+            gitmesi hatasının tekrarı olurdu. */}
+
+        {/* ── Veri & Bağlantılar → link kart ── */}
+        <Link href="/data" className={styles.bentoCardLink}>
+          <p className={styles.bentoEyebrow}>Veri</p>
+          <h2 className={styles.bentoTitle}>Veri & Bağlantılar</h2>
+          <p className={styles.bentoDesc}>
+            Platform bağlantıları ve Spotify geçmişi
+          </p>
+          <div className={styles.bentoArrow} aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M4 10h12M12 6l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+        </Link>
+
+        {/* ── Platform bağlantıları (bozuk Apple kaldırma burada) ── */}
+        <div className={styles.bentoCard + ' ' + styles.bentoCardFull}>
+          <p className={styles.bentoEyebrow}>Bağlantılar</p>
+          <h2 className={styles.bentoTitle}>Platform bağlantıları</h2>
+          <p className={styles.bentoDesc}>
+            Bağlantı kaldırınca geçmiş korunur; o platforma bağlı özellikler kilitlenir.
+          </p>
+          <div className={styles.bentoContent}>
+            <SettingsPlatformConnections platforms={platforms} />
+          </div>
+        </div>
+
+      </div>
+
+      {/* ── Aksiyonlar bölümü ── */}
+      <div className={styles.actionsSection}>
+        <p className={styles.actionsSectionLabel}>Diğer</p>
+        <div className={styles.actionsList}>
+
+          <Link href="/help" className={styles.actionItem}>
+            <HelpCircle size={16} className={styles.actionIcon} aria-hidden />
+            <span className={styles.actionLabel}>Yardım</span>
+            <ChevronRight size={13} className={styles.actionExternal} aria-hidden />
           </Link>
-        </Card>
+
+          <DataExportButton
+            className={styles.actionItem}
+            iconClassName={styles.actionIcon}
+            labelClassName={styles.actionLabel}
+          />
+
+        </div>
+      </div>
+
+      {/* ── Tehlike bölgesi — en alt ── */}
+      <div className={styles.dangerSection}>
+        <p className={styles.dangerSectionLabel}>Tehlike Bölgesi</p>
+        <div className={styles.dangerCard}>
+          <div className={styles.dangerCardHeader}>
+            <p className={styles.dangerCardTitle}>Hesabı sil</p>
+            <p className={styles.dangerCardDesc}>
+              Hesabın ve tüm verin kalıcı olarak silinir. Bu işlem geri alınamaz.
+            </p>
+          </div>
+          <DeleteAccount />
+        </div>
       </div>
     </>
   )

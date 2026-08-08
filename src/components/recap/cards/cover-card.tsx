@@ -1,0 +1,92 @@
+'use client'
+
+import { motion, useReducedMotion } from 'motion/react'
+import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
+import styles from './cover-card.module.css'
+
+/**
+ * Kart 1 — "Kitap Kapağı / Prestijli Dergi Kapağı" (FAZ R0.1, 2026-07-20).
+ *
+ * Efendim'in tarifi ★ KABUL KRİTERİDİR — maddeler tek tek karşılanır:
+ *   · "Bu kart bir veri kartı değil, bir KAPI" → tek nesne: dönem + künye
+ *   · Devasa, jilet gibi net yıl (Archivo Black), sola yaslı asimetrik
+ *   · Yıl sayısının HEMEN ALTINDA Geist Mono künye etiketi
+ *   · Görsel ham/çiğ basılmaz: progressive blur + yoğun scrim → soyut,
+ *     derin, "rengini görselden alan lüks kumaş" (CSS'te)
+ *   · Motion AYRIŞIR: zemin yumuşak spring ile açılır, yıl "kağıda
+ *     basılıyormuş gibi" SERT ve kararlı bir opaklıkla oturur
+ *
+ * Algoritmik yorum cümlesi YOK (design.md §1 kalıcı felsefe kararı).
+ */
+export function CoverCard({
+  title,
+  coverArtId,
+  issueLabel,
+}: {
+  /** Yıllıkta "2025", aylıkta "Aralık 2026". */
+  title: string
+  coverArtId: RecapCoverArtId
+  /** "ANNUAL ARCHIVE" | "MONTHLY ISSUE" — donmuş payload'dan gelir. */
+  issueLabel: string
+}) {
+  const reduced = useReducedMotion()
+
+  const src = recapCoverArtSrc(coverArtId)
+
+  return (
+    <div className={styles.frame}>
+      {/* Arka plan aynası: aynı görselin blur'lu/doygun kopyası. Bu kopya
+          kırpılır (cover) — sorun değil, çünkü zemin olarak soyut bir renk
+          alanı görevi görüyor. Kullanıcının gördüğü "gerçek" görsel aşağıdaki
+          contain'li olan. */}
+      <div className={styles.mirror}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
+        <img src={src} alt="" />
+      </div>
+      <div className={styles.scrim} />
+
+      <div className={styles.content}>
+        {/* Ön plan: KESİLMEYEN kare görsel (object-fit: contain). Zemin gibi
+            yumuşak spring ile açılır. */}
+        <motion.div
+          className={styles.art}
+          initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={
+            reduced ? { duration: 0 } : { type: 'spring', stiffness: 60, damping: 22 }
+          }
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
+          <img src={src} alt="" />
+        </motion.div>
+
+        <div className={styles.text}>
+          {/* Yıl: SERT ve kararlı fade — yaylanma YOK, kağıda basılır gibi. */}
+          <motion.h1
+            className={styles.title}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={
+              reduced
+                ? { duration: 0 }
+                : { duration: 0.22, delay: 0.18, ease: [0.9, 0, 0.1, 1] }
+            }
+          >
+            {title}
+          </motion.h1>
+
+          <motion.p
+            className={styles.issueLabel}
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={
+              reduced ? { duration: 0 } : { duration: 0.3, delay: 0.34, ease: 'easeOut' }
+            }
+          >
+            {issueLabel}
+          </motion.p>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
-import type { Database } from '@/types/database'
+import type { Database } from '@rosso/shared-types'
 
 // Server Component ve API Route'larda kullanılır
 // Cookie tabanlı session yönetimi (Kullanıcı yetkisi)

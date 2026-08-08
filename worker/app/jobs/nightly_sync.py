@@ -4,27 +4,22 @@ Nightly library sync job.
 Triggered by pgmq message (pg_cron sends it every night at 02:00).
 Processes all active sync_rules within the per-user limit.
 
-Platform-specific rules (plan §6.7):
+Spotify-only (2026-07-28: YT Music + Apple Music kaldırıldı, plan 07):
 - Spotify: snapshot_id no-op if unchanged; /playlists/{id}/items (Feb 2026).
-- Apple:   append-only; to_remove skipped + logged.
-- YT:      fresh snapshot at start; add first, then remove; 429 backoff.
-- One platform failing doesn't affect others (isolation).
+- One rule failing doesn't affect others (isolation).
 """
 import asyncio
-import json
 import logging
 import os
 from datetime import datetime, timezone
 
+import httpx
 from supabase import create_client
 
+from app.services import cooldown
+from app.services.token_cipher import decrypt_token
 from app.sync.diff import compute_playlist_diff, TrackRef
-from app.sync.strategy import (
-    apply_spotify_diff,
-    apply_apple_diff,
-    apply_yt_diff,
-    SyncResult,
-)
+from app.sync.strategy import apply_spotify_diff, SyncResult
 
 logger = logging.getLogger(__name__)
 
@@ -45,10 +40,7 @@ async def _get_platform_tracks(
     crypto_key: str,
 ) -> list[TrackRef]:
     """Fetch current tracks from the target platform (fresh snapshot)."""
-    from app.services.token_cipher import decrypt_token
-
     if platform == "spotify":
-        import httpx
         token = decrypt_token(user_conn.get("access_token", ""), crypto_key)
         async with httpx.AsyncClient(timeout=30) as client:
             tracks: list[TrackRef] = []
@@ -75,66 +67,36 @@ async def _get_platform_tracks(
                 params = {}  # next URL includes all params
             return tracks
 
-    if platform == "apple_music":
-        import httpx
-        from app.services.apple_jwt import generate_developer_token
-        token = decrypt_token(user_conn.get("music_user_token", ""), crypto_key)
-        dev_token = generate_developer_token()
-        async with httpx.AsyncClient(timeout=30) as client:
-            tracks: list[TrackRef] = []
-            url = f"https://api.music.apple.com/v1/me/library/playlists/{platform_playlist_id}/tracks"
-            params = {"limit": 100}
-            headers = {
-                "Authorization": f"Bearer {dev_token}",
-                "Music-User-Token": token,
-            }
-            while url:
-                r = await client.get(url, headers=headers, params=params)
-                if not r.is_success:
-                    break
-                data = r.json()
-                for item in data.get("data", []):
-                    attrs = item.get("attributes", {})
-                    tracks.append(TrackRef(
-                        isrc=attrs.get("isrc"),
-                        platform_id=item["id"],
-                        title=attrs.get("name", ""),
-                        artist=attrs.get("artistName", ""),
-                    ))
-                next_url = data.get("next")
-                url = f"https://api.music.apple.com{next_url}" if next_url else None
-                params = {}
-            return tracks
-
-    if platform == "yt_music":
-        import httpx
-        token_raw = decrypt_token(user_conn.get("oauth_token", ""), crypto_key)
-        oauth_token = json.loads(token_raw) if token_raw else {}
-        async with httpx.AsyncClient(timeout=60) as client:
-            r = await client.post(
-                f"{WORKER_URL}/yt/playlists/tracks",
-                json={"oauth_token": oauth_token, "playlist_id": platform_playlist_id},
-            )
-            if not r.is_success:
-                return []
-            items = r.json()
-            return [
-                TrackRef(
-                    isrc=None,  # YT has no ISRC
-                    platform_id=item.get("videoId", ""),
-                    title=item.get("title", ""),
-                    artist=", ".join(
-                        a["name"] for a in item.get("artists", []) if isinstance(a, dict)
-                    ),
-                )
-                for item in (items if isinstance(items, list) else [])
-            ]
-
     return []
 
 
 async def run_nightly_sync():
     """Main entry point — processes all enabled sync rules."""
+    from app.db import get_client
+    from app.services import api_gate
+
+    # ── Merkezî geçit (plan 08 / 2026-08-05) ────────────────────────────────
+    # ⚠ ESKİDEN ayrı bir havuz kullanıyordu (`"nightly_sync"`) ve Spotify'ın
+    # gerçek cezasından habersizdi: catalog uçları 429 alırken bu havuz "temiz"
+    # görünüyor, senkron istek atmaya devam ediyordu.
+    #
+    # Öncelik LOW: gece senkronu kullanıcının o an baktığı bir şey değil,
+    # ertesi gün de çalışabilir. Bütçe azaldığında ilk duran bu olmalı.
+    #
+    # `count=20`: senkron turu playlist başına birkaç istek atar. Bütçe baştan
+    # ayrılır ki tur ortasında kota bitip yarım senkron kalmasın.
+    _gate_client = get_client()
+    gate = api_gate.check(
+        _gate_client, api_gate.SCOPE_USER, count=20, priority=api_gate.PRIORITY_LOW
+    )
+    if not gate.allowed:
+        logger.warning(
+            "Nightly sync: geçit kapalı (%s) — tur atlandı, kota üst katlara saklandı",
+            gate.reason,
+        )
+        return {"outcome": "blocked" if gate.reason == "blocked" else "skipped",
+                "gate_reason": gate.reason}
+
     db = _get_supabase()
     crypto_key = os.environ.get("TOKEN_ENCRYPTION_KEY", "")
 
@@ -153,6 +115,11 @@ async def run_nightly_sync():
         uid = rule["user_id"]
         rules_by_user.setdefault(uid, []).append(rule)
 
+    # S3: hedef-platform bazlı sonuç sayaçları — sync_runs'a yazılan durum job
+    # outcome'ına da yansısın; pipeline_runs'taki koşulsuz 'success' yalanı bitsin.
+    targets_ok = 0
+    targets_failed = 0
+
     for user_id, user_rules in rules_by_user.items():
         if len(user_rules) > MAX_ACTIVE_RULES_PER_USER:
             logger.warning(
@@ -163,7 +130,7 @@ async def run_nightly_sync():
 
         # Fetch platform connections for this user once
         conn_resp = db.table("platform_connections").select(
-            "platform, access_token, music_user_token, oauth_token, subscription_active"
+            "platform, access_token, refresh_token, music_user_token, subscription_active"
         ).eq("user_id", user_id).eq("is_active", True).execute()
         conns = {c["platform"]: c for c in (conn_resp.data or [])}
 
@@ -198,9 +165,9 @@ async def run_nightly_sync():
                     logger.warning("Rule %s: target %s not connected — skip", rule_id, target_platform)
                     continue
 
-                # Apple subscription required for target
-                if target_platform == "apple_music" and not target_conn.get("subscription_active"):
-                    logger.warning("Rule %s: Apple Music no subscription — skip", rule_id)
+                # 2026-07-28 (plan 07): yalnız Spotify hedefi desteklenir.
+                if target_platform != "spotify":
+                    logger.warning("Rule %s: desteklenmeyen hedef %s — skip", rule_id, target_platform)
                     continue
 
                 # Create sync_runs record
@@ -228,26 +195,12 @@ async def run_nightly_sync():
                         target_platform=target_platform,
                     )
 
-                    if target_platform == "spotify":
-                        token = _decrypt(target_conn.get("access_token", ""), crypto_key)
-                        result = await apply_spotify_diff(
-                            diff, target_platform_id, token, snapshot_id
-                        )
-
-                    elif target_platform == "apple_music":
-                        music_token = _decrypt(target_conn.get("music_user_token", ""), crypto_key)
-                        from app.services.apple_jwt import generate_developer_token
-                        dev_token = generate_developer_token()
-                        result = await apply_apple_diff(
-                            diff, target_platform_id, music_token, dev_token
-                        )
-
-                    elif target_platform == "yt_music":
-                        raw = _decrypt(target_conn.get("oauth_token", ""), crypto_key)
-                        oauth_token = json.loads(raw) if raw else {}
-                        result = await apply_yt_diff(
-                            diff, target_platform_id, WORKER_URL, oauth_token
-                        )
+                    token = _decrypt(target_conn.get("access_token", ""), crypto_key)
+                    if not token:
+                        raise ValueError("spotify access_token çözülemedi (şifreleme/anahtar hatası)")
+                    result = await apply_spotify_diff(
+                        diff, target_platform_id, token, snapshot_id
+                    )
 
                     if result.errors > 0:
                         final_status = "partial"
@@ -271,20 +224,51 @@ async def run_nightly_sync():
                         "errors": result.errors,
                     }).eq("id", run_id).execute()
 
+                # S3: hedef sonucu job sayacına yansıt
+                if final_status == "completed":
+                    targets_ok += 1
+                else:
+                    targets_failed += 1
+
             # Update last_synced_at on the rule
             db.table("sync_rules").update({
                 "last_synced_at": datetime.now(timezone.utc).isoformat(),
             }).eq("id", rule_id).execute()
 
-    logger.info("Nightly sync complete")
+    # S3 (history runner deseni): tüm hedefler patladıysa 'error', kısmı 'partial'.
+    if targets_failed > 0 and targets_ok == 0:
+        outcome = "error"
+    elif targets_failed > 0:
+        outcome = "partial"
+    else:
+        outcome = "success"
+
+    logger.info("Nightly sync complete: ok=%d failed=%d", targets_ok, targets_failed)
+    return {"outcome": outcome, "targets_ok": targets_ok, "targets_failed": targets_failed}
 
 
 def _decrypt(ciphertext: str, key: str) -> str:
-    """Thin wrapper — returns plaintext or empty string on failure."""
+    """Token'ı çözer; çözemezse BOŞ döner — ciphertext'i ASLA düz metin gibi geçmez.
+
+    2026-07-20: Bu sarmalayıcı `except: return ciphertext` yapıyordu ve
+    `decrypt_token`'ın bilinçli RAISE davranışını (bkz. token_cipher.py
+    docstring, Fable 5 #1) sessizce geri alıyordu — çözülemeyen blob
+    `Bearer <blob>` olarak upstream'e gidiyor, 401 sessizce yutuluyordu.
+    Kapatılmış bir bug bu sarmalayıcı yüzünden canlıydı.
+
+    Artık: hata loglanır ve BOŞ string döner. Çağıran taraf boş token'ı
+    zaten "bağlantı yok" olarak ele alıyor → sessiz veri kaybı yerine
+    görünür atlama.
+    """
     if not ciphertext or not key:
         return ciphertext or ""
     try:
         from app.services.token_cipher import decrypt_token
         return decrypt_token(ciphertext, key)
-    except Exception:
-        return ciphertext
+    except Exception:  # noqa: BLE001
+        logger.warning(
+            "Token çözme başarısız — bağlantı atlanıyor (ciphertext düz metin "
+            "olarak GÖNDERİLMEDİ)",
+            exc_info=True,
+        )
+        return ""

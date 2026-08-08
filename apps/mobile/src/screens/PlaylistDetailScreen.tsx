@@ -1,0 +1,180 @@
+import React, { useMemo } from 'react'
+import { FlatList, Pressable, StyleSheet, View } from 'react-native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import {
+  Card,
+  Divider,
+  EmptyState,
+  ListRow,
+  Screen,
+  SkeletonList,
+  Text,
+} from '@/components/ui'
+import { CoverArt } from '@/components/cover-art'
+import { usePlaylists, usePlaylistTracks } from '@/lib/library'
+import { formatDuration, formatMinutesHuman, formatNumber, formatRelativeTime } from '@/lib/format'
+import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
+import { colors, radius, space } from '@/theme/tokens'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+
+type Props = NativeStackScreenProps<LibraryStackParams, 'PlaylistDetail'>
+
+/**
+ * Çalma listesi detayı — web `/playlists/[id]` karşılığı.
+ *
+ * Spotify liste hiyerarşisi (design.md §1): sıra + kapak + ad + süre.
+ * Yoğunluk modu Index — uzun liste, sıkı satır.
+ */
+export function PlaylistDetailScreen({ route }: Props) {
+  const { playlistId } = route.params
+  const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
+  const tracks = usePlaylistTracks(playlistId)
+  const playlists = usePlaylists()
+  const insets = useSafeAreaInsets()
+
+  const playlist = (playlists.data ?? []).find((p) => p.id === playlistId) ?? null
+  // `?? []` her render'da yeni dizi üretir → memo tutmaz. Önce data'yı memola.
+  const rows = useMemo(() => tracks.data ?? [], [tracks.data])
+
+  /** Toplam süre — yalnız süresi bilinen şarkılardan (bilinmeyeni 0 sayarız). */
+  const totalMinutes = useMemo(
+    () => Math.round(rows.reduce((sum, t) => sum + (t.durationMs ?? 0), 0) / 60000),
+    [rows],
+  )
+
+  if (tracks.isError) {
+    return (
+      <Screen atmosphere={false}>
+        <EmptyState
+          tone="error"
+          title="Liste yüklenemedi"
+          body="Bağlantını kontrol edip tekrar dene."
+          action="Tekrar dene"
+          onAction={() => void tracks.refetch()}
+        />
+      </Screen>
+    )
+  }
+
+  const header = (
+    <View style={styles.header}>
+      <Card style={styles.heroCard}>
+        <View style={styles.heroRow}>
+          <CoverArt
+            url={playlist?.coverUrl}
+            title={playlist?.name ?? route.params.name}
+            subtitle={playlist?.platform}
+            size={88}
+            radius={radius.md}
+          />
+          <View style={styles.heroBody}>
+            <Text variant="heading" numberOfLines={3}>
+              {playlist?.name ?? route.params.name}
+            </Text>
+            <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
+              {formatNumber(playlist?.trackCount ?? rows.length)} şarkı
+              {totalMinutes > 0 ? ` · ${formatMinutesHuman(totalMinutes)}` : ''}
+            </Text>
+            {playlist?.syncedAt ? (
+              <Text variant="eyebrow" style={{ marginTop: space[2] }}>
+                {formatRelativeTime(playlist.syncedAt)} eşitlendi
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        {playlist?.description ? (
+          <Text variant="body" color={colors.textSecondary} style={styles.description}>
+            {playlist.description}
+          </Text>
+        ) : null}
+      </Card>
+    </View>
+  )
+
+  if (tracks.isLoading) {
+    return (
+      <Screen atmosphere={false}>
+        <View style={styles.loadingWrap}>
+          {header}
+          <SkeletonList rows={10} />
+        </View>
+      </Screen>
+    )
+  }
+
+  return (
+    <Screen atmosphere={false}>
+      <FlatList
+        data={rows}
+        keyExtractor={(item) => item.key}
+        ListHeaderComponent={header}
+        contentContainerStyle={[styles.listContent, { paddingBottom: space[16] + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <EmptyState
+            icon="musical-notes-outline"
+            title="Bu listede şarkı görünmüyor"
+            body="Liste eşitlendiğinde şarkılar burada belirir."
+          />
+        }
+        renderItem={({ item, index }) => (
+          <>
+            {index > 0 ? <Divider /> : null}
+            {/* Satır TIKLANABİLİR (FAZ 3, B2): 2026-08-07 ölçümünde bu
+                ekranda 0 `onPress` vardı — hiçbir şarkıya dokunulamıyordu.
+                Katalogda karşılığı olmayan satır (trackId null) basılamaz. */}
+            <Pressable
+              onPress={
+                item.trackId
+                  ? () =>
+                      navigation.navigate('TrackDetail', {
+                        trackId: item.trackId!,
+                        title: item.title,
+                      })
+                  : undefined
+              }
+              disabled={!item.trackId}
+              accessibilityRole={item.trackId ? 'button' : undefined}
+              accessibilityLabel={item.artist ? `${item.title}, ${item.artist}` : item.title}
+              accessibilityHint={item.trackId ? 'Şarkı detayını aç' : undefined}
+              style={({ pressed }) => (pressed ? styles.rowPressed : undefined)}
+            >
+              <ListRow
+                index={index + 1}
+                leading={
+                  <CoverArt
+                    url={item.imageUrl}
+                    title={item.title}
+                    subtitle={item.artist}
+                    size={44}
+                  />
+                }
+                title={item.title}
+                subtitle={item.artist}
+                value={item.durationMs ? formatDuration(item.durationMs) : undefined}
+              />
+            </Pressable>
+          </>
+        )}
+        initialNumToRender={14}
+        maxToRenderPerBatch={14}
+        windowSize={9}
+        removeClippedSubviews
+      />
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  rowPressed: { opacity: 0.72 },
+  header: { marginBottom: space[5] },
+  loadingWrap: { paddingHorizontal: space[5], paddingTop: space[4] },
+  listContent: { paddingHorizontal: space[5], paddingTop: space[4] },
+  heroCard: {},
+  heroRow: { flexDirection: 'row', gap: space[4] },
+  heroBody: { flex: 1, minWidth: 0 },
+  description: { marginTop: space[4] },
+})

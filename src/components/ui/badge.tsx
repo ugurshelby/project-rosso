@@ -1,6 +1,6 @@
-import { cn } from '@/lib/cn'
+﻿import { cn } from '@/lib/cn'
 import { platformConfig } from '@/lib/platforms'
-import type { Platform } from '@/types/database'
+import type { Platform } from '@rosso/shared-types'
 import styles from './badge.module.css'
 
 export type BadgeTone = 'neutral' | 'accent' | 'success' | 'error'

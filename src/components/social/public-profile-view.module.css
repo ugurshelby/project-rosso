@@ -1,0 +1,612 @@
+/* ── Public profil (zengin tam sayfa) — /u/[username] ──
+   Kendi /profile hissi: hero (galeri + kimlik + aksiyon) + içerik kartları.
+   Mobil-öncelikli, yatay scroll YOK, prefers-reduced-motion korumalı. */
+
+.page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: var(--space-4) 0 var(--space-12);
+  min-width: 0;
+}
+
+/* ── B · Sosyal Sütun düzeni (desktop): sol sabit kimlik sütunu + sağ içerik.
+   Mobilde tek sütun dikey akış (aşağı iner). ── */
+@media (min-width: 900px) {
+  .page {
+    max-width: 1060px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+  /* Sol sütun (hero) kaydırınca sabit kalır */
+  .hero { position: sticky; top: var(--space-4); }
+}
+
+/* ── Hero ── */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: center;
+  text-align: center;
+}
+
+/* Tablet (720-900): hero yatay; desktop (≥900): B dikey sol sütun */
+@media (min-width: 720px) and (max-width: 899px) {
+  .hero {
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: left;
+    gap: var(--space-8);
+  }
+}
+@media (min-width: 900px) {
+  .hero { text-align: center; }
+}
+
+.heroBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+@media (min-width: 720px) and (max-width: 899px) {
+  .heroBody { align-items: flex-start; }
+}
+@media (min-width: 900px) {
+  .heroBody { align-items: center; text-align: center; }
+  .heroBody .metaRow { justify-content: center; }
+}
+
+/* Not: Ayarlar (⚙) ikonu artık global üst aksiyon şeridinde (dashboard-shell). */
+
+/* ── Foto galerisi ── */
+.gallery {
+  width: min(100%, 320px);
+  flex-shrink: 0;
+}
+
+.galleryFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  background: var(--color-bg-sunken);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.5);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.galleryImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.galleryFallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: 3rem;
+  font-weight: var(--font-bold);
+  color: var(--color-accent);
+}
+
+.navBtn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: color-mix(in srgb, var(--color-bg-base) 55%, transparent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background 150ms ease;
+}
+/* Dokunma hedefi 36px → 44px. `transform` KULLANILMAZ: `.navBtn` onu
+   dikey ortalama için (`translateY(-50%)`) zaten tutuyor. */
+.navBtn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+
+.navBtn:hover { background: color-mix(in srgb, var(--color-bg-base) 75%, transparent); }
+.navBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.navPrev { left: var(--space-2); }
+.navNext { right: var(--space-2); }
+
+/* Kendi profilinde: fotoğrafları düzenle (sağ üst) — navBtn ile aynı dil. */
+.editPhotos {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: color-mix(in srgb, var(--color-bg-base) 62%, transparent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.18s ease;
+}
+/* Dokunma hedefi 40px → 44px. Görsel çap 40px kalır: fotoğrafın sağ üst
+   köşesinde duruyor, büyümesi kapağı fazla kapatırdı. */
+.editPhotos::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+
+.editPhotos:hover { background: color-mix(in srgb, var(--color-bg-base) 82%, transparent); }
+.editPhotos:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .editPhotos { transition: none; }
+}
+
+/* Dots'un altına progressive blur scrim (2026-07-17 revizyon — Efendim'in
+   teknik teşhisi): noktalar ham fotoğraf üzerinde yüzüyordu, açık fotoğraflarda
+   kayboluyordu. Önceki hata: bölge çok genişti (%28), sadece 7px'lik noktalar
+   için gereksiz büyük bir bulanıklık alanı yaratıyordu. Artık dar (%14) ve
+   saf siyah — yalnız noktaların hemen arkasında, kartın geri kalanını boğmaz. */
+.dotsScrim {
+  position: absolute;
+  inset: 86% 0 0 0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 55%, #000 100%);
+  pointer-events: none;
+}
+
+.dots {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  /* Genişletilmiş dokunma alanları (bkz. .dot::after) üst üste binmesin diye
+     boşluk 6px'ten büyütüldü — görsel aralık `.dot` kenarları arası. */
+  gap: var(--space-3);
+}
+.dot {
+  /* ⚠ GÖRSEL BOYUT 7px KALIR — nokta göstergesi büyütülmez.
+     Dokunma hedefi `::after` ile genişletiliyor (aşağı). Denetimde
+     (2026-08-08) bu eleman "çökmüş kutu" diye işaretlenmişti; çökmüş
+     değil, kasıtlı — ama 7px dokunma hedefi 44px kuralının altındaydı. */
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: color-mix(in srgb, var(--on-accent) 45%, transparent);
+  cursor: pointer;
+  padding: 0;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+/* Görünmez dokunma alanı: 7px nokta → 44×44 hedef (Fitts).
+   `transform` KULLANILMAZ — `.dotActive` onu scale için tutuyor. */
+.dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+
+.dotActive { background: var(--on-accent); transform: scale(1.25); }
+.dot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ── Kimlik başlık ── */
+.heroHead { min-width: 0; width: 100%; }
+.name {
+  /* Sosyal katman sesi — Barlow Semi Condensed (typography.md) */
+  font-family: var(--font-social), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(var(--text-2xl), 5vw, var(--text-3xl));
+  font-weight: var(--font-bold);
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.1;
+}
+.handle {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  margin: var(--space-1) 0 0;
+}
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  justify-content: center;
+}
+@media (min-width: 720px) { .metaRow { justify-content: flex-start; } }
+.metaChip {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.metaChipAccent {
+  color: var(--color-accent);
+  border-color: var(--color-accent-subtle);
+  background: var(--color-accent-muted);
+}
+
+.bio {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0;
+  max-width: 52ch;
+}
+
+.counts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.count strong { color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.countDot { color: var(--color-text-tertiary); }
+
+/* Takipçi/Takip sayaçları artık tıklanabilir — liste modalı açar
+   (2026-07-17, Efendim: "tıklayınca kimse listelenmiyordu"). */
+.countBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: color 150ms ease;
+}
+.countBtn:hover { color: var(--color-text-primary); }
+.countBtn:hover strong { color: var(--color-accent); }
+.countBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* ── Aksiyonlar ── */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+}
+@media (min-width: 720px) { .actions { justify-content: flex-start; } }
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+.actionPrimary { background: var(--color-accent); color: var(--color-accent-fg); border: 1px solid var(--color-accent); }
+.actionPrimary:hover:not(:disabled) { background: var(--color-accent-hover); }
+.actionSecondary { background: transparent; color: var(--color-text-primary); border: 1px solid var(--color-border-strong); }
+.actionSecondary:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
+.action:disabled { cursor: not-allowed; opacity: 0.6; }
+.action:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+/* ── İçerik kartları ── */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  min-width: 0;
+  /* 2026-07-28 (bug-error, Efendim onayı): align-items eksikti → varsayılan
+     stretch, yan yana iki kart en uzun olana geriliyordu. "Sabitlenmiş Liste"
+     uzayınca yanındaki "Tür Haritası" boşlukla dolup asimetri yaratıyordu.
+     start ile her kart kendi içeriği kadar yükseklikte durur. */
+  align-items: start;
+}
+/* Tablet: 2 sütun kart ızgarası */
+@media (min-width: 720px) and (max-width: 899px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+}
+/* B düzeni (≥900): sağ içerik sütunu — hero soldayken kartlar tek geniş kolon
+   (sağ alan dar), yan yana grid değil; margin-top yok (hero ile hizalı başlar) */
+@media (min-width: 900px) {
+  .grid { grid-template-columns: 1fr 1fr; margin-top: 0; }
+}
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 4%, var(--surface)),
+    var(--surface) 46%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  padding: var(--space-5);
+  min-width: 0;
+}
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-tertiary);
+  margin: 0 0 var(--space-4);
+}
+
+.identityHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  margin: -4px 0 var(--space-2);
+}
+
+.identityWords { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.identityWord {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  background: var(--color-accent-muted);
+  border: 1px solid var(--color-accent-subtle);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.identityWord:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  transform: translateY(-1px);
+}
+
+.identityWord:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── Müzikal kimlik anı paneli (modal içeriği) ── */
+/* FAZ İ2 (2026-07-20) — kimlik açıklama paneli, taste sayfasıyla EŞİTLENDİ.
+   Aynı kavram (identity-word-meanings sözlüğü) iki yüzeyde farklı görünmemeli:
+   `taste/identity-badges.module.css` → .wordPanel/.wordAxis/.wordMeaning ile
+   birebir aynı ölçüler. Efendim'in "metinler oldukça küçük kalıyor"
+   şikâyeti burada da geçerliydi (--text-base + tertiary eksen etiketi). */
+.identityPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.identityAxis {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.identityMeaning {
+  font-size: var(--text-lg);
+  line-height: 1.75;
+  color: var(--color-text-primary);
+  max-width: 60ch;
+  text-wrap: pretty;
+  margin: 0;
+}
+
+.metric { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.metricIcon { color: var(--color-accent); align-self: center; }
+.metricValue {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.metricLabel { font-size: var(--text-xs); color: var(--color-text-tertiary); }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.listRow { display: grid; grid-template-columns: 1.5rem 36px 1fr auto; align-items: center; gap: var(--space-3); min-width: 0; }
+
+/* Gizle butonu (yalnız kendi profil) */
+.hideBtn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border: none; background: transparent;
+  color: var(--color-text-tertiary); cursor: pointer; border-radius: var(--radius-full);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Dokunma hedefi 32px → 44px (ölçüldü 2026-08-08: /profile'da 10 adet).
+   Görsel çap 32px kalır — satır ızgarası (`.listRow`) bozulmasın. */
+.hideBtn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: var(--radius-full);
+}
+.hideBtn:hover { background: var(--color-hover); color: var(--color-text-primary); }
+.hideBtn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.hideBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Profil tamamlanma çubuğu */
+.completion { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.completionTrack { flex: 1; height: 4px; background: var(--color-border); border-radius: var(--radius-full); overflow: hidden; max-width: 200px; }
+.completionFill { display: block; height: 100%; background: var(--color-accent); border-radius: var(--radius-full); }
+.completionLabel { font-size: var(--text-xs); color: var(--color-text-tertiary); white-space: nowrap; }
+
+/* Prompt'lar */
+.prompts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.promptRow { display: flex; flex-direction: column; gap: var(--space-1); }
+.promptQ { font-size: var(--text-xs); color: var(--color-text-tertiary); }
+.promptA { font-size: var(--text-base); color: var(--color-text-primary); min-width: 0; }
+
+/* Şarkı-tipli cevap: kapak + "Başlık — Sanatçı" */
+.promptTrack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.promptTrack .promptA {
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.promptArt { flex: none; border-radius: var(--radius-sm); }
+
+/* İlgi alanları */
+.interests { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.interestChip {
+  font-size: var(--text-sm); color: var(--color-text-secondary);
+  border: 1px solid var(--color-border); border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+}
+.rank {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.listInfo { display: flex; flex-direction: column; min-width: 0; }
+.listName {
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.listSub {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ── Tür haritası ── */
+.genreBars { display: flex; flex-direction: column; gap: var(--space-3); }
+.genreRow { display: grid; grid-template-columns: 5.5rem 1fr; align-items: center; gap: var(--space-3); min-width: 0; }
+.genreLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.genreTrack { height: 8px; border-radius: var(--radius-full); background: var(--color-bg-sunken); overflow: hidden; }
+.genreFill {
+  display: block; height: 100%; border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 60%, transparent));
+}
+
+/* ── Tanışma modalı ── */
+.commentHint { margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: 1.55; color: var(--color-text-secondary); }
+.commentInput {
+  width: 100%; min-width: 0; resize: vertical; min-height: 96px;
+  padding: var(--space-3); border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-strong); background: var(--color-bg-sunken);
+  color: var(--color-text-primary); font-family: inherit; font-size: var(--text-sm); line-height: 1.5;
+}
+.commentInput:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; border-color: var(--color-accent); }
+.commentActions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+.commentCount { font-family: var(--font-geist-mono, monospace); font-size: var(--text-xs); color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .navBtn, .dot, .action { transition: none; }
+}
+
+/* ── İlişki rozeti (Efendim, 2026-08-06) ──
+   "Zaten eşleşme olduğu durumlarda küçük bir 'Eşleşmen' rozeti gösterilebilir.
+    Bu, profil tasarımını bozmadan mevcut ilişki durumunu anlatır."
+   Nötr durumlar (istek gönderildi/geldi) sessiz; eşleşme accent alır. */
+
+.matchBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  margin: 0;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface-2, rgb(255 255 255 / 6%));
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* Eşleşme kurulmuş — tek vurgulu durum. */
+.matchBadgeActive {
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+}

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { passwordSchema } from '@/lib/auth/validation'
+import { PasswordField } from '@/components/auth/password-field'
 import styles from '../auth.module.css'
 
 export function UpdatePasswordForm() {
@@ -50,37 +51,23 @@ export function UpdatePasswordForm() {
         <span className={styles.subtitle}>En az 8 karakter</span>
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="password">
-          Yeni şifre
-        </label>
-        <input
-          id="password"
-          className={styles.input}
-          type="password"
-          autoComplete="new-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-        />
-      </div>
+      <PasswordField
+        id="password"
+        label="Yeni şifre"
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+        placeholder="••••••••"
+      />
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="confirm">
-          Yeni şifre (tekrar)
-        </label>
-        <input
-          id="confirm"
-          className={styles.input}
-          type="password"
-          autoComplete="new-password"
-          required
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          placeholder="••••••••"
-        />
-      </div>
+      <PasswordField
+        id="confirm"
+        label="Yeni şifre (tekrar)"
+        value={confirm}
+        onChange={setConfirm}
+        autoComplete="new-password"
+        placeholder="••••••••"
+      />
 
       {error && (
         <p className={styles.error} role="alert">

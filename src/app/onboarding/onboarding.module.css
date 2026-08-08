@@ -1,0 +1,557 @@
+/*
+  Onboarding wizard — Editorial anlatı + Swiss form ritmi.
+  Rosso tasarım dili: dark-first, amber accent, 8pt ritim, monospace metrik.
+  Mobilde YATAY SCROLL YOK. prefers-reduced-motion korumalı.
+*/
+
+.wrapper {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-bg);
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* ── Kart: iki sütun (sol rail / sağ panel), mobilde tek sütun ── */
+.card {
+  width: 100%;
+  max-width: 880px;
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .card {
+    grid-template-columns: 260px 1fr;
+    min-height: 560px;
+  }
+}
+
+/* ── Sol rail (Editorial) — mobilde gizli ── */
+.rail {
+  display: none;
+  flex-direction: column;
+  padding: var(--space-8);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg-sunken);
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .rail { display: flex; }
+}
+
+.railEyebrow {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: var(--font-medium);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.railTitle {
+  margin-top: var(--space-3);
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--color-text-primary);
+}
+
+.railSteps {
+  list-style: none;
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1;
+}
+
+.railStep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-tertiary);
+  transition: color var(--duration-base) ease;
+}
+
+.railStepActive { color: var(--color-text-primary); }
+.railStepDone { color: var(--color-text-secondary); }
+
+.railStepNum {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  flex-shrink: 0;
+}
+
+.railStepActive .railStepNum {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.railStepDone .railStepNum {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+
+.railStepLabel {
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
+}
+
+.railFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+}
+
+.railFooterLine {
+  width: 28px;
+  height: 1px;
+  background: var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+/* ── Sağ panel (Swiss) ── */
+.panel {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0; /* grid taşma koruması */
+}
+
+@media (min-width: 768px) {
+  .panel { padding: var(--space-8); }
+}
+
+.progressTrack {
+  height: 3px;
+  background: var(--color-border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 2px;
+  transition: width var(--duration-slow, 300ms) var(--ease-default);
+}
+
+.stepCounter {
+  margin-top: var(--space-3);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.2em;
+  color: var(--color-text-tertiary);
+}
+
+.stepBody {
+  flex: 1;
+  margin-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5, 1.25rem);
+  min-width: 0;
+}
+
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stepTitle {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+}
+
+.stepHint {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* ── Alanlar ── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: var(--font-medium);
+  letter-spacing: 0.02em;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.counter {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  color: var(--color-text-tertiary);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  max-width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  padding: var(--space-3) 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-primary);
+  outline: none;
+  transition: border-color var(--duration-base) ease;
+  -webkit-appearance: none;
+}
+
+.textarea {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  resize: vertical;
+  min-height: 76px;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--color-accent);
+}
+
+/* date input takvim ikonu koyu temada görünür */
+.input[type='date'] {
+  color-scheme: dark light;
+}
+
+/* ── Username satırı ── */
+.usernameRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.usernameRow:focus-within { border-color: var(--color-accent); }
+
+.usernameRow .input {
+  border-bottom: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.usernameAt {
+  font-size: 1rem;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.usernameStatusIcon {
+  width: 20px;
+  display: inline-flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.okIcon { color: var(--color-success); }
+.errIcon { color: var(--color-error); }
+
+.statusLine {
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+  line-height: 1.4;
+}
+.statusOk { color: var(--color-success); }
+.statusErr { color: var(--color-error); }
+
+/* ── Chip (cinsiyet önerileri) ── */
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.chip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full, 999px);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all var(--duration-base) ease;
+}
+
+.chip:hover { border-color: var(--color-accent); color: var(--color-text-primary); }
+
+.chipActive {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
+/* ── Tercih kartları ── */
+.prefGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.prefCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--duration-base) ease;
+}
+
+.prefCard:hover { border-color: var(--color-accent); }
+
+.prefCardActive {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
+.prefCheck {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent-fg);
+  flex-shrink: 0;
+}
+
+.prefCardActive .prefCheck {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.privacyNote {
+  font-size: 0.75rem;
+  color: var(--color-text-tertiary);
+  line-height: 1.5;
+  padding: var(--space-3);
+  border-left: 2px solid var(--color-accent);
+  background: var(--color-accent-muted);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* ── Fotoğraflar ── */
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.photoCell {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+}
+
+.photoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mainBadge {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: 2px 6px;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  border-radius: var(--radius-sm);
+}
+
+.photoOverlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  justify-content: flex-end;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+}
+
+.photoAction {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  transition: background var(--duration-base) ease;
+}
+
+.photoAction:hover { background: var(--color-accent); color: var(--color-accent-fg); }
+
+.photoAdd {
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all var(--duration-base) ease;
+}
+
+.photoAdd:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.photoAdd:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.hiddenFile {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Rıza ── */
+.consentList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.consentRow {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--duration-base) ease;
+}
+
+.consentRow:hover { border-color: var(--color-accent); }
+
+.consentBox {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.consentText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.consentTitle {
+  font-size: 0.9375rem;
+  font-weight: var(--font-medium);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.reqTag {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: 1px 5px;
+}
+
+.consentDesc {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* ── Aksiyonlar ── */
+.actions {
+  margin-top: var(--space-8);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ── Spinner ── */
+.spin { animation: ob-spin 0.9s linear infinite; }
+@keyframes ob-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: none; }
+  .progressBar { transition: none; }
+}

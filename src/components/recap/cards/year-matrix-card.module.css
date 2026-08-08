@@ -1,0 +1,91 @@
+/* Kart 9 — "The Grid Matrix Poster" (Plan 01 §5.5).
+   Kutu çizgisiz 2×2, hücreler dış köşelere itilir → orta "artı" boşluğu. */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #060507;
+  container-type: size;
+}
+
+/* Yumuşak gradient doku — Rosso accent'inden türetilmiş sıcak-koyu bulut
+   (§5.5.3). Token kullanılır (hardcoded hex YASAK); off-white metin
+   kontrastını bozmayacak düşük yoğunlukta. */
+.texture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(60% 50% at 20% 15%,
+      color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(55% 45% at 85% 90%,
+      color-mix(in srgb, var(--color-accent-gold, var(--color-accent)) 15%, transparent) 0%, transparent 70%),
+    linear-gradient(160deg, #0b0a0d 0%, #060507 100%);
+}
+
+/* Görünmez 2×2 grid — 100dvh dolu, ayraç/çizgi YOK (§5.5.1). */
+.grid {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: clamp(2.5rem, 9cqh, 5rem) clamp(1.5rem, 6cqw, 4rem);
+  gap: var(--space-4);
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Köşelere itme — orta boşluk "artı" gibi belirginleşsin (§5.5.1). */
+.tl { align-items: flex-start; justify-content: flex-start; text-align: left; }
+.tr { align-items: flex-end;   justify-content: flex-start; text-align: right; }
+.bl { align-items: flex-start; justify-content: flex-end;   text-align: left; }
+.br { align-items: flex-end;   justify-content: flex-end;   text-align: right; }
+
+.label {
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.4cqw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.value {
+  font-family: var(--font-display);
+  font-weight: 900;
+  /* off-white — saf beyaz değil (§5.5.3). */
+  color: #f4f1ee;
+  font-size: clamp(2rem, 11cqw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.unit {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 2cqw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(244, 241, 238, 0.55);
+}
+
+/* Dar mobilde köşe-itme yerine dikey akış okunurluğu korur ama grid kalır. */
+@container (max-width: 380px) {
+  .value {
+    font-size: clamp(1.6rem, 13cqw, 3rem);
+  }
+}

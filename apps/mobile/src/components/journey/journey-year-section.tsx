@@ -1,0 +1,223 @@
+import React from 'react'
+import { StyleSheet, View } from 'react-native'
+import { JourneyCoverStrip } from '@/components/journey/journey-cover-strip'
+import { JourneyPodium } from '@/components/journey/journey-podium'
+import { Text } from '@/components/ui'
+import { formatMinutesHuman, formatNumber, formatPercent } from '@/lib/format'
+import { getGenreColor } from '@/lib/genre-colors'
+import {
+  barVisualWidth,
+  buildMicroMilestones,
+  formatEraChapter,
+  type JourneyPeaks,
+} from '@/lib/journey-covers'
+import { eraLabelFromYear } from '@/lib/journey-palette'
+import type { JourneyCover, JourneyYear } from '@/lib/journey-types'
+import { colors, radius, space } from '@/theme/tokens'
+
+const nf = new Intl.NumberFormat('tr-TR')
+
+/**
+ * Tek yıl bölümü — web journey-view yıl hücresi (MJ-3).
+ */
+export function JourneyYearSection({
+  year,
+  prevYear,
+  covers,
+  peaks,
+  peakPlayCount,
+  accentColor,
+  onLayout,
+}: {
+  year: JourneyYear
+  prevYear: JourneyYear | null
+  covers: JourneyCover[]
+  peaks: JourneyPeaks
+  peakPlayCount: number
+  accentColor: string
+  onLayout?: (e: import('react-native').LayoutChangeEvent) => void
+}) {
+  const eraLabel = eraLabelFromYear(year, peakPlayCount)
+  const microMilestones = buildMicroMilestones(year, peaks)
+  const topShare = year.genreBreakdown[0]?.share ?? 1
+
+  const podiumCovers =
+    covers.length >= 3
+      ? ([covers[0], covers[1], covers[2]] as [JourneyCover, JourneyCover, JourneyCover])
+      : null
+
+  return (
+    <View style={styles.block} onLayout={onLayout}>
+      <View style={styles.yearCover}>
+        <View style={styles.yearHead}>
+          <Text variant="num" style={styles.yearNum}>{year.year}</Text>
+          {eraLabel ? (
+            <Text variant="eyebrow" color={accentColor} style={styles.eraChapter}>
+              {formatEraChapter(eraLabel)}
+            </Text>
+          ) : null}
+        </View>
+
+        {(year.isBreakpoint || microMilestones.length > 0) && (
+          <View style={styles.milestones}>
+            {year.isBreakpoint ? (
+              <Text variant="eyebrow" color={accentColor}>Kırılma yılı</Text>
+            ) : null}
+            {microMilestones.map((m) => (
+              <Text key={m} variant="label" color={colors.textTertiary}>{m}</Text>
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={styles.bento}>
+        {/* Tür hero */}
+        <View style={styles.cell}>
+          <Text variant="eyebrow" color={colors.textTertiary}>Dinlediğin türler</Text>
+          <Text variant="heading" style={styles.genreHero} numberOfLines={2}>
+            {year.genreLabel || '—'}
+          </Text>
+          <Text variant="label" color={colors.textTertiary}>
+            {nf.format(year.genreVariety)} farklı tür
+          </Text>
+          <View style={styles.bars}>
+            {year.genreBreakdown.map((g, gi) => (
+              <View key={g.label} style={styles.barRow}>
+                <Text variant="label" color={colors.textSecondary} style={styles.barName} numberOfLines={1}>
+                  {g.label}
+                </Text>
+                <View style={styles.barTrack}>
+                  <View
+                    style={[
+                      styles.barFill,
+                      {
+                        width: `${barVisualWidth(g.share, topShare)}%`,
+                        backgroundColor: getGenreColor(g.label),
+                        opacity: gi === 0 ? 1 : 0.75,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text variant="eyebrow" color={colors.textTertiary} style={styles.barPct}>
+                  {formatPercent(g.share)}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Keşif */}
+        <View style={styles.cell}>
+          <Text variant="eyebrow" color={colors.textTertiary}>Keşif</Text>
+          <Text variant="num" style={styles.bigNum}>{formatPercent(year.discoveryRate)}</Text>
+          <View style={styles.signalRow}>
+            <SignalStat value={nf.format(year.newArtistCount)} label="yeni sanatçı" />
+            <SignalStat value={nf.format(year.artistCount)} label="toplam sanatçı" />
+          </View>
+          {prevYear ? (
+            <Text variant="label" color={colors.textTertiary} style={styles.delta}>
+              {year.discoveryRate < prevYear.discoveryRate ? '↓' : '↑'} geçen yıl{' '}
+              {formatPercent(prevYear.discoveryRate)}
+            </Text>
+          ) : null}
+        </View>
+
+        {/* Hacim */}
+        <View style={styles.cell}>
+          <Text variant="eyebrow" color={colors.textTertiary}>Dinleme</Text>
+          <Text variant="num" style={styles.bigNum}>
+            {formatNumber(year.playCount)}
+            <Text variant="label" color={colors.textSecondary}> çalma</Text>
+          </Text>
+          <View style={styles.signalRow}>
+            <SignalStat value={formatMinutesHuman(year.totalMinutes)} label="süre" />
+            <SignalStat value={nf.format(year.trackCount)} label="şarkı" />
+            <SignalStat value={nf.format(year.artistCount)} label="sanatçı" />
+          </View>
+        </View>
+
+        {/* Podyum + şerit */}
+        {covers.length > 0 ? (
+          <View style={styles.cellMosaic}>
+            <Text variant="eyebrow" color={colors.textTertiary}>O yılın yüzleri</Text>
+            {podiumCovers ? (
+              <JourneyPodium covers={podiumCovers} accentColor={accentColor} />
+            ) : null}
+            {covers.length > 3 ? (
+              <JourneyCoverStrip covers={covers.slice(3)} />
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={[styles.spine, { backgroundColor: accentColor }]} />
+    </View>
+  )
+}
+
+function SignalStat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.signalStat}>
+      <Text variant="label" style={styles.signalNum}>{value}</Text>
+      <Text variant="eyebrow" color={colors.textTertiary}>{label}</Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  block: {
+    paddingHorizontal: space[5],
+    paddingVertical: space[8],
+  },
+  yearCover: { marginBottom: space[5] },
+  yearHead: { gap: space[2] },
+  yearNum: { fontSize: 52, lineHeight: 56, letterSpacing: -1 },
+  eraChapter: { letterSpacing: 1.2 },
+  milestones: { marginTop: space[3], gap: space[1] },
+  bento: { gap: space[4] },
+  cell: {
+    padding: space[5],
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.bgElevated,
+    gap: space[2],
+  },
+  cellMosaic: {
+    padding: space[5],
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    backgroundColor: colors.bgElevated,
+    gap: space[2],
+  },
+  genreHero: { fontSize: 28, lineHeight: 32, marginTop: space[1] },
+  bars: { marginTop: space[3], gap: space[2] },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  barName: { width: 72 },
+  barTrack: {
+    flex: 1,
+    height: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  barFill: { height: 8, borderRadius: radius.full },
+  barPct: { width: 40, textAlign: 'right' },
+  bigNum: { fontSize: 36, lineHeight: 40, marginTop: space[1] },
+  signalRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space[4],
+    marginTop: space[3],
+  },
+  signalStat: { gap: 2 },
+  signalNum: { fontWeight: '700' },
+  delta: { marginTop: space[2] },
+  spine: {
+    width: 48,
+    height: 2,
+    opacity: 0.4,
+    marginTop: space[6],
+  },
+})

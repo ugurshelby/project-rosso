@@ -2,12 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import type { ExportJob } from '@/types/database'
+import type { Tables } from '@rosso/shared-types'
+
+type ExportJob = Tables<'export_jobs'>
 
 export type ExportJobState = Pick<
   ExportJob,
   | 'id'
   | 'status'
+  | 'genre_pending'
+  | 'export_type'
   | 'total_events'
   | 'processed_events'
   | 'matched_events'
@@ -15,12 +19,23 @@ export type ExportJobState = Pick<
   | 'error_count'
   | 'error_message'
   | 'file_name'
+  | 'file_size'
   | 'completed_at'
+  | 'created_at'
+  | 'period_start'
+  | 'period_end'
+  | 'pipeline_step'
 >
 
+const SELECT_FIELDS =
+  'id, status, genre_pending, export_type, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, file_size, completed_at, created_at, period_start, period_end, pipeline_step'
+
+const POLL_INTERVAL_MS = 3000  // Realtime fallback — her 3s DB'den çek
+
 /**
- * Belirli bir export job'ının ilerlemesini Realtime ile izler.
- * RLS sayesinde yalnızca kullanıcının kendi job'u görünür.
+ * Export job ilerlemesini Realtime + polling hibrit yöntemiyle izler.
+ * Realtime bağlantısı kesilirse polling devreye girer.
+ * Job tamamlandığında veya hata aldığında polling durur.
  */
 export function useExportProgress(jobId: string | null): ExportJobState | null {
   const [job, setJob] = useState<ExportJobState | null>(null)
@@ -30,19 +45,20 @@ export function useExportProgress(jobId: string | null): ExportJobState | null {
     const supabase = createClient()
     let cancelled = false
 
-    // İlk durumu çek
-    void supabase
-      .from('export_jobs')
-      .select(
-        'id, status, total_events, processed_events, matched_events, skipped_events, error_count, error_message, file_name, completed_at'
-      )
-      .eq('id', jobId)
-      .single()
-      .then(({ data }) => {
-        if (!cancelled && data) setJob(data as ExportJobState)
-      })
+    async function fetchJob() {
+      const { data } = await supabase
+        .from('export_jobs')
+        .select(SELECT_FIELDS)
+        .eq('id', jobId!)
+        .single()
+      if (!cancelled && data) setJob(data as ExportJobState)
+      return data
+    }
 
-    // Realtime: bu job satırındaki güncellemeleri dinle
+    // İlk durumu hemen çek
+    void fetchJob()
+
+    // Realtime: UPDATE eventlerini dinle (birincil)
     const channel = supabase
       .channel(`export_job_${jobId}`)
       .on(
@@ -54,13 +70,30 @@ export function useExportProgress(jobId: string | null): ExportJobState | null {
       )
       .subscribe()
 
+    // Polling fallback: Realtime gecikirse veya bağlantı kesilirse devreye girer
+    const pollTimer = setInterval(async () => {
+      if (cancelled) return
+      const { data } = await supabase
+        .from('export_jobs')
+        .select(SELECT_FIELDS)
+        .eq('id', jobId!)
+        .single()
+      if (!cancelled && data) {
+        setJob(data as ExportJobState)
+        // Tamamlandı veya hata → polling'i durdur
+        if (data.status === 'completed' || data.status === 'failed') {
+          clearInterval(pollTimer)
+        }
+      }
+    }, POLL_INTERVAL_MS)
+
     return () => {
       cancelled = true
+      clearInterval(pollTimer)
       void supabase.removeChannel(channel)
     }
   }, [jobId])
 
-  // jobId yokken eski job sızmasın (türetilmiş — effect'te setState yok)
   return jobId ? job : null
 }
 

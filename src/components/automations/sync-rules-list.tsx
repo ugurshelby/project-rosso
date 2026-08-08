@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 interface SyncRule {
   id: string
@@ -9,6 +10,10 @@ interface SyncRule {
   conflict_policy: 'source_wins' | 'union' | 'manual'
   enabled: boolean
   last_synced_at: string | null
+  // KATMAN 5: playlist kimliği (join'den) — kart artık isimsiz/kapaksız değil.
+  playlist_name: string | null
+  playlist_cover: string | null
+  playlist_platform: string | null
 }
 
 interface SyncRun {
@@ -26,16 +31,21 @@ interface Props {
   initialRuns: SyncRun[]
 }
 
+const RUN_STATUS_LABELS: Record<string, string> = {
+  success: 'Başarılı',
+  partial: 'Kısmen',
+  failed: 'Başarısız',
+  completed: 'Tamamlandı',
+}
+
+const PLATFORM_LABELS: Record<string, string> = {
+  spotify: 'Spotify',
+}
+
 const POLICY_LABELS: Record<string, string> = {
   source_wins: 'Kaynak kazanır',
   union: 'Birleştir',
   manual: 'Manuel',
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  success: 'text-green-500',
-  partial: 'text-amber-500',
-  failed: 'text-red-400',
 }
 
 export function SyncRulesList({ initialRules, initialRuns }: Props) {
@@ -71,59 +81,80 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
 
   if (rules.length === 0) {
     return (
-      <div className="text-center py-10">
-        <p className="text-[var(--color-text-secondary)] text-sm">
-          Henüz sync kuralı yok. Playlist detayından bir playlist için sync aç.
-        </p>
+      <div className={styles.syncEmpty}>
+        Henüz senkronizasyon kuralı yok.
+        <br />
+        Playlist detayından bir playlist için eşitlemeyi aç.
       </div>
     )
   }
 
   return (
-    <div className="space-y-3">
+    <div>
       {rules.map((rule) => {
         const runs = runsForRule(rule.id)
         return (
-          <div key={rule.id} className="card space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-sm text-[var(--color-text-primary)]">
-                  Playlist ID: <span className="font-mono text-xs opacity-60">{rule.playlist_id}</span>
-                </p>
-                <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                  {rule.target_platforms.join(', ')} ·{' '}
-                  {rule.last_synced_at
-                    ? `Son sync: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
-                    : 'Henüz sync yok'}
-                </p>
+          <div key={rule.id} className={styles.syncRuleCard}>
+            <div className={styles.syncRuleRow}>
+              <div className={styles.syncRuleIdentity}>
+                {/* KATMAN 5: kapak + ad + platform rozeti (eski: "Playlist a1b2c3…"). */}
+                {rule.playlist_cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={rule.playlist_cover}
+                    alt=""
+                    className={styles.syncRuleCover}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span className={styles.syncRuleCoverFallback} aria-hidden />
+                )}
+                <div>
+                  <p className={styles.syncRuleTitle}>
+                    {rule.playlist_name ?? (
+                      <span className={styles.syncRuleId}>Playlist {rule.playlist_id.slice(0, 8)}…</span>
+                    )}
+                    {rule.playlist_platform && (
+                      <span className={styles.syncRulePlatform}>
+                        {PLATFORM_LABELS[rule.playlist_platform] ?? rule.playlist_platform}
+                      </span>
+                    )}
+                  </p>
+                  <p className={styles.syncRuleDesc}>
+                    {rule.target_platforms.map((p) => PLATFORM_LABELS[p] ?? p).join(', ')}
+                    {' · '}
+                    {rule.last_synced_at
+                      ? `Son eşitleme: ${new Date(rule.last_synced_at).toLocaleDateString('tr-TR')}`
+                      : 'Henüz eşitleme yok'}
+                  </p>
+                </div>
               </div>
 
-              <label className="relative inline-flex items-center cursor-pointer">
+              <label
+                className={styles.toggle}
+                aria-label={`Eşitleme kuralını ${rule.enabled ? 'devre dışı bırak' : 'etkinleştir'}`}
+              >
                 <input
                   type="checkbox"
-                  className="sr-only peer"
+                  className={styles.toggleInput}
                   checked={rule.enabled}
                   onChange={(e) => toggleRule(rule.id, e.target.checked)}
                 />
-                <div className="w-11 h-6 bg-[var(--color-border)] rounded-full peer
-                  peer-checked:bg-[var(--color-accent)]
-                  after:content-[''] after:absolute after:top-0.5 after:left-0.5
-                  after:bg-white after:rounded-full after:h-5 after:w-5
-                  after:transition-all peer-checked:after:translate-x-5" />
+                <div className={styles.toggleTrack} />
+                <div className={styles.toggleThumb} />
               </label>
             </div>
 
             {/* Conflict policy */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[var(--color-text-secondary)]">Çakışma:</span>
+            <div className={styles.policyGroup}>
+              <span className={styles.policyLabel}>Çakışma:</span>
               {(['source_wins', 'union', 'manual'] as const).map((policy) => (
                 <button
                   key={policy}
                   onClick={() => updatePolicy(rule.id, policy)}
-                  className={`text-xs px-2 py-1 rounded border transition-colors ${
-                    rule.conflict_policy === policy
-                      ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
-                      : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)]'
+                  className={`${styles.policyBtn} ${
+                    rule.conflict_policy === policy ? styles.policyBtnActive : ''
                   }`}
                 >
                   {POLICY_LABELS[policy]}
@@ -133,15 +164,32 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
 
             {/* Recent runs */}
             {runs.length > 0 && (
-              <div className="border-t border-[var(--color-border)] pt-2 space-y-1">
+              <div className={styles.runsListTight}>
+                <p className={styles.runsTitle}>Son çalışmalar</p>
                 {runs.map((run) => (
-                  <div key={run.id} className="flex items-center gap-3 text-xs text-[var(--color-text-secondary)]">
-                    <span className={STATUS_COLORS[run.status] ?? ''}>{run.status}</span>
-                    <span>+{run.added} / -{run.removed}</span>
+                  <div key={run.id} className={styles.runRow}>
+                    <span
+                      className={`${styles.runStatus} ${
+                        run.status === 'success'
+                          ? styles.statusOk
+                          : run.status === 'partial'
+                          ? styles.statusPartial
+                          : styles.statusFail
+                      }`}
+                    >
+                      {RUN_STATUS_LABELS[run.status] ?? run.status}
+                    </span>
+                    <span>
+                      {run.added === 0 && run.removed === 0
+                        ? 'Değişiklik yok'
+                        : `+${run.added} / -${run.removed}`}
+                    </span>
                     {run.skipped_removals > 0 && (
-                      <span className="text-amber-500">{run.skipped_removals} silme atlandı</span>
+                      <span className={styles.statusPartial}>
+                        {run.skipped_removals} silme atlandı
+                      </span>
                     )}
-                    <span className="ml-auto">
+                    <span className={styles.runMeta}>
                       {new Date(run.ran_at).toLocaleDateString('tr-TR')}
                     </span>
                   </div>

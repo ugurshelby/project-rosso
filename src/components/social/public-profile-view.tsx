@@ -1,0 +1,593 @@
+'use client'
+
+import { useState, useTransition, useRef } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
+  Send, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, GraduationCap, Briefcase,
+  Sparkles, Flame, Pencil,
+} from 'lucide-react'
+import type { PublicProfile, PublicProfileStripItem, ProfilePhoto } from '@/lib/social/profile'
+import { PhotoManagerModal } from '@/components/social/photo-manager-modal'
+import { CoverArt } from '@/components/media/cover-art'
+import { Modal } from '@/components/ui/modal'
+import { Button } from '@/components/ui/button'
+import { useToast } from '@/components/ui/toast'
+import { ReportBlockMenu } from '@/components/social/report-block-menu'
+import { ShareButton } from '@/components/social/share-button'
+import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
+import { ListeningIntensityCard } from '@/components/profile/ListeningIntensityCard'
+import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
+import { StreakGenreCard } from '@/components/profile/StreakGenreCard'
+import { DiscoveryScoreCard } from '@/components/profile/DiscoveryScoreCard'
+import { TopArtistCard } from '@/components/profile/TopArtistCard'
+import { FollowListModal } from '@/components/social/follow-list-modal'
+import { getIdentityWordMeaning } from '@/lib/social/identity-word-meanings'
+import { interestLabel, promptQuestion, zodiacLabel } from '@/lib/social/profile-constants'
+import {
+  followUser, unfollowUser, sendComment, openConversation,
+} from '@/lib/social/profile-actions'
+import { hideProfileItem } from '@/lib/social/profile-edit-actions'
+import styles from './public-profile-view.module.css'
+
+/**
+ * Zengin public profil sayfası (/u/[username]) — flip kart yerine tam sayfa.
+ * Kaydırılabilir foto galerisi + kimlik + top şarkı/sanatçı + dinleme + tür.
+ * Aksiyon butonları YALNIZ başkasının profilinde (isSelf değilse) görünür.
+ */
+export function PublicProfileView({ profile }: { profile: PublicProfile }) {
+  const displayName = profile.displayName ?? profile.username
+  const [followModalTab, setFollowModalTab] = useState<'followers' | 'following' | null>(null)
+  const [openWord, setOpenWord] = useState<string | null>(null)
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.hero}>
+        <Gallery
+          photos={profile.photoUrls}
+          name={displayName}
+          editable={profile.isSelf}
+          managed={profile.photos}
+        />
+
+        <div className={styles.heroBody}>
+          <div className={styles.heroHead}>
+            <h1 className={styles.name}>{displayName}</h1>
+            <p className={styles.handle}>@{profile.username}</p>
+            <div className={styles.metaRow}>
+              {profile.age != null && <span className={styles.metaChip}>{profile.age}</span>}
+              {profile.gender && <span className={styles.metaChip}>{profile.gender}</span>}
+              {profile.city && (
+                <span className={styles.metaChip}><MapPin size={12} strokeWidth={1.5} />{profile.city}</span>
+              )}
+              {(() => {
+                const z = zodiacLabel(profile.zodiac)
+                return z ? <span className={styles.metaChip}>{z.emoji} {z.label}</span> : null
+              })()}
+              {profile.distanceKm != null && (
+                <span className={styles.metaChip}>~{profile.distanceKm.toLocaleString('tr-TR')} km</span>
+              )}
+              {profile.dominantGenre && (
+                <span className={`${styles.metaChip} ${styles.metaChipAccent}`}>{profile.dominantGenre}</span>
+              )}
+            </div>
+            {(profile.university || profile.occupation) && (
+              <div className={styles.metaRow}>
+                {profile.university && (
+                  <span className={styles.metaChip}><GraduationCap size={12} strokeWidth={1.5} />{profile.university}</span>
+                )}
+                {profile.occupation && (
+                  <span className={styles.metaChip}><Briefcase size={12} strokeWidth={1.5} />{profile.occupation}</span>
+                )}
+              </div>
+            )}
+            {profile.isSelf && profile.completionPct < 100 && (
+              <div className={styles.completion} aria-label={`Profil %${profile.completionPct} dolu`}>
+                <span className={styles.completionTrack}>
+                  <span className={styles.completionFill} style={{ width: `${profile.completionPct}%` }} />
+                </span>
+                <span className={styles.completionLabel}>Profil %{profile.completionPct} dolu</span>
+              </div>
+            )}
+          </div>
+
+          {/* İlişki rozeti (Efendim'in isteği, 2026-08-06): profil tasarımını
+              bozmadan mevcut durumu tek bakışta anlatır. `none`da hiç basılmaz. */}
+          {profile.matchState !== 'none' && (
+            <p
+              className={`${styles.matchBadge} ${
+                profile.matchState === 'matched' ? styles.matchBadgeActive : ''
+              }`}
+            >
+              {profile.matchState === 'matched' && (
+                <>
+                  <Sparkles size={13} strokeWidth={1.5} aria-hidden /> Eşleşmen
+                </>
+              )}
+              {profile.matchState === 'sent' && 'İstek gönderildi'}
+              {profile.matchState === 'received' && 'Sana istek gönderdi'}
+            </p>
+          )}
+
+          {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
+
+          <div className={styles.counts}>
+            <button
+              type="button"
+              className={styles.countBtn}
+              onClick={() => setFollowModalTab('followers')}
+            >
+              <strong>{profile.followerCount.toLocaleString('tr-TR')}</strong> Takipçi
+            </button>
+            <span className={styles.countDot} aria-hidden>·</span>
+            <button
+              type="button"
+              className={styles.countBtn}
+              onClick={() => setFollowModalTab('following')}
+            >
+              <strong>{profile.followingCount.toLocaleString('tr-TR')}</strong> Takip
+            </button>
+          </div>
+
+          {/* Aksiyonlar — takip/mesaj yalnız başkasının profilinde; paylaş her zaman */}
+          {profile.isSelf ? (
+            <div className={styles.actions}>
+              <ShareButton username={profile.username} displayName={displayName} />
+            </div>
+          ) : (
+            <ProfileActions profile={profile} displayName={displayName} />
+          )}
+        </div>
+      </div>
+
+      {/* ── İçerik kartları ── */}
+      <div className={styles.grid}>
+        {profile.identityWords.length > 0 && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Müzikal Kimlik</h2>
+            <p className={styles.identityHint}>Her kelimenin bir anlamı var — dokunup aç.</p>
+            <ul className={styles.identityWords}>
+              {profile.identityWords.slice(0, 5).map((w) => (
+                <li key={w}>
+                  <button
+                    type="button"
+                    className={styles.identityWord}
+                    onClick={() => setOpenWord(w)}
+                  >
+                    {w}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>Dinleme</h2>
+          <div className={styles.metric}>
+            <Clock size={18} strokeWidth={1.5} className={styles.metricIcon} />
+            <span className={styles.metricValue}>
+              {profile.listeningMinutes != null
+                ? profile.listeningMinutes.toLocaleString('tr-TR')
+                : '—'}
+            </span>
+            <span className={styles.metricLabel}>dakika · son 1 yıl</span>
+          </div>
+        </section>
+
+        <TopArtistsCard artists={profile.topArtists} canHide={profile.isSelf} />
+        <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
+
+        {/* ── Müzik prompt'ları (§5.2) ── */}
+        {profile.prompts.length > 0 && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Sözler</h2>
+            <ul className={styles.prompts}>
+              {profile.prompts.map((p) => (
+                <li key={p.key} className={styles.promptRow}>
+                  <span className={styles.promptQ}>{promptQuestion(p.key)}</span>
+                  {p.trackId ? (
+                    <span className={styles.promptTrack}>
+                      <CoverArt kind="track" id={p.trackId} alt="" size={40}
+                        className={styles.promptArt}
+                        fallback={<Music2 size={16} strokeWidth={1.5} aria-hidden />} />
+                      <span className={styles.promptA}>{p.answer}</span>
+                    </span>
+                  ) : (
+                    <span className={styles.promptA}>{p.answer}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* ── İlgi alanları (§P3) ── */}
+        {profile.interests.length > 0 && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>İlgi Alanları</h2>
+            <ul className={styles.interests}>
+              {profile.interests.map((key) => {
+                const it = interestLabel(key)
+                return <li key={key} className={styles.interestChip}>{it.emoji} {it.label}</li>
+              })}
+            </ul>
+          </section>
+        )}
+
+        {/* ── Tam-ayna zengin içerik (kendi profildekiyle aynı) ── */}
+        {profile.rich?.lastPlayed && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Son Çalınan</h2>
+            <LastPlayedCard track={profile.rich.lastPlayed} />
+          </section>
+        )}
+        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Dinleme Yoğunluğu</h2>
+            <ListeningIntensityCard
+              buckets={profile.rich.hourlyBuckets}
+              peakHour={profile.rich.peakHour?.hour ?? null}
+            />
+          </section>
+        )}
+        {profile.rich?.featuredPlaylist && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Sabitlenmiş Liste</h2>
+            <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
+          </section>
+        )}
+
+        {profile.topGenres.length > 0 && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Tür Haritası</h2>
+            <div className={styles.genreBars}>
+              {profile.topGenres.map(({ genre, weight }) => {
+                const max = profile.topGenres[0]?.weight || 1
+                const pct = Math.round((weight / max) * 100)
+                return (
+                  <div key={genre} className={styles.genreRow}>
+                    <span className={styles.genreLabel}>{genre}</span>
+                    <span className={styles.genreTrack} aria-hidden>
+                      <span className={styles.genreFill} style={{ width: `${pct}%` }} />
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* ── TAM AYNA (Efendim kararı 2026-08-06) ──
+            Bu üç kart eskiden `profile.isSelf` ile kilitliydi; başkasının
+            profili kendi profilimize göre çorak görünüyordu.
+
+            Efendim: "Profil sayfası şablon olur — kendi profilime bakarken
+            ekstra düzenleme yapabilirim, başkasınınkinde yapamam ama
+            section'ları ve verileri aynı zenginlikte görürüm."
+
+            ⚠ Gizlilik engeli YOK: `rich` sunucuda zaten `isSelf`'e göre değil
+            FAZ YETKİSİNE göre dolduruluyor (profile.ts §P0.3) — veri
+            görüntüleyene zaten gönderiliyordu, yalnız UI gizliyordu.
+            Sahiplik farkı **düzenleme** yetkisinde kalır (canHide vb.). */}
+        {profile.rich && (
+          <>
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>
+              <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
+            </section>
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}><Sparkles size={15} strokeWidth={1.5} /> Öne Çıkanlar</h2>
+              <TopArtistCard
+                topArtist={profile.rich.favorites.topArtist}
+                topSong={profile.rich.favorites.topSong}
+              />
+            </section>
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}>Keşif Skoru</h2>
+              <DiscoveryScoreCard
+                score={profile.rich.discoveryScore}
+                genreCount={profile.rich.genreSpectrum.length}
+                vaultTracks={profile.rich.stats.vaultTracks}
+              />
+            </section>
+          </>
+        )}
+      </div>
+
+      <FollowListModal
+        key={followModalTab ?? 'followers'}
+        open={followModalTab !== null}
+        onClose={() => setFollowModalTab(null)}
+        userId={profile.userId}
+        followerCount={profile.followerCount}
+        followingCount={profile.followingCount}
+        initialTab={followModalTab ?? 'followers'}
+      />
+
+      <Modal open={openWord !== null} onClose={() => setOpenWord(null)} title={openWord ?? ''}>
+        {openWord && (() => {
+          const meaning = getIdentityWordMeaning(openWord)
+          return (
+            <div className={styles.identityPanel}>
+              {meaning && <span className={styles.identityAxis}>{meaning.axis}</span>}
+              <p className={styles.identityMeaning}>
+                {meaning?.meaning ?? 'Bu kelimenin anlamı henüz eklenmedi.'}
+              </p>
+            </div>
+          )
+        })()}
+      </Modal>
+    </div>
+  )
+}
+
+/* ── Top sanatçılar (gizle butonlu, yalnız isSelf) ── */
+function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: boolean }) {
+  const { toast } = useToast()
+  const [items, setItems] = useState(artists)
+  const [pending, startTransition] = useTransition()
+  if (items.length === 0) return null
+
+  function onHide(name: string) {
+    startTransition(async () => {
+      const res = await hideProfileItem('artist', name)
+      if (!res.ok) { toast('error', res.error); return }
+      setItems((prev) => prev.filter((a) => a !== name))
+      toast('success', `${name} gizlendi.`)
+    })
+  }
+
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.cardTitle}>En Çok Dinlenen Sanatçılar</h2>
+      <ol className={styles.list}>
+        {items.map((artist, i) => (
+          <li key={artist} className={styles.listRow}>
+            <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
+            <CoverArt kind="artist" id={artist} size={36} rounded alt=""
+              fallback={<Music2 size={15} strokeWidth={1.5} />} />
+            <Link
+              href={`/artist/${encodeURIComponent(artist)}`}
+              className={`${styles.listName} entity-link`}
+            >
+              {artist}
+            </Link>
+            {canHide && (
+              <button type="button" className={styles.hideBtn} onClick={() => onHide(artist)}
+                disabled={pending} aria-label={`${artist} sanatçısını gizle`} title="Gizle">
+                <EyeOff size={15} strokeWidth={1.5} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/* ── Top şarkılar (gizle butonlu, yalnız isSelf) ── */
+function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; canHide: boolean }) {
+  const { toast } = useToast()
+  const [items, setItems] = useState(tracks)
+  const [pending, startTransition] = useTransition()
+  if (items.length === 0) return null
+
+  function onHide(t: PublicProfileStripItem) {
+    if (!t.trackId) return
+    const trackId = t.trackId
+    startTransition(async () => {
+      const res = await hideProfileItem('track', trackId)
+      if (!res.ok) { toast('error', res.error); return }
+      setItems((prev) => prev.filter((x) => x.trackId !== trackId))
+      toast('success', 'Şarkı gizlendi.')
+    })
+  }
+
+  return (
+    <section className={styles.card}>
+      <h2 className={styles.cardTitle}>En Çok Dinlenen Şarkılar</h2>
+      <ol className={styles.list}>
+        {items.map((track) => (
+          <li key={`${track.rank}-${track.title}`} className={styles.listRow}>
+            <span className={styles.rank}>{String(track.rank).padStart(2, '0')}</span>
+            <CoverArt kind="track" id={track.trackId ?? track.title ?? ''} size={36} rounded alt=""
+              fallback={<Music2 size={15} strokeWidth={1.5} />} />
+            <span className={styles.listInfo}>
+              {track.trackId ? (
+                <Link href={`/track/${track.trackId}`} className={`${styles.listName} entity-link`}>
+                  {track.title ?? '—'}
+                </Link>
+              ) : (
+                <span className={styles.listName}>{track.title ?? '—'}</span>
+              )}
+              {track.artist ? (
+                <Link
+                  href={`/artist/${encodeURIComponent(track.artist)}`}
+                  className={`${styles.listSub} entity-link`}
+                >
+                  {track.artist}
+                </Link>
+              ) : (
+                <span className={styles.listSub}>—</span>
+              )}
+            </span>
+            {canHide && track.trackId && (
+              <button type="button" className={styles.hideBtn} onClick={() => onHide(track)}
+                disabled={pending} aria-label={`${track.title ?? 'şarkı'} gizle`} title="Gizle">
+                <EyeOff size={15} strokeWidth={1.5} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/* ── Kaydırılabilir foto galerisi (kendi profilinde ✏ ile yönetilir) ── */
+function Gallery({ photos, name, editable, managed }: {
+  photos: string[]
+  name: string
+  editable: boolean
+  managed: ProfilePhoto[]
+}) {
+  const [idx, setIdx] = useState(0)
+  const [managing, setManaging] = useState(false)
+  const startX = useRef<number | null>(null)
+  const has = photos.length > 0
+  const count = photos.length
+
+  function go(next: number) {
+    setIdx(((next % count) + count) % count)
+  }
+  function onTouchStart(e: React.TouchEvent) { startX.current = e.touches[0]?.clientX ?? null }
+  function onTouchEnd(e: React.TouchEvent) {
+    if (startX.current == null) return
+    const dx = (e.changedTouches[0]?.clientX ?? 0) - startX.current
+    if (Math.abs(dx) > 40) go(dx < 0 ? idx + 1 : idx - 1)
+    startX.current = null
+  }
+
+  return (
+    <div className={styles.gallery}>
+      <div
+        className={styles.galleryFrame}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        {has ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photos[idx]} alt={`${name} fotoğraf ${idx + 1}`} className={styles.galleryImg} draggable={false} />
+        ) : (
+          <span className={styles.galleryFallback} aria-hidden>{name.charAt(0).toUpperCase()}</span>
+        )}
+
+        {/* Kendi profilinde: sağ üstte kalem → foto yönetimi */}
+        {editable && (
+          <button type="button" className={styles.editPhotos}
+            onClick={() => setManaging(true)} aria-label="Fotoğrafları düzenle">
+            <Pencil size={16} strokeWidth={1.75} />
+          </button>
+        )}
+
+        {count > 1 && (
+          <>
+            <div className={styles.dotsScrim} aria-hidden />
+            <button type="button" className={`${styles.navBtn} ${styles.navPrev}`} onClick={() => go(idx - 1)} aria-label="Önceki fotoğraf">
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" className={`${styles.navBtn} ${styles.navNext}`} onClick={() => go(idx + 1)} aria-label="Sonraki fotoğraf">
+              <ChevronRight size={20} />
+            </button>
+            <div className={styles.dots} role="tablist" aria-label="Fotoğraflar">
+              {photos.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === idx}
+                  aria-label={`Fotoğraf ${i + 1}`}
+                  className={`${styles.dot} ${i === idx ? styles.dotActive : ''}`}
+                  onClick={() => setIdx(i)}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {editable && (
+        <PhotoManagerModal
+          open={managing}
+          photos={managed}
+          onClose={() => setManaging(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+/* ── Aksiyonlar (takip/tanış/mesaj/engelle-bildir) ── */
+function ProfileActions({ profile, displayName }: { profile: PublicProfile; displayName: string }) {
+  const router = useRouter()
+  const { toast } = useToast()
+  const [pending, startTransition] = useTransition()
+  const [following, setFollowing] = useState(profile.isFollowing)
+  const [commentOpen, setCommentOpen] = useState(false)
+  const [commentBody, setCommentBody] = useState('')
+
+  const messageIsUnlocked = profile.isMutual
+
+  function onToggleFollow() {
+    startTransition(async () => {
+      const res = following ? await unfollowUser(profile.userId) : await followUser(profile.userId)
+      if (!res.ok) { toast('error', res.error); return }
+      setFollowing(!following)
+      router.refresh()
+    })
+  }
+  function onMessage() {
+    startTransition(async () => {
+      const res = await openConversation(profile.userId)
+      if (!res.ok) { toast('error', res.error); return }
+      router.push(`/messages/${res.data.conversationId}`)
+    })
+  }
+  function onSendComment() {
+    const body = commentBody.trim()
+    if (!body) return
+    startTransition(async () => {
+      const res = await sendComment(profile.userId, body)
+      if (!res.ok) { toast('error', res.error); return }
+      setCommentOpen(false); setCommentBody('')
+      toast('success', 'Tanışma mesajın gönderildi.')
+    })
+  }
+
+  return (
+    <>
+      <div className={styles.actions}>
+        <button type="button" className={`${styles.action} ${styles.actionPrimary}`}
+          onClick={onToggleFollow} disabled={pending}
+          aria-label={following ? 'Takibi bırak' : 'Takip et'}>
+          {following ? <><UserCheck size={16} strokeWidth={1.5} />Takip Ediliyor</>
+                     : <><UserPlus size={16} strokeWidth={1.5} />Takip Et</>}
+        </button>
+        <button type="button" className={`${styles.action} ${styles.actionSecondary}`}
+          onClick={messageIsUnlocked ? onMessage : () => setCommentOpen(true)} disabled={pending}
+          aria-label={messageIsUnlocked ? 'Mesaj gönder' : 'Tanışma mesajı gönder'}>
+          {messageIsUnlocked ? <><MessageCircle size={16} strokeWidth={1.5} />Mesaj</>
+                             : <><MessageSquare size={16} strokeWidth={1.5} />Tanış</>}
+        </button>
+        <ShareButton username={profile.username} displayName={displayName} variant="ghost" />
+        <ReportBlockMenu
+          targetUserId={profile.userId}
+          targetType="profile"
+          targetName={displayName}
+          onBlocked={() => router.push('/discover')}
+        />
+      </div>
+
+      {!messageIsUnlocked && (
+        <p className={styles.hint}><Users size={12} strokeWidth={1.5} />Karşılıklı takip mesajı açar.</p>
+      )}
+
+      <Modal open={commentOpen} onClose={() => setCommentOpen(false)} title={`${displayName} ile tanış`}>
+        <p className={styles.commentHint}>Kısa, saygılı bir tanışma mesajı yaz. Karşı taraf kabul ederse sohbet açılır.</p>
+        <textarea className={styles.commentInput} value={commentBody}
+          onChange={(e) => setCommentBody(e.target.value.slice(0, 500))}
+          rows={4} maxLength={500} placeholder="Ortak dinlediğiniz bir sanatçıdan bahsedebilirsin…"
+          aria-label="Tanışma mesajı" />
+        <div className={styles.commentActions}>
+          <span className={styles.commentCount}>{commentBody.length}/500</span>
+          <Button variant="primary" onClick={onSendComment} loading={pending}
+            disabled={commentBody.trim().length === 0 || pending}>
+            <Send size={15} strokeWidth={1.5} />Gönder
+          </Button>
+        </div>
+      </Modal>
+    </>
+  )
+}

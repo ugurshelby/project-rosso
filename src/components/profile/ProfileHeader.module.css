@@ -1,0 +1,377 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   ProfileHeader — Genre-gradient hero card
+   Arka plan: üstten alta var(--grad-top) → var(--grad-bottom)
+   Metin: üst yarıda var(--on-top), alt yarıda var(--on-bottom)
+   Tema seçiminden bağımsız — sadece dominantGenre değiştirir
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, var(--grad-top) 0%, var(--grad-bottom) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem 2.25rem 1.875rem;
+
+  /* Outer shell border — içeriden parlak, dışarıdan mat */
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.12),
+    inset 0 -1px 0 rgba(0,0,0,0.20),
+    0 12px 48px rgba(0,0,0,0.30);
+}
+
+/* CSS noise doku — fixed değil, sadece bu kart içinde */
+.noise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Tüm içerik gürültünün üstünde */
+.top,
+.tags,
+.bottom {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Üst: avatar + isim ── */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* Double-bezel avatar */
+.avatarShell {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  padding: 3px;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.20),
+    0 4px 20px rgba(0,0,0,0.30);
+}
+
+.avatarCore {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.12);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatarInitial {
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--on-top);
+  line-height: 1;
+  opacity: 0.9;
+}
+
+/* İsim + handle */
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.displayName {
+  /* Profil = sosyal kimlik yüzeyi — Barlow Semi Condensed (typography.md) */
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-size: clamp(1.875rem, 4vw, 2.875rem);
+  font-weight: 700;
+  color: var(--on-top);
+  letter-spacing: -0.02em;
+  line-height: 1.0;
+  margin: 0;
+  text-shadow: 0 1px 12px rgba(0,0,0,0.25);
+}
+
+.handle {
+  font-size: 0.75rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--on-top);
+  opacity: 0.50;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+
+/* ── Tag'ler ── */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Archetype — kişilik kimliği */
+.tagArchetype {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.3125rem 0.875rem;
+  border-radius: 999px;
+  color: var(--on-top);
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+}
+
+/* Time-of-day tag — ikon + metin */
+.tagTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 0.25rem 0.625rem 0.25rem 0.5rem;
+  border-radius: 999px;
+  color: var(--on-top);
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+.tagTimeLabel {
+  opacity: 0.75;
+}
+
+/* ── Alt alan ── */
+.bottom {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+/* Monthly Listening stat */
+.statBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.statValue {
+  /* Aylık dinleme — müzik istatistiği, Bebas Neue (typography.md) */
+  font-family: var(--font-analytics), var(--font-sans), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  color: var(--on-bottom);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.20);
+}
+
+.statLabel {
+  font-size: 0.5625rem;
+  color: var(--on-bottom);
+  opacity: 0.55;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Takipçi / Takip */
+.socialBlock {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.socialDivider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255,255,255,0.12);
+  flex-shrink: 0;
+}
+
+.socialPill {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.socialValue {
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--on-bottom);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.socialLabel {
+  font-size: 0.5625rem;
+  color: var(--on-bottom);
+  opacity: 0.50;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Aksiyon butonları */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* Tüm butonlarda ortak taban */
+.btnFollow,
+.btnMessage,
+.btnShare {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  border-radius: var(--radius-md, 8px);
+  padding: 0.375rem 0.75rem;
+  transition:
+    background 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 160ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms cubic-bezier(0.32, 0.72, 0, 1);
+  white-space: nowrap;
+}
+
+.btnFollow {
+  color: var(--on-bottom);
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.22);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btnMessage {
+  color: var(--on-bottom);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.14);
+  cursor: not-allowed;
+  opacity: 0.40;
+}
+
+.btnShare {
+  color: var(--on-bottom);
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.18);
+  cursor: pointer;
+}
+
+.btnShare:hover {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.32);
+  transform: translateY(-1px);
+}
+
+.btnShare:active {
+  transform: scale(0.97);
+  background: rgba(255,255,255,0.08);
+}
+
+/* ── Mobil Ayarlar butonu ── */
+.settingsBtn {
+  display: none;
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md, 8px);
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.18);
+  color: var(--on-top);
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.settingsBtn:hover {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.32);
+}
+
+.settingsBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .settingsBtn {
+    display: flex;
+  }
+
+  .hero {
+    padding: 1.5rem 1.375rem 1.5rem;
+    gap: 1.25rem;
+    border-radius: var(--radius-lg, 14px);
+  }
+
+  .avatarShell {
+    width: 60px;
+    height: 60px;
+  }
+
+  .displayName {
+    font-size: clamp(1.5rem, 7vw, 2.25rem);
+  }
+
+  .bottom {
+    gap: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .actions {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .socialBlock {
+    gap: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btnShare:hover {
+    transform: none;
+  }
+  .btnShare:active {
+    transform: none;
+  }
+}

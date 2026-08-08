@@ -1,0 +1,98 @@
+'use client'
+
+import { useMemo, useRef } from 'react'
+import Link from 'next/link'
+import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
+import { useSectionScrollProgress } from '@/lib/journey/use-section-scroll-progress'
+import { VIBE_CARDS, type VibeCardId } from '@/lib/vibe-cards/data'
+import {
+  pickJourneyHeroCompanions,
+  JOURNEY_HERO_COMPANION_COUNT,
+} from '@/lib/vibe-cards/journey-hero-picks'
+import {
+  COMPANION_VIBE_MOTIONS,
+  HERO_VIBE_MOTION,
+  vibeMotionStyle,
+} from '@/lib/vibe-cards/journey-vibe-motion'
+import { JourneyVibeTile } from './journey-vibe-tile'
+import styles from './journey-hero.module.css'
+
+interface JourneyHeroProps {
+  vibeCardId: VibeCardId
+  userSeed: string
+}
+
+/**
+ * Journey açılış — kimlik vibe kartı + 8 eşlik kartı, tam viewport.
+ */
+export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
+  const reduced = usePrefersReducedMotion()
+  const heroRef = useRef<HTMLElement>(null)
+  const scrollP = useSectionScrollProgress(heroRef, reduced)
+  const vibeCard = VIBE_CARDS[vibeCardId]
+
+  const companions = useMemo(
+    () => pickJourneyHeroCompanions(vibeCardId, userSeed, JOURNEY_HERO_COMPANION_COUNT),
+    [vibeCardId, userSeed],
+  )
+
+  return (
+    <section ref={heroRef} className={styles.hero} aria-label="Yolculuk açılışı">
+      <div className={styles.vibeField} aria-hidden>
+        {companions.map((slug, i) => (
+          <JourneyVibeTile
+            key={slug}
+            slug={slug}
+            variant="companion"
+            slotIndex={i}
+            motion={COMPANION_VIBE_MOTIONS[i] ?? COMPANION_VIBE_MOTIONS[0]!}
+            scrollProgress={scrollP}
+            reduced={reduced}
+          />
+        ))}
+      </div>
+      <div className={styles.heroStage}>
+        <div
+          className={styles.heroStageMotion}
+          style={vibeMotionStyle(HERO_VIBE_MOTION, reduced ? 0 : scrollP)}
+        >
+          <div className={styles.heroIdentity}>
+            <JourneyVibeTile
+              slug={vibeCardId}
+              variant="hero"
+              stacked
+              motionHost="external"
+              label={vibeCard.nameTr}
+              motion={HERO_VIBE_MOTION}
+              scrollProgress={scrollP}
+              reduced={reduced}
+            />
+            <div className={styles.heroTitlePlaque}>
+              <h1 className={styles.heroTitle}>Journey</h1>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={styles.heroScrim}
+        style={reduced ? undefined : { opacity: 0.68 + scrollP * 0.28 }}
+        aria-hidden
+      />
+
+      <header className={styles.heroChrome}>
+        <Link href="/recap" className={styles.heroExit} aria-label="Recap arşivine dön">
+          <span className={styles.heroExitArrow} aria-hidden>←</span>
+          <span className={styles.heroExitLabel}>Recap arşivi</span>
+        </Link>
+      </header>
+
+      <div className={styles.heroSpine} aria-hidden />
+
+      <p className={styles.scrollCue} aria-hidden>
+        <span className={styles.scrollCueLine} />
+        <span className={styles.scrollCueText}>Kaydır</span>
+      </p>
+    </section>
+  )
+}

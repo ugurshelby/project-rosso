@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { validateRegister } from '@/lib/auth/validation'
+import { PasswordField } from '@/components/auth/password-field'
 import styles from '../auth.module.css'
 
 export function RegisterForm() {
@@ -31,7 +32,12 @@ export function RegisterForm() {
       password: valid.data.password,
       options: {
         data: { display_name: valid.data.displayName },
-        emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+        // Onay linki callback'e döner; callback session'ı kurup `next`'e yönlendirir.
+        // Kayıt akışında hedef GİRİŞ ekranı (Efendim: "onaydan sonra giriş yap
+        // ekranına gitsin"). `confirmed=1` giriş sayfasında "hesabın doğrulandı,
+        // giriş yap" mesajı için. Diğer akışlar (OAuth) kendi next'ini kullanır,
+        // callback default'u /dashboard bozulmaz.
+        emailRedirectTo: `${window.location.origin}/api/auth/callback?next=/login%3Fconfirmed%3D1`,
       },
     })
 
@@ -101,21 +107,14 @@ export function RegisterForm() {
         />
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="password">
-          Şifre
-        </label>
-        <input
-          id="password"
-          className={styles.input}
-          type="password"
-          autoComplete="new-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="En az 8 karakter"
-        />
-      </div>
+      <PasswordField
+        id="password"
+        label="Şifre"
+        value={password}
+        onChange={setPassword}
+        autoComplete="new-password"
+        placeholder="En az 8 karakter"
+      />
 
       {error && (
         <p className={styles.error} role="alert">

@@ -27,11 +27,14 @@ describe('POST /api/account/delete', () => {
     user?: { id: string; email: string } | null
     reauthError?: boolean
     deleteError?: boolean
+    alreadyDeleted?: boolean
   }) {
-    const deleteUser = vi.fn().mockResolvedValue({
-      error: opts.deleteError ? { message: 'fail' } : null,
+    // KATMAN 1: hesap silme artık SOFT-delete (social_profiles.deleted_at update).
+    const updateEq = vi.fn().mockResolvedValue({ error: opts.deleteError ? { message: 'fail' } : null })
+    const updateFn = vi.fn(() => ({ eq: updateEq }))
+    const selectMaybe = vi.fn().mockResolvedValue({
+      data: opts.alreadyDeleted ? { deleted_at: '2026-07-01T00:00:00Z' } : { deleted_at: null },
     })
-    const removeFn = vi.fn().mockResolvedValue({ error: null })
     return import('@/lib/supabase/server').then((mod) => {
       ;(mod.createClient as ReturnType<typeof vi.fn>).mockResolvedValue({
         auth: {
@@ -43,15 +46,12 @@ describe('POST /api/account/delete', () => {
         },
       })
       ;(mod.createServiceClient as ReturnType<typeof vi.fn>).mockResolvedValue({
-        storage: {
-          from: vi.fn(() => ({
-            list: vi.fn().mockResolvedValue({ data: [{ name: 'job.zip' }] }),
-            remove: removeFn,
-          })),
-        },
-        auth: { admin: { deleteUser } },
+        from: vi.fn(() => ({
+          select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: selectMaybe })) })),
+          update: updateFn,
+        })),
       })
-      return { deleteUser, removeFn }
+      return { updateFn, updateEq }
     })
   }
 
@@ -76,18 +76,30 @@ describe('POST /api/account/delete', () => {
     expect(res.status).toBe(403)
   })
 
-  it('deletes storage files and the auth user on success', async () => {
-    const { deleteUser, removeFn } = await mockClients({
+  it('soft-deletes the profile on success (not hard-delete)', async () => {
+    const { updateFn, updateEq } = await mockClients({
       user: { id: 'u1', email: 'a@b.com' },
     })
     const { POST } = await import('./route')
     const res = await POST(jsonReq(VALID) as never)
     expect(res.status).toBe(200)
-    expect(removeFn).toHaveBeenCalledWith(['u1/job.zip'])
-    expect(deleteUser).toHaveBeenCalledWith('u1')
+    const body = (await res.json()) as { soft_deleted?: boolean }
+    expect(body.soft_deleted).toBe(true)
+    // social_profiles.deleted_at işaretlendi.
+    expect(updateFn).toHaveBeenCalledWith(
+      expect.objectContaining({ deleted_by: 'self', deleted_reason: 'user_requested' }),
+    )
+    expect(updateEq).toHaveBeenCalledWith('user_id', 'u1')
   })
 
-  it('returns 500 if auth user deletion fails', async () => {
+  it('is idempotent when already soft-deleted', async () => {
+    await mockClients({ user: { id: 'u1', email: 'a@b.com' }, alreadyDeleted: true })
+    const { POST } = await import('./route')
+    const res = await POST(jsonReq(VALID) as never)
+    expect(res.status).toBe(200)
+  })
+
+  it('returns 500 if soft-delete update fails', async () => {
     await mockClients({ user: { id: 'u1', email: 'a@b.com' }, deleteError: true })
     const { POST } = await import('./route')
     const res = await POST(jsonReq(VALID) as never)

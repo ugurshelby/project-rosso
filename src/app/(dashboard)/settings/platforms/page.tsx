@@ -2,6 +2,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { PlatformConnectionsSection } from '@/components/settings/platform-connections-section'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { getSpotifyAccessStatus, spotifyEpostasiBiliniyorMu } from '@/lib/spotify/allowlist'
+import { begeniYazmaIzniVarMi } from '@/lib/spotify/scope-durumu'
 
 async function getPlatformStatuses(userId: string) {
   const supabase = await createClient()
@@ -16,9 +18,15 @@ async function getPlatformStatuses(userId: string) {
     (connections ?? []).map((c) => [c.platform, c]),
   )
 
+  // 2026-07-28 (plan 07): Rosso saf Spotify — YT Music + Apple Music kaldırıldı.
   const spotify = byPlatform['spotify']
-  const apple = byPlatform['apple_music']
-  const yt = byPlatform['yt_music']
+
+  // 2026-08-05: beğeni yazma izni (`user-library-modify`) o tarihte eklendi.
+  // Daha önce bağlanmış hesaplarda yok → kalp butonu 403 alır. Kullanıcı
+  // bunu ancak burada görüp yeniden bağlanarak çözebilir.
+  const eskiBaglanti =
+    Boolean(spotify?.is_active) &&
+    !(await begeniYazmaIzniVarMi(userId))
 
   return [
     {
@@ -26,35 +34,41 @@ async function getPlatformStatuses(userId: string) {
       displayName: 'Spotify',
       connected: Boolean(spotify?.is_active),
       lastSyncedAt: spotify?.last_synced_at ?? null,
-    },
-    {
-      platform: 'apple_music' as const,
-      displayName: 'Apple Music',
-      connected: Boolean(apple?.is_active),
-      subscriptionActive: apple?.subscription_active ?? undefined,
-      reAuthRequired: apple?.apple_reauth_required ?? false,
-      lastSyncedAt: apple?.last_synced_at ?? null,
-    },
-    {
-      platform: 'yt_music' as const,
-      displayName: 'YouTube Music',
-      connected: Boolean(yt?.is_active),
-      lastSyncedAt: yt?.last_synced_at ?? null,
+      reAuthRequired: eskiBaglanti,
     },
   ]
 }
 
-export default async function PlatformsPage() {
+interface PlatformsPageProps {
+  searchParams: Promise<{ connected?: string; error?: string }>
+}
+
+export default async function PlatformsPage({ searchParams }: PlatformsPageProps) {
   const user = await requireAuth()
-  const platforms = await getPlatformStatuses(user.id)
+  const [platforms, params, spotifyAccess, spotifyEmailBiliniyor] = await Promise.all([
+    getPlatformStatuses(user.id),
+    searchParams,
+    // FAZ 6: Spotify sınırlı beta'da. Kullanıcı bağlantıyı kurmuş ama allowlist'e
+    // henüz eklenmemişse verisi akmaz — bunu banner'ın ötesinde, sayfaya her
+    // gelişinde görmeli. Yoksa "neden boş?" sorusuyla baş başa kalır.
+    getSpotifyAccessStatus(user.id),
+    // B17: e-posta zaten kayıtlıysa form gösterilmez.
+    spotifyEpostasiBiliniyorMu(user.id),
+  ])
 
   return (
     <>
       <PageHeader
         title="Platform Bağlantıları"
-        subtitle="Spotify, Apple Music ve YouTube Music hesaplarını bağla"
+        subtitle="Spotify hesabını bağla"
       />
-      <PlatformConnectionsSection platforms={platforms} />
+      <PlatformConnectionsSection
+        platforms={platforms}
+        connectedPlatform={params.connected}
+        errorCode={params.error}
+        spotifyAccess={spotifyAccess}
+        spotifyEmailBiliniyor={spotifyEmailBiliniyor}
+      />
     </>
   )
 }

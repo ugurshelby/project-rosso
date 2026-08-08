@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cache } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -7,14 +8,20 @@ import { createClient } from '@/lib/supabase/server'
 /**
  * Mevcut oturum kullanıcısını döner, yoksa null.
  * Hata durumunda da null döner — çağıran taraf patlamaz.
+ *
+ * React cache() sarması (B2.2, 2026-07-18): supabase.auth.getUser() her
+ * çağrıda Supabase Auth sunucusuna AĞ isteği atar (~100-300ms). Layout +
+ * page + iç yardımcılar aynı istekte 2-3 kez çağırınca her sayfa gezinmesi
+ * 1-2 gereksiz Auth gidiş-dönüşü ödüyordu. cache() aynı server-request
+ * içinde sonucu tekilleştirir; istekler arası paylaşmaz (güvenlik değişmez).
  */
-export async function getCurrentUser(): Promise<User | null> {
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
   return user ?? null
-}
+})
 
 /**
  * Server Component / Route Handler içinde oturumu zorunlu kılar.

@@ -1,0 +1,110 @@
+import { type NextRequest, NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
+import { encrypt } from '@/lib/crypto/token-cipher'
+import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
+import { fetchSpotifyIdentity, recordSpotifyAccess } from '@/lib/spotify/allowlist'
+
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const origin = getAppOrigin()
+  const { searchParams } = new URL(req.url)
+  const code = searchParams.get('code')
+  const state = searchParams.get('state')
+  const error = searchParams.get('error')
+
+  if (error) {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_denied`)
+  }
+  if (!code || !state) {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_invalid`)
+  }
+
+  const storedState = req.cookies.get('spotify_oauth_state')?.value
+  if (!storedState || storedState !== state) {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_state_mismatch`)
+  }
+
+  const user = await getCurrentUser()
+  if (!user) {
+    return NextResponse.redirect(`${origin}/login`)
+  }
+
+  const clientId = process.env.SPOTIFY_CLIENT_ID
+  const clientSecret = process.env.SPOTIFY_CLIENT_SECRET
+  if (!clientId || !clientSecret) {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_config`)
+  }
+
+  const redirectUri = `${origin}/api/spotify/callback`
+
+  const tokenRes = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirectUri,
+    }),
+  })
+
+  if (!tokenRes.ok) {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_token_failed`)
+  }
+
+  const tokens = (await tokenRes.json()) as {
+    access_token: string
+    refresh_token: string
+    expires_in: number
+  }
+
+  const expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString()
+
+  // FAZ 6: Spotify kimliğini şimdi öğren. Allowlist'e eklenecek e-posta,
+  // kullanıcının Rosso e-postasından FARKLI olabilir — tahmine bırakmıyoruz.
+  // Allowlist dışındaki kullanıcıda /v1/me'nin kendisi 403 verir; bunu da
+  // dürüstçe kaydediyoruz (kimliği öğrenemedik, ama sorunu biliyoruz).
+  const identity = await fetchSpotifyIdentity(tokens.access_token)
+
+  const supabase = await createClient()
+  const { error: dbError } = await supabase
+    .from('platform_connections')
+    .upsert(
+      {
+        user_id: user.id,
+        platform: 'spotify',
+        access_token: encrypt(tokens.access_token),
+        refresh_token: encrypt(tokens.refresh_token),
+        token_expires: expiresAt,
+        is_active: true,
+        connected_at: new Date().toISOString(),
+        spotify_email: identity.spotifyEmail,
+        spotify_user_id: identity.spotifyUserId,
+      },
+      { onConflict: 'user_id,platform' },
+    )
+
+  if (dbError) {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_db`)
+  }
+
+  // FAZ 6: erişim kaydını aç. 403 aldıysak 'pending' (admin elle eklemeli),
+  // /v1/me çalıştıysa kullanıcı zaten allowlist'te → 'active'.
+  await recordSpotifyAccess(user.id, identity)
+
+  // FAZ 2: yeni bağlantı → recently-played + playlist'leri HEMEN çek (Ferzan senaryosu).
+  // Yeni üye verisinin cron saatini beklemesin. Fire-and-forget; debounce zaten yeni
+  // bağlantıda tetiklenmez (damga henüz boş). Allowlist dışıysa çekecek veri yok.
+  if (!identity.forbidden) {
+    void triggerUserRefresh(user.id, 'both')
+  }
+
+  // 403 → boş sayfaya değil, dürüst mesaja yönlendir (6.3).
+  const query = identity.forbidden ? 'error=spotify_pending_access' : 'connected=spotify'
+  const res = NextResponse.redirect(`${origin}/settings/platforms?${query}`)
+  res.cookies.set('spotify_oauth_state', '', { ...oauthCookieOptions('/'), maxAge: 0 })
+  return res
+}

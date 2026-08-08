@@ -1,17 +1,24 @@
 'use client'
 
-import { useState } from 'react'
-import { CheckCircle, XCircle, AlertCircle, Loader2 } from 'lucide-react'
+import { CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
-export type PlatformId = 'spotify' | 'apple_music' | 'yt_music'
+// 2026-07-28 (plan 07): Rosso saf Spotify.
+export type PlatformId = 'spotify'
 
 interface PlatformConnectionCardProps {
   platform: PlatformId
   displayName: string
   connected: boolean
-  subscriptionActive?: boolean
+  /**
+   * OAuth tamamlandı ama Spotify hesabı allowlist'te DEĞİL — veri akmıyor.
+   * Bu durumda kart "Bağlı" DEMEZ (2026-08-01, Efendim'in bug raporu:
+   * ekranda iki uyarı "kayıtlı değilsin" derken kart "Bağlı ✓" gösteriyordu;
+   * üçü aynı anda doğru olamaz). Canlı kanıt: bir kullanıcının
+   * `is_active=true` ama Spotify /me 403 "user is not registered".
+   */
+  awaitingApproval?: boolean
   reAuthRequired?: boolean
   lastSyncedAt?: string | null
   onConnect: () => void
@@ -21,8 +28,6 @@ interface PlatformConnectionCardProps {
 
 const PLATFORM_COLORS: Record<PlatformId, string> = {
   spotify: '#1DB954',
-  apple_music: '#FC3C44',
-  yt_music: '#FF0000',
 }
 
 function formatLastSync(iso: string): string {
@@ -34,7 +39,7 @@ export function PlatformConnectionCard({
   platform,
   displayName,
   connected,
-  subscriptionActive,
+  awaitingApproval,
   reAuthRequired,
   lastSyncedAt,
   onConnect,
@@ -65,7 +70,11 @@ export function PlatformConnectionCard({
             width: 10,
             height: 10,
             borderRadius: '50%',
-            background: connected ? color : 'var(--color-text-muted)',
+            background: awaitingApproval
+              ? 'var(--color-warning)'
+              : connected
+                ? color
+                : 'var(--color-text-muted)',
             flexShrink: 0,
           }}
         />
@@ -74,7 +83,7 @@ export function PlatformConnectionCard({
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <span style={{ fontWeight: 600, fontSize: 'var(--text-base)' }}>{displayName}</span>
 
-            {connected && !reAuthRequired && (
+            {connected && !reAuthRequired && !awaitingApproval && (
               <CheckCircle
                 size={14}
                 aria-label="Bağlı"
@@ -82,27 +91,54 @@ export function PlatformConnectionCard({
               />
             )}
 
+            {/* neutral: bu bir hata değil, bekleyen bir durum. Accent (mor)
+                kullanılmaz — mor "aksiyon alabilirsin" der, burada kullanıcının
+                yapacağı bir şey yok (dashboard-design.md §3.1). */}
+            {awaitingApproval && <Badge tone="neutral">Onay bekliyor</Badge>}
+
             {reAuthRequired && (
               <Badge tone="error">Yeniden giriş gerekli</Badge>
-            )}
-
-            {connected && platform === 'apple_music' && subscriptionActive === false && (
-              <Badge tone="neutral">Abonelik yok — kütüphane kapalı</Badge>
             )}
           </div>
 
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', marginTop: 2 }}>
-            {connected && lastSyncedAt
-              ? `Son sync: ${formatLastSync(lastSyncedAt)}`
-              : connected
-                ? 'Bağlı'
-                : 'Bağlı değil'}
+            {/* Rozet "yeniden giriş gerekli" diyor; NEDEN gerektiğini burada
+                söylüyoruz. Sebepsiz bir uyarı kullanıcıyı tıklatmaz. */}
+            {reAuthRequired
+              ? 'Beğeni ekleme/çıkarma için yeni izin gerekiyor — yeniden bağlan'
+              : awaitingApproval
+                ? 'Hesap bağlandı, erişim onayı bekleniyor'
+                : connected && lastSyncedAt
+                  ? `Son sync: ${formatLastSync(lastSyncedAt)}`
+                  : connected
+                    ? 'Bağlı'
+                    : 'Bağlı değil'}
           </p>
         </div>
       </div>
 
-      {/* Sağ: aksiyon */}
-      {connected ? (
+      {/* Sağ: aksiyon.
+          İzin eksikse birincil eylem "Kes" DEĞİL "Yeniden bağlan": kullanıcının
+          burada yapması gereken tek şey yetkiyi tazelemek. Önce kesmek zorunda
+          bırakmak, çözümü iki adıma bölüp terk edilme ihtimalini artırırdı.
+          `/api/spotify/connect` var olan bağlantıyı günceller — kesme gerekmez. */}
+      {connected && reAuthRequired ? (
+        <Button
+          variant="primary"
+          onClick={onConnect}
+          disabled={isConnecting}
+          aria-label={`${displayName} iznini yenile`}
+        >
+          {isConnecting ? (
+            <>
+              <Loader2 size={14} className="animate-spin" aria-hidden />
+              Bağlanıyor…
+            </>
+          ) : (
+            'Yeniden bağlan'
+          )}
+        </Button>
+      ) : connected ? (
         <Button
           variant="secondary"
           onClick={onDisconnect}

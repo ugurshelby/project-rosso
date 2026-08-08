@@ -1,0 +1,292 @@
+/* ─── Playlist Hero — "Sakin Dev" (FAZ UI-4, Efendim'in kararı, 2026-07-12)
+
+   Efendim: "hero yazıların altında arama çubuğu grid düzeni kısmı sayfanın
+   altında kalır… sadece o yazıların bulunduğu alanda hero çalışması yapılmalı,
+   arama çubuğu ve playlist ilk sırası kısmı yine aynı kalmalı boyut ve konum
+   olarak."
+
+   → Yalnızca BAŞLIK ALANI büyür. Araç çubuğu ve ızgara dokunulmadan kalır;
+     sayfa açılışında ilk playlist'ler görünmeye devam eder.
+
+   Renkler token'dan gelir; hero metni zemine karşı AA eşiğini geçmelidir
+   (gövde ≥4,5:1, büyük metin ≥3:1). Göz kararı yetmez — palet değişince
+   yeniden ÖLÇ (bkz. gece paleti dersi). */
+
+/* G-FAZ 3: "Araçlar" bölümü kalktıktan sonra hero ile toolbar arasındaki
+   space-8 fazla geldi — toolbar kendi üst boşluğunu alıyor (playlists.module).
+   Hero space-6'ya çekildi; toplam nefes korunur, boşluk şişmez. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0; /* uzun başlık ızgarayı taşırmasın */
+}
+
+/* Font ailesi BİLEREK belirtilmedi — mevcut PageHeader da belirtmiyor, gövde
+   fontunu miras alıyor. Yeni font İCAT ETMİYORUZ (Efendim: mevcut dil korunacak). */
+.title {
+  font-size: var(--text-4xl); /* mobil taban: 36px */
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05; /* dev başlıkta 1.25 çok gevşek durur */
+  color: var(--color-text-primary);
+  margin: 0;
+  text-wrap: balance;
+  -webkit-font-smoothing: antialiased;
+}
+
+.subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
+  margin: 0;
+  max-width: 42ch; /* satır uzunluğu okunabilir kalsın */
+}
+
+/* ─── Sayı şeridi — "Sessiz Şerit"
+   Başlıkla YARIŞMAZ, onu tamamlar. Rakam orta boy, etiket küçük ve soluk. */
+.stats {
+  display: flex;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+/* `dl`/`dt`/`dd` anlamsal olarak doğru (terim + tanım), ama HTML'de `dt` (etiket)
+   önce gelir. Görsel sıra ters olmalı: RAKAM üstte, etiket altta.
+   → column-reverse. Ekran okuyucu DOM sırasını okur, görsel sıra onu etkilemez. */
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.stat dd {
+  margin: 0; /* tarayıcı varsayılanı: dd'nin sol boşluğu var */
+}
+
+.statValue {
+  font-size: var(--text-2xl); /* 24px — hero'yu bastırmaz */
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums; /* rakamlar zıplamasın */
+}
+
+.statLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  letter-spacing: 0.06em;
+}
+
+/* ─── Aksiyon şeridi (G-FAZ 0, 2026-08-02) ───
+   Eskiden "Araçlar" başlığı altında iki büyük kart vardı (~209px) ve
+   kütüphaneyi ekranın altına itiyordu. Artık hero'nun içinde ghost buton:
+   yönlendirir, panel açmaz, hero'yu boğmaz. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* WCAG dokunma hedefi — mobilde 44px'in altına inmez. */
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.action:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-hover);
+  color: var(--color-text-primary);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Otomasyon açıksa küçük accent nokta — "bir şey çalışıyor" sinyali. */
+.actionDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+/* ─── Masaüstü: sayılar başlığın SAĞINDA (Efendim'in isteği) ─── */
+@media (min-width: 768px) {
+  .title {
+    font-size: var(--text-5xl); /* 48px */
+  }
+}
+
+@media (min-width: 1024px) {
+  .headRow {
+    flex-direction: row;
+    align-items: flex-end; /* taban çizgileri hizalı — "sakin" duruş */
+    justify-content: space-between;
+    gap: var(--space-8);
+  }
+
+  .title {
+    font-size: var(--text-6xl); /* 72px — "Sakin Dev" */
+  }
+
+  .stats {
+    flex-shrink: 0;
+    padding-bottom: var(--space-1); /* alt başlıkla optik hizalama */
+  }
+}
+
+/* ── FAZ 2.4: Hero'da ÜÇ KART — Create · Mood · Liked ──────────────────────
+   Efendim kararı (2026-08-07). Önceki iki düğme AYNI sayfaya gidiyordu.
+
+   Üçünün yapısı/boyutu/tipografisi AYNI; `Mood` yalnız renk ve efektte
+   ayrışır — dashboard-design.md §4.1 (Von Restorff): aynı yapı + farklı
+   renk = göz oraya gider. Yapıyı da değiştirmek hiyerarşiyi bozardı. */
+
+.heroCards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.heroCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* WCAG dokunma hedefi — mobilde de 44px'in altına inmez. */
+  min-height: 96px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)),
+    var(--color-surface) 52%
+  );
+  color: var(--color-text-primary);
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+/* Işık üstten (§3.2) — her yöne yayılan glow YASAK. */
+.heroCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .heroCard:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+  }
+}
+
+.heroCard:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.heroCardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+  color: var(--color-accent);
+  margin-bottom: var(--space-1);
+}
+
+/* Başlık butonun ÜSTÜNDE, tek kelime İngilizce (Efendim'in açık isteği). */
+.heroCardTitle {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.heroCardDesc {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  line-height: 1.4;
+}
+
+/* ── Mood: TEK bilinçli renk sapması ──────────────────────────────────────
+   Sarı-turuncu-mor geçiş + canlı ışık. Bu sapma YALNIZ bu karta özeldir,
+   palete genel bir kapı açmaz (mobil-design.md §4.1 ile aynı kural). */
+.heroCardMood {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, #f59e0b 22%, var(--color-surface)),
+    color-mix(in srgb, #ec4899 16%, var(--color-surface)) 46%,
+    color-mix(in srgb, var(--color-accent) 26%, var(--color-surface))
+  );
+  border-color: color-mix(in srgb, #f59e0b 28%, var(--color-border));
+}
+
+.heroCardMood .heroCardIcon {
+  background: rgba(0, 0, 0, 0.28);
+  color: #fcd34d;
+}
+
+.heroCardMood .heroCardDesc {
+  color: color-mix(in srgb, var(--color-text-primary) 72%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .heroCardMood:hover {
+    border-color: #fcd34d;
+  }
+}
+
+/* Dar ekran: üç kart yan yana sıkışmasın — ama YATAY SCROLL YASAK,
+   bu yüzden sarmalanır (§18). */
+@media (max-width: 520px) {
+  .heroCards {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+  }
+
+  .heroCard {
+    min-height: 84px;
+    padding: var(--space-3);
+  }
+
+  .heroCardDesc {
+    display: none; /* dar ekranda başlık yeter — kırpma/ellipsis yerine gizle */
+  }
+}

@@ -1,0 +1,182 @@
+/* Kart 7 — "The Radar Scan" (FAZ R1.5).
+   ★ Tarif kabul kriteridir:
+     1. NEFES ANI — Kart 3/4'ün görsel şöleninden sonra düz siyah zemin.
+        Radyal parlama/glow YOK (bilinçli: diğer kartlardan ayrışır)
+     2. Boşluk tasarımın kendisi — üst ve alt blok arasında devasa aralık
+     3. Mobil: iki eşit satır · Masaüstü: tarih SAĞA yaslı asimetrik
+     4. Pullar KÜÇÜK (clamp 40-64px) — dev tarihi ezmemeli
+     5. Sarma garantisi: max-width 20ch + balance. Ellipsis YASAK */
+
+.frame {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  /* Düz siyah — nefes anı. Kart 5/6'daki .glow katmanı burada YOK. */
+  background: #050506;
+  container-type: size;
+  overflow: hidden;
+}
+
+/* H-FAZ 0: dikey padding `cqw` (genişlik) tabanlıydı — dar telefonda ~20px'e
+   düşüp story-bar ve künye şeridinin altına giriyordu. Yatay padding aynı
+   kalır; dikeyi chrome token'ından gelir. */
+.content {
+  height: 100%;
+  width: 100%;
+  padding: var(--recap-chrome-top, 40px) clamp(1.25rem, 5cqw, 3.5rem)
+    var(--recap-chrome-bottom, 56px);
+  display: grid;
+  /* Mobil: iki eşit parça — üstte tarih, altta pullar. */
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+}
+
+/* ── Üst blok ── */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.5rem, 1.5cqw, 0.7rem);
+  letter-spacing: 0.2em;
+  color: var(--color-text-tertiary);
+  margin-bottom: clamp(0.5rem, 1.5cqh, 1rem);
+}
+
+.date {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.5rem, 16cqi, 8rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  margin: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+  text-wrap: balance;
+}
+
+.meta {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1rem, 4.5cqi, 2rem);
+  line-height: 1;
+  color: var(--color-text-secondary);
+  margin: clamp(0.5rem, 2cqh, 1.25rem) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.5em;
+}
+
+.metaUnit {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.55rem, 1.5cqw, 0.72rem);
+  letter-spacing: 0.18em;
+  opacity: 0.5;
+}
+
+/* ── Alt blok: minimal pullar ── */
+.stamps {
+  display: flex;
+  /* Mobil: dikey liste, SOLA dayalı (tarif). */
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.6rem, 2.5cqh, 1.25rem);
+  min-width: 0;
+}
+
+.stamp {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.6rem, 2cqw, 1rem);
+  min-width: 0;
+}
+
+/* Pul boyutu — küçük olması ZORUNLU (dev tarihi ezmemeli).
+   H-FAZ 3 (2026-08-02): alt bölge çok boş kalıyordu (R3). Alt ve üst sınır
+   bir kademe yükseltildi; oran korunuyor, tarih hâlâ baskın. */
+.thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: clamp(52px, 8cqw, 80px);
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.imgFallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+}
+
+.cap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.capTitle {
+  font-family: var(--font-social), var(--font-sans), sans-serif;
+  font-weight: 700;
+  font-size: clamp(0.75rem, 2.2cqw, 1.05rem);
+  line-height: 1.15;
+  color: var(--color-text-primary);
+  /* Kesme yasak — sarma garantisi (tarif). */
+  max-width: 20ch;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+  text-wrap: balance;
+}
+
+.capArtist {
+  font-family: var(--font-mono), monospace;
+  font-size: clamp(0.5rem, 1.4cqw, 0.7rem);
+  color: var(--color-text-tertiary);
+  max-width: 22ch;
+  overflow-wrap: break-word;
+}
+
+/* ── Masaüstü: tarih sağa asimetrik, pullar yatay ── */
+@media (min-width: 900px) {
+  .head {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .meta {
+    justify-content: flex-end;
+  }
+
+  .stamps {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: clamp(2rem, 4cqw, 4rem);
+  }
+
+  .stamp {
+    flex: 0 1 auto;
+  }
+}

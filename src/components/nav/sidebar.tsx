@@ -2,37 +2,86 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/cn'
-import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { NAV_ITEMS } from './nav-config'
+import { useSidebar } from '@/lib/sidebar-context'
 import styles from './nav.module.css'
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function Sidebar({ displayName }: { displayName: string }) {
-  const pathname = usePathname()
-  const initial = displayName.trim().charAt(0).toUpperCase() || '?'
+interface SidebarProps {
+  displayName: string
+  avatarUrl?: string | null
+  unreadCount?: number
+  /**
+   * P0.3 faz kilidi: kullanıcının fazında AÇIK olmayan rotalar. Menüde
+   * gösterilmez — boş/kilitli sayfaya götüren bağlantı sunmayız.
+   * Sunucuda hesaplanır (layout), buraya hazır gelir.
+   */
+  lockedHrefs?: string[]
+}
 
+export function Sidebar({
+  displayName,
+  avatarUrl,
+  unreadCount = 0,
+  lockedHrefs = [],
+}: SidebarProps) {
+  const pathname = usePathname()
+  const { collapsed, setCollapsed } = useSidebar()
+  const items = NAV_ITEMS.filter((item) => !lockedHrefs.includes(item.href))
   return (
-    <aside className={styles.sidebar}>
-      <Link href="/dashboard" className={styles.logo} aria-label="Rosso — Ana sayfa">
-        <span className={styles.logoWordmark}>Rosso</span>
+    <aside className={cn(styles.sidebar, collapsed && styles.sidebarCollapsed)}>
+      {/* Hamburger toggle */}
+      <button
+        type="button"
+        className={styles.hamburger}
+        aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
+        aria-expanded={!collapsed}
+        onClick={() => setCollapsed(!collapsed)}
+      >
+        <span className={cn(styles.hLine, styles.hLine1, collapsed && styles.hLine1Open)} />
+        <span className={cn(styles.hLine, styles.hLine2, collapsed && styles.hLine2Open)} />
+        <span className={cn(styles.hLine, styles.hLine3, collapsed && styles.hLine3Open)} />
+      </button>
+
+      <Link
+        href="/dashboard"
+        className={styles.logo}
+        aria-label="Rosso — Ana sayfa"
+      >
+        {collapsed ? (
+          <span className={styles.logoMark} aria-hidden>R</span>
+        ) : (
+          <span className={styles.logoWordmark}>Rosso</span>
+        )}
       </Link>
 
       <nav className={styles.nav} aria-label="Ana menü">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
+          const showBadge = href === '/messages' && unreadCount > 0
           return (
             <Link
               key={href}
               href={href}
               className={cn(styles.navItem, active && styles.navItemActive)}
               aria-current={active ? 'page' : undefined}
+              title={collapsed ? label : undefined}
             >
-              <Icon size={17} aria-hidden />
-              {label}
+              <span className={styles.navIconWrap}>
+                <Icon size={17} aria-hidden />
+                {showBadge && (
+                  <span className={styles.navBadge} aria-hidden>
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </span>
+              {!collapsed && label}
+              {!collapsed && showBadge && <span className="sr-only">{unreadCount} okunmamış</span>}
             </Link>
           )
         })}
@@ -43,15 +92,25 @@ export function Sidebar({ displayName }: { displayName: string }) {
       <div className={styles.footer}>
         <Link
           href="/profile"
-          className={cn(styles.profile, isActive(pathname, '/profile') && styles.navItemActive)}
+          className={cn(
+            styles.profile,
+            isActive(pathname, '/profile') && styles.navItemActive
+          )}
           aria-current={isActive(pathname, '/profile') ? 'page' : undefined}
+          title={collapsed ? displayName : undefined}
         >
           <span className={styles.avatar} aria-hidden>
-            {initial}
+            <UserAvatar
+              src={avatarUrl}
+              name={displayName}
+              alt={displayName}
+              imgClassName={styles.avatarImg}
+            />
           </span>
-          <span className={styles.profileName}>{displayName}</span>
+          {!collapsed && (
+            <span className={styles.profileName}>{displayName}</span>
+          )}
         </Link>
-        <ThemeToggle />
       </div>
     </aside>
   )

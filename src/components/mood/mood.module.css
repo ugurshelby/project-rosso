@@ -1,0 +1,260 @@
+/* FAZ MOOD — /mood yüzeyi. Playlist sayfasıyla aynı İSKELET (kart ızgarası +
+   detay hero + TrackTable) ama mood'un kendi cazibesi var: üretilmiş SVG kapak
+   + mood-özel atmosfer. Bu dosya: liste başlığı, mood hero, "Spotify'a ekle" pill. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.detailPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ── Liste başlığı ──────────────────────────────────────────────────────── */
+.eyebrow {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+}
+
+.title {
+  font-size: var(--text-3xl, 1.875rem);
+  font-weight: var(--font-bold);
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.subtitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+.header {
+  margin-bottom: var(--space-2);
+}
+
+/* ── Detay: geri linki ──────────────────────────────────────────────────── */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.backLink:hover {
+  color: var(--color-text-primary);
+}
+
+/* Paket hazırlanıyor durumu (2026-08-01, Aşama 3 · paket #6).
+   `mood_pkg` üretilene kadar sayfa CANLI HESABA DÜŞMEZ — bu durumu gösterir
+   (§12.4-A bağlayıcı kuralı). Dashboard'daki `.statsPreparing` ile aynı dil. */
+.preparing {
+  margin: 0;
+  padding: var(--space-8) 0;
+  text-align: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+}
+
+/* ── Mood HERO — sinematik. SVG kapak + mood renginden beslenen atmosfer.
+   Kapağın baskın rengi CSS değişkeniyle geliyor (--mood-tint), her mood kendi
+   renginde yıkanıyor. Playlist hero'sundan farkı: gerçek foto değil, üretilmiş
+   sanat kapak → daha büyük, ortalanmış, ışıltılı bir vitrin. ────────────── */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-5);
+  overflow: hidden;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border-radius: var(--radius-xl);
+  isolation: isolate;
+  background:
+    radial-gradient(
+      120% 140% at 15% 0%,
+      color-mix(in srgb, var(--mood-tint, var(--color-accent)) 30%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(160deg, var(--color-bg-elevated) 0%, var(--color-bg) 100%);
+}
+
+/* alt karartma — metin okunurluğu (kapaktan bağımsız garanti) */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    color-mix(in srgb, var(--color-bg) 55%, transparent) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    gap: var(--space-6);
+    padding: var(--space-8) var(--space-8) var(--space-6);
+  }
+}
+
+/* SVG kapak — büyük, kare, yumuşak gölge + ince aydınlık kenar. */
+.heroCover {
+  width: clamp(128px, 34vw, 240px);
+  height: clamp(128px, 34vw, 240px);
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow:
+    0 20px 48px rgb(0 0 0 / 0.5),
+    0 0 0 1px color-mix(in srgb, var(--mood-tint, var(--color-accent)) 35%, transparent);
+}
+
+.heroCover svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.heroBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-bottom: var(--space-1);
+}
+
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--mood-tint, var(--color-accent)) 78%, var(--color-text-primary));
+  margin: 0;
+}
+
+.heroTitle {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(var(--text-2xl), 6vw, var(--text-4xl, 2.25rem));
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  margin: 0;
+  line-height: 1.05;
+}
+
+.heroTagline {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+  margin: 0;
+  max-width: 44ch;
+}
+
+.heroCount {
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+/* ── Eylem şeridi ───────────────────────────────────────────────────────── */
+.actionStrip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* "Spotify'a ekle" — GERÇEK bir pill (hap) buton. Metin sığar, ikon soldadır.
+   (Eski hata: 48px yuvarlak ikon dairesine metin sıkıştırılmıştı → "potify ekle".) */
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--duration-base) ease, transform 80ms ease, opacity 120ms ease;
+}
+
+.addButton:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.addButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.addButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.addButton:disabled {
+  cursor: default;
+}
+
+/* "Eklendi" başarı hâli — dolu accent yerine sakin başarı rengi */
+.addButtonDone {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  color: var(--color-success);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-success) 40%, transparent);
+}
+
+.addButtonDone:hover {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+}
+
+.actionMsg {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.actionMsgError {
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+.spin {
+  animation: moodSpin 0.8s linear infinite;
+}
+
+@keyframes moodSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

@@ -36,7 +36,7 @@ const OVERFLOW = `(() => {
 })()`
 
 async function main() {
-  const outDir = path.join('docs', 'audit', 'before')
+  const outDir = path.join('..', 'rosso-audit', 'before')
   await mkdir(outDir, { recursive: true })
   const browser = await chromium.launch({ headless: true })
   const overflow = {}
@@ -56,7 +56,7 @@ async function main() {
     await ctx.close()
   }
 
-  await writeFile(path.join('docs', 'audit', 'faz0-overflow.json'), JSON.stringify(overflow, null, 2))
+  await writeFile(path.join('..', 'rosso-audit', 'faz0-overflow.json'), JSON.stringify(overflow, null, 2))
   await browser.close()
   console.log('done', Object.keys(overflow).length, 'overflow cases')
 }

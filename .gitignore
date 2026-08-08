@@ -90,21 +90,25 @@ screenshots/
 # Railway/Vercel ham log dökümleri — teşhis için indirilir, repoya girmez.
 docs/logs.*.json
 
-# 🔴 Playwright oturum durumu — CANLI Supabase erişim token'ı taşır.
-# 2026-08-08: görsel denetim betiği bunu docs/audit/ altına yazdı, commit'ten
-# hemen önce yakalandı (3.180 karakterlik gerçek jeton). Betik her koşuda
-# yeniden üretir — bir dahaki sefere gözden kaçmasın.
+# ══════════════════════════════════════════════════════════════════════════
+# 🔴 DENETİM ÇIKTILARI — REPOYA GİRMEZ (Efendim kararı, 2026-08-08)
+#
+# Tüm denetim malzemesi repo AĞACININ DIŞINDA durur:
+#     ../rosso-audit/                     ← 847 MB
+#       ├── <TARIH>/                      rapor + ham ölçüm (overflow.json)
+#       ├── <TARIH>-shots/                ekran görüntüleri
+#       ├── <TARIH>-performans/           Lighthouse json/html
+#       └── .auth-state.json              🔴 CANLI Supabase token'ı
+#
+# ÜÇ AYRI OLAY bu kararı doğurdu, üçü de commit sırasında yakalandı:
+#   1. `fullPage` çekimler 772 MB tuttu; gecmis-1920.png tek başına 52 MB
+#      (GitHub sınırı 50). Git geçmişi kalıcı — commit yeniden kurulmak
+#      zorunda kaldı (4365045 → 0a3d90c).
+#   2. `.auth-state.json` 3.180 karakterlik gerçek erişim jetonu taşıyordu.
+#   3. Denetim betiğinin ham çalışma logu e-posta sızdırıyordu.
+#
+# Repoda kalan: yalnız BULGU. Rapor sayıyla anlatır; kanıt yereldedir.
+# Betik (scripts/dashboard-gorsel-dogrulama.mjs) yolları kendi kurar.
+# ══════════════════════════════════════════════════════════════════════════
+docs/audit/
 **/.auth-state.json
-
-# Denetim betiklerinin ham çalışma logları — kimlik/e-posta sızdırabilir.
-# Bulgular rapora yazılır, ham log repoda tutulmaz.
-docs/audit/**/*run*.log
-
-# 🔴 GÖRSEL DOĞRULAMA EKRAN GÖRÜNTÜLERİ — REPOYA GİRMEZ.
-# 2026-08-08 dersi: `fullPage` çekimler 772 MB tuttu, tek dosya 52 MB
-# (GitHub sınırı 50 MB) — commit'ten sonra yakalandı, commit yeniden kuruldu.
-# Kanıt görüntüleri repo DIŞINDA durur:
-#     ../rosso-audit-shots/YYYY-AA-GG/
-# Rapor bulguyu SAYIYLA anlatır; görüntü yalnız yerel doğrulama içindir.
-docs/audit/**/shots/
-docs/audit/**/*.png

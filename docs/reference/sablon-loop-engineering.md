@@ -27,7 +27,7 @@ FAZ 1 — SORUN VE KAPSAM (döngü başlamadan bir kez)
 
 ## Otoriteler
 landing-design.md · landing-page-rehberi.md · kural-frontend-akisi.md · uygulamali-vizyon.md
-[Diğer: docs/audit/landing-responsive-audit.md]
+[Diğer: ../rosso-audit/landing-responsive-audit.md]
 
 ## Kapsam
 ✅ Bu loop: [hero | vitrin | auth-shell | marketing-theme — en fazla 2 alan]
@@ -57,7 +57,7 @@ FAZ 2 — DÜZELT (her turda tekrarla)
 1. node scripts/ui-revision-screenshots.mjs
 2. node scripts/faz0-audit-fast.mjs
 3. node scripts/faz1-dogrula.mjs
-4. İncele: docs/audit/ui-revision/landing-{320,768,1440}.png, login-320 (before/ altından karşılaştır)
+4. İncele: ../rosso-audit/ui-revision/landing-{320,768,1440}.png, login-320 (before/ altından karşılaştır)
 5. faz0-overflow.json: home + login @ 320, 768, 1440 kayıt sayısı
 
 ### TUR N — KARAR

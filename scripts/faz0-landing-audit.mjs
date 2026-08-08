@@ -1,6 +1,6 @@
 /**
  * FAZ 0 — Landing/auth responsive audit (read-only).
- * Çıktı: docs/audit/before/ + docs/audit/faz0-overflow.json
+ * Çıktı: ../rosso-audit/before/ + ../rosso-audit/faz0-overflow.json
  */
 import { chromium } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -36,7 +36,7 @@ const OVERFLOW_SCRIPT = `[...document.querySelectorAll('*')].filter(el => {
 }))`
 
 async function main() {
-  const outDir = path.join('docs', 'audit', 'before')
+  const outDir = path.join('..', 'rosso-audit', 'before')
   await mkdir(outDir, { recursive: true })
 
   const browser = await chromium.launch()
@@ -65,7 +65,7 @@ async function main() {
   }
 
   await writeFile(
-    path.join('docs', 'audit', 'faz0-overflow.json'),
+    path.join('..', 'rosso-audit', 'faz0-overflow.json'),
     JSON.stringify(overflowReport, null, 2),
     'utf8',
   )

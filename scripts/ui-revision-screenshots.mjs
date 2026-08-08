@@ -1,6 +1,6 @@
 /**
  * UI revision görsel tur — landing + vitrin + manifesto önizleme.
- * Çıktı: docs/audit/ui-revision/
+ * Çıktı: ../rosso-audit/ui-revision/
  *
  * Kullanım: npm run dev ardından node scripts/ui-revision-screenshots.mjs
  */
@@ -29,7 +29,7 @@ async function freeze(page) {
 }
 
 async function main() {
-  const outDir = path.join('docs', 'audit', 'ui-revision')
+  const outDir = path.join('..', 'rosso-audit', 'ui-revision')
   await mkdir(outDir, { recursive: true })
 
   const browser = await chromium.launch()
@@ -73,7 +73,7 @@ async function main() {
   }
 
   await browser.close()
-  console.log('UI revision screenshots → docs/audit/ui-revision/')
+  console.log('UI revision screenshots → ../rosso-audit/ui-revision/')
 }
 
 main().catch((e) => {

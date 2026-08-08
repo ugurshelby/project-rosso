@@ -29,7 +29,7 @@ FAZ 1 — SORUN VE KAPSAM (önce bunu netleştir, sonra koda geç)
 1. docs/reference/kural-frontend-akisi.md
 2. docs/design/katmanlar/[KATMAN]-design.md
 3. [Varsa: landing-page-rehberi.md · uygulamali-vizyon.md · kuzey-yildizi.md]
-4. [Varsa mevcut teşhis: docs/audit/landing-responsive-audit.md]
+4. [Varsa mevcut teşhis: ../rosso-audit/landing-responsive-audit.md]
 
 ## Kapsam — BU TURDA
 ✅ Yap: [dosya/bölüm listesi]
@@ -52,7 +52,7 @@ FAZ 2 — DÜZELT (uygula)
 - Dev: npm run dev (3847) — yoksa başlat
 
 ## Baseline (kod değiştirmeden önce)
-1. node scripts/ui-revision-screenshots.mjs  → docs/audit/ui-revision/
+1. node scripts/ui-revision-screenshots.mjs  → ../rosso-audit/ui-revision/
 2. [Gerekirse] node scripts/faz0-audit-fast.mjs → taşma envanteri
 3. Gap analizi: otoritelere karşı madde madde geçti / kısmen / eksik
 

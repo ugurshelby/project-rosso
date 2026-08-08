@@ -1,5 +1,5 @@
 /**
- * Dashboard görsel doğrulama — docs/audit/cursor-gorsel-dogrulama-direktifi.md
+ * Dashboard görsel doğrulama — ../rosso-audit/cursor-gorsel-dogrulama-direktifi.md
  *
  * Hedef: https://project-rosso.vercel.app (canlı üretim — localhost DEĞİL)
  *
@@ -8,20 +8,21 @@
  *
  * Kimlik: .env.local → ROSSO_EMAIL / ROSSO_PASSWORD
  *
- * ── ÇIKTI YERLERİ (2026-08-08'de ayrıldı) ────────────────────────────────
- *   Rapor + ham ölçüm  → docs/audit/<TARIH>/{raporu.md, overflow.json}
- *   Ekran görüntüleri   → ../rosso-audit-shots/<TARIH>/     ← REPO DIŞI
- *   Oturum durumu       → ../rosso-audit-shots/.auth-state.json  ← REPO DIŞI
+ * ── ÇIKTININ TAMAMI REPO DIŞI (Efendim kararı, 2026-08-08) ───────────────
+ *   ../rosso-audit/<TARIH>/          raporu.md + overflow.json
+ *   ../rosso-audit/<TARIH>-shots/    ekran görüntüleri
+ *   ../rosso-audit/.auth-state.json  🔴 canlı Supabase token'ı
  *
- * 🔴 NEDEN REPO DIŞI (iki ayrı olay, ikisi de commit sırasında yakalandı):
+ * 🔴 NEDEN (üç olay, üçü de commit sırasında yakalandı):
  *   1. `fullPage` çekimler **772 MB** tuttu; `gecmis-1920.png` tek başına
  *      52 MB (GitHub sınırı 50 MB). Git geçmişi kalıcıdır — sonradan silmek
- *      boyutu geri getirmez.
+ *      boyutu geri getirmez, commit yeniden kurulmak zorunda kaldı.
  *   2. `.auth-state.json` **canlı Supabase erişim token'ı** taşıyor
  *      (3.180 karakterlik gerçek jeton). Repoya girerse hesap ele geçer.
+ *   3. Ham çalışma logu kullanıcı e-postasını sızdırıyordu.
  *
- *   Rapor bulguyu SAYIYLA anlatır; görüntü yalnız yerel doğrulama içindir.
- *   `.gitignore` her ikisini de ayrıca engelliyor (kemer + askı).
+ *   Repoda kalan yalnız BULGU: rapor sayıyla anlatır, kanıt yereldedir.
+ *   `.gitignore` `docs/audit/` yolunu ayrıca engelliyor (kemer + askı).
  */
 import { chromium } from '@playwright/test'
 import { mkdir, writeFile, access } from 'node:fs/promises'
@@ -40,11 +41,11 @@ const TARIH = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 }).format(new Date())
 
-const OUT = path.join('docs', 'audit', TARIH)
-/** Ağır ikili çıktılar repo AĞACININ DIŞINDA — bkz. üstteki gerekçe. */
-const SHOTS_ROOT = path.join('..', 'rosso-audit-shots')
-const SHOTS = path.join(SHOTS_ROOT, TARIH)
-const STATE = path.join(SHOTS_ROOT, '.auth-state.json')
+/** Denetim çıktılarının TAMAMI repo ağacının dışında — bkz. üstteki gerekçe. */
+const AUDIT_ROOT = path.join('..', 'rosso-audit')
+const OUT = path.join(AUDIT_ROOT, TARIH)
+const SHOTS = path.join(AUDIT_ROOT, `${TARIH}-shots`)
+const STATE = path.join(AUDIT_ROOT, '.auth-state.json')
 
 const VIEWPORTS = [
   { width: 375, height: 812, label: '375' },
@@ -568,6 +569,8 @@ function buildReport({ findings, matrix, redirects, consoleAll, dynamicRoutes })
 }
 
 async function main() {
+  // Her ikisi de repo dışında ve ilk koşuda yok — ikisini de kur.
+  await mkdir(OUT, { recursive: true })
   await mkdir(SHOTS, { recursive: true })
   const browser = await chromium.launch({ headless: true })
 

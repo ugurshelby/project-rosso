@@ -31,10 +31,10 @@
 
 | Katman | Rapor | Ne ölçtü |
 |---|---|---|
-| Görsel / geometri | `docs/audit/2026-08-08/raporu.md` (Cursor) | 24 rota × 6 çözünürlük, taşma/çökme/dokunma hedefi |
-| Performans / erişilebilirlik | `docs/audit/2026-08-08-performans/raporu.md` (Claude) | 8 rota Lighthouse + Core Web Vitals + kısıtlı ölçüm |
+| Görsel / geometri | `../rosso-audit/2026-08-08/raporu.md` (Cursor) | 24 rota × 6 çözünürlük, taşma/çökme/dokunma hedefi |
+| Performans / erişilebilirlik | `../rosso-audit/2026-08-08-performans/raporu.md` (Claude) | 8 rota Lighthouse + Core Web Vitals + kısıtlı ölçüm |
 
-- [x] **1. Birleştir** ✅ → [`../audit/2026-08-08-birlesik-rapor.md`](../audit/2026-08-08-birlesik-rapor.md)
+- [x] **1. Birleştir** ✅ → `../rosso-audit/2026-08-08-birlesik-rapor.md`
 - [x] **2. Mobil app'te aynı sınıfları ara** ✅ — 8 sınıf tarandı, **mobil
       çoğundan yapısal olarak bağışık** (`TabBar` `flex:1`, 65 a11y etiketi)
 - [x] **3. Tek uygulama planına dök** ✅ → [`denetim-duzeltme-plani.md`](denetim-duzeltme-plani.md)
@@ -102,7 +102,7 @@ APK: `cd apps\mobile && npm run build:apk`
 → [`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md)
 (M0–M7, KDOÖ + loop şablonları, geçiş matrisleri)
 
-FAZ 0 teşhisi hazır: `docs/audit/landing-responsive-audit.md` (2026-08-05).
+FAZ 0 teşhisi hazır: `../rosso-audit/landing-responsive-audit.md` (2026-08-05).
 
 - [ ] **M0** — Baseline (salt okuma)
 - [ ] **M1** — Responsive omurga

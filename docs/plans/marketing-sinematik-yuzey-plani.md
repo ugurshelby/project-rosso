@@ -404,10 +404,17 @@ ağırlığı**. Kök neden ölçüldü: tek düzen hesabı **903 ms** (262/262 
 5. `build` + `test` + `lint` + `type-check`
 6. Özet rapor: `../rosso-audit/marketing-sinematik-sonuc-YYYY-MM-DD.md` (yeni)
 
-**ONAY:**
-- [ ] Bölüm 1 başarı kriterleri V1–V8
-- [ ] 10 sayfa × 3 genişlik matrisi tamam
+**ONAY — 2026-08-09:**
+- [x] 10 sayfa × 3 genişlik matrisi — **30/30 hücre temiz**
+- [x] Müfettiş A bölümü — hardcoded hex **0**, motion temiz, reduced-motion var
+- [x] `faz0-audit-fast` + `ui-revision-screenshots` koştu (9/9 PNG)
+- [x] `type-check` · **515/515** test · `build`
+- [ ] 🔴 **V7 LCP < 2.500 ms — KARŞILANMADI** (6.116 ms). Kalan darboğaz
+      **JS bundle** (357 KB / 19 dosya); landing yalnız 4 client bileşeni
+      kullanıyor, ağırlık uygulama kabuğundan geliyor → **ayrı faz**.
 - [ ] **Efendim görsel turu** (gerçek cihaz — otomatik ölçülemez)
+
+📄 Sonuç raporu: `../rosso-audit/marketing-sinematik-sonuc-2026-08-09.md`
 
 **Agent prompt:**
 > M7 uygula: tam denetim, kod değiştirme yalnız regresyon varsa. Sonuç raporu yaz.
@@ -457,7 +464,7 @@ Agent: bu dosyayı (`marketing-sinematik-yuzey-plani.md`) okur → ilgili faz
 - [x] **M4** — Özellikler + 3 adım + CTA ✅ (2026-08-09: matris TAM geçti, düzeltme gerekmedi)
 - [x] **M5** — Auth yüzeyleri ✅ (2026-08-09: 12/12 hücre temiz; 'sol panel kayboluyor' iddiası bayat — mobileStory var)
 - [x] **M6** — Pricing · blog · help · privacy ✅ (2026-08-09: 15/15 hücre temiz; /terms kararı: link YOK, rota gereksiz)
-- [ ] **M7** — Tam denetim
+- [x] **M7** — Tam denetim ✅ (2026-08-09: 30/30 hücre · ⚠ LCP hedefi tutmadı, kök neden JS bundle)
 - [ ] **Efendim** — Gerçek cihaz görsel turu
 
 ---

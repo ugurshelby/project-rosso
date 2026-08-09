@@ -19,7 +19,18 @@ import { coverFallback } from '@/lib/cover-fallback'
 import { colors, radius as radiusToken } from '@/theme/tokens'
 import { Text } from '@/components/ui'
 
-export function UserAvatar({
+/**
+ * ⚡ `React.memo` — liste satırlarında ZORUNLU (mobil-design.md §13 · M5).
+ *
+ * 🔴 Ölçüldü (2026-08-10): bu bileşen `FlatList` satırlarının içinde
+ *    kullanılıyordu ama memo'suzdu. Sonuç: liste her kaydırma frame'inde
+ *    görünür TÜM satırları yeniden çiziyordu — 142 listelik ya da 2.686
+ *    beğenilik ekranlarda kaydırma takılır.
+ *
+ * ⚠ Memo'nun işe yaraması prop'ların **stabil** olmasına bağlı; çağıran
+ *   taraf inline nesne/fonksiyon veriyorsa memo hiç tutmaz.
+ */
+export const UserAvatar = React.memo(function UserAvatar({
   url,
   name,
   size = 40,
@@ -80,7 +91,7 @@ export function UserAvatar({
       </Text>
     </View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   border: { borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },

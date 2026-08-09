@@ -18,7 +18,13 @@ import { sharedStyles as styles } from './shared-styles'
  * §6: min 56px yükseklik. §3.1: sıra numarası accent ALMAZ.
  * §9: liste içinde blur YASAK (performans) — bu yüzden düz yüzey.
  */
-export function ListRow({
+/**
+ * ⚡ `React.memo` — liste satırı, §13 · M5.
+ *
+ * 🔴 Ölçüldü (2026-08-10): `FlatList` içinde kullanılıyordu ama memo'suzdu;
+ *    her kaydırma frame'inde görünür tüm satırlar yeniden çiziliyordu.
+ */
+export const ListRow = React.memo(function ListRow({
   index,
   leading,
   title,
@@ -87,7 +93,7 @@ export function ListRow({
       {content}
     </Pressable>
   )
-}
+})
 
 /** Liste satırları arası hairline ayraç (dashboard §6). */
 export function Divider() {

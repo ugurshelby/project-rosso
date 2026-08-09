@@ -134,7 +134,7 @@ export function EmptyState({
       <View style={styles.emptyIcon}>
         <Ionicons
           name={tone === 'error' ? 'alert-circle-outline' : icon}
-          size={26}
+          size={30}
           color={tone === 'error' ? colors.error : colors.textTertiary}
         />
       </View>

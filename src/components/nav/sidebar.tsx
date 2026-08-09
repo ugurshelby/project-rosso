@@ -63,7 +63,15 @@ export function Sidebar({
       <nav className={styles.nav} aria-label="Ana menü">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
-          const showBadge = href === '/messages' && unreadCount > 0
+          /*
+           * 🔴 FAZ 10.6 (ölçüldü 2026-08-09): burası `'/messages'` diyordu,
+           * ama o rota FAZ 2'de `/social`'a taşındı ve geriye yalnız 301
+           * yönlendirmesi kaldı — `NAV_ITEMS` içinde `/messages` **yok**.
+           * Yani koşul hiçbir zaman doğru olmuyordu: sidebar rozeti web'de
+           * HİÇ görünmedi. `bottom-nav.tsx` doğru rotaya bakıyordu; iki
+           * yüzey birbirinden sessizce ayrışmış.
+           */
+          const showBadge = href === '/social' && unreadCount > 0
           return (
             <Link
               key={href}

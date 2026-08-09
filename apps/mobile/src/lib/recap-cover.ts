@@ -30,6 +30,8 @@ export function pickRecapCoverArt(seed: string): RecapCoverArtId {
 
 /** Tam URL — `EXPO_PUBLIC_WEB_BASE` üzerinden `public/vibe-cards/` dosyaları. */
 export function recapCoverArtUri(id: RecapCoverArtId, webBase: string): string {
+  // `getWebBase()` sondaki `/`'ı zaten temizliyor; bu satır ham string
+  // verilen testler/çağrılar için savunma amaçlı duruyor.
   const base = webBase.replace(/\/$/, '')
   return `${base}/vibe-cards/${id}.webp`
 }

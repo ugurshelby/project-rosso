@@ -15,6 +15,7 @@ import {
   type TabItem,
 } from '@/components/ui'
 import { UserAvatar } from '@/components/user-avatar'
+import { useProfilePhotos } from '@/lib/profile-photos'
 import { useSuggestions, useConversations, type Suggestion, type ConversationRow } from '@/lib/queries'
 import {
   useMatchSlots,
@@ -54,9 +55,14 @@ import { ConnectionLost, OfflineNotice } from '@/components/offline'
  * 2 sekme (Keşif/Mesajlar) · kartlar **tıklanamıyordu** · **hiçbir aksiyon
  * yoktu** (Tanış/Geç/Kabul/Reddet) · filtre paneli yoktu.
  */
-type Tab = 'match' | 'requests' | 'chats'
+export type SocialTab = 'match' | 'requests' | 'chats'
+type Tab = SocialTab
 
-export function SocialScreen() {
+export function SocialScreen({ route }: { route?: { params?: { tab?: SocialTab } } }) {
+  // FAZ 10.4: bildirim panelinden gelen derin bağlantı hangi sekmeyi
+  // açacağını söyler. Parametre yoksa eski davranış (bekleyen istek varsa
+  // "İstekler") aynen korunur.
+  const istenenTab = route?.params?.tab
   const slots = useMatchSlots()
   const suggestions = useSuggestions()
   const matchReqs = useMatchRequests()
@@ -67,7 +73,27 @@ export function SocialScreen() {
   const okunmamis = (conversations.data ?? []).reduce((n, c) => n + (c.unreadCount ?? 0), 0)
 
   // Bekleyen istek varsa o sekmeyle aç — kullanıcı geleni kaçırmasın.
-  const [tab, setTab] = useState<Tab>(bekleyenIstek > 0 ? 'requests' : 'match')
+  const [tab, setTab] = useState<Tab>(
+    istenenTab ?? (bekleyenIstek > 0 ? 'requests' : 'match'),
+  )
+
+  /*
+   * ⚠ Ekran zaten monte iken yeniden gelinirse (bildirim panelinden ikinci
+   *   kez "Sohbetler"e dokunmak gibi) `useState` başlatıcısı BİR DAHA
+   *   çalışmaz — sekme eski değerinde kalır ve kullanıcı dokunduğu şeyin
+   *   hiçbir etkisi olmadığını görür.
+   *
+   * ⚠ Bunu `useEffect` + `setTab` ile çözmek `react-hooks/set-state-in-effect`
+   *   kuralını çiğniyor ve haklı: efekt gövdesinde setState basamaklı render
+   *   üretir. Doğru desen React'in *"render sırasında türetilmiş state'i
+   *   ayarla"* kalıbı — önceki parametreyi hatırlayıp DEĞİŞTİĞİNDE state'i
+   *   günceller, tek render turunda biter.
+   */
+  const [oncekiTab, setOncekiTab] = useState<SocialTab | undefined>(istenenTab)
+  if (istenenTab && istenenTab !== oncekiTab) {
+    setOncekiTab(istenenTab)
+    setTab(istenenTab)
+  }
 
   const items: TabItem<Tab>[] = [
     { value: 'match', label: 'Eşleşme' },
@@ -131,6 +157,16 @@ function MatchTab({
   const pass = usePassCandidate()
 
   /*
+   * FAZ 16.2 — profil fotoğrafları. Ölçüm: 34 kullanıcının 34'ünde ana foto
+   * VAR (`profile_photos`), ama mobil hiç okumuyordu; bu yüzden Social'da
+   * hep baş harf çıkıyordu. Tek toplu imzalama, N tur değil.
+   */
+  const fotolar = useProfilePhotos([
+    ...(slots.data ?? []).map((x) => x.candidateId),
+    ...(suggestions.data ?? []).map((x) => x.candidateId),
+  ])
+
+  /*
    * Efendim'in 9.5 kararı: *"eğer sayfada bir tane bile online bağlı özellik
    * varsa direkt connection lost paneli çıkar."*
    *
@@ -169,6 +205,7 @@ function MatchTab({
       renderItem={({ item: s }) => (
         <PersonCard
           name={s.displayName ?? s.username ?? 'Rosso Dinleyicisi'}
+          avatarUrl={fotolar.data?.[s.candidateId]}
           username={s.username}
           age={s.age}
           bio={s.bio}
@@ -185,7 +222,27 @@ function MatchTab({
         /* Öneriler — Efendim: "aynı sekmede alt alta, section gibi" */
         <View style={styles.section}>
           <SectionHeader title="Öneriler" />
-          {sugList.length === 0 ? (
+          {/*
+           * 🔴 FAZ 11.3 — Efendim'in gördüğü çelişki: ekranda 1 eşleşme kartı
+           *    duruyordu, hemen altında "Şimdilik öneri yok" yazıyordu.
+           *
+           *    Kök neden: `suggestions` AYRI bir sorgu ve `slots`'tan bağımsız
+           *    yükleniyor. Eşleşmeler gelmiş, öneriler hâlâ uçuyordu — ama
+           *    koşul yalnız `length === 0`'a bakınca "yüklüyor" ile "boş" aynı
+           *    yüzeyi paylaşıyordu. Kullanıcı yüklenmekte olan bir şeye "yok"
+           *    dendiğini görüyordu. §8: beş durum AYRI yüzeylerdir.
+           */}
+          {suggestions.isLoading ? (
+            <SkeletonCard lines={3} />
+          ) : suggestions.isError ? (
+            <EmptyState
+              tone="error"
+              title="Öneriler yüklenemedi"
+              body="Bağlantını kontrol edip tekrar dene."
+              action="Tekrar dene"
+              onAction={() => void suggestions.refetch()}
+            />
+          ) : sugList.length === 0 ? (
             <EmptyState
               title="Şimdilik öneri yok"
               body="Zevk profilin olgunlaştıkça daha fazla kişi burada görünecek."
@@ -195,6 +252,7 @@ function MatchTab({
               <PersonCard
                 key={c.candidateId}
                 name={c.displayName ?? c.username ?? 'Rosso Dinleyicisi'}
+                avatarUrl={fotolar.data?.[c.candidateId]}
                 username={c.username}
                 age={c.age}
                 bio={c.bio}
@@ -230,6 +288,12 @@ function RequestsTab({
   const respondMatch = useRespondMatchRequest()
   const respondComment = useRespondComment()
 
+  // FAZ 16.2 — iki istek listesinin gönderenleri TEK toplu imzalamada.
+  const fotolar = useProfilePhotos([
+    ...(matchReqs.data ?? []).map((r) => r.senderId),
+    ...(commentReqs.data ?? []).map((r) => r.senderId),
+  ])
+
   // Kabul/Reddet sunucuya yazar — çevrimdışı anlamsız (9.5).
   if (offline) {
     return <ConnectionLost what="İstekler" onRetry={() => void matchReqs.refetch()} />
@@ -250,6 +314,7 @@ function RequestsTab({
           <RequestCard
             key={r.requestId}
             name={r.displayName ?? r.username ?? 'Rosso Dinleyicisi'}
+            avatarUrl={fotolar.data?.[r.senderId]}
             age={r.age}
             body={r.bio}
             time={r.createdAt}
@@ -271,6 +336,7 @@ function RequestsTab({
             <RequestCard
               key={c.commentId}
               name={c.displayName ?? c.username ?? 'Rosso Dinleyicisi'}
+              avatarUrl={fotolar.data?.[c.senderId]}
               body={c.body}
               time={c.createdAt}
               busy={respondComment.isPending}
@@ -289,6 +355,8 @@ function RequestsTab({
 function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConversations> }) {
   const navigation = useNavigation<NativeStackNavigationProp<SocialStackParams>>()
   const offline = useOnlineStatus()
+  // FAZ 16.2 — sohbet satırlarındaki karşı taraf fotoğrafları.
+  const fotolar = useProfilePhotos((conversations.data ?? []).map((c) => c.otherUserId))
 
   /*
    * ⚠ MESAJLAR — 9.5 KURALININ İSTİSNASI (Efendim onayı, 2026-08-07):
@@ -318,6 +386,7 @@ function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConve
       renderItem={({ item: c }) => (
         <ConversationRowView
           row={c}
+          avatarUrl={fotolar.data?.[c.otherUserId]}
           onPress={() =>
             navigation.navigate('Chat', { conversationId: c.id, title: c.otherName ?? 'Sohbet' })
           }
@@ -341,6 +410,7 @@ function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConve
  */
 function PersonCard({
   name,
+  avatarUrl,
   username,
   age,
   bio,
@@ -353,6 +423,8 @@ function PersonCard({
   onPass,
 }: {
   name: string
+  /** FAZ 16.2 — ana profil fotoğrafı (imzalı URL); yoksa gradyan+baş harf. */
+  avatarUrl?: string | null
   username?: string | null
   age?: number | null
   bio?: string | null
@@ -367,7 +439,7 @@ function PersonCard({
   return (
     <Card style={styles.personCard}>
       <View style={styles.personHead}>
-        <UserAvatar name={name} size={48} />
+        <UserAvatar url={avatarUrl} name={name} size={48} />
         <View style={styles.personIdentity}>
           <Text variant="body" style={styles.personName} numberOfLines={1}>
             {name}
@@ -433,6 +505,7 @@ function PersonCard({
 /** Gelen istek kartı — eşleşme ve tanışma isteklerinde ortak. */
 function RequestCard({
   name,
+  avatarUrl,
   age,
   body,
   time,
@@ -443,6 +516,7 @@ function RequestCard({
   onReject,
 }: {
   name: string
+  avatarUrl?: string | null
   age?: number | null
   body?: string | null
   time: string
@@ -455,7 +529,7 @@ function RequestCard({
   return (
     <Card style={styles.personCard}>
       <View style={styles.personHead}>
-        <UserAvatar name={name} size={44} />
+        <UserAvatar url={avatarUrl} name={name} size={44} />
         <View style={styles.personIdentity}>
           <Text variant="body" style={styles.personName} numberOfLines={1}>
             {name}
@@ -492,7 +566,15 @@ function RequestCard({
   )
 }
 
-function ConversationRowView({ row, onPress }: { row: ConversationRow; onPress: () => void }) {
+function ConversationRowView({
+  row,
+  avatarUrl,
+  onPress,
+}: {
+  row: ConversationRow
+  avatarUrl?: string | null
+  onPress: () => void
+}) {
   const name = row.otherName ?? 'Rosso Kullanıcısı'
   return (
     <Pressable
@@ -501,7 +583,7 @@ function ConversationRowView({ row, onPress }: { row: ConversationRow; onPress: 
       accessibilityRole="button"
       accessibilityLabel={`${name} ile sohbet`}
     >
-      <UserAvatar name={name} size={48} />
+      <UserAvatar url={avatarUrl} name={name} size={48} />
       <View style={styles.convBody}>
         <Text variant="body" style={styles.personName} numberOfLines={1}>
           {name}

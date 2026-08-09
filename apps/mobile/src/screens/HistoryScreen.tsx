@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   EmptyState,
   Screen,
+  PressableCard,
   SegmentedControl,
   SkeletonList,
   Text,
@@ -21,6 +22,7 @@ import { colors, radius, space } from '@/theme/tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { HistoryStackParams } from '@/navigation/HistoryNavigator'
+import { goToCreatePlaylist } from '@/navigation/cross-tab'
 
 /**
  * Dinleme Geçmişi — web `/gecmis` karşılığı.
@@ -92,28 +94,44 @@ export function HistoryScreen() {
             { value: 'albums', label: 'Albüm' },
           ]}
         />
-        <View style={styles.controlRow}>
-          <SegmentedControl
-            label="Dönem"
-            value={period}
-            onChange={setPeriod}
-            options={[
-              { value: 'month', label: 'Ay' },
-              { value: 'year', label: 'Yıl' },
-              { value: 'alltime', label: 'Tümü' },
-            ]}
-          />
-        </View>
-        <View style={styles.controlRow}>
-          <SegmentedControl
-            label="Sıralama"
-            value={sort}
-            onChange={setSort}
-            options={[
-              { value: 'time', label: 'Süreye göre' },
-              { value: 'count', label: 'Çalmaya göre' },
-            ]}
-          />
+        {/*
+          🔴 FAZ 15.8 — Efendim: *"3 büyük toggle → kompakt süzgeç."*
+
+          ⚠ KIRMIZI ÇİZGİ: *"Geçmiş süzgeçleri DOĞRU ÇALIŞIYOR"* — Efendim
+            üçünü de iyi buldu. Bu yüzden **hiçbir süzgeç kaldırılmadı,
+            davranış değişmedi**. Değişen tek şey YERLEŞİM: dönem ve sıralama
+            üst üste iki tam genişlik şeridi yerine YAN YANA tek satır.
+            Üç şerit dikeyde ~150px yiyordu; listenin ilk satırı katlamanın
+            altında kalıyordu.
+
+          Etiketler de kısaldı ("Süreye göre" → "Süre") çünkü yarım genişlikte
+          uzun etiket ölçeklenip küçülürdü; §19.6 ölçekleme son çare, ilk
+          çare doğru kelimeyi seçmek.
+        */}
+        <View style={[styles.controlRow, styles.controlSplit]}>
+          <View style={styles.controlHalf}>
+            <SegmentedControl
+              label="Dönem"
+              value={period}
+              onChange={setPeriod}
+              options={[
+                { value: 'month', label: 'Ay' },
+                { value: 'year', label: 'Yıl' },
+                { value: 'alltime', label: 'Tümü' },
+              ]}
+            />
+          </View>
+          <View style={styles.controlHalf}>
+            <SegmentedControl
+              label="Sıralama"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: 'time', label: 'Süre' },
+                { value: 'count', label: 'Çalma' },
+              ]}
+            />
+          </View>
         </View>
       </View>
 
@@ -154,6 +172,37 @@ export function HistoryScreen() {
             isFetchingNextPage ? (
               <View style={styles.footer}>
                 <ActivityIndicator color={colors.accent} />
+              </View>
+            ) : items.length > 0 && !hasNextPage ? (
+              /*
+               * FAZ 15.8 — *"Playlist oluştur"* CTA'sı.
+               *
+               * Konum bilinçli: listenin SONU (Peak-End #20 · Serial Position
+               * #8). Kullanıcı en çok dinlediklerini baştan sona gezdikten
+               * sonra "bunlardan liste yapayım" düşüncesi doğar; başa
+               * koymak, henüz görmediği bir şeyden liste yapmasını isterdi.
+               *
+               * Yalnız liste BİTTİĞİNDE (`!hasNextPage`) çıkar — sayfalama
+               * sürerken göstermek, sonu gelmemiş bir listeyi bitmiş
+               * göstermek olurdu.
+               */
+              <View style={styles.ctaWrap}>
+                <PressableCard
+                  onPress={() => goToCreatePlaylist(navigation)}
+                  accessibilityLabel="Bunlardan playlist oluştur"
+                >
+                  <Text variant="eyebrow">SIRADAKİ ADIM</Text>
+                  <Text variant="heading" style={{ marginTop: space[1] }}>
+                    Bunlardan liste yap
+                  </Text>
+                  <Text
+                    variant="label"
+                    color={colors.textTertiary}
+                    style={{ marginTop: space[1] }}
+                  >
+                    En çok dinlediklerinden Spotify listesi oluştur
+                  </Text>
+                </PressableCard>
               </View>
             ) : null
           }
@@ -210,12 +259,17 @@ const COVER_SIZE = 160
 const styles = StyleSheet.create({
   controls: { paddingHorizontal: space[5], paddingTop: space[4], paddingBottom: space[4] },
   controlRow: { marginTop: space[3] },
+  /** Dönem + sıralama yan yana — dikey yoğunluk yarıya iner (15.8). */
+  controlSplit: { flexDirection: 'row', gap: space[3] },
+  controlHalf: { flex: 1, minWidth: 0 },
   loadingWrap: { paddingHorizontal: space[5] },
   gridContent: { paddingHorizontal: space[5], paddingTop: space[2] },
   gridRow: { gap: space[3] },
   cell: { flex: 1, marginBottom: space[5], minWidth: 0 },
   cellPressed: { opacity: 0.72 },
   footer: { paddingVertical: space[5], alignItems: 'center' },
+  /** Liste sonu CTA — ızgara hücrelerinden ayrışsın diye üstten nefes (15.8). */
+  ctaWrap: { marginTop: space[4], marginBottom: space[6] },
   coverWrap: { width: '100%', aspectRatio: 1 },
   cover: { width: '100%', height: '100%' },
   rank: {

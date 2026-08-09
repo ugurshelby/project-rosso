@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
 import { RecapImage } from '../recap-image'
 import { recapCardChrome } from '../recap-card-chrome'
@@ -26,7 +27,7 @@ export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
       <Animated.View style={[styles.content, { opacity }]}>
         <View style={styles.head}>
           <Text style={styles.eyebrow}>EN YOĞUN GÜN</Text>
-          <Text style={styles.date}>{formatRecapBigDate(data.day)}</Text>
+          <RecapBigText style={styles.date}>{formatRecapBigDate(data.day)}</RecapBigText>
           <Text style={styles.meta}>
             {formatNumber(data.minutes)}
             <Text style={styles.metaUnit}> DAKİKA</Text>

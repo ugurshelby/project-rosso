@@ -16,6 +16,8 @@ import {
   StatTile,
   Text,
 } from '@/components/ui'
+// FAZ 14.6: saatlik grafik ORTAK bileşenden — bu ekranın yerel kopyası silindi.
+import { HourlyBarChart } from '@/components/charts'
 import {
   CHRONOTYPE_DESCRIPTION,
   CHRONOTYPE_LABEL,
@@ -26,7 +28,7 @@ import {
 import { formatNumber, formatPercentValue, titleCaseGenre } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
-import { colors, dataRamp, radius, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 import { goToJourneyImmersive, goToJourneyYears } from '@/navigation/cross-tab'
 
 /**
@@ -69,7 +71,8 @@ export function TasteScreen() {
   const dominant = genres[0]
   const genreTotal = genres.reduce((sum, g) => sum + Number(g.play_count), 0)
   const topGenres = genres.slice(0, 8)
-  const platforms = pattern.data?.platforms ?? []
+  // ⚠ FAZ 15.3: `pattern.data.platforms` ARTIK OKUNMUYOR — "Nereden
+  //   dinliyorsun" kartı kaldırıldı. `pattern` hâlâ `hourly` için gerekli.
 
   return (
     <Screen>
@@ -182,45 +185,41 @@ export function TasteScreen() {
                 <View style={styles.section}>
                   <SectionHeader title="Günün hangi saatinde" />
                   <Card>
-                    <HourlyChart hourly={hourly} />
+                    {/*
+                      🔴 FAZ 14.6 — ORTAK BİLEŞEN (§19.5).
+                      Bu ekran kendi `HourlyChart`'ını yazmıştı; Ana Sayfa
+                      "Dinleme Dağılımı" ise `HourlyBarChart` kullanıyordu.
+                      Aynı grafiğin iki ayrı implementasyonu zamanla
+                      birbirinden kopar — yerel kopya silindi.
+
+                      Kazanç sadece tekillik değil: ortak bileşen zirve saati
+                      accent'le işaretliyor ve çubuklara erişilebilirlik
+                      etiketi veriyordu; yerel kopyada ikisi de yoktu.
+                    */}
+                    <HourlyBarChart
+                      data={hourly.map((h) => ({
+                        hour: Number(h.hour),
+                        play_count: Number(h.play_count) || 0,
+                      }))}
+                    />
                   </Card>
                 </View>
               </FadeIn>
             ) : null}
 
-            {/* ── Platform dağılımı ── */}
-            {platforms.length > 0 ? (
-              <FadeIn delay={200}>
-                <View style={styles.section}>
-                  <SectionHeader title="Nereden dinliyorsun" />
-                  <Card>
-                    {platforms.map((p, i) => (
-                      <View key={p.source} style={i > 0 ? styles.genreRowSpaced : undefined}>
-                        <View style={styles.genreHead}>
-                          <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
-                            {titleCaseGenre(p.source)}
-                          </Text>
-                          <Text variant="num" style={styles.genrePct}>
-                            {formatPercentValue(p.percentage)}
-                          </Text>
-                        </View>
-                        <View style={styles.genreTrack}>
-                          <View
-                            style={[
-                              styles.genreFill,
-                              {
-                                width: `${Math.min(100, Number(p.percentage))}%`,
-                                backgroundColor: dataRamp[0],
-                              },
-                            ]}
-                          />
-                        </View>
-                      </View>
-                    ))}
-                  </Card>
-                </View>
-              </FadeIn>
-            ) : null}
+            {/*
+              🔴 FAZ 15.3 — "Nereden dinliyorsun · Spotify %100" kartı
+                 KALDIRILDI (Efendim'in kararı).
+
+              Gerekçe: tek platform bağlıyken bu kart hiçbir bilgi taşımıyor.
+              "%100 Spotify" cümlesi kullanıcının zaten bildiği şeyi tekrar
+              ediyor ve ekranda yer kaplıyordu.
+
+              ⚠ Boşluk DOLDURULMADI — Efendim açıkça öyle dedi. İkinci bir
+                platform desteği geldiğinde kart geri gelir; o zamana kadar
+                `usePatternPackage().platforms` verisi duruyor, yalnız bu
+                yüzeyde çizilmiyor.
+            */}
 
             {/* ── Yıl yıl yolculuk (veri özeti) ── */}
             <FadeIn delay={240}>
@@ -283,53 +282,6 @@ export function TasteScreen() {
  * ⚠ `height` yüzdesi statik hesaplanır, animasyon YOK (§8: layout animasyonu
  * 60fps'i öldürür).
  */
-function HourlyChart({ hourly }: { hourly: { hour: number; play_count: number }[] }) {
-  // 24 saatin tamamını doldur — veri gelmeyen saat 0 olarak çizilir, boşluk değil.
-  const byHour = new Map<number, number>()
-  for (const h of hourly) byHour.set(Number(h.hour), Number(h.play_count) || 0)
-  const bars = Array.from({ length: 24 }, (_, hour) => ({ hour, count: byHour.get(hour) ?? 0 }))
-  const max = Math.max(1, ...bars.map((b) => b.count))
-
-  return (
-    <View>
-      <View
-        style={styles.chart}
-        accessibilityRole="image"
-        accessibilityLabel="Saatlere göre dinleme yoğunluğu grafiği"
-      >
-        {bars.map((b) => {
-          const ratio = b.count / max
-          // Rampa basamağı: yoğun saatler koyu mor, seyrekler soluk.
-          const rampIndex = Math.min(
-            dataRamp.length - 1,
-            Math.max(0, Math.round((1 - ratio) * (dataRamp.length - 1))),
-          )
-          return (
-            <View
-              key={b.hour}
-              style={[
-                styles.bar,
-                {
-                  // Minimum 3px — sıfır saatler de ritmin parçası, kaybolmasın.
-                  height: Math.max(3, ratio * 96),
-                  backgroundColor: dataRamp[rampIndex],
-                },
-              ]}
-            />
-          )
-        })}
-      </View>
-      <View style={styles.chartAxis}>
-        <Text variant="eyebrow">00</Text>
-        <Text variant="eyebrow">06</Text>
-        <Text variant="eyebrow">12</Text>
-        <Text variant="eyebrow">18</Text>
-        <Text variant="eyebrow">23</Text>
-      </View>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   title: { marginTop: space[1] },
   preparingWrap: { minHeight: 360 },

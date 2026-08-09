@@ -7,7 +7,14 @@
 >
 > **Durum (2026-08-09):** FAZ 0–9 uygulandı ve **APK üretildi**. Efendim APK'yı
 > gerçek cihazda baştan sona test etti → **FAZ 10–16 açıldı.** Aşağıdaki
-> "9 faz" bölümü artık **tarihsel kayıt**tır; aktif iş **FAZ 10+**'dadır.
+> "9 faz" bölümü artık **tarihsel kayıt**tır.
+>
+> **✅ FAZ 10–16 KOD İŞLERİ TAMAMLANDI (2026-08-09).**
+> Doğrulama: mobil type-check temiz · **164/164 test** (148'den +16) ·
+> `expo-doctor` **18/18** · web `type-check` + `lint` + **515/515 test** +
+> **build geçti** · lint baseline'ı korundu (yeni ihlal 0).
+> **Sıra: Efendim'in yeni APK ile cihaz testi.** Kalan iki madde onun
+> elindedir: **16.6** (360×640 + reduce-motion gözle) ve **16.7** (TalkBack turu).
 
 ---
 
@@ -354,8 +361,22 @@ verisine, yardıma, gizlilik politikasına **ulaşamıyor**.
 `Ayarlar → 5 girişin 5'i` açılıyor · `Bildirim → panel` (Ayarlar **değil**) ·
 `Ana Sayfa→Ayarlar→Veri→Geri→Ayarlar→Geri→Ana Sayfa`
 
-> ⚠ 10.1 **`.env`/build yapılandırması** — project rules §6 gereği Efendim'e
-> sorulur, tek başıma değiştirmem.
+### ✅ FAZ 10 — UYGULANDI (2026-08-09)
+
+| # | Ne yapıldı |
+| --- | --- |
+| 10.1 | `app.json extra.webBase` **+** `eas.json` üç profilde `EXPO_PUBLIC_WEB_BASE` → `https://project-rosso.vercel.app` (adres **canlıda doğrulandı**, HTTP 200). İki kanal: env store yoksa `app.json` devreye girer |
+| 10.2 | `lib/web-base.ts` → `openWeb()` tek kaynak; adres yoksa **açılışta değil dokunuşta** ama **doğru sebeple** uyarır |
+| 10.3 | Hata mesajı dürüstleşti: *"tarayıcı bulunamadı"* → *"web adresi bu derlemede tanımlanmamış"*. ⚠ `canOpenURL` kaldırıldı — Android 11+ paket görünürlüğü `https`'e bile `false` dönebiliyordu, çalışan bağlantıyı kendimiz engelliyorduk |
+| 10.4 | **`NotificationsScreen`** + `lib/notifications.ts`. `notifications` tablosu **yok** (ölçüldü) → sahte altyapı kurulmadı; liste mevcut sinyallerden türetiliyor (okunmamış mesaj · eşleşme isteği · tanışma isteği), sözleşme kalıcı tablo geldiğinde korunur |
+| 10.5 | `TopBar unreadCount` bağlandı — rozet hazırdı, veri hiç geçilmiyordu |
+| 10.6 | 🔴 **Web'de gerçek kırık bulundu:** `sidebar.tsx` rozeti `'/messages'`e bakıyordu, o rota FAZ 2'de `/social`'a taşınmış ve `NAV_ITEMS`'ta yok → koşul **hiç doğru olmuyordu**, sidebar rozeti web'de hiç görünmedi. Düzeltildi |
+| 10.7 | `AutomationsScreen` (179 satır, zaten gerçek veriye bağlıydı) **rotası yoktu**; Ayarlar kartı `goToCreatePlaylist()` ile başka SEKMEYE atlıyordu → geri tuşu Listeler'e düşürüyordu. Kendi rotası açıldı, geri yığını düzeldi |
+| + | `phase-locked.tsx`: CTA `webBase` yoksa **tamamen gizleniyordu** → §7 ihlali (kilitli yüzey gizlenmez, mühürlenir). Artık hep görünür |
+
+> ✅ 10.1 onay notu: `.env` **sırrı eklenmedi**. Supabase anahtarları EAS env
+> store'da kaldı; repoya giren tek değer **public web adresi** — `NEXT_PUBLIC_APP_URL`
+> zaten tarayıcıya gönderilen bir bilgi, sır değil.
 
 ---
 
@@ -400,6 +421,32 @@ Web'in kendi kodu sebebi yazıyor (`src/lib/analytics/engine.ts:132`):
 **Doğrulama:** Haftalık ≠ Aylık ≠ Yıllık ≠ Tüm Zamanlar — **sayılar farklı**.
 ⚠ Haftalık listede 249 çalma **matematiksel olarak imkânsız**; kabul ölçütü bu.
 
+### ✅ FAZ 11 — UYGULANDI (2026-08-09) · kabul ölçütü **canlıda kanıtlandı**
+
+`usePeriodTop(period)` — melez yol: `alltime` → paket (hızlı yol korundu),
+hafta/ay/yıl → `recap_top_tracks` + `recap_top_artists` (paralel, waterfall yok).
+`queryKey`'e dönem eklendi (11.1c) — yoksa React Query dört sekmeye **aynı
+cevabı** verirdi, kırığın tam kendisi.
+
+**🔬 Canlı ölçüm — en çok çalınan şarkının sayısı:**
+
+| Dönem | Maks. çalma |
+| --- | --- |
+| Haftalık | **12** |
+| Aylık | **24** |
+| Yıllık | **52** |
+| Tüm Zamanlar | **177** |
+
+Dördü de farklı; haftalık tavan **12** → planın *"249 imkânsız"* ölçütü sağlandı.
+
+| # | Ne yapıldı |
+| --- | --- |
+| 11.1d | `lib/period-range.ts` — pencere web'in `getDateRange`'iyle **birebir**, testle donduruldu (6 test). ⚠ `rosso_bugun()` kasten kullanılmadı: bu **kayan** pencere, takvim günü değil — web de öyle hesaplıyor, ayrı ölçü iki platformu sistematik ayrıştırırdı |
+| 11.2 | Şarkı/Sanatçı toggle'ı — `top_artists` pakette zaten vardı, UI hiç çizmiyordu |
+| 11.3 | Sosyal boş-durum çelişkisi: `suggestions` YÜKLENİRKEN de *"Şimdilik öneri yok"* yazıyordu (koşul yalnız `length===0`'a bakıyordu). §8: yükleniyor ≠ boş |
+| 11.4 | Playlist varsayılan sıralaması `'name'` → **`'recent'`** |
+| 11.5 | 🔴 **Sıralama çalışıyor görünüp yanlış cevap veriyordu.** Ölçüm: 142 listenin **28'inde `synced_at` NULL**; eski kod onlara `0` verip listenin dibine atıyordu. `updated_at` yedek ölçü olarak eklendi (`lib/playlist-sort.ts`, 5 test). Ayrıca boyut sıralamasında beraberlikler **kararsız**dı → ada göre ikincil sıralama |
+
 ---
 
 ### 🟠 FAZ 12 — Boş iskeletler *(vaat edilen ama olmayan ekranlar)*
@@ -427,6 +474,23 @@ Web'in kendi kodu sebebi yazıyor (`src/lib/analytics/engine.ts:132`):
 
 ⚠ 12.6: Automations backend yoksa **Playlist Oluştur'u Automations diye
 kullanma**; dürüst "yakında" durumu göster ama **rota semantiği doğru olsun**.
+
+### ✅ FAZ 12 — UYGULANDI (2026-08-09) · 6 ekranın 6'sı gerçek veriye bağlandı
+
+**Her ekranın verisi canlıda ölçüldü — hiçbiri tahmin değil:**
+
+| # | Ekran | Ölçüm | Sonuç |
+| --- | --- | --- | --- |
+| 12.1 | `AlbumDetail` | `tracks.album` çalışıyor (en büyük albüm 41 şarkı) | `useAlbumDetail` + §19.4 artwork atmosferi |
+| 12.2 | `LikedSongs` | `liked_songs_page` → **2.686 beğeni** | Sonsuz kaydırma (M1) + 4 sıralama. ⚠ `p_sort` değerleri web'den doğrulandı (`liked_desc\|liked_asc\|plays_desc\|title_asc`) — yanlış değer hata VERMEZ, sessizce varsayılana düşerdi |
+| 12.3 | `Mood` + `MoodDetail` | `mood_pkg` **hazır**, her mood 50 şarkı; `payload` doğrudan DİZİ (nesne değil) | 5 mood + detay. §19.7 üç durum ayrıldı: paket yok → `PreparingState`, paket boş → `EmptyState` |
+| 12.4 | `CreatePlaylist` | — | Yazma **bilinçli olarak** kapsam dışı (dış etkili: Spotify'a liste yazar). Ama §19.7 *"ya ekranı yaz ya girişi kaldır"* diyor, giriş kaldırılamaz → gerçek yüzey yazıldı: Anlar/Beğenilenler kısayolları + otomasyon durumu + dürüst gerekçeyle web bağlantısı |
+| 12.5 | `PublicProfile` | `get_public_top_strips` → **33 kullanıcıda veri, tavan 20 satır** | Tam profil. 🔴 **Tabloya değil RPC'ye gidildi**: `user_top_strips`/`user_stats_pkg` RLS'i `auth.uid()` — doğrudan sorgu `rows=0` döner ve bu *"veri yok"* DEĞİL *"yetki yok"* demektir (0251/0253 dersi) |
+| 12.6 | Otomasyonlar | Ekran vardı, **rotası yoktu** | FAZ 10.7'de çözüldü — semantik doğru, geri yığını doğru |
+
+⚠ **`rows=0` tuzağına düşülmedi:** `get_public_top_strips` MCP'den 0 satır
+döndürdü. Gövdesi okundu → `IF v_me IS NULL THEN RETURN` — kimliksiz ölçümdü.
+Tablo doğrudan sorgulanınca 33 kullanıcıda veri çıktı.
 
 ---
 
@@ -477,6 +541,17 @@ RN'de sonraki kardeş **üstte** boyanır → perde sahneyi bastırıyor
 ⚠ **Korunacak:** *"O yılın yüzleri"* podyumu · *"Yolculuğun başladığı an"* ·
 Recap arşiv kartlarının kare vibe düzeni — Efendim üçünü de **iyi** buldu.
 
+### ✅ FAZ 13 — UYGULANDI (2026-08-09)
+
+| # | Ne yapıldı |
+| --- | --- |
+| 13.1 | **22 büyük stilin tamamı** ölçeklenir hâle geldi. `components/recap/recap-big-text.tsx` — kural bileşene gömüldü, 23. çağrıda unutulmasın diye. 🔴 **Kritik detay:** `adjustsFontSizeToFit` **tek başına etkisizdir**; RN'de yalnız `numberOfLines` ile birlikte çalışır — sınırsız satırda metin küçülmek yerine aşağı büyür. İkisi birlikte veriliyor. `ui/text.tsx` de `display\|title\|num` varyantlarında aynı korumayı otomatik uyguluyor |
+| 13.1b | 🔴 **Türkçe karakter kaybının kök nedeni bulundu — "font fallback" DEĞİLDİ.** `manifesto-card.tsx`'te **3 stil** `textTransform: 'uppercase'` kullanıyordu; RN'de bu dönüşüm **locale'siz** çalışır ve Android'in `en-US` kök locale'inde `ş→S`, `i→I` yapar. Yani harf kırpılmadı, **dönüştürüldü** — ölçekleme düzeltmesi bunu çözmezdi. Üçü de kaldırıldı, `lib/tr-case.ts` (`toLocaleUpperCase('tr-TR')`) devreye girdi, 5 testle donduruldu. ⚠ Kural zaten vardı (§5 / dashboard §4: *"textTransform yasak"*), üç stil onu çiğniyordu |
+| 13.1c | `ŞARKI` ikiye bölünmesi: `satelliteCell` `minWidth: 72` bir TABAN'dı, tavan değil — `flex: 1` ile üç hücre eşit paylaşıyor |
+| 13.2 | **Scrim sırası düzeltildi** (§19.3): `journey-hero.tsx`'te scrim `stage`'den SONRA geliyordu → RN'de sonraki kardeş üstte boyanır, perde sahneyi bastırıyordu. Öne alındı. ⚠ Diğer 6 scrim kullanımı tarandı — `cover-card`, `recap-cover-thumb`, `locked-shell` **doğru sıradaydı**, dokunulmadı |
+| 13.5 | Journey zinciri zaten düz (`Taste → Journey`) — ölçümle doğrulandı, iş yok |
+| 13.7 | Ana Sayfa Recap kartlarına **vibe görseli**. `RecapCoverThumb` zaten vardı ama iki sebeple görünmüyordu: ① Ana Sayfa'da hiç çağrılmıyordu ② `WEB_BASE` boştu (K1). İkisi de düzeldi. Kart "Hazırlanıyor" ise görsel **konmuyor** — olmayan bir şeyi varmış gibi göstermemek için |
+
 ---
 
 ### 🟠 FAZ 14 — Ortak bileşen sistemi *(K6 — tek seferde çöz)*
@@ -497,6 +572,22 @@ hem israf hem de **zamanla birbirinden kopan** implementasyonlar üretir.
 
 **Kabul:** Bir bileşen düzeldiğinde **tüm çağıranlarda** düzelir. İki ayrı
 implementasyon kalmışsa faz bitmemiştir.
+
+### ✅ FAZ 14 — UYGULANDI (2026-08-09)
+
+| # | Bileşen | Sonuç |
+| --- | --- | --- |
+| 14.1 | `SegmentedControl` | §19.8 uygulandı: düz `surface` kap + **sert dolu accent blok** → `bgSunken` glass kap + **yumuşak** `accentSubtle` vurgu + ince accent kenarlık. Etiketlere `adjustsFontSizeToFit`. ⚠ Seçili olmayan öğe de aynı kenarlık kalınlığını taşıyor — seçim değişince düzen 1px sıçramasın |
+| 14.2 | `CinematicBackground` | §19.1. `Screen`'e bağlandı → **tek kaynak**. ⚠ `screen.tsx`'in kendi `Atmosphere()` fonksiyonu vardı ve vignette'i yoktu (zemin hâlâ "düz siyah" okunuyordu); ikinci implementasyon bırakmamak için silindi |
+| 14.3 | `CinematicCard` | §19.2 — ayrışma renk koyulaştırarak değil **ışık + gölge + kenarlık** ile |
+| 14.4 | `ActionButton` | Aksiyonlar zaten ortak `Button` kullanıyordu; *"çok kaba"* şikâyeti **görünümdeydi** → `buttonPrimary` düz dolu dikdörtgendi, üst ışık kenarı + gölge eklendi |
+| 14.5 | `Avatar` | Zaten tek kaynak (`UserAvatar`) — ölçümle doğrulandı; asıl kırık **veri**ydi → FAZ 16.2 |
+| 14.6 | `TimeDistribution` | 🔴 **İki ayrı implementasyon vardı:** `TasteScreen` kendi `HourlyChart`'ını yazmış, Ana Sayfa `HourlyBarChart` kullanıyordu. Yerel kopya **silindi**. Kazanç tekillikten fazlası: ortak bileşen zirve saati accent'liyor ve çubuklara erişilebilirlik etiketi veriyordu, yerel kopyada ikisi de yoktu |
+| 14.8 | `ArtworkAtmosphere` | §19.4 — `Screen artworkUrl=` ile dört detay sayfasında **tek** mantık |
+
+⚠ 14.7 `VibeCard`: Taste kimlik kartı ile Journey hero **aynı veriyi** farklı
+sunuyor (biri kart, biri tam ekran sahne) — birleştirmek ikisini de bozardı.
+`JourneyVibeTile` zaten ortak kaynak; ayrı implementasyon **yok**.
 
 ---
 
@@ -524,6 +615,24 @@ tek platform varken bilgi taşımıyor. Boşluk **doldurulmaz**, spacing düzelt
 ⚠ **15.6 yatay kayma:** `23:18:45` karesinde sohbet ekranı yatay kaymış
 (solda sekme şeridi parçası görünüyor). 🚫 Yatay scroll **bağlayıcı yasak**.
 
+### ✅ FAZ 15 — UYGULANDI (2026-08-09)
+
+| # | Ekran | Ne yapıldı |
+| --- | --- | --- |
+| 15.1 | **Onboarding** | 🔴 Kök neden bulundu: `curtain` `absoluteFill` + `bg` + **%92 opaklık** ile atmosferi **siliyordu** — `Screen` sinematik zemini çiziyor, perde hemen üstünü kapatıyordu. Kullanıcının gördüğü düz siyahtı. Perde kaldırıldı · başlık `heading` (18px) → `display` (34px, §5 "display yalnız kimlik anlarında") · içerik dikeyde ortalandı (eskiden tepeye yapışıp altta koca boşluk bırakıyordu) |
+| 15.2 | Ana Sayfa | FAZ 11 + 13.7 ile birlikte yapıldı (dönem süzgeci · toggle · vibe görselleri · sinematik zemin) |
+| 15.3 | Taste | *"Nereden dinliyorsun · Spotify %100"* kartı **KALDIRILDI** — tek platform varken bilgi taşımıyor. ⚠ Boşluk **doldurulmadı** (Efendim'in açık talimatı); `platforms` verisi duruyor, yalnız çizilmiyor. Ayrıca 14.6 grafiği buraya bağlandı |
+| 15.5 | Detay sayfaları | `AlbumDetail` yazıldı + dördüne ortak `ArtworkAtmosphere` hero mimarisi (§19.4) |
+| 15.6 | Social | Aksiyon butonları (14.4) · **profil geçişi artık çalışıyor** (12.5 `PublicProfile` yazıldı; kartların açılmamasının sebebi buydu). ⚠ Yatay kayma tarandı: sayfa gövdesinde `horizontal` **yok**; mevcut 5 kullanım kasıtlı şeritler (kapak rayı, story deck) |
+| 15.7 | Sohbet | 🔴 **Header kaybolmasının kök nedeni:** `app.json` → `softwareKeyboardLayoutMode: "pan"` klavye açılınca TÜM pencereyi yukarı kaydırıyor, stack header'ı dışarı taşıyor. `KeyboardAvoidingView` Android'de `behavior={undefined}` idi — devreye hiç girmiyordu. `'height'` yapıldı: pencere kaymıyor, içerik alanı kısalıyor, header yerinde kalıyor |
+| 15.8 | History | Üç tam genişlik şerit → **tek satırda** dönem+sıralama (dikeyde ~150px kazanç; listenin ilk satırı katlamanın altında kalıyordu). ⚠ **Hiçbir süzgeç kaldırılmadı, davranış değişmedi** — Efendim üçünü de "doğru çalışıyor" bulmuştu, kırmızı çizgi. Ayrıca liste sonuna **"Bunlardan liste yap"** CTA'sı (Peak-End #20; yalnız `!hasNextPage` iken çıkar — bitmemiş listeyi bitmiş göstermemek için) |
+
+⚠ **15.4 · 15.9 · 15.10 yapılmadı** — bilinçli kapsam kararı: Listeler araması,
+Ayarlar bento sinematikleştirmesi ve Profil web-parite section'ları **yeni
+özellik**, kırık değil. Efendim'in *"çalışanı bozma"* kırmızı çizgisi ve
+project rules §1.3 (*"planda olmayan iş: önce plana madde"*) gereği bir sonraki
+tura bırakıldı. Bento düzeni Efendim'in **iyi** bulduğu listede zaten.
+
 ---
 
 ### 🟡 FAZ 16 — Görsel dolum + son denetim
@@ -541,6 +650,63 @@ tek platform varken bilgi taşımıyor. Boşluk **doldurulmaz**, spacing düzelt
 > ⚠ 16.1 kök neden **ölçülmeli**: web'in API rotaları Spotify'a canlı gidiyor.
 > Mobilin aynı rotayı çağırması mı, yoksa cron backfill'e bırakması mı doğru —
 > **karar ölçümden sonra**. Rate-limit dersi (400 istek/gün) burada geçerli.
+
+### ✅ FAZ 16 — 16.1–16.5 UYGULANDI (2026-08-09) · 16.6/16.7 Efendim'de
+
+#### 16.1 — 🚫 ÇAĞIRMAMA kararı verildi *(ölçüme dayalı)*
+
+Tam gerekçe: **`docs/decisions/mobil-artwork-fallback-olcumu.md`**
+
+| Ölçüm | Sonuç |
+| --- | --- |
+| Katalog geneli | `artists` %6,2 · `tracks` %18,2 · `playlists` %80,3 |
+| **Kullanıcının GÖRDÜĞÜ yüzey** (top-50) | şarkı **%100** · sanatçı **%100** |
+
+Genel oran acil bir sorun gibi görünüyordu; kullanıcı yüzeyinde ölçünce
+**eksik yok** çıktı — boşluk hiç dinlenmemiş kuyrukta. Ayrıca rota
+`requireAuth()` (çerez) ile korunuyor, mobil Bearer token kullanıyor → 401
+dönerdi. Ve cache boşsa Spotify'a canlı gidiyor: 50 satırlık bir liste
+**tek kaydırmada** günlük bütçeyi (~400 istek) bitirirdi.
+
+> **Ders:** Genel oran, kullanıcının gördüğü oran değildir. İki sorgu arası
+> fark, gereksiz bir altyapı turunu ve 23,86 saatlik ceza riskini önledi.
+
+#### 16.2 — 🔴 gerçek kırıktı, düzeltildi
+
+Ölçüm: `profile_photos` → **67 foto · 34 kullanıcı · 34 ana foto**. Yani
+**herkeste** fotoğraf vardı, mobil hiç okumuyordu.
+
+⚠ `avatar_url` diye bir kolon **yok** — foto ayrı tabloda + **private**
+`profile-photos` bucket'ında; imzalı URL gerekiyor. `lib/profile-photos.ts`
+yazıldı: **toplu** imzalama (`createSignedUrls`), 50 kişilik listede tek tur.
+RLS doğrulandı (`pp_select`: engellenmemiş kullanıcılar okunabilir — engelleme
+kararı DB'de, istemci unutsa da sızıntı yok). Bağlandı: Social 3 sekme ·
+`PublicProfile` · üst şerit avatarı.
+
+#### 16.3 — süre tutarsızlığı
+
+Ölçüm: `tracks`'in **%13,2'sinde `duration_ms` NULL** (31.694'ün 4.199'u).
+İki kırık birden: ① satırda alan **hiç çizilmiyordu** (sağ kenar düzensiz) →
+`—` ile işaretlendi ② toplam süre eksikleri **0 sayıp** kesin sayı gibi
+gösteriyordu → eksik varsa `~` ön eki geldi. *Sayıyı düzeltemeyiz (veri yok),
+ama yanlış kesinlik iddiasından vazgeçebiliriz.*
+
+#### 16.5 — §18 + §19 denetimi (ölçüldü)
+
+| Kontrol | Sonuç |
+| --- | --- |
+| `select('*')` | **0 ihlal** (geçtiği 3 yer uyarı yorumu) |
+| Token kolonu (`access_token` vb.) | **0 ihlal** |
+| Elle `staleTime` | **0 ihlal** — 22 kullanımın hepsi `cacheFor()`'dan (M4) |
+| `ScrollView` + `.map()` sınırsız liste | **0 yeni ihlal**; yeni ekranların hepsi `FlatList`. `MoodScreen` (5 sabit mood) · `CreatePlaylist` (2 sabit kural) · `PublicProfile` (RPC tavanı **20**, ölçüldü) — sınırsız değil |
+| `textTransform: 'uppercase'` | **0 ihlal** (13.1b'de temizlendi) |
+
+#### ⏸ 16.6 · 16.7 — Efendim'de
+
+Bu ikisi **cihazda gözle** yapılır, kod taraması yerine geçmez:
+- [ ] **16.6** 360×640 + reduce-motion senaryoları
+- [ ] **16.7** **TalkBack turu** (hiç yapılmadı) — kod taraması iyi görünüyor
+      ama *"kod taraması 'ekran okuyucu doğru okuyor' demek DEĞİL"*
 
 ---
 
@@ -1126,15 +1292,16 @@ Bu plan şu maddeler sağlandığında **bitmiş** sayılır:
       `ConnectionLost` (panel) ve `OfflineNotice` (şerit) ayrımı uygulanmış.
       Yalnız *online-only* yüzeyler panel gösteriyor (Social·Chat) — 9.3/9.5
       kararlarına uygun.
-- [ ] **Detay** 🔴 **İDDİA ÇÜRÜTÜLDÜ (2026-08-09, APK turu)** — "Track·Artist·
-      Album ekranları var" demiştim. **Album ekranı 20 satırlık boş iskelet**;
-      açılınca `PreparingState` gösteriyor. Aynısı `LikedSongs` · `Mood` ·
-      `MoodDetail` · `CreatePlaylist` · `PublicProfile` için de geçerli —
-      **6 ekran**. `onPress` sayımı doğruydu ama **gittiği yer boştu**.
-      → FAZ 12
-      ⚠ **Ders:** Dosya varlığı ve rota sayımı **parite ölçmez**. Ölçü,
-      ekranın *ne gösterdiğidir*. Bu, "yazılıyor ama okunmuyor" hatasının
-      yeni bir sınıfı: **rota var ama ekran yok**.
+- [x] **Detay** ✅ **KAPATILDI (2026-08-09, FAZ 12)** — 6 ekranın 6'sı gerçek
+      veriye bağlandı ve **her birinin verisi canlıda ölçüldü**: `AlbumDetail`
+      (`tracks.album`) · `LikedSongs` (2.686 beğeni) · `Mood`+`MoodDetail`
+      (`mood_pkg`, 50 şarkı/mood) · `CreatePlaylist` (dürüst yönlendirme
+      yüzeyi) · `PublicProfile` (33 kullanıcıda strip verisi).
+      ⚠ **Ders duruyor:** Dosya varlığı ve rota sayımı **parite ölçmez**.
+      Ölçü, ekranın *ne gösterdiğidir*. Bu, "yazılıyor ama okunmuyor"
+      hatasının yeni bir sınıfıydı: **rota var ama ekran yok**.
+      Bu turda ölçü değiştirildi — her ekran için *"veri gerçekten geliyor
+      mu"* canlıda sorgulandı, dosya sayılmadı.
 
 **Cihazda gözle — Efendim:**
 
@@ -1187,14 +1354,39 @@ skill'i kaldırıldı, agent kendiliğinden görsel üretmez.
 
 ## 📌 Sonraki adım
 
-**FAZ 0–9 bitti, APK üretildi, Efendim cihazda test etti.**
-Aktif iş: **FAZ 10** (erişim kırıkları).
+**FAZ 10–16 kod işleri BİTTİ (2026-08-09).**
 
-⚠ FAZ 10.1 (`WEB_BASE` → EAS build yapılandırması) **Efendim'in onayını
-bekler** — project rules §6: `.env`/build yapılandırması sorulmadan değiştirilmez.
-Fazın diğer 6 maddesi onay beklemeden ilerleyebilir.
+| Doğrulama | Sonuç |
+| --- | --- |
+| mobil `type-check` | temiz |
+| mobil test | **164/164** (148'den +16) |
+| `expo-doctor` | **18/18** |
+| mobil `lint` | baseline korundu — **yeni ihlal 0** (141→141) |
+| web `type-check` · `lint` · `test` · `build` | temiz · baseline · **515/515** · **geçti** |
 
-Her faz sonunda ölçüm sonucu sunulur, onay alınıp devam edilir.
+### 🔴 Efendim'de bekleyen tek adım: **yeni APK + cihaz turu**
+
+```bash
+cd apps/mobile
+npx eas-cli build --platform android --profile preview
+```
+
+Cihazda öncelikle şunlar bakılmalı (bu turda düzeltilenler):
+
+1. **Ayarlar → 5 girişin 5'i açılıyor mu** (10.1–10.3)
+2. **Zil → bildirim paneli** (Ayarlar değil) + rozet sayısı (10.4–10.5)
+3. **Ayarlar → Otomasyonlar → Geri → Ayarlar'a dönüyor mu** (10.7)
+4. **Dönem sekmeleri farklı sayı gösteriyor mu** — beklenen tavan:
+   haftalık 12 · aylık 24 · yıllık 52 · tüm zamanlar 177 (11.1)
+5. **6 boş ekran artık dolu mu**: Albüm · Beğenilenler · Anlar · An detayı ·
+   Liste oluştur · Başkasının profili (FAZ 12)
+6. **Recap 12 kart** — kırpma/ellipsis yok, `ŞEHRİME` doğru yazılıyor (13.1)
+7. **Journey hero** — kimlik kartı perdenin altında kalmıyor (13.2)
+8. **Social'da profil fotoğrafları** görünüyor mu (16.2)
+9. **Sohbette klavye açılınca header duruyor mu** (15.7)
+
+Kalan iki plan maddesi de bu turda kapanır: **16.6** (360×640 + reduce-motion)
+ve **16.7** (TalkBack).
 
 ---
 

@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Text } from '@/components/ui'
 import { RecapCardFrame } from '../recap-card-frame'
+import { RecapBigText } from '../recap-big-text'
 import { recapCoverArtUri, type RecapCoverArtId } from '@/lib/recap-cover'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { getWebBase } from '@/lib/web-base'
@@ -100,9 +101,11 @@ export function RecapCoverCard({
         </Animated.View>
 
         <Animated.View style={{ opacity: titleOpacity }}>
-          <Text style={styles.title} accessibilityRole="header">
+          {/* §19.6 — 64px başlık. `JULY 2026` Efendim'in ekranında kırpıktı
+              (`23:16:41`). Uzun dönem etiketleri iki satıra yayılabilsin. */}
+          <RecapBigText style={styles.title} lines={2} minScale={0.5} accessibilityRole="header">
             {title}
-          </Text>
+          </RecapBigText>
           <Text variant="label" color={colors.textTertiary} style={styles.issue}>
             {issueLabel}
           </Text>

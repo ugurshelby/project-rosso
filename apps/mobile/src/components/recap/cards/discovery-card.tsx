@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { RecapImage } from '../recap-image'
 import { recapCardChrome } from '../recap-card-chrome'
@@ -27,11 +28,11 @@ export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
       <Animated.View style={[styles.content, { opacity }]}>
         <View style={styles.manifesto}>
           <Text style={styles.eyebrow}>EN ÇOK KEŞFETTİĞİN AY</Text>
-          <Text style={styles.month}>{ay}</Text>
-          <Text style={styles.count}>
+          <RecapBigText style={styles.month}>{ay}</RecapBigText>
+          <RecapBigText style={styles.count}>
             {formatNumber(data.new_artists)}
             <Text style={styles.countUnit}> YENİ SANATÇI</Text>
-          </Text>
+          </RecapBigText>
           <Text style={styles.sub}>
             {formatNumber(data.new_tracks)}
             <Text style={styles.subUnit}> YENİ ŞARKI</Text>

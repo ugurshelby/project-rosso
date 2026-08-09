@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapYearMatrix } from '@/lib/recap-types'
@@ -80,7 +81,7 @@ function MatrixCell({
   return (
     <Animated.View style={[styles.cell, style, { opacity, transform: [{ translateY }] }]}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <RecapBigText style={styles.value}>{value}</RecapBigText>
       {unit ? <Text style={styles.unit}>{unit}</Text> : null}
     </Animated.View>
   )

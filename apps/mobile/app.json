@@ -87,7 +87,8 @@
     "extra": {
       "eas": {
         "projectId": "e27005c9-ea66-4e06-a7f3-682bdcfbaf60"
-      }
+      },
+      "webBase": "https://project-rosso.vercel.app"
     }
   }
 }

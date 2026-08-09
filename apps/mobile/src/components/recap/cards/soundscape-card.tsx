@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapSoundscape } from '@/lib/recap-types'
@@ -28,11 +29,11 @@ export function RecapSoundscapeCard({ data }: { data: RecapSoundscape }) {
       <RecapCardGlow />
       <Animated.View style={[styles.head, { opacity: headOpacity }]}>
         <Text style={styles.eyebrow}>EN YOĞUN SAATLERİN</Text>
-        <Text style={styles.range}>
+        <RecapBigText style={styles.range}>
           {rangeStart}
           <Text style={styles.rangeDash}> — </Text>
           {rangeEnd}
-        </Text>
+        </RecapBigText>
         <Text style={styles.atmosphere}>{soundscapeAtmosphereLabel(peak)}</Text>
       </Animated.View>
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapMood } from '@/lib/recap-types'
@@ -33,11 +34,11 @@ export function RecapMoodCard({ data }: { data: RecapMood }) {
       <Animated.View style={[styles.content, { opacity }]}>
         <View style={styles.head}>
           <Text style={styles.eyebrow}>DİNLEDİĞİN DUYGULAR</Text>
-          <Text style={styles.dominant}>{dominant.label}</Text>
-          <Text style={styles.dominantPct}>
+          <RecapBigText style={styles.dominant}>{dominant.label}</RecapBigText>
+          <RecapBigText style={styles.dominantPct}>
             {dominant.value.toFixed(0)}
             <Text style={styles.pctSign}>%</Text>
-          </Text>
+          </RecapBigText>
         </View>
 
         <View style={styles.bars}>

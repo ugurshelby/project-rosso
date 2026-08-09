@@ -18,6 +18,7 @@ import {
 import { CoverArt } from '@/components/cover-art'
 import { usePlaylists, type PlaylistRow } from '@/lib/library'
 import { formatNumber, formatRelativeTime } from '@/lib/format'
+import { sonHareketZamani } from '@/lib/playlist-sort'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
 import { colors, radius, space } from '@/theme/tokens'
 
@@ -36,7 +37,14 @@ export function PlaylistsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
   const playlists = usePlaylists()
   const insets = useSafeAreaInsets()
-  const [sort, setSort] = useState<SortKey>('name')
+  /*
+   * FAZ 11.4 — varsayılan `'name'` değil **`'recent'`**.
+   *
+   * Efendim'in 142 listesi var; alfabetik açılış, en son dokunduğu listeyi
+   * ekranın çok altına atıyordu. "Kütüphanem" ekranında beklenen ilk satır
+   * "az önce çalıştığım/güncellediğim" listedir.
+   */
+  const [sort, setSort] = useState<SortKey>('recent')
 
   /**
    * `data ?? []` her render'da YENİ bir dizi üretir; doğrudan `useMemo`
@@ -47,14 +55,34 @@ export function PlaylistsScreen() {
 
   const sorted = useMemo(() => {
     const copy = [...list]
-    if (sort === 'size') return copy.sort((a, b) => b.trackCount - a.trackCount)
-    if (sort === 'recent') {
-      return copy.sort((a, b) => {
-        const ta = a.syncedAt ? new Date(a.syncedAt).getTime() : 0
-        const tb = b.syncedAt ? new Date(b.syncedAt).getTime() : 0
-        return tb - ta
-      })
+
+    if (sort === 'size') {
+      /*
+       * ⚠ Eşit boyutlu listelerde `sort` kararsız kalıp rastgele sıra
+       *   üretiyordu (39 farklı boyut, 142 liste → çok sayıda beraberlik).
+       *   Kullanıcı aynı ekranı iki kez açıp farklı sıra görüyordu. Ada göre
+       *   ikincil sıralama bunu deterministik yapar.
+       */
+      return copy.sort(
+        (a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name, 'tr'),
+      )
     }
+
+    if (sort === 'recent') {
+      /*
+       * 🔴 FAZ 11.5 (ölçüldü 2026-08-09): 142 listenin **28'inde `synced_at`
+       *    NULL**. Eski kod bunlara `0` verip listenin en dibine atıyordu —
+       *    "Yeni" sıralaması sessizce yanlış cevap veriyordu.
+       *
+       *    `updated_at` yedek ölçü: liste Spotify'la eşitlenmemiş olabilir
+       *    ama bizde bir kaydı değişmiştir. İkisinin EN YENİSİ alınır.
+       */
+      return copy.sort(
+        (a, b) =>
+          sonHareketZamani(b) - sonHareketZamani(a) || a.name.localeCompare(b.name, 'tr'),
+      )
+    }
+
     return copy.sort((a, b) => a.name.localeCompare(b.name, 'tr'))
   }, [list, sort])
 

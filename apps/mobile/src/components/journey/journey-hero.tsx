@@ -49,6 +49,23 @@ export function JourneyHero({
         ))}
       </View>
 
+      {/*
+        🔴 FAZ 13.2 — §19.3 SCRIM SIRASI (ölçülmüş hata).
+
+        Bu `scrim` eskiden `styles.stage`'DEN SONRA geliyordu. RN'de sonraki
+        kardeş ÜSTTE boyanır → perde, korumak istediği sahneyi bastırıyordu:
+        kimlik kartı ve başlık %42 karartmanın altında kalıyordu.
+
+        Doğru katman sırası (§19.3):
+          1. companion mozaiği (arka plan)
+          2. scrim (karartma)            ← BURADA
+          3. içerik (kimlik kartı + başlık)   ← EN ÜSTTE
+
+        Denetim sorusu: *"Scrim'i sildiğimde içerik daha mı iyi görünüyor?"*
+        Cevap evetse sıra yanlıştır — eskiden evetti.
+      */}
+      <View pointerEvents="none" style={styles.scrim} />
+
       <View style={styles.stage}>
         <JourneyVibeTile slug={vibeCardId as JourneyVibeArtSlug} variant="hero" size={200} />
         <View style={styles.titlePlaque}>
@@ -59,8 +76,6 @@ export function JourneyHero({
           <Text variant="display" style={styles.title}>Journey</Text>
         </View>
       </View>
-
-      <View style={styles.scrim} />
 
       <View style={styles.scrollCue}>
         <View style={[styles.scrollLine, { backgroundColor: accentColor }]} />

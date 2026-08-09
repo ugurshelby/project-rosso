@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapPlacard } from '@/lib/recap-types'
@@ -56,7 +57,7 @@ export function RecapPlacardCard({
           <Text style={styles.eyebrow}>
             ROSSO ANNUAL ARCHIVE · {data.volumeLabel}
           </Text>
-          <Text style={styles.name}>{data.displayName}</Text>
+          <RecapBigText style={styles.name}>{data.displayName}</RecapBigText>
           <Text style={styles.minutes}>
             {formatNumber(data.minutes)}
             <Text style={styles.minutesUnit}> DAKİKA</Text>

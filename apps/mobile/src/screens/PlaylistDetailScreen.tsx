@@ -38,11 +38,28 @@ export function PlaylistDetailScreen({ route }: Props) {
   // `?? []` her render'da yeni dizi üretir → memo tutmaz. Önce data'yı memola.
   const rows = useMemo(() => tracks.data ?? [], [tracks.data])
 
-  /** Toplam süre — yalnız süresi bilinen şarkılardan (bilinmeyeni 0 sayarız). */
-  const totalMinutes = useMemo(
-    () => Math.round(rows.reduce((sum, t) => sum + (t.durationMs ?? 0), 0) / 60000),
-    [rows],
-  )
+  /**
+   * Toplam süre + kaç şarkının süresi biliniyor.
+   *
+   * 🔴 FAZ 16.3: eski kod bilinmeyen süreyi **0 sayıp** toplama katıyordu ve
+   *    sonucu kesin bir sayı gibi gösteriyordu. Ölçüldü: katalogun %13,2'sinde
+   *    `duration_ms` NULL. 100 şarkılık bir listede 13'ü eksikse toplam
+   *    sistematik olarak **düşük** çıkıyor ama arayüz bunu söylemiyordu —
+   *    "yazılıyor ama okunmuyor" hatasının ölçüm kardeşi.
+   *
+   *    Artık eksik sayısı da biliniyor; başlık "~" ile yaklaşık olduğunu
+   *    söylüyor (aşağıda). Sayıyı düzeltemeyiz — veri yok; ama **yanlış
+   *    kesinlik** iddiasından vazgeçebiliriz.
+   */
+  const { totalMinutes, eksikSure } = useMemo(() => {
+    let ms = 0
+    let eksik = 0
+    for (const t of rows) {
+      if (t.durationMs) ms += t.durationMs
+      else eksik += 1
+    }
+    return { totalMinutes: Math.round(ms / 60000), eksikSure: eksik }
+  }, [rows])
 
   if (tracks.isError) {
     return (
@@ -75,7 +92,11 @@ export function PlaylistDetailScreen({ route }: Props) {
             </Text>
             <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
               {formatNumber(playlist?.trackCount ?? rows.length)} şarkı
-              {totalMinutes > 0 ? ` · ${formatMinutesHuman(totalMinutes)}` : ''}
+              {/* FAZ 16.3: bir kısmının süresi bilinmiyorsa "~" ile yaklaşık
+                  olduğunu söyle. Kesin sayı iddiası, eksik veriyle yalan olur. */}
+              {totalMinutes > 0
+                ? ` · ${eksikSure > 0 ? '~' : ''}${formatMinutesHuman(totalMinutes)}`
+                : ''}
             </Text>
             {playlist?.syncedAt ? (
               <Text variant="eyebrow" style={{ marginTop: space[2] }}>
@@ -154,7 +175,20 @@ export function PlaylistDetailScreen({ route }: Props) {
                 }
                 title={item.title}
                 subtitle={item.artist}
-                value={item.durationMs ? formatDuration(item.durationMs) : undefined}
+                /*
+                 * 🔴 FAZ 16.3 — Efendim: *"bazı şarkıda süre var, bazısında
+                 *    yok."* Ölçüm (2026-08-09): `tracks`'in **%13,2'sinde
+                 *    `duration_ms` NULL** (31.694'ün 4.199'u).
+                 *
+                 *    Eski kod o satırlarda alanı TAMAMEN atlıyordu — liste
+                 *    sağ kenarı düzensiz görünüyordu ve kullanıcı "neden bu
+                 *    şarkının süresi yok?" diye düşünüyordu.
+                 *
+                 *    Artık boşluk `—` ile işaretleniyor: bilgi yok olduğu
+                 *    AÇIKÇA söyleniyor, hizalama korunuyor. Süre uydurmak
+                 *    (ortalama vermek gibi) yalan olurdu.
+                 */
+                value={item.durationMs ? formatDuration(item.durationMs) : '—'}
               />
             </Pressable>
           </>

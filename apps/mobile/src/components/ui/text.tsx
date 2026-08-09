@@ -55,11 +55,47 @@ const textStyles: Record<TextVariant, object> = {
   },
 }
 
+/**
+ * §19.6 — hangi varyantlar kendiliğinden küçülmeli.
+ *
+ * 🔴 ÖLÇÜLMÜŞ HATA (2026-08-09, K5): Recap kartlarında `fontSize ≥ 28` olan
+ *    **22 stil** var, `adjustsFontSizeToFit` kullanımı yalnız **6** yerdeydi.
+ *    Sonuç Efendim'in ekranında görüldü: `4.780` sayısının üst yarısı kesildi,
+ *    `ŞARKI` ikiye bölündü, `ŞEHRİME` kırpıldı.
+ *
+ *    Web'de `clamp()` bu işi kendiliğinden yapar. **RN'de `Text` küçülmez.**
+ *
+ * ⚠ Neden bileşende, çağrı yerinde değil: 22 çağrı yerine tek tek prop
+ *   eklemek, 23.'sü yazıldığında yine unutulur. Kural bileşene gömülünce
+ *   varsayılan **doğru** olur; istisna açıkça yazılır.
+ *
+ * 🔴 `adjustsFontSizeToFit` TEK BAŞINA ETKİSİZDİR: RN'de ölçekleme yalnız
+ *    `numberOfLines` ile birlikte çalışır (sınırsız satırda metin küçülmek
+ *    yerine aşağı doğru büyür). Bu yüzden varsayılan olarak `numberOfLines={1}`
+ *    de veriliyor — çağıran ikisini de ezebilir.
+ *
+ * ⚠ Bu **ellipsis üretmez**: metin kesilmeden önce %60'a kadar küçülür.
+ *   §5'in ellipsis yasağı korunur çünkü kırpma yerine ölçekleme devrededir.
+ */
+const OLCEKLENEN: ReadonlySet<TextVariant> = new Set<TextVariant>(['display', 'title', 'num'])
+
 export function Text({
   variant = 'body',
   style,
   color,
   ...rest
 }: TextProps & { variant?: TextVariant; color?: string }) {
-  return <RNText style={[textStyles[variant], color ? { color } : null, style]} {...rest} />
+  const olcekle = OLCEKLENEN.has(variant)
+
+  return (
+    <RNText
+      // Çağıran açıkça değer verirse o kazanır — `{...rest}` aşağıda yayılıyor
+      // ve varsayılanın üzerine yazıyor (örn. iki satırlık başlıklar).
+      adjustsFontSizeToFit={olcekle || undefined}
+      minimumFontScale={olcekle ? 0.6 : undefined}
+      numberOfLines={olcekle ? 1 : undefined}
+      style={[textStyles[variant], color ? { color } : null, style]}
+      {...rest}
+    />
+  )
 }

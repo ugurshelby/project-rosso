@@ -2,7 +2,7 @@ import React from 'react'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { stackScreenOptions } from '@/navigation/screen-options'
 import { sharedDetailScreens, type SharedDetailParams } from '@/navigation/shared-routes'
-import { SocialScreen } from '@/screens/SocialScreen'
+import { SocialScreen, type SocialTab } from '@/screens/SocialScreen'
 import { ChatScreen } from '@/screens/ChatScreen'
 
 /**
@@ -20,7 +20,8 @@ import { ChatScreen } from '@/screens/ChatScreen'
  * ⚠ İçerik FAZ 5'te; burada rota iskeleti kuruluyor.
  */
 export type SocialStackParams = SharedDetailParams & {
-  SocialMain: undefined
+  /** `tab` — bildirim panelinden derin bağlantı (FAZ 10.4). */
+  SocialMain: { tab?: SocialTab } | undefined
   Chat: { conversationId: string; title?: string }
 }
 

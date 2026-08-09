@@ -1,8 +1,8 @@
 import React from 'react'
-import { Linking, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Button, Text } from '@/components/ui'
 import type { Phase } from '@/lib/phase'
-import { getWebBase } from '@/lib/web-base'
+import { openWeb } from '@/lib/web-base'
 import { colors, space } from '@/theme/tokens'
 
 function describeLock(
@@ -46,21 +46,18 @@ export function PhaseLockedScreen({
   partialPhase4?: boolean
 }) {
   const { text, cta, path } = describeLock(requiredPhase, partialPhase4)
-  const webBase = getWebBase().replace(/\/$/, '')
-
-  const openWeb = () => {
-    if (!webBase) return
-    void Linking.openURL(`${webBase}${path}`)
-  }
 
   return (
     <View style={styles.wrap}>
       <Text variant="eyebrow" color={colors.textTertiary}>Henüz açılmadı</Text>
-      <Text variant="display" style={styles.title}>{title}</Text>
+      <Text variant="display" style={styles.title} adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={2}>
+        {title}
+      </Text>
       <Text variant="body" color={colors.textSecondary} style={styles.body}>{text}</Text>
-      {webBase ? (
-        <Button label={cta} onPress={openWeb} style={styles.cta} />
-      ) : null}
+      {/* ⚠ FAZ 10.2: CTA eskiden `webBase` yoksa TAMAMEN GİZLENİYORDU. Bu §7'ye
+          aykırı — kilitli yüzey gizlenmez, mühürlü gösterilir. Artık düğme her
+          zaman durur; adres tanımsızsa `openWeb()` sebebi dürüstçe söyler. */}
+      <Button label={cta} onPress={() => void openWeb(path)} style={styles.cta} />
       <Text variant="eyebrow" color={colors.textTertiary} style={styles.meta}>
         Şu an {currentPhase}. aşamadasın · bu bölüm {requiredPhase}. aşamada açılıyor
       </Text>

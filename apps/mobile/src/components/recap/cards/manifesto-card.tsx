@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
+import { RecapBigText } from '../recap-big-text'
 import type { RecapManifestoEnriched } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatNumber } from '@/lib/format'
+import { trUpper } from '@/lib/tr-case'
 import { colors, fontSize, space } from '@/theme/tokens'
 
 /**
@@ -36,7 +38,7 @@ export function RecapManifestoCard({
           <View style={styles.heroStack}>
             <View style={styles.hero}>
               <AnimatedMinutes value={data.minutes} reduced={reduced} />
-              <Text style={styles.heroUnit}>dakika</Text>
+              <Text style={styles.heroUnit}>{trUpper('dakika')}</Text>
             </View>
             <View style={styles.heroHorizon} />
           </View>
@@ -44,19 +46,19 @@ export function RecapManifestoCard({
           <FadeIn delay={200} reduced={reduced}>
             <View style={styles.satelliteStrip}>
               <View style={styles.satelliteCell}>
-                <Text style={styles.satelliteValue}>{formatNumber(data.tracks)}</Text>
-                <Text style={styles.satelliteLabel}>şarkı</Text>
+                <RecapBigText style={styles.satelliteValue}>{formatNumber(data.tracks)}</RecapBigText>
+                <RecapBigText style={styles.satelliteLabel}>{trUpper('şarkı')}</RecapBigText>
               </View>
               <View style={styles.satelliteCell}>
-                <Text style={styles.satelliteValue}>{formatNumber(data.artists)}</Text>
-                <Text style={styles.satelliteLabel}>sanatçı</Text>
+                <RecapBigText style={styles.satelliteValue}>{formatNumber(data.artists)}</RecapBigText>
+                <RecapBigText style={styles.satelliteLabel}>{trUpper('sanatçı')}</RecapBigText>
               </View>
               {data.dominant_genre ? (
                 <View style={styles.satelliteCell}>
-                  <Text style={styles.satelliteValueGenre}>
+                  <RecapBigText style={styles.satelliteValueGenre}>
                     {data.dominant_genre.toLocaleLowerCase('tr-TR')}
-                  </Text>
-                  <Text style={styles.satelliteLabel}>baskın tür</Text>
+                  </RecapBigText>
+                  <RecapBigText style={styles.satelliteLabel}>{trUpper('baskın tür')}</RecapBigText>
                 </View>
               ) : null}
             </View>
@@ -103,7 +105,7 @@ export function RecapManifestoCard({
 
 function AnimatedMinutes({ value, reduced }: { value: number; reduced: boolean }) {
   if (reduced) {
-    return <Text style={styles.heroValue}>{formatNumber(value)}</Text>
+    return <RecapBigText style={styles.heroValue}>{formatNumber(value)}</RecapBigText>
   }
   return <AnimatedMinutesCounter key={value} value={value} />
 }
@@ -124,7 +126,9 @@ function AnimatedMinutesCounter({ value }: { value: number }) {
     return () => animated.removeListener(id)
   }, [value, animated])
 
-  return <Text style={styles.heroValue}>{formatNumber(display)}</Text>
+  // §19.6: 60px sayı. Efendim'in ekranında `4.780`in ÜST YARISI kesilmişti
+  // (kare 23:16:43) — RN'de Text kendiliğinden küçülmez.
+  return <RecapBigText style={styles.heroValue}>{formatNumber(display)}</RecapBigText>
 }
 
 function FadeIn({
@@ -201,7 +205,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 2.4,
     color: 'rgba(244,244,245,0.5)',
-    textTransform: 'uppercase',
   },
   heroStack: {
     alignItems: 'center',
@@ -223,7 +226,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 3,
     color: 'rgba(244,244,245,0.42)',
-    textTransform: 'uppercase',
   },
   heroHorizon: {
     width: 72,
@@ -247,8 +249,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
+  /*
+   * 🔴 FAZ 13.1 — `ŞARKI` Efendim'in ekranında İKİYE BÖLÜNMÜŞTÜ (kare
+   *    23:16:43). Kök neden: `minWidth: 72` bir TABAN'dı, tavan değildi; ama
+   *    `satelliteLabel` 9px + `letterSpacing: 1.6` ile "SANATÇI" gibi uzun
+   *    etiketler 72px'e sığmayıp sarıyordu. `flex: 1` üç hücreyi eşit paylara
+   *    böler ve etiketler `numberOfLines={1}` + ölçekleme ile tek satırda
+   *    kalır (aşağıda `RecapBigText`).
+   */
   satelliteCell: {
     alignItems: 'center',
+    flex: 1,
     minWidth: 72,
     gap: 2,
   },
@@ -268,7 +279,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 1.6,
     color: 'rgba(244,244,245,0.38)',
-    textTransform: 'uppercase',
   },
   footnotes: {
     gap: space[2],

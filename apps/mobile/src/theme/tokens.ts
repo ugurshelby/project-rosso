@@ -154,21 +154,33 @@ export const shadow = {
     shadowOffset: { width: 0, height: 0 },
     elevation: 0,
   },
-  /** Kart — hafif derinlik. */
+  /*
+   * 🔴 2026-08-10 — WEB REÇETESİNE HİZALANDI.
+   *
+   * Web (`dashboard-design.md` §3.2): `0 12px 28px -18px rgba(0,0,0,.9)`.
+   * Negatif yayılma (-18px) gölgeyi kartın **altında toplar**: geniş ve
+   * yumuşak ama kenarlara taşmayan bir düşüş. Mobildeki eski değerler
+   * (`radius:14`, `opacity:.45`) hem daha SERT hem daha SIĞ idi — kart
+   * zeminin üstünde durmuyor, ona yapışık görünüyordu. Efendim'in
+   * *"kart zeminden ayrışmıyor"* şikâyetinin ölçülebilir yarısı buydu.
+   *
+   * ⚠ RN'de negatif `spread` yok; karşılığı **daha büyük radius + daha
+   *   yüksek offset + daha düşük opacity** üçlüsü. Aynı optik sonucu verir.
+   */
   card: {
     shadowColor: '#000000',
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
+    shadowOpacity: 0.55,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 6,
   },
-  /** Yükseltilmiş yüzey — sheet, modal, sabit üst şerit. */
+  /** Yükseltilmiş yüzey — sheet, modal, hero kartı, sabit üst şerit. */
   raised: {
     shadowColor: '#000000',
-    shadowOpacity: 0.6,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 12,
+    shadowOpacity: 0.7,
+    shadowRadius: 34,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 14,
   },
 } as const
 

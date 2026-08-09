@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons'
 import {
   BentoRow,
   Card,
+  CinematicCard,
   Divider,
   EmptyState,
   FadeIn,
@@ -234,7 +235,10 @@ export function HomeScreen() {
                 tane: toplam dinleme · şarkı · sanatçı · tür.
                 §3 Bento: 3 eşit kart YASAK → hero + asimetrik satırlar. */}
             <FadeIn delay={60}>
-              <Card style={styles.hero}>
+              {/* Sayfanın kimlik anı — `emphasis` ile bir kademe daha güçlü
+                  ışık + derin gölge (§19.2). Bu kart zeminden EN ÇOK
+                  ayrışması gereken yüzey. */}
+              <CinematicCard emphasis style={styles.hero}>
                 <Text variant="eyebrow">Tüm zamanlar</Text>
                 <View style={styles.heroValueRow}>
                   <Text variant="num" style={styles.heroValue}>
@@ -247,7 +251,7 @@ export function HomeScreen() {
                 <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
                   Son bir yılda {formatHours(s.total_ms_1y)} saat dinledin.
                 </Text>
-              </Card>
+              </CinematicCard>
             </FadeIn>
 
             <FadeIn delay={90}>

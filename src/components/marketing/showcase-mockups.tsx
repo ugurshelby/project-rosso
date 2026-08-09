@@ -30,10 +30,18 @@ type MockImgProps = {
    * Ölçüldü (2026-08-02): şüphelenilen kapakların tamamı CDN'de 200
    * dönüyor — sorun veride değil, yükleme stratejisindeydi.
    *
-   * Bu yüzden varsayılan `eager`. Mockup görselleri küçük (kapak pulları)
-   * ve sayıları sınırlı; hepsinin baştan yüklenmesi kabul edilebilir bir
-   * bedel, boş kutu değil. Bilinçli olarak ertelenmesi gereken bir görsel
-   * çıkarsa `eager={false}` ile geçilir.
+   * ⚠ VARSAYILAN GERİ ALINDI — M7 (2026-08-09). Yukarıdaki gerekçe artık
+   *   GEÇERSİZ: `.sceneLayer` **kaldırıldı** (A-FAZ 7'de carousel yerine
+   *   statik vitrine geçildi), yani görseller artık `visibility: hidden`
+   *   bir kapta durmuyor. Ölçüldü: üç vitrin görselinin de `ebeveynGizli
+   *   = hayır`, hepsi ekranın 1.400px altında.
+   *
+   *   `eager` bedeli ölçüldü ve kabul edilebilir DEĞİLDİ: ekran dışındaki
+   *   görseller ilk ekrandakilerle bant genişliği için yarışıyor, Slow 4G'de
+   *   LCP'yi geciktiriyordu. Varsayılan `lazy` oldu.
+   *
+   *   Gizli kapta duran bir sahne geri gelirse `eager` ile geçilir — o
+   *   zaman bu notu da güncelle.
    */
   eager?: boolean
   /** Recap dışında tüm vibe kartları contain ile gösterilir. */
@@ -46,7 +54,7 @@ function MockImg({
   width,
   height,
   fill,
-  eager = true,
+  eager = false,
   fit = 'contain',
 }: MockImgProps) {
   const shared: ImgHTMLAttributes<HTMLImageElement> = {
@@ -104,7 +112,7 @@ function ArtFrame({
 function MockAvatar({
   src,
   className,
-  eager = true,
+  eager = false,
 }: {
   src: string
   className?: string

@@ -1,9 +1,58 @@
 # Mobil App Yeniden Kurulum — Uygulama Planı
 
 > **Kaynak kararlar:** `mobil-web-yapi-kararlari.md` (Efendim onayladı)
-> **Tasarım anayasası:** `docs/design/katmanlar/mobil-design.md` **V3** ★ BAĞLAYICI
+> **Tasarım anayasası:** `docs/design/katmanlar/mobil-design.md` **V4** ★ BAĞLAYICI
+> (V4 = V3 + **§19 SİNEMATİK DİL**, 2026-08-09'da eklendi)
 > **Ana ilke:** *"Web nasılsa app de öyle."*
-> **Durum:** Derin okuma bitti · plan yazıldı · **uygulama başlamadı**
+>
+> **Durum (2026-08-09):** FAZ 0–9 uygulandı ve **APK üretildi**. Efendim APK'yı
+> gerçek cihazda baştan sona test etti → **FAZ 10–16 açıldı.** Aşağıdaki
+> "9 faz" bölümü artık **tarihsel kayıt**tır; aktif iş **FAZ 10+**'dadır.
+
+---
+
+## 🔴 APK TURU SONRASI — buradan başla
+
+**Kanıt üçgeni** (üçü birlikte okunur):
+
+| Kaynak | Ne var |
+| --- | --- |
+| `decisions/mobil-app-yeniden-kurulum-doğrulama.md` | Efendim'in cihaz turu — **2.697 satır**, ekran ekran istek |
+| `decisions/mobil-gorsel-denetim-jarvis-bulgulari.md` | Aynı turun **kök neden** analizi (kodda doğrulandı) |
+| `lighthouse/app-gorsel-denetim/09-08-26/` | **52 ekran görüntüsü** (23:11–23:20) |
+
+> 📸 **Görsel iş yaparken bu klasörü aç.** Bir maddenin *neden* yanlış olduğu
+> çoğu zaman ekran görüntüsünde tek bakışta görülür; metin tarifi yetmez.
+> Örnek: "metin kırpılıyor" demek yerine `23:16:43` karesine bakmak, `4.780`
+> sayısının **üst yarısının** kesildiğini gösterir.
+
+### Efendim'in tek cümlelik hedefi
+
+> *"Mobil app 'işlevsel bir mobil uygulama' olmaktan çıkıp **'premium,
+> sinematik, modern bir müzik deneyimi'** hissine yaklaşmalı."*
+
+### Değişmeyen üç kırmızı çizgi
+
+| # | Kural | Neden |
+| --- | --- | --- |
+| 1 | **Çalışan fonksiyonu bozma** | Efendim açıkça yazdı; navbar · Geçmiş süzgeci · playlist detayı · logout **iyi** |
+| 2 | **Efekt bombardımanı değil** | *"neon gaming UI"* yasak; hedef *"düz dikdörtgen"* ile *"neon tabela"* arası **premium orta nokta** |
+| 3 | **Web = mobil, aynı ürünün iki yüzü** | Mobilde özellik **kaybolmaz**; yalnız sunum adapte edilir |
+
+### Kök nedenler — 20+ belirti, 6 sebep
+
+Yüzeydeki onlarca hata bu altıya iniyor. Faz sıralaması **buna göre** kuruldu:
+
+| # | Kök neden | Kaç yüzey | Faz |
+| --- | --- | --- | --- |
+| **K1** | `WEB_BASE` APK'da boş → tüm dış bağlantılar ölü | 5 giriş | **10** |
+| **K2** | Bildirim ikonu `navigate('Settings')` | 1 (ama güven kırıcı) | **10** |
+| **K3** | `usePeriodPackage()` **dönem almıyor** — paket yalnız *alltime* | Ana Sayfa | **11** |
+| **K4** | 6 ekran **20–27 satırlık boş iskelet**, sahte "hazırlanıyor" | 6 ekran | **12** |
+| **K5** | Recap kartlarında `adjustsFontSizeToFit` **0 kullanım** | 11 metin stili | **13** |
+| **K6** | Ortak bileşen yok → aynı sorun her ekranda ayrı | Tüm segmented control'ler | **14** |
+
+---
 
 ---
 
@@ -273,7 +322,271 @@ Rota değişimi geniş: `/discover` + `/messages` → `/social`, `/mood` →
 
 ---
 
-## 🗺 UYGULAMA PLANI — 9 faz
+## 🗺 FAZ 10–16 — APK turu sonrası (★ AKTİF)
+
+> **Sıralama gerekçesi:** Önce **kırık** (kullanıcı erişemiyor), sonra **yalan**
+> (yanlış veri/mesaj), sonra **eksik** (ekran yok), sonra **çirkin** (görsel).
+> Bir kullanıcı yanlış veriye kızar, çirkin arayüze alışır — ama ikisi de
+> olmamalı. Görsel iş **en sona** konmadı; **12'den itibaren** her fazın
+> içinde §19 uygulanıyor, çünkü ekranı iki kez yazmak israftır.
+>
+> Her faz sonunda: `npm run mobile:check` (type-check + test + doctor 18/18).
+> ⚠ Efendim'in görsel onayı olmadan bir faz "bitti" sayılmaz.
+
+---
+
+### 🔴 FAZ 10 — Erişim kırıkları *(kullanıcı duvara çarpıyor)*
+
+**Neden ilk:** Bunlar estetik değil, **erişim** sorunu. Kullanıcı KVKK
+verisine, yardıma, gizlilik politikasına **ulaşamıyor**.
+
+| # | İş | Kök neden (ölçüldü) |
+| --- | --- | --- |
+| 10.1 | `WEB_BASE`'i EAS build'e geçir | `eas.json`'da **hiçbir profilde `env` yok**; `app.json extra`'da `webBase` yok → APK'da `''` |
+| 10.2 | `WEB_BASE` yoksa **açılışta uyar**, sessiz kalma | Şu an hata ancak kullanıcı tıklayınca çıkıyor |
+| 10.3 | Hata mesajını dürüstleştir | *"tarayıcı bulunamadı"* yanlış suçlama — sebep yapılandırma |
+| 10.4 | Bildirim ikonu → **bildirim paneli** | `HomeScreen.tsx:135` → `navigate('Settings')` |
+| 10.5 | Okunmamış rozeti bağla | `TopBar` rozeti **hazır**, `unreadCount` hiç geçilmiyor |
+| 10.6 | Web'de de bildirim rotasını denetle | Efendim: *"web'de de yanlışsa düzelt"* |
+| 10.7 | Geri yığını denetimi | Ayarlar→Veri→Geri **Listeler**'e atıyor |
+
+**Doğrulama (cihazda):**
+`Ayarlar → 5 girişin 5'i` açılıyor · `Bildirim → panel` (Ayarlar **değil**) ·
+`Ana Sayfa→Ayarlar→Veri→Geri→Ayarlar→Geri→Ana Sayfa`
+
+> ⚠ 10.1 **`.env`/build yapılandırması** — project rules §6 gereği Efendim'e
+> sorulur, tek başıma değiştirmem.
+
+---
+
+### 🔴 FAZ 11 — Yanlış veri *(app yalan söylüyor)*
+
+**Neden ikinci:** Kullanıcı yanlış sayıya **güvenir**, sonra güveni kırılır.
+Çirkinlikten daha zararlıdır.
+
+#### 11.1 Dönem süzgeci — kök neden bulundu
+
+```
+HomeScreen.tsx:119   topTracks = p?.top_tracks         ← p = usePeriodPackage()
+packages.ts:152      usePeriodPackage()                ← parametre YOK
+                     queryKey: ['pkg','period']        ← tek statik paket
+PeriodPackage        { summary, top_tracks, top_artists }  ← dönem boyutu YOK
+```
+
+Web'in kendi kodu sebebi yazıyor (`src/lib/analytics/engine.ts:132`):
+
+> *"⚠ **YALNIZ `alltime`** + tam geçmiş. … Efendim'in kararı: hafta/ay/yıl
+> **RPC'de kalır** — zaten hızlılar VE sık değişiyorlar; paketlenselerdi
+> kullanıcı dün dinlediğini bugün 'bu hafta'da göremezdi."*
+
+**Yani mobil, paketi tek veri kaynağı sanıyor ve RPC yolunu hiç çağırmıyor.**
+
+| # | İş |
+| --- | --- |
+| 11.1a | `alltime` → paket (mevcut hızlı yol **korunur**) |
+| 11.1b | hafta/ay/yıl → `recap_top_tracks(p_user_id, p_from, p_to, p_limit)` |
+| 11.1c | `queryKey`'e dönem ekle — yoksa React Query **aynı cevabı** verir |
+| 11.1d | Tarih aralığı **İstanbul günü** ile hesaplanır (`rosso_bugun()` dersi) |
+
+#### 11.2 Diğer veri/mesaj yalanları
+
+| # | İş | Belirti |
+| --- | --- | --- |
+| 11.2 | Şarkı/Sanatçı toggle'ı ekle | `top_artists` **pakette zaten var**, UI hiç çizmiyor |
+| 11.3 | Sosyal boş-durum çelişkisi | 1 eşleşme kartı var, altında *"Şimdilik öneri yok"* |
+| 11.4 | Playlist varsayılan sıralaması | `useState<SortKey>('name')` → **`'recent'`** olmalı |
+| 11.5 | Sıralamanın gerçekten çalıştığını ölç | Ada/Boyuta/Yeni üçü de doğrulanır |
+
+**Doğrulama:** Haftalık ≠ Aylık ≠ Yıllık ≠ Tüm Zamanlar — **sayılar farklı**.
+⚠ Haftalık listede 249 çalma **matematiksel olarak imkânsız**; kabul ölçütü bu.
+
+---
+
+### 🟠 FAZ 12 — Boş iskeletler *(vaat edilen ama olmayan ekranlar)*
+
+**Ölçülen gerçek:** 6 ekran 20–27 satır ve `PreparingState` gösteriyor —
+*"Dinleme verin işlendikçe belirecek, birkaç saat sürebilir."*
+**Kullanıcının 113 listesi var.** Mesaj yalan.
+
+| # | Ekran | Şu an | Web karşılığı |
+| --- | --- | --- | --- |
+| 12.1 | `AlbumDetailScreen` | 20 satır iskelet | albüm sayfası |
+| 12.2 | `LikedSongsScreen` | 20 satır iskelet | `/playlists/liked` |
+| 12.3 | `MoodScreen` + `MoodDetailScreen` | 20+24 satır | `/playlists/mood/*` |
+| 12.4 | `CreatePlaylistScreen` | 20 satır | `/playlists/create` |
+| 12.5 | `PublicProfileScreen` | 27 satır | `/u/[username]` — **Social profil açılmamasının sebebi** |
+| 12.6 | Otomasyonlar rotası | Playlist Oluştur'a gidiyor | semantik yanlış |
+
+**Kural (mobil-design §19.7):**
+
+| Durum | Yüzey |
+| --- | --- |
+| Paket üretilmedi | `PreparingState` ✅ |
+| Kullanıcının verisi yok | `EmptyState` |
+| **Ekran yazılmadı** | 🚫 rota **açılmaz** — ya yaz, ya girişi kaldır |
+
+⚠ 12.6: Automations backend yoksa **Playlist Oluştur'u Automations diye
+kullanma**; dürüst "yakında" durumu göster ama **rota semantiği doğru olsun**.
+
+---
+
+### 🟠 FAZ 13 — Recap & Journey sinematiği *(imza yüzey)*
+
+**Neden burada:** Recap ürünün imzası; okunamıyorsa geri kalan her şey boşa.
+
+#### 13.1 Metin kırpılması — K5
+
+```
+components/recap/cards/*  → fontSize ≥ 30 olan 11 stil
+                            adjustsFontSizeToFit: 0 kullanım
+streak 96 · cover 64 · manifesto 60 · obsession 48 · discovery 42 …
+```
+
+RN'de `Text` **kendiliğinden küçülmez**; web'deki `clamp()` porta taşınmamış.
+Çözüm `mobil-design.md` §19.6.
+
+| Kart | Görüntü kanıtı | Belirti |
+| --- | --- | --- |
+| 1/12 kapak | `23:16:41` | `JULY 2026` kırpık |
+| 2/12 | `23:16:43` | `4.780` üst yarısı yok · `ŞARKI` ikiye bölünmüş |
+| 10/12 | `23:16:56` | `SEHRIME BOMBALAR` — **Ş/İ kaybı** + kırpılma |
+| 12/12 | `23:16:59` | plaket sıkışık |
+
+⚠ Türkçe karakter kaybı ayrı bir bulgu: `ŞEHRİME` → `SEHRIME`. Font
+fallback devrede — ölçekleme düzeltilirken **bu da doğrulanır**.
+
+#### 13.2 Journey — scrim sırası (K3'ün görsel kardeşi)
+
+```jsx
+<View style={styles.stage}> … kimlik kartı + başlık … </View>
+<View style={styles.scrim} />        ← absoluteFill, İÇERİKTEN SONRA
+```
+
+RN'de sonraki kardeş **üstte** boyanır → perde sahneyi bastırıyor
+(`journey-hero.tsx`). Doğru sıra `mobil-design.md` §19.3.
+
+| # | İş |
+| --- | --- |
+| 13.3 | Journey yıl seçici — *"sayfaya yapıştırılmış şerit"* hissi giderilir |
+| 13.4 | **Endless loop** — web'de var, mobilde yok (otomatik + gesture) |
+| 13.5 | Journey navigasyon zinciri **düzleştirilir** → `Taste → Journey` |
+| 13.6 | Recap → *"Müzikal Yolculuk"* kartı Journey önizlemesi olur |
+| 13.7 | Ana Sayfa Recap kartlarına **vibe görseli** gelir |
+| 13.8 | 2026 yıllık arşiv kartına görsel |
+
+⚠ **Korunacak:** *"O yılın yüzleri"* podyumu · *"Yolculuğun başladığı an"* ·
+Recap arşiv kartlarının kare vibe düzeni — Efendim üçünü de **iyi** buldu.
+
+---
+
+### 🟠 FAZ 14 — Ortak bileşen sistemi *(K6 — tek seferde çöz)*
+
+**Neden tek faz:** Aynı problem 8+ ekranda tekrar ediyor. Tek tek düzeltmek
+hem israf hem de **zamanla birbirinden kopan** implementasyonlar üretir.
+
+| # | Bileşen | Bugün nerede kırık |
+| --- | --- | --- |
+| 14.1 | `SegmentedControl` | Dönem · Şarkı/Sanatçı · Sıralama · Social 3 sekme · History **3 süzgeç** |
+| 14.2 | `CinematicBackground` | Hiç yok — her ekran düz zemin (§19.1) |
+| 14.3 | `CinematicCard` | Kartlar zeminden ayrışmıyor (Listeler·Ayarlar·Ana Sayfa) |
+| 14.4 | `ActionButton` | Tanış/Geç/Kabul/Reddet *"çok kaba"* |
+| 14.5 | `Avatar` tek kaynak | Social'da hep baş harf çıkıyor |
+| 14.6 | `TimeDistribution` | Ana Sayfa **ve** Taste aynı grafiği ayrı çiziyor |
+| 14.7 | `VibeCard` | Taste kimlik kartı **ve** Journey hero aynı olmalı |
+| 14.8 | `ArtworkAtmosphere` | Detay sayfaları için (§19.4) |
+
+**Kabul:** Bir bileşen düzeldiğinde **tüm çağıranlarda** düzelir. İki ayrı
+implementasyon kalmışsa faz bitmemiştir.
+
+---
+
+### 🟡 FAZ 15 — Ekran bazlı sinematik geçiş
+
+FAZ 14'ün bileşenleri ekranlara **bağlanır**. Sıra Efendim'in öncelik
+listesinden:
+
+| # | Ekran | Ana iş |
+| --- | --- | --- |
+| 15.1 | **Onboarding** | Efendim'in 1. önceliği — *"web marketing'e kıyasla çok geride"* |
+| 15.2 | Ana Sayfa | istatistik kartları · dağılım grafiği · Taste CTA kartı |
+| 15.3 | Taste | hero + **Tür DNA tıklanabilir** · *"Nereden dinliyorsun"* kartı **kaldırılır** |
+| 15.4 | Listeler | kart ayrışması · **arama** (yok) · klasörler · grid/list |
+| 15.5 | Detay sayfaları | Playlist·Şarkı·Sanatçı·Albüm ortak hero mimarisi |
+| 15.6 | Social | aksiyon butonları · profil geçişi · **sohbet yatay kayması** |
+| 15.7 | Sohbet | klavye davranışı (header kayboluyor) · balon/input inceltme |
+| 15.8 | History | 3 büyük toggle → kompakt süzgeç · **"Playlist oluştur"** CTA'sı |
+| 15.9 | Ayarlar | Bento **korunur**, sinematik hale gelir · Hesabım düzenlenebilir |
+| 15.10 | Profil | web parite section'ları |
+
+⚠ **15.3 dikkat:** *"Nereden dinliyorsun · Spotify %100"* kartı kaldırılıyor —
+tek platform varken bilgi taşımıyor. Boşluk **doldurulmaz**, spacing düzeltilir.
+
+⚠ **15.6 yatay kayma:** `23:18:45` karesinde sohbet ekranı yatay kaymış
+(solda sekme şeridi parçası görünüyor). 🚫 Yatay scroll **bağlayıcı yasak**.
+
+---
+
+### 🟡 FAZ 16 — Görsel dolum + son denetim
+
+| # | İş |
+| --- | --- |
+| 16.1 | **Artwork fallback fetch** — web'de `/api/images/{artist,track,playlist}` **var**, mobil bu yolu **hiç çağırmıyor** (ölçüldü: 0 kullanım) |
+| 16.2 | Profil fotoğrafları — Social'da hep baş harf çıkıyor |
+| 16.3 | Playlist detayında **süre tutarsızlığı** (bazı şarkıda var, bazısında yok) |
+| 16.4 | Sürüm etiketi stratejisi (`Rosso 0.1.0`) |
+| 16.5 | `mobil-design.md` **§18 + §19** tam denetimi |
+| 16.6 | 360×640 + reduce-motion senaryoları |
+| 16.7 | **TalkBack turu** (hiç yapılmadı) |
+
+> ⚠ 16.1 kök neden **ölçülmeli**: web'in API rotaları Spotify'a canlı gidiyor.
+> Mobilin aynı rotayı çağırması mı, yoksa cron backfill'e bırakması mı doğru —
+> **karar ölçümden sonra**. Rate-limit dersi (400 istek/gün) burada geçerli.
+
+---
+
+## 📸 Görsel referans kullanımı
+
+`lighthouse/app-gorsel-denetim/09-08-26/` — 52 kare, dosya adı **zaman damgalı**.
+
+> ⚠ Bu klasör **gitignore'da** (`/lighthouse/`, 32 MB) — repoda değil, yalnız
+> Efendim'in diskinde. Başka bir makinede plan uygulanacaksa kareler ayrıca
+> alınmalı. *(Kasıtlı: 772 MB'lık ekran görüntüsü push'u 2026-08-08'de
+> GitHub sınırını aşmıştı; denetim görselleri artık repoya girmiyor.)*
+
+| Konu | Kare |
+| --- | --- |
+| Onboarding 3 adım | `23:11:48` → `23:12:02` |
+| Ana Sayfa tam | `23:13:10` |
+| Dönem süzgeci (4 sekme, **aynı veri**) | `23:13:24` → `23:13:29` |
+| Taste | `23:13:56` |
+| Journey yıllar / immersive | `23:14:20` · `23:14:56` |
+| Recap story 12 kart | `23:16:41` → `23:16:59` |
+| Listeler + boş iskeletler | `23:17:48` → `23:18:18` |
+| Social 3 sekme + sohbet | `23:18:45` → `23:19:11` |
+| Geçmiş süzgeçleri (**doğru çalışıyor**) | `23:19:30` → `23:20:02` |
+| Ayarlar + ölü bağlantılar | `23:20:09` → `23:20:34` |
+
+---
+
+## ✅ Bozulmaması gerekenler *(regresyon koruması)*
+
+Efendim bunları **iyi** buldu. Her faz sonunda kontrol edilir:
+
+- **Navbar** — 5 sekme, sıra, vurgulama, geçiş hızı *(Efendim: "yeniden tasarlama")*
+- **Geçmiş süzgeçleri** — 3 boyut **doğru çalışıyor** (Ana Sayfa'nın aksine)
+- **Playlist detay şarkı listesi** · **Son Dinlenenler** · **Recap arşiv kartları**
+- **Journey "O yılın yüzleri"** podyumu · **"Yolculuğun başladığı an"**
+- **Ayarlar Bento düzeni** · **Logout** · **Eşleşme veri akışı**
+
+---
+
+## 🗺 UYGULAMA PLANI — 9 faz *(TARİHSEL — FAZ 0-9, tamamlandı)*
+
+> ⚠ Bu bölüm **arşiv kaydıdır**, aktif iş listesi değil. APK turu bazı
+> "tamamlandı" iddialarını çürüttü — örneğin §KABUL "Detay ✅ Album ekranı var"
+> diyor ama ekran **20 satırlık boş iskelet** (bkz. FAZ 12).
+>
+> Ders: *"Ekran dosyası var"* ≠ *"ekran çalışıyor"*. Rota sayımı parite ölçmez.
 
 > Sıra bağlayıcı: her faz kendi doğrulamasını geçmeden sonrakine geçilmez.
 > Faz sonunda: `type-check` + `test` + (mobil) `doctor`.
@@ -813,8 +1126,15 @@ Bu plan şu maddeler sağlandığında **bitmiş** sayılır:
       `ConnectionLost` (panel) ve `OfflineNotice` (şerit) ayrımı uygulanmış.
       Yalnız *online-only* yüzeyler panel gösteriyor (Social·Chat) — 9.3/9.5
       kararlarına uygun.
-- [x] **Detay** ✅ — Track·Artist·Album ekranları var; `onPress` sayısı:
-      Home 9 · Social 7 · Profile 4 · History 2 · PlaylistDetail 2 · Taste 2
+- [ ] **Detay** 🔴 **İDDİA ÇÜRÜTÜLDÜ (2026-08-09, APK turu)** — "Track·Artist·
+      Album ekranları var" demiştim. **Album ekranı 20 satırlık boş iskelet**;
+      açılınca `PreparingState` gösteriyor. Aynısı `LikedSongs` · `Mood` ·
+      `MoodDetail` · `CreatePlaylist` · `PublicProfile` için de geçerli —
+      **6 ekran**. `onPress` sayımı doğruydu ama **gittiği yer boştu**.
+      → FAZ 12
+      ⚠ **Ders:** Dosya varlığı ve rota sayımı **parite ölçmez**. Ölçü,
+      ekranın *ne gösterdiğidir*. Bu, "yazılıyor ama okunmuyor" hatasının
+      yeni bir sınıfı: **rota var ama ekran yok**.
 
 **Cihazda gözle — Efendim:**
 
@@ -867,5 +1187,31 @@ skill'i kaldırıldı, agent kendiliğinden görsel üretmez.
 
 ## 📌 Sonraki adım
 
-**Efendim onaylarsa FAZ 0'dan başlarım.** Her fazın sonunda ölçüm sonucunu
-sunar, onay alıp devam ederim.
+**FAZ 0–9 bitti, APK üretildi, Efendim cihazda test etti.**
+Aktif iş: **FAZ 10** (erişim kırıkları).
+
+⚠ FAZ 10.1 (`WEB_BASE` → EAS build yapılandırması) **Efendim'in onayını
+bekler** — project rules §6: `.env`/build yapılandırması sorulmadan değiştirilmez.
+Fazın diğer 6 maddesi onay beklemeden ilerleyebilir.
+
+Her faz sonunda ölçüm sonucu sunulur, onay alınıp devam edilir.
+
+---
+
+## 🧭 Planın kendi denetimi (2026-08-09)
+
+Bu plan yazıldıktan sonra kendi içinde denetlendi:
+
+| Kontrol | Sonuç |
+| --- | --- |
+| Efendim'in 2.697 satırlık raporundaki her başlık bir faza düştü mü? | ✅ 6 bölüm → FAZ 10–16 |
+| Kök nedenler **kodda doğrulandı** mı, iddia olarak mı duruyor? | ✅ 6/6 dosya+satır ile |
+| Sıralama savunulabilir mi? | ✅ kırık → yalan → eksik → çirkin |
+| "Bozma" listesi var mı? | ✅ regresyon koruması bölümü |
+| Görsel kanıt plana **bağlandı** mı? | ✅ zaman damgalı kare tablosu |
+| Onay gerektiren maddeler işaretli mi? | ✅ 10.1 · 16.1 |
+| Çürütülen eski iddialar düzeltildi mi? | ✅ KABUL "Detay ✅" → 🔴 |
+
+**Bilinçli kapsam dışı:** Performans. Efendim *"performans anlamında bir sorun
+yaşamadım"* dedi; ölçüm yok, dolayısıyla **iddia da yok**. Bir faz açmak
+ölçülmemiş bir sorunu varsaymak olurdu.

@@ -17,7 +17,19 @@ export const pressedStyle = { opacity: 0.72 } as const
 export const sharedStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   screenInner: { flex: 1 },
-  scrollContent: { paddingHorizontal: space[5], paddingTop: space[4] },
+  /*
+   * 🔴 2026-08-10 — NEFES PAYI. Üst padding 16 → 24px.
+   *
+   * Web mobil kırılımı `--space-6` (24px) kullanıyor
+   * (`dashboard-shell.module.css`); mobil 16px'te kalmıştı. 8 piksel küçük
+   * görünür ama sayfanın ilk satırı ile ekranın kenarı arasındaki bu fark,
+   * "sıkışık" ile "yerleşmiş" arasındaki farktır.
+   *
+   * premium-design-philosophy §3: *"Boşluk 'boş' değil, kasıtlı bir
+   * araçtır."* Makro-boşluk odağı yönlendirir; ilk ekranda en çok ihtiyaç
+   * duyulan yer burası.
+   */
+  scrollContent: { paddingHorizontal: space[5], paddingTop: space[6] },
 
   // Atmosfer (§3.3)
   glow: { position: 'absolute', borderRadius: 999 },
@@ -28,7 +40,13 @@ export const sharedStyles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: 1,
+    /*
+     * `hairlineWidth` — cihazın gerçek 1 fiziksel pikseli (3x ekranda 0,33dp).
+     * Sabit `1` yazmak yüksek yoğunluklu ekranda kalın, çizilmiş bir çerçeve
+     * üretiyordu; kart "kutuya konmuş" gibi duruyordu. Kenarlık bir SINIR
+     * değil, ışığın değdiği yerin ipucu olmalı (§19.2).
+     */
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: space[4],
     overflow: 'hidden',

@@ -1,10 +1,24 @@
-# Mobil (V4) — design.md (★ BAĞLAYICI)
+# Mobil (V5) — design.md (★ BAĞLAYICI)
 
 > **Kapsam:** `apps/mobile` — React Native + Expo (managed), hedef Android APK.
-> **Durum:** 🟧 **SİNEMATİK YÜKSELTME (2026-08-09)**. V3 yapıyı kurdu; APK'nın
-> gerçek cihaz turunda görsel kalitenin web'in gerisinde kaldığı ölçüldü.
-> **V4 farkı: §19 SİNEMATİK DİL** — atmosfer, ışık, metin ölçekleme, ortak
-> bileşen sözleşmesi. V3'ün tüm kuralları geçerli, §19 üzerine eklenir.
+> **Durum:** 🟩 **KİMLİK KATMANI KURULDU (2026-08-10)**. V3 yapıyı, V4 sinematik
+> dili tanımladı; V5 o dilin **eksik olan yarısını** ekledi.
+>
+> **V5 farkı — §20 KİMLİK KATMANI.** Efendim'in ikinci APK turu: *"web'de
+> sinematik estetiğe vardık, mobilde çok büyük bir gecikme var."* Fark
+> ölçüldü ve §19'un tarif ettiği şeyin **uygulanmadığı değil, yarım
+> uygulandığı** görüldü:
+>
+> | Katman | Web | Mobil (V4 sonrası) |
+> | --- | --- | --- |
+> | Kimlik fontu | 4 display ailesi | **0** — hepsi sistem fontu |
+> | Grain (film tanesi) | %3,5 | **yok** |
+> | Atmosfer nefesi | 28s/34s | **yok** |
+> | Kart gölgesi | `0 12px 28px -18px` | sığ + sert |
+>
+> Renk, boşluk ve düzen doğru olsa bile **tipografi ve doku** farkı tek
+> başına "ikinci sınıf" hissini üretiyordu. V5 bunu kapatır.
+> V3+V4'ün tüm kuralları geçerli; §20 üzerine eklenir.
 >
 > **Kanıt:** `decisions/mobil-app-yeniden-kurulum-doğrulama.md` (Efendim) ·
 > `decisions/mobil-gorsel-denetim-jarvis-bulgulari.md` (kök nedenler) ·
@@ -689,3 +703,116 @@ Efendim'in tarifi: *"düz bir dikdörtgen çizilmiş ve üçe bölünmüş gibi 
 | ≥44pt dokunma yüksekliği | — |
 
 🚫 Seçili sekme **neon tabela gibi parlamaz**. Ayrışma nettir ama sakindir.
+
+---
+
+## 20. KİMLİK KATMANI (2026-08-10 — V5)
+
+> **Neden bu bölüm var:** §19 sinematik dili *tarif etti*, ama uygulamada
+> dilin **taşıyıcısı** eksik kaldı. Efendim'in ikinci APK turunda görsel
+> kalite hâlâ web'in gerisindeydi. Kök nedeni aradım ve **ölçtüm**: sorun
+> renk ya da düzen değil, **tipografi ve doku**ydu.
+
+### 20.1 Tipografi — kimlik BAŞLIKTA taşınır
+
+Web `src/app/layout.tsx`'te 4 display ailesi kullanıyor. Mobil tamamen
+sistem fontuyla çiziliyordu; `expo-font` bağımlılıkta **vardı**, kullanım
+**sıfırdı**. Aynı ürünün iki yüzü farklı sesle konuşuyordu.
+
+| Rol | Font | Nerede |
+| --- | --- | --- |
+| `display` | Archivo Black | Kimlik anları · Recap kapak · büyük vurgu |
+| `title` / `num` | Bebas Neue | Bölüm başlığı + **tüm sayısal metrikler** |
+| `heading` / `eyebrow` | Barlow Semi Condensed | Kart başlığı · üst etiket |
+| `body` / `label` | **Sistem** | Gövde — okunurluk önce |
+
+🚫 **Gövde metnine kimlik fontu girmez.** Condensed bir font 16px'te dar
+ekranda yorucudur. Kimlik başlıkta taşınır, paragrafta değil — web de aynı
+ayrımı yapar.
+
+⚠ **Archivo Black'e `fontWeight` verilmez.** Tek kesim (≈900); RN sahte
+kalınlaştırma uygular ve harfler bulanıklaşır. Web'de de aynı guard var
+(`font-synthesis-weight`).
+
+⚠ **`fontVariant: ['tabular-nums']` kullanılmaz.** Bebas Neue zaten sabit
+genişlikte rakam çizer; RN'de özel fontla `fontVariant` bazı Android
+sürümlerinde fontu **tamamen düşürür**.
+
+⚠ **Font yüklenene kadar hiçbir şey çizilmez** (`App.tsx`). Sebep FOUT:
+metin önce sistem fontuyla basılıp sonra sıçrarsa açılış "bozuk" görünür.
+Ama font **hatasında beklenmez** — kimlik kaybı, kapalı uygulamadan iyidir.
+
+### 20.2 Doku — grain zorunludur
+
+Web'in atmosferi dört katman: iki radyal ışık + **grain** + vignette
+(`src/styles/dashboard-atmosphere.css`). Mobilde grain yoktu.
+
+Grain, düz gradyanın **"ucuz"** görünmesini kıran şeydir. Opaklık **%3,5** —
+"işaretlenemeyecek kadar zayıf" eşiği; üstüne çıkınca ekran kirli görünür.
+
+⚠ **`expo-image` grain çizemez.** `ImageContentFit` tipi
+`'cover' | 'contain' | 'fill' | 'none' | 'scale-down'` — **`repeat` yok**
+(ölçüldü). Tile için React Native'in kendi `Image`'ı + `resizeMode="repeat"`
+kullanılır. Projedeki "her görsel expo-image" kuralının bilinçli tek istisnası.
+
+### 20.3 Nefes — ekran ölü olmamalı
+
+Web'de iki ışık 28s/34s turlarla **çok yavaş** kayar. Mobilde sabitti.
+
+⚠ Bu, §11 ve premium-design-philosophy §7'nin (*"otomatik hareket yasak"*)
+bilinçli ve **dar** istisnasıdır: 28 saniyelik turda %4'lük ölçek değişimi
+**algı eşiğinin altındadır** — kullanıcı hareketi göremez, yalnız yüzeyin
+canlı olduğunu hisseder. Reduce-motion açıksa tamamen durur.
+
+🚫 Bu istisna başka hiçbir yere genişletilmez. Kart, liste, buton —
+hiçbiri kendiliğinden hareket etmez.
+
+### 20.4 Gölge — negatif yayılmanın RN karşılığı
+
+Web: `0 12px 28px -18px rgba(0,0,0,.9)`. Negatif yayılma gölgeyi kartın
+**altında toplar**: geniş, yumuşak, kenarlara taşmayan bir düşüş.
+
+RN'de `spread` yok. Karşılığı **büyük radius + yüksek offset + düşük
+opacity** üçlüsüdür (`shadow.card`: radius 22, offset 12, opacity .55).
+
+⚠ Kenarlık `StyleSheet.hairlineWidth` olmalı, sabit `1` değil. Yüksek
+yoğunluklu ekranda sabit 1px kalın, çizilmiş bir çerçeve üretir; kart
+"kutuya konmuş" görünür. Kenarlık bir **sınır** değil, ışığın değdiği
+yerin ipucudur.
+
+### 20.5 Geri bildirim — basılan yüzey KÜÇÜLÜR
+
+`PressableCard` eskiden yalnız `opacity: 0.72` uyguluyordu: kart basılınca
+**soluyordu**. Bu "pasifleşti" mesajı verir — oysa kullanıcı ona basarak
+onu öne getiriyor.
+
+Doğru geri bildirim **%2 küçülüp geri gelmektir** (spring, native driver).
+Parmağın altında biraz çöken yüzey fiziksel bir düğme gibi okunur.
+Reduce-motion açıkken eski `opacity` davranışına düşer — hareket istemeyen
+kullanıcı geri bildirimsiz kalmamalı.
+
+### 20.6 Cam yüzeyler — tab bar
+
+§12 *"blur YALNIZ sabit yüzeylerde meşru"* diyordu; tab bar tam olarak
+öyle bir yüzey ama düz opak çiziliyordu. Sonuç: içerik çubuğun altında
+**kesiliyordu**, akmıyordu.
+
+Reçete: `BlurView` + yarı opak taban + üst kenar ışığı.
+
+⚠ **Android düşüşü zorunlu.** `expo-blur` Android'de daha zayıf ve eski
+cihazlarda siyah kutuya düşebilir. Blur'un üstüne her zaman yarı opak bir
+taban konur (iOS %62, Android %86): blur çalışmazsa bile çubuk okunur
+kalır, asla saydam/boş görünmez.
+
+### 20.7 Denetim — §20 için ek liste
+
+- [ ] Başlıklar kimlik fontunda mı, gövde sistem fontunda mı?
+- [ ] `display` varyantına `fontWeight` verilmiş mi? → **yasak**
+- [ ] Atmosferde grain var mı?
+- [ ] Kenarlıklar `hairlineWidth` mi?
+- [ ] Basılan kart küçülüyor mu, yoksa yalnız soluyor mu?
+- [ ] Reduce-motion açıkken nefes duruyor mu?
+- [ ] 🔴 **`npx expo export` üretim bundle'ı derleniyor mu?**
+      `expo-doctor` 18/18 "temiz" dese bile bu ayrı ölçülür —
+      2026-08-10'da doctor temiz derken bundle `private properties are not
+      supported` ile kırıktı ve APK hiç çıkmayacaktı.

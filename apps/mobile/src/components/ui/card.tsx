@@ -7,11 +7,19 @@
  * ⚠ `ui.tsx`'in bölünmesiyle oluştu (FAZ 0.1, 2026-08-07).
  */
 
-import React from 'react'
-import { Pressable, StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native'
+import React, { useState } from 'react'
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { colors, shadow, surfaceGradient } from '@/theme/tokens'
 import { Text } from './text'
+import { useReduceMotion } from './motion'
 import { sharedStyles as styles } from './shared-styles'
 
 /**
@@ -67,15 +75,63 @@ export function PressableCard({
   accessibilityLabel?: string
   accessibilityHint?: string
 }) {
+  const reduceMotion = useReduceMotion()
+  const [bas] = useState(() => new Animated.Value(0))
+
+  /*
+   * 🔴 2026-08-10 — BASILMA HİSSİ.
+   *
+   * Eski hâl yalnız `opacity: 0.72` idi: kart basılınca **soluyordu**.
+   * Bu, "kart pasifleşti" mesajı verir — oysa kullanıcı ona basıyor, yani
+   * onu ÖNE getiriyor. Doğru geri bildirim küçülüp geri gelmektir: parmağın
+   * altında biraz "çöken" bir yüzey, fiziksel bir düğme gibi okunur.
+   *
+   * ⚠ §11: yalnız `transform` + native driver. Ölçek %2 — fark edilir ama
+   *   gösteriş yapmaz; layout'a hiç dokunmaz.
+   *
+   * ⚠ Reduce-motion açıkken eski davranışa (opacity) düşer: hareket
+   *   istemeyen kullanıcı da geri bildirimsiz kalmamalı.
+   */
+  const basla = () => {
+    if (reduceMotion) return
+    Animated.spring(bas, {
+      toValue: 1,
+      stiffness: 420,
+      damping: 28,
+      mass: 0.6,
+      useNativeDriver: true,
+    }).start()
+  }
+  const birak = () => {
+    if (reduceMotion) return
+    Animated.spring(bas, {
+      toValue: 0,
+      stiffness: 420,
+      damping: 28,
+      mass: 0.6,
+      useNativeDriver: true,
+    }).start()
+  }
+
   return (
     <Pressable
       onPress={onPress}
+      onPressIn={basla}
+      onPressOut={birak}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      style={({ pressed }) => [pressed && styles.pressed]}
+      style={({ pressed }) => [reduceMotion && pressed && styles.pressed]}
     >
-      <Card style={style}>{children}</Card>
+      <Animated.View
+        style={{
+          transform: [
+            { scale: bas.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
+          ],
+        }}
+      >
+        <Card style={style}>{children}</Card>
+      </Animated.View>
     </Pressable>
   )
 }

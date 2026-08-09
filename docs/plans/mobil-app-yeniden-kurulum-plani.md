@@ -9,12 +9,18 @@
 > gerçek cihazda baştan sona test etti → **FAZ 10–16 açıldı.** Aşağıdaki
 > "9 faz" bölümü artık **tarihsel kayıt**tır.
 >
-> **✅ FAZ 10–16 KOD İŞLERİ TAMAMLANDI (2026-08-09).**
-> Doğrulama: mobil type-check temiz · **164/164 test** (148'den +16) ·
-> `expo-doctor` **18/18** · web `type-check` + `lint` + **515/515 test** +
-> **build geçti** · lint baseline'ı korundu (yeni ihlal 0).
-> **Sıra: Efendim'in yeni APK ile cihaz testi.** Kalan iki madde onun
-> elindedir: **16.6** (360×640 + reduce-motion gözle) ve **16.7** (TalkBack turu).
+> **✅ FAZ 10–16 TAMAMEN BİTTİ (2026-08-09, iki tur).**
+> · **1. tur** (`78c7f36`): 6 kök nedenin 6'sı kapatıldı.
+> · **2. tur**: ertelenen **15.4 · 15.9 · 15.10** + kalan **13.3/13.4/13.6/13.8**
+>   + **16.4** yapıldı; gözden geçirmede kendi işimde **2 sapma** bulunup düzeltildi.
+>
+> Doğrulama: mobil type-check temiz · **177/177 test** (148'den **+29**) ·
+> `expo-doctor` **18/18** · mobil lint baseline'ın **altında** (141→140) ·
+> web `type-check` + `lint` + **515/515 test** + **build geçti**.
+>
+> **Sıra: Efendim'in yeni APK ile cihaz testi.** Kod tarafında açık madde yok;
+> kalan ikisi doğası gereği cihazda yapılır: **16.6** (360×640 + reduce-motion
+> gözle) ve **16.7** (TalkBack turu).
 
 ---
 
@@ -627,11 +633,38 @@ tek platform varken bilgi taşımıyor. Boşluk **doldurulmaz**, spacing düzelt
 | 15.7 | Sohbet | 🔴 **Header kaybolmasının kök nedeni:** `app.json` → `softwareKeyboardLayoutMode: "pan"` klavye açılınca TÜM pencereyi yukarı kaydırıyor, stack header'ı dışarı taşıyor. `KeyboardAvoidingView` Android'de `behavior={undefined}` idi — devreye hiç girmiyordu. `'height'` yapıldı: pencere kaymıyor, içerik alanı kısalıyor, header yerinde kalıyor |
 | 15.8 | History | Üç tam genişlik şerit → **tek satırda** dönem+sıralama (dikeyde ~150px kazanç; listenin ilk satırı katlamanın altında kalıyordu). ⚠ **Hiçbir süzgeç kaldırılmadı, davranış değişmedi** — Efendim üçünü de "doğru çalışıyor" bulmuştu, kırmızı çizgi. Ayrıca liste sonuna **"Bunlardan liste yap"** CTA'sı (Peak-End #20; yalnız `!hasNextPage` iken çıkar — bitmemiş listeyi bitmiş göstermemek için) |
 
-⚠ **15.4 · 15.9 · 15.10 yapılmadı** — bilinçli kapsam kararı: Listeler araması,
-Ayarlar bento sinematikleştirmesi ve Profil web-parite section'ları **yeni
-özellik**, kırık değil. Efendim'in *"çalışanı bozma"* kırmızı çizgisi ve
-project rules §1.3 (*"planda olmayan iş: önce plana madde"*) gereği bir sonraki
-tura bırakıldı. Bento düzeni Efendim'in **iyi** bulduğu listede zaten.
+### ✅ 15.4 · 15.9 · 15.10 — ikinci turda TAMAMLANDI (2026-08-09)
+
+İlk turda *"yeni özellik, kırık değil"* diye ertelenmişti; Efendim
+*"planı tam bitir"* dedi, üçü de yapıldı. **Üçünde de ölçüm bir kırık buldu:**
+
+| # | Ekran | Ne yapıldı |
+| --- | --- | --- |
+| 15.4 | Listeler | **Arama** (web'de vardı, mobilde yoktu — 142 listede aradığını bulmanın tek yolu kaydırmaktı) · **yıl klasörleri** (`lib/playlist-folders.ts`, web mantığı birebir taşındı, **13 test**) · hero kartlarına §19.2 ışık+gölge (Efendim'in *"kart zeminden ayrışmıyor"* şikâyeti). ⚠ **grid/list ayrımı taşınmadı** — bilinçli: 360px'te iki sütunluk kapak ızgarası liste satırından **az** bilgi gösterir (ad kırpılır, sayı kaybolur); işe yaramayan seçenek sunmamak Hick #1 |
+| 15.9 | Ayarlar | Hesap kartı **düzenlenebilir** (avatar + @kullanıcı adı + web'e giriş) · **Platform bağlantıları** kartı (web'de tam genişlik bento, mobilde **hiç yoktu**) · **Tehlike bölgesi** (web'de vardı, mobilde yoktu — hesap silme mobilde yapılmaz ama VAR olduğu ve nereden yapılacağı görünmeli; gizlemek aramaya zorlamaktır). Bento düzeni **korundu** |
+| 15.10 | Profil | 🪞 **TAM AYNA**. Ölçüldü: web `/profile` kendi profilini **`PublicProfileView` ile, `isSelf=true`** çiziyor — kendi ve başkasının profili **aynı bileşen**. Mobilde iki ekran sessizce ayrışmıştı: bu ekran **elle yazılmış baş harf kutusu** kullanıyordu (`UserAvatar` değil), takipçi sayısı · kimlik kelimeleri · top listeler **yoktu**. Hepsi `usePublicProfile` ile **aynı kaynağa** bağlandı |
+
+### ✅ Kalan 13.x ve 16.4 da tamamlandı
+
+| # | Ne yapıldı |
+| --- | --- |
+| 13.3 | Journey yıl kartları `CinematicCard` + nefes payı — Efendim'in *"sayfaya yapıştırılmış şerit"* tarifi düz `Card` + 12px aralıktan geliyordu |
+| 13.4 | **`Marquee`** (`components/ui/marquee.tsx`) — web'in `media/marquee.tsx` deseni (iki kopya + kayma) RN'e portlandı. §11: yalnız `transform`, `useNativeDriver`. Dokunulduğunda durur (*"otomatik + gesture"*), reduce-motion'da hiç başlamaz. `journey-cover-strip` buna bağlandı |
+| 13.6 | Recap'teki Journey kartı artık **önizleme**: kullanıcının kendi yıl aralığı + yıl/çalma sayısı + kapak mozaiği. ⚠ Ek sorgu değil — `useJourneyYears` `frozen` katmanında ve `JourneyYearsScreen` aynı anahtarı kullanıyor |
+| 13.8 | Arşiv kartlarında görsel **zaten vardı**; görünmemesinin sebebi `WEB_BASE` boşluğuydu (K1) — FAZ 10.1'de düzeldi |
+| 16.4 | Sürüm etiketine **build numarası**. `app.json` `version` sabit (`0.1.0`) ve `appVersionSource: "remote"` — gerçek numara EAS'taydı, uygulamada görünmüyordu. Art arda iki APK ikisi de *"Rosso 0.1.0"* diyordu; hangi derlemenin test edildiği ayırt edilemiyordu |
+
+### 🔍 Gözden geçirme turunda bulunan 2 sapma *(kendi işimde)*
+
+1. **§19.6 boşluğu:** `journey-year-section.tsx` → `genreHero` **28px** ama
+   `variant="heading"` — otomatik ölçeklenen üçlüye (`display`/`title`/`num`)
+   girmiyordu. Kural *"≥28px zorunlu koruma"* diyor; uzun tür adları 360px'te
+   kırpılırdı. Ölçekleme açıkça verildi.
+
+2. **§8 ihlali:** `CreatePlaylistScreen` `useAutomations` yüklenirken **ve**
+   hata verirken *"Henüz kurulmadı"* yazıyordu — FAZ 11.3'te Social'da
+   düzelttiğim hatanın **birebir aynısı**, kendi yazdığım yeni ekranda
+   tekrarlanmış. Kullanıcı kurduğu otomasyonu "yok" diye görürdü.
 
 ---
 
@@ -1354,15 +1387,18 @@ skill'i kaldırıldı, agent kendiliğinden görsel üretmez.
 
 ## 📌 Sonraki adım
 
-**FAZ 10–16 kod işleri BİTTİ (2026-08-09).**
+**FAZ 10–16 TAMAMEN BİTTİ (2026-08-09).** Kod tarafında açık madde yok.
 
 | Doğrulama | Sonuç |
 | --- | --- |
 | mobil `type-check` | temiz |
-| mobil test | **164/164** (148'den +16) |
+| mobil test | **177/177** (148'den **+29**) |
 | `expo-doctor` | **18/18** |
-| mobil `lint` | baseline korundu — **yeni ihlal 0** (141→141) |
-| web `type-check` · `lint` · `test` · `build` | temiz · baseline · **515/515** · **geçti** |
+| mobil `lint` | **140** (baseline 141) — yeni ihlal 0, bir eski uyarı da temizlendi |
+| web `type-check` · `lint` · `test` · `build` | temiz · 170 (baseline 171) · **515/515** · **geçti** |
+
+⚠ Web testinde bir koşuda 2 timeout görüldü, tekrar koşuda **515/515** geçti —
+planın kendi notundaki bilinen yük-altı flakiness (kod sorunu değil).
 
 ### 🔴 Efendim'de bekleyen tek adım: **yeni APK + cihaz turu**
 
@@ -1384,6 +1420,18 @@ Cihazda öncelikle şunlar bakılmalı (bu turda düzeltilenler):
 7. **Journey hero** — kimlik kartı perdenin altında kalmıyor (13.2)
 8. **Social'da profil fotoğrafları** görünüyor mu (16.2)
 9. **Sohbette klavye açılınca header duruyor mu** (15.7)
+
+İkinci turda eklenenler:
+
+10. **Listeler → arama** çalışıyor mu · **Yıllar** düğmesi klasörleri
+    açıp kapatıyor mu (15.4)
+11. **Ayarlar → Hesap kartı** fotoğrafı gösteriyor ve dokununca web'e
+    gidiyor mu · **Platform bağlantıları** ve **Tehlike bölgesi** görünüyor mu (15.9)
+12. **Profil** — takipçi sayısı · kimlik kelimeleri · "Profilinde görünenler"
+    listesi geldi mi; avatar artık **fotoğraf** mı (15.10)
+13. **Recap → Journey kartı** kendi yıl aralığını ve kapakları gösteriyor mu (13.6)
+14. **Journey → kapak şeridi akıyor mu**; dokununca duruyor mu (13.4)
+15. **Ayarlar en altta** `Rosso 0.1.0 (build)` — build numarası göründü mü (16.4)
 
 Kalan iki plan maddesi de bu turda kapanır: **16.6** (360×640 + reduce-motion)
 ve **16.7** (TalkBack).

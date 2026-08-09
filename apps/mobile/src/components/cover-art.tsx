@@ -21,7 +21,18 @@ import { colors, radius as radiusToken } from '@/theme/tokens'
  * içerik offline erişilebilir olmalı") ve `recyclingKey` ile liste geri
  * dönüşümünde yanlış görsel gösterme sorununu çözer.
  */
-export function CoverArt({
+/**
+ * ⚡ `React.memo` — liste satırlarında ZORUNLU (mobil-design.md §13 · M5).
+ *
+ * 🔴 Ölçüldü (2026-08-10): bu bileşen `FlatList` satırlarının içinde
+ *    kullanılıyordu ama memo'suzdu. Sonuç: liste her kaydırma frame'inde
+ *    görünür TÜM satırları yeniden çiziyordu — 142 listelik ya da 2.686
+ *    beğenilik ekranlarda kaydırma takılır.
+ *
+ * ⚠ Memo'nun işe yaraması prop'ların **stabil** olmasına bağlı; çağıran
+ *   taraf inline nesne/fonksiyon veriyorsa memo hiç tutmaz.
+ */
+export const CoverArt = React.memo(function CoverArt({
   url,
   title,
   subtitle,
@@ -92,7 +103,7 @@ export function CoverArt({
       accessible={false}
     />
   )
-}
+})
 
 const styles = StyleSheet.create({
   base: {

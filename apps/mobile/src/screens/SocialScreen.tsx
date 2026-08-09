@@ -408,7 +408,12 @@ function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConve
  * ⚠ Uyum yüzdesi accent ALMAZ (§4: istatistik sayısı accent değil).
  *   Aksiyonlar başparmak bölgesinde, "Tanış" birincil (accent).
  */
-function PersonCard({
+/**
+ * ⚡ `React.memo` (2026-08-10) — bu bileşen sınırsız büyüyen bir `FlatList`
+ *    satırı. Memo'suz hâlde her kaydırma frame'inde görünür tüm kartlar
+ *    yeniden çiziliyordu (§13 · M5).
+ */
+const PersonCard = React.memo(function PersonCard({
   name,
   avatarUrl,
   username,
@@ -500,10 +505,15 @@ function PersonCard({
       </View>
     </CinematicCard>
   )
-}
+})
 
 /** Gelen istek kartı — eşleşme ve tanışma isteklerinde ortak. */
-function RequestCard({
+/**
+ * ⚡ `React.memo` (2026-08-10) — bu bileşen sınırsız büyüyen bir `FlatList`
+ *    satırı. Memo'suz hâlde her kaydırma frame'inde görünür tüm kartlar
+ *    yeniden çiziliyordu (§13 · M5).
+ */
+const RequestCard = React.memo(function RequestCard({
   name,
   avatarUrl,
   age,
@@ -564,9 +574,14 @@ function RequestCard({
       </View>
     </CinematicCard>
   )
-}
+})
 
-function ConversationRowView({
+/**
+ * ⚡ `React.memo` (2026-08-10) — bu bileşen sınırsız büyüyen bir `FlatList`
+ *    satırı. Memo'suz hâlde her kaydırma frame'inde görünür tüm kartlar
+ *    yeniden çiziliyordu (§13 · M5).
+ */
+const ConversationRowView = React.memo(function ConversationRowView({
   row,
   avatarUrl,
   onPress,
@@ -601,7 +616,7 @@ function ConversationRowView({
       ) : null}
     </Pressable>
   )
-}
+})
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[4] },

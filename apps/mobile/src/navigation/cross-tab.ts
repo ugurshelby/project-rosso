@@ -55,9 +55,26 @@ export function goToCreatePlaylist(
   goToTab(navigation, 'Library', 'CreatePlaylist')
 }
 
-/** Sosyal sekmesi. */
-export function goToSocial(navigation: NavigationProp<Record<string, object | undefined>>): void {
-  goToTab(navigation, 'Social')
+/**
+ * Sosyal sekmesi — isteğe bağlı olarak doğrudan bir iç sekmeye.
+ *
+ * FAZ 10.4: bildirim paneli buradan derin bağlanır. `tab` verilmezse
+ * SocialScreen kendi kararını verir (bekleyen istek varsa "İstekler").
+ */
+export function goToSocial(
+  navigation: NavigationProp<Record<string, object | undefined>>,
+  tab?: 'match' | 'requests' | 'chats',
+): void {
+  goToTab(navigation, 'Social', tab ? 'SocialMain' : undefined, tab ? { tab } : undefined)
+}
+
+/** Belirli bir sohbeti aç — bildirim panelinden mesaja doğrudan giriş. */
+export function goToChat(
+  navigation: NavigationProp<Record<string, object | undefined>>,
+  conversationId: string,
+  title?: string,
+): void {
+  goToTab(navigation, 'Social', 'Chat', { conversationId, title })
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   Screen,
   ScreenScroll,
   SectionHeader,
+  SegmentedControl,
   SkeletonCard,
   SkeletonList,
   StatTile,
@@ -23,11 +24,19 @@ import {
 } from '@/components/ui'
 import { HourlyBarChart, PeakRow } from '@/components/charts'
 import { CoverArt } from '@/components/cover-art'
+import { RecapCoverThumb } from '@/components/recap/recap-cover-thumb'
 import { TopBar } from '@/components/nav'
-import { useStatsPackage, usePeriodPackage, usePatternPackage } from '@/lib/packages'
+import {
+  useStatsPackage,
+  usePeriodPackage,
+  usePatternPackage,
+  usePeriodTop,
+} from '@/lib/packages'
 import { useMyProfile, useRecaps } from '@/lib/queries'
 import { useRecentPlays } from '@/lib/catalog'
 import { usePlatformConnections } from '@/lib/library'
+import { useNotifications } from '@/lib/notifications'
+import { useProfilePhoto } from '@/lib/profile-photos'
 import { findPeakHour, peakRangeLabel } from '@/lib/chart-scale'
 import { formatHours, formatNumber, formatRelativeTime } from '@/lib/format'
 
@@ -72,10 +81,35 @@ export function HomeScreen() {
   const monthlyRecaps = useRecaps('month')
   const yearlyRecaps = useRecaps('year')
   const platforms = usePlatformConnections()
+  // Üst şeritteki zil rozeti — okunmamış mesaj + bekleyen istek (FAZ 10.5).
+  const bildirimler = useNotifications()
+  // FAZ 16.2 — üst şeritteki avatar artık GERÇEK fotoğraf. Eskiden `MyProfile`
+  // bu alanı taşımıyor diye hep gradyan çiziliyordu; foto ayrı tabloda
+  // (`profile_photos`) + private bucket'ta duruyordu, kolonda değil.
+  const kendiFoto = useProfilePhoto(profile.data?.user_id)
 
-  // Dönem seçici — şu an paket tek dönem üretiyor; seçim UI'da tutulur ve
-  // FAZ 7'de `useHistoryTop`'a bağlanacak. Kilitli dönemler MÜHÜRLÜ görünür.
-  const [selectedPeriod, setSelectedPeriod] = React.useState<Period>('month')
+  /*
+   * Dönem seçici — FAZ 11.1'de GERÇEKTEN bağlandı.
+   *
+   * 🔴 Önceki hâl: seçim yalnız UI state'inde duruyordu, veri hep
+   *    `usePeriodPackage()`ten (tek statik paket) geliyordu. Dört sekme de
+   *    aynı sayıyı gösteriyordu — Efendim'in ekranında haftalık listede
+   *    249 çalma çıkmıştı, imkânsız bir sayı.
+   *
+   * Varsayılan `alltime`: paket yolu (hızlı, 0,012 ms) ilk açılışta koşar;
+   * kullanıcı dar pencereye geçtiğinde RPC devreye girer.
+   */
+  const [selectedPeriod, setSelectedPeriod] = React.useState<Period>('alltime')
+  const periodTop = usePeriodTop(selectedPeriod)
+
+  /*
+   * FAZ 11.2 — Şarkı/Sanatçı toggle'ı.
+   *
+   * 🔴 `top_artists` **pakette zaten vardı** (sözleşme ölçüldü) ama UI onu
+   *    hiç çizmiyordu: kullanıcı sanatçı sıralamasını mobilde göremiyordu.
+   *    Web'de iki liste de var — §0 gereği mobilde de olmalı.
+   */
+  const [topMode, setTopMode] = React.useState<'tracks' | 'artists'>('tracks')
 
   const loading = stats.isLoading || period.isLoading
   const failed = stats.isError || period.isError
@@ -86,6 +120,9 @@ export function HomeScreen() {
     void pattern.refetch()
     void profile.refetch()
     void recent.refetch()
+    // Seçili dönem de tazelensin — aksi hâlde "Yenile" listeyi güncellemiyor
+    // gibi görünürdü (kullanıcı çekiyor, sayı aynı kalıyor).
+    periodTop.refetch()
   }
 
   const name = profile.data?.display_name ?? profile.data?.username ?? 'Dinleyici'
@@ -116,7 +153,10 @@ export function HomeScreen() {
 
   const s = stats.data
   const p = period.data
-  const topTracks = (p?.top_tracks ?? []).slice(0, 5)
+  // Dönem seçiciye BAĞLI listeler (11.1). `p` yalnız `summary` için duruyor —
+  // o metrik "tüm zamanlar" kartında, döneme bağlı değil.
+  const topTracks = periodTop.tracks.slice(0, 5)
+  const topArtists = periodTop.artists.slice(0, 5)
   const hourly = pattern.data?.hourly ?? []
   const peakHour = findPeakHour(hourly)
   const peak = peakHour !== null ? hourly.find((h) => h.hour === peakHour) : undefined
@@ -127,12 +167,20 @@ export function HomeScreen() {
   return (
     <Screen>
       {/* Üst şerit — bildirim · ayarlar · avatar (Efendim kararı) */}
-      {/* ⚠ `avatarUrl` verilmiyor: `MyProfile` bu alanı taşımıyor. `UserAvatar`
-          fotoğraf yoksa deterministik gradyan + baş harf çiziyor — boş kutu
-          değil. Foto desteği FAZ 7'de profil düzenlemeyle gelecek. */}
+      {/* ⚠ FAZ 16.2: `avatarUrl` ARTIK VERİLİYOR. Eski yorum "MyProfile bu
+          alanı taşımıyor" diyordu — doğruydu ama eksikti: foto bir kolonda
+          değil, `profile_photos` tablosunda + private bucket'ta duruyor.
+          Ölçüldü: 34 kullanıcının 34'ünde ana foto var. Foto yoksa
+          `UserAvatar` yine deterministik gradyan çiziyor, boş kutu değil.
+
+          🔴 FAZ 10.4/10.5: zil eskiden `navigate('Settings')` idi (K2) ve
+          `unreadCount` HİÇ geçilmiyordu — rozet bileşende hazırdı ama hep
+          0 kalıyordu. İkisi de bağlandı. */}
       <TopBar
         displayName={name}
-        onNotifications={() => navigation.navigate('Settings')}
+        avatarUrl={kendiFoto.url}
+        unreadCount={bildirimler.unreadCount}
+        onNotifications={() => navigation.navigate('Notifications')}
         onSettings={() => navigation.navigate('Settings')}
         onProfile={() => navigation.navigate('Profile')}
       />
@@ -287,9 +335,15 @@ export function HomeScreen() {
                   onAction={() => goToRecap(navigation)}
                 />
                 <BentoRow>
+                  {/* FAZ 13.7 — vibe görseli. `RecapCoverThumb` zaten vardı ama
+                      Ana Sayfa kartlarında kullanılmıyordu; ayrıca `WEB_BASE`
+                      APK'da boş olduğu için (K1) görsel HİÇ gelmiyordu.
+                      İkisi de FAZ 10.1'de düzeldi. */}
                   <RecapQuickCard
                     eyebrow="Son Aylık"
                     label={lastMonthly?.period_label ?? null}
+                    userId={profile.data?.user_id ?? null}
+                    periodType="month"
                     onPress={
                       lastMonthly ? () => goToRecap(navigation, lastMonthly.period_label) : undefined
                     }
@@ -297,6 +351,8 @@ export function HomeScreen() {
                   <RecapQuickCard
                     eyebrow="Son Yıllık"
                     label={lastYearly?.period_label ?? null}
+                    userId={profile.data?.user_id ?? null}
+                    periodType="year"
                     onPress={
                       lastYearly ? () => goToRecap(navigation, lastYearly.period_label) : undefined
                     }
@@ -305,61 +361,141 @@ export function HomeScreen() {
               </View>
             </FadeIn>
 
-            {/* ── 6. Dinlemelerim + dönem seçici ── */}
-            {topTracks.length > 0 ? (
-              <FadeIn delay={200}>
-                <View style={styles.section}>
-                  <SectionHeader
-                    title="Dinlemelerim"
-                    action="Tümü"
-                    onAction={() => goToHistory(navigation)}
+            {/* ── 6. Dinlemelerim + dönem seçici + Şarkı/Sanatçı (11.1/11.2) ── */}
+            <FadeIn delay={200}>
+              <View style={styles.section}>
+                <SectionHeader
+                  title="Dinlemelerim"
+                  action="Tümü"
+                  onAction={() => goToHistory(navigation)}
+                />
+                <View style={styles.periodWrap}>
+                  <PeriodSelector
+                    value={selectedPeriod}
+                    onChange={setSelectedPeriod}
+                    allowed={ALL_PERIODS}
                   />
-                  <View style={styles.periodWrap}>
-                    <PeriodSelector
-                      value={selectedPeriod}
-                      onChange={setSelectedPeriod}
-                      allowed={ALL_PERIODS}
+                </View>
+                <View style={styles.periodWrap}>
+                  <SegmentedControl
+                    label="Liste türü"
+                    value={topMode}
+                    onChange={setTopMode}
+                    options={[
+                      { value: 'tracks', label: 'Şarkı' },
+                      { value: 'artists', label: 'Sanatçı' },
+                    ]}
+                  />
+                </View>
+
+                {/*
+                 * ⚠ §8 beş durum: dönem değiştiğinde RPC yeniden koşuyor.
+                 *   Eskiden bu bölüm `topTracks.length > 0` ise çiziliyordu —
+                 *   dar pencerede veri yokken bölüm TAMAMEN kayboluyordu ve
+                 *   kullanıcı seçtiği sekmenin çalışıp çalışmadığını
+                 *   anlayamıyordu. Artık durum söyleniyor.
+                 */}
+                {periodTop.isLoading ? (
+                  <SkeletonList rows={5} />
+                ) : periodTop.isError ? (
+                  <EmptyState
+                    tone="error"
+                    title="Bu dönem yüklenemedi"
+                    body="Bağlantını kontrol edip tekrar dene."
+                    action="Tekrar dene"
+                    onAction={periodTop.refetch}
+                  />
+                ) : topMode === 'tracks' ? (
+                  topTracks.length === 0 ? (
+                    <EmptyState
+                      title="Bu dönemde dinleme yok"
+                      body="Seçtiğin aralıkta kayıtlı çalma bulunmuyor. Daha geniş bir dönem dene."
                     />
-                  </View>
+                  ) : (
+                    <Card>
+                      {topTracks.map((t, i) => (
+                        <React.Fragment key={t.track_id || `${t.title}-${i}`}>
+                          {i > 0 ? <Divider /> : null}
+                          <Pressable
+                            onPress={
+                              t.track_id
+                                ? () =>
+                                    navigation.navigate('TrackDetail', {
+                                      trackId: t.track_id,
+                                      title: t.title,
+                                    })
+                                : undefined
+                            }
+                            disabled={!t.track_id}
+                            accessibilityRole={t.track_id ? 'button' : undefined}
+                            accessibilityLabel={`${t.title}, ${t.artist_name ?? 'bilinmeyen sanatçı'}`}
+                            style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
+                          >
+                            <Text variant="num" color={colors.textTertiary} style={styles.rank}>
+                              {i + 1}
+                            </Text>
+                            <CoverArt
+                              url={t.image_url}
+                              title={t.title}
+                              subtitle={t.artist_name}
+                              size={44}
+                            />
+                            <View style={styles.recentBody}>
+                              <Text variant="body" numberOfLines={1}>
+                                {t.title}
+                              </Text>
+                              <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
+                                {t.artist_name}
+                              </Text>
+                            </View>
+                            <View style={styles.rowValue}>
+                              <Text variant="num" style={styles.rowValueText}>
+                                {formatNumber(t.play_count)}
+                              </Text>
+                              <Text variant="eyebrow">çalma</Text>
+                            </View>
+                          </Pressable>
+                        </React.Fragment>
+                      ))}
+                    </Card>
+                  )
+                ) : topArtists.length === 0 ? (
+                  <EmptyState
+                    title="Bu dönemde sanatçı yok"
+                    body="Seçtiğin aralıkta kayıtlı çalma bulunmuyor. Daha geniş bir dönem dene."
+                  />
+                ) : (
                   <Card>
-                    {topTracks.map((t, i) => (
-                      <React.Fragment key={t.track_id ?? `${t.title}-${i}`}>
+                    {topArtists.map((a, i) => (
+                      <React.Fragment key={`${a.artist_name}-${i}`}>
                         {i > 0 ? <Divider /> : null}
                         <Pressable
-                          onPress={
-                            t.track_id
-                              ? () =>
-                                  navigation.navigate('TrackDetail', {
-                                    trackId: t.track_id!,
-                                    title: t.title,
-                                  })
-                              : undefined
+                          onPress={() =>
+                            navigation.navigate('ArtistDetail', { artistName: a.artist_name })
                           }
-                          disabled={!t.track_id}
-                          accessibilityRole={t.track_id ? 'button' : undefined}
-                          accessibilityLabel={`${t.title}, ${t.artist_name}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={a.artist_name}
                           style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
                         >
                           <Text variant="num" color={colors.textTertiary} style={styles.rank}>
                             {i + 1}
                           </Text>
+                          {/* Sanatçı görseli daire — şarkı kapağından ayrışsın
+                              (kullanıcı listenin türünü şekilden anlar). */}
                           <CoverArt
-                            url={t.image_url}
-                            title={t.title}
-                            subtitle={t.artist_name}
+                            url={a.image_url}
+                            title={a.artist_name}
                             size={44}
+                            radius={22}
                           />
                           <View style={styles.recentBody}>
                             <Text variant="body" numberOfLines={1}>
-                              {t.title}
-                            </Text>
-                            <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
-                              {t.artist_name}
+                              {a.artist_name}
                             </Text>
                           </View>
                           <View style={styles.rowValue}>
                             <Text variant="num" style={styles.rowValueText}>
-                              {formatNumber(t.play_count)}
+                              {formatNumber(a.play_count)}
                             </Text>
                             <Text variant="eyebrow">çalma</Text>
                           </View>
@@ -367,9 +503,9 @@ export function HomeScreen() {
                       </React.Fragment>
                     ))}
                   </Card>
-                </View>
-              </FadeIn>
-            ) : null}
+                )}
+              </View>
+            </FadeIn>
 
             {/* ── 7. Dinleme Dağılımı — 24 saat grafiği ── */}
             {hourly.length > 0 ? (
@@ -429,14 +565,29 @@ export function HomeScreen() {
 function RecapQuickCard({
   eyebrow,
   label,
+  userId,
+  periodType,
   onPress,
 }: {
   eyebrow: string
   label: string | null
+  userId?: string | null
+  periodType?: 'month' | 'year'
   onPress?: () => void
 }) {
   const icerik = (
     <>
+      {/* Vibe görseli — yalnız gerçek bir recap varsa. "Hazırlanıyor"
+          kartına kapak koymak, olmayan bir şeyi varmış gibi gösterirdi. */}
+      {label && userId && periodType ? (
+        <RecapCoverThumb
+          userId={userId}
+          periodLabel={label}
+          periodType={periodType}
+          size={40}
+          style={{ marginBottom: space[2] }}
+        />
+      ) : null}
       <Text variant="eyebrow">{eyebrow}</Text>
       <Text variant="heading" style={{ marginTop: space[1] }} numberOfLines={1}>
         {label ?? 'Hazırlanıyor'}

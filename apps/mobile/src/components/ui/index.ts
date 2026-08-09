@@ -19,6 +19,8 @@
 export { Text, type TextVariant } from './text'
 export { Screen, ScreenScroll } from './screen'
 export { Card, PressableCard, SectionHeader, Divider } from './card'
+// Sinematik yüzeyler (§19.1 · §19.2 · §19.4) — FAZ 14
+export { CinematicBackground, CinematicCard, ArtworkAtmosphere } from './cinematic'
 
 // Kontroller
 export { Button, SegmentedControl } from './controls'

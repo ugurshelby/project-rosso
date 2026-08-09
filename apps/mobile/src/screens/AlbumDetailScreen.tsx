@@ -1,27 +1,144 @@
 /**
- * Albüm detayı — web `albüm sayfası` karşılığı.
+ * Albüm detayı — **FAZ 12.1**
  *
- * 🔴 B2: mobilde bu ekran HİÇ YOKTU (2026-08-07 ölçümü). FAZ 1'de
- *    **rota + iskelet** kuruluyor; veri bağlama FAZ 3'te.
+ * 🔴 ÖNCEKİ HÂL: 20 satırlık iskelet, `PreparingState`. Plan bunu "Detay ✅
+ *    Album ekranı var" diye tamamlanmış saymıştı; APK turu iddiayı çürüttü.
+ *    **Ders: rota sayımı parite ölçmez. Ölçü, ekranın ne GÖSTERDİĞİdir.**
  *
- * ⚠ İSKELET: `PreparingState` gösteriyor — sahte veri YOK (§8).
+ * §19.4 artwork-driven atmosfer: zemin albümün kapağından türer — kapak
+ * bulanık büyük kopya olarak arka plana geçer, üstüne scrim, sonra içerik.
+ * Dört detay sayfası için dört ayrı arka plan mantığı YAZILMAZ; ortak
+ * `ArtworkAtmosphere` (`Screen artworkUrl=`) türetir.
  */
 
 import React from 'react'
-import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { Screen, ScreenScroll, PreparingState } from '@/components/ui'
+import { FlatList, StyleSheet, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from '@react-navigation/native-stack'
+import { EmptyState, Screen, SkeletonList, Text } from '@/components/ui'
+import { CatalogRow } from '@/components/catalog'
+import { CoverArt } from '@/components/cover-art'
+import { useAlbumDetail } from '@/lib/catalog'
+import { formatNumber } from '@/lib/format'
 import type { SharedDetailParams } from '@/navigation/shared-routes'
+import { colors, space } from '@/theme/tokens'
 
 type Props = NativeStackScreenProps<SharedDetailParams, 'AlbumDetail'>
 
 export function AlbumDetailScreen({ route }: Props) {
-  const { albumName } = route.params
+  const navigation = useNavigation<NativeStackNavigationProp<SharedDetailParams>>()
+  const { albumName, artistName } = route.params
+  const album = useAlbumDetail(albumName, artistName)
+
+  if (album.isLoading) {
+    return (
+      <Screen>
+        <View style={styles.content}>
+          <SkeletonList rows={8} />
+        </View>
+      </Screen>
+    )
+  }
+
+  if (album.isError) {
+    return (
+      <Screen>
+        <EmptyState
+          tone="error"
+          title="Albüm yüklenemedi"
+          body="Bağlantını kontrol edip tekrar dene."
+          action="Tekrar dene"
+          onAction={() => void album.refetch()}
+        />
+      </Screen>
+    )
+  }
+
+  const a = album.data
+  if (!a) {
+    return (
+      <Screen>
+        {/* §19.7: burada "hazırlanıyor" DEMİYORUZ — veri beklenmiyor,
+            albüm katalogda gerçekten bulunamadı. Farklı durum, farklı yüzey. */}
+        <EmptyState
+          icon="disc-outline"
+          title="Albüm bulunamadı"
+          body={`"${albumName}" katalogda eşleşmedi. Şarkı bilgisi eksik olabilir.`}
+        />
+      </Screen>
+    )
+  }
 
   return (
-    <Screen>
-      <ScreenScroll>
-        <PreparingState what={`${albumName} detayı`} />
-      </ScreenScroll>
+    <Screen artworkUrl={a.imageUrl}>
+      <FlatList
+        data={a.tracks}
+        keyExtractor={(t) => t.trackId}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.hero}>
+            <CoverArt url={a.imageUrl} title={a.name} subtitle={a.artistName} size={148} />
+            <Text variant="eyebrow" style={{ marginTop: space[5] }}>
+              ALBÜM
+            </Text>
+            {/* `title` varyantı §19.6 gereği kendiliğinden ölçekleniyor;
+                iki satıra izin veriyoruz çünkü albüm adları uzun olabilir. */}
+            <Text variant="title" style={{ marginTop: space[1] }} numberOfLines={2}>
+              {a.name}
+            </Text>
+            {a.artistName ? (
+              <Text variant="body" color={colors.textSecondary} style={{ marginTop: space[1] }}>
+                {a.artistName}
+              </Text>
+            ) : null}
+
+            <Text variant="eyebrow" style={{ marginTop: space[3] }}>
+              {[
+                `${formatNumber(a.tracks.length)} şarkı`,
+                a.releaseYear ? String(a.releaseYear) : null,
+                a.playCount > 0 ? `${formatNumber(a.playCount)} çalma` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+
+            {a.genres.length > 0 ? (
+              <Text
+                variant="label"
+                color={colors.textTertiary}
+                style={{ marginTop: space[2] }}
+                numberOfLines={2}
+              >
+                {a.genres.join(' · ')}
+              </Text>
+            ) : null}
+          </View>
+        }
+        renderItem={({ item, index }) => (
+          <CatalogRow
+            index={index + 1}
+            title={item.title}
+            subtitle={item.artists[0] ?? a.artistName}
+            imageUrl={item.imageUrl}
+            onPress={() =>
+              navigation.navigate('TrackDetail', { trackId: item.trackId, title: item.title })
+            }
+          />
+        )}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={9}
+        removeClippedSubviews
+      />
     </Screen>
   )
 }
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: space[5], paddingBottom: space[16] },
+  hero: { alignItems: 'center', paddingTop: space[6], paddingBottom: space[8] },
+})

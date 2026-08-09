@@ -64,9 +64,22 @@ export function Button({
 // ── Segmentli kontrol ──
 
 /**
- * Segment toggle (Aylık/Yıllık, Şarkı/Sanatçı/Albüm…).
- * §3.1: aktif segment accent alır — bu bir DURUM göstergesidir, meşru.
- * §6: her segment ≥44pt dokunma hedefi.
+ * Segment toggle (Aylık/Yıllık, Şarkı/Sanatçı/Albüm…) — **tek kaynak**.
+ *
+ * §19.5 ortak bileşen sözleşmesi: Dönem · Şarkı/Sanatçı · Sıralama · Social
+ * sekmeleri · History süzgeçleri **hepsi** buradan gelir. İkinci bir
+ * implementasyon yazmak, zamanla birbirinden kopan iki dil üretir.
+ *
+ * §19.8 uygulaması:
+ *  · Zeminden ayrışan kap (hafif glass + kenarlık) — düz dikdörtgen DEĞİL
+ *  · Seçili öğede **yumuşak** vurgu + ince accent kenarlık — sert dolu blok değil
+ *  · Etiketler `adjustsFontSizeToFit` (§19.6) — taşan/kesilen etiket yok
+ *  · ≥44pt dokunma yüksekliği (§6.2)
+ *
+ * ⚠ Etiket ölçeklemesi neden şart: 3+ segmentte ("Tüm Zamanlar" gibi uzun
+ *   etiketlerle) 360px genişlikte metin kesiliyordu. RN'de `Text`
+ *   kendiliğinden küçülmez; `numberOfLines` tek başına kırpmayı ellipsis'e
+ *   çevirir, o da §5'te yasak. **Önce küçült, sonra satır sınırla.**
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -98,8 +111,10 @@ export function SegmentedControl<T extends string>({
           >
             <Text
               variant="label"
-              color={active ? colors.accentFg : colors.textSecondary}
+              color={active ? colors.textPrimary : colors.textSecondary}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
             >
               {opt.label}
             </Text>

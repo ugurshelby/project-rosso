@@ -7,6 +7,8 @@ import { TasteScreen } from '@/screens/TasteScreen'
 import { SettingsScreen } from '@/screens/SettingsScreen'
 import { DataScreen } from '@/screens/DataScreen'
 import { ProfileScreen } from '@/screens/ProfileScreen'
+import { NotificationsScreen } from '@/screens/NotificationsScreen'
+import { AutomationsScreen } from '@/screens/AutomationsScreen'
 
 /**
  * **Dashboard** sekmesi — bottom-nav'ın MERKEZİ, her zaman vurgulu
@@ -25,6 +27,19 @@ export type HomeStackParams = SharedDetailParams & {
   Profile: undefined
   Settings: undefined
   Data: undefined
+  /** Bildirim paneli — üst şeritteki zil (FAZ 10.4; eskiden Ayarlar'a gidiyordu). */
+  Notifications: undefined
+  /**
+   * Otomasyonlar (FAZ 10.7 + 12.6).
+   *
+   * 🔴 Eskiden Ayarlar'daki "Otomasyonlar" kartı `goToCreatePlaylist()` ile
+   *    **Listeler sekmesine** atlıyordu. İki kırık birden: ① semantik yanlış
+   *    (otomasyon ≠ playlist oluşturma) ② geri tuşu kullanıcıyı Ayarlar'a
+   *    değil **Listeler**'e düşürüyordu — Efendim'in 10.7 bulgusu.
+   *    Ekran (`AutomationsScreen`, 179 satır, gerçek veriye bağlı) zaten
+   *    vardı; yalnız rotası yoktu.
+   */
+  Automations: undefined
 }
 
 const Stack = createNativeStackNavigator<HomeStackParams>()
@@ -43,6 +58,16 @@ export function HomeNavigator() {
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ayarlar' }} />
       <Stack.Screen name="Data" component={DataScreen} options={{ title: 'Veri & Bağlantılar' }} />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ title: 'Bildirimler' }}
+      />
+      <Stack.Screen
+        name="Automations"
+        component={AutomationsScreen}
+        options={{ title: 'Otomasyonlar' }}
+      />
 
       {sharedDetailScreens(Stack)}
     </Stack.Navigator>

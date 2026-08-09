@@ -130,6 +130,99 @@ export function useTrackDetail(trackId: string | null) {
   })
 }
 
+// ── Albüm detayı (FAZ 12.1) ────────────────────────────────────────────────
+
+export interface AlbumDetail {
+  name: string
+  artistName: string | null
+  imageUrl: string | null
+  releaseYear: number | null
+  genres: string[]
+  tracks: Array<{
+    trackId: string
+    title: string
+    artists: string[]
+    imageUrl: string | null
+  }>
+  /** Kullanıcının bu albümden toplam çalma sayısı. */
+  playCount: number
+}
+
+/**
+ * Albüm detayı — FAZ 12.1.
+ *
+ * 🔴 ÖNCEKİ HÂL: `AlbumDetailScreen` 20 satırlık iskeletti ve `PreparingState`
+ *    gösteriyordu. Plan bunu "Detay ✅ Album ekranı var" diye tamamlanmış
+ *    saymıştı; APK turu iddiayı çürüttü. Ders: **rota var ama ekran yok**.
+ *
+ * ⚠ Albüm bir TABLO satırı değil, `tracks.album` içindeki bir metin — sanatçı
+ *   detayındaki (`tracks.artists[]`) desenin aynısı. Bu yüzden eşleşme ada
+ *   göre yapılır; `artistName` verilirse aynı adlı farklı albümler ayrışır
+ *   ("Greatest Hits" onlarca sanatçıda var).
+ *
+ * ⚠ `play_count` AYRI sorguda: `play_events` RLS ile yalnız kendi satırlarımı
+ *   döndürür, `tracks` ise ortak katalog. İkisini tek JOIN'e sıkıştırmak
+ *   katalog satırlarını kullanıcıya bağlar — yanlış olurdu.
+ */
+export function useAlbumDetail(albumName: string | null, artistName?: string) {
+  return useQuery({
+    queryKey: ['album-detail', albumName, artistName ?? null],
+    enabled: Boolean(albumName),
+    queryFn: async (): Promise<AlbumDetail | null> => {
+      if (!albumName) return null
+
+      let sorgu = supabase
+        .from('tracks')
+        .select('id, title, artists, image_url, genres, release_year')
+        .eq('album', albumName)
+        .limit(100)
+
+      if (artistName) sorgu = sorgu.contains('artists', [artistName])
+
+      const { data: tracks, error } = await sorgu
+      if (error) throw error
+
+      type Row = {
+        id: string
+        title: string | null
+        artists: string[] | null
+        image_url: string | null
+        genres: string[] | null
+        release_year: number | null
+      }
+      const rows = (tracks ?? []) as Row[]
+      if (rows.length === 0) return null
+
+      // Kullanıcının bu albümdeki çalmaları — RLS kendi satırlarımı süzüyor.
+      const ids = rows.map((r) => r.id)
+      const { count } = await supabase
+        .from('play_events')
+        .select('id', { count: 'exact', head: true })
+        .in('track_id', ids)
+
+      // Kapak: albümün ilk dolu görseli. Albüm kapağı şarkı bazında
+      // tekrarlandığı için ilki temsil eder.
+      const kapak = rows.find((r) => r.image_url)?.image_url ?? null
+
+      return {
+        name: albumName,
+        artistName: artistName ?? rows[0]?.artists?.[0] ?? null,
+        imageUrl: kapak,
+        releaseYear: rows.find((r) => r.release_year)?.release_year ?? null,
+        genres: [...new Set(rows.flatMap((r) => r.genres ?? []))].slice(0, 6),
+        playCount: count ?? 0,
+        tracks: rows.map((r) => ({
+          trackId: r.id,
+          title: r.title ?? 'Bilinmeyen',
+          artists: r.artists ?? [],
+          imageUrl: r.image_url,
+        })),
+      }
+    },
+    ...cacheFor('daily'),
+  })
+}
+
 // ── Sanatçı detayı ─────────────────────────────────────────────────────────
 
 export interface ArtistDetail {

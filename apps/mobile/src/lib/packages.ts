@@ -81,6 +81,8 @@ export function useStatsPackage() {
 export type { HourlyCount } from './chronotype'
 import type { HourlyCount } from './chronotype'
 import { cacheFor } from './cache-policy'
+import { getDateRange } from './period-range'
+import type { Period } from './period'
 
 export interface TastePackage {
   genres: GenreCount[]
@@ -156,6 +158,132 @@ export function usePeriodPackage() {
     staleTime: cacheFor('daily').staleTime,
     gcTime: cacheFor('daily').gcTime,
   })
+}
+
+// ── Dönem süzgeci: paket + RPC melezi (FAZ 11.1) ───────────────────────────
+
+/**
+ * Seçilen döneme göre "en çok" listeleri.
+ *
+ * 🔴 KÖK NEDEN (K3, ölçüldü 2026-08-09): `HomeScreen` dönem seçiciyi çiziyor
+ *    ama `usePeriodPackage()` **parametre almıyordu** ve `queryKey` sabit
+ *    `['pkg','period']` idi. Sonuç: dört sekmenin dördü de **aynı sayıyı**
+ *    gösteriyordu. Efendim'in ekran görüntülerinde haftalık listede 249 çalma
+ *    görünüyordu — matematiksel olarak imkânsız.
+ *
+ * ## Neden melez
+ *
+ * Web'in kendi kodu sebebi yazıyor (`src/lib/analytics/engine.ts:132`):
+ * `alltime` **2211 ms** sürüyor (tarih indeksi satırları kesemiyor), bu yüzden
+ * paketlendi. Hafta/ay/yıl ise zaten hızlı (6 ms · 55 ms · 43 ms) VE sık
+ * değişiyor — paketlenselerdi kullanıcı dün dinlediğini bugün "bu hafta"da
+ * göremezdi. Mobil aynı ayrımı uygular:
+ *
+ * | Dönem | Yol | Gerekçe |
+ * | --- | --- | --- |
+ * | `alltime` | `user_period_pkg` | hızlı yol **korunur** (11.1a) |
+ * | hafta/ay/yıl | `recap_top_tracks` / `recap_top_artists` | canlı, taze (11.1b) |
+ *
+ * ⚠ RPC sözleşmesi canlıdan ÖLÇÜLDÜ (2026-08-09), tahmin değil:
+ *   `recap_top_tracks(p_user_id uuid, p_from timestamptz, p_to timestamptz,
+ *    p_limit int, p_source text)` → `(track_id, title, artist_name,
+ *    play_count, total_ms, skip_count)`
+ *   `recap_top_artists(… aynı imza)` → `(artist_name, play_count, total_ms)`
+ *
+ * ⚠ **`image_url` RPC'de YOK** (ölçüldü). Paket yolunda kapak var, RPC yolunda
+ *   yok. Bu bir kayıp değil sözleşme farkı: `CoverArt` `url={null}` gelince
+ *   §3.7 deterministik gradyanı çiziyor — boş gri kutu bırakmıyor. Web de
+ *   aynı davranışta ("dar pencerelerde lazy yol geçerlidir").
+ */
+export function usePeriodTop(period: Period) {
+  const paket = usePeriodPackage()
+
+  const rpc = useQuery({
+    // ⚠ 11.1c: `period` anahtarda OLMAK ZORUNDA. Yoksa React Query dört sekme
+    //   için aynı cache girdisini döndürür — kırığın tam olarak kendisi.
+    queryKey: ['period-top', period],
+    enabled: period !== 'alltime',
+    queryFn: async (): Promise<{ tracks: PeriodTopTrack[]; artists: PeriodTopArtist[] }> => {
+      const userId = await currentUserId()
+      if (!userId) return { tracks: [], artists: [] }
+
+      const { from, to } = getDateRange(period)
+      const args = {
+        p_user_id: userId,
+        p_from: from?.toISOString() ?? undefined,
+        p_to: to.toISOString(),
+        p_limit: 50,
+      }
+
+      // İki RPC PARALEL — biri diğerini beklemez (plan 3.10 waterfall denetimi).
+      const [tracksRes, artistsRes] = await Promise.all([
+        supabase.rpc('recap_top_tracks', args),
+        supabase.rpc('recap_top_artists', args),
+      ])
+
+      if (tracksRes.error) throw tracksRes.error
+      if (artistsRes.error) throw artistsRes.error
+
+      type TrackRow = {
+        track_id: string | null
+        title: string | null
+        artist_name: string | null
+        play_count: number | string
+        total_ms: number | string
+        skip_count: number | string
+      }
+      type ArtistRow = {
+        artist_name: string
+        play_count: number | string
+        total_ms: number | string
+      }
+
+      return {
+        tracks: ((tracksRes.data ?? []) as TrackRow[]).map((r) => ({
+          // Paket sözleşmesinde `track_id` zorunlu string; RPC null verebilir.
+          // Boş string yerine ayıklamak yanlış olurdu (şarkı gerçekten var,
+          // yalnız katalog eşleşmesi yok) — UI `track_id` boşsa satırı
+          // tıklanamaz yapıyor, zaten doğru davranış.
+          track_id: r.track_id ?? '',
+          title: r.title ?? 'Bilinmeyen',
+          artist_name: r.artist_name,
+          play_count: Number(r.play_count),
+          total_ms: Number(r.total_ms),
+          skip_count: Number(r.skip_count),
+          image_url: null,
+        })),
+        artists: ((artistsRes.data ?? []) as ArtistRow[]).map((r) => ({
+          artist_name: r.artist_name,
+          play_count: Number(r.play_count),
+          total_ms: Number(r.total_ms),
+          image_url: null,
+        })),
+      }
+    },
+    // Dar pencere sık değişir; paket katmanının 12 saatlik tazeliği burada
+    // yanlış olurdu — "bu hafta" bugün dinlediğini göstermeli.
+    ...cacheFor('social'),
+  })
+
+  if (period === 'alltime') {
+    return {
+      tracks: paket.data?.top_tracks ?? [],
+      artists: paket.data?.top_artists ?? [],
+      isLoading: paket.isLoading,
+      isError: paket.isError,
+      isRefetching: paket.isRefetching,
+      refetch: () => void paket.refetch(),
+    }
+  }
+
+  return {
+    tracks: rpc.data?.tracks ?? [],
+    artists: rpc.data?.artists ?? [],
+    isLoading: rpc.isLoading,
+    isError: rpc.isError,
+    isRefetching: rpc.isRefetching,
+    refetch: () => void rpc.refetch(),
+  }
 }
 
 // ── Örüntü paketi (`user_pattern_pkg`) ──

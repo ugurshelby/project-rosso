@@ -9,7 +9,7 @@
 
 
 import { StyleSheet } from 'react-native'
-import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+import { colors, fontSize, radius, shadow, sizing, space } from '@/theme/tokens'
 
 /** Basili hâl — §8: yalnız `opacity` (layout animasyonu YASAK). */
 export const pressedStyle = { opacity: 0.72 } as const
@@ -61,20 +61,53 @@ export const sharedStyles = StyleSheet.create({
     paddingHorizontal: space[5],
     flexDirection: 'row',
   },
-  buttonPrimary: { backgroundColor: colors.accent },
-  buttonGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  /*
+   * 🔴 FAZ 14.4 — Efendim: aksiyon düğmeleri (Tanış/Geç/Kabul/Reddet)
+   *    *"çok kaba"*. Eski hâl düz dolu bir accent dikdörtgendi: ışık yok,
+   *    gölge yok, zeminle aynı düzlemde duruyordu.
+   *
+   * §19.2 uygulaması — ayrışma renk KOYULAŞTIRARAK değil, **ışık + gölge +
+   * kenarlık** üçlüsüyle: accent zemin korunur, üstüne ince aydınlık kenar
+   * ve aşağı düşen gölge eklenir. Düğme artık zeminin ÜSTÜNDE duruyor.
+   *
+   * 🚫 Her yöne yayılan glow eklenmedi — §19.2'nin açık yasağı.
+   */
+  buttonPrimary: {
+    backgroundColor: colors.accent,
+    borderWidth: 1,
+    // Işık üstten gelir; accent'ten bir tık açık kenar onu "aydınlanmış"
+    // gösterir (accentHover bu iş için zaten paletteydi).
+    borderColor: colors.accentHover,
+    ...shadow.card,
+  },
+  buttonGhost: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.error },
   buttonDisabled: { opacity: 0.5 },
   buttonLabel: { fontSize: fontSize.base, fontWeight: '700' },
 
-  // Segment (§6: her segment ≥44pt)
+  /*
+   * Segment (§6: her segment ≥44pt · §19.8: "düz dikdörtgen" yasağı)
+   *
+   * 🔴 FAZ 14.1 — Efendim'in tarifi: *"düz bir dikdörtgen çizilmiş ve üçe
+   *    bölünmüş gibi duruyor."* Eski hâl bunu birebir yapıyordu: düz `surface`
+   *    kap + seçili öğede **sert dolu accent blok**.
+   *
+   * Yeni dil (§19.8):
+   *   kap      → zeminden ayrışan hafif "glass" (bgSunken + kenarlık)
+   *   seçili   → YUMUŞAK vurgu (`accentSubtle`) + ince accent kenarlık
+   *   metin    → seçilide `textPrimary`, sert `accentFg` kontrastı değil
+   */
   segment: {
     flexDirection: 'row',
-    gap: space[2],
+    gap: space[1],
     padding: space[1],
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bgSunken,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
   segmentBtn: {
@@ -84,8 +117,15 @@ export const sharedStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space[2],
+    // Seçili olmayan öğe de aynı kenarlık kalınlığını taşır — seçim
+    // değiştiğinde düzen 1px sıçramasın.
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  segmentBtnActive: { backgroundColor: colors.accent },
+  segmentBtnActive: {
+    backgroundColor: colors.accentSubtle,
+    borderColor: colors.accent,
+  },
 
   // İstatistik
   statTile: { justifyContent: 'center' },

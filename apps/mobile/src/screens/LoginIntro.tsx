@@ -10,7 +10,7 @@ import {
 } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { Button, Screen, Text } from '@/components/ui'
-import { colors, fontSize, radius, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 
 const INTRO_KEY = 'rosso_login_intro_v1'
 
@@ -75,7 +75,20 @@ export function LoginIntro({ onDone }: { onDone: () => void }) {
   return (
     <Screen>
       <View style={styles.root}>
-        <View style={styles.curtain} aria-hidden />
+        {/*
+          🔴 FAZ 15.1 — Efendim'in 1. önceliği: *"onboarding web marketing'e
+             kıyasla çok geride."*
+
+          Kök neden buradaydı: `curtain` `absoluteFillObject` + `bg` rengi +
+          **%92 opaklık** ile tüm ekranı örtüyordu. Yani `Screen`'in sinematik
+          atmosferi (iki ışık + vignette) çiziliyor, hemen ardından bu perde
+          onu **siliyordu**. Kullanıcının gördüğü şey düz siyah bir zemin
+          üstünde üç satır metindi — §19.1'in tarif ettiğinin tam tersi.
+
+          Perde kaldırıldı; atmosfer artık görünüyor. Metnin okunurluğu
+          zaten korunuyor: `Screen` atmosferinin opaklık tavanı %16 ve
+          vignette metnin arkasını değil kenarları koyulaştırıyor.
+        */}
         <FlatList
           ref={listRef}
           data={SLIDES}
@@ -88,7 +101,24 @@ export function LoginIntro({ onDone }: { onDone: () => void }) {
           renderItem={({ item }) => (
             <View style={[styles.slide, { width }]}>
               <Text variant="display" style={styles.wordmark}>Rosso</Text>
-              <Text variant="heading" style={styles.slideTitle}>{item.title}</Text>
+              {/*
+                §5: `display` tipografi YALNIZ kimlik anlarında. Açılış
+                ekranı tam olarak odur — eski `heading` (18px) slogan
+                cümlesini bir ayar satırı gibi gösteriyordu.
+
+                ⚠ `numberOfLines={3}`: başlıklar iki-üç satıra yayılıyor;
+                  `Text` varsayılanı 1 satır + ölçekleme (§19.6), burada
+                  ezmek gerekiyor yoksa cümle okunmayacak kadar küçülürdü.
+              */}
+              <Text
+                variant="display"
+                style={styles.slideTitle}
+                numberOfLines={3}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {item.title}
+              </Text>
               <Text variant="body" color={colors.textSecondary} style={styles.slideBody}>
                 {item.body}
               </Text>
@@ -123,18 +153,16 @@ export function LoginIntro({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  curtain: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.bg,
-    opacity: 0.92,
-  },
   slide: {
     paddingHorizontal: space[6],
-    paddingTop: space[16],
-    justifyContent: 'flex-start',
+    // Dikeyde ORTALA: eski `flex-start` + `paddingTop: 64` metni tepeye
+    // yapıştırıyordu, altta koca bir boşluk kalıyordu ("çok geride" hissinin
+    // ikinci sebebi). Sinematik açılışta içerik sahnenin merkezindedir.
+    justifyContent: 'center',
+    paddingBottom: space[16],
   },
-  wordmark: { color: colors.accent, fontSize: 40, marginBottom: space[8] },
-  slideTitle: { marginBottom: space[3], fontSize: fontSize.xl },
+  wordmark: { color: colors.accent, fontSize: 34, marginBottom: space[10] },
+  slideTitle: { marginBottom: space[4], fontSize: 34, lineHeight: 42 },
   slideBody: { lineHeight: 24, maxWidth: 320 },
   footer: {
     paddingHorizontal: space[6],

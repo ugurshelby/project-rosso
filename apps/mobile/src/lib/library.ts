@@ -28,6 +28,8 @@ export interface PlaylistRow {
   trackCount: number
   coverUrl: string | null
   syncedAt: string | null
+  /** Son değişiklik — `syncedAt` NULL olduğunda "yeni" sıralamasının ölçüsü. */
+  updatedAt: string | null
   platformId: string | null
   isPublic: boolean
   description: string | null
@@ -46,7 +48,17 @@ export function usePlaylists() {
 
       const { data, error } = await supabase
         .from('playlists')
-        .select('id, name, platform, track_count, cover_url, image_url, synced_at, platform_id, is_public, description')
+        /*
+         * ⚠ §14 kırmızı çizgisi: kolonlar TEK TEK sayılır, `select('*')` yasak.
+         *
+         * `updated_at` FAZ 11.5'te eklendi: ölçüldü (2026-08-09, canlı DB)
+         * 142 listenin **28'inde `synced_at` NULL**. "Yeni" sıralaması yalnız
+         * `synced_at`'e bakınca o 28 liste sessizce listenin dibine düşüyordu
+         * — sıralama "çalışıyor" görünüp yanlış sonuç veriyordu.
+         */
+        .select(
+          'id, name, platform, track_count, cover_url, image_url, synced_at, updated_at, platform_id, is_public, description',
+        )
         .eq('user_id', userId)
         .order('name')
 
@@ -60,6 +72,7 @@ export function usePlaylists() {
         cover_url: string | null
         image_url: string | null
         synced_at: string | null
+        updated_at: string | null
         platform_id: string | null
         is_public: boolean | null
         description: string | null
@@ -73,6 +86,11 @@ export function usePlaylists() {
         // Katalogda iki kapak kolonu var; hangisi doluysa o kullanılır.
         coverUrl: p.cover_url ?? p.image_url ?? null,
         syncedAt: p.synced_at,
+        /**
+         * "Yeni" sıralamasının yedek ölçüsü. `synced_at` NULL olan 28 liste
+         * için bu dolu — ikisinin en yenisi alınır (bkz. `PlaylistsScreen`).
+         */
+        updatedAt: p.updated_at,
         platformId: p.platform_id,
         isPublic: Boolean(p.is_public),
         description: p.description,

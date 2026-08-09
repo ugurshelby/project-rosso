@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapCardFrame } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
+import { RecapBigAnimatedText } from '../recap-big-text'
 import type { RecapStreak } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapDayLabel } from '@/lib/recap-parse'
@@ -35,9 +36,10 @@ export function RecapStreakCard({ data }: { data: RecapStreak }) {
       <View style={styles.glow} pointerEvents="none" />
 
       <View style={styles.content}>
-        <Animated.Text style={[styles.number, { transform: [{ scale }] }]}>
+        {/* §19.6: 96px sayı — 360px ekranda 3 haneli değer kırpılıyordu. */}
+        <RecapBigAnimatedText style={[styles.number, { transform: [{ scale }] }]}>
           {data.days}
-        </Animated.Text>
+        </RecapBigAnimatedText>
         <Animated.View style={{ opacity: labelOpacity }}>
           <Text style={styles.label}>GÜN ARA VERMEDEN</Text>
           <Text style={styles.range}>

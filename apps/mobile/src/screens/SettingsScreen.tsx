@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Alert, Linking, StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import Constants from 'expo-constants'
@@ -21,27 +21,12 @@ import {
 import { useAuth } from '@/lib/auth'
 import { useAccountSummary } from '@/lib/library'
 import { formatDate } from '@/lib/format'
+// FAZ 10.1-10.3: web bağlantısı TEK kaynaktan (`lib/web-base`). Eskiden bu
+// ekran kendi `WEB_BASE` sabitini ve kendi `openWeb`'ini taşıyordu; env
+// tanımsızken hata mesajı tarayıcıyı suçluyordu (yanlış teşhis).
+import { openWeb } from '@/lib/web-base'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, radius, space } from '@/theme/tokens'
-import { goToCreatePlaylist } from '@/navigation/cross-tab'
-
-/**
- * Hesap işlemlerinin web karşılığı — mobilde web'e yönlendiriyoruz.
- *
- * ⚠ ÖNCEDEN `'https://rosso.app'` KODA GÖMÜLÜYDÜ ve o domain BİZE AİT DEĞİL
- * (ölçüldü 2026-08-05): `rosso.app/privacy` İtalyan "Ema Health S.r.l. /
- * Easyblood" şirketinin KVKK metnini açıyor, `/help` ise 404. Yani kullanıcı
- * "Gizlilik politikası"na dokununca BAŞKA BİR ŞİRKETİN hukuki metnini
- * okuyordu. Tek satırlık sabit, en ciddi bulgumuzdu.
- *
- * Artık env'den gelir (`EXPO_PUBLIC_WEB_BASE`, web'in `NEXT_PUBLIC_APP_URL`
- * karşılığı). Tanımlı değilse **boş kalır ve bağlantılar açılmaz** — yanlış
- * siteye götürmektense hiç götürmemek doğru. `supabase.ts`'teki env deseninin
- * aynısı; EAS build için `apps/mobile/EAS-ENV.md`'ye eklenmeli.
- */
-const extra = Constants.expoConfig?.extra ?? {}
-const WEB_BASE =
-  process.env.EXPO_PUBLIC_WEB_BASE ?? (extra.webBase as string | undefined) ?? ''
 
 /**
  * Ayarlar — web `/settings` karşılığı.
@@ -62,36 +47,6 @@ export function SettingsScreen() {
   const [signingOut, setSigningOut] = useState(false)
 
   const appVersion = Constants.expoConfig?.version ?? '—'
-
-  /**
-   * Web'deki karşılık sayfayı tarayıcıda açar.
-   *
-   * ⚠ `canOpenURL`/`openURL` REDDEDİLEBİLİR (tarayıcı yok, intent engellendi,
-   * cihaz kısıtlaması). Korumasız bırakılırsa unhandled promise rejection olur
-   * ve kullanıcı hiçbir şey görmez — dokunur, hiçbir şey olmaz.
-   */
-  async function openWeb(path: string) {
-    // Env tanımsızsa hiçbir yere gitme. Boş `WEB_BASE` ile `openURL('/settings')`
-    // çağırmak ya sessizce başarısız olur ya da beklenmedik bir uygulamayı açar.
-    if (!WEB_BASE) {
-      Alert.alert(
-        'Bağlantı yapılandırılmamış',
-        'Web adresi bu sürümde tanımlı değil. Bu işlemi rosso web sitesinden yapabilirsin.',
-      )
-      return
-    }
-    const url = `${WEB_BASE}${path}`
-    try {
-      const can = await Linking.canOpenURL(url)
-      if (!can) {
-        Alert.alert('Bağlantı açılamadı', 'Cihazında bu adresi açabilecek bir tarayıcı bulunamadı.')
-        return
-      }
-      await Linking.openURL(url)
-    } catch {
-      Alert.alert('Bağlantı açılamadı', 'Tarayıcı açılamadı. Daha sonra tekrar dene.')
-    }
-  }
 
   function confirmSignOut() {
     Alert.alert('Çıkış yap', 'Oturumun bu cihazda kapatılacak.', [
@@ -181,12 +136,15 @@ export function SettingsScreen() {
                 desc="Spotify bağlantısı, eşitleme"
                 onPress={() => navigation.navigate('Data')}
               />
+              {/* 🔴 FAZ 10.7/12.6: eskiden `goToCreatePlaylist()` idi — başka
+                  SEKMEYE atlıyordu, geri tuşu Ayarlar'a değil Listeler'e
+                  düşürüyordu. Artık aynı stack'te kendi ekranı açılıyor. */}
               <BentoTile
                 icon="repeat-outline"
                 eyebrow="Otomasyon"
                 title="Otomasyonlar"
                 desc="Otomatik listeler, kurallar"
-                onPress={() => goToCreatePlaylist(navigation)}
+                onPress={() => navigation.navigate('Automations')}
               />
             </BentoRow>
             <BentoRow>

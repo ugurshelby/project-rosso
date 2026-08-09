@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapObsession } from '@/lib/recap-types'
@@ -25,12 +26,12 @@ export function RecapObsessionCard({ data }: { data: RecapObsession }) {
       <Animated.View style={[styles.content, { opacity }]}>
         <View style={styles.head}>
           <Text style={styles.eyebrow}>SAPLANDIĞIN ŞARKI</Text>
-          <Text style={styles.title}>{data.title}</Text>
+          <RecapBigText style={styles.title}>{data.title}</RecapBigText>
           <Text style={styles.artist}>{data.artist}</Text>
         </View>
 
         <View style={styles.stats}>
-          <Text style={styles.bigNum}>{formatNumber(data.peak_window_plays)}</Text>
+          <RecapBigText style={styles.bigNum}>{formatNumber(data.peak_window_plays)}</RecapBigText>
           <Text style={styles.bigUnit}>KEZ · 30 GÜNDE</Text>
 
           <View style={styles.metaRow}>

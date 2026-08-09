@@ -114,9 +114,25 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
+      {/*
+        🔴 FAZ 15.7 — Efendim: klavye açılınca **header kayboluyor**.
+
+        Kök neden: `app.json` → `softwareKeyboardLayoutMode: "pan"`. Android
+        bu modda klavye açılınca TÜM pencereyi yukarı kaydırır; stack
+        header'ı ekranın dışına taşar. `behavior={undefined}` bırakıldığı
+        için `KeyboardAvoidingView` de devreye girmiyor, düzeltme şansı yoktu.
+
+        Çözüm: Android'de `behavior="height"` — pencereyi kaydırmak yerine
+        İÇERİK alanını kısaltır, header yerinde kalır. iOS'ta `padding`
+        doğru davranış (orada pan yok), o korunuyor.
+
+        ⚠ `keyboardVerticalOffset` iOS'ta 88 (header + safe area). Android'de
+          `height` modunda offset gerekmez; 0 bırakmak doğru — pozitif değer
+          composer ile klavye arasında ölü boşluk üretirdi.
+      */}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
       >
         {messages.length === 0 ? (

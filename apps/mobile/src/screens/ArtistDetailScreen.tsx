@@ -12,7 +12,7 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack'
 import {
-  Card,
+  CinematicCard,
   Divider,
   EmptyState,
   FadeIn,
@@ -108,7 +108,7 @@ export function ArtistDetailScreen({ route }: Props) {
           <FadeIn delay={100}>
             <View style={styles.section}>
               <SectionHeader title="Şarkıları" />
-              <Card>
+              <CinematicCard>
                 {a.topTracks.map((t, i) => (
                   <React.Fragment key={t.trackId}>
                     {i > 0 ? <Divider /> : null}
@@ -124,7 +124,7 @@ export function ArtistDetailScreen({ route }: Props) {
                     />
                   </React.Fragment>
                 ))}
-              </Card>
+              </CinematicCard>
             </View>
           </FadeIn>
         ) : null}

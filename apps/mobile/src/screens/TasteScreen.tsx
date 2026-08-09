@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
 import {
   Card,
+  CinematicCard,
   EmptyState,
   FadeIn,
   PressableCard,
@@ -108,7 +109,9 @@ export function TasteScreen() {
           <>
             {/* ── Kimlik kartı — kimlik anı, büyük tipografi (§3.5) ── */}
             <FadeIn delay={40}>
-              <Card style={styles.identity}>
+              {/* Kimlik kartı — bu sayfanın "kim olduğun" anı. `emphasis`
+                  ile zeminden en çok ayrışan yüzey (§19.2). */}
+              <CinematicCard emphasis style={styles.identity}>
                 <Text variant="eyebrow">Sen kimsin</Text>
                 <Text variant="title" style={styles.identityName}>
                   {chronotype ? CHRONOTYPE_LABEL[chronotype] : 'Dinleyici'}
@@ -131,7 +134,7 @@ export function TasteScreen() {
                     </Text>
                   </View>
                 ) : null}
-              </Card>
+              </CinematicCard>
             </FadeIn>
 
             {/* ── Özet metrikler (2 kart — 3 eşit kart yasağı) ── */}

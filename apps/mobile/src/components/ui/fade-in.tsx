@@ -35,9 +35,23 @@ export function FadeIn({
     }
     const anim = Animated.timing(progress, {
       toValue: 1,
-      duration: motion.base,
+      /*
+       * 🔴 2026-08-10 — SİNEMATİK GİRİŞ. Eski değerler `motion.base` (220ms)
+       *    + 8px kayma idi: teknik olarak doğru ama **hissedilmiyordu**.
+       *    Bir "fade" ile bir "sahneye giriş" arasındaki fark burada.
+       *
+       *    Web'in `--duration-slower` (350ms) karşılığına çekildi ve kayma
+       *    mesafesi 8 → 14px yapıldı. İkisi birlikte, öğenin ekrana
+       *    *yerleştiği* hissini verir — belirip kaybolduğu değil.
+       *
+       * ⚠ Üst sınır bilinçli: 350ms'in üstü "yavaş uygulama" olarak okunur.
+       *   §11 hâlâ geçerli — yalnız `opacity` + `transform`, native driver.
+       */
+      duration: motion.slow + 50,
       delay,
-      easing: Easing.out(Easing.cubic),
+      // `Easing.out(cubic)` yerine `bezier`: web'in `cubic-bezier(.16,1,.3,1)`
+      // eğrisi (dashboard-shell) — hızlı başlar, sonda yumuşakça oturur.
+      easing: Easing.bezier(0.16, 1, 0.3, 1),
       useNativeDriver: true,
     })
     anim.start()
@@ -49,7 +63,15 @@ export function FadeIn({
       style={[
         {
           opacity: progress,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+            /*
+             * Hafif ölçek — %2'lik bir yaklaşma. Tek başına fark edilmez ama
+             * `translateY` ile birleşince öğe "uzaktan gelip yerleşiyor"
+             * gibi okunur; düz kayma daha mekanik durur.
+             */
+            { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) },
+          ],
         },
         style,
       ]}

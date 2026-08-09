@@ -12,7 +12,7 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack'
 import {
-  Card,
+  CinematicCard,
   EmptyState,
   FadeIn,
   PressableCard,
@@ -128,12 +128,12 @@ export function TrackDetailScreen({ route }: Props) {
               />
             </View>
             {t.lastPlayedAt ? (
-              <Card style={{ marginTop: space[3] }}>
+              <CinematicCard style={{ marginTop: space[3] }}>
                 <Text variant="eyebrow">Son dinleme</Text>
                 <Text variant="body" style={{ marginTop: space[1] }}>
                   {formatDate(t.lastPlayedAt) ?? '—'}
                 </Text>
-              </Card>
+              </CinematicCard>
             ) : null}
           </View>
         </FadeIn>
@@ -143,9 +143,9 @@ export function TrackDetailScreen({ route }: Props) {
           <FadeIn delay={100}>
             <View style={styles.section}>
               <SectionHeader title="Türler" />
-              <Card>
+              <CinematicCard>
                 <Text variant="body">{t.genres.join(' · ')}</Text>
-              </Card>
+              </CinematicCard>
             </View>
           </FadeIn>
         ) : null}

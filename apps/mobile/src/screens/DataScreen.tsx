@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
-  Card,
+  CinematicCard,
   Divider,
   EmptyState,
   Screen,
@@ -78,7 +78,7 @@ export function DataScreen() {
       >
         {/* ── Bağlantı uyarısı: TEK şerit (§3.1 "aynı sorun bir kez uyarır") ── */}
         {!connections.isLoading && !anyConnected ? (
-          <Card style={styles.warning}>
+          <CinematicCard style={styles.warning}>
             <View style={styles.warningRow}>
               {/* Uyarı accent DEĞİL, error rengi (§3.1) */}
               <Ionicons name="alert-circle-outline" size={20} color={colors.error} />
@@ -90,7 +90,7 @@ export function DataScreen() {
                 </Text>
               </View>
             </View>
-          </Card>
+          </CinematicCard>
         ) : null}
 
         {/* ── Platform bağlantıları ── */}
@@ -99,7 +99,7 @@ export function DataScreen() {
           {connections.isLoading ? (
             <SkeletonCard lines={3} height={120} />
           ) : (
-            <Card>
+            <CinematicCard>
               {list.map((c, i) => (
                 <React.Fragment key={c.platform}>
                   {i > 0 ? <Divider /> : null}
@@ -125,7 +125,7 @@ export function DataScreen() {
                   />
                 </React.Fragment>
               ))}
-            </Card>
+            </CinematicCard>
           )}
         </View>
 
@@ -162,14 +162,14 @@ export function DataScreen() {
 
         {/* ── Otomasyonlara geçiş ── */}
         <View style={styles.section}>
-          <Card>
+          <CinematicCard>
             <SettingRow
               icon="repeat-outline"
               title="Otomasyonlar"
               subtitle="Otomatik listeler ve eşitleme kuralları"
               onPress={() => goToCreatePlaylist(navigation)}
             />
-          </Card>
+          </CinematicCard>
         </View>
 
         <Text variant="label" color={colors.textTertiary} style={styles.note}>

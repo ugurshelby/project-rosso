@@ -127,7 +127,10 @@ export function PlaylistDetailScreen({ route }: Props) {
   }
 
   return (
-    <Screen atmosphere={false}>
+    /* §19.4 — zemin listenin KAPAĞINDAN türer. `atmosphere={false}` idi:
+       yani bu ekranda hiç atmosfer yoktu, düz siyahtı. Kapak varsa bulanık
+       kopyası zemin olur; yoksa `CinematicBackground`'a düşer. */
+    <Screen artworkUrl={playlist?.coverUrl}>
       <FlatList
         data={rows}
         keyExtractor={(item) => item.key}

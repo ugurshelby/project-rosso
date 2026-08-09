@@ -199,12 +199,21 @@ export const sharedStyles = StyleSheet.create({
     paddingVertical: space[2],
   },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[6] },
+  /*
+   * Boş durum ikonu — 2026-08-10'da büyütüldü ve derinlik kazandı.
+   *
+   * 56 → 72px: boş ekran zaten seyrek; küçük bir ikon orada "kayıp" durur.
+   * Ayrıca `bgSunken` + hairline kenarlık ile **içeri gömülü** bir yuva
+   * hissi veriliyor — kart gibi yükselen değil, zeminde açılmış bir boşluk.
+   * Bu, "burada bir şey YOK" mesajının görsel karşılığı (§19.2 ışık mantığı
+   * tersine çevrildi: yukarıdan gelen ışık burada gölge bırakır).
+   */
   emptyIcon: {
-    width: 56,
-    height: 56,
+    width: 72,
+    height: 72,
     borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
+    backgroundColor: colors.bgSunken,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',

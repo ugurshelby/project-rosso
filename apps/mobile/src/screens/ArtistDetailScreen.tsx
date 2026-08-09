@@ -71,7 +71,7 @@ export function ArtistDetailScreen({ route }: Props) {
   }
 
   return (
-    <Screen>
+    <Screen artworkUrl={a.imageUrl}>
       <ScreenScroll>
         <FadeIn>
           <View style={styles.hero}>

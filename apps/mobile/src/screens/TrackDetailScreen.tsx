@@ -75,7 +75,7 @@ export function TrackDetailScreen({ route }: Props) {
   const artist = t.artists[0] ?? null
 
   return (
-    <Screen>
+    <Screen artworkUrl={t.imageUrl}>
       <ScreenScroll>
         {/* ── Kimlik ── */}
         <FadeIn>

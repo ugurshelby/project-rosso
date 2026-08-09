@@ -139,6 +139,18 @@ export default function LandingPage() {
               `aria-hidden` bir öğeye odaklanmak ekran okuyucu kullanıcısını
               "duyurulmayan" bir alana düşürür. `inert` hem odağı hem
               etkileşimi kapatır — dekoratif olduğu için kayıp yok. */}
+          {/* 🔴 M7 (2026-08-09) — LCP KÖK NEDENİ BURASIYDI.
+              Ölçüm (canlı, 4x CPU + Slow 4G): LCP zinciri
+                3.252ms brand → 6.916ms IMG → 6.988ms heroAccent
+              Yani hero METNİ, bir GÖRSELİN arkasında sıraya girmişti.
+              Üç kart ~1.1 MB indiriyordu (twilight-seeker tek başına 403 KB)
+              ve hepsi 420ms'de AYNI ANDA başlıyordu — Slow 4G'de bant
+              genişliği için yarışıyorlardı.
+
+              Bu blok zaten `aria-hidden inert` — yani DEKORATİF. Dekoratif
+              bir görselin LCP metnini 4 saniye geciktirmesi kabul edilemez.
+              Üçü de `loading="lazy"` + `fetchPriority="low"` yapıldı;
+              `night-melancholist` "high" idi, o da düşürüldü. */}
           <div className={styles.floatCards} aria-hidden inert>
             {/* Journey — arka katman */}
             <div
@@ -150,6 +162,7 @@ export default function LandingPage() {
                   src="/vibe-cards/memory-collector.webp"
                   alt=""
                   decoding="async"
+                  loading="lazy"
                   fetchPriority="low"
                   draggable={false}
                 />
@@ -170,7 +183,8 @@ export default function LandingPage() {
                   src="/vibe-cards/night-melancholist.webp"
                   alt=""
                   decoding="async"
-                  fetchPriority="high"
+                  loading="lazy"
+                  fetchPriority="low"
                   draggable={false}
                   className={styles.floatCardCoverImg}
                 />
@@ -197,6 +211,8 @@ export default function LandingPage() {
                     src="/vibe-cards/twilight-seeker.webp"
                     alt=""
                     decoding="async"
+                    loading="lazy"
+                    fetchPriority="low"
                     draggable={false}
                   />
                 </div>

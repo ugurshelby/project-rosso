@@ -726,7 +726,8 @@
   min-height: 168px;
   border-radius: calc(var(--radius-xl) - 6px);
   overflow: hidden;
-  background: #12060c;
+  /* M7: sabit hex → token (koyu kapak zemini). */
+  background: var(--landing-bg-sunken, var(--landing-bg-deep));
 }
 
 .floatCardCoverImg {
@@ -921,11 +922,14 @@
 }
 
 .floatCardTrait[data-tone='calm'] {
-  color: color-mix(in srgb, var(--color-text-primary) 88%, #bae6fd);
+  /* M7: `#bae6fd` → palet moru. Ton ayrımı korunuyor, renk artık
+     paletin dışına çıkmıyor (tek palet: Deep Violet). */
+  color: color-mix(in srgb, var(--color-text-primary) 88%, var(--landing-glow-violet));
 }
 
 .floatCardTrait[data-tone='layered'] {
-  color: color-mix(in srgb, var(--color-text-primary) 82%, #ddd6fe);
+  /* M7: `#ddd6fe` → palet gülü; 'layered' tonu 'calm'dan ayrışmaya devam eder. */
+  color: color-mix(in srgb, var(--color-text-primary) 82%, var(--landing-glow-rose));
 }
 
 .floatCardTrait[data-tone='night'] {

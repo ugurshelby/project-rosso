@@ -1,11 +1,16 @@
-# Mobil (V3) — design.md (★ BAĞLAYICI)
+# Mobil (V4) — design.md (★ BAĞLAYICI)
 
 > **Kapsam:** `apps/mobile` — React Native + Expo (managed), hedef Android APK.
-> **Durum:** 🟧 **YENİDEN KURULUM (2026-08-07)**. V2 kodu canlı ama Efendim'in
-> denetiminde *"web tarafıyla alakası yok"* çıktı; yapı kararları yeniden
-> alındı. Bu dosya **V3 hedefine bağlayıcı** — V2 kodu buna göre düzeltilir.
+> **Durum:** 🟧 **SİNEMATİK YÜKSELTME (2026-08-09)**. V3 yapıyı kurdu; APK'nın
+> gerçek cihaz turunda görsel kalitenin web'in gerisinde kaldığı ölçüldü.
+> **V4 farkı: §19 SİNEMATİK DİL** — atmosfer, ışık, metin ölçekleme, ortak
+> bileşen sözleşmesi. V3'ün tüm kuralları geçerli, §19 üzerine eklenir.
 >
-> **İlişkili:** `plans/mobil-app-yeniden-kurulum-plani.md` (9 faz — ★ aktif) ·
+> **Kanıt:** `decisions/mobil-app-yeniden-kurulum-doğrulama.md` (Efendim) ·
+> `decisions/mobil-gorsel-denetim-jarvis-bulgulari.md` (kök nedenler) ·
+> `lighthouse/app-gorsel-denetim/09-08-26/` (52 ekran görüntüsü)
+>
+> **İlişkili:** `plans/mobil-app-yeniden-kurulum-plani.md` (★ aktif) ·
 > `archive/planlar/mobil-web-yapi-kararlari-KARARLAR-ALINDI-2026-08-07.md`
 > (kararların gerekçesi) ·
 > `teknik/mobile-design.md` (evrensel mobil sistem) ·
@@ -509,3 +514,178 @@ spring ailesi · accent disiplini · sayfa/section listesi ve sırası (§0).
 ### Güvenlik
 - [ ] Token kolonu seçen sorgu var mı? (§14 kırmızı çizgi)
 - [ ] `select('*')` kullanılmış mı?
+
+### Sinematik dil (§19)
+- [ ] Ekranda **atmosfer katmanı** var mı, yoksa düz zemin mi?
+- [ ] Kart zeminden **ayrışıyor** mu? (üstten ışık + gölge)
+- [ ] Glow her yöne yayılıyor mu? → **yasak** (§19.2)
+- [ ] Sabit `fontSize` + dar ekran → `adjustsFontSizeToFit` var mı? (§19.6)
+- [ ] Scrim, koruduğu içeriğin **altında** mı? (§19.3)
+- [ ] Detay sayfası **artwork-driven** atmosfer kullanıyor mu? (§19.4)
+
+---
+
+## 19. SİNEMATİK DİL (2026-08-09 — Efendim'in APK turu sonrası)
+
+> **Neden bu bölüm var:** APK'nın gerçek cihaz turunda Efendim'in tespiti şuydu:
+> *"Mobil app fonksiyonel olarak çalışıyor ama görsel kalite açısından web'in
+> gerisinde… 'işlevsel bir mobil uygulama' olmaktan çıkıp 'premium, sinematik,
+> modern bir müzik deneyimi' hissine yaklaşmalı."*
+>
+> §4 zaten *renk* kurallarını veriyordu; eksik olan **atmosfer**ti. Bu bölüm
+> `dashboard-design.md` §3.2/§3.3/§9'un mobil karşılığıdır.
+>
+> ⚠ **Kırmızı çizgi:** Sinematik ≠ efekt bombardımanı. Her yere glow/gradient
+> eklemek bunu **neon gaming UI**'a çevirir — Efendim'in açıkça reddettiği şey.
+> Ölçü: *"düz dikdörtgen"* ile *"neon tabela"* arasındaki **premium orta nokta**.
+
+### 19.1 Atmosfer katmanı — sayfa zemini düz siyah değildir
+
+Web'de `DashboardShell` → `.dash-atmosphere` her sayfaya iki radyal ışık +
+grain + vignette veriyor (`dashboard-design.md` §3.3). Mobilde bunun karşılığı
+**tek bir yeniden kullanılabilir bileşen** olmalı — her ekranda elle gradyan
+yazılmaz.
+
+```
+<CinematicBackground>       ← tek kaynak, tüm ana ekranlarda
+  radial 1: üst-sağ, accent %14–16, geniş ve zayıf
+  radial 2: sol-orta, mavi %8–9, daha da zayıf
+  vignette: kenarlarda hafif koyulaşma
+</CinematicBackground>
+```
+
+| Kural | Değer |
+| --- | --- |
+| Uygulama | `expo-linear-gradient` (radyal yoksa geniş açılı lineer yaklaşım) |
+| Opaklık tavanı | **%16** — üstüne çıkılmaz, "işaretlenemeyecek kadar zayıf" |
+| `pointerEvents` | `none` — dokunmayı yutmaz |
+| İstisna | Recap story + Journey immersive — kendi tam ekran zeminleri var (§9) |
+
+🚫 Her ekranda **elle farklı gradyan** yazmak yasak. Tek bileşen, tek dil.
+
+### 19.2 Işık tek yönlüdür — glow değil, aydınlatma
+
+`dashboard-design.md` §3.2 ile **birebir aynı** kural, RN karşılığı:
+
+```
+Kart zemini : üstten aşağı linear-gradient (beyaz %4 → surface)
+Üst kenar   : 1px rgba(255,255,255,.05) — ışığın değdiği yer
+Gölge       : aşağı ve dışa, elevation/shadow token'ı
+```
+
+🚫 **Her yöne yayılan accent glow YASAK.** Bu, ucuz görünmenin bir numaralı
+sebebi. Glow yalnız: aktif sekme göstergesi · nokta rozeti · Mood kartı (§4.1).
+
+⚠ **Kartın zeminden ayrışması** Efendim'in en sık tekrarladığı şikâyet
+(Listeler, Ayarlar, Ana Sayfa istatistik kartları). Ayrışma **renk
+koyulaştırarak** değil, **ışık + gölge + kenarlık** üçlüsüyle sağlanır.
+
+### 19.3 Scrim sırası — koruduğunun ALTINDA durur
+
+> 🔴 Ölçülmüş hata (2026-08-09): `journey-hero.tsx`'te `scrim`
+> `absoluteFillObject` ile **içerikten sonra** geliyordu. RN'de sonraki kardeş
+> üstte boyanır → perde, korumak istediği sahneyi bastırdı.
+
+**Doğru katman sırası (her sinematik yüzeyde):**
+
+```
+1. artwork / arka plan görseli
+2. scrim (karartma)              ← BURADA
+3. atmosfer ışığı
+4. içerik (başlık, kart, CTA)    ← EN ÜSTTE
+```
+
+Denetim sorusu: *"Scrim'i sildiğimde içerik daha mı iyi görünüyor?"*
+Cevap evetse **sıra yanlıştır**.
+
+### 19.4 Artwork-driven atmosfer — detay sayfaları
+
+Playlist · Şarkı · Sanatçı · Albüm detaylarında zemin **içeriğin kapağından**
+türer. Kapakta mor baskınsa mor, turuncuysa turuncu ambient.
+
+```
+artwork → blur'lu büyük kopya (arka plan)
+        → üstüne koyu scrim
+        → accent glow (kapaktan türetilmiş)
+        → foreground içerik
+```
+
+⚠ Düz `backgroundColor` değiştirmek **bu değildir**. Kapak görselinin kendisi
+bulanık zemin olur (web'deki yaklaşım).
+
+🚫 Dört detay sayfası için **dört ayrı** arka plan mantığı yazılmaz — ortak
+bileşen (`ArtworkAtmosphere`) türetir.
+
+### 19.5 Ortak bileşen sözleşmesi
+
+Aynı problem her ekranda ayrı ayrı çözülmez. Bunlar **tek** implementasyondur:
+
+| Bileşen | Nerede kullanılır |
+| --- | --- |
+| `CinematicBackground` | Tüm ana ekranlar (§19.1) |
+| `ArtworkAtmosphere` | Playlist · Şarkı · Sanatçı · Albüm detayı (§19.4) |
+| `SegmentedControl` | Dönem · Şarkı/Sanatçı · Sıralama · Social sekmeleri · History süzgeçleri |
+| `ActionButton` | Tanış/Geç/Kabul/Reddet + tüm birincil/ikincil eylemler |
+| `Avatar` | Social · sohbet · profil · üst şerit (tek kaynak) |
+| `TimeDistribution` | Ana Sayfa "Dinleme Dağılımı" **ve** Taste "Günün hangi saatinde" |
+| `VibeCard` | Taste kimlik kartı **ve** Journey hero (aynı veri, aynı görsel) |
+| `CinematicCard` | Zeminden ayrışan kart temeli (§19.2) |
+
+> ⚠ **Ölçülmüş gerekçe:** `TimeDistribution` ve `VibeCard` şu an iki ayrı yerde
+> iki ayrı implementasyona sahip. İki kopya zamanla **birbirinden kopar** —
+> Efendim'in *"aynı şeyin iki ayrı implementasyonunu oluşturma"* kuralı.
+
+### 19.6 Metin ölçekleme — RN'de `clamp()` yoktur
+
+> 🔴 Ölçülmüş hata (2026-08-09): Recap kartlarında `fontSize ≥ 30` olan
+> **11 stil** var, `adjustsFontSizeToFit` kullanımı **0**. Sonuç: Efendim'in
+> ekranında `4.780` sayısının üst yarısı kesildi, `ŞARKI` ikiye bölündü.
+
+Web'de `clamp()` bu işi kendiliğinden yapar. **RN'de `Text` küçülmez.**
+
+| Metin boyutu | Zorunlu koruma |
+| --- | --- |
+| ≥ 28px (display/sayı) | `adjustsFontSizeToFit` + `minimumFontScale={0.6}` |
+| Tek satır kalması gereken başlık | + `numberOfLines={1}` |
+| Gövde metni | Sabit boyut yeterli (§5 ölçeği) |
+
+⚠ **`numberOfLines` tek başına çözüm değildir** — kırpmayı ellipsis'e çevirir,
+o da §5'te **yasak**. Önce küçült, sonra satır sınırla.
+
+⚠ Türkçe karakter kontrolü: `Ş İ Ğ Ü Ö Ç` ölçekleme sonrası **kaybolmamalı**.
+`ŞEHRİME` → `SEHRIME` olduysa font fallback devreye girmiştir.
+
+### 19.7 "Hazırlanıyor" dürüstlüğü
+
+> 🔴 Ölçülmüş hata (2026-08-09): 6 ekran (`CreatePlaylist` · `LikedSongs` ·
+> `Mood` · `MoodDetail` · `PublicProfile` · `AlbumDetail`) 20–27 satırlık
+> **boş iskelet** ve `PreparingState` gösteriyor: *"Dinleme verin işlendikçe
+> burada belirecek, bu birkaç saat sürebilir."*
+>
+> Kullanıcının **113 listesi** var. Mesaj yalan söylüyor.
+
+`PreparingState` **yalnız** gerçekten veri beklenirken kullanılır (cron paketi
+henüz üretmedi). **Ekran yazılmadığı için** gösterilmez.
+
+| Durum | Doğru yüzey |
+| --- | --- |
+| Paket henüz üretilmedi | `PreparingState` ✅ |
+| Kullanıcının hiç verisi yok | `EmptyState` |
+| Ekran yazılmadı | 🚫 Kullanıcıya **gösterilmez** — rota da açılmaz |
+
+⚠ Yazılmamış bir ekrana rota açmak, kullanıcıya **var olmayan bir vaat** verir.
+Ya ekranı yaz, ya girişi kaldır.
+
+### 19.8 Segmented control — "düz dikdörtgen" yasağı
+
+Efendim'in tarifi: *"düz bir dikdörtgen çizilmiş ve üçe bölünmüş gibi duruyor."*
+
+| ✅ Olması gereken | ❌ Şu anki |
+| --- | --- |
+| Zeminden ayrışan kap (hafif glass + kenarlık) | Düz dikdörtgen |
+| Seçili öğede **yumuşak** vurgu + ince ışık | Sert dolu blok |
+| Geçişte `transform`/`opacity` animasyonu | Ani sıçrama |
+| Etiketler `adjustsFontSizeToFit` (§19.6) | Taşan/kesilen etiket |
+| ≥44pt dokunma yüksekliği | — |
+
+🚫 Seçili sekme **neon tabela gibi parlamaz**. Ayrışma nettir ama sakindir.

@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapMonthYear } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 export function RecapObsessionCard({ data }: { data: RecapObsession }) {
   const reduced = usePrefersReducedMotion()
@@ -73,8 +74,8 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   title: {
+    fontFamily: fontFamily.display,
     fontSize: 32,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -0.5,
   },
@@ -85,8 +86,8 @@ const styles = StyleSheet.create({
   },
   stats: { marginTop: space[4] },
   bigNum: {
+    fontFamily: fontFamily.display,
     fontSize: 48,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -1,
   },

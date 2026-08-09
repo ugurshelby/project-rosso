@@ -11,6 +11,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapMonthLabel } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
   const reduced = usePrefersReducedMotion()
@@ -104,15 +105,15 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   month: {
+    fontFamily: fontFamily.display,
     fontSize: 42,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -1,
     marginBottom: space[4],
   },
   count: {
+    fontFamily: fontFamily.display,
     fontSize: 32,
-    fontWeight: '800',
     color: colors.textPrimary,
   },
   countUnit: {

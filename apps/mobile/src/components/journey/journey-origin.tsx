@@ -5,6 +5,7 @@ import { CoverArt } from '@/components/cover-art'
 import { Text } from '@/components/ui'
 import type { JourneyArc } from '@/lib/journey-types'
 import { colors, radius, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 function parseOriginDate(iso: string): { day: number; month: string; year: number } | null {
   if (!iso) return null
@@ -106,12 +107,14 @@ const styles = StyleSheet.create({
   },
   storyCol: { gap: space[3] },
   date: {
+    fontFamily: fontFamily.display,
     fontSize: 42,
     lineHeight: 48,
     letterSpacing: -1,
     marginTop: space[2],
   },
   artist: {
+    fontFamily: fontFamily.display,
     fontSize: 32,
     lineHeight: 38,
     marginTop: space[4],

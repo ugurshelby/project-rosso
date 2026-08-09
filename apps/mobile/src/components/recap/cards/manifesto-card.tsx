@@ -8,6 +8,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatNumber } from '@/lib/format'
 import { trUpper } from '@/lib/tr-case'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 /**
  * Kart 2 — sinematik manifesto poster (H-FAZ 1 rev 2, web parite).
@@ -215,8 +216,8 @@ const styles = StyleSheet.create({
     gap: space[1],
   },
   heroValue: {
+    fontFamily: fontFamily.display,
     fontSize: 60,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -2.5,
     fontVariant: ['tabular-nums'],

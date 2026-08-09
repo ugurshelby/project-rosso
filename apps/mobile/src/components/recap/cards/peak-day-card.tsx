@@ -12,6 +12,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapBigDate } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
   const reduced = usePrefersReducedMotion()
@@ -71,8 +72,8 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   date: {
+    fontFamily: fontFamily.display,
     fontSize: 40,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -1,
     marginBottom: space[3],

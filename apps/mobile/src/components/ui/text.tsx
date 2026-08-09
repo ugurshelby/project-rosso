@@ -4,13 +4,22 @@
  * mobil-design.md §5: gövde ≥16px · mutlak taban 14px · en fazla 3 boyut,
  * gerisi ağırlık/renkle. §4: istatistik sayıları accent ALMAZ.
  *
- * ⚠ `ui.tsx`'in bölünmesiyle oluştu (FAZ 0.1, 2026-08-07). Çağıranlar
- * `@/components/ui` barrel'ından çeker — import yolları değişmedi.
+ * 🔴 2026-08-10 — **KİMLİK FONTLARI BAĞLANDI.** Önceki hâl bütün varyantları
+ *    sistem fontuyla çiziyordu; web ise `Archivo Black` · `Bebas Neue` ·
+ *    `Barlow Semi Condensed` kullanıyordu (`src/app/layout.tsx`). Aynı ürünün
+ *    iki yüzü **farklı sesle** konuşuyordu — Efendim'in *"mobilde çok büyük
+ *    gecikme"* tespitinin tek başına en büyük sebebi buydu. Gerekçe ve rol
+ *    dağılımı: `theme/fonts.ts`.
+ *
+ * ⚠ **Gövde metni sistem fontunda KALDI** (`body`, `label`). Sebep okunurluk:
+ *   condensed bir font 16px'te dar ekranda yorucu olur. Kimlik başlıkta
+ *   taşınır, paragrafta değil — web de aynı ayrımı yapıyor.
  */
 
 import React from 'react'
 import { Text as RNText, type TextProps } from 'react-native'
-import { colors, fontRole, fontSize } from '@/theme/tokens'
+import { colors, fontSize } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 export type TextVariant =
   | 'display'
@@ -22,36 +31,62 @@ export type TextVariant =
   | 'num'
 
 const textStyles: Record<TextVariant, object> = {
+  /**
+   * Kimlik anı — Archivo Black. Tek kesim (≈900 ağırlık) olduğu için
+   * `fontWeight` VERİLMEZ: RN sahte kalınlaştırma (synthetic bold) uygular
+   * ve harfler bulanıklaşır. Web'de de aynı guard var
+   * (`font-synthesis-weight`).
+   */
   display: {
+    fontFamily: fontFamily.display,
     fontSize: fontSize['3xl'],
-    fontWeight: '800',
-    letterSpacing: -1,
-    color: colors.textPrimary,
-  },
-  title: {
-    fontSize: fontSize['2xl'],
-    fontWeight: '700',
     letterSpacing: -0.5,
     color: colors.textPrimary,
   },
-  heading: { fontSize: fontSize.lg, fontWeight: '700', color: colors.textPrimary },
+  /**
+   * Bölüm başlığı — Bebas Neue. Condensed ve doğal uppercase; "veri yoğun
+   * müzik platformu" imzası. Harf aralığı hafif açıldı: condensed fontlar
+   * sıkışık dizilir, mobilde nefes gerekir.
+   */
+  title: {
+    fontFamily: fontFamily.analytics,
+    fontSize: fontSize['2xl'],
+    letterSpacing: 0.5,
+    color: colors.textPrimary,
+  },
+  /** Kart başlığı — sosyal sans, kalın kesim. */
+  heading: {
+    fontFamily: fontFamily.socialBold,
+    fontSize: fontSize.lg,
+    color: colors.textPrimary,
+  },
+  /** Gövde — SİSTEM fontu (okunurluk önce). */
   body: { fontSize: fontSize.base, lineHeight: 24, color: colors.textPrimary },
   label: { fontSize: fontSize.sm, fontWeight: '600', color: colors.textSecondary },
   /**
    * Eyebrow — küçük üst etiket. §5: 12px YALNIZ etiket/eyebrow'da (gövde değil).
    * ⚠ `textTransform: 'uppercase'` YASAK (dashboard §4) — metin zaten büyük
-   * yazılmış hâlde gelir, dönüştürme yapılmaz.
+   * yazılmış hâlde gelir. Ayrıca RN'de locale'siz çalışıp Türkçe harfleri
+   * bozuyor (`lib/tr-case.ts` dersi).
    */
   eyebrow: {
+    fontFamily: fontFamily.socialSemibold,
     fontSize: fontSize.xs,
     color: colors.textTertiary,
-    ...fontRole.eyebrow,
+    letterSpacing: 0.8,
   },
-  /** İstatistik/metrik sayısı — mono + tabular (§4). Accent ALMAZ. */
+  /**
+   * İstatistik/metrik sayısı — Bebas Neue. Accent ALMAZ (§4).
+   *
+   * ⚠ `fontVariant: ['tabular-nums']` KALDIRILDI: Bebas Neue zaten sabit
+   *   genişlikte rakam çiziyor ve RN'de özel fontla `fontVariant` bazı
+   *   Android sürümlerinde fontu tamamen düşürüyor. Sayılar yine sıçramaz.
+   */
   num: {
+    fontFamily: fontFamily.analytics,
     fontSize: fontSize.xl,
     color: colors.textPrimary,
-    ...fontRole.numeric,
+    letterSpacing: 0.5,
   },
 }
 
@@ -64,10 +99,6 @@ const textStyles: Record<TextVariant, object> = {
  *    `ŞARKI` ikiye bölündü, `ŞEHRİME` kırpıldı.
  *
  *    Web'de `clamp()` bu işi kendiliğinden yapar. **RN'de `Text` küçülmez.**
- *
- * ⚠ Neden bileşende, çağrı yerinde değil: 22 çağrı yerine tek tek prop
- *   eklemek, 23.'sü yazıldığında yine unutulur. Kural bileşene gömülünce
- *   varsayılan **doğru** olur; istisna açıkça yazılır.
  *
  * 🔴 `adjustsFontSizeToFit` TEK BAŞINA ETKİSİZDİR: RN'de ölçekleme yalnız
  *    `numberOfLines` ile birlikte çalışır (sınırsız satırda metin küçülmek

@@ -10,6 +10,7 @@ import { HomeNavigator } from '@/navigation/HomeNavigator'
 import { SocialNavigator } from '@/navigation/SocialNavigator'
 import { HistoryNavigator } from '@/navigation/HistoryNavigator'
 import { tabBarStyles } from '@/navigation/tab-bar-styles'
+import { TabBarBackground } from '@/navigation/tab-bar-background'
 import { OfflineBanner } from '@/components/offline-banner'
 
 /**
@@ -119,6 +120,8 @@ export function RootNavigator() {
             screenOptions={({ route }) => ({
               headerShown: false, // her sekme kendi stack header'ını yönetir
               tabBarStyle: tabBarStyles.tabBar,
+              // §12 — cam yüzey; gerekçe `tab-bar-background.tsx`.
+              tabBarBackground: () => <TabBarBackground />,
               tabBarShowLabel: false, // özel etiket (ikon+metin birlikte)
               tabBarItemStyle: styles.tabBarItem,
               // Dokunma hedefi ≥44pt (§6.2) — tabBarItem yüksekliği karşılar.

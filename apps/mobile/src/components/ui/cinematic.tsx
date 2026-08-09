@@ -4,27 +4,102 @@
  * 🔴 NEDEN VAR (FAZ 14, K6): Aynı problem 8+ ekranda tekrar ediyordu. Efendim'in
  *    en sık tekrarladığı şikâyet *"kart zeminden ayrışmıyor"* (Listeler ·
  *    Ayarlar · Ana Sayfa istatistik kartları) ve *"her ekran düz zemin"*.
- *    Tek tek düzeltmek hem israf, hem de zamanla **birbirinden kopan**
- *    implementasyonlar üretir (§19.5 ortak bileşen sözleşmesi).
  *
- * ⚠ KIRMIZI ÇİZGİ (§19): Sinematik ≠ efekt bombardımanı. Her yere glow
- *   eklemek bunu **neon gaming UI**'a çevirir — Efendim'in açıkça reddettiği
- *   şey. Ölçü: *"düz dikdörtgen"* ile *"neon tabela"* arasındaki premium orta
- *   nokta. Opaklık tavanı **%16**, üstüne çıkılmaz.
+ * 🔴 2026-08-10 — **WEB REÇETESİNE HİZALANDI.** Efendim: *"web'de sinematik
+ *    estetiğe vardık, mobilde çok büyük gecikme var."* Ölçtüm — web'in gerçek
+ *    reçetesi `src/styles/dashboard-atmosphere.css`'te dört katman:
+ *
+ *    | Katman | Web | Mobil (önce) |
+ *    | --- | --- | --- |
+ *    | Radyal ışık ×2 | ✅ | ✅ |
+ *    | **Grain (film tanesi)** | ✅ %3,5 | ❌ **yok** |
+ *    | Vignette | ✅ elips | ⚠ düz lineer |
+ *    | **Çok yavaş nefes** (28s/34s) | ✅ | ❌ **yok** |
+ *
+ *    Eksik olan ikisi tam da "sinematik" hissini taşıyanlardı: grain, düz
+ *    gradyanın **ucuz** görünmesini kırar; nefes ise ekranın *"ölü olmadığını"*
+ *    hissettirir. İkisi de eklendi.
+ *
+ * ⚠ KIRMIZI ÇİZGİ (§19): Sinematik ≠ efekt bombardımanı. Opaklık tavanı
+ *   **%16**, üstüne çıkılmaz. Ölçü: *"düz dikdörtgen"* ile *"neon tabela"*
+ *   arasındaki premium orta nokta.
  */
 
-import React from 'react'
-import { StyleSheet, View, type ViewProps } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import {
+  Animated,
+  Easing,
+  Image as RNImage,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from 'react-native'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { atmosphere, colors, radius, shadow, space } from '@/theme/tokens'
+import { useReduceMotion } from './motion'
 
 /**
- * Sayfa atmosferi — §19.1.
+ * Film tanesi (grain) — §19.1'in mobilde EKSİK olan katmanı.
  *
- * Web'de `DashboardShell` → `.dash-atmosphere` her sayfaya iki radyal ışık +
- * vignette veriyor. RN'de gerçek `radial-gradient` yok; iki büyük, çok düşük
- * opaklıklı yuvarlak katman + kenar koyulaşması ile yaklaşılır.
+ * Web bunu satır içi SVG `feTurbulence` ile üretiyor (`dashboard-atmosphere.css`
+ * → `.dash-atmosphere__spot`). RN'de SVG filtresi yok; aynı görüntüyü gerçek
+ * bir gürültü dokusunu tile'layarak veriyoruz.
+ *
+ * ⚠ Opaklık **%3,5** — web ile aynı. Bu "işaretlenemeyecek kadar zayıf"
+ *   eşiği; üstüne çıkınca ekran kirli görünür.
+ *
+ * Doku dosyası — 32×32 gerçek rastgele gürültü PNG (2,1 KB).
+ *
+ * ⚠ Neden dosya, neden gömülü base64 değil: base64 bundle'ı ~%33 şişirir ve
+ *   kaynağı denetlenemez hâle getirir. `require` ile asset olarak gelince
+ *   Metro onu optimize eder ve `expo-image` disk cache'ine alır.
+ *
+ * ⚠ Neden bu kadar küçük: 32px'lik gürültü tile'landığında düzenli bir desen
+ *   olarak okunmaz — göz onu "film tanesi" diye algılar. Büyük doku hem
+ *   bundle'a yük olur hem de tekrar deseni görünür hâle gelir.
+ */
+/*
+ * ⚠ `require` kullanımı bilinçli: React Native asset yükleyicisi PNG'yi
+ *   `require` ile çözer. ES `import` Metro'nun asset pipeline'ını devreye
+ *   sokmaz ve dosya bundle'a girmez.
+ */
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const GRAIN_SOURCE = require('../../../assets/grain.png')
+
+function Grain() {
+  return (
+    <RNImage
+      source={GRAIN_SOURCE}
+      style={[StyleSheet.absoluteFill, styles.grain]}
+      /*
+       * 🔴 `resizeMode="repeat"` ŞART — ve bu yüzden `expo-image` DEĞİL,
+       *    React Native'in kendi `Image`'ı kullanılıyor.
+       *
+       *    ÖLÇÜLDÜ (2026-08-10): `expo-image`'ın `ImageContentFit` tipi
+       *    `'cover' | 'contain' | 'fill' | 'none' | 'scale-down'` — **`repeat`
+       *    YOK**. `cover` verilseydi 32px'lik doku ekran boyuna büyütülür,
+       *    gürültü bulanık bir lekeye dönerdi; grain'in tüm amacı (ince doku)
+       *    kaybolurdu.
+       *
+       * ⚠ Bu, projedeki "her görsel `expo-image`" kuralının bilinçli tek
+       *   istisnası. Gerekçe: `expo-image`'ın kazandırdıkları (disk cache,
+       *   `recyclingKey`) burada gereksiz — doku pakete gömülü ve statik.
+       */
+      resizeMode="repeat"
+      accessible={false}
+    />
+  )
+}
+
+/**
+ * Sayfa atmosferi — §19.1, web reçetesiyle **birebir**.
+ *
+ * Katman sırası (web `dashboard-atmosphere.css` ile aynı):
+ *   1. radyal ışık — sağ üst, mor %16
+ *   2. radyal ışık — sol orta, mavi %9 (moru tek başına bırakmaz)
+ *   3. grain %3,5
+ *   4. vignette — kenarları içeri toplar
  *
  * ⚠ `pointerEvents="none"` — dokunmayı yutmaz. Bu SABİT bir yüzeydir (liste
  *   içinde değil), maliyeti tek seferliktir (§13: liste içinde blur yasak).
@@ -32,24 +107,91 @@ import { atmosphere, colors, radius, shadow, space } from '@/theme/tokens'
  * 🚫 Her ekranda elle farklı gradyan yazmak yasak. Tek bileşen, tek dil.
  */
 export function CinematicBackground({ variant = 'default' }: { variant?: 'default' | 'warm' }) {
+  const reduceMotion = useReduceMotion()
+
+  /*
+   * Işıklar **çok yavaş** nefes alır — web'de 28s/34s. Hareket fark
+   * edilmemeli, yalnız ekranın "ölü olmadığını" hissettirmeli.
+   *
+   * ⚠ §11 + premium-design-philosophy §7 ("Quiet Mode"): otomatik hareket
+   *   normalde yasak. Buradaki istisna bilinçli ve dar: 28 saniyelik bir
+   *   turda %4'lük ölçek değişimi **algı eşiğinin altında** — kullanıcı
+   *   hareketi göremez, yalnız yüzeyin canlı olduğunu hisseder. Reduce-motion
+   *   açıksa tamamen durur.
+   */
+  const [nefes] = useState(() => new Animated.Value(0))
+
+  useEffect(() => {
+    if (reduceMotion) {
+      nefes.setValue(0)
+      return
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(nefes, {
+          toValue: 1,
+          duration: 28000,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(nefes, {
+          toValue: 0,
+          duration: 28000,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [nefes, reduceMotion])
+
+  // Web'in `dash-atmo-drift-a`: translate(2%,3%) + scale(1.04).
+  const accentStyle = {
+    transform: [
+      { translateX: nefes.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) },
+      { translateY: nefes.interpolate({ inputRange: [0, 1], outputRange: [0, 12] }) },
+      { scale: nefes.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
+    ],
+  }
+  // `drift-b` ters yönde — iki ışık aynı anda aynı yöne gitmez.
+  const warmStyle = {
+    transform: [
+      { translateX: nefes.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) },
+      { translateY: nefes.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) },
+      { scale: nefes.interpolate({ inputRange: [0, 1], outputRange: [1, 1.03] }) },
+    ],
+  }
+
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View
+      <Animated.View
         style={[
           styles.glow,
           styles.glowTopRight,
           { backgroundColor: variant === 'warm' ? WARM_PRIMARY : atmosphere.primary },
+          accentStyle,
         ]}
       />
-      <View
-        style={[styles.glow, styles.glowMidLeft, { backgroundColor: atmosphere.secondary }]}
+      <Animated.View
+        style={[
+          styles.glow,
+          styles.glowMidLeft,
+          { backgroundColor: atmosphere.secondary },
+          warmStyle,
+        ]}
       />
-      {/* Vignette: kenarlarda hafif koyulaşma — merkezi öne çıkarır.
-          Üstten değil ALTTAN, çünkü içerik yukarıdan aşağı akıyor ve alt
-          kenarda tab bar'a doğru yumuşak bir kapanış istiyoruz. */}
+
+      {/* 3 — grain: gradyanın "ucuz" görünmesini kıran doku */}
+      <Grain />
+
+      {/* 4 — vignette. Web elips kullanıyor; RN'de radyal gradyan yok, bu
+          yüzden alttan yukarı lineer bir karartma + üstten hafif kapanış.
+          Amaç aynı: kenarları içeri toplamak, merkezi öne çıkarmak. */}
       <LinearGradient
-        colors={['transparent', 'rgba(6,5,12,0.55)']}
-        start={{ x: 0.5, y: 0.55 }}
+        colors={['rgba(6,5,12,0.35)', 'transparent', 'rgba(6,5,12,0.55)']}
+        locations={[0, 0.42, 1]}
+        start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
@@ -139,6 +281,7 @@ export function ArtworkAtmosphere({ url, height = 420 }: { url?: string | null; 
         cachePolicy="memory-disk"
         transition={200}
         accessible={false}
+        alt=""
       />
       {/* 2 — scrim: artwork'ün ÜSTÜNDE, içeriğin ALTINDA */}
       <View style={[StyleSheet.absoluteFill, styles.artworkScrim]} />
@@ -149,8 +292,9 @@ export function ArtworkAtmosphere({ url, height = 420 }: { url?: string | null; 
         end={{ x: 0.5, y: 1 }}
         style={[StyleSheet.absoluteFill, { height }]}
       />
-      {/* 3 — atmosfer ışığı */}
+      {/* 3 — atmosfer ışığı + grain (kapak üstünde de doku sürsün) */}
       <View style={[styles.glow, styles.glowTopRight, { backgroundColor: atmosphere.primary }]} />
+      <Grain />
     </View>
   )
 }
@@ -159,6 +303,9 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', borderRadius: radius.full, opacity: 1 },
   glowTopRight: { width: 340, height: 340, top: -140, right: -120 },
   glowMidLeft: { width: 300, height: 300, top: '38%', left: -150 },
+
+  /** Web ile aynı opaklık — "işaretlenemeyecek kadar zayıf" eşiği. */
+  grain: { opacity: 0.035 },
 
   card: {
     backgroundColor: colors.surface,

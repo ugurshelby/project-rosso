@@ -10,6 +10,7 @@ import { LoginScreen } from '@/screens/LoginScreen'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { Loading } from '@/components/ui'
 import { colors } from '@/theme/tokens'
+import { useAppFonts } from '@/theme/fonts'
 
 /**
  * Uygulama kökü — sağlayıcı zinciri + auth gate.
@@ -33,6 +34,27 @@ function Gate() {
 }
 
 export default function App() {
+  /*
+   * 🔴 KİMLİK FONTLARI (2026-08-10) — `theme/fonts.ts`.
+   *
+   * Fontlar hazır olana kadar **hiçbir şey çizilmez**. Sebep FOUT (flash of
+   * unstyled text): metin önce sistem fontuyla basılıp sonra kimlik fontuna
+   * sıçrarsa, açılış "bozuk" görünür — düzeltmeye çalıştığımız "ikinci sınıf"
+   * hissini ilk saniyede yeniden üretirdi.
+   *
+   * ⚠ Fontlar **pakete gömülü** (ağdan inmiyor), bu yüzden bekleme yalnız
+   *   birkaç kare sürer; kullanıcı splash'ın uzadığını fark etmez.
+   *
+   * ⚠ `error` durumunda BEKLEMEYE DEVAM EDİLMEZ: font yüklenemese bile
+   *   uygulama açılmalı (sistem fontuna düşer). Kimlik kaybı, kapalı bir
+   *   uygulamadan iyidir.
+   */
+  const [fontsLoaded, fontError] = useAppFonts()
+
+  if (!fontsLoaded && !fontError) {
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />
+  }
+
   return (
     <ErrorBoundary>
       <SafeAreaProvider>

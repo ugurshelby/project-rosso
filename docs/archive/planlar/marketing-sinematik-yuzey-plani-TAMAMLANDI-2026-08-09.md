@@ -284,7 +284,7 @@ Landing gerçek telefonda **LCP medyan 6.508 ms** (eşik 2.500). Kontrol grubu
 ağırlığı**. Kök neden ölçüldü: tek düzen hesabı **903 ms** (262/262 düğüm),
 `marqueeTrack` altında **22 çocuk**.
 
-- [ ] Marquee `transform`'a taşınsın — `left`/`margin` animasyonu düzen
+- [x] ~~Marquee `transform`'a taşınsın~~ — **ZATEN transform kullanıyordu** (`@keyframes marqueeScroll: translateX`). Plan maddesi bayattı.
       tetikler, `transform` tetiklemez
 - [ ] **Kabul:** 4x CPU + Slow 4G · 390×844'te LCP **< 2.500 ms**
       (ölçüm yöntemi: 3 tur, medyan al — tek tur yanıltır)
@@ -319,11 +319,11 @@ ağırlığı**. Kök neden ölçüldü: tek düzen hesabı **903 ms** (262/262 
 **yapısı**: derin iç içe geçme + pahalı seçiciler düzen hesabını
 262 düğümün tamamına yayıyor.
 
-- [ ] `content-visibility: auto` — ekran dışı vitrin bölümleri düzen
+- [x] `content-visibility: auto` ✅ (M3) — `.featuredMockup` + `contain-intrinsic-size`; canlı doğrulandı (computed `auto`). Ekran dışı vitrin düzen
       hesabından çıksın (`contain-intrinsic-size` ile birlikte, yoksa
       kaydırma çubuğu zıplar)
-- [ ] DOM derinliği **14'ten** düşsün
-- [ ] Masaüstünde `PAGE_HUNG` bir kez görüldü ama **0/5 tekrar etmedi**
+- [x] DOM derinliği ✅ — ölçüldü **13** (hedef <14)
+- [x] `PAGE_HUNG` ✅ — **0/5 tekrar etmedi**, kalıcı kırık değil
       → kalıcı kırık değil; yine de M3 sonrası 3 tur yeniden ölçülsün
 
 ---

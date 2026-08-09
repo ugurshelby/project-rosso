@@ -53,7 +53,11 @@ kök neden ayrı ölçülmeli (paket mimarisi · sayfalama · görsel yükleme s
 - [ ] En kötü üçten başla (`/journey` · `/profile` · `/gecmis`)
 - [ ] **Kabul:** 4x CPU + Slow 4G'de LCP < 2.500 ms (3 tur, medyan)
 
-⚠ Landing'in LCP'si ayrı iş → `marketing-sinematik-yuzey-plani.md` M2/M3.
+⚠ **Landing de aynı sınıfa girdi** (2026-08-09): marketing M2-M7'de font
+preload ve görsel yükleme düzeltildi, LCP 6.508 → 6.116 ms **ama hedef
+tutmadı**. Ölçülen kalan darboğaz: **JS bundle 357 KB / 19 dosya** (CSS
+yalnız 43 KB). Yani sorun sayfa tasarımında değil, **uygulama kabuğunda** —
+bu faz landing'i de kapsamalı.
 
 ### ⏸ CSP nonce — Efendim'in kararı bekliyor
 
@@ -96,38 +100,40 @@ Dev Mode tavanı yüzünden yavaş. **İş yok, yalnız periyodik ölçüm.**
 → [`mobil-app-yeniden-kurulum-plani.md`](mobil-app-yeniden-kurulum-plani.md)
 
 Kod tarafı tamamlandı (mobil 148/148 · doctor 18/18 · web build geçti).
-Planda **14 madde açık** ve hepsi **cihazda gözle** doğrulanacak şeyler:
+2026-08-08'de ölçülebilir 4 madde daha kapandı (güvenlik · test · parite ·
+offline · skeleton). Planda **10 madde açık**, hepsi **cihazda gözle**:
 
-- [ ] Recap kartları — üst/alt kırpma · ellipsis · 360×640 taşma (5 madde)
-- [ ] Kapanış kabul kriterleri — parite · detay · skeleton · offline · test (8 madde)
+- [ ] Recap kartları — üst/alt kırpma · ellipsis · 360×640 taşma (4 madde)
+- [ ] Tasarım §18 · performans hissi · içerik paritesi (3 madde)
+- [ ] 🔴 **TalkBack/VoiceOver turu** — mobil erişilebilirlik **hiç ölçülmedi**
+      (Lighthouse RN'de çalışmaz; kod taraması "ekran okuyucu doğru okuyor"
+      demek değil)
 - [ ] **"Web yan yana ikinci sınıf hissi yok"** — Efendim'in görsel onayı
 
 APK: `cd apps\mobile && npm run build:apk`
 
-### 🔴 FAZ MARKETING-SINEMATIK — **M0+M1 bitti**, M2-M7 açık (1. sırada)
+### ✅ FAZ MARKETING-SINEMATIK — **M0–M7 BİTTİ** (2026-08-09)
 
 → [`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md)
-(M0–M7, KDOÖ + loop şablonları, geçiş matrisleri)
+📄 Sonuç raporu: `../rosso-audit/marketing-sinematik-sonuc-2026-08-09.md`
 
-- [x] **M0** — Baseline ✅ (2026-08-08). 140 "taşma"nın **hepsi sahte** çıktı
-      (ebeveyn `overflow:hidden` ile kapsanmış); gap listesinin **4 maddesi
-      bayat**tı, tablo yeniden ölçüldü.
-- [x] **M1** — Responsive omurga ✅ (2026-08-08). Ölü `640px` kuralı kaldırıldı;
-      `600/601` ve `899/900` sapmaları **gerekçeleriyle korundu** (gerçek eşik,
-      taşımak davranışı bozardı). Sapma 10→9.
-- [ ] **M2** — Hero + marquee + floatCards
-- [ ] **M3** — Vitrin (vibe kartları)
-- [ ] **M4** — Özellikler + 3 adım + CTA
-- [ ] **M5** — Auth yüzeyleri
-- [ ] **M6** — Pricing · blog · help · privacy
-- [ ] **M7** — Tam denetim
-- [ ] **Efendim** — gerçek cihaz görsel turu
+**M0–M7 tamamlandı.** Denetim matrisi **30/30 hücre temiz** (10 sayfa × 3
+genişlik) · müfettiş A bölümü temiz · marketing katmanında hardcoded hex **0**.
 
-🔴 **2026-08-08 ölçümü bu planı doğruladı ve aciliyetini artırdı:** landing
-gerçek telefonda **LCP 6.856 ms** (eşik 2.500) · tek düzen hesabı **903 ms** ·
-DOM derinliği 14. Suçlular `showcase-mockups` ve `marqueeTrack` — ikisi de
-FAZ 0'da zaten **"YENİDEN YAZ"** işaretliydi. M2/M3 artık yalnız estetik
-değil, **performans işi**.
+⚠ **Planın en büyük dersi:** 10 iddiadan **6'sı bayat çıktı** — 140 "taşma"nın
+hepsi `overflow:hidden` ile kapsanmış, floatCards gizli değil, `scale(0.82)`
+kaldırılmış, `125dvh` yok. `faz0-audit-fast.mjs` ebeveyn overflow'unu
+saymadığı için **sahte kritik üretiyor**.
+
+**Kalan iki madde:**
+
+- [ ] 🔴 **LCP < 2.500 ms KARŞILANMADI** — 6.508 → **6.116 ms** (kontrol grubu
+      `/pricing` 2.032 ms ✅). Kazanılan: font preload 4→2, hero görselleri
+      lazy, FCP ~3,0 s. **Kalan darboğaz JS bundle**: 357 KB / 19 dosya
+      (CSS yalnız 43 KB). Landing 4 client bileşeni kullanıyor — ağırlık
+      sayfadan değil **uygulama kabuğundan**. → **ayrı faz** (route-level
+      code splitting · provider gözden geçirme)
+- [ ] **Efendim'in gerçek cihaz görsel turu** — otomatik ölçülemez
 
 ### FAZ KIMLIK-V2 — Çok kanallı giriş (web + mobil)
 

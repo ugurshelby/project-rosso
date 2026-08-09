@@ -52,6 +52,19 @@ const bebasNeue = Bebas_Neue({
   variable: '--font-analytics',
   weight: '400',
   subsets: ['latin', 'latin-ext'],
+  // M2 (2026-08-09, ÖLÇÜLDÜ): landing'de `--font-analytics` kullanımı **0**
+  // (`marketing.module.css` 0 · `marketing-theme.css` 0 · `auth.module.css` 0
+  // · `marketing-surfaces.css` 0). Yalnız dashboard/taste kullanıyor.
+  //
+  // Ama preload AÇIKTI ve landing'in kritik yolunu tıkıyordu: canlı ölçümde
+  // TTFB **215 ms**, FCP **3.372 ms** — aradaki 3 saniyeyi 8 font dosyası
+  // yiyordu. Öncelik tersine dönmüştü: kullanılmayan `analytics` preload
+  // edilirken, landing'de 14 kez geçen `--font-display` (`archivoBlack`)
+  // `preload: false` idi.
+  //
+  // Diğer üçüyle aynı gerekçe (PERF-2 · B2.1): CSS değişkeni çalışır,
+  // font ancak dashboard render edince iner.
+  preload: false,
 })
 
 // Sosyal katman (keşfet, mesajlar, profil, topluluk) + ağırlık 900 kesimi

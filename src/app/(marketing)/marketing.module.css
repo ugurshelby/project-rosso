@@ -1073,13 +1073,20 @@
   max-width: 100%;
 }
 
+/* M2 (2026-08-09): bu span **LCP elemanı** — canlı ölçümde en büyük
+   içeriksel boyama buydu (`heroAccent`, SPAN).
+
+   ⚠ `text-shadow` üç katmandı ve biri **100px yayılımlıydı**. Geniş yayılımlı
+     gölge, metnin her glyph'i için ayrı bir bulanıklık geçişi demek — LCP
+     elemanında en pahalı boyama işi. İki katmana indirildi ve yayılım
+     100px → 64px yapıldı; ışık hissi korunuyor (::before radyal gradyan
+     zaten asıl parıltıyı veriyor), boyama maliyeti düşüyor. */
 .heroAccent {
   position: relative;
   display: inline-block;
   color: var(--landing-glow-silver-bright);
   text-shadow:
-    0 0 100px color-mix(in srgb, var(--landing-glow-silver-bright) 48%, transparent),
-    0 0 48px color-mix(in srgb, var(--landing-glow-silver) 32%, transparent),
+    0 0 64px color-mix(in srgb, var(--landing-glow-silver-bright) 42%, transparent),
     0 2px 24px rgba(0, 0, 0, 0.45);
 }
 

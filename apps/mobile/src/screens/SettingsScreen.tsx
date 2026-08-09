@@ -14,13 +14,18 @@ import {
   Screen,
   ScreenScroll,
   SectionHeader,
+  CinematicCard,
   SettingRow,
   SkeletonCard,
+  StatusPill,
   Text,
 } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { useAccountSummary } from '@/lib/library'
-import { formatDate } from '@/lib/format'
+import { UserAvatar } from '@/components/user-avatar'
+import { useProfilePhoto } from '@/lib/profile-photos'
+import { useMyProfile } from '@/lib/queries'
+import { useAccountSummary, usePlatformConnections } from '@/lib/library'
+import { formatDate, formatRelativeTime } from '@/lib/format'
 // FAZ 10.1-10.3: web bağlantısı TEK kaynaktan (`lib/web-base`). Eskiden bu
 // ekran kendi `WEB_BASE` sabitini ve kendi `openWeb`'ini taşıyordu; env
 // tanımsızken hata mesajı tarayıcıyı suçluyordu (yanlış teşhis).
@@ -44,9 +49,34 @@ export function SettingsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
   const { signOut } = useAuth()
   const account = useAccountSummary()
+  const profile = useMyProfile()
+  // FAZ 15.9/16.2 — hesap kartındaki gerçek profil fotoğrafı.
+  const foto = useProfilePhoto(profile.data?.user_id)
+  const platforms = usePlatformConnections()
   const [signingOut, setSigningOut] = useState(false)
 
+  /**
+   * Sürüm etiketi — **FAZ 16.4**.
+   *
+   * 🔴 Sorun: `app.json` `version` alanı elle güncellenen sabit bir metin
+   *    (`0.1.0`) ve `eas.json`'da `appVersionSource: "remote"` — yani gerçek
+   *    **build numarası EAS'ta** tutuluyor, uygulama içinde hiç görünmüyordu.
+   *    Efendim art arda iki APK kurduğunda ikisi de "Rosso 0.1.0" diyordu;
+   *    hangi derlemeyi test ettiğini ayırt etmenin yolu yoktu. Bir hata
+   *    bildirildiğinde "hangi sürümde?" sorusu cevapsız kalırdı.
+   *
+   * Çözüm: sürümün yanına **build numarası** eklendi. Android'de bu
+   * `versionCode`; EAS her derlemede otomatik artırıyor (remote kaynak),
+   * yani elle güncelleme gerektirmiyor — sabit metnin tekrar bayatlaması
+   * mümkün değil.
+   *
+   * ⚠ Development client'ta `versionCode` olmayabilir; o durumda yalnız
+   *   sürüm gösterilir, "undefined" yazılmaz.
+   */
   const appVersion = Constants.expoConfig?.version ?? '—'
+  const buildNo =
+    Constants.expoConfig?.android?.versionCode ?? Constants.expoConfig?.ios?.buildNumber
+  const versionLabel = buildNo ? `${appVersion} (${buildNo})` : appVersion
 
   function confirmSignOut() {
     Alert.alert('Çıkış yap', 'Oturumun bu cihazda kapatılacak.', [
@@ -102,22 +132,54 @@ export function SettingsScreen() {
             />
           </Card>
         ) : (
-          <Card>
-            <Text variant="eyebrow">Hesabın</Text>
-            <Text variant="heading" style={{ marginTop: space[2] }} numberOfLines={2}>
-              {a?.displayName ?? a?.username ?? 'Rosso Dinleyicisi'}
-            </Text>
+          /* 🔴 FAZ 15.9 — "Hesabım düzenlenebilir olsun."
+
+             Kart artık hem KİMLİĞİ gösteriyor (avatar + ad + @kullanıcı adı)
+             hem de düzenlemeye GİRİŞ veriyor. Düzenleme web'de yapılıyor;
+             mobilde form açmak yerine oraya yönlendiriyoruz — bu ekranın
+             kapsam kararı (yazma işlemleri kendi turunu hak ediyor) korunur,
+             ama artık kullanıcı NEREDEN yapacağını görüyor. */
+          <PressableCard
+            style={styles.accountCard}
+            onPress={() => void openWeb('/settings/profile-info')}
+            accessibilityLabel="Hesabını düzenle — web'de açılır"
+          >
+            <View style={styles.accountHead}>
+              <UserAvatar
+                url={foto.url}
+                name={a?.displayName ?? a?.username ?? 'Rosso Dinleyicisi'}
+                size={52}
+              />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="eyebrow">Hesabın</Text>
+                <Text variant="heading" style={{ marginTop: 2 }} numberOfLines={1}>
+                  {a?.displayName ?? a?.username ?? 'Rosso Dinleyicisi'}
+                </Text>
+                {a?.username ? (
+                  <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
+                    @{a.username}
+                  </Text>
+                ) : null}
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+            </View>
+
             {a?.email ? (
-              <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
+              <Text
+                variant="label"
+                color={colors.textSecondary}
+                style={{ marginTop: space[3] }}
+                numberOfLines={1}
+              >
                 {a.email}
               </Text>
             ) : null}
             {a?.createdAt ? (
-              <Text variant="eyebrow" style={{ marginTop: space[3] }}>
+              <Text variant="eyebrow" style={{ marginTop: space[1] }}>
                 {formatDate(a.createdAt)} tarihinde katıldın
               </Text>
             ) : null}
-          </Card>
+          </PressableCard>
         )}
 
         {/* ── BENTO GRID (Efendim kararı, 2026-08-07) ──
@@ -202,6 +264,52 @@ export function SettingsScreen() {
           </Card>
         </View>
 
+        {/* ── Platform bağlantıları — FAZ 15.9 web paritesi ──
+            Web'de bento'nun TAM GENİŞLİK kartı; mobilde yoktu. Kullanıcı
+            hangi platformun bağlı olduğunu Ayarlar'da göremiyordu. */}
+        <View style={styles.section}>
+          <SectionHeader title="Bağlantılar" />
+          <CinematicCard>
+            {platforms.isLoading ? (
+              <Text variant="label" color={colors.textTertiary}>
+                Yükleniyor…
+              </Text>
+            ) : (platforms.data ?? []).length === 0 ? (
+              <Text variant="label" color={colors.textTertiary}>
+                Bağlı platform yok. Veri &amp; Bağlantılar&apos;dan ekleyebilirsin.
+              </Text>
+            ) : (
+              (platforms.data ?? []).map((pl, i) => (
+                <View key={pl.platform} style={[styles.platformRow, i > 0 && styles.platformRowSpaced]}>
+                  <Ionicons
+                    name="musical-notes"
+                    size={17}
+                    color={pl.connected ? colors.success : colors.textTertiary}
+                  />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="body" numberOfLines={1}>
+                      {pl.displayName}
+                    </Text>
+                    <Text variant="eyebrow" style={{ marginTop: 2 }}>
+                      {pl.lastSyncedAt
+                        ? `${formatRelativeTime(pl.lastSyncedAt)} eşitlendi`
+                        : 'Henüz eşitlenmedi'}
+                    </Text>
+                  </View>
+                  <StatusPill
+                    label={pl.connected ? 'Bağlı' : 'Pasif'}
+                    tone={pl.connected ? 'active' : 'neutral'}
+                  />
+                </View>
+              ))
+            )}
+            <Text variant="label" color={colors.textTertiary} style={styles.note}>
+              Bağlantı kaldırınca geçmiş korunur; o platforma bağlı özellikler
+              kilitlenir.
+            </Text>
+          </CinematicCard>
+        </View>
+
         {/* ── Oturum (başparmak bölgesinde, §5) ── */}
         <View style={styles.section}>
           <Button
@@ -211,8 +319,25 @@ export function SettingsScreen() {
             loading={signingOut}
             onPress={confirmSignOut}
           />
+        </View>
+
+        {/* ── Tehlike Bölgesi — FAZ 15.9 web paritesi ──
+            Web'de en altta ayrı bir bölüm; mobilde hiç yoktu. Hesap silme
+            mobilde YAPILMAZ (geri alınamaz, KVKK sonucu doğurur — bu ekranın
+            kapsam kararı) ama kullanıcı bunun VAR olduğunu ve nereden
+            yapılacağını görmeli. Gizlemek, aramaya zorlamaktır. */}
+        <View style={styles.section}>
+          <SectionHeader title="Tehlike bölgesi" />
+          <Card>
+            <SettingRow
+              icon="trash-outline"
+              title="Hesabı sil"
+              subtitle="Geri alınamaz — web'de açılır"
+              onPress={() => void openWeb('/settings')}
+            />
+          </Card>
           <Text variant="eyebrow" style={styles.version}>
-            Rosso {appVersion}
+            Rosso {versionLabel}
           </Text>
         </View>
       </ScreenScroll>
@@ -262,6 +387,11 @@ function BentoTile({
 }
 
 const styles = StyleSheet.create({
+  /** Hesap kartı — kimlik + düzenleme girişi (15.9). */
+  accountCard: { minHeight: 108 },
+  accountHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  platformRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
+  platformRowSpaced: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   bentoTile: { minHeight: 132, justifyContent: 'flex-start' },
   bentoIcon: {
     width: 34,

@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Button,
-  Card,
+  CinematicCard,
   EmptyState,
   FadeIn,
   PreparingState,
@@ -132,7 +132,7 @@ const YearCard = React.memo(function YearCard({
 }) {
   return (
     <FadeIn delay={index < 4 ? index * 40 : 0}>
-      <Card style={styles.card}>
+      <CinematicCard style={styles.card}>
         {/* Yıl başlığı + baskın tür */}
         <View style={styles.head}>
           <Text variant="num" style={styles.year}>
@@ -158,7 +158,7 @@ const YearCard = React.memo(function YearCard({
 
         {/* O yılın kapakları — yatay şerit (yatay scroll KAB İÇİNDE, §5) */}
         <YearCovers covers={y.covers} year={y.year} />
-      </Card>
+      </CinematicCard>
     </FadeIn>
   )
 })
@@ -219,7 +219,15 @@ const styles = StyleSheet.create({
   },
   immersiveBody: { marginTop: space[2], lineHeight: 20 },
   immersiveBtn: { marginTop: space[4], alignSelf: 'flex-start' },
-  card: { marginBottom: space[3] },
+  /*
+   * 🔴 FAZ 13.3 — Efendim: yıl seçici *"sayfaya yapıştırılmış şerit"* gibi
+   *    duruyordu. Kök neden: düz `Card` + 12px aralık — kartlar zeminden
+   *    ayrışmıyor, uç uca eklenmiş bir şerit okunuyordu.
+   *
+   * `CinematicCard` (§19.2 ışık+gölge) + nefes payı: her yıl artık
+   * kendi başına duran bir "sahne", şeridin bir dilimi değil.
+   */
+  card: { marginBottom: space[5] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   /** Yıl bir kimlik anıdır — büyük sayı (§3.5). Accent ALMAZ (§3.1). */
   year: { fontSize: 34, lineHeight: 40 },

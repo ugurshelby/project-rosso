@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import React, { useCallback, useMemo, useState } from 'react'
+import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -19,10 +19,24 @@ import { CoverArt } from '@/components/cover-art'
 import { usePlaylists, type PlaylistRow } from '@/lib/library'
 import { formatNumber, formatRelativeTime } from '@/lib/format'
 import { sonHareketZamani } from '@/lib/playlist-sort'
+import {
+  filterByName,
+  groupByYear,
+  hasFoldablePlaylists,
+} from '@/lib/playlist-folders'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, radius, space } from '@/theme/tokens'
+import { colors, radius, shadow, space } from '@/theme/tokens'
 
 type SortKey = 'name' | 'size' | 'recent'
+
+/**
+ * Düzleştirilmiş liste satırı — klasör başlığı ya da playlist (FAZ 15.4).
+ * Tek `FlatList`te karışık tip taşımak, iç içe liste kurmadan sanallaştırmayı
+ * korumanın yolu (§13 · M2).
+ */
+type Satir =
+  | { tip: 'klasor'; yil: string; adet: number; kapali: boolean }
+  | { tip: 'liste'; playlist: PlaylistRow }
 
 /**
  * Çalma Listeleri — web `/playlists` karşılığı.
@@ -52,6 +66,21 @@ export function PlaylistsScreen() {
    * sıralarız). Bu yüzden önce data'nın kendisini memolayıp öyle kullanıyoruz.
    */
   const list = useMemo(() => playlists.data ?? [], [playlists.data])
+
+  /*
+   * FAZ 15.4 — arama · klasör görünümü.
+   *
+   * Web `PlaylistLibrary` dört boyut sunuyor: **arama · sıralama · grid/list ·
+   * yıl klasörleri**. Mobilde sıralama zaten vardı; kalan üçü eklendi.
+   *
+   * ⚠ grid/list AYRIMI MOBİLE TAŞINMADI — bilinçli. Web'de ızgara geniş
+   *   ekranda 4 sütun sığdırıyor; 360px'te iki sütunluk kapak ızgarası
+   *   liste satırından daha az bilgi gösterir (ad kırpılır, şarkı sayısı
+   *   kaybolur). Tek görünüm bırakmak, kullanıcıya işe yaramayan bir
+   *   seçenek sunmaktan iyidir (Hick #1).
+   */
+  const [query, setQuery] = useState('')
+  const [folderMode, setFolderMode] = useState(true)
 
   const sorted = useMemo(() => {
     const copy = [...list]
@@ -90,6 +119,73 @@ export function PlaylistsScreen() {
     () => list.reduce((sum, p) => sum + p.trackCount, 0),
     [list],
   )
+
+  /** Aramadan geçmiş + sıralı liste — gösterilen her şeyin kaynağı. */
+  const gorunen = useMemo(() => filterByName(sorted, query), [sorted, query])
+
+  /** Klasörlenebilir liste var mı? Yoksa klasör düğmesi hiç çizilmez. */
+  const klasorlenebilir = useMemo(() => hasFoldablePlaylists(list), [list])
+
+  /*
+   * Klasörlü görünüm yalnız üç koşul birlikteyken (web ile aynı kural):
+   *   ① kullanıcı klasör modunu açık bıraktı
+   *   ② gerçekten klasörlenebilir liste var
+   *   ③ ARAMA YAPILMIYOR
+   *
+   * ⚠ ③ kritik: arama sonucunu klasörlere bölmek, kullanıcının aradığı tek
+   *   listeyi kapalı bir klasörün içine saklayabilirdi.
+   */
+  const klasorluGorunum = folderMode && klasorlenebilir && !query.trim()
+  const gruplar = useMemo(
+    () => (klasorluGorunum ? groupByYear(gorunen) : null),
+    [klasorluGorunum, gorunen],
+  )
+
+  /**
+   * Kapalı yıllar. Web'de varsayılan **AÇIK** (Efendim 2026-07-26:
+   * *"açılır-kapanır başlık"* + hepsi açık başlar); kapatılanlar burada
+   * tutulur. Set'te yoksa açık ⇒ yeni bir yıl geldiğinde kendiliğinden açık
+   * gelir, kullanıcı onu "kayıp" sanmaz.
+   *
+   * ⚠ Plan 7.1 notu *"klasörler KAPALI başlar"* diyordu; web'i kaynak aldım
+   *   (§0 "web nasılsa app de öyle"). Kapalı başlamak, 142 listesi olan
+   *   kullanıcıya açılışta boş bir ekran gösterirdi.
+   */
+  const [kapaliYillar, setKapaliYillar] = useState<Set<string>>(new Set())
+
+  const yilAcKapa = useCallback((yil: string) => {
+    setKapaliYillar((onceki) => {
+      const yeni = new Set(onceki)
+      if (yeni.has(yil)) yeni.delete(yil)
+      else yeni.add(yil)
+      return yeni
+    })
+  }, [])
+
+  /**
+   * Klasörlü görünümü TEK BİR DÜZ diziye indirger.
+   *
+   * ⚠ Neden düzleştirme: iç içe `FlatList` ya da `ScrollView`+`.map()`
+   *   sanallaştırmayı öldürürdü (§13 · M2). Tek liste, karışık satır tipi —
+   *   142 liste + 10 klasör başlığı hâlâ sanallaştırılmış kalıyor.
+   *
+   * Sıra (web ile aynı): önce KLASÖRSÜZ listeler (kullanıcının kendi kurduğu
+   * "Nowadays", "Summer Hits"), sonra yıl klasörleri. Otomatik arşiv,
+   * günlük kullanımın üstüne çıkmaz.
+   */
+  const satirlar = useMemo((): Satir[] => {
+    if (!gruplar) return gorunen.map((p) => ({ tip: 'liste' as const, playlist: p }))
+
+    const out: Satir[] = gruplar.unfoldered.map((p) => ({ tip: 'liste' as const, playlist: p }))
+    for (const f of gruplar.folders) {
+      const kapali = kapaliYillar.has(f.year)
+      out.push({ tip: 'klasor', yil: f.year, adet: f.playlists.length, kapali })
+      if (!kapali) {
+        for (const p of f.playlists) out.push({ tip: 'liste', playlist: p })
+      }
+    }
+    return out
+  }, [gruplar, gorunen, kapaliYillar])
 
   if (playlists.isError) {
     return (
@@ -145,6 +241,33 @@ export function PlaylistsScreen() {
             <StatTile value={formatNumber(totalTracks)} label="Şarkı" style={styles.tile} />
           </View>
 
+          {/* ── FAZ 15.4: ARAMA ──
+              Web'de var, mobilde YOKTU. 142 listede aradığını bulmanın tek
+              yolu kaydırmaktı. §6.2: 44pt dokunma yüksekliği. */}
+          <View style={styles.searchWrap}>
+            <Ionicons name="search" size={17} color={colors.textTertiary} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Listelerinde ara"
+              placeholderTextColor={colors.textTertiary}
+              style={styles.searchInput}
+              accessibilityLabel="Listelerde ara"
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            {query.length > 0 ? (
+              <Pressable
+                onPress={() => setQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel="Aramayı temizle"
+                hitSlop={12}
+              >
+                <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
+              </Pressable>
+            ) : null}
+          </View>
+
           <View style={styles.sortWrap}>
             <SegmentedControl
               label="Sıralama"
@@ -158,7 +281,40 @@ export function PlaylistsScreen() {
             />
           </View>
 
-          <SectionHeader title={`${formatNumber(sorted.length)} liste`} />
+          <View style={styles.listHead}>
+            <SectionHeader title={`${formatNumber(gorunen.length)} liste`} />
+            {/* Klasör düğmesi yalnız klasörlenebilir liste VARSA çizilir —
+                hiçbir şeyi gruplamayan bir düğme gürültüdür. Arama sırasında
+                pasifleşir (§Recognition > Recall #12: eylem gizlenmez). */}
+            {klasorlenebilir ? (
+              <Pressable
+                onPress={() => setFolderMode((v) => !v)}
+                disabled={Boolean(query.trim())}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: klasorluGorunum, disabled: Boolean(query.trim()) }}
+                accessibilityLabel="Yıl klasörleri"
+                hitSlop={10}
+                style={({ pressed }) => [
+                  styles.folderBtn,
+                  klasorluGorunum && styles.folderBtnOn,
+                  Boolean(query.trim()) && styles.folderBtnOff,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons
+                  name={klasorluGorunum ? 'folder' : 'folder-outline'}
+                  size={15}
+                  color={klasorluGorunum ? colors.accent : colors.textTertiary}
+                />
+                <Text
+                  variant="eyebrow"
+                  color={klasorluGorunum ? colors.accent : colors.textTertiary}
+                >
+                  Yıllar
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </>
       ) : null}
     </View>
@@ -173,8 +329,10 @@ export function PlaylistsScreen() {
         </View>
       ) : (
         <FlatList
-          data={sorted}
-          keyExtractor={(item) => item.id}
+          data={satirlar}
+          keyExtractor={(satir) =>
+            satir.tip === 'klasor' ? `yil-${satir.yil}` : satir.playlist.id
+          }
           ListHeaderComponent={header}
           contentContainerStyle={[
             styles.listContent,
@@ -182,24 +340,47 @@ export function PlaylistsScreen() {
           ]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <EmptyState
-              icon="list-outline"
-              title="Henüz çalma listen yok"
-              body="Spotify hesabın bağlandığında listelerin burada görünür."
-            />
+            query.trim() ? (
+              /* Arama sonucu boş — "hiç listen yok" demek YANLIŞ olurdu,
+                 kullanıcının 142 listesi var. Farklı durum, farklı metin. */
+              <EmptyState
+                icon="search-outline"
+                title="Eşleşen liste yok"
+                body={`"${query.trim()}" için sonuç bulunamadı. Başka bir ad dene.`}
+                action="Aramayı temizle"
+                onAction={() => setQuery('')}
+              />
+            ) : (
+              <EmptyState
+                icon="list-outline"
+                title="Henüz çalma listen yok"
+                body="Spotify hesabın bağlandığında listelerin burada görünür."
+              />
+            )
           }
-          renderItem={({ item, index }) => (
-            <PlaylistItem
-              playlist={item}
-              showDivider={index > 0}
-              onPress={() =>
-                navigation.navigate('PlaylistDetail', {
-                  playlistId: item.id,
-                  name: item.name,
-                })
-              }
-            />
-          )}
+          renderItem={({ item: satir, index }) =>
+            satir.tip === 'klasor' ? (
+              <YilKlasoru
+                yil={satir.yil}
+                adet={satir.adet}
+                kapali={satir.kapali}
+                onPress={() => yilAcKapa(satir.yil)}
+              />
+            ) : (
+              <PlaylistItem
+                playlist={satir.playlist}
+                // Klasör başlığından hemen sonraki satırda ayraç istemiyoruz —
+                // başlığın kendi kenarlığı zaten ayırıyor, çift çizgi olurdu.
+                showDivider={index > 0 && satirlar[index - 1]?.tip === 'liste'}
+                onPress={() =>
+                  navigation.navigate('PlaylistDetail', {
+                    playlistId: satir.playlist.id,
+                    name: satir.playlist.name,
+                  })
+                }
+              />
+            )
+          }
           refreshControl={
             <RefreshControl
               refreshing={playlists.isRefetching}
@@ -302,8 +483,60 @@ function HeroCard({
   )
 }
 
+/**
+ * Yıl klasörü başlığı — açılır/kapanır (FAZ 15.4).
+ *
+ * §6.2: 44pt dokunma yüksekliği. §11: yalnız `opacity` animasyonu; ok işareti
+ * için ayrı bir dönüş animasyonu kurmuyoruz — ikon değişimi yeterli ve
+ * layout animasyonu pahalı.
+ */
+const YilKlasoru = React.memo(function YilKlasoru({
+  yil,
+  adet,
+  kapali,
+  onPress,
+}: {
+  yil: string
+  adet: number
+  kapali: boolean
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: !kapali }}
+      accessibilityLabel={`${yil} klasörü, ${adet} liste`}
+      accessibilityHint={kapali ? 'Aç' : 'Kapat'}
+      style={({ pressed }) => [styles.folderRow, pressed && styles.pressed]}
+    >
+      <Ionicons
+        name={kapali ? 'chevron-forward' : 'chevron-down'}
+        size={16}
+        color={colors.textSecondary}
+      />
+      <Text variant="heading" style={styles.folderYear}>
+        {yil}
+      </Text>
+      <Text variant="eyebrow">{formatNumber(adet)} liste</Text>
+    </Pressable>
+  )
+})
+
 const styles = StyleSheet.create({
   heroCards: { flexDirection: 'row', gap: space[2], marginTop: space[5] },
+  /*
+   * 🔴 FAZ 15.4 — Efendim'in en sık tekrarladığı şikâyet: *"kart zeminden
+   *    ayrışmıyor"* (Listeler · Ayarlar · Ana Sayfa). Bu kart düz `surface`
+   *    dolguydu: ışık yok, gölge yok — zeminle aynı düzlemde duruyordu.
+   *
+   * §19.2 çözümü: ayrışma renk KOYULAŞTIRARAK değil, **ışık + gölge +
+   * kenarlık** üçlüsüyle. Üstten 1px aydınlık kenar (`litHighlight`)
+   * + aşağı düşen `shadow.card`.
+   *
+   * 🚫 Accent glow eklenmedi (§19.2 yasağı) — Mood kartı zaten §4.1'in tek
+   *    bilinçli renk sapması, ikinci bir vurgu onu boğardı.
+   */
   heroCard: {
     flex: 1,
     minHeight: 96,
@@ -311,8 +544,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.litHighlightStrong,
     backgroundColor: colors.surface,
     gap: 2,
+    ...shadow.card,
   },
   /** TEK bilinçli renk sapması — sarı-turuncu-mor (§4.1). */
   heroCardMood: {
@@ -336,6 +571,51 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: space[5], paddingTop: space[4] },
   tileRow: { flexDirection: 'row', gap: space[3], marginTop: space[4] },
   tile: { flex: 1 },
-  sortWrap: { marginTop: space[5], marginBottom: space[6] },
+  sortWrap: { marginTop: space[3], marginBottom: space[6] },
+  /** Arama kutusu — §6.2 dokunma yüksekliği 44pt (FAZ 15.4). */
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    marginTop: space[5],
+    paddingHorizontal: space[4],
+    minHeight: 44,
+    backgroundColor: colors.bgSunken,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.textPrimary,
+    fontSize: 16, // §5: gövde ≥16px — küçültmek iOS'ta otomatik zoom tetikler
+    paddingVertical: space[2],
+  },
+  listHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  folderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    paddingHorizontal: space[3],
+    minHeight: 34,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  folderBtnOn: { borderColor: colors.accent, backgroundColor: colors.accentSubtle },
+  folderBtnOff: { opacity: 0.4 },
+  /** Klasör başlığı — üstten ince ayraçla önceki bloktan ayrışır. */
+  folderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    minHeight: 48,
+    marginTop: space[4],
+    paddingTop: space[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  folderYear: { flex: 1 },
   itemWrap: {},
 })

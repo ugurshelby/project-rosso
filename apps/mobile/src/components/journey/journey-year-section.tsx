@@ -74,7 +74,17 @@ export function JourneyYearSection({
         {/* Tür hero */}
         <View style={styles.cell}>
           <Text variant="eyebrow" color={colors.textTertiary}>Dinlediğin türler</Text>
-          <Text variant="heading" style={styles.genreHero} numberOfLines={2}>
+          {/* ⚠ §19.6 denetim boşluğu (2026-08-09 gözden geçirme): bu stil
+              28px — kural "≥28px zorunlu koruma" diyor — ama `variant="heading"`
+              otomatik ölçeklenen üçlüye (display/title/num) girmiyordu. Uzun
+              tür adları 360px'te kırpılırdı. Ölçekleme açıkça verildi. */}
+          <Text
+            variant="heading"
+            style={styles.genreHero}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
             {year.genreLabel || '—'}
           </Text>
           <Text variant="label" color={colors.textTertiary}>

@@ -48,6 +48,8 @@ export {
 
 // Hareket
 export { FadeIn } from './fade-in'
+// Sonsuz kayan şerit (§11 native driver) — FAZ 13.4
+export { Marquee } from './marquee'
 export { useReduceMotion } from './motion'
 
 // Stil tablosu — yeni ui modülleri buradan okur (ekranlar kullanmaz)

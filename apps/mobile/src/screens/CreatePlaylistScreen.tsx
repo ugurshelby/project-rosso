@@ -28,11 +28,13 @@ import { Ionicons } from '@expo/vector-icons'
 import {
   Button,
   CinematicCard,
+  EmptyState,
   FadeIn,
   PressableCard,
   Screen,
   ScreenScroll,
   SectionHeader,
+  SkeletonCard,
   Text,
 } from '@/components/ui'
 import { openWeb } from '@/lib/web-base'
@@ -90,6 +92,24 @@ export function CreatePlaylistScreen() {
         <FadeIn delay={70}>
           <View style={styles.section}>
             <SectionHeader title="Otomatik listelerin" />
+            {/*
+              ⚠ GÖZDEN GEÇİRME BULGUSU (2026-08-09): burada §8 ihlali vardı —
+              `useAutomations` yüklenirken de, hata verirken de kart
+              "Henüz kurulmadı" yazıyordu. Bu, FAZ 11.3'te Social'da
+              düzelttiğim hatanın **aynısı**: yükleniyor ≠ boş. Kullanıcı
+              kurduğu otomasyonu "yok" diye görürdü.
+            */}
+            {automations.isLoading ? (
+              <SkeletonCard lines={2} height={120} />
+            ) : automations.isError ? (
+              <EmptyState
+                tone="error"
+                title="Otomasyonlar yüklenemedi"
+                body="Bağlantını kontrol edip tekrar dene."
+                action="Tekrar dene"
+                onAction={() => void automations.refetch()}
+              />
+            ) : (
             <CinematicCard>
               {kurallar.map((k, i) => (
                 <View key={k.ad} style={[styles.ruleRow, i > 0 && styles.ruleRowSpaced]}>
@@ -114,6 +134,7 @@ export function CreatePlaylistScreen() {
                 </View>
               ))}
             </CinematicCard>
+            )}
           </View>
         </FadeIn>
 

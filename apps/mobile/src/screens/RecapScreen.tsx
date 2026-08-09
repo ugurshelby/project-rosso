@@ -22,6 +22,7 @@ import {
   SkeletonCard,
   Text,
 } from '@/components/ui'
+import { CoverArt } from '@/components/cover-art'
 import { useAuth } from '@/lib/auth'
 import {
   buildRecapYearSections,
@@ -29,8 +30,13 @@ import {
   recapMonthOf,
   recapYearOf,
 } from '@/lib/recap-archive'
-import { formatPeriodLabel } from '@/lib/format'
-import { usePhaseState, useRecaps, type RecapRow } from '@/lib/queries'
+import { formatNumber, formatPeriodLabel } from '@/lib/format'
+import {
+  usePhaseState,
+  useRecaps,
+  useJourneyYears,
+  type RecapRow,
+} from '@/lib/queries'
 import type { RecapStackParams } from '@/navigation/RecapNavigator'
 import { colors, radius, space } from '@/theme/tokens'
 
@@ -51,6 +57,35 @@ export function RecapScreen({ navigation }: Props) {
   const { session } = useAuth()
   const userId = session?.user.id ?? ''
   const phase = usePhaseState()
+
+  /*
+   * FAZ 13.6 — Journey önizlemesi.
+   *
+   * ⚠ Ek sorgu DEĞİL: `useJourneyYears` `frozen` katmanında (30 gün) ve
+   *   `JourneyYearsScreen` zaten aynı anahtarı kullanıyor — kullanıcı karta
+   *   dokunduğunda veri hazır geliyor, ekran anında açılıyor.
+   */
+  const journeyYears = useJourneyYears()
+
+  const journeyOzet = useMemo(() => {
+    const rows = journeyYears.data ?? []
+    if (rows.length === 0) return null
+    const yillar = rows.map((r) => r.year).sort((a, b) => a - b)
+    return {
+      ilk: yillar[0] as number,
+      son: yillar[yillar.length - 1] as number,
+      yilSayisi: yillar.length,
+      toplamCalma: rows.reduce((n, r) => n + (r.play_count ?? 0), 0),
+    }
+  }, [journeyYears.data])
+
+  /** En yeni yılın ilk 5 kapağı — yolculuğun "yüzü". */
+  const journeyKapaklar = useMemo(() => {
+    const rows = journeyYears.data ?? []
+    if (rows.length === 0) return []
+    const enYeni = [...rows].sort((a, b) => b.year - a.year)[0]
+    return (enYeni?.covers ?? []).slice(0, 5)
+  }, [journeyYears.data])
   const monthly = useRecaps('month')
   const yearly = useRecaps('year')
   const insets = useSafeAreaInsets()
@@ -111,18 +146,45 @@ export function RecapScreen({ navigation }: Props) {
         <PressableCard
           style={styles.journeyHero}
           onPress={() => navigation.navigate('JourneyYears')}
-          accessibilityLabel="Müzikal Yolculuk'u aç"
+          accessibilityLabel={
+            journeyOzet
+              ? `Müzikal Yolculuk'u aç — ${journeyOzet.ilk}'ten ${journeyOzet.son}'e`
+              : "Müzikal Yolculuk'u aç"
+          }
           accessibilityHint="Yıl yıl dinleme hikâyen"
         >
           <Text variant="eyebrow" color={colors.accent}>
             Müzikal Yolculuk
           </Text>
           <Text variant="title" style={styles.journeyTitle}>
-            Yıl yıl, sen
+            {/* FAZ 13.6 — kart artık ÖNİZLEME. Eskiden üç satır sabit metindi
+                ve içeride ne olduğuna dair hiçbir ipucu vermiyordu; "imza
+                ürün" böyle parlamaz. Başlık kullanıcının kendi yıl aralığını
+                söylüyor — genel bir slogan değil, ona ait bir sayı. */}
+            {journeyOzet ? `${journeyOzet.ilk} — ${journeyOzet.son}` : 'Yıl yıl, sen'}
           </Text>
           <Text variant="label" color={colors.textSecondary}>
-            Dinleme geçmişinin baştan sona hikâyesi
+            {journeyOzet
+              ? `${formatNumber(journeyOzet.yilSayisi)} yıl · ${formatNumber(journeyOzet.toplamCalma)} çalma`
+              : 'Dinleme geçmişinin baştan sona hikâyesi'}
           </Text>
+
+          {/* Kapak mozaiği — yolculuğun "yüzü". Kapak yoksa hiç çizilmez;
+              boş bir şerit, dolu bir şeritten daha kötü görünürdü. */}
+          {journeyKapaklar.length > 0 ? (
+            <View style={styles.journeyCovers}>
+              {journeyKapaklar.map((c, i) => (
+                <CoverArt
+                  key={c.track_id ?? `${c.title}-${i}`}
+                  url={c.image_url}
+                  title={c.title}
+                  subtitle={c.artist}
+                  size={44}
+                />
+              ))}
+            </View>
+          ) : null}
+
           <View style={styles.journeyAction}>
             <Text variant="label" color={colors.accent}>
               Yolculuğa başla
@@ -355,6 +417,8 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
 const styles = StyleSheet.create({
   journeyHero: { marginTop: space[6] },
   journeyTitle: { marginTop: space[1], marginBottom: space[1] },
+  /** Önizleme kapak mozaiği (13.6) — sarmalayan satır, yatay scroll YOK. */
+  journeyCovers: { flexDirection: 'row', gap: space[2], marginTop: space[4] },
   journeyAction: {
     flexDirection: 'row',
     alignItems: 'center',

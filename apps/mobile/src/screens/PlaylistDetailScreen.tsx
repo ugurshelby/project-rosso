@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  Card,
+  CinematicCard,
   Divider,
   EmptyState,
   ListRow,
@@ -77,7 +77,7 @@ export function PlaylistDetailScreen({ route }: Props) {
 
   const header = (
     <View style={styles.header}>
-      <Card style={styles.heroCard}>
+      <CinematicCard style={styles.heroCard}>
         <View style={styles.heroRow}>
           <CoverArt
             url={playlist?.coverUrl}
@@ -111,7 +111,7 @@ export function PlaylistDetailScreen({ route }: Props) {
             {playlist.description}
           </Text>
         ) : null}
-      </Card>
+      </CinematicCard>
     </View>
   )
 

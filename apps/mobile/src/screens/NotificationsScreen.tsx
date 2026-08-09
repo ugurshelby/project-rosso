@@ -19,7 +19,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
-import { Card, EmptyState, Screen, SkeletonList, Text } from '@/components/ui'
+import { CinematicCard, EmptyState, Screen, SkeletonList, Text } from '@/components/ui'
 import { useNotifications, type NotificationItem } from '@/lib/notifications'
 import { formatRelativeTime } from '@/lib/format'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
@@ -123,7 +123,7 @@ function NotificationRow({ item, onPress }: { item: NotificationItem; onPress: (
       accessibilityLabel={`${item.title}. ${item.body}. ${formatRelativeTime(item.at)}`}
       style={({ pressed }) => [pressed && styles.pressed]}
     >
-      <Card style={styles.row}>
+      <CinematicCard style={styles.row}>
         <View style={styles.icon}>
           <Ionicons name={IKON[item.kind]} size={18} color={colors.textSecondary} />
         </View>
@@ -144,7 +144,7 @@ function NotificationRow({ item, onPress }: { item: NotificationItem; onPress: (
           </Text>
         </View>
         <Text variant="eyebrow">{formatRelativeTime(item.at)}</Text>
-      </Card>
+      </CinematicCard>
     </Pressable>
   )
 }

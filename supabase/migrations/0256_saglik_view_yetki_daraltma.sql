@@ -1,0 +1,40 @@
+-- 0256 — Teşhis view'ının yetkilerini daralt (üretim hazırlığı, 2026-08-10)
+--
+-- 🔴 BULGU (Supabase security advisor, ERROR seviyesi):
+--    `public.discover_contrast_saglik` view'ı `SECURITY DEFINER` ve
+--    `authenticated` rolüne **INSERT/UPDATE/DELETE/TRUNCATE dahil** tüm
+--    yetkiler verilmiş.
+--
+-- ## Ölçüm — risk ne kadar gerçek?
+--
+-- View tanımı yalnız TOPLAM sayılar döndürüyor (son batch tarihi, kapsanan
+-- kullanıcı adedi, toplam slot). Kişisel veri **yok**. Yani sızıntı riski
+-- düşük. Ama iki sorun duruyor:
+--
+--   1. `authenticated` bir teşhis yüzeyini okuyabiliyor — bu, ürünün iç
+--      durumunu (kaç kullanıcı, batch ne zaman koştu) dışarı veriyor.
+--      Küçük bir bilgi ama saldırgana ürünün ölçeğini söyler.
+--   2. **INSERT/UPDATE/DELETE yetkisi tamamen anlamsız** — view zaten
+--      güncellenebilir değil, ama yetkinin varlığı denetimlerde ERROR
+--      üretiyor ve "neden var?" sorusunu her seferinde yeniden doğuruyor.
+--
+-- ⚠ Kodda kullanım: `src/`, `scripts/`, `worker/` → **0 eşleşme**. Bu view
+--   yalnız elle teşhis için. Dolayısıyla yetki daraltmak hiçbir yüzeyi
+--   kırmaz.
+--
+-- ## Karar
+--
+-- View **silinmiyor** (teşhis için değerli), yalnız erişimi `service_role`
+-- ve `postgres` ile sınırlanıyor. Efendim MCP/SQL editöründen bakmaya
+-- devam edebilir; uygulama kullanıcısı göremez.
+--
+-- ⚠ `social_profiles_public` view'ına DOKUNULMADI. Advisor onu da ERROR
+--   diye işaretliyor ama o **bilinçli ve güvenli**: migration 0052'de
+--   `security_invoker=false` yapılmasının sebebi, base tablonun RLS'inin
+--   yalnız-sahibi olması ve bu yüzden kimsenin başkasının profilini
+--   görememesiydi. View zaten `gender_pref` + ham `birth_date` kolonlarını
+--   dışlıyor ve `WHERE NOT are_blocked(...)` uyguluyor. Advisor bu
+--   bağlamı bilmiyor — yanlış alarm.
+
+revoke all on public.discover_contrast_saglik from authenticated;
+grant select on public.discover_contrast_saglik to service_role;

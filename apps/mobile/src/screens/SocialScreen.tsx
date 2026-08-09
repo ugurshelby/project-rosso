@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
 import {
   Button,
-  Card,
+  CinematicCard,
   EmptyState,
   Screen,
   SectionHeader,
@@ -437,7 +437,7 @@ function PersonCard({
   onPass: () => void
 }) {
   return (
-    <Card style={styles.personCard}>
+    <CinematicCard style={styles.personCard}>
       <View style={styles.personHead}>
         <UserAvatar url={avatarUrl} name={name} size={48} />
         <View style={styles.personIdentity}>
@@ -498,7 +498,7 @@ function PersonCard({
           </>
         )}
       </View>
-    </Card>
+    </CinematicCard>
   )
 }
 
@@ -527,7 +527,7 @@ function RequestCard({
   onReject: () => void
 }) {
   return (
-    <Card style={styles.personCard}>
+    <CinematicCard style={styles.personCard}>
       <View style={styles.personHead}>
         <UserAvatar url={avatarUrl} name={name} size={44} />
         <View style={styles.personIdentity}>
@@ -562,7 +562,7 @@ function RequestCard({
         <Button label="Kabul Et" onPress={onAccept} disabled={busy} style={styles.actionPrimary} />
         <Button label="Reddet" variant="ghost" onPress={onReject} disabled={busy} />
       </View>
-    </Card>
+    </CinematicCard>
   )
 }
 

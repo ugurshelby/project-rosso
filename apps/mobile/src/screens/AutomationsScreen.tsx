@@ -1,7 +1,7 @@
 import React from 'react'
 import { RefreshControl, StyleSheet, View } from 'react-native'
 import {
-  Card,
+  CinematicCard,
   Divider,
   EmptyState,
   ListRow,
@@ -78,7 +78,7 @@ export function AutomationsScreen() {
           <>
             {/* ── Otomatik listeler ── */}
             <SectionHeader title="Otomatik listeler" />
-            <Card>
+            <CinematicCard>
               <RuleRow
                 title="Ayın en çok dinlenenleri"
                 subtitle="Her ay başında güncellenir"
@@ -90,13 +90,13 @@ export function AutomationsScreen() {
                 subtitle="Her yıl sonunda güncellenir"
                 rule={data?.yearly ?? null}
               />
-            </Card>
+            </CinematicCard>
 
             {/* ── Eşitleme kuralları ── */}
             {syncRules.length > 0 ? (
               <View style={styles.section}>
                 <SectionHeader title={`Eşitleme kuralları (${formatNumber(syncRules.length)})`} />
-                <Card>
+                <CinematicCard>
                   {syncRules.map((r, i) => (
                     <React.Fragment key={r.id}>
                       {i > 0 ? <Divider /> : null}
@@ -117,7 +117,7 @@ export function AutomationsScreen() {
                       </View>
                     </React.Fragment>
                   ))}
-                </Card>
+                </CinematicCard>
               </View>
             ) : null}
 

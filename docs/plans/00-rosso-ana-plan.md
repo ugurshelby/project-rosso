@@ -49,8 +49,31 @@
 Eşik **2.500 ms** — hiçbiri geçmiyor. Landing'in aksine bu rotalar veri çekiyor;
 kök neden ayrı ölçülmeli (paket mimarisi · sayfalama · görsel yükleme sırası).
 
-- [ ] Kök neden ölçümü — hangi katman: RSC mi, paket sorgusu mu, görsel mi?
-- [ ] En kötü üçten başla (`/journey` · `/profile` · `/gecmis`)
+- [x] **Kök neden ölçümü — KISMEN YAPILDI (2026-08-10)** →
+      [`decisions/p0-lcp-kok-neden-olcumu.md`](../decisions/p0-lcp-kok-neden-olcumu.md)
+
+      🔴 **Sunucu ELENDİ.** Landing TTFB 5 turda ölçüldü: ilk istek
+      **1.758 ms** ama bu *soğuk başlangıç*; sıcak turlar **219–372 ms**.
+      LCP bütçesinin (2.500 ms) yalnız **%15'i**. Tek turluk ölçüm alınsaydı
+      yanlış kök nedene koşulurdu.
+
+      Kalan aday: **cihaz CPU'su** (JS parse + hydration) — Lighthouse'un
+      4x CPU kısıtlaması bunu büyütüyor. Yani bundle küçültmek hâlâ doğru
+      yol ama sebebi "indirme" değil **"ayrıştırma"**.
+
+      Bundle envanteri: 62 chunk / 3,2 MB · `recharts` zaten lazy ·
+      `styled-components` üretim bundle'ında **0 eşleşme**.
+
+      🔵 **Yan bulgu:** `src/components/design/` altında 22 bileşenin
+      **20'si ölü** (0 çağrı). Tree-shaking onları zaten atıyor → LCP'ye
+      etkisi yok. Silme + `styled-components` bağımlılığını kaldırma
+      **Efendim'in kararına** bırakıldı (CLAUDE.md §6).
+
+- [ ] ⏸ **En kötü üçten başla** (`/journey` · `/profile` · `/gecmis`) —
+      **kimlikli ölçüm olmadan başlanamaz.** Oturumsuz istekler `/login`'e
+      yönleniyor; ölçülen süre giriş sayfasının. *"Kimliksiz ölçüm
+      yanıltır."* Efendim'in tarayıcısında, oturum açıkken, 4x CPU +
+      Slow 4G ile Lighthouse turu gerekiyor — ajan koşamaz.
 - [ ] **Landing de bu fazda** — 6.116 ms (marketing M2-M7'de 6.508'den indi
       ama hedef tutmadı; kalan darboğaz **JS bundle 357 KB / 19 dosya**,
       CSS yalnız 43 KB → sorun sayfada değil **uygulama kabuğunda**)
@@ -108,13 +131,39 @@ Dev Mode tavanı yüzünden yavaş. **İş yok, yalnız periyodik ölçüm.**
 
 ## 🟡 P1 — KARAR VERİLDİ, KOD BEKLİYOR
 
-### 🔴 FAZ MOBIL-V3 — 9 faz bitti, **fiziksel doğrulama açık**
+### 🔴 FAZ MOBIL-V3 — kod tarafı BİTTİ, **fiziksel doğrulama açık**
 
 → [`mobil-app-yeniden-kurulum-plani.md`](mobil-app-yeniden-kurulum-plani.md)
 
-Kod tarafı tamamlandı (mobil 148/148 · doctor 18/18 · web build geçti).
-2026-08-08'de ölçülebilir 4 madde daha kapandı (güvenlik · test · parite ·
-offline · skeleton). Planda **10 madde açık**, hepsi **cihazda gözle**:
+**FAZ 10–16 tamamen kapandı** (2026-08-09/10, üç tur).
+Doğrulama: mobil **177/177 test** (148'den +29) · doctor 18/18 ·
+lint 139 (baseline 141 altı) · `expo export` üretim bundle'ı **başarılı**.
+
+#### 🔴 SİNEMATİK KİMLİK TURU (2026-08-10) — Efendim'in APK geri bildirimi
+
+*"Web'de sinematik estetiğe vardık, mobilde çok büyük bir gecikme var."*
+Fark **ölçüldü**, göz kararı değiştirilmedi:
+
+| Katman | Web | Mobil (önce) |
+| --- | --- | --- |
+| Kimlik fontu | 4 display ailesi | **0** — hepsi sistem fontu |
+| Grain (film tanesi) | %3,5 | **yok** |
+| Atmosfer nefesi | 28s/34s drift | **yok** |
+| Kart gölgesi | `0 12px 28px -18px` | sığ + sert |
+| Tab bar | — | düz opak, içerik **kesiliyordu** |
+
+Yapıldı: 3 kimlik fontu (`Archivo Black` · `Bebas Neue` · `Barlow Semi
+Condensed`) · grain dokusu · iki ışığın ters yönlü nefesi · cam tab bar ·
+gölge/kenarlık web reçetesine hizalandı · `FadeIn` sinematikleşti ·
+kartlara basılma hissi (ölçek, opacity değil).
+
+> 🔴 **Bu tur bir ÜRETİM BUILD KIRIĞI yakaladı:** `expo export` üretim
+> bundle'ı `private properties are not supported` ile **derlenmiyordu**
+> (Hermes ↔ Terser uyuşmazlığı). `expo-doctor` 18/18 "temiz" diyordu.
+> Düzeltilmeseydi **APK hiç çıkmayacaktı**. Çözüm `metro.config.js`
+> → minifier `ecma: 2015`.
+
+Planda **kalan maddeler cihazda gözle**:
 
 - [ ] Recap kartları — üst/alt kırpma · ellipsis · 360×640 taşma (4 madde)
 - [ ] Tasarım §18 · performans hissi · içerik paritesi (3 madde)

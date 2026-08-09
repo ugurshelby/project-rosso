@@ -36,21 +36,21 @@ import { useMemo } from 'react'
 import { useConversations } from './queries'
 import { useCommentRequests, useMatchRequests } from './social'
 
-/** Bildirimin hangi yüzeye götürdüğü — panel bunu rotaya çevirir. */
-export type NotificationTarget = 'messages' | 'requests'
-
-export interface NotificationItem {
-  /** Kaynak + varlık id'si — liste anahtarı, kalıcı değil. */
-  id: string
-  kind: 'message' | 'match-request' | 'comment-request'
-  title: string
-  body: string
-  /** ISO zaman damgası; sıralama buna göre (yeni → eski). */
-  at: string
-  target: NotificationTarget
-  /** Sohbete doğrudan girmek için — yalnız `message` türünde dolu. */
-  conversationId?: string
-}
+/*
+ * ⚠ Tipler ve toplama mantığı `notification-feed.ts`'e taşındı (2026-08-10).
+ *   Sebep §14: bu dosya `supabase.ts` üzerinden React Native'i çekiyor ve
+ *   RN'in Flow sözdizimi Node test derleyicisinde parse edilemiyor. Saf
+ *   mantık ayrılmasa test yazılamazdı — `offline-policy.ts` dersinin aynısı.
+ *
+ *   Sözleşme korunsun diye buradan yeniden dışa aktarılıyor: çağıran
+ *   dosyalar (`NotificationsScreen`) import yolunu değiştirmedi.
+ */
+export type { NotificationItem, NotificationTarget } from './notification-feed'
+import {
+  buildNotificationItems,
+  countUnread,
+  type NotificationItem,
+} from './notification-feed'
 
 export interface NotificationFeed {
   items: NotificationItem[]
@@ -59,11 +59,6 @@ export interface NotificationFeed {
   isLoading: boolean
   isError: boolean
   refetch: () => void
-}
-
-/** Görünen ad seçimi — ad yoksa kullanıcı adı, o da yoksa nötr ifade. */
-function kisiAdi(displayName: string | null, username: string | null): string {
-  return displayName ?? username ?? 'Bir dinleyici'
 }
 
 /**
@@ -80,54 +75,15 @@ export function useNotifications(): NotificationFeed {
   const matchRequests = useMatchRequests()
   const commentRequests = useCommentRequests()
 
-  const items = useMemo<NotificationItem[]>(() => {
-    const list: NotificationItem[] = []
-
-    for (const c of conversations.data ?? []) {
-      if (c.unreadCount <= 0) continue
-      list.push({
-        id: `msg-${c.id}`,
-        kind: 'message',
-        title: c.otherName ?? 'Yeni mesaj',
-        body:
-          c.unreadCount === 1
-            ? c.lastMessageBody ?? 'Sana bir mesaj gönderdi'
-            : `${c.unreadCount} okunmamış mesaj`,
-        at: c.lastMessageAt ?? new Date(0).toISOString(),
-        target: 'messages',
-        conversationId: c.id,
-      })
-    }
-
-    for (const r of matchRequests.data ?? []) {
-      list.push({
-        id: `match-${r.requestId}`,
-        kind: 'match-request',
-        title: kisiAdi(r.displayName, r.username),
-        body:
-          r.affinityPct !== null
-            ? `Eşleşme isteği gönderdi · %${r.affinityPct} uyum`
-            : 'Sana eşleşme isteği gönderdi',
-        at: r.createdAt,
-        target: 'requests',
-      })
-    }
-
-    for (const c of commentRequests.data ?? []) {
-      list.push({
-        id: `comment-${c.commentId}`,
-        kind: 'comment-request',
-        title: kisiAdi(c.displayName, c.username),
-        body: c.body,
-        at: c.createdAt,
-        target: 'requests',
-      })
-    }
-
-    // Yeni → eski. `localeCompare` değil doğrudan karşılaştırma: ISO 8601
-    // damgaları sözlük sırasıyla zaten kronolojik.
-    return list.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-  }, [conversations.data, matchRequests.data, commentRequests.data])
+  const items = useMemo<NotificationItem[]>(
+    () =>
+      buildNotificationItems(
+        conversations.data ?? [],
+        matchRequests.data ?? [],
+        commentRequests.data ?? [],
+      ),
+    [conversations.data, matchRequests.data, commentRequests.data],
+  )
 
   /**
    * Rozet sayısı.
@@ -137,11 +93,15 @@ export function useNotifications(): NotificationFeed {
    *   başına 1, Social rozeti adet sayar"*. Panel bu yüzden tek satır gösterir
    *   ama rozet gerçek yükü söyler.
    */
-  const unreadCount = useMemo(() => {
-    const mesaj = (conversations.data ?? []).reduce((n, c) => n + (c.unreadCount ?? 0), 0)
-    const istek = (matchRequests.data?.length ?? 0) + (commentRequests.data?.length ?? 0)
-    return mesaj + istek
-  }, [conversations.data, matchRequests.data, commentRequests.data])
+  const unreadCount = useMemo(
+    () =>
+      countUnread(
+        conversations.data ?? [],
+        matchRequests.data?.length ?? 0,
+        commentRequests.data?.length ?? 0,
+      ),
+    [conversations.data, matchRequests.data, commentRequests.data],
+  )
 
   return {
     items,

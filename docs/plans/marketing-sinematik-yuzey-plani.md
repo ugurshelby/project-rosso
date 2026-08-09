@@ -453,7 +453,7 @@ Agent: bu dosyayı (`marketing-sinematik-yuzey-plani.md`) okur → ilgili faz
 - [x] **M0** — Baseline ✅ (2026-08-08: 140 taşmanın hepsi sahte, gap listesi güncellendi)
 - [x] **M1** — Responsive omurga ✅ (2026-08-08: ölü 640px kuralı kaldırıldı, 2 sapma gerekçelendi)
 - [x] **M2** — Hero + marquee + floatCards ✅ (2026-08-09: kök neden FONT preload'uymuş — LCP elemanı `heroAccent`)
-- [ ] **M3** — Vitrin (vibe kartları)
+- [x] **M3** — Vitrin ✅ (2026-08-09: content-visibility + 2 problemli hex; 93/100 hex zaten fallback'miş)
 - [ ] **M4** — Özellikler + 3 adım + CTA
 - [ ] **M5** — Auth yüzeyleri
 - [ ] **M6** — Pricing · blog · help · privacy

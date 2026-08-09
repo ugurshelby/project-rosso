@@ -121,12 +121,25 @@
   filter: blur(2px);
 }
 
+/* M3 (2026-08-09): `content-visibility: auto` — vitrin mockup'ı sayfanın
+   ALTINDA, ilk ekranda görünmüyor. Bu bildirimle tarayıcı, öğe görüntü
+   alanına yaklaşana kadar **düzen ve boyama işini atlar**.
+
+   Ölçülen bağlam: `showcase-mockups.module.css` **3.202 satır** ve DOM'un
+   en derin noktası burada (14 seviye). Ekran dışındayken bu ağırlığın
+   hesaplanması ilk boyamayı geciktiriyordu.
+
+   ⚠ `contain-intrinsic-size` ŞART: onsuz tarayıcı öğeyi 0 yükseklikte
+     varsayar, kullanıcı aşağı kaydırırken **kaydırma çubuğu zıplar**.
+     Yükseklik zaten sabit (`min(52svh, 560px)`) → aynı değer veriliyor. */
 .featuredMockup {
   position: relative;
   z-index: 1;
   width: 100%;
   height: min(52svh, 560px);
   min-height: min(280px, 42svh);
+  content-visibility: auto;
+  contain-intrinsic-size: auto min(52svh, 560px);
   border-radius: var(--radius-xl);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--scene-accent, var(--color-accent)) 18%, rgba(255, 255, 255, 0.08));

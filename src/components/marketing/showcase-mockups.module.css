@@ -237,7 +237,9 @@
 
 .journeyRailMark {
   margin-left: 2px;
-  color: #e8a04a;
+  /* M3 (2026-08-09): sabit amber → `--mock-accent`. Dosyadaki 93 kullanım
+     zaten `var(--mock-accent, …)` deseniyleydi; bu satır kaçmıştı. */
+  color: var(--mock-accent, currentColor);
 }
 
 .journeyHeadRow {
@@ -1062,7 +1064,10 @@
 }
 
 .tastePanelCore {
-  --panel-accent: color-mix(in srgb, var(--mock-accent, #e8a04a) 55%, #fbbf24);
+  /* M3: `#fbbf24` **amber** — landing denetiminde açıkça yasaklı renk
+     (`landing-responsive-audit.md`: "#f59e0b amber yasak"). Karışımın
+     ikinci ucu accent'in açık tonuna çevrildi; ton dengesi korunuyor. */
+  --panel-accent: color-mix(in srgb, var(--mock-accent, currentColor) 55%, #fff);
 }
 
 .tastePanelHead {

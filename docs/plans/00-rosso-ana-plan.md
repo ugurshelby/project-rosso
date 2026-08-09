@@ -51,6 +51,9 @@ kök neden ayrı ölçülmeli (paket mimarisi · sayfalama · görsel yükleme s
 
 - [ ] Kök neden ölçümü — hangi katman: RSC mi, paket sorgusu mu, görsel mi?
 - [ ] En kötü üçten başla (`/journey` · `/profile` · `/gecmis`)
+- [ ] **Landing de bu fazda** — 6.116 ms (marketing M2-M7'de 6.508'den indi
+      ama hedef tutmadı; kalan darboğaz **JS bundle 357 KB / 19 dosya**,
+      CSS yalnız 43 KB → sorun sayfada değil **uygulama kabuğunda**)
 - [ ] **Kabul:** 4x CPU + Slow 4G'de LCP < 2.500 ms (3 tur, medyan)
 
 ⚠ **Landing de aynı sınıfa girdi** (2026-08-09): marketing M2-M7'de font
@@ -68,6 +71,16 @@ altyapı var (`get-script-nonce-from-header.js`) ama nonce **istek başına**
 Yanlış giderse production beyaz ekran.
 
 - [ ] Efendim kararı: ayrı faz olarak, tam doğrulamayla yapılsın mı?
+
+> **Marketing sinematik yüzey TAMAMLANDI** (M0–M7, 2026-08-09) → arşiv:
+> [`marketing-sinematik-yuzey-plani-TAMAMLANDI-2026-08-09.md`](../archive/planlar/marketing-sinematik-yuzey-plani-TAMAMLANDI-2026-08-09.md)
+> · sonuç raporu `../rosso-audit/marketing-sinematik-sonuc-2026-08-09.md`.
+> Denetim matrisi **30/30 hücre temiz** · hardcoded hex **0**.
+>
+> ⚠ Kalıcı ders: plandaki **10 iddiadan 6'sı bayat çıktı** — 140 "taşma"nın
+> hepsi `overflow:hidden` ile kapsanmıştı. `faz0-audit-fast.mjs` ebeveyn
+> overflow'unu saymadığı için **sahte kritik üretiyor**. M4·M5·M6'da hiç kod
+> değişmedi: ölçüm sorunları çürüttü.
 
 > **Denetim turu tamamlandı** (D1+D2) → arşiv:
 > [`denetim-duzeltme-plani-TAMAMLANDI-2026-08-08.md`](../archive/planlar/denetim-duzeltme-plani-TAMAMLANDI-2026-08-08.md)
@@ -111,29 +124,6 @@ offline · skeleton). Planda **10 madde açık**, hepsi **cihazda gözle**:
 - [ ] **"Web yan yana ikinci sınıf hissi yok"** — Efendim'in görsel onayı
 
 APK: `cd apps\mobile && npm run build:apk`
-
-### ✅ FAZ MARKETING-SINEMATIK — **M0–M7 BİTTİ** (2026-08-09)
-
-→ [`marketing-sinematik-yuzey-plani.md`](marketing-sinematik-yuzey-plani.md)
-📄 Sonuç raporu: `../rosso-audit/marketing-sinematik-sonuc-2026-08-09.md`
-
-**M0–M7 tamamlandı.** Denetim matrisi **30/30 hücre temiz** (10 sayfa × 3
-genişlik) · müfettiş A bölümü temiz · marketing katmanında hardcoded hex **0**.
-
-⚠ **Planın en büyük dersi:** 10 iddiadan **6'sı bayat çıktı** — 140 "taşma"nın
-hepsi `overflow:hidden` ile kapsanmış, floatCards gizli değil, `scale(0.82)`
-kaldırılmış, `125dvh` yok. `faz0-audit-fast.mjs` ebeveyn overflow'unu
-saymadığı için **sahte kritik üretiyor**.
-
-**Kalan iki madde:**
-
-- [ ] 🔴 **LCP < 2.500 ms KARŞILANMADI** — 6.508 → **6.116 ms** (kontrol grubu
-      `/pricing` 2.032 ms ✅). Kazanılan: font preload 4→2, hero görselleri
-      lazy, FCP ~3,0 s. **Kalan darboğaz JS bundle**: 357 KB / 19 dosya
-      (CSS yalnız 43 KB). Landing 4 client bileşeni kullanıyor — ağırlık
-      sayfadan değil **uygulama kabuğundan**. → **ayrı faz** (route-level
-      code splitting · provider gözden geçirme)
-- [ ] **Efendim'in gerçek cihaz görsel turu** — otomatik ölçülemez
 
 ### FAZ KIMLIK-V2 — Çok kanallı giriş (web + mobil)
 
@@ -213,6 +203,9 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
   dağıtımın gelip gelmediği kontrol edilmeli.
 - ✅ ~~Vercel Authentication'ı geri aç~~ — **yapıldı** (2026-08-08, ölçüldü:
   `ssoProtection.enabled: true`)
+- 🔴 **Marketing gerçek cihaz görsel turu** — M7'nin son maddesi; 30/30
+  otomatik denetim temiz, kalan tek şey Efendim'in gözü
+  (rapor: `../rosso-audit/marketing-sinematik-sonuc-2026-08-09.md`)
 - 🔴 **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — panelde
   `yankiboran06@gmail.com` yazıyor ama Spotify tanımıyor; hesabı **başka bir
   e-postaya** kayıtlı olabilir (Facebook/Apple girişi). Kapasite müsait (2/5).

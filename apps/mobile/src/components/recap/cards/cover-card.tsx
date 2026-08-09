@@ -9,6 +9,7 @@ import { recapCoverArtUri, type RecapCoverArtId } from '@/lib/recap-cover'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { getWebBase } from '@/lib/web-base'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 /**
  * Kart 1 — vibe kapak, scrim, dönem başlığı (web cover-card mobil portu).
@@ -139,8 +140,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceHi,
   },
   title: {
+    fontFamily: fontFamily.display,
     fontSize: 64,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -2,
     textAlign: 'center',

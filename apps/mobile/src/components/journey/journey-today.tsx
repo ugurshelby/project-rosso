@@ -6,6 +6,7 @@ import { formatNumber } from '@/lib/format'
 import { displayTrackTitle, formatPlayedAt } from '@/lib/journey-display-title'
 import type { JourneyArc } from '@/lib/journey-types'
 import { colors, radius, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 /**
  * Bugün — son parça + araba ölçüm şeridi (web `journey-view` today, MJ-4).
@@ -91,7 +92,8 @@ const styles = StyleSheet.create({
     opacity: 0.15,
   },
   plaque: { flex: 1, gap: space[2] },
-  artist: { fontSize: 28, lineHeight: 34, marginTop: space[1] },
+  artist: {
+    fontFamily: fontFamily.display, fontSize: 28, lineHeight: 34, marginTop: space[1] },
   stamp: { marginTop: space[2] },
   carStrip: {
     flexDirection: 'row',

@@ -7,6 +7,7 @@ import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapMood } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 const MOODS = [
   { key: 'party' as const, label: 'COŞKU', color: colors.accent },
@@ -76,14 +77,14 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   dominant: {
+    fontFamily: fontFamily.display,
     fontSize: 40,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -1,
   },
   dominantPct: {
+    fontFamily: fontFamily.display,
     fontSize: 28,
-    fontWeight: '800',
     color: colors.textSecondary,
     marginTop: space[1],
   },

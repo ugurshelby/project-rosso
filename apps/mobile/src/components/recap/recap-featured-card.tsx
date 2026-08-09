@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { PressableCard, Text } from '@/components/ui'
 import { formatPeriodLabel } from '@/lib/format'
 import { colors, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 type FeaturedVariant =
   | 'monthly'
@@ -102,6 +103,8 @@ const styles = StyleSheet.create({
   },
   eyebrow: { letterSpacing: 2 },
   title: {
+    // Kimlik fontu — Recap arşivinin öne çıkan kartı bir "kapak"tır (§20.1).
+    fontFamily: fontFamily.display,
     fontSize: 28,
     lineHeight: 32,
     letterSpacing: 0.5,

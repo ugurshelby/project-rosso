@@ -9,6 +9,7 @@ import type { RecapYearMatrix } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 function fmt(v: number | null): string {
   return v === null ? '—' : formatNumber(v)
@@ -110,8 +111,8 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   value: {
+    fontFamily: fontFamily.display,
     fontSize: 32,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -1,
   },

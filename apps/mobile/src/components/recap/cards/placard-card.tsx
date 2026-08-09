@@ -12,6 +12,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { getWebBase } from '@/lib/web-base'
 import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 export function RecapPlacardCard({
   data,
@@ -101,8 +102,8 @@ const styles = StyleSheet.create({
     marginBottom: space[3],
   },
   name: {
+    fontFamily: fontFamily.display,
     fontSize: 28,
-    fontWeight: '800',
     color: colors.textPrimary,
     textAlign: 'center',
     letterSpacing: -0.5,

@@ -14,6 +14,7 @@ import {
 import { eraLabelFromYear } from '@/lib/journey-palette'
 import type { JourneyCover, JourneyYear } from '@/lib/journey-types'
 import { colors, radius, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 const nf = new Intl.NumberFormat('tr-TR')
 
@@ -181,7 +182,8 @@ const styles = StyleSheet.create({
   },
   yearCover: { marginBottom: space[5] },
   yearHead: { gap: space[2] },
-  yearNum: { fontSize: 52, lineHeight: 56, letterSpacing: -1 },
+  yearNum: {
+    fontFamily: fontFamily.analytics, fontSize: 52, lineHeight: 56, letterSpacing: -1 },
   eraChapter: { letterSpacing: 1.2 },
   milestones: { marginTop: space[3], gap: space[1] },
   bento: { gap: space[4] },
@@ -201,7 +203,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgElevated,
     gap: space[2],
   },
-  genreHero: { fontSize: 28, lineHeight: 32, marginTop: space[1] },
+  genreHero: {
+    fontFamily: fontFamily.socialBold, fontSize: 28, lineHeight: 32, marginTop: space[1] },
   bars: { marginTop: space[3], gap: space[2] },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   barName: { width: 72 },
@@ -214,7 +217,8 @@ const styles = StyleSheet.create({
   },
   barFill: { height: 8, borderRadius: radius.full },
   barPct: { width: 40, textAlign: 'right' },
-  bigNum: { fontSize: 36, lineHeight: 40, marginTop: space[1] },
+  bigNum: {
+    fontFamily: fontFamily.analytics, fontSize: 36, lineHeight: 40, marginTop: space[1] },
   signalRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

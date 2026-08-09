@@ -8,6 +8,7 @@ import type { RecapSoundscape } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { soundscapeAtmosphereLabel, soundscapeHourLabel } from '@/lib/recap-soundscape'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 export function RecapSoundscapeCard({ data }: { data: RecapSoundscape }) {
   const reduced = usePrefersReducedMotion()
@@ -115,8 +116,8 @@ const styles = StyleSheet.create({
     marginBottom: space[2],
   },
   range: {
+    fontFamily: fontFamily.display,
     fontSize: 36,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -1,
   },

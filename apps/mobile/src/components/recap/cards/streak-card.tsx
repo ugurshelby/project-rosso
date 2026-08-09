@@ -8,6 +8,7 @@ import type { RecapStreak } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapDayLabel } from '@/lib/recap-parse'
 import { colors, fontSize, space } from '@/theme/tokens'
+import { fontFamily } from '@/theme/fonts'
 
 const MAX_DOTS = 48
 const AMBER = '#e8a04a'
@@ -84,8 +85,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   number: {
+    // Kimlik fontu — Archivo Black tek kesim olduğu için `fontWeight`
+    // VERİLMEZ (sahte kalınlaştırma harfleri bulanıklaştırır, §20.1).
+    fontFamily: fontFamily.display,
     fontSize: 96,
-    fontWeight: '800',
     color: colors.textPrimary,
     letterSpacing: -4,
     textShadowColor: AMBER,

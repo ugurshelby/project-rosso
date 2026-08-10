@@ -1,32 +1,51 @@
 import Link from 'next/link'
 import { requireAuth } from '@/lib/auth'
-import { createClient } from '@/lib/supabase/server'
 import { getRecapDetail } from '@/lib/recap/read'
+import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
+import type { RecapExtrasPayload } from '@/lib/recap/read'
 import { RecapDeck } from '@/components/recap/recap-deck'
+import type { NumberOneData } from '@/components/recap/cards/number-one-card'
+import type { ObsessionData } from '@/components/recap/cards/obsession-card'
+import type { PeakDayData } from '@/components/recap/cards/peak-day-card'
+import type { TopTrack } from '@/components/recap/cards/top-tracks-card'
 import styles from './empty.module.css'
 
-/**
- * Recap story ekranı — FAZ R0 (2026-07-20, Efendim'in "sahne + 1 kart önce,
- * gözle onayla, sonra çoğalt" kararı, plan §4).
- *
- * Geçmiş: Efendim *"Tüm recap ekranlarını sil, hepsini... baştan kuracağız."*
- * dedi (2026-07-19) — üç ayrı tur "tam viewport, scroll yok" kuralını bozup
- * düzeltemedi (recap-journey-design.md §1 arıza sicili). Bu yüzden önce TEK
- * kart (Yıllık Kapak) yeni RecapStage sahne kontratıyla kuruldu.
- *
- * ⚠ Bu hâlâ FAZ R0/R3 — yalnız **Kart 1 (Kapak)** canlı; kalan kartlar FAZ
- * R1/R2'de aynı sahneye eklenecek. Veri artık DONMUŞ payload'dan okunuyor
- * (migration 0122 + `app.cron.recap_refresh`), sayfa açılışında hesap yok.
- * Payload/kayıt yoksa eski boş plaket korunur — bağlantılar kırık görünmez.
- */
-/** 'YYYY-MM-DD' → '15 MART' (UTC — yerel saat kaymasın). Kart 9 zirve gün etiketi. */
+/** 'YYYY-MM-DD' → '15 MART' (UTC — yerel saat kaymasın). */
 function formatBigDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return ''
   return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, d)))
     .toLocaleUpperCase('tr-TR')
+}
+
+function buildNumberOne(extras: RecapExtrasPayload | null): NumberOneData | null {
+  const no = extras?.number_one
+  if (!no) return null
+  const showArtist = Boolean(no.artist_name && no.artist_hours != null && no.artist_hours > 0)
+  const showTrack = Boolean(no.track_title && no.track_hours != null && no.track_hours > 0)
+  if (!showArtist && !showTrack) return null
+  return {
+    artistName: no.artist_name,
+    artistHours: no.artist_hours,
+    trackTitle: no.track_title,
+    trackArtist: no.track_artist,
+    trackHours: no.track_hours,
+  }
+}
+
+function findObsessionImage(
+  title: string,
+  topTracks: TopTrack[],
+  peakDay: PeakDayData | null,
+): string | null {
+  const norm = (s: string) => cleanTrackTitle(s).trim().toLowerCase()
+  const key = norm(title)
+  const fromTop = topTracks.find((t) => norm(t.title) === key)
+  if (fromTop?.image_url) return fromTop.image_url
+  const fromPeak = peakDay?.tracks.find((t) => norm(t.title) === key)
+  return fromPeak?.image_url ?? null
 }
 
 export default async function RecapDetailPage({
@@ -41,37 +60,56 @@ export default async function RecapDetailPage({
   if (recap?.cover) {
     const coverArtId = pickRecapCoverArt(`${user.id}:${recap.periodLabel}`)
 
-    // Kart 9 (yıl özeti poster) yalnız YILLIK recap'te — mevcut alanları tek
-    // postere toplar, yeni payload alanı gerektirmez (§1.5). Aylıkta null.
     const yearMatrix: import('@/components/recap/recap-deck').RecapDeckData['yearMatrix'] =
       recap.year !== null
         ? {
             minutes: recap.manifesto?.minutes ?? null,
-            // En çok keşif yapılan aydaki YENİ sanatçı sayısı (ham) — discovery
-            // payload'ından doğrudan. ⚠ Önce burada yanlış bir "oran" vardı
-            // (ayın new_artists'ini yıllık toplam artists'e bölmek); düzeltildi.
             newArtists: recap.discovery?.new_artists ?? null,
             streakDays: recap.streak?.days ?? null,
             peakDayLabel: recap.peakDay ? formatBigDate(recap.peakDay.day) : null,
           }
         : null
 
-    // Kart 10 (plaket) yalnız toplam dakika hazırsa basılır — kullanıcı adı
-    // social_profiles'tan; yoksa nötr ada düşülür (uydurma isim üretilmez).
     let placard: import('@/components/recap/recap-deck').RecapDeckData['placard'] = null
     if (recap.manifesto && recap.manifesto.minutes > 0) {
-      const supabase = await createClient()
-      const { data: profile } = await supabase
-        .from('social_profiles')
-        .select('display_name')
-        .eq('user_id', user.id)
-        .maybeSingle()
       placard = {
-        displayName: profile?.display_name?.trim() || 'Rosso Dinleyicisi',
         volumeLabel:
           recap.year !== null ? `VOL. ${recap.year}` : recap.periodLabel.toLocaleUpperCase('tr-TR'),
         minutes: recap.manifesto.minutes,
+        tracks: recap.manifesto.tracks,
+        artists: recap.manifesto.artists,
         coverArtId,
+      }
+    }
+
+    const peakDay: PeakDayData | null = recap.peakDay
+      ? {
+          day: recap.peakDay.day,
+          minutes: recap.peakDay.minutes,
+          plays: recap.peakDay.plays,
+          tracks: recap.peakDay.tracks.map((t) => ({
+            title: t.title,
+            artist: t.artist,
+            plays: t.plays,
+            image_url: t.image_url ?? null,
+          })),
+        }
+      : null
+
+    const topTracks: TopTrack[] = recap.topTracks
+
+    let obsession: ObsessionData | null = null
+    if (recap.obsession) {
+      obsession = {
+        title: recap.obsession.title,
+        artist: recap.obsession.artist,
+        plays: recap.obsession.plays,
+        hours: recap.obsession.hours,
+        sharePct: recap.obsession.share_pct,
+        spanDays: recap.obsession.span_days,
+        peakWindowPlays: recap.obsession.peak_window_plays,
+        peakWindowStart: recap.obsession.peak_window_start,
+        imageUrl: findObsessionImage(recap.obsession.title, topTracks, peakDay),
       }
     }
 
@@ -81,8 +119,6 @@ export default async function RecapDetailPage({
           title: recap.year !== null ? String(recap.year) : recap.periodLabel,
           coverArtId,
           issueLabel: recap.cover.issue_label,
-          // A13.7 + A13.2 + A13.8 — manifesto DİPNOTU (ayrı kart değil, plan gereği).
-          // Mevcut manifesto payload'ına eklenir; yoksa alan gelmez, satır basılmaz.
           manifesto: recap.manifesto
             ? {
                 ...recap.manifesto,
@@ -91,48 +127,21 @@ export default async function RecapDetailPage({
                 listening_age: recap.extras?.listening_age?.age,
               }
             : null,
-          // A13.3 — #1 sanatçıya gerçek dinleme SAATİ eklenir (yalnız ilk sıra).
-          // Ad eşleşmezse saat basılmaz: yanlış sanatçıya saat yazmaktansa hiç
-          // yazmamak doğru.
           topArtists: recap.topArtists.map((a, i) =>
             i === 0 && recap.extras?.number_one?.artist_name === a.name
               ? { ...a, hours: recap.extras.number_one.artist_hours }
               : a,
           ),
-          topTracks: recap.topTracks,
+          topTracks,
           discovery: recap.discovery,
           streak: recap.streak,
-          peakDay: recap.peakDay,
+          peakDay,
           soundscape: recap.soundscape
             ? { hourly: recap.soundscape.hourly, peakHour: recap.soundscape.peak_hour }
             : null,
-          // A13.1 — payload'dan geldiği gibi; cron örneklem yetersizse hiç yazmaz.
           mood: recap.mood,
-          // A13.5 — snake_case payload → camelCase prop.
-          obsession: recap.obsession
-            ? {
-                title: recap.obsession.title,
-                artist: recap.obsession.artist,
-                plays: recap.obsession.plays,
-                hours: recap.obsession.hours,
-                sharePct: recap.obsession.share_pct,
-                spanDays: recap.obsession.span_days,
-                peakWindowPlays: recap.obsession.peak_window_plays,
-                peakWindowStart: recap.obsession.peak_window_start,
-              }
-            : null,
-          // A13.6 — yalnız yıllıkta göster: bir ayda "baştan sona albüm"
-          // iddiası zayıf kalır (3 farklı şarkı bir ayda kolayca birikir).
-          topAlbums:
-            recap.year !== null
-              ? recap.topAlbums.map((a) => ({
-                  album: a.album,
-                  artist: a.artist,
-                  distinctTracks: a.distinct_tracks,
-                  plays: a.plays,
-                  hours: a.hours,
-                }))
-              : [],
+          obsession,
+          numberOne: buildNumberOne(recap.extras),
           yearMatrix,
           placard,
         }}

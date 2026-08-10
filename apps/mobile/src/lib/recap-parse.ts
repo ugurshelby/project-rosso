@@ -3,6 +3,7 @@
  */
 
 import { pickRecapCoverArt, type RecapCoverArtId } from './recap-cover'
+import { cleanTrackTitle } from './recap-clean-title'
 import type {
   RecapAlbum,
   RecapArtist,
@@ -13,6 +14,7 @@ import type {
   RecapManifestoEnriched,
   RecapManifestoPayload,
   RecapMood,
+  RecapNumberOne,
   RecapObsession,
   RecapPeakDay,
   RecapPlacard,
@@ -188,20 +190,59 @@ function buildYearMatrix(
   }
 }
 
+function buildNumberOne(extras: RecapExtras | null): RecapNumberOne | null {
+  const no = extras?.number_one
+  if (!no) return null
+  const showArtist = Boolean(no.artist_name && no.artist_hours != null && no.artist_hours > 0)
+  const showTrack = Boolean(no.track_title && no.track_hours != null && no.track_hours > 0)
+  if (!showArtist && !showTrack) return null
+  return {
+    artistName: no.artist_name,
+    artistHours: no.artist_hours,
+    trackTitle: no.track_title,
+    trackArtist: no.track_artist,
+    trackHours: no.track_hours,
+  }
+}
+
+function findObsessionImage(
+  title: string,
+  topTracks: RecapTrack[],
+  peakDay: RecapPeakDay | null,
+): string | null {
+  const norm = (s: string) => cleanTrackTitle(s).trim().toLowerCase()
+  const key = norm(title)
+  const fromTop = topTracks.find((t) => norm(t.title) === key)
+  if (fromTop?.image_url) return fromTop.image_url
+  const fromPeak = peakDay?.tracks.find((t) => norm(t.title) === key)
+  return fromPeak?.image_url ?? null
+}
+
+function enrichObsession(
+  obsession: RecapObsession | null,
+  topTracks: RecapTrack[],
+  peakDay: RecapPeakDay | null,
+): RecapObsession | null {
+  if (!obsession) return null
+  return {
+    ...obsession,
+    image_url: findObsessionImage(obsession.title, topTracks, peakDay),
+  }
+}
+
 function buildPlacard(
   year: number | null,
   periodLabel: string,
   manifesto: RecapManifestoPayload | null,
   coverArtId: RecapCoverArtId,
-  displayName: string | null,
 ): RecapPlacard | null {
   if (!manifesto || manifesto.minutes <= 0) return null
-  const trimmed = displayName?.trim()
   return {
-    displayName: trimmed || 'Rosso Dinleyicisi',
     volumeLabel:
       year !== null ? `VOL. ${year}` : periodLabel.toLocaleUpperCase('tr-TR'),
     minutes: manifesto.minutes,
+    tracks: manifesto.tracks,
+    artists: manifesto.artists,
     coverArtId,
   }
 }
@@ -209,12 +250,11 @@ function buildPlacard(
 /**
  * Donmuş payload → mobil `RecapDetailData`.
  * @param userId Kapak sanat tohumu (`userId:periodLabel`)
- * @param displayName Plaket adı — yoksa nötr ada
  */
 export function parseRecapDetail(
   row: RecapRawRow,
   userId: string,
-  displayName: string | null,
+  _displayName: string | null,
 ): RecapDetailData {
   const payload = row.payload ?? {}
   const yearMatch = /^\d{4}$/.exec(row.period_label)
@@ -230,7 +270,7 @@ export function parseRecapDetail(
   )
   const discovery = parseDiscovery(payload.discovery)
   const streak = (payload.streak ?? null) as RecapStreak | null
-  const peakDay = (payload.peak_day ?? null) as RecapPeakDay | null
+  const topTracks = (payload.top_tracks ?? []) as RecapTrack[]
 
   return {
     periodType: row.period_type,
@@ -240,16 +280,27 @@ export function parseRecapDetail(
     cover: (payload.cover ?? null) as RecapCoverPayload | null,
     manifesto,
     topArtists,
-    topTracks: (payload.top_tracks ?? []) as RecapTrack[],
+    topTracks,
     discovery,
     streak,
-    peakDay,
+    peakDay: (payload.peak_day ?? null) as RecapPeakDay | null,
     soundscape: (payload.soundscape ?? null) as RecapSoundscape | null,
     mood: (payload.mood ?? null) as RecapMood | null,
-    obsession: (payload.obsession ?? null) as RecapObsession | null,
+    obsession: enrichObsession(
+      (payload.obsession ?? null) as RecapObsession | null,
+      topTracks,
+      (payload.peak_day ?? null) as RecapPeakDay | null,
+    ),
+    numberOne: buildNumberOne(extras),
     topAlbums: (payload.top_albums ?? []) as RecapAlbum[],
     extras,
-    yearMatrix: buildYearMatrix(year, manifestoRaw, discovery, streak, peakDay),
-    placard: buildPlacard(year, row.period_label, manifestoRaw, coverArtId, displayName),
+    yearMatrix: buildYearMatrix(
+      year,
+      manifestoRaw,
+      discovery,
+      streak,
+      (payload.peak_day ?? null) as RecapPeakDay | null,
+    ),
+    placard: buildPlacard(year, row.period_label, manifestoRaw, coverArtId),
   }
 }

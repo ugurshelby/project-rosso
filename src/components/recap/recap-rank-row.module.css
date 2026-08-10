@@ -1,0 +1,178 @@
+/* Recap sıralama satırı — Kart 3 (sanatçı) ve Kart 4 (şarkı) kardeş deseni.
+   Mobil: blur'lu arka plan + cam katman + kare pul + metin + metrik.
+   ≥900px: editorial liste şeridi (blur kapanır). */
+
+.row {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.row + .row .glass {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.35);
+  transform: scale(1.15);
+}
+
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bg) 88%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 68%, transparent) 55%,
+    color-mix(in srgb, var(--bg) 52%, transparent) 100%
+  );
+  pointer-events: none;
+}
+
+.thumb {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  height: 64cqh;
+  max-height: 14cqh;
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--surface) 90%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 95%, transparent) 100%
+  );
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.text {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+}
+
+.rank {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: color-mix(in srgb, var(--color-text-primary) 45%, transparent);
+  margin: 0 0 2px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(0.9rem, 4.2cqh, 2rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.subtitle {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--color-text-primary) 60%, transparent);
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plays {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--color-text-primary) 78%, transparent);
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .row {
+    flex: 1 1 0;
+    min-height: 0;
+    gap: clamp(1rem, 2vw, 2rem);
+    padding: 0;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  }
+
+  .row:last-child {
+    box-shadow: none;
+  }
+
+  .row + .row .glass {
+    box-shadow: none;
+  }
+
+  .bg,
+  .glass {
+    display: none;
+  }
+
+  .thumb {
+    height: 62cqh;
+    max-height: clamp(56px, 11cqh, 104px);
+  }
+
+  .rank {
+    font-size: clamp(0.8rem, 1vw, 1.1rem);
+    color: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+    margin: 0 0 var(--space-1);
+  }
+
+  .title {
+    font-size: clamp(1.2rem, 1.6vw, 2rem);
+    line-height: 1.15;
+  }
+
+  .subtitle {
+    font-size: clamp(0.8rem, 1vw, 1.15rem);
+    color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+    margin-top: var(--space-1);
+  }
+
+  .plays {
+    font-size: clamp(0.85rem, 1.05vw, 1.25rem);
+    font-weight: 600;
+    color: color-mix(in srgb, var(--color-text-primary) 80%, transparent);
+  }
+}

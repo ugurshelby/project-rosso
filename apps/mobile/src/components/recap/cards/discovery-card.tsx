@@ -1,84 +1,87 @@
-import React, { useEffect, useRef } from 'react'
-import { Animated, StyleSheet, View } from 'react-native'
+import React, { useEffect, useMemo } from 'react'
+import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { RecapImage } from '../recap-image'
-import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapDiscovery } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapMonthLabel } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
+import { trUpper } from '@/lib/tr-case'
 import { colors, fontSize, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
 export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
   const reduced = usePrefersReducedMotion()
   const ay = formatRecapMonthLabel(data.month_start)
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-
-  useEffect(() => {
-    if (reduced) return
-    Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }).start()
-  }, [reduced, opacity])
+  const { width } = useWindowDimensions()
+  const sampleSize = Math.min(Math.floor((width - space[5] * 2 - space[4]) / 2), 140)
 
   return (
-    <RecapCardFrame style={recapCardChrome.pad}>
+    <RecapCardFrame backgroundColor={colors.bg}>
       <RecapCardGlow />
-      <Animated.View style={[styles.content, { opacity }]}>
-        <View style={styles.manifesto}>
-          <Text style={styles.eyebrow}>EN ÇOK KEŞFETTİĞİN AY</Text>
-          <RecapBigText style={styles.month}>{ay}</RecapBigText>
-          <RecapBigText style={styles.count}>
-            {formatNumber(data.new_artists)}
-            <Text style={styles.countUnit}> YENİ SANATÇI</Text>
-          </RecapBigText>
-          <Text style={styles.sub}>
-            {formatNumber(data.new_tracks)}
-            <Text style={styles.subUnit}> YENİ ŞARKI</Text>
-          </Text>
-        </View>
+      <FadeIn reduced={reduced}>
+        <View style={styles.content}>
+          <View style={styles.hero}>
+            <Text style={styles.eyebrow}>{trUpper('en çok keşfettiğin ay')}</Text>
+            <RecapBigText style={styles.month} minScale={0.55}>
+              {ay}
+            </RecapBigText>
 
-        <View style={styles.cells}>
-          {data.top_track ? (
-            <DiscoveryCell
-              label="ŞARKI"
-              title={data.top_track.title}
-              meta={data.top_track.artist}
-              uri={data.top_track.image_url}
-              offset
-            />
-          ) : null}
-          {data.top_artist ? (
-            <DiscoveryCell
-              label="SANATÇI"
-              title={data.top_artist.name}
-              uri={data.top_artist.image_url}
-            />
+            <View style={styles.stats}>
+              <View style={styles.stat}>
+                <RecapBigText style={styles.statValue}>{formatNumber(data.new_artists)}</RecapBigText>
+                <Text style={styles.statLabel}>{trUpper('yeni sanatçı')}</Text>
+              </View>
+              <View style={styles.stat}>
+                <RecapBigText style={styles.statValueSub}>{formatNumber(data.new_tracks)}</RecapBigText>
+                <Text style={styles.statLabel}>{trUpper('yeni şarkı')}</Text>
+              </View>
+            </View>
+          </View>
+
+          {(data.top_track || data.top_artist) ? (
+            <View style={styles.samples}>
+              {data.top_track ? (
+                <DiscoverySample
+                  label="keşfettiğin şarkı"
+                  name={data.top_track.title}
+                  uri={data.top_track.image_url}
+                  size={sampleSize}
+                />
+              ) : null}
+              {data.top_artist ? (
+                <DiscoverySample
+                  label="keşfettiğin sanatçı"
+                  name={data.top_artist.name}
+                  uri={data.top_artist.image_url}
+                  size={sampleSize}
+                />
+              ) : null}
+            </View>
           ) : null}
         </View>
-      </Animated.View>
+      </FadeIn>
     </RecapCardFrame>
   )
 }
 
-function DiscoveryCell({
+function DiscoverySample({
   label,
-  title,
-  meta,
+  name,
   uri,
-  offset,
+  size,
 }: {
   label: string
-  title: string
-  meta?: string | null
+  name: string
   uri: string | null
-  offset?: boolean
+  size: number
 }) {
   return (
-    <View style={[styles.cell, offset && styles.cellOffset]}>
-      <View style={styles.square}>
+    <View style={[styles.sample, { width: size }]}>
+      <View style={[styles.square, { width: size, height: size }]}>
         {uri ? (
           <RecapImage uri={uri} style={styles.squareImg} contentFit="contain" />
         ) : (
@@ -87,86 +90,153 @@ function DiscoveryCell({
           </View>
         )}
       </View>
-      <Text style={styles.capLabel}>{label}</Text>
-      <Text style={styles.capTitle}>{title}</Text>
-      {meta ? <Text style={styles.capMeta}>{meta}</Text> : null}
+      <Text style={styles.sampleLabel}>{trUpper(label)}</Text>
+      <RecapBigText style={styles.sampleName} lines={2} minScale={0.7}>
+        {name}
+      </RecapBigText>
     </View>
   )
 }
 
+function FadeIn({
+  children,
+  reduced,
+}: {
+  children: React.ReactNode
+  reduced: boolean
+}) {
+  if (reduced) return <View style={styles.fadeWrap}>{children}</View>
+  return <FadeInAnimated>{children}</FadeInAnimated>
+}
+
+function FadeInAnimated({ children }: { children: React.ReactNode }) {
+  const opacity = useMemo(() => new Animated.Value(0), [])
+  const translateY = useMemo(() => new Animated.Value(14), [])
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }),
+      Animated.spring(translateY, {
+        toValue: 0,
+        stiffness: 380,
+        damping: 34,
+        useNativeDriver: true,
+      }),
+    ]).start()
+  }, [opacity, translateY])
+
+  return (
+    <Animated.View style={[styles.fadeWrap, { opacity, transform: [{ translateY }] }]}>
+      {children}
+    </Animated.View>
+  )
+}
+
 const styles = StyleSheet.create({
-  content: { flex: 1 },
-  manifesto: { flex: 1, justifyContent: 'center' },
+  fadeWrap: {
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: space[5],
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: space[6],
+  },
+  hero: {
+    alignItems: 'center',
+    gap: space[4],
+    width: '100%',
+    maxWidth: 360,
+  },
   eyebrow: {
     fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.4,
+    fontWeight: '600',
+    letterSpacing: 1.6,
     color: colors.textTertiary,
-    marginBottom: space[2],
+    textAlign: 'center',
   },
   month: {
     fontFamily: fontFamily.display,
     fontSize: 42,
     color: colors.textPrimary,
     letterSpacing: -1,
-    marginBottom: space[4],
+    textAlign: 'center',
+    width: '100%',
   },
-  count: {
+  stats: {
+    alignItems: 'center',
+    gap: space[3],
+    width: '100%',
+  },
+  stat: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  statValue: {
     fontFamily: fontFamily.display,
     fontSize: 32,
+    fontWeight: '900',
     color: colors.textPrimary,
+    letterSpacing: -0.5,
+    textAlign: 'center',
   },
-  countUnit: {
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.5)',
-  },
-  sub: {
-    fontSize: 22,
-    fontWeight: '700',
+  statValueSub: {
+    fontFamily: fontFamily.display,
+    fontSize: 26,
+    fontWeight: '800',
     color: colors.textSecondary,
-    marginTop: space[2],
+    letterSpacing: -0.5,
+    textAlign: 'center',
   },
-  subUnit: {
-    fontSize: fontSize.xs,
+  statLabel: {
+    fontSize: 9,
+    fontWeight: '600',
+    letterSpacing: 1.4,
     color: 'rgba(255,255,255,0.45)',
+    textAlign: 'center',
   },
-  cells: {
+  samples: {
     flexDirection: 'row',
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
     gap: space[4],
-    marginTop: space[4],
+    width: '100%',
+    maxWidth: 320,
   },
-  cell: { maxWidth: '46%' },
-  cellOffset: { marginTop: space[6] },
+  sample: {
+    alignItems: 'center',
+    gap: space[2],
+    flex: 1,
+    maxWidth: 140,
+  },
   square: {
-    width: 88,
-    height: 88,
-    backgroundColor: '#131317',
+    backgroundColor: colors.surface,
     borderRadius: 2,
     overflow: 'hidden',
-    marginBottom: space[2],
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-  squareImg: { width: '100%', height: '100%' },
+  squareImg: {
+    width: '100%',
+    height: '100%',
+  },
   squareFallback: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  capLabel: {
+  sampleLabel: {
     fontSize: 9,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 1.2,
     color: colors.textTertiary,
+    textAlign: 'center',
   },
-  capTitle: {
+  sampleName: {
     fontSize: fontSize.sm,
     fontWeight: '700',
     color: colors.textPrimary,
-  },
-  capMeta: {
-    fontSize: fontSize.xs,
-    color: colors.textSecondary,
-    marginTop: 2,
+    textAlign: 'center',
   },
 })

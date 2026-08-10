@@ -1,125 +1,134 @@
-import React, { useEffect, useRef } from 'react'
-import { Animated, StyleSheet, View, type ViewStyle } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
-import { Text } from '@/components/ui'
+import React, { useEffect, useMemo } from 'react'
+import { Animated, StyleSheet, View } from 'react-native'
+import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
 import { RecapBigText } from '../recap-big-text'
-import { RecapCardFrame } from '../recap-card-frame'
-import { recapCardChrome } from '../recap-card-chrome'
+import { RecapStatGrid } from '../recap-stat-grid'
 import type { RecapYearMatrix } from '@/lib/recap-types'
+import type { RecapStatCellData } from '@/lib/recap-stat-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatNumber } from '@/lib/format'
-import { colors, fontSize, space } from '@/theme/tokens'
+import { trUpper } from '@/lib/tr-case'
+import { colors, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
 function fmt(v: number | null): string {
   return v === null ? '—' : formatNumber(v)
 }
 
-export function RecapYearMatrixCard({ data }: { data: RecapYearMatrix }) {
+function buildStatCells(data: RecapYearMatrix): RecapStatCellData[] {
+  const cells: RecapStatCellData[] = []
+  if (data.newArtists !== null) {
+    cells.push({ value: fmt(data.newArtists), label: 'yeni sanatçı' })
+  }
+  if (data.streakDays !== null) {
+    cells.push({ value: fmt(data.streakDays), label: 'gün seri' })
+  }
+  if (data.peakDayLabel) {
+    cells.push({ value: data.peakDayLabel, label: 'zirve gün' })
+  }
+  return cells
+}
+
+export function RecapYearMatrixCard({
+  data,
+  periodLabel,
+}: {
+  data: RecapYearMatrix
+  periodLabel?: string
+}) {
   const reduced = usePrefersReducedMotion()
-  const cells = [
-    { label: 'TOPLAM', value: fmt(data.minutes), unit: 'DAKİKA', pos: styles.tl },
-    {
-      label: 'EN ÇOK KEŞİF',
-      value: fmt(data.newArtists),
-      unit: data.newArtists === null ? undefined : 'YENİ SANATÇI',
-      pos: styles.tr,
-    },
-    { label: 'EN UZUN SERİ', value: fmt(data.streakDays), unit: 'GÜN', pos: styles.bl },
-    { label: 'ZİRVE GÜN', value: data.peakDayLabel ?? '—', pos: styles.br },
-  ]
+  const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR') ?? 'YIL ÖZETİ'
+  const statCells = useMemo(() => buildStatCells(data), [data])
+  const opacity = useMemo(() => new Animated.Value(reduced ? 1 : 0), [reduced])
+
+  useEffect(() => {
+    if (reduced) return
+    Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }).start()
+  }, [reduced, opacity])
 
   return (
-    <RecapCardFrame backgroundColor="#0a0910" style={recapCardChrome.pad}>
-      <LinearGradient
-        colors={['rgba(124,92,255,0.08)', 'transparent', 'rgba(255,255,255,0.03)']}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-      <View style={styles.grid}>
-        {cells.map((c, i) => (
-          <MatrixCell
-            key={c.label}
-            label={c.label}
-            value={c.value}
-            unit={c.unit}
-            style={c.pos}
-            delay={i * 60}
-            reduced={reduced}
-          />
-        ))}
-      </View>
+    <RecapCardFrame>
+      <RecapCardGlow />
+      <Animated.View style={[styles.content, { opacity }]}>
+        <View style={styles.poster}>
+          <View style={styles.eyebrowRow}>
+            <View style={styles.eyebrowRule} />
+            <RecapBigText style={styles.eyebrow}>{eyebrow}</RecapBigText>
+            <View style={styles.eyebrowRule} />
+          </View>
+
+          <View style={styles.heroStack}>
+            <View style={styles.hero}>
+              <RecapBigText style={styles.heroValue} minScale={0.45}>
+                {fmt(data.minutes)}
+              </RecapBigText>
+              <RecapBigText style={styles.heroUnit}>{trUpper('dakika')}</RecapBigText>
+            </View>
+            <View style={styles.heroHorizon} />
+          </View>
+
+          <RecapStatGrid cells={statCells} animate={false} />
+        </View>
+      </Animated.View>
     </RecapCardFrame>
   )
 }
 
-function MatrixCell({
-  label,
-  value,
-  unit,
-  style,
-  delay,
-  reduced,
-}: {
-  label: string
-  value: string
-  unit?: string
-  style: ViewStyle
-  delay: number
-  reduced: boolean
-}) {
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-  const translateY = useRef(new Animated.Value(reduced ? 0 : 16)).current
-
-  useEffect(() => {
-    if (reduced) return
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 280, delay, useNativeDriver: true }),
-      Animated.spring(translateY, { toValue: 0, stiffness: 380, damping: 34, delay, useNativeDriver: true }),
-    ]).start()
-  }, [reduced, delay, opacity, translateY])
-
-  return (
-    <Animated.View style={[styles.cell, style, { opacity, transform: [{ translateY }] }]}>
-      <Text style={styles.label}>{label}</Text>
-      <RecapBigText style={styles.value}>{value}</RecapBigText>
-      {unit ? <Text style={styles.unit}>{unit}</Text> : null}
-    </Animated.View>
-  )
-}
-
 const styles = StyleSheet.create({
-  grid: {
+  content: { flex: 1 },
+  poster: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: space[6],
+    gap: space[6],
+  },
+  eyebrowRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[3],
+    width: '80%',
+    maxWidth: 280,
   },
-  cell: {
-    width: '50%',
-    padding: space[3],
-    justifyContent: 'center',
+  eyebrowRule: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.2)',
   },
-  tl: { alignItems: 'flex-start', justifyContent: 'flex-start' },
-  tr: { alignItems: 'flex-end', justifyContent: 'flex-start' },
-  bl: { alignItems: 'flex-start', justifyContent: 'flex-end' },
-  br: { alignItems: 'flex-end', justifyContent: 'flex-end' },
-  label: {
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+  eyebrow: {
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 2.4,
     color: colors.textTertiary,
-    marginBottom: space[2],
   },
-  value: {
+  heroStack: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  hero: {
+    alignItems: 'center',
+    gap: space[1],
+    paddingHorizontal: space[2],
+  },
+  heroValue: {
     fontFamily: fontFamily.display,
-    fontSize: 32,
+    fontSize: 56,
+    fontWeight: '900',
     color: colors.textPrimary,
-    letterSpacing: -1,
+    letterSpacing: -2,
+    textAlign: 'center',
   },
-  unit: {
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.45)',
-    marginTop: space[1],
+  heroUnit: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 3,
+    color: colors.textTertiary,
+  },
+  heroHorizon: {
+    width: 72,
+    height: 2,
+    marginTop: space[4],
+    backgroundColor: 'rgba(255,255,255,0.35)',
+    borderRadius: 1,
   },
 })

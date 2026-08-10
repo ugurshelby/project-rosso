@@ -1,91 +1,205 @@
-/* Kart 9 — "The Grid Matrix Poster" (Plan 01 §5.5).
-   Kutu çizgisiz 2×2, hücreler dış köşelere itilir → orta "artı" boşluğu. */
+/* Kart 12 — Yıl özeti. Manifesto ile aynı poster + stat-grid ailesi. */
 
 .frame {
   position: relative;
   height: 100%;
   width: 100%;
-  overflow: hidden;
-  background: #060507;
+  background: var(--bg);
   container-type: size;
+  overflow: hidden;
 }
 
-/* Yumuşak gradient doku — Rosso accent'inden türetilmiş sıcak-koyu bulut
-   (§5.5.3). Token kullanılır (hardcoded hex YASAK); off-white metin
-   kontrastını bozmayacak düşük yoğunlukta. */
-.texture {
+.atmosphere {
   position: absolute;
   inset: 0;
-  z-index: 0;
   background:
-    radial-gradient(60% 50% at 20% 15%,
-      color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(55% 45% at 85% 90%,
-      color-mix(in srgb, var(--color-accent-gold, var(--color-accent)) 15%, transparent) 0%, transparent 70%),
-    linear-gradient(160deg, #0b0a0d 0%, #060507 100%);
+    radial-gradient(
+      ellipse 90% 55% at 50% 18%,
+      color-mix(in srgb, var(--color-text-primary) 11%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 70% 45% at 82% 88%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 12% 72%,
+      color-mix(in srgb, var(--accent-hover) 8%, transparent),
+      transparent 55%
+    );
+  pointer-events: none;
 }
 
-/* Görünmez 2×2 grid — 100dvh dolu, ayraç/çizgi YOK (§5.5.1). */
-.grid {
+.beam {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  width: min(68cqw, 520px);
+  height: 58%;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-text-primary) 14%, transparent) 0%,
+    color-mix(in srgb, var(--color-text-primary) 4%, transparent) 38%,
+    transparent 72%
+  );
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.content {
   position: relative;
   z-index: 1;
   height: 100%;
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  padding: clamp(2.5rem, 9cqh, 5rem) clamp(1.5rem, 6cqw, 4rem);
-  gap: var(--space-4);
-}
-
-.cell {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: clamp(var(--space-4), 4cqh, var(--space-6));
+  padding: clamp(3.5rem, 10cqh, 6rem) var(--space-5) clamp(3.5rem, 11cqh, 6.5rem);
   min-width: 0;
 }
 
-/* Köşelere itme — orta boşluk "artı" gibi belirginleşsin (§5.5.1). */
-.tl { align-items: flex-start; justify-content: flex-start; text-align: left; }
-.tr { align-items: flex-end;   justify-content: flex-start; text-align: right; }
-.bl { align-items: flex-start; justify-content: flex-end;   text-align: left; }
-.br { align-items: flex-end;   justify-content: flex-end;   text-align: right; }
-
-.label {
-  font-family: var(--font-mono);
-  font-size: clamp(9px, 1.4cqw, 11px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.5);
+.poster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(var(--space-4), 5cqh, var(--space-7));
+  width: min(100%, 44rem);
+  min-width: 0;
+  flex: 1;
 }
 
-.value {
+.eyebrowRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(100%, 20rem);
+}
+
+.eyebrowRule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-text-primary) 35%, transparent),
+    transparent
+  );
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
+  white-space: nowrap;
+}
+
+.heroStack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.heroHalo {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: min(88cqw, 480px);
+  height: min(42cqw, 220px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-text-primary) 12%, transparent) 0%,
+    transparent 68%
+  );
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.2rem, 1.2cqh, 0.45rem);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: var(--space-2);
+}
+
+.heroValue {
   font-family: var(--font-display);
   font-weight: 900;
-  /* off-white — saf beyaz değil (§5.5.3). */
-  color: #f4f1ee;
-  font-size: clamp(2rem, 11cqw, 4.5rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-  overflow-wrap: anywhere;
+  font-size: clamp(2.25rem, 36cqw, 9rem);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(
+    180deg,
+    var(--color-text-primary) 0%,
+    color-mix(in srgb, var(--color-text-primary) 78%, transparent) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
 }
 
-.unit {
+.heroUnit {
   font-family: var(--font-mono);
-  font-size: clamp(10px, 2cqw, 14px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgba(244, 241, 238, 0.55);
+  font-weight: 600;
+  font-size: clamp(0.625rem, 2.6cqw, 0.8125rem);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text-primary) 42%, transparent);
 }
 
-/* Dar mobilde köşe-itme yerine dikey akış okunurluğu korur ama grid kalır. */
-@container (max-width: 380px) {
-  .value {
-    font-size: clamp(1.6rem, 13cqw, 3rem);
+.heroHorizon {
+  width: clamp(4rem, 22cqw, 9rem);
+  height: 2px;
+  margin-top: clamp(var(--space-3), 2.5cqh, var(--space-5));
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 20%,
+    color-mix(in srgb, var(--color-text-primary) 85%, transparent) 50%,
+    color-mix(in srgb, var(--color-text-primary) 55%, transparent) 80%,
+    transparent
+  );
+  box-shadow: 0 0 20px color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+}
+
+@media (min-width: 900px) {
+  .heroValue {
+    font-size: clamp(3.5rem, 38cqw, 9rem);
+  }
+
+  .content {
+    padding-inline: clamp(var(--space-6), 4vw, var(--space-10));
   }
 }

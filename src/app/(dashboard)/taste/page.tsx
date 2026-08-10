@@ -167,7 +167,19 @@ export default async function TastePage() {
         className={styles.identityPlate}
         style={{ '--identity-color': dominantGenreColor } as React.CSSProperties}
       >
-        <VibeCardArt id={vibeCardId} className={styles.plateArt} />
+        {/* 🔴 LCP ELEMANI — ölçüldü (lighthouse/10-08-2026/taste.json).
+            Lighthouse'un `lcp-breakdown` düğümü tam olarak bu `img.plateArt`'ı
+            gösteriyor: 378×755 px, sayfanın en büyük görünür boyaması. Sahne
+            dekoru olması onu LCP olmaktan çıkarmıyor — tarayıcı "dekor" diye
+            bir kavram tanımıyor, en büyük pikseli sayıyor.
+            `priority` → lazy + düşük öncelik kalkar, görsel HTML ile birlikte
+            keşfedilir; ölçülen 3.331 ms'lik `resourceLoadDelay` hedefi budur. */}
+        <VibeCardArt
+          id={vibeCardId}
+          className={styles.plateArt}
+          priority
+          sizes="(min-width: 768px) 60vw, 100vw"
+        />
         <div className={styles.plateBlurLayer} aria-hidden="true" />
         <IdentityHero identity={identity} dominantGenreColor={dominantGenreColor} />
         <VibeCardHero seed={user.id} vibeCardId={vibeCardId} />

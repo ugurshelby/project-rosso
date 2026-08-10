@@ -1,0 +1,64 @@
+'use client'
+
+import { motion, useReducedMotion } from 'motion/react'
+import styles from './number-one-card.module.css'
+
+export interface NumberOneData {
+  artistName: string | null
+  artistHours: number | null
+  trackTitle: string | null
+  trackArtist: string | null
+  trackHours: number | null
+}
+
+const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+
+export function NumberOneCard({ data }: { data: NumberOneData }) {
+  const reduced = useReducedMotion()
+  const showArtist =
+    data.artistName && data.artistHours !== null && data.artistHours > 0
+  const showTrack =
+    data.trackTitle && data.trackHours !== null && data.trackHours > 0
+
+  const spring = reduced
+    ? { duration: 0 }
+    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+
+  return (
+    <div className={styles.frame}>
+      <div className={styles.glow} aria-hidden />
+
+      <div className={styles.content}>
+        <motion.div
+          className={styles.hero}
+          initial={reduced ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={spring}
+        >
+          <span className={styles.eyebrow}>#1&apos;e ayırdığın süre</span>
+
+          {showArtist ? (
+            <div className={styles.block}>
+              <p className={styles.hours}>{nf.format(data.artistHours!)}</p>
+              <span className={styles.unit}>saat · sanatçı</span>
+              <p className={styles.name}>{data.artistName}</p>
+            </div>
+          ) : null}
+
+          {showTrack ? (
+            <div className={`${styles.block} ${showArtist ? styles.blockSecondary : ''}`}>
+              <p className={showArtist ? styles.hoursSm : styles.hours}>
+                {nf.format(data.trackHours!)}
+              </p>
+              <span className={styles.unit}>saat · şarkı</span>
+              <p className={styles.name}>{data.trackTitle}</p>
+              {data.trackArtist ? (
+                <p className={styles.subname}>{data.trackArtist}</p>
+              ) : null}
+            </div>
+          ) : null}
+        </motion.div>
+      </div>
+    </div>
+  )
+}

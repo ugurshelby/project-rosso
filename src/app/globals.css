@@ -15,41 +15,55 @@
 
 /* ═══════════════════════════════════════════════════════════════
    DEEP VIOLET — tek palet
+   OKLCH kaynak modeli: docs/design/rosso-kimligi/renk-token-mimari.md
+   Denetim: npm run audit:colors
    ═══════════════════════════════════════════════════════════════ */
 :root {
-  /* ─── Prompt adları (kanonik) ─── */
-  --bg:            #0A0910;
-  --surface:       #16141F;
-  --surface-hi:    #1F1C2C;   /* hover */
-  --border:        #2A2637;
+  /* ─── Primitive eksen (OKLCH — yeni ton türetirken bu hue/chroma kullan) ───
+     accent hue ≈ 277.5° · nötr hue ≈ 285° (mor sıcaklığı)
+     Örnek: --accent ≈ oklch(58.2% 0.237 277.5)
+             --bg     ≈ oklch(12.5% 0.015 285)  */
+  --primitive-hue-accent: 277.5;
+  --primitive-hue-neutral: 285;
 
-  --text:          #F4F4F5;
-  --muted:         #A5A0B5;
+  /* ─── Prompt adları (kanonik) — OKLCH çıktı, HEX ile görsel parity korunur ─── */
+  --bg:            oklch(12.5% 0.015 285);
+  --surface:       oklch(17.8% 0.022 285);
+  --surface-hi:    oklch(21% 0.028 285);   /* hover */
+  --border:        oklch(28% 0.030 285);
+
+  --text:          oklch(97.3% 0.002 285);
+  --muted:         oklch(72% 0.025 285);
   /* ⚠ ÖLÇÜLDÜ (2026-08-01): referans paketin #6E6980'i surface üzerinde
      3,46:1 — AA (4,5) altında. Bugün yalnız gerçekten üçüncül yerlerde
      (placeholder, tire, meta) kullanılıyor, ama bir gün küçük bir metne
      düşerse sessizce okunmaz olurdu. Hue korunarak AA'nın üstüne çekildi.
      Eşik EN AÇIK zemine göre seçilir (surface-hi = hover): 4,76:1 · surface
      5,20:1 · bg 5,67:1. Hiyerarşi bozulmuyor — hâlâ belirgin sönük. */
-  --faint:         #8B85A6;
+  --faint:         oklch(62% 0.040 285);
 
-  --accent:        #7C5CFF;
-  --accent-hover:  #9D84FF;
+  --accent:        oklch(58.2% 0.237 277.5);
+  --accent-hover:  oklch(66% 0.20 277.5);
   /* ⚠ ÖLÇÜLDÜ (2026-08-01, WCAG luminance): referans paket `--on-accent`i
      #FFFFFF veriyordu ama beyaz metin accent üstünde 4.35:1 — AA (4,5) ALTINDA,
      hover renginde (#9D84FF) ise 2.93:1'e düşüyor: net ihlal. #7C5CFF orta
      parlaklıkta bir mor; beyaz da siyah da rahat geçmiyor. Koyu metin her iki
      durumda güvenli: accent'te 4.56:1, hover'da 6.78:1. Göz kararı bunu
      görmezdi — buton metni hover'da okunmaz hâle geliyordu. */
-  --on-accent:     #0A0910;
-  --glow:          rgba(124, 92, 255, 0.25);
+  --on-accent:     oklch(12.5% 0.015 285);
+  --glow:          oklch(58.2% 0.237 277.5 / 0.25);
+
+  /* ─── Mood hero kartı (Listeler — tek bilinçli renk sapması, §4.1) ─── */
+  --mood-hero-bg:     oklch(22% 0.035 305);
+  --mood-hero-border: oklch(32% 0.065 35);
+  --mood-hero-icon:   oklch(88% 0.14 95);
 
   /* ─── Veri yoğunluğu rampası — grafik, ısı haritası, bar ─── */
-  --v1: rgba(124, 92, 255, 0.85);
-  --v2: rgba(124, 92, 255, 0.62);
-  --v3: rgba(124, 92, 255, 0.42);
-  --v4: rgba(124, 92, 255, 0.26);
-  --v5: rgba(124, 92, 255, 0.14);
+  --v1: oklch(58.2% 0.237 277.5 / 0.85);
+  --v2: oklch(58.2% 0.237 277.5 / 0.62);
+  --v3: oklch(58.2% 0.237 277.5 / 0.42);
+  --v4: oklch(58.2% 0.237 277.5 / 0.26);
+  --v5: oklch(58.2% 0.237 277.5 / 0.14);
 
   /* ─── Veri görselleştirme kategori renkleri ───
      YALNIZ bar/yüzde/tür etiketinde. Kart zeminine, butona veya
@@ -73,9 +87,9 @@
 
   --color-bg:              var(--bg);
   --color-bg-elevated:     var(--surface);
-  --color-bg-sunken:       #06050C;
+  --color-bg-sunken:       oklch(10% 0.012 285);
   --color-border:          var(--border);
-  --color-border-strong:   #3A3550;
+  --color-border-strong:   oklch(35% 0.035 285);
 
   --color-surface:         var(--surface);
   --color-surface-hover:   var(--surface-hi);
@@ -90,15 +104,19 @@
   --color-text-muted:      var(--faint);
   --color-text-inverse:    var(--bg);
 
-  --color-nav-bg:          #0C0B13;
-  --color-nav-border:      #211E2D;
+  --color-nav-bg:          oklch(13% 0.018 285);
+  --color-nav-border:      oklch(22% 0.025 285);
 
   /* ─── Semantik ─── */
-  --color-success:         #10B981;
-  --color-warning:         #F59E0B;
-  --color-error:           #EF4444;
-  --color-error-hover:     #DC2626;
-  --color-info:            #3B82F6;
+  --color-success:         oklch(69.6% 0.17 162);
+  --color-warning:         oklch(75.2% 0.15 75);
+  --color-error:           oklch(63.7% 0.21 25);
+  --color-error-hover:     oklch(68% 0.19 25); /* accent-hover gibi L↑ — on-error ile AA */
+  /* ⚠ ÖLÇÜLDÜ (2026-08-10): açık metin error zemininde 3,42:1 — AA altı.
+     Dolu hata yüzeylerinde koyu metin (accent ile aynı zemin rengi). */
+  --on-error:              oklch(12.5% 0.015 285);
+  --color-error-on:        var(--on-error);
+  --color-info:            oklch(62.3% 0.19 255);
 
   /* ─── Platform (marka renkleri — dokunulmaz) ─── */
   --color-spotify:         #1DB954;

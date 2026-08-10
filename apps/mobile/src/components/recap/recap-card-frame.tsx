@@ -2,6 +2,7 @@ import React from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useStageChrome } from '@/components/scene'
+import { colors } from '@/theme/tokens'
 
 /**
  * Recap kart zemini — chrome payını UYGULAYAN çerçeve.
@@ -31,7 +32,7 @@ import { useStageChrome } from '@/components/scene'
  */
 export function RecapCardFrame({
   children,
-  backgroundColor = '#050506',
+  backgroundColor = colors.bgSunken,
   style,
   /**
    * Chrome payını uygulama. Kapak kartı gibi **tam kanvas** isteyen

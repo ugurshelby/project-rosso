@@ -78,7 +78,7 @@
 /* Danger — kırmızı solid (silme, bağlantı kesme) */
 .danger {
   background: var(--color-error);
-  color: var(--color-text-inverse);
+  color: var(--color-error-on);
 }
 .danger:hover:not(:disabled) {
   background: var(--color-error-hover);

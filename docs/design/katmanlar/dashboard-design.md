@@ -67,10 +67,10 @@ Tüm renkler **tek dosyada** CSS değişkeni olarak tanımlıdır:
 ```
 --bg            #0A0910      --text          #F4F4F5
 --surface       #16141F      --muted         #A5A0B5
---surface-hi    #1F1C2C      --faint         #6E6980
+--surface-hi    #1F1C2C      --faint         #8B85A6
 --border        #2A2637
 
---accent        #7C5CFF      --on-accent     #FFFFFF
+--accent        #7C5CFF      --on-accent     #0A0910
 --accent-hover  #9D84FF      --glow          rgba(124,92,255,.25)
 
 /* veri yoğunluğu rampası — grafik, ısı haritası, bar */

@@ -6,7 +6,10 @@ const isProd = process.env.NODE_ENV === "production";
  * Content-Security-Policy.
  * Supabase'e (REST/Realtime/Storage) bağlantıya izin verir. Next/dev için
  * 'unsafe-eval' yalnızca development'ta; production'da kaldırılır.
- * styled-components + Tailwind inline stil ürettiği için style-src 'unsafe-inline'.
+ * Tailwind inline stil ürettiği için style-src 'unsafe-inline'.
+ * (2026-08-10: styled-components projeden tamamen kalktı; gerekçe artık
+ * yalnız Tailwind. CSP bu yüzden SIKILAMADI — Tailwind tek başına yeterli
+ * sebep.)
  *
  * NOT (Fable 5 #2): script-src 'unsafe-inline' bilinçli. Nonce-tabanlı CSP denendi
  * (2026-07-08) ama Next.js 16'nın kendi hydration inline-script'lerine nonce
@@ -50,7 +53,13 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "recharts"],
   },
   compiler: {
-    styledComponents: true,
+    /*
+     * 2026-08-10 — `styledComponents: true` KALDIRILDI. Efendim'in kararıyla
+     * 20 ölü tasarım bileşeni ve `styled-components` bağımlılığı silindi;
+     * ölçüldü: barrel (`components/design/index.ts`) hiçbir yerden import
+     * edilmiyordu, dışarıdan yalnız `AcceptCookies` ve `ErrorCard` doğrudan
+     * çağrılıyordu ve ikisi de styled kullanmıyor.
+     */
     // Production build'de console.* temizlenir; hata/uyarı korunur.
     removeConsole: isProd ? { exclude: ["error", "warn"] } : false,
   },

@@ -79,19 +79,27 @@ function sentBody(): Record<string, unknown> {
   return JSON.parse(init.body as string) as Record<string, unknown>
 }
 
+/**
+ * 🔐 S4 (2026-08-10): route artık `spotifyTrackId`'yi doğruluyor
+ * (22 karakter base62). Eski fixture `'t1'` idi — gerçek Spotify
+ * kimliği değil; kapı eklenince 400 döndürdü ve testler düştü.
+ * Fixture GERÇEĞE uyduruldu, ayrıca kapının kendisi test edildi.
+ */
+const GECERLI_ID = '4cOdK2wGLETKBW3PvgPWqT'
+
 describe('POST /api/playlists/[id]/tracks', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('returns 401 when not authenticated', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null)
-    const res = await POST(makeRequest('POST', { spotifyTrackId: 't1' }), routeContext)
+    const res = await POST(makeRequest('POST', { spotifyTrackId: GECERLI_ID }), routeContext)
     expect(res.status).toBe(401)
   })
 
   it('returns 429 when rate limited', async () => {
     mockUser()
     mockRateLimit(false)
-    const res = await POST(makeRequest('POST', { spotifyTrackId: 't1' }), routeContext)
+    const res = await POST(makeRequest('POST', { spotifyTrackId: GECERLI_ID }), routeContext)
     expect(res.status).toBe(429)
   })
 
@@ -102,7 +110,7 @@ describe('POST /api/playlists/[id]/tracks', () => {
     mockSupabase({ platform_id: 'spotify-pl-1' })
     mockSpotifyOk('new-snap')
 
-    const res = await POST(makeRequest('POST', { spotifyTrackId: 't1' }), routeContext)
+    const res = await POST(makeRequest('POST', { spotifyTrackId: GECERLI_ID }), routeContext)
 
     expect(res.status).toBe(200)
     expect(global.fetch).toHaveBeenCalledWith(
@@ -122,7 +130,7 @@ describe('DELETE /api/playlists/[id]/tracks', () => {
     mockSupabase({ platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' })
     mockSpotifyOk('newer-snap')
 
-    const res = await DELETE(makeRequest('DELETE', { spotifyTrackId: 't1' }), routeContext)
+    const res = await DELETE(makeRequest('DELETE', { spotifyTrackId: GECERLI_ID }), routeContext)
 
     expect(res.status).toBe(200)
     expect(sentBody().snapshot_id).toBe('current-snap')
@@ -138,10 +146,31 @@ describe('DELETE /api/playlists/[id]/tracks', () => {
     mockSupabase({ platform_id: 'spotify-pl-1', snapshot_id: 'current-snap' })
     mockSpotifyOk('newer-snap')
 
-    await DELETE(makeRequest('DELETE', { spotifyTrackId: 't1' }), routeContext)
+    await DELETE(makeRequest('DELETE', { spotifyTrackId: GECERLI_ID }), routeContext)
 
     const body = sentBody()
-    expect(body.items).toEqual([{ uri: 'spotify:track:t1' }])
+    expect(body.items).toEqual([{ uri: `spotify:track:${GECERLI_ID}` }])
     expect(body.tracks).toBeUndefined()
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────
+// S4 — Spotify id biçim kapısı (2026-08-10)
+// ─────────────────────────────────────────────────────────────────────
+describe('spotifyTrackId doğrulaması', () => {
+  const routeContext = { params: Promise.resolve({ id: 'p1' }) }
+
+  it.each([
+    ['boş', ''],
+    ['kısa', 'abc'],
+    ['boşluklu', '4cOdK2wGLETKBW3Pvg Pq'],
+    ['URI enjeksiyonu', '4cOdK2wGLETKBW3Pvg","x'],
+    ['sayı', 12345 as unknown as string],
+  ])('geçersiz id (%s) 400 döner — Spotify\'a hiç gitmez', async (_ad, deger) => {
+    const res = await POST(
+      makeRequest('POST', { spotifyTrackId: deger }),
+      routeContext,
+    )
+    expect(res.status).toBe(400)
   })
 })

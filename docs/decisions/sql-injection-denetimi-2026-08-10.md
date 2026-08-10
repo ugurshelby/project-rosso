@@ -225,8 +225,17 @@ if (typeof year !== 'number' || !Number.isInteger(year)
 `.eq('user_id', user.id)` var → sahiplik zorlanıyor. Başkasının
 `jobId`'si gönderilse bile 404 döner.
 
-Gerçek boşluk: `playlists/[id]/tracks` ve `export/upload` —
-manuel doğrulama izi bulunamadı, ayrıca incelenmeli.
+🔴 **UYGULAMADA DÜZELTİLDİ (2026-08-10):** iki route satır satır okundu.
+
+- `playlists/[id]/tracks` → **gerçek boşluktu.** `spotifyTrackId` hiç
+  doğrulanmadan URI'ye gömülüyordu (`spotify:track:${...}`). SQL
+  enjeksiyonu değil (DB'ye gitmiyor) ama **URI enjeksiyonu**: boşluk,
+  tırnak veya virgül içeren değer Spotify isteğinin gövdesini bozabilir.
+  → `SPOTIFY_ID_RE` (22 karakter base62) kapısı **iki handler'a da**
+  eklendi (POST + DELETE).
+- `export/upload` → ⚠ **YANLIŞ ALARM.** Zod yok ama `validateUpload()`
+  ile korunuyor: uzantı (`.zip`), MIME beyaz listesi, boyut (0 < x ≤
+  500 MB). "Şema yok = güvensiz" varsayımı burada da yanlış çıktı.
 
 **Öneri:** 7 route `validateJsonBody` desenine geçirilsin.
 Öncelik değil (RLS + sahiplik kontrolü tutuyor), ama tutarlılık ve

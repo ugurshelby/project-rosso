@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
@@ -23,6 +23,7 @@ import {
   useCommentRequests,
   useRequestMatch,
   usePassCandidate,
+  useDismissSuggestion,
   useRespondMatchRequest,
   useRespondComment,
   type MatchSlot,
@@ -155,6 +156,33 @@ function MatchTab({
   const offline = useOnlineStatus()
   const request = useRequestMatch()
   const pass = usePassCandidate()
+  const dismiss = useDismissSuggestion()
+
+  /**
+   * FAZ EŞLEŞME-V2 · FAZ 7 — öneri reddi (eşleşme "Geç"inden AYRI).
+   *
+   * 🔴 Kaza koruması: Efendim *"elim çarpınca direkt gitmesin kazayla"*
+   *    dedi. Native `Alert` kullanılıyor — `SettingsScreen`'deki çıkış
+   *    onayıyla aynı desen (kendi versiyonumu yazmadım).
+   * ⚠ `suggestion_passes`'e yazar; eşleşme havuzunu ETKİLEMEZ.
+   */
+  const oneriReddet = React.useCallback(
+    (candidateId: string, ad: string) => {
+      Alert.alert(
+        'Bu öneriyi kaldır?',
+        `${ad} önerilerinde bir daha gösterilmeyecek. Eşleşmelerini etkilemez.`,
+        [
+          { text: 'Vazgeç', style: 'cancel' },
+          {
+            text: 'Kaldır',
+            style: 'destructive',
+            onPress: () => dismiss.mutate(candidateId),
+          },
+        ],
+      )
+    },
+    [dismiss],
+  )
 
   /*
    * FAZ 16.2 — profil fotoğrafları. Ölçüm: 34 kullanıcının 34'ünde ana foto
@@ -259,9 +287,14 @@ function MatchTab({
                 affinityPct={c.affinityPct}
                 sharedRare={c.sharedRare}
                 meta={c.source === 'contrast' ? 'Zıt kutup önerisi' : 'Keşif önerisi'}
-                busy={request.isPending || pass.isPending}
+                busy={request.isPending || dismiss.isPending}
                 onRequest={() => request.mutate(c.candidateId)}
-                onPass={() => pass.mutate(c.candidateId)}
+                onPass={() =>
+                  oneriReddet(
+                    c.candidateId,
+                    c.displayName ?? c.username ?? 'Bu kişi',
+                  )
+                }
               />
             ))
           )}

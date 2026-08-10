@@ -182,7 +182,18 @@ export function useRequestMatch() {
   })
 }
 
-/** "Geç" — adayı bugünlük atla. D5 pas sinyali skora dönüyor (0246). */
+/**
+ * "Geç" — adayı EŞLEŞME havuzundan çıkarır (`match_passes`).
+ *
+ * ⚠ 2026-08-10 (FAZ EŞLEŞME-V2): eski not *"D5 pas sinyali skora
+ *   dönüyor (0246)"* ARTIK GEÇERSİZ — pas cezası kaldırıldı.
+ *   Efendim: *"müzik zevkimiz uyuşsa bile ben birini dış görünüşü
+ *   yüzünden beğenmemiş olabilirim; pas geçince sistemin bana müzik
+ *   zevkime uymayanları göstermesi saçma."* Pas artık yalnız o adayı
+ *   havuzdan çıkarır, başka hiçbir skoru etkilemez.
+ *
+ * 🔴 Öneri reddi AYRIDIR → `useDismissSuggestion`.
+ */
 export function usePassCandidate() {
   const qc = useQueryClient()
   return useMutation({
@@ -192,6 +203,31 @@ export function usePassCandidate() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['match-slots'] })
+      void qc.invalidateQueries({ queryKey: ['suggestions'] })
+    },
+  })
+}
+
+/**
+ * Öneriyi reddet — **eşleşme "Geç"inden AYRI** (FAZ EŞLEŞME-V2, FAZ 7).
+ *
+ * `suggestion_passes` tablosuna yazar, `match_passes`'e DOKUNMAZ.
+ * Efendim: *"geçmişte eşleşmeyi reddettiğim biri burada çıkabilir
+ * sorun yok, önerilerde reddettiğim biri algoritmadan çıkar."*
+ *
+ * ⚠ Kaza koruması çağıranda: ekran önce `Alert` ile onay sormalı.
+ */
+export function useDismissSuggestion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (candidateId: string) => {
+      const { error } = await supabase.rpc('dismiss_suggestion', {
+        p_candidate: candidateId,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      // Yalnız öneriler tazelenir — eşleşme slotları etkilenmez.
       void qc.invalidateQueries({ queryKey: ['suggestions'] })
     },
   })

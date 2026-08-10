@@ -134,6 +134,70 @@ const contrastReport = CONTRAST_PAIRS.map(({ fg, bg, label, min }) => {
   }
 })
 
+
+/* ═══════════════════════════════════════════════════════════════════
+   OKLCH ↔ HEX PARITY — 2026-08-10'da eklendi
+   ═══════════════════════════════════════════════════════════════════
+   🔴 NEDEN: Bu betik "0 ihlal" derken globals.css'teki OKLCH değerleri
+   marka morunu **8,7 derece** kaydırmıştı (#7C5CFF → #625CFF, kırmızı
+   kanalı 26 birim düşük). Betik yalnız hardcoded hex arıyordu;
+   OKLCH dönüşümünün DOĞRULUĞUNU hiç kontrol etmiyordu.
+   Yeşil rapor kanıt değildir — ölçtüğü şeye bak.
+
+   Artık: OKLCH token'ları sRGB'ye çevrilip referans HEX ile
+   karşılaştırılır. Kanal başına 2 birimden büyük fark = ihlal. */
+
+const OKLCH_REFERANS = {
+  '--bg': '#0A0910',
+  '--surface': '#16141F',
+  '--surface-hi': '#1F1C2C',
+  '--border': '#2A2637',
+  '--text': '#F4F4F5',
+  '--muted': '#A5A0B5',
+  '--faint': '#8B85A6',
+  '--accent': '#7C5CFF',
+  '--accent-hover': '#9D84FF',
+}
+
+function oklchToRgb(L, C, H) {
+  const h = (H * Math.PI) / 180
+  const a = C * Math.cos(h)
+  const b2 = C * Math.sin(h)
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b2
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b2
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b2
+  const l = l_ ** 3, m = m_ ** 3, s2 = s_ ** 3
+  const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s2
+  const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s2
+  const b3 = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s2
+  const f = (x) => {
+    const v = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055
+    return Math.round(Math.max(0, Math.min(1, v)) * 255)
+  }
+  return { r: f(r), g: f(g), b: f(b3) }
+}
+
+const cssKaynak = readFileSync(path.join(ROOT, 'src/app/globals.css'), 'utf8')
+const parityIhlalleri = []
+for (const [token, refHex] of Object.entries(OKLCH_REFERANS)) {
+  const m = cssKaynak.match(
+    new RegExp(`${token}:\\s*oklch\\(([\\d.]+)%\\s+([\\d.]+)\\s+([\\d.]+)\\)`),
+  )
+  if (!m) continue
+  const got = oklchToRgb(Number(m[1]) / 100, Number(m[2]), Number(m[3]))
+  const ref = parseHex(refHex)
+  const fark = Math.max(
+    Math.abs(got.r - ref.r), Math.abs(got.g - ref.g), Math.abs(got.b - ref.b),
+  )
+  if (fark > 2) {
+    parityIhlalleri.push({
+      token, refHex,
+      uretilen: '#' + [got.r, got.g, got.b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase(),
+      maxKanalFarki: fark,
+    })
+  }
+}
+
 const report = {
   generatedAt: new Date().toISOString().slice(0, 10),
   summary: {
@@ -145,6 +209,7 @@ const report = {
   topViolations: violations.slice(0, 25),
   contrast: contrastReport,
   contrastFailures: contrastReport.filter((c) => !c.aaNormal && c.label.includes('yasak') === false),
+  oklchParityIhlalleri: parityIhlalleri,
 }
 
 const outPath = path.join(ROOT, 'docs/design/rosso-kimligi/renk-denetim-raporu.json')
@@ -153,3 +218,11 @@ writeFileSync(outPath, JSON.stringify(report, null, 2))
 console.log(`Renk denetimi tamamlandı → ${path.relative(ROOT, outPath)}`)
 console.log(`İhlal dosyası: ${report.summary.violationFiles}, toplam hex: ${report.summary.violationHexCount}`)
 console.log(`Kontrast başarısız (kanonik çiftler): ${report.contrastFailures.length}`)
+console.log(`OKLCH↔HEX parity ihlali: ${parityIhlalleri.length}`)
+for (const i of parityIhlalleri) {
+  console.error(
+    `  🔴 ${i.token}: ${i.refHex} beklenirken ${i.uretilen} üretiliyor ` +
+      `(kanal farkı ${i.maxKanalFarki})`,
+  )
+}
+if (parityIhlalleri.length > 0) process.exitCode = 1

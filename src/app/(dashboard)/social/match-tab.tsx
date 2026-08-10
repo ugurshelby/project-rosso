@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
 import type { MatchFilters } from '@/lib/social/match-filters'
-import { requestMatch, passCandidate } from '@/lib/social/discover-actions'
+import { requestMatch, passCandidate, dismissSuggestion } from '@/lib/social/discover-actions'
+import { Modal } from '@/components/ui/modal'
 import { MatchFiltersPanel } from './match-filters-panel'
 import styles from './social.module.css'
 
@@ -76,6 +77,41 @@ export function MatchTab({
     [toast],
   )
 
+  /**
+   * FAZ EŞLEŞME-V2 · FAZ 7 — öneri reddi.
+   *
+   * 🔴 İKİ SEBEPLE eşleşme "Geç"inden AYRI:
+   *   1. Farklı tablo: `dismiss_suggestion` → `suggestion_passes`.
+   *      Efendim: *"geçmişte eşleşmeyi reddettiğim biri burada
+   *      çıkabilir sorun yok."* `match_passes`'e yazsaydı iki havuz
+   *      birbirine karışırdı.
+   *   2. **Kaza koruması**: Efendim *"elim çarpınca direkt gitmesin
+   *      kazayla"* dedi → önce onay sorulur.
+   */
+  const [onayBekleyen, setOnayBekleyen] = useState<DiscoverCandidate | null>(null)
+
+  const onSuggestionPass = useCallback((candidateId: string) => {
+    const aday = suggestions.find((c) => c.candidateId === candidateId)
+    if (aday) setOnayBekleyen(aday)
+  }, [suggestions])
+
+  const onayla = useCallback(() => {
+    const aday = onayBekleyen
+    if (!aday) return
+    setOnayBekleyen(null)
+    setBusyId(aday.candidateId)
+    startTransition(async () => {
+      const res = await dismissSuggestion(aday.candidateId)
+      if (res.ok) {
+        setSuggestions((prev) => prev.filter((s) => s.candidateId !== aday.candidateId))
+        toast('info', 'Öneri kaldırıldı.')
+      } else {
+        toast('error', res.error)
+      }
+      setBusyId(null)
+    })
+  }, [onayBekleyen, toast])
+
   return (
     <div className={styles.page}>
       {/* Filtre paneli — sayfa başlığı artık /social'da (sekme şeridiyle). */}
@@ -127,12 +163,35 @@ export function MatchTab({
                   candidate={cand}
                   busy={pending && busyId === cand.candidateId}
                   onRequest={onRequest}
-                  onPass={onPass}
+                  onPass={onSuggestionPass}
                 />
               ))}
             </div>
           )}
       </section>
+
+      {/* FAZ 7 — kaza koruması. Efendim: "elim çarpınca direkt gitmesin."
+          Native <dialog> kullanılıyor (focus trap + Escape tarayıcıdan). */}
+      <Modal
+        open={onayBekleyen !== null}
+        onClose={() => setOnayBekleyen(null)}
+        title="Bu öneriyi kaldır?"
+      >
+        <p className={styles.lede}>
+          <strong>
+            {onayBekleyen?.displayName ?? onayBekleyen?.username ?? 'Bu kişi'}
+          </strong>{' '}
+          önerilerinde bir daha gösterilmeyecek. Eşleşmelerini etkilemez.
+        </p>
+        <div className={styles.actions}>
+          <Button variant="ghost" onClick={() => setOnayBekleyen(null)}>
+            Vazgeç
+          </Button>
+          <Button variant="danger" onClick={onayla}>
+            Kaldır
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }
@@ -162,9 +221,6 @@ function Avatar({
   )
 }
 
-// ── Uyum% + üç kulvar (Şu An / Değişmeyenler / Nadir Ortak) — hero vurgulu ──
-// Üç kulvar AYRI hesaplanır (bkz. docs/plans/active/eslesme-motoru-uc-kulvar-plani.md),
-// ortalama alınmaz; hangi kulvar bu adayı öne çıkardıysa (matchType) o vurgulanır.
 /**
  * Uyum yüzdesi bloğu.
  *

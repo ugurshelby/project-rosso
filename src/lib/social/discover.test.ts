@@ -30,13 +30,19 @@ const slotSatiri = {
   bio: 'bio',
   main_photo_path: 'u/1.jpg',
   state: 'active',
-  match_type: 'evergreen',
-  now_affinity_pct: 61.4,
-  evergreen_affinity_pct: 88.7,
-  rare_affinity_pct: 40.2,
-  now_overlap: 0.56,
-  evergreen_overlap: 0.79,
-  rare_score: 0.31,
+  // ⚠ FAZ EŞLEŞME-V2 (2026-08-10): kulvarlar kaldırıldı, motor tek skor
+  //   üretiyor. Yeni partiler `'score'` taşır.
+  match_type: 'score',
+  // ⚠ Üç kolon da AYNI değeri taşır (0261). Eskiden fixture 61.4/88.7/40.2
+  //   gibi ONDALIK değerler kullanıyordu; ÖLÇÜLDÜ: `_affinity_pct_v2`
+  //   **integer** döndürüyor, ondalık gelmesi imkânsız.
+  now_affinity_pct: 89,
+  evergreen_affinity_pct: 89,
+  rare_affinity_pct: 89,
+  // ⚠ FAZ 4'ten beri bu kolonlar ORTAK SAYISI taşır (eski: şerit örtüşmesi).
+  now_overlap: 212,
+  evergreen_overlap: 105,
+  rare_score: 0,
   shared_rare: ['Ahmet Kaya', 'Warkings'],
   shared_artist_count: 105,
   shared_track_count: 212,
@@ -58,26 +64,43 @@ describe('getMatchSlots', () => {
     expect(r.slots).toHaveLength(1)
     const s = r.slots[0]!
     expect(s.candidateId).toBe('c1')
-    expect(s.matchType).toBe('evergreen')
+    expect(s.matchType).toBe('score')
     expect(s.sharedArtistCount).toBe(105)
     expect(s.sharedTrackCount).toBe(212)
     expect(s.avatarUrl).toBe('https://imza/1.jpg')
   })
 
-  it('hero yüzdesi match_type ile AYNI kulvardan gelir', async () => {
-    // ⚠ Üç kulvar ortalanmaz (Efendim kararı 2026-07-13). Hangi kulvar
-    // adayı öne çıkardıysa kartın büyük yüzdesi ONUN olmalı.
+  it('yüzde RPC çıktısından OLDUĞU GİBİ taşınır (yeniden hesaplanmaz)', async () => {
+    // ⚠ Tek gösterim kaynağı kuralı: yüzde DB'de üretilir, istemci
+    //   dokunmaz. 2026-08-07'de istemci ham skordan üretince herkes %1
+    //   çıkmıştı.
     rpc.mockResolvedValue({ data: [slotSatiri], error: null })
     const r = await getMatchSlots()
-    expect(r.slots[0]!.affinityPct).toBe(89) // evergreen 88.7 → yuvarlanır
+    expect(r.slots[0]!.affinityPct).toBe(89)
   })
 
-  it('üç kulvarın yüzdesi ayrı ayrı taşınır', async () => {
-    rpc.mockResolvedValue({ data: [slotSatiri], error: null })
+  it('🔴 ortak nokta yoksa yüzde NULL gelir — "%0" GÖSTERİLMEZ', async () => {
+    // FAZ EŞLEŞME-V2 kırmızı çizgisi: eski sistemde ortak şarkısı olmayan
+    // 351 çift ortalama %45 uyum görüyordu (davranış tek başına
+    // konuşuyordu). `Math.round(null)` **0** verir — o yüzden
+    // dönüştürülmüyor; null null kalmalı.
+    rpc.mockResolvedValue({
+      data: [{
+        ...slotSatiri,
+        now_affinity_pct: null,
+        evergreen_affinity_pct: null,
+        rare_affinity_pct: null,
+      }],
+      error: null,
+    })
     const s = (await getMatchSlots()).slots[0]!
-    expect(s.nowAffinityPct).toBe(61)
-    expect(s.evergreenAffinityPct).toBe(89)
-    expect(s.rareAffinityPct).toBe(40)
+    expect(s.affinityPct).toBeNull()
+    expect(s.nowAffinityPct).toBeNull()
+  })
+
+  it('match_type `score` korunur (kulvarlar kaldırıldı)', async () => {
+    rpc.mockResolvedValue({ data: [slotSatiri], error: null })
+    expect((await getMatchSlots()).slots[0]!.matchType).toBe('score')
   })
 
   it('bilinmeyen match_type güvenli varsayılana (now) düşer', async () => {
@@ -151,9 +174,27 @@ describe('getSuggestions', () => {
     expect(r.suggestions[0]!.source).toBe('contrast')
   })
 
-  it('bilinmeyen kaynak `social` varsayılanına düşer', async () => {
-    rpc.mockResolvedValue({ data: [{ ...oneriSatiri, source: 'uydurma' }], error: null })
-    expect((await getSuggestions()).suggestions[0]!.source).toBe('social')
+  it('kaynak eşlemesi: social_2/social_3 → social, gerisi → contrast', async () => {
+    // ⚠ FAZ EŞLEŞME-V2 (0260): kaynak artık 'social_2' | 'social_3' |
+    //   'behavior'. Eski 'contrast' değeri ÜRETİLMİYOR. Sosyal çevreden
+    //   gelmeyen her şey keşif kovasına düşer.
+    for (const [kaynak, beklenen] of [
+      ['social_2', 'social'],
+      ['social_3', 'social'],
+      ['behavior', 'contrast'],
+      ['uydurma', 'contrast'],
+    ] as const) {
+      rpc.mockResolvedValue({ data: [{ ...oneriSatiri, source: kaynak }], error: null })
+      expect((await getSuggestions()).suggestions[0]!.source).toBe(beklenen)
+    }
+  })
+
+  it('🔴 öneride uyum yüzdesi HER ZAMAN null', async () => {
+    // Öneride müzik örtüşmesi ölçülmüyor; sosyal yakınlık + dinleme
+    // alışkanlığı ölçülüyor. Yüzde basmak "zevkiniz %X uyuşuyor"
+    // yanılgısı üretirdi.
+    rpc.mockResolvedValue({ data: [{ ...oneriSatiri, affinity_pct: null }], error: null })
+    expect((await getSuggestions()).suggestions[0]!.affinityPct).toBeNull()
   })
 
   it('limit RPC parametresine geçirilir', async () => {

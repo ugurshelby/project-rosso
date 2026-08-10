@@ -1542,6 +1542,57 @@ export type Database = {
         }
         Relationships: []
       }
+      suggestion_daily_pkg: {
+        Row: {
+          batch_date: string
+          candidate_id: string
+          created_at: string
+          id: string
+          score: number
+          source: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          batch_date: string
+          candidate_id: string
+          created_at?: string
+          id?: string
+          score: number
+          source: string
+          state?: string
+          user_id: string
+        }
+        Update: {
+          batch_date?: string
+          candidate_id?: string
+          created_at?: string
+          id?: string
+          score?: number
+          source?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      suggestion_passes: {
+        Row: {
+          created_at: string
+          passed_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          passed_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          passed_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sync_rules: {
         Row: {
           conflict_policy: string
@@ -2401,6 +2452,14 @@ export type Database = {
       }
       behavior_similarity: { Args: { a: string; b: string }; Returns: number }
       block_user: { Args: { p_target: string }; Returns: undefined }
+      behavior_affinity: {
+        Args: { a: string; b: string }
+        Returns: number
+      }
+      build_suggestion_batch: {
+        Args: { p_date?: string; p_limit?: number; p_user_id: string }
+        Returns: number
+      }
       budget_check_and_consume: {
         Args: { p_count?: number; p_scope: string }
         Returns: {
@@ -2518,6 +2577,10 @@ export type Database = {
           spotify_id: string
         }[]
       }
+      dismiss_suggestion: {
+        Args: { p_candidate: string }
+        Returns: boolean
+      }
       daylist_identity_contrast: {
         Args: { p_user_id: string }
         Returns: {
@@ -2622,7 +2685,7 @@ export type Database = {
       get_incoming_match_requests: {
         Args: { p_limit?: number }
         Returns: {
-          affinity_pct: number
+          affinity_pct: number | null
           age: number
           bio: string
           created_at: string
@@ -2712,13 +2775,13 @@ export type Database = {
           bio: string
           candidate_id: string
           display_name: string
-          evergreen_affinity_pct: number
+          evergreen_affinity_pct: number | null
           evergreen_overlap: number
           main_photo_path: string
           match_type: string
-          now_affinity_pct: number
+          now_affinity_pct: number | null
           now_overlap: number
-          rare_affinity_pct: number
+          rare_affinity_pct: number | null
           rare_score: number
           shared_artist_count: number
           shared_rare: Json
@@ -2863,7 +2926,7 @@ export type Database = {
       get_suggestions: {
         Args: { p_limit?: number; p_user_id?: string }
         Returns: {
-          affinity_pct: number
+          affinity_pct: number | null
           age: number
           bio: string
           candidate_id: string

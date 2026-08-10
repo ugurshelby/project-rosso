@@ -298,7 +298,12 @@ export interface Suggestion {
   displayName: string | null
   age: number | null
   bio: string | null
-  affinityPct: number
+  /**
+   * 🔴 FAZ EŞLEŞME-V2: öneride uyum yüzdesi HER ZAMAN null. Burada müzik
+   * örtüşmesi değil, sosyal yakınlık + dinleme alışkanlığı ölçülüyor;
+   * yüzde basmak "zevkiniz %X uyuşuyor" yanılgısı üretirdi.
+   */
+  affinityPct: number | null
   sharedRare: string[]
   source: 'social' | 'contrast'
 }
@@ -324,7 +329,7 @@ export function useSuggestions() {
         display_name: string | null
         age: number | null
         bio: string | null
-        affinity_pct: number
+        affinity_pct: number | null
         shared_rare: unknown
         source: string
       }
@@ -334,11 +339,13 @@ export function useSuggestions() {
         displayName: r.display_name,
         age: r.age,
         bio: r.bio,
-        affinityPct: Math.round(Number(r.affinity_pct)),
+        // 🔴 NULL korunur — Math.round(Number(null)) NaN verir.
+        affinityPct: r.affinity_pct == null ? null : Math.round(Number(r.affinity_pct)),
         sharedRare: Array.isArray(r.shared_rare)
           ? (r.shared_rare as unknown[]).filter((v): v is string => typeof v === 'string')
           : [],
-        source: r.source === 'contrast' ? 'contrast' : 'social',
+        // ⚠ Kaynak artık 'social_2' | 'social_3' | 'behavior' (0260).
+        source: r.source === 'social_2' || r.source === 'social_3' ? 'social' : 'contrast',
       }))
     },
     staleTime: cacheFor('social').staleTime,

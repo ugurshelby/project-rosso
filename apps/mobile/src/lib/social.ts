@@ -19,13 +19,19 @@ export interface MatchSlot {
   displayName: string | null
   age: number | null
   bio: string | null
-  affinityPct: number
+  /**
+   * 🔴 FAZ EŞLEŞME-V2 (2026-08-10): **null olabilir.** Ortak şarkı/sanatçı
+   * yoksa RPC NULL döner ve yüzde HİÇ gösterilmez. `Math.round(Number(null))`
+   * **NaN** verir — dönüştürmeden önce null kontrolü şart.
+   */
+  affinityPct: number | null
   sharedRare: string[]
   sharedArtistCount: number
   sharedTrackCount: number
   /** `active` → aksiyon alınabilir · `requested` → istek gönderilmiş. */
   state: 'active' | 'requested'
-  matchType: 'now' | 'evergreen' | 'rare'
+  /** ⚠ Kulvarlar kaldırıldı; yeni partiler `'score'` taşır. */
+  matchType: 'now' | 'evergreen' | 'rare' | 'score'
 }
 
 /**
@@ -55,7 +61,7 @@ export function useMatchSlots() {
         bio: string | null
         state: string
         match_type: string
-        now_affinity_pct: number
+        now_affinity_pct: number | null
         shared_rare: unknown
         shared_artist_count: number | null
         shared_track_count: number | null
@@ -68,7 +74,8 @@ export function useMatchSlots() {
         age: r.age,
         bio: r.bio,
         // Üç kulvar da AYNI kaynaktan geliyor (0239 O5) — herhangi biri yeter.
-        affinityPct: Math.round(Number(r.now_affinity_pct)),
+        // 🔴 NULL korunur — NaN üretmemek için Number() ÖNCE null kontrolü.
+        affinityPct: r.now_affinity_pct == null ? null : Math.round(Number(r.now_affinity_pct)),
         sharedRare: Array.isArray(r.shared_rare)
           ? (r.shared_rare as unknown[]).filter((v): v is string => typeof v === 'string')
           : [],
@@ -76,7 +83,9 @@ export function useMatchSlots() {
         sharedTrackCount: Number(r.shared_track_count ?? 0),
         state: r.state === 'requested' ? 'requested' : 'active',
         matchType:
-          r.match_type === 'evergreen' || r.match_type === 'rare' ? r.match_type : 'now',
+          r.match_type === 'evergreen' || r.match_type === 'rare' || r.match_type === 'score'
+            ? r.match_type
+            : 'now',
       }))
     },
     ...cacheFor('social'),

@@ -110,7 +110,7 @@
   line-height: 1.1;
   color: var(--color-text-primary);
   margin: clamp(var(--space-2), 2cqh, var(--space-3)) 0 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .subname {
@@ -119,7 +119,7 @@
   letter-spacing: 0.05em;
   color: color-mix(in srgb, var(--color-text-primary) 55%, transparent);
   margin: 0.15rem 0 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 900px) {

@@ -65,8 +65,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(var(--space-4), 5cqh, var(--space-7));
+  /* 🔴 2026-08-10 — MOBİLDE ALT KÜRELER KESİLİYORDU.
+     `space-between` + `.heroOrb { flex: 1 }` yörünge kürelerini alt
+     kenara YAPIŞTIRIYORDU; kürelerin `box-shadow` glow'u (40px)
+     padding'in dışına taşıp alt şeridin altında kalıyordu.
+
+     ÖLÇÜLDÜ (375×812): içerik ~284px, kullanılabilir alan 716px —
+     yani **432px boşluk vardı**. Sorun yer darlığı değil, dağıtım.
+     `center` ile küme ortalanır, glow her iki yanda nefes alır. */
+  justify-content: center;
+  gap: clamp(var(--space-5), 6cqh, var(--space-8));
 }
 
 .heroOrb {
@@ -74,7 +82,7 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(var(--space-3), 3cqh, var(--space-5));
-  flex: 1;
+  /* ⚠ `flex: 1` KALDIRILDI: kabı doldurup yörüngeyi dibe itiyordu. */
   justify-content: center;
 }
 

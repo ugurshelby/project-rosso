@@ -83,7 +83,7 @@
   font-size: clamp(0.95rem, 3.6cqw, 1.9rem);
   line-height: 1.08;
   color: #fff;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .artist {
@@ -91,7 +91,7 @@
   font-size: clamp(0.55rem, 1.7cqw, 0.8rem);
   letter-spacing: 0.05em;
   color: rgba(255, 255, 255, 0.46);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .numbers {

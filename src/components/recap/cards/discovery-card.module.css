@@ -33,8 +33,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(var(--space-4), 5cqh, var(--space-7));
+  /* 🔴 2026-08-10 — mobilde ORTADA DEV BOŞLUK.
+     `space-between` içeriği üst ve alt uçlara itiyordu; 375×812'de
+     ekranın ortası tamamen boş kalıyordu (ekran görüntüsüyle
+     doğrulandı). Plan §"hiçbir ekranın alt yarısı boş kalmayacak"
+     bunun tersini istiyor: içerik dikeyde DENGELİ dağılmalı.
+     `center` + daha geniş `gap` ile küme ortalanır. */
+  justify-content: center;
+  gap: clamp(var(--space-6), 8cqh, var(--space-10));
   text-align: center;
 }
 
@@ -113,8 +119,10 @@
   gap: clamp(var(--space-4), 5cqw, var(--space-6));
   width: min(100%, 24rem);
   min-width: 0;
-  flex: 1;
-  max-height: 42cqh;
+  /* ⚠ `flex: 1` KALDIRILDI: kap `center` olunca gereksiz — görselleri
+     dikeyde gerip alt boşluğa itiyordu. `max-height` de kalktı; kare
+     oran (`aspect-ratio: 1/1`) yüksekliği zaten belirliyor. */
+  max-height: none;
 }
 
 .sample {
@@ -181,7 +189,7 @@
   line-height: 1.15;
   color: var(--color-text-primary);
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;

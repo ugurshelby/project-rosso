@@ -89,13 +89,25 @@
 .title {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(0.9rem, 4.2cqh, 2rem);
-  line-height: 1.04;
+  /* 🔴 2026-08-10 — MOBİLDE İSİMLER ORTADAN BÖLÜNÜYORDU.
+     Ekran görüntüsüyle doğrulandı (375px): "Madrig/al", "Nightc/all",
+     "Camba/z". Sebep `overflow-wrap: anywhere` idi — kelimeyi HERHANGİ
+     bir harften bölme izni veriyordu. `break-word` yalnız *sığmayan*
+     uzun kelimeyi böler, normal kelimeleri kelime sınırından sarar.
+
+     ⚠ Aynı hata recap genelinde **14 yerde** vardı; hepsi düzeltildi.
+
+     `hyphens: auto` da kaldırıldı: Türkçe hece bölme sözlüğü tarayıcıda
+     güvenilir değil ve display fontta tire görsel gürültü yapıyor.
+
+     Font 4.2cqh → 3.4cqh: 5 satırlık listede "Palaye Royale" gibi iki
+     kelimeli isimler 2 satıra sığsın (aksi halde line-clamp kesiyordu). */
+  font-size: clamp(0.9rem, 3.4cqh, 2rem);
+  line-height: 1.08;
   letter-spacing: -0.02em;
   color: var(--color-text-primary);
   margin: 0;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;

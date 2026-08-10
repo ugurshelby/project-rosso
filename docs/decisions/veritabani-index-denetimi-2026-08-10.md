@@ -285,3 +285,65 @@ E5 zaten o planın sonucunu bekliyor.
 - **80 günlük toplam** okundu; son 7 günün profili farklı olabilir.
 - `reactivate_small_artist_pending`'in 452 ms'sinin **ne kadarı SELECT,
   ne kadarı UPDATE** ayrıştırılmadı. E1 uygulanmadan önce ayrıştırılmalı.
+
+---
+
+## 13. E4 SONUCU (2026-08-10, uygulama turu)
+
+### ✅ E1 uygulandı — ölçülen kazanç
+
+`tracks((artists[1]))` ifade index'i (migration 0263):
+
+| | Süre | Plan |
+|---|---:|---|
+| Önce | 64,9 ms | `Seq Scan on tracks` 31.715 satır |
+| Sonra | **20,2 ms** | `Index Scan using idx_tracks_first_artist` |
+
+⚠ **İlk ölçüm 76,8 ms gösterip "gerileme" gibi durdu** — sebep soğuk
+okumaydı (`Buffers: read=57`). Sıcak tur 20,2 ms. Tek turluk ölçüme
+güvenilseydi index yanlışlıkla geri alınırdı.
+
+### 🔵 E2'nin asıl cevabı — bakım işi SIFIR sonuç üretiyor
+
+`reactivate_small_artist_pending`'in ağır sorgusu `rows=0` döndürüyor:
+2.063 pending kaydın sanatçılarından **hiçbiri 5 track eşiğini
+geçmiyor**. İş her turda koşup hiçbir şey aktive etmiyor.
+
+Artık 20 ms (ucuz), ama *"neden hiç aktive olmuyor?"* ayrı bir **ürün
+sorusu** — eşik (5) fazla yüksek olabilir ya da kuyruk kalıcı olarak
+tıkalı. Ana plana yazıldı.
+
+### 🔴 E4 — `get_journey_years` kök nedeni: DİSKE TAŞAN SIRALAMA
+
+`EXPLAIN ANALYZE` (içteki ağır sorgu, 124.685 satır):
+
+```
+Sort Method: external merge  Disk: 6136kB
+Execution Time: 1379 ms
+```
+
+Ölçüldü: `work_mem = 2184 kB` (2,1 MB) ama sıralama **6,1 MB** istiyor.
+Fark diske yazılıyor — sürenin çoğu bu.
+
+⚠ **Kod tarafında çözülemiyor:** sorgu zaten `user_id` index'ini
+kullanıyor (`Index Only Scan`), `tracks` join'i de gerekli. Sorun plan
+seçimi değil **bellek tavanı**.
+
+⚠ **Aynı sorgu ikinci turda 253 ms** döndü — plan birebir aynı, tek
+fark cache. Yani "1,4 sn" rakamı **soğuk** senaryodur; kullanıcı ilk
+açılışta bunu görür, sonraki açılışlarda görmez.
+
+🚫 **`work_mem` DEĞİŞTİRİLMEDİ.** Bu bir altyapı ayarı (CLAUDE.md §6
+"dur ve sor" listesinde) ve **tüm veritabanını** etkiler: her bağlantı
+o kadar bellek ayırabilir, yanlış değer OOM üretir. Efendim'in kararı.
+
+**Seçenekler (Efendim'e):**
+1. `work_mem`'i sorgu bazında yükselt (`SET LOCAL work_mem` — yalnız o
+   fonksiyonun içinde, güvenli yol)
+2. Journey verisini **paketle** — `journey_year_pkg` tablosu zaten var
+   ve cron doldurabiliyor; RPC canlı hesap yerine paketten okur
+   (mimarinin geri kalanıyla tutarlı: "UI hesaplamaz, paket okur")
+3. Dokunma — soğuk açılışta 1,4 sn, sonraki turlarda 253 ms
+
+📌 Öneri: **(2)**. `journey_year_pkg` altyapısı hazır, "cron üretir UI
+okur" deseni projede zaten kurulu ve 1,4 sn'yi tamamen ortadan kaldırır.

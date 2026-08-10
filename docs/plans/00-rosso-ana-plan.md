@@ -271,61 +271,18 @@ Yanlış giderse production beyaz ekran.
 > çıkış kodu 1) ve **nöbetçinin kendisi kasten bozularak sınandı**:
 > kaymayı yakaladı (`#7C5CFF` beklenirken `#625CFF`, kanal farkı 26).
 
-### 🔐 FAZ SQLI-SERTLEŞTİRME — denetim raporu okunup iyileştirmeler yapılacak (YENİ)
-
-📄 **Denetim raporu (2026-08-10, kod + canlı ölçüm):**
-`[decisions/sql-injection-denetimi-2026-08-10.md](../decisions/sql-injection-denetimi-2026-08-10.md)`
-
-**Sonuç: SQL injection yüzeyi YOK — bu yapısal bir sonuç.** Uygulama ham
-SQL yazmıyor; her şey PostgREST istemcisi + `SECURITY DEFINER` RPC
-üzerinden, ikisi de girdiyi **parametre** olarak taşıyor.
-Ölçüldü: `$queryRaw`/`.query()` **0 kullanım** · `.rpc()` şablon dizesi
-**0** · `search_path` sabitleme **155/155** · RLS **66/66 tablo**.
-
-Bulunan 3 zayıflık enjeksiyon değil **savunma derinliği** eksiği:
-
-- [ ] 🔴 **S1 —** `anon` **rolünden yazma yetkilerini çek.** Giriş yapmamış
-  ```
-  ziyaretçi 64 tabloda **TRUNCATE dahil** tüm yetkilere sahip.
-  Bugün RLS tutuyor (66/66 açık) ama **tek katman** kalmış; bir
-  policy hatası doğrudan veri kaybına açılır.
-  ⚠ **Önce ölç:** anon'un yazdığı bir akış var mı (kayıt öncesi form,
-  çerez tercihi)? Ölçmeden uygulanırsa o akış kırılır.
-  ```
-- [x] ✅ **S2 —** `.ilike()` **→** `.eq()` (`social/profile.ts:155` ·
-  ```
-  `apps/mobile/.../public-profile.ts:87`). Canlı test: `' OR '1'='1`
-  → 0 satır ✅ ama **`%` → 34 satır** (tüm profiller). Bugün
-  `.maybeSingle()` hata verdiği için sızmıyor — **kazara koruma**.
-  ```
-- [x] ✅ **S3 —** `.or()` **sertleştirmesi** (`social/profile.ts:256`).
-  ```
-  Projedeki tek string-interpolasyonlu sorgu. Girdiler bugün
-  oturumdan/DB'den geliyor (kullanıcı girdisi değil) ama desen riskli.
-  ```
-- [x] ✅ **S4 — 7 route** `validateJsonBody`**'ye geçsin.** 38 route'un
-  ```
-  13'ünde şema var. ⚠ "Zod yok = güvensiz" DEĞİL: `journey/ritual`
-  beyaz liste + aralık kontrolü yapıyor, `export/delete` her sorguda
-  `.eq('user_id', …)` ile sahiplik zorluyor. Gerçek boşluk yalnız
-  `playlists/[id]/tracks` ve `export/upload`.
-  ```
-- [x] ✅ **S5 — Enjeksiyon regresyon testi** (`' OR '1'='1`, `%`, `_`).
-  ```
-  ⚠ **S2'den SONRA** yazılmalı, yoksa bugünkü kazara korumayı
-  teste kilitler.
-  ```
-
-✅ **Token sızması kontrol edildi, temiz:** `data-export.ts`'in
-`DIRECT_TABLES` listesinde `platform_connections` **yok**; token taşıyan
-tablo kolonları tek tek sayılarak çekiliyor.
-
-🚫 **Kontrol listesinin ilk 3 maddesi bize uymuyor** (prepared statement ·
-ORM raw escape · `$1` placeholder) — ORM yok, ham SQL yok, parametreleme
-istemci tarafından **zorunlu kılınıyor**.
-
-⚠ S1 **DB-INDEX'ten yüksek öncelikli**: güvenlik katmanı eksikliği,
-performans iyileştirmesinden önce gelir.
+> ✅ **FAZ SQLI-SERTLEŞTİRME TAMAMLANDI** (2026-08-10) →
+> rapor: [`decisions/sql-injection-denetimi-2026-08-10.md`](../decisions/sql-injection-denetimi-2026-08-10.md)
+> · migration **0266**
+>
+> **S1** `anon` yazma yetkisi çekildi (64 tablo → yalnız SELECT).
+> ⚠ Önce ölçüldü: 45 yazma policy'sinin **45'i** `auth.uid()`
+> gerektiriyordu, yani `anon` zaten geçemiyordu — hiçbir akış kırılmadı.
+> **S2** `.ilike()` → `.eq()` (web + mobil; `%` joker kapandı).
+> **S3** `.or()` sertleştirmesi (`isUuid` kapısı).
+> **S4** `playlists/[id]/tracks` → `SPOTIFY_ID_RE` kapısı (URI enjeksiyonu).
+> ⚠ `export/upload` **yanlış alarmdı** — `validateUpload()` zaten koruyor.
+> **S5** 6 enjeksiyon regresyon testi.
 
 ### 🗄 FAZ DB-INDEX — denetim raporu okunup iyileştirmeler yapılacak (YENİ)
 
@@ -382,7 +339,7 @@ değil, **arka plan işlerinde**.
   kaldırılırsa **gereksizleşir** → o planın FAZ 9'u beklenecek,
   yoksa ölü index eklemiş oluruz.
   ```
-- [ ] 🟢 E6 — `pipeline_runs` %84,7 sıralı tarama (düşük öncelik)
+- [x] ✅ **E6 — `pipeline_runs` %84,7 sıralı tarama (düşük öncelik)
 
 🚫 **"Kullanılmayan index temizliği" bizde iş DEĞİL** — 15 kullanılmayan
 index'in hepsi ≤16 KB, 9'u primary key. Toplam kazanç ~24 KB.

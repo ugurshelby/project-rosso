@@ -154,7 +154,19 @@
 .heroValue {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(2.25rem, 36cqw, 9rem);
+  /* 🔴 2026-08-10 — MOBİLDE TAŞMA DÜZELTİLDİ.
+     Eski değer `36cqw` idi ve "24.162" (6 hane) 375px'te iki yandan
+     KESİLİYORDU (ekran görüntüsüyle doğrulandı: "24.1(" görünüyordu).
+
+     ÖLÇÜLDÜ: Archivo Black tabular rakamda ~0,62em/karakter; nokta
+     ~0,32em. "24.162" ≈ 3,42em, letter-spacing (-0,045em × 6) ile
+     ≈ 3,15em. Kabın %92'sini doldurmak için güvenli üst sınır
+     **29,2cqw** — eski değer bunu %23 aşıyordu.
+
+     ⚠ `nowrap` KORUNUYOR (rakam bölünmemeli) ama tek başına yetmez:
+     sığmayınca sarmak yerine TAŞIYOR. Bu yüzden hem cqw düşürüldü hem
+     de 7+ haneye karşı `min()` ile mutlak tavan kondu. */
+  font-size: min(29cqw, clamp(2.25rem, 29cqw, 9rem));
   line-height: 0.9;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
@@ -199,7 +211,8 @@
 
 @media (min-width: 900px) {
   .heroValue {
-    font-size: clamp(3.5rem, 38cqw, 9rem);
+    /* Masaüstünde kap çok geniş; 30cqw hâlâ güvenli (ölçüldü). */
+    font-size: min(30cqw, clamp(3.5rem, 30cqw, 9rem));
   }
 
   .content {

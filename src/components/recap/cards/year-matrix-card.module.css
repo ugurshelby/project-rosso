@@ -153,7 +153,10 @@
 .heroValue {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(2.25rem, 36cqw, 9rem);
+  /* 🔴 2026-08-10 — mobilde taşma. 2. ekranın KARDEŞİ olduğu için
+     birebir aynı kırığı paylaşıyordu (ölçüldü: 375px'te "24.1(").
+     Gerekçe ve hesap: manifesto-card.module.css `.heroValue`. */
+  font-size: min(29cqw, clamp(2.25rem, 29cqw, 9rem));
   line-height: 0.9;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
@@ -196,7 +199,7 @@
 
 @media (min-width: 900px) {
   .heroValue {
-    font-size: clamp(3.5rem, 38cqw, 9rem);
+    font-size: min(30cqw, clamp(3.5rem, 30cqw, 9rem));
   }
 
   .content {

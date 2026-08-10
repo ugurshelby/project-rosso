@@ -75,7 +75,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  /* ⚠ `flex-end` idi: `.columns` tavanlıyken içeriği aşağı itiyordu ve
+     üstte ölü alan bırakıyordu. Tavan kalkınca `stretch` doğru davranış —
+     grafik kabın tamamını kaplar. */
+  justify-content: stretch;
   padding: 0 var(--space-4) clamp(2.5rem, 8cqh, 4.5rem);
   --horizon-pad: var(--space-4);
 }
@@ -117,9 +120,19 @@
   display: flex;
   align-items: flex-end;
   gap: 1px;
+  /* 🔴 2026-08-10 — MOBİLDE GRAFİK ORTADA ASILI KALIYORDU.
+     Eski `max-height: 52cqh` grafiği dikeyin yarısına hapsediyordu;
+     `.chart` (flex:1, justify-content:flex-end) kalan alanı boş
+     bırakınca üstte **ekranın ~%35'i kadar ölü alan** oluşuyordu
+     (375px ekran görüntüsüyle doğrulandı).
+
+     Plan §8 zaten bunu istiyordu: "grafik dikeyde daha fazla alan
+     kullanacak, alt boşluk kapanacak."
+
+     Tavan KALDIRILDI — `flex: 1` artık kabın tamamını alıyor.
+     Alt sınır korunuyor (çok kısa ekranda barlar okunmaz olmasın). */
   flex: 1;
   min-height: clamp(120px, 42cqh, 320px);
-  max-height: 52cqh;
   width: 100%;
   min-width: 0;
   padding-bottom: clamp(2.75rem, 8cqh, 4rem);

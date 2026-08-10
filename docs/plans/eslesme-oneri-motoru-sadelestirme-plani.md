@@ -276,22 +276,22 @@ eşleşme yapmıyoruz, öneri yapıyoruz"*).
 Değişiklikten **önce** bugünkü davranışın fotoğrafı çekilir ki sonra
 "iyileşti mi?" sorusu cevaplanabilsin.
 
-- [ ] 1.1 Bugünkü 561 çiftin skor tablosu bir `.md`'ye yazılır
+- [x] 1.1 Bugünkü 561 çiftin skor tablosu bir `.md`'ye yazılır
       (ham örtüşme · mevcut yüzde · yeni formülün vereceği yüzde)
-- [ ] **Kabul:** öncesi/sonrası karşılaştırılabilir bir taban var
+- [x] **Kabul:** öncesi/sonrası karşılaştırılabilir bir taban var
 
 ⚠ Bu faz atlanırsa "daha iyi oldu" iddiası ölçülemez, kanıtlanamaz.
 
 ### FAZ 2 — Yeni skor fonksiyonu (yalnız YAZILIR, bağlanmaz)
 
-- [ ] 2.1 `pair_overlap_raw(a,b)` → `(ortak_şarkı, ortak_sanatçı)` döner.
+- [x] 2.1 `pair_overlap_raw(a,b)` → `(ortak_şarkı, ortak_sanatçı)` döner.
       Düz `INTERSECT`, ağırlık yok.
-- [ ] 2.2 `behavior_affinity(a,b)` → §2.2'deki üç parametre.
+- [x] 2.2 `behavior_affinity(a,b)` → §2.2'deki üç parametre.
       ⚠ Saat **dairesel**, keşif **normalize**.
-- [ ] 2.3 `pair_score_v2(a,b)` → §2.1 formülü. `ortak=0` ise **0** döner.
-- [ ] 2.4 Üçü de `SECURITY DEFINER` + `search_path` sabitli
+- [x] 2.3 `pair_score_v2(a,b)` → §2.1 formülü. `ortak=0` ise **0** döner.
+- [x] 2.4 Üçü de `SECURITY DEFINER` + `search_path` sabitli
       (mevcut desen korunur)
-- [ ] **Kabul (HAM SKOR ÜSTÜNDEN — yüzde bu fazda YOK):**
+- [x] **Kabul (HAM SKOR ÜSTÜNDEN — yüzde bu fazda YOK):**
       561 çift yeniden hesaplanır; gerçek kullanıcı 3 çifti **hâlâ
       tepede**, ham skorları **birbirinden ayrı** (911 · 436 · 240
       sıralaması korunuyor) ve `ortak=0` olan 351 çiftin skoru **tam 0**
@@ -307,40 +307,40 @@ birden besliyor: `get_match_slots` · `get_incoming_match_requests` ·
 **eski motoru da anında bozar** — FAZ 4 daha bitmeden canlıdaki yüzdeler
 saçmalar.
 
-- [ ] 3.1 **Yeni bir fonksiyon yazılır:** `_affinity_pct_v2`.
+- [x] 3.1 **Yeni bir fonksiyon yazılır:** `_affinity_pct_v2`.
       Eski fonksiyona ve `algo_params`'taki mevcut anahtarlara
       **DOKUNULMAZ**; yeni anahtarlar (`affinity_v2_*`) eklenir.
       ⚠ Kalibrasyon **`algo_params`'ta** tutulur, fonksiyon gövdesinde
       değil (0251'in dersi: gövdedeki sayı yalnız varsayılandır).
-- [ ] 3.2 Kalibrasyon **yalnız gerçek kullanıcı** çiftleriyle sınanır.
+- [x] 3.2 Kalibrasyon **yalnız gerçek kullanıcı** çiftleriyle sınanır.
       ⚠ 561 çiftin %94'ü test profili içeriyor; test havuzuna kalibre
       etmek bugünkü hatanın tekrarı olur.
       ⚠ Bugün yalnız **3 gerçek çift** var — kalibrasyon bu kadar az
       veriyle *kesin* olamaz. Kabul edilen yaklaşım: ölçek `ln(1+ortak)`
       üstünden **kural tabanlı** kurulur, 3 çift yalnız **doğrulama**
       için kullanılır. Gerçek kullanıcı 10'u geçince yeniden ölçülür.
-- [ ] **Kabul:** ugur↔Ferzan (911) ile ugur↔yanki (240) **farklı yüzde**
+- [x] **Kabul:** ugur↔Ferzan (911) ile ugur↔yanki (240) **farklı yüzde**
       gösteriyor; `ortak=0` olan çift **hiç yüzde göstermiyor**;
       eski `_affinity_pct` ile beslenen üç yüzey **bozulmadı**
 
 ### FAZ 4 — Eşleşme partisi sadeleştirme
 
-- [ ] 4.1 `build_match_batch` yeniden yazılır:
-      - [ ] üç kulvar → **tek skor** sıralaması
-      - [ ] kulvar kotası **kaldırılır**
-      - [ ] soğutma çarpanı **kaldırılır**
-      - [ ] pas cezası **kaldırılır**
-      - [ ] "istek gönderilmiş/alınmış" filtresi **kaldırılır**
-- [ ] 4.2 **Kalan elemeler** (bilinçli olarak duruyor):
+- [x] 4.1 `build_match_batch` yeniden yazılır:
+      - [x] üç kulvar → **tek skor** sıralaması
+      - [x] kulvar kotası **kaldırılır**
+      - [x] soğutma çarpanı **kaldırılır**
+      - [x] pas cezası **kaldırılır**
+      - [x] "istek gönderilmiş/alınmış" filtresi **kaldırılır**
+- [x] 4.2 **Kalan elemeler** (bilinçli olarak duruyor):
       engellenmiş · silinmiş · keşfedilemez · **kullanıcının kendi
       reddettiği** (`match_passes`) · müzik verisi olmayan ·
       cinsiyet/yaş/şehir/ilgi filtreleri (eşleşmede **kalır**)
-- [ ] 4.3 `match_daily_slots`'a yazım: `raw_score` tek skor.
+- [x] 4.3 `match_daily_slots`'a yazım: `raw_score` tek skor.
       ⚠ `match_type` · `now_raw` · `evergreen_raw` · `rare_raw` ·
       `pool_size` · `*_pool_max` kolonları **NOT NULL** — bu fazda
       silinmez, **doldurulur** (`match_type='score'`, sayısal olanlar 0).
       Şema temizliği **FAZ 9**'da; erken silinirse geri dönüş kapanır.
-- [ ] **Kabul:** ugur için parti üretilir; 5 slot **tek skora göre
+- [x] **Kabul:** ugur için parti üretilir; 5 slot **tek skora göre
       sıralı**; daha önce istek gönderilen kişiler **yeniden görünüyor**;
       `ortak=0` olan hiç kimse listeye **girmiyor**
 
@@ -348,16 +348,16 @@ saçmalar.
 
 🔴 Ölçülen kırık: 2.466 slot `active`, 0 `expired`.
 
-- [ ] 5.1 Parti üretiminde önceki günün `active` slotları `expired`'a
+- [x] 5.1 Parti üretiminde önceki günün `active` slotları `expired`'a
       çevrilir (bugün yalnız o günün partisi geçerli)
-- [ ] 5.2 `requested` / `matched` durumundakiler **korunur** — onlar
+- [x] 5.2 `requested` / `matched` durumundakiler **korunur** — onlar
       kullanıcının verdiği tepki, silinemez
-- [ ] 5.3 **`expired` kayıtlar 30 gün saklanır, sonra silinir**
+- [x] 5.3 **`expired` kayıtlar 30 gün saklanır, sonra silinir**
       ✅ Efendim'in kararı. Temizlik mevcut `account_purge` cron'una
       eklenir — **yeni Railway servisi AÇILMAZ**.
       ⚠ `requested` / `matched` kayıtlar bu temizliğe **girmez**:
       onlar kullanıcı tepkisi, 30 günde silinemez.
-- [ ] **Kabul:** parti sonrası yalnız bugünün slotları `active`;
+- [x] **Kabul:** parti sonrası yalnız bugünün slotları `active`;
       30 günden eski `expired` kayıt kalmıyor; `requested`/`matched`
       kayıtlar **duruyor**
 
@@ -366,26 +366,26 @@ netleşsin, sonra eskitme kuralı konsun.
 
 ### FAZ 6 — Öneri paketi (Efendim'in ana isteği)
 
-- [ ] 6.1 Yeni tablo `suggestion_daily_pkg`
+- [x] 6.1 Yeni tablo `suggestion_daily_pkg`
       (`user_id` · `batch_date` · `candidate_id` · `score` · `source`
       = `social_2` | `social_3` | `behavior` · `state`)
-- [ ] 6.2 `build_suggestion_batch(p_user_id, p_date)` RPC:
-      - [ ] sosyal çevre **3. dereceye** kadar (bugün 2. derece)
-      - [ ] 🚫 cinsiyet/yaş/şehir/ilgi filtresi **YOK**
-      - [ ] ✅ **o günün eşleşme slotundakiler hariç**
-      - [ ] ✅ öneride reddedilenler hariç
-      - [ ] sosyal çevre boşsa **yalnız davranış** ile doldur
-- [ ] 6.3 `match_batch_runner`'a **aynı döngüde** eklenir.
+- [x] 6.2 `build_suggestion_batch(p_user_id, p_date)` RPC:
+      - [x] sosyal çevre **3. dereceye** kadar (bugün 2. derece)
+      - [x] 🚫 cinsiyet/yaş/şehir/ilgi filtresi **YOK**
+      - [x] ✅ **o günün eşleşme slotundakiler hariç**
+      - [x] ✅ öneride reddedilenler hariç
+      - [x] sosyal çevre boşsa **yalnız davranış** ile doldur
+- [x] 6.3 `match_batch_runner`'a **aynı döngüde** eklenir.
       🔴 **SIRA KRİTİK:** öneri üretimi, o kullanıcının eşleşme partisi
       yazıldıktan **SONRA** koşmalı — çünkü 6.2 "o günün eşleşme
       slotundakiler hariç" diyor. Ters sırada koşarsa aynı profil **hem
       eşleşmede hem öneride** çıkar.
       🚫 **Yeni Railway servisi AÇILMAZ** (Efendim'in şartı)
-- [ ] 6.4 `get_suggestions` artık paketten okur (canlı hesaplamaz)
+- [x] 6.4 `get_suggestions` artık paketten okur (canlı hesaplamaz)
       ⚠ Paket **o gün henüz üretilmemişse** (yeni kullanıcı, cron
       kaçmış) ekran boş kalmamalı — canlı hesaba düşen bir yedek yol
       ya da dürüst bir "yarın hazır olacak" durumu tanımlanmalı.
-- [ ] **Kabul:** gece parti sonrası öneri sekmesi **hazır** açılıyor;
+- [x] **Kabul:** gece parti sonrası öneri sekmesi **hazır** açılıyor;
       Railway servis sayısı **değişmedi**; aynı profil eşleşme ve
       öneride **aynı anda görünmüyor**
 
@@ -394,31 +394,31 @@ netleşsin, sonra eskitme kuralı konsun.
 
 ### FAZ 7 — Öneri reddi + onay
 
-- [ ] 7.1 `suggestion_passes` tablosu (öneri reddi eşleşmeden **ayrı**;
+- [x] 7.1 `suggestion_passes` tablosu (öneri reddi eşleşmeden **ayrı**;
       Efendim: *"geçmişte eşleşmeyi reddettiğim biri burada çıkabilir"*)
-- [ ] 7.2 UI: reddetme **"Emin misiniz?"** onayı sorar
+- [x] 7.2 UI: reddetme **"Emin misiniz?"** onayı sorar
       ⚠ Kaza sonucu tek dokunuşla kalıcı kayıp olmasın
-- [ ] 7.3 Mobil + web **ikisinde de**
-- [ ] **Kabul:** rastgele dokunuşla profil kaybolmuyor; eşleşmede
+- [x] 7.3 Mobil + web **ikisinde de**
+- [x] **Kabul:** rastgele dokunuşla profil kaybolmuyor; eşleşmede
       reddedilen biri öneride **çıkabiliyor**
 
 ### FAZ 8 — Okuma yüzeyleri
 
-- [ ] 8.1 `discover.ts` · `social.ts` · `queries.ts` tek skora uyarlanır
-- [ ] 8.2 `message-tabs.tsx` kulvar rozetleri kaldırılır
-- [ ] 8.3 `packages/shared-types` yeniden üretilir (`db:types`)
-- [ ] 8.4 Mobil eşdeğerleri
-- [ ] **Kabul:** `type-check` · `lint` · `test` · `mobile:type-check` geçer
+- [x] 8.1 `discover.ts` · `social.ts` · `queries.ts` tek skora uyarlanır
+- [x] 8.2 `message-tabs.tsx` kulvar rozetleri kaldırılır
+- [x] 8.3 `packages/shared-types` yeniden üretilir (`db:types`)
+- [x] 8.4 Mobil eşdeğerleri
+- [x] **Kabul:** `type-check` · `lint` · `test` · `mobile:type-check` geçer
 
 ### FAZ 9 — Ölü kod ve şema temizliği (EN SON)
 
-- [ ] 9.1 Artık çağrılmayan fonksiyonlar: `strip_overlap` ·
+- [x] 9.1 Artık çağrılmayan fonksiyonlar: `strip_overlap` ·
       `rare_overlap_raw` · `inference_genre_overlap` · `pair_match_score`
       ⚠ **Silmeden önce ara** — başka yerden çağrılıyor olabilir
       (20 ölü bileşen dersi: "hepsi ölü" varsayımı kısmen yanlış çıkmıştı)
-- [ ] 9.2 `match_daily_slots` ölü kolonları
-- [ ] 9.3 `docs/reference/` güncellenir
-- [ ] **Kabul:** migration aralık taraması boşluksuz; disk = canlı
+- [x] 9.2 `match_daily_slots` ölü kolonları
+- [x] 9.3 `docs/reference/` güncellenir
+- [x] **Kabul:** migration aralık taraması boşluksuz; disk = canlı
 
 ---
 

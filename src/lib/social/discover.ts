@@ -28,8 +28,19 @@ export interface DiscoverCandidate {
   bio: string | null
   /** Ana foto signed URL (yoksa null → monogram fallback). */
   avatarUrl: string | null
-  /** Uyum yüzdesi 0-100. UI'da SADECE "uyum %" — asla "percentile". */
-  affinityPct: number
+  /**
+   * Uyum yüzdesi 5-95. UI'da SADECE "uyum %" — asla "percentile".
+   *
+   * 🔴 `null` OLABİLİR (FAZ EŞLEŞME-V2, 2026-08-10): ortak şarkı/sanatçı
+   * yoksa `_affinity_pct_v2` NULL döner ve **yüzde GÖSTERİLMEZ**.
+   * Sebep: eski sistemde ortak noktası sıfır olan 351 çift ortalama %45
+   * uyum görüyordu — davranış sinyali tek başına konuşuyordu. Bu yalandı.
+   *
+   * ⚠ `Math.round(null)` **0** verir; yani NULL'u sayıya çevirmek
+   * "yüzde yok" yerine "%0 uyum" gösterir. Okuyucu bunu ayırmalı.
+   * Öneri sekmesinde her zaman null: orada müzik örtüşmesi ölçülmüyor.
+   */
+  affinityPct: number | null
   /** Nadir ortak sanatçılar (en fazla 3). */
   sharedRare: string[]
   /** Toplam ortak sanatçı sayısı (§2.1 kart kırılımı — "X ortak sanatçı"). */
@@ -54,17 +65,22 @@ export interface DiscoverCandidate {
  * ayrı ayrı UI'a taşınır — kulvarlar arasında ortalama alınmaz.
  */
 export interface MatchSlot extends DiscoverCandidate {
-  /** Hero kulvar — bu adayın havuza hangi kulvardan girdiği. */
-  matchType: 'now' | 'evergreen' | 'rare'
-  /** 'Şu An' kulvarının uyum yüzdesi (0-100). */
-  nowAffinityPct: number
-  /** 'Değişmeyenler' kulvarının uyum yüzdesi (0-100). */
-  evergreenAffinityPct: number
-  /** 'Nadir Ortak' kulvarının uyum yüzdesi (0-100). */
-  rareAffinityPct: number
-  /** 'now' şeridi örtüşmesi (Şu An), ham skor. */
+  /**
+   * ⚠ FAZ EŞLEŞME-V2 (2026-08-10): **kulvarlar KALDIRILDI.** Motor artık
+   * tek skor üretiyor; bu alan `'score'` da olabilir. Aşağıdaki üç yüzde
+   * alanı **aynı değeri** taşır — sözleşme uğruna duruyorlar, FAZ 9'da
+   * düşecekler.
+   */
+  matchType: 'now' | 'evergreen' | 'rare' | 'score'
+  /** ⚠ Üçü aynı değer. `null` = ortak nokta yok, yüzde gösterilmez. */
+  nowAffinityPct: number | null
+  /** ⚠ Üçü aynı değer (bkz. `nowAffinityPct`). */
+  evergreenAffinityPct: number | null
+  /** ⚠ Üçü aynı değer (bkz. `nowAffinityPct`). */
+  rareAffinityPct: number | null
+  /** ⚠ FAZ 4'ten beri **ortak ŞARKI sayısı** taşır (eski: şerit örtüşmesi). */
   nowOverlap: number
-  /** evergreen şeridi örtüşmesi (Değişmeyenler), ham skor. */
+  /** ⚠ FAZ 4'ten beri **ortak SANATÇI sayısı** taşır. */
   evergreenOverlap: number
   /** Nadir ortak sanatçı skoru (0-1, min-max normalize), ham skor. */
   rareScore: number
@@ -131,21 +147,23 @@ export async function getMatchSlots(): Promise<MatchSlotsResult> {
       age: r.age,
       bio: r.bio,
       avatarUrl: r.main_photo_path ? signed.get(r.main_photo_path) ?? null : null,
-      // Genel "uyum %" olarak hero kulvarınkini kullan (DiscoverCandidate.affinityPct).
-      affinityPct: Math.round(
-        r.match_type === 'now'
-          ? r.now_affinity_pct
-          : r.match_type === 'evergreen'
-            ? r.evergreen_affinity_pct
-            : r.rare_affinity_pct,
-      ),
+      // ⚠ FAZ EŞLEŞME-V2: kulvarlar kaldırıldı, üç kolon da AYNI değeri
+      //   taşıyor (0261). Kulvar seçimi artık anlamsız — doğrudan okunur.
+      // 🔴 NULL korunur: `Math.round` YAPILMAZ, çünkü null'ı 0'a çevirip
+      //   "%0 uyum" göstermek "yüzde yok"tan farklı bir yalandır.
+      affinityPct: r.now_affinity_pct ?? null,
       sharedRare: parseSharedRare(r.shared_rare),
       sharedArtistCount: r.shared_artist_count ?? 0,
       sharedTrackCount: r.shared_track_count ?? 0,
-      matchType: r.match_type === 'evergreen' || r.match_type === 'rare' ? r.match_type : 'now',
-      nowAffinityPct: Math.round(r.now_affinity_pct),
-      evergreenAffinityPct: Math.round(r.evergreen_affinity_pct),
-      rareAffinityPct: Math.round(r.rare_affinity_pct),
+      matchType:
+        r.match_type === 'evergreen' || r.match_type === 'rare' || r.match_type === 'score'
+          ? r.match_type
+          : 'now',
+      // ⚠ Üçü de aynı değer (kulvarlar kaldırıldı). Sözleşme uğruna
+      //   duruyorlar; FAZ 9'da düşecekler.
+      nowAffinityPct: r.now_affinity_pct ?? null,
+      evergreenAffinityPct: r.evergreen_affinity_pct ?? null,
+      rareAffinityPct: r.rare_affinity_pct ?? null,
       nowOverlap: r.now_overlap,
       evergreenOverlap: r.evergreen_overlap,
       rareScore: r.rare_score,
@@ -181,11 +199,18 @@ export async function getSuggestions(limit = 12): Promise<SuggestionsResult> {
       age: r.age,
       bio: r.bio,
       avatarUrl: r.main_photo_path ? signed.get(r.main_photo_path) ?? null : null,
-      affinityPct: Math.round(r.affinity_pct),
+      // 🔴 FAZ EŞLEŞME-V2: öneride uyum yüzdesi HER ZAMAN null. Burada
+      //   müzik örtüşmesi değil, sosyal yakınlık + dinleme alışkanlığı
+      //   ölçülüyor; bir yüzde basmak "zevkiniz %X uyuşuyor" yanılgısı
+      //   üretirdi. Ortak sayıları ayrıca taşınıyor (aşağıda).
+      affinityPct: r.affinity_pct ?? null,
       sharedRare: parseSharedRare(r.shared_rare),
       sharedArtistCount: r.shared_artist_count ?? 0,
       sharedTrackCount: r.shared_track_count ?? 0,
-      source: r.source === 'contrast' ? 'contrast' : 'social',
+      // ⚠ Kaynak artık 'social_2' | 'social_3' | 'behavior' (0260).
+      //   Eski 'contrast' değeri üretilmiyor; sosyal olmayan her şey
+      //   'behavior' → UI'da 'contrast' kovasına düşer (keşif anlamı aynı).
+      source: r.source === 'social_2' || r.source === 'social_3' ? 'social' : 'contrast',
     }))
 
     return { available: true, suggestions }

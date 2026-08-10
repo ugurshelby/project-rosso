@@ -433,7 +433,11 @@ const PersonCard = React.memo(function PersonCard({
   username?: string | null
   age?: number | null
   bio?: string | null
-  affinityPct: number
+  /**
+   * 🔴 FAZ EŞLEŞME-V2: `null` = ortak nokta yok → yüzde GÖSTERİLMEZ.
+   * Eskiden ortak şarkısı olmayan çiftler bile ~%45 uyum görüyordu.
+   */
+  affinityPct: number | null
   sharedRare: string[]
   meta: string
   requested?: boolean
@@ -456,13 +460,16 @@ const PersonCard = React.memo(function PersonCard({
             </Text>
           ) : null}
         </View>
-        {/* Yüzde: istatistik → accent ALMAZ */}
-        <View style={styles.affinity}>
-          <Text variant="num" style={styles.affinityValue}>
-            {affinityPct}
-          </Text>
-          <Text variant="eyebrow">% uyum</Text>
-        </View>
+        {/* Yüzde: istatistik → accent ALMAZ.
+            ⚠ null ise blok hiç basılmaz — "0" göstermek yalan olurdu. */}
+        {affinityPct != null ? (
+          <View style={styles.affinity}>
+            <Text variant="num" style={styles.affinityValue}>
+              {affinityPct}
+            </Text>
+            <Text variant="eyebrow">% uyum</Text>
+          </View>
+        ) : null}
       </View>
 
       {bio ? (

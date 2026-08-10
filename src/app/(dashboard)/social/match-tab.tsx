@@ -165,21 +165,38 @@ function Avatar({
 // ── Uyum% + üç kulvar (Şu An / Değişmeyenler / Nadir Ortak) — hero vurgulu ──
 // Üç kulvar AYRI hesaplanır (bkz. docs/plans/active/eslesme-motoru-uc-kulvar-plani.md),
 // ortalama alınmaz; hangi kulvar bu adayı öne çıkardıysa (matchType) o vurgulanır.
+/**
+ * Uyum yüzdesi bloğu.
+ *
+ * ⚠ FAZ EŞLEŞME-V2 (2026-08-10): **üç kulvar şeridi KALDIRILDI.** Motor
+ * artık tek skor üretiyor; "Şu An / Değişmeyenler / Nadir Ortak" üç
+ * kolonu da aynı değeri taşıyordu, yani ekranda aynı sayı üç kez
+ * yazılacaktı.
+ *
+ * 🔴 `affinityPct` **null olabilir**: ortak şarkı/sanatçı yoksa yüzde
+ * HİÇ gösterilmez. Eski sistemde ortak noktası sıfır olan 351 çift
+ * ortalama %45 uyum görüyordu — davranış sinyali tek başına konuşuyordu.
+ * Bir sayı basmak (0 bile olsa) o yalanı sürdürürdü.
+ */
 function AffinityBlock({
   affinityPct,
-  matchType,
-  nowAffinityPct,
-  evergreenAffinityPct,
-  rareAffinityPct,
+  sharedTrackCount,
+  sharedArtistCount,
 }: {
-  affinityPct: number
-  matchType?: 'now' | 'evergreen' | 'rare'
-  nowAffinityPct?: number
-  evergreenAffinityPct?: number
-  rareAffinityPct?: number
+  affinityPct: number | null
+  sharedTrackCount?: number
+  sharedArtistCount?: number
 }) {
-  const hasLanes =
-    nowAffinityPct != null && evergreenAffinityPct != null && rareAffinityPct != null
+  // Yüzde yoksa neden yok olduğunu SÖYLE — boş kutu bırakma.
+  if (affinityPct == null) {
+    return (
+      <div className={styles.affinity}>
+        <p className={styles.bio}>Henüz yeterli ortak nokta yok.</p>
+      </div>
+    )
+  }
+
+  const ortak = (sharedTrackCount ?? 0) + (sharedArtistCount ?? 0)
 
   return (
     <div className={styles.affinity}>
@@ -187,36 +204,16 @@ function AffinityBlock({
         <span className={styles.affinityValue}>{affinityPct}</span>
         <span className={styles.affinityUnit}>% uyum</span>
       </div>
-      {hasLanes && (
+      {ortak > 0 && (
         <div className={styles.overlaps}>
           <div className={styles.overlap}>
-            <span
-              className={styles.overlapValue}
-              style={matchType === 'now' ? { color: 'var(--color-accent)' } : undefined}
-            >
-              {nowAffinityPct}
-            </span>
-            <span className={styles.overlapLabel}>Şu An</span>
+            <span className={styles.overlapValue}>{sharedTrackCount ?? 0}</span>
+            <span className={styles.overlapLabel}>Ortak Şarkı</span>
           </div>
           <div className={styles.overlapDivider} aria-hidden="true" />
           <div className={styles.overlap}>
-            <span
-              className={styles.overlapValue}
-              style={matchType === 'evergreen' ? { color: 'var(--color-accent)' } : undefined}
-            >
-              {evergreenAffinityPct}
-            </span>
-            <span className={styles.overlapLabel}>Değişmeyenler</span>
-          </div>
-          <div className={styles.overlapDivider} aria-hidden="true" />
-          <div className={styles.overlap}>
-            <span
-              className={styles.overlapValue}
-              style={matchType === 'rare' ? { color: 'var(--color-accent)' } : undefined}
-            >
-              {rareAffinityPct}
-            </span>
-            <span className={styles.overlapLabel}>Nadir Ortak</span>
+            <span className={styles.overlapValue}>{sharedArtistCount ?? 0}</span>
+            <span className={styles.overlapLabel}>Ortak Sanatçı</span>
           </div>
         </div>
       )}
@@ -341,10 +338,8 @@ function MatchCard({
 
       <AffinityBlock
         affinityPct={slot.affinityPct}
-        matchType={slot.matchType}
-        nowAffinityPct={slot.nowAffinityPct}
-        evergreenAffinityPct={slot.evergreenAffinityPct}
-        rareAffinityPct={slot.rareAffinityPct}
+        sharedTrackCount={slot.sharedTrackCount}
+        sharedArtistCount={slot.sharedArtistCount}
       />
 
       <SharedRare

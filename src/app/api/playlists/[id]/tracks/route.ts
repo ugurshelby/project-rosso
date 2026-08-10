@@ -11,6 +11,23 @@ type RouteParams = { params: Promise<{ id: string }> }
 const PLAYLIST_WRITE_LIMIT = 20
 const PLAYLIST_WRITE_WINDOW_MS = 60_000
 
+/**
+ * 🔐 S4 (2026-08-10) — Spotify track id biçim kapısı.
+ *
+ * Güvenlik denetimi (`decisions/sql-injection-denetimi-2026-08-10.md`)
+ * bu route'u "gövde okuyor ama şema kullanmıyor" listesine koymuştu.
+ * Okundu: sahiplik kontrolü SAĞLAM (`playlists` sorgusu `.eq('user_id')`
+ * ile korunuyor) ama `spotifyTrackId` **hiç doğrulanmadan** URI'ye
+ * gömülüyordu:  `spotify:track:${spotifyTrackId}`
+ *
+ * SQL enjeksiyonu değil (DB'ye gitmiyor) ama **URI enjeksiyonu**: boşluk,
+ * tırnak veya `,` içeren bir değer Spotify isteğinin gövdesini bozabilir
+ * ya da beklenmedik URI üretebilir.
+ *
+ * Spotify id'leri **22 karakter base62**'dir (ölçülebilir, sabit kural).
+ */
+const SPOTIFY_ID_RE = /^[A-Za-z0-9]{22}$/
+
 async function getPlaylistRow(userId: string, playlistId: string) {
   const supabase = await createClient()
   const { data } = await supabase
@@ -34,6 +51,10 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<N
 
   const { id: playlistId } = await params
   const { spotifyTrackId } = await req.json()
+
+  if (typeof spotifyTrackId !== 'string' || !SPOTIFY_ID_RE.test(spotifyTrackId)) {
+    return NextResponse.json({ error: 'Geçersiz şarkı kimliği.' }, { status: 400 })
+  }
 
   const token = await ensureValidToken(user.id, 'spotify')
   if (!token) return NextResponse.json({ error: 'Spotify not connected' }, { status: 400 })
@@ -71,6 +92,11 @@ export async function DELETE(req: NextRequest, { params }: RouteParams): Promise
 
   const { id: playlistId } = await params
   const { spotifyTrackId } = await req.json()
+
+  // 🔐 S4 — aynı kapı DELETE tarafında da (bkz. SPOTIFY_ID_RE notu).
+  if (typeof spotifyTrackId !== 'string' || !SPOTIFY_ID_RE.test(spotifyTrackId)) {
+    return NextResponse.json({ error: 'Geçersiz şarkı kimliği.' }, { status: 400 })
+  }
 
   const token = await ensureValidToken(user.id, 'spotify')
   if (!token) return NextResponse.json({ error: 'Spotify not connected' }, { status: 400 })

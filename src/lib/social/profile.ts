@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import { getProfileData, type ProfileData } from '@/lib/profile/queries'
 import { getPhaseState } from '@/lib/phase/read'
+import { isUuid } from '@/lib/security/route-params'
 
 // ---------------------------------------------------------------------------
 // FAZ SOCIAL S3 — Public profil okuma katmanı (server-only).
@@ -263,7 +264,26 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
         : Promise.resolve({ data: null, error: null }),
       // Eşleşme durumu (Efendim'in "Eşleşmen" rozeti isteği, 2026-08-06).
       // RLS (mr_select) yalnız taraf olduğum satırları döndürür.
-      viewer && !isSelf
+      /*
+       * 🔐 S3 (2026-08-10) — `.or()` sertleştirmesi.
+       *
+       * Bu, projedeki TEK string-interpolasyonlu sorgu yapısı.
+       * PostgREST'in `.or()` metodu bir *filtre ifadesi* alır ve o ifade
+       * parametrelenmez — metin olarak yorumlanır. Yani desen yapısal
+       * olarak risklidir.
+       *
+       * ⚠ Bugün sömürülebilir DEĞİL (denetimde izlendi): `viewer.id`
+       *   Supabase oturumundan (JWT), `profileUserId` DB'nin `uuid`
+       *   kolonundan gelir — ikisi de kullanıcının yazabileceği alan
+       *   değil. Ama "bugün güvenli", yarın biri oraya kullanıcı girdisi
+       *   bağlamayacak demek değil.
+       *
+       * `isUuid` kapısı (mevcut `security/route-params` yardımcısı —
+       * kendi kopyamı yazmadım): değer UUID biçiminde değilse sorgu HİÇ
+       * kurulmaz. Böylece ifadeye virgül/parantez gibi PostgREST
+       * ayraçları giremez.
+       */
+      viewer && !isSelf && isUuid(viewer.id) && isUuid(profileUserId)
         ? supabase
             .from('match_requests')
             .select('sender_id, status')

@@ -84,7 +84,13 @@ export function usePublicProfile(username: string | null) {
         .select(
           'user_id, username, display_name, bio, age, zodiac, city, country, university, occupation',
         )
-        .ilike('username', normalized)
+        /*
+         * 🔐 S2 (2026-08-10): `.ilike()` → `.eq()` — web ile aynı düzeltme.
+         * `%` joker olarak yorumlanıyordu (canlıda 34 satır). Kolon
+         * `citext` olduğu için `.eq()` yine büyük/küçük harf duyarsız;
+         * davranış değişmiyor, yalnız joker kapanıyor.
+         */
+        .eq('username', normalized)
         .maybeSingle()
 
       if (error) throw error

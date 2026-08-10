@@ -35,7 +35,7 @@ export function RecapPlacardCard({
   }, [reduced, translateY, opacity])
 
   return (
-    <RecapCardFrame backgroundColor="#050506" style={recapCardChrome.pad}>
+    <RecapCardFrame backgroundColor={colors.bgSunken} style={recapCardChrome.pad}>
       <View style={styles.center}>
         <Animated.View style={[styles.layout, { opacity, transform: [{ translateY }] }]}>
           <View style={styles.artStage}>

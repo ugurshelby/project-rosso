@@ -1,8 +1,9 @@
 # Rosso Renk Paleti Referansı
 
-Tek otorite dosyası. Tüm palet tanımları burada tutulur ve kod ile senkronize edilir.
+HEX referans tablosu. **Mimari, OKLCH, uyum modelleri ve WCAG:** [`renk-token-mimari.md`](renk-token-mimari.md).
+**Son denetim:** [`renk-denetim-2026-08-10.md`](renk-denetim-2026-08-10.md) · `npm run audit:colors`
 
-**Kaynak dosyalar:**
+**Kaynak dosyalar (canlı değerler):**
 - Uygulama paleti → `src/app/globals.css` (`:root` — tek palet, seçici yok)
 - Mobil karşılığı → `apps/mobile/src/theme/tokens.ts`
 - Tür renkleri → `src/lib/genre-colors.ts`
@@ -35,10 +36,10 @@ Amber Dark, Monokrom, Roland & Clay — ve `PaletteProvider` / `PalettePicker` /
 | `--border` | `#2A2637` | Kenarlık |
 | `--text` | `#F4F4F5` | Ana metin |
 | `--muted` | `#A5A0B5` | İkincil metin |
-| `--faint` | `#6E6980` | Üçüncül metin, placeholder |
+| `--faint` | `#8B85A6` | Üçüncül metin, placeholder (surface üstünde AA ✓) |
 | `--accent` | `#7C5CFF` | Vurgu — yalnız durum ve aksiyon |
 | `--accent-hover` | `#9D84FF` | Hover |
-| `--on-accent` | `#FFFFFF` | Accent zemin üstünde metin |
+| `--on-accent` | `#0A0910` | Accent zemin üstünde metin (beyaz 4,35:1 — yasak) |
 | `--glow` | `rgba(124,92,255,.25)` | Küçük durum göstergesi ışığı |
 
 ⚠ **Nötr griler kasıtlı olarak saf değil**, morun içine hafifçe kaydırılmış.
@@ -88,8 +89,12 @@ Tek palette sabit.
 | `--color-success` | `#10B981` |
 | `--color-warning` | `#F59E0B` |
 | `--color-error` | `#EF4444` |
-| `--color-error-hover` | `#DC2626` |
+| `--color-error-on` | `#0A0910` | Dolu hata zemininde metin (AA ✓) |
+| `--color-error-hover` | `#F87171` | Hover — koyulaştırma değil açılma (on-error AA) |
 | `--color-info` | `#3B82F6` |
+| `--mood-hero-bg` | `#2A1F2E` | Listeler Mood kartı zemin |
+| `--mood-hero-border` | `#5C3A2E` | Mood kartı kenarlık |
+| `--mood-hero-icon` | `#FCD34D` | Mood ikon vurgusu |
 | `--color-spotify` | `#1DB954` |
 | `--color-apple` | `#FC3C44` |
 | `--color-yt-music` | `#FF0000` |

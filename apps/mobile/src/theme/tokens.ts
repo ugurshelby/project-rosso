@@ -15,6 +15,8 @@
 
 export const colors = {
   bg: '#0A0910',
+  /** Tam siyah — yalnız recap kapak letterbox / görsel aynası (web cover-card ile aynı). */
+  canvasBlack: '#000000',
   bgElevated: '#16141F',
   bgSunken: '#06050C',
   border: '#2A2637',
@@ -51,12 +53,26 @@ export const colors = {
   navBorder: '#211E2D',
   success: '#10B981',
   error: '#EF4444',
+  /** Dolu hata zemininde metin — açık metin 3,42:1 (AA altı). */
+  errorOn: '#0A0910',
   warning: '#F59E0B',
+  /** Beyaz parıltı — RN `shadowColor` (ışık; marka rengi değil). */
+  glowWhite: '#FFFFFF',
   /** Kart yüzeyinde üstten gelen ışık (§3.2) — her yöne glow YASAK. */
   litHighlight: 'rgba(255, 255, 255, 0.05)',
   litHighlightStrong: 'rgba(255, 255, 255, 0.08)',
   /** Görsel üstü metin için scrim (dashboard §7: çıplak metin fotoğrafa konmaz). */
   scrim: 'rgba(10, 9, 16, 0.72)',
+} as const
+
+/**
+ * Listeler hero — Mood kartı (§4.1 tek bilinçli renk sapması).
+ * Web: `--mood-hero-*` (`globals.css`).
+ */
+export const moodHero = {
+  background: '#2A1F2E',
+  border: '#5C3A2E',
+  icon: '#FCD34D',
 } as const
 
 /**

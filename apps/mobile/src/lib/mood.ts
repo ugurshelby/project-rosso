@@ -18,6 +18,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { cacheFor } from './cache-policy'
+import { MOOD_TINTS } from './mood-tints'
 
 export type MoodKey = 'gece3' | 'gecesurus' | 'gunduz' | 'sabah' | 'odak'
 
@@ -44,35 +45,35 @@ export const MOODS: MoodDef[] = [
     emoji: '🌙',
     title: 'Gecenin Üçü',
     tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.',
-    tint: '#5b7ea6',
+    tint: MOOD_TINTS.gece3,
   },
   {
     key: 'gecesurus',
     emoji: '🏎️',
     title: 'Gece Sürüşü',
     tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.',
-    tint: '#ff5a8a',
+    tint: MOOD_TINTS.gecesurus,
   },
   {
     key: 'gunduz',
     emoji: '🥊',
     title: 'Gündüz Yakıtı',
     tagline: 'Günün ortasında enerjini yükselten sert parçalar.',
-    tint: '#ff7a2e',
+    tint: MOOD_TINTS.gunduz,
   },
   {
     key: 'sabah',
     emoji: '🌅',
     title: 'Sabah',
     tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.',
-    tint: '#ffb877',
+    tint: MOOD_TINTS.sabah,
   },
   {
     key: 'odak',
     emoji: '🎯',
     title: 'Odak',
     tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.',
-    tint: '#7fd3c4',
+    tint: MOOD_TINTS.odak,
   },
 ]
 

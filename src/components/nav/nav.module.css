@@ -157,7 +157,7 @@
   padding: 0 3px;
   border-radius: var(--radius-full);
   background: var(--color-error);
-  color: var(--on-accent);
+  color: var(--color-error-on);
   font-family: var(--font-geist-mono), monospace;
   font-size: 9px;
   font-weight: var(--font-bold);

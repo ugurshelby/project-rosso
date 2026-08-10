@@ -2,6 +2,7 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { RecapCardFrame } from '../recap-card-frame'
 import { RecapRankRow } from '../recap-rank-row'
+import { colors } from '@/theme/tokens'
 import type { RecapArtist } from '@/lib/recap-types'
 
 /**
@@ -11,7 +12,7 @@ export function RecapTopArtistsCard({ artists }: { artists: RecapArtist[] }) {
   const rows = artists.slice(0, 5)
 
   return (
-    <RecapCardFrame backgroundColor="#0A0910">
+    <RecapCardFrame backgroundColor={colors.bg}>
       <View style={styles.list}>
         {rows.map((artist, i) => (
           <RecapRankRow

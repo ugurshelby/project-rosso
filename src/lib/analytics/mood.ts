@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import { MOOD_TINTS } from '@/lib/mood-tints'
 
 /**
  * FAZ MOOD (Efendim 2026-07-26): his/an bazlı öneri playlist'leri.
@@ -38,11 +39,11 @@ export interface MoodDef {
 
 /** 5 sabit mood iskelesi (içerik kişiye özel gelir). Sıra = UI sırası. */
 export const MOODS: MoodDef[] = [
-  { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.', tint: '#5b7ea6' },
-  { key: 'gecesurus', emoji: '🏎️', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.', tint: '#ff5a8a' },
-  { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.', tint: '#ff7a2e' },
-  { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.', tint: '#ffb877' },
-  { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.', tint: '#7fd3c4' },
+  { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.', tint: MOOD_TINTS.gece3 },
+  { key: 'gecesurus', emoji: '🏎️', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.', tint: MOOD_TINTS.gecesurus },
+  { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.', tint: MOOD_TINTS.gunduz },
+  { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.', tint: MOOD_TINTS.sabah },
+  { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.', tint: MOOD_TINTS.odak },
 ]
 
 export function moodByKey(key: string): MoodDef | undefined {

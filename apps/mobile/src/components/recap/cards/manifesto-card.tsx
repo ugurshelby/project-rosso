@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     height: 2,
     marginTop: space[4],
     backgroundColor: 'rgba(255,255,255,0.55)',
-    shadowColor: '#fff',
+    shadowColor: colors.glowWhite,
     shadowOpacity: 0.35,
     shadowRadius: 8,
   },

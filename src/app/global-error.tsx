@@ -1,13 +1,16 @@
 'use client'
 
+import { ERROR_PAGE_THEME } from '@/lib/error-page-theme'
+
 // Kök layout'u da saran son hata sınırı — kendi <html>/<body>'sini render eder.
-// CSS değişkenleri burada güvenilir değil; minimal inline stil kullanılır.
+// CSS değişkenleri burada güvenilir değil; token sabitleri kullanılır.
 export default function GlobalError({
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const t = ERROR_PAGE_THEME
   return (
     <html lang="tr">
       <body
@@ -19,14 +22,14 @@ export default function GlobalError({
           justifyContent: 'center',
           gap: '12px',
           fontFamily: 'system-ui, sans-serif',
-          background: '#FAFAFA',
-          color: '#18181B',
+          background: t.bg,
+          color: t.text,
           textAlign: 'center',
           padding: '32px',
         }}
       >
         <h1 style={{ fontSize: '24px', fontWeight: 600 }}>Bir şeyler ters gitti</h1>
-        <p style={{ color: '#71717A', maxWidth: 380 }}>
+        <p style={{ color: t.muted, maxWidth: 380 }}>
           Uygulama beklenmedik bir hatayla karşılaştı. Tekrar dene.
         </p>
         <button
@@ -34,8 +37,8 @@ export default function GlobalError({
           onClick={reset}
           style={{
             marginTop: 8,
-            background: '#F59E0B',
-            color: '#fff',
+            background: t.accent,
+            color: t.onAccent,
             border: 'none',
             borderRadius: 8,
             padding: '8px 20px',

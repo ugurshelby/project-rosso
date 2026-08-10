@@ -25,7 +25,7 @@ import {
   hasFoldablePlaylists,
 } from '@/lib/playlist-folders'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, radius, shadow, space } from '@/theme/tokens'
+import { colors, moodHero, radius, shadow, space } from '@/theme/tokens'
 
 type SortKey = 'name' | 'size' | 'recent'
 
@@ -471,7 +471,7 @@ function HeroCard({
       ]}
     >
       <View style={[styles.heroIcon, mood && styles.heroIconMood]}>
-        <Ionicons name={icon} size={18} color={mood ? '#FCD34D' : colors.accent} />
+        <Ionicons name={icon} size={18} color={mood ? moodHero.icon : colors.accent} />
       </View>
       <Text variant="heading" style={styles.heroTitle}>
         {title}
@@ -551,8 +551,8 @@ const styles = StyleSheet.create({
   },
   /** TEK bilinçli renk sapması — sarı-turuncu-mor (§4.1). */
   heroCardMood: {
-    backgroundColor: '#2A1F2E',
-    borderColor: '#5C3A2E',
+    backgroundColor: moodHero.background,
+    borderColor: moodHero.border,
   },
   heroIcon: {
     width: 32,

@@ -53,7 +53,7 @@ export function RecapCoverCard({
   }, [reduced, titleOpacity, artScale])
 
   return (
-    <RecapCardFrame backgroundColor="#000">
+    <RecapCardFrame backgroundColor={colors.canvasBlack}>
       {uri ? (
         <>
           <Image

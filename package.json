@@ -27,6 +27,7 @@
     "mobile:doctor": "npm --prefix apps/mobile run doctor",
     "mobile:icons": "node apps/mobile/scripts/generate-icons.js",
     "mobile:check": "npm run mobile:type-check && npm run mobile:test && npm run mobile:doctor",
+    "audit:colors": "node scripts/audit-color-tokens.mjs",
     "mobile:build:apk": "npm --prefix apps/mobile run build:apk"
   },
   "dependencies": {

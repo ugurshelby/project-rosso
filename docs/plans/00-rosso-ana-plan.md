@@ -272,6 +272,127 @@ Yanlış giderse production beyaz ekran.
 > ⚠ Kalıcı ders: **ham veriyi okumadan rapora güvenme** — Cursor'un 3 kritik
 > iddiasının 3'ü de yanlış sınıflandırılmıştı, gerçek kritik ham veride duruyordu.
 
+### 🎨 RENK KAYMASI — Efendim'in görsel kararı bekliyor (YENİ, 2026-08-10)
+
+Cursor `globals.css`'i **HEX → OKLCH**'ye çevirdi, *"görsel parity
+korunur"* dedi. **Ölçüldü: iddia YANLIŞ.**
+
+| Token | Eski HEX | OKLCH çıktısı | Fark (R,G,B) |
+|---|---|---|---|
+| `--accent` | `#7C5CFF` | `#625CFF` | **[-26, 0, 0]** |
+| `--accent-hover` | `#9D84FF` | `#787FFF` | **[-37, -5, 0]** |
+
+Ters doğrulama: `#7C5CFF`'in gerçek OKLCH'si **`oklch(59.9% 0.230
+286.2)`**, Cursor **`277.5`** yazmış → **hue 8,7° kaymış** (hover 12,9°).
+Marka moru maviye kayıyor; Deep Violet tek-palet anayasasına aykırı.
+
+🔴 `npm run audit:colors` bunu **yakalamıyor** — betik yalnız hardcoded
+hex arıyor, OKLCH dönüşümünün doğruluğunu kontrol etmiyor. Yeşil rapor
+kanıt değil (§2).
+🔴 **Web ile mobil ayrıştı:** `globals.css` OKLCH, `apps/mobile/.../
+tokens.ts` HEX'te kaldı. `renk-paleti.md` de hâlâ `#7C5CFF` diyor.
+
+- [ ] **Karar Efendim'de:** OKLCH değerleri gerçek hue'ya (286.2 /
+      290.4) düzeltilsin mi, yoksa HEX'e geri mi dönülsün?
+      ⚠ Ajan renk kararı veremez — göz onayı şart.
+- [ ] Karar ne olursa olsun **üç yüzey hizalanmalı**: `globals.css` ·
+      `apps/mobile/theme/tokens.ts` · `renk-paleti.md`
+- [ ] `audit:colors` betiği OKLCH↔HEX parity kontrolü de yapsın
+
+✅ Aynı turdaki **gerçek düzeltmeler doğru ve korunuyor**: `--faint`
+AA'ya çekildi · `--on-accent` beyaz→koyu (4,35:1 ihlali) ·
+`--color-error-hover` açılma · `mood-tints` web↔mobil senkron testi.
+
+### 🔐 FAZ SQLI-SERTLEŞTİRME — denetim raporu okunup iyileştirmeler yapılacak (YENİ)
+
+📄 **Denetim raporu (2026-08-10, kod + canlı ölçüm):**
+[`decisions/sql-injection-denetimi-2026-08-10.md`](../decisions/sql-injection-denetimi-2026-08-10.md)
+
+**Sonuç: SQL injection yüzeyi YOK — bu yapısal bir sonuç.** Uygulama ham
+SQL yazmıyor; her şey PostgREST istemcisi + `SECURITY DEFINER` RPC
+üzerinden, ikisi de girdiyi **parametre** olarak taşıyor.
+Ölçüldü: `$queryRaw`/`.query()` **0 kullanım** · `.rpc()` şablon dizesi
+**0** · `search_path` sabitleme **155/155** · RLS **66/66 tablo**.
+
+Bulunan 3 zayıflık enjeksiyon değil **savunma derinliği** eksiği:
+
+- [ ] 🔴 **S1 — `anon` rolünden yazma yetkilerini çek.** Giriş yapmamış
+      ziyaretçi 64 tabloda **TRUNCATE dahil** tüm yetkilere sahip.
+      Bugün RLS tutuyor (66/66 açık) ama **tek katman** kalmış; bir
+      policy hatası doğrudan veri kaybına açılır.
+      ⚠ **Önce ölç:** anon'un yazdığı bir akış var mı (kayıt öncesi form,
+      çerez tercihi)? Ölçmeden uygulanırsa o akış kırılır.
+- [ ] 🟡 **S2 — `.ilike()` → `.eq()`** (`social/profile.ts:155` ·
+      `apps/mobile/.../public-profile.ts:87`). Canlı test: `' OR '1'='1`
+      → 0 satır ✅ ama **`%` → 34 satır** (tüm profiller). Bugün
+      `.maybeSingle()` hata verdiği için sızmıyor — **kazara koruma**.
+- [ ] 🟡 **S3 — `.or()` sertleştirmesi** (`social/profile.ts:256`).
+      Projedeki tek string-interpolasyonlu sorgu. Girdiler bugün
+      oturumdan/DB'den geliyor (kullanıcı girdisi değil) ama desen riskli.
+- [ ] 🟢 **S4 — 7 route `validateJsonBody`'ye geçsin.** 38 route'un
+      13'ünde şema var. ⚠ "Zod yok = güvensiz" DEĞİL: `journey/ritual`
+      beyaz liste + aralık kontrolü yapıyor, `export/delete` her sorguda
+      `.eq('user_id', …)` ile sahiplik zorluyor. Gerçek boşluk yalnız
+      `playlists/[id]/tracks` ve `export/upload`.
+- [ ] 🟢 **S5 — Enjeksiyon regresyon testi** (`' OR '1'='1`, `%`, `_`).
+      ⚠ **S2'den SONRA** yazılmalı, yoksa bugünkü kazara korumayı
+      teste kilitler.
+
+✅ **Token sızması kontrol edildi, temiz:** `data-export.ts`'in
+`DIRECT_TABLES` listesinde `platform_connections` **yok**; token taşıyan
+tablo kolonları tek tek sayılarak çekiliyor.
+
+🚫 **Kontrol listesinin ilk 3 maddesi bize uymuyor** (prepared statement ·
+ORM raw escape · `$1` placeholder) — ORM yok, ham SQL yok, parametreleme
+istemci tarafından **zorunlu kılınıyor**.
+
+⚠ S1 **DB-INDEX'ten yüksek öncelikli**: güvenlik katmanı eksikliği,
+performans iyileştirmesinden önce gelir.
+
+### 🗄 FAZ DB-INDEX — denetim raporu okunup iyileştirmeler yapılacak (YENİ)
+
+📄 **Denetim raporu (2026-08-10, canlıda ölçüldü):**
+[`decisions/veritabani-index-denetimi-2026-08-10.md`](../decisions/veritabani-index-denetimi-2026-08-10.md)
+
+Efendim'in getirdiği standart "index audit" kontrol listesi Rosso'ya
+karşı ölçüldü. **Dört maddenin ikisi bizde gerçek, biri farklı yerde,
+biri sorun değil.** İstatistik penceresi 80 gün (`stats_reset`
+2026-05-22) — sayılar anlık değil, dönemsel.
+
+**Genel sonuç: veritabanı iyi durumda.** Kullanıcıya dönük yüksek
+çağrılı sorguların hepsi **0,1 ms**; `play_events` örnek gösterilecek
+şekilde indekslenmiş (HOT %99,1). Sorun kullanıcının hissettiği yerde
+değil, **arka plan işlerinde**.
+
+- [ ] **E1 — `tracks((artists[1]))` ifade index'i.** En büyük tek kalem:
+      `reactivate_small_artist_pending` 80 günde **78 dakika** (10.323
+      çağrı × 452 ms). `EXPLAIN` ile doğrulandı: `Seq Scan`, 31.703 satır.
+      ⚠ Sonrasında yeniden ölç — 452 ms'nin ne kadarı SELECT, ne kadarı
+      UPDATE ayrıştırılmadı.
+- [ ] **E2 — Aynı cron'un çağrı sıklığı sorgulansın** (günde ~129).
+      ⚠ Kök neden index olmayabilir, **gereksiz sık koşma** olabilir;
+      E1'den ÖNCE sorulmalı yoksa yanlış sorun çözülür.
+- [ ] **E3 — `idx_tracks_apple_id` silinsin** (sıfır kullanım, unique
+      kardeşi var). `tracks` 14 index taşıyor ve **HOT oranı %7,8** —
+      güncellemelerin %92'sinde 14 index birden yeniden yazılıyor.
+- [ ] **E4 — Kullanıcıya dönük yavaş üçlü** `EXPLAIN` edilsin:
+      `get_playlist_recommendations` **6,4 sn** ·
+      `build_playlist_reco_pkg` 4,6 sn · `get_journey_years` 3,6 sn
+- [ ] ⏸ **E5 — `artist_idf.listener_count` index'i BEKLESİN.**
+      %99,7 sıralı tarama ama bu kolon FAZ EŞLEŞME-V2'de `rare_overlap`
+      kaldırılırsa **gereksizleşir** → o planın FAZ 9'u beklenecek,
+      yoksa ölü index eklemiş oluruz.
+- [ ] 🟢 E6 — `pipeline_runs` %84,7 sıralı tarama (düşük öncelik)
+
+🚫 **"Kullanılmayan index temizliği" bizde iş DEĞİL** — 15 kullanılmayan
+index'in hepsi ≤16 KB, 9'u primary key. Toplam kazanç ~24 KB.
+🚫 **`CREATE INDEX CONCURRENTLY` kullanılmayacak** — en büyük tablo 333
+bin satır, normal `CREATE INDEX` saniyeler sürer; ayrıca transaction
+içinde çalışmaz (Supabase migration'ları transaction'da koşar).
+
+⚠ Bu faz **FAZ EŞLEŞME-V2'den düşük öncelikli**: orası kullanıcının
+gördüğü yüzey, burası arka plan. E5 zaten o planın sonucunu bekliyor.
+
 ### FAZ ADMIN-GÖRÜNÜRLÜK v3 — Railway servis durumu
 
 > v1 (`system_logs` hata akışı) ve v2 (22 cron tam envanteri) canlıda.

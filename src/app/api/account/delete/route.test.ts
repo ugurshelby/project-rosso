@@ -17,7 +17,20 @@ function jsonReq(body: unknown) {
 
 const VALID = { password: 'pw', confirm: 'HESABIMI SİL' }
 
-describe('POST /api/account/delete', () => {
+/*
+ * ⏱ Zaman aşımı 5sn → 20sn (2026-08-10, ÖLÇÜLDÜ).
+ *
+ * Bu dosya paralel tam koşuda düşüyor, tek başına 6/6 geçiyordu (6513ms vs
+ * eşik 5000ms). Sebep mantık değil ÖLÇÜ: her test `vi.resetModules()` sonrası
+ * `await import('./route')` yapıyor, yani İLK test route'u ve tüm bağımlılık
+ * ağacını (`next/server` + `zod`) sıfırdan derliyor. Sonraki 5 test cache'li
+ * olduğu için hızlı — bu yüzden hep aynı test düşüyordu.
+ *
+ * 🚫 Global `testTimeout` YÜKSELTİLMEDİ: o, 515 testin tamamını gerçek
+ *    takılmalara karşı körleştirirdi. Nefes payı yalnız sebebi ölçülmüş olan
+ *    bu dosyaya verildi.
+ */
+describe('POST /api/account/delete', { timeout: 20_000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.resetModules()

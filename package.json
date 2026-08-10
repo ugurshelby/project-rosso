@@ -32,6 +32,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
+    "@vercel/analytics": "^2.0.1",
     "jose": "^6.2.3",
     "lucide-react": "^1.20.0",
     "motion": "^12.40.0",
@@ -42,7 +43,6 @@
     "react-easy-crop": "^6.2.2",
     "recharts": "^3.8.1",
     "server-only": "^0.0.1",
-    "styled-components": "^6.4.2",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -55,7 +55,6 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/styled-components": "^5.1.36",
     "@vitejs/plugin-react": "^6.0.2",
     "dotenv": "^17.4.2",
     "eslint": "^9",

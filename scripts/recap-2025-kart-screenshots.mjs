@@ -10,11 +10,9 @@ import path from 'node:path'
 const BASE = 'https://project-rosso.vercel.app'
 const OUT = path.join('lighthouse', 'app-gorsel-denetim', '2026-08-10')
 const RECAP_PATH = '/recap/2025'
-const CARDS = [2, 5, 7, 8, 9, 10, 11, 12, 13]
 
 const VIEWPORTS = [
   { label: 'mobile', width: 375, height: 812 },
-  { label: 'tablet', width: 768, height: 1024 },
   { label: 'desktop', width: 1440, height: 900 },
 ]
 
@@ -76,10 +74,10 @@ async function main() {
     await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {})
     await page.waitForTimeout(1500)
 
-    const totalSeg = await page.locator('[class*="segment"]').count()
-    console.log(`${vp.label}: ${totalSeg} segment bulundu`)
+    const totalCards = await page.getByRole('button', { name: /\d+\. karta git/ }).count()
+    console.log(`${vp.label}: ${totalCards} kart bulundu`)
 
-    for (const n of CARDS) {
+    for (let n = 1; n <= totalCards; n++) {
       try {
         await goToCard(page, n)
         const file = path.join(OUT, `recap-2025-kart-${String(n).padStart(2, '0')}-${vp.label}.png`)

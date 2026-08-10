@@ -20,37 +20,37 @@
    ═══════════════════════════════════════════════════════════════ */
 :root {
   /* ─── Primitive eksen (OKLCH — yeni ton türetirken bu hue/chroma kullan) ───
-     accent hue ≈ 277.5° · nötr hue ≈ 285° (mor sıcaklığı)
-     Örnek: --accent ≈ oklch(58.2% 0.237 277.5)
-             --bg     ≈ oklch(12.5% 0.015 285)  */
-  --primitive-hue-accent: 277.5;
-  --primitive-hue-neutral: 285;
+     accent hue ≈ 286.2° · nötr hue ≈ 292° (mor sıcaklığı)
+     Örnek: --accent ≈ oklch(59.9% 0.230 286.2)
+             --bg     ≈ oklch(14.5% 0.015 291.1)  */
+  --primitive-hue-accent: 286.2;
+  --primitive-hue-neutral: 292;
 
   /* ─── Prompt adları (kanonik) — OKLCH çıktı, HEX ile görsel parity korunur ─── */
-  --bg:            oklch(12.5% 0.015 285);
-  --surface:       oklch(17.8% 0.022 285);
-  --surface-hi:    oklch(21% 0.028 285);   /* hover */
-  --border:        oklch(28% 0.030 285);
+  --bg:            oklch(14.5% 0.015 291.1);
+  --surface:       oklch(19.9% 0.022 292.6);
+  --surface-hi:    oklch(23.8% 0.031 292.5);   /* hover */
+  --border:        oklch(28.1% 0.031 295.1);
 
-  --text:          oklch(97.3% 0.002 285);
-  --muted:         oklch(72% 0.025 285);
+  --text:          oklch(96.7% 0.001 286.4);
+  --muted:         oklch(71.7% 0.031 296.5);
   /* ⚠ ÖLÇÜLDÜ (2026-08-01): referans paketin #6E6980'i surface üzerinde
      3,46:1 — AA (4,5) altında. Bugün yalnız gerçekten üçüncül yerlerde
      (placeholder, tire, meta) kullanılıyor, ama bir gün küçük bir metne
      düşerse sessizce okunmaz olurdu. Hue korunarak AA'nın üstüne çekildi.
      Eşik EN AÇIK zemine göre seçilir (surface-hi = hover): 4,76:1 · surface
      5,20:1 · bg 5,67:1. Hiyerarşi bozulmuyor — hâlâ belirgin sönük. */
-  --faint:         oklch(62% 0.040 285);
+  --faint:         oklch(63.4% 0.049 293.3);
 
-  --accent:        oklch(58.2% 0.237 277.5);
-  --accent-hover:  oklch(66% 0.20 277.5);
+  --accent:        oklch(59.9% 0.230 286.2);
+  --accent-hover:  oklch(69.1% 0.176 290.4);
   /* ⚠ ÖLÇÜLDÜ (2026-08-01, WCAG luminance): referans paket `--on-accent`i
      #FFFFFF veriyordu ama beyaz metin accent üstünde 4.35:1 — AA (4,5) ALTINDA,
      hover renginde (#9D84FF) ise 2.93:1'e düşüyor: net ihlal. #7C5CFF orta
      parlaklıkta bir mor; beyaz da siyah da rahat geçmiyor. Koyu metin her iki
      durumda güvenli: accent'te 4.56:1, hover'da 6.78:1. Göz kararı bunu
      görmezdi — buton metni hover'da okunmaz hâle geliyordu. */
-  --on-accent:     oklch(12.5% 0.015 285);
+  --on-accent:     oklch(14.5% 0.015 291.1);
   --glow:          oklch(58.2% 0.237 277.5 / 0.25);
 
   /* ─── Mood hero kartı (Listeler — tek bilinçli renk sapması, §4.1) ─── */
@@ -114,7 +114,7 @@
   --color-error-hover:     oklch(68% 0.19 25); /* accent-hover gibi L↑ — on-error ile AA */
   /* ⚠ ÖLÇÜLDÜ (2026-08-10): açık metin error zemininde 3,42:1 — AA altı.
      Dolu hata yüzeylerinde koyu metin (accent ile aynı zemin rengi). */
-  --on-error:              oklch(12.5% 0.015 285);
+  --on-error:              oklch(14.5% 0.015 291.1);
   --color-error-on:        var(--on-error);
   --color-info:            oklch(62.3% 0.19 255);
 

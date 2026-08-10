@@ -1,5 +1,17 @@
 # Rosso Renk Token Mimarisi — OKLCH, Uyum Modelleri, WCAG
 
+> 🔴 **HUE KAYMASI DÜZELTİLDİ (2026-08-10).** İlk OKLCH geçişi
+> *"HEX ile görsel parity korunur"* diyordu; **ölçüldü, yanlıştı**:
+> `--accent` hue **277.5** yazılmıştı ama `#7C5CFF`'in gerçek değeri
+> **286.2** — 8,7 derece kayma, kırmızı kanalında 26 birim düşüş
+> (`#7C5CFF` → `#625CFF`). Marka moru maviye kayıyordu.
+>
+> Tüm token'lar HEX'ten yeniden hesaplandı; geri dönüşte **fark 0**.
+> `npm run audit:colors` artık OKLCH↔HEX parity de kontrol ediyor
+> (kanal farkı > 2 → çıkış kodu 1). Nöbetçi kasten bozularak sınandı:
+> kaymayı yakaladı.
+
+
 > **Otorite sırası:** `globals.css` / `tokens.ts` (canlı değerler) → bu dosya (model ve kurallar) → `renk-paleti.md` (referans tablosu).
 > **Son denetim:** 2026-08-10 · Otomatik tarama: `node scripts/audit-color-tokens.mjs`
 
@@ -35,15 +47,15 @@ HEX değerler **çıktı** formatıdır; yeni ton üretirken OKLCH kullanılır.
 
 | Rol | HEX (canlı) | OKLCH (kaynak) | Not |
 |---|---|---|---|
-| Accent | `#7C5CFF` | `oklch(58.2% 0.237 277.5)` | Tek marka hue |
-| Accent hover | `#9D84FF` | `oklch(66% 0.20 277.5)` | L↑, C↓ |
-| Glow | `rgba(124,92,255,.25)` | `oklch(58% 0.237 277.5 / 0.25)` | Durum ışığı |
+| Accent | `#7C5CFF` | `oklch(59.9% 0.230 286.2)` | Tek marka hue |
+| Accent hover | `#9D84FF` | `oklch(69.1% 0.176 286.2)` | L↑, C↓ |
+| Glow | `rgba(124,92,255,.25)` | `oklch(58% 0.237 286.2 / 0.25)` | Durum ışığı |
 
 **Monokromatik nötr skala** (hue ≈ 285°, chroma düşük — mor sıcaklığı):
 
 | Token | HEX | OKLCH | Kullanım |
 |---|---|---|---|
-| `--bg` | `#0A0910` | `oklch(12.5% 0.015 285)` | Sayfa zemini |
+| `--bg` | `#0A0910` | `oklch(14.5% 0.015 291.1)` | Sayfa zemini |
 | `--color-bg-sunken` | `#06050C` | `oklch(10% 0.012 285)` | Çukur / zebra |
 | `--surface` | `#16141F` | `oklch(17.8% 0.022 285)` | Kart |
 | `--surface-hi` | `#1F1C2C` | `oklch(21% 0.028 285)` | Hover |

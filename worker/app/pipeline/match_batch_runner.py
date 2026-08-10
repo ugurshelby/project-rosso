@@ -1,11 +1,21 @@
 """Günlük eşleşme partisi üretimi (2026-07-15 bulgusu — build_match_batch
 hiçbir cron'a bağlı değildi, son parti elle üretilmişti).
 
-Sosyal profili olan her kullanıcı için `build_match_batch` RPC'sini çağırır
-(üç-kulvar skorlama + sert filtreler, migration 0079-0083). Desen taste_runner
-ile birebir aynı: bir kullanıcının hatası diğerlerini durdurmaz.
+Sosyal profili olan her kullanıcı için ÜÇ RPC'yi sırayla çağırır:
+  1. `build_match_batch`        — günlük 5 eşleşme
+  2. `persist_discover_contrast`— zıt kutup önerileri
+  3. `build_suggestion_batch`   — öneri paketi (FAZ 6)
 
-Tasarım: docs/plans/active/eslesme-motoru-uc-kulvar-plani.md.
+⚠ SIRA BAĞLAYICI: öneri paketi eşleşmeden SONRA koşar, çünkü "o günün
+eşleşme slotundakiler hariç" kuralı var. Ters sırada aynı profil iki
+yerde birden çıkardı.
+
+Desen taste_runner ile aynı: bir kullanıcının hatası diğerlerini durdurmaz,
+her adım kendi içinde izole.
+
+⚠ 2026-08-10 (FAZ EŞLEŞME-V2): "üç-kulvar skorlama" artık GEÇERSİZ —
+kulvarlar kaldırıldı, tek skor var (migration 0259).
+Tasarım: docs/plans/eslesme-oneri-motoru-sadelestirme-plani.md
 """
 from __future__ import annotations
 
@@ -56,6 +66,8 @@ def run_match_batch(client: Any) -> dict[str, Any]:
     errors = 0
     contrast_written = 0
     contrast_errors = 0
+    suggestion_written = 0
+    suggestion_errors = 0
     for uid in user_ids:
         try:
             client.rpc("build_match_batch", {"p_user_id": uid}).execute()
@@ -89,6 +101,28 @@ def run_match_batch(client: Any) -> dict[str, Any]:
                 "zıt kutup yazımı başarısız user=%s: %s", uid, str(exc)[:200]
             )
 
+        # FAZ EŞLEŞME-V2 · FAZ 6 — öneri paketi (Efendim'in ana isteği):
+        # "öneriler de gece bir paket halinde sunulsun; gün içinde uygulamaya
+        # girdiğimde zaten hazır olarak sosyal sayfasını göreyim."
+        #
+        # 🔴 SIRA KRİTİK: build_match_batch'ten SONRA çağrılıyor. Öneri
+        # üretimi "o günün eşleşme slotundakiler hariç" diyor — ters sırada
+        # koşarsa aynı profil HEM eşleşmede HEM öneride çıkardı.
+        #
+        # 🚫 YENİ RAILWAY SERVİSİ AÇILMADI (Efendim'in şartı). Zıt kutupla
+        # aynı desen: aynı döngü, aynı kullanıcı listesi.
+        #
+        # ⚠ İZOLE: öneri hatası eşleşme turunu BOZMAZ. Paket yazılamazsa
+        # get_suggestions anlık yola düşer (0260 yedek yolu) — ekran boşalmaz.
+        try:
+            client.rpc("build_suggestion_batch", {"p_user_id": uid}).execute()
+            suggestion_written += 1
+        except Exception as exc:  # noqa: BLE001
+            suggestion_errors += 1
+            logger.warning(
+                "öneri paketi başarısız user=%s: %s", uid, str(exc)[:200]
+            )
+
     if processed == 0 and errors > 0:
         outcome = "error"
     elif errors > 0:
@@ -102,4 +136,6 @@ def run_match_batch(client: Any) -> dict[str, Any]:
         "errors": errors,
         "contrast_written": contrast_written,
         "contrast_errors": contrast_errors,
+        "suggestion_written": suggestion_written,
+        "suggestion_errors": suggestion_errors,
     }

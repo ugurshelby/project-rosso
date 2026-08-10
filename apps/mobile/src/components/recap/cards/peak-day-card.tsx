@@ -1,121 +1,196 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
-import { RecapImage } from '../recap-image'
-import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapPeakDay } from '@/lib/recap-types'
 import { cleanTrackTitle } from '@/lib/recap-clean-title'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { formatRecapBigDate } from '@/lib/recap-parse'
 import { formatNumber } from '@/lib/format'
+import { trUpper } from '@/lib/tr-case'
 import { colors, fontSize, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
 export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
   const reduced = usePrefersReducedMotion()
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-
-  useEffect(() => {
-    if (reduced) return
-    Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }).start()
-  }, [reduced, opacity])
+  const tracks = data.tracks.slice(0, 3)
 
   return (
-    <RecapCardFrame backgroundColor="#050506" style={recapCardChrome.pad}>
-      <Animated.View style={[styles.content, { opacity }]}>
-        <View style={styles.head}>
-          <Text style={styles.eyebrow}>EN YOĞUN GÜN</Text>
-          <RecapBigText style={styles.date}>{formatRecapBigDate(data.day)}</RecapBigText>
-          <Text style={styles.meta}>
-            {formatNumber(data.minutes)}
-            <Text style={styles.metaUnit}> DAKİKA</Text>
-          </Text>
-        </View>
-
-        <View style={styles.stamps}>
-          {data.tracks.slice(0, 3).map((t, i) => (
-            <View key={`${t.title}-${i}`} style={styles.stamp}>
-              <View style={styles.thumb}>
-                {t.image_url ? (
-                  <RecapImage uri={t.image_url} style={styles.thumbImg} contentFit="contain" />
-                ) : (
-                  <View style={styles.thumbFallback}>
-                    <Ionicons name="musical-notes" size={14} color={colors.textTertiary} />
-                  </View>
-                )}
-              </View>
-              <Text style={styles.capTitle}>{cleanTrackTitle(t.title)}</Text>
-              {t.artist ? <Text style={styles.capArtist}>{t.artist}</Text> : null}
+    <RecapCardFrame backgroundColor={colors.bg}>
+      <FadeIn reduced={reduced}>
+        <View style={styles.content}>
+          <View style={styles.hero}>
+            <Text style={styles.eyebrow}>{trUpper('en yoğun gün')}</Text>
+            <View style={styles.signature}>
+              <RecapBigText style={styles.datePart} minScale={0.55}>
+                {formatRecapBigDate(data.day)}
+              </RecapBigText>
+              <Text style={styles.sep}>·</Text>
+              <RecapBigText style={styles.minutesPart} minScale={0.5}>
+                {`${formatNumber(data.minutes)} `}
+                <Text style={styles.minutesUnit}>{trUpper('dakika')}</Text>
+              </RecapBigText>
             </View>
-          ))}
+          </View>
+
+          <View style={styles.listSection}>
+            <Text style={styles.listTitle}>{trUpper("o günün ilk 3'ü")}</Text>
+            {tracks.map((t, i) => (
+              <View key={`${t.title}-${i}`} style={styles.row}>
+                <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
+                <View style={styles.trackMeta}>
+                  <RecapBigText style={styles.trackTitle} lines={2} minScale={0.7}>
+                    {cleanTrackTitle(t.title)}
+                  </RecapBigText>
+                  {t.artist ? (
+                    <Text style={styles.trackArtist} numberOfLines={1}>
+                      {t.artist}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ))}
+          </View>
         </View>
-      </Animated.View>
+      </FadeIn>
     </RecapCardFrame>
   )
 }
 
+function FadeIn({
+  children,
+  reduced,
+}: {
+  children: React.ReactNode
+  reduced: boolean
+}) {
+  if (reduced) return <View style={styles.fadeWrap}>{children}</View>
+  return <FadeInAnimated>{children}</FadeInAnimated>
+}
+
+function FadeInAnimated({ children }: { children: React.ReactNode }) {
+  const opacity = useMemo(() => new Animated.Value(0), [])
+  const translateY = useMemo(() => new Animated.Value(12), [])
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }),
+      Animated.spring(translateY, {
+        toValue: 0,
+        stiffness: 380,
+        damping: 34,
+        useNativeDriver: true,
+      }),
+    ]).start()
+  }, [opacity, translateY])
+
+  return (
+    <Animated.View style={[styles.fadeWrap, { opacity, transform: [{ translateY }] }]}>
+      {children}
+    </Animated.View>
+  )
+}
+
 const styles = StyleSheet.create({
-  content: { flex: 1 },
-  head: {
+  fadeWrap: { flex: 1 },
+  content: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
+    paddingHorizontal: space[5],
+    paddingVertical: space[6],
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  hero: {
+    alignItems: 'center',
+    gap: space[4],
+    width: '100%',
+    maxWidth: 360,
   },
   eyebrow: {
     fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.4,
+    fontWeight: '600',
+    letterSpacing: 1.6,
     color: colors.textTertiary,
-    marginBottom: space[2],
+    textAlign: 'center',
   },
-  date: {
+  signature: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+    gap: space[2],
+    width: '100%',
+  },
+  datePart: {
     fontFamily: fontFamily.display,
-    fontSize: 40,
+    fontSize: 32,
     color: colors.textPrimary,
     letterSpacing: -1,
-    marginBottom: space[3],
+    textAlign: 'center',
   },
-  meta: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.textSecondary,
+  sep: {
+    fontSize: 28,
+    color: colors.accentHover,
+    lineHeight: 32,
   },
-  metaUnit: {
+  minutesPart: {
+    fontFamily: fontFamily.display,
+    fontSize: 28,
+    color: colors.textPrimary,
+    letterSpacing: -0.5,
+    textAlign: 'center',
+  },
+  minutesUnit: {
     fontSize: fontSize.xs,
+    fontWeight: '600',
+    letterSpacing: 1.4,
     color: 'rgba(255,255,255,0.45)',
   },
-  stamps: {
-    flexDirection: 'row',
+  listSection: {
+    width: '100%',
+    maxWidth: 320,
     gap: space[4],
-    alignItems: 'flex-end',
-    marginTop: space[4],
-  },
-  stamp: { maxWidth: '30%' },
-  thumb: {
-    width: 52,
-    height: 52,
-    backgroundColor: '#131317',
-    borderRadius: 2,
-    overflow: 'hidden',
-    marginBottom: space[2],
-  },
-  thumbImg: { width: '100%', height: '100%' },
-  thumbFallback: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
   },
-  capTitle: {
-    fontSize: fontSize.xs,
+  listTitle: {
+    fontSize: 9,
+    fontWeight: '600',
+    letterSpacing: 1.4,
+    color: colors.textTertiary,
+    textAlign: 'center',
+    marginBottom: space[2],
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space[3],
+    marginBottom: space[3],
+    width: '100%',
+    maxWidth: 300,
+    alignSelf: 'center',
+  },
+  rank: {
+    fontSize: fontSize.sm,
     fontWeight: '700',
+    letterSpacing: 0.08,
+    color: colors.accentHover,
+    width: 28,
+    paddingTop: 2,
+  },
+  trackMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  trackTitle: {
+    fontSize: fontSize.base,
+    fontWeight: '800',
     color: colors.textPrimary,
   },
-  capArtist: {
-    fontSize: 10,
-    color: colors.textTertiary,
-    marginTop: 2,
+  trackArtist: {
+    fontSize: fontSize.xs,
+    color: colors.textSecondary,
   },
 })

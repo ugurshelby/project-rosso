@@ -1,43 +1,24 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { Disc3 } from 'lucide-react'
+import { RecapImage } from './recap-image'
 import styles from './obsession-card.module.css'
-
-/**
- * A13.5 — "Takıntı" kartı (P6, 2026-08-02).
- * Otorite: docs/design/katmanlar/recap-journey-design.md
- *
- * ── AHA ANI NEDEN YOĞUNLAŞMA ───────────────────────────────────────────────
- * `recap_obsession` (0193) en çok çalınanı değil, en YOĞUN çalınanı bulur.
- * İlk sürüm (0192) "Nightcall, 122 çalma" diyordu — ama o 122 çalma 342 güne
- * yayılmıştı; yıl boyu düzenli dinlenen bir şarkı kimseye "aa!" dedirtmez.
- * Düzeltilince "Sun — 98 çalmanın 65'i tek ayda" çıktı. AHA anı budur.
- *
- * ── TASARIM ────────────────────────────────────────────────────────────────
- * · 1:1 kilidi · ellipsis YASAK (şarkı adı sarar, kesilmez)
- * · Dikey yazım YASAK · dikey merkez varsayılan
- * · **Yorum cümlesi YOK**: "Bu şarkıya takılmışsın" demiyoruz. Sayılar
- *   konuşuyor — 65 çalma / 30 gün. Anlamı okuyan kurar.
- */
 
 export interface ObsessionData {
   title: string
   artist: string
   plays: number
   hours: number
-  /** Dönemin toplam dinlemesinin yüzde kaçı. */
   sharePct: number
-  /** İlk ve son çalma arası gün. */
   spanDays: number
-  /** En yoğun 30 günlük penceredeki çalma. */
   peakWindowPlays: number
-  /** O pencerenin başlangıcı — 'YYYY-MM-DD'. */
   peakWindowStart: string | null
+  imageUrl?: string | null
 }
 
 const nf = new Intl.NumberFormat('tr-TR')
 
-/** 'YYYY-MM-DD' → 'TEMMUZ 2025'. UTC — yerel saat kaymasın. */
 function monthLabel(iso: string | null): string | null {
   if (!iso) return null
   const [y, m] = iso.split('-').map(Number)
@@ -57,49 +38,60 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
 
   return (
     <div className={styles.frame}>
-      <div className={styles.glow} />
+      <div className={styles.glow} aria-hidden />
 
       <div className={styles.content}>
         <motion.div
-          className={styles.head}
-          initial={reduced ? false : { opacity: 0, y: 18 }}
+          className={styles.hero}
+          initial={reduced ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>SAPLANDIĞIN ŞARKI</span>
-          {/* Ellipsis yok: uzun ad sarar. clamp+cqi ile ölçek sınırlanır. */}
-          <p className={styles.title}>{data.title}</p>
-          <p className={styles.artist}>{data.artist}</p>
+          <span className={styles.eyebrow}>saplandığın şarkı</span>
+
+          <div className={styles.coverWrap}>
+            <RecapImage
+              src={data.imageUrl}
+              alt={`${data.title} kapağı`}
+              className={styles.cover}
+              fallback={
+                <span className={styles.coverFallback}>
+                  <Disc3 size={40} strokeWidth={1.25} aria-hidden />
+                </span>
+              }
+            />
+          </div>
+
+          <div className={styles.identity}>
+            <h2 className={styles.title}>{data.title}</h2>
+            <p className={styles.artist}>{data.artist}</p>
+          </div>
         </motion.div>
 
         <motion.div
-          className={styles.stats}
-          initial={reduced ? false : { opacity: 0, y: 14 }}
+          className={styles.statsBand}
+          initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { ...spring, delay: 0.08 }}
         >
-          {/* Asıl sayı: yoğunlaşma. Kartın tüm iddiası bu. */}
-          <div className={styles.big}>
-            <span className={styles.bigNum}>{nf.format(data.peakWindowPlays)}</span>
-            <span className={styles.bigUnit}>KEZ · 30 GÜNDE</span>
+          <div className={styles.statCell}>
+            <span className={styles.statValue}>{nf.format(data.peakWindowPlays)}</span>
+            <span className={styles.statLabel}>kez · 30 günde</span>
           </div>
-
-          <dl className={styles.meta}>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaLabel}>Toplam</dt>
-              <dd className={styles.metaValue}>{nf.format(data.plays)}</dd>
+          <div className={styles.statCell}>
+            <span className={styles.statValue}>{nf.format(data.plays)}</span>
+            <span className={styles.statLabel}>toplam çalma</span>
+          </div>
+          <div className={styles.statCell}>
+            <span className={styles.statValue}>{data.hours.toFixed(1)}</span>
+            <span className={styles.statLabel}>saat</span>
+          </div>
+          {donem ? (
+            <div className={styles.statCell}>
+              <span className={styles.statValueSm}>{donem}</span>
+              <span className={styles.statLabel}>zirve ay</span>
             </div>
-            <div className={styles.metaItem}>
-              <dt className={styles.metaLabel}>Saat</dt>
-              <dd className={styles.metaValue}>{data.hours.toFixed(1)}</dd>
-            </div>
-            {donem && (
-              <div className={styles.metaItem}>
-                <dt className={styles.metaLabel}>Zirve</dt>
-                <dd className={styles.metaValue}>{donem}</dd>
-              </div>
-            )}
-          </dl>
+          ) : null}
         </motion.div>
       </div>
     </div>

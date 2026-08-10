@@ -1,9 +1,7 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { Animated, Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
-import { LinearGradient } from 'expo-linear-gradient'
 import { Text } from '@/components/ui'
-import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapPlacard } from '@/lib/recap-types'
@@ -13,6 +11,7 @@ import { getWebBase } from '@/lib/web-base'
 import { formatNumber } from '@/lib/format'
 import { colors, fontSize, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
+import { trUpper } from '@/lib/tr-case'
 
 export function RecapPlacardCard({
   data,
@@ -24,8 +23,8 @@ export function RecapPlacardCard({
   const reduced = usePrefersReducedMotion()
   const webBase = getWebBase()
   const uri = webBase ? recapCoverArtUri(data.coverArtId as RecapCoverArtId, webBase) : null
-  const translateY = useRef(new Animated.Value(reduced ? 0 : 20)).current
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
+  const translateY = useMemo(() => new Animated.Value(reduced ? 0 : 20), [reduced])
+  const opacity = useMemo(() => new Animated.Value(reduced ? 1 : 0), [reduced])
 
   useEffect(() => {
     if (reduced) return
@@ -37,32 +36,42 @@ export function RecapPlacardCard({
 
   return (
     <RecapCardFrame backgroundColor="#050506" style={recapCardChrome.pad}>
-      {uri ? (
-        <Image
-          source={{ uri }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          alt=""
-          accessible={false}
-        />
-      ) : null}
-      <LinearGradient
-        colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0.85)']}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-
       <View style={styles.center}>
-        <Animated.View style={[styles.placard, { opacity, transform: [{ translateY }] }]}>
-          <Text style={styles.eyebrow}>
-            ROSSO ANNUAL ARCHIVE · {data.volumeLabel}
-          </Text>
-          <RecapBigText style={styles.name}>{data.displayName}</RecapBigText>
-          <Text style={styles.minutes}>
-            {formatNumber(data.minutes)}
-            <Text style={styles.minutesUnit}> DAKİKA</Text>
-          </Text>
+        <Animated.View style={[styles.layout, { opacity, transform: [{ translateY }] }]}>
+          <View style={styles.artStage}>
+            {uri ? (
+              <Image
+                source={{ uri }}
+                style={styles.art}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                accessibilityLabel="Dönem kapak sanatı"
+              />
+            ) : (
+              <View style={styles.artFallback} />
+            )}
+          </View>
+
+          <View style={styles.copy}>
+            <Text style={styles.eyebrow}>
+              ROSSO ANNUAL ARCHIVE · {data.volumeLabel}
+            </Text>
+            <Text style={styles.minutes}>
+              {formatNumber(data.minutes)}
+              <Text style={styles.minutesUnit}> {trUpper('dakika')}</Text>
+            </Text>
+            <View style={styles.meta}>
+              <Text style={styles.metaItem}>
+                {formatNumber(data.tracks)}
+                <Text style={styles.metaLabel}> şarkı</Text>
+              </Text>
+              <Text style={styles.metaDot}> · </Text>
+              <Text style={styles.metaItem}>
+                {formatNumber(data.artists)}
+                <Text style={styles.metaLabel}> sanatçı</Text>
+              </Text>
+            </View>
+          </View>
         </Animated.View>
 
         <Pressable
@@ -71,7 +80,7 @@ export function RecapPlacardCard({
           accessibilityLabel="Recap arşivine dön"
           style={styles.cta}
         >
-          <Text style={styles.ctaText}>RECAP ARŞİVİNE DÖN</Text>
+          <Text style={styles.ctaText}>ARŞİVE DÖN</Text>
         </Pressable>
       </View>
     </RecapCardFrame>
@@ -83,15 +92,36 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: space[6],
   },
-  placard: {
-    backgroundColor: 'rgba(16, 14, 31, 0.72)',
-    borderRadius: 2,
-    paddingVertical: space[8],
-    paddingHorizontal: space[6],
-    borderWidth: StyleSheet.hairlineWidth,
+  layout: {
+    alignItems: 'center',
+    gap: space[6],
+    width: '100%',
+    maxWidth: 340,
+  },
+  artStage: {
+    width: '68%',
+    maxWidth: 220,
+    aspectRatio: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
+    borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
-    maxWidth: '92%',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  art: {
+    width: '100%',
+    height: '100%',
+  },
+  artFallback: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  copy: {
+    alignItems: 'center',
+    gap: space[2],
+    width: '100%',
   },
   eyebrow: {
     fontSize: 9,
@@ -99,37 +129,57 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
     color: colors.textTertiary,
     textAlign: 'center',
-    marginBottom: space[3],
-  },
-  name: {
-    fontFamily: fontFamily.display,
-    fontSize: 28,
-    color: colors.textPrimary,
-    textAlign: 'center',
-    letterSpacing: -0.5,
   },
   minutes: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.textSecondary,
+    fontFamily: fontFamily.display,
+    fontSize: 36,
+    fontWeight: '900',
+    color: colors.textPrimary,
     textAlign: 'center',
-    marginTop: space[3],
+    letterSpacing: -1,
   },
   minutesUnit: {
     fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: colors.textTertiary,
+  },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: space[1],
+  },
+  metaItem: {
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.base,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  metaLabel: {
+    fontFamily: undefined,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    color: colors.textTertiary,
+  },
+  metaDot: {
     color: colors.textTertiary,
   },
   cta: {
-    marginTop: space[8],
     minHeight: 44,
-    paddingHorizontal: space[4],
+    paddingHorizontal: space[5],
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
   ctaText: {
     fontSize: fontSize.xs,
     fontWeight: '700',
     letterSpacing: 0.14,
-    color: colors.accentHover,
+    color: colors.textSecondary,
   },
 })

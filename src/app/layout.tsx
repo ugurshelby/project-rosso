@@ -8,6 +8,7 @@ import {
   Bodoni_Moda,
 } from 'next/font/google'
 import { Suspense } from 'react'
+import { Analytics } from '@vercel/analytics/next'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import './globals.css'
@@ -144,10 +145,11 @@ export default function RootLayout({
           <ScrollToTop />
         </Suspense>
         {/* B2.7 (2026-07-19): StyledRegistry kaldırıldı — kullanılan tek styled
-            bileşen (WaveInput) CSS module'e taşındı, styled-components artık
-            hiçbir render yolunda yok; SSR registry maliyeti + paylaşımlı
-            bundle'daki styled-components yükü kalktı. */}
+            bileşen (WaveInput) CSS module'e taşındı.
+            2026-08-10: styled-components paketi de projeden silindi (ölü 20
+            bileşenle birlikte); artık ne render yolunda ne bağımlılıkta. */}
         {children}
+        <Analytics />
       </body>
     </html>
   )

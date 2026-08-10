@@ -88,6 +88,8 @@ export interface RecapObsession {
   span_days: number
   peak_window_plays: number
   peak_window_start: string | null
+  /** top_tracks / peak_day eşleşmesinden — sunum katmanı. */
+  image_url?: string | null
 }
 
 export interface RecapAlbum {
@@ -138,11 +140,21 @@ export interface RecapYearMatrix {
   peakDayLabel: string | null
 }
 
-/** Kart 10 — kapanış plaketi (türetilir). */
+/** Kart 11 — #1'e ayrılan saat (extras.number_one'dan türetilir). */
+export interface RecapNumberOne {
+  artistName: string | null
+  artistHours: number | null
+  trackTitle: string | null
+  trackArtist: string | null
+  trackHours: number | null
+}
+
+/** Kart 13 — kapanış plaketi (türetilir). */
 export interface RecapPlacard {
-  displayName: string
   volumeLabel: string
   minutes: number
+  tracks: number
+  artists: number
   coverArtId: string
 }
 
@@ -162,6 +174,7 @@ export interface RecapDetailData {
   soundscape: RecapSoundscape | null
   mood: RecapMood | null
   obsession: RecapObsession | null
+  numberOne: RecapNumberOne | null
   topAlbums: RecapAlbum[]
   extras: RecapExtras | null
   yearMatrix: RecapYearMatrix | null

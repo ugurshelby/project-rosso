@@ -1,191 +1,186 @@
-/* A13.1 — "Duygu Profili" kartı (P6, 2026-08-02).
-   ★ Bağlayıcı kart prensipleri:
-     1. 1:1 KİLİDİ — kart kırpılmaz, esnetilmez
-     2. Ellipsis YASAK — dört etiket sabit ve kısa, sarma gerekmez
-     3. Dikey yazım YASAK
-     4. Yorum cümlesi YOK — dört oran, sıfat değil
-     5. Dikey merkez varsayılan
-
-   Kırılım @media ile (Kart 1-5 ile aynı sözleşme). */
+/* Kart 9 — Duygu profili. Organik küreler; progress bar yok. */
 
 .frame {
   position: relative;
   height: 100%;
   width: 100%;
-  background: #050506;
+  background: var(--bg);
   container-type: size;
   overflow: hidden;
 }
 
-/* Tek radyal parlama — tek katman kuralı. */
-.glow {
+.field {
   position: absolute;
-  inset: -20% -15% auto auto;
-  width: 72%;
-  height: 72%;
-  background: radial-gradient(
-    ellipse at 80% 10%,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.025) 40%,
-    transparent 72%
-  );
+  inset: 0;
   pointer-events: none;
 }
 
-/* H-FAZ 0 (2026-08-02): dikey padding genislik tabanliydi (`cqw`) — dar
-   telefonda story-bar ve kunye seridinin altina giriyordu. Yatay padding
-   korunur; dikey chrome token'indan gelir (recap-stage.module.css). */
-.content {
-  position: relative;
-  height: 100%;
-  width: 100%;
-  padding: var(--recap-chrome-top, 40px) clamp(1.25rem, 5cqw, 3.5rem)
-    var(--recap-chrome-bottom, 56px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(1.5rem, 5cqh, 3rem);
+.mist {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: calc(0.12 + var(--w) * 0.22);
 }
 
-/* ── Baskın duygu bloğu ── */
-.head {
+.mist.party {
+  width: 55%;
+  height: 45%;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.mist.love {
+  width: 42%;
+  height: 38%;
+  bottom: 18%;
+  left: 8%;
+  background: color-mix(in srgb, var(--accent-hover) 55%, transparent);
+}
+
+.mist.sad {
+  width: 40%;
+  height: 36%;
+  bottom: 22%;
+  right: 6%;
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.mist.angry {
+  width: 32%;
+  height: 28%;
+  top: 28%;
+  right: 12%;
+  background: color-mix(in srgb, var(--accent) 90%, var(--bg));
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: var(--recap-chrome-top, 40px) var(--space-5) var(--recap-chrome-bottom, 56px);
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(var(--space-4), 5cqh, var(--space-7));
+}
+
+.heroOrb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(var(--space-3), 3cqh, var(--space-5));
+  flex: 1;
+  justify-content: center;
 }
 
 .eyebrow {
-  font-family: var(--font-mono), monospace;
+  font-family: var(--font-mono);
   font-size: clamp(0.5rem, 1.5cqw, 0.7rem);
+  font-weight: 600;
   letter-spacing: 0.2em;
-  color: var(--color-text-tertiary);
-  margin-bottom: clamp(0.5rem, 1.5cqh, 1rem);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 
-/* Baskın duygu adı: display ölçek. Dört etiket de kısa (COŞKU/SEVGİ/
-   HÜZÜN/ÖFKE) → sarma riski yok, ellipsis'e gerek kalmıyor. */
-.dominant {
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(2.75rem, 13cqw, 7rem);
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  color: #fff;
-}
-
-.dominantPct {
-  display: flex;
-  align-items: baseline;
-  gap: 0.1em;
-  margin-top: clamp(0.25rem, 1cqh, 0.6rem);
-}
-
-.pctNum {
-  font-family: var(--font-mono), monospace;
-  font-size: clamp(1.1rem, 4cqw, 2rem);
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.pctSign {
-  font-family: var(--font-mono), monospace;
-  font-size: clamp(0.7rem, 2.2cqw, 1.1rem);
-  color: rgba(255, 255, 255, 0.38);
-}
-
-/* ── Dört bar ── */
-.bars {
+.orb {
   display: flex;
   flex-direction: column;
-  gap: clamp(0.5rem, 2cqh, 1rem);
-}
-
-.row {
-  display: grid;
-  /* Etiket sabit genişlikte: dört bar aynı hizada başlar. */
-  grid-template-columns: minmax(0, auto) 1fr minmax(0, auto);
   align-items: center;
-  gap: clamp(0.5rem, 2cqw, 1rem);
+  justify-content: center;
+  gap: 0.2rem;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--accent) 35%, transparent),
+    color-mix(in srgb, var(--bg) 88%, transparent) 72%
+  );
+  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 18%, transparent);
+  min-width: 0;
 }
 
-.label {
-  font-family: var(--font-mono), monospace;
-  font-size: clamp(0.55rem, 1.7cqw, 0.8rem);
+.orbHero {
+  width: clamp(9rem, 38cqw, 14rem);
+  box-shadow: 0 0 56px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.orbit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-3), 4cqw, var(--space-5));
+  width: min(100%, 28rem);
+}
+
+.orbit .orb {
+  width: calc(clamp(4.5rem, 16cqw, 6.5rem) * var(--scale, 1));
+}
+
+.orbLabel {
+  font-family: var(--font-mono);
+  font-size: clamp(0.5rem, 1.4cqw, 0.65rem);
+  font-weight: 600;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.72);
-  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-text-primary) 72%, transparent);
 }
 
-.track {
-  position: relative;
-  height: clamp(4px, 1.2cqh, 8px);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
+.orbPct {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.75rem, 7cqw, 2.75rem);
+  line-height: 1;
+  color: var(--color-text-primary);
 }
 
-.fill {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  /* scaleX animasyonu için: sol kenardan büyür. */
-  transform-origin: left center;
+.orbPctSm {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1rem, 3.5cqw, 1.35rem);
+  line-height: 1;
+  color: color-mix(in srgb, var(--color-text-primary) 88%, transparent);
 }
 
-/* ── Dört kategori tonu ──────────────────────────────────────────────────────
-   ⚠ İlk yazımda dört HAM HEX uydurmuştum (#a78bfa, #f472b6, #60a5fa, #fb7185).
-   Müfettiş denetiminde yakalandı: bu katmanın deseni değil. Soundscape (tek
-   diğer grafik kartı) `var(--color-accent)` + `color-mix` kullanıyor ve
-   dashboard-design.md §3.6 kategori renklerini SABİT altıyla sınırlıyor —
-   ben o listede olmayan dört renk icat etmiştim.
-
-   Doğrusu: accent'in kendisinden türetilen tonlar. Dört duygu opaklık ve
-   karışım oranıyla ayrışır; palet dışına çıkılmaz. */
 .party {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 92%, #fff),
-    color-mix(in srgb, var(--color-accent) 45%, #fff)
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--accent) 42%, transparent),
+    color-mix(in srgb, var(--bg) 85%, transparent) 70%
   );
 }
 
 .love {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 72%, #fff),
-    color-mix(in srgb, var(--color-accent) 32%, #fff)
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--accent-hover) 38%, transparent),
+    color-mix(in srgb, var(--bg) 88%, transparent) 72%
   );
 }
 
 .sad {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 52%, transparent),
-    color-mix(in srgb, var(--color-accent) 20%, transparent)
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--accent) 28%, transparent),
+    color-mix(in srgb, var(--bg) 90%, transparent) 74%
   );
 }
 
 .angry {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-accent) 100%, #000 12%),
-    color-mix(in srgb, var(--color-accent) 55%, #000 8%)
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--accent) 52%, var(--bg)),
+    color-mix(in srgb, var(--bg) 86%, transparent) 70%
   );
 }
 
-.value {
-  font-family: var(--font-mono), monospace;
-  font-size: clamp(0.55rem, 1.7cqw, 0.8rem);
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.5);
-  white-space: nowrap;
-  /* Sağ hizalı sabit genişlik: yüzdeler alt alta dizilir. */
-  min-width: 3ch;
-  text-align: right;
-}
-
-/* Dar kartta baskın blok küçülür, barlar öne çıkar. */
-@media (max-width: 480px) {
+@media (min-width: 900px) {
   .content {
-    gap: clamp(1rem, 4cqh, 2rem);
+    padding-inline: clamp(var(--space-6), 4vw, var(--space-10));
   }
 }

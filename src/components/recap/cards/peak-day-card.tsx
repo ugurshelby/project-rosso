@@ -1,23 +1,9 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
-import { Music } from 'lucide-react'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
-import { RecapImage } from './recap-image'
-import './recap-card-atmosphere.css'
 import styles from './peak-day-card.module.css'
 
-/**
- * Kart 7 — "The Radar Scan" (FAZ R1.5, 2026-07-21).
- *
- * Efendim'in tarifi ★ KABUL KRİTERİ:
- *   · Kart 3/4'ün görsel şöleninden sonra NEFES ANI — düz siyah zemin
- *   · Yoğunlukla değil devasa boşlukla konuşur
- *   · Mobil: dikeyde iki eşit parça (üstte tarih, altta 3 hücre sola dayalı)
- *   · Masaüstü: tarih SAĞA yaslı asimetrik, altta 3 pul yatay
- *   · Pullar KÜÇÜK (40-64px) — tepedeki dev tarihi ezmemeli
- *   · Sarma garantisi: max-width 20ch + balance, ellipsis YASAK
- */
 export interface PeakDayData {
   /** 'YYYY-MM-DD' */
   day: string
@@ -33,7 +19,6 @@ export interface PeakDayData {
 
 const nf = new Intl.NumberFormat('tr-TR')
 
-/** 'YYYY-MM-DD' → '15 MART'. UTC'de ayrıştırılır (yerel saat kaymasın). */
 function bigDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return ''
@@ -51,55 +36,48 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
   const spring = reduced
     ? { duration: 0 }
     : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const tracks = data.tracks.slice(0, 3)
 
   return (
-    <div className={`${styles.frame} recap-atmosphere`}>
+    <div className={styles.frame}>
       <div className={styles.content}>
-        {/* Üst: devasa tarih */}
         <motion.div
-          className={styles.head}
-          initial={reduced ? false : { opacity: 0, y: 18 }}
+          className={styles.hero}
+          initial={reduced ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>EN YOĞUN GÜN</span>
-          <p className={styles.date}>{bigDate(data.day)}</p>
-          <p className={styles.meta}>
-            {nf.format(data.minutes)}
-            <span className={styles.metaUnit}>DAKİKA</span>
+          <span className={styles.eyebrow}>en yoğun gün</span>
+          <p className={styles.signature}>
+            <span className={styles.datePart}>{bigDate(data.day)}</span>
+            <span className={styles.sep} aria-hidden>
+              ·
+            </span>
+            <span className={styles.minutesPart}>
+              {nf.format(data.minutes)} <span className={styles.minutesUnit}>dakika</span>
+            </span>
           </p>
         </motion.div>
 
-        {/* Alt: minimal pullar */}
-        <div className={styles.stamps}>
-          {data.tracks.slice(0, 3).map((t, i) => (
-            <motion.figure
-              key={`${t.title}-${i}`}
-              className={styles.stamp}
-              initial={reduced ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={
-                reduced ? { duration: 0 } : { ...spring, delay: 0.06 + i * 0.05 }
-              }
-            >
-              <span className={styles.thumb}>
-                <RecapImage
-                  src={t.image_url}
-                  className={styles.img}
-                  fallback={
-                    <span className={styles.imgFallback}>
-                      <Music size={14} aria-hidden />
-                    </span>
-                  }
-                />
-              </span>
-              <figcaption className={styles.cap}>
-                <span className={styles.capTitle}>{cleanTrackTitle(t.title)}</span>
-                {t.artist && <span className={styles.capArtist}>{t.artist}</span>}
-              </figcaption>
-            </motion.figure>
-          ))}
-        </div>
+        <motion.div
+          className={styles.listSection}
+          initial={reduced ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={reduced ? { duration: 0 } : { ...spring, delay: 0.06 }}
+        >
+          <p className={styles.listTitle}>o günün ilk 3&apos;ü</p>
+          <ol className={styles.list}>
+            {tracks.map((t, i) => (
+              <li key={`${t.title}-${i}`} className={styles.row}>
+                <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
+                <div className={styles.trackMeta}>
+                  <span className={styles.trackTitle}>{cleanTrackTitle(t.title)}</span>
+                  {t.artist ? <span className={styles.trackArtist}>{t.artist}</span> : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </motion.div>
       </div>
     </div>
   )

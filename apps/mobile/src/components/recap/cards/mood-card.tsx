@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapBigText } from '../recap-big-text'
@@ -10,20 +10,21 @@ import { colors, fontSize, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
 const MOODS = [
-  { key: 'party' as const, label: 'COŞKU', color: colors.accent },
-  { key: 'love' as const, label: 'SEVGİ', color: '#f472b6' },
-  { key: 'sad' as const, label: 'HÜZÜN', color: '#60a5fa' },
-  { key: 'angry' as const, label: 'ÖFKE', color: '#f87171' },
-]
+  { key: 'party' as const, label: 'COŞKU' },
+  { key: 'love' as const, label: 'SEVGİ' },
+  { key: 'sad' as const, label: 'HÜZÜN' },
+  { key: 'angry' as const, label: 'ÖFKE' },
+] as const
 
 export function RecapMoodCard({ data }: { data: RecapMood }) {
   const reduced = usePrefersReducedMotion()
   const values = MOODS.map((m) => ({ ...m, value: data[m.key] }))
   const sorted = [...values].sort((a, b) => b.value - a.value)
-  const dominant = sorted[0]
+  const dominant = sorted[0]!
+  const others = sorted.slice(1)
   const max = Math.max(...values.map((v) => v.value), 1)
 
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
+  const opacity = useMemo(() => new Animated.Value(reduced ? 1 : 0), [reduced])
   useEffect(() => {
     if (reduced) return
     Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }).start()
@@ -33,33 +34,25 @@ export function RecapMoodCard({ data }: { data: RecapMood }) {
     <RecapCardFrame style={recapCardChrome.pad}>
       <RecapCardGlow />
       <Animated.View style={[styles.content, { opacity }]}>
-        <View style={styles.head}>
+        <View style={styles.hero}>
           <Text style={styles.eyebrow}>DİNLEDİĞİN DUYGULAR</Text>
-          <RecapBigText style={styles.dominant}>{dominant.label}</RecapBigText>
-          <RecapBigText style={styles.dominantPct}>
-            {dominant.value.toFixed(0)}
-            <Text style={styles.pctSign}>%</Text>
-          </RecapBigText>
+          <View style={styles.orbHero}>
+            <Text style={styles.orbLabel}>{dominant.label}</Text>
+            <RecapBigText style={styles.orbPct}>{dominant.value.toFixed(0)}%</RecapBigText>
+          </View>
         </View>
 
-        <View style={styles.bars}>
-          {sorted.map((m) => (
-            <View key={m.key} style={styles.barRow}>
-              <Text style={styles.barLabel}>{m.label}</Text>
-              <View style={styles.barTrack}>
-                <View
-                  style={[
-                    styles.barFill,
-                    {
-                      width: `${(m.value / max) * 100}%`,
-                      backgroundColor: m.color,
-                    },
-                  ]}
-                />
+        <View style={styles.orbit}>
+          {others.map((m) => {
+            const scale = 0.55 + (m.value / max) * 0.45
+            const size = 72 * scale
+            return (
+              <View key={m.key} style={[styles.orb, { width: size, height: size }]}>
+                <Text style={styles.orbLabel}>{m.label}</Text>
+                <Text style={styles.orbPctSm}>{m.value.toFixed(0)}%</Text>
               </View>
-              <Text style={styles.barPct}>{m.value.toFixed(0)}%</Text>
-            </View>
-          ))}
+            )
+          })}
         </View>
       </Animated.View>
     </RecapCardFrame>
@@ -67,57 +60,67 @@ export function RecapMoodCard({ data }: { data: RecapMood }) {
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1 },
-  head: { marginBottom: space[8] },
+  content: {
+    flex: 1,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: space[4],
+  },
+  hero: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[4],
+  },
   eyebrow: {
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.4,
     color: colors.textTertiary,
-    marginBottom: space[2],
   },
-  dominant: {
+  orbHero: {
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(124,92,255,0.12)',
+  },
+  orbit: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space[4],
+    paddingBottom: space[2],
+  },
+  orb: {
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  orbLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: colors.textSecondary,
+  },
+  orbPct: {
     fontFamily: fontFamily.display,
-    fontSize: 40,
+    fontSize: 36,
     color: colors.textPrimary,
     letterSpacing: -1,
   },
-  dominantPct: {
+  orbPctSm: {
     fontFamily: fontFamily.display,
-    fontSize: 28,
+    fontSize: fontSize.lg,
+    fontWeight: '800',
     color: colors.textSecondary,
-    marginTop: space[1],
-  },
-  pctSign: { fontSize: fontSize.lg, color: colors.textTertiary },
-  bars: { gap: space[4] },
-  barRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-  },
-  barLabel: {
-    width: 52,
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  barTrack: {
-    flex: 1,
-    height: 6,
-    backgroundColor: colors.border,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    borderRadius: 3,
-    minWidth: 4,
-  },
-  barPct: {
-    width: 36,
-    fontSize: fontSize.xs,
-    fontWeight: '600',
-    color: colors.textTertiary,
-    textAlign: 'right',
   },
 })

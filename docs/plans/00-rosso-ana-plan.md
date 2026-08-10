@@ -64,16 +64,91 @@ kök neden ayrı ölçülmeli (paket mimarisi · sayfalama · görsel yükleme s
       Bundle envanteri: 62 chunk / 3,2 MB · `recharts` zaten lazy ·
       `styled-components` üretim bundle'ında **0 eşleşme**.
 
-      🔵 **Yan bulgu:** `src/components/design/` altında 22 bileşenin
-      **20'si ölü** (0 çağrı). Tree-shaking onları zaten atıyor → LCP'ye
-      etkisi yok. Silme + `styled-components` bağımlılığını kaldırma
-      **Efendim'in kararına** bırakıldı (project rules §6).
+      🔵 **Yan bulgu → ✅ ÇÖZÜLDÜ (2026-08-10, Efendim onayladı):**
+      `src/components/design/` altındaki **20 ölü bileşen** +
+      `styled-components` silindi (3.508 satır, 9 npm paketi).
+      ⚠ "22'nin 20'si ölü" varsayımı silmeden önce ölçüldü ve **kısmen
+      yanlış** çıktı: barrel hiç import edilmiyordu ama `ErrorCard`
+      (giriş sayfası) ve `AcceptCookies` (çerez bandı) **canlıydı** —
+      toptan silinseydi ikisi de kırılırdı. LCP'ye etkisi beklendiği
+      gibi **sıfır**.
 
-- [ ] ⏸ **En kötü üçten başla** (`/journey` · `/profile` · `/gecmis`) —
-      **kimlikli ölçüm olmadan başlanamaz.** Oturumsuz istekler `/login`'e
-      yönleniyor; ölçülen süre giriş sayfasının. *"Kimliksiz ölçüm
-      yanıltır."* Efendim'in tarayıcısında, oturum açıkken, 4x CPU +
-      Slow 4G ile Lighthouse turu gerekiyor — ajan koşamaz.
+- [x] ✅ **KİMLİKLİ ÖLÇÜM GELDİ (2026-08-10, Efendim koştu)** →
+      `lighthouse/10-08-2026/` (dashboard · recap2025 · social · taste)
+
+      Koşul: mobil form factor · 4x CPU · ~1.6 Mbps. **Oturum açık.**
+
+      | Rota | Skor | FCP | **LCP** | TBT |
+      |---|---:|---:|---:|---:|
+      | /dashboard | 48 | 1,2 s | **7,4 s** | 1.300 ms |
+      | /taste | 55 | 1,3 s | **4,2 s** | 1.620 ms |
+      | /social | 63 | 1,3 s | **5,0 s** | 770 ms |
+      | /recap/2025 | 60 | 1,4 s | **4,7 s** | 1.060 ms |
+
+      🔴 **FCP mükemmel (1,2–1,4 s), LCP felaket (4,2–7,4 s).** Aradaki
+      fark sunucudan veya indirmeden DEĞİL: `lcp-breakdown` TTFB'yi
+      **74–84 ms** ölçtü. Gecenin "sunucu elendi" bulgusu kimlikli
+      ölçümde de doğrulandı.
+
+      🔴 **KÖK NEDEN İKİ SAYFADA TAMAMEN FARKLI ÇIKTI** — tek çare
+      uygulansaydı biri düzelmezdi:
+
+      **(a) `/taste` → görsel keşfi geç.** LCP elemanı vibe kartı
+      görseli. `resourceLoadDelay` **3.331 ms**, indirme yalnız
+      **84 ms** (18 KB). Yani dosya küçük ve hızlı — tarayıcı onu
+      *geç öğreniyor*. Kanıt: istek 3.406 ms'de başlıyor.
+      → `src/components/vibe-cards/vibe-card-art.tsx` içinde `priority`
+        **yok**. LCP elemanına `priority` verilmeli (ya da `preload`).
+
+      **(b) `/dashboard` → ana thread tıkalı.** LCP elemanı
+      `<h1>Günaydın, …</h1>` — sunucuda basılıyor, HTML'de zaten var.
+      `elementRenderDelay` **2.165 ms**: boyanamıyor çünkü ana thread
+      meşgul. Ana thread toplam **10,1 s**; Script Evaluation **3.196 ms**,
+      Style & Layout **1.466 ms**, Rendering **1.332 ms**.
+      → Çare görsel değil **hydration yükü**: client bileşen sayısını
+        azalt / ertele.
+
+      ⚠ **Bundle büyüklüğü suçlu DEĞİL — ölçüldü.** Dashboard'da toplam
+      JS **286 KB / 15 dosya**. 286 KB'ın 3,2 sn *çalışması* anormal;
+      sorun indirme değil **çalıştırma**. "Bundle küçült" refleksi tek
+      başına bu tabloyu açıklamıyor.
+
+      ⚠ **Ölçüm kirliliği:** raporlarda `reader_mode.js` (37 KB,
+      %97'si kullanılmıyor) görünüyor — bu **bizim kodumuz değil, bir
+      Chrome eklentisi**. Sonraki turlar **gizli pencerede / eklentisiz
+      profille** koşulmalı, yoksa "kullanılmayan JS" tablosu yanıltır.
+
+- [x] **P0.1 — `/taste`: LCP görseline `priority`** (2026-08-10)
+
+      ⚠ Plandaki "recap kapanış kartı" varsayımı **yanlış çıktı**:
+      `placard-card.tsx` `VibeCardArt`'ı hiç kullanmıyor (arandı, sıfır
+      eşleşme). Gerçek iki çağrı da `/taste` içinde ve **aynı görsel**.
+
+      🔴 Daha önemlisi: LCP elemanı kartın net kopyası değil, sahnenin
+      **arka plan dekoru** `img.plateArt` (raporda düğüm bazında sabit:
+      378×755 px, `loading="lazy"`). "Dekor" olması onu kurtarmıyor —
+      tarayıcı en büyük pikseli sayar. `priority` yalnız oraya verildi.
+      `sizes` de düzeltildi: tek değer iki kabı da yanlış tarifliyordu.
+
+- [x] **P0.2 — `/dashboard`: hydration yükünü düşür** (2026-08-10)
+
+      Ölçüm önce yapıldı: `/dashboard`'da `motion/react`'i bundle'a sokan
+      **yalnız iki bileşen** var (`ListeningsContent` · `PeriodSelector`).
+      Fold üstündeki hiçbir şey motion kullanmıyor — shell · Sidebar ·
+      BottomNav · Toast · StatBar · FreshnessBar · CoverArt hepsi tarandı.
+
+      Fold 823 px (Lighthouse viewport 412×823). Düğüm konumları:
+      `<h1>` **102 px** · Son Dinlenenler 603–866 px · Dinlemelerim
+      satırları **1.903 px**. İki bileşen `next/dynamic` + `ssr:true` ile
+      ertelendi; fold üstü hiçbir şeye dokunulmadı.
+
+      ⚠ `StatBar` **kasten ertelenmedi**: `<h1>`'in hemen altında, fold
+      üstünde ve ağır bağımlılığı yok (yalnız React hook'ları) —
+      ertelemek görünürü geciktirir, üstelik LCP'nin dibinde kayma riski.
+- [ ] **P0.3 — TBT 770–1.620 ms** (eşik 200 ms). Dördü de sınıfta kaldı;
+      (b) düzelirse bu da düşer, ayrıca ölçülecek.
+- [ ] ⏸ Kalan rotalar (`/journey` · `/profile` · `/gecmis`) hâlâ
+      kimlikli ölçüm bekliyor — 8 Ağu turunda en kötü üçüydüler.
 - [ ] **Landing de bu fazda** — 6.116 ms (marketing M2-M7'de 6.508'den indi
       ama hedef tutmadı; kalan darboğaz **JS bundle 357 KB / 19 dosya**,
       CSS yalnız 43 KB → sorun sayfada değil **uygulama kabuğunda**)
@@ -84,6 +159,89 @@ preload ve görsel yükleme düzeltildi, LCP 6.508 → 6.116 ms **ama hedef
 tutmadı**. Ölçülen kalan darboğaz: **JS bundle 357 KB / 19 dosya** (CSS
 yalnız 43 KB). Yani sorun sayfa tasarımında değil, **uygulama kabuğunda** —
 bu faz landing'i de kapsamalı.
+
+### 🎨 FAZ RECAP-V2 — 13 ekranın yeniden tasarımı (YENİ, 2026-08-10)
+
+**Efendim'in kararı:** recap ekranları **Cursor'a tek tek** tasarlatılacak;
+ajan prompt kitini hazırlar, Efendim ekran ekran ilerletir ve arada
+kendisi kontrol eder.
+
+📄 Prompt kiti: [`recap-yeniden-tasarim-cursor-prompt.md`](recap-yeniden-tasarim-cursor-prompt.md)
+📸 Ölçüm kaynağı: `lighthouse/app-gorsel-denetim/2026-08-10/`
+(24 web PNG — 8 kart × 3 kırılım — + 12 APK ekran görüntüsü)
+
+Bu bir **sunum katmanı** işi: veri kaynakları, sorgular ve hesaplama
+mantığı değişmez. Tek istisna 11. ekran (kaldırılıp yerine yenisi gelir).
+
+**Ekran görüntülerinden doğrulanan kırıklar** (Efendim'in tarifi + ajan
+ölçümü):
+
+| Ekran | Kart dosyası | Doğrulanan kırık |
+|---|---|---|
+| 2 | `manifesto-card` | mobilde hero rakam **iki yandan kesiliyor**; 3 tam cümle var |
+| 4 | `top-tracks-card` | kapak blur/karartma dozu fazla, kapaklar tanınmıyor |
+| 5 | `discovery-card` | sola hizalı, iki örnek görsel asimetrik ve **etiketsiz** |
+| 6 | `streak-card` | web iyi, **mobil** sinematik hissi kaybetmiş |
+| 7 | `peak-day-card` | sola hizalı, 3 şarkının sıralama olduğu anlaşılmıyor |
+| 8 | `soundscape-card` | 🔴 **24 saatin tamamı yok** (eksen 00–18), üstte ölü alan |
+| 9 | `mood-card` | progress bar istenmiyor; alt yarı tamamen boş |
+| 10 | `obsession-card` | 🔴 **kapak görseli hiç kullanılmamış**, sağ yarı boş |
+| 11 | `top-albums-card` | **kaldırılacak** — top-5 şarkıyla değer çakışması |
+| 12 | `year-matrix-card` | "24.162" **satır ortasından kırılıyor**, ortada ölü alan |
+| 13 | `placard-card` | kullanıcı adı gereksiz; Vibe Card tanınmayacak kadar blurlu |
+
+⚠ **8. ekranda bayat yorum yakalandı:** `soundscape-card.tsx` başındaki
+blokta *"Klasik saat kadranı/bar grafik REDDEDİLİR"* yazıyor ama ekranda
+bar grafik var. Kod ile yorum çelişiyor → yorum gerçeğe uydurulacak.
+(§2 "ölçüme güven, kaynağa değil".)
+
+- [ ] Ekran 2 · 3 · 4 · 5 · 6 · 7 (Efendim tetikler, Cursor uygular)
+- [ ] Ekran 8 — en ağır iş, görselleştirme sıfırdan
+- [ ] Ekran 9 · 10 · 12 · 13
+- [ ] Ekran 11 — önce **fikir sunumu**, Efendim seçer, sonra uygulama
+- [ ] Akış sayaçları dinamik (`x / 13` hardcoded kalmayacak)
+- [ ] **Kabul:** 12 ekran × 3 kırılım × 2 yüzey, taşma yok · açıklama
+      cümlesi yok · 3↔4 ve 2↔12 kardeş
+
+### 🧬 FAZ EŞLEŞME-V2 — motor sadeleştirme + öneri paketi (YENİ, 2026-08-10)
+
+📄 [`eslesme-oneri-motoru-sadelestirme-plani.md`](eslesme-oneri-motoru-sadelestirme-plani.md)
+📄 Anatomi ölçümü: [`decisions/eslesme-motoru-anatomisi-2026-08-10.md`](../decisions/eslesme-motoru-anatomisi-2026-08-10.md)
+
+**Efendim'in kararı:** karmaşıklığı azalt, iki yüzeyi tek gece paketinde
+üret, skoru tek ve anlaşılır yap. Öneriler de cron ile paket olsun —
+**yeni Railway servisi AÇMADAN**, mevcut `match_batch` döngüsüne bağlı.
+
+Kaldırılanlar: "şu an/değişmeyenler" ayrımı · güven çarpanı · üç kulvar
+kotası · soğutma cezası · pas cezası · Spotify çıkarımları · "istek
+gönderilmiş" filtresi. Kalanlar: ham ortak şarkı+sanatçı sayısı · tür
+benzerliği · üç parametreli davranış (shuffle · saat · keşif).
+
+**Ölçüm bulguları** (561 çift, canlı):
+- ✅ Ham sayı doğru seçim: gerçek kullanıcılar 911/436/240, test <24
+- ✅ "Sistem kendi güven çarpanını yaratır" doğrulandı — oransal
+  normalizasyon **tersine bozuyor** (4 şarkılık profiller tepeye çıkıyor)
+- ⚠ Ham skor ↔ küçük kütüphane korelasyonu **0,989**: küçük kütüphaneli
+  kullanıcı hiç üst sıraya çıkamaz (Efendim'in kararıyla uyumlu, ama bilinçli)
+- 🔴 Keşif formülü **zaten uygulanmış** (`exploration_rate` ile korelasyon
+  1,000) — yeni tablo GEREKMİYOR, üç veri de `user_taste_profile`'da 33/33
+- 🔴 Sosyal çevre **bugün boş**: 2. derece 0, 3. derece 0
+- 🔴 Plansız bulgu: slot eskitme hiç çalışmamış (2.466 active / 0 expired)
+
+- [ ] FAZ 1 ölçüm dondurma → FAZ 2 skor fonksiyonu (izole) →
+      FAZ 3 kalibrasyon (`_affinity_pct_v2`, eskiye dokunmadan) →
+      FAZ 4 parti sadeleştirme → FAZ 5 slot yaşam döngüsü →
+      FAZ 6 öneri paketi → FAZ 7 red+onay → FAZ 8 okuma yüzeyleri →
+      FAZ 9 temizlik
+✅ **Dört karar da verildi (2026-08-10) — açık karar YOK, uygulanabilir:**
+ham sayıda kalınacak (taban/kademe yok) · ağırlık `0.60/0.25/0.15` ·
+sosyal derece `1.0`/`0.6` · `expired` **30 gün** sonra silinir.
+⚠ Dördü de `algo_params`'ta tutulacak, koda gömülmeyecek.
+
+🔵 **İlişkili ayrı iş:** test profillerinin gerçekçileştirilmesi
+(organik kataloğa ek olarak sistemde olmayan şarkıların bulunması).
+Bu plana dahil DEĞİL ama yapıldığında **FAZ 3 kalibrasyonu yeniden
+ölçülmeli** — bugünkü havuzun %94'ü test profili.
 
 ### ⏸ CSP nonce — Efendim'in kararı bekliyor
 
@@ -252,16 +410,15 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
   dağıtımın gelip gelmediği kontrol edilmeli.
 - ✅ ~~Vercel Authentication'ı geri aç~~ — **yapıldı** (2026-08-08, ölçüldü:
   `ssoProtection.enabled: true`)
-- 🔴 **Marketing gerçek cihaz görsel turu** — M7'nin son maddesi; 30/30
-  otomatik denetim temiz, kalan tek şey Efendim'in gözü
-  (rapor: `../rosso-audit/marketing-sinematik-sonuc-2026-08-09.md`)
-- 🔴 **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — panelde
+- ✅ ~~Marketing gerçek cihaz görsel turu~~ — **Efendim yaptı** (2026-08-10):
+  *"marketing sayfaları harika, sorun yok."* M7 tamamen kapandı.
+- ⏸ **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — Efendim
+  *"sonra hatırlat"* dedi (2026-08-10); tetiği Efendim'de. — panelde
   `yankiboran06@gmail.com` yazıyor ama Spotify tanımıyor; hesabı **başka bir
   e-postaya** kayıtlı olabilir (Facebook/Apple girişi). Kapasite müsait (2/5).
   Çözülene dek Yankı'nın playlist + canlı takibi ölü.
-- 🔴 **Katalog Dolgu Cron'unu Railway panelinden sil** — işini `isrc_backfill`
-  devraldı; MCP `remove_service` çalışmıyor. (`apply_catalog_backfill` RPC'si
-  ISRC cron'unda KALIYOR.)
+- ✅ ~~Katalog Dolgu Cron'unu Railway panelinden sil~~ — **Efendim sildi**
+  (2026-08-10). `apply_catalog_backfill` RPC'si ISRC cron'unda KALDI.
 - 🟡 **YT Music cron servislerini Railway'den sil** — son kayıt 28 Tem, artık
   dönmüyorlar. Zarar vermiyor, düşük öncelik.
 - **Auth "leaked password protection"** — yalnız Supabase dashboard'dan açılır

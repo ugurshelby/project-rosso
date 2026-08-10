@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useMemo } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
+import { Image } from 'expo-image'
 import { Text } from '@/components/ui'
 import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
@@ -14,108 +15,169 @@ import { fontFamily } from '@/theme/fonts'
 export function RecapObsessionCard({ data }: { data: RecapObsession }) {
   const reduced = usePrefersReducedMotion()
   const donem = formatRecapMonthYear(data.peak_window_start)
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
+  const opacity = useMemo(() => new Animated.Value(reduced ? 1 : 0), [reduced])
+  const translateY = useMemo(() => new Animated.Value(reduced ? 0 : 14), [reduced])
 
   useEffect(() => {
     if (reduced) return
-    Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }).start()
-  }, [reduced, opacity])
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 320, useNativeDriver: true }),
+      Animated.spring(translateY, { toValue: 0, stiffness: 380, damping: 34, useNativeDriver: true }),
+    ]).start()
+  }, [reduced, opacity, translateY])
 
   return (
     <RecapCardFrame style={recapCardChrome.pad}>
       <RecapCardGlow />
-      <Animated.View style={[styles.content, { opacity }]}>
-        <View style={styles.head}>
+      <Animated.View style={[styles.content, { opacity, transform: [{ translateY }] }]}>
+        <View style={styles.hero}>
           <Text style={styles.eyebrow}>SAPLANDIĞIN ŞARKI</Text>
+
+          <View style={styles.coverWrap}>
+            {data.image_url ? (
+              <Image
+                source={{ uri: data.image_url }}
+                style={styles.cover}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+                accessibilityLabel={`${data.title} kapağı`}
+              />
+            ) : (
+              <View style={styles.coverFallback}>
+                <Text style={styles.coverFallbackGlyph}>♪</Text>
+              </View>
+            )}
+          </View>
+
           <RecapBigText style={styles.title}>{data.title}</RecapBigText>
           <Text style={styles.artist}>{data.artist}</Text>
         </View>
 
-        <View style={styles.stats}>
-          <RecapBigText style={styles.bigNum}>{formatNumber(data.peak_window_plays)}</RecapBigText>
-          <Text style={styles.bigUnit}>KEZ · 30 GÜNDE</Text>
-
-          <View style={styles.metaRow}>
-            <MetaItem label="Toplam" value={formatNumber(data.plays)} />
-            <MetaItem label="Saat" value={data.hours.toFixed(1)} />
-            {donem ? <MetaItem label="Zirve" value={donem} wide /> : null}
-          </View>
+        <View style={styles.statsBand}>
+          <StatCell value={formatNumber(data.peak_window_plays)} label="kez · 30 günde" />
+          <StatCell value={formatNumber(data.plays)} label="toplam çalma" />
+          <StatCell value={data.hours.toFixed(1)} label="saat" />
+          {donem ? <StatCell value={donem} label="zirve ay" wide /> : null}
         </View>
       </Animated.View>
     </RecapCardFrame>
   )
 }
 
-function MetaItem({
-  label,
+function StatCell({
   value,
+  label,
   wide,
 }: {
-  label: string
   value: string
+  label: string
   wide?: boolean
 }) {
   return (
-    <View style={[styles.metaItem, wide && styles.metaWide]}>
-      <Text style={styles.metaLabel}>{label}</Text>
-      <Text style={styles.metaValue}>{value}</Text>
+    <View style={[styles.statCell, wide && styles.statWide]}>
+      <Text style={wide ? styles.statValueSm : styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label.toLocaleUpperCase('tr-TR')}</Text>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1 },
-  head: { flex: 1, justifyContent: 'center' },
+  content: {
+    flex: 1,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space[4],
+  },
+  hero: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[3],
+    width: '100%',
+    maxWidth: 320,
+  },
   eyebrow: {
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.4,
     color: colors.textTertiary,
-    marginBottom: space[2],
+  },
+  coverWrap: {
+    width: '68%',
+    maxWidth: 220,
+    aspectRatio: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  cover: {
+    width: '100%',
+    height: '100%',
+  },
+  coverFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.03)',
+  },
+  coverFallbackGlyph: {
+    fontSize: 40,
+    color: colors.textTertiary,
   },
   title: {
     fontFamily: fontFamily.display,
-    fontSize: 32,
+    fontSize: 26,
     color: colors.textPrimary,
+    textAlign: 'center',
     letterSpacing: -0.5,
   },
   artist: {
-    fontSize: fontSize.base,
+    fontSize: fontSize.sm,
     color: colors.textSecondary,
-    marginTop: space[2],
+    textAlign: 'center',
   },
-  stats: { marginTop: space[4] },
-  bigNum: {
-    fontFamily: fontFamily.display,
-    fontSize: 48,
-    color: colors.textPrimary,
-    letterSpacing: -1,
-  },
-  bigUnit: {
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    letterSpacing: 0.1,
-    color: colors.textTertiary,
-    marginTop: space[1],
-  },
-  metaRow: {
+  statsBand: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space[4],
-    marginTop: space[6],
+    justifyContent: 'center',
+    gap: space[2],
+    width: '100%',
+    maxWidth: 340,
+    padding: space[3],
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
-  metaItem: { minWidth: 72 },
-  metaWide: { minWidth: 120 },
-  metaLabel: {
-    fontSize: 9,
+  statCell: {
+    width: '46%',
+    alignItems: 'center',
+    paddingVertical: space[2],
+    gap: 2,
+  },
+  statWide: {
+    width: '100%',
+  },
+  statValue: {
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.xl,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  statValueSm: {
+    fontFamily: fontFamily.display,
+    fontSize: fontSize.base,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    textAlign: 'center',
+  },
+  statLabel: {
+    fontSize: 8,
     fontWeight: '700',
     letterSpacing: 1,
     color: colors.textTertiary,
-  },
-  metaValue: {
-    fontSize: fontSize.sm,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginTop: 2,
+    textAlign: 'center',
   },
 })

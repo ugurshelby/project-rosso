@@ -36,7 +36,13 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
           sanat eseri kare çerçevede; TEK katman blur+gradient+mask — etiket her
           görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
       <div className={styles.artStage}>
-        <VibeCardArt id={vibeCardId} />
+        {/* `priority` YOK — bilinçli. Bu, aynı görselin ikinci (net) kopyası;
+            LCP elemanı sahnedeki `.plateArt` kopyası olarak ÖLÇÜLDÜ. İkisine
+            birden `priority` verilirse öncelik anlamını yitirir. Zaten aynı
+            URL olduğu için tarayıcı tek indirme yapar: `.plateArt`'ın preload'u
+            bu kopyayı da ücretsiz besler.
+            `sizes`: kap `max-width: 420px` (vibe-card-hero.module.css). */}
+        <VibeCardArt id={vibeCardId} sizes="(min-width: 768px) 420px, 100vw" />
         <div className={styles.blurLayer} aria-hidden />
         <div className={styles.overlayText}>
           <p className={styles.eyebrow}>Kalıcı Kimlik</p>

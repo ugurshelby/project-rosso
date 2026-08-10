@@ -1,277 +1,32 @@
-/* Kart 3 — "The Split Multi-Frame / Kare Hücre Matrisi" (FAZ R1.2).
-   ★ KUTSAL KURAL: sanatçı görseli 1:1, kenarlardan TEK PİKSEL kesilmez.
+/* Kart 3 — Top 5 sanatçı listesi (Kart 4 ile kardeş düzen). */
 
-   🔴 R1.1'in KÖK NEDENİ (Efendim'in "masaüstündeki en büyük kriz" teşhisi):
-      Kırılım `@container (min-width: 900px)` ile yazılmıştı ve içinde
-      `.frame { flex-direction: row }` vardı. Ama `.frame`in KENDİSİ
-      `container-type: size` ile o container'ı KURAN elemandı — bir eleman
-      kendi kurduğu container'ı sorgulayamaz, kural sessizce düştü.
-      Sonuç: masaüstünde dikey sütunlara HİÇ geçilmedi, 5 yatay şerit ekran
-      yüksekliğine bölününce "sadece saç/alın/gökyüzü" şeritleri kaldı.
-      → Tüm kırılımlar `@media`ye çevrildi (sahne zaten tam viewport).
-
-   Kırılımlar:
-     Mobil    : 5 yatay satır; solda kare pul, sağda KATMANLI metin (2 satır)
-     Tablet   : 2×3 bento matrisi — Top 1 geniş hücre, kalan 4 kare
-     Masaüstü : dikey 5 sütun, üstte kare görsel + altta dikey ad */
-
-/* H-FAZ 0 (2026-08-02): mobilde chrome payı YOKTU — tablet/masaüstü
-   kırılımları `.frame`e dikey padding veriyordu ama mobil varsayılan
-   vermiyordu, 5 satır tam yüksekliği bölüşünce sonuncusu ROSSO künye
-   şeridinin altında kalıyordu (R2). Token `recap-stage.module.css`te. */
 .frame {
   position: relative;
   height: 100%;
   width: 100%;
-  background: #08080a;
+  background: var(--bg);
   overflow: hidden;
   container-type: size;
   display: flex;
   flex-direction: column;
-  padding-top: var(--recap-chrome-top, 40px);
-  padding-bottom: var(--recap-chrome-bottom, 56px);
 }
 
-/* ── MOBİL (varsayılan): 5 yatay satır, solda kare pul ── */
-.row {
-  flex: 1 1 0;
-  min-height: 0;
+.list {
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 0 var(--space-5);
-  position: relative;
-  overflow: hidden;
-}
-
-/* Satır ayrımı: kutu/border değil, ince ışık çizgisi (çerçeve YOK kuralı). */
-.row + .row {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-/* Kare pul — görselin TAMAMI görünür (contain), kırpma yok. */
-.thumb {
-  flex-shrink: 0;
-  height: 62cqh;
-  max-height: 15cqh;
-  aspect-ratio: 1 / 1;
-  border-radius: 2px;
-  overflow: hidden;
-  background: #131317;
-}
-
-.thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.meta {
+  flex-direction: column;
   flex: 1;
-  min-width: 0;
+  min-height: 0;
+  padding-bottom: var(--recap-chrome-bottom, 56px);
+  padding-top: var(--recap-chrome-top, 40px);
 }
 
-.rank {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.45);
-  margin: 0 0 2px;
-}
-
-/* 🔴 İsim kesilmesi düzeltmesi (Efendim: "Palaye ..." çirkin duruyor).
-   Çözüm A — Layered Stacking: ellipsis KALDIRILDI, isim iki satıra
-   sarabilir; font clamp ile küçülür. Tek harf bile kesilmez. */
-.name {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(0.95rem, 4.4cqh, 2.2rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  color: #fff;
-  margin: 0;
-  /* Uzun tek kelimeler (grup adları) satır sonunda bölünebilir. */
-  overflow-wrap: anywhere;
-  hyphens: auto;
-  /* En fazla 2 satır — 3. satır sahne yüksekliğini zorlar. */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.plays {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.62);
-  margin: 2px 0 0;
-}
-
-/* A13.3 — #1'in dinleme saati. Çalma sayısından SÖNÜK: ikisi yan yana
-   dururken göz önce ana metriği okusun, saat bağlam olarak gelsin. */
-.hours {
-  color: rgba(255, 255, 255, 0.38);
-}
-
-/* ── TABLET (720–1099px): 2×3 Bento Matrisi ──
-   Efendim: "Ekranı kare hücrelere bölerek fotoğrafların kırpılmadan net
-   görünmesini sağlamalıyız." Top 1 üst satırın tamamını alır (bento asimetri,
-   "3 eşit kart yasağı"na da uyar), kalan 4 sanatçı 2×2 kare hücrelerde. */
-@media (min-width: 720px) and (max-width: 1099px) {
-  .frame {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: 1.15fr 1fr 1fr;
-    gap: clamp(0.5rem, 1.5vw, 1.25rem);
-    padding: clamp(3.5rem, 9cqh, 5.5rem) clamp(1.5rem, 4vw, 3rem)
-      clamp(4rem, 10cqh, 6rem);
-  }
-
-  .row {
-    flex: initial;
-    min-height: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: var(--space-2);
-    padding: 0;
-    overflow: hidden;
-  }
-
-  /* Top 1: üst satırın iki sütununu birden kaplar → bento asimetrisi. */
-  .row:first-child {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-5);
-  }
-
-  .row + .row {
-    box-shadow: none;
-  }
-
-  .thumb {
-    height: auto;
-    max-height: none;
-    /* Hücre yüksekliğinin tamamını kullanır, kare oran korunur. */
-    width: auto;
-    flex: 1;
-    min-height: 0;
-    aspect-ratio: 1 / 1;
-  }
-
-  .row:first-child .thumb {
-    flex: initial;
-    height: 100%;
-    width: auto;
-  }
-
-  .meta {
-    flex: initial;
+@media (min-width: 900px) {
+  .list {
+    justify-content: center;
     width: 100%;
-  }
-
-  .name {
-    font-size: clamp(1.05rem, 2.6vw, 1.9rem);
-  }
-
-  .row:first-child .name {
-    font-size: clamp(1.8rem, 4.5vw, 3.2rem);
-  }
-}
-
-/* ── MASAÜSTÜ (≥1100px): 5 sütun, YATAY yazım ──
-   Efendim: "Masaüstünde bu kart yatay satır OLAMAZ. Kesinlikle dikey 5 sütuna
-   geri dönmeliyiz." Görsel sütunun üstünde kare (contain).
-
-   🔴 R1.3 — dikey yazım (`writing-mode: vertical-lr`) KALDIRILDI.
-      Dar/alçak pencerede (2335×709) harfler üst üste yığılıyordu:
-      "Tut / s / Ter / ehi / Kad / u / Dol". Kırılımı yalnız GENİŞLİĞE göre
-      kurmuştum; 709px yükseklikte dikey yazıya yer yoktu. Efendim'in
-      talimatı: "Dikey yazım kuralı tamamen kaldırılmalı, standart yatay
-      akışa geçilmelidir." + sıra no ve çalma sayısı büyütüldü. */
-@media (min-width: 1100px) {
-  .frame {
-    flex-direction: row;
-    align-items: stretch;
-    /* Story-bar ve alt şerit için dikey bütçe. */
-    padding: clamp(3rem, 8cqh, 5rem) clamp(1rem, 2vw, 2.5rem)
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: clamp(3rem, 8cqh, 4.5rem) clamp(1.5rem, 4vw, 3rem)
       clamp(4rem, 9cqh, 5.5rem);
-    gap: clamp(0.5rem, 1.2vw, 1.5rem);
-  }
-
-  .row {
-    flex: 1 1 0;
-    min-width: 0;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 0 var(--space-2);
-  }
-
-  .row + .row {
-    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
-  }
-
-  .thumb {
-    width: 100%;
-    height: auto;
-    max-height: none;
-    flex-shrink: 0;
-    aspect-ratio: 1 / 1;
-  }
-
-  .meta {
-    flex: 1;
-    min-width: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: center;
-    padding-top: var(--space-2);
-    min-height: 0;
-  }
-
-  /* Sıra numarası büyütüldü — soluk ama net (Efendim'in tipografik ölçek
-     güçlendirmesi). */
-  .rank {
-    font-size: clamp(1rem, 1.5vw, 1.8rem);
-    color: rgba(255, 255, 255, 0.3);
-    margin: 0 0 var(--space-1);
-  }
-
-  /* 🔴 YATAY yazım — dikey yığılma arızası kapandı. İsim sarabilir
-     (Smart Wrap), kesilmez; 2 satır sınırı sahne yüksekliğini korur. */
-  .name {
-    writing-mode: horizontal-tb;
-    transform: none;
-    font-size: clamp(1.2rem, 1.8vw, 2.2rem);
-    line-height: 1.1;
-    margin: 0 0 var(--space-2);
-    max-height: none;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-  }
-
-  .plays {
-    writing-mode: horizontal-tb;
-    text-align: center;
-    font-size: clamp(0.75rem, 0.9vw, 1.1rem);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.6);
-    letter-spacing: 0.05em;
-    margin: 0;
   }
 }

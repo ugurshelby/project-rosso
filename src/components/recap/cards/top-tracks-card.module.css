@@ -1,33 +1,16 @@
-/* Kart 4 — "Bütünleşik Premium Liste" (FAZ R1.3, Efendim'in talimatı).
-   ★ KUTSAL KURAL: albüm kapağı 1:1, kenarlardan TEK PİKSEL kesilmez.
-
-   🔴 R1.2'de ekran ikiye bölünmüştü: üstte 5 bağımsız kare pul, altta sola
-      dayalı düz liste. Efendim'in teşhisi: "Görsel ile veri arasındaki bağ
-      kopuk. Üstteki 5 bağımsız kare pul yapısı kaldırılmalı; her satır kendi
-      içinde görsel + metin + metrik üçlüsünü TEK BİR BÜTÜN olarak taşımalı."
-      → `.covers` dizisi tamamen söküldü, tek satır düzeni tüm kırılımlarda.
-
-   🔴 İsim kesilmesi — Efendim'in seçimi: Çözüm B (Smart Wrap).
-      Dinamik font ölçekleme JS ölçümü ister ve kısa isimleri de gereksiz
-      küçültürdü. Smart Wrap mevcut iki-satırlı metin bloğunu kullanır:
-      isim sarar, altına çalma sayısı düşer. Kesme YOK. */
+/* Kart 4 — Top 5 şarkı listesi (Kart 3 ile kardeş düzen). */
 
 .frame {
   position: relative;
   height: 100%;
   width: 100%;
-  background: #050506;
+  background: var(--bg);
   overflow: hidden;
   container-type: size;
   display: flex;
   flex-direction: column;
 }
 
-/* H-FAZ 0 (2026-08-02): ROSSO künye şeridi `position: absolute` overlay —
-   5 satır tam yüksekliği bölüşünce sonuncusu şeridin altında kalıyordu.
-   Liste chrome kadar içeri çekilir; satırlar kalan alanı eşit bölüşür.
-   Token `recap-stage.module.css` → `.cardShell`te; fallback yalnız kart
-   sahne dışında (test/Storybook) render edilirse devreye girer. */
 .list {
   display: flex;
   flex-direction: column;
@@ -37,202 +20,13 @@
   padding-top: var(--recap-chrome-top, 40px);
 }
 
-/* ── MOBİL (varsayılan): 5 yatay satır, tek bütün ── */
-.row {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: 0 var(--space-5);
-  overflow: hidden;
-  isolation: isolate;
-}
-
-/* Zemin: kapağın blur'lu kopyası (kırpılır ama yalnız renk alanı görevinde). */
-.bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(28px) saturate(1.5);
-  transform: scale(1.2);
-}
-
-/* Cam katman — tek element (blur + gradient), "kirli leke" dersine uygun. */
-.glass {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  backdrop-filter: blur(12px) saturate(1.2);
-  -webkit-backdrop-filter: blur(12px) saturate(1.2);
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.86) 0%,
-    rgba(0, 0, 0, 0.62) 55%,
-    rgba(0, 0, 0, 0.45) 100%
-  );
-  pointer-events: none;
-}
-
-.row + .row .glass {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-/* Kare pul — kapağın TAMAMI görünür (contain). */
-.thumb {
-  position: relative;
-  z-index: 2;
-  flex-shrink: 0;
-  height: 64cqh;
-  max-height: 14cqh;
-  aspect-ratio: 1 / 1;
-  border-radius: 2px;
-  overflow: hidden;
-  /* Görselsiz/çiğ-beyaz kapaklar için yumuşatıcı zemin (tek katman). */
-  background: linear-gradient(
-    160deg,
-    rgba(46, 46, 58, 0.9) 0%,
-    rgba(12, 12, 16, 0.95) 100%
-  );
-}
-
-.thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-.text {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  min-width: 0;
-}
-
-.rank {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.45);
-  margin: 0 0 2px;
-}
-
-/* 🔴 Smart Wrap: ellipsis YOK. Başlık sarar, 2 satırda durur. */
-.title {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(0.9rem, 4.2cqh, 2rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-  color: #fff;
-  margin: 0;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.artist {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.6);
-  margin: 2px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.plays {
-  position: relative;
-  z-index: 2;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.78);
-  white-space: nowrap;
-}
-
-/* ── TABLET + MASAÜSTÜ (≥900px): Bütünleşik Premium Liste ──
-   Efendim: "her satır kendi kapağını ve tipografisini tek bir lüks şerit
-   halinde eriterek gerçek premium hissi versin."
-   Blur zemin + cam katman burada kapanır: satırlar artık ayrı görsel
-   alanlar değil, tek bir editorial listenin şeritleri. */
 @media (min-width: 900px) {
   .list {
     justify-content: center;
-    /* Aşırı geniş ekranda liste yayılıp dağılmasın (Efendim: max-width). */
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
     padding: clamp(3rem, 8cqh, 4.5rem) clamp(1.5rem, 4vw, 3rem)
       clamp(4rem, 9cqh, 5.5rem);
-  }
-
-  .row {
-    flex: 1 1 0;
-    min-height: 0;
-    gap: clamp(1rem, 2vw, 2rem);
-    padding: 0;
-    /* Şerit ayrımı: ince çizgi (kutu/çerçeve DEĞİL). */
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
-  }
-
-  .row:last-child {
-    box-shadow: none;
-  }
-
-  .row + .row .glass {
-    box-shadow: none;
-  }
-
-  /* Blur zemin ve cam katman kapanır — liste tek bir kütle olarak okunur. */
-  .bg,
-  .glass {
-    display: none;
-  }
-
-  /* Kapak her satırın İÇİNDE, dikey yüksekliğe göre ölçeklenir. */
-  .thumb {
-    height: 62cqh;
-    max-height: clamp(56px, 11cqh, 104px);
-  }
-
-  .rank {
-    font-size: clamp(0.8rem, 1vw, 1.1rem);
-    color: rgba(255, 255, 255, 0.3);
-    margin: 0 0 var(--space-1);
-  }
-
-  /* Smart Wrap masaüstünde de geçerli: uzun başlık sarar, kesilmez. */
-  .title {
-    font-size: clamp(1.2rem, 1.6vw, 2rem);
-    line-height: 1.15;
-  }
-
-  .artist {
-    font-size: clamp(0.8rem, 1vw, 1.15rem);
-    color: rgba(255, 255, 255, 0.5);
-    margin-top: var(--space-1);
-  }
-
-  .plays {
-    font-size: clamp(0.85rem, 1.05vw, 1.25rem);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.8);
   }
 }

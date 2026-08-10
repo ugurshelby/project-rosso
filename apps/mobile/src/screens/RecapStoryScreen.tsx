@@ -13,7 +13,7 @@ import { RecapPeakDayCard } from '@/components/recap/cards/peak-day-card'
 import { RecapPlacardCard } from '@/components/recap/cards/placard-card'
 import { RecapSoundscapeCard } from '@/components/recap/cards/soundscape-card'
 import { RecapStreakCard } from '@/components/recap/cards/streak-card'
-import { RecapTopAlbumsCard } from '@/components/recap/cards/top-albums-card'
+import { RecapNumberOneCard } from '@/components/recap/cards/number-one-card'
 import { RecapTopArtistsCard } from '@/components/recap/cards/top-artists-card'
 import { RecapTopTracksCard } from '@/components/recap/cards/top-tracks-card'
 import { RecapYearMatrixCard } from '@/components/recap/cards/year-matrix-card'
@@ -147,11 +147,11 @@ export function RecapStoryScreen({ route }: Props) {
       })
     }
 
-    // Kart 11 — Albümler (yıllık)
-    if (d.topAlbums.length > 0) {
+    // Kart 11 — #1'e ayrılan saat (yıllık)
+    if (d.numberOne) {
       out.push({
-        key: 'albums',
-        render: () => <RecapTopAlbumsCard albums={d.topAlbums} />,
+        key: 'number-one',
+        render: () => <RecapNumberOneCard data={d.numberOne!} />,
       })
     }
 
@@ -159,7 +159,9 @@ export function RecapStoryScreen({ route }: Props) {
     if (d.yearMatrix) {
       out.push({
         key: 'year-matrix',
-        render: () => <RecapYearMatrixCard data={d.yearMatrix!} />,
+        render: () => (
+          <RecapYearMatrixCard data={d.yearMatrix!} periodLabel={title} />
+        ),
       })
     }
 

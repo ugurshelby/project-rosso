@@ -16,7 +16,7 @@ import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
 import { SoundscapeCard, type SoundscapeData } from './cards/soundscape-card'
 import { MoodCard, type MoodData } from './cards/mood-card'
 import { ObsessionCard, type ObsessionData } from './cards/obsession-card'
-import { TopAlbumsCard, type TopAlbum } from './cards/top-albums-card'
+import { NumberOneCard, type NumberOneData } from './cards/number-one-card'
 import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
 import { PlacardCard, type PlacardData } from './cards/placard-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
@@ -47,11 +47,11 @@ export interface RecapDeckData {
   mood: MoodData | null
   /** A13.5 — takıntı. Yoğunlaşma eşiği altındaysa null. */
   obsession: ObsessionData | null
-  /** A13.6 — top albümler (yalnız yıllıkta anlamlı; ≥3 farklı şarkı şartı). */
-  topAlbums: TopAlbum[]
-  /** Kart 9 — yıl özeti poster (yalnız yıllıkta). */
+  /** A13.3 — #1 sanatçı/şarkıya ayrılan saat (top-5 çalma listesinden ayrı). */
+  numberOne: NumberOneData | null
+  /** Kart 12 — yıl özeti poster (yalnız yıllıkta). */
   yearMatrix: YearMatrixData | null
-  /** Kart 10 — kapanış plaketi. Ad + toplam dakika hazırsa basılır. */
+  /** Kart 13 — kapanış plaketi. */
   placard: PlacardData | null
 }
 
@@ -104,13 +104,16 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   if (data.obsession) {
     cards.push({ key: 'obsession', node: <ObsessionCard data={data.obsession} /> })
   }
-  // A13.6 — albümler. Takıntıdan sonra: tek şarkıdan bütün albümlere açılır.
-  if (data.topAlbums.length > 0) {
-    cards.push({ key: 'albums', node: <TopAlbumsCard albums={data.topAlbums} /> })
+  // A13.3 — #1'e ayrılan saat. Takıntıdan sonra; çalma sayısı listeleriyle çakışmaz.
+  if (data.numberOne) {
+    cards.push({ key: 'number-one', node: <NumberOneCard data={data.numberOne} /> })
   }
   // Yıl özeti poster — kapanıştan hemen önce (yalnız yıllık recap'te dolu).
   if (data.yearMatrix) {
-    cards.push({ key: 'year-matrix', node: <YearMatrixCard data={data.yearMatrix} /> })
+    cards.push({
+      key: 'year-matrix',
+      node: <YearMatrixCard data={data.yearMatrix} periodLabel={data.title} />,
+    })
   }
   // Kapanış plaketi her zaman son kart (kapak → … → plaket).
   if (data.placard) {

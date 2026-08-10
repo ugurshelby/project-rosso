@@ -292,25 +292,25 @@ Bulunan 3 zayıflık enjeksiyon değil **savunma derinliği** eksiği:
   ⚠ **Önce ölç:** anon'un yazdığı bir akış var mı (kayıt öncesi form,
   çerez tercihi)? Ölçmeden uygulanırsa o akış kırılır.
   ```
-- [ ] 🟡 **S2 —** `.ilike()` **→** `.eq()` (`social/profile.ts:155` ·
+- [x] ✅ **S2 —** `.ilike()` **→** `.eq()` (`social/profile.ts:155` ·
   ```
   `apps/mobile/.../public-profile.ts:87`). Canlı test: `' OR '1'='1`
   → 0 satır ✅ ama **`%` → 34 satır** (tüm profiller). Bugün
   `.maybeSingle()` hata verdiği için sızmıyor — **kazara koruma**.
   ```
-- [ ] 🟡 **S3 —** `.or()` **sertleştirmesi** (`social/profile.ts:256`).
+- [x] ✅ **S3 —** `.or()` **sertleştirmesi** (`social/profile.ts:256`).
   ```
   Projedeki tek string-interpolasyonlu sorgu. Girdiler bugün
   oturumdan/DB'den geliyor (kullanıcı girdisi değil) ama desen riskli.
   ```
-- [ ] 🟢 **S4 — 7 route** `validateJsonBody`**'ye geçsin.** 38 route'un
+- [x] ✅ **S4 — 7 route** `validateJsonBody`**'ye geçsin.** 38 route'un
   ```
   13'ünde şema var. ⚠ "Zod yok = güvensiz" DEĞİL: `journey/ritual`
   beyaz liste + aralık kontrolü yapıyor, `export/delete` her sorguda
   `.eq('user_id', …)` ile sahiplik zorluyor. Gerçek boşluk yalnız
   `playlists/[id]/tracks` ve `export/upload`.
   ```
-- [ ] 🟢 **S5 — Enjeksiyon regresyon testi** (`' OR '1'='1`, `%`, `_`).
+- [x] ✅ **S5 — Enjeksiyon regresyon testi** (`' OR '1'='1`, `%`, `_`).
   ```
   ⚠ **S2'den SONRA** yazılmalı, yoksa bugünkü kazara korumayı
   teste kilitler.
@@ -342,24 +342,36 @@ biri sorun değil.** İstatistik penceresi 80 gün (`stats_reset`
 şekilde indekslenmiş (HOT %99,1). Sorun kullanıcının hissettiği yerde
 değil, **arka plan işlerinde**.
 
-- [ ] **E1 —** `tracks((artists[1]))` **ifade index'i.** En büyük tek kalem:
+- [x] ✅ **E1 —** `tracks((artists[1]))` **ifade index'i.** En büyük tek kalem:
   ```
   `reactivate_small_artist_pending` 80 günde **78 dakika** (10.323
   çağrı × 452 ms). `EXPLAIN` ile doğrulandı: `Seq Scan`, 31.703 satır.
   ⚠ Sonrasında yeniden ölç — 452 ms'nin ne kadarı SELECT, ne kadarı
   UPDATE ayrıştırılmadı.
   ```
-- [ ] **E2 — Aynı cron'un çağrı sıklığı sorgulansın** (günde ~129).
+- [x] ✅ **E2 — Aynı cron'un çağrı sıklığı sorgulandı** (günde ~129).
   ```
   ⚠ Kök neden index olmayabilir, **gereksiz sık koşma** olabilir;
   E1'den ÖNCE sorulmalı yoksa yanlış sorun çözülür.
   ```
-- [ ] **E3 —** `idx_tracks_apple_id` **silinsin** (sıfır kullanım, unique
+- [x] ✅ **E3 —** `idx_tracks_apple_id` **silinsin** (sıfır kullanım, unique
   ```
   kardeşi var). `tracks` 14 index taşıyor ve **HOT oranı %7,8** —
   güncellemelerin %92'sinde 14 index birden yeniden yazılıyor.
   ```
-- [ ] **E4 — Kullanıcıya dönük yavaş üçlü** `EXPLAIN` edilsin:
+- [x] ✅ **E4 — Kullanıcıya dönük yavaş üçlü ÖLÇÜLDÜ**
+- [ ] 🔴 **E4-KARAR (Efendim):** `get_journey_years` kök nedeni
+      **diske taşan sıralama** — `work_mem` 2,1 MB ama sıralama 6,1 MB
+      istiyor (`Sort Method: external merge Disk: 6136kB`).
+      ⚠ Kod tarafında çözülemiyor; sorgu zaten index kullanıyor.
+      ⚠ `work_mem` altyapı ayarı, **değiştirilmedi** (§6).
+      Seçenekler: (1) `SET LOCAL work_mem` fonksiyon içinde ·
+      **(2) Journey'i paketle** — `journey_year_pkg` zaten var, "cron
+      üretir UI okur" deseni kurulu · (3) dokunma (soğuk 1,4 sn,
+      sıcak 253 ms). **Önerim (2).**
+- [ ] 🔵 **E2 yan bulgusu:** bakım işi `rows=0` üretiyor — 2.063 pending
+      kaydın sanatçılarından hiçbiri 5 track eşiğini geçmiyor. Eşik
+      fazla yüksek olabilir; **ürün sorusu**. `EXPLAIN` edilsin:
   ```
   `get_playlist_recommendations` **6,4 sn** ·
   `build_playlist_reco_pkg` 4,6 sn · `get_journey_years` 3,6 sn

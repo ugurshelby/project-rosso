@@ -152,7 +152,21 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
     const { data: prof } = await supabase
       .from('social_profiles_public')
       .select('user_id, username, display_name, bio, gender, age, zodiac, city, country, university, occupation, featured_playlist_id, is_discoverable')
-      .ilike('username', normalized)
+      /*
+       * 🔐 S2 (2026-08-10): `.ilike()` → `.eq()`.
+       *
+       * `.ilike()` `%` ve `_` karakterlerini JOKER olarak yorumluyordu.
+       * Canlıda ölçüldü: `/u/%` isteği `ilike` ile **34 satır** (tüm
+       * profiller) döndürüyordu. Bugün `.maybeSingle()` çoklu satırda
+       * hata verdiği için veri sızmıyordu — ama bu **kazara koruma**:
+       * tek eşleşme üreten bir desen (`a%` gibi) bulunsaydı, saldırgan
+       * kullanıcı adını bilmeden profil okuyabilirdi.
+       *
+       * ⚠ Davranış DEĞİŞMİYOR: kolon `citext` (ölçüldü), yani `.eq()`
+       *   zaten büyük/küçük harf duyarsız. Kanıt: `= 'UGUR'` → 1 satır,
+       *   `= 'ugur'` → 1 satır, `= '%'` → **0 satır**.
+       */
+      .eq('username', normalized)
       .maybeSingle()
 
     if (!prof || !prof.user_id) return emptyProfile()

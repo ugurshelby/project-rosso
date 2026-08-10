@@ -265,40 +265,11 @@ Yanlış giderse production beyaz ekran.
 
 
 
-### 🎨 RENK KAYMASI — Efendim'in görsel kararı bekliyor (YENİ, 2026-08-10)
-
-Cursor `globals.css`'i **HEX → OKLCH**'ye çevirdi, *"görsel parity
-korunur"* dedi. **Ölçüldü: iddia YANLIŞ.**
-
-
-| Token            | Eski HEX  | OKLCH çıktısı | Fark (R,G,B)     |
-| ---------------- | --------- | ------------- | ---------------- |
-| `--accent`       | `#7C5CFF` | `#625CFF`     | **[-26, 0, 0]**  |
-| `--accent-hover` | `#9D84FF` | `#787FFF`     | **[-37, -5, 0]** |
-
-
-Ters doğrulama: `#7C5CFF`'in gerçek OKLCH'si `oklch(59.9% 0.230 286.2)`, Cursor `277.5` yazmış → **hue 8,7° kaymış** (hover 12,9°).
-Marka moru maviye kayıyor; Deep Violet tek-palet anayasasına aykırı.
-
-🔴 `npm run audit:colors` bunu **yakalamıyor** — betik yalnız hardcoded
-hex arıyor, OKLCH dönüşümünün doğruluğunu kontrol etmiyor. Yeşil rapor
-kanıt değil (§2).
-🔴 **Web ile mobil ayrıştı:** `globals.css` OKLCH, `apps/mobile/.../ tokens.ts` HEX'te kaldı. `renk-paleti.md` de hâlâ `#7C5CFF` diyor.
-
-- [ ] **Karar Efendim'de:** OKLCH değerleri gerçek hue'ya (286.2 /
-  ```
-  290.4) düzeltilsin mi, yoksa HEX'e geri mi dönülsün?
-  ⚠ Ajan renk kararı veremez — göz onayı şart.
-  ```
-- [ ] Karar ne olursa olsun **üç yüzey hizalanmalı**: `globals.css` ·
-  ```
-  `apps/mobile/theme/tokens.ts` · `renk-paleti.md`
-  ```
-- [ ] `audit:colors` betiği OKLCH↔HEX parity kontrolü de yapsın
-
-✅ Aynı turdaki **gerçek düzeltmeler doğru ve korunuyor**: `--faint`
-AA'ya çekildi · `--on-accent` beyaz→koyu (4,35:1 ihlali) ·
-`--color-error-hover` açılma · `mood-tints` web↔mobil senkron testi.
+> ✅ **RENK KAYMASI DÜZELTİLDİ** (2026-08-10). Tüm OKLCH token'ları
+> HEX'ten yeniden hesaplandı; geri dönüşte **9 token, fark 0**.
+> `audit:colors` artık OKLCH↔HEX parity kontrol ediyor (fark > 2 →
+> çıkış kodu 1) ve **nöbetçinin kendisi kasten bozularak sınandı**:
+> kaymayı yakaladı (`#7C5CFF` beklenirken `#625CFF`, kanal farkı 26).
 
 ### 🔐 FAZ SQLI-SERTLEŞTİRME — denetim raporu okunup iyileştirmeler yapılacak (YENİ)
 

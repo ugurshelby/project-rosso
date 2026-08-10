@@ -7,10 +7,15 @@ class _FakeClient:
 
     fail_users: bu user_id'ler için rpc exception fırlatır (izolasyon testi).
     """
-    def __init__(self, user_ids, fail_users=None):
+    def __init__(self, user_ids, fail_users=None, fail_suggestion=False):
         self._user_ids = user_ids
         self._fail = set(fail_users or [])
+        self._fail_suggestion = fail_suggestion
         self.rpc_calls: list[str] = []
+        # FAZ 6: her RPC'nin çağrı SIRASINI izler.
+        # ⚠ Sıra kritik: build_suggestion_batch, build_match_batch'ten SONRA
+        #   koşmalı ("o günün eşleşme slotu hariç" kuralı).
+        self.call_log: list[tuple[str, str]] = []
 
     def table(self, name):
         assert name == "social_profiles"
@@ -25,14 +30,27 @@ class _FakeClient:
         return _Q()
 
     def rpc(self, fn, params):
-        assert fn == "build_match_batch"
+        # ⚠ 2026-08-10: eskiden burada `assert fn == "build_match_batch"`
+        #   vardı. Runner'a yeni RPC'ler eklenince o assertion `try/except`
+        #   içinde SESSİZCE YUTULDU — testler "geçiyor" görünürken öneri
+        #   çağrısı hiç doğrulanmıyordu (ölçüldü: suggestion_errors=2).
+        #   Artık üç RPC de tanınıyor ve sırası kayda geçiyor.
+        assert fn in (
+            "build_match_batch",
+            "persist_discover_contrast",
+            "build_suggestion_batch",
+        ), f"beklenmeyen RPC: {fn}"
         uid = params["p_user_id"]
         client = self
         class _Exec:
             def execute(self):
-                if uid in client._fail:
-                    raise RuntimeError("boom")
-                client.rpc_calls.append(uid)
+                client.call_log.append((fn, uid))
+                if fn == "build_match_batch":
+                    if uid in client._fail:
+                        raise RuntimeError("boom")
+                    client.rpc_calls.append(uid)
+                elif fn == "build_suggestion_batch" and client._fail_suggestion:
+                    raise RuntimeError("oneri patladi")
                 class _R:
                     data = 5
                 return _R()
@@ -76,3 +94,40 @@ def test_hepsi_patlarsa_error():
     assert result["outcome"] == "error"
     assert result["users_processed"] == 0
     assert result["errors"] == 2
+
+
+# ═══════════════════════════════════════════════════════════════════
+# FAZ EŞLEŞME-V2 · FAZ 6 — öneri paketi runner'a bağlandı
+# ═══════════════════════════════════════════════════════════════════
+
+def test_oneri_paketi_her_kullanici_icin_cagrilir():
+    client = _FakeClient(["u1", "u2"])
+    result = runner.run_match_batch(client)
+    assert result["suggestion_written"] == 2
+    assert result["suggestion_errors"] == 0
+
+
+def test_oneri_ESLESMEDEN_SONRA_kosar():
+    """🔴 Sıra bağlayıcı — ters olursa aynı profil iki yerde birden çıkar.
+
+    `build_suggestion_batch` "o günün eşleşme slotundakiler hariç" diyor;
+    eşleşme partisi yazılmadan koşarsa o filtre boş kümeye bakar.
+    """
+    client = _FakeClient(["u1"])
+    runner.run_match_batch(client)
+
+    sira = [fn for fn, uid in client.call_log if uid == "u1"]
+    assert sira.index("build_match_batch") < sira.index("build_suggestion_batch"), (
+        f"öneri eşleşmeden ÖNCE koştu: {sira}"
+    )
+
+
+def test_oneri_hatasi_eslesmeyi_BOZMAZ():
+    """Öneri keşif zenginleştirmesi; eşleşme ana üründür — izole olmalı."""
+    client = _FakeClient(["u1", "u2"], fail_suggestion=True)
+    result = runner.run_match_batch(client)
+
+    assert result["outcome"] == "success"      # eşleşme sağlam
+    assert result["users_processed"] == 2
+    assert result["errors"] == 0
+    assert result["suggestion_errors"] == 2    # öneri düştü ama sessizce

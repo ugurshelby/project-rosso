@@ -7,7 +7,6 @@ import { EmptyState, Loading } from '@/components/ui'
 import { RecapCoverCard } from '@/components/recap/cards/cover-card'
 import { RecapDiscoveryCard } from '@/components/recap/cards/discovery-card'
 import { RecapManifestoCard } from '@/components/recap/cards/manifesto-card'
-import { RecapMoodCard } from '@/components/recap/cards/mood-card'
 import { RecapObsessionCard } from '@/components/recap/cards/obsession-card'
 import { RecapPeakDayCard } from '@/components/recap/cards/peak-day-card'
 import { RecapPlacardCard } from '@/components/recap/cards/placard-card'
@@ -131,13 +130,8 @@ export function RecapStoryScreen({ route }: Props) {
       })
     }
 
-    // Kart 9 — Duygu (yıllık)
-    if (d.mood) {
-      out.push({
-        key: 'mood',
-        render: () => <RecapMoodCard data={d.mood!} />,
-      })
-    }
+    // Kart 9 (mood) 2026-08-11'de kaldırıldı — Efendim: "bu ekranı görmek
+    // bile istemiyorum, hem web hem app heryerden silinsin."
 
     // Kart 10 — Takıntı (yıllık)
     if (d.obsession) {

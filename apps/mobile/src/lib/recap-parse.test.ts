@@ -41,7 +41,6 @@ describe('parseRecapDetail', () => {
         tracks: [{ title: 'T', artist: 'A', plays: 5 }],
       },
       soundscape: { hourly: Array(24).fill(0), peak_hour: 22 },
-      mood: { party: 10, love: 20, sad: 5, angry: 2, unclassified: 3 },
       obsession: {
         title: 'Obs',
         artist: 'Art',
@@ -95,7 +94,6 @@ describe('parseRecapDetail', () => {
     expect(d.manifesto?.listening_age).toBe(27)
     expect(d.topArtists[0]?.hours).toBe(52.5)
     expect(d.discovery?.month_start).toBe('2025-12-01')
-    expect(d.mood?.party).toBe(10)
     expect(d.obsession?.title).toBe('Obs')
     expect(d.numberOne?.artistHours).toBe(52.5)
     expect(d.topAlbums.length).toBe(1)

@@ -181,8 +181,6 @@ export interface RecapDetail {
   streak: RecapStreakPayload | null
   peakDay: RecapPeakDayPayload | null
   soundscape: RecapSoundscapePayload | null
-  /** A13.1 — duygu profili (0191). Örneklem yetersizse cron hiç yazmaz. */
-  mood: RecapMoodPayload | null
   /** A13.5 — takıntı. Yoğunlaşma eşiği altındaysa cron hiç yazmaz. */
   obsession: RecapObsessionPayload | null
   /** A13.6 — top albümler (≥3 farklı şarkı şartı RPC'de). */
@@ -255,21 +253,6 @@ export interface RecapExtrasPayload {
 }
 
 /**
- * A13.1 — duygu profili payload'ı.
- *
- * ⚠ Bu oranlar `play_events` + `tracks.genres`'ten hesaplanır; Spotify'ın
- * Wrapped sayısı KOPYALANMAZ (plan §Değişmez ilkeler). Wrapped yalnız
- * kalibrasyon referansıydı — ortalama sapma 2,62 puan (2026-08-02).
- */
-export interface RecapMoodPayload {
-  party: number
-  love: number
-  sad: number
-  angry: number
-  unclassified: number
-}
-
-/**
  * Tek recap'in donmuş payload'ı (detay/story sahnesi için).
  *
  * Kayıt yoksa null — cron henüz üretmemiş olabilir; çağıran boş durumu
@@ -307,7 +290,6 @@ export async function getRecapDetail(
       streak: (payload.streak ?? null) as RecapStreakPayload | null,
       peakDay: (payload.peak_day ?? null) as RecapPeakDayPayload | null,
       soundscape: (payload.soundscape ?? null) as RecapSoundscapePayload | null,
-      mood: (payload.mood ?? null) as RecapMoodPayload | null,
       obsession: (payload.obsession ?? null) as RecapObsessionPayload | null,
       topAlbums: (payload.top_albums ?? []) as RecapAlbumPayload[],
       extras: (payload.extras ?? null) as RecapExtrasPayload | null,

@@ -14,7 +14,6 @@ import { DiscoveryCard, type DiscoveryData } from './cards/discovery-card'
 import { StreakCard, type StreakData } from './cards/streak-card'
 import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
 import { SoundscapeCard, type SoundscapeData } from './cards/soundscape-card'
-import { MoodCard, type MoodData } from './cards/mood-card'
 import { ObsessionCard, type ObsessionData } from './cards/obsession-card'
 import { NumberOneCard, type NumberOneData } from './cards/number-one-card'
 import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
@@ -43,8 +42,6 @@ export interface RecapDeckData {
   peakDay: PeakDayData | null
   /** Kart 8 — saatlik dinleme dağılımı (Soundscape Horizon). */
   soundscape: SoundscapeData | null
-  /** A13.1 — duygu profili. Örneklem yetersizse cron hiç yazmaz → null. */
-  mood: MoodData | null
   /** A13.5 — takıntı. Yoğunlaşma eşiği altındaysa null. */
   obsession: ObsessionData | null
   /** A13.3 — #1 sanatçı/şarkıya ayrılan saat (top-5 çalma listesinden ayrı). */
@@ -95,12 +92,9 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   if (data.soundscape) {
     cards.push({ key: 'soundscape', node: <SoundscapeCard data={data.soundscape} /> })
   }
-  // A13.1 — duygu profili. Soundscape'ten SONRA: "ne zaman dinledin"
-  // sorusunun ardından "ne hissederek dinledin" gelir.
-  if (data.mood) {
-    cards.push({ key: 'mood', node: <MoodCard data={data.mood} /> })
-  }
-  // A13.5 — takıntı. Duygudan sonra: genel resimden tek bir ana iner.
+  // A13.5 — takıntı. Soundscape'ten sonra: genel resimden tek bir ana iner.
+  // (Kart 9/mood 2026-08-11'de kaldırıldı — Efendim: "bu ekranı görmek
+  // bile istemiyorum, hem web hem app heryerden silinsin.")
   if (data.obsession) {
     cards.push({ key: 'obsession', node: <ObsessionCard data={data.obsession} /> })
   }

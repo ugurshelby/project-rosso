@@ -13,7 +13,6 @@ import type {
   RecapExtras,
   RecapManifestoEnriched,
   RecapManifestoPayload,
-  RecapMood,
   RecapNumberOne,
   RecapObsession,
   RecapPeakDay,
@@ -285,7 +284,6 @@ export function parseRecapDetail(
     streak,
     peakDay: (payload.peak_day ?? null) as RecapPeakDay | null,
     soundscape: (payload.soundscape ?? null) as RecapSoundscape | null,
-    mood: (payload.mood ?? null) as RecapMood | null,
     obsession: enrichObsession(
       (payload.obsession ?? null) as RecapObsession | null,
       topTracks,

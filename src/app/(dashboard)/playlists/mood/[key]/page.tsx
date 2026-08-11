@@ -59,7 +59,7 @@ export default async function MoodDetailPage({ params }: PageProps) {
           duration_ms: null,
           album: null,
           album_image_url: t.imageUrl,
-          spotify_id: null,
+          spotify_id: t.spotifyId,
         }
       : null,
   }))

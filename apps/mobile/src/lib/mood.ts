@@ -28,6 +28,9 @@ export type MoodKey =
   | 'odak'
   | 'su_siralar'
   | 'dagittik_galiba'
+  | 'takinti'
+  | 'kesif'
+  | 'arsiv'
 
 export interface MoodDef {
   key: MoodKey
@@ -47,6 +50,9 @@ export interface MoodDef {
  *   anlatılır — bu yüzden değişiklik iki dosyada birlikte yapılır.
  *
  * 2026-08-11 (migration 0269): `su_siralar` + `dagittik_galiba` eklendi.
+ * 2026-08-11 gece oturumu (migration 0271): `takinti`, `kesif`, `arsiv`
+ * eklendi — katalog 10'a tamamlandı, `gece3`/`gecesurus` saat çakışması
+ * düzeltildi (§ web mood.ts aynı notu taşıyor).
  */
 export const MOODS: MoodDef[] = [
   {
@@ -92,11 +98,32 @@ export const MOODS: MoodDef[] = [
     tint: MOOD_TINTS.odak,
   },
   {
+    key: 'takinti',
+    emoji: '🔁',
+    title: 'Takıntı',
+    tagline: 'Bıkmadan yeniden bastığın o şarkılar.',
+    tint: MOOD_TINTS.takinti,
+  },
+  {
     key: 'dagittik_galiba',
     emoji: '🌧️',
     title: 'Dağıttık Galiba',
     tagline: 'İçin sıkışınca elinin gittiği o şarkılar.',
     tint: MOOD_TINTS.dagittik_galiba,
+  },
+  {
+    key: 'kesif',
+    emoji: '🧭',
+    title: 'Keşif',
+    tagline: 'Son zamanlarda tanıştığın yeni sesler.',
+    tint: MOOD_TINTS.kesif,
+  },
+  {
+    key: 'arsiv',
+    emoji: '📼',
+    title: 'Arşiv',
+    tagline: 'Eskiden çok sevdiğin, şimdi unuttuğun şarkılar.',
+    tint: MOOD_TINTS.arsiv,
   },
 ]
 

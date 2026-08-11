@@ -233,12 +233,15 @@ def test_aday_listesi_test_profillerini_dislar():
 
 def test_mood_anahtarlari_kod_ile_ayni():
     """⚠ `MOOD_KEYS` `mood.ts`'teki MOODS ile aynı olmalı; ayrışırsa
-    `build_mood_pkg` (0169, 0269) geçersiz anahtarı reddeder ve cron patlar.
-    2026-08-11: su_siralar + dagittik_galiba eklendi (migration 0269)."""
+    `build_mood_pkg` (0169, 0269, 0271) geçersiz anahtarı reddeder ve cron patlar.
+    2026-08-11: su_siralar + dagittik_galiba eklendi (migration 0269).
+    2026-08-11 gece oturumu: takinti + kesif + arsiv eklendi (migration 0271),
+    katalog 10'a tamamlandı."""
     assert set(runner.MOOD_KEYS) == {
-        "gece3", "gecesurus", "su_siralar", "gunduz", "sabah", "odak", "dagittik_galiba",
+        "gece3", "gecesurus", "su_siralar", "gunduz", "sabah", "odak",
+        "takinti", "dagittik_galiba", "kesif", "arsiv",
     }
-    assert len(runner.MOOD_KEYS) == 7
+    assert len(runner.MOOD_KEYS) == 10
 
 
 def test_tazelik_kontrolu_patlarsa_uretilir():

@@ -1,52 +1,25 @@
 """mood_weekly_sync_runner — senkron açık kullanıcıların Spotify playlist'i
 taze pakete göre güncelleniyor mu, hata izolasyonu çalışıyor mu.
 
-⚠ EN KRİTİK: track_id → spotify_id çevrimi SIRAYI korumalı (payload zaten
-skora göre sıralı geliyor, `IN` sorgusu sırayı garanti etmez).
+⚠ Migration 0271'den beri `mood_pkg.payload` doğrudan `spotify_id` taşıyor
+(önceden ayrı bir `tracks` sorgusuyla track_id → spotify_id çevrimi
+yapılıyordu). Runner artık payload'daki sırayı olduğu gibi kullanıyor —
+payload zaten skora göre sıralı geliyor (`with ordinality`), ayrıca bir
+sıra yeniden kurma adımına gerek yok.
 """
 from unittest.mock import patch
 
 from app.pipeline import mood_weekly_sync_runner as runner
 
 
-class _FakeTable:
-    def __init__(self, rows):
-        self._rows = rows
-        self._filters = {}
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, col, val):
-        self._filters[col] = val
-        return self
-
-    def in_(self, col, vals):
-        self._filters[f"{col}__in"] = set(vals)
-        return self
-
-    def maybe_single(self):
-        return self
-
-    def execute(self):
-        class _R:
-            data = self._rows if not isinstance(self._rows, list) else self._rows
-        r = _R()
-        r.data = self._rows
-        return r
-
-
 class _FakeClient:
     """candidates: get_mood_weekly_sync_candidates() satırları.
-    pkg_payload: {(user_id, mood_key): [track dict, ...]}.
-    track_spotify_ids: {track_id: spotify_id}.
+    pkg_payload: {(user_id, mood_key): [track dict, ...]} — spotify_id dahil.
     """
 
-    def __init__(self, candidates, pkg_payload=None, track_spotify_ids=None):
+    def __init__(self, candidates, pkg_payload=None):
         self._candidates = candidates
         self._pkg_payload = pkg_payload or {}
-        self._track_spotify_ids = track_spotify_ids or {}
-        self.put_calls: list[dict] = []
 
     def rpc(self, fn, _params):
         assert fn == "get_mood_weekly_sync_candidates"
@@ -62,8 +35,6 @@ class _FakeClient:
     def table(self, name):
         if name == "mood_pkg":
             return _MoodPkgTable(self)
-        if name == "tracks":
-            return _TracksTable(self)
         raise AssertionError(f"beklenmeyen tablo: {name}")
 
 
@@ -90,29 +61,6 @@ class _MoodPkgTable:
         payload = self._client._pkg_payload.get((self._uid, self._mood), [])
         class _R:
             data = {"payload": payload}
-        return _R()
-
-
-class _TracksTable:
-    def __init__(self, client):
-        self._client = client
-        self._ids = []
-
-    def select(self, *_a, **_k):
-        return self
-
-    def in_(self, _col, vals):
-        self._ids = list(vals)
-        return self
-
-    def execute(self):
-        rows = [
-            {"id": tid, "spotify_id": self._client._track_spotify_ids[tid]}
-            for tid in self._ids
-            if tid in self._client._track_spotify_ids
-        ]
-        class _R:
-            data = rows
         return _R()
 
 
@@ -148,8 +96,10 @@ def test_aday_yoksa_empty():
 def test_basarili_senkron_replace_cagrisi_atar():
     client = _FakeClient(
         candidates=[{"user_id": "u1", "mood_key": "gece3", "exported_playlist_id": "pl1"}],
-        pkg_payload={("u1", "gece3"): [{"track_id": "t1"}, {"track_id": "t2"}]},
-        track_spotify_ids={"t1": "sp1", "t2": "sp2"},
+        pkg_payload={("u1", "gece3"): [
+            {"track_id": "t1", "spotify_id": "sp1"},
+            {"track_id": "t2", "spotify_id": "sp2"},
+        ]},
     )
     http = _FakeHttp(status_code=200)
     with _patched_token():
@@ -159,19 +109,20 @@ def test_basarili_senkron_replace_cagrisi_atar():
     assert result["synced"] == 1
     assert len(http.calls) == 1
     assert http.calls[0]["url"] == "https://api.spotify.com/v1/playlists/pl1/tracks"
-    # Sıra korunmalı: payload t1,t2 sırasında geldi, URI listesi de öyle olmalı.
+    # Sıra korunmalı: payload sp1,sp2 sırasında geldi, URI listesi de öyle olmalı.
     assert http.calls[0]["json"]["uris"] == ["spotify:track:sp1", "spotify:track:sp2"]
 
 
-def test_spotify_id_eslesmeyen_track_atlanir_sira_korunur():
-    """⚠ track_id → spotify_id çevrimi payload SIRASINI korumalı — `IN`
-    sorgusu sıra garantisi vermez, bu yüzden runner sırayı elle yeniden kurar."""
+def test_spotify_id_eksik_track_atlanir_sira_korunur():
+    """⚠ Payload'da spotify_id eksik olan şarkılar atlanır, kalanların
+    sırası korunur (payload zaten skora göre sıralı geliyor)."""
     client = _FakeClient(
         candidates=[{"user_id": "u1", "mood_key": "gece3", "exported_playlist_id": "pl1"}],
         pkg_payload={("u1", "gece3"): [
-            {"track_id": "t3"}, {"track_id": "t1"}, {"track_id": "t2"},
+            {"track_id": "t3", "spotify_id": "sp3"},
+            {"track_id": "t1", "spotify_id": None},
+            {"track_id": "t2", "spotify_id": "sp2"},
         ]},
-        track_spotify_ids={"t1": "sp1", "t2": "sp2", "t3": "sp3"},
     )
     http = _FakeHttp(status_code=200)
     with _patched_token():
@@ -179,15 +130,14 @@ def test_spotify_id_eslesmeyen_track_atlanir_sira_korunur():
 
     assert result["synced"] == 1
     assert http.calls[0]["json"]["uris"] == [
-        "spotify:track:sp3", "spotify:track:sp1", "spotify:track:sp2",
+        "spotify:track:sp3", "spotify:track:sp2",
     ]
 
 
 def test_token_yoksa_atlanir_hata_degil():
     client = _FakeClient(
         candidates=[{"user_id": "u1", "mood_key": "gece3", "exported_playlist_id": "pl1"}],
-        pkg_payload={("u1", "gece3"): [{"track_id": "t1"}]},
-        track_spotify_ids={"t1": "sp1"},
+        pkg_payload={("u1", "gece3"): [{"track_id": "t1", "spotify_id": "sp1"}]},
     )
     with _patched_token(token=None):
         result = runner.run_mood_weekly_sync(client, "key", _FakeHttp())
@@ -207,10 +157,9 @@ def test_spotify_hatasi_izole_diger_kullaniciyi_etkilemez():
             {"user_id": "u2", "mood_key": "odak", "exported_playlist_id": "pl2"},
         ],
         pkg_payload={
-            ("u1", "gece3"): [{"track_id": "t1"}],
-            ("u2", "odak"): [{"track_id": "t2"}],
+            ("u1", "gece3"): [{"track_id": "t1", "spotify_id": "sp1"}],
+            ("u2", "odak"): [{"track_id": "t2", "spotify_id": "sp2"}],
         },
-        track_spotify_ids={"t1": "sp1", "t2": "sp2"},
     )
 
     real_put = _FakeHttp.put
@@ -234,7 +183,7 @@ def test_spotify_hatasi_izole_diger_kullaniciyi_etkilemez():
     assert result["errors"] == 1
 
 
-def test_payloadda_track_id_yoksa_atlanir():
+def test_payloadda_spotify_id_yoksa_atlanir():
     client = _FakeClient(
         candidates=[{"user_id": "u1", "mood_key": "gece3", "exported_playlist_id": "pl1"}],
         pkg_payload={("u1", "gece3"): []},

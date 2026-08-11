@@ -56,7 +56,25 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
     })
   }
 
-  const cikar = (trackId: string) => kaydet([...hidden, trackId])
+  /**
+   * Rosso'dan çıkarma DB yazımıyla birlikte Spotify'a da yayılır
+   * (Efendim, 2026-08-11: "rossodan çıkardığımda spotifydan da çıkmalı").
+   * Fire-and-forget: Rosso tarafı zaten `kaydet` ile garanti; Spotify
+   * çağrısı başarısız olsa da kullanıcının gördüğü liste doğru kalır
+   * (`/api/mood/remove-track` kendi içinde bunu warning olarak işler).
+   */
+  const cikar = (trackId: string, spotifyTrackId: string | null | undefined) => {
+    kaydet([...hidden, trackId])
+    if (spotifyTrackId) {
+      fetch('/api/mood/remove-track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ moodKey, spotifyTrackId }),
+      }).catch((err) => {
+        console.warn('[mood] Spotify senkron çağrısı başarısız:', err)
+      })
+    }
+  }
   const hepsiniGeriAl = () => kaydet([])
 
   return (
@@ -105,7 +123,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
                 <button
                   type="button"
                   className={styles.removeBtn}
-                  onClick={() => cikar(r.tracks?.id ?? '')}
+                  onClick={() => cikar(r.tracks?.id ?? '', r.tracks?.spotify_id)}
                   disabled={bekliyor || !r.tracks?.id}
                   aria-label={`${r.tracks?.title ?? 'Şarkı'} — listeden çıkar`}
                   title="Listeden çıkar"

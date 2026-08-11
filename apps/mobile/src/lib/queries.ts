@@ -245,7 +245,6 @@ export type {
   RecapDiscovery,
   RecapExtras,
   RecapManifestoEnriched,
-  RecapMood,
   RecapObsession,
   RecapPeakDay,
   RecapPlacard,

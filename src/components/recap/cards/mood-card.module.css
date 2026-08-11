@@ -148,14 +148,34 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding-inline: clamp(var(--space-4), 5cqw, var(--space-6));
-  /* Bant kendi rengine oturur; komşusuyla yumuşak geçer. */
+  /* Bant kendi rengine oturur; komşusuyla yumuşak geçer. Geniş
+     background-size + çok yavaş position kayması "lav lambası" hissi
+     verir — canvas/WebGL yok (§0.1 çeviri kuralı), yalnız CSS. */
   background: linear-gradient(
     100deg,
-    color-mix(in srgb, var(--band-color) 62%, transparent) 0%,
-    color-mix(in srgb, var(--band-color) 34%, transparent) 100%
+    color-mix(in srgb, var(--band-color) 68%, transparent) 0%,
+    color-mix(in srgb, var(--band-color) 30%, transparent) 45%,
+    color-mix(in srgb, var(--band-color) 50%, transparent) 100%
   );
+  background-size: 220% 100%;
+  animation: mood-flow 22s ease-in-out infinite;
   color: var(--color-text-primary);
   overflow: hidden;
+}
+
+.band:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 26s;
+}
+
+@keyframes mood-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 /* Bantlar arası kesin çizgi yerine ışık hattı. */
@@ -263,5 +283,6 @@
   .band,
   .spectrum {
     transition: none;
+    animation: none;
   }
 }

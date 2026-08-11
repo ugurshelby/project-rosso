@@ -39,6 +39,13 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
   return (
     <div className={styles.frame}>
       <div className={styles.glow} aria-hidden />
+      {data.imageUrl ? (
+        <div
+          className={styles.ambient}
+          style={{ backgroundImage: `url(${data.imageUrl})` }}
+          aria-hidden
+        />
+      ) : null}
 
       <div className={styles.content}>
         <motion.div

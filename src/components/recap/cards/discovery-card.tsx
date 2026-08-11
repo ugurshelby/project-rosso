@@ -44,7 +44,10 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
           transition={spring}
         >
           <span className={styles.eyebrow}>en çok keşfettiğin ay</span>
-          <p className={styles.month}>{ay}</p>
+          <div className={styles.monthStack}>
+            <div className={styles.monthHalo} aria-hidden />
+            <p className={styles.month}>{ay}</p>
+          </div>
 
           <div className={styles.stats}>
             <div className={styles.stat}>

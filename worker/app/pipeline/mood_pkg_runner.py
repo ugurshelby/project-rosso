@@ -31,10 +31,14 @@ logger = logging.getLogger("rosso.worker.mood_pkg_runner")
 STALE_AFTER_HOURS = 20
 
 #: Sabit anlar. ⚠ `src/lib/analytics/mood.ts` → `MOODS` ile AYNI olmalı;
-#: `build_mood_pkg` geçersiz anahtarı reddeder (0169, 0269), yani ayrışma
-#: sessiz kalmaz — cron hata verir.
+#: `build_mood_pkg` geçersiz anahtarı reddeder (0169, 0269, 0271), yani
+#: ayrışma sessiz kalmaz — cron hata verir.
 #: 2026-08-11 (Efendim, mood kataloğu genişlemesi): `su_siralar` +
 #: `dagittik_galiba` eklendi (migration 0269).
+#: 2026-08-11 gece oturumu (Efendim: "karakteristik 10 adet playlist"):
+#: `takinti`, `kesif`, `arsiv` eklendi — katalog 10'a tamamlandı
+#: (migration 0271). Aynı migration `build_mood_pkg` payload'ına
+#: `spotify_id` ekledi; bu runner ayrıca dokunmuyor, RPC'den geliyor.
 MOOD_KEYS = (
     "gece3",
     "gecesurus",
@@ -42,7 +46,10 @@ MOOD_KEYS = (
     "gunduz",
     "sabah",
     "odak",
+    "takinti",
     "dagittik_galiba",
+    "kesif",
+    "arsiv",
 )
 
 

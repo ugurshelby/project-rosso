@@ -11,6 +11,9 @@ export type MoodTintKey =
   | 'odak'
   | 'su_siralar'
   | 'dagittik_galiba'
+  | 'takinti'
+  | 'kesif'
+  | 'arsiv'
 
 export const MOOD_TINTS = {
   gece3: '#5b7ea6',
@@ -20,4 +23,7 @@ export const MOOD_TINTS = {
   odak: '#7fd3c4',
   su_siralar: '#a78bfa',
   dagittik_galiba: '#6b7280',
+  takinti: '#e0475a',
+  kesif: '#4ade80',
+  arsiv: '#a89686',
 } as const satisfies Record<MoodTintKey, string>

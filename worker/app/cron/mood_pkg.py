@@ -13,9 +13,9 @@ Railway: python -m app.cron.mood_pkg  ·  GÜNLÜK
     mood_pkg    → mood_pkg:         an listeleri                  (/mood/[key])
     journey_pkg → journey_year_pkg: yıl kartları + kapaklar        (/journey)
 
-⚠ Bu cron kullanıcı başına YEDİ paket yazar (0269: su_siralar + dagittik_galiba
-eklendi) — Aşama 3'ün en pahalı gece yükü. 10.000 kullanıcıda kuyruk/batch
-gerekliliği ölçekte burada başlar.
+⚠ Bu cron kullanıcı başına ON paket yazar (0269: su_siralar + dagittik_galiba;
+0271: takinti + kesif + arsiv eklendi) — Aşama 3'ün en pahalı gece yükü.
+10.000 kullanıcıda kuyruk/batch gerekliliği ölçekte burada başlar.
 
 Runner tazelik kontrolü yapıyor (20 saat), yani günlük tetiklemek güvenli:
 aynı gün ikinci kez koşarsa hiçbir kullanıcı yeniden hesaplanmaz.

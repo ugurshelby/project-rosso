@@ -63,13 +63,11 @@ def run_mood_weekly_sync(client: Any, crypto_key: str, http: Any) -> dict[str, A
             continue
 
         try:
-            # Taze paketten Rosso track_id'lerini oku.
-            # ⚠ ÖLÇÜLDÜ: `mood_pkg.payload` şemasında `spotify_id` YOK —
-            #   yalnız track_id/title/artist_name/album/image_url/play_count
-            #   (mood_playlist RPC'sinin dönüş sütunlarıyla birebir, o da
-            #   spotify_id taşımıyor). Sözleşmeyi değiştirmek yerine (create-
-            #   playlist API route'u da bu şemayı okuyor, riskli) ayrı bir
-            #   sorguyla track_id → spotify_id çevrimi yapılıyor.
+            # Taze paketten spotify_id'leri oku. Migration 0271'den sonra
+            # `mood_pkg.payload` doğrudan `spotify_id` taşıyor (`build_mood_pkg`
+            # artık `mood_playlist` RPC'sinin `with ordinality` sırasını
+            # koruyarak yazıyor) — önceden ayrı bir `tracks` sorgusuyla
+            # track_id → spotify_id çevrimi yapılıyordu, artık gerekmiyor.
             pkg_res = (
                 client.table("mood_pkg")
                 .select("payload")
@@ -79,30 +77,8 @@ def run_mood_weekly_sync(client: Any, crypto_key: str, http: Any) -> dict[str, A
                 .execute()
             )
             payload = (pkg_res.data or {}).get("payload") or []
-            track_ids = [t.get("track_id") for t in payload if t.get("track_id")][
+            spotify_ids = [t.get("spotify_id") for t in payload if t.get("spotify_id")][
                 :_MAX_TRACKS_PER_REPLACE
-            ]
-
-            if not track_ids:
-                skipped += 1
-                continue
-
-            # Sıra ÖNEMLİ: payload zaten skora göre sıralı (§ paket doğruluğu
-            # sıralı kontrol edilir dersi) — IN sorgusu sırayı garanti etmez,
-            # bu yüzden dönen satırlar track_ids sırasına göre yeniden dizilir.
-            tracks_res = (
-                client.table("tracks")
-                .select("id, spotify_id")
-                .in_("id", track_ids)
-                .execute()
-            )
-            spotify_id_by_track = {
-                r["id"]: r["spotify_id"]
-                for r in (tracks_res.data or [])
-                if r.get("spotify_id")
-            }
-            spotify_ids = [
-                spotify_id_by_track[tid] for tid in track_ids if tid in spotify_id_by_track
             ]
 
             if not spotify_ids:

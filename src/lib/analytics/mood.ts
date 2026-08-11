@@ -16,6 +16,9 @@ export type MoodKey =
   | 'odak'
   | 'su_siralar'
   | 'dagittik_galiba'
+  | 'takinti'
+  | 'kesif'
+  | 'arsiv'
 
 /**
  * Mood playlist uzunluğu — **ürün kararı** (Efendim, 2026-07-30):
@@ -47,13 +50,20 @@ export interface MoodDef {
 /**
  * Mood iskelesi (içerik kişiye özel gelir). Sıra = UI sırası.
  *
- * 2026-08-11 (Efendim: "mood sayfasında katalog ve playlist çeşitliliği
- * üstüne oynarız"): iki yeni an eklendi.
- *   `su_siralar`      — saat/tür filtresi yok, RECENCY bazlı (son 30 gün).
- *                       "Şu sıralar ne dinliyorsun" sorusuna cevap.
- *   `dagittik_galiba` — `genre_mood_weight(genre,'sad')` ağırlıklı, tüm gün
- *                       (A13.1 duygu profili altyapısı, migration 0191'in
- *                       kalibre ettiği aynı harita — yeni bir tahmin değil).
+ * 2026-08-11 gece oturumu (Efendim: "karakteristik 10 adet playlist
+ * belirlemen... 10 çeşit rosso listesi olacak"): kataloğu 10'a tamamladı.
+ *
+ * ⚠ `gece3` ve `gecesurus` SAAT ÇAKIŞMASI DÜZELTİLDİ (migration 0271):
+ *   ölçüldü, eski hâlde 00-04 aralığı iki mood'da da ortaktı — kullanıcı
+ *   "benzer" hissediyordu (Efendim'in eleştirisi). Artık gece3 01-05,
+ *   gecesurus 21-23, ortak saat yok.
+ *
+ * Davranışsal anlar (tür/saat filtresi değil):
+ *   `su_siralar`      — RECENCY, son 30 gün.
+ *   `dagittik_galiba` — genre_mood_weight('sad') ağırlıklı (A13.1 haritası).
+ *   `takinti`         — ham tekrar sayısı, tüm zaman.
+ *   `kesif`           — son 60 günde ilk kez dinlenen sanatçılar.
+ *   `arsiv`           — eskiden yoğun, 180+ gündür sessiz.
  */
 export const MOODS: MoodDef[] = [
   { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.', tint: MOOD_TINTS.gece3 },
@@ -62,7 +72,10 @@ export const MOODS: MoodDef[] = [
   { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.', tint: MOOD_TINTS.gunduz },
   { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.', tint: MOOD_TINTS.sabah },
   { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.', tint: MOOD_TINTS.odak },
+  { key: 'takinti', emoji: '🔁', title: 'Takıntı', tagline: 'Bıkmadan yeniden bastığın o şarkılar.', tint: MOOD_TINTS.takinti },
   { key: 'dagittik_galiba', emoji: '🌧️', title: 'Dağıttık Galiba', tagline: 'İçin sıkışınca elinin gittiği o şarkılar.', tint: MOOD_TINTS.dagittik_galiba },
+  { key: 'kesif', emoji: '🧭', title: 'Keşif', tagline: 'Son zamanlarda tanıştığın yeni sesler.', tint: MOOD_TINTS.kesif },
+  { key: 'arsiv', emoji: '📼', title: 'Arşiv', tagline: 'Eskiden çok sevdiğin, şimdi unuttuğun şarkılar.', tint: MOOD_TINTS.arsiv },
 ]
 
 export function moodByKey(key: string): MoodDef | undefined {
@@ -76,6 +89,8 @@ export interface MoodTrack {
   album: string | null
   imageUrl: string | null
   moodPlayCount: number
+  /** Spotify DELETE için gerekli (migration 0271 payload'a ekledi). */
+  spotifyId: string | null
 }
 
 /**
@@ -113,6 +128,7 @@ export async function getMoodPackage(
                     album: string | null
                     image_url: string | null
                     play_count: number | string
+                    spotify_id?: string | null
                   }>
                 } | null
                 error: unknown
@@ -139,6 +155,7 @@ export async function getMoodPackage(
       album: r.album ?? null,
       imageUrl: r.image_url ?? null,
       moodPlayCount: Number(r.play_count),
+      spotifyId: r.spotify_id ?? null,
     }))
   } catch (err) {
     console.error('[mood] getMoodPackage başarısız — paket yok sayıldı:', err)
@@ -178,6 +195,7 @@ export async function getMoodPlaylist(
       album: string | null
       image_url: string | null
       play_count: number
+      spotify_id?: string | null
     }>).map((r) => ({
       trackId: r.track_id ?? null,
       title: r.title ?? '',
@@ -185,6 +203,7 @@ export async function getMoodPlaylist(
       album: r.album ?? null,
       imageUrl: r.image_url ?? null,
       moodPlayCount: Number(r.play_count),
+      spotifyId: r.spotify_id ?? null,
     }))
   } catch (err) {
     console.error('[mood] getMoodPlaylist başarısız:', err)

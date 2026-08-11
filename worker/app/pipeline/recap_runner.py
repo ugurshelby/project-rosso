@@ -18,9 +18,8 @@ Efendim'in kararları (docs/plans/01-recap-mimarisi-sifirdan.md §4):
         "success" yazıyordu ama hiçbir şey yazılmamıştı. Bu nöbetçi o
         sessizliği kırar (project rules §1.5: "success ≠ doğru sonuç").
 
-Kapsam (2026-07-25, FAZ R1.6 sonrası): Kart 1-8 payload'ı üretilir —
-cover · manifesto · top_artists · top_tracks · discovery · streak · peak_day ·
-soundscape.
+Kapsam (2026-08-11, Kart 8/9 kaldırıldıktan sonra): cover · manifesto ·
+top_artists · top_tracks · discovery · streak · peak_day payload'ı üretilir.
 Her kart KENDİ anahtarını yazar; verisi yoksa anahtar HİÇ yazılmaz (boş kart
 basılmaz, ve kısmi güncelleme sayesinde eski değer korunur).
 """
@@ -393,51 +392,6 @@ def build_peak_day_payload(
     }
 
 
-def build_soundscape_payload(
-    client: Any, user_id: str, start: str, end: str
-) -> dict[str, Any]:
-    """Kart 8 (The Soundscape Horizon) — saatlik dinleme dağılımı.
-
-    `recap_hourly_distribution` (0131) 24 satırın TAMAMINI döndürür (boş saat 0),
-    yerel saat Europe/Istanbul. UI bir "ufuk çizgisi" waveform'u çizer; atmosferik
-    etiket (MIDNIGHT REVERB / DAWN BREAK) zirve saatten UI'da deterministik üretilir
-    — worker yalnız ham veriyi taşır (design.md §5.4.3: algoritmik yorum yasak).
-
-    Hiç dinleme yoksa (tüm saatler 0) kart basılmaz — anahtar yazılmaz.
-    """
-    res = client.rpc(
-        "recap_hourly_distribution",
-        {"p_user_id": user_id, "p_from": start, "p_to": end},
-    ).execute()
-    rows = res.data or []
-    if not rows:
-        return {}
-
-    # 24 saatlik plays dizisi (hour indeksli); RPC zaten sıralı döndürür ama
-    # sıraya güvenmeyip hour'a göre yerleştiriyoruz (sağlamlık).
-    hourly = [0] * 24
-    total = 0
-    for r in rows:
-        h = int(r.get("hour") or 0)
-        p = int(r.get("plays") or 0)
-        if 0 <= h <= 23:
-            hourly[h] = p
-            total += p
-
-    if total == 0:
-        return {}
-
-    # Zirve saat — UI atmosferik etiketi buradan türetir.
-    peak_hour = max(range(24), key=lambda h: hourly[h])
-
-    return {
-        "soundscape": {
-            "hourly": hourly,
-            "peak_hour": peak_hour,
-        }
-    }
-
-
 def build_obsession_payload(
     client: Any, user_id: str, start: str, end: str
 ) -> dict[str, Any]:
@@ -652,10 +606,10 @@ def refresh_user_recaps(client: Any, user_id: str) -> dict[str, Any]:
             payload.update(build_discovery_payload(client, user_id, start, end))
             payload.update(build_streak_payload(client, user_id, start, end))
             payload.update(build_peak_day_payload(client, user_id, start, end))
-            payload.update(build_soundscape_payload(client, user_id, start, end))
-            # Kart 9 (A13.1 duygu profili) 2026-08-11'de kaldırıldı — Efendim:
-            # "bu ekranı görmek bile istemiyorum, hem web hem app heryerden
-            # silinsin." `mood_profile` RPC'si artık burada çağrılmıyor.
+            # Kart 8 (soundscape) ve Kart 9 (A13.1 duygu profili) 2026-08-11'de
+            # kaldırıldı — Efendim: "bu ekranları görmek bile istemiyorum,
+            # hem web hem app heryerden silinsin." `recap_hourly_distribution`
+            # ve `mood_profile` RPC'leri artık burada çağrılmıyor.
             # A13.5 — takıntı (0193). Yoğunlaşma eşiği altındaysa boş döner.
             payload.update(build_obsession_payload(client, user_id, start, end))
             # A13.6 — top albümler (0192). ≥3 farklı şarkı şartı RPC'de.

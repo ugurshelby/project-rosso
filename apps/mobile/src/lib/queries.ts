@@ -248,7 +248,6 @@ export type {
   RecapObsession,
   RecapPeakDay,
   RecapPlacard,
-  RecapSoundscape,
   RecapStreak,
   RecapTrack,
   RecapYearMatrix,

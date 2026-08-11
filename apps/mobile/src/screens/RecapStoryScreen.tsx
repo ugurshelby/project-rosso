@@ -10,7 +10,6 @@ import { RecapManifestoCard } from '@/components/recap/cards/manifesto-card'
 import { RecapObsessionCard } from '@/components/recap/cards/obsession-card'
 import { RecapPeakDayCard } from '@/components/recap/cards/peak-day-card'
 import { RecapPlacardCard } from '@/components/recap/cards/placard-card'
-import { RecapSoundscapeCard } from '@/components/recap/cards/soundscape-card'
 import { RecapStreakCard } from '@/components/recap/cards/streak-card'
 import { RecapNumberOneCard } from '@/components/recap/cards/number-one-card'
 import { RecapTopArtistsCard } from '@/components/recap/cards/top-artists-card'
@@ -122,16 +121,9 @@ export function RecapStoryScreen({ route }: Props) {
       })
     }
 
-    // Kart 8 — Ses manzarası
-    if (d.soundscape && d.soundscape.hourly?.length === 24) {
-      out.push({
-        key: 'soundscape',
-        render: () => <RecapSoundscapeCard data={d.soundscape!} />,
-      })
-    }
-
-    // Kart 9 (mood) 2026-08-11'de kaldırıldı — Efendim: "bu ekranı görmek
-    // bile istemiyorum, hem web hem app heryerden silinsin."
+    // Kart 8 (soundscape) ve Kart 9 (mood) 2026-08-11'de kaldırıldı —
+    // Efendim: "bu ekranları görmek bile istemiyorum, hem web hem app
+    // heryerden silinsin."
 
     // Kart 10 — Takıntı (yıllık)
     if (d.obsession) {

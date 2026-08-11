@@ -40,7 +40,6 @@ describe('parseRecapDetail', () => {
         plays: 40,
         tracks: [{ title: 'T', artist: 'A', plays: 5 }],
       },
-      soundscape: { hourly: Array(24).fill(0), peak_hour: 22 },
       obsession: {
         title: 'Obs',
         artist: 'Art',

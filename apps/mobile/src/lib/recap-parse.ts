@@ -17,7 +17,6 @@ import type {
   RecapObsession,
   RecapPeakDay,
   RecapPlacard,
-  RecapSoundscape,
   RecapStreak,
   RecapTrack,
   RecapYearMatrix,
@@ -283,7 +282,6 @@ export function parseRecapDetail(
     discovery,
     streak,
     peakDay: (payload.peak_day ?? null) as RecapPeakDay | null,
-    soundscape: (payload.soundscape ?? null) as RecapSoundscape | null,
     obsession: enrichObsession(
       (payload.obsession ?? null) as RecapObsession | null,
       topTracks,

@@ -136,9 +136,6 @@ export default async function RecapDetailPage({
           discovery: recap.discovery,
           streak: recap.streak,
           peakDay,
-          soundscape: recap.soundscape
-            ? { hourly: recap.soundscape.hourly, peakHour: recap.soundscape.peak_hour }
-            : null,
           obsession,
           numberOne: buildNumberOne(recap.extras),
           yearMatrix,

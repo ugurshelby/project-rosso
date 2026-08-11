@@ -192,6 +192,15 @@ def run_one_genre_batch(
     # diye bakıyordum — ama o kayıt HER turda yazılıyor, yani koşul ilk turdan
     # sonra hep "yapıldı" der ve iş BİR DAHA HİÇ çalışmazdı. Sessizce ölen bir
     # bakım işi, pahalı çalışandan kötüdür.
+    #
+    # ✅ 2026-08-11 (migration 0267, Efendim'in kararı): seyreltme sonunda
+    # yapıldı ama ZAMANA değil **KATALOĞA** bağlanarak — kapı DB tarafında.
+    # Bekleyen sanatçılara son taramadan beri yeni track gelmediyse RPC
+    # hiç taramaz. Sinyal işin kendi girdisi olduğu için yukarıdaki
+    # "sessizce ölme" tuzağı yok: yeni şarkı geldiği an kapı açılır.
+    #   Ölçüldü: kapı açık 32,4 ms / 13.054 blok · kapalı 12,9 ms / 6.941.
+    # Buradaki çağrı DEĞİŞMEDİ — her turda çağrılmaya devam eder, kararı
+    # RPC verir.
     _reactivate_small_artist_pending(client)
 
     # ── 1. Cooldown kapısı (her iki HTTP kaynağı da bloklu ise çık) ──────────────

@@ -59,7 +59,14 @@ export function RecapRankRow({
         {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
       </div>
 
-      <span className={styles.plays}>{nf.format(plays)} ÇALMA</span>
+      {/* 🔴 2026-08-11 — "ÇALMA" kelimesi mobilde 67px'in ~40px'ini yiyordu
+          ve isimleri bölünmeye zorluyordu (ölçüm: recap-rank-row.module.css
+          `.title`). Mobilde yalnız sayı görünür; ≥900px'te kelime döner.
+          Ekran okuyucu her iki durumda da tam ifadeyi okur. */}
+      <span className={styles.plays}>
+        {nf.format(plays)}
+        <span className={styles.playsUnit}> ÇALMA</span>
+      </span>
     </motion.div>
   )
 }

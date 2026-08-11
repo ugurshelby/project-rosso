@@ -13,7 +13,6 @@ import { TopTracksCard, type TopTrack } from './cards/top-tracks-card'
 import { DiscoveryCard, type DiscoveryData } from './cards/discovery-card'
 import { StreakCard, type StreakData } from './cards/streak-card'
 import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
-import { SoundscapeCard, type SoundscapeData } from './cards/soundscape-card'
 import { ObsessionCard, type ObsessionData } from './cards/obsession-card'
 import { NumberOneCard, type NumberOneData } from './cards/number-one-card'
 import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
@@ -40,8 +39,6 @@ export interface RecapDeckData {
   discovery: DiscoveryData | null
   streak: StreakData | null
   peakDay: PeakDayData | null
-  /** Kart 8 — saatlik dinleme dağılımı (Soundscape Horizon). */
-  soundscape: SoundscapeData | null
   /** A13.5 — takıntı. Yoğunlaşma eşiği altındaysa null. */
   obsession: ObsessionData | null
   /** A13.3 — #1 sanatçı/şarkıya ayrılan saat (top-5 çalma listesinden ayrı). */
@@ -89,12 +86,10 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   if (data.peakDay) {
     cards.push({ key: 'peak-day', node: <PeakDayCard data={data.peakDay} /> })
   }
-  if (data.soundscape) {
-    cards.push({ key: 'soundscape', node: <SoundscapeCard data={data.soundscape} /> })
-  }
-  // A13.5 — takıntı. Soundscape'ten sonra: genel resimden tek bir ana iner.
-  // (Kart 9/mood 2026-08-11'de kaldırıldı — Efendim: "bu ekranı görmek
-  // bile istemiyorum, hem web hem app heryerden silinsin.")
+  // Kart 8 (soundscape) ve Kart 9 (mood) 2026-08-11'de kaldırıldı —
+  // Efendim: "bu ekranları görmek bile istemiyorum, hem web hem app
+  // heryerden silinsin." A13.5 — takıntı: peakDay'den sonra, genel
+  // resimden tek bir ana iner.
   if (data.obsession) {
     cards.push({ key: 'obsession', node: <ObsessionCard data={data.obsession} /> })
   }

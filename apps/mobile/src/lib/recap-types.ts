@@ -66,11 +66,6 @@ export interface RecapPeakDay {
   }>
 }
 
-export interface RecapSoundscape {
-  hourly: number[]
-  peak_hour: number
-}
-
 export interface RecapObsession {
   title: string
   artist: string
@@ -163,7 +158,6 @@ export interface RecapDetailData {
   discovery: RecapDiscovery | null
   streak: RecapStreak | null
   peakDay: RecapPeakDay | null
-  soundscape: RecapSoundscape | null
   obsession: RecapObsession | null
   numberOne: RecapNumberOne | null
   topAlbums: RecapAlbum[]

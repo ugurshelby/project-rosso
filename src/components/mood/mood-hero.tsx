@@ -1,18 +1,18 @@
 'use client'
 
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Plus, Check, Loader2, ExternalLink, RefreshCw } from 'lucide-react'
 import type { MoodKey } from '@/lib/analytics/mood'
+import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
 import { moodExportDamgala, moodHaftalikSenkronAyarla } from '@/app/(dashboard)/playlists/mood/[key]/actions'
-import { MoodCover } from './mood-cover'
-import styles from './mood.module.css'
+import { useCoverPalette } from '@/hooks/use-cover-palette'
+import styles from '@/components/playlists/playlist-detail.module.css'
 
 interface MoodHeroProps {
   moodKey: MoodKey
   title: string
   tagline: string
-  /** Mood atmosfer rengi (--mood-tint). Hero'yu kendi renginde yıkar. */
-  tint: string
   trackCount: number
   /**
    * Spotify'a en son aktarım (migration 0255). `null` = hiç aktarılmadı.
@@ -34,16 +34,25 @@ interface MoodHeroProps {
 type AddState = 'idle' | 'loading' | 'done' | 'error'
 
 /**
- * Mood detay hero — sinematik vitrin. Playlist detay hero'suyla aynı ROL
- * (kapak + başlık + eylem) ama mood'un kendi cazibesi: ÜRETİLMİŞ SVG kapak +
- * mood renginden beslenen atmosfer. "Spotify'a ekle" gerçek bir pill buton
- * (eski hata: 48px yuvarlak ikon dairesine metin sıkışıp "potify ekle" olmuştu).
+ * Mood detay hero — playlist detay hero'suyla (`PlaylistDetailHero`) AYNI
+ * DOM/CSS iskeleti (`.heroBleed`/`.heroStage`/`.heroInfo`/`.heroActionStrip`,
+ * `playlist-detail.module.css`).
+ *
+ * 2026-08-11 (Efendim, ekran görüntüsüyle yakaladı): "playlist sayfasındaki
+ * playlistlerim ile mood sayfasındaki Rosso'nun önerilen playlistleri detay
+ * sayfaları olarak aynı tasarımı kullanmalı" — eskiden `MoodHero` tamamen
+ * ayrı bir bileşen+CSS'ti (`mood.module.css`, köşeli kart, farklı kapak
+ * ölçüsü/gradient formülü). Artık TEK kaynak playlist hero'su; mood'un
+ * kendine özgü kısmı yalnız action strip İÇERİĞİ (ekle/senkron CTA'ları).
+ *
+ * Renk zemini: playlist hero'suyla AYNI mekanizma — `useCoverPalette` gerçek
+ * kapak görselinden (`moodCoverSrc`) örnekler, elle seçilmiş `--mood-tint`
+ * yerine geçmez ama artık kullanılmıyor (tutarlılık playlist ile birebir).
  */
 export function MoodHero({
   moodKey,
   title,
   tagline,
-  tint,
   trackCount,
   exportedAt = null,
   exportedPlaylistId = null,
@@ -54,6 +63,13 @@ export function MoodHero({
   const [message, setMessage] = useState<string | null>(null)
   const [syncOn, setSyncOn] = useState(weeklySyncEnabled)
   const [syncBusy, setSyncBusy] = useState(false)
+
+  const coverUrl = moodCoverSrc(moodKey)
+  const palette = useCoverPalette(coverUrl)
+  const heroStyle = {
+    ...(palette.dominant ? { '--hero-color': palette.dominant } : {}),
+    ...(palette.muted ? { '--hero-color-muted': palette.muted } : {}),
+  } as CSSProperties
 
   async function toggleWeeklySync() {
     const next = !syncOn
@@ -101,58 +117,43 @@ export function MoodHero({
   const isBusy = addState === 'loading'
 
   return (
-    <header
-      className={styles.hero}
-      style={{ ['--mood-tint' as string]: tint }}
-    >
-      <div className={styles.heroCover}>
-        <MoodCover moodKey={moodKey} size={240} priority />
+    <header className={styles.hero} style={heroStyle}>
+      {/* Tam-kenar zemin — playlist hero'suyla aynı gerekçe, bkz.
+          playlist-detail.module.css `.heroBleed` yorumu. */}
+      <div className={styles.heroBleed} aria-hidden />
+      <div className={styles.heroStage}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={coverUrl} alt="" className={styles.heroCoverImg} />
+
+        <div className={styles.heroInfo}>
+          <span className={styles.heroEyebrow}>Rosso · An</span>
+          <h1 className={styles.heroTitle}>{title}</h1>
+          <p className={styles.heroDescription}>{tagline}</p>
+          <p className={styles.heroMeta}>{trackCount} şarkı · senin verinden</p>
+        </div>
       </div>
 
-      <div className={styles.heroBody}>
-        <p className={styles.heroEyebrow}>ROSSO · AN</p>
-        <h1 className={styles.heroTitle}>{title}</h1>
-        <p className={styles.heroTagline}>{tagline}</p>
-        <p className={styles.heroCount}>{trackCount} şarkı · senin verinden</p>
-
-        <div className={styles.actionStrip}>
-          <button
-            type="button"
-            className={`${styles.addButton} ${isDone ? styles.addButtonDone : ''}`}
-            onClick={addToSpotify}
-            disabled={isBusy || isDone || trackCount === 0}
-          >
-            {isBusy ? (
-              <Loader2 size={18} className={styles.spin} aria-hidden />
-            ) : isDone ? (
-              <Check size={18} aria-hidden />
-            ) : (
-              <Plus size={18} aria-hidden />
-            )}
-            {isDone ? 'Spotify’a eklendi' : 'Spotify’a ekle'}
-          </button>
-
-          {/* Eklendiyse tekrar ekleme YOK — Efendim: "CTA kaybolsun veya
-              'Spotify'da aç' / 'Eklendi ✓' pasif durum". Düğme zaten
-              `disabled`; yanına açma bağlantısı geliyor. */}
+      <div className={styles.heroActionStrip}>
+        <div className={styles.heroActionsLeft}>
+          {/* Eklendiyse "Spotify'da aç" — senkron toggle'ı yalnız playlist
+              zaten Spotify'daysa anlamlı (henüz eklenmemiş moodda senkron
+              edecek playlist yok). */}
           {isDone && exportedPlaylistId && (
             <a
-              className={styles.openLink}
               href={`https://open.spotify.com/playlist/${exportedPlaylistId}`}
               target="_blank"
               rel="noopener noreferrer"
+              className={styles.heroActionSecondary}
             >
-              <ExternalLink size={15} aria-hidden />
-              Spotify’da aç
+              <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
+              <span className={styles.heroActionSecondaryLabel}>Spotify&rsquo;da aç</span>
             </a>
           )}
 
-          {/* Senkron seçeneği YALNIZ playlist Spotify'a eklendiyse anlamlı —
-              henüz eklenmemiş bir mood'da senkron edecek playlist yok. */}
           {isDone && exportedPlaylistId && (
             <button
               type="button"
-              className={`${styles.syncToggle} ${syncOn ? styles.syncToggleOn : ''}`}
+              className={`${styles.moodSyncToggle} ${syncOn ? styles.moodSyncToggleOn : ''}`}
               onClick={toggleWeeklySync}
               disabled={syncBusy}
               aria-pressed={syncOn}
@@ -166,14 +167,35 @@ export function MoodHero({
               {syncOn ? 'Haftalık senkron açık' : 'Haftalık senkron et'}
             </button>
           )}
+
           {message && (
             <span
-              className={addState === 'error' ? styles.actionMsgError : styles.actionMsg}
+              className={addState === 'error' ? styles.moodActionMsgError : styles.moodActionMsg}
               role="status"
             >
               {message}
             </span>
           )}
+        </div>
+
+        <div className={styles.heroActionsRight}>
+          {/* "Spotify'a ekle" — playlist hero'sunun ikon-only birincil eylem
+              alanında, ama metin taşıyan bir pill (mood'a özel içerik). */}
+          <button
+            type="button"
+            className={`${styles.moodAddButton} ${isDone ? styles.moodAddButtonDone : ''}`}
+            onClick={addToSpotify}
+            disabled={isBusy || isDone || trackCount === 0}
+          >
+            {isBusy ? (
+              <Loader2 size={18} className={styles.moodSpin} aria-hidden />
+            ) : isDone ? (
+              <Check size={18} aria-hidden />
+            ) : (
+              <Plus size={18} aria-hidden />
+            )}
+            {isDone ? 'Spotify’a eklendi' : 'Spotify’a ekle'}
+          </button>
         </div>
       </div>
     </header>

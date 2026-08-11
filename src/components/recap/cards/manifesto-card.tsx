@@ -81,7 +81,7 @@ function buildStatCells(data: ManifestoData): RecapStatCellData[] {
   }
 
   if (data.listening_age) {
-    cells.push({ value: nf.format(data.listening_age), label: 'müzik yaşı' })
+    cells.push({ value: nf.format(data.listening_age), label: 'müzik yaşın' })
   }
 
   return cells

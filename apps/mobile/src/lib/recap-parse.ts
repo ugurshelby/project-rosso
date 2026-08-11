@@ -19,7 +19,6 @@ import type {
   RecapPlacard,
   RecapStreak,
   RecapTrack,
-  RecapYearMatrix,
 } from './recap-types'
 
 export interface RecapRawRow {
@@ -172,38 +171,7 @@ function enrichTopArtists(
   )
 }
 
-function buildYearMatrix(
-  year: number | null,
-  manifesto: RecapManifestoPayload | null,
-  discovery: RecapDiscovery | null,
-  streak: RecapStreak | null,
-  peakDay: RecapPeakDay | null,
-): RecapYearMatrix | null {
-  if (year === null) return null
-  return {
-    minutes: manifesto?.minutes ?? null,
-    newArtists: discovery?.new_artists ?? null,
-    streakDays: streak?.days ?? null,
-    peakDayLabel: peakDay ? formatRecapBigDate(peakDay.day) : null,
-  }
-}
-
-function buildNumberOne(extras: RecapExtras | null): RecapNumberOne | null {
-  const no = extras?.number_one
-  if (!no) return null
-  const showArtist = Boolean(no.artist_name && no.artist_hours != null && no.artist_hours > 0)
-  const showTrack = Boolean(no.track_title && no.track_hours != null && no.track_hours > 0)
-  if (!showArtist && !showTrack) return null
-  return {
-    artistName: no.artist_name,
-    artistHours: no.artist_hours,
-    trackTitle: no.track_title,
-    trackArtist: no.track_artist,
-    trackHours: no.track_hours,
-  }
-}
-
-function findObsessionImage(
+function findTrackImage(
   title: string,
   topTracks: RecapTrack[],
   peakDay: RecapPeakDay | null,
@@ -216,6 +184,33 @@ function findObsessionImage(
   return fromPeak?.image_url ?? null
 }
 
+function findArtistImage(name: string, topArtists: RecapArtist[]): string | null {
+  const key = name.trim().toLowerCase()
+  return topArtists.find((a) => a.name.trim().toLowerCase() === key)?.image_url ?? null
+}
+
+function buildNumberOne(
+  extras: RecapExtras | null,
+  topArtists: RecapArtist[],
+  topTracks: RecapTrack[],
+  peakDay: RecapPeakDay | null,
+): RecapNumberOne | null {
+  const no = extras?.number_one
+  if (!no) return null
+  const showArtist = Boolean(no.artist_name && no.artist_hours != null && no.artist_hours > 0)
+  const showTrack = Boolean(no.track_title && no.track_hours != null && no.track_hours > 0)
+  if (!showArtist && !showTrack) return null
+  return {
+    artistName: no.artist_name,
+    artistHours: no.artist_hours,
+    artistImageUrl: no.artist_name ? findArtistImage(no.artist_name, topArtists) : null,
+    trackTitle: no.track_title,
+    trackArtist: no.track_artist,
+    trackHours: no.track_hours,
+    trackImageUrl: no.track_title ? findTrackImage(no.track_title, topTracks, peakDay) : null,
+  }
+}
+
 function enrichObsession(
   obsession: RecapObsession | null,
   topTracks: RecapTrack[],
@@ -224,7 +219,7 @@ function enrichObsession(
   if (!obsession) return null
   return {
     ...obsession,
-    image_url: findObsessionImage(obsession.title, topTracks, peakDay),
+    image_url: findTrackImage(obsession.title, topTracks, peakDay),
   }
 }
 
@@ -269,6 +264,7 @@ export function parseRecapDetail(
   const discovery = parseDiscovery(payload.discovery)
   const streak = (payload.streak ?? null) as RecapStreak | null
   const topTracks = (payload.top_tracks ?? []) as RecapTrack[]
+  const peakDay = (payload.peak_day ?? null) as RecapPeakDay | null
 
   return {
     periodType: row.period_type,
@@ -281,22 +277,15 @@ export function parseRecapDetail(
     topTracks,
     discovery,
     streak,
-    peakDay: (payload.peak_day ?? null) as RecapPeakDay | null,
+    peakDay,
     obsession: enrichObsession(
       (payload.obsession ?? null) as RecapObsession | null,
       topTracks,
-      (payload.peak_day ?? null) as RecapPeakDay | null,
+      peakDay,
     ),
-    numberOne: buildNumberOne(extras),
+    numberOne: buildNumberOne(extras, topArtists, topTracks, peakDay),
     topAlbums: (payload.top_albums ?? []) as RecapAlbum[],
     extras,
-    yearMatrix: buildYearMatrix(
-      year,
-      manifestoRaw,
-      discovery,
-      streak,
-      (payload.peak_day ?? null) as RecapPeakDay | null,
-    ),
     placard: buildPlacard(year, row.period_label, manifestoRaw, coverArtId),
   }
 }

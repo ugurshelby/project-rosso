@@ -14,7 +14,6 @@ import { RecapStreakCard } from '@/components/recap/cards/streak-card'
 import { RecapNumberOneCard } from '@/components/recap/cards/number-one-card'
 import { RecapTopArtistsCard } from '@/components/recap/cards/top-artists-card'
 import { RecapTopTracksCard } from '@/components/recap/cards/top-tracks-card'
-import { RecapYearMatrixCard } from '@/components/recap/cards/year-matrix-card'
 import {
   RecapStoryChrome,
   RECAP_CHROME_TOP,
@@ -141,15 +140,8 @@ export function RecapStoryScreen({ route }: Props) {
       })
     }
 
-    // Kart 12 — Yıl posteri
-    if (d.yearMatrix) {
-      out.push({
-        key: 'year-matrix',
-        render: () => (
-          <RecapYearMatrixCard data={d.yearMatrix!} periodLabel={title} />
-        ),
-      })
-    }
+    // Kart 12 (yıl posteri) 2026-08-11'de kaldırıldı — Efendim: Manifesto
+    // (Kart 2) ile aynı rakamı ikinci kez gösteriyordu, mantıksız.
 
     // Kart 13 — Plaket (kapanış)
     if (d.placard) {

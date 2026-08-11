@@ -8,34 +8,11 @@ import { RecapDeck } from '@/components/recap/recap-deck'
 import type { NumberOneData } from '@/components/recap/cards/number-one-card'
 import type { ObsessionData } from '@/components/recap/cards/obsession-card'
 import type { PeakDayData } from '@/components/recap/cards/peak-day-card'
+import type { TopArtist } from '@/components/recap/cards/top-artists-card'
 import type { TopTrack } from '@/components/recap/cards/top-tracks-card'
 import styles from './empty.module.css'
 
-/** 'YYYY-MM-DD' → '15 MART' (UTC — yerel saat kaymasın). */
-function formatBigDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return ''
-  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(y, m - 1, d)))
-    .toLocaleUpperCase('tr-TR')
-}
-
-function buildNumberOne(extras: RecapExtrasPayload | null): NumberOneData | null {
-  const no = extras?.number_one
-  if (!no) return null
-  const showArtist = Boolean(no.artist_name && no.artist_hours != null && no.artist_hours > 0)
-  const showTrack = Boolean(no.track_title && no.track_hours != null && no.track_hours > 0)
-  if (!showArtist && !showTrack) return null
-  return {
-    artistName: no.artist_name,
-    artistHours: no.artist_hours,
-    trackTitle: no.track_title,
-    trackArtist: no.track_artist,
-    trackHours: no.track_hours,
-  }
-}
-
-function findObsessionImage(
+function findTrackImage(
   title: string,
   topTracks: TopTrack[],
   peakDay: PeakDayData | null,
@@ -46,6 +23,33 @@ function findObsessionImage(
   if (fromTop?.image_url) return fromTop.image_url
   const fromPeak = peakDay?.tracks.find((t) => norm(t.title) === key)
   return fromPeak?.image_url ?? null
+}
+
+function findArtistImage(name: string, topArtists: TopArtist[]): string | null {
+  const key = name.trim().toLowerCase()
+  return topArtists.find((a) => a.name.trim().toLowerCase() === key)?.image_url ?? null
+}
+
+function buildNumberOne(
+  extras: RecapExtrasPayload | null,
+  topArtists: TopArtist[],
+  topTracks: TopTrack[],
+  peakDay: PeakDayData | null,
+): NumberOneData | null {
+  const no = extras?.number_one
+  if (!no) return null
+  const showArtist = Boolean(no.artist_name && no.artist_hours != null && no.artist_hours > 0)
+  const showTrack = Boolean(no.track_title && no.track_hours != null && no.track_hours > 0)
+  if (!showArtist && !showTrack) return null
+  return {
+    artistName: no.artist_name,
+    artistHours: no.artist_hours,
+    artistImageUrl: no.artist_name ? findArtistImage(no.artist_name, topArtists) : null,
+    trackTitle: no.track_title,
+    trackArtist: no.track_artist,
+    trackHours: no.track_hours,
+    trackImageUrl: no.track_title ? findTrackImage(no.track_title, topTracks, peakDay) : null,
+  }
 }
 
 export default async function RecapDetailPage({
@@ -59,16 +63,6 @@ export default async function RecapDetailPage({
   const recap = await getRecapDetail(user.id, decodeURIComponent(period_label))
   if (recap?.cover) {
     const coverArtId = pickRecapCoverArt(`${user.id}:${recap.periodLabel}`)
-
-    const yearMatrix: import('@/components/recap/recap-deck').RecapDeckData['yearMatrix'] =
-      recap.year !== null
-        ? {
-            minutes: recap.manifesto?.minutes ?? null,
-            newArtists: recap.discovery?.new_artists ?? null,
-            streakDays: recap.streak?.days ?? null,
-            peakDayLabel: recap.peakDay ? formatBigDate(recap.peakDay.day) : null,
-          }
-        : null
 
     let placard: import('@/components/recap/recap-deck').RecapDeckData['placard'] = null
     if (recap.manifesto && recap.manifesto.minutes > 0) {
@@ -97,6 +91,11 @@ export default async function RecapDetailPage({
       : null
 
     const topTracks: TopTrack[] = recap.topTracks
+    const topArtists: TopArtist[] = recap.topArtists.map((a, i) =>
+      i === 0 && recap.extras?.number_one?.artist_name === a.name
+        ? { ...a, hours: recap.extras.number_one.artist_hours }
+        : a,
+    )
 
     let obsession: ObsessionData | null = null
     if (recap.obsession) {
@@ -109,7 +108,7 @@ export default async function RecapDetailPage({
         spanDays: recap.obsession.span_days,
         peakWindowPlays: recap.obsession.peak_window_plays,
         peakWindowStart: recap.obsession.peak_window_start,
-        imageUrl: findObsessionImage(recap.obsession.title, topTracks, peakDay),
+        imageUrl: findTrackImage(recap.obsession.title, topTracks, peakDay),
       }
     }
 
@@ -127,18 +126,13 @@ export default async function RecapDetailPage({
                 listening_age: recap.extras?.listening_age?.age,
               }
             : null,
-          topArtists: recap.topArtists.map((a, i) =>
-            i === 0 && recap.extras?.number_one?.artist_name === a.name
-              ? { ...a, hours: recap.extras.number_one.artist_hours }
-              : a,
-          ),
+          topArtists,
           topTracks,
           discovery: recap.discovery,
           streak: recap.streak,
           peakDay,
           obsession,
-          numberOne: buildNumberOne(recap.extras),
-          yearMatrix,
+          numberOne: buildNumberOne(recap.extras, topArtists, topTracks, peakDay),
           placard,
         }}
       />

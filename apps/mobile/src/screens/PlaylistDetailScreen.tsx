@@ -3,7 +3,6 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  CinematicCard,
   Divider,
   EmptyState,
   ListRow,
@@ -23,6 +22,18 @@ type Props = NativeStackScreenProps<LibraryStackParams, 'PlaylistDetail'>
 
 /**
  * Çalma listesi detayı — web `/playlists/[id]` karşılığı.
+ *
+ * 2026-08-11 (Efendim, gece oturumu — ekran görüntüsüyle yakaladı): mobil
+ * bu ekranı web'den TAMAMEN AYRI bir tasarımda tutuyordu — küçük
+ * `CinematicCard` içinde 88px kapak, kart kenarlığı. Web ise büyük tam-
+ * genişlik "hero sahne" (200px+ kapak, kapaktan türeyen atmosfer zemin,
+ * büyük başlık). Efendim: "mobil app için de birebir web gibi en yeni ve
+ * güncel playlist detay sayfası tasarımını görmek isterim."
+ *
+ * Artık header KART DEĞİL — açık sahne, web'in `.heroStage`/`.heroInfo`
+ * hiyerarşisiyle aynı sırada: büyük kapak → eyebrow → başlık (display) →
+ * açıklama → meta satırı. Zemin zaten `ArtworkAtmosphere` ile kapaktan
+ * türüyordu (`Screen artworkUrl`), o değişmedi — eksik olan hero İÇERİĞİYDİ.
  *
  * Spotify liste hiyerarşisi (design.md §1): sıra + kapak + ad + süre.
  * Yoğunluk modu Index — uzun liste, sıkı satır.
@@ -75,43 +86,39 @@ export function PlaylistDetailScreen({ route }: Props) {
     )
   }
 
-  const header = (
-    <View style={styles.header}>
-      <CinematicCard style={styles.heroCard}>
-        <View style={styles.heroRow}>
-          <CoverArt
-            url={playlist?.coverUrl}
-            title={playlist?.name ?? route.params.name}
-            subtitle={playlist?.platform}
-            size={88}
-            radius={radius.md}
-          />
-          <View style={styles.heroBody}>
-            <Text variant="heading" numberOfLines={3}>
-              {playlist?.name ?? route.params.name}
-            </Text>
-            <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
-              {formatNumber(playlist?.trackCount ?? rows.length)} şarkı
-              {/* FAZ 16.3: bir kısmının süresi bilinmiyorsa "~" ile yaklaşık
-                  olduğunu söyle. Kesin sayı iddiası, eksik veriyle yalan olur. */}
-              {totalMinutes > 0
-                ? ` · ${eksikSure > 0 ? '~' : ''}${formatMinutesHuman(totalMinutes)}`
-                : ''}
-            </Text>
-            {playlist?.syncedAt ? (
-              <Text variant="eyebrow" style={{ marginTop: space[2] }}>
-                {formatRelativeTime(playlist.syncedAt)} eşitlendi
-              </Text>
-            ) : null}
-          </View>
-        </View>
+  // Web `.heroMeta`ile aynı sıra: şarkı sayısı · süre · platform — açıklama
+  // varsa bile HER ZAMAN görünür (eskiden açıklama varsa bu satır hiç
+  // basılmıyordu, web'de de aynı hata düzeltilmişti).
+  const metaParts = [
+    `${formatNumber(playlist?.trackCount ?? rows.length)} şarkı`,
+    totalMinutes > 0 ? `${eksikSure > 0 ? '~' : ''}${formatMinutesHuman(totalMinutes)}` : null,
+    playlist?.syncedAt ? `${formatRelativeTime(playlist.syncedAt)} eşitlendi` : null,
+  ].filter(Boolean)
 
-        {playlist?.description ? (
-          <Text variant="body" color={colors.textSecondary} style={styles.description}>
-            {playlist.description}
-          </Text>
-        ) : null}
-      </CinematicCard>
+  const header = (
+    <View style={styles.hero}>
+      <CoverArt
+        url={playlist?.coverUrl}
+        title={playlist?.name ?? route.params.name}
+        subtitle={playlist?.platform}
+        size={200}
+        radius={radius.lg}
+        style={styles.heroCover}
+      />
+      <Text variant="eyebrow" style={styles.heroEyebrow}>
+        ÇALMA LİSTESİ
+      </Text>
+      <Text variant="display" numberOfLines={3} style={styles.heroTitle}>
+        {playlist?.name ?? route.params.name}
+      </Text>
+      {playlist?.description ? (
+        <Text variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.description}>
+          {playlist.description}
+        </Text>
+      ) : null}
+      <Text variant="label" color={colors.textSecondary} style={styles.heroMeta}>
+        {metaParts.join(' · ')}
+      </Text>
     </View>
   )
 
@@ -207,11 +214,16 @@ export function PlaylistDetailScreen({ route }: Props) {
 
 const styles = StyleSheet.create({
   rowPressed: { opacity: 0.72 },
-  header: { marginBottom: space[5] },
   loadingWrap: { paddingHorizontal: space[5], paddingTop: space[4] },
   listContent: { paddingHorizontal: space[5], paddingTop: space[4] },
-  heroCard: {},
-  heroRow: { flexDirection: 'row', gap: space[4] },
-  heroBody: { flex: 1, minWidth: 0 },
-  description: { marginTop: space[4] },
+  /** Web `.heroStage`/`.heroInfo` karşılığı — kart DEĞİL, açık sahne.
+   * Ortalanmış: mobilde yan yana (kapak+metin) sütun sığmaz, web'in
+   * `@media (max-width: 768px) { flex-direction: column; align-items: center }`
+   * dalıyla aynı düzen. */
+  hero: { alignItems: 'center', marginBottom: space[6] },
+  heroCover: { marginBottom: space[4] },
+  heroEyebrow: { textAlign: 'center' },
+  heroTitle: { textAlign: 'center', marginTop: space[1] },
+  description: { textAlign: 'center', marginTop: space[3], paddingHorizontal: space[4] },
+  heroMeta: { textAlign: 'center', marginTop: space[3] },
 })

@@ -119,21 +119,15 @@ export interface RecapExtras {
   }
 }
 
-/** Kart 9 — yıllık poster (payload alanı değil, türetilir). */
-export interface RecapYearMatrix {
-  minutes: number | null
-  newArtists: number | null
-  streakDays: number | null
-  peakDayLabel: string | null
-}
-
 /** Kart 11 — #1'e ayrılan saat (extras.number_one'dan türetilir). */
 export interface RecapNumberOne {
   artistName: string | null
   artistHours: number | null
+  artistImageUrl: string | null
   trackTitle: string | null
   trackArtist: string | null
   trackHours: number | null
+  trackImageUrl: string | null
 }
 
 /** Kart 13 — kapanış plaketi (türetilir). */
@@ -162,6 +156,5 @@ export interface RecapDetailData {
   numberOne: RecapNumberOne | null
   topAlbums: RecapAlbum[]
   extras: RecapExtras | null
-  yearMatrix: RecapYearMatrix | null
   placard: RecapPlacard | null
 }

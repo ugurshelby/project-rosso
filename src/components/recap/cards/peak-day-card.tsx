@@ -1,7 +1,9 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { Music } from 'lucide-react'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
+import { RecapImage } from './recap-image'
 import styles from './peak-day-card.module.css'
 
 export interface PeakDayData {
@@ -68,6 +70,18 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
             {tracks.map((t, i) => (
               <li key={`${t.title}-${i}`} className={styles.row}>
                 <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
+                <span className={styles.thumb}>
+                  <RecapImage
+                    src={t.image_url}
+                    className={styles.thumbImg}
+                    alt={t.title}
+                    fallback={
+                      <span className={styles.thumbFallback}>
+                        <Music size={16} strokeWidth={1.5} aria-hidden />
+                      </span>
+                    }
+                  />
+                </span>
                 <div className={styles.trackMeta}>
                   <span className={styles.trackTitle}>{cleanTrackTitle(t.title)}</span>
                   {t.artist ? <span className={styles.trackArtist}>{t.artist}</span> : null}

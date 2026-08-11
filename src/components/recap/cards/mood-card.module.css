@@ -1,35 +1,17 @@
-/* Kart 9 — Duygu spektrumu.
+/* Kart 9 — Duygu spektrumu. YENİDEN BAŞTAN (2026-08-11, ikinci tur).
    ═══════════════════════════════════════════════════════════════════
-   TASARIM KARARI (2026-08-11, Efendim: "sinematik estetik ve anlamı
-   veren bir tasarım")
-   ═══════════════════════════════════════════════════════════════════
-   Önceki hâl: dört ayrı daire, dördü de aynı mor ailesinden, yüzdeler
-   yan yana. Üç sorunu vardı — canlı ekran görüntüsüyle doğrulandı:
-     1. ANLAM YOK   — "%33 coşku" tek başına bir şey söylemiyordu
-     2. SİNEMATİK DEĞİL — dört mor daire, duygular birbirinden ayrışmıyor
-     3. DENGE — içerik ekranın ~%40'ında başlıyor, alt yarı boş
+   Efendim: "hala berbat, renkler rezil içerik rezil tasarım rezil,
+   baştan tamamen tüm kuralları yıkıp güzel bir ekran tasarla."
 
-   Yeni fikir tek cümle: **"yılın duygusal spektrumu, tek bir dikey
-   ışık sütunu olarak."** Duygular ayrı kutular değil; tek bir sütunda
-   payları kadar yer kaplayan, birbirine karışan ışık bantları.
-   Baskın duygu en geniş bandı alır — göz yüzdeyi OKUMADAN oranı görür.
-   Anlam kompozisyondan gelir, yorum cümlesinden değil (§1 felsefe
-   kararı: "veriyi yorumlamak değil, estetik biçimde sunmak").
+   İlk tur (dikey ışık sütunu) her ne kadar "yeni" görünse de özünde
+   hâlâ bir bar chart'tı — yön değişmişti, mantık değişmemişti. Ve
+   kontrast kaygısıyla renkler L 45-54%'e çekilip donuklaşmıştı.
 
-   🚫 Progress bar YOK (Efendim'in özgün şartı) — bu bir ölçüm çubuğu
-      değil, dikey bir spektrum; dolu/boş track ikilisi yok, bantlar
-      birbirine geçiyor.
-   🚫 Yorum cümlesi YOK.
-   🚫 Emoji/ikon YOK — tipografi ve ışık yeterli.
-
-   Renk: dört duygu artık AYRI hue'lara oturuyor (coşku sıcak amber,
-   sevgi gül, hüzün soğuk mavi, öfke kızıl). Değerler OKLCH olarak
-   `mood-card.tsx`'te tanımlı — paletin diliyle aynı eksende, hardcoded
-   HEX yok. Renkler bileşenden `--band-color` / `--mood-dominant` ile
-   gelir; bu dosya onları yalnız KULLANIR.
-   ⚠ `oklch(from var(--accent) …)` göreli sözdizimi denendi ve
-     vazgeçildi (gerekçe tsx'te: desteklenmeyen tarayıcıda dört bant
-     birden renksiz kalırdı). */
+   Bu tur: dört duygu, sahnede serbestçe yüzen dört bağımsız IŞIK
+   KÜTLESİ (orb). Kartezyen ızgara yok, sütun yok, çubuk yok. Boyut
+   payla orantılı, konum organik. Renk CANLI kalıyor — kontrast metni
+   kürenin üstünden çekip kürenin ALTINDAKİ etikete taşıyarak çözüldü,
+   rengi söndürerek değil. */
 
 .frame {
   position: relative;
@@ -38,54 +20,44 @@
   background: var(--bg);
   container-type: size;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-/* ── Atmosfer: baskın duygunun rengi sahneye sızar ───────────────── */
+/* ── Atmosfer: baskın duygunun rengi sahneye çok hafif sızar ─────── */
 .atmosphere {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(
-      120% 80% at 50% 8%,
-      color-mix(in srgb, var(--mood-dominant) 22%, transparent) 0%,
-      transparent 60%
-    ),
-    radial-gradient(
-      90% 60% at 50% 100%,
-      color-mix(in srgb, var(--mood-dominant) 12%, transparent) 0%,
-      transparent 55%
-    );
+  background: radial-gradient(
+    130% 90% at 50% 15%,
+    color-mix(in srgb, var(--mood-dominant) 16%, transparent) 0%,
+    transparent 62%
+  );
 }
 
-.content {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  width: 100%;
-  min-width: 0;
-  padding: var(--recap-chrome-top, 40px) var(--space-5)
-           var(--recap-chrome-bottom, 56px);
-  display: flex;
-  flex-direction: column;
-  /* 🔴 Dikey denge: başlık üstte, spektrum ortada nefes alır, künye
-     altta. `space-between` burada DOĞRU çünkü üç blok da gerçek
-     içerik taşıyor (kart 7'deki gibi boş bir kabı şişirmiyor).
-     ⚠ Ders (kart 7): dıştaki hizalamayı içteki `flex: 1` bozabilir —
-     burada `flex: 1` YALNIZ `.spectrum`'da ve orası zaten
-     genişlemesi İSTENEN blok. */
-  justify-content: space-between;
-  align-items: center;
-  gap: clamp(var(--space-4), 4cqh, var(--space-7));
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
 }
 
 /* ── Başlık ──────────────────────────────────────────────────────── */
 .head {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: clamp(var(--space-2), 1.5cqh, var(--space-3));
   text-align: center;
+  padding: var(--recap-chrome-top, 40px) var(--space-5) 0;
 }
 
 .eyebrow {
@@ -97,14 +69,11 @@
   color: color-mix(in srgb, var(--color-text-primary) 50%, transparent);
 }
 
-/* Baskın duygunun adı — kartın kahramanı. */
 .dominantName {
   font-family: var(--font-display);
   font-weight: 900;
-  /* ⚠ 11 Ağu dersi: cqw tavanı HESAPLA değil ÖLÇÜMLE konur.
-     "COŞKU" 5 harf, en uzunu "HÜZÜN" — 375px'te 18cqw = 67px font,
-     5 harf × ~0,62em ≈ 208px, kap 335px. Güvenli.
-     `min()` 7+ harfli olası duygular için mutlak tavan. */
+  /* 11 Ağu dersi: cqw tavanı ölçümle konur. "COŞKU" 5 harf, en uzunu
+     "HÜZÜN" — 375px'te 18cqw = 67px font güvenli sınırda kaldı. */
   font-size: min(18cqw, clamp(2rem, 18cqw, 4.5rem));
   line-height: 0.92;
   letter-spacing: -0.03em;
@@ -116,110 +85,100 @@
 .dominantShare {
   font-family: var(--font-mono);
   font-size: clamp(0.65rem, 2cqw, 0.9rem);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: color-mix(in srgb, var(--mood-dominant) 78%, var(--color-text-primary));
-}
-
-/* ── Spektrum: dikey ışık sütunu ─────────────────────────────────── */
-.spectrum {
-  flex: 1;
-  min-height: 0;
-  width: min(100%, 22rem);
-  display: flex;
-  flex-direction: column;
-  /* Bantlar arası boşluk YOK — spektrum kesintisiz akmalı. */
-  border-radius: 999px;
-  overflow: hidden;
-  /* Cam kenar: sütun sahnenin üstünde yüzüyor (glassmorphism %20). */
-  border: 1px solid color-mix(in srgb, var(--color-text-primary) 14%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 18%, transparent),
-    0 24px 80px color-mix(in srgb, var(--mood-dominant) 20%, transparent);
-}
-
-/* Her bant payı kadar yer kaplar — oran GÖRÜLÜR, okunmaz. */
-.band {
-  position: relative;
-  flex: var(--share) 1 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-inline: clamp(var(--space-4), 5cqw, var(--space-6));
-  /* Bant kendi rengine oturur; komşusuyla yumuşak geçer. Geniş
-     background-size + çok yavaş position kayması "lav lambası" hissi
-     verir — canvas/WebGL yok (§0.1 çeviri kuralı), yalnız CSS. */
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--band-color) 68%, transparent) 0%,
-    color-mix(in srgb, var(--band-color) 30%, transparent) 45%,
-    color-mix(in srgb, var(--band-color) 50%, transparent) 100%
-  );
-  background-size: 220% 100%;
-  animation: mood-flow 22s ease-in-out infinite;
-  color: var(--color-text-primary);
-  overflow: hidden;
-}
-
-.band:nth-child(even) {
-  animation-direction: reverse;
-  animation-duration: 26s;
-}
-
-@keyframes mood-flow {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-/* Bantlar arası kesin çizgi yerine ışık hattı. */
-.band + .band::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 1px;
-  background: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
-}
-
-.bandLabel {
-  font-family: var(--font-mono);
-  font-size: clamp(0.55rem, 1.7cqw, 0.75rem);
   font-weight: 700;
   letter-spacing: 0.16em;
-  white-space: nowrap;
-  /* Metin bandın rengi üstünde: scrim yerine gölge (§7 kontrast). */
-  text-shadow: 0 1px 6px color-mix(in srgb, var(--bg) 80%, transparent);
 }
 
-.bandValue {
+/* ── Alan: dört orb serbestçe yüzüyor ─────────────────────────────── */
+.field {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  container-type: size;
+}
+
+.orbCell {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.3rem, 1.2cqh, 0.6rem);
+}
+
+/* Kütlenin kendisi — doygun renk, yumuşak kenar, hafif nefes alan glow.
+   Metin BURAYA girmiyor; kontrast sorunu yok çünkü üstünde yazı yok. */
+.orb {
+  display: block;
+  width: var(--orb-size);
+  height: var(--orb-size);
+  min-width: 56px;
+  min-height: 56px;
+  max-width: 190px;
+  max-height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 32%,
+    color-mix(in srgb, var(--orb-color) 96%, white 14%) 0%,
+    var(--orb-color) 46%,
+    color-mix(in srgb, var(--orb-color) 78%, black 22%) 100%
+  );
+  box-shadow:
+    0 0 clamp(24px, 6cqmin, 64px) color-mix(in srgb, var(--orb-color) 55%, transparent),
+    inset 0 -8px 20px color-mix(in srgb, black 25%, transparent);
+  animation: orb-breathe 7s ease-in-out infinite;
+}
+
+.orb[data-dominant='true'] {
+  animation-duration: 8.5s;
+}
+
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+/* Etiket kürenin ALTINDA, her zaman koyu zemin üstünde — kontrast
+   burada çözülüyor, kürenin rengini söndürmeden. */
+.orbLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+
+.orbName {
+  font-family: var(--font-mono);
+  font-size: clamp(0.55rem, 1.6cqw, 0.7rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--color-text-primary);
+}
+
+.orbValue {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(0.9rem, 3.4cqw, 1.5rem);
-  line-height: 1;
-  white-space: nowrap;
-  text-shadow: 0 1px 6px color-mix(in srgb, var(--bg) 80%, transparent);
-}
-
-/* İnce bantta (çok küçük pay) yazılar sığmaz — yalnız yüzde kalır.
-   `container-type` yerine payın kendisine bakıyoruz: 12'nin altındaki
-   pay ~%8'den az demektir. */
-.band[data-ince='true'] .bandLabel {
-  display: none;
-}
-
-.band[data-ince='true'] {
-  justify-content: center;
+  font-size: clamp(0.75rem, 2.2cqw, 1rem);
+  color: color-mix(in srgb, var(--color-text-primary) 65%, transparent);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Künye: sınıflandırılamayan pay ──────────────────────────────── */
 .foot {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: clamp(0.5rem, 1.4cqw, 0.65rem);
   letter-spacing: 0.14em;
@@ -227,62 +186,25 @@
   color: color-mix(in srgb, var(--color-text-primary) 42%, transparent);
   text-align: center;
   margin: 0;
+  padding: 0 var(--space-5) var(--recap-chrome-bottom, 56px);
 }
 
-/* ── Masaüstü: sütun yatay spektruma dönüşür ─────────────────────── */
 @media (min-width: 900px) {
-  .content {
+  .head {
     padding-inline: clamp(var(--space-6), 4vw, var(--space-10));
-    gap: clamp(var(--space-6), 5cqh, var(--space-10));
   }
 
   .dominantName {
     font-size: min(11cqw, clamp(3rem, 11cqw, 7rem));
   }
 
-  /* Geniş ekranda dikey sütun cılız kalır; spektrum yatay akar.
-     Aynı fikir, kabın oranına uygun kompozisyon. */
-  .spectrum {
-    flex-direction: row;
-    width: min(100%, 54rem);
-    max-height: min(40cqh, 16rem);
-    border-radius: var(--radius-xl);
-  }
-
-  .band {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-5) var(--space-3);
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--band-color) 58%, transparent) 0%,
-      color-mix(in srgb, var(--band-color) 26%, transparent) 100%
-    );
-  }
-
-  /* Yatay dizilimde ayırıcı da dikey olur. */
-  .band + .band::before {
-    inset-block: 0;
-    inset-inline: 0 auto;
-    width: 1px;
-    height: auto;
-  }
-
-  .bandValue {
-    font-size: clamp(1.25rem, 2.4vw, 2.25rem);
-  }
-
-  .bandLabel {
-    font-size: clamp(0.6rem, 0.9vw, 0.8rem);
+  .foot {
+    padding-inline: clamp(var(--space-6), 4vw, var(--space-10));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .band,
-  .spectrum {
-    transition: none;
+  .orb {
     animation: none;
   }
 }

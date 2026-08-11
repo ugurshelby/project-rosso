@@ -39,8 +39,21 @@ export function HistoryCard({
       {imageUrl ? (
         // Katalog görselleri harici host (Spotify/Storage) — next/image yerine
         // düz img: bu görseller değişken host'lu ve zaten optimize (kapak boyutu).
+        //
+        // 🔴 2026-08-11 (LCP turu) — `/gecmis` LCP'si 8.7s idi ve LCP elemanı
+        // bu görsellerden biriydi. Ölçüldü: `resourceLoadDelay 2.146ms` —
+        // ilk kartlar bile `loading="lazy"` yüzünden geç keşfediliyordu.
+        // İlk 4 kart (rank ≤ 4) genelde ilk ekranda görünür → eager + yüksek
+        // öncelik; geri kalanı lazy kalır (uzun liste, hepsini eager yapmak
+        // network'ü boğar).
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt="" loading="lazy" className={styles.coverImg} />
+        <img
+          src={imageUrl}
+          alt=""
+          loading={rank <= 4 ? 'eager' : 'lazy'}
+          fetchPriority={rank <= 4 ? 'high' : 'auto'}
+          className={styles.coverImg}
+        />
       ) : (
         <span className={styles.coverInitial} aria-hidden>
           {initialOf(title)}

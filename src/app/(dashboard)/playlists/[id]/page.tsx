@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -8,7 +7,6 @@ import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-chart'
 import { TrackTable } from '@/components/playlists/track-table'
 import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
-import { RecommendationsSection } from './recommendations-section'
 import { SyncPanelRoot } from '@/components/playlists/sync-panel-accordion'
 import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
@@ -32,9 +30,6 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   // Oysa üçü de yalnız URL'deki `id` ve `user.id`'ye bağlı; birbirlerinin
   // sonucuna ihtiyaçları yok → aynı anda gidebilirler (bir ağ turu kazancı).
   //
-  // Öneri motoru bu listeden ÇIKARILDI: ölçülen en pahalı sayfa sorgusuydu
-  // (4400 ms ort., 7933 ms en kötü) ve hero + şarkı tablosunu bekletiyordu.
-  // Artık <Suspense> ile ayrıca akıyor → `recommendations-section.tsx`.
   /* 2026-08-08 (P3): ÜÇ sorgu → BİR sorgu. `sync_rules` ve
      `platform_connections` yalnız kaldırılan senkron panelini besliyordu;
      canlıda ölçüldü: sync_rules 0 kayıt, platform_connections yalnız
@@ -130,14 +125,13 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
           bileşen kendisi null döner (eşleşen 30 listenin 16'sı geçiyor). */}
       <PlaylistGrowthChart series={growthSeries} title={`${playlist.name} nasıl büyüdü`} />
 
-      {/* FAZ 7 (B21): öneri yoksa bileşen kendisi null döner — boş kutu göstermeyiz.
-          2026-07-30 (Aşama 1, Bulgu 6.2-A): en ağır sorgu (4400 ms ort.) buradan
-          ayrıldı; sayfa artık onu beklemiyor, bölüm <Suspense> ile akıyor.
-          fallback boş — bileşenin kendisi de öneri yoksa null döndürüyor, sayfa
-          sonunda iskelet titremesi yaratmaya değmez (taste'teki aynı gerekçe). */}
-      <Suspense fallback={null}>
-        <RecommendationsSection userId={user.id} playlistId={id} />
-      </Suspense>
+      {/* 🗑 ÖNERİ BÖLÜMÜ KALDIRILDI (2026-08-11, Efendim kararı) — "Rosso
+          playlistlerin altında şarkı önermesin." `RecommendationsSection`,
+          `PlaylistRecommendations`, `getPlaylistRecommendations(Package)`,
+          `get_playlist_recommendations` RPC'si ve `playlist_reco_pkg` cron
+          paketi kaldırıldı; migration 0268 DB tarafını söktü.
+          Ürün yönü artık: mood sayfası üzerinden Rosso'nun ÜRETTİĞİ haftalık
+          playlist'ler (bkz. `/playlists/mood`), tek şarkı önerisi değil. */}
 
       {/* 🗑 SENKRONİZASYON PANELİ KALDIRILDI (2026-08-08, P3 temizliği)
           Rosso 2026-07-28'de saf Spotify oldu. Panel "başka platforma

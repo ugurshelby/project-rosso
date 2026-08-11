@@ -28,7 +28,9 @@ const TMP = TARGET + '.tmp'
 const MANUAL_BLOCK = `
 // GOTCHA: bu satır \`generate_typescript_types\` (MCP/CLI) her çalıştığında
 // silinir — scripts/db-types-safe.mjs otomatik geri enjekte eder.
-export type Platform = 'spotify' | 'apple_music' | 'yt_music'
+// ⚠ 2026-07-28: Rosso saf Spotify oldu — \`apple_music\`/\`yt_music\` KOD
+// TARAFINDA artık kullanılmıyor (ölçüldü, logs/2026-08-04.md).
+export type Platform = 'spotify'
 `
 
 function fail(msg) {

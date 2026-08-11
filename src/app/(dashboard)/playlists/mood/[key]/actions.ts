@@ -72,3 +72,31 @@ export async function moodExportDamgala(
     return { ok: false, hata: '' }
   }
 }
+
+/**
+ * Haftalık senkron tercihini kaydeder (migration 0270, Efendim: "senkron et
+ * seçeneğini de açarak haftalık olarak playlistin güncellenmesini
+ * seçebilir"). Yalnız daha önce Spotify'a aktarılmış bir mood'ta anlamlıdır
+ * — UI bunu zaten `exportedPlaylistId` doluysa gösterir.
+ */
+export async function moodHaftalikSenkronAyarla(
+  moodKey: string,
+  enabled: boolean,
+): Promise<Sonuc> {
+  if (!moodByKey(moodKey)) return { ok: false, hata: 'Geçersiz an anahtarı.' }
+
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.rpc('set_mood_weekly_sync', {
+      p_mood_key: moodKey,
+      p_enabled: enabled,
+    })
+    if (error) throw error
+
+    revalidatePath(`/playlists/mood/${moodKey}`)
+    return { ok: true }
+  } catch (err) {
+    console.error('[mood] haftalık senkron ayarlanamadı:', err)
+    return { ok: false, hata: 'Değişiklik kaydedilemedi. Tekrar dene.' }
+  }
+}

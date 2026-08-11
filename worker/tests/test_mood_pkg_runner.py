@@ -103,10 +103,10 @@ def test_kullanici_basina_BES_mood_yazilir():
     client = _FakeClient(["u1"])
     result = runner.run_mood_pkg(client)
 
-    assert len(client.built) == 5, "kullanici basina 5 mood yazilmali"
+    assert len(client.built) == len(runner.MOOD_KEYS), "kullanici basina 5 mood yazilmali"
     assert {m for _, m in client.built} == set(runner.MOOD_KEYS)
     assert result["users_processed"] == 1
-    assert result["moods_written"] == 5
+    assert result["moods_written"] == len(runner.MOOD_KEYS)
     assert result["outcome"] == "success"
 
 
@@ -129,11 +129,11 @@ def test_bir_moodun_hatasi_digerlerini_dusurmez():
     result = runner.run_mood_pkg(client)
 
     yazilan = {m for _, m in client.built}
-    assert yazilan == {"gece3", "gecesurus", "gunduz", "sabah"}
-    assert result["moods_written"] == 4
+    assert yazilan == set(runner.MOOD_KEYS) - {"odak"}
+    assert result["moods_written"] == len(runner.MOOD_KEYS) - 1
     assert result["errors"] == 1
     assert result["outcome"] == "partial"
-    assert result["users_processed"] == 1, "4 mood yazildi, kullanici islendi sayilir"
+    assert result["users_processed"] == 1, "diger moodlar yazildi, kullanici islendi sayilir"
 
 
 def test_bir_kullanicinin_hatasi_digerlerini_durdurmaz():
@@ -144,8 +144,8 @@ def test_bir_kullanicinin_hatasi_digerlerini_durdurmaz():
     result = runner.run_mood_pkg(client)
 
     assert {u for u, _ in client.built} == {"u2"}
-    assert result["moods_written"] == 5
-    assert result["errors"] == 5
+    assert result["moods_written"] == len(runner.MOOD_KEYS)
+    assert result["errors"] == len(runner.MOOD_KEYS)
     assert result["outcome"] == "partial"
 
 
@@ -172,7 +172,7 @@ def test_bayat_paket_yeniden_uretilir():
     client = _FakeClient(["u1"], pkg_ages={"u1": 25})
     result = runner.run_mood_pkg(client)
 
-    assert len(client.built) == 5
+    assert len(client.built) == len(runner.MOOD_KEYS)
     assert result["users_processed"] == 1
 
 
@@ -189,7 +189,7 @@ def test_veri_yoksa_hata_degil_empty():
     result = runner.run_mood_pkg(client)
 
     assert result["errors"] == 0, "veri yoklugu HATA degil"
-    assert result["empty"] == 5
+    assert result["empty"] == len(runner.MOOD_KEYS)
     assert result["moods_written"] == 0
     assert result["users_processed"] == 0
     assert result["outcome"] == "empty"
@@ -199,7 +199,7 @@ def test_karisik_dolu_ve_bos_mood():
     client = _FakeClient(["u1"], empty_moods=[("u1", "odak"), ("u1", "sabah")])
     result = runner.run_mood_pkg(client)
 
-    assert result["moods_written"] == 3
+    assert result["moods_written"] == len(runner.MOOD_KEYS) - 2
     assert result["empty"] == 2
     assert result["errors"] == 0
     assert result["outcome"] == "success"
@@ -209,7 +209,7 @@ def test_force_tazelik_kontrolunu_atlar():
     client = _FakeClient(["u1"], pkg_ages={"u1": 1})
     result = runner.run_mood_pkg(client, force=True)
 
-    assert len(client.built) == 5
+    assert len(client.built) == len(runner.MOOD_KEYS)
     assert result["skipped"] == 0
 
 
@@ -220,7 +220,7 @@ def test_hepsi_patlarsa_error():
     result = runner.run_mood_pkg(client)
 
     assert result["outcome"] == "error"
-    assert result["errors"] == 5
+    assert result["errors"] == len(runner.MOOD_KEYS)
 
 
 def test_aday_listesi_test_profillerini_dislar():
@@ -233,9 +233,12 @@ def test_aday_listesi_test_profillerini_dislar():
 
 def test_mood_anahtarlari_kod_ile_ayni():
     """⚠ `MOOD_KEYS` `mood.ts`'teki MOODS ile aynı olmalı; ayrışırsa
-    `build_mood_pkg` (0169) geçersiz anahtarı reddeder ve cron patlar."""
-    assert set(runner.MOOD_KEYS) == {"gece3", "gecesurus", "gunduz", "sabah", "odak"}
-    assert len(runner.MOOD_KEYS) == 5
+    `build_mood_pkg` (0169, 0269) geçersiz anahtarı reddeder ve cron patlar.
+    2026-08-11: su_siralar + dagittik_galiba eklendi (migration 0269)."""
+    assert set(runner.MOOD_KEYS) == {
+        "gece3", "gecesurus", "su_siralar", "gunduz", "sabah", "odak", "dagittik_galiba",
+    }
+    assert len(runner.MOOD_KEYS) == 7
 
 
 def test_tazelik_kontrolu_patlarsa_uretilir():
@@ -252,7 +255,7 @@ def test_tazelik_kontrolu_patlarsa_uretilir():
     client = _BrokenTable(["u1"])
     runner.run_mood_pkg(client)
 
-    assert len(client.built) == 5
+    assert len(client.built) == len(runner.MOOD_KEYS)
 
 
 def test_aday_sorgusu_patlarsa_error():

@@ -10,7 +10,7 @@ import {
   shouldShowPhasePanel,
   ROUTE_CAPABILITY,
 } from '@/lib/phase/read'
-import { PhasePanel } from '@/components/phase/phase-panel'
+import { PhasePanelLazy } from '@/components/phase/phase-panel-lazy'
 import { refreshPlatformTokensIfNeeded } from '@/lib/services/token-refresh'
 import { getDashboardAlerts } from '@/lib/platform/dashboard-alerts'
 import { Sidebar } from '@/components/nav/sidebar'
@@ -98,7 +98,7 @@ export default async function DashboardLayout({
             {children}
           </DashboardShell>
           <BottomNav unreadCount={unreadCount} lockedHrefs={lockedHrefs} />
-          {showPhasePanel && <PhasePanel phase={phaseState.phase} />}
+          {showPhasePanel && <PhasePanelLazy phase={phaseState.phase} />}
       </SidebarProvider>
     </ToastProvider>
   )

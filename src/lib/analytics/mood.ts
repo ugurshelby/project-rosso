@@ -8,7 +8,14 @@ import { MOOD_TINTS } from '@/lib/mood-tints'
  * mood_playlist RPC'sine (migration 0137) bağlanır. 5 sabit mood, içerik kişisel.
  */
 
-export type MoodKey = 'gece3' | 'gecesurus' | 'gunduz' | 'sabah' | 'odak'
+export type MoodKey =
+  | 'gece3'
+  | 'gecesurus'
+  | 'gunduz'
+  | 'sabah'
+  | 'odak'
+  | 'su_siralar'
+  | 'dagittik_galiba'
 
 /**
  * Mood playlist uzunluğu — **ürün kararı** (Efendim, 2026-07-30):
@@ -37,13 +44,25 @@ export interface MoodDef {
   tint: string
 }
 
-/** 5 sabit mood iskelesi (içerik kişiye özel gelir). Sıra = UI sırası. */
+/**
+ * Mood iskelesi (içerik kişiye özel gelir). Sıra = UI sırası.
+ *
+ * 2026-08-11 (Efendim: "mood sayfasında katalog ve playlist çeşitliliği
+ * üstüne oynarız"): iki yeni an eklendi.
+ *   `su_siralar`      — saat/tür filtresi yok, RECENCY bazlı (son 30 gün).
+ *                       "Şu sıralar ne dinliyorsun" sorusuna cevap.
+ *   `dagittik_galiba` — `genre_mood_weight(genre,'sad')` ağırlıklı, tüm gün
+ *                       (A13.1 duygu profili altyapısı, migration 0191'in
+ *                       kalibre ettiği aynı harita — yeni bir tahmin değil).
+ */
 export const MOODS: MoodDef[] = [
   { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.', tint: MOOD_TINTS.gece3 },
   { key: 'gecesurus', emoji: '🏎️', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.', tint: MOOD_TINTS.gecesurus },
+  { key: 'su_siralar', emoji: '📍', title: 'Şu Sıralar', tagline: 'Son haftaların en çok döndürdüğü şarkılar.', tint: MOOD_TINTS.su_siralar },
   { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.', tint: MOOD_TINTS.gunduz },
   { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.', tint: MOOD_TINTS.sabah },
   { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.', tint: MOOD_TINTS.odak },
+  { key: 'dagittik_galiba', emoji: '🌧️', title: 'Dağıttık Galiba', tagline: 'İçin sıkışınca elinin gittiği o şarkılar.', tint: MOOD_TINTS.dagittik_galiba },
 ]
 
 export function moodByKey(key: string): MoodDef | undefined {
@@ -188,12 +207,20 @@ export interface MoodWorkspace {
   exportedAt: string | null
   /** Aktarılan Spotify playlist kimliği ("Spotify'da aç" için). */
   exportedPlaylistId: string | null
+  /**
+   * Haftalık senkron açık mı (migration 0270). `true` ise `mood_pkg_runner`
+   * bu playlist'i haftada bir yeni pakete göre Spotify'da GÜNCELLER
+   * (`replaceTracksOnSpotify`). Yalnız `exportedPlaylistId` doluysa anlamlı —
+   * hiç aktarılmamış bir mood'da senkron edecek playlist yok.
+   */
+  weeklySyncEnabled: boolean
 }
 
 const BOS_CALISMA_ALANI: MoodWorkspace = {
   hiddenTrackIds: [],
   exportedAt: null,
   exportedPlaylistId: null,
+  weeklySyncEnabled: false,
 }
 
 /**
@@ -217,9 +244,30 @@ export async function getMoodWorkspace(moodKey: MoodKey): Promise<MoodWorkspace>
       hiddenTrackIds: row.hidden_track_ids ?? [],
       exportedAt: row.exported_at ?? null,
       exportedPlaylistId: row.exported_playlist_id ?? null,
+      weeklySyncEnabled: row.weekly_sync_enabled ?? false,
     }
   } catch (err) {
     console.error('[mood] getMoodWorkspace başarısız:', err)
     return BOS_CALISMA_ALANI
+  }
+}
+
+/**
+ * Haftalık senkron tercihini açar/kapatır (migration 0270, `set_mood_weekly_sync`).
+ * Yalnız Spotify'a en az bir kez aktarılmış (`exportedPlaylistId` dolu) bir
+ * mood'ta anlamlıdır — çağıran taraf bunu UI'da zaten kısıtlar.
+ */
+export async function setMoodWeeklySync(moodKey: MoodKey, enabled: boolean): Promise<boolean> {
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.rpc('set_mood_weekly_sync', {
+      p_mood_key: moodKey,
+      p_enabled: enabled,
+    })
+    if (error) throw error
+    return true
+  } catch (err) {
+    console.error('[mood] setMoodWeeklySync başarısız:', err)
+    return false
   }
 }

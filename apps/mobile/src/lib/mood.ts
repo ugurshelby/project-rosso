@@ -20,7 +20,14 @@ import { supabase } from './supabase'
 import { cacheFor } from './cache-policy'
 import { MOOD_TINTS } from './mood-tints'
 
-export type MoodKey = 'gece3' | 'gecesurus' | 'gunduz' | 'sabah' | 'odak'
+export type MoodKey =
+  | 'gece3'
+  | 'gecesurus'
+  | 'gunduz'
+  | 'sabah'
+  | 'odak'
+  | 'su_siralar'
+  | 'dagittik_galiba'
 
 export interface MoodDef {
   key: MoodKey
@@ -33,11 +40,13 @@ export interface MoodDef {
 }
 
 /**
- * 5 sabit mood — web `MOODS` ile **birebir aynı** (metin, sıra, renk).
+ * Mood iskelesi — web `MOODS` ile **birebir aynı** (metin, sıra, renk).
  *
  * ⚠ Metinler kopyalandı, türetilmedi: web `server-only` işaretli bir modül,
  *   mobil onu import edemez. İkisi ayrışırsa aynı mood iki platformda farklı
  *   anlatılır — bu yüzden değişiklik iki dosyada birlikte yapılır.
+ *
+ * 2026-08-11 (migration 0269): `su_siralar` + `dagittik_galiba` eklendi.
  */
 export const MOODS: MoodDef[] = [
   {
@@ -53,6 +62,13 @@ export const MOODS: MoodDef[] = [
     title: 'Gece Sürüşü',
     tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.',
     tint: MOOD_TINTS.gecesurus,
+  },
+  {
+    key: 'su_siralar',
+    emoji: '📍',
+    title: 'Şu Sıralar',
+    tagline: 'Son haftaların en çok döndürdüğü şarkılar.',
+    tint: MOOD_TINTS.su_siralar,
   },
   {
     key: 'gunduz',
@@ -74,6 +90,13 @@ export const MOODS: MoodDef[] = [
     title: 'Odak',
     tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.',
     tint: MOOD_TINTS.odak,
+  },
+  {
+    key: 'dagittik_galiba',
+    emoji: '🌧️',
+    title: 'Dağıttık Galiba',
+    tagline: 'İçin sıkışınca elinin gittiği o şarkılar.',
+    tint: MOOD_TINTS.dagittik_galiba,
   },
 ]
 

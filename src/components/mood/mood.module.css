@@ -118,8 +118,11 @@
   }
 }
 
-/* SVG kapak — büyük, kare, yumuşak gölge + ince aydınlık kenar. */
+/* Kapak — büyük, kare, yumuşak gölge + ince aydınlık kenar.
+   2026-08-11: SVG'den gerçek görsele geçti (vibe-cards), `position: relative`
+   `next/image fill` modunun gerektirdiği kap. */
 .heroCover {
+  position: relative;
   width: clamp(128px, 34vw, 240px);
   height: clamp(128px, 34vw, 240px);
   flex-shrink: 0;
@@ -128,12 +131,6 @@
   box-shadow:
     0 20px 48px rgb(0 0 0 / 0.5),
     0 0 0 1px color-mix(in srgb, var(--mood-tint, var(--color-accent)) 35%, transparent);
-}
-
-.heroCover svg {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 .heroBody {
@@ -406,6 +403,52 @@
 .openLink:hover {
   color: var(--color-accent-hover);
   text-decoration: underline;
+}
+
+/* Haftalık senkron toggle (migration 0270) — ikincil eylem, `.openLink` ile
+   aynı dil (dolgusuz, ince). Açıkken accent'e döner — durum işareti, hata
+   değil (mobil-design.md §4: "hata/uyarı accent DEĞİLDİR" kuralı burada
+   TERSİ: bu aktif/açık durumu işaretliyor, accent'in doğru kullanımı). */
+.syncToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: color-mix(in srgb, var(--color-text-primary) 65%, transparent);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: color var(--duration-base) ease, border-color var(--duration-base) ease;
+}
+
+.syncToggle:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  border-color: color-mix(in srgb, var(--color-text-primary) 32%, transparent);
+}
+
+.syncToggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.syncToggle:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.syncToggleOn {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+.syncToggleOn:hover:not(:disabled) {
+  color: var(--color-accent-hover);
+  border-color: color-mix(in srgb, var(--color-accent-hover) 45%, transparent);
 }
 
 @media (max-width: 640px) {

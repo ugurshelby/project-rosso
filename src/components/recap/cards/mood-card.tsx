@@ -13,62 +13,53 @@ export interface MoodData {
 }
 
 /**
- * Kart 9 — Duygu spektrumu.
+ * Kart 9 — Duygu spektrumu. YENİDEN BAŞTAN (2026-08-11, ikinci tur).
  *
- * Efendim (2026-08-11): *"Kart 9 yeniden gözden geçirilmeli, sinematik
- * estetik ve anlamı veren bir tasarım istiyorum."*
+ * Efendim: *"dokuzuncu ekran hala berbat, renkler rezil içerik rezil
+ * tasarım rezil, baştan tamamen tüm kuralları yıkıp güzel bir ekran
+ * tasarla."*
  *
- * Fikir tek cümle: **yılın duygusal spektrumu, tek bir ışık sütunu olarak.**
- * Dört ayrı daire yerine tek sütun; her duygu payı kadar yer kaplıyor, yani
- * oran YÜZDE OKUNMADAN görülüyor. Baskın duygu hem sütunun en geniş bandı
- * hem de kartın başlığı olur; sahnenin atmosferi de onun rengine boyanır.
+ * İlk turun (dikey ışık sütunu) sorunu: renkler kontrast uğruna
+ * söndürülmüştü (oklch L 45-54%), dört duygu birbirinden ayrışmıyordu,
+ * kompozisyon hâlâ bir "bar chart" idi — yalnız yönü değişmişti.
  *
- * 🚫 Yorum cümlesi yok (§1 felsefe kararı — kural-tabanlı "hikâye" metni
- *    bu katmana girmez). Anlam kompozisyondan gelir.
- * 🚫 Progress bar yok (Efendim'in özgün şartı): dolu/boş track ikilisi
- *    değil, kesintisiz bir spektrum.
- *
- * ⚠ Renkler `--accent`'ten TÜRETİLİR (hue kaydırma), hardcoded hex yok —
- *   palet tek kalır ama dört duygu birbirinden ayrışır. Eski hâlde dördü
- *   de aynı mor aileden geliyordu ve ayırt edilemiyorlardı.
+ * Bu turun fikri: **dört duygu, dört bağımsız ışık kütlesi (orb) olarak
+ * sahnede serbestçe yüzüyor.** Ölçüm çubuğu değil — bir gece göğü, bir
+ * atmosfer. Boyut = pay (küçük duygu küçük kütle), konum organik
+ * (kartezyen ızgara değil), renkler DOYGUN ve canlı (kontrast metni
+ * kürenin İÇİNE değil, kürenin ALTINDAKİ etikete taşıyarak çözülüyor —
+ * metin küre üstünde değil, küre + isim ayrı katman).
  */
 
 /**
- * Duygu → etiket + renk.
+ * Duygu → etiket + doygun renk.
  *
- * ⚠ `oklch(from var(--accent) …)` (göreli renk sözdizimi) DENENDİ ve
- *   VAZGEÇİLDİ: projede hiç kullanılmamış ve `browserslist` tanımı yok.
- *   Desteklenmeyen bir tarayıcıda tüm bildirim geçersiz olur, yani dört
- *   bant birden RENKSİZ kalırdı — sessiz kırık. Bunun yerine paletin
- *   kendi OKLCH ekseninde açıkça yazılmış değerler kullanılıyor:
- *   aynı L/C ailesinden, yalnız hue ayrışıyor.
- *
- *   Hardcoded HEX yok — hepsi OKLCH, paletin dili.
- *
- * 🔴 KONTRAST ÖLÇÜLDÜ (2026-08-11). İlk denemede renkler daha parlaktı
- *    ve MOBİLDE beyaz metinle sınıfta kalıyordu (COŞKU **2,15:1**,
- *    eşik 4,5:1). Değerler düşürüldü; mobil ile aynı dört renk
- *    kullanılıyor ki iki yüzey ayrışmasın.
- *
- *    Web'de bantlar `--bg` üstüne `color-mix` ile biniyor, bu yüzden
- *    efektif kontrast daha da yüksek çıkıyor (ölçüldü, beyaz metin):
- *      COŞKU 8,67:1 · SEVGİ 10,61:1 · HÜZÜN 10,90:1 · ÖFKE 11,13:1
- *    Bant sonunda (%34 opaklık) hepsi 12,7:1 üstü.
- *
- * ⚠ Bu OKLCH değerleri mobildeki RGB karşılıklarından **ters dönüşümle**
- *   hesaplandı, gözle seçilmedi. İlk yazımda yaklaşık değer kullanmıştım
- *   ve iki yüzey arasında 17-19 kanal fark çıktı (ölçüldü) — 10 Ağustos'ta
- *   marka morunu 8,7 derece kaydıran hatanın aynı sınıfı. Şimdi fark ~0.
+ * ⚠ İlk turda kontrast kaygısıyla lightness 45-54%'e düşürülmüştü —
+ *   dört renk birbirine yakınlaşıp donuklaştı. Bu turda renk CANLI
+ *   kalıyor (L 58-68%, C yüksek); kontrast sorunu renk söndürerek değil,
+ *   METNİ RENGİN ÜSTÜNDEN ÇEKEREK çözülüyor — etiket her zaman koyu
+ *   `--bg` üstünde oturuyor, kürenin parlak rengi yalnız kütlenin
+ *   kendisinde kalıyor. Böylece hem renk hem okunabilirlik kazanıyor.
  */
 const MOODS = [
-  { key: 'party' as const, label: 'COŞKU', color: 'oklch(54.4% 0.106 71.0)' },
-  { key: 'love' as const, label: 'SEVGİ', color: 'oklch(49.1% 0.152 8.1)' },
-  { key: 'sad' as const, label: 'HÜZÜN', color: 'oklch(45.3% 0.098 258.3)' },
-  { key: 'angry' as const, label: 'ÖFKE', color: 'oklch(47.3% 0.154 29.1)' },
+  { key: 'party' as const, label: 'COŞKU', color: 'oklch(68% 0.17 68)' },
+  { key: 'love' as const, label: 'SEVGİ', color: 'oklch(62% 0.19 8)' },
+  { key: 'sad' as const, label: 'HÜZÜN', color: 'oklch(60% 0.15 255)' },
+  { key: 'angry' as const, label: 'ÖFKE', color: 'oklch(58% 0.20 27)' },
 ] as const
 
-/** Payı çok küçük bantta etiket sığmaz; yalnız yüzde gösterilir. */
-const INCE_ESIK = 8
+/** Orb konumları — kartezyen ızgara değil, organik dağılım (%). Baskın
+ *  sıradaki (i=0) her zaman merkeze en yakın ve en büyük yerleşir.
+ *  ⚠ En kötü senaryo (375×667 kısa ekran, tek duygu %70 baskın) elle
+ *  hesaplandı (merkez+yarıçap, orb+etiket dahil): tüm çift çakışma payı
+ *  ≥14.7px, tüm kenar payı ≥12.3px — güvenli. `.orb` max-width/height
+ *  190px sabit tavanla çalışıyor, bu hesabın ön koşulu. */
+const LAYOUT = [
+  { x: 50, y: 30 }, // baskın — üstte, tek başına nefes alanı geniş
+  { x: 18, y: 66 }, // sol-alt, dışa açık
+  { x: 82, y: 62 }, // sağ-alt, dışa açık
+  { x: 50, y: 80 }, // alt-merkez
+] as const
 
 export function MoodCard({ data }: { data: MoodData }) {
   const reduced = useReducedMotion()
@@ -80,66 +71,65 @@ export function MoodCard({ data }: { data: MoodData }) {
 
   const spring = reduced
     ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 320, damping: 32 } as const)
+    : ({ type: 'spring', stiffness: 260, damping: 30 } as const)
 
   return (
-    <div
-      className={styles.frame}
-      style={{ '--mood-dominant': dominant.color } as CSSProperties}
-    >
+    <div className={styles.frame} style={{ '--mood-dominant': dominant.color } as CSSProperties}>
       <div className={styles.atmosphere} aria-hidden />
+      <div className={styles.grain} aria-hidden />
 
-      <div className={styles.content}>
-        <motion.div
-          className={styles.head}
-          initial={reduced ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={spring}
-        >
-          <span className={styles.eyebrow}>dinlediğin duygular</span>
-          <h2 className={styles.dominantName}>{dominant.label}</h2>
-          <span className={styles.dominantShare}>
-            yılın %{dominant.value.toFixed(0)}&apos;i
-          </span>
-        </motion.div>
+      <motion.div
+        className={styles.head}
+        initial={reduced ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={spring}
+      >
+        <span className={styles.eyebrow}>dinlediğin duygular</span>
+        <h2 className={styles.dominantName}>{dominant.label}</h2>
+        <span className={styles.dominantShare} style={{ color: dominant.color }}>
+          yılın %{dominant.value.toFixed(0)}&apos;i
+        </span>
+      </motion.div>
 
-        {/* Spektrum: bantlar payları oranında yer kaplar.
-            Ekran okuyucu için liste semantiği korunur. */}
-        <motion.ul
-          className={styles.spectrum}
-          initial={reduced ? false : { opacity: 0, scaleY: 0.92 }}
-          animate={{ opacity: 1, scaleY: 1 }}
-          transition={reduced ? { duration: 0 } : { ...spring, delay: 0.08 }}
-          aria-label="Duygu dağılımı"
-        >
-          {sirali.map((m) => (
-            <li
+      <ul className={styles.field} aria-label="Duygu dağılımı">
+        {sirali.map((m, i) => {
+          const pos = LAYOUT[i] ?? LAYOUT[LAYOUT.length - 1]!
+          // Boyut payla orantılı ama okunmaz kadar küçülmez — taban %22.
+          // ⚠ `.orb` max-width/height 190px'te sabitlenmiş (bkz. CSS) —
+          // baskın duygu tek başına çok yüksek payla (örn. %70) gelirse
+          // bile orb sonsuza büyümüyor, komşularla çakışma riski sınırlı.
+          const size = Math.max(m.value, 22)
+          return (
+            <motion.li
               key={m.key}
-              className={styles.band}
-              data-ince={m.value < INCE_ESIK ? 'true' : undefined}
+              className={styles.orbCell}
               style={
                 {
-                  // `flex` payı: çok küçük değerler tamamen kaybolmasın diye
-                  // taban pay verilir (aksi halde %1'lik bant 0px olur).
-                  '--share': Math.max(m.value, 4),
-                  '--band-color': m.color,
+                  left: `${pos.x}%`,
+                  top: `${pos.y}%`,
+                  '--orb-size': `${size}cqmin`,
+                  '--orb-color': m.color,
                 } as CSSProperties
               }
+              initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ ...spring, delay: reduced ? 0 : 0.1 + i * 0.07 }}
             >
-              <span className={styles.bandLabel}>{m.label}</span>
-              <span className={styles.bandValue}>{m.value.toFixed(0)}%</span>
-            </li>
-          ))}
-        </motion.ul>
+              <span className={styles.orb} data-dominant={i === 0 ? 'true' : undefined} />
+              <span className={styles.orbLabel}>
+                <span className={styles.orbName}>{m.label}</span>
+                <span className={styles.orbValue}>{m.value.toFixed(0)}%</span>
+              </span>
+            </motion.li>
+          )
+        })}
+      </ul>
 
-        {data.unclassified > 0 ? (
-          <p className={styles.foot}>
-            %{data.unclassified.toFixed(0)} sınıflandırılamadı
-          </p>
-        ) : (
-          <p className={styles.foot} aria-hidden />
-        )}
-      </div>
+      {data.unclassified > 0 ? (
+        <p className={styles.foot}>%{data.unclassified.toFixed(0)} sınıflandırılamadı</p>
+      ) : (
+        <p className={styles.foot} aria-hidden />
+      )}
     </div>
   )
 }

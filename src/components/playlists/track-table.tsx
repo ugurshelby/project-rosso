@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { TrackThumb } from './track-thumb'
 import { TrackRowMenu } from './track-row-menu'
+import { TrackReorderButtons } from './track-reorder-buttons'
 import styles from './playlist-detail.module.css'
 
 interface Track {
@@ -33,6 +34,11 @@ function formatAdded(iso: string): string {
 
 interface TrackTableProps {
   rows: TrackRow[]
+  /** Verilirse her satıra yukarı/aşağı sıralama düğmesi eklenir — yalnız
+   * gerçek Spotify playlist detayında (mood workspace'te reorder yok,
+   * mood'un `playlists` tablosunda kaydı yok, taşınacak bir Spotify
+   * playlist'i olarak var değil). */
+  playlistId?: string
 }
 
 /** Birincil sanatçı — detay sayfası bununla açılır (RPC tracks.artists[1] kullanır). */
@@ -46,7 +52,7 @@ function artistLabel(artist: string | string[]): string {
   return artist
 }
 
-export function TrackTable({ rows }: TrackTableProps) {
+export function TrackTable({ rows, playlistId }: TrackTableProps) {
   if (rows.length === 0) {
     return (
       <p className={styles.trackEmpty}>
@@ -55,10 +61,16 @@ export function TrackTable({ rows }: TrackTableProps) {
     )
   }
 
+  const lastIndex = rows.length - 1
+
   return (
     <div className={styles.trackTableWrap}>
-      <div className={styles.trackTableBody} role="list" aria-label="Playlist şarkıları">
-        {rows.map((row) => {
+      <div
+        className={playlistId ? `${styles.trackTableBody} ${styles.trackTableBodyReorderable}` : styles.trackTableBody}
+        role="list"
+        aria-label="Playlist şarkıları"
+      >
+        {rows.map((row, index) => {
           if (!row.tracks) return null
           const t = row.tracks
           const artist = primaryArtist(t.artist_name)
@@ -97,6 +109,16 @@ export function TrackTable({ rows }: TrackTableProps) {
                 <span className={styles.trackAddedAt} title="Listeye eklendi">
                   {formatAdded(row.addedAt)}
                 </span>
+              )}
+
+              {playlistId && (
+                <TrackReorderButtons
+                  playlistId={playlistId}
+                  position={index}
+                  trackTitle={t.title}
+                  isFirst={index === 0}
+                  isLast={index === lastIndex}
+                />
               )}
 
               <TrackRowMenu

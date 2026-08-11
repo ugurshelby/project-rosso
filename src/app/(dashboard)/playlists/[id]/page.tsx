@@ -7,7 +7,6 @@ import { PlaylistDetailHero } from '@/components/playlists/playlist-detail-hero'
 import { PlaylistGrowthChart } from '@/components/playlists/playlist-growth-chart'
 import { TrackTable } from '@/components/playlists/track-table'
 import { getPlaylistGrowth } from '@/lib/library/playlist-growth'
-import { SyncPanelRoot } from '@/components/playlists/sync-panel-accordion'
 import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
@@ -103,7 +102,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
   )
 
   return (
-    <SyncPanelRoot>
+    <>
       <PlaylistDetailHero
         id={playlist.id}
         name={playlist.name}
@@ -117,7 +116,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
       />
 
       <section className={styles.trackSection} aria-label="Şarkılar">
-        <TrackTable rows={trackRows} />
+        <TrackTable rows={trackRows} playlistId={playlist.id} />
       </section>
 
       {/* A8 — büyüme grafiği. Şarkı tablosundan SONRA: önce "bu listede ne var"
@@ -133,19 +132,20 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
           Ürün yönü artık: mood sayfası üzerinden Rosso'nun ÜRETTİĞİ haftalık
           playlist'ler (bkz. `/playlists/mood`), tek şarkı önerisi değil. */}
 
-      {/* 🗑 SENKRONİZASYON PANELİ KALDIRILDI (2026-08-08, P3 temizliği)
-          Rosso 2026-07-28'de saf Spotify oldu. Panel "başka platforma
-          senkronize et" sunuyordu ama gidecek başka platform yok.
+      {/* 🗑 SENKRONİZASYON PANELİ + `SyncPanelRoot` KALDIRILDI (2026-08-11,
+          gece oturumu — 2026-08-08 P3 temizliğinin devamı). Panel zaten
+          UI'da render edilmiyordu ama `PlaylistDetailHero`'daki menü hâlâ
+          `openSyncPanel` (var olmayan `#playlist-sync-panel` id'sini arayan
+          sessiz no-op) çağırıyordu — hayalet bir eylem. Efendim'in ekran
+          görüntüsüyle yakalandı. Menü artık gerçek bir eylem: playlist
+          düzenleme modalı (`PlaylistEditModal` — ad/açıklama/kapak).
+          `SyncPanelRoot` context'inin tek tüketicisi bu hayalet eylemdi,
+          o gidince context de anlamsız kaldı.
 
-          ÖLÇÜLDÜ (canlı):
-            platform_connections → yalnız 'spotify' (3 bağlantı, başka 0)
-            sync_rules           → 0 kayıt, 0 etkin kural
-
-          Yani panel kullanıcıya HİÇBİR ŞEY sunmuyordu; yalnız yer kaplıyor
-          ve "bir şey eksik" hissi veriyordu.
-
+          ÖLÇÜLDÜ (canlı, 2026-08-08): platform_connections → yalnız
+          'spotify' (3 bağlantı, başka 0); sync_rules → 0 kayıt.
           ⚠ `sync_rules` TABLOSU DURUYOR (Efendim kararı: "kalabilir ama UI
             göstermemeli"). Çok platform dönerse panel geri getirilebilir. */}
-    </SyncPanelRoot>
+    </>
   )
 }

@@ -28,6 +28,61 @@
 
 
 
+### 🔴 FAZ PLAYLIST-DÜZENLE — hero menüsü hayalet özellikten gerçek yönetime
+
+Efendim'in ekran görüntüsü: hero'daki "..." menüsü kaldırılmış bir
+senkron paneli açmaya çalışıyordu (`openSyncPanel` hedefi yok, sessiz
+no-op — `SyncPanelAccordion` sayfada hiç render edilmiyor). İstenen:
+playlist adı/açıklama/kapak düzenleme + şarkı sıralama, üçü de
+Spotify'a **gerçekten yazsın**. Efendim: "nasıl yapılacağı plana
+başlandığında belirlensin" — bu madde yalnız kapsam + yaklaşım,
+uygulama detayları iş başladığında netleşecek.
+
+- [x] Track satırı grid kırığı düzeltildi (`addedAt` olan/olmayan
+      satırlar farklı sütun sayısına düşüyordu — `.trackRow` 3 sütunluk
+      grid'e koşullu 4. çocuk ekleniyordu, tanımsız fazla eleman otomatik
+      yeni sütun açıyordu; ilk birkaç kart web'de bozuk görünüyordu, 640px
+      altında `.trackAddedAt` `display:none` olduğu için mobilde hiç
+      görünmüyordu). `grid-template-columns` 4 sütuna sabitlendi
+      (`48px 1fr auto 44px`) — `playlist-detail.module.css`.
+- [x] Kapak görseli için kontur + derin gölge (arka plan gradienti
+      kapaktan örneklendiği için `--hero-color` ile aynı aileden, düz
+      gölge ayrıştırmaya yetmiyordu) — sabit beyaz-alfa kontur + 2 katmanlı
+      gölge, `playlist-detail.module.css` `.heroCoverImg`/`.heroCoverArtFill`.
+
+**Kalan üç parça** (Efendim onayladı, hepsi Spotify'a yazacak):
+
+- [ ] **Ad + açıklama düzenleme** — yeni route (`PATCH /api/playlists/[id]/details`
+      gibi), Spotify `PUT /playlists/{id}` (`name`/`description` body,
+      204 döner) + yerel `playlists.name`/`description` güncellemesi.
+      Desen: `src/app/api/playlists/[id]/tracks/route.ts` (sahiplik
+      kontrolü `.eq('user_id')`, `ensureValidToken`, `checkRateLimit`
+      `playlist-write` anahtarı, `fetchWithRetry`). UI: hero'da inline
+      form ya da modal — karar iş başında.
+- [ ] **Kapak yükleme** — kullanıcı kendi görselini seçer (dosya seçici,
+      henüz yok), `sharp` ile 640px + JPEG q78'e çevrilir (`mood-cover-
+      upload.ts`'teki `renderMoodCoverJpegBase64` deseni — kaynak burada
+      sabit vibe-cards değil, kullanıcı upload'ı), `PUT /playlists/{id}/images`
+      (base64 JPEG doğrudan gövde, `Content-Type: image/jpeg`, ~256KB
+      tavan). Playlist listesinde/hero'da yeni kapak hemen görünmeli —
+      Spotify CDN gecikmesi olabilir, `cover_url` yerel DB'de de
+      güncellenmeli mi yoksa Spotify'ın döndürdüğü URL mi kullanılacak
+      netleşmeli (images endpoint'i URL döndürmez, ayrı bir GET gerekebilir).
+- [ ] **Şarkı sıralaması** — Spotify `PUT /playlists/{id}/tracks` reorder
+      modu (`range_start`, `insert_before`, `range_length` — `uris` DEĞİL,
+      farklı bir kullanım şekli, `/tracks` route'undaki replace/add-remove
+      deseninden ayrı). UI etkileşimi henüz belirlenmedi (sürükle-bırak vs.
+      yukarı/aşağı ok — sürükle-bırak mobil dokunmatikte daha zor, ok
+      butonu daha basit/erişilebilir). Yazma sonrası `playlist_tracks.position`
+      DB'de de senkron edilmeli (aksi halde büyüme grafiği/track_added_at
+      eşleşmesi bozulur — bkz. `page.tsx`'teki mevcut `order('position')`).
+- [ ] Hero'daki "..." menüsü üç eylemi (ad/açıklama düzenle · kapak
+      değiştir · sırala) barındıracak şekilde yeniden kurulur;
+      `openSyncPanel`/`heroMenuActions`'taki hayalet "Senkronizasyon
+      ayarları" eylemi kaldırılır (`playlist-detail-hero.tsx`).
+
+
+
 ### 🔴 FAZ DASHBOARD-PERFORMANS — 8 rotanın 8'i LCP eşiği üstünde
 
 Eşik **2.500 ms**, hiçbir rota geçmiyor. İki tur düzeltme uygulandı

@@ -11,12 +11,12 @@ export function soundscapeHourLabel(h: number): string {
 }
 
 export function soundscapeAtmosphereLabel(peak: number): string {
-  if (peak >= 0 && peak < 5) return 'MIDNIGHT REVERB'
-  if (peak >= 5 && peak < 8) return 'DAWN BREAK'
-  if (peak >= 8 && peak < 12) return 'MORNING STATIC'
-  if (peak >= 12 && peak < 17) return 'AFTERNOON DRIFT'
-  if (peak >= 17 && peak < 21) return 'GOLDEN HOUR'
-  return 'NIGHT SHIFT'
+  if (peak >= 0 && peak < 5) return 'GECE YARISI SESSİZLİĞİ'
+  if (peak >= 5 && peak < 8) return 'ŞAFAK VAKTİ'
+  if (peak >= 8 && peak < 12) return 'SABAH RİTMİ'
+  if (peak >= 12 && peak < 17) return 'ÖĞLEDEN SONRA AKIŞI'
+  if (peak >= 17 && peak < 21) return 'GÜN BATIMI'
+  return 'GECE NÖBETİ'
 }
 
 export function soundscapePeakRange(peakHour: number): { start: string; end: string } {

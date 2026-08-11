@@ -50,9 +50,7 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
           <span className={styles.eyebrow}>en yoğun gün</span>
           <p className={styles.signature}>
             <span className={styles.datePart}>{bigDate(data.day)}</span>
-            <span className={styles.sep} aria-hidden>
-              ·
-            </span>
+            <span className={styles.sep} aria-hidden />
             <span className={styles.minutesPart}>
               {nf.format(data.minutes)} <span className={styles.minutesUnit}>dakika</span>
             </span>

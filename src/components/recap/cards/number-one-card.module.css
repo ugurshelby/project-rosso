@@ -9,19 +9,24 @@
   overflow: hidden;
 }
 
+/* Terazi kompozisyonu (Efendim: "iki veri bir terazi gibi dengelensin").
+   Tek bileşik gradyan: üst-sol köşe (sanatçı bloğu) accent ile, alt-sağ
+   köşe (şarkı bloğu) accent-hover ile aydınlanır — sert bir diagonal
+   çizgi değil, yumuşak karşıt ışıma (design.md §3/§9: kirli leke riski
+   taşıyan ayrı katmanlar yerine tek `background`). */
 .glow {
   position: absolute;
   inset: 0;
   background:
     radial-gradient(
-      ellipse 80% 50% at 50% 35%,
-      color-mix(in srgb, var(--accent) 16%, transparent),
-      transparent 65%
+      ellipse 75% 55% at 28% 18%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 60%
     ),
     radial-gradient(
-      ellipse 60% 40% at 20% 80%,
-      color-mix(in srgb, var(--accent-hover) 10%, transparent),
-      transparent 60%
+      ellipse 70% 55% at 76% 88%,
+      color-mix(in srgb, var(--accent-hover) 16%, transparent),
+      transparent 58%
     );
   pointer-events: none;
 }
@@ -64,12 +69,31 @@
   gap: 0.25rem;
   min-width: 0;
   width: 100%;
+  /* Terazi hissi: sanatçı bloğu hafif sola kayar (glow'un sol-üst
+     odağıyla hizalı). */
+  transform: translateX(clamp(-1rem, -3cqw, -0.5rem));
 }
 
 .blockSecondary {
-  padding-top: clamp(var(--space-4), 4cqh, var(--space-6));
-  border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   width: min(100%, 18rem);
+  /* Şarkı bloğu ters yönde kayar — iki blok birbirini dengeler. */
+  transform: translateX(clamp(0.5rem, 3cqw, 1rem));
+}
+
+/* Kesin çizgi yerine ışık hattı — iki bloğu ayırır ama sert kesim
+   hissi vermez (§0.1 diagonal kesik çevirisi). */
+.blockSecondary::before {
+  content: '';
+  display: block;
+  width: clamp(3rem, 16cqw, 6rem);
+  height: 1px;
+  margin: 0 auto clamp(var(--space-5), 5cqh, var(--space-7));
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-text-primary) 40%, transparent),
+    transparent
+  );
 }
 
 .hours {

@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
+import { RecapImage } from '../recap-image'
 import type { RecapPeakDay } from '@/lib/recap-types'
 import { cleanTrackTitle } from '@/lib/recap-clean-title'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
@@ -26,7 +27,7 @@ export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
               <RecapBigText style={styles.datePart} minScale={0.55}>
                 {formatRecapBigDate(data.day)}
               </RecapBigText>
-              <Text style={styles.sep}>·</Text>
+              <View style={styles.sep} />
               <RecapBigText style={styles.minutesPart} minScale={0.5}>
                 {`${formatNumber(data.minutes)} `}
                 <Text style={styles.minutesUnit}>{trUpper('dakika')}</Text>
@@ -39,6 +40,7 @@ export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
             {tracks.map((t, i) => (
               <View key={`${t.title}-${i}`} style={styles.row}>
                 <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
+                <RecapImage uri={t.image_url} style={styles.thumb} contentFit="cover" />
                 <View style={styles.trackMeta}>
                   <RecapBigText style={styles.trackTitle} lines={2} minScale={0.7}>
                     {cleanTrackTitle(t.title)}
@@ -115,11 +117,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   signature: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    gap: space[2],
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: space[4],
     width: '100%',
   },
   datePart: {
@@ -130,15 +130,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   sep: {
-    fontSize: 28,
-    color: colors.accentHover,
-    lineHeight: 32,
+    width: 48,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.28)',
   },
   minutesPart: {
     fontFamily: fontFamily.display,
-    fontSize: 28,
-    color: colors.textPrimary,
-    letterSpacing: -0.5,
+    fontSize: 20,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.78)',
+    letterSpacing: -0.3,
     textAlign: 'center',
   },
   minutesUnit: {
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: space[3],
     marginBottom: space[3],
     width: '100%',
@@ -176,8 +177,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.08,
     color: colors.accentHover,
-    width: 28,
-    paddingTop: 2,
+    width: 20,
+  },
+  thumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceHi,
   },
   trackMeta: {
     flex: 1,

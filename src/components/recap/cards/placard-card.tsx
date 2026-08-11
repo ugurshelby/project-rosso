@@ -16,13 +16,29 @@ export interface PlacardData {
 
 const nf = new Intl.NumberFormat('tr-TR')
 
+/**
+ * Kart 13 — Kapanış. YENİDEN BAŞTAN (2026-08-11).
+ *
+ * Efendim: "son ekranımız olan placard'da daha heroic ve the end havasında
+ * olsun." Eski hâl sakin bir "künye" gibiydi (küçük kapak + istatistik
+ * listesi). Yeni fikir: kapak sanatı hem arka plana devasa bir ambient
+ * olarak yayılıyor hem önplanda net kalıyor (obsession-card'ın §9 tek
+ * katman deseni), "ROSSO {yıl/dönem}" bir final jeneriği gibi devasa
+ * tipografiyle kapanıyor, istatistikler sessiz bir alt bant.
+ */
 export function PlacardCard({ data }: { data: PlacardData }) {
   const reduced = useReducedMotion()
   const src = recapCoverArtSrc(data.coverArtId)
 
   return (
     <div className={styles.frame}>
+      <div
+        className={styles.ambient}
+        style={{ backgroundImage: `url(${src})` }}
+        aria-hidden
+      />
       <div className={styles.scrim} aria-hidden />
+      <div className={styles.grain} aria-hidden />
 
       <motion.div
         className={styles.layout}
@@ -38,30 +54,35 @@ export function PlacardCard({ data }: { data: PlacardData }) {
             alt="Dönem kapak sanatı"
             fill
             className={styles.art}
-            sizes="(min-width: 768px) 280px, 52vw"
+            sizes="(min-width: 768px) 320px, 62vw"
             style={{ objectFit: 'contain' }}
           />
         </figure>
 
-        <div className={styles.copy}>
+        <div className={styles.finale}>
           <span className={styles.eyebrow}>ROSSO ANNUAL ARCHIVE · {data.volumeLabel}</span>
-          <p className={styles.minutes}>
+          <h2 className={styles.theEnd}>KAYDA GEÇTİ</h2>
+        </div>
+
+        <div className={styles.meta}>
+          <span className={styles.metaItem}>
             {nf.format(data.minutes)}
-            <span className={styles.minutesUnit}>dakika</span>
-          </p>
-          <div className={styles.meta}>
-            <span className={styles.metaItem}>
-              {nf.format(data.tracks)}
-              <span className={styles.metaLabel}>şarkı</span>
-            </span>
-            <span className={styles.metaDot} aria-hidden>
-              ·
-            </span>
-            <span className={styles.metaItem}>
-              {nf.format(data.artists)}
-              <span className={styles.metaLabel}>sanatçı</span>
-            </span>
-          </div>
+            <span className={styles.metaLabel}>dakika</span>
+          </span>
+          <span className={styles.metaDot} aria-hidden>
+            ·
+          </span>
+          <span className={styles.metaItem}>
+            {nf.format(data.tracks)}
+            <span className={styles.metaLabel}>şarkı</span>
+          </span>
+          <span className={styles.metaDot} aria-hidden>
+            ·
+          </span>
+          <span className={styles.metaItem}>
+            {nf.format(data.artists)}
+            <span className={styles.metaLabel}>sanatçı</span>
+          </span>
         </div>
       </motion.div>
 

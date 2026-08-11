@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
+import { RecapImage } from '../recap-image'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapNumberOne } from '@/lib/recap-types'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
@@ -37,6 +38,7 @@ export function RecapNumberOneCard({ data }: { data: RecapNumberOne }) {
 
         {showArtist ? (
           <View style={styles.block}>
+            <RecapImage uri={data.artistImageUrl} style={styles.avatar} contentFit="cover" />
             <RecapBigText style={styles.hours}>{nf.format(data.artistHours!)}</RecapBigText>
             <Text style={styles.unit}>SAAT · SANATÇI</Text>
             <RecapBigText style={styles.name}>{data.artistName}</RecapBigText>
@@ -45,6 +47,11 @@ export function RecapNumberOneCard({ data }: { data: RecapNumberOne }) {
 
         {showTrack ? (
           <View style={[styles.block, showArtist && styles.blockSecondary]}>
+            <RecapImage
+              uri={data.trackImageUrl}
+              style={showArtist ? styles.coverSm : styles.cover}
+              contentFit="cover"
+            />
             <RecapBigText style={showArtist ? styles.hoursSm : styles.hours}>
               {nf.format(data.trackHours!)}
             </RecapBigText>
@@ -84,6 +91,27 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.1)',
     maxWidth: 260,
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surfaceHi,
+    marginBottom: space[2],
+  },
+  cover: {
+    width: 64,
+    height: 64,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceHi,
+    marginBottom: space[2],
+  },
+  coverSm: {
+    width: 48,
+    height: 48,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceHi,
+    marginBottom: space[2],
   },
   hours: {
     fontFamily: fontFamily.display,

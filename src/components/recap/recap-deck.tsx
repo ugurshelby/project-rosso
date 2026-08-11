@@ -15,7 +15,6 @@ import { StreakCard, type StreakData } from './cards/streak-card'
 import { PeakDayCard, type PeakDayData } from './cards/peak-day-card'
 import { ObsessionCard, type ObsessionData } from './cards/obsession-card'
 import { NumberOneCard, type NumberOneData } from './cards/number-one-card'
-import { YearMatrixCard, type YearMatrixData } from './cards/year-matrix-card'
 import { PlacardCard, type PlacardData } from './cards/placard-card'
 import type { RecapCoverArtId } from '@/lib/recap/cover-art'
 import styles from './recap-deck.module.css'
@@ -43,9 +42,7 @@ export interface RecapDeckData {
   obsession: ObsessionData | null
   /** A13.3 — #1 sanatçı/şarkıya ayrılan saat (top-5 çalma listesinden ayrı). */
   numberOne: NumberOneData | null
-  /** Kart 12 — yıl özeti poster (yalnız yıllıkta). */
-  yearMatrix: YearMatrixData | null
-  /** Kart 13 — kapanış plaketi. */
+  /** Kapanış plaketi. */
   placard: PlacardData | null
 }
 
@@ -97,13 +94,8 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
   if (data.numberOne) {
     cards.push({ key: 'number-one', node: <NumberOneCard data={data.numberOne} /> })
   }
-  // Yıl özeti poster — kapanıştan hemen önce (yalnız yıllık recap'te dolu).
-  if (data.yearMatrix) {
-    cards.push({
-      key: 'year-matrix',
-      node: <YearMatrixCard data={data.yearMatrix} periodLabel={data.title} />,
-    })
-  }
+  // Yıl özeti poster (Kart 12) 2026-08-11'de kaldırıldı — Efendim:
+  // Manifesto (Kart 2) ile aynı rakamı ikinci kez gösteriyordu, mantıksız.
   // Kapanış plaketi her zaman son kart (kapak → … → plaket).
   if (data.placard) {
     cards.push({ key: 'placard', node: <PlacardCard data={data.placard} /> })

@@ -27,6 +27,37 @@
 ## 🔴 P0 — ŞU AN AÇIK
 
 
+### 🔴 FAZ PLAYLIST-DETAY-BIRLESTIRME — 3 yüzey tek tasarıma
+
+Efendim: playlist detay sayfasının (kapak+hero+track listesi) genel
+tasarımını beğeniyor, ama üç yüzey ŞU AN farklı: web playlist detay
+(`PlaylistDetailHero` — doğru kaynak, az önce düzenle/kapak/sırala
+eklendi), web mood detay (`MoodHero`/`mood.module.css` — ayrı bileşen,
+ayrı görsel dil), mobil (`PlaylistDetailScreen`/`MoodDetailScreen` —
+eski `CinematicCard` küçük kart deseni, büyük kapak/gradient yok).
+Efendim: "playlist sayfasındaki playlistlerim ile mood sayfasındaki
+Rosso'nun önerilen playlistleri detay sayfaları olarak aynı tasarımı
+kullanmalı" + mobil app'te de "birebir web gibi en yeni ve güncel
+tasarım" isteniyor.
+
+**Tek doğru kaynak: `PlaylistDetailHero` mimarisi** (büyük kare kapak,
+kapaktan sızan gradient zemin, hero action strip, "..." menüsü). Mood'un
+kendine özgü kısımları (Spotify'a ekle CTA'sı, haftalık senkron toggle'ı,
+SVG/vibe-cards kapak) korunur ama GÖRSEL İSKELET aynılaşır.
+
+- [ ] Web: `MoodHero`'yu `PlaylistDetailHero` ile aynı DOM/CSS iskeletine
+      (`playlist-detail.module.css` sınıfları) taşı — kapak boyutu,
+      gradient zemin, action strip hizası, tipografi ölçeği birebir aynı
+      olmalı. Mood'a özel CTA'lar (ekle/senkron) action strip içinde kalır.
+- [ ] Mobil: `PlaylistDetailScreen`'i web'in Spotify-hero hiyerarşisine
+      göre yeniden kur (büyük kapak, kapaktan türeyen atmosfer zemin —
+      `Screen artworkUrl` zaten var, hero KARTI kaldırılıp tam-genişlik
+      sahne yapılmalı).
+- [ ] Mobil: `MoodDetailScreen`'i aynı hiyerarşiye göre yeniden kur
+      (şu an kapak bile yok — yalnız eyebrow/title/tagline metni).
+- [ ] Üç yüzey arası tutarlılık testi/nöbetçi (ör. ortak sınıf/stil
+      kontratı) eklenmeli mi, karar iş sırasında netleşir.
+
 
 ### 🔴 FAZ DASHBOARD-PERFORMANS — 8 rotanın 8'i LCP eşiği üstünde
 
@@ -178,7 +209,6 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
 ### Ertelenenler (yeni bağımlılık/onay bekliyor)
 
 - **9:16 Recap export/paylaşım** — yeni npm bağımlılığı; "çok yakında" toast korur
-- **Yıllık recap 14 karta genişletme** — şu an 10 kart hedefli; Seasons+Evergreen v1.1
 - **ISRC Katman 2 kalanı** — Deezer'da olmayan ~%63'e Spotify tekil uç + `/track/isrc:`
 
 ---

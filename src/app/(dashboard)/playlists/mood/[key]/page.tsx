@@ -75,7 +75,6 @@ export default async function MoodDetailPage({ params }: PageProps) {
         moodKey={mood.key}
         title={mood.title}
         tagline={mood.tagline}
-        tint={mood.tint}
         trackCount={tracks.length - calismaAlani.hiddenTrackIds.length}
         exportedAt={calismaAlani.exportedAt}
         exportedPlaylistId={calismaAlani.exportedPlaylistId}

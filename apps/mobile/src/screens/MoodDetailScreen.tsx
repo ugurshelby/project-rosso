@@ -3,6 +3,14 @@
  *
  * 🔴 ÖNCEKİ HÂL: 24 satır, `PreparingState`. Paket canlıda hazırdı (50 şarkı).
  *
+ * 2026-08-11 (Efendim, gece oturumu): playlist detay hero'suyla AYNI
+ * hiyerarşi taşındı — eskiden bu ekranda kapak HİÇ YOKTU (yalnız eyebrow/
+ * title/tagline metni), şimdi `PlaylistDetailScreen`'le birebir aynı sahne
+ * (büyük kapak → eyebrow → başlık → tagline → meta). Kapak `mood-cover-
+ * art.ts`'teki vibe-cards görseli (web'in `MoodHero`sunun kullandığı
+ * `moodCoverSrc` ile aynı sözlük), `ArtworkAtmosphere` zemini de bundan
+ * türüyor.
+ *
  * ⚠ §19.7 ayrımı burada uygulanıyor:
  *   `null` (paket yok)  → `PreparingState` ✅ dürüst
  *   `[]`  (paket boş)   → `EmptyState`
@@ -21,10 +29,13 @@ import {
   Text,
 } from '@/components/ui'
 import { CatalogRow } from '@/components/catalog'
+import { CoverArt } from '@/components/cover-art'
 import { moodByKey, useMoodTracks } from '@/lib/mood'
+import { moodCoverUri } from '@/lib/mood-cover-art'
+import { getWebBase, hasWebBase } from '@/lib/web-base'
 import { formatNumber } from '@/lib/format'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 
 type Props = NativeStackScreenProps<LibraryStackParams, 'MoodDetail'>
 
@@ -33,6 +44,13 @@ export function MoodDetailScreen({ route }: Props) {
   const { moodKey, label } = route.params
   const mood = moodByKey(moodKey)
   const tracks = useMoodTracks(moodKey)
+  // recap-cover.ts'teki `webBase ? uri(...) : null` deseniyle aynı —
+  // `EXPO_PUBLIC_WEB_BASE` tanımsızsa (FAZ 10 K1) bozuk relatif yol yerine
+  // `CoverArt`/`Screen`'in kendi fallback'ine düşülür.
+  // ⚠ `mood.key` kullanılır — route param'ı ham `string` (navigasyon
+  // tipinde MoodKey union'ına daraltılmamış), `moodByKey` doğrulanmış
+  // `MoodKey`'i verir.
+  const coverUri = mood && hasWebBase() ? moodCoverUri(mood.key, getWebBase()) : null
 
   if (tracks.isLoading) {
     return (
@@ -75,31 +93,38 @@ export function MoodDetailScreen({ route }: Props) {
   }
 
   return (
-    <Screen>
+    // §19.4 — zemin kapaktan türer, playlist detayla aynı desen.
+    <Screen artworkUrl={coverUri}>
       <FlatList
         data={list}
         keyExtractor={(t, i) => t.trackId ?? `${t.title}-${i}`}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <Text variant="eyebrow">{mood?.emoji ? `${mood.emoji} AN` : 'AN'}</Text>
-            <Text variant="title" style={{ marginTop: space[1] }}>
+          <View style={styles.hero}>
+            <CoverArt
+              url={coverUri}
+              title={label}
+              subtitle="Rosso"
+              size={200}
+              radius={radius.lg}
+              style={styles.heroCover}
+            />
+            <Text variant="eyebrow" style={styles.heroEyebrow}>
+              {mood?.emoji ? `${mood.emoji} ROSSO · AN` : 'ROSSO · AN'}
+            </Text>
+            <Text variant="display" numberOfLines={3} style={styles.heroTitle}>
               {label}
             </Text>
             {mood?.tagline ? (
-              <Text
-                variant="body"
-                color={colors.textSecondary}
-                style={{ marginTop: space[2], lineHeight: 22 }}
-              >
+              <Text variant="body" color={colors.textSecondary} numberOfLines={2} style={styles.description}>
                 {mood.tagline}
               </Text>
             ) : null}
             {/* Sayı GERÇEK sonuçtan gelir — web'in dersi: "50 şarkı" diye
                 sabit yazmak, verisi az kullanıcıya yalan söylemek olurdu. */}
-            <Text variant="eyebrow" style={{ marginTop: space[3] }}>
-              {formatNumber(list.length)} şarkı
+            <Text variant="label" color={colors.textSecondary} style={styles.heroMeta}>
+              {formatNumber(list.length)} şarkı · senin verinden
             </Text>
           </View>
         }
@@ -136,5 +161,10 @@ export function MoodDetailScreen({ route }: Props) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: space[5], paddingBottom: space[16] },
-  header: { paddingTop: space[4], paddingBottom: space[6] },
+  hero: { alignItems: 'center', paddingTop: space[4], marginBottom: space[6] },
+  heroCover: { marginBottom: space[4] },
+  heroEyebrow: { textAlign: 'center' },
+  heroTitle: { textAlign: 'center', marginTop: space[1] },
+  description: { textAlign: 'center', marginTop: space[3], paddingHorizontal: space[4] },
+  heroMeta: { textAlign: 'center', marginTop: space[3] },
 })

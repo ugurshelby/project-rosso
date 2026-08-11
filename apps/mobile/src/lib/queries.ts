@@ -250,7 +250,6 @@ export type {
   RecapPlacard,
   RecapStreak,
   RecapTrack,
-  RecapYearMatrix,
 } from './recap-types'
 import { parseRecapDetail } from './recap-parse'
 import { cacheFor } from './cache-policy'

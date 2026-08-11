@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo } from 'react'
 import { Animated, Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
+import { LinearGradient } from 'expo-linear-gradient'
 import { Text } from '@/components/ui'
+import { RecapBigText } from '../recap-big-text'
 import { RecapCardFrame } from '../recap-card-frame'
 import { recapCardChrome } from '../recap-card-chrome'
 import type { RecapPlacard } from '@/lib/recap-types'
@@ -13,6 +15,14 @@ import { colors, fontSize, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 import { trUpper } from '@/lib/tr-case'
 
+/**
+ * Kart 13 — Kapanış. YENİDEN BAŞTAN (2026-08-11).
+ *
+ * Efendim: "son ekranımız olan placard'da daha heroic ve the end
+ * havasında olsun." Web karşılığıyla aynı fikir: kapak arka plana da
+ * bulanık ambient olarak yayılıyor (`expo-image` `blurRadius` — RN'de
+ * CSS `filter: blur()` yok), "KAYDA GEÇTİ" final jeneriği hissi verir.
+ */
 export function RecapPlacardCard({
   data,
   onClose,
@@ -36,6 +46,24 @@ export function RecapPlacardCard({
 
   return (
     <RecapCardFrame backgroundColor={colors.bgSunken} style={recapCardChrome.pad}>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          blurRadius={80}
+          cachePolicy="memory-disk"
+          alt=""
+          accessible={false}
+        />
+      ) : null}
+      <LinearGradient
+        colors={['rgba(10,9,16,0.55)', colors.bgSunken, colors.bgSunken]}
+        locations={[0, 0.55, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
       <View style={styles.center}>
         <Animated.View style={[styles.layout, { opacity, transform: [{ translateY }] }]}>
           <View style={styles.artStage}>
@@ -45,6 +73,7 @@ export function RecapPlacardCard({
                 style={styles.art}
                 contentFit="contain"
                 cachePolicy="memory-disk"
+                alt="Dönem kapak sanatı"
                 accessibilityLabel="Dönem kapak sanatı"
               />
             ) : (
@@ -52,25 +81,30 @@ export function RecapPlacardCard({
             )}
           </View>
 
-          <View style={styles.copy}>
+          <View style={styles.finale}>
             <Text style={styles.eyebrow}>
               ROSSO ANNUAL ARCHIVE · {data.volumeLabel}
             </Text>
-            <Text style={styles.minutes}>
+            <RecapBigText style={styles.theEnd} minScale={0.6}>
+              {trUpper('kayda geçti')}
+            </RecapBigText>
+          </View>
+
+          <View style={styles.meta}>
+            <Text style={styles.metaItem}>
               {formatNumber(data.minutes)}
-              <Text style={styles.minutesUnit}> {trUpper('dakika')}</Text>
+              <Text style={styles.metaLabel}> dakika</Text>
             </Text>
-            <View style={styles.meta}>
-              <Text style={styles.metaItem}>
-                {formatNumber(data.tracks)}
-                <Text style={styles.metaLabel}> şarkı</Text>
-              </Text>
-              <Text style={styles.metaDot}> · </Text>
-              <Text style={styles.metaItem}>
-                {formatNumber(data.artists)}
-                <Text style={styles.metaLabel}> sanatçı</Text>
-              </Text>
-            </View>
+            <Text style={styles.metaDot}> · </Text>
+            <Text style={styles.metaItem}>
+              {formatNumber(data.tracks)}
+              <Text style={styles.metaLabel}> şarkı</Text>
+            </Text>
+            <Text style={styles.metaDot}> · </Text>
+            <Text style={styles.metaItem}>
+              {formatNumber(data.artists)}
+              <Text style={styles.metaLabel}> sanatçı</Text>
+            </Text>
           </View>
         </Animated.View>
 
@@ -96,18 +130,18 @@ const styles = StyleSheet.create({
   },
   layout: {
     alignItems: 'center',
-    gap: space[6],
+    gap: space[8],
     width: '100%',
     maxWidth: 340,
   },
   artStage: {
-    width: '68%',
-    maxWidth: 220,
+    width: '58%',
+    maxWidth: 190,
     aspectRatio: 1,
-    borderRadius: 4,
+    borderRadius: 6,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: 'rgba(255,255,255,0.16)',
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
   art: {
@@ -118,31 +152,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(255,255,255,0.03)',
   },
-  copy: {
+  finale: {
     alignItems: 'center',
-    gap: space[2],
+    gap: space[3],
     width: '100%',
   },
   eyebrow: {
     fontSize: 9,
     fontWeight: '700',
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     color: colors.textTertiary,
     textAlign: 'center',
   },
-  minutes: {
+  /* ⚠ "KAYDA GEÇTİ" 11 karakter. RN'de `clamp()` yok — `RecapBigText`
+     (adjustsFontSizeToFit + minimumFontScale) 360px dar ekranda otomatik
+     küçültür (mobil design.md §19.6: sabit fontSize ≥28 dar ekranda
+     zorunlu koruma). */
+  theEnd: {
     fontFamily: fontFamily.display,
-    fontSize: 36,
+    fontSize: 40,
     fontWeight: '900',
     color: colors.textPrimary,
+    letterSpacing: 0.5,
     textAlign: 'center',
-    letterSpacing: -1,
-  },
-  minutesUnit: {
-    fontSize: fontSize.xs,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: colors.textTertiary,
   },
   meta: {
     flexDirection: 'row',
@@ -152,9 +184,8 @@ const styles = StyleSheet.create({
     gap: space[1],
   },
   metaItem: {
-    fontFamily: fontFamily.display,
-    fontSize: fontSize.base,
-    fontWeight: '700',
+    fontSize: fontSize.xs,
+    fontWeight: '600',
     color: colors.textSecondary,
   },
   metaLabel: {

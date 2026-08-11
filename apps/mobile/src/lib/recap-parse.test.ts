@@ -96,8 +96,6 @@ describe('parseRecapDetail', () => {
     expect(d.obsession?.title).toBe('Obs')
     expect(d.numberOne?.artistHours).toBe(52.5)
     expect(d.topAlbums.length).toBe(1)
-    expect(d.yearMatrix?.minutes).toBe(24000)
-    expect(d.yearMatrix?.newArtists).toBe(34)
     expect(d.placard?.minutes).toBe(24000)
     expect(d.placard?.tracks).toBe(1200)
     expect(d.placard?.artists).toBe(400)
@@ -115,7 +113,7 @@ describe('parseRecapDetail', () => {
     expect(d.topArtists[0]?.hours).toBeUndefined()
   })
 
-  it('aylık recap yearMatrix ve placard volumeLabel', () => {
+  it('aylık recap placard volumeLabel', () => {
     const row = {
       period_type: 'month',
       period_label: '2025-07',
@@ -125,7 +123,6 @@ describe('parseRecapDetail', () => {
     }
     const d = parseRecapDetail(row, 'u', 'Test')
     expect(d.year).toBeNull()
-    expect(d.yearMatrix).toBeNull()
     expect(d.placard?.volumeLabel).toBe('2025-07')
   })
 

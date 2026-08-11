@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
-import { ExternalLink, MoreHorizontal, RefreshCw } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ExternalLink, MoreHorizontal, Pencil } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ActionMenu } from '@/components/ui/action-menu/action-menu'
 import type { MenuAction } from '@/components/ui/action-menu/types'
 import { PlaylistCoverFallback } from './playlist-cover-fallback'
+import { PlaylistEditModal } from './playlist-edit-modal'
 import { CoverArt } from '@/components/media/cover-art'
 import { getPlaylistExternalUrl, platformConfig } from '@/lib/platforms'
 import { useCoverPalette } from '@/hooks/use-cover-palette'
@@ -34,14 +35,6 @@ function formatSyncedAt(iso: string): string {
     month: 'long',
     year: 'numeric',
   })
-}
-
-function openSyncPanel(): void {
-  const el = document.getElementById('playlist-sync-panel')
-  if (el instanceof HTMLDetailsElement) {
-    el.open = true
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }
 }
 
 /** Toplam süreyi insan diline çevirir: 565 dk → "9s 25dk" (catalog-detail'in
@@ -85,6 +78,7 @@ export function PlaylistDetailHero({
   const platformLabel = platformConfig[platform]?.label ?? platform
   const metaLine = buildMetaLine(trackCount, totalDurationMs, platform)
   const trimmedDescription = description?.trim() || null
+  const [editOpen, setEditOpen] = useState(false)
 
   // Kapak yalnız `coverUrl` (DB'den hazır) varsa örneklenir — lazy CoverArt
   // yolunda gerçek URL parent'a hiç gelmediği için o durumda varsayılan
@@ -95,12 +89,21 @@ export function PlaylistDetailHero({
     ...(palette.muted ? { '--hero-color-muted': palette.muted } : {}),
   } as CSSProperties
 
+  /**
+   * ⚠ 2026-08-11 (Efendim): eskiden tek eylem "Senkronizasyon ayarları"
+   * hayalet bir panele bağlıydı (`SyncPanelAccordion` sayfada hiç render
+   * edilmiyordu — `openSyncPanel` `document.getElementById` ile hiçbir şey
+   * bulamayan sessiz bir no-op'tu). Yerine gerçek eylem: playlist düzenleme
+   * modalı (ad/açıklama/kapak). Sıralama ayrı bir menü eylemi DEĞİL — her
+   * track satırındaki yukarı/aşağı ok (`TrackReorderButtons`) üzerinden.
+   */
   const heroMenuActions = useMemo<MenuAction[]>(
     () => [
       {
-        id: 'sync-settings',
-        label: 'Senkronizasyon ayarları',
-        onSelect: openSyncPanel,
+        id: 'edit',
+        label: "Playlist'i düzenle",
+        icon: <Pencil size={15} strokeWidth={1.75} aria-hidden />,
+        onSelect: () => setEditOpen(true),
       },
       ...(syncedAt
         ? [
@@ -111,9 +114,6 @@ export function PlaylistDetailHero({
             },
           ]
         : []),
-      /* 🗑 'Senkron aktif/pasif' rozeti kaldırıldı (P3): canlıda
-         `sync_rules` 0 kayıt — rozet her kullanıcıda "pasif" diyordu,
-         yani bilgi taşımıyordu, yalnız eksiklik hissi veriyordu. */
     ],
     [syncedAt],
   )
@@ -159,12 +159,6 @@ export function PlaylistDetailHero({
 
       <div className={styles.heroActionStrip}>
         <div className={styles.heroActionsLeft}>
-          {/* 🗑 "Senkron" DÜĞMESİ KALDIRILDI (2026-08-08, P3).
-              Düğme `openSyncPanel` çağırıyordu ama panelin kendisi
-              kaldırıldı — yani hiçbir şey açmayacaktı. Ölü UI.
-              ⚠ Ayrıca iki dal da AYNI metni veriyordu
-                (`syncEnabled ? 'Senkron' : 'Senkron'`) — kod zaten
-                anlamını yitirmişti. */}
           <ActionMenu
             actions={heroMenuActions}
             triggerLabel="Daha fazla seçenek"
@@ -200,15 +194,22 @@ export function PlaylistDetailHero({
             <button
               type="button"
               className={styles.heroActionPrimary}
-              onClick={openSyncPanel}
-              aria-label="Senkronizasyonu yapılandır"
-              aria-controls="playlist-sync-panel"
+              onClick={() => setEditOpen(true)}
+              aria-label="Playlist'i düzenle"
             >
-              <RefreshCw size={22} strokeWidth={2} aria-hidden />
+              <Pencil size={22} strokeWidth={2} aria-hidden />
             </button>
           )}
         </div>
       </div>
+
+      <PlaylistEditModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        playlistId={id}
+        initialName={name}
+        initialDescription={description}
+      />
     </header>
   )
 }

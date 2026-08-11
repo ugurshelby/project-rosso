@@ -1,18 +1,16 @@
+import Image from 'next/image'
 import type { MoodKey } from '@/lib/analytics/mood'
-import { moodCoverInner } from '@/lib/analytics/mood-cover-svg'
+import { moodCoverSrc } from '@/lib/analytics/mood-cover-art'
 
 /**
- * Mood kapakları — her mood için ELDE ÜRETİLMİŞ SVG sanat (Efendim 2026-07-26:
- * "kapak görsellerini de kendin üret svg türüne göre uygun olsun").
+ * Mood kapakları — GERÇEK sanat eseri (2026-08-11, Efendim: "svg görselleri
+ * yerine vibe görselleri kullanılsın"). Önceki hâl `dangerouslySetInnerHTML`
+ * ile üretilmiş SVG basıyordu (`mood-cover-svg.ts`, artık kullanılmıyor).
  *
- * TEK KAYNAK: grafik `mood-cover-svg.ts`'te string olarak durur (sunucu tarafı
- * `sharp` ile JPEG'e çevirip Spotify'a yükler). Bu bileşen AYNI string'i inline
- * SVG içeriği olarak basar — böylece istemci kapağı ile Spotify kapağı birebir
- * aynı, sapma imkânsız. İçerik %100 SABİT (kullanıcı girdisi yok, moodKey enum'a
- * kısıtlı) → dangerouslySetInnerHTML burada güvenli (XSS yüzeyi yok).
- *
- * Palet SVG içinde sabit — SVG stop-color CSS değişkenini <img>/rasterize
- * bağlamında çözemez; renkler design paletine uyumlu elle seçildi.
+ * `sizes` iki çağrı yeri için: kart ızgarası (~300px kap) ve hero (~240px).
+ * `priority` yalnız hero'ya verilir — kart ızgarasında 7 kapak birden LCP
+ * yarışına girmez (Rosso'nun LCP dersi: her yere priority = hiçbir yerde
+ * öncelik, bkz. vibe-card-art.tsx).
  */
 
 interface MoodCoverProps {
@@ -20,21 +18,20 @@ interface MoodCoverProps {
   /** kare kenar (px). Kart ~300, hero ~224. */
   size?: number
   className?: string
+  priority?: boolean
 }
 
-export function MoodCover({ moodKey, size = 300, className }: MoodCoverProps) {
+export function MoodCover({ moodKey, size = 300, className, priority = false }: MoodCoverProps) {
   return (
-    <svg
-      viewBox="0 0 300 300"
-      width={size}
-      height={size}
-      className={className}
-      role="img"
+    <Image
+      src={moodCoverSrc(moodKey)}
+      alt=""
       aria-hidden
-      preserveAspectRatio="xMidYMid slice"
-      style={{ display: 'block' }}
-      // İçerik sabit ve enum-kısıtlı — güvenli (yukarıdaki nota bakın).
-      dangerouslySetInnerHTML={{ __html: moodCoverInner(moodKey) }}
+      fill
+      className={className}
+      style={{ objectFit: 'cover' }}
+      priority={priority}
+      sizes={`${size}px`}
     />
   )
 }

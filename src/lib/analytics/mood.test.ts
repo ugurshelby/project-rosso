@@ -185,12 +185,13 @@ describe('getMoodPlaylist — RPC yolu (create-playlist için DURUYOR)', () => {
 })
 
 describe('MOODS sabiti', () => {
-  it('beş sabit an — DB CHECK ile aynı anahtarlar', async () => {
-    // `build_mood_pkg` (0169) geçersiz anahtarı reddediyor; ayrışırsa cron
-    // patlar. Bu test kod tarafının bekçisi.
-    expect(MOODS).toHaveLength(5)
+  it('yedi sabit an — DB CHECK ile aynı anahtarlar', async () => {
+    // `build_mood_pkg` (0169, 0269) geçersiz anahtarı reddediyor; ayrışırsa
+    // cron patlar. Bu test kod tarafının bekçisi.
+    // 2026-08-11 (migration 0269): su_siralar + dagittik_galiba eklendi.
+    expect(MOODS).toHaveLength(7)
     expect(MOODS.map((m) => m.key).sort()).toEqual(
-      ['gece3', 'gecesurus', 'gunduz', 'odak', 'sabah'].sort(),
+      ['gece3', 'gecesurus', 'gunduz', 'odak', 'sabah', 'su_siralar', 'dagittik_galiba'].sort(),
     )
   })
 })

@@ -12,7 +12,11 @@ import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
  */
 
 const Schema = z.object({
-  moodKey: z.enum(['gece3', 'gecesurus', 'gunduz', 'sabah', 'odak']),
+  moodKey: z.enum([
+    'gece3', 'gecesurus', 'gunduz', 'sabah', 'odak',
+    // 2026-08-11 (Efendim, mood kataloğu genişlemesi): migration 0269.
+    'su_siralar', 'dagittik_galiba',
+  ]),
   platforms: z.array(z.enum(['spotify'])).min(1).default(['spotify']),
 })
 

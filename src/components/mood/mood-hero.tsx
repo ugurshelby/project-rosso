@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Check, Loader2, ExternalLink } from 'lucide-react'
+import { Plus, Check, Loader2, ExternalLink, RefreshCw } from 'lucide-react'
 import type { MoodKey } from '@/lib/analytics/mood'
-import { moodExportDamgala } from '@/app/(dashboard)/playlists/mood/[key]/actions'
+import { moodExportDamgala, moodHaftalikSenkronAyarla } from '@/app/(dashboard)/playlists/mood/[key]/actions'
 import { MoodCover } from './mood-cover'
 import styles from './mood.module.css'
 
@@ -22,6 +22,13 @@ interface MoodHeroProps {
   exportedAt?: string | null
   /** Aktarılan playlist kimliği — "Spotify'da aç" bağlantısı için. */
   exportedPlaylistId?: string | null
+  /**
+   * Haftalık senkron açık mı (migration 0270, Efendim: "senkron et
+   * seçeneğini de açarak haftalık olarak playlistin güncellenmesini
+   * seçebilir"). Yalnız Spotify'a aktarılmışsa (`exportedPlaylistId` dolu)
+   * gösterilir — henüz eklenmemiş bir mood'da senkron edecek playlist yok.
+   */
+  weeklySyncEnabled?: boolean
 }
 
 type AddState = 'idle' | 'loading' | 'done' | 'error'
@@ -40,10 +47,25 @@ export function MoodHero({
   trackCount,
   exportedAt = null,
   exportedPlaylistId = null,
+  weeklySyncEnabled = false,
 }: MoodHeroProps) {
   // Başlangıç durumu SUNUCUDAN gelir — sayfa yenilenince kaybolmaz (0255).
   const [addState, setAddState] = useState<AddState>(exportedAt ? 'done' : 'idle')
   const [message, setMessage] = useState<string | null>(null)
+  const [syncOn, setSyncOn] = useState(weeklySyncEnabled)
+  const [syncBusy, setSyncBusy] = useState(false)
+
+  async function toggleWeeklySync() {
+    const next = !syncOn
+    setSyncBusy(true)
+    setSyncOn(next) // iyimser güncelleme — düşük riskli işlem (loading-states §3)
+    const res = await moodHaftalikSenkronAyarla(moodKey, next)
+    if (!res.ok) {
+      setSyncOn(!next) // geri al
+      setMessage(res.hata || 'Senkron ayarı kaydedilemedi.')
+    }
+    setSyncBusy(false)
+  }
 
   async function addToSpotify() {
     setAddState('loading')
@@ -84,7 +106,7 @@ export function MoodHero({
       style={{ ['--mood-tint' as string]: tint }}
     >
       <div className={styles.heroCover}>
-        <MoodCover moodKey={moodKey} size={240} />
+        <MoodCover moodKey={moodKey} size={240} priority />
       </div>
 
       <div className={styles.heroBody}>
@@ -123,6 +145,26 @@ export function MoodHero({
               <ExternalLink size={15} aria-hidden />
               Spotify’da aç
             </a>
+          )}
+
+          {/* Senkron seçeneği YALNIZ playlist Spotify'a eklendiyse anlamlı —
+              henüz eklenmemiş bir mood'da senkron edecek playlist yok. */}
+          {isDone && exportedPlaylistId && (
+            <button
+              type="button"
+              className={`${styles.syncToggle} ${syncOn ? styles.syncToggleOn : ''}`}
+              onClick={toggleWeeklySync}
+              disabled={syncBusy}
+              aria-pressed={syncOn}
+              aria-label={
+                syncOn
+                  ? 'Haftalık senkron açık — kapatmak için tıkla'
+                  : 'Haftalık senkron kapalı — açmak için tıkla'
+              }
+            >
+              <RefreshCw size={14} aria-hidden />
+              {syncOn ? 'Haftalık senkron açık' : 'Haftalık senkron et'}
+            </button>
           )}
           {message && (
             <span

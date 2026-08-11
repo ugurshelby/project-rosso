@@ -1,0 +1,29 @@
+/* HeroReveal — saf CSS fade+slide-in (2026-08-11, motion/react'ten çevrildi).
+   Eski spring: stiffness 280, damping 36 → görsel olarak hafif "overshoot"suz,
+   yumuşak yavaşlayan bir giriş. `cubic-bezier(0.16, 1, 0.3, 1)` (ease-out-expo
+   ailesi) aynı hissi verir: hızlı başlar, yumuşak biter, zıplama yok. */
+
+.reveal {
+  opacity: 0;
+  animation: hero-reveal-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  /* animation-delay component'ten inline style ile gelir (`delay` prop'u). */
+}
+
+@keyframes hero-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

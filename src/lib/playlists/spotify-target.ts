@@ -118,3 +118,56 @@ export async function addTracksToSpotify(
   }
   return { addedCount, events }
 }
+
+export interface ReplaceTracksResult {
+  ok: boolean
+  trackCount: number
+  error?: string
+}
+
+/**
+ * Playlist'in TÜM içeriğini verilen şarkı listesiyle DEĞİŞTİRİR
+ * (`PUT /playlists/{id}/tracks` — Spotify'ın "replace" uç noktası, `add`'in
+ * aksine mevcut şarkıları önce siler, sonra yeni listeyi yazar).
+ *
+ * 2026-08-11 (Efendim: mood playlist'leri "senkron et" açıksa haftalık
+ * güncellensin) için eklendi. `addTracksToSpotify`'dan FARKLI: o eklemeye
+ * devam eder (birikir), bu tam bir "bugünkü hâl budur" anlık görüntüsü yazar
+ * — haftalık senkron için doğru olan budur, eski hafta kalıntısı kalmamalı.
+ *
+ * ⚠ Spotify tek istekte max 100 URI kabul eder (`replace` dahil). 100'den
+ * fazla şarkı — mood listeleri max 50, bugün için sorun değil ama gelecekte
+ * büyürse ilk istek REPLACE, kalanlar ADD olmalı. Şimdilik 100 sınırı
+ * içinde kalındığı varsayılıyor (mood_pkg limiti 50, `MOOD_TRACK_LIMIT`).
+ */
+export async function replaceTracksOnSpotify(
+  userId: string,
+  targetPlaylistId: string,
+  trackIds: string[], // spotify track id'leri
+): Promise<ReplaceTracksResult> {
+  const token = await getSpotifyToken(userId)
+  if (!token) return { ok: false, trackCount: 0, error: 'no_token' }
+
+  if (trackIds.length > 100) {
+    return { ok: false, trackCount: 0, error: 'too_many_tracks_for_single_replace' }
+  }
+
+  const uris = trackIds.map((id) => `spotify:track:${id}`)
+  try {
+    const res = await fetchWithRetry(
+      `https://api.spotify.com/v1/playlists/${targetPlaylistId}/tracks`,
+      {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uris }),
+      },
+    )
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '')
+      return { ok: false, trackCount: 0, error: `${res.status} ${detail.slice(0, 160)}` }
+    }
+    return { ok: true, trackCount: trackIds.length }
+  } catch (err) {
+    return { ok: false, trackCount: 0, error: err instanceof Error ? err.message : String(err) }
+  }
+}

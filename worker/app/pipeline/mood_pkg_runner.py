@@ -30,10 +30,20 @@ logger = logging.getLogger("rosso.worker.mood_pkg_runner")
 #: gerekçe: cron gecikirse bir gün atlanmasın diye 24 değil 20.
 STALE_AFTER_HOURS = 20
 
-#: Beş sabit an. ⚠ `src/lib/analytics/mood.ts` → `MOODS` ile AYNI olmalı;
-#: `build_mood_pkg` geçersiz anahtarı reddeder (0169), yani ayrışma sessiz
-#: kalmaz — cron hata verir.
-MOOD_KEYS = ("gece3", "gecesurus", "gunduz", "sabah", "odak")
+#: Sabit anlar. ⚠ `src/lib/analytics/mood.ts` → `MOODS` ile AYNI olmalı;
+#: `build_mood_pkg` geçersiz anahtarı reddeder (0169, 0269), yani ayrışma
+#: sessiz kalmaz — cron hata verir.
+#: 2026-08-11 (Efendim, mood kataloğu genişlemesi): `su_siralar` +
+#: `dagittik_galiba` eklendi (migration 0269).
+MOOD_KEYS = (
+    "gece3",
+    "gecesurus",
+    "su_siralar",
+    "gunduz",
+    "sabah",
+    "odak",
+    "dagittik_galiba",
+)
 
 
 def run_mood_pkg(client: Any, force: bool = False) -> dict[str, Any]:

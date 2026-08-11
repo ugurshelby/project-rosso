@@ -59,9 +59,16 @@ export default async function RecapPage() {
           </section>
         </StaggerItem>
 
-        {/* ── İkili hızlı erişim kartı: Son Aylık + Son Yıllık ── */}
-        <StaggerItem>
-          <section aria-label="En son recaplar">
+        {/* ── İkili hızlı erişim kartı: Son Aylık + Son Yıllık ──
+            🔴 2026-08-11 (LCP turu) — kimlikli ölçüm bu bölümdeki
+            `.archiveCoverLayer`'ı `/recap`'in LCP elemanı gösterdi (8.6s).
+            `StaggerItem` İÇİNDEYKEN spring animasyonu bitene kadar
+            `opacity: 1`'e ulaşmıyordu (elementRenderDelay 1.053ms, neredeyse
+            resourceLoadDelay kadar). LCP adayı stagger'ın 3. sırasında
+            beklemek zorunda değil — bu bölüm `StaggerReveal`'in DIŞINA
+            alındı, anında görünür. Header ve Journey kartı stagger'da kalır
+            (onlar LCP adayı değil, ölçüldü). */}
+        <section aria-label="En son recaplar">
             <p className={styles.sectionEyebrow}>En Son</p>
             <div className={styles.latestRecapGrid}>
               {lastMonthlyRecap ? (
@@ -104,8 +111,7 @@ export default async function RecapPage() {
                 </div>
               )}
             </div>
-          </section>
-        </StaggerItem>
+        </section>
 
         {/* ── Arşiv — yıl bölümleri (2026-07-18, Efendim kararı: toggle kaldırıldı;
             kullanıcı "2023'e gideceğim" diye düşünür, "önce Aylık mı?" değil.

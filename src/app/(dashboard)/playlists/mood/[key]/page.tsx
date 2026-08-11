@@ -79,6 +79,7 @@ export default async function MoodDetailPage({ params }: PageProps) {
         trackCount={tracks.length - calismaAlani.hiddenTrackIds.length}
         exportedAt={calismaAlani.exportedAt}
         exportedPlaylistId={calismaAlani.exportedPlaylistId}
+        weeklySyncEnabled={calismaAlani.weeklySyncEnabled}
       />
 
       <section className={playlistDetailStyles.trackSection} aria-label="Şarkılar">

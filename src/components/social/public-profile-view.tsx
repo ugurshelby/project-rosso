@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useRef } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
@@ -17,11 +18,30 @@ import { useToast } from '@/components/ui/toast'
 import { ReportBlockMenu } from '@/components/social/report-block-menu'
 import { ShareButton } from '@/components/social/share-button'
 import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
-import { ListeningIntensityCard } from '@/components/profile/ListeningIntensityCard'
 import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
-import { StreakGenreCard } from '@/components/profile/StreakGenreCard'
-import { DiscoveryScoreCard } from '@/components/profile/DiscoveryScoreCard'
 import { TopArtistCard } from '@/components/profile/TopArtistCard'
+
+/**
+ * 🔴 2026-08-11 (LCP/TBT turu) — `/profile` en kötü skoru taşıyordu (0.46,
+ * TBT 1.730ms). `bootup-time`: sayfa script'i **9.129ms self-time**.
+ * Bu üç kart `usePrefersReducedMotion` + animasyon hesabı taşıyor ve hepsi
+ * "TAM AYNA" bölümünde (§262 yorumu) — galeriden SONRA, çoğu zaman fold
+ * altında. `next/dynamic(ssr:false)`: ilk hydration bunları beklemez,
+ * ayrı chunk'ta idle'da gelirler. `PublicProfileView` zaten `'use client'`
+ * olduğu için bu saf bir client-taraflı chunk bölünmesi — SSR kaybı yok.
+ */
+const ListeningIntensityCard = dynamic(
+  () => import('@/components/profile/ListeningIntensityCard').then((m) => m.ListeningIntensityCard),
+  { ssr: false },
+)
+const StreakGenreCard = dynamic(
+  () => import('@/components/profile/StreakGenreCard').then((m) => m.StreakGenreCard),
+  { ssr: false },
+)
+const DiscoveryScoreCard = dynamic(
+  () => import('@/components/profile/DiscoveryScoreCard').then((m) => m.DiscoveryScoreCard),
+  { ssr: false },
+)
 import { FollowListModal } from '@/components/social/follow-list-modal'
 import { getIdentityWordMeaning } from '@/lib/social/identity-word-meanings'
 import { interestLabel, promptQuestion, zodiacLabel } from '@/lib/social/profile-constants'
@@ -458,8 +478,25 @@ function Gallery({ photos, name, editable, managed }: {
         onTouchEnd={onTouchEnd}
       >
         {has ? (
+          // 🔴 2026-08-11 (LCP turu) — bu görsel /profile'ın LCP elemanı.
+          // Kimlikli ölçüm: resourceLoadDelay 3.536ms, LCP'nin %62'si.
+          // `PublicProfileView` tamamen 'use client' olduğu için görsel
+          // isteği ancak hydration bitip state kurulunca atılıyordu.
+          // `next/image`'a TAŞINMADI: proje `CoverArt` ile IntersectionObserver
+          // tabanlı özel bir lazy-proxy kullanıyor (bkz. cover-art.tsx) — bu
+          // sayfada `photos[idx]` zaten çözülmüş Storage URL'i, next/image
+          // remotePatterns eklemeden tek satırlık düzeltme yeterli:
+          // `fetchPriority="high"` tarayıcıya bu isteği ERKEN önceliklendirmesini
+          // söyler, hydration'ı beklemez.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photos[idx]} alt={`${name} fotoğraf ${idx + 1}`} className={styles.galleryImg} draggable={false} />
+          <img
+            src={photos[idx]}
+            alt={`${name} fotoğraf ${idx + 1}`}
+            className={styles.galleryImg}
+            draggable={false}
+            fetchPriority="high"
+            decoding="async"
+          />
         ) : (
           <span className={styles.galleryFallback} aria-hidden>{name.charAt(0).toUpperCase()}</span>
         )}

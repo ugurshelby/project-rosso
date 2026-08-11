@@ -1,18 +1,4 @@
 # Recap & Journey — design.md (★ BAĞLAYICI)
-
-> **Kapsam:** `/recap/[period_label]` story-deck **ekranları** (aylık 5 kart,
-> yıllık 10 kart) + `/journey`.
-> ⚠ **`/recap` liste sayfası BURAYA AİT DEĞİL** — o Dashboard katmanıdır.
-> Sınır: arşiv/liste = Dashboard, tam-ekran anlatı deneyimi = burası.
->
-> ★ Bu dosya bağlayıcıdır. Skill kullanılsa bile **skill buna biat eder.**
->
-> ⚠ **Fiili durum (2026-07-20):** Story Recap ekranları (`/recap/[period_label]`)
-> üç ayrı "tam viewport" arızası sonrası **tamamen silindi**, sayfa şu an boş
-> plaket (`empty.module.css`). Bu dosyanın Story Recap'e dair kuralları
-> **yeniden kurulacak mimari için bağlayıcı** — mevcut kodda karşılığı yok.
-> Journey (`/journey`) canlıda ve bu dosyaya göre çalışıyor.
-
 ---
 
 ## 1. Katmanın kimliği
@@ -26,8 +12,7 @@ Dashboard bir araçsa, burası bir **sahne**.
 
 ### Kalıcı felsefe kararı (2026-07-19, uygulandı)
 
-Efendim: *"**Algoritmik hikâye anlatıcılığı istemiyorum** recap ve journeyde
-şimdilik, belki ilerde olur ama AI entegrasyonu olmadan bu kısımlar berbat."*
+Efendim: *"**Algoritmik hikâye anlatıcılığı istemiyorum**
 
 **Bu katmanın en önemli kuralı:**
 

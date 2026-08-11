@@ -153,10 +153,11 @@
 .heroValue {
   font-family: var(--font-display);
   font-weight: 900;
-  /* 🔴 2026-08-10 — mobilde taşma. 2. ekranın KARDEŞİ olduğu için
-     birebir aynı kırığı paylaşıyordu (ölçüldü: 375px'te "24.1(").
-     Gerekçe ve hesap: manifesto-card.module.css `.heroValue`. */
-  font-size: min(29cqw, clamp(2.25rem, 29cqw, 9rem));
+  /* 🔴 2026-08-11 — 2. kartın KARDEŞİ; taşmayı da düzeltmeyi de paylaşır.
+     10 Ağu'daki `29cqw` HESAPLA konmuştu ve yetmedi: canlı ölçümde bu
+     kartta da kap 319px / metin 370px (51px taşma) çıktı.
+     Ölçüm ve gerekçe: manifesto-card.module.css `.heroValue`. */
+  font-size: min(24cqw, clamp(2rem, 24cqw, 9rem));
   line-height: 0.9;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;

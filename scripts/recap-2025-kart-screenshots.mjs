@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const BASE = 'https://project-rosso.vercel.app'
-const OUT = path.join('lighthouse', 'app-gorsel-denetim', '2026-08-10')
+const OUT = path.join('lighthouse', 'app-gorsel-denetim', '2026-08-11')
 const RECAP_PATH = '/recap/2025'
 
 const VIEWPORTS = [

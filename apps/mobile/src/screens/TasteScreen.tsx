@@ -18,7 +18,8 @@ import {
   Text,
 } from '@/components/ui'
 // FAZ 14.6: saatlik grafik ORTAK bileşenden — bu ekranın yerel kopyası silindi.
-import { HourlyBarChart } from '@/components/charts'
+// FAZ FRONTEND-PREMIUM madde 9: Tür DNA satırı da ortak bileşenden.
+import { GenreDnaBar, HourlyBarChart } from '@/components/charts'
 import {
   CHRONOTYPE_DESCRIPTION,
   CHRONOTYPE_LABEL,
@@ -26,7 +27,7 @@ import {
   usePatternPackage,
   useTastePackage,
 } from '@/lib/packages'
-import { formatNumber, formatPercentValue, titleCaseGenre } from '@/lib/format'
+import { formatNumber, titleCaseGenre } from '@/lib/format'
 import { getGenreColor } from '@/lib/genre-colors'
 import type { HomeStackParams } from '@/navigation/HomeNavigator'
 import { colors, radius, space } from '@/theme/tokens'
@@ -158,23 +159,11 @@ export function TasteScreen() {
                     const share = genreTotal > 0 ? Number(g.play_count) / genreTotal : 0
                     return (
                       <View key={g.genre} style={i > 0 ? styles.genreRowSpaced : undefined}>
-                        <View style={styles.genreHead}>
-                          <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
-                            {titleCaseGenre(g.genre)}
-                          </Text>
-                          {/* Yüzde: mono + tabular, accent DEĞİL (§3.1) */}
-                          <Text variant="num" style={styles.genrePct}>
-                            {formatPercentValue(share * 100)}
-                          </Text>
-                        </View>
-                        <View style={styles.genreTrack}>
-                          <View
-                            style={[
-                              styles.genreFill,
-                              { width: `${share * 100}%`, backgroundColor: getGenreColor(g.genre) },
-                            ]}
-                          />
-                        </View>
+                        <GenreDnaBar
+                          label={titleCaseGenre(g.genre)}
+                          share={share}
+                          color={getGenreColor(g.genre)}
+                        />
                       </View>
                     )
                   })}
@@ -300,16 +289,6 @@ const styles = StyleSheet.create({
   section: { marginTop: space[8] },
 
   genreRowSpaced: { marginTop: space[4] },
-  genreHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[3] },
-  genrePct: { fontSize: 14, color: colors.textSecondary },
-  genreTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.surfaceHi,
-    overflow: 'hidden',
-    marginTop: space[2],
-  },
-  genreFill: { height: '100%', borderRadius: 3 },
 
   chart: {
     flexDirection: 'row',

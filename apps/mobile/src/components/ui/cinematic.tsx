@@ -221,10 +221,21 @@ export function CinematicCard({
   style,
   /** Yoğun varyant: hero kartları için biraz daha güçlü ışık. */
   emphasis = false,
+  /**
+   * Double-Bezel (FAZ FRONTEND-PREMIUM madde 15, spec §1.6) — dış kabuk
+   * (`bgSunken` zemin + hairline + büyük radius) içinde bu kartın normal
+   * gövdesi bir kademe küçük radius'la oturur. `Card`'daki `bezel`
+   * dokümantasyonuyla aynı desen, `DataScreen`/`AutomationsScreen`'in ana
+   * kartlarına uygulanıyor.
+   */
+  bezel = false,
   ...rest
-}: ViewProps & { emphasis?: boolean }) {
-  return (
-    <View style={[styles.card, emphasis ? shadow.raised : shadow.card, style]} {...rest}>
+}: ViewProps & { emphasis?: boolean; bezel?: boolean }) {
+  const inner = (
+    <View
+      style={[styles.card, bezel ? styles.cardBezelInner : emphasis ? shadow.raised : shadow.card, style]}
+      {...rest}
+    >
       <LinearGradient
         colors={
           emphasis
@@ -244,6 +255,10 @@ export function CinematicCard({
       {children}
     </View>
   )
+
+  if (!bezel) return inner
+
+  return <View style={styles.cardBezelOuter}>{inner}</View>
 }
 
 /**
@@ -324,6 +339,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.litHighlight,
   },
   topLightStrong: { backgroundColor: colors.litHighlightStrong },
+
+  /** Double-Bezel — bkz. `Card`/`shared-styles.ts`'teki aynı desenin dokümantasyonu. */
+  cardBezelOuter: {
+    backgroundColor: colors.bgSunken,
+    borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: space[1],
+  },
+  cardBezelInner: {
+    ...shadow.card,
+    borderRadius: radius.lg,
+  },
 
   /** Kapak üstü karartma — metin kontrastı için (dashboard §7). */
   artworkScrim: { backgroundColor: 'rgba(10, 9, 16, 0.62)' },

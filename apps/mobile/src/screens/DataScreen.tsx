@@ -47,7 +47,7 @@ export function DataScreen() {
 
   if (connections.isError) {
     return (
-      <Screen atmosphere={false}>
+      <Screen>
         <EmptyState
           tone="error"
           title="Bağlantılar yüklenemedi"
@@ -64,7 +64,7 @@ export function DataScreen() {
   const anyConnected = list.some((c) => c.connected)
 
   return (
-    <Screen atmosphere={false}>
+    <Screen>
       <ScreenScroll
         refreshControl={
           <RefreshControl
@@ -99,7 +99,7 @@ export function DataScreen() {
           {connections.isLoading ? (
             <SkeletonCard lines={3} height={120} />
           ) : (
-            <CinematicCard>
+            <CinematicCard bezel>
               {list.map((c, i) => (
                 <React.Fragment key={c.platform}>
                   {i > 0 ? <Divider /> : null}
@@ -162,7 +162,7 @@ export function DataScreen() {
 
         {/* ── Otomasyonlara geçiş ── */}
         <View style={styles.section}>
-          <CinematicCard>
+          <CinematicCard bezel>
             <SettingRow
               icon="repeat-outline"
               title="Otomasyonlar"

@@ -52,6 +52,25 @@ export const sharedStyles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardFlat: { backgroundColor: colors.surfaceHi },
+  /*
+   * Double-Bezel dış kabuk (FAZ FRONTEND-PREMIUM madde 15, spec §1.6) —
+   * `bgSunken` zemin (iç çekirdeğin `surface`inden bir ton koyu, "kap"
+   * hissi) + hairline kenarlık + büyük radius + küçük padding. İç
+   * çekirdek (`cardBezelInner`) bunun içinde bir kademe küçük radius'la
+   * oturur — concentric (iç içe geçen) eğriler.
+   */
+  cardBezelOuter: {
+    backgroundColor: colors.bgSunken,
+    borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: space[1],
+  },
+  /** İç çekirdek radius'u: dış `radius.xl`den bir kademe küçük (concentric). */
+  cardBezelInner: {
+    ...shadow.card,
+    borderRadius: radius.lg,
+  },
   cardTopLight: {
     position: 'absolute',
     top: 0,

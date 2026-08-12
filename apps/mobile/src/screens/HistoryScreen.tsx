@@ -82,7 +82,7 @@ export function HistoryScreen() {
   }
 
   return (
-    <Screen atmosphere={false}>
+    <Screen>
       <View style={styles.controls}>
         <SegmentedControl
           label="İçerik türü"
@@ -223,6 +223,21 @@ export function HistoryScreen() {
                   radius={tab === 'artists' ? radius.full : radius.md}
                   style={styles.cover}
                 />
+                {/*
+                  FAZ FRONTEND-PREMIUM ek madde (spec §1.4) — atmosfer açıldı
+                  (bkz. Screen), ızgara hücreleri de zeminden ince bir kenarlık
+                  + üstten hafif ışıkla ayrışsın. Kapak zaten görsel ağırlığı
+                  taşıdığı için ağır bir CinematicCard sarmalayıcısı
+                  gerekmiyor — yalnız §19.2 "kenarlık = ışığın değdiği yerin
+                  ipucu" ilkesinin hafif bir uygulaması.
+                */}
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.coverBorder,
+                    tab === 'artists' && styles.coverBorderRound,
+                  ]}
+                />
                 {/* Sıra rozeti: scrim'li, accent DEĞİL (§3.1) */}
                 <View style={styles.rank}>
                   <Text variant="eyebrow" color={colors.textPrimary}>
@@ -272,6 +287,17 @@ const styles = StyleSheet.create({
   ctaWrap: { marginTop: space[4], marginBottom: space[6] },
   coverWrap: { width: '100%', aspectRatio: 1 },
   cover: { width: '100%', height: '100%' },
+  /**
+   * Kapak üstü ince kenarlık — hairline (§20.4: kenarlık bir SINIR değil,
+   * ışığın değdiği yerin ipucu). Kapağın kendi `radius.md`'sine uyar.
+   */
+  coverBorder: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  coverBorderRound: { borderRadius: radius.full },
   rank: {
     position: 'absolute',
     top: space[2],

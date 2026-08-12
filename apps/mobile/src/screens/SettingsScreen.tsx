@@ -102,7 +102,7 @@ export function SettingsScreen() {
   const a = account.data
 
   return (
-    <Screen atmosphere={false}>
+    <Screen>
       <ScreenScroll>
         {/* ── Hesap özeti ── */}
         {account.isLoading ? (
@@ -269,7 +269,7 @@ export function SettingsScreen() {
             hangi platformun bağlı olduğunu Ayarlar'da göremiyordu. */}
         <View style={styles.section}>
           <SectionHeader title="Bağlantılar" />
-          <CinematicCard>
+          <CinematicCard bezel>
             {platforms.isLoading ? (
               <Text variant="label" color={colors.textTertiary}>
                 Yükleniyor…
@@ -369,6 +369,7 @@ function BentoTile({
       style={styles.bentoTile}
       onPress={onPress}
       accessibilityLabel={`${title} — ${desc}`}
+      bezel
     >
       <View style={styles.bentoIcon}>
         <Ionicons name={icon} size={17} color={colors.textSecondary} />

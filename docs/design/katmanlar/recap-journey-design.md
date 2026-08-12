@@ -75,7 +75,13 @@ Dark zemini tutar, Glass veriyi görselin üstünde yüzdürür.
   arka plan sanat eserinden gelir.
 - Metin **her zaman** görselin üstünde: scrim/gradient **zorunlu**
   (`linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.8))` deseni).
-- Tür-bazlı gradyanlar (`genre-palettes`) kart zemininde kullanılır.
+- ⚠ Güncelliğini yitirmiş referans (2026-08-12 denetiminde bulundu): kod
+  `genre-palettes` diye bir modül **hiç import etmiyor** (Recap'te de
+  Journey'de de). Journey renk seçimi bilinçli olarak **tür değil
+  yolculuğun evresine** bağlı (`lib/journey/palette.ts`, 2026-07-25 felsefe
+  kararı: "7 yıl aynı iki tür dinlenmişse tür-paleti iki renk arasında
+  gidip gelir, yolculuk hissi kırılır"). Recap kartları renklerini kart
+  temasından/görselden alır, ayrı bir tür-palet sistemi yok.
 - **Ops-teal yasak** (Admin imzası).
 
 **⚠ Tür gradyanı + okunabilirlik scrim'i BİRLEŞTİRME kuralı:** §9'daki "tek

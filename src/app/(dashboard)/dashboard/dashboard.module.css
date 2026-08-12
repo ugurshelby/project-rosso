@@ -173,27 +173,13 @@
   }
 }
 
-/* Legacy — kept for compatibility if referenced elsewhere */
-.actionsGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-4);
-}
-
-@media (max-width: 768px) {
-  .actionsGrid {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
-}
-
 .actionCard {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-6);
   border: 1px solid var(--color-border);
-  border-radius: 2px;
+  border-radius: var(--radius-lg);
   /* Işık üstten gelir (dashboard-design.md §3.2) */
   background: linear-gradient(
     155deg,
@@ -249,7 +235,7 @@
   width: 36px;
   height: 36px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-md);
   color: var(--color-text-secondary);
   flex-shrink: 0;
 }
@@ -291,7 +277,7 @@
   gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
   border: 1.5px solid var(--color-accent);
-  border-radius: 2px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--color-accent) 6%, var(--color-bg-elevated));
   position: relative;
   overflow: hidden;

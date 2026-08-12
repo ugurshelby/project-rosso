@@ -84,8 +84,8 @@ ve 8pt disiplinine uyar; ayrışma **ton + tipografi imzasıyla** kurulur:
 
 | Katman | Kapsam | Tipografi imzası | Renk kimliği |
 |---|---|---|---|
-| **Marketing** | landing, pricing, blog, help | Archivo Black display + italik-Geist tek imza kelime (`.leadEmphasis`) | Amber accent, sıcak charcoal — davetkâr |
-| **Dashboard** (çapa) | dashboard, taste, playlists, data, settings | Geist UI + **Bebas Neue** sayısal display + Geist Mono teknik | Amber accent, nötr Hi-Fi |
+| **Marketing** | landing, pricing, blog, help | Archivo Black display + italik-Geist tek imza kelime (`.leadEmphasis`) | Gümüş spot + rose/violet/wine dekoratif — "Sinematik Gece" (`landing-design.md` §3), Dashboard'dan kasıtlı ayrı |
+| **Dashboard** (çapa) | dashboard, taste, playlists, data, settings | Geist UI + **Bebas Neue** sayısal display + Geist Mono teknik | Deep Violet accent (`--accent: #7C5CFF`), nötr Hi-Fi |
 | **Sosyal** | keşfet, mesajlar, profil | **Barlow Semi Condensed** isim/başlık + Geist iskelet | Dashboard paleti |
 | **Story Recap** (anlatı) | story deck'ler (aylık/yıllık) | **Archivo Black** poster display + mono etiket | Görsel-ağır kartlar |
 | **Journey** (imza) | journey/* | **Bodoni Moda Italic** + **Barlow SC 900** ("Recoleta + Berthold" kontrastı) | Dönem paletleri |
@@ -127,8 +127,11 @@ yorgunluğu) yaratır ve ucuz görünür. Onun yerine çok koyu, hafif sıcak k�
     Kullanıcı burada dinlenir; bilgi taşınmaz.
 *   **%30 — İkincil / grafit:** Kartlar, kenarlıklar, nav, birincil/ikincil metin blokları.
     Yapısal hiyerarşi burada kurulur — accent değil.
-*   **%10 — Accent (Amber):** Birincil aksiyon, aktif durum, **tek** kritik vurgu.
-    `--color-accent: #F59E0B`. Asla bu orandan fazla kullanma; aksi halde "premium" hissi kaybolur.
+*   **%10 — Accent:** Birincil aksiyon, aktif durum, **tek** kritik vurgu.
+    ⚠ Aktif accent rengi için bu belgeye değil `katmanlar/dashboard-design.md`
+    §3'e bakın (kanonik: Deep Violet `--accent: oklch(59.9% 0.230 286.2)` ≈
+    `#7C5CFF`, `src/app/globals.css:45`). Asla bu orandan fazla kullanma;
+    aksi halde "premium" hissi kaybolur.
 
 **Samurai Jack'ten pratik ders (UI'ya çeviri):**
 
@@ -150,10 +153,16 @@ squint testi de muhtemelen kırılır.
 - Dashboard'da tüm metrik kartları eşit accent ağırlığında
 - Settings'te çoklu accent paleti seçici (renk bütçesi dağıtır)
 
-> **Codebase kanonik accent'i:** `--color-accent: #F59E0B` (amber). Tasarım dökümanındaki
-> "Rosso Garnet" (`--rosso-500: #D23B2E`) gelecekteki palet seçeneği olarak saklanır,
-> ancak **aktif production accent AMBER'dir**. globals.css'teki `--color-accent` her
-> şeyin single source of truth'udur.
+> ⚠ **Güncelliğini yitirmiş referans (2026-08-12 denetiminde bulundu):** Bu
+> paragraf eskiden burada Amber'i (`#F59E0B`) "aktif production accent" diye
+> tanımlıyordu — kod bunu doğrulamıyor. **Codebase kanonik accent'i Deep
+> Violet'tir** (`--accent: oklch(59.9% 0.230 286.2)` ≈ `#7C5CFF`,
+> `src/app/globals.css:45`), tek kaynak `katmanlar/dashboard-design.md` §3
+> ("Palet seçici YOKTUR, tek palet tek dil"). Aşağıdaki §2.2'deki token bloğu
+> (Amber/Garnet renk adları, `--radius-md: 12px` vb.) de gerçek `globals.css`
+> ile birebir eşleşmiyor — bu bölüm ilham/bağlam kaynağıdır (bkz. dosya başı
+> AGENT DIRECTIVE), kanonik değerler için her zaman gerçek kodu ve
+> `katmanlar/` anayasalarını esas alın.
 
 ### 2.2 Canonical Tokens (CSS Variables)
 Tüm renkler CSS değişkeni olarak tanımlanır; bileşenlerde hardcoded hex **yasak**.

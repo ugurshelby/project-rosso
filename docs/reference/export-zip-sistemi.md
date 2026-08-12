@@ -195,7 +195,25 @@ işlenir — ek kod gerekmez.
 
 ### Özellik Kilidi
 
-Account Data ve Technical Log ZIP'leri geç geldiği için UI'da özellik kilidi sistemi devrededir. Hangi özelliğin hangi veriye bağlı olduğu: `docs/reference/veri-ozellik-kilit-haritasi.md`
+Account Data ve Technical Log ZIP'leri geç geldiği için UI'da özellik kilidi sistemi devrededir. Kaynak: `src/lib/phase/read.ts` (`ROUTE_CAPABILITY`, `isRouteUnlocked`, `shouldShowPhasePanel`) — ayrı bir harita dosyası yok, kilit mantığı doğrudan bu modülde.
+
+### Ürüne bağlanmış olan yüzeyler (2026-08-12 ölçümü)
+
+FAZ EXPORT-ENTEGRASYON planında uzun süre "hangi ekranda kullanılacağı
+bağlayıcı karara bağlanmadı" notu vardı — ölçüldü, bu artık **doğru değil**,
+veri zaten iki koldan tüketiliyor:
+
+- **KVKK "verilerimi indir" API'si:** `/api/account/export-data` →
+  `src/lib/account/data-export.ts` (`DIRECT_TABLES`: `liked_songs_events`,
+  `playlist_track_events`, `car_sessions`, `user_export_signals`,
+  `podcast_events`) — GDPR Art. 20 / KVKK m.11 veri taşınabilirliği paketi.
+- **Ürün ekranları:** `car_sessions` → recap Manifesto kartı
+  (`manifesto-card.tsx`); `liked_songs_events`/`playlist_track_events` →
+  `/playlists/liked` ve `/playlists/[id]` sayfaları.
+
+Kalan gerçek boşluk varsa (ör. `technical_log` verisinin hiç UI'ye
+çıkmaması) yeni bir ölçümle ayrıca doğrulanmalı — bu not "tamamen bitti"
+demiyor, yalnız "sıfırdan başlanacak" varsayımının yanlış olduğunu belgeliyor.
 
 ---
 

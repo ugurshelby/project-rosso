@@ -342,13 +342,20 @@ belirir. L3 skalerlerinin L2 fallback'i vardır (§1.13) — L3 gelince gerçek 
 keskinleşir, boş kutu yok.
 
 **Yeni/genişletilecek bileşenler (kod aşaması iş listesi):**
-- `analytics/identity.ts` → decay/evergreen/iki-şerit/davranışsal katman + olgunluk %.
-- Yeni bileşen: iki şerit ("Şu An"/"Değişmeyenler") yan yana.
-- `GenreDNA` → "hesaplanıyor %X" rozeti + kısmi tür durumu.
-- L1 kilitli-önizleme sarmalayıcı + Spotify uzun-vade top.
-- `spotify-export.tsx` → katman algılama + L2/L3 durum rozetleri.
-- Davranışsal katman kartı (ritim/shuffle/sadakat/coğrafya).
-- L3 seviye-atlama toast + "yeni" işareti.
+> ⚠ Durum notu (2026-08-12): A/B/C/F kapatıldı — ayrıntı `logs/2026-08-12.md`
+> ve `docs/superpowers/specs/2026-08-12-taste-kademeli-acilim-design.md`.
+> `analytics/identity.ts`'in decay/evergreen/olgunluk hesabı zaten
+> `taste-profile.ts`/`user_taste_profile`'da mevcuttu (bu liste yazıldığında
+> bilinmiyordu) — yeni RPC yazılmadı, mevcut veri bileşenlere bağlandı.
+- ✅ Yeni bileşen: iki şerit ("Şu An"/"Değişmeyenler") yan yana — `TwoStrips`.
+- ✅ `GenreDNA` → "hesaplanıyor %X" rozeti + kısmi tür durumu.
+- ✅ L1 kilitli-önizleme sarmalayıcı + Spotify uzun-vade top — `L1TastePreview`.
+- ✅ L3 seviye-atlama toast — `L3LevelUpToast` ("yeni" işareti kapsam dışı
+  bırakıldı, mevcut kodda hiç emsali yoktu).
+- ⏳ `spotify-export.tsx` → katman algılama + L2/L3 durum rozetleri (madde A'nın
+  UI kısmı, henüz yapılmadı — `has_l2`/`has_l3` veri olarak hazır).
+- ⏳ Davranışsal katman kartı (ritim/shuffle/sadakat/coğrafya) — henüz yapılmadı.
+- ⏳ E (L3 farkındalığı onboarding'de) — bilinçli olarak ayrı faza bırakıldı.
 
 ---
 

@@ -130,16 +130,23 @@ Yanlış giderse production beyaz ekran.
   tutarlılık için muhtemelen ilgili stack'lerin geri kalanının)
   `headerTitleStyle`'ı Bebas Neue'ye çevrilir. Ayrı, küçük bir tur.
   ```
-- [ ] 2) **Marketing:** `marketing.module.css:1478` (`.featureGrid`) ve
+- [x] 2) **Marketing:** `.featureGrid` (`marketing.module.css:1474`) ve
   ```
-  `:1941` (`.steps`) — `repeat(3,1fr)` asimetrik `2fr 1fr`/zig-zag'a
-  çevrilir. Spec §5.4.
+  `.steps` (`:1948` medya sorgusu) — sütun sayısı `repeat(3,1fr)` kaldı
+  (içerik 6 eşit-önemli özellik / 3 sıralı adım, boyut hiyerarşisi yapay
+  olurdu) ama orta kart/adım `nth-child(2)` ile dikeyde zig-zag kayar
+  (`margin-top: var(--space-8)`), saf simetri kırılır. `align-items:
+  stretch → start` değişti. Spec §5.4.
   ```
-- [ ] 3) **Marketing:** `marketing.module.css:108-128` navbar
+- [x] 3) **Marketing:** `marketing.module.css:108-128` navbar
   ```
-  glassmorphism değerleri kanonik spec'e çekilir
-  (`blur(24px) saturate(1.4)` + `rosso-design-system.md` §5.1'deki
-  background/border/shadow formülü) — Efendim kararı 2026-08-12. Spec §5.3.
+  glassmorphism tam kanonik CSS'e çekildi — `blur(24px) saturate(1.4)`,
+  `background: color-mix(in srgb, var(--color-bg-elevated) 72%,
+  transparent)`, `border: 1px solid rgba(255,255,255,0.07)`,
+  `box-shadow: inset 0 1px 0 rgba(255,255,255,0.06)` — Efendim onayıyla
+  `--color-bg-elevated` dahil birebir uygulandı (Marketing'in kendi
+  `--color-bg-sunken` tonu değil). Radius/padding/positioning Marketing'e
+  özel kaldı. Efendim kararı 2026-08-12. Spec §5.3.
   ```
 - [x] 4) **Recap:** `globals.css:297` `html:has(body.recap-deck-open)`
   ```
@@ -148,27 +155,33 @@ Yanlış giderse production beyaz ekran.
   adı hedeflediği için `html` kilidi hiç çalışmıyordu (body'deki kilit
   `recap-stage.module.css:40`'ta ayrıca zaten doğruydu). Spec §3.2.
   ```
-- [ ] 5) **Dashboard:** `dashboard.module.css:177-181` kullanılmayan
+- [x] 5) **Dashboard:** `dashboard.module.css`'teki kullanılmayan
   ```
-  "Legacy" `.actionsGrid { repeat(3,1fr) }` bloğu silinir. Spec §4.2.
+  "Legacy" `.actionsGrid { repeat(3,1fr) }` bloğu silindi (TSX'te 0
+  referans doğrulandı). Spec §4.2.
   ```
-- [ ] 6) **Dashboard:** `dashboard.module.css:196,252,294` hardcoded
+- [x] 6) **Dashboard:** `.actionCard`/`.lastPlayedCard` hardcoded
   ```
-  `border-radius: 2px` → `--radius-md`/`--radius-lg` token'ına çevrilir.
-  Spec §4.3.
+  `border-radius: 2px` → `--radius-lg` (gövde kartı), `.actionIcon` →
+  `--radius-md` (küçük ikon kutusu). Spec §4.3.
   ```
-- [ ] 7) **Marketing:** `marketing-surfaces.css:103` +
+- [x] 7) **Marketing:** `marketing-surfaces.css:103` (`.mkt-btn-primary`) +
   ```
-  `marketing.module.css:1228` hardcoded `border-radius: 6px` →
-  `--radius-md` token'ına çevrilir. Spec §5.2.
+  `marketing.module.css:1229` (`.navCta`/`.ctaPrimary`) hardcoded
+  `border-radius: 6px` → `--radius-md` token'ına çevrildi. Spec §5.2.
   ```
-- [ ] 8) **Belge güncellemeleri** (kod dokunulmaz):
+- [x] 8) **Belge güncellemeleri** (kod dokunulmaz):
   ```
-  `rosso-kimligi/rosso-design-system.md` §2.1-2.2'deki Amber referansı
-  Deep Violet'e düzeltilir (spec §6.1) · `recap-journey-design.md` §3
-  genre-palettes cümlesi evre-bazlı palete güncellenir (spec §2.4) ·
-  aynı belgenin Marketing özet tablosundaki "Amber accent" satırı
-  gümüşe düzeltilir (spec §5.1).
+  `rosso-kimligi/rosso-design-system.md` §2.1-2.2'deki Amber
+  referansları (2 yer: %10 dağılım paragrafı + "codebase kanonik
+  accent'i" bloğu) kaldırılıp `dashboard-design.md` §3'e (Deep Violet)
+  yönlendirme koyuldu — token bloğunun tamamı yeniden yazılmadı, "ilham
+  kaynağı" uyarısı eklendi (spec §6.1) · `recap-journey-design.md` §3
+  genre-palettes cümlesi güncellendi — kod hem Recap'te hem Journey'de
+  bu modülü hiç import etmiyor, doğrulandı (spec §2.4) · aynı belgenin
+  §1.5 katman tablosunda Marketing VE Dashboard satırları düzeltildi
+  (ikisi de "Amber accent" diyordu — Marketing artık gümüş/rose/violet/
+  wine, Dashboard Deep Violet) (spec §5.1).
   ```
 
 **Orta efor (9-13):**

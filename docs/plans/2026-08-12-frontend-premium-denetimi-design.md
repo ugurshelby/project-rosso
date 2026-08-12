@@ -560,21 +560,21 @@ Tüm 15 madde artık doğrudan uygulanabilir — açık karar kalmadı.
 
 | # | Madde | Sınıf | Efor | Etki |
 |---|---|---|---|---|
-| 1 | Mobil: 5 ekranda atmosfer açılır + başlık fontu (§1.2) | 3 | Düşük | Yüksek |
+| 1 | ✅ Mobil: 5 ekranda atmosfer açılır + başlık fontu (§1.2) | 3 | Düşük | Yüksek |
 | 2 | Marketing: `.featureGrid`/`.steps` 3-eşit-kart düzeltmesi (§5.4) | 3 | Düşük | Orta |
 | 3 | Marketing: navbar glassmorphism kanonik değere çekilir (§5.3) | 3 | Düşük | Orta |
-| 4 | Recap: `html` overflow kilidi sınıf adı düzeltmesi (§3.2) | 3 | Düşük | Düşük (ama arıza sicilini kapatır) |
+| 4 | ✅ Recap: `html` overflow kilidi sınıf adı düzeltmesi (§3.2) | 3 | Düşük | Düşük (ama arıza sicilini kapatır) |
 | 5 | Dashboard: ölü "Legacy" 3-kart bloğu silinir (§4.2) | 3 | Düşük | Düşük (temizlik) |
 | 6 | Dashboard: hardcoded `2px` radius düzeltmesi (§4.3) | 3 | Düşük | Düşük |
 | 7 | Marketing: `--radius-md` token geçişi (§5.2) | 3 | Düşük | Düşük |
 | 8 | Belge güncellemeleri (§6.1, §2.4, §5.1) — kod dokunulmaz | 1 | Düşük | Orta (gelecek karışıklığı önler) |
-| 9 | Mobil: Tür DNA barı `HourlyBarChart`/web Genre DNA kalitesine yükseltilir (§1.3) | 3 | Orta | Yüksek |
-| 10 | Recap: Kart 7 "En Yoğun Gün" glow/ambient eklenir (§3.3) | 3 | Orta | Orta |
-| 11 | Journey: yıl geçişine `AnimatePresence`+spring eklenir (§2.2) | 3 | Orta | Yüksek |
-| 12 | Journey: bento hücreleri token'a taşınır + hover eklenir (§2.3) | 3 | Orta | Orta |
+| 9 | ✅ Mobil: Tür DNA barı `HourlyBarChart`/web Genre DNA kalitesine yükseltilir (§1.3) | 3 | Orta | Yüksek |
+| 10 | ✅ Recap: Kart 7 "En Yoğun Gün" glow/ambient eklenir (§3.3) | 3 | Orta | Orta |
+| 11 | ✅ Journey: yıl geçişine `AnimatePresence`+spring eklenir (§2.2) | 3 | Orta | Yüksek |
+| 12 | ✅ Journey: bento hücreleri token'a taşınır + hover eklenir (§2.3) | 3 | Orta | Orta |
 | 13 | Marketing: Pricing paylaşılan primitiflere taşınır (§5.5) | 3 | Orta | Düşük (bakım) |
 | 14 | Dashboard: buton/toggle atomizasyonu (§4.5) | 3 | Yüksek | Düşük (uzun vadeli sağlamlık) |
-| 15 | Mobil: Double-Bezel tekniği bento kartlarına (§1.6) | 3 | Yüksek | Yüksek |
+| 15 | ✅ Mobil: Double-Bezel tekniği bento kartlarına (§1.6) | 3 | Yüksek | Yüksek |
 
 ### 7.3 Sonraki adım
 

@@ -136,12 +136,17 @@
     grid-auto-flow: dense;
   }
   .cellGenre     { grid-column: span 3; grid-row: span 2; }
-  .cellDiscovery { grid-column: span 3; grid-row: span 1; }
-  .cellVolume    { grid-column: span 3; grid-row: span 1; }
+  /* Discovery/Volume eşit 3/3 yerine asimetrik 2/4 — Volume (büyük sayı +
+     3 sinyal) Discovery'den (tek yüzde + 2 sinyal) daha fazla veri taşıyor,
+     grid oranı bunu yansıtır (dashboard-design.md: "3 eşit kart yasak"
+     ilkesiyle aynı aile). */
+  .cellDiscovery { grid-column: span 2; grid-row: span 1; }
+  .cellVolume    { grid-column: span 4; grid-row: span 1; }
   .cellMosaic    { grid-column: span 6; }
 }
 
-/* Cam katman */
+/* Cam katman — kanonik Liquid Glass token'ları (dashboard-design.md ile aynı
+   dil, rosso-kimligi/rosso-design-system.md §2). */
 .cell {
   min-width: 0; /* grid taşma koruması */
   display: flex;
@@ -149,10 +154,16 @@
   gap: var(--space-2);
   padding: var(--space-5);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-border);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cell:hover {
+  background: color-mix(in srgb, var(--glass-fill), white 3%);
+  border-color: color-mix(in srgb, var(--glass-border), white 8%);
 }
 
 .cellLabel {

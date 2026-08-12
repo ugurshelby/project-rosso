@@ -578,7 +578,8 @@ Tüm 15 madde artık doğrudan uygulanabilir — açık karar kalmadı.
 
 ### 7.3 Sonraki adım
 
-Bu spec onaylandıktan sonra `writing-plans` skill'i ile uygulama planına
-dönüştürülecek. Kapsamın büyüklüğü nedeniyle (5 alt-alan, ~30 madde) plan
-muhtemelen katman başına ayrı bir uygulama turu olarak yapılandırılacak —
-mobil app ve Journey en yüksek etkili olduğu için önerilen başlangıç noktaları.
+**Efendim'in kararı (2026-08-12): ayrı bir uygulama planı yazılmayacak.**
+Bu spec'in §7.2'deki 15 maddesi doğrudan `docs/plans/00-rosso-ana-plan.md`'a
+bir FAZ olarak taşındı (checkbox listesi, aynı efor/etki sırası). Bu dosya
+kaynak referans olarak kalır; uygulama ilerledikçe her madde ana plandan
+işaretlenip silinir (CLAUDE.md §5 / `docs/README.md` belge yaşam döngüsü).

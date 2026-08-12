@@ -53,6 +53,12 @@
   --on-accent:     oklch(14.5% 0.015 291.1);
   --glow:          oklch(58.2% 0.237 277.5 / 0.25);
 
+  /* ─── Liquid Glass (dashboard-design.md §Liquid Glass) ───
+     Kanonik: rosso-kimligi/rosso-design-system.md §2 + stiller/glassmorphism.md.
+     Yarı-şeffaf dolgu + backdrop-blur(12-20px) + ince iç kenarlık kompozisyonu. */
+  --glass-fill:    rgba(255, 255, 255, 0.04);
+  --glass-border:  rgba(255, 255, 255, 0.08);
+
   /* ─── Mood hero kartı (Listeler — tek bilinçli renk sapması, §4.1) ─── */
   --mood-hero-bg:     oklch(22% 0.035 305);
   --mood-hero-border: oklch(32% 0.065 35);
@@ -294,8 +300,8 @@ body {
    görüntülerinde sağdaki kaydırma çubuğu buradan geliyordu. Deck zaten
    position:fixed olduğu için sayfanın kayacak bir içeriği yok; kalan
    çubuk saf artıktı ve "tam ekran odak" hissini bozuyordu. */
-html:has(body.recap-deck-open),
-body.recap-deck-open {
+html:has(body.recap-stage-open),
+body.recap-stage-open {
   overflow: hidden;
   overscroll-behavior: none;
   /* İçerik yüksekliğinin viewport'u aşmasını kaynağında engelle. */

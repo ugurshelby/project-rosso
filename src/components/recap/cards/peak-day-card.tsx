@@ -42,6 +42,7 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
 
   return (
     <div className={styles.frame}>
+      <div className={styles.glow} aria-hidden />
       <div className={styles.content}>
         <motion.div
           className={styles.hero}

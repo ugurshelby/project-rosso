@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
+import { motion } from 'motion/react'
 import { Music } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
@@ -250,7 +251,15 @@ export function JourneyView({
                     Yıl → ritüel rozeti (varsa, çoklu olabilir) → mikro başlık
                     (varsa). Milestones cevaplanmamışsa mikro başlık gösterilmez —
                     kapak sade kalır, boş alan bırakmaz. */}
-                <div className={styles.yearCover}>
+                <motion.div
+                  className={styles.yearCover}
+                  initial={reduced ? false : { opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-15% 0px' }}
+                  transition={
+                    reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 34 }
+                  }
+                >
                   <header className={styles.yearHead}>
                     <span className={styles.yearNum}>{y.year}</span>
                     {eraLabel ? (
@@ -272,7 +281,7 @@ export function JourneyView({
                       ))}
                     </ul>
                   )}
-                </div>
+                </motion.div>
 
                 {/* Bento */}
                 <div className={styles.bento}>

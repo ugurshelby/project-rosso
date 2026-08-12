@@ -9,7 +9,25 @@
   overflow: hidden;
 }
 
+/* Manifesto/obsession ile aynı ambient dil — TEK katman radial glow
+   (design.md §3/§9: çok katmanlı blur "kirli leke" riski). Sinyal
+   tepeden geliyor: gün boyunca biriken dinlemenin ağırlığı yukarıdan
+   çöküyor hissi, imza bloğunun arkasında yumuşak bir odak. */
+.glow {
+  position: absolute;
+  inset: -15% -10% auto -10%;
+  height: 65%;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    transparent 68%
+  );
+  pointer-events: none;
+}
+
 .content {
+  position: relative;
+  z-index: 1;
   height: 100%;
   width: 100%;
   min-width: 0;

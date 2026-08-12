@@ -141,10 +141,12 @@ Yanlış giderse production beyaz ekran.
   (`blur(24px) saturate(1.4)` + `rosso-design-system.md` §5.1'deki
   background/border/shadow formülü) — Efendim kararı 2026-08-12. Spec §5.3.
   ```
-- [ ] 4) **Recap:** `globals.css:297` `html:has(body.recap-deck-open)`
+- [x] 4) **Recap:** `globals.css:297` `html:has(body.recap-deck-open)`
   ```
-  kuralı ölü sınıf adı üzerinden yazılmış — `recap-stage-open`'a
-  güncellenir (gerçek bileşen bunu kullanıyor). Spec §3.2.
+  kuralı `html:has(body.recap-stage-open)`'a güncellendi — gerçek bileşen
+  (`recap-stage.tsx`) `recap-stage-open` sınıfını kullanıyordu, kural ölü
+  adı hedeflediği için `html` kilidi hiç çalışmıyordu (body'deki kilit
+  `recap-stage.module.css:40`'ta ayrıca zaten doğruydu). Spec §3.2.
   ```
 - [ ] 5) **Dashboard:** `dashboard.module.css:177-181` kullanılmayan
   ```
@@ -182,21 +184,29 @@ Yanlış giderse production beyaz ekran.
   satır-bazlı liste korunarak zenginleştirildi. type-check+lint temiz.
   Spec §1.3.
   ```
-- [ ] 10) **Recap:** `peak-day-card.module.css:1-10`'a komşu kartlar
+- [x] 10) **Recap:** `peak-day-card.module.css` `.glow` katmanı eklendi
   ```
-  (manifesto/obsession) ölçeğinde glow/ambient katmanı eklenir. Spec §3.3.
+  (manifesto/obsession ile aynı dil, TEK katman radial-gradient — design.md
+  §3/§9 "kirli leke" yasağına uygun). Kart temasına uygun: tepeden gelen
+  accent glow, imza bloğunun arkasında. `peak-day-card.tsx`'e `.glow` div'i
+  eklendi, `.content`'e `position:relative;z-index:1` verildi. Spec §3.3.
   ```
-- [ ] 11) **Journey:** `.yearCover` (`journey-view.tsx:253-275`) girişine
+- [x] 11) **Journey:** `.yearCover` (`journey-view.tsx`) `motion.div`'e
   ```
-  `AnimatePresence` + kanonik spring (`{stiffness:380, damping:34}`)
-  eklenir. Spec §2.2.
+  çevrildi — `whileInView` + kanonik spring (`{stiffness:380, damping:34}`),
+  `viewport={{once:true, margin:'-15% 0px'}}`, reduce-motion'da `duration:0`.
+  `motion/react` importu eklendi (Journey'de daha önce hiç yoktu). Spec §2.2.
   ```
-- [ ] 12) **Journey:** `.cell` ve kardeşleri (`journey-view.module.css:145-156`
+- [x] 12) **Journey:** `.cell` `journey-view.module.css:145-156` artık
   ```
-  vb.) hardcoded rgba yerine `--glass-fill`/`--glass-border` token'larına
-  geçirilir; podyum/shift'teki "yükselen öğe" deseni bento hücrelerine
-  yayılır; `cellDiscovery`/`cellVolume` eşit-boyut yan yana dizilimi
-  asimetrikleştirilir. Spec §2.3.
+  `--glass-fill`/`--glass-border` kullanıyor + hover state eklendi.
+  ⚠ Kapsam genişledi: bu token'lar `rosso-design-system.md`'de kanonik
+  tanımlıydı ama globals.css'te HİÇ YOKTU (yalnız belgede yazıyordu) —
+  Efendim onayıyla önce `globals.css`'e (`--glow` tanımının hemen altına)
+  eklendi, sonra Journey bağlandı. `cellDiscovery`/`cellVolume` eşit 3/3
+  span'ı asimetrik 2/4'e çevrildi (Volume daha fazla veri taşıyor).
+  Podyum/shift'teki "yükselen öğe" deseni bento hücrelerine YAYILMADI —
+  kapsam dışı bırakıldı, ayrı gözlem gerektirir. Spec §2.3.
   ```
 - [ ] 13) **Marketing:** Pricing (`pricing.module.css:26-63, 465+`)
   ```

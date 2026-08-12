@@ -8,6 +8,15 @@ import styles from './genre-dna.module.css'
 
 interface GenreDNAProps {
   data: GenreDistribution
+  /**
+   * Kademeli açılım (§1.14-C): ağırlıklı tür kapsama yüzdesi. `< 90` ise
+   * "hesaplanıyor" rozeti + o ana kadar bulunan kısmi türler gösterilir
+   * (tam kilit yerine). `user_taste_profile.genre_coverage_pct` — aynı
+   * kaynak `IdentityBadges`'in "büyüyen kimlik" ipucunda da kullanılıyor,
+   * iki bileşen ayrışmasın diye tek RPC/kolon paylaşılıyor.
+   */
+  coveragePct?: number
+  isMature?: boolean
 }
 
 // Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — temsili türler.
@@ -20,7 +29,7 @@ const PREVIEW_GENRES: GenreDistribution['genres'] = [
   { genre: 'r&b', percentage: 5.0, track_count: 75 },
 ]
 
-export function GenreDNA({ data }: GenreDNAProps) {
+export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
   const [openGenre, setOpenGenre] = useState<string | null>(null)
 
   function toggle(genre: string) {
@@ -66,11 +75,22 @@ export function GenreDNA({ data }: GenreDNAProps) {
   }
 
   const totalPlays = data.genres.reduce((sum, g) => sum + g.track_count, 0)
+  // §1.14-C: coverage < %90 ise "hesaplanıyor" — o ana kadarki türler zaten
+  // görünür (kısmi gösterim), tam kilit değil. isMature undefined ise (prop
+  // hiç verilmediyse) rozet gösterilmez — geriye dönük uyumluluk.
+  const isGrowing = isMature === false && (coveragePct ?? 100) < 90
 
   return (
     <section className={styles.section} aria-label="Tür DNA'sı">
       <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
-      <p className={styles.hint}>En çok dinlediğin {data.genres.length} tür — her biri kendi rengiyle. Detay için dokun.</p>
+      <p className={isGrowing ? styles.hintTight : styles.hint}>
+        En çok dinlediğin {data.genres.length} tür — her biri kendi rengiyle. Detay için dokun.
+      </p>
+      {isGrowing && (
+        <p className={styles.growing} role="status">
+          DNA hesaplanıyor %{Math.round(coveragePct ?? 0)} — kataloğun işlendikçe derinleşiyor.
+        </p>
+      )}
       <div className={styles.grid} role="list">
         {data.genres.map(({ genre, percentage, track_count }, index) => {
           const color = getGenreColor(genre)

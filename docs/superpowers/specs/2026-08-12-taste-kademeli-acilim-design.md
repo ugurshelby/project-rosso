@@ -1,123 +1,134 @@
-# Taste Kademeli Açılım (P6.9/P6.10) — Tasarım
+# Taste Kademeli Açılım (P6.9/P6.10) — Tasarım + Uygulama Sonucu
 
 > **Kaynak spesifikasyon:** `docs/reference/sosyal-platform-kararlari.md` §1.14
 > (2026-07-05'te kesinleşmiş 6 alt-karar A-F). Bu belge onlardan **A, B, C, F**'yi
-> kapsar — kod aşamasına dökmek için somut plan.
+> kapsar.
+>
+> ⚠ **Süreç notu (2026-08-12):** İlk yazılan tasarım (aşağıda "İlk plan"
+> bölümünde arşivlendi) "yeni RPC yazılacak" varsayımına dayanıyordu.
+> Uygulamaya geçilince kod okundu ve bu varsayımın **yanlış** olduğu ortaya
+> çıktı — gereken veri altyapısı (`has_l2`/`has_l3`/`genre_coverage_pct`/
+> `is_mature`) zaten `user_taste_profile` tablosunda vardı. Efendim'in kararı:
+> ayrıntılı plan yazmak yerine bir **todo listesiyle adım adım, her adımda
+> gerçek kodu görerek** ilerlendi ("plan boşa vakit harcatıyor, uygulamaya
+> geçince plandakiyle ters durumlar çıkıyor"). Bu belge o sürecin sonucunu
+> belgeliyor.
 
 ## Kapsam dışı bırakılanlar (bilinçli)
 
-- **D (İki şerit yan yana):** Zaten tamamen yapılmış. `src/components/taste/two-strips.tsx`
-  yorumunda "FAZ P6.8 — İki şerit gösterimi (§1.9, §1.14-D)" yazıyor, `/taste`
-  sayfasında `TwoStrips` bileşeni olarak canlıda kullanılıyor. Bu turda dokunulmaz.
-- **E (L3 farkındalığı onboarding'de):** `src/app/onboarding/` **sosyal eşleşme
-  profili** akışı (807 satırlık wizard, müzik veri katmanlarıyla alakasız). Efendim
-  kararı (2026-08-12): bu turdan çıkarıldı, ayrı küçük bir faz olarak sonra yapılır
-  — onboarding wizard'ına dokunmak (yeni STEP, `canAdvance` switch, rail sayacı)
-  ayrı bir risk sınıfı.
+- **D (İki şerit yan yana):** Zaten tamamen yapılmıştı. `src/components/taste/two-strips.tsx`.
+- **E (L3 farkındalığı onboarding'de):** Ayrı bir küçük faz olarak sonraya bırakıldı
+  — onboarding wizard'ı (807 satır) sosyal eşleşme akışı, müzik veri katmanlarıyla
+  alakasız, dokunmak ayrı bir risk sınıfı.
 
-## Mevcut durum (2026-08-12 ölçümü)
+## Kritik keşif — mevcut altyapı beklenenden fazlaydı
 
-- `/taste` sayfası (`src/app/(dashboard)/taste/page.tsx`) server component, `IdentityHero`/
-  `TwoStrips`/`HeatmapChrono`/`GenreDNA`/`LoyalArtistsSection` bileşenlerini besliyor.
-- `src/lib/analytics/identity.ts`'de 4 farklı tip **ikili** `available: boolean` deseni
-  kullanıyor (`GenreDistribution`, `ChronotypeSummary`, `EraShift`, `ListeningYearRange`) —
-  kademeli/yüzdelik olgunluk hesabı yok.
-- `GenreDNA` (`src/components/taste/genre-dna.tsx`) `!data.available` durumunda
-  `LockedPreview` ile blur/kilit gösteriyor — "hesaplanıyor %X" rozeti yok.
-- Worker `zip_detect.py` içerik-tabanlı 4 tip ayırt ediyor (`streaming_history`/
-  `account_data`/`technical_log`/`mixed`) — **L1/L2/L3 terminolojisiyle eşleşmiyor**
-  (L1 hiç ZIP değil, OAuth-only durumu).
-- 🔴 **Bug bulundu:** `export_jobs_export_type_check` CHECK kısıtı yalnız
-  `streaming_history/account_data/technical_log/unknown` kabul ediyor — worker'ın
-  döndürebildiği `mixed` değeri **canlıda reddediliyor**. Karışık bir ZIP (hem
-  streaming hem account/techlog içeren) yüklenirse worker veriyi işler ama son
-  DB yazımında hata alıp job "failed" düşer.
-- `spotify-export.tsx` (733 satır) tek dropzone, `genre_pending` rozeti yalnız
-  ikili ("hazır/hazırlanıyor"), yüzde göstermiyor.
-- `tracks.genres` kolonu var; kullanıcı bazında **basit** (ağırlıksız) "türü bulunan
-  track oranı" hesaplayan bir RPC yok — mevcut `compute_user_genre_vector`
-  (migration 0142) **ağırlıklı** bir coverage hesabı yapıyor, spesifikasyonun
-  istediği basit yaklaşıktan farklı, karıştırılmamalı.
-- `src/components/ui/toast.tsx` client-side `useToast()` hook'u var, ama L3
-  tamamlanma sinyalini tetikleyen bir mekanizma yok. `useExportProgress`
-  (realtime Supabase subscription, `spotify-export.tsx` satır ~406) mevcut,
-  genişletilebilir.
-- `LockedPreview` (`src/components/ui/locked-preview.tsx`) jenerik, `GenreDNA`'da
-  zaten kullanılıyor, başka bileşenlerde yeniden kullanılabilir.
+`src/lib/analytics/taste-profile.ts::getTasteProfile()` ve `user_taste_profile`
+tablosu zaten şu kolonlara sahipti: `has_l2`, `has_l3`, `genre_coverage_pct`,
+`is_mature`. `IdentityBadges` bileşeni bunları zaten okuyordu (coverage < %90
+iken "Kataloğun işlendikçe kimliğin derinleşiyor" mesajı) — yalnız `GenreDNA`
+bileşenine hiç bağlanmamıştı. Bu yüzden C maddesi "yeni RPC yaz" değil,
+"mevcut veriyi ikinci bir bileşene bağla" oldu — çok daha küçük bir iş.
 
-## Tasarım
+`has_l2`'nin hesaplanışı (migration 0034): `play_events` üzerinden davranışsal
+sinyal hesaplanabiliyorsa `true`. `has_l3`'ün hesaplanışı (migration 0037):
+`user_export_signals`'te `signal_source='wrapped'` bir kayıt varsa `true`.
+Bu ikisi A ve B maddeleri için L1/L2/L3 ayrımının doğrudan kaynağı — ayrı bir
+"türetme fonksiyonu" yazmaya bile gerek kalmadı.
 
-### A) Yükleyici L1/L2/L3 algılama + mixed-CHECK bug düzeltmesi
+## Uygulanan (2026-08-12)
 
-**DB:** Yeni migration — `export_jobs_export_type_check`'e `'mixed'` eklenir
-(forward-fix, append-only kural). Yeni bir "seviye" kolonu **eklenmez** — L1/L2/L3
-kalıcı bir şema kavramı değil, UI'da türetilen bir etiket.
+### A) mixed-ZIP export_jobs CHECK bug düzeltmesi
 
-**Kod:** `src/lib/analytics/*` içinde yeni bir saf fonksiyon —
-`dataLevelFromExportType(exportType: string | null): 'L1' | 'L2' | 'L3'`:
-- `null` (hiç export yok) → `L1`
-- `streaming_history` | `mixed` → `L2`
-- `account_data` | `technical_log` → `L3`
+**Bulgu:** `worker/app/services/zip_detect.py::detect_zip_type()` `'mixed'`
+döndürebiliyor (hem streaming hem account/techlog kanıtı olan ZIP) ama
+`export_jobs_export_type_check` CHECK kısıtı bu değeri kabul etmiyordu —
+böyle bir ZIP yüklenirse worker veriyi işler, DB yazımında hata alıp job
+"failed" düşerdi.
 
-`spotify-export.tsx`'te tamamlanan job listesinden en yüksek seviye hesaplanıp
-rozet metninde kullanılır (örn. "Kimlik derinliği: L2 — Taste çekirdeği yüklendi").
+**Migration:** `supabase/migrations/0274_export_jobs_mixed_type.sql` —
+CHECK kısıtına `'mixed'` eklendi. Canlıya uygulandı, nöbetçi geçti.
+
+**L1/L2/L3 UI etiketlemesi:** Ayrı bir kod değişikliği gerekmedi —
+`has_l2`/`has_l3` zaten B ve F maddelerinde doğrudan kullanılıyor.
 
 ### B) L1 kilitli-önizleme + Spotify uzun-vade top
 
-**Yeni veri:** Spotify `/me/top/tracks?time_range=long_term&limit=10` çağrısı
-(mevcut Spotify client'a yeni bir fonksiyon, `src/lib/spotify/` altında —
-tam dosya adı uygulama planında netleşir).
+**Yeni dosya:** `src/lib/spotify/long-term-top.ts` —
+`getLongTermTopTracks(userId, limit=10)`, `GET /me/top/tracks?time_range=long_term`
+çağırır, mevcut `getSpotifyToken`/`fetchWithRetry` altyapısını kullanır
+(tekil istek, döngü değil — §4.2 dış API disiplini döngüsel istek atan koda
+uygulanır, burada gerekmiyor).
 
-**UI:** `/taste` sayfasında kullanıcının seviyesi `L1` ise:
-- `IdentityHero`/`GenreDNA`/`TwoStrips` bölümleri `LockedPreview` ile sarmalanır
-  (mevcut bileşen, yeniden kullanılır — yeni bileşen yazılmaz).
-- Üstte gerçek veri: Spotify uzun-vade top-track listesi + net "bu kimlik değil,
-  geçmişini yükle" mesajı + `/data`'ya link.
+**Yeni bileşen:** `src/components/taste/l1-taste-preview.tsx` +
+`l1-taste-preview.module.css` — Spotify top-track listesini gösterir, net
+"bu kimlik değil, geçmişini yükle" mesajı + `/data`'ya link. Bilinçli olarak
+diğer taste bileşenleriyle aynı görsel dilde değil (spesifikasyonun istediği
+"bu farklı bir şey" hissi).
+
+**Mimari kısıt keşfedildi:** `/taste` sayfası `!tastePkg` durumunda (paket
+`play_events` gerektirir, L1 kullanıcısında hiç üretilmez) erken "hazırlanıyor"
+ekranına dönüyordu — `L1TastePreview`'in gösterileceği asıl yer burasıydı,
+`tasteProfile.hasL2` false olduğunda `getLongTermTopTracks` çağrılıp bu
+ekranın içine eklendi (`src/app/(dashboard)/taste/page.tsx`).
 
 ### C) "DNA hesaplanıyor %X" rozeti
 
-**DB:** Yeni RPC — kullanıcı bazında basit (ağırlıksız) tür kapsama oranı:
-```sql
--- Taslak, tam SQL uygulama planında yazılır
-count(*) filter (where t.genres is not null) / count(*)::float
-from tracks t join user_track_weights w on w.track_id = t.id
-where w.user_id = p_user_id
-```
-İsim mevcut `compute_user_genre_vector`/`genre_coverage_pct` ile **karışmayacak**
-şekilde seçilir (öneri: `user_genre_coverage_simple` veya benzeri — uygulama
-planında kesinleşir).
-
-**Kod:** `GenreDistribution` tipine `maturityPct: number` eklenir.
-`GenreDNA` bileşeni `maturityPct < 90` iken "DNA hesaplanıyor %X" rozeti +
-o ana kadar bulunan kısmi türleri gösterir (tam kilit yerine kısmi veri).
+**Kod değişikliği (yeni RPC YOK):** `GenreDNA`'ya `coveragePct`/`isMature`
+prop'u eklendi (`src/components/taste/genre-dna.tsx`), `/taste` sayfası
+zaten elinde olan `tasteProfile.genreCoveragePct`/`tasteProfile.isMature`'ı
+geçiyor. `isMature === false && coveragePct < 90` iken "DNA hesaplanıyor %X"
+rozeti gösteriliyor — `IdentityBadges`'teki `.growing` stiliyle aynı görsel
+dil (`genre-dna.module.css` `.growing`).
 
 ### F) L3 seviye atlama kutlaması
 
-**Tetikleme:** `/taste` sayfası client tarafında, kullanıcının seviyesi bu
-oturumda `L2`'den `L3`'e geçtiyse (örn. `localStorage`/kullanıcı tercihi ile
-"son görülen seviye" karşılaştırması — tam mekanizma uygulama planında) bir
-kez `useToast()` ile "Kimliğin derinleşti" toast'ı gösterilir.
+**Yeni bileşen:** `src/components/taste/l3-level-up-toast.tsx` — görsel
+çıktısı olmayan, yalnız efekt üreten client component. `IdentityHero`
+bilinçli olarak server component (PERF-3b, hydration bundle'ından
+çıkarılmıştı) — ona client hook eklemek yerine izole bir bileşen tercih
+edildi.
 
-**Kapsam:** Bu turda yalnız toast. Yeni açılan bileşenlere "yeni" rozeti
-(badge/dot) — spesifikasyonda var ama mevcut kodda hiç emsali yok, sıfırdan
-tasarım gerektirir; toast yeterli görülüp bu kısım uygulama planında ayrı
-bir alt-görev olarak işaretlenip, gerekirse ayrı onayla genişletilir.
+**Mekanizma:** DB'de "L3 az önce işlendi" diye ayrı bir olay sinyali yok.
+`localStorage` (`rosso_taste_l3_seen`) ile "bu tarayıcıda daha önce görüldü
+mü" izi tutuluyor; `hasL3 === true` VE hiç görülmediyse toast bir kez
+tetiklenir. Tarayıcı/cihaz değişince toast tekrar görülebilir — kabul
+edilebilir (kritik olmayan bir kutlama).
 
-## Riskler / dikkat noktaları
+**Kapsam dışı bırakılan:** Yeni açılan bileşenlere "yeni" rozeti (badge) —
+mevcut kodda hiç emsali yok, toast yeterli görüldü.
 
-- `LockedPreview`'i `IdentityHero` gibi zaten karmaşık bileşenlerin etrafına
-  sarmalamak, mevcut server-side veri çekme akışını (Promise.all) bozmamalı —
-  veri her zaman çekilir, yalnız görsel olarak kilitlenir (mevcut `GenreDNA`
-  deseniyle aynı).
-- Yeni basit coverage RPC'si mevcut ağırlıklı `genre_coverage_pct` ile
-  **asla karıştırılmamalı** — ikisi farklı amaçlara hizmet ediyor (biri UI
-  "ne kadar hazır" göstergesi, diğeri identity/eşleşme skorlaması).
-- Spotify uzun-vade top API çağrısı yeni bir dış istek — proje kuralı gereği
-  (`docs/reference/kural-veritabani-islemleri.md` §1) rate-limit/cooldown
-  davranışına dikkat edilecek, ama bu tekil kullanıcı-tetiklemeli bir çağrı
-  (döngü değil), riski düşük.
+## Doğrulama
 
-## Sıradaki adım
+type-check ✅ · lint ✅ · `identity.test.ts` 24/24 ✅ (ilk çalıştırmada
+kaynak çakışmasından timeout aldı, izole tekrar çalıştırınca geçti —
+`docs/reference/ogrenilen-dersler.md`'deki bilinen flaky pattern) ·
+`npm run build` ✅ · migration 0274 canlıda doğrulandı.
 
-Efendim onayı alındı (2026-08-12). Sıradaki adım: `writing-plans` skill'i ile
-bu tasarımı adım adım bir uygulama planına dökmek.
+## Riskler / bilinçli kararlar
+
+- Yeni basit coverage hesabı **YOK** — mevcut `genre_coverage_pct` (ağırlıklı,
+  `compute_user_genre_vector`) doğrudan kullanıldı. İlk tasarımdaki "ayrı,
+  basit bir hesap yaz" kararı gereksiz karmaşıklık olurdu; tek kaynak zaten
+  `IdentityBadges` ile paylaşılıyor.
+- Spotify uzun-vade top çağrısı tekil/döngüsüz — cooldown/is_blocked
+  mekanizması gerektirmedi.
+- `L1TastePreview` yalnız `!tastePkg` erken-dönüş bloğunda render ediliyor;
+  `tastePkg` üretildiği (L2/L3'e geçtiği) an bu blok hiç çalışmaz, otomatik
+  kaybolur — ayrı bir "gizle" mantığı gerekmedi.
+
+---
+
+## İlk plan (arşiv — artık geçerli değil)
+
+<details>
+<summary>2026-08-12 ilk yazılan, uygulamaya geçince revize edilen tasarım</summary>
+
+İlk taramada `src/lib/analytics/identity.ts`'in 4 farklı tipte ikili
+`available: boolean` deseni kullandığı, kademeli/yüzdelik olgunluk hesabının
+hiç olmadığı düşünülmüştü. Bu YANLIŞTI — olgunluk hesabı `identity.ts`'de
+değil, ayrı bir dosyada (`taste-profile.ts`) zaten vardı. İlk plan C maddesi
+için yeni bir RPC (`user_genre_coverage_simple` taslak adı) öneriyordu; bu
+gereksiz çıktı, mevcut `genre_coverage_pct` kullanıldı.
+
+</details>

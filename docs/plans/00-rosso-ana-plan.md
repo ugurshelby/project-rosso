@@ -27,15 +27,15 @@
 ## 🔴 P0 — ŞU AN AÇIK — SIRA (2026-08-12, Efendim: en az efor → en çok efor)
 
 > 2026-08-12 turu: UI-4 (72px), PLAYLIST-DETAY-BIRLESTIRME (tutarlılık
-> nöbetçisi), DB-INDEX E5 bitti — koda/canlıya karşı doğrulandı, plandan
-> silindi (`logs/2026-08-12.md`). Ayrıca tarayıcı gerektirmeyen web
-> performans teknikleri uygulandı: router cache (`staleTimes`),
-> `next/image` domain izinleri, statik varlık `Cache-Control`,
-> `@next/bundle-analyzer` — bunlar açık iş değil, log'da.
+> nöbetçisi), DB-INDEX E5, P6.9/P6.10 (A+B+C+F) bitti — koda/canlıya karşı
+> doğrulandı, plandan silindi (`logs/2026-08-12.md`). Ayrıca tarayıcı
+> gerektirmeyen web performans teknikleri uygulandı: router cache
+> (`staleTimes`), `next/image` domain izinleri, statik varlık
+> `Cache-Control`, `@next/bundle-analyzer` — bunlar açık iş değil, log'da.
 >
-> Kalan 2 madde bu sırayla: DASHBOARD-PERFORMANS (kimlikli ölçüm) →
-> P6.9/P6.10 (Taste UI). Sıra dışı iki madde (CSP nonce, katalog kaynak
-> kararı) Efendim kararı bekliyor, sıralamaya girmiyor.
+> Kalan 2 madde Efendim'in aksiyonunu bekliyor (kod hazır, gözlem/onay
+> lazım). Sıra dışı iki madde (CSP nonce, katalog kaynak kararı) Efendim
+> kararı bekliyor, sıralamaya girmiyor.
 
 
 
@@ -59,17 +59,18 @@ loading, landing CSS keyframes). Build/type-check/test doğrulandı
 
 
 
-### 🔵 2) FAZ P6.9/P6.10 — Taste kademeli açılım + L3 seviye UI
+### 🔵 2) FAZ P6.9/P6.10 — Efendim görsel onayı kaldı
 
-P6 çekirdeği canlı. Kod tarafı HENÜZ BAŞLAMADI (ölçüldü 2026-08-12):
-`genre-dna.tsx`'te yalnız basit `LockedPreview` (blur/kilit) var,
-"hesaplanıyor %X" ilerleme göstergesi yok, L1 kademeli-önizleme yok,
-L3 seviye atlama kutlaması hiçbir dosyada bulunamadı.
+A+B+C+F (mixed-ZIP bug + L1 önizleme + "DNA hesaplanıyor %X" rozeti + L3
+kutlama toast'ı) uygulandı ve doğrulandı (`logs/2026-08-12.md`,
+`docs/superpowers/specs/2026-08-12-taste-kademeli-acilim-design.md`). D
+zaten bitmişti, E ayrı faza bırakıldı.
 
-- [ ] GenreDNA "hesaplanıyor %X" ilerleme göstergesi
-- [ ] L1 kilitli-önizleme (kademeli açılım)
-- [ ] L3 seviye atlama kutlaması
-- [ ] Efendim görsel onayı — detay: `docs/reference/sosyal-platform-kararlari.md` MODÜL 1
+- [ ] Efendim görsel onayı — `/taste` sayfasını gerçek hesapla (L1/L2/L3
+  ```
+  farklı durumlarda) gözden geçirmesi gerekiyor. Detay:
+  docs/reference/sosyal-platform-kararlari.md MODÜL 1.
+  ```
 
 
 

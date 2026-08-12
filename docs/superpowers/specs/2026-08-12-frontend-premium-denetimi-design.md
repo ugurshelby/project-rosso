@@ -1,7 +1,9 @@
 # Frontend Premium Denetimi — Spec
 
-> **Durum:** Tamamlandı — 6 bölümün tamamı (Mobil, Journey, Recap, Dashboard,
-> Marketing, Rosso Kimliği ön-turu) yazıldı, kullanıcı onayı bekleniyor.
+> **Durum:** ✅ Onaylandı (2026-08-12) — uygulamaya hazır. 6 bölümün tamamı
+> (Mobil, Journey, Recap, Dashboard, Marketing, Rosso Kimliği ön-turu) yazıldı,
+> tek açık karar (§5.3 Marketing navbar) Efendim tarafından çözüldü.
+> Sonraki adım: `writing-plans` ile katman başına uygulama planı.
 > **Amaç:** Rosso'nun frontend'ini (web + mobil) "AI slop / basmakalıp" görünümden
 > uzaklaştırıp, kendi imzası olan sinematik/premium bir tasarım diline taşımak.
 > Bu belge **yalnız tespit + öneri**dir — kod değişikliği içermez. Onaylandıktan
@@ -395,7 +397,7 @@ marketing sessizce sistemden ayrılır.
 **Öneri:** `6px` yerine `--radius-md` token'ı kullanılır. Görsel fark
 minimal (8px vs 6px), ama token disiplinini geri kazandırır.
 
-### 5.3 Bulgu 2 — Glassmorphism navbar: teknik paylaşılıyor, sayısal spec sapmış
+### 5.3 Bulgu 2 — Glassmorphism navbar: teknik paylaşılıyor, sayısal spec sapmış ✅ KARAR ALINDI
 
 `marketing.module.css:108-128` navbar'ı Dashboard ile aynı **teknik**
 (backdrop-filter+border+inset shadow) kullanıyor ama `rosso-design-system.md`
@@ -405,10 +407,18 @@ formülü. Bu "aynı dili konuşuyor, aynı formülü değil" durumu — kasıtl
 karar olarak dokümante edilmemiş, muhtemelen zamanla ayrı ayrı ince ayar
 yapılmış.
 
-**Öneri:** Ya §5.1'in kanonik spec'i "Dashboard: X, Marketing: Y" olarak iki
-değer tanımlayacak şekilde güncellenir (eğer sapma bilinçliyse), ya da
-Marketing navbar'ı kanonik değerlere geri çekilir (eğer sapma kazaraysa).
-Şu an belirsiz — Efendim'e sorulması gereken tek nokta bu.
+**Efendim'in kararı (2026-08-12): kanonik değere çekilsin.** Sapma bilinçli
+değildi — Marketing navbar'ı `rosso-design-system.md` §5.1'in kanonik
+formülüne (`blur(24px) saturate(1.4)` + oradaki `background`/`border`/`shadow`
+tarifine) geri çekilir. İki katman aynı teknik parametreyi paylaşır; ton
+farkı (gümüş vs mor) yalnız renk ekseninde kalır, geometri/blur ekseninde
+kalmaz.
+
+**Uygulama notu:** `marketing.module.css:108-128`'deki `blur(28px)
+saturate(1.15)` ve özel `background`/`border` değerleri, §5.1'deki kanonik
+CSS bloğuyla değiştirilir. Marketing'in kendi renk token'ları
+(`--landing-*`) korunur — yalnız blur/saturate/border sayısal parametreleri
+senkronize edilir.
 
 ### 5.4 Bulgu 3 — "3 eşit kart yasağı" iki yerde açıkça ihlal ediliyor
 
@@ -538,41 +548,35 @@ planı yazılırken bu ayrım korunmalı, çünkü her sınıfın çözümü far
    düzeltmesi gerekiyor, risk sıfıra yakın. (§6.1 Amber/Violet, §2.4 Journey
    genre-palettes, §5.1 Marketing Amber tablosu)
 2. **Kasıtlı ton ayrımı, teknik simetrisi kısmen sapmış** — tasarım kararı
-   doğru, yalnız sayısal parametre senkron değil. (§5.3 Marketing navbar
-   blur/saturate değerleri)
+   doğru, yalnız sayısal parametre senkron değildi. (§5.3 Marketing navbar
+   blur/saturate değerleri — ✅ karar alındı, kanonik değere çekiliyor)
 3. **Kural doğru ve ortak, uygulama eksik/yarım/kalıntı** — asıl kod
    değişikliği gereken sınıf. (Mobil §1'in tamamı, Journey §2.2-2.3, Recap
    §3.2-3.3, Dashboard §4.2-4.5, Marketing §5.2/5.4/5.5)
 
 ### 7.2 En yüksek etki / en düşük efor — önerilen uygulama sırası
 
+Tüm 15 madde artık doğrudan uygulanabilir — açık karar kalmadı.
+
 | # | Madde | Sınıf | Efor | Etki |
 |---|---|---|---|---|
 | 1 | Mobil: 5 ekranda atmosfer açılır + başlık fontu (§1.2) | 3 | Düşük | Yüksek |
 | 2 | Marketing: `.featureGrid`/`.steps` 3-eşit-kart düzeltmesi (§5.4) | 3 | Düşük | Orta |
-| 3 | Recap: `html` overflow kilidi sınıf adı düzeltmesi (§3.2) | 3 | Düşük | Düşük (ama arıza sicilini kapatır) |
-| 4 | Dashboard: ölü "Legacy" 3-kart bloğu silinir (§4.2) | 3 | Düşük | Düşük (temizlik) |
-| 5 | Dashboard: hardcoded `2px` radius düzeltmesi (§4.3) | 3 | Düşük | Düşük |
-| 6 | Marketing: `--radius-md` token geçişi (§5.2) | 3 | Düşük | Düşük |
-| 7 | Belge güncellemeleri (§6.1, §2.4, §5.1) — kod dokunulmaz | 1 | Düşük | Orta (gelecek karışıklığı önler) |
-| 8 | Mobil: Tür DNA barı `HourlyBarChart`/web Genre DNA kalitesine yükseltilir (§1.3) | 3 | Orta | Yüksek |
-| 9 | Recap: Kart 7 "En Yoğun Gün" glow/ambient eklenir (§3.3) | 3 | Orta | Orta |
-| 10 | Journey: yıl geçişine `AnimatePresence`+spring eklenir (§2.2) | 3 | Orta | Yüksek |
-| 11 | Journey: bento hücreleri token'a taşınır + hover eklenir (§2.3) | 3 | Orta | Orta |
-| 12 | Marketing: Pricing paylaşılan primitiflere taşınır (§5.5) | 3 | Orta | Düşük (bakım) |
-| 13 | Dashboard: buton/toggle atomizasyonu (§4.5) | 3 | Yüksek | Düşük (uzun vadeli sağlamlık) |
-| 14 | Mobil: Double-Bezel tekniği bento kartlarına (§1.6) | 3 | Yüksek | Yüksek |
-| 15 | Marketing: navbar glassmorphism spec senkronu — **karar gerekli** (§5.3) | 2 | — | — |
+| 3 | Marketing: navbar glassmorphism kanonik değere çekilir (§5.3) | 3 | Düşük | Orta |
+| 4 | Recap: `html` overflow kilidi sınıf adı düzeltmesi (§3.2) | 3 | Düşük | Düşük (ama arıza sicilini kapatır) |
+| 5 | Dashboard: ölü "Legacy" 3-kart bloğu silinir (§4.2) | 3 | Düşük | Düşük (temizlik) |
+| 6 | Dashboard: hardcoded `2px` radius düzeltmesi (§4.3) | 3 | Düşük | Düşük |
+| 7 | Marketing: `--radius-md` token geçişi (§5.2) | 3 | Düşük | Düşük |
+| 8 | Belge güncellemeleri (§6.1, §2.4, §5.1) — kod dokunulmaz | 1 | Düşük | Orta (gelecek karışıklığı önler) |
+| 9 | Mobil: Tür DNA barı `HourlyBarChart`/web Genre DNA kalitesine yükseltilir (§1.3) | 3 | Orta | Yüksek |
+| 10 | Recap: Kart 7 "En Yoğun Gün" glow/ambient eklenir (§3.3) | 3 | Orta | Orta |
+| 11 | Journey: yıl geçişine `AnimatePresence`+spring eklenir (§2.2) | 3 | Orta | Yüksek |
+| 12 | Journey: bento hücreleri token'a taşınır + hover eklenir (§2.3) | 3 | Orta | Orta |
+| 13 | Marketing: Pricing paylaşılan primitiflere taşınır (§5.5) | 3 | Orta | Düşük (bakım) |
+| 14 | Dashboard: buton/toggle atomizasyonu (§4.5) | 3 | Yüksek | Düşük (uzun vadeli sağlamlık) |
+| 15 | Mobil: Double-Bezel tekniği bento kartlarına (§1.6) | 3 | Yüksek | Yüksek |
 
-### 7.3 Efendim'e sorulacak tek açık karar
-
-**Madde 15 (§5.3):** Marketing navbar'ının glassmorphism değerleri
-(`blur(28px) saturate(1.15)`) kanonik spec'ten (`blur(24px) saturate(1.4)`)
-sapıyor. Bu ya bilinçli bir ince ayar olarak belgeye işlenir, ya da kanonik
-değere geri çekilir. Diğer tüm maddeler doğrudan uygulanabilir, bu tek
-madde bir tercih gerektiriyor.
-
-### 7.4 Sonraki adım
+### 7.3 Sonraki adım
 
 Bu spec onaylandıktan sonra `writing-plans` skill'i ile uygulama planına
 dönüştürülecek. Kapsamın büyüklüğü nedeniyle (5 alt-alan, ~30 madde) plan

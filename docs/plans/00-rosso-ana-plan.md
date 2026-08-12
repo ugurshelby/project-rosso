@@ -48,10 +48,14 @@ loading, landing CSS keyframes). Build/type-check/test doğrulandı
 (`logs/2026-08-11.md`) → `[decisions/p0-lcp-kok-neden-olcumu.md](../decisions/p0-lcp-kok-neden-olcumu.md)`
 
 - [ ] 🔴 **Kimlikli yeniden ölçüm** — kod hazır ama **canlı LCP/TBT
-      rakamları hâlâ ölçülmedi**. Efendim'in tarayıcı erişimi gerekiyor
-      (`lighthouse/11-08-2026/` gibi gizli sekmede kimlikli tur, 8 rota).
+  ```
+  rakamları hâlâ ölçülmedi**. Efendim'in tarayıcı erişimi gerekiyor
+  (`lighthouse/11-08-2026/` gibi gizli sekmede kimlikli tur, 8 rota).
+  ```
 - [ ] **Kabul:** 4x CPU + Slow 4G'de LCP < 2.500 ms (3 tur, medyan);
-      TBT < 200 ms (P0.3, ayrı madde değil — aynı turda ölçülür)
+  ```
+  TBT < 200 ms (P0.3, ayrı madde değil — aynı turda ölçülür)
+  ```
 
 
 
@@ -78,19 +82,6 @@ altyapı var (`get-script-nonce-from-header.js`) ama nonce **istek başına**
 Yanlış giderse production beyaz ekran.
 
 - [ ] Efendim kararı: ayrı faz olarak, tam doğrulamayla yapılsın mı?
-
-
-
-### Katalog tür kapsaması — ikinci kaynak kararı (Efendim)
-
-2.064 track (**katalogun %6,5'i**, 9 kullanıcı, dinlemelerin %2,7'si)
-türsüz. Bunlar Deezer'da **aranıp bulunamadı** — eşik sorunu değil,
-kaynak sorunu; eşiği düşürmek geri getirmez.
-
-- [ ] **Karar:** ikinci tür kaynağı (Last.fm / MusicBrainz) eklensin mi? hayır eklenmesin 
-  ```
-  Yeni dış bağımlılık → §6 "dur ve sor".
-  ```
 
 
 
@@ -136,27 +127,6 @@ e-posta akışı bozulmaz.
 
 
 ## 🔵 P2 — TASARIM AŞAMASINDA
-
-
-
-### FAZ AUTO-PL-V2 — Yıllık motor genişletme
-
-- [ ] `top_year` "yalnız Ocak" — yıl ortasında açan kullanıcı Ocak'a dek üretim
-  ```
-  görmez (Efendim kabul etti; UI notu telafi eder)
-  ```
-
-
-
-### FAZ EXPORT-ENTEGRASYON — ZIP verilerinin ürüne bağlanması
-
-> P0'daki 5 fazdan (DASHBOARD-PERFORMANS → UI-4 → PLAYLIST-DETAY →
-> DB-INDEX → P6.9/P6.10) sonra sırada bu var — ama önce Efendim'in
-> "hangi ekran" kararı gerekiyor, kod o karardan önce başlamaz.
-
-- [ ] **Karar bekliyor:** Hesap/teknik log ZIP'leri DB'ye işlendi; hangi
-      ekranda kullanılacağı bağlayıcı karara bağlanmadı (2026-08-12
-      ölçümü: hiçbir dosyada/logda ilerleme yok, sıfırdan başlanacak)
 
 
 

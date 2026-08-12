@@ -248,14 +248,16 @@ class TestCreateSpotifyPlaylist:
 
 
 class TestYearlyRuleTiming:
-    """FAZ AUTO-PL-V2 (2026-07-21): yıllık kuralın Ocak ritmi.
+    """FAZ AUTO-PL-V2: yıllık kuralın üretim ritmi.
 
-    Denetimde bulundu: yıllık motor yazılmıştı ama davranışı kilitleyen test
-    yoktu. Efendim kararı: yıllık YALNIZ Ocak'ta üretilir (Wrapped ritmi).
-    Bu sınıf o davranışı sabitler — yanlışlıkla her ay üretmeye başlamasın.
+    2026-07-21: yıllık motor yazılmıştı ama davranışı kilitleyen test yoktu.
+    2026-08-12 (Efendim): "yalnız Ocak" kısıtlaması kaldırıldı — yıl ortasında
+    kuralı açan kullanıcı artık Ocak'a dek beklemiyor, bu yıl içinde HENÜZ
+    üretilmediyse (last_run_at'in yılı ≠ bu yıl) ilk çalışmada üretilir.
+    "Yılda bir kez" garantisi korunuyor, yalnızca "hangi ay" şartı gevşedi.
     """
 
-    def _rule(self, rule_type):
+    def _rule(self, rule_type, last_run_at=None):
         return {
             "id": "r1",
             "user_id": "u1",
@@ -264,6 +266,7 @@ class TestYearlyRuleTiming:
             "target_platforms": ["spotify"],
             "name_format": None,
             "enabled": True,
+            "last_run_at": last_run_at,
         }
 
     def _run_in_month(self, month, rules):
@@ -294,10 +297,23 @@ class TestYearlyRuleTiming:
 
         return pushed, result
 
-    def test_yillik_ocak_disinda_uretilmez(self):
-        """Temmuz'da yıllık kural İŞLENMEZ (sadece Ocak)."""
+    def test_yillik_bu_yil_hic_calismadiysa_temmuzda_da_uretilir(self):
+        """Temmuz'da last_run_at YOK (yeni kural) → hemen üretilir."""
         pushed, _ = self._run_in_month(7, [self._rule("top_year")])
-        assert pushed == [], "yıllık kural Ocak dışında üretilmemeli"
+        assert len(pushed) == 1, "last_run_at yoksa yıllık kural her ay üretilebilmeli"
+        assert pushed[0].endswith(":2025"), f"beklenen '2025', gelen {pushed[0]}"
+
+    def test_yillik_bu_yil_zaten_calistiysa_tekrar_uretilmez(self):
+        """Mart'ta last_run_at bu yılın Ocak'ı → tekrar üretilmez (yılda 1 kez)."""
+        rule = self._rule("top_year", last_run_at="2026-01-01T01:00:00+00:00")
+        pushed, _ = self._run_in_month(3, [rule])
+        assert pushed == [], "bu yıl zaten çalıştıysa yıllık kural tekrar üretilmemeli"
+
+    def test_yillik_gecen_yil_calismissa_bu_yil_tekrar_uretilir(self):
+        """last_run_at geçen yıldan → bu yıl yeniden üretilir (yeni yıl döngüsü)."""
+        rule = self._rule("top_year", last_run_at="2025-03-01T01:00:00+00:00")
+        pushed, _ = self._run_in_month(7, [rule])
+        assert len(pushed) == 1, "geçen yıldan kalan last_run_at bu yılı engellemez"
 
     def test_yillik_ocakta_uretilir_onceki_yil_adiyla(self):
         """Ocak 2026'da yıllık kural '2025' adıyla üretilir."""

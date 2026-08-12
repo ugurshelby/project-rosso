@@ -100,10 +100,6 @@
   color: var(--color-text-tertiary);
 }
 
-.workspaceRemoved {
-  color: var(--color-accent);
-}
-
 .workspaceUndo {
   display: inline-flex;
   align-items: center;

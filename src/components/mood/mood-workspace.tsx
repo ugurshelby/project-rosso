@@ -82,9 +82,6 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
       <div className={styles.workspaceBar}>
         <p className={styles.workspaceCount} role="status">
           {gorunenler.length} şarkı
-          {cikarilanSayisi > 0 && (
-            <span className={styles.workspaceRemoved}> · {cikarilanSayisi} çıkarıldı</span>
-          )}
         </p>
 
         {cikarilanSayisi > 0 && (

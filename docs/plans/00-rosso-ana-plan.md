@@ -24,61 +24,91 @@
 
 
 
-## 🔴 P0 — ŞU AN AÇIK
+## 🔴 P0 — ŞU AN AÇIK — SIRA (2026-08-12, Efendim: en az efor → en çok efor)
+
+> Aşağıdaki 5 faz bu sırayla yapılacak. Bir faz bitmeden sıradakine
+> geçilmez (project rules §3). Sıra dışı iki madde (CSP nonce, DB-INDEX E5
+> altındaki katalog kaynak kararı) zaten Efendim kararı bekliyor,
+> sıralamaya girmiyor.
+
+**1 → 2 → 3 → 4 → 5:** DASHBOARD-PERFORMANS (kimlikli ölçüm) →
+UI-4 (başlık 72px) → PLAYLIST-DETAY-BIRLESTIRME (tutarlılık kararı) →
+DB-INDEX E5 (ölçüm+karar) → P6.9/P6.10 (Taste UI) — ardından
+EXPORT-ENTEGRASYON (P2'de, önce karar gerekiyor).
 
 
-### 🔴 FAZ PLAYLIST-DETAY-BIRLESTIRME — 3 yüzey tek tasarıma
 
-Efendim: playlist detay sayfasının (kapak+hero+track listesi) genel
-tasarımını beğeniyor, ama üç yüzey ŞU AN farklı: web playlist detay
-(`PlaylistDetailHero` — doğru kaynak, az önce düzenle/kapak/sırala
-eklendi), web mood detay (`MoodHero`/`mood.module.css` — ayrı bileşen,
-ayrı görsel dil), mobil (`PlaylistDetailScreen`/`MoodDetailScreen` —
-eski `CinematicCard` küçük kart deseni, büyük kapak/gradient yok).
-Efendim: "playlist sayfasındaki playlistlerim ile mood sayfasındaki
-Rosso'nun önerilen playlistleri detay sayfaları olarak aynı tasarımı
-kullanmalı" + mobil app'te de "birebir web gibi en yeni ve güncel
-tasarım" isteniyor.
+### 🔴 1) FAZ DASHBOARD-PERFORMANS — kimlikli ölçüm kaldı
 
-**Tek doğru kaynak: `PlaylistDetailHero` mimarisi** (büyük kare kapak,
-kapaktan sızan gradient zemin, hero action strip, "..." menüsü). Mood'un
-kendine özgü kısımları (Spotify'a ekle CTA'sı, haftalık senkron toggle'ı,
-SVG/vibe-cards kapak) korunur ama GÖRSEL İSKELET aynılaşır.
+Eşik **2.500 ms**. Kod tarafı BİTTİ: iki tur düzeltme uygulandı (10 Ağu:
+P0.1 `/taste` · P0.2 `/dashboard` · 11 Ağu: 5 düzeltme daha — `PhasePanel`
+dynamic import, `/profile` fetchPriority, `/gecmis`+`/recap` eager
+loading, landing CSS keyframes). Build/type-check/test doğrulandı
+(`logs/2026-08-11.md`) → `[decisions/p0-lcp-kok-neden-olcumu.md](../decisions/p0-lcp-kok-neden-olcumu.md)`
 
-- [ ] Web: `MoodHero`'yu `PlaylistDetailHero` ile aynı DOM/CSS iskeletine
-      (`playlist-detail.module.css` sınıfları) taşı — kapak boyutu,
-      gradient zemin, action strip hizası, tipografi ölçeği birebir aynı
-      olmalı. Mood'a özel CTA'lar (ekle/senkron) action strip içinde kalır.
-- [ ] Mobil: `PlaylistDetailScreen`'i web'in Spotify-hero hiyerarşisine
-      göre yeniden kur (büyük kapak, kapaktan türeyen atmosfer zemin —
-      `Screen artworkUrl` zaten var, hero KARTI kaldırılıp tam-genişlik
-      sahne yapılmalı).
-- [ ] Mobil: `MoodDetailScreen`'i aynı hiyerarşiye göre yeniden kur
-      (şu an kapak bile yok — yalnız eyebrow/title/tagline metni).
+- [ ] 🔴 **Kimlikli yeniden ölçüm** — kod hazır ama **canlı LCP/TBT
+      rakamları hâlâ ölçülmedi**. Efendim'in tarayıcı erişimi gerekiyor
+      (`lighthouse/11-08-2026/` gibi gizli sekmede kimlikli tur, 8 rota).
+- [ ] **Kabul:** 4x CPU + Slow 4G'de LCP < 2.500 ms (3 tur, medyan);
+      TBT < 200 ms (P0.3, ayrı madde değil — aynı turda ölçülür)
+
+
+
+### 🟠 2) FAZ UI-4 — Playlist hero başlık boyutu
+
+Stil kararı: "Sakin Dev" + "Sessiz Şerit". Hero yapısı (büyük kapak,
+gradient, action strip) zaten canlıda ve mood/playlist iki yüzeyde de
+kullanılıyor. Ölçüldü (2026-08-12): `playlist-detail.module.css`
+`.heroTitle` şu an `clamp(2rem, 6vw, 4rem)` → tavan **64px**, karar
+**72px**.
+
+- [ ] `.heroTitle` tavanını 72px'e çıkar, taşma/kırpma riskini yeniden
+      ölç (özellikle uzun playlist adları — mevcut `-webkit-line-clamp`
+      davranışı korunmalı)
+
+
+
+### 🟡 3) FAZ PLAYLIST-DETAY-BIRLESTIRME — kalan tek karar
+
+3 yüzeyin (web playlist, web mood, mobil) DOM/CSS birleştirmesi
+**BİTTİ** (ölçüldü 2026-08-12): `MoodHero` `playlist-detail.module.css`
+kullanıyor, mobil `PlaylistDetailScreen`/`MoodDetailScreen` 11 Ağu gece
+oturumunda büyük kapak + atmosfer zemin hiyerarşisine geçti
+(`logs/2026-08-11.md`). Kalan tek karar:
+
 - [ ] Üç yüzey arası tutarlılık testi/nöbetçi (ör. ortak sınıf/stil
-      kontratı) eklenmeli mi, karar iş sırasında netleşir.
+      kontratı) eklenmeli mi — karar iş sırasında netleşir
 
 
-### 🔴 FAZ DASHBOARD-PERFORMANS — 8 rotanın 8'i LCP eşiği üstünde
 
-Eşik **2.500 ms**, hiçbir rota geçmiyor. İki tur düzeltme uygulandı
-(10 Ağu: P0.1 `/taste` · P0.2 `/dashboard` · 11 Ağu: 5 düzeltme daha) →
-`[decisions/p0-lcp-kok-neden-olcumu.md](../decisions/p0-lcp-kok-neden-olcumu.md)`
+### 🗄 4) FAZ DB-INDEX — E5 ölçüm + karar
 
-📄 **11 Ağu kimlikli tur** (`lighthouse/11-08-2026/`, 8 rota) — ortak kök
-neden bulundu: `PhasePanel` (Supabase client) her dashboard sayfasında
-render ediliyordu, paylaşılan chunk 8 rotanın hepsinde 800-1100ms scripting
-yiyordu → `next/dynamic(ssr:false)` ile ertelendi. Ayrıca `/profile`
-(en kötü skor 0.46), `/gecmis` (LCP 8.7s), `/recap` (LCP 8.6s), landing
-için ayrı kök nedenler bulunup düzeltildi (ayrıntı `logs/2026-08-11.md`).
+📄 Denetim raporu: `[decisions/veritabani-index-denetimi-2026-08-10.md](../decisions/veritabani-index-denetimi-2026-08-10.md)`
 
-- [ ] 🔴 **Kimlikli yeniden ölçüm** — 11 Ağu'daki 5 düzeltme kod tarafında
-      doğrulandı (build+test), ama **canlı LCP/TBT rakamları henüz
-      ölçülmedi**. Efendim'in tarayıcı erişimi gerekiyor
-      (`lighthouse/11-08-2026/` gibi gizli sekmede kimlikli tur).
-- [ ] **P0.3 — TBT 770–1.620 ms** (eşik 200 ms) — yukarıdaki düzeltmeler
-      sonrası yeniden ölçülecek, ayrı madde olarak takip edilmeyecek.
-- [ ] **Kabul:** 4x CPU + Slow 4G'de LCP < 2.500 ms (3 tur, medyan)
+- [ ] ⏸ **E5 —** `artist_idf.listener_count` index'i. %99,7 sıralı tarama
+      ama ölçüldü (2026-08-12): `rare_overlap_raw` hâlâ aktif kullanımda
+      (migration 0237/0240/0243/0246, eşleşme motorunda çağrılıyor) —
+      kolon gereksizleşmemiş. Önce **gerçek sorgu paternini** ölç
+      (index bu paterne uyuyor mu), sonra ekle/etme kararı ver.
+
+🚫 "Kullanılmayan index temizliği" bizde iş DEĞİL (15 index'in hepsi
+≤16 KB, 9'u primary key, toplam kazanç ~24 KB).
+🚫 `CREATE INDEX CONCURRENTLY` kullanılmayacak — Supabase migration'ları
+transaction'da koşar, orada çalışmaz.
+
+
+
+### 🔵 5) FAZ P6.9/P6.10 — Taste kademeli açılım + L3 seviye UI
+
+P6 çekirdeği canlı. Kod tarafı HENÜZ BAŞLAMADI (ölçüldü 2026-08-12):
+`genre-dna.tsx`'te yalnız basit `LockedPreview` (blur/kilit) var,
+"hesaplanıyor %X" ilerleme göstergesi yok, L1 kademeli-önizleme yok,
+L3 seviye atlama kutlaması hiçbir dosyada bulunamadı.
+
+- [ ] GenreDNA "hesaplanıyor %X" ilerleme göstergesi
+- [ ] L1 kilitli-önizleme (kademeli açılım)
+- [ ] L3 seviye atlama kutlaması
+- [ ] Efendim görsel onayı — detay: `docs/reference/sosyal-platform-kararlari.md` MODÜL 1
 
 
 
@@ -92,19 +122,7 @@ Yanlış giderse production beyaz ekran.
 
 - [ ] Efendim kararı: ayrı faz olarak, tam doğrulamayla yapılsın mı?
 
-### 🗄 FAZ DB-INDEX — kalan tek madde
 
-📄 Denetim raporu: `[decisions/veritabani-index-denetimi-2026-08-10.md](../decisions/veritabani-index-denetimi-2026-08-10.md)`
-
-- [ ] ⏸ **E5 —** `artist_idf.listener_count` index'i **BEKLESİN.**
-      %99,7 sıralı tarama, ama bu kolon `rare_overlap` kaldırıldığı için
-      gereksizleşmiş olabilir. Önce **kullanımı ölçülmeli** — yoksa ölü
-      index eklenmiş olur.
-
-🚫 "Kullanılmayan index temizliği" bizde iş DEĞİL (15 index'in hepsi
-≤16 KB, 9'u primary key, toplam kazanç ~24 KB).
-🚫 `CREATE INDEX CONCURRENTLY` kullanılmayacak — Supabase migration'ları
-transaction'da koşar, orada çalışmaz.
 
 ### Katalog tür kapsaması — ikinci kaynak kararı (Efendim)
 
@@ -112,21 +130,21 @@ transaction'da koşar, orada çalışmaz.
 türsüz. Bunlar Deezer'da **aranıp bulunamadı** — eşik sorunu değil,
 kaynak sorunu; eşiği düşürmek geri getirmez.
 
-- [ ] **Karar:** ikinci tür kaynağı (Last.fm / MusicBrainz) eklensin mi?
-      Yeni dış bağımlılık → §6 "dur ve sor".
+- [ ] **Karar:** ikinci tür kaynağı (Last.fm / MusicBrainz) eklensin mi? hayır eklenmesin 
+  ```
+  Yeni dış bağımlılık → §6 "dur ve sor".
+  ```
+
+
 
 ### FAZ ADMIN-GÖRÜNÜRLÜK v3 — Railway servis durumu
 
 > v1 (`system_logs` hata akışı) ve v2 (22 cron envanteri) canlıda.
 
 - [ ] **v3** — deploy state, crash, son log satırı.
-      `RAILWAY_TOKEN` `.env.local`'de hazır; §1.6 gereği **okuma-yalnız**.
-
-### Görsel doluluğu — izleme (kod tamam, iş yok)
-
-Son ölçüm (2026-08-06): kapak **%17,9** · sanatçı **%6,2**. Dolum doğru
-sırayla çalışıyor; Spotify Dev Mode tavanı yüzünden yavaş.
-**İş yok, yalnız periyodik ölçüm.**
+  ```
+  `RAILWAY_TOKEN` `.env.local`'de hazır; §1.6 gereği **okuma-yalnız**.
+  ```
 
 ---
 
@@ -156,21 +174,6 @@ sırayla çalışıyor; Spotify Dev Mode tavanı yüzünden yavaş.
 **Kabul:** dört giriş yolu canlı; güvenlik gözden geçirmesi geçer; mevcut
 e-posta akışı bozulmaz.
 
-### FAZ UI-4 — Playlist hero (kalan tek madde)
-
-Stil kararı verildi: "Sakin Dev" + "Sessiz Şerit" — başlık 72px, sayılar sessiz
-şerit; **yeni font/renk YOK**.
-
-- [ ] Hero uygulaması
-
-
-
-### FAZ P6.9/P6.10 — Taste kademeli açılım + L3 seviye UI
-
-P6 çekirdeği canlı. Kalan: kademeli açılım UI (GenreDNA "hesaplanıyor %X",
-L1 kilitli-önizleme), L3 seviye atlama kutlaması. Efendim görsel onayı bekliyor.
-Detay: `docs/reference/sosyal-platform-kararlari.md` MODÜL 1.
-
 ---
 
 
@@ -190,10 +193,13 @@ Detay: `docs/reference/sosyal-platform-kararlari.md` MODÜL 1.
 
 ### FAZ EXPORT-ENTEGRASYON — ZIP verilerinin ürüne bağlanması
 
-- [ ] Hesap/teknik log ZIP'leri DB'ye işlendi; hangi ekranda kullanılacağı
-  ```
-  bağlayıcı karara bağlanmadı
-  ```
+> P0'daki 5 fazdan (DASHBOARD-PERFORMANS → UI-4 → PLAYLIST-DETAY →
+> DB-INDEX → P6.9/P6.10) sonra sırada bu var — ama önce Efendim'in
+> "hangi ekran" kararı gerekiyor, kod o karardan önce başlamaz.
+
+- [ ] **Karar bekliyor:** Hesap/teknik log ZIP'leri DB'ye işlendi; hangi
+      ekranda kullanılacağı bağlayıcı karara bağlanmadı (2026-08-12
+      ölçümü: hiçbir dosyada/logda ilerleme yok, sıfırdan başlanacak)
 
 
 
@@ -202,7 +208,7 @@ Detay: `docs/reference/sosyal-platform-kararlari.md` MODÜL 1.
 Rosso çökse bile admin ayakta kalmalı (ayrı hata sınırları), ölçeklenebilir
 kullanıcı/iş/hata görünürlüğü. Uzun vadeli.
 
-### FAZ GÜVENLİK-FABLE5 — Reverse-engineering + kırılganlık testi
+### FAZ GÜVENLİK — Reverse-engineering + kırılganlık testi
 
 Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
 
@@ -220,18 +226,26 @@ Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
 > Bunlar kod değil; Efendim'in panelden/hesaptan yapması gereken işler.
 
 - [ ] ⏸ **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — Efendim
-      *"sonra hatırlat"* dedi (2026-08-10), tetik Efendim'de. Panelde
-      `yankiboran06@gmail.com` yazıyor ama Spotify tanımıyor; hesap **başka
-      bir e-postaya** kayıtlı olabilir (Facebook/Apple girişi). Kapasite
-      müsait (2/5). Çözülene dek Yankı'nın playlist + canlı takibi ölü.
+  ```
+  *"sonra hatırlat"* dedi (2026-08-10), tetik Efendim'de. Panelde
+  `yankiboran06@gmail.com` yazıyor ama Spotify tanımıyor; hesap **başka
+  bir e-postaya** kayıtlı olabilir (Facebook/Apple girişi). Kapasite
+  müsait (2/5). Çözülene dek Yankı'nın playlist + canlı takibi ölü.
+  ```
 - [ ] **Auth "leaked password protection"** — yalnız Supabase dashboard'dan
-      açılır.
+  ```
+  açılır.
+  ```
 - [ ] ⏸ **SMTP → Resend** — Efendim bekletiyor (Gmail SMTP geçici iş görüyor).
-      SMTP gelince KVKK export'u maile bağla + otomatik ZIP.
-- [ ] **`rosso-admin` dağıtım dalı kanıtlanmadı** — ayrı Vercel projesi,
-      son 4 dağıtımı SKIPPED (o commit'lerde `apps/admin` değişmemişti,
-      normal). Bir sonraki `apps/admin` değişikliğinde dağıtımın gelip
-      gelmediği kontrol edilmeli.
+  ```
+  SMTP gelince KVKK export'u maile bağla + otomatik ZIP.
+  ```
+- [ ] `rosso-admin` **dağıtım dalı kanıtlanmadı** — ayrı Vercel projesi,
+  ```
+  son 4 dağıtımı SKIPPED (o commit'lerde `apps/admin` değişmemişti,
+  normal). Bir sonraki `apps/admin` değişikliğinde dağıtımın gelip
+  gelmediği kontrol edilmeli.
+  ```
 
 ---
 

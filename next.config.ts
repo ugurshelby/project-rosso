@@ -51,6 +51,27 @@ const nextConfig: NextConfig = {
   // yalnız kullanılanlar taşınır (ölçülen kök neden — client bundle şişkinliği).
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts"],
+    /*
+     * 2026-08-12 — Client Router Cache (Efendim: "ana sayfaya geri
+     * döndüğümde sanki hiç açmamışım gibi baştan yükleniyor").
+     *
+     * ÖLÇÜLEN KÖK NEDEN: Next.js 15+'ta dinamik sayfalar için varsayılan
+     * `staleTime` **0** — router cache'in kendisi var ama süresi sıfır
+     * olduğu için pratikte devre dışı, her geri navigasyon sunucudan
+     * yeniden çekiyor. Bu YALNIZCA istemci tarafı gezinme hafızası;
+     * cron'un ürettiği paket verisi (mood_pkg/stats_pkg vb.) zaten
+     * kendi tazelik sınıfına göre günde bir kez değişiyor, birkaç
+     * saniyelik router-cache bayatlığı veri doğruluğunu etkilemez.
+     *
+     * `dynamic: 30` = normal sayfalar arası geri/ileri gezinme 30sn
+     * boyunca sunucuya gitmeden önbellekten gösterilir (App Router
+     * dokümantasyonundaki önerilen başlangıç değeri). `static: 180` =
+     * statik/prefetch edilen segmentler 3 dakika taze sayılır.
+     */
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
   },
   compiler: {
     /*

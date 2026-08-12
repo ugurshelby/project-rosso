@@ -99,6 +99,135 @@ Yanlış giderse production beyaz ekran.
 
 
 
+### 🎬 FAZ FRONTEND-PREMIUM — 5 katman denetimi, sıralı uygulama (2026-08-12)
+
+> Kaynak: [`docs/plans/2026-08-12-frontend-premium-denetimi-design.md`](2026-08-12-frontend-premium-denetimi-design.md)
+> — mobil app + Journey/Recap/Dashboard/Marketing'in kendi `design.md`
+> anayasalarına karşı kod denetimi, Efendim onaylı. Her katmanın
+> `design.md`'si kod > design.md > `rosso-kimligi/` sırasıyla otorite —
+> bir madde uygulanırken ilgili design.md paragrafı da okunur.
+> **Sıra: en az efor → en çok efor** (spec §7.2). Madde biterken burada
+> işaretlenip silinir, kaynak spec'te de ✅ işaretlenir.
+
+**Düşük efor (1-8):**
+
+- [ ] 1) **Mobil:** 5 ekranda (`SettingsScreen`, `DataScreen`,
+  ```
+  `AutomationsScreen`, `HistoryScreen`, `JourneyYearsScreen`)
+  `atmosphere={false}` kaldırılır, başlıklar `Text variant="title"`
+  (Bebas Neue) olur. Spec §1.2.
+  ```
+- [ ] 2) **Marketing:** `marketing.module.css:1478` (`.featureGrid`) ve
+  ```
+  `:1941` (`.steps`) — `repeat(3,1fr)` asimetrik `2fr 1fr`/zig-zag'a
+  çevrilir. Spec §5.4.
+  ```
+- [ ] 3) **Marketing:** `marketing.module.css:108-128` navbar
+  ```
+  glassmorphism değerleri kanonik spec'e çekilir
+  (`blur(24px) saturate(1.4)` + `rosso-design-system.md` §5.1'deki
+  background/border/shadow formülü) — Efendim kararı 2026-08-12. Spec §5.3.
+  ```
+- [ ] 4) **Recap:** `globals.css:297` `html:has(body.recap-deck-open)`
+  ```
+  kuralı ölü sınıf adı üzerinden yazılmış — `recap-stage-open`'a
+  güncellenir (gerçek bileşen bunu kullanıyor). Spec §3.2.
+  ```
+- [ ] 5) **Dashboard:** `dashboard.module.css:177-181` kullanılmayan
+  ```
+  "Legacy" `.actionsGrid { repeat(3,1fr) }` bloğu silinir. Spec §4.2.
+  ```
+- [ ] 6) **Dashboard:** `dashboard.module.css:196,252,294` hardcoded
+  ```
+  `border-radius: 2px` → `--radius-md`/`--radius-lg` token'ına çevrilir.
+  Spec §4.3.
+  ```
+- [ ] 7) **Marketing:** `marketing-surfaces.css:103` +
+  ```
+  `marketing.module.css:1228` hardcoded `border-radius: 6px` →
+  `--radius-md` token'ına çevrilir. Spec §5.2.
+  ```
+- [ ] 8) **Belge güncellemeleri** (kod dokunulmaz):
+  ```
+  `rosso-kimligi/rosso-design-system.md` §2.1-2.2'deki Amber referansı
+  Deep Violet'e düzeltilir (spec §6.1) · `recap-journey-design.md` §3
+  genre-palettes cümlesi evre-bazlı palete güncellenir (spec §2.4) ·
+  aynı belgenin Marketing özet tablosundaki "Amber accent" satırı
+  gümüşe düzeltilir (spec §5.1).
+  ```
+
+**Orta efor (9-13):**
+
+- [ ] 9) **Mobil:** Tür DNA barı (`TasteScreen.tsx:152-183`,
+  ```
+  `genreTrack`/`genreFill`) `HourlyBarChart` disipliniyle ortak
+  `GenreDnaBar` bileşenine taşınır — üst ışık çizgisi, Double-Bezel
+  zemin, dokunma ile genişleme. Spec §1.3.
+  ```
+- [ ] 10) **Recap:** `peak-day-card.module.css:1-10`'a komşu kartlar
+  ```
+  (manifesto/obsession) ölçeğinde glow/ambient katmanı eklenir. Spec §3.3.
+  ```
+- [ ] 11) **Journey:** `.yearCover` (`journey-view.tsx:253-275`) girişine
+  ```
+  `AnimatePresence` + kanonik spring (`{stiffness:380, damping:34}`)
+  eklenir. Spec §2.2.
+  ```
+- [ ] 12) **Journey:** `.cell` ve kardeşleri (`journey-view.module.css:145-156`
+  ```
+  vb.) hardcoded rgba yerine `--glass-fill`/`--glass-border` token'larına
+  geçirilir; podyum/shift'teki "yükselen öğe" deseni bento hücrelerine
+  yayılır; `cellDiscovery`/`cellVolume` eşit-boyut yan yana dizilimi
+  asimetrikleştirilir. Spec §2.3.
+  ```
+- [ ] 13) **Marketing:** Pricing (`pricing.module.css:26-63, 465+`)
+  ```
+  local `.eyebrow`/`.ctaBand*`/`.planCta` class'ları kaldırılıp
+  `marketing-surfaces.css` primitiflerine geçirilir (blog'un yaptığı
+  gibi). Spec §5.5.
+  ```
+
+**Yüksek efor (14-15):**
+
+- [ ] 14) **Dashboard:** Görünür CTA'lar (`.ctaCTA`, `.recapCardCTA`,
+  ```
+  `.actionCard`, bento ok ikonları) kademeli olarak merkezi
+  `button.module.css` component'ine taşınır; `playlist-library-toolbar.tsx`
+  toggle'larına `layoutId` kayan gösterge eklenir. Spec §4.5.
+  ```
+- [ ] 15) **Mobil:** Double-Bezel tekniği (dış kabuk + iç çekirdek) bento
+  ```
+  kartlarına uygulanır — öncelik Ayarlar/Veri&Bağlantılar/Otomasyonlar.
+  Spec §1.6.
+  ```
+
+**Ayrıca (düşük öncelik, sırayla değil, fırsat oldukça):**
+
+- [ ] Mobil: `list.tsx:171-172` `StatusPill` hardcoded rgba →
+  ```
+  `warningSubtle`/`errorSubtle` token'ı. Spec §1.5.
+  ```
+- [ ] Mobil: `TrackDetailScreen`/`ArtistDetailScreen`'a `ArtworkAtmosphere`
+  ```
+  eklenir (§19.5 "dört detay sayfası" listesi 2/4 tamam). Spec §1.2.
+  ```
+- [ ] Mobil: `HistoryScreen` ızgara hücrelerine hairline kenarlık +
+  ```
+  üstten hafif ışık (madde 1 atmosferi tek başına çoğunu toparlar). Spec §1.4.
+  ```
+- [ ] Dashboard: `.ctaCTA`/`recapQuickCard`/`insightCard` üst-çizgi accent
+  ```
+  kullanımı gözden geçirilir — ikisi nötr kenarlığa döner. Spec §4.4.
+  ```
+
+**Kabul:** Her madde bittiğinde ilgili katmanın `design.md`'sindeki denetim
+listesine karşı doğrulanır (`rosso-frontend` müfettişi); büyük iş sonunda
+`build`+`test`+`lint`+`type-check` (project rules §1).
+
+---
+
+
+
 ## 🟡 P1 — KARAR VERİLDİ, KOD BEKLİYOR
 
 

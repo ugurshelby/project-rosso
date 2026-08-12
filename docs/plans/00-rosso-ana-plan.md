@@ -26,15 +26,16 @@
 
 ## 🔴 P0 — ŞU AN AÇIK — SIRA (2026-08-12, Efendim: en az efor → en çok efor)
 
-> Aşağıdaki 5 faz bu sırayla yapılacak. Bir faz bitmeden sıradakine
-> geçilmez (project rules §3). Sıra dışı iki madde (CSP nonce, DB-INDEX E5
-> altındaki katalog kaynak kararı) zaten Efendim kararı bekliyor,
-> sıralamaya girmiyor.
-
-**1 → 2 → 3 → 4 → 5:** DASHBOARD-PERFORMANS (kimlikli ölçüm) →
-UI-4 (başlık 72px) → PLAYLIST-DETAY-BIRLESTIRME (tutarlılık kararı) →
-DB-INDEX E5 (ölçüm+karar) → P6.9/P6.10 (Taste UI) — ardından
-EXPORT-ENTEGRASYON (P2'de, önce karar gerekiyor).
+> 2026-08-12 turu: UI-4 (72px), PLAYLIST-DETAY-BIRLESTIRME (tutarlılık
+> nöbetçisi), DB-INDEX E5 bitti — koda/canlıya karşı doğrulandı, plandan
+> silindi (`logs/2026-08-12.md`). Ayrıca tarayıcı gerektirmeyen web
+> performans teknikleri uygulandı: router cache (`staleTimes`),
+> `next/image` domain izinleri, statik varlık `Cache-Control`,
+> `@next/bundle-analyzer` — bunlar açık iş değil, log'da.
+>
+> Kalan 2 madde bu sırayla: DASHBOARD-PERFORMANS (kimlikli ölçüm) →
+> P6.9/P6.10 (Taste UI). Sıra dışı iki madde (CSP nonce, katalog kaynak
+> kararı) Efendim kararı bekliyor, sıralamaya girmiyor.
 
 
 
@@ -54,51 +55,7 @@ loading, landing CSS keyframes). Build/type-check/test doğrulandı
 
 
 
-### 🟠 2) FAZ UI-4 — Playlist hero başlık boyutu
-
-Stil kararı: "Sakin Dev" + "Sessiz Şerit". Hero yapısı (büyük kapak,
-gradient, action strip) zaten canlıda ve mood/playlist iki yüzeyde de
-kullanılıyor. Ölçüldü (2026-08-12): `playlist-detail.module.css`
-`.heroTitle` şu an `clamp(2rem, 6vw, 4rem)` → tavan **64px**, karar
-**72px**.
-
-- [ ] `.heroTitle` tavanını 72px'e çıkar, taşma/kırpma riskini yeniden
-      ölç (özellikle uzun playlist adları — mevcut `-webkit-line-clamp`
-      davranışı korunmalı)
-
-
-
-### 🟡 3) FAZ PLAYLIST-DETAY-BIRLESTIRME — kalan tek karar
-
-3 yüzeyin (web playlist, web mood, mobil) DOM/CSS birleştirmesi
-**BİTTİ** (ölçüldü 2026-08-12): `MoodHero` `playlist-detail.module.css`
-kullanıyor, mobil `PlaylistDetailScreen`/`MoodDetailScreen` 11 Ağu gece
-oturumunda büyük kapak + atmosfer zemin hiyerarşisine geçti
-(`logs/2026-08-11.md`). Kalan tek karar:
-
-- [ ] Üç yüzey arası tutarlılık testi/nöbetçi (ör. ortak sınıf/stil
-      kontratı) eklenmeli mi — karar iş sırasında netleşir
-
-
-
-### 🗄 4) FAZ DB-INDEX — E5 ölçüm + karar
-
-📄 Denetim raporu: `[decisions/veritabani-index-denetimi-2026-08-10.md](../decisions/veritabani-index-denetimi-2026-08-10.md)`
-
-- [ ] ⏸ **E5 —** `artist_idf.listener_count` index'i. %99,7 sıralı tarama
-      ama ölçüldü (2026-08-12): `rare_overlap_raw` hâlâ aktif kullanımda
-      (migration 0237/0240/0243/0246, eşleşme motorunda çağrılıyor) —
-      kolon gereksizleşmemiş. Önce **gerçek sorgu paternini** ölç
-      (index bu paterne uyuyor mu), sonra ekle/etme kararı ver.
-
-🚫 "Kullanılmayan index temizliği" bizde iş DEĞİL (15 index'in hepsi
-≤16 KB, 9'u primary key, toplam kazanç ~24 KB).
-🚫 `CREATE INDEX CONCURRENTLY` kullanılmayacak — Supabase migration'ları
-transaction'da koşar, orada çalışmaz.
-
-
-
-### 🔵 5) FAZ P6.9/P6.10 — Taste kademeli açılım + L3 seviye UI
+### 🔵 2) FAZ P6.9/P6.10 — Taste kademeli açılım + L3 seviye UI
 
 P6 çekirdeği canlı. Kod tarafı HENÜZ BAŞLAMADI (ölçüldü 2026-08-12):
 `genre-dna.tsx`'te yalnız basit `LockedPreview` (blur/kilit) var,

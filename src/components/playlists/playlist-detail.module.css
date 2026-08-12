@@ -141,10 +141,14 @@
 }
 
 /* Hero-ölçek başlık — eskiden text-2xl (24px) tavanlıydı, "küçük detay metni"
-   gibi duruyordu. Artık kapağın yanında gerçekten hero hissi veriyor. */
+   gibi duruyordu. Artık kapağın yanında gerçekten hero hissi veriyor.
+   2026-08-12: "Sakin Dev" stil kararı — tavan 64px'ten 72px'e çıkarıldı
+   (6.5vw, 1440px'te tam 72px'e ulaşır). Taban 2rem (32px) korunuyor —
+   dar ekranda hâlâ mevcut boyutla aynı, `-webkit-line-clamp: 3` uzun
+   isimleri kırpma davranışını değiştirmiyor. */
 .heroTitle {
   font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(2rem, 6vw, 4rem);
+  font-size: clamp(2rem, 6.5vw, 4.5rem);
   font-weight: 800;
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);

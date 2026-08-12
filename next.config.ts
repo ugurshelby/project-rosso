@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
+import createBundleAnalyzer from "@next/bundle-analyzer";
 
 const isProd = process.env.NODE_ENV === "production";
+
+// 2026-08-12 — ölçüm aracı, davranış değiştirmez: `ANALYZE=true npm run build`
+// bundle boyut raporunu tarayıcıda açar. `ANALYZE` set değilse no-op sarmalayıcı.
+const withBundleAnalyzer = createBundleAnalyzer({
+  enabled: process.env.ANALYZE === "true",
+});
 
 /**
  * Content-Security-Policy.
@@ -86,14 +93,46 @@ const nextConfig: NextConfig = {
   },
   // Source map'ler client'a sızmasın (reverse-engineering caydırıcısı).
   productionBrowserSourceMaps: false,
+  /*
+   * 2026-08-12 — `next/image` için dış görsel domain izin listesi.
+   * Şu ana dek Supabase Storage/Spotify CDN görselleri BİLİNÇLİ olarak
+   * ham `<img>` ile kullanılıyordu (ör. playlist-card.tsx yorumu:
+   * "next/image 204 kapak hepsini birden yüklüyordu, düz img'de lazy
+   * yoktu") — bu mevcut kullanımlara DOKUNULMUYOR. Bu config yalnız
+   * YENİ/gelecek `next/image` kullanımlarını (otomatik AVIF/WebP +
+   * doğru boyutlandırma) mümkün kılıyor. CSP `img-src https:` zaten
+   * herhangi bir https kaynağına izin veriyor, çakışma yok.
+   */
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: [
+      { protocol: "https", hostname: "*.supabase.co" },
+      { protocol: "https", hostname: "i.scdn.co" },
+      { protocol: "https", hostname: "image-cdn-ak.spotifycdn.com" },
+      { protocol: "https", hostname: "image-cdn-fa.spotifycdn.com" },
+    ],
+  },
   async headers() {
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
       },
+      /*
+       * 2026-08-12 — `public/` altındaki statik görseller (vibe-cards
+       * SVG/webp kapakları, marketing fixture'ları) dosya adı değişmedikçe
+       * ASLA değişmiyor — tarayıcı bunları bir daha hiç indirmemeli.
+       * `/_next/static/*` zaten Next.js'in kendi immutable cache'inde,
+       * bu yalnız elle eklediğimiz `public/` dosyalarını kapsıyor.
+       */
+      {
+        source: "/(vibe-cards|marketing)/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
     ];
   },
 };
 
-export default nextConfig;
+export default withBundleAnalyzer(nextConfig);

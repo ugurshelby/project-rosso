@@ -18,7 +18,10 @@ import { VibeCardHero } from '@/components/taste/vibe-card-hero'
 import { VibeCardArt } from '@/components/vibe-cards/vibe-card-art'
 import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { TwoStrips } from '@/components/taste/two-strips'
+import { L1TastePreview } from '@/components/taste/l1-taste-preview'
+import { L3LevelUpToast } from '@/components/taste/l3-level-up-toast'
 import { getTasteProfile, getTopStrips } from '@/lib/analytics/taste-profile'
+import { getLongTermTopTracks } from '@/lib/spotify/long-term-top'
 import { getGenreColor } from '@/lib/genre-colors'
 import { LoyalArtistsSection } from './loyal-artists-section'
 import styles from './taste.module.css'
@@ -136,12 +139,24 @@ export default async function TastePage() {
 
   // ⚠ PAKET YOKSA CANLI HESAP YAPILMAZ (§12.4-A bağlayıcı kuralı).
   if (!tastePkg) {
+    // §1.14-B: L1 (yalnız OAuth, hiç play_events yok — tastePkg/tasteProfile
+    // ikisi de bu yüzden hiç üretilmemiş oluyor) kullanıcısına "hazırlanıyor"
+    // yerine gerçek Spotify uzun-vade top listesi + "geçmişini yükle" daveti
+    // gösterilir. `!tasteProfile.hasL2` L2 verisi (play_events) yok demek —
+    // tastePkg yokluğuyla aynı kök nedene bağlı, ikisi birlikte L1 sinyali.
+    const longTermTop = !tasteProfile.hasL2
+      ? await getLongTermTopTracks(user.id)
+      : { ok: false as const, reason: 'failed' as const }
+
     return (
       <div className={styles.emptyState}>
         <h1 className={styles.emptyTitle}>Zevkin hazırlanıyor</h1>
         <p className={styles.emptyBody}>
           Müzik geçmişin analiz ediliyor. Birkaç dakika içinde burada olacak.
         </p>
+        {longTermTop.ok && longTermTop.tracks.length > 0 && (
+          <L1TastePreview tracks={longTermTop.tracks} />
+        )}
         <Link href="/dashboard" className={styles.emptyLink}>← Panele dön</Link>
       </div>
     )
@@ -154,6 +169,10 @@ export default async function TastePage() {
 
   return (
     <>
+      {/* §1.14-F: L3 az önce işlendiyse bir kez "kimliğin derinleşti" toast'ı.
+          Görsel çıktısı yok — yalnız efekt, IdentityHero'yu client'a çekmez. */}
+      <L3LevelUpToast hasL3={tasteProfile.hasL3} />
+
       {/* HERO REVİZYONU (2026-07-30, Efendim: "başlık ve kimlik kartı masaüstünde
           iki kopuk kutu gibi duruyor"). Başlık (IdentityHero) + kimlik kartı
           (VibeCardHero) artık TEK sahne: ortak çerçeve, ortak atmosfer (tür rengi
@@ -202,7 +221,11 @@ export default async function TastePage() {
           Kronotip → Tür DNA tam-genişlik ayrı bölümler (1003d66 öncesi). */}
       <TwoStrips strips={topStrips} />
       <HeatmapChrono data={chronotype} />
-      <GenreDNA data={genre} />
+      <GenreDNA
+        data={genre}
+        coveragePct={tasteProfile.genreCoveragePct}
+        isMature={tasteProfile.isMature}
+      />
       {/* Dönemsel Evrim bölümü kaldırıldı (2026-07-18, Efendim revizyonu:
           "yeterince anlamlı bir değer üretmiyor, Yıldız Sanatçılar ile
           yeterince ayrışmıyor"). Akış artık: kimlik özeti → Yıldız Sanatçılar.

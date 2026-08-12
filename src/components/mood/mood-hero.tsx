@@ -164,7 +164,9 @@ export function MoodHero({
               }
             >
               <RefreshCw size={14} aria-hidden />
-              {syncOn ? 'Haftalık senkron açık' : 'Haftalık senkron et'}
+              <span className={styles.moodSyncToggleLabel}>
+                {syncOn ? 'Haftalık senkron açık' : 'Haftalık senkron et'}
+              </span>
             </button>
           )}
 

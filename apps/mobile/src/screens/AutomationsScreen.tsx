@@ -34,7 +34,7 @@ export function AutomationsScreen() {
 
   if (automations.isError) {
     return (
-      <Screen atmosphere={false}>
+      <Screen>
         <EmptyState
           tone="error"
           title="Otomasyonlar yüklenemedi"
@@ -51,7 +51,7 @@ export function AutomationsScreen() {
   const hasAnything = Boolean(data?.monthly || data?.yearly || syncRules.length > 0)
 
   return (
-    <Screen atmosphere={false}>
+    <Screen>
       <ScreenScroll
         refreshControl={
           <RefreshControl
@@ -78,7 +78,7 @@ export function AutomationsScreen() {
           <>
             {/* ── Otomatik listeler ── */}
             <SectionHeader title="Otomatik listeler" />
-            <CinematicCard>
+            <CinematicCard bezel>
               <RuleRow
                 title="Ayın en çok dinlenenleri"
                 subtitle="Her ay başında güncellenir"
@@ -96,7 +96,7 @@ export function AutomationsScreen() {
             {syncRules.length > 0 ? (
               <View style={styles.section}>
                 <SectionHeader title={`Eşitleme kuralları (${formatNumber(syncRules.length)})`} />
-                <CinematicCard>
+                <CinematicCard bezel>
                   {syncRules.map((r, i) => (
                     <React.Fragment key={r.id}>
                       {i > 0 ? <Divider /> : null}

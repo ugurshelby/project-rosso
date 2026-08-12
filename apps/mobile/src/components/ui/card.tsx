@@ -26,13 +26,23 @@ import { sharedStyles as styles } from './shared-styles'
  * Kart. `flat` küçük kontroller içindir (chip, input, tooltip) —
  * dashboard §3.2: *"Küçük kontroller düz yüzey kalır; onlarda ışık gradyanı
  * gürültüdür."*
+ *
+ * `bezel` — Double-Bezel tekniği (FAZ FRONTEND-PREMIUM madde 15, spec §1.6,
+ * `high-end-visual-design` skilinden): dış kabuk (hafif `bgSunken` zemin +
+ * hairline kenarlık + büyük radius) içinde iç çekirdek (bu bileşenin normal
+ * gövdesi, kendi üst ışığı + bir kademe küçük radius) oturur — makine
+ * parçası gibi "kap içinde yüzey" hissi. Rosso'nun zaten sahip olduğu
+ * `shadow.card` + üst-ışık kuralına (§20.2) bir katman EKLER, yeni bir dil
+ * icat etmez. Öncelik: Ayarlar/Veri&Bağlantılar/Otomasyonlar bento kartları
+ * — bu ekranlarda kart-zemin ayrışması en zayıftı (spec §1.2/§1.6).
  */
 export function Card({
   children,
   style,
   flat = false,
+  bezel = false,
   ...rest
-}: ViewProps & { flat?: boolean }) {
+}: ViewProps & { flat?: boolean; bezel?: boolean }) {
   if (flat) {
     return (
       <View style={[styles.card, styles.cardFlat, style]} {...rest}>
@@ -41,8 +51,8 @@ export function Card({
     )
   }
 
-  return (
-    <View style={[styles.card, shadow.card, style]} {...rest}>
+  const inner = (
+    <View style={[styles.card, bezel ? styles.cardBezelInner : shadow.card, style]} {...rest}>
       <LinearGradient
         colors={[...surfaceGradient.colors]}
         start={surfaceGradient.start}
@@ -53,6 +63,14 @@ export function Card({
       {/* Üstten gelen 1px ışık şeridi — web'in `inset 0 1px 0 rgba(255,255,255,.05)` karşılığı */}
       <View pointerEvents="none" style={styles.cardTopLight} />
       {children}
+    </View>
+  )
+
+  if (!bezel) return inner
+
+  return (
+    <View style={[styles.cardBezelOuter, shadow.card]}>
+      {inner}
     </View>
   )
 }
@@ -68,12 +86,15 @@ export function PressableCard({
   style,
   accessibilityLabel,
   accessibilityHint,
+  bezel = false,
 }: {
   children: React.ReactNode
   onPress: () => void
   style?: ViewStyle
   accessibilityLabel?: string
   accessibilityHint?: string
+  /** Double-Bezel — bkz. `Card`'daki `bezel` prop dokümantasyonu. */
+  bezel?: boolean
 }) {
   const reduceMotion = useReduceMotion()
   const [bas] = useState(() => new Animated.Value(0))
@@ -130,7 +151,7 @@ export function PressableCard({
           ],
         }}
       >
-        <Card style={style}>{children}</Card>
+        <Card style={style} bezel={bezel}>{children}</Card>
       </Animated.View>
     </Pressable>
   )

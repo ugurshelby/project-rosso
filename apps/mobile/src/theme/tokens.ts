@@ -55,7 +55,11 @@ export const colors = {
   error: '#EF4444',
   /** Dolu hata zemininde metin — açık metin 3,42:1 (AA altı). */
   errorOn: '#0A0910',
+  /** Hata zemininin %16 opaklıklı yüzey varyantı — rozet/pill dolgusu (`error`in kendisi). */
+  errorSubtle: 'rgba(239, 68, 68, 0.16)',
   warning: '#F59E0B',
+  /** Uyarı zemininin %16 opaklıklı yüzey varyantı — rozet/pill dolgusu (`warning`ın kendisi). */
+  warningSubtle: 'rgba(245, 158, 11, 0.16)',
   /** Beyaz parıltı — RN `shadowColor` (ışık; marka rengi değil). */
   glowWhite: '#FFFFFF',
   /** Kart yüzeyinde üstten gelen ışık (§3.2) — her yöne glow YASAK. */

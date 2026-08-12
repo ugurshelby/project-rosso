@@ -49,7 +49,7 @@ export function JourneyYearsScreen() {
 
   if (years.isError) {
     return (
-      <Screen atmosphere={false}>
+      <Screen>
         <EmptyState
           tone="error"
           title="Yolculuk yüklenemedi"
@@ -63,7 +63,7 @@ export function JourneyYearsScreen() {
 
   if (years.isLoading) {
     return (
-      <Screen atmosphere={false}>
+      <Screen>
         <ScreenScroll>
           <View style={{ gap: space[3] }}>
             <SkeletonCard lines={5} height={220} />
@@ -76,14 +76,14 @@ export function JourneyYearsScreen() {
 
   if (sorted.length === 0) {
     return (
-      <Screen atmosphere={false}>
+      <Screen>
         <PreparingState what="Yolculuğun" />
       </Screen>
     )
   }
 
   return (
-    <Screen atmosphere={false}>
+    <Screen>
       <FlatList
         data={sorted}
         keyExtractor={(item) => String(item.year)}

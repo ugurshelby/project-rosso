@@ -111,11 +111,24 @@ Yanlış giderse production beyaz ekran.
 
 **Düşük efor (1-8):**
 
-- [ ] 1) **Mobil:** 5 ekranda (`SettingsScreen`, `DataScreen`,
+- [x] 1) **Mobil:** 5 ekranda (`SettingsScreen`, `DataScreen`,
   ```
   `AutomationsScreen`, `HistoryScreen`, `JourneyYearsScreen`)
-  `atmosphere={false}` kaldırılır, başlıklar `Text variant="title"`
-  (Bebas Neue) olur. Spec §1.2.
+  `atmosphere={false}` kaldırıldı — atmosfer artık `Screen` varsayılanına
+  döndü (8 çağrı noktası, error/loading/empty/normal state'lerin hepsi).
+  Spec §1.2.
+
+  ⚠ Başlık fontu kısmı UYGULANMADI: bu 5 ekranın sayfa başlıkları kendi
+  dosyalarında değil, React Navigation native stack header'ında tanımlı
+  (`options={{ title: 'Ayarlar' }}` — `HomeNavigator.tsx`). Native header
+  `Text` component'inin `variant` sistemine tabi değil; Bebas Neue'ye
+  geçirmek `headerTitleStyle` ile stack-genelinde ayrı bir iş, kapsam
+  büyütür. Efendim kararı (2026-08-12): bu turda atlandı, ayrı madde:
+  ```
+- [ ] 1b) **Mobil:** Native stack header font'u — 5 ekranın (ve
+  ```
+  tutarlılık için muhtemelen ilgili stack'lerin geri kalanının)
+  `headerTitleStyle`'ı Bebas Neue'ye çevrilir. Ayrı, küçük bir tur.
   ```
 - [ ] 2) **Marketing:** `marketing.module.css:1478` (`.featureGrid`) ve
   ```
@@ -158,11 +171,16 @@ Yanlış giderse production beyaz ekran.
 
 **Orta efor (9-13):**
 
-- [ ] 9) **Mobil:** Tür DNA barı (`TasteScreen.tsx:152-183`,
+- [x] 9) **Mobil:** Tür DNA barı yeni `components/charts/genre-dna-bar.tsx`
   ```
-  `genreTrack`/`genreFill`) `HourlyBarChart` disipliniyle ortak
-  `GenreDnaBar` bileşenine taşınır — üst ışık çizgisi, Double-Bezel
-  zemin, dokunma ile genişleme. Spec §1.3.
+  (`GenreDnaBar`) bileşenine taşındı — üst ışık çizgisi (tek yönlü, her
+  yöne glow değil) + iç gölgeli/kenarlıklı track + `detail` prop
+  verilirse dokunarak genişleme (LayoutAnimation, reduce-motion'a
+  saygılı). `TasteScreen.tsx`'teki eski `genreTrack`/`genreFill`/
+  `genreHead`/`genrePct` stilleri silindi. Kapsam kararı (Efendim):
+  web'in tam kart-ızgara+accordion yapısı BİREBİR taşınmadı — mevcut
+  satır-bazlı liste korunarak zenginleştirildi. type-check+lint temiz.
+  Spec §1.3.
   ```
 - [ ] 10) **Recap:** `peak-day-card.module.css:1-10`'a komşu kartlar
   ```
@@ -195,25 +213,36 @@ Yanlış giderse production beyaz ekran.
   `button.module.css` component'ine taşınır; `playlist-library-toolbar.tsx`
   toggle'larına `layoutId` kayan gösterge eklenir. Spec §4.5.
   ```
-- [ ] 15) **Mobil:** Double-Bezel tekniği (dış kabuk + iç çekirdek) bento
+- [x] 15) **Mobil:** Double-Bezel tekniği — `Card` ve `CinematicCard`'a
   ```
-  kartlarına uygulanır — öncelik Ayarlar/Veri&Bağlantılar/Otomasyonlar.
-  Spec §1.6.
+  opsiyonel `bezel` prop'u eklendi (dış kabuk: `bgSunken` zemin +
+  hairline + `radius.xl` + `space[1]` padding; iç çekirdek: mevcut kart
+  gövdesi, `radius.lg`, concentric eğriler). `PressableCard` prop'u
+  ilettiği için basılma animasyonu korunuyor. Uygulandığı yerler:
+  `SettingsScreen` (BentoTile + Bağlantılar kartı), `DataScreen`
+  (platform bağlantıları + otomasyon geçiş kartı — uyarı şeridi HARİÇ,
+  o bilinçli farklı amaçlı), `AutomationsScreen` (otomatik listeler +
+  eşitleme kuralları kartı). Spec §1.6.
   ```
 
 **Ayrıca (düşük öncelik, sırayla değil, fırsat oldukça):**
 
-- [ ] Mobil: `list.tsx:171-172` `StatusPill` hardcoded rgba →
+- [x] Mobil: `list.tsx:171-172` `StatusPill` hardcoded rgba →
   ```
-  `warningSubtle`/`errorSubtle` token'ı. Spec §1.5.
+  `tokens.ts`'e `warningSubtle`/`errorSubtle` eklendi, `list.tsx` ona
+  geçti. Spec §1.5.
   ```
-- [ ] Mobil: `TrackDetailScreen`/`ArtistDetailScreen`'a `ArtworkAtmosphere`
+- [x] Mobil: `TrackDetailScreen`/`ArtistDetailScreen`'a `ArtworkAtmosphere`
   ```
-  eklenir (§19.5 "dört detay sayfası" listesi 2/4 tamam). Spec §1.2.
+  — kontrol edildi, ikisi de zaten `Screen artworkUrl={...}` kullanıyordu
+  (spec taramasından sonra düzelmiş ya da tarama hatası). Ek iş
+  gerekmedi. Spec §1.2.
   ```
-- [ ] Mobil: `HistoryScreen` ızgara hücrelerine hairline kenarlık +
+- [x] Mobil: `HistoryScreen` ızgara hücrelerine hairline kenarlık +
   ```
-  üstten hafif ışık (madde 1 atmosferi tek başına çoğunu toparlar). Spec §1.4.
+  üstten hafif ışık — `coverBorder`/`coverBorderRound` stilleri eklendi
+  (kapağın kendi radius'una uyan, `colors.border` hairline overlay).
+  Spec §1.4.
   ```
 - [ ] Dashboard: `.ctaCTA`/`recapQuickCard`/`insightCard` üst-çizgi accent
   ```

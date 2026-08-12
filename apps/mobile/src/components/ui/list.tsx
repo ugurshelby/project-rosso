@@ -168,8 +168,8 @@ export function StatusPill({
   const tone_ = {
     active: { bg: colors.accentSubtle, fg: colors.accentHover },
     neutral: { bg: colors.surfaceHi, fg: colors.textSecondary },
-    warning: { bg: 'rgba(245, 158, 11, 0.16)', fg: colors.warning },
-    error: { bg: 'rgba(239, 68, 68, 0.16)', fg: colors.error },
+    warning: { bg: colors.warningSubtle, fg: colors.warning },
+    error: { bg: colors.errorSubtle, fg: colors.error },
   }[tone]
 
   return (

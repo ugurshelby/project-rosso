@@ -11,3 +11,4 @@
 
 export { HourlyBarChart, type HourlyDatum } from './hourly-bar-chart'
 export { PeakRow } from './peak-row'
+export { GenreDnaBar } from './genre-dna-bar'

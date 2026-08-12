@@ -310,8 +310,12 @@ async def run_auto_playlist_job() -> dict:
     Process all active auto_playlist_rules (opt-in: enabled=true) for all users.
 
     - top_month: her ay çalışır → bir önceki ayın top listesi ("Mayıs - 2026")
-    - top_year:  yalnız OCAK'ta çalışır → bir önceki yılın top listesi ("2025")
-      (cron her ay çalışsa da yıllık her ay üretilmemeli)
+    - top_year:  bu takvim yılı içinde HENÜZ çalışmadıysa çalışır → bir önceki
+      yılın top listesi ("2025"). Eskiden yalnız Ocak'ta çalışırdı — yıl
+      ortasında kuralı açan kullanıcı Ocak'a dek üretim görmüyordu (Efendim
+      2026-08-12: "top_year yalnız Ocak" kısıtlaması kaldırıldı). `last_run_at`
+      bu yıl içindeyse tekrar üretilmez — hâlâ "yılda bir kez" garantisi var,
+      yalnızca "hangi ay" şartı gevşetildi.
 
     Her platform HER ZAMAN yeni liste alır (apple-critical §3). İzole hata yönetimi.
     Dönüş: {outcome, rules_processed, playlists_ok, errors} — cron run_log'a yazar.
@@ -320,15 +324,11 @@ async def run_auto_playlist_job() -> dict:
     now = datetime.now(timezone.utc)
     year, month = _previous_month()
     prev_year = now.year - 1
-    is_january = (now.month == 1)
-    logger.info(
-        "Auto-playlist job: month=%s %d, yearly=%s",
-        MONTH_NAMES[month], year, ("yes(%d)" % prev_year) if is_january else "no",
-    )
+    logger.info("Auto-playlist job: month=%s %d, yearly_target=%d", MONTH_NAMES[month], year, prev_year)
 
     rules_resp = (
         db.table("auto_playlist_rules")
-        .select("id, user_id, rule_type, track_count, target_platforms, name_format, enabled")
+        .select("id, user_id, rule_type, track_count, target_platforms, name_format, enabled, last_run_at")
         .eq("enabled", True)
         .in_("rule_type", ["top_month", "top_year"])
         .execute()
@@ -351,9 +351,16 @@ async def run_auto_playlist_job() -> dict:
             logger.info("Rule %s has no target platforms, skipping", rule_id)
             continue
 
-        # Yıllık kural yalnız Ocak'ta çalışır
-        if rule_type == "top_year" and not is_january:
-            continue
+        # Yıllık kural bu takvim yılı içinde ZATEN çalıştıysa tekrar üretilmez
+        # (2026-08-12: "yalnız Ocak" yerine "yılda bir kez, ilk fırsatta").
+        # ⚠ `datetime.fromisoformat` yerine string dilimi: testler
+        # `patch.object(gen, "datetime")` ile TÜM datetime modülünü mock'luyor,
+        # `datetime.fromisoformat(...).year` de mock nesnesi dönerdi ve
+        # karşılaştırma hep False çıkardı (kontrol hiç tetiklenmezdi).
+        if rule_type == "top_year":
+            last_run_at = rule.get("last_run_at")
+            if last_run_at and str(last_run_at)[:4] == str(now.year):
+                continue
 
         try:
             if rule_type == "top_year":

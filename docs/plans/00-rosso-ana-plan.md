@@ -72,9 +72,90 @@ zaten bitmişti, E ayrı faza bırakıldı.
   docs/reference/sosyal-platform-kararlari.md MODÜL 1.
   ```
 
-Bu da benim direkt eklediğim bir iş ve bu promptu unutmayalım diye ekliyorum:
+---
 
-"proil sayamızın mobil ve desktop görünümlerini ekran görüntüüs olarak incele. Bu veb taraı tabiki ama ilerde mobil uygulama için de bu sayanın tasarımı bu belirteceğim yenilik ve düzenlemelerden ilham alacaklar yani ana plana moibl app için iyileştirme adımı ekle ama veb için direkt uygulamaya başla. Bu yenilik ve düzenleme istekleri şuan en büyük otoritedir, diğer tüm otorite kural vs ikincil plandadır. temel problem şu:  Şu an bir “profil” değil, profilin içine gömülmüş bir analytics dashboard gibi duruyor. 1. Mobile UX ve Layout Stratejisi  Endless Stack Problemi: Desktop'taki Bento Grid yapısını mobilde doğrudan tek kolon halinde üst üste yığmak (vertical stacking), sayfayı aşırı uzun ve yorucu bir doomscrolling deneyimine dönüştürüyor.  Tab / Segmented Control Yapısı: Mobilde tüm widget'ları aynı anda listelemek yerine Segmented Control (Örn: Özet, Müzik, İstatistikler) veya mantıksal kategorilere ayıran bir tab yapısı kullanılmalı.  Horizontal Carousel (Snap Scroll): En Çok Dinlenen Sanatçılar ve En Çok Dinlenen Şarkılar gibi ikincil veriler dikey yer kaplamak yerine yatayda kaydırılabilir (horizontal scroll/snap-carousel) kartlara dönüştürülmeli.  Sticky Compact Header: Profil kartı mobilde ilk açılışta çok fazla viewport alanı kaplıyor. Kullanıcı aşağı scroll ettikçe profil fotoğrafı ve isminin küçülüp üstteki Navigation Bar'a entegre olduğu bir collapsing header efekti uygulanmalı.  2. Visual Hierarchy ve Information Architecture (Desktop)  Hero Anchor Eksikliği: Sol taraftaki profil kartı dikeyde çok baskın dururken, sağdaki Bento kartları benzer boyutta olduğu için gözün ilk odaklanacağı bir Visual Anchor (ana odak noktası) bulunmuyor.  Bento Grid Sizing: Kart boyutlarında değişkenlik artırılmalı. Önemli veriler (Öne Çıkanlar, Keşif Skoru veya Dinleme Yoğunluğu) 2x2 veya 2x1 grid alanları kapsayacak şekilde span edilmeli; ikincil metrikler ise daha küçük tile boyutlarına çekilmeli.  Whitespace ve Density: Kartlar arasındaki gap değeri ve kart içi padding oranları biraz sıkışık. Elemanlara nefes aldıracak whitespace eklenerek visual noise azaltılmalı.  3. Component Polish ve Micro-Interactions  Contrast ve Readability: Koyu mor arka plan üzerinde ikincil metinlerin (caption text) ve pasif ikonların kontrast oranı erişilebilirlik (WCAG standards) açısından sınırda. Metin renkleri ve arka plan arasında kontrast biraz artırılmalı.  Data Visualization: Dinleme Yoğunluğu grafiği ve Tür Haritası progres barları oldukça statik. Bu barlara daha dinamik bir hava katmak için gradient fills, hover anında beliren tooltips veya mikro line-chart kombinasyonları entegre edilebilir.  Touch Target Size: Mobilde kart köşelerindeki gizleme/sabitleme butonları ve etiketler (badges) parmak dokunuşu (touch target) için fazla küçük. Minimum 44x44px tıklama alanı standardı gözetilmeli. Desktop = editorial Bento profile Mobile = curated profile with tabs İki platformda da aynı içerik hiyerarşisi, farklı sunum. Desktop ve mobile için iki ayrı page yazmazdım.  Aynı veri/component sistemi:  Desktop → Bento composition Mobile  → Tab composition  şeklinde responsive olarak farklı layout strategy kullanır. ve tabi diğer cihaz tipleri ve responsive olması adına çeşitli ekran boyutları da düşünülmeli." bu bir prompt, ana plana dahil bir iştir silinmemeli. 
+### 🔴🔴 3) FAZ PROFİL-REDESIGN — Efendim'in doğrudan talimatı, EN YÜKSEK OTORİTE
+
+> **Efendim kararı (2026-08-13):** bu istek şu an projedeki **en büyük
+> otoritedir** — diğer tüm kural/plan/otorite bu maddeye göre **ikincildir**.
+> Kaynak: Efendim'in profil sayfası masaüstü+mobil ekran görüntüsü incelemesi
+> sonrası doğrudan yapıştırdığı ham prompt (aşağıda birebir korunmuştur, madde
+> bitene kadar SİLİNMEZ). **Web'de doğrudan uygulamaya başla; mobil app için
+> ayrı bir iyileştirme adımı olarak plana ekle** — mobil şimdi kodlanmayacak,
+> yalnız web'deki yeni tasarımdan ilham alacak.
+>
+> **Görsel kanıt:** Efendim 3 ekran görüntüsü paylaştı (2026-08-13,
+> `/profile` sayfası): (1) mobil üst yarı — hero foto + kimlik kartı +
+> sanatçı/şarkı listeleri, dikey stack'in ne kadar uzadığını gösteriyor;
+> (2) mobil alt yarı — Dinleme Yoğunluğu, Tür Haritası, Seri&Tür Spektrumu,
+> Öne Çıkanlar, Keşif Skoru kartları tek kolonda art arda; (3) desktop tam
+> görünüm — sol profil kartı + sağda 2 kolonlu Bento grid, kart boyutları
+> görsel hiyerarşi kurmuyor (Hero Anchor eksikliği burada net görülüyor).
+> Görüntüler konuşma ekinde kaldı, dosya olarak repoya kaydedilmedi —
+> uygulamaya başlamadan önce Efendim'den tekrar istenebilir veya doğrudan
+> tarayıcıda canlı `/profile` sayfası referans alınabilir.
+
+**Temel teşhis:** Şu an bir "profil" değil, profilin içine gömülmüş bir
+analytics dashboard gibi duruyor.
+
+**1. Mobile UX ve Layout Stratejisi**
+- Endless Stack Problemi: Desktop'taki Bento Grid yapısını mobilde doğrudan
+  tek kolon halinde üst üste yığmak (vertical stacking), sayfayı aşırı uzun
+  ve yorucu bir doomscrolling deneyimine dönüştürüyor.
+- Tab / Segmented Control Yapısı: Mobilde tüm widget'ları aynı anda
+  listelemek yerine Segmented Control (Örn: Özet, Müzik, İstatistikler) veya
+  mantıksal kategorilere ayıran bir tab yapısı kullanılmalı.
+- Horizontal Carousel (Snap Scroll): En Çok Dinlenen Sanatçılar ve En Çok
+  Dinlenen Şarkılar gibi ikincil veriler dikey yer kaplamak yerine yatayda
+  kaydırılabilir (horizontal scroll/snap-carousel) kartlara dönüştürülmeli.
+- Sticky Compact Header: Profil kartı mobilde ilk açılışta çok fazla
+  viewport alanı kaplıyor. Kullanıcı aşağı scroll ettikçe profil fotoğrafı
+  ve isminin küçülüp üstteki Navigation Bar'a entegre olduğu bir collapsing
+  header efekti uygulanmalı.
+
+**2. Visual Hierarchy ve Information Architecture (Desktop)**
+- Hero Anchor Eksikliği: Sol taraftaki profil kartı dikeyde çok baskın
+  dururken, sağdaki Bento kartları benzer boyutta olduğu için gözün ilk
+  odaklanacağı bir Visual Anchor (ana odak noktası) bulunmuyor.
+- Bento Grid Sizing: Kart boyutlarında değişkenlik artırılmalı. Önemli
+  veriler (Öne Çıkanlar, Keşif Skoru veya Dinleme Yoğunluğu) 2x2 veya 2x1
+  grid alanları kapsayacak şekilde span edilmeli; ikincil metrikler ise daha
+  küçük tile boyutlarına çekilmeli.
+- Whitespace ve Density: Kartlar arasındaki gap değeri ve kart içi padding
+  oranları biraz sıkışık. Elemanlara nefes aldıracak whitespace eklenerek
+  visual noise azaltılmalı.
+
+**3. Component Polish ve Micro-Interactions**
+- Contrast ve Readability: Koyu mor arka plan üzerinde ikincil metinlerin
+  (caption text) ve pasif ikonların kontrast oranı erişilebilirlik (WCAG
+  standards) açısından sınırda. Metin renkleri ve arka plan arasında
+  kontrast biraz artırılmalı.
+- Data Visualization: Dinleme Yoğunluğu grafiği ve Tür Haritası progres
+  barları oldukça statik. Bu barlara daha dinamik bir hava katmak için
+  gradient fills, hover anında beliren tooltips veya mikro line-chart
+  kombinasyonları entegre edilebilir.
+- Touch Target Size: Mobilde kart köşelerindeki gizleme/sabitleme butonları
+  ve etiketler (badges) parmak dokunuşu (touch target) için fazla küçük.
+  Minimum 44x44px tıklama alanı standardı gözetilmeli.
+
+**Platform stratejisi (Efendim'in birebir talimatı):** Desktop = editorial
+Bento profile, Mobile = curated profile with tabs. İki platformda da aynı
+içerik hiyerarşisi, farklı sunum. Desktop ve mobile için iki ayrı page
+yazılmaz — **aynı veri/component sistemi**: Desktop → Bento composition,
+Mobile → Tab composition şeklinde responsive olarak farklı layout strategy
+kullanır. Diğer cihaz tipleri ve çeşitli ekran boyutları (tablet vb.) için
+de responsive davranış düşünülmeli.
+
+- [ ] **Web:** doğrudan uygulamaya başla — yukarıdaki 3 bölümün tamamı
+  (mobile UX/layout, desktop visual hierarchy, component polish)
+- [ ] **Mobil app:** ayrı iyileştirme adımı olarak planlanır (bu turda
+  kodlanmaz), web'deki yeni tasarım dilinden ilham alır — Tab composition
+  stratejisi mobil app'e uyarlanır
+
+**Kabul:** `rosso-frontend` müfettişi ilgili `design.md`'ye karşı denetler;
+Efendim'in ekran görüntüsüyle görsel onayı; build+test+lint+type-check.
+
+---
 
 ### ⏸ CSP nonce — Efendim'in kararı bekliyor
 
@@ -96,33 +177,6 @@ Yanlış giderse production beyaz ekran.
   ```
   `RAILWAY_TOKEN` `.env.local`'de hazır; §1.6 gereği **okuma-yalnız**.
   ```
-
----
-
-
-
-### 🎬 FAZ FRONTEND-PREMIUM — 15/15 ana madde bitti, 2 küçük madde kaldı
-
-> Kaynak: `[docs/plans/2026-08-12-frontend-premium-denetimi-design.md](2026-08-12-frontend-premium-denetimi-design.md)`
-> (tüm 15 madde ✅ işaretli) — mobil app + Journey/Recap/Dashboard/Marketing
-> denetimi + uygulaması tamamlandı (`logs/2026-08-12.md`, `logs/2026-08-13.md`).
-> Kalan 2 madde düşük öncelik, ayrı küçük turlar:
-
-- [ ] 1b) **Mobil:** Native stack header font'u — 5 ekranın (Ayarlar/
-  ```
-  Veri&Bağlantılar/Otomasyonlar/Geçmiş/Journey listesi, ve tutarlılık için
-  muhtemelen ilgili stack'lerin geri kalanının) `headerTitleStyle`'ı Bebas
-  Neue'ye çevrilir. React Navigation native header `Text` component'inin
-  `variant` sistemine tabi değil, ayrı bir iş.
-  ```
-- [ ] Dashboard: `.ctaCTA`/`recapQuickCard`/`insightCard` üst-çizgi accent
-  ```
-  kullanımı gözden geçirilir — ikisi nötr kenarlığa döner (spec §4.4).
-  ```
-
-**Kabul:** Her madde bittiğinde ilgili katmanın `design.md`'sindeki denetim
-listesine karşı doğrulanır (`rosso-frontend` müfettişi); büyük iş sonunda
-`build`+`test`+`lint`+`type-check` (CLAUDE.md §1).
 
 ---
 

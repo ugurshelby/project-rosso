@@ -440,6 +440,10 @@
   }
 }
 
+/* Üst çizgi nötr (dashboard-design.md §3.1 — "bir viewport'ta TEK bağıran
+   vurgu"; Taste kartı `.ctaCardAccent` sayfanın birincil CTA'sı, bu kart
+   ikincil). Spec §4.4 (2026-08-13): 3 ayrı accent üst-çizgi imzası aynı
+   sayfada dikkat bütçesini bölüyordu. */
 .recapQuickCard {
   position: relative;
   display: flex;
@@ -447,7 +451,6 @@
   gap: var(--space-2);
   padding: var(--space-6);
   border: 1px solid var(--color-border);
-  border-top: 2px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   border-radius: var(--radius-md);
   /* Işık üstten gelir (dashboard-design.md §3.2) */
   background: linear-gradient(
@@ -564,12 +567,12 @@
   }
 }
 
+/* Üst çizgi nötr — bkz. .recapQuickCard yorumu (spec §4.4). */
 .insightCard {
   display: flex;
   flex-direction: column;
   padding: var(--space-6);
   border: 1px solid var(--color-border);
-  border-top: 2px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   border-radius: var(--radius-md);
   /* Işık üstten gelir (dashboard-design.md §3.2) */
   background: linear-gradient(

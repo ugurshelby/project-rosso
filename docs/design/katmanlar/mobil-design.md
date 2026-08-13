@@ -396,6 +396,25 @@ Web'de internet yoksa sayfa **açılmaz**; mobilde **açılmalı**.
 ⚠ Faz kilidi titreşimi ve congrats animasyonu da bu kurala tabidir —
 reduce-motion açıksa titreşim yerine statik vurgu.
 
+### 11.1 ★ iOS/Apple dili — web ile ORTAK (2026-08-13, BAĞLAYICI)
+
+Efendim'in talimatı: *"hem mobil app hem web… bir dili olmalı."*
+Tam liste `dashboard-design.md` **§3.2-c**'de; burada mobile özgü
+karşılıkları:
+
+| Kural | Mobil karşılığı |
+|---|---|
+| Basma geri bildirimi | `pressed: { opacity: 0.72, transform: [{ scale: 0.97 }] }` — yalnız opaklık "soldu" gibi okunur, ölçek dokunuşu fiziksel kılar |
+| Segmented control | Ray `elev0` + `radius.full` + hairline `edge1`; seçili segment `elev3` + gerçek gölge. **Dolu accent DEĞİL** (§4 tek-vurgu bütçesi) |
+| Yüzey rampası | `colors.elev0…elev3` + `edge1…edge3` — web `--elev-*` ile birebir aynı basamaklar |
+| Skeleton | `elev1` (kart `elev2`nin bir altı): yüklenen şey henüz "gelmemiş" bir yüzeydir |
+| Sohbet kaydırma | Yalnız dibe yakınsa (<120px) kaydır; kendi mesajın istisna |
+| Bildirim satırı ikonu | `radius.full` + `elev3` — kartın üstünde durduğu okunsun |
+
+⚠ `surface` / `bgElevated` token'ları **değiştirilmedi** (100+ kullanım).
+Yeni yüzeyler rampayı kullanır, eskiler kademeli taşınır — web'de de aynı
+strateji izlendi.
+
 ---
 
 ## 12. Efekt & gölge

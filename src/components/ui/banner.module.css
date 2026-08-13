@@ -8,16 +8,31 @@
   flex-direction: column;
 }
 
+/* FAZ GÖRÜNMEYEN-KAHRAMANLAR: banner de translucent materyal —
+   sayfanın üstüne "yapışan opak şerit" değil, içeriğin üstünde yüzen
+   bir katman (apple-design §12). Safe-area üstte de hesaba katılır:
+   çentikli cihazlarda banner metni çentiğin altında kalıyordu. */
 .banner {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
+  padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
   border-bottom: 1px solid var(--color-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--shadow-2);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-primary);
-  animation: banner-in var(--duration-slower) var(--ease-out);
+  animation: banner-in 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .banner {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .info {

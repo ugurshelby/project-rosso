@@ -28,6 +28,17 @@
    Sohbet ekranındaki TEK üst bar — kabuk şeridi bu rotada render edilmiyor.
    Sabit yükseklikli flex kolonda doğal olarak üstte kaldığı için `sticky`
    gerekmiyor (sticky klavye açılınca fazladan offset kaynağıydı). */
+/* FAZ SOSYAL-IOS (2026-08-13): header artık TRANSLUCENT MATERYAL.
+
+   apple-design §12: "Build nav/toolbars as translucent layers with content
+   scrolling underneath — not opaque bars." + "Scroll edge effects, not hard
+   dividers: instead of a 1px border under a sticky header, fade a small
+   blur/gradient mask where content meets floating chrome."
+
+   Eskiden opak `--color-bg-base` + 1px sert çizgiydi; mesajlar altından
+   geçerken sert bir kesim oluşuyordu. Artık cam materyal: içerik altından
+   yumuşakça geçer, sınırı ince bir ışık çizgisi belirtir (çizgi değil,
+   materyalin kenarı). */
 .header {
   z-index: 10;
   flex-shrink: 0;
@@ -35,9 +46,22 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-base);
+  background: color-mix(in srgb, var(--elev-0) 72%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  /* Materyalin alt kenarı — sert ayraç değil, ışığın yakalandığı çizgi. */
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
   min-width: 0;
+}
+
+/* Şeffaflık azaltma tercihinde materyal katılaşır (apple-design §14). */
+@media (prefers-reduced-transparency: reduce) {
+  .header {
+    background: var(--elev-0);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 1px solid var(--edge-1);
+  }
 }
 
 /* Sohbet başlığı sıkışık — geri ve menü butonları biraz daralır ki
@@ -69,6 +93,15 @@
 .back:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* iOS geri butonu accent renklidir ve basılınca söner (§1). */
+.back { color: var(--color-accent); }
+.back:active { opacity: 0.45; transition-duration: 80ms; }
+.menuBtn:active { opacity: 0.45; transition-duration: 80ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .back:active, .menuBtn:active { opacity: 1; }
 }
 
 .peer {
@@ -229,9 +262,17 @@ a.peer:hover .peerName {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   min-width: 0;
   overscroll-behavior: contain;
+  /* iOS momentum scroll — parmak bırakıldığında akış devam eder
+     (apple-design §6 "momentum projection"). Safari'de bu olmadan
+     kaydırma "yapış-dur" hisseder. */
+  -webkit-overflow-scrolling: touch;
+  /* Yeni içerik eklenince tarayıcı scroll konumunu KORUR — yukarıda
+     okurken gelen mesaj sayfayı zıplatmaz (akıllı kaydırma mantığının
+     tarayıcı tarafındaki eşi, bkz. chat-client.tsx). */
+  overflow-anchor: auto;
 }
 
 .emptyThread {
@@ -247,47 +288,100 @@ a.peer:hover .peerName {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+}
+
+.bubbleItem {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ── Gün ayıracı (iOS Messages deseni) ──
+   Ortalanmış, küçük, sessiz bir zaman damgası. Çizgi YOK — iOS'ta gün
+   ayracı sadece metindir; çizgi eklemek sohbeti "tablo"ya çevirir. */
+.dayDivider {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.dayDivider span {
+  font-size: 11px;
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-text-tertiary);
+  padding: 3px var(--space-3);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--elev-1) 70%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .bubbleRow {
   display: flex;
   justify-content: flex-start;
   min-width: 0;
+  /* Gruplar arası nefes; grup İÇİ boşluk aşağıda daraltılır. */
+  margin-top: var(--space-2);
+}
+
+/* Aynı kişinin ardışık mesajları sıkışır — iOS'ta bir "konuşma bloğu"
+   tek nefes gibi okunur, her balon ayrı ada değil. */
+.bubbleRowGrouped {
+  margin-top: 2px;
 }
 
 .bubbleRowMine {
   justify-content: flex-end;
 }
 
+/* ── Balon ──
+   iOS ölçeği: 18px radius (küçük balonda 20px fazla yuvarlak, 12px köşeli
+   okunur). Kuyruk yalnız grubun SON balonunda — `.bubbleTail`. */
 .bubble {
+  position: relative;
   max-width: 76%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-xl);
+  padding: 7px var(--space-3) 7px;
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  animation: bubbleIn 180ms ease;
+  animation: bubbleIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Karşı taraf: nötr materyal yüzey. */
 .bubbleOther {
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  border-bottom-left-radius: var(--radius-sm);
+  background: var(--elev-2);
   color: var(--color-text-primary);
 }
 
+.bubbleOther.bubbleTail {
+  border-bottom-left-radius: 6px;
+}
+
+/* Ben: DOLU accent — iOS'ta gönderdiğin mesaj dolu renkli baloncuktur,
+   ince kenarlıklı şeffaf kutu değil. `--on-accent` ölçülmüş koyu metin
+   (accent üstünde 4,56:1 ✓, globals.css notu). */
 .bubbleMine {
-  background: var(--color-accent-muted);
-  border: 1px solid var(--color-accent-subtle);
-  border-bottom-right-radius: var(--radius-sm);
-  color: var(--color-text-primary);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.bubbleMine.bubbleTail {
+  border-bottom-right-radius: 6px;
+}
+
+/* Gönderiliyor: balon hafifçe soluk — "henüz yerleşmedi" sinyali.
+   Sunucu onaylayınca tam opaklığa döner (geçiş yumuşak). */
+.bubblePending {
+  opacity: 0.62;
 }
 
 .bubbleBody {
-  font-size: var(--text-sm);
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -295,17 +389,31 @@ a.peer:hover .peerName {
 .bubbleMeta {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 3px;
   align-self: flex-end;
-  font-family: var(--font-geist-mono, monospace);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-tertiary);
+  margin-top: 1px;
+}
+
+/* Dolu accent balonda meta rengi de değişmeli — tertiary gri accent
+   üstünde okunmaz.
+
+   ⚠ ÖLÇÜLDÜ (2026-08-13): ilk denemede `on-accent %62` yazmıştım
+   ("sönük meta" alışkanlığı) → accent zemininde yalnız **2,88:1**,
+   AA'nın (4,5) çok altında. Opaklık taraması: %70→3,27 · %85→4,00 ·
+   %90→4,22 · **%100→4,56 ✓**. Yani bu zeminde meta metni SÖNÜKLEŞTİRİLEMEZ;
+   tam opak `--on-accent` tek geçerli değer.
+   Hiyerarşi kaybolmuyor — meta zaten 10px ve balon gövdesi 15px. */
+.bubbleMine .bubbleMeta {
+  color: var(--on-accent);
 }
 
 .tick {
   display: inline-flex;
   align-items: center;
-  color: var(--color-text-tertiary);
+  color: inherit;
 }
 
 /* ── Hata / bitmiş ── */
@@ -340,64 +448,101 @@ a.peer:hover .peerName {
    dışına itiyordu (M5). Artık `.page` sabit yükseklikli bir flex kolon —
    composer doğal olarak en altta durur, ayrı konumlandırmaya gerek yok.
    Mobilde bottom-nav `body.chat-thread-open` ile gizleniyor, çakışma yok. */
+/* FAZ SOSYAL-IOS: composer da translucent materyal (header ile simetrik).
+   Mesajlar altından geçer, sert ayraç yok. */
 .composer {
   flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--color-border);
-  background: var(--color-bg-base);
+  padding: var(--space-2) var(--space-3);
+  padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--elev-0) 72%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06);
   z-index: 45;
 }
 
+@media (prefers-reduced-transparency: reduce) {
+  .composer {
+    background: var(--elev-0);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-top: 1px solid var(--edge-1);
+  }
+}
+
+/* iOS giriş alanı: tam yuvarlak pill, ince kenar, gömülü yüzey.
+   `font-size: 16px` ZORUNLU — iOS Safari 16px altındaki input'a odak
+   gelince sayfayı otomatik ZOOM'lar; bu, sohbet ekranını bozan klasik
+   mobil hatasıdır. (Eski değer `--text-sm` = 14px idi.) */
 .input {
   flex: 1;
   min-width: 0;
   resize: none;
   max-height: 120px;
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-bg-elevated);
+  padding: 9px var(--space-4);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--edge-2);
+  background: var(--elev-1);
   color: var(--color-text-primary);
   font: inherit;
-  font-size: var(--text-sm);
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.4;
+  transition: border-color 180ms ease, background 180ms ease;
 }
 
 .input::placeholder {
   color: var(--color-text-tertiary);
 }
 
-.input:focus-visible {
+/* Odakta accent kenar — `focus-visible` DEĞİL `focus`: bu alan
+   dokunmayla da odaklanır ve o an kenarın belirmesi beklenen davranış. */
+.input:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge-2));
+  background: var(--elev-2);
 }
 
+/* iOS gönder düğmesi: DAİRESEL, yukarı ok. Metin yokken sönük ve
+   küçülmüş durur — yazmaya başlayınca "canlanır" (§8 "hint in the
+   direction of the gesture": buton kullanılabilir hâle geldiğini
+   büyüyerek söyler). */
 .sendBtn {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-lg);
-  background: var(--color-accent);
-  color: var(--color-accent-fg);
-  border: 1px solid var(--color-accent);
+  width: 36px;
+  height: 36px;
+  margin-bottom: 2px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
   cursor: pointer;
-  transition: background 150ms ease, opacity 150ms ease;
+  transition:
+    background 150ms ease,
+    opacity 200ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sendBtn:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: var(--accent-hover);
+}
+
+/* Basılınca içeri çöker (§1 "respond on pointer-down"). */
+.sendBtn:active:not(:disabled) {
+  transform: scale(0.90);
+  transition-duration: 100ms;
 }
 
 .sendBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  opacity: 0.35;
+  transform: scale(0.86);
+  cursor: default;
 }
 
 .sendBtn:focus-visible {
@@ -405,14 +550,22 @@ a.peer:hover .peerName {
   outline-offset: 2px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sendBtn { transition: background 150ms ease, opacity 150ms ease; }
+  .sendBtn:active:not(:disabled),
+  .sendBtn:disabled { transform: none; }
+}
+
+/* Balon girişi: aşağıdan yukarı hafif ölçek+kayma. Spring eğrisi
+   (0.16,1,0.3,1) — mesaj "yerine oturur" hissi. */
 @keyframes bubbleIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 

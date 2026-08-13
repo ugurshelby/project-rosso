@@ -623,3 +623,30 @@ body.recap-stage-open {
   white-space: nowrap;
   border: 0;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   iOS OTOMATİK ZOOM KORUMASI (FAZ GÖRÜNMEYEN-KAHRAMANLAR, 2026-08-13)
+
+   🔴 ÖLÇÜLEBİLİR MOBİL KIRIK, stil tercihi değil:
+   iOS Safari, `font-size < 16px` olan bir metin alanına odak gelince
+   sayfayı otomatik ZOOM'lar ve kendiliğinden geri çıkmaz. Kullanıcı
+   formun ortasında büyütülmüş, yatay kayan bir ekranda kalır — üstelik
+   "yatay scroll yasak" kuralımızı (mobil-design.md §18) tarayıcı
+   kendisi ihlal etmiş olur.
+
+   Projede input/textarea/select'lerin çoğu `--text-sm` (14px) ile
+   yazılmıştı: ayarlar, kişisel bilgiler, onboarding, ilgi alanları,
+   şikayet formu, arama kutuları… Hepsini tek tek düzeltmek yerine
+   kaynağa TEK kural yazılıyor.
+
+   ⚠ Yalnız `max-width: 767px`te uygulanır — masaüstünde tipografi
+   kararları (14px input) dokunulmadan kalır, hiçbir sayfa etkilenmez.
+   Yazı tipi boyutu dışında hiçbir şey değiştirilmez.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

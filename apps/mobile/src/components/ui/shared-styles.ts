@@ -79,7 +79,13 @@ export const sharedStyles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.litHighlight,
   },
-  pressed: { opacity: 0.72 },
+  /* Basma geri bildirimi (§1 "respond on pointer-down"). iOS'ta dokunulan
+     öğe hem söner hem HAFİFÇE KÜÇÜLÜR — yalnız opaklık "sadece soldu"
+     gibi okunur, ölçek dokunuşu fiziksel kılar.
+     ⚠ `transform` RN'de `useNativeDriver` gerektirmez (statik stil), bu
+     yüzden ek maliyet yok. Reduce-motion'da ölçek istenmez ama bu statik
+     bir `Pressable` stili; hareket değil anlık durum — güvenli. */
+  pressed: { opacity: 0.72, transform: [{ scale: 0.97 }] },
 
   sectionHeader: {
     flexDirection: 'row',
@@ -138,19 +144,29 @@ export const sharedStyles = StyleSheet.create({
    *   seçili   → YUMUŞAK vurgu (`accentSubtle`) + ince accent kenarlık
    *   metin    → seçilide `textPrimary`, sert `accentFg` kontrastı değil
    */
+  /* ── iOS segmented control (FAZ GÖRÜNMEYEN-KAHRAMANLAR, 2026-08-13) ──
+     Web `social.module.css` / `public-profile-view.module.css` ile AYNI
+     dil: ray içeri gömülü + tam yuvarlak uç; seçili segment rayın
+     üstünde YÜZEN açık pill (accent dolu blok DEĞİL).
+
+     🔴 Eski hâlde seçili segment `accentSubtle` zemin + accent kenarlık
+     alıyordu — üç segmentli bir şeritte bu, ekranın en büyük accent
+     alanı oluyor ve §3.1'in "bir viewport'ta TEK bağıran vurgu"
+     bütçesini tek başına tüketiyordu. iOS'ta seçili segment renkli
+     değil, yalnız bir basamak AÇIK yüzeydir. */
   segment: {
     flexDirection: 'row',
-    gap: space[1],
-    padding: space[1],
-    backgroundColor: colors.bgSunken,
-    borderRadius: radius.md,
+    gap: 0,
+    padding: 3,
+    backgroundColor: colors.elev0,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.edge1,
   },
   segmentBtn: {
     flex: 1,
     minHeight: sizing.touchTarget,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space[2],
@@ -160,8 +176,14 @@ export const sharedStyles = StyleSheet.create({
     borderColor: 'transparent',
   },
   segmentBtnActive: {
-    backgroundColor: colors.accentSubtle,
-    borderColor: colors.accent,
+    backgroundColor: colors.elev3,
+    borderColor: colors.edge3,
+    // Yüzen pill: rayın üstünde gerçek gölge (§9 — ışık üstten, gölge alta).
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
 
   // İstatistik

@@ -122,35 +122,81 @@
   font-size: var(--text-sm);
 }
 
-/* ── Liste ── */
+/* ── Liste (kart listeleri: istekler) ── */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-3);
+}
+
+/* ── Sohbet listesi — iOS "inset grouped list" ──
+   FAZ SOSYAL-IOS (2026-08-13): satırlar artık zeminde yüzen ayrı kutular
+   değil, TEK bir yüzeyin içinde ince ayraçlarla bölünmüş satırlar. iOS
+   Messages listesi böyledir; ayrı kutular "kart galerisi" gibi okunur,
+   liste gibi değil.
+   ⚠ Ayrı sınıf: `.list` istek KARTLARI için de kullanılıyor (onlar
+   gerçekten ayrı kutular olmalı) — ikisi tek sınıfta birleştirilemez. */
+.chatList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
+  );
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* ── Sohbet satırı ── */
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
   text-decoration: none;
   min-width: 0;
-  transition: background 150ms ease;
+  transition: background 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Ayraç avatarın SAĞINDAN başlar (iOS deseni) — tam boy çizgi listeyi
+   tabloya çevirir. */
+.chatList > li:not(:last-child) .row::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--space-4) + 48px + var(--space-3));
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--edge-1);
 }
 
 .row:hover {
-  background: var(--color-bg-elevated);
+  background: color-mix(in srgb, #fff 4%, transparent);
+}
+
+/* Dokunulduğunda satırın TAMAMI vurgulanır ve anında geri döner —
+   iOS liste satırı davranışı (§1 "respond on pointer-down"). */
+.row:active {
+  background: color-mix(in srgb, #fff 8%, transparent);
+  transition-duration: 0ms;
 }
 
 .row:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .avatar {
@@ -264,20 +310,21 @@
   padding: 1px var(--space-2);
 }
 
-/* ── Comment (tanışma isteği) kartı ── */
+/* ── Comment (tanışma isteği) kartı ──
+   FAZ SOSYAL-IOS: yüzey rampasına (`--elev-2`) + iOS köşe ölçeğine
+   (radius-2xl) taşındı; sayfadaki diğer kartlarla aynı materyal. */
 .commentCard {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
+  border-radius: var(--radius-2xl);
   /* Işık üstten gelir (dashboard-design.md §3.2) */
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
   );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -326,28 +373,51 @@ a.commentName:hover {
   overflow-wrap: anywhere;
 }
 
+/* FAZ SOSYAL-IOS: aksiyonlar artık sağa sıkışmış küçük düğmeler değil,
+   kartın alt kenarına oturan EŞİT AĞIRLIKLI iki buton.
+
+   🔴 UX gerekçesi: bunlar bir kartın en önemli iki kararı (birini
+   hayatına alıyorsun ya da almıyorsun). Sağ alt köşede küçük durmaları
+   kararın ağırlığını küçültüyordu; ayrıca mobilde başparmak erişimi
+   zayıftı. iOS'ta bu tür ikili karar tam genişlikte sunulur
+   (apple-design §16 "Grouping & mapping" — kontrol, etkilediği şeyin
+   yanında ve ölçeğinde olmalı). */
 .commentActions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
-  justify-content: flex-end;
+  margin-top: var(--space-1);
 }
 
 .respondBtn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 40px;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
+  letter-spacing: 0.005em;
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  transition: background 150ms ease, border-color 150ms ease,
+              opacity 150ms ease, transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Basılınca içeri çöker (§1 "respond on pointer-down"). */
+.respondBtn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .respondBtn:active:not(:disabled) { transform: none; }
 }
 
 .respondBtn:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+  cursor: default;
+  opacity: 0.5;
 }
 
 .respondBtn:focus-visible {
@@ -355,25 +425,28 @@ a.commentName:hover {
   outline-offset: 2px;
 }
 
+/* Reddet: nötr ama GÖRÜNÜR yüzey. Tamamen şeffaftı ve `--elev-2` kart
+   üstünde kayboluyordu — bir karar butonunun "yok gibi" durması yanlış. */
 .respondReject {
-  background: transparent;
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-strong);
+  background: color-mix(in srgb, var(--elev-3) 85%, transparent);
+  color: var(--color-text-primary);
+  border: 1px solid var(--edge-3);
 }
 
 .respondReject:hover:not(:disabled) {
-  border-color: var(--color-text-secondary);
-  color: var(--color-text-primary);
+  background: var(--elev-3);
+  border-color: color-mix(in srgb, #fff 18%, var(--edge-3));
 }
 
 .respondAccept {
-  background: var(--color-accent);
-  color: var(--color-accent-fg);
-  border: 1px solid var(--color-accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
 }
 
 .respondAccept:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 /* ── Mobil ── */

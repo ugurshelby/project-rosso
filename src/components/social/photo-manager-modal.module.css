@@ -76,8 +76,60 @@
 }
 .tileBtn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.8); }
 .tileBtn:focus-visible { outline: 2px solid var(--on-accent); outline-offset: 2px; }
-.tileBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+.tileBtn:disabled { opacity: 0.5; cursor: default; }
 .danger:hover:not(:disabled) { background: var(--color-error-hover); }
+
+/* ── Sıralama (FAZ GÖRÜNMEYEN-KAHRAMANLAR, 2026-08-13) ──
+   Efendim'in "fotoğrafın yerini değiştirme" isteği. HTML5 drag yerine
+   ok butonları: dokunmatikte `dragstart` çalışmaz, klavyeyle de
+   erişilemez. Butonlar her girdi yönteminde çalışır.
+
+   Konum: kartın SOL ALT köşesi — sağ altta silme/ana-yap var, iki grup
+   çakışmasın. Görsel üstünde okunurluk için sabit koyu zemin. */
+.reorder {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  gap: 4px;
+}
+
+.reorderBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.1s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.reorderBtn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.82); }
+.reorderBtn:active:not(:disabled) { transform: scale(0.9); }
+.reorderBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.reorderBtn:disabled { opacity: 0.3; cursor: default; }
+
+/* Sıra numarası — sağ üstte, hangi sırada olduğunu söyler. */
+.orderBadge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 11px;
+  font-weight: var(--font-bold);
+  font-variant-numeric: tabular-nums;
+}
 
 .addTile {
   display: flex;

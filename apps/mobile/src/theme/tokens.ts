@@ -67,6 +67,35 @@ export const colors = {
   litHighlightStrong: 'rgba(255, 255, 255, 0.08)',
   /** Görsel üstü metin için scrim (dashboard §7: çıplak metin fotoğrafa konmaz). */
   scrim: 'rgba(10, 9, 16, 0.72)',
+
+  /* ═══════════════════════════════════════════════════════════════
+     YÜZEY RAMPASI — web `--elev-*` karşılığı
+     (FAZ GÖRÜNMEYEN-KAHRAMANLAR, 2026-08-13)
+
+     Web'de 2026-08-13'te dört basamaklı bir yükseklik rampası kuruldu
+     (`globals.css` §"YÜZEY RAMPASI"): eski `bg`/`surface` ikilisi
+     arasında yalnız 5,4 luminance puanı vardı, kart zeminden
+     ayrışmıyordu. Mobil aynı sorunu taşıyordu (`bg #0A0910` vs
+     `surface #16141F`).
+
+     Değerler web'in OKLCH rampasından dönüştürüldü — §3 "tek palet"
+     ilkesi gereği birebir aynı basamaklar:
+       elev0 oklch(14.5%) → #0A0910   (zemin; mevcut `bg` ile aynı)
+       elev1 oklch(20.5%) → #17151F   (liste satırı, input, chip)
+       elev2 oklch(25.5%) → #211E2B   (KART — varsayılan)
+       elev3 oklch(30.5%) → #2C2838   (modal, sheet, yüzen pill)
+
+     ⚠ `surface`/`bgElevated` DEĞİŞTİRİLMEDİ — 100+ kullanım yeri onlara
+     bağlı, blast radius geniş. Yeni yüzeyler rampayı kullanır; eskiler
+     kademeli taşınır (web'de de aynı strateji izlendi). */
+  elev0: '#0A0910',
+  elev1: '#17151F',
+  elev2: '#211E2B',
+  elev3: '#2C2838',
+  /** Kenarlıklar da rampalanır — yükselen yüzeyin kenarı daha parlak. */
+  edge1: '#2A2637',
+  edge2: '#353044',
+  edge3: '#413B52',
 } as const
 
 /**

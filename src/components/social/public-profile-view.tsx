@@ -232,7 +232,17 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               <motion.span
                 layoutId="profile-tab-indicator"
                 className={styles.tabIndicator}
-                transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 34 }}
+                /* Apple'ın segment geçişi: KRİTİK SÖNÜMLÜ, overshoot yok
+                   (apple-design §4 — "damping 1.0, response 0.3–0.4";
+                   bounce yalnız gesture momentum taşıdığında). Bir sekmeye
+                   dokunmak momentum taşımaz — pill hedefe varıp durur,
+                   zıplamaz. `bounce: 0` + `duration: 0.35` bu eşleşmenin
+                   Motion API'sindeki karşılığı. */
+                transition={
+                  reducedMotion
+                    ? { duration: 0 }
+                    : { type: 'spring', bounce: 0, duration: 0.35 }
+                }
                 aria-hidden
               />
             )}
@@ -298,7 +308,10 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* ── İlgi alanları (§P3) — chip listesi, dar kart yeter ── */}
+        {/* ── İlgi alanları (§P3) ──
+            SATIR EŞİ: yukarıdaki "Sözler" (4) ile birlikte 4+2=6 eder.
+            Bu ikisi daima ardışık kalmalı — arasına kart girerse satır
+            bozulur (bkz. .grid yorumu, "satır kompozisyonu"). */}
         {profile.interests.length > 0 && (
           <section className={`${styles.card} ${styles.cardNarrow}`}>
             <h2 className={styles.cardTitle}>İlgi Alanları</h2>
@@ -311,9 +324,12 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* Son Çalınan — canlı nabız. Dar ama accent'li bir "şu an" kartı. */}
+        {/* Son Çalınan — canlı nabız. Kendi satırında tam genişlik:
+            tek başına kaldığı için `cardNarrow` (2) bırakılsaydı satırda
+            4 birimlik delik açardı. Geniş yüzeyde kapak+başlık yatay
+            yayılır, kart boş görünmez. */}
         {profile.rich?.lastPlayed && (
-          <section className={`${styles.card} ${styles.cardNarrow}`}>
+          <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
             <h2 className={styles.cardTitle}>Son Çalınan</h2>
             <LastPlayedCard track={profile.rich.lastPlayed} />
           </section>
@@ -329,7 +345,8 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         <TopArtistsCard artists={profile.topArtists} canHide={profile.isSelf} />
         <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
 
-        {/* Sabitlenmiş liste — kullanıcının bilinçli seçimi, geniş kart. */}
+        {/* SATIR: Sabitlenmiş Liste (4) + Tür Haritası (2) = 6.
+            İkisi ardışık — arasına kart girmemeli. */}
         {profile.rich?.featuredPlaylist && (
           <section className={`${styles.card} ${styles.cardWide}`}>
             <h2 className={styles.cardTitle}>Sabitlenmiş Liste</h2>
@@ -381,8 +398,21 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             .filter(Boolean)
             .join(' ')}
         >
-        {/* Tek metrik — dar kart. Eskiden yarım genişlik alıp içinde
-            devasa boşluk bırakıyordu. */}
+        {/* SATIR 1: Dinleme Yoğunluğu (4) + Dinleme dakikası (2) = 6.
+            🔴 Sıra DEĞİŞTİ (2026-08-13, Efendim'in ekran görüntüsü):
+            eskiden dizilim 2,4,4,2,2 idi — hiçbir satır 6'ya tamamlanmıyor,
+            her satır sonunda delik kalıyordu. Grafik önce geliyor çünkü
+            satırın "ağır" öğesi solda olmalı (okuma yönü). */}
+        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
+          <section className={`${styles.card} ${styles.cardWide}`}>
+            <h2 className={styles.cardTitle}>Dinleme Yoğunluğu</h2>
+            <ListeningIntensityCard
+              buckets={profile.rich.hourlyBuckets}
+              peakHour={profile.rich.peakHour?.hour ?? null}
+            />
+          </section>
+        )}
+
         <section className={`${styles.card} ${styles.cardNarrow}`}>
           <h2 className={styles.cardTitle}>Dinleme</h2>
           <div className={styles.metric}>
@@ -396,18 +426,9 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </div>
         </section>
 
-        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
-          <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Dinleme Yoğunluğu</h2>
-            <ListeningIntensityCard
-              buckets={profile.rich.hourlyBuckets}
-              peakHour={profile.rich.peakHour?.hour ?? null}
-            />
-          </section>
-        )}
-
         {profile.rich && (
           <>
+            {/* SATIR 2: Seri & Tür Spektrumu (4) + Öne Çıkanlar (2) = 6 */}
             <section className={`${styles.card} ${styles.cardWide}`}>
               <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>
               <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
@@ -419,7 +440,10 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                 topSong={profile.rich.favorites.topSong}
               />
             </section>
-            <section className={`${styles.card} ${styles.cardNarrow}`}>
+            {/* SATIR 3: Keşif Skoru tek başına — tam satır (`cardCalm`:
+                genişliği alır, accent almaz). 2 birim bırakılsaydı yanında
+                4 birimlik delik kalırdı. */}
+            <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
               <h2 className={styles.cardTitle}>Keşif Skoru</h2>
               <DiscoveryScoreCard
                 score={profile.rich.discoveryScore}

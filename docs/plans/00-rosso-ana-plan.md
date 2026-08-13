@@ -152,26 +152,18 @@ zaten bitmişti, E ayrı faza bırakıldı.
 
 
 
-### ⏸ CSP nonce — Efendim'in kararı bekliyor
+### 🔴 Railway token'ları GEÇERSİZ — Efendim'in panel işi
 
-`next.config.ts:11` → nonce **2026-07-08'de denenmiş**, Next 16'nın hydration
-script'lerine uygulanamamış, **tüm client bileşenler donmuş**. Next 16.2.9'da
-altyapı var (`get-script-nonce-from-header.js`) ama nonce **istek başına**
-üretilmeli → statik başlık middleware'e taşınmalı = mimari değişiklik.
-Yanlış giderse production beyaz ekran.
+> 2026-08-13 ölçümü: `.env.local`'deki **her iki** Railway token'ı da
+> (`RAILWAY_TOKEN`, `RAILWAY_ADMIN_TOKEN`) GraphQL API'ye karşı
+> `Not Authorized` dönüyor; Railway MCP de `Unauthorized`. Hafızadaki
+> *"token hazır"* kaydı artık geçerli değil.
 
-- [ ] Efendim kararı: ayrı faz olarak, tam doğrulamayla yapılsın mı?
+ADMIN-GÖRÜNÜRLÜK v3'ün omurgası bu yüzden `pipeline_runs` üzerine kuruldu
+ve **çalışıyor** — Railway katmanı ek bir sinyal olarak sonradan takılır.
 
-
-
-### FAZ ADMIN-GÖRÜNÜRLÜK v3 — Railway servis durumu
-
-> v1 (`system_logs` hata akışı) ve v2 (22 cron envanteri) canlıda.
-
-- [ ] **v3** — deploy state, crash, son log satırı.
-  ```
-  `RAILWAY_TOKEN` `.env.local`'de hazır; §1.6 gereği **okuma-yalnız**.
-  ```
+- [ ] Efendim: Railway'de yeni token üretip `.env.local`'e yazması
+      (v3'e deploy state / crash / son log satırı eklenebilmesi için).
 
 ---
 
@@ -209,14 +201,26 @@ e-posta akışı bozulmaz.
 
 
 
-### FAZ ADMIN-V2 — Kontrol kulesi
+### FAZ ADMIN-V2 — Kontrol kulesi (temel atıldı, ölçekleme kaldı)
 
-Rosso çökse bile admin ayakta kalmalı (ayrı hata sınırları), ölçeklenebilir
-kullanıcı/iş/hata görünürlüğü. Uzun vadeli.
+> 2026-08-13: **hata yalıtımı uygulandı** — `/admin/system` artık tek bir
+> `Promise.all`'a bağlı değil; bir veri kaynağı patlarsa yalnız o bölüm
+> düşüyor ve nedenini yazıyor, panel ayakta kalıyor (Efendim'in şartı:
+> *"Rosso çökse bile admin ayakta kalmalı"*). Cron nöbetçisi de eklendi.
 
-### FAZ GÜVENLİK — Reverse-engineering + kırılganlık testi
+- [ ] Ölçeklenebilir kullanıcı/iş görünürlüğü (sayfalama, arama, filtre)
+      — kullanıcı sayısı arttığında. Uzun vadeli.
 
-Backend + dış servisler (SMTP, KVKK) oturunca sertleştirme turu.
+### FAZ GÜVENLİK — sertleştirme turu ✅ ilk tur bitti
+
+> 2026-08-13'te uygulandı: **CSP nonce** (web+admin, istek başına;
+> `docs/decisions/csp-nonce-kok-neden-ve-cozum.md`) · **admin login
+> brute-force koruması** (yoktu — en yetkili yüzey en korumasızdı) ·
+> **admin bundle-secrets nöbetçisi** · yüzey taraması (`eval` 0,
+> `dangerouslySetInnerHTML` 0, client bundle'da sır 0).
+
+- [ ] Reverse-engineering + kırılganlık testi — backend + dış servisler
+      (SMTP, KVKK) oturduktan sonra ikinci tur.
 
 ### Ertelenenler (yeni bağımlılık/onay bekliyor)
 

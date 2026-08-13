@@ -10,34 +10,25 @@ const withBundleAnalyzer = createBundleAnalyzer({
 });
 
 /**
- * Content-Security-Policy.
- * Supabase'e (REST/Realtime/Storage) bağlantıya izin verir. Next/dev için
- * 'unsafe-eval' yalnızca development'ta; production'da kaldırılır.
- * Tailwind inline stil ürettiği için style-src 'unsafe-inline'.
- * (2026-08-10: styled-components projeden tamamen kalktı; gerekçe artık
- * yalnız Tailwind. CSP bu yüzden SIKILAMADI — Tailwind tek başına yeterli
- * sebep.)
+ * Güvenlik başlıkları.
  *
- * NOT (Fable 5 #2): script-src 'unsafe-inline' bilinçli. Nonce-tabanlı CSP denendi
- * (2026-07-08) ama Next.js 16'nın kendi hydration inline-script'lerine nonce
- * uygulanamadı → tüm client component'ler (Motion/hero animasyonları) donuyordu.
- * Nonce'lu CSP ayrı bir kapsamlı iş olarak ertelendi (bkz. güvenlik bulguları md).
+ * ⚠ `Content-Security-Policy` BURADA DEĞİL — 2026-08-13'te middleware'e
+ * taşındı (`src/lib/middleware/csp.ts`). Sebep: CSP artık istek başına
+ * üretilen bir **nonce** içeriyor ve `next.config.ts` yalnız statik
+ * değer yazabilir.
+ *
+ * Daha kritiği: Next nonce'u **gelen isteğin** başlığından okur
+ * (`app-render.js` → `parseRequestHeaders`), buradaki `headers()` ise
+ * yalnız **yanıta** yazar. 2026-07-08'de nonce'lu CSP'nin tüm client
+ * bileşenleri dondurmasının kök nedeni tam olarak buydu — teşhis
+ * "Next 16 nonce'u desteklemiyor" sanılmıştı, oysa nonce yanlış yere
+ * yazılıyordu. Tam açıklama: `src/lib/security/csp.ts`.
+ *
+ * ⚠ Buraya bir daha statik CSP EKLENMEMELİ: iki CSP başlığı birlikte
+ * gönderilirse tarayıcı ikisini de ayrı ayrı uygular (kesişim), nonce'lu
+ * politika statik olanın `'unsafe-inline'`ine takılıp etkisiz kalır.
  */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join("; ");
-
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

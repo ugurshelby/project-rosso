@@ -23,9 +23,26 @@ function hasAuthCookie(request: NextRequest): boolean {
     .some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'))
 }
 
-// Her request'te session token'ını yeniler
-// Auth korumalı sayfaları yönetir
-export async function updateSession(request: NextRequest) {
+/**
+ * Her request'te session token'ını yeniler + auth korumalı sayfaları yönetir.
+ *
+ * @param requestHeaders CSP nonce'u taşıyan başlık kopyası (pipeline adım 0).
+ *   `NextResponse.next({ request: { headers } })` bunu
+ *   `x-middleware-request-*` olarak Next'e geçirir; Next nonce'u oradan
+ *   okuyup kendi hydration script'lerine basar. Verilmezse nonce kaybolur
+ *   ve tarayıcı script'leri bloklar (2026-07-08 hatasının tam mekanizması
+ *   — bkz. `src/lib/security/csp.ts`).
+ *
+ *   Opsiyonel: testler ve doğrudan çağrılar nonce'suz çalışabilsin diye.
+ */
+export async function updateSession(
+  request: NextRequest,
+  requestHeaders?: Headers
+) {
+  // Tek yerde kurulur; aşağıdaki üç `NextResponse.next()` dalı da bunu kullanır.
+  const nextInit = requestHeaders
+    ? { request: { headers: requestHeaders } }
+    : { request }
   // ── Kapıdaki güvenlik (Efendim'in kararı, 2026-07-30; belge §0.1) ──────────
   // "Kapıdan geçene kimlik soramazsın, ancak otele girmek isteyene."
   //
@@ -47,10 +64,10 @@ export async function updateSession(request: NextRequest) {
       url.searchParams.set('next', safeNextPath(returnTo))
       return NextResponse.redirect(url)
     }
-    return NextResponse.next({ request })
+    return NextResponse.next(nextInit)
   }
 
-  let supabaseResponse = NextResponse.next({ request })
+  let supabaseResponse = NextResponse.next(nextInit)
 
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -64,7 +81,7 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
-          supabaseResponse = NextResponse.next({ request })
+          supabaseResponse = NextResponse.next(nextInit)
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           )

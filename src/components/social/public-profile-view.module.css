@@ -8,6 +8,56 @@
    Mobil-öncelikli, yatay scroll YOK (tab içi carousel'ler hariç, kendi
    overflow-x kabında), prefers-reduced-motion korumalı. */
 
+/* ═══════════════════════════════════════════════════════════════════
+   FAZ ART-DIRECTION-PROFİL (2026-08-13) — Efendim'in ikinci turu:
+   "aynı prensiplerle profil sayfasının layout ve temel düzenini de
+   baştan tasarla."
+
+   🔴 Teşhis — dashboard'unkiyle aynı aileden ama tersinden bir hata:
+   Dashboard'da "üç eşit kolon, hiçbiri lider değildi." Profilde
+   `380px | 1fr` iki kolon vardı ve sol kolon lider OLMAYA ÇALIŞIYOR ama
+   olamıyordu:
+
+   1. Sol sütun `sticky` + `text-align:center`, sağdaki ızgara sola
+      dayalı. Yan yana İKİ FARKLI HİZALAMA EKSENİ — göz her satırda
+      yeniden hizalanmak zorunda kalıyor, sayfa "iki ayrı belge" gibi
+      okunuyordu (dashboard'daki "üç ayrı dünya"nın profil hâli).
+   2. Sağdaki `1fr 1fr` ızgarada 11 kart, hepsi eşit ağırlıkta. Müzikal
+      Kimlik ile Keşif Skoru aynı görsel güçte — hangisinin bu insanı
+      anlattığını layout söylemiyordu.
+   3. Bir profilin EN İNSANİ kısmı (isim, bio, kimlik kelimeleri) en dar
+      yere (380px) hapsedilmişti; en geniş alanı istatistik kutuları
+      alıyordu. Hiyerarşi ters kurulmuştu.
+
+   YENİ KOMPOZİSYON — "Kimlik Afişi + Ağırlıklı Bento":
+
+     ┌──────────────────────────────────────────────────┐
+     │  ┌────────┐                                      │
+     │  │        │  MERYEM                              │ AFİŞ
+     │  │ galeri │  @meryem · 24 · İstanbul · indie     │ tam genişlik
+     │  │        │  "bio metni burada"                  │ TEK gövde
+     │  │        │  1.2K Takipçi · 340 Takip            │ sol hizalı
+     │  └────────┘  [Takip Et] [Mesaj] [Paylaş]         │
+     ├──────────────────────────────────────────────────┤
+     │  ┌────────────────────────┐ ┌──────────────────┐ │
+     │  │ MÜZİKAL KİMLİK (geniş) │ │ Son Çalınan      │ │ BENTO
+     │  └────────────────────────┘ └──────────────────┘ │ ağırlıklı
+     │  ┌──────────┐ ┌──────────┐ ┌──────────────────┐ │
+     │  │ Sanatçı  │ │ Şarkı    │ │ Tür Haritası     │ │
+     │  └──────────┘ └──────────┘ └──────────────────┘ │
+     └──────────────────────────────────────────────────┘
+
+   Neden bu daha güçlü:
+   • Afiş TAM GENİŞLİK ve TEK YÜZEY — galeri ile kimlik artık aynı
+     gövdede yaşıyor, iki ayrı sütun değil. Sayfanın tartışmasız kapağı.
+     (Dashboard'daki `.cover` ile aynı prensip, aynı görsel dil.)
+   • TEK hizalama ekseni: her şey sola dayalı. Ortalanmış metin kalktı.
+   • Galeri afişin İÇİNDE, `sticky` değil — sticky bir galeri kaydırırken
+     yanındaki kartlarla yarışıyordu; artık bir kez okunup geçiliyor.
+   • Bento gerçekten ağırlıklı: 6 kolonluk ızgarada kartlar veri önemine
+     göre 2/3/4/6 span alıyor. Eşit kutu kalmadı.
+   ═══════════════════════════════════════════════════════════════════ */
+
 .page {
   max-width: 920px;
   margin: 0 auto;
@@ -85,43 +135,77 @@
 
 .heroSentinel { height: 1px; }
 
-/* ── Desktop Bento (≥900px): sol sabit Hero Anchor sütunu + sağ değişken
-   boyutlu kart grid'i. Sol kolon artık yalnız "kimlik" değil — görsel
-   ağırlık merkezi (§2 "Hero Anchor Eksikliği" düzeltmesi): geniş galeri +
-   güçlü gölge + sticky konum, gözün ilk odaklanacağı nokta. ── */
+/* ≥900px: sayfa tek akış olarak genişler — iki-kolonlu `380px | 1fr`
+   ızgara KALDIRILDI (gerekçe: dosya başındaki teşhis). Afiş ve bento
+   alt alta, ikisi de tam genişlik. */
 @media (min-width: 900px) {
   .page {
     max-width: 1160px;
-    display: grid;
-    grid-template-columns: 380px 1fr;
-    gap: var(--space-10);
-    align-items: start;
   }
-  /* Sol sütun (hero) kaydırınca sabit kalır */
-  .hero { position: sticky; top: var(--space-6); }
 }
 
-/* ── Hero ── */
+/* ── KİMLİK AFİŞİ ──
+   Galeri + kimlik + aksiyonlar TEK yüzeyde. Dashboard'daki `.cover` ile
+   aynı görsel dil: `--elev-2` gövde + sol üstten gelen tek accent
+   yıkaması + üst kenarda ışık çizgisi. İki sayfa artık aynı ailenin
+   parçası gibi okunuyor. */
 .hero {
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   align-items: center;
   text-align: center;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 12%, var(--edge-2));
+  background:
+    radial-gradient(
+      ellipse 58% 120% at 2% -12%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(155deg, color-mix(in srgb, #fff 4%, var(--elev-2)), var(--elev-2) 55%);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Tablet (720-900): hero yatay; desktop (≥900): B dikey sol sütun */
-@media (min-width: 720px) and (max-width: 899px) {
+/* Afişin alt kenarındaki ışık sönümlemesi (dashboard `.cover::after` ikizi) */
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* ≥720px: afiş yatay — galeri solda, kimlik sağda, TEK hizalama ekseni.
+   Ortalanmış metin burada BİTİYOR (eski `text-align:center` kaldırıldı);
+   göz tek bir sol eksende kalıyor. */
+@media (min-width: 720px) {
   .hero {
     flex-direction: row;
-    align-items: flex-start;
+    align-items: stretch;
     text-align: left;
     gap: var(--space-8);
+    padding: var(--space-8);
   }
 }
+
 @media (min-width: 900px) {
-  .hero { text-align: center; }
+  .hero {
+    gap: var(--space-10);
+    padding: var(--space-10);
+  }
 }
 
 .heroBody {
@@ -134,12 +218,14 @@
   width: 100%;
 }
 
-@media (min-width: 720px) and (max-width: 899px) {
-  .heroBody { align-items: flex-start; }
-}
-@media (min-width: 900px) {
-  .heroBody { align-items: center; text-align: center; }
-  .heroBody .metaRow { justify-content: center; }
+/* ≥720px: kimlik gövdesi sola dayalı ve dikeyde ortalı — galerinin
+   yüksekliğiyle optik denge kurar. */
+@media (min-width: 720px) {
+  .heroBody {
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+  }
 }
 
 /* Not: Ayarlar (⚙) ikonu artık global üst aksiyon şeridinde (dashboard-shell). */
@@ -152,27 +238,40 @@
   flex-shrink: 0;
 }
 
+/* ≥720px: galeri afişin sol bloğu — sabit genişlik, dikey portre oranı.
+   4:5 seçildi: kare (1:1) bir "avatar" gibi okunuyordu; portre oranı
+   sayfaya afiş/dergi kapağı karakteri verir ve insan yüzü için doğal
+   kadraj. Yükseklik kimlik gövdesiyle optik dengeyi kurar. */
+@media (min-width: 720px) {
+  .gallery {
+    width: 260px;
+    max-width: 40%;
+  }
+}
+
 @media (min-width: 900px) {
-  .gallery { width: 100%; max-width: 360px; }
+  .gallery {
+    width: 300px;
+  }
 }
 
 .galleryFrame {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: var(--radius-2xl);
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--color-bg-sunken);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.5);
+  background: var(--elev-1);
+  border: 1px solid var(--edge-2);
+  box-shadow: var(--shadow-2);
   touch-action: pan-y;
   user-select: none;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 720px) {
   .galleryFrame {
-    box-shadow: 0 32px 64px -24px rgba(0, 0, 0, 0.65),
-      0 0 0 1px color-mix(in srgb, var(--color-accent) 8%, transparent);
+    aspect-ratio: 4 / 5;
+    box-shadow: var(--shadow-3);
   }
 }
 
@@ -325,15 +424,21 @@
 
 /* ── Kimlik başlık ── */
 .heroHead { min-width: 0; width: 100%; }
+/* FAZ ART-DIRECTION-PROFİL: isim artık afişin BAŞLIĞI — ölçek ciddi
+   biçimde büyütüldü (2xl/3xl → 5xl'e kadar). Eski boyut, 380px'lik dar
+   sütuna hapsedilmiş bir profilde makuldü; tam genişlik afişte cılız
+   kalıyordu. Barlow Semi Condensed sıkışık kesimi büyük puntoda asıl
+   karakterini gösterir — bu font zaten bunun için seçilmişti. */
 .name {
   /* Sosyal katman sesi — Barlow Semi Condensed (typography.md) */
   font-family: var(--font-social), var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(var(--text-2xl), 5vw, var(--text-3xl));
+  font-size: clamp(1.75rem, 5.5vw, 3.25rem);
   font-weight: var(--font-bold);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
   margin: 0;
-  line-height: 1.1;
+  line-height: 1;
+  text-wrap: balance;
 }
 .handle {
   font-family: var(--font-geist-mono, monospace);
@@ -349,10 +454,14 @@
   justify-content: center;
 }
 @media (min-width: 720px) { .metaRow { justify-content: flex-start; } }
+/* Chip'ler afiş yüzeyinin ÜSTÜNDE duruyor — zemin artık `--elev-2`
+   olduğu için şeffaf chip kayboluyordu. Bir basamak yukarı (`--elev-3`)
+   alınarak afiş gövdesinden ayrıştırıldı. */
 .metaChip {
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--elev-3) 70%, transparent);
+  border: 1px solid var(--edge-3);
   border-radius: var(--radius-full);
   padding: var(--space-1) var(--space-3);
   display: inline-flex;
@@ -365,20 +474,41 @@
   background: var(--color-accent-muted);
 }
 
+/* Bio afişin "sesi" — biraz büyütüldü ve rahatlatıldı. Tam genişlik
+   afişte `--text-sm` fısıltı gibi kalıyordu. */
 .bio {
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.6;
   color: var(--color-text-secondary);
   margin: 0;
-  max-width: 52ch;
+  max-width: 56ch;
+  text-wrap: pretty;
 }
 
+/* Sayaçlar afişte kimlik verisiyle aksiyonlar arasındaki köprü — üstünde
+   ince bir ayraç ile kendi bandına alındı. */
 .counts {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--edge-2);
+  width: 100%;
+  justify-content: center;
+}
+
+@media (min-width: 720px) {
+  .counts { justify-content: flex-start; }
+}
+
+/* Sayı afişte gerçek bir metrik gibi okunur — mono/tabular, biraz büyük. */
+.countBtn strong {
+  font-family: var(--font-geist-mono, monospace);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
 }
 .count strong { color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .countDot { color: var(--color-text-tertiary); }
@@ -438,7 +568,13 @@
 }
 .actionPrimary { background: var(--color-accent); color: var(--color-accent-fg); border: 1px solid var(--color-accent); }
 .actionPrimary:hover:not(:disabled) { background: var(--color-accent-hover); }
-.actionSecondary { background: transparent; color: var(--color-text-primary); border: 1px solid var(--color-border-strong); }
+/* Afiş yüzeyi `--elev-2` olduğu için tamamen şeffaf ikincil buton
+   zeminden ayrışmıyordu — bir basamak yukarı alındı. */
+.actionSecondary {
+  background: color-mix(in srgb, var(--elev-3) 80%, transparent);
+  color: var(--color-text-primary);
+  border: 1px solid var(--edge-3);
+}
 .actionSecondary:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
 .action:disabled { cursor: not-allowed; opacity: 0.6; }
 .action:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -459,17 +595,25 @@
    grup (Özet/Müzik/İstatistik) segmented control ile ayrılır. `PeriodSelector`
    ile aynı desen (`motion layoutId` pill, dashboard-design.md §8). Yalnız
    <720px görünür — tablet/desktop'ta tüm kartlar zaten görünür, tab gereksiz. */
+/* FAZ ART-DIRECTION-PROFİL: sticky şerit artık `--elev-2` rampasında ve
+   `backdrop-filter` taşıyor. Eskiden opak `--color-bg-elevated`'ti ama o
+   zemine çok yakın bir tondu — kaydırırken altından geçen kartlar şeridin
+   kenarında "sızıyormuş" gibi görünüyordu. Blur + bir basamak yukarı
+   yüzey, şeridi net biçimde içeriğin ÜSTÜNE koyar. */
 .tabStrip {
   display: flex;
   gap: 2px;
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--elev-2) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--edge-2);
   border-radius: var(--radius-md);
   padding: 2px;
   margin-top: var(--space-6);
   position: sticky;
   top: var(--space-2);
   z-index: 5;
+  box-shadow: var(--shadow-2);
 }
 @media (min-width: 720px) {
   .tabStrip { display: none; }
@@ -523,6 +667,21 @@
    değil — önemli veri (Seri&Tür Spektrumu, Dinleme Yoğunluğu) `.cardWide`
    ile 2 kolon span alır, ikincil metrikler tek kolonda kalır. Whitespace
    `--space-4`→`--space-5` (§2 "gap değeri biraz sıkışık" düzeltmesi). */
+/* ── AĞIRLIKLI BENTO ──
+   FAZ ART-DIRECTION-PROFİL: eski ızgara `1fr 1fr` idi ve 11 kartın hepsi
+   eşit ağırlıktaydı — "Müzikal Kimlik" ile "Keşif Skoru" aynı görsel
+   güçteydi. Bu, dashboard'daki "üç eşit kolon" hatasının kart ölçeğindeki
+   hâliydi.
+
+   Artık 6 kolonluk bir taşıyıcı ızgara var; kartlar veri önemine göre
+   farklı span alıyor. 6 seçildi çünkü 2/3/6'ya tam bölünür — yani aynı
+   ızgarada yarım (3), üçte bir (2) ve tam (6) genişlik kartlar
+   çakışmadan bir arada yaşayabiliyor.
+
+   `grid-auto-flow: dense`: bir kart koşullu olarak render edilmediğinde
+   (veri yoksa) arkasından gelen küçük kart boşluğu doldurur — profiller
+   arasında kart sayısı çok değiştiği için bu şart, yoksa ızgarada
+   delikler kalıyordu. */
 .grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -535,42 +694,101 @@
      start ile her kart kendi içeriği kadar yükseklikte durur. */
   align-items: start;
 }
-/* Tablet: 2 sütun kart ızgarası */
-@media (min-width: 720px) and (max-width: 899px) {
-  .grid { grid-template-columns: 1fr 1fr; gap: var(--space-6); }
-  .cardWide { grid-column: span 2; }
-}
-/* Desktop Bento (≥900px): sağ içerik sütunu 2 kolon, önemli kartlar span 2
-   alır (Bento Grid Sizing). margin-top yok (hero ile hizalı başlar). */
-@media (min-width: 900px) {
-  .grid { grid-template-columns: 1fr 1fr; gap: var(--space-6); margin-top: 0; }
-  .cardWide { grid-column: span 2; }
+
+/* Tablet (720–899): 6 kolon, ama span'lar daha muhafazakâr — bu
+   genişlikte 2-kolonluk kart okunamayacak kadar dar kalıyor. */
+@media (min-width: 720px) and (max-width: 899.98px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: var(--space-5);
+  }
+  /* ⚠ Özgüllük: varsayılan kural `.grid > .tabPanel > .card` (0,3,0)
+     ağırlığında. Modifier'lar (`.cardHero` tek başına 0,1,0) bunu
+     EZEMEZDİ — bu yüzden hepsi aynı seçici derinliğinde yazılır. */
+  .grid > .tabPanel > .card { grid-column: span 3; }
+  .grid > .tabPanel > .cardWide,
+  .grid > .tabPanel > .cardHero { grid-column: span 6; }
+  /* Tablette `.cardNarrow` KASITLI olarak varsayılanda (span 3) bırakıldı —
+     bu genişlikte 2/6'lık bir kart ~200px'e düşer, içindeki metrik ve
+     chip'ler okunmaz olurdu. Üçte-bir ayrımı yalnız ≥900px'te anlamlı. */
 }
 
+/* Desktop (≥900): tam ağırlıklı bento. */
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    gap: var(--space-6);
+    margin-top: var(--space-10);
+  }
+
+  /* Varsayılan kart: yarım genişlik (3/6). */
+  .grid > .tabPanel > .card { grid-column: span 3; }
+
+  /* `.cardHero` — bu insanı EN ÇOK anlatan kart. Tam genişlik.
+     (Müzikal Kimlik: kendi seçtiği kelimeler; bir profilin özü.) */
+  .grid > .tabPanel > .cardHero { grid-column: span 6; }
+
+  /* `.cardWide` — geniş ama tam değil (4/6). Grafik/spektrum taşıyan
+     kartlar; yanlarında 2'lik bir kart yaşayabilir. */
+  .grid > .tabPanel > .cardWide { grid-column: span 4; }
+
+  /* `.cardNarrow` — tek metrikli küçük kartlar (üçte bir). */
+  .grid > .tabPanel > .cardNarrow { grid-column: span 2; }
+}
+
+/* Kart yüzeyi — dashboard ile aynı rampa (`--elev-2`). */
 .card {
-  border: 1px solid var(--color-border);
+  position: relative;
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
   border-radius: var(--radius-xl);
   /* Işık üstten gelir (dashboard-design.md §3.2) */
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
   );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   padding: var(--space-6);
   min-width: 0;
 }
+
+/* Hero kart bir basamak yukarıda + kendi accent yıkaması — bento'nun
+   içindeki tek "bağıran" yüzey (§3.1 tek vurgu bütçesi). */
+.cardHero {
+  background:
+    radial-gradient(
+      ellipse 70% 130% at 3% -10%,
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(155deg, color-mix(in srgb, #fff 5%, var(--elev-3)), var(--elev-3) 55%);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--edge-3));
+  border-top-color: color-mix(in srgb, var(--accent) 48%, var(--edge-3));
+  box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Kart başlığı — eskiden `--text-xs` + tertiary renk, yani neredeyse
+   görünmezdi. Bento'da her kartın kendi kimliği olmalı: mono eyebrow
+   dili (dashboard `.sectionLabel` ile aynı aile) + secondary parlaklık. */
 .cardTitle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-family: var(--font-geist-mono, monospace);
   font-size: var(--text-xs);
+  font-weight: var(--font-normal);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-text-tertiary);
-  margin: 0 0 var(--space-4);
+  letter-spacing: 0.24em;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-5);
+}
+
+/* Hero kartın başlığı accent — sayfada bu kartın farklı olduğunu söyler. */
+.cardHero .cardTitle {
+  color: var(--color-accent);
 }
 
 .identityHint {
@@ -579,16 +797,37 @@
   margin: -4px 0 var(--space-2);
 }
 
-.identityWords { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.identityWords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* FAZ ART-DIRECTION-PROFİL: kimlik kelimeleri artık hero kartın içinde
+   ve o kartın ASIL İÇERİĞİ. `--text-xs` mono chip olarak tam genişlik
+   bir kartta kayboluyorlardı. Sosyal ses (Barlow) + belirgin ölçek ile
+   gerçek bir "kimlik etiketi" hâline getirildi — bunlar kullanıcının
+   kendini tarif ettiği kelimeler, sayfanın en insani verisi. */
 .identityWord {
   position: relative;
-  font-family: var(--font-geist-mono, monospace);
-  font-size: var(--text-xs);
-  color: var(--color-accent);
-  background: var(--color-accent-muted);
-  border: 1px solid var(--color-accent-subtle);
+  font-family: var(--font-social), var(--font-sans), system-ui, sans-serif;
+  font-size: clamp(var(--text-sm), 1.6vw, var(--text-lg));
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.01em;
+  /* ⚠ ÖLÇÜLDÜ (2026-08-13): `--accent` (59,9%) kendi %12'lik zemininin
+     üzerinde yalnız **2,75:1** veriyor — büyük metin eşiği 3,0'ın bile
+     ALTINDA. Bu kelimeler hero kartın ana içeriği, okunmaları şart.
+     `--accent-hover` (69,1%) aynı zeminde 4,09:1 — bu punto (text-lg,
+     semibold) WCAG "büyük metin" sayıldığı için (eşik 3,0) rahat geçer.
+     Renk kimliği korunuyor, yalnız parlaklık basamağı yükseldi. */
+  color: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: var(--radius-full);
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-5);
   cursor: pointer;
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
 }

@@ -487,12 +487,19 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* FAZ DASHBOARD-REDESIGN (2. tur, §2 "Typography & Contrast" — Efendim'in
+   doğrudan talimatı, 2026-08-13): "70 SAAT" gibi odak-noktası hero değerleri
+   artık accent alıyor — dashboard-design.md §3.1'in "sayılara accent rengi
+   ASLA verilmez" kuralına bilinçli istisna. `StatBlock` hem `/dashboard` hem
+   `/recap`de bu class'ı paylaştığı için (recap.module.css tek kaynak)
+   değişiklik HER İKİSİNDE de görünür — Efendim onayı: "her ikisinde de mor
+   yap". */
 .heroDisplay {
   font-family: var(--font-analytics), var(--font-sans), system-ui, sans-serif;
   font-size: clamp(3.4rem, 6.8vw, 5.6rem);
   font-weight: 400;
   letter-spacing: 0.01em;
-  color: var(--color-text-primary);
+  color: var(--color-accent);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   margin: 0 0 var(--space-4);

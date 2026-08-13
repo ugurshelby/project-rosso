@@ -5,6 +5,17 @@
   "Sayfa arka planı düz siyah değildir." Üstte işaretlenemeyecek kadar zayıf
   iki radyal ışık katmanı + düşük opaklıkta grain ve vignette bulunur.
   Katman sayısı ve konumları promptun reçetesidir — göz kararı değiştirme.
+
+  FAZ DASHBOARD-REDESIGN (2. tur, 2026-08-13, Efendim'in doğrudan talimatı —
+  "Arka Plan Katmanlaşması", "siyahlığın kırılması"): reçete GÜNCELLENDİ,
+  eski değerler değil bunlar geçerli. Boyut/opaklık büyütüldü (700→820px,
+  0.16→0.20 · 620→760px, mavi→indigo, 0.09→0.13) — bu global sistem tüm
+  dashboard rotalarını etkiler (`dashboard-shell.tsx`), yalnız `/dashboard`'a
+  özel değil; Efendim'in isteği "siyahlığı kırma" olduğu için kasıtlı genel
+  uygulandı. `filter:blur(140px)` yerine radial-gradient'in kendi yumuşak
+  geçişi (`transparent %`) kullanılmaya devam ediyor — gerçek blur() geniş
+  `position:fixed` elemanda ciddi repaint maliyeti yaratır, görsel sonuç
+  (yumuşak ışık odağı) pratikte ayırt edilemez.
 */
 
 .dash-atmosphere {
@@ -15,25 +26,25 @@
   overflow: hidden;
 }
 
-/* ── Radyal ışık 1 — sağ üst, mor ── */
+/* ── Radyal ışık 1 — sol üst, mor/kırmızı (Efendim'in tarifi) ── */
 .dash-atmosphere__accent {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    700px 420px at 88% -6%,
-    rgba(124, 92, 255, 0.16),
-    transparent 62%
+    820px 520px at 6% -8%,
+    rgba(147, 51, 234, 0.2),
+    transparent 65%
   );
 }
 
-/* ── Radyal ışık 2 — sol orta, soğuk mavi (moru tek başına bırakmaz) ── */
+/* ── Radyal ışık 2 — sağ alt, koyu indigo ── */
 .dash-atmosphere__warm {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    620px 400px at 4% 34%,
-    rgba(59, 130, 246, 0.09),
-    transparent 60%
+    760px 480px at 94% 96%,
+    rgba(79, 70, 229, 0.13),
+    transparent 62%
   );
 }
 

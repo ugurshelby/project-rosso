@@ -119,40 +119,34 @@ zaten bitmişti, E ayrı faza bırakıldı.
 
 ---
 
-### 🔴🔴 FAZ DASHBOARD-REDESIGN — Efendim'in doğrudan talimatı (ikinci tur), EN YÜKSEK OTORİTE
+### 🔵 FAZ DASHBOARD-REDESIGN (2. tur) — kod bitti, Efendim görsel onayı kaldı
 
-> **Efendim kararı (2026-08-13, ikinci Dashboard turu):** önceki
-> FAZ DASHBOARD-REDESIGN (3-kolon grid + glassmorphism, `082b283`'e kadar)
-> zaten canlıda; bu, Efendim'in AYNI sayfaya ekran görüntüsü sonrası verdiği
-> **ek** düzenleme talimatı — üstündeki maddeler bitene kadar SİLİNMEZ.
-> Sıradaki iş: Profil fazı görsel onay dışında bitince buna geçilir.
+> Efendim kararı (2026-08-13, aynı sayfaya ikinci ekran görüntüsü turu):
+> ilk FAZ DASHBOARD-REDESIGN (3-kolon grid + glassmorphism, `082b283`) zaten
+> canlıydı; bu ek düzenleme talimatıydı. Uygulandı ve doğrulandı
+> (`logs/2026-08-13.md`): `dashboard.module.css`, `insights-row.tsx`,
+> `dashboard-atmosphere.css`, `recent-played-section.tsx` (yeni),
+> `recap.module.css` (paylaşılan `.heroDisplay`).
+>
+> **Yapıldı:** 12-kolon `repeat(12,1fr)` gerçek ızgara (hero/mid/aside
+> `span 4/5/3`) + `align-items:stretch` (satır hizası) · Dinleme Dağılımı
+> dead-space düzeltmesi (`data-single` — tek platformlu kullanıcıda kart tam
+> genişliğe açılır, `%91`'i etkiliyordu) · arka plan katmanlaşması
+> güçlendirildi (konum sol-üst mor/sağ-alt indigo'ya çevrildi, opaklık/boyut
+> artırıldı — gerçek `blur(140px)` yerine performanslı radial-gradient
+> tekniği korundu) · glassmorphism kart blur 14→20px · Dynamic Album Art
+> Accent (yeni `RecentPlayedSection` client component, `useCoverPalette`
+> hook'uyla — server component'te client-only hook kullanılamayacağı için
+> ayrıştırıldı, cursor-glow RSC hatasından ders) · eyebrow/sectionLabel
+> kontrastı secondary'e yükseltildi · **Efendim onayıyla** TASTE+70 SAAT
+> hero değerleri accent aldı (design.md §3.1 "sayılara accent verilmez"
+> kuralına bilinçli istisna eklendi, belge de güncellendi — `.heroDisplay`
+> `/dashboard` VE `/recap`de paylaşıldığı için ikisinde de değişti).
+>
+> build+test(552/552)+type-check+lint temiz.
 
-
-
-Desktop tarafındaki yerleşim problemlerinin ana nedeni, CSS Grid mimarisinin dikey ölçeklenmeyi dikkate almaması ve sayfanın sağ/alt alanlarında ciddi boşluklar (*dead space*) bırakması. Siyahlığın kırılmaması ise kart kontrastlarının ve işıklandırma katmanlarının yetersizliğinden kaynaklanıyor.
-
-### 1. Desktop Layout & Sıkışıklık Çözümü
-
-- **Asimetrik Bento Grid Yapısı:** Ekrandaki tüm bileşenler `grid-template-columns: repeat(12, 1fr)` esasına göre dağıtılmalı.
-  - **Sol Kolon (4 Fr):** *"Günaydın"* başlığı, 4'lü KPI bloğu ve hemen altına *Dinleme Dağılımı* grafiği. Böylece sol taraf dikeyde tam bir blok oluşturur.
-  - **Orta Kolon (5 Fr):** *Son Dinlenenler* ve *En Çok Dinlenenler* listeleri. Bu iki liste dikeyde üst üste yerine, sekme (tab) yapısıyla veya dengeli dikey akışla ortalanmalı.
-  - **Sağ Kolon (3 Fr):** *Recap* kartları dikey olarak üst üste konumlandırılmalı, altına da *TASTE* kartı sabitlenmeli.
-- **Vertical Space Utilization:** *Dinleme Dağılımı* grafiği kartı enine dar ama boyuna çok uzun kaldığı için yanında devasa bir boşluk oluşturuyor. Bu kartın eni genişletilmeli veya *70 SAAT* metriği ile aynı hizada yatay bir grafiğe dönüştürülmeli.
-- **Row-Gap ve Alignment:** Kartların üst ve alt sınır çizgileri aynı hizada değil. CSS Grid'de `align-items: stretch` kullanılarak aynı satırdaki kartların boyları eşitlenmeli.
-
-### 2. Siyahlık ve Sıkıcılığı Kırma (Visual Refinement)
-
-- **Arka Plan Katmanlaşması (Background Layering):**
-  - Saf zifiri siyah (`#000000`) arka plan yerine, arka plana `%3` ila `%5` opaklıkta derin bir **radial mesh gradient** eklenmeli (Örn: `#0d0b14` ile `#050508` arası geçiş).
-  - Ekranın arkasına `position: fixed` olarak atanmış, `blur(140px)` uygulanmış 2 adet dairesel ışık odağı eklenmeli: Sol üstte mor/kırmızı, sağ altta koyu indigo.
-- **Glassmorphism & Glass Border:**
-  - Kart arka planları `background: rgba(255, 255, 255, 0.03)` ve `backdrop-filter: blur(20px)` yapılarak yarı saydam hale getirilmeli.
-  - Kartların etrafına `border: 1px solid rgba(255, 255, 255, 0.08)` çekilmeli. Üst kenarlara uygulanan hafif beyaz yansıma (*top-border highlight*) karta cam hissi verir.
-- **Dynamic Album Art Accent (Dinamik Renkler):**
-  - *Son Dinlenenler* listesinde çalınan son şarkının albüm kapağındaki ana renk tespit edilip, o kartın arkasına yumuşak bir dış ışıma (`box-shadow: 0 0 30px rgba(color, 0.2)`) vurmalı.
-- **Typography & Contrast:**
-  - "GENEL BAKIŞ", "SON DİNLENENLER" gibi ikincil etiket yazılarının rengi çok sönük. Font renkleri `rgba(255, 255, 255, 0.7)` seviyesine çekilerek okunabilirlik artırılmalı.
-  - *TASTE* ve *70 SAAT* gibi odak noktalarında doğrudan daha parlak mor/kırmızı neon tonlar vurgulanmalı.
+- [ ] Efendim görsel onayı — 12-kolon Bento, arka plan/glass derinliği,
+      "70 SAAT" + TASTE'in yeni mor tonu gerçek cihazda gözden geçirilir.
 
 ---
 

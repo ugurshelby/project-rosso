@@ -14,7 +14,11 @@ import { MatchTab } from './match-tab'
 import { RequestsTab, ChatsTab } from './message-tabs'
 import styles from './social.module.css'
 
-const TAB_SPRING = { type: 'spring' as const, stiffness: 380, damping: 34 }
+/* FAZ SOSYAL-IOS: kritik sönümlü — overshoot YOK (apple-design §4:
+   "damping 1.0, response 0.3–0.4"; bounce yalnız gesture momentum
+   taşıdığında ve bir sekmeye dokunmak momentum taşımaz). Profil
+   sayfasındaki segmented control ile aynı değer. */
+const TAB_SPRING = { type: 'spring' as const, bounce: 0, duration: 0.35 }
 
 /**
  * `/social` kabuğu — Keşif + Mesajlar birleşti (Efendim kararı, 2026-08-07).

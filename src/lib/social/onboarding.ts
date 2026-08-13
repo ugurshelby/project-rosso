@@ -210,6 +210,54 @@ export async function setMainPhoto(photoId: string): Promise<ActionResult> {
 }
 
 /**
+ * Fotoğrafları yeniden sıralar (FAZ GÖRÜNMEYEN-KAHRAMANLAR, 2026-08-13).
+ *
+ * Efendim: *"fotoğrafın yerini değiştirme drag özelliği, silme, yeni
+ * fotoğraf ekleme."* Sıralama için gereken `position` kolonu tabloda
+ * ZATEN VARDI (`uploadProfilePhoto` yazıyor, silme sonrası main seçimi
+ * onu okuyor) ama hiçbir yüzey onu DEĞİŞTİREMİYORDU — kullanıcı
+ * fotoğraflarının sırasını belirleyemiyordu.
+ *
+ * ⚠ Sıra profilde görünen sıradır: galeri `position ASC` okur.
+ * `is_main` AYRI bir kavram olarak korunur (ilk sıra ≠ ana fotoğraf
+ * olmak zorunda değil; ana fotoğraf keşfet kartlarında kullanılıyor).
+ *
+ * Güvenlik: her `update` `user_id` ile sınırlı — başkasının fotoğrafının
+ * sırası değiştirilemez. Gelen id listesi kullanıcının kendi
+ * fotoğraflarıyla kesiştirilir (uydurma id sessizce düşer).
+ */
+export async function reorderProfilePhotos(
+  orderedIds: string[],
+): Promise<ActionResult> {
+  const user = await requireAuth()
+  const supabase = await createClient()
+
+  if (orderedIds.length === 0) return { ok: true, data: undefined }
+
+  // Yalnız kullanıcının GERÇEKTEN sahip olduğu id'ler işlenir.
+  const { data: owned, error: ownErr } = await supabase
+    .from('profile_photos')
+    .select('id')
+    .eq('user_id', user.id)
+  if (ownErr) return { ok: false, error: 'Sıra güncellenemedi.' }
+
+  const ownedSet = new Set((owned ?? []).map((p) => p.id))
+  const safeIds = orderedIds.filter((id) => ownedSet.has(id))
+  if (safeIds.length === 0) return { ok: false, error: 'Sıra güncellenemedi.' }
+
+  for (let i = 0; i < safeIds.length; i++) {
+    const { error } = await supabase
+      .from('profile_photos')
+      .update({ position: i })
+      .eq('id', safeIds[i]!)
+      .eq('user_id', user.id)
+    if (error) return { ok: false, error: 'Sıra güncellenemedi.' }
+  }
+
+  return { ok: true, data: undefined }
+}
+
+/**
  * Onboarding'i tamamlar (tek işlem):
  *   - social_profiles upsert (gender_pref DAHİL — yalnız server; onboarded_at set)
  *   - user_consents upsert (3 tip)

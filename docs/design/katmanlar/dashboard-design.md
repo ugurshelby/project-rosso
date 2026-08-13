@@ -201,6 +201,66 @@ gelir. Hazır sınıflar: `.surface-1` · `.surface-2` · `.surface-3`
 rampaya bağlandı (157 kullanım yeri, 71 dosya — tek tek düzenlenmedi).
 Marketing katmanı etkilenmez; kendi scope'unda override ediyor.
 
+### 3.2-c ★ iOS/Apple etkileşim dili (BAĞLAYICI)
+
+**(2026-08-13, Efendim'in doğrudan talimatı: *"sadece UI değil UX ve
+kullanım olarak da Apple gibi olmalı… premium hissettirmeli, bütün olmalı,
+bir dili olmalı — hem mobil app hem web."*)**
+
+Kaynak: `local/skills/apple-design/SKILL.md` (WWDC *Designing Fluid
+Interfaces* özeti). Aşağıdakiler **Rosso'da uygulanmış hâlidir**; yeni
+yüzey yazarken bunlara uy.
+
+**1. Geri bildirim basma ANINDA gelir, bırakınca değil.**
+Her tıklanabilir öğe `:active`te `scale(0.96–0.98)` + `100ms ease-out`
+alır. Bekleyen buton ölü hisseder. `-webkit-tap-highlight-color:
+transparent` ile tarayıcının gri kutusu kapatılır (kendi geri
+bildirimimizin üstüne binip "iki katmanlı" görünüyordu).
+
+**2. Segmented control: seçili segment YÜZER, oyulmaz.**
+Ray içeri gömülüdür (`inset` gölge, `radius-full`); seçili segment bir
+basamak **AÇIK** yüzeydir (`--elev-3`) + dışarı gölge + üst ışık çizgisi.
+🔴 Eskiden `--color-bg-sunken` (zeminden koyu) kullanılıyordu ve "delik"
+gibi okunuyordu — iOS'ta mantık tam tersidir. Seçili segment **dolu accent
+DEĞİLDİR**: üç segmentli bir şeritte accent dolgu, §3.1'in tek-vurgu
+bütçesini tek başına tüketir.
+
+**3. Spring: bounce yalnız momentum varsa.**
+`bounce: 0, duration: 0.3–0.4` varsayılandır (kritik sönümlü). Overshoot
+yalnız gesture momentum taşıdığında (flick, sürükleme bırakma) kullanılır
+— bir sekmeye *dokunmak* momentum taşımaz.
+
+**4. Yüzen chrome translucent materyaldir, opak şerit değil.**
+Header/composer/toast/tab-şeridi: `backdrop-filter: blur(20–24px)
+saturate(180%)` + yarı saydam zemin. Sert 1px ayraç yerine ince ışık
+çizgisi (`box-shadow: 0 1px 0 rgba(255,255,255,.06)`).
+
+**5. Modal mobilde SHEET'tir.** `≤640px`te alttan yükselir
+(`translateY(100%)` → 0), üst köşeler yuvarlak, altı ekrana yapışık,
+tepesinde grabber çizgisi. Masaüstünde ortada belirir. Panelin nereden
+geldiği belli olmalı (§7 mekânsal tutarlılık).
+
+**6. Liste = inset grouped list.** Satırlar ayrı kutular değil, TEK
+yüzeyin içinde ayraçlarla bölünmüş satırlardır. Ayraç **avatarın/ikonun
+sağından** başlar (tam boy çizgi listeyi tabloya çevirir). Dokununca
+satırın tamamı vurgulanır.
+
+**7. Sohbet: zorla kaydırma YASAK.** Yeni mesaj geldiğinde yalnız
+kullanıcı dibe yakınsa (<120px) kaydırılır; yukarıda okuyorsa sessizce
+eklenir. Kendi gönderdiği mesaj istisnadır (her hâlükârda dibe iner).
+
+**8. 🔴 Mobilde form alanı `font-size: 16px` ALTINA İNEMEZ.**
+iOS Safari daha küçük alana odak gelince sayfayı otomatik zoom'lar ve geri
+çıkmaz. `globals.css` sonunda `@media (max-width: 767px)` altında global
+kural var; yeni bir input yazarken bunu bozma.
+
+**9. Toggle = iOS switch.** 51×31, tam yuvarlak ray, beyaz yüzen knob,
+basılıyken knob uzar. Neo-brutalist sert ofset gölge (`box-shadow: 2px
+2px`) KALDIRILDI — Apple dilinde karşılığı yok.
+
+**10. Yuvarlaklık iç içe uyumlu (concentric).** Dış yüzey 28px → iç kart
+22px → küçük öğe 16px. `--radius-2xl` kart varsayılanıdır.
+
 ### 3.3 Sayfa arka planı düz siyah değildir
 
 Her dashboard sayfasının üstünde, işaretlenemeyecek kadar zayıf **iki radyal

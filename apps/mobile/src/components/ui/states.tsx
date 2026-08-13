@@ -73,7 +73,11 @@ export function Skeleton({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[
-        { width: width ?? '100%', height, borderRadius: r, backgroundColor: colors.surfaceHi, opacity: pulse },
+        /* FAZ GÖRÜNMEYEN-KAHRAMANLAR (2026-08-13): iskelet `--elev-1`
+           basamağında — kart (`elev2`) bir üstte. Yükleniyor olan şey
+           henüz "gelmemiş" bir yüzeydir, gelince bir basamak yükselir.
+           Web `skeleton.module.css` ile aynı karar. */
+        { width: width ?? '100%', height, borderRadius: r, backgroundColor: colors.elev1, opacity: pulse },
         style,
       ]}
     />

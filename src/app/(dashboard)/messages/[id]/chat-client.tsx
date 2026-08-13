@@ -5,7 +5,7 @@ import {
 } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Send, Check, CheckCheck, MoreVertical, Ban, Flag, XCircle } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Check, CheckCheck, Clock, MoreVertical, Ban, Flag, XCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,8 @@ export function ChatClient({ conversation }: ChatClientProps) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isSending, startSending] = useTransition()
+  /** İyimser gönderimde henüz sunucudan onay almamış balonlar (saat ikonu). */
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set())
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<null | 'block' | 'report' | 'end'>(null)
   const [reportCat, setReportCat] = useState('')
@@ -47,9 +49,29 @@ export function ChatClient({ conversation }: ChatClientProps) {
   const listEndRef = useRef<HTMLDivElement | null>(null)
   const markedRef = useRef<Set<string>>(new Set())
   const menuRef = useRef<HTMLDivElement | null>(null)
+  const threadRef = useRef<HTMLDivElement | null>(null)
+  const inputRef = useRef<HTMLTextAreaElement | null>(null)
 
   // Klavye açılınca `100dvh` yalan söyler — gerçek görünür alanı CSS'e taşı.
   useKeyboardViewport()
+
+  /**
+   * FAZ SOSYAL-IOS (2026-08-13) — otomatik büyüyen giriş alanı.
+   *
+   * iOS Messages'ta metin kutusu yazdıkça büyür, satır sayısı arttıkça
+   * sohbet yukarı kayar. Eskiden `rows={1}` sabitti ve uzun mesaj
+   * yazarken kutunun İÇİ kayıyordu — kullanıcı yazdığını göremiyordu.
+   *
+   * Yöntem: her değişimde yüksekliği sıfırla, `scrollHeight` kadar ver,
+   * CSS `max-height` (120px) tavanı korur. Ölçüm okuması layout'u zorlar
+   * ama yalnız tuş başına bir kez — pratikte fark edilmez.
+   */
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [draft])
 
   // Realtime — INSERT (yeni mesaj) + UPDATE (karşı taraf okudu → tek tik çift tike döner)
   useEffect(() => {
@@ -73,7 +95,48 @@ export function ChatClient({ conversation }: ChatClientProps) {
     return () => { supabase.removeChannel(channel) }
   }, [conversationId])
 
-  useEffect(() => { listEndRef.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
+  /**
+   * FAZ SOSYAL-IOS — akıllı otomatik kaydırma.
+   *
+   * 🔴 Eski davranış her yeni mesajda KOŞULSUZ en alta atlıyordu. iOS
+   * Messages'ta bu böyle DEĞİLDİR: kullanıcı geçmişi okumak için yukarı
+   * kaydırmışsa, gelen mesaj onu zorla aşağı çekmez — sessizce eklenir.
+   * Zorla kaydırma, okuduğun yeri kaybettirdiği için en sinir bozucu
+   * sohbet hatalarından biridir.
+   *
+   * Kural:
+   *   • Dibe yakınsan (<120px)  → yumuşak kaydır, akışı takip et.
+   *   • Yukarıdaysan            → kaydırma. (Bir "yeni mesaj" göstergesi
+   *     eklenebilirdi ama kapsam dışı; sessiz ekleme yine de zorla
+   *     kaydırmadan iyidir.)
+   *   • Mesajı SEN gönderdiysen → her hâlükârda dibe in (kendi eylemin,
+   *     sonucunu görmelisin).
+   *
+   * İlk yüklemede `auto` (anında) kullanılır — açılışta kayan bir sohbet
+   * hem yavaş hissettirir hem de `prefers-reduced-motion` ihlalidir.
+   */
+  const firstScrollRef = useRef(true)
+  const mineJustSentRef = useRef(false)
+
+  useEffect(() => {
+    const thread = threadRef.current
+    if (!thread) return
+
+    if (firstScrollRef.current) {
+      firstScrollRef.current = false
+      listEndRef.current?.scrollIntoView({ block: 'end' })
+      return
+    }
+
+    const distanceFromBottom =
+      thread.scrollHeight - thread.scrollTop - thread.clientHeight
+    const nearBottom = distanceFromBottom < 120
+
+    if (nearBottom || mineJustSentRef.current) {
+      mineJustSentRef.current = false
+      listEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
+  }, [messages.length])
 
   useEffect(() => {
     const unread = messages.filter((m) => m.senderId !== meId && m.readAt == null && !markedRef.current.has(m.id))
@@ -90,17 +153,68 @@ export function ChatClient({ conversation }: ChatClientProps) {
     return () => document.removeEventListener('mousedown', onDoc)
   }, [menuOpen])
 
+  /**
+   * FAZ SOSYAL-IOS — gönderim akışı yeniden kuruldu.
+   *
+   * 🔴 Eski akışta kutu ancak SUNUCU CEVAP VERDİKTEN sonra temizleniyordu.
+   * Yavaş bağlantıda kullanıcı yazdığı metni saniyelerce kutuda görüyor,
+   * "gitti mi?" diye tekrar basıyordu. iOS Messages'ta balon PARMAK
+   * KALKAR KALKMAZ görünür; ağ işi arkada döner (apple-design §1:
+   * "the moment lag appears, the feeling of directness falls off a cliff").
+   *
+   * Yeni akış — iyimser gönderim:
+   *   1. Kutu ANINDA temizlenir, balon `pending` olarak listeye girer.
+   *   2. Sunucu OK → geçici balon gerçek id ile değiştirilir.
+   *   3. Sunucu hata → balon listeden çıkar, metin kutuya GERİ konur
+   *      (kullanıcının yazdığı asla kaybolmaz) ve hata gösterilir.
+   *
+   * Odak korunur: `textarea` blur edilmez, böylece mobilde klavye
+   * kapanıp yeniden açılmaz (peş peşe mesaj yazmanın önündeki en büyük
+   * engel buydu).
+   */
   function handleSend(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const body = draft.trim()
     if (!body || status === 'ended') return
     setError(null)
+
+    const tempId = `pending-${Date.now()}`
+    const optimistic: ChatMessage = {
+      id: tempId,
+      senderId: meId,
+      body,
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    }
+
+    setDraft('')
+    setMessages((prev) => [...prev, optimistic])
+    setPendingIds((prev) => new Set(prev).add(tempId))
+    mineJustSentRef.current = true
+
     startSending(async () => {
       const res = await sendMessage(conversationId, body)
-      if (!res.ok) { setError(res.error); return }
-      setDraft('')
-      setMessages((prev) => prev.some((m) => m.id === res.data.id) ? prev
-        : [...prev, { id: res.data.id, senderId: meId, body, createdAt: new Date().toISOString(), readAt: null }])
+      setPendingIds((prev) => {
+        const next = new Set(prev)
+        next.delete(tempId)
+        return next
+      })
+
+      if (!res.ok) {
+        // Başarısız: geçici balonu kaldır, metni kullanıcıya GERİ ver.
+        setMessages((prev) => prev.filter((m) => m.id !== tempId))
+        setDraft(body)
+        setError(res.error)
+        return
+      }
+
+      // Başarılı: geçici id gerçeğiyle değişir. Realtime aynı satırı
+      // ikinci kez getirirse `some(id)` guard'ı zaten kopyayı engeller.
+      setMessages((prev) =>
+        prev.some((m) => m.id === res.data.id)
+          ? prev.filter((m) => m.id !== tempId)
+          : prev.map((m) => (m.id === tempId ? { ...m, id: res.data.id } : m)),
+      )
     })
   }
 
@@ -188,26 +302,81 @@ export function ChatClient({ conversation }: ChatClientProps) {
         </div>
       </header>
 
-      {/* ── Mesaj akışı ── */}
-      <div className={styles.thread}>
+      {/* ── Mesaj akışı ──
+          FAZ SOSYAL-IOS: düz balon listesi → gruplanmış akış.
+          • Gün ayıracı (bugün/dün/tarih) — iOS Messages deseni.
+          • Ardışık gruplama: aynı kişinin arka arkaya mesajları sıkışır,
+            yalnız SON balon kuyruk alır (bkz. `.bubbleTail`).
+          • Saat + tik yalnız grubun SON balonunda — her balonda tekrar
+            etmesi görsel gürültüydü. */}
+      <div className={styles.thread} ref={threadRef}>
         {messages.length === 0 ? (
           <p className={styles.emptyThread}>Henüz mesaj yok. İlk mesajı sen yaz.</p>
         ) : (
           <ul className={styles.bubbles}>
-            {messages.map((m) => {
+            {messages.map((m, i) => {
               const mine = m.senderId === meId
+              const prev = messages[i - 1]
+              const next = messages[i + 1]
+
+              const showDay = !prev || !isSameDay(prev.createdAt, m.createdAt)
+              // Grup: aynı gönderen + aynı gün + 5 dakika içinde.
+              const groupedWithPrev =
+                !showDay && !!prev && prev.senderId === m.senderId &&
+                withinMinutes(prev.createdAt, m.createdAt, 5)
+              const groupedWithNext =
+                !!next && next.senderId === m.senderId &&
+                isSameDay(m.createdAt, next.createdAt) &&
+                withinMinutes(m.createdAt, next.createdAt, 5)
+
+              const isPending = pendingIds.has(m.id)
+
               return (
-                <li key={m.id} className={`${styles.bubbleRow} ${mine ? styles.bubbleRowMine : ''}`}>
-                  <div className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleOther}`}>
-                    <span className={styles.bubbleBody}>{m.body}</span>
-                    <span className={styles.bubbleMeta}>
-                      <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
-                      {mine && (
-                        <span className={styles.tick} role="img" aria-label={m.readAt ? 'Okundu' : 'İletildi'}>
-                          {m.readAt ? <CheckCheck size={13} strokeWidth={2} /> : <Check size={13} strokeWidth={2} />}
+                <li key={m.id} className={styles.bubbleItem}>
+                  {showDay && (
+                    <div className={styles.dayDivider}>
+                      <span>{formatDay(m.createdAt)}</span>
+                    </div>
+                  )}
+                  <div
+                    className={[
+                      styles.bubbleRow,
+                      mine ? styles.bubbleRowMine : '',
+                      groupedWithPrev ? styles.bubbleRowGrouped : '',
+                    ].filter(Boolean).join(' ')}
+                  >
+                    <div
+                      className={[
+                        styles.bubble,
+                        mine ? styles.bubbleMine : styles.bubbleOther,
+                        // Kuyruk yalnız grubun SON balonunda.
+                        !groupedWithNext ? styles.bubbleTail : '',
+                        isPending ? styles.bubblePending : '',
+                      ].filter(Boolean).join(' ')}
+                    >
+                      <span className={styles.bubbleBody}>{m.body}</span>
+                      {/* Meta yalnız grubun son balonunda. */}
+                      {!groupedWithNext && (
+                        <span className={styles.bubbleMeta}>
+                          <time dateTime={m.createdAt}>{formatTime(m.createdAt)}</time>
+                          {mine && (
+                            <span
+                              className={styles.tick}
+                              role="img"
+                              aria-label={
+                                isPending ? 'Gönderiliyor' : m.readAt ? 'Okundu' : 'İletildi'
+                              }
+                            >
+                              {isPending
+                                ? <Clock size={12} strokeWidth={2} />
+                                : m.readAt
+                                  ? <CheckCheck size={13} strokeWidth={2} />
+                                  : <Check size={13} strokeWidth={2} />}
+                            </span>
+                          )}
                         </span>
                       )}
-                    </span>
+                    </div>
                   </div>
                 </li>
               )
@@ -224,10 +393,20 @@ export function ChatClient({ conversation }: ChatClientProps) {
         <p className={styles.endedNote}>Bu sohbet sonlandırıldı.</p>
       ) : (
         <form className={styles.composer} onSubmit={handleSend}>
-          <textarea className={styles.input} value={draft}
+          <textarea
+            ref={inputRef}
+            className={styles.input}
+            value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit() }
+              /* Masaüstü: Enter gönderir, Shift+Enter satır atlar.
+                 Mobilde `enterKeyHint="send"` klavyeye "Gönder" tuşu
+                 bastırır; sanal klavyede Enter zaten yeni satır üretmez,
+                 form submit'e düşer. */
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                e.currentTarget.form?.requestSubmit()
+              }
             }}
             onFocus={() => {
               // Klavye açılırken viewport küçülür; son mesaj görünür kalsın.
@@ -235,10 +414,22 @@ export function ChatClient({ conversation }: ChatClientProps) {
               listEndRef.current?.scrollIntoView({ block: 'end' })
               window.setTimeout(() => listEndRef.current?.scrollIntoView({ block: 'end' }), 300)
             }}
-            placeholder="Mesaj yaz…" rows={1} maxLength={2000} aria-label="Mesaj metni" />
-          <button type="submit" className={styles.sendBtn}
-            disabled={isSending || draft.trim().length === 0} aria-label="Gönder">
-            <Send size={18} strokeWidth={1.5} />
+            placeholder="Mesaj"
+            rows={1}
+            maxLength={2000}
+            aria-label="Mesaj metni"
+            /* iOS klavye ipuçları: dönüş tuşu "gönder" olur, otomatik
+               büyük harf cümle başında açılır (Türkçe yazımda beklenen). */
+            enterKeyHint="send"
+            autoCapitalize="sentences"
+          />
+          <button
+            type="submit"
+            className={styles.sendBtn}
+            disabled={isSending || draft.trim().length === 0}
+            aria-label="Gönder"
+          >
+            <ArrowUp size={18} strokeWidth={2.5} />
           </button>
         </form>
       )}
@@ -299,4 +490,35 @@ function PeerAvatar({ url, label, name }: { url: string | null; label: string; n
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+}
+
+/* ── Gruplama yardımcıları (FAZ SOSYAL-IOS) ──
+   ⚠ Gün karşılaştırması YEREL takvim gününe göre yapılır — `toDateString()`
+   tarayıcının saat dilimini kullanır, kullanıcı "bugün" derken bunu kastediyor.
+   (Rosso'nun sunucu tarafı İstanbul gününü `rosso_bugun()` ile hesaplar; burası
+   saf istemci gösterimi olduğu için yerel gün doğru ölçüdür.) */
+function isSameDay(a: string, b: string): boolean {
+  return new Date(a).toDateString() === new Date(b).toDateString()
+}
+
+function withinMinutes(a: string, b: string, minutes: number): boolean {
+  return Math.abs(new Date(b).getTime() - new Date(a).getTime()) < minutes * 60_000
+}
+
+/** Gün ayıracı etiketi: Bugün · Dün · "12 Ağustos" (aynı yıl) · tam tarih. */
+function formatDay(iso: string): string {
+  const d = new Date(iso)
+  const now = new Date()
+
+  if (d.toDateString() === now.toDateString()) return 'Bugün'
+
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (d.toDateString() === yesterday.toDateString()) return 'Dün'
+
+  return d.toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  })
 }

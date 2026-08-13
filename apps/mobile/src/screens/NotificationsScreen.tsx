@@ -157,14 +157,18 @@ const styles = StyleSheet.create({
     gap: space[3],
     minHeight: 56,
   },
+  /* FAZ GÖRÜNMEYEN-KAHRAMANLAR (2026-08-13): ikon kabı iOS bildirim
+     dilinde tam yuvarlak ve bir basamak yukarı (`elev3`) — kartın
+     (`elev2`) üstünde durduğu okunsun. */
   icon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceHi,
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: colors.elev3,
     alignItems: 'center',
     justifyContent: 'center',
   },
   body: { flex: 1, minWidth: 0 },
-  pressed: { opacity: 0.72 },
+  /* Dokunma: sönme + hafif küçülme (§1 "respond on pointer-down"). */
+  pressed: { opacity: 0.72, transform: [{ scale: 0.985 }] },
 })

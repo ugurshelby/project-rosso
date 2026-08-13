@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MessageCircle, UserPlus, Check, X, Sparkles } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type {
   ConversationSummary,
   CommentInboxItem,
@@ -107,7 +107,7 @@ function ConversationList({
   }
 
   return (
-    <ul className={styles.list}>
+    <ul className={styles.chatList}>
       {conversations.map((c) => {
         const name = c.otherDisplayName ?? c.otherUsername ?? 'Kullanıcı'
         const preview =

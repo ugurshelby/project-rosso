@@ -63,8 +63,30 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
     })
   }, [])
 
+  /**
+   * FAZ GÖRÜNMEYEN-KAHRAMANLAR (2026-08-13) — akıllı otomatik kaydırma.
+   *
+   * 🔴 Eskiden her yeni mesajda KOŞULSUZ dibe atlıyordu. iOS Messages'ta
+   * bu böyle DEĞİLDİR: kullanıcı geçmişi okumak için yukarı kaydırmışsa
+   * gelen mesaj onu zorla aşağı çekmez. Zorla kaydırma okunan yeri
+   * kaybettirir — sohbetin en sinir bozucu hatalarından biri.
+   *
+   * Web `chat-client.tsx` ile AYNI kural (tek dil):
+   *   • Dibe yakınsan (<120px) → kaydır.
+   *   • Yukarıdaysan          → kaydırma (sessizce eklenir).
+   *   • Mesajı SEN gönderdiysen → her hâlükârda in (`onSend` çağırır).
+   */
+  const nearBottomRef = useRef(true)
+  const firstScrollRef = useRef(true)
+
   useEffect(() => {
-    if (messages.length > 0) scrollToEnd()
+    if (messages.length === 0) return
+    if (firstScrollRef.current) {
+      firstScrollRef.current = false
+      scrollToEnd()
+      return
+    }
+    if (nearBottomRef.current) scrollToEnd()
   }, [messages.length, scrollToEnd])
 
   // Ekran sökülürken bekleyen kareyi bırak.
@@ -88,6 +110,9 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
   const onSend = useCallback(() => {
     const body = draft.trim()
     if (body.length === 0 || send.isPending) return
+    // Kendi mesajını gönderen kullanıcı sonucunu GÖRMELİ — nerede olursa
+    // olsun dibe inilir (akıllı kaydırma kuralının bilinçli istisnası).
+    nearBottomRef.current = true
     send.mutate(body, {
       onSuccess: () => {
         setDraft('')
@@ -146,7 +171,16 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             keyExtractor={(m) => m.id}
             contentContainerStyle={styles.listContent}
             renderItem={({ item }) => <Bubble message={item} mine={item.senderId === meId} />}
-            onContentSizeChange={scrollToEnd}
+            /* İçerik boyu değişince yalnız DİBE YAKINSA kaydır — kullanıcı
+               yukarıda okurken gelen mesaj onu aşağı çekmesin. */
+            onContentSizeChange={() => { if (nearBottomRef.current) scrollToEnd() }}
+            /* Dibe olan uzaklığı takip et (web'deki 120px eşiğiyle aynı). */
+            onScroll={(e) => {
+              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
+              const distance = contentSize.height - contentOffset.y - layoutMeasurement.height
+              nearBottomRef.current = distance < 120
+            }}
+            scrollEventThrottle={80}
             showsVerticalScrollIndicator={false}
           />
         )}

@@ -70,15 +70,32 @@
       şerit tam genişlik + segmentler `flex: 1` ile bölüşür + sığmazsa
       metin kırpılır. Yatay scroll YASAK (mobil-design.md §18) — şerit
       kaymaz, içerik uyum sağlar. */
+/* FAZ SOSYAL-IOS (2026-08-13): profil sayfasındaki segmented control ile
+   AYNI dil — iki yüzey artık aynı ailenin parçası. Ray içeri gömülü
+   (inset gölge), seçili segment üstünde YÜZEN açık pill (bkz. .tabIndicator).
+   Detaylı gerekçe: public-profile-view.module.css `.tabStrip` notu. */
 .tabs {
   display: flex;
   width: 100%;
-  gap: var(--space-1);
+  gap: 0;
   padding: 3px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-sunken);
+  border: 1px solid var(--edge-1);
+  background: color-mix(in srgb, var(--elev-0) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.04);
   margin-bottom: var(--space-8);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tabs {
+    background: var(--elev-0);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 @media (min-width: 640px) {
@@ -92,6 +109,7 @@
 .tab {
   /* `flex: 1` → sabit genişlik yok, şerit taşmaz. `min-width: 0` şart:
      flex öğesi varsayılan `min-width: auto` ile içeriğinden küçülemez. */
+  position: relative;
   flex: 1;
   min-width: 0;
   display: inline-flex;
@@ -104,12 +122,23 @@
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--color-text-tertiary);
-  font-family: var(--font-mono, monospace);
+  color: var(--color-text-secondary);
+  /* FAZ SOSYAL-IOS: mono → sistem sesi. Mono "teknik veri" çağrıştırıyordu;
+     bu bir gezinme kontrolü (profil segmented control ile aynı karar). */
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: var(--text-sm);
-  letter-spacing: 0.02em;
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.005em;
   cursor: pointer;
-  transition: color 150ms ease, background 150ms ease;
+  transition: color 180ms ease, transform 120ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Basılınca içeri çöker (§1 "respond on pointer-down"). */
+.tab:active { transform: scale(0.96); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab:active { transform: none; }
 }
 
 @media (min-width: 640px) {
@@ -145,6 +174,12 @@
 }
 
 /* Asimetri: ilk kart geniş (öne çıkan), sonrakiler değişken sütun genişliği. */
+/* FAZ SOSYAL-IOS (2026-08-13): yüzey rampası + iOS köşe ölçeği.
+   🔴 Eski gradyan `elevated → sunken` idi, yani kart AŞAĞI DOĞRU
+   KOYULAŞIYORDU — ışığın üstten geldiği kuralına (§3.2) uyuyor gibi
+   görünüp aslında kartın alt yarısını sayfa zemininden bile koyu
+   yapıyordu. Sonuç: kart "yüzey" değil "delik" gibi okunuyordu.
+   Artık diğer tüm kartlarla aynı reçete. */
 .matchCard {
   grid-column: span 3;
   display: flex;
@@ -152,31 +187,23 @@
   gap: var(--space-4);
   padding: var(--space-5);
   min-width: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
+  border-radius: var(--radius-2xl);
   background: linear-gradient(
-    180deg,
-    var(--color-bg-elevated) 0%,
-    var(--color-bg-sunken) 100%
+    155deg,
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
   );
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   position: relative;
   overflow: hidden;
 }
 
-/* Amber üst hairline — Rosso accent */
-.matchCard::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-accent),
-    transparent
-  );
-  opacity: 0.6;
-}
+/* Üst hairline KALDIRILDI (§3.1 "bir viewport'ta TEK bağıran vurgu"):
+   5 eşleşme kartının her birinde accent bir çizgi vardı — beş accent
+   yan yana, hiçbiri bir şey işaretlemiyordu. Vurgu artık uyum yüzdesi
+   rozetinde (gerçek bir veri) toplanıyor. */
 
 .bento .matchCard:first-child {
   grid-column: span 6;
@@ -223,13 +250,15 @@
   gap: var(--space-3);
   padding: var(--space-4);
   min-width: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  /* Işık üstten gelir (dashboard-design.md §3.2) */
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
+  border-radius: var(--radius-xl);
+  /* Işık üstten gelir (dashboard-design.md §3.2) — FAZ SOSYAL-IOS:
+     `--surface` yerine `--elev-2` rampası. */
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
   );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
@@ -611,16 +640,29 @@
    Eski `.tabActive` (düz zemin) yerine `motion` ile kayan gösterge:
    messages sayfasındaki desenle aynı, tek dil. */
 
+/* FAZ SOSYAL-IOS: dolu accent zemin → YÜZEN AÇIK PILL.
+   🔴 Eski hâlde seçili sekme tamamen accent doluydu; üç sekmeli bir
+   şeritte bu, sayfanın en büyük accent alanı oluyordu ve §3.1'in "bir
+   viewport'ta TEK bağıran vurgu" bütçesini tek başına tüketiyordu —
+   asıl vurgulanması gereken eşleşme kartları geride kalıyordu.
+   iOS segmented control'de seçili segment RENKLİ DEĞİL, yalnız bir
+   basamak AÇIK yüzeydir; rengi taşıyan şey rozet gibi gerçek durum
+   göstergeleridir. */
 .tabIndicator {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-full);
-  background: var(--color-accent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #fff 8%, var(--elev-3)),
+    var(--elev-3)
+  );
+  border: 1px solid color-mix(in srgb, #fff 10%, var(--edge-3));
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 1px 1px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
   z-index: 0;
-}
-
-.tab {
-  position: relative;
 }
 
 /* İkon ve etiket göstergenin ÜSTÜNDE kalmalı (z-index sırası). */
@@ -638,8 +680,10 @@
   align-items: center;
 }
 
+/* Pill artık koyu-açık nötr yüzey → seçili metin normal birincil renk.
+   (Eskiden zemin dolu accent olduğu için `--on-accent` gerekiyordu.) */
 .tab[aria-selected='true'] {
-  color: var(--on-accent);
+  color: var(--color-text-primary);
 }
 
 /* Sekme rozeti — bekleyen istek / okunmamış mesaj sayısı.
@@ -665,10 +709,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tab[aria-selected='true'] .tabBadge {
-  background: var(--on-accent);
-  color: var(--color-accent);
-}
+/* Rozet artık her durumda AYNI görünür — accent dolu daire. Seçili
+   sekmede zemin nötr olduğu için ters kontrasta gerek kalmadı; rozetin
+   rengi sabit kalması onu bir "durum göstergesi" olarak güçlendirir
+   (§3.1: rozet meşru accent kullanımıdır, sekme zemini değil). */
 
 /* Bölüm başlığı — "Eşleşmeler" / "Öneriler" / "Eşleşme İstekleri" …
    Sekme içinde iki bölüm alt alta durduğu için ayırıcı gerekiyor. */

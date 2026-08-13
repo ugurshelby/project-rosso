@@ -9,18 +9,43 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button, Screen, Text } from '@/components/ui'
-import { useAuth } from '@/lib/auth'
+import { useAuth, type AuthProviderId } from '@/lib/auth'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 import { LoginIntro, shouldShowLoginIntro } from './LoginIntro'
 import { RegisterScreen } from './RegisterScreen'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 
 /**
+ * Sağlayıcı listesi — web'deki `src/lib/auth/providers.ts` ile AYNI küme.
+ * (Spotify bilinçli olarak yok; gerekçe web'deki dosyanın başlığında.)
+ */
+const MOBILE_AUTH_PROVIDERS: { id: AuthProviderId; label: string }[] = [
+  { id: 'google', label: 'Google' },
+  { id: 'apple', label: 'Apple' },
+]
+
+/**
+ * Sağlayıcı düğmeleri gösterilsin mi?
+ *
+ * ⚠ Expo'da istemciye inen env değişkenleri `EXPO_PUBLIC_` önekli olmak
+ * ZORUNDA — öneksiz olanlar bundle'a hiç girmez ve değer `undefined`
+ * kalırdı (sessiz kırık). Web'deki `NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED`
+ * ile aynı işi görür, adı platformun kuralına uyar.
+ *
+ * Modül seviyesinde okunuyor: değer çalışma zamanında değişmiyor,
+ * her render'da yeniden hesaplamak gereksiz.
+ */
+const PROVIDERS_ENABLED =
+  process.env.EXPO_PUBLIC_AUTH_PROVIDERS_ENABLED?.trim().toLowerCase() === 'true'
+
+/**
  * Giriş ekranı — sade, başparmak bölgesinde aksiyon (design.md §5).
  * FAZ 6: ilk açılışta perde açılışı intro; sonra form.
  */
 export function LoginScreen() {
-  const { signInWithPassword } = useAuth()
+  const { signInWithPassword, signInWithProvider } = useAuth()
+  /** Hangi sağlayıcı düğmesi bekliyor (yalnız o düğme spinner gösterir). */
+  const [providerLoading, setProviderLoading] = useState<AuthProviderId | null>(null)
   const [showIntro, setShowIntro] = useState<boolean | null>(null)
   /**
    * Kimlik akışı modu (FAZ 8). Ayrı NAVIGATOR kurmuyoruz: oturum yokken
@@ -51,6 +76,26 @@ export function LoginScreen() {
     // Hata mesajı bilerek genel: hangi alanın yanlış olduğunu söylemek,
     // saldırgana geçerli e-posta listesi çıkarma imkânı verir.
     if (signInError) setError('Giriş başarısız. Bilgileri kontrol et.')
+  }
+
+  /**
+   * Sağlayıcı ile giriş (FAZ KİMLİK-V2).
+   *
+   * Tarayıcı açılır; oturum, sağlayıcı `rosso://auth-callback` ile geri
+   * döndüğünde `AuthProvider`'daki deep-link dinleyicisi tarafından
+   * kurulur. Bu yüzden burada "başarı" beklemiyoruz — yalnız akışın
+   * BAŞLAYAMADIĞI durumu bildiriyoruz.
+   *
+   * ⚠ `providerLoading` tarayıcı açıldıktan sonra sıfırlanıyor: kullanıcı
+   * tarayıcıdan vazgeçip uygulamaya dönerse düğme sonsuza dek dönen bir
+   * spinner'la kilitli kalmamalı.
+   */
+  async function onProviderPress(provider: AuthProviderId) {
+    setProviderLoading(provider)
+    setError(null)
+    const { error: providerError } = await signInWithProvider(provider)
+    setProviderLoading(null)
+    if (providerError) setError(providerError)
   }
 
   if (showIntro === null) {
@@ -140,6 +185,30 @@ export function LoginScreen() {
 
             <View style={{ marginTop: space[3], gap: space[2] }}>
               <Button label="Giriş yap" onPress={() => void onSubmit()} loading={loading} />
+
+              {/*
+                Sağlayıcı girişi (FAZ KİMLİK-V2, 2026-08-13).
+
+                ⚠ `AUTH_PROVIDERS_ENABLED` kapalıyken hiç gösterilmez:
+                Supabase panelinde sağlayıcı açılmadan düğmeye basmak
+                kullanıcıyı boş bir tarayıcı sekmesine götürürdü.
+                Kod önce çıkar, sağlayıcı sonra açılır.
+
+                `variant="ghost"`: sayfadaki tek dolgulu (accent) eylem
+                parola girişidir — mobil-design.md §15 "tek accent CTA".
+              */}
+              {PROVIDERS_ENABLED
+                ? MOBILE_AUTH_PROVIDERS.map((p) => (
+                    <Button
+                      key={p.id}
+                      label={`${p.label} ile devam et`}
+                      variant="ghost"
+                      onPress={() => void onProviderPress(p.id)}
+                      loading={providerLoading === p.id}
+                    />
+                  ))
+                : null}
+
               <Button
                 label="Hesap oluştur"
                 variant="ghost"

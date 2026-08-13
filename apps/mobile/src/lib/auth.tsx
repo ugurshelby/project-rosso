@@ -1,8 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import * as Linking from 'expo-linking'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { clearPersistedQueryCache } from './query-client'
 import { getWebBase } from './web-base'
+import { authCallbackUrl, parseDeepLink } from './deep-link'
+
+/** Mobilde sunulan giriş sağlayıcıları — web'deki liste ile aynı. */
+export type AuthProviderId = 'google' | 'apple'
 
 /**
  * Mobil auth durumu — Supabase session'ı dinler, tüm uygulamaya sağlar.
@@ -21,6 +26,11 @@ interface AuthState {
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>
   /** Şifre sıfırlama e-postası gönderir (FAZ 8). */
   sendPasswordReset: (email: string) => Promise<{ error: string | null }>
+  /**
+   * Sağlayıcı ile giriş (FAZ KİMLİK-V2) — Google / Apple.
+   * Tarayıcı açar; sağlayıcı `rosso://auth-callback` ile geri döner.
+   */
+  signInWithProvider: (provider: AuthProviderId) => Promise<{ error: string | null }>
   signOut: () => Promise<{ error: string | null }>
 }
 
@@ -69,6 +79,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       alive = false
       sub.subscription.unsubscribe()
+    }
+  }, [])
+
+  /**
+   * OAuth dönüşü — deep-link işleyicisi (FAZ KİMLİK-V2, 2026-08-13).
+   *
+   * Sağlayıcı `rosso://auth-callback?code=…` ile uygulamaya döner.
+   * Gelen URL **güvenilmez girdidir** (Android'de `autoVerify: false`,
+   * şemayı başka uygulama da kaydedebilir) — bu yüzden önce
+   * `parseDeepLink` süzgecinden geçer: şema/host beyaz listesi,
+   * parametre tip+uzunluk kontrolü, tiplenmiş sonuç
+   * (`mobil-design.md` §14'ün üç şartı).
+   *
+   * Uygulama KAPALIYKEN gelen bağlantı `getInitialURL()` ile, açıkken
+   * gelen `addEventListener` ile yakalanır — ikisi de gerekli, biri
+   * eksikse akış o senaryoda sessizce ölür.
+   */
+  useEffect(() => {
+    let alive = true
+
+    async function handleUrl(rawUrl: string | null) {
+      const parsed = parseDeepLink(rawUrl)
+      if (parsed.kind !== 'auth-callback') {
+        // `auth-error` ve `ignored` burada sessizce bırakılır: oturum
+        // açılmaz, kullanıcı giriş ekranında kalır. Ekrana mesaj basmak
+        // için ayrı bir kanal gerekir (V3) — ama YANLIŞ oturum açmaktan
+        // iyidir.
+        return
+      }
+
+      try {
+        // Kodu oturuma çevir; başarılıysa `onAuthStateChange` tetiklenir
+        // ve yukarıdaki dinleyici session'ı zaten set eder.
+        await supabase.auth.exchangeCodeForSession(parsed.code)
+      } catch {
+        // Ağ/kod hatası — oturum açılmaz, kullanıcı tekrar deneyebilir.
+        if (!alive) return
+      }
+    }
+
+    // Uygulama kapalıyken açılan bağlantı
+    Linking.getInitialURL()
+      .then((url) => {
+        if (alive) void handleUrl(url)
+      })
+      .catch(() => {
+        /* açılışta donmayı önle — bkz. getSession() catch'i */
+      })
+
+    // Uygulama açıkken gelen bağlantı
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      if (alive) void handleUrl(url)
+    })
+
+    return () => {
+      alive = false
+      sub.remove()
     }
   }, [])
 
@@ -127,6 +194,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   /**
+   * Sağlayıcı ile giriş — FAZ KİMLİK-V2 (2026-08-13).
+   *
+   * Akış:
+   *   1. Supabase yetkilendirme URL'i üretir (`skipBrowserRedirect`)
+   *   2. URL sistem tarayıcısında açılır
+   *   3. Sağlayıcı `rosso://auth-callback?code=…` ile uygulamaya döner
+   *   4. Aşağıdaki `Linking` dinleyicisi kodu oturuma çevirir
+   *
+   * ─── Neden sistem tarayıcısı (WebView değil) ────────────────────────
+   * Gömülü WebView'da kullanıcı adres çubuğunu göremez — sağlayıcının
+   * gerçek sayfasında mı yoksa taklidinde mi olduğunu doğrulayamaz.
+   * Google zaten WebView'dan gelen OAuth isteklerini reddediyor
+   * ("disallowed_useragent"). Sistem tarayıcısı hem güvenli hem tek
+   * desteklenen yol.
+   *
+   * ⚠ `expo-web-browser` KULLANILMIYOR: yeni bağımlılık eklemek
+   * Efendim'in onayına tabi (project rules §6). `Linking.openURL` zaten
+   * mevcut bağımlılıkta ve aynı işi görüyor — tek farkı, tarayıcı
+   * uygulama üstünde bir sekme yerine ayrı açılıyor. Dönüş deep-link
+   * ile geldiği için akış aynı şekilde tamamlanıyor.
+   */
+  async function signInWithProvider(provider: AuthProviderId) {
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: authCallbackUrl(),
+          // Mobilde otomatik yönlendirme YOK — URL'i biz açıyoruz.
+          skipBrowserRedirect: true,
+        },
+      })
+
+      if (error) return { error: error.message }
+      if (!data?.url) {
+        // Sessiz başarısızlık: hata yok ama URL de yok.
+        return { error: 'Sağlayıcıya bağlanılamadı. Tekrar dene.' }
+      }
+
+      await Linking.openURL(data.url)
+      return { error: null }
+    } catch {
+      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.' }
+    }
+  }
+
+  /**
    * Çıkış. Ağ kopukken `signOut()` reddedilebilir; eskiden korumasızdı
    * (unhandled rejection + kullanıcı çıkamıyor, geri bildirim de yok).
    *
@@ -158,6 +271,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithPassword,
         signUpWithPassword,
         sendPasswordReset,
+        signInWithProvider,
         signOut,
       }}
     >

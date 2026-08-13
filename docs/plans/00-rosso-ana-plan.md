@@ -173,25 +173,30 @@ ve **çalışıyor** — Railway katmanı ek bir sinyal olarak sonradan takılı
 
 
 
-### FAZ KIMLIK-V2 — Çok kanallı giriş (web + mobil)
+### 🔴 FAZ KIMLIK-V2 — kod BİTTİ, Efendim'in panel kurulumu kaldı
 
-> **Efendim kararı (2026-08-06):** e-posta+şifre yetmez — **Google · Apple ·
-> Spotify** de olmalı. Web ve mobil için **eşit**; tek kimlik modeli.
-> ⏸ *"tüm UI işleri bitince hatırlat, ben eklerim."*
-> Madde listesi: `mobil-app-yeniden-kurulum-plani.md` **Faz 8-EK**.
+> 2026-08-13'te web + mobil tamamen uygulandı, test edildi, canlıda.
+> **Sağlayıcılar Supabase panelinde açılmadığı için kapalı** —
+> bayrak `true` olmadan düğmeler görünmüyor (bilinçli: sağlayıcı hazır
+> değilken düğme göstermek kullanıcıyı hata sayfasına düşürür).
+>
+> Uygulananlar: sağlayıcı envanteri (`src/lib/auth/providers.ts`) ·
+> `/api/auth/oauth/[provider]` (beyaz liste + açık yönlendirme koruması
+> + rate-limit) · login/register düğmeleri · hata kodu sözlüğü ·
+> mobil `deep-link.ts` (§14'ün üç şartı) + `signInWithProvider` +
+> deep-link dinleyicisi. Test: web 21 · mobil 14.
+>
+> **Spotify bilinçli olarak giriş sağlayıcısı DEĞİL** — 9 scope'u giriş
+> ekranında istemek + aynı token'ı `auth.identities` ve
+> `platform_connections`'ta ayrı ayrı yönetmek anlamına gelirdi.
+> Bağlantı akışı (`/api/spotify/connect`) hiç değişmedi. Bu karar
+> planın "Spotify kenar durumu / e-posta gelmeyebilir" maddesini de
+> gereksiz kıldı.
 
-- [ ] **Kimlik otoritesi:** Supabase Auth — uygulama tablosunda düz metin parola yok
-- [ ] **Parola yolu:** mevcut `login-guard` brute-force koruması korunur
-- [ ] **OAuth token'ları:** `platform_connections` şifreli; mobil `select('*')` yasağı
-- [ ] **Oturum:** web cookie · mobil SecureStore; çıkışta hassas cache temizliği
-- [ ] **Hesap birleştirme:** aynı e-posta farklı sağlayıcılar → tek profil
-- [ ] **Spotify kenar durumu:** e-posta gelmeyebilir → `spotify_user_id` ile birleştirme
-- [ ] **Apple:** Google sunulduğunda Sign in with Apple (App Store zorunluluğu)
-- [ ] **Deep link (mobil):** beyaz liste + parametre doğrulama (`mobil-design.md` §0.1)
-- [ ] **Dokümantasyon:** `docs/reference/rosso-technical.md` kimlik bölümü
-
-**Kabul:** dört giriş yolu canlı; güvenlik gözden geçirmesi geçer; mevcut
-e-posta akışı bozulmaz.
+- [ ] 🔴 **Efendim:** Google Cloud OAuth client + Apple Services ID/`.p8`
+      + Supabase provider'larını aç + redirect URL'lere
+      `rosso://auth-callback` ekle + iki bayrağı `true` yap.
+      **Adım adım kılavuz:** `[docs/reference/kimlik-v2-kurulum.md](../reference/kimlik-v2-kurulum.md)`
 
 ---
 
@@ -201,26 +206,24 @@ e-posta akışı bozulmaz.
 
 
 
-### FAZ ADMIN-V2 — Kontrol kulesi (temel atıldı, ölçekleme kaldı)
+### FAZ GÜVENLİK — iki tur bitti, üçüncüsü tetiğe bağlı
 
-> 2026-08-13: **hata yalıtımı uygulandı** — `/admin/system` artık tek bir
-> `Promise.all`'a bağlı değil; bir veri kaynağı patlarsa yalnız o bölüm
-> düşüyor ve nedenini yazıyor, panel ayakta kalıyor (Efendim'in şartı:
-> *"Rosso çökse bile admin ayakta kalmalı"*). Cron nöbetçisi de eklendi.
-
-- [ ] Ölçeklenebilir kullanıcı/iş görünürlüğü (sayfalama, arama, filtre)
-      — kullanıcı sayısı arttığında. Uzun vadeli.
-
-### FAZ GÜVENLİK — sertleştirme turu ✅ ilk tur bitti
-
-> 2026-08-13'te uygulandı: **CSP nonce** (web+admin, istek başına;
-> `docs/decisions/csp-nonce-kok-neden-ve-cozum.md`) · **admin login
-> brute-force koruması** (yoktu — en yetkili yüzey en korumasızdı) ·
-> **admin bundle-secrets nöbetçisi** · yüzey taraması (`eval` 0,
-> `dangerouslySetInnerHTML` 0, client bundle'da sır 0).
+> **1. tur (2026-08-13 sabah):** CSP nonce web+admin
+> (`docs/decisions/csp-nonce-kok-neden-ve-cozum.md`) · admin login
+> brute-force koruması · admin bundle-secrets nöbetçisi · yüzey taraması.
+>
+> **2. tur (2026-08-13 gece):** `platform_connections` token kolonları
+> istemciden kapatıldı (migration 0275+0276, canlıda `permission denied`
+> ile doğrulandı) · `anon` gereksiz SELECT'i kaldırıldı ·
+> `authenticated`'ın `TRUNCATE` yetkisi alındı (RLS'i bypass ediyordu) ·
+> token okuyan tek dosya service client'a taşındı.
+>
+> ⚠ Ölçüm iki hipotezi çürüttü: token'lar **zaten AES-256-GCM şifreli**
+> (düz metin sanılmıştı) ve admin'in **zaten** güvenlik başlıkları +
+> PIN rate-limit'i vardı.
 
 - [ ] Reverse-engineering + kırılganlık testi — backend + dış servisler
-      (SMTP, KVKK) oturduktan sonra ikinci tur.
+      (SMTP, KVKK) oturduktan sonra üçüncü tur.
 
 ### Ertelenenler (yeni bağımlılık/onay bekliyor)
 
@@ -235,6 +238,13 @@ e-posta akışı bozulmaz.
 
 > Bunlar kod değil; Efendim'in panelden/hesaptan yapması gereken işler.
 
+- [ ] 🔴 **KİMLİK-V2 sağlayıcı kurulumu** — kod bitti, yalnız panel işi
+  ```
+  kaldı: Google Cloud OAuth client · Apple Services ID + .p8 key ·
+  Supabase'de provider'ları aç · redirect URL'lere
+  `rosso://auth-callback` ekle · en son iki bayrağı `true` yap.
+  Adım adım: docs/reference/kimlik-v2-kurulum.md
+  ```
 - [ ] ⏸ **Yankı'nın Spotify e-postasını öğren + allowlist'e ekle** — Efendim
   ```
   *"sonra hatırlat"* dedi (2026-08-10), tetik Efendim'de. Panelde

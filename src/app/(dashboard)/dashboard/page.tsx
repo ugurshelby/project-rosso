@@ -5,7 +5,6 @@ import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
-import { CoverArt } from '@/components/media/cover-art'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
 import { PhaseBanner } from '@/components/phase/phase-banner'
@@ -22,6 +21,7 @@ import {
 import { getLatestMonthlyRecap, getLatestYearlyRecap } from '@/lib/recap/read'
 import { handleCardGlow } from '@/lib/cursor-glow'
 import { InsightsRow } from './insights-row'
+import { RecentPlayedSection } from './recent-played-section'
 import styles from './dashboard.module.css'
 
 /**
@@ -355,57 +355,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       {/* ── /HERO — MID bölgesi başlar: aktivite + listeler ── */}
       <div className={styles.zoneMid}>
 
-      {/* ── Recently Played — Son 5 şarkı (geçmiş verisi → faz kilidi) ── */}
+      {/* ── Recently Played — Son 5 şarkı (geçmiş verisi → faz kilidi) ──
+          FAZ DASHBOARD-REDESIGN (2. tur): Dynamic Album Art Accent için ayrı
+          client component'e taşındı (bkz. recent-played-section.tsx) —
+          `useCoverPalette` client-only hook, server component içine
+          gömülemez (cursor-glow RSC hatasından ders). */}
       {hasData && recentPlays.length > 0 && (
-        <section className={styles.recentPlayedSection}>
-          <span className={styles.sectionLabel}>Son Dinlenenler</span>
-          <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
-            {recentPlays.map((play, i) => (
-              <div key={i} className={styles.recentItem}>
-                {play.track_id ? (
-                  <CoverArt
-                    kind="track"
-                    id={play.track_id}
-                    size={36}
-                    alt=""
-                    // Plan 08: kapak DB'den hazır geldiyse `src` ile basılır —
-                    // observer kurulmaz, istek atılmaz. `null` ise (henüz hiç
-                    // çekilmemiş şarkı) bileşen lazy yola düşüp çeker ve
-                    // arka planda DB'ye yazar.
-                    src={play.image_url ?? null}
-                    fallbackTitle={play.raw_track_name ?? undefined}
-                    fallbackSubtitle={play.raw_artist_name ?? undefined}
-                    fallback={<Disc3 size={15} strokeWidth={1.5} />}
-                  />
-                ) : (
-                  <div className={styles.recentCoverPlaceholder} aria-hidden="true" />
-                )}
-                <div className={styles.recentInfo}>
-                  {play.track_id ? (
-                    <Link href={`/track/${play.track_id}`} className={`${styles.recentTrack} entity-link`}>
-                      {play.raw_track_name ?? '—'}
-                    </Link>
-                  ) : (
-                    <span className={styles.recentTrack}>{play.raw_track_name ?? '—'}</span>
-                  )}
-                  {play.raw_artist_name ? (
-                    <Link
-                      href={`/artist/${encodeURIComponent(play.raw_artist_name)}`}
-                      className={`${styles.recentArtist} entity-link`}
-                    >
-                      {play.raw_artist_name}
-                    </Link>
-                  ) : (
-                    <span className={styles.recentArtist}>—</span>
-                  )}
-                </div>
-                <span className={styles.recentTime}>
-                  {formatRelativeTime(play.played_at)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <RecentPlayedSection plays={recentPlays} />
       )}
 
       {/* ── Your Listenings — period-selectable ──

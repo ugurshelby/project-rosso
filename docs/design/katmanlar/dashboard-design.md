@@ -103,11 +103,19 @@ yapabileceği**.
 
 | ✅ Kullanılır | ❌ Kullanılmaz |
 |---|---|
-| Aktif menü · birincil buton · aktif segment/sekme | İstatistik sayıları · sıra numaraları |
+| Aktif menü · birincil buton · aktif segment/sekme | Sıra numaraları |
 | Focus ring · aktif filtre · seçili durum | Ok işaretleri · dekoratif ikonlar · gövde metni |
 
-**Kural:** Bir yere mor koymadan önce sor — *"bu bir durum ya da aksiyon mu?"*
-Değilse `--text` veya `--muted` kullan.
+⚠ **İstisna (2026-08-13, Efendim'in doğrudan talimatı — FAZ
+DASHBOARD-REDESIGN 2. tur):** sayfanın **tek bir** odak-noktası hero değeri
+(`.heroDisplay` — "70 SAAT", `StatBlock`) artık accent alır. Bu eskiden
+kesin yasaktı ("istatistik sayıları asla mor almaz"); Efendim bilinçli
+olarak revize etti. Genel kural hâlâ geçerli — sıradan istatistik/sıra
+numarası sayıları (`.num-data`, `StatBar`, liste `rank`'leri) accent
+**almaz**, yalnız gerçek "hero" büyüklüğündeki tek odak sayısı alabilir.
+
+**Kural:** Bir yere mor koymadan önce sor — *"bu bir durum ya da aksiyon mu,
+yoksa sayfanın tek hero sayısı mı?"* Değilse `--text` veya `--muted` kullan.
 
 ⚠ **Hata/uyarı accent DEĞİLDİR.** Mor "buradasın / bunu yapabilirsin" der;
 bir şeyin bozuk olduğunu söylemez. Uyarı ve hata `--color-error` kullanır.

@@ -28,7 +28,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
   if (!pkg) {
     return (
       <>
-        <div className={styles.insightRow}>
+        <div className={styles.insightRow} data-single="true">
           <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
             <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
             <div className={styles.insightEmpty}>Müzik geçmişin analiz ediliyor</div>
@@ -60,7 +60,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
 
   return (
     <>
-      <div className={styles.insightRow}>
+      <div className={styles.insightRow} data-single={multiPlatform ? undefined : 'true'}>
         <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
           <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
           {hourlyPattern.length > 0 ? (

@@ -137,20 +137,69 @@ viewport'ta TEK bağıran vurgu; iki accent CTA yan yana durmaz.
 Kartlarda ışık üstten gelir:
 
 ```css
-background: linear-gradient(155deg, color-mix(in srgb, #fff 4%, var(--surface)), var(--surface) 46%);
-box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 12px 28px -18px rgba(0,0,0,.9);
+background: linear-gradient(155deg, color-mix(in srgb, #fff 3.5%, var(--elev-2)), var(--elev-2) 52%);
+box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255,255,255,.06);
 ```
 
-Hover'da üst kenar mora döner, gölge derinleşir:
+Hover'da bir basamak yükselir, üst kenar mora döner:
 
 ```css
-background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 52%);
-box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent), 0 16px 34px -20px rgba(0,0,0,.95);
+background: linear-gradient(155deg, color-mix(in srgb, #fff 5%, var(--elev-3)), var(--elev-3) 52%);
+border-top-color: color-mix(in srgb, var(--accent) 45%, var(--edge-3));
+box-shadow: var(--shadow-3), inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 35%, transparent);
 ```
 
 Hazır yardımcı sınıf: `.surface-lit` (globals.css). Küçük kontroller
 (chip, input, select, tooltip, menü öğesi) düz yüzey kalır — onlarda ışık
 gradyanı gürültüdür.
+
+### 3.2-b ★ Yüzey rampası — kart zeminden LUMINANCE ile ayrılır
+
+**(2026-08-13, FAZ ART-DIRECTION — Efendim'in doğrudan talimatı: "kart ile
+sayfa arka planı yeterince ayrışmıyor … çözüm daha fazla mor kullanmak
+DEĞİL.")**
+
+🔴 **Eski sistemin kırığı ölçüldü:** yalnız iki basamak vardı (`--bg` 14,5%
+· `--surface` 19,9%) ve aralarında **5,4 L puanı** fark bulunuyordu; kart
+zeminine ayrıca `color-mix(surface 70%, transparent)` uygulanınca gerçek
+fark ~3 L puanına düşüyordu. Kartı zeminden ayıran tek şey 1px kenarlık
+kalıyordu — yani "yüzey" değil "çizgiyle tarif edilmiş boşluk".
+
+Bugün **dört basamaklı** bir rampa var. Her basamak ~5 L puanı yukarı
+çıkar; hue/chroma korunur (nötrler morun içinde kalır), yükseldikçe chroma
+hafifçe artar — yükselen yüzey daha çok ışık alır.
+
+| Token | L | Nerede kullanılır |
+|---|---|---|
+| `--elev-0` | 14,5% | Sayfa zemini |
+| `--elev-1` | 20,5% | Liste satırı, chip, input, sekme şeridi |
+| `--elev-2` | 25,5% | **KART — varsayılan seçim** |
+| `--elev-3` | 30,5% | Modal, popover, dropdown, tek öne çıkan hero kart |
+
+Yanında kenarlık (`--edge-1/2/3`) ve gölge (`--shadow-1/2/3`) rampaları
+gelir. Hazır sınıflar: `.surface-1` · `.surface-2` · `.surface-3`
+(tıklanabilirse `.is-interactive` ekle).
+
+**Kurallar:**
+
+1. **Kenarlık yüzeyi TANIMLAMAZ**, yalnız kenarı keskinleştirir. Yüzeyi
+   tanımlayan şey luminance farkıdır. Bir kartı yalnız `border` ile
+   ayırıyorsan yanlış yapıyorsun.
+2. **Yükseklik üç sinyalle birden anlatılır:** zemin luminance'ı + gölge +
+   üst kenardaki ince ışık çizgisi. Üçü olmadan kart "yapıştırılmış"
+   görünür.
+3. **Şeffaflık kullanıyorsan opaklığı %85'in altına indirme.** Cam yüzeyde
+   bile (`.surface-glass`) zemin `--elev-2`'nin %88'i; daha düşük değer
+   kartı zemine geri gömer (eski %68 hatası).
+4. ⚠ **Zemin açıldıkça metin eşikleri yeniden hesaplanır.** §3'ün "eşiği
+   EN AÇIK zemine göre seç" kuralı burada ısırdı: rampa gelince `--faint`
+   (63,4%) yeni en açık zeminde `--elev-3` üzerinde 3,88:1'e düştü — AA
+   altı. 67,4%'e çekildi (elev-3'te 4,53 ✓). **Yeni bir basamak eklersen
+   tüm metin token'larını o basamağa karşı yeniden ölç.**
+
+`--color-bg-elevated` · `--color-surface` · `--color-border` alias'ları
+rampaya bağlandı (157 kullanım yeri, 71 dosya — tek tek düzenlenmedi).
+Marketing katmanı etkilenmez; kendi scope'unda override ediyor.
 
 ### 3.3 Sayfa arka planı düz siyah değildir
 

@@ -38,9 +38,15 @@
      3,46:1 — AA (4,5) altında. Bugün yalnız gerçekten üçüncül yerlerde
      (placeholder, tire, meta) kullanılıyor, ama bir gün küçük bir metne
      düşerse sessizce okunmaz olurdu. Hue korunarak AA'nın üstüne çekildi.
-     Eşik EN AÇIK zemine göre seçilir (surface-hi = hover): 4,76:1 · surface
-     5,20:1 · bg 5,67:1. Hiyerarşi bozulmuyor — hâlâ belirgin sönük. */
-  --faint:         oklch(63.4% 0.049 293.3);
+
+     🔴 YENİDEN ÖLÇÜLDÜ (2026-08-13, FAZ ART-DIRECTION): yüzey rampası
+     zeminleri AÇTI, dolayısıyla eski değer (63,4%) yeni en-açık zeminde
+     (`--elev-3`) 3,88:1'e düştü — yine AA altı. Kuralın kendisi bunu
+     öngörüyordu: "eşik EN AÇIK zemine göre seçilir." Zemin değişince
+     eşik yeniden hesaplandı.
+        L=67,4% → elev-3: 4,53 ✓ · elev-2: 5,32 ✓ · elev-0: 6,63 ✓
+     Hue ve chroma korundu; hiyerarşi bozulmuyor, hâlâ belirgin sönük. */
+  --faint:         oklch(67.4% 0.049 293.3);
 
   --accent:        oklch(59.9% 0.230 286.2);
   --accent-hover:  oklch(69.1% 0.176 290.4);
@@ -58,6 +64,52 @@
      Yarı-şeffaf dolgu + backdrop-blur(12-20px) + ince iç kenarlık kompozisyonu. */
   --glass-fill:    rgba(255, 255, 255, 0.04);
   --glass-border:  rgba(255, 255, 255, 0.08);
+
+  /* ═══════════════════════════════════════════════════════════════
+     YÜZEY RAMPASI — "siyah üstüne siyah" probleminin kök çözümü
+     (FAZ ART-DIRECTION, 2026-08-13, Efendim'in doğrudan talimatı:
+     "kart ile arka plan yeterince ayrışmıyor … çözüm daha fazla mor
+     kullanmak DEĞİL").
+
+     🔴 Problem ÖLÇÜLDÜ, göz kararı değil: eski sistemde yalnız iki
+     basamak vardı ve aralarındaki fark yok denecek kadar azdı —
+        --bg      oklch(14.5% …)
+        --surface oklch(19.9% …)   → yalnız 5,4 L puanı
+     Kart zeminine ayrıca `color-mix(surface 70%, transparent)`
+     uygulanınca gerçek fark ~3 L puanına düşüyordu. Kartı zeminden
+     ayıran tek şey 1px border kalıyordu: "yüzey" değil "çizgi".
+
+     Çözüm: DÖRT basamaklı, eşit aralıklı bir yükseklik rampası.
+     Her basamak ~4,5–5 L puanı yukarı çıkar; hue ve chroma korunur
+     (nötrler morun içinde kalır — §3 "saf gri kullanma" hâlâ geçerli).
+     Yukarı çıktıkça chroma da hafifçe artar: fiziksel olarak doğru,
+     yükselen yüzey daha çok ışık alır.
+
+        elev-0  zemin (sayfanın kendisi)          14,5%
+        elev-1  taban yüzey — liste, satır, chip  20,5%
+        elev-2  kart — asıl "yüzey" basamağı      25,5%
+        elev-3  yükselen — modal, popover, hero   30,5%
+
+     ⚠ `--surface` DEĞİŞTİRİLMEDİ: 200+ kullanım yeri ona bağlı,
+     blast radius çok geniş. Yeni kod bu rampayı kullanır; eski
+     yüzeyler kademeli taşınır. */
+  --elev-0:        oklch(14.5% 0.015 291.1);
+  --elev-1:        oklch(20.5% 0.023 292.5);
+  --elev-2:        oklch(25.5% 0.032 292.8);
+  --elev-3:        oklch(30.5% 0.040 293.2);
+
+  /* Kenarlıklar da rampalanır — yükselen yüzeyin kenarı daha parlak.
+     Kenarlık artık yüzeyi TANIMLAMAZ (bunu luminance farkı yapar),
+     yalnız kenarı keskinleştirir. */
+  --edge-1:        oklch(28.1% 0.031 295.1);
+  --edge-2:        oklch(33.5% 0.038 295.0);
+  --edge-3:        oklch(39.0% 0.045 295.0);
+
+  /* Gölge rampası — yükseklik yalnız renkle değil GÖLGEYLE de anlatılır.
+     Yükseldikçe gölge büyür ve yumuşar (ışık kaynağı sabit, üstte). */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 4px 12px -4px rgba(0, 0, 0, 0.55), 0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  --shadow-3: 0 8px 24px -6px rgba(0, 0, 0, 0.6), 0 24px 56px -28px rgba(0, 0, 0, 0.95);
 
   /* ─── Mood hero kartı (Listeler — tek bilinçli renk sapması, §4.1) ─── */
   --mood-hero-bg:     oklch(22% 0.035 305);
@@ -92,14 +144,27 @@
   --color-accent-gold:     #6E86FF;   /* ikincil ışık — mavi tarafa kaymış */
 
   --color-bg:              var(--bg);
-  --color-bg-elevated:     var(--surface);
-  --color-bg-sunken:       oklch(10% 0.012 285);
-  --color-border:          var(--border);
-  --color-border-strong:   oklch(35% 0.035 285);
+  /* 🔴 FAZ ART-DIRECTION (2026-08-13) — TEK SATIRLIK KÖK ÇÖZÜM.
+     `--color-bg-elevated` projede 157 yerde, 71 dosyada kullanılıyor ve
+     hepsi "bu bir yüzey" demek istiyordu; ama `--surface`e bağlıydı ve
+     zeminden yalnız 5,4 L puanı ayrılıyordu. Alias'ı rampanın gerçek kart
+     basamağına (`--elev-2`) bağlamak, 71 dosyayı tek tek düzenlemeden
+     tüm dashboard yüzeylerini zeminden ayırır.
 
-  --color-surface:         var(--surface);
-  --color-surface-hover:   var(--surface-hi);
-  --color-surface-raised:  var(--surface-hi);
+     ⚠ Marketing katmanı ETKİLENMEZ: `marketing-theme.css` bu alias'ı
+     kendi scope'unda (`.marketing-theme`, `body.marketing-route-active`)
+     `--landing-bg-elevated` ile override ediyor — kontrol edildi.
+
+     `--surface` kanonik adı DEĞİŞMEDİ; onu doğrudan kullanan kod eski
+     davranışını korur. Değişen yalnız bu köprü alias. */
+  --color-bg-elevated:     var(--elev-2);
+  --color-bg-sunken:       oklch(10% 0.012 285);
+  --color-border:          var(--edge-2);
+  --color-border-strong:   var(--edge-3);
+
+  --color-surface:         var(--elev-2);
+  --color-surface-hover:   var(--elev-3);
+  --color-surface-raised:  var(--elev-3);
 
   --color-bg-base:         var(--bg);
   --color-hover:           rgba(255, 255, 255, 0.05);
@@ -243,30 +308,122 @@
    Yardımcı sınıflar: yeni kartlar bunları kullanır, mevcut modüller
    aynı reçeteyi kendi .module.css'inde tekrarlar.
    ═══════════════════════════════════════════════════════════════ */
+/* FAZ ART-DIRECTION (2026-08-13): `--surface` yerine `--elev-2`.
+   `.surface-lit` projedeki en yaygın kart sınıfı — rampaya bağlanması
+   tek hamlede tüm kartları zeminden ayırır. Reçetenin YAPISI (155°
+   üstten ışık + inset üst çizgi + alt gölge) korunmuştur; değişen
+   yalnız basamağın luminance'ı. */
 .surface-lit {
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
   );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px -18px rgba(0, 0, 0, 0.9);
-  border: 1px solid var(--border);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    var(--shadow-2);
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
   transition:
     background var(--duration-slow) var(--ease-default),
+    border-color var(--duration-slow) var(--ease-default),
     box-shadow var(--duration-slow) var(--ease-default);
 }
 
 .surface-lit:hover {
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, var(--accent) 12%, var(--surface)),
-    var(--surface) 52%
+    color-mix(in srgb, #fff 5%, var(--elev-3)),
+    var(--elev-3) 52%
   );
+  border-color: var(--edge-3);
+  border-top-color: color-mix(in srgb, var(--accent) 45%, var(--edge-3));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
-    0 16px 34px -20px rgba(0, 0, 0, 0.95);
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 35%, transparent),
+    var(--shadow-3);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   YÜZEY BASAMAKLARI — `.surface-1` / `.surface-2` / `.surface-3`
+   (FAZ ART-DIRECTION, 2026-08-13)
+
+   Yukarıdaki `--elev-*` rampasının kullanıma hazır hâli. Bir kart
+   artık "kenarlıkla tarif edilen boşluk" değil, GERÇEK bir yüzey:
+   zeminden luminance ile ayrılır, gölgeyle havalanır, üst kenarındaki
+   ince ışık çizgisiyle yönünü belli eder.
+
+   Üstteki hafif `linear-gradient` kasıtlı ve çok zayıf (%3–4): tek
+   düz dolgu "flat" okunur, gradyan yüzeye eğrilik hissi verir. Işık
+   kuralı (§3.2) korunur — 155° yani ÜSTTEN, her yöne yayılan glow yok.
+
+   Hangi basamağı seçeceğin:
+     .surface-1  liste satırı, chip, input, sekme şeridi, alt-panel
+     .surface-2  KART — varsayılan seçim, sayfanın taşıyıcı yüzeyi
+     .surface-3  modal, popover, dropdown, öne çıkan tek hero kart
+   ═══════════════════════════════════════════════════════════════ */
+.surface-1,
+.surface-2,
+.surface-3 {
+  border-style: solid;
+  border-width: 1px;
+  transition:
+    background var(--duration-slow) var(--ease-default),
+    border-color var(--duration-slow) var(--ease-default),
+    box-shadow var(--duration-slow) var(--ease-default),
+    transform var(--duration-base) var(--ease-default);
+}
+
+.surface-1 {
+  background: var(--elev-1);
+  border-color: var(--edge-1);
+  box-shadow: var(--shadow-1);
+}
+
+.surface-2 {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
+  );
+  border-color: var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.surface-3 {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 5%, var(--elev-3)),
+    var(--elev-3) 52%
+  );
+  border-color: var(--edge-3);
+  border-top-color: color-mix(in srgb, #fff 14%, var(--edge-3));
+  box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Tıklanabilir yüzey — bir basamak yukarı "kalkar". Accent yalnız üst
+   kenarda belirir (§3.1 bütçesi harcanmaz), zemin nötr kalır. */
+.surface-2.is-interactive:hover,
+.surface-3.is-interactive:hover {
+  transform: translateY(-2px);
+}
+
+.surface-2.is-interactive:hover {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #fff 5%, var(--elev-3)),
+    var(--elev-3) 52%
+  );
+  border-color: var(--edge-3);
+  border-top-color: color-mix(in srgb, var(--accent) 45%, var(--edge-3));
+  box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-2.is-interactive:hover,
+  .surface-3.is-interactive:hover {
+    transform: none;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -277,17 +434,22 @@
    KIRPILIR, asla zemine yayılmaz (§3.2/§9 — "her yöne yayılan glow yasak"ı
    ihlal etmeden hover'da "canlı" hissettirir).
    ═══════════════════════════════════════════════════════════════ */
+/* FAZ ART-DIRECTION (2026-08-13): cam yüzey artık `--surface`in %68'i
+   DEĞİL, `--elev-2` rampasının %88'i. Eski değer zeminle neredeyse aynı
+   luminance'a düşüyordu — "cam" görünmüyordu, yalnız kenarlıklı boşluk
+   oluyordu. %88 opaklık blur'u korur ama yüzeyi gerçekten zeminden
+   ayırır. */
 .surface-glass {
   position: relative;
   overflow: hidden;
-  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  background: color-mix(in srgb, var(--elev-2) 88%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
-  border-top-color: color-mix(in srgb, #fff 14%, var(--glass-border));
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 14%, var(--edge-2));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+    var(--shadow-2);
   transition:
     border-color var(--duration-slow) var(--ease-default),
     box-shadow var(--duration-slow) var(--ease-default),
@@ -312,10 +474,11 @@
 }
 
 .surface-glass:hover {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-border));
+  background: color-mix(in srgb, var(--elev-3) 90%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--edge-3));
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 35%, transparent),
-    0 16px 34px -20px rgba(0, 0, 0, 0.95);
+    var(--shadow-3);
   transform: translateY(-2px);
 }
 

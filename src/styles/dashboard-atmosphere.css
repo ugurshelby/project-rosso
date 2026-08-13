@@ -26,14 +26,19 @@
   overflow: hidden;
 }
 
-/* ── Radyal ışık 1 — sol üst, mor/kırmızı (Efendim'in tarifi) ── */
+/* ── Radyal ışık 1 — sol üst, mor (Efendim'in tarifi) ──
+   FAZ ART-DIRECTION (2026-08-13): kartlar `--elev-2` rampasına çıkınca
+   zemin göreli olarak DAHA DÜZ kaldı — kart yükseldiği için zeminin de
+   karakter kazanması gerekiyordu, yoksa yükseklik farkı "kart parlak,
+   zemin ölü" gibi okunuyor. Işık biraz genişletildi ve yoğunlaştırıldı,
+   ama hâlâ "işaretlenemeyecek kadar zayıf" eşiğinde. */
 .dash-atmosphere__accent {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    820px 520px at 6% -8%,
-    rgba(147, 51, 234, 0.2),
-    transparent 65%
+    940px 580px at 4% -10%,
+    rgba(147, 51, 234, 0.24),
+    transparent 66%
   );
 }
 
@@ -42,9 +47,24 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    760px 480px at 94% 96%,
-    rgba(79, 70, 229, 0.13),
-    transparent 62%
+    860px 540px at 96% 98%,
+    rgba(79, 70, 229, 0.16),
+    transparent 64%
+  );
+}
+
+/* ── Radyal ışık 3 — sağ ÜST, çok zayıf soğuk ton ──
+   İki ışık kaynağı ekranı köşegen boyunca bölüyordu; üçüncü, en zayıf
+   kaynak o köşegeni kırar ve zemine "tek yönlü gradyan" hissi yerine
+   gerçek bir ortam ışığı dağılımı verir. Opaklık kasıtlı olarak
+   diğerlerinin yarısından az — fark edilmemeli, yalnız hissedilmeli. */
+.dash-atmosphere__cool {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    620px 420px at 88% 2%,
+    rgba(99, 102, 241, 0.07),
+    transparent 60%
   );
 }
 
@@ -79,6 +99,21 @@
   .dash-atmosphere__warm {
     animation: dash-atmo-drift-b 34s ease-in-out infinite alternate;
   }
+
+  /* Üçüncü ışık en yavaş sürüklenir — üç katman farklı hızda hareket
+     edince tekrar eden bir ritim oluşmaz (paralaks etkisi). */
+  .dash-atmosphere__cool {
+    animation: dash-atmo-drift-c 46s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes dash-atmo-drift-c {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-3%, 2%) scale(1.05);
+  }
 }
 
 @keyframes dash-atmo-drift-a {
@@ -101,7 +136,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dash-atmosphere__accent,
-  .dash-atmosphere__warm {
+  .dash-atmosphere__warm,
+  .dash-atmosphere__cool {
     animation: none;
   }
 }

@@ -16,6 +16,26 @@ export default function AdminLoginPage() {
     setLoading(true)
     setError(null)
     try {
+      /*
+       * Brute-force kapısı (2026-08-13, FAZ GÜVENLİK).
+       *
+       * Bu çağrı Supabase'e gitmeden ÖNCE yapılır: parola denemeleri
+       * daha önce hiçbir sınırdan geçmiyordu (web'de iki katman vardı,
+       * admin'de sıfır). Sunucu 429 dönerse deneme Supabase'e hiç
+       * ulaşmaz.
+       */
+      const guard = await fetch('/api/admin/login-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, action: 'check' }),
+      })
+      if (guard.status === 429) {
+        const retryAfter = Number(guard.headers.get('Retry-After') ?? 0)
+        const dk = Math.max(1, Math.ceil(retryAfter / 60))
+        setError(`Çok fazla başarısız deneme. ${dk} dakika sonra tekrar dene.`)
+        return
+      }
+
       const supabase = createBrowserClient<Database>(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -25,6 +45,14 @@ export default function AdminLoginPage() {
         setError('E-posta veya şifre hatalı.')
         return
       }
+
+      // Başarılı giriş — sayacı sıfırla ki sonraki oturumda kilit kalmasın.
+      void fetch('/api/admin/login-guard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, action: 'success' }),
+      })
+
       router.replace('/admin')
       router.refresh()
     } catch {

@@ -809,6 +809,7 @@ project-rosso/
 Next.js `middleware.ts` + route handler guard'ları şu sıraya yaklaşmalı:
 
 ```
+0. CSP nonce (istek başına)          ← 2026-08-13
 1. Rate limit (auth / hassas uçlar)
 2. Oturum doğrulama (Supabase SSR)
 3. Yetkilendirme (rol / sahiplik)
@@ -816,7 +817,35 @@ Next.js `middleware.ts` + route handler guard'ları şu sıraya yaklaşmalı:
 5. Merkezi hata formatı
 ```
 
-**Bugün:** Pipeline sırası uygulandı — `runMiddlewarePipeline`: (1) auth rate limit → (2) Supabase oturum. `safeNextPath` login redirect'lerinde.
+**Bugün:** `runMiddlewarePipeline`: (0) CSP nonce → (1) auth rate limit →
+(2) Supabase oturum. `safeNextPath` login redirect'lerinde.
+
+#### CSP nonce (adım 0) — 2026-08-13
+
+Politika **middleware'de, istek başına** kuruluyor; `next.config.ts`'te
+statik CSP **YOK** (bir daha eklenmemeli — iki CSP başlığı kesişim olarak
+uygulanır ve statik olanın `'unsafe-inline'`i nonce'u etkisiz kılar).
+
+| Dosya | İş |
+| --- | --- |
+| `src/lib/security/csp.ts` | Politika kurucu, nonce üretici, beyaz liste (web) |
+| `src/lib/middleware/csp.ts` | Pipeline adımı — request+response başlığı |
+| `apps/admin/src/lib/admin/csp.ts` | Admin karşılığı (ayrı politika) |
+
+**Kritik kural:** nonce **hem request hem response** başlığına yazılır.
+Next nonce'u *request*'ten okuyup script'lere basar (`app-render.js` →
+`parseRequestHeaders`), tarayıcı *response*'takini uygular. Biri eksikse
+sistem sessizce bozulur — request eksikse **beyaz ekran**, response
+eksikse **koruma yok**.
+
+**Nonce yalnız beyaz listedeki dinamik rotalara** uygulanır
+(`NONCE_ELIGIBLE_PREFIXES`). Statik prerender edilen sayfalar ve 404'e
+düşen tanımsız yollar nonce alamaz (HTML'leri build anında yazılır,
+script'leri nonce'suzdur). Kara liste denendi ve canlıda kırıldı —
+gerekçe ve ölçümler: `docs/decisions/csp-nonce-kok-neden-ve-cozum.md`.
+
+**Geri dönüş:** `CSP_NONCE_MODE=off` env değişkeni — kod değişmeden,
+deploy beklemeden eski davranışa döner.
 
 ### AbortSignal (istemci)
 

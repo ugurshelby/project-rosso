@@ -1,3 +1,5 @@
+'use client'
+
 /**
  * FAZ DASHBOARD-REDESIGN (2026-08-13) — kart üstünde imleci takip eden
  * dar-bant ışıma (`.surface-glass`/`.ctaCard`/`.recapQuickCard`::before'daki
@@ -9,6 +11,12 @@
  * (hover: hover) and (pointer: fine)` ile sınırlıyor, bu fonksiyon salt
  * performans için var — dokunmatik cihazda handler çalışsa da görünür etkisi
  * olmaz.
+ *
+ * `'use client'` ZORUNLU: bu fonksiyon server component'ten (`page.tsx`)
+ * doğrudan `<Link onMouseMove={handleCardGlow}>` olarak geçiriliyor. RSC
+ * boundary'de fonksiyonlar serialize edilemez — direktif olmadan "Functions
+ * cannot be passed directly to Client Components" hatası runtime'da patlar
+ * (üretimde error.tsx'e düşer, build/type-check bunu yakalamaz).
  */
 export function handleCardGlow(event: React.MouseEvent<HTMLElement>): void {
   const rect = event.currentTarget.getBoundingClientRect()

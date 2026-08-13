@@ -9,12 +9,39 @@ import { ErrorCard } from '@/components/design/error-card'
 import { PasswordField } from '@/components/auth/password-field'
 import styles from '../auth.module.css'
 
+/**
+ * Yönlendirmeyle gelen hata kodlarının kullanıcı diline çevirisi.
+ *
+ * ⚠ Kodlar sabit bir sözlükten okunuyor — URL'deki ham `error`
+ * değeri EKRANA BASILMIYOR. Aksi hâlde saldırgan
+ * `/login?error=<script>` benzeri bir bağlantı paylaşarak yansıtılmış
+ * içerik enjekte etmeye çalışabilirdi (React kaçışlasa da, bilinmeyen
+ * girdiyi hiç göstermemek daha temiz bir sınır).
+ */
+const OAUTH_ERROR_MESSAGES: Record<string, string | undefined> = {
+  provider_disabled: 'Sağlayıcı ile giriş şu an kapalı. E-posta ile devam edebilirsin.',
+  unknown_provider: 'Bu giriş yöntemi tanınmıyor.',
+  oauth_start_failed: 'Sağlayıcıya bağlanılamadı. Biraz sonra tekrar dene.',
+  auth_failed: 'Giriş tamamlanamadı. Tekrar dene.',
+  missing_code: 'Giriş tamamlanamadı — bağlantı eksik görünüyor.',
+}
+
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const next = safeNextPath(searchParams.get('next'))
   // E-posta onayından gelindi mi? (register → callback → /login?confirmed=1)
   const justConfirmed = searchParams.get('confirmed') === '1'
+  /*
+   * Yönlendirme ile gelen hata kodu (FAZ KİMLİK-V2, 2026-08-13).
+   *
+   * OAuth başlatma ucu ve `callback` başarısızlıkta `/login?error=…`
+   * adresine döner. Bu kod okunmazsa kullanıcı sessizce login
+   * ekranında bulur kendini ve NEDEN geri geldiğini bilemez —
+   * "tıkladım, hiçbir şey olmadı" hissi. Sessiz hata, yeni bir UI
+   * yüzeyinde en sık tekrarlayan boşluklardan biri.
+   */
+  const redirectError = OAUTH_ERROR_MESSAGES[searchParams.get('error') ?? '']
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -75,6 +102,12 @@ export function LoginForm() {
         <p className={styles.success} role="status">
           E-postan doğrulandı. Şimdi giriş yapabilirsin.
         </p>
+      )}
+
+      {redirectError && !error && (
+        <div role="alert">
+          <ErrorCard message="Giriş tamamlanamadı" description={redirectError} />
+        </div>
       )}
 
       <div className={styles.field}>

@@ -1,7 +1,27 @@
 import 'server-only'
 import { encrypt, decrypt } from '@/lib/crypto/token-cipher'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { serverEnv } from '@/lib/env.server'
+
+/**
+ * ⚠ NEDEN `createServiceClient` (2026-08-13, migration 0275):
+ *
+ * Bu dosya `platform_connections.access_token` / `refresh_token`
+ * kolonlarını okuyan TEK yerdir. Migration 0275 o kolonların SELECT
+ * yetkisini `authenticated` rolünden geri aldı (kullanıcı kendi şifreli
+ * token'ını bile çekememeli — savunma katmanı).
+ *
+ * Dosya eskiden `createClient()` (SSR, kullanıcı bağlamı = `authenticated`
+ * rolü) kullanıyordu; 0275 sonrası o yolla token okunamaz ve Spotify
+ * yenileme SESSİZCE çalışmayı bırakırdı (`conn.access_token` undefined →
+ * `return null` → kullanıcı "bağlı değilsin" görürdü).
+ *
+ * `service_role` RLS'i ve kolon yetkilerini bypass eder — token yenileme
+ * zaten bir sistem işlemi, kullanıcı adına yapılan bir okuma değil.
+ * Güvenlik yüzeyi genişlemiyor: bu dosya `server-only`, dışarıdan
+ * çağrılamaz ve her fonksiyon `userId`'yi çağıran taraftan alıp
+ * sorgusunu o kullanıcıyla sınırlıyor.
+ */
 
 // Refresh 5 dakika kala başlasın (ensureValidToken)
 const REFRESH_THRESHOLD_MS = 5 * 60 * 1000
@@ -43,7 +63,7 @@ async function refreshSpotifyToken(
     refresh_token?: string
   }
 
-  const supabase = await createClient()
+  const supabase = await createServiceClient()
   const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString()
   const newRefreshToken = data.refresh_token ? encrypt(data.refresh_token) : encryptedRefreshToken
 
@@ -73,7 +93,7 @@ export async function ensureValidToken(
   userId: string,
   platform: Platform,
 ): Promise<string | null> {
-  const supabase = await createClient()
+  const supabase = await createServiceClient()
   const { data: conn } = await supabase
     .from('platform_connections')
     .select('access_token, refresh_token, token_expires, is_active')
@@ -112,7 +132,7 @@ export async function ensureValidToken(
  * DB'deki şifreli token'ları decrypt/encrypt eder (platform-auth.ts bunu yapmıyordu → 400).
  */
 export async function refreshPlatformTokensIfNeeded(userId: string): Promise<void> {
-  const supabase = await createClient()
+  const supabase = await createServiceClient()
   const { data: conn } = await supabase
     .from('platform_connections')
     .select('platform, refresh_token, token_expires, is_active')

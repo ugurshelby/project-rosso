@@ -1,9 +1,20 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// Mock dependencies before importing module
+/*
+ * Mock dependencies before importing module.
+ *
+ * ⚠ `createServiceClient` (2026-08-13, migration 0275+0276): bu dosya
+ * eskiden `createClient`'i mock'luyordu. Token kolonlarının SELECT
+ * yetkisi `authenticated` rolünden kaldırıldığı için `token-refresh.ts`
+ * service client'a geçti; mock da onunla birlikte değişti.
+ *
+ * Bu test o geçişi yakaladı: mock eski adı taşıdığı sürece 4 test
+ * "No createServiceClient export" ile patladı — yani kaynak ile testin
+ * aynı sözleşmeye baktığının kanıtı.
+ */
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(),
+  createServiceClient: vi.fn(),
 }))
 
 vi.mock('@/lib/crypto/token-cipher', () => ({
@@ -46,8 +57,8 @@ describe('ensureValidToken', () => {
   })
 
   it('returns null when not connected', async () => {
-    const { createClient } = await import('@/lib/supabase/server')
-    ;(createClient as ReturnType<typeof vi.fn>).mockResolvedValue(makeMockSupabase(null))
+    const { createServiceClient } = await import('@/lib/supabase/server')
+    ;(createServiceClient as ReturnType<typeof vi.fn>).mockResolvedValue(makeMockSupabase(null))
 
     const { ensureValidToken } = await import('./token-refresh')
     const result = await ensureValidToken('user1', 'spotify')
@@ -55,9 +66,9 @@ describe('ensureValidToken', () => {
   })
 
   it('returns decrypted token when not expired', async () => {
-    const { createClient } = await import('@/lib/supabase/server')
+    const { createServiceClient } = await import('@/lib/supabase/server')
     const futureExpiry = new Date(Date.now() + 60 * 60 * 1000).toISOString()
-    ;(createClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+    ;(createServiceClient as ReturnType<typeof vi.fn>).mockResolvedValue(
       makeMockSupabase({
         access_token: 'enc:valid-token',
         refresh_token: 'enc:refresh-token',
@@ -72,10 +83,10 @@ describe('ensureValidToken', () => {
   })
 
   it('triggers refresh when token expires within 5 minutes', async () => {
-    const { createClient } = await import('@/lib/supabase/server')
+    const { createServiceClient } = await import('@/lib/supabase/server')
     const soonExpiry = new Date(Date.now() + 4 * 60 * 1000).toISOString()
 
-    // createClient is called exactly twice:
+    // createServiceClient is called exactly twice:
     //   1. ensureValidToken at line 145 — this instance is also reused for the re-fetch at line 170
     //   2. refreshSpotifyToken at line 44 — used to update the token in DB
     //
@@ -83,7 +94,7 @@ describe('ensureValidToken', () => {
     // so call #1's mock must serve two sequential from() calls with different data.
     let callCount = 0
     let fromCallOnInstance1 = 0
-    ;(createClient as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+    ;(createServiceClient as ReturnType<typeof vi.fn>).mockImplementation(async () => {
       callCount++
       if (callCount === 1) {
         // Instance used by ensureValidToken for both the initial fetch AND the re-fetch
@@ -155,10 +166,10 @@ describe('ensureValidToken', () => {
   })
 
   it('returns null without throwing when spotify refresh returns 401', async () => {
-    const { createClient } = await import('@/lib/supabase/server')
+    const { createServiceClient } = await import('@/lib/supabase/server')
     const soonExpiry = new Date(Date.now() + 1 * 60 * 1000).toISOString()
 
-    ;(createClient as ReturnType<typeof vi.fn>).mockResolvedValue(
+    ;(createServiceClient as ReturnType<typeof vi.fn>).mockResolvedValue(
       makeMockSupabase({
         access_token: 'enc:old-token',
         refresh_token: 'enc:refresh-token',

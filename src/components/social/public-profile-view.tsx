@@ -252,8 +252,10 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             .filter(Boolean)
             .join(' ')}
         >
+        {/* HERO KART — bu insanı en çok anlatan şey: kendi seçtiği kimlik
+            kelimeleri. Tam genişlik + accent yıkaması (bkz. .cardHero). */}
         {profile.identityWords.length > 0 && (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.cardHero}`}>
             <h2 className={styles.cardTitle}>Müzikal Kimlik</h2>
             <p className={styles.identityHint}>Her kelimenin bir anlamı var — dokunup aç.</p>
             <ul className={styles.identityWords}>
@@ -272,9 +274,9 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* ── Müzik prompt'ları (§5.2) ── */}
+        {/* ── Müzik prompt'ları (§5.2) — kendi cümleleri, geniş kart ── */}
         {profile.prompts.length > 0 && (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.cardWide}`}>
             <h2 className={styles.cardTitle}>Sözler</h2>
             <ul className={styles.prompts}>
               {profile.prompts.map((p) => (
@@ -296,9 +298,9 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* ── İlgi alanları (§P3) ── */}
+        {/* ── İlgi alanları (§P3) — chip listesi, dar kart yeter ── */}
         {profile.interests.length > 0 && (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.cardNarrow}`}>
             <h2 className={styles.cardTitle}>İlgi Alanları</h2>
             <ul className={styles.interests}>
               {profile.interests.map((key) => {
@@ -309,8 +311,9 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
+        {/* Son Çalınan — canlı nabız. Dar ama accent'li bir "şu an" kartı. */}
         {profile.rich?.lastPlayed && (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.cardNarrow}`}>
             <h2 className={styles.cardTitle}>Son Çalınan</h2>
             <LastPlayedCard track={profile.rich.lastPlayed} />
           </section>
@@ -326,15 +329,17 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         <TopArtistsCard artists={profile.topArtists} canHide={profile.isSelf} />
         <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
 
+        {/* Sabitlenmiş liste — kullanıcının bilinçli seçimi, geniş kart. */}
         {profile.rich?.featuredPlaylist && (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.cardWide}`}>
             <h2 className={styles.cardTitle}>Sabitlenmiş Liste</h2>
             <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
           </section>
         )}
 
+        {/* Tür haritası — bar listesi, dar kolonda dikey akar. */}
         {profile.topGenres.length > 0 && (
-          <section className={styles.card}>
+          <section className={`${styles.card} ${styles.cardNarrow}`}>
             <h2 className={styles.cardTitle}>Tür Haritası</h2>
             <div className={styles.genreBars}>
               {profile.topGenres.map(({ genre, weight }, i) => {
@@ -376,7 +381,9 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             .filter(Boolean)
             .join(' ')}
         >
-        <section className={styles.card}>
+        {/* Tek metrik — dar kart. Eskiden yarım genişlik alıp içinde
+            devasa boşluk bırakıyordu. */}
+        <section className={`${styles.card} ${styles.cardNarrow}`}>
           <h2 className={styles.cardTitle}>Dinleme</h2>
           <div className={styles.metric}>
             <Clock size={18} strokeWidth={1.5} className={styles.metricIcon} />
@@ -405,14 +412,14 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>
               <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
             </section>
-            <section className={styles.card}>
+            <section className={`${styles.card} ${styles.cardNarrow}`}>
               <h2 className={styles.cardTitle}><Sparkles size={15} strokeWidth={1.5} /> Öne Çıkanlar</h2>
               <TopArtistCard
                 topArtist={profile.rich.favorites.topArtist}
                 topSong={profile.rich.favorites.topSong}
               />
             </section>
-            <section className={styles.card}>
+            <section className={`${styles.card} ${styles.cardNarrow}`}>
               <h2 className={styles.cardTitle}>Keşif Skoru</h2>
               <DiscoveryScoreCard
                 score={profile.rich.discoveryScore}

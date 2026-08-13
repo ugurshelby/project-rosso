@@ -126,6 +126,7 @@
 }
 
 .viewBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -135,7 +136,7 @@
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: color 150ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -160,8 +161,22 @@
 }
 
 .viewBtnActive {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
   color: var(--color-accent);
+}
+
+.viewBtnIcon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+
+/* Sliding pill — Framer Motion layoutId ile render edilir (period-selector.tsx
+   ile aynı desen, dashboard-design.md motion sözleşmesi). */
+.viewBtnIndicator {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  z-index: 0;
 }
 
 .toolbarMeta {

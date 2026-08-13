@@ -572,8 +572,8 @@ Tüm 15 madde artık doğrudan uygulanabilir — açık karar kalmadı.
 | 10 | ✅ Recap: Kart 7 "En Yoğun Gün" glow/ambient eklenir (§3.3) | 3 | Orta | Orta |
 | 11 | ✅ Journey: yıl geçişine `AnimatePresence`+spring eklenir (§2.2) | 3 | Orta | Yüksek |
 | 12 | ✅ Journey: bento hücreleri token'a taşınır + hover eklenir (§2.3) | 3 | Orta | Orta |
-| 13 | Marketing: Pricing paylaşılan primitiflere taşınır (§5.5) | 3 | Orta | Düşük (bakım) |
-| 14 | Dashboard: buton/toggle atomizasyonu (§4.5) | 3 | Yüksek | Düşük (uzun vadeli sağlamlık) |
+| 13 | ✅ Marketing: Pricing paylaşılan primitiflere taşınır (§5.5) | 3 | Orta | Düşük (bakım) |
+| 14 | ✅ Dashboard: buton/toggle atomizasyonu (§4.5) | 3 | Yüksek | Düşük (uzun vadeli sağlamlık) |
 | 15 | ✅ Mobil: Double-Bezel tekniği bento kartlarına (§1.6) | 3 | Yüksek | Yüksek |
 
 ### 7.3 Sonraki adım

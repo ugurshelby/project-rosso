@@ -78,7 +78,7 @@ export default function PricingPage() {
       <MarketingAtmosphere />
 
       <header className={styles.hero}>
-        <div className={styles.eyebrow}>Planlar</div>
+        <div className="mkt-eyebrow">Planlar</div>
         <h1 className={styles.title}>Alfa — ödeme yok</h1>
         <p className={styles.lead}>
           Kimlik ve recap ücretsiz kalacak; platformlar arası taşıma ve gece
@@ -125,9 +125,11 @@ export default function PricingPage() {
 
             <Link
               href={plan.ctaHref}
-              className={`${styles.planCta} ${
-                plan.featured ? styles.planCtaFeatured : styles.planCtaDefault
-              }`}
+              className={
+                plan.featured
+                  ? `mkt-btn-primary ${styles.planCta}`
+                  : `${styles.planCta} ${styles.planCtaDefault}`
+              }
             >
               {plan.cta}
             </Link>
@@ -169,19 +171,19 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className={styles.ctaBand} aria-label="Alfaya katıl">
-        <div className={styles.ctaBandGlow} aria-hidden />
-        <div className={styles.ctaBandVignette} aria-hidden />
-        <div className={styles.ctaBandInner}>
-          <p className={styles.ctaBandEpilogue} aria-hidden>
+      <section className={`mkt-cta-band ${styles.ctaBand}`} aria-label="Alfaya katıl">
+        <div className="mkt-cta-band__glow" aria-hidden />
+        <div className="mkt-cta-band__vignette" aria-hidden />
+        <div className="mkt-cta-band__inner">
+          <p className="mkt-cta-band__epilogue" aria-hidden>
             Son
           </p>
-          <h2 className={styles.ctaBandTitle}>Alfa boyunca ödeme yok</h2>
-          <p className={styles.ctaBandSub}>
+          <h2 className="mkt-cta-band__title">Alfa boyunca ödeme yok</h2>
+          <p className="mkt-cta-band__sub">
             Kart istenmez. Erken katılanlar fiyatlandırmanın nasıl olması
             gerektiğine de yön verir.
           </p>
-          <Link href="/register" className={styles.ctaBandButton}>
+          <Link href="/register" className="mkt-btn-primary">
             Hikâyeni başlat
             <ArrowRight size={18} aria-hidden />
           </Link>

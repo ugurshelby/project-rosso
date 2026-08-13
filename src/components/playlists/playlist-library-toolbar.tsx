@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { LayoutGrid, List, Search, FolderTree, AlignJustify } from 'lucide-react'
 import styles from './playlists.module.css'
 
@@ -69,6 +70,10 @@ export function PlaylistLibraryToolbar({
   totalCount,
 }: PlaylistLibraryToolbarProps) {
   const [searchInput, setSearchInput] = useState('')
+  const reduced = useReducedMotion()
+  const indicatorTransition = reduced
+    ? { duration: 0 }
+    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -129,7 +134,17 @@ export function PlaylistLibraryToolbar({
             aria-label="Izgara görünümü"
             onClick={() => handleViewChange('grid')}
           >
-            <LayoutGrid size={18} />
+            {viewMode === 'grid' && (
+              <motion.span
+                layoutId="view-toggle-indicator"
+                className={styles.viewBtnIndicator}
+                transition={indicatorTransition}
+                aria-hidden
+              />
+            )}
+            <span className={styles.viewBtnIcon}>
+              <LayoutGrid size={18} />
+            </span>
           </button>
           <button
             type="button"
@@ -138,7 +153,17 @@ export function PlaylistLibraryToolbar({
             aria-label="Liste görünümü"
             onClick={() => handleViewChange('list')}
           >
-            <List size={18} />
+            {viewMode === 'list' && (
+              <motion.span
+                layoutId="view-toggle-indicator"
+                className={styles.viewBtnIndicator}
+                transition={indicatorTransition}
+                aria-hidden
+              />
+            )}
+            <span className={styles.viewBtnIcon}>
+              <List size={18} />
+            </span>
           </button>
         </div>
 
@@ -153,7 +178,17 @@ export function PlaylistLibraryToolbar({
               aria-label="Yıl klasörleri"
               onClick={() => handleFolderChange('folder')}
             >
-              <FolderTree size={18} />
+              {folderMode === 'folder' && (
+                <motion.span
+                  layoutId="folder-toggle-indicator"
+                  className={styles.viewBtnIndicator}
+                  transition={indicatorTransition}
+                  aria-hidden
+                />
+              )}
+              <span className={styles.viewBtnIcon}>
+                <FolderTree size={18} />
+              </span>
             </button>
             <button
               type="button"
@@ -162,7 +197,17 @@ export function PlaylistLibraryToolbar({
               aria-label="Düz liste"
               onClick={() => handleFolderChange('flat')}
             >
-              <AlignJustify size={18} />
+              {folderMode === 'flat' && (
+                <motion.span
+                  layoutId="folder-toggle-indicator"
+                  className={styles.viewBtnIndicator}
+                  transition={indicatorTransition}
+                  aria-hidden
+                />
+              )}
+              <span className={styles.viewBtnIcon}>
+                <AlignJustify size={18} />
+              </span>
             </button>
           </div>
         )}

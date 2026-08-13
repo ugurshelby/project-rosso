@@ -93,6 +93,15 @@
   padding: var(--space-10) var(--space-8);
 }
 
+/* FAZ DASHBOARD-REDESIGN (2026-08-13): `/dashboard` sayfası geniş ekranda
+   3-kolonlu Bento'ya geçtiği için kendi container'ına ihtiyaç duyar — diğer
+   dashboard rotaları (`/taste`, `/playlists` vb.) `.content`in 1100px'ini
+   korur, yalnız Ana Sayfa 1440px'e genişler (Efendim: masaüstünde sağda
+   kalan %40 boş alan giderilir). */
+.contentDashboard {
+  max-width: 1440px;
+}
+
 @media (max-width: 767px) {
   .content {
     padding: var(--space-6) var(--space-4) calc(var(--space-16) + var(--space-4));

@@ -24,6 +24,12 @@ function isChatThreadRoute(pathname: string): boolean {
   return pathname.startsWith('/messages/') && pathname.length > '/messages/'.length
 }
 
+/** FAZ DASHBOARD-REDESIGN (2026-08-13): yalnız Ana Sayfa geniş container alır
+ *  — 3-kolonlu Bento bunu gerektirir, diğer dashboard rotaları dokunulmaz. */
+function isDashboardHomeRoute(pathname: string): boolean {
+  return pathname === '/dashboard'
+}
+
 /**
  * Dashboard kabuğu + global üst aksiyon şeridi.
  * Navbar'ımız sidebar olduğu için sayfa-içi sağ üst köşede ince bir aksiyon
@@ -52,6 +58,7 @@ export function DashboardShell({
   const pathname = usePathname()
   const immersive = isImmersiveRoute(pathname)
   const chatThread = isChatThreadRoute(pathname)
+  const dashboardHome = isDashboardHomeRoute(pathname)
   const journeyImmersive = pathname === '/journey'
 
   useEffect(() => {
@@ -89,6 +96,7 @@ export function DashboardShell({
           styles.content,
           immersive && styles.contentImmersive,
           chatThread && styles.contentChat,
+          dashboardHome && styles.contentDashboard,
         )}
       >
         {/* Sohbet thread'inde bu şerit yok — aksiyonlar sohbet header'ında. */}

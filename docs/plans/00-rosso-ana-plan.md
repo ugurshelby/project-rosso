@@ -72,7 +72,9 @@ zaten bitmişti, E ayrı faza bırakıldı.
   docs/reference/sosyal-platform-kararlari.md MODÜL 1.
   ```
 
+Bu da benim direkt eklediğim bir iş ve bu promptu unutmayalım diye ekliyorum:
 
+"proil sayamızın mobil ve desktop görünümlerini ekran görüntüüs olarak incele. Bu veb taraı tabiki ama ilerde mobil uygulama için de bu sayanın tasarımı bu belirteceğim yenilik ve düzenlemelerden ilham alacaklar yani ana plana moibl app için iyileştirme adımı ekle ama veb için direkt uygulamaya başla. Bu yenilik ve düzenleme istekleri şuan en büyük otoritedir, diğer tüm otorite kural vs ikincil plandadır. temel problem şu:  Şu an bir “profil” değil, profilin içine gömülmüş bir analytics dashboard gibi duruyor. 1. Mobile UX ve Layout Stratejisi  Endless Stack Problemi: Desktop'taki Bento Grid yapısını mobilde doğrudan tek kolon halinde üst üste yığmak (vertical stacking), sayfayı aşırı uzun ve yorucu bir doomscrolling deneyimine dönüştürüyor.  Tab / Segmented Control Yapısı: Mobilde tüm widget'ları aynı anda listelemek yerine Segmented Control (Örn: Özet, Müzik, İstatistikler) veya mantıksal kategorilere ayıran bir tab yapısı kullanılmalı.  Horizontal Carousel (Snap Scroll): En Çok Dinlenen Sanatçılar ve En Çok Dinlenen Şarkılar gibi ikincil veriler dikey yer kaplamak yerine yatayda kaydırılabilir (horizontal scroll/snap-carousel) kartlara dönüştürülmeli.  Sticky Compact Header: Profil kartı mobilde ilk açılışta çok fazla viewport alanı kaplıyor. Kullanıcı aşağı scroll ettikçe profil fotoğrafı ve isminin küçülüp üstteki Navigation Bar'a entegre olduğu bir collapsing header efekti uygulanmalı.  2. Visual Hierarchy ve Information Architecture (Desktop)  Hero Anchor Eksikliği: Sol taraftaki profil kartı dikeyde çok baskın dururken, sağdaki Bento kartları benzer boyutta olduğu için gözün ilk odaklanacağı bir Visual Anchor (ana odak noktası) bulunmuyor.  Bento Grid Sizing: Kart boyutlarında değişkenlik artırılmalı. Önemli veriler (Öne Çıkanlar, Keşif Skoru veya Dinleme Yoğunluğu) 2x2 veya 2x1 grid alanları kapsayacak şekilde span edilmeli; ikincil metrikler ise daha küçük tile boyutlarına çekilmeli.  Whitespace ve Density: Kartlar arasındaki gap değeri ve kart içi padding oranları biraz sıkışık. Elemanlara nefes aldıracak whitespace eklenerek visual noise azaltılmalı.  3. Component Polish ve Micro-Interactions  Contrast ve Readability: Koyu mor arka plan üzerinde ikincil metinlerin (caption text) ve pasif ikonların kontrast oranı erişilebilirlik (WCAG standards) açısından sınırda. Metin renkleri ve arka plan arasında kontrast biraz artırılmalı.  Data Visualization: Dinleme Yoğunluğu grafiği ve Tür Haritası progres barları oldukça statik. Bu barlara daha dinamik bir hava katmak için gradient fills, hover anında beliren tooltips veya mikro line-chart kombinasyonları entegre edilebilir.  Touch Target Size: Mobilde kart köşelerindeki gizleme/sabitleme butonları ve etiketler (badges) parmak dokunuşu (touch target) için fazla küçük. Minimum 44x44px tıklama alanı standardı gözetilmeli. Desktop = editorial Bento profile Mobile = curated profile with tabs İki platformda da aynı içerik hiyerarşisi, farklı sunum. Desktop ve mobile için iki ayrı page yazmazdım.  Aynı veri/component sistemi:  Desktop → Bento composition Mobile  → Tab composition  şeklinde responsive olarak farklı layout strategy kullanır. ve tabi diğer cihaz tipleri ve responsive olması adına çeşitli ekran boyutları da düşünülmeli." bu bir prompt, ana plana dahil bir iştir silinmemeli. 
 
 ### ⏸ CSP nonce — Efendim'in kararı bekliyor
 
@@ -99,177 +101,23 @@ Yanlış giderse production beyaz ekran.
 
 
 
-### 🎬 FAZ FRONTEND-PREMIUM — 5 katman denetimi, sıralı uygulama (2026-08-12)
+### 🎬 FAZ FRONTEND-PREMIUM — 15/15 ana madde bitti, 2 küçük madde kaldı
 
-> Kaynak: [`docs/plans/2026-08-12-frontend-premium-denetimi-design.md`](2026-08-12-frontend-premium-denetimi-design.md)
-> — mobil app + Journey/Recap/Dashboard/Marketing'in kendi `design.md`
-> anayasalarına karşı kod denetimi, Efendim onaylı. Her katmanın
-> `design.md`'si kod > design.md > `rosso-kimligi/` sırasıyla otorite —
-> bir madde uygulanırken ilgili design.md paragrafı da okunur.
-> **Sıra: en az efor → en çok efor** (spec §7.2). Madde biterken burada
-> işaretlenip silinir, kaynak spec'te de ✅ işaretlenir.
+> Kaynak: `[docs/plans/2026-08-12-frontend-premium-denetimi-design.md](2026-08-12-frontend-premium-denetimi-design.md)`
+> (tüm 15 madde ✅ işaretli) — mobil app + Journey/Recap/Dashboard/Marketing
+> denetimi + uygulaması tamamlandı (`logs/2026-08-12.md`, `logs/2026-08-13.md`).
+> Kalan 2 madde düşük öncelik, ayrı küçük turlar:
 
-**Düşük efor (1-8):**
-
-- [x] 1) **Mobil:** 5 ekranda (`SettingsScreen`, `DataScreen`,
+- [ ] 1b) **Mobil:** Native stack header font'u — 5 ekranın (Ayarlar/
   ```
-  `AutomationsScreen`, `HistoryScreen`, `JourneyYearsScreen`)
-  `atmosphere={false}` kaldırıldı — atmosfer artık `Screen` varsayılanına
-  döndü (8 çağrı noktası, error/loading/empty/normal state'lerin hepsi).
-  Spec §1.2.
-
-  ⚠ Başlık fontu kısmı UYGULANMADI: bu 5 ekranın sayfa başlıkları kendi
-  dosyalarında değil, React Navigation native stack header'ında tanımlı
-  (`options={{ title: 'Ayarlar' }}` — `HomeNavigator.tsx`). Native header
-  `Text` component'inin `variant` sistemine tabi değil; Bebas Neue'ye
-  geçirmek `headerTitleStyle` ile stack-genelinde ayrı bir iş, kapsam
-  büyütür. Efendim kararı (2026-08-12): bu turda atlandı, ayrı madde:
-  ```
-- [ ] 1b) **Mobil:** Native stack header font'u — 5 ekranın (ve
-  ```
-  tutarlılık için muhtemelen ilgili stack'lerin geri kalanının)
-  `headerTitleStyle`'ı Bebas Neue'ye çevrilir. Ayrı, küçük bir tur.
-  ```
-- [x] 2) **Marketing:** `.featureGrid` (`marketing.module.css:1474`) ve
-  ```
-  `.steps` (`:1948` medya sorgusu) — sütun sayısı `repeat(3,1fr)` kaldı
-  (içerik 6 eşit-önemli özellik / 3 sıralı adım, boyut hiyerarşisi yapay
-  olurdu) ama orta kart/adım `nth-child(2)` ile dikeyde zig-zag kayar
-  (`margin-top: var(--space-8)`), saf simetri kırılır. `align-items:
-  stretch → start` değişti. Spec §5.4.
-  ```
-- [x] 3) **Marketing:** `marketing.module.css:108-128` navbar
-  ```
-  glassmorphism tam kanonik CSS'e çekildi — `blur(24px) saturate(1.4)`,
-  `background: color-mix(in srgb, var(--color-bg-elevated) 72%,
-  transparent)`, `border: 1px solid rgba(255,255,255,0.07)`,
-  `box-shadow: inset 0 1px 0 rgba(255,255,255,0.06)` — Efendim onayıyla
-  `--color-bg-elevated` dahil birebir uygulandı (Marketing'in kendi
-  `--color-bg-sunken` tonu değil). Radius/padding/positioning Marketing'e
-  özel kaldı. Efendim kararı 2026-08-12. Spec §5.3.
-  ```
-- [x] 4) **Recap:** `globals.css:297` `html:has(body.recap-deck-open)`
-  ```
-  kuralı `html:has(body.recap-stage-open)`'a güncellendi — gerçek bileşen
-  (`recap-stage.tsx`) `recap-stage-open` sınıfını kullanıyordu, kural ölü
-  adı hedeflediği için `html` kilidi hiç çalışmıyordu (body'deki kilit
-  `recap-stage.module.css:40`'ta ayrıca zaten doğruydu). Spec §3.2.
-  ```
-- [x] 5) **Dashboard:** `dashboard.module.css`'teki kullanılmayan
-  ```
-  "Legacy" `.actionsGrid { repeat(3,1fr) }` bloğu silindi (TSX'te 0
-  referans doğrulandı). Spec §4.2.
-  ```
-- [x] 6) **Dashboard:** `.actionCard`/`.lastPlayedCard` hardcoded
-  ```
-  `border-radius: 2px` → `--radius-lg` (gövde kartı), `.actionIcon` →
-  `--radius-md` (küçük ikon kutusu). Spec §4.3.
-  ```
-- [x] 7) **Marketing:** `marketing-surfaces.css:103` (`.mkt-btn-primary`) +
-  ```
-  `marketing.module.css:1229` (`.navCta`/`.ctaPrimary`) hardcoded
-  `border-radius: 6px` → `--radius-md` token'ına çevrildi. Spec §5.2.
-  ```
-- [x] 8) **Belge güncellemeleri** (kod dokunulmaz):
-  ```
-  `rosso-kimligi/rosso-design-system.md` §2.1-2.2'deki Amber
-  referansları (2 yer: %10 dağılım paragrafı + "codebase kanonik
-  accent'i" bloğu) kaldırılıp `dashboard-design.md` §3'e (Deep Violet)
-  yönlendirme koyuldu — token bloğunun tamamı yeniden yazılmadı, "ilham
-  kaynağı" uyarısı eklendi (spec §6.1) · `recap-journey-design.md` §3
-  genre-palettes cümlesi güncellendi — kod hem Recap'te hem Journey'de
-  bu modülü hiç import etmiyor, doğrulandı (spec §2.4) · aynı belgenin
-  §1.5 katman tablosunda Marketing VE Dashboard satırları düzeltildi
-  (ikisi de "Amber accent" diyordu — Marketing artık gümüş/rose/violet/
-  wine, Dashboard Deep Violet) (spec §5.1).
-  ```
-
-**Orta efor (9-13):**
-
-- [x] 9) **Mobil:** Tür DNA barı yeni `components/charts/genre-dna-bar.tsx`
-  ```
-  (`GenreDnaBar`) bileşenine taşındı — üst ışık çizgisi (tek yönlü, her
-  yöne glow değil) + iç gölgeli/kenarlıklı track + `detail` prop
-  verilirse dokunarak genişleme (LayoutAnimation, reduce-motion'a
-  saygılı). `TasteScreen.tsx`'teki eski `genreTrack`/`genreFill`/
-  `genreHead`/`genrePct` stilleri silindi. Kapsam kararı (Efendim):
-  web'in tam kart-ızgara+accordion yapısı BİREBİR taşınmadı — mevcut
-  satır-bazlı liste korunarak zenginleştirildi. type-check+lint temiz.
-  Spec §1.3.
-  ```
-- [x] 10) **Recap:** `peak-day-card.module.css` `.glow` katmanı eklendi
-  ```
-  (manifesto/obsession ile aynı dil, TEK katman radial-gradient — design.md
-  §3/§9 "kirli leke" yasağına uygun). Kart temasına uygun: tepeden gelen
-  accent glow, imza bloğunun arkasında. `peak-day-card.tsx`'e `.glow` div'i
-  eklendi, `.content`'e `position:relative;z-index:1` verildi. Spec §3.3.
-  ```
-- [x] 11) **Journey:** `.yearCover` (`journey-view.tsx`) `motion.div`'e
-  ```
-  çevrildi — `whileInView` + kanonik spring (`{stiffness:380, damping:34}`),
-  `viewport={{once:true, margin:'-15% 0px'}}`, reduce-motion'da `duration:0`.
-  `motion/react` importu eklendi (Journey'de daha önce hiç yoktu). Spec §2.2.
-  ```
-- [x] 12) **Journey:** `.cell` `journey-view.module.css:145-156` artık
-  ```
-  `--glass-fill`/`--glass-border` kullanıyor + hover state eklendi.
-  ⚠ Kapsam genişledi: bu token'lar `rosso-design-system.md`'de kanonik
-  tanımlıydı ama globals.css'te HİÇ YOKTU (yalnız belgede yazıyordu) —
-  Efendim onayıyla önce `globals.css`'e (`--glow` tanımının hemen altına)
-  eklendi, sonra Journey bağlandı. `cellDiscovery`/`cellVolume` eşit 3/3
-  span'ı asimetrik 2/4'e çevrildi (Volume daha fazla veri taşıyor).
-  Podyum/shift'teki "yükselen öğe" deseni bento hücrelerine YAYILMADI —
-  kapsam dışı bırakıldı, ayrı gözlem gerektirir. Spec §2.3.
-  ```
-- [ ] 13) **Marketing:** Pricing (`pricing.module.css:26-63, 465+`)
-  ```
-  local `.eyebrow`/`.ctaBand*`/`.planCta` class'ları kaldırılıp
-  `marketing-surfaces.css` primitiflerine geçirilir (blog'un yaptığı
-  gibi). Spec §5.5.
-  ```
-
-**Yüksek efor (14-15):**
-
-- [ ] 14) **Dashboard:** Görünür CTA'lar (`.ctaCTA`, `.recapCardCTA`,
-  ```
-  `.actionCard`, bento ok ikonları) kademeli olarak merkezi
-  `button.module.css` component'ine taşınır; `playlist-library-toolbar.tsx`
-  toggle'larına `layoutId` kayan gösterge eklenir. Spec §4.5.
-  ```
-- [x] 15) **Mobil:** Double-Bezel tekniği — `Card` ve `CinematicCard`'a
-  ```
-  opsiyonel `bezel` prop'u eklendi (dış kabuk: `bgSunken` zemin +
-  hairline + `radius.xl` + `space[1]` padding; iç çekirdek: mevcut kart
-  gövdesi, `radius.lg`, concentric eğriler). `PressableCard` prop'u
-  ilettiği için basılma animasyonu korunuyor. Uygulandığı yerler:
-  `SettingsScreen` (BentoTile + Bağlantılar kartı), `DataScreen`
-  (platform bağlantıları + otomasyon geçiş kartı — uyarı şeridi HARİÇ,
-  o bilinçli farklı amaçlı), `AutomationsScreen` (otomatik listeler +
-  eşitleme kuralları kartı). Spec §1.6.
-  ```
-
-**Ayrıca (düşük öncelik, sırayla değil, fırsat oldukça):**
-
-- [x] Mobil: `list.tsx:171-172` `StatusPill` hardcoded rgba →
-  ```
-  `tokens.ts`'e `warningSubtle`/`errorSubtle` eklendi, `list.tsx` ona
-  geçti. Spec §1.5.
-  ```
-- [x] Mobil: `TrackDetailScreen`/`ArtistDetailScreen`'a `ArtworkAtmosphere`
-  ```
-  — kontrol edildi, ikisi de zaten `Screen artworkUrl={...}` kullanıyordu
-  (spec taramasından sonra düzelmiş ya da tarama hatası). Ek iş
-  gerekmedi. Spec §1.2.
-  ```
-- [x] Mobil: `HistoryScreen` ızgara hücrelerine hairline kenarlık +
-  ```
-  üstten hafif ışık — `coverBorder`/`coverBorderRound` stilleri eklendi
-  (kapağın kendi radius'una uyan, `colors.border` hairline overlay).
-  Spec §1.4.
+  Veri&Bağlantılar/Otomasyonlar/Geçmiş/Journey listesi, ve tutarlılık için
+  muhtemelen ilgili stack'lerin geri kalanının) `headerTitleStyle`'ı Bebas
+  Neue'ye çevrilir. React Navigation native header `Text` component'inin
+  `variant` sistemine tabi değil, ayrı bir iş.
   ```
 - [ ] Dashboard: `.ctaCTA`/`recapQuickCard`/`insightCard` üst-çizgi accent
   ```
-  kullanımı gözden geçirilir — ikisi nötr kenarlığa döner. Spec §4.4.
+  kullanımı gözden geçirilir — ikisi nötr kenarlığa döner (spec §4.4).
   ```
 
 **Kabul:** Her madde bittiğinde ilgili katmanın `design.md`'sindeki denetim

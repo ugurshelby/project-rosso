@@ -874,6 +874,10 @@
   line-height: var(--leading-normal);
 }
 
+/* button.module.css .primary ile aynı token dili (bg/fg/radius) — bu bir
+   `<Link>` içindeki görsel CTA etiketi, gerçek `<button>` değil (tıklanabilirlik
+   dış Link'te), bu yüzden Button component'ine taşınmaz, yalnız stil senkron
+   edilir (spec §4.5, madde 14). */
 .ctaCTA {
   display: inline-flex;
   align-items: center;
@@ -883,7 +887,7 @@
   color: var(--color-accent-fg);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   align-self: flex-start;
   white-space: nowrap;
 }

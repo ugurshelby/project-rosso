@@ -1,10 +1,82 @@
 /* Dashboard homepage — premium editorial zero-state */
 
-/* ─── Page wrapper ─── */
+/* ─── Page wrapper ───
+   FAZ DASHBOARD-REDESIGN (2026-08-13, Efendim'in Adaptive Dashboard Grid
+   talimatı — bkz. docs/plans/00-rosso-ana-plan.md madde 4).
+
+   Mobile-first: <768px tek dikey kolon (mevcut davranış, dokunulmadı).
+   768px+ üç bölge `grid-template-areas` ile adlandırılır:
+     hero   → karşılama + KPI + dinleme özeti + grafikler (sol/ana kolon)
+     mid    → Son Dinlenenler + Dinlemelerim listeleri (orta kolon)
+     aside  → Recap kartları + TASTE promosu (widget kolonu)
+   Tablet (768–1199px): hero+mid birleşik sol kolon, aside sağda — 2 kolon.
+   Desktop (≥1200px): üç kolon tam ayrı, oranlar 1.3fr / 1fr / 0.9fr
+   (12-kolon mantığına karşılık gelir: ~5 / ~4 / ~3 kolon). */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
+}
+
+@media (min-width: 768px) {
+  .page {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'hero'
+      'mid'
+      'aside';
+    gap: var(--space-8);
+    align-items: start;
+  }
+}
+
+@media (min-width: 1200px) {
+  .page {
+    grid-template-columns: 1.3fr 1fr 0.9fr;
+    grid-template-areas: 'hero mid aside';
+    gap: var(--space-6);
+  }
+}
+
+.zoneHero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .zoneHero { grid-area: hero; }
+  .zoneMid { grid-area: mid; }
+  .zoneAside { grid-area: aside; }
+}
+
+.zoneMid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.zoneAside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* 768px+ genişlikte `.zoneMid`/`.zoneAside` kendi bağımsız kolonu — bölümler
+   arası "ayraç" olarak tasarlanmış `border-top`/`padding-top` artık kolonun
+   EN ÜSTÜNDE havada asılı bir çizgi olur. Kolonun görünen ilk çocuğunda bu
+   üst ayracı sıfırlarız (mobilde tek dikey akışta dokunulmaz — bölümler hâlâ
+   birbirini takip ediyor, ayraç orada anlamlı kalır). */
+@media (min-width: 768px) {
+  .zoneMid > :first-child,
+  .zoneAside > :first-child {
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 /* ─── Welcome header ─── */
@@ -40,18 +112,21 @@
   color: var(--color-accent);
 }
 
-/* ─── Stat bar ─── */
+/* ─── Stat bar ───
+   FAZ DASHBOARD-REDESIGN: 4x1 yalnız geniş masaüstü şeridinde anlamlı kalıyor
+   (hero kolonu dar); tablet ve mobilde 2x2 KPI grid'i istendiği gibi (madde 1
+   "Mobile Layout — 2x2 grid", madde 2 "Tablet — KPI'lar 4x1 yerine 2x2"). */
 .statBar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
 }
 
-@media (max-width: 640px) {
+@media (min-width: 1440px) {
   .statBar {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
@@ -69,15 +144,20 @@
   border-right: none;
 }
 
-@media (max-width: 640px) {
+/* 2x2 grid'de sağ kenarlık yalnız her satırın SON hücresinde kapanır
+   (nth-child(2) ve (4)); 4x1'e genişleyince yalnızca gerçek son öğe kapanır
+   (üstteki .statItem:last-child zaten yeterli). */
+@media (max-width: 1439.98px) {
   .statItem:nth-child(2) {
     border-right: none;
   }
   .statItem:nth-child(3) {
     border-right: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-border);
   }
   .statItem:nth-child(4) {
     border-right: none;
+    border-top: 1px solid var(--color-border);
   }
 }
 
@@ -444,28 +524,50 @@
    vurgu"; Taste kartı `.ctaCardAccent` sayfanın birincil CTA'sı, bu kart
    ikincil). Spec §4.4 (2026-08-13): 3 ayrı accent üst-çizgi imzası aynı
    sayfada dikkat bütçesini bölüyordu. */
+/* FAZ DASHBOARD-REDESIGN (2026-08-13): widget kolonundaki kart — "yükselen
+   öğe" (dashboard-design.md §2 "Glass yalnız yükselen öğelerde"), glass +
+   kırpılı cursor-glow alır (globals.css .surface-glass). Işık hâlâ üstten
+   gelir, hover'da yalnız KART SINIRI içinde belirir — zemine yayılmaz. */
 .recapQuickCard {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  /* Işık üstten gelir (dashboard-design.md §3.2) */
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
-  );
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-top-color: color-mix(in srgb, #fff 12%, var(--glass-border));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 12px 28px -18px rgba(0, 0, 0, 0.9);
   text-decoration: none;
   color: inherit;
+  overflow: hidden;
   transition: border-color var(--duration-base) ease,
               background var(--duration-base) ease,
               transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.recapQuickCard::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    200px 200px at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent) 14%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-base) ease;
+  pointer-events: none;
+}
+
+.recapQuickCard:hover::before {
+  opacity: 1;
 }
 
 /* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
@@ -480,6 +582,10 @@
     inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
     0 16px 34px -20px rgba(0, 0, 0, 0.95);
   transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recapQuickCard:hover { transform: none; }
 }
 
 .recapQuickEyebrow {
@@ -568,18 +674,18 @@
 }
 
 /* Üst çizgi nötr — bkz. .recapQuickCard yorumu (spec §4.4). */
+/* FAZ DASHBOARD-REDESIGN: hero kolonundaki grafik kartı — glass yüzey,
+   tıklanamaz olduğu için hover-glow YOK (yalnız statik derinlik). */
 .insightCard {
   display: flex;
   flex-direction: column;
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  /* Işık üstten gelir (dashboard-design.md §3.2) */
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
-  );
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-top-color: color-mix(in srgb, #fff 12%, var(--glass-border));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 12px 28px -18px rgba(0, 0, 0, 0.9);
@@ -779,28 +885,51 @@
   }
 }
 
+/* FAZ DASHBOARD-REDESIGN: sayfanın birincil CTA'sı (TASTE) — widget kolonunda
+   en güçlü glass+glow alan kart, hâlâ tek accent bütçesi içinde (§3.1 "bir
+   viewport'ta TEK bağıran vurgu" — bu zaten sayfanın tek accent CTA'sı). */
 .ctaCard {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  /* Işık üstten gelir (dashboard-design.md §3.2) */
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
-  );
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-top-color: color-mix(in srgb, #fff 12%, var(--glass-border));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 12px 28px -18px rgba(0, 0, 0, 0.9);
   text-decoration: none;
   color: inherit;
+  overflow: hidden;
   transition: border-color var(--duration-base) ease,
+              background var(--duration-base) ease,
               transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 140px;
+}
+
+.ctaCard::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    240px 240px at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-base) ease;
+  pointer-events: none;
+}
+
+.ctaCard:hover::before {
+  opacity: 1;
 }
 
 /* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
@@ -815,6 +944,10 @@
     inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
     0 16px 34px -20px rgba(0, 0, 0, 0.95);
   transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctaCard:hover { transform: none; }
 }
 
 .ctaCardAccent {

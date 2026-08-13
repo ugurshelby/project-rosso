@@ -93,22 +93,27 @@ export function HourlyBarChart({
 
   const maxCount = Math.max(...data.map((d) => d.play_count), 1)
   const xAxisTicks = [0, 6, 12, 18]
-  const gradientId = 'barGradient'
   const peakGradientId = 'barGradientPeak'
+  /* FAZ DASHBOARD-REDESIGN (2026-08-13, "Dynamic Canvas") — düşük değerler
+     düz griden ziyade soğuk mora düşer, zirveye yaklaştıkça yoğunluk artar;
+     `--v1`–`--v5` rampası (dashboard-design.md §3.6 "tek renkli grafikler bu
+     rampayı kullanır") 5 kademeli ara-yoğunluk için kullanılıyor, zirve barı
+     hâlâ ayrı `peakGradientId`de kalıyor (tek bağıran vurgu, §3.1). */
+  const intensityGradientId = 'barGradientIntensity'
 
   return (
     <ResponsiveContainer width="100%" height={130}>
       <BarChart data={data} barCategoryGap="12%" margin={{ top: 16, right: 0, bottom: 0, left: 0 }}>
         <defs>
-          {/* Regular bar: subtle white/grey gradient — görünür ama mütevazı */}
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.18)" stopOpacity={1} />
-            <stop offset="100%" stopColor="rgba(255,255,255,0.06)" stopOpacity={1} />
-          </linearGradient>
           {/* Peak bar: amber gradient */}
           <linearGradient id={peakGradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={accentColor} stopOpacity={1} />
             <stop offset="100%" stopColor={accentColor} stopOpacity={0.55} />
+          </linearGradient>
+          {/* Ara-yoğunluk barları: zirveye yakınlaştıkça --v rampasında koyulaşır */}
+          <linearGradient id={intensityGradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={accentColor} stopOpacity={0.5} />
+            <stop offset="100%" stopColor={accentColor} stopOpacity={0.18} />
           </linearGradient>
         </defs>
 
@@ -162,16 +167,20 @@ export function HourlyBarChart({
               )
             }}
           />
-          {data.map((entry) => (
-            <Cell
-              key={entry.hour}
-              fill={
-                entry.play_count === maxCount && maxCount > 0
-                  ? `url(#${peakGradientId})`
-                  : `url(#${gradientId})`
-              }
-            />
-          ))}
+          {data.map((entry) => {
+            const isPeak = entry.play_count === maxCount && maxCount > 0
+            // Dynamic Canvas: 0 dinlemede en soluk, zirveye yaklaştıkça
+            // --v rampası gibi kademeli koyulaşan opaklık (0.25 → 0.9).
+            const ratio = maxCount > 0 ? entry.play_count / maxCount : 0
+            const intensityOpacity = 0.25 + ratio * 0.65
+            return (
+              <Cell
+                key={entry.hour}
+                fill={isPeak ? `url(#${peakGradientId})` : `url(#${intensityGradientId})`}
+                fillOpacity={isPeak ? 1 : intensityOpacity}
+              />
+            )
+          })}
         </Bar>
       </BarChart>
     </ResponsiveContainer>

@@ -270,6 +270,77 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   CAM YÜZEY + MİKRO-IŞIMA (FAZ DASHBOARD-REDESIGN, 2026-08-13)
+   `.surface-lit`in glassmorphism varyantı — blur'lu, yükseltilmiş bento
+   kartları için (§2 "Glass yalnız yükselen öğelerde"). Işık kuralı aynı
+   kalır: glow HER ZAMAN `overflow:hidden` ile kartın kendi `border-radius`ına
+   KIRPILIR, asla zemine yayılmaz (§3.2/§9 — "her yöne yayılan glow yasak"ı
+   ihlal etmeden hover'da "canlı" hissettirir).
+   ═══════════════════════════════════════════════════════════════ */
+.surface-glass {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-top-color: color-mix(in srgb, #fff 14%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  transition:
+    border-color var(--duration-slow) var(--ease-default),
+    box-shadow var(--duration-slow) var(--ease-default),
+    transform var(--duration-base) var(--ease-default);
+}
+
+.surface-glass::before {
+  /* Cursor-tracking glow — JS `--mx`/`--my` yazmazsa kart merkezinde durur,
+     sabit bir "üstten ışık" gibi davranır (progressive enhancement). */
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    220px 220px at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-default);
+  pointer-events: none;
+}
+
+.surface-glass:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 35%, transparent),
+    0 16px 34px -20px rgba(0, 0, 0, 0.95);
+  transform: translateY(-2px);
+}
+
+.surface-glass:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-glass {
+    transition: border-color var(--duration-base) var(--ease-default);
+  }
+  .surface-glass:hover {
+    transform: none;
+  }
+}
+
+/* Dekoratif hover yalnız gerçek pointer'da (touch-hover-capability.md) —
+   mobilde parmak "hover"ı taklit etmesin. */
+@media (hover: hover) and (pointer: fine) {
+  .surface-glass {
+    cursor: default;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
    SAYILAR VERİ GİBİ DİZİLİR (dashboard-design.md §3.5)
    İstatistik/metrik sayıları mono + tabular. Display/analytics font
    yalnız kimlik anlarında (büyük "68 SAAT", recap başlıkları, kimlik kartı).

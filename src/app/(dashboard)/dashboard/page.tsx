@@ -20,6 +20,7 @@ import {
   type Period,
 } from '@/lib/analytics/engine'
 import { getLatestMonthlyRecap, getLatestYearlyRecap } from '@/lib/recap/read'
+import { handleCardGlow } from '@/lib/cursor-glow'
 import { InsightsRow } from './insights-row'
 import styles from './dashboard.module.css'
 
@@ -245,6 +246,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <div className={styles.page}>
+      {/* ── HERO bölgesi — karşılama + KPI + grafikler (FAZ DASHBOARD-REDESIGN,
+          2026-08-13: 768px+ genişlikte sol/ana kolon, ≥1200px'te 1.3fr). ── */}
+      <div className={styles.zoneHero}>
       {/* ── Welcome header ── */}
       <header className={styles.header}>
         <span className={styles.eyebrow}>Genel Bakış</span>
@@ -326,6 +330,31 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
       )}
 
+      {/* ── Dinleme Dağılımı + Platform Dağılımı ── (InsightsRow, aşağıda
+          taşındı — sırası Dinlemelerim'den ÖNCEye alındı, hero bölgesinin
+          grafik bloğu burada kapanır) ── */}
+      {caps.canSeeHistory && dashStats.uniqueTracks > 0 && (
+        <Suspense
+          fallback={
+            <div className={styles.insightRow}>
+              <section className={styles.insightCard} aria-label="Dinleme dağılımı yükleniyor">
+                <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
+                <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
+              </section>
+              <section className={styles.insightCard} aria-label="Platform dağılımı yükleniyor">
+                <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
+                <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
+              </section>
+            </div>
+          }
+        >
+          <InsightsRow userId={user.id} />
+        </Suspense>
+      )}
+      </div>
+      {/* ── /HERO — MID bölgesi başlar: aktivite + listeler ── */}
+      <div className={styles.zoneMid}>
+
       {/* ── Recently Played — Son 5 şarkı (geçmiş verisi → faz kilidi) ── */}
       {hasData && recentPlays.length > 0 && (
         <section className={styles.recentPlayedSection}>
@@ -379,47 +408,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
       )}
 
-      {/* ── Your Recaps — hızlı erişim ──
-          🔴 Faz kilidi: recap'ler Streaming History ZIP'ine dayanır (Efendim
-          2026-07-29 ikinci denetimi: "recapler hâlâ görülüyor"). Faz 3 altında
-          kullanıcının recap kaydı DB'de dursa bile gösterilmez — kilitli
-          /recap/[period] sayfasına götüren bağlantı sunmayız. */}
-      {phaseState.capabilities.canSeeRecap && (
-      <section className={styles.recapsSection}>
-        <span className={styles.sectionLabel}>Recaplerın</span>
-        <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
-          {lastMonthlyRecap ? (
-            <Link href={`/recap/${lastMonthlyRecap.period_label}`} className={styles.recapQuickCard}>
-              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
-              <span className={styles.recapQuickTitle}>{lastMonthlyRecap.period_label}</span>
-              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
-              <ArrowRight size={14} className={styles.recapQuickArrow} />
-            </Link>
-          ) : (
-            <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
-              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
-              <span className={styles.recapQuickSub}>Ay tamamlanınca görünecek</span>
-            </div>
-          )}
-          {lastYearlyRecap ? (
-            <Link href={`/recap/${lastYearlyRecap.period_label}`} className={styles.recapQuickCard}>
-              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
-              <span className={styles.recapQuickTitle}>{lastYearlyRecap.period_label}</span>
-              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
-              <ArrowRight size={14} className={styles.recapQuickArrow} />
-            </Link>
-          ) : (
-            <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
-              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
-              <span className={styles.recapQuickSub}>Dinleme geçmişini yükleyince hazırlanır</span>
-            </div>
-          )}
-        </div>
-      </section>
-      )}
-
       {/* ── Your Listenings — period-selectable ──
           🔴 Faz kilidi iki turda oturdu:
           • 29 Tem: bölüm tamamen kapatıldı (ZIP sızıntısı vardı).
@@ -442,39 +430,71 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           />
         </section>
       )}
+      </div>
+      {/* ── /MID — ASIDE bölgesi başlar: Recap kartları + TASTE promosu
+          (FAZ DASHBOARD-REDESIGN, madde 1 "Quick Actions & Widgets" kolonu) ── */}
+      <div className={styles.zoneAside}>
 
-      {/* ── Dinleme Dağılımı + Platform Dağılımı ──
-          B2.4: en ağır 2 RPC'yi taşıyan bölüm — Suspense ile ayrıca akar,
-          sayfanın geri kalanı bu sorguları beklemez.
-          P0.6: `hasData` DEĞİL `canSeeHistory` — bu iki grafik saat/gün
-          dağılımı gösteriyor, 20 günlük API penceresinde istatistiksel olarak
-          anlamsız (ayrıca RPC'leri kaynak süzgeci almıyor → ZIP sızardı). */}
-      {caps.canSeeHistory && dashStats.uniqueTracks > 0 && (
-        <Suspense
-          fallback={
-            <div className={styles.insightRow}>
-              <section className={styles.insightCard} aria-label="Dinleme dağılımı yükleniyor">
-                <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
-                <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
-              </section>
-              <section className={styles.insightCard} aria-label="Platform dağılımı yükleniyor">
-                <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
-                <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
-              </section>
+      {/* ── Your Recaps — hızlı erişim ──
+          🔴 Faz kilidi: recap'ler Streaming History ZIP'ine dayanır (Efendim
+          2026-07-29 ikinci denetimi: "recapler hâlâ görülüyor"). Faz 3 altında
+          kullanıcının recap kaydı DB'de dursa bile gösterilmez — kilitli
+          /recap/[period] sayfasına götüren bağlantı sunmayız. */}
+      {phaseState.capabilities.canSeeRecap && (
+      <section className={styles.recapsSection}>
+        <span className={styles.sectionLabel}>Recaplerın</span>
+        <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
+          {lastMonthlyRecap ? (
+            <Link
+              href={`/recap/${lastMonthlyRecap.period_label}`}
+              className={styles.recapQuickCard}
+              onMouseMove={handleCardGlow}
+            >
+              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
+              <span className={styles.recapQuickTitle}>{lastMonthlyRecap.period_label}</span>
+              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
+              <ArrowRight size={14} className={styles.recapQuickArrow} />
+            </Link>
+          ) : (
+            <div className={styles.recapQuickCard} aria-disabled="true">
+              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
+              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
+              <span className={styles.recapQuickSub}>Ay tamamlanınca görünecek</span>
             </div>
-          }
-        >
-          <InsightsRow userId={user.id} />
-        </Suspense>
+          )}
+          {lastYearlyRecap ? (
+            <Link
+              href={`/recap/${lastYearlyRecap.period_label}`}
+              className={styles.recapQuickCard}
+              onMouseMove={handleCardGlow}
+            >
+              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
+              <span className={styles.recapQuickTitle}>{lastYearlyRecap.period_label}</span>
+              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
+              <ArrowRight size={14} className={styles.recapQuickArrow} />
+            </Link>
+          ) : (
+            <div className={styles.recapQuickCard} aria-disabled="true">
+              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
+              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
+              <span className={styles.recapQuickSub}>Dinleme geçmişini yükleyince hazırlanır</span>
+            </div>
+          )}
+        </div>
+      </section>
       )}
 
-      {/* ── CTA kartları — Taste / Playlists (2026-07-17: Profil kartı kaldırıldı,
-          navbar'da zaten var; Playlist artık Taste ile aynı imza-kart dilinde,
-          ayırt edici detay: hero kelime yerine playlist sayısı) ── */}
+      {/* ── CTA kartı — Taste (2026-07-17: Profil kartı kaldırıldı, navbar'da
+          zaten var; Playlistlerim CTA'sı 2026-08-07'de kaldırıldı — navbar'da
+          kendi sekmesi var). Widget kolonunda dikey son öğe. ── */}
       <div className={styles.ctaGrid}>
         {/* Taste kartı kilitli sayfaya götürmemeli — faz kilidine tabi. */}
         {phaseState.capabilities.canSeeTaste && (
-          <Link href="/taste" className={`${styles.ctaCard} ${styles.ctaCardAccent}`}>
+          <Link
+            href="/taste"
+            className={`${styles.ctaCard} ${styles.ctaCardAccent}`}
+            onMouseMove={handleCardGlow}
+          >
             <div className={styles.ctaCardContent}>
               <span className={styles.ctaEyebrow}>Müzik Zevkin</span>
               <span className={styles.ctaHero}>TASTE</span>
@@ -488,11 +508,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             </span>
           </Link>
         )}
-
-        {/* Playlistlerim CTA'sı kaldırıldı (Efendim kararı, 2026-08-07):
-            Çalma listeleri artık navbar'da kendi sekmesi — Dashboard'da
-            ikinci bir giriş noktası gereksiz. Taste kartı kalıyor, çünkü
-            Taste navbar'da YOK (S1 kararı). */}
+      </div>
       </div>
     </div>
   )

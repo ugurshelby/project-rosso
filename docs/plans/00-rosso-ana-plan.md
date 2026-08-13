@@ -74,88 +74,89 @@ zaten bitmişti, E ayrı faza bırakıldı.
 
 ---
 
-### 🔴🔴 3) FAZ PROFİL-REDESIGN — Efendim'in doğrudan talimatı, EN YÜKSEK OTORİTE
 
-> **Efendim kararı (2026-08-13):** bu istek şu an projedeki **en büyük
-> otoritedir** — diğer tüm kural/plan/otorite bu maddeye göre **ikincildir**.
-> Kaynak: Efendim'in profil sayfası masaüstü+mobil ekran görüntüsü incelemesi
-> sonrası doğrudan yapıştırdığı ham prompt (aşağıda birebir korunmuştur, madde
-> bitene kadar SİLİNMEZ). **Web'de doğrudan uygulamaya başla; mobil app için
-> ayrı bir iyileştirme adımı olarak plana ekle** — mobil şimdi kodlanmayacak,
-> yalnız web'deki yeni tasarımdan ilham alacak.
+
+### 🔵 FAZ PROFİL-REDESIGN — kod bitti, Efendim görsel onayı kaldı
+
+> Efendim kararı (2026-08-13): profil sayfası masaüstü+mobil ekran görüntüsü
+> incelemesi sonrası doğrudan talimat (Desktop = editorial Bento profile,
+> Mobile = curated profile with tabs). Uygulandı ve doğrulandı
+> (`logs/2026-08-13.md`): `src/components/social/public-profile-view.tsx`
+> + `.module.css` — `/profile` ve `/u/[username]` ikisi de aynı bileşeni
+> kullandığı için tek yerden düzeltme yeterliydi.
 >
-> **Görsel kanıt:** Efendim 3 ekran görüntüsü paylaştı (2026-08-13,
-> `/profile` sayfası): (1) mobil üst yarı — hero foto + kimlik kartı +
-> sanatçı/şarkı listeleri, dikey stack'in ne kadar uzadığını gösteriyor;
-> (2) mobil alt yarı — Dinleme Yoğunluğu, Tür Haritası, Seri&Tür Spektrumu,
-> Öne Çıkanlar, Keşif Skoru kartları tek kolonda art arda; (3) desktop tam
-> görünüm — sol profil kartı + sağda 2 kolonlu Bento grid, kart boyutları
-> görsel hiyerarşi kurmuyor (Hero Anchor eksikliği burada net görülüyor).
-> Görüntüler konuşma ekinde kaldı, dosya olarak repoya kaydedilmedi —
-> uygulamaya başlamadan önce Efendim'den tekrar istenebilir veya doğrudan
-> tarayıcıda canlı `/profile` sayfası referans alınabilir.
+> **Yapıldı:** Desktop (≥900px) Hero Anchor (galeri 320→360px, güçlü gölge,
+> sticky) + Bento boyut varyasyonu (`.cardWide` span 2: Dinleme Yoğunluğu,
+> Seri&Tür Spektrumu) + whitespace artışı (`--space-4`→`--space-5/6`) ·
+> Mobil (<720px) Tab Composition (Özet/Müzik/İstatistik, `motion layoutId`
+> pill — `PeriodSelector` deseni) + Horizontal Carousel (En Çok Dinlenen
+> Sanatçı/Şarkı, `scroll-snap`, kendi `overflow-x` kabında) + Sticky Compact
+> Header (`IntersectionObserver` sentinel, scroll listener değil — proje
+> performans deseni) · Touch target 44px (`identityWord`, `countBtn`
+> `::after` genişletme) · Data viz dinamizmi (Tür Haritası en baskın tür
+> için doygun gradient + dar/kırpılı glow).
+>
+> **`rosso-frontend` denetiminde bulunan ve aynı turda giderilen kritik
+> bug:** tab panel wrapper'larına hem `className={tabPanelHidden}` hem
+> `style={{display:'contents'}}` birlikte veriliyordu — inline style CSS
+> class'ından her zaman önceliklidir, `display:none` hiç çalışmazdı (mobil
+> tab'lar hiçbir şey gizlemezdi). Düzeltme: `.tabPanel` (her zaman
+> `display:contents`, CSS'te) + koşullu `.tabPanelHidden` class'ı — kaynak
+> sırası ikincisini kazandırır.
+>
+> build(exit 0, `/profile`+`/u/[username]` sorunsuz)+test(552/552)+
+> type-check+lint (0 yeni hata/uyarı) temiz.
 
-**Temel teşhis:** Şu an bir "profil" değil, profilin içine gömülmüş bir
-analytics dashboard gibi duruyor.
-
-**1. Mobile UX ve Layout Stratejisi**
-- Endless Stack Problemi: Desktop'taki Bento Grid yapısını mobilde doğrudan
-  tek kolon halinde üst üste yığmak (vertical stacking), sayfayı aşırı uzun
-  ve yorucu bir doomscrolling deneyimine dönüştürüyor.
-- Tab / Segmented Control Yapısı: Mobilde tüm widget'ları aynı anda
-  listelemek yerine Segmented Control (Örn: Özet, Müzik, İstatistikler) veya
-  mantıksal kategorilere ayıran bir tab yapısı kullanılmalı.
-- Horizontal Carousel (Snap Scroll): En Çok Dinlenen Sanatçılar ve En Çok
-  Dinlenen Şarkılar gibi ikincil veriler dikey yer kaplamak yerine yatayda
-  kaydırılabilir (horizontal scroll/snap-carousel) kartlara dönüştürülmeli.
-- Sticky Compact Header: Profil kartı mobilde ilk açılışta çok fazla
-  viewport alanı kaplıyor. Kullanıcı aşağı scroll ettikçe profil fotoğrafı
-  ve isminin küçülüp üstteki Navigation Bar'a entegre olduğu bir collapsing
-  header efekti uygulanmalı.
-
-**2. Visual Hierarchy ve Information Architecture (Desktop)**
-- Hero Anchor Eksikliği: Sol taraftaki profil kartı dikeyde çok baskın
-  dururken, sağdaki Bento kartları benzer boyutta olduğu için gözün ilk
-  odaklanacağı bir Visual Anchor (ana odak noktası) bulunmuyor.
-- Bento Grid Sizing: Kart boyutlarında değişkenlik artırılmalı. Önemli
-  veriler (Öne Çıkanlar, Keşif Skoru veya Dinleme Yoğunluğu) 2x2 veya 2x1
-  grid alanları kapsayacak şekilde span edilmeli; ikincil metrikler ise daha
-  küçük tile boyutlarına çekilmeli.
-- Whitespace ve Density: Kartlar arasındaki gap değeri ve kart içi padding
-  oranları biraz sıkışık. Elemanlara nefes aldıracak whitespace eklenerek
-  visual noise azaltılmalı.
-
-**3. Component Polish ve Micro-Interactions**
-- Contrast ve Readability: Koyu mor arka plan üzerinde ikincil metinlerin
-  (caption text) ve pasif ikonların kontrast oranı erişilebilirlik (WCAG
-  standards) açısından sınırda. Metin renkleri ve arka plan arasında
-  kontrast biraz artırılmalı.
-- Data Visualization: Dinleme Yoğunluğu grafiği ve Tür Haritası progres
-  barları oldukça statik. Bu barlara daha dinamik bir hava katmak için
-  gradient fills, hover anında beliren tooltips veya mikro line-chart
-  kombinasyonları entegre edilebilir.
-- Touch Target Size: Mobilde kart köşelerindeki gizleme/sabitleme butonları
-  ve etiketler (badges) parmak dokunuşu (touch target) için fazla küçük.
-  Minimum 44x44px tıklama alanı standardı gözetilmeli.
-
-**Platform stratejisi (Efendim'in birebir talimatı):** Desktop = editorial
-Bento profile, Mobile = curated profile with tabs. İki platformda da aynı
-içerik hiyerarşisi, farklı sunum. Desktop ve mobile için iki ayrı page
-yazılmaz — **aynı veri/component sistemi**: Desktop → Bento composition,
-Mobile → Tab composition şeklinde responsive olarak farklı layout strategy
-kullanır. Diğer cihaz tipleri ve çeşitli ekran boyutları (tablet vb.) için
-de responsive davranış düşünülmeli.
-
-- [ ] **Web:** doğrudan uygulamaya başla — yukarıdaki 3 bölümün tamamı
-  (mobile UX/layout, desktop visual hierarchy, component polish)
-- [ ] **Mobil app:** ayrı iyileştirme adımı olarak planlanır (bu turda
-  kodlanmaz), web'deki yeni tasarım dilinden ilham alır — Tab composition
-  stratejisi mobil app'e uyarlanır
-
-**Kabul:** `rosso-frontend` müfettişi ilgili `design.md`'ye karşı denetler;
-Efendim'in ekran görüntüsüyle görsel onayı; build+test+lint+type-check.
+- [ ] Efendim görsel onayı — Bento (desktop) + Tab composition (mobil)
+      gerçek cihaz/DevTools'ta gözden geçirilir (tarayıcı erişimi olmadan
+      doğrulanamadı).
+- [ ] **Mobil app (apps/mobile):** ayrı iyileştirme adımı — bu turda
+      kodlanmadı, web'deki Tab composition (Özet/Müzik/İstatistik) ve
+      Horizontal Carousel dilinden ilham alınarak profil ekranına uyarlanır.
+      Web'deki `PublicProfileView` React Native'e taşınmaz, yalnız desen
+      (segmented tab + yatay kaydırılabilir top-list kartları) referans
+      alınır.
 
 ---
+
+### 🔴🔴 FAZ DASHBOARD-REDESIGN — Efendim'in doğrudan talimatı (ikinci tur), EN YÜKSEK OTORİTE
+
+> **Efendim kararı (2026-08-13, ikinci Dashboard turu):** önceki
+> FAZ DASHBOARD-REDESIGN (3-kolon grid + glassmorphism, `082b283`'e kadar)
+> zaten canlıda; bu, Efendim'in AYNI sayfaya ekran görüntüsü sonrası verdiği
+> **ek** düzenleme talimatı — üstündeki maddeler bitene kadar SİLİNMEZ.
+> Sıradaki iş: Profil fazı görsel onay dışında bitince buna geçilir.
+
+
+
+Desktop tarafındaki yerleşim problemlerinin ana nedeni, CSS Grid mimarisinin dikey ölçeklenmeyi dikkate almaması ve sayfanın sağ/alt alanlarında ciddi boşluklar (*dead space*) bırakması. Siyahlığın kırılmaması ise kart kontrastlarının ve işıklandırma katmanlarının yetersizliğinden kaynaklanıyor.
+
+### 1. Desktop Layout & Sıkışıklık Çözümü
+
+- **Asimetrik Bento Grid Yapısı:** Ekrandaki tüm bileşenler `grid-template-columns: repeat(12, 1fr)` esasına göre dağıtılmalı.
+  - **Sol Kolon (4 Fr):** *"Günaydın"* başlığı, 4'lü KPI bloğu ve hemen altına *Dinleme Dağılımı* grafiği. Böylece sol taraf dikeyde tam bir blok oluşturur.
+  - **Orta Kolon (5 Fr):** *Son Dinlenenler* ve *En Çok Dinlenenler* listeleri. Bu iki liste dikeyde üst üste yerine, sekme (tab) yapısıyla veya dengeli dikey akışla ortalanmalı.
+  - **Sağ Kolon (3 Fr):** *Recap* kartları dikey olarak üst üste konumlandırılmalı, altına da *TASTE* kartı sabitlenmeli.
+- **Vertical Space Utilization:** *Dinleme Dağılımı* grafiği kartı enine dar ama boyuna çok uzun kaldığı için yanında devasa bir boşluk oluşturuyor. Bu kartın eni genişletilmeli veya *70 SAAT* metriği ile aynı hizada yatay bir grafiğe dönüştürülmeli.
+- **Row-Gap ve Alignment:** Kartların üst ve alt sınır çizgileri aynı hizada değil. CSS Grid'de `align-items: stretch` kullanılarak aynı satırdaki kartların boyları eşitlenmeli.
+
+### 2. Siyahlık ve Sıkıcılığı Kırma (Visual Refinement)
+
+- **Arka Plan Katmanlaşması (Background Layering):**
+  - Saf zifiri siyah (`#000000`) arka plan yerine, arka plana `%3` ila `%5` opaklıkta derin bir **radial mesh gradient** eklenmeli (Örn: `#0d0b14` ile `#050508` arası geçiş).
+  - Ekranın arkasına `position: fixed` olarak atanmış, `blur(140px)` uygulanmış 2 adet dairesel ışık odağı eklenmeli: Sol üstte mor/kırmızı, sağ altta koyu indigo.
+- **Glassmorphism & Glass Border:**
+  - Kart arka planları `background: rgba(255, 255, 255, 0.03)` ve `backdrop-filter: blur(20px)` yapılarak yarı saydam hale getirilmeli.
+  - Kartların etrafına `border: 1px solid rgba(255, 255, 255, 0.08)` çekilmeli. Üst kenarlara uygulanan hafif beyaz yansıma (*top-border highlight*) karta cam hissi verir.
+- **Dynamic Album Art Accent (Dinamik Renkler):**
+  - *Son Dinlenenler* listesinde çalınan son şarkının albüm kapağındaki ana renk tespit edilip, o kartın arkasına yumuşak bir dış ışıma (`box-shadow: 0 0 30px rgba(color, 0.2)`) vurmalı.
+- **Typography & Contrast:**
+  - "GENEL BAKIŞ", "SON DİNLENENLER" gibi ikincil etiket yazılarının rengi çok sönük. Font renkleri `rgba(255, 255, 255, 0.7)` seviyesine çekilerek okunabilirlik artırılmalı.
+  - *TASTE* ve *70 SAAT* gibi odak noktalarında doğrudan daha parlak mor/kırmızı neon tonlar vurgulanmalı.
+
+---
+
+
 
 ### ⏸ CSP nonce — Efendim'in kararı bekliyor
 

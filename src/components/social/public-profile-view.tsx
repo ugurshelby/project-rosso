@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useTransition, useRef } from 'react'
+import { useState, useTransition, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
+import { motion, useReducedMotion } from 'motion/react'
 import {
   Music2, Users, MessageCircle, MessageSquare, UserPlus, UserCheck,
   Send, ChevronLeft, ChevronRight, Clock, EyeOff, MapPin, GraduationCap, Briefcase,
@@ -56,13 +57,64 @@ import styles from './public-profile-view.module.css'
  * Kaydırılabilir foto galerisi + kimlik + top şarkı/sanatçı + dinleme + tür.
  * Aksiyon butonları YALNIZ başkasının profilinde (isSelf değilse) görünür.
  */
+/** FAZ PROFİL-REDESIGN §1 "Tab / Segmented Control Yapısı" — mobilde
+ *  (<720px) kartlar üç mantıksal gruba ayrılır. ≥720px'te CSS bu değişkeni
+ *  yok sayar (tüm gruplar görünür, Bento akışı), state yalnız mobil deneyimi
+ *  etkiler. */
+type ProfileTab = 'ozet' | 'muzik' | 'istatistik'
+const PROFILE_TABS: { key: ProfileTab; label: string }[] = [
+  { key: 'ozet', label: 'Özet' },
+  { key: 'muzik', label: 'Müzik' },
+  { key: 'istatistik', label: 'İstatistik' },
+]
+
 export function PublicProfileView({ profile }: { profile: PublicProfile }) {
   const displayName = profile.displayName ?? profile.username
   const [followModalTab, setFollowModalTab] = useState<'followers' | 'following' | null>(null)
   const [openWord, setOpenWord] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<ProfileTab>('ozet')
+  const reducedMotion = useReducedMotion()
+
+  /** FAZ PROFİL-REDESIGN §1 "Sticky Compact Header": mobilde hero (galeri +
+   *  isim) ilk açılışta çok viewport alanı kaplıyor. Kullanıcı aşağı
+   *  kaydırdıkça küçülüp üst şeride entegre olan kompakt bir header belirir.
+   *  IntersectionObserver ile hero'nun altındaki görünmez sentinel izlenir —
+   *  scroll event listener + rAF'tan daha ucuz (proje deseni:
+   *  `cover-art.tsx`, `lazy-visible-chart.tsx`). Yalnız <720px'te CSS ile
+   *  görünür; ≥720px'te state hesaplanır ama header hiç render edilmez. */
+  const [heroVisible, setHeroVisible] = useState(true)
+  const heroSentinelRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const el = heroSentinelRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroVisible(entry?.isIntersecting ?? true),
+      { rootMargin: '-56px 0px 0px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div className={styles.page}>
+      {/* <720px, hero görünürlükten çıkınca belirir. */}
+      <div
+        className={styles.compactHeader}
+        data-visible={!heroVisible ? 'true' : undefined}
+        aria-hidden={heroVisible}
+      >
+        <span className={styles.compactAvatar} aria-hidden>
+          {profile.photoUrls[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.photoUrls[0]} alt="" />
+          ) : (
+            displayName.charAt(0).toUpperCase()
+          )}
+        </span>
+        <span className={styles.compactName}>{displayName}</span>
+      </div>
+
       <div className={styles.hero}>
         <Gallery
           photos={profile.photoUrls}
@@ -159,10 +211,47 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             <ProfileActions profile={profile} displayName={displayName} />
           )}
         </div>
+        {/* Sticky Compact Header sentinel — bu nokta viewport'tan çıkınca
+            kompakt header belirir (yalnız <720px, IntersectionObserver). */}
+        <div ref={heroSentinelRef} aria-hidden className={styles.heroSentinel} />
       </div>
 
-      {/* ── İçerik kartları ── */}
+      {/* ── Mobil Tab Composition (<720px) — FAZ PROFİL-REDESIGN §1.
+          ≥720px'te CSS bu şeridi gizler, tüm gruplar Bento akışında görünür. */}
+      <div className={styles.tabStrip} role="tablist" aria-label="Profil bölümü">
+        {PROFILE_TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.key}
+            className={`${styles.tab} ${activeTab === t.key ? styles.tabActive : ''}`}
+            onClick={() => setActiveTab(t.key)}
+          >
+            {activeTab === t.key && (
+              <motion.span
+                layoutId="profile-tab-indicator"
+                className={styles.tabIndicator}
+                transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 34 }}
+                aria-hidden
+              />
+            )}
+            <span className={styles.tabLabel}>{t.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* ── İçerik kartları — Bento (≥720px) / Tab panel (mobil) ──
+          Her grup `.tabPanel` (her zaman display:contents) + koşullu
+          `.tabPanelHidden` alır — CSS kaynak sırası ikincisini kazandırır
+          (bkz. public-profile-view.module.css yorumu). */}
       <div className={styles.grid}>
+        {/* ═══ ÖZET ═══ */}
+        <div
+          className={[styles.tabPanel, activeTab !== 'ozet' ? styles.tabPanelHidden : '']
+            .filter(Boolean)
+            .join(' ')}
+        >
         {profile.identityWords.length > 0 && (
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Müzikal Kimlik</h2>
@@ -182,22 +271,6 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             </ul>
           </section>
         )}
-
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>Dinleme</h2>
-          <div className={styles.metric}>
-            <Clock size={18} strokeWidth={1.5} className={styles.metricIcon} />
-            <span className={styles.metricValue}>
-              {profile.listeningMinutes != null
-                ? profile.listeningMinutes.toLocaleString('tr-TR')
-                : '—'}
-            </span>
-            <span className={styles.metricLabel}>dakika · son 1 yıl</span>
-          </div>
-        </section>
-
-        <TopArtistsCard artists={profile.topArtists} canHide={profile.isSelf} />
-        <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
 
         {/* ── Müzik prompt'ları (§5.2) ── */}
         {profile.prompts.length > 0 && (
@@ -236,22 +309,23 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           </section>
         )}
 
-        {/* ── Tam-ayna zengin içerik (kendi profildekiyle aynı) ── */}
         {profile.rich?.lastPlayed && (
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Son Çalınan</h2>
             <LastPlayedCard track={profile.rich.lastPlayed} />
           </section>
         )}
-        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
-          <section className={styles.card}>
-            <h2 className={styles.cardTitle}>Dinleme Yoğunluğu</h2>
-            <ListeningIntensityCard
-              buckets={profile.rich.hourlyBuckets}
-              peakHour={profile.rich.peakHour?.hour ?? null}
-            />
-          </section>
-        )}
+        </div>
+
+        {/* ═══ MÜZİK ═══ */}
+        <div
+          className={[styles.tabPanel, activeTab !== 'muzik' ? styles.tabPanelHidden : '']
+            .filter(Boolean)
+            .join(' ')}
+        >
+        <TopArtistsCard artists={profile.topArtists} canHide={profile.isSelf} />
+        <TopTracksCard tracks={profile.topTracks} canHide={profile.isSelf} />
+
         {profile.rich?.featuredPlaylist && (
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Sabitlenmiş Liste</h2>
@@ -263,14 +337,18 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Tür Haritası</h2>
             <div className={styles.genreBars}>
-              {profile.topGenres.map(({ genre, weight }) => {
+              {profile.topGenres.map(({ genre, weight }, i) => {
                 const max = profile.topGenres[0]?.weight || 1
                 const pct = Math.round((weight / max) * 100)
                 return (
                   <div key={genre} className={styles.genreRow}>
                     <span className={styles.genreLabel}>{genre}</span>
                     <span className={styles.genreTrack} aria-hidden>
-                      <span className={styles.genreFill} style={{ width: `${pct}%` }} />
+                      <span
+                        className={styles.genreFill}
+                        data-rank={i === 0 ? 'top' : undefined}
+                        style={{ width: `${pct}%` }}
+                      />
                     </span>
                   </div>
                 )
@@ -278,10 +356,12 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             </div>
           </section>
         )}
+        </div>
 
-        {/* ── TAM AYNA (Efendim kararı 2026-08-06) ──
-            Bu üç kart eskiden `profile.isSelf` ile kilitliydi; başkasının
-            profili kendi profilimize göre çorak görünüyordu.
+        {/* ═══ İSTATİSTİK ═══
+            TAM AYNA (Efendim kararı 2026-08-06) — bu kartlar eskiden
+            `profile.isSelf` ile kilitliydi; başkasının profili kendi
+            profilimize göre çorak görünüyordu.
 
             Efendim: "Profil sayfası şablon olur — kendi profilime bakarken
             ekstra düzenleme yapabilirim, başkasınınkinde yapamam ama
@@ -291,9 +371,37 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             FAZ YETKİSİNE göre dolduruluyor (profile.ts §P0.3) — veri
             görüntüleyene zaten gönderiliyordu, yalnız UI gizliyordu.
             Sahiplik farkı **düzenleme** yetkisinde kalır (canHide vb.). */}
+        <div
+          className={[styles.tabPanel, activeTab !== 'istatistik' ? styles.tabPanelHidden : '']
+            .filter(Boolean)
+            .join(' ')}
+        >
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>Dinleme</h2>
+          <div className={styles.metric}>
+            <Clock size={18} strokeWidth={1.5} className={styles.metricIcon} />
+            <span className={styles.metricValue}>
+              {profile.listeningMinutes != null
+                ? profile.listeningMinutes.toLocaleString('tr-TR')
+                : '—'}
+            </span>
+            <span className={styles.metricLabel}>dakika · son 1 yıl</span>
+          </div>
+        </section>
+
+        {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
+          <section className={`${styles.card} ${styles.cardWide}`}>
+            <h2 className={styles.cardTitle}>Dinleme Yoğunluğu</h2>
+            <ListeningIntensityCard
+              buckets={profile.rich.hourlyBuckets}
+              peakHour={profile.rich.peakHour?.hour ?? null}
+            />
+          </section>
+        )}
+
         {profile.rich && (
           <>
-            <section className={styles.card}>
+            <section className={`${styles.card} ${styles.cardWide}`}>
               <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>
               <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
             </section>
@@ -314,6 +422,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             </section>
           </>
         )}
+        </div>
       </div>
 
       <FollowListModal
@@ -362,6 +471,7 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
   return (
     <section className={styles.card}>
       <h2 className={styles.cardTitle}>En Çok Dinlenen Sanatçılar</h2>
+      {/* ≥720px: dikey liste (mevcut davranış). Mobilde CSS bunu gizler. */}
       <ol className={styles.list}>
         {items.map((artist, i) => (
           <li key={artist} className={styles.listRow}>
@@ -380,6 +490,21 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
                 <EyeOff size={15} strokeWidth={1.5} />
               </button>
             )}
+          </li>
+        ))}
+      </ol>
+      {/* <720px: horizontal carousel (FAZ PROFİL-REDESIGN §1). CSS ≥720px'te
+          gizler — SSR'de iki ağaç da render edilir, hydration mismatch yok. */}
+      <ol className={styles.listCarousel}>
+        {items.map((artist, i) => (
+          <li key={artist}>
+            <Link href={`/artist/${encodeURIComponent(artist)}`} className={styles.carouselCard}>
+              <CoverArt kind="artist" id={artist} size={88} rounded alt=""
+                className={styles.carouselCover}
+                fallback={<Music2 size={20} strokeWidth={1.5} />} />
+              <span className={styles.carouselRank}>{String(i + 1).padStart(2, '0')}</span>
+              <span className={styles.carouselName}>{artist}</span>
+            </Link>
           </li>
         ))}
       </ol>
@@ -438,6 +563,32 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
                 disabled={pending} aria-label={`${track.title ?? 'şarkı'} gizle`} title="Gizle">
                 <EyeOff size={15} strokeWidth={1.5} />
               </button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {/* <720px: horizontal carousel (FAZ PROFİL-REDESIGN §1). */}
+      <ol className={styles.listCarousel}>
+        {items.map((track) => (
+          <li key={`${track.rank}-${track.title}`}>
+            {track.trackId ? (
+              <Link href={`/track/${track.trackId}`} className={styles.carouselCard}>
+                <CoverArt kind="track" id={track.trackId} size={88} rounded alt=""
+                  className={styles.carouselCover}
+                  fallback={<Music2 size={20} strokeWidth={1.5} />} />
+                <span className={styles.carouselRank}>{String(track.rank).padStart(2, '0')}</span>
+                <span className={styles.carouselName}>{track.title ?? '—'}</span>
+                {track.artist && <span className={styles.carouselSub}>{track.artist}</span>}
+              </Link>
+            ) : (
+              <div className={styles.carouselCard}>
+                <CoverArt kind="track" id={track.title ?? ''} size={88} rounded alt=""
+                  className={styles.carouselCover}
+                  fallback={<Music2 size={20} strokeWidth={1.5} />} />
+                <span className={styles.carouselRank}>{String(track.rank).padStart(2, '0')}</span>
+                <span className={styles.carouselName}>{track.title ?? '—'}</span>
+                {track.artist && <span className={styles.carouselSub}>{track.artist}</span>}
+              </div>
             )}
           </li>
         ))}

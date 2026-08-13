@@ -113,3 +113,8 @@ docs/logs.*.json
 docs/audit/
 **/.auth-state.json
 olc-*.mjs
+
+# Sayfa ekran görüntüleri (scripts/sayfa-goruntusu.mjs).
+# Efendim'in tasarım incelemesi için üretilir; her tur ~50 MB PNG.
+# Repoya girmez — gerektiğinde betikle yeniden üretilir.
+/ekran-goruntuleri/

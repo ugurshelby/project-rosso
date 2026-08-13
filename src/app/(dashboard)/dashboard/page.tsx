@@ -246,33 +246,39 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <div className={styles.page}>
-      {/* ── HERO bölgesi — karşılama + KPI + grafikler (FAZ DASHBOARD-REDESIGN,
-          2026-08-13: 768px+ genişlikte sol/ana kolon, ≥1200px'te 1.3fr). ── */}
-      <div className={styles.zoneHero}>
-      {/* ── Welcome header ── */}
-      <header className={styles.header}>
-        <span className={styles.eyebrow}>Genel Bakış</span>
-        <h1 className={styles.welcomeTitle}>
-          {timeGreeting()}, <em>{name}</em>
-        </h1>
-      </header>
+      {/* ═══ KAT 1 — BANNER: sayfanın kapağı, tam genişlik ═══
+          FAZ ART-DIRECTION (2026-08-13): eskiden selamlama + KPI, sol
+          kolonun tepesinde zeminde yüzen iki ayrı parçaydı ve sayfanın
+          bir "kapağı" yoktu. Artık ikisi tek yükseltilmiş yüzeyde
+          (`.cover`) birleşti ve tam genişliğe yayıldı — üç kolonun "üç
+          ayrı dünya" hissini kıran asıl hamle bu. */}
+      <div className={styles.zoneBanner}>
+        <div className={styles.cover}>
+          <header className={styles.header}>
+            <span className={styles.eyebrow}>Genel Bakış</span>
+            <h1 className={styles.welcomeTitle}>
+              {timeGreeting()}, <em>{name}</em>
+            </h1>
+            <FreshnessBar lastSyncLabel={lastSyncLabel} />
+          </header>
 
-      {/* P0.3: ZIP işleniyor / bir dosya eksik → sessiz kalma, durumu söyle. */}
-      <PhaseBanner state={phaseState} />
+          {/* ── Stat bar — Faz 2'de API penceresinden, Faz 3+'ta tüm geçmişten ── */}
+          {hasData && <StatBar stats={stats} windowLabel={statsWindowLabel} />}
 
-      <FreshnessBar lastSyncLabel={lastSyncLabel} />
+          {/* Paket henüz üretilmedi (ZIP yeni işlendi / faz yeni geçti). Sayılar
+              sıfır DEĞİL, bilinmiyor — canlı hesaba düşmek yerine durumu söyleriz
+              (§12.4-A). Gece cron'u üretecek. */}
+          {statsPreparing && (
+            <p className={styles.statsPreparing} role="status">
+              Müzik geçmişin analiz ediliyor — istatistiklerin birazdan hazır.
+            </p>
+          )}
+        </div>
 
-      {/* ── Stat bar — Faz 2'de API penceresinden, Faz 3+'ta tüm geçmişten ── */}
-      {hasData && <StatBar stats={stats} windowLabel={statsWindowLabel} />}
-
-      {/* Paket henüz üretilmedi (ZIP yeni işlendi / faz yeni geçti). Sayılar
-          sıfır DEĞİL, bilinmiyor — canlı hesaba düşmek yerine durumu söyleriz
-          (§12.4-A). Gece cron'u üretecek. */}
-      {statsPreparing && (
-        <p className={styles.statsPreparing} role="status">
-          Müzik geçmişin analiz ediliyor — istatistiklerin birazdan hazır.
-        </p>
-      )}
+        {/* P0.3: ZIP işleniyor / bir dosya eksik → sessiz kalma, durumu söyle.
+            Kapağın DIŞINDA: bu bir durum bildirimi, kimlik değil — kapağın
+            sakin yüzeyini bir uyarı şeridiyle bölmek hiyerarşiyi bozardı. */}
+        <PhaseBanner state={phaseState} />
 
       {/* ── Hızlı Başlangıç ──
           🔴 Faz kilidi dersi (Efendim, 2026-07-30): bu bölüm eskiden `!hasData`
@@ -283,7 +289,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             • ZIP yüklenmemiş (Faz 1–2)    → "Spotify geçmişini yükle"
           İkisi de tamamsa bölüm hiç render edilmez. */}
       {!caps.canSeeHistory && (
-        <section>
+        <section className={styles.quickStartSection}>
           <span className={styles.sectionLabel}>Hızlı Başlangıç</span>
           <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
             <Link href="/data" className={`${styles.actionCard} ${styles.actionCardLarge}`}>
@@ -330,9 +336,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
       )}
 
-      {/* ── Dinleme Dağılımı + Platform Dağılımı ── (InsightsRow, aşağıda
-          taşındı — sırası Dinlemelerim'den ÖNCEye alındı, hero bölgesinin
-          grafik bloğu burada kapanır) ── */}
+      </div>
+      {/* ═══ /KAT 1 — KAT 2 başlar: MAIN (sayfanın eti) ═══
+          Grafikler ve "Dinlemelerim" burada: ikisi de geniş yüzey isteyen,
+          keşif amaçlı ağır içerik. Eski düzende grafikler dar sol kolonda
+          sıkışıyordu — artık ana kolonun tam genişliğini kullanıyorlar. */}
+      <div className={styles.zoneMain}>
+
+      {/* ── Dinleme Dağılımı + Platform Dağılımı ── */}
       {caps.canSeeHistory && dashStats.uniqueTracks > 0 && (
         <Suspense
           fallback={
@@ -350,18 +361,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         >
           <InsightsRow userId={user.id} />
         </Suspense>
-      )}
-      </div>
-      {/* ── /HERO — MID bölgesi başlar: aktivite + listeler ── */}
-      <div className={styles.zoneMid}>
-
-      {/* ── Recently Played — Son 5 şarkı (geçmiş verisi → faz kilidi) ──
-          FAZ DASHBOARD-REDESIGN (2. tur): Dynamic Album Art Accent için ayrı
-          client component'e taşındı (bkz. recent-played-section.tsx) —
-          `useCoverPalette` client-only hook, server component içine
-          gömülemez (cursor-glow RSC hatasından ders). */}
-      {hasData && recentPlays.length > 0 && (
-        <RecentPlayedSection plays={recentPlays} />
       )}
 
       {/* ── Your Listenings — period-selectable ──
@@ -387,9 +386,20 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         </section>
       )}
       </div>
-      {/* ── /MID — ASIDE bölgesi başlar: Recap kartları + TASTE promosu
-          (FAZ DASHBOARD-REDESIGN, madde 1 "Quick Actions & Widgets" kolonu) ── */}
-      <div className={styles.zoneAside}>
+      {/* ═══ /MAIN — KAT 2 devam: RAIL (yardımcı sütun) ═══
+          "Son Dinlenenler" buraya taşındı — canlı, hızlı bakılan, dar
+          yüzeye uyan bir akış. Eskiden ana kolonun tepesindeydi ve
+          "Dinlemelerim" ile aynı hiyerarşiyi paylaşıyordu; oysa biri
+          anlık nabız, diğeri derin analiz. Artık ayrı katlardalar. */}
+      <div className={styles.zoneRail}>
+
+      {/* ── Recently Played — Son 5 şarkı (geçmiş verisi → faz kilidi) ──
+          Dynamic Album Art Accent için ayrı client component'te
+          (bkz. recent-played-section.tsx) — `useCoverPalette` client-only
+          hook, server component içine gömülemez. */}
+      {hasData && recentPlays.length > 0 && (
+        <RecentPlayedSection plays={recentPlays} />
+      )}
 
       {/* ── Your Recaps — hızlı erişim ──
           🔴 Faz kilidi: recap'ler Streaming History ZIP'ine dayanır (Efendim

@@ -1,18 +1,21 @@
-/* Card — design.md §5 */
+/* Card — design.md §5
+   FAZ ART-DIRECTION (2026-08-13): `--surface` → `--elev-2` rampası.
+   Bu bileşen projedeki ortak kart yüzeyi; rampaya bağlanması tüm
+   sayfalarda "siyah üstüne siyah" problemini tek hamlede kapatır.
+   Reçetenin yapısı (155° üstten ışık) korundu, değişen yalnız basamak. */
 .card {
   /* Işık üstten gelir (dashboard-design.md §3.2) */
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, #fff 4%, var(--surface)),
-    var(--surface) 46%
+    color-mix(in srgb, #fff 3.5%, var(--elev-2)),
+    var(--elev-2) 52%
   );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 28px -18px rgba(0, 0, 0, 0.9);
-  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 10%, var(--edge-2));
   border-radius: var(--radius-xl);
   padding: var(--space-6);
-  transition: border-color 150ms ease, box-shadow 150ms ease, transform 200ms cubic-bezier(0.16,1,0.3,1);
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 200ms cubic-bezier(0.16,1,0.3,1);
 }
 
 /* Tıklanabilir — hover'da amber border + inner refraction + yükselme */
@@ -23,16 +26,17 @@
 }
 /* Hover: üst kenar mora döner, gölge derinleşir (dashboard-design.md §3.2) */
 .interactive:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  border-color: var(--edge-3);
+  border-top-color: color-mix(in srgb, var(--accent) 45%, var(--edge-3));
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, var(--accent) 12%, var(--surface)),
-    var(--surface) 52%
+    color-mix(in srgb, #fff 5%, var(--elev-3)),
+    var(--elev-3) 52%
   );
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 40%, transparent),
-    0 16px 34px -20px rgba(0, 0, 0, 0.95);
-  transform: translateY(-1px);
+    inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 35%, transparent),
+    var(--shadow-3);
+  transform: translateY(-2px);
 }
 .interactive:active {
   transform: translateY(0) scale(0.99);

@@ -2,12 +2,26 @@
 
 import { animate, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
-import { RecapStatGrid, type RecapStatCellData } from '../recap-stat-grid'
 import styles from './manifesto-card.module.css'
 
 /**
  * Kart 2 — Sinematik manifesto poster.
- * Hero dakika + 6 istatistik hücresi; açıklama cümlesi yok.
+ *
+ * FAZ ART-DIRECTION (2026-08-13): kompozisyon merkez-simetrik ızgaradan
+ * **sol hizalı editorial poster**e taşındı (gerekçe: manifesto-card.module.css
+ * başındaki uzun not). Bileşen tarafındaki karşılığı: tek `RecapStatGrid`
+ * yerine üç ayrı hiyerarşi katmanı —
+ *   1) hero      → dakika (tek, dev, sol hizalı)
+ *   2) primary   → şarkı + sanatçı (birincil çift, tek satır)
+ *   3) meta      → kalan istatistikler (künye satırları, etiket→değer)
+ *
+ * ⚠ `RecapStatGrid` bu kartın web tarafındaki TEK kullanıcısıydı (kardeş
+ * kart K12 — year-matrix — 2026-08-11'de kaldırılmıştı), yani bu geçişle
+ * `src/components/recap/recap-stat-grid.tsx` sahipsiz kaldı. **Silinmedi**
+ * — dosya silmek CLAUDE.md §6 gereği Efendim'in onayına tabi. Mobil tarafın
+ * (`apps/mobile/.../recap-stat-grid`) AYRI bir kopyası var ve o hâlâ
+ * kullanımda, dolayısıyla web kopyasını silmek mobili kırmaz; karar
+ * Efendim'e bırakıldı.
  */
 export interface ManifestoData {
   minutes: number
@@ -58,33 +72,38 @@ function AnimatedMinutesCounter({ value }: { value: number }) {
   )
 }
 
-function buildStatCells(data: ManifestoData): RecapStatCellData[] {
-  const cells: RecapStatCellData[] = [
-    { value: nf.format(data.tracks), label: 'şarkı' },
-    { value: nf.format(data.artists), label: 'sanatçı' },
-  ]
+interface MetaRow {
+  label: string
+  value: string
+  genre?: boolean
+}
+
+/**
+ * Künye satırları — hero ve birincil çiftin DIŞINDA kalan istatistikler.
+ * Değeri olmayan satır hiç basılmaz (eski davranış korunuyor: uydurma
+ * değer gösterilmez).
+ */
+function buildMetaRows(data: ManifestoData): MetaRow[] {
+  const rows: MetaRow[] = []
 
   if (data.dominant_genre) {
-    cells.push({
-      value: data.dominant_genre.toLocaleLowerCase('tr-TR'),
+    rows.push({
       label: 'baskın tür',
-      variant: 'genre',
+      value: data.dominant_genre.toLocaleLowerCase('tr-TR'),
+      genre: true,
     })
   }
-
   if (data.genre_count) {
-    cells.push({ value: nf.format(data.genre_count), label: 'farklı tür' })
+    rows.push({ label: 'farklı tür', value: nf.format(data.genre_count) })
   }
-
   if (data.new_artists) {
-    cells.push({ value: nf.format(data.new_artists), label: 'yeni sanatçı' })
+    rows.push({ label: 'yeni sanatçı', value: nf.format(data.new_artists) })
   }
-
   if (data.listening_age) {
-    cells.push({ value: nf.format(data.listening_age), label: 'müzik yaşın' })
+    rows.push({ label: 'müzik yaşın', value: nf.format(data.listening_age) })
   }
 
-  return cells
+  return rows
 }
 
 export function ManifestoCard({
@@ -96,27 +115,28 @@ export function ManifestoCard({
 }) {
   const reduced = useReducedMotion() ?? false
   const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
-  const statCells = useMemo(() => buildStatCells(data), [data])
+  const metaRows = useMemo(() => buildMetaRows(data), [data])
+
+  const ease = [0.16, 1, 0.3, 1] as const
 
   return (
     <div className={styles.frame}>
       <div className={styles.atmosphere} aria-hidden />
       <div className={styles.beam} aria-hidden />
       <div className={styles.grain} aria-hidden />
+      <div className={styles.vignette} aria-hidden />
 
       <div className={styles.content}>
         <div className={styles.poster}>
           {eyebrow ? (
-            <motion.div
-              className={styles.eyebrowRow}
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={reduced ? { duration: 0 } : { duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            <motion.p
+              className={styles.eyebrow}
+              initial={reduced ? false : { opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={reduced ? { duration: 0 } : { duration: 0.45, ease }}
             >
-              <span className={styles.eyebrowRule} />
-              <p className={styles.eyebrow}>{eyebrow}</p>
-              <span className={styles.eyebrowRule} />
-            </motion.div>
+              {eyebrow}
+            </motion.p>
           ) : null}
 
           <div className={styles.heroStack}>
@@ -125,20 +145,60 @@ export function ManifestoCard({
               <AnimatedMinutes value={data.minutes} reduced={reduced} />
               <span className={styles.heroUnit}>dakika</span>
             </div>
-            <div className={styles.heroHorizon} aria-hidden />
           </div>
 
+          <motion.span
+            className={styles.rule}
+            aria-hidden
+            initial={reduced ? false : { opacity: 0, scaleX: 0 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            style={{ transformOrigin: 'left center' }}
+            transition={reduced ? { duration: 0 } : { duration: 0.5, delay: 0.1, ease }}
+          />
+
+          {/* Birincil çift — şarkı + sanatçı. Künyeden belirgin biçimde güçlü. */}
           <motion.div
-            initial={reduced ? false : { opacity: 0, y: 14 }}
+            className={styles.primaryRow}
+            initial={reduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={
-              reduced
-                ? { duration: 0 }
-                : { duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }
-            }
+            transition={reduced ? { duration: 0 } : { duration: 0.5, delay: 0.14, ease }}
           >
-            <RecapStatGrid cells={statCells} />
+            <span className={styles.primaryItem}>
+              <span className={styles.primaryValue}>{nf.format(data.tracks)}</span>
+              <span className={styles.primaryLabel}>şarkı</span>
+            </span>
+            <span className={styles.primarySep} aria-hidden />
+            <span className={styles.primaryItem}>
+              <span className={styles.primaryValue}>{nf.format(data.artists)}</span>
+              <span className={styles.primaryLabel}>sanatçı</span>
+            </span>
           </motion.div>
+
+          {metaRows.length > 0 ? (
+            <div className={styles.meta}>
+              {metaRows.map((row, i) => (
+                <motion.div
+                  key={row.label}
+                  className={styles.metaRow}
+                  initial={reduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { duration: 0.45, delay: 0.2 + i * 0.06, ease }
+                  }
+                >
+                  <span className={styles.metaLabel}>{row.label}</span>
+                  <span className={styles.metaDots} aria-hidden />
+                  <span
+                    className={`${styles.metaValue} ${row.genre ? styles.metaValueGenre : ''}`}
+                  >
+                    {row.value}
+                  </span>
+                </motion.div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

@@ -4,7 +4,6 @@ import {
   ArrowLeftRight,
   Compass,
   BookOpen,
-  Share2,
   Heart,
   MessageCircle,
 } from 'lucide-react'
@@ -42,11 +41,10 @@ const FEATURES = [
     title: 'Sohbet',
     text: 'Eşleştiğin kişilerle konuş. Müzik zaten ortak dilin.',
   },
-  {
-    icon: Share2,
-    title: 'Hikâyeni taşı',
-    text: 'Kimlik kartını ve recap slaytlarını dışarı paylaş.',
-  },
+  // 2026-08-14 — "Hikâyeni taşı / recap slaytlarını dışarı paylaş" kartı KALDIRILDI.
+  // Efendim'in kararı: *"Recap paylaşıma gerek yok, recap kişiye özel kalsın…
+  // dikkat et UI kısmında da gözükmesin."* Kart var olmayan bir özelliğin sözünü
+  // veriyordu (kullanıcı testinde recap'te tek paylaş butonu bulunmadı).
 ]
 
 const PLATFORMS: Platform[] = ['spotify']

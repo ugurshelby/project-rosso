@@ -34,7 +34,7 @@ export { PagedList } from './paged-list'
 
 // Veri gösterimi
 export { StatTile, RatioBar } from './stats'
-export { ListRow, SettingRow, StatusPill } from './list'
+export { ListRow, RowPressable, SettingRow, StatusPill } from './list'
 
 // Durumlar (§8)
 export {
@@ -51,6 +51,13 @@ export { FadeIn } from './fade-in'
 // Sonsuz kayan şerit (§11 native driver) — FAZ 13.4
 export { Marquee } from './marquee'
 export { useReduceMotion } from './motion'
+/** Basma fiziği — her dokunulabilir yüzeyin tek kaynağı (K2, 2026-08-14). */
+export { usePressPhysics } from './use-press-physics'
+export type { PressWeight } from './use-press-physics'
+/** İkon düğmesi dokunma yüzeyi — küçük hedefler (K2, 2026-08-14). */
+export { IconPressable } from './icon-pressable'
+/** Bottom sheet — §2.3 kalıbı, sürüklenebilir (K3, 2026-08-14). */
+export { Sheet } from './sheet'
 
 // Stil tablosu — yeni ui modülleri buradan okur (ekranlar kullanmaz)
 export { sharedStyles, pressedStyle } from './shared-styles'

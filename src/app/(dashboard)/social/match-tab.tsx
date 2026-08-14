@@ -449,12 +449,19 @@ function SuggestionCard({
             <p className={styles.handle}>@{candidate.username}</p>
           </div>
         </Link>
-        <span className={styles.suggestAffinity}>
-          <span className={styles.suggestAffinityValue}>
-            {candidate.affinityPct}
+        {/* 🔴 `affinityPct` null olabilir (bkz. AffinityBlock'un başındaki not: ortak
+            noktası yoksa yüzde HİÇ gösterilmez). Rozet eskiden koşulsuz basılıyordu;
+            null gelince ekranda rakamsız, anlamsız bir "% uyum" kalıyordu — 14 öneri
+            kartının 12'sinde (2026-08-14 kullanıcı testi, K-4). Yüzde yoksa rozet de
+            YOK: ortak sayıları zaten hemen altta `SharedRare` gösteriyor. */}
+        {candidate.affinityPct != null && (
+          <span className={styles.suggestAffinity}>
+            <span className={styles.suggestAffinityValue}>
+              {candidate.affinityPct}
+            </span>
+            <span className={styles.suggestAffinityUnit}>% uyum</span>
           </span>
-          <span className={styles.suggestAffinityUnit}>% uyum</span>
-        </span>
+        )}
       </div>
 
       {candidate.bio && <p className={styles.bio}>{candidate.bio}</p>}

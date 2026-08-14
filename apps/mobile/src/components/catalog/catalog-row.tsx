@@ -18,11 +18,11 @@
  */
 
 import React from 'react'
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
+import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, radius, sizing, space } from '@/theme/tokens'
 import { CoverArt } from '@/components/cover-art'
-import { Text } from '@/components/ui'
+import { RowPressable, Text } from '@/components/ui'
 
 export interface CatalogRowProps {
   /** Sıra numarası (1'den) — verilmezse çizilmez. */
@@ -106,18 +106,22 @@ export const CatalogRow = React.memo(function CatalogRow({
   style,
   ...rest
 }: CatalogRowProps & { onPress: () => void }) {
+  /*
+   * 🔴 K2 (2026-08-14): eskiden `pressed && { opacity: 0.72 }` — satır
+   *    dokunulunca SOLUYORDU ("pasifleşti" mesajı). Artık `RowPressable`
+   *    ile zemin aydınlanıyor; gerekçe orada belgeli. Dördüncü bir dokunma
+   *    dili yazmamak için ortak bileşen kullanılıyor (§19.5).
+   */
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={
-        rest.subtitle ? `${rest.title}, ${rest.subtitle}` : rest.title
-      }
-      accessibilityHint="Detayını aç"
-      style={({ pressed }) => [styles.pressable, pressed && styles.pressed, style]}
-    >
-      <Govde {...rest} tiklanabilir />
-    </Pressable>
+    <View style={style}>
+      <RowPressable
+        onPress={onPress}
+        accessibilityLabel={rest.subtitle ? `${rest.title}, ${rest.subtitle}` : rest.title}
+        accessibilityHint="Detayını aç"
+      >
+        <Govde {...rest} tiklanabilir />
+      </RowPressable>
+    </View>
   )
 })
 
@@ -139,8 +143,6 @@ export const CatalogRowStatic = React.memo(function CatalogRowStatic({
 })
 
 const styles = StyleSheet.create({
-  pressable: { borderRadius: radius.sm },
-  pressed: { opacity: 0.72 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

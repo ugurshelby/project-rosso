@@ -6,8 +6,15 @@ import { clearPersistedQueryCache } from './query-client'
 import { getWebBase } from './web-base'
 import { authCallbackUrl, parseDeepLink } from './deep-link'
 
-/** Mobilde sunulan giriş sağlayıcıları — web'deki liste ile aynı. */
-export type AuthProviderId = 'google' | 'apple'
+/**
+ * Mobilde sunulan giriş sağlayıcıları — web'deki `src/lib/auth/providers.ts`
+ * ile AYNI küme ve AYNI sıra (KİMLİK-V2.1, 2026-08-14).
+ *
+ * ⚠ Sıra rastgele değil: Google en yaygın hesap, Spotify Rosso'nun kendi
+ * alanı, Apple en dar kitle. İki platformda farklı sıralamak, aynı ürünün
+ * iki farklı hatırası olurdu.
+ */
+export type AuthProviderId = 'google' | 'apple' | 'spotify'
 
 /**
  * Mobil auth durumu — Supabase session'ı dinler, tüm uygulamaya sağlar.

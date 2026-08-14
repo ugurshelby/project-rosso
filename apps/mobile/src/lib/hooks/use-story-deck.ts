@@ -17,6 +17,9 @@ export interface StoryDeckApi {
   prev: () => void
   reduced: boolean
   autoPlaying: boolean
+  /** Basılı tutulurken otomatik ilerleme durur (K4). */
+  paused: boolean
+  setPaused: (v: boolean) => void
 }
 
 export function useStoryDeck({
@@ -25,6 +28,15 @@ export function useStoryDeck({
   onExitForward,
 }: UseStoryDeckOptions): StoryDeckApi {
   const [index, setIndex] = useState(0)
+  /*
+   * 🔴 K4 (2026-08-14) — BASILI TUTUNCA DURAKLA.
+   *
+   * Instagram Stories'in en köklü alışkanlığı: bir kartı okumak isteyen
+   * kullanıcı parmağını basılı tutar ve sayaç durur. Bizde yoktu — kart
+   * 6,5 saniyede kayıyordu ve uzun metinli kartlar (manifesto, plaket)
+   * okunamadan geçiyordu. §1 Jakob's Law'ın doğrudan ihlaliydi.
+   */
+  const [paused, setPaused] = useState(false)
   const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
@@ -38,6 +50,17 @@ export function useStoryDeck({
         onExitForward?.()
         return
       }
+      /*
+       * ⚠ Duraklama burada sıfırlanır, `useEffect([index])` ile DEĞİL.
+       *   Effect içinde `setState` çağırmak zincirleme render tetikler
+       *   (`react-hooks/set-state-in-effect`) ve fazladan bir kare
+       *   gecikme yaratır. Kart değişimi bir OLAYdır — sıfırlama da
+       *   olayın içinde yapılır.
+       *
+       *   Neden gerekli: parmak kaldırılmadan kaydırılırsa `onPressOut`
+       *   gelmeyebilir ve deck kalıcı olarak duraklamış kalırdı.
+       */
+      setPaused(false)
       setIndex(Math.min(Math.max(next, 0), total - 1))
     },
     [total, onExitForward],
@@ -46,7 +69,7 @@ export function useStoryDeck({
   const next = useCallback(() => go(index + 1), [go, index])
   const prev = useCallback(() => go(index - 1), [go, index])
 
-  const autoPlaying = canStoryAutoAdvance(reduced, autoAdvanceMs, index, total)
+  const autoPlaying = canStoryAutoAdvance(reduced, autoAdvanceMs, index, total, paused)
 
   useEffect(() => {
     if (!autoPlaying) return
@@ -54,5 +77,5 @@ export function useStoryDeck({
     return () => clearTimeout(id)
   }, [autoPlaying, autoAdvanceMs, index, go])
 
-  return { index, go, next, prev, reduced, autoPlaying }
+  return { index, go, next, prev, reduced, autoPlaying, paused, setPaused }
 }

@@ -30,7 +30,7 @@ export function StatBlock({
       >
         {timeLabel}
       </p>
-      <p className={styles.heroLabel}>Toplam Dinleme Suresi</p>
+      <p className={styles.heroLabel}>Toplam Dinleme Süresi</p>
 
       <div className={styles.heroSecondaryRow} role="list">
         <div className={styles.heroSecondaryStat} role="listitem">

@@ -270,6 +270,12 @@ export function CoverArt({
       ref={ref}
       className={`${styles.wrap} ${rounded ? styles.rounded : ''} ${className ?? ''}`}
       style={{ width: size, height: size }}
+      /* `alt=""` = kapak DEKORATİF (şarkı adı/sanatçı zaten yanında yazılı).
+         O hâlde sarmalayıcı da ağaçtan çıkmalı: aksi hâlde ekran okuyucu boş
+         bir görsel düğümü ve içindeki iskelet/fallback metnini duyurabiliyor
+         (2026-08-14 kullanıcı testi, Ş-13 — Son Dinlenenler'de 5 kapak).
+         alt DOLU olduğunda hiçbir şey değişmez. */
+      aria-hidden={alt === '' ? 'true' : undefined}
     >
       {url ? (
         <>

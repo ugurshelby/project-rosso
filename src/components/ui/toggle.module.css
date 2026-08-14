@@ -47,6 +47,22 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 🔴 DOKUNMA HEDEFİ (2026-08-14, Ş-36): görsel ray 31px — iOS'un kendi
+   ölçüsü, DEĞİŞTİRİLMEZ. Ama dokunulabilir alan 44px olmalı (Apple HIG +
+   WCAG 2.2). `.slider`ın kutusunu büyütmek knob'un `top:2px` konumunu ve
+   `inset` gölgesini bozardı; bunun yerine görünmez bir genişletici katman
+   eklenir. `<label>`ın ::after'ı olduğu için tıklama YİNE label'a gider —
+   ayrı bir eleman değil, aynı kontrolün uzantısı. */
+.slider::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 /* Knob — beyaz, yüzen, gerçek gölgeli. */
 .slider::before {
   content: "";

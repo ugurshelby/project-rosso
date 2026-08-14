@@ -30,4 +30,37 @@ export const stackScreenOptions: NativeStackNavigationOptions = {
   contentStyle: { backgroundColor: colors.bg },
   // §8: geçişler web'den bir tık kısa; native driver'lı platform animasyonu.
   animation: 'slide_from_right',
+
+  /*
+   * ══════════════════════════════════════════════════════════════════
+   * 🔴 K3 (2026-08-14) — KAYDIRARAK GERİ
+   * ══════════════════════════════════════════════════════════════════
+   *
+   * §2.4 *"Kaydırma jesti desteklenir"* diyordu; ölçtüm — **açık değildi**.
+   * `native-stack`'te `gestureEnabled` iOS'ta varsayılan açık, **Android'de
+   * varsayılan KAPALI**. Hedefimiz Android APK olduğu için kural kâğıtta
+   * kalmıştı: kullanıcının detay sayfasından çıkmasının tek yolu üstteki
+   * geri okuydu — yani ekranın **en uzak köşesi** (§6.2 Fitts ihlali).
+   *
+   * ⚠ `apple-design` §7 (spatial consistency): ekran sağdan giriyorsa
+   *   (`slide_from_right`) sağa kaydırılarak çıkabilmeli. Giriş ve çıkış
+   *   aynı yolu izler.
+   */
+  gestureEnabled: true,
+  gestureDirection: 'horizontal',
+
+  /*
+   * 🔴 K5 (2026-08-14) — GEZİNME SÜREKLİLİĞİ.
+   *
+   * `animation: 'slide_from_right'` tek başına yeni ekranı içeri kaydırır
+   * ama ALTTAKİ ekran donuk durur — iki ayrı slayt gibi okunur.
+   * `slide_from_right` + `animationDuration` ile geçiş süresi §11'in
+   * 200-250ms bandına çekiliyor (platform varsayılanı daha uzun ve
+   * "ağır" hissettiriyordu).
+   *
+   * ⚠ Süre 250'nin ÜSTÜNE çıkarılmaz: gezinme gecikmesi, uygulamanın
+   *   yavaş olduğu hissini üretir — §1'deki öncelik sırası
+   *   (*Performans > Hız > … > Tasarım*) burada bağlayıcıdır.
+   */
+  animationDuration: 240,
 }

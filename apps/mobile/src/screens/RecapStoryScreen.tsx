@@ -26,6 +26,7 @@ import { useRecapDetail } from '@/lib/queries'
 import { formatPeriodLabel } from '@/lib/format'
 import { useImmersiveTabBar } from '@/navigation/use-immersive-tab-bar'
 import { colors } from '@/theme/tokens'
+import { haptics } from '@/theme/physics'
 import type { RecapStackParams } from '@/navigation/RecapNavigator'
 
 /**
@@ -172,6 +173,20 @@ export function RecapStoryScreen({ route }: Props) {
     })
   }, [deck.index, deck.reduced, width, cards.length])
 
+  /*
+   * 🔴 K4 (2026-08-14) — kart geçişinde dokunsal işaret.
+   *
+   * Story deck sessizce ilerliyordu. Kart değişimi bir **eşik**tir
+   * (`physics.ts` ② sınıfı): kullanıcı ekrana bakarken bile "yeni bir
+   * sahne başladı" sinyali, anlatının ritmini duyulur kılar.
+   *
+   * ⚠ İlk kartta tetiklenmez (`index === 0` açılış hâlidir, bir geçiş
+   *   değil) — açılışta titreyen bir ekran "bir şey ters gitti" der.
+   */
+  useEffect(() => {
+    if (deck.index > 0) haptics.selection()
+  }, [deck.index])
+
   if (recap.isLoading) {
     return (
       <SafeAreaView style={styles.stage} edges={['top', 'bottom']}>
@@ -239,6 +254,8 @@ export function RecapStoryScreen({ route }: Props) {
             onNext={deck.next}
             onClose={exitToArchive}
             isLastCard={isLastCard}
+            /* K4: basılı tutunca otomatik ilerleme durur (§1 Jakob's Law). */
+            onHoldChange={deck.setPaused}
           />
         </View>
       </SafeAreaView>

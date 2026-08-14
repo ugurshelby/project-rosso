@@ -23,7 +23,11 @@ export function L1TastePreview({ tracks }: L1TastePreviewProps) {
 
   return (
     <section className={styles.section} aria-label="Spotify'daki son bir yılın">
-      <span className={styles.eyebrow}>Spotify · Son ~1 yıl</span>
+      {/* "Spotify" özel isim + `text-transform: uppercase` + `lang="tr"`
+          → `i` yerine `İ` basılıyordu ("SPOTİFY"). Bkz. Ş-30. */}
+      <span className={styles.eyebrow}>
+        <span lang="en">SPOTIFY</span> · Son ~1 yıl
+      </span>
       <p className={styles.subtitle}>
         Bu senin müzikal kimliğin değil — Spotify&apos;ın kısa hafızası.
         Gerçek kimliğin için dinleme geçmişini yükle.

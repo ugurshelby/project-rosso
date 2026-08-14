@@ -1,5 +1,13 @@
 import React, { useCallback, useMemo, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native'
+import {
+  Animated,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -14,6 +22,7 @@ import {
   SkeletonList,
   StatTile,
   Text,
+  usePressPhysics,
 } from '@/components/ui'
 import { CoverArt } from '@/components/cover-art'
 import { usePlaylists, type PlaylistRow } from '@/lib/library'
@@ -26,6 +35,7 @@ import {
 } from '@/lib/playlist-folders'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
 import { colors, moodHero, radius, shadow, space } from '@/theme/tokens'
+import { haptics } from '@/theme/physics'
 
 type SortKey = 'name' | 'size' | 'recent'
 
@@ -294,6 +304,8 @@ export function PlaylistsScreen() {
                 accessibilityState={{ checked: klasorluGorunum, disabled: Boolean(query.trim()) }}
                 accessibilityLabel="Yıl klasörleri"
                 hitSlop={10}
+                /* K2: görünüm modu değişimi — seçim haptiği (§13.1). */
+                onPressIn={() => haptics.selection()}
                 style={({ pressed }) => [
                   styles.folderBtn,
                   klasorluGorunum && styles.folderBtnOn,
@@ -459,26 +471,30 @@ function HeroCard({
   mood?: boolean
   onPress: () => void
 }) {
+  /* K2: hero kartı bir KART — ölçek dokunma dili (`usePressPhysics`). */
+  const bas = usePressPhysics('card')
+
   return (
     <Pressable
       onPress={onPress}
+      {...bas.handlers}
       accessibilityRole="button"
       accessibilityLabel={`${title} — ${desc}`}
-      style={({ pressed }) => [
-        styles.heroCard,
-        mood && styles.heroCardMood,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [bas.reduceMotion && pressed && styles.pressed]}
     >
-      <View style={[styles.heroIcon, mood && styles.heroIconMood]}>
-        <Ionicons name={icon} size={18} color={mood ? moodHero.icon : colors.accent} />
-      </View>
-      <Text variant="heading" style={styles.heroTitle}>
-        {title}
-      </Text>
-      <Text variant="eyebrow" numberOfLines={2}>
-        {desc}
-      </Text>
+      <Animated.View
+        style={[styles.heroCard, mood && styles.heroCardMood, bas.style]}
+      >
+        <View style={[styles.heroIcon, mood && styles.heroIconMood]}>
+          <Ionicons name={icon} size={18} color={mood ? moodHero.icon : colors.accent} />
+        </View>
+        <Text variant="heading" style={styles.heroTitle}>
+          {title}
+        </Text>
+        <Text variant="eyebrow" numberOfLines={2}>
+          {desc}
+        </Text>
+      </Animated.View>
     </Pressable>
   )
 }
@@ -504,6 +520,11 @@ const YilKlasoru = React.memo(function YilKlasoru({
   return (
     <Pressable
       onPress={onPress}
+      /*
+       * K2: klasör açma/kapama bir DURUM değişimidir (§13.1 Causality) —
+       * seçim haptiği hak eder. Gezinme değil, görünürlük değiştiriyor.
+       */
+      onPressIn={() => haptics.selection()}
       accessibilityRole="button"
       accessibilityState={{ expanded: !kapali }}
       accessibilityLabel={`${yil} klasörü, ${adet} liste`}

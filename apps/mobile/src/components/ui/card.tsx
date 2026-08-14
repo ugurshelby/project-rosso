@@ -7,7 +7,7 @@
  * ⚠ `ui.tsx`'in bölünmesiyle oluştu (FAZ 0.1, 2026-08-07).
  */
 
-import React, { useState } from 'react'
+import React from 'react'
 import {
   Animated,
   Pressable,
@@ -19,7 +19,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient'
 import { colors, shadow, surfaceGradient } from '@/theme/tokens'
 import { Text } from './text'
-import { useReduceMotion } from './motion'
+import { usePressPhysics } from './use-press-physics'
 import { sharedStyles as styles } from './shared-styles'
 
 /**
@@ -96,9 +96,6 @@ export function PressableCard({
   /** Double-Bezel — bkz. `Card`'daki `bezel` prop dokümantasyonu. */
   bezel?: boolean
 }) {
-  const reduceMotion = useReduceMotion()
-  const [bas] = useState(() => new Animated.Value(0))
-
   /*
    * 🔴 2026-08-10 — BASILMA HİSSİ.
    *
@@ -107,50 +104,27 @@ export function PressableCard({
    * onu ÖNE getiriyor. Doğru geri bildirim küçülüp geri gelmektir: parmağın
    * altında biraz "çöken" bir yüzey, fiziksel bir düğme gibi okunur.
    *
-   * ⚠ §11: yalnız `transform` + native driver. Ölçek %2 — fark edilir ama
-   *   gösteriş yapmaz; layout'a hiç dokunmaz.
+   * 🔴 K2 (2026-08-14) — Yay reçetesi buradan ÇIKARILDI. Elle yazılmış
+   *    `{ stiffness: 420, damping: 28, mass: 0.6 }` değerleri, aynı ürünün
+   *    başka yüzeylerindeki değerlerle uyuşmuyordu (tab bar hiç yay
+   *    kullanmıyordu, buton statik stildeydi). Artık tek kaynak:
+   *    `usePressPhysics` → `springs.press` (`theme/physics.ts`).
    *
-   * ⚠ Reduce-motion açıkken eski davranışa (opacity) düşer: hareket
-   *   istemeyen kullanıcı da geri bildirimsiz kalmamalı.
+   * ⚠ Reduce-motion açıkken opacity davranışına düşer: hareket istemeyen
+   *   kullanıcı da geri bildirimsiz kalmamalı (§14).
    */
-  const basla = () => {
-    if (reduceMotion) return
-    Animated.spring(bas, {
-      toValue: 1,
-      stiffness: 420,
-      damping: 28,
-      mass: 0.6,
-      useNativeDriver: true,
-    }).start()
-  }
-  const birak = () => {
-    if (reduceMotion) return
-    Animated.spring(bas, {
-      toValue: 0,
-      stiffness: 420,
-      damping: 28,
-      mass: 0.6,
-      useNativeDriver: true,
-    }).start()
-  }
+  const bas = usePressPhysics('card')
 
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={basla}
-      onPressOut={birak}
+      {...bas.handlers}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      style={({ pressed }) => [reduceMotion && pressed && styles.pressed]}
+      style={({ pressed }) => [bas.reduceMotion && pressed && styles.pressed]}
     >
-      <Animated.View
-        style={{
-          transform: [
-            { scale: bas.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
-          ],
-        }}
-      >
+      <Animated.View style={bas.style}>
         <Card style={style} bezel={bezel}>{children}</Card>
       </Animated.View>
     </Pressable>

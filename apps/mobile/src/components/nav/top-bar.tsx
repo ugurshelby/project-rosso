@@ -12,10 +12,10 @@
  */
 
 import React from 'react'
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
+import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
-import { Text } from '@/components/ui'
+import { IconPressable, Text } from '@/components/ui'
 import { UserAvatar } from '@/components/user-avatar'
 
 /** Rozet üst sınırı — 100+ sayı ikonu taşırır. */
@@ -46,13 +46,15 @@ export function TopBar({
       {/* Sol boşluk — ekranın kendi başlığı burada akar */}
       <View style={styles.spacer} />
 
-      <Pressable
+      {/*
+        🔴 K2 (2026-08-14): üç düğme de `IconPressable` — küçük hedeflerde
+           opaklık düşüşü parmağın altında görünmez, ölçek görünür.
+           Gerekçe `icon-pressable.tsx`'te belgeli.
+      */}
+      <IconPressable
         onPress={onNotifications}
-        accessibilityRole="button"
-        accessibilityLabel={
-          rozet ? `Bildirimler, ${unreadCount} yeni` : 'Bildirimler'
-        }
-        style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+        accessibilityLabel={rozet ? `Bildirimler, ${unreadCount} yeni` : 'Bildirimler'}
+        style={styles.iconBtn}
       >
         <Ionicons name="notifications-outline" size={21} color={colors.textSecondary} />
         {rozet ? (
@@ -62,26 +64,16 @@ export function TopBar({
             </Text>
           </View>
         ) : null}
-      </Pressable>
+      </IconPressable>
 
-      <Pressable
-        onPress={onSettings}
-        accessibilityRole="button"
-        accessibilityLabel="Ayarlar"
-        style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-      >
+      <IconPressable onPress={onSettings} accessibilityLabel="Ayarlar" style={styles.iconBtn}>
         <Ionicons name="settings-outline" size={21} color={colors.textSecondary} />
-      </Pressable>
+      </IconPressable>
 
-      <Pressable
-        onPress={onProfile}
-        accessibilityRole="button"
-        accessibilityLabel="Profilim"
-        style={({ pressed }) => [styles.avatarBtn, pressed && styles.pressed]}
-      >
+      <IconPressable onPress={onProfile} accessibilityLabel="Profilim" style={styles.avatarBtn}>
         {/* İkon DEĞİL avatar — Efendim'in açık kararı */}
         <UserAvatar url={avatarUrl} name={displayName} size={30} />
-      </Pressable>
+      </IconPressable>
     </View>
   )
 }
@@ -124,5 +116,4 @@ const styles = StyleSheet.create({
     borderColor: colors.bg,
   },
   badgeText: { fontSize: fontSize.xs, fontWeight: '700', letterSpacing: 0 },
-  pressed: { opacity: 0.6 },
 })

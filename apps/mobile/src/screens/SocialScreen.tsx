@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
@@ -7,6 +7,7 @@ import {
   Button,
   CinematicCard,
   EmptyState,
+  RowPressable,
   Screen,
   SectionHeader,
   SkeletonCard,
@@ -632,29 +633,27 @@ const ConversationRowView = React.memo(function ConversationRowView({
 }) {
   const name = row.otherName ?? 'Rosso Kullanıcısı'
   return (
-    <Pressable
-      style={({ pressed }) => [styles.convRow, pressed && styles.pressed]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${name} ile sohbet`}
-    >
-      <UserAvatar url={avatarUrl} name={name} size={48} />
-      <View style={styles.convBody}>
-        <Text variant="body" style={styles.personName} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
-          {row.lastMessageBody ?? 'Yeni sohbet'}
-        </Text>
-      </View>
-      {row.unreadCount > 0 ? (
-        <View style={styles.badge}>
-          <Text variant="eyebrow" color={colors.accentFg} style={styles.badgeText}>
-            {row.unreadCount}
+    /* K2: satır dokunma dili — zemin aydınlanır (`RowPressable`). */
+    <RowPressable onPress={onPress} accessibilityLabel={`${name} ile sohbet`}>
+      <View style={styles.convRow}>
+        <UserAvatar url={avatarUrl} name={name} size={48} />
+        <View style={styles.convBody}>
+          <Text variant="body" style={styles.personName} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
+            {row.lastMessageBody ?? 'Yeni sohbet'}
           </Text>
         </View>
-      ) : null}
-    </Pressable>
+        {row.unreadCount > 0 ? (
+          <View style={styles.badge}>
+            <Text variant="eyebrow" color={colors.accentFg} style={styles.badgeText}>
+              {row.unreadCount}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </RowPressable>
   )
 })
 

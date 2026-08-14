@@ -39,9 +39,14 @@
   display: none;
 }
 
-/* Kabuk navigasyonu gizle — RecapStage `body.recap-stage-open` ile aynı kontrat. */
+/* Kabuk navigasyonu gizle — RecapStage `body.recap-stage-open` ile aynı kontrat.
+   ⚠ Seçici KABUK navlarına özeldir (`aria-label="Ana menü"` / `"Ana menü (mobil)"`).
+   Eskiden `nav[aria-label]` yazıyordu ve ayrım yapmadığı için Journey'nin KENDİ yıl
+   şeridini de (`<nav aria-label="Yıllar">`) gizliyordu — kullanıcı 13.000px'lik sayfada
+   yıllar arasında atlayamıyordu (2026-08-14 kullanıcı testi, K-3). Immersive modda
+   sayfanın kendi navigasyonu YAŞAMALI; yalnız kabuk çekilir. */
 :global(body.journey-immersive) :global(aside),
-:global(body.journey-immersive) :global(nav[aria-label]) {
+:global(body.journey-immersive) :global(nav[aria-label^='Ana menü']) {
   display: none;
 }
 

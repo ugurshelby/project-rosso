@@ -469,6 +469,30 @@ yüzeylerine sızmaz.
 - Error toast: `role="alert"` · success/info: `role="status"`
 - Modal yalnızca explicit onay gerektiren işlerde
 
+### 13.1 Geri alınabilir yıkım: onay değil "Geri al" toast'ı (2026-08-14)
+
+**Kural:** Listede tekrar eden yıkıcı eylemler (satır başına bir "kaldır" düğmesi)
+**onay diyaloğu ile korunmaz** — 2.686 satırlık bir listede her tıklamada modal
+açmak sürtünme yaratır ve kullanıcı onayı okumadan tıklamayı öğrenir.
+Yerine: eylem hemen uygulanır, **5 saniyelik "Geri al" toast'ı** çıkar.
+
+```tsx
+toast('info', `"${title}" beğenilerden kaldırıldı.`, {
+  durationMs: 5000,
+  action: { label: 'Geri al', onAction: () => geriAl() },
+})
+```
+
+- `Toast`'ın `action` + `durationMs` seçenekleri bunun içindir (geriye uyumlu;
+  seçeneksiz çağrılar aynı davranır).
+- Toast hover/odakta **duraklar** — kullanıcı okumaya vakit bulur.
+- Aksiyona basılınca toast hemen kapanır (karar verildi, beklemesi anlamsız).
+- **Modal hâlâ doğru olan yerler:** tek seferlik ve gerçekten geri alınamaz
+  işler (hesap silme, sohbeti bitirme, kritik rıza kapatma).
+
+*Gerekçe: 2026-08-14 kullanıcı testi Ş-29 — beğeniden kaldırma tek tıkla
+kalıcıydı, arayüzde geri dönüş yolu yoktu.*
+
 ---
 
 ## 14. Jakob's Law — rutin UI (2026-08-05)

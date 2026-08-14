@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, makeAuthCookiesSessionOnly } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
 import { ErrorCard } from '@/components/design/error-card'
-import { PasswordField } from '@/components/auth/password-field'
+import { AuthField, AuthPasswordField, RememberRow } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
 /**
@@ -47,6 +47,15 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  /*
+   * "Beni hatırla" — varsayılan İŞARETLİ (FAZ KİMLİK-V2.1, 2026-08-14).
+   *
+   * ⚠ Varsayılanın `true` olması bilinçli: Supabase oturumu bugüne kadar
+   * zaten kalıcıydı. `false` yapmak, kutuyu hiç fark etmeyen mevcut
+   * kullanıcıları sekme kapanınca oturumdan atardı — sessiz bir davranış
+   * değişikliği. Kutu var olan davranışı GÖRÜNÜR kılıyor, değiştirmiyor.
+   */
+  const [remember, setRemember] = useState(true)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -87,6 +96,13 @@ export function LoginForm() {
       body: JSON.stringify({ email: normalizedEmail, action: 'success' }),
     }).catch(() => null)
 
+    /*
+     * "Beni hatırla" kapalıysa oturumu tarayıcı kapanınca bitir.
+     * ⚠ Sırası önemli: çerezler ancak giriş BAŞARILI olduktan sonra
+     * var; daha önce çağırmak hiçbir şey bulamazdı.
+     */
+    if (!remember) makeAuthCookiesSessionOnly()
+
     router.replace(next)
     router.refresh()
   }
@@ -110,31 +126,29 @@ export function LoginForm() {
         </div>
       )}
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="email">
-          E-posta
-        </label>
-        <input
-          id="email"
-          name="email"
-          className={styles.input}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="sen@ornek.com"
-        />
-      </div>
+      <AuthField
+        id="email"
+        label="E-posta"
+        icon="email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={setEmail}
+        disabled={loading}
+        placeholder="sen@ornek.com"
+      />
 
-      <PasswordField
+      <AuthPasswordField
         id="password"
         label="Şifre"
         value={password}
         onChange={setPassword}
         autoComplete="current-password"
+        disabled={loading}
         placeholder="••••••••"
       />
+
+      <RememberRow checked={remember} onChange={setRemember} forgotHref="/forgot-password" />
 
       {error && (
         <div role="alert">
@@ -150,14 +164,19 @@ export function LoginForm() {
         {loading ? 'Giriş yapılıyor…' : 'Giriş yap'}
       </button>
 
-      <div className={styles.meta}>
-        <Link className={styles.link} href="/forgot-password">
-          Şifremi unuttum
-        </Link>
+      {/*
+        Hesap oluşturma çağrısı — cümle biçiminde (Efendim'in beğendiği
+        "Don't have an account? Sign Up" kalıbı). Eskiden iki bağlantı yan
+        yanaydı ("şifremi unuttum" + "hesap oluştur"); "şifremi unuttum"
+        artık şifre alanının hemen altında, ait olduğu yerde (§16 grouping:
+        kontrol etkilediği şeyin yanında durur).
+      */}
+      <p className={styles.switchLine}>
+        Hesabın yok mu?{' '}
         <Link className={styles.linkAccent} href="/register">
           Hesap oluştur
         </Link>
-      </div>
+      </p>
     </form>
   )
 }

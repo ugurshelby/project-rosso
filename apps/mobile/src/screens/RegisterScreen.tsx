@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -9,7 +10,9 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button, Screen, Text } from '@/components/ui'
-import { useAuth } from '@/lib/auth'
+import { AuthField } from '@/components/auth/auth-field'
+import { ProviderDivider, ProviderList } from '@/components/auth/provider-list'
+import { useAuth, type AuthProviderId } from '@/lib/auth'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 
 /**
@@ -26,7 +29,9 @@ import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 const MIN_PASSWORD = 6
 
 export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
-  const { signUpWithPassword } = useAuth()
+  const { signUpWithPassword, signInWithProvider } = useAuth()
+  /** Hangi sağlayıcı düğmesi bekliyor (yalnız o düğme spinner gösterir). */
+  const [providerLoading, setProviderLoading] = useState<AuthProviderId | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
@@ -74,6 +79,26 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
     onDone()
   }
 
+  /**
+   * Sağlayıcı ile kayıt/giriş — girişteki akışın aynısı (KİMLİK-V2.1).
+   *
+   * Tarayıcı açılır; oturum, sağlayıcı `rosso://auth-callback` ile geri
+   * döndüğünde `AuthProvider`'daki deep-link dinleyicisi tarafından
+   * kurulur. Bu yüzden burada "başarı" beklemiyoruz — yalnız akışın
+   * BAŞLAYAMADIĞI durumu bildiriyoruz.
+   *
+   * ⚠ `providerLoading` tarayıcı açıldıktan sonra sıfırlanıyor: kullanıcı
+   * tarayıcıdan vazgeçip uygulamaya dönerse düğme sonsuza dek dönen bir
+   * spinner'la kilitli kalmamalı.
+   */
+  async function onProviderPress(provider: AuthProviderId) {
+    setProviderLoading(provider)
+    setError(null)
+    const { error: providerError } = await signInWithProvider(provider)
+    setProviderLoading(null)
+    if (providerError) setError(providerError)
+  }
+
   if (sent) {
     return (
       <Screen>
@@ -116,50 +141,47 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
           </View>
 
           <View style={styles.form}>
-            <TextInput
-              style={styles.input}
-              placeholder="E-posta"
-              placeholderTextColor={colors.textTertiary}
+            <AuthField
+              label="E-posta"
+              icon="email"
               value={email}
               onChangeText={setEmail}
-              autoCapitalize="none"
-              autoCorrect={false}
+              placeholder="sen@ornek.com"
               keyboardType="email-address"
+              autoComplete="email"
               textContentType="emailAddress"
+              editable={!loading}
               returnKeyType="next"
               onSubmitEditing={() => passwordRef.current?.focus()}
-              accessibilityLabel="E-posta"
             />
 
-            <TextInput
+            <AuthField
               ref={passwordRef}
-              style={styles.input}
-              placeholder="Parola"
-              placeholderTextColor={colors.textTertiary}
+              label="Şifre"
+              icon="password"
+              secure
               value={password}
               onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
+              placeholder={`En az ${MIN_PASSWORD} karakter`}
               // `newPassword`: parola yöneticisi ÖNERİ üretsin, eskisini doldurmasın.
               textContentType="newPassword"
+              editable={!loading}
               returnKeyType="next"
               onSubmitEditing={() => password2Ref.current?.focus()}
-              accessibilityLabel="Parola"
             />
 
-            <TextInput
+            <AuthField
               ref={password2Ref}
-              style={styles.input}
-              placeholder="Parola (tekrar)"
-              placeholderTextColor={colors.textTertiary}
+              label="Şifre (tekrar)"
+              icon="password"
+              secure
               value={password2}
               onChangeText={setPassword2}
-              secureTextEntry
-              autoCapitalize="none"
+              placeholder="••••••••"
               textContentType="newPassword"
+              editable={!loading}
               returnKeyType="go"
               onSubmitEditing={() => void onSubmit()}
-              accessibilityLabel="Parola tekrar"
             />
 
             {error ? (
@@ -172,7 +194,34 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
           {/* Birincil eylem alt bölgede (§6.2 başparmak) */}
           <View style={styles.actions}>
             <Button label="Hesap oluştur" onPress={() => void onSubmit()} loading={loading} />
-            <Button label="Zaten hesabım var" variant="ghost" onPress={onBack} />
+
+            {/*
+              🔴 2026-08-14 denetimi: bu öbek kayıt ekranında HİÇ YOKTU —
+              yalnız girişte vardı. Web'de her iki sayfada da var.
+              Mobil anayasa §0: eksik section = eksik iş.
+
+              Sağlayıcıyla "kayıt" ve "giriş" tek akıştır: Supabase hesap
+              yoksa oluşturur, varsa girer. Bu yüzden aynı düğmeler.
+            */}
+            <ProviderDivider />
+            <ProviderList
+              loadingId={providerLoading}
+              onPress={(id) => void onProviderPress(id)}
+            />
+
+            <Pressable
+              onPress={onBack}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              style={styles.switchRow}
+            >
+              <Text variant="label" color={colors.textSecondary}>
+                Zaten hesabın var mı?{' '}
+              </Text>
+              <Text variant="label" color={colors.accent}>
+                Giriş yap
+              </Text>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -197,6 +246,14 @@ const styles = StyleSheet.create({
     fontSize: fontSize.base,
   },
   actions: { marginTop: 'auto', paddingBottom: space[8], gap: space[2] },
+  /* "Zaten hesabın var mı? Giriş yap" — tek satır, ortalanmış. */
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 44,
+    marginTop: space[1],
+  },
 
   doneWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[6] },
   doneIcon: {

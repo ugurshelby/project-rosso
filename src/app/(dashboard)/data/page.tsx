@@ -67,7 +67,12 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <History size={13} strokeWidth={1.75} aria-hidden />
-            Spotify dinleme geçmişi
+            {/* ⚠ "Spotify" ÖZEL İSİM. Başlık `text-transform: uppercase`
+                taşıyor ve sayfa `lang="tr"` — Türkçe kurallarında `i` → `İ`
+                dönüyor, marka "SPOTİFY" olarak bozuluyordu (2026-08-14
+                kullanıcı testi, Ş-30). Marka adı elle büyük yazılıp
+                `lang="en"` ile locale dönüşümünden korunuyor. */}
+            <span lang="en">SPOTIFY</span> dinleme geçmişi
           </h2>
           <SpotifyExport />
         </section>

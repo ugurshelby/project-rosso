@@ -18,7 +18,21 @@ vi.mock('@/lib/platform-auth', () => ({
   getAppOrigin: () => 'https://rosso.test',
 }))
 
-const ORIGINAL_FLAG = process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED
+/**
+ * ⚠ KİMLİK-V2.1 (2026-08-14): artık İKİ kademeli bayrak var — ana şalter
+ * + sağlayıcı başına şalter. Testin ikisini de kurması gerekiyor, aksi
+ * hâlde her çağrı `provider_disabled`e düşer.
+ */
+const FLAG_KEYS = [
+  'NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED',
+  'NEXT_PUBLIC_AUTH_GOOGLE_ENABLED',
+  'NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED',
+  'NEXT_PUBLIC_AUTH_APPLE_ENABLED',
+] as const
+
+const ORIGINAL_FLAGS = Object.fromEntries(
+  FLAG_KEYS.map((k) => [k, process.env[k]])
+) as Record<(typeof FLAG_KEYS)[number], string | undefined>
 
 beforeEach(() => {
   signInWithOAuth.mockReset()
@@ -26,12 +40,15 @@ beforeEach(() => {
     data: { url: 'https://accounts.google.com/o/oauth2/auth?x=1' },
     error: null,
   })
-  process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED = 'true'
+  for (const k of FLAG_KEYS) process.env[k] = 'true'
 })
 
 afterEach(() => {
-  if (ORIGINAL_FLAG === undefined) delete process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED
-  else process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED = ORIGINAL_FLAG
+  for (const k of FLAG_KEYS) {
+    const original = ORIGINAL_FLAGS[k]
+    if (original === undefined) delete process.env[k]
+    else process.env[k] = original
+  }
 })
 
 async function call(provider: string, search = '') {
@@ -101,11 +118,33 @@ describe('OAuth başlatma — açık yönlendirme koruması', () => {
 })
 
 describe('OAuth başlatma — bayrak ve hata yolları', () => {
-  it('bayrak kapalıyken akış hiç başlamaz', async () => {
+  it('ana bayrak kapalıyken akış hiç başlamaz', async () => {
     process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED = 'false'
     const res = await call('google')
     expect(res.headers.get('location')).toContain('error=provider_disabled')
     expect(signInWithOAuth).not.toHaveBeenCalled()
+  })
+
+  it('🔴 sağlayıcı BAŞINA kapalıysa Supabase\'e GİTMEZ (Apple senaryosu)', async () => {
+    /*
+     * Efendim'in Apple Developer hesabı yok (2026-08-14): düğme arayüzde
+     * pasif gösteriliyor. Ama arayüzdeki kilit sunucudaki kilidin yerine
+     * geçmez — adresi elle yazan biri Supabase'e ulaşıp ham "Unsupported
+     * provider" hatasını görürdü.
+     *
+     * Bu test o boşluğu koruyor: Apple kapalı, Google açıkken Apple ucu
+     * Supabase'e HİÇ gitmemeli, Google normal çalışmalı.
+     */
+    process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED = 'false'
+
+    const appleRes = await call('apple')
+    expect(appleRes.headers.get('location')).toContain('error=provider_disabled')
+    expect(signInWithOAuth).not.toHaveBeenCalled()
+
+    // Aynı anda Google etkilenmemeli — kilit sağlayıcıya özel.
+    const googleRes = await call('google')
+    expect(googleRes.status).toBe(302)
+    expect(signInWithOAuth).toHaveBeenCalledTimes(1)
   })
 
   it('Supabase hata dönerse login\'e anlaşılır kodla döner', async () => {

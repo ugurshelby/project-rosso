@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { isAuthProvider, authProvidersEnabled } from '@/lib/auth/providers'
+import { isAuthProvider, authProvidersEnabled, resolveAuthProviders } from '@/lib/auth/providers'
 import { safeNextPath } from '@/lib/auth/validation'
 import { getAppOrigin } from '@/lib/platform-auth'
 
@@ -48,6 +48,25 @@ export async function GET(
     // ⚠ Sağlayıcı adını hata mesajına KOYMUYORUZ — yansıtılan girdi
     // (reflected input) küçük de olsa bir yüzeydir.
     return NextResponse.redirect(`${origin}/login?error=unknown_provider`)
+  }
+
+  /*
+   * Sağlayıcı BAŞINA kontrol (KİMLİK-V2.1, 2026-08-14).
+   *
+   * ⚠ Ana şalter tek başına yetmiyor: Apple düğmesi arayüzde pasif
+   * gösteriliyor (hesap yok) ama bu ucu koruyan bir şey yoktu — adresi
+   * elle yazan biri Supabase'e ulaşır ve ham "Unsupported provider"
+   * hatasını görürdü. Arayüzdeki kilit, sunucudaki kilidin yerine geçmez.
+   */
+  const ready = resolveAuthProviders({
+    master: process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED,
+    google: process.env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED,
+    spotify: process.env.NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED,
+    apple: process.env.NEXT_PUBLIC_AUTH_APPLE_ENABLED,
+  }).find((p) => p.id === provider)?.ready
+
+  if (!ready) {
+    return NextResponse.redirect(`${origin}/login?error=provider_disabled`)
   }
 
   // Açık yönlendirme koruması: yalnız aynı-origin göreli yol.

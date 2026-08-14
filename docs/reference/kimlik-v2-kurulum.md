@@ -73,21 +73,52 @@ Ardından **Authentication → URL Configuration**:
 
 ## 4) Bayrakları aç (en son)
 
+> **🔴 2026-08-14 değişikliği:** Artık **iki kademeli** bayrak var.
+> Ana şalter öbeği görünür yapar; sağlayıcı başına şalter o düğmenin
+> *çalışır* olduğunu söyler. Sebep: Efendim'in Apple Developer üyeliği
+> yok, ama Apple düğmesi tasarımda duruyor. Tek bayrak olsaydı Google'ı
+> açmak Apple'ı da açar ve kullanıcıyı hata sayfasına düşürürdü.
+>
+> Kapalı sağlayıcı **gizlenmez** — pasif "yakında" rozetiyle görünür.
+
 **Vercel** → Project Settings → Environment Variables:
 
 ```
-NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED = true
+NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED = true    # ana şalter
+NEXT_PUBLIC_AUTH_GOOGLE_ENABLED    = true
+NEXT_PUBLIC_AUTH_SPOTIFY_ENABLED   = true
+NEXT_PUBLIC_AUTH_APPLE_ENABLED     = false   # hesap yok → pasif kalır
 ```
 
 **Mobil** (`apps/mobile/.env` veya EAS secret):
 
 ```
 EXPO_PUBLIC_AUTH_PROVIDERS_ENABLED = true
+EXPO_PUBLIC_AUTH_GOOGLE_ENABLED    = true
+EXPO_PUBLIC_AUTH_SPOTIFY_ENABLED   = true
+EXPO_PUBLIC_AUTH_APPLE_ENABLED     = false
 ```
 
-> Bayrak `true` olmadan düğmeler **hiç render edilmez** — kod canlıda
-> ama görünmez. Bu bilinçli: sağlayıcı hazır olmadan düğme göstermek
-> kullanıcıyı kırık bir akışa sokar.
+> Ana bayrak `true` olmadan öbek **hiç render edilmez**. Sağlayıcı
+> bayrağı `false` iken düğme görünür ama tıklanamaz — ve sunucu ucu da
+> onu reddeder (arayüzdeki kilit tek başına yeterli değil, test edildi).
+
+### Spotify için ek adım (Google/Apple'dan farklı)
+
+Spotify Developer Dashboard → uygulamanız → **Redirect URIs**:
+
+```
+https://<SUPABASE-PROJE-REF>.supabase.co/auth/v1/callback
+```
+
+> ⚠ Bu, Rosso'nun **veri bağlantısı** için kullandığı redirect'ten
+> AYRIDIR — ikisi de listede durmalı, biri diğerinin yerine geçmez.
+>
+> 🔴 **Backend turunda karar verilecek:** Spotify giriş sağlayıcısı
+> olunca aynı hesabın token'ı iki yerde tutulur (`auth.identities` +
+> `platform_connections`). Hangisinin taze sayılacağı ve giriş akışının
+> hangi izinleri isteyeceği ayrıca kararlaştırılacak — bu belge yalnız
+> panel kurulumunu anlatıyor.
 
 ---
 
@@ -104,30 +135,32 @@ Herhangi biri olmuyorsa `/login?error=…` adresindeki koda bakın:
 
 | Kod | Anlamı |
 | --- | --- |
-| `provider_disabled` | Bayrak `true` değil (adım 4) |
+| `provider_disabled` | Ana bayrak veya o sağlayıcının bayrağı `true` değil (adım 4) |
 | `oauth_start_failed` | Supabase'de sağlayıcı açık değil / anahtar yanlış (adım 3) |
 | `auth_failed` | Redirect URL listesinde eksik (adım 3) |
 
 ---
 
-## Kapsam dışı — bilinçli kararlar
+## Spotify — karar 2026-08-14'te DEĞİŞTİ
 
-**Spotify giriş sağlayıcısı DEĞİL.** Efendim'in ilk kararında geçiyordu
-ama uygulama sırasında ölçülüp dışarıda bırakıldı:
+> ⚠ Bu bölüm eskiden *"Spotify giriş sağlayıcısı DEĞİL"* diyordu.
+> Efendim kararı değiştirdi: **Spotify de giriş/kayıt seçeneği olacak.**
+> Eski gerekçeler silinmedi çünkü hâlâ **çözülmesi gereken riskler**:
 
 1. Rosso'nun Spotify bağlantısı **9 scope** istiyor (playlist yazma,
-   kütüphane değiştirme, kapak yükleme). Bunu giriş ekranında istemek,
-   kullanıcıdan hesap açmadan önce en ağır izinleri istemek olurdu.
+   kütüphane değiştirme, kapak yükleme). Giriş akışının bu izinleri
+   istememesi gerekir — giriş için `user-read-email` yeterli.
+   **→ Backend turunda netleşecek.**
 2. Supabase'in Spotify provider'ı token'ı `auth.identities`'te tutar;
-   bizim veri akışımız aynı hesabın token'ını `platform_connections`'ta
+   veri akışımız aynı hesabın token'ını `platform_connections`'ta
    yönetiyor (yenileme, cooldown, AES şifreleme). İki ayrı yerde iki
-   ayrı token = senkron sorunu.
-3. Planın öngördüğü *"Spotify e-posta vermeyebilir → `spotify_user_id`
-   ile birleştirme"* karmaşıklığı yalnız Spotify **giriş** olursa
-   doğuyordu; **bağlantı** olarak kalınca hiç doğmadı.
+   ayrı token → **hangisi taze?** sorusu cevaplanmalı.
+   **→ Backend turunda netleşecek.**
+3. Spotify e-posta vermeyebilir → `spotify_user_id` ile hesap
+   birleştirme gerekebilir. **→ Backend turunda netleşecek.**
 
-Akış: kullanıcı Google/Apple/e-posta ile **girer**, sonra Spotify'ını
-**bağlar**. Mevcut `/api/spotify/connect` akışı hiç değişmedi.
+**Frontend tarafı bu üç sorudan bağımsız olarak tamamlandı:** üç düğme
+eşit geometride, marka renklerinde, web ve mobilde aynı.
 
 **Hesap birleştirme** Supabase'in kendi davranışına bırakıldı: aynı
 e-posta ile gelen farklı sağlayıcılar tek `auth.users` kaydına bağlanır

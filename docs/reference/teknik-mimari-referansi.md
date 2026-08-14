@@ -624,6 +624,38 @@ Eski `--color-*` adları korundu ve kanonik adlara bağlandı (200+ kullanım ye
 
 **Platform rengi** (yalnızca rozet/chart): Spotify `#1DB954` (YT/Apple renkleri plan 07'de kaldırıldı)
 
+### 5.1 Mobil dokunma fiziği (2026-08-14)
+
+**Kanonik kaynak:** `apps/mobile/src/theme/physics.ts`
+**Bağlayıcı kurallar:** `docs/design/katmanlar/mobil-design.md` §11.2
+
+Renk token'ları gibi, **dokunma hissi de tek kaynaktan** gelir. Bileşende elle
+`stiffness`/`damping` yazmak yasak (hardcoded hex yasağının etkileşim
+karşılığı).
+
+| Dışa açılan | Ne yapar |
+|---|---|
+| `spring(dampingRatio, response)` | Apple'ın iki parametresini RN `Animated.spring`e çevirir |
+| `springs.press/move/momentum/sheet` | İsimli reçeteler — yeni his gerekirse buraya eklenir |
+| `pressScale.card/control/compact` | Yüzey ağırlığına göre ölçek (0.98 / 0.96 / 0.94) |
+| `haptics.selection/tap/snap/success/warning/error` | Yalnız seçim değişimi · eşik · sonuç; sıradan gezinme **almaz** |
+
+Tüketiciler: `usePressPhysics` (hook) · `RowPressable` (satır — ölçek değil
+zemin ışığı) · `IconPressable` (küçük hedef) · `Sheet` (bottom sheet).
+
+**Jest kurulumu:** `GestureHandlerRootView` `App.tsx`'te en dışta olmak
+**zorunda** — yoksa jestler Android'de sessizce çalışmaz (derleme ve
+`expo-doctor` bunu yakalamaz).
+
+**Sheet kapanma kararı:** `apps/mobile/src/lib/sheet-policy.ts` (saf mantık,
+test edilir) — **hız VEYA mesafe**, yalnız mesafe değil.
+
+⚠ **İzin ↔ kütüphane:** yeni native kütüphane eklenirken
+`node_modules/<lib>/android/src/main/AndroidManifest.xml` okunup `app.json`
+→ `blockedPermissions` ile karşılaştırılır. 2026-08-14'te `expo-haptics`
+`VIBRATE` istiyordu ama liste onu **bloke ediyordu**; APK'da tüm haptikler
+ölü olacaktı. Hiçbir otomatik kontrol bunu yakalamaz (`mobil-design.md` §14.1).
+
 **Semantik:** success `#10B981` · error `#EF4444` · info `#3B82F6`
 
 **Living Avatar:** Dominant genre → 15 palet mapping (`GENRE_PALETTES`); sphere animasyon hızları tasarım kimliği (yavaşlatılmaz).

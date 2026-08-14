@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Heart } from 'lucide-react'
 import { toggleTrackLike } from '@/lib/library/like-action'
+import { useToast } from '@/components/ui/toast'
 import styles from './like-button.module.css'
 
 /**
@@ -34,19 +35,37 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [needsReconnect, setNeedsReconnect] = useState(false)
   const [pending, startTransition] = useTransition()
+  const { toast } = useToast()
 
   // Spotify id yoksa beğeni yazılamaz (ZIP'ten gelmiş ama katalogda eşleşmemiş).
   // Buton hiç gösterilmez — tıklanınca hata veren bir buton, olmayan butondan kötü.
   if (!spotifyTrackId) return null
 
-  function onClick() {
+  function onClick(opts?: { sessiz?: boolean }) {
     const next = !liked
     setLiked(next) // iyimser
     setError(null)
 
     startTransition(async () => {
       const res = await toggleTrackLike(spotifyTrackId!, next)
-      if (res.ok) return
+      if (res.ok) {
+        /**
+         * 🔴 KALDIRMA GERİ ALINABİLİR OLMALI (2026-08-14 kullanıcı testi, Ş-29).
+         * 2.686 şarkılık listede her satırda bir kaldır butonu var; yanlış tıklama
+         * şarkıyı Spotify beğenilerinden çıkarıyor ve arayüzde geri dönüş yolu yoktu.
+         * Efendim'in kararı: onay diyaloğu DEĞİL (her tıklamada sormak sürtünme
+         * yaratır) → 5 saniyelik "Geri al" toast'ı.
+         * Yalnız KALDIRMADA gösterilir; beğenmek zaten yıkıcı değil.
+         * `sessiz`: geri alma çağrısının kendisi yeni toast doğurmasın (döngü).
+         */
+        if (!next && !opts?.sessiz) {
+          toast('info', `"${title}" beğenilerden kaldırıldı.`, {
+            durationMs: 5000,
+            action: { label: 'Geri al', onAction: () => onClick({ sessiz: true }) },
+          })
+        }
+        return
+      }
 
       setLiked(!next) // geri al
       if (res.reason === 'blocked') {
@@ -66,7 +85,7 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
     <span className={styles.wrap}>
       <button
         type="button"
-        onClick={onClick}
+        onClick={() => onClick()}
         disabled={pending}
         className={`${styles.btn} ${liked ? styles.btnOn : ''}`}
         aria-pressed={liked}

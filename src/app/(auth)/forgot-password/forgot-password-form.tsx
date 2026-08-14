@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { emailSchema } from '@/lib/auth/validation'
+import { AuthField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
 export function ForgotPasswordForm() {
@@ -64,21 +65,17 @@ export function ForgotPasswordForm() {
         <span className={styles.subtitle}>Sıfırlama bağlantısı gönderelim</span>
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="email">
-          E-posta
-        </label>
-        <input
-          id="email"
-          className={styles.input}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="sen@ornek.com"
-        />
-      </div>
+      <AuthField
+        id="email"
+        label="E-posta"
+        icon="email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={setEmail}
+        disabled={loading}
+        placeholder="sen@ornek.com"
+      />
 
       {error && (
         <p className={styles.error} role="alert">
@@ -90,14 +87,12 @@ export function ForgotPasswordForm() {
         {loading ? 'Gönderiliyor…' : 'Sıfırlama bağlantısı gönder'}
       </button>
 
-      <div className={styles.meta}>
-        <Link className={styles.link} href="/login">
+      <p className={styles.switchLine}>
+        Şifreni hatırladın mı?{' '}
+        <Link className={styles.linkAccent} href="/login">
           Giriş yap
         </Link>
-        <Link className={styles.linkAccent} href="/register">
-          Hesap oluştur
-        </Link>
-      </div>
+      </p>
     </form>
   )
 }

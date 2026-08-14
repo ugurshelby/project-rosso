@@ -114,6 +114,35 @@
   overflow-wrap: anywhere;
 }
 
+/* Toast aksiyonu ("Geri al") — mesajın sağında, metinden ayrışan ama zeminden
+   taşmayan bir düğme. Dokunma hedefi 44px (mobil kuralı); görsel yükseklik
+   negatif margin ile korunur, şerit şişmez. */
+.action {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding: 12px var(--space-3);
+  margin-block: -12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.action:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.action:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;

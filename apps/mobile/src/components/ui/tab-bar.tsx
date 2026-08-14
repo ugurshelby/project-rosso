@@ -18,6 +18,7 @@
 import React from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+import { haptics } from '@/theme/physics'
 import { Text } from './text'
 
 export interface TabItem<T extends string> {
@@ -52,6 +53,14 @@ export function TabBar<T extends string>({
           <Pressable
             key={item.value}
             onPress={() => onChange(item.value)}
+            /*
+             * 🔴 K2 (2026-08-14): seçim değişimi haptiği. Yalnız GERÇEKTEN
+             *    değiştiğinde — zaten aktif sekmeye basmak bir değişim
+             *    değildir (`apple-design` §13.1 Causality).
+             */
+            onPressIn={() => {
+              if (!aktif) haptics.selection()
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: aktif }}
             accessibilityLabel={

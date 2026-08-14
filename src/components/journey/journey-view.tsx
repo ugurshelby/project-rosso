@@ -455,7 +455,14 @@ export function JourneyView({
                       {yearCovers.length >= 3 && (
                         <div className={styles.podium}>
                           <div className={`${styles.podiumSlot} ${styles.podiumSide}`}>
-                            <div className={styles.podiumArtWrap}>
+                            {/* Kapaklar artık şarkı detayına gider (2026-08-14, Ş-21):
+                                dashboard'da aynı kapaklar tıklanabilirken Journey'de
+                                ölüydüler — kullanıcı gördüğü şarkının detayına geçemiyordu. */}
+                            <Link
+                              href={`/track/${yearCovers[1]!.trackId}`}
+                              className={styles.podiumArtWrap}
+                              aria-label={`${yearCovers[1]!.title} — ${yearCovers[1]!.artist}`}
+                            >
                               <CoverArt
                                 kind="track"
                                 id={yearCovers[1]!.trackId}
@@ -465,7 +472,7 @@ export function JourneyView({
                                 className={styles.podiumCoverFill}
                                 fallback={<Music size={14} aria-hidden />}
                               />
-                            </div>
+                            </Link>
                             <span className={styles.podiumRank}>#2</span>
                             <span className={styles.podiumTitle} title={yearCovers[1]!.title}>
                               {displayTrackTitle(yearCovers[1]!.title)}
@@ -473,7 +480,11 @@ export function JourneyView({
                             <span className={styles.podiumArtist}>{yearCovers[1]!.artist}</span>
                           </div>
                           <div className={`${styles.podiumSlot} ${styles.podiumCenter}`}>
-                            <div className={styles.podiumArtWrap}>
+                            <Link
+                              href={`/track/${yearCovers[0]!.trackId}`}
+                              className={styles.podiumArtWrap}
+                              aria-label={`${yearCovers[0]!.title} — ${yearCovers[0]!.artist}`}
+                            >
                               <CoverArt
                                 kind="track"
                                 id={yearCovers[0]!.trackId}
@@ -483,7 +494,7 @@ export function JourneyView({
                                 className={styles.podiumCoverFill}
                                 fallback={<Music size={18} aria-hidden />}
                               />
-                            </div>
+                            </Link>
                             <span className={`${styles.podiumRank} ${styles.podiumRankCenter}`}>#1</span>
                             <span className={styles.podiumTitleCenter} title={yearCovers[0]!.title}>
                               {displayTrackTitle(yearCovers[0]!.title)}
@@ -491,7 +502,11 @@ export function JourneyView({
                             <span className={styles.podiumArtist}>{yearCovers[0]!.artist}</span>
                           </div>
                           <div className={`${styles.podiumSlot} ${styles.podiumSide}`}>
-                            <div className={styles.podiumArtWrap}>
+                            <Link
+                              href={`/track/${yearCovers[2]!.trackId}`}
+                              className={styles.podiumArtWrap}
+                              aria-label={`${yearCovers[2]!.title} — ${yearCovers[2]!.artist}`}
+                            >
                               <CoverArt
                                 kind="track"
                                 id={yearCovers[2]!.trackId}
@@ -501,7 +516,7 @@ export function JourneyView({
                                 className={styles.podiumCoverFill}
                                 fallback={<Music size={14} aria-hidden />}
                               />
-                            </div>
+                            </Link>
                             <span className={styles.podiumRank}>#3</span>
                             <span className={styles.podiumTitle} title={yearCovers[2]!.title}>
                               {displayTrackTitle(yearCovers[2]!.title)}
@@ -515,16 +530,21 @@ export function JourneyView({
                         <div className={styles.mosaicMarqueeWrap}>
                           <Marquee
                             items={yearCovers.slice(3).map((cv) => (
-                              <CoverArt
+                              <Link
                                 key={cv.trackId}
-                                kind="track"
-                                id={cv.trackId}
-                                src={cv.imageUrl ? sizedUrl(cv.imageUrl, 72) : null}
-                                size={72}
-                                alt={`${cv.artist} — ${cv.title}`}
-                                className={styles.mosaicCover}
-                                fallback={<Music size={14} aria-hidden />}
-                              />
+                                href={`/track/${cv.trackId}`}
+                                aria-label={`${cv.title} — ${cv.artist}`}
+                              >
+                                <CoverArt
+                                  kind="track"
+                                  id={cv.trackId}
+                                  src={cv.imageUrl ? sizedUrl(cv.imageUrl, 72) : null}
+                                  size={72}
+                                  alt={`${cv.artist} — ${cv.title}`}
+                                  className={styles.mosaicCover}
+                                  fallback={<Music size={14} aria-hidden />}
+                                />
+                              </Link>
                             ))}
                             keyOf={(i) => `${yearCovers.slice(3)[i % yearCovers.slice(3).length]!.trackId}-${i}`}
                             ariaLabel={`${y.year} yılından diğer şarkılar`}

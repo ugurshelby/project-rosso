@@ -52,6 +52,7 @@ import { useRecapArchiveNavigation } from '@/navigation/recap-archive-link'
 import { useImmersiveTabBar } from '@/navigation/use-immersive-tab-bar'
 import type { RecapStackParams } from '@/navigation/RecapNavigator'
 import { colors, space } from '@/theme/tokens'
+import { haptics } from '@/theme/physics'
 
 type Props = NativeStackScreenProps<RecapStackParams, 'JourneyImmersive'>
 
@@ -223,7 +224,24 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
       if (primary?.index != null) {
         viewableIndexRef.current = primary.index
         const y = years[primary.index]?.year
-        if (y) setActiveYear(y)
+        if (y) {
+          /*
+           * 🔴 K4 (2026-08-14) — YIL EŞİĞİ. Journey'de yıl değişimi
+           *    anlatının bölüm geçişidir (`physics.ts` ② sınıfı: eşik).
+           *    Kullanıcı kaydırırken ekrana bakıyor olsa bile, dokunsal
+           *    işaret "bir dönemi geride bıraktın" der — Journey'nin
+           *    çekirdek fikri tam olarak budur
+           *    ([[rosso-journey-pattern-recognition-cekirdek]]).
+           *
+           * ⚠ Yalnız GERÇEKTEN değiştiğinde: `onViewableItemsChanged` aynı
+           *   yıl için tekrar tekrar tetiklenebilir; her çağrıda titretmek
+           *   kaydırma boyunca sürekli titreşim üretirdi (§13.3 Utility).
+           */
+          setActiveYear((onceki) => {
+            if (onceki !== y) haptics.selection()
+            return y
+          })
+        }
       }
     },
     [years],

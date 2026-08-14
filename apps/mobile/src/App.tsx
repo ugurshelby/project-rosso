@@ -1,6 +1,7 @@
 import React from 'react'
 import { StatusBar } from 'expo-status-bar'
 import { View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { AuthProvider, useAuth } from '@/lib/auth'
@@ -56,18 +57,32 @@ export default function App() {
   }
 
   return (
-    <ErrorBoundary>
-      <SafeAreaProvider>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={queryPersistOptions}
-        >
-          <AuthProvider>
-            <StatusBar style="light" />
-            <Gate />
-          </AuthProvider>
-        </PersistQueryClientProvider>
-      </SafeAreaProvider>
-    </ErrorBoundary>
+    /*
+     * 🔴 K3 (2026-08-14) — `GestureHandlerRootView` EN DIŞTA olmak zorunda.
+     *
+     * ⚠ Bu, sessizce başarısız olan bir kurulum adımıdır: kök view olmadan
+     *   `react-native-gesture-handler` jestleri **Android'de hiç çalışmaz**,
+     *   ama uygulama açılır, derleme geçer, hata da vermez. Yani `expo
+     *   export` ve `expo-doctor` bunu YAKALAYAMAZ — §20.7'nin "doctor temiz
+     *   dese bile ayrı ölçülür" dersinin aynı sınıfı.
+     *
+     * ⚠ `flex: 1` şart; verilmezse kök view sıfır yükseklikte kalır ve tüm
+     *   ekran boş görünür.
+     */
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ErrorBoundary>
+        <SafeAreaProvider>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={queryPersistOptions}
+          >
+            <AuthProvider>
+              <StatusBar style="light" />
+              <Gate />
+            </AuthProvider>
+          </PersistQueryClientProvider>
+        </SafeAreaProvider>
+      </ErrorBoundary>
+    </GestureHandlerRootView>
   )
 }

@@ -6,6 +6,7 @@ import { ArchiveByYear } from '@/components/recap/archive-by-year'
 import { JourneyCard } from '@/components/journey/journey-card'
 import { getLatestMonthlyRecap, getLatestYearlyRecap, listRecaps } from '@/lib/recap/read'
 import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
+import { donemEtiketiTr } from '@/lib/recap/period-label'
 import styles from './recap.module.css'
 
 // Recap sayfası: tamamlanmış aylık/yıllık recaplar + arşiv bento grid.
@@ -79,7 +80,8 @@ export default async function RecapPage() {
                 >
                   <span className={styles.archiveCoverLayer} aria-hidden />
                   <span className={styles.recapCardEyebrow}>Son Aylık</span>
-                  <span className={styles.recapCardTitle}>{lastMonthlyRecap.period_label}</span>
+                  {/* Yalnız GÖSTERİM çevrilir; href ve kapak tohumu ham etiketi kullanır. */}
+                  <span className={styles.recapCardTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
                   <span className={styles.recapCardCTA}>Aç →</span>
                 </Link>
               ) : (
@@ -99,7 +101,7 @@ export default async function RecapPage() {
                 >
                   <span className={styles.archiveCoverLayer} aria-hidden />
                   <span className={styles.recapCardEyebrow}>Son Yıllık</span>
-                  <span className={styles.recapCardTitle}>{lastYearlyRecap.period_label}</span>
+                  <span className={styles.recapCardTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
                   <span className={styles.recapCardCTA}>Aç →</span>
                 </Link>
               ) : (

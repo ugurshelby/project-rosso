@@ -65,9 +65,259 @@
   min-width: 0;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   YILIN SAHNESİ — 2026-08-13, Efendim'in doğrudan talimatı
+   ══════════════════════════════════════════════════════════════════════════
+
+   Efendim: *"arka plan ışık ve renk geçişleri... yılların karakteri yok
+   veriye göre... sessiz lüks algısı yok... journey beni yolculuğa
+   çıkarsın, bir yolculuk filmi gibi, odyssey gibi, sinematik."*
+
+   Ölçülen sorun (canlı kareler): her yıl aynı düz zemin üzerinde aynı
+   üç gri kutuyla anlatılıyordu. Renk değişiyordu, IŞIK değişmiyordu.
+
+   Çözüm: her yıl kendi ışığını taşır. `--y-angle` (dağınıklıktan) ve
+   `--y-focus-x` (keşiften) JS'ten geliyor — iki yıl asla aynı ışık
+   altında durmaz. */
+
 .yearBlock {
   scroll-margin-top: 56px;
   min-width: 0;
+  position: relative;
+  /* Yılın kendi atmosferi bloğun sınırlarını taşmasın. */
+  isolation: isolate;
+}
+
+/*
+ * Yılın ışığı — bloğun ARKASINDA duran, sınırsız görünen bir hüzme.
+ *
+ * `position: absolute` + negatif inset: ışık kartların dışına taşar,
+ * böylece bir "kutu içinde gradyan" değil, sahneyi saran bir aydınlanma
+ * gibi okunur. Sinema referansı: tek kaynaklı yan ışık.
+ *
+ * ⚠ `filter: blur()` KULLANILMIYOR — tam sayfa boyutunda blur her
+ * scroll karesinde yeniden hesaplanır ve uzun sayfada kare düşürür.
+ * Aynı yumuşaklık `radial-gradient`in kendi geçişiyle bedelsiz elde
+ * ediliyor (aynı teknik dashboard-atmosphere.css'te de kullanıldı).
+ */
+.yearBlock::before {
+  content: '';
+  position: absolute;
+  inset: -12% -20% -8%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      120% 65% at var(--y-focus-x, 50%) 12%,
+      color-mix(in srgb, var(--y-from, #1a1a2e) 55%, transparent) 0%,
+      transparent 62%
+    ),
+    linear-gradient(
+      var(--y-angle, 180deg),
+      color-mix(in srgb, var(--y-from, #1a1a2e) 30%, transparent) 0%,
+      transparent 55%
+    );
+  opacity: 0.9;
+}
+
+/* ── Manşet: o yılın tek cümlesi ─────────────────────────────────────────
+   Efendim: *"ben kullanıcı olarak baktığımda yalnızca 'bu yıl şu kadar
+   dinlemişim' diyorum ama tasarım bunu bana iyi göstermiyor."*
+
+   Manşet, yılın en ayırt edici sinyalini ekranın en büyük öğesi yapar.
+   Boyut `--y-manset` ile JS'ten gelir (sahne ağırlığı) — sabit değil. */
+
+.manset {
+  margin: var(--space-4) 0 0;
+  /*
+   * Grid — flex değil. `align-items: baseline` ile denendi ve etiket
+   * manşetin sağ ALTINA sıkıştı (900 ağırlıklı devasa rakamın baseline'ı
+   * çok aşağıda kalıyor). Grid'de etiket kendi satırında, rakamın sol
+   * kenarına hizalı: Swiss tipografi mantığı, göz tek bir dikey eksende
+   * kalıyor.
+   */
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.mansetDeger {
+  font-family: var(--font-journey-sans);
+  font-weight: 900;
+  /* Ölçek sahneden; `min()` ile dar ekranda taşmayı keser. */
+  font-size: min(var(--y-manset, 4rem), 22vw);
+  /*
+   * apple-design §15: metin büyüdükçe tracking NEGATİFE, leading
+   * SIKIYA gider. Tek bir sabit değer her boyutta yanlıştır — bu
+   * yüzden ölçekle birlikte değişiyor.
+   */
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  color: #fff;
+  /* Işığın metnin üstüne düşmesi — sessiz lüks, düz beyaz değil. */
+  background: linear-gradient(
+    175deg,
+    #fff 0%,
+    color-mix(in srgb, var(--y-accent) 22%, #fff) 78%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mansetEtiket {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--y-accent) 45%, rgba(255, 255, 255, 0.62));
+  white-space: nowrap;
+  /* Rakamın sol kenarına hizalı dursun — optik düzeltme. */
+  padding-left: 0.06em;
+}
+
+/*
+ * `%` işareti rakamdan küçük olmalı.
+ *
+ * Canlı kontrolde görüldü: "%95"te yüzde işareti 95 kadar büyük
+ * basılıyordu ve rakamın önünde bir duvar gibi duruyordu. Tipografide
+ * yüzde/para işaretleri rakamla aynı ağırlıkta olmaz — göz rakamı
+ * okumalı, işareti tanımalı.
+ *
+ * `em` kullanılıyor: manşet ölçeği yıldan yıla değiştiği için sabit px
+ * her boyutta yanlış olurdu.
+ */
+.mansetIsaret {
+  font-size: 0.5em;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin-right: 0.08em;
+  /*
+   * ⚠ `vertical-align` + `opacity` KULLANILMIYOR.
+   *
+   * Canlı kontrolde `%` işareti tamamen KAYBOLDU ("95" yazıyordu).
+   * Kök neden: ebeveyn `.mansetDeger` gradyanı `background-clip: text`
+   * + `-webkit-text-fill-color: transparent` ile boyuyor. Çocuk
+   * eleman kendi kutusuyla o gradyanın DIŞINA taşınca (vertical-align
+   * kaydırması) dolgusuz kalıyor ve görünmez oluyor; `opacity` de
+   * şeffaf metni daha da siliyordu.
+   *
+   * Çözüm: işaret gradyanı miras almak yerine kendi düz rengini alır.
+   * Böylece her koşulda görünür ve hiyerarşi korunur.
+   */
+  -webkit-text-fill-color: color-mix(in srgb, var(--y-accent) 30%, #fff);
+  color: color-mix(in srgb, var(--y-accent) 30%, #fff);
+}
+
+/*
+ * Sahne türüne göre ince ayrımlar — aynı kompozisyon tekrarlanmasın.
+ * `data-sahne` JS'ten geliyor (yil-sahnesi.ts).
+ */
+
+/* Keşif yılı: manşet ufka bakar — hafif yukarı, geniş nefes. */
+.yearBlock[data-sahne='kesif'] .manset {
+  margin-top: var(--space-5);
+}
+
+/* Bağlılık yılı: sıkı, içe kapalı — manşet yıl rakamına yaklaşır. */
+.yearBlock[data-sahne='baglilik'] .manset {
+  margin-top: var(--space-2);
+}
+
+/* Sakin yıl: manşet küçülür ve geri çekilir — boşluk konuşur (§6). */
+.yearBlock[data-sahne='sakin'] .mansetDeger {
+  opacity: 0.72;
+}
+
+/* ── Tekrarı kes ─────────────────────────────────────────────────────────
+   Manşet bir sinyali sahiplendiğinde, alttaki kart AYNI sayıyı ikinci kez
+   dev puntoyla bağırmamalı. Canlı kontrolde görüldü: "%95" bir manşette
+   bir de keşif kartında yan yana duruyordu — tekrar, sessiz lüksün tam
+   tersi.
+
+   Kart tamamen gizlenmiyor (yanındaki yeni sanatçı / toplam sanatçı
+   kırılımı hâlâ değerli); yalnız devasa rakam sakinleşiyor ve
+   ikincil bilgiye dönüşüyor. */
+
+.yearBlock[data-sahne='kesif'] .cellDiscovery .bigNum,
+.yearBlock[data-sahne='hacim'] .cellVolume .bigNum {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  opacity: 0.55;
+  letter-spacing: -0.01em;
+}
+
+/* Dağılma yılında "N farklı tür" manşette; kartta sessizleşir. */
+.yearBlock[data-sahne='dagilma'] .genreSub {
+  opacity: 0.5;
+}
+
+/* ── Sinematik geçiş: yıl sahnesi scroll'la yaşar ────────────────────────
+   Efendim: *"scroll deneyimi... journey beni yolculuğa çıkarsın, bir
+   yolculuk filmi gibi."*
+
+   `animation-timeline: view()` — scroll'a BAĞLI, zamana değil. Kullanıcı
+   kaydırmayı durdurursa animasyon da durur; geri kaydırırsa geri sarar.
+   Bu, apple-design §3'ün ("her animasyon kesilebilir ve geri
+   döndürülebilir olmalı") CSS'teki en saf karşılığı — JS scroll
+   dinleyicisi yok, ana iş parçacığı boş, kesilme bedava.
+
+   ⚠ `motion`un `whileInView`'ı BURAYA uygun değildi: o bir kez tetiklenip
+   sabit süreli çalışır, scroll'u geri aldığınızda geri sarmaz. Yıl
+   kapağındaki mevcut `whileInView` giriş animasyonu korunuyor (ilk
+   belirme için doğru); bu katman onun üstüne SÜREKLİ bir sahne
+   hareketi ekliyor. */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .manset {
+      /*
+       * Manşet, sahneye girerken derinlikten gelir ve çıkarken geri
+       * çekilir. Ölçek farkı küçük (0.94 → 1) — abartılı zoom ucuz
+       * durur; sinema dilinde kamera yavaşça yaklaşır.
+       */
+      animation: mansetSahne linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 42%;
+      will-change: transform, opacity;
+    }
+
+    /*
+     * Yılın ışığı scroll'la nefes alır. Işığın kendisi hareket etmiyor —
+     * yalnız yoğunluğu değişiyor, bu yüzden `opacity` (compositor'da
+     * bedava) yeterli; `background-position` gibi pahalı bir özelliğe
+     * gerek yok.
+     */
+    .yearBlock::before {
+      animation: sahneIsigi linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+
+@keyframes mansetSahne {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sahneIsigi {
+  /* Sahneye girerken ışık yükselir, ortada doruğa çıkar, çıkarken söner. */
+  0% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
 }
 
 .yearHead {

@@ -14,23 +14,58 @@
 1. HANGİ KATMAN?  →  2. design.md OKU (bağlayıcı)
                   →  3. Skill seç ve uygula
                   →  4. rosso-frontend ile DENETLE
+                  →  5. GÖZLE BAK (ekran görüntüsü)
 ```
 
 Frontend işi gelince sorma: katmanı belirle, `design.md`'yi oku, skill'i seç,
-uygula, müfettişle denetle.
+uygula, müfettişle denetle, **sonucu gözünle gör.**
+
+### ⚠ Adım 5 neden eklendi (2026-08-13)
+
+Journey/Playlists turunda **build + test + type-check ÜÇÜ DE yeşilken**
+üç görsel kusur vardı ve hiçbiri otomatik doğrulamaya takılmadı:
+
+| Kusur | Neden testler yakalayamaz |
+|---|---|
+| `%95` manşette ve kartta İKİ KEZ | İkisi de doğru veriyi doğru render ediyor |
+| `%` işareti tamamen kayboldu | `background-clip: text` + `vertical-align` etkileşimi — DOM'da öğe var, boyası yok |
+| Hero dokusu yarım kaldı | Maske açısı yanlıştı; CSS geçerli, sonuç yanlış |
+
+Üçü de yalnız kareler tek tek incelenerek görüldü:
+
+```bash
+MSYS_NO_PATHCONV=1 node scripts/sayfa-goruntusu.mjs --rota /journey --cihaz desktop
+```
+
+Betik sayfayı **viewport viewport** kaydeder (desktop/tablet/mobil, zoom
+%100). Ayrıntı: `skill-haritasi.md` → "Görsel doğrulama".
+
+> **Kural:** görsel bir iş bitti denmeden önce en az bir cihazda kareler
+> gözden geçirilir. "Yeşil build" bir tasarımın doğru göründüğünü
+> KANITLAMAZ — yalnız çöküp çökmediğini söyler.
 
 ## 2. Katman → dosya → skill
 
 | Katman | ★ Bağlayıcı dosya | Skill |
 |---|---|---|
-| **Dashboard** (çapa) · sosyal · taste | `docs/design/katmanlar/dashboard-design.md` | `ui-ux-pro-max` |
-| **Recap & Journey** (story ekranları, `/journey`) | `katmanlar/recap-journey-design.md` | `design-taste-frontend` |
+| **HER UI İŞİNDE** (katmandan bağımsız) | — | **`apple-design`** ⭐ |
+| **Dashboard** (çapa) · sosyal · taste | `docs/design/katmanlar/dashboard-design.md` | `apple-design` + `ui-ux-pro-max` |
+| **Recap & Journey** (story ekranları, `/journey`) | `katmanlar/recap-journey-design.md` | `apple-design` + `design-taste-frontend` |
 | **Admin** (`apps/admin`) | `katmanlar/admin-design.md` | `ui-ux-pro-max` |
 | **Landing** (`/`, pricing, blog, help) | `katmanlar/landing-design.md` | `design-taste-frontend` + `high-end-visual-design` |
-| **Mobil** (`apps/mobile`) | `katmanlar/mobil-design.md` | `react-native-skills` |
+| **Mobil** (`apps/mobile`) | `katmanlar/mobil-design.md` | `apple-design` + `react-native-skills` |
 | Mevcut UI yükseltme | katmanın design.md'si | `redesign-existing-projects` |
+| Motion kurma / denetleme | — | `animate` · `review-animations` · `improve-animations` |
 | Erişilebilirlik · React kalite | — | `accesslint-scan` · `web-design-guidelines` · `react-best-practices` |
 | **HER İŞİN SONUNDA** | katmanın design.md'si | **`rosso-frontend` (müfettiş)** |
+
+> ⭐ **`apple-design` Rosso'nun frontend varsayılan dilidir** (Efendim,
+> 2026-08-13: *"asıl istediğim iOS hissi, apple design language"*).
+> Admin ve Landing dışındaki her UI işinde katmanın `design.md`'siyle
+> BİRLİKTE yüklenir. Detay: `skill-haritasi.md`.
+>
+> ⚠ Admin bilinçli olarak dışarıda: operatör paneli, ürün yüzeyi değil —
+> kendi `admin-design.md` dili geçerli (ops-teal, yoğun bilgi).
 
 ## 3. Otorite ve seçim kuralları
 

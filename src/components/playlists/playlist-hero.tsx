@@ -1,15 +1,27 @@
 import Link from 'next/link'
-import { Heart, Plus, Sparkle } from 'lucide-react'
+import { Plus, Sparkle } from 'lucide-react'
 import styles from './playlist-hero.module.css'
 
 interface PlaylistHeroProps {
   playlistCount: number
-  platformCount: number
+  /**
+   * ⚠ Artık GÖSTERİLMİYOR (2026-08-13). Rosso saf Spotify olduğu için
+   * "1 Platform" rozeti hiçbir bilgi taşımıyordu; hero özeti "N liste ·
+   * N şarkı"ya indi. Prop imzada kalıyor — çağıran sayfayı bozmamak ve
+   * çok platform geri gelirse yeniden bağlayabilmek için.
+   */
+  platformCount?: number
   trackCount: number
   /** Aksiyon şeridi — yalnız bağlı platform varsa anlamlı. */
   showActions?: boolean
   /** Aylık otomatik playlist kuralı açık mı? (butonda nokta göstergesi) */
   autoPlaylistEnabled?: boolean
+  /**
+   * Kütüphaneden seçilmiş kapak URL'leri — hero'nun arka plan dokusu.
+   * 2026-08-13: hero artık kütüphanenin KENDİSİNDEN doğuyor (aşağıdaki
+   * açıklama). Boş dizi güvenli: doku hiç render edilmez.
+   */
+  coverUrls?: string[]
 }
 
 /**
@@ -27,35 +39,60 @@ interface PlaylistHeroProps {
  */
 export function PlaylistHero({
   playlistCount,
-  platformCount,
   trackCount,
   showActions = false,
   autoPlaylistEnabled = false,
+  coverUrls = [],
 }: PlaylistHeroProps) {
-  const stats: Array<{ value: string; label: string }> = [
-    { value: playlistCount.toLocaleString('tr-TR'), label: 'Playlist' },
-    { value: platformCount.toLocaleString('tr-TR'), label: 'Platform' },
-    { value: trackCount.toLocaleString('tr-TR'), label: 'Şarkı' },
-  ]
+  /*
+   * ── Sayılar tek cümleye indi (2026-08-13) ──────────────────────────────
+   *
+   * Önceki hâlde sağda üç ayrı istatistik bloğu vardı: `114 Playlist ·
+   * 1 Platform · 5.731 Şarkı`. Canlı karede görüldü: başlıktan kopuk,
+   * dashboard'dan alınmış bir widget gibi duruyor ve "1 Platform"
+   * hiçbir şey söylemiyor (tek platform zaten Spotify).
+   *
+   * Apple/Spotify kütüphane başlıklarında sayı bir ROZET değil, başlığın
+   * altındaki sakin bir alt satırdır. Bilgi aynı, gürültü yok.
+   */
+  const ozet = playlistCount > 0
+    ? `${playlistCount.toLocaleString('tr-TR')} liste · ${trackCount.toLocaleString('tr-TR')} şarkı`
+    : 'Tüm platformlardaki kütüphanen'
+
+  /*
+   * Hero dokusu: kütüphanenin kendi kapakları.
+   *
+   * Efendim: *"hero section ve liste formatı bana spotify gibi
+   * gelmeli... daha sinematik ve estetik."*
+   *
+   * Spotify/Apple Music'te kütüphane başlığı boş bir zemin üstünde
+   * durmaz — içeriğin kendisi arka planı boyar. Burada ilk 5 kapak
+   * bulanık bir doku olarak hero'nun arkasına yerleşiyor: sayfa her
+   * kullanıcıda FARKLI görünüyor, çünkü kütüphane farklı.
+   *
+   * 5 seçildi: daha azı desen oluşturmuyor, daha fazlası lapa oluyor.
+   */
+  const doku = coverUrls.filter(Boolean).slice(0, 5)
 
   return (
     <header className={styles.hero}>
+      {doku.length > 0 && (
+        <div className={styles.heroDoku} aria-hidden>
+          {doku.map((url, i) => (
+            <span
+              key={`${url}-${i}`}
+              className={styles.heroDokuTile}
+              style={{ backgroundImage: `url(${url})` }}
+            />
+          ))}
+        </div>
+      )}
+
       <div className={styles.headRow}>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>Playlist&apos;ler</h1>
-          <p className={styles.subtitle}>Tüm platformlardaki kütüphanene</p>
+          <p className={styles.subtitle}>{ozet}</p>
         </div>
-
-        {playlistCount > 0 && (
-          <dl className={styles.stats}>
-            {stats.map((s) => (
-              <div key={s.label} className={styles.stat}>
-                <dt className={styles.statLabel}>{s.label}</dt>
-                <dd className={styles.statValue}>{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
       </div>
 
       {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
@@ -86,13 +123,17 @@ export function PlaylistHero({
             <span className={styles.heroCardDesc}>Gününün farklı sen&apos;leri</span>
           </Link>
 
-          <Link href="/playlists/liked" className={styles.heroCard}>
-            <span className={styles.heroCardIcon}>
-              <Heart size={18} strokeWidth={1.75} aria-hidden />
-            </span>
-            <span className={styles.heroCardTitle}>Liked</span>
-            <span className={styles.heroCardDesc}>Beğendiğin şarkılar</span>
-          </Link>
+          {/*
+            ⚠ "Liked" kartı KALDIRILDI (2026-08-13).
+
+            Canlı karede görüldü: "Liked" hem burada bir kart, hem hemen
+            altında tam genişlikte "Beğenilen Şarkılar · 2.686 şarkı"
+            satırı olarak İKİ KEZ duruyordu. Alttaki satır daha bilgili
+            (şarkı sayısı + açıklama taşıyor), dolayısıyla kart gereksiz
+            tekrardı.
+
+            Bir şey iki kez söylenmez — sessiz lüksün ilk kuralı.
+          */}
         </div>
       )}
     </header>

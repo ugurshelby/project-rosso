@@ -203,6 +203,65 @@ Bu katman **en riskli** — metin görsel üstünde duruyor:
 | Devasa, cesur tipografi | Dashboard ölçeğinde küçük metin |
 | Bodoni'yi Journey'de kullan | Bodoni'yi Dashboard'a taşı |
 | Ölçüm raporu ("14 gün") | Kişilik yorumu ("Kaotik ruh") |
+| Her yıl kendi kompozisyonunu alsın | Her yılı aynı şablonla bas |
+| Bir sinyali BİR kez göster | Aynı sayıyı manşette ve kartta tekrarla |
+
+---
+
+## 10.1 Yılın karakteri — BAĞLAYICI (2026-08-13, Efendim'in talimatı)
+
+> Efendim: *"yıllara göre renk geçişleri zayıf, yılların karakteri yok
+> veriye göre... ben kullanıcı olarak baktığımda yalnızca 'bu yıl şu
+> kadar dinlemişim' diyorum ama tasarım bunu bana iyi göstermiyor."*
+
+**Ölçülen kök neden:** renk yalnız yolculuktaki KONUMDAN türüyordu
+(`index / total`). Aynı sıradaki iki yıl, verileri ne kadar farklı
+olursa olsun birebir aynı görünüyordu.
+
+### Kural 1 — Renk iki katmanlıdır
+
+```
+konum gradyanı (yolculuk hissi)  ×  yılın kendi verisi (karakter)
+```
+
+| Sinyal | Görsel karşılığı | Kod |
+|---|---|---|
+| Yoğunluk (`playCount`/zirve) | ışık gücü + doygunluk | `applyYearCharacter` |
+| Keşif (`discoveryRate`) | sıcaklık: ufuk mavisi ↔ oda amberi | `applyYearCharacter` |
+| Dağınıklık (`genreVariety`) | ışık açısı (155°–215°) | `characterAngle` |
+
+⚠ `accent` beyaz metin taşıyor. Karakter bindirmesi WCAG tabanını
+bozmamalı — luminance tavanı **hesapla** bulunur (`1.05/(L+0.05) ≥ 4.5
+→ L ≤ 0.1833`), göz kararıyla değil. Bu dosyada iki kez göz kararı
+denendi ve iki kez ölçüm çürüttü (1.9:1 ve 3.82:1).
+
+### Kural 2 — Her yılın bir MANŞETİ vardır
+
+O yılın en ayırt edici sinyali (hacim · keşif · bağlılık · dağılma) dev
+basılır; boyutu sahne ağırlığından gelir (`yil-sahnesi.ts`). Manşet o
+sayfanın kahramanıdır — **yıl rakamından büyük olmalıdır**, yıl yalnız
+adrestir.
+
+Seçim sabit eşikle değil **kıyasla** yapılır: sabit eşik az dinleyen
+kullanıcıda hiçbir yılı manşet yapmaz, çok dinleyende hepsini yapar —
+iki durumda da ritim ölür.
+
+Ayırt edici sinyali olmayan yıl `sakin` kalır; zorla manşet üretilmez
+(§6 — boşluk konuşur).
+
+### Kural 3 — Tekrar yasağı
+
+Manşet bir sinyali sahiplendiyse, aynı sayı alttaki kartta ikinci kez
+dev puntoyla basılmaz. Kart tamamen gizlenmez (kırılımı değerlidir),
+yalnız sakinleşir.
+
+### Kural 4 — Scroll'a bağlı hareket
+
+Sahne hareketi `animation-timeline: view()` ile kurulur — zamana bağlı
+`@keyframes` veya bir kez tetiklenen `whileInView` ile DEĞİL. Sebep:
+scroll'a bağlı animasyon kullanıcı durduğunda durur, geri aldığında geri
+sarar (apple-design §3: *"her animasyon kesilebilir ve geri
+döndürülebilir olmalı"*). JS scroll dinleyicisi kullanılmaz.
 
 ---
 

@@ -76,81 +76,43 @@ zaten bitmişti, E ayrı faza bırakıldı.
 
 
 
-### 🔵 FAZ PROFİL-REDESIGN — kod bitti, Efendim görsel onayı kaldı
+### 🔵 FRONTEND TASARIM TURLARI — kod bitti, Efendim görsel onayı kaldı
 
-> Efendim kararı (2026-08-13): profil sayfası masaüstü+mobil ekran görüntüsü
-> incelemesi sonrası doğrudan talimat (Desktop = editorial Bento profile,
-> Mobile = curated profile with tabs). Uygulandı ve doğrulandı
-> (`logs/2026-08-13.md`): `src/components/social/public-profile-view.tsx`
-> + `.module.css` — `/profile` ve `/u/[username]` ikisi de aynı bileşeni
-> kullandığı için tek yerden düzeltme yeterliydi.
+> 2026-08-13'te **tek günde 7 tasarım turu** yapıldı; hepsinin kod tarafı
+> bitti, doğrulandı, canlıda. Ayrıntılar `logs/2026-08-13.md`'de tur tur
+> yazılı — buraya kopyalanmıyor (Belge Yaşam Döngüsü: bu dosya yalnız
+> AÇIK işleri taşır).
 >
-> **Yapıldı:** Desktop (≥900px) Hero Anchor (galeri 320→360px, güçlü gölge,
-> sticky) + Bento boyut varyasyonu (`.cardWide` span 2: Dinleme Yoğunluğu,
-> Seri&Tür Spektrumu) + whitespace artışı (`--space-4`→`--space-5/6`) ·
-> Mobil (<720px) Tab Composition (Özet/Müzik/İstatistik, `motion layoutId`
-> pill — `PeriodSelector` deseni) + Horizontal Carousel (En Çok Dinlenen
-> Sanatçı/Şarkı, `scroll-snap`, kendi `overflow-x` kabında) + Sticky Compact
-> Header (`IntersectionObserver` sentinel, scroll listener değil — proje
-> performans deseni) · Touch target 44px (`identityWord`, `countBtn`
-> `::after` genişletme) · Data viz dinamizmi (Tür Haritası en baskın tür
-> için doygun gradient + dar/kırpılı glow).
+> | Tur | Kapsam |
+> |---|---|
+> | DASHBOARD-REDESIGN 1+2 | 3-kolon → 12-kolon Bento · glass derinliği · album accent |
+> | PROFİL-REDESIGN | Desktop Hero Anchor · mobil Tab composition + carousel |
+> | ART-DIRECTION (+PROFİL, 2 tur) | Desktop kimliği · 4 basamaklı yüzey rampası · Kimlik Afişi |
+> | SOSYAL-IOS | iOS etkileşim dili · görünmeyen kahramanlar · mobil |
+> | SİNEMATİK | Journey yıl karakteri (veri→renk + manşet) · Playlists hero |
 >
-> **`rosso-frontend` denetiminde bulunan ve aynı turda giderilen kritik
-> bug:** tab panel wrapper'larına hem `className={tabPanelHidden}` hem
-> `style={{display:'contents'}}` birlikte veriliyordu — inline style CSS
-> class'ından her zaman önceliklidir, `display:none` hiç çalışmazdı (mobil
-> tab'lar hiçbir şey gizlemezdi). Düzeltme: `.tabPanel` (her zaman
-> `display:contents`, CSS'te) + koşullu `.tabPanelHidden` class'ı — kaynak
-> sırası ikincisini kazandırır.
->
-> build(exit 0, `/profile`+`/u/[username]` sorunsuz)+test(552/552)+
-> type-check+lint (0 yeni hata/uyarı) temiz.
+> ⭐ Bu turlarda **`apple-design` skill'i Rosso'nun frontend varsayılan
+> dili oldu** (Efendim: *"asıl istediğim iOS hissi, apple design
+> language"*). Kural dosyalarına bağlandı: `kural-frontend-akisi.md` §2 ·
+> `skill-haritasi.md`.
 
-- [ ] Efendim görsel onayı — Bento (desktop) + Tab composition (mobil)
-      gerçek cihaz/DevTools'ta gözden geçirilir (tarayıcı erişimi olmadan
-      doğrulanamadı).
-- [ ] **Mobil app (apps/mobile):** ayrı iyileştirme adımı — bu turda
-      kodlanmadı, web'deki Tab composition (Özet/Müzik/İstatistik) ve
-      Horizontal Carousel dilinden ilham alınarak profil ekranına uyarlanır.
-      Web'deki `PublicProfileView` React Native'e taşınmaz, yalnız desen
-      (segmented tab + yatay kaydırılabilir top-list kartları) referans
-      alınır.
+- [ ] **Efendim görsel onayı** — 7 turun sonucu gerçek cihazda gözden
+      geçirilir. Kareler hazır: `ekran-goruntuleri/` (üretim betiği:
+      `scripts/sayfa-goruntusu.mjs`, viewport viewport, 3 cihaz).
+
+- [ ] **Playlist alt sayfaları** — SİNEMATİK turunda kapsamdaydı, süre
+      yetmedi: detay · mood · `mood/[key]` · create · liked. Ayrıca
+      playlist adı/açıklama/kapak düzenleme panelleri (SOSYAL-IOS turunda
+      çakışma riski nedeniyle bilinçli atlandı).
+
+- [ ] **Journey bento kompozisyonu** — manşet artık yıla göre değişiyor
+      ama altındaki kart düzeni hâlâ her yılda aynı. Sahne türüne göre
+      (`data-sahne`) kompozisyon da farklılaşmalı.
+
+- [ ] **Mobil profil ekranı** — web'deki Tab composition + Horizontal
+      Carousel deseni React Native'e UYARLANIR (bileşen taşınmaz).
 
 ---
-
-### 🔵 FAZ DASHBOARD-REDESIGN (2. tur) — kod bitti, Efendim görsel onayı kaldı
-
-> Efendim kararı (2026-08-13, aynı sayfaya ikinci ekran görüntüsü turu):
-> ilk FAZ DASHBOARD-REDESIGN (3-kolon grid + glassmorphism, `082b283`) zaten
-> canlıydı; bu ek düzenleme talimatıydı. Uygulandı ve doğrulandı
-> (`logs/2026-08-13.md`): `dashboard.module.css`, `insights-row.tsx`,
-> `dashboard-atmosphere.css`, `recent-played-section.tsx` (yeni),
-> `recap.module.css` (paylaşılan `.heroDisplay`).
->
-> **Yapıldı:** 12-kolon `repeat(12,1fr)` gerçek ızgara (hero/mid/aside
-> `span 4/5/3`) + `align-items:stretch` (satır hizası) · Dinleme Dağılımı
-> dead-space düzeltmesi (`data-single` — tek platformlu kullanıcıda kart tam
-> genişliğe açılır, `%91`'i etkiliyordu) · arka plan katmanlaşması
-> güçlendirildi (konum sol-üst mor/sağ-alt indigo'ya çevrildi, opaklık/boyut
-> artırıldı — gerçek `blur(140px)` yerine performanslı radial-gradient
-> tekniği korundu) · glassmorphism kart blur 14→20px · Dynamic Album Art
-> Accent (yeni `RecentPlayedSection` client component, `useCoverPalette`
-> hook'uyla — server component'te client-only hook kullanılamayacağı için
-> ayrıştırıldı, cursor-glow RSC hatasından ders) · eyebrow/sectionLabel
-> kontrastı secondary'e yükseltildi · **Efendim onayıyla** TASTE+70 SAAT
-> hero değerleri accent aldı (design.md §3.1 "sayılara accent verilmez"
-> kuralına bilinçli istisna eklendi, belge de güncellendi — `.heroDisplay`
-> `/dashboard` VE `/recap`de paylaşıldığı için ikisinde de değişti).
->
-> build+test(552/552)+type-check+lint temiz.
-
-- [ ] Efendim görsel onayı — 12-kolon Bento, arka plan/glass derinliği,
-      "70 SAAT" + TASTE'in yeni mor tonu gerçek cihazda gözden geçirilir.
-
----
-
-
 
 ### 🔴 Railway token'ları GEÇERSİZ — Efendim'in panel işi
 

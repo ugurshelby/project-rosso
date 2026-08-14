@@ -8,7 +8,15 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { Marquee } from '@/components/media/marquee'
 import { formatMinutes } from '@/components/catalog/listening-stats'
-import { getJourneyYearColors, blendJourneyYearColors, eraLabelFromYear } from '@/lib/journey/palette'
+import {
+  getJourneyYearColors,
+  blendJourneyYearColors,
+  eraLabelFromYear,
+  applyYearCharacter,
+  characterAngle,
+  characterFocusX,
+} from '@/lib/journey/palette'
+import { yilSahnesi, yolculukUclari, mansetOlcegi } from '@/lib/journey/yil-sahnesi'
 import { journeyColorIndexFromSections } from '@/lib/journey/scroll-gradient'
 import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import { displayTrackTitle } from '@/lib/journey/display-title'
@@ -91,11 +99,44 @@ export function JourneyView({
   const sectionRefs = useRef(new Map<number, HTMLElement>())
   const rafRef = useRef(0)
 
+  /*
+   * Yolculuğun uç değerleri — sahne ve karakter seçimi bunlara göre
+   * KIYASLA yapılır, sabit eşiklerle değil (bkz. yil-sahnesi.ts).
+   */
+  const uclar = useMemo(() => yolculukUclari(years), [years])
+
+  /** Her yılın sahnesi (manşet + ağırlık) — kompozisyonu bu belirler. */
+  const sahneler = useMemo(() => {
+    const m = new Map<number, ReturnType<typeof yilSahnesi>>()
+    years.forEach((y) => m.set(y.year, yilSahnesi(y, uclar)))
+    return m
+  }, [years, uclar])
+
   const palette = useMemo(() => {
     const m = new Map<number, ReturnType<typeof getJourneyYearColors>>()
-    years.forEach((y, i) => m.set(y.year, getJourneyYearColors(i, years.length)))
+    /*
+     * Renk artık iki katmanlı (2026-08-13, Efendim'in talimatı):
+     *   ① konum  → yolculuk gradyanı (soğuk → ateş → dingin)
+     *   ② karakter → o yılın kendi verisi (yoğunluk, keşif, dağınıklık)
+     *
+     * Önceden yalnız ① vardı; bu yüzden 30.000 çalmalık yıl ile 2.000
+     * çalmalık yıl, sıradaki yerleri aynıysa BİREBİR aynı görünüyordu.
+     * Efendim'in *"yılların karakteri yok veriye göre"* tespitinin
+     * teknik karşılığı buydu.
+     */
+    years.forEach((y, i) => {
+      const temel = getJourneyYearColors(i, years.length)
+      m.set(
+        y.year,
+        applyYearCharacter(temel, {
+          intensity: y.playCount / uclar.enYuksekCalma,
+          discovery: y.discoveryRate,
+          spread: y.genreVariety / uclar.enYuksekCesitlilik,
+        }),
+      )
+    })
     return m
-  }, [years])
+  }, [years, uclar])
 
   const paletteArray = useMemo(
     () => years.map((_, i) => getJourneyYearColors(i, years.length)),
@@ -238,14 +279,32 @@ export function JourneyView({
             const microMilestones = buildMicroMilestones(y, peaks)
             const eraLabel = eraLabelFromYear(y, peaks.plays)
             const isBreakYearOfShift = breakpointYear?.year === y.year
+            /* O yılın manşeti ve kompozisyon ağırlığı (bkz. yil-sahnesi.ts). */
+            const sahne = sahneler.get(y.year)!
 
             return (
               <li
                 key={y.year}
                 className={styles.yearBlock}
                 data-year={y.year}
+                data-sahne={sahne.tur}
                 ref={(el) => registerRef(y.year, el)}
-                style={{ '--y-accent': c.accent } as CSSProperties}
+                style={
+                  {
+                    '--y-accent': c.accent,
+                    '--y-from': c.from,
+                    '--y-to': c.to,
+                    /* Yılın kendi ışık geometrisi — dağınıklık açıyı,
+                       keşif ışığın yatay konumunu belirler. İki yıl
+                       asla aynı ışık altında durmaz. */
+                    '--y-angle': `${characterAngle(y.genreVariety / uclar.enYuksekCesitlilik)}deg`,
+                    '--y-focus-x': `${characterFocusX(y.discoveryRate)}%`,
+                    /* Manşet ölçeği — sahne ağırlığından. Zirve yıl dev,
+                       sakin yıl sessiz (apple-design §15: büyüdükçe
+                       tracking negatife, leading sıkıya gider). */
+                    '--y-manset': `${mansetOlcegi(sahne.agirlik)}rem`,
+                  } as CSSProperties
+                }
               >
                 {/* ── Yıl kapağı (spec §1.1) ────────────────────────────────
                     Yıl → ritüel rozeti (varsa, çoklu olabilir) → mikro başlık
@@ -268,6 +327,36 @@ export function JourneyView({
                       </div>
                     ) : null}
                   </header>
+
+                  {/* ── MANŞET (2026-08-13) ────────────────────────────────
+                      Efendim: *"ben kullanıcı olarak baktığımda 'bu yıl şu
+                      kadar dinlemişim' diyorum ama tasarım bunu bana iyi
+                      göstermiyor."*
+
+                      O yılın en ayırt edici sinyali burada DEV basılır.
+                      Boyut sabit değil — sahne ağırlığından geliyor
+                      (`--y-manset`), yani zirve yıl büyük, sakin yıl
+                      sessiz. Bir yolculuk filminin geniş açı ↔ yakın plan
+                      farkı bu.
+
+                      `aria-hidden` DEĞİL: bu sayfadaki en önemli bilgi.
+                      Ekran okuyucu için etiket+değer birlikte okunur. */}
+                  <p className={styles.manset}>
+                    <span className={styles.mansetDeger}>
+                      {/* `%` rakamdan küçük basılır — tipografik hiyerarşi.
+                          Canlı kontrolde yüzde işareti 95 kadar büyüktü ve
+                          rakamın önünde duvar gibi duruyordu. */}
+                      {sahne.mansetDeger.startsWith('%') ? (
+                        <>
+                          <span className={styles.mansetIsaret}>%</span>
+                          {sahne.mansetDeger.slice(1)}
+                        </>
+                      ) : (
+                        sahne.mansetDeger
+                      )}
+                    </span>
+                    <span className={styles.mansetEtiket}>{sahne.mansetEtiket}</span>
+                  </p>
 
                   {(y.isBreakpoint || microMilestones.length > 0) && (
                     <ul className={styles.microMilestones}>

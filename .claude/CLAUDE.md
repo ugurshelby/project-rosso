@@ -23,7 +23,7 @@
 | Ne yapıyorsam | Önce şunu oku |
 |---|---|
 | Migration · RPC · cron/batch · dış API | `docs/reference/kural-veritabani-islemleri.md` |
-| Herhangi bir UI işi | `docs/reference/kural-frontend-akisi.md` (katman→design.md→skill→müfettiş) |
+| Herhangi bir UI işi | `docs/reference/kural-frontend-akisi.md` (katman→design.md→**`apple-design`**→müfettiş→**gözle bak**) |
 | Mobil (`apps/mobile`) | üstteki + `docs/design/katmanlar/mobil-design.md` |
 | Belge yazma/taşıma · inceleme raporu | `docs/README.md` |
 | Ürün kararı · UI dili · metin | `docs/vision/` — felsefe + yaratıcı vizyon |

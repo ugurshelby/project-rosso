@@ -170,13 +170,25 @@ export const sharedStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space[2],
-    // Seçili olmayan öğe de aynı kenarlık kalınlığını taşır — seçim
-    // değiştiğinde düzen 1px sıçramasın.
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
-  segmentBtnActive: {
+  /*
+   * 🔴 K2 (2026-08-14) — KAYAN PILL. Eskiden bu stil `segmentBtnActive`
+   *    adıyla seçili DÜĞMEYE uygulanıyordu: pill A'da söner, B'de belirirdi.
+   *    Artık tek bir `Animated.View` olarak rayın içinde **kayıyor**
+   *    (`controls.tsx`). Seçimin nereden nereye gittiği görünür oluyor —
+   *    `apple-design` §7 (spatial consistency) + §8 (hint in the direction).
+   *
+   * ⚠ `position: absolute` + `top/bottom: RAY_PADDING`: pill rayın iç
+   *   boşluğuna oturur. Genişliği `controls.tsx` ölçer ve verir.
+   */
+  segmentPill: {
+    position: 'absolute',
+    left: 3,
+    top: 3,
+    bottom: 3,
     backgroundColor: colors.elev3,
+    borderRadius: radius.full,
+    borderWidth: 1,
     borderColor: colors.edge3,
     // Yüzen pill: rayın üstünde gerçek gölge (§9 — ışık üstten, gölge alta).
     shadowColor: '#000000',
@@ -200,6 +212,21 @@ export const sharedStyles = StyleSheet.create({
     gap: space[3],
     minHeight: sizing.listRow,
     paddingVertical: space[2],
+  },
+  /*
+   * Liste satırı basma zemini (K2, 2026-08-14) — `RowPressable`.
+   * Satırın ARKASINDA duran ışık katmanı: dokunulunca açılır.
+   * ⚠ Yatayda satır padding'ini aşar (`-space[2]`) ki dokunulan alanın
+   *   tamamı aydınlansın; metin kenarında kesilen bir ışık "yarım" görünür.
+   */
+  rowPressSurface: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: -space[2],
+    right: -space[2],
+    backgroundColor: colors.elev1,
+    borderRadius: radius.md,
   },
   rowIndex: { fontSize: fontSize.sm, width: 24, textAlign: 'right' },
   rowBody: { flex: 1, minWidth: 0 },

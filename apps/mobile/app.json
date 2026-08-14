@@ -27,7 +27,8 @@
       "softwareKeyboardLayoutMode": "pan",
       "allowBackup": false,
       "permissions": [
-        "android.permission.INTERNET"
+        "android.permission.INTERNET",
+        "android.permission.VIBRATE"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -36,7 +37,6 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.VIBRATE",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "intentFilters": [

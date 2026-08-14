@@ -15,11 +15,18 @@
  */
 
 import React from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Animated, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Ionicons } from '@expo/vector-icons'
-import { CinematicCard, EmptyState, Screen, SkeletonList, Text } from '@/components/ui'
+import {
+  CinematicCard,
+  EmptyState,
+  Screen,
+  SkeletonList,
+  Text,
+  usePressPhysics,
+} from '@/components/ui'
 import { useNotifications, type NotificationItem } from '@/lib/notifications'
 import { formatRelativeTime } from '@/lib/format'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
@@ -116,13 +123,21 @@ export function NotificationsScreen() {
 }
 
 function NotificationRow({ item, onPress }: { item: NotificationItem; onPress: () => void }) {
+  const bas = usePressPhysics('card')
+
   return (
+    /*
+     * K2: bildirim satırı bir KART (CinematicCard) — kart dokunma dili
+     * (ölçek) uygulanır, satır dili (zemin ışığı) değil.
+     */
     <Pressable
       onPress={onPress}
+      {...bas.handlers}
       accessibilityRole="button"
       accessibilityLabel={`${item.title}. ${item.body}. ${formatRelativeTime(item.at)}`}
-      style={({ pressed }) => [pressed && styles.pressed]}
+      style={({ pressed }) => [bas.reduceMotion && pressed && styles.pressed]}
     >
+      <Animated.View style={bas.style}>
       <CinematicCard style={styles.row}>
         <View style={styles.icon}>
           <Ionicons name={IKON[item.kind]} size={18} color={colors.textSecondary} />
@@ -145,6 +160,7 @@ function NotificationRow({ item, onPress }: { item: NotificationItem; onPress: (
         </View>
         <Text variant="eyebrow">{formatRelativeTime(item.at)}</Text>
       </CinematicCard>
+      </Animated.View>
     </Pressable>
   )
 }

@@ -167,10 +167,16 @@
   );
 }
 
+/* 2026-08-14 (Ş-19): "TEMMUZ 2025" iki satıra bölününce o hücre uzuyor,
+   yanındaki etiketlerin taban hizası bozuluyordu. `space-between` + `height:100%`
+   ile değerler üstte, etiketler HER hücrede tabanda hizalanır — hücre kaç satır
+   olursa olsun şerit düzgün okunur. */
 .statCell {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
+  height: 100%;
   gap: 0.15rem;
   min-width: 0;
   padding: var(--space-2);

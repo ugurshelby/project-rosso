@@ -100,14 +100,45 @@ interface NavZonesProps {
   onPrev: () => void
   onNext: () => void
   isLastCard: boolean
+  /** Basılı tutma durumu — otomatik ilerlemeyi duraklatır (K4). */
+  onHoldChange?: (held: boolean) => void
 }
 
 /**
  * Sol/sağ tap-zone — yan ok butonu yok (web ile aynı).
  * Geniş alan: başparmakla rahat gezinme.
  */
-export function RecapStoryNavZones({ index, total, onPrev, onNext, isLastCard }: NavZonesProps) {
+export function RecapStoryNavZones({
+  index,
+  total,
+  onPrev,
+  onNext,
+  isLastCard,
+  onHoldChange,
+}: NavZonesProps) {
   if (total <= 1) return null
+
+  /*
+   * 🔴 K4 (2026-08-14) — BASILI TUTUNCA DURAKLA (§1 Jakob's Law).
+   *
+   * ⚠ Neden `onLongPress` + `onPressOut`, neden Pan jesti değil: kartlar
+   *   yatay `FlatList` içinde yaşıyor. Buraya bir Pan jesti koymak
+   *   liste kaydırmasıyla kavga ederdi (`apple-design` §10: aynı işi
+   *   yapan iki tanıyıcı yarıştırılmaz). `onLongPress` kaydırmayı
+   *   engellemez — parmak hareket ederse RN zaten uzun-basmayı iptal eder.
+   *
+   * ⚠ `delayLongPress={220}`: varsayılan 500ms, bir story kartı için çok
+   *   geç — kullanıcı okumak isteyip beklerken kart kayıp gidiyordu.
+   *   220ms, kasıtlı basma ile sıradan dokunuşu ayırmaya yeter.
+   *
+   * ⚠ `onPressOut` HER durumda duraklamayı kaldırır (uzun basma olmasa
+   *   bile) — aksi hâlde tek bir kaçırılan olay deck'i kalıcı dondururdu.
+   */
+  const tut = {
+    onLongPress: () => onHoldChange?.(true),
+    onPressOut: () => onHoldChange?.(false),
+    delayLongPress: 220,
+  }
 
   return (
     <View style={styles.navZones} pointerEvents="box-none">
@@ -115,15 +146,19 @@ export function RecapStoryNavZones({ index, total, onPrev, onNext, isLastCard }:
         style={styles.navZoneLeft}
         accessibilityRole="button"
         accessibilityLabel="Önceki kart"
+        accessibilityHint="Basılı tutarak duraklat"
         accessibilityState={{ disabled: index === 0 }}
         disabled={index === 0}
         onPress={onPrev}
+        {...tut}
       />
       <Pressable
         style={styles.navZoneRight}
         accessibilityRole="button"
         accessibilityLabel={isLastCard ? 'Recap arşivine dön' : 'Sonraki kart'}
+        accessibilityHint="Basılı tutarak duraklat"
         onPress={onNext}
+        {...tut}
       />
     </View>
   )
@@ -158,6 +193,7 @@ export function RecapStoryChrome({
   onNext,
   onClose,
   isLastCard,
+  onHoldChange,
 }: {
   cardKeys: string[]
   index: number
@@ -167,6 +203,8 @@ export function RecapStoryChrome({
   onNext: () => void
   onClose: () => void
   isLastCard: boolean
+  /** Basılı tutma → otomatik ilerleme duraklar (K4). */
+  onHoldChange?: (held: boolean) => void
 }) {
   const insets = useSafeAreaInsets()
 
@@ -185,6 +223,7 @@ export function RecapStoryChrome({
         onPrev={onPrev}
         onNext={onNext}
         isLastCard={isLastCard}
+        onHoldChange={onHoldChange}
       />
       <RecapStoryFooter index={index} total={total} bottomInset={insets.bottom} />
     </View>

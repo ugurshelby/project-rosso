@@ -1,9 +1,11 @@
-import React from 'react'
-import { StyleSheet, Text as RNText, View } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { Animated, StyleSheet, Text as RNText, View } from 'react-native'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, fontSize, radius, space } from '@/theme/tokens'
+import { haptics, springs } from '@/theme/physics'
+import { useReduceMotion } from '@/components/ui'
 import { LibraryNavigator } from '@/navigation/LibraryNavigator'
 import { RecapNavigator } from '@/navigation/RecapNavigator'
 import { HomeNavigator } from '@/navigation/HomeNavigator'
@@ -86,6 +88,31 @@ const navTheme = {
  */
 function TabItem({ routeName, focused }: { routeName: string; focused: boolean }) {
   const tab = TABS[routeName]
+  const reduceMotion = useReduceMotion()
+  /*
+   * 🔴 K2 (2026-08-14) — SEKME FİZİĞİ. Efendim: *"navbar bana iOS gibi
+   *    gelmiyor."* Ölçtüm: sekme değişiminde HİÇBİR hareket yoktu — ikon ve
+   *    gösterge anında takas ediliyordu. iOS'ta seçilen sekme ikonu kısa bir
+   *    yayla "yerine oturur"; bu, dokunuşun karşılık bulduğunu söyleyen
+   *    en küçük ve en önemli sinyaldir (`apple-design` §1).
+   *
+   * ⚠ Hook'lar erken `return`'den ÖNCE çağrılmak zorunda (React kuralı) —
+   *   bu yüzden `tab` kontrolü aşağıda.
+   */
+  /* ⚠ `useState` — `useRef` değil: değer render sırasında `interpolate` ile
+     okunuyor (`react-hooks/refs`). Gerekçe `use-press-physics.ts`'te. */
+  const [secim] = useState(() => new Animated.Value(focused ? 1 : 0))
+
+  useEffect(() => {
+    if (reduceMotion) {
+      secim.setValue(focused ? 1 : 0)
+      return
+    }
+    Animated.spring(secim, { ...springs.press, toValue: focused ? 1 : 0 }).start()
+  }, [focused, secim, reduceMotion])
+
+  useEffect(() => () => secim.stopAnimation(), [secim])
+
   if (!tab) return null
 
   const vurgulu = routeName === ALWAYS_HIGHLIGHTED
@@ -97,8 +124,29 @@ function TabItem({ routeName, focused }: { routeName: string; focused: boolean }
 
   return (
     <View style={styles.tabItem}>
-      <View style={[styles.tabIndicator, focused && styles.tabIndicatorActive]} />
-      <Ionicons name={focused ? tab.iconActive : tab.icon} size={22} color={renk} />
+      {/*
+        Aktif göstergesi artık genişleyerek gelir — anlık belirmek yerine.
+        `scaleX` kullanılıyor çünkü native driver `width`i animate edemez
+        (§11: yalnız transform/opacity).
+      */}
+      <Animated.View
+        style={[
+          styles.tabIndicator,
+          focused && styles.tabIndicatorActive,
+          { transform: [{ scaleX: secim }] },
+        ]}
+      />
+      <Animated.View
+        style={{
+          transform: [
+            {
+              scale: secim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }),
+            },
+          ],
+        }}
+      >
+        <Ionicons name={focused ? tab.iconActive : tab.icon} size={22} color={renk} />
+      </Animated.View>
       {/* Etiket 12px — §5: 12px yalnız etiket/eyebrow'da meşru, gövde değil */}
       <RNText
         numberOfLines={1}
@@ -127,6 +175,50 @@ export function RootNavigator() {
               // Dokunma hedefi ≥44pt (§6.2) — tabBarItem yüksekliği karşılar.
               tabBarAccessibilityLabel: TABS[route.name]?.label,
               tabBarIcon: ({ focused }) => <TabItem routeName={route.name} focused={focused} />,
+
+              /*
+               * 🔴 K5 (2026-08-14) — SEKME GEÇİŞ SÜREKLİLİĞİ.
+               *
+               * Ölçtüm: sekme değişiminde **hiçbir geçiş yoktu** — ekran
+               * anında takas oluyordu. `apple-design` §1: ani takas,
+               * arayüzün "bir şey olduğunu" söylemesinin en zayıf hâli;
+               * kullanıcı nereden nereye gittiğini kaçırır.
+               *
+               * ⚠ `shift` DEĞİL `fade` seçildi: `shift` sekmeleri yatay
+               *   kaydırır ve bu, stack'in `slide_from_right` diliyle
+               *   çakışırdı — aynı yönde iki farklı anlam (biri "derine
+               *   in", diğeri "yan sekmeye geç"). Çapraz sönüm ikisini
+               *   ayırır: derinlik kayar, sekme söner.
+               *
+               * ⚠ Süre §11 bandının ALT ucunda (200ms): sekme geçişi en
+               *   sık yapılan hareket; buradaki her fazladan milisaniye
+               *   uygulamayı ağır hissettirir (§1 öncelik sırası).
+               */
+              animation: 'fade',
+              transitionSpec: {
+                animation: 'timing',
+                config: { duration: 200 },
+              },
+            })}
+            /*
+             * 🔴 K2 (2026-08-14): sekmeye dokunuşta seçim haptiği.
+             *
+             * ⚠ `screenListeners` (navigatör düzeyi) kullanılıyor — beş
+             *   `Tab.Screen`'e ayrı ayrı `listeners` yazmak aynı satırı beş
+             *   kez kopyalamak olurdu ve biri unutulduğunda tek sekme
+             *   sessiz kalırdı (`screen-options.ts`'teki "tek kaynak"
+             *   gerekçesinin aynısı).
+             *
+             * ⚠ Zaten aktif sekmeye basmak haptik ALMAZ: bir seçim
+             *   değişimi olmadı (§13.1 Causality). `tabPress` olayının
+             *   hedefi, o an odaklı rotayla karşılaştırılıyor.
+             */
+            screenListeners={({ navigation, route }) => ({
+              tabPress: () => {
+                const state = navigation.getState()
+                const aktifRota = state.routes[state.index]?.name
+                if (aktifRota !== route.name) haptics.selection()
+              },
             })}
             // Uygulama HER ZAMAN Dashboard'da açılır — merkez sekme.
             initialRouteName="Home"

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { EmptyState, SkeletonCard, Text } from '@/components/ui'
 import { useMessages, useSendMessage, markMessageRead, type ChatMessage } from '@/lib/queries'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
+import { haptics } from '@/theme/physics'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import { OfflineNotice } from '@/components/offline'
 
@@ -115,9 +116,19 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
     nearBottomRef.current = true
     send.mutate(body, {
       onSuccess: () => {
+        /*
+         * 🔴 K2 (2026-08-14): mesaj gönderimi, uygulamadaki en net
+         *    "iş tamamlandı" anıdır — `physics.ts`'in ② sınıfı. Kullanıcı
+         *    genelde ekrandan bakışını kaldırmış olur; dokunsal onay,
+         *    görsele bakmadan "gitti" demenin tek yoludur
+         *    (`apple-design` §13.3 Utility).
+         */
+        haptics.success()
         setDraft('')
         scrollToEnd()
       },
+      /* ③ Gönderilemedi — sessiz kalmak en kötüsü. */
+      onError: () => haptics.error(),
     })
   }, [draft, send, scrollToEnd])
 

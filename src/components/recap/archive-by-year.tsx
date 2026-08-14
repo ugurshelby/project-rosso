@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { RecapSummary } from '@/lib/recap/read'
 import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
+import { ayAdiTr } from '@/lib/recap/period-label'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
 // Arşiv — yıl bölümleri (2026-07-18, Efendim'in bilgi mimarisi kararı):
@@ -33,10 +34,15 @@ function yearOf(label: string): string {
   return parts[parts.length - 1]
 }
 
-/** 'Mayıs 2026' → 'Mayıs' — yıl zaten bölüm başlığında, kartta tekrar etmez */
+/**
+ * 'May 2026' → 'Mayıs' — yıl zaten bölüm başlığında, kartta tekrar etmez.
+ * ⚠ `period_label` DB'de İNGİLİZCE ('May 2026'); yalnız gösterimde çevrilir
+ * (bkz. `lib/recap/period-label.ts` — URL anahtarı olduğu için DB'ye dokunulmaz).
+ */
 function monthOf(label: string): string {
   const parts = label.trim().split(/\s+/)
-  return parts.length > 1 ? parts.slice(0, -1).join(' ') : label
+  const ayKismi = parts.length > 1 ? parts.slice(0, -1).join(' ') : label
+  return ayAdiTr(ayKismi)
 }
 
 function buildSections(monthly: RecapSummary[], yearly: RecapSummary[]): YearSection[] {

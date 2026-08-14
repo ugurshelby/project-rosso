@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Bell, Settings } from 'lucide-react'
-import { UserAvatar } from '@/components/user-avatar'
+import { AvatarMenu } from './avatar-menu'
 import { cn } from '@/lib/cn'
 import styles from './dashboard-top-actions.module.css'
 
@@ -75,19 +75,11 @@ export function DashboardTopActions({
         <Settings size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
       </Link>
 
-      {/* Avatar EN SAĞDA (Efendim: seçenek A) — Spotify deseni. */}
-      <Link
-        href="/profile"
-        className={cn(styles.topAction, styles.avatarAction)}
-        aria-label={`Profil — ${displayName}`}
-      >
-        <UserAvatar
-          src={avatarUrl}
-          name={displayName}
-          className={styles.avatar}
-          initialClassName={styles.avatarInitial}
-        />
-      </Link>
+      {/* Avatar EN SAĞDA (Efendim: seçenek A) — Spotify deseni.
+          2026-08-14: doğrudan `/profile` linkiydi; artık MENÜ açıyor
+          (Profil · Ayarlar · Çıkış). Kullanıcı testinde çıkışın yalnız
+          `/settings` içinde olduğu, avatarın menü açmadığı ölçüldü (Ş-6). */}
+      <AvatarMenu avatarUrl={avatarUrl} displayName={displayName} compact={compact} />
     </div>
   )
 }

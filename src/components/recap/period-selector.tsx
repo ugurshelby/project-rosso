@@ -43,6 +43,12 @@ function getPeriodSubLabel(period: Period): string | null {
     const toStr = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
     return `${fromStr} – ${toStr}`
   }
+  // `alltime` eskiden null dönüyordu: diğer üç sekmede tarih yazarken bu sekme
+  // seçilince alan tamamen boşalıyor, şerit "eksik" görünüyordu (2026-08-14
+  // kullanıcı testi, Ş-12). Kapsamı söyleyen sabit bir etiket veriliyor.
+  if (period === 'alltime') {
+    return 'Başlangıçtan bugüne'
+  }
   return null
 }
 

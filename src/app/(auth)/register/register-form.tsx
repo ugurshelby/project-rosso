@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { validateRegister } from '@/lib/auth/validation'
-import { PasswordField } from '@/components/auth/password-field'
+import { AuthField, AuthPasswordField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
 export function RegisterForm() {
@@ -75,44 +75,36 @@ export function RegisterForm() {
         <span className={styles.subtitle}>Müzik arşivini kurmaya başla</span>
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="displayName">
-          Görünen ad
-        </label>
-        <input
-          id="displayName"
-          className={styles.input}
-          type="text"
-          autoComplete="name"
-          required
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Adın"
-        />
-      </div>
+      <AuthField
+        id="displayName"
+        label="Görünen ad"
+        icon="name"
+        autoComplete="name"
+        value={displayName}
+        onChange={setDisplayName}
+        disabled={loading}
+        placeholder="Adın"
+      />
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="email">
-          E-posta
-        </label>
-        <input
-          id="email"
-          className={styles.input}
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="sen@ornek.com"
-        />
-      </div>
+      <AuthField
+        id="email"
+        label="E-posta"
+        icon="email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={setEmail}
+        disabled={loading}
+        placeholder="sen@ornek.com"
+      />
 
-      <PasswordField
+      <AuthPasswordField
         id="password"
         label="Şifre"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
+        disabled={loading}
         placeholder="En az 8 karakter"
       />
 
@@ -126,12 +118,12 @@ export function RegisterForm() {
         {loading ? 'Hesap oluşturuluyor…' : 'Hesap oluştur'}
       </button>
 
-      <div className={styles.meta}>
-        <span className={styles.subtitle}>Zaten hesabın var mı?</span>
+      <p className={styles.switchLine}>
+        Zaten hesabın var mı?{' '}
         <Link className={styles.linkAccent} href="/login">
           Giriş yap
         </Link>
-      </div>
+      </p>
     </form>
   )
 }

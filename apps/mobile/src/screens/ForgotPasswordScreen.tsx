@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button, Screen, Text } from '@/components/ui'
+import { AuthField } from '@/components/auth/auth-field'
 import { useAuth } from '@/lib/auth'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 
@@ -82,19 +83,18 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
           </View>
 
           <View style={styles.form}>
-            <TextInput
-              style={styles.input}
-              placeholder="E-posta"
-              placeholderTextColor={colors.textTertiary}
+            <AuthField
+              label="E-posta"
+              icon="email"
               value={email}
               onChangeText={setEmail}
-              autoCapitalize="none"
-              autoCorrect={false}
+              placeholder="sen@ornek.com"
               keyboardType="email-address"
+              autoComplete="email"
               textContentType="emailAddress"
+              editable={!loading}
               returnKeyType="go"
               onSubmitEditing={() => void onSubmit()}
-              accessibilityLabel="E-posta"
             />
 
             {error ? (

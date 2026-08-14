@@ -218,6 +218,29 @@ export function zodiacLabel(key: string | null): { label: string; emoji: string 
   return ZODIAC[key] ?? null
 }
 
+/**
+ * Cinsiyetin EKRAN karşılığı.
+ *
+ * Sözleşme (onboarding-wizard.tsx, 2026-07-13): DB'ye İNGİLİZCE değer yazılır
+ * — eşleşme motorunun tam-string karşılaştırması ona bakıyor —, ekranda Türkçe
+ * etiket görünür. Profil görünümü bu ayrımı atlayıp ham değeri basıyordu:
+ * Türkçe arayüzde "21 · male · Ankara" (2026-08-14 kullanıcı testi, Ş-23).
+ *
+ * ⚠ DB değerleri DEĞİŞTİRİLMEZ. Tanınmayan değer olduğu gibi döner — eski
+ * kayıtlarda Türkçe ("Erkek") saklanmış olabilir.
+ */
+const GENDER_TR: Record<string, string> = {
+  female: 'Kadın',
+  male: 'Erkek',
+  'non-binary': 'İkili olmayan',
+  unspecified: 'Belirtmek istemiyorum',
+}
+
+export function cinsiyetEtiketi(gender: string | null | undefined): string | null {
+  if (!gender) return null
+  return GENDER_TR[gender.trim().toLowerCase()] ?? gender
+}
+
 /** Yaygın TR şehirleri (koordinatlı) — elle seçim + mesafe için. Kısa liste;
  *  gerekirse genişletilir. lat/lon şehir merkezi (ev adresi değil). */
 export const TR_CITIES: Array<{ city: string; country: string; lat: number; lon: number }> = [

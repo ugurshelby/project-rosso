@@ -8,6 +8,14 @@ import styles from './placard-card.module.css'
 
 export interface PlacardData {
   volumeLabel: string
+  /**
+   * "ANNUAL ARCHIVE" | "MONTHLY ISSUE" — Kart 1 (kapak) ile AYNI kaynaktan
+   * (donmuş payload `cover.issue_label`, worker `period_type`'a göre yazar).
+   * Eskiden bu satırda "ANNUAL ARCHIVE" sabit yazılıydı: aylık recap'in kapağı
+   * "MONTHLY ISSUE" derken final kartı "ANNUAL ARCHIVE" diyordu — deste kendi
+   * içinde çelişiyordu (2026-08-14 kullanıcı testi, K-2).
+   */
+  issueLabel: string
   minutes: number
   tracks: number
   artists: number
@@ -60,7 +68,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         </figure>
 
         <div className={styles.finale}>
-          <span className={styles.eyebrow}>ROSSO ANNUAL ARCHIVE · {data.volumeLabel}</span>
+          <span className={styles.eyebrow}>ROSSO {data.issueLabel} · {data.volumeLabel}</span>
           <h2 className={styles.theEnd}>KAYDA GEÇTİ</h2>
         </div>
 

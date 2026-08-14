@@ -12,10 +12,24 @@ export type BannerTone = 'info' | 'warning' | 'error'
 const MAX_TOASTS = 3
 const TOAST_MS = 4000
 
+/**
+ * Toast aksiyonu — "Geri al" gibi tek dokunuşluk düzeltmeler için.
+ * (2026-08-14: beğeniden kaldırma onaysızdı ve geri alınamıyordu; Efendim'in
+ * kararı onay diyaloğu DEĞİL, geri-al toast'ı — 2.686 satırlık listede her
+ * tıklamada onay sormak sürtünme yaratırdı.)
+ */
+export interface ToastAction {
+  label: string
+  onAction: () => void
+}
+
 interface ToastItem {
   id: number
   tone: ToastTone
   message: string
+  action?: ToastAction
+  /** Varsayılan TOAST_MS; geri-al gibi karar gerektiren toast'lar daha uzun yaşar. */
+  durationMs?: number
 }
 
 interface BannerItem {
@@ -26,7 +40,11 @@ interface BannerItem {
 }
 
 interface NotificationContextValue {
-  toast: (tone: ToastTone, message: string) => void
+  toast: (
+    tone: ToastTone,
+    message: string,
+    opts?: { action?: ToastAction; durationMs?: number },
+  ) => void
   banner: (tone: BannerTone, message: string, opts?: { dismissible?: boolean }) => void
   dismissBanner: (id?: number) => void
 }
@@ -50,10 +68,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [banners, setBanners] = useState<BannerItem[]>([])
   const counter = useRef(0)
 
-  const toast = useCallback((tone: ToastTone, message: string) => {
-    const id = ++counter.current
-    setItems((prev) => [...prev, { id, tone, message }].slice(-MAX_TOASTS))
-  }, [])
+  const toast = useCallback(
+    (
+      tone: ToastTone,
+      message: string,
+      opts?: { action?: ToastAction; durationMs?: number },
+    ) => {
+      const id = ++counter.current
+      setItems((prev) =>
+        [...prev, { id, tone, message, action: opts?.action, durationMs: opts?.durationMs }].slice(
+          -MAX_TOASTS,
+        ),
+      )
+    },
+    [],
+  )
 
   const banner = useCallback(
     (tone: BannerTone, message: string, opts?: { dismissible?: boolean }) => {
@@ -107,9 +136,9 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: () => void }) {
 
   useEffect(() => {
     if (paused) return
-    const t = setTimeout(onDone, TOAST_MS)
+    const t = setTimeout(onDone, item.durationMs ?? TOAST_MS)
     return () => clearTimeout(t)
-  }, [onDone, paused, item.id])
+  }, [onDone, paused, item.id, item.durationMs])
 
   const Icon = TONE_ICON[item.tone]
   const liveRole = item.tone === 'error' ? 'alert' : 'status'
@@ -125,6 +154,18 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: () => void }) {
     >
       <Icon size={18} className={cn(styles.icon, TONE_ICON_CLASS[item.tone])} aria-hidden />
       <span className={styles.message}>{item.message}</span>
+      {item.action && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={() => {
+            item.action?.onAction()
+            onDone() // aksiyon alındı — toast'ın beklemesi anlamsız
+          }}
+        >
+          {item.action.label}
+        </button>
+      )}
     </div>
   )
 }

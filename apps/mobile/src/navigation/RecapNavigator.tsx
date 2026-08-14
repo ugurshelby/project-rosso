@@ -36,11 +36,26 @@ export function RecapNavigator() {
     <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen name="RecapList" component={RecapScreen} options={{ headerShown: false }} />
 
-      {/* Tam ekran sahneler — `fade` geçiş, sinematik his (§2.3) */}
+      {/*
+        Tam ekran sahneler — `fade` geçiş, sinematik his (§2.3).
+
+        🔴 K3/K5 (2026-08-14): `gestureEnabled: false` ZORUNLU.
+           `screen-options.ts`'te kaydırarak geri **global olarak açıldı**;
+           bu iki sahne o kuralın istisnasıdır:
+
+           ① §9.2: tam ekran sahnelerden çıkış **✕ ile** olur, geri değil —
+             sahne bir "sayfa" değil, girilip çıkılan bir yerdir.
+           ② Recap story YATAY `FlatList` — sağa kaydırma kart gezinmesidir.
+             Geri jesti açık kalsaydı iki tanıyıcı aynı hareket için
+             yarışırdı (`apple-design` §10: yarışan tanıyıcı bırakılmaz).
+
+        ⚠ Android donanım geri tuşu yine çalışır (§2.4) — kapatılan yalnız
+          kaydırma jesti.
+      */}
       <Stack.Screen
         name="RecapStory"
         component={RecapStoryScreen}
-        options={{ headerShown: false, animation: 'fade' }}
+        options={{ headerShown: false, animation: 'fade', gestureEnabled: false }}
       />
       <Stack.Screen
         name="JourneyYears"
@@ -50,7 +65,7 @@ export function RecapNavigator() {
       <Stack.Screen
         name="JourneyImmersive"
         component={JourneyImmersiveScreen}
-        options={{ headerShown: false, animation: 'fade' }}
+        options={{ headerShown: false, animation: 'fade', gestureEnabled: false }}
       />
 
       {sharedDetailScreens(Stack)}

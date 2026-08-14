@@ -44,7 +44,8 @@ export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
 
   return (
     <section className={styles.recentPlayedSection}>
-      <span className={styles.sectionLabel}>Son Dinlenenler</span>
+      {/* <span> → <h2>: görünüm aynı, ekran okuyucu başlıklar arası gezinebiliyor (Ş-14). */}
+      <h2 className={styles.sectionLabel}>Son Dinlenenler</h2>
       <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
         {plays.map((play, i) => (
           <div

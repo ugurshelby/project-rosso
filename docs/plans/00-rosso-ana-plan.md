@@ -37,6 +37,14 @@
 > lazım). Sıra dışı iki madde (CSP nonce, katalog kaynak kararı) Efendim
 > kararı bekliyor, sıralamaya girmiyor.
 
+> 🆕 **2026-08-14 — KULLANICI TESTİ DÜZELTMELERİ ayrı planda:**
+> [`01-kullanici-testi-duzeltmeleri.md`](01-kullanici-testi-duzeltmeleri.md)
+> 10 turluk canlı kullanıcı testinden **4 kırık + 20 kusur** çıktı.
+> **P0 + P1 + P2 BİTTİ** (21 madde, doğrulandı, canlıda değil — commit'lendi).
+> Kalan: **P3** (ölü kod temizliği · export ayrımı · mesaj silme, ~5 saat) ve
+> **P4** (🆕 Otomasyonlar ↔ Playlist Create ayrışması, ~10-13 saat — Efendim'in
+> tarifi planda). Test raporu: `reference/kullanici-testi-2026-08-14.md`.
+
 
 
 ### 🔴 1) FAZ DASHBOARD-PERFORMANS — kimlikli ölçüm kaldı
@@ -148,17 +156,55 @@ ve **çalışıyor** — Railway katmanı ek bir sinyal olarak sonradan takılı
 > mobil `deep-link.ts` (§14'ün üç şartı) + `signInWithProvider` +
 > deep-link dinleyicisi. Test: web 21 · mobil 14.
 >
-> **Spotify bilinçli olarak giriş sağlayıcısı DEĞİL** — 9 scope'u giriş
-> ekranında istemek + aynı token'ı `auth.identities` ve
-> `platform_connections`'ta ayrı ayrı yönetmek anlamına gelirdi.
-> Bağlantı akışı (`/api/spotify/connect`) hiç değişmedi. Bu karar
-> planın "Spotify kenar durumu / e-posta gelmeyebilir" maddesini de
-> gereksiz kıldı.
+> ~~**Spotify bilinçli olarak giriş sağlayıcısı DEĞİL**~~
+> 🔄 **BU KARAR TERSİNE ÇEVRİLDİ (2026-08-13/14, Efendim).** Spotify artık
+> giriş sağlayıcısı. Eski gerekçe (9 scope'u giriş ekranında istemek + aynı
+> token'ın iki yerde durması) çözülmüş değil, **açık soruya dönüştü** — aşağıdaki
+> "BACKEND TURU" maddesine bakınız. Kararı koruyan nöbetçi test yeni karara göre
+> güncellendi. Bağlantı akışı (`/api/spotify/connect`) yine duruyor.
 
 - [ ] 🔴 **Efendim:** Google Cloud OAuth client + Apple Services ID/`.p8`
       + Supabase provider'larını aç + redirect URL'lere
-      `rosso://auth-callback` ekle + iki bayrağı `true` yap.
+      `rosso://auth-callback` ekle + bayrakları `true` yap.
+      ⚠ Bayraklar artık **sağlayıcı başına ayrı** — Google'ı açmak Apple'ı
+      açmıyor (Apple Developer üyeliği yok, düğme "yakında" rozetiyle pasif).
       **Adım adım kılavuz:** `[docs/reference/kimlik-v2-kurulum.md](../reference/kimlik-v2-kurulum.md)`
+
+#### ✅ KİMLİK-V2.1 — kimlik ekranları TEK STANDARDA bağlandı (2026-08-14)
+
+> Efendim'in talimatı: *"tüm giriş kayıt ekranlarını bir standarta
+> bağlamamız lazım … hem web hem mobil app için sabit aynı standart."*
+> Uiverse şablonu referans alındı, Rosso kimliğine uyarlandı.
+> Otorite: **`apple-design`** (Efendim'in seçimi).
+>
+> **Kararlar:** Spotify artık giriş sağlayıcısı (2026-08-13 kararı
+> DEĞİŞTİ) · Apple frontend'de duracak ama pasif (Developer hesabı yok) ·
+> sağlayıcı başına ayrı bayrak.
+
+- [x] **Üç düğme birebir aynı geometride** — ölçüler tek yerde, markaya
+      özel olan yalnız renk. Google beyaz · Spotify yeşil · Apple siyah.
+- [x] **Ortak alan bileşeni** (`auth-field.tsx`, web+mobil) — ikonlu
+      input + göz düğmesi. Dört formda e-posta alanı ayrı ayrı yazılmıştı.
+- [x] **"Beni hatırla"** — gerçekten çalışıyor (oturum çerezi). ⚠ İlk
+      yaklaşım (`cookieOptions.maxAge`) **kaynağa bakılınca çürüdü**:
+      `@supabase/ssr` `maxAge`'i 400 güne geri yazıyor (cookies.js:202).
+- [x] **Mobil kayıt ekranına sağlayıcı düğmeleri** — hiç yoktu (§0 ihlali).
+- [x] **Sağlayıcı başına bayrak** + 🔴 **sunucu ucunda da kilit** —
+      arayüzdeki pasif düğme tek başına yetmiyordu, URL elle yazılabilirdi.
+- [x] **WCAG düzeltmesi:** Spotify düğmesinde beyaz metin **2,59:1**
+      ölçüldü (AA eşiği 4,5) → marka siyahı `#191414` ile **7,05:1**.
+- [x] **Doğrulama:** web+mobil type-check temiz · auth testleri 39/39 ·
+      mobil 227/227 · build geçti · lint (kendi dosyalarımda) 0 hata.
+
+- [ ] 🔴 **BACKEND TURU — Spotify giriş sağlayıcısının 3 açık sorusu**
+  ```
+  ① Giriş akışı hangi scope'ları isteyecek? (veri bağlantısı 9 scope
+    istiyor; giriş için `user-read-email` yeterli olmalı)
+  ② Aynı hesabın token'ı `auth.identities` VE `platform_connections`'ta
+    olacak — hangisi taze sayılacak, nasıl senkronlanacak?
+  ③ Spotify e-posta vermezse hesap birleştirme nasıl olacak?
+    (`spotify_user_id` ile mi?)
+  ```
 
 ---
 

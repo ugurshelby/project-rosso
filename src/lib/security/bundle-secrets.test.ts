@@ -39,7 +39,15 @@ function forbiddenSecrets(): { label: string; value: string }[] {
 }
 
 describe('client bundle secret leak guard', () => {
-  it('does not embed server-only secrets in client JS', () => {
+  /**
+   * ⏱ 30sn timeout — bu test yüzlerce `.next/static/**.js` dosyasını diskten
+   * okuyup tarıyor. Tek başına ~2,3sn sürüyor ama tam paket koşusunda (76 dosya,
+   * paralel I/O) vitest'in 5sn varsayılanını aşıp **yanlış alarm** veriyordu
+   * (2026-08-14: `git stash` ile ölçüldü — kod değil ortam kaynaklı).
+   * Yanlış alarm veren nöbetçi güvenilmez olur: gerçek bir sızıntıyı da
+   * "yine o test" diye geçiştirtir.
+   */
+  it('does not embed server-only secrets in client JS', { timeout: 30_000 }, () => {
     if (!existsSync(STATIC_DIR)) {
       // Build yok — bu test yalnızca build sonrası anlamlı (CI'da garanti).
       return

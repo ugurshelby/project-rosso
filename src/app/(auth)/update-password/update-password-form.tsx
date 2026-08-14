@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { passwordSchema } from '@/lib/auth/validation'
-import { PasswordField } from '@/components/auth/password-field'
+import { AuthPasswordField } from '@/components/auth/auth-field'
 import styles from '../auth.module.css'
 
 export function UpdatePasswordForm() {
@@ -51,21 +51,23 @@ export function UpdatePasswordForm() {
         <span className={styles.subtitle}>En az 8 karakter</span>
       </div>
 
-      <PasswordField
+      <AuthPasswordField
         id="password"
         label="Yeni şifre"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
+        disabled={loading}
         placeholder="••••••••"
       />
 
-      <PasswordField
+      <AuthPasswordField
         id="confirm"
         label="Yeni şifre (tekrar)"
         value={confirm}
         onChange={setConfirm}
         autoComplete="new-password"
+        disabled={loading}
         placeholder="••••••••"
       />
 

@@ -6,11 +6,13 @@
  * Kurallar: `docs/design/katmanlar/mobil-design.md`.
  */
 
-import React from 'react'
-import { Pressable, View, type ViewStyle } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { Animated, Pressable, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors, radius, space } from '@/theme/tokens'
+import { colors } from '@/theme/tokens'
+import { springs } from '@/theme/physics'
 import { Text } from './text'
+import { useReduceMotion } from './motion'
 import { sharedStyles as styles } from './shared-styles'
 
 /**
@@ -84,16 +86,71 @@ export const ListRow = React.memo(function ListRow({
   if (!onPress) return content
 
   return (
-    <Pressable
+    <RowPressable
       onPress={onPress}
-      accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-      style={({ pressed }) => pressed && styles.pressed}
     >
       {content}
-    </Pressable>
+    </RowPressable>
   )
 })
+
+/**
+ * Liste satırı dokunma yüzeyi — **satırlar kart DEĞİLDİR** (K2, 2026-08-14).
+ *
+ * 🔴 NEDEN AYRI: Kartta `scale` doğru his verir (elle tutulabilir bir nesne
+ *    çöker). Tam genişlikte bir liste satırında aynı ölçek YANLIŞ okunur:
+ *    satır ekranın iki kenarına değdiği için küçülünce kenarlarda boşluk
+ *    açılır ve satır "kopmuş" görünür — iOS de listelerde ölçek kullanmaz.
+ *
+ *    iOS'un liste idiomu **zemin aydınlanmasıdır**: dokunulan satırın arkası
+ *    anlık olarak bir kademe açılır (`elev1`), bırakınca söner. Bu, §19.2'nin
+ *    "ayrışma ışıkla olur, renk koyulaştırarak değil" kuralıyla da aynı yönde.
+ *
+ * ⚠ Işık `onPressIn`'de ANINDA açılır (`apple-design` §1: *"Respond on
+ *   pointer-down"*), sönme yayla olur — basma anı keskin, bırakma yumuşak.
+ *   Tersi yapılsaydı satır dokunuşa geç kalmış hissederdi.
+ *
+ * ⚠ Haptik YOK: liste satırına dokunmak sıradan bir gezinmedir. `physics.ts`
+ *   Utility kuralı — her dokunuşa titreşim, titreşimi anlamsızlaştırır.
+ */
+export function RowPressable({
+  children,
+  onPress,
+  accessibilityLabel,
+  accessibilityHint,
+}: {
+  children: React.ReactNode
+  onPress: () => void
+  accessibilityLabel?: string
+  accessibilityHint?: string
+}) {
+  const reduceMotion = useReduceMotion()
+  /* ⚠ `useState` — gerekçe `use-press-physics.ts` (`react-hooks/refs`). */
+  const [isik] = useState(() => new Animated.Value(0))
+
+  useEffect(() => () => isik.stopAnimation(), [isik])
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => isik.setValue(1)}
+      onPressOut={() => {
+        if (reduceMotion) {
+          isik.setValue(0)
+          return
+        }
+        Animated.spring(isik, { ...springs.press, toValue: 0 }).start()
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+    >
+      <Animated.View style={[styles.rowPressSurface, { opacity: isik }]} pointerEvents="none" />
+      {children}
+    </Pressable>
+  )
+}
 
 /** Liste satırları arası hairline ayraç (dashboard §6). */
 export function Divider() {
@@ -145,15 +202,9 @@ export function SettingRow({
   if (!onPress) return body
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityHint={subtitle ?? undefined}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
+    <RowPressable onPress={onPress} accessibilityLabel={title} accessibilityHint={subtitle ?? undefined}>
       {body}
-    </Pressable>
+    </RowPressable>
   )
 }
 

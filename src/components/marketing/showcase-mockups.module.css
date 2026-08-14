@@ -804,8 +804,55 @@
   opacity: 0.94;
 }
 
+/* ── Vibe yelpazesi: tıklama = hover ──────────────────────────────────────
+   2026-08-14 kullanıcı testi (Ş-1): kartlar `<button>` ama `onClick`leri yok;
+   tıklayan kullanıcı hiçbir tepki alamıyordu. Efendim'in kararı: yelpaze
+   düzeni bilinçli, **istenen davranış tıklandığında hover gibi öne çıkması**.
+
+   Çözüm JS'siz: aşağıdaki kurallarda `:focus-visible` yerine `:focus` var.
+   `:focus-visible` yalnız klavye gezinmesinde tetiklenir; `:focus` fare ve
+   DOKUNMA ile de tetiklenir — dokunmatikte hover olmadığı için asıl ihtiyaç
+   orada. (Bileşen server component; `useState` eklemek 900 satırlık bu dosyayı
+   client'a çevirir ve landing yükünü artırırdı.)
+
+   ⚠ Öne çıkma efektleri `@media (hover: hover)` içindeydi — dokunmatik cihazlar
+   bu bloğu HİÇ okumaz. Bu yüzden `:focus` kuralları bloğun DIŞINA alındı. */
+.vibeCardA:focus,
+.vibeCardB:focus,
+.vibeCardC:focus {
+  outline: none; /* görsel geri bildirim aşağıdaki transform + glow ile veriliyor */
+  z-index: 5;
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--mock-accent, #c084fc) 50%, rgba(255, 255, 255, 0.3));
+  box-shadow:
+    0 32px 72px -16px rgba(0, 0, 0, 0.75),
+    0 0 56px color-mix(in srgb, var(--mock-accent, #c084fc) 34%, transparent);
+}
+
+.vibeCardA:focus {
+  transform: rotate(-8deg) translateX(-44%) translateY(-10%) scale(1.045);
+}
+
+.vibeCardB:focus {
+  transform: rotate(0deg) translateY(-12%) scale(1.05);
+}
+
+.vibeCardC:focus {
+  transform: rotate(8deg) translateX(44%) translateY(-10%) scale(1.045);
+}
+
+.vibeCard:focus .artFrame img {
+  transform: scale(1.06);
+}
+
+/* Klavye kullanıcısı için görünür halka (fare/dokunmada gereksiz gürültü). */
+.vibeCard:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 @media (hover: hover) {
-  .vibeFan:hover .vibeCard:not(:hover):not(:focus-visible) {
+  .vibeFan:hover .vibeCard:not(:hover):not(:focus) {
     opacity: 0.62;
     filter: brightness(0.82) saturate(0.88);
   }
@@ -932,6 +979,23 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+}
+
+/* Tıklama/dokunma ile odaklanan kartın alt yazısı öne gelir — hover'daki
+   davranışın dokunmatik karşılığı (bkz. yukarıdaki `:focus` notu, Ş-1).
+   Kart odaklıyken DİĞER satırlar geri çekilir ki iki yazı üst üste binmesin. */
+.vibeCardA:focus ~ .vibeCaption .vibeCaptionLine,
+.vibeCardB:focus ~ .vibeCaption .vibeCaptionLine,
+.vibeCardC:focus ~ .vibeCaption .vibeCaptionLine {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+}
+
+.vibeCardA:focus ~ .vibeCaption .vibeCaptionLineA,
+.vibeCardB:focus ~ .vibeCaption .vibeCaptionLineB,
+.vibeCardC:focus ~ .vibeCaption .vibeCaptionLineC {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .vibeLabel {

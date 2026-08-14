@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth'
 import { getRecapDetail } from '@/lib/recap/read'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { pickRecapCoverArt } from '@/lib/recap/cover-art'
+import { donemEtiketiTr } from '@/lib/recap/period-label'
 import type { RecapExtrasPayload } from '@/lib/recap/read'
 import { RecapDeck } from '@/components/recap/recap-deck'
 import type { NumberOneData } from '@/components/recap/cards/number-one-card'
@@ -68,7 +69,11 @@ export default async function RecapDetailPage({
     if (recap.manifesto && recap.manifesto.minutes > 0) {
       placard = {
         volumeLabel:
-          recap.year !== null ? `VOL. ${recap.year}` : recap.periodLabel.toLocaleUpperCase('tr-TR'),
+          recap.year !== null
+            ? `VOL. ${recap.year}`
+            : donemEtiketiTr(recap.periodLabel).toLocaleUpperCase('tr-TR'),
+        // Kapak kartıyla AYNI kaynak — final kartı da dönem tipini doğru söylesin (K-2).
+        issueLabel: recap.cover.issue_label,
         minutes: recap.manifesto.minutes,
         tracks: recap.manifesto.tracks,
         artists: recap.manifesto.artists,
@@ -115,7 +120,7 @@ export default async function RecapDetailPage({
     return (
       <RecapDeck
         data={{
-          title: recap.year !== null ? String(recap.year) : recap.periodLabel,
+          title: recap.year !== null ? String(recap.year) : donemEtiketiTr(recap.periodLabel),
           coverArtId,
           issueLabel: recap.cover.issue_label,
           manifesto: recap.manifesto

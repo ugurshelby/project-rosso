@@ -1,8 +1,33 @@
-# Mobil (V5) — design.md (★ BAĞLAYICI)
+# Mobil (V6) — design.md (★ BAĞLAYICI)
 
 > **Kapsam:** `apps/mobile` — React Native + Expo (managed), hedef Android APK.
-> **Durum:** 🟩 **KİMLİK KATMANI KURULDU (2026-08-10)**. V3 yapıyı, V4 sinematik
-> dili tanımladı; V5 o dilin **eksik olan yarısını** ekledi.
+> **Durum:** 🟩 **ETKİLEŞİM KATMANI TAMAMLANDI (2026-08-14, §11.2 + §11.3)**.
+> V3 yapıyı, V4 sinematik dili, V5 kimlik katmanını tanımladı;
+> **V6 etkileşimi** ekledi.
+>
+> **V6 farkı — DOKUNMA · JEST · SAHNE · GEZİNME.** Efendim'in "jarvis" turu:
+> *"toggle'lar, butonlar, navbar bana iOS gibi gelmiyor, biraz dandik
+> geliyor."* V5'e kadar tüm iş **görsel** katmandaydı (renk, doku, tipografi)
+> ve o katman olgunlaşmıştı. Ölçüm, boşluğun başka yerde olduğunu gösterdi:
+>
+> | Katman | Durum (V5 sonrası) |
+> | --- | --- |
+> | Haptik | **yok** — `expo-haptics` bağımlılıkta bile değildi |
+> | Jest | **yok** — `gesture-handler` 0 import, kök view yok |
+> | Reanimated | bağımlılıkta **var**, `src`'de **0 kullanım** |
+> | Basma geri bildirimi | 3 ayrı yerde **3 ayrı dil** |
+> | Sheet (§2.3 kalıbı) | **hiç uygulanmamış** — `Modal` kullanımı 0 |
+> | Sekme geçişi | **hiç animasyon yok** — anında takas |
+>
+> Ekran **güzel görünüyor ama ölü hissettiriyordu**. V6 bunu kapatır.
+> V3+V4+V5'in tüm kuralları geçerli; §11.2 ve §11.3 üzerine eklenir.
+>
+> **Uygulanan 7 katman:** K1 fizik temeli · K2 dokunma dili (§11.2) ·
+> K3 jest · K4 sahne fiziği · K5 gezinme sürekliliği (§11.3) ·
+> K6 erişilebilirlik denetimi · K7 ölçüm+sertleştirme (§14.1).
+>
+> ⚠ **Bu katmanların hiçbiri emülatörde doğrulanamaz** — haptik, jest ve
+> sheet ancak gerçek cihazda/APK'da ölçülür.
 >
 > **V5 farkı — §20 KİMLİK KATMANI.** Efendim'in ikinci APK turu: *"web'de
 > sinematik estetiğe vardık, mobilde çok büyük bir gecikme var."* Fark
@@ -389,7 +414,9 @@ Web'de internet yoksa sayfa **açılmaz**; mobilde **açılmalı**.
 
 - Yalnız **native driver** (`transform`, `opacity`). Layout animasyonu pahalı.
 - Süre web'den bir tık kısa: **200–250ms**.
-- Spring: `{ stiffness: 380, damping: 34 }`.
+- Spring: `{ stiffness: 380, damping: 34 }` — **`layoutId` pill kimliği**
+  (`rosso-design-system.md` §8.1: *"değiştirilemez"*). ⚠ Bu değer **dokunma
+  fiziği için kullanılmaz**; onun reçeteleri §11.2'dedir.
 - `AccessibilityInfo.isReduceMotionEnabled` **onurlandırılır**.
 - **60fps altına düşen animasyon kaldırılır**, iyileştirilmez.
 
@@ -404,7 +431,7 @@ karşılıkları:
 
 | Kural | Mobil karşılığı |
 |---|---|
-| Basma geri bildirimi | `pressed: { opacity: 0.72, transform: [{ scale: 0.97 }] }` — yalnız opaklık "soldu" gibi okunur, ölçek dokunuşu fiziksel kılar |
+| Basma geri bildirimi | ⚠ **§11.2 ile değiştirildi (2026-08-14).** Statik `pressed` stili artık yalnız reduce-motion düşüşüdür; asıl geri bildirim `usePressPhysics` yayıdır |
 | Segmented control | Ray `elev0` + `radius.full` + hairline `edge1`; seçili segment `elev3` + gerçek gölge. **Dolu accent DEĞİL** (§4 tek-vurgu bütçesi) |
 | Yüzey rampası | `colors.elev0…elev3` + `edge1…edge3` — web `--elev-*` ile birebir aynı basamaklar |
 | Skeleton | `elev1` (kart `elev2`nin bir altı): yüklenen şey henüz "gelmemiş" bir yüzeydir |
@@ -414,6 +441,157 @@ karşılıkları:
 ⚠ `surface` / `bgElevated` token'ları **değiştirilmedi** (100+ kullanım).
 Yeni yüzeyler rampayı kullanır, eskiler kademeli taşınır — web'de de aynı
 strateji izlendi.
+
+### 11.2 ★ DOKUNMA FİZİĞİ (2026-08-14 — FAZ JARVIS K1+K2, BAĞLAYICI)
+
+> **Neden bu bölüm var:** Efendim'in tespiti *"toggle'lar, butonlar, navbar
+> bana iOS gibi gelmiyor, biraz dandik geliyor."* Kök neden **ölçüldü** ve
+> renk/yerleşim değildi — basma geri bildirimi projede **üç ayrı yerde üç
+> ayrı şekilde** yazılmıştı (`shared-styles.pressed` statik · `PressableCard`
+> elle yazılmış yay · `tab-bar` yalnız opaklık). Aynı üründe üç dokunma dili.
+>
+> Ayrıca `expo-haptics` bağımlılıkta **yoktu**, `gesture-handler` 0 import,
+> `reanimated` bağımlılıkta vardı ama `src`'de **0 kullanım**.
+
+**Tek kaynak:** `src/theme/physics.ts` · `src/components/ui/use-press-physics.ts`
+
+#### Yay reçeteleri — Apple'ın iki parametresi
+
+`apple-design` §4: fizik üçlüsü (mass/stiffness/damping) yerine **damping
+ratio** (taşma) + **response** (varış hızı, sn). Dönüşüm `spring()`'te bir kez
+yapılır.
+
+| Reçete | damping / response | Nerede |
+|---|---|---|
+| `press` | 1.0 / 0.22 | Basma-bırakma. **Taşma YOK** — zıplayan düğme oyuncak gibi okunur |
+| `move` | 1.0 / 0.40 | Yeniden konumlanma: kayan pill, gösterge |
+| `momentum` | 0.8 / 0.40 | ⚠ Taşma YALNIZ burada meşru — kullanıcının kendi hızı devrediliyor |
+| `sheet` | 0.8 / 0.30 | Sheet / drawer (K3'te kullanılacak) |
+
+🚫 Yeni bir yerde elle `stiffness: 420` yazmak **YASAK**. Yeni his gerekiyorsa
+`physics.ts`'e isimli reçete eklenir.
+
+#### Yüzey ağırlığı — ölçek yüzeye göre değişir
+
+| Ağırlık | Ölçek | Yüzey |
+|---|---|---|
+| `card` | 0.98 | Kart, bento bloğu, hero |
+| `control` | 0.96 | Buton, pill, segment |
+| `compact` | 0.94 | İkon düğmesi, avatar |
+
+⚠ Büyük yüzey **az**, küçük yüzey **çok** küçülür. Büyük kartın %6 küçülmesi
+grotesk, küçük ikonun %2 küçülmesi görünmezdir.
+
+#### 🔴 Liste satırı ölçek ALMAZ
+
+Tam genişlikteki satır küçülünce iki kenarda boşluk açılır ve satır
+**"kopmuş"** görünür. iOS de listelerde ölçek kullanmaz.
+
+> **Kural:** Kartta **ölçek**, satırda **zemin aydınlanması** (`elev1`).
+> Bileşen: `RowPressable` (`components/ui/list.tsx`).
+
+⚠ Işık `onPressIn`'de **anında** açılır (`apple-design` §1 *"respond on
+pointer-down"*), sönme yayla olur — basma keskin, bırakma yumuşak.
+
+#### Haptik — Utility kuralı (`apple-design` §13.3)
+
+Haptik **her dokunuşta değil**, yalnız üç sınıfta:
+
+| Sınıf | Ne zaman | Çağrı |
+|---|---|---|
+| ① Seçim değişti | Segment, sekme, toggle, klasör aç/kapa | `haptics.selection()` |
+| ② Eşik / sonuç | İş bitti, sınıra dayandı | `haptics.success()` · `snap()` · `warning()` |
+| ③ Hata | İşlem yapılamadı | `haptics.error()` |
+
+🚫 **Sıradan gezinme (liste satırı, kart açılışı) haptik ALMAZ.** Her dokunuşa
+titreşim, titreşimi anlamsızlaştırır ve telefonu ucuz hissettirir.
+
+⚠ **Harmony** (§13.2): haptik `onPressIn`'de tetiklenir, `onPress`te değil —
+`onPress` parmak kalkınca koşar, titreşim görselin gerisinde kalır.
+
+⚠ **Zaten aktif olana basmak haptik almaz** — bir değişim olmadı (§13.1
+Causality). Seçili sekmeye basınca titreşmek "bir şey oldu" yalanı söyler.
+
+⚠ **Reduce-motion haptiği KAPATMAZ.** O ayar *vestibülerdir*; dokunsal
+geri bildirim, kısılan görsel geri bildirimin **yerine geçen** kanaldır
+(`apple-design` §14: *"reduced motion doesn't mean no feedback"*).
+
+#### Denetim — §11.2 için ek liste
+
+- [ ] Yeni dokunulabilir yüzey `usePressPhysics` / `RowPressable` /
+      `IconPressable` kullanıyor mu, yoksa kendi stilini mi yazdı?
+- [ ] Elle `stiffness:`/`damping:` sayısı yazılmış mı? → `physics.ts`'e taşı
+- [ ] Liste satırına ölçek verilmiş mi? → **yasak**, zemin ışığı kullan
+- [ ] Sıradan gezinmeye haptik konmuş mu? → **yasak**
+- [ ] Haptik `onPress`te mi tetikleniyor? → `onPressIn` olmalı
+- [ ] Reduce-motion'da geri bildirim tamamen kayboluyor mu? → opaklığa düşmeli
+
+> ⚠ **`useRef` DEĞİL `useState`.** `Animated.Value` render sırasında
+> `interpolate` ile okunur; `react-hooks/refs` bunu hata sayar. Doğrusu:
+> `const [v] = useState(() => new Animated.Value(0))`.
+
+### 11.3 ★ JEST · SAHNE · GEZİNME (2026-08-14 — K3+K4+K5, BAĞLAYICI)
+
+> **Kaynak:** `components/ui/sheet.tsx` · `lib/sheet-policy.ts` ·
+> `navigation/screen-options.ts` · `lib/hooks/use-story-deck.ts`
+
+#### Jest kurulumu — sessiz kırık uyarısı
+
+🔴 **`GestureHandlerRootView` kök view'da olmak ZORUNDA** (`App.tsx`).
+Yoksa jestler **Android'de hiç çalışmaz** ama uygulama açılır, derleme
+geçer, `expo-doctor` temiz der. §20.7'nin "doctor temiz dese bile ayrı
+ölçülür" dersinin aynı sınıfı.
+
+#### Kaydırarak geri
+
+`native-stack`'te `gestureEnabled` **Android'de varsayılan KAPALI**. §2.4
+*"kaydırma jesti desteklenir"* diyordu ama uygulanmamıştı — çıkışın tek
+yolu ekranın en uzak köşesindeki geri okuydu (§6.2 Fitts ihlali).
+Artık `screen-options.ts`'te global açık.
+
+| İstisna | Neden |
+| --- | --- |
+| `RecapStory` | Yatay `FlatList` — geri jesti kart gezinmesiyle **yarışır** |
+| `JourneyImmersive` | §9.2: tam ekran sahneden çıkış **✕** ile, geri değil |
+
+⚠ İstisnalarda Android **donanım geri tuşu yine çalışır** (§2.4) —
+kapatılan yalnız kaydırma jestidir.
+
+#### Sheet — §2.3'ün kalıbı
+
+Kapanma kararı `lib/sheet-policy.ts`'te (saf mantık, §14 test kuralı):
+
+> **HIZ ya da mesafe — biri yeterli.** `apple-design` §6: *"use velocity
+> sign, not position."* Kullanıcı paneli fırlattıysa parmağını nerede
+> bıraktığı önemsizdir. Yalnız mesafeye bakan sheet, hızlı savurmadan sonra
+> geri zıplayarak kullanıcıyla **tartışır**.
+
+🚫 Yukarı savurma asla kapatmaz. 🚫 Karar mantığı `sheet.tsx`'te tekrar
+yazılmaz — tek kaynak `sheet-policy.ts`.
+
+#### Tam ekran sahne — basılı tutunca durakla
+
+Instagram Stories alışkanlığı (§1 Jakob's Law). Kart 6,5 sn'de kayıyordu;
+manifesto/plaket gibi uzun metinli kartlar **okunamadan** geçiyordu.
+
+⚠ `onLongPress` (220ms) kullanılır, **Pan jesti değil** — kartlar yatay
+`FlatList` içinde, Pan liste kaydırmasıyla kavga ederdi (`apple-design`
+§10: aynı iş için iki tanıyıcı yarıştırılmaz).
+
+⚠ Duraklama `go()` içinde sıfırlanır, `useEffect([index])` içinde **değil**
+(`react-hooks/set-state-in-effect`). Kart değişimi bir **olaydır**.
+
+#### Gezinme sürekliliği
+
+| Yüzey | Geçiş | Neden |
+| --- | --- | --- |
+| Sekme | `fade` 200ms | Eskiden **hiç animasyon yoktu**, ekran anında takas oluyordu |
+| Stack | `slide_from_right` 240ms | §11 bandı; platform varsayılanı daha ağırdı |
+| Tam ekran sahne | `fade` | Sinematik giriş — sayfa değil, sahne |
+
+🚫 Sekmede `shift` (yatay kaydırma) **kullanılmaz**: stack'in
+`slide_from_right`'ıyla çakışır — aynı yön, iki farklı anlam ("derine in"
+vs "yan sekmeye geç"). Çapraz sönüm ikisini ayırır.
 
 ---
 
@@ -445,8 +623,9 @@ vermez, sessizce sızar. Her sorgu kolonlarını açıkça sayar.
 
 | Alan | Kural | Nerede |
 | --- | --- | --- |
-| **İzinler** | APK'da YALNIZ `INTERNET` | `app.json` → `blockedPermissions` |
+| **İzinler** | APK'da YALNIZ `INTERNET` + `VIBRATE` | `app.json` → `blockedPermissions` |
 | **Yedekleme** | `allowBackup: false` | `app.json` |
+| ⚠ **İzin ↔ kütüphane** | Yeni native kütüphane, **manifest'i okunarak** eklenir | K7 denetimi (aşağı) |
 | **Ağ** | `usesCleartextTraffic: false` | `expo-build-properties` |
 | **Mimari** | Yalnız `armeabi-v7a` + `arm64-v8a` | `buildArchs` |
 | **Küçültme** | R8 + `shrinkResources` açık | `expo-build-properties` |
@@ -464,6 +643,36 @@ modüllerden **ayrı** tutulur — RN'in Flow sözdizimi Node test ortamında pa
 edilemez.
 
 **Doğrulama:** `npm run mobile:check` (type-check + test + `expo-doctor` 18/18).
+
+### 14.1 🔴 İzin listesi ↔ kütüphane çakışması (K7 bulgusu, 2026-08-14)
+
+> **Ölçülmüş kırık:** K1'de `expo-haptics` kuruldu ve K1-K5 boyunca haptik
+> her yere bağlandı. Ama `app.json` → `blockedPermissions` içinde
+> **`android.permission.VIBRATE`** duruyordu (sertleştirme turundan kalma).
+>
+> `expo-haptics/android/.../AndroidManifest.xml` bu izni **talep ediyor**;
+> `blockedPermissions` onu **siliyordu**. Sonuç: APK'da **hiçbir haptik
+> çalışmayacaktı** — beş katmanlık iş sessizce ölü olacaktı.
+
+**Neden hiçbir otomatik kontrol yakalamaz:**
+
+| Kontrol | Neden kaçırır |
+| --- | --- |
+| `type-check` | İzin bir JSON dizisi, tip değil |
+| `test` | Haptik çağrıları saf mantık değil, yan etki |
+| `expo-doctor` | İzin listesini kütüphane manifestleriyle karşılaştırmaz |
+| `expo export` | JS bundle üretir; native manifest birleştirmesi build'de olur |
+| Emülatör | Titreşim donanımı yok — "zaten hissedilmiyor" |
+
+🔴 **Kural:** Yeni bir **native** kütüphane eklendiğinde, o kütüphanenin
+`AndroidManifest.xml`'i **okunur** ve talep ettiği izinler
+`blockedPermissions` ile karşılaştırılır. Çakışma varsa bilinçli bir karar
+verilir: ya izin açılır, ya kütüphane kullanılmaz. **Sessizce çalışmayan bir
+özellik bırakılmaz.**
+
+⚠ Bu, `expo-haptics`'in `.catch(() => {})` ile hata yutmasıyla birleşince
+**iki kat sinsi**: izin yokken çağrı reddediliyor, reddi yutuluyor, hiçbir
+yerde iz kalmıyor.
 
 ---
 
@@ -543,6 +752,27 @@ spring ailesi · accent disiplini · sayfa/section listesi ve sırası (§0).
 - [ ] Sınırsız liste `FlatList` mi?
 - [ ] Animasyonlar native driver mı? 60fps mi?
 - [ ] Liste içinde blur var mı?
+
+### Dokunma fiziği (§11.2)
+- [ ] Yeni dokunulabilir yüzey ortak bileşeni mi kullanıyor, kendi stilini mi yazdı?
+- [ ] Elle `stiffness:`/`damping:` sayısı yazılmış mı? → `physics.ts`'e taşı
+- [ ] Liste satırına ölçek verilmiş mi? → **yasak**, zemin ışığı
+- [ ] Sıradan gezinmeye haptik konmuş mu? → **yasak**
+- [ ] Haptik `onPressIn`'de mi? (`onPress` görselin gerisinde kalır)
+- [ ] Reduce-motion'da geri bildirim tamamen kayboluyor mu? → opaklığa düşmeli
+
+### Jest ve modal yüzey (§11.3)
+- [ ] Jest kullanan ekran `GestureHandlerRootView` altında mı? (kök view yoksa
+      Android'de **sessizce** çalışmaz)
+- [ ] Jest, altındaki kaydırma/liste ile yarışıyor mu? → biri devre dışı bırakılır
+- [ ] Kapanma/commit kararı **hıza** bakıyor mu, yalnız mesafeye mi? (§6)
+- [ ] Modal yüzeyde `accessibilityViewIsModal` var mı? (yoksa ekran okuyucu
+      arkadaki içeriğe gezinir)
+- [ ] Sürükleme tutamağı ≥44pt mi?
+- [ ] Reduce-motion **açılışta VE kapanışta** onurlandırılıyor mu?
+      *(K6 bulgusu: yalnız açılışta yapılmıştı.)*
+- [ ] Yeni **native** kütüphane eklendiyse `AndroidManifest.xml`'i okunup
+      `blockedPermissions` ile karşılaştırıldı mı? (§14.1)
 
 ### Güvenlik
 - [ ] Token kolonu seçen sorgu var mı? (§14 kırmızı çizgi)
@@ -663,6 +893,10 @@ Aynı problem her ekranda ayrı ayrı çözülmez. Bunlar **tek** implementasyon
 | `TimeDistribution` | Ana Sayfa "Dinleme Dağılımı" **ve** Taste "Günün hangi saatinde" |
 | `VibeCard` | Taste kimlik kartı **ve** Journey hero (aynı veri, aynı görsel) |
 | `CinematicCard` | Zeminden ayrışan kart temeli (§19.2) |
+| `usePressPhysics` | **Her** dokunulabilir yüzeyin basma fiziği (§11.2) |
+| `RowPressable` | Liste/satır dokunma yüzeyi — ölçek değil zemin ışığı (§11.2) |
+| `IconPressable` | İkon düğmeleri: üst şerit, kapat (✕), kart içi eylem (§11.2) |
+| `Sheet` | Bağlam koruyan ikincil eylem · filtre · panel (§2.3 · §11.3) |
 
 > ⚠ **Ölçülmüş gerekçe:** `TimeDistribution` ve `VibeCard` şu an iki ayrı yerde
 > iki ayrı implementasyona sahip. İki kopya zamanla **birbirinden kopar** —
@@ -809,6 +1043,13 @@ Doğru geri bildirim **%2 küçülüp geri gelmektir** (spring, native driver).
 Parmağın altında biraz çöken yüzey fiziksel bir düğme gibi okunur.
 Reduce-motion açıkken eski `opacity` davranışına düşer — hareket istemeyen
 kullanıcı geri bildirimsiz kalmamalı.
+
+> ⚠ **2026-08-14 güncellemesi (§11.2):** Bu bölüm doğru şeyi tarif ediyordu
+> ama YALNIZ `PressableCard`'a uygulanmıştı — buton, segment ve tab bar hâlâ
+> statik stil takası yapıyordu ve kartın yay değerleri elle yazılmıştı.
+> Artık üçü de tek kaynaktan (`usePressPhysics`) besleniyor; ölçek yüzey
+> ağırlığına göre değişiyor (kart %2, kontrol %4, ikon %6) ve liste satırları
+> ölçek yerine **zemin aydınlanması** kullanıyor. Reçeteler §11.2'de.
 
 ### 20.6 Cam yüzeyler — tab bar
 

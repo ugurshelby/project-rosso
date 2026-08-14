@@ -45,7 +45,12 @@ const DiscoveryScoreCard = dynamic(
 )
 import { FollowListModal } from '@/components/social/follow-list-modal'
 import { getIdentityWordMeaning } from '@/lib/social/identity-word-meanings'
-import { interestLabel, promptQuestion, zodiacLabel } from '@/lib/social/profile-constants'
+import {
+  cinsiyetEtiketi,
+  interestLabel,
+  promptQuestion,
+  zodiacLabel,
+} from '@/lib/social/profile-constants'
 import {
   followUser, unfollowUser, sendComment, openConversation,
 } from '@/lib/social/profile-actions'
@@ -129,7 +134,11 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             <p className={styles.handle}>@{profile.username}</p>
             <div className={styles.metaRow}>
               {profile.age != null && <span className={styles.metaChip}>{profile.age}</span>}
-              {profile.gender && <span className={styles.metaChip}>{profile.gender}</span>}
+              {/* Ham DB değeri ('male') değil ekran etiketi ('Erkek') — DB
+                  İngilizce kalır (eşleşme filtresi ona bakıyor), bkz. Ş-23. */}
+              {profile.gender && (
+                <span className={styles.metaChip}>{cinsiyetEtiketi(profile.gender)}</span>
+              )}
               {profile.city && (
                 <span className={styles.metaChip}><MapPin size={12} strokeWidth={1.5} />{profile.city}</span>
               )}

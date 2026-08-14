@@ -656,7 +656,18 @@ const styles = StyleSheet.create({
   rank: { fontSize: 14, width: 20, textAlign: 'right' },
   rowValue: { alignItems: 'flex-end' },
   rowValueText: { fontSize: 14 },
-  pressed: { opacity: 0.72 },
+  /*
+   * 🔴 K2 (2026-08-14): satır basma dili — SOLMA değil, zemin AYDINLANMASI.
+   *
+   * Eskiden `opacity: 0.72` idi: dokunulan satır soluyordu ("pasifleşti"
+   * mesajı). iOS'un liste idiomu bunun tersi — dokunulan satırın arkası bir
+   * kademe açılır. Gerekçe `components/ui/list.tsx` → `RowPressable`.
+   *
+   * ⚠ Buradaki üç satır (`recentRow`) koşullu tıklanabilir (trackId yoksa
+   *   `disabled`), bu yüzden `RowPressable`'a sarılmak yerine aynı görsel
+   *   dil stil düzeyinde uygulandı — dokunma dili aynı kalır.
+   */
+  pressed: { backgroundColor: colors.elev1, borderRadius: radius.md },
 
   recapCard: { minHeight: 92, justifyContent: 'center' },
 

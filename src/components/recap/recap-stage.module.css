@@ -30,8 +30,13 @@
    DashboardShell'in <main> ağacının içinde, sidebar ise onun DIŞINDA duruyor —
    aralarında kardeşlik yok. Bu yüzden bileşen mount olduğunda <body>'ye
    `recap-stage-open` sınıfı eklenir ve gizleme oradan yapılır. */
+/* ⚠ Seçici KABUK navlarına özeldir (`aria-label="Ana menü"` / `"Ana menü (mobil)"`).
+   Journey'de aynı desen `nav[aria-label]` yazıldığı için sahnenin KENDİ navigasyonunu
+   da gizlemişti (2026-08-14 testi, K-3). Recap destesinin butonları bugün <nav>
+   içinde değil — yani burada henüz görünür bir kırık yok — ama seçici aynı tuzağı
+   taşıyordu: sahneye bir <nav> eklendiği an sessizce kaybolurdu. */
 :global(body.recap-stage-open) :global(aside),
-:global(body.recap-stage-open) :global(nav[aria-label]) {
+:global(body.recap-stage-open) :global(nav[aria-label^='Ana menü']) {
   display: none;
 }
 

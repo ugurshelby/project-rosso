@@ -5,6 +5,7 @@ import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
+import { donemEtiketiTr } from '@/lib/recap/period-label'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
 import { PhaseBanner } from '@/components/phase/phase-banner'
@@ -290,7 +291,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           İkisi de tamamsa bölüm hiç render edilmez. */}
       {!caps.canSeeHistory && (
         <section className={styles.quickStartSection}>
-          <span className={styles.sectionLabel}>Hızlı Başlangıç</span>
+          <h2 className={styles.sectionLabel}>Hızlı Başlangıç</h2>
           <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
             <Link href="/data" className={`${styles.actionCard} ${styles.actionCardLarge}`}>
               <div className={styles.actionIcon}>
@@ -373,7 +374,10 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       {hasData && (
         <section className={styles.listeningsSection}>
           <div className={styles.listeningSectionHeader}>
-            <span className={styles.sectionLabel}>Dinlemelerim</span>
+            {/* <span> → <h2>: görünüm aynı (sınıf değişmedi) ama ekran okuyucu
+                başlıklar arasında gezinebiliyor. Sayfada yalnız H1 vardı
+                (2026-08-14 kullanıcı testi, Ş-14). */}
+            <h2 className={styles.sectionLabel}>Dinlemelerim</h2>
             <PeriodSelector value={period} basePath="/dashboard" periods={allowedPeriods} />
           </div>
 
@@ -408,7 +412,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           /recap/[period] sayfasına götüren bağlantı sunmayız. */}
       {phaseState.capabilities.canSeeRecap && (
       <section className={styles.recapsSection}>
-        <span className={styles.sectionLabel}>Recaplerın</span>
+        <h2 className={styles.sectionLabel}>Recaplerın</h2>
         <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
           {lastMonthlyRecap ? (
             <Link
@@ -417,7 +421,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               onMouseMove={handleCardGlow}
             >
               <span className={styles.recapQuickEyebrow}>Son Aylık</span>
-              <span className={styles.recapQuickTitle}>{lastMonthlyRecap.period_label}</span>
+              {/* Yalnız GÖSTERİM çevrilir — href ham `period_label`'ı kullanır (URL anahtarı). */}
+              <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
               <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
             </Link>
@@ -435,7 +440,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               onMouseMove={handleCardGlow}
             >
               <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
-              <span className={styles.recapQuickTitle}>{lastYearlyRecap.period_label}</span>
+              <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
               <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
             </Link>

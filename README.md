@@ -37,11 +37,12 @@ project-rosso/
 ├── apps/                     Kök Next.js uygulamasından AYRI paketler (kendi node_modules'ları)
 │   ├── admin/                 Admin paneli (ayrı Next.js servisi)
 │   └── mobile/                📱 Rosso mobil — React Native + Expo (SDK 54), hedef Android APK
-│       ├── src/components/     Tasarım sistemi (ui.tsx) + CoverArt
+│       ├── src/components/ui/  Tasarım sistemi — kart, liste, kontrol, sinematik yüzeyler
 │       ├── src/lib/            Veri katmanı — packages.ts (paket okuma), library.ts, queries.ts, format.ts
 │       ├── src/navigation/     5 sekme + stack'ler (RootNavigator)
-│       ├── src/screens/        11 ekran (Home, Taste, Recap, Playlists, Settings, Data, Automations, ...)
+│       ├── src/screens/        28 ekran (Home, Taste, Recap, Playlists, Social, Journey, Settings, ...)
 │       ├── src/theme/tokens.ts Deep Violet paleti (web ile aynı değerler)
+│       ├── src/theme/physics.ts Dokunma fiziği + haptik — yay reçeteleri tek kaynak (mobil-design §11.2)
 │       └── APK-NASIL-ALINIR.md · EAS-ENV.md   Build ve env kurulumu
 │                              ⚠ Kök workspace'e BİLİNÇLİ eklenmedi — RN ile Next.js
 │                              node_modules'ta çakışmasın; Metro kendi klasörüne kilitli

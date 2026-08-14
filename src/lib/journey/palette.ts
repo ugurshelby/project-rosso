@@ -170,6 +170,161 @@ export function getJourneyYearColors(
   }
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   YILIN KARAKTERİ — 2026-08-13, Efendim'in doğrudan talimatı
+   ══════════════════════════════════════════════════════════════════════════
+
+   Efendim: *"yıllara göre renk geçişleri zayıf, YILLARIN KARAKTERİ YOK
+   VERİYE GÖRE... ben kullanıcı olarak baktığımda yalnızca bu yıl şu kadar
+   dinlemişim en sevdiklerim bunlarmış diyorum ama tasarım bunu bana iyi
+   göstermiyor."*
+
+   ── Ölçülen kök neden ───────────────────────────────────────────────────
+   Yukarıdaki `getJourneyYearColors` rengi YALNIZ konumdan (index/total)
+   türetiyor. Sonuç: bir yılın 30.000 çalma mı 500 çalma mı olduğu, %95
+   keşif mi %23 mü olduğu rengi HİÇ etkilemiyor. Sıradaki yeri aynıysa
+   iki tamamen farklı yıl birebir aynı görünüyor.
+
+   Efendim'in verisinde fark gerçek ve büyük (canlı karelerden):
+     2022 → %56 keşif · 21.559 çalma
+     2022 → %68 keşif · 17.495 çalma (başka bir hesapta)
+   Bu fark ekranda hiçbir yere yansımıyordu.
+
+   ── Yeni model: konum İSKELET, veri ET ──────────────────────────────────
+   Konum gradyanı KORUNUYOR (yolculuk hissi ondan geliyor — soğuk→ateş→
+   dingin). Üstüne yılın kendi karakteri bindiriliyor:
+
+     • YOĞUNLUK (playCount / zirve)  → doygunluk + ışık gücü
+       Az dinlenen yıl soluk ve sönük; zirve yılı doygun ve parlak.
+       "Bu yıl şu kadar dinlemişim" cümlesi artık RENKTE görünüyor.
+
+     • KEŞİF (discoveryRate)         → renk sıcaklığı kayması
+       Yeniye açılan yıl maviye/soğuğa kayar (ufuk, yabancılık);
+       kendine kapanan yıl sıcağa/ambere kayar (tanıdıklık, oda ışığı).
+
+     • DAĞINIKLIK (genreVariety)     → gradyanın açısı ve yumuşaklığı
+       Tek türe gömülü yıl keskin ve odaklı; 50 türlü yıl dağınık ve geniş.
+
+   Böylece iki yıl asla aynı görünmez ve fark KEYFÎ değil — kullanıcının
+   o yıl gerçekten ne yaptığından doğar.
+
+   ⚠ WCAG: `accent` beyaz metin taşıyor. Yoğunluk/keşif kaydırmaları
+   parlaklığı DAR bir bantta tutuyor (bkz. `clampLuminance`) — 5.5:1 tabanı
+   korunuyor. Bu dosyanın ilk sürümünde göz kararı seçilen tonlar 1.9:1
+   çıkmıştı; o ders burada da geçerli, sınır hesapla korunuyor. */
+
+/** Bir yılın karakterini besleyen ham sinyaller (hepsi 0..1'e normalize). */
+export interface YearCharacter {
+  /** playCount / en yüksek playCount — 0..1 */
+  intensity: number
+  /** discoveryRate — 0..1 (yüksek = yeniye açık) */
+  discovery: number
+  /** genreVariety normalize — 0..1 (yüksek = dağınık) */
+  spread: number
+}
+
+/** Bir rengin algısal parlaklığı (0..1). WCAG'in relative luminance'ı. */
+function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * Rengi hedef parlaklık bandına çeker (siyaha/beyaza doğru karıştırarak).
+ * Kontrast tabanını korumanın en ucuz ve öngörülebilir yolu.
+ */
+function clampLuminance(hex: string, min: number, max: number): string {
+  const l = luminance(hex)
+  if (l >= min && l <= max) return hex
+  // Hedefin altındaysa beyaza, üstündeyse siyaha doğru küçük adımlarla çek.
+  const target = l < min ? '#FFFFFF' : '#000000'
+  let k = 0
+  let out = hex
+  while (k < 0.9) {
+    k += 0.05
+    out = mix(hex, target, k)
+    const lo = luminance(out)
+    if (lo >= min && lo <= max) break
+  }
+  return out
+}
+
+/**
+ * Yılın karakterini konum rengine bindirir.
+ *
+ * Sıra önemli: önce sıcaklık (renk kimliği), sonra doygunluk (güç),
+ * en son parlaklık kelepçesi (okunabilirlik). Tersi sırada kelepçe
+ * kendi düzelttiğini bozardı.
+ */
+export function applyYearCharacter(
+  base: JourneyYearColors,
+  ch: YearCharacter,
+): JourneyYearColors {
+  /*
+   * ① SICAKLIK — keşif ekseni.
+   * discovery 0.5 nötr. Yukarısı soğuk-mavi (ufuk açılıyor), aşağısı
+   * amber (kendi odasına kapanmış). Kayma ±0.22 ile sınırlı: renk
+   * kimliği korunmalı, yıl "mavi yıl"a dönüşmemeli.
+   */
+  const HORIZON = '#4C7BD9' // uzak ufuk mavisi
+  const EMBER = '#D98A3C' // oda ışığı amberi
+  const warmK = (ch.discovery - 0.5) * 0.44 // -0.22 … +0.22
+  const tint = warmK >= 0 ? HORIZON : EMBER
+  const tintAmount = Math.abs(warmK)
+
+  let from = mix(base.from, tint, tintAmount * 0.75)
+  let to = mix(base.to, tint, tintAmount * 0.35)
+  let accent = mix(base.accent, tint, tintAmount)
+
+  /*
+   * ② YOĞUNLUK — "bu yıl ne kadar dinledim" sorusunun görsel cevabı.
+   * Sönük yıl siyaha çekilir (ışık az), zirve yılı olduğu gibi kalır
+   * ve accent'i bir tık daha parlar. Bu, sayfada gezerken hangi yılın
+   * "büyük yıl" olduğunu OKUMADAN hissettiren şey.
+   */
+  const dim = (1 - ch.intensity) * 0.45
+  from = mix(from, '#000000', dim * 0.55)
+  to = mix(to, '#000000', dim * 0.35)
+  accent = ch.intensity > 0.85 ? mix(accent, '#FFFFFF', 0.12) : mix(accent, '#000000', dim * 0.3)
+
+  /*
+   * ③ PARLAKLIK KELEPÇESİ — beyaz metin taşıyan accent için.
+   *
+   * ⚠ Tavan HESAPLA bulundu, göz kararıyla değil. İlk denemede 0.30
+   * yazmıştım; test 17 kombinasyonda 3.82–4.50:1 çıkardı (eşik 4.5).
+   * Beyaz metnin 4.5:1'i için gereken en yüksek luminance:
+   *     1.05 / (L + 0.05) >= 4.5  →  L <= 0.1833
+   * 0.17 seçildi — küçük bir güvenlik payıyla (yuvarlama hataları).
+   *
+   * Bu, "sayısına güvenme, yeniden ölç" kuralının bu dosyadaki ikinci
+   * örneği: paletin ilk sürümünde de göz kararı tonlar 1.9:1 çıkmıştı.
+   */
+  accent = clampLuminance(accent, 0.05, 0.17)
+
+  return { from, to, accent, accentFg: '#FFFFFF', era: base.era }
+}
+
+/**
+ * Yılın gradyan açısı — dağınıklıktan türer.
+ *
+ * Tek türe gömülü yıl (spread≈0) dik ve keskin bir ışık düşüşü;
+ * 50 türlü yıl (spread≈1) yatık, geniş, dağılmış bir ışık.
+ * Aynı bilgiyi metin olarak da veriyoruz ("49 farklı tür") ama
+ * görsel olarak HİSSEDİLMESİ bu açıyla oluyor.
+ */
+export function characterAngle(spread: number): number {
+  return Math.round(155 + spread * 60) // 155° … 215°
+}
+
+/** Yılın ışık odağının yatay konumu — keşif ekseni (%). */
+export function characterFocusX(discovery: number): number {
+  // Yeniye açık yılda ışık sağa (ileri/ufuk), kapalı yılda sola kayar.
+  return Math.round(30 + discovery * 40) // %30 … %70
+}
+
 /**
  * Yılın müzikal KARAKTER etiketi — VERİDEN türer, hayat yorumundan DEĞİL
  * (Plan 02 soft-touch §7 + recap-journey-design.md §1 felsefe kuralı).

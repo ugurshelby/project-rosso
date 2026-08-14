@@ -15,13 +15,99 @@
 /* G-FAZ 3: "Araçlar" bölümü kalktıktan sonra hero ile toolbar arasındaki
    space-8 fazla geldi — toolbar kendi üst boşluğunu alıyor (playlists.module).
    Hero space-6'ya çekildi; toplam nefes korunur, boşluk şişmez. */
+/* ══════════════════════════════════════════════════════════════════════════
+   HERO — kütüphanenin kendisinden doğar (2026-08-13, Efendim'in talimatı)
+   ══════════════════════════════════════════════════════════════════════════
+
+   Efendim: *"hero section ve liste formatı bana spotify gibi gelmeli,
+   spotify gibi, apple ios gibi ama daha sinematik ve estetik."*
+
+   Ölçülen sorun (canlı kare): başlık boş bir zemin üstünde duruyordu,
+   sağdaki `114 · 1 · 5.731` bloğu dashboard'dan alınmış bir widget gibi
+   kopuktu. Spotify/Apple kütüphanesinde hero İÇERİKTEN doğar. */
+
 .hero {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding-bottom: var(--space-6);
+  gap: var(--space-6);
+  /*
+   * Doku için nefes alanı — başlık artık zeminin içinde yaşıyor.
+   * Alt boşluk üstten fazla: aksiyon kartları dokunun söndüğü bölgede
+   * duruyor, üzerlerine kolaj binmiyor (canlı karede kartlar dokunun
+   * içinde sıkışık görünüyordu).
+   */
+  padding: var(--space-7) 0 var(--space-7);
   margin-bottom: var(--space-6);
   border-bottom: 1px solid var(--color-border);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/*
+ * Kütüphane dokusu — kullanıcının kendi kapakları.
+ *
+ * ⚠ `filter: blur()` KULLANILMIYOR. Beş büyük görseli blur'lamak her
+ * scroll karesinde yeniden raster gerektirir; uzun kütüphane sayfasında
+ * kare düşürür. Aynı "uzak doku" hissi `background-size` büyütme +
+ * düşük opaklık + üstteki gradyan maskesiyle bedelsiz elde ediliyor.
+ * (Aynı karar journey `.yearBlock::before` için de verildi.)
+ */
+.heroDoku {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  opacity: 0.2;
+  /*
+   * Maske: aşağı doğru söner, yanlara doğru DEĞİL.
+   *
+   * ⚠ İlk deneme 105° açılı bir gradyandı — canlı karede doku yalnız
+   * sol yarıda kaldı, sağ taraf boş siyah oldu ve kolaj yarım kesilmiş
+   * gibi durdu. Yatay yön yanlıştı: doku bir "şerit" değil, hero'nun
+   * ZEMİNİ. Zemin yukarıdan aşağı sönerek içeriğe yer açmalı.
+   *
+   * İki maske çarpışıyor: dikey sönüm (içerik alanını açar) + yanlarda
+   * hafif vinyet (kolajın kenarları kesik görünmesin).
+   */
+  mask-image:
+    linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 52%, transparent 96%),
+    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 52%, transparent 96%),
+    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+  pointer-events: none;
+}
+
+.heroDokuTile {
+  background-size: cover;
+  background-position: center;
+  /* Yakınlaştırma: kapak deseni değil, renk alanı okunsun. */
+  transform: scale(1.35);
+}
+
+/* Dokunun üstüne düşen ışık — hero'ya derinlik verir, düz kolaj olmasın. */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    90% 120% at 8% 0%,
+    color-mix(in srgb, var(--color-accent) 12%, transparent) 0%,
+    transparent 58%
+  );
+  pointer-events: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  /* Şeffaflık azaltılmışsa doku tamamen kalkar — metin kontrastı korunur. */
+  .heroDoku {
+    display: none;
+  }
 }
 
 .headRow {
@@ -40,10 +126,19 @@
 /* Font ailesi BİLEREK belirtilmedi — mevcut PageHeader da belirtmiyor, gövde
    fontunu miras alıyor. Yeni font İCAT ETMİYORUZ (Efendim: mevcut dil korunacak). */
 .title {
-  font-size: var(--text-4xl); /* mobil taban: 36px */
+  /*
+   * apple-design §15: tracking ve leading BOYUTA bağlıdır, sabit değil.
+   * Başlık büyüdükçe harfler birbirinden uzak görünür → tracking
+   * negatife gider; satır arası da sıkılaşır.
+   *
+   * `clamp` ile ölçek: mobilde 2.25rem, geniş ekranda 3.5rem.
+   * Önceki sabit `--text-4xl` geniş ekranda küçük kalıyordu ve hero
+   * "sakin dev" olmak yerine sadece sakin kalıyordu.
+   */
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
   font-weight: var(--font-bold);
-  letter-spacing: var(--tracking-tight);
-  line-height: 1.05; /* dev başlıkta 1.25 çok gevşek durur */
+  letter-spacing: -0.028em;
+  line-height: 0.98;
   color: var(--color-text-primary);
   margin: 0;
   text-wrap: balance;
@@ -173,8 +268,20 @@
 
 .heroCards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /*
+   * İKİ kart (Create · Mood) — "Liked" 2026-08-13'te kaldırıldı
+   * (altındaki tam genişlikte satırla tekrar ediyordu).
+   *
+   * `repeat(3, 1fr)` kalsaydı iki kart sayfanın 2/3'ünü kaplar, sağda
+   * anlamsız bir boşluk kalırdı. `auto-fit` + `minmax` ile kartlar
+   * mevcut genişliği paylaşıyor; ileride üçüncü bir kart eklenirse
+   * kod değişmeden yeniden dengeleniyor.
+   */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--space-3);
+  /* Kartlar dokunun söndüğü bölgede — üzerlerine kolaj binmesin. */
+  position: relative;
+  z-index: 1;
 }
 
 .heroCard {

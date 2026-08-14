@@ -69,6 +69,18 @@ export default async function PlaylistsPage() {
         trackCount={totalTracks}
         showActions={hasConnections && list.length > 0}
         autoPlaylistEnabled={autoRules?.[0]?.enabled ?? false}
+        /*
+         * Hero dokusu kütüphanenin kendi kapaklarından doğar
+         * (2026-08-13). En ÇOK ŞARKILI listelerin kapağı seçiliyor —
+         * ilk sıradakiler değil: liste `name`'e göre sıralı geldiği
+         * için ilk 5 alfabetik olurdu ve kullanıcının kütüphanesini
+         * temsil etmezdi. En kalabalık listeler onun asıl kimliği.
+         */
+        coverUrls={[...list]
+          .filter((p) => p.cover_url)
+          .sort((a, b) => (b.track_count ?? 0) - (a.track_count ?? 0))
+          .slice(0, 5)
+          .map((p) => p.cover_url as string)}
       />
 
       {/* Beğenilen Şarkılar — kütüphaneden BAĞIMSIZ giriş. Playlist hiç yokken

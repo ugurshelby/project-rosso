@@ -378,6 +378,30 @@ a.peer:hover .peerName {
   opacity: 0.62;
 }
 
+/* Geri alınmış mesaj (migration 0277 · Ş-27): balon kalır ama sessizleşir —
+   sohbetin akışı korunur, içerik gitmiştir. Dolgu yerine ince kenar: "burada
+   bir şey vardı" der, dikkat çekmeden. */
+.bubbleDeleted {
+  background: transparent;
+  border: 1px dashed var(--edge-2);
+  box-shadow: none;
+}
+
+/* Kuyruk (üçgen) silinmiş balonda anlamsız — dolgu yok. */
+.bubbleDeleted::after {
+  display: none;
+}
+
+.deletedNote {
+  font-style: italic;
+  color: var(--color-text-tertiary);
+}
+
+/* Uzun basma sırasında metin seçimi/çağrı menüsü açılmasın (iOS/Android). */
+.bubble {
+  -webkit-touch-callout: none;
+}
+
 .bubbleBody {
   font-size: 15px;
   line-height: 1.4;

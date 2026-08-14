@@ -7,6 +7,9 @@ const UpsertSchema = z.object({
   track_count: z.union([z.literal(20), z.literal(50), z.literal(100)]).default(50),
   target_platforms: z.array(z.enum(['spotify'])).min(1),
   enabled: z.boolean().default(true),
+  /* Sıralama ölçütü (migration 0278). Varsayılan `plays` = eski davranış:
+     alan gönderilmese bile mevcut kuralların listesi değişmez. */
+  sort_by: z.enum(['plays', 'duration']).default('plays'),
 })
 
 export async function POST(req: NextRequest) {
@@ -20,7 +23,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 422 })
   }
 
-  const { rule_type, track_count, target_platforms, enabled } = parsed.data
+  const { rule_type, track_count, target_platforms, enabled, sort_by } = parsed.data
 
   // Upsert: one rule per user per rule_type
   const { data, error } = await supabase
@@ -32,6 +35,7 @@ export async function POST(req: NextRequest) {
         track_count,
         target_platforms,
         enabled,
+        sort_by,
       },
       { onConflict: 'user_id,rule_type' },
     )

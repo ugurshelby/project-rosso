@@ -74,6 +74,50 @@ export async function createSpotifyPlaylist(
   return data.id
 }
 
+/**
+ * Playlist kapak görseli yükler (P4.2 — Efendim: "kapak görseli de panelden
+ * girilebilmeli").
+ *
+ * ⚠ Spotify sözleşmesi katı:
+ *   - gövde **ham base64 JPEG** (data: öneki YOK, JSON değil)
+ *   - `Content-Type: image/jpeg`
+ *   - base64 sonrası **256 KB** üst sınır
+ *   - `ugc-image-upload` scope'u ister — bu scope YOKSA 403 döner ve
+ *     403'ün gövdesi sebebi söylemez (bkz. hafıza: "okuma izni yazmaya yetmez")
+ *
+ * 🔴 Hata YUTULUR, fırlatılmaz: kapak playlist'in kendisi değil, süsüdür.
+ * Şarkılar eklenmişken "kapak olmadı" diye tüm işlemi başarısız saymak
+ * kullanıcının emeğini çöpe atardı. Sonuç boolean olarak döner; çağıran
+ * isterse kullanıcıya ayrıca söyler.
+ */
+export async function uploadSpotifyPlaylistCover(
+  userId: string,
+  playlistId: string,
+  dataUri: string,
+): Promise<boolean> {
+  try {
+    // "data:image/jpeg;base64,XXXX" → "XXXX"
+    const base64 = dataUri.includes(',') ? dataUri.slice(dataUri.indexOf(',') + 1) : dataUri
+    if (!base64 || base64.length > 256 * 1024) return false
+
+    const token = await getSpotifyToken(userId)
+    const res = await fetchWithRetry(
+      `https://api.spotify.com/v1/playlists/${playlistId}/images`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'image/jpeg',
+        },
+        body: base64,
+      },
+    )
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
 export interface AddTracksResult {
   /** Spotify'a GERÇEKTEN eklenen şarkı sayısı — eşleşme sayısı DEĞİL. */
   addedCount: number

@@ -11,7 +11,14 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { EmptyState, SkeletonCard, Text } from '@/components/ui'
-import { useMessages, useSendMessage, markMessageRead, type ChatMessage } from '@/lib/queries'
+import { Sheet } from '@/components/ui/sheet'
+import {
+  useMessages,
+  useSendMessage,
+  useDeleteMessage,
+  markMessageRead,
+  type ChatMessage,
+} from '@/lib/queries'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 import { haptics } from '@/theme/physics'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
@@ -31,7 +38,10 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
   const { conversationId } = route.params
   const q = useMessages(conversationId)
   const send = useSendMessage(conversationId)
+  const sil = useDeleteMessage(conversationId)
   const [draft, setDraft] = useState('')
+  /** Uzun basmayla seçilen KENDİ mesajım — geri alma sayfası için (Ş-27). */
+  const [geriAlinacak, setGeriAlinacak] = useState<ChatMessage | null>(null)
   const listRef = useRef<FlatList<ChatMessage>>(null)
 
   const meId = q.data?.meId ?? ''
@@ -181,7 +191,13 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             data={messages}
             keyExtractor={(m) => m.id}
             contentContainerStyle={styles.listContent}
-            renderItem={({ item }) => <Bubble message={item} mine={item.senderId === meId} />}
+            renderItem={({ item }) => (
+              <Bubble
+                message={item}
+                mine={item.senderId === meId}
+                onLongPress={() => setGeriAlinacak(item)}
+              />
+            )}
             /* İçerik boyu değişince yalnız DİBE YAKINSA kaydır — kullanıcı
                yukarıda okurken gelen mesaj onu aşağı çekmesin. */
             onContentSizeChange={() => { if (nearBottomRef.current) scrollToEnd() }}
@@ -244,6 +260,50 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Gönderimi geri al — uzun basmayla açılır (Instagram deseni, Ş-27).
+          Onay şart: geri alınamaz bir işlem ve karşı taraf mesajı çoktan
+          görmüş olabilir. */}
+      <Sheet
+        visible={geriAlinacak !== null}
+        onClose={() => setGeriAlinacak(null)}
+        title="Mesajı geri al?"
+      >
+        <View style={styles.sheetIcerik}>
+          <Text variant="body" color={colors.textSecondary}>
+            Bu mesaj sohbetten kaldırılır; yerinde “Bu mesaj silindi” yazar.
+            Bu işlem geri alınamaz.
+          </Text>
+          <Pressable
+            onPress={() => {
+              const hedef = geriAlinacak
+              if (!hedef) return
+              sil.mutate(hedef.id, {
+                onSuccess: () => { haptics.success(); setGeriAlinacak(null) },
+                onError: () => { haptics.error() },
+              })
+            }}
+            disabled={sil.isPending}
+            style={[styles.sheetTehlike, sil.isPending && styles.sendBtnDisabled]}
+            accessibilityRole="button"
+          >
+            {/* `errorOn` — token'ın kendi notu: açık metin hata zemininde
+                3,42:1 ile AA altında kalıyor. */}
+            {sil.isPending ? (
+              <ActivityIndicator color={colors.errorOn} size="small" />
+            ) : (
+              <Text variant="label" color={colors.errorOn}>Geri al</Text>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => setGeriAlinacak(null)}
+            style={styles.sheetVazgec}
+            accessibilityRole="button"
+          >
+            <Text variant="label" color={colors.textSecondary}>Vazgeç</Text>
+          </Pressable>
+        </View>
+      </Sheet>
     </SafeAreaView>
   )
 }
@@ -255,13 +315,52 @@ function saat(iso: string): string {
   return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
 }
 
-function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
+function Bubble({
+  message,
+  mine,
+  onLongPress,
+}: {
+  message: ChatMessage
+  mine: boolean
+  onLongPress?: () => void
+}) {
   const zaman = saat(message.createdAt)
+  const silinmis = message.deletedAt != null
+
+  /**
+   * Uzun basma → geri alma sayfası (Efendim: *"mobil uygulamada da yine basılı
+   * tutunca — tıpkı Instagram'da olduğu gibi"*). Yalnız KENDİ, henüz geri
+   * alınmamış mesajımda; başkasının balonu pasif kalır.
+   * `delayLongPress` iOS'un 500ms eşiği — web'deki `useLongPress` ile aynı.
+   */
+  const basilabilir = mine && !silinmis && onLongPress != null
+
   return (
     <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowOther]}>
-      <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
-        <Text variant="body" color={mine ? colors.accentFg : colors.textPrimary}>
-          {message.body}
+      <Pressable
+        onLongPress={basilabilir ? () => { haptics.snap(); onLongPress!() } : undefined}
+        delayLongPress={500}
+        disabled={!basilabilir}
+        style={[
+          styles.bubble,
+          mine ? styles.bubbleMine : styles.bubbleOther,
+          silinmis && styles.bubbleSilinmis,
+        ]}
+        accessibilityRole={basilabilir ? 'button' : undefined}
+        accessibilityHint={basilabilir ? 'Geri almak için basılı tut' : undefined}
+      >
+        <Text
+          variant="body"
+          color={
+            silinmis
+              ? colors.textSecondary
+              : mine
+                ? colors.accentFg
+                : colors.textPrimary
+          }
+          style={silinmis ? styles.silinmisMetin : undefined}
+        >
+          {silinmis ? 'Bu mesaj silindi' : message.body}
         </Text>
         {/* Zaman damgası + okundu (2026-08-05 denetimi): veri (`createdAt`,
             `readAt`) zaten geliyordu ama HİÇ gösterilmiyordu — kullanıcı
@@ -287,7 +386,7 @@ function Bubble({ message, mine }: { message: ChatMessage; mine: boolean }) {
             </Text>
           ) : null}
         </View>
-      </View>
+      </Pressable>
     </View>
   )
 }
@@ -319,6 +418,15 @@ const styles = StyleSheet.create({
   },
   metaText: { fontSize: fontSize.xs },
   bubbleMine: { backgroundColor: colors.accent, borderBottomRightRadius: radius.sm },
+  /* Geri alınmış mesaj: balon kalır ama sessizleşir — sohbetin akışı korunur,
+     içerik gitmiştir (web'deki `.bubbleDeleted` ile aynı dil, Ş-27). */
+  bubbleSilinmis: {
+    backgroundColor: 'transparent',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+  },
+  silinmisMetin: { fontStyle: 'italic' },
   bubbleOther: {
     backgroundColor: colors.navBg,
     borderWidth: 1,
@@ -359,4 +467,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sendBtnDisabled: { opacity: 0.45 },
+  /* Geri alma sayfası — 44pt dokunma hedefi (mobil anayasası). */
+  sheetIcerik: { gap: space[3] },
+  sheetTehlike: {
+    minHeight: sizing.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: colors.error,
+  },
+  sheetVazgec: {
+    minHeight: sizing.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+  },
 })

@@ -73,7 +73,10 @@ export const STATIC_PRERENDERED_PATHS = [
   '/forgot-password',
   '/help',
   '/login',
-  '/preview/manifesto',
+  /* '/preview/manifesto' — 2026-08-15: sayfa SİLİNDİ (Efendim: "gereksiz ölü
+     link olmasın"). Kullanıcı bomboş siyah ekran görüyordu; kartın kendisi
+     gerçek `/recap` destesinde zaten sorunsuz çalışıyor. Girdi de kaldırıldı:
+     olmayan rotayı beyaz listede tutmak, listeyi güvenilmez yapar. */
   '/pricing',
   '/privacy',
   '/register',

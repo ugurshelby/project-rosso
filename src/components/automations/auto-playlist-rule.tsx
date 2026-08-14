@@ -23,6 +23,16 @@ export interface AutoPlaylistRuleData {
   target_platforms: string[]
   enabled: boolean
   last_run_at?: string | null
+  /**
+   * Sıralama ölçütü (migration 0278). Efendim'in kararı (P4.1): kullanıcı
+   * "en çok dinleme mi en çok süre mi" seçebilmeli. Varsayılan `plays` —
+   * eski davranış, mevcut kuralların listesi değişmez.
+   *
+   * Ölçüldü (2026-08-15): ikisi gerçekten farklı liste üretiyor —
+   * çalma sayısı → "Dance Up · Sun · Lose My Mind",
+   * süre → "Ara Beni Lütfen · Dance Up · Smooth Operator".
+   */
+  sort_by?: 'plays' | 'duration'
 }
 
 interface Props {
@@ -31,6 +41,11 @@ interface Props {
 }
 
 const TRACK_COUNT_OPTIONS: Array<20 | 50 | 100> = [20, 50, 100]
+
+const SORT_OPTIONS = [
+  { value: 'plays', label: 'En çok dinleme' },
+  { value: 'duration', label: 'En çok süre' },
+] as const satisfies ReadonlyArray<{ value: 'plays' | 'duration'; label: string }>
 
 const PLATFORM_OPTIONS = [
   { value: 'spotify', label: 'Spotify', color: '#1DB954' },
@@ -68,6 +83,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
       track_count: 50,
       target_platforms: [],
       enabled: false,
+      sort_by: 'plays',
     },
   )
   const [isSaving, startSaving] = useTransition()
@@ -88,6 +104,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
           track_count: next.track_count,
           target_platforms: next.target_platforms,
           enabled: next.enabled,
+          sort_by: next.sort_by ?? 'plays',
         }),
       })
       if (res.ok) {
@@ -148,6 +165,30 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
                 {n}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Sıralama ölçütü (migration 0278 · Efendim'in P4.1 tarifi).
+            Aynı dönemde iki ölçüt FARKLI liste üretir: 2 dakikalık bir şarkıyı
+            40 kez çalmak "çalma sayısı"nda zirve, "süre"de orta sıradır. */}
+        <div>
+          <span className={styles.fieldLabel}>Neye göre sıralansın</span>
+          <div className={styles.chipGroup} role="radiogroup" aria-label="Sıralama ölçütü">
+            {SORT_OPTIONS.map((o) => {
+              const secili = (rule.sort_by ?? 'plays') === o.value
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={secili}
+                  onClick={() => save({ sort_by: o.value })}
+                  className={`${styles.chip} ${secili ? styles.chipActive : ''}`}
+                >
+                  {o.label}
+                </button>
+              )
+            })}
           </div>
         </div>
 

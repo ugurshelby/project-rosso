@@ -61,95 +61,37 @@ kısmı (Efendim: bilinçli tasarım).
 > kısmı (`align-items:flex-start` + sol hizalama **bilinçli editoryal karar**,
 > art-direction turunun ürünü — dokunulmadı).
 
-# P3 — Efendim'in kararları alındı (2026-08-14) → İŞE DÖNÜŞTÜ
+# ~~P3 + P4~~ ✅ BİTTİ (2026-08-15) — plandan silindi
 
-### ☐ P3.1 · Ölü sayfa/uç temizliği  🔴 K-1 · ⚠️ Ş-4, Ş-22
-**✅ KARAR: hepsi SİLİNECEK.**
-> *"/preview/manifesto — kaldır, gereksiz ölü link olmasın. api/journey/milestones ve
-> api/journey/ritual de aynı şekilde silinsin, gerek yok, journey zaten tek sayfa."*
+> Ne yapıldığı `logs/2026-08-15.md`'de. ⚠ **Commit'lendi ve push edildi.**
+>
+> **P3:** ölü sayfa/uçlar silindi (`/preview/manifesto` + 2 journey API'si;
+> CSP beyaz listesi de temizlendi) · `/settings/export` gerçek KVKK indirme
+> sayfası oldu, ZIP yükleme TEK yerde (`/data`) kaldı · **mesaj geri alma**
+> web + mobil (migration 0277/0280, sağ tık + uzun basma, Instagram deseni).
+>
+> **P4:** `/settings/automations` gerçek otomasyon yönetimi oldu (toggle ·
+> şarkı sayısı · **sıralama ölçütü** · senkron kuralları) · `/playlists/create`
+> SIFIRDAN yazıldı: tür/sanatçı/zaman panelleri, şarkı sayısı elle, süre
+> toggle'ı, ad + açıklama + **kapak görseli** (migration 0278/0278b/0279).
 
-- [ ] `src/app/(marketing)/preview/manifesto/` sil *(kart gerçek `/recap`'te sorunsuz
-      çalışıyor; K-1'in CSS düzeltmesine gerek kalmıyor)*
-- [ ] `src/app/api/journey/milestones/route.ts` sil
-- [ ] `src/app/api/journey/ritual/route.ts` sil
-- [ ] Silmeden önce **referans taraması** (arayüzde sıfır referans ölçüldü, ama testler ve
-      `preview/` altındaki başka sayfalar kontrol edilmeli)
-**Efor:** ~30 dk · **Risk:** düşük
+## ⏳ P4.1-worker — TEK AÇIK MADDE (Efendim'in onayına bağlı)
 
-### ☐ P3.2 · `/settings/export` → yalnızca "Verilerimi talep et"  ⚠️ Ş-34
-**✅ KARAR:** ZIP yükleme **tek yerde** kalacak: Veri & Bağlantılar (`/data`).
-> *"/settings/export 'verilerimi talep et' olmalı aslında, zip yükleme ise zaten veri
-> bağlantılar kısmında var. Eğer iki sayfada da varsa zip yükleme sadece veri bağlantılar
-> kısmında olmalı."*
+Sıralama ölçütü **DB'de ve arayüzde hazır**; kullanıcı seçebiliyor ve seçim
+kaydediliyor. Ama **worker henüz okumuyor** — `get_top_tracks_for_rule`'a
+`p_sort_by` göndermediği için üretim şimdilik hep çalma sayısına göre.
 
-- [ ] `/settings/export` sayfasından ZIP yükleme kaldırılır *(ölçüldü: aynı yükleme alanı
-      hem burada hem `/data`'da var — birebir tekrar)*
-- [ ] Sayfa KVKK **dışa aktarma** talebine dönüşür (başlık + içerik)
-- [ ] `/data`'daki yükleme alanı olduğu gibi kalır
-**Efor:** ~1 saat · **Risk:** düşük
+- [ ] `worker/app/playlist_rules/rules.py` → kuralın `sort_by` değerini
+      RPC'ye ilet (`p_sort_by`). Yeni parametrenin varsayılanı olduğu için
+      mevcut çağrı kırılmıyor; bu yalnız "seçimi uygula" adımı.
+- [ ] **Railway deploy Efendim'in onayını gerektirir.**
 
-### ☐ P3.3 · Mesaj silme / gönderimi geri alma  ⚠️ Ş-27
-**✅ KARAR: yapılacak — Instagram deseni.**
-> *"Gönderilen mesaja web, mobil ve tablette basılı tutunca, desktop'ta da sağ tıklayınca
-> 'mesajı sil / gönderimi geri al' çıkmalı. Mobil uygulamada da yine basılı tutunca —
-> tıpkı Instagram'da olduğu gibi, kullanıcının aşina olduğu biçimde."*
-
-- [ ] **Web/tablet:** balona **uzun basma** (long-press) → aksiyon menüsü
-- [ ] **Desktop:** balona **sağ tık** (context menu) → aynı menü
-- [ ] **Mobil app:** **uzun basma** → aynı menü (mobil oturumla çakışma riski — koordinasyon)
-- [ ] Backend: mesaj silme ucu + RLS (yalnız kendi mesajını)
-**Efor:** ~3-4 saat (web+mobil+backend) · **Risk:** orta
-⚠️ **Çakışma notu:** mobil kısmı `apps/mobile/` altında — paralel mobil oturumu var,
-o bölgeye girmeden önce koordinasyon gerekir.
-
-### ☑ P3.4 · Vercel SSO — **karar: açık kalabilir**  📌 N-1
-> *"Site şu an internete açık kalabilir, sorun yok, zaten linkini bir yerde paylaşmadım."*
-**Aksiyon yok.** Madde kapandı.
+*Ölçüldü (2026-08-15): iki ölçüt gerçekten farklı liste üretiyor —
+çalma sayısı → "Dance Up · Sun · Lose My Mind", süre → "Ara Beni Lütfen ·
+Dance Up · Smooth Operator".*
 
 ---
 
-# P4 — YENİ FAZ: Otomasyonlar ↔ Playlist Oluştur ayrışması  ⚠️ Ş-33
-
-> **✅ Efendim'in kararı (2026-08-14) — bu bir düzeltme değil, yeni tasarım işi.**
-> Bugün `/settings/automations` → `/playlists/create` sayfasını gösteriyor. Efendim:
-> *"Bunlar birbirine benzer ama FARKLI iki sayfa. Biri sadece otomatik playlistleri
-> düzenleme/kontrol etmek için, diğeri playlist oluşturmak için. Sanıyorum
-> /playlists/create sayfası kendi oluşturulmamıştı, direkt otomasyonlar sayfası ile
-> bağlanmıştı."*
-
-### ☐ P4.1 · `/settings/automations` — Otomasyon YÖNETİMİ sayfası
-Tek seferlik playlist oluşturmanın burada **işi yok**. Bu sayfa hazır otomasyonları yönetir:
-- [ ] Hazır otomasyonlar listelenir (ör. **aylık 50 şarkı**, **yıllık 100 şarkı**)
-- [ ] Her otomasyon **toggle** ile aktif/pasif yapılabilir
-- [ ] **Şarkı sayısı** düzenlenebilir
-- [ ] **Sıralama ölçütü** seçilebilir: *en çok dinleme* ⇄ *en çok süre*
-- [ ] Mevcut kuralları **görme / düzenleme / silme**
-- [ ] Buton dili: "yeni playlist oluştur" **değil** → **"yeni otomasyon oluştur"**
-**Efor:** ~4-5 saat · **Risk:** orta *(mevcut `sync-rule` altyapısı üstüne kurulur)*
-
-### ☐ P4.2 · `/playlists/create` — sıfırdan tasarım (apple-design)
-**Amaç:** Kullanıcı DB'deki kendi verisinden **parametre vererek** tek seferlik playlist üretir.
-
-**Parametreler ve etkileşim biçimi (Efendim'in tarifi = kabul kriteri):**
-| Parametre | Etkileşim |
-|---|---|
-| **Tür** | Tıklanınca **panel açılır**; türler görülür, tek tek veya hepsi seçilebilir |
-| **Sanatçı** | Tıklanınca **panel açılır**; belirli sanatçılar seçilir |
-| **Zaman aralığı** | Tıklanınca **panel açılır**; istenen aralık seçilir |
-| **Şarkı sayısı** | **Elle girilir** |
-| **Çalma sayısı / süresi** | **Toggle** ile seçim |
-
-**Olmazsa olmaz (panelden girilebilmeli):**
-- [ ] Playlist **adı**
-- [ ] **Açıklama**
-- [ ] **Kapak görseli**
-
-**Tasarım kuralı:** `apple-design` ile baştan tasarlanır (`kural-frontend-akisi.md` §2).
-**Efor:** ~6-8 saat · **Risk:** orta-yüksek *(yeni panel bileşenleri + sunucu tarafı sorgu)*
-**Not:** Mevcut form Spotify'a doğrudan yazıyor (`/api/playlists/generate`); yeni tasarımda
-"nereye yazılsın" akışı korunur ama parametre yüzeyi tamamen değişir.
-
----
 
 # Özet tablo (kararlar sonrası — 2026-08-14)
 
@@ -158,11 +100,12 @@ Tek seferlik playlist oluşturmanın burada **işi yok**. Bu sayfa hazır otomas
 | ~~**P0**~~ | ✅ **BİTTİ** (4 madde) | — | Görünür işlev kaybı bitti |
 | ~~**P1**~~ | ✅ **BİTTİ** (4 madde) | — | Ürün değeri arttı |
 | ~~**P2**~~ | ✅ **BİTTİ** (9 maddenin 6'sı düzeltildi, 3'ü yanlış pozitif) | — | Cilâ + erişilebilirlik |
-| **P3** | ⏳ açık | ~5 saat | Ölü kod temizliği · export ayrımı · mesaj silme |
-| **P4** | ⏳ açık | **~10-13 saat** | 🆕 Otomasyonlar ↔ Create ayrışması (yeni tasarım) |
+| ~~**P3**~~ | ✅ **BİTTİ** (3 madde) | — | Ölü kod · export ayrımı · mesaj geri alma |
+| ~~**P4**~~ | ✅ **BİTTİ** (2 madde) | — | Otomasyonlar ↔ Create ayrıştı |
+| **P4.1-worker** | ⏳ **TEK AÇIK** | ~30 dk | Worker `sort_by`'ı okusun (Railway onayı) |
 
-**Kalan sıra:** P3.1/P3.2 (ucuz temizlik, ~1,5 saat) → **P4** (büyük tasarım işi) →
-P3.3 (mesaj silme — mobil kısmı için paralel oturumla koordinasyon gerekiyor)
+**🎉 Kullanıcı testinden çıkan 24 maddenin tamamı kapandı.** Kalan tek iş
+worker'ın sıralama ölçütünü okuması — Railway deploy'u Efendim'in onayına bağlı.
 
 ### Doğrulama kaydı (P0+P1+P2, 2026-08-14)
 - **type-check:** değiştirdiğim dosyalarda **0 hata**

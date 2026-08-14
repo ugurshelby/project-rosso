@@ -1,0 +1,154 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { Check, ChevronDown, Search, X } from 'lucide-react'
+import { Modal } from '@/components/ui/modal'
+import type { CreateOption } from '@/lib/playlists/create-options'
+import styles from './secim-paneli.module.css'
+
+/**
+ * Çoklu seçim paneli — tür ve sanatçı seçimi için.
+ *
+ * Efendim'in tarifi (P4.2, kabul kriteri): *"Tür dedik, artist dedik, zaman
+ * aralığı dedik — bunlar tıklanınca açılan türden olmalı, yani tıklanınca
+ * panel açılmalı, türleri orda görüp seçebilmeliyim."*
+ *
+ * Tasarım kararları:
+ * - **Özet satır tetikleyici**: kapalıyken seçimi söyler ("3 tür seçili"),
+ *   boşken "Hepsi" der — filtre YOKSA hepsi demektir, kullanıcı boş bırakınca
+ *   ne olacağını merak etmesin.
+ * - **Arama**: 300 sanatçı listede; aramasız seçim işkence olurdu.
+ * - **"Hepsini seç / temizle"**: Efendim *"tek tek tüm türleri seçebilmeli
+ *   veya hepsini seçebilmeli"* dedi.
+ * - Seçim **panel kapanınca değil anında** uygulanır; kullanıcı önizlemede
+ *   sonucu görerek karar verir.
+ */
+export function SecimPaneli({
+  label,
+  options,
+  selected,
+  onChange,
+  emptyLabel = 'Hepsi',
+  searchPlaceholder = 'Ara…',
+}: {
+  label: string
+  options: CreateOption[]
+  selected: string[]
+  onChange: (next: string[]) => void
+  emptyLabel?: string
+  searchPlaceholder?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase('tr-TR')
+    if (!q) return options
+    return options.filter((o) => o.value.toLocaleLowerCase('tr-TR').includes(q))
+  }, [options, query])
+
+  const ozet =
+    selected.length === 0
+      ? emptyLabel
+      : selected.length <= 2
+        ? selected.join(', ')
+        : `${selected.length} seçili`
+
+  function toggle(value: string) {
+    onChange(
+      selected.includes(value)
+        ? selected.filter((v) => v !== value)
+        : [...selected, value],
+    )
+  }
+
+  return (
+    <>
+      <button type="button" className={styles.trigger} onClick={() => setOpen(true)}>
+        <span className={styles.triggerLabel}>{label}</span>
+        <span className={styles.triggerValue}>
+          {ozet}
+          <ChevronDown size={15} strokeWidth={1.75} aria-hidden />
+        </span>
+      </button>
+
+      <Modal open={open} onClose={() => setOpen(false)} title={label}>
+        <div className={styles.panel}>
+          {options.length > 12 && (
+            <div className={styles.searchRow}>
+              <Search size={15} strokeWidth={1.75} aria-hidden className={styles.searchIcon} />
+              <input
+                type="text"
+                className={styles.search}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={searchPlaceholder}
+                aria-label={`${label} içinde ara`}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className={styles.searchClear}
+                  onClick={() => setQuery('')}
+                  aria-label="Aramayı temizle"
+                >
+                  <X size={14} strokeWidth={2} aria-hidden />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className={styles.bulkRow}>
+            <span className={styles.bulkInfo}>
+              {selected.length === 0
+                ? `${emptyLabel} — süzgeç uygulanmaz`
+                : `${selected.length} seçili`}
+            </span>
+            <span className={styles.bulkActions}>
+              <button
+                type="button"
+                className={styles.bulkBtn}
+                onClick={() => onChange(filtered.map((o) => o.value))}
+              >
+                Hepsini seç
+              </button>
+              <button
+                type="button"
+                className={styles.bulkBtn}
+                onClick={() => onChange([])}
+                disabled={selected.length === 0}
+              >
+                Temizle
+              </button>
+            </span>
+          </div>
+
+          <ul className={styles.list}>
+            {filtered.length === 0 && (
+              <li className={styles.empty}>Eşleşen yok.</li>
+            )}
+            {filtered.map((o) => {
+              const isSel = selected.includes(o.value)
+              return (
+                <li key={o.value}>
+                  <button
+                    type="button"
+                    className={`${styles.item} ${isSel ? styles.itemOn : ''}`}
+                    onClick={() => toggle(o.value)}
+                    aria-pressed={isSel}
+                  >
+                    <span className={styles.itemCheck} aria-hidden>
+                      {isSel && <Check size={13} strokeWidth={2.5} />}
+                    </span>
+                    <span className={styles.itemName}>{o.value}</span>
+                    <span className={styles.itemCount}>{o.count.toLocaleString('tr-TR')}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </Modal>
+    </>
+  )
+}

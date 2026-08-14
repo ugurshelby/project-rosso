@@ -5,13 +5,14 @@ import {
 } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowUp, Check, CheckCheck, Clock, MoreVertical, Ban, Flag, XCircle } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Check, CheckCheck, Clock, MoreVertical, Ban, Flag, XCircle, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { ChatMessage, ConversationDetail } from '@/lib/social/messages'
-import { sendMessage, endConversation, markRead } from '@/lib/social/message-actions'
+import { sendMessage, endConversation, markRead, deleteMessage } from '@/lib/social/message-actions'
+import { ActionMenu } from '@/components/ui/action-menu/action-menu'
 import { blockUser, reportTarget } from '@/lib/social/moderation-actions'
 import { REPORT_CATEGORIES } from '@/lib/social/moderation-constants'
 import { DashboardTopActions } from '@/components/dashboard/dashboard-top-actions'
@@ -41,6 +42,8 @@ export function ChatClient({ conversation }: ChatClientProps) {
   /** İyimser gönderimde henüz sunucudan onay almamış balonlar (saat ikonu). */
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set())
   const [menuOpen, setMenuOpen] = useState(false)
+  /** Uzun basma / sağ tık ile seçilen KENDİ mesajım (geri alma onayı için). */
+  const [geriAlinacak, setGeriAlinacak] = useState<ChatMessage | null>(null)
   const [dialog, setDialog] = useState<null | 'block' | 'report' | 'end'>(null)
   const [reportCat, setReportCat] = useState('')
   const [reportDetail, setReportDetail] = useState('')
@@ -81,15 +84,30 @@ export function ChatClient({ conversation }: ChatClientProps) {
       .on('postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
         (payload) => {
-          const row = payload.new as { id: string; sender_id: string; body: string; created_at: string; read_at: string | null }
+          const row = payload.new as { id: string; sender_id: string; body: string; created_at: string; read_at: string | null; deleted_at: string | null }
           setMessages((prev) => prev.some((m) => m.id === row.id) ? prev
-            : [...prev, { id: row.id, senderId: row.sender_id, body: row.body, createdAt: row.created_at, readAt: row.read_at }])
+            : [...prev, { id: row.id, senderId: row.sender_id, body: row.body, createdAt: row.created_at, readAt: row.read_at, deletedAt: row.deleted_at ?? null }])
         })
       .on('postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
         (payload) => {
-          const row = payload.new as { id: string; read_at: string | null }
-          setMessages((prev) => prev.map((m) => m.id === row.id ? { ...m, readAt: row.read_at } : m))
+          /* `body` + `deleted_at` de dinlenir: karşı taraf mesajını geri
+             aldığında ekranımda ANINDA "Bu mesaj silindi"ye dönüşsün —
+             yenilemeyi beklemek, silinmiş bir metni okumaya devam etmek
+             demek olurdu (migration 0277 · Ş-27). */
+          const row = payload.new as {
+            id: string
+            read_at: string | null
+            body: string
+            deleted_at: string | null
+          }
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === row.id
+                ? { ...m, readAt: row.read_at, body: row.body, deletedAt: row.deleted_at ?? null }
+                : m,
+            ),
+          )
         })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
@@ -185,6 +203,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
       body,
       createdAt: new Date().toISOString(),
       readAt: null,
+      deletedAt: null,
     }
 
     setDraft('')
@@ -215,6 +234,28 @@ export function ChatClient({ conversation }: ChatClientProps) {
           ? prev.filter((m) => m.id !== tempId)
           : prev.map((m) => (m.id === tempId ? { ...m, id: res.data.id } : m)),
       )
+    })
+  }
+
+  /**
+   * Gönderimi geri al (Ş-27). Onay MODAL ile — bu geri alınamaz bir işlem ve
+   * satır başına toast deseni (bkz. beğeni) burada yanlış olurdu: karşı taraf
+   * mesajı çoktan görmüş olabilir, "5 sn içinde vazgeç" güvencesi veremeyiz.
+   */
+  function doDeleteMessage() {
+    const hedef = geriAlinacak
+    if (!hedef) return
+    startBusy(async () => {
+      const res = await deleteMessage(hedef.id)
+      if (!res.ok) { toast('error', res.error); return }
+      // İyimser değil — sunucu onayından SONRA güncelle: "silindi" yalanı olmasın.
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === hedef.id ? { ...m, body: '', deletedAt: new Date().toISOString() } : m,
+        ),
+      )
+      setGeriAlinacak(null)
+      toast('success', 'Mesaj geri alındı.')
     })
   }
 
@@ -345,16 +386,31 @@ export function ChatClient({ conversation }: ChatClientProps) {
                       groupedWithPrev ? styles.bubbleRowGrouped : '',
                     ].filter(Boolean).join(' ')}
                   >
-                    <div
+                    <Bubble
                       className={[
                         styles.bubble,
                         mine ? styles.bubbleMine : styles.bubbleOther,
                         // Kuyruk yalnız grubun SON balonunda.
                         !groupedWithNext ? styles.bubbleTail : '',
                         isPending ? styles.bubblePending : '',
+                        m.deletedAt ? styles.bubbleDeleted : '',
                       ].filter(Boolean).join(' ')}
+                      /* Geri alma yalnız KENDİ, gönderilmiş, henüz geri
+                         alınmamış mesajında. Uzun basma (dokunmatik/tablet) +
+                         sağ tık (desktop) aynı menüyü açar — Ş-27. */
+                      onRequestDelete={
+                        mine && !isPending && !m.deletedAt
+                          ? () => setGeriAlinacak(m)
+                          : undefined
+                      }
                     >
-                      <span className={styles.bubbleBody}>{m.body}</span>
+                      <span className={styles.bubbleBody}>
+                        {m.deletedAt ? (
+                          <em className={styles.deletedNote}>Bu mesaj silindi</em>
+                        ) : (
+                          m.body
+                        )}
+                      </span>
                       {/* Meta yalnız grubun son balonunda. */}
                       {!groupedWithNext && (
                         <span className={styles.bubbleMeta}>
@@ -376,7 +432,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
                           )}
                         </span>
                       )}
-                    </div>
+                    </Bubble>
                   </div>
                 </li>
               )
@@ -471,7 +527,91 @@ export function ChatClient({ conversation }: ChatClientProps) {
           <Button variant="primary" onClick={doReport} loading={busy} disabled={!reportCat || busy}>Gönder</Button>
         </div>
       </Modal>
+
+      {/* Gönderimi geri al — uzun basma (dokunmatik) / sağ tık (desktop) ile açılır. */}
+      <Modal
+        open={geriAlinacak !== null}
+        onClose={() => setGeriAlinacak(null)}
+        title="Mesajı geri al?"
+      >
+        <p className={styles.dialogText}>
+          Bu mesaj senden ve {otherName} tarafından görülen sohbetten kaldırılır;
+          yerinde <strong>&ldquo;Bu mesaj silindi&rdquo;</strong> yazar.
+          Bu işlem geri alınamaz.
+        </p>
+        <div className={styles.dialogActions}>
+          <Button variant="ghost" onClick={() => setGeriAlinacak(null)}>Vazgeç</Button>
+          <Button variant="danger" onClick={doDeleteMessage} loading={busy} disabled={busy}>
+            Geri al
+          </Button>
+        </div>
+      </Modal>
     </div>
+  )
+}
+
+/**
+ * Mesaj balonu — uzun basma (dokunmatik) / sağ tık (desktop) ile aksiyon menüsü.
+ *
+ * ⚠ Menüyü SIFIRDAN yazmıyoruz: `ActionMenu` zaten bu işi yapıyor (masaüstünde
+ * açılır menü, dokunmatikte bottom sheet, uzun basma, Escape, tek-menü-açık
+ * kilidi). Efendim'in kuralı: *"X gibi olsun" = X'in bileşenlerini kullan.*
+ *
+ * `onRequestDelete` verilmezse balon tamamen pasif kalır — başkasının mesajında,
+ * gönderilmekte olan balonda ve zaten geri alınmış mesajda menü açılmaz.
+ */
+function Bubble({
+  className,
+  onRequestDelete,
+  children,
+}: {
+  className: string
+  onRequestDelete?: () => void
+  children: React.ReactNode
+}) {
+  if (!onRequestDelete) {
+    return <div className={className}>{children}</div>
+  }
+
+  return (
+    <ActionMenu
+      triggerLabel="Mesaj seçenekleri"
+      sheetTitle="Mesaj"
+      actions={[
+        {
+          id: 'geri-al',
+          label: 'Gönderimi geri al',
+          icon: <Trash2 size={16} strokeWidth={1.75} aria-hidden />,
+          destructive: true,
+          onSelect: onRequestDelete,
+        },
+      ]}
+    >
+      {({ ref, onClick, longPressHandlers, ...aria }) => (
+        <div
+          ref={ref as unknown as React.RefObject<HTMLDivElement>}
+          className={className}
+          role="button"
+          tabIndex={0}
+          {...aria}
+          {...longPressHandlers}
+          /* Desktop: sağ tık aynı menüyü açar (uzun basma yalnız dokunmatikte
+             çalışıyor — `useLongPress` fare olaylarını bilerek yok sayıyor). */
+          onContextMenu={(e) => {
+            e.preventDefault()
+            onClick()
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              onClick()
+            }
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </ActionMenu>
   )
 }
 

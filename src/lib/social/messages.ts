@@ -58,6 +58,13 @@ export interface ChatMessage {
   body: string
   createdAt: string
   readAt: string | null
+  /**
+   * Gönderen mesajı geri aldıysa dolu (migration 0277). Satır SİLİNMEZ —
+   * sohbet iki kişinin ortak kaydı, satırı yok etmek karşı tarafın okuduğu
+   * akışı geçmişe dönük bozardı. `body` sunucuda boşaltılmıştır; istemci
+   * "Bu mesaj silindi" gösterir (Instagram deseni, Efendim'in kararı Ş-27).
+   */
+  deletedAt: string | null
 }
 
 /** Comment gelen kutusundaki bekleyen tek istek. */
@@ -220,7 +227,7 @@ export async function getConversations(): Promise<ConversationSummary[]> {
         const [lastRes, unreadRes] = await Promise.all([
           supabase
             .from('messages')
-            .select('body, created_at, sender_id')
+            .select('body, created_at, sender_id, deleted_at')
             .eq('conversation_id', c.id)
             .order('created_at', { ascending: false })
             .limit(1)
@@ -242,7 +249,10 @@ export async function getConversations(): Promise<ConversationSummary[]> {
           otherUsername: prof?.username ?? null,
           otherDisplayName: prof?.displayName ?? (blockedSet.has(otherUserId) ? BLOCKED_DISPLAY_NAME : null),
           otherAvatarUrl: prof?.avatarUrl ?? null,
-          lastMessageBody: lastRes.data?.body ?? null,
+          // Geri alınmış mesaj listede BOŞ görünmesin (body sunucuda boşaltılır).
+          lastMessageBody: lastRes.data
+            ? (lastRes.data.deleted_at ? 'Bu mesaj silindi' : lastRes.data.body)
+            : null,
           lastMessageAt: lastRes.data?.created_at ?? null,
           lastMessageMine: lastRes.data?.sender_id === me.id,
           unreadCount: unreadRes.count ?? 0,
@@ -286,7 +296,7 @@ export async function getConversation(
 
     const { data: msgs } = await supabase
       .from('messages')
-      .select('id, sender_id, body, created_at, read_at')
+      .select('id, sender_id, body, created_at, read_at, deleted_at')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true })
 
@@ -296,6 +306,7 @@ export async function getConversation(
       body: m.body,
       createdAt: m.created_at,
       readAt: m.read_at,
+      deletedAt: m.deleted_at,
     }))
 
     return {

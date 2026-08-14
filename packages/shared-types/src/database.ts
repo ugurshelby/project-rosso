@@ -142,6 +142,7 @@ export type Database = {
           last_run_at: string | null
           name_format: string
           rule_type: string
+          sort_by: string
           target_platforms: string[]
           track_count: number
           user_id: string
@@ -153,6 +154,7 @@ export type Database = {
           last_run_at?: string | null
           name_format?: string
           rule_type: string
+          sort_by?: string
           target_platforms?: string[]
           track_count?: number
           user_id: string
@@ -164,6 +166,7 @@ export type Database = {
           last_run_at?: string | null
           name_format?: string
           rule_type?: string
+          sort_by?: string
           target_platforms?: string[]
           track_count?: number
           user_id?: string
@@ -730,6 +733,7 @@ export type Database = {
           body: string
           conversation_id: string
           created_at: string
+          deleted_at: string | null
           id: string
           read_at: string | null
           sender_id: string
@@ -738,6 +742,7 @@ export type Database = {
           body: string
           conversation_id: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           read_at?: string | null
           sender_id: string
@@ -746,6 +751,7 @@ export type Database = {
           body?: string
           conversation_id?: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           read_at?: string | null
           sender_id?: string
@@ -3012,6 +3018,7 @@ export type Database = {
           p_limit?: number
           p_min_plays?: number
           p_skipped?: boolean
+          p_sort_by?: string
           p_to: string
           p_user_id: string
         }
@@ -3166,6 +3173,14 @@ export type Database = {
           period_type: string
         }[]
       }
+      kullanici_sanatcilari: {
+        Args: { p_user_id: string }
+        Returns: { artist: string; play_count: number }[]
+      }
+      kullanici_turleri: {
+        Args: { p_user_id: string }
+        Returns: { genre: string; play_count: number }[]
+      }
       mark_message_read: { Args: { p_message: string }; Returns: undefined }
       mark_mood_exported: {
         Args: { p_mood_key: string; p_playlist_id?: string }
@@ -3174,6 +3189,25 @@ export type Database = {
       mark_phase_announcement: {
         Args: { p_action: string; p_phase: number; p_version?: number }
         Returns: undefined
+      }
+      mesaji_geri_al: { Args: { p_message_id: string }; Returns: boolean }
+      parametreli_top_tracks: {
+        Args: {
+          p_artists?: string[]
+          p_from: string
+          p_genres?: string[]
+          p_limit?: number
+          p_sort_by?: string
+          p_to: string
+          p_user_id: string
+        }
+        Returns: {
+          play_count: number
+          raw_artist_name: string
+          raw_track_name: string
+          total_ms: number
+          track_id: string
+        }[]
       }
       materialize_user_top_strips: {
         Args: { p_limit?: number; p_user_id: string }

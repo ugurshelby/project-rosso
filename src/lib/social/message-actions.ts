@@ -43,6 +43,37 @@ export async function sendMessage(
   return { ok: true, data: { id: data } }
 }
 
+/**
+ * Gönderilen mesajı geri alır (migration 0277 · `mesaji_geri_al`).
+ *
+ * Instagram deseni: satır SİLİNMEZ, `body` sunucuda boşaltılıp `deleted_at`
+ * damgalanır — karşı tarafta "Bu mesaj silindi" kalır. Sohbet iki kişinin ortak
+ * kaydı; satırı yok etmek karşı tarafın okuduğu akışı geçmişe dönük bozardı.
+ *
+ * ⚠️ Yetki RPC'de: yalnız `sender_id = auth.uid()`. Canlıda sınandı —
+ * başkasının mesajı denendiğinde `false` döndü (2026-08-15).
+ * RPC neden UPDATE politikası değil: doğrudan UPDATE vermek göndereni kendi
+ * mesajının metnini İSTEDİĞİ GİBİ değiştirebilir yapardı (gönderdikten sonra
+ * içeriği sessizce değiştirmek karşı tarafı yanıltma yüzeyi olurdu).
+ */
+export async function deleteMessage(messageId: string): Promise<ActionResult> {
+  await requireAuth()
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('mesaji_geri_al', {
+    p_message_id: messageId,
+  })
+
+  if (error) {
+    return { ok: false, error: 'Mesaj geri alınamadı, tekrar dene.' }
+  }
+  // RPC false döndüyse: mesaj başkasının ya da zaten geri alınmış.
+  if (data !== true) {
+    return { ok: false, error: 'Bu mesaj geri alınamaz.' }
+  }
+  return { ok: true, data: undefined }
+}
+
 /** Sohbeti bitirir (status='ended'; mesajlar kalır). */
 export async function endConversation(
   conversationId: string,

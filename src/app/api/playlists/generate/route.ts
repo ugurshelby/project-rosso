@@ -14,6 +14,20 @@ const GenerateSchema = z.object({
   count: z.number().int().min(1).max(500),
   platforms: z.array(z.enum(['spotify'])).min(1),
   name: z.string().trim().min(1).max(120).optional(),
+  /* P4.2 — parametreli üretim (migration 0279). Hepsi opsiyonel: verilmezse
+     davranış eskisiyle birebir aynı kalır. */
+  description: z.string().trim().max(300).optional(),
+  genres: z.array(z.string().trim().min(1)).max(50).optional(),
+  artists: z.array(z.string().trim().min(1)).max(100).optional(),
+  sortBy: z.enum(['plays', 'duration']).optional(),
+  /* Kapak: yalnız JPEG/PNG data URI. Üst sınır ~350k karakter — base64
+     sonrası 256 KB'lik Spotify sınırının biraz üstü (istemci zaten 256 KB'de
+     kesiyor; buradaki sınır sunucuyu kötü niyetli büyük gövdeden korur). */
+  coverImage: z
+    .string()
+    .regex(/^data:image\/(jpeg|png);base64,/, 'Kapak JPEG veya PNG olmalı')
+    .max(350_000)
+    .optional(),
 }).refine((d) => d.from <= d.to, { message: 'from, to tarihinden büyük olamaz', path: ['from'] })
 
 export async function POST(req: NextRequest) {

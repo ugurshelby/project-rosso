@@ -113,12 +113,30 @@
 | Analytics | `/api/analytics/recap`, `/api/analytics/taste`, `/api/analytics/top-*`, `/api/analytics/listening-pattern` |
 | Platform | `/api/spotify/connect`, `/api/spotify/callback`, `/api/spotify/refresh` (yalnız Spotify — YT/Apple route'ları plan 07'de silindi) |
 | Token | `/api/auth/token-status` |
-| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule`, `/api/playlists/generate` (POST — manuel top playlist), `/api/playlists/add-track` (şarkıyı playlist'e + Spotify'a ekle), `/api/mood/create-playlist` |
+| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule`, `/api/playlists/generate` (POST — **parametreli** üretim: dönem + tür + sanatçı + sayı + sıralama + ad/açıklama/kapak), `/api/playlists/add-track` (şarkıyı playlist'e + Spotify'a ekle), `/api/mood/create-playlist` |
 | Profil | `/api/profile/[userId]` |
 | Ayarlar | `/api/settings/preferences`, `/api/account/delete` (soft-delete), `/api/account/export-data` (KVKK veri paketi — JSON indir) |
 | Otomasyon | `/api/automations/playlist-rule` |
 | **Admin** | `/api/admin/verify` (POST), `/api/admin/jobs/[id]/retry` (POST), `/api/admin/cooldowns/[provider]` (DELETE), `/api/admin/users/[id]` (PATCH keşfedilebilirlik / DELETE kullanıcı) |
-| **Social** | Aksiyonlar Server Action + Postgres RPC üzerinden (REST endpoint yok): `src/lib/social/*-actions.ts` → `send_message`, `follow_user`, `send_comment`, `block_user`, `report_target`, `mark_message_read` vb. Okuma: `src/lib/social/{profile,discover,messages,privacy}.ts` (server-only) |
+| **Social** | Aksiyonlar Server Action + Postgres RPC üzerinden (REST endpoint yok): `src/lib/social/*-actions.ts` → `send_message`, `follow_user`, `send_comment`, `block_user`, `report_target`, `mark_message_read`, **`mesaji_geri_al`** vb. Okuma: `src/lib/social/{profile,discover,messages,privacy}.ts` (server-only) |
+
+#### Playlist üretimi — RPC sözleşmesi (2026-08-15)
+
+| RPC | Ne yapar | Kullanan |
+|---|---|---|
+| `get_top_tracks_for_rule(user, from, to, limit, skipped, min_plays, hour_from, hour_to, **sort_by**)` | Dönemin en çok dinlenenleri. `sort_by`: `plays` (varsayılan) \| `duration` | Worker (otomasyon) + süzgeçsiz manuel üretim |
+| `parametreli_top_tracks(user, from, to, limit, genres, artists, sort_by)` | Aynı iş + **tür/sanatçı süzgeci**. Boş dizi/NULL = süzgeç yok | `/playlists/create` |
+| `kullanici_turleri(user)` · `kullanici_sanatcilari(user)` | Panellerin seçenekleri — kullanıcının KENDİ dinledikleri (tüm katalog değil) | `/playlists/create` panelleri |
+| `mesaji_geri_al(message_id)` | Mesajı geri alır: `body` boşaltılır + `deleted_at` damgalanır. Satır SİLİNMEZ | Sohbet (web + mobil) |
+
+⚠ **`get_top_tracks_for_rule`'a parametre eklerken:** `create or replace` yeni
+parametrede **aşırı yükleme** yaratır ve worker'ın mevcut çağrısı
+`function is not unique` hatası alır. Eski imza `drop function` ile
+düşürülmeli (bkz. migration 0278b — bu tuzağa düşülüp ölçümle yakalandı).
+
+⚠ **`auto_playlist_rules.sort_by`** kolonu var ve UI'dan yazılıyor, ama
+**worker henüz okumuyor** — üretim şimdilik hep `plays`. Bkz. plan
+`01-kullanici-testi-duzeltmeleri.md` → P4.1-worker (Railway onayı bekliyor).
 
 ---
 

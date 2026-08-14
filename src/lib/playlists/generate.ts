@@ -1,7 +1,11 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import { createSpotifyPlaylist, addTracksToSpotify } from '@/lib/playlists/spotify-target'
+import {
+  createSpotifyPlaylist,
+  addTracksToSpotify,
+  uploadSpotifyPlaylistCover,
+} from '@/lib/playlists/spotify-target'
 
 /**
  * Manuel playlist üretimi (FAZ PLAYLIST).
@@ -25,6 +29,16 @@ export interface ManualPlaylistParams {
   count: number
   platforms: MigrationPlatform[]
   name?: string // verilmezse aralıktan türetilir
+  /** Playlist açıklaması — platforma yazılır (P4.2). */
+  description?: string
+  /** Yalnız bu türlerden şarkılar. Boş/verilmemiş = tür süzgeci yok. */
+  genres?: string[]
+  /** Yalnız bu ana sanatçılardan. Boş/verilmemiş = sanatçı süzgeci yok. */
+  artists?: string[]
+  /** 'plays' = çalma sayısı (varsayılan) · 'duration' = toplam süre. */
+  sortBy?: 'plays' | 'duration'
+  /** Kapak görseli, `data:image/jpeg;base64,…` (≤256 KB). İsteğe bağlı. */
+  coverImage?: string
 }
 
 export interface PlatformOutcome {
@@ -88,13 +102,38 @@ export async function generateManualPlaylist(
   const supabase = await createClient()
   const name = params.name?.trim() || derivePlaylistName(params.from, params.to)
 
-  // 1. En çok dinlenen N şarkı (çoktan aza) — otomatikle aynı RPC
-  const { data, error } = await supabase.rpc('get_top_tracks_for_rule', {
-    p_user_id: userId,
-    p_from: `${params.from}T00:00:00+00:00`,
-    p_to: `${params.to}T23:59:59+00:00`,
-    p_limit: params.count,
-  })
+  /**
+   * 1. Şarkı seçimi.
+   *
+   * Süzgeç (tür/sanatçı/sıralama) VARSA `parametreli_top_tracks` (0279),
+   * yoksa otomasyonla AYNI RPC (`get_top_tracks_for_rule`). İkisi de aynı
+   * kimlik guard'ını ve incognito filtresini uygular — iki üretim yolu farklı
+   * gizlilik davranışı göstermemeli.
+   *
+   * Süzgeçsiz durumda eski RPC'de kalmanın sebebi: o yol yıllardır üretimde,
+   * davranışı bilinen; parametre verilmediğinde onu değiştirmek gereksiz risk.
+   */
+  const genres = params.genres?.filter(Boolean) ?? []
+  const artists = params.artists?.filter(Boolean) ?? []
+  const sortBy = params.sortBy ?? 'plays'
+  const parametreli = genres.length > 0 || artists.length > 0 || sortBy !== 'plays'
+
+  const { data, error } = parametreli
+    ? await supabase.rpc('parametreli_top_tracks', {
+        p_user_id: userId,
+        p_from: `${params.from}T00:00:00+00:00`,
+        p_to: `${params.to}T23:59:59+00:00`,
+        p_limit: params.count,
+        p_genres: genres.length > 0 ? genres : undefined,
+        p_artists: artists.length > 0 ? artists : undefined,
+        p_sort_by: sortBy,
+      })
+    : await supabase.rpc('get_top_tracks_for_rule', {
+        p_user_id: userId,
+        p_from: `${params.from}T00:00:00+00:00`,
+        p_to: `${params.to}T23:59:59+00:00`,
+        p_limit: params.count,
+      })
   if (error || !data || data.length === 0) {
     return { ok: false, name, totalTracks: 0, outcomes: [] }
   }
@@ -110,11 +149,23 @@ export async function generateManualPlaylist(
         outcomes.push({ platform, status: 'failed', playlistId: null, trackCount: 0, error: 'no_matched_tracks' })
         continue
       }
-      const playlistId = await createSpotifyPlaylist(userId, name)
+      const playlistId = await createSpotifyPlaylist(
+        userId,
+        name,
+        params.description?.trim() || undefined,
+      )
       // trackCount GERÇEKTEN eklenen sayıdır — platformIds.length yalnızca eşleşme
       // sayısıydı, ekleme başarısız olsa bile "completed" yazan bug'la aynı sınıf
       // (addTracksToSpotify addedCount ile bunu kapatır, 2026-07-13).
       const addResult = await addTracksToSpotify(userId, playlistId, platformIds)
+
+      /* Kapak EN SONA bırakılır ve hatası YUTULUR: liste kurulmuşken "kapak
+         olmadı" diye tüm işlemi başarısız saymak kullanıcının emeğini çöpe
+         atardı (bkz. uploadSpotifyPlaylistCover'ın notu). */
+      if (params.coverImage) {
+        await uploadSpotifyPlaylistCover(userId, playlistId, params.coverImage)
+      }
+
       outcomes.push({
         platform,
         status: addResult.addedCount === trackUuids.length ? 'completed' : addResult.addedCount > 0 ? 'partial' : 'failed',

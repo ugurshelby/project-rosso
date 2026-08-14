@@ -394,7 +394,7 @@ export function useConversations() {
           const [lastRes, unreadRes] = await Promise.all([
             supabase
               .from('messages')
-              .select('body, created_at')
+              .select('body, created_at, deleted_at')
               .eq('conversation_id', c.id)
               .order('created_at', { ascending: false })
               .limit(1)
@@ -410,7 +410,10 @@ export function useConversations() {
             id: c.id,
             otherUserId,
             otherName: nameOf.get(otherUserId) ?? null,
-            lastMessageBody: (lastRes.data?.body as string) ?? null,
+            // Geri alınmış mesaj listede BOŞ görünmesin (web ile aynı metin).
+            lastMessageBody: lastRes.data
+              ? (lastRes.data.deleted_at ? 'Bu mesaj silindi' : (lastRes.data.body as string))
+              : null,
             lastMessageAt: (lastRes.data?.created_at as string) ?? null,
             unreadCount: unreadRes.count ?? 0,
           }
@@ -429,6 +432,12 @@ export interface ChatMessage {
   body: string
   createdAt: string
   readAt: string | null
+  /**
+   * Gönderen mesajı geri aldıysa dolu (migration 0277). Satır silinmez —
+   * `body` sunucuda boşaltılır, istemci "Bu mesaj silindi" gösterir.
+   * Web ile AYNI sözleşme (Instagram deseni, Efendim'in kararı Ş-27).
+   */
+  deletedAt: string | null
 }
 
 /**
@@ -447,7 +456,7 @@ export function useMessages(conversationId: string | null) {
 
       const { data, error } = await supabase
         .from('messages')
-        .select('id, sender_id, body, created_at, read_at')
+        .select('id, sender_id, body, created_at, read_at, deleted_at')
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: true })
       if (error) throw error
@@ -458,6 +467,7 @@ export function useMessages(conversationId: string | null) {
         body: m.body as string,
         createdAt: m.created_at as string,
         readAt: (m.read_at as string) ?? null,
+        deletedAt: (m.deleted_at as string) ?? null,
       }))
       return { meId: me.id, messages }
     },
@@ -489,6 +499,34 @@ export function useSendMessage(conversationId: string | null) {
       })
       if (error || !data) throw new Error('Mesaj gönderilemedi, tekrar dene.')
       return data as string
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['messages', conversationId] })
+      qc.invalidateQueries({ queryKey: ['conversations'] })
+    },
+  })
+}
+
+/**
+ * Gönderimi geri al — web ile AYNI `mesaji_geri_al` RPC (migration 0277).
+ *
+ * Instagram deseni: satır silinmez, `body` sunucuda boşaltılıp `deleted_at`
+ * damgalanır; karşı tarafta "Bu mesaj silindi" kalır. Sohbet iki kişinin ortak
+ * kaydı — satırı yok etmek karşı tarafın okuduğu akışı geçmişe dönük bozardı.
+ *
+ * ⚠ Yetki RPC'de: yalnız `sender_id = auth.uid()`. Canlıda sınandı, başkasının
+ * mesajı denendiğinde `false` döndü (2026-08-15).
+ */
+export function useDeleteMessage(conversationId: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (messageId: string): Promise<void> => {
+      const { data, error } = await supabase.rpc('mesaji_geri_al', {
+        p_message_id: messageId,
+      })
+      if (error) throw new Error('Mesaj geri alınamadı, tekrar dene.')
+      // false = mesaj başkasının ya da zaten geri alınmış.
+      if (data !== true) throw new Error('Bu mesaj geri alınamaz.')
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['messages', conversationId] })

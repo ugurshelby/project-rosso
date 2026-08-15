@@ -179,3 +179,66 @@ class TestNostalgia:
         params = mock_db.return_value.rpc.call_args[0][1]
         assert params["p_from"].startswith("2019-01-01")
         assert params["p_to"].startswith("2019-12-31")
+
+
+@patch("app.playlist_rules.rules._db")
+class TestSortBy:
+    """P4.1-worker: kuralın sıralama ölçütü RPC'ye ULAŞIYOR mu?
+
+    Bu sınıfın varlık sebebi ölçülmüş bir kırıktır: `sort_by` DB'de ve
+    arayüzde hazırdı, kullanıcı seçebiliyordu, seçim kaydediliyordu — ama
+    worker `p_sort_by` göndermediği için üretim hep çalma sayısına göre
+    yapılıyordu. Sessiz kırık: hata yok, log yok, liste "makul" görünüyor.
+    """
+
+    def test_varsayilan_plays_gonderir(self, mock_db):
+        """Ölçüt verilmezse eski davranış korunur (geriye dönük uyum)."""
+        db = _mock_rpc([])
+        mock_db.return_value = db
+
+        top_month("user-1", 2025, 4, n=50)
+
+        assert db.rpc.call_args[0][1]["p_sort_by"] == "plays"
+
+    def test_duration_rpcye_iletilir(self, mock_db):
+        db = _mock_rpc([])
+        mock_db.return_value = db
+
+        top_month("user-1", 2025, 4, n=50, sort_by="duration")
+
+        assert db.rpc.call_args[0][1]["p_sort_by"] == "duration"
+
+    def test_top_year_de_iletir(self, mock_db):
+        db = _mock_rpc([])
+        mock_db.return_value = db
+
+        top_year("user-1", 2024, n=50, sort_by="duration")
+
+        assert db.rpc.call_args[0][1]["p_sort_by"] == "duration"
+
+    def test_bilinmeyen_olcut_playse_duser(self, mock_db):
+        """Tanınmayan değer RPC'ye OLDUĞU GİBİ gitmemeli."""
+        db = _mock_rpc([])
+        mock_db.return_value = db
+
+        top_month("user-1", 2025, 4, n=50, sort_by="rastgele")
+
+        assert db.rpc.call_args[0][1]["p_sort_by"] == "plays"
+
+    def test_duration_secilince_score_sureden_gelir(self, mock_db):
+        """score sıralamanın dayandığı büyüklüğü göstermeli."""
+        rows = [{**_make_row("t1", 3), "total_ms": 900_000}]
+        mock_db.return_value = _mock_rpc(rows)
+
+        result = top_month("user-1", 2025, 4, n=50, sort_by="duration")
+
+        assert result[0].score == 900_000
+        assert result[0].play_count == 3
+
+    def test_plays_secilince_score_calma_sayisidir(self, mock_db):
+        rows = [{**_make_row("t1", 3), "total_ms": 900_000}]
+        mock_db.return_value = _mock_rpc(rows)
+
+        result = top_month("user-1", 2025, 4, n=50)
+
+        assert result[0].score == 3

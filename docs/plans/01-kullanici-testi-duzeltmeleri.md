@@ -75,20 +75,43 @@ kısmı (Efendim: bilinçli tasarım).
 > SIFIRDAN yazıldı: tür/sanatçı/zaman panelleri, şarkı sayısı elle, süre
 > toggle'ı, ad + açıklama + **kapak görseli** (migration 0278/0278b/0279).
 
-## ⏳ P4.1-worker — TEK AÇIK MADDE (Efendim'in onayına bağlı)
+## ✅ P4.1-worker — BİTTİ (2026-08-15, Efendim onayıyla)
 
-Sıralama ölçütü **DB'de ve arayüzde hazır**; kullanıcı seçebiliyor ve seçim
-kaydediliyor. Ama **worker henüz okumuyor** — `get_top_tracks_for_rule`'a
-`p_sort_by` göndermediği için üretim şimdilik hep çalma sayısına göre.
+Sıralama ölçütü DB'de ve arayüzde hazırdı; kullanıcı seçebiliyor ve seçim
+kaydediliyordu. Ama **worker okumuyordu** — `get_top_tracks_for_rule`'a
+`p_sort_by` göndermediği için üretim hep çalma sayısına göre yapılıyordu.
+**Sessiz kırık:** hata yok, log yok, üretilen liste "makul" görünüyor.
 
-- [ ] `worker/app/playlist_rules/rules.py` → kuralın `sort_by` değerini
-      RPC'ye ilet (`p_sort_by`). Yeni parametrenin varsayılanı olduğu için
-      mevcut çağrı kırılmıyor; bu yalnız "seçimi uygula" adımı.
-- [ ] **Railway deploy Efendim'in onayını gerektirir.**
+- [x] `rules.py` → `_fetch_top`/`top_month`/`top_year` `sort_by` alıyor ve
+      `p_sort_by` olarak iletiyor. Bilinmeyen değer `'plays'`e düşer +
+      uyarı loglanır (DB'deki CHECK'e tek başına güvenmiyoruz).
+- [x] `auto_playlist_generator.py` → kural satırından `sort_by` **SELECT'e
+      eklendi** (asıl kopukluk buradaydı: alan sorguya bile alınmıyordu) ve
+      motora iletiliyor. `or "plays"`: eski satırlarda null olabilir.
+- [x] `RuleTrack.score` ölçüte göre hesaplanıyor (süre ölçütünde `total_ms`).
+      Aksi hâlde score'a göre sıralayan tüketici RPC'den BAŞKA sıra görürdü.
+- [x] **10 yeni test** (644 → 654). Nöbetçi sınandı: `p_sort_by` satırı
+      kaldırılınca 4 test kırıldı → testler gerçekten bu bağı koruyor.
+- [x] Railway deploy (push ile otomatik).
 
-*Ölçüldü (2026-08-15): iki ölçüt gerçekten farklı liste üretiyor —
-çalma sayısı → "Dance Up · Sun · Lose My Mind", süre → "Ara Beni Lütfen ·
-Dance Up · Smooth Operator".*
+*Ölçüldü (2026-08-15) — worker'ın gerçek kodu, canlı veri, 2025 top-5:*
+
+| # | Çalma ölçütü | Süre ölçütü |
+|---|---|---|
+| 1 | Nightcall (112) | Nightcall (398 dk) |
+| 2 | Lose My Mind (110) | Six Days - Remix (355 dk) |
+| 3 | Six Days - Remix (104) | Cambaz - Saygi1 (330 dk) |
+| 4 | Cambaz - Saygi1 (98) | **Sarışın** (320 dk) |
+| 5 | Sun (98) | **Saygımdan** (318 dk) |
+
+76 çalmalık "Sarışın", 92 çalmalık parçayı geçiyor — sıralama gerçekten
+süreye dayanıyor. Üretici de uçtan uca koşturuldu (`sort_by='duration'`
+kuralıyla); Spotify'a yazma taklit edildi, **hiçbir liste gönderilmedi**.
+
+⚠ **Ölçüm tuzağı:** RPC guard'ı `auth.role() = 'service_role'` JWT claim'ine
+bakar; `set role service_role` Postgres rolünü değiştirir ama `auth.role()`
+**NULL** kalır → sonuç boş döner ve "veri yok" sanılır. Gerçek ölçüm
+`set_config('request.jwt.claims', ...)` ile yapıldı.
 
 ---
 
@@ -102,10 +125,10 @@ Dance Up · Smooth Operator".*
 | ~~**P2**~~ | ✅ **BİTTİ** (9 maddenin 6'sı düzeltildi, 3'ü yanlış pozitif) | — | Cilâ + erişilebilirlik |
 | ~~**P3**~~ | ✅ **BİTTİ** (3 madde) | — | Ölü kod · export ayrımı · mesaj geri alma |
 | ~~**P4**~~ | ✅ **BİTTİ** (2 madde) | — | Otomasyonlar ↔ Create ayrıştı |
-| **P4.1-worker** | ⏳ **TEK AÇIK** | ~30 dk | Worker `sort_by`'ı okusun (Railway onayı) |
+| ~~**P4.1-worker**~~ | ✅ **BİTTİ** | — | Sıralama ölçütü artık üretime yansıyor |
 
-**🎉 Kullanıcı testinden çıkan 24 maddenin tamamı kapandı.** Kalan tek iş
-worker'ın sıralama ölçütünü okuması — Railway deploy'u Efendim'in onayına bağlı.
+**🎉 PLAN TAMAMEN KAPANDI.** Kullanıcı testinden çıkan 24 maddenin tamamı +
+worker maddesi bitti, doğrulandı ve canlıya alındı. **Bu plan arşivlenebilir.**
 
 ### Doğrulama kaydı (P0+P1+P2, 2026-08-14)
 - **type-check:** değiştirdiğim dosyalarda **0 hata**

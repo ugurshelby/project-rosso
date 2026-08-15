@@ -328,7 +328,10 @@ async def run_auto_playlist_job() -> dict:
 
     rules_resp = (
         db.table("auto_playlist_rules")
-        .select("id, user_id, rule_type, track_count, target_platforms, name_format, enabled, last_run_at")
+        .select(
+            "id, user_id, rule_type, track_count, target_platforms, "
+            "name_format, enabled, last_run_at, sort_by"
+        )
         .eq("enabled", True)
         .in_("rule_type", ["top_month", "top_year"])
         .execute()
@@ -345,6 +348,10 @@ async def run_auto_playlist_job() -> dict:
         user_id = rule["user_id"]
         n = rule["track_count"]
         rule_type = rule.get("rule_type", "top_month")
+        # Kullanıcının seçtiği sıralama ölçütü. `or "plays"`: kolon NOT NULL
+        # varsayılanlı ama eski satırlar/kısmi select null döndürebilir ve
+        # `rule.get(..., "plays")` null'ı "yok" saymaz, null olarak geçirirdi.
+        sort_by = rule.get("sort_by") or "plays"
         target_platforms: list[str] = rule.get("target_platforms") or []
 
         if not target_platforms:
@@ -364,11 +371,11 @@ async def run_auto_playlist_job() -> dict:
 
         try:
             if rule_type == "top_year":
-                tracks = top_year(user_id, prev_year, n=n)
+                tracks = top_year(user_id, prev_year, n=n, sort_by=sort_by)
                 playlist_name = _year_playlist_name(prev_year)
                 cover_path = _cover_path_for("top_year", month)
             else:
-                tracks = top_month(user_id, year, month, n=n)
+                tracks = top_month(user_id, year, month, n=n, sort_by=sort_by)
                 playlist_name = _month_playlist_name(year, month)
                 cover_path = _cover_path_for("top_month", month)
         except Exception as exc:

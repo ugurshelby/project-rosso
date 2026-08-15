@@ -336,3 +336,81 @@ class TestYearlyRuleTiming:
         names = {p.split(":", 1)[1] for p in pushed}
         assert "Aralık - 2025" in names  # bir önceki ay
         assert "2025" in names           # bir önceki yıl
+
+
+class TestSortByIletimi:
+    """P4.1-worker: kuralın `sort_by` alanı kural motoruna ULAŞIYOR mu?
+
+    Ölçülmüş kırık: kolon (0278) ve arayüz hazırdı, kullanıcı "en çok süre"
+    seçebiliyor ve seçim kaydediliyordu — ama üretici alanı SELECT'e bile
+    almadığı için her liste çalma sayısına göre üretiliyordu. Sessiz kırık:
+    hata yok, log yok, üretilen liste "makul" görünüyor. Ancak kullanıcının
+    seçimiyle sonucu karşılaştıran bir kontrol yakalar.
+    """
+
+    def _rule(self, rule_type, sort_by="plays", last_run_at=None):
+        return {
+            "id": "r1",
+            "user_id": "u1",
+            "rule_type": rule_type,
+            "track_count": 50,
+            "target_platforms": ["spotify"],
+            "name_format": None,
+            "enabled": True,
+            "last_run_at": last_run_at,
+            "sort_by": sort_by,
+        }
+
+    def _kural_motoru_cagrisi(self, rules, fonksiyon):
+        """Job'ı koştur, kural motorunun aldığı kwargs'ı döndür."""
+        import asyncio
+        from app.jobs import auto_playlist_generator as gen
+
+        db = MagicMock()
+        db.table.return_value.select.return_value.eq.return_value.in_.return_value.execute.return_value.data = rules
+        db.table.return_value.update.return_value.eq.return_value.execute.return_value = None
+
+        async def fake_push(db_, **kwargs):
+            return 1
+
+        motor = MagicMock(return_value=[MagicMock(track_id="t1")])
+        digeri = MagicMock(return_value=[MagicMock(track_id="t1")])
+        aylik, yillik = (
+            (motor, digeri) if fonksiyon == "top_month" else (digeri, motor)
+        )
+
+        with patch.object(gen, "_db", return_value=db), \
+             patch.object(gen, "datetime") as mock_dt, \
+             patch.object(gen, "top_month", aylik), \
+             patch.object(gen, "top_year", yillik), \
+             patch.object(gen, "_push_rule_to_platforms", side_effect=fake_push):
+            mock_dt.now.return_value = datetime(2026, 7, 1, 1, 0, tzinfo=timezone.utc)
+            asyncio.run(gen.run_auto_playlist_job())
+
+        assert motor.called, "kural motoru hiç çağrılmadı"
+        return motor.call_args[1]
+
+    def test_aylik_kuralda_duration_iletilir(self):
+        kwargs = self._kural_motoru_cagrisi(
+            [self._rule("top_month", sort_by="duration")], "top_month"
+        )
+        assert kwargs["sort_by"] == "duration"
+
+    def test_yillik_kuralda_duration_iletilir(self):
+        kwargs = self._kural_motoru_cagrisi(
+            [self._rule("top_year", sort_by="duration")], "top_year"
+        )
+        assert kwargs["sort_by"] == "duration"
+
+    def test_plays_secili_kuralda_plays_iletilir(self):
+        kwargs = self._kural_motoru_cagrisi(
+            [self._rule("top_month", sort_by="plays")], "top_month"
+        )
+        assert kwargs["sort_by"] == "plays"
+
+    def test_alan_null_ise_playse_duser(self):
+        """Eski satırlarda sort_by null olabilir; None iletilmemeli."""
+        kwargs = self._kural_motoru_cagrisi(
+            [self._rule("top_month", sort_by=None)], "top_month"
+        )
+        assert kwargs["sort_by"] == "plays"

@@ -37,13 +37,11 @@
 > lazım). Sıra dışı iki madde (CSP nonce, katalog kaynak kararı) Efendim
 > kararı bekliyor, sıralamaya girmiyor.
 
-> 🆕 **2026-08-14 — KULLANICI TESTİ DÜZELTMELERİ ayrı planda:**
-> [`01-kullanici-testi-duzeltmeleri.md`](01-kullanici-testi-duzeltmeleri.md)
-> 10 turluk canlı kullanıcı testinden **4 kırık + 20 kusur** çıktı.
-> **P0 + P1 + P2 BİTTİ** (21 madde, doğrulandı, canlıda değil — commit'lendi).
-> Kalan: **P3** (ölü kod temizliği · export ayrımı · mesaj silme, ~5 saat) ve
-> **P4** (🆕 Otomasyonlar ↔ Playlist Create ayrışması, ~10-13 saat — Efendim'in
-> tarifi planda). Test raporu: `reference/kullanici-testi-2026-08-14.md`.
+> ✅ **2026-08-15 — KULLANICI TESTİ DÜZELTMELERİ TAMAMEN BİTTİ, ARŞİVLENDİ:**
+> [`archive/planlar/01-kullanici-testi-duzeltmeleri-TAMAMLANDI.md`](../../archive/planlar/01-kullanici-testi-duzeltmeleri-TAMAMLANDI.md)
+> 10 turluk canlı kullanıcı testinden **4 kırık + 20 kusur** çıkmıştı;
+> **P0-P4 + worker maddesi — 24 maddenin tamamı kapandı** ve doğrulandı.
+> Test raporu: `reference/kullanici-testi-2026-08-14.md`.
 
 
 

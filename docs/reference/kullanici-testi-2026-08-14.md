@@ -6,7 +6,8 @@
 **Kural:** Güvenli yazma serbest · geri alınamaz işlemlere dokunulmadı · sadece raporlanır, kod değiştirilmedi
 
 > 📌 **Bu belge REFERANS'tır** (ölçüm kaydı, otorite değil).
-> Buradan çıkan **açık işler** → [`../plans/01-kullanici-testi-duzeltmeleri.md`](../plans/01-kullanici-testi-duzeltmeleri.md)
+> Buradan çıkan işlerin **tamamı bitti (2026-08-15)** → plan arşivde:
+> [`archive/planlar/01-kullanici-testi-duzeltmeleri-TAMAMLANDI.md`](../../archive/planlar/01-kullanici-testi-duzeltmeleri-TAMAMLANDI.md)
 
 ---
 

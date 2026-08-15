@@ -134,9 +134,14 @@ parametrede **aşırı yükleme** yaratır ve worker'ın mevcut çağrısı
 `function is not unique` hatası alır. Eski imza `drop function` ile
 düşürülmeli (bkz. migration 0278b — bu tuzağa düşülüp ölçümle yakalandı).
 
-⚠ **`auto_playlist_rules.sort_by`** kolonu var ve UI'dan yazılıyor, ama
-**worker henüz okumuyor** — üretim şimdilik hep `plays`. Bkz. plan
-`01-kullanici-testi-duzeltmeleri.md` → P4.1-worker (Railway onayı bekliyor).
+✅ **`auto_playlist_rules.sort_by`** (`plays` | `duration`, varsayılan `plays`)
+uçtan uca bağlı: UI yazar → `auto_playlist_generator` kural satırından **okur**
+(SELECT listesinde) → `top_month`/`top_year` → RPC'ye `p_sort_by`.
+Bilinmeyen değer worker'da `plays`e düşer + uyarı loglanır.
+`RuleTrack.score` ölçüte göre gelir (süre ölçütünde `total_ms`).
+*(2026-08-15 bitti; 2026-08-14'te kolon vardı ama worker okumuyordu —
+üretim hep `plays` yapıyordu, bkz. `archive/planlar/01-kullanici-testi-
+duzeltmeleri-TAMAMLANDI.md` → P4.1-worker.)*
 
 ---
 

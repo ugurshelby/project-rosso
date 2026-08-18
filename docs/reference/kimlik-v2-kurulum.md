@@ -103,6 +103,27 @@ EXPO_PUBLIC_AUTH_APPLE_ENABLED     = false
 > bayrağı `false` iken düğme görünür ama tıklanamaz — ve sunucu ucu da
 > onu reddeder (arayüzdeki kilit tek başına yeterli değil, test edildi).
 
+### ⚠ Bayrak kapalıyken düzen SINANAMAZ (2026-08-18 dersi)
+
+Bu bayraklar hiçbir ortamda tanımlı değildi (`.env.example`'da bile yoktu),
+bu yüzden sağlayıcı öbeği **hiç render edilmemişti** — ve içinde bir düzen
+kırığı aylarca fark edilmeden durdu: `.rightPanel` yön belirtilmemiş bir
+flex kabıydı (`row`), öbek eklendiği anda kartın **yanına** diziliyordu.
+390px ekran 625px'e taşıyor, "ile devam / et" diye kırılıyor, etiketler
+üst üste biniyordu.
+
+Hiçbir otomatik kontrol yakalayamazdı: bayrak kapalıyken ikinci çocuk
+hiç var olmuyor, `/login` düzen testleri sorunsuz geçiyordu.
+
+**Bu yüzden:** bayrakları açtıktan sonra `/login` ve `/register`'a
+masaüstü + tablet + mobilde **gözle bakın**. Nöbetçi test eklendi
+(`e2e/layout-audit.spec.ts` → "sağlayıcı düğmeleri"), ama o da yalnız
+`NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED=true` iken koşar; kapalıyken
+kendini `skip` eder — yani yeşil görmek "düzen sağlam" demek değildir.
+
+Düzen düzeltildi ve dört kırılımda ölçüldü (1440 · 834 · 390 · 375):
+taşma yok, üç düğme birebir eşit, 48px dokunma hedefi korunuyor.
+
 ### Spotify için ek adım (Google/Apple'dan farklı)
 
 Spotify Developer Dashboard → uygulamanız → **Redirect URIs**:

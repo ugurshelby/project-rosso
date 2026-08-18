@@ -12,6 +12,16 @@
   display: grid;
   grid-template-columns: 1fr;
   background: var(--color-bg);
+  /*
+   * Dekoratif ambiyans katmanları (`mkt-atmosphere__violet`) bilinçli olarak
+   * kabın dışına taşar — 390px ekranda sağ kenarı 429'a uzanıyordu ve
+   * sayfayı yatay kaydırılabilir yapıyordu (ölçüldü 2026-08-18).
+   *
+   * ⚠ `clip`, `hidden` DEĞİL: `hidden` bir kaydırma kabı yaratır ve
+   * içerideki `position: sticky` öğeleri sessizce kırar — bu tuzağa
+   * Journey'de düşülmüştü. `clip` kaydırma kabı yaratmadan keser.
+   */
+  overflow-x: clip;
 }
 
 @media (min-width: 1024px) {
@@ -603,14 +613,40 @@
 }
 
 /* ─── Sağ panel: form alanı ─── */
+/*
+ * 🔴 `flex-direction: column` — ölçülmüş kırığın düzeltmesi (2026-08-18).
+ *
+ * Bu panel iki çocuk alır: form kartı ve `ProviderButtons`. Yön
+ * belirtilmediği için varsayılan `row`daydı; tek çocukken (sağlayıcı
+ * bayrakları KAPALIYKEN) sorun görünmüyordu, ama bayraklar açılınca
+ * sağlayıcı öbeği kartın YANINA dizildi ve 390px ekranı 625px'e taşırdı
+ * — yatay kaydırma, üst üste binen etiketler, "ile devam / et" kırılması.
+ *
+ * Kırık kodda aylardır duruyordu ve hiçbir otomatik kontrol yakalamazdı:
+ * bayrak kapalıyken ikinci çocuk hiç render edilmiyor. Ancak sağlayıcılar
+ * AÇIKKEN bakınca görülür.
+ *
+ * `align-items: center` korunuyor: dikey akışta çocukları yatayda ortalar.
+ * Kartın kendi genişliği `.card`ta tanımlı, bu yüzden `stretch` istemiyoruz.
+ */
 .rightPanel {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-5);
   padding: 2rem 1.5rem;
   min-height: 100svh;
   position: relative;
   z-index: 1;
+  /*
+   * `min-width: 0` — grid öğesinin varsayılanı `auto`dur, yani içeriğinden
+   * daha dar OLAMAZ. 390px ekranda panel 457'ye şişiyordu (48px padding +
+   * 409px içerik) ve `.wrapper` 390'da kalsa bile sayfa yatay kayıyordu.
+   * Ölçüldü 2026-08-18. Bu satır olmadan aşağıdaki `max-width` hesabı da
+   * kurtarmaz — taşma ızgara katmanında doğuyor.
+   */
+  min-width: 0;
 }
 
 /* Mobil: subtle amber glow (lg'de sol panel ambiance var) */
@@ -1022,12 +1058,30 @@
  * Çizgi `::before/::after` yerine grid ile kuruldu; metin ortada
  * kalırken çizgiler kalan alanı eşit paylaşır (uzun/kısa dilde kaymaz).
  */
+/*
+ * Genişlik sözleşmesi kartla AYNI (`.card`: width 100% / max-width 468px).
+ * Sağlayıcı öbeği kartın kardeşi olduğu için kendi genişliğini bilmiyor;
+ * bağlanmazsa içeriğe göre daralır ve kenarları kartla hizasız durur
+ * (2026-08-18 ölçümü). Değer değişirse ikisi birlikte değişmeli.
+ */
+.providerDivider,
+.providerList {
+  width: 100%;
+  max-width: 468px;
+  /* Ebeveyn `min-width:0` olsa da bu öğeler kendi içerikleri yüzünden
+     genişleyebilir (`providerSoon` rozeti dahil) — sıfırlanmazsa dar
+     ekranda taşmayı geri getirirler. */
+  min-width: 0;
+}
+
 .providerDivider {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-4);
+  /* Üst boşluk `.rightPanel`in `gap`inden gelir — burada tekrarlamak
+     çift aralık yapardı (2026-08-18). Alt boşluk listeye kadar. */
+  margin: 0 0 var(--space-4);
   color: var(--color-text-tertiary);
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
@@ -1044,6 +1098,10 @@
 
 .providerList {
   display: grid;
+  /* `minmax(0, 1fr)`: ızgara öğesinin varsayılan taban boyutu `auto`dur ve
+     içerikten daha dar olamaz — uzun etiketli bir düğme (örn. "Spotify ile
+     devam et") dar ekranda listeyi genişletirdi. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 

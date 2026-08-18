@@ -97,3 +97,73 @@ test.describe('layout: login formu bütünlüğü', () => {
     await expectNoCollapsedBoxes(page, 'button[type="submit"]', 20)
   })
 })
+
+/**
+ * Sağlayıcı düğmeleri — düzen sözleşmesi (2026-08-18).
+ *
+ * ⚠ Bu blok yalnız `NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED=true` iken anlamlıdır.
+ * Kırığın aylarca görünmemesinin sebebi tam olarak buydu: bayrak kapalıyken
+ * `ProviderButtons` `null` döner, ikinci çocuk hiç render edilmez ve
+ * yukarıdaki `/login` testleri sorunsuz geçer. Bayrak açılır açılmaz
+ * `.rightPanel` (yön belirtilmemiş flex = `row`) sağlayıcı öbeğini kartın
+ * YANINA diziyor ve 390px ekranı 625px'e taşırıyordu.
+ *
+ * Yani: düğmeleri render ETMEYEN bir ortamda düğme düzenini sınayan test
+ * yanlış güven verir. Bulunamayan öğe = test atlanır, KIRIK DEĞİL.
+ */
+test.describe('layout: sağlayıcı düğmeleri', () => {
+  const SAGLAYICI = 'a, button'
+  const ETIKET = /ile devam et/i
+
+  for (const [ad, boyut] of [
+    ['masaüstü', { width: 1440, height: 900 }],
+    ['tablet', { width: 834, height: 1112 }],
+    ['mobil', { width: 390, height: 844 }],
+    ['küçük mobil', { width: 375, height: 667 }],
+  ] as const) {
+    test(`${ad} — taşma yok, düğmeler eşit ve kartla hizalı`, async ({ page }) => {
+      await page.setViewportSize(boyut)
+      await page.goto('/login')
+      await page.waitForLoadState('networkidle')
+
+      const dugmeler = page.locator(SAGLAYICI).filter({ hasText: ETIKET })
+      const adet = await dugmeler.count()
+      test.skip(adet === 0, 'Sağlayıcı bayrakları kapalı — düzen sınanamaz')
+
+      // 1) Kutsal kural: yatay kaydırma yok.
+      await expectNoHorizontalScroll(page)
+
+      // 2) Hiçbir düğme viewport dışına taşmamalı.
+      const kutular: Box[] = []
+      for (let i = 0; i < adet; i++) {
+        const k = await dugmeler.nth(i).boundingBox()
+        expect(k, 'sağlayıcı düğmesinin kutusu yok').not.toBeNull()
+        if (k) kutular.push(k)
+      }
+      for (const k of kutular) {
+        expect(k.x, 'sağlayıcı düğmesi sol kenardan taşıyor').toBeGreaterThanOrEqual(-1)
+        expect(k.x + k.width, 'sağlayıcı düğmesi sağ kenardan taşıyor').toBeLessThanOrEqual(
+          boyut.width + 1,
+        )
+      }
+
+      // 3) Efendim'in talimatı (2026-08-14): üç düğme BİREBİR aynı ölçüde.
+      const ilk = kutular[0]
+      for (const k of kutular) {
+        expect(Math.abs(k.width - ilk.width), 'düğme genişlikleri eşit değil').toBeLessThanOrEqual(1)
+        expect(Math.abs(k.height - ilk.height), 'düğme yükseklikleri eşit değil').toBeLessThanOrEqual(1)
+      }
+
+      // 4) Dokunma hedefi — 44px altına düşmemeli (erişilebilirlik).
+      expect(ilk.height, 'sağlayıcı düğmesi 44px dokunma hedefinin altında').toBeGreaterThanOrEqual(44)
+
+      // 5) Kartın altında ve onunla aynı hizada olmalı — YANINDA değil.
+      //    Asıl kırık buydu: `flex-direction` yokken yan yana diziliyorlardı.
+      const kart = await page.locator('form').first().boundingBox()
+      if (kart) {
+        expect(ilk.y, 'sağlayıcı öbeği formun ALTINDA olmalı').toBeGreaterThan(kart.y)
+        expect(Math.abs(ilk.x - kart.x), 'sağlayıcı öbeği kartla hizalı değil').toBeLessThanOrEqual(40)
+      }
+    })
+  }
+})

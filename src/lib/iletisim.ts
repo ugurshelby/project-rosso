@@ -20,6 +20,9 @@
  * göstermek, hiç göstermemekten daha kötüdür.
  */
 
+/** Bize ait OLMAYAN alan adı — bkz. dosya başındaki not. */
+const YASAKLI_ALAN = 'rosso.app'
+
 /** Genel destek adresi — tanımsızsa `null`. */
 export function destekEpostasi(): string | null {
   return gecerliEposta(process.env.NEXT_PUBLIC_SUPPORT_EMAIL)
@@ -46,7 +49,18 @@ export function gizlilikEpostasi(): string | null {
 function gecerliEposta(ham: string | undefined): string | null {
   const deger = ham?.trim()
   if (!deger) return null
-  if (!deger.includes('@')) return null
-  if (deger.toLowerCase().endsWith('@rosso.app')) return null
+
+  const alan = deger.split('@')[1]?.toLowerCase()
+  if (!alan) return null
+
+  /*
+   * ⚠ Alt alan adları da reddedilir (kendi kodumu gözden geçirirken
+   * düzeltildi, 2026-08-20): ilk yazımda `endsWith('@rosso.app')` vardı ve
+   * `x@mail.rosso.app` bu süzgeçten GEÇİYORDU — ölçüldü. Yasak olan tek bir
+   * adres değil, BİZE AİT OLMAYAN ALAN ADININ tamamı.
+   */
+  if (alan === YASAKLI_ALAN || alan.endsWith('.' + YASAKLI_ALAN)) return null
+
   return deger
 }
+

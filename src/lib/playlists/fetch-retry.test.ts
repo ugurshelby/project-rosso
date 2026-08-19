@@ -47,16 +47,39 @@ describe('fetchWithRetry — zaman aşımı (2026-08-20)', () => {
     expect(init.signal).toBeInstanceOf(AbortSignal)
   })
 
-  it('🔴 çağıranın KENDİ signal’ini EZMEZ', async () => {
-    // Dışarıdan gelen iptal (kullanıcı sayfadan ayrıldı) bizim
-    // varsayılanımızdan önceliklidir.
+  it('🔴 çağıranın signal’i zaman aşımını YUTMAZ — ikisi birleşir', async () => {
+    /*
+     * İlk yazımda `init?.signal ?? AbortSignal.timeout(...)` idi: çağıran
+     * kendi signal'ini verdiğinde zaman aşımı sessizce kayboluyordu.
+     * Bugün hiçbir çağıran signal vermiyor (ölçüldü) ama biri iptal
+     * desteği eklediği gün korumayı da farkında olmadan kaldıracaktı.
+     */
     const ac = new AbortController()
     const sahte = vi.fn().mockResolvedValue(yanit(200))
     vi.stubGlobal('fetch', sahte)
 
     await kostur(fetchWithRetry('https://ornek/api', { signal: ac.signal }))
 
-    expect(sahte.mock.calls[0][1].signal).toBe(ac.signal)
+    const gonderilen = sahte.mock.calls[0][1].signal
+    expect(gonderilen).toBeInstanceOf(AbortSignal)
+    // Birleşik signal, çağıranınkinin AYNISI olmamalı — olsaydı zaman
+    // aşımı kaybolmuş olurdu.
+    expect(gonderilen).not.toBe(ac.signal)
+  })
+
+  it('çağıran iptal ederse birleşik signal de iptal olur', async () => {
+    const ac = new AbortController()
+    let yakalanan: AbortSignal | undefined
+    vi.stubGlobal('fetch', vi.fn((_u: string, i: RequestInit) => {
+      yakalanan = i.signal as AbortSignal
+      return Promise.resolve(yanit(200))
+    }))
+
+    await kostur(fetchWithRetry('https://ornek/api', { signal: ac.signal }))
+    expect(yakalanan?.aborted).toBe(false)
+
+    ac.abort()
+    expect(yakalanan?.aborted, 'çağıranın iptali birleşik signale geçmiyor').toBe(true)
   })
 
   it('init içindeki diğer alanlar korunur', async () => {

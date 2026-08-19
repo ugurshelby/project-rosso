@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
+import { gizlilikEpostasi } from '@/lib/iletisim'
 import styles from './privacy.module.css'
 
 export const metadata: Metadata = {
@@ -34,6 +35,8 @@ const DATA_CATEGORIES: { name: string; purpose: string; retention: string }[] = 
 ]
 
 export default function PrivacyPage() {
+  const gizlilikAdresi = gizlilikEpostasi()
+
   return (
     <main className={`mkt-page ${styles.wrapper}`}>
       <MarketingAtmosphere />
@@ -99,13 +102,34 @@ export default function PrivacyPage() {
 
       <section className={styles.section}>
         <h2 className={styles.heading}>İletişim</h2>
-        <p className={styles.body}>
-          Veri taleplerin veya soruların için bize ulaş:{' '}
-          <a href="mailto:privacy@rosso.app" className={styles.link}>
-            privacy@rosso.app
-          </a>
-          .
-        </p>
+        {/*
+          ⚠ Sabit `privacy@rosso.app` YAZILMAZ — `rosso.app` bize ait
+          değil (bkz. `lib/iletisim.ts`). KVKK başvurusunu yabancı bir
+          şirkete yönlendirmek yalnız kırık değil, yasal olarak da yanlış.
+          Adres tanımsızsa kullanıcıyı ÇALIŞAN bir yola gönderiyoruz:
+          verilerin indirilmesi zaten uygulama içinden yapılabiliyor.
+        */}
+        {gizlilikAdresi ? (
+          <p className={styles.body}>
+            Veri taleplerin veya soruların için bize ulaş:{' '}
+            <a href={`mailto:${gizlilikAdresi}`} className={styles.link}>
+              {gizlilikAdresi}
+            </a>
+            .
+          </p>
+        ) : (
+          <p className={styles.body}>
+            Verilerinin bir kopyasını{' '}
+            <Link href="/settings/export" className={styles.link}>
+              Ayarlar &rsaquo; Verilerimi indir
+            </Link>{' '}
+            bölümünden doğrudan indirebilirsin. Hesabını silmek istersen{' '}
+            <Link href="/settings" className={styles.link}>
+              Ayarlar
+            </Link>{' '}
+            sayfasındaki hesap bölümünü kullan.
+          </p>
+        )}
       </section>
     </main>
   )

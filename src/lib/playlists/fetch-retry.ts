@@ -68,8 +68,12 @@ export async function fetchWithRetry(
     /*
      * Zaman aşımı HER DENEMEDE ayrı uygulanır (2026-08-20 refine).
      *
-     * Çağıran kendi `signal`ini verdiyse ona dokunmayız — dışarıdan gelen
-     * iptal (kullanıcı sayfadan ayrıldı vb.) bizim varsayılanımızı ezmeli.
+     * ⚠ `??` DEĞİL, `AbortSignal.any` (aynı turda kendi kodumu gözden
+     * geçirirken düzeltildi): ilk yazımda çağıran kendi `signal`ini
+     * verdiğinde zaman aşımı SESSİZCE kayboluyordu. Bugün hiçbir çağıran
+     * `signal` vermiyor, yani kırık değildi — ama biri iptal desteği
+     * eklediği gün korumayı da farkında olmadan kaldıracaktı.
+     * `any` ikisini birleştirir: hangisi önce tetiklenirse istek iptal olur.
      *
      * ⚠ Zaman aşımı YENİDEN DENENMEZ: `AbortSignal.timeout` `TimeoutError`
      * fırlatır ve bu döngüden çıkar. Bilinçli — yazma isteğinde zaman aşımı
@@ -77,9 +81,10 @@ export async function fetchWithRetry(
      * 429/5xx retry'ı bundan farklı: orada sunucu isteği REDDETTİĞİNİ
      * açıkça söylüyor.
      */
+    const zamanAsimi = AbortSignal.timeout(timeoutMs)
     const res = await fetch(url, {
       ...init,
-      signal: init?.signal ?? AbortSignal.timeout(timeoutMs),
+      signal: init?.signal ? AbortSignal.any([init.signal, zamanAsimi]) : zamanAsimi,
     })
 
     if (res.status === 429) {

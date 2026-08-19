@@ -50,6 +50,17 @@ describe('destekEpostasi', () => {
     expect(destekEpostasi()).toBeNull()
   })
 
+  it('🔴 rosso.app ALT ALANLARINI da reddeder', () => {
+    // İlk yazımda `endsWith('@rosso.app')` idi ve bu ÖRNEK GEÇİYORDU.
+    ayarla('destek@mail.rosso.app', undefined)
+    expect(destekEpostasi()).toBeNull()
+  })
+
+  it('benzeyen ama farklı alanı reddetmez (rosso.app.tr bizim değil ama rosso.app da değil)', () => {
+    ayarla('a@rosso.app.tr', undefined)
+    expect(destekEpostasi()).toBe('a@rosso.app.tr')
+  })
+
   it('rosso.app reddi büyük/küçük harften bağımsızdır', () => {
     ayarla('Destek@Rosso.App', undefined)
     expect(destekEpostasi()).toBeNull()

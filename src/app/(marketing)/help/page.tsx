@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
+import { destekEpostasi } from '@/lib/iletisim'
 import styles from './help.module.css'
 
 export const metadata: Metadata = {
@@ -29,13 +30,18 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Verilerimin bir kopyasını nasıl isterim?',
-    a: 'Ayarlar’daki “Verilerimi talep et” bağlantısından veya destek e-postası üzerinden talep edebilirsin.',
+    a: 'Ayarlar › Verilerimi indir bölümünden JSON kopyanı doğrudan indirebilirsin.',
   },
 ]
 
 export default function HelpPage() {
-  // TODO: gerçek destek e-postası
-  const supportEmail = 'destek@rosso.app'
+  /*
+   * ⚠ Sabit adres YAZILMAZ. Burada `destek@rosso.app` duruyordu ve
+   * `rosso.app` bize ait değil (bkz. `lib/iletisim.ts`) — kullanıcı
+   * yabancı bir şirkete yazıyordu. Adres tanımsızsa e-posta bloğu hiç
+   * gösterilmez; cevapsız kalacak bir adres, adres olmamasından kötüdür.
+   */
+  const supportEmail = destekEpostasi()
 
   return (
     <main className={`mkt-page ${styles.wrapper}`}>
@@ -69,13 +75,27 @@ export default function HelpPage() {
         <h2 id="contact-heading" className={styles.heading}>
           İletişim
         </h2>
-        <p className={styles.body}>
-          Sorun bulamadıysan veya yardıma ihtiyacın varsa bize yaz:{' '}
-          <a href={`mailto:${supportEmail}`} className={styles.link}>
-            {supportEmail}
-          </a>
-          .
-        </p>
+        {supportEmail ? (
+          <p className={styles.body}>
+            Sorun bulamadıysan veya yardıma ihtiyacın varsa bize yaz:{' '}
+            <a href={`mailto:${supportEmail}`} className={styles.link}>
+              {supportEmail}
+            </a>
+            .
+          </p>
+        ) : (
+          <p className={styles.body}>
+            Hesabınla ilgili işlemleri giriş yaptıktan sonra{' '}
+            <Link href="/settings" className={styles.link}>
+              Ayarlar
+            </Link>{' '}
+            sayfasından yapabilirsin. Verilerinin kopyası için{' '}
+            <Link href="/settings/export" className={styles.link}>
+              Verilerimi indir
+            </Link>{' '}
+            bölümünü kullan.
+          </p>
+        )}
       </section>
     </main>
   )

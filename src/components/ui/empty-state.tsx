@@ -1,3 +1,15 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-20, refine tur 2) — hiçbir yerden import
+ * edilmiyor. `social/match-tab.tsx` aynı işi kendi yerel `EmptyState`'iyle yapıyor;
+ * o sürüm kesikli çerçeveli KART (sekme içi), bu sürüm geniş boşluklu TAM
+ * SAYFA boş ekranı — yani kopya değil, farklı bağlam. Ama bu dosyayı
+ * kimse çağırmıyor. Eşlik eden `empty-state.module.css` de yalnız buradan
+ * kullanılıyor, yani ikisi birlikte yetim.
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (CLAUDE.md §6) ve bu bir refine
+ * turu — iyileştirir, yeniden yazmaz. Efendim onaylarsa bu dosya ve
+ * eşlik eden CSS'i kaldırılabilir.
+ */
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
 import styles from './empty-state.module.css'

@@ -111,7 +111,16 @@
   --shadow-2: 0 4px 12px -4px rgba(0, 0, 0, 0.55), 0 12px 28px -18px rgba(0, 0, 0, 0.9);
   --shadow-3: 0 8px 24px -6px rgba(0, 0, 0, 0.6), 0 24px 56px -28px rgba(0, 0, 0, 0.95);
 
-  /* ─── Mood hero kartı (Listeler — tek bilinçli renk sapması, §4.1) ─── */
+  /* ─── Mood hero kartı (Listeler — tek bilinçli renk sapması, §4.1) ───
+     ⚠ ÖLÜ TOKEN (ölçüldü 2026-08-20, refine tur 2): bu üçü HİÇBİR yerde
+     `var()` ile okunmuyor. `playlist-hero.module.css` `.heroCardMood`
+     aynı işi ham hex ile yapıyor (#f59e0b / #ec4899 / #fcd34d).
+
+     SİLİNMEDİ ve hex'e ÇEVRİLMEDİ: değerler birebir eşdeğer değil
+     (oklch(32% 0.065 35) ≠ #f59e0b), yani token'a bağlamak kartın
+     görünümünü DEĞİŞTİRİR. Hangisinin doğru olduğu bir renk kararı —
+     Efendim'in onayı olmadan görsel değiştirmem. Karar verilince ikisinden
+     biri seçilip diğeri silinmeli. */
   --mood-hero-bg:     oklch(22% 0.035 305);
   --mood-hero-border: oklch(32% 0.065 35);
   --mood-hero-icon:   oklch(88% 0.14 95);

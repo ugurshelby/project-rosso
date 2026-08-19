@@ -353,7 +353,7 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
         <View style={styles.yearlyPending}>
           <Text variant="eyebrow" color={colors.accent}>Yıllık Recap</Text>
           <Text variant="body" color={colors.textTertiary}>
-            {item.year} recap'in yıl tamamlandığında hazırlanacak
+            {item.year} recap&rsquo;in yıl tamamlandığında hazırlanacak
           </Text>
         </View>
       </FadeIn>

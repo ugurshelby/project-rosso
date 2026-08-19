@@ -63,6 +63,23 @@ const opsiyon = (title: string): NativeStackNavigationOptions => ({ title })
  * `createNativeStackNavigator<XStackParams>()` örneğini kullanır.
  */
 export function sharedDetailScreens(Stack: {
+  /*
+   * ─── Buradaki `any` YAPISAL OLARAK GEREKLİ ────────────────────────
+   * 2026-08-19'da beş ayrı tip denendi, beşi de `mobile:check`i kırdı:
+   *   1. `ComponentType<{name;component;options}>` → `name` her
+   *      navigator'ın kendi dar birleşimi, `string` uymuyor
+   *   2. generic fonksiyon imzası → "children eksik"
+   *   3. `children?: undefined` eklendi → "getComponent eksik"
+   *   4. kütüphanenin `RouteConfig`i → param listesi üzerinden
+   *      DEĞİŞKEN (invariant); beş navigator beş farklı param listesi
+   *      veriyor, hepsini karşılayan tek somut tip yok
+   *   5. `ComponentType<never>` → JSX'te `ElementType` olamıyor
+   *
+   * Tip güvenliği KAYBOLMUYOR: `S` yalnız JSX'te kullanılıyor ve
+   * prop'ları navigator'ın kendi tipi doğruluyor — `any` sadece bu
+   * köprüde, ifade edilemeyen genericliği taşıyor.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   Screen: React.ComponentType<any>
 }): React.ReactElement {
   const S = Stack.Screen

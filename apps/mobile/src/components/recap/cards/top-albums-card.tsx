@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
 import { RecapCardFrame, RecapCardGlow } from '../recap-card-frame'
@@ -44,8 +44,18 @@ function AlbumRow({
   delay: number
   reduced: boolean
 }) {
-  const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-  const translateX = useRef(new Animated.Value(reduced ? 0 : -14)).current
+  /**
+   * `useState` başlatıcısı — `useRef(new Animated.Value(…)).current` her
+   * render'da yeni bir nesne kurar (ref onu atsa da kurulum maliyeti ödenir)
+   * ve React 19'da render sırasında ref okumak kural ihlali sayılır.
+   * Aynı desen `ui/marquee.tsx` ve `ui/states.tsx`'te de kullanılıyor.
+   *
+   * Davranış eşdeğer: başlatıcı yalnız ilk render'da koşar, `reduced`
+   * sonradan değişirse aşağıdaki effect zaten erken dönüyor — yani iki
+   * kalıpta da değer ilk kurulduğu gibi kalır.
+   */
+  const [opacity] = useState(() => new Animated.Value(reduced ? 1 : 0))
+  const [translateX] = useState(() => new Animated.Value(reduced ? 0 : -14))
 
   useEffect(() => {
     if (reduced) return

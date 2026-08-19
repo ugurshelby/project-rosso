@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -30,8 +30,18 @@ export function RecapCoverCard({
   const uri =
     webBase ? recapCoverArtUri(coverArtId as RecapCoverArtId, webBase) : null
 
-  const titleOpacity = useRef(new Animated.Value(reduced ? 1 : 0)).current
-  const artScale = useRef(new Animated.Value(reduced ? 1 : 0.96)).current
+  /**
+   * `useState` başlatıcısı — `useRef(new Animated.Value(…)).current` her
+   * render'da yeni bir nesne kurar (ref onu atsa da kurulum maliyeti ödenir)
+   * ve React 19'da render sırasında ref okumak kural ihlali sayılır.
+   * Aynı desen `ui/marquee.tsx` ve `ui/states.tsx`'te de kullanılıyor.
+   *
+   * Davranış eşdeğer: başlatıcı yalnız ilk render'da koşar, `reduced`
+   * sonradan değişirse aşağıdaki effect zaten erken dönüyor — yani iki
+   * kalıpta da değer ilk kurulduğu gibi kalır.
+   */
+  const [titleOpacity] = useState(() => new Animated.Value(reduced ? 1 : 0))
+  const [artScale] = useState(() => new Animated.Value(reduced ? 1 : 0.96))
 
   useEffect(() => {
     if (reduced) return

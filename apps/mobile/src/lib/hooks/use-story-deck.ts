@@ -39,9 +39,23 @@ export function useStoryDeck({
   const [paused, setPaused] = useState(false)
   const reduced = usePrefersReducedMotion()
 
-  useEffect(() => {
+  /*
+   * Deste uzunluğu değişince başa dön.
+   *
+   * ⚠ `useEffect` ile DEĞİL: effect içinde `setState` zincirleme render
+   * tetikler (`react-hooks/set-state-in-effect`) ve bir kare boyunca
+   * ESKİ index'le render edilir — deste kısaldıysa o kare aralık dışı
+   * bir karta bakar. Render sırasında türetmek React'in bu durum için
+   * önerdiği kalıptır ve fazladan kare üretmez.
+   *
+   * Aynı gerekçe bu dosyada `go()` içinde de uygulanmış (duraklama
+   * sıfırlaması) — desen tutarlı tutuldu.
+   */
+  const [oncekiTotal, setOncekiTotal] = useState(total)
+  if (oncekiTotal !== total) {
+    setOncekiTotal(total)
     setIndex(0)
-  }, [total])
+  }
 
   const go = useCallback(
     (next: number) => {

@@ -131,7 +131,7 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.head}>
-            <Text variant="eyebrow">Rosso'ya katıl</Text>
+            <Text variant="eyebrow">Rosso&rsquo;ya katıl</Text>
             <Text variant="display" style={styles.title}>
               Hesap oluştur
             </Text>

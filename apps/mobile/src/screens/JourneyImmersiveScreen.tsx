@@ -64,6 +64,18 @@ type YearListItem = { year: JourneyYear; index: number }
  * Musical Journey immersive — web `/journey` tek uzun sahne.
  * MJ-5: yıl bölümleri FlatList sanallaştırması, reduced-motion renk snap.
  */
+/*
+ * FlatList `viewabilityConfig`in kimliğinin SABİT kalmasını şart koşar
+ * (değişirse uyarı verip davranışı bozar). Bu nesne hiçbir prop/state'e
+ * bağlı olmadığı için modül seviyesinde duruyor: `useRef(...).current`
+ * ile taşımak React 19'da "render sırasında ref okuma" ihlaliydi ve
+ * her render'da gereksiz bir nesne kuruyordu.
+ */
+const GORUNURLUK_AYARI = {
+  itemVisiblePercentThreshold: 35,
+  minimumViewTime: 80,
+} as const
+
 export function JourneyImmersiveScreen({ navigation }: Props) {
   useImmersiveTabBar(true)
   const insets = useSafeAreaInsets()
@@ -247,10 +259,6 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
     [years],
   )
 
-  const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 35,
-    minimumViewTime: 80,
-  }).current
 
   const scrollToYear = useCallback(
     (year: number) => {
@@ -466,7 +474,7 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
           paddingBottom: listPadding.paddingBottom,
         }}
         onViewableItemsChanged={onViewableItemsChanged}
-        viewabilityConfig={viewabilityConfig}
+        viewabilityConfig={GORUNURLUK_AYARI}
         onScrollToIndexFailed={onScrollToIndexFailed}
         initialNumToRender={JOURNEY_YEAR_LIST_PERF.initialNumToRender}
         maxToRenderPerBatch={JOURNEY_YEAR_LIST_PERF.maxToRenderPerBatch}

@@ -457,6 +457,27 @@
   white-space: nowrap;
 }
 
+/* 🔴 DOKUNMA HEDEFİ (refine, ölçüldü 2026-08-19 · 390px mobil).
+   Görsel yükseklik 31px'ti — 44px kuralının altında. Bu şerit
+   dashboard'un en çok dokunulan yüzeyi; mobilde `@media` içinde padding
+   daha da azaltıldığı için hedef en kötü hâline geliyordu.
+
+   Görsel boyut DEĞİŞMEZ (şeridin oranı tasarım kararı) — genişleyen yalnız
+   dokunma alanı. Aynı desen `.dot::after` (profil) ve
+   `.pastJobDeleteBtn::after` (/data) ile aynı; proje içi tutarlılık.
+
+   `min-height` yerine `::after`: min-height şeridi büyütür ve yerleşimi
+   bozardı, `::after` yalnız isabet alanını genişletir. */
+.periodTab::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 .periodTab:hover {
   color: var(--color-text-primary);
 }
@@ -993,6 +1014,7 @@
 }
 
 .topListTab {
+  position: relative;
   padding: var(--space-1) var(--space-3);
   font-family: var(--font-geist-mono, monospace);
   font-size: var(--text-xs);
@@ -1006,6 +1028,27 @@
   transition: color var(--duration-base) ease,
               background var(--duration-base) ease;
   white-space: nowrap;
+}
+
+/* 🔴 DOKUNMA HEDEFİ (refine, ölçüldü 2026-08-19 · 390px mobil).
+   Görsel yükseklik 28px'ti — 44px kuralının altında. Bu şerit
+   dashboard'un en çok dokunulan yüzeyi; mobilde `@media` içinde padding
+   daha da azaltıldığı için hedef en kötü hâline geliyordu.
+
+   Görsel boyut DEĞİŞMEZ (şeridin oranı tasarım kararı) — genişleyen yalnız
+   dokunma alanı. Aynı desen `.dot::after` (profil) ve
+   `.pastJobDeleteBtn::after` (/data) ile aynı; proje içi tutarlılık.
+
+   `min-height` yerine `::after`: min-height şeridi büyütür ve yerleşimi
+   bozardı, `::after` yalnız isabet alanını genişletir. */
+.topListTab::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 .topListTab:hover {

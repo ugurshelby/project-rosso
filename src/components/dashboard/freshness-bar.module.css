@@ -18,6 +18,7 @@
 }
 
 .refreshBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -31,6 +32,27 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color var(--duration-base) ease, border-color var(--duration-base) ease;
+}
+
+/* 🔴 DOKUNMA HEDEFİ (refine, ölçüldü 2026-08-19 · 390px mobil).
+   Görsel yükseklik 28px'ti — 44px kuralının altında. Bu şerit
+   dashboard'un en çok dokunulan yüzeyi; mobilde `@media` içinde padding
+   daha da azaltıldığı için hedef en kötü hâline geliyordu.
+
+   Görsel boyut DEĞİŞMEZ (şeridin oranı tasarım kararı) — genişleyen yalnız
+   dokunma alanı. Aynı desen `.dot::after` (profil) ve
+   `.pastJobDeleteBtn::after` (/data) ile aynı; proje içi tutarlılık.
+
+   `min-height` yerine `::after`: min-height şeridi büyütür ve yerleşimi
+   bozardı, `::after` yalnız isabet alanını genişletir. */
+.refreshBtn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 .refreshBtn:hover:not(:disabled) {

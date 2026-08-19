@@ -1,5 +1,6 @@
 import 'server-only'
 import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies'
+import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
 
 /**
  * Güvenilir app origin. NEXT_PUBLIC_APP_URL env yoksa
@@ -53,6 +54,9 @@ export async function refreshSpotifyToken(
         grant_type: 'refresh_token',
         refresh_token: refreshToken,
       }),
+      // Zaman aşımı olmadan takılan bir token ucu isteği 300sn (Vercel
+      // varsayılanı) asılı bırakır; `try/catch` bunu yakalamaz.
+      signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
     })
     if (!res.ok) {
       // 400 = revoke/geçersiz grant (beklenen); 5xx = geçici — revoke'da error gürültüsü yok
@@ -93,6 +97,7 @@ export async function refreshYouTubeToken(
         client_id: clientId,
         client_secret: clientSecret,
       }),
+      signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
     })
     if (!res.ok) {
       // 400 = revoke/geçersiz grant (beklenen); 5xx = geçici — revoke'da error gürültüsü yok

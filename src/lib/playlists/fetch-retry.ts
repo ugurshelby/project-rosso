@@ -15,6 +15,7 @@
  * Worker (Python) tarafında bu koruma zaten VARDI (`spotify_lookup._with_retry`).
  * TypeScript tarafı unutulmuştu. Bu modül o boşluğu kapatır.
  */
+import { ZAMAN_ASIMI_YAZMA } from '@/lib/fetch/zaman-asimi'
 
 /** Retry-After üst sınırı (ms). Spotify absürt değerler döndürebiliyor. */
 const MAX_RETRY_AFTER_MS = 60_000
@@ -58,12 +59,28 @@ export async function fetchWithRetry(
   url: string,
   init?: RequestInit,
   maxAttempts = MAX_ATTEMPTS,
+  timeoutMs = ZAMAN_ASIMI_YAZMA,
 ): Promise<Response> {
   let delay = BASE_DELAY_MS
   let last: Response | null = null
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const res = await fetch(url, init)
+    /*
+     * Zaman aşımı HER DENEMEDE ayrı uygulanır (2026-08-20 refine).
+     *
+     * Çağıran kendi `signal`ini verdiyse ona dokunmayız — dışarıdan gelen
+     * iptal (kullanıcı sayfadan ayrıldı vb.) bizim varsayılanımızı ezmeli.
+     *
+     * ⚠ Zaman aşımı YENİDEN DENENMEZ: `AbortSignal.timeout` `TimeoutError`
+     * fırlatır ve bu döngüden çıkar. Bilinçli — yazma isteğinde zaman aşımı
+     * "sunucuda olmadı" demek DEĞİLDİR; yeniden denemek çift kayıt üretir.
+     * 429/5xx retry'ı bundan farklı: orada sunucu isteği REDDETTİĞİNİ
+     * açıkça söylüyor.
+     */
+    const res = await fetch(url, {
+      ...init,
+      signal: init?.signal ?? AbortSignal.timeout(timeoutMs),
+    })
 
     if (res.status === 429) {
       const waitMs = retryAfterMs(res, delay)

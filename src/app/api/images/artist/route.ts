@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
+import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
 
 /**
  * Sanatçı görseli — isim-tabanlı, kota-güvenli köprü + lazy cache
@@ -72,6 +73,7 @@ export async function GET(req: Request) {
   // Track'ten sanatçı Spotify id'sini çöz.
   const trackRes = await fetch(`https://api.spotify.com/v1/tracks/${track.spotify_id}`, {
     headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(ZAMAN_ASIMI_VERI),
   })
   if (!trackRes.ok) {
     return NextResponse.json({ error: `Spotify HTTP ${trackRes.status}` }, { status: 502 })
@@ -105,6 +107,7 @@ export async function GET(req: Request) {
 
   const res = await fetch(`https://api.spotify.com/v1/artists/${matched.id}`, {
     headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(ZAMAN_ASIMI_VERI),
   })
 
   if (!res.ok) {

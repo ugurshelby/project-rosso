@@ -5,6 +5,7 @@ import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 import { encrypt } from '@/lib/crypto/token-cipher'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { fetchSpotifyIdentity, recordSpotifyAccess } from '@/lib/spotify/allowlist'
+import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const origin = getAppOrigin()
@@ -38,18 +39,32 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   const redirectUri = `${origin}/api/spotify/callback`
 
-  const tokenRes = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
-    },
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      code,
-      redirect_uri: redirectUri,
-    }),
-  })
+  /*
+   * ⚠ Zaman aşımı + try: bu uç kullanıcıyı DOĞRUDAN bekletiyor (Spotify'dan
+   * dönüş anı). Korumasızken takılan bir istek Vercel varsayılanı olan
+   * 300sn boyunca asılı kalır ve kullanıcı boş ekrana bakar.
+   *
+   * `try` şart: `AbortSignal.timeout` bir `TimeoutError` FIRLATIR; yakalanmazsa
+   * kullanıcı yönlendirme yerine ham 500 hatası görürdü.
+   */
+  let tokenRes: Response
+  try {
+    tokenRes = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+      }),
+      signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
+    })
+  } catch {
+    return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_token_failed`)
+  }
 
   if (!tokenRes.ok) {
     return NextResponse.redirect(`${origin}/settings/platforms?error=spotify_token_failed`)

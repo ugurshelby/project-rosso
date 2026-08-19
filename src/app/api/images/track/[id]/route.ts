@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheImageInBackground } from '@/lib/images/catalog-cache'
+import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
 
 /**
  * Track albüm kapağı — runtime proxy + lazy cache (2026-07-05, genişletildi 2026-07-14).
@@ -45,6 +46,7 @@ export async function GET(
 
   const res = await fetch(`https://api.spotify.com/v1/tracks/${track.spotify_id}`, {
     headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(ZAMAN_ASIMI_VERI),
   })
 
   if (!res.ok) {

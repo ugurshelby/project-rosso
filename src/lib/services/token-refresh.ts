@@ -2,6 +2,7 @@ import 'server-only'
 import { encrypt, decrypt } from '@/lib/crypto/token-cipher'
 import { createServiceClient } from '@/lib/supabase/server'
 import { serverEnv } from '@/lib/env.server'
+import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
 
 /**
  * ⚠ NEDEN `createServiceClient` (2026-08-13, migration 0275):
@@ -53,6 +54,7 @@ async function refreshSpotifyToken(
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
     }),
+    signal: AbortSignal.timeout(ZAMAN_ASIMI_KIMLIK),
   })
 
   if (!res.ok) return false

@@ -1,3 +1,10 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-22, refine turu 4) — hiçbir yerden import
+ * edilmiyor. Senkron kuralı limiti artık rota içinde kontrol ediliyor.
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (project rules §6). Efendim
+ * onaylarsa bu dosya kaldırılabilir.
+ */
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 

@@ -1,3 +1,10 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-22, refine turu 4) — hiçbir yerden import
+ * edilmiyor. Efendim'in kararı (2026-08-14): paylaşım özelliği kaldırıldı.
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (project rules §6). Efendim
+ * onaylarsa bu dosya kaldırılabilir.
+ */
 'use client'
 
 import { useState } from 'react'

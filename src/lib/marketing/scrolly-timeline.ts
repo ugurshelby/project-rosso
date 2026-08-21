@@ -1,3 +1,10 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-22, refine turu 4) — hiçbir yerden import
+ * edilmiyor. `RecapJourneyScroll` kendi kaydırma mantığını içeriyor.
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (project rules §6). Efendim
+ * onaylarsa bu dosya kaldırılabilir.
+ */
 /**
  * Scroll progress (0→1) → katman değerleri. Doğrusal scrub; snap yok.
  */

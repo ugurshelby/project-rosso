@@ -1,3 +1,10 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-22, refine turu 4) — hiçbir yerden import
+ * edilmiyor. Profil yeniden tasarımında yerini başka bir bileşen aldı.
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (project rules §6). Efendim
+ * onaylarsa bu dosya ve `GenreSpectrum.module.css` kaldırılabilir.
+ */
 'use client'
 
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'

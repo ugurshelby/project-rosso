@@ -1,3 +1,10 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-22, refine turu 4) — hiçbir yerden import
+ * edilmiyor. `/pricing` sayfası kendi düzenini kullanıyor.
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (project rules §6). Efendim
+ * onaylarsa bu dosya ve `pricing-card.module.css` kaldırılabilir.
+ */
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/cn'

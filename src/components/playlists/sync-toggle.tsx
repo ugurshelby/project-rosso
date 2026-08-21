@@ -1,3 +1,10 @@
+/*
+ * ⚠ ÖLÜ KOD (ölçüldü 2026-08-22, refine turu 4) — hiçbir yerden import
+ * edilmiyor. Senkron ayarı `/settings/automations` sayfasına taşındı (2026-08-15).
+ *
+ * SİLİNMEDİ: dosya silme ayrı onay ister (CLAUDE.md §6). Efendim
+ * onaylarsa bu dosya ve `sync-toggle.module.css` kaldırılabilir.
+ */
 'use client'
 
 import { useState } from 'react'

@@ -4,7 +4,7 @@ import { AuthShell } from '../auth-shell'
 import { ProviderButtons } from '@/components/auth/provider-buttons'
 
 export const metadata: Metadata = {
-  title: 'Hesap oluştur — Rosso',
+  title: 'Hesap oluştur',
 }
 
 export default function RegisterPage() {

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import { POSTS, getPost, readingMinutes, formatPostDate } from '../posts'
 import styles from '../blog.module.css'
+import { YaziYapisalVeri } from '@/components/seo/structured-data'
 
 const ORDERED = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
 
@@ -44,6 +45,12 @@ export default async function BlogPostPage({
   return (
     <main className={`mkt-page ${styles.wrapper}`}>
       <MarketingAtmosphere />
+      <YaziYapisalVeri
+        baslik={post.title}
+        ozet={post.excerpt}
+        tarih={post.date}
+        slug={post.slug}
+      />
       <article className={styles.postWrapper}>
         <Link href="/blog" className={styles.backLink}>
           <ArrowLeft size={14} aria-hidden />

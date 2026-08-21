@@ -5,7 +5,7 @@ import { getPublicProfile } from '@/lib/social/profile'
 import { PublicProfileView } from '@/components/social/public-profile-view'
 
 export const metadata = {
-  title: 'Profil — Rosso',
+  title: 'Profil',
 }
 
 // FAZ PROFİL P1 — Kendi profil sayfası artık birleşik viewer-bazlı bileşeni

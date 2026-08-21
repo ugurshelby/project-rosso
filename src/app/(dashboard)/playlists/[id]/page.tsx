@@ -11,7 +11,7 @@ import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
 export const metadata: Metadata = {
-  title: 'Çalma listesi — Rosso',
+  title: 'Çalma listesi',
 }
 
 interface PageProps {

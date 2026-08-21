@@ -13,7 +13,7 @@ import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
 
 export const metadata: Metadata = {
-  title: 'Çalma listeleri — Rosso',
+  title: 'Çalma listeleri',
 }
 
 export default async function PlaylistsPage() {

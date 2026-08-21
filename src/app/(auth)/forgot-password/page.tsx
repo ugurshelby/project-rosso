@@ -3,7 +3,7 @@ import { ForgotPasswordForm } from './forgot-password-form'
 import { AuthShell } from '../auth-shell'
 
 export const metadata: Metadata = {
-  title: 'Şifre sıfırlama — Rosso',
+  title: 'Şifre sıfırlama',
 }
 
 export default function ForgotPasswordPage() {

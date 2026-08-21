@@ -10,7 +10,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: 'Sohbet — Rosso',
+  title: 'Sohbet',
 }
 
 // FAZ SOCIAL S5 — Tek sohbet sayfası (realtime).

@@ -4,9 +4,10 @@ import { ArrowLeft } from 'lucide-react'
 import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import { destekEpostasi } from '@/lib/iletisim'
 import styles from './help.module.css'
+import { SssYapisalVeri } from '@/components/seo/structured-data'
 
 export const metadata: Metadata = {
-  title: 'Yardım — Rosso',
+  title: 'Yardım',
   description:
     'Rosso hakkında sık sorulan sorular ve destek iletişimi.',
 }
@@ -46,6 +47,9 @@ export default function HelpPage() {
   return (
     <main className={`mkt-page ${styles.wrapper}`}>
       <MarketingAtmosphere />
+      {/* Sorular aşağıdaki <dl> içinde GERÇEKTEN gösteriliyor — Google'ın
+          kuralı bunu şart koşuyor, görünmeyeni işaretlemek ihlaldir. */}
+      <SssYapisalVeri sorular={FAQ} />
       <Link href="/" className={styles.backLink}>
         <ArrowLeft size={16} aria-hidden />
         Ana sayfa

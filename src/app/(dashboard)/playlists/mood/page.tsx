@@ -8,7 +8,7 @@ import playlistStyles from '@/components/playlists/playlists.module.css'
 import styles from '@/components/mood/mood.module.css'
 
 export const metadata: Metadata = {
-  title: 'Anlar — Rosso',
+  title: 'Anlar',
 }
 
 /**

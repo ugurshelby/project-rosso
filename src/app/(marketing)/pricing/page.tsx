@@ -5,7 +5,7 @@ import { MarketingAtmosphere } from '@/components/marketing/MarketingAtmosphere'
 import styles from './pricing.module.css'
 
 export const metadata: Metadata = {
-  title: 'Fiyatlandırma — Rosso',
+  title: 'Fiyatlandırma',
   description:
     'Kimlik ve recap ücretsiz kalır. Taşıma ve eşitleme Pro katmanında — alfa boyunca hepsi açık.',
 }

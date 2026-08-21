@@ -3,7 +3,7 @@ import { UpdatePasswordForm } from './update-password-form'
 import { AuthShell } from '../auth-shell'
 
 export const metadata: Metadata = {
-  title: 'Yeni şifre — Rosso',
+  title: 'Yeni şifre',
 }
 
 export default function UpdatePasswordPage() {

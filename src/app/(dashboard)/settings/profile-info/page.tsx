@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { PersonalInfoEditor } from '@/components/settings/personal-info-editor'
 import styles from './profile-info.module.css'
 
-export const metadata = { title: 'Kişisel Bilgiler — Rosso' }
+export const metadata = { title: 'Kişisel Bilgiler' }
 
 // FAZ PROFİL P3 — Kişisel bilgi düzenleme: konum, üniversite/meslek, ilgi
 // alanları, müzik prompt'ları. Kendi social_profiles kaydına yazar.

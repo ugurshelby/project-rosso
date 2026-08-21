@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/logging/system-logger'
+import { isUuid } from '@/lib/security/route-params'
 
 export async function DELETE(request: NextRequest) {
   const supabase = await createClient()
@@ -9,7 +10,14 @@ export async function DELETE(request: NextRequest) {
 
   const body = await request.json().catch(() => null) as { jobId?: string } | null
   const jobId = body?.jobId
-  if (!jobId) return NextResponse.json({ error: 'jobId gerekli.' }, { status: 400 })
+  /*
+   * ⚠ Yalnız VARLIK değil BİÇİM de doğrulanıyor (2026-08-22): `id`
+   * kolonu `uuid` tipinde ve doğrulanmamış bir dize DB'ye gidip
+   * gereksiz hata üretiyordu. Güvenlik açığı değildi (sorgu zaten
+   * `user_id` ile sınırlı) ama sağlamlık meselesi — geçersiz girdi
+   * sınırda durmalı, veritabanında değil.
+   */
+  if (!isUuid(jobId)) return NextResponse.json({ error: 'Geçersiz jobId.' }, { status: 400 })
 
   const service = await createServiceClient()
 

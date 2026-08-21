@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -19,7 +19,9 @@ import { createClient } from '@/lib/supabase/server'
  */
 
 export async function DELETE() {
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
   const supabase = await createClient()
 
   const { error } = await supabase.auth.updateUser({
@@ -38,7 +40,9 @@ export async function DELETE() {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
   const supabase = await createClient()
 
   const body = (await req.json().catch(() => null)) as { playlistId?: string } | null

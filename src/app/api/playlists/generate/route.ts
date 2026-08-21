@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { generateManualPlaylist } from '@/lib/playlists/generate'
+import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from '@/lib/security/rate-limit'
 
 // Manuel playlist üretimi (FAZ PLAYLIST): kullanıcı bir tarih aralığındaki en çok
 // dinlediği N şarkıdan yeni playlist oluşturur. Senkron çalışır (kullanıcı bekler).
@@ -34,6 +35,22 @@ export async function POST(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  /*
+   * 🔴 RATE LIMIT (2026-08-22 güvenlik taraması) — bu uç PAHALI:
+   * Spotify'a playlist yazıyor ve dinleme geçmişini tarıyor.
+   *
+   * Kimlik vardı ama sayı sınırı YOKTU. Kötü niyet gerekmiyor: döngüye
+   * giren bir istemci ya da sabırsız çift tıklama dış API kotasını yakar.
+   * Rosso bunu yaşadı — Spotify 6,4 saat ceza verdi.
+   */
+  const limit = checkRateLimit(`playlist-generate:${user.id}`, PAHALI_URETIM_LIMIT.limit, PAHALI_URETIM_LIMIT.windowMs)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Çok sık denedin, biraz bekle.' },
+      { status: 429, headers: { 'Retry-After': String(rateLimitRetryAfterSeconds(limit.resetAt)) } },
+    )
+  }
 
   const body = await req.json().catch(() => null)
   const parsed = GenerateSchema.safeParse(body)

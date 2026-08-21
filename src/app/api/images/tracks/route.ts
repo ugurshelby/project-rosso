@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -19,7 +19,8 @@ const MAX_IDS = 50
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function GET(req: Request) {
-  await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
 
   const raw = new URL(req.url).searchParams.get('ids') ?? ''
   const ids = [...new Set(raw.split(',').map((s) => s.trim()).filter((s) => UUID_RE.test(s)))].slice(

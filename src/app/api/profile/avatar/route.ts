@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { validateAvatar, AVATAR_ALL_EXTS } from '@/lib/profile/image-validate'
 
@@ -14,7 +14,9 @@ async function removeAllAvatarFiles(
 }
 
 export async function DELETE() {
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
   const supabase = await createClient()
 
   await removeAllAvatarFiles(supabase, user.id)
@@ -26,7 +28,9 @@ export async function DELETE() {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
   const supabase = await createClient()
 
   const formData = await req.formData()

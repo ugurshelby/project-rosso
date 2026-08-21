@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 export async function GET() {
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
   const supabase = await createClient()
 
   const { data, error } = await supabase

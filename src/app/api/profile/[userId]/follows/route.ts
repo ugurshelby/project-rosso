@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { getFollowList } from '@/lib/social/profile'
 
 /**
@@ -13,7 +13,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ userId: string }> },
 ) {
-  await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
   const { userId } = await params
   const { searchParams } = new URL(request.url)
 

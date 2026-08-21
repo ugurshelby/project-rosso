@@ -4,14 +4,14 @@ import type { NextRequest } from 'next/server'
 import type { User } from '@supabase/supabase-js'
 
 vi.mock('@/lib/auth', () => ({
-  requireAuth: vi.fn(),
+  apiAuth: vi.fn(),
 }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
 }))
 
 import { POST, DELETE } from './route'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -79,7 +79,7 @@ function makeRequest(body: unknown): NextRequest {
 describe('featured-playlist — ayna', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(requireAuth).mockResolvedValue({ id: 'u1' } as User)
+    vi.mocked(apiAuth).mockResolvedValue({ ok: true, user: { id: 'u1' } as User })
   })
 
   it('sabitleme HEM metadata HEM social_profiles aynasına yazar', async () => {

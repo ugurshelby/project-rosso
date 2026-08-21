@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from '@/lib/security/rate-limit'
+import { isUuid } from '@/lib/security/route-params'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,8 +19,31 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
 
+  /*
+   * 🔴 RATE LIMIT (2026-08-22 güvenlik taraması) — bu uç PAHALI:
+   * Uzun süren bir dışa aktarma işi kuyruğa alıyor.
+   *
+   * Kimlik vardı ama sayı sınırı YOKTU. Kötü niyet gerekmiyor: döngüye
+   * giren bir istemci ya da sabırsız çift tıklama dış API kotasını yakar.
+   * Rosso bunu yaşadı — Spotify 6,4 saat ceza verdi.
+   */
+  const limit = checkRateLimit(`export-queue:${user.id}`, PAHALI_URETIM_LIMIT.limit, PAHALI_URETIM_LIMIT.windowMs)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Çok sık denedin, biraz bekle.' },
+      { status: 429, headers: { 'Retry-After': String(rateLimitRetryAfterSeconds(limit.resetAt)) } },
+    )
+  }
+
   const body = await request.json().catch(() => null) as { jobId?: string } | null
-  if (!body?.jobId) return NextResponse.json({ error: 'jobId gerekli.' }, { status: 400 })
+  /*
+   * ⚠ Yalnız VARLIK değil BİÇİM de doğrulanıyor (2026-08-22): `id`
+   * kolonu `uuid` tipinde ve doğrulanmamış bir dize DB'ye gidip
+   * gereksiz hata üretiyordu. Güvenlik açığı değildi (sorgu zaten
+   * `user_id` ile sınırlı) ama sağlamlık meselesi — geçersiz girdi
+   * sınırda durmalı, veritabanında değil.
+   */
+  if (!isUuid(body?.jobId)) return NextResponse.json({ error: 'Geçersiz jobId.' }, { status: 400 })
 
   const service = await createServiceClient()
 

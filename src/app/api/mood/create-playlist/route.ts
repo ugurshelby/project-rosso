@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { moodByKey, getMoodPlaylist, getMoodWorkspace, MOOD_TRACK_LIMIT, type MoodKey } from '@/lib/analytics/mood'
 import { createPlaylistFromTracks } from '@/lib/playlists/generate'
 import { uploadMoodCoverToSpotify } from '@/lib/playlists/mood-cover-upload'
+import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from '@/lib/security/rate-limit'
 
 /**
  * FAZ MOOD Katman 3: bir mood'u kullanıcının Spotify'ına playlist olarak ekle.
@@ -24,6 +25,22 @@ export async function POST(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  /*
+   * 🔴 RATE LIMIT (2026-08-22 güvenlik taraması) — bu uç PAHALI:
+   * Spotify'a yeni bir playlist oluşturuyor.
+   *
+   * Kimlik vardı ama sayı sınırı YOKTU. Kötü niyet gerekmiyor: döngüye
+   * giren bir istemci ya da sabırsız çift tıklama dış API kotasını yakar.
+   * Rosso bunu yaşadı — Spotify 6,4 saat ceza verdi.
+   */
+  const limit = checkRateLimit(`mood-create:${user.id}`, PAHALI_URETIM_LIMIT.limit, PAHALI_URETIM_LIMIT.windowMs)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Çok sık denedin, biraz bekle.' },
+      { status: 429, headers: { 'Retry-After': String(rateLimitRetryAfterSeconds(limit.resetAt)) } },
+    )
+  }
 
   const body = await req.json().catch(() => null)
   const parsed = Schema.safeParse(body)

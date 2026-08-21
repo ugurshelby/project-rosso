@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import type { CSSProperties, ImgHTMLAttributes, ReactNode } from 'react'
 import { memo } from 'react'
 import {
@@ -57,35 +58,45 @@ function MockImg({
   eager = false,
   fit = 'contain',
 }: MockImgProps) {
-  const shared: ImgHTMLAttributes<HTMLImageElement> = {
+  /*
+   * 🔴 next/image (2026-08-22 refine · Katman 9).
+   *
+   * Ham <img> kullanılıyordu ve kaynak dosyalar 1500×1500. Ölçüldü:
+   * landing 1167KB görsel indiriyordu, en uçta `twilight-seeker` 93px'lik
+   * bir kutu için 403KB — 260 kat fazla piksel.
+   *
+   * `sizes` KRİTİK: onsuz Next yine tam boyutu indirir. Mockup görselleri
+   * en fazla ~360px genişlikte gösteriliyor (ölçüldü), 2× DPR payıyla
+   * 720px yeter.
+   *
+   * `quality={70}`: bunlar dekoratif vitrin görselleri, ürünün kendi
+   * kapak sanatı değil — kayıp gözle ayırt edilmiyor, kazanç ölçülebilir.
+   */
+  const ortak = {
     src,
     alt: '',
-    decoding: 'async',
-    loading: eager ? 'eager' : 'lazy',
     draggable: false,
     className,
+    loading: eager ? ('eager' as const) : ('lazy' as const),
+    sizes: '(max-width: 768px) 50vw, 360px',
+    quality: 70,
   }
 
   if (fill) {
     return (
-      <img
-        {...shared}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: fit,
-        }}
+      <Image
+        {...ortak}
+        fill
+        style={{ objectFit: fit }}
       />
     )
   }
 
   return (
-    <img
-      {...shared}
-      width={width}
-      height={height}
+    <Image
+      {...ortak}
+      width={width ?? 360}
+      height={height ?? 360}
       style={{ objectFit: fit }}
     />
   )

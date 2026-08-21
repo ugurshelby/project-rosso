@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -196,12 +197,18 @@ export default function LandingPage() {
             >
               <span className={styles.floatCardEyebrow}>Journey · 2024</span>
               <div className={styles.floatCardArt}>
-                <img
+                <Image
                   src="/vibe-cards/memory-collector.webp"
                   alt=""
-                  decoding="async"
+                  width={1500}
+                  height={1500}
+                  /*
+                   * Kaynak 1500×1500 ama floatCardArt — ölçüldü: en geniş 288px.
+                   * `sizes` OLMADAN Next tam boyutu indirir — twilight-seeker
+                   * 93px kutuda 403KB iniyordu (260 kat fazla piksel).
+                   */
+                  sizes="288px"
                   loading="lazy"
-                  fetchPriority="low"
                   draggable={false}
                 />
               </div>
@@ -217,14 +224,19 @@ export default function LandingPage() {
               className={`${styles.floatCard} ${styles.floatCardMid} ${styles.floatCardRecap}`}
             >
               <div className={styles.floatCardCoverStage}>
-                <img
+                <Image
                   src="/vibe-cards/night-melancholist.webp"
                   alt=""
-                  decoding="async"
+                  width={1500}
+                  height={1500}
+                  /*
+                   * Kaynak 1500×1500 ama floatCardCoverStage — ölçüldü: 288px.
+                   * `sizes` OLMADAN Next tam boyutu indirir — twilight-seeker
+                   * 93px kutuda 403KB iniyordu (260 kat fazla piksel).
+                   */
+                  sizes="288px"
                   loading="lazy"
-                  fetchPriority="low"
                   draggable={false}
-                  className={styles.floatCardCoverImg}
                 />
                 <div className={styles.floatCardCoverScrim} />
                 <div className={styles.floatCardCoverTop}>
@@ -245,12 +257,18 @@ export default function LandingPage() {
               <span className={styles.floatCardEyebrow}>Müzikal kimlik</span>
               <div className={styles.floatCardIdentityBody}>
                 <div className={styles.floatCardIdentityArt}>
-                  <img
+                  <Image
                     src="/vibe-cards/twilight-seeker.webp"
                     alt=""
-                    decoding="async"
+                    width={1500}
+                    height={1500}
+                    /*
+                     * Kaynak 1500×1500 ama floatCardIdentityArt — CSS max-height 132px.
+                     * `sizes` OLMADAN Next tam boyutu indirir — twilight-seeker
+                     * 93px kutuda 403KB iniyordu (260 kat fazla piksel).
+                     */
+                    sizes="132px"
                     loading="lazy"
-                    fetchPriority="low"
                     draggable={false}
                   />
                 </div>

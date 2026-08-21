@@ -32,7 +32,7 @@ export function AcceptCookies({
         <p className="text-sm font-semibold mb-2 text-left mr-auto text-zinc-700 dark:text-zinc-200">
           Gizliliğin önemli
         </p>
-        <p className="w-full mb-4 text-sm text-justify text-zinc-600 dark:text-zinc-400">
+        <p className="w-full mb-4 text-sm text-zinc-600 dark:text-zinc-400">
           Sitemizi ve hizmetlerimizi geliştirmek için temel çerezler kullanıyoruz.
           Ayrıntılar için{' '}
           <a
@@ -43,13 +43,28 @@ export function AcceptCookies({
           </a>{' '}
           bakabilirsin.
         </p>
-        <button
-          className="mb-2 text-sm mr-auto min-h-11 text-zinc-600 dark:text-zinc-400 cursor-pointer font-semibold transition-colors hover:text-[var(--color-accent)] hover:underline underline-offset-2"
-          onClick={onDecline}
-          type="button"
-        >
-          Reddet
-        </button>
+        {/*
+          🔴 İKİ BUTON ARTIK AYNI SATIRDA (düzeltildi 2026-08-21).
+
+          Eski hâlde "Kabul et" `absolute right-6 bottom-6` ile
+          konumlanıyordu, "Reddet" ise akıştaydı. 390px ekranda ÜST ÜSTE
+          BİNİYORLARDI — ölçüldü: aralık **−36px**. Kullanıcı "Reddet"e
+          basmak isterken "Kabul et"e denk gelebiliyordu; bu bir gizlilik
+          seçimi, yanlış dokunma pahalı.
+
+          Çözüm: absolute kaldırıldı, ikisi de akışta. Kart 300px sınırlı
+          ve iki buton yan yana sığmıyor (denendi: "Kabul et" iki satıra
+          kırıldı) — bu yüzden düzen KASITLI olarak dikey. Birincil eylem
+          altta ve tam genişlikte: başparmağa en yakın yer, Fitts.
+        */}
+        <div className="flex w-full flex-col gap-2">
+          <button
+            className="w-full text-sm min-h-11 rounded-lg text-zinc-600 dark:text-zinc-400 cursor-pointer font-semibold transition-colors hover:text-[var(--color-accent)] hover:underline underline-offset-2"
+            onClick={onDecline}
+            type="button"
+          >
+            Reddet
+          </button>
         {/* 🔴 KONTRAST + PALET (ölçüldü 2026-08-08):
             Eski hâl `text-[#634647]` üzerine `bg-[#ddad81]` = **4.15:1** —
             WCAG AA normal metin için 4.5 ister. Bağımsız hesapla doğrulandı.
@@ -61,13 +76,14 @@ export function AcceptCookies({
             aykırıydı — palet geçişinde atlanmış bir bileşendi.
 
             `min-h-11` = 44px dokunma hedefi (Fitts). */}
-        <button
-          className="absolute font-semibold right-6 bottom-6 cursor-pointer py-2 px-8 min-h-11 w-max break-keep text-sm rounded-lg transition-colors text-[var(--color-accent-fg)] bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)]"
-          type="button"
-          onClick={onAccept}
-        >
-          Kabul et
-        </button>
+          <button
+            className="w-full font-semibold cursor-pointer py-2 px-8 min-h-11 whitespace-nowrap text-sm rounded-lg transition-colors text-[var(--color-accent-fg)] bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)]"
+            type="button"
+            onClick={onAccept}
+          >
+            Kabul et
+          </button>
+        </div>
       </div>
     </div>
   )

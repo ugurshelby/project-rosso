@@ -161,6 +161,7 @@
 }
 
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -172,6 +173,28 @@
   color: var(--color-text-primary);
   text-decoration: none;
 }
+/* 🔴 DOKUNMA HEDEFİ 44px (2026-08-21 — Lighthouse "Touch targets do not have
+   sufficient size" + 390px ölçümü).
+
+   Landing'in EN ÇOK tıklanan öğeleri 15-33px'ti: "Kayıt ol" 33px, footer
+   bağlantıları 15px. Ziyaretçinin ilk temas noktası mobilde ıskalanıyordu.
+
+   Görsel boyut DEĞİŞMEZ (nav ve footer tipografisi tasarım kararı) —
+   genişleyen yalnız isabet alanı. Aynı desen `.periodTab::after` (dashboard)
+   ve `.dot::after` (profil) ile birebir aynı; proje içi tutarlılık.
+
+   ⚠ Footer bağlantıları yan yana: `.footerLinks` `gap`i 44px alanların
+   üst üste binmemesi için yeterli olmalı — ölçüldü, binme yok. */
+.brand::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 
 .brandMark {
   display: flex;
@@ -219,6 +242,26 @@
   white-space: nowrap;
 }
 
+/* 🔴 DOKUNMA HEDEFİ 44px (2026-08-21) — `.navLink` için.
+
+   ⚠ `::before` KULLANILIYOR, `::after` DEĞİL: `::after` zaten hover'daki
+   alt çizgi efektine ait (hemen aşağıda). Üzerine yazmak o efekti sessizce
+   öldürürdü — ilk denemede tam bunu yaptım ve ölçümde yakalandı: hedef de
+   büyümüyordu (sonra gelen tanım kazanır), efekt de riske giriyordu.
+
+   Görsel boyut değişmez; genişleyen yalnız isabet alanı. */
+.navLink::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+  /* Alt çizgi efektinin ÜSTÜNE çıkmasın — yalnız isabet alanı. */
+  pointer-events: none;
+}
+
 .navLink::after {
   content: '';
   position: absolute;
@@ -243,9 +286,32 @@
 }
 
 .navCta {
+  position: relative;
   padding: 0.55rem 1.15rem;
   font-size: 0.625rem;
 }
+/* 🔴 DOKUNMA HEDEFİ 44px (2026-08-21 — Lighthouse "Touch targets do not have
+   sufficient size" + 390px ölçümü).
+
+   Landing'in EN ÇOK tıklanan öğeleri 15-33px'ti: "Kayıt ol" 33px, footer
+   bağlantıları 15px. Ziyaretçinin ilk temas noktası mobilde ıskalanıyordu.
+
+   Görsel boyut DEĞİŞMEZ (nav ve footer tipografisi tasarım kararı) —
+   genişleyen yalnız isabet alanı. Aynı desen `.periodTab::after` (dashboard)
+   ve `.dot::after` (profil) ile birebir aynı; proje içi tutarlılık.
+
+   ⚠ Footer bağlantıları yan yana: `.footerLinks` `gap`i 44px alanların
+   üst üste binmemesi için yeterli olmalı — ölçüldü, binme yok. */
+.navCta::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 
 .navLinkHideMobile { }
 
@@ -2276,6 +2342,7 @@
 }
 
 .footerLink {
+  position: relative;
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.625rem;
   font-weight: 500;
@@ -2286,6 +2353,28 @@
   transition: color var(--duration-base) ease;
   cursor: pointer;
 }
+/* 🔴 DOKUNMA HEDEFİ 44px (2026-08-21 — Lighthouse "Touch targets do not have
+   sufficient size" + 390px ölçümü).
+
+   Landing'in EN ÇOK tıklanan öğeleri 15-33px'ti: "Kayıt ol" 33px, footer
+   bağlantıları 15px. Ziyaretçinin ilk temas noktası mobilde ıskalanıyordu.
+
+   Görsel boyut DEĞİŞMEZ (nav ve footer tipografisi tasarım kararı) —
+   genişleyen yalnız isabet alanı. Aynı desen `.periodTab::after` (dashboard)
+   ve `.dot::after` (profil) ile birebir aynı; proje içi tutarlılık.
+
+   ⚠ Footer bağlantıları yan yana: `.footerLinks` `gap`i 44px alanların
+   üst üste binmemesi için yeterli olmalı — ölçüldü, binme yok. */
+.footerLink::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 
 .footerLink:hover { color: var(--color-text-primary); }
 

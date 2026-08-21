@@ -153,3 +153,32 @@ export function SssYapisalVeri({
     />
   )
 }
+
+/**
+ * Breadcrumb — arama sonucunda "rosso.app › Blog › Yazı" hiyerarşisi.
+ *
+ * ⚠ Yalnız sayfada GERÇEKTEN gezinilebilir bir yol varken kullanılır.
+ * Blog yazısında "Tüm yazılar" bağlantısı bunun görünen karşılığı;
+ * burada makine tarafı işaretleniyor. Görünmeyen bir yolu işaretlemek
+ * Google'ın yapısal veri kurallarının ihlalidir.
+ */
+export function KirintiYolu({
+  parcalar,
+}: {
+  parcalar: ReadonlyArray<{ ad: string; yol: string }>
+}) {
+  return (
+    <JsonLd
+      veri={{
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: parcalar.map((p, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: p.ad,
+          item: mutlakUrl(p.yol),
+        })),
+      }}
+    />
+  )
+}

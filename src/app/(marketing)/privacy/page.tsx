@@ -6,7 +6,7 @@ import { gizlilikEpostasi } from '@/lib/iletisim'
 import styles from './privacy.module.css'
 
 export const metadata: Metadata = {
-  title: 'Gizlilik ve Veri Politikası — Rosso',
+  title: 'Gizlilik ve Veri Politikası',
   description:
     'Rosso hangi verileri işler, neden işler ve sen bunları nasıl kontrol edersin. KVKK/GDPR uyumlu veri politikası.',
 }

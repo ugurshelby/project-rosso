@@ -27,7 +27,7 @@ import { SocialClient } from './social-client'
  * Rozet: her sekme kendi bekleyen sayısını gösterir; genel rozet navbar'da.
  */
 export const metadata: Metadata = {
-  title: 'Sosyal — Rosso',
+  title: 'Sosyal',
 }
 
 export default async function SocialPage() {

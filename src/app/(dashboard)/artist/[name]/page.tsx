@@ -15,7 +15,7 @@ import {
 import styles from '@/components/catalog/catalog-detail.module.css'
 
 export const metadata: Metadata = {
-  title: 'Sanatçı — Rosso',
+  title: 'Sanatçı',
 }
 
 const NF = new Intl.NumberFormat('tr-TR')

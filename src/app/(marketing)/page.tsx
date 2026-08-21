@@ -13,6 +13,45 @@ import { HeroReveal } from '@/components/marketing/HeroReveal'
 import { IdentityMarquee } from '@/components/marketing/IdentityMarquee'
 import { RecapJourneyScroll } from '@/components/marketing/RecapJourneyScroll'
 import styles from './marketing.module.css'
+import type { Metadata } from 'next'
+import { AnaSayfaYapisalVeri } from '@/components/seo/structured-data'
+
+/**
+ * Ana sayfa metadata'sı.
+ *
+ * ⚠ Başlık ŞABLONA girmez (`title.absolute`): kök şablon "%s — Rosso"
+ * ekliyor ve burada "Rosso — … — Rosso" çıkardı. Ana sayfa markanın
+ * kendisi, alt sayfası değil.
+ *
+ * Metin hero'nun sesiyle aynı ("Spotify ne dinlediğini gösterir, Rosso
+ * seni anlatır") — arama sonucunda gördüğü cümleyle sayfada karşılaştığı
+ * cümlenin aynı olması, tıklayan kişiye "doğru yere geldim" dedirtir.
+ */
+export const metadata: Metadata = {
+  title: { absolute: 'Rosso — müzik kimliğin' },
+  description:
+    'Spotify ne dinlediğini gösterir, Rosso seni anlatır. Dinleme geçmişini ' +
+    'tek yerde topla; recap, journey ve müzik kimliğini keşfet.',
+  alternates: { canonical: '/' },
+  /*
+   * ⚠ `openGraph` burada TAMAMEN yeniden tanımlanıyor — Next bu nesneyi
+   * kök layout'unkiyle BİRLEŞTİRMEZ, değiştirir. İlk yazımda `images`
+   * atlanmıştı ve ölçüldü (2026-08-21): ana sayfada `og:image` meta'da
+   * hiç yoktu — yani EN ÇOK PAYLAŞILACAK sayfa görselsiz çıkıyordu.
+   * Blog sayfasında vardı çünkü o kendi bloğunu tanımlamıyor.
+   */
+  openGraph: {
+    title: 'Rosso — müzik kimliğin',
+    description: 'Spotify ne dinlediğini gösterir, Rosso seni anlatır.',
+    url: '/',
+    type: 'website',
+    siteName: 'Rosso',
+    locale: 'tr_TR',
+    images: [
+      { url: '/opengraph-image', width: 1200, height: 630, alt: 'Rosso — müzik kimliğin' },
+    ],
+  },
+}
 
 /** Omurga: kimlik → dönem → üretim → bağlantı (vitrin sonrası özet). */
 const FEATURES = [
@@ -70,6 +109,7 @@ const STEPS = [
 export default function LandingPage() {
   return (
     <main className={styles.main}>
+      <AnaSayfaYapisalVeri />
       {/* ── Hero viewport ── Reklam & ikna paneli: sinematik koyu kapı */}
       <div className={styles.heroViewport}>
         <div className={styles.heroAtmosphere} aria-hidden>

@@ -13,7 +13,7 @@ import {
 import { HistoryClient, type HistoryTab } from '@/components/history/history-client'
 
 export const metadata: Metadata = {
-  title: 'Dinleme Geçmişi — Rosso',
+  title: 'Dinleme Geçmişi',
 }
 
 // Period preset'leri sayfada: aylık / yıllık / tüm zamanlar (Efendim tarifi).

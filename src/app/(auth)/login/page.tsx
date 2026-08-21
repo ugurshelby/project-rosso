@@ -5,7 +5,7 @@ import { AuthShell } from '../auth-shell'
 import { ProviderButtons } from '@/components/auth/provider-buttons'
 
 export const metadata: Metadata = {
-  title: 'Giriş yap — Rosso',
+  title: 'Giriş yap',
 }
 
 export default function LoginPage() {

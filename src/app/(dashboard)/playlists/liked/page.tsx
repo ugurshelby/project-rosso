@@ -11,7 +11,7 @@ import {
 import { LikedSongsView, type LikedView } from '@/components/playlists/liked-songs-view'
 
 export const metadata: Metadata = {
-  title: 'Beğenilen Şarkılar — Rosso',
+  title: 'Beğenilen Şarkılar',
 }
 
 /**

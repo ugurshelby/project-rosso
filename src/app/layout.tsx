@@ -12,6 +12,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import './globals.css'
+import { siteUrl, indekslenebilir } from '@/lib/seo/site-url'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -92,11 +93,68 @@ const bodoniModa = Bodoni_Moda({
   preload: false,
 })
 
+const ACIKLAMA =
+  'Spotify, YouTube Music ve Apple Music arası müzik kütüphaneni taşı; ' +
+  'dinleme istatistiklerini ve kişisel recap’ini gör.'
+
 export const metadata: Metadata = {
-  title: 'Rosso',
-  description:
-    'Spotify, YouTube Music ve Apple Music arası müzik kütüphaneni taşı; dinleme istatistiklerini ve kişisel recap\'ini gör.',
+  /*
+   * `metadataBase` — göreli OG/twitter görsellerini MUTLAK URL'e çevirir.
+   * Olmadan Next uyarı basar ve paylaşım görselleri hiçbir platformda
+   * çözülmez (Twitter/WhatsApp göreli yolu okuyamaz).
+   */
+  metadataBase: new URL(siteUrl()),
+
+  /*
+   * Şablon: alt sayfalar yalnız kendi adını verir, sonuna markayı bu ekler
+   * ("Yardım — Rosso"). `default` şablona GİRMEZ; ana sayfa
+   * "Rosso — Rosso" olmasın diye ayrı tutulur.
+   */
+  title: {
+    default: 'Rosso — müzik kimliğin',
+    template: '%s — Rosso',
+  },
+  description: ACIKLAMA,
+
+  alternates: { canonical: '/' },
+
+  openGraph: {
+    type: 'website',
+    siteName: 'Rosso',
+    locale: 'tr_TR',
+    title: 'Rosso — müzik kimliğin',
+    description: ACIKLAMA,
+    url: '/',
+    /*
+     * ⚠ `images` AÇIKÇA yazılıyor: `opengraph-image.tsx` dosyası varken Next
+     * bunu normalde kendi ekler, ama BU blok tanımlandığında otomatik eklemeyi
+     * EZER — ölçüldü (2026-08-21): og:image meta'da hiç görünmüyordu, yani
+     * paylaşımlarda görsel çıkmayacaktı. Dosya üretiliyordu ama kimse
+     * ona bakmıyordu.
+     */
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Rosso — müzik kimliğin' }],
+  },
+
+  twitter: {
+    // `summary_large_image`: müzik kapakları küçük kutuda okunmuyor.
+    card: 'summary_large_image',
+    title: 'Rosso — müzik kimliğin',
+    // Açıklama OG ile AYNI kısaltılmış cümle: X kartında uzun metin kesiliyor
+    // ve ortada bitmiş bir cümle bırakıyordu.
+    description: 'Spotify ne dinlediğini gösterir, Rosso seni anlatır.',
+    images: ['/opengraph-image'],
+  },
+
+  /*
+   * Preview/localhost indekslenmemeli — aynı içerik iki adreste görünürse
+   * kanonik sayfa zayıflar. `robots.ts` tarayıcıyı durdurur; bu meta ise
+   * sayfaya doğrudan gelen botu da durdurur (iki katman).
+   */
+  robots: indekslenebilir()
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
 }
+
 
 /**
  * `interactive-widget: resizes-content` — Android Chrome'da klavye açılınca

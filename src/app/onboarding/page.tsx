@@ -9,7 +9,7 @@ import { hasOnboarded } from '@/lib/social/onboarding'
 const OnboardingWizard = dynamic(() => import('./onboarding-wizard').then(m => ({ default: m.OnboardingWizard })))
 
 export const metadata: Metadata = {
-  title: 'Profilini kur — Rosso',
+  title: 'Profilini kur',
 }
 
 export default async function OnboardingPage() {

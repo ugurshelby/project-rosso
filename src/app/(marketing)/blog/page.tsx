@@ -9,7 +9,7 @@ const sortedPosts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date))
 const [featured, ...rest] = sortedPosts
 
 export const metadata: Metadata = {
-  title: 'Notlar — Rosso',
+  title: 'Notlar',
   description: 'Müzik verisi, platform taşıma ve gizlilik üzerine notlar.',
 }
 

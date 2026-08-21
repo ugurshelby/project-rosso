@@ -2,16 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // ---------------------------------------------------------------------------
-// Mock requireAuth — use vi.hoisted so the variable is available when vi.mock
+// Mock apiAuth — use vi.hoisted so the variable is available when vi.mock
 // factory is hoisted to the top of the file by Vitest.
 // ---------------------------------------------------------------------------
 
-const { requireAuthMock } = vi.hoisted(() => ({
-  requireAuthMock: vi.fn(),
+const { apiAuthMock } = vi.hoisted(() => ({
+  apiAuthMock: vi.fn(),
 }))
 
 vi.mock('@/lib/auth', () => ({
-  requireAuth: requireAuthMock,
+  apiAuth: apiAuthMock,
   getCurrentUser: vi.fn(),
 }))
 
@@ -76,7 +76,7 @@ function makeRequest(params: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
-  requireAuthMock.mockReset()
+  apiAuthMock.mockReset()
 })
 
 // ---------------------------------------------------------------------------
@@ -84,17 +84,31 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('GET /api/analytics/recap', () => {
-  it('returns 401-equivalent redirect when not authenticated', async () => {
-    // requireAuth redirects (throws NEXT_REDIRECT) when no session
-    requireAuthMock.mockRejectedValue(new Error('NEXT_REDIRECT:/login'))
+  it('oturum yoksa JSON 401 döner — YÖNLENDİRMEZ (2026-08-22)', async () => {
+    /*
+     * Eski hâl `requireAuth()` kullanıyordu ve o `redirect()` çağırıyor:
+     * yanıt HTTP 307 + HTML login sayfası oluyordu. Testin eski adı bile
+     * bunu itiraf ediyordu — "401-EQUIVALENT redirect".
+     *
+     * `fetch()` ile çağıran istemci JSON beklerken HTML alıyor, `.json()`
+     * ayrıştırma hatası veriyor ve gerçek sebep ("oturum yok") kayboluyordu.
+     * Artık gerçekten 401.
+     */
+    apiAuthMock.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: 'Giriş yapmalısın.' }, { status: 401 }),
+    })
 
-    await expect(GET(makeRequest({ period: 'month' }))).rejects.toThrow(
-      'NEXT_REDIRECT:/login'
-    )
+    const res = await GET(makeRequest({ period: 'month' }))
+
+    expect(res.status).toBe(401)
+    expect(res.headers.get('location'), '401 yanıtı yönlendirme içermemeli').toBeNull()
+    const govde = (await res.json()) as { error?: string }
+    expect(govde.error).toBeTruthy()
   })
 
   it('returns 400 for invalid period', async () => {
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const response = await GET(makeRequest({ period: 'invalid-period' }))
     expect(response.status).toBe(400)
@@ -105,14 +119,14 @@ describe('GET /api/analytics/recap', () => {
 
   it('returns 400 for missing period (defaults to month — actually valid)', async () => {
     // Default is 'month' which is valid, so this should return 200
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const response = await GET(makeRequest({})) // no period param
     expect(response.status).toBe(200)
   })
 
   it('returns 200 with correct shape for valid period', async () => {
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const response = await GET(makeRequest({ period: 'month' }))
     expect(response.status).toBe(200)
@@ -133,7 +147,7 @@ describe('GET /api/analytics/recap', () => {
   })
 
   it('totalTime shape is correct', async () => {
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const response = await GET(makeRequest({ period: 'week' }))
     const body = await response.json() as { totalTime: typeof mockSummary }
@@ -147,7 +161,7 @@ describe('GET /api/analytics/recap', () => {
   })
 
   it('topTracks is an array with track shape', async () => {
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const response = await GET(makeRequest({ period: 'year' }))
     const body = await response.json() as {
@@ -172,7 +186,7 @@ describe('GET /api/analytics/recap', () => {
   })
 
   it('hourlyPattern always has 24 entries', async () => {
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const response = await GET(makeRequest({ period: 'alltime' }))
     const body = await response.json() as { hourlyPattern: unknown[] }
@@ -181,7 +195,7 @@ describe('GET /api/analytics/recap', () => {
   })
 
   it('accepts all valid period values', async () => {
-    requireAuthMock.mockResolvedValue({ id: 'user-1', email: 'a@b.com' })
+    apiAuthMock.mockResolvedValue({ ok: true, user: { id: 'user-1', email: 'a@b.com' } })
 
     const periods = ['week', 'month', 'year', 'alltime'] as const
     for (const period of periods) {

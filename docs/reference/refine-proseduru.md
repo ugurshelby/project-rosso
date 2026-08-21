@@ -22,6 +22,9 @@ edip **düzeltmek**.
 | 6 | **Erişilebilirlik** | focus ring · dokunma hedefi (44px) · kontrast · aria · landmark |
 | 7 | **Tutarlılık** | aynı iş için farklı bileşen · kopya kod · dil/metin sapması · token dışı renk |
 | 8 | **Mobil** | web'de olan mobilde yok mu · gesture · haptik · izin listesi |
+| 9 | **Performans** | LCP/FCP · bundle ağırlığı · gereksiz client component · font/görsel yükleme · ölü bağımlılık |
+| 10 | **Güvenlik** | sır sızıntısı · yetkisiz uç · rate limit · girdi doğrulama · CSP · bağımlılık açıkları |
+| 11 | **Rota bütünlüğü** | kırık iç link · yetim sayfa · yanlış yönlendirme · guard eksiği · 404'e düşen bağlantı |
 
 ## Yöntem — bağlayıcı kurallar
 
@@ -38,6 +41,13 @@ edip **düzeltmek**.
 6. **Kapsam dışına taşma.** Refine *iyileştirir*, yeniden yazmaz. Mimari
    değişiklik gerekiyorsa bulgu olarak raporlanır, uygulanmaz.
 7. **Her modül kendi doğrulamasını geçmeden sonrakine geçilmez.**
+8. **Performans CANLIDA ölçülür.** Localhost aynı kodda %20 oynuyor
+   (63-78 puan, ölçüldü 2026-08-21). Lighthouse skoru kendi ek yükünü
+   içerir — gerçek deneyim için `PerformanceObserver` + tekrarlı ölçüm
+   kullan, medyan al. Skoru yön göstergesi say, mutlak değer sayma.
+9. **Güvenlik bulgusu asla "muhtemelen sorun değil" diye kapatılmaz.**
+   Ya sömürülemez olduğu gösterilir, ya düzeltilir, ya da açıkça
+   Efendim'in kararına bırakılır.
 
 ## Çıktı
 

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { getHourlyPattern, getWeekdayPattern } from '@/lib/analytics/engine'
 
 const QuerySchema = z.object({
@@ -9,7 +9,9 @@ const QuerySchema = z.object({
 
 export async function GET(request: NextRequest) {
   // 1. Auth
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
 
   // 2. Validate query params
   const { searchParams } = request.nextUrl

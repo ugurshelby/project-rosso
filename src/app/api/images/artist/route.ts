@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/auth'
+import { apiAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheArtistImageInBackground } from '@/lib/images/catalog-cache'
@@ -34,7 +34,9 @@ export const maxDuration = 30
  * Query: ?name=<sanatçı adı>
  */
 export async function GET(req: Request) {
-  const user = await requireAuth()
+  const oturum = await apiAuth()
+  if (!oturum.ok) return oturum.response
+  const user = oturum.user
   const name = new URL(req.url).searchParams.get('name')?.trim()
   if (!name) {
     return NextResponse.json({ error: 'name gerekli' }, { status: 400 })

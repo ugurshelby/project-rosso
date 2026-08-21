@@ -24,9 +24,14 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 })
 
 /**
- * Server Component / Route Handler içinde oturumu zorunlu kılar.
+ * **Server Component** içinde oturumu zorunlu kılar.
  * Oturum yoksa /login'e (isteğe bağlı `next` ile) yönlendirir.
- * Oturum varsa user döner.
+ *
+ * ⚠ **API rotalarında KULLANMA** — `apiAuth()` var (aşağıda). Buradaki
+ * `redirect()` bir HTTP 307 üretir; `fetch()` yapan istemci JSON beklerken
+ * HTML login sayfası alır, `res.json()` ayrıştırma hatası verir ve gerçek
+ * sebep ("oturum yok") kaybolur. Ölçüldü 2026-08-22: 16 API rotası bu
+ * durumdaydı.
  */
 export async function requireAuth(next?: string): Promise<User> {
   const user = await getCurrentUser()
@@ -35,4 +40,34 @@ export async function requireAuth(next?: string): Promise<User> {
     redirect(target)
   }
   return user
+}
+
+/**
+ * **Route Handler** içinde oturumu zorunlu kılar.
+ *
+ * `requireAuth`tan farkı: yönlendirmez, **401 JSON** döner. API tüketicisi
+ * (fetch/mobil istemci) hatayı okuyabilsin diye.
+ *
+ * Kullanım:
+ * ```ts
+ * const oturum = await apiAuth()
+ * if (!oturum.ok) return oturum.response
+ * const user = oturum.user
+ * ```
+ *
+ * Neden `{ok, ...}` birleşimi, neden throw değil: Route Handler'da atılan
+ * hata Next tarafından 500'e çevrilir — 401 anlamı kaybolur. Çağıranın
+ * yanıtı açıkça döndürmesi hem tip güvenli hem okunur.
+ */
+export async function apiAuth(): Promise<
+  { ok: true; user: User } | { ok: false; response: Response }
+> {
+  const user = await getCurrentUser()
+  if (!user) {
+    return {
+      ok: false,
+      response: Response.json({ error: 'Giriş yapmalısın.' }, { status: 401 }),
+    }
+  }
+  return { ok: true, user }
 }

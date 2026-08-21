@@ -3,6 +3,21 @@ import { requireAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { cacheImageInBackground } from '@/lib/images/catalog-cache'
+import { ZAMAN_ASIMI_VERI } from '@/lib/fetch/zaman-asimi'
+
+/*
+ * Rota süre sınırı (2026-08-21 refine).
+ *
+ * Vercel varsayılanı **300 saniye**. Bu rota dış API çağırıyor; oradaki
+ * `AbortSignal.timeout` isteği keser ama rotanın KENDİSİ (yeniden denemeler,
+ * DB yazımı, arka plan işi) hâlâ dakikalarca sürebilir. `maxDuration` ikinci
+ * ve son sınır: kullanıcı sonsuz bekleyen bir istekle kalmaz, fonksiyon
+ * boşuna faturalanmaz.
+ *
+ * Değer, fetch zaman aşımının ÜSTÜNDE seçildi ki normal yavaşlık burada
+ * değil, kendi katmanında yakalansın ve hata mesajı anlamlı olsun.
+ */
+export const maxDuration = 30
 
 /**
  * Playlist kapağı — runtime proxy + lazy cache (2026-07-05, genişletildi 2026-07-14).
@@ -47,7 +62,10 @@ export async function GET(
   // /playlists/{id}/images: sade endpoint, sadece kapak dizisini döner.
   const res = await fetch(
     `https://api.spotify.com/v1/playlists/${playlist.platform_id}/images`,
-    { headers: { Authorization: `Bearer ${token}` } },
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(ZAMAN_ASIMI_VERI),
+    },
   )
 
   if (!res.ok) {

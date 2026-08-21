@@ -4,6 +4,21 @@ import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { moodByKey } from '@/lib/analytics/mood'
+import { ZAMAN_ASIMI_YAZMA } from '@/lib/fetch/zaman-asimi'
+
+/*
+ * Rota süre sınırı (2026-08-21 refine).
+ *
+ * Vercel varsayılanı **300 saniye**. Bu rota dış API çağırıyor; oradaki
+ * `AbortSignal.timeout` isteği keser ama rotanın KENDİSİ (yeniden denemeler,
+ * DB yazımı, arka plan işi) hâlâ dakikalarca sürebilir. `maxDuration` ikinci
+ * ve son sınır: kullanıcı sonsuz bekleyen bir istekle kalmaz, fonksiyon
+ * boşuna faturalanmaz.
+ *
+ * Değer, fetch zaman aşımının ÜSTÜNDE seçildi ki normal yavaşlık burada
+ * değil, kendi katmanında yakalansın ve hata mesajı anlamlı olsun.
+ */
+export const maxDuration = 30
 
 /**
  * Mood şarkısını Rosso'dan çıkardığında Spotify'dan da siler
@@ -85,6 +100,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       // route'undaki 2026-07-02 doğrulamasıyla aynı).
       items: [{ uri: `spotify:track:${spotifyTrackId}` }],
     }),
+    signal: AbortSignal.timeout(ZAMAN_ASIMI_YAZMA),
   })
 
   if (!resp.ok) {

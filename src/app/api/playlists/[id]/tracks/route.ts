@@ -3,6 +3,21 @@ import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
 import { checkRateLimit } from '@/lib/security/rate-limit'
+import { ZAMAN_ASIMI_YAZMA } from '@/lib/fetch/zaman-asimi'
+
+/*
+ * Rota süre sınırı (2026-08-21 refine).
+ *
+ * Vercel varsayılanı **300 saniye**. Bu rota dış API çağırıyor; oradaki
+ * `AbortSignal.timeout` isteği keser ama rotanın KENDİSİ (yeniden denemeler,
+ * DB yazımı, arka plan işi) hâlâ dakikalarca sürebilir. `maxDuration` ikinci
+ * ve son sınır: kullanıcı sonsuz bekleyen bir istekle kalmaz, fonksiyon
+ * boşuna faturalanmaz.
+ *
+ * Değer, fetch zaman aşımının ÜSTÜNDE seçildi ki normal yavaşlık burada
+ * değil, kendi katmanında yakalansın ve hata mesajı anlamlı olsun.
+ */
+export const maxDuration = 60
 
 type RouteParams = { params: Promise<{ id: string }> }
 
@@ -68,6 +83,9 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<N
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ uris: [`spotify:track:${spotifyTrackId}`] }),
+      // Yazma işlemi — timeout "sunucuda olmadı" demek DEĞİL; bu yüzden
+      // burada yeniden deneme YOK, yalnız sınır var.
+      signal: AbortSignal.timeout(ZAMAN_ASIMI_YAZMA),
     },
   )
 
@@ -116,6 +134,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams): Promise
         items: [{ uri: `spotify:track:${spotifyTrackId}` }],
         snapshot_id: row.snapshot_id,
       }),
+      signal: AbortSignal.timeout(ZAMAN_ASIMI_YAZMA),
     },
   )
 

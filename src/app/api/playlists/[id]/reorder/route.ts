@@ -5,6 +5,20 @@ import { ensureValidToken } from '@/lib/services/token-refresh'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { fetchWithRetry, RateLimitedError } from '@/lib/playlists/fetch-retry'
 
+/*
+ * Rota süre sınırı (2026-08-21 refine).
+ *
+ * Vercel varsayılanı **300 saniye**. Bu rota dış API çağırıyor; oradaki
+ * `AbortSignal.timeout` isteği keser ama rotanın KENDİSİ (yeniden denemeler,
+ * DB yazımı, arka plan işi) hâlâ dakikalarca sürebilir. `maxDuration` ikinci
+ * ve son sınır: kullanıcı sonsuz bekleyen bir istekle kalmaz, fonksiyon
+ * boşuna faturalanmaz.
+ *
+ * Değer, fetch zaman aşımının ÜSTÜNDE seçildi ki normal yavaşlık burada
+ * değil, kendi katmanında yakalansın ve hata mesajı anlamlı olsun.
+ */
+export const maxDuration = 60
+
 type RouteParams = { params: Promise<{ id: string }> }
 
 // Aynı sınır ekle/çıkar/detay route'larıyla — Spotify'a yazan bir işlem.

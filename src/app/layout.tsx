@@ -41,10 +41,23 @@ const archivoBlack = Archivo_Black({
   variable: '--font-display',
   weight: '400',
   subsets: ['latin', 'latin-ext'],
-  // PERF-2 (2026-07-24): Story Recap + marketing display'i — dashboard katmanı
-  // ilk yükünde KULLANILMIYOR (grep: 0 dosya). preload kapalı → CSS değişkeni
-  // çalışır ama font ancak recap/blog render edince iner, dashboard'ı tıkamaz.
-  preload: false,
+  /*
+   * 🔴 PRELOAD AÇILDI (2026-08-21, canlı LCP ölçümü).
+   *
+   * PERF-2'de (2026-07-24) dashboard'ın ilk yükünü korumak için kapatılmıştı
+   * — o gerekçe hâlâ geçerli görünüyordu ama LANDING'i hesaba katmıyordu:
+   * `heroTitle` (LCP öğesinin ta kendisi) `var(--font-display)` kullanıyor.
+   *
+   * Canlıda ölçüldü: fontlar **3,5 saniyede** iniyordu ve LCP **5,9sn**'de
+   * kilitleniyordu (FCP yalnız 1,4sn iken). Yani preload kapalı olduğu için
+   * ana sayfanın en büyük öğesi fontu bekliyordu.
+   *
+   * Dashboard kaygısı ölçüldü: `--font-display` dashboard'da YALNIZ 1 yerde
+   * kullanılıyor (`recap/[period_label]/empty.module.css`) ve orası bir boş
+   * durum ekranı — LCP öğesi değil. Yani preload'un dashboard'a maliyeti
+   * bir font indirmesi; landing'e kazancı LCP'nin kilidini açmak.
+   */
+  preload: true,
 })
 
 // Müzik analitik display'i — dashboard/recap-liste/taste büyük sayısal

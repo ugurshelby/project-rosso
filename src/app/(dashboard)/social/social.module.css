@@ -727,3 +727,31 @@
 .panel + .panel {
   margin-top: var(--space-10);
 }
+
+/*
+ * 🔴 ÇOK DAR EKRANDA ETİKET YARIYA İNİYORDU (ölçüldü 2026-08-22, canlı).
+ *
+ * `.tab` `flex: 1` ile eşit bölüşüyor ve daralan yalnız `.tabLabel` —
+ * bu bilinçli bir karar (yukarıdaki `.tabIcon` notu: ikon ezilmesin).
+ * Ama ölçüm sınırın aşıldığını gösterdi:
+ *   390px → etiket 59/67 (8px kayıp)
+ *   320px → etiket **36/67** — "Sohbetler" yarıya iniyor, okunmuyor
+ *
+ * 400px altında ikon GİZLENİR ve alan etikete geçer. Eşik ÖLÇÜMLE
+ * seçildi: 380px denendi, 390px'te "Sohbetler" hâlâ 8px kırpılıyordu. Gerekçe: ikon
+ * dekoratif bir işaret, etiket ise sekmenin ne olduğunu söyleyen tek
+ * bilgi. İkisinden biri gidecekse giden ikon olmalı.
+ *
+ * ⚠ Rozet (`.tabBadge`) KALIR — o bir DURUM bildirir (okunmamış mesaj
+ * sayısı) ve kaybolması kullanıcıyı yanıltır.
+ */
+@media (max-width: 400px) {
+  .tabIcon {
+    display: none;
+  }
+
+  .tab {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}

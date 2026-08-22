@@ -48,7 +48,6 @@
   padding: var(--space-3) var(--space-4);
   background: color-mix(in srgb, var(--elev-0) 72%, transparent);
   backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
   /* Materyalin alt kenarı — sert ayraç değil, ışığın yakalandığı çizgi. */
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
   min-width: 0;
@@ -59,7 +58,6 @@
   .header {
     background: var(--elev-0);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     border-bottom: 1px solid var(--edge-1);
   }
 }
@@ -314,7 +312,6 @@ a.peer:hover .peerName {
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--elev-1) 70%, transparent);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .bubbleRow {
@@ -483,7 +480,6 @@ a.peer:hover .peerName {
   padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--elev-0) 72%, transparent);
   backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
   box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06);
   z-index: 45;
 }
@@ -492,7 +488,6 @@ a.peer:hover .peerName {
   .composer {
     background: var(--elev-0);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     border-top: 1px solid var(--edge-1);
   }
 }

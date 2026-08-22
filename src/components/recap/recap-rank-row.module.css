@@ -37,7 +37,6 @@
   inset: 0;
   z-index: 1;
   backdrop-filter: blur(10px) saturate(1.15);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--bg) 88%, transparent) 0%,

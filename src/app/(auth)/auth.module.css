@@ -202,7 +202,6 @@
     ),
     color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.55));
   backdrop-filter: blur(22px) saturate(1.12);
-  -webkit-backdrop-filter: blur(22px) saturate(1.12);
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.52),
     inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 10%, transparent);
@@ -702,7 +701,6 @@
   border-radius: var(--radius-xl);
   border: 1px solid color-mix(in srgb, var(--landing-glow-violet) 16%, transparent);
   backdrop-filter: blur(16px) saturate(1.08);
-  -webkit-backdrop-filter: blur(16px) saturate(1.08);
   box-shadow:
     0 20px 48px rgba(0, 0, 0, 0.38),
     inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 7%, transparent);

@@ -87,7 +87,6 @@
     ),
     color-mix(in srgb, var(--platform-color) 6%, var(--color-bg-elevated));
   backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
 }
 
 /* Bağlıyken sağ üst orb büyür ve güçlenir — "bu kanal canlı" sinyali.

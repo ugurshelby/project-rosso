@@ -70,7 +70,6 @@
     ),
     color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.52));
   backdrop-filter: blur(16px) saturate(1.08);
-  -webkit-backdrop-filter: blur(16px) saturate(1.08);
   padding: var(--space-8);
   transition:
     border-color 250ms ease,
@@ -326,7 +325,6 @@
   border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
   background: color-mix(in srgb, var(--color-bg-elevated) 52%, rgba(0, 0, 0, 0.45));
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .comparisonTable thead th {

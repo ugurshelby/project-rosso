@@ -238,3 +238,31 @@
     transition: none;
   }
 }
+
+/*
+ * 🔴 DAR EKRANDA TARİH KESİLİYORDU (ölçüldü 2026-08-22, canlı 390px).
+ *
+ * `.trigger` yatay flex: etiket solda, değer sağda. "Zaman aralığı" +
+ * "22.08.2025 – 22.08.2026" yan yana sığmıyordu — `.triggerValue` kutusu
+ * 163px, içerik 175px. `text-overflow: ellipsis` devreye girip **bitiş
+ * tarihini kesiyordu**: kullanıcı "22.08.202…" görüyordu.
+ *
+ * Kesmek yerine SARIYORUZ: dar ekranda etiket üstte, değer altta. Değer
+ * artık tam genişliği kullanıyor ve okunuyor.
+ *
+ * ⚠ `ellipsis` KALDIRILMADI, yalnız yeterli alan verildi — çok uzun bir
+ * sanatçı/tür seçimi hâlâ zarifçe kısalır. Amaç kesmeyi yasaklamak değil,
+ * KESİLMEMESİ gereken bilgiye alan açmak.
+ */
+@media (max-width: 480px) {
+  .trigger {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .triggerValue {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

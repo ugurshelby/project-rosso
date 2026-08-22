@@ -799,7 +799,6 @@
   background: rgb(0 0 0 / 0.45);
   color: transparent;
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 .selectMarkOn {

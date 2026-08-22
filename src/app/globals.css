@@ -453,7 +453,6 @@
   overflow: hidden;
   background: color-mix(in srgb, var(--elev-2) 88%, transparent);
   backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--edge-2);
   border-top-color: color-mix(in srgb, #fff 14%, var(--edge-2));
   box-shadow:

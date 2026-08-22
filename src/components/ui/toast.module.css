@@ -64,7 +64,6 @@
   /* iOS bildirim materyali: yarı saydam + güçlü blur + doygunluk. */
   background: color-mix(in srgb, var(--elev-3) 88%, transparent);
   backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--edge-3);
   border-top-color: color-mix(in srgb, #fff 14%, var(--edge-3));
   /* Tam yuvarlak uç — iOS bildirim/banner dili. */
@@ -82,7 +81,6 @@
   .toast {
     background: var(--elev-3);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 

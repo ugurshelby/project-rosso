@@ -54,6 +54,23 @@ function collectSourceFiles(dir: string): string[] {
 }
 
 /**
+ * Listelendikten SONRA kaybolan dosyayı tolere eden okuma.
+ *
+ * `collectSourceFiles` dizini gezerken bir dosya silinirse (dal değiştirme,
+ * derleyicinin geçici dosyası, editör kaydı) `readFileSync` `ENOENT` fırlatır
+ * ve nöbetçi kodla ilgisi olmayan bir sebeple kırılır — 2026-08-25 kararsızlık
+ * avında `.next` üzerinde aynı yarış kanıtlandı. Taranamayan dosyada ihlal de
+ * yoktur; atlamak güvenli.
+ */
+function safeRead(file: string): string | null {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+/**
  * Bir satır token kolonunu gerçekten SEÇİYOR mu, yoksa yalnız
  * yorumda mı geçiyor? (`library.ts` yasağı yorumda anlatıyor —
  * o bir ihlal değil, tam tersi.)
@@ -69,10 +86,14 @@ function isRealSelect(line: string): boolean {
 describe('platform token kolonları — istemci erişimi', () => {
   it('istemciye ulaşan kodda token kolonu SEÇİLMİYOR', () => {
     const ihlaller: string[] = []
+    let taranan = 0
 
     for (const root of CLIENT_REACHABLE_ROOTS) {
       for (const file of collectSourceFiles(root)) {
-        const lines = readFileSync(file, 'utf8').split('\n')
+        const kaynak = safeRead(file)
+        if (kaynak === null) continue
+        taranan++
+        const lines = kaynak.split('\n')
         lines.forEach((line, i) => {
           if (!isRealSelect(line)) return
           for (const col of TOKEN_COLUMNS) {
@@ -84,6 +105,9 @@ describe('platform token kolonları — istemci erişimi', () => {
       }
     }
 
+    // Nöbetçi SESSİZCE ölmemeli: yarışı tolere etmek, hiç tarama
+    // yapmadan "ihlal yok" demeye dönüşmemeli.
+    expect(taranan, 'istemciye ulaşan hiçbir kaynak dosyası taranamadı').toBeGreaterThan(0)
     expect(ihlaller).toEqual([])
   })
 
@@ -94,10 +118,13 @@ describe('platform token kolonları — istemci erişimi', () => {
      * kod tarafındaki karşılığı.
      */
     const ihlaller: string[] = []
+    let taranan = 0
 
     for (const root of CLIENT_REACHABLE_ROOTS) {
       for (const file of collectSourceFiles(root)) {
-        const content = readFileSync(file, 'utf8')
+        const content = safeRead(file)
+        if (content === null) continue
+        taranan++
         if (!content.includes('platform_connections')) continue
         if (/\.select\s*\(\s*['"`]\*['"`]\s*\)/.test(content)) {
           ihlaller.push(file.replace(process.cwd(), ''))
@@ -105,6 +132,9 @@ describe('platform token kolonları — istemci erişimi', () => {
       }
     }
 
+    // Nöbetçi SESSİZCE ölmemeli: yarışı tolere etmek, hiç tarama
+    // yapmadan "ihlal yok" demeye dönüşmemeli.
+    expect(taranan, 'istemciye ulaşan hiçbir kaynak dosyası taranamadı').toBeGreaterThan(0)
     expect(ihlaller).toEqual([])
   })
 })

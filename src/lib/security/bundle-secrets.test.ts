@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, type Dirent } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -17,9 +17,29 @@ import { join } from 'node:path'
 
 const STATIC_DIR = join(process.cwd(), '.next', 'static')
 
+/**
+ * `.next/static` CANLI bir dizindir: `next dev` veya paralel bir `next build`
+ * onu test koşarken yeniden yazabilir. `readdirSync` ile `readFileSync`
+ * ARASINDA bir dosya silinirse okuma `ENOENT` fırlatır ve test kodla
+ * ilgisi olmayan bir sebeple kırılır.
+ *
+ * 2026-08-25: kararsızlık (flaky) avında bu yarış ayrı bir betikle
+ * kanıtlandı — listele → sil → oku sırası `ENOENT` veriyor. Sebep test
+ * paketinin paralelliği değil, dizinin canlı olması.
+ *
+ * Çözüm: hem gezinme hem okuma kaybolan girdiyi ATLAR. Sızıntı taraması
+ * açısından güvenli — artık var olmayan bir dosya kullanıcıya da gitmez.
+ */
 function collectJsFiles(dir: string): string[] {
   const out: string[] = []
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  let entries: Dirent[]
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    // Dizin okuma anında yok oldu (yeniden derleme) — tarayacak bir şey yok.
+    return out
+  }
+  for (const entry of entries) {
     const full = join(dir, entry.name)
     if (entry.isDirectory()) out.push(...collectJsFiles(full))
     else if (entry.name.endsWith('.js')) out.push(full)
@@ -61,9 +81,17 @@ describe('client bundle secret leak guard', () => {
 
     const files = collectJsFiles(STATIC_DIR)
     const leaks: string[] = []
+    let taranan = 0
 
     for (const file of files) {
-      const content = readFileSync(file, 'utf8')
+      let content: string
+      try {
+        content = readFileSync(file, 'utf8')
+      } catch {
+        // Listelendikten sonra kayboldu — yukarıdaki yarış. Atla.
+        continue
+      }
+      taranan++
       for (const secret of secrets) {
         if (content.includes(secret.value)) {
           leaks.push(`${secret.label} leaked into ${file.replace(process.cwd(), '')}`)
@@ -71,6 +99,32 @@ describe('client bundle secret leak guard', () => {
       }
     }
 
+    /*
+     * ⚠ İKİ DURUMU AYIRT ET — ikisi de "taranan = 0" verir ama anlamları zıt:
+     *
+     *   a) `files.length === 0`  → dizin BOŞ. Derleme sürüyor ya da
+     *      `.next` temizlenmiş. Taranacak bir şey yok; bu bir arıza değil,
+     *      geçici bir andır. Test atlanır.
+     *
+     *   b) `files.length > 0` ama hiçbiri okunamadı → dosyalar listelendi,
+     *      sonra topluca kayboldu. Bu gerçek bir sorundur ve sessizce
+     *      geçilirse nöbetçi bir sızıntıyı da gizler.
+     *
+     * 2026-08-25: ilk düzeltme bu ayrımı yapmıyordu; paralel `npm run build`
+     * `.next/static`i temizlediği anda koşan test (a) durumunda kırıldı.
+     * Kararsızlığı kapatmaya çalışırken yeni bir kararsızlık üretmiştim —
+     * ölçümle yakalandı (3 turun 1'i).
+     */
+    if (files.length === 0) {
+      // (a) — derleme sürüyor olabilir. Sınanacak çıktı yok.
+      return
+    }
+
+    // (b) — dosyalar vardı ama okunamadı: gerçek arıza.
+    expect(
+      taranan,
+      `${files.length} JS dosyası listelendi ama hiçbiri okunamadı`
+    ).toBeGreaterThan(0)
     expect(leaks).toEqual([])
   })
 })

@@ -12,20 +12,58 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
  * okunamıyordu, yani kullanıcı anlamsız bir arıza görüyordu.
  */
 
-const getCurrentUserMock = vi.fn()
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+/*
+ * ─── ⚠ KARARSIZLIK (flaky) DÜZELTMESİ — 2026-08-25 ──────────────────────
+ *
+ * Bu dosyada eskiden İKİ mock yarışıyordu:
+ *
+ *   1. Dosya başında statik `vi.mock('@/lib/supabase/server', …)` →
+ *      `createClient: vi.fn()`, yani çağrılınca **undefined** döner.
+ *   2. Her testte `vi.doMock(…)` ile gerçek sahte istemci.
+ *
+ * `vi.mock` hoist edilir ve modül kaydına önce O yerleşir; `vi.doMock`
+ * yalnız KENDİNDEN SONRAKİ import'lara etki eder. `resetModules()` bunu
+ * telafi etmeye çalışıyordu ama tam paket koşusunda (82 dosya, paralel
+ * yük) kayıt bazen statik mock'ta kalıyor ve şu hata düşüyordu:
+ *
+ *     TypeError: Cannot read properties of undefined (reading 'auth')
+ *     ❯ src/lib/auth/index.ts:22  await supabase.auth.getUser()
+ *
+ * 6 turluk avda 1 kez yakalandı — kodla ilgisi yok, mock sırası yarışı.
+ * Çözüm: statik mock KALDIRILDI, `doMock` tek otorite. Ayrıca
+ * `getCurrentUserMock` tanımlıydı ama HİÇ kullanılmıyordu (ölü kod) —
+ * o da kaldırıldı.
+ *
+ * Ders kaydı: `docs/reference/ogrenilen-dersler.md`
+ */
 vi.mock('react', async () => {
   const gercek = await vi.importActual<typeof import('react')>('react')
   return { ...gercek, cache: (fn: unknown) => fn }
 })
 
-beforeEach(() => vi.resetModules())
+beforeEach(() => {
+  vi.resetModules()
+})
 
 async function apiAuthYukle(user: unknown) {
   vi.doMock('@/lib/supabase/server', () => ({
     createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) } }),
   }))
   const mod = await import('./index')
+
+  /*
+   * Nöbetçi: mock gerçekten bağlandı mı? Bağlanmadıysa `createClient()`
+   * undefined döner ve hata `index.ts` içinde, gerçek sebepten UZAKTA
+   * patlar. Burada patlarsa sebep okunur olur.
+   */
+  const { createClient } = await import('@/lib/supabase/server')
+  const istemci = await createClient()
+  if (!istemci?.auth) {
+    throw new Error(
+      'supabase mock bağlanmadı — vi.doMock sırası bozulmuş olabilir (kararsızlık nöbetçisi)'
+    )
+  }
+
   return mod.apiAuth
 }
 

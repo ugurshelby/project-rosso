@@ -5,6 +5,7 @@ import { getAppOrigin, oauthCookieOptions } from '@/lib/platform-auth'
 import { encrypt } from '@/lib/crypto/token-cipher'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { fetchSpotifyIdentity, recordSpotifyAccess } from '@/lib/spotify/allowlist'
+import { spotifyKimlikCakismasi } from '@/lib/auth/spotify-kimlik'
 import { ZAMAN_ASIMI_KIMLIK } from '@/lib/fetch/zaman-asimi'
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
@@ -109,6 +110,23 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   // FAZ 6: erişim kaydını aç. 403 aldıysak 'pending' (admin elle eklemeli),
   // /v1/me çalıştıysa kullanıcı zaten allowlist'te → 'active'.
   await recordSpotifyAccess(user.id, identity)
+
+  /*
+   * BACKEND TURU (2026-08-25) — aynı Spotify hesabı birden çok Rosso
+   * kullanıcısına bağlandı mı?
+   *
+   * ⚠ Otomatik BİRLEŞTİRMİYORUZ. Hesap birleştirme geri alınamaz ve
+   * yanlış birleştirme iki kullanıcının dinleme geçmişini kalıcı olarak
+   * karıştırır — Rosso'nun tüm anlatısı *"senin hikâyen"* üstüne kurulu,
+   * karışmış bir geçmiş ürünü anlamsız kılar. Çakışma ölçülür, `system_logs`'a
+   * uyarı olarak düşer, birleştirme kararını insan verir.
+   *
+   * Fire-and-forget: kullanıcı bu kontrolü BEKLEMEZ; bağlantı akışı
+   * gecikmemeli. Sonuç admin panelinde görünür.
+   */
+  if (identity.spotifyUserId) {
+    void spotifyKimlikCakismasi(identity.spotifyUserId)
+  }
 
   // FAZ 2: yeni bağlantı → recently-played + playlist'leri HEMEN çek (Ferzan senaryosu).
   // Yeni üye verisinin cron saatini beklemesin. Fire-and-forget; debounce zaten yeni

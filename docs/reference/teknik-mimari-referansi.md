@@ -164,6 +164,31 @@ duzeltmeleri-TAMAMLANDI.md` → P4.1-worker.)*
 
 - **OAuth bağlantısı:** yalnız Spotify (2026-07-28 plan 07 — YT/Apple kaldırıldı).
 - **Token yönetimi:** `platform-auth.ts` + `token-refresh.ts` — Spotify OAuth refresh.
+
+#### 🔑 Spotify İKİ AYRI KAPIDAN girer (2026-08-25, BACKEND TURU)
+
+| | Uç | Scope | Token nerede |
+|---|---|---|---|
+| **GİRİŞ** | `/api/auth/oauth/spotify` | yalnız `user-read-email` | `auth.identities` |
+| **VERİ** | `/api/spotify/connect` | 9 scope | `platform_connections` |
+
+🔴 **`platform_connections` TEK GERÇEK.** `auth.identities`'teki sağlayıcı
+token'ı **asla okunmaz** — nöbetçi test var (`src/lib/auth/spotify-kimlik.test.ts`).
+İkisi aynı işi yapmıyor: giriş token'ı yalnız `user-read-email` kapsamında,
+dinleme geçmişini zaten okuyamaz; görevi giriş anında biter. `platform_connections`
+ise AES-256-GCM şifreleme, yenileme eşiği, cooldown ve allowlist alanlarını
+taşır. "Hangisi taze?" yanlış sorudur — paylaşılan durum yok, senkron gerekmez.
+
+⚠ **Giriş, veri bağlantısı AÇMAZ.** Spotify'la giren kullanıcının
+`platform_connections` kaydı olmaz; dashboard'ı boş görür. Bu durum ayrıca
+karşılanıyor: `spotify_veri_izni_gerekli` uyarısı (genel "Spotify'ı bağla"
+kartı değil — kullanıcı zaten Spotify'la girdiğini biliyor).
+
+⚠ Hesap birleştirme **otomatik DEĞİL**: `spotify_user_id` ana anahtar, çakışma
+`system_logs`'a `warn` olarak düşer, kararı insan verir (birleştirme geri
+alınamaz ve yanlışı iki kullanıcının geçmişini karıştırır).
+
+Tam gerekçe: `docs/decisions/spotify-giris-saglayicisi-3-soru.md`
 - **Playlist oluşturma** — dinleme geçmişinden Spotify playlist (`spotify-target.ts` +
   `playlists/generate.ts`). ⚠ Platformlar arası TAŞIMA özelliği kaldırıldı (hedefi
   YT/Apple'dı).

@@ -5,30 +5,34 @@
  * doğrulama testleri hep buradan okur. Sağlayıcı eklemek/çıkarmak tek
  * dosyada yapılır.
  *
- * ─── Neden Spotify BU LİSTEDE YOK ───────────────────────────────────────
- * Efendim'in kararında (2026-08-06) *"Google · Apple · Spotify"* geçiyordu.
- * Uygulama sırasında ölçüldü ve Spotify **bilinçli olarak dışarıda
- * bırakıldı**; gerekçe üç maddede:
+ * ─── Spotify NEDEN listede — ve iki akış nasıl ayrılıyor ───────────────
+ * Spotify 2026-08-13'te giriş sağlayıcısı OLDU (Efendim kararı). Bu dosya
+ * bir süre eski gerekçeyi (*"Spotify bilinçli olarak dışarıda"*) anlatmayı
+ * sürdürdü; liste ile yorum çelişiyordu. 2026-08-25 BACKEND TURU'nda karar
+ * gerekçesiyle birlikte netleşti:
  *
- * 1. **İzin uyumsuzluğu.** Rosso'nun Spotify bağlantısı 9 scope istiyor
- *    (`playlist-modify-*`, `user-library-modify`, `ugc-image-upload` …).
- *    Bunu GİRİŞ ekranında istemek, kullanıcıdan daha hesap açmadan
- *    "playlist'lerini değiştirebilirim" onayı almak demek — kayıt
- *    hunisindeki en ağır sürtünme.
+ * Rosso'da Spotify **iki ayrı kapıdan** girer ve ikisi karıştırılmaz:
  *
- * 2. **Çift token yönetimi.** Supabase'in Spotify provider'ı kendi
- *    token'ını `auth.identities`'te tutar. Bizim veri akışımız aynı
- *    hesabın token'ını `platform_connections`'ta yönetiyor (yenileme,
- *    cooldown, scope takibi, AES şifreleme). İki ayrı yerde iki ayrı
- *    Spotify token'ı = *"hangisi taze?"* belirsizliği ve senkron hatası.
+ *   ① GİRİŞ    → `/api/auth/oauth/spotify` → yalnız `user-read-email`
+ *   ② VERİ     → `/api/spotify/connect`    → 9 scope (playlist, kütüphane…)
  *
- * 3. **Karmaşıklık kaynağı ortadan kalkıyor.** Plan *"Spotify kenar
- *    durumu: e-posta gelmeyebilir → `spotify_user_id` ile birleştirme"*
- *    diyordu. Bu sorun yalnız Spotify **giriş** olursa doğar; **bağlantı**
- *    olarak kalırsa hiç doğmaz.
+ * Giriş ekranında 9 scope istemek, kullanıcıdan daha hesap açmadan
+ * *"playlist'lerini değiştirebilirim"* onayı almak olurdu — huninin en dar
+ * yerine en ağır sürtünme. Bedeli kabul edildi: Spotify ile giren kullanıcı
+ * onay ekranını İKİ KEZ görür; ikincisi değeri gördükten sonra verilen
+ * bilinçli bir onaydır.
  *
- * Akış: kullanıcı Google/Apple/e-posta ile GİRER, sonra Spotify'ını
- * BAĞLAR. Mevcut `/api/spotify/connect` akışı olduğu gibi korunur.
+ * Token'lar da ayrı: `auth.identities` KİMLİK KANITI (görevi giriş anında
+ * biter), `platform_connections` VERİ ANAHTARI (AES şifreleme, yenileme
+ * eşiği, cooldown, allowlist). "Hangisi taze?" yanlış sorudur — ikisi aynı
+ * işi yapmıyor, senkronlanacak ortak durum yok. Nöbetçi:
+ * `src/lib/auth/spotify-kimlik.test.ts`.
+ *
+ * ⚠ Giriş akışı `platform_connections` kaydı AÇMAZ. Spotify'la girip
+ * verisini bağlamayan kullanıcı boş dashboard görür; bu durum ayrıca
+ * karşılanıyor (`spotify_veri_izni_gerekli` uyarısı).
+ *
+ * Tam gerekçe: `docs/decisions/spotify-giris-saglayicisi-3-soru.md`
  */
 
 export type AuthProviderId = 'google' | 'apple' | 'spotify'

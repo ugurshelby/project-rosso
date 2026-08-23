@@ -230,6 +230,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           redirectTo: authCallbackUrl(),
           // Mobilde otomatik yönlendirme YOK — URL'i biz açıyoruz.
           skipBrowserRedirect: true,
+          /*
+           * ⚠ `scopes` BİLEREK verilmiyor — Supabase panelindeki ayar
+           * geçerli olsun diye. Spotify girişi için orada yalnız
+           * `user-read-email` tanımlı (BACKEND TURU, 2026-08-25).
+           *
+           * Buraya veri scope'ları (playlist-modify-*, user-library-modify …)
+           * EKLENMEMELİ: giriş ekranında kullanıcıdan daha hesap açmadan
+           * "playlist'lerini değiştirebilirim" onayı istemek olur. Veri
+           * izni ayrı bir akışta, kullanıcı "Spotify'ı bağla" dediğinde
+           * isteniyor.
+           *
+           * Karar: docs/decisions/spotify-giris-saglayicisi-3-soru.md
+           */
         },
       })
 

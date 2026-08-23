@@ -106,17 +106,16 @@ zaten bitmişti, E ayrı faza bırakıldı.
       geçirilir. Kareler hazır: `ekran-goruntuleri/` (üretim betiği:
       `scripts/sayfa-goruntusu.mjs`, viewport viewport, 3 cihaz).
 
-- [ ] **Playlist alt sayfaları** — SİNEMATİK turunda kapsamdaydı, süre
-      yetmedi: detay · mood · `mood/[key]` · create · liked. Ayrıca
-      playlist adı/açıklama/kapak düzenleme panelleri (SOSYAL-IOS turunda
-      çakışma riski nedeniyle bilinçli atlandı).
+> ✅ **2026-08-25 — Playlist alt sayfaları · Journey bento · Mobil profil
+> BİTTİ** (`logs/2026-08-25.md`). Üçü de canlıda ölçülerek doğrulandı:
+> playlist ızgarası 1440px + Anlar 5 kolon + mood sayım çelişkisi (32↔50)
+> kapandı · journey 1 kompozisyon → **4 sahne 4 kompozisyon**, etiket-sahne
+> çelişkisi ve "56% ↓ 56%" kırığı giderildi · mobil profil üç sekmeye
+> ayrıldı + carousel (web ile parite nöbetçisi yazıldı).
 
-- [ ] **Journey bento kompozisyonu** — manşet artık yıla göre değişiyor
-      ama altındaki kart düzeni hâlâ her yılda aynı. Sahne türüne göre
-      (`data-sahne`) kompozisyon da farklılaşmalı.
-
-- [ ] **Mobil profil ekranı** — web'deki Tab composition + Horizontal
-      Carousel deseni React Native'e UYARLANIR (bileşen taşınmaz).
+- [ ] **Playlist DÜZENLEME panelleri** — ad/açıklama/kapak. 2026-08-25
+      turunda kapsam dışıydı (SOSYAL-IOS turundaki çakışma riski hâlâ
+      geçerli, ayrı ele alınmalı).
 
 ---
 
@@ -194,15 +193,19 @@ ve **çalışıyor** — Railway katmanı ek bir sinyal olarak sonradan takılı
 - [x] **Doğrulama:** web+mobil type-check temiz · auth testleri 39/39 ·
       mobil 227/227 · build geçti · lint (kendi dosyalarımda) 0 hata.
 
-- [ ] 🔴 **BACKEND TURU — Spotify giriş sağlayıcısının 3 açık sorusu**
-  ```
-  ① Giriş akışı hangi scope'ları isteyecek? (veri bağlantısı 9 scope
-    istiyor; giriş için `user-read-email` yeterli olmalı)
-  ② Aynı hesabın token'ı `auth.identities` VE `platform_connections`'ta
-    olacak — hangisi taze sayılacak, nasıl senkronlanacak?
-  ③ Spotify e-posta vermezse hesap birleştirme nasıl olacak?
-    (`spotify_user_id` ile mi?)
-  ```
+> ✅ **2026-08-25 — BACKEND TURU BİTTİ, üç soru da kapandı.**
+> Karar: `[decisions/spotify-giris-saglayicisi-3-soru.md](../decisions/spotify-giris-saglayicisi-3-soru.md)`
+> ① giriş yalnız `user-read-email` · ② `platform_connections` TEK GERÇEK
+> (`auth.identities` token'ı asla okunmaz — nöbetçi test var) · ③
+> `spotify_user_id` ana anahtar, otomatik birleştirme YOK (çakışma
+> `system_logs`'a raporlanır).
+>
+> Ayrıca kararın doğurduğu yeni durum kapatıldı: Spotify ile girip veri
+> bağlamayan kullanıcıya özel çağrı (`spotify_veri_izni_gerekli`).
+>
+> 🔴 **Efendim'e kalan tek şart:** Supabase panelinde Spotify provider'ının
+> **Scopes alanına yalnız `user-read-email`** yazılmalı. 9 scope yazılırsa
+> ① kararı bozulur ve giriş ekranında ağır onay çıkar.
 
 ---
 
@@ -265,6 +268,19 @@ ve **çalışıyor** — Railway katmanı ek bir sinyal olarak sonradan takılı
 - [ ] ⏸ **SMTP → Resend** — Efendim bekletiyor (Gmail SMTP geçici iş görüyor).
   ```
   SMTP gelince KVKK export'u maile bağla + otomatik ZIP.
+  ```
+- [ ] 🗑 **Silme onayı — 2 ölü CSS modülü** (2026-08-25 ölçümü):
+  ```
+  `src/components/playlists/migrate-panel.module.css` ve
+  `migration-queue.module.css` — ikisini de içeri aktaran bir bileşen YOK,
+  TSX karşılıkları da yok. Dosya başlarına gerekçe yazıldı, silinmedi.
+  Önceki turdan kalan 6 ölü dosya + `jose`/`next-themes` bağımlılıkları da
+  aynı onayı bekliyor.
+  ```
+- [ ] 📱 **Mobil bağımlılık güncellemesi** — `expo-constants` dâhil 2 paket
+  ```
+  güncel değil (`mobile:doctor` uyarısı). Bağımlılık güncellemesi onay
+  ister (project rules §6).
   ```
 - [ ] `rosso-admin` **dağıtım dalı kanıtlanmadı** — ayrı Vercel projesi,
   ```

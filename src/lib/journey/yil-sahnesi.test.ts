@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { yilSahnesi, yolculukUclari, mansetOlcegi } from './yil-sahnesi'
+import {
+  yilSahnesi,
+  yolculukUclari,
+  mansetOlcegi,
+  etiketSahneyleCelisiyorMu,
+} from './yil-sahnesi'
 import type { JourneyYear } from './read'
 
 /**
@@ -180,5 +185,51 @@ describe('mansetOlcegi', () => {
   it('makul tipografi aralığında kalır', () => {
     expect(mansetOlcegi(0)).toBeGreaterThanOrEqual(5)
     expect(mansetOlcegi(1)).toBeLessThanOrEqual(12.5)
+  })
+})
+
+/**
+ * ─── Etiket ↔ sahne çelişkisi (2026-08-25, journey turu) ────────────────
+ *
+ * Canlı ölçümde aynı yılın başlığı ile kompozisyonu birbirini yalanlıyordu:
+ *   2021 → sahne `sakin`   · etiket "Keşif Patlaması"
+ *   2026 → sahne `dagilma` · etiket "Sadakat Dönemi"
+ * Ayrıca 2020 ve 2021 aynı etiketi taşıyordu.
+ *
+ * Sebep: iki bağımsız sınıflandırıcı — etiket SABİT eşik (`palette.ts`),
+ * sahne KIYAS (`yil-sahnesi.ts`). Aynı yıla iki ad veriyorlardı.
+ */
+describe('etiketSahneyleCelisiyorMu', () => {
+  it('etiket ile sahne uyuşuyorsa çelişki yok', () => {
+    expect(etiketSahneyleCelisiyorMu('MAKSİMUM HACİM', 'hacim')).toBe(false)
+    expect(etiketSahneyleCelisiyorMu('KEŞİF PATLAMASI', 'kesif')).toBe(false)
+    expect(etiketSahneyleCelisiyorMu('SADAKAT DÖNEMİ', 'baglilik')).toBe(false)
+  })
+
+  it('🔴 ölçülen iki gerçek çelişkiyi yakalar', () => {
+    // 2021 — sakin bir yılda "patlama" olmaz.
+    expect(etiketSahneyleCelisiyorMu('KEŞİF PATLAMASI', 'sakin')).toBe(true)
+    // 2026 — dağılma ile sadakat zıt iki hikâye.
+    expect(etiketSahneyleCelisiyorMu('SADAKAT DÖNEMİ', 'dagilma')).toBe(true)
+  })
+
+  it('tür adı bir sahne İDDİA ETMEZ — hangi sahnede olursa olsun kalır', () => {
+    /*
+     * "HİP-HOP DÖNEMİ" yalnız o yıl neyin baskın olduğunu söyler; hacim,
+     * keşif ya da dağılma iddiası taşımaz. Gizlemek bilgi kaybı olurdu.
+     */
+    for (const sahne of ['hacim', 'kesif', 'baglilik', 'dagilma', 'sakin'] as const) {
+      expect(etiketSahneyleCelisiyorMu('HİP-HOP DÖNEMİ', sahne)).toBe(false)
+      expect(etiketSahneyleCelisiyorMu('POP', sahne)).toBe(false)
+    }
+  })
+
+  it('boş etiket çelişki sayılmaz', () => {
+    expect(etiketSahneyleCelisiyorMu('', 'sakin')).toBe(false)
+  })
+
+  it('küçük harfli etiket de yakalanır', () => {
+    // Etiket biçimlendirmeden geçebilir; karşılaştırma buna dayanıklı olmalı.
+    expect(etiketSahneyleCelisiyorMu('Keşif Patlaması', 'sakin')).toBe(true)
   })
 })

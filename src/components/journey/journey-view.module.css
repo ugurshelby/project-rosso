@@ -398,6 +398,57 @@
   .cellDiscovery { grid-column: span 2; grid-row: span 1; }
   .cellVolume    { grid-column: span 4; grid-row: span 1; }
   .cellMosaic    { grid-column: span 6; }
+
+  /* ── Sahneye göre KOMPOZİSYON (2026-08-25) ──────────────────────────────
+     Manşet yıla göre değişiyordu ama kart düzeni her yılda BİREBİR aynıydı:
+     2020 (keşif yılı) ile 2025 (hacim yılı) aynı ızgarayı paylaşıyordu.
+     `yil-sahnesi.ts`in açtığı soru buydu — *"bir yolculuk filmi her sahneyi
+     aynı çekim ölçeğiyle çekmez"* — ama cevap yalnız TİPOGRAFİDE verilmişti
+     (manşet boyu, opaklık). Yerleşim sabit kaldığı için sayfada aşağı
+     inerken yıllar hâlâ aynı ritimde geçiyordu.
+
+     İlke — mevcut "Tekrarı kes" kuralının ızgaradaki karşılığı:
+     **manşet bir sinyali sahiplendiyse, o sinyalin kartı KÜÇÜLÜR; sahneye
+     girmeyen kart büyür.** Manşet sayıyı zaten dev basıyor; kart aynı şeyi
+     ikinci kez kaplamak yerine yerini komşusuna bırakır.
+
+     Böylece her sahne farklı bir çekim ölçeği alır:
+       hacim    → dinleme manşette  → Volume geri çekilir, Discovery açılır
+       kesif    → keşif manşette    → Discovery geri çekilir, Volume açılır
+       baglilik → tekrar manşette   → tür kartı öne çıkar (neye bağlanmış?)
+       dagilma  → çeşitlilik manşette → tür kartı sadeleşir, sayılar açılır
+       sakin    → iddia yok         → dengeli, nefesli düzen
+
+     ⚠ Toplam her satırda 6 birim kalır — `dense` akışıyla birlikte boşluk
+     doğmaz (2026-07-13'te "kart kesiliyor" şikayetinin kaynağı buydu). */
+
+  /* Hacim yılı: dinleme manşette. Kart yerini keşfe bırakır. */
+  .yearBlock[data-sahne='hacim'] .cellVolume    { grid-column: span 2; }
+  .yearBlock[data-sahne='hacim'] .cellDiscovery { grid-column: span 4; }
+
+  /* Keşif yılı: keşif manşette — varsayılan 2/4 zaten doğru yönde,
+     ama tür kartı yükselir: "neyi keşfetmiş?" sorusu öne çıkar. */
+  .yearBlock[data-sahne='kesif'] .cellGenre     { grid-column: span 4; }
+  .yearBlock[data-sahne='kesif'] .cellDiscovery { grid-column: span 2; }
+  .yearBlock[data-sahne='kesif'] .cellVolume    { grid-column: span 6; }
+
+  /* Bağlılık yılı: az şeye gömülmüş. "Neye?" sorusunun cevabı tür
+     kartında — tam genişlik alır, sayılar altında eşit paylaşır. */
+  .yearBlock[data-sahne='baglilik'] .cellGenre     { grid-column: span 6; grid-row: span 1; }
+  .yearBlock[data-sahne='baglilik'] .cellDiscovery { grid-column: span 3; }
+  .yearBlock[data-sahne='baglilik'] .cellVolume    { grid-column: span 3; }
+
+  /* Dağılma yılı: çeşitlilik manşette. Tür kartı sadeleşir (dar), sayılar
+     genişler — dağılmayı anlatan şey sayının kendisi değil, yayılması. */
+  .yearBlock[data-sahne='dagilma'] .cellGenre     { grid-column: span 2; grid-row: span 1; }
+  .yearBlock[data-sahne='dagilma'] .cellDiscovery { grid-column: span 4; }
+  .yearBlock[data-sahne='dagilma'] .cellVolume    { grid-column: span 6; }
+
+  /* Sakin yıl: iddia yok. Üç kart dengeli durur — sessizlik de bir
+     kompozisyondur (recap-journey-design.md §6: "boşluk konuşur"). */
+  .yearBlock[data-sahne='sakin'] .cellGenre     { grid-column: span 6; grid-row: span 1; }
+  .yearBlock[data-sahne='sakin'] .cellDiscovery { grid-column: span 3; }
+  .yearBlock[data-sahne='sakin'] .cellVolume    { grid-column: span 3; }
 }
 
 /* Cam katman — kanonik Liquid Glass token'ları (dashboard-design.md ile aynı

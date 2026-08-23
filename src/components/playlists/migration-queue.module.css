@@ -1,3 +1,16 @@
+/* 🪦 ÖLÜ DOSYA — SİLİNMEDİ (silme Efendim'in onayına tabi, CLAUDE.md §6)
+
+   Bu modülü içeri aktaran bir bileşen YOK (2026-08-25 ölçümü:
+   `migration-queue.module` src genelinde 0 kez geçiyor, TSX karşılığı da
+   yok). Taşıma kuyruğu arayüzü hiç yazılmamış ya da kaldırılmış.
+
+   Playlist alt sayfaları turunda (2026-08-25) dokunma geri bildirimi
+   eklenirken fark edildi: kural yazıldı, sonra "bu sınıfı kim kullanıyor?"
+   diye ölçüldü ve hiç kullanılmadığı görüldü — değişiklik geri alındı.
+   Ölü koda stil eklemek boşa iştir ve dosyayı canlı gösterir.
+
+   Efendim onaylarsa silinecek. */
+
 /* Taşıma kuyruğu paneli (FAZ YT-2 UI) — mevcut Rosso dili (Araçlar bölümüyle uyumlu). */
 
 .panel {

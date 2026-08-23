@@ -47,6 +47,30 @@ export default async function MoodDetailPage({ params }: PageProps) {
   const preparing = pkg === null
   const tracks = pkg ?? []
 
+  /*
+   * 🔴 SAYIM TEK ÖLÇÜDEN GELİR (2026-08-25, playlist turu).
+   *
+   * Kırık canlıda ölçüldü: hero **"32 şarkı"**, listenin üstü **"50 şarkı"**.
+   * Aynı sayfada iki farklı sayı — kullanıcı hangisine inanacağını bilemez.
+   *
+   * Sebep: iki taraf aynı veriden FARKLI yöntemle sayıyordu.
+   *   • Hero        → `tracks.length - hiddenTrackIds.length`  (çıkarma)
+   *   • Workspace   → gizli KİMLİKLERİ satırlarla eşleştirip filtreleme
+   *
+   * Çıkarma, gizli kimliğin listede gerçekten bulunduğunu VARSAYAR. Paket
+   * cron'la tazelendiğinde eski gizlenen şarkı listeden düşer ama kaydı
+   * `hidden_track_ids`te kalır — o an çıkarma fazladan siler. Ölçümde tam
+   * bu görüldü: 18 gizli kimlik vardı, HİÇBİRİ listede yoktu ("Hepsini
+   * geri al" düğmesi bile çıkmıyordu), hero yine de 18 eksik yazıyordu.
+   *
+   * Çözüm: hero da workspace ile AYNI ölçüyü kullanır — gerçekten eşleşen
+   * satırları say. Kaynak tek, sonuç tek.
+   */
+  const gizliKimlikler = new Set(calismaAlani.hiddenTrackIds)
+  const gorunenSarkiSayisi = tracks.filter(
+    (t) => t.trackId && !gizliKimlikler.has(t.trackId),
+  ).length
+
   // Mood şarkılarını TrackTable'ın beklediği satır şekline map et.
   const trackRows = tracks.map((t, i) => ({
     position: i,
@@ -75,7 +99,7 @@ export default async function MoodDetailPage({ params }: PageProps) {
         moodKey={mood.key}
         title={mood.title}
         tagline={mood.tagline}
-        trackCount={tracks.length - calismaAlani.hiddenTrackIds.length}
+        trackCount={gorunenSarkiSayisi}
         exportedAt={calismaAlani.exportedAt}
         exportedPlaylistId={calismaAlani.exportedPlaylistId}
         weeklySyncEnabled={calismaAlani.weeklySyncEnabled}

@@ -137,6 +137,7 @@
   font: inherit;
   font-size: var(--text-xs);
   cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, transform 80ms ease;
 }
 
 .bulkBtn:hover:not(:disabled) {
@@ -176,7 +177,7 @@
   font-size: var(--text-sm);
   text-align: start;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background 120ms ease, color 120ms ease, transform 80ms ease;
 }
 
 .item:hover {
@@ -265,4 +266,22 @@
     width: 100%;
     justify-content: flex-start;
   }
+}
+
+/* ─── iOS dokunma geri bildirimi (dashboard-design.md §3.2-c md.1) ────────
+   "Geri bildirim basma ANINDA gelir, bırakınca değil." Bekleyen buton ölü
+   hisseder. Bu blok FAZ SOSYAL-IOS turunda dashboard/sosyal/recap'e
+   uygulanmıştı; playlist alt sayfaları o turda kapsam dışı kalmıştı
+   (2026-08-25 ölçümü: 15 CSS modülünün 12'sinde `:active` yoktu).
+
+   Ölçek 0.96–0.97: küçük öğede daha az, büyük yüzeyde daha çok ezilme
+   hissi verir. Süre 80ms — basma anıyla eşzamanlı algılanır.
+   `:not(:disabled)` şart: pasif buton basılmış gibi davranmamalı. */
+
+.bulkBtn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.item:active {
+  transform: scale(0.99);
 }

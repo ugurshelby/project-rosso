@@ -98,12 +98,20 @@
   padding: var(--space-10) var(--space-8);
 }
 
-/* FAZ DASHBOARD-REDESIGN (2026-08-13): `/dashboard` sayfası geniş ekranda
-   3-kolonlu Bento'ya geçtiği için kendi container'ına ihtiyaç duyar — diğer
-   dashboard rotaları (`/taste`, `/playlists` vb.) `.content`in 1100px'ini
-   korur, yalnız Ana Sayfa 1440px'e genişler (Efendim: masaüstünde sağda
-   kalan %40 boş alan giderilir). */
-.contentDashboard {
+/* Geniş kapsayıcı — IZGARA tabanlı sayfalar için.
+
+   FAZ DASHBOARD-REDESIGN (2026-08-13): `/dashboard` 3-kolonlu Bento'ya
+   geçince açıldı (Efendim: *"masaüstünde sağda kalan %40 boş alan
+   giderilir"*).
+
+   2026-08-25 playlist turunda genişletildi: 1920px'de `/playlists/mood`
+   kartları 1100px'e sıkışıyor, 5 kolon çıkıyor ve sayfanın alt yarısı boş
+   kalıyordu — oysa ızgara `auto-fill` ile sütun sayısını kendisi ayarlıyor.
+
+   ⚠ Ölçüt "sayfa önemli mi" DEĞİL, içerik ızgara mı: okuma ağırlıklı
+   sayfalar (`/taste`, `/recap`, `/settings`) 1100px'te kalır — geniş satır
+   okumayı zorlaştırır. Rota listesi `dashboard-shell.tsx`te. */
+.contentGenis {
   max-width: 1440px;
 }
 

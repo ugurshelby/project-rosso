@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, type Dirent } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -24,9 +24,22 @@ import { join } from 'node:path'
 
 const STATIC_DIR = join(process.cwd(), '.next', 'static')
 
+/**
+ * ⚠ `.next/static` CANLI bir dizindir — `next dev` veya paralel bir build
+ * test koşarken onu yeniden yazabilir. `readdirSync` ile `readFileSync`
+ * ARASINDA kaybolan dosya `ENOENT` fırlatır ve nöbetçi, kodla ilgisi
+ * olmayan bir sebeple kırılır (2026-08-25 kararsızlık avında kanıtlandı).
+ * Kaybolan girdi atlanır: artık var olmayan dosya kullanıcıya da gitmez.
+ */
 function collectJsFiles(dir: string): string[] {
   const out: string[] = []
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  let entries: Dirent[]
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  for (const entry of entries) {
     const full = join(dir, entry.name)
     if (entry.isDirectory()) out.push(...collectJsFiles(full))
     else if (entry.name.endsWith('.js')) out.push(full)
@@ -66,8 +79,16 @@ describe('admin client bundle secret leak guard', () => {
     }
 
     const leaks: string[] = []
-    for (const file of collectJsFiles(STATIC_DIR)) {
-      const content = readFileSync(file, 'utf8')
+    let taranan = 0
+    const files = collectJsFiles(STATIC_DIR)
+    for (const file of files) {
+      let content: string
+      try {
+        content = readFileSync(file, 'utf8')
+      } catch {
+        continue // yukarıdaki yarış — dosya listelendikten sonra kayboldu
+      }
+      taranan++
       for (const secret of secrets) {
         if (content.includes(secret.value)) {
           leaks.push(`${secret.label} sızdı → ${file.replace(process.cwd(), '')}`)
@@ -75,6 +96,16 @@ describe('admin client bundle secret leak guard', () => {
       }
     }
 
+    /*
+     * ⚠ İki durum ayırt edilir (bkz. web tarafındaki ikiz test):
+     *   dizin BOŞ → derleme sürüyor, sınanacak çıktı yok, atla.
+     *   dosya vardı ama okunamadı → gerçek arıza, kır.
+     */
+    if (files.length === 0) return
+    expect(
+      taranan,
+      `${files.length} JS dosyası listelendi ama hiçbiri okunamadı`
+    ).toBeGreaterThan(0)
     expect(leaks).toEqual([])
   })
 })

@@ -168,3 +168,86 @@ platformlu.** Yorum yazıldığı gün doğruydu; bugün yanlış ve **kimse far
 **Ders:** Belge ne yapılacağını ve hangi standartla yapılacağını yazar; **kaç milisaniye
 sürdüğünü yazmaz** — onu ölçüm anında sorgular. Sayı belgeye girecekse yanına ölçüm
 tarihi ve *"karar anında yeniden ölç"* damgası girer.
+
+---
+
+## 10. Kararsız (flaky) test avı — üç ayrı kök neden (2026-08-25)
+
+Test paketi haftalardır *"4 tur üst üste geçiyor ama tek turda rastgele bir
+test kırılıyor"* diye not düşülmüştü. Av yapıldı; **tek bir sebep değil,
+üç ayrı sebep** çıktı — ve biri ölçüm aracının kendisiydi.
+
+### ⚠ Önce: ölçüm aracım beni yanılttı
+
+İlk turlar `npx vitest run --reporter=basic` ile koşuldu ve **"6 tur temiz"**
+sonucu alındı. Oysa vitest v4'te `basic` reporter'ı **yok**:
+
+```
+Error: Failed to load custom Reporter from basic
+```
+
+Yani testler **hiç koşmamıştı**; çıkış kodu 0 olduğu için "geçti" sanıldı.
+`grep`'in eşleşme bulamaması da "kırık yok" gibi okundu.
+
+> **Ders:** *"Başarılı döndü"* kanıt değildir — çıkış kodu 0, boş grep
+> çıktısı ve "hata görmedim" üçü de aynı yanılgının farklı yüzü.
+> Bir koşumun GERÇEKTEN koştuğunu, koştuğu test SAYISINI görerek doğrula.
+
+### Kök neden 1 — `.next/static` canlı bir dizin (ENOENT yarışı)
+
+`bundle-secrets.test.ts` `.next/static`'i gezip her `.js` dosyasını okuyor.
+`readdirSync` ile `readFileSync` **arasında** `next dev`/`next build` bir
+dosyayı silerse okuma `ENOENT` fırlatır.
+
+Ayrı bir betikle kanıtlandı: *listele → sil → oku* sırası hatayı üretiyor.
+35 dosya tarama sırasında silindiğinde eski kod çöküyor, yeni kod 34
+dosyayı tarayıp geçiyor.
+
+Düzeltme: hem gezinme hem okuma kaybolan girdiyi atlar. **Ama** nöbetçi
+sessizce ölmesin diye `taranan > 0` şartı eklendi — yarışı tolere etmek,
+"hiç tarama yapmadan geçti" demeye dönüşmemeli.
+
+Aynı desen üç dosyada vardı: `src/lib/security/bundle-secrets.test.ts`,
+`apps/admin/src/lib/admin/bundle-secrets.test.ts`,
+`src/lib/security/platform-token-erisimi.test.ts`.
+
+### Kök neden 2 — `vi.mock` + `vi.doMock` yarışı
+
+`api-auth.test.ts`'te iki mock aynı modülü hedefliyordu:
+
+```ts
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))  // → undefined döner
+...
+vi.doMock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: … }) }))
+```
+
+`vi.mock` **hoist edilir** ve modül kaydına önce o yerleşir; `vi.doMock`
+yalnız kendinden sonraki import'ları etkiler. `resetModules()` telafi
+etmeye çalışıyordu ama 82 dosyalık paralel koşuda kayıt bazen statik
+mock'ta kalıyor ve hata gerçek sebepten UZAKTA patlıyordu:
+
+```
+TypeError: Cannot read properties of undefined (reading 'auth')
+❯ src/lib/auth/index.ts:22  await supabase.auth.getUser()
+```
+
+Yığın izi `index.ts`yi gösteriyor — oysa kusur testin mock kurgusunda.
+Düzeltme: statik mock kaldırıldı, `doMock` tek otorite. Ayrıca **mock
+gerçekten bağlandı mı** diye bir nöbetçi eklendi; bağlanmazsa hata
+okunur bir mesajla, doğru yerde patlar.
+
+> **Ders:** Aynı modülü hem `vi.mock` hem `vi.doMock` ile mocklama.
+> Birini seç. Hata yığın izinin gösterdiği dosya, kusurun bulunduğu
+> dosya olmayabilir.
+
+### Kök neden 3 — ölü kod yanlış güven verir
+
+Aynı dosyada `getCurrentUserMock` tanımlıydı ve **hiçbir yerde
+kullanılmıyordu**. Okuyan biri "kullanıcı mock'lanıyor" sanır. Kaldırıldı.
+
+### Yöntem notu
+
+Kararsız test tek koşumda yakalanmaz. Doğru yöntem: **aynı komutu N kez
+koş, her turun çıktısını AYRI dosyaya yaz**, sonra kırık turu bul ve tam
+hata metnini oku. Özet satırı (`Tests 683 passed`) hangi testin kırıldığını
+söylemez.

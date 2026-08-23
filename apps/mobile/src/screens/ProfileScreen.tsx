@@ -4,19 +4,19 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   Card,
-  CinematicCard,
   Divider,
   EmptyState,
   FadeIn,
   Screen,
   ScreenScroll,
   SectionHeader,
+  SegmentedControl,
   SettingRow,
   SkeletonCard,
   StatTile,
   Text,
 } from '@/components/ui'
-import { CatalogRow, CatalogRowStatic } from '@/components/catalog'
+import { Carousel, type CarouselItem } from '@/components/ui'
 import { UserAvatar } from '@/components/user-avatar'
 import { useMyProfile } from '@/lib/queries'
 import { useStatsPackage } from '@/lib/packages'
@@ -53,12 +53,47 @@ import { goToCreatePlaylist, goToSocial } from '@/navigation/cross-tab'
  * **aynı kaynaktan** geliyor. Ekranlar birleştirilmedi çünkü buranın ek işi
  * var (Ayarlar/Veri/Otomasyonlar girişleri) — ama **veri şablonu tek**.
  *
+ * ## 📑 FAZ PROFİL-REDESIGN — Tab composition + Carousel (2026-08-25)
+ *
+ * Web'de bu ekran <720px'te üç sekmeye ayrılıyor (Özet · Müzik · İstatistik)
+ * ve "en çok dinledikleri" yatay carousel oluyor. Gerekçesi web tarafında
+ * *"Endless Stack Problemi"* diye yazılı: mobilde tüm kartları dikey yığmak
+ * kullanıcıyı sonsuz bir kaydırmaya mahkûm ediyor.
+ *
+ * Mobilde AYNI sorun vardı ve çözülmemişti — bu ekran 6 bloğu üst üste
+ * diziyordu (kimlik → takip → dinleme → top listeler → hesap → sosyal).
+ *
+ * ⚠ Bileşen TAŞINMADI, desen UYARLANDI (`feedback_mevcut_bileseni_yeniden_kullan`
+ * "X gibi olsun = X'in bileşenlerini kullan" — ama platform sınırında
+ * bileşen değil DESEN taşınır):
+ *   • Segmented control → mobilde zaten vardı (`SegmentedControl`), yeniden
+ *     yazılmadı; web'le aynı iOS dili (kayan pill, kritik sönümlü spring).
+ *   • Carousel → webde CSS `scroll-snap`; RN'de karşılığı `ScrollView
+ *     horizontal` + `snapToInterval`. Ölçüler webden birebir (104/88/12).
+ *
+ * Sekme grupları web ile AYNI — iki platformda farklı gruplama, aynı ürünü
+ * iki farklı zihin haritasıyla öğretmek olurdu.
+ *
  * ⚠ `useStatsPackage` de duruyor: RPC'nin `listening_minutes_1y`'i "son 1 yıl",
  *   paket ise "tüm zamanlar" veriyor (ölçülmüş fark: 279.186 dk vs 35.508 dk,
  *   8 kat). Kendi profilinde tüm zamanlar daha anlamlı — ikisi de gösteriliyor.
  */
+/**
+ * Sekmeler web ile AYNI — `public-profile-view.tsx` `PROFILE_TABS`.
+ * Aynı ürünü iki platformda farklı gruplamak, kullanıcıya iki ayrı zihin
+ * haritası öğretmek olurdu.
+ */
+type ProfilSekmesi = 'ozet' | 'muzik' | 'istatistik'
+
+const PROFIL_SEKMELERI: { value: ProfilSekmesi; label: string }[] = [
+  { value: 'ozet', label: 'Özet' },
+  { value: 'muzik', label: 'Müzik' },
+  { value: 'istatistik', label: 'İstatistik' },
+]
+
 export function ProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HomeStackParams>>()
+  const [sekme, setSekme] = React.useState<ProfilSekmesi>('ozet')
   const profile = useMyProfile()
   const stats = useStatsPackage()
 
@@ -147,9 +182,25 @@ export function ProfileScreen() {
               </View>
             </FadeIn>
 
+            {/* ── Sekme şeridi (FAZ PROFİL-REDESIGN, 2026-08-25) ──
+                Kimlik HER sekmede görünür — kim olduğun sekmeye bağlı değil.
+                Sekmeler yalnız kimliğin ALTINDAKİ içeriği değiştirir. */}
+            <FadeIn delay={20}>
+              <View style={styles.sekmeSeridi}>
+                <SegmentedControl
+                  options={PROFIL_SEKMELERI}
+                  value={sekme}
+                  onChange={setSekme}
+                  label="Profil bölümü"
+                />
+              </View>
+            </FadeIn>
+
+            {/* ══ ÖZET ══════════════════════════════════════════════════ */}
             {/* ── Takip sayıları ──
                 🪞 Başkasının profilinde vardı, kendi profilinde yoktu.
                 Veri yoksa kart GİZLENMEZ, "0" gösterir (tam ayna kuralı). */}
+            {sekme === 'ozet' ? (
             <FadeIn delay={30}>
               <View style={styles.tileRow}>
                 <StatTile
@@ -164,9 +215,29 @@ export function ProfileScreen() {
                 />
               </View>
             </FadeIn>
+            ) : null}
 
+            {/* ══ İSTATİSTİK ════════════════════════════════════════════ */}
             {/* ── Dinleme sayıları ── */}
-            {s ? (
+            {/*
+              ⚠ Boş sekme YASAK (mobil-design.md §8 · `feedback_yeni_yuzey_denetim_bosluklari`
+              "sessiz hata"): sekmeye basıp hiçbir şey görmemek, kullanıcıya
+              uygulamanın kırıldığını düşündürür. Veri yoksa NEDEN yok
+              söylenir — bu bir hata değil, bir durum.
+            */}
+            {sekme === 'istatistik' && !s ? (
+              <FadeIn delay={30}>
+                <View style={styles.bosSekme}>
+                  <EmptyState
+                    icon="stats-chart-outline"
+                    title="İstatistikler hazırlanıyor"
+                    body="Dinleme verin işlendikçe burası dolacak."
+                  />
+                </View>
+              </FadeIn>
+            ) : null}
+
+            {sekme === 'istatistik' && s ? (
               <FadeIn delay={60}>
                 <View style={styles.tileRow}>
                   <StatTile value={formatHours(s.total_ms)} label="Saat dinleme" style={styles.tile} />
@@ -179,41 +250,56 @@ export function ProfileScreen() {
               </FadeIn>
             ) : null}
 
-            {/* ── En çok dinledikleri ──
+            {/* ══ MÜZİK ═════════════════════════════════════════════════ */}
+            {/* ── Profilinde görünenler ──
                 🪞 Başkasının profilinde vardı; kendi profilinde YOKTU. Oysa
                 bu, profilin en çok bakılan bölümü — kullanıcı kendi profilinin
-                başkalarına nasıl göründüğünü buradan anlıyor. */}
-            {a && a.topTracks.length > 0 ? (
-              <FadeIn delay={90}>
-                <View style={styles.section}>
-                  <SectionHeader title="Profilinde görünenler" />
-                  <CinematicCard>
-                    {a.topTracks.map((t, i) => (
-                      <React.Fragment key={t.trackId ?? `${t.title}-${i}`}>
-                        {i > 0 ? <Divider /> : null}
-                        {t.trackId ? (
-                          <CatalogRow
-                            index={t.rank}
-                            title={t.title}
-                            subtitle={t.artist}
-                            onPress={() =>
-                              navigation.navigate('TrackDetail', {
-                                trackId: t.trackId as string,
-                                title: t.title,
-                              })
-                            }
-                          />
-                        ) : (
-                          <CatalogRowStatic index={t.rank} title={t.title} subtitle={t.artist} />
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </CinematicCard>
+                başkalarına nasıl göründüğünü buradan anlıyor.
+
+                ⚠ Dikey listeden YATAY carousel'e geçti (2026-08-25): 5 satır
+                ekranın yarısını yiyor ve altındaki her şeyi aşağı itiyordu.
+                Web'in <720px'te yaptığının aynısı. */}
+            {sekme === 'muzik' && !(a && a.topTracks.length > 0) ? (
+              <FadeIn delay={30}>
+                <View style={styles.bosSekme}>
+                  <EmptyState
+                    title="Profilinde henüz şarkı yok"
+                    body="Spotify'ını bağladıktan sonra en çok dinlediklerin burada görünür."
+                  />
                 </View>
               </FadeIn>
             ) : null}
 
-            {/* ── Hesap ── */}
+            {sekme === 'muzik' && a && a.topTracks.length > 0 ? (
+              <FadeIn delay={90}>
+                <View style={styles.section}>
+                  <SectionHeader title="Profilinde görünenler" />
+                  <Carousel
+                    accessibilityLabel="En çok dinlediğin şarkılar"
+                    items={a.topTracks.map(
+                      (t, i): CarouselItem => ({
+                        key: t.trackId ?? `${t.title}-${i}`,
+                        title: t.title,
+                        subtitle: t.artist,
+                        rank: t.rank,
+                        onPress: t.trackId
+                          ? () =>
+                              navigation.navigate('TrackDetail', {
+                                trackId: t.trackId as string,
+                                title: t.title,
+                              })
+                          : undefined,
+                      }),
+                    )}
+                  />
+                </View>
+              </FadeIn>
+            ) : null}
+
+            {/* ── Hesap ──
+                Özet sekmesinde: hesap işleri profilin "ana kapısı", müzik
+                ya da istatistik bakarken araya girmemeli. */}
+            {sekme === 'ozet' ? (
             <FadeIn delay={120}>
               <View style={styles.section}>
                 <SectionHeader title="Hesabın" />
@@ -242,7 +328,10 @@ export function ProfileScreen() {
               </View>
             </FadeIn>
 
+            ) : null}
+
             {/* ── Sosyal ── */}
+            {sekme === 'ozet' ? (
             <FadeIn delay={150}>
               <View style={styles.section}>
                 <SectionHeader title="Sosyal" />
@@ -256,6 +345,7 @@ export function ProfileScreen() {
                 </Card>
               </View>
             </FadeIn>
+            ) : null}
           </>
         )}
       </ScreenScroll>
@@ -268,6 +358,13 @@ const styles = StyleSheet.create({
   name: { textAlign: 'center', marginTop: space[4] },
   identity: { textAlign: 'center', marginTop: space[3] },
   bio: { textAlign: 'center', marginTop: space[3], paddingHorizontal: space[4] },
+
+  /* Sekme şeridi kimlikten sonra nefes alsın; web'de de kimlik ile sekme
+     arasında belirgin bir boşluk var (`.tabStrip { margin-top: space-6 }`). */
+  sekmeSeridi: { marginTop: space[6] },
+
+  /* Boş sekme: şeritten sonra nefes, ortada durur. */
+  bosSekme: { marginTop: space[8] },
 
   tileRow: { flexDirection: 'row', gap: space[3], marginTop: space[6] },
   tile: { flex: 1 },

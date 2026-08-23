@@ -208,3 +208,20 @@
     gap: var(--space-1);
   }
 }
+
+/* ─── Anlar ızgarası — 10 SABİT kart (2026-08-25, playlist turu) ──────────
+   `playlists.module.css`in genel `.grid`i `auto-fill` kullanır: pencere
+   genişledikçe sütun ekler. Kütüphane için doğru (kart sayısı değişken),
+   Anlar için değil — burada kart sayısı **her zaman 10**.
+
+   Ölçüldü: geniş kapsayıcıya (1440px) geçince auto-fill 6 sütun üretti ve
+   ikinci satır 6+4 kaldı — sağda iki boş hücre, ızgara yarım kesilmiş gibi
+   duruyordu. 10 sayısı 5'e tam bölünür: 5+5 iki dolu satır verir.
+
+   Sabit sütun sayısı burada bir kısıt değil, içeriğin kendi ölçüsü.
+   Mood eklenir/çıkarılırsa bu sayı gözden geçirilir (`MOODS` uzunluğu). */
+@media (min-width: 1024px) {
+  .anlarIzgarasi {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

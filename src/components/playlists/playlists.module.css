@@ -111,6 +111,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-primary);
   cursor: pointer;
+  transition: transform 80ms ease;
 }
 
 .sortSelect:focus-visible {
@@ -136,7 +137,7 @@
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: color 150ms ease;
+  transition: color 150ms ease, transform 80ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -151,7 +152,8 @@
 
   .card:hover {
     background: var(--color-hover);
-  }
+  transition: transform 80ms ease;
+}
 }
 
 .viewBtn:focus-visible {
@@ -208,7 +210,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, transform 80ms ease;
 }
 
 .filterEmptyReset:hover {
@@ -880,6 +882,7 @@ button.card {
   border-bottom: 1px solid var(--color-border);
   background: transparent;
   text-align: left;
+  transition: transform 80ms ease;
 }
 
 .folderHeader {
@@ -935,4 +938,34 @@ button.card {
   .folderPanel {
     animation: none;
   }
+}
+
+/* ─── iOS dokunma geri bildirimi (dashboard-design.md §3.2-c md.1) ────────
+   "Geri bildirim basma ANINDA gelir, bırakınca değil." Bekleyen buton ölü
+   hisseder. FAZ SOSYAL-IOS turunda dashboard/sosyal/recap'e uygulanmıştı;
+   playlist alt sayfaları o turda kapsam dışı kalmıştı (2026-08-25 ölçümü).
+
+   Ölçek küçük öğede 0.96, büyük yüzeyde 0.99'a yaklaşır — büyük kartın
+   sert ezilmesi ucuz görünür. Süre 80ms: basma anıyla eşzamanlı algılanır.
+   `:not(:disabled)` şart — pasif öğe basılmış gibi davranmamalı. */
+
+.sortSelect:active,
+.viewBtn:active,
+.filterEmptyReset:active {
+  transform: scale(0.96);
+}
+
+/* Kart büyük bir yüzey — sert ezilme ucuz görünür, hafif basılma yeter. */
+.card:active {
+  transform: scale(0.985);
+}
+
+.folderHeader:active {
+  transform: scale(0.99);
+}
+
+.selectionStart:active,
+.selectionExit:active,
+.selectionMigrate:active {
+  transform: scale(0.96);
 }

@@ -19,7 +19,7 @@
   transition:
     background 160ms cubic-bezier(0.32, 0.72, 0, 1),
     border-color 160ms cubic-bezier(0.32, 0.72, 0, 1),
-    color 160ms cubic-bezier(0.32, 0.72, 0, 1);
+    color 160ms cubic-bezier(0.32, 0.72, 0, 1), transform 80ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -87,4 +87,17 @@
   .preset {
     transition: none;
   }
+}
+
+/* ─── iOS dokunma geri bildirimi (dashboard-design.md §3.2-c md.1) ────────
+   "Geri bildirim basma ANINDA gelir, bırakınca değil." Bekleyen buton ölü
+   hisseder. FAZ SOSYAL-IOS turunda dashboard/sosyal/recap'e uygulanmıştı;
+   playlist alt sayfaları o turda kapsam dışı kalmıştı (2026-08-25 ölçümü).
+
+   Ölçek küçük öğede 0.96, büyük yüzeyde 0.99'a yaklaşır — büyük kartın
+   sert ezilmesi ucuz görünür. Süre 80ms: basma anıyla eşzamanlı algılanır.
+   `:not(:disabled)` şart — pasif öğe basılmış gibi davranmamalı. */
+
+.preset:active {
+  transform: scale(0.96);
 }

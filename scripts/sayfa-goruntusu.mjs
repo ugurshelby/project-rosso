@@ -129,14 +129,49 @@ async function sayfayiKaydet(page, taban, rota, cihazAdi, ciktiKlasoru) {
    * bakacak — geçici bir bildirimin 12 karede birden görünmesi
    * kareleri kirletir.
    *
-   * ⚠ Bulunamazsa sessizce geçilir: bant her zaman çıkmıyor ve
-   * yokluğu bir hata değil.
+   * ─── 🔴 GERÇEK VERİ SİLİNDİ — 2026-08-25 ──────────────────────────────
+   * Eski seçici şuydu:
+   *
+   *     button[aria-label*="apat" i], button[aria-label*="lose" i]
+   *
+   * `/playlists/liked` karesinde ekranda şu toast yakalandı:
+   *   *"Lose My Mind (feat. Doja Cat) … beğenilerden kaldırıldı."*
+   *
+   * Kalp butonunun etiketi `${title} — beğeniden kaldır` biçiminde;
+   * şarkı adı **"Lose"** ile başlayınca `*="lose" i` deseni eşleşti ve
+   * betik gerçek bir şarkıyı Efendim'in Spotify hesabından SİLDİ.
+   * Ekran görüntüsü almak salt-okunur bir iş olmalıydı.
+   *
+   * Kırığın özü: seçici, etiketin İÇİNDE arıyordu — oysa kullanıcı
+   * içeriği (şarkı/sanatçı/playlist adı) etiketin içine giriyor. Serbest
+   * metin barındıran bir etikette alt dizi araması, er ya da geç
+   * beklenmedik bir düğmeyi vurur.
+   *
+   * Çözüm iki katmanlı:
+   *   1. **Tam eşleşme** — alt dizi değil. Yalnız bilinen kapatma
+   *      etiketleri: "Kapat", "Bildirimi kapat", "Close".
+   *   2. **Yıkıcı düğme kara listesi** — etiketinde beğeni/silme/kaldırma
+   *      geçen hiçbir düğmeye dokunulmaz; tam eşleşme yanlışlıkla
+   *      tutarsa bile ikinci kapı durdurur.
    */
-  await page
-    .locator('button[aria-label*="apat" i], button[aria-label*="lose" i]')
-    .first()
-    .click({ timeout: 2000 })
-    .catch(() => {})
+  const KAPATMA_ETIKETLERI = ['Kapat', 'Bildirimi kapat', 'Close', 'Dismiss']
+  /** Etiketinde bunlardan biri geçen düğmeye ASLA tıklanmaz. */
+  const YIKICI = /beğen|begen|kaldır|kaldir|sil|çıkar|cikar|remove|delete|unlike/i
+
+  for (const etiket of KAPATMA_ETIKETLERI) {
+    // `getByLabel` + `exact: true` → alt dizi DEĞİL, tam eşleşme.
+    const dugme = page.getByLabel(etiket, { exact: true }).first()
+    const varMi = await dugme.count().catch(() => 0)
+    if (!varMi) continue
+
+    const gercekEtiket = (await dugme.getAttribute('aria-label').catch(() => '')) ?? ''
+    if (YIKICI.test(gercekEtiket)) {
+      console.warn(`  ⚠ atlandı (yıkıcı olabilir): "${gercekEtiket}"`)
+      continue
+    }
+
+    await dugme.click({ timeout: 2000 }).catch(() => {})
+  }
   await page.waitForTimeout(400)
 
   /*

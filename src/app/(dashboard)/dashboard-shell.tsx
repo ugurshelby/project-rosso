@@ -24,10 +24,37 @@ function isChatThreadRoute(pathname: string): boolean {
   return pathname.startsWith('/messages/') && pathname.length > '/messages/'.length
 }
 
-/** FAZ DASHBOARD-REDESIGN (2026-08-13): yalnız Ana Sayfa geniş container alır
- *  — 3-kolonlu Bento bunu gerektirir, diğer dashboard rotaları dokunulmaz. */
-function isDashboardHomeRoute(pathname: string): boolean {
-  return pathname === '/dashboard'
+/**
+ * Geniş kapsayıcı (1440px) alan rotalar.
+ *
+ * ─── Neden bir liste, tek rota değil ────────────────────────────────────
+ * FAZ DASHBOARD-REDESIGN (2026-08-13) Efendim'in şu gerekçesiyle açıldı:
+ * *"masaüstünde sağda kalan %40 boş alan giderilir."* O tur yalnız
+ * `/dashboard`ı kapsıyordu.
+ *
+ * 2026-08-25 playlist turunda ölçüldü: 1920px ekranda `/playlists/mood`
+ * kartları **1100px'e sıkışıyor**, 5 kolon çıkıyor ve sayfanın alt yarısı
+ * boş kalıyor. Oysa ızgara `repeat(auto-fill, minmax(180px, 1fr))` —
+ * yani genişlik verilirse sütun sayısını KENDİSİ artırıyor. Dar kapsayıcı
+ * ızgaranın işini yapmasına engel oluyordu.
+ *
+ * ⚠ Ölçüt "sayfa önemli mi" değil, **içerik ızgara mı**: kart ızgarası
+ * genişlikten faydalanır, uzun metin faydalanmaz. `/taste`, `/recap`,
+ * `/settings` gibi okuma ağırlıklı sayfalar 1100px'te kalır — orada
+ * geniş satır okumayı zorlaştırır (satır uzunluğu ~75 karakteri aşmamalı).
+ *
+ * `/playlists/[id]` DIŞARIDA: şarkı listesi tek kolon, genişletmek
+ * satırları esnetip kapak ile süre arasını boşluğa çevirirdi.
+ */
+const GENIS_KAPSAYICI_ROTALARI = [
+  '/dashboard',
+  '/playlists',
+  '/playlists/mood',
+  '/playlists/liked',
+] as const
+
+function isGenisKapsayiciRoute(pathname: string): boolean {
+  return (GENIS_KAPSAYICI_ROTALARI as readonly string[]).includes(pathname)
 }
 
 /**
@@ -58,7 +85,7 @@ export function DashboardShell({
   const pathname = usePathname()
   const immersive = isImmersiveRoute(pathname)
   const chatThread = isChatThreadRoute(pathname)
-  const dashboardHome = isDashboardHomeRoute(pathname)
+  const genisKapsayici = isGenisKapsayiciRoute(pathname)
   const journeyImmersive = pathname === '/journey'
 
   useEffect(() => {
@@ -97,7 +124,7 @@ export function DashboardShell({
           styles.content,
           immersive && styles.contentImmersive,
           chatThread && styles.contentChat,
-          dashboardHome && styles.contentDashboard,
+          genisKapsayici && styles.contentGenis,
         )}
       >
         {/* Sohbet thread'inde bu şerit yok — aksiyonlar sohbet header'ında. */}

@@ -16,7 +16,12 @@ import {
   characterAngle,
   characterFocusX,
 } from '@/lib/journey/palette'
-import { yilSahnesi, yolculukUclari, mansetOlcegi } from '@/lib/journey/yil-sahnesi'
+import {
+  yilSahnesi,
+  yolculukUclari,
+  mansetOlcegi,
+  etiketSahneyleCelisiyorMu,
+} from '@/lib/journey/yil-sahnesi'
 import { journeyColorIndexFromSections } from '@/lib/journey/scroll-gradient'
 import { buildMicroMilestones, computeJourneyPeaks } from '@/lib/journey/covers'
 import { displayTrackTitle } from '@/lib/journey/display-title'
@@ -277,10 +282,26 @@ export function JourneyView({
             const yearCovers = covers[y.year] ?? []
             const prev = years[i - 1] ?? null
             const microMilestones = buildMicroMilestones(y, peaks)
-            const eraLabel = eraLabelFromYear(y, peaks.plays)
             const isBreakYearOfShift = breakpointYear?.year === y.year
             /* O yılın manşeti ve kompozisyon ağırlığı (bkz. yil-sahnesi.ts). */
             const sahne = sahneler.get(y.year)!
+
+            /*
+             * Yıl etiketi — sahneyle ÇELİŞİYORSA gösterilmez (2026-08-25).
+             *
+             * Ölçüldü: 2021'de sahne `sakin` iken etiket "Keşif Patlaması"
+             * diyordu; 2026'da sahne `dagilma` iken etiket "Sadakat Dönemi".
+             * Üstelik 2020 ve 2021 aynı etiketi taşıyordu.
+             *
+             * Sebep iki bağımsız sınıflandırıcı: etiket SABİT eşik kullanıyor
+             * (`palette.ts`), sahne ise kullanıcının kendi zirvesine göre
+             * KIYAS yapıyor. Aynı yıla iki farklı ad veriyorlardı.
+             *
+             * Yanlış bir cümle söylemektense hiçbir şey söylememek yeğdir
+             * (recap-journey-design.md §6 — "boşluk konuşur").
+             */
+            const hamEtiket = eraLabelFromYear(y, peaks.plays)
+            const eraLabel = etiketSahneyleCelisiyorMu(hamEtiket, sahne.tur) ? '' : hamEtiket
 
             return (
               <li
@@ -416,10 +437,32 @@ export function JourneyView({
                       </li>
                     </ul>
                     {prev ? (
-                      <p className={styles.delta}>
-                        {y.discoveryRate < prev.discoveryRate ? '↓' : '↑'} geçen yıl{' '}
-                        {pct(prev.discoveryRate)}
-                      </p>
+                      /*
+                       * 🔴 Ok, GÖSTERİLEN değerlere bakar — ham orana değil.
+                       *
+                       * Ölçüldü (2026-08-25, journey turu): 2023 kartında
+                       * "56%" ve altında "↓ geçen yıl 56%" yan yana duruyordu.
+                       * Ham oranlar farklıydı (0,5649 ↔ 0,5551) ama ekranda
+                       * ikisi de %56'ya yuvarlanıyordu. Kullanıcı aynı iki
+                       * sayı arasında bir "düşüş" oku görüyordu.
+                       *
+                       * Kural: karşılaştırma, kullanıcının GÖRDÜĞÜ sayı
+                       * üzerinden yapılır. Yuvarlama sonrası eşitlerse
+                       * yön iddia edilmez — "aynı" denir.
+                       */
+                      (() => {
+                        const simdi = pct(y.discoveryRate)
+                        const onceki = pct(prev.discoveryRate)
+                        if (simdi === onceki) {
+                          return <p className={styles.delta}>geçen yılla aynı — {onceki}</p>
+                        }
+                        const yon = y.discoveryRate < prev.discoveryRate ? '↓' : '↑'
+                        return (
+                          <p className={styles.delta}>
+                            {yon} geçen yıl {onceki}
+                          </p>
+                        )
+                      })()
                     ) : null}
                   </section>
 

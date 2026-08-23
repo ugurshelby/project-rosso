@@ -227,3 +227,54 @@ export function mansetOlcegi(agirlik: number): number {
    */
   return Number((5.4 + agirlik * 6.8).toFixed(2))
 }
+
+/**
+ * Yıl etiketi sahneyle ÇELİŞİYOR mu?
+ *
+ * ─── Ölçülmüş kırık (2026-08-25, journey turu) ──────────────────────────
+ * Canlı sayfada aynı yılın başlığı ile kompozisyonu birbirini yalanlıyordu:
+ *
+ *   2021 → sahne `sakin`     · etiket **"Keşif Patlaması"**
+ *   2026 → sahne `dagilma`   · etiket **"Sadakat Dönemi"**
+ *
+ * Ayrıca 2020 ve 2021 aynı etiketi ("Keşif Patlaması") taşıyordu — oysa
+ * 2020 gerçek keşif yılı, 2021 sakin bir yıl.
+ *
+ * Sebep: **iki bağımsız sınıflandırıcı, birbirinden habersiz.**
+ *   • `eraLabelFromYear` (palette.ts) → SABİT eşik (keşif ≥%60, sadakat ≤%25)
+ *   • `yilSahnesi` (bu dosya)         → KIYAS (kullanıcının kendi zirvesine göre)
+ *
+ * İkisi de kendi içinde tutarlı ama aynı yılı farklı adlandırıyor. Bu
+ * dosyanın kendi yorumu sabit eşiği zaten reddediyor: *"sabit eşik az
+ * dinleyende hiçbir yılı manşet yapmaz, çok dinleyende hepsini yapar."*
+ * Etiket tam o tuzağa düşüyordu.
+ *
+ * ─── Neden etiketi SİLMİYORUZ, yalnız çelişeni gizliyoruz ───────────────
+ * Etiket çoğu yılda doğru ve değerli (2023 "Maksimum Hacim" ↔ sahne
+ * `hacim` — tam uyum). Sorun tümü değil, sahneyle ÇAKIŞAN azınlık.
+ * Çelişen etiket gösterilmez; boşluk konuşur (recap-journey-design.md §6).
+ * Kullanıcıya yanlış bir cümle söylemektense hiçbir şey söylememek yeğdir.
+ */
+export function etiketSahneyleCelisiyorMu(etiket: string, sahne: SahneTuru): boolean {
+  if (!etiket) return false
+  const e = etiket.toLocaleUpperCase('tr-TR')
+
+  /** Etiketin iddia ettiği sahne — yalnız GÜÇLÜ iddialar listelenir. */
+  const iddia: Partial<Record<SahneTuru, RegExp>> = {
+    hacim: /MAKSİMUM HACİM/,
+    kesif: /KEŞİF PATLAMASI/,
+    baglilik: /SADAKAT DÖNEMİ/,
+  }
+
+  for (const [tur, kalip] of Object.entries(iddia) as [SahneTuru, RegExp][]) {
+    // Etiket bir sahne iddia ediyor ama gerçek sahne başkaysa → çelişki.
+    if (kalip.test(e) && sahne !== tur) return true
+  }
+
+  /*
+   * "<TÜR> DÖNEMİ" ve düz tür adı (ör. "HİP-HOP") bir sahne İDDİA ETMEZ —
+   * yalnız o yıl neyin baskın olduğunu söyler. Hangi sahnede olursa olsun
+   * doğrudur, gizlenmez.
+   */
+  return false
+}

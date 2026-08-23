@@ -50,6 +50,8 @@ export {
 export { FadeIn } from './fade-in'
 // Sonsuz kayan şerit (§11 native driver) — FAZ 13.4
 export { Marquee } from './marquee'
+/** Yatay carousel — web profil deseninin RN uyarlaması (2026-08-25). */
+export { Carousel, type CarouselItem } from './carousel'
 export { useReduceMotion } from './motion'
 /** Basma fiziği — her dokunulabilir yüzeyin tek kaynağı (K2, 2026-08-14). */
 export { usePressPhysics } from './use-press-physics'

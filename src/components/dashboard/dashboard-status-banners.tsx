@@ -14,6 +14,28 @@ function alertMessage(alert: DashboardAlert): { tone: 'warning' | 'info'; messag
     }
   }
 
+  /*
+   * Spotify ile GİRDİ ama veri iznini vermedi.
+   *
+   * Metin özellikle "yine Spotify'a bağlan" DEMİYOR — kullanıcı zaten
+   * Spotify'la girdiğini biliyor; öyle bir cümle çelişki gibi okunur ve
+   * ürünün bir şeyi unuttuğunu düşündürür. Onun yerine NEDEN bir adım
+   * daha gerektiğini söylüyor ve karşılığında ne alacağını sayıyor:
+   * dinleme geçmişi, çalma listeleri, beğeniler.
+   *
+   * Ton `info` — bu bir hata değil, akışın doğal ikinci adımı.
+   * Kapatılabilir: kullanıcı Rosso'yu önce gezmek isteyebilir.
+   */
+  if (alert.kind === 'spotify_veri_izni_gerekli') {
+    return {
+      tone: 'info',
+      message:
+        'Spotify ile giriş yaptın. Müziğini okuyabilmemiz için bir izin daha ' +
+        'gerekiyor — dinleme geçmişin, çalma listelerin ve beğenilerin için.',
+      dismissible: true,
+    }
+  }
+
   const message =
     alert.hoursSinceSync >= 24
       ? `Son dinleme güncellemesi ${alert.hoursSinceSync} saatten eski — veriler biraz geride olabilir.`

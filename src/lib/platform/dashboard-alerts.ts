@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { spotifyKimlikDurumu } from '@/lib/auth/spotify-kimlik'
 import type { DashboardAlert } from './dashboard-alerts.types'
 
 export type { DashboardAlert } from './dashboard-alerts.types'
@@ -41,11 +42,27 @@ async function getSyncDelayHours(userId: string): Promise<number | null> {
   return Math.floor(ageMs / (60 * 60 * 1000))
 }
 
-/** Dashboard banner adayları — cooldown öncelikli, tek mesaj. */
+/**
+ * Dashboard banner adayları — cooldown öncelikli, tek mesaj.
+ *
+ * ─── Sıralama neden böyle ───────────────────────────────────────────────
+ * 1. **Cooldown** — Rosso'nun kendi yaptığı bir hata (rate limit cezası).
+ *    Kullanıcı ne yaparsa yapsın veri gelmez; her şeyin üstünde.
+ * 2. **Veri izni eksik** — kullanıcının atabileceği TEK adım var ve
+ *    dashboard'ı boş gösteren şey bu. Gecikme uyarısından önce gelir:
+ *    hiç bağlantısı olmayan birine "veriler biraz geride" demek yanıltıcı
+ *    olur (geride değil, hiç yok).
+ * 3. **Senkron gecikmesi** — veri var, sadece tazeliği düşük.
+ */
 export async function getDashboardAlerts(userId: string): Promise<DashboardAlert[]> {
   const remaining = await getSpotifyCooldownRemaining()
   if (remaining > 0) {
     return [{ kind: 'spotify_cooldown', remainingSeconds: remaining }]
+  }
+
+  const kimlik = await spotifyKimlikDurumu(userId)
+  if (kimlik.veriBaglantisiEksik) {
+    return [{ kind: 'spotify_veri_izni_gerekli' }]
   }
 
   const hours = await getSyncDelayHours(userId)

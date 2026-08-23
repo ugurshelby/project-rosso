@@ -135,11 +135,23 @@ https://<SUPABASE-PROJE-REF>.supabase.co/auth/v1/callback
 > ⚠ Bu, Rosso'nun **veri bağlantısı** için kullandığı redirect'ten
 > AYRIDIR — ikisi de listede durmalı, biri diğerinin yerine geçmez.
 >
-> 🔴 **Backend turunda karar verilecek:** Spotify giriş sağlayıcısı
-> olunca aynı hesabın token'ı iki yerde tutulur (`auth.identities` +
-> `platform_connections`). Hangisinin taze sayılacağı ve giriş akışının
-> hangi izinleri isteyeceği ayrıca kararlaştırılacak — bu belge yalnız
-> panel kurulumunu anlatıyor.
+#### 🔴 SCOPE ALANINA NE YAZILACAK — en kritik adım
+
+Supabase → Authentication → Providers → Spotify → **Scopes** alanına
+**yalnız şunu** yazın:
+
+```
+user-read-email
+```
+
+⚠ **9 scope'u buraya YAZMAYIN.** Veri bağlantısının izinleri
+(`playlist-modify-*`, `user-library-modify`, `ugc-image-upload` …) ayrı
+bir akışta, kullanıcı "Spotify'ı bağla" dediğinde isteniyor. Giriş
+ekranında istenirse kullanıcı daha hesap açmadan *"playlist'lerini
+değiştirebilirim"* onayı görür — kayıt hunisindeki en ağır sürtünme.
+
+Karar ve tam gerekçe:
+[`../decisions/spotify-giris-saglayicisi-3-soru.md`](../decisions/spotify-giris-saglayicisi-3-soru.md)
 
 ---
 
@@ -168,17 +180,33 @@ Herhangi biri olmuyorsa `/login?error=…` adresindeki koda bakın:
 > Efendim kararı değiştirdi: **Spotify de giriş/kayıt seçeneği olacak.**
 > Eski gerekçeler silinmedi çünkü hâlâ **çözülmesi gereken riskler**:
 
-1. Rosso'nun Spotify bağlantısı **9 scope** istiyor (playlist yazma,
-   kütüphane değiştirme, kapak yükleme). Giriş akışının bu izinleri
-   istememesi gerekir — giriş için `user-read-email` yeterli.
-   **→ Backend turunda netleşecek.**
-2. Supabase'in Spotify provider'ı token'ı `auth.identities`'te tutar;
-   veri akışımız aynı hesabın token'ını `platform_connections`'ta
-   yönetiyor (yenileme, cooldown, AES şifreleme). İki ayrı yerde iki
-   ayrı token → **hangisi taze?** sorusu cevaplanmalı.
-   **→ Backend turunda netleşecek.**
-3. Spotify e-posta vermeyebilir → `spotify_user_id` ile hesap
-   birleştirme gerekebilir. **→ Backend turunda netleşecek.**
+> ✅ **2026-08-25 — BACKEND TURU bitti, üç soru da kapandı.**
+> Tam gerekçe:
+> [`../decisions/spotify-giris-saglayicisi-3-soru.md`](../decisions/spotify-giris-saglayicisi-3-soru.md)
+
+**① Giriş hangi izinleri ister?** Yalnız `user-read-email`. Veri
+bağlantısının 9 scope'u giriş akışına girmez; kullanıcı Spotify onay
+ekranını iki kez görür ve bu bilinçlidir — ikinci onay, değeri gördükten
+sonra verilir. **Panelde Scopes alanına yalnız `user-read-email` yazın.**
+
+**② Hangi token taze?** `platform_connections` **tek gerçektir**;
+`auth.identities` token'ı asla okunmaz. İkisi aynı işi yapmıyor:
+giriş token'ı yalnız `user-read-email` kapsamına sahip — onunla dinleme
+geçmişi zaten okunamaz. Görevi giriş anında biter. Senkron gerekmez
+çünkü paylaşılan durum yok. Kararı nöbetçi test koruyor
+(`src/lib/auth/spotify-kimlik.test.ts`).
+
+**③ E-posta gelmezse?** `spotify_user_id` ana anahtar, e-posta yalnız
+ikincil ipucu. ⚠ Rosso hesapları **kendiliğinden birleştirmez** —
+birleştirme geri alınamaz ve yanlışı iki kullanıcının geçmişini kalıcı
+karıştırır. Çakışma ölçülür ve `system_logs`'a uyarı düşer; kararı insan
+verir.
+
+**🔴 Yeni durum — giriş veri bağlantısı AÇMAZ.** Spotify ile giren
+kullanıcının `platform_connections` kaydı yoktur, yani dashboard'ı
+boştur. Bu karşılandı: o kullanıcıya genel "Spotify'ı bağla" kartı değil,
+durumu bilen özel bir çağrı gösterilir
+(`spotify_veri_izni_gerekli` uyarısı).
 
 **Frontend tarafı bu üç sorudan bağımsız olarak tamamlandı:** üç düğme
 eşit geometride, marka renklerinde, web ve mobilde aynı.

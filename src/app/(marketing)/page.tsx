@@ -147,7 +147,7 @@ export default function LandingPage() {
 
             <HeroReveal delay={0.16}>
               <div className={styles.heroFoot}>
-                <Link href="/register" className={styles.ctaPrimary}>
+                <Link href="/register" prefetch={false} className={styles.ctaPrimary}>
                   Ücretsiz başla
                   <ArrowRight size={18} aria-hidden />
                 </Link>
@@ -396,7 +396,7 @@ export default function LandingPage() {
           <p className={styles.ctaBandSub}>
             Spotify&apos;ını bağla; müzik kimliğin birkaç dakikada hazır. Şimdilik ücretsiz.
           </p>
-          <Link href="/register" className={`${styles.ctaPrimary} ${styles.ctaPrimaryFinale}`}>
+          <Link href="/register" prefetch={false} className={`${styles.ctaPrimary} ${styles.ctaPrimaryFinale}`}>
             Ücretsiz başla
             <ArrowRight size={18} aria-hidden />
           </Link>

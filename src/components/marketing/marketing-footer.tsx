@@ -16,7 +16,7 @@ export function MarketingFooter() {
           <Link href="/privacy" className={styles.footerLink}>
             Gizlilik
           </Link>
-          <Link href="/login" className={styles.footerLink}>
+          <Link href="/login" prefetch={false} className={styles.footerLink}>
             Giriş yap
           </Link>
         </div>

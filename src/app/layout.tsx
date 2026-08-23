@@ -166,6 +166,17 @@ export const metadata: Metadata = {
   robots: indekslenebilir()
     ? { index: true, follow: true }
     : { index: false, follow: false },
+
+  /*
+   * Google Search Console mülk doğrulaması (2026-08-25, Efendim).
+   * `verification.google` Next'in kendi alanı — elle `<meta>` yazmak yerine
+   * bunu kullanmak, Next'in metadata birleştirme mantığıyla çakışmayı önler
+   * (ör. başka bir yerde metadata export edilirse elle yazılmış etiket
+   * sessizce ezilebilirdi).
+   */
+  verification: {
+    google: 'TJpAQm2xD7QYZQKe_xkdLbjeZqDwUo3ofc4sCe-DClk',
+  },
 }
 
 

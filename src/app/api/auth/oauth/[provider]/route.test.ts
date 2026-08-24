@@ -57,7 +57,22 @@ async function call(provider: string, search = '') {
   return GET(req, { params: Promise.resolve({ provider }) })
 }
 
-describe('OAuth başlatma — sağlayıcı doğrulama', () => {
+/*
+ * ⏱ Bu dosyanın 3 `describe` bloğu da 15sn timeout alıyor (2026-08-26,
+ * refine turu) — varsayılan 5000ms yerine.
+ *
+ * Tam paket koşusunda (84 dosya, paralel) ilk test `Test timed out in
+ * 5000ms` ile kırıldı; izole koşumda (5 tur) ve sonraki tam koşuda (1 tur)
+ * tamamen temizdi. Testlerin kendisi hafif (bir mock HTTP çağrısı) — asılma
+ * kodda değil, paralel yükte event loop'un CPU zamanı bulamamasında.
+ *
+ * Aynı desen `bundle-secrets.test.ts`te de vardı (30sn'ye çıkarılmıştı).
+ * Kalıp: dosya sayısı arttıkça hafif testler de yük altında yavaşlıyor —
+ * gerçek bir asılma değilse timeout'u büyütmek doğru düzeltme. Tek bir
+ * `it`'e değil dosyanın TÜMÜNE uygulandı: kırık ilk testte görüldü ama
+ * yük her testi eşit etkiler, sıradaki de aynı riski taşır.
+ */
+describe('OAuth başlatma — sağlayıcı doğrulama', { timeout: 15_000 }, () => {
   it('geçerli sağlayıcıda Supabase URL\'ine yönlendirir', async () => {
     const res = await call('google')
     expect(res.status).toBe(302)
@@ -81,7 +96,7 @@ describe('OAuth başlatma — sağlayıcı doğrulama', () => {
   })
 })
 
-describe('OAuth başlatma — açık yönlendirme koruması', () => {
+describe('OAuth başlatma — açık yönlendirme koruması', { timeout: 15_000 }, () => {
   it('dış siteye giden `next` değerini reddeder', async () => {
     /*
      * ⚠ Bu testin konusu klasik bir open-redirect: saldırgan
@@ -117,7 +132,7 @@ describe('OAuth başlatma — açık yönlendirme koruması', () => {
   })
 })
 
-describe('OAuth başlatma — bayrak ve hata yolları', () => {
+describe('OAuth başlatma — bayrak ve hata yolları', { timeout: 15_000 }, () => {
   it('ana bayrak kapalıyken akış hiç başlamaz', async () => {
     process.env.NEXT_PUBLIC_AUTH_PROVIDERS_ENABLED = 'false'
     const res = await call('google')

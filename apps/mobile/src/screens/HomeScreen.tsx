@@ -34,6 +34,8 @@ import {
   usePeriodTop,
 } from '@/lib/packages'
 import { useMyProfile, useRecaps } from '@/lib/queries'
+import { useAuth } from '@/lib/auth'
+import { spotifyVeriIzniGerekliMi } from '@/lib/spotify-veri-izni'
 import { useRecentPlays } from '@/lib/catalog'
 import { usePlatformConnections } from '@/lib/library'
 import { useNotifications } from '@/lib/notifications'
@@ -82,6 +84,7 @@ export function HomeScreen() {
   const monthlyRecaps = useRecaps('month')
   const yearlyRecaps = useRecaps('year')
   const platforms = usePlatformConnections()
+  const { session } = useAuth()
   // Üst şeritteki zil rozeti — okunmamış mesaj + bekleyen istek (FAZ 10.5).
   const bildirimler = useNotifications()
   // FAZ 16.2 — üst şeritteki avatar artık GERÇEK fotoğraf. Eskiden `MyProfile`
@@ -128,6 +131,14 @@ export function HomeScreen() {
 
   const name = profile.data?.display_name ?? profile.data?.username ?? 'Dinleyici'
   const greeting = getGreeting()
+
+  // Spotify ile girdi ama veri bağlamadı mı? Mantık ayrı dosyada — bkz.
+  // `lib/spotify-veri-izni.ts` başlık yorumu (web ↔ mobil boşluğu).
+  const veriIzniGerekli = spotifyVeriIzniGerekliMi(
+    session?.user.identities,
+    platforms.data?.[0]?.connected ?? false,
+    platforms.isLoading,
+  )
 
   // Son senkron — FreshnessBar için. Birden çok platform varsa EN YENİSİ.
   const lastSync = useMemo(() => {
@@ -204,6 +215,24 @@ export function HomeScreen() {
             {name}
           </Text>
         </FadeIn>
+
+        {/* ── Spotify ile girdi ama veri bağlamadı (2026-08-26) ──
+            Web ile AYNI sıra: cooldown'dan sonra, her şeyden önce — bu
+            durumdaki kullanıcı için dashboard'ın geri kalanı zaten boş
+            olacak, önce NEDEN olduğunu söylemek gerekir. */}
+        {veriIzniGerekli ? (
+          <FadeIn delay={20}>
+            <View style={styles.veriIzniBanner}>
+              <EmptyState
+                icon="musical-notes-outline"
+                title="Spotify ile giriş yaptın"
+                body="Müziğini okuyabilmemiz için bir izin daha gerekiyor — dinleme geçmişin, çalma listelerin ve beğenilerin için."
+                action="Spotify'ı bağla"
+                onAction={() => navigation.navigate('Data')}
+              />
+            </View>
+          </FadeIn>
+        ) : null}
 
         {/* ── 2. FreshnessBar ── */}
         <FadeIn delay={30}>
@@ -632,6 +661,7 @@ const styles = StyleSheet.create({
   name: { marginTop: space[1] },
   preparingWrap: { minHeight: 360 },
   freshness: { marginTop: space[4] },
+  veriIzniBanner: { marginTop: space[4] },
 
   hero: { marginTop: space[6] },
   heroValueRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: space[2] },

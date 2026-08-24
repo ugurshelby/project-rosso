@@ -113,7 +113,7 @@
 | Analytics | `/api/analytics/recap`, `/api/analytics/taste`, `/api/analytics/top-*`, `/api/analytics/listening-pattern` |
 | Platform | `/api/spotify/connect`, `/api/spotify/callback`, `/api/spotify/refresh` (yalnız Spotify — YT/Apple route'ları plan 07'de silindi) |
 | Token | `/api/auth/token-status` |
-| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/[id]/sync-rule`, `/api/playlists/generate` (POST — **parametreli** üretim: dönem + tür + sanatçı + sayı + sıralama + ad/açıklama/kapak), `/api/playlists/add-track` (şarkıyı playlist'e + Spotify'a ekle), `/api/mood/create-playlist` |
+| Playlists | `/api/playlists`, `/api/playlists/[id]`, `/api/playlists/generate` (POST — **parametreli** üretim: dönem + tür + sanatçı + sayı + sıralama + ad/açıklama/kapak), `/api/playlists/add-track` (şarkıyı playlist'e + Spotify'a ekle), `/api/mood/create-playlist`, `/api/mood/remove-track` |
 | Profil | `/api/profile/[userId]` |
 | Ayarlar | `/api/settings/preferences`, `/api/account/delete` (soft-delete), `/api/account/export-data` (KVKK veri paketi — JSON indir) |
 | Otomasyon | `/api/automations/playlist-rule` |
@@ -254,7 +254,7 @@ Tam gerekçe: `docs/decisions/spotify-giris-saglayicisi-3-soru.md`
 |----------|-------------|-------------------|
 | **Spotify** | OAuth, Extended Streaming History ZIP, playlist API | **Development Mode:** 5 test kullanıcısı; Audio Features / Recommendations yeni uygulamalara kapalı (Kas 2024+). Genre track seviyesinde yok — enrichment dış kaynak. `localhost` redirect yasak — `127.0.0.1` kullan. Extended Quota başvurusu bekliyor (docs/decisions). ⚠ **Şubat 2026'da uçlar değişti** (`/me/tracks`→`/me/library`, toplu uçlar kaldırıldı): yazma işlemi yazmadan önce **`reference/spotify-veri-yonergesi.md` §2 "YAZMA İŞLEMLERİ"** oku — eski uç 403 döner ve sebebini söylemez. |
 
-### Spotify canlı senkron sistemi (recently-played · playlist · nightly_sync — 2026-07-02)
+### Spotify canlı senkron sistemi (recently-played · playlist — 2026-07-02)
 
 Rosso'nun "ZIP yükle → bir kerelik işle" modelinin ötesinde, Spotify'la
 sürekli canlı senkron katmanı (worker cron'ları + Next.js API route'ları).
@@ -288,9 +288,12 @@ kurulmadı** (bilerek — tüm fazlar bitince hep birden devreye alınacak).
   yanıttaki yeni `snapshot_id`'yi `playlists` tablosuna yazar. Rate-limit:
   dakikada 20 yazma (`checkRateLimit` gerçek imzası `(key, limit, windowMs,
   now?)` — 3 zorunlu parametre, tek parametreli varsayım yanlıştır).
-- **nightly_sync** (`worker/app/jobs/nightly_sync.py`): `sync_rules`
-  tablosundaki kurallara göre platformlar arası playlist kopyalama.
-  Şu an `sync_rules` boş (0 kayıt) — özellik hiç kullanıcıya sunulmamış.
+- **⛔ nightly_sync — KALDIRILDI (2026-08-26):** `sync_rules` tablosundaki
+  kurallara göre platformlar arası playlist kopyalama yapıyordu. Rosso saf
+  Spotify olduğundan beri (plan 07) kaynak=hedef=aynı playlist olduğu için
+  fark hesaplaması her zaman boş çıkıyordu — sessizce işlevsizdi (`sync_rules`
+  zaten 0 kayıt ölçülmüştü). Kod tamamen silindi (`worker/RAILWAY.md` §6).
+  `sync_rules`/`sync_runs` tabloları DURUYOR, yeniden kullanılabilir.
 - **Canlı doğrulama dersi:** cross-language (TS↔Python) format
   varsayımları ve üçüncü taraf API şemaları gerçek karşı tarafla test
   edilmeden "tamamlandı" sayılmamalı — mock/round-trip testler bu sınıf
@@ -410,8 +413,10 @@ Railway servis kaydı bekliyor (`python -m app.cron.taste_refresh`).
 constraint'i de güncellenmeli: `run_type` (yeni cron adı) + `outcome` (runner'ın
 dönebileceği tüm değerler; `success/blocked/empty/error/partial`). Aksi halde
 `record_run` ilk çalışmada INSERT constraint ihlaliyle patlar. Kayıtlı cron'lar:
-export · enrichment · spotify_recently_played · playlist_refresh · nightly_sync ·
-ytmusic_liked · ytmusic_history · taste_refresh · **recap_refresh** (0056, aylık
+export · enrichment · spotify_recently_played · playlist_refresh ·
+nightly_sync (⛔ kodu kaldırıldı 2026-08-26, CHECK constraint'te tarihsel
+olarak duruyor) · ytmusic_liked · ytmusic_history · taste_refresh ·
+**recap_refresh** (0056, aylık
 `app.cron.recap_refresh`) · **auto_playlist** (0056, aylık `app.cron.auto_playlist`) ·
 **isrc_backfill** (0121, `app.cron.isrc_backfill`).
 
@@ -724,7 +729,7 @@ Kaynak: `supabase/migrations/0001_initial_schema.sql` ve sonraki migration'lar
 | `playlists` / `playlist_tracks` | Çok platformlu playlist mirror |
 | `export_jobs` | ZIP işleme durumu; `export_type`, `genre_pending` (UI rozeti), stale recovery kodu export cron başında |
 | `migration_jobs` | (Kullanılmıyor) — playlist taşıma özelliği plan 07'de kaldırıldı; tablo boş |
-| `sync_rules` / `sync_runs` | Playlist senkron kuralları |
+| `sync_rules` / `sync_runs` | ⛔ (Kullanılmıyor) — platformlar-arası playlist senkron kuralları; kod 2026-08-26'da kaldırıldı (Rosso saf Spotify, işlevsizdi), tablo boş/koruma amaçlı duruyor |
 | `auto_playlist_rules` / `auto_playlist_runs` | Otomatik playlist |
 | `user_preferences` | Kullanıcı ayarları |
 | `api_cooldowns` | Deezer/Last.fm kota durumu; `blocked_until`, sleep yoktur |

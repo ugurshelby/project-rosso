@@ -6,7 +6,6 @@ export const dynamic = 'force-dynamic'
 const CRON_LABELS: Record<string, string> = {
   spotifyRecentlyPlayed: 'Spotify — Son Dinlenenler',
   playlistRefresh: 'Spotify — Playlist Tazeleme',
-  nightlySync: 'Gece eşitlemesi (A→B kopyalama)',
   ytmusicLiked: 'YT Music — Beğenilen Videolar',
   ytmusicHistory: 'YT Music — Dinleme Geçmişi',
 }
@@ -50,7 +49,7 @@ export default async function AdminPlatformSyncPage() {
     <div style={{ maxWidth: '900px' }}>
       <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Platform Senkronizasyonu</h1>
       <p style={{ fontSize: '13px', color: 'var(--admin-text-dim)', marginBottom: '24px' }}>
-        Spotify recently-played, playlist tazeleme/CRUD, nightly_sync ve YT Music
+        Spotify recently-played, playlist tazeleme/CRUD ve YT Music
         cron&apos;larının canlı durumu. Hiçbir cron henüz Railway&apos;e kurulmadıysa
         aşağıdaki tüm satırlar &quot;Hiç çalışmadı&quot; gösterir.
       </p>
@@ -185,27 +184,10 @@ export default async function AdminPlatformSyncPage() {
         </div>
       </section>
 
-      {/* Sync rules (playlist otomatik senkron kuralları) */}
-      <section style={{ marginBottom: '36px' }}>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Otomatik Senkron Kuralları (sync_rules)
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-          <div style={{ border: '1px solid var(--admin-border)', borderRadius: '4px', padding: '10px 12px', backgroundColor: 'var(--admin-surface)' }}>
-            <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>Toplam kural</div>
-            <div style={{ fontVariantNumeric: 'tabular-nums' }}>{stats.syncRules.total}</div>
-          </div>
-          <div style={{ border: '1px solid var(--admin-border)', borderRadius: '4px', padding: '10px 12px', backgroundColor: 'var(--admin-surface)' }}>
-            <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>Aktif kural</div>
-            <div style={{ fontVariantNumeric: 'tabular-nums' }}>{stats.syncRules.enabled}</div>
-          </div>
-        </div>
-        {stats.syncRules.total === 0 && (
-          <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginTop: '8px' }}>
-            Hiç kural yok — nightly_sync cron&apos;u kurulsa bile şu an hiçbir şey işlemez (güvenli durum).
-          </div>
-        )}
-      </section>
+      {/* 🗑 "Otomatik Senkron Kuralları (sync_rules)" bölümü + nightly_sync
+          cron'u KALDIRILDI (2026-08-26) — Rosso saf Spotify olduğundan beri
+          işlevsizdi (kaynak=hedef=aynı playlist, fark her zaman boş). Detay:
+          worker/RAILWAY.md §6. Tablo duruyor, yalnız kod/UI kaldırıldı. */}
 
       {/* Railway kurulum hatırlatması */}
       <section>
@@ -213,11 +195,11 @@ export default async function AdminPlatformSyncPage() {
           Railway Kurulumu (elle yapılacak)
         </h2>
         <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)', lineHeight: 1.6 }}>
-          8 worker servisinden 5&apos;i platform senkron cron&apos;u — henüz hiçbiri
+          7 worker servisinden 4&apos;ü platform senkron cron&apos;u — henüz hiçbiri
           Railway&apos;e kurulmadı (bkz. <code>worker/RAILWAY.md</code>). Kurulum sırası
           plandaki risk değerlendirmesine göre önerilir: Spotify recently-played →
           playlist tazeleme → playlist CRUD (kod, ayrı cron yok) → YT Music beğeni →
-          YT Music history → nightly_sync (en son, sync_rules boş olduğu sürece zararsız).
+          YT Music history.
         </div>
       </section>
     </div>

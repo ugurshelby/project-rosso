@@ -49,7 +49,6 @@ export interface AdminStats {
   platformSyncRuns: {
     spotifyRecentlyPlayed: PipelineRun | null
     playlistRefresh: PipelineRun | null
-    nightlySync: PipelineRun | null
     ytmusicLiked: PipelineRun | null
     ytmusicHistory: PipelineRun | null
   }
@@ -58,8 +57,6 @@ export interface AdminStats {
    * `platformSyncRuns` seçki, bu liste **tam envanter**.
    */
   cronDurumlari: CronDurumu[]
-  /** sync_rules tablosundaki (playlist otomatik senkron) kural sayıları. */
-  syncRules: { total: number; enabled: number }
   /** Her kullanıcı-platform bağlantısının aktiflik durumu (admin görünürlüğü). */
   platformConnections: Array<{ platform: string; is_active: boolean }>
 }
@@ -120,7 +117,7 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
   // tutulmasa da, filtre + geniş limit her izlenenin son kaydını garanti eder).
   const TRACKED_RUN_TYPES = [
     'export', 'enrichment', 'spotify_recently_played', 'playlist_refresh',
-    'nightly_sync', 'ytmusic_liked', 'ytmusic_history',
+    'ytmusic_liked', 'ytmusic_history',
   ]
   const runsResult = await client
     .from('pipeline_runs')
@@ -136,7 +133,6 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
   const platformSyncRuns = {
     spotifyRecentlyPlayed: findRun('spotify_recently_played'),
     playlistRefresh: findRun('playlist_refresh'),
-    nightlySync: findRun('nightly_sync'),
     ytmusicLiked: findRun('ytmusic_liked'),
     ytmusicHistory: findRun('ytmusic_history'),
   }
@@ -204,14 +200,6 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     }))
     .sort((a, b) => Number(b.active) - Number(a.active))
 
-  // sync_rules (playlist otomatik senkron kuralları)
-  const syncRulesResult = await client.from('sync_rules').select('enabled')
-  const syncRulesRows = (syncRulesResult.data ?? []) as Array<{ enabled: boolean }>
-  const syncRules = {
-    total: syncRulesRows.length,
-    enabled: syncRulesRows.filter((r) => r.enabled).length,
-  }
-
   // platform_connections (her kullanıcı-platform bağlantısının durumu)
   const platformConnectionsResult = await client.from('platform_connections').select('platform, is_active')
   const platformConnections = (platformConnectionsResult.data ?? []) as Array<{ platform: string; is_active: boolean }>
@@ -226,7 +214,6 @@ export async function getAdminStats(client: SupabaseClient): Promise<AdminStats>
     cooldowns,
     platformSyncRuns,
     cronDurumlari,
-    syncRules,
     platformConnections,
   }
 }

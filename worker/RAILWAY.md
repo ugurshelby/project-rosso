@@ -38,12 +38,18 @@ Ayrı Railway servisleri (hepsi aynı repo `worker/` dizininden):
 - Spotify playlist'lerini `snapshot_id` diff ile tazeler (değişmemişse item
   fetch yapmaz); değiştiyse `playlist_tracks`'ı sil + sırayla yeniden ekler.
 
-## 6. Nightly sync cron
-- Cron schedule: `0 2 * * *` (günde 1, 02:00)
-- Start command: `python -m app.cron.nightly_sync_cron`
-- `sync_rules`'daki platformlar-arası playlist senkron kurallarını işler
-  (Spotify/Apple Music/YT Music arası A→B kopyalama). Cooldown aktifse
-  DB sorgusuna hiç gitmeden atlar.
+## 6. ⛔ Nightly sync cron — KALDIRILDI (2026-08-26)
+
+> Servis Railway panelinden kaldırılmalı. Kod dosyaları (`app/jobs/nightly_sync.py`,
+> `app/sync/`, `app/cron/nightly_sync_cron.py`) silindi.
+
+**Neden kaldırıldı:** `sync_rules`'daki platformlar-arası (Spotify/Apple
+Music/YT Music arası A→B kopyalama) playlist senkron kurallarını işliyordu.
+Rosso plan 07'den beri (2026-07-28) saf Spotify — kod hem kaynak hem hedefi
+aynı Spotify playlistinden okuyordu, fark HER ZAMAN boş çıkıyordu. Cron her
+gece hiçbir şey yapmadan "başarılı" logluyordu; `sync_rules` tablosu zaten
+2026-08-08'de 0 kayıt ölçülmüştü. `sync_rules`/`sync_runs` tabloları
+DURUYOR (silme ayrı onay ister), yalnız kod/cron kaldırıldı.
 
 ## 7. YT Music beğeni cron
 - Cron schedule: `0 3 * * *` (günde 1, 03:00)

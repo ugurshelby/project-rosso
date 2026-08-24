@@ -4,7 +4,6 @@ import {
   CinematicCard,
   Divider,
   EmptyState,
-  ListRow,
   Screen,
   ScreenScroll,
   SectionHeader,
@@ -19,7 +18,7 @@ import { colors, space } from '@/theme/tokens'
 /**
  * Otomasyonlar — web `/settings/automations` karşılığı (okuma).
  *
- * İki kaynak: `auto_playlist_rules` (aylık + yıllık) ve `sync_rules`.
+ * Kaynak: `auto_playlist_rules` (aylık + yıllık).
  *
  * ⚠ Web denetim dersi (2026-07-21): eski kod yalnız `top_month` çekiyordu,
  * yıllık motor UI'da hiç görünmüyordu. Mobil İKİSİNİ de gösterir.
@@ -28,6 +27,9 @@ import { colors, space } from '@/theme/tokens'
  * kullanıcının Spotify hesabına playlist YAZAR — dış etkisi olan bir yazma
  * işlemi. Okuma turunda bunu yarım açmak yerine durumu net gösterip web'e
  * bırakıyoruz.
+ *
+ * 🗑 "Eşitleme kuralları" (sync_rules) bölümü 2026-08-26'da kaldırıldı —
+ * web tarafında da kaldırıldı (bkz. `worker/RAILWAY.md` §6).
  */
 export function AutomationsScreen() {
   const automations = useAutomations()
@@ -47,8 +49,7 @@ export function AutomationsScreen() {
   }
 
   const data = automations.data
-  const syncRules = data?.syncRules ?? []
-  const hasAnything = Boolean(data?.monthly || data?.yearly || syncRules.length > 0)
+  const hasAnything = Boolean(data?.monthly || data?.yearly)
 
   return (
     <Screen>
@@ -72,7 +73,7 @@ export function AutomationsScreen() {
           <EmptyState
             icon="repeat-outline"
             title="Henüz otomasyon kurmadın"
-            body="Otomatik aylık/yıllık listeler ve eşitleme kuralları Rosso web'den kurulur."
+            body="Otomatik aylık/yıllık listeler Rosso web'den kurulur."
           />
         ) : (
           <>
@@ -91,35 +92,6 @@ export function AutomationsScreen() {
                 rule={data?.yearly ?? null}
               />
             </CinematicCard>
-
-            {/* ── Eşitleme kuralları ── */}
-            {syncRules.length > 0 ? (
-              <View style={styles.section}>
-                <SectionHeader title={`Eşitleme kuralları (${formatNumber(syncRules.length)})`} />
-                <CinematicCard bezel>
-                  {syncRules.map((r, i) => (
-                    <React.Fragment key={r.id}>
-                      {i > 0 ? <Divider /> : null}
-                      <ListRow
-                        title={r.playlistName ?? 'Adsız liste'}
-                        subtitle={
-                          r.lastSyncedAt
-                            ? `${formatRelativeTime(r.lastSyncedAt)} eşitlendi`
-                            : 'Henüz eşitlenmedi'
-                        }
-                        value={undefined}
-                      />
-                      <View style={styles.pillRow}>
-                        <StatusPill
-                          label={r.enabled ? 'Açık' : 'Kapalı'}
-                          tone={r.enabled ? 'active' : 'neutral'}
-                        />
-                      </View>
-                    </React.Fragment>
-                  ))}
-                </CinematicCard>
-              </View>
-            ) : null}
 
             <Text variant="label" color={colors.textTertiary} style={styles.note}>
               Kuralları açıp kapatmak ve yeni kural kurmak Rosso web üzerinden
@@ -171,9 +143,7 @@ function RuleRow({
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space[8] },
   ruleRow: { paddingVertical: space[3] },
   ruleHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
-  pillRow: { paddingBottom: space[3] },
   note: { marginTop: space[6], lineHeight: 20 },
 })

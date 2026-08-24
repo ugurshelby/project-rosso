@@ -97,7 +97,6 @@ export const CRON_EXPECTATIONS: readonly CronExpectation[] = [
   // 12 saatlik
   { runType: 'playlist_refresh', label: 'Playlist yenileme', periodHours: 12 },
   // Gecelik paket üretimi
-  { runType: 'nightly_sync', label: 'Gece senkronu', periodHours: 24 },
   { runType: 'recap_refresh', label: 'Recap yenileme', periodHours: 24 },
   { runType: 'taste_refresh', label: 'Taste yenileme', periodHours: 24 },
   { runType: 'match_batch', label: 'Eşleşme paketi', periodHours: 24 },

@@ -1,9 +1,8 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft, ListMusic, RefreshCw, Plus } from 'lucide-react'
+import { ArrowLeft, ListMusic, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { AutoPlaylistRule, type AutoPlaylistRuleData } from '@/components/automations/auto-playlist-rule'
-import { SyncRulesList } from '@/components/automations/sync-rules-list'
 import styles from '@/app/(dashboard)/playlists/create/automations.module.css'
 
 /**
@@ -47,31 +46,6 @@ export default async function AutomationsPage() {
   const rules = (playlistRules ?? []) as AutoPlaylistRuleData[]
   const monthlyRule = normalizeRule(rules.find((r) => r.rule_type === 'top_month') ?? null)
   const yearlyRule = normalizeRule(rules.find((r) => r.rule_type === 'top_year') ?? null)
-
-  const { data: syncRules } = await supabase
-    .from('sync_rules')
-    .select('id, playlist_id, target_platforms, conflict_policy, enabled, last_synced_at')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-
-  const rulePlaylistIds = [...new Set((syncRules ?? []).map((r) => r.playlist_id))]
-  const { data: rulePlaylists } = rulePlaylistIds.length
-    ? await supabase
-        .from('playlists')
-        .select('id, name, cover_url, platform')
-        .in('id', rulePlaylistIds)
-    : { data: [] }
-  const playlistMeta = new Map((rulePlaylists ?? []).map((p) => [p.id, p]))
-
-  const ruleIds = (syncRules ?? []).map((r) => r.id)
-  const { data: syncRuns } = ruleIds.length
-    ? await supabase
-        .from('sync_runs')
-        .select('id, rule_id, status, added, removed, skipped_removals, ran_at')
-        .in('rule_id', ruleIds)
-        .order('ran_at', { ascending: false })
-        .limit(20)
-    : { data: [] }
 
   const autoRuleIds = (playlistRules ?? []).map((r: { id: string }) => r.id)
   const { data: autoRuns } = autoRuleIds.length
@@ -153,42 +127,16 @@ export default async function AutomationsPage() {
         )}
       </section>
 
-      {/* ── Senkronizasyon Kuralları ── */}
-      <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionLabel}>
-            <RefreshCw size={13} strokeWidth={1.75} aria-hidden />
-            Senkronizasyon Kuralları
-          </span>
-          <span className={styles.sectionHint}>Playlist detayından kurulur</span>
-        </div>
-
-        <SyncRulesList
-          initialRules={(syncRules ?? []).map((r) => {
-            const pl = playlistMeta.get(r.playlist_id)
-            return {
-              id: r.id,
-              playlist_id: r.playlist_id,
-              target_platforms: r.target_platforms,
-              conflict_policy: r.conflict_policy as 'source_wins' | 'union' | 'manual',
-              enabled: r.enabled,
-              last_synced_at: r.last_synced_at,
-              playlist_name: pl?.name ?? null,
-              playlist_cover: pl?.cover_url ?? null,
-              playlist_platform: pl?.platform ?? null,
-            }
-          })}
-          initialRuns={(syncRuns ?? []) as Array<{
-            id: string
-            rule_id: string
-            status: string
-            added: number
-            removed: number
-            skipped_removals: number
-            ran_at: string
-          }>}
-        />
-      </section>
+      {/* 🗑 SENKRONİZASYON KURALLARI BÖLÜMÜ KALDIRILDI (2026-08-26).
+          Rosso plan 07'den beri (2026-07-28) saf Spotify — bu özellik
+          platformlar-arası (Spotify/Apple/YT) A→B kopyalama içindi.
+          Worker'daki nightly_sync.py aynı Spotify playlistini hem kaynak
+          hem hedef olarak okuyup kendisiyle karşılaştırıyordu: fark HER
+          ZAMAN boş çıkıyor, cron her gece hiçbir şey yapmadan "başarılı"
+          logluyordu — sessizce ölü bir özellik. sync_rules tablosu zaten
+          2026-08-08'de 0 kayıt ölçülmüştü (bkz. playlists/[id]/page.tsx).
+          `sync_rules`/`sync_runs` tabloları DURUYOR (silme ayrı onay ister),
+          yalnız kod/UI kaldırıldı. */}
 
       {/* Tek seferlik üretim buradan DEĞİL — yönü açıkça göster. */}
       <section className={styles.section}>

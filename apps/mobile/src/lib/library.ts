@@ -255,54 +255,37 @@ export interface AutoPlaylistRule {
   targetPlatforms: string[]
 }
 
-export interface SyncRule {
-  id: string
-  playlistId: string
-  playlistName: string | null
-  targetPlatforms: string[]
-  conflictPolicy: string
-  enabled: boolean
-  lastSyncedAt: string | null
-}
-
 export interface AutomationsData {
   monthly: AutoPlaylistRule | null
   yearly: AutoPlaylistRule | null
-  syncRules: SyncRule[]
 }
 
 /**
- * Otomasyonlar ekranı verisi — web `/settings/automations` ile aynı iki kaynak:
- * `auto_playlist_rules` (aylık/yıllık) + `sync_rules` (liste eşitleme).
+ * Otomasyonlar ekranı verisi — web `/settings/automations` ile aynı kaynak:
+ * `auto_playlist_rules` (aylık/yıllık).
  *
  * ⚠ Denetim dersi (web, 2026-07-21): eski kod yalnız `top_month` çekiyordu,
  * yıllık motor UI'da hiç görünmüyordu. Mobil ikisini de çeker.
  *
- * ⚠ Kural kartları isimsiz kalmasın diye playlist adları AYRI sorguyla
- * çekilip eşlenir (FK-join tip çıkarımına güvenmeden — web'de de böyle).
+ * 🗑 `sync_rules` (liste eşitleme) 2026-08-26'da kaldırıldı — Rosso saf
+ * Spotify olduğundan beri işlevsizdi (worker `nightly_sync.py` aynı Spotify
+ * playlistini hem kaynak hem hedef olarak okuyordu, fark her zaman boş
+ * çıkıyordu). Detay: `worker/RAILWAY.md` §6.
  */
 export function useAutomations() {
   return useQuery({
     queryKey: ['automations'],
     queryFn: async (): Promise<AutomationsData> => {
       const userId = await currentUserId()
-      if (!userId) return { monthly: null, yearly: null, syncRules: [] }
+      if (!userId) return { monthly: null, yearly: null }
 
-      const [rulesRes, syncRes] = await Promise.all([
-        supabase
-          .from('auto_playlist_rules')
-          .select('id, rule_type, track_count, enabled, last_run_at, target_platforms')
-          .eq('user_id', userId)
-          .in('rule_type', ['top_month', 'top_year']),
-        supabase
-          .from('sync_rules')
-          .select('id, playlist_id, target_platforms, conflict_policy, enabled, last_synced_at')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false }),
-      ])
+      const rulesRes = await supabase
+        .from('auto_playlist_rules')
+        .select('id, rule_type, track_count, enabled, last_run_at, target_platforms')
+        .eq('user_id', userId)
+        .in('rule_type', ['top_month', 'top_year'])
 
       if (rulesRes.error) throw rulesRes.error
-      if (syncRes.error) throw syncRes.error
 
       type RuleRow = {
         id: string
@@ -311,14 +294,6 @@ export function useAutomations() {
         enabled: boolean | null
         last_run_at: string | null
         target_platforms: string[] | null
-      }
-      type SyncRow = {
-        id: string
-        playlist_id: string
-        target_platforms: string[] | null
-        conflict_policy: string | null
-        enabled: boolean | null
-        last_synced_at: string | null
       }
 
       const toRule = (r: RuleRow | undefined): AutoPlaylistRule | null =>
@@ -334,33 +309,10 @@ export function useAutomations() {
           : null
 
       const rules = (rulesRes.data ?? []) as RuleRow[]
-      const syncRows = (syncRes.data ?? []) as SyncRow[]
-
-      // Kural kartlarında liste adını gösterebilmek için tek toplu sorgu.
-      const playlistIds = [...new Set(syncRows.map((r) => r.playlist_id))]
-      const nameById = new Map<string, string>()
-      if (playlistIds.length > 0) {
-        const { data: pls } = await supabase
-          .from('playlists')
-          .select('id, name')
-          .in('id', playlistIds)
-        for (const p of (pls ?? []) as { id: string; name: string | null }[]) {
-          if (p.name) nameById.set(p.id, p.name)
-        }
-      }
 
       return {
         monthly: toRule(rules.find((r) => r.rule_type === 'top_month')),
         yearly: toRule(rules.find((r) => r.rule_type === 'top_year')),
-        syncRules: syncRows.map((r) => ({
-          id: r.id,
-          playlistId: r.playlist_id,
-          playlistName: nameById.get(r.playlist_id) ?? null,
-          targetPlatforms: r.target_platforms ?? [],
-          conflictPolicy: r.conflict_policy ?? 'source_wins',
-          enabled: Boolean(r.enabled),
-          lastSyncedAt: r.last_synced_at,
-        })),
       }
     },
     staleTime: cacheFor('library').staleTime,

@@ -110,13 +110,12 @@ export default async function AdminDashboardPage() {
   const coolStatus = cooldownStatus(stats.cooldowns)
 
   // Cron sağlığı — en kritik ölçüt. Beklenen tur aralıkları:
-  // export/enrichment sürekli (2s), recently-played saatlik (3s), nightly gecelik (30s).
+  // export/enrichment sürekli (2s), recently-played saatlik (3s), playlist yenileme 12s.
   const cronChecks: Array<{ label: string; status: StatusResult }> = [
     { label: 'Zenginleştirme', status: cronStatus(stats.lastEnrichmentRun, { maxAgeHours: 2, label: 'Zenginleştirme' }) },
     { label: 'Export', status: cronStatus(stats.lastExportRun, { maxAgeHours: 2, label: 'Export' }) },
     { label: 'Spotify canlı takip', status: cronStatus(stats.platformSyncRuns.spotifyRecentlyPlayed, { maxAgeHours: 3, label: 'Spotify canlı takip' }) },
     { label: 'Playlist yenileme', status: cronStatus(stats.platformSyncRuns.playlistRefresh, { maxAgeHours: 26, label: 'Playlist yenileme' }) },
-    { label: 'Gece senkronu', status: cronStatus(stats.platformSyncRuns.nightlySync, { maxAgeHours: 30, label: 'Gece senkronu' }) },
   ]
   const worstCron = cronChecks.reduce<StatusResult['level']>((worst, c) => {
     const rank = { critical: 3, warn: 2, unknown: 1, ok: 0 } as const

@@ -30,8 +30,15 @@ from app.services.spotify_token import get_valid_spotify_token
 logger = logging.getLogger("rosso.worker.mood_weekly_sync_runner")
 
 #: Spotify tek istekte max 100 URI kabul eder (replace dahil). Mood limiti
-#: 50 (`MOOD_TRACK_LIMIT`), bugün için güvenli; büyürse burada patlar —
-#: bilinçli: sessiz kırpma yerine görünür hata.
+#: 50 (`MOOD_TRACK_LIMIT`), bugün için güvenli.
+#:
+#: ⚠ 2026-08-26 düzeltmesi: burada eskiden `payload[:_MAX_TRACKS_PER_REPLACE]`
+#: ile SESSİZCE kırpılıyordu — yorum "görünür hata" dese de kod tam tersini
+#: yapıyordu (TS karşılığı `replaceTracksOnSpotify` doğru davranıyor: limit
+#: aşılırsa `too_many_tracks_for_single_replace` döner). MOOD_TRACK_LIMIT
+#: ileride 100'ü aşarsa kullanıcı playliste eksik şarkı yazıldığını asla
+#: görmezdi. Şimdi limit aşılan aday SKIP edilir ve loglanır — TS ile aynı
+#: disiplin: eksik veri yazmaktansa hiç yazmamak.
 _MAX_TRACKS_PER_REPLACE = 100
 
 
@@ -77,12 +84,21 @@ def run_mood_weekly_sync(client: Any, crypto_key: str, http: Any) -> dict[str, A
                 .execute()
             )
             payload = (pkg_res.data or {}).get("payload") or []
-            spotify_ids = [t.get("spotify_id") for t in payload if t.get("spotify_id")][
-                :_MAX_TRACKS_PER_REPLACE
-            ]
+            spotify_ids = [t.get("spotify_id") for t in payload if t.get("spotify_id")]
 
             if not spotify_ids:
                 skipped += 1
+                continue
+
+            # ⚠ Kırpma YASAK — kullanıcı playliste eksik şarkı yazıldığını
+            # hiç görmeden "senkronlandı" sanırdı. TS `replaceTracksOnSpotify`
+            # ile aynı disiplin: sınır aşılırsa hiç yazma, görünür şekilde atla.
+            if len(spotify_ids) > _MAX_TRACKS_PER_REPLACE:
+                skipped += 1
+                logger.warning(
+                    "mood senkron atlandı (limit aşıldı): user=%s mood=%s track_count=%d > %d",
+                    user_id, mood_key, len(spotify_ids), _MAX_TRACKS_PER_REPLACE,
+                )
                 continue
 
             token = get_valid_spotify_token(client, user_id, crypto_key, http)

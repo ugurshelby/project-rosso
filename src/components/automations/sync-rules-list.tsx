@@ -52,26 +52,60 @@ export function SyncRulesList({ initialRules, initialRuns }: Props) {
   const [rules, setRules] = useState(initialRules)
   const [, startTransition] = useTransition()
 
+  /*
+   * 🔴 DÜZELTME (2026-08-26): route `/api/playlists/[id]/sync-rule` — `[id]`
+   * PLAYLIST kimliği, senkron kuralının kendi id'si DEĞİL. Eskiden burası
+   * `/api/playlists/sync-rule?id=${ruleId}` çağırıyordu — böyle bir route
+   * hiç yok (404), body sözleşmesi de uymuyordu (`rule_id`/`conflict_policy`
+   * yerine route `targetPlatforms`/`conflictPolicy` bekliyor). Sonuç: bu
+   * sayfadaki her aç/kapat ve çakışma-politikası tıklaması SESSİZCE hiçbir
+   * şey yapmıyordu — fetch sonucu hiç kontrol edilmediği için hata da
+   * görünmüyordu. `SyncRule.playlist_id` zaten elimizde (server'dan geldi).
+   */
+  function findRule(ruleId: string): SyncRule | undefined {
+    return rules.find((r) => r.id === ruleId)
+  }
+
+  /*
+   * ⚠ Kapatmada DELETE DEĞİL, `enabled:false` ile POST (upsert): DELETE
+   * route'u satırı TAMAMEN siler (last_synced_at, target_platforms, geçmiş
+   * dahil). "Aç/kapat" kullanıcı için geçici bir duraklatma niyeti taşır —
+   * kapatıp tekrar açtığında aynı ayarları görmeli, sıfırdan kurmamalı.
+   */
   function toggleRule(ruleId: string, enabled: boolean) {
+    const rule = findRule(ruleId)
+    if (!rule) return
     setRules((prev) =>
       prev.map((r) => (r.id === ruleId ? { ...r, enabled } : r)),
     )
     startTransition(async () => {
-      await fetch(`/api/playlists/sync-rule?id=${ruleId}`, {
-        method: enabled ? 'POST' : 'DELETE',
+      await fetch(`/api/playlists/${rule.playlist_id}/sync-rule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetPlatforms: rule.target_platforms,
+          conflictPolicy: rule.conflict_policy,
+          enabled,
+        }),
       })
     })
   }
 
   function updatePolicy(ruleId: string, policy: SyncRule['conflict_policy']) {
+    const rule = findRule(ruleId)
+    if (!rule) return
     setRules((prev) =>
       prev.map((r) => (r.id === ruleId ? { ...r, conflict_policy: policy } : r)),
     )
     startTransition(async () => {
-      await fetch('/api/playlists/sync-rule', {
+      await fetch(`/api/playlists/${rule.playlist_id}/sync-rule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rule_id: ruleId, conflict_policy: policy }),
+        body: JSON.stringify({
+          targetPlatforms: rule.target_platforms,
+          conflictPolicy: policy,
+          enabled: rule.enabled,
+        }),
       })
     })
   }

@@ -194,3 +194,44 @@ def test_payloadda_spotify_id_yoksa_atlanir():
     assert result["outcome"] == "empty"
     assert result["synced"] == 0
     assert result["skipped"] == 1
+
+
+def test_100_ustu_track_kirpilmaz_atlanir():
+    """⚠ 2026-08-26 düzeltmesi: MOOD_TRACK_LIMIT bugün 50 ama ileride
+    büyürse, Spotify'ın tek istekte kabul ettiği 100 URI sınırını aşan
+    bir payload SESSİZCE kırpılıp eksik yazılmamalı — aday tümüyle
+    atlanmalı (kullanıcı hiç senkronlanmamış görür, eksik playlist DEĞİL).
+    """
+    fazla_payload = [
+        {"track_id": f"t{i}", "spotify_id": f"sp{i}"} for i in range(101)
+    ]
+    client = _FakeClient(
+        candidates=[{"user_id": "u1", "mood_key": "gece3", "exported_playlist_id": "pl1"}],
+        pkg_payload={("u1", "gece3"): fazla_payload},
+    )
+    http = _FakeHttp(status_code=200)
+    with _patched_token():
+        result = runner.run_mood_weekly_sync(client, "key", http)
+
+    assert result["outcome"] == "empty"
+    assert result["synced"] == 0
+    assert result["skipped"] == 1
+    assert len(http.calls) == 0  # Spotify'a HİÇ istek atılmadı — kırpılmış veri yazılmadı
+
+
+def test_tam_100_track_sinirda_gecerli():
+    """Sınır dahil (100) — hâlâ tek istekte geçerli, atlanmamalı."""
+    tam_payload = [
+        {"track_id": f"t{i}", "spotify_id": f"sp{i}"} for i in range(100)
+    ]
+    client = _FakeClient(
+        candidates=[{"user_id": "u1", "mood_key": "gece3", "exported_playlist_id": "pl1"}],
+        pkg_payload={("u1", "gece3"): tam_payload},
+    )
+    http = _FakeHttp(status_code=200)
+    with _patched_token():
+        result = runner.run_mood_weekly_sync(client, "key", http)
+
+    assert result["outcome"] == "success"
+    assert result["synced"] == 1
+    assert len(http.calls[0]["json"]["uris"]) == 100

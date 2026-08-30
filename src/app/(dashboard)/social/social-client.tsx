@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Heart, Inbox, MessageCircle } from 'lucide-react'
+import { springFor } from '@/lib/motion/apple-spring'
 import type { DiscoverCandidate, MatchSlot } from '@/lib/social/discover'
 import type { MatchFilters } from '@/lib/social/match-filters'
 import type {
@@ -14,11 +15,6 @@ import { MatchTab } from './match-tab'
 import { RequestsTab, ChatsTab } from './message-tabs'
 import styles from './social.module.css'
 
-/* FAZ SOSYAL-IOS: kritik sönümlü — overshoot YOK (apple-design §4:
-   "damping 1.0, response 0.3–0.4"; bounce yalnız gesture momentum
-   taşıdığında ve bir sekmeye dokunmak momentum taşımaz). Profil
-   sayfasındaki segmented control ile aynı değer. */
-import { SPRING_UI } from '@/lib/motion/apple-spring'
 /**
  * `/social` kabuğu — Keşif + Mesajlar birleşti (Efendim kararı, 2026-08-07).
  *
@@ -133,6 +129,7 @@ function TabButton({
   badge?: number
 }) {
   const rozet = badge && badge > 0 ? badge : null
+  const reduced = useReducedMotion()
 
   return (
     <button
@@ -149,7 +146,7 @@ function TabButton({
         <motion.span
           layoutId="social-tab-indicator"
           className={styles.tabIndicator}
-          transition={SPRING_UI}
+          transition={springFor(!!reduced)}
           aria-hidden
         />
       )}

@@ -423,7 +423,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .navItem:hover,
-  .bottomItem:hover {
+  .navItem:active,
+  .bottomItem:hover,
+  .bottomItem:active {
     transform: none;
   }
 }

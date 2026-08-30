@@ -242,10 +242,12 @@ a.peer:hover .peerName {
   transition: border-color 120ms ease, background 120ms ease, color 120ms ease,
               transform 100ms ease-out;
 }
-.reportCat:hover { border-color: var(--color-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .reportCat:hover { border-color: var(--color-accent); }
+}
 .reportCat:active {
   transform: scale(0.98);
-  transition-duration: 80ms;
+  transition-duration: 100ms;
   transition-timing-function: ease-out;
 }
 .reportCatActive { background: var(--color-accent); color: var(--color-accent-fg); border-color: var(--color-accent); }

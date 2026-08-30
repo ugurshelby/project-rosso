@@ -16,7 +16,7 @@ import {
   characterAngle,
   characterFocusX,
 } from '@/lib/journey/palette'
-import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
+import { springFor } from '@/lib/motion/apple-spring'
 import {
   yilSahnesi,
   yolculukUclari,

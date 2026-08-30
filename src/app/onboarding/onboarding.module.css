@@ -324,7 +324,9 @@
               transform 100ms ease-out;
 }
 
-.chip:hover { border-color: var(--color-accent); color: var(--color-text-primary); }
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover { border-color: var(--color-accent); color: var(--color-text-primary); }
+}
 
 .chip:active {
   transform: scale(0.98);
@@ -363,7 +365,9 @@
               transform 100ms ease-out;
 }
 
-.prefCard:hover { border-color: var(--color-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .prefCard:hover { border-color: var(--color-accent); }
+}
 
 .prefCard:active {
   transform: scale(0.99);
@@ -483,9 +487,11 @@
               transform 100ms ease-out;
 }
 
-.photoAdd:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+@media (hover: hover) and (pointer: fine) {
+  .photoAdd:hover:not(:disabled) {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
 }
 
 .photoAdd:active:not(:disabled) {

@@ -48,14 +48,16 @@
     transform 100ms ease-out,
     box-shadow var(--duration-slow) ease;
 }
-.cta:hover {
-  background: var(--color-accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 25%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover {
+    background: var(--color-accent-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
 }
 .cta:active {
   transform: translateY(0) scale(0.98);
-  transition-duration: 80ms;
+  transition-duration: 100ms;
 }
 .cta:focus-visible {
   outline: 2px solid var(--color-accent);

@@ -91,8 +91,10 @@
   transform: translateY(-50%);
 }
 
-.chapter:hover {
-  background: rgba(255, 255, 255, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .chapter:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 
 .chapter:active {

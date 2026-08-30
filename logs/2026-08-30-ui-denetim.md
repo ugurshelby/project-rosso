@@ -3,7 +3,7 @@
 **Kapsam:** web + mobil
 
 ## Özet
-🟢 4 düzeltildi · 🟡 0 açık · 🔴 2 raporlandı
+🟢 5 düzeltildi · 🟡 0 açık · 🔴 2 raporlandı
 
 ## 🟢 Düzeltilenler
 | Bulgu | Dosya | Ne yaptım |
@@ -12,6 +12,7 @@
 | Yeni basma geri bildirimi eklenen Recap ilerleme çizgileri 3px, Journey yıl düğmeleri 36px; rapor ve otomasyon seçimleri de 44px dokunma sınırının altındaydı. | `src/components/recap/recap-deck.module.css` · `src/components/journey/journey-chapter-rail.module.css` · `src/app/(dashboard)/messages/[id]/chat.module.css` · `src/app/(dashboard)/playlists/create/automations.module.css` · `src/app/onboarding/onboarding.module.css` | İnce çizgi ve yıl düğmelerinin görünüşünü değiştirmeden isabet alanını 44px'e çıkardım; küçük seçim düğmelerine 44px alt sınır koydum. |
 | Bazı yeni `:active` ölçekleri `transition-property` içinde değildi; basma ve bırakma aniden sıçrıyordu. | Journey, Recap, sohbet, otomasyon ve onboarding stilleri | İlgili geçişlere yalnız `transform` ekledim; 100ms basma dili artık iki yönde de tutarlı. |
 | Giriş hikâye şeridindeki “analiz et” sistem dili ürünün hafıza anlatısıyla çelişiyordu. | `src/app/(auth)/login/page.tsx` | “taşı, hatırla, paylaş” olarak değiştirdim. |
+| Takip denetiminde hareket azaltma açıkken navigasyon basma ölçeği ve sosyal sekme yayı sürüyor; dekoratif hover dokunmatikte yapışabiliyor, bazı basma süreleri 80ms'e düşüyordu. | `src/components/nav/nav.module.css` · `src/app/(dashboard)/social/social-client.tsx` · dokunulan auth/Journey/Recap/seçim stilleri | Hareket azaltmada tüm basma ölçeklerini ve sosyal yayı kapattım; hover'ları fare yeteneğiyle sınırladım, basma ritmini 100ms'e eşitledim ve Recap çizgisini basınca küçülen fizik diline aldım. |
 
 ## 🟡 Sarı (plan + durum)
 | Bulgu | Plan | Durum |

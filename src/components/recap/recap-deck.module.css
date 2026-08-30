@@ -25,11 +25,18 @@
               transform 100ms ease-out;
 }
 
-.closeBtn:hover,
 .closeBtn:focus-visible {
   background: rgba(0, 0, 0, 0.62);
   border-color: rgba(255, 255, 255, 0.42);
   color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .closeBtn:hover {
+    background: rgba(0, 0, 0, 0.62);
+    border-color: rgba(255, 255, 255, 0.42);
+    color: #fff;
+  }
 }
 
 .closeBtn:active {
@@ -116,7 +123,7 @@
 }
 
 .segment:active {
-  transform: scaleY(1.35);
+  transform: scale(0.98);
   transition-duration: 100ms;
 }
 
@@ -154,9 +161,14 @@
   transition: color 180ms ease, transform 100ms ease-out;
 }
 
-.footerLink:hover,
 .footerLink:focus-visible {
   color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footerLink:hover {
+    color: #fff;
+  }
 }
 
 .footerLink:active {

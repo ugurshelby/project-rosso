@@ -140,10 +140,16 @@
   transition: color 180ms ease, border-color 180ms ease, transform 100ms ease-out;
 }
 
-.heroExit:hover,
 .heroExit:focus-visible {
   color: rgba(255, 255, 255, 0.86);
   border-bottom-color: rgba(255, 255, 255, 0.32);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .heroExit:hover {
+    color: rgba(255, 255, 255, 0.86);
+    border-bottom-color: rgba(255, 255, 255, 0.32);
+  }
 }
 
 .heroExit:active {

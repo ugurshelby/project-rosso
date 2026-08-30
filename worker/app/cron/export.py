@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from typing import Any
 
 from app.cron._logging import log_run, setup_logging
 
@@ -39,19 +40,12 @@ def recover_stale_jobs(client, *, stale_minutes: int = 15) -> None:
         logger.warning("stale-job recovery başarısız")
 
 
-def main() -> int:
+def process_next_export_job(client: Any, settings: Any) -> dict[str, Any]:
+    """Kuyruktan bir export işle. {outcome, job_id?, has_more_queued} döner."""
     from datetime import datetime, timezone
 
-    from app.config import get_settings
-    from app.db import get_client
     from app.pipeline.export_runner import run_one_export
     from app.services import run_log
-
-    client = get_client()
-    settings = get_settings()
-
-    # Çöken işleri kurtar (queued seçiminden ÖNCE)
-    recover_stale_jobs(client)
 
     res = (
         client.table("export_jobs")
@@ -63,9 +57,7 @@ def main() -> int:
     )
     jobs = res.data or []
     if not jobs:
-        log_run(logger, "export", status="empty", msg="bekleyen is yok")
-        run_log.record_run(client, "export", outcome="empty")
-        return 0
+        return {"outcome": "empty", "job_id": None, "has_more_queued": False}
 
     job = jobs[0]
     job_id = job["id"]
@@ -77,16 +69,11 @@ def main() -> int:
     try:
         result = run_one_export(client, settings, job)
         if result["outcome"] == "success":
-            # Yan-veri ZIP'lerinde (account_data/technical_log) play event yok —
-            # total/processed'ı yazılan yan-veri kaydı sayısıyla doldur, yoksa UI
-            # başarılı işi "0 olay" diye gösterir (2026-07-19, FAZ EXPORT-V2).
             events = result.get("events", 0)
             matched = result.get("matched_events", events)
             total = events if events > 0 else matched
             _update: dict = {
                 "status": "completed",
-                # genre_pending yalnız gerçekten yeni track yazıldıysa anlamlı —
-                # yan-veri ZIP'i tür işleme kuyruğuna girmez.
                 "genre_pending": bool(result.get("tracks", 0)),
                 "completed_at": datetime.now(timezone.utc).isoformat(),
                 "total_events": total,
@@ -109,9 +96,6 @@ def main() -> int:
             )
             run_log.record_run(client, "export", job_id=job_id, outcome="success", stats=result)
 
-            # ZIP-sonrası anında tazeleme (Efendim 2026-07-28, Yankı): yeni
-            # kullanıcı yüklemesini beklemesin — recap+taste'i HEMEN üret.
-            # İzole: hata export'u BOZMAZ (gece cron yedek). §1.7 ince katman.
             try:
                 from app.pipeline.post_import_refresh import refresh_after_import
 
@@ -124,20 +108,100 @@ def main() -> int:
                 "error_message": str(result.get("error", "unknown"))[:500],
             }
             if result.get("zip_type"):
-                # unknown_zip gibi durumlarda tespit edilen tip yine kaydedilir —
-                # admin/kullanıcı neyin reddedildiğini görebilsin.
                 _fail["export_type"] = result["zip_type"]
             client.table("export_jobs").update(_fail).eq("id", job_id).execute()
-            run_log.record_run(client, "export", job_id=job_id, outcome="error",
-                               error=str(result.get("error")))
-        return 0
+            run_log.record_run(
+                client, "export", job_id=job_id, outcome="error",
+                error=str(result.get("error")),
+            )
     except Exception as exc:  # noqa: BLE001
         logger.exception("Export başarısız: job=%s", job_id)
         client.table("export_jobs").update({
             "status": "failed", "error_message": str(exc)[:500],
         }).eq("id", job_id).execute()
         run_log.record_run(client, "export", job_id=job_id, outcome="error", error=str(exc)[:500])
-        return 1
+        return {"outcome": "error", "job_id": job_id, "has_more_queued": _has_queued_exports(client)}
+
+    return {
+        "outcome": result.get("outcome", "success"),
+        "job_id": job_id,
+        "has_more_queued": _has_queued_exports(client),
+    }
+
+
+def _has_queued_exports(client: Any) -> bool:
+    try:
+        res = (
+            client.table("export_jobs")
+            .select("id")
+            .eq("status", "queued")
+            .limit(1)
+            .execute()
+        )
+        return bool(res.data)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def run_export_burst(*, time_budget_s: float = 300.0) -> dict[str, Any]:
+    """Bekleyen export'ları zaman bütçesi içinde sırayla işle (worker-fast)."""
+    import time
+
+    from app.config import get_settings
+    from app.db import get_client
+    from app.services import run_log
+
+    client = get_client()
+    settings = get_settings()
+    recover_stale_jobs(client)
+
+    started = time.monotonic()
+    processed = 0
+    last_outcome = "empty"
+
+    while True:
+        elapsed = time.monotonic() - started
+        if processed > 0 and elapsed >= time_budget_s:
+            break
+
+        step = process_next_export_job(client, settings)
+        last_outcome = str(step.get("outcome", "empty"))
+        if last_outcome == "empty":
+            break
+        processed += 1
+        if not step.get("has_more_queued"):
+            break
+
+    if processed == 0:
+        log_run(logger, "export", status="empty", msg="bekleyen is yok")
+        run_log.record_run(client, "export", outcome="empty")
+    else:
+        log_run(
+            logger, "export_burst",
+            status="done",
+            processed=processed,
+            elapsed_s=round(time.monotonic() - started, 2),
+            last_outcome=last_outcome,
+        )
+
+    return {"processed": processed, "last_outcome": last_outcome}
+
+
+def main() -> int:
+    from app.config import get_settings
+    from app.db import get_client
+    from app.services import run_log
+
+    client = get_client()
+    settings = get_settings()
+    recover_stale_jobs(client)
+
+    step = process_next_export_job(client, settings)
+    if step["outcome"] == "empty":
+        log_run(logger, "export", status="empty", msg="bekleyen is yok")
+        run_log.record_run(client, "export", outcome="empty")
+        return 0
+    return 0
 
 
 if __name__ == "__main__":

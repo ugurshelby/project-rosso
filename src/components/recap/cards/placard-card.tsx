@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'motion/react'
 import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
+import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import styles from './placard-card.module.css'
 
 export interface PlacardData {
@@ -52,9 +53,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         className={styles.layout}
         initial={reduced ? false : { opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={
-          reduced ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 20 }
-        }
+        transition={springFor(!!reduced, SPRING_UI)}
       >
         <figure className={styles.artStage}>
           <Image

@@ -143,10 +143,12 @@
     animation: none;
     opacity: 0.6;
   }
-  /* PERF-P3: framer'daki `reducedMotion → tapAnimation:{}` karşılığı — basma
-     ölçekleme kapatılır, hover translate'ler de sakinleştirilir. */
-  .base:active:not(:disabled),
-  .primary:hover:not(:disabled) {
+  .primary:hover:not(:disabled),
+  .secondary:hover:not(:disabled),
+  .ghost:hover:not(:disabled),
+  .icon:hover:not(:disabled),
+  .danger:hover:not(:disabled),
+  .base:active:not(:disabled) {
     transform: none;
   }
 }

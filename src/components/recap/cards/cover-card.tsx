@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import { recapCoverArtSrc, type RecapCoverArtId } from '@/lib/recap/cover-art'
+import { springFor, SPRING_REVEAL } from '@/lib/motion/apple-spring'
 import styles from './cover-card.module.css'
 
 /**
@@ -52,9 +53,7 @@ export function CoverCard({
           className={styles.art}
           initial={reduced ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={
-            reduced ? { duration: 0 } : { type: 'spring', stiffness: 60, damping: 22 }
-          }
+          transition={springFor(!!reduced, SPRING_REVEAL)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- journey-view.tsx ile aynı desen */}
           <img src={src} alt="" />

@@ -15,6 +15,9 @@ export const SPRING_MOMENTUM: Transition = { type: 'spring', bounce: 0.2, durati
 /** Drawer / sheet — alttan panel */
 export const SPRING_SHEET: Transition = { type: 'spring', bounce: 0.2, duration: 0.3 }
 
+/** Yavaş açılış — kapak sanatı, hero görsel (kritik sönümlü) */
+export const SPRING_REVEAL: Transition = { type: 'spring', bounce: 0, duration: 0.55 }
+
 /** Hareket kapalı — prefers-reduced-motion karşılığı */
 export const MOTION_NONE: Transition = { duration: 0 }
 

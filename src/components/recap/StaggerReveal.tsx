@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 
 interface StaggerRevealProps {
   children: ReactNode
@@ -23,7 +24,7 @@ const item = {
   show: {
     opacity: 1,
     y: 0,
-    transition: { type: 'spring' as const, stiffness: 300, damping: 38 },
+    transition: SPRING_UI,
   },
 }
 

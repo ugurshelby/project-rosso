@@ -2,9 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import styles from './journey-card.module.css'
-
-const SPRING = { type: 'spring' as const, stiffness: 380, damping: 34 }
 
 // FAZ D (2026-07-19, big-changes.md): kilit sistemi kaldırıldı — Journey
 // artık anket tamamlanmasına bağlı değil, recap verisi oldukça açık.
@@ -22,7 +21,7 @@ export function JourneyCard() {
       initial={reduced ? false : { scale: 1 }}
       whileHover={reduced ? undefined : { scale: 1.01 }}
       whileTap={reduced ? undefined : { scale: 0.99 }}
-      transition={SPRING}
+      transition={SPRING_UI}
       aria-label="Müzikal yolculuğunu aç"
     >
       {/* Üç katmanlı atmosfer — hepsi dekoratif, hiçbiri DOM'a içerik eklemiyor.

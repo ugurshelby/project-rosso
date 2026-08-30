@@ -90,11 +90,14 @@ function rotaAdi(rota) {
  * kullanıcının yaşadığının aynısı.
  */
 async function girisYap(page, taban, email, sifre) {
-  await page.goto(`${taban}/login`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${taban}/login`, { waitUntil: 'networkidle' })
+
+  const submit = page.locator('button[type="submit"]')
+  await submit.waitFor({ state: 'visible', timeout: 15_000 })
 
   await page.fill('input[type="email"]', email)
   await page.fill('input[type="password"]', sifre)
-  await page.click('button[type="submit"]')
+  await submit.click()
 
   /*
    * Giriş sonrası yönlendirmeyi bekle. `/login` dışına çıkmak yeterli

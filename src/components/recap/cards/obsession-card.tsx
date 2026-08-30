@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor } from '@/lib/motion/apple-spring'
 import { Disc3 } from 'lucide-react'
 import { RecapImage } from './recap-image'
 import styles from './obsession-card.module.css'
@@ -32,9 +33,7 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
   const reduced = useReducedMotion()
   const donem = monthLabel(data.peakWindowStart)
 
-  const spring = reduced
-    ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const spring = springFor(!!reduced)
 
   return (
     <div className={styles.frame}>

@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect } from 'react'
+import { useLayoutEffect, useEffect } from 'react'
 import { useSidebar } from '@/lib/sidebar-context'
 import { DashboardTopActions } from '@/components/dashboard/dashboard-top-actions'
 import styles from './dashboard-shell.module.css'
@@ -88,7 +88,7 @@ export function DashboardShell({
   const genisKapsayici = isGenisKapsayiciRoute(pathname)
   const journeyImmersive = pathname === '/journey'
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!journeyImmersive) return
     document.body.classList.add('journey-immersive')
     return () => document.body.classList.remove('journey-immersive')

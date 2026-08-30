@@ -317,10 +317,18 @@
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
   cursor: pointer;
-  transition: all var(--duration-base) ease;
+  transition: border-color var(--duration-base) ease,
+              background var(--duration-base) ease,
+              color var(--duration-base) ease;
 }
 
 .chip:hover { border-color: var(--color-accent); color: var(--color-text-primary); }
+
+.chip:active {
+  transform: scale(0.98);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
 
 .chipActive {
   border-color: var(--color-accent);
@@ -347,10 +355,18 @@
   font-size: 0.9375rem;
   cursor: pointer;
   text-align: left;
-  transition: all var(--duration-base) ease;
+  transition: border-color var(--duration-base) ease,
+              background var(--duration-base) ease,
+              color var(--duration-base) ease;
 }
 
 .prefCard:hover { border-color: var(--color-accent); }
+
+.prefCard:active {
+  transform: scale(0.99);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
 
 .prefCardActive {
   border-color: var(--color-accent);
@@ -460,12 +476,18 @@
   color: var(--color-text-secondary);
   font-size: 0.75rem;
   cursor: pointer;
-  transition: all var(--duration-base) ease;
+  transition: border-color var(--duration-base) ease, color var(--duration-base) ease;
 }
 
 .photoAdd:hover:not(:disabled) {
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+.photoAdd:active:not(:disabled) {
+  transform: scale(0.99);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
 }
 
 .photoAdd:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -554,4 +576,10 @@
 @media (prefers-reduced-motion: reduce) {
   .spin { animation: none; }
   .progressBar { transition: none; }
+
+  .chip:active,
+  .prefCard:active,
+  .photoAdd:active:not(:disabled) {
+    transform: none;
+  }
 }

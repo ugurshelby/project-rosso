@@ -83,6 +83,12 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
+.chapter:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
 .chapterOn {
   background: color-mix(in srgb, var(--j-accent) 20%, rgba(255, 255, 255, 0.05));
   border-color: color-mix(in srgb, var(--j-accent) 48%, rgba(255, 255, 255, 0.14));
@@ -143,5 +149,16 @@
   .chapter,
   .chapterYear {
     transition: none;
+  }
+
+  .chapter:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .rail {
+    backdrop-filter: none;
+    background: rgba(5, 6, 13, 0.96);
   }
 }

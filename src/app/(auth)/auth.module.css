@@ -855,8 +855,9 @@
 }
 
 .submit:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.98);
   box-shadow: none;
+  transition-duration: 80ms;
 }
 
 .submit:focus-visible {
@@ -870,7 +871,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .submit:hover:not(:disabled) { transform: none; }
+  .submit:hover:not(:disabled),
+  .submit:active:not(:disabled) { transform: none; }
 }
 
 /* ─── Mesaj durumları ─── */

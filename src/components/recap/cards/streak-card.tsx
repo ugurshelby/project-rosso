@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import './recap-card-atmosphere.css'
 import styles from './streak-card.module.css'
 
@@ -61,7 +62,7 @@ export function StreakCard({ data }: { data: StreakData }) {
           initial={reduced ? false : { opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={
-            reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 34 }
+            springFor(!!reduced)
           }
         >
           {data.days}
@@ -71,11 +72,7 @@ export function StreakCard({ data }: { data: StreakData }) {
           className={styles.label}
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={
-            reduced
-              ? { duration: 0 }
-              : { type: 'spring', stiffness: 380, damping: 34, delay: 0.08 }
-          }
+          transition={springFor(!!reduced, { ...SPRING_UI, delay: 0.08 })}
         >
           GÜN ARA VERMEDEN
         </motion.span>
@@ -84,11 +81,7 @@ export function StreakCard({ data }: { data: StreakData }) {
           className={styles.range}
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={
-            reduced
-              ? { duration: 0 }
-              : { type: 'spring', stiffness: 380, damping: 34, delay: 0.14 }
-          }
+          transition={springFor(!!reduced, { ...SPRING_UI, delay: 0.14 })}
         >
           {dayLabel(data.start)} — {dayLabel(data.end)}
         </motion.span>

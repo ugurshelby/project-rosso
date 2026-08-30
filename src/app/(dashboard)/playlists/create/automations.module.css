@@ -234,12 +234,18 @@
   font-weight: 500;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
 .chip:hover {
   border-color: var(--color-accent);
   color: var(--color-text-primary);
+}
+
+.chip:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+  transition-timing-function: ease-out;
 }
 
 .chipActive {
@@ -487,12 +493,18 @@
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
 .policyBtn:hover {
   border-color: var(--color-accent);
   color: var(--color-text-primary);
+}
+
+.policyBtn:active {
+  transform: scale(0.98);
+  transition-duration: 80ms;
+  transition-timing-function: ease-out;
 }
 
 .policyBtnActive {
@@ -580,5 +592,10 @@
 @media (prefers-reduced-motion: reduce) {
   .crossLink {
     transition: none;
+  }
+
+  .chip:active,
+  .policyBtn:active {
+    transform: none;
   }
 }

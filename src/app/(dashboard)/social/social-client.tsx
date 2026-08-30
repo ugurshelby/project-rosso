@@ -18,8 +18,7 @@ import styles from './social.module.css'
    "damping 1.0, response 0.3–0.4"; bounce yalnız gesture momentum
    taşıdığında ve bir sekmeye dokunmak momentum taşımaz). Profil
    sayfasındaki segmented control ile aynı değer. */
-const TAB_SPRING = { type: 'spring' as const, bounce: 0, duration: 0.35 }
-
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 /**
  * `/social` kabuğu — Keşif + Mesajlar birleşti (Efendim kararı, 2026-08-07).
  *
@@ -150,7 +149,7 @@ function TabButton({
         <motion.span
           layoutId="social-tab-indicator"
           className={styles.tabIndicator}
-          transition={TAB_SPRING}
+          transition={SPRING_UI}
           aria-hidden
         />
       )}

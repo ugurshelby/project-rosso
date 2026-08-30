@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor } from '@/lib/motion/apple-spring'
 import styles from './top-albums-card.module.css'
 
 /**
@@ -30,9 +31,7 @@ export interface TopAlbum {
 export function TopAlbumsCard({ albums }: { albums: TopAlbum[] }) {
   const reduced = useReducedMotion()
 
-  const spring = reduced
-    ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const spring = springFor(!!reduced)
 
   return (
     <div className={styles.frame}>

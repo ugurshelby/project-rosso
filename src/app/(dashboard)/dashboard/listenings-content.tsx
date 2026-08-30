@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { StatBlock } from '@/components/recap/stat-block'
 import { TopList } from '@/components/recap/top-list'
 import styles from './dashboard.module.css'
@@ -51,7 +52,7 @@ export function ListeningsContent({ period, summary, topTracks, topArtists }: Li
         initial={reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: 24 }}
         animate={{ opacity: 1, x: 0 }}
         exit={reduced ? { opacity: 1, x: 0 } : { opacity: 0, x: -24 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+        transition={SPRING_UI}
       >
         <StatBlock
           totalMs={summary.total_ms}

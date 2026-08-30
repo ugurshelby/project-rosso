@@ -1,7 +1,34 @@
 /*
   Touch/hover capability omurga — docs/design/teknik/touch-hover-capability.md
   Import: globals.css
+
+  apple-design §1: geri bildirim basma anında gelir; tarayıcının gri
+  vurgusu kendi :active ölçeklememizin üstüne binip "iki katmanlı" hissettirir.
 */
+a,
+button,
+input[type='button'],
+input[type='submit'],
+input[type='reset'],
+summary,
+[role='button'],
+[role='tab'],
+[role='switch'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* apple-design §1: anında basma geri bildirimi — opt-in sınıf */
+.pressable:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable:active {
+    transform: none;
+  }
+}
 
 /* Dekoratif hover yalnız gerçek fare + ince pointer */
 @media (hover: hover) and (pointer: fine) {

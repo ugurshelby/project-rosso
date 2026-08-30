@@ -137,7 +137,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: color 180ms ease, border-color 180ms ease;
+  transition: color 180ms ease, border-color 180ms ease, transform 100ms ease-out;
 }
 
 .heroExit:hover,

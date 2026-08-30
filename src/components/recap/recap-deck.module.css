@@ -81,6 +81,7 @@
 }
 
 .segment {
+  position: relative;
   flex: 1;
   height: 3px;
   padding: 0;
@@ -88,7 +89,17 @@
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.28);
   cursor: pointer;
-  transition: background 220ms ease;
+  transition: background 220ms ease, transform 100ms ease-out;
+}
+
+.segment::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 .segmentActive {
@@ -140,6 +151,7 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  transition: color 180ms ease, transform 100ms ease-out;
 }
 
 .footerLink:hover,

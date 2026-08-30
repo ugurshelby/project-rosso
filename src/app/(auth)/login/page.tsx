@@ -21,7 +21,7 @@ export default function LoginPage() {
           giriş
         </>
       }
-      feature="Müzik geçmişini üç platformda bir araya getir — taşı, analiz et, paylaş."
+      feature="Müzik geçmişini üç platformda bir araya getir — taşı, hatırla, paylaş."
     >
       <Suspense>
         <LoginForm />

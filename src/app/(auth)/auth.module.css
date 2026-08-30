@@ -549,14 +549,6 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  .rightPanel {
-    align-items: flex-start;
-    justify-content: flex-start;
-    min-height: auto;
-    padding: var(--space-3) var(--space-4)
-      calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
-  }
-
   .form {
     padding: var(--space-6) var(--space-5);
     border-radius: var(--radius-lg);
@@ -646,6 +638,18 @@
    * kurtarmaz — taşma ızgara katmanında doğuyor.
    */
   min-width: 0;
+}
+
+/* Temel `.rightPanel` kuralından sonra gelmeli; aksi hâlde kaynak sırası
+   mobilde `min-height: auto` değerini yeniden 100svh yapar. */
+@media (max-width: 640px) {
+  .rightPanel {
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-height: auto;
+    padding: var(--space-3) var(--space-4)
+      calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Mobil: subtle amber glow (lg'de sol panel ambiance var) */

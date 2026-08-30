@@ -310,6 +310,7 @@
 }
 
 .chip {
+  min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full, 999px);
@@ -319,7 +320,8 @@
   cursor: pointer;
   transition: border-color var(--duration-base) ease,
               background var(--duration-base) ease,
-              color var(--duration-base) ease;
+              color var(--duration-base) ease,
+              transform 100ms ease-out;
 }
 
 .chip:hover { border-color: var(--color-accent); color: var(--color-text-primary); }
@@ -357,7 +359,8 @@
   text-align: left;
   transition: border-color var(--duration-base) ease,
               background var(--duration-base) ease,
-              color var(--duration-base) ease;
+              color var(--duration-base) ease,
+              transform 100ms ease-out;
 }
 
 .prefCard:hover { border-color: var(--color-accent); }
@@ -476,7 +479,8 @@
   color: var(--color-text-secondary);
   font-size: 0.75rem;
   cursor: pointer;
-  transition: border-color var(--duration-base) ease, color var(--duration-base) ease;
+  transition: border-color var(--duration-base) ease, color var(--duration-base) ease,
+              transform 100ms ease-out;
 }
 
 .photoAdd:hover:not(:disabled) {

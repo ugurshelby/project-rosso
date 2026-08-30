@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { useEffect, type ReactNode } from 'react'
 import styles from './recap-stage.module.css'
 
@@ -65,7 +66,7 @@ export function RecapStage({
           transition={
             reduced
               ? { duration: 0 }
-              : { type: 'spring', stiffness: 380, damping: 34 }
+              : SPRING_UI
           }
         >
           <div className={styles.cardShell}>{children}</div>

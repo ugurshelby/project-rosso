@@ -21,7 +21,8 @@
   color: rgba(255, 255, 255, 0.88);
   cursor: pointer;
   pointer-events: auto;
-  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease,
+              transform 100ms ease-out;
 }
 
 .closeBtn:hover,
@@ -29,6 +30,12 @@
   background: rgba(0, 0, 0, 0.62);
   border-color: rgba(255, 255, 255, 0.42);
   color: #fff;
+}
+
+.closeBtn:active {
+  transform: scale(0.96);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
 }
 
 .closeBtn:focus-visible {
@@ -97,6 +104,11 @@
   outline-offset: 3px;
 }
 
+.segment:active {
+  transform: scaleY(1.35);
+  transition-duration: 100ms;
+}
+
 /* ── Alt şerit — ROSSO künyesi + sayaç (design.md §5) ── */
 .footer {
   position: absolute;
@@ -135,6 +147,11 @@
   color: #fff;
 }
 
+.footerLink:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+}
+
 .footerHint {
   text-align: right;
 }
@@ -157,5 +174,18 @@
 
   .closeBtn {
     transition: none;
+  }
+
+  .closeBtn:active,
+  .segment:active,
+  .footerLink:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .closeBtn {
+    backdrop-filter: none;
+    background: rgba(0, 0, 0, 0.82);
   }
 }

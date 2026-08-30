@@ -146,6 +146,12 @@
   border-bottom-color: rgba(255, 255, 255, 0.32);
 }
 
+.heroExit:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
 .heroExit:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 4px;
@@ -225,6 +231,10 @@
   .scrollCueLine {
     transition: none;
     animation: none;
+  }
+
+  .heroExit:active {
+    transform: none;
   }
 
   .heroStageMotion {

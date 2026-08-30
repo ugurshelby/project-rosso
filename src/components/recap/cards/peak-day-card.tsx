@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor } from '@/lib/motion/apple-spring'
 import { Music } from 'lucide-react'
 import { cleanTrackTitle } from '@/lib/recap/clean-title'
 import { RecapImage } from './recap-image'
@@ -35,9 +36,7 @@ function bigDate(iso: string): string {
 
 export function PeakDayCard({ data }: { data: PeakDayData }) {
   const reduced = useReducedMotion()
-  const spring = reduced
-    ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const spring = springFor(!!reduced)
   const tracks = data.tracks.slice(0, 3)
 
   return (

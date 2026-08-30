@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { LayoutGrid, List, Search, FolderTree, AlignJustify } from 'lucide-react'
 import styles from './playlists.module.css'
 
@@ -71,9 +72,7 @@ export function PlaylistLibraryToolbar({
 }: PlaylistLibraryToolbarProps) {
   const [searchInput, setSearchInput] = useState('')
   const reduced = useReducedMotion()
-  const indicatorTransition = reduced
-    ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const indicatorTransition = reduced ? { duration: 0 } : SPRING_UI
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

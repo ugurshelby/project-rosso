@@ -3,6 +3,7 @@
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import type { Period } from '@/lib/analytics/engine'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -102,7 +103,7 @@ export function PeriodSelector({
                 transition={
                   reduced
                     ? { duration: 0 }
-                    : { type: 'spring', stiffness: 380, damping: 34 }
+                    : SPRING_UI
                 }
                 aria-hidden
               />

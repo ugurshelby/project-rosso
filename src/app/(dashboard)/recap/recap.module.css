@@ -77,6 +77,27 @@
   transform: translateY(-2px);
 }
 
+.recapCard:active {
+  transform: translateY(0) scale(0.99);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
+.recapCardEmpty:active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recapCard {
+    transition: border-color var(--duration-base) ease;
+  }
+
+  .recapCard:hover,
+  .recapCard:active {
+    transform: none;
+  }
+}
+
 .recapCardMonthly {
   border-top: 2px solid var(--color-accent);
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import { RecapImage } from './cards/recap-image'
 import styles from './recap-rank-row.module.css'
 
@@ -36,11 +37,7 @@ export function RecapRankRow({
       className={styles.row}
       initial={reduced ? false : { opacity: 0, y }}
       animate={{ opacity: 1, y: 0 }}
-      transition={
-        reduced
-          ? { duration: 0 }
-          : { type: 'spring', stiffness: 380, damping: 34, delay: animateDelay }
-      }
+      transition={springFor(!!reduced, { ...SPRING_UI, delay: animateDelay })}
     >
       {imageUrl ? (
         <div className={styles.bg} aria-hidden>

@@ -1,6 +1,7 @@
 'use client'
 
 import { animate, motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { useEffect, useMemo, useState } from 'react'
 import styles from './manifesto-card.module.css'
 
@@ -57,9 +58,7 @@ function AnimatedMinutesCounter({ value }: { value: number }) {
 
   useEffect(() => {
     const controls = animate(0, value, {
-      type: 'spring',
-      stiffness: 380,
-      damping: 34,
+      ...SPRING_UI,
       onUpdate: (v) => setDisplay(Math.round(v)),
     })
     return () => controls.stop()

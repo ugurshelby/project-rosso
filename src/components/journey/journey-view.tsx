@@ -16,6 +16,7 @@ import {
   characterAngle,
   characterFocusX,
 } from '@/lib/journey/palette'
+import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import {
   yilSahnesi,
   yolculukUclari,
@@ -337,7 +338,7 @@ export function JourneyView({
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-15% 0px' }}
                   transition={
-                    reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 34 }
+                    springFor(!!reduced)
                   }
                 >
                   <header className={styles.yearHead}>

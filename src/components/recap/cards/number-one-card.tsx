@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor } from '@/lib/motion/apple-spring'
 import { Music, User } from 'lucide-react'
 import { RecapImage } from './recap-image'
 import styles from './number-one-card.module.css'
@@ -24,9 +25,7 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
   const showTrack =
     data.trackTitle && data.trackHours !== null && data.trackHours > 0
 
-  const spring = reduced
-    ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const spring = springFor(!!reduced)
 
   return (
     <div className={styles.frame}>

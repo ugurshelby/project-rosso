@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'motion/react'
+import { springFor } from '@/lib/motion/apple-spring'
 import { Music } from 'lucide-react'
 import { RecapImage } from './recap-image'
 import styles from './discovery-card.module.css'
@@ -28,9 +29,7 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
   const reduced = useReducedMotion()
   const ay = monthLabel(data.month_start)
 
-  const spring = reduced
-    ? { duration: 0 }
-    : ({ type: 'spring', stiffness: 380, damping: 34 } as const)
+  const spring = springFor(!!reduced)
 
   return (
     <div className={styles.frame}>

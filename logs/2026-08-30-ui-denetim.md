@@ -3,7 +3,7 @@
 **Kapsam:** web + mobil
 
 ## Özet
-🟢 2 düzeltildi · 🟡 0 açık · 🔴 0 raporlandı
+🟢 3 düzeltildi · 🟡 0 açık · 🔴 0 raporlandı
 
 Son push; Dashboard, Recap & Journey ve Landing katmanlarının kurallarıyla
 karşılaştırıldı. Yeni renk, yazı tipi veya katman sızıntısı görülmedi. Değişen
@@ -15,6 +15,7 @@ için dil süzgecinde yeni jargon bulunmadı.
 |---|---|---|
 | Yıllık ve aylık arşiv kartlarının hareket azaltma kuralı, kartların `:hover`/`:active` kurallarından önce kaldığı için CSS sıralamasında eziliyordu. Hareket azaltma açıkken kartlar yine 1–2 piksel yükseliyordu. | `src/app/(dashboard)/recap/recap.module.css` | Kuralı kart etkileşimlerinden sonraya taşıdım. Ölçüm: önce `translateY(-2px/-1px)`, sonra `transform: none`. Normal kipte yükselme ve `%99` basma geri bildirimi korunuyor. |
 | Ana sayfadaki çerez bildirimi, hareket azaltma açıkken de aşağıdan kayarak geliyordu. | `src/components/marketing/cookies-banner.tsx` | Bildirimin giriş hareketine `prefers-reduced-motion` karşılığı ekledim. Ölçüm: üretimde `animation-name: slideUp`, düzeltilen yerelde `animation-name: none`. |
+| Recap arşiv kartlarının dekoratif `:hover` yükselmesi ve kapak parlaması dokunmatik cihazlarda yapışık kalabiliyordu. | `src/app/(dashboard)/recap/recap.module.css` | Dekoratif hover kurallarını gerçek fare yeteneğiyle sınırladım. Ölçüm: mobil dokunuş sonrası `transform: none`, kapak opaklığı `%30/%22`; masaüstü farede `-2px/-1px` ve `%42/%34` korunuyor. |
 
 ## 🟡 Sarı (plan + durum)
 | Bulgu | Plan | Durum |

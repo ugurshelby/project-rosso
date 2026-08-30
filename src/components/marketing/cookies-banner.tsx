@@ -22,22 +22,28 @@ export function CookiesBanner() {
 
   return (
     <div
+      className="rosso-cookie-banner"
       style={{
         position: 'fixed',
         bottom: '1.5rem',
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 50,
-        animation: 'slideUp 0.35s cubic-bezier(0.16,1,0.3,1)',
       }}
       aria-live="polite"
       role="dialog"
       aria-label="Çerez bildirimi"
     >
       <style>{`
+        .rosso-cookie-banner {
+          animation: slideUp 0.35s cubic-bezier(0.16,1,0.3,1);
+        }
         @keyframes slideUp {
           from { opacity: 0; transform: translateX(-50%) translateY(20px); }
           to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rosso-cookie-banner { animation: none; }
         }
       `}</style>
       <AcceptCookies onAccept={dismiss} onDecline={dismiss} />

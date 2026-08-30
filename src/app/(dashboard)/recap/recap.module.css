@@ -93,11 +93,7 @@
   }
 
   .recapCard:hover,
-  .recapCard:active,
-  .yearlyArchiveCard:hover,
-  .yearlyArchiveCard:active,
-  .archiveBentoCard:hover,
-  .archiveBentoCard:active {
+  .recapCard:active {
     transform: none;
   }
 }
@@ -346,6 +342,15 @@
   transform: translateY(0) scale(0.99);
   transition-duration: 100ms;
   transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yearlyArchiveCard:hover,
+  .yearlyArchiveCard:active,
+  .archiveBentoCard:hover,
+  .archiveBentoCard:active {
+    transform: none;
+  }
 }
 
 /* Aylık kart küçük (`min-height: 100px`) — kapak burada DAHA sönük.

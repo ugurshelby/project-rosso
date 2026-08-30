@@ -45,6 +45,13 @@
   transition-duration: 80ms;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .interactive:hover,
+  .interactive:active {
+    transform: none;
+  }
+}
+
 /* Stat card — recap büyük sayı blokları */
 .stat {
   display: flex;

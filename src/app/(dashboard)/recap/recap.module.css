@@ -93,7 +93,11 @@
   }
 
   .recapCard:hover,
-  .recapCard:active {
+  .recapCard:active,
+  .yearlyArchiveCard:hover,
+  .yearlyArchiveCard:active,
+  .archiveBentoCard:hover,
+  .archiveBentoCard:active {
     transform: none;
   }
 }
@@ -276,6 +280,12 @@
   transform: translateY(-2px);
 }
 
+.yearlyArchiveCard:active {
+  transform: translateY(0) scale(0.99);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
 .yearlyArchiveInfo {
   display: flex;
   flex-direction: column;
@@ -330,6 +340,12 @@
 .archiveBentoCard:hover {
   border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
   transform: translateY(-1px);
+}
+
+.archiveBentoCard:active {
+  transform: translateY(0) scale(0.99);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
 }
 
 /* Aylık kart küçük (`min-height: 100px`) — kapak burada DAHA sönük.
@@ -970,6 +986,13 @@
 .musicalIdentityCTA:active {
   transform: scale(0.98);
   transition-duration: 80ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .musicalIdentityCTA:hover,
+  .musicalIdentityCTA:active {
+    transform: none;
+  }
 }
 
 /* ─── Taste link band (deprecated — kept for compat) ─── */

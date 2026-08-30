@@ -21,6 +21,7 @@ import { ShareButton } from '@/components/social/share-button'
 import { LastPlayedCard } from '@/components/profile/LastPlayedCard'
 import { PinnedPlaylist } from '@/components/profile/PinnedPlaylist'
 import { TopArtistCard } from '@/components/profile/TopArtistCard'
+import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 
 /**
  * 🔴 2026-08-11 (LCP/TBT turu) — `/profile` en kötü skoru taşıyordu (0.46,
@@ -247,11 +248,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                    dokunmak momentum taşımaz — pill hedefe varıp durur,
                    zıplamaz. `bounce: 0` + `duration: 0.35` bu eşleşmenin
                    Motion API'sindeki karşılığı. */
-                transition={
-                  reducedMotion
-                    ? { duration: 0 }
-                    : { type: 'spring', bounce: 0, duration: 0.35 }
-                }
+                transition={springFor(!!reducedMotion, SPRING_UI)}
                 aria-hidden
               />
             )}

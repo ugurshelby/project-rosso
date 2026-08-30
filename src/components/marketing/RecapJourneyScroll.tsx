@@ -20,7 +20,10 @@ export function RecapJourneyScroll() {
         className={styles.featuredStage}
         style={{ ['--scene-accent' as string]: VIBE_SCENE.accent }}
       >
-        <div className={styles.featuredAtmosphere} aria-hidden />
+        <div className={styles.featuredAtmosphere} aria-hidden>
+          <div className={styles.featuredSpot} />
+          <div className={styles.featuredFloorGlow} />
+        </div>
         <div className={styles.featuredMockup}>
           <ShowcaseMockup sceneKey="vibe" accent={VIBE_SCENE.accent} />
         </div>

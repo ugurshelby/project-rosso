@@ -234,13 +234,73 @@
 
 /* ─── Cam kart (özellik / plan / auth form) ─── */
 .mkt-glass-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-radius: var(--radius-xl);
-  border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-  background: color-mix(in srgb, var(--color-bg-elevated) 58%, rgba(0, 0, 0, 0.52));
-  backdrop-filter: blur(16px) saturate(1.08);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, rgba(255, 255, 255, 0.06));
+  background:
+    radial-gradient(
+      ellipse 120% 72% at 50% -18%,
+      color-mix(in srgb, var(--landing-glow-silver) 12%, transparent),
+      transparent 58%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--color-bg-elevated) 54%, rgba(255, 255, 255, 0.03)) 0%,
+      color-mix(in srgb, var(--color-bg-elevated) 34%, rgba(0, 0, 0, 0.76)) 100%
+    );
+  backdrop-filter: blur(var(--mkt-glass-blur, 28px)) saturate(var(--mkt-glass-saturate, 1.42));
   box-shadow:
-    0 20px 48px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+    0 0 0 1px color-mix(in srgb, #000 35%, transparent),
+    0 16px 36px -8px rgba(0, 0, 0, 0.55),
+    0 36px 72px -24px color-mix(in srgb, var(--landing-glow-violet) 14%, transparent),
+    inset 0 1px 0 var(--mkt-glass-specular, rgba(255, 255, 255, 0.11)),
+    inset 0 -16px 40px -24px rgba(0, 0, 0, 0.42);
+}
+
+.mkt-glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, #fff 16%, transparent) 0%,
+    transparent 42%,
+    transparent 100%
+  );
+  opacity: 0.85;
+}
+
+.mkt-glass-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--landing-glow-silver-bright) 55%, transparent),
+    transparent
+  );
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mkt-glass-card {
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--color-bg-elevated) 94%, #000);
+  }
+
+  .mkt-glass-card::before,
+  .mkt-glass-card::after {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

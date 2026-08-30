@@ -317,6 +317,11 @@ export default function LandingPage() {
 
       {/* ── Özellikler — vitrin sonrası kapsam özeti ── */}
       <section className={styles.features} aria-label="Özellikler">
+        <div className={styles.featuresAtmosphere} aria-hidden>
+          <div className={styles.featuresAtmosphereRose} />
+          <div className={styles.featuresAtmosphereViolet} />
+          <div className={styles.featuresAtmosphereSpot} />
+        </div>
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTag}>Derinlik</span>
           <h2 className={styles.sectionTitle}>İstatistikten öteye</h2>

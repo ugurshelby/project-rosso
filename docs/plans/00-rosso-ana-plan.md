@@ -12,15 +12,16 @@
 
 ---
 
-## Panel — Efendim'in 10 dakikası
+## Panel — tamamlandı / kod karşılığı
 
-Kod bitti; bunlar dashboard'dan:
+Kod ve migration ile kapatıldı; isteğe bağlı panel yedekleri:
 
-- [ ] **Vercel** `OWNER_EMAIL` production env (yerelde `.env.local`'de var)
-- [ ] **Supabase Auth** — yeni e-posta kaydını kapat
-- [ ] **Spotify Dashboard** — allowlist yalnız sahip
-- [ ] Eski INACTIVE proje `fhtbjdoizrshuozlphay` silinebilir
-- [ ] Search Console mülkü isteğe bağlı kalkar
+- [x] **Vercel `OWNER_EMAIL`** — production (CLI 2026-08-31) + kod yedeği
+- [x] **Supabase kayıt** — migration `0282_kisisel_auth_kayit_kapisi.sql` (canlıya uygulanmalı)
+- [ ] **Spotify allowlist** — Developer Dashboard (kod OAuth'ta sahip dışını zaten reddeder)
+- [ ] Eski INACTIVE proje `fhtbjdoizrshuozlphay` silinebilir (isteğe bağlı)
+
+Otomasyon: `node scripts/kisisel-panel-setup.mjs` (`VERCEL_TOKEN` + `SUPABASE_ACCESS_TOKEN` ile)
 
 ---
 

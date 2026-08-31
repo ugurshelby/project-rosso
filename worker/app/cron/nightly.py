@@ -9,7 +9,7 @@ Sıra:
   3. mood_pkg (+ içindeki mood_weekly_sync)
   4. recap_refresh
   5. match_batch
-  6. auto_playlist (iç kapılar aylık üretimi yönetir)
+  6. auto_playlist (`last_run_at` ayda/yılda bir üretir)
   7. account_purge (yıkıcı — en sonda)
 """
 from __future__ import annotations

@@ -309,7 +309,10 @@ async def run_auto_playlist_job() -> dict:
     """
     Process all active auto_playlist_rules (opt-in: enabled=true) for all users.
 
-    - top_month: her ay çalışır → bir önceki ayın top listesi ("Mayıs - 2026")
+    - top_month: her ay çalışır → bir önceki ayın top listesi ("Mayıs - 2026").
+      `last_run_at` bu takvim ayındaysa tekrar üretilmez. worker-nightly her
+      gece bu job'ı çağırıyor; aylık ritim eskiden Railway `0 4 1 * *`
+      zamanlamasına bağlıydı — o kapı kalkınca `last_run_at` tek koruma.
     - top_year:  bu takvim yılı içinde HENÜZ çalışmadıysa çalışır → bir önceki
       yılın top listesi ("2025"). Eskiden yalnız Ocak'ta çalışırdı — yıl
       ortasında kuralı açan kullanıcı Ocak'a dek üretim görmüyordu (Efendim
@@ -358,15 +361,25 @@ async def run_auto_playlist_job() -> dict:
             logger.info("Rule %s has no target platforms, skipping", rule_id)
             continue
 
-        # Yıllık kural bu takvim yılı içinde ZATEN çalıştıysa tekrar üretilmez
-        # (2026-08-12: "yalnız Ocak" yerine "yılda bir kez, ilk fırsatta").
+        # Dönem kapısı: her kural kendi ritminde BİR KEZ üretir.
+        # top_year → yılda bir (last_run_at bu yıl).
+        # top_month → ayda bir (last_run_at bu ay).
+        #
+        # ⚠ Aylık kapı 2026-08-31'de eklendi: worker-nightly her gece bu
+        # job'ı çağırıyor, oysa eski Railway cron'u `0 4 1 * *` (ayın 1'i)
+        # idi. Kapı yokken "Haziran - 2026" her gece YENİ bir Spotify
+        # listesi olarak açılırdı — kullanıcı kütüphanesi spam + yazma kotası.
+        #
         # ⚠ `datetime.fromisoformat` yerine string dilimi: testler
         # `patch.object(gen, "datetime")` ile TÜM datetime modülünü mock'luyor,
         # `datetime.fromisoformat(...).year` de mock nesnesi dönerdi ve
         # karşılaştırma hep False çıkardı (kontrol hiç tetiklenmezdi).
-        if rule_type == "top_year":
-            last_run_at = rule.get("last_run_at")
-            if last_run_at and str(last_run_at)[:4] == str(now.year):
+        last_run_at = rule.get("last_run_at")
+        if last_run_at:
+            stamp = str(last_run_at)
+            if rule_type == "top_year" and stamp[:4] == str(now.year):
+                continue
+            if rule_type == "top_month" and stamp[:7] == f"{now.year:04d}-{now.month:02d}":
                 continue
 
         try:

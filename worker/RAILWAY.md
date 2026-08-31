@@ -76,7 +76,7 @@ Daha sık ZIP işleme istersen schedule `*/2 * * * *` yapılabilir.
 3. **mood_pkg** (+ içindeki mood_weekly_sync)
 4. **recap_refresh**
 5. **match_batch**
-6. **auto_playlist** (iç `last_run_at` kapıları aylık üretimi yönetir)
+6. **auto_playlist** (`last_run_at`: top_month ayda bir, top_year yılda bir)
 7. **account_purge** (en sonda — yıkıcı)
 
 ---

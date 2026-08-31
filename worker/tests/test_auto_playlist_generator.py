@@ -269,8 +269,8 @@ class TestYearlyRuleTiming:
             "last_run_at": last_run_at,
         }
 
-    def _run_in_month(self, month, rules):
-        """Belirli bir ayda job'ı koştur; push'u yakalayıp hangi kuralların
+    def _run_in_month(self, month, rules, day=1):
+        """Belirli bir ay/günde job'ı koştur; push'u yakalayıp hangi kuralların
         işlendiğini döndür."""
         import asyncio
         from app.jobs import auto_playlist_generator as gen
@@ -292,7 +292,7 @@ class TestYearlyRuleTiming:
              patch.object(gen, "top_month", return_value=[MagicMock(track_id="t1")]), \
              patch.object(gen, "top_year", return_value=[MagicMock(track_id="t1")]), \
              patch.object(gen, "_push_rule_to_platforms", side_effect=fake_push):
-            mock_dt.now.return_value = datetime(2026, month, 1, 1, 0, tzinfo=timezone.utc)
+            mock_dt.now.return_value = datetime(2026, month, day, 1, 0, tzinfo=timezone.utc)
             result = asyncio.run(gen.run_auto_playlist_job())
 
         return pushed, result
@@ -327,6 +327,29 @@ class TestYearlyRuleTiming:
         assert len(pushed) == 1
         # Temmuz'da çalışınca bir önceki ay = Haziran 2026
         assert pushed[0].endswith(":Haziran - 2026")
+
+    def test_aylik_bu_ay_zaten_calistiysa_tekrar_uretilmez(self):
+        """Aynı ay içinde last_run_at varsa yeni Spotify listesi açılmaz.
+
+        worker-nightly her gece auto_playlist çağırıyor. Kapı yokken
+        'Haziran - 2026' her gece YENİ bir liste olarak yazılırdı.
+        """
+        rule = self._rule("top_month", last_run_at="2026-07-01T01:00:00+00:00")
+        pushed, _ = self._run_in_month(7, [rule])
+        assert pushed == [], "bu ay zaten çalıştıysa aylık kural tekrar üretilmemeli"
+
+    def test_aylik_gecen_ay_calismissa_bu_ay_tekrar_uretilir(self):
+        """Haziran üretimi Temmuz'da 'Haziran - 2026' listesini engellemez."""
+        rule = self._rule("top_month", last_run_at="2026-06-01T01:00:00+00:00")
+        pushed, _ = self._run_in_month(7, [rule])
+        assert len(pushed) == 1, "geçen aydan kalan last_run_at bu ayı engellemez"
+        assert pushed[0].endswith(":Haziran - 2026")
+
+    def test_aylik_ayin_sonunda_gece_cronu_tekrar_uremez(self):
+        """31 Ağustos gece cron'u, 1 Ağustos üretiminin üstüne yeni liste açmamalı."""
+        rule = self._rule("top_month", last_run_at="2026-08-01T04:00:00+00:00")
+        pushed, _ = self._run_in_month(8, [rule], day=31)
+        assert pushed == [], "ayın son gecesi aynı ayın üretimini tekrarlamamalı"
 
     def test_ocakta_hem_aylik_hem_yillik_calisir(self):
         """Ocak'ta iki kural birden: aylık (Aralık) + yıllık (2025)."""

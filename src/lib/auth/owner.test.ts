@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emailsMatch, isOwner, ownerEmail, ownerLockActive } from './owner'
 
 const KEYS = ['OWNER_EMAIL', 'OWNER_LOCK_IN_TEST'] as const
@@ -25,6 +25,16 @@ describe('ownerEmail', () => {
     )
     expect(ownerEmail('')).toBe('')
     expect(ownerEmail('   ')).toBe('')
+  })
+
+  it('productionda env yokken yedek sahip adresi döner', () => {
+    remember()
+    vi.stubEnv('NODE_ENV', 'production')
+    try {
+      expect(ownerEmail('')).toBe('holocraftai@gmail.com')
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 

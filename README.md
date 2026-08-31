@@ -87,7 +87,7 @@ project-rosso/
 ├── ytmusicapi-repository/     ytmusicapi kütüphanesi referans kopyası
 ├── e2e/                       Playwright uçtan uca testler
 ├── public/                    Statik varlıklar
-├── scripts/                   Yardımcı script'ler (deezer-test, validate_narratives, seed-test-profiles, test-auto-match)
+├── scripts/                   Yardımcı script'ler (kisisel-envanter, kisisel-temizlik, deezer-test, …)
 ├── test-results/              Test/Lighthouse çıktıları (git-ignore'lu, üretilen)
 │
 ├── .claude/                   Claude Code ayarları — CLAUDE.md (çalışma anayasası), skills/
@@ -105,6 +105,6 @@ project-rosso/
 | Docs haritası (konuya göre) | `docs/README.md` |
 | Çalışma anayasası (Claude Code) | `.claude/CLAUDE.md` |
 | Aktif üretim planı | `docs/plans/00-rosso-ana-plan.md` |
-| 🔴 **Şu anki 1. öncelik** | `docs/plans/mobil-app-yeniden-kurulum-plani.md` — mobil app web seviyesine çıkarılıyor |
+| Kişisel kilit | `docs/decisions/kisisel-rosso.md` — tek sahip, kayıt kapalı |
 | Tasarım sistemi | `docs/design/README.md` |
 | Worker deploy | `worker/RAILWAY.md` |

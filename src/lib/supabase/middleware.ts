@@ -1,7 +1,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@rosso/shared-types'
-import { isProtectedPath } from '@/lib/auth/route-access'
+import {
+  isClosedPersonalPath,
+  isLoginOnlyPath,
+  isProtectedPath,
+} from '@/lib/auth/route-access'
+import { isOwner } from '@/lib/auth/owner'
 import { safeNextPath } from '@/lib/auth/validation'
 
 /**
@@ -57,11 +62,18 @@ export async function updateSession(
   //
   // ⚠ Çerez VARSA hiçbir şey değişmez; tam doğrulama eskisi gibi çalışır.
   if (!hasAuthCookie(request)) {
-    if (isProtectedPath(request.nextUrl.pathname)) {
+    if (
+      isProtectedPath(request.nextUrl.pathname) ||
+      isLoginOnlyPath(request.nextUrl.pathname)
+    ) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       const returnTo = request.nextUrl.pathname + request.nextUrl.search
-      url.searchParams.set('next', safeNextPath(returnTo))
+      if (isProtectedPath(request.nextUrl.pathname)) {
+        url.searchParams.set('next', safeNextPath(returnTo))
+      } else {
+        url.search = ''
+      }
       return NextResponse.redirect(url)
     }
     return NextResponse.next(nextInit)
@@ -93,6 +105,14 @@ export async function updateSession(
   // Session'ı yenile
   const { data: { user } } = await supabase.auth.getUser()
 
+  if (user && !isOwner(user)) {
+    await supabase.auth.signOut()
+    const url = request.nextUrl.clone()
+    url.pathname = '/login'
+    url.search = 'error=private'
+    return NextResponse.redirect(url)
+  }
+
   // Auth gerektiren sayfalar — login değilse yönlendir (tek kaynak: route-access)
   if (isProtectedPath(request.nextUrl.pathname) && !user) {
     const url = request.nextUrl.clone()
@@ -102,9 +122,20 @@ export async function updateSession(
     return NextResponse.redirect(url)
   }
 
-  // Login/register sayfalarına giden auth kullanıcıyı güvenli `next` veya dashboard'a yönlendir
+  if (user && isClosedPersonalPath(request.nextUrl.pathname)) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/dashboard'
+    url.search = ''
+    return NextResponse.redirect(url)
+  }
+
+  // Login/register/eski marketing — oturumlu kullanıcı dashboard'a
   const AUTH_ONLY_PATHS = ['/login', '/register']
-  if (user && AUTH_ONLY_PATHS.includes(request.nextUrl.pathname)) {
+  if (
+    user &&
+    (AUTH_ONLY_PATHS.includes(request.nextUrl.pathname) ||
+      isLoginOnlyPath(request.nextUrl.pathname))
+  ) {
     const url = request.nextUrl.clone()
     url.pathname = safeNextPath(request.nextUrl.searchParams.get('next'))
     url.search = ''

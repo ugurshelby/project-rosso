@@ -65,7 +65,7 @@ async function expectNoCollapsedBoxes(page: Page, selector: string, minSize = 8)
 
 // ── Testler ──────────────────────────────────────────────────────────────────
 
-const PUBLIC_PAGES = ['/', '/pricing', '/help', '/login', '/register', '/privacy']
+const PUBLIC_PAGES = ['/help', '/login', '/privacy']
 const MOBILE = { width: 390, height: 844 } // iPhone 12/13/14 mantığı
 
 for (const path of PUBLIC_PAGES) {

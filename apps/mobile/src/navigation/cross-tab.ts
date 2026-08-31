@@ -18,7 +18,7 @@
 import type { NavigationProp } from '@react-navigation/native'
 
 /** Kök sekme adları — `RootNavigator`'daki `Tab.Screen` isimleriyle aynı. */
-export type RootTab = 'Library' | 'Recap' | 'Home' | 'Social' | 'History'
+export type RootTab = 'Library' | 'Recap' | 'Home' | 'Journey' | 'History'
 
 /**
  * Başka bir sekmeye, o sekmenin belirli bir ekranına gider.
@@ -63,40 +63,30 @@ export function goToCreatePlaylist(
  */
 export function goToSocial(
   navigation: NavigationProp<Record<string, object | undefined>>,
-  tab?: 'match' | 'requests' | 'chats',
+  _tab?: 'match' | 'requests' | 'chats',
 ): void {
-  goToTab(navigation, 'Social', tab ? 'SocialMain' : undefined, tab ? { tab } : undefined)
+  goToTab(navigation, 'Home')
 }
 
-/** Belirli bir sohbeti aç — bildirim panelinden mesaja doğrudan giriş. */
 export function goToChat(
   navigation: NavigationProp<Record<string, object | undefined>>,
-  conversationId: string,
-  title?: string,
+  _conversationId: string,
+  _title?: string,
 ): void {
-  goToTab(navigation, 'Social', 'Chat', { conversationId, title })
+  goToTab(navigation, 'Home')
 }
 
-/**
- * Müzikal Yolculuk — yıl listesi.
- *
- * ⚠ Journey **Recap sekmesine taşındı** (Efendim, 2026-08-07):
- *   *"Journey her iki yerde de en üstte hero section olarak olacak —
- *   journey bizim imzamız, onu parlatacağız."*
- *   Eskiden Zevkin sekmesindeydi; o sekme kalktı.
- */
 export function goToJourneyYears(
   navigation: NavigationProp<Record<string, object | undefined>>,
 ): void {
-  goToTab(navigation, 'Recap', 'JourneyYears')
+  goToTab(navigation, 'Journey', 'JourneyYears')
 }
 
-/** Müzikal Yolculuk — tam ekran sinematik anlatı. */
 export function goToJourneyImmersive(
   navigation: NavigationProp<Record<string, object | undefined>>,
   year?: number,
 ): void {
-  goToTab(navigation, 'Recap', 'JourneyImmersive', year ? { year } : undefined)
+  goToTab(navigation, 'Journey', 'JourneyImmersive', year ? { year } : undefined)
 }
 
 /**

@@ -59,9 +59,9 @@ export function DashboardTopActions({
   return (
     <div className={cn(styles.actions, compact && styles.actionsCompact)}>
       <Link
-        href="/social"
+        href="/profile"
         className={styles.topAction}
-        aria-label={rozet ? `Bildirimler, ${unreadCount} yeni` : 'Bildirimler'}
+        aria-label={rozet ? `Bildirimler, ${unreadCount} yeni` : 'Profil'}
       >
         <Bell size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
         {rozet && (

@@ -45,6 +45,9 @@
 | Kuyruk | `export_jobs.status` DB poll (pgmq kaldırıldı 2026-06-30) |
 | Şifreleme | `jose` — platform token cipher |
 
+**Kişisel kilit (2026-08-31):** tek sahip (`OWNER_EMAIL`). Kayıt, OAuth ile
+yeni hesap ve yabancı oturum reddedilir. Ayrıntı: `docs/decisions/kisisel-rosso.md`.
+
 ### Worker (ağır iş)
 
 | Katman | Teknoloji |
@@ -97,12 +100,11 @@
 
 | Grup | Yollar | Amaç |
 |------|--------|------|
-| **Marketing** | `/`, `/pricing`, `/blog`, `/privacy` | Landing, fiyatlandırma, blog |
-| **Auth** | `/login`, `/register`, `/forgot-password`, `/update-password` | Supabase Auth |
-| **Dashboard** | `/dashboard`, `/recap`, `/taste`, `/profile`, `/playlists`, `/gecmis`, `/mood`, `/settings/*` | Giriş sonrası ürün (`/migrate` kaldırıldı — plan 07) |
-| **Social** | `/discover`, `/messages`, `/messages/[id]`, `/u/[username]`, `/settings/privacy` | Sosyal platform (eşleşme, mesaj, profil) — dashboard shell içinde |
-| **Onboarding** | `/onboarding` | Sosyal profil kurulumu — **(dashboard) grubu DIŞINDA** (kendi minimal layout'u; redirect döngüsü önlemi) |
-| **Admin** | `/admin`, `/admin/verify`, `/admin/users`, `/admin/users/[id]`, `/admin/jobs`, `/admin/system`, `/admin/platform-sync` | Ops & gözlemlenebilirlik (iki kapı: rol + PIN). Kullanıcı detayı social profil + taste kriterleri + yönetim (keşfe aç/gizle, sil) gösterir. **`/admin/system` en üstte `system_logs` hata akışı** (gruplu: işlem+kod, tekrar, etkilenen kullanıcı, tazelik) — `lib/admin/system-logs.ts` |
+| **Marketing** | `/privacy`, `/help` | Yasal metin. `/` login'e düşer; fiyat/blog kapalı |
+| **Auth** | `/login`, `/forgot-password`, `/update-password` | Yalnız sahip. `/register` login'e |
+| **Dashboard** | `/dashboard`, `/recap`, `/journey`, `/taste`, `/profile`, `/playlists`, `/gecmis`, `/mood`, `/settings/*` | Giriş sonrası ürün |
+| **Sosyal** | `/social`, `/messages`, `/u/[username]`, `/onboarding` | Kapalı — dashboard'a yönlenir (şema durur) |
+| **Admin** | `/admin`, … | Ops (ayrı servis) |
 
 ### API yüzeyi
 

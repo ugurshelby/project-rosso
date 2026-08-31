@@ -59,7 +59,5 @@ export function mutlakUrl(yol: string): string {
  * `VERCEL_ENV` production değilse kapatıyoruz.
  */
 export function indekslenebilir(): boolean {
-  const vercelOrtam = process.env.VERCEL_ENV
-  if (vercelOrtam && vercelOrtam !== 'production') return false
-  return !siteUrl().includes('localhost')
+  return false
 }

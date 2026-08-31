@@ -9,7 +9,7 @@ import { useReduceMotion } from '@/components/ui'
 import { LibraryNavigator } from '@/navigation/LibraryNavigator'
 import { RecapNavigator } from '@/navigation/RecapNavigator'
 import { HomeNavigator } from '@/navigation/HomeNavigator'
-import { SocialNavigator } from '@/navigation/SocialNavigator'
+import { JourneyNavigator } from '@/navigation/JourneyNavigator'
 import { HistoryNavigator } from '@/navigation/HistoryNavigator'
 import { tabBarStyles } from '@/navigation/tab-bar-styles'
 import { TabBarBackground } from '@/navigation/tab-bar-background'
@@ -21,7 +21,7 @@ import { OfflineBanner } from '@/components/offline-banner'
  * ## V3 yapısı (Efendim kararı, 2026-08-07)
  *
  * ```
- * Playlists · Recap · [Dashboard] · Social · History
+ * Playlists · Recap · [Dashboard] · Journey · History
  * ```
  *
  * | Değişiklik | Gerekçe |
@@ -31,7 +31,7 @@ import { OfflineBanner } from '@/components/offline-banner'
  * | **Taste sekmesi YOK** | S1 kararı: Dashboard'da CTA kartı olarak açılır |
  * | **Profil sekmesi YOK** | Üst şeritteki **avatar**'dan açılır |
  * | **History sekme OLDU** | Efendim: *"geçmiş sayfası kendine ait bir sayfayı hak ediyor"* |
- * | **Social sekme OLDU** | `/discover` + `/messages` birleşti |
+ * | **Social sekme YOK** | Kişisel Rosso — Journey 4. sırada |
  *
  * 6. sekme YASAK — sınır aşılmaz.
  */
@@ -51,7 +51,7 @@ const TABS: Record<
   Library: { label: 'Listeler', icon: 'list-outline', iconActive: 'list' },
   Recap: { label: 'Recap', icon: 'albums-outline', iconActive: 'albums' },
   Home: { label: 'Ana Sayfa', icon: 'home-outline', iconActive: 'home' },
-  Social: { label: 'Sosyal', icon: 'chatbubble-outline', iconActive: 'chatbubble' },
+  Journey: { label: 'Yolculuk', icon: 'compass-outline', iconActive: 'compass' },
   History: { label: 'Geçmiş', icon: 'time-outline', iconActive: 'time' },
 }
 
@@ -227,7 +227,7 @@ export function RootNavigator() {
             <Tab.Screen name="Library" component={LibraryNavigator} />
             <Tab.Screen name="Recap" component={RecapNavigator} />
             <Tab.Screen name="Home" component={HomeNavigator} />
-            <Tab.Screen name="Social" component={SocialNavigator} />
+            <Tab.Screen name="Journey" component={JourneyNavigator} />
             <Tab.Screen name="History" component={HistoryNavigator} />
           </Tab.Navigator>
         </View>

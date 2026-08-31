@@ -16,7 +16,7 @@ const getUserSpy = vi.fn()
 
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
-    auth: { getUser: getUserSpy },
+    auth: { getUser: getUserSpy, signOut: vi.fn() },
   }),
 }))
 
@@ -47,18 +47,29 @@ beforeEach(() => {
 })
 
 describe('middleware çerez kapısı — kazanç', () => {
-  it('çerez YOKSA public sayfada Supabase’e HİÇ gitmez', async () => {
+  it('çerez YOKSA kök login’e gider, Supabase’e HİÇ gitmez', async () => {
     const res = await updateSession(makeRequest('/'))
 
     expect(getUserSpy).not.toHaveBeenCalled()
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(307)
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
   })
 
-  it('çerez YOKSA marketing alt sayfalarında da gitmez', async () => {
-    for (const path of ['/pricing', '/blog', '/blog/bir-yazi', '/help', '/privacy']) {
+  it('çerez YOKSA yasal metinde Supabase’e gitmez', async () => {
+    for (const path of ['/help', '/privacy']) {
       getUserSpy.mockReset()
-      await updateSession(makeRequest(path))
+      const res = await updateSession(makeRequest(path))
       expect(getUserSpy, `${path} için çağrı yapılmamalı`).not.toHaveBeenCalled()
+      expect(res.status, path).toBe(200)
+    }
+  })
+
+  it('çerez YOKSA fiyat/blog/kayıt login’e düşer', async () => {
+    for (const path of ['/pricing', '/blog', '/blog/bir-yazi', '/register']) {
+      getUserSpy.mockReset()
+      const res = await updateSession(makeRequest(path))
+      expect(getUserSpy, `${path} için çağrı yapılmamalı`).not.toHaveBeenCalled()
+      expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
     }
   })
 
@@ -151,6 +162,15 @@ describe('middleware — oturumlu kullanıcı', () => {
 
     expect(res.status).toBe(200)
     expect(getUserSpy).not.toHaveBeenCalled()
+  })
+
+  it('oturumlu kullanıcı kapalı sosyal yoldan dashboard’a gider', async () => {
+    getUserSpy.mockResolvedValue({ data: { user: { id: 'u1', email: 'a@b.com' } } })
+
+    const res = await updateSession(makeRequest('/social', [AUTH_COOKIE]))
+
+    expect(res.status).toBe(307)
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
   })
 })
 

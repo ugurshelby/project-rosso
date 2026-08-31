@@ -16,7 +16,6 @@ import { useAuth, type AuthProviderId } from '@/lib/auth'
 import { MOBILE_AUTH_PROVIDERS } from '@/lib/auth-providers'
 import { colors, fontSize, radius, sizing, space } from '@/theme/tokens'
 import { LoginIntro, shouldShowLoginIntro } from './LoginIntro'
-import { RegisterScreen } from './RegisterScreen'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 
 /**
@@ -29,11 +28,10 @@ export function LoginScreen() {
   const [providerLoading, setProviderLoading] = useState<AuthProviderId | null>(null)
   const [showIntro, setShowIntro] = useState<boolean | null>(null)
   /**
-   * Kimlik akışı modu (FAZ 8). Ayrı NAVIGATOR kurmuyoruz: oturum yokken
-   * tek bir ekran ağacı var, üç yüzey aynı yerde yaşıyor — stack eklemek
-   * geri tuşu davranışını gereksiz karmaşıklaştırırdı.
+   * Kimlik akışı modu. Ayrı NAVIGATOR kurmuyoruz: oturum yokken
+   * tek bir ekran ağacı var — kayıt kapalı, yalnız giriş ve şifre sıfırlama.
    */
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
+  const [mode, setMode] = useState<'login' | 'forgot'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -89,10 +87,6 @@ export function LoginScreen() {
 
   if (showIntro) {
     return <LoginIntro onDone={() => setShowIntro(false)} />
-  }
-
-  if (mode === 'register') {
-    return <RegisterScreen onDone={() => setMode('login')} onBack={() => setMode('login')} />
   }
 
   if (mode === 'forgot') {
@@ -193,20 +187,6 @@ export function LoginScreen() {
                 loadingId={providerLoading}
                 onPress={(id) => void onProviderPress(id)}
               />
-
-              <Pressable
-                onPress={() => setMode('register')}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                style={styles.switchRow}
-              >
-                <Text variant="label" color={colors.textSecondary}>
-                  Hesabın yok mu?{' '}
-                </Text>
-                <Text variant="label" color={colors.accent}>
-                  Hesap oluştur
-                </Text>
-              </Pressable>
             </View>
           </View>
         </ScrollView>
@@ -226,12 +206,4 @@ const styles = StyleSheet.create({
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[1] },
   /* "Şifremi unuttum" — şifre alanının altında, sağa yaslı. */
   forgotRow: { alignSelf: 'flex-end', minHeight: 32, justifyContent: 'center' },
-  /* "Hesabın yok mu? Hesap oluştur" — tek satır, ortalanmış. */
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: 44,
-    marginTop: space[1],
-  },
 })

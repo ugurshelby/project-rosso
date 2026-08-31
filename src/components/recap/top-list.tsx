@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Disc3, Mic2 } from 'lucide-react'
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react'
+import { SPRING_UI } from '@/lib/motion/apple-spring'
 import { CoverArt } from '@/components/media/cover-art'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -40,6 +42,7 @@ function formatRank(index: number): string {
 
 export function TopList({ tracks, artists }: TopListProps) {
   const [mode, setMode] = useState<'tracks' | 'artists'>('tracks')
+  const reduced = useReducedMotion()
   const showToggle = artists && artists.length > 0
 
   return (
@@ -81,84 +84,98 @@ export function TopList({ tracks, artists }: TopListProps) {
       </div>
 
       {mode === 'tracks' ? (
-        <ol className={styles.trackList}>
-          {tracks.map((track, i) => (
-            <li key={i} className={styles.trackRow}>
-              <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
-                {formatRank(i)}
-              </span>
-              {track.track_id ? (
-                <CoverArt
-                  kind="track"
-                  id={track.track_id}
-                  size={40}
-                  alt={track.raw_track_name ?? 'Şarkı kapağı'}
-                  // Paketten geldiyse anında basılır; yoksa lazy yol (plan 08).
-                  src={track.image_url ?? null}
-                  fallbackTitle={track.raw_track_name ?? undefined}
-                  fallbackSubtitle={track.raw_artist_name ?? undefined}
-                  fallback={<Disc3 size={16} strokeWidth={1.5} />}
-                />
-              ) : (
-                <div className={styles.trackCoverPlaceholder} aria-hidden="true" />
-              )}
-              <div className={styles.trackInfo}>
+        <LayoutGroup>
+          <ol className={styles.trackList}>
+            {tracks.map((track, i) => (
+              <motion.li
+                key={track.track_id ?? `${track.raw_track_name}-${i}`}
+                className={styles.trackRow}
+                layout={!reduced}
+                transition={reduced ? { duration: 0 } : SPRING_UI}
+              >
+                <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
+                  {formatRank(i)}
+                </span>
                 {track.track_id ? (
-                  <Link href={`/track/${track.track_id}`} className={`${styles.trackName} entity-link`}>
-                    {track.raw_track_name ?? '---'}
-                  </Link>
+                  <CoverArt
+                    kind="track"
+                    id={track.track_id}
+                    size={40}
+                    className={styles.trackCoverFrame}
+                    alt={track.raw_track_name ?? 'Şarkı kapağı'}
+                    src={track.image_url ?? null}
+                    fallbackTitle={track.raw_track_name ?? undefined}
+                    fallbackSubtitle={track.raw_artist_name ?? undefined}
+                    fallback={<Disc3 size={16} strokeWidth={1.5} />}
+                  />
                 ) : (
-                  <span className={styles.trackName}>{track.raw_track_name ?? '---'}</span>
+                  <div className={styles.trackCoverPlaceholder} aria-hidden="true" />
                 )}
-                {track.raw_artist_name ? (
-                  <Link
-                    href={`/artist/${encodeURIComponent(track.raw_artist_name)}`}
-                    className={`${styles.trackArtist} entity-link`}
-                  >
-                    {track.raw_artist_name}
-                  </Link>
-                ) : (
-                  <span className={styles.trackArtist}>---</span>
-                )}
-              </div>
-              <span className={styles.trackDuration}>
-                {track.play_count.toLocaleString('tr-TR')} kez
-              </span>
-            </li>
-          ))}
-        </ol>
+                <div className={styles.trackInfo}>
+                  {track.track_id ? (
+                    <Link href={`/track/${track.track_id}`} className={`${styles.trackName} entity-link`}>
+                      {track.raw_track_name ?? '---'}
+                    </Link>
+                  ) : (
+                    <span className={styles.trackName}>{track.raw_track_name ?? '---'}</span>
+                  )}
+                  {track.raw_artist_name ? (
+                    <Link
+                      href={`/artist/${encodeURIComponent(track.raw_artist_name)}`}
+                      className={`${styles.trackArtist} entity-link`}
+                    >
+                      {track.raw_artist_name}
+                    </Link>
+                  ) : (
+                    <span className={styles.trackArtist}>---</span>
+                  )}
+                </div>
+                <span className={styles.trackDuration}>
+                  {track.play_count.toLocaleString('tr-TR')} kez
+                </span>
+              </motion.li>
+            ))}
+          </ol>
+        </LayoutGroup>
       ) : (
-        <ol className={styles.trackList}>
-          {(artists ?? []).map((artist, i) => (
-            <li key={i} className={styles.trackRow}>
-              <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
-                {formatRank(i)}
-              </span>
-              <CoverArt
-                kind="artist"
-                id={artist.artist_name}
-                size={40}
-                rounded
-                alt={`${artist.artist_name} — sanatçı`}
-                // Paketten geldiyse anında basılır; yoksa lazy yol (plan 08).
-                src={artist.image_url ?? null}
-                fallbackTitle={artist.artist_name}
-                fallback={<Mic2 size={16} strokeWidth={1.5} />}
-              />
-              <div className={styles.trackInfo}>
-                <Link
-                  href={`/artist/${encodeURIComponent(artist.artist_name)}`}
-                  className={`${styles.trackName} entity-link`}
-                >
-                  {artist.artist_name}
-                </Link>
-              </div>
-              <span className={styles.trackDuration}>
-                {artist.play_count.toLocaleString('tr-TR')} kez
-              </span>
-            </li>
-          ))}
-        </ol>
+        <LayoutGroup>
+          <ol className={styles.trackList}>
+            {(artists ?? []).map((artist, i) => (
+              <motion.li
+                key={artist.artist_name}
+                className={styles.trackRow}
+                layout={!reduced}
+                transition={reduced ? { duration: 0 } : SPRING_UI}
+              >
+                <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
+                  {formatRank(i)}
+                </span>
+                <CoverArt
+                  kind="artist"
+                  id={artist.artist_name}
+                  size={40}
+                  rounded
+                  className={styles.trackCoverFrame}
+                  alt={`${artist.artist_name} — sanatçı`}
+                  src={artist.image_url ?? null}
+                  fallbackTitle={artist.artist_name}
+                  fallback={<Mic2 size={16} strokeWidth={1.5} />}
+                />
+                <div className={styles.trackInfo}>
+                  <Link
+                    href={`/artist/${encodeURIComponent(artist.artist_name)}`}
+                    className={`${styles.trackName} entity-link`}
+                  >
+                    {artist.artist_name}
+                  </Link>
+                </div>
+                <span className={styles.trackDuration}>
+                  {artist.play_count.toLocaleString('tr-TR')} kez
+                </span>
+              </motion.li>
+            ))}
+          </ol>
+        </LayoutGroup>
       )}
     </section>
   )

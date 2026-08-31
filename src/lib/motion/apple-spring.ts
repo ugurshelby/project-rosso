@@ -6,6 +6,9 @@ import type { Transition } from 'motion/react'
  * jestlerde (flick, sürükle-bırak).
  */
 
+/** Segment kontrolü — iOS sliding pill (dashboard-redesign §5) */
+export const SPRING_SEGMENT: Transition = { type: 'spring', bounce: 0.15, duration: 0.35 }
+
 /** UI geçişleri — sekme, kart girişi, layout değişimi */
 export const SPRING_UI: Transition = { type: 'spring', bounce: 0, duration: 0.35 }
 

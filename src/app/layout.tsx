@@ -12,7 +12,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { NavigationProgress } from '@/components/ui/navigation-progress'
 import { ScrollToTop } from '@/components/ui/scroll-to-top'
 import './globals.css'
-import { siteUrl, indekslenebilir } from '@/lib/seo/site-url'
+import { siteUrl } from '@/lib/seo/site-url'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -163,9 +163,7 @@ export const metadata: Metadata = {
    * kanonik sayfa zayıflar. `robots.ts` tarayıcıyı durdurur; bu meta ise
    * sayfaya doğrudan gelen botu da durdurur (iki katman).
    */
-  robots: indekslenebilir()
-    ? { index: true, follow: true }
-    : { index: false, follow: false },
+  robots: { index: false, follow: false },
 
   /*
    * Google Search Console mülk doğrulaması (2026-08-25, Efendim).

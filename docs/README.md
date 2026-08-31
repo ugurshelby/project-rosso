@@ -155,7 +155,7 @@ docs/
 | **Açık kararlar?** | [`decisions/`](decisions/) — uygulanınca çıkar |
 | **Tamamlanmış planlar?** | [`archive/planlar/`](../archive/planlar/) — arşiv |
 | Gece turu özeti (2026-07-15, arşiv)? | [`archive/oturum-notlari/GECE-OZETI-2026-07-15.md`](../archive/oturum-notlari/GECE-OZETI-2026-07-15.md) — güncel özet: [`vision/gerilimler.md`](vision/gerilimler.md) |
-| Efendim'in yapması gerekenler? | [`decisions/karar-spotify-extended-quota.md`](decisions/karar-spotify-extended-quota.md) — açık karar · tamamlananlar: [`archive/planlar/eylem-listesi-2026-07-12-tamamlanan.md`](../archive/planlar/eylem-listesi-2026-07-12-tamamlanan.md) |
+| Efendim'in yapması gerekenler? | [`decisions/kisisel-rosso.md`](decisions/kisisel-rosso.md) — panel (Vercel `OWNER_EMAIL`, kayıt kapalı, Spotify allowlist) |
 | Stack, mimari, veri akışı? | [`reference/teknik-mimari-referansi.md`](reference/teknik-mimari-referansi.md) |
 | **Mobil ekranlarda ne var, ne kırık?** | [`reference/mobil-ekran-denetimi-2026-08-05.md`](reference/mobil-ekran-denetimi-2026-08-05.md) — 14 ekran tek tek; 3 kırık (Recap · Keşif · Ayarlar linkleri) |
 | **Spotify'a nasıl yazılır (playlist/beğeni)?** | [`reference/spotify-veri-yonergesi.md`](reference/spotify-veri-yonergesi.md) §2 — 10 işlem, hepsi canlı ölçüm damgalı |

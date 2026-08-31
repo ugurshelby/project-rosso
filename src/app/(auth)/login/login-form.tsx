@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
 import { createClient, makeAuthCookiesSessionOnly } from '@/lib/supabase/client'
 import { safeNextPath } from '@/lib/auth/validation'
 import { ErrorCard } from '@/components/design/error-card'
@@ -19,6 +18,7 @@ import styles from '../auth.module.css'
  * girdiyi hiç göstermemek daha temiz bir sınır).
  */
 const OAUTH_ERROR_MESSAGES: Record<string, string | undefined> = {
+  private: 'Bu uygulama kişisel — yalnız sahibi girebilir.',
   provider_disabled: 'Sağlayıcı ile giriş şu an kapalı. E-posta ile devam edebilirsin.',
   unknown_provider: 'Bu giriş yöntemi tanınmıyor.',
   oauth_start_failed: 'Sağlayıcıya bağlanılamadı. Biraz sonra tekrar dene.',
@@ -171,12 +171,6 @@ export function LoginForm() {
         artık şifre alanının hemen altında, ait olduğu yerde (§16 grouping:
         kontrol etkilediği şeyin yanında durur).
       */}
-      <p className={styles.switchLine}>
-        Hesabın yok mu?{' '}
-        <Link className={styles.linkAccent} href="/register">
-          Hesap oluştur
-        </Link>
-      </p>
     </form>
   )
 }

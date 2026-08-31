@@ -75,7 +75,7 @@ Daha sık ZIP işleme istersen schedule `*/2 * * * *` yapılabilir.
 2. **journey_pkg** → **taste_pkg** → **pattern_pkg** → **stats_pkg** → **period_pkg**
 3. **mood_pkg** (+ içindeki mood_weekly_sync)
 4. **recap_refresh**
-5. **match_batch**
+5. **match_batch** — kişisel Rosso'da atlanır (`reason=personal`)
 6. **auto_playlist** (iç `last_run_at` kapıları aylık üretimi yönetir)
 7. **account_purge** (en sonda — yıkıcı)
 
@@ -110,7 +110,7 @@ Railway loglarında `worker_fast` / `worker_nightly` satırlarını ara.
 | journey_pkg … mood_pkg | worker-nightly |
 | taste_refresh | worker-nightly (Pazartesi) |
 | recap_refresh | worker-nightly |
-| match_batch | worker-nightly |
+| match_batch | atlanır (kişisel) |
 | auto_playlist | worker-nightly |
 | account_purge | worker-nightly |
 

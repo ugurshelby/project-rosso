@@ -27,15 +27,10 @@ export default function NotFound() {
         Ana sayfaya dön
       </Link>
 
-      {/*
-        İkincil yollar: tek çıkış sunan bir 404 ölü sondur. Arama motorundan
-        gelen ziyaretçiye içeriğe giden başka kapılar da açılıyor — hem
-        kullanıcı için hem iç linkleme için.
-      */}
       <nav className={styles.altLinks} aria-label="Diğer sayfalar">
-        <Link href="/blog">Blog</Link>
+        <Link href="/login">Giriş</Link>
         <Link href="/help">Yardım</Link>
-        <Link href="/pricing">Planlar</Link>
+        <Link href="/privacy">Gizlilik</Link>
       </nav>
     </div>
   )

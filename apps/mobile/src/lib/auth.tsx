@@ -168,17 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    *   `session` yokluğundan anlıyoruz — proje ayarını koda gömmüyoruz
    *   (ayar değişirse kod sessizce yanlış ekran gösterirdi).
    */
-  async function signUpWithPassword(email: string, password: string) {
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-      })
-      if (error) return { error: error.message, needsConfirmation: false }
-      return { error: null, needsConfirmation: data.session === null }
-    } catch {
-      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.', needsConfirmation: false }
-    }
+  async function signUpWithPassword(_email: string, _password: string) {
+    return { error: 'Kayıt kapalı. Bu uygulama kişisel.', needsConfirmation: false }
   }
 
   /**

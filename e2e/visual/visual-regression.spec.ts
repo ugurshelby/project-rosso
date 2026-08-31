@@ -20,10 +20,9 @@ import { test, expect } from '@playwright/test'
  */
 
 const VISUAL_PAGES = [
-  { path: '/', name: 'landing' },
-  { path: '/pricing', name: 'pricing' },
   { path: '/login', name: 'login' },
-  { path: '/register', name: 'register' },
+  { path: '/help', name: 'help' },
+  { path: '/privacy', name: 'privacy' },
 ]
 
 for (const { path, name } of VISUAL_PAGES) {

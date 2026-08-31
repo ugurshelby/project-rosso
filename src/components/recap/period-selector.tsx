@@ -3,7 +3,7 @@
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'motion/react'
-import { SPRING_UI } from '@/lib/motion/apple-spring'
+import { SPRING_SEGMENT } from '@/lib/motion/apple-spring'
 import type { Period } from '@/lib/analytics/engine'
 import styles from '@/app/(dashboard)/recap/recap.module.css'
 
@@ -98,12 +98,12 @@ export function PeriodSelector({
           >
             {p === value && (
               <motion.span
-                layoutId="period-indicator"
+                layoutId="activePill"
                 className={styles.periodIndicator}
                 transition={
                   reduced
                     ? { duration: 0 }
-                    : SPRING_UI
+                    : SPRING_SEGMENT
                 }
                 aria-hidden
               />

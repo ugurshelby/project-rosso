@@ -65,6 +65,25 @@
   --glass-fill:    rgba(255, 255, 255, 0.04);
   --glass-border:  rgba(255, 255, 255, 0.08);
 
+  /* dashboard-redesign.md §2 — Apple materials & typography */
+  --tracking-display:  -0.025em;
+  --tracking-headline: -0.015em;
+  --tracking-body:     0em;
+  --tracking-caption:  0.01em;
+
+  --material-bg-base:        rgba(18, 16, 28, 0.72);
+  --material-bg-card:        rgba(28, 24, 42, 0.6);
+  --material-bg-card-hover:  rgba(38, 32, 58, 0.75);
+  --material-border:         1px solid rgba(255, 255, 255, 0.08);
+  --material-border-highlight: 1px solid rgba(255, 255, 255, 0.16);
+  --material-blur:           blur(24px) saturate(180%);
+
+  --shadow-card:    0 8px 24px -4px rgba(0, 0, 0, 0.4);
+  --shadow-popover: 0 16px 32px -8px rgba(0, 0, 0, 0.6);
+
+  --ease-spring-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --press-scale: 0.975;
+
   /* ═══════════════════════════════════════════════════════════════
      YÜZEY RAMPASI — "siyah üstüne siyah" probleminin kök çözümü
      (FAZ ART-DIRECTION, 2026-08-13, Efendim'in doğrudan talimatı:
@@ -451,13 +470,13 @@
 .surface-glass {
   position: relative;
   overflow: hidden;
-  background: color-mix(in srgb, var(--elev-2) 88%, transparent);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--edge-2);
-  border-top-color: color-mix(in srgb, #fff 14%, var(--edge-2));
+  background: var(--material-bg-card);
+  backdrop-filter: var(--material-blur);
+  border: var(--material-border);
+  border-top-color: color-mix(in srgb, #fff 14%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    var(--shadow-2);
+    var(--shadow-card);
   transition:
     border-color var(--duration-slow) var(--ease-default),
     box-shadow var(--duration-slow) var(--ease-default),
@@ -482,12 +501,22 @@
 }
 
 .surface-glass:hover {
-  background: color-mix(in srgb, var(--elev-3) 90%, transparent);
+  background: var(--material-bg-card-hover);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--edge-3));
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--accent-hover) 35%, transparent),
-    var(--shadow-3);
+    var(--shadow-popover);
   transform: translateY(-2px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface-glass {
+    backdrop-filter: none;
+    background: var(--elev-2);
+  }
+  .surface-glass:hover {
+    background: var(--elev-3);
+  }
 }
 
 .surface-glass:hover::before {

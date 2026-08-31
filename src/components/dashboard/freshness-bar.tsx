@@ -29,10 +29,16 @@ export function FreshnessBar({ lastSyncLabel }: FreshnessBarProps) {
 
   return (
     <div className={styles.bar} role="status" aria-live="polite">
-      <span className={styles.label}>
-        {lastSyncLabel
-          ? `Son güncelleme: ${lastSyncLabel}`
-          : 'Henüz güncelleme yok'}
+      <span className={styles.statusPill}>
+        <span
+          className={`${styles.dot} ${lastSyncLabel ? styles.dotFresh : styles.dotIdle}`}
+          aria-hidden
+        />
+        <span className={styles.label}>
+          {lastSyncLabel
+            ? `Son güncelleme: ${lastSyncLabel}`
+            : 'Henüz güncelleme yok'}
+        </span>
       </span>
       <button
         type="button"

@@ -247,6 +247,34 @@ class TestCreateSpotifyPlaylist:
         assert result == "pl-x", "follow/kapak hatası playlist'i düşürdü"
 
 
+class TestDecryptToken:
+    """B14 (2026-09-01): auto_playlist `decrypt` yerine `decrypt_token` çağırmalı."""
+
+    def test_decrypt_token_uses_cipher_module(self):
+        from app.jobs.auto_playlist_generator import _decrypt_token
+
+        with patch("app.services.token_cipher.decrypt_token", return_value="plain") as mock:
+            assert _decrypt_token("cipher:blob") == "plain"
+            mock.assert_called_once_with("cipher:blob")
+
+
+class TestPeriodDedup:
+    """Başarılı üretim bu dönemde varsa atla; başarısız deneme engellemez."""
+
+    def test_aylik_bu_ay_zaten_uretildiyse_atlanir(self):
+        pushed, _ = TestYearlyRuleTiming()._run_in_month(
+            9, [TestYearlyRuleTiming()._rule("top_month")], already_produced=True,
+        )
+        assert pushed == []
+
+    def test_yillik_basarisiz_deneme_yeniden_dener(self):
+        """already_produced=False → başarısız geçmiş olsa bile üretilir."""
+        pushed, _ = TestYearlyRuleTiming()._run_in_month(
+            8, [TestYearlyRuleTiming()._rule("top_year")], already_produced=False,
+        )
+        assert len(pushed) == 1
+
+
 class TestYearlyRuleTiming:
     """FAZ AUTO-PL-V2: yıllık kuralın üretim ritmi.
 
@@ -269,7 +297,7 @@ class TestYearlyRuleTiming:
             "last_run_at": last_run_at,
         }
 
-    def _run_in_month(self, month, rules):
+    def _run_in_month(self, month, rules, *, already_produced=False):
         """Belirli bir ayda job'ı koştur; push'u yakalayıp hangi kuralların
         işlendiğini döndür."""
         import asyncio
@@ -291,6 +319,7 @@ class TestYearlyRuleTiming:
              patch.object(gen, "datetime") as mock_dt, \
              patch.object(gen, "top_month", return_value=[MagicMock(track_id="t1")]), \
              patch.object(gen, "top_year", return_value=[MagicMock(track_id="t1")]), \
+             patch.object(gen, "_already_produced_this_period", return_value=already_produced), \
              patch.object(gen, "_push_rule_to_platforms", side_effect=fake_push):
             mock_dt.now.return_value = datetime(2026, month, 1, 1, 0, tzinfo=timezone.utc)
             result = asyncio.run(gen.run_auto_playlist_job())
@@ -304,10 +333,10 @@ class TestYearlyRuleTiming:
         assert pushed[0].endswith(":2025"), f"beklenen '2025', gelen {pushed[0]}"
 
     def test_yillik_bu_yil_zaten_calistiysa_tekrar_uretilmez(self):
-        """Mart'ta last_run_at bu yılın Ocak'ı → tekrar üretilmez (yılda 1 kez)."""
+        """Bu yıl başarılı üretim varsa tekrar üretilmez (yılda 1 kez)."""
         rule = self._rule("top_year", last_run_at="2026-01-01T01:00:00+00:00")
-        pushed, _ = self._run_in_month(3, [rule])
-        assert pushed == [], "bu yıl zaten çalıştıysa yıllık kural tekrar üretilmemeli"
+        pushed, _ = self._run_in_month(3, [rule], already_produced=True)
+        assert pushed == [], "bu yıl zaten üretildiyse yıllık kural tekrar üretilmemeli"
 
     def test_yillik_gecen_yil_calismissa_bu_yil_tekrar_uretilir(self):
         """last_run_at geçen yıldan → bu yıl yeniden üretilir (yeni yıl döngüsü)."""
@@ -383,6 +412,7 @@ class TestSortByIletimi:
              patch.object(gen, "datetime") as mock_dt, \
              patch.object(gen, "top_month", aylik), \
              patch.object(gen, "top_year", yillik), \
+             patch.object(gen, "_already_produced_this_period", return_value=False), \
              patch.object(gen, "_push_rule_to_platforms", side_effect=fake_push):
             mock_dt.now.return_value = datetime(2026, 7, 1, 1, 0, tzinfo=timezone.utc)
             asyncio.run(gen.run_auto_playlist_job())

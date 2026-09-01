@@ -93,8 +93,8 @@ def _get_platform_token(user_id: str, platform: str) -> dict:
 
 def _decrypt_token(ciphertext: str) -> str:
     """Decrypt AES-256-GCM token (mirrors TS token-cipher.ts)."""
-    from app.services.token_cipher import decrypt
-    return decrypt(ciphertext)
+    from app.services.token_cipher import decrypt_token
+    return decrypt_token(ciphertext)
 
 
 # ── Platform playlist creators ────────────────────────────────────────────────
@@ -303,6 +303,34 @@ async def _push_rule_to_platforms(
     return ok
 
 
+# ── Dönem dedup (başarılı üretim) ─────────────────────────────────────────────
+
+def _period_start(now: datetime, rule_type: str) -> datetime:
+    """Bu kural tipi için 'zaten üretildi' penceresinin başlangıcı."""
+    if rule_type == "top_year":
+        return now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    # top_month: takvim ayı başı — Eylül'de Ağustos listesi, ay boyunca tek üretim
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def _already_produced_this_period(db, rule_id: str, rule_type: str, now: datetime) -> bool:
+    """Bu dönemde başarılı (completed/partial) üretim varsa tekrar oluşturma.
+
+    Başarısız denemeler engellemez — gece cron'u ertesi gece yeniden dener.
+    """
+    period_start = _period_start(now, rule_type)
+    resp = (
+        db.table("auto_playlist_runs")
+        .select("id")
+        .eq("rule_id", rule_id)
+        .in_("status", ["completed", "partial"])
+        .gte("ran_at", period_start.isoformat())
+        .limit(1)
+        .execute()
+    )
+    return bool(resp.data)
+
+
 # ── Main job ───────────────────────────────────────────────────────────────────
 
 async def run_auto_playlist_job() -> dict:
@@ -358,16 +386,10 @@ async def run_auto_playlist_job() -> dict:
             logger.info("Rule %s has no target platforms, skipping", rule_id)
             continue
 
-        # Yıllık kural bu takvim yılı içinde ZATEN çalıştıysa tekrar üretilmez
-        # (2026-08-12: "yalnız Ocak" yerine "yılda bir kez, ilk fırsatta").
-        # ⚠ `datetime.fromisoformat` yerine string dilimi: testler
-        # `patch.object(gen, "datetime")` ile TÜM datetime modülünü mock'luyor,
-        # `datetime.fromisoformat(...).year` de mock nesnesi dönerdi ve
-        # karşılaştırma hep False çıkardı (kontrol hiç tetiklenmezdi).
-        if rule_type == "top_year":
-            last_run_at = rule.get("last_run_at")
-            if last_run_at and str(last_run_at)[:4] == str(now.year):
-                continue
+        # Bu dönemde başarılı üretim varsa atla; başarısız denemeler yeniden dener.
+        if _already_produced_this_period(db, rule_id, rule_type, now):
+            logger.info("Rule %s (%s) already produced this period, skipping", rule_id, rule_type)
+            continue
 
         try:
             if rule_type == "top_year":
@@ -393,18 +415,21 @@ async def run_auto_playlist_job() -> dict:
         )
 
         try:
-            playlists_ok += await _push_rule_to_platforms(
+            pushed = await _push_rule_to_platforms(
                 db, rule_id=rule_id, user_id=user_id, playlist_name=playlist_name,
                 tracks=tracks, target_platforms=target_platforms, cover_path=cover_path,
             )
-            processed += 1
+            if pushed > 0:
+                processed += 1
+                playlists_ok += pushed
+                db.table("auto_playlist_rules").update(
+                    {"last_run_at": now.isoformat()}
+                ).eq("id", rule_id).execute()
+            else:
+                errors += 1
         except Exception as exc:  # noqa: BLE001
             logger.error("Rule %s push failed: %s", rule_id, exc)
             errors += 1
-
-        db.table("auto_playlist_rules").update(
-            {"last_run_at": now.isoformat()}
-        ).eq("id", rule_id).execute()
 
     outcome = "success" if errors == 0 else ("partial" if processed > 0 else "error")
     logger.info("Auto-playlist job complete: processed=%d ok=%d errors=%d", processed, playlists_ok, errors)

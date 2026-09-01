@@ -75,6 +75,7 @@ async function refreshSpotifyToken(
       access_token: encrypt(data.access_token),
       refresh_token: newRefreshToken,
       token_expires: expiresAt,
+      is_active: true,
     })
     .eq('user_id', userId)
     .eq('platform', 'spotify')

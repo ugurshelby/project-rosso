@@ -75,6 +75,7 @@ def get_valid_spotify_token(
     update_payload = {
         "access_token": encrypt_token(new_access, crypto_key),
         "token_expires": new_expires,
+        "is_active": True,
     }
     # Spotify bazen yeni refresh_token döner — varsa üzerine yazılmalı (eskisi geçersiz kalabilir)
     if payload.get("refresh_token"):

@@ -12,7 +12,7 @@ async function getPlatformStatuses(userId: string) {
     .from('platform_connections')
     .select('platform, is_active, last_synced_at, apple_reauth_required, subscription_active')
     .eq('user_id', userId)
-    .eq('is_active', true)
+    .in('platform', ['spotify'])
 
   const byPlatform = Object.fromEntries(
     (connections ?? []).map((c) => [c.platform, c]),

@@ -127,15 +127,9 @@
   .zoneMain   { order: 2; }
 }
 
-/* Kolonun görünen ilk çocuğundaki "bölüm ayracı" çizgisi kolonun tepesinde
-   havada asılı kalmasın (mobilde tek akışta ayraç anlamlı, orada durur). */
-@media (min-width: 768px) {
-  .zoneMain > :first-child,
-  .zoneRail > :first-child {
-    padding-top: 0;
-    border-top: none;
-  }
-}
+/* Kart yüzeyleri (Son Dinlenenler, Dinlemelerim) kendi padding'ini
+   taşır. Eski kural ilk çocuğun padding-top ve border-top'unu sıfırlıyordu
+   — ayraç çizgisi kalktıktan sonra başlığı kartın üst kenarına yapıştırıyordu. */
 
 /* ═══════════════════════════════════════════════════════════════════
    KAPAK YÜZEYİ (FAZ ART-DIRECTION) — selamlama + KPI tek gövdede
@@ -369,6 +363,7 @@
 /* FAZ DASHBOARD-REDESIGN (2. tur, §2): "SON DİNLENENLER" vb. bölüm
    etiketleri — aynı gerekçeyle `.eyebrow` gibi secondary'e yükseltildi. */
 .sectionLabel {
+  margin: 0;
   font-family: var(--font-geist-mono);
   font-size: var(--text-xs);
   font-weight: var(--font-normal);

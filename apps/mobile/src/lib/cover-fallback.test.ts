@@ -37,9 +37,8 @@ describe('coverFallback', () => {
     }
   })
 
-  it('Türkçe baş harfi doğru büyütür (i → İ, ı değil)', () => {
-    // toUpperCase() 'i' harfini 'I' yapar — Türkçe'de yanlış.
-    expect(coverFallback('istanbul').initial).toBe('İ')
+  it('baş harfi en-US ile büyütür', () => {
+    expect(coverFallback('istanbul').initial).toBe('I')
     expect(coverFallback('ırmak').initial).toBe('I')
   })
 

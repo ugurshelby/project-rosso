@@ -122,7 +122,7 @@ export function PhotoManagerModal({
 
   return (
     <>
-      <Modal open={open} onClose={onClose} title="Fotoğrafların">
+      <Modal open={open} onClose={onClose} title="Your photos">
         <div className={styles.body}>
           <p className={styles.hint}>
             En fazla {MAX_PHOTOS} fotoğraf. Ana fotoğraf profilinde her zaman ilk
@@ -144,12 +144,12 @@ export function PhotoManagerModal({
                 <div className={styles.tileActions}>
                   {!p.isMain && (
                     <button type="button" className={styles.tileBtn} disabled={busy}
-                      onClick={() => makeMain(p.id)} aria-label="Ana fotoğraf yap">
+                      onClick={() => makeMain(p.id)} aria-label="Make main photo">
                       <Star size={15} strokeWidth={1.75} />
                     </button>
                   )}
                   <button type="button" className={`${styles.tileBtn} ${styles.danger}`} disabled={busy}
-                    onClick={() => remove(p.id)} aria-label="Fotoğrafı sil">
+                    onClick={() => remove(p.id)} aria-label="Delete photo">
                     <Trash2 size={15} strokeWidth={1.75} />
                   </button>
                 </div>
@@ -187,7 +187,7 @@ export function PhotoManagerModal({
                   {busy
                     ? <Loader2 size={22} strokeWidth={1.5} className={styles.spin} aria-hidden />
                     : <ImagePlus size={22} strokeWidth={1.5} aria-hidden />}
-                  <span className={styles.addLabel}>{busy ? 'Yükleniyor…' : 'Fotoğraf ekle'}</span>
+                  <span className={styles.addLabel}>{busy ? 'Loading…' : 'Add photo'}</span>
                 </button>
               </li>
             )}

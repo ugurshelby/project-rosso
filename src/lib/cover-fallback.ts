@@ -44,6 +44,6 @@ export function coverFallback(title: string, subtitle = ''): CoverFallback {
     background:
       `radial-gradient(120% 120% at 18% 12%, rgba(255,255,255,.10), transparent 58%),` +
       `linear-gradient(145deg, ${c1}, ${c2})`,
-    initial: (title.trim().charAt(0) || '·').toLocaleUpperCase('tr-TR'),
+    initial: (title.trim().charAt(0) || '·').toLocaleUpperCase('en-US'),
   }
 }

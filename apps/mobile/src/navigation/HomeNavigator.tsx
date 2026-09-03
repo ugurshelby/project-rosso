@@ -52,21 +52,21 @@ export function HomeNavigator() {
       <Stack.Screen name="HomeMain" component={HomeScreen} options={{ headerShown: false }} />
 
       {/* Taste — Dashboard'daki CTA kartından (S1: sekme DEĞİL) */}
-      <Stack.Screen name="Taste" component={TasteScreen} options={{ title: 'Müzik Zevkin' }} />
+      <Stack.Screen name="Taste" component={TasteScreen} options={{ title: 'Your Taste' }} />
 
       {/* Üst şeritten açılanlar */}
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ayarlar' }} />
-      <Stack.Screen name="Data" component={DataScreen} options={{ title: 'Veri & Bağlantılar' }} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Stack.Screen name="Data" component={DataScreen} options={{ title: 'Data & connections' }} />
       <Stack.Screen
         name="Notifications"
         component={NotificationsScreen}
-        options={{ title: 'Bildirimler' }}
+        options={{ title: 'Notifications' }}
       />
       <Stack.Screen
         name="Automations"
         component={AutomationsScreen}
-        options={{ title: 'Otomasyonlar' }}
+        options={{ title: 'Automations' }}
       />
 
       {sharedDetailScreens(Stack)}

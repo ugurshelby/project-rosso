@@ -42,10 +42,10 @@ export default async function RecapPage() {
         {/* ── Sayfa başlığı ── */}
         <StaggerItem>
           <header className={styles.archiveHeader}>
-            <span className={styles.archiveEyebrow}>Recaplerın</span>
-            <h1 className={styles.archiveTitle}>Dinleme Özeti</h1>
+            <span className={styles.archiveEyebrow}>Your Recaps</span>
+            <h1 className={styles.archiveTitle}>Listening summary</h1>
             <p className={styles.archiveSubtitle}>
-              Tamamlanan aylık ve yıllık dinleme özetlerin. Her recap o dönemin müzikal bir fotoğrafıdır.
+              Your completed monthly and yearly listening summaries. Each Recap is a musical photograph of that period.
             </p>
           </header>
         </StaggerItem>
@@ -55,7 +55,7 @@ export default async function RecapPage() {
             gösterilsin"). Aylık/yıllık recap listesi büyüdükçe Journey artık
             en alta itilmiyor. ── */}
         <StaggerItem>
-          <section className={styles.journeyHero} aria-label="Müzikal yolculuk">
+          <section className={styles.journeyHero} aria-label="Musical journey">
             <JourneyCard />
           </section>
         </StaggerItem>
@@ -79,16 +79,16 @@ export default async function RecapPage() {
                   style={{ ['--kapak' as string]: `url(${kapak(lastMonthlyRecap.period_label)})` }}
                 >
                   <span className={styles.archiveCoverLayer} aria-hidden />
-                  <span className={styles.recapCardEyebrow}>Son Aylık</span>
+                  <span className={styles.recapCardEyebrow}>Latest monthly</span>
                   {/* Yalnız GÖSTERİM çevrilir; href ve kapak tohumu ham etiketi kullanır. */}
                   <span className={styles.recapCardTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
-                  <span className={styles.recapCardCTA}>Aç →</span>
+                  <span className={styles.recapCardCTA}>Open →</span>
                 </Link>
               ) : (
                 <div className={`${styles.recapCard} ${styles.recapCardEmpty}`}>
-                  <span className={styles.recapCardEyebrow}>Son Aylık</span>
+                  <span className={styles.recapCardEyebrow}>Latest monthly</span>
                   <span className={styles.recapCardEmptyText}>
-                    Geçen ay tamamlandığında burada görünecek
+                    It’ll appear here when last month is complete
                   </span>
                 </div>
               )}
@@ -100,15 +100,15 @@ export default async function RecapPage() {
                   style={{ ['--kapak' as string]: `url(${kapak(lastYearlyRecap.period_label)})` }}
                 >
                   <span className={styles.archiveCoverLayer} aria-hidden />
-                  <span className={styles.recapCardEyebrow}>Son Yıllık</span>
+                  <span className={styles.recapCardEyebrow}>Latest yearly</span>
                   <span className={styles.recapCardTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
-                  <span className={styles.recapCardCTA}>Aç →</span>
+                  <span className={styles.recapCardCTA}>Open →</span>
                 </Link>
               ) : (
                 <div className={`${styles.recapCard} ${styles.recapCardEmpty}`}>
-                  <span className={styles.recapCardEyebrow}>Son Yıllık</span>
+                  <span className={styles.recapCardEyebrow}>Latest yearly</span>
                   <span className={styles.recapCardEmptyText}>
-                    2025 yıllık recap&apos;in hazırlanıyor
+                    Your 2025 yearly recap is being prepared
                   </span>
                 </div>
               )}

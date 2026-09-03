@@ -57,7 +57,7 @@ export interface FeedCommentRequest {
 
 /** Görünen ad seçimi — ad yoksa kullanıcı adı, o da yoksa nötr ifade. */
 export function kisiAdi(displayName: string | null, username: string | null): string {
-  return displayName ?? username ?? 'Bir dinleyici'
+  return displayName ?? username ?? 'A listener'
 }
 
 /**
@@ -78,11 +78,11 @@ export function buildNotificationItems(
     list.push({
       id: `msg-${c.id}`,
       kind: 'message',
-      title: c.otherName ?? 'Yeni mesaj',
+      title: c.otherName ?? 'New message',
       body:
         c.unreadCount === 1
-          ? c.lastMessageBody ?? 'Sana bir mesaj gönderdi'
-          : `${c.unreadCount} okunmamış mesaj`,
+          ? c.lastMessageBody ?? 'Sent you a message'
+          : `${c.unreadCount} unread messages`,
       // Damga yoksa epoch: sıralamada en sona düşer ama satır kaybolmaz.
       at: c.lastMessageAt ?? new Date(0).toISOString(),
       target: 'messages',
@@ -97,8 +97,8 @@ export function buildNotificationItems(
       title: kisiAdi(r.displayName, r.username),
       body:
         r.affinityPct !== null
-          ? `Eşleşme isteği gönderdi · %${r.affinityPct} uyum`
-          : 'Sana eşleşme isteği gönderdi',
+          ? `Sent a match request · ${r.affinityPct}% match`
+          : 'Sent you a match request',
       at: r.createdAt,
       target: 'requests',
     })

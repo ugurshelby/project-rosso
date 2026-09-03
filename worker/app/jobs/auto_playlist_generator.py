@@ -48,8 +48,8 @@ SPOTIFY_CLIENT_ID = os.environ.get("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
 
 MONTH_NAMES = [
-    "", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+    "", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
 ]
 
 
@@ -62,8 +62,7 @@ def _previous_month() -> tuple[int, int]:
 
 
 def _month_playlist_name(year: int, month: int) -> str:
-    """Aylık playlist adı — kullanıcı kararı 2026-07-09: 'Mayıs - 2026'.
-    Top-N ismin içinde YOK; dil şimdilik Türkçe (i18n gelince locale'e bağlanır)."""
+    """Monthly playlist name — 'August - 2026' (month token English)."""
     return f"{MONTH_NAMES[month]} - {year}"
 
 

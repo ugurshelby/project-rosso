@@ -37,7 +37,7 @@ export function Sidebar({
       <button
         type="button"
         className={styles.hamburger}
-        aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
+        aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
         aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
       >
@@ -58,7 +58,7 @@ export function Sidebar({
         )}
       </Link>
 
-      <nav className={styles.nav} aria-label="Ana menü">
+      <nav className={styles.nav} aria-label="Main menu">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href)
           return (

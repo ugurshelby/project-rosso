@@ -20,18 +20,18 @@ export interface PeakDayData {
   }>
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 function bigDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return ''
-  return new Intl.DateTimeFormat('tr-TR', {
+  return new Intl.DateTimeFormat('en-US', {
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
   })
     .format(new Date(Date.UTC(y, m - 1, d)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 export function PeakDayCard({ data }: { data: PeakDayData }) {
@@ -49,12 +49,12 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>en yoğun gün</span>
+          <span className={styles.eyebrow}>busiest day</span>
           <p className={styles.signature}>
             <span className={styles.datePart}>{bigDate(data.day)}</span>
             <span className={styles.sep} aria-hidden />
             <span className={styles.minutesPart}>
-              {nf.format(data.minutes)} <span className={styles.minutesUnit}>dakika</span>
+              {nf.format(data.minutes)} <span className={styles.minutesUnit}>minutes</span>
             </span>
           </p>
         </motion.div>

@@ -78,7 +78,7 @@ export function MoodHero({
     const res = await moodHaftalikSenkronAyarla(moodKey, next)
     if (!res.ok) {
       setSyncOn(!next) // geri al
-      setMessage(res.hata || 'Senkron ayarı kaydedilemedi.')
+      setMessage(res.hata || 'Sync setting couldn’t be saved.')
     }
     setSyncBusy(false)
   }
@@ -97,10 +97,10 @@ export function MoodHero({
         body: JSON.stringify({ moodKey, platforms: ['spotify'] }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Oluşturulamadı')
+      if (!res.ok) throw new Error(data.error ?? 'Couldn’t create')
       const added = data.result?.outcomes?.[0]?.trackCount ?? 0
       setAddState('done')
-      setMessage(`${added} şarkı Spotify'a eklendi.`)
+      setMessage(`${added} tracks added to Spotify.`)
 
       /* Damga AKTARIMDAN SONRA atılır — sıra önemli. Önce damgalayıp
          sonra Spotify çağrısı yapsaydık, çağrı patladığında kullanıcı
@@ -109,7 +109,7 @@ export function MoodHero({
       void moodExportDamgala(moodKey, yeniId)
     } catch (err) {
       setAddState('error')
-      setMessage(err instanceof Error ? err.message : 'Bir hata oluştu.')
+      setMessage(err instanceof Error ? err.message : 'Something went wrong.')
     }
   }
 
@@ -126,10 +126,10 @@ export function MoodHero({
         <img src={coverUrl} alt="" className={styles.heroCoverImg} />
 
         <div className={styles.heroInfo}>
-          <span className={styles.heroEyebrow}>Rosso · An</span>
+          <span className={styles.heroEyebrow}>Rosso · Moment</span>
           <h1 className={styles.heroTitle}>{title}</h1>
           <p className={styles.heroDescription}>{tagline}</p>
-          <p className={styles.heroMeta}>{trackCount} şarkı · senin verinden</p>
+          <p className={styles.heroMeta}>{trackCount} tracks · from your data</p>
         </div>
       </div>
 
@@ -146,7 +146,7 @@ export function MoodHero({
               className={styles.heroActionSecondary}
             >
               <ExternalLink size={15} strokeWidth={1.75} aria-hidden />
-              <span className={styles.heroActionSecondaryLabel}>Spotify&rsquo;da aç</span>
+              <span className={styles.heroActionSecondaryLabel}>Open in Spotify</span>
             </a>
           )}
 
@@ -159,13 +159,13 @@ export function MoodHero({
               aria-pressed={syncOn}
               aria-label={
                 syncOn
-                  ? 'Haftalık senkron açık — kapatmak için tıkla'
-                  : 'Haftalık senkron kapalı — açmak için tıkla'
+                  ? 'Weekly sync on — tap to turn off'
+                  : 'Weekly sync off — tap to turn on'
               }
             >
               <RefreshCw size={14} aria-hidden />
               <span className={styles.moodSyncToggleLabel}>
-                {syncOn ? 'Haftalık senkron açık' : 'Haftalık senkron et'}
+                {syncOn ? 'Weekly sync on' : 'Sync weekly'}
               </span>
             </button>
           )}
@@ -196,7 +196,7 @@ export function MoodHero({
             ) : (
               <Plus size={18} aria-hidden />
             )}
-            {isDone ? 'Spotify’a eklendi' : 'Spotify’a ekle'}
+            {isDone ? 'Added to Spotify' : 'Add to Spotify'}
           </button>
         </div>
       </div>

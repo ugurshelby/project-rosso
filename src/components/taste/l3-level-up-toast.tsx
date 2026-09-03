@@ -37,7 +37,7 @@ export function L3LevelUpToast({ hasL3 }: L3LevelUpToastProps) {
       // kritik değil.
       return
     }
-    toast('success', 'Kimliğin derinleşti — yeni katmanlar açıldı.')
+    toast('success', 'Your identity deepened — new layers opened.')
   }, [hasL3, toast])
 
   return null

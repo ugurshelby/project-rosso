@@ -1,10 +1,10 @@
 import styles from './catalog-detail.module.css'
 
-const NF = new Intl.NumberFormat('tr-TR')
+const NF = new Intl.NumberFormat('en-US')
 
 export function formatDate(iso: string | null): string | null {
   if (!iso) return null
-  return new Date(iso).toLocaleDateString('tr-TR', {
+  return new Date(iso).toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -67,16 +67,16 @@ export function ListeningTimeline({ points }: TimelineProps) {
     const d = new Date(iso)
     switch (bucket) {
       case 'day':
-        return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
       case 'week':
-        return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
       case 'quarter': {
         const q = Math.floor(d.getMonth() / 3) + 1
         return `Ç${q} ${String(d.getFullYear()).slice(2)}`
       }
       case 'month':
       default:
-        return d.toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' })
+        return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
     }
   }
 
@@ -91,7 +91,7 @@ export function ListeningTimeline({ points }: TimelineProps) {
             key={p.month}
             className={styles.timelineBar}
             style={{ height: `${Math.max(3, (p.plays / max) * 100)}%` }}
-            title={`${label(p.month)}: ${NF.format(p.plays)} dinleme`}
+            title={`${label(p.month)}: ${NF.format(p.plays)} plays`}
           />
         ))}
       </div>

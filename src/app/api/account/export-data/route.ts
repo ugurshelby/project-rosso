@@ -24,7 +24,7 @@ export async function POST() {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
+    return NextResponse.json({ error: 'You need to sign in.' }, { status: 401 })
   }
 
   try {
@@ -57,7 +57,7 @@ export async function POST() {
       errorMessage: err instanceof Error ? err.message : String(err),
     })
     return NextResponse.json(
-      { error: 'Veri paketi hazırlanamadı, tekrar dene.' },
+      { error: 'The data pack couldn’t be prepared, try again.' },
       { status: 500 },
     )
   }

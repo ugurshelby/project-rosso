@@ -23,7 +23,7 @@ export function RecapManifestoCard({
   periodLabel?: string
 }) {
   const reduced = usePrefersReducedMotion()
-  const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
+  const eyebrow = periodLabel?.toLocaleUpperCase('en-US')
   const statCells = useMemo(() => buildStatCells(data), [data])
 
   return (
@@ -58,28 +58,28 @@ export function RecapManifestoCard({
 
 function buildStatCells(data: RecapManifestoEnriched): RecapStatCellData[] {
   const cells: RecapStatCellData[] = [
-    { value: formatNumber(data.tracks), label: 'şarkı' },
-    { value: formatNumber(data.artists), label: 'sanatçı' },
+    { value: formatNumber(data.tracks), label: 'song' },
+    { value: formatNumber(data.artists), label: 'artist' },
   ]
 
   if (data.dominant_genre) {
     cells.push({
-      value: data.dominant_genre.toLocaleLowerCase('tr-TR'),
-      label: 'baskın tür',
+      value: data.dominant_genre.toLocaleLowerCase('en-US'),
+      label: 'dominant genre',
       variant: 'genre',
     })
   }
 
   if (data.genre_count) {
-    cells.push({ value: formatNumber(data.genre_count), label: 'farklı tür' })
+    cells.push({ value: formatNumber(data.genre_count), label: 'unique genres' })
   }
 
   if (data.new_artists) {
-    cells.push({ value: formatNumber(data.new_artists), label: 'yeni sanatçı' })
+    cells.push({ value: formatNumber(data.new_artists), label: 'new artists' })
   }
 
   if (data.listening_age) {
-    cells.push({ value: formatNumber(data.listening_age), label: 'müzik yaşın' })
+    cells.push({ value: formatNumber(data.listening_age), label: 'your music age' })
   }
 
   return cells

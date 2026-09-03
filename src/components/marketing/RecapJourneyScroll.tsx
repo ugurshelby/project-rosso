@@ -9,9 +9,9 @@ const VIBE_SCENE = SHOWCASE_SCENES.find((scene) => scene.key === 'vibe')!
  */
 export function RecapJourneyScroll() {
   return (
-    <section className={styles.staticShowcase} aria-label="Vibe kartları vitrini">
+    <section className={styles.staticShowcase} aria-label="Vibe cards showcase">
       <header className={styles.bridgeHead}>
-        <span className={styles.sectionTag}>Vibe kartları</span>
+        <span className={styles.sectionTag}>Vibe cards</span>
         <h2 className={styles.sectionTitle}>{VIBE_SCENE.title}</h2>
         <p className={styles.sectionLead}>{VIBE_SCENE.body}</p>
       </header>

@@ -51,8 +51,8 @@ export async function openWeb(path: string): Promise<boolean> {
 
   if (!base) {
     Alert.alert(
-      'Bu sürümde web bağlantısı kapalı',
-      'Uygulamanın web adresi bu derlemede tanımlanmamış. İşlemi rosso web sitesinden yapabilirsin.',
+      'Web links are off in this build',
+      'This build has no web address. You can do this on the Rosso website.',
     )
     return false
   }
@@ -62,8 +62,8 @@ export async function openWeb(path: string): Promise<boolean> {
     return true
   } catch {
     Alert.alert(
-      'Bağlantı açılamadı',
-      'Adres açılırken bir sorun oluştu. Daha sonra tekrar dene.',
+      'Could not open link',
+      'Could not open the link. Try again later.',
     )
     return false
   }

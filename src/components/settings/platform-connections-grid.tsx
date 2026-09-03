@@ -28,11 +28,11 @@ const PLATFORM_LABELS: Record<string, string> = {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  spotify_denied: 'Spotify erişimi reddedildi.',
-  spotify_state_mismatch: 'Güvenlik doğrulaması başarısız. Tekrar dene.',
-  spotify_token_failed: 'Spotify token alınamadı. Tekrar dene.',
-  spotify_config: 'Spotify yapılandırması eksik.',
-  spotify_db: 'Bağlantı kaydedilemedi.',
+  spotify_denied: 'Spotify access was denied.',
+  spotify_state_mismatch: 'Security check failed. Try again.',
+  spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
+  spotify_config: 'Spotify configuration is missing.',
+  spotify_db: 'Connection couldn’t be saved.',
 }
 
 const PLATFORM_META: Record<PlatformId, {
@@ -45,13 +45,13 @@ const PLATFORM_META: Record<PlatformId, {
   spotify: {
     color: '#1DB954',
     icon: '♪',
-    desc: 'Dinleme geçmişi ve top listeler',
+    desc: 'Listening history and top lists',
   },
 }
 
 function formatLastSync(iso: string): string {
   const d = new Date(iso)
-  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString('en-US', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 function PlatformCard({
@@ -97,7 +97,7 @@ function PlatformCard({
       <div className={styles.cardBody}>
         <div className={styles.cardNameRow}>
           <span className={styles.cardName}>{displayName}</span>
-          {reAuthRequired && <Badge tone="error">Yeniden giriş</Badge>}
+          {reAuthRequired && <Badge tone="error">Sign in again</Badge>}
         </div>
 
         <p className={styles.cardMeta}>
@@ -111,24 +111,24 @@ function PlatformCard({
           variant="secondary"
           onClick={onDisconnect}
           disabled={isConnecting}
-          aria-label={`${displayName} bağlantısını kes`}
+          aria-label={`Disconnect ${displayName}`}
         >
-          Bağlantıyı kes
+          Disconnect
         </Button>
       ) : (
         <Button
           variant="primary"
           onClick={onConnect}
           disabled={isConnecting}
-          aria-label={`${displayName} bağla`}
+          aria-label={`Connect ${displayName}`}
         >
           {isConnecting ? (
             <>
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Bağlanıyor…
+              Connecting…
             </>
           ) : (
-            'Bağlan'
+            'Connect'
           )}
         </Button>
       )}
@@ -149,9 +149,9 @@ export function PlatformConnectionsGrid({
     const id = requestAnimationFrame(() => {
       if (connectedPlatform) {
         const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
-        setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
+        setBanner({ type: 'success', message: `${label} connected.` })
       } else if (errorCode) {
-        const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
+        const msg = ERROR_MESSAGES[errorCode] ?? 'Something went wrong while connecting.'
         setBanner({ type: 'error', message: msg })
       }
     })

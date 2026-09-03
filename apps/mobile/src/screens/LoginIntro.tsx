@@ -17,18 +17,18 @@ const INTRO_KEY = 'rosso_login_intro_v1'
 const SLIDES = [
   {
     key: 'mirror',
-    title: 'Spotify ne dinlediğini gösterir.',
-    body: 'Rosso seni anlatır — dinleme geçmişin bir ayna.',
+    title: 'Spotify shows what you played.',
+    body: 'Rosso tells your story — listening history as a mirror.',
   },
   {
     key: 'story',
-    title: 'Recap ve Journey',
-    body: 'Dönemsel ayna ve ömür boyu arşiv aynı ekosistemde.',
+    title: 'Recap and Journey',
+    body: 'A seasonal mirror and a lifelong archive in the same place.',
   },
   {
     key: 'door',
-    title: 'Perde açılıyor',
-    body: 'Giriş yap; kaldığın yerden devam et.',
+    title: 'The curtain is lifting',
+    body: 'Sign in; pick up where you left off.',
   },
 ] as const
 
@@ -137,7 +137,7 @@ export function LoginIntro({ onDone }: { onDone: () => void }) {
             ))}
           </View>
           <Button
-            label={index < SLIDES.length - 1 ? 'Devam' : 'Girişe geç'}
+            label={index < SLIDES.length - 1 ? 'Continue' : 'Continue to sign in'}
             onPress={onPrimary}
           />
           <Pressable onPress={() => void finish()} accessibilityRole="button">

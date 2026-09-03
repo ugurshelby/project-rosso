@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Heart } from 'lucide-react'
 import { toggleTrackLike } from '@/lib/library/like-action'
 import { useToast } from '@/components/ui/toast'
+import { formatWaitLabel } from '@/lib/platform/format-wait-label'
 import styles from './like-button.module.css'
 
 /**
@@ -21,13 +22,6 @@ interface Props {
   spotifyTrackId: string | null
   initialLiked: boolean
   title: string
-}
-
-function waitLabel(seconds: number): string {
-  if (seconds < 90) return `${seconds} saniye`
-  const mins = Math.round(seconds / 60)
-  if (mins < 90) return `${mins} dakika`
-  return `${Math.round(mins / 60)} saat`
 }
 
 export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
@@ -59,9 +53,9 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
          * `sessiz`: geri alma çağrısının kendisi yeni toast doğurmasın (döngü).
          */
         if (!next && !opts?.sessiz) {
-          toast('info', `"${title}" beğenilerden kaldırıldı.`, {
+          toast('info', `"${title}" was removed from liked songs.`, {
             durationMs: 5000,
-            action: { label: 'Geri al', onAction: () => onClick({ sessiz: true }) },
+            action: { label: 'Undo', onAction: () => onClick({ sessiz: true }) },
           })
         }
         return
@@ -69,14 +63,14 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
 
       setLiked(!next) // geri al
       if (res.reason === 'blocked') {
-        setError(`Spotify şu an yoğun — ${waitLabel(res.retryAfterSeconds)} sonra dene.`)
+        setError(`Spotify is busy — try again in ${formatWaitLabel(res.retryAfterSeconds)}.`)
       } else if (res.reason === 'no_token') {
-        setError('Spotify bağlantın gerekiyor.')
+        setError('You need a Spotify connection.')
       } else if (res.reason === 'scope_missing') {
         // Beklemek çözmez — izin eksik. Kullanıcıyı doğrudan çözüme gönder.
         setNeedsReconnect(true)
       } else {
-        setError('Kaydedilemedi.')
+        setError('Couldn’t save.')
       }
     })
   }
@@ -89,8 +83,8 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
         disabled={pending}
         className={`${styles.btn} ${liked ? styles.btnOn : ''}`}
         aria-pressed={liked}
-        aria-label={liked ? `${title} — beğeniden kaldır` : `${title} — beğen`}
-        title={liked ? 'Beğeniden kaldır' : 'Beğen'}
+        aria-label={liked ? `Unlike ${title}` : `Like ${title}`}
+        title={liked ? 'Unlike' : 'Like'}
       >
         <Heart size={16} strokeWidth={2} fill={liked ? 'currentColor' : 'none'} />
       </button>
@@ -99,7 +93,7 @@ export function LikeButton({ spotifyTrackId, initialLiked, title }: Props) {
           çalışmaz. Bağlantı ayarlar sayfasına götürür. */}
       {needsReconnect ? (
         <a href="/settings/platforms" className={styles.error} role="alert">
-          Spotify iznini yenile
+          Refresh Spotify access
         </a>
       ) : (
         error && (

@@ -107,18 +107,18 @@ export function getJourneyYearColors(index: number, total: number): JourneyYearC
 
 export function eraLabelFromYear(year: JourneyYear, peakPlayCount: number): string {
   if (year.playCount > 0 && year.playCount === peakPlayCount) {
-    return 'MAKSİMUM HACİM'
+    return 'PEAK VOLUME'
   }
   if (year.discoveryRate >= 0.6) {
-    return 'KEŞİF PATLAMASI'
+    return 'DISCOVERY SURGE'
   }
   if (year.discoveryRate <= 0.25 && year.playCount >= 500) {
-    return 'SADAKAT DÖNEMİ'
+    return 'LOYALTY ERA'
   }
   if (year.dominantShare >= 0.5 && year.genreLabel) {
-    return `${year.genreLabel.toLocaleUpperCase('tr-TR')} DÖNEMİ`
+    return `${year.genreLabel.toLocaleUpperCase('en-US')} ERA`
   }
-  return year.genreLabel ? year.genreLabel.toLocaleUpperCase('tr-TR') : ''
+  return year.genreLabel ? year.genreLabel.toLocaleUpperCase('en-US') : ''
 }
 
 /**

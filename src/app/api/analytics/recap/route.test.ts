@@ -96,7 +96,7 @@ describe('GET /api/analytics/recap', () => {
      */
     apiAuthMock.mockResolvedValue({
       ok: false,
-      response: Response.json({ error: 'Giriş yapmalısın.' }, { status: 401 }),
+      response: Response.json({ error: 'You need to sign in.' }, { status: 401 }),
     })
 
     const res = await GET(makeRequest({ period: 'month' }))

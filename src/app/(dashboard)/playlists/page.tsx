@@ -13,7 +13,7 @@ import Link from 'next/link'
 import styles from '@/components/playlists/playlists.module.css'
 
 export const metadata: Metadata = {
-  title: 'Çalma listeleri',
+  title: 'Playlists',
 }
 
 export default async function PlaylistsPage() {
@@ -98,28 +98,28 @@ export default async function PlaylistsPage() {
             )}
           </div>
           <h2 className={styles.emptyTitle}>
-            {hasConnections ? 'Henüz playlist yok' : 'Platform bağlantısı gerekli'}
+            {hasConnections ? 'No playlists yet' : 'A platform connection is required'}
           </h2>
           <p className={styles.emptyDesc}>
             {hasConnections
-              ? 'Platform\'larından playlist senkronizasyonu başlatmak için veri bölümüne git.'
-              : 'Playlist\'lerini burada yönetmek için en az bir platformu bağlamalısın.'}
+              ? 'Go to Data to start playlist sync from your platforms.'
+              : 'Connect at least one platform to manage playlists here.'}
           </p>
           <div className={styles.emptyActions}>
             {hasConnections ? (
               <Link href="/data" className={styles.emptyActionPrimary}>
                 <Plus size={14} />
-                Senkronizasyon başlat
+                Start sync
               </Link>
             ) : (
               <Link href="/data" className={styles.emptyActionPrimary}>
-                Platform bağla
+                Connect a platform
               </Link>
             )}
           </div>
-          <div className={styles.dropZone} aria-label="Playlist sürükle bırak alanı">
-            <span className={styles.dropZoneText}>Playlist dosyası sürükle & bırak</span>
-            <span className={styles.dropZoneSubtext}>yakında</span>
+          <div className={styles.dropZone} aria-label="Playlist drop zone">
+            <span className={styles.dropZoneText}>Drag & drop a playlist file</span>
+            <span className={styles.dropZoneSubtext}>soon</span>
           </div>
         </div>
       ) : (

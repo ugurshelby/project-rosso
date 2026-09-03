@@ -29,14 +29,14 @@ export async function GET(req: Request) {
   )
 
   if (ids.length === 0) {
-    return NextResponse.json({ error: 'Geçerli id yok' }, { status: 400 })
+    return NextResponse.json({ error: 'No valid id' }, { status: 400 })
   }
 
   const supabase = await createClient()
   const { data, error } = await supabase.from('tracks').select('id, image_url').in('id', ids)
 
   if (error) {
-    return NextResponse.json({ error: 'Sorgu hatası' }, { status: 500 })
+    return NextResponse.json({ error: 'Query error' }, { status: 500 })
   }
 
   const found: Record<string, Array<{ url: string; width: number; height: number }>> = {}

@@ -46,12 +46,12 @@ export default async function CreatePlaylistPage() {
       <header className={styles.hero}>
         <Link href="/playlists" className={styles.heroBack}>
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden />
-          Çalma listeleri
+          Playlists
         </Link>
-        <h1 className={styles.heroTitle}>Playlist oluştur</h1>
+        <h1 className={styles.heroTitle}>Create playlist</h1>
         <p className={styles.heroDesc}>
-          Kendi dinleme geçmişinden seç: dönem, tür, sanatçı. Rosso listeyi
-          kurar, Spotify&apos;a yazar.
+          Pick from your own listening history: period, genre, artist. Rosso
+          builds the list and writes it to Spotify.
         </p>
       </header>
 
@@ -66,9 +66,9 @@ export default async function CreatePlaylistPage() {
         <Link href="/settings/automations" className={styles.crossLink}>
           <Settings2 size={15} strokeWidth={1.75} aria-hidden />
           <span>
-            <strong>Otomasyonlar</strong>
+            <strong>Automations</strong>
             <span className={styles.crossLinkHint}>
-              Aylık/yıllık listelerin kendi kendine üretilsin
+              Let monthly/yearly lists generate themselves
             </span>
           </span>
         </Link>

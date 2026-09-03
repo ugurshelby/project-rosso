@@ -9,7 +9,7 @@ function alertMessage(alert: DashboardAlert): { tone: 'warning' | 'info'; messag
   if (alert.kind === 'spotify_cooldown') {
     return {
       tone: 'warning',
-      message: `Spotify geçici olarak yavaş — ${formatWaitLabel(alert.remainingSeconds)} sonra tekrar dene.`,
+      message: `Spotify is slow right now — try again in ${formatWaitLabel(alert.remainingSeconds)}.`,
       dismissible: false,
     }
   }
@@ -30,16 +30,16 @@ function alertMessage(alert: DashboardAlert): { tone: 'warning' | 'info'; messag
     return {
       tone: 'info',
       message:
-        'Spotify ile giriş yaptın. Müziğini okuyabilmemiz için bir izin daha ' +
-        'gerekiyor — dinleme geçmişin, çalma listelerin ve beğenilerin için.',
+        'You signed in with Spotify. One more permission is needed so we can ' +
+        'read your music — listening history, playlists, and likes.',
       dismissible: true,
     }
   }
 
   const message =
     alert.hoursSinceSync >= 24
-      ? `Son dinleme güncellemesi ${alert.hoursSinceSync} saatten eski — veriler biraz geride olabilir.`
-      : 'Dinleme verisi güncelleniyor — birkaç dakika gecikme olabilir.'
+      ? `Last listening update is over ${alert.hoursSinceSync} hours old — data may be a bit behind.`
+      : 'Listening data is updating — there may be a few minutes of delay.'
 
   return { tone: 'info', message, dismissible: true }
 }

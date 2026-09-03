@@ -62,14 +62,14 @@ export default async function AutomationsPage() {
       <header className={styles.hero}>
         <Link href="/settings" className={styles.heroBack}>
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden />
-          Ayarlar
+          Settings
         </Link>
-        <h1 className={styles.heroTitle}>Otomasyonlar</h1>
+        <h1 className={styles.heroTitle}>Automations</h1>
         <p className={styles.heroDesc}>
-          Bir kez ayarla, Rosso senin için üretsin. Buradaki listeler kendi
-          kendine yenilenir — tek seferlik bir liste yapmak istersen{' '}
+          Set it once, let Rosso make them for you. Lists here refresh on their
+          own — if you want a one-off list,{' '}
           <Link href="/playlists/create" className={styles.heroInlineLink}>
-            playlist oluştur
+            create playlist
           </Link>
           .
         </p>
@@ -82,7 +82,7 @@ export default async function AutomationsPage() {
             <ListMusic size={13} strokeWidth={1.75} aria-hidden />
             Otomatik Top Playlist
           </span>
-          <span className={styles.sectionHint}>Aç/kapat · şarkı sayısı · sıralama</span>
+          <span className={styles.sectionHint}>On/off · track count · sort</span>
         </div>
 
         <AutoPlaylistRule variant="monthly" initialRule={monthlyRule} />
@@ -90,7 +90,7 @@ export default async function AutomationsPage() {
 
         {(autoRuns ?? []).length > 0 && (
           <div className={styles.runsList}>
-            <p className={styles.runsTitle}>Son üretimler</p>
+            <p className={styles.runsTitle}>Latest runs</p>
             {(autoRuns ?? []).map((run: {
               id: string
               platform: string
@@ -112,14 +112,14 @@ export default async function AutomationsPage() {
                   }`}
                 >
                   {run.status === 'completed'
-                    ? 'Tamamlandı'
+                    ? 'Completed'
                     : run.status === 'partial'
-                    ? 'Kısmen'
-                    : 'Başarısız'}
+                    ? 'Partial'
+                    : 'Failed'}
                 </span>
-                <span>{run.track_count} şarkı</span>
+                <span>{run.track_count} tracks</span>
                 <span className={styles.runMeta}>
-                  {new Date(run.ran_at).toLocaleDateString('tr-TR')}
+                  {new Date(run.ran_at).toLocaleDateString('en-US')}
                 </span>
               </div>
             ))}
@@ -143,9 +143,9 @@ export default async function AutomationsPage() {
         <Link href="/playlists/create" className={styles.crossLink}>
           <Plus size={15} strokeWidth={1.75} aria-hidden />
           <span>
-            <strong>Tek seferlik playlist oluştur</strong>
+            <strong>Create a one-off playlist</strong>
             <span className={styles.crossLinkHint}>
-              Tür, sanatçı ve dönem seçerek kendi listeni kur
+              Build your own list by genre, artist, and period
             </span>
           </span>
         </Link>

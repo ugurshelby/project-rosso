@@ -68,7 +68,7 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<N
   const { spotifyTrackId } = await req.json()
 
   if (typeof spotifyTrackId !== 'string' || !SPOTIFY_ID_RE.test(spotifyTrackId)) {
-    return NextResponse.json({ error: 'Geçersiz şarkı kimliği.' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid track id.' }, { status: 400 })
   }
 
   const token = await ensureValidToken(user.id, 'spotify')
@@ -113,7 +113,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams): Promise
 
   // 🔐 S4 — aynı kapı DELETE tarafında da (bkz. SPOTIFY_ID_RE notu).
   if (typeof spotifyTrackId !== 'string' || !SPOTIFY_ID_RE.test(spotifyTrackId)) {
-    return NextResponse.json({ error: 'Geçersiz şarkı kimliği.' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid track id.' }, { status: 400 })
   }
 
   const token = await ensureValidToken(user.id, 'spotify')

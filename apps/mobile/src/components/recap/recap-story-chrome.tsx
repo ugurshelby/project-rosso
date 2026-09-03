@@ -85,7 +85,7 @@ export function RecapStoryClose({ onPress, topInset }: CloseButtonProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Recap arşivine dön"
+      accessibilityLabel="Back to Recap archive"
       hitSlop={HIT_SLOP}
       style={[styles.closeBtn, { top: topInset + space[2] }]}
     >
@@ -145,8 +145,8 @@ export function RecapStoryNavZones({
       <Pressable
         style={styles.navZoneLeft}
         accessibilityRole="button"
-        accessibilityLabel="Önceki kart"
-        accessibilityHint="Basılı tutarak duraklat"
+        accessibilityLabel="Previous card"
+        accessibilityHint="Hold to pause"
         accessibilityState={{ disabled: index === 0 }}
         disabled={index === 0}
         onPress={onPrev}
@@ -155,8 +155,8 @@ export function RecapStoryNavZones({
       <Pressable
         style={styles.navZoneRight}
         accessibilityRole="button"
-        accessibilityLabel={isLastCard ? 'Recap arşivine dön' : 'Sonraki kart'}
-        accessibilityHint="Basılı tutarak duraklat"
+        accessibilityLabel={isLastCard ? 'Back to Recap archive' : 'Sonraki kart'}
+        accessibilityHint="Hold to pause"
         onPress={onNext}
         {...tut}
       />

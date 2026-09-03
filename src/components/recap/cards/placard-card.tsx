@@ -23,7 +23,7 @@ export interface PlacardData {
   coverArtId: RecapCoverArtId
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 /**
  * Kart 13 — Kapanış. YENİDEN BAŞTAN (2026-08-11).
@@ -58,7 +58,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
         <figure className={styles.artStage}>
           <Image
             src={src}
-            alt="Dönem kapak sanatı"
+            alt="Period cover art"
             fill
             className={styles.art}
             sizes="(min-width: 768px) 320px, 62vw"
@@ -68,33 +68,33 @@ export function PlacardCard({ data }: { data: PlacardData }) {
 
         <div className={styles.finale}>
           <span className={styles.eyebrow}>ROSSO {data.issueLabel} · {data.volumeLabel}</span>
-          <h2 className={styles.theEnd}>KAYDA GEÇTİ</h2>
+          <h2 className={styles.theEnd}>ON THE RECORD</h2>
         </div>
 
         <div className={styles.meta}>
           <span className={styles.metaItem}>
             {nf.format(data.minutes)}
-            <span className={styles.metaLabel}>dakika</span>
+            <span className={styles.metaLabel}>minutes</span>
           </span>
           <span className={styles.metaDot} aria-hidden>
             ·
           </span>
           <span className={styles.metaItem}>
             {nf.format(data.tracks)}
-            <span className={styles.metaLabel}>şarkı</span>
+            <span className={styles.metaLabel}>tracks</span>
           </span>
           <span className={styles.metaDot} aria-hidden>
             ·
           </span>
           <span className={styles.metaItem}>
             {nf.format(data.artists)}
-            <span className={styles.metaLabel}>sanatçı</span>
+            <span className={styles.metaLabel}>artist</span>
           </span>
         </div>
       </motion.div>
 
       <Link href="/recap" className={styles.exportTag}>
-        ARŞİVE DÖN
+        BACK TO ARCHIVE
       </Link>
     </div>
   )

@@ -69,7 +69,7 @@ export function AnaSayfaYapisalVeri() {
           name: 'Rosso',
           url: kok,
           description:
-            'Müzik dinleme geçmişinden kişisel kimlik anlatısı üreten uygulama.',
+            'An app that turns listening history into a personal identity story.',
         }}
       />
       <JsonLd
@@ -80,10 +80,10 @@ export function AnaSayfaYapisalVeri() {
           url: kok,
           applicationCategory: 'MultimediaApplication',
           operatingSystem: 'Web, Android',
-          inLanguage: 'tr-TR',
+          inLanguage: 'en-US',
           description:
-            'Spotify ne dinlediğini gösterir, Rosso seni anlatır. Dinleme geçmişini ' +
-            'tek yerde topla; recap, journey ve müzik kimliğini keşfet.',
+            'Spotify shows what you listened to. Rosso tells who you are. ' +
+            'Bring your listening history together; find recap, journey, and musical identity.',
         }}
       />
     </>
@@ -116,7 +116,7 @@ export function YaziYapisalVeri({
         description: ozet,
         datePublished: tarih,
         dateModified: tarih,
-        inLanguage: 'tr-TR',
+        inLanguage: 'en-US',
         url: mutlakUrl(`/blog/${slug}`),
         mainEntityOfPage: { '@type': 'WebPage', '@id': mutlakUrl(`/blog/${slug}`) },
         author: { '@type': 'Organization', name: 'Rosso', url: siteUrl() },

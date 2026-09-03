@@ -30,7 +30,7 @@ interface ChatClientProps {
 //   • Realtime INSERT, markRead RPC (doğrudan UPDATE yok).
 export function ChatClient({ conversation }: ChatClientProps) {
   const { id: conversationId, meId } = conversation
-  const otherName = conversation.otherDisplayName ?? conversation.otherUsername ?? 'Kullanıcı'
+  const otherName = conversation.otherDisplayName ?? conversation.otherUsername ?? 'User'
   const router = useRouter()
   const { toast } = useToast()
 
@@ -255,7 +255,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
         ),
       )
       setGeriAlinacak(null)
-      toast('success', 'Mesaj geri alındı.')
+      toast('success', 'Message unsent.')
     })
   }
 
@@ -264,14 +264,14 @@ export function ChatClient({ conversation }: ChatClientProps) {
       const res = await endConversation(conversationId)
       if (!res.ok) { toast('error', res.error); return }
       setStatus('ended'); setDialog(null); router.refresh()
-      toast('success', 'Sohbet sonlandırıldı.')
+      toast('success', 'Chat ended.')
     })
   }
   function doBlock() {
     startBusy(async () => {
       const res = await blockUser(conversation.otherUserId)
       if (!res.ok) { toast('error', res.error); return }
-      toast('success', `${otherName} engellendi.`)
+      toast('success', `${otherName} is blocked.`)
       router.push('/social')
     })
   }
@@ -286,7 +286,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
       })
       if (!res.ok) { toast('error', res.error); return }
       setDialog(null); setReportCat(''); setReportDetail('')
-      toast('success', 'Şikayetin alındı. Teşekkürler.')
+      toast('success', 'Report received. Thank you.')
     })
   }
 
@@ -294,7 +294,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
     <div className={styles.page}>
       {/* ── Üst bar ── */}
       <header className={styles.header}>
-        <Link href="/social" className={styles.back} aria-label="Sosyal'a dön">
+        <Link href="/social" className={styles.back} aria-label="Back to Social">
           <ArrowLeft size={20} strokeWidth={1.5} />
         </Link>
 
@@ -318,7 +318,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
 
         {/* 3-nokta menü */}
         <div className={styles.menuWrap} ref={menuRef}>
-          <button type="button" className={styles.menuBtn} aria-label="Sohbet seçenekleri"
+          <button type="button" className={styles.menuBtn} aria-label="Chat options"
             aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
             <MoreVertical size={20} strokeWidth={1.5} />
           </button>
@@ -327,16 +327,16 @@ export function ChatClient({ conversation }: ChatClientProps) {
               {status === 'active' && (
                 <button type="button" role="menuitem" className={styles.menuItem}
                   onClick={() => { setMenuOpen(false); setDialog('end') }}>
-                  <XCircle size={16} strokeWidth={1.5} />Sohbeti bitir
+                  <XCircle size={16} strokeWidth={1.5} />End chat
                 </button>
               )}
               <button type="button" role="menuitem" className={styles.menuItem}
                 onClick={() => { setMenuOpen(false); setDialog('report') }}>
-                <Flag size={16} strokeWidth={1.5} />Şikayet et
+                <Flag size={16} strokeWidth={1.5} />Report
               </button>
               <button type="button" role="menuitem" className={`${styles.menuItem} ${styles.menuItemDanger}`}
                 onClick={() => { setMenuOpen(false); setDialog('block') }}>
-                <Ban size={16} strokeWidth={1.5} />Engelle
+                <Ban size={16} strokeWidth={1.5} />Block
               </button>
             </div>
           )}
@@ -352,7 +352,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
             etmesi görsel gürültüydü. */}
       <div className={styles.thread} ref={threadRef}>
         {messages.length === 0 ? (
-          <p className={styles.emptyThread}>Henüz mesaj yok. İlk mesajı sen yaz.</p>
+          <p className={styles.emptyThread}>No messages yet. Write the first one.</p>
         ) : (
           <ul className={styles.bubbles}>
             {messages.map((m, i) => {
@@ -420,7 +420,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
                               className={styles.tick}
                               role="img"
                               aria-label={
-                                isPending ? 'Gönderiliyor' : m.readAt ? 'Okundu' : 'İletildi'
+                                isPending ? 'Sending' : m.readAt ? 'Read' : 'Delivered'
                               }
                             >
                               {isPending
@@ -446,7 +446,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
 
       {/* ── Mesaj kutusu (her zaman altta sabit) ── */}
       {status === 'ended' ? (
-        <p className={styles.endedNote}>Bu sohbet sonlandırıldı.</p>
+        <p className={styles.endedNote}>This chat has ended.</p>
       ) : (
         <form className={styles.composer} onSubmit={handleSend}>
           <textarea
@@ -456,7 +456,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               /* Masaüstü: Enter gönderir, Shift+Enter satır atlar.
-                 Mobilde `enterKeyHint="send"` klavyeye "Gönder" tuşu
+                 Mobilde `enterKeyHint="send"` klavyeye "Send" tuşu
                  bastırır; sanal klavyede Enter zaten yeni satır üretmez,
                  form submit'e düşer. */
               if (e.key === 'Enter' && !e.shiftKey) {
@@ -470,10 +470,10 @@ export function ChatClient({ conversation }: ChatClientProps) {
               listEndRef.current?.scrollIntoView({ block: 'end' })
               window.setTimeout(() => listEndRef.current?.scrollIntoView({ block: 'end' }), 300)
             }}
-            placeholder="Mesaj"
+            placeholder="Message"
             rows={1}
             maxLength={2000}
-            aria-label="Mesaj metni"
+            aria-label="Message text"
             /* iOS klavye ipuçları: dönüş tuşu "gönder" olur, otomatik
                büyük harf cümle başında açılır (Türkçe yazımda beklenen). */
             enterKeyHint="send"
@@ -483,7 +483,7 @@ export function ChatClient({ conversation }: ChatClientProps) {
             type="submit"
             className={styles.sendBtn}
             disabled={isSending || draft.trim().length === 0}
-            aria-label="Gönder"
+            aria-label="Send"
           >
             <ArrowUp size={18} strokeWidth={2.5} />
           </button>
@@ -491,25 +491,25 @@ export function ChatClient({ conversation }: ChatClientProps) {
       )}
 
       {/* ── Sohbeti bitir onayı ── */}
-      <Modal open={dialog === 'end'} onClose={() => setDialog(null)} title="Sohbeti bitir">
-        <p className={styles.dialogText}>Bu sohbeti sonlandırmak istediğine emin misin? Mesajlar kalır ama yeni mesaj gönderilemez.</p>
+      <Modal open={dialog === 'end'} onClose={() => setDialog(null)} title="End chat">
+        <p className={styles.dialogText}>End this chat? Messages stay, but you can’t send new ones.</p>
         <div className={styles.dialogActions}>
-          <Button variant="ghost" onClick={() => setDialog(null)}>Vazgeç</Button>
-          <Button variant="primary" onClick={doEnd} loading={busy}>Sohbeti bitir</Button>
+          <Button variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
+          <Button variant="primary" onClick={doEnd} loading={busy}>End chat</Button>
         </div>
       </Modal>
 
       {/* ── Engelle onayı ── */}
-      <Modal open={dialog === 'block'} onClose={() => setDialog(null)} title={`${otherName} engellensin mi?`}>
-        <p className={styles.dialogText}>Engellersen karşılıklı takip kaldırılır ve birbirinize mesaj gönderemezsiniz.</p>
+      <Modal open={dialog === 'block'} onClose={() => setDialog(null)} title={`Block ${otherName}?`}>
+        <p className={styles.dialogText}>If you block, mutual follows are removed and you can’t message each other.</p>
         <div className={styles.dialogActions}>
-          <Button variant="ghost" onClick={() => setDialog(null)}>Vazgeç</Button>
-          <Button variant="danger" onClick={doBlock} loading={busy}>Engelle</Button>
+          <Button variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
+          <Button variant="danger" onClick={doBlock} loading={busy}>Block</Button>
         </div>
       </Modal>
 
       {/* ── Şikayet ── */}
-      <Modal open={dialog === 'report'} onClose={() => setDialog(null)} title={`${otherName} şikayet et`}>
+      <Modal open={dialog === 'report'} onClose={() => setDialog(null)} title={`Report ${otherName}`}>
         <div className={styles.reportCats}>
           {REPORT_CATEGORIES.map((cat) => (
             <button key={cat.value} type="button"
@@ -521,10 +521,10 @@ export function ChatClient({ conversation }: ChatClientProps) {
         </div>
         <textarea className={styles.reportDetail} value={reportDetail}
           onChange={(e) => setReportDetail(e.target.value.slice(0, 500))}
-          rows={3} placeholder="Eklemek istediğin detay (opsiyonel)" aria-label="Şikayet detayı" />
+          rows={3} placeholder="Add a detail (optional)" aria-label="Report details" />
         <div className={styles.dialogActions}>
-          <Button variant="ghost" onClick={() => setDialog(null)}>Vazgeç</Button>
-          <Button variant="primary" onClick={doReport} loading={busy} disabled={!reportCat || busy}>Gönder</Button>
+          <Button variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
+          <Button variant="primary" onClick={doReport} loading={busy} disabled={!reportCat || busy}>Send</Button>
         </div>
       </Modal>
 
@@ -532,15 +532,15 @@ export function ChatClient({ conversation }: ChatClientProps) {
       <Modal
         open={geriAlinacak !== null}
         onClose={() => setGeriAlinacak(null)}
-        title="Mesajı geri al?"
+        title="Unsend this message?"
       >
         <p className={styles.dialogText}>
           Bu mesaj senden ve {otherName} tarafından görülen sohbetten kaldırılır;
           yerinde <strong>&ldquo;Bu mesaj silindi&rdquo;</strong> yazar.
-          Bu işlem geri alınamaz.
+          This can’t be undone.
         </p>
         <div className={styles.dialogActions}>
-          <Button variant="ghost" onClick={() => setGeriAlinacak(null)}>Vazgeç</Button>
+          <Button variant="ghost" onClick={() => setGeriAlinacak(null)}>Cancel</Button>
           <Button variant="danger" onClick={doDeleteMessage} loading={busy} disabled={busy}>
             Geri al
           </Button>
@@ -575,12 +575,12 @@ function Bubble({
 
   return (
     <ActionMenu
-      triggerLabel="Mesaj seçenekleri"
-      sheetTitle="Mesaj"
+      triggerLabel="Message options"
+      sheetTitle="Message"
       actions={[
         {
           id: 'geri-al',
-          label: 'Gönderimi geri al',
+          label: 'Unsend',
           icon: <Trash2 size={16} strokeWidth={1.75} aria-hidden />,
           destructive: true,
           onSelect: onRequestDelete,
@@ -629,7 +629,7 @@ function PeerAvatar({ url, label, name }: { url: string | null; label: string; n
 }
 
 function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 }
 
 /* ── Gruplama yardımcıları (FAZ SOSYAL-IOS) ──
@@ -650,13 +650,13 @@ function formatDay(iso: string): string {
   const d = new Date(iso)
   const now = new Date()
 
-  if (d.toDateString() === now.toDateString()) return 'Bugün'
+  if (d.toDateString() === now.toDateString()) return 'Today'
 
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (d.toDateString() === yesterday.toDateString()) return 'Dün'
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
 
-  return d.toLocaleDateString('tr-TR', {
+  return d.toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),

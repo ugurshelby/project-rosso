@@ -66,16 +66,16 @@ export interface MoodDef {
  *   `arsiv`           — eskiden yoğun, 180+ gündür sessiz.
  */
 export const MOODS: MoodDef[] = [
-  { key: 'gece3', emoji: '🌙', title: 'Gecenin Üçü', tagline: 'Uykunun kaçtığı, dünyanın sustuğu saatlerin sesi.', tint: MOOD_TINTS.gece3 },
-  { key: 'gecesurus', emoji: '🏎️', title: 'Gece Sürüşü', tagline: 'Camlar açık, şehir arkanda — kafa dağıtma müziği.', tint: MOOD_TINTS.gecesurus },
-  { key: 'su_siralar', emoji: '📍', title: 'Şu Sıralar', tagline: 'Son haftaların en çok döndürdüğü şarkılar.', tint: MOOD_TINTS.su_siralar },
-  { key: 'gunduz', emoji: '🥊', title: 'Gündüz Yakıtı', tagline: 'Günün ortasında enerjini yükselten sert parçalar.', tint: MOOD_TINTS.gunduz },
-  { key: 'sabah', emoji: '🌅', title: 'Sabah', tagline: 'İlk kahvenin yanında, güne yumuşak bir giriş.', tint: MOOD_TINTS.sabah },
-  { key: 'odak', emoji: '🎯', title: 'Odak', tagline: 'Sözsüz, dikkatini dağıtmayan; sadece sen ve iş.', tint: MOOD_TINTS.odak },
-  { key: 'takinti', emoji: '🔁', title: 'Takıntı', tagline: 'Bıkmadan yeniden bastığın o şarkılar.', tint: MOOD_TINTS.takinti },
-  { key: 'dagittik_galiba', emoji: '🌧️', title: 'Dağıttık Galiba', tagline: 'İçin sıkışınca elinin gittiği o şarkılar.', tint: MOOD_TINTS.dagittik_galiba },
-  { key: 'kesif', emoji: '🧭', title: 'Keşif', tagline: 'Son zamanlarda tanıştığın yeni sesler.', tint: MOOD_TINTS.kesif },
-  { key: 'arsiv', emoji: '📼', title: 'Arşiv', tagline: 'Eskiden çok sevdiğin, şimdi unuttuğun şarkılar.', tint: MOOD_TINTS.arsiv },
+  { key: 'gece3', emoji: '🌙', title: 'Three AM', tagline: 'The sound of the hours when sleep will not come and the world has gone quiet.', tint: MOOD_TINTS.gece3 },
+  { key: 'gecesurus', emoji: '🏎️', title: 'Night Drive', tagline: 'Windows down, the city behind you — music for clearing your head.', tint: MOOD_TINTS.gecesurus },
+  { key: 'su_siralar', emoji: '📍', title: 'Lately', tagline: 'The songs you have been circling back to these past weeks.', tint: MOOD_TINTS.su_siralar },
+  { key: 'gunduz', emoji: '🥊', title: 'Day Fuel', tagline: 'Hard pieces that lift your energy in the middle of the day.', tint: MOOD_TINTS.gunduz },
+  { key: 'sabah', emoji: '🌅', title: 'Morning', tagline: 'Beside the first coffee, a soft way into the day.', tint: MOOD_TINTS.sabah },
+  { key: 'odak', emoji: '🎯', title: 'Focus', tagline: 'No lyrics, nothing to pull you away; just you and the work.', tint: MOOD_TINTS.odak },
+  { key: 'takinti', emoji: '🔁', title: 'On Repeat', tagline: 'Those songs you hit again without getting tired of them.', tint: MOOD_TINTS.takinti },
+  { key: 'dagittik_galiba', emoji: '🌧️', title: 'We Fell Apart', tagline: 'The songs your hands go to when something in you tightens.', tint: MOOD_TINTS.dagittik_galiba },
+  { key: 'kesif', emoji: '🧭', title: 'Discovery', tagline: 'New voices you have met lately.', tint: MOOD_TINTS.kesif },
+  { key: 'arsiv', emoji: '📼', title: 'Archive', tagline: 'Songs you used to love, then forgot.', tint: MOOD_TINTS.arsiv },
 ]
 
 export function moodByKey(key: string): MoodDef | undefined {

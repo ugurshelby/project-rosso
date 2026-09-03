@@ -19,7 +19,7 @@ function formatBytes(bytes: number): string {
 
 function formatDate(dateString: string | null | undefined): string {
   if (!dateString) return '—'
-  return new Date(dateString).toLocaleDateString('tr-TR', {
+  return new Date(dateString).toLocaleDateString('en-US', {
     year: 'numeric', month: 'long', day: 'numeric',
   })
 }
@@ -27,8 +27,8 @@ function formatDate(dateString: string | null | undefined): string {
 function formatPeriod(start: string | null | undefined, end: string | null | undefined): string {
   if (!start && !end) return ''
   if (start && end) {
-    const s = new Date(start).toLocaleDateString('tr-TR', { year: 'numeric', month: 'short' })
-    const e = new Date(end).toLocaleDateString('tr-TR', { year: 'numeric', month: 'short' })
+    const s = new Date(start).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+    const e = new Date(end).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
     return s === e ? s : `${s} – ${e}`
   }
   if (end) return `… – ${formatDate(end)}`
@@ -39,10 +39,10 @@ function formatPeriod(start: string | null | undefined, end: string | null | und
 // Worker'ın detect_zip_type çıktısı export_jobs.export_type'a yazılır; burada
 // kullanıcı diline çevrilir. Eski job'larda alan NULL — etiket gösterilmez.
 const EXPORT_TYPE_LABELS: Record<string, string> = {
-  streaming_history: 'Dinleme Geçmişi',
-  account_data: 'Hesap Verisi',
-  technical_log: 'Teknik Log',
-  mixed: 'Dinleme + Hesap Verisi',
+  streaming_history: 'Listening history',
+  account_data: 'Account data',
+  technical_log: 'Technical log',
+  mixed: 'Listening + account data',
 }
 
 function exportTypeLabel(t: string | null | undefined): string | null {
@@ -51,7 +51,7 @@ function exportTypeLabel(t: string | null | undefined): string | null {
 
 /** Yan-veri ZIP'lerinde sayılar şarkı değil kayıttır (beğeni/playlist olayı/sinyal). */
 function eventUnit(t: string | null | undefined): string {
-  return t === 'account_data' || t === 'technical_log' ? 'kayıt' : 'şarkı'
+  return t === 'account_data' || t === 'technical_log' ? 'records' : 'tracks'
 }
 
 // ── Geçmiş Job Satırı ────────────────────────────────────────────────────────
@@ -103,7 +103,7 @@ function PastJobRow({
       </div>
       <div className={styles.pastJobInfo}>
         <span className={styles.pastJobName}>
-          {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
+          {job.file_name?.replace('.zip', '') ?? 'Spotify history'}
         </span>
         <div className={styles.pastJobMeta}>
           {period && (
@@ -118,10 +118,10 @@ function PastJobRow({
           )}
           {job.file_size && <span>{formatBytes(job.file_size)}</span>}
           {!failed && job.processed_events != null && (
-            <span>{job.processed_events.toLocaleString('tr-TR')} {eventUnit(job.export_type)}</span>
+            <span>{job.processed_events.toLocaleString('en-US')} {eventUnit(job.export_type)}</span>
           )}
           {failed && (
-            <span style={{ color: 'var(--color-error)' }}>Başarısız</span>
+            <span style={{ color: 'var(--color-error)' }}>Failed</span>
           )}
         </div>
       </div>
@@ -132,7 +132,7 @@ function PastJobRow({
             <button className={styles.pastJobUndoBtn} onClick={cancelDelete}>Geri al</button>
           </>
         ) : (
-          <button className={styles.pastJobDeleteBtn} onClick={startDelete} aria-label="Sil">
+          <button className={styles.pastJobDeleteBtn} onClick={startDelete} aria-label="Delete">
             <Trash2 size={13} aria-hidden />
           </button>
         )}
@@ -186,15 +186,15 @@ function FailedView({
   const friendlyMessage = (() => {
     const msg = job.error_message ?? ''
     if (msg.includes('ConnectionTerminated') || msg.includes('RemoteProtocolError')) {
-      return 'Spotify servisine bağlantı kesildi. Veriler kısmen kaydedildi — tekrar yükleyince kalan kısım işlenecek.'
+      return 'Connection to Spotify dropped. Some data was saved — upload again to finish the rest.'
     }
     if (msg.includes('403')) {
-      return 'Spotify API erişim hatası (403). Lütfen tekrar yükle.'
+      return 'Spotify API access error (403). Please upload again.'
     }
     if (msg.includes('429')) {
-      return 'Spotify kota sınırına ulaşıldı. Birkaç dakika bekleyip tekrar yükle.'
+      return 'Spotify rate limit reached. Wait a few minutes and upload again.'
     }
-    return 'İşleme sırasında bir hata oluştu. Tekrar yüklersen kaldığı yerden devam eder.'
+    return 'Something went wrong while processing. Upload again to continue from where it stopped.'
   })()
 
   return (
@@ -206,10 +206,10 @@ function FailedView({
           <FileArchive size={18} className={styles.fileIcon} aria-hidden />
           <div className={styles.filePreviewInfo}>
             <span className={styles.filePreviewName}>
-              {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
+              {job.file_name?.replace('.zip', '') ?? 'Spotify history'}
             </span>
             <span className={styles.filePreviewMeta}>
-              {period ? `${period} · ` : ''}Başarısız · {formatDate(job.created_at)}
+              {period ? `${period} · ` : ''}Failed · {formatDate(job.created_at)}
               {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
             </span>
           </div>
@@ -221,17 +221,17 @@ function FailedView({
 
         {job.processed_events != null && job.processed_events > 0 && (
           <p style={{ fontSize: '0.75rem', color: 'var(--color-text-tertiary)', fontFamily: 'var(--font-geist-mono)', marginTop: 0 }}>
-            {job.processed_events.toLocaleString('tr-TR')} dinleme kaydı işlendi, geri kalanlar için tekrar yükle
+            {job.processed_events.toLocaleString('en-US')} plays processed — upload again for the rest
           </p>
         )}
 
         <div className={styles.summaryActions}>
           <Button variant="primary" onClick={onRetry}>
             <RotateCcw size={14} aria-hidden />
-            Tekrar yükle
+            Upload again
           </Button>
           <Button variant="danger" onClick={() => onDelete(job.id)}>
-            Sil
+            Delete
           </Button>
         </div>
       </div>
@@ -289,10 +289,10 @@ function CompletedView({
           <FileArchive size={18} className={styles.fileIcon} aria-hidden />
           <div className={styles.filePreviewInfo}>
             <span className={styles.filePreviewName}>
-              {job.file_name?.replace('.zip', '') ?? 'Spotify geçmişi'}
+              {job.file_name?.replace('.zip', '') ?? 'Spotify history'}
             </span>
             <span className={styles.filePreviewMeta}>
-              {exportTypeLabel(job.export_type) ?? 'ZIP'} · Tamamlandı {formatDate(job.completed_at)}
+              {exportTypeLabel(job.export_type) ?? 'ZIP'} · Completed {formatDate(job.completed_at)}
               {job.file_size ? ` · ${formatBytes(job.file_size)}` : ''}
             </span>
           </div>
@@ -314,39 +314,39 @@ function CompletedView({
             style={{ gap: 8 }}
           >
             <Sparkles size={13} aria-hidden />
-            <span>Hazır! Tür bilgileri arka planda zenginleşiyor.</span>
+            <span>Ready! Genre info is enriching in the background.</span>
           </div>
         )}
 
         <div className={styles.summaryGrid}>
           <div className={styles.summaryGridItem}>
-            <div className={styles.summaryTitle}>İşlenen</div>
+            <div className={styles.summaryTitle}>Processed</div>
             <div className={styles.summaryValue}>
-              {(job.processed_events ?? 0).toLocaleString('tr-TR')}
+              {(job.processed_events ?? 0).toLocaleString('en-US')}
             </div>
             <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
           </div>
           <div className={styles.summaryGridItem}>
-            <div className={styles.summaryTitle}>Eşleşti</div>
+            <div className={styles.summaryTitle}>Matched</div>
             <div className={styles.summaryValue}>
-              {(job.matched_events ?? 0).toLocaleString('tr-TR')}
+              {(job.matched_events ?? 0).toLocaleString('en-US')}
             </div>
             <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
           </div>
           {(job.skipped_events ?? 0) > 0 && (
             <div className={styles.summaryGridItem}>
-              <div className={styles.summaryTitle}>Atlandı</div>
+              <div className={styles.summaryTitle}>Skipped</div>
               <div className={styles.summaryValue}>
-                {(job.skipped_events ?? 0).toLocaleString('tr-TR')}
+                {(job.skipped_events ?? 0).toLocaleString('en-US')}
               </div>
               <div className={styles.summaryMeta}>{eventUnit(job.export_type)}</div>
             </div>
           )}
           {(job.error_count ?? 0) > 0 && (
             <div className={styles.summaryGridItem}>
-              <div className={styles.summaryTitle}>Hata</div>
+              <div className={styles.summaryTitle}>Error</div>
               <div className={styles.summaryValue} style={{ color: 'var(--color-error)' }}>
-                {(job.error_count ?? 0).toLocaleString('tr-TR')}
+                {(job.error_count ?? 0).toLocaleString('en-US')}
               </div>
               <div className={styles.summaryMeta}>event</div>
             </div>
@@ -355,10 +355,10 @@ function CompletedView({
 
         <div className={styles.summaryActions}>
           <Button variant="secondary" onClick={onNewUpload}>
-            Yeni dosya yükle
+            Upload a new file
           </Button>
           <Button variant="danger" onClick={handleDeleteRequest} disabled={deleting}>
-            Verileri sil
+            Delete data
           </Button>
         </div>
       </div>
@@ -366,10 +366,10 @@ function CompletedView({
       {deleting && (
         <div className={styles.undoBanner}>
           <span className={styles.undoBannerText}>
-            Veriler {countdown} saniye içinde silinecek
+            Data will be deleted in {countdown} seconds
           </span>
-          <button className={styles.undoButton} onClick={handleUndo} aria-label="İptal et">
-            Geri Al
+          <button className={styles.undoButton} onClick={handleUndo} aria-label="Cancel">
+            Undo
           </button>
         </div>
       )}
@@ -465,7 +465,7 @@ export function SpotifyExport() {
     })
     if (!initRes.ok) {
       const d = await initRes.json().catch(() => ({})) as { error?: string }
-      throw new Error(d.error ?? 'Yükleme başlatılamadı.')
+      throw new Error(d.error ?? 'Upload couldn’t start.')
     }
     const { jobId, signedUrl, path, token } = await initRes.json() as { jobId: string; signedUrl: string; path: string; token: string }
 
@@ -480,7 +480,7 @@ export function SpotifyExport() {
       const { error: uploadError } = await supabase.storage
         .from('spotify-exports')
         .uploadToSignedUrl(path, token, file, { contentType: 'application/zip', upsert: true })
-      if (uploadError) throw new Error(`Storage yükleme hatası — ${uploadError.message}`)
+      if (uploadError) throw new Error(`Storage upload error — ${uploadError.message}`)
     } finally {
       clearInterval(progressInterval)
     }
@@ -494,7 +494,7 @@ export function SpotifyExport() {
     })
     if (!queueRes.ok) {
       const d = await queueRes.json().catch(() => ({})) as { error?: string }
-      throw new Error(d.error ?? 'İşleme kuyruğa alınamadı.')
+      throw new Error(d.error ?? 'Couldn’t queue processing.')
     }
 
     return { jobId }
@@ -512,7 +512,7 @@ export function SpotifyExport() {
       setNewJobId(data.jobId)
       setPendingFile(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Yükleme başarısız — tekrar dene.')
+      setError(err instanceof Error ? err.message : 'Upload failed — try again.')
     } finally {
       setUploading(false)
       setUploadStartedAt(null)
@@ -538,7 +538,7 @@ export function SpotifyExport() {
         setActiveJobId(null)
       }
     } else {
-      toast('error', 'Silerken hata oluştu.')
+      toast('error', 'Couldn’t delete.')
     }
   }
 
@@ -598,8 +598,8 @@ export function SpotifyExport() {
             <span className={styles.uploadingPercent}>{uploadProgress}%</span>
             <div className={styles.uploadingStats}>
               {uploadSpeed !== null && <span>{formatBytes(Math.round(uploadSpeed))}/s</span>}
-              {remaining !== null && remaining > 0 && <span>{remaining}s kaldı</span>}
-              {uploadProgress === 100 && <span>Sunucuda işleniyor…</span>}
+              {remaining !== null && remaining > 0 && <span>{remaining}s left</span>}
+              {uploadProgress === 100 && <span>Processing on the server…</span>}
             </div>
           </div>
         </div>
@@ -643,7 +643,7 @@ export function SpotifyExport() {
     return (
       <div className={styles.statusBox}>
         <Clock size={20} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
-        <p className={styles.processing}>Yükleme geçmişi alınıyor…</p>
+        <p className={styles.processing}>Loading upload history…</p>
       </div>
     )
   }
@@ -660,13 +660,13 @@ export function SpotifyExport() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click() }}
-        aria-label="Spotify export ZIP yükle (dinleme geçmişi, hesap verisi veya teknik log)"
+        aria-label="Upload Spotify export ZIP (listening history, account data, or technical log)"
       >
         <Upload size={32} strokeWidth={1.5} className={styles.dropIcon} aria-hidden />
 
         {dragOver && draggedFileName ? (
           <>
-            <p className={styles.dropTextActive}>Bırak, yüklemeye başlayalım</p>
+            <p className={styles.dropTextActive}>Drop it — we’ll start uploading</p>
             <div className={styles.dragPreview}>
               <FileArchive size={14} aria-hidden />
               <span>{draggedFileName}</span>
@@ -674,10 +674,10 @@ export function SpotifyExport() {
           </>
         ) : (
           <>
-            <p className={styles.dropText}>Spotify ZIP&apos;ini buraya bırak</p>
+            <p className={styles.dropText}>Drop your Spotify ZIP here</p>
             <p className={styles.dropHint}>
-              Dinleme geçmişi, hesap verisi (Account Data) veya teknik log — tip
-              otomatik algılanır · veya tıklayıp seç · max 500 MB
+              Listening history, account data, or technical log — type is
+              detected automatically · or click to choose · max 500 MB
             </p>
           </>
         )}
@@ -704,7 +704,7 @@ export function SpotifyExport() {
           {pendingFile && (
             <button className={styles.retryButton} onClick={handleRetry}>
               <RotateCcw size={13} aria-hidden />
-              Tekrar dene
+              Try again
             </button>
           )}
         </div>
@@ -724,7 +724,7 @@ function PastJobList({
 }) {
   return (
     <div className={styles.pastJobsSection}>
-      <p className={styles.pastJobsTitle}>Geçmiş Yüklemeler</p>
+      <p className={styles.pastJobsTitle}>Past uploads</p>
       {jobs.map(j => (
         <PastJobRow key={j.id} job={j} onDelete={onDelete} />
       ))}

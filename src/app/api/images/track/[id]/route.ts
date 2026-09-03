@@ -57,7 +57,7 @@ export async function GET(
 
   const token = await ensureValidToken(user.id, 'spotify')
   if (!token) {
-    return NextResponse.json({ error: 'Spotify bağlı değil' }, { status: 400 })
+    return NextResponse.json({ error: 'Spotify isn’t connected' }, { status: 400 })
   }
 
   const res = await fetch(`https://api.spotify.com/v1/tracks/${track.spotify_id}`, {
@@ -75,7 +75,7 @@ export async function GET(
   const images = data.album?.images ?? []
 
   if (images.length === 0) {
-    return NextResponse.json({ error: 'Görsel yok' }, { status: 404 })
+    return NextResponse.json({ error: 'No image' }, { status: 404 })
   }
 
   const bestImage = images[0]

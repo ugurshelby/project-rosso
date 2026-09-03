@@ -18,17 +18,17 @@ export interface HourlyCount {
 export type Chronotype = 'night' | 'morning' | 'noon' | 'evening'
 
 export const CHRONOTYPE_LABEL: Record<Chronotype, string> = {
-  night: 'Gece Dinleyicisi',
-  morning: 'Sabah Dinleyicisi',
-  noon: 'Öğle Dinleyicisi',
-  evening: 'Akşam Dinleyicisi',
+  night: 'Night listener',
+  morning: 'Morning listener',
+  noon: 'Afternoon listener',
+  evening: 'Evening listener',
 }
 
 export const CHRONOTYPE_DESCRIPTION: Record<Chronotype, string> = {
-  night: 'Gece saatlerinde dinlersin; sessizlikte ritim bulursun.',
-  morning: 'Güne müzikle başlarsın.',
-  noon: 'Günün ortasında müzik sana iyi gelir.',
-  evening: 'Günü kapatırken müzik yanındadır.',
+  night: 'You listen in the small hours; you find rhythm in the quiet.',
+  morning: 'You start the day with music.',
+  noon: 'Music treats you well in the middle of the day.',
+  evening: 'Music is with you as you close the day.',
 }
 
 /**

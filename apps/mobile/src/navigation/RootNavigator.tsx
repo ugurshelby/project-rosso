@@ -48,11 +48,11 @@ const TABS: Record<
   string,
   { label: string; icon: keyof typeof Ionicons.glyphMap; iconActive: keyof typeof Ionicons.glyphMap }
 > = {
-  Library: { label: 'Listeler', icon: 'list-outline', iconActive: 'list' },
+  Library: { label: 'Playlists', icon: 'list-outline', iconActive: 'list' },
   Recap: { label: 'Recap', icon: 'albums-outline', iconActive: 'albums' },
-  Home: { label: 'Ana Sayfa', icon: 'home-outline', iconActive: 'home' },
-  Journey: { label: 'Yolculuk', icon: 'compass-outline', iconActive: 'compass' },
-  History: { label: 'Geçmiş', icon: 'time-outline', iconActive: 'time' },
+  Home: { label: 'Home', icon: 'home-outline', iconActive: 'home' },
+  Journey: { label: 'Journey', icon: 'compass-outline', iconActive: 'compass' },
+  History: { label: 'History', icon: 'time-outline', iconActive: 'time' },
 }
 
 /** Dashboard her zaman vurgulu — aktif olmasa bile (Efendim kararı). */

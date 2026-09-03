@@ -17,10 +17,10 @@ import {
 import styles from '@/components/catalog/catalog-detail.module.css'
 
 export const metadata: Metadata = {
-  title: 'Şarkı',
+  title: 'Track',
 }
 
-const NF = new Intl.NumberFormat('tr-TR')
+const NF = new Intl.NumberFormat('en-US')
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -54,9 +54,9 @@ export default async function TrackDetailPage({ params }: PageProps) {
   const stats: { label: string; value: string }[] = []
   if (track.playCount > 0) {
     stats.push({ label: 'kez dinledin', value: NF.format(track.playCount) })
-    stats.push({ label: 'toplam süre', value: formatMinutes(track.totalMinutes) })
+    stats.push({ label: 'total time', value: formatMinutes(track.totalMinutes) })
   }
-  if (firstPlayed) stats.push({ label: 'ilk keşif', value: firstPlayed })
+  if (firstPlayed) stats.push({ label: 'first discovery', value: firstPlayed })
   if (track.playlistCount > 0) {
     stats.push({
       label: track.playlistCount === 1 ? 'playlist’inde' : 'playlist’inde',
@@ -76,7 +76,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
           fallback={<Disc3 size={48} strokeWidth={1} />}
         />
         <div className={styles.heroText}>
-          <span className={styles.heroKind}>Şarkı</span>
+          <span className={styles.heroKind}>Track</span>
           <h1 className={styles.heroTitle}>{track.title}</h1>
           {artist && (
             <p className={styles.heroSub}>
@@ -100,7 +100,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
             className={styles.actionPrimary}
           >
             <ExternalLink size={16} strokeWidth={2} aria-hidden />
-            Spotify&apos;da aç
+            Open in Spotify
           </a>
         )}
         {track.genres.length > 0 && (
@@ -127,7 +127,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
               hafta 12 kez). ListeningTimeline kendi içinde de tek noktaya izin verir. */}
           {timeline.length >= 1 && (
             <>
-              <h2 className={styles.sectionTitle}>Dinleme ritmin</h2>
+              <h2 className={styles.sectionTitle}>Your listening rhythm</h2>
               <ListeningTimeline points={timeline} />
             </>
           )}

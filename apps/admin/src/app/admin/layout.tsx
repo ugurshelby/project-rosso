@@ -1,11 +1,11 @@
 import Link from 'next/link'
 
 const NAV_ITEMS = [
-  { href: '/admin', label: 'Gösterge' },
-  { href: '/admin/users', label: 'Kullanıcılar' },
+  { href: '/admin', label: 'Dashboard' },
+  { href: '/admin/users', label: 'Users' },
   { href: '/admin/jobs', label: 'Jobs' },
-  { href: '/admin/system', label: 'Sistem' },
-  { href: '/admin/platform-sync', label: 'Platform Senkron' },
+  { href: '/admin/system', label: 'System' },
+  { href: '/admin/platform-sync', label: 'Platform sync' },
 ]
 
 export default function AdminLayout({
@@ -51,7 +51,7 @@ export default function AdminLayout({
               href={process.env.NEXT_PUBLIC_ROSSO_APP_URL}
               style={{ color: 'var(--admin-text-dim)', fontSize: '12px', textDecoration: 'none' }}
             >
-              ← Rosso&apos;ya dön ↗
+              ← Back to Rosso ↗
             </a>
           </div>
         )}

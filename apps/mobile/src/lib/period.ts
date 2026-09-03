@@ -11,10 +11,10 @@ export type Period = 'week' | 'month' | 'year' | 'alltime'
 export const ALL_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
 
 export const PERIOD_LABELS: Record<Period, string> = {
-  week: 'Haftalık',
-  month: 'Aylık',
-  year: 'Yıllık',
-  alltime: 'Tüm Zamanlar',
+  week: 'Weekly',
+  month: 'Monthly',
+  year: 'Yearly',
+  alltime: 'All time',
 }
 
 /**
@@ -26,7 +26,7 @@ export const PERIOD_LABELS: Record<Period, string> = {
  */
 export function periodSubLabel(period: Period, now: Date = new Date()): string | null {
   if (period === 'month') {
-    return now.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })
+    return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   }
   if (period === 'year') {
     return String(now.getFullYear())
@@ -34,8 +34,8 @@ export function periodSubLabel(period: Period, now: Date = new Date()): string |
   if (period === 'week') {
     const from = new Date(now)
     from.setDate(from.getDate() - 7)
-    const f = from.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
-    const t = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+    const f = from.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+    const t = now.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
     return `${f} – ${t}`
   }
   // alltime → bağlam metni yok; "Tüm Zamanlar" zaten kendini anlatıyor.

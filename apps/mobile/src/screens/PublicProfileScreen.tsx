@@ -62,9 +62,9 @@ export function PublicProfileScreen({ route }: Props) {
       <Screen>
         <EmptyState
           tone="error"
-          title="Profil yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load profile"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void q.refetch()}
         />
       </Screen>
@@ -77,8 +77,8 @@ export function PublicProfileScreen({ route }: Props) {
       <Screen>
         <EmptyState
           icon="person-outline"
-          title="Profil bulunamadı"
-          body={`@${username} artık yok ya da profilini gizlemiş olabilir.`}
+          title="Profile not found"
+          body={`@${username} is gone, or they may have hidden their profile.`}
         />
       </Screen>
     )
@@ -140,8 +140,8 @@ export function PublicProfileScreen({ route }: Props) {
         {/* ── Takip ── */}
         <FadeIn delay={40}>
           <View style={styles.tileRow}>
-            <StatTile value={formatNumber(p.followers)} label="Takipçi" style={styles.tile} />
-            <StatTile value={formatNumber(p.following)} label="Takip" style={styles.tile} />
+            <StatTile value={formatNumber(p.followers)} label="Followers" style={styles.tile} />
+            <StatTile value={formatNumber(p.following)} label="Following" style={styles.tile} />
           </View>
         </FadeIn>
 
@@ -150,29 +150,29 @@ export function PublicProfileScreen({ route }: Props) {
             bozar ve kullanıcı eksik bir sayfa görür. */}
         <FadeIn delay={70}>
           <View style={styles.section}>
-            <SectionHeader title="Dinleme" />
+            <SectionHeader title="Listening" />
             <CinematicCard>
               <View style={styles.statRow}>
                 <StatTile
                   value={formatNumber(p.listeningMinutes1y)}
-                  label="Dakika (1 yıl)"
+                  label="Minutes (1 year)"
                   style={styles.tile}
                 />
                 <StatTile
                   value={formatNumber(p.uniqueArtists)}
-                  label="Sanatçı"
+                  label="Artist"
                   style={styles.tile}
                 />
               </View>
               <View style={[styles.statRow, { marginTop: space[3] }]}>
                 <StatTile
                   value={formatNumber(p.uniqueTracks)}
-                  label="Şarkı"
+                  label="Song"
                   style={styles.tile}
                 />
                 <StatTile
                   value={formatNumber(p.genres.length)}
-                  label="Tür"
+                  label="Genre"
                   style={styles.tile}
                 />
               </View>
@@ -184,7 +184,7 @@ export function PublicProfileScreen({ route }: Props) {
         {p.genres.length > 0 ? (
           <FadeIn delay={100}>
             <View style={styles.section}>
-              <SectionHeader title="Türleri" />
+              <SectionHeader title="Their genres" />
               <Card>
                 <Text variant="body" color={colors.textSecondary} style={styles.genreText}>
                   {p.genres.slice(0, 8).map((g) => g.genre).join(' · ')}
@@ -197,11 +197,11 @@ export function PublicProfileScreen({ route }: Props) {
         {/* ── En çok dinledikleri ── */}
         <FadeIn delay={130}>
           <View style={styles.section}>
-            <SectionHeader title="En çok dinledikleri" />
+            <SectionHeader title="What they play most" />
             {p.topTracks.length === 0 ? (
               <EmptyState
-                title="Henüz paylaşmamış"
-                body="Zevk profili olgunlaştıkça burada şarkıları görünecek."
+                title="Has not shared yet"
+                body="Songs will show here as their taste profile matures."
               />
             ) : (
               <Card>

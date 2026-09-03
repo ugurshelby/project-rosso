@@ -62,13 +62,13 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<N
   const direction = body?.direction === 'up' || body?.direction === 'down' ? body.direction : null
 
   if (position === null || !Number.isInteger(position) || position < 0) {
-    return NextResponse.json({ error: 'Geçersiz konum.' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid position.' }, { status: 400 })
   }
   if (!direction) {
-    return NextResponse.json({ error: 'Geçersiz yön.' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid direction.' }, { status: 400 })
   }
   if (direction === 'up' && position === 0) {
-    return NextResponse.json({ error: 'Zaten en üstte.' }, { status: 400 })
+    return NextResponse.json({ error: 'Already at the top.' }, { status: 400 })
   }
 
   const supabase = await createClient()
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<N
     snapshotId = data.snapshot_id
   } catch (err) {
     if (err instanceof RateLimitedError) {
-      return NextResponse.json({ error: 'Spotify şu an yoğun, birazdan tekrar deneyin.' }, { status: 429 })
+      return NextResponse.json({ error: 'Spotify is busy right now, try again in a bit.' }, { status: 429 })
     }
     throw err
   }

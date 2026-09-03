@@ -78,10 +78,10 @@ export function FreshnessBar({
     <View style={styles.bar} accessibilityRole="summary" accessibilityLiveRegion="polite">
       <Text variant="label" color={colors.textTertiary} numberOfLines={1} style={styles.label}>
         {offline
-          ? 'Çevrimdışı — önbellekten'
+          ? 'Offline — from cache'
           : lastSyncLabel
-            ? `Son güncelleme: ${lastSyncLabel}`
-            : 'Henüz güncelleme yok'}
+            ? `Last update: ${lastSyncLabel}`
+            : 'No update yet'}
       </Text>
 
       <Pressable
@@ -90,7 +90,7 @@ export function FreshnessBar({
         accessibilityRole="button"
         accessibilityLabel="Yenile"
         accessibilityState={{ disabled: pasif, busy }}
-        accessibilityHint={offline ? 'Çevrimdışıyken yenilenemez' : undefined}
+        accessibilityHint={offline ? 'Cannot refresh while offline' : undefined}
         style={({ pressed }) => [
           styles.button,
           pasif && styles.buttonDisabled,

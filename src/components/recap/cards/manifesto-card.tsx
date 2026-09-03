@@ -40,7 +40,7 @@ export interface ManifestoData {
   listening_age?: number
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 function AnimatedMinutes({ value, reduced }: { value: number; reduced: boolean }) {
   if (reduced) {
@@ -87,19 +87,19 @@ function buildMetaRows(data: ManifestoData): MetaRow[] {
 
   if (data.dominant_genre) {
     rows.push({
-      label: 'baskın tür',
-      value: data.dominant_genre.toLocaleLowerCase('tr-TR'),
+      label: 'dominant genre',
+      value: data.dominant_genre.toLocaleLowerCase('en-US'),
       genre: true,
     })
   }
   if (data.genre_count) {
-    rows.push({ label: 'farklı tür', value: nf.format(data.genre_count) })
+    rows.push({ label: 'unique genres', value: nf.format(data.genre_count) })
   }
   if (data.new_artists) {
-    rows.push({ label: 'yeni sanatçı', value: nf.format(data.new_artists) })
+    rows.push({ label: 'new artists', value: nf.format(data.new_artists) })
   }
   if (data.listening_age) {
-    rows.push({ label: 'müzik yaşın', value: nf.format(data.listening_age) })
+    rows.push({ label: 'your music age', value: nf.format(data.listening_age) })
   }
 
   return rows
@@ -113,7 +113,7 @@ export function ManifestoCard({
   periodLabel?: string
 }) {
   const reduced = useReducedMotion() ?? false
-  const eyebrow = periodLabel?.toLocaleUpperCase('tr-TR')
+  const eyebrow = periodLabel?.toLocaleUpperCase('en-US')
   const metaRows = useMemo(() => buildMetaRows(data), [data])
 
   const ease = [0.16, 1, 0.3, 1] as const
@@ -142,7 +142,7 @@ export function ManifestoCard({
             <div className={styles.heroHalo} aria-hidden />
             <div className={styles.hero}>
               <AnimatedMinutes value={data.minutes} reduced={reduced} />
-              <span className={styles.heroUnit}>dakika</span>
+              <span className={styles.heroUnit}>minutes</span>
             </div>
           </div>
 
@@ -164,12 +164,12 @@ export function ManifestoCard({
           >
             <span className={styles.primaryItem}>
               <span className={styles.primaryValue}>{nf.format(data.tracks)}</span>
-              <span className={styles.primaryLabel}>şarkı</span>
+              <span className={styles.primaryLabel}>tracks</span>
             </span>
             <span className={styles.primarySep} aria-hidden />
             <span className={styles.primaryItem}>
               <span className={styles.primaryValue}>{nf.format(data.artists)}</span>
-              <span className={styles.primaryLabel}>sanatçı</span>
+              <span className={styles.primaryLabel}>artist</span>
             </span>
           </motion.div>
 

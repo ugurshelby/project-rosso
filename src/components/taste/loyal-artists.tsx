@@ -13,16 +13,16 @@ interface LoyalArtistsProps {
 // Boş durum önizlemesi (kilitli/blur sistemi, Efendim madde 9) — gerçek
 // sanatçı adı/CoverArt ağ isteği tetiklemesin diye sabit temsili satırlar.
 const PREVIEW_ROWS = [
-  { year: 2023, name: 'Sanatçı A', plays: '1.204 · 82 sa' },
-  { year: 2024, name: 'Sanatçı B', plays: '980 · 61 sa' },
-  { year: 2025, name: 'Sanatçı C', plays: '1.540 · 97 sa' },
+  { year: 2023, name: 'Artist A', plays: '1,204 · 82 h' },
+  { year: 2024, name: 'Artist B', plays: '980 · 61 h' },
+  { year: 2025, name: 'Artist C', plays: '1,540 · 97 h' },
 ]
 
 function formatMs(ms: number): string {
   const hours = Math.floor(ms / 3_600_000)
-  if (hours >= 1) return `${hours} sa`
+  if (hours >= 1) return `${hours} h`
   const mins = Math.floor(ms / 60_000)
-  return `${mins} dk`
+  return `${mins} min`
 }
 
 export function LoyalArtists({ artists }: LoyalArtistsProps) {
@@ -45,9 +45,9 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
       : []
 
   return (
-    <section className={styles.section} aria-label="Yılın sanatçıları">
-      <span className={styles.eyebrow}>Yılın Sanatçıları</span>
-      <p className={styles.subtitle}>Her yıl en çok dinlediğin sanatçı — dinleme geçmişinin şampiyonları.</p>
+    <section className={styles.section} aria-label="Artists of the year">
+      <span className={styles.eyebrow}>Artists of the year</span>
+      <p className={styles.subtitle}>The artist you played most each year — champions of your listening history.</p>
 
       {/* Sonsuz kayan kapak şeridi (dekoratif — okuyucular listeyi kullanır) */}
       {marqueeItems.length > 0 && (
@@ -55,7 +55,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
           <Marquee
             items={marqueeItems}
             keyOf={(i) => `${artists[i % artists.length]!.year}-${i}`}
-            ariaLabel="Yılın sanatçıları şeridi"
+            ariaLabel="Artists of the year strip"
           />
         </div>
       )}
@@ -64,7 +64,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
         <ol className={styles.list}>
           {artists.map(({ year, artist_name, play_count, total_ms }) => (
             <li key={year} className={styles.row}>
-              <span className={styles.rank} role="img" aria-label={`${year} yılı`}>
+              <span className={styles.rank} role="img" aria-label={`${year}`}>
                 {year}
               </span>
               <CoverArt
@@ -72,7 +72,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 id={artist_name}
                 size={44}
                 rounded
-                alt={`${artist_name} — sanatçı`}
+                alt={`${artist_name} — artist`}
                 fallback={<Mic2 size={18} strokeWidth={1.5} />}
               />
               <div className={styles.info}>
@@ -82,16 +82,16 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 >
                   {artist_name}
                 </Link>
-                <span className={styles.years}>{year} yılının sanatçısı</span>
+                <span className={styles.years}>Artist of {year}</span>
               </div>
-              <span className={styles.playCount} role="img" aria-label={`${year} yılında ${play_count} dinleme, ${formatMs(total_ms)}`}>
-                {play_count.toLocaleString('tr-TR')} · {formatMs(total_ms)}
+              <span className={styles.playCount} role="img" aria-label={`${year}: ${play_count} plays, ${formatMs(total_ms)}`}>
+                {play_count.toLocaleString('en-US')} · {formatMs(total_ms)}
               </span>
             </li>
           ))}
         </ol>
       ) : (
-        <LockedPreview label="Dinleme geçmişini yüklediğinde yılın sanatçıları burada görünecek.">
+        <LockedPreview label="Load your listening history to see artists of the year here.">
           <ol className={styles.list}>
             {PREVIEW_ROWS.map(({ year, name, plays }) => (
               <li key={year} className={styles.row}>
@@ -101,7 +101,7 @@ export function LoyalArtists({ artists }: LoyalArtistsProps) {
                 </span>
                 <div className={styles.info}>
                   <span className={styles.name}>{name}</span>
-                  <span className={styles.years}>{year} yılının sanatçısı</span>
+                  <span className={styles.years}>Artist of {year}</span>
                 </div>
                 <span className={styles.playCount}>{plays}</span>
               </li>

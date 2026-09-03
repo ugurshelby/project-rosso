@@ -62,10 +62,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const spotifyTrackId = typeof body?.spotifyTrackId === 'string' ? body.spotifyTrackId : null
 
   if (!moodKey || !moodByKey(moodKey)) {
-    return NextResponse.json({ error: 'Geçersiz an anahtarı.' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid moment key.' }, { status: 400 })
   }
   if (!spotifyTrackId || !SPOTIFY_ID_RE.test(spotifyTrackId)) {
-    return NextResponse.json({ error: 'Geçersiz şarkı kimliği.' }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid track id.' }, { status: 400 })
   }
 
   const supabase = await createClient()

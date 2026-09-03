@@ -84,14 +84,14 @@ export function MatchFiltersPanel({ initial }: { initial: MatchFilters }) {
         type="button"
         className={`${styles.trigger} ${active ? styles.triggerActive : ''}`}
         onClick={openPanel}
-        aria-label="Eşleşme filtrelerini aç"
+        aria-label="Open match filters"
       >
         <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden />
         Filtrele
         {active && <span className={styles.dot} aria-hidden />}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Eşleşme filtreleri">
+      <Modal open={open} onClose={() => setOpen(false)} title="Match filters">
         <div className={styles.body}>
           <p className={styles.hint}>
             Yalnızca kriterlerine uyan kişiler eşleşme ve önerilerde gösterilir.
@@ -101,7 +101,7 @@ export function MatchFiltersPanel({ initial }: { initial: MatchFilters }) {
           <section className={styles.section}>
             <div className={styles.sectionHeader}>
               <span className={styles.sectionEmoji} aria-hidden>🎂</span>
-              <h3 className={styles.sectionTitle}>Yaş aralığı</h3>
+              <h3 className={styles.sectionTitle}>Age range</h3>
             </div>
             {/* Dating-app tarzı çift uçlu range slider (2026-07-18, Efendim:
                 "klavye açılarak girmek yerine kaydırarak belirleyebilmeliyim"). */}
@@ -117,7 +117,7 @@ export function MatchFiltersPanel({ initial }: { initial: MatchFilters }) {
               <div className={styles.toggleText}>
                 <span className={styles.sectionEmoji} aria-hidden>📍</span>
                 <div>
-                  <h3 className={styles.sectionTitle}>Yalnızca aynı şehir</h3>
+                  <h3 className={styles.sectionTitle}>Same city only</h3>
                   <p className={styles.sectionHint}>Sadece kendi şehrindekiler gösterilir.</p>
                 </div>
               </div>
@@ -160,7 +160,7 @@ export function MatchFiltersPanel({ initial }: { initial: MatchFilters }) {
               Filtreleri temizle
             </Button>
             <Button variant="primary" size="sm" loading={pending} onClick={save}>
-              Kaydet
+              Save
             </Button>
           </div>
         </div>

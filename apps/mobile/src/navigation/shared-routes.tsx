@@ -85,9 +85,9 @@ export function sharedDetailScreens(Stack: {
   const S = Stack.Screen
   return (
     <>
-      <S name="TrackDetail" component={TrackDetailScreen} options={opsiyon('Şarkı')} />
-      <S name="ArtistDetail" component={ArtistDetailScreen} options={opsiyon('Sanatçı')} />
-      <S name="AlbumDetail" component={AlbumDetailScreen} options={opsiyon('Albüm')} />
+      <S name="TrackDetail" component={TrackDetailScreen} options={opsiyon('Song')} />
+      <S name="ArtistDetail" component={ArtistDetailScreen} options={opsiyon('Artist')} />
+      <S name="AlbumDetail" component={AlbumDetailScreen} options={opsiyon('Album')} />
       <S name="PublicProfile" component={PublicProfileScreen} options={opsiyon('Profil')} />
     </>
   )

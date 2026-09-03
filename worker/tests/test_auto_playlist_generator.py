@@ -64,25 +64,25 @@ class TestPreviousMonth:
 class TestPlaylistName:
     def test_month_name_format(self):
         """Kullanıcı kararı 2026-07-09: 'Mayıs - 2026' (Top-N YOK)."""
-        assert _month_playlist_name(2026, 5) == "Mayıs - 2026"
+        assert _month_playlist_name(2026, 5) == "May - 2026"
 
     def test_month_name_aralik(self):
-        assert _month_playlist_name(2025, 12) == "Aralık - 2025"
+        assert _month_playlist_name(2025, 12) == "December - 2025"
 
     def test_year_name_only_year(self):
         """Yıllık playlist adı yalnız yıl: '2025'."""
         assert _year_playlist_name(2025) == "2025"
 
     def test_previous_month_name_not_current(self):
-        """Cron on June 1 → 'Mayıs - 2026', not 'Haziran'."""
+        """Cron on June 1 → 'May - 2026', not 'June'."""
         with patch("app.jobs.auto_playlist_generator.datetime") as mock_dt:
             mock_now = datetime(2026, 6, 1, 1, 0, tzinfo=timezone.utc)
             mock_dt.now.return_value = mock_now
             year, month = _previous_month()
 
         name = _month_playlist_name(year, month)
-        assert name == "Mayıs - 2026"
-        assert "Haziran" not in name
+        assert name == "May - 2026"
+        assert "June" not in name
 
 
 class TestResolveTrackIds:

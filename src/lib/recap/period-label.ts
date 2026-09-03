@@ -19,19 +19,37 @@
  * ekranda "July 2026" ile "TEMMUZ" yan yana duruyordu.
  */
 
-const AY_TR: Record<string, string> = {
-  january: 'Ocak',
-  february: 'Şubat',
-  march: 'Mart',
-  april: 'Nisan',
-  may: 'Mayıs',
-  june: 'Haziran',
-  july: 'Temmuz',
-  august: 'Ağustos',
-  september: 'Eylül',
-  october: 'Ekim',
-  november: 'Kasım',
-  december: 'Aralık',
+const AY_EN: Record<string, string> = {
+  january: 'January',
+  february: 'February',
+  march: 'March',
+  april: 'April',
+  may: 'May',
+  june: 'June',
+  july: 'July',
+  august: 'August',
+  september: 'September',
+  october: 'October',
+  november: 'November',
+  december: 'December',
+  ocak: 'January',
+  şubat: 'February',
+  subat: 'February',
+  mart: 'March',
+  nisan: 'April',
+  mayıs: 'May',
+  mayis: 'May',
+  haziran: 'June',
+  temmuz: 'July',
+  ağustos: 'August',
+  agustos: 'August',
+  eylül: 'September',
+  eylul: 'September',
+  ekim: 'October',
+  kasım: 'November',
+  kasim: 'November',
+  aralık: 'December',
+  aralik: 'December',
 }
 
 /**
@@ -39,7 +57,9 @@ const AY_TR: Record<string, string> = {
  * OLDUĞU GİBİ döner — sessizce bozmaz.
  */
 export function ayAdiTr(ay: string): string {
-  return AY_TR[ay.trim().toLowerCase()] ?? ay
+  const t = ay.trim()
+  if (!t) return ay
+  return AY_EN[t.toLocaleLowerCase('en-US')] ?? AY_EN[t.toLocaleLowerCase('tr-TR')] ?? ay
 }
 
 /**

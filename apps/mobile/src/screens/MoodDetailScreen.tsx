@@ -67,9 +67,9 @@ export function MoodDetailScreen({ route }: Props) {
       <Screen>
         <EmptyState
           tone="error"
-          title="Liste yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load list"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void tracks.refetch()}
         />
       </Screen>
@@ -124,14 +124,14 @@ export function MoodDetailScreen({ route }: Props) {
             {/* Sayı GERÇEK sonuçtan gelir — web'in dersi: "50 şarkı" diye
                 sabit yazmak, verisi az kullanıcıya yalan söylemek olurdu. */}
             <Text variant="label" color={colors.textSecondary} style={styles.heroMeta}>
-              {formatNumber(list.length)} şarkı · senin verinden
+              {formatNumber(list.length)} songs · from your data
             </Text>
           </View>
         }
         ListEmptyComponent={
           <EmptyState
-            title="Bu an için şarkı çıkmadı"
-            body="Dinleme örüntün bu ana yeterince veri vermemiş. Daha fazla dinledikçe dolacak."
+            title="No songs for this moment"
+            body="Your listening pattern has not given this moment enough data yet. It will fill in as you listen more."
           />
         }
         renderItem={({ item, index }) => (
@@ -141,7 +141,7 @@ export function MoodDetailScreen({ route }: Props) {
             subtitle={item.artistName}
             imageUrl={item.imageUrl}
             value={formatNumber(item.playCount)}
-            valueHint="çalma"
+            valueHint="plays"
             // B2 panzehiri: her satır detaya gider. `trackId` yoksa bile
             // liste satırı tıklanabilir kalmamalı — o yüzden koşullu.
             onPress={() => {

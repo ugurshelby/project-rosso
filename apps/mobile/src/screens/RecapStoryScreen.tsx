@@ -197,14 +197,14 @@ export function RecapStoryScreen({ route }: Props) {
   if (recap.isError) {
     return (
       <SafeAreaView style={styles.stage} edges={['top', 'bottom']}>
-        <EmptyState title="Recap yüklenemedi" body="Tekrar dene." />
+        <EmptyState title="Could not load Recap" body="Try again." />
       </SafeAreaView>
     )
   }
   if (cards.length === 0) {
     return (
       <SafeAreaView style={styles.stage} edges={['top', 'bottom']}>
-        <EmptyState title="Bu recap henüz hazır değil" body="Verilerin işleniyor." />
+        <EmptyState title="This Recap is not ready yet" body="Your data is being processed." />
       </SafeAreaView>
     )
   }

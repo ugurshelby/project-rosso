@@ -42,9 +42,9 @@ export function SecimPaneli({
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr-TR')
+    const q = query.trim().toLocaleLowerCase('en-US')
     if (!q) return options
-    return options.filter((o) => o.value.toLocaleLowerCase('tr-TR').includes(q))
+    return options.filter((o) => o.value.toLocaleLowerCase('en-US').includes(q))
   }, [options, query])
 
   const ozet =
@@ -90,7 +90,7 @@ export function SecimPaneli({
                   type="button"
                   className={styles.searchClear}
                   onClick={() => setQuery('')}
-                  aria-label="Aramayı temizle"
+                  aria-label="Clear search"
                 >
                   <X size={14} strokeWidth={2} aria-hidden />
                 </button>
@@ -110,7 +110,7 @@ export function SecimPaneli({
                 className={styles.bulkBtn}
                 onClick={() => onChange(filtered.map((o) => o.value))}
               >
-                Hepsini seç
+                Select all
               </button>
               <button
                 type="button"
@@ -125,7 +125,7 @@ export function SecimPaneli({
 
           <ul className={styles.list}>
             {filtered.length === 0 && (
-              <li className={styles.empty}>Eşleşen yok.</li>
+              <li className={styles.empty}>No matches.</li>
             )}
             {filtered.map((o) => {
               const isSel = selected.includes(o.value)
@@ -141,7 +141,7 @@ export function SecimPaneli({
                       {isSel && <Check size={13} strokeWidth={2.5} />}
                     </span>
                     <span className={styles.itemName}>{o.value}</span>
-                    <span className={styles.itemCount}>{o.count.toLocaleString('tr-TR')}</span>
+                    <span className={styles.itemCount}>{o.count.toLocaleString('en-US')}</span>
                   </button>
                 </li>
               )

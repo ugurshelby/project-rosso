@@ -41,7 +41,7 @@ describe('PlaylistLibraryToolbar — görünüm toggle', () => {
     const user = userEvent.setup()
     const { onViewModeChange } = setup('grid')
 
-    await user.click(screen.getByRole('button', { name: 'Liste görünümü' }))
+    await user.click(screen.getByRole('button', { name: 'List view' }))
 
     expect(onViewModeChange).toHaveBeenCalledWith('list')
   })
@@ -50,7 +50,7 @@ describe('PlaylistLibraryToolbar — görünüm toggle', () => {
     const user = userEvent.setup()
     const { onViewModeChange } = setup('list')
 
-    await user.click(screen.getByRole('button', { name: 'Izgara görünümü' }))
+    await user.click(screen.getByRole('button', { name: 'Grid view' }))
 
     expect(onViewModeChange).toHaveBeenCalledWith('grid')
   })
@@ -59,7 +59,7 @@ describe('PlaylistLibraryToolbar — görünüm toggle', () => {
     const user = userEvent.setup()
     setup('grid')
 
-    await user.click(screen.getByRole('button', { name: 'Liste görünümü' }))
+    await user.click(screen.getByRole('button', { name: 'List view' }))
 
     expect(readStoredViewMode()).toBe('list')
   })
@@ -67,15 +67,15 @@ describe('PlaylistLibraryToolbar — görünüm toggle', () => {
   it('aktif görünümü aria-pressed ile bildirir', () => {
     setup('list')
 
-    expect(screen.getByRole('button', { name: 'Liste görünümü' }))
+    expect(screen.getByRole('button', { name: 'List view' }))
       .toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Izgara görünümü' }))
+    expect(screen.getByRole('button', { name: 'Grid view' }))
       .toHaveAttribute('aria-pressed', 'false')
   })
 
   it('klasörlenebilir playlist yoksa klasör toggle\'ı hiç render edilmez', () => {
     setup('grid')
 
-    expect(screen.queryByRole('group', { name: 'Klasör modu' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Folder mode' })).not.toBeInTheDocument()
   })
 })

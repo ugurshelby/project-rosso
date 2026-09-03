@@ -22,19 +22,19 @@ export function JourneyCard() {
       whileHover={reduced ? undefined : { scale: 1.01 }}
       whileTap={reduced ? undefined : { scale: 0.99 }}
       transition={SPRING_UI}
-      aria-label="Müzikal yolculuğunu aç"
+      aria-label="Open your musical Journey"
     >
       {/* Üç katmanlı atmosfer — hepsi dekoratif, hiçbiri DOM'a içerik eklemiyor.
           Sıra önemli: ışık altta, ızgara üstünde, metin en üstte. */}
       <div className={styles.unlockedGlow} aria-hidden />
       <div className={styles.horizon} aria-hidden />
       <div className={styles.content}>
-        <span className={styles.eyebrow}>Müzikal Yolculuk</span>
-        <span className={styles.title}>Yolculuğun hazır.</span>
+        <span className={styles.eyebrow}>Musical Journey</span>
+        <span className={styles.title}>Your Journey is ready.</span>
         <p className={styles.body}>
-          Müziğinin yıllar içindeki hikâyesi seni bekliyor.
+          The story of your music across the years is waiting.
         </p>
-        <span className={styles.cta}>Yolculuğa git →</span>
+        <span className={styles.cta}>Go to Journey →</span>
       </div>
     </motion.button>
   )

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-const CONFIRM_PHRASE = 'HESABIMI SİL'
+const CONFIRM_PHRASE = 'DELETE MY ACCOUNT'
 
 export function DeleteAccount() {
   const router = useRouter()
@@ -27,17 +27,17 @@ export function DeleteAccount() {
     }).catch(() => null)
 
     if (!res) {
-      setError('Bağlantı hatası — tekrar dene.')
+      setError('Connection error — try again.')
       setLoading(false)
       return
     }
     if (res.status === 403) {
-      setError('Şifre hatalı.')
+      setError('Wrong password.')
       setLoading(false)
       return
     }
     if (!res.ok) {
-      setError('Hesap silinemedi — tekrar dene.')
+      setError('Account couldn’t be deleted — try again.')
       setLoading(false)
       return
     }
@@ -55,13 +55,13 @@ export function DeleteAccount() {
           onClick={() => setOpen(true)}
           className="text-sm font-medium text-(--color-error) border border-(--color-error) rounded-md px-3 py-1.5 hover:bg-(--color-error) hover:text-white transition-colors"
         >
-          Hesabı sil
+          Delete account
         </button>
       ) : (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Hesap silme onayı"
+          aria-label="Confirm account deletion"
           className="border border-(--color-error) rounded-md p-4 space-y-3"
         >
           <p className="text-sm text-(--color-text-primary)">
@@ -72,7 +72,7 @@ export function DeleteAccount() {
           <input
             type="password"
             autoComplete="current-password"
-            placeholder="Şifren"
+            placeholder="Your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full text-sm rounded-md border border-(--color-border) bg-transparent px-3 py-2 text-(--color-text-primary)"
@@ -98,7 +98,7 @@ export function DeleteAccount() {
               disabled={!canDelete || loading}
               className="text-sm font-medium text-white bg-(--color-error) rounded-md px-3 py-1.5 disabled:opacity-50"
             >
-              {loading ? 'Siliniyor…' : 'Kalıcı olarak sil'}
+              {loading ? 'Deleting…' : 'Delete permanently'}
             </button>
             <button
               type="button"
@@ -111,7 +111,7 @@ export function DeleteAccount() {
               disabled={loading}
               className="text-sm text-(--color-text-secondary) px-3 py-1.5"
             >
-              Vazgeç
+              Cancel
             </button>
           </div>
         </div>

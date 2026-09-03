@@ -107,8 +107,8 @@ const bodoniModa = Bodoni_Moda({
 })
 
 const ACIKLAMA =
-  'Spotify, YouTube Music ve Apple Music arası müzik kütüphaneni taşı; ' +
-  'dinleme istatistiklerini ve kişisel recap’ini gör.'
+  'Move your music library between Spotify, YouTube Music, and Apple Music; ' +
+  'see your listening stats and personal Recap.'
 
 export const metadata: Metadata = {
   /*
@@ -124,7 +124,7 @@ export const metadata: Metadata = {
    * "Rosso — Rosso" olmasın diye ayrı tutulur.
    */
   title: {
-    default: 'Rosso — müzik kimliğin',
+    default: 'Rosso — your musical identity',
     template: '%s — Rosso',
   },
   description: ACIKLAMA,
@@ -134,8 +134,8 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Rosso',
-    locale: 'tr_TR',
-    title: 'Rosso — müzik kimliğin',
+    locale: 'en_US',
+    title: 'Rosso — your musical identity',
     description: ACIKLAMA,
     url: '/',
     /*
@@ -145,16 +145,16 @@ export const metadata: Metadata = {
      * paylaşımlarda görsel çıkmayacaktı. Dosya üretiliyordu ama kimse
      * ona bakmıyordu.
      */
-    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Rosso — müzik kimliğin' }],
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: 'Rosso — your musical identity' }],
   },
 
   twitter: {
     // `summary_large_image`: müzik kapakları küçük kutuda okunmuyor.
     card: 'summary_large_image',
-    title: 'Rosso — müzik kimliğin',
+    title: 'Rosso — your musical identity',
     // Açıklama OG ile AYNI kısaltılmış cümle: X kartında uzun metin kesiliyor
     // ve ortada bitmiş bir cümle bırakıyordu.
-    description: 'Spotify ne dinlediğini gösterir, Rosso seni anlatır.',
+    description: 'Spotify shows what you listened to. Rosso tells who you are.',
     images: ['/opengraph-image'],
   },
 
@@ -197,7 +197,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="tr"
+      lang="en"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${archivoBlack.variable} ${bebasNeue.variable} ${barlowSemiCondensed.variable} ${bodoniModa.variable} h-full antialiased`}
     >

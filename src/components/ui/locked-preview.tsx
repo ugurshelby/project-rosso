@@ -31,7 +31,7 @@ export function LockedPreview({ children, label, href = '/data' }: LockedPreview
       <div className={styles.revealed}>
         <p className={styles.revealedMsg}>{label}</p>
         <Link href={href} className={styles.revealedCta}>
-          Geçmişini yükle
+          Upload your history
         </Link>
       </div>
     )
@@ -49,7 +49,7 @@ export function LockedPreview({ children, label, href = '/data' }: LockedPreview
         <span className={styles.lockIcon}>
           <Lock size={18} strokeWidth={1.75} aria-hidden />
         </span>
-        <span className={styles.lockLabel}>Kilidi aç</span>
+        <span className={styles.lockLabel}>Unlock</span>
       </button>
     </div>
   )

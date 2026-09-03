@@ -56,14 +56,14 @@ export async function POST(
     })
     if (!res.ok) {
       return NextResponse.json(
-        { error: 'worker_error', message: `Worker ${res.status} döndü.` },
+        { error: 'worker_error', message: `Worker returned ${res.status}.` },
         { status: 502 },
       )
     }
     return NextResponse.json({ ok: true, kind })
   } catch {
     return NextResponse.json(
-      { error: 'worker_unreachable', message: 'Worker\'a ulaşılamadı (WORKER_URL?).' },
+      { error: 'worker_unreachable', message: 'Could not reach the worker (WORKER_URL?).' },
       { status: 502 },
     )
   }

@@ -33,7 +33,7 @@ const EpostaSchema = z
   .trim()
   .min(3)
   .max(254)
-  .email('Geçerli bir e-posta adresi gir.')
+  .email('Enter a valid email address.')
 
 export type EpostaSonuc =
   | { ok: true }
@@ -44,7 +44,7 @@ export async function spotifyEpostasiniKaydet(eposta: string): Promise<EpostaSon
 
   const parsed = EpostaSchema.safeParse(eposta)
   if (!parsed.success) {
-    return { ok: false, hata: parsed.error.issues[0]?.message ?? 'Geçersiz e-posta.' }
+    return { ok: false, hata: parsed.error.issues[0]?.message ?? 'Invalid email.' }
   }
 
   try {
@@ -82,6 +82,6 @@ export async function spotifyEpostasiniKaydet(eposta: string): Promise<EpostaSon
       errorCode: 'allowlist_email_write_failed',
       errorMessage: err instanceof Error ? err.message : String(err),
     })
-    return { ok: false, hata: 'Kaydedilemedi. Birazdan tekrar dene.' }
+    return { ok: false, hata: 'Couldn’t save. Try again in a moment.' }
   }
 }

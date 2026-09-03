@@ -80,7 +80,7 @@ export function usePlaylists() {
 
       return ((data ?? []) as Row[]).map((p) => ({
         id: p.id,
-        name: p.name ?? 'Adsız liste',
+        name: p.name ?? 'Untitled playlist',
         platform: p.platform ?? 'spotify',
         trackCount: Number(p.track_count ?? 0),
         // Katalogda iki kapak kolonu var; hangisi doluysa o kullanılır.
@@ -162,7 +162,7 @@ export function usePlaylistTracks(playlistId: string | null) {
       const rows = ((data ?? []) as Row[]).map((r, i) => ({
         key: r.track_id ?? `row-${i}`,
         trackId: r.track_id ?? null,
-        title: r.title ?? 'Bilinmeyen şarkı',
+        title: r.title ?? 'Unknown song',
         artist: r.artist_name,
         imageUrl: r.image_url,
         durationMs: Number.isFinite(Number(r.duration_ms)) ? Number(r.duration_ms) : null,

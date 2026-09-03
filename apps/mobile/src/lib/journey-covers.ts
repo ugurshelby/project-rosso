@@ -18,13 +18,13 @@ export function buildMicroMilestones(year: JourneyYear, peaks: JourneyPeaks): st
   const out: string[] = []
 
   if (year.newArtistCount > 0 && year.newArtistCount === peaks.newArtists) {
-    out.push(`TÜM ZAMANLARIN KEŞİF REKORU · ${year.newArtistCount} YENİ SANATÇI`)
+    out.push(`ALL-TIME DISCOVERY RECORD · ${year.newArtistCount} NEW ARTISTS`)
   }
   if (year.playCount > 0 && year.playCount === peaks.plays) {
-    out.push('EN YOĞUN YILIN')
+    out.push('YOUR LOUDEST YEAR')
   }
   if (year.genreVariety > 0 && year.genreVariety === peaks.variety && year.genreVariety >= 20) {
-    out.push(`EN ÇEŞİTLİ YILIN · ${year.genreVariety} TÜR`)
+    out.push(`YOUR MOST VARIED YEAR · ${year.genreVariety} GENRES`)
   }
 
   return out.slice(0, 2)
@@ -42,8 +42,8 @@ export function barVisualWidth(share: number, maxShare: number): number {
 
 export function formatEraChapter(label: string): string {
   return label
-    .toLocaleLowerCase('tr-TR')
+    .toLocaleLowerCase('en-US')
     .split(' ')
-    .map((word) => word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1))
+    .map((word) => word.charAt(0).toLocaleUpperCase('en-US') + word.slice(1))
     .join(' ')
 }

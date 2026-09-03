@@ -18,7 +18,7 @@ const LINKS = [
   {
     href: '/gecmis',
     Icon: Clock,
-    title: 'Dinleme Geçmişi',
+    title: 'Listening history',
     desc: 'En çok şarkı, sanatçı ve albümlerin — dönem dönem.',
   },
   {

@@ -55,7 +55,7 @@ export function GenreDnaBar({
     ? {
         onPress: toggle,
         accessibilityRole: 'button' as const,
-        accessibilityLabel: `${label}, yüzde ${formatPercentValue(pct)}`,
+        accessibilityLabel: `${label}, ${formatPercentValue(pct)}`,
         accessibilityState: { expanded },
         hitSlop: { top: space[2], bottom: space[2] },
       }

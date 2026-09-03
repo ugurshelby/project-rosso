@@ -45,15 +45,15 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
     const normalized = email.trim().toLowerCase()
 
     if (!normalized || !password) {
-      setError('E-posta ve parola gerekli.')
+      setError('Email and password are required.')
       return
     }
     if (password.length < MIN_PASSWORD) {
-      setError(`Parola en az ${MIN_PASSWORD} karakter olmalı.`)
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`)
       return
     }
     if (password !== password2) {
-      setError('Parolalar eşleşmiyor.')
+      setError('Passwords do not match.')
       return
     }
 
@@ -66,7 +66,7 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
       // ⚠ Sunucu mesajı OLDUĞU GİBİ gösterilmiyor: "bu e-posta zaten kayıtlı"
       //   gibi yanıtlar saldırgana geçerli hesap listesi çıkarma imkânı verir
       //   (LoginScreen'deki aynı gerekçe).
-      setError('Kayıt tamamlanamadı. Bilgileri kontrol edip tekrar dene.')
+      setError('Could not finish sign-up. Check your details and try again.')
       return
     }
 
@@ -110,10 +110,10 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
             Kutunu kontrol et
           </Text>
           <Text variant="body" color={colors.textSecondary} style={styles.doneBody}>
-            {email.trim().toLowerCase()} adresine bir doğrulama bağlantısı gönderdik.
-            Bağlantıya dokunduktan sonra buradan giriş yapabilirsin.
+            We sent a confirmation link to {email.trim().toLowerCase()}.
+            After you tap it, you can sign in here.
           </Text>
-          <Button label="Girişe dön" onPress={onBack} style={styles.doneAction} />
+          <Button label="Back to sign in" onPress={onBack} style={styles.doneAction} />
         </View>
       </Screen>
     )
@@ -131,22 +131,22 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.head}>
-            <Text variant="eyebrow">Rosso&rsquo;ya katıl</Text>
+            <Text variant="eyebrow">Join Rosso</Text>
             <Text variant="display" style={styles.title}>
-              Hesap oluştur
+              Create account
             </Text>
             <Text variant="body" color={colors.textSecondary}>
-              Müzik geçmişin bir kimliğe dönüşsün.
+              Let your listening history become an identity.
             </Text>
           </View>
 
           <View style={styles.form}>
             <AuthField
-              label="E-posta"
+              label="Email"
               icon="email"
               value={email}
               onChangeText={setEmail}
-              placeholder="sen@ornek.com"
+              placeholder="you@example.com"
               keyboardType="email-address"
               autoComplete="email"
               textContentType="emailAddress"
@@ -157,12 +157,12 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
 
             <AuthField
               ref={passwordRef}
-              label="Şifre"
+              label="Password"
               icon="password"
               secure
               value={password}
               onChangeText={setPassword}
-              placeholder={`En az ${MIN_PASSWORD} karakter`}
+              placeholder={`At least ${MIN_PASSWORD} characters`}
               // `newPassword`: parola yöneticisi ÖNERİ üretsin, eskisini doldurmasın.
               textContentType="newPassword"
               editable={!loading}
@@ -172,7 +172,7 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
 
             <AuthField
               ref={password2Ref}
-              label="Şifre (tekrar)"
+              label="Password (again)"
               icon="password"
               secure
               value={password2}
@@ -193,7 +193,7 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
 
           {/* Birincil eylem alt bölgede (§6.2 başparmak) */}
           <View style={styles.actions}>
-            <Button label="Hesap oluştur" onPress={() => void onSubmit()} loading={loading} />
+            <Button label="Create account" onPress={() => void onSubmit()} loading={loading} />
 
             {/*
               🔴 2026-08-14 denetimi: bu öbek kayıt ekranında HİÇ YOKTU —
@@ -216,10 +216,10 @@ export function RegisterScreen({ onDone, onBack }: { onDone: () => void; onBack:
               style={styles.switchRow}
             >
               <Text variant="label" color={colors.textSecondary}>
-                Zaten hesabın var mı?{' '}
+                Already have an account?{' '}
               </Text>
               <Text variant="label" color={colors.accent}>
-                Giriş yap
+                Sign in
               </Text>
             </Pressable>
           </View>

@@ -73,7 +73,7 @@ export default async function AdminUserDetailPage({
         )}
         {social?.deleted_at && (
           <span style={{ fontSize: '11px', color: 'var(--admin-err)', border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '1px 6px' }}>
-            SİLİNMİŞ
+            DELETED
           </span>
         )}
       </div>
@@ -82,19 +82,19 @@ export default async function AdminUserDetailPage({
       {social?.deleted_at && (
         <div style={{ border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '12px', marginBottom: '28px', fontSize: '13px' }}>
           <div style={{ marginBottom: '4px' }}>
-            {new Date(social.deleted_at).toLocaleString('tr-TR')} tarihinde silinmiş olarak işaretlendi.
+            {new Date(social.deleted_at).toLocaleString('en-US')} marked as deleted.
           </div>
           <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>
-            Veri duruyor, geri alınabilir.
-            {social.deleted_reason ? ` Sebep: ${social.deleted_reason}` : ''}
+            Data remains and can be restored.
+            {social.deleted_reason ? ` Reason: ${social.deleted_reason}` : ''}
           </div>
         </div>
       )}
 
       {/* ── Sosyal Profil ── */}
-      <Section title="Sosyal Profil">
+      <Section title="Social profile">
         {!social ? (
-          <Dim>Sosyal profil yok (onboarding tamamlanmamış).</Dim>
+          <Dim>No social profile (onboarding incomplete).</Dim>
         ) : (
           <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
             {mainPhotoUrl ? (
@@ -104,14 +104,14 @@ export default async function AdminUserDetailPage({
               <div style={{ width: '84px', height: '84px', borderRadius: '8px', border: '1px solid var(--admin-border)', display: 'grid', placeItems: 'center', color: 'var(--admin-text-dim)', fontSize: '11px' }}>foto yok</div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', flex: 1 }}>
-              <Field k="Kullanıcı adı" v={`@${social.username}`} />
-              <Field k="Görünen ad" v={social.display_name ?? '—'} />
-              <Field k="Cinsiyet" v={social.gender} />
-              <Field k="Tercih" v={(social.gender_pref ?? []).join(', ') || '—'} />
-              <Field k="Yaş" v={age != null ? String(age) : '—'} />
-              <Field k="Keşfedilebilir" v={social.is_discoverable ? 'Evet' : 'Hayır'} />
-              <Field k="Foto sayısı" v={String(photos.length)} />
-              <Field k="Onboarded" v={social.onboarded_at ? new Date(social.onboarded_at).toLocaleDateString('tr-TR') : '—'} />
+              <Field k="Username" v={`@${social.username}`} />
+              <Field k="Display name" v={social.display_name ?? '—'} />
+              <Field k="Gender" v={social.gender} />
+              <Field k="Preference" v={(social.gender_pref ?? []).join(', ') || '—'} />
+              <Field k="Age" v={age != null ? String(age) : '—'} />
+              <Field k="Discoverable" v={social.is_discoverable ? 'Yes' : 'No'} />
+              <Field k="Photo count" v={String(photos.length)} />
+              <Field k="Onboarded" v={social.onboarded_at ? new Date(social.onboarded_at).toLocaleDateString('en-US') : '—'} />
             </div>
           </div>
         )}
@@ -122,23 +122,23 @@ export default async function AdminUserDetailPage({
 
       {/* ── Taste / Eşleşme Kriterleri ── */}
       {(taste || genre || weights.length > 0) && (
-        <Section title="Taste & Eşleşme Kriterleri">
+        <Section title="Taste & match criteria">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-            <Field k="Dominant tür" v={genre?.dominant_genre ?? '—'} />
-            <Field k="Katkı track" v={genre?.contributing_tracks != null ? String(genre.contributing_tracks) : '—'} />
+            <Field k="Dominant genre" v={genre?.dominant_genre ?? '—'} />
+            <Field k="Contributed tracks" v={genre?.contributing_tracks != null ? String(genre.contributing_tracks) : '—'} />
             {taste && <>
-              <Field k="Zirve saat" v={taste.peak_hour != null ? `${taste.peak_hour}:00` : '—'} />
-              <Field k="Gece kuşu" v={taste.is_night_owl ? 'Evet' : 'Hayır'} />
-              <Field k="Shuffle eğilimi" v={fmt(taste.shuffle_reliance)} />
-              <Field k="Tamamlama sadakati" v={fmt(taste.completion_loyalty)} />
-              <Field k="Keşif oranı" v={fmt(taste.exploration_rate)} />
+              <Field k="Peak hour" v={taste.peak_hour != null ? `${taste.peak_hour}:00` : '—'} />
+              <Field k="Night owl" v={taste.is_night_owl ? 'Yes' : 'No'} />
+              <Field k="Shuffle tendency" v={fmt(taste.shuffle_reliance)} />
+              <Field k="Completion loyalty" v={fmt(taste.completion_loyalty)} />
+              <Field k="Discovery rate" v={fmt(taste.exploration_rate)} />
               <Field k="Mainstream" v={fmt(taste.mainstream_ness)} />
             </>}
           </div>
 
           {genreEntries.length > 0 && (
             <div style={{ marginBottom: '12px' }}>
-              <Dim>Tür vektörü</Dim>
+              <Dim>Genre vector</Dim>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
                 {genreEntries.map(([g, w]) => (
                   <span key={g} style={{ fontSize: '12px', fontFamily: 'monospace', border: '1px solid var(--admin-border)', borderRadius: '4px', padding: '2px 8px', color: 'var(--admin-text-dim)' }}>
@@ -158,7 +158,7 @@ export default async function AdminUserDetailPage({
 
           {weights.length > 0 && (
             <div>
-              <Dim>Top ağırlıklı şarkılar</Dim>
+              <Dim>Top weighted songs</Dim>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginTop: '6px' }}>
                 <tbody>
                   {weights.map((w, i) => (
@@ -178,7 +178,7 @@ export default async function AdminUserDetailPage({
 
       {/* ── Rıza ── */}
       {consents.length > 0 && (
-        <Section title="Rıza (Consent)">
+        <Section title="Consent">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {consents.map((c) => (
               <span key={c.consent_type} style={{ fontSize: '12px', border: '1px solid var(--admin-border)', borderRadius: '4px', padding: '2px 8px', color: c.granted ? 'var(--admin-text)' : 'var(--admin-text-dim)' }}>
@@ -191,7 +191,7 @@ export default async function AdminUserDetailPage({
 
       {/* ── Yönetim ── */}
       {social && (
-        <Section title="Yönetim">
+        <Section title="Admin">
           <AdminUserActions
             userId={id}
             isDiscoverable={social.is_discoverable}
@@ -208,17 +208,17 @@ export default async function AdminUserDetailPage({
       {/* ── Meta ── */}
       <Section title="Meta">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-          <Field k="Kayıt" v={user.created_at ? new Date(user.created_at).toLocaleString('tr-TR') : '—'} />
-          <Field k="Son giriş" v={user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('tr-TR') : '—'} />
-          <Field k="Rol" v={(user.user_metadata as Record<string, unknown>)?.role as string ?? 'user'} />
-          <Field k="Play Events" v={playEventCount.toLocaleString('tr-TR')} />
+          <Field k="Record" v={user.created_at ? new Date(user.created_at).toLocaleString('en-US') : '—'} />
+          <Field k="Last sign-in" v={user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString('en-US') : '—'} />
+          <Field k="Role" v={(user.user_metadata as Record<string, unknown>)?.role as string ?? 'user'} />
+          <Field k="Play Events" v={playEventCount.toLocaleString('en-US')} />
         </div>
       </Section>
 
-      {/* ── Platform Bağlantıları ── */}
-      <Section title="Platform Bağlantıları">
+      {/* ── Platform connections ── */}
+      <Section title="Platform connections">
         {connections.length === 0 ? (
-          <Dim>Bağlantı yok</Dim>
+          <Dim>No connections</Dim>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
@@ -232,9 +232,9 @@ export default async function AdminUserDetailPage({
               {connections.map((c) => (
                 <tr key={c.platform as string} style={{ borderBottom: '1px solid var(--admin-border)' }}>
                   <td style={{ padding: '8px', fontFamily: 'monospace' }}>{c.platform as string}</td>
-                  <td style={{ padding: '8px' }}>{c.is_active ? 'Evet' : 'Hayır'}</td>
+                  <td style={{ padding: '8px' }}>{c.is_active ? 'Evet' : 'No'}</td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
-                    {c.token_expires ? new Date(c.token_expires as string).toLocaleString('tr-TR') : '—'}
+                    {c.token_expires ? new Date(c.token_expires as string).toLocaleString('en-US') : '—'}
                   </td>
                 </tr>
               ))}
@@ -244,14 +244,14 @@ export default async function AdminUserDetailPage({
       </Section>
 
       {/* ── Export Geçmişi ── */}
-      <Section title={`Export Geçmişi (${jobs.length})`}>
+      <Section title={`Export history (${jobs.length})`}>
         {jobs.length === 0 ? (
           <Dim>Export yok</Dim>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-                {['Durum', 'Dosya', 'Hata', 'Tarih'].map((h) => (
+                {['Status', 'File', 'Error', 'Date'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
                 ))}
               </tr>
@@ -263,7 +263,7 @@ export default async function AdminUserDetailPage({
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)', fontSize: '12px' }}>{j.file_name as string ?? '—'}</td>
                   <td style={{ padding: '8px' }}>{j.error_count as number ?? 0}</td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)', fontSize: '12px' }}>
-                    {new Date(j.created_at as string).toLocaleString('tr-TR')}
+                    {new Date(j.created_at as string).toLocaleString('en-US')}
                   </td>
                 </tr>
               ))}

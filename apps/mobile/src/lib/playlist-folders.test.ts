@@ -35,7 +35,7 @@ describe('parseMonthFolder', () => {
 
   it('YALNIZ ay ya da YALNIZ yıl klasörlenmez', () => {
     expect(parseMonthFolder('2021')).toBeNull()
-    expect(parseMonthFolder('Ağustos')).toBeNull()
+    expect(parseMonthFolder('August')).toBeNull()
     expect(parseMonthFolder('RÜYA')).toBeNull()
     expect(parseMonthFolder('')).toBeNull()
   })
@@ -46,7 +46,7 @@ describe('parseMonthFolder', () => {
   })
 
   it('Türkçe etiketi tutarlı döndürür (giriş İngilizce olsa bile)', () => {
-    expect(parseMonthFolder('November 2023')?.monthLabel).toBe('Kasım')
+    expect(parseMonthFolder('November 2023')?.monthLabel).toBe('November')
   })
 })
 

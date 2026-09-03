@@ -11,26 +11,26 @@ export default function NotFound() {
   return (
     <div className={styles.wrapper}>
       <span className={styles.code}>404</span>
-      <h1 className={styles.title}>Bu sayfa yok</h1>
+      <h1 className={styles.title}>This page isn’t here</h1>
       <p className={styles.description}>
-        Aradığın bağlantı taşınmış ya da hiç var olmamış olabilir.
+        The link you followed may have moved, or it may never have existed.
       </p>
 
       {/*
         ⚠ Birincil hedef `/` — `/dashboard` DEĞİL (düzeltildi 2026-08-21).
-        Buton "Ana sayfaya dön" diyordu ama dashboard'a gidiyordu: giriş
+        Buton "Back to home" diyordu ama dashboard'a gidiyordu: giriş
         yapmamış biri (örn. aramadan gelen ziyaretçi) oradan `/login`'e
         düşüyordu. Etiketle hedef arasındaki bu uyuşmazlık, 404'ü ikinci
         bir çıkmaz sokak yapıyordu.
       */}
       <Link href="/" className={styles.cta}>
-        Ana sayfaya dön
+        Back to home
       </Link>
 
-      <nav className={styles.altLinks} aria-label="Diğer sayfalar">
-        <Link href="/login">Giriş</Link>
-        <Link href="/help">Yardım</Link>
-        <Link href="/privacy">Gizlilik</Link>
+      <nav className={styles.altLinks} aria-label="Other pages">
+        <Link href="/login">Sign in</Link>
+        <Link href="/help">Help</Link>
+        <Link href="/privacy">Privacy</Link>
       </nav>
     </div>
   )

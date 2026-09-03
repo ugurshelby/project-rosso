@@ -119,7 +119,7 @@ export function ProviderButton({
       onPressOut={bas.handlers.onPressOut}
       disabled={pasif}
       accessibilityRole="button"
-      accessibilityLabel={ready ? `${label} ile devam et` : `${label} ile giriş yakında`}
+      accessibilityLabel={ready ? `${label} ile devam et` : `${label} sign-in coming soon`}
       accessibilityState={{ disabled: pasif, busy: Boolean(loading) }}
     >
       <Animated.View

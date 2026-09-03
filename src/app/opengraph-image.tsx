@@ -17,7 +17,7 @@ import { ImageResponse } from 'next/og'
  * küçüğü ölçeklenirken bulanıklaşır.
  */
 export const runtime = 'edge'
-export const alt = 'Rosso — müzik kimliğin'
+export const alt = 'Rosso — your musical identity'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -63,7 +63,7 @@ export default function Image() {
             lineHeight: 1.25,
           }}
         >
-          Spotify ne dinlediğini gösterir.
+          Spotify shows what you listened to.
         </div>
 
         <div
@@ -85,8 +85,8 @@ export default function Image() {
           }}
         >
           <span>Rosso</span>
-          <span style={{ color: MOR }}>seni</span>
-          <span>anlatır.</span>
+          <span style={{ color: MOR }}>tells</span>
+          <span>who you are.</span>
         </div>
 
         {/* Alt şerit: marka çizgisi — logosuz da olsa tanınır bir imza. */}

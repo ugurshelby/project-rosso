@@ -86,9 +86,9 @@ import { goToCreatePlaylist, goToSocial } from '@/navigation/cross-tab'
 type ProfilSekmesi = 'ozet' | 'muzik' | 'istatistik'
 
 const PROFIL_SEKMELERI: { value: ProfilSekmesi; label: string }[] = [
-  { value: 'ozet', label: 'Özet' },
-  { value: 'muzik', label: 'Müzik' },
-  { value: 'istatistik', label: 'İstatistik' },
+  { value: 'ozet', label: 'Overview' },
+  { value: 'muzik', label: 'Music' },
+  { value: 'istatistik', label: 'Stats' },
 ]
 
 export function ProfileScreen() {
@@ -112,9 +112,9 @@ export function ProfileScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Profil yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load profile"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={onRefresh}
         />
       </Screen>
@@ -124,7 +124,7 @@ export function ProfileScreen() {
   const p = profile.data
   const s = stats.data
   const a = ayna.data
-  const name = p?.display_name ?? p?.username ?? 'Rosso Dinleyicisi'
+  const name = p?.display_name ?? p?.username ?? 'Rosso listener'
 
   return (
     <Screen>
@@ -191,7 +191,7 @@ export function ProfileScreen() {
                   options={PROFIL_SEKMELERI}
                   value={sekme}
                   onChange={setSekme}
-                  label="Profil bölümü"
+                  label="Profile section"
                 />
               </View>
             </FadeIn>
@@ -205,12 +205,12 @@ export function ProfileScreen() {
               <View style={styles.tileRow}>
                 <StatTile
                   value={formatNumber(a?.followers ?? 0)}
-                  label="Takipçi"
+                  label="Followers"
                   style={styles.tile}
                 />
                 <StatTile
                   value={formatNumber(a?.following ?? 0)}
-                  label="Takip"
+                  label="Following"
                   style={styles.tile}
                 />
               </View>
@@ -230,8 +230,8 @@ export function ProfileScreen() {
                 <View style={styles.bosSekme}>
                   <EmptyState
                     icon="stats-chart-outline"
-                    title="İstatistikler hazırlanıyor"
-                    body="Dinleme verin işlendikçe burası dolacak."
+                    title="Stats are being prepared"
+                    body="This will fill in as your listening data is processed."
                   />
                 </View>
               </FadeIn>
@@ -240,10 +240,10 @@ export function ProfileScreen() {
             {sekme === 'istatistik' && s ? (
               <FadeIn delay={60}>
                 <View style={styles.tileRow}>
-                  <StatTile value={formatHours(s.total_ms)} label="Saat dinleme" style={styles.tile} />
+                  <StatTile value={formatHours(s.total_ms)} label="Hours listened" style={styles.tile} />
                   <StatTile
                     value={formatNumber(s.unique_artists)}
-                    label="Farklı sanatçı"
+                    label="Unique artists"
                     style={styles.tile}
                   />
                 </View>
@@ -263,8 +263,8 @@ export function ProfileScreen() {
               <FadeIn delay={30}>
                 <View style={styles.bosSekme}>
                   <EmptyState
-                    title="Profilinde henüz şarkı yok"
-                    body="Spotify'ını bağladıktan sonra en çok dinlediklerin burada görünür."
+                    title="No songs on your profile yet"
+                    body="After you connect Spotify, what you play most shows here."
                   />
                 </View>
               </FadeIn>
@@ -273,9 +273,9 @@ export function ProfileScreen() {
             {sekme === 'muzik' && a && a.topTracks.length > 0 ? (
               <FadeIn delay={90}>
                 <View style={styles.section}>
-                  <SectionHeader title="Profilinde görünenler" />
+                  <SectionHeader title="What shows on your profile" />
                   <Carousel
-                    accessibilityLabel="En çok dinlediğin şarkılar"
+                    accessibilityLabel="Songs you played the most"
                     items={a.topTracks.map(
                       (t, i): CarouselItem => ({
                         key: t.trackId ?? `${t.title}-${i}`,
@@ -302,26 +302,26 @@ export function ProfileScreen() {
             {sekme === 'ozet' ? (
             <FadeIn delay={120}>
               <View style={styles.section}>
-                <SectionHeader title="Hesabın" />
+                <SectionHeader title="Your account" />
                 <Card>
                   <SettingRow
                     icon="settings-outline"
-                    title="Ayarlar"
-                    subtitle="Hesap, gizlilik ve oturum"
+                    title="Settings"
+                    subtitle="Account, privacy, and session"
                     onPress={() => navigation.navigate('Settings')}
                   />
                   <Divider />
                   <SettingRow
                     icon="link-outline"
-                    title="Veri"
-                    subtitle="Platform bağlantıları ve eşitleme"
+                    title="Data"
+                    subtitle="Platform connections and sync"
                     onPress={() => navigation.navigate('Data')}
                   />
                   <Divider />
                   <SettingRow
                     icon="repeat-outline"
-                    title="Otomasyonlar"
-                    subtitle="Otomatik listeler ve eşitleme kuralları"
+                    title="Automations"
+                    subtitle="Automatic lists and sync rules"
                     onPress={() => goToCreatePlaylist(navigation)}
                   />
                 </Card>
@@ -334,12 +334,12 @@ export function ProfileScreen() {
             {sekme === 'ozet' ? (
             <FadeIn delay={150}>
               <View style={styles.section}>
-                <SectionHeader title="Sosyal" />
+                <SectionHeader title="Social" />
                 <Card>
                   <SettingRow
                     icon="people-outline"
-                    title="Keşif ve Mesajlar"
-                    subtitle="Zevkine yakın kişiler ve sohbetlerin"
+                    title="Discovery and Messages"
+                    subtitle="People close to your taste, and your chats"
                     onPress={() => goToSocial(navigation)}
                   />
                 </Card>

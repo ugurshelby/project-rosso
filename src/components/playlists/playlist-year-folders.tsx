@@ -45,7 +45,7 @@ export function PlaylistYearFolders({
 
   const renderPlaylists = (items: PlaylistCardData[]) =>
     viewMode === 'grid' ? (
-      <div className={styles.grid} aria-label="Playlist ızgarası">
+      <div className={styles.grid} aria-label="Playlist grid">
         {items.map((p) => (
           <PlaylistCard key={p.id} playlist={p} compact />
         ))}

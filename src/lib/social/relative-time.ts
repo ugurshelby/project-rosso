@@ -15,8 +15,13 @@ const GUN = 24 * SAAT
 const HAFTA = 7 * GUN
 
 const AYLAR = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const
+
+const AYLAR_KISA = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ] as const
 
 /**
@@ -39,21 +44,21 @@ export function formatRelativeTime(iso: string | null | undefined, now: Date = n
   if (Number.isNaN(d.getTime())) return ''
 
   const fark = now.getTime() - d.getTime()
-  if (fark < DAKIKA) return 'az önce'
+  if (fark < DAKIKA) return 'Just now'
 
   if (fark < SAAT) {
     const dk = Math.floor(fark / DAKIKA)
-    return `${dk} dakika önce`
+    return `${dk} ${dk === 1 ? 'minute' : 'minutes'} ago`
   }
 
   if (fark < GUN) {
     const sa = Math.floor(fark / SAAT)
-    return `${sa} saat önce`
+    return `${sa} ${sa === 1 ? 'hour' : 'hours'} ago`
   }
 
   if (fark < HAFTA) {
     const gun = Math.floor(fark / GUN)
-    return `${gun} gün önce`
+    return `${gun} ${gun === 1 ? 'day' : 'days'} ago`
   }
 
   // Bir haftayı geçti → doğrudan tarih.
@@ -73,13 +78,13 @@ export function formatRelativeTimeShort(iso: string | null | undefined, now: Dat
   if (Number.isNaN(d.getTime())) return ''
 
   const fark = now.getTime() - d.getTime()
-  if (fark < DAKIKA) return 'şimdi'
-  if (fark < SAAT) return `${Math.floor(fark / DAKIKA)} dk`
-  if (fark < GUN) return `${Math.floor(fark / SAAT)} sa`
-  if (fark < HAFTA) return `${Math.floor(fark / GUN)} gün`
+  if (fark < DAKIKA) return 'now'
+  if (fark < SAAT) return `${Math.floor(fark / DAKIKA)}m`
+  if (fark < GUN) return `${Math.floor(fark / SAAT)}h`
+  if (fark < HAFTA) return `${Math.floor(fark / GUN)}d`
 
-  const ayKisa = AYLAR[d.getMonth()].slice(0, 3)
+  const ayKisa = AYLAR_KISA[d.getMonth()]
   return d.getFullYear() === now.getFullYear()
     ? `${d.getDate()} ${ayKisa}`
-    : `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`
+    : `${d.getDate()} ${ayKisa} ${d.getFullYear()}`
 }

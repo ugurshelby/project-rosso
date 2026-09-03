@@ -42,7 +42,7 @@ export function RegisterForm() {
     })
 
     if (signUpError) {
-      setError('Kayıt tamamlanamadı — bilgileri kontrol edip tekrar dene.')
+      setError('Sign-up didn’t finish — check the details and try again.')
       setLoading(false)
       return
     }
@@ -55,14 +55,14 @@ export function RegisterForm() {
     return (
       <div className={styles.form}>
         <div className={styles.brand}>
-          <span className={styles.title}>E-postanı kontrol et</span>
+          <span className={styles.title}>Check your email</span>
         </div>
         <p className={styles.success}>
-          <strong>{email}</strong> adresine bir doğrulama bağlantısı gönderdik.
-          Bağlantıya tıklayıp hesabını etkinleştir, sonra giriş yap.
+          We sent a confirmation link to <strong>{email}</strong>.
+          Open it to activate your account, then sign in.
         </p>
         <Link className={styles.linkAccent} href="/login">
-          Giriş sayfasına dön
+          Back to sign in
         </Link>
       </div>
     )
@@ -71,41 +71,41 @@ export function RegisterForm() {
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <div className={styles.brand}>
-        <span className={styles.title}>Hesap oluştur</span>
-        <span className={styles.subtitle}>Müzik arşivini kurmaya başla</span>
+        <span className={styles.title}>Sign up</span>
+        <span className={styles.subtitle}>Start building your music archive</span>
       </div>
 
       <AuthField
         id="displayName"
-        label="Görünen ad"
+        label="Display name"
         icon="name"
         autoComplete="name"
         value={displayName}
         onChange={setDisplayName}
         disabled={loading}
-        placeholder="Adın"
+        placeholder="Your name"
       />
 
       <AuthField
         id="email"
-        label="E-posta"
+        label="Email"
         icon="email"
         type="email"
         autoComplete="email"
         value={email}
         onChange={setEmail}
         disabled={loading}
-        placeholder="sen@ornek.com"
+        placeholder="you@example.com"
       />
 
       <AuthPasswordField
         id="password"
-        label="Şifre"
+        label="Password"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
         disabled={loading}
-        placeholder="En az 8 karakter"
+        placeholder="At least 8 characters"
       />
 
       {error && (
@@ -115,13 +115,13 @@ export function RegisterForm() {
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Hesap oluşturuluyor…' : 'Hesap oluştur'}
+        {loading ? 'Creating account…' : 'Sign up'}
       </button>
 
       <p className={styles.switchLine}>
-        Zaten hesabın var mı?{' '}
+        Already have an account?{' '}
         <Link className={styles.linkAccent} href="/login">
-          Giriş yap
+          Sign in
         </Link>
       </p>
     </form>

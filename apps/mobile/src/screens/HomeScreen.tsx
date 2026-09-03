@@ -129,7 +129,7 @@ export function HomeScreen() {
     periodTop.refetch()
   }
 
-  const name = profile.data?.display_name ?? profile.data?.username ?? 'Dinleyici'
+  const name = profile.data?.display_name ?? profile.data?.username ?? 'Listener'
   const greeting = getGreeting()
 
   // Spotify ile girdi ama veri bağlamadı mı? Mantık ayrı dosyada — bkz.
@@ -154,9 +154,9 @@ export function HomeScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Veriler yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load data"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={onRefresh}
         />
       </Screen>
@@ -225,9 +225,9 @@ export function HomeScreen() {
             <View style={styles.veriIzniBanner}>
               <EmptyState
                 icon="musical-notes-outline"
-                title="Spotify ile giriş yaptın"
-                body="Müziğini okuyabilmemiz için bir izin daha gerekiyor — dinleme geçmişin, çalma listelerin ve beğenilerin için."
-                action="Spotify'ı bağla"
+                title="You signed in with Spotify"
+                body="One more permission is needed to read your music — for listening history, playlists, and liked songs."
+                action="Connect Spotify"
                 onAction={() => navigation.navigate('Data')}
               />
             </View>
@@ -255,7 +255,7 @@ export function HomeScreen() {
           </View>
         ) : !s ? (
           <View style={styles.preparingWrap}>
-            <PreparingState what="Müzik kimliğin" />
+            <PreparingState what="Your musical identity" />
           </View>
         ) : (
           <>
@@ -268,25 +268,25 @@ export function HomeScreen() {
                   ışık + derin gölge (§19.2). Bu kart zeminden EN ÇOK
                   ayrışması gereken yüzey. */}
               <CinematicCard emphasis style={styles.hero}>
-                <Text variant="eyebrow">Tüm zamanlar</Text>
+                <Text variant="eyebrow">All time</Text>
                 <View style={styles.heroValueRow}>
                   <Text variant="num" style={styles.heroValue}>
                     {formatHours(s.total_ms)}
                   </Text>
                   <Text variant="label" color={colors.textSecondary} style={styles.heroUnit}>
-                    saat
+                    hours
                   </Text>
                 </View>
                 <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
-                  Son bir yılda {formatHours(s.total_ms_1y)} saat dinledin.
+                  In the last year you listened for {formatHours(s.total_ms_1y)} hours.
                 </Text>
               </CinematicCard>
             </FadeIn>
 
             <FadeIn delay={90}>
               <View style={styles.tileRow}>
-                <StatTile value={formatNumber(s.unique_tracks)} label="Farklı şarkı" style={styles.tile} />
-                <StatTile value={formatNumber(s.unique_artists)} label="Farklı sanatçı" style={styles.tile} />
+                <StatTile value={formatNumber(s.unique_tracks)} label="Unique songs" style={styles.tile} />
+                <StatTile value={formatNumber(s.unique_artists)} label="Unique artists" style={styles.tile} />
               </View>
             </FadeIn>
 
@@ -296,12 +296,12 @@ export function HomeScreen() {
                 <View style={styles.tileRow}>
                   <StatTile
                     value={formatNumber(s.genres.length)}
-                    label="Farklı tür"
+                    label="Unique genres"
                     style={styles.tile}
                   />
                   <StatTile
                     value={formatNumber(p?.summary.total_tracks ?? 0)}
-                    label="Bu dönem şarkı"
+                    label="Songs this period"
                     style={styles.tile}
                   />
                 </View>
@@ -312,7 +312,7 @@ export function HomeScreen() {
             {recent.data && recent.data.length > 0 ? (
               <FadeIn delay={140}>
                 <View style={styles.section}>
-                  <SectionHeader title="Son Dinlenenler" />
+                  <SectionHeader title="Recently played" />
                   <Card>
                     {recent.data.map((play, i) => (
                       <React.Fragment key={`${play.trackId ?? 'x'}-${play.playedAt}`}>
@@ -363,8 +363,8 @@ export function HomeScreen() {
             <FadeIn delay={170}>
               <View style={styles.section}>
                 <SectionHeader
-                  title="Recaplerin"
-                  action="Tümü"
+                  title="Your Recaps"
+                  action="All"
                   onAction={() => goToRecap(navigation)}
                 />
                 <BentoRow>
@@ -373,7 +373,7 @@ export function HomeScreen() {
                       APK'da boş olduğu için (K1) görsel HİÇ gelmiyordu.
                       İkisi de FAZ 10.1'de düzeldi. */}
                   <RecapQuickCard
-                    eyebrow="Son Aylık"
+                    eyebrow="Latest monthly"
                     label={lastMonthly?.period_label ?? null}
                     userId={profile.data?.user_id ?? null}
                     periodType="month"
@@ -382,7 +382,7 @@ export function HomeScreen() {
                     }
                   />
                   <RecapQuickCard
-                    eyebrow="Son Yıllık"
+                    eyebrow="Latest yearly"
                     label={lastYearly?.period_label ?? null}
                     userId={profile.data?.user_id ?? null}
                     periodType="year"
@@ -398,8 +398,8 @@ export function HomeScreen() {
             <FadeIn delay={200}>
               <View style={styles.section}>
                 <SectionHeader
-                  title="Dinlemelerim"
-                  action="Tümü"
+                  title="Listening history"
+                  action="All"
                   onAction={() => goToHistory(navigation)}
                 />
                 <View style={styles.periodWrap}>
@@ -411,12 +411,12 @@ export function HomeScreen() {
                 </View>
                 <View style={styles.periodWrap}>
                   <SegmentedControl
-                    label="Liste türü"
+                    label="List type"
                     value={topMode}
                     onChange={setTopMode}
                     options={[
-                      { value: 'tracks', label: 'Şarkı' },
-                      { value: 'artists', label: 'Sanatçı' },
+                      { value: 'tracks', label: 'Song' },
+                      { value: 'artists', label: 'Artist' },
                     ]}
                   />
                 </View>
@@ -433,16 +433,16 @@ export function HomeScreen() {
                 ) : periodTop.isError ? (
                   <EmptyState
                     tone="error"
-                    title="Bu dönem yüklenemedi"
-                    body="Bağlantını kontrol edip tekrar dene."
-                    action="Tekrar dene"
+                    title="Could not load this period"
+                    body="Check your connection and try again."
+                    action="Try again"
                     onAction={periodTop.refetch}
                   />
                 ) : topMode === 'tracks' ? (
                   topTracks.length === 0 ? (
                     <EmptyState
-                      title="Bu dönemde dinleme yok"
-                      body="Seçtiğin aralıkta kayıtlı çalma bulunmuyor. Daha geniş bir dönem dene."
+                      title="No listening in this period"
+                      body="No recorded plays in the range you picked. Try a wider period."
                     />
                   ) : (
                     <Card>
@@ -461,7 +461,7 @@ export function HomeScreen() {
                             }
                             disabled={!t.track_id}
                             accessibilityRole={t.track_id ? 'button' : undefined}
-                            accessibilityLabel={`${t.title}, ${t.artist_name ?? 'bilinmeyen sanatçı'}`}
+                            accessibilityLabel={`${t.title}, ${t.artist_name ?? 'unknown artist'}`}
                             style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
                           >
                             <Text variant="num" color={colors.textTertiary} style={styles.rank}>
@@ -485,7 +485,7 @@ export function HomeScreen() {
                               <Text variant="num" style={styles.rowValueText}>
                                 {formatNumber(t.play_count)}
                               </Text>
-                              <Text variant="eyebrow">çalma</Text>
+                              <Text variant="eyebrow">plays</Text>
                             </View>
                           </Pressable>
                         </React.Fragment>
@@ -494,8 +494,8 @@ export function HomeScreen() {
                   )
                 ) : topArtists.length === 0 ? (
                   <EmptyState
-                    title="Bu dönemde sanatçı yok"
-                    body="Seçtiğin aralıkta kayıtlı çalma bulunmuyor. Daha geniş bir dönem dene."
+                    title="No artists in this period"
+                    body="No recorded plays in the range you picked. Try a wider period."
                   />
                 ) : (
                   <Card>
@@ -530,7 +530,7 @@ export function HomeScreen() {
                             <Text variant="num" style={styles.rowValueText}>
                               {formatNumber(a.play_count)}
                             </Text>
-                            <Text variant="eyebrow">çalma</Text>
+                            <Text variant="eyebrow">plays</Text>
                           </View>
                         </Pressable>
                       </React.Fragment>
@@ -544,13 +544,13 @@ export function HomeScreen() {
             {hourly.length > 0 ? (
               <FadeIn delay={230}>
                 <View style={styles.section}>
-                  <SectionHeader title="Dinleme Dağılımı" />
+                  <SectionHeader title="Listening pattern" />
                   <Card>
                     {peakHour !== null && peak ? (
                       <PeakRow
-                        label="Zirve Saat"
+                        label="Peak hour"
                         value={peakRangeLabel(peakHour)}
-                        hint={{ count: peak.play_count, unit: 'dinleme' }}
+                        hint={{ count: peak.play_count, unit: 'plays' }}
                       />
                     ) : null}
                     <HourlyBarChart data={hourly} />
@@ -564,19 +564,19 @@ export function HomeScreen() {
               <PressableCard
                 style={styles.ctaCard}
                 onPress={() => navigation.navigate('Taste')}
-                accessibilityLabel="Müzik zevkini aç"
-                accessibilityHint="Sana özel hazırlanmış müzik zevki haritası"
+                accessibilityLabel="Open Taste"
+                accessibilityHint="A map of your taste, made for you"
               >
-                <Text variant="eyebrow">Müzik Zevkin</Text>
+                <Text variant="eyebrow">Your Taste</Text>
                 <Text variant="display" style={styles.ctaHero}>
                   TASTE
                 </Text>
                 <Text variant="label" color={colors.textSecondary}>
-                  Sana özel hazırlanmış müzik zevki haritası
+                  A taste map made for you
                 </Text>
                 <View style={styles.ctaAction}>
                   <Text variant="label" color={colors.accent}>
-                    Keşfet
+                    Explore
                   </Text>
                   <Ionicons name="arrow-forward" size={15} color={colors.accent} />
                 </View>
@@ -623,10 +623,10 @@ function RecapQuickCard({
       ) : null}
       <Text variant="eyebrow">{eyebrow}</Text>
       <Text variant="heading" style={{ marginTop: space[1] }} numberOfLines={1}>
-        {label ?? 'Hazırlanıyor'}
+        {label ?? 'Preparing'}
       </Text>
       <Text variant="label" color={colors.textTertiary} style={{ marginTop: space[1] }}>
-        {label ? "Recap'ı aç" : 'Dönem tamamlanınca'}
+        {label ? "Open Recap" : 'When the period ends'}
       </Text>
     </>
   )
@@ -651,10 +651,10 @@ function RecapQuickCard({
  */
 function getGreeting(): string {
   const h = new Date().getHours()
-  if (h < 6) return 'İyi geceler'
-  if (h < 12) return 'Günaydın'
-  if (h < 18) return 'İyi günler'
-  return 'İyi akşamlar'
+  if (h < 6) return 'Good night'
+  if (h < 12) return 'Good morning'
+  if (h < 18) return 'Good afternoon'
+  return 'Good evening'
 }
 
 const styles = StyleSheet.create({

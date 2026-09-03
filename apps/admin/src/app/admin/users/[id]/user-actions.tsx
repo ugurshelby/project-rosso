@@ -48,13 +48,13 @@ export function AdminUserActions({
         body: JSON.stringify({ kind: 'both' }),
       })
       if (res.ok) {
-        setResyncMsg('Senkronizasyon tetiklendi.')
+        setResyncMsg('Sync triggered.')
       } else {
         const body = (await res.json().catch(() => null)) as { message?: string } | null
-        setError(body?.message ?? 'Senkronizasyon tetiklenemedi.')
+        setError(body?.message ?? 'Could not trigger sync.')
       }
     } catch {
-      setError('Senkronizasyon tetiklenemedi.')
+      setError('Could not trigger sync.')
     } finally {
       setBusy(false)
     }
@@ -84,7 +84,7 @@ export function AdminUserActions({
         setDiscoverable((v) => !v)
         router.refresh()
       } else {
-        setError('Keşfedilebilirlik değiştirilemedi.')
+        setError('Could not change discoverability.')
       }
     } finally {
       setBusy(false)
@@ -105,7 +105,7 @@ export function AdminUserActions({
         setReason('')
         router.refresh()
       } else {
-        setError('İşaretleme başarısız.')
+        setError('Mark failed.')
       }
     } finally {
       setBusy(false)
@@ -120,7 +120,7 @@ export function AdminUserActions({
       if (res.ok) {
         router.refresh()
       } else {
-        setError('Geri alma başarısız.')
+        setError('Undo failed.')
       }
     } finally {
       setBusy(false)
@@ -140,11 +140,11 @@ export function AdminUserActions({
         router.push('/admin/users')
       } else {
         const body = (await res.json().catch(() => null)) as { message?: string } | null
-        setError(body?.message ?? 'Kalıcı silme başarısız.')
+        setError(body?.message ?? 'Permanent delete failed.')
         setBusy(false)
       }
     } catch {
-      setError('Kalıcı silme başarısız.')
+      setError('Permanent delete failed.')
       setBusy(false)
     }
   }
@@ -155,30 +155,30 @@ export function AdminUserActions({
       <div style={{ display: 'grid', gap: '12px' }}>
         <div style={{ border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '12px', backgroundColor: 'var(--admin-surface)' }}>
           <div style={{ fontSize: '13px', marginBottom: '4px' }}>
-            Bu kullanıcı silinmiş olarak işaretli.
+            This user is marked deleted.
           </div>
           <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>
-            Verisi duruyor, keşifte görünmüyor.{' '}
+            Their data remains; they are hidden from discovery.{' '}
             {canPurge
-              ? 'Bekleme süresi doldu — kalıcı silinebilir.'
-              : `Kalıcı silmeye ${daysLeft} gün var.`}
+              ? 'Waiting period is over — can be permanently deleted.'
+              : `${daysLeft} days until permanent delete.`}
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button onClick={restore} disabled={busy} style={btn()}>
-            Geri al
+            Restore
           </button>
         </div>
 
         {canPurge && (
           <div style={{ border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '12px' }}>
             <div style={{ fontSize: '12px', color: 'var(--admin-err)', marginBottom: '8px' }}>
-              KALICI SİLME — geri dönüşü yok. {playEventCount.toLocaleString('tr-TR')} dinleme
-              olayı ve tüm bağlı veri silinir.
+              PERMANENT DELETE — cannot be undone. {playEventCount.toLocaleString('en-US')} listen
+              events and all linked data will be erased.
             </div>
             <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '6px' }}>
-              Onaylamak için <code>{email}</code> yazın:
+              Type <code>{email}</code> to confirm:
             </div>
             <input
               value={purgeInput}
@@ -201,7 +201,7 @@ export function AdminUserActions({
               disabled={busy || purgeInput.trim().toLowerCase() !== email.toLowerCase()}
               style={btn(true, purgeInput.trim().toLowerCase() !== email.toLowerCase())}
             >
-              Kalıcı olarak sil
+              Delete permanently
             </button>
           </div>
         )}
@@ -216,17 +216,17 @@ export function AdminUserActions({
     <div style={{ display: 'grid', gap: '12px' }}>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
         <button onClick={toggleDiscoverable} disabled={busy} style={btn()}>
-          {discoverable ? 'Keşiften gizle' : 'Keşfe aç'}
+          {discoverable ? 'Hide from discovery' : 'Open to discovery'}
         </button>
 
         {/* FAZ B: manuel re-sync — worker'ın refresh ucunu tetikler. */}
         <button onClick={resync} disabled={busy} style={btn()}>
-          Yeniden senkronize et
+          Re-sync
         </button>
 
         {!confirming && (
           <button onClick={() => setConfirming(true)} disabled={busy} style={btn(true)}>
-            {isTest ? 'Test kullanıcısını sil' : 'Kullanıcıyı sil'}
+            {isTest ? 'Delete test user' : 'Delete user'}
           </button>
         )}
       </div>
@@ -238,18 +238,18 @@ export function AdminUserActions({
       {confirming && (
         <div style={{ border: '1px solid var(--admin-err)', borderRadius: '4px', padding: '12px' }}>
           <div style={{ fontSize: '13px', marginBottom: '6px' }}>
-            @{label} silinmiş olarak işaretlensin mi?
+            Mark @{label} as deleted?
           </div>
           <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '10px' }}>
             {isTest
-              ? 'Test kullanıcısı. '
-              : `Gerçek kullanıcı — ${playEventCount.toLocaleString('tr-TR')} dinleme olayı var. `}
-            Veri silinmez, durur. Keşifte görünmez. {purgeAfterDays} gün içinde geri alınabilir.
+              ? 'Test user. '
+              : `Real user — ${playEventCount.toLocaleString('en-US')} listen events. `}
+            Data is not erased; it stays. Hidden from discovery. {purgeAfterDays} days to undo.
           </div>
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Sebep (opsiyonel)"
+            placeholder="Reason (optional)"
             style={{
               width: '100%',
               backgroundColor: 'var(--admin-bg)',
@@ -263,10 +263,10 @@ export function AdminUserActions({
           />
           <div style={{ display: 'flex', gap: '10px' }}>
             <button onClick={softDelete} disabled={busy} style={btn(true)}>
-              Evet, işaretle
+              Yes, mark deleted
             </button>
             <button onClick={() => { setConfirming(false); setError(null) }} disabled={busy} style={btn()}>
-              Vazgeç
+              Cancel
             </button>
           </div>
         </div>

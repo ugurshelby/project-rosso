@@ -71,7 +71,7 @@ export function DashboardTopActions({
         )}
       </Link>
 
-      <Link href="/settings" className={styles.topAction} aria-label="Ayarlar">
+      <Link href="/settings" className={styles.topAction} aria-label="Settings">
         <Settings size={compact ? 17 : 18} strokeWidth={1.5} aria-hidden />
       </Link>
 

@@ -57,9 +57,9 @@ export function TasteScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Zevkin yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load Taste"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={onRefresh}
         />
       </Screen>
@@ -90,9 +90,9 @@ export function TasteScreen() {
         }
       >
         <FadeIn>
-          <Text variant="eyebrow">Müzik kimliğin</Text>
+          <Text variant="eyebrow">Your musical identity</Text>
           <Text variant="display" style={styles.title}>
-            Zevkin
+            Taste
           </Text>
         </FadeIn>
 
@@ -104,7 +104,7 @@ export function TasteScreen() {
           </View>
         ) : !t || genres.length === 0 ? (
           <View style={styles.preparingWrap}>
-            <PreparingState what="Zevk profilin" />
+            <PreparingState what="Your Taste" />
           </View>
         ) : (
           <>
@@ -113,9 +113,9 @@ export function TasteScreen() {
               {/* Kimlik kartı — bu sayfanın "kim olduğun" anı. `emphasis`
                   ile zeminden en çok ayrışan yüzey (§19.2). */}
               <CinematicCard emphasis style={styles.identity}>
-                <Text variant="eyebrow">Sen kimsin</Text>
+                <Text variant="eyebrow">Who you are</Text>
                 <Text variant="title" style={styles.identityName}>
-                  {chronotype ? CHRONOTYPE_LABEL[chronotype] : 'Dinleyici'}
+                  {chronotype ? CHRONOTYPE_LABEL[chronotype] : 'Listener'}
                 </Text>
                 {chronotype ? (
                   <Text variant="body" color={colors.textSecondary} style={{ marginTop: space[2] }}>
@@ -131,7 +131,7 @@ export function TasteScreen() {
                       ]}
                     />
                     <Text variant="label" color={colors.textSecondary}>
-                      En çok {titleCaseGenre(dominant.genre)} dinliyorsun
+                      You play {titleCaseGenre(dominant.genre)} most
                     </Text>
                   </View>
                 ) : null}
@@ -141,10 +141,10 @@ export function TasteScreen() {
             {/* ── Özet metrikler (2 kart — 3 eşit kart yasağı) ── */}
             <FadeIn delay={80}>
               <View style={styles.tileRow}>
-                <StatTile value={formatNumber(genres.length)} label="Farklı tür" style={styles.tile} />
+                <StatTile value={formatNumber(genres.length)} label="Unique genres" style={styles.tile} />
                 <StatTile
                   value={formatNumber(genreTotal)}
-                  label="Toplam çalma"
+                  label="Total plays"
                   style={styles.tile}
                 />
               </View>
@@ -153,7 +153,7 @@ export function TasteScreen() {
             {/* ── Tür DNA'sı (§3.6) ── */}
             <FadeIn delay={120}>
               <View style={styles.section}>
-                <SectionHeader title="Tür DNA'n" />
+                <SectionHeader title="Your genre DNA" />
                 <Card>
                   {topGenres.map((g, i) => {
                     const share = genreTotal > 0 ? Number(g.play_count) / genreTotal : 0
@@ -175,7 +175,7 @@ export function TasteScreen() {
             {hourly.length > 0 ? (
               <FadeIn delay={160}>
                 <View style={styles.section}>
-                  <SectionHeader title="Günün hangi saatinde" />
+                  <SectionHeader title="Hour of day" />
                   <Card>
                     {/*
                       🔴 FAZ 14.6 — ORTAK BİLEŞEN (§19.5).
@@ -218,17 +218,17 @@ export function TasteScreen() {
               <PressableCard
                 style={styles.linkCard}
                 onPress={() => goToJourneyYears(navigation)}
-                accessibilityLabel="Yıl yıl yolculuğunu aç"
-                accessibilityHint="Her yılın baskın türü, keşif oranı ve hacmi"
+                accessibilityLabel="Open your year-by-year Journey"
+                accessibilityHint="Each year’s dominant genre, discovery rate, and volume"
               >
                 <View style={styles.linkInner}>
                   <View style={styles.linkIcon}>
                     <Ionicons name="trail-sign-outline" size={20} color={colors.textSecondary} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text variant="body">Yıl Yıl Yolculuğun</Text>
+                    <Text variant="body">Your Journey, year by year</Text>
                     <Text variant="label" color={colors.textTertiary} style={{ marginTop: 2 }}>
-                      Her yılın türü, keşfi ve hacmi
+                      Each year’s genre, discovery, and volume
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
@@ -241,17 +241,17 @@ export function TasteScreen() {
               <PressableCard
                 style={styles.linkCard}
                 onPress={() => goToJourneyImmersive(navigation)}
-                accessibilityLabel="Tam yolculuğu aç"
-                accessibilityHint="Tek uzun sahne — yıllar, kırılma ve bugün"
+                accessibilityLabel="Open the full Journey"
+                accessibilityHint="One long scene — the years, the break, and today"
               >
                 <View style={styles.linkInner}>
                   <View style={styles.linkIcon}>
                     <Ionicons name="map-outline" size={20} color={colors.accent} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text variant="body">Tam Yolculuk</Text>
+                    <Text variant="body">Full Journey</Text>
                     <Text variant="label" color={colors.textTertiary} style={{ marginTop: 2 }}>
-                      Journey — tek uzun anlatı sahnesi
+                      Journey — one long story scene
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />

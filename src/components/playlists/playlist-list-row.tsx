@@ -9,7 +9,7 @@ import styles from './playlists.module.css'
 
 function formatLastSync(iso: string): string {
   const d = new Date(iso)
-  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString('en-US', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 interface PlaylistListRowProps {
@@ -20,7 +20,7 @@ export function PlaylistListRow({ playlist }: PlaylistListRowProps) {
   const config = platformConfig[playlist.platform as Platform]
   const platformLabel = config?.label ?? playlist.platform
   const trackLabel =
-    playlist.track_count != null ? `${playlist.track_count} şarkı` : 'Şarkı sayısı yok'
+    playlist.track_count != null ? `${playlist.track_count} tracks` : 'No track count'
   const subtitle = `${trackLabel} · ${platformLabel}`
 
   return (

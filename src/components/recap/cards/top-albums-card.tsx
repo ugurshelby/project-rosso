@@ -44,7 +44,7 @@ export function TopAlbumsCard({ albums }: { albums: TopAlbum[] }) {
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          BAŞTAN SONA DİNLEDİKLERİN
+          ALBUMS YOU FINISHED
         </motion.span>
 
         <ol className={styles.list}>

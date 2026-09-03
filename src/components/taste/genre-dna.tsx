@@ -23,9 +23,9 @@ interface GenreDNAProps {
 const PREVIEW_GENRES: GenreDistribution['genres'] = [
   { genre: 'pop', percentage: 34.2, track_count: 512 },
   { genre: 'hip-hop', percentage: 22.8, track_count: 341 },
-  { genre: 'alternatif', percentage: 16.5, track_count: 247 },
+  { genre: 'alternative', percentage: 16.5, track_count: 247 },
   { genre: 'rock', percentage: 12.1, track_count: 181 },
-  { genre: 'elektronik', percentage: 9.4, track_count: 141 },
+  { genre: 'electronic', percentage: 9.4, track_count: 141 },
   { genre: 'r&b', percentage: 5.0, track_count: 75 },
 ]
 
@@ -38,9 +38,9 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
 
   if (!data.available || data.genres.length === 0) {
     return (
-      <section className={styles.section} aria-label="Tür DNA'sı">
-        <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
-        <LockedPreview label="Dinleme geçmişini yüklediğinde türlerin burada görünecek.">
+      <section className={styles.section} aria-label="Genre DNA">
+        <span className={styles.eyebrow}>Genre DNA</span>
+        <LockedPreview label="Load your listening history to see your genres here.">
           <div className={styles.grid} role="list">
             {PREVIEW_GENRES.map(({ genre, percentage }, index) => {
               const color = getGenreColor(genre)
@@ -81,14 +81,14 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
   const isGrowing = isMature === false && (coveragePct ?? 100) < 90
 
   return (
-    <section className={styles.section} aria-label="Tür DNA'sı">
-      <span className={styles.eyebrow}>Tür DNA&apos;sı</span>
+    <section className={styles.section} aria-label="Genre DNA">
+      <span className={styles.eyebrow}>Genre DNA</span>
       <p className={isGrowing ? styles.hintTight : styles.hint}>
-        En çok dinlediğin {data.genres.length} tür — her biri kendi rengiyle. Detay için dokun.
+        Your top {data.genres.length} genres — each in its own color. Tap for detail.
       </p>
       {isGrowing && (
         <p className={styles.growing} role="status">
-          DNA hesaplanıyor %{Math.round(coveragePct ?? 0)} — kataloğun işlendikçe derinleşiyor.
+          DNA {Math.round(coveragePct ?? 0)}% complete — it deepens as your catalog is processed.
         </p>
       )}
       <div className={styles.grid} role="list">
@@ -129,26 +129,26 @@ export function GenreDNA({ data, coveragePct, isMature }: GenreDNAProps) {
                   aria-hidden="true"
                 />
                 <span className={styles.tapHint} aria-hidden>
-                  {isOpen ? 'kapat ↑' : 'detay ↓'}
+                  {isOpen ? 'close ↑' : 'detail ↓'}
                 </span>
               </button>
               {isOpen && (
                 <div
                   id={`genre-panel-${rank}`}
                   className={styles.accordionPanel}
-                  aria-label={`${genre} detayı`}
+                  aria-label={`${genre} detail`}
                 >
                   <div className={styles.accordionRow}>
-                    <span className={styles.accordionKey}>Dinleme sayısı</span>
-                    <span className={styles.accordionVal}>{track_count.toLocaleString('tr-TR')}</span>
+                    <span className={styles.accordionKey}>Play count</span>
+                    <span className={styles.accordionVal}>{track_count.toLocaleString('en-US')}</span>
                   </div>
                   <div className={styles.accordionRow}>
-                    <span className={styles.accordionKey}>Toplam içinde payı</span>
+                    <span className={styles.accordionKey}>Share of total</span>
                     <span className={styles.accordionVal}>%{percentage.toFixed(1)}</span>
                   </div>
                   <div className={styles.accordionRow}>
-                    <span className={styles.accordionKey}>Sıralaman</span>
-                    <span className={styles.accordionVal}>{rank}. tür{totalPlays > 0 ? ` / ${data.genres.length}` : ''}</span>
+                    <span className={styles.accordionKey}>Your rank</span>
+                    <span className={styles.accordionVal}>#{rank}{totalPlays > 0 ? ` / ${data.genres.length}` : ''}</span>
                   </div>
                 </div>
               )}

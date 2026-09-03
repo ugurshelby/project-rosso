@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const file = formData.get('avatar')
 
   if (!file || typeof file === 'string') {
-    return NextResponse.json({ error: 'Dosya bulunamadı' }, { status: 400 })
+    return NextResponse.json({ error: 'File not found' }, { status: 400 })
   }
 
   const arrayBuffer = await file.arrayBuffer()

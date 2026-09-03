@@ -6,7 +6,7 @@ import { isUuid } from '@/lib/security/route-params'
 export async function DELETE(request: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
+  if (!user) return NextResponse.json({ error: 'You need to sign in.' }, { status: 401 })
 
   const body = await request.json().catch(() => null) as { jobId?: string } | null
   const jobId = body?.jobId
@@ -17,7 +17,7 @@ export async function DELETE(request: NextRequest) {
    * `user_id` ile sınırlı) ama sağlamlık meselesi — geçersiz girdi
    * sınırda durmalı, veritabanında değil.
    */
-  if (!isUuid(jobId)) return NextResponse.json({ error: 'Geçersiz jobId.' }, { status: 400 })
+  if (!isUuid(jobId)) return NextResponse.json({ error: 'Invalid jobId.' }, { status: 400 })
 
   const service = await createServiceClient()
 
@@ -30,7 +30,7 @@ export async function DELETE(request: NextRequest) {
     .single()
 
   if (fetchError || !job) {
-    return NextResponse.json({ error: 'Job bulunamadı.' }, { status: 404 })
+    return NextResponse.json({ error: 'Job not found.' }, { status: 404 })
   }
 
   // Storage ZIP sil (worker zaten siliyor ama failed job'larda kalabilir)

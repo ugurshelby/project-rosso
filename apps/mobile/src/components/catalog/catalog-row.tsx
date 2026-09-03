@@ -117,7 +117,7 @@ export const CatalogRow = React.memo(function CatalogRow({
       <RowPressable
         onPress={onPress}
         accessibilityLabel={rest.subtitle ? `${rest.title}, ${rest.subtitle}` : rest.title}
-        accessibilityHint="Detayını aç"
+        accessibilityHint="Open details"
       >
         <Govde {...rest} tiklanabilir />
       </RowPressable>

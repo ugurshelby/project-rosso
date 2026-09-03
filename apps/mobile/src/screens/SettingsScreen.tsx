@@ -79,10 +79,10 @@ export function SettingsScreen() {
   const versionLabel = buildNo ? `${appVersion} (${buildNo})` : appVersion
 
   function confirmSignOut() {
-    Alert.alert('Çıkış yap', 'Oturumun bu cihazda kapatılacak.', [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert('Sign out', 'Your session will end on this device.', [
+      { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Çıkış yap',
+        text: 'Sign out',
         style: 'destructive',
         onPress: () => {
           setSigningOut(true)
@@ -91,7 +91,7 @@ export function SettingsScreen() {
             .then(({ error }) => {
               // Sunucuya ulaşılamasa bile yerel oturum düşer (auth.tsx). Yine de
               // sessiz kalmayız: kullanıcı ne olduğunu bilsin (§10 hata durumu).
-              if (error) Alert.alert('Çıkış yapıldı', error)
+              if (error) Alert.alert('Signed out', error)
             })
             .finally(() => setSigningOut(false))
         },
@@ -118,14 +118,14 @@ export function SettingsScreen() {
             <View style={styles.errorRow}>
               <Ionicons name="alert-circle-outline" size={20} color={colors.error} />
               <View style={{ flex: 1 }}>
-                <Text variant="body">Hesap bilgilerin yüklenemedi</Text>
+                <Text variant="body">Could not load your account details</Text>
                 <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
-                  Bağlantını kontrol et. Aşağıdaki işlemler yine de çalışır.
+                  Check your connection. The actions below still work.
                 </Text>
               </View>
             </View>
             <Button
-              label="Tekrar dene"
+              label="Try again"
               variant="ghost"
               onPress={() => void account.refetch()}
               style={{ marginTop: space[4] }}
@@ -142,18 +142,18 @@ export function SettingsScreen() {
           <PressableCard
             style={styles.accountCard}
             onPress={() => void openWeb('/settings/profile-info')}
-            accessibilityLabel="Hesabını düzenle — web'de açılır"
+            accessibilityLabel="Edit your account — opens on the web"
           >
             <View style={styles.accountHead}>
               <UserAvatar
                 url={foto.url}
-                name={a?.displayName ?? a?.username ?? 'Rosso Dinleyicisi'}
+                name={a?.displayName ?? a?.username ?? 'Rosso listener'}
                 size={52}
               />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="eyebrow">Hesabın</Text>
+                <Text variant="eyebrow">Your account</Text>
                 <Text variant="heading" style={{ marginTop: 2 }} numberOfLines={1}>
-                  {a?.displayName ?? a?.username ?? 'Rosso Dinleyicisi'}
+                  {a?.displayName ?? a?.username ?? 'Rosso listener'}
                 </Text>
                 {a?.username ? (
                   <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
@@ -176,7 +176,7 @@ export function SettingsScreen() {
             ) : null}
             {a?.createdAt ? (
               <Text variant="eyebrow" style={{ marginTop: space[1] }}>
-                {formatDate(a.createdAt)} tarihinde katıldın
+                Joined {formatDate(a.createdAt)}
               </Text>
             ) : null}
           </PressableCard>
@@ -188,14 +188,14 @@ export function SettingsScreen() {
 
             ⚠ 3 eşit kart YASAK (§3) — `BentoRow` en fazla 2 hücre alır. */}
         <View style={styles.section}>
-          <SectionHeader title="Uygulama" />
+          <SectionHeader title="App" />
           <BentoGrid>
             <BentoRow>
               <BentoTile
                 icon="link-outline"
                 eyebrow="Veri"
-                title="Veri & Bağlantılar"
-                desc="Spotify bağlantısı, eşitleme"
+                title="Data & connections"
+                desc="Spotify connection, sync"
                 onPress={() => navigation.navigate('Data')}
               />
               {/* 🔴 FAZ 10.7/12.6: eskiden `goToCreatePlaylist()` idi — başka
@@ -204,7 +204,7 @@ export function SettingsScreen() {
               <BentoTile
                 icon="repeat-outline"
                 eyebrow="Otomasyon"
-                title="Otomasyonlar"
+                title="Automations"
                 desc="Otomatik listeler, kurallar"
                 onPress={() => navigation.navigate('Automations')}
               />
@@ -213,15 +213,15 @@ export function SettingsScreen() {
               <BentoTile
                 icon="person-circle-outline"
                 eyebrow="Profil"
-                title="Kişisel Bilgiler"
-                desc="Web'de açılır"
+                title="Personal info"
+                desc="Opens on the web"
                 onPress={() => void openWeb('/settings/profile-info')}
               />
               <BentoTile
                 icon="lock-closed-outline"
                 eyebrow="Gizlilik"
-                title="Tercihler"
-                desc="Web'de açılır"
+                title="Preferences"
+                desc="Opens on the web"
                 onPress={() => void openWeb('/settings/privacy')}
               />
             </BentoRow>
@@ -230,35 +230,35 @@ export function SettingsScreen() {
 
         {/* ── Hesap yönetimi (web'de) ── */}
         <View style={styles.section}>
-          <SectionHeader title="Hesap yönetimi" />
+          <SectionHeader title="Account" />
           <Card>
             {/* Profil ve Gizlilik yukarıdaki bento'ya taşındı. */}
             <SettingRow
               icon="download-outline"
-              title="Verilerimi indir"
-              subtitle="KVKK dışa aktarma — web'de açılır"
+              title="Download my data"
+              subtitle="Data export — opens on the web"
               onPress={() => void openWeb('/settings/export')}
             />
           </Card>
           <Text variant="label" color={colors.textTertiary} style={styles.note}>
-            Hesap silme ve veri dışa aktarma gibi geri alınamaz işlemler
-            güvenlik için yalnız web üzerinden yapılır.
+            Irreversible actions like deleting your account or exporting data
+            are done on the web only, for safety.
           </Text>
         </View>
 
         {/* ── Yardım ── */}
         <View style={styles.section}>
-          <SectionHeader title="Yardım" />
+          <SectionHeader title="Help" />
           <Card>
             <SettingRow
               icon="help-circle-outline"
-              title="Yardım merkezi"
+              title="Help center"
               onPress={() => void openWeb('/help')}
             />
             <Divider />
             <SettingRow
               icon="document-text-outline"
-              title="Gizlilik politikası"
+              title="Privacy policy"
               onPress={() => void openWeb('/privacy')}
             />
           </Card>
@@ -268,15 +268,15 @@ export function SettingsScreen() {
             Web'de bento'nun TAM GENİŞLİK kartı; mobilde yoktu. Kullanıcı
             hangi platformun bağlı olduğunu Ayarlar'da göremiyordu. */}
         <View style={styles.section}>
-          <SectionHeader title="Bağlantılar" />
+          <SectionHeader title="Connections" />
           <CinematicCard bezel>
             {platforms.isLoading ? (
               <Text variant="label" color={colors.textTertiary}>
-                Yükleniyor…
+                Loading…
               </Text>
             ) : (platforms.data ?? []).length === 0 ? (
               <Text variant="label" color={colors.textTertiary}>
-                Bağlı platform yok. Veri &amp; Bağlantılar&apos;dan ekleyebilirsin.
+                No connected platforms. You can add one from Data &amp; connections.
               </Text>
             ) : (
               (platforms.data ?? []).map((pl, i) => (
@@ -292,20 +292,20 @@ export function SettingsScreen() {
                     </Text>
                     <Text variant="eyebrow" style={{ marginTop: 2 }}>
                       {pl.lastSyncedAt
-                        ? `${formatRelativeTime(pl.lastSyncedAt)} eşitlendi`
-                        : 'Henüz eşitlenmedi'}
+                        ? `synced ${formatRelativeTime(pl.lastSyncedAt)}`
+                        : 'Not synced yet'}
                     </Text>
                   </View>
                   <StatusPill
-                    label={pl.connected ? 'Bağlı' : 'Pasif'}
+                    label={pl.connected ? 'Connected' : 'Idle'}
                     tone={pl.connected ? 'active' : 'neutral'}
                   />
                 </View>
               ))
             )}
             <Text variant="label" color={colors.textTertiary} style={styles.note}>
-              Bağlantı kaldırınca geçmiş korunur; o platforma bağlı özellikler
-              kilitlenir.
+              If you disconnect, history is kept; features tied to that platform
+              lock.
             </Text>
           </CinematicCard>
         </View>
@@ -313,7 +313,7 @@ export function SettingsScreen() {
         {/* ── Oturum (başparmak bölgesinde, §5) ── */}
         <View style={styles.section}>
           <Button
-            label="Çıkış yap"
+            label="Sign out"
             variant="danger"
             icon="log-out-outline"
             loading={signingOut}
@@ -327,12 +327,12 @@ export function SettingsScreen() {
             kapsam kararı) ama kullanıcı bunun VAR olduğunu ve nereden
             yapılacağını görmeli. Gizlemek, aramaya zorlamaktır. */}
         <View style={styles.section}>
-          <SectionHeader title="Tehlike bölgesi" />
+          <SectionHeader title="Danger zone" />
           <Card>
             <SettingRow
               icon="trash-outline"
-              title="Hesabı sil"
-              subtitle="Geri alınamaz — web'de açılır"
+              title="Delete account"
+              subtitle="Cannot be undone — opens on the web"
               onPress={() => void openWeb('/settings')}
             />
           </Card>

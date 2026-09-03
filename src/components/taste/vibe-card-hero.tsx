@@ -31,7 +31,7 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
   const narrative = getVibeCardNarrative(vibeCardId)
 
   return (
-    <section className={styles.card} aria-label="Vibe Kartı">
+    <section className={styles.card} aria-label="Vibe card">
       {/* Progressive blur sahnesi (design-techniques/progressive-blur-card-design.md):
           sanat eseri kare çerçevede; TEK katman blur+gradient+mask — etiket her
           görselde garantili kontrastla okunur, görselin en fazla ~%38'i kapanır. */}
@@ -45,11 +45,11 @@ export function VibeCardHero({ seed, vibeCardId: matched }: VibeCardHeroProps) {
         <VibeCardArt id={vibeCardId} sizes="(min-width: 768px) 420px, 100vw" />
         <div className={styles.blurLayer} aria-hidden />
         <div className={styles.overlayText}>
-          <p className={styles.eyebrow}>Kalıcı Kimlik</p>
+          <p className={styles.eyebrow}>Lasting identity</p>
         </div>
       </div>
       <div className={styles.textCol}>
-        <p className={styles.textColEyebrow}>Senin Kimlik Kartın</p>
+        <p className={styles.textColEyebrow}>Your identity card</p>
         <h2 className={styles.textColName}>{vibeCard.nameTr}</h2>
         <p className={styles.desc}>{narrative}</p>
       </div>

@@ -16,7 +16,7 @@ export interface NumberOneData {
   trackImageUrl?: string | null
 }
 
-const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
 
 export function NumberOneCard({ data }: { data: NumberOneData }) {
   const reduced = useReducedMotion()
@@ -55,7 +55,7 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
                 />
               </span>
               <p className={styles.hours}>{nf.format(data.artistHours!)}</p>
-              <span className={styles.unit}>saat · sanatçı</span>
+              <span className={styles.unit}>hours · artist</span>
               <p className={styles.name}>{data.artistName}</p>
             </div>
           ) : null}
@@ -77,7 +77,7 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
               <p className={showArtist ? styles.hoursSm : styles.hours}>
                 {nf.format(data.trackHours!)}
               </p>
-              <span className={styles.unit}>saat · şarkı</span>
+              <span className={styles.unit}>hours · track</span>
               <p className={styles.name}>{data.trackTitle}</p>
               {data.trackArtist ? (
                 <p className={styles.subname}>{data.trackArtist}</p>

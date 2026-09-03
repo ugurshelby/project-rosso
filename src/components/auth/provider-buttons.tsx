@@ -52,7 +52,7 @@ export function ProviderButtons({ next }: { next?: string }) {
         <span>Veya</span>
       </div>
 
-      <div className={styles.providerList} role="group" aria-label="Diğer giriş yolları">
+      <div className={styles.providerList} role="group" aria-label="Other sign-in methods">
         {providers.map((p) =>
           p.ready ? (
             <a
@@ -86,7 +86,7 @@ export function ProviderButtons({ next }: { next?: string }) {
             >
               <ProviderIcon id={p.id} />
               <span>{p.label} ile devam et</span>
-              <span className={styles.providerSoon}>yakında</span>
+              <span className={styles.providerSoon}>soon</span>
             </button>
           )
         )}

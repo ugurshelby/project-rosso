@@ -17,8 +17,8 @@ export default async function PrivacySettingsPage() {
   return (
     <>
       <PageHeader
-        title="Gizlilik & Güvenlik"
-        subtitle="Keşfedilme, veri rızaları ve engellediklerin"
+        title="Privacy & security"
+        subtitle="Discoverability, data consents, and people you’ve blocked"
       />
       <PrivacyClient
         initialBlocked={blocked}

@@ -27,7 +27,7 @@ export function RecapStreakCard({ data }: { data: RecapStreak }) {
         <View style={styles.heroBlock}>
           <View style={styles.heroGlow} pointerEvents="none" />
           <HeroNumber value={data.days} fontSize={heroSize} reduced={reduced} />
-          <Text style={styles.label}>{trUpper('gün ara vermeden')}</Text>
+          <Text style={styles.label}>{trUpper('days without a break')}</Text>
         </View>
 
         <Text style={styles.range}>

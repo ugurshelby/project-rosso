@@ -5,8 +5,8 @@ export interface ErrorCardProps {
 }
 
 export function ErrorCard({
-  message = 'Bir hata oluştu',
-  description = 'Lütfen tekrar dene.',
+  message = 'Something went wrong',
+  description = 'Please try again.',
   onDismiss,
 }: ErrorCardProps) {
   return (

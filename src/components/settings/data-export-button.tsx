@@ -50,9 +50,9 @@ export function DataExportButton({ className, iconClassName, labelClassName }: {
   }
 
   const label =
-    state === 'working' ? 'Verilerin hazırlanıyor…'
-    : state === 'done' ? 'İndirildi'
-    : state === 'error' ? 'Olmadı, tekrar dene'
+    state === 'working' ? 'Preparing your data…'
+    : state === 'done' ? 'Downloaded'
+    : state === 'error' ? 'Didn’t work, try again'
     : 'Verilerimi talep et'
 
   const icon =

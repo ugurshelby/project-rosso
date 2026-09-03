@@ -38,9 +38,9 @@ export function MoodScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Anlar yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load Moments"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void hazir.refetch()}
         />
       </Screen>
@@ -66,11 +66,11 @@ export function MoodScreen() {
           <Text variant="eyebrow">ANLAR</Text>
           {/* Web'in başlığıyla birebir — §0 */}
           <Text variant="display" style={styles.title} numberOfLines={2}>
-            Gününün Farklı Sen&apos;leri
+            The different yous of your day
           </Text>
           <Text variant="body" color={colors.textSecondary} style={styles.subtitle}>
-            Rosso, dinleme örüntünden gününün anlarını çıkardı. Her biri senin
-            verinden — kimsenin değil.
+            Rosso pulled moments of your day from your listening pattern. Each one is from your
+            data — nobody else’s.
           </Text>
         </FadeIn>
 
@@ -136,7 +136,7 @@ function MoodCard({
           {/* §19.7: hazır değilse "hazırlanıyor" demek DOĞRU — paket
               gerçekten üretilmemiş. Yalan olan, yazılmamış ekranda
               aynı mesajı göstermekti. */}
-          {hazir ? mood.tagline : 'Hazırlanıyor — dinleme verin işlendikçe belirecek.'}
+          {hazir ? mood.tagline : 'Preparing — it will appear as your listening data is processed.'}
         </Text>
       </View>
     </>

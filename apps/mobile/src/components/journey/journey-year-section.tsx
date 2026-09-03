@@ -16,7 +16,7 @@ import type { JourneyCover, JourneyYear } from '@/lib/journey-types'
 import { colors, radius, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 /**
  * Tek yıl bölümü — web journey-view yıl hücresi (MJ-3).
@@ -62,7 +62,7 @@ export function JourneyYearSection({
         {(year.isBreakpoint || microMilestones.length > 0) && (
           <View style={styles.milestones}>
             {year.isBreakpoint ? (
-              <Text variant="eyebrow" color={accentColor}>Kırılma yılı</Text>
+              <Text variant="eyebrow" color={accentColor}>Breakpoint year</Text>
             ) : null}
             {microMilestones.map((m) => (
               <Text key={m} variant="label" color={colors.textTertiary}>{m}</Text>
@@ -74,7 +74,7 @@ export function JourneyYearSection({
       <View style={styles.bento}>
         {/* Tür hero */}
         <View style={styles.cell}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Dinlediğin türler</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Genres you played</Text>
           {/* ⚠ §19.6 denetim boşluğu (2026-08-09 gözden geçirme): bu stil
               28px — kural "≥28px zorunlu koruma" diyor — ama `variant="heading"`
               otomatik ölçeklenen üçlüye (display/title/num) girmiyordu. Uzun
@@ -89,7 +89,7 @@ export function JourneyYearSection({
             {year.genreLabel || '—'}
           </Text>
           <Text variant="label" color={colors.textTertiary}>
-            {nf.format(year.genreVariety)} farklı tür
+            {nf.format(year.genreVariety)} unique genres
           </Text>
           <View style={styles.bars}>
             {year.genreBreakdown.map((g, gi) => (
@@ -119,15 +119,15 @@ export function JourneyYearSection({
 
         {/* Keşif */}
         <View style={styles.cell}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Keşif</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Discovery</Text>
           <Text variant="num" style={styles.bigNum}>{formatPercent(year.discoveryRate)}</Text>
           <View style={styles.signalRow}>
-            <SignalStat value={nf.format(year.newArtistCount)} label="yeni sanatçı" />
-            <SignalStat value={nf.format(year.artistCount)} label="toplam sanatçı" />
+            <SignalStat value={nf.format(year.newArtistCount)} label="new artists" />
+            <SignalStat value={nf.format(year.artistCount)} label="total artists" />
           </View>
           {prevYear ? (
             <Text variant="label" color={colors.textTertiary} style={styles.delta}>
-              {year.discoveryRate < prevYear.discoveryRate ? '↓' : '↑'} geçen yıl{' '}
+              {year.discoveryRate < prevYear.discoveryRate ? '↓' : '↑'} vs last year{' '}
               {formatPercent(prevYear.discoveryRate)}
             </Text>
           ) : null}
@@ -138,19 +138,19 @@ export function JourneyYearSection({
           <Text variant="eyebrow" color={colors.textTertiary}>Dinleme</Text>
           <Text variant="num" style={styles.bigNum}>
             {formatNumber(year.playCount)}
-            <Text variant="label" color={colors.textSecondary}> çalma</Text>
+            <Text variant="label" color={colors.textSecondary}> plays</Text>
           </Text>
           <View style={styles.signalRow}>
-            <SignalStat value={formatMinutesHuman(year.totalMinutes)} label="süre" />
-            <SignalStat value={nf.format(year.trackCount)} label="şarkı" />
-            <SignalStat value={nf.format(year.artistCount)} label="sanatçı" />
+            <SignalStat value={formatMinutesHuman(year.totalMinutes)} label="time" />
+            <SignalStat value={nf.format(year.trackCount)} label="song" />
+            <SignalStat value={nf.format(year.artistCount)} label="artist" />
           </View>
         </View>
 
         {/* Podyum + şerit */}
         {covers.length > 0 ? (
           <View style={styles.cellMosaic}>
-            <Text variant="eyebrow" color={colors.textTertiary}>O yılın yüzleri</Text>
+            <Text variant="eyebrow" color={colors.textTertiary}>That year's faces</Text>
             {podiumCovers ? (
               <JourneyPodium covers={podiumCovers} accentColor={accentColor} />
             ) : null}

@@ -29,22 +29,22 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <PageHeader title={name} subtitle="Müzik karakterin burada." />
+      <PageHeader title={name} subtitle="Your music character lives here." />
       <div className={styles.bentoGrid}>
         <Link href="/taste" className={`${styles.bentoCardLink} ${styles.bentoCardHalf}`}>
           <p className={styles.bentoEyebrow}>Zevk</p>
           <h2 className={styles.bentoTitle}>Zevkin</h2>
-          <p className={styles.bentoDesc}>Bugün nasılsın, nasıl biri oldun.</p>
+          <p className={styles.bentoDesc}>How are you today, who have you become.</p>
         </Link>
         <Link href="/journey" className={`${styles.bentoCardLink} ${styles.bentoCardHalf}`}>
-          <p className={styles.bentoEyebrow}>İmza</p>
+          <p className={styles.bentoEyebrow}>Signature</p>
           <h2 className={styles.bentoTitle}>Yolculuk</h2>
-          <p className={styles.bentoDesc}>Yılların izi, unuttuğun hâller.</p>
+          <p className={styles.bentoDesc}>Years of traces, the selves you forgot.</p>
         </Link>
         <Link href="/settings" className={`${styles.bentoCardLink} ${styles.bentoCardFull}`}>
           <p className={styles.bentoEyebrow}>Hesap</p>
-          <h2 className={styles.bentoTitle}>Ayarlar</h2>
-          <p className={styles.bentoDesc}>Bağlantı, veri, hesap.</p>
+          <h2 className={styles.bentoTitle}>Settings</h2>
+          <p className={styles.bentoDesc}>Connection, data, account.</p>
         </Link>
       </div>
     </>

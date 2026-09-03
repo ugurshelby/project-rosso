@@ -10,7 +10,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { colors, fontSize, space } from '@/theme/tokens'
 import { fontFamily } from '@/theme/fonts'
 
-const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })
 
 export function RecapNumberOneCard({ data }: { data: RecapNumberOne }) {
   const reduced = usePrefersReducedMotion()
@@ -34,13 +34,13 @@ export function RecapNumberOneCard({ data }: { data: RecapNumberOne }) {
     <RecapCardFrame style={recapCardChrome.pad}>
       <RecapCardGlow />
       <Animated.View style={[styles.content, { opacity, transform: [{ translateY }] }]}>
-        <Text style={styles.eyebrow}>#1&apos;E AYIRDIĞIN SÜRE</Text>
+        <Text style={styles.eyebrow}>#1 TIME YOU GAVE</Text>
 
         {showArtist ? (
           <View style={styles.block}>
             <RecapImage uri={data.artistImageUrl} style={styles.avatar} contentFit="cover" />
             <RecapBigText style={styles.hours}>{nf.format(data.artistHours!)}</RecapBigText>
-            <Text style={styles.unit}>SAAT · SANATÇI</Text>
+            <Text style={styles.unit}>HOURS · ARTIST</Text>
             <RecapBigText style={styles.name}>{data.artistName}</RecapBigText>
           </View>
         ) : null}
@@ -55,7 +55,7 @@ export function RecapNumberOneCard({ data }: { data: RecapNumberOne }) {
             <RecapBigText style={showArtist ? styles.hoursSm : styles.hours}>
               {nf.format(data.trackHours!)}
             </RecapBigText>
-            <Text style={styles.unit}>SAAT · ŞARKI</Text>
+            <Text style={styles.unit}>HOURS · SONG</Text>
             <RecapBigText style={styles.name}>{data.trackTitle}</RecapBigText>
             {data.trackArtist ? <Text style={styles.subname}>{data.trackArtist}</Text> : null}
           </View>

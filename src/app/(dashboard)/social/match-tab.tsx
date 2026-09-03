@@ -46,7 +46,7 @@ export function MatchTab({
               s.candidateId === candidateId ? { ...s, state: 'requested' } : s,
             ),
           )
-          toast('success', 'İstek gönderildi.')
+          toast('success', 'Request sent.')
         } else {
           toast('error', res.error)
         }
@@ -67,7 +67,7 @@ export function MatchTab({
           setSuggestions((prev) =>
             prev.filter((s) => s.candidateId !== candidateId),
           )
-          toast('info', 'Geçildi.')
+          toast('info', 'Passed.')
         } else {
           toast('error', res.error)
         }
@@ -104,7 +104,7 @@ export function MatchTab({
       const res = await dismissSuggestion(aday.candidateId)
       if (res.ok) {
         setSuggestions((prev) => prev.filter((s) => s.candidateId !== aday.candidateId))
-        toast('info', 'Öneri kaldırıldı.')
+        toast('info', 'Suggestion removed.')
       } else {
         toast('error', res.error)
       }
@@ -121,12 +121,12 @@ export function MatchTab({
       </div>
 
       {/* ── Eşleşmeler (üst bölüm) ── */}
-      <section id="panel-match" aria-label="Günlük eşleşmeler" className={styles.panel}>
-        <h2 className={styles.sectionTitle}>Eşleşmeler</h2>
+      <section id="panel-match" aria-label="Daily matches" className={styles.panel}>
+        <h2 className={styles.sectionTitle}>Matches</h2>
           {slots.length === 0 ? (
             <EmptyState
               icon={<Heart size={28} strokeWidth={1.25} aria-hidden />}
-              title="Bugünlük eşleşme yok"
+              title="No matches for today"
               body="Her gün en uyumlu 5 kişiyi burada gösteriyoruz. Yarın yeni yüzler için tekrar uğra."
             />
           ) : (
@@ -147,12 +147,12 @@ export function MatchTab({
       {/* ── Öneriler (alt bölüm — kaydırınca gelir) ──
           Efendim kararı 2026-08-07: eşleşmeler bitince öneriler AYNI
           sekmede alt alta devam eder; ayrı sekme değil. */}
-      <section id="panel-suggest" aria-label="Öneriler" className={styles.panel}>
-        <h2 className={styles.sectionTitle}>Öneriler</h2>
+      <section id="panel-suggest" aria-label="Suggestions" className={styles.panel}>
+        <h2 className={styles.sectionTitle}>Suggestions</h2>
           {suggestions.length === 0 ? (
             <EmptyState
               icon={<Sparkles size={28} strokeWidth={1.25} aria-hidden />}
-              title="Henüz öneri yok"
+              title="No suggestions yet"
               body="Zevk profilin olgunlaştıkça daha fazla kişiyi burada göreceksin."
             />
           ) : (
@@ -175,20 +175,20 @@ export function MatchTab({
       <Modal
         open={onayBekleyen !== null}
         onClose={() => setOnayBekleyen(null)}
-        title="Bu öneriyi kaldır?"
+        title="Remove this suggestion?"
       >
         <p className={styles.lede}>
           <strong>
-            {onayBekleyen?.displayName ?? onayBekleyen?.username ?? 'Bu kişi'}
+            {onayBekleyen?.displayName ?? onayBekleyen?.username ?? 'This person'}
           </strong>{' '}
           önerilerinde bir daha gösterilmeyecek. Eşleşmelerini etkilemez.
         </p>
         <div className={styles.actions}>
           <Button variant="ghost" onClick={() => setOnayBekleyen(null)}>
-            Vazgeç
+            Cancel
           </Button>
           <Button variant="danger" onClick={onayla}>
-            Kaldır
+            Remove
           </Button>
         </div>
       </Modal>
@@ -247,7 +247,7 @@ function AffinityBlock({
   if (affinityPct == null) {
     return (
       <div className={styles.affinity}>
-        <p className={styles.bio}>Henüz yeterli ortak nokta yok.</p>
+        <p className={styles.bio}>Not enough in common yet.</p>
       </div>
     )
   }
@@ -264,12 +264,12 @@ function AffinityBlock({
         <div className={styles.overlaps}>
           <div className={styles.overlap}>
             <span className={styles.overlapValue}>{sharedTrackCount ?? 0}</span>
-            <span className={styles.overlapLabel}>Ortak Şarkı</span>
+            <span className={styles.overlapLabel}>Shared track</span>
           </div>
           <div className={styles.overlapDivider} aria-hidden="true" />
           <div className={styles.overlap}>
             <span className={styles.overlapValue}>{sharedArtistCount ?? 0}</span>
-            <span className={styles.overlapLabel}>Ortak Sanatçı</span>
+            <span className={styles.overlapLabel}>Shared artist</span>
           </div>
         </div>
       )}
@@ -334,7 +334,7 @@ function CardActions({
   if (requested) {
     return (
       <div className={styles.actions}>
-        <span className={styles.requestedBadge}>İstek gönderildi</span>
+        <span className={styles.requestedBadge}>Request sent</span>
       </div>
     )
   }
@@ -348,7 +348,7 @@ function CardActions({
         onClick={() => onRequest(candidateId)}
         aria-label={`${displayName} ile tanış`}
       >
-        Tanış
+        Meet
       </Button>
       <Button
         variant="ghost"
@@ -357,7 +357,7 @@ function CardActions({
         onClick={() => onPass(candidateId)}
         aria-label={`${displayName} kişisini geç`}
       >
-        Geç
+        Pass
       </Button>
     </div>
   )
@@ -434,7 +434,7 @@ function SuggestionCard({
   return (
     <article className={styles.suggestCard}>
       {candidate.source === 'contrast' && (
-        <span className={styles.discoveryTag}>Keşif önerisi</span>
+        <span className={styles.discoveryTag}>Discovery suggestion</span>
       )}
       <div className={styles.suggestTop}>
         <Link href={`/u/${candidate.username}`} className={styles.suggestPeer} aria-label={`${name} profilini gör`}>

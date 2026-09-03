@@ -45,8 +45,8 @@ export function BentoRow({
     // Sessizce kırpmak yerine uyar: 3 eşit kart bir TASARIM hatasıdır,
     // düzen hatası değil — geliştirici bunu bilerek çözmeli.
     console.warn(
-      '[BentoRow] En fazla 2 hücre alır (3 eşit kart yasağı, mobil-design.md §3). ' +
-        `${cocuklar.length} hücre verildi — fazlası çizilmedi.`,
+      '[BentoRow] Takes at most 2 cells (no 3 equal cards, mobil-design.md §3). ' +
+        `${cocuklar.length} cells given — extras were not drawn.`,
     )
   }
 

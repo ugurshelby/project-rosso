@@ -48,9 +48,9 @@ export function AlbumDetailScreen({ route }: Props) {
       <Screen>
         <EmptyState
           tone="error"
-          title="Albüm yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load album"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void album.refetch()}
         />
       </Screen>
@@ -65,8 +65,8 @@ export function AlbumDetailScreen({ route }: Props) {
             albüm katalogda gerçekten bulunamadı. Farklı durum, farklı yüzey. */}
         <EmptyState
           icon="disc-outline"
-          title="Albüm bulunamadı"
-          body={`"${albumName}" katalogda eşleşmedi. Şarkı bilgisi eksik olabilir.`}
+          title="Album not found"
+          body={`"${albumName}" did not match the catalog. Track info may be missing.`}
         />
       </Screen>
     )
@@ -83,7 +83,7 @@ export function AlbumDetailScreen({ route }: Props) {
           <View style={styles.hero}>
             <CoverArt url={a.imageUrl} title={a.name} subtitle={a.artistName} size={148} />
             <Text variant="eyebrow" style={{ marginTop: space[5] }}>
-              ALBÜM
+              ALBUM
             </Text>
             {/* `title` varyantı §19.6 gereği kendiliğinden ölçekleniyor;
                 iki satıra izin veriyoruz çünkü albüm adları uzun olabilir. */}
@@ -98,9 +98,9 @@ export function AlbumDetailScreen({ route }: Props) {
 
             <Text variant="eyebrow" style={{ marginTop: space[3] }}>
               {[
-                `${formatNumber(a.tracks.length)} şarkı`,
+                `${formatNumber(a.tracks.length)} songs`,
                 a.releaseYear ? String(a.releaseYear) : null,
-                a.playCount > 0 ? `${formatNumber(a.playCount)} çalma` : null,
+                a.playCount > 0 ? `${formatNumber(a.playCount)} plays` : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}

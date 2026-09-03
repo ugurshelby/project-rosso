@@ -82,9 +82,9 @@ describe('peakMonth — tek vurgu noktası', () => {
 
 describe('monthLabel — Türkçe ay etiketi', () => {
   it('ay adını Türkçe verir', () => {
-    expect(monthLabel('2024-07-01')).toBe('Temmuz 2024')
-    expect(monthLabel('2020-10-01')).toBe('Ekim 2020')
-    expect(monthLabel('2026-06-01')).toBe('Haziran 2026')
+    expect(monthLabel('2024-07-01')).toBe('July 2024')
+    expect(monthLabel('2020-10-01')).toBe('October 2020')
+    expect(monthLabel('2026-06-01')).toBe('June 2026')
   })
 
   it('bozuk girdide çökmez, ham değeri döndürür', () => {

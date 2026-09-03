@@ -55,7 +55,7 @@ describe('buildNotificationItems', () => {
 
   it('birden çok okunmamışta SAYI gösterilir', () => {
     const r = buildNotificationItems([sohbet({ unreadCount: 4 })], [], [])
-    expect(r[0]?.body).toBe('4 okunmamış mesaj')
+    expect(r[0]?.body).toBe('4 unread messages')
   })
 
   it('mesaj satırı sohbete derin bağlanır', () => {
@@ -67,8 +67,8 @@ describe('buildNotificationItems', () => {
   it('uyum yüzdesi varsa metne girer, yoksa nötr cümle', () => {
     const a = buildNotificationItems([], [eslesme({ affinityPct: 87 })], [])
     const b = buildNotificationItems([], [eslesme({ affinityPct: null })], [])
-    expect(a[0]?.body).toContain('%87')
-    expect(b[0]?.body).toBe('Sana eşleşme isteği gönderdi')
+    expect(a[0]?.body).toContain('87%')
+    expect(b[0]?.body).toBe('Sent you a match request')
   })
 
   it('üç kaynak YENİ → ESKİ sıralanır', () => {
@@ -117,6 +117,6 @@ describe('kisiAdi', () => {
   it('ad → kullanıcı adı → nötr sırasıyla düşer', () => {
     expect(kisiAdi('Ferzan', 'ferzan')).toBe('Ferzan')
     expect(kisiAdi(null, 'ferzan')).toBe('ferzan')
-    expect(kisiAdi(null, null)).toBe('Bir dinleyici')
+    expect(kisiAdi(null, null)).toBe('A listener')
   })
 })

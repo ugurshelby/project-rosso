@@ -89,7 +89,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Ayarlar" subtitle="Hesap tercihleri" />
+      <PageHeader title="Settings" subtitle="Hesap tercihleri" />
 
       <div className={styles.bentoGrid}>
 
@@ -109,7 +109,7 @@ export default async function SettingsPage() {
 
         {/* ── Gizlilik — sağ ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
-          <p className={styles.bentoEyebrow}>Gizlilik</p>
+          <p className={styles.bentoEyebrow}>Privacy</p>
           <h2 className={styles.bentoTitle}>Tercihler</h2>
           <div className={styles.bentoContent}>
             <PrivacyToggles
@@ -122,7 +122,7 @@ export default async function SettingsPage() {
         {/* ── Kişisel Bilgiler → link kart (geniş) ── */}
         <Link href="/settings/profile-info" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
           <p className={styles.bentoEyebrow}>Profil</p>
-          <h2 className={styles.bentoTitle}>Kişisel Bilgiler</h2>
+          <h2 className={styles.bentoTitle}>Personal info</h2>
           <p className={styles.bentoDesc}>
             Konum, ilgi alanları, üniversite/meslek ve müzik soruların
           </p>
@@ -141,9 +141,9 @@ export default async function SettingsPage() {
         {/* ── Veri & Bağlantılar → link kart ── */}
         <Link href="/data" className={styles.bentoCardLink}>
           <p className={styles.bentoEyebrow}>Veri</p>
-          <h2 className={styles.bentoTitle}>Veri & Bağlantılar</h2>
+          <h2 className={styles.bentoTitle}>Data & connections</h2>
           <p className={styles.bentoDesc}>
-            Platform bağlantıları ve Spotify geçmişi
+            Platform connections and Spotify history
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -154,8 +154,8 @@ export default async function SettingsPage() {
 
         {/* ── Platform bağlantıları (bozuk Apple kaldırma burada) ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardFull}>
-          <p className={styles.bentoEyebrow}>Bağlantılar</p>
-          <h2 className={styles.bentoTitle}>Platform bağlantıları</h2>
+          <p className={styles.bentoEyebrow}>Connections</p>
+          <h2 className={styles.bentoTitle}>Platform connections</h2>
           <p className={styles.bentoDesc}>
             Bağlantı kaldırınca geçmiş korunur; o platforma bağlı özellikler kilitlenir.
           </p>
@@ -168,12 +168,12 @@ export default async function SettingsPage() {
 
       {/* ── Aksiyonlar bölümü ── */}
       <div className={styles.actionsSection}>
-        <p className={styles.actionsSectionLabel}>Diğer</p>
+        <p className={styles.actionsSectionLabel}>Other</p>
         <div className={styles.actionsList}>
 
           <Link href="/help" className={styles.actionItem}>
             <HelpCircle size={16} className={styles.actionIcon} aria-hidden />
-            <span className={styles.actionLabel}>Yardım</span>
+            <span className={styles.actionLabel}>Help</span>
             <ChevronRight size={13} className={styles.actionExternal} aria-hidden />
           </Link>
 
@@ -188,12 +188,12 @@ export default async function SettingsPage() {
 
       {/* ── Tehlike bölgesi — en alt ── */}
       <div className={styles.dangerSection}>
-        <p className={styles.dangerSectionLabel}>Tehlike Bölgesi</p>
+        <p className={styles.dangerSectionLabel}>Danger zone</p>
         <div className={styles.dangerCard}>
           <div className={styles.dangerCardHeader}>
-            <p className={styles.dangerCardTitle}>Hesabı sil</p>
+            <p className={styles.dangerCardTitle}>Delete account</p>
             <p className={styles.dangerCardDesc}>
-              Hesabın ve tüm verin kalıcı olarak silinir. Bu işlem geri alınamaz.
+              Your account and all of your data are permanently deleted. This can’t be undone.
             </p>
           </div>
           <DeleteAccount />

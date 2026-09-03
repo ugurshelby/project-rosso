@@ -31,7 +31,7 @@ export function RecapObsessionCard({ data }: { data: RecapObsession }) {
       <RecapCardGlow />
       <Animated.View style={[styles.content, { opacity, transform: [{ translateY }] }]}>
         <View style={styles.hero}>
-          <Text style={styles.eyebrow}>SAPLANDIĞIN ŞARKI</Text>
+          <Text style={styles.eyebrow}>THE SONG YOU LOCKED ONTO</Text>
 
           <View style={styles.coverWrap}>
             {data.image_url ? (
@@ -40,7 +40,7 @@ export function RecapObsessionCard({ data }: { data: RecapObsession }) {
                 style={styles.cover}
                 contentFit="contain"
                 cachePolicy="memory-disk"
-                accessibilityLabel={`${data.title} kapağı`}
+                accessibilityLabel={`${data.title} cover`}
               />
             ) : (
               <View style={styles.coverFallback}>
@@ -54,10 +54,10 @@ export function RecapObsessionCard({ data }: { data: RecapObsession }) {
         </View>
 
         <View style={styles.statsBand}>
-          <StatCell value={formatNumber(data.peak_window_plays)} label="kez · 30 günde" />
-          <StatCell value={formatNumber(data.plays)} label="toplam çalma" />
-          <StatCell value={data.hours.toFixed(1)} label="saat" />
-          {donem ? <StatCell value={donem} label="zirve ay" wide /> : null}
+          <StatCell value={formatNumber(data.peak_window_plays)} label="plays · in 30 days" />
+          <StatCell value={formatNumber(data.plays)} label="total plays" />
+          <StatCell value={data.hours.toFixed(1)} label="hours" />
+          {donem ? <StatCell value={donem} label="peak month" wide /> : null}
         </View>
       </Animated.View>
     </RecapCardFrame>
@@ -76,7 +76,7 @@ function StatCell({
   return (
     <View style={[styles.statCell, wide && styles.statWide]}>
       <Text style={wide ? styles.statValueSm : styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label.toLocaleUpperCase('tr-TR')}</Text>
+      <Text style={styles.statLabel}>{label.toLocaleUpperCase('en-US')}</Text>
     </View>
   )
 }

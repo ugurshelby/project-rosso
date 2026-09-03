@@ -37,7 +37,7 @@ export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
   )
 
   return (
-    <section ref={heroRef} className={styles.hero} aria-label="Yolculuk açılışı">
+    <section ref={heroRef} className={styles.hero} aria-label="Journey opening">
       <div className={styles.vibeField} aria-hidden>
         {companions.map((slug, i) => (
           <JourneyVibeTile
@@ -81,9 +81,9 @@ export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
       />
 
       <header className={styles.heroChrome}>
-        <Link href="/recap" className={styles.heroExit} aria-label="Recap arşivine dön">
+        <Link href="/recap" className={styles.heroExit} aria-label="Back to Recap archive">
           <span className={styles.heroExitArrow} aria-hidden>←</span>
-          <span className={styles.heroExitLabel}>Recap arşivi</span>
+          <span className={styles.heroExitLabel}>Recap archive</span>
         </Link>
       </header>
 
@@ -91,7 +91,7 @@ export function JourneyHero({ vibeCardId, userSeed }: JourneyHeroProps) {
 
       <p className={styles.scrollCue} aria-hidden>
         <span className={styles.scrollCueLine} />
-        <span className={styles.scrollCueText}>Kaydır</span>
+        <span className={styles.scrollCueText}>Scroll</span>
       </p>
     </section>
   )

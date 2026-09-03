@@ -29,8 +29,8 @@ export type LikedSort = 'liked_desc' | 'liked_asc' | 'plays_desc' | 'title_asc'
 export const LIKED_SORT_LABEL: Record<LikedSort, string> = {
   liked_desc: 'Yeni',
   liked_asc: 'Eski',
-  plays_desc: 'Çok çalınan',
-  title_asc: 'Ada göre',
+  plays_desc: 'Most played',
+  title_asc: 'By name',
 }
 
 export interface LikedSong {
@@ -94,8 +94,8 @@ export function useLikedSongs(sort: LikedSort = 'liked_desc') {
         items: rows.map((r) => ({
           trackId: r.track_id,
           spotifyId: r.spotify_id,
-          title: r.title ?? 'Bilinmeyen şarkı',
-          artistName: r.artist_name ?? 'Bilinmeyen sanatçı',
+          title: r.title ?? 'Unknown song',
+          artistName: r.artist_name ?? 'Unknown artist',
           imageUrl: r.image_url,
           likedAt: r.liked_at,
           playCount: Number(r.play_count ?? 0),

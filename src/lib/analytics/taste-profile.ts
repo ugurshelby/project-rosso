@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import { displayIdentityWord } from '@/lib/social/identity-word-meanings'
 
 // ---------------------------------------------------------------------------
 // FAZ P6 — Taste modeli veri erişimi (RPC tablolarından okur).
@@ -96,7 +97,7 @@ export async function getTasteProfile(userId: string): Promise<TasteProfile> {
       dominantGenre: gv?.dominant_genre ?? null,
       mainstreamNess: prof.mainstream_ness,
       mainstreamSource: prof.mainstream_source,
-      identityWords: prof.identity_words ?? [],
+      identityWords: (prof.identity_words ?? []).map(displayIdentityWord),
       // identity_blurb sütunu 0124'te düşürüldü: 0032'de tanımlanmış ama
       // hiçbir yazıcısı hiç olmamıştı (32/32 kullanıcıda NULL). Alan arayüz
       // sözleşmesinde kalıyor — yazan bir motor gelirse yeniden bağlanır.

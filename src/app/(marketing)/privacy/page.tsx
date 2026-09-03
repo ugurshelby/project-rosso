@@ -6,31 +6,31 @@ import { gizlilikEpostasi } from '@/lib/iletisim'
 import styles from './privacy.module.css'
 
 export const metadata: Metadata = {
-  title: 'Gizlilik ve Veri Politikası',
+  title: 'Privacy and data policy',
   description:
-    'Rosso hangi verileri işler, neden işler ve sen bunları nasıl kontrol edersin. KVKK/GDPR uyumlu veri politikası.',
+    'What data Rosso processes, why, and how you control it. GDPR-aligned data policy.',
 }
 
 const DATA_CATEGORIES: { name: string; purpose: string; retention: string }[] = [
   {
-    name: 'Hesap bilgisi (e-posta, görünen ad)',
-    purpose: 'Giriş, oturum yönetimi ve seninle iletişim.',
-    retention: 'Hesap silinene kadar.',
+    name: 'Account info (email, display name)',
+    purpose: 'Sign-in, session management, and contacting you.',
+    retention: 'Until the account is deleted.',
   },
   {
-    name: 'Platform bağlantı token’ları',
-    purpose: 'Spotify kütüphane erişimi.',
-    retention: 'Bağlantı kaldırılana veya hesap silinene kadar (şifrelenmiş).',
+    name: 'Platform connection tokens',
+    purpose: 'Spotify library access.',
+    retention: 'Until the connection is removed or the account is deleted (encrypted).',
   },
   {
-    name: 'Dinleme olayları (play_events)',
-    purpose: 'Recap, istatistik ve müzik kimliği (Taste) üretimi.',
-    retention: 'Hesap silinene kadar.',
+    name: 'Listening events (play_events)',
+    purpose: 'Recap, stats, and musical identity (Taste).',
+    retention: 'Until the account is deleted.',
   },
   {
-    name: 'Spotify export ZIP dosyaları',
-    purpose: 'Geçmiş dinleme verisini içe aktarmak.',
-    retention: 'İşlendikten sonra silinebilir; en geç hesap silinince.',
+    name: 'Spotify export ZIP files',
+    purpose: 'Importing past listening data.',
+    retention: 'May be deleted after processing; at latest when the account is deleted.',
   },
 ]
 
@@ -42,25 +42,25 @@ export default function PrivacyPage() {
       <MarketingAtmosphere />
       <Link href="/" className={styles.backLink}>
         <ArrowLeft size={16} aria-hidden />
-        Ana sayfa
+        Home
       </Link>
 
-      <h1 className={styles.title}>Gizlilik ve Veri Politikası</h1>
+      <h1 className={styles.title}>Privacy and data policy</h1>
       <p className={styles.lead}>
-        Rosso müzik geçmişini bir araya getirir. Bunu yaparken yalnızca işin
-        gerektirdiği veriyi işleriz ve kontrolü sende bırakırız. Aşağıda ne
-        topladığımızı, neden topladığımızı ve nasıl sileceğini bulacaksın.
+        Rosso brings your music history together. We only process what the product
+        needs and leave control with you. Below: what we collect, why, and how
+        you delete it.
       </p>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>İşlenen veri kategorileri</h2>
+        <h2 className={styles.heading}>Categories of data we process</h2>
         <div className={styles.tableScroll}>
           <table className={styles.table}>
           <thead>
             <tr>
-              <th>Veri</th>
-              <th>Amaç</th>
-              <th>Saklama</th>
+              <th>Data</th>
+              <th>Purpose</th>
+              <th>Retention</th>
             </tr>
           </thead>
           <tbody>
@@ -77,31 +77,30 @@ export default function PrivacyPage() {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>Toplamadığımız veriler</h2>
+        <h2 className={styles.heading}>Data we don’t collect</h2>
         <p className={styles.body}>
-          IP adresini saklamayız. Spotify export’undaki <code>ip_addr</code>{' '}
-          alanı işlenmez; hiçbir tabloya, log’a veya hata kaydına yazılmaz.
-          Kimlik dosyası (<code>identity.json</code>) yalnızca içe aktarma
-          sırasında işlenir ve ardından silinir.
+          We don’t store IP addresses. The <code>ip_addr</code> field in a Spotify
+          export is not processed; it is not written to any table, log, or error
+          record. The identity file (<code>identity.json</code>) is processed only
+          during import and then deleted.
         </p>
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>Haklarına dair</h2>
+        <h2 className={styles.heading}>Your rights</h2>
         <p className={styles.body}>
-          KVKK ve GDPR kapsamında verilerine erişme, düzeltme ve silme hakkın
-          var. Hesabını ve ona bağlı tüm veriyi{' '}
+          Under GDPR you can access, correct, and delete your data. You can
+          permanently delete your account and everything tied to it from{' '}
           <Link href="/settings" className={styles.link}>
-            Ayarlar → Hesap
-          </Link>{' '}
-          bölümünden kalıcı olarak silebilirsin. Silme işlemi geri alınamaz:
-          dinleme olayların, playlist’lerin, platform bağlantıların ve yüklediğin
-          dosyalar dahil her şey kaldırılır.
+            Settings → Account
+          </Link>
+          . Deletion cannot be undone: listening events, playlists, platform
+          connections, and files you uploaded are all removed.
         </p>
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>İletişim</h2>
+        <h2 className={styles.heading}>Contact</h2>
         {/*
           ⚠ Sabit `privacy@rosso.app` YAZILMAZ — `rosso.app` bize ait
           değil (bkz. `lib/iletisim.ts`). KVKK başvurusunu yabancı bir
@@ -111,7 +110,7 @@ export default function PrivacyPage() {
         */}
         {gizlilikAdresi ? (
           <p className={styles.body}>
-            Veri taleplerin veya soruların için bize ulaş:{' '}
+            For data requests or questions, reach us at{' '}
             <a href={`mailto:${gizlilikAdresi}`} className={styles.link}>
               {gizlilikAdresi}
             </a>
@@ -119,15 +118,15 @@ export default function PrivacyPage() {
           </p>
         ) : (
           <p className={styles.body}>
-            Verilerinin bir kopyasını{' '}
+            Download a copy of your data from{' '}
             <Link href="/settings/export" className={styles.link}>
-              Ayarlar &rsaquo; Verilerimi indir
-            </Link>{' '}
-            bölümünden doğrudan indirebilirsin. Hesabını silmek istersen{' '}
+              Settings &rsaquo; Download my data
+            </Link>
+            . To delete your account, use the account section on{' '}
             <Link href="/settings" className={styles.link}>
-              Ayarlar
-            </Link>{' '}
-            sayfasındaki hesap bölümünü kullan.
+              Settings
+            </Link>
+            .
           </p>
         )}
       </section>

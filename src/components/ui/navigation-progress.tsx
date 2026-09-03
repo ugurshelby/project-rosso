@@ -66,7 +66,7 @@ export function NavigationProgress() {
     <div
       className={`${styles.bar} ${state === 'done' ? styles.done : styles.active}`}
       role="progressbar"
-      aria-label="Sayfa yükleniyor"
+      aria-label="Page loading"
       aria-hidden={state === 'done'}
     />
   )

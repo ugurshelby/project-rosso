@@ -49,7 +49,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
       setSaved(res.data.displayName)
       setValue(res.data.displayName)
       setEditing(false)
-      toast('success', 'Görünen adın güncellendi.')
+      toast('success', 'Display name updated.')
       // Kartın üstündeki hero bandı ve diğer yüzeyler sunucudan gelir.
       router.refresh()
     })
@@ -58,14 +58,14 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
   if (!editing) {
     return (
       <div className={styles.fieldRow}>
-        <span className={styles.fieldLabel}>Görünen ad</span>
+        <span className={styles.fieldLabel}>Display name</span>
         <span className={styles.fieldValue}>{saved}</span>
         <button
           type="button"
           className={styles.fieldAction}
           onClick={() => setEditing(true)}
         >
-          Düzenle
+          Edit
         </button>
       </div>
     )
@@ -74,7 +74,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
   return (
     <div className={styles.fieldRow}>
       <label className={styles.fieldLabel} htmlFor="display-name-input">
-        Görünen ad
+        Display name
       </label>
       <input
         id="display-name-input"
@@ -96,7 +96,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
           onClick={cancel}
           disabled={pending}
         >
-          İptal
+          Cancel
         </button>
         <button
           type="button"
@@ -104,7 +104,7 @@ export function DisplayNameField({ initialName }: { initialName: string }) {
           onClick={save}
           disabled={pending || value.trim().length === 0}
         >
-          {pending ? 'Kaydediliyor…' : 'Kaydet'}
+          {pending ? 'Kaydediliyor…' : 'Save'}
         </button>
       </span>
     </div>

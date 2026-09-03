@@ -104,8 +104,8 @@ export function peakMonth(series: GrowthPoint[]): GrowthPoint | null {
 }
 
 const AYLAR = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ] as const
 
 /** "2024-07-01" → "Temmuz 2024". Tarih değil, anlatı etiketi. */

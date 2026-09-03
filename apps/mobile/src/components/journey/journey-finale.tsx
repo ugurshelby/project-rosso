@@ -18,11 +18,11 @@ export function JourneyFinale({
       <View style={[styles.horizon, { backgroundColor: accentColor }]} />
       <Text variant="eyebrow" color={colors.textTertiary}>Yolculuk devam ediyor</Text>
       <Text variant="body" color={colors.textSecondary} style={styles.line}>
-        Her dinleme yeni bir satır — hikâye burada bitmiyor.
+        Every listen is a new line — the story does not end here.
       </Text>
       <PressableCard style={styles.cta} onPress={onRecapArchive}>
         <Text variant="body" color={colors.accent} style={styles.ctaText}>
-          Recap arşivine dön
+          Back to Recap archive
         </Text>
       </PressableCard>
     </View>

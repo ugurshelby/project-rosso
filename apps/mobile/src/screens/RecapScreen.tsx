@@ -130,10 +130,10 @@ export function RecapScreen({ navigation }: Props) {
   const header = (
     <View>
       <FadeIn>
-        <Text variant="eyebrow">Recaplerın</Text>
-        <Text variant="display" style={styles.title}>Dinleme Özeti</Text>
+        <Text variant="eyebrow">Your Recaps</Text>
+        <Text variant="display" style={styles.title}>Listening recap</Text>
         <Text variant="body" color={colors.textSecondary} style={styles.subtitle}>
-          Tamamlanan aylık ve yıllık dinleme özetlerin. Her recap o dönemin müzikal bir fotoğrafıdır.
+          Your completed monthly and yearly listening recaps. Each Recap is a musical snapshot of that period.
         </Text>
       </FadeIn>
 
@@ -148,25 +148,25 @@ export function RecapScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('JourneyYears')}
           accessibilityLabel={
             journeyOzet
-              ? `Müzikal Yolculuk'u aç — ${journeyOzet.ilk}'ten ${journeyOzet.son}'e`
-              : "Müzikal Yolculuk'u aç"
+              ? `Open Journey — from ${journeyOzet.ilk} to ${journeyOzet.son}`
+              : "Open Journey"
           }
-          accessibilityHint="Yıl yıl dinleme hikâyen"
+          accessibilityHint="Your listening story, year by year"
         >
           <Text variant="eyebrow" color={colors.accent}>
-            Müzikal Yolculuk
+            Musical Journey
           </Text>
           <Text variant="title" style={styles.journeyTitle}>
             {/* FAZ 13.6 — kart artık ÖNİZLEME. Eskiden üç satır sabit metindi
                 ve içeride ne olduğuna dair hiçbir ipucu vermiyordu; "imza
                 ürün" böyle parlamaz. Başlık kullanıcının kendi yıl aralığını
                 söylüyor — genel bir slogan değil, ona ait bir sayı. */}
-            {journeyOzet ? `${journeyOzet.ilk} — ${journeyOzet.son}` : 'Yıl yıl, sen'}
+            {journeyOzet ? `${journeyOzet.ilk} — ${journeyOzet.son}` : 'Year by year, you'}
           </Text>
           <Text variant="label" color={colors.textSecondary}>
             {journeyOzet
-              ? `${formatNumber(journeyOzet.yilSayisi)} yıl · ${formatNumber(journeyOzet.toplamCalma)} çalma`
-              : 'Dinleme geçmişinin baştan sona hikâyesi'}
+              ? `${formatNumber(journeyOzet.yilSayisi)} years · ${formatNumber(journeyOzet.toplamCalma)} plays`
+              : 'The full story of your listening history'}
           </Text>
 
           {/* Kapak mozaiği — yolculuğun "yüzü". Kapak yoksa hiç çizilmez;
@@ -187,7 +187,7 @@ export function RecapScreen({ navigation }: Props) {
 
           <View style={styles.journeyAction}>
             <Text variant="label" color={colors.accent}>
-              Yolculuğa başla
+              Start Journey
             </Text>
             <Ionicons name="arrow-forward" size={15} color={colors.accent} />
           </View>
@@ -197,7 +197,7 @@ export function RecapScreen({ navigation }: Props) {
       {phase.data?.processing && !phase.data.capabilities.canSeeRecap ? (
         <View style={styles.processingBand}>
           <Text variant="eyebrow" color={colors.accent}>
-            Dinleme geçmişi işleniyor…
+            Listening history is being processed…
           </Text>
         </View>
       ) : null}
@@ -215,7 +215,7 @@ export function RecapScreen({ navigation }: Props) {
         ) : (
           <RecapFeaturedCard
             variant="monthly-empty"
-            emptyText="Geçen ay tamamlandığında burada görünecek"
+            emptyText="It will show here when last month is complete"
           />
         )}
         {lastYearly ? (
@@ -227,14 +227,14 @@ export function RecapScreen({ navigation }: Props) {
         ) : (
           <RecapFeaturedCard
             variant="yearly-pending"
-            emptyText={`${currentYear} yıllık recap'in hazırlanıyor`}
+            emptyText={`Your ${currentYear} yearly Recap is being prepared`}
           />
         )}
       </View>
 
       {sections.length > 0 ? (
         <View style={styles.archiveHeader}>
-          <SectionHeader title="Arşiv" />
+          <SectionHeader title="Archive" />
         </View>
       ) : null}
     </View>
@@ -260,9 +260,9 @@ export function RecapScreen({ navigation }: Props) {
         <View style={styles.staticWrap}>{header}</View>
         <EmptyState
           tone="error"
-          title="Recap'ler yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load Recaps"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={refetchAll}
         />
       </Screen>
@@ -300,8 +300,8 @@ export function RecapScreen({ navigation }: Props) {
         ListEmptyComponent={
           <EmptyState
             icon="albums-outline"
-            title="Henüz tamamlanmış recap yok"
-            body="İlk recap'in ay tamamlandığında burada görünecek."
+            title="No completed Recaps yet"
+            body="Your first Recap will show here when the month is complete."
           />
         }
         renderSectionHeader={({ section }) => (
@@ -351,9 +351,9 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
     return (
       <FadeIn delay={index < 6 ? index * 30 : 0}>
         <View style={styles.yearlyPending}>
-          <Text variant="eyebrow" color={colors.accent}>Yıllık Recap</Text>
+          <Text variant="eyebrow" color={colors.accent}>Yearly Recap</Text>
           <Text variant="body" color={colors.textTertiary}>
-            {item.year} recap&rsquo;in yıl tamamlandığında hazırlanacak
+            Your {item.year} Recap will be ready when the year is complete
           </Text>
         </View>
       </FadeIn>
@@ -367,7 +367,7 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
         <PressableCard
           style={styles.yearlyRow}
           onPress={() => onOpen(recap.period_label)}
-          accessibilityLabel={`${recapYearOf(recap.period_label)} yıllık recap'ini aç`}
+          accessibilityLabel={`Open ${recapYearOf(recap.period_label)} yearly Recap`}
         >
           <RecapCoverThumb
             userId={userId}
@@ -376,12 +376,12 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
             size={64}
           />
           <View style={styles.rowBody}>
-            <Text variant="eyebrow" color={colors.accent}>Yıllık Recap</Text>
+            <Text variant="eyebrow" color={colors.accent}>Yearly Recap</Text>
             <Text variant="heading" style={styles.yearlyTitle}>
               {recapYearOf(recap.period_label)}
             </Text>
           </View>
-          <Text variant="eyebrow" color={colors.accent}>Aç →</Text>
+          <Text variant="eyebrow" color={colors.accent}>Open →</Text>
         </PressableCard>
       </FadeIn>
     )
@@ -394,7 +394,7 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
       <PressableCard
         style={styles.monthlyRow}
         onPress={() => onOpen(recap.period_label)}
-        accessibilityLabel={`${formatPeriodLabel(recap.period_label)} recap'ini aç`}
+        accessibilityLabel={`Open ${formatPeriodLabel(recap.period_label)} Recap`}
       >
         <RecapCoverThumb
           userId={userId}
@@ -406,7 +406,7 @@ const ArchiveRowItem = React.memo(function ArchiveRowItem({
           {monthLabel}
         </Text>
         <View style={styles.monthTail}>
-          <Text variant="eyebrow" color={colors.accent}>Aç →</Text>
+          <Text variant="eyebrow" color={colors.accent}>Open →</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
         </View>
       </PressableCard>

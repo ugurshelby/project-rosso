@@ -132,7 +132,7 @@ export function LockedShell({
           onPress={onUnlock}
           style={styles.sealSlot}
           accessibilityRole="button"
-          accessibilityLabel={`${title} — kilidi aç`}
+          accessibilityLabel={`Unlock ${title}`}
           accessibilityHint={hint}
         >
           {muhur}

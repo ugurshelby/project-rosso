@@ -25,10 +25,10 @@ export function IdentityHero({ identity, dominantGenreColor }: IdentityHeroProps
   return (
     <section
       className={styles.hero}
-      aria-label="Müzikal kimlik"
+      aria-label="Musical identity"
       style={{ '--identity-color': dominantGenreColor } as React.CSSProperties}
     >
-      <span className={styles.eyebrow}>Müzikal Kimlik</span>
+      <span className={styles.eyebrow}>Musical identity</span>
       {identity ? (
         <>
           <h1 className={styles.name}>{identity.name}</h1>
@@ -37,7 +37,7 @@ export function IdentityHero({ identity, dominantGenreColor }: IdentityHeroProps
         </>
       ) : (
         <p className={styles.unavailable} aria-label="Veri bekleniyor">
-          Sen nasıl birini dinlersin?
+          What kind of person do you listen like?
         </p>
       )}
     </section>

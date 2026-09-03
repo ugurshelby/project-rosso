@@ -46,7 +46,7 @@ function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
       }}
     >
       <div style={{ fontWeight: 600 }}>{hourStr}</div>
-      <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>{count} dinleme</div>
+      <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>{count} plays</div>
     </div>
   )
 }
@@ -70,7 +70,7 @@ function PeakLabel({ x = 0, y = 0, value, isPeak, accentColor = 'var(--color-acc
       fontSize={9}
       fontFamily="var(--font-geist-mono, monospace)"
       letterSpacing="0.04em"
-      aria-label={`Zirve: ${value} dinleme`}
+      aria-label={`Zirve: ${value} plays`}
     >
       ★
     </text>

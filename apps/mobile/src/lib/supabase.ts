@@ -36,9 +36,9 @@ const SUPABASE_ANON_KEY =
  */
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   throw new Error(
-    'Rosso mobil yapılandırma hatası: EXPO_PUBLIC_SUPABASE_URL / ' +
-      'EXPO_PUBLIC_SUPABASE_ANON_KEY build sırasında tanımlı değil. ' +
-      'EAS build ortamına env eklenmeli (apps/mobile/EAS-ENV.md).',
+    'Rosso mobile config error: EXPO_PUBLIC_SUPABASE_URL / ' +
+      'EXPO_PUBLIC_SUPABASE_ANON_KEY is not set at build time. ' +
+      'Add env to the EAS build environment (apps/mobile/EAS-ENV.md).',
   )
 }
 

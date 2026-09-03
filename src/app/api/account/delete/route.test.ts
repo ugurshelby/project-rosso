@@ -15,7 +15,7 @@ function jsonReq(body: unknown) {
   })
 }
 
-const VALID = { password: 'pw', confirm: 'HESABIMI SİL' }
+const VALID = { password: 'pw', confirm: 'DELETE MY ACCOUNT' }
 
 /*
  * ⏱ Zaman aşımı 5sn → 20sn (2026-08-10, ÖLÇÜLDÜ).

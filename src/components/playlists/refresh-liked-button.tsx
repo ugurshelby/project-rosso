@@ -3,10 +3,11 @@
 import { useState, useTransition } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { refreshLikedSongs } from '@/lib/library/like-action'
+import { formatWaitLabel } from '@/lib/platform/format-wait-label'
 import styles from './refresh-liked-button.module.css'
 
 /**
- * "Tazele" — Spotify'daki beğenileri Rosso'ya çeker.
+ * "Refresh" — pulls Spotify likes into Rosso.
  *
  * Neden var: beğeniler Account Data ZIP'inden geldi; ZIP bir fotoğraf.
  * ZIP tarihinden sonra Spotify'da beğenilen hiçbir şey Rosso'da yoktu
@@ -16,13 +17,6 @@ import styles from './refresh-liked-button.module.css'
  * kullanıcıya "çalıştı mı?" dedirtir ve düğmeye tekrar bastırır; her basış
  * 54 Spotify isteği demek (§4.2).
  */
-
-function waitLabel(seconds: number): string {
-  if (seconds < 90) return `${seconds} saniye`
-  const mins = Math.round(seconds / 60)
-  if (mins < 90) return `${mins} dakika`
-  return `${Math.round(mins / 60)} saat`
-}
 
 export function RefreshLikedButton() {
   const [message, setMessage] = useState<string | null>(null)
@@ -39,25 +33,25 @@ export function RefreshLikedButton() {
       if (res.ok) {
         setIsError(false)
         const parcalar: string[] = []
-        if (res.added > 0) parcalar.push(`${res.added} yeni beğeni`)
-        if (res.removed > 0) parcalar.push(`${res.removed} kaldırılmış`)
+        if (res.added > 0) parcalar.push(`${res.added} new likes`)
+        if (res.removed > 0) parcalar.push(`${res.removed} removed`)
         setMessage(
           parcalar.length > 0
-            ? `${parcalar.join(' · ')} eklendi.`
-            : 'Zaten güncel — Spotify’la aynı.',
+            ? `${parcalar.join(' · ')}.`
+            : 'Already up to date — same as Spotify.',
         )
         return
       }
 
       setIsError(true)
       if (res.reason === 'blocked') {
-        setMessage(`Spotify şu an yoğun — ${waitLabel(res.retryAfterSeconds)} sonra dene.`)
+        setMessage(`Spotify is busy — try again in ${formatWaitLabel(res.retryAfterSeconds)}.`)
       } else if (res.reason === 'scope_missing') {
-        setMessage('Spotify iznini yenilemen gerekiyor (Ayarlar → Platform Bağlantıları).')
+        setMessage('You need to refresh Spotify access (Settings → Platform connections).')
       } else if (res.reason === 'no_token') {
-        setMessage('Spotify bağlantın gerekiyor.')
+        setMessage('You need a Spotify connection.')
       } else {
-        setMessage('Tazelenemedi.')
+        setMessage('Couldn’t refresh.')
       }
     })
   }
@@ -69,7 +63,7 @@ export function RefreshLikedButton() {
         onClick={onClick}
         disabled={pending}
         className={styles.btn}
-        aria-label="Beğenileri Spotify'dan tazele"
+        aria-label="Refresh likes from Spotify"
       >
         <RefreshCw
           size={15}
@@ -77,7 +71,7 @@ export function RefreshLikedButton() {
           aria-hidden
           className={pending ? styles.spin : undefined}
         />
-        {pending ? 'Tazeleniyor…' : 'Tazele'}
+        {pending ? 'Refreshing…' : 'Refresh'}
       </button>
       {message && (
         <span

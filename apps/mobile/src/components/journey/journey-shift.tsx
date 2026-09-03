@@ -28,10 +28,10 @@ export function JourneyShift({
           backgroundColor: `${fromAccent}12`,
         },
       ]}
-      accessibilityLabel="En büyük kırılma"
+      accessibilityLabel="Biggest shift"
     >
       <View style={styles.head}>
-        <Text variant="eyebrow" color={fromAccent}>En büyük kırılma</Text>
+        <Text variant="eyebrow" color={fromAccent}>Biggest shift</Text>
         <Text variant="heading" style={styles.chapter}>
           {prevOfBreak.genreLabel}
           <Text variant="heading" color={colors.textTertiary}> → </Text>
@@ -41,7 +41,7 @@ export function JourneyShift({
 
       <View style={styles.diptych}>
         <View style={[styles.panel, { borderColor: `${fromAccent}55` }]}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Önce</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Before</Text>
           <Text variant="num" style={[styles.panelYear, { color: fromAccent }]}>
             {prevOfBreak.year}
           </Text>
@@ -71,7 +71,7 @@ export function JourneyShift({
 
       <View style={styles.signals}>
         <View style={styles.signal}>
-          <Text variant="eyebrow" color={colors.textTertiary}>Keşif</Text>
+          <Text variant="eyebrow" color={colors.textTertiary}>Discovery</Text>
           <Text variant="label">
             {formatPercent(prevOfBreak.discoveryRate)}
             <Text variant="label" color={colors.textTertiary}> → </Text>

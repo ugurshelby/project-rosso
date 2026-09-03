@@ -103,7 +103,7 @@ describe('getCronWatch — sessiz ölüm (asıl kör nokta)', () => {
     const target = res.statuses.find((s) => s.runType === 'playlist_reco_pkg')
 
     expect(target?.state).toBe('stale')
-    expect(target?.reason).toContain('52.0 saattir koşmuyor')
+    expect(target?.reason).toContain('Has not run for 52.0h')
     expect(res.staleCount).toBe(1)
   })
 
@@ -113,7 +113,7 @@ describe('getCronWatch — sessiz ölüm (asıl kör nokta)', () => {
     const target = res.statuses.find((s) => s.runType === 'mood_pkg')
 
     expect(target?.state).toBe('stale')
-    expect(target?.reason).toContain('HİÇ koşmamış')
+    expect(target?.reason).toContain('Has NOT run')
     expect(target?.lastRunAt).toBeNull()
   })
 
@@ -178,7 +178,7 @@ describe('getCronWatch — sorgu patlarsa', () => {
     })
     expect(res.failed).toBe(true)
     expect(res.statuses.every((s) => s.state === 'unknown')).toBe(true)
-    expect(res.statuses[0].reason).toContain('okunamadı')
+    expect(res.statuses[0].reason).toContain('Could not read')
   })
 
   it('sorgu patladığında sahte alarm SAYMAZ', async () => {

@@ -54,7 +54,7 @@ export function HourlyBarChart({
 
   return (
     <View>
-      <View style={styles.chart} accessibilityRole="image" accessibilityLabel="Saatlik dinleme dağılımı">
+      <View style={styles.chart} accessibilityRole="image" accessibilityLabel="Hourly listening pattern">
         {data.map((d) => {
           const isPeak = d.hour === peakHour
           const isSelected = d.hour === selectedHour

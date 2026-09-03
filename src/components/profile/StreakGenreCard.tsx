@@ -63,7 +63,7 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
         {streak.currentDays > 0 ? (
           <>
             <span className={styles.streakValue}>{streak.currentDays}</span>
-            <span className={styles.streakLabel}>Şu An Devam Ediyor</span>
+            <span className={styles.streakLabel}>Ongoing now</span>
             <span className={styles.streakSubValue}>Rekor: {streak.longestDays} gün</span>
           </>
         ) : (
@@ -77,7 +77,7 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
       {/* ── Genre — yalnız baskın tür değil, top-3 dağılımı anlatıcı liste ── */}
       <div className={`${styles.card} ${styles.genreCard}`}>
         <div className={styles.genreHeader}>
-          <span className={styles.genreLabel}>Tür Dengesi</span>
+          <span className={styles.genreLabel}>Genre balance</span>
         </div>
         {topGenre ? (
           <>
@@ -109,7 +109,7 @@ export function StreakGenreCard({ streak, genreSpectrum }: StreakGenreCardProps)
             </ul>
           </>
         ) : (
-          <p className={styles.empty}>Henüz veri yok</p>
+          <p className={styles.empty}>No data yet</p>
         )}
       </div>
     </div>

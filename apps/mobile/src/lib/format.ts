@@ -9,7 +9,7 @@
  */
 
 /** Modül seviyesinde TEK kurulum — her çağrıda yeniden kurulmaz. */
-const NUMBER_FORMAT = new Intl.NumberFormat('tr-TR')
+const NUMBER_FORMAT = new Intl.NumberFormat('en-US')
 
 /** 278923 → "278.923" */
 export function formatNumber(value: number | string | null | undefined): string {
@@ -18,18 +18,18 @@ export function formatNumber(value: number | string | null | undefined): string 
   return NUMBER_FORMAT.format(Math.round(n))
 }
 
-/** 0.9485 → "%95" (oran → yüzde, Türkçe'de % işareti BAŞA gelir) */
+/** 0.9485 → "95%" */
 export function formatPercent(ratio: number | string | null | undefined): string {
   const n = Number(ratio ?? 0)
-  if (!Number.isFinite(n)) return '%0'
-  return `%${Math.round(n * 100)}`
+  if (!Number.isFinite(n)) return '0%'
+  return `${Math.round(n * 100)}%`
 }
 
-/** Zaten yüzde olan değer için (percentage: 100.0 → "%100") */
+/** Already-percent value (percentage: 100.0 → "100%") */
 export function formatPercentValue(value: number | string | null | undefined): string {
   const n = Number(value ?? 0)
-  if (!Number.isFinite(n)) return '%0'
-  return `%${Math.round(n)}`
+  if (!Number.isFinite(n)) return '0%'
+  return `${Math.round(n)}%`
 }
 
 /**
@@ -60,16 +60,16 @@ export function formatDuration(ms: number | string | null | undefined): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`
 }
 
-/** Dakika → "12g 4sa" / "6sa" / "48dk" — uzun süreleri insanca kısaltır. */
+/** Minutes → "12d 4h" / "6h" / "48m". */
 export function formatMinutesHuman(minutes: number | string | null | undefined): string {
   const n = Number(minutes ?? 0)
-  if (!Number.isFinite(n) || n <= 0) return '0dk'
-  if (n < 60) return `${Math.round(n)}dk`
+  if (!Number.isFinite(n) || n <= 0) return '0m'
+  if (n < 60) return `${Math.round(n)}m`
   const hours = Math.floor(n / 60)
-  if (hours < 24) return `${hours}sa`
+  if (hours < 24) return `${hours}h`
   const days = Math.floor(hours / 24)
   const restHours = hours % 24
-  return restHours > 0 ? `${days}g ${restHours}sa` : `${days}g`
+  return restHours > 0 ? `${days}d ${restHours}h` : `${days}d`
 }
 
 /**
@@ -82,18 +82,18 @@ export function formatRelativeTime(iso: string | null | undefined): string | nul
   if (!Number.isFinite(t)) return null
 
   const diffMs = Date.now() - t
-  if (diffMs < 0) return 'Az önce' // saat kayması — geleceğe düşerse
+  if (diffMs < 0) return 'Just now' // clock skew — treat future as now
 
   const minutes = Math.floor(diffMs / 60_000)
-  if (minutes < 1) return 'Az önce'
-  if (minutes < 60) return `${minutes} dk önce`
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes}m ago`
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} sa önce`
+  if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days} gün önce`
+  if (days < 30) return `${days}d ago`
   const months = Math.floor(days / 30)
-  if (months < 12) return `${months} ay önce`
-  return `${Math.floor(months / 12)} yıl önce`
+  if (months < 12) return `${months}mo ago`
+  return `${Math.floor(months / 12)}y ago`
 }
 
 /** ISO tarih → "4 Ağustos 2026". */
@@ -101,7 +101,7 @@ export function formatDate(iso: string | null | undefined): string | null {
   if (!iso) return null
   const d = new Date(iso)
   if (!Number.isFinite(d.getTime())) return null
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /**
@@ -116,7 +116,7 @@ export function titleCaseGenre(genre: string | null | undefined): string {
     .map((part) =>
       /[\s-]/.test(part)
         ? part
-        : part.charAt(0).toLocaleUpperCase('tr-TR') + part.slice(1),
+        : part.charAt(0).toLocaleUpperCase('en-US') + part.slice(1),
     )
     .join('')
 }
@@ -126,8 +126,8 @@ export function titleCaseGenre(genre: string | null | undefined): string {
  * Web'in recap başlıklarıyla aynı okunuş.
  */
 const MONTH_NAMES = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 export function formatPeriodLabel(label: string | null | undefined): string {

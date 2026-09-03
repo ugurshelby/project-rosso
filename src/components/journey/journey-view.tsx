@@ -73,7 +73,7 @@ function barVisualWidth(share: number, maxShare: number): number {
 function formatPlayedAt(iso: string): string {
   if (!iso) return ''
   try {
-    return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+    return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
   } catch {
     return ''
   }
@@ -82,13 +82,13 @@ function formatPlayedAt(iso: string): string {
 /** Evre etiketi — mono çip yerine bölüm başlığı (sentence case). */
 function formatEraChapter(label: string): string {
   return label
-    .toLocaleLowerCase('tr-TR')
+    .toLocaleLowerCase('en-US')
     .split(' ')
-    .map((word) => word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1))
+    .map((word) => word.charAt(0).toLocaleUpperCase('en-US') + word.slice(1))
     .join(' ')
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 export function JourneyView({
   arc,
@@ -383,7 +383,7 @@ export function JourneyView({
                   {(y.isBreakpoint || microMilestones.length > 0) && (
                     <ul className={styles.microMilestones}>
                       {y.isBreakpoint ? (
-                        <li className={styles.microMilestone}>Kırılma yılı</li>
+                        <li className={styles.microMilestone}>Break year</li>
                       ) : null}
                       {microMilestones.map((m) => (
                         <li key={m} className={styles.microMilestone}>
@@ -398,7 +398,7 @@ export function JourneyView({
                 <div className={styles.bento}>
                   {/* Dinlediğin Türler — baskın tür hero-vurgulu (2026-07-14 revizyonu) */}
                   <section className={`${styles.cell} ${styles.cellCore} ${styles.cellGenre}`}>
-                    <span className={styles.cellLabel}>Dinlediğin türler</span>
+                    <span className={styles.cellLabel}>Genres you listened to</span>
                     <p className={styles.genreHero}>{y.genreLabel || '—'}</p>
                     <p className={styles.genreSub}>{nf.format(y.genreVariety)} farklı tür</p>
                     <ul className={styles.bars}>
@@ -425,16 +425,16 @@ export function JourneyView({
 
                   {/* Keşif — hikâyenin asıl sinyali */}
                   <section className={`${styles.cell} ${styles.cellCore} ${styles.cellDiscovery}`}>
-                    <span className={styles.cellLabel}>Keşif</span>
+                    <span className={styles.cellLabel}>Discovery</span>
                     <p className={styles.bigNum}>{pct(y.discoveryRate)}</p>
                     <ul className={styles.signalStats}>
                       <li className={styles.signalStat}>
                         <span className={styles.signalStatNum}>{nf.format(y.newArtistCount)}</span>
-                        <span className={styles.signalStatLabel}>yeni sanatçı</span>
+                        <span className={styles.signalStatLabel}>new artists</span>
                       </li>
                       <li className={styles.signalStat}>
                         <span className={styles.signalStatNum}>{nf.format(y.artistCount)}</span>
-                        <span className={styles.signalStatLabel}>toplam sanatçı</span>
+                        <span className={styles.signalStatLabel}>total artists</span>
                       </li>
                     </ul>
                     {prev ? (
@@ -460,7 +460,7 @@ export function JourneyView({
                         const yon = y.discoveryRate < prev.discoveryRate ? '↓' : '↑'
                         return (
                           <p className={styles.delta}>
-                            {yon} geçen yıl {onceki}
+                            {yon} last year {onceki}
                           </p>
                         )
                       })()
@@ -468,23 +468,23 @@ export function JourneyView({
                   </section>
 
                   <section className={`${styles.cell} ${styles.cellCore} ${styles.cellVolume}`}>
-                    <span className={styles.cellLabel}>Dinleme</span>
+                    <span className={styles.cellLabel}>Listening</span>
                     <p className={styles.bigNum}>
                       {nf.format(y.playCount)}
-                      <span className={styles.bigNumUnit}> çalma</span>
+                      <span className={styles.bigNumUnit}> plays</span>
                     </p>
                     <ul className={styles.signalStats}>
                       <li className={styles.signalStat}>
                         <span className={styles.signalStatNum}>{formatMinutes(y.totalMinutes)}</span>
-                        <span className={styles.signalStatLabel}>süre</span>
+                        <span className={styles.signalStatLabel}>time</span>
                       </li>
                       <li className={styles.signalStat}>
                         <span className={styles.signalStatNum}>{nf.format(y.trackCount)}</span>
-                        <span className={styles.signalStatLabel}>şarkı</span>
+                        <span className={styles.signalStatLabel}>tracks</span>
                       </li>
                       <li className={styles.signalStat}>
                         <span className={styles.signalStatNum}>{nf.format(y.artistCount)}</span>
-                        <span className={styles.signalStatLabel}>sanatçı</span>
+                        <span className={styles.signalStatLabel}>artist</span>
                       </li>
                     </ul>
                   </section>
@@ -494,7 +494,7 @@ export function JourneyView({
                       endless-loop şeritte akar (2026-07-14, plan §5.4). */}
                   {yearCovers.length > 0 && (
                     <section className={`${styles.cell} ${styles.cellMosaic}`}>
-                      <span className={styles.cellLabel}>O yılın yüzleri</span>
+                      <span className={styles.cellLabel}>Faces of that year</span>
 
                       {yearCovers.length >= 3 && (
                         <div className={styles.podium}>
@@ -607,8 +607,8 @@ export function JourneyView({
                   <div className={styles.shiftMarker} aria-hidden="true">
                     <span className={styles.shiftMarkerRail} />
                     <div className={styles.shiftMarkerPlaque}>
-                      <span className={styles.shiftMarkerEyebrow}>Kırılma izi</span>
-                      <p className={styles.shiftMarkerChapter}>Burada bir şey değişti</p>
+                      <span className={styles.shiftMarkerEyebrow}>A trace of the break</span>
+                      <p className={styles.shiftMarkerChapter}>Something changed here</p>
                     </div>
                     <span className={styles.shiftMarkerRail} />
                   </div>
@@ -624,7 +624,7 @@ export function JourneyView({
         {breakpointYear && prevOfBreak && prevBreakPalette && breakPalette && (
           <section
             className={styles.shift}
-            aria-label="En büyük kırılma"
+            aria-label="The biggest break"
             style={
               {
                 '--shift-from-accent': prevBreakPalette.accent,
@@ -633,7 +633,7 @@ export function JourneyView({
             }
           >
             <header className={styles.shiftHead}>
-              <span className={styles.shiftEyebrow}>En büyük kırılma</span>
+              <span className={styles.shiftEyebrow}>The biggest break</span>
               <p className={styles.shiftChapter}>
                 {prevOfBreak.genreLabel}
                 <span className={styles.shiftChapterArrow} aria-hidden>
@@ -645,7 +645,7 @@ export function JourneyView({
 
             <div className={styles.shiftDiptych}>
               <div className={styles.shiftPanel}>
-                <span className={styles.shiftPanelLabel}>Önce</span>
+                <span className={styles.shiftPanelLabel}>Before</span>
                 <span className={styles.shiftPanelYear}>{prevOfBreak.year}</span>
                 <span className={styles.shiftPanelGenre}>{prevOfBreak.genreLabel}</span>
               </div>
@@ -661,7 +661,7 @@ export function JourneyView({
 
             <ul className={styles.shiftSignals}>
               <li className={styles.shiftSignal}>
-                <span className={styles.shiftSignalLabel}>Keşif</span>
+                <span className={styles.shiftSignalLabel}>Discovery</span>
                 <span className={styles.shiftSignalValue}>
                   <span>{pct(prevOfBreak.discoveryRate)}</span>
                   <span className={styles.shiftSignalArrow} aria-hidden>
@@ -671,7 +671,7 @@ export function JourneyView({
                 </span>
               </li>
               <li className={styles.shiftSignal}>
-                <span className={styles.shiftSignalLabel}>Dinleme</span>
+                <span className={styles.shiftSignalLabel}>Listening</span>
                 <span className={styles.shiftSignalValue}>
                   <span>{nf.format(prevOfBreak.playCount)}</span>
                   <span className={styles.shiftSignalArrow} aria-hidden>
@@ -684,7 +684,7 @@ export function JourneyView({
           </section>
         )}
 
-        <section className={styles.today} aria-label="Bugün">
+        <section className={styles.today} aria-label="Today">
           <div className={styles.todayStage}>
             {arc.lastTrack.trackId ? (
               <div className={styles.todayCoverFrame}>
@@ -701,7 +701,7 @@ export function JourneyView({
               </div>
             ) : null}
             <div className={styles.todayPlaque}>
-              <span className={styles.todayEyebrow}>Bugün</span>
+              <span className={styles.todayEyebrow}>Today</span>
               <p className={styles.todayArtist}>{arc.lastTrack.artist}</p>
               <p className={styles.todayTrack} title={arc.lastTrack.title}>
                 {displayTrackTitle(arc.lastTrack.title)}
@@ -741,12 +741,12 @@ export function JourneyView({
           <div className={styles.finaleBody}>
             <span className={styles.finaleEyebrow}>Yolculuk devam ediyor</span>
             <p className={styles.finaleLine}>
-              Her dinleme yeni bir satır —
+              Every listen is a new line —
               <br />
-              hikâye burada bitmiyor.
+              the story doesn’t end here.
             </p>
             <Link href="/recap" className={styles.finaleCta}>
-              Recap arşivine dön
+              Back to Recap archive
             </Link>
           </div>
         </section>

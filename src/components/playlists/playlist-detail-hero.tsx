@@ -27,10 +27,10 @@ export interface PlaylistDetailHeroProps {
   /** Taşı eylemi için — kaynak dışında bağlı platform varsa düğme çıkar. */
 }
 
-const NF = new Intl.NumberFormat('tr-TR')
+const NF = new Intl.NumberFormat('en-US')
 
 function formatSyncedAt(iso: string): string {
-  return new Date(iso).toLocaleDateString('tr-TR', {
+  return new Date(iso).toLocaleDateString('en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -57,7 +57,7 @@ function buildMetaLine(
 ): string {
   const platformLabel = platformConfig[platform]?.label ?? platform
   const parts: string[] = []
-  if (trackCount != null) parts.push(`${NF.format(trackCount)} şarkı`)
+  if (trackCount != null) parts.push(`${NF.format(trackCount)} tracks`)
   if (totalDurationMs) parts.push(formatTotalDuration(totalDurationMs))
   parts.push(platformLabel)
   return parts.join(' · ')
@@ -101,7 +101,7 @@ export function PlaylistDetailHero({
     () => [
       {
         id: 'edit',
-        label: "Playlist'i düzenle",
+        label: "Edit playlist",
         icon: <Pencil size={15} strokeWidth={1.75} aria-hidden />,
         onSelect: () => setEditOpen(true),
       },
@@ -148,7 +148,7 @@ export function PlaylistDetailHero({
           />
         )}
         <div className={styles.heroInfo}>
-          <span className={styles.heroEyebrow}>Çalma listesi</span>
+          <span className={styles.heroEyebrow}>Playlist</span>
           <h1 className={styles.heroTitle}>{name}</h1>
           {trimmedDescription && (
             <p className={styles.heroDescription}>{trimmedDescription}</p>
@@ -161,8 +161,8 @@ export function PlaylistDetailHero({
         <div className={styles.heroActionsLeft}>
           <ActionMenu
             actions={heroMenuActions}
-            triggerLabel="Daha fazla seçenek"
-            sheetTitle="Playlist seçenekleri"
+            triggerLabel="More options"
+            sheetTitle="Playlist options"
           >
             {({ ref, onClick, longPressHandlers, ...aria }) => (
               <button
@@ -195,7 +195,7 @@ export function PlaylistDetailHero({
               type="button"
               className={styles.heroActionPrimary}
               onClick={() => setEditOpen(true)}
-              aria-label="Playlist'i düzenle"
+              aria-label="Edit playlist"
             >
               <Pencil size={22} strokeWidth={2} aria-hidden />
             </button>

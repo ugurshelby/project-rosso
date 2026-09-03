@@ -14,7 +14,7 @@ export function RecapTopAlbumsCard({ albums }: { albums: RecapAlbum[] }) {
   return (
     <RecapCardFrame style={recapCardChrome.pad}>
       <RecapCardGlow />
-      <Text style={styles.eyebrow}>BAŞTAN SONA DİNLEDİKLERİN</Text>
+      <Text style={styles.eyebrow}>ALBUMS YOU PLAYED THROUGH</Text>
       <View style={styles.list}>
         {rows.map((a, i) => (
           <AlbumRow

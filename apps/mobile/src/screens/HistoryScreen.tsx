@@ -36,7 +36,7 @@ import { goToCreatePlaylist } from '@/navigation/cross-tab'
  */
 function statLabel(item: HistoryItem, sort: HistorySort): string {
   return sort === 'count'
-    ? `${formatNumber(item.playCount)} çalma`
+    ? `${formatNumber(item.playCount)} plays`
     : formatMinutesHuman(Math.round(item.totalMs / 60000))
 }
 
@@ -85,13 +85,13 @@ export function HistoryScreen() {
     <Screen>
       <View style={styles.controls}>
         <SegmentedControl
-          label="İçerik türü"
+          label="Content type"
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'tracks', label: 'Şarkı' },
-            { value: 'artists', label: 'Sanatçı' },
-            { value: 'albums', label: 'Albüm' },
+            { value: 'tracks', label: 'Song' },
+            { value: 'artists', label: 'Artist' },
+            { value: 'albums', label: 'Album' },
           ]}
         />
         {/*
@@ -111,24 +111,24 @@ export function HistoryScreen() {
         <View style={[styles.controlRow, styles.controlSplit]}>
           <View style={styles.controlHalf}>
             <SegmentedControl
-              label="Dönem"
+              label="Period"
               value={period}
               onChange={setPeriod}
               options={[
                 { value: 'month', label: 'Ay' },
-                { value: 'year', label: 'Yıl' },
-                { value: 'alltime', label: 'Tümü' },
+                { value: 'year', label: 'Year' },
+                { value: 'alltime', label: 'All' },
               ]}
             />
           </View>
           <View style={styles.controlHalf}>
             <SegmentedControl
-              label="Sıralama"
+              label="Sort"
               value={sort}
               onChange={setSort}
               options={[
-                { value: 'time', label: 'Süre' },
-                { value: 'count', label: 'Çalma' },
+                { value: 'time', label: 'Time' },
+                { value: 'count', label: 'Plays' },
               ]}
             />
           </View>
@@ -142,16 +142,16 @@ export function HistoryScreen() {
       ) : isError ? (
         <EmptyState
           tone="error"
-          title="Geçmiş yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load history"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void refetch()}
         />
       ) : items.length === 0 ? (
         <EmptyState
           icon="time-outline"
-          title="Bu aralıkta kayıt yok"
-          body="Farklı bir dönem seçmeyi dene."
+          title="No records in this range"
+          body="Try a different period."
         />
       ) : (
         <FlatList
@@ -189,9 +189,9 @@ export function HistoryScreen() {
               <View style={styles.ctaWrap}>
                 <PressableCard
                   onPress={() => goToCreatePlaylist(navigation)}
-                  accessibilityLabel="Bunlardan playlist oluştur"
+                  accessibilityLabel="Make a playlist from these"
                 >
-                  <Text variant="eyebrow">SIRADAKİ ADIM</Text>
+                  <Text variant="eyebrow">NEXT STEP</Text>
                   <Text variant="heading" style={{ marginTop: space[1] }}>
                     Bunlardan liste yap
                   </Text>
@@ -200,7 +200,7 @@ export function HistoryScreen() {
                     color={colors.textTertiary}
                     style={{ marginTop: space[1] }}
                   >
-                    En çok dinlediklerinden Spotify listesi oluştur
+                    Make a Spotify playlist from what you play most
                   </Text>
                 </PressableCard>
               </View>
@@ -212,7 +212,7 @@ export function HistoryScreen() {
               onPress={() => openDetail(item)}
               accessibilityRole="button"
               accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
-              accessibilityHint="Detayını aç"
+              accessibilityHint="Open details"
             >
               <View style={styles.coverWrap}>
                 <CoverArt

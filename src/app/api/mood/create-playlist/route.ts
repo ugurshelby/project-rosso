@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   const limit = checkRateLimit(`mood-create:${user.id}`, PAHALI_URETIM_LIMIT.limit, PAHALI_URETIM_LIMIT.windowMs)
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: 'Çok sık denedin, biraz bekle.' },
+      { error: 'You tried too often — wait a bit.' },
       { status: 429, headers: { 'Retry-After': String(rateLimitRetryAfterSeconds(limit.resetAt)) } },
     )
   }
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const parsed = Schema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Geçersiz giriş', details: parsed.error.flatten() }, { status: 422 })
+    return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 422 })
   }
 
   const mood = moodByKey(parsed.data.moodKey)
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     .map((t) => t.trackId)
     .filter((x): x is string => Boolean(x) && !gizli.has(x as string))
   if (trackUuids.length === 0) {
-    return NextResponse.json({ error: 'Bu an için şarkı bulunamadı' }, { status: 404 })
+    return NextResponse.json({ error: 'No tracks found for this moment' }, { status: 404 })
   }
 
   try {
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ result })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Playlist oluşturulamadı'
+    const message = err instanceof Error ? err.message : 'Playlist couldn’t be created'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

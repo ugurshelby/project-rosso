@@ -39,7 +39,7 @@ interface Props {
   }
 }
 
-const STEP_TITLES = ['Konum', 'Hakkında', 'İlgi Alanları', 'Müzik Soruları'] as const
+const STEP_TITLES = ['Location', 'About', 'Interests', 'Music questions'] as const
 const STEP_COUNT = STEP_TITLES.length
 
 type StepPayload =
@@ -192,13 +192,13 @@ export function PersonalInfoEditor({ initial }: Props) {
     <div className={styles.wizard}>
       <div className={styles.progressTrack} role="progressbar"
         aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}
-        aria-label={`Adım ${step + 1} / ${STEP_COUNT}`}>
+        aria-label={`Step ${step + 1} / ${STEP_COUNT}`}>
         <div className={styles.progressFill} style={{ width: `${progress}%` }} />
       </div>
 
       <div className={styles.wizardTop}>
         <button type="button" className={styles.backBtn} onClick={goBack}
-          disabled={step === 0 || pending} aria-label="Önceki adım">
+          disabled={step === 0 || pending} aria-label="Previous step">
           <ChevronLeft size={20} strokeWidth={1.5} />
         </button>
         <span className={styles.stepName}>{STEP_TITLES[step]}</span>
@@ -213,10 +213,10 @@ export function PersonalInfoEditor({ initial }: Props) {
       <div className={styles.stepBody}>
         {step === 0 && (
           <>
-            <h2 className={styles.stepTitle}>Nerede yaşıyorsun?</h2>
+            <h2 className={styles.stepTitle}>Where do you live?</h2>
             <p className={styles.stepHint}>Şehir, mesafe hesabı için kullanılır — kesin konumun değil.</p>
             <label className={styles.field}>
-              <span className={styles.label}>Şehir</span>
+              <span className={styles.label}>City</span>
               <select
                 className={styles.select}
                 value={city}
@@ -225,7 +225,7 @@ export function PersonalInfoEditor({ initial }: Props) {
                   autosave.scheduleSave()
                 }}
               >
-                <option value="">Seçilmedi</option>
+                <option value="">Not selected</option>
                 {TR_CITIES.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}
               </select>
             </label>
@@ -234,10 +234,10 @@ export function PersonalInfoEditor({ initial }: Props) {
 
         {step === 1 && (
           <>
-            <h2 className={styles.stepTitle}>Biraz kendinden bahset</h2>
-            <p className={styles.stepHint}>Profilinde küçük birer rozet olarak görünür (opsiyonel).</p>
+            <h2 className={styles.stepTitle}>Tell us a bit about yourself</h2>
+            <p className={styles.stepHint}>Shown as small badges on your profile (optional).</p>
             <label className={styles.field}>
-              <span className={styles.label}>Üniversite</span>
+              <span className={styles.label}>University</span>
               <input
                 className={styles.input}
                 value={university}
@@ -246,11 +246,11 @@ export function PersonalInfoEditor({ initial }: Props) {
                   setUniversity(e.target.value)
                   autosave.scheduleSave()
                 }}
-                placeholder="örn. ODTÜ"
+                placeholder="e.g. METU"
               />
             </label>
             <label className={styles.field}>
-              <span className={styles.label}>Meslek</span>
+              <span className={styles.label}>Occupation</span>
               <input
                 className={styles.input}
                 value={occupation}
@@ -259,7 +259,7 @@ export function PersonalInfoEditor({ initial }: Props) {
                   setOccupation(e.target.value)
                   autosave.scheduleSave()
                 }}
-                placeholder="örn. Yazılım geliştirici"
+                placeholder="e.g. Software developer"
               />
             </label>
           </>
@@ -267,8 +267,8 @@ export function PersonalInfoEditor({ initial }: Props) {
 
         {step === 2 && (
           <>
-            <h2 className={styles.stepTitle}>Nelerden hoşlanırsın?</h2>
-            <p className={styles.stepHint}>Kategorilere göz at ya da ara. En fazla 12 seçebilirsin.</p>
+            <h2 className={styles.stepTitle}>What do you like?</h2>
+            <p className={styles.stepHint}>Browse categories or search. You can pick up to 12.</p>
             <InterestPicker
               selected={interests}
               max={12}
@@ -282,7 +282,7 @@ export function PersonalInfoEditor({ initial }: Props) {
 
         {step === 3 && (
           <>
-            <h2 className={styles.stepTitle}>Buz kırıcılar</h2>
+            <h2 className={styles.stepTitle}>Icebreakers</h2>
             <p className={styles.stepHint}>Şarkı soruları için dinlediklerinden seç; hepsini doldurmak zorunda değilsin.</p>
             {PROMPTS.map((p) =>
               p.kind === 'track' ? (
@@ -306,7 +306,7 @@ export function PersonalInfoEditor({ initial }: Props) {
                       }))
                       autosave.scheduleSave()
                     }}
-                    placeholder="Cevabın…"
+                    placeholder="Your answer…"
                   />
                 </label>
               )

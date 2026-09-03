@@ -30,7 +30,7 @@ export function SpotifyEpostaFormu() {
     const sonuc = await spotifyEpostasiniKaydet(eposta)
     if (sonuc.ok) {
       setDurum('ok')
-      setMesaj('Aldık. Hesabın onaylanınca verilerin akmaya başlayacak.')
+      setMesaj('Got it. Your data will start flowing once the account is approved.')
     } else {
       setDurum('hata')
       setMesaj(sonuc.hata)
@@ -48,11 +48,11 @@ export function SpotifyEpostaFormu() {
   return (
     <form className={styles.form} onSubmit={gonder}>
       <label className={styles.etiket} htmlFor="spotify-eposta">
-        Spotify hesabının e-posta adresi
+        Your Spotify account email
       </label>
       <p className={styles.yardim}>
-        Spotify uygulamasında <strong>Ayarlar → Hesap</strong> altında yazan adres.
-        Onay için buna ihtiyacımız var; Rosso hesabının e-postasından farklı olabilir.
+        In the Spotify app, the address under <strong>Settings → Account</strong>.
+        We need it for approval; it can differ from your Rosso account email.
       </p>
 
       <div className={styles.satir}>
@@ -62,7 +62,7 @@ export function SpotifyEpostaFormu() {
           type="email"
           inputMode="email"
           autoComplete="email"
-          placeholder="ornek@gmail.com"
+          placeholder="you@example.com"
           value={eposta}
           onChange={(e) => setEposta(e.target.value)}
           required
@@ -75,7 +75,7 @@ export function SpotifyEpostaFormu() {
           className={styles.dugme}
           disabled={durum === 'gonderiliyor' || eposta.trim().length === 0}
         >
-          {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Gönder'}
+          {durum === 'gonderiliyor' ? 'Sending…' : 'Send'}
         </button>
       </div>
 

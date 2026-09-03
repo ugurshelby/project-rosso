@@ -78,13 +78,13 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
 
   if (sections.length === 0) {
     return (
-      <section aria-label="Recap arşivi">
-        <p className={styles.sectionEyebrow}>Arşiv</p>
+      <section aria-label="Recap archive">
+        <p className={styles.sectionEyebrow}>Archive</p>
         <div className={styles.archiveEmptyState}>
-          <p className={styles.archiveEmptyTitle}>Henüz tamamlanmış recap yok</p>
+          <p className={styles.archiveEmptyTitle}>No completed Recap yet</p>
           <p className={styles.archiveEmptyBody}>
             İlk recap&apos;in ay tamamlandığında burada görünecek.{' '}
-            <Link href="/data" className={styles.archiveEmptyLink}>Spotify geçmişini yükle</Link>
+            <Link href="/data" className={styles.archiveEmptyLink}>Upload Spotify history</Link>
           </p>
         </div>
       </section>
@@ -92,8 +92,8 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
   }
 
   return (
-    <section aria-label="Recap arşivi">
-      <p className={styles.sectionEyebrow}>Arşiv</p>
+    <section aria-label="Recap archive">
+      <p className={styles.sectionEyebrow}>Archive</p>
 
       <div className={styles.yearSections}>
         {sections.map((s) => (
@@ -114,10 +114,10 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                     okuyucuya bir şey söylemez, `alt` gerektirmez. */}
                 <span className={styles.archiveCoverLayer} aria-hidden />
                 <span className={styles.yearlyArchiveInfo}>
-                  <span className={styles.recapCardEyebrow}>Yıllık Recap</span>
+                  <span className={styles.recapCardEyebrow}>Yearly Recap</span>
                   <span className={styles.yearlyArchiveTitle}>{s.year}</span>
                 </span>
-                <span className={styles.recapCardCTA}>Aç →</span>
+                <span className={styles.recapCardCTA}>Open →</span>
               </Link>
             ) : s.year === currentYear ? (
               /* Geçmiş yıllarda placeholder gösterilmez — veri yetersiz yıllara
@@ -125,7 +125,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                  bulunduğumuz yılın recap'i "henüz" yoktur. */
               <div className={`${styles.yearlyArchiveCard} ${styles.yearlyArchivePending}`}>
                 <span className={styles.yearlyArchiveInfo}>
-                  <span className={styles.recapCardEyebrow}>Yıllık Recap</span>
+                  <span className={styles.recapCardEyebrow}>Yearly Recap</span>
                   <span className={styles.yearlyArchivePendingText}>
                     {s.year} recap&apos;in yıl tamamlandığında hazırlanacak
                   </span>
@@ -144,7 +144,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                   >
                     <span className={styles.archiveCoverLayer} aria-hidden />
                     <span className={styles.archiveBentoLabel}>{monthOf(m.period_label)}</span>
-                    <span className={styles.archiveBentoCTA}>Aç →</span>
+                    <span className={styles.archiveBentoCTA}>Open →</span>
                   </Link>
                 ))}
               </div>

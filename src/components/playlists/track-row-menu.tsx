@@ -25,7 +25,7 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
     const items: MenuAction[] = [
       {
         id: 'track',
-        label: 'Şarkı detayı',
+        label: 'Track details',
         icon: <Disc3 size={15} strokeWidth={1.75} aria-hidden />,
         href: `/track/${trackId}`,
       },
@@ -34,7 +34,7 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
     if (artist) {
       items.push({
         id: 'artist',
-        label: 'Sanatçı detayı',
+        label: 'Artist details',
         icon: <Mic2 size={15} strokeWidth={1.75} aria-hidden />,
         href: `/artist/${encodeURIComponent(artist)}`,
       })
@@ -43,7 +43,7 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
     if (spotifyUrl) {
       items.push({
         id: 'spotify',
-        label: 'Spotify\u2019da aç',
+        label: 'Open in Spotify',
         icon: <ExternalLink size={15} strokeWidth={1.75} aria-hidden />,
         href: spotifyUrl,
         external: true,
@@ -56,7 +56,7 @@ export function TrackRowMenu({ trackId, title, artist, spotifyId }: TrackRowMenu
   return (
     <ActionMenu
       actions={actions}
-      triggerLabel={`${title} — seçenekler`}
+      triggerLabel={`${title} — options`}
       sheetTitle={title}
       className={styles.trackRowMenu}
       enableLongPress

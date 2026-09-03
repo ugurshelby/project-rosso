@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
       if (guard.status === 429) {
         const retryAfter = Number(guard.headers.get('Retry-After') ?? 0)
         const dk = Math.max(1, Math.ceil(retryAfter / 60))
-        setError(`Çok fazla başarısız deneme. ${dk} dakika sonra tekrar dene.`)
+        setError(`Too many failed attempts. Try again in ${dk} minutes.`)
         return
       }
 
@@ -42,7 +42,7 @@ export default function AdminLoginPage() {
       )
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
       if (signInError) {
-        setError('E-posta veya şifre hatalı.')
+        setError('Email or password is wrong.')
         return
       }
 
@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
       router.replace('/admin')
       router.refresh()
     } catch {
-      setError('Bağlantı hatası.')
+      setError('Connection error.')
     } finally {
       setLoading(false)
     }
@@ -90,7 +90,7 @@ export default function AdminLoginPage() {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="E-posta"
+          placeholder="Email"
           autoFocus
           required
           style={inputStyle}
@@ -99,7 +99,7 @@ export default function AdminLoginPage() {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Şifre"
+          placeholder="Password"
           required
           style={inputStyle}
         />
@@ -121,7 +121,7 @@ export default function AdminLoginPage() {
             cursor: loading ? 'not-allowed' : 'pointer',
           }}
         >
-          {loading ? 'Giriş yapılıyor...' : 'Giriş yap'}
+          {loading ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
     </div>

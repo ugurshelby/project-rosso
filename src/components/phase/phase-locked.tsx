@@ -22,25 +22,24 @@ interface PhaseLockedProps {
 function describe(required: Phase, partial: boolean): { text: string; cta: string; href: string } {
   if (required <= 2) {
     return {
-      text: 'Bu bölüm Spotify hesabını bağlayınca açılır.',
-      cta: 'Spotify’ı bağla',
+      text: 'This section opens when you connect Spotify.',
+      cta: 'Connect Spotify',
       href: '/settings',
     }
   }
   if (required === 3) {
     return {
       text:
-        'Bu bölüm dinleme geçmişin işlendikten sonra açılır. Spotify’dan indirdiğin ' +
-        '“Streaming History” dosyasını yükleyebilirsin.',
-      cta: 'Dosyamı yükle',
+        'This section opens after your listening history is processed. You can upload the Streaming History file you downloaded from Spotify.',
+      cta: 'Upload my file',
       href: '/data',
     }
   }
   return {
     text: partial
-      ? 'Neredeyse tamam — bu bölüm için ikinci dosyan da gerekiyor. İki dosya da işlendiğinde açılacak.'
-      : 'Bu bölüm “Account Data” ve “Technical Log” dosyalarının ikisi birden işlendiğinde açılır.',
-    cta: 'Dosyalarımı yükle',
+      ? 'Almost there — this section also needs your second file. It opens when both have been processed.'
+      : 'This section opens when both the “Account Data” and “Technical Log” files have been processed.',
+    cta: 'Upload my files',
     href: '/data',
   }
 }
@@ -55,7 +54,7 @@ export function PhaseLocked({
 
   return (
     <section className={styles.wrap} aria-labelledby="phase-locked-title">
-      <p className={styles.eyebrow}>Henüz açılmadı</p>
+      <p className={styles.eyebrow}>Not open yet</p>
       <h1 id="phase-locked-title" className={styles.title}>
         {title}
       </h1>
@@ -66,12 +65,12 @@ export function PhaseLocked({
           {cta}
         </Link>
         <Link href="/dashboard" className={styles.secondary}>
-          Ana sayfaya dön
+          Back to home
         </Link>
       </div>
 
       <p className={styles.meta}>
-        Şu an {currentPhase}. aşamadasın · bu bölüm {requiredPhase}. aşamada açılıyor
+        You’re on stage {currentPhase} · this section opens at stage {requiredPhase}
       </p>
     </section>
   )

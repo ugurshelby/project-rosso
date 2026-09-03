@@ -11,7 +11,7 @@ type ChronotypeCardData = Pick<ChronotypeSummary, 'label' | 'peakHour' | 'peakHo
 // blur sistemi, Efendim madde 9: "kartlar gizlenmesin, gerçek tasarım dursun,
 // kilit ikonuna dokununca açılsın"). Temsili eğri — gerçek veri değil.
 const PREVIEW_DATA: ChronotypeCardData = {
-  label: 'Akşam Dinleyicisi',
+  label: 'Evening listener',
   peakHour: 21,
   peakHourLabel: '21:00',
   hourlyData: Array.from({ length: 24 }, (_, hour) => ({
@@ -50,15 +50,15 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
           <p className={styles.typeLabel}>{data.label}</p>
           <span className={styles.peakBadge}>
             <span className={styles.peakDot} aria-hidden="true" />
-            Zirve saat {data.peakHourLabel}
+            Peak {data.peakHourLabel}
           </span>
         </div>
         {peakEntry && (
           <div className={styles.headerRight}>
             <span className={styles.statVal}>
-              {peakEntry.play_count.toLocaleString('tr-TR')}
+              {peakEntry.play_count.toLocaleString('en-US')}
             </span>
-            <span className={styles.statLabel}>o saatte dinleme</span>
+            <span className={styles.statLabel}>plays that hour</span>
           </div>
         )}
       </div>
@@ -66,7 +66,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
       <div
         className={styles.heatmapGrid}
         role="img"
-        aria-label="Saatlik dinleme ısı haritası"
+        aria-label="Hourly listening heatmap"
       >
         {data.hourlyData.map(({ hour, play_count }) => {
           const isPeak = hour === data.peakHour
@@ -79,7 +79,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
               style={{ '--cell-color': cellColor } as React.CSSProperties}
               onMouseEnter={() => setHoveredHour(hour)}
               onMouseLeave={() => setHoveredHour(null)}
-              aria-label={`${String(hour).padStart(2, '0')}:00 — ${play_count.toLocaleString('tr-TR')} dinleme`}
+              aria-label={`${String(hour).padStart(2, '0')}:00 — ${play_count.toLocaleString('en-US')} plays`}
             >
               {isHovered && (
                 <div className={styles.tooltip} role="tooltip">
@@ -87,7 +87,7 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
                     {String(hour).padStart(2, '0')}:00
                   </span>
                   <span className={styles.tooltipCount}>
-                    {play_count.toLocaleString('tr-TR')} dinleme
+                    {play_count.toLocaleString('en-US')} plays
                   </span>
                 </div>
               )}
@@ -106,12 +106,12 @@ function HeatmapCard({ data }: { data: ChronotypeCardData }) {
 
 export function HeatmapChrono({ data }: HeatmapChronoProps) {
   return (
-    <section className={styles.section} aria-label="Kronotype analizi">
-      <span className={styles.eyebrow}>Kronotype</span>
+    <section className={styles.section} aria-label="Chronotype">
+      <span className={styles.eyebrow}>Chronotype</span>
       {data.available ? (
         <HeatmapCard data={data} />
       ) : (
-        <LockedPreview label="Dinleme geçmişini yüklediğinde dinleme saatlerin burada görünecek.">
+        <LockedPreview label="Load your listening history to see your listening hours here.">
           <HeatmapCard data={PREVIEW_DATA} />
         </LockedPreview>
       )}

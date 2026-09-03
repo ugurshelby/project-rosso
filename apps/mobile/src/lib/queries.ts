@@ -211,7 +211,7 @@ export function useJourneyArc() {
       if (lastRow) {
         arc.lastTrack = {
           title: lastRow.title,
-          artist: lastRow.artist ?? 'Bilinmeyen sanatçı',
+          artist: lastRow.artist ?? 'Unknown artist',
           playedAt: lastRow.played_at,
           trackId: lastRow.track_id,
           imageUrl: lastRow.image_url ?? null,
@@ -222,7 +222,7 @@ export function useJourneyArc() {
       if (firstRow) {
         arc.firstTrack = {
           title: firstRow.title,
-          artist: firstRow.artist ?? 'Bilinmeyen sanatçı',
+          artist: firstRow.artist ?? 'Unknown artist',
           playedAt: firstRow.played_at,
           trackId: firstRow.track_id,
           imageUrl: firstRow.image_url ?? null,
@@ -412,7 +412,7 @@ export function useConversations() {
             otherName: nameOf.get(otherUserId) ?? null,
             // Geri alınmış mesaj listede BOŞ görünmesin (web ile aynı metin).
             lastMessageBody: lastRes.data
-              ? (lastRes.data.deleted_at ? 'Bu mesaj silindi' : (lastRes.data.body as string))
+              ? (lastRes.data.deleted_at ? 'This message was deleted' : (lastRes.data.body as string))
               : null,
             lastMessageAt: (lastRes.data?.created_at as string) ?? null,
             unreadCount: unreadRes.count ?? 0,
@@ -489,15 +489,15 @@ export function useSendMessage(conversationId: string | null) {
   return useMutation({
     mutationFn: async (body: string): Promise<string> => {
       const trimmed = body.trim()
-      if (!conversationId) throw new Error('Sohbet bulunamadı.')
-      if (trimmed.length === 0) throw new Error('Boş mesaj gönderilemez.')
+      if (!conversationId) throw new Error('Chat not found.')
+      if (trimmed.length === 0) throw new Error('Cannot send an empty message.')
       if (trimmed.length > 2000) throw new Error('Mesaj en fazla 2000 karakter olabilir.')
 
       const { data, error } = await supabase.rpc('send_message', {
         p_conversation: conversationId,
         p_body: trimmed,
       })
-      if (error || !data) throw new Error('Mesaj gönderilemedi, tekrar dene.')
+      if (error || !data) throw new Error('Could not send the message. Try again.')
       return data as string
     },
     onSuccess: () => {
@@ -524,9 +524,9 @@ export function useDeleteMessage(conversationId: string | null) {
       const { data, error } = await supabase.rpc('mesaji_geri_al', {
         p_message_id: messageId,
       })
-      if (error) throw new Error('Mesaj geri alınamadı, tekrar dene.')
+      if (error) throw new Error('Could not unsend the message. Try again.')
       // false = mesaj başkasının ya da zaten geri alınmış.
-      if (data !== true) throw new Error('Bu mesaj geri alınamaz.')
+      if (data !== true) throw new Error('This message cannot be unsent.')
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['messages', conversationId] })

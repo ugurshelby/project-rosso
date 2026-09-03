@@ -32,9 +32,9 @@ function pctStatus(
   if (pct === null || Number.isNaN(pct)) {
     return { level: 'unknown', reason: `${label}: veri yok` }
   }
-  if (pct >= ok) return { level: 'ok', reason: `${label} %${pct} — hedefin (≥%${ok}) üstünde` }
+  if (pct >= ok) return { level: 'ok', reason: `${label} ${pct}% — above the (≥${ok}%) target` }
   if (pct >= warn) return { level: 'warn', reason: `${label} %${pct} — ilerliyor (hedef ≥%${ok})` }
-  return { level: 'critical', reason: `${label} %${pct} — eşiğin (%${warn}) altında` }
+  return { level: 'critical', reason: `${label} ${pct}% — below the (${warn}%) floor` }
 }
 
 /**
@@ -44,7 +44,7 @@ function pctStatus(
  * demek. Kritik eşik, sürecin DURDUĞUNU düşündürecek kadar düşük olmalı.
  */
 export function genreCompletionStatus(pct: number | null): StatusResult {
-  return pctStatus(pct, { ok: 85, warn: 40, label: 'Tür tamamlanma' })
+  return pctStatus(pct, { ok: 85, warn: 40, label: 'Genre completion' })
 }
 
 /**
@@ -55,11 +55,11 @@ export function genreFailureStatus(
   failed: number,
   total: number,
 ): StatusResult {
-  if (!total) return { level: 'unknown', reason: 'Katalog boş' }
+  if (!total) return { level: 'unknown', reason: 'Catalog empty' }
   const pct = Math.round((failed / total) * 1000) / 10
-  if (pct <= 5) return { level: 'ok', reason: `Başarısız %${pct} (${failed}) — normal aralık` }
-  if (pct <= 15) return { level: 'warn', reason: `Başarısız %${pct} (${failed}) — izlenmeli` }
-  return { level: 'critical', reason: `Başarısız %${pct} (${failed}) — kaynak/eşleşme sorunu olabilir` }
+  if (pct <= 5) return { level: 'ok', reason: `Failed ${pct}% (${failed}) — normal range` }
+  if (pct <= 15) return { level: 'warn', reason: `Failed ${pct}% (${failed}) — watch this` }
+  return { level: 'critical', reason: `Failed ${pct}% (${failed}) — source/match issue possible` }
 }
 
 /**
@@ -68,18 +68,18 @@ export function genreFailureStatus(
  */
 export function exportJobsStatus(exports: AdminStats['exports']): StatusResult {
   const { total, failed, queued, processing } = exports
-  if (!total) return { level: 'unknown', reason: 'Henüz export işi yok' }
+  if (!total) return { level: 'unknown', reason: 'No export jobs yet' }
   const failPct = Math.round((failed / total) * 1000) / 10
   if (failPct > 25) {
-    return { level: 'critical', reason: `Başarısız %${failPct} (${failed}/${total}) — pipeline sorunlu` }
+    return { level: 'critical', reason: `Failed ${failPct}% (${failed}/${total}) — pipeline in trouble` }
   }
   if (queued + processing > 5) {
-    return { level: 'warn', reason: `${queued + processing} iş kuyrukta/işleniyor — birikme olabilir` }
+    return { level: 'warn', reason: `${queued + processing} jobs queued/processing — backlog possible` }
   }
   if (failPct > 10) {
-    return { level: 'warn', reason: `Başarısız %${failPct} (${failed}/${total})` }
+    return { level: 'warn', reason: `Failed ${failPct}% (${failed}/${total})` }
   }
-  return { level: 'ok', reason: `${total} işten ${failed} başarısız (%${failPct})` }
+  return { level: 'ok', reason: `${failed} failed of ${total} (${failPct}%)` }
 }
 
 /**
@@ -94,27 +94,27 @@ export function cronStatus(
   { maxAgeHours, label }: { maxAgeHours: number; label: string },
 ): StatusResult {
   if (!run) {
-    return { level: 'critical', reason: `${label}: hiç çalışma kaydı yok` }
+    return { level: 'critical', reason: `${label}: no run recorded` }
   }
   const ageMs = Date.now() - new Date(run.created_at).getTime()
   const ageH = Math.round((ageMs / 3_600_000) * 10) / 10
 
   if (run.outcome === 'error') {
-    return { level: 'critical', reason: `${label}: son çalışma HATA (${ageH} saat önce)` }
+    return { level: 'critical', reason: `${label}: last run ERROR (${ageH}h ago)` }
   }
   if (ageMs > maxAgeHours * 3_600_000) {
     return {
       level: 'critical',
-      reason: `${label}: ${ageH} saattir çalışmadı (beklenen ≤${maxAgeHours}s)`,
+      reason: `${label}: has not run for ${ageH}h (expected ≤${maxAgeHours}h)`,
     }
   }
   if (run.outcome === 'partial') {
-    return { level: 'warn', reason: `${label}: kısmi başarı (${ageH} saat önce)` }
+    return { level: 'warn', reason: `${label}: partial success (${ageH}h ago)` }
   }
   if (ageMs > maxAgeHours * 0.75 * 3_600_000) {
-    return { level: 'warn', reason: `${label}: ${ageH} saat oldu, tur yaklaşıyor` }
+    return { level: 'warn', reason: `${label}: ${ageH}h in, next run approaching` }
   }
-  return { level: 'ok', reason: `${label}: ${ageH} saat önce başarılı` }
+  return { level: 'ok', reason: `${label}: succeeded ${ageH}h ago` }
 }
 
 /**
@@ -129,14 +129,14 @@ export function cooldownStatus(cooldowns: AdminStats['cooldowns']): StatusResult
     return {
       level: 'ok',
       reason: totalHits
-        ? `Aktif ceza yok (geçmişte ${totalHits} kez 429 yendi)`
+        ? `No active penalty (429 hit ${totalHits} times in the past)`
         : 'Aktif ceza yok',
     }
   }
   const names = active.map((c) => c.provider).join(', ')
   return {
     level: 'critical',
-    reason: `AKTİF CEZA: ${names} — istekler bloklu`,
+    reason: `ACTIVE PENALTY: ${names} — requests blocked`,
   }
 }
 
@@ -149,8 +149,8 @@ export const STATUS_COLOR: Record<StatusLevel, string> = {
 }
 
 export const STATUS_LABEL: Record<StatusLevel, string> = {
-  ok: 'İYİ',
-  warn: 'İZLE',
-  critical: 'MÜDAHALE',
-  unknown: 'VERİ YOK',
+  ok: 'OK',
+  warn: 'WATCH',
+  critical: 'ACT',
+  unknown: 'NO DATA',
 }

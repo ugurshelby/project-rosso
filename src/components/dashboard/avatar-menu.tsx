@@ -107,7 +107,7 @@ export function AvatarMenu({
             onClick={() => setOpen(false)}
           >
             <Settings size={16} strokeWidth={1.5} aria-hidden />
-            Ayarlar
+            Settings
           </Link>
 
           <button
@@ -118,7 +118,7 @@ export function AvatarMenu({
             disabled={loading}
           >
             <LogOut size={16} strokeWidth={1.5} aria-hidden />
-            {loading ? 'Çıkış yapılıyor…' : 'Çıkış yap'}
+            {loading ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       )}

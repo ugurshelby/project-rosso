@@ -57,7 +57,7 @@ export function ReportBlockMenu({
     startTransition(async () => {
       const res = await blockUser(targetUserId)
       if (res.ok) {
-        toast('success', `${targetName} engellendi.`)
+        toast('success', `${targetName} is blocked.`)
         closeModal()
         onBlocked?.()
       } else {
@@ -68,7 +68,7 @@ export function ReportBlockMenu({
 
   function handleReport() {
     if (!category) {
-      toast('error', 'Bir kategori seç.')
+      toast('error', 'Pick a category.')
       return
     }
     startTransition(async () => {
@@ -79,7 +79,7 @@ export function ReportBlockMenu({
         detail: detail.trim() || undefined,
       })
       if (res.ok) {
-        toast('success', 'Raporun alındı. İncelenecek.')
+        toast('success', 'Report received. We’ll review it.')
         closeModal()
       } else {
         toast('error', res.error)
@@ -91,15 +91,15 @@ export function ReportBlockMenu({
     () => [
       {
         id: 'report',
-        label: 'Bildir',
-        description: 'Kural ihlali için ekibe ilet.',
+        label: 'Report',
+        description: 'Send it to the team for a rule breach.',
         icon: <Flag size={18} strokeWidth={1.5} aria-hidden />,
         onSelect: () => setMode('report'),
       },
       {
         id: 'block',
-        label: 'Engelle',
-        description: 'Karşılıklı takipler kaldırılır.',
+        label: 'Block',
+        description: 'Mutual follows are removed.',
         icon: <Shield size={18} strokeWidth={1.5} aria-hidden />,
         destructive: true,
         onSelect: () => setMode('block'),
@@ -108,14 +108,14 @@ export function ReportBlockMenu({
     [],
   )
 
-  const modalTitle = mode === 'block' ? 'Kullanıcıyı engelle' : 'Bildir'
+  const modalTitle = mode === 'block' ? 'Block user' : 'Report'
 
   return (
     <>
       <ActionMenu
         actions={menuActions}
-        triggerLabel={`${targetName} için engelle veya bildir`}
-        sheetTitle="Seçenekler"
+        triggerLabel={`Block or report ${targetName}`}
+        sheetTitle="Options"
       >
         {({ ref, onClick, longPressHandlers, ...aria }) => (
           <Button
@@ -127,7 +127,7 @@ export function ReportBlockMenu({
             {...aria}
           >
             <Shield size={16} strokeWidth={1.5} aria-hidden />
-            Engelle / Bildir
+            Block / Report
           </Button>
         )}
       </ActionMenu>
@@ -136,16 +136,15 @@ export function ReportBlockMenu({
         {mode === 'block' && (
           <div className={styles.confirm}>
             <p className={styles.confirmText}>
-              <strong>{targetName}</strong> kişisini engellemek istediğine emin
-              misin? Aranızdaki takipler karşılıklı kaldırılır ve bu işlem geri
-              alınsa bile eski takipler geri gelmez.
+              Block <strong>{targetName}</strong>? Mutual follows are removed.
+              Even if you unblock later, those follows don’t come back.
             </p>
             <div className={styles.actions}>
               <Button variant="ghost" onClick={closeModal} disabled={pending}>
-                Vazgeç
+                Cancel
               </Button>
               <Button variant="danger" onClick={handleBlock} loading={pending}>
-                Engelle
+                Block
               </Button>
             </div>
           </div>
@@ -154,8 +153,8 @@ export function ReportBlockMenu({
         {mode === 'report' && (
           <div className={styles.report}>
             <fieldset className={styles.fieldset}>
-              <legend className={styles.legend}>Sebep</legend>
-              <div className={styles.categories} role="radiogroup" aria-label="Rapor sebebi">
+              <legend className={styles.legend}>Reason</legend>
+              <div className={styles.categories} role="radiogroup" aria-label="Report reason">
                 {REPORT_CATEGORIES.map((c) => {
                   const active = category === c.value
                   return (
@@ -176,7 +175,7 @@ export function ReportBlockMenu({
             </fieldset>
 
             <label className={styles.detailLabel} htmlFor="report-detail">
-              Ek ayrıntı <span className={styles.optional}>(isteğe bağlı)</span>
+              Extra detail <span className={styles.optional}>(optional)</span>
             </label>
             <textarea
               id="report-detail"
@@ -184,13 +183,13 @@ export function ReportBlockMenu({
               value={detail}
               maxLength={1000}
               rows={3}
-              placeholder="Ne olduğunu kısaca yazabilirsin."
+              placeholder="Briefly describe what happened."
               onChange={(e) => setDetail(e.target.value)}
             />
 
             <div className={styles.actions}>
               <Button variant="ghost" onClick={closeModal} disabled={pending}>
-                Vazgeç
+                Cancel
               </Button>
               <Button
                 variant="primary"
@@ -198,7 +197,7 @@ export function ReportBlockMenu({
                 loading={pending}
                 disabled={!category}
               >
-                Gönder
+                Send
               </Button>
             </div>
           </div>

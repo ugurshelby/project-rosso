@@ -29,8 +29,8 @@ describe('PlaylistEditModal', () => {
         initialDescription="Güneşli günler için"
       />,
     )
-    expect(screen.getByLabelText('Ad')).toHaveValue('Yaz Modu')
-    expect(screen.getByLabelText('Açıklama')).toHaveValue('Güneşli günler için')
+    expect(screen.getByLabelText('Name')).toHaveValue('Yaz Modu')
+    expect(screen.getByLabelText('Description')).toHaveValue('Güneşli günler için')
   })
 
   it('boş ad ile Kaydet devre dışı kalır', async () => {
@@ -45,9 +45,9 @@ describe('PlaylistEditModal', () => {
       />,
     )
 
-    await user.clear(screen.getByLabelText('Ad'))
+    await user.clear(screen.getByLabelText('Name'))
 
-    expect(screen.getByRole('button', { name: /kaydet/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled()
   })
 
   it('Kaydet doğru gövdeyle PATCH atar ve kapanır', async () => {
@@ -65,10 +65,10 @@ describe('PlaylistEditModal', () => {
       />,
     )
 
-    const nameInput = screen.getByLabelText('Ad')
+    const nameInput = screen.getByLabelText('Name')
     await user.clear(nameInput)
     await user.type(nameInput, 'Yeni ad')
-    await user.click(screen.getByRole('button', { name: /kaydet/i }))
+    await user.click(screen.getByRole('button', { name: /save/i }))
 
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/playlists/pl1/details',
@@ -99,7 +99,7 @@ describe('PlaylistEditModal', () => {
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: /kaydet/i }))
+    await user.click(screen.getByRole('button', { name: /save/i }))
 
     expect(await screen.findByText('Spotify update failed')).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()

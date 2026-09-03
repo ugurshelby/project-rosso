@@ -122,7 +122,7 @@ export function PlaylistLibrary({
 
       {filtered.length === 0 ? (
         <div className={styles.filterEmpty} role="status">
-          <p className={styles.filterEmptyText}>Aramanızla eşleşen playlist bulunamadı.</p>
+          <p className={styles.filterEmptyText}>No playlists match your search.</p>
           <button
             type="button"
             className={styles.filterEmptyReset}
@@ -131,7 +131,7 @@ export function PlaylistLibrary({
               setToolbarResetKey((k) => k + 1)
             }}
           >
-            Aramayı temizle
+            Clear search
           </button>
         </div>
       ) : useFolderView ? (
@@ -141,7 +141,7 @@ export function PlaylistLibrary({
         <PlaylistYearFolders playlists={filtered} viewMode={viewMode} />
       ) : viewMode === 'grid' ? (
         <>
-          <div className={styles.grid} aria-label="Playlist ızgarası">
+          <div className={styles.grid} aria-label="Playlist grid">
             {visible.map((p) => (
               <PlaylistCard key={p.id} playlist={p} compact />
             ))}

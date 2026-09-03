@@ -39,7 +39,7 @@ const H = 160
 const PAD_T = 12
 const PAD_B = 22
 
-export function PlaylistGrowthChart({ series, title = 'Nasıl büyüdü' }: Props) {
+export function PlaylistGrowthChart({ series, title = 'How it grew' }: Props) {
   // "Veri yoksa özellik yok": eşiğin altında hiç render etme.
   if (!hasGrowthStory(series)) return null
 
@@ -62,7 +62,7 @@ export function PlaylistGrowthChart({ series, title = 'Nasıl büyüdü' }: Prop
 
   const summary =
     `${monthLabel(firstPoint.month)} ile ${monthLabel(lastPoint.month)} arasında ` +
-    `${lastPoint.cumulative.toLocaleString('tr-TR')} şarkı eklendi.`
+    `${lastPoint.cumulative.toLocaleString('en-US')} tracks eklendi.`
 
   return (
     <section className={styles.card} aria-labelledby="growth-title">
@@ -121,7 +121,7 @@ export function PlaylistGrowthChart({ series, title = 'Nasıl büyüdü' }: Prop
         {peak && peak.added > 0 && (
           <p className={styles.peak}>
             En hareketli ay <strong>{monthLabel(peak.month)}</strong> —{' '}
-            <span className="num-data">{peak.added.toLocaleString('tr-TR')}</span> şarkı.
+            <span className="num-data">{peak.added.toLocaleString('en-US')}</span> tracks.
           </p>
         )}
       </footer>

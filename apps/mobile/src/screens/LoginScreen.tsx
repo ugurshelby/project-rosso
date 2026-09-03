@@ -45,7 +45,7 @@ export function LoginScreen() {
   async function onSubmit() {
     const normalizedEmail = email.trim().toLowerCase()
     if (!normalizedEmail || !password) {
-      setError('E-posta ve parola gerekli.')
+      setError('Email and password are required.')
       return
     }
     setLoading(true)
@@ -54,7 +54,7 @@ export function LoginScreen() {
     setLoading(false)
     // Hata mesajı bilerek genel: hangi alanın yanlış olduğunu söylemek,
     // saldırgana geçerli e-posta listesi çıkarma imkânı verir.
-    if (signInError) setError('Giriş başarısız. Bilgileri kontrol et.')
+    if (signInError) setError('Sign-in failed. Check your details.')
   }
 
   /**
@@ -110,18 +110,18 @@ export function LoginScreen() {
               Rosso
             </Text>
             <Text variant="body" color={colors.textSecondary} style={{ marginTop: space[3] }}>
-              Müzik kimliğin, cebinde.
+              Your musical identity, in your pocket.
             </Text>
           </View>
 
           {/* Alt: form (başparmak bölgesi, §5) */}
           <View style={styles.form}>
             <AuthField
-              label="E-posta"
+              label="Email"
               icon="email"
               value={email}
               onChangeText={setEmail}
-              placeholder="sen@ornek.com"
+              placeholder="you@example.com"
               keyboardType="email-address"
               autoComplete="email"
               textContentType="emailAddress"
@@ -131,7 +131,7 @@ export function LoginScreen() {
             />
             <AuthField
               ref={passwordRef}
-              label="Şifre"
+              label="Password"
               icon="password"
               secure
               value={password}
@@ -167,12 +167,12 @@ export function LoginScreen() {
               style={styles.forgotRow}
             >
               <Text variant="label" color={colors.accent}>
-                Şifremi unuttum
+                Forgot password
               </Text>
             </Pressable>
 
             <View style={{ marginTop: space[3], gap: space[2] }}>
-              <Button label="Giriş yap" onPress={() => void onSubmit()} loading={loading} />
+              <Button label="Sign in" onPress={() => void onSubmit()} loading={loading} />
 
               {/*
                 Sağlayıcı girişi (KİMLİK-V2.1, 2026-08-14).

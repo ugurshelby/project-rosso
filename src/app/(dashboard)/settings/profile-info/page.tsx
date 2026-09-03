@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { PersonalInfoEditor } from '@/components/settings/personal-info-editor'
 import styles from './profile-info.module.css'
 
-export const metadata = { title: 'Kişisel Bilgiler' }
+export const metadata = { title: 'Personal info' }
 
 // FAZ PROFİL P3 — Kişisel bilgi düzenleme: konum, üniversite/meslek, ilgi
 // alanları, müzik prompt'ları. Kendi social_profiles kaydına yazar.
@@ -27,9 +27,9 @@ export default async function ProfileInfoPage() {
   return (
     <div className={styles.page}>
       <Link href="/settings" className={styles.back}>
-        <ArrowLeft size={18} strokeWidth={1.5} /> Ayarlar
+        <ArrowLeft size={18} strokeWidth={1.5} /> Settings
       </Link>
-      <h1 className={styles.title}>Kişisel Bilgiler</h1>
+      <h1 className={styles.title}>Personal info</h1>
       <p className={styles.subtitle}>
         Konum, ilgi alanların ve müzik soruların — profilinde görünür. Doğum tarihin
         gizli kalır (yalnız yaş ve burç gösterilir).

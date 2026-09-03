@@ -53,7 +53,7 @@ export function TopBar({
       */}
       <IconPressable
         onPress={onNotifications}
-        accessibilityLabel={rozet ? `Bildirimler, ${unreadCount} yeni` : 'Bildirimler'}
+        accessibilityLabel={rozet ? `Notifications, ${unreadCount} new` : 'Notifications'}
         style={styles.iconBtn}
       >
         <Ionicons name="notifications-outline" size={21} color={colors.textSecondary} />
@@ -66,7 +66,7 @@ export function TopBar({
         ) : null}
       </IconPressable>
 
-      <IconPressable onPress={onSettings} accessibilityLabel="Ayarlar" style={styles.iconBtn}>
+      <IconPressable onPress={onSettings} accessibilityLabel="Settings" style={styles.iconBtn}>
         <Ionicons name="settings-outline" size={21} color={colors.textSecondary} />
       </IconPressable>
 

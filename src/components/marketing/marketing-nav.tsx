@@ -4,7 +4,7 @@ import styles from '@/app/(marketing)/marketing.module.css'
 
 export function MarketingNav() {
   return (
-    <nav className={styles.nav} aria-label="Site menüsü">
+    <nav className={styles.nav} aria-label="Site menu">
       <Link href="/" className={styles.brand}>
         <span className={styles.brandMark} aria-hidden>
           <span className={styles.brandDot} />
@@ -13,13 +13,13 @@ export function MarketingNav() {
       </Link>
       <div className={styles.navLinks}>
         <Link href="/help" className={cn(styles.navLink, styles.navLinkHideMobile)}>
-          Yardım
+          Help
         </Link>
         <Link href="/privacy" className={cn(styles.navLink, styles.navLinkHideMobile)}>
-          Gizlilik
+          Privacy
         </Link>
         <Link href="/login" prefetch={false} className={styles.navCta}>
-          Giriş yap
+          Sign in
         </Link>
       </div>
     </nav>

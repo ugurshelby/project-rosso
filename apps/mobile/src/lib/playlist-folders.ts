@@ -26,9 +26,9 @@ const MONTHS: Record<string, number> = {
   october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12,
 }
 
-const MONTH_LABELS_TR = [
-  '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+const MONTH_LABELS = [
+  '', 'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 export interface MonthFolderMatch {
@@ -75,7 +75,7 @@ export function parseMonthFolder(name: string): MonthFolderMatch | null {
 
   // İKİSİ de gerekli — yalnız ay ya da yalnız yıl klasörlenmez.
   if (month === null || year === null) return null
-  return { year, month, monthLabel: MONTH_LABELS_TR[month] as string }
+  return { year, month, monthLabel: MONTH_LABELS[month] as string }
 }
 
 /** Klasörlenebilen asgari playlist şekli. */

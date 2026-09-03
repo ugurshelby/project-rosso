@@ -57,6 +57,6 @@ describe('blendJourneyYearColors', () => {
 
 describe('eraLabelFromYear', () => {
   it('en yoğun yıla MAKSİMUM HACİM der', () => {
-    expect(eraLabelFromYear(mkYear({ playCount: 30_000 }), 30_000)).toBe('MAKSİMUM HACİM')
+    expect(eraLabelFromYear(mkYear({ playCount: 30_000 }), 30_000)).toBe('PEAK VOLUME')
   })
 })

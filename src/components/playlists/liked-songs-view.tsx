@@ -50,19 +50,19 @@ interface Props {
 
 const VIEW_META: Record<LikedView, { label: string; empty: string; hint: string }> = {
   liked: {
-    label: 'Beğenilenler',
-    empty: 'Henüz beğenilen şarkın yok.',
-    hint: 'Spotify’da kalp attığın her şey.',
+    label: 'Liked',
+    empty: 'You don’t have liked songs yet.',
+    hint: 'Everything you hearted on Spotify.',
   },
   overlooked: {
-    label: 'Gözden Kaçanlar',
-    empty: 'Gözden kaçan bir şey yok — beğenilerin dinlediklerinle örtüşüyor.',
-    hint: 'Çok dinledin ama hiç beğenmedin. Kalbi bas, beğenilenlerine eklensin.',
+    label: 'Overlooked',
+    empty: 'Nothing overlooked — your likes match what you play.',
+    hint: 'You played these a lot but never liked them. Tap the heart to add them.',
   },
   nostalgia: {
-    label: 'Tozlu Raflar',
-    empty: 'Tozlanan bir şey yok — beğendiklerinin hepsi son bir yılda çalındı.',
-    hint: 'Beğendin ama bir yıldan uzun süredir hiç çalmadın.',
+    label: 'Dusty shelves',
+    empty: 'Nothing gathering dust — everything you liked played in the last year.',
+    hint: 'You liked these, but haven’t played them in over a year.',
   },
 }
 
@@ -79,8 +79,8 @@ function pageHref(view: LikedView, page: number): string {
 
 /** "3 kez" / "hiç çalınmamış" — sayı yalnız anlamlıysa gösterilir. */
 function playLabel(item: LikedSong | DiscoveryTrack): string {
-  if (item.playCount > 0) return `${item.playCount.toLocaleString('tr-TR')} kez`
-  return 'hiç çalınmamış'
+  if (item.playCount > 0) return `${item.playCount.toLocaleString('en-US')} plays`
+  return 'never played'
 }
 
 export function LikedSongsView({
@@ -104,10 +104,10 @@ export function LikedSongsView({
           <Heart size={40} strokeWidth={1.5} fill="currentColor" />
         </div>
         <div className={heroStyles.info}>
-          <span className={heroStyles.eyebrow}>Çalma listesi</span>
-          <h1 className={heroStyles.title}>Beğenilen Şarkılar</h1>
+          <span className={heroStyles.eyebrow}>Playlist</span>
+          <h1 className={heroStyles.title}>Liked songs</h1>
           <p className={heroStyles.meta}>
-            {likedTotal.toLocaleString('tr-TR')} şarkı · Spotify
+            {likedTotal.toLocaleString('en-US')} tracks · Spotify
           </p>
           {/* Beğeniler ZIP'ten geldi (fotoğraf, canlı akış değil). Bu düğme
               Spotify'daki gerçekle farkı kapatır — sayının neden tutmadığını
@@ -117,7 +117,7 @@ export function LikedSongsView({
       </header>
 
       <div className={styles.wrap}>
-        <nav className={styles.tabs} aria-label="Liste görünümü">
+        <nav className={styles.tabs} aria-label="List view">
           {VIEW_ORDER.map((key) => {
             const isActive = key === activeView
             const count = key === 'liked' ? null : counts[key]
@@ -130,7 +130,7 @@ export function LikedSongsView({
               >
                 {VIEW_META[key].label}
                 {count != null && count > 0 && (
-                  <span className={styles.tabCount}>{count.toLocaleString('tr-TR')}</span>
+                  <span className={styles.tabCount}>{count.toLocaleString('en-US')}</span>
                 )}
               </Link>
             )
@@ -146,7 +146,7 @@ export function LikedSongsView({
         ) : (
           <>
             <p className={styles.total}>
-              <span className={styles.totalNum}>{total.toLocaleString('tr-TR')}</span> şarkı
+              <span className={styles.totalNum}>{total.toLocaleString('en-US')}</span> tracks
             </p>
 
             <ol className={styles.list} start={page * pageSize + 1}>
@@ -186,23 +186,23 @@ export function LikedSongsView({
             </ol>
 
             {lastPage > 0 && (
-              <nav className={styles.pager} aria-label="Sayfalar">
+              <nav className={styles.pager} aria-label="Pages">
                 {page > 0 ? (
                   <Link href={pageHref(activeView, page - 1)} className={styles.pagerBtn}>
-                    ← Önceki
+                    ← Previous
                   </Link>
                 ) : (
-                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>← Önceki</span>
+                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>← Previous</span>
                 )}
                 <span className={styles.pagerInfo}>
                   {page + 1} / {lastPage + 1}
                 </span>
                 {page < lastPage ? (
                   <Link href={pageHref(activeView, page + 1)} className={styles.pagerBtn}>
-                    Sonraki →
+                    Next →
                   </Link>
                 ) : (
-                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>Sonraki →</span>
+                  <span className={`${styles.pagerBtn} ${styles.pagerDisabled}`}>Next →</span>
                 )}
               </nav>
             )}

@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
+  if (!user) return NextResponse.json({ error: 'You need to sign in.' }, { status: 401 })
 
   const body = await request.json().catch(() => null) as { fileName?: string; fileSize?: number; fileType?: string } | null
   if (!body?.fileName) return NextResponse.json({ error: 'Dosya bilgisi eksik.' }, { status: 400 })
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
 
   if (jobError || !job) {
     void systemLog({ userId: user.id, operation: 'export_upload', severity: 'error', errorCode: 'EXPORT_JOB_INSERT_FAILED', errorMessage: jobError?.message })
-    return NextResponse.json({ error: 'İş kaydı oluşturulamadı.' }, { status: 500 })
+    return NextResponse.json({ error: 'Job record couldn’t be created.' }, { status: 500 })
   }
 
   const service = await createServiceClient()
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   if (signError || !signed) {
     await service.from('export_jobs').update({ status: 'failed', error_message: 'Signed URL üretilemedi.' }).eq('id', job.id)
-    return NextResponse.json({ error: 'Yükleme başlatılamadı.' }, { status: 500 })
+    return NextResponse.json({ error: 'Upload couldn’t start.' }, { status: 500 })
   }
 
   return NextResponse.json({ jobId: job.id, signedUrl: signed.signedUrl, path, token: signed.token }, { status: 200 })

@@ -2,10 +2,10 @@ import type { AutosaveStatus } from '@/lib/hooks/use-autosave'
 import styles from './autosave-status-pill.module.css'
 
 const LABELS: Record<Exclude<AutosaveStatus, 'idle'>, string> = {
-  dirty: 'Değişiklik var',
+  dirty: 'Unsaved changes',
   saving: 'Kaydediliyor…',
   saved: 'Kaydedildi',
-  offline: 'Çevrimdışı (bekliyor)',
+  offline: 'Offline (waiting)',
   error: 'Kaydedilemedi',
 }
 

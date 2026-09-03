@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     .maybeSingle()
 
   if (!playlist) {
-    return NextResponse.json({ error: 'Playlist bulunamadı' }, { status: 404 })
+    return NextResponse.json({ error: 'Playlist not found' }, { status: 404 })
   }
 
   const { error } = await supabase.auth.updateUser({

@@ -156,7 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ağ hatası kütüphane katmanında fırlatılabilir (Supabase her zaman
       // `{error}` döndürmez) — ekranda "giriş başarısız" görünsün, çökmesin.
-      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.' }
+      return { error: 'Could not connect. Check your internet.' }
     }
   }
 
@@ -169,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    *   (ayar değişirse kod sessizce yanlış ekran gösterirdi).
    */
   async function signUpWithPassword(_email: string, _password: string) {
-    return { error: 'Kayıt kapalı. Bu uygulama kişisel.', needsConfirmation: false }
+    return { error: 'Sign-up is closed. This app is personal.', needsConfirmation: false }
   }
 
   /**
@@ -187,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
       return { error: error?.message ?? null }
     } catch {
-      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.' }
+      return { error: 'Could not connect. Check your internet.' }
     }
   }
 
@@ -240,13 +240,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) return { error: error.message }
       if (!data?.url) {
         // Sessiz başarısızlık: hata yok ama URL de yok.
-        return { error: 'Sağlayıcıya bağlanılamadı. Tekrar dene.' }
+        return { error: 'Could not reach the provider. Try again.' }
       }
 
       await Linking.openURL(data.url)
       return { error: null }
     } catch {
-      return { error: 'Bağlantı kurulamadı. İnternetini kontrol et.' }
+      return { error: 'Could not connect. Check your internet.' }
     }
   }
 
@@ -270,7 +270,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       await clearPersistedQueryCache()
       setSession(null)
-      return { error: 'Sunucuya ulaşılamadı, oturum bu cihazda kapatıldı.' }
+      return { error: 'Could not reach the server; the session was closed on this device.' }
     }
   }
 

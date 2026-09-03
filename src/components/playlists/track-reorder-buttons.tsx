@@ -46,12 +46,12 @@ export function TrackReorderButtons({
         })
         if (!res.ok) {
           const data = await res.json().catch(() => null)
-          setHata(data?.error ?? 'Taşınamadı.')
+          setHata(data?.error ?? 'Couldn’t move.')
           return
         }
         router.refresh()
       } catch {
-        setHata('Bağlantı hatası.')
+        setHata('Connection error.')
       }
     })
   }

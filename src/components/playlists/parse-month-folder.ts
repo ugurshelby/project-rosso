@@ -30,8 +30,8 @@ const MONTHS: Record<string, number> = {
 
 /** Ay adı → görüntülenecek Türkçe etiket (klasör içinde tutarlı gösterim için). */
 const MONTH_LABELS_TR = [
-  '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  '', 'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 export interface MonthFolderMatch {

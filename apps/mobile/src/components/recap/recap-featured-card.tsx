@@ -13,11 +13,11 @@ type FeaturedVariant =
   | 'yearly-pending'
 
 const EYEBROWS: Record<FeaturedVariant, string> = {
-  monthly: 'Son Aylık',
-  yearly: 'Son Yıllık',
-  'monthly-empty': 'Son Aylık',
-  'yearly-empty': 'Son Yıllık',
-  'yearly-pending': 'Son Yıllık',
+  monthly: 'Latest monthly',
+  yearly: 'Latest yearly',
+  'monthly-empty': 'Latest monthly',
+  'yearly-empty': 'Latest yearly',
+  'yearly-pending': 'Latest yearly',
 }
 
 /**
@@ -46,7 +46,7 @@ export function RecapFeaturedCard({
           <Text variant="heading" style={styles.title} numberOfLines={2}>
             {formatPeriodLabel(periodLabel ?? '')}
           </Text>
-          <Text variant="eyebrow" color={colors.accent} style={styles.cta}>Aç →</Text>
+          <Text variant="eyebrow" color={colors.accent} style={styles.cta}>Open →</Text>
         </>
       ) : (
         <Text variant="body" color={colors.textTertiary} style={styles.emptyText}>
@@ -61,7 +61,7 @@ export function RecapFeaturedCard({
       <PressableCard
         style={variant === 'monthly' ? styles.cardMonthly : styles.cardYearly}
         onPress={onPress!}
-        accessibilityLabel={`${formatPeriodLabel(periodLabel ?? '')} recap'ini aç`}
+        accessibilityLabel={`Open ${formatPeriodLabel(periodLabel ?? '')} Recap`}
       >
         {content}
       </PressableCard>

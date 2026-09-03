@@ -29,7 +29,7 @@ interface TrackRow {
 
 /** "Nis 2024" — gün gereksiz, listeye ekleme bir ANI değil bir DÖNEM. */
 function formatAdded(iso: string): string {
-  return new Date(iso).toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 }
 
 interface TrackTableProps {
@@ -68,7 +68,7 @@ export function TrackTable({ rows, playlistId }: TrackTableProps) {
       <div
         className={playlistId ? `${styles.trackTableBody} ${styles.trackTableBodyReorderable}` : styles.trackTableBody}
         role="list"
-        aria-label="Playlist şarkıları"
+        aria-label="Playlist tracks"
       >
         {rows.map((row, index) => {
           if (!row.tracks) return null

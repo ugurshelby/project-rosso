@@ -27,13 +27,13 @@ export interface StreakData {
 function dayLabel(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return ''
-  return new Intl.DateTimeFormat('tr-TR', {
+  return new Intl.DateTimeFormat('en-US', {
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
   })
     .format(new Date(Date.UTC(y, m - 1, d)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 /** Nokta dokusu — seriyi temsil eder. Çok uzun serilerde DOM şişmesin diye
@@ -74,7 +74,7 @@ export function StreakCard({ data }: { data: StreakData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={springFor(!!reduced, { ...SPRING_UI, delay: 0.08 })}
         >
-          GÜN ARA VERMEDEN
+          DAYS WITHOUT A BREAK
         </motion.span>
 
         <motion.span

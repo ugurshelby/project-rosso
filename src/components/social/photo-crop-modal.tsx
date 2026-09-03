@@ -59,7 +59,7 @@ export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Prop
   const disabled = busy || working
 
   return (
-    <Modal open={Boolean(file)} onClose={disabled ? () => {} : onCancel} title="Fotoğrafı düzenle">
+    <Modal open={Boolean(file)} onClose={disabled ? () => {} : onCancel} title="Edit photo">
       <div className={styles.stage}>
         {src && (
           <Cropper
@@ -84,7 +84,7 @@ export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Prop
           <input
             type="range" min={1} max={3} step={0.01} value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className={styles.range} aria-label="Yakınlaştırma"
+            className={styles.range} aria-label="Zoom"
             disabled={disabled}
           />
         </label>
@@ -94,12 +94,12 @@ export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Prop
           <div className={styles.rotateRow}>
             <button type="button" className={styles.rotateBtn} disabled={disabled}
               onClick={() => setRotation((r) => (r + 90) % 360)}>
-              90° çevir
+              Rotate 90°
             </button>
             <input
               type="range" min={0} max={359} step={1} value={rotation}
               onChange={(e) => setRotation(Number(e.target.value))}
-              className={styles.range} aria-label="Döndürme açısı"
+              className={styles.range} aria-label="Rotation angle"
               disabled={disabled}
             />
           </div>
@@ -107,7 +107,7 @@ export function PhotoCropModal({ file, onCancel, onConfirm, busy = false }: Prop
       </div>
 
       <div className={styles.actions}>
-        <Button variant="ghost" onClick={onCancel} disabled={disabled}>Vazgeç</Button>
+        <Button variant="ghost" onClick={onCancel} disabled={disabled}>Cancel</Button>
         <Button variant="primary" onClick={confirm} loading={disabled} disabled={disabled || !areaPixels}>
           Kullan
         </Button>

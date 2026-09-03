@@ -29,9 +29,9 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
     return (
       <>
         <div className={styles.insightRow} data-single="true">
-          <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
-            <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
-            <div className={styles.insightEmpty}>Müzik geçmişin analiz ediliyor</div>
+          <section className={styles.insightCard} aria-label="Hourly listening">
+            <p className={styles.insightCardEyebrow}>Listening mix</p>
+            <div className={styles.insightEmpty}>Your music history is being analyzed</div>
           </section>
         </div>
       </>
@@ -61,15 +61,15 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
   return (
     <>
       <div className={styles.insightRow} data-single={multiPlatform ? undefined : 'true'}>
-        <section className={styles.insightCard} aria-label="Dinleme dağılımı saatlik">
-          <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
+        <section className={styles.insightCard} aria-label="Hourly listening">
+          <p className={styles.insightCardEyebrow}>Listening mix</p>
           {hourlyPattern.length > 0 ? (
             <>
               <div className={styles.insightPeakRow}>
                 <span className={styles.insightPeakLabel}>Zirve Saat</span>
                 <span className={styles.insightPeakValue}>{peakLabel}</span>
                 <span className={styles.insightPeakCount}>
-                  {peakHour?.play_count.toLocaleString('tr-TR')} dinleme
+                  {peakHour?.play_count.toLocaleString('en-US')} plays
                 </span>
               </div>
               <div className={styles.insightChartWrap}>
@@ -83,7 +83,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
 
         {/* 2026-07-27 (Efendim): eski "Dinleme Kronotipin" kartı yandaki "Dinleme
             Dağılımı" bar chart'ıyla AYNI hourlyPattern + zirve saati gösteriyordu
-            → çakışma, kaldırıldı. Çok platformluda yanına "Platform Dağılımı"
+            → çakışma, kaldırıldı. Çok platformluda yanına "Platform mix"
             donut'u gelir (gerçek dağılım). Tek platformluda donut anlamsız (tek
             dilim) → ikinci hücreyi keşif kartı doldurur. */}
         {/* Keşfet kartı KALDIRILDI (Efendim kararı, 2026-08-07): Dinleme
@@ -94,8 +94,8 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
             donut anlamsız). Bu hücre şimdilik boş kalıyor; ızgara tek
             kartla da dengeli duruyor. */}
         {multiPlatform ? (
-          <section className={styles.insightCard} aria-label="Platform dağılımı">
-            <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
+          <section className={styles.insightCard} aria-label="Platform mix">
+            <p className={styles.insightCardEyebrow}>Platform mix</p>
             <div className={styles.insightDonutWrap}>
               <LazyDonutChart data={platformBreakdown} />
             </div>

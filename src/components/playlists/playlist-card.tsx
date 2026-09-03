@@ -37,7 +37,7 @@ export interface PlaylistCardData {
 
 function formatLastSync(iso: string): string {
   const d = new Date(iso)
-  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString('en-US', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 function PlatformMicroLogo({ platform }: { platform: string }) {
@@ -137,7 +137,7 @@ export function PlaylistCard({
         <p className={styles.cardName}>{playlist.name}</p>
         <div className={styles.cardMeta}>
           {playlist.track_count != null ? (
-            <span className={styles.cardTrackCount}>{playlist.track_count} şarkı</span>
+            <span className={styles.cardTrackCount}>{playlist.track_count} tracks</span>
           ) : playlist.subtitle ? (
             <span className={styles.cardTrackCount}>{playlist.subtitle}</span>
           ) : null}

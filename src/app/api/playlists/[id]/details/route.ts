@@ -52,13 +52,13 @@ export async function PATCH(req: NextRequest, { params }: RouteParams): Promise<
   const rawDescription = typeof body?.description === 'string' ? body.description.trim() : null
 
   if (rawName === null && rawDescription === null) {
-    return NextResponse.json({ error: 'Ad veya açıklama gerekli.' }, { status: 400 })
+    return NextResponse.json({ error: 'Name or description is required.' }, { status: 400 })
   }
   if (rawName !== null && (rawName.length === 0 || rawName.length > NAME_MAX)) {
-    return NextResponse.json({ error: `Ad 1-${NAME_MAX} karakter olmalı.` }, { status: 400 })
+    return NextResponse.json({ error: `Name must be 1–${NAME_MAX} characters.` }, { status: 400 })
   }
   if (rawDescription !== null && rawDescription.length > DESCRIPTION_MAX) {
-    return NextResponse.json({ error: `Açıklama en fazla ${DESCRIPTION_MAX} karakter olmalı.` }, { status: 400 })
+    return NextResponse.json({ error: `Description must be at most ${DESCRIPTION_MAX} characters.` }, { status: 400 })
   }
 
   const supabase = await createClient()
@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams): Promise<
     }
   } catch (err) {
     if (err instanceof RateLimitedError) {
-      return NextResponse.json({ error: 'Spotify şu an yoğun, birazdan tekrar deneyin.' }, { status: 429 })
+      return NextResponse.json({ error: 'Spotify is busy right now, try again in a bit.' }, { status: 429 })
     }
     throw err
   }

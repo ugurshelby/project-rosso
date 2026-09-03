@@ -22,8 +22,8 @@ export const PLATFORM_COLORS: Record<string, string> = {
 export const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
   spotify: 'Spotify',
   spotifyexport: 'Spotify',
-  notrealtime: 'Diğer',
-  apiinactive: 'Diğer',
+  notrealtime: 'Other',
+  apiinactive: 'Other',
 }
 
 export function normKey(source: string): string {
@@ -106,7 +106,7 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
     >
       <div style={{ fontWeight: 600 }}>{getPlatformDisplayName(item.source)}</div>
       <div style={{ color: 'var(--color-text-tertiary)', marginTop: 2 }}>
-        {item.percentage}% · {item.play_count.toLocaleString('tr-TR')} dinleme
+        {item.percentage}% · {item.play_count.toLocaleString('en-US')} plays
       </div>
     </div>
   )
@@ -140,7 +140,7 @@ function SinglePlatformView({ item }: { item: PlatformItem }) {
             lineHeight: 1,
           }}
         >
-          {item.play_count.toLocaleString('tr-TR')}
+          {item.play_count.toLocaleString('en-US')}
         </span>
         <span
           style={{
@@ -150,7 +150,7 @@ function SinglePlatformView({ item }: { item: PlatformItem }) {
             letterSpacing: '0.1em',
           }}
         >
-          TOPLAM DİNLEME
+          TOTAL PLAYS
         </span>
       </div>
 
@@ -191,7 +191,7 @@ function MultiPlatformView({ data }: { data: PlatformItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const total = data.reduce((s, d) => s + d.play_count, 0)
   const activeEntry = activeIndex !== null ? data[activeIndex] : null
-  const centerValue = activeEntry ? `${activeEntry.percentage}%` : total.toLocaleString('tr-TR')
+  const centerValue = activeEntry ? `${activeEntry.percentage}%` : total.toLocaleString('en-US')
   const centerLabel = activeEntry ? getPlatformDisplayName(activeEntry.source) : 'dinleme'
 
   return (
@@ -256,7 +256,7 @@ function MultiPlatformView({ data }: { data: PlatformItem[] }) {
                 color: 'var(--color-text-tertiary)',
                 letterSpacing: '0.02em',
               }}>
-                {item.play_count.toLocaleString('tr-TR')}
+                {item.play_count.toLocaleString('en-US')}
               </span>
               <span style={{
                 fontFamily: 'var(--font-geist-mono, monospace)',

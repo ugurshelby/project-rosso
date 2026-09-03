@@ -18,80 +18,80 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
   {
     key: 'recap',
     module: 'Recap',
-    eyebrow: 'Dönemsel ayna',
-    title: 'Yıllık rapor yetmez — her ay bir ayna',
-    body: 'Wrapped bir yılı özetler. Rosso her ay sana bir kapak, bir hikâye ve o dönemdeki seni verir.',
-    hook: 'Mayıs sende uykusuz bir indie ayıydı.',
+    eyebrow: 'A seasonal mirror',
+    title: 'A yearly report isn’t enough — a mirror every month',
+    body: 'Wrapped sums up a year. Rosso gives you a cover, a story, and who you were in that season — every month.',
+    hook: 'May was a sleepless indie month for you.',
     canvas: '#12060c',
     accent: '#fb7185',
   },
   {
     key: 'journey',
     module: 'Journey',
-    eyebrow: 'Ömür boyu arşiv',
-    title: 'Tüm geçmişin, tek yolculuk',
-    body: 'Yıl yıl ilerlersin — kırılma anları, keşif patlamaları, o yılın yüzleri. Wrapped bir yılı anlatır; Journey seni.',
-    hook: '2020\'de keşif patlaması — hikâyen Aspova ile başladı.',
+    eyebrow: 'A lifelong archive',
+    title: 'Your whole history, one Journey',
+    body: 'You move year by year — turning points, discovery bursts, the faces of that year. Wrapped tells a year; Journey tells you.',
+    hook: 'A discovery burst in 2020 — your story started with Aspova.',
     canvas: '#0c0814',
     accent: '#9d7aff',
   },
   {
     key: 'vibe',
     module: 'Vibe kartları',
-    eyebrow: 'Sanatsal kimlik',
-    title: 'Zevkin, bir görsele dönüşür',
-    body: 'Dinleme alışkanlığından doğar — profil fotoğrafı değil, müziğinin kişisel yüzü. Paylaşınca insanlar seni hatırlar.',
-    hook: 'Neon Drifter: gece yarısı synth\'ler, tekrar eden parçalar, senin ritmin.',
+    eyebrow: 'Artistic identity',
+    title: 'Your Taste becomes an image',
+    body: 'It grows from how you listen — not a profile photo, but the personal face of your music. When you share it, people remember you.',
+    hook: 'Neon Drifter: midnight synths, repeating tracks, your rhythm.',
     canvas: '#0c0818',
     accent: '#c084fc',
   },
   {
     key: 'taste',
     module: 'Taste',
-    eyebrow: 'Ruh hali ve karakter',
-    title: 'Bugün nasılsın? Nasıl biri oldun?',
-    body: 'Şu An son günlerinin nabzını tutar. Değişmeyenler yıllardır yanındaki sanatçıları. İki liste karışmaz — ikisi de sen.',
-    hook: 'Gece Kurdu: çekirdeğin rock, bu hafta gece yarısı ambient.',
+    eyebrow: 'Mood and character',
+    title: 'How are you today? Who have you become?',
+    body: 'Right now keeps the pulse of your recent days. Constants are the artists who’ve been with you for years. The two lists never mix — both are you.',
+    hook: 'Night Wolf: rock at your core, midnight ambient this week.',
     canvas: '#100c08',
     accent: '#e8a04a',
   },
   {
     key: 'playlists',
-    module: 'Çalma listeleri',
-    eyebrow: 'Kütüphanen',
-    title: 'Listelerin tek yerde',
-    body: 'Spotify listelerin, Rosso\'nun ürettiği aylık derlemeler ve detay sayfası — gerçek kapaklar, gerçek şarkı sırası.',
-    hook: 'Mayıs - 2026 Rosso\'da üretildi; Gece sürüşü\'nde şarkıları tek tek görürsün.',
+    module: 'Playlists',
+    eyebrow: 'Your library',
+    title: 'Your lists, in one place',
+    body: 'Your Spotify lists, Rosso’s monthly mixes, and a detail page — real covers, real track order.',
+    hook: 'May 2026 was made in Rosso; in Night drive you see every song.',
     canvas: '#0e0a08',
     accent: '#d4845a',
   },
   {
     key: 'discover',
-    module: 'Keşfet',
-    eyebrow: 'Ortak frekans',
-    title: 'Aynı müziği dinleyen insanlar',
-    body: 'Şu An, Değişmeyenler ve nadir ortak sanatçılar — üç kulvarda uyum. Profil fotoğrafına değil, dinleme alışkanlığına bakılır.',
-    hook: 'Selin ile %87: Mac DeMarco geceleri, Tame Impala sabahları.',
+    module: 'Discover',
+    eyebrow: 'Shared frequency',
+    title: 'People who listen to the same music',
+    body: 'Right now, Constants, and rare shared artists — affinity across three lanes. It’s your listening habits that matter, not a profile photo.',
+    hook: '87% with Selin: Mac DeMarco nights, Tame Impala mornings.',
     canvas: '#100a06',
     accent: '#f59e0b',
   },
   {
     key: 'messages',
-    module: 'Mesajlar',
-    eyebrow: 'Konuşmaya giriş',
-    title: 'Müzik kapıyı açar',
-    body: 'Recap\'teki bir parça, profildeki bir liste — ortak zemin hazır gelir. Kelimeler sonra gelir.',
-    hook: '"Mayıs recap\'indeki Mac DeMarco parçası çok iyiymiş."',
+    module: 'Messages',
+    eyebrow: 'A way in',
+    title: 'Music opens the door',
+    body: 'A track from Recap, a list on a profile — the common ground is already there. The words come after.',
+    hook: '"That Mac DeMarco track in the May Recap was so good."',
     canvas: '#0c0a10',
     accent: '#b794f6',
   },
   {
     key: 'profile',
-    module: 'Profil',
-    eyebrow: 'Sosyal yüz',
-    title: 'Müziğinle tanıştıran profil',
-    body: 'Vibe kartın, öne çıkan listen, dinleme izlerin — tek bakışta seni anlatır. İnsanlar önce senin sesini görür.',
-    hook: 'Emre\'nin profilinde gece sürüşü listesi öne çıkıyor.',
+    module: 'Profile',
+    eyebrow: 'The social face',
+    title: 'A profile that introduces you through music',
+    body: 'Your vibe card, featured playlist, listening traces — they tell you at a glance. People see your sound first.',
+    hook: 'Emre’s profile features the Night drive playlist.',
     canvas: '#0e0812',
     accent: '#f472b6',
   },
@@ -127,13 +127,13 @@ export const MOCK_COVERS = {
 /** Journey vitrin mock verisi — gerçek parça kapakları (Spotify CDN). */
 export const MOCK_JOURNEY = {
   activeYear: 2020,
-  eraLabel: 'Keşif patlaması',
+  eraLabel: 'Discovery burst',
   breakYear: 2025,
   years: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025] as const,
   /* İlk dinleme — vitrinin duygusal çapası. A-FAZ 5: kapak doğrulanmış
      CDN kümesine çekildi (podyum ve login kolajıyla aynı kaynak). */
   origin: {
-    date: '12 Mart 2018',
+    date: 'March 12, 2018',
     artist: 'Tame Impala',
     title: 'The Less I Know The Better',
     cover:
@@ -145,12 +145,12 @@ export const MOCK_JOURNEY = {
     { label: 'Soul', share: 8 },
     { label: 'Rock', share: 6 },
     { label: 'Trap', share: 6 },
-    { label: 'Alternatif', share: 5 },
+    { label: 'Alternative', share: 5 },
   ],
   discovery: { rate: 95, newArtists: 608, totalArtists: 641 },
   volume: {
     plays: 10_432,
-    minutes: '415s 16dk',
+    minutes: '415h 16m',
     tracks: 1_930,
     artists: 641,
   },
@@ -190,9 +190,9 @@ export const MOCK_JOURNEY = {
 /** Taste vitrin mock verisi — gerçek parça kapakları (Spotify CDN). */
 export const MOCK_TASTE = {
   identity: {
-    name: 'Gece Kurdu',
-    subtitle: 'Gece dinleyicisi · Hip-Hop çekirdek',
-    blurb: 'Rock ve hip-hop omurganda; bu hafta gece yarısı ambient ve synth açılıyor.',
+    name: 'Night Wolf',
+    subtitle: 'Night listener · Hip-Hop core',
+    blurb: 'Rock and hip-hop in your backbone; this week midnight ambient and synth open up.',
   },
   /* A-FAZ 3 (2026-08-02) — E4 "taste mockup zayıf, gerçek taste zenginliği
      yok": panellerde büyük vibe kartları vardı ama ürünün asıl imzası olan
@@ -202,9 +202,9 @@ export const MOCK_TASTE = {
   genreStrip: [
     { label: 'Hip-Hop', share: 34 },
     { label: 'Rock', share: 22 },
-    { label: 'Elektronik', share: 17 },
+    { label: 'Electronic', share: 17 },
     { label: 'Pop', share: 14 },
-    { label: 'Alternatif', share: 13 },
+    { label: 'Alternative', share: 13 },
   ],
   now: [
     {
@@ -245,10 +245,10 @@ export type DiscoverHighlightLane = 'now' | 'evergreen' | 'rare'
 
 /** Keşfet vitrin mock verisi. */
 export const MOCK_DISCOVER = {
-  headline: 'Frekansına yakın kişiler',
+  headline: 'People close to your frequency',
   slotLabel: '2 / 5',
-  filterChips: ['Şu An', 'Değişmeyenler', 'Nadir ortak', 'Tümü'] as const,
-  activeFilter: 'Şu An' as const,
+  filterChips: ['Right now', 'Constants', 'Rare overlap', 'All'] as const,
+  activeFilter: 'Right now' as const,
   hero: {
     name: 'Selin',
     handle: 'selin.k',
@@ -275,7 +275,7 @@ export const MOCK_DISCOVER = {
     ],
     sharedArtists: 12,
     sharedTracks: 34,
-    hint: 'Gece seansları · indie keşif',
+    hint: 'Night sessions · indie discovery',
   },
   others: [
     {
@@ -291,7 +291,7 @@ export const MOCK_DISCOVER = {
       handle: 'deniz.m',
       affinity: 74,
       avatar: MOCK_AVATARS.deniz,
-      hint: 'Radiohead · odak modu',
+      hint: 'Radiohead · focus mode',
       lane: 'rare' as DiscoverHighlightLane,
     },
     {
@@ -299,7 +299,7 @@ export const MOCK_DISCOVER = {
       handle: 'kaan.p',
       affinity: 71,
       avatar: MOCK_AVATARS.kaan,
-      hint: 'Gece synth · indie',
+      hint: 'Night synth · indie',
       lane: 'now' as DiscoverHighlightLane,
     },
   ],
@@ -307,7 +307,7 @@ export const MOCK_DISCOVER = {
 
 /** Mesajlar vitrin mock verisi. */
 export const MOCK_MESSAGES = {
-  dayLabel: 'Bugün',
+  dayLabel: 'Today',
   active: {
     name: 'Selin',
     handle: 'selin.k',
@@ -324,7 +324,7 @@ export const MOCK_MESSAGES = {
       handle: 'selin.k',
       name: 'Selin',
       avatar: MOCK_AVATARS.selin,
-      preview: 'Mac DeMarco parçası çok iyiymiş…',
+      preview: 'That Mac DeMarco track was so good…',
       time: '22:14',
       unread: 1,
       active: true,
@@ -333,8 +333,8 @@ export const MOCK_MESSAGES = {
       handle: 'emre.v',
       name: 'Emre',
       avatar: MOCK_AVATARS.emre,
-      preview: 'Gece sürüşü listesi tam benlik',
-      time: 'Dün',
+      preview: 'The Night drive playlist is so me',
+      time: 'Yesterday',
       unread: 0,
       active: false,
     },
@@ -342,8 +342,8 @@ export const MOCK_MESSAGES = {
       handle: 'deniz.m',
       name: 'Deniz',
       avatar: MOCK_AVATARS.deniz,
-      preview: 'Radiohead setin harika',
-      time: 'Pzt',
+      preview: 'Your Radiohead set is great',
+      time: 'Mon',
       unread: 0,
       active: false,
     },
@@ -352,7 +352,7 @@ export const MOCK_MESSAGES = {
     {
       from: 'them' as const,
       time: '22:12',
-      text: 'Mayıs recap\'indeki Mac DeMarco parçası çok iyiymiş — aynı frekanstayız galiba.',
+      text: 'That Mac DeMarco track in the May Recap was so good — I think we’re on the same frequency.',
       track: {
         title: 'Chamber Of Reflection',
         artist: 'Mac DeMarco',
@@ -363,17 +363,17 @@ export const MOCK_MESSAGES = {
     {
       from: 'me' as const,
       time: '22:14',
-      text: 'Dinledim, playlist\'ine de baktım. Gece sürüşü listesi tam benlik.',
+      text: 'I listened, and I looked at your playlist too. The Night drive list is so me.',
       playlist: {
-        title: 'Gece sürüşü',
-        meta: '42 parça',
+        title: 'Night drive',
+        meta: '42 tracks',
         cover:
           'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
       },
     },
   ],
   typing: true,
-  composer: 'Bir parça veya liste paylaş…',
+  composer: 'Share a track or a playlist…',
 } as const
 
 /** Profil vitrin mock verisi. */
@@ -381,13 +381,13 @@ export const MOCK_PROFILE = {
   displayName: 'Emre V.',
   handle: 'emre.v',
   city: 'İstanbul',
-  vibeTag: 'Gece Kurdu',
+  vibeTag: 'Night Wolf',
   avatar: MOCK_AVATARS.emre,
   vibeArt: '/vibe-cards/twilight-seeker.webp',
-  vibeNarrative: 'Gece yarısı synth ve rock arasında duran bir dinleyici.',
+  vibeNarrative: 'A listener who sits between midnight synth and rock.',
   stats: [
-    { label: 'Seri', value: '12 gün' },
-    { label: 'Keşif', value: '%34' },
+    { label: 'Streak', value: '12 days' },
+    { label: 'Discovery', value: '34%' },
     { label: 'Tür', value: 'Hip-Hop' },
   ],
   genres: [
@@ -397,14 +397,14 @@ export const MOCK_PROFILE = {
   ],
   topArtist: {
     name: 'Mac DeMarco',
-    plays: '1.240 dinleme',
+    plays: '1,240 plays',
     cover:
       'https://i.scdn.co/image/ab67616d0000b273ec6e9c13eeed14eedbd5f7c9',
   },
   featured: {
-    title: 'Gece sürüşü',
-    meta: '42 parça · Spotify',
-    schedule: 'Her Cuma',
+    title: 'Night drive',
+    meta: '42 tracks · Spotify',
+    schedule: 'Every Friday',
     cover:
       'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
   },
@@ -432,11 +432,11 @@ export const MOCK_PROFILE = {
 
 /** Çalma listeleri vitrin mock verisi — gerçek kapaklar (Spotify CDN). */
 export const MOCK_PLAYLISTS = {
-  headline: 'Çalma listelerin',
+  headline: 'Your playlists',
   library: [
     {
       id: 'gece',
-      name: 'Gece sürüşü',
+      name: 'Night drive',
       trackCount: 42,
       platform: 'spotify',
       cover:
@@ -445,7 +445,7 @@ export const MOCK_PLAYLISTS = {
     },
     {
       id: 'mayis',
-      name: 'Mayıs - 2026',
+      name: 'May 2026',
       trackCount: 28,
       platform: 'spotify',
       cover:
@@ -454,7 +454,7 @@ export const MOCK_PLAYLISTS = {
     },
     {
       id: 'sabah',
-      name: 'Sabah ritüeli',
+      name: 'Morning ritual',
       trackCount: 19,
       platform: 'spotify',
       cover:
@@ -462,7 +462,7 @@ export const MOCK_PLAYLISTS = {
     },
     {
       id: 'odak',
-      name: 'Odak modu',
+      name: 'Focus mode',
       trackCount: 64,
       platform: 'spotify',
       cover:
@@ -470,10 +470,10 @@ export const MOCK_PLAYLISTS = {
     },
   ],
   detail: {
-    name: 'Gece sürüşü',
-    description: 'Gece yolu, synth ve lo-fi — haftalık güncellenir.',
+    name: 'Night drive',
+    description: 'Night road, synth and lo-fi — updated weekly.',
     trackCount: 42,
-    duration: '2s 18dk',
+    duration: '2h 18m',
     platform: 'Spotify',
     cover:
       'https://i.scdn.co/image/ab67616d0000b2731c08bca073e89ae32c68ffaa',
@@ -514,9 +514,9 @@ export const MOCK_PLAYLISTS = {
     ],
   },
   transfer: {
-    label: 'Taşıma kuyruğu',
+    label: 'Transfer queue',
     item: {
-      name: 'Yaz günlüğü',
+      name: 'Summer diary',
       trackCount: 12,
       from: 'YouTube',
       to: 'Spotify',

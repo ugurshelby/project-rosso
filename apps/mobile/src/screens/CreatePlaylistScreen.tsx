@@ -49,39 +49,39 @@ export function CreatePlaylistScreen() {
 
   const a = automations.data
   const kurallar = [
-    { ad: 'Ayın en çok dinlenenleri', kural: a?.monthly ?? null },
-    { ad: 'Yılın en çok dinlenenleri', kural: a?.yearly ?? null },
+    { ad: 'This month\'s most played', kural: a?.monthly ?? null },
+    { ad: 'The year’s most played', kural: a?.yearly ?? null },
   ]
 
   return (
     <Screen>
       <ScreenScroll>
         <FadeIn>
-          <Text variant="eyebrow">LİSTE</Text>
+          <Text variant="eyebrow">PLAYLIST</Text>
           <Text variant="display" style={styles.title} numberOfLines={2}>
             Yeni Liste
           </Text>
           <Text variant="body" color={colors.textSecondary} style={styles.lead}>
-            Rosso senin için iki yoldan liste üretir: hazır &quot;anlar&quot;dan
-            seçersin ya da kendi kuralını kurarsın.
+            Rosso builds lists for you in two ways: pick from ready-made &quot;moments&quot;
+            or set your own rule.
           </Text>
         </FadeIn>
 
         {/* ── Mobilde YAPILABİLENLER ── */}
         <FadeIn delay={40}>
           <View style={styles.section}>
-            <SectionHeader title="Şimdi yapabilecekleri" />
+            <SectionHeader title="What you can do now" />
             <View style={{ gap: space[3] }}>
               <YolKarti
                 icon="color-palette-outline"
-                title="Anlar'dan seç"
-                desc="Gecenin Üçü, Sabah, Odak… beş hazır liste, senin verinden"
+                title="Pick from Moments"
+                desc="3am, Morning, Focus… five ready lists, from your data"
                 onPress={() => navigation.navigate('Mood')}
               />
               <YolKarti
                 icon="heart-outline"
-                title="Beğenilenlerden başla"
-                desc="Beğendiğin şarkıları gözden geçir"
+                title="Start from liked songs"
+                desc="Look back through songs you liked"
                 onPress={() => navigation.navigate('LikedSongs')}
               />
             </View>
@@ -91,7 +91,7 @@ export function CreatePlaylistScreen() {
         {/* ── Otomasyonlar (okuma) ── */}
         <FadeIn delay={70}>
           <View style={styles.section}>
-            <SectionHeader title="Otomatik listelerin" />
+            <SectionHeader title="Your automatic lists" />
             {/*
               ⚠ GÖZDEN GEÇİRME BULGUSU (2026-08-09): burada §8 ihlali vardı —
               `useAutomations` yüklenirken de, hata verirken de kart
@@ -104,9 +104,9 @@ export function CreatePlaylistScreen() {
             ) : automations.isError ? (
               <EmptyState
                 tone="error"
-                title="Otomasyonlar yüklenemedi"
-                body="Bağlantını kontrol edip tekrar dene."
-                action="Tekrar dene"
+                title="Could not load automations"
+                body="Check your connection and try again."
+                action="Try again"
                 onAction={() => void automations.refetch()}
               />
             ) : (
@@ -122,13 +122,13 @@ export function CreatePlaylistScreen() {
                     >
                       {k.kural
                         ? [
-                            k.kural.enabled ? 'Açık' : 'Kapalı',
-                            `${formatNumber(k.kural.trackCount)} şarkı`,
+                            k.kural.enabled ? 'On' : 'Off',
+                            `${formatNumber(k.kural.trackCount)} songs`,
                             k.kural.lastRunAt
-                              ? `${formatRelativeTime(k.kural.lastRunAt)} çalıştı`
-                              : 'Henüz çalışmadı',
+                              ? `ran ${formatRelativeTime(k.kural.lastRunAt)}`
+                              : 'Has not run yet',
                           ].join(' · ')
-                        : 'Henüz kurulmadı'}
+                        : 'Not set up yet'}
                     </Text>
                   </View>
                 </View>
@@ -141,15 +141,15 @@ export function CreatePlaylistScreen() {
         {/* ── Web'e yönlendirme — dürüst gerekçeyle ── */}
         <FadeIn delay={100}>
           <View style={styles.section}>
-            <SectionHeader title="Yeni kural kurmak" />
+            <SectionHeader title="Create a new rule" />
             <CinematicCard>
               <Text variant="body" color={colors.textSecondary} style={styles.note}>
-                Kural kurmak ve açıp kapatmak Spotify hesabına gerçek bir liste
-                yazar. Bu işlemler şimdilik yalnız Rosso web üzerinden yapılıyor —
-                geri alınamaz bir eylemi yarım bir akışla açmak istemedik.
+                Setting a rule and turning it on writes a real playlist to your Spotify
+                account. For now those actions are only on the Rosso website —
+                we did not want to open an irreversible action through a half-built flow.
               </Text>
               <Button
-                label="Web'de aç"
+                label="Open on web"
                 variant="ghost"
                 icon="open-outline"
                 onPress={() => void openWeb('/playlists/create')}

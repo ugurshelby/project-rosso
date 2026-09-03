@@ -105,22 +105,22 @@ describe('eraLabelFromYear — veri etiketi, hayat yorumu DEĞİL', () => {
 
   it('en yoğun yıla MAKSİMUM HACİM der', () => {
     const y = mkYear({ playCount: 30_000 })
-    expect(eraLabelFromYear(y, 30_000)).toBe('MAKSİMUM HACİM')
+    expect(eraLabelFromYear(y, 30_000)).toBe('PEAK VOLUME')
   })
 
   it('keşif ≥%60 olan yıla KEŞİF PATLAMASI der', () => {
     const y = mkYear({ discoveryRate: 0.72, playCount: 4000 })
-    expect(eraLabelFromYear(y, 30_000)).toBe('KEŞİF PATLAMASI')
+    expect(eraLabelFromYear(y, 30_000)).toBe('DISCOVERY SURGE')
   })
 
   it('az keşif + gerçek hacimli yıla SADAKAT DÖNEMİ der', () => {
     const y = mkYear({ discoveryRate: 0.18, playCount: 5000 })
-    expect(eraLabelFromYear(y, 30_000)).toBe('SADAKAT DÖNEMİ')
+    expect(eraLabelFromYear(y, 30_000)).toBe('LOYALTY ERA')
   })
 
-  it('baskın türlü yıla <TÜR> DÖNEMİ der (Türkçe locale: i → İ)', () => {
+  it('baskın türlü yıla <TÜR> ERA der (en-US locale: i → I)', () => {
     const y = mkYear({ dominantShare: 0.62, genreLabel: 'Hip-Hop', playCount: 3000, discoveryRate: 0.4 })
-    expect(eraLabelFromYear(y, 30_000)).toBe('HİP-HOP DÖNEMİ')
+    expect(eraLabelFromYear(y, 30_000)).toBe('HIP-HOP ERA')
   })
 
   it('zayıf sinyalli boş yılda etiket üretmez (boşluk konuşur)', () => {

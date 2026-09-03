@@ -12,7 +12,7 @@ export default function GlobalError({
 }) {
   const t = ERROR_PAGE_THEME
   return (
-    <html lang="tr">
+    <html lang="en">
       <body
         style={{
           minHeight: '100dvh',
@@ -28,9 +28,9 @@ export default function GlobalError({
           padding: '32px',
         }}
       >
-        <h1 style={{ fontSize: '24px', fontWeight: 600 }}>Bir şeyler ters gitti</h1>
+        <h1 style={{ fontSize: '24px', fontWeight: 600 }}>Something went wrong</h1>
         <p style={{ color: t.muted, maxWidth: 380 }}>
-          Uygulama beklenmedik bir hatayla karşılaştı. Tekrar dene.
+          The app ran into an unexpected error. Try again.
         </p>
         <button
           type="button"
@@ -47,7 +47,7 @@ export default function GlobalError({
             cursor: 'pointer',
           }}
         >
-          Tekrar dene
+          Try again
         </button>
       </body>
     </html>

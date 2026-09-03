@@ -13,7 +13,7 @@ import {
 import { HistoryClient, type HistoryTab } from '@/components/history/history-client'
 
 export const metadata: Metadata = {
-  title: 'Dinleme Geçmişi',
+  title: 'Listening history',
 }
 
 // Period preset'leri sayfada: aylık / yıllık / tüm zamanlar (Efendim tarifi).
@@ -46,7 +46,7 @@ export default async function HistoryPage({ searchParams }: PageProps) {
   const user = await requireAuth()
 
   // P0.3 faz kilidi: veri yoksa boş ekran değil, açıklayıcı durum.
-  const locked = await phaseGuard(user.id, 'canSeeHistory', 'Dinleme Geçmişi', 3)
+  const locked = await phaseGuard(user.id, 'canSeeHistory', 'Listening history', 3)
   if (locked) return locked
   const params = await searchParams
 

@@ -21,13 +21,13 @@ export default function AdminVerifyPage() {
       if (res.ok) {
         router.replace('/admin')
       } else if (res.status === 429) {
-        setError('Çok fazla deneme. 15 dakika bekleyin.')
+        setError('Too many attempts. Wait 15 minutes.')
       } else {
-        setError('Hatalı PIN.')
+        setError('Wrong PIN.')
         setPin('')
       }
     } catch {
-      setError('Bağlantı hatası.')
+      setError('Connection error.')
     } finally {
       setLoading(false)
     }
@@ -54,7 +54,7 @@ export default function AdminVerifyPage() {
         }}
       >
         <div style={{ fontSize: '12px', color: '#8a8a8a', textAlign: 'center', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          Admin Erişimi
+          Admin access
         </div>
         <input
           type="password"
@@ -63,7 +63,7 @@ export default function AdminVerifyPage() {
           maxLength={6}
           value={pin}
           onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          placeholder="6 haneli PIN"
+          placeholder="6-digit PIN"
           autoFocus
           style={{
             backgroundColor: '#161616',
@@ -95,7 +95,7 @@ export default function AdminVerifyPage() {
             cursor: pin.length === 6 && !loading ? 'pointer' : 'not-allowed',
           }}
         >
-          {loading ? 'Doğrulanıyor...' : 'Giriş'}
+          {loading ? 'Verifying...' : 'Sign in'}
         </button>
       </form>
     </div>

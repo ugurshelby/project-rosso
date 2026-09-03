@@ -12,11 +12,11 @@ interface DiscoveryScoreCardProps {
 }
 
 function getScoreLabel(score: number): string {
-  if (score >= 80) return 'Kaşif'
-  if (score >= 60) return 'Meraklı'
-  if (score >= 40) return 'Seçici'
-  if (score >= 20) return 'Sadık'
-  return 'Odaklı'
+  if (score >= 80) return 'Explorer'
+  if (score >= 60) return 'Curious'
+  if (score >= 40) return 'Selective'
+  if (score >= 20) return 'Loyal'
+  return 'Focused'
 }
 
 /**
@@ -36,11 +36,11 @@ function getScoreColor(score: number): string {
 }
 
 const SCORE_STORY: Record<string, string> = {
-  Kaşif: 'Sürekli yeni bir şey arıyorsun — kütüphanen hızla genişliyor.',
-  Meraklı: 'Tanıdık olanla yeniyi dengeliyorsun — ne saplantılı ne dağınık.',
-  Seçici: 'Neyi dinleyeceğine özenle karar veriyorsun — az ama seçkin.',
-  Sadık: 'Sevdiğine bağlısın — bulduğun birkaç şeyi derinlemesine tüketiyorsun.',
-  Odaklı: 'Çekirdek bir zevkin var — dışarıya az sapıyorsun.',
+  Explorer: 'You’re always looking for something new — your library is growing fast.',
+  Curious: 'You balance the familiar with the new — neither obsessed nor scattered.',
+  Selective: 'You choose what you play with care — fewer songs, more intention.',
+  Loyal: 'You stick with what you love — a handful of things, played deeply.',
+  Focused: 'You have a core taste — you rarely wander far from it.',
 }
 
 export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: DiscoveryScoreCardProps) {
@@ -53,7 +53,7 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
 
   return (
     <div className={styles.card}>
-      <span className={styles.cardLabel}>Keşif Skoru</span>
+      <span className={styles.cardLabel}>Discovery score</span>
 
       <div className={styles.body}>
         {/* Ring */}
@@ -91,7 +91,7 @@ export function DiscoveryScoreCard({ score, genreCount, vaultTracks }: Discovery
           <p className={styles.scoreLabel} style={{ color }}>{label}</p>
           <p className={styles.genreCount}>
             <span className={styles.genreNum}>{genreCount}</span>
-            <span className={styles.genreSub}>tür</span>
+            <span className={styles.genreSub}>genre</span>
           </p>
         </div>
       </div>

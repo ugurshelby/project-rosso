@@ -15,7 +15,7 @@ interface JourneyChapterRailProps {
  */
 export function JourneyChapterRail({ years, activeYear, onYearSelect }: JourneyChapterRailProps) {
   return (
-    <nav className={styles.rail} aria-label="Yıllar">
+    <nav className={styles.rail} aria-label="Years">
       <div className={styles.railCenter}>
         <div className={styles.railCapsule}>
           <div className={styles.railTrack}>

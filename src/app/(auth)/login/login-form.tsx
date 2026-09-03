@@ -18,12 +18,12 @@ import styles from '../auth.module.css'
  * girdiyi hiç göstermemek daha temiz bir sınır).
  */
 const OAUTH_ERROR_MESSAGES: Record<string, string | undefined> = {
-  private: 'Bu uygulama kişisel — yalnız sahibi girebilir.',
-  provider_disabled: 'Sağlayıcı ile giriş şu an kapalı. E-posta ile devam edebilirsin.',
-  unknown_provider: 'Bu giriş yöntemi tanınmıyor.',
-  oauth_start_failed: 'Sağlayıcıya bağlanılamadı. Biraz sonra tekrar dene.',
-  auth_failed: 'Giriş tamamlanamadı. Tekrar dene.',
-  missing_code: 'Giriş tamamlanamadı — bağlantı eksik görünüyor.',
+  private: 'This app is personal — only the owner can sign in.',
+  provider_disabled: 'Provider sign-in is closed right now. You can continue with email.',
+  unknown_provider: 'This sign-in method isn’t recognized.',
+  oauth_start_failed: 'Couldn’t connect to the provider. Try again in a bit.',
+  auth_failed: 'Sign-in didn’t finish. Try again.',
+  missing_code: 'Sign-in didn’t finish — the link looks incomplete.',
 }
 
 export function LoginForm() {
@@ -72,7 +72,7 @@ export function LoginForm() {
     }).catch(() => null)
 
     if (guard?.status === 429) {
-      setError('Çok fazla başarısız deneme. Birkaç dakika sonra tekrar dene.')
+      setError('Too many failed attempts. Try again in a few minutes.')
       setLoading(false)
       return
     }
@@ -84,7 +84,7 @@ export function LoginForm() {
     })
 
     if (signInError) {
-      setError('E-posta veya şifre hatalı — tekrar dene.')
+      setError('Email or password is wrong — try again.')
       setLoading(false)
       return
     }
@@ -108,39 +108,39 @@ export function LoginForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Giriş formu">
+    <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Sign-in form">
       <div className={styles.brand}>
-        <span className={styles.title}>Tekrar hoş geldin</span>
-        <span className={styles.subtitle}>Kaldığın yerden devam et</span>
+        <span className={styles.title}>Welcome back</span>
+        <span className={styles.subtitle}>Pick up where you left off</span>
       </div>
 
       {justConfirmed && (
         <p className={styles.success} role="status">
-          E-postan doğrulandı. Şimdi giriş yapabilirsin.
+          Your email is confirmed. You can sign in now.
         </p>
       )}
 
       {redirectError && !error && (
         <div role="alert">
-          <ErrorCard message="Giriş tamamlanamadı" description={redirectError} />
+          <ErrorCard message="Sign-in didn’t finish" description={redirectError} />
         </div>
       )}
 
       <AuthField
         id="email"
-        label="E-posta"
+        label="Email"
         icon="email"
         type="email"
         autoComplete="email"
         value={email}
         onChange={setEmail}
         disabled={loading}
-        placeholder="sen@ornek.com"
+        placeholder="you@example.com"
       />
 
       <AuthPasswordField
         id="password"
-        label="Şifre"
+        label="Password"
         value={password}
         onChange={setPassword}
         autoComplete="current-password"
@@ -153,7 +153,7 @@ export function LoginForm() {
       {error && (
         <div role="alert">
           <ErrorCard
-            message="Giriş başarısız"
+            message="Sign-in failed"
             description={error}
             onDismiss={() => setError(null)}
           />
@@ -161,7 +161,7 @@ export function LoginForm() {
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Giriş yapılıyor…' : 'Giriş yap'}
+        {loading ? 'Signing in…' : 'Sign in'}
       </button>
 
       {/*

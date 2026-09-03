@@ -18,9 +18,9 @@ import {
 /** Rosso saf Spotify (plan 07). Tip, eski çok-platform imzasını sadeleştirir. */
 export type MigrationPlatform = 'spotify'
 
-const TR_MONTHS = [
-  '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+const EN_MONTHS = [
+  '', 'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 export interface ManualPlaylistParams {
@@ -69,7 +69,7 @@ export function derivePlaylistName(from: string, to: string): string {
 
   // Tam bir takvim ayı
   if (sameMonth && isMonthStart && isMonthEnd) {
-    return `${TR_MONTHS[f.getUTCMonth() + 1]} - ${f.getUTCFullYear()}`
+    return `${EN_MONTHS[f.getUTCMonth() + 1]} - ${f.getUTCFullYear()}`
   }
   // Tam bir takvim yılı
   if (
@@ -79,8 +79,8 @@ export function derivePlaylistName(from: string, to: string): string {
     return String(f.getUTCFullYear())
   }
   // Serbest aralık
-  const fStr = `${f.getUTCDate()} ${TR_MONTHS[f.getUTCMonth() + 1].slice(0, 3)}`
-  const tStr = `${t.getUTCDate()} ${TR_MONTHS[t.getUTCMonth() + 1].slice(0, 3)} ${t.getUTCFullYear()}`
+  const fStr = `${f.getUTCDate()} ${EN_MONTHS[f.getUTCMonth() + 1].slice(0, 3)}`
+  const tStr = `${t.getUTCDate()} ${EN_MONTHS[t.getUTCMonth() + 1].slice(0, 3)} ${t.getUTCFullYear()}`
   return `${fStr} - ${tStr}`
 }
 

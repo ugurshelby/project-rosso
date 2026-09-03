@@ -13,8 +13,8 @@ export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number]
 /** Kullanıcıya gösterilen rapor kategorileri (değer + Türkçe etiket). */
 export const REPORT_CATEGORIES = [
   { value: 'spam', label: 'Spam' },
-  { value: 'harassment', label: 'Taciz' },
-  { value: 'inappropriate', label: 'Uygunsuz içerik' },
-  { value: 'fake_profile', label: 'Sahte profil' },
-  { value: 'other', label: 'Diğer' },
+  { value: 'harassment', label: 'Harassment' },
+  { value: 'inappropriate', label: 'Inappropriate content' },
+  { value: 'fake_profile', label: 'Fake profile' },
+  { value: 'other', label: 'Other' },
 ] as const

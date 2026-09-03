@@ -16,7 +16,7 @@ interface BackButtonProps {
   label?: string
 }
 
-export function BackButton({ className, fallbackHref = '/dashboard', label = 'Geri dön' }: BackButtonProps) {
+export function BackButton({ className, fallbackHref = '/dashboard', label = 'Go back' }: BackButtonProps) {
   const router = useRouter()
 
   function handleBack() {

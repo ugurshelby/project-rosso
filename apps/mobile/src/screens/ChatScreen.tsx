@@ -156,7 +156,7 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
       </SafeAreaView>
     )
   }
-  if (q.isError) return <EmptyState title="Sohbet yüklenemedi" body="Tekrar dene." />
+  if (q.isError) return <EmptyState title="Could not load chat" body="Try again." />
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -183,7 +183,7 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
       >
         {messages.length === 0 ? (
           <View style={styles.flex}>
-            <EmptyState title="Sohbet başlasın" body="İlk mesajı sen yaz." />
+            <EmptyState title="Start the chat" body="You write the first message." />
           </View>
         ) : (
           <FlatList
@@ -222,7 +222,7 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             accessibilityLiveRegion="polite"
             accessibilityRole="alert"
           >
-            {(send.error as Error)?.message ?? 'Mesaj gönderilemedi.'}
+            {(send.error as Error)?.message ?? 'Could not send the message.'}
           </Text>
         ) : null}
 
@@ -233,13 +233,13 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             style={styles.input}
             value={draft}
             onChangeText={setDraft}
-            placeholder="Mesaj yaz…"
+            placeholder="Write a message…"
             placeholderTextColor={colors.textTertiary}
             multiline
             maxLength={2000}
             editable={!send.isPending && !offline}
-            accessibilityLabel="Mesaj metni"
-            accessibilityHint={offline ? 'Çevrimdışıyken mesaj gönderilemez' : undefined}
+            accessibilityLabel="Message text"
+            accessibilityHint={offline ? 'Cannot send messages while offline' : undefined}
           />
           <Pressable
             onPress={onSend}
@@ -249,13 +249,13 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
               (draft.trim().length === 0 || send.isPending || offline) && styles.sendBtnDisabled,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Gönder"
+            accessibilityLabel="Send"
             accessibilityState={{ disabled: offline }}
           >
             {send.isPending ? (
               <ActivityIndicator color={colors.accentFg} size="small" />
             ) : (
-              <Text variant="label" color={colors.accentFg}>Gönder</Text>
+              <Text variant="label" color={colors.accentFg}>Send</Text>
             )}
           </Pressable>
         </View>
@@ -267,12 +267,12 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
       <Sheet
         visible={geriAlinacak !== null}
         onClose={() => setGeriAlinacak(null)}
-        title="Mesajı geri al?"
+        title="Unsend this message?"
       >
         <View style={styles.sheetIcerik}>
           <Text variant="body" color={colors.textSecondary}>
-            Bu mesaj sohbetten kaldırılır; yerinde “Bu mesaj silindi” yazar.
-            Bu işlem geri alınamaz.
+            This message is removed from the chat; “This message was deleted” stays in its place.
+            This cannot be undone.
           </Text>
           <Pressable
             onPress={() => {
@@ -292,7 +292,7 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             {sil.isPending ? (
               <ActivityIndicator color={colors.errorOn} size="small" />
             ) : (
-              <Text variant="label" color={colors.errorOn}>Geri al</Text>
+              <Text variant="label" color={colors.errorOn}>Unsend</Text>
             )}
           </Pressable>
           <Pressable
@@ -300,7 +300,7 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
             style={styles.sheetVazgec}
             accessibilityRole="button"
           >
-            <Text variant="label" color={colors.textSecondary}>Vazgeç</Text>
+            <Text variant="label" color={colors.textSecondary}>Cancel</Text>
           </Pressable>
         </View>
       </Sheet>
@@ -312,7 +312,7 @@ export function ChatScreen({ route }: { route: { params: { conversationId: strin
 function saat(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 }
 
 function Bubble({
@@ -347,7 +347,7 @@ function Bubble({
           silinmis && styles.bubbleSilinmis,
         ]}
         accessibilityRole={basilabilir ? 'button' : undefined}
-        accessibilityHint={basilabilir ? 'Geri almak için basılı tut' : undefined}
+        accessibilityHint={basilabilir ? 'Hold to unsend' : undefined}
       >
         <Text
           variant="body"
@@ -360,7 +360,7 @@ function Bubble({
           }
           style={silinmis ? styles.silinmisMetin : undefined}
         >
-          {silinmis ? 'Bu mesaj silindi' : message.body}
+          {silinmis ? 'This message was deleted' : message.body}
         </Text>
         {/* Zaman damgası + okundu (2026-08-05 denetimi): veri (`createdAt`,
             `readAt`) zaten geliyordu ama HİÇ gösterilmiyordu — kullanıcı
@@ -380,7 +380,7 @@ function Bubble({
             <Text
               style={styles.metaText}
               color={colors.accentFg}
-              accessibilityLabel={message.readAt ? 'Okundu' : 'İletildi'}
+              accessibilityLabel={message.readAt ? 'Okundu' : 'Delivered'}
             >
               {message.readAt ? '✓✓' : '✓'}
             </Text>

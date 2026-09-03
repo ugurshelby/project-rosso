@@ -30,16 +30,16 @@ export function StatBlock({
       >
         {timeLabel}
       </p>
-      <p className={styles.heroLabel}>Toplam Dinleme Süresi</p>
+      <p className={styles.heroLabel}>Total listening time</p>
 
       <div className={styles.heroSecondaryRow} role="list">
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalTracks.toLocaleString('tr-TR')}</span>
-          <span className={styles.heroSecondaryLabel}>Şarkı</span>
+          <span className={styles.heroSecondaryValue}>{totalTracks.toLocaleString('en-US')}</span>
+          <span className={styles.heroSecondaryLabel}>Track</span>
         </div>
         <div className={styles.heroSecondaryStat} role="listitem">
-          <span className={styles.heroSecondaryValue}>{totalArtists.toLocaleString('tr-TR')}</span>
-          <span className={styles.heroSecondaryLabel}>Sanatçı</span>
+          <span className={styles.heroSecondaryValue}>{totalArtists.toLocaleString('en-US')}</span>
+          <span className={styles.heroSecondaryLabel}>Artist</span>
         </div>
       </div>
     </section>

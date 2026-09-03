@@ -54,7 +54,7 @@ export function AgeRangeSlider({ min, max, onChange }: AgeRangeSliderProps) {
           max={CEIL}
           value={min}
           onChange={(e) => handleMinChange(Number(e.target.value))}
-          aria-label="Minimum yaş"
+          aria-label="Minimum age"
         />
         <input
           id={maxId}
@@ -64,7 +64,7 @@ export function AgeRangeSlider({ min, max, onChange }: AgeRangeSliderProps) {
           max={CEIL}
           value={max}
           onChange={(e) => handleMaxChange(Number(e.target.value))}
-          aria-label="Maksimum yaş"
+          aria-label="Maximum age"
         />
       </div>
 

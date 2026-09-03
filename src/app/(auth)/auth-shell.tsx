@@ -22,7 +22,7 @@ interface AuthShellProps {
   children: ReactNode
 }
 
-export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güvenli', children }: AuthShellProps) {
+export function AuthShell({ eyebrow, title, feature, footer = 'Connection secure', children }: AuthShellProps) {
   return (
     <div className={`${styles.wrapper} marketing-theme`}>
       <MarketingAtmosphere />
@@ -52,12 +52,12 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
             ))}
 
             <div className={`${styles.bentoCell} ${styles.bentoRecap}`} aria-hidden>
-              <span className={styles.previewEyebrow}>Mayıs 2026</span>
-              <span className={styles.previewTitle}>Uykusuz Indie Ayı</span>
+              <span className={styles.previewEyebrow}>May 2026</span>
+              <span className={styles.previewTitle}>Sleepless indie month</span>
             </div>
 
             <div className={`${styles.bentoCell} ${styles.bentoStats}`} aria-hidden>
-              <span className={styles.previewStat}>2.340 dakika</span>
+              <span className={styles.previewStat}>2,340 minutes</span>
               <span className={styles.previewStatSep} aria-hidden>·</span>
               <span className={styles.previewStat}>39 saat</span>
             </div>
@@ -83,8 +83,8 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Bağlantı Güven
               </div>
             ))}
             <div className={`${styles.bentoCell} ${styles.bentoRecap} ${styles.mobileBentoRecap}`}>
-              <span className={styles.previewEyebrow}>Mayıs 2026</span>
-              <span className={styles.previewTitle}>Uykusuz Indie Ayı</span>
+              <span className={styles.previewEyebrow}>May 2026</span>
+              <span className={styles.previewTitle}>Sleepless indie month</span>
             </div>
           </div>
           <p className={styles.mobileStoryFeature}>{feature}</p>

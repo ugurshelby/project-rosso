@@ -29,7 +29,7 @@ describe('exportStagePresentation', () => {
   it('queued durumunda sahte yüzde göstermez', () => {
     const stage = exportStagePresentation(job({ status: 'queued', pipeline_step: 'queued' }))
     expect(stage.mode).toBe('queued')
-    expect(stage.headline).toBe('Sıraya alındı')
+    expect(stage.headline).toBe('Queued')
     expect(stage.countLabel).toBeNull()
   })
 
@@ -37,7 +37,7 @@ describe('exportStagePresentation', () => {
     const stage = exportStagePresentation(
       job({ status: 'processing', pipeline_step: 'matching_events' }),
     )
-    expect(stage.headline).toBe('Kayıtlar yazılıyor')
+    expect(stage.headline).toBe('Writing records')
     expect(stage.mode).toBe('indeterminate')
   })
 
@@ -52,7 +52,7 @@ describe('exportStagePresentation', () => {
     )
     expect(stage.mode).toBe('determinate')
     expect(stage.percent).toBe(25)
-    expect(stage.countLabel).toBe('250 / 1.000 kayıt')
+    expect(stage.countLabel).toBe('250 / 1,000 records')
   })
 
   it('total_events yokken indeterminate kalır', () => {

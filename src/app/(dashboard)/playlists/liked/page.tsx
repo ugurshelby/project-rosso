@@ -11,7 +11,7 @@ import {
 import { LikedSongsView, type LikedView } from '@/components/playlists/liked-songs-view'
 
 export const metadata: Metadata = {
-  title: 'Beğenilen Şarkılar',
+  title: 'Liked songs',
 }
 
 /**
@@ -47,11 +47,11 @@ export default async function LikedSongsPage({ searchParams }: PageProps) {
     return (
       <>
         <PageHeader
-          title="Beğenilen Şarkılar"
-          subtitle="Beğendiklerin, gözden kaçanlar ve tozlu raflar"
+          title="Liked songs"
+          subtitle="Likes, overlooked tracks, and dusty shelves"
         />
         <PhaseLocked
-          title="Beğenilen Şarkılar"
+          title="Liked songs"
           requiredPhase={4}
           currentPhase={phase.phase}
           partialPhase4={phase.partialPhase4}

@@ -14,7 +14,7 @@ function parseOriginDate(iso: string): { day: number; month: string; year: numbe
     if (Number.isNaN(d.getTime())) return null
     return {
       day: d.getDate(),
-      month: d.toLocaleDateString('tr-TR', { month: 'long' }),
+      month: d.toLocaleDateString('en-US', { month: 'long' }),
       year: d.getFullYear(),
     }
   } catch {
@@ -22,7 +22,7 @@ function parseOriginDate(iso: string): { day: number; month: string; year: numbe
   }
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 /**
  * İlk dinleme köprüsü — web `JourneyOrigin` (referans kalite çubuğu).
@@ -43,10 +43,10 @@ export function JourneyOrigin({
   const origin = parseOriginDate(arc.firstTrack.playedAt)
 
   return (
-    <View style={styles.origin} accessibilityLabel="İlk dinleme">
+    <View style={styles.origin} accessibilityLabel="First listen">
       <View style={styles.storyCol}>
-        <Text variant="eyebrow" color={accentColor}>İlk dinleme</Text>
-        <Text variant="label" color={colors.textTertiary}>Yolculuğun başladığı an</Text>
+        <Text variant="eyebrow" color={accentColor}>First listen</Text>
+        <Text variant="label" color={colors.textTertiary}>Where your Journey began</Text>
 
         {origin ? (
           <Text variant="num" style={styles.date}>
@@ -64,13 +64,13 @@ export function JourneyOrigin({
         <View style={styles.metrics}>
           <View>
             <Text variant="num" style={styles.statNum}>{nf.format(totalPlays)}</Text>
-            <Text variant="eyebrow" color={colors.textTertiary}>dinleme · bugüne</Text>
+            <Text variant="eyebrow" color={colors.textTertiary}>plays · to today</Text>
           </View>
           <View style={styles.journeyMarker}>
             <Text variant="num" style={styles.journeyYears}>
               {journeyStartYear} — {journeyEndYear}
             </Text>
-            <Text variant="eyebrow" color={colors.textTertiary}>Yolculuğun</Text>
+            <Text variant="eyebrow" color={colors.textTertiary}>Your Journey</Text>
           </View>
         </View>
       </View>

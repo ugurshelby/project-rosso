@@ -40,17 +40,17 @@ export function ConnectionLost({
       </View>
 
       <Text variant="heading" style={styles.title}>
-        Bağlantı kopuk
+        Connection lost
       </Text>
 
       <Text variant="body" color={colors.textSecondary} style={styles.body}>
         {what
-          ? `${what} için internet gerekiyor. Bağlanınca burası kendiliğinden dolacak.`
-          : 'Bu bölüm internet gerektiriyor. Bağlanınca kendiliğinden yüklenecek.'}
+          ? `${what} needs the internet. This will fill in when you are back online.`
+          : 'This section needs the internet. It will load when you are back online.'}
       </Text>
 
       {onRetry ? (
-        <Button label="Tekrar dene" onPress={onRetry} variant="ghost" style={styles.action} />
+        <Button label="Try again" onPress={onRetry} variant="ghost" style={styles.action} />
       ) : null}
     </View>
   )
@@ -65,7 +65,7 @@ export function OfflineNotice({ style }: { style?: ViewStyle }) {
     <Card flat style={StyleSheet.flatten([styles.notice, style])}>
       <Ionicons name="cloud-offline-outline" size={15} color={colors.textTertiary} />
       <Text variant="label" color={colors.textTertiary} numberOfLines={1} style={styles.noticeText}>
-        Çevrimdışısın — kayıtlı veriler gösteriliyor
+        You're offline — showing saved data
       </Text>
     </Card>
   )

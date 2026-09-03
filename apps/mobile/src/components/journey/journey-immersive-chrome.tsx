@@ -32,11 +32,11 @@ export function JourneyImmersiveChrome({
       <Pressable
         onPress={onRecapArchive}
         accessibilityRole="button"
-        accessibilityLabel="Recap arşivine dön"
+        accessibilityLabel="Back to Recap archive"
         hitSlop={HIT_SLOP}
         style={styles.recapLink}
       >
-        <Text variant="eyebrow" color={colors.accent}>← Recap arşivi</Text>
+        <Text variant="eyebrow" color={colors.accent}>← Recap archive</Text>
       </Pressable>
     </View>
   )

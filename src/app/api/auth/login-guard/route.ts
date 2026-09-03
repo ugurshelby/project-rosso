@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   if (!byEmail.allowed) {
     const retryAfter = rateLimitRetryAfterSeconds(byEmail.resetAt)
     return NextResponse.json(
-      { error: 'Çok fazla başarısız deneme. Biraz sonra tekrar dene.', blocked: true },
+      { error: 'Too many failed attempts. Try again in a bit.', blocked: true },
       { status: 429, headers: { 'Retry-After': String(retryAfter) } },
     )
   }

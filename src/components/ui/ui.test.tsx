@@ -12,8 +12,8 @@ describe('Button', () => {
   it('tıklanınca onClick çağrılır', async () => {
     const onClick = vi.fn()
     const user = userEvent.setup()
-    render(<Button onClick={onClick}>Kaydet</Button>)
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    render(<Button onClick={onClick}>Save</Button>)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(onClick).toHaveBeenCalledOnce()
   })
 
@@ -53,8 +53,8 @@ describe('Card', () => {
 
 describe('Badge', () => {
   it('genel badge içeriği gösterir', () => {
-    render(<Badge tone="success">Bağlı</Badge>)
-    expect(screen.getByText('Bağlı')).toBeInTheDocument()
+    render(<Badge tone="success">Connected</Badge>)
+    expect(screen.getByText('Connected')).toBeInTheDocument()
   })
 
   it('PlatformBadge platform adını gösterir', () => {

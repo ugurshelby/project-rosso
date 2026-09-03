@@ -60,19 +60,19 @@ export function AccountSummary({ avatarUrl, displayName, email, username }: Acco
       </div>
 
       <p className={styles.photoNote}>
-        Fotoğrafını profilinden değiştirebilirsin.
+        You can change your photo from your profile.
       </p>
 
       <div className={styles.fields}>
         <DisplayNameField initialName={displayName} />
 
         <div className={styles.fieldRow}>
-          <span className={styles.fieldLabel}>Şifre</span>
+          <span className={styles.fieldLabel}>Password</span>
           <span className={styles.fieldValue} aria-hidden>
             ••••••••
           </span>
           <Link href="/update-password" className={styles.fieldAction}>
-            Güncelle
+            Update
             <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
           </Link>
         </div>

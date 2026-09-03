@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { APP_LOCALE } from '@/lib/locale'
 
 /**
  * A6 — "Bu yıl/ay arabada X saat".
@@ -65,8 +66,8 @@ export function carSentence(
   period: 'year' | 'month' | 'all' = 'all',
 ): string {
   const hours = Math.round(summary.totalHours)
-  if (hours < 1) return `Arabada ${summary.sessionCount} kez müzik açtın.`
+  if (hours < 1) return `You put music on in the car ${summary.sessionCount} times.`
 
-  const when = period === 'year' ? 'Bu yıl' : period === 'month' ? 'Bu ay' : 'Şimdiye dek'
-  return `${when} arabada ${hours.toLocaleString('tr-TR')} saat müzik dinledin.`
+  const when = period === 'year' ? 'This year' : period === 'month' ? 'This month' : 'So far'
+  return `${when} you listened to ${hours.toLocaleString(APP_LOCALE)} hours of music in the car.`
 }

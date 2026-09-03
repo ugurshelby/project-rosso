@@ -110,7 +110,7 @@ export const AuthField = forwardRef<TextInput, AuthFieldProps>(function AuthFiel
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             accessibilityRole="button"
             accessibilityState={{ selected: visible }}
-            accessibilityLabel={visible ? 'Şifreyi gizle' : 'Şifreyi göster'}
+            accessibilityLabel={visible ? 'Hide password' : 'Show password'}
           >
             <Ionicons
               name={visible ? 'eye-off-outline' : 'eye-outline'}

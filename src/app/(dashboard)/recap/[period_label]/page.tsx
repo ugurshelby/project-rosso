@@ -71,7 +71,7 @@ export default async function RecapDetailPage({
         volumeLabel:
           recap.year !== null
             ? `VOL. ${recap.year}`
-            : donemEtiketiTr(recap.periodLabel).toLocaleUpperCase('tr-TR'),
+            : donemEtiketiTr(recap.periodLabel).toLocaleUpperCase('en-US'),
         // Kapak kartıyla AYNI kaynak — final kartı da dönem tipini doğru söylesin (K-2).
         issueLabel: recap.cover.issue_label,
         minutes: recap.manifesto.minutes,
@@ -147,14 +147,14 @@ export default async function RecapDetailPage({
   return (
     <main className={styles.wrap}>
       <div className={styles.card}>
-        <p className={styles.eyebrow}>YENİDEN KURULUYOR</p>
-        <h1 className={styles.title}>Recap ekranları yenileniyor</h1>
+        <p className={styles.eyebrow}>BEING REBUILT</p>
+        <h1 className={styles.title}>Recap screens are being refreshed</h1>
         <p className={styles.body}>
-          Recap deneyimini baştan tasarlıyoruz. Verilerin yerinde duruyor —
-          yeni ekranlar hazır olduğunda burada olacaklar.
+          We’re redesigning the Recap experience. Your data is still here —
+          new screens will land in this place when they’re ready.
         </p>
         <Link className={styles.back} href="/recap">
-          Recap arşivine dön
+          Back to Recap archive
         </Link>
       </div>
     </main>

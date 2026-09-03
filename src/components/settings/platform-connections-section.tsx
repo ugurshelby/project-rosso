@@ -32,11 +32,11 @@ const PLATFORM_LABELS: Record<string, string> = {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  spotify_denied: 'Spotify erişimi reddedildi.',
-  spotify_state_mismatch: 'Güvenlik doğrulaması başarısız. Tekrar dene.',
-  spotify_token_failed: 'Spotify token alınamadı. Tekrar dene.',
-  spotify_config: 'Spotify yapılandırması eksik.',
-  spotify_db: 'Bağlantı kaydedilemedi.',
+  spotify_denied: 'Spotify access was denied.',
+  spotify_state_mismatch: 'Security check failed. Try again.',
+  spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
+  spotify_config: 'Spotify configuration is missing.',
+  spotify_db: 'Connection couldn’t be saved.',
 }
 
 /**
@@ -46,7 +46,7 @@ const ERROR_MESSAGES: Record<string, string> = {
  */
 const INFO_MESSAGES: Record<string, string> = {
   spotify_pending_access:
-    'Spotify hesabın henüz Rosso’ya kayıtlı değil. Şu an sınırlı bir beta’dayız — isteğini aldık, onaylanınca sana haber vereceğiz.',
+    'Your Spotify account isn’t registered with Rosso yet. We’re in a limited beta — we have your request and will let you know when you’re approved.',
 }
 
 const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: string }> = {
@@ -65,11 +65,11 @@ const BANNER_TONE: Record<'success' | 'error' | 'info', { base: string; text: st
  */
 const ACCESS_NOTES: Record<string, string> = {
   pending:
-    'Spotify erişimin sırada. Sınırlı beta’da olduğumuz için hesapları elle onaylıyoruz — onaylandığında verilerin otomatik akmaya başlayacak.',
+    'Your Spotify access is in the queue. We’re in a limited beta, so accounts are approved by hand — data will start flowing once you’re approved.',
   approved:
-    'Spotify erişimin onaylandı. İlk verilerin birkaç dakika içinde görünmeye başlayacak.',
+    'Your Spotify access is approved. First data should appear within a few minutes.',
   rejected:
-    'Spotify erişim isteğin şu an karşılanamıyor. Ayrıntı için bizimle iletişime geçebilirsin.',
+    'Your Spotify access request can’t be fulfilled right now. Get in touch for details.',
 }
 
 /**
@@ -107,18 +107,18 @@ export function PlatformConnectionsSection({
         if (spotifyAccess === 'pending') {
           setBanner({
             type: 'info',
-            message: `${label} hesabın bağlandı. Erişim onayı verilince verilerin akmaya başlayacak.`,
+            message: `${label} is connected. Data will start flowing once access is approved.`,
           })
           return
         }
-        setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
+        setBanner({ type: 'success', message: `${label} connected.` })
       } else if (errorCode && INFO_MESSAGES[errorCode]) {
         // Kalıcı not aynı şeyi söylüyorsa banner'ı gösterme — tek mesaj yeter.
         const duplicates = BANNER_DUPLICATES_NOTE[errorCode] ?? []
         if (spotifyAccess && duplicates.includes(spotifyAccess)) return
         setBanner({ type: 'info', message: INFO_MESSAGES[errorCode] })
       } else if (errorCode) {
-        const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
+        const msg = ERROR_MESSAGES[errorCode] ?? 'Something went wrong while connecting.'
         setBanner({ type: 'error', message: msg })
       }
     })

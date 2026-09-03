@@ -4,17 +4,17 @@ import { getAdminStats } from '@/lib/admin/stats'
 export const dynamic = 'force-dynamic'
 
 const CRON_LABELS: Record<string, string> = {
-  spotifyRecentlyPlayed: 'Spotify — Son Dinlenenler',
-  playlistRefresh: 'Spotify — Playlist Tazeleme',
-  ytmusicLiked: 'YT Music — Beğenilen Videolar',
-  ytmusicHistory: 'YT Music — Dinleme Geçmişi',
+  spotifyRecentlyPlayed: 'Spotify — Recently played',
+  playlistRefresh: 'Spotify — Playlist refresh',
+  ytmusicLiked: 'YT Music — Liked videos',
+  ytmusicHistory: 'YT Music — Listening history',
 }
 
 const OUTCOME_LABELS: Record<string, string> = {
-  success: 'Başarılı',
-  blocked: 'Engelli',
-  empty: 'Veri yok',
-  error: 'Hata',
+  success: 'Success',
+  blocked: 'Blocked',
+  empty: 'No data',
+  error: 'Error',
 }
 
 const OUTCOME_COLOR: Record<string, string> = {
@@ -47,22 +47,22 @@ export default async function AdminPlatformSyncPage() {
 
   return (
     <div style={{ maxWidth: '900px' }}>
-      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Platform Senkronizasyonu</h1>
+      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>Platform sync</h1>
       <p style={{ fontSize: '13px', color: 'var(--admin-text-dim)', marginBottom: '24px' }}>
-        Spotify recently-played, playlist tazeleme/CRUD ve YT Music
-        cron&apos;larının canlı durumu. Hiçbir cron henüz Railway&apos;e kurulmadıysa
-        aşağıdaki tüm satırlar &quot;Hiç çalışmadı&quot; gösterir.
+        Live status for Spotify recently-played, playlist refresh/CRUD, and YT Music
+        crons. If none are set up on Railway yet, every row below shows
+        &quot;Never ran&quot;.
       </p>
 
       {/* Cron durumları */}
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Cron Durumları (son çalışma)
+          Cron status (last run)
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Cron', 'Durum', 'Son Çalışma'].map((h) => (
+              {['Cron', 'Status', 'Last run'].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
               ))}
             </tr>
@@ -80,11 +80,11 @@ export default async function AdminPlatformSyncPage() {
                           {OUTCOME_LABELS[run.outcome] ?? run.outcome}
                         </span>
                       ) : (
-                        <span style={{ color: 'var(--admin-text-dim)' }}>Hiç çalışmadı</span>
+                        <span style={{ color: 'var(--admin-text-dim)' }}>Never ran</span>
                       )}
                     </td>
                     <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
-                      {run ? new Date(run.created_at).toLocaleString('tr-TR') : '—'}
+                      {run ? new Date(run.created_at).toLocaleString('en-US') : '—'}
                     </td>
                   </tr>
                 )
@@ -101,16 +101,16 @@ export default async function AdminPlatformSyncPage() {
           `match_batch`, `account_purge` vardı — biri ölse iz kalmazdı. */}
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>
-          Tüm Cron Türleri ({stats.cronDurumlari.length})
+          All cron types ({stats.cronDurumlari.length})
         </h2>
         <p style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Son 14 günde koşan her tür. Taze olan üstte. &quot;Son hata&quot; dolu ise
-          o tür arada patlıyor demektir — son turu başarılı olsa bile.
+          Every type that ran in the last 14 days. Freshest first. If &quot;Last error&quot; is
+          filled, that type is failing in between — even if the last run succeeded.
         </p>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Cron', 'Durum', 'Son Çalışma', 'Son Hata'].map((h) => (
+              {['Cron', 'Status', 'Last run', 'Last error'].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
               ))}
             </tr>
@@ -130,13 +130,13 @@ export default async function AdminPlatformSyncPage() {
                   {/* Bayatlık saat olarak da yazılır: "3 gün önce" demek yerine
                       sayıyı göstermek, beklenen tur aralığıyla karşılaştırmayı
                       kolaylaştırır. */}
-                  {new Date(c.createdAt).toLocaleString('tr-TR')}
+                  {new Date(c.createdAt).toLocaleString('en-US')}
                   {' · '}
                   {c.saatOnce < 1
                     ? '<1 sa'
                     : c.saatOnce < 48
-                      ? `${Math.round(c.saatOnce)} sa önce`
-                      : `${Math.round(c.saatOnce / 24)} gün önce`}
+                      ? `${Math.round(c.saatOnce)}h ago`
+                      : `${Math.round(c.saatOnce / 24)}d ago`}
                 </td>
                 <td
                   style={{
@@ -157,7 +157,7 @@ export default async function AdminPlatformSyncPage() {
       {/* Platform bağlantıları */}
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Platform Bağlantıları
+          Platform connections
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
           {(['spotify', 'apple_music', 'yt_music'] as const).map((platform) => {
@@ -192,13 +192,13 @@ export default async function AdminPlatformSyncPage() {
       {/* Railway kurulum hatırlatması */}
       <section>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Railway Kurulumu (elle yapılacak)
+          Railway setup (manual)
         </h2>
         <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)', lineHeight: 1.6 }}>
-          7 worker servisinden 4&apos;ü platform senkron cron&apos;u — henüz hiçbiri
-          Railway&apos;e kurulmadı (bkz. <code>worker/RAILWAY.md</code>). Kurulum sırası
-          plandaki risk değerlendirmesine göre önerilir: Spotify recently-played →
-          playlist tazeleme → playlist CRUD (kod, ayrı cron yok) → YT Music beğeni →
+          4 of 7 worker services are platform-sync crons — none of them
+          are set up on Railway yet (see <code>worker/RAILWAY.md</code>). Suggested order
+          from the plan&apos;s risk ranking: Spotify recently-played →
+          playlist refresh → playlist CRUD (code, no separate cron) → YT Music likes →
           YT Music history.
         </div>
       </section>

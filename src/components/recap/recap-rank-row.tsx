@@ -5,7 +5,7 @@ import { springFor, SPRING_UI } from '@/lib/motion/apple-spring'
 import { RecapImage } from './cards/recap-image'
 import styles from './recap-rank-row.module.css'
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 export interface RecapRankRowProps {
   rank: number
@@ -62,7 +62,7 @@ export function RecapRankRow({
           Ekran okuyucu her iki durumda da tam ifadeyi okur. */}
       <span className={styles.plays}>
         {nf.format(plays)}
-        <span className={styles.playsUnit}> ÇALMA</span>
+        <span className={styles.playsUnit}> PLAYS</span>
       </span>
     </motion.div>
   )

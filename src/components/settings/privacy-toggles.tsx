@@ -35,11 +35,11 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-(--color-text-primary)">
-            Gizli dinlemeleri istatistiklere dahil et
+            Include incognito listens in stats
           </p>
           <p className="text-xs text-(--color-text-secondary) mt-0.5">
-            Spotify incognito modunda dinlediğin şarkılar recap ve taste analizine katılmaz.
-            Açarsan bu filtre kalkar.
+            Songs you play in Spotify incognito are left out of recap and taste.
+            Turn this on to include them.
           </p>
         </div>
         {/* p-2.5 -m-2.5: dokunma hedefini 44px'e büyütür, görünen anahtar boyutu değişmez. */}
@@ -64,10 +64,10 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-(--color-text-primary)">
-            Ortak çalma listesi eşitlemesi
+            Collaborative playlist sync
           </p>
           <p className="text-xs text-(--color-text-secondary) mt-0.5">
-            Spotify&apos;da başkalarıyla ortak düzenlediğin playlistler eşitlemeye dahil edilir.
+            Playlists you co-edit with others on Spotify are included in sync.
           </p>
         </div>
         <label className="relative inline-flex items-center shrink-0 cursor-pointer p-2.5 -m-2.5">
@@ -86,9 +86,9 @@ export function PrivacyToggles({ includeIncognito, collaborativeSync }: Props) {
       </div>
 
       <p className="text-xs text-(--color-text-secondary)">
-        Veri politikası →{' '}
+        Data policy →{' '}
         <a href="/privacy" className="underline hover:text-(--color-accent) inline-block py-1">
-          gizlilik sayfası
+          privacy page
         </a>
       </p>
     </div>

@@ -58,7 +58,7 @@ export async function GET(
 
   const token = await ensureValidToken(user.id, 'spotify')
   if (!token) {
-    return NextResponse.json({ error: 'Spotify bağlı değil' }, { status: 400 })
+    return NextResponse.json({ error: 'Spotify isn’t connected' }, { status: 400 })
   }
 
   // /playlists/{id}/images: sade endpoint, sadece kapak dizisini döner.
@@ -77,7 +77,7 @@ export async function GET(
   const images = (await res.json()) as Array<{ url: string; width: number | null; height: number | null }>
 
   if (!Array.isArray(images) || images.length === 0) {
-    return NextResponse.json({ error: 'Görsel yok' }, { status: 404 })
+    return NextResponse.json({ error: 'No image' }, { status: 404 })
   }
 
   const bestImage = images[0]

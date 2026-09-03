@@ -1,4 +1,5 @@
 import type { JourneyYear } from './read'
+import { APP_LOCALE } from '@/lib/locale'
 
 /**
  * Yılın SAHNESİ — 2026-08-13, Efendim'in doğrudan talimatı.
@@ -77,7 +78,7 @@ export function yolculukUclari(years: JourneyYear[]): YolculukUclari {
   }
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat(APP_LOCALE)
 
 /**
  * Yılın sahnesini seçer.
@@ -136,7 +137,7 @@ export function yilSahnesi(y: JourneyYear, uc: YolculukUclari): YilSahnesi {
     return {
       tur: 'sakin',
       mansetDeger: nf.format(y.playCount),
-      mansetEtiket: 'çalma',
+      mansetEtiket: 'plays',
       agirlik: Math.min(0.45, hacimSkor),
     }
   }
@@ -163,28 +164,28 @@ export function yilSahnesi(y: JourneyYear, uc: YolculukUclari): YilSahnesi {
       return {
         tur: 'hacim',
         mansetDeger: nf.format(y.playCount),
-        mansetEtiket: 'çalma',
+        mansetEtiket: 'plays',
         agirlik,
       }
     case 'kesif':
       return {
         tur: 'kesif',
         mansetDeger: `%${Math.round(y.discoveryRate * 100)}`,
-        mansetEtiket: 'keşif',
+        mansetEtiket: 'discovery',
         agirlik,
       }
     case 'dagilma':
       return {
         tur: 'dagilma',
         mansetDeger: nf.format(y.genreVariety),
-        mansetEtiket: 'farklı tür',
+        mansetEtiket: 'genres',
         agirlik,
       }
     case 'baglilik':
       return {
         tur: 'baglilik',
         mansetDeger: y.loyalty >= 10 ? Math.round(y.loyalty).toString() : y.loyalty.toFixed(1),
-        mansetEtiket: 'şarkı başına tekrar',
+        mansetEtiket: 'repeats per song',
         agirlik,
       }
     default:
@@ -197,7 +198,7 @@ export function yilSahnesi(y: JourneyYear, uc: YolculukUclari): YilSahnesi {
       return {
         tur: 'hacim',
         mansetDeger: nf.format(y.playCount),
-        mansetEtiket: 'çalma',
+        mansetEtiket: 'plays',
         agirlik,
       }
   }
@@ -257,13 +258,13 @@ export function mansetOlcegi(agirlik: number): number {
  */
 export function etiketSahneyleCelisiyorMu(etiket: string, sahne: SahneTuru): boolean {
   if (!etiket) return false
-  const e = etiket.toLocaleUpperCase('tr-TR')
+  const e = etiket.toLocaleUpperCase(APP_LOCALE)
 
   /** Etiketin iddia ettiği sahne — yalnız GÜÇLÜ iddialar listelenir. */
   const iddia: Partial<Record<SahneTuru, RegExp>> = {
-    hacim: /MAKSİMUM HACİM/,
-    kesif: /KEŞİF PATLAMASI/,
-    baglilik: /SADAKAT DÖNEMİ/,
+    hacim: /PEAK VOLUME|MAKSİMUM HACİM/,
+    kesif: /DISCOVERY SURGE|KEŞİF PATLAMASI/,
+    baglilik: /LOYALTY ERA|SADAKAT DÖNEMİ/,
   }
 
   for (const [tur, kalip] of Object.entries(iddia) as [SahneTuru, RegExp][]) {

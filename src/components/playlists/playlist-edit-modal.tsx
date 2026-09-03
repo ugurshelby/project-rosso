@@ -64,7 +64,7 @@ export function PlaylistEditModal({
         router.refresh()
         onClose()
       } catch {
-        setHata('Bağlantı hatası — tekrar deneyin.')
+        setHata('Connection error — try again.')
       }
     })
   }
@@ -83,12 +83,12 @@ export function PlaylistEditModal({
       })
       if (!res.ok) {
         const data = await res.json().catch(() => null)
-        setCoverHata(data?.error ?? 'Kapak yüklenemedi.')
+        setCoverHata(data?.error ?? 'Cover couldn’t be uploaded.')
         return
       }
       router.refresh()
     } catch {
-      setCoverHata('Bağlantı hatası — tekrar deneyin.')
+      setCoverHata('Connection error — try again.')
     } finally {
       setCoverYukleniyor(false)
       // Aynı dosyayı arka arkaya seçebilmek için input'u sıfırla.
@@ -97,7 +97,7 @@ export function PlaylistEditModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Playlist'i düzenle">
+    <Modal open={open} onClose={onClose} title="Edit playlist">
       <div className={styles.editForm}>
         <div className={styles.editField}>
           <button
@@ -105,10 +105,10 @@ export function PlaylistEditModal({
             className={styles.editCoverTrigger}
             onClick={() => fileInputRef.current?.click()}
             disabled={coverYukleniyor}
-            aria-label="Kapak görselini değiştir"
+            aria-label="Change cover image"
           >
             <ImagePlus size={18} strokeWidth={1.75} aria-hidden />
-            {coverYukleniyor ? 'Yükleniyor…' : 'Kapak görselini değiştir'}
+            {coverYukleniyor ? 'Loading…' : 'Change cover image'}
           </button>
           <input
             ref={fileInputRef}
@@ -127,7 +127,7 @@ export function PlaylistEditModal({
 
         <div className={styles.editField}>
           <label htmlFor="playlist-edit-name" className={styles.editLabel}>
-            Ad
+            Name
           </label>
           <Input
             id="playlist-edit-name"
@@ -141,7 +141,7 @@ export function PlaylistEditModal({
 
         <div className={styles.editField}>
           <label htmlFor="playlist-edit-description" className={styles.editLabel}>
-            Açıklama
+            Description
           </label>
           <textarea
             id="playlist-edit-description"
@@ -165,10 +165,10 @@ export function PlaylistEditModal({
 
         <div className={styles.editActions}>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Vazgeç
+            Cancel
           </Button>
           <Button onClick={handleSave} loading={saving} disabled={nameInvalid || descriptionInvalid}>
-            Kaydet
+            Save
           </Button>
         </div>
       </div>

@@ -25,15 +25,15 @@ export default async function ExportPage() {
   return (
     <>
       <PageHeader
-        title="Verilerimi indir"
-        subtitle="Rosso’da sana ait olan her şeyi tek dosyada al"
+        title="Download my data"
+        subtitle="Get everything that’s yours on Rosso in one file"
       />
 
       <section className={styles.card}>
         <p className={styles.lede}>
-          Profilin, dinleme geçmişin, çalma listelerin, recap&rsquo;lerin ve sosyal
-          bağlantıların tek bir JSON dosyasında hazırlanır ve tarayıcına iner.
-          Dosya sende kalır — kimseyle paylaşılmaz.
+          Your profile, listening history, playlists, recaps, and social
+          connections are packed into a single JSON file and downloaded to your
+          browser. The file stays with you — it isn’t shared.
         </p>
 
         <DataExportButton
@@ -43,22 +43,22 @@ export default async function ExportPage() {
         />
 
         <p className={styles.note}>
-          Veri taşınabilirliği hakkın (KVKK md. 11 / GDPR md. 20) kapsamındadır.
-          Hazırlanması birkaç saniye sürebilir.
+          This is covered by your data portability right (GDPR Art. 20).
+          Preparing it may take a few seconds.
         </p>
       </section>
 
       {/* Karışıklığın kaynağı buydu: kullanıcı ZIP yüklemeyi burada arıyordu.
           Artık yönü açıkça gösteriyoruz. */}
       <section className={styles.card}>
-        <h2 className={styles.subTitle}>Veri yüklemek mi istiyorsun?</h2>
+        <h2 className={styles.subTitle}>Want to upload data?</h2>
         <p className={styles.lede}>
-          Spotify&apos;dan indirdiğin ZIP arşivini yüklemek için Veri &amp;
-          Bağlantılar sayfasını kullan.
+          Use Data &amp; Connections to upload the ZIP archive you downloaded
+          from Spotify.
         </p>
         <Link href="/data" className={styles.action}>
           <Upload size={16} className={styles.actionIcon} aria-hidden />
-          <span className={styles.actionLabel}>Veri &amp; Bağlantılar&apos;a git</span>
+          <span className={styles.actionLabel}>Go to Data &amp; Connections</span>
         </Link>
       </section>
     </>

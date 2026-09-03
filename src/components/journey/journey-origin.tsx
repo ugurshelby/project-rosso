@@ -15,7 +15,7 @@ interface JourneyOriginProps {
   journeyEndYear: number
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 function parseOriginDate(iso: string): { day: number; month: string; year: number } | null {
   if (!iso) return null
@@ -24,7 +24,7 @@ function parseOriginDate(iso: string): { day: number; month: string; year: numbe
     if (Number.isNaN(d.getTime())) return null
     return {
       day: d.getDate(),
-      month: d.toLocaleDateString('tr-TR', { month: 'long' }),
+      month: d.toLocaleDateString('en-US', { month: 'long' }),
       year: d.getFullYear(),
     }
   } catch {
@@ -51,7 +51,7 @@ export function JourneyOrigin({
   const artSrc = coverUrl ? sizedUrl(coverUrl, 960) : null
 
   return (
-    <section ref={sectionRef} className={styles.origin} aria-label="İlk dinleme">
+    <section ref={sectionRef} className={styles.origin} aria-label="First listen">
       <div
         className={styles.inner}
         style={
@@ -65,8 +65,8 @@ export function JourneyOrigin({
       >
         <div className={styles.storyCol}>
           <header className={styles.storyHeader}>
-            <span className={styles.storyEyebrow}>İlk dinleme</span>
-            <span className={styles.storyCaption}>Yolculuğun başladığı an</span>
+            <span className={styles.storyEyebrow}>First listen</span>
+            <span className={styles.storyCaption}>The moment your Journey began</span>
           </header>
 
           {origin ? (
@@ -81,7 +81,7 @@ export function JourneyOrigin({
           <div className={styles.metrics}>
             <p className={styles.statBlock}>
               <span className={styles.statNum}>{nf.format(totalPlays)}</span>
-              <span className={styles.statLabel}>dinleme · bugüne</span>
+              <span className={styles.statLabel}>plays · to today</span>
             </p>
 
             <div
@@ -95,7 +95,7 @@ export function JourneyOrigin({
                 </span>
                 {journeyEndYear}
               </span>
-              <span className={styles.journeyLabel}>Yolculuğun</span>
+              <span className={styles.journeyLabel}>Your Journey</span>
             </div>
           </div>
         </div>

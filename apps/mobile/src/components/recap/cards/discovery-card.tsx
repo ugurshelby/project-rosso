@@ -25,7 +25,7 @@ export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
       <FadeIn reduced={reduced}>
         <View style={styles.content}>
           <View style={styles.hero}>
-            <Text style={styles.eyebrow}>{trUpper('en çok keşfettiğin ay')}</Text>
+            <Text style={styles.eyebrow}>{trUpper('month you discovered the most')}</Text>
             <RecapBigText style={styles.month} minScale={0.55}>
               {ay}
             </RecapBigText>
@@ -33,11 +33,11 @@ export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
             <View style={styles.stats}>
               <View style={styles.stat}>
                 <RecapBigText style={styles.statValue}>{formatNumber(data.new_artists)}</RecapBigText>
-                <Text style={styles.statLabel}>{trUpper('yeni sanatçı')}</Text>
+                <Text style={styles.statLabel}>{trUpper('new artists')}</Text>
               </View>
               <View style={styles.stat}>
                 <RecapBigText style={styles.statValueSub}>{formatNumber(data.new_tracks)}</RecapBigText>
-                <Text style={styles.statLabel}>{trUpper('yeni şarkı')}</Text>
+                <Text style={styles.statLabel}>{trUpper('new songs')}</Text>
               </View>
             </View>
           </View>
@@ -46,7 +46,7 @@ export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
             <View style={styles.samples}>
               {data.top_track ? (
                 <DiscoverySample
-                  label="keşfettiğin şarkı"
+                  label="song you discovered"
                   name={data.top_track.title}
                   uri={data.top_track.image_url}
                   size={sampleSize}
@@ -54,7 +54,7 @@ export function RecapDiscoveryCard({ data }: { data: RecapDiscovery }) {
               ) : null}
               {data.top_artist ? (
                 <DiscoverySample
-                  label="keşfettiğin sanatçı"
+                  label="artist you discovered"
                   name={data.top_artist.name}
                   uri={data.top_artist.image_url}
                   size={sampleSize}

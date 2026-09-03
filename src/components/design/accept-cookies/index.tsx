@@ -30,7 +30,7 @@ export function AcceptCookies({
             başlık sırası kırılıyordu. Bu bir başlık değil, bir bildirim
             etiketi — `<p>` + görsel stil doğru karşılığı. */}
         <p className="text-sm font-semibold mb-2 text-left mr-auto text-zinc-700 dark:text-zinc-200">
-          Gizliliğin önemli
+          Your privacy matters
         </p>
         <p className="w-full mb-4 text-sm text-zinc-600 dark:text-zinc-400">
           Sitemizi ve hizmetlerimizi geliştirmek için temel çerezler kullanıyoruz.
@@ -39,7 +39,7 @@ export function AcceptCookies({
             href={privacyPolicyHref}
             className="mb-2 text-sm cursor-pointer font-semibold transition-colors underline underline-offset-2 hover:text-[var(--color-accent)]"
           >
-            gizlilik politikamıza
+            privacy policy
           </a>{' '}
           bakabilirsin.
         </p>

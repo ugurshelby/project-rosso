@@ -48,11 +48,11 @@ export default async function JourneyPage() {
   if (!pkg) {
     return (
       <div className={styles.emptyPage}>
-        <h1 className={styles.emptyTitle}>Yolculuğun hazırlanıyor</h1>
+        <h1 className={styles.emptyTitle}>Your Journey is being prepared</h1>
         <p className={styles.emptyBody}>
-          Müzik geçmişin analiz ediliyor. Birkaç dakika içinde burada olacak.
+          Your music history is being analyzed. It’ll be here in a few minutes.
         </p>
-        <Link href="/recap" className={styles.backLink}>← Recap&apos;lere dön</Link>
+        <Link href="/recap" className={styles.backLink}>← Back to Recaps</Link>
       </div>
     )
   }
@@ -63,11 +63,11 @@ export default async function JourneyPage() {
   if (!arc || years.length === 0) {
     return (
       <div className={styles.emptyPage}>
-        <h1 className={styles.emptyTitle}>Henüz yeterli dinleme yok</h1>
+        <h1 className={styles.emptyTitle}>Not enough listening yet</h1>
         <p className={styles.emptyBody}>
-          Yolculuğun için biraz daha müzik birikmesi gerekiyor.
+          Journey needs a little more music to accumulate.
         </p>
-        <Link href="/recap" className={styles.backLink}>← Recap&apos;lere dön</Link>
+        <Link href="/recap" className={styles.backLink}>← Back to Recaps</Link>
       </div>
     )
   }

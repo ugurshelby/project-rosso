@@ -8,17 +8,17 @@ import styles from '@/app/(marketing)/marketing.module.css'
 // persona motorunun gerçek çıktıları. Yeni sinyal kombinasyonu eklendikçe (§4
 // tablosu genişledikçe) buraya da eklenmeli; tek doğru kaynak §4'tür.
 const IDENTITY_WORDS = [
-  'Gece Kuşu',
-  'Şafak Dinleyicisi',
-  'Erken Keşifçi',
-  'Sadık Küratör',
+  'Night owl',
+  'Dawn listener',
+  'Early discoverer',
+  'Loyal curator',
   'Gezgin Dinleyici',
-  'Uykusuz Indie Ayı',
-  'Sürpriz Kombinasyon',
-  'Odaklı Dinleyici',
+  'Sleepless indie month',
+  'Surprise mix',
+  'Focused listener',
   'Eklektik Ruh',
-  'Arşiv Bekçisi',
-  'Keşif Modunda',
+  'Archive keeper',
+  'In discovery mode',
 ] as const
 
 // İki kopya art arda — CSS animasyonu -50% kaydığında dikişsiz döngüye giriyor.

@@ -12,9 +12,9 @@ export type PlaylistViewMode = 'grid' | 'list'
 export type PlaylistFolderMode = 'folder' | 'flat'
 
 const SORT_OPTIONS: { value: PlaylistSortOption; label: string }[] = [
-  { value: 'synced_desc', label: 'Son güncelleme' },
+  { value: 'synced_desc', label: 'Last updated' },
   { value: 'name_asc', label: 'Alfabetik' },
-  { value: 'track_count_desc', label: 'Şarkı sayısı' },
+  { value: 'track_count_desc', label: 'Track count' },
 ]
 
 const VIEW_STORAGE_KEY = 'rosso:playlist-view'
@@ -92,7 +92,7 @@ export function PlaylistLibraryToolbar({
   }
 
   return (
-    <div className={styles.libraryToolbar} role="toolbar" aria-label="Çalma listesi araçları">
+    <div className={styles.libraryToolbar} role="toolbar" aria-label="Playlist tools">
       {/* Platform filtresi kaldırıldı (2026-07-18, Efendim revizyonu: "bu
           seviyede gerekli değil, platform renkleri/buton tasarımı genel
           tasarım dilini zayıflatıyordu"). */}
@@ -110,12 +110,12 @@ export function PlaylistLibraryToolbar({
         </label>
 
         <label className={styles.sortField}>
-          <span className={styles.sortLabel}>Sırala</span>
+          <span className={styles.sortLabel}>Sort</span>
           <select
             className={styles.sortSelect}
             value={sort}
             onChange={(e) => onSortChange(e.target.value as PlaylistSortOption)}
-            aria-label="Sıralama"
+            aria-label="Sort"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -125,12 +125,12 @@ export function PlaylistLibraryToolbar({
           </select>
         </label>
 
-        <div className={styles.viewToggle} role="group" aria-label="Görünüm modu">
+        <div className={styles.viewToggle} role="group" aria-label="View mode">
           <button
             type="button"
             className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`}
             aria-pressed={viewMode === 'grid'}
-            aria-label="Izgara görünümü"
+            aria-label="Grid view"
             onClick={() => handleViewChange('grid')}
           >
             {viewMode === 'grid' && (
@@ -149,7 +149,7 @@ export function PlaylistLibraryToolbar({
             type="button"
             className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
             aria-pressed={viewMode === 'list'}
-            aria-label="Liste görünümü"
+            aria-label="List view"
             onClick={() => handleViewChange('list')}
           >
             {viewMode === 'list' && (
@@ -169,12 +169,12 @@ export function PlaylistLibraryToolbar({
         {/* Klasör toggle — YALNIZ ay+yıl playlist'i olan kullanıcıya gösterilir.
             Klasörlenecek bir şey yoksa toggle anlamsız, hiç render edilmez. */}
         {canFolder && (
-          <div className={styles.viewToggle} role="group" aria-label="Klasör modu">
+          <div className={styles.viewToggle} role="group" aria-label="Folder mode">
             <button
               type="button"
               className={`${styles.viewBtn} ${folderMode === 'folder' ? styles.viewBtnActive : ''}`}
               aria-pressed={folderMode === 'folder'}
-              aria-label="Yıl klasörleri"
+              aria-label="Year folders"
               onClick={() => handleFolderChange('folder')}
             >
               {folderMode === 'folder' && (
@@ -193,7 +193,7 @@ export function PlaylistLibraryToolbar({
               type="button"
               className={`${styles.viewBtn} ${folderMode === 'flat' ? styles.viewBtnActive : ''}`}
               aria-pressed={folderMode === 'flat'}
-              aria-label="Düz liste"
+              aria-label="Flat list"
               onClick={() => handleFolderChange('flat')}
             >
               {folderMode === 'flat' && (

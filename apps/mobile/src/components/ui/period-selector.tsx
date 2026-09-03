@@ -46,7 +46,7 @@ export function PeriodSelector({
 
   return (
     <View>
-      <View style={styles.bar} accessibilityRole="tablist" accessibilityLabel="Dönem seçimi">
+      <View style={styles.bar} accessibilityRole="tablist" accessibilityLabel="Period">
         {ALL_PERIODS.map((p) => {
           const aktif = p === value
           const kilitli = isPeriodLocked(p, allowed)

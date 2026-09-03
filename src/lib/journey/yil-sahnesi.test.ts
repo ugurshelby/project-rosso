@@ -66,7 +66,7 @@ describe('yilSahnesi — gerçek yıllar ayrışıyor mu', () => {
 
     // Keşif yılında manşet yüzde, hacim yılında sayı olmalı.
     expect(yilSahnesi(yillar[0]!, uc).mansetDeger).toBe('%95')
-    expect(yilSahnesi(yillar[1]!, uc).mansetDeger).toBe('20.285')
+    expect(yilSahnesi(yillar[1]!, uc).mansetDeger).toBe('20,285')
   })
 
   it('hacim zirvesi, sönük yıldan daha ağır basar', () => {
@@ -201,16 +201,16 @@ describe('mansetOlcegi', () => {
  */
 describe('etiketSahneyleCelisiyorMu', () => {
   it('etiket ile sahne uyuşuyorsa çelişki yok', () => {
-    expect(etiketSahneyleCelisiyorMu('MAKSİMUM HACİM', 'hacim')).toBe(false)
-    expect(etiketSahneyleCelisiyorMu('KEŞİF PATLAMASI', 'kesif')).toBe(false)
-    expect(etiketSahneyleCelisiyorMu('SADAKAT DÖNEMİ', 'baglilik')).toBe(false)
+    expect(etiketSahneyleCelisiyorMu('PEAK VOLUME', 'hacim')).toBe(false)
+    expect(etiketSahneyleCelisiyorMu('DISCOVERY SURGE', 'kesif')).toBe(false)
+    expect(etiketSahneyleCelisiyorMu('LOYALTY ERA', 'baglilik')).toBe(false)
   })
 
   it('🔴 ölçülen iki gerçek çelişkiyi yakalar', () => {
     // 2021 — sakin bir yılda "patlama" olmaz.
-    expect(etiketSahneyleCelisiyorMu('KEŞİF PATLAMASI', 'sakin')).toBe(true)
+    expect(etiketSahneyleCelisiyorMu('DISCOVERY SURGE', 'sakin')).toBe(true)
     // 2026 — dağılma ile sadakat zıt iki hikâye.
-    expect(etiketSahneyleCelisiyorMu('SADAKAT DÖNEMİ', 'dagilma')).toBe(true)
+    expect(etiketSahneyleCelisiyorMu('LOYALTY ERA', 'dagilma')).toBe(true)
   })
 
   it('tür adı bir sahne İDDİA ETMEZ — hangi sahnede olursa olsun kalır', () => {
@@ -219,7 +219,7 @@ describe('etiketSahneyleCelisiyorMu', () => {
      * keşif ya da dağılma iddiası taşımaz. Gizlemek bilgi kaybı olurdu.
      */
     for (const sahne of ['hacim', 'kesif', 'baglilik', 'dagilma', 'sakin'] as const) {
-      expect(etiketSahneyleCelisiyorMu('HİP-HOP DÖNEMİ', sahne)).toBe(false)
+      expect(etiketSahneyleCelisiyorMu('HIP-HOP ERA', sahne)).toBe(false)
       expect(etiketSahneyleCelisiyorMu('POP', sahne)).toBe(false)
     }
   })
@@ -230,6 +230,6 @@ describe('etiketSahneyleCelisiyorMu', () => {
 
   it('küçük harfli etiket de yakalanır', () => {
     // Etiket biçimlendirmeden geçebilir; karşılaştırma buna dayanıklı olmalı.
-    expect(etiketSahneyleCelisiyorMu('Keşif Patlaması', 'sakin')).toBe(true)
+    expect(etiketSahneyleCelisiyorMu('Discovery Surge', 'sakin')).toBe(true)
   })
 })

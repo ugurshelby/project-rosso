@@ -81,9 +81,9 @@ export function PagedList<T>({
     return (
       <EmptyState
         tone="error"
-        title="Yüklenemedi"
-        body="Bağlantını kontrol edip tekrar dene."
-        action={onRetry ? 'Tekrar dene' : undefined}
+        title="Could not load"
+        body="Check your connection and try again."
+        action={onRetry ? 'Try again' : undefined}
         onAction={onRetry}
       />
     )
@@ -92,7 +92,7 @@ export function PagedList<T>({
   if (data.length === 0) {
     return (
       <EmptyState
-        title={emptyTitle ?? 'Burada henüz bir şey yok'}
+        title={emptyTitle ?? 'Nothing here yet'}
         body={emptyBody}
       />
     )

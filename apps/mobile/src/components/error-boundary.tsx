@@ -50,11 +50,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
         </View>
 
         <Text variant="heading" style={styles.title}>
-          Bir şeyler ters gitti
+          Something went wrong
         </Text>
         <Text variant="body" color={colors.textSecondary} style={styles.body}>
-          Beklenmedik bir hata oluştu. Tekrar denemek uygulamayı yeniden
-          yükleyecek; verilerin kaybolmaz.
+          An unexpected error occurred. Trying again will reload the app;
+          your data will not be lost.
         </Text>
 
         {/*
@@ -67,7 +67,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
           </Text>
         ) : null}
 
-        <Button label="Tekrar dene" onPress={this.handleReset} style={styles.action} />
+        <Button label="Try again" onPress={this.handleReset} style={styles.action} />
       </View>
     )
   }

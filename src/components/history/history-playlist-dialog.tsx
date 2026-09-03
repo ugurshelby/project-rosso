@@ -46,7 +46,7 @@ export function HistoryPlaylistDialog({ open, onClose, rangeLabel }: HistoryPlay
           <ListPlus size={22} />
         </div>
         <h2 id="history-playlist-title" className={styles.dialogTitle}>
-          En çok dinlediklerinden playlist
+          Playlist from your most played
         </h2>
         <p className={styles.dialogText}>
           Şu anki görünümündeki ({rangeLabel}) en çok dinlediklerinden otomatik

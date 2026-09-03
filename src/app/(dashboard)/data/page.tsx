@@ -46,7 +46,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
     <>
       <PageHeader
         title="Veri"
-        subtitle="Platform bağlantıları ve dinleme verisi"
+        subtitle="Platform connections and listening data"
       />
 
       <div className={styles.wrap}>
@@ -54,7 +54,7 @@ export default async function DataPage({ searchParams }: DataPageProps) {
         <section>
           <h2 className={styles.sectionLabel}>
             <Link2 size={13} strokeWidth={1.75} aria-hidden />
-            Platform Bağlantıları
+            Platform connections
           </h2>
           <PlatformConnectionsGrid
             platforms={platforms}
@@ -68,11 +68,11 @@ export default async function DataPage({ searchParams }: DataPageProps) {
           <h2 className={styles.sectionLabel}>
             <History size={13} strokeWidth={1.75} aria-hidden />
             {/* ⚠ "Spotify" ÖZEL İSİM. Başlık `text-transform: uppercase`
-                taşıyor ve sayfa `lang="tr"` — Türkçe kurallarında `i` → `İ`
+                taşıyor ve sayfa `lang="en"` — Türkçe kurallarında `i` → `İ`
                 dönüyor, marka "SPOTİFY" olarak bozuluyordu (2026-08-14
                 kullanıcı testi, Ş-30). Marka adı elle büyük yazılıp
                 `lang="en"` ile locale dönüşümünden korunuyor. */}
-            <span lang="en">SPOTIFY</span> dinleme geçmişi
+            <span lang="en">SPOTIFY</span> listening history
           </h2>
           <SpotifyExport />
         </section>

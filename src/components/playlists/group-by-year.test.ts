@@ -57,7 +57,7 @@ describe('hasFoldablePlaylists', () => {
   })
 
   it('hiç ay+yıl yoksa false (toggle gösterilmez)', () => {
-    expect(hasFoldablePlaylists([pl('RÜYA'), pl('2021'), pl('Gece')])).toBe(false)
+    expect(hasFoldablePlaylists([pl('RÜYA'), pl('2021'), pl('Night')])).toBe(false)
   })
 
   it('boş listede false', () => {

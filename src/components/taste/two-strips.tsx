@@ -16,16 +16,16 @@ export function TwoStrips({ strips }: TwoStripsProps) {
   if (!hasData) return null
 
   return (
-    <section className={styles.section} aria-label="Müzik zevki şeritleri">
+    <section className={styles.section} aria-label="Taste strips">
       <div className={styles.grid}>
         <StripColumn
-          eyebrow="Şu An"
-          subtitle="Son dönem çaldıkların."
+          eyebrow="Right now"
+          subtitle="What you’ve been playing lately."
           items={strips.now}
         />
         <StripColumn
-          eyebrow="Değişmeyenler"
-          subtitle="Yıllardır yanında olanlar."
+          eyebrow="Constants"
+          subtitle="The ones who’ve been with you for years."
           items={strips.evergreen}
         />
       </div>
@@ -50,7 +50,7 @@ function StripColumn({
         <ol className={styles.list}>
           {items.map((item) => (
             <li key={`${item.rank}-${item.title}`} className={styles.row}>
-              <span className={styles.rank} role="img" aria-label={`${item.rank}. sıra`}>
+              <span className={styles.rank} role="img" aria-label={`Rank ${item.rank}`}>
                 {String(item.rank).padStart(2, '0')}
               </span>
               <CoverArt
@@ -86,7 +86,7 @@ function StripColumn({
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>Henüz yeterli veri yok.</p>
+        <p className={styles.empty}>Not enough data yet.</p>
       )}
     </div>
   )

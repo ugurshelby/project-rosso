@@ -12,7 +12,7 @@ const basePlaylist: PlaylistCardData = {
 }
 
 describe('PlaylistCard — son senkron göstergesi', () => {
-  it('synced_at doluysa "Son güncelleme" metnini gösterir', () => {
+  it('synced_at doluysa "Last updated" metnini gösterir', () => {
     render(
       <PlaylistCard
         playlist={{ ...basePlaylist, synced_at: '2026-07-03T10:00:00Z' }}
@@ -21,7 +21,7 @@ describe('PlaylistCard — son senkron göstergesi', () => {
     expect(screen.getByText(/Son güncelleme/)).toBeInTheDocument()
   })
 
-  it('synced_at null ise "Son güncelleme" metni gösterilmez', () => {
+  it('synced_at null ise "Last updated" metni gösterilmez', () => {
     render(<PlaylistCard playlist={basePlaylist} />)
     expect(screen.queryByText(/Son güncelleme/)).not.toBeInTheDocument()
   })

@@ -45,7 +45,7 @@ const DiscoveryScoreCard = dynamic(
   { ssr: false },
 )
 import { FollowListModal } from '@/components/social/follow-list-modal'
-import { getIdentityWordMeaning } from '@/lib/social/identity-word-meanings'
+import { getIdentityWordMeaning, displayIdentityWord } from '@/lib/social/identity-word-meanings'
 import {
   cinsiyetEtiketi,
   interestLabel,
@@ -69,9 +69,9 @@ import styles from './public-profile-view.module.css'
  *  etkiler. */
 type ProfileTab = 'ozet' | 'muzik' | 'istatistik'
 const PROFILE_TABS: { key: ProfileTab; label: string }[] = [
-  { key: 'ozet', label: 'Özet' },
-  { key: 'muzik', label: 'Müzik' },
-  { key: 'istatistik', label: 'İstatistik' },
+  { key: 'ozet', label: 'Overview' },
+  { key: 'muzik', label: 'Music' },
+  { key: 'istatistik', label: 'Stats' },
 ]
 
 export function PublicProfileView({ profile }: { profile: PublicProfile }) {
@@ -148,7 +148,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                 return z ? <span className={styles.metaChip}>{z.emoji} {z.label}</span> : null
               })()}
               {profile.distanceKm != null && (
-                <span className={styles.metaChip}>~{profile.distanceKm.toLocaleString('tr-TR')} km</span>
+                <span className={styles.metaChip}>~{profile.distanceKm.toLocaleString('en-US')} km</span>
               )}
               {profile.dominantGenre && (
                 <span className={`${styles.metaChip} ${styles.metaChipAccent}`}>{profile.dominantGenre}</span>
@@ -165,11 +165,11 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               </div>
             )}
             {profile.isSelf && profile.completionPct < 100 && (
-              <div className={styles.completion} aria-label={`Profil %${profile.completionPct} dolu`}>
+              <div className={styles.completion} aria-label={`Profile ${profile.completionPct}% complete`}>
                 <span className={styles.completionTrack}>
                   <span className={styles.completionFill} style={{ width: `${profile.completionPct}%` }} />
                 </span>
-                <span className={styles.completionLabel}>Profil %{profile.completionPct} dolu</span>
+                <span className={styles.completionLabel}>Profile {profile.completionPct}% complete</span>
               </div>
             )}
           </div>
@@ -184,11 +184,11 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             >
               {profile.matchState === 'matched' && (
                 <>
-                  <Sparkles size={13} strokeWidth={1.5} aria-hidden /> Eşleşmen
+                  <Sparkles size={13} strokeWidth={1.5} aria-hidden /> Your match
                 </>
               )}
-              {profile.matchState === 'sent' && 'İstek gönderildi'}
-              {profile.matchState === 'received' && 'Sana istek gönderdi'}
+              {profile.matchState === 'sent' && 'Request sent'}
+              {profile.matchState === 'received' && 'Sent you a request'}
             </p>
           )}
 
@@ -200,7 +200,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               className={styles.countBtn}
               onClick={() => setFollowModalTab('followers')}
             >
-              <strong>{profile.followerCount.toLocaleString('tr-TR')}</strong> Takipçi
+              <strong>{profile.followerCount.toLocaleString('en-US')}</strong> Followers
             </button>
             <span className={styles.countDot} aria-hidden>·</span>
             <button
@@ -208,7 +208,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
               className={styles.countBtn}
               onClick={() => setFollowModalTab('following')}
             >
-              <strong>{profile.followingCount.toLocaleString('tr-TR')}</strong> Takip
+              <strong>{profile.followingCount.toLocaleString('en-US')}</strong> Following
             </button>
           </div>
 
@@ -228,7 +228,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
 
       {/* ── Mobil Tab Composition (<720px) — FAZ PROFİL-REDESIGN §1.
           ≥720px'te CSS bu şeridi gizler, tüm gruplar Bento akışında görünür. */}
-      <div className={styles.tabStrip} role="tablist" aria-label="Profil bölümü">
+      <div className={styles.tabStrip} role="tablist" aria-label="Profile section">
         {PROFILE_TABS.map((t) => (
           <button
             key={t.key}
@@ -272,8 +272,8 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             kelimeleri. Tam genişlik + accent yıkaması (bkz. .cardHero). */}
         {profile.identityWords.length > 0 && (
           <section className={`${styles.card} ${styles.cardHero}`}>
-            <h2 className={styles.cardTitle}>Müzikal Kimlik</h2>
-            <p className={styles.identityHint}>Her kelimenin bir anlamı var — dokunup aç.</p>
+            <h2 className={styles.cardTitle}>Musical identity</h2>
+            <p className={styles.identityHint}>Every word has a meaning — tap to open.</p>
             <ul className={styles.identityWords}>
               {profile.identityWords.slice(0, 5).map((w) => (
                 <li key={w}>
@@ -282,7 +282,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                     className={styles.identityWord}
                     onClick={() => setOpenWord(w)}
                   >
-                    {w}
+                    {displayIdentityWord(w)}
                   </button>
                 </li>
               ))}
@@ -293,7 +293,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         {/* ── Müzik prompt'ları (§5.2) — kendi cümleleri, geniş kart ── */}
         {profile.prompts.length > 0 && (
           <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Sözler</h2>
+            <h2 className={styles.cardTitle}>Words</h2>
             <ul className={styles.prompts}>
               {profile.prompts.map((p) => (
                 <li key={p.key} className={styles.promptRow}>
@@ -315,12 +315,12 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         )}
 
         {/* ── İlgi alanları (§P3) ──
-            SATIR EŞİ: yukarıdaki "Sözler" (4) ile birlikte 4+2=6 eder.
+            SATIR EŞİ: yukarıdaki "Words" (4) ile birlikte 4+2=6 eder.
             Bu ikisi daima ardışık kalmalı — arasına kart girerse satır
             bozulur (bkz. .grid yorumu, "satır kompozisyonu"). */}
         {profile.interests.length > 0 && (
           <section className={`${styles.card} ${styles.cardNarrow}`}>
-            <h2 className={styles.cardTitle}>İlgi Alanları</h2>
+            <h2 className={styles.cardTitle}>Interests</h2>
             <ul className={styles.interests}>
               {profile.interests.map((key) => {
                 const it = interestLabel(key)
@@ -336,7 +336,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             yayılır, kart boş görünmez. */}
         {profile.rich?.lastPlayed && (
           <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-            <h2 className={styles.cardTitle}>Son Çalınan</h2>
+            <h2 className={styles.cardTitle}>Last played</h2>
             <LastPlayedCard track={profile.rich.lastPlayed} />
           </section>
         )}
@@ -355,7 +355,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             İkisi ardışık — arasına kart girmemeli. */}
         {profile.rich?.featuredPlaylist && (
           <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Sabitlenmiş Liste</h2>
+            <h2 className={styles.cardTitle}>Pinned list</h2>
             <PinnedPlaylist playlist={profile.rich.featuredPlaylist} />
           </section>
         )}
@@ -363,7 +363,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         {/* Tür haritası — bar listesi, dar kolonda dikey akar. */}
         {profile.topGenres.length > 0 && (
           <section className={`${styles.card} ${styles.cardNarrow}`}>
-            <h2 className={styles.cardTitle}>Tür Haritası</h2>
+            <h2 className={styles.cardTitle}>Genre map</h2>
             <div className={styles.genreBars}>
               {profile.topGenres.map(({ genre, weight }, i) => {
                 const max = profile.topGenres[0]?.weight || 1
@@ -411,7 +411,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             satırın "ağır" öğesi solda olmalı (okuma yönü). */}
         {profile.rich && profile.rich.hourlyBuckets.length > 0 && (
           <section className={`${styles.card} ${styles.cardWide}`}>
-            <h2 className={styles.cardTitle}>Dinleme Yoğunluğu</h2>
+            <h2 className={styles.cardTitle}>Listening intensity</h2>
             <ListeningIntensityCard
               buckets={profile.rich.hourlyBuckets}
               peakHour={profile.rich.peakHour?.hour ?? null}
@@ -420,15 +420,15 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
         )}
 
         <section className={`${styles.card} ${styles.cardNarrow}`}>
-          <h2 className={styles.cardTitle}>Dinleme</h2>
+          <h2 className={styles.cardTitle}>Listening</h2>
           <div className={styles.metric}>
             <Clock size={18} strokeWidth={1.5} className={styles.metricIcon} />
             <span className={styles.metricValue}>
               {profile.listeningMinutes != null
-                ? profile.listeningMinutes.toLocaleString('tr-TR')
+                ? profile.listeningMinutes.toLocaleString('en-US')
                 : '—'}
             </span>
-            <span className={styles.metricLabel}>dakika · son 1 yıl</span>
+            <span className={styles.metricLabel}>minutes · last year</span>
           </div>
         </section>
 
@@ -436,11 +436,11 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
           <>
             {/* SATIR 2: Seri & Tür Spektrumu (4) + Öne Çıkanlar (2) = 6 */}
             <section className={`${styles.card} ${styles.cardWide}`}>
-              <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Seri & Tür Spektrumu</h2>
+              <h2 className={styles.cardTitle}><Flame size={15} strokeWidth={1.5} /> Streak & genre spectrum</h2>
               <StreakGenreCard streak={profile.rich.streak} genreSpectrum={profile.rich.genreSpectrum} />
             </section>
             <section className={`${styles.card} ${styles.cardNarrow}`}>
-              <h2 className={styles.cardTitle}><Sparkles size={15} strokeWidth={1.5} /> Öne Çıkanlar</h2>
+              <h2 className={styles.cardTitle}><Sparkles size={15} strokeWidth={1.5} /> Highlights</h2>
               <TopArtistCard
                 topArtist={profile.rich.favorites.topArtist}
                 topSong={profile.rich.favorites.topSong}
@@ -450,7 +450,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
                 genişliği alır, accent almaz). 2 birim bırakılsaydı yanında
                 4 birimlik delik kalırdı. */}
             <section className={`${styles.card} ${styles.cardHero} ${styles.cardCalm}`}>
-              <h2 className={styles.cardTitle}>Keşif Skoru</h2>
+              <h2 className={styles.cardTitle}>Discovery score</h2>
               <DiscoveryScoreCard
                 score={profile.rich.discoveryScore}
                 genreCount={profile.rich.genreSpectrum.length}
@@ -479,7 +479,7 @@ export function PublicProfileView({ profile }: { profile: PublicProfile }) {
             <div className={styles.identityPanel}>
               {meaning && <span className={styles.identityAxis}>{meaning.axis}</span>}
               <p className={styles.identityMeaning}>
-                {meaning?.meaning ?? 'Bu kelimenin anlamı henüz eklenmedi.'}
+                {meaning?.meaning ?? 'This word’s meaning hasn’t been added yet.'}
               </p>
             </div>
           )
@@ -507,7 +507,7 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.cardTitle}>En Çok Dinlenen Sanatçılar</h2>
+      <h2 className={styles.cardTitle}>Most played artists</h2>
       {/* ≥720px: dikey liste (mevcut davranış). Mobilde CSS bunu gizler. */}
       <ol className={styles.list}>
         {items.map((artist, i) => (
@@ -523,7 +523,7 @@ function TopArtistsCard({ artists, canHide }: { artists: string[]; canHide: bool
             </Link>
             {canHide && (
               <button type="button" className={styles.hideBtn} onClick={() => onHide(artist)}
-                disabled={pending} aria-label={`${artist} sanatçısını gizle`} title="Gizle">
+                disabled={pending} aria-label={`Hide ${artist}`} title="Hide">
                 <EyeOff size={15} strokeWidth={1.5} />
               </button>
             )}
@@ -563,13 +563,13 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
       const res = await hideProfileItem('track', trackId)
       if (!res.ok) { toast('error', res.error); return }
       setItems((prev) => prev.filter((x) => x.trackId !== trackId))
-      toast('success', 'Şarkı gizlendi.')
+      toast('success', 'Track hidden.')
     })
   }
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.cardTitle}>En Çok Dinlenen Şarkılar</h2>
+      <h2 className={styles.cardTitle}>Most played tracks</h2>
       <ol className={styles.list}>
         {items.map((track) => (
           <li key={`${track.rank}-${track.title}`} className={styles.listRow}>
@@ -597,7 +597,7 @@ function TopTracksCard({ tracks, canHide }: { tracks: PublicProfileStripItem[]; 
             </span>
             {canHide && track.trackId && (
               <button type="button" className={styles.hideBtn} onClick={() => onHide(track)}
-                disabled={pending} aria-label={`${track.title ?? 'şarkı'} gizle`} title="Gizle">
+                disabled={pending} aria-label={`${track.title ?? 'tracks'} gizle`} title="Hide">
                 <EyeOff size={15} strokeWidth={1.5} />
               </button>
             )}
@@ -679,7 +679,7 @@ function Gallery({ photos, name, editable, managed }: {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photos[idx]}
-            alt={`${name} fotoğraf ${idx + 1}`}
+            alt={`${name} photo ${idx + 1}`}
             className={styles.galleryImg}
             draggable={false}
             fetchPriority="high"
@@ -692,7 +692,7 @@ function Gallery({ photos, name, editable, managed }: {
         {/* Kendi profilinde: sağ üstte kalem → foto yönetimi */}
         {editable && (
           <button type="button" className={styles.editPhotos}
-            onClick={() => setManaging(true)} aria-label="Fotoğrafları düzenle">
+            onClick={() => setManaging(true)} aria-label="Edit photos">
             <Pencil size={16} strokeWidth={1.75} />
           </button>
         )}
@@ -700,20 +700,20 @@ function Gallery({ photos, name, editable, managed }: {
         {count > 1 && (
           <>
             <div className={styles.dotsScrim} aria-hidden />
-            <button type="button" className={`${styles.navBtn} ${styles.navPrev}`} onClick={() => go(idx - 1)} aria-label="Önceki fotoğraf">
+            <button type="button" className={`${styles.navBtn} ${styles.navPrev}`} onClick={() => go(idx - 1)} aria-label="Previous photo">
               <ChevronLeft size={20} />
             </button>
-            <button type="button" className={`${styles.navBtn} ${styles.navNext}`} onClick={() => go(idx + 1)} aria-label="Sonraki fotoğraf">
+            <button type="button" className={`${styles.navBtn} ${styles.navNext}`} onClick={() => go(idx + 1)} aria-label="Next photo">
               <ChevronRight size={20} />
             </button>
-            <div className={styles.dots} role="tablist" aria-label="Fotoğraflar">
+            <div className={styles.dots} role="tablist" aria-label="Photos">
               {photos.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   role="tab"
                   aria-selected={i === idx}
-                  aria-label={`Fotoğraf ${i + 1}`}
+                  aria-label={`Photo ${i + 1}`}
                   className={`${styles.dot} ${i === idx ? styles.dotActive : ''}`}
                   onClick={() => setIdx(i)}
                 />
@@ -767,7 +767,7 @@ function ProfileActions({ profile, displayName }: { profile: PublicProfile; disp
       const res = await sendComment(profile.userId, body)
       if (!res.ok) { toast('error', res.error); return }
       setCommentOpen(false); setCommentBody('')
-      toast('success', 'Tanışma mesajın gönderildi.')
+      toast('success', 'Your meet message was sent.')
     })
   }
 
@@ -776,15 +776,15 @@ function ProfileActions({ profile, displayName }: { profile: PublicProfile; disp
       <div className={styles.actions}>
         <button type="button" className={`${styles.action} ${styles.actionPrimary}`}
           onClick={onToggleFollow} disabled={pending}
-          aria-label={following ? 'Takibi bırak' : 'Takip et'}>
-          {following ? <><UserCheck size={16} strokeWidth={1.5} />Takip Ediliyor</>
-                     : <><UserPlus size={16} strokeWidth={1.5} />Takip Et</>}
+          aria-label={following ? 'Unfollow' : 'Follow'}>
+          {following ? <><UserCheck size={16} strokeWidth={1.5} />Following</>
+                     : <><UserPlus size={16} strokeWidth={1.5} />Follow</>}
         </button>
         <button type="button" className={`${styles.action} ${styles.actionSecondary}`}
           onClick={messageIsUnlocked ? onMessage : () => setCommentOpen(true)} disabled={pending}
-          aria-label={messageIsUnlocked ? 'Mesaj gönder' : 'Tanışma mesajı gönder'}>
-          {messageIsUnlocked ? <><MessageCircle size={16} strokeWidth={1.5} />Mesaj</>
-                             : <><MessageSquare size={16} strokeWidth={1.5} />Tanış</>}
+          aria-label={messageIsUnlocked ? 'Send message' : 'Send a meet message'}>
+          {messageIsUnlocked ? <><MessageCircle size={16} strokeWidth={1.5} />Message</>
+                             : <><MessageSquare size={16} strokeWidth={1.5} />Meet</>}
         </button>
         <ShareButton username={profile.username} displayName={displayName} variant="ghost" />
         <ReportBlockMenu
@@ -796,20 +796,20 @@ function ProfileActions({ profile, displayName }: { profile: PublicProfile; disp
       </div>
 
       {!messageIsUnlocked && (
-        <p className={styles.hint}><Users size={12} strokeWidth={1.5} />Karşılıklı takip mesajı açar.</p>
+        <p className={styles.hint}><Users size={12} strokeWidth={1.5} />Mutual follow opens messages.</p>
       )}
 
-      <Modal open={commentOpen} onClose={() => setCommentOpen(false)} title={`${displayName} ile tanış`}>
-        <p className={styles.commentHint}>Kısa, saygılı bir tanışma mesajı yaz. Karşı taraf kabul ederse sohbet açılır.</p>
+      <Modal open={commentOpen} onClose={() => setCommentOpen(false)} title={`Meet ${displayName}`}>
+        <p className={styles.commentHint}>Write a short, respectful hello. If they accept, a chat opens.</p>
         <textarea className={styles.commentInput} value={commentBody}
           onChange={(e) => setCommentBody(e.target.value.slice(0, 500))}
-          rows={4} maxLength={500} placeholder="Ortak dinlediğiniz bir sanatçıdan bahsedebilirsin…"
-          aria-label="Tanışma mesajı" />
+          rows={4} maxLength={500} placeholder="Mention an artist you both listen to…"
+          aria-label="Meet message" />
         <div className={styles.commentActions}>
           <span className={styles.commentCount}>{commentBody.length}/500</span>
           <Button variant="primary" onClick={onSendComment} loading={pending}
             disabled={commentBody.trim().length === 0 || pending}>
-            <Send size={15} strokeWidth={1.5} />Gönder
+            <Send size={15} strokeWidth={1.5} />Send
           </Button>
         </div>
       </Modal>

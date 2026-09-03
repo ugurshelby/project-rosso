@@ -21,10 +21,10 @@ interface PeriodSelectorProps {
 }
 
 const PERIOD_LABELS: Record<Period, string> = {
-  week: 'Haftalık',
-  month: 'Aylık',
-  year: 'Yıllık',
-  alltime: 'Tüm Zamanlar',
+  week: 'Weekly',
+  month: 'Monthly',
+  year: 'Yearly',
+  alltime: 'All time',
 }
 
 const ALL_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
@@ -32,7 +32,7 @@ const ALL_PERIODS: Period[] = ['week', 'month', 'year', 'alltime']
 function getPeriodSubLabel(period: Period): string | null {
   const now = new Date()
   if (period === 'month') {
-    return now.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })
+    return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   }
   if (period === 'year') {
     return String(now.getFullYear())
@@ -40,15 +40,15 @@ function getPeriodSubLabel(period: Period): string | null {
   if (period === 'week') {
     const from = new Date(now)
     from.setDate(from.getDate() - 7)
-    const fromStr = from.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
-    const toStr = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+    const fromStr = from.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+    const toStr = now.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
     return `${fromStr} – ${toStr}`
   }
   // `alltime` eskiden null dönüyordu: diğer üç sekmede tarih yazarken bu sekme
   // seçilince alan tamamen boşalıyor, şerit "eksik" görünüyordu (2026-08-14
   // kullanıcı testi, Ş-12). Kapsamı söyleyen sabit bir etiket veriliyor.
   if (period === 'alltime') {
-    return 'Başlangıçtan bugüne'
+    return 'From the beginning to now'
   }
   return null
 }

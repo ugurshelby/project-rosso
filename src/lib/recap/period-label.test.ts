@@ -2,18 +2,20 @@ import { describe, it, expect } from 'vitest'
 import { ayAdiTr, donemEtiketiTr } from './period-label'
 
 describe('recap dönem etiketi — gösterim çevirisi', () => {
-  it('İngilizce ay adlarını Türkçeye çevirir', () => {
-    expect(donemEtiketiTr('July 2026')).toBe('Temmuz 2026')
-    expect(donemEtiketiTr('January 2024')).toBe('Ocak 2024')
-    expect(donemEtiketiTr('December 2025')).toBe('Aralık 2025')
+  it('İngilizce ay adlarını İngilizce tutar (kanonik biçim)', () => {
+    expect(donemEtiketiTr('July 2026')).toBe('July 2026')
+    expect(donemEtiketiTr('January 2024')).toBe('January 2024')
+    expect(donemEtiketiTr('December 2025')).toBe('December 2025')
   })
 
   it('yıllık etikete dokunmaz', () => {
     expect(donemEtiketiTr('2025')).toBe('2025')
   })
 
-  it('zaten Türkçe olanı bozmaz', () => {
-    expect(donemEtiketiTr('Temmuz 2026')).toBe('Temmuz 2026')
+  it('Türkçe kalanları İngilizceye çevirir', () => {
+    expect(donemEtiketiTr('Temmuz 2026')).toBe('July 2026')
+    expect(donemEtiketiTr('Ocak 2024')).toBe('January 2024')
+    expect(donemEtiketiTr('Aralık 2025')).toBe('December 2025')
   })
 
   it('tanınmayan değeri olduğu gibi döndürür (sessizce bozmaz)', () => {
@@ -23,8 +25,9 @@ describe('recap dönem etiketi — gösterim çevirisi', () => {
   })
 
   it('büyük/küçük harf farkını yok sayar', () => {
-    expect(ayAdiTr('JULY')).toBe('Temmuz')
-    expect(ayAdiTr('july')).toBe('Temmuz')
+    expect(ayAdiTr('JULY')).toBe('July')
+    expect(ayAdiTr('july')).toBe('July')
+    expect(ayAdiTr('TEMMUZ')).toBe('July')
   })
 
   /**
@@ -33,9 +36,10 @@ describe('recap dönem etiketi — gösterim çevirisi', () => {
    * (saf fonksiyon olduğunu) ve ham değerin elde kaldığını hatırlatır.
    */
   it('girdiyi mutasyona uğratmaz — ham etiket URL/tohum için korunur', () => {
-    const ham = 'July 2026'
+    const ham = 'Temmuz 2026'
     const gosterim = donemEtiketiTr(ham)
-    expect(ham).toBe('July 2026')
+    expect(ham).toBe('Temmuz 2026')
     expect(gosterim).not.toBe(ham)
+    expect(gosterim).toBe('July 2026')
   })
 })

@@ -200,11 +200,11 @@ export const RecapMockup = memo(function RecapMockup({ accent }: { accent: strin
         <MockImg src={MOCK_COVERS.recap} fill fit="cover" eager className={styles.recapCover} />
         <div className={styles.recapScrim} aria-hidden />
         <div className={styles.recapTop}>
-          <span className={styles.recapPeriod}>Mayıs 2026</span>
+          <span className={styles.recapPeriod}>May 2026</span>
           <span className={styles.recapCounter}>01 / 05</span>
         </div>
         <div className={styles.recapBottom}>
-          <h4 className={styles.recapTitle}>Uykusuz Indie Ayı</h4>
+          <h4 className={styles.recapTitle}>Sleepless indie month</h4>
           <div className={styles.recapStats}>
             <span className={styles.recapStat}>2.340 dk</span>
             <span className={styles.recapStat}>41× tekrar</span>
@@ -223,7 +223,7 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
   return (
     <MockShell label="Journey" accent={accent}>
       <div className={styles.journeyShowcase}>
-        <nav className={styles.journeyRail} aria-label="Yıllar">
+        <nav className={styles.journeyRail} aria-label="Years">
           {j.years.map((year) => {
             const isActive = year === j.activeYear
             const isBreak = year === j.breakYear
@@ -243,7 +243,7 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
           <div className={styles.journeyOrigin}>
             <TrackCover src={j.origin.cover} className={styles.journeyOriginCover} size={32} />
             <div className={styles.journeyOriginText}>
-              <span className={styles.journeyOriginLabel}>İlk dinleme · {j.origin.date}</span>
+              <span className={styles.journeyOriginLabel}>First plays · {j.origin.date}</span>
               <span className={styles.journeyOriginTrack}>
                 {j.origin.artist} — {j.origin.title}
               </span>
@@ -257,10 +257,10 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
 
         <div className={styles.journeyBento}>
           <section className={`${styles.journeyCell} ${styles.journeyCellGenre}`}>
-            <span className={styles.journeyCellLabel}>Dinlediğin türler</span>
+            <span className={styles.journeyCellLabel}>Genres you listened to</span>
             <div className={styles.journeyGenreHead}>
               <p className={styles.journeyGenreHero}>{j.genres[0]?.label}</p>
-              <p className={styles.journeyGenreSub}>{j.genres.length} farklı tür</p>
+              <p className={styles.journeyGenreSub}>{j.genres.length} different genres</p>
             </div>
             <ul className={styles.journeyBars}>
               {j.genres.map((g, i) => (
@@ -282,44 +282,44 @@ export const JourneyMockup = memo(function JourneyMockup({ accent }: { accent: s
           </section>
 
           <section className={`${styles.journeyCell} ${styles.journeyCellDiscovery}`}>
-            <span className={styles.journeyCellLabel}>Keşif</span>
+            <span className={styles.journeyCellLabel}>Discovery</span>
             <div className={styles.journeyStatCore}>
               <p className={styles.journeyBigNum}>%{j.discovery.rate}</p>
             </div>
             <ul className={styles.journeySignalStats}>
               <li>
                 <span className={styles.journeySignalNum}>{j.discovery.newArtists}</span>
-                <span className={styles.journeySignalLabel}>yeni sanatçı</span>
+                <span className={styles.journeySignalLabel}>new artists</span>
               </li>
               <li>
                 <span className={styles.journeySignalNum}>{j.discovery.totalArtists}</span>
-                <span className={styles.journeySignalLabel}>toplam sanatçı</span>
+                <span className={styles.journeySignalLabel}>total artists</span>
               </li>
             </ul>
           </section>
 
           <section className={`${styles.journeyCell} ${styles.journeyCellVolume}`}>
-            <span className={styles.journeyCellLabel}>Dinleme</span>
+            <span className={styles.journeyCellLabel}>Listening</span>
             <div className={styles.journeyStatCore}>
               <p className={styles.journeyBigNum}>
-                {j.volume.plays.toLocaleString('tr-TR')}
-                <span className={styles.journeyBigUnit}> çalma</span>
+                {j.volume.plays.toLocaleString('en-US')}
+                <span className={styles.journeyBigUnit}> plays</span>
               </p>
             </div>
             <ul className={styles.journeySignalStats}>
               <li>
                 <span className={styles.journeySignalNum}>{j.volume.minutes}</span>
-                <span className={styles.journeySignalLabel}>süre</span>
+                <span className={styles.journeySignalLabel}>time</span>
               </li>
               <li>
-                <span className={styles.journeySignalNum}>{j.volume.tracks.toLocaleString('tr-TR')}</span>
-                <span className={styles.journeySignalLabel}>şarkı</span>
+                <span className={styles.journeySignalNum}>{j.volume.tracks.toLocaleString('en-US')}</span>
+                <span className={styles.journeySignalLabel}>tracks</span>
               </li>
             </ul>
           </section>
 
           <section className={`${styles.journeyCell} ${styles.journeyCellPodium}`}>
-            <span className={styles.journeyCellLabel}>O yılın yüzleri</span>
+            <span className={styles.journeyCellLabel}>Faces of that year</span>
             <div className={styles.journeyPodium}>
               {[j.podium[1], j.podium[0], j.podium[2]].map((track) => (
                 <div
@@ -357,21 +357,21 @@ export const VibeMockup = memo(function VibeMockup({ accent }: { accent: string 
           <button
             type="button"
             className={`${styles.vibeCard} ${styles.vibeCardA}`}
-            aria-label="Neon Drifter vibe kartı"
+            aria-label="Neon Drifter vibe card"
           >
             <ArtFrame src={MOCK_COVERS.vibeA} />
           </button>
           <button
             type="button"
             className={`${styles.vibeCard} ${styles.vibeCardB}`}
-            aria-label="Synthwave Romantic vibe kartı"
+            aria-label="Synthwave Romantic vibe card"
           >
             <ArtFrame src={MOCK_COVERS.vibeB} eager />
           </button>
           <button
             type="button"
             className={`${styles.vibeCard} ${styles.vibeCardC}`}
-            aria-label="Stormbearer vibe kartı"
+            aria-label="Stormbearer vibe card"
           >
             <ArtFrame src={MOCK_COVERS.vibeC} />
           </button>
@@ -383,11 +383,11 @@ export const VibeMockup = memo(function VibeMockup({ accent }: { accent: string 
               </span>
               <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineB}`}>
                 <span className={styles.vibeLabel}>Synthwave Romantic</span>
-                <span className={styles.vibeSub}>Retro · neon · gece yarısı</span>
+                <span className={styles.vibeSub}>Retro · neon · midnight</span>
               </span>
               <span className={`${styles.vibeCaptionLine} ${styles.vibeCaptionLineC}`}>
                 <span className={styles.vibeLabel}>Stormbearer</span>
-                <span className={styles.vibeSub}>Güç · dram · derin bas</span>
+                <span className={styles.vibeSub}>Power · drama · deep bass</span>
               </span>
             </div>
           </div>
@@ -405,7 +405,7 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
       <div className={styles.tasteShowcase}>
         <header className={styles.tasteHeroBand}>
           <div className={styles.tasteHeroGlow} aria-hidden />
-          <span className={styles.tasteHeroEyebrow}>Müzikal kimlik</span>
+          <span className={styles.tasteHeroEyebrow}>Musical identity</span>
           <h4 className={styles.tasteIdentity}>{t.identity.name}</h4>
           <p className={styles.tasteHeroSubtitle}>{t.identity.subtitle}</p>
           <p className={styles.tasteBlurb}>{t.identity.blurb}</p>
@@ -433,8 +433,8 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
         <div className={styles.tasteDualGrid}>
           <section className={`${styles.tastePanel} ${styles.tastePanelNow}`}>
             <div className={styles.tastePanelHead}>
-              <span className={styles.tastePanelLabel}>Şu an</span>
-              <p className={styles.tastePanelHint}>Son dönem çaldıkların.</p>
+              <span className={styles.tastePanelLabel}>Right now</span>
+              <p className={styles.tastePanelHint}>What you’ve been playing lately.</p>
             </div>
             <ol className={styles.tasteTrackList}>
               {t.now.map((track) => (
@@ -456,8 +456,8 @@ export const TasteMockup = memo(function TasteMockup({ accent }: { accent: strin
 
           <section className={`${styles.tastePanel} ${styles.tastePanelCore}`}>
             <div className={styles.tastePanelHead}>
-              <span className={styles.tastePanelLabel}>Değişmeyenler</span>
-              <p className={styles.tastePanelHint}>Yıllardır yanında olanlar.</p>
+              <span className={styles.tastePanelLabel}>Constants</span>
+              <p className={styles.tastePanelHint}>The ones who’ve been with you for years.</p>
             </div>
             <ol className={styles.tasteTrackList}>
               {t.evergreen.map((track) => (
@@ -487,18 +487,18 @@ export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent:
   const h = d.hero
   const laneKeys = ['now', 'evergreen', 'rare'] as const
   const laneLabels: Record<(typeof laneKeys)[number], string> = {
-    now: 'Şu an',
-    evergreen: 'Değişmeyenler',
-    rare: 'Nadir ortak',
+    now: 'Right now',
+    evergreen: 'Constants',
+    rare: 'Rare overlap',
   }
 
   return (
-    <MockShell label="Keşfet" accent={accent}>
+    <MockShell label="Discover" accent={accent}>
       <div className={styles.discoverShowcase}>
         <header className={styles.discoverHead}>
           <div className={styles.discoverHeadRow}>
             <div>
-              <span className={styles.discoverHeadLabel}>Eşleşme</span>
+              <span className={styles.discoverHeadLabel}>Match</span>
               <p className={styles.discoverHeadTitle}>{d.headline}</p>
             </div>
             <span className={styles.discoverSlotBadge}>{d.slotLabel}</span>
@@ -525,7 +525,7 @@ export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent:
               <p className={styles.discoverHeroHandle}>@{h.handle}</p>
               <p className={styles.discoverHeroHint}>{h.hint}</p>
             </div>
-            <span className={styles.discoverAffinityPill}>{h.affinity}% uyum</span>
+            <span className={styles.discoverAffinityPill}>{h.affinity}% match</span>
           </div>
 
           <div className={styles.discoverLanePills}>
@@ -541,7 +541,7 @@ export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent:
           </div>
 
           <p className={styles.discoverSharedCounts}>
-            {h.sharedArtists} ortak sanatçı · {h.sharedTracks} ortak şarkı
+            {h.sharedArtists} shared artists · {h.sharedTracks} shared tracks
           </p>
           <ul className={styles.discoverRareChips}>
             {h.sharedRare.map((artist) => (
@@ -555,8 +555,8 @@ export const DiscoverMockup = memo(function DiscoverMockup({ accent }: { accent:
           </ul>
 
           <div className={styles.discoverActions}>
-            <span className={styles.discoverActionPass}>Geç</span>
-            <span className={styles.discoverActionMeet}>Tanış</span>
+            <span className={styles.discoverActionPass}>Pass</span>
+            <span className={styles.discoverActionMeet}>Meet</span>
           </div>
         </article>
 
@@ -582,14 +582,14 @@ export const MessagesMockup = memo(function MessagesMockup({ accent }: { accent:
   const m = MOCK_MESSAGES
 
   return (
-    <MockShell label="Mesajlar" accent={accent}>
+    <MockShell label="Messages" accent={accent}>
       <div className={styles.messagesShowcase}>
         <header className={styles.messagesChatHead}>
           <MockAvatar src={m.active.avatar} className={styles.messagesHeadAvatar} eager />
           <div className={styles.messagesHeadMeta}>
             <p className={styles.messagesHeadName}>{m.active.name}</p>
             <p className={styles.messagesHeadHandle}>@{m.active.handle}</p>
-            <ul className={styles.messagesMutualCovers} aria-label="Ortak sanatçı kapakları">
+            <ul className={styles.messagesMutualCovers} aria-label="Shared artist covers">
               {m.active.mutual.map((cover) => (
                 <li key={cover} className={styles.messagesMutualCover}>
                   <MockImg src={cover} fill fit="cover" />
@@ -597,7 +597,7 @@ export const MessagesMockup = memo(function MessagesMockup({ accent }: { accent:
               ))}
             </ul>
           </div>
-          <span className={styles.messagesHeadAffinity}>%{m.active.affinity} uyum</span>
+          <span className={styles.messagesHeadAffinity}>{m.active.affinity}% match</span>
         </header>
 
         <div className={styles.msgLayout}>
@@ -683,7 +683,7 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
   const p = MOCK_PROFILE
 
   return (
-    <MockShell label="Profil" accent={accent}>
+    <MockShell label="Profile" accent={accent}>
       <div className={styles.profileShowcase}>
         <header className={styles.profileHeroBand}>
           <MockAvatar src={p.avatar} className={styles.profileAvatar} eager />
@@ -695,14 +695,14 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
             <span className={styles.profileVibeTag}>{p.vibeTag}</span>
           </div>
           <div className={styles.profileActions}>
-            <span className={styles.profileActionGhost}>Mesaj</span>
-            <span className={styles.profileActionPrimary}>Takip et</span>
+            <span className={styles.profileActionGhost}>Message</span>
+            <span className={styles.profileActionPrimary}>Follow</span>
           </div>
         </header>
 
         <div className={styles.profileMain}>
           <section className={styles.profileVibePanel}>
-            <span className={styles.profileVibeEyebrow}>Kalıcı kimlik</span>
+            <span className={styles.profileVibeEyebrow}>Lasting identity</span>
             <div className={styles.profileVibeArtSlot}>
               <div className={styles.profileVibeGlow} aria-hidden />
               <ArtFrame src={p.vibeArt} className={styles.profileVibeHeroArt} eager />
@@ -722,7 +722,7 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
             </div>
 
             <section className={styles.profileTopArtist}>
-              <span className={styles.profileFeaturedLabel}>En çok dinlenen</span>
+              <span className={styles.profileFeaturedLabel}>Most played</span>
               <div className={styles.profileTopArtistRow}>
                 <span className={styles.profileTopArtistCover}>
                   <MockImg src={p.topArtist.cover} fill fit="cover" eager />
@@ -735,7 +735,7 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
             </section>
 
             <section className={styles.profileGenres}>
-              <span className={styles.profileFeaturedLabel}>Tür dağılımı</span>
+              <span className={styles.profileFeaturedLabel}>Genre mix</span>
               <ul className={styles.profileGenreList}>
                 {p.genres.map((genre) => (
                   <li key={genre.label} className={styles.profileGenreRow}>
@@ -752,7 +752,7 @@ export const ProfileMockup = memo(function ProfileMockup({ accent }: { accent: s
             </section>
 
             <section className={styles.profilePinned}>
-              <span className={styles.profileFeaturedLabel}>Öne çıkan liste</span>
+              <span className={styles.profileFeaturedLabel}>Featured playlist</span>
               <div className={styles.profilePinnedCard}>
                 <span className={styles.profilePlaylistCover}>
                   <MockImg src={p.featured.cover} fill fit="cover" eager />
@@ -794,21 +794,21 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
   const transfer = pl.transfer
 
   return (
-    <MockShell label="Listeler" accent={accent}>
+    <MockShell label="Lists" accent={accent}>
       <div className={styles.playlistsShowcase}>
         <header className={styles.playlistsToolbar}>
           <span className={styles.playlistsToolbarSearch}>Liste ara…</span>
           <div className={styles.playlistsToolbarFilters}>
             <span className={`${styles.playlistsFilterChip} ${styles.playlistsFilterChipOn}`}>
-              Tümü
+              All
             </span>
             <span className={styles.playlistsFilterChip}>Rosso</span>
           </div>
-          <span className={styles.playlistsToolbarMeta}>Son senkron · bugün</span>
+          <span className={styles.playlistsToolbarMeta}>Last sync · today</span>
         </header>
 
         <div className={styles.playlistsWorkspace}>
-          <section className={styles.playlistsLibrary} aria-label="Kütüphane">
+          <section className={styles.playlistsLibrary} aria-label="Library">
             <span className={styles.playlistsLibraryLabel}>{pl.headline}</span>
             <div className={styles.playlistsGrid}>
               {pl.library.map((item) => (
@@ -827,7 +827,7 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
                     {'rossoGenerated' in item && item.rossoGenerated ? (
                       <span className={styles.playlistRossoBadge}>Rosso</span>
                     ) : null}
-                    <span>{item.trackCount} şarkı</span>
+                    <span>{item.trackCount} tracks</span>
                   </p>
                 </article>
               ))}
@@ -842,7 +842,7 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
                 <div className={styles.playlistTransferCopy}>
                   <p className={styles.playlistTransferName}>{transfer.item.name}</p>
                   <p className={styles.playlistTransferMeta}>
-                    {transfer.item.trackCount} şarkı · {transfer.item.from} → {transfer.item.to}
+                    {transfer.item.trackCount} tracks · {transfer.item.from} → {transfer.item.to}
                   </p>
                 </div>
                 <span className={styles.playlistTransferStatus}>Bekliyor</span>
@@ -850,18 +850,18 @@ export const PlaylistsMockup = memo(function PlaylistsMockup({ accent }: { accen
             </div>
           </section>
 
-          <section className={styles.playlistsDetail} aria-label="Liste detayı">
+          <section className={styles.playlistsDetail} aria-label="List detail">
             <div className={styles.playlistDetailHero}>
               <div className={styles.playlistDetailCover}>
                 <MockImg src={d.cover} fill fit="cover" eager />
                 <span className={styles.playlistDetailPlay} aria-hidden />
               </div>
               <div className={styles.playlistDetailHeroCopy}>
-                <span className={styles.playlistDetailType}>Çalma listesi</span>
+                <span className={styles.playlistDetailType}>Playlist</span>
                 <h4 className={styles.playlistDetailTitle}>{d.name}</h4>
                 <p className={styles.playlistDetailDesc}>{d.description}</p>
                 <p className={styles.playlistDetailMeta}>
-                  {d.trackCount} şarkı · {d.duration} · {d.platform}
+                  {d.trackCount} tracks · {d.duration} · {d.platform}
                 </p>
               </div>
             </div>

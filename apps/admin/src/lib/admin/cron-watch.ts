@@ -89,25 +89,25 @@ export interface CronWatchSummary {
  */
 export const CRON_EXPECTATIONS: readonly CronExpectation[] = [
   // 5 dakikalık işçi döngüleri (medyan 0.08 sa)
-  { runType: 'enrichment', label: 'Zenginleştirme', periodHours: 0.08 },
-  { runType: 'export', label: 'Export kuyruğu', periodHours: 0.08 },
-  { runType: 'isrc_backfill', label: 'ISRC tamamlama', periodHours: 0.08 },
+  { runType: 'enrichment', label: 'Enrichment', periodHours: 0.08 },
+  { runType: 'export', label: 'Export queue', periodHours: 0.08 },
+  { runType: 'isrc_backfill', label: 'ISRC backfill', periodHours: 0.08 },
   // Saatlik
-  { runType: 'spotify_recently_played', label: 'Spotify dinleme akışı', periodHours: 1 },
+  { runType: 'spotify_recently_played', label: 'Spotify listening stream', periodHours: 1 },
   // 12 saatlik
-  { runType: 'playlist_refresh', label: 'Playlist yenileme', periodHours: 12 },
+  { runType: 'playlist_refresh', label: 'Playlist refresh', periodHours: 12 },
   // Gecelik paket üretimi
-  { runType: 'recap_refresh', label: 'Recap yenileme', periodHours: 24 },
-  { runType: 'taste_refresh', label: 'Taste yenileme', periodHours: 24 },
-  { runType: 'match_batch', label: 'Eşleşme paketi', periodHours: 24 },
-  { runType: 'stats_pkg', label: 'İstatistik paketi', periodHours: 24 },
-  { runType: 'period_pkg', label: 'Dönem paketi', periodHours: 24 },
-  { runType: 'pattern_pkg', label: 'Desen paketi', periodHours: 24 },
-  { runType: 'taste_pkg', label: 'Taste paketi', periodHours: 24 },
-  { runType: 'journey_pkg', label: 'Journey paketi', periodHours: 24 },
-  { runType: 'mood_pkg', label: 'Mood paketi', periodHours: 24 },
-  { runType: 'playlist_reco_pkg', label: 'Playlist önerisi', periodHours: 24 },
-  { runType: 'account_purge', label: 'Hesap temizliği', periodHours: 24 },
+  { runType: 'recap_refresh', label: 'Recap refresh', periodHours: 24 },
+  { runType: 'taste_refresh', label: 'Taste refresh', periodHours: 24 },
+  { runType: 'match_batch', label: 'Match package', periodHours: 24 },
+  { runType: 'stats_pkg', label: 'Stats package', periodHours: 24 },
+  { runType: 'period_pkg', label: 'Period package', periodHours: 24 },
+  { runType: 'pattern_pkg', label: 'Pattern package', periodHours: 24 },
+  { runType: 'taste_pkg', label: 'Taste package', periodHours: 24 },
+  { runType: 'journey_pkg', label: 'Journey package', periodHours: 24 },
+  { runType: 'mood_pkg', label: 'Mood package', periodHours: 24 },
+  { runType: 'playlist_reco_pkg', label: 'Playlist suggestions', periodHours: 24 },
+  { runType: 'account_purge', label: 'Account cleanup', periodHours: 24 },
 ] as const
 
 /**
@@ -193,7 +193,7 @@ export async function getCronWatch(
         runType: e.runType,
         label: e.label,
         state: 'unknown' as const,
-        reason: 'pipeline_runs okunamadı — nöbetçi şu an kör',
+        reason: 'Could not read pipeline_runs — watch is blind right now',
         lastRunAt: null,
         hoursSinceLastRun: null,
         periodHours: e.periodHours,
@@ -228,7 +228,7 @@ export async function getCronWatch(
         runType: exp.runType,
         label: exp.label,
         state: 'stale' as const,
-        reason: `Son ${windowDays} günde HİÇ koşmamış (${exp.periodHours} saatte bir beklenirdi)`,
+        reason: `Has NOT run in the last ${windowDays} days (expected every ${exp.periodHours}h)`,
         lastRunAt: null,
         hoursSinceLastRun: null,
         periodHours: exp.periodHours,
@@ -245,7 +245,7 @@ export async function getCronWatch(
         runType: exp.runType,
         label: exp.label,
         state: 'stale' as const,
-        reason: `${hoursSince.toFixed(1)} saattir koşmuyor (${exp.periodHours} saatte bir beklenir, eşik ${threshold.toFixed(1)} sa)`,
+        reason: `Has not run for ${hoursSince.toFixed(1)}h (expected every ${exp.periodHours}h, threshold ${threshold.toFixed(1)}h)`,
         lastRunAt,
         hoursSinceLastRun: hoursSince,
         periodHours: exp.periodHours,
@@ -259,7 +259,7 @@ export async function getCronWatch(
         runType: exp.runType,
         label: exp.label,
         state: 'degraded' as const,
-        reason: `Koşuyor ama son ${windowDays} günde ${degradedCount} koşu sorunlu bitti (partial/hata)`,
+        reason: `Running, but ${degradedCount} runs ended badly in the last ${windowDays} days (partial/error)`,
         lastRunAt,
         hoursSinceLastRun: hoursSince,
         periodHours: exp.periodHours,
@@ -271,7 +271,7 @@ export async function getCronWatch(
       runType: exp.runType,
       label: exp.label,
       state: 'ok' as const,
-      reason: `Düzenli koşuyor (son koşu ${hoursSince.toFixed(1)} sa önce)`,
+      reason: `Running on time (last run ${hoursSince.toFixed(1)}h ago)`,
       lastRunAt,
       hoursSinceLastRun: hoursSince,
       periodHours: exp.periodHours,
@@ -284,7 +284,7 @@ export async function getCronWatch(
    * v1'in `system_logs` bölümünde de aynı ilke uygulandı.
    */
   const order: Record<CronState, number> = { stale: 0, degraded: 1, unknown: 2, ok: 3 }
-  statuses.sort((a, b) => order[a.state] - order[b.state] || a.label.localeCompare(b.label, 'tr'))
+  statuses.sort((a, b) => order[a.state] - order[b.state] || a.label.localeCompare(b.label, 'en'))
 
   return {
     statuses,
@@ -295,10 +295,10 @@ export async function getCronWatch(
 }
 
 export const CRON_STATE_LABEL: Record<CronState, string> = {
-  ok: 'DÜZENLİ',
+  ok: 'ON TIME',
   degraded: 'SORUNLU',
-  stale: 'DURMUŞ',
-  unknown: 'BİLİNMİYOR',
+  stale: 'STOPPED',
+  unknown: 'UNKNOWN',
 }
 
 export const CRON_STATE_COLOR: Record<CronState, string> = {

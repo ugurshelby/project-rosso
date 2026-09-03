@@ -105,10 +105,10 @@ export default async function MoodDetailPage({ params }: PageProps) {
         weeklySyncEnabled={calismaAlani.weeklySyncEnabled}
       />
 
-      <section className={playlistDetailStyles.trackSection} aria-label="Şarkılar">
+      <section className={playlistDetailStyles.trackSection} aria-label="Tracks">
         {preparing ? (
           <p className={styles.preparing} role="status">
-            Müzik geçmişin analiz ediliyor — bu an birazdan hazır.
+            Your music history is being analyzed — this moment will be ready shortly.
           </p>
         ) : (
           <MoodWorkspace

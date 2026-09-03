@@ -41,9 +41,9 @@ export function LikedSongsScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Beğeniler yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load liked songs"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void q.refetch()}
         />
       </Screen>
@@ -52,18 +52,18 @@ export function LikedSongsScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Text variant="eyebrow">KÜTÜPHANEN</Text>
+      <Text variant="eyebrow">YOUR LIBRARY</Text>
       <Text variant="title" style={{ marginTop: space[1] }}>
-        Beğenilen Şarkılar
+        Liked songs
       </Text>
       {/* Toplam DB'den gelir (`total_count`), listenin uzunluğundan değil —
           sayfalamada ikisi farklıdır ve `items.length` yalan söylerdi. */}
       <Text variant="eyebrow" style={{ marginTop: space[2] }}>
-        {formatNumber(toplam)} şarkı
+        {formatNumber(toplam)} songs
       </Text>
       <View style={styles.sortWrap}>
         <SegmentedControl
-          label="Sıralama"
+          label="Sort"
           value={sort}
           onChange={setSort}
           options={SIRALAMALAR.map((s) => ({ value: s, label: LIKED_SORT_LABEL[s] }))}
@@ -94,8 +94,8 @@ export function LikedSongsScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="heart-outline"
-            title="Henüz beğeni yok"
-            body="Spotify'da beğendiğin şarkılar Account Data dosyanla birlikte buraya gelir."
+            title="No liked songs yet"
+            body="Songs you liked on Spotify arrive here with your Account Data file."
           />
         }
         renderItem={({ item, index }) => (
@@ -104,12 +104,12 @@ export function LikedSongsScreen() {
             title={item.title}
             subtitle={
               item.likedAt
-                ? `${item.artistName} · ${formatRelativeTime(item.likedAt)} beğenildi`
+                ? `${item.artistName} · liked ${formatRelativeTime(item.likedAt)}`
                 : item.artistName
             }
             imageUrl={item.imageUrl}
             value={formatNumber(item.playCount)}
-            valueHint="çalma"
+            valueHint="plays"
             onPress={() =>
               navigation.navigate('TrackDetail', { trackId: item.trackId, title: item.title })
             }

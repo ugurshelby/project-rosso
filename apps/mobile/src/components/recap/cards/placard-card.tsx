@@ -73,8 +73,8 @@ export function RecapPlacardCard({
                 style={styles.art}
                 contentFit="contain"
                 cachePolicy="memory-disk"
-                alt="Dönem kapak sanatı"
-                accessibilityLabel="Dönem kapak sanatı"
+                alt="Period cover art"
+                accessibilityLabel="Period cover art"
               />
             ) : (
               <View style={styles.artFallback} />
@@ -86,7 +86,7 @@ export function RecapPlacardCard({
               ROSSO ANNUAL ARCHIVE · {data.volumeLabel}
             </Text>
             <RecapBigText style={styles.theEnd} minScale={0.6}>
-              {trUpper('kayda geçti')}
+              {trUpper('on the record')}
             </RecapBigText>
           </View>
 
@@ -98,12 +98,12 @@ export function RecapPlacardCard({
             <Text style={styles.metaDot}> · </Text>
             <Text style={styles.metaItem}>
               {formatNumber(data.tracks)}
-              <Text style={styles.metaLabel}> şarkı</Text>
+              <Text style={styles.metaLabel}> songs</Text>
             </Text>
             <Text style={styles.metaDot}> · </Text>
             <Text style={styles.metaItem}>
               {formatNumber(data.artists)}
-              <Text style={styles.metaLabel}> sanatçı</Text>
+              <Text style={styles.metaLabel}> artists</Text>
             </Text>
           </View>
         </Animated.View>
@@ -111,10 +111,10 @@ export function RecapPlacardCard({
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Recap arşivine dön"
+          accessibilityLabel="Back to Recap archive"
           style={styles.cta}
         >
-          <Text style={styles.ctaText}>ARŞİVE DÖN</Text>
+          <Text style={styles.ctaText}>BACK TO ARCHIVE</Text>
         </Pressable>
       </View>
     </RecapCardFrame>

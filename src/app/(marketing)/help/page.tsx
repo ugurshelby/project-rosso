@@ -7,31 +7,31 @@ import styles from './help.module.css'
 import { SssYapisalVeri } from '@/components/seo/structured-data'
 
 export const metadata: Metadata = {
-  title: 'Yardım',
+  title: 'Help',
   description:
-    'Rosso hakkında sık sorulan sorular ve destek iletişimi.',
+    'Frequently asked questions about Rosso and how to reach support.',
 }
 
 const FAQ: { q: string; a: string }[] = [
   {
-    q: 'Recap ne zaman hazır olur?',
-    a: 'Aylık recap ay tamamlandığında, yıllık recap ise Spotify dinleme geçmişini yükledikten sonra hazırlanır. Henüz görünmüyorsa birkaç gün bekle veya Veri sayfasından geçmişini kontrol et.',
+    q: 'When is Recap ready?',
+    a: 'Monthly recaps appear when the month ends; yearly recaps after you upload your Spotify listening history. If it isn’t visible yet, wait a few days or check your history on the Data page.',
   },
   {
-    q: 'Rosso ne yapar?',
-    a: 'Spotify dinleme geçmişinden recap, müzik kimliği ve çalma listeleri üretir; müzik zevkine göre eşleşme ve sosyal keşif sunar.',
+    q: 'What does Rosso do?',
+    a: 'It turns your Spotify listening history into recaps, a musical identity, and playlists; it also offers matching and social discovery based on taste.',
   },
   {
-    q: 'Spotify bağlantısını kaldırırsam verilerim silinir mi?',
-    a: 'Hayır. Geçmiş dinleme verilerin korunur; yalnızca güncelleme durur. Yeniden bağlayınca kaldığın yerden devam eder.',
+    q: 'If I disconnect Spotify, is my data deleted?',
+    a: 'No. Past listening data stays; only updates stop. Reconnect and you continue from where you left off.',
   },
   {
-    q: 'Hesabımı nasıl silerim?',
-    a: 'Giriş yaptıktan sonra Ayarlar → Tehlike Bölgesi’nden hesabını kalıcı olarak silebilirsin. Bu işlem tüm veriyi siler ve geri alınamaz.',
+    q: 'How do I delete my account?',
+    a: 'After you sign in, go to Settings → Danger zone to delete your account permanently. This removes all data and cannot be undone.',
   },
   {
-    q: 'Verilerimin bir kopyasını nasıl isterim?',
-    a: 'Ayarlar › Verilerimi indir bölümünden JSON kopyanı doğrudan indirebilirsin.',
+    q: 'How do I request a copy of my data?',
+    a: 'Download a JSON copy from Settings › Download my data.',
   },
 ]
 
@@ -52,18 +52,18 @@ export default function HelpPage() {
       <SssYapisalVeri sorular={FAQ} />
       <Link href="/" className={styles.backLink}>
         <ArrowLeft size={16} aria-hidden />
-        Ana sayfa
+        Home
       </Link>
 
-      <h1 className={styles.title}>Yardım</h1>
+      <h1 className={styles.title}>Help</h1>
       <p className={styles.lead}>
-        Sık sorulan sorular ve destek. Hesabınla ilgili işlemler için giriş
-        yaptıktan sonra Ayarlar sayfasını kullan.
+        Frequently asked questions and support. For account actions, sign in
+        and use Settings.
       </p>
 
       <section className={styles.section} aria-labelledby="faq-heading">
         <h2 id="faq-heading" className={styles.heading}>
-          Sık sorulan sorular
+          Frequently asked questions
         </h2>
         <dl className={styles.faqList}>
           {FAQ.map((item) => (
@@ -77,11 +77,11 @@ export default function HelpPage() {
 
       <section className={styles.section} aria-labelledby="contact-heading">
         <h2 id="contact-heading" className={styles.heading}>
-          İletişim
+          Contact
         </h2>
         {supportEmail ? (
           <p className={styles.body}>
-            Sorun bulamadıysan veya yardıma ihtiyacın varsa bize yaz:{' '}
+            Didn’t find an answer, or need help? Write to us:{' '}
             <a href={`mailto:${supportEmail}`} className={styles.link}>
               {supportEmail}
             </a>
@@ -89,15 +89,15 @@ export default function HelpPage() {
           </p>
         ) : (
           <p className={styles.body}>
-            Hesabınla ilgili işlemleri giriş yaptıktan sonra{' '}
+            After you sign in, you can manage account actions from{' '}
             <Link href="/settings" className={styles.link}>
-              Ayarlar
-            </Link>{' '}
-            sayfasından yapabilirsin. Verilerinin kopyası için{' '}
+              Settings
+            </Link>
+            . For a copy of your data, use{' '}
             <Link href="/settings/export" className={styles.link}>
-              Verilerimi indir
-            </Link>{' '}
-            bölümünü kullan.
+              Download my data
+            </Link>
+            .
           </p>
         )}
       </section>

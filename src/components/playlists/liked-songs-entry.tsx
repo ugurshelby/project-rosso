@@ -27,11 +27,11 @@ export function LikedSongsEntry({ trackCount }: Props) {
         <Heart size={22} strokeWidth={1.75} fill="currentColor" />
       </span>
       <span className={styles.body}>
-        <span className={styles.name}>Beğenilen Şarkılar</span>
+        <span className={styles.name}>Liked songs</span>
         <span className={styles.meta}>
           {trackCount != null
-            ? `${trackCount.toLocaleString('tr-TR')} şarkı · Beğenilenler, gözden kaçanlar, tozlu raflar`
-            : 'Beğenilenler, gözden kaçanlar, tozlu raflar'}
+            ? `${trackCount.toLocaleString('en-US')} tracks · Liked, overlooked, dusty shelves`
+            : 'Likes, overlooked tracks, dusty shelves'}
         </span>
       </span>
     </Link>

@@ -11,25 +11,25 @@ function describeLock(
 ): { text: string; cta: string; path: string } {
   if (required <= 2) {
     return {
-      text: 'Bu bölüm Spotify hesabını bağlayınca açılır.',
-      cta: 'Spotify’ı bağla',
+      text: 'This section opens once you connect your Spotify account.',
+      cta: 'Connect Spotify',
       path: '/settings',
     }
   }
   if (required === 3) {
     return {
       text:
-        'Bu bölüm dinleme geçmişin işlendikten sonra açılır. Spotify’dan indirdiğin ' +
-        '“Streaming History” dosyasını yükleyebilirsin.',
-      cta: 'Dosyamı yükle',
+        'This section opens after your listening history is processed. You can upload the ' +
+        'You can upload the “Streaming History” file you downloaded from Spotify.',
+      cta: 'Upload my file',
       path: '/data',
     }
   }
   return {
     text: partialPhase4
-      ? 'Neredeyse tamam — bu bölüm için ikinci dosyan da gerekiyor.'
-      : 'Bu bölüm “Account Data” ve “Technical Log” dosyalarının ikisi birden işlendiğinde açılır.',
-    cta: 'Dosyalarımı yükle',
+      ? 'Almost there — this section also needs your second file.'
+      : 'This section opens once both the “Account Data” and “Technical Log” files have been processed.',
+    cta: 'Upload my files',
     path: '/data',
   }
 }
@@ -49,7 +49,7 @@ export function PhaseLockedScreen({
 
   return (
     <View style={styles.wrap}>
-      <Text variant="eyebrow" color={colors.textTertiary}>Henüz açılmadı</Text>
+      <Text variant="eyebrow" color={colors.textTertiary}>Not open yet</Text>
       <Text variant="display" style={styles.title} adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={2}>
         {title}
       </Text>
@@ -59,7 +59,7 @@ export function PhaseLockedScreen({
           zaman durur; adres tanımsızsa `openWeb()` sebebi dürüstçe söyler. */}
       <Button label={cta} onPress={() => void openWeb(path)} style={styles.cta} />
       <Text variant="eyebrow" color={colors.textTertiary} style={styles.meta}>
-        Şu an {currentPhase}. aşamadasın · bu bölüm {requiredPhase}. aşamada açılıyor
+        You're on phase {currentPhase} · this section opens in phase {requiredPhase}
       </Text>
     </View>
   )

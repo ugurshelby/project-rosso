@@ -94,7 +94,7 @@ function RankRowContent({
         ) : null}
       </View>
 
-      <Text style={styles.plays}>{formatNumber(plays)} ÇALMA</Text>
+      <Text style={styles.plays}>{formatNumber(plays)} PLAYS</Text>
     </View>
   )
 }
@@ -160,7 +160,7 @@ function AnimatedRankRow({
         ) : null}
       </View>
 
-      <Text style={styles.plays}>{formatNumber(plays)} ÇALMA</Text>
+      <Text style={styles.plays}>{formatNumber(plays)} PLAYS</Text>
     </Animated.View>
   )
 }

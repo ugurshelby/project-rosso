@@ -16,7 +16,7 @@ const SPOTIFY_DASHBOARD_URL = 'https://developer.spotify.com/dashboard'
 
 const STATUS_LABEL: Record<AllowlistRow['status'], string> = {
   pending: 'Bekliyor',
-  approved: 'Eklendi (doğrulanıyor)',
+  approved: 'Added (verifying)',
   active: 'Aktif',
   rejected: 'Reddedildi',
 }
@@ -53,8 +53,8 @@ export function SpotifyAccessTable({
         const data = (await res.json()) as { error?: string }
         setError(
           data.error === 'capacity_full'
-            ? 'Spotify kontenjanı dolu (5/5). Önce birini çıkarman gerekiyor.'
-            : `İşlem başarısız: ${data.error ?? res.status}`,
+            ? 'Spotify slots are full (5/5). Remove one first.'
+            : `Action failed: ${data.error ?? res.status}`,
         )
         return
       }
@@ -73,7 +73,7 @@ export function SpotifyAccessTable({
   if (rows.length === 0) {
     return (
       <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)' }}>
-        Henüz Spotify bağlayan kullanıcı yok.
+        No users have connected Spotify yet.
       </div>
     )
   }
@@ -99,10 +99,10 @@ export function SpotifyAccessTable({
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
         <thead>
           <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Spotify e-postası</th>
-            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Rosso e-postası</th>
-            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Durum</th>
-            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>İşlem</th>
+            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Spotify email</th>
+            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Rosso email</th>
+            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Status</th>
+            <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -119,13 +119,13 @@ export function SpotifyAccessTable({
                       style={{ color: 'var(--admin-text-dim)', fontFamily: 'inherit' }}
                       title={
                         r.email_missing_reason === 'erisim_reddedildi'
-                          ? 'Spotify /v1/me 403 verdi — kullanıcı allowlist’te değil.'
-                          : 'Bağlantı kurulurken user-read-email izni istenmemişti; e-posta hiç alınmadı. Yeniden bağlanınca gelir.'
+                          ? 'Spotify /v1/me returned 403 — user is not on the allowlist.'
+                          : 'The connection never asked for user-read-email, so no email arrived. It will come after reconnecting.'
                       }
                     >
                       {r.email_missing_reason === 'erisim_reddedildi'
-                        ? 'erişim reddedildi (403)'
-                        : 'izin istenmemişti'}
+                        ? 'access denied (403)'
+                        : 'permission was not requested'}
                     </span>
                   )}
                 </td>
@@ -142,7 +142,7 @@ export function SpotifyAccessTable({
                       onClick={() => copy(spotifyEmail, r.id)}
                       style={btnStyle}
                     >
-                      {copied === r.id ? 'Kopyalandı' : 'Kopyala'}
+                      {copied === r.id ? 'Copied' : 'Kopyala'}
                     </button>
                   )}
                   {r.status === 'pending' && (
@@ -159,7 +159,7 @@ export function SpotifyAccessTable({
                         type="button"
                         disabled={busy === r.id || capacityFull}
                         onClick={() => setStatus(r.id, 'approved')}
-                        title={capacityFull ? 'Kontenjan dolu (5/5)' : undefined}
+                        title={capacityFull ? 'Quota full (5/5)' : undefined}
                         style={{
                           ...btnStyle,
                           borderColor: 'var(--admin-accent)',

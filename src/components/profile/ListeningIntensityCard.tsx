@@ -23,11 +23,11 @@ export function ListeningIntensityCard({ buckets, peakHour }: ListeningIntensity
   return (
     <div className={styles.card}>
       <div className={styles.header}>
-        <span className={styles.label}>Dinleme Yoğunluğu</span>
-        <span className={styles.sub}>Bugün</span>
+        <span className={styles.label}>Listening intensity</span>
+        <span className={styles.sub}>Today</span>
       </div>
 
-      <div className={styles.chart} role="img" aria-label="Saatlik dinleme yoğunluğu çubuğu grafiği">
+      <div className={styles.chart} role="img" aria-label="Hourly listening intensity bar chart">
         {displayBuckets.map((b) => {
           const heightPct = max > 0 ? (b.count / max) * 100 : 0
           const isPeak = b.hour === peakHour

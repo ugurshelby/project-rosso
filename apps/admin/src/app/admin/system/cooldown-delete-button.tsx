@@ -6,7 +6,7 @@ export function CooldownDeleteButton({ provider }: { provider: string }) {
   const [deleted, setDeleted] = useState(false)
 
   async function handleDelete() {
-    if (!confirm(`${provider} kotasını sil?`)) return
+    if (!confirm(`Delete ${provider} quota?`)) return
     setLoading(true)
     try {
       const res = await fetch(`/api/admin/cooldowns/${provider}`, { method: 'DELETE' })
@@ -16,7 +16,7 @@ export function CooldownDeleteButton({ provider }: { provider: string }) {
     }
   }
 
-  if (deleted) return <span style={{ color: 'var(--admin-text-dim)', fontSize: '11px' }}>Silindi</span>
+  if (deleted) return <span style={{ color: 'var(--admin-text-dim)', fontSize: '11px' }}>Deleted</span>
 
   return (
     <button
@@ -32,7 +32,7 @@ export function CooldownDeleteButton({ provider }: { provider: string }) {
         cursor: 'pointer',
       }}
     >
-      {loading ? '...' : 'Temizle'}
+      {loading ? '...' : 'Clear'}
     </button>
   )
 }

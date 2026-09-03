@@ -3,15 +3,15 @@ import { ForgotPasswordForm } from './forgot-password-form'
 import { AuthShell } from '../auth-shell'
 
 export const metadata: Metadata = {
-  title: 'Şifre sıfırlama',
+  title: 'Password reset',
 }
 
 export default function ForgotPasswordPage() {
   return (
     <AuthShell
-      eyebrow="Şifre kurtarma"
-      title={<>Şifreni<br />sıfırla</>}
-      feature="E-postana güvenli bir sıfırlama bağlantısı gönderelim."
+      eyebrow="Password recovery"
+      title={<>Reset<br />your password</>}
+      feature="We’ll send a secure reset link to your email."
     >
       <ForgotPasswordForm />
     </AuthShell>

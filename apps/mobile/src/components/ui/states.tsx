@@ -170,8 +170,8 @@ export function PreparingState({ what }: { what: string }) {
   return (
     <EmptyState
       icon="hourglass-outline"
-      title={`${what} hazırlanıyor`}
-      body="Dinleme verin işlendikçe burada belirecek. Bu birkaç saat sürebilir."
+      title={`${what} is being prepared`}
+      body="This will appear as your listening data is processed. It can take a few hours."
     />
   )
 }
@@ -179,7 +179,7 @@ export function PreparingState({ what }: { what: string }) {
 /** Yükleniyor — yalnız tam ekran geçişlerde; liste/kartta Skeleton tercih edilir. */
 export function Loading() {
   return (
-    <View style={styles.empty} accessibilityRole="progressbar" accessibilityLabel="Yükleniyor">
+    <View style={styles.empty} accessibilityRole="progressbar" accessibilityLabel="Loading">
       <ActivityIndicator color={colors.accent} size="large" />
     </View>
   )

@@ -51,9 +51,9 @@ export function TrackDetailScreen({ route }: Props) {
       <Screen>
         <EmptyState
           tone="error"
-          title="Şarkı yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load song"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void q.refetch()}
         />
       </Screen>
@@ -65,8 +65,8 @@ export function TrackDetailScreen({ route }: Props) {
     return (
       <Screen>
         <EmptyState
-          title={title ?? 'Şarkı bulunamadı'}
-          body="Bu şarkı katalogda görünmüyor."
+          title={title ?? 'Song not found'}
+          body="This song is not in the catalog."
         />
       </Screen>
     )
@@ -90,7 +90,7 @@ export function TrackDetailScreen({ route }: Props) {
                 color={colors.accent}
                 onPress={() => navigation.navigate('ArtistDetail', { artistName: artist })}
                 accessibilityRole="link"
-                accessibilityHint="Sanatçı sayfasını aç"
+                accessibilityHint="Open artist page"
               >
                 {t.artists.join(', ')}
               </Text>
@@ -118,18 +118,18 @@ export function TrackDetailScreen({ route }: Props) {
         {/* ── Senin bu şarkıyla ilişkin ── */}
         <FadeIn delay={60}>
           <View style={styles.section}>
-            <SectionHeader title="Senin İçin" />
+            <SectionHeader title="For you" />
             <View style={styles.tileRow}>
-              <StatTile value={formatNumber(t.playCount)} label="Çalma" style={styles.tile} />
+              <StatTile value={formatNumber(t.playCount)} label="Plays" style={styles.tile} />
               <StatTile
                 value={formatDate(t.firstPlayedAt) ?? '—'}
-                label="İlk dinleme"
+                label="First listen"
                 style={styles.tile}
               />
             </View>
             {t.lastPlayedAt ? (
               <CinematicCard style={{ marginTop: space[3] }}>
-                <Text variant="eyebrow">Son dinleme</Text>
+                <Text variant="eyebrow">Last listen</Text>
                 <Text variant="body" style={{ marginTop: space[1] }}>
                   {formatDate(t.lastPlayedAt) ?? '—'}
                 </Text>
@@ -142,7 +142,7 @@ export function TrackDetailScreen({ route }: Props) {
         {t.genres.length > 0 ? (
           <FadeIn delay={100}>
             <View style={styles.section}>
-              <SectionHeader title="Türler" />
+              <SectionHeader title="Genres" />
               <CinematicCard>
                 <Text variant="body">{t.genres.join(' · ')}</Text>
               </CinematicCard>

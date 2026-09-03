@@ -53,8 +53,8 @@ describe('buildMicroMilestones', () => {
       mkYear({ newArtistCount: 20, playCount: 500, genreVariety: 30 }),
       peaks,
     )
-    expect(m).toContain('TÜM ZAMANLARIN KEŞİF REKORU · 20 YENİ SANATÇI')
-    expect(m).toContain('EN YOĞUN YILIN')
+    expect(m).toContain('ALL-TIME DISCOVERY RECORD · 20 NEW ARTISTS')
+    expect(m).toContain('YOUR LOUDEST YEAR')
     expect(m.length).toBe(2)
   })
 
@@ -82,6 +82,6 @@ describe('barVisualWidth', () => {
 
 describe('formatEraChapter', () => {
   it('Türkçe başlık biçimlendirir', () => {
-    expect(formatEraChapter('MAKSİMUM HACİM')).toBe('Maksimum Hacim')
+    expect(formatEraChapter('PEAK VOLUME')).toBe('Peak Volume')
   })
 })

@@ -8,13 +8,13 @@ import {
 describe('formatRecapBigDate', () => {
   it('UTC ay adı üretir', () => {
     expect(formatRecapBigDate('2025-03-15')).toMatch(/15/)
-    expect(formatRecapBigDate('2025-03-15').toLowerCase()).toContain('mart')
+    expect(formatRecapBigDate('2025-03-15').toLowerCase()).toContain('march')
   })
 })
 
 describe('formatRecapMonthLabel', () => {
   it('ay adını büyük harfle verir', () => {
-    expect(formatRecapMonthLabel('2025-12-01').toLowerCase()).toContain('aral')
+    expect(formatRecapMonthLabel('2025-12-01').toLowerCase()).toContain('december')
   })
 })
 

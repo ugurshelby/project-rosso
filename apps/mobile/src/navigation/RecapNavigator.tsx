@@ -60,7 +60,7 @@ export function RecapNavigator() {
       <Stack.Screen
         name="JourneyYears"
         component={JourneyYearsScreen}
-        options={{ title: 'Müzikal Yolculuk' }}
+        options={{ title: 'Musical Journey' }}
       />
       <Stack.Screen
         name="JourneyImmersive"

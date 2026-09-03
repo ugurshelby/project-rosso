@@ -81,11 +81,11 @@ export function PlaylistPickerModal({ onClose, onSelected }: PlaylistPickerModal
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-label="Playlist seç"
+        aria-label="Choose playlist"
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.header}>
-          <h2 className={styles.title}>Profilde göster</h2>
+          <h2 className={styles.title}>Show on profile</h2>
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Kapat">
             <X size={16} />
           </button>
@@ -106,10 +106,10 @@ export function PlaylistPickerModal({ onClose, onSelected }: PlaylistPickerModal
 
         <div className={styles.list}>
           {playlists === null ? (
-            <p className={styles.status}>Yükleniyor…</p>
+            <p className={styles.status}>Loading…</p>
           ) : filtered.length === 0 ? (
             <p className={styles.status}>
-              {playlists.length === 0 ? 'Henüz playlist yok.' : 'Aramanla eşleşen playlist yok.'}
+              {playlists.length === 0 ? 'No playlists yet.' : 'No playlists match your search.'}
             </p>
           ) : (
             filtered.map((p) => (
@@ -137,7 +137,7 @@ export function PlaylistPickerModal({ onClose, onSelected }: PlaylistPickerModal
                 <span className={styles.rowInfo}>
                   <span className={styles.rowName}>{p.name}</span>
                   {p.track_count != null && (
-                    <span className={styles.rowMeta}>{p.track_count} şarkı</span>
+                    <span className={styles.rowMeta}>{p.track_count} tracks</span>
                   )}
                 </span>
                 {saving === p.id && <Check size={15} className={styles.rowSaving} />}

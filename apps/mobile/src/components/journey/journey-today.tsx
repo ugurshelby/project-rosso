@@ -15,7 +15,7 @@ export function JourneyToday({ arc, accentColor }: { arc: JourneyArc; accentColo
   const stamp = formatPlayedAt(arc.lastTrack.playedAt)
 
   return (
-    <View style={styles.today} accessibilityLabel="Bugün">
+    <View style={styles.today} accessibilityLabel="Today">
       <View style={styles.stage}>
         {arc.lastTrack.trackId || arc.lastTrack.imageUrl ? (
           <View style={styles.coverFrame}>
@@ -31,7 +31,7 @@ export function JourneyToday({ arc, accentColor }: { arc: JourneyArc; accentColo
         ) : null}
 
         <View style={styles.plaque}>
-          <Text variant="eyebrow" color={accentColor}>Bugün</Text>
+          <Text variant="eyebrow" color={accentColor}>Today</Text>
           <Text variant="display" style={styles.artist} numberOfLines={2}>
             {arc.lastTrack.artist}
           </Text>
@@ -52,7 +52,7 @@ export function JourneyToday({ arc, accentColor }: { arc: JourneyArc; accentColo
             <Text variant="eyebrow" color={colors.textTertiary}>Arabada</Text>
             <Text variant="num" style={styles.carValue}>
               {formatNumber(Math.round(arc.car.hours))}
-              <Text variant="label" color={colors.textTertiary}> saat</Text>
+              <Text variant="label" color={colors.textTertiary}> hours</Text>
             </Text>
           </View>
           <View style={styles.carItem}>

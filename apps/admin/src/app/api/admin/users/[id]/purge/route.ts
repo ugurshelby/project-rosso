@@ -53,7 +53,7 @@ export async function POST(
   }
   if (!profile.deleted_at) {
     return NextResponse.json(
-      { error: 'not_soft_deleted', message: 'Önce kullanıcıyı silinmiş olarak işaretleyin.' },
+      { error: 'not_soft_deleted', message: 'Mark the user as deleted first.' },
       { status: 409 },
     )
   }
@@ -64,7 +64,7 @@ export async function POST(
     return NextResponse.json(
       {
         error: 'too_early',
-        message: `Kalıcı silme için ${Math.ceil(PURGE_AFTER_DAYS - elapsedDays)} gün daha beklenmeli.`,
+        message: `Wait ${Math.ceil(PURGE_AFTER_DAYS - elapsedDays)} more days for permanent delete.`,
       },
       { status: 409 },
     )
@@ -75,7 +75,7 @@ export async function POST(
   const actualEmail = userData?.user?.email ?? ''
   if (!actualEmail || confirmEmail.toLowerCase() !== actualEmail.toLowerCase()) {
     return NextResponse.json(
-      { error: 'confirm_mismatch', message: 'Yazılan e-posta kullanıcının e-postasıyla eşleşmiyor.' },
+      { error: 'confirm_mismatch', message: 'The typed email does not match the user’s email.' },
       { status: 400 },
     )
   }

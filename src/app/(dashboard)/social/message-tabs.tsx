@@ -37,13 +37,13 @@ export function RequestsTab({
 }) {
   return (
     <>
-      <section className={styles.requestSection} aria-label="Eşleşme istekleri">
-        <h2 className={styles.sectionTitle}>Eşleşme İstekleri</h2>
+      <section className={styles.requestSection} aria-label="Match requests">
+        <h2 className={styles.sectionTitle}>Match requests</h2>
         <MatchRequestInbox requests={matchRequests} />
       </section>
 
-      <section className={styles.requestSection} aria-label="Tanışma istekleri">
-        <h2 className={styles.sectionTitle}>Tanışma İstekleri</h2>
+      <section className={styles.requestSection} aria-label="Meet requests">
+        <h2 className={styles.sectionTitle}>Meet requests</h2>
         <CommentInbox comments={comments} />
       </section>
     </>
@@ -109,11 +109,11 @@ function ConversationList({
   return (
     <ul className={styles.chatList}>
       {conversations.map((c) => {
-        const name = c.otherDisplayName ?? c.otherUsername ?? 'Kullanıcı'
+        const name = c.otherDisplayName ?? c.otherUsername ?? 'User'
         const preview =
           c.lastMessageBody != null
             ? (c.lastMessageMine ? 'Sen: ' : '') + c.lastMessageBody
-            : 'Henüz mesaj yok'
+            : 'No messages yet'
         return (
           <li key={c.id}>
             <Link href={`/messages/${c.id}`} className={styles.row}>
@@ -174,7 +174,7 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
   }
 
   if (items.length === 0) {
-    return <p className={styles.empty}>Bekleyen tanışma isteği yok.</p>
+    return <p className={styles.empty}>No pending meet requests.</p>
   }
 
   return (
@@ -186,7 +186,7 @@ function CommentInbox({ comments }: { comments: CommentInboxItem[] }) {
       )}
       <ul className={styles.list}>
         {items.map((c) => {
-          const name = c.senderDisplayName ?? c.senderUsername ?? 'Kullanıcı'
+          const name = c.senderDisplayName ?? c.senderUsername ?? 'User'
           const busy = pendingId === c.id
           return (
             <li key={c.id} className={styles.commentCard}>
@@ -272,7 +272,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
   }
 
   if (items.length === 0) {
-    return <p className={styles.empty}>Bekleyen eşleşme isteği yok.</p>
+    return <p className={styles.empty}>No pending match requests.</p>
   }
 
   return (
@@ -284,7 +284,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
       )}
       <ul className={styles.list}>
         {items.map((r) => {
-          const name = r.senderDisplayName ?? r.senderUsername ?? 'Kullanıcı'
+          const name = r.senderDisplayName ?? r.senderUsername ?? 'User'
           const busy = pendingId === r.requestId
           // Ortak nadir şarkı adları — şekil Keşfet ile aynı (shared_rare).
           const rareNames = r.sharedRare
@@ -324,7 +324,7 @@ function MatchRequestInbox({ requests }: { requests: MatchRequestInboxItem[] }) 
               {/* Tanışma sinyali: ortak müzik. Boşsa satır hiç basılmaz. */}
               {r.sharedTrackCount > 0 && (
                 <p className={styles.matchMeta}>
-                  {r.sharedTrackCount} ortak şarkı · {r.sharedArtistCount} ortak sanatçı
+                  {r.sharedTrackCount} ortak tracks · {r.sharedArtistCount} ortak sanatçı
                 </p>
               )}
               {rareNames.length > 0 && (

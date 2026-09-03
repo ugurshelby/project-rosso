@@ -61,7 +61,7 @@ export function PlaylistOlusturucu({
     if (!file) return
     // Spotify kapak sınırı 256KB (base64 sonrası); büyük dosyayı baştan reddet.
     if (file.size > 256 * 1024) {
-      toast('error', 'Kapak görseli en fazla 256 KB olabilir.')
+      toast('error', 'Cover image can be 256 KB at most.')
       e.target.value = ''
       return
     }
@@ -95,7 +95,7 @@ export function PlaylistOlusturucu({
       const data = await res.json().catch(() => null)
 
       if (!res.ok) {
-        toast('error', data?.error ?? 'Playlist oluşturulamadı.')
+        toast('error', data?.error ?? 'Playlist couldn’t be created.')
         return
       }
       const okCount =
@@ -103,10 +103,10 @@ export function PlaylistOlusturucu({
           (o: { status: string }) => o.status !== 'failed',
         ).length
       if (okCount === 0) {
-        toast('error', 'Playlist hiçbir platformda oluşturulamadı.')
+        toast('error', 'Playlist couldn’t be created on any platform.')
         return
       }
-      toast('success', `“${data.result.name}” oluşturuldu.`)
+      toast('success', `“${data.result.name}” was created.`)
       router.push('/playlists')
       router.refresh()
     })
@@ -116,37 +116,37 @@ export function PlaylistOlusturucu({
     <div className={styles.wrap}>
       {/* ── Neyi seçelim ── */}
       <section className={styles.group}>
-        <h2 className={styles.groupTitle}>Neyden seçelim</h2>
+        <h2 className={styles.groupTitle}>What to pick from</h2>
         <p className={styles.groupHint}>
-          Boş bıraktıkların süzgeç uygulamaz — “Hepsi” demektir.
+          Empty filters don’t apply — they mean “all”.
         </p>
 
         <ZamanPaneli from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t) }} />
 
         <SecimPaneli
-          label="Tür"
+          label="Genre"
           options={turler}
           selected={secilenTurler}
           onChange={setSecilenTurler}
-          searchPlaceholder="Tür ara…"
+          searchPlaceholder="Search genres…"
         />
 
         <SecimPaneli
-          label="Sanatçı"
+          label="Artist"
           options={sanatcilar}
           selected={secilenSanatcilar}
           onChange={setSecilenSanatcilar}
-          searchPlaceholder="Sanatçı ara…"
+          searchPlaceholder="Search artists…"
         />
       </section>
 
       {/* ── Nasıl sıralansın ── */}
       <section className={styles.group}>
-        <h2 className={styles.groupTitle}>Nasıl seçelim</h2>
+        <h2 className={styles.groupTitle}>How to pick</h2>
 
         <div className={styles.row}>
           <label htmlFor="sarki-sayisi" className={styles.rowLabel}>
-            Şarkı sayısı
+            Track count
           </label>
           <input
             id="sarki-sayisi"
@@ -162,15 +162,15 @@ export function PlaylistOlusturucu({
 
         <div className={styles.row}>
           <span className={styles.rowLabel}>
-            Süreye göre sırala
+            Sort by duration
             <span className={styles.rowHint}>
               {sureyeGore
-                ? 'En çok vakit ayırdığın şarkılar'
-                : 'Kapalı: en çok çaldığın şarkılar'}
+                ? 'The tracks you spent the most time with'
+                : 'Off: the tracks you played most'}
             </span>
           </span>
           <Toggle
-            label="Süreye göre sırala"
+            label="Sort by duration"
             checked={sureyeGore}
             onChange={(e) => setSureyeGore(e.target.checked)}
           />
@@ -179,7 +179,7 @@ export function PlaylistOlusturucu({
 
       {/* ── Kimliği ── */}
       <section className={styles.group}>
-        <h2 className={styles.groupTitle}>Listenin kimliği</h2>
+        <h2 className={styles.groupTitle}>The list’s identity</h2>
 
         <div className={styles.field}>
           <label htmlFor="pl-ad" className={styles.fieldLabel}>Ad</label>
@@ -189,26 +189,26 @@ export function PlaylistOlusturucu({
             value={ad}
             onChange={(e) => setAd(e.target.value)}
             maxLength={120}
-            placeholder="Boş bırakırsan dönemden türetilir"
+            placeholder="Leave blank to derive from the period"
             className={styles.textInput}
           />
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="pl-aciklama" className={styles.fieldLabel}>Açıklama</label>
+          <label htmlFor="pl-aciklama" className={styles.fieldLabel}>Description</label>
           <textarea
             id="pl-aciklama"
             value={aciklama}
             onChange={(e) => setAciklama(e.target.value)}
             maxLength={300}
             rows={2}
-            placeholder="İsteğe bağlı"
+            placeholder="Optional"
             className={styles.textArea}
           />
         </div>
 
         <div className={styles.field}>
-          <span className={styles.fieldLabel}>Kapak görseli</span>
+          <span className={styles.fieldLabel}>Cover image</span>
           <label className={styles.coverPicker}>
             {kapak ? (
               /* Kullanıcının kendi dosyası, data: URI — next/image gereksiz. */
@@ -220,7 +220,7 @@ export function PlaylistOlusturucu({
               </span>
             )}
             <span className={styles.coverText}>
-              {kapakAdi ?? 'Görsel seç (en fazla 256 KB)'}
+              {kapakAdi ?? 'Choose an image (256 KB max)'}
             </span>
             <input
               type="file"
@@ -236,7 +236,7 @@ export function PlaylistOlusturucu({
       <div className={styles.footer}>
         {!spotifyBagli && (
           <p className={styles.warn}>
-            Liste oluşturmak için önce Spotify bağlantın gerekiyor.
+            Connect Spotify first to create a list.
           </p>
         )}
         <button
@@ -246,9 +246,9 @@ export function PlaylistOlusturucu({
           disabled={!gecerli || pending}
         >
           {pending ? (
-            <><Loader2 size={16} className={styles.spin} aria-hidden /> Oluşturuluyor…</>
+            <><Loader2 size={16} className={styles.spin} aria-hidden /> Creating…</>
           ) : (
-            <><Sparkles size={16} strokeWidth={1.75} aria-hidden /> Playlist oluştur</>
+            <><Sparkles size={16} strokeWidth={1.75} aria-hidden /> Create playlist</>
           )}
         </button>
       </div>

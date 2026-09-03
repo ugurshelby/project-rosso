@@ -342,20 +342,20 @@ export function characterFocusX(discovery: number): number {
 export function eraLabelFromYear(year: JourneyYear, peakPlayCount: number): string {
   // 1. Yolun en yoğun yılı — tek ve ayırt edici.
   if (year.playCount > 0 && year.playCount === peakPlayCount) {
-    return 'MAKSİMUM HACİM'
+    return 'PEAK VOLUME'
   }
   // 2. Keşif patlaması — o yıl gerçekten yeniye açıldıysa.
   if (year.discoveryRate >= 0.6) {
-    return 'KEŞİF PATLAMASI'
+    return 'DISCOVERY SURGE'
   }
   // 3. Sadakat — az keşif ama gerçek hacim (boş yıl "sadakat" olmaz).
   if (year.discoveryRate <= 0.25 && year.playCount >= 500) {
-    return 'SADAKAT DÖNEMİ'
+    return 'LOYALTY ERA'
   }
   // 4. Tek türün baskın olduğu yıl — türün adıyla.
   if (year.dominantShare >= 0.5 && year.genreLabel) {
-    return `${year.genreLabel.toLocaleUpperCase('tr-TR')} DÖNEMİ`
+    return `${year.genreLabel.toLocaleUpperCase('en-US')} ERA`
   }
   // 5. Zayıf sinyal: baskın türün adı, yoksa etiket yok (boşluk konuşur).
-  return year.genreLabel ? year.genreLabel.toLocaleUpperCase('tr-TR') : ''
+  return year.genreLabel ? year.genreLabel.toLocaleUpperCase('en-US') : ''
 }

@@ -50,9 +50,9 @@ export function DataScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Bağlantılar yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load connections"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={onRefresh}
         />
       </Screen>
@@ -83,10 +83,9 @@ export function DataScreen() {
               {/* Uyarı accent DEĞİL, error rengi (§3.1) */}
               <Ionicons name="alert-circle-outline" size={20} color={colors.error} />
               <View style={{ flex: 1 }}>
-                <Text variant="body">Hiçbir platform bağlı değil</Text>
+                <Text variant="body">No platform connected</Text>
                 <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
-                  Yeni dinlemelerin kaydedilmiyor. Bağlantıyı Rosso web&apos;den
-                  kurabilirsin.
+                  New listens are not being saved. Connect from the Rosso website.
                 </Text>
               </View>
             </View>
@@ -95,7 +94,7 @@ export function DataScreen() {
 
         {/* ── Platform bağlantıları ── */}
         <View style={connections.isLoading ? undefined : styles.firstSection}>
-          <SectionHeader title="Platform bağlantıları" />
+          <SectionHeader title="Platform connections" />
           {connections.isLoading ? (
             <SkeletonCard lines={3} height={120} />
           ) : (
@@ -109,16 +108,16 @@ export function DataScreen() {
                     subtitle={
                       c.connected
                         ? c.lastSyncedAt
-                          ? `${formatRelativeTime(c.lastSyncedAt)} eşitlendi`
+                          ? `synced ${formatRelativeTime(c.lastSyncedAt)}`
                           : // Zaman bilinmiyor ≠ eşitleme yapılmadı. Eskiden
                             // "ilk eşitleme bekleniyor" yazıyordu ve bu, aynı
                             // ekranda binlerce şarkı sayılırken yanlıştı.
-                            'Bağlı'
-                        : 'Bağlı değil'
+                            'Connected'
+                        : 'Not connected'
                     }
                     right={
                       <StatusPill
-                        label={c.connected ? 'Bağlı' : 'Bağlı değil'}
+                        label={c.connected ? 'Connected' : 'Not connected'}
                         tone={c.connected ? 'active' : 'error'}
                       />
                     }
@@ -136,24 +135,24 @@ export function DataScreen() {
             <View style={styles.tileRow}>
               <StatTile
                 value={formatNumber(s.unique_tracks)}
-                label="Farklı şarkı"
+                label="Unique songs"
                 style={styles.tile}
               />
               <StatTile
                 value={formatNumber(s.unique_artists)}
-                label="Farklı sanatçı"
+                label="Unique artists"
                 style={styles.tile}
               />
             </View>
             <View style={styles.tileRow}>
               <StatTile
                 value={formatNumber((playlists.data ?? []).length)}
-                label="Çalma listesi"
+                label="Playlist"
                 style={styles.tile}
               />
               <StatTile
                 value={formatNumber(s.genres.length)}
-                label="Farklı tür"
+                label="Unique genres"
                 style={styles.tile}
               />
             </View>
@@ -165,16 +164,16 @@ export function DataScreen() {
           <CinematicCard bezel>
             <SettingRow
               icon="repeat-outline"
-              title="Otomasyonlar"
-              subtitle="Otomatik listeler ve eşitleme kuralları"
+              title="Automations"
+              subtitle="Automatic lists and sync rules"
               onPress={() => goToCreatePlaylist(navigation)}
             />
           </CinematicCard>
         </View>
 
         <Text variant="label" color={colors.textTertiary} style={styles.note}>
-          Platform bağlama ve koparma işlemleri güvenlik için Rosso web
-          üzerinden yapılır.
+          Connecting and disconnecting platforms is done on the Rosso website
+          for safety.
         </Text>
       </ScreenScroll>
     </Screen>

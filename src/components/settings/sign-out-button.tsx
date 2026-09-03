@@ -20,7 +20,7 @@ export function SignOutButton() {
     <button type="button" onClick={handleSignOut} disabled={loading} className={styles.button}>
       <LogOut size={16} aria-hidden className={styles.icon} />
       <span className={styles.label}>
-        {loading ? 'Çıkış yapılıyor…' : 'Çıkış yap'}
+        {loading ? 'Signing out…' : 'Sign out'}
       </span>
     </button>
   )

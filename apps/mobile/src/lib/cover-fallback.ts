@@ -61,6 +61,6 @@ export function coverFallback(title: string, subtitle = ''): CoverFallback {
 
   return {
     colors: [c1, c2],
-    initial: (title.trim().charAt(0) || '·').toLocaleUpperCase('tr-TR'),
+    initial: (title.trim().charAt(0) || '·').toLocaleUpperCase('en-US'),
   }
 }

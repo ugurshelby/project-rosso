@@ -65,13 +65,13 @@ export async function PUT(req: NextRequest, { params }: RouteParams): Promise<Ne
   const formData = await req.formData().catch(() => null)
   const file = formData?.get('cover')
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: 'Görsel gerekli.' }, { status: 400 })
+    return NextResponse.json({ error: 'An image is required.' }, { status: 400 })
   }
   if (!file.type.startsWith('image/')) {
-    return NextResponse.json({ error: 'Yalnız görsel dosyaları kabul edilir.' }, { status: 400 })
+    return NextResponse.json({ error: 'Only image files are accepted.' }, { status: 400 })
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return NextResponse.json({ error: 'Görsel çok büyük (en fazla 12 MB).' }, { status: 400 })
+    return NextResponse.json({ error: 'Image is too large (12 MB max).' }, { status: 400 })
   }
 
   const supabase = await createClient()
@@ -97,7 +97,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams): Promise<Ne
       .toBuffer()
     base64 = jpeg.toString('base64')
   } catch {
-    return NextResponse.json({ error: 'Görsel işlenemedi — dosya bozuk olabilir.' }, { status: 400 })
+    return NextResponse.json({ error: 'Image couldn’t be processed — the file may be corrupt.' }, { status: 400 })
   }
 
   try {
@@ -110,11 +110,11 @@ export async function PUT(req: NextRequest, { params }: RouteParams): Promise<Ne
     if (!resp.ok) {
       const detail = await resp.text().catch(() => '')
       console.warn(`Playlist kapak yükleme başarısız: ${resp.status} ${detail.slice(0, 160)}`)
-      return NextResponse.json({ error: 'Spotify kapak yükleme başarısız' }, { status: 502 })
+      return NextResponse.json({ error: 'Spotify cover upload failed' }, { status: 502 })
     }
   } catch (err) {
     if (err instanceof RateLimitedError) {
-      return NextResponse.json({ error: 'Spotify şu an yoğun, birazdan tekrar deneyin.' }, { status: 429 })
+      return NextResponse.json({ error: 'Spotify is busy right now, try again in a bit.' }, { status: 429 })
     }
     throw err
   }

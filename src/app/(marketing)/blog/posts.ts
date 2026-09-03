@@ -12,41 +12,41 @@ export interface BlogPost {
 export const POSTS: BlogPost[] = [
   {
     slug: 'isrc-ile-eslestirme',
-    title: 'ISRC: şarkıların değişmeyen kimliği',
+    title: 'ISRC: the unchanging identity of songs',
     date: '2026-05-12',
-    topic: 'Teknik',
+    topic: 'Technical',
     excerpt:
-      'Bir şarkının Spotify ID’si ile Apple Music ID’si farklıdır, ama ISRC’si aynıdır. Cross-platform taşımanın temeli burada.',
+      'A song’s Spotify ID and Apple Music ID differ, but its ISRC is the same. That’s the foundation of cross-platform matching.',
     body: [
-      'Bohemian Rhapsody’nin Spotify’daki kimliği ile Apple Music’teki kimliği birbirinden farklı. Ama ikisinin de ISRC’si aynı: bu, kaydın uluslararası standart kodu.',
-      'Rosso playlist taşırken önce ISRC’ye bakar — bu en güvenilir eşleştirme. ISRC bulunamazsa (yerel dosyalar, bazı bölgesel içerikler) sanatçı ve şarkı adına göre bulanık eşleştirmeye düşer.',
-      'Sonuç: taşıyamadığımız şarkıları uydurmak yerine, tek tek listeleriz. Doğruluk, tamlıktan önce gelir.',
+      'Bohemian Rhapsody’s identity on Spotify is not the same as on Apple Music. Both share an ISRC: the international standard code for the recording.',
+      'When Rosso moves a playlist, it looks at ISRC first — the most reliable match. If ISRC is missing (local files, some regional catalog), it falls back to fuzzy matching on artist and title.',
+      'The result: we list tracks we couldn’t move instead of inventing them. Accuracy comes before completeness.',
     ],
   },
   {
     slug: 'recap-vs-taste',
-    title: '“Ne kadar dinledin” ile “kim olduğun” farklı sorular',
+    title: '“How much you listened” and “who you are” are different questions',
     date: '2026-05-28',
-    topic: 'Ürün',
+    topic: 'Product',
     excerpt:
-      'Recap niceliği gösterir: saatler, şarkılar, sanatçılar. Taste ise dinleme tarzını: örüntülerin, sadakatin, yıllar içindeki değişimin.',
+      'Recap shows quantity: hours, songs, artists. Taste shows how you listen: patterns, loyalty, how you shifted over the years.',
     body: [
-      'Çoğu yıllık özet aynı şeyi yapar: en çok dinlediğin beş şarkı, toplam dakika. Bu Recap’tir — ve değerlidir.',
-      'Rosso bir soru daha sorar: nasıl dinliyorsun? Sabah mı akşam mı? Hangi sanatçıya yıllardır sadıksın? 2021’den 2024’e zevkin nasıl kaydı?',
-      'Bu iki soru farklı sayfalarda yaşıyor çünkü farklı şeyler anlatıyorlar.',
+      'Most yearly wrap-ups do the same thing: your five most-played songs, total minutes. That’s Recap — and it matters.',
+      'Rosso asks one more question: how do you listen? Morning or night? Which artist have you stayed loyal to for years? How did your taste shift from 2021 to 2024?',
+      'These two questions live on different pages because they tell different stories.',
     ],
   },
   {
     slug: 'verilerin-senin',
-    title: 'Dinleme geçmişin senin — IP adresin değil',
+    title: 'Your listening history is yours — your IP address is not',
     date: '2026-06-10',
-    topic: 'Gizlilik',
+    topic: 'Privacy',
     excerpt:
-      'Spotify export’unu işlerken neyi sakladığımız kadar neyi saklamadığımız da önemli. IP adresi hiçbir tabloya yazılmaz.',
+      'When we process a Spotify export, what we don’t keep matters as much as what we keep. IP addresses are never written to a table.',
     body: [
-      'Spotify dışa aktarımı her dinleme olayında bağlam bilgisi taşır — bunların bir kısmı kişiseldir. IP adresini işlerken görür, ama hiçbir yere yazmayız.',
-      'identity.json gibi dosyalar işlenir ve silinir. Gizli oturum (incognito) dinlemeleri saklanır ama istatistiklerden varsayılan olarak çıkarılır; istersen sen açarsın.',
-      'Hesabını silersen, tüm verin bağlı kayıtlarıyla birlikte gider. Bu bir ayar değil, mimari.',
+      'A Spotify export carries context on every listen — some of it is personal. We see the IP while processing, but we never write it anywhere.',
+      'Files like identity.json are processed and deleted. Incognito listens are stored but left out of stats by default; you can turn them on.',
+      'If you delete your account, all of your data goes with it, including related records. That’s architecture, not a setting.',
     ],
   },
 ]
@@ -63,7 +63,7 @@ export function readingMinutes(post: BlogPost): number {
 
 /** Tarih formatı — 'short' liste satırları, 'long' detay başlığı için. */
 export function formatPostDate(dateStr: string, variant: 'short' | 'long' = 'short'): string {
-  return new Date(dateStr).toLocaleDateString('tr-TR', {
+  return new Date(dateStr).toLocaleDateString('en-US', {
     year: 'numeric',
     month: variant === 'long' ? 'long' : 'short',
     day: 'numeric',

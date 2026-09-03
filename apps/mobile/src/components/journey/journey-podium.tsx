@@ -20,7 +20,7 @@ export function JourneyPodium({
   const [first, second, third] = covers
 
   return (
-    <View style={styles.podium} accessibilityLabel="Yılın en çok dinlenen üç şarkı">
+    <View style={styles.podium} accessibilityLabel="The year’s three most played songs">
       <PodiumSlot
         rank={2}
         cover={second}

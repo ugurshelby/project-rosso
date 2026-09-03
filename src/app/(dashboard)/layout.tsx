@@ -30,7 +30,7 @@ export default async function DashboardLayout({
   const displayName =
     (user.user_metadata?.display_name as string | undefined) ??
     user.email?.split('@')[0] ??
-    'Kullanıcı'
+    'User'
 
   const [mainPhotoUrl, phaseState, showPhasePanel] = await Promise.all([
     getMyMainPhotoUrl(user.id),

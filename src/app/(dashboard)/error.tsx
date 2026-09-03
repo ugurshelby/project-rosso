@@ -28,13 +28,13 @@ export default function DashboardError({
 
   return (
     <div className={styles.wrapper}>
-      <span className={styles.code}>Hata</span>
-      <h1 className={styles.title}>Bir şeyler ters gitti</h1>
+      <span className={styles.code}>Error</span>
+      <h1 className={styles.title}>Something went wrong</h1>
       <p className={styles.description}>
-        Bu sayfa yüklenemedi. Tekrar dene; sorun sürerse biraz sonra geri gel.
+        This page couldn’t load. Try again; if it keeps happening, come back in a bit.
       </p>
       <button className={styles.cta} onClick={reset} type="button">
-        Tekrar dene
+        Try again
       </button>
     </div>
   )

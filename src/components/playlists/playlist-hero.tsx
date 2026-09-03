@@ -56,8 +56,8 @@ export function PlaylistHero({
    * altındaki sakin bir alt satırdır. Bilgi aynı, gürültü yok.
    */
   const ozet = playlistCount > 0
-    ? `${playlistCount.toLocaleString('tr-TR')} liste · ${trackCount.toLocaleString('tr-TR')} şarkı`
-    : 'Tüm platformlardaki kütüphanen'
+    ? `${playlistCount.toLocaleString('en-US')} lists · ${trackCount.toLocaleString('en-US')} tracks`
+    : 'Your library across platforms'
 
   /*
    * Hero dokusu: kütüphanenin kendi kapakları.
@@ -90,13 +90,13 @@ export function PlaylistHero({
 
       <div className={styles.headRow}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>Playlist&apos;ler</h1>
+          <h1 className={styles.title}>Playlists</h1>
           <p className={styles.subtitle}>{ozet}</p>
         </div>
       </div>
 
       {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
-          Önceki hâlde "Playlist oluştur" ve "Otomasyonlar" AYNI sayfaya
+          Önceki hâlde "Create playlist" ve "Otomasyonlar" AYNI sayfaya
           gidiyordu (yalnız `#create` çapası farklıydı) — iki kart gereksizdi.
           Artık tek `Create` kartı; yanına `Mood` ve `Liked` geldi.
 
@@ -109,9 +109,9 @@ export function PlaylistHero({
               <Plus size={18} strokeWidth={1.75} aria-hidden />
             </span>
             <span className={styles.heroCardTitle}>Create</span>
-            <span className={styles.heroCardDesc}>Playlist oluştur · otomasyonlar</span>
+            <span className={styles.heroCardDesc}>Create playlists · automations</span>
             {autoPlaylistEnabled && (
-              <span className={styles.actionDot} role="img" aria-label="açık" title="Aylık top playlist açık" />
+              <span className={styles.actionDot} role="img" aria-label="on" title="Monthly top playlist on" />
             )}
           </Link>
 
@@ -120,7 +120,7 @@ export function PlaylistHero({
               <Sparkle size={18} strokeWidth={1.75} aria-hidden />
             </span>
             <span className={styles.heroCardTitle}>Mood</span>
-            <span className={styles.heroCardDesc}>Gününün farklı sen&apos;leri</span>
+            <span className={styles.heroCardDesc}>Different yous of the day</span>
           </Link>
 
           {/*

@@ -29,16 +29,16 @@ export interface VibeCard {
 }
 
 export const VIBE_CARDS: Record<VibeCardId, VibeCard> = {
-  'night-melancholist': { id: 'night-melancholist', nameTr: 'Gece Melankolisti', nameEn: 'Night Melancholist' },
-  'synthwave-romantic': { id: 'synthwave-romantic', nameTr: 'Synthwave Romantiği', nameEn: 'Synthwave Romantic' },
-  'twilight-seeker': { id: 'twilight-seeker', nameTr: 'Alacakaranlık Avcısı', nameEn: 'Twilight Seeker' },
-  'neon-drifter': { id: 'neon-drifter', nameTr: 'Neon Yolcusu', nameEn: 'Neon Drifter' },
-  'analog-collector': { id: 'analog-collector', nameTr: 'Analog Koleksiyoncusu', nameEn: 'Analog Collector' },
-  'quiet-minimalist': { id: 'quiet-minimalist', nameTr: 'Sessiz Minimalist', nameEn: 'Quiet Minimalist' },
-  firehearted: { id: 'firehearted', nameTr: 'Ateş Ruhlu', nameEn: 'Firehearted' },
-  'memory-collector': { id: 'memory-collector', nameTr: 'Anı Koleksiyoncusu', nameEn: 'Memory Collector' },
-  stormbearer: { id: 'stormbearer', nameTr: 'Fırtına Taşıyan', nameEn: 'Stormbearer' },
-  'light-chaser': { id: 'light-chaser', nameTr: 'Işık Arayıcısı', nameEn: 'Light Chaser' },
+  'night-melancholist': { id: 'night-melancholist', nameTr: 'Night Melancholist', nameEn: 'Night Melancholist' },
+  'synthwave-romantic': { id: 'synthwave-romantic', nameTr: 'Synthwave Romantic', nameEn: 'Synthwave Romantic' },
+  'twilight-seeker': { id: 'twilight-seeker', nameTr: 'Twilight Seeker', nameEn: 'Twilight Seeker' },
+  'neon-drifter': { id: 'neon-drifter', nameTr: 'Neon Drifter', nameEn: 'Neon Drifter' },
+  'analog-collector': { id: 'analog-collector', nameTr: 'Analog Collector', nameEn: 'Analog Collector' },
+  'quiet-minimalist': { id: 'quiet-minimalist', nameTr: 'Quiet Minimalist', nameEn: 'Quiet Minimalist' },
+  firehearted: { id: 'firehearted', nameTr: 'Firehearted', nameEn: 'Firehearted' },
+  'memory-collector': { id: 'memory-collector', nameTr: 'Memory Collector', nameEn: 'Memory Collector' },
+  stormbearer: { id: 'stormbearer', nameTr: 'Stormbearer', nameEn: 'Stormbearer' },
+  'light-chaser': { id: 'light-chaser', nameTr: 'Light Chaser', nameEn: 'Light Chaser' },
 }
 
 export const VIBE_CARD_ORDER: VibeCardId[] = [

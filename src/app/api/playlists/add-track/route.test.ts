@@ -187,7 +187,7 @@ describe('POST /api/playlists/add-track', () => {
     expect(res.status).toBe(200)
     expect(json.rossoAdded).toBe(true)
     expect(json.spotifyAdded).toBe(false)
-    expect(json.note).toMatch(/Spotify eşleşmesi yok/)
+    expect(json.note).toMatch(/no Spotify match/)
     expect(addTracksToSpotify).not.toHaveBeenCalled()
   })
 
@@ -225,7 +225,7 @@ describe('POST /api/playlists/add-track', () => {
     expect(res.status).toBe(200)
     expect(json.rossoAdded).toBe(true)
     expect(json.spotifyAdded).toBe(false)
-    expect(json.note).toMatch(/tekrar denenebilir/)
+    expect(json.note).toMatch(/try again/)
   })
 
   it('does not touch Spotify for non-spotify playlists', async () => {

@@ -19,7 +19,7 @@ export function JourneyChapterRail({
   onYearSelect: (year: number) => void
 }) {
   return (
-    <View style={styles.rail} accessibilityRole="tablist" accessibilityLabel="Yıllar">
+    <View style={styles.rail} accessibilityRole="tablist" accessibilityLabel="Years">
       <View style={styles.capsule}>
         <ScrollView
           horizontal
@@ -33,7 +33,7 @@ export function JourneyChapterRail({
               <React.Fragment key={y.year}>
                 <Pressable
                   accessibilityRole="tab"
-                  accessibilityLabel={`${y.year} yılına git`}
+                  accessibilityLabel={`Go to ${y.year}`}
                   accessibilityState={{ selected: isActive }}
                   onPress={() => onYearSelect(y.year)}
                   style={[

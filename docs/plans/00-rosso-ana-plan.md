@@ -25,6 +25,14 @@ Otomasyon: `node scripts/kisisel-panel-setup.mjs` (`VERCEL_TOKEN` + `SUPABASE_AC
 
 ---
 
+## Dil — İngilizce ürün (2026-09-03)
+
+- [x] Arayüz + üretim şablonları İngilizce (web, mobil, admin)
+- [x] Mevcut kimlik kelimeleri ve aylık playlist adları (DB + Spotify)
+- [ ] Canlıya `0283_identity_words_and_playlist_names_en.sql` uygulanmalı (fonksiyon; veri script ile yazıldı)
+
+---
+
 ## Bilinçli olarak kapalı (tetik yok)
 
 Sosyal ölçek, Kimlik-V2 Google/Apple paneli, Yankı allowlist, LCP kimlikli

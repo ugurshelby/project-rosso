@@ -52,11 +52,11 @@ export function InterestPicker({ selected, max = 12, onChange }: Props) {
           className={styles.search}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="İlgi alanı ara… (tenis, kahve, plak)"
-          aria-label="İlgi alanı ara"
+          placeholder="Search interests… (tennis, coffee, vinyl)"
+          aria-label="Search interests"
         />
         {searching && (
-          <button type="button" className={styles.clear} onClick={() => setQuery('')} aria-label="Aramayı temizle">
+          <button type="button" className={styles.clear} onClick={() => setQuery('')} aria-label="Clear search">
             <X size={15} strokeWidth={1.75} />
           </button>
         )}
@@ -142,7 +142,7 @@ function Chip({ item, active, disabled, onToggle }: {
         onClick={() => onToggle(item.key)}
         aria-pressed={active}
         disabled={disabled}
-        title={disabled ? 'Seçim sınırına ulaştın' : undefined}
+        title={disabled ? 'You’ve hit the selection limit' : undefined}
       >
         <span aria-hidden>{item.emoji}</span> {item.label}
         {active && <Check size={13} strokeWidth={2} aria-hidden />}

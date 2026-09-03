@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
+  if (!user) return NextResponse.json({ error: 'You need to sign in.' }, { status: 401 })
 
   /*
    * 🔴 RATE LIMIT (2026-08-22 güvenlik taraması) — bu uç PAHALI:
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   const limit = checkRateLimit(`export-queue:${user.id}`, PAHALI_URETIM_LIMIT.limit, PAHALI_URETIM_LIMIT.windowMs)
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: 'Çok sık denedin, biraz bekle.' },
+      { error: 'You tried too often — wait a bit.' },
       { status: 429, headers: { 'Retry-After': String(rateLimitRetryAfterSeconds(limit.resetAt)) } },
     )
   }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
    * `user_id` ile sınırlı) ama sağlamlık meselesi — geçersiz girdi
    * sınırda durmalı, veritabanında değil.
    */
-  if (!isUuid(body?.jobId)) return NextResponse.json({ error: 'Geçersiz jobId.' }, { status: 400 })
+  if (!isUuid(body?.jobId)) return NextResponse.json({ error: 'Invalid jobId.' }, { status: 400 })
 
   const service = await createServiceClient()
 
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     .eq('user_id', user.id)
     .single()
 
-  if (fetchError || !job) return NextResponse.json({ error: 'Job bulunamadı.' }, { status: 404 })
+  if (fetchError || !job) return NextResponse.json({ error: 'Job not found.' }, { status: 404 })
   if (!job.file_path) return NextResponse.json({ error: 'Dosya yolu eksik.' }, { status: 400 })
 
   // status → queued: export cron bunu bulup işler (pgmq yok)

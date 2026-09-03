@@ -18,15 +18,15 @@ export interface ObsessionData {
   imageUrl?: string | null
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 function monthLabel(iso: string | null): string | null {
   if (!iso) return null
   const [y, m] = iso.split('-').map(Number)
   if (!y || !m) return null
-  return new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, 1)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 export function ObsessionCard({ data }: { data: ObsessionData }) {
@@ -53,7 +53,7 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>saplandığın şarkı</span>
+          <span className={styles.eyebrow}>the track you locked onto</span>
 
           <div className={styles.coverWrap}>
             <RecapImage
@@ -82,11 +82,11 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
         >
           <div className={styles.statCell}>
             <span className={styles.statValue}>{nf.format(data.peakWindowPlays)}</span>
-            <span className={styles.statLabel}>kez · 30 günde</span>
+            <span className={styles.statLabel}>plays · in 30 days</span>
           </div>
           <div className={styles.statCell}>
             <span className={styles.statValue}>{nf.format(data.plays)}</span>
-            <span className={styles.statLabel}>toplam çalma</span>
+            <span className={styles.statLabel}>total plays</span>
           </div>
           <div className={styles.statCell}>
             <span className={styles.statValue}>{data.hours.toFixed(1)}</span>

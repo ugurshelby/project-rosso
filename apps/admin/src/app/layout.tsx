@@ -3,7 +3,7 @@ import './admin-theme.css'
 
 export const metadata: Metadata = {
   title: 'Rosso Admin',
-  description: 'Rosso — sistem yönetim paneli',
+  description: 'Rosso — system admin',
 }
 
 export default function RootLayout({

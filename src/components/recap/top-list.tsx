@@ -46,14 +46,14 @@ export function TopList({ tracks, artists }: TopListProps) {
   const showToggle = artists && artists.length > 0
 
   return (
-    <section className={styles.section} aria-label="En çok dinlenen">
+    <section className={styles.section} aria-label="Most played">
       <div className={styles.sectionHeader}>
-        <p className={styles.sectionEyebrow}>En Çok Dinlenen</p>
+        <p className={styles.sectionEyebrow}>Most played</p>
         {showToggle && (
           <div
             className={styles.topListToggle}
             role="tablist"
-            aria-label="Görünüm seç"
+            aria-label="Choose view"
           >
             <button
               type="button"
@@ -65,7 +65,7 @@ export function TopList({ tracks, artists }: TopListProps) {
               ].filter(Boolean).join(' ')}
               onClick={() => setMode('tracks')}
             >
-              Şarkı
+              Track
             </button>
             <button
               type="button"
@@ -77,7 +77,7 @@ export function TopList({ tracks, artists }: TopListProps) {
               ].filter(Boolean).join(' ')}
               onClick={() => setMode('artists')}
             >
-              Sanatçı
+              Artist
             </button>
           </div>
         )}
@@ -102,7 +102,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                     id={track.track_id}
                     size={40}
                     className={styles.trackCoverFrame}
-                    alt={track.raw_track_name ?? 'Şarkı kapağı'}
+                    alt={track.raw_track_name ?? 'Track cover'}
                     src={track.image_url ?? null}
                     fallbackTitle={track.raw_track_name ?? undefined}
                     fallbackSubtitle={track.raw_artist_name ?? undefined}
@@ -131,7 +131,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   )}
                 </div>
                 <span className={styles.trackDuration}>
-                  {track.play_count.toLocaleString('tr-TR')} kez
+                  {track.play_count.toLocaleString('en-US')} kez
                 </span>
               </motion.li>
             ))}
@@ -170,7 +170,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   </Link>
                 </div>
                 <span className={styles.trackDuration}>
-                  {artist.play_count.toLocaleString('tr-TR')} kez
+                  {artist.play_count.toLocaleString('en-US')} kez
                 </span>
               </motion.li>
             ))}

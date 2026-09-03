@@ -22,9 +22,8 @@ import {
  */
 
 describe('formatNumber', () => {
-  it('tr-TR binlik ayracı kullanır (nokta, virgül DEĞİL)', () => {
-    // 278.923 — dashboard §3.5'teki kanonik örnek.
-    expect(formatNumber(278923)).toBe('278.923')
+  it('en-US grouping separator (comma)', () => {
+    expect(formatNumber(278923)).toBe('278,923')
   })
 
   it('küçük sayıyı olduğu gibi verir', () => {
@@ -40,24 +39,24 @@ describe('formatNumber', () => {
   })
 
   it('string sayıyı kabul eder (Postgres bigint JSON’da string döner)', () => {
-    expect(formatNumber('16756418085')).toBe('16.756.418.085')
+    expect(formatNumber('16756418085')).toBe('16,756,418,085')
   })
 })
 
 describe('formatPercent / formatPercentValue', () => {
-  it('oranı yüzdeye çevirir, % işareti BAŞA gelir (Türkçe)', () => {
-    expect(formatPercent(0.9485)).toBe('%95')
-    expect(formatPercent(0)).toBe('%0')
+  it('converts a ratio to a percent with a trailing %', () => {
+    expect(formatPercent(0.9485)).toBe('95%')
+    expect(formatPercent(0)).toBe('0%')
   })
 
   it('zaten yüzde olan değeri ikinci kez çarpmaz', () => {
-    expect(formatPercentValue(100)).toBe('%100')
-    expect(formatPercentValue(42.4)).toBe('%42')
+    expect(formatPercentValue(100)).toBe('100%')
+    expect(formatPercentValue(42.4)).toBe('42%')
   })
 
   it('geçersiz girdide çökmez', () => {
-    expect(formatPercent(null)).toBe('%0')
-    expect(formatPercentValue(undefined)).toBe('%0')
+    expect(formatPercent(null)).toBe('0%')
+    expect(formatPercentValue(undefined)).toBe('0%')
   })
 })
 
@@ -69,7 +68,7 @@ describe('msToHours / formatHours', () => {
   })
 
   it('saat çıktısı da binlik ayraç alır', () => {
-    expect(formatHours(16_756_418_085)).toBe('4.655')
+    expect(formatHours(16_756_418_085)).toBe('4,655')
   })
 
   it('null güvenli', () => {
@@ -93,30 +92,29 @@ describe('formatDuration', () => {
 
 describe('formatMinutesHuman', () => {
   it('dakika/saat/gün eşiklerini doğru geçer', () => {
-    expect(formatMinutesHuman(48)).toBe('48dk')
-    expect(formatMinutesHuman(360)).toBe('6sa')
-    expect(formatMinutesHuman(1440)).toBe('1g')
-    expect(formatMinutesHuman(17_520)).toBe('12g 4sa')
+    expect(formatMinutesHuman(48)).toBe('48m')
+    expect(formatMinutesHuman(360)).toBe('6h')
+    expect(formatMinutesHuman(1440)).toBe('1d')
+    expect(formatMinutesHuman(17_520)).toBe('12d 4h')
   })
 
   it('sıfır ve geçersizde çökmez', () => {
-    expect(formatMinutesHuman(0)).toBe('0dk')
-    expect(formatMinutesHuman(null)).toBe('0dk')
+    expect(formatMinutesHuman(0)).toBe('0m')
+    expect(formatMinutesHuman(null)).toBe('0m')
   })
 })
 
 describe('formatRelativeTime', () => {
   it('yakın geçmişi insanca yazar', () => {
     const now = Date.now()
-    expect(formatRelativeTime(new Date(now - 30_000).toISOString())).toBe('Az önce')
-    expect(formatRelativeTime(new Date(now - 5 * 60_000).toISOString())).toBe('5 dk önce')
-    expect(formatRelativeTime(new Date(now - 3 * 3_600_000).toISOString())).toBe('3 sa önce')
+    expect(formatRelativeTime(new Date(now - 30_000).toISOString())).toBe('Just now')
+    expect(formatRelativeTime(new Date(now - 5 * 60_000).toISOString())).toBe('5m ago')
+    expect(formatRelativeTime(new Date(now - 3 * 3_600_000).toISOString())).toBe('3h ago')
   })
 
   it('GELECEK tarihte "az önce" der, negatif süre üretmez', () => {
-    // Cihaz saati sunucudan ileri olabilir; "-2 dk önce" saçma görünür.
     const future = new Date(Date.now() + 60_000).toISOString()
-    expect(formatRelativeTime(future)).toBe('Az önce')
+    expect(formatRelativeTime(future)).toBe('Just now')
   })
 
   it('boş/geçersiz tarihte null döner (çağıran kendi metnini yazsın)', () => {
@@ -128,9 +126,9 @@ describe('formatRelativeTime', () => {
 
 describe('formatPeriodLabel', () => {
   it('aylık etiketi Türkçe ay adına çevirir', () => {
-    expect(formatPeriodLabel('2026-07')).toBe('Temmuz 2026')
-    expect(formatPeriodLabel('2026-01')).toBe('Ocak 2026')
-    expect(formatPeriodLabel('2026-12')).toBe('Aralık 2026')
+    expect(formatPeriodLabel('2026-07')).toBe('July 2026')
+    expect(formatPeriodLabel('2026-01')).toBe('January 2026')
+    expect(formatPeriodLabel('2026-12')).toBe('December 2026')
   })
 
   it('yıllık etiketi olduğu gibi bırakır', () => {

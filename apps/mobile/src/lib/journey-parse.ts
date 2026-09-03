@@ -45,7 +45,7 @@ export function mapJourneyPkgYear(p: RawJourneyPkgPayload): JourneyYear {
     topTrack: p.top_track_title
       ? {
           title: p.top_track_title,
-          artist: p.top_track_artist ?? 'Bilinmeyen sanatçı',
+          artist: p.top_track_artist ?? 'Unknown artist',
           plays: Number(p.top_track_plays ?? 0),
         }
       : null,
@@ -59,7 +59,7 @@ export function mapJourneyPkgCovers(
   return (payload.covers ?? []).slice(0, coversPerYear).map((c) => ({
     trackId: c.track_id,
     title: c.title,
-    artist: c.artist ?? 'Bilinmeyen sanatçı',
+    artist: c.artist ?? 'Unknown artist',
     spotifyId: c.spotify_id,
     imageUrl: c.image_url,
     plays: Number(c.plays),
@@ -142,14 +142,14 @@ export function mapJourneyArc(p: Record<string, unknown>): JourneyArc | null {
   return {
     firstTrack: {
       title: first.title,
-      artist: first.artist ?? 'Bilinmeyen sanatçı',
+      artist: first.artist ?? 'Unknown artist',
       playedAt: first.played_at ?? '',
       trackId: null,
       imageUrl: null,
     },
     lastTrack: {
       title: last.title ?? '',
-      artist: last.artist ?? 'Bilinmeyen sanatçı',
+      artist: last.artist ?? 'Unknown artist',
       playedAt: last.played_at ?? '',
       trackId: null,
       imageUrl: null,
@@ -162,7 +162,7 @@ export function mapJourneyArc(p: Record<string, unknown>): JourneyArc | null {
       obsession: e.obsession?.title
         ? {
             title: e.obsession.title,
-            artist: e.obsession.artist ?? 'Bilinmeyen sanatçı',
+            artist: e.obsession.artist ?? 'Unknown artist',
             plays: e.obsession.plays ?? 0,
           }
         : null,
@@ -188,7 +188,7 @@ export function mapJourneyRpcCovers(
   return rows.map((r) => ({
     trackId: r.track_id,
     title: r.title,
-    artist: r.artist ?? 'Bilinmeyen sanatçı',
+    artist: r.artist ?? 'Unknown artist',
     spotifyId: r.spotify_id,
     imageUrl: r.image_url,
     plays: Number(r.plays),

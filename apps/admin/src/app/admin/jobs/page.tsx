@@ -52,31 +52,31 @@ export default async function AdminJobsPage({
   }
 
   const STATUS_LABELS: Record<string, string> = {
-    completed: 'Tamamlandı',
-    failed: 'Başarısız',
-    processing: 'İşleniyor',
-    queued: 'Kuyrukta',
+    completed: 'Completed',
+    failed: 'Failed',
+    processing: 'Processing',
+    queued: 'Queued',
   }
 
   const OUTCOME_LABELS: Record<string, string> = {
-    success: 'Başarılı',
-    error: 'Hata',
-    blocked: 'Engelli',
-    empty: 'Veri yok',
+    success: 'Success',
+    error: 'Error',
+    blocked: 'Blocked',
+    empty: 'No data',
   }
 
   return (
     <div style={{ maxWidth: '1000px' }}>
-      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>İşler ve worker</h1>
+      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>Jobs and worker</h1>
 
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          İçe aktarma işleri (toplam {totalJobs} · sayfa {page}/{totalPages})
+          Import jobs (total {totalJobs} · page {page}/{totalPages})
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Kullanıcı', 'Durum', 'Dosya', 'Olaylar', 'Hata', 'Adım', 'Tarih', ''].map((h) => (
+              {['User', 'Status', 'File', 'Events', 'Error', 'Step', 'Date', ''].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
               ))}
             </tr>
@@ -101,7 +101,7 @@ export default async function AdminJobsPage({
                   <td style={{ padding: '8px' }}>{j.error_count as number ?? 0}</td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>{j.pipeline_step as string ?? '—'}</td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
-                    {new Date(j.created_at as string).toLocaleString('tr-TR')}
+                    {new Date(j.created_at as string).toLocaleString('en-US')}
                   </td>
                   <td style={{ padding: '8px' }}>
                     {canRetry && <RetryButton jobId={j.id as string} />}
@@ -116,12 +116,12 @@ export default async function AdminJobsPage({
         {totalPages > 1 && (
           <nav
             style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '16px', fontSize: '12px' }}
-            aria-label="İşler sayfalama"
+            aria-label="Jobs pagination"
           >
             {page > 1 ? (
-              <Link href={`/admin/jobs?page=${page - 1}`} style={pagerBtn()}>← Önceki</Link>
+              <Link href={`/admin/jobs?page=${page - 1}`} style={pagerBtn()}>← Previous</Link>
             ) : (
-              <span style={pagerBtn(true)}>← Önceki</span>
+              <span style={pagerBtn(true)}>← Previous</span>
             )}
             <span style={{ color: 'var(--admin-text-dim)' }}>
               {page} / {totalPages}
@@ -137,12 +137,12 @@ export default async function AdminJobsPage({
 
       <section>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
-          Pipeline çalışmaları (son 100)
+          Pipeline runs (last 100)
         </h2>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['Tür', 'Sonuç', 'Stats', 'Hata', 'Tarih'].map((h) => (
+              {['Genre', 'Result', 'Stats', 'Error', 'Date'].map((h) => (
                 <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
               ))}
             </tr>
@@ -163,7 +163,7 @@ export default async function AdminJobsPage({
                     {r.error as string ?? '—'}
                   </td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>
-                    {new Date(r.created_at as string).toLocaleString('tr-TR')}
+                    {new Date(r.created_at as string).toLocaleString('en-US')}
                   </td>
                 </tr>
               )

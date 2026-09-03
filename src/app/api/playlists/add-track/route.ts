@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const parsed = Schema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Geçersiz giriş' }, { status: 422 })
+    return NextResponse.json({ error: 'Invalid input' }, { status: 422 })
   }
   const { playlistId, trackId } = parsed.data
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     .eq('id', playlistId)
     .maybeSingle()
   if (!pl || pl.user_id !== user.id) {
-    return NextResponse.json({ error: 'Playlist bulunamadı' }, { status: 404 })
+    return NextResponse.json({ error: 'Playlist not found' }, { status: 404 })
   }
 
   // Track gerçekten var mı + spotify_id (Spotify'a eklemek için).
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     .select('id, spotify_id')
     .eq('id', trackId)
     .maybeSingle()
-  if (!track) return NextResponse.json({ error: 'Şarkı bulunamadı' }, { status: 404 })
+  if (!track) return NextResponse.json({ error: 'Track not found' }, { status: 404 })
 
   // 2) Rosso playlist_tracks'e EN ALTA ekle. Zaten varsa çift ekleme.
   const { data: existing } = await supabase
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       .from('playlist_tracks')
       .insert({ playlist_id: playlistId, track_id: trackId, position: nextPos })
     if (insErr) {
-      return NextResponse.json({ error: 'Rosso playlist güncellenemedi' }, { status: 500 })
+      return NextResponse.json({ error: 'Rosso playlist couldn’t be updated' }, { status: 500 })
     }
     rossoAdded = true
     // track_count'u gerçek satır sayısına eşitle (denormalize alan tutarlı kalsın).
@@ -96,12 +96,12 @@ export async function POST(req: NextRequest) {
     try {
       const res = await addTracksToSpotify(user.id, pl.platform_id, [track.spotify_id])
       spotifyAdded = res.addedCount > 0
-      if (!spotifyAdded) spotifyNote = 'Spotify\'a eklenemedi (tekrar denenebilir)'
+      if (!spotifyAdded) spotifyNote = 'Could not add to Spotify (you can try again)'
     } catch {
-      spotifyNote = 'Spotify\'a eklenemedi (tekrar denenebilir)'
+      spotifyNote = 'Could not add to Spotify (you can try again)'
     }
   } else if (pl.platform === 'spotify' && !track.spotify_id) {
-    spotifyNote = 'Bu şarkının Spotify eşleşmesi yok'
+    spotifyNote = 'This track has no Spotify match'
   }
 
   return NextResponse.json({

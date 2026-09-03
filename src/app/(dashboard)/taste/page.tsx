@@ -33,33 +33,33 @@ function getDominantGenreColor(genre: GenreDistribution): string {
 
 // ── Musical Identity Algorithm ───────────────────────────────────────────────
 const IDENTITY_NAMES: Record<string, Record<string, string>> = {
-  'Jazz':         { night: 'Gece Caz Gezgini', morning: 'Sabah İmprovizasyoncusu', noon: 'Öğle Solisti', evening: 'Akşam Cazisti' },
-  'Electronic':   { night: 'Gece Frekansçısı', morning: 'Sabah Sinyal Avcısı', noon: 'Öğle Dalga Yolcusu', evening: 'Akşam Devreci' },
-  'Metal':        { night: 'Gece Çelik Ritmi', morning: 'Sabah Riff Avcısı', noon: 'Öğle Gürültücüsü', evening: 'Akşam Demir Sesi' },
-  'Folk':         { night: 'Gece Hikâye Anlatıcısı', morning: 'Sabah Doğa Sesi', noon: 'Öğle Saz Gezgini', evening: 'Akşam Masalcısı' },
-  'Alternative':  { night: 'Gece Yoldan Çıkan', morning: 'Sabah Sessiz İsyancı', noon: 'Öğle Kenardaki', evening: 'Akşam Farklısı' },
-  'Classical':    { night: 'Gece Orkestra Dinleyicisi', morning: 'Sabah Senfoni Yolcusu', noon: 'Öğle Klasik Ruhu', evening: 'Akşam Maestrosu' },
-  'Pop':          { night: 'Gece Pop Gezgini', morning: 'Sabah Melodi Avcısı', noon: 'Öğle Ritim Sürücüsü', evening: 'Akşam Parıltısı' },
-  'Hip-Hop':      { night: 'Gece Ritim Avcısı', morning: 'Sabah Beat Koleksiyoncusu', noon: 'Öğle Flow Taşıyıcısı', evening: 'Akşam Kafiyecisi' },
-  'R&B':          { night: 'Gece Soul Taşıyıcısı', morning: 'Sabah Groove Yolcusu', noon: 'Öğle Ruh Dinleyicisi', evening: 'Akşam Ritim Ruhu' },
-  'Latin':        { night: 'Gece Latin Ateşi', morning: 'Sabah Cumbia Yolcusu', noon: 'Öğle Ritmo Dinleyicisi', evening: 'Akşam Salsa Ruhu' },
-  'Blues':        { night: 'Gece Blues Gezgini', morning: 'Sabah Keder Yolcusu', noon: 'Öğle Derin Tonu', evening: 'Akşam Blues Taşıyıcısı' },
-  'Rock':         { night: 'Gece Rock Yolcusu', morning: 'Sabah Gitar Avcısı', noon: 'Öğle Riff Dinleyicisi', evening: 'Akşam Distortion Ruhu' },
-  'Indie':        { night: 'Gece Bağımsız Ruhu', morning: 'Sabah Lo-Fi Taşıyıcısı', noon: 'Öğle Sessiz İsyancı', evening: 'Akşam Indie Dinleyicisi' },
-  'Soul':         { night: 'Gece Ruh Taşıyıcısı', morning: 'Sabah Sıcak Sesli', noon: 'Öğle Soul Koleksiyoncusu', evening: 'Akşam Derin Ruhu' },
-  'Arabesque':    { night: 'Gece Arabesk Yolcusu', morning: 'Sabah Derin Hüzün', noon: 'Öğle Makam Dinleyicisi', evening: 'Akşam Melankolik Ruhu' },
-  'Country':      { night: 'Gece Yol Dinleyicisi', morning: 'Sabah Kırsal Ruhu', noon: 'Öğle Toz Yolu Yolcusu', evening: 'Akşam Cowboy Sesi' },
+  'Jazz':         { night: 'Night jazz wanderer', morning: 'Morning improviser', noon: 'Afternoon soloist', evening: 'Evening jazz hand' },
+  'Electronic':   { night: 'Night frequency hunter', morning: 'Morning signal hunter', noon: 'Afternoon wave rider', evening: 'Evening circuit' },
+  'Metal':        { night: 'Night steel rhythm', morning: 'Morning riff hunter', noon: 'Afternoon noise', evening: 'Evening iron voice' },
+  'Folk':         { night: 'Night storyteller', morning: 'Morning nature voice', noon: 'Afternoon lute wanderer', evening: 'Evening tale-teller' },
+  'Alternative':  { night: 'Night off-path', morning: 'Morning quiet rebel', noon: 'Afternoon outsider', evening: 'Evening other' },
+  'Classical':    { night: 'Night orchestra listener', morning: 'Morning symphony traveler', noon: 'Afternoon classical soul', evening: 'Evening maestro' },
+  'Pop':          { night: 'Night pop wanderer', morning: 'Morning melody hunter', noon: 'Afternoon rhythm driver', evening: 'Evening glow' },
+  'Hip-Hop':      { night: 'Night rhythm hunter', morning: 'Morning beat collector', noon: 'Afternoon flow carrier', evening: 'Evening rhyme' },
+  'R&B':          { night: 'Night soul carrier', morning: 'Morning groove traveler', noon: 'Afternoon soul listener', evening: 'Evening rhythm soul' },
+  'Latin':        { night: 'Night latin fire', morning: 'Morning cumbia traveler', noon: 'Afternoon ritmo listener', evening: 'Evening salsa soul' },
+  'Blues':        { night: 'Night blues wanderer', morning: 'Morning sorrow traveler', noon: 'Afternoon deep tone', evening: 'Evening blues carrier' },
+  'Rock':         { night: 'Night rock traveler', morning: 'Morning guitar hunter', noon: 'Afternoon riff listener', evening: 'Evening distortion soul' },
+  'Indie':        { night: 'Night independent soul', morning: 'Morning lo-fi carrier', noon: 'Afternoon quiet rebel', evening: 'Evening indie listener' },
+  'Soul':         { night: 'Night soul carrier', morning: 'Morning warm voice', noon: 'Afternoon soul collector', evening: 'Evening deep soul' },
+  'Arabesque':    { night: 'Night arabesque traveler', morning: 'Morning deep melancholy', noon: 'Afternoon makam listener', evening: 'Evening melancholy soul' },
+  'Country':      { night: 'Night road listener', morning: 'Morning rural soul', noon: 'Afternoon dust-road traveler', evening: 'Evening cowboy voice' },
 }
 
 const CHRONO_FALLBACK: Record<string, string> = {
-  night: 'Gece Dinleyicisi', morning: 'Sabah Dinleyicisi', noon: 'Öğle Dinleyicisi', evening: 'Akşam Dinleyicisi',
+  night: 'Night listener', morning: 'Morning listener', noon: 'Afternoon listener', evening: 'Evening listener',
 }
 
 const IDENTITY_DESCRIPTIONS: Record<string, string> = {
-  'Gece':  'Gece saatlerinde dinlersin; sessizlikte ritim bulursun.',
-  'Sabah': 'Güne müzikle başlarsın.',
-  'Öğle':  'Günün ortasında müzik sana iyi gelir.',
-  'Akşam': 'Günü kapatırken müzik yanındadır.',
+  'Night':  'You listen in the night hours; you find rhythm in the quiet.',
+  'Morning': 'You start the day with music.',
+  'Afternoon':  'Music meets you in the middle of the day.',
+  'Evening': 'Music is with you as the day closes.',
 }
 
 function getChronoKey(peakHour: number): string {
@@ -86,12 +86,12 @@ function deriveMusicalIdentity(
     : null
 
   const name = nameMap
-    ? (IDENTITY_NAMES[nameMap]![chronoKey] ?? CHRONO_FALLBACK[chronoKey] ?? 'Müzik Gezgini')
-    : (CHRONO_FALLBACK[chronoKey] ?? 'Müzik Gezgini')
+    ? (IDENTITY_NAMES[nameMap]![chronoKey] ?? CHRONO_FALLBACK[chronoKey] ?? 'Music wanderer')
+    : (CHRONO_FALLBACK[chronoKey] ?? 'Music wanderer')
 
   const subtitleParts: string[] = []
   if (topGenre) subtitleParts.push(topGenre)
-  if (chronotype.available) subtitleParts.push(`Zirve ${chronotype.peakHourLabel}`)
+  if (chronotype.available) subtitleParts.push(`Peak ${chronotype.peakHourLabel}`)
   // 2026-07-30 (Bulgu 2.4-A): aralık artık ilk/son çalma tarihinden geliyor
   // (iki indeksli sorgu), yıl-başına-şampiyon RPC'sinden değil (1412 ms).
   // `firstYear !== lastYear` şartı eski `years.length >= 2` davranışını korur:
@@ -105,8 +105,8 @@ function deriveMusicalIdentity(
     subtitleParts.push(`${yearRange.firstYear}–${yearRange.lastYear}`)
   }
 
-  const prefix = chronoKey === 'night' ? 'Gece' : chronoKey === 'morning' ? 'Sabah' : chronoKey === 'noon' ? 'Öğle' : 'Akşam'
-  const description = IDENTITY_DESCRIPTIONS[prefix] ?? 'Müzikal örüntülerin seni tanımlıyor.'
+  const prefix = chronoKey === 'night' ? 'Night' : chronoKey === 'morning' ? 'Morning' : chronoKey === 'noon' ? 'Afternoon' : 'Evening'
+  const description = IDENTITY_DESCRIPTIONS[prefix] ?? 'Your musical patterns describe you.'
 
   return { name, subtitle: subtitleParts.join(' · '), description }
 }
@@ -150,14 +150,14 @@ export default async function TastePage() {
 
     return (
       <div className={styles.emptyState}>
-        <h1 className={styles.emptyTitle}>Zevkin hazırlanıyor</h1>
+        <h1 className={styles.emptyTitle}>Your Taste is being prepared</h1>
         <p className={styles.emptyBody}>
-          Müzik geçmişin analiz ediliyor. Birkaç dakika içinde burada olacak.
+          Your music history is being analyzed. It’ll be here in a few minutes.
         </p>
         {longTermTop.ok && longTermTop.tracks.length > 0 && (
           <L1TastePreview tracks={longTermTop.tracks} />
         )}
-        <Link href="/dashboard" className={styles.emptyLink}>← Panele dön</Link>
+        <Link href="/dashboard" className={styles.emptyLink}>← Back to Home</Link>
       </div>
     )
   }
@@ -180,7 +180,7 @@ export default async function TastePage() {
           progressive-blur-card-design.md, TEK katman backdrop-blur+gradient+mask,
           burada tüm sahnenin arka planına uygulandı). İki bileşen kendi
           çerçeve/arka planlarını bıraktı, sahneye devretti (bkz. taste.module.css
-          → .identityPlate). "Kimliğin" rozetleri (IdentityBadges) bu sahnenin
+          → .identityPlate). "Your identity" rozetleri (IdentityBadges) bu sahnenin
           parçası değil — kendi bağımsız bölümü olarak sahnenin altında kalır. */}
       <div
         className={styles.identityPlate}
@@ -242,13 +242,13 @@ export default async function TastePage() {
       {!genre.available && (
         <div className={styles.ctaBand}>
           <div className={styles.ctaBandLeft}>
-            <p className={styles.ctaBandEyebrow}>Başlangıç</p>
+            <p className={styles.ctaBandEyebrow}>Start</p>
             <p className={styles.ctaBandHeadline}>
-              Dinleme geçmişini yükle, müzikal kimliğini keşfet
+              Upload listening history, discover your musical identity
             </p>
           </div>
-          <Link href="/data" className={styles.ctaButton} aria-label="Veri sayfasına git">
-            Geçmişi yükle
+          <Link href="/data" className={styles.ctaButton} aria-label="Go to data">
+            Upload history
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
               <path d="M2.5 7h9M9 4l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

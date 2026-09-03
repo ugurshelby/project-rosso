@@ -70,7 +70,7 @@ export function TrackPromptPicker({ question, value, onChange }: Props) {
             <span className={styles.chosenArtist}>{value.artist}</span>
           </span>
           <button type="button" className={styles.remove} onClick={() => onChange(null)}
-            aria-label="Şarkı seçimini kaldır">
+            aria-label="Clear track selection">
             <X size={16} strokeWidth={1.75} />
           </button>
         </div>

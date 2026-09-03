@@ -43,8 +43,8 @@ interface Props {
 const TRACK_COUNT_OPTIONS: Array<20 | 50 | 100> = [20, 50, 100]
 
 const SORT_OPTIONS = [
-  { value: 'plays', label: 'En çok dinleme' },
-  { value: 'duration', label: 'En çok süre' },
+  { value: 'plays', label: 'Most plays' },
+  { value: 'duration', label: 'Most time' },
 ] as const satisfies ReadonlyArray<{ value: 'plays' | 'duration'; label: string }>
 
 const PLATFORM_OPTIONS = [
@@ -54,21 +54,21 @@ const PLATFORM_OPTIONS = [
 const VARIANT_CONFIG = {
   monthly: {
     ruleType: 'top_month',
-    title: 'Aylık Top Playlist',
+    title: 'Monthly top playlist',
     subtitle: "Her ayın 1'inde çalışır — bir önceki ayın en çok dinlenenleri",
     // Örnek isim: bir önceki ay (jenerik, canlı hesap değil — yalnız önizleme).
-    previewName: 'Mayıs - 2026',
-    previewWhen: "her ayın 1'inde",
-    toggleAria: 'Aylık playlist otomasyonunu aç/kapat',
+    previewName: 'May 2026',
+    previewWhen: "on the 1st of each month",
+    toggleAria: 'Turn monthly playlist automation on/off',
     note: null as string | null,
   },
   yearly: {
     ruleType: 'top_year',
-    title: 'Yıllık Top Playlist',
+    title: 'Yearly top playlist',
     subtitle: 'Her Ocak ayında çalışır — bir önceki yılın en çok dinlenenleri',
     previewName: '2025',
-    previewWhen: 'her Ocak ayında',
-    toggleAria: 'Yıllık playlist otomasyonunu aç/kapat',
+    previewWhen: 'every January',
+    toggleAria: 'Turn yearly playlist automation on/off',
     // Efendim kararı: Wrapped ritmi. Yıl ortasında açan kullanıcı Ocak'a kadar
     // üretim görmez — bu notla "kaydettim ama boş" hissi telafi edilir.
     note: 'Yıllık liste yalnız Ocak ayında üretilir. Şimdi açsan bile ilk liste bir sonraki Ocak’da oluşur.',
@@ -154,7 +154,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
 
         {/* Track count */}
         <div>
-          <span className={styles.fieldLabel}>Şarkı sayısı</span>
+          <span className={styles.fieldLabel}>Track count</span>
           <div className={styles.chipGroup}>
             {TRACK_COUNT_OPTIONS.map((n) => (
               <button
@@ -170,10 +170,10 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
 
         {/* Sıralama ölçütü (migration 0278 · Efendim'in P4.1 tarifi).
             Aynı dönemde iki ölçüt FARKLI liste üretir: 2 dakikalık bir şarkıyı
-            40 kez çalmak "çalma sayısı"nda zirve, "süre"de orta sıradır. */}
+            40 kez çalmak "çalma sayısı"nda zirve, "time"de orta sıradır. */}
         <div>
-          <span className={styles.fieldLabel}>Neye göre sıralansın</span>
-          <div className={styles.chipGroup} role="radiogroup" aria-label="Sıralama ölçütü">
+          <span className={styles.fieldLabel}>Sort by</span>
+          <div className={styles.chipGroup} role="radiogroup" aria-label="Sort measure">
             {SORT_OPTIONS.map((o) => {
               const secili = (rule.sort_by ?? 'plays') === o.value
               return (
@@ -215,15 +215,15 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
             })}
           </div>
           {rule.target_platforms.length === 0 && (
-            <p className={styles.hintText}>En az bir platform seç</p>
+            <p className={styles.hintText}>Pick at least one platform</p>
           )}
         </div>
 
         {/* Name preview */}
         <div>
-          <span className={styles.fieldLabel}>İsim formatı</span>
+          <span className={styles.fieldLabel}>Name format</span>
           <div className={styles.previewRow}>
-            <span className={styles.previewLabel}>Örnek</span>
+            <span className={styles.previewLabel}>Example</span>
             <span className={styles.previewValue}>{cfg.previewName}</span>
             <span className={styles.previewSoon}>{cfg.previewWhen}</span>
           </div>
@@ -233,7 +233,7 @@ export function AutoPlaylistRule({ variant, initialRule }: Props) {
         {rule.last_run_at && (
           <p className={styles.hintText}>
             Son çalışma:{' '}
-            {new Date(rule.last_run_at).toLocaleDateString('tr-TR', {
+            {new Date(rule.last_run_at).toLocaleDateString('en-US', {
               day: 'numeric',
               month: 'long',
               year: 'numeric',

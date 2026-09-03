@@ -21,7 +21,7 @@ export function GenreSpectrum({ slices }: GenreSpectrumProps) {
   return (
     <section>
       <h3 className="text-lg font-bold text-(--color-text-primary) mb-3">
-        Tür Spektrumu
+        Genre spectrum
       </h3>
 
       {slices.length === 0 ? (

@@ -62,22 +62,22 @@ export type ParsedDeepLink =
  */
 export function parseDeepLink(rawUrl: string | null | undefined): ParsedDeepLink {
   if (!rawUrl || typeof rawUrl !== 'string') {
-    return { kind: 'ignored', reason: 'boş URL' }
+    return { kind: 'ignored', reason: 'empty URL' }
   }
   if (rawUrl.length > 2048) {
-    return { kind: 'ignored', reason: 'URL aşırı uzun' }
+    return { kind: 'ignored', reason: 'URL too long' }
   }
 
   let url: URL
   try {
     url = new URL(rawUrl)
   } catch {
-    return { kind: 'ignored', reason: 'çözümlenemeyen URL' }
+    return { kind: 'ignored', reason: 'unparseable URL' }
   }
 
   // ① Şema beyaz listesi — `URL.protocol` sondaki ':' ile gelir.
   if (url.protocol !== `${APP_SCHEME}:`) {
-    return { kind: 'ignored', reason: `beklenmeyen şema: ${url.protocol}` }
+    return { kind: 'ignored', reason: `unexpected scheme: ${url.protocol}` }
   }
 
   /*
@@ -96,11 +96,11 @@ export function parseDeepLink(rawUrl: string | null | undefined): ParsedDeepLink
   const error = url.searchParams.get('error')
   if (error) {
     if (error.length > MAX_ERROR_LENGTH) {
-      return { kind: 'ignored', reason: 'hata kodu aşırı uzun' }
+      return { kind: 'ignored', reason: 'error code too long' }
     }
     // Yalnız güvenli karakterler — ekrana basılacak olsa bile temiz kalsın.
     if (!/^[a-zA-Z0-9_-]+$/.test(error)) {
-      return { kind: 'ignored', reason: 'hata kodu beklenmeyen karakter içeriyor' }
+      return { kind: 'ignored', reason: 'error code contains unexpected characters' }
     }
     return { kind: 'auth-error', code: error }
   }
@@ -110,14 +110,14 @@ export function parseDeepLink(rawUrl: string | null | undefined): ParsedDeepLink
     return { kind: 'ignored', reason: 'code parametresi yok' }
   }
   if (code.length > MAX_CODE_LENGTH) {
-    return { kind: 'ignored', reason: 'code aşırı uzun' }
+    return { kind: 'ignored', reason: 'code too long' }
   }
   /*
    * OAuth kodları URL-güvenli base64 / rastgele dizedir. Bu süzgeç,
    * enjeksiyon denemelerini (boşluk, tırnak, `<`) daha ilk kapıda eler.
    */
   if (!/^[A-Za-z0-9._~-]+$/.test(code)) {
-    return { kind: 'ignored', reason: 'code beklenmeyen karakter içeriyor' }
+    return { kind: 'ignored', reason: 'code contains unexpected characters' }
   }
 
   // ③ Ham parametre değil, TİPLENMİŞ sonuç dönüyor.

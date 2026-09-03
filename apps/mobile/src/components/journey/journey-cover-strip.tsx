@@ -37,7 +37,7 @@ export function JourneyCoverStrip({ covers }: { covers: JourneyCover[] }) {
     <Marquee
       style={styles.strip}
       contentWidth={kopyaGenisligi}
-      accessibilityLabel="Yılın diğer şarkı kapakları"
+      accessibilityLabel="Other song covers from the year"
     >
       {covers.map((c, i) => (
         <View key={c.trackId ?? `${c.title}-${i}`} style={styles.slot}>

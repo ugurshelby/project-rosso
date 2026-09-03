@@ -23,7 +23,7 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
   async function onSubmit() {
     const normalized = email.trim().toLowerCase()
     if (!normalized) {
-      setError('E-posta gerekli.')
+      setError('Email is required.')
       return
     }
 
@@ -33,7 +33,7 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
     setLoading(false)
 
     if (res.error) {
-      setError('Bağlantı gönderilemedi. Tekrar dene.')
+      setError('Could not send the link. Try again.')
       return
     }
     // ⚠ Adres kayıtlı OLMASA DA aynı ekran gösterilir — "bu e-posta bizde yok"
@@ -49,13 +49,13 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
             <Ionicons name="mail-outline" size={26} color={colors.accent} />
           </View>
           <Text variant="heading" style={styles.doneTitle}>
-            Bağlantı gönderildi
+            Link sent
           </Text>
           <Text variant="body" color={colors.textSecondary} style={styles.doneBody}>
-            Bu adres kayıtlıysa sıfırlama bağlantısını gönderdik. Bağlantı
-            tarayıcıda açılır; şifreni değiştirdikten sonra buradan giriş yap.
+            If that address is registered, we sent a reset link. It opens in
+            the browser; after you change your password, sign in here.
           </Text>
-          <Button label="Girişe dön" onPress={onBack} style={styles.doneAction} />
+          <Button label="Back to sign in" onPress={onBack} style={styles.doneAction} />
         </View>
       </Screen>
     )
@@ -73,22 +73,22 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.head}>
-            <Text variant="eyebrow">Parolanı mı unuttun?</Text>
+            <Text variant="eyebrow">Forgot password?</Text>
             <Text variant="display" style={styles.title}>
-              Sıfırla
+              Reset
             </Text>
             <Text variant="body" color={colors.textSecondary}>
-              E-posta adresine bir sıfırlama bağlantısı gönderelim.
+              Let’s send a reset link to your email.
             </Text>
           </View>
 
           <View style={styles.form}>
             <AuthField
-              label="E-posta"
+              label="Email"
               icon="email"
               value={email}
               onChangeText={setEmail}
-              placeholder="sen@ornek.com"
+              placeholder="you@example.com"
               keyboardType="email-address"
               autoComplete="email"
               textContentType="emailAddress"
@@ -105,8 +105,8 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
           </View>
 
           <View style={styles.actions}>
-            <Button label="Bağlantı gönder" onPress={() => void onSubmit()} loading={loading} />
-            <Button label="Girişe dön" variant="ghost" onPress={onBack} />
+            <Button label="Send link" onPress={() => void onSubmit()} loading={loading} />
+            <Button label="Back to sign in" variant="ghost" onPress={onBack} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

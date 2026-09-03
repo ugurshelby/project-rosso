@@ -98,8 +98,8 @@ export function SocialScreen({ route }: { route?: { params?: { tab?: SocialTab }
   }
 
   const items: TabItem<Tab>[] = [
-    { value: 'match', label: 'Eşleşme' },
-    { value: 'requests', label: 'İstekler', badge: bekleyenIstek },
+    { value: 'match', label: 'Match' },
+    { value: 'requests', label: 'Requests', badge: bekleyenIstek },
     { value: 'chats', label: 'Sohbetler', badge: okunmamis },
   ]
 
@@ -108,7 +108,7 @@ export function SocialScreen({ route }: { route?: { params?: { tab?: SocialTab }
       <View style={styles.header}>
         <Text variant="title">Sosyal</Text>
         <View style={styles.tabWrap}>
-          <TabBar items={items} value={tab} onChange={setTab} label="Sosyal sekmeleri" />
+          <TabBar items={items} value={tab} onChange={setTab} label="Social tabs" />
         </View>
       </View>
 
@@ -170,12 +170,12 @@ function MatchTab({
   const oneriReddet = React.useCallback(
     (candidateId: string, ad: string) => {
       Alert.alert(
-        'Bu öneriyi kaldır?',
-        `${ad} önerilerinde bir daha gösterilmeyecek. Eşleşmelerini etkilemez.`,
+        'Remove this suggestion?',
+        `${ad} will not show in suggestions again. Your matches are unchanged.`,
         [
-          { text: 'Vazgeç', style: 'cancel' },
+          { text: 'Cancel', style: 'cancel' },
           {
-            text: 'Kaldır',
+            text: 'Remove',
             style: 'destructive',
             onPress: () => dismiss.mutate(candidateId),
           },
@@ -203,11 +203,11 @@ function MatchTab({
    * günlük üretilir. Önbellekten dünkü listeyi göstermek yanıltıcı olurdu.
    */
   if (offline) {
-    return <ConnectionLost what="Eşleşmeler ve öneriler" onRetry={() => void slots.refetch()} />
+    return <ConnectionLost what="Matches and suggestions" onRetry={() => void slots.refetch()} />
   }
 
   if (slots.isLoading) return <SosyalIskelet adet={3} />
-  if (slots.isError) return <EmptyState tone="error" title="Eşleşmeler yüklenemedi" body="Tekrar dene." />
+  if (slots.isError) return <EmptyState tone="error" title="Could not load matches" body="Try again." />
 
   const slotList = slots.data ?? []
   const sugList = suggestions.data ?? []
@@ -224,23 +224,23 @@ function MatchTab({
       keyExtractor={(s) => s.candidateId}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-      ListHeaderComponent={<SectionHeader title="Eşleşmeler" />}
+      ListHeaderComponent={<SectionHeader title="Matches" />}
       ListEmptyComponent={
         <EmptyState
-          title="Bugünlük eşleşme yok"
-          body="Her gün en uyumlu kişileri burada gösteriyoruz. Yarın yeni yüzler için tekrar uğra."
+          title="No matches today"
+          body="We show the people you fit best with here every day. Come back tomorrow for new faces."
         />
       }
       renderItem={({ item: s }) => (
         <PersonCard
-          name={s.displayName ?? s.username ?? 'Rosso Dinleyicisi'}
+          name={s.displayName ?? s.username ?? 'Rosso listener'}
           avatarUrl={fotolar.data?.[s.candidateId]}
           username={s.username}
           age={s.age}
           bio={s.bio}
           affinityPct={s.affinityPct}
           sharedRare={s.sharedRare}
-          meta={`${s.sharedArtistCount} ortak sanatçı · ${s.sharedTrackCount} ortak şarkı`}
+          meta={`${s.sharedArtistCount} artists in common · ${s.sharedTrackCount} songs in common`}
           requested={s.state === 'requested'}
           busy={request.isPending || pass.isPending}
           onRequest={() => request.mutate(s.candidateId)}
@@ -250,7 +250,7 @@ function MatchTab({
       ListFooterComponent={
         /* Öneriler — Efendim: "aynı sekmede alt alta, section gibi" */
         <View style={styles.section}>
-          <SectionHeader title="Öneriler" />
+          <SectionHeader title="Suggestions" />
           {/*
            * 🔴 FAZ 11.3 — Efendim'in gördüğü çelişki: ekranda 1 eşleşme kartı
            *    duruyordu, hemen altında "Şimdilik öneri yok" yazıyordu.
@@ -266,34 +266,34 @@ function MatchTab({
           ) : suggestions.isError ? (
             <EmptyState
               tone="error"
-              title="Öneriler yüklenemedi"
-              body="Bağlantını kontrol edip tekrar dene."
-              action="Tekrar dene"
+              title="Could not load suggestions"
+              body="Check your connection and try again."
+              action="Try again"
               onAction={() => void suggestions.refetch()}
             />
           ) : sugList.length === 0 ? (
             <EmptyState
-              title="Şimdilik öneri yok"
-              body="Zevk profilin olgunlaştıkça daha fazla kişi burada görünecek."
+              title="No suggestions for now"
+              body="More people will show here as your taste profile matures."
             />
           ) : (
             sugList.map((c) => (
               <PersonCard
                 key={c.candidateId}
-                name={c.displayName ?? c.username ?? 'Rosso Dinleyicisi'}
+                name={c.displayName ?? c.username ?? 'Rosso listener'}
                 avatarUrl={fotolar.data?.[c.candidateId]}
                 username={c.username}
                 age={c.age}
                 bio={c.bio}
                 affinityPct={c.affinityPct}
                 sharedRare={c.sharedRare}
-                meta={c.source === 'contrast' ? 'Zıt kutup önerisi' : 'Keşif önerisi'}
+                meta={c.source === 'contrast' ? 'Opposite-pole suggestion' : 'Discovery suggestion'}
                 busy={request.isPending || dismiss.isPending}
                 onRequest={() => request.mutate(c.candidateId)}
                 onPass={() =>
                   oneriReddet(
                     c.candidateId,
-                    c.displayName ?? c.username ?? 'Bu kişi',
+                    c.displayName ?? c.username ?? 'This person',
                   )
                 }
               />
@@ -330,7 +330,7 @@ function RequestsTab({
 
   // Kabul/Reddet sunucuya yazar — çevrimdışı anlamsız (9.5).
   if (offline) {
-    return <ConnectionLost what="İstekler" onRetry={() => void matchReqs.refetch()} />
+    return <ConnectionLost what="Requests" onRetry={() => void matchReqs.refetch()} />
   }
 
   if (matchReqs.isLoading) return <SosyalIskelet adet={2} />
@@ -340,20 +340,20 @@ function RequestsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <SectionHeader title="Eşleşme İstekleri" />
+      <SectionHeader title="Match requests" />
       {mr.length === 0 ? (
-        <EmptyState title="Bekleyen eşleşme isteği yok" />
+        <EmptyState title="No pending match requests" />
       ) : (
         mr.map((r) => (
           <RequestCard
             key={r.requestId}
-            name={r.displayName ?? r.username ?? 'Rosso Dinleyicisi'}
+            name={r.displayName ?? r.username ?? 'Rosso listener'}
             avatarUrl={fotolar.data?.[r.senderId]}
             age={r.age}
             body={r.bio}
             time={r.createdAt}
             affinityPct={r.affinityPct}
-            meta={`${r.sharedTrackCount} ortak şarkı · ${r.sharedArtistCount} ortak sanatçı`}
+            meta={`${r.sharedTrackCount} songs in common · ${r.sharedArtistCount} artists in common`}
             busy={respondMatch.isPending}
             onAccept={() => respondMatch.mutate({ requestId: r.requestId, accept: true })}
             onReject={() => respondMatch.mutate({ requestId: r.requestId, accept: false })}
@@ -362,14 +362,14 @@ function RequestsTab({
       )}
 
       <View style={styles.section}>
-        <SectionHeader title="Tanışma İstekleri" />
+        <SectionHeader title="Hello requests" />
         {cr.length === 0 ? (
-          <EmptyState title="Bekleyen tanışma isteği yok" />
+          <EmptyState title="No pending hello requests" />
         ) : (
           cr.map((c) => (
             <RequestCard
               key={c.commentId}
-              name={c.displayName ?? c.username ?? 'Rosso Dinleyicisi'}
+              name={c.displayName ?? c.username ?? 'Rosso listener'}
               avatarUrl={fotolar.data?.[c.senderId]}
               body={c.body}
               time={c.createdAt}
@@ -401,12 +401,12 @@ function ChatsTab({ conversations }: { conversations: ReturnType<typeof useConve
    */
   if (conversations.isLoading) return <SosyalIskelet adet={4} />
   if (conversations.isError) {
-    return <EmptyState tone="error" title="Sohbetler yüklenemedi" body="Tekrar dene." />
+    return <EmptyState tone="error" title="Could not load chats" body="Try again." />
   }
 
   const rows = conversations.data ?? []
   if (rows.length === 0) {
-    return <EmptyState title="Henüz sohbet yok" body="Biriyle eşleştiğinde sohbetin burada başlar." />
+    return <EmptyState title="No chats yet" body="When you match with someone, the chat starts here." />
   }
 
   // §13: sohbet listesi sınırsız büyür → FlatList.
@@ -534,13 +534,13 @@ const PersonCard = React.memo(function PersonCard({
           <View style={styles.requestedBadge}>
             <Ionicons name="checkmark" size={15} color={colors.textSecondary} />
             <Text variant="label" color={colors.textSecondary}>
-              İstek gönderildi
+              Request sent
             </Text>
           </View>
         ) : (
           <>
-            <Button label="Tanış" onPress={onRequest} disabled={busy} style={styles.actionPrimary} />
-            <Button label="Geç" variant="ghost" onPress={onPass} disabled={busy} />
+            <Button label="Say hello" onPress={onRequest} disabled={busy} style={styles.actionPrimary} />
+            <Button label="Pass" variant="ghost" onPress={onPass} disabled={busy} />
           </>
         )}
       </View>
@@ -610,8 +610,8 @@ const RequestCard = React.memo(function RequestCard({
       ) : null}
 
       <View style={styles.actions}>
-        <Button label="Kabul Et" onPress={onAccept} disabled={busy} style={styles.actionPrimary} />
-        <Button label="Reddet" variant="ghost" onPress={onReject} disabled={busy} />
+        <Button label="Accept" onPress={onAccept} disabled={busy} style={styles.actionPrimary} />
+        <Button label="Decline" variant="ghost" onPress={onReject} disabled={busy} />
       </View>
     </CinematicCard>
   )
@@ -631,7 +631,7 @@ const ConversationRowView = React.memo(function ConversationRowView({
   avatarUrl?: string | null
   onPress: () => void
 }) {
-  const name = row.otherName ?? 'Rosso Kullanıcısı'
+  const name = row.otherName ?? 'Rosso listener'
   return (
     /* K2: satır dokunma dili — zemin aydınlanır (`RowPressable`). */
     <RowPressable onPress={onPress} accessibilityLabel={`${name} ile sohbet`}>

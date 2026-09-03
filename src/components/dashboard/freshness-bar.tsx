@@ -37,7 +37,7 @@ export function FreshnessBar({ lastSyncLabel }: FreshnessBarProps) {
         <span className={styles.label}>
           {lastSyncLabel
             ? `Son güncelleme: ${lastSyncLabel}`
-            : 'Henüz güncelleme yok'}
+            : 'No update yet'}
         </span>
       </span>
       <button

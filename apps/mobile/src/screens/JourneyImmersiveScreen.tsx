@@ -390,9 +390,9 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
       <View style={styles.centered}>
         <EmptyState
           tone="error"
-          title="Yolculuk yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load Journey"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={refetchAll}
         />
       </View>
@@ -413,8 +413,8 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
   if (!pkg.data) {
     return (
       <View style={styles.centered}>
-        <PreparingState what="Yolculuğun" />
-        <Button label="Recap arşivine dön" onPress={goRecapArchive} style={{ marginTop: space[6] }} />
+        <PreparingState what="Your Journey" />
+        <Button label="Back to Recap archive" onPress={goRecapArchive} style={{ marginTop: space[6] }} />
       </View>
     )
   }
@@ -424,9 +424,9 @@ export function JourneyImmersiveScreen({ navigation }: Props) {
       <View style={styles.centered}>
         <EmptyState
           icon="trail-sign-outline"
-          title="Henüz yeterli dinleme yok"
-          body="Yolculuğun için biraz daha müzik birikmesi gerekiyor."
-          action="Recap arşivine dön"
+          title="Not enough listening yet"
+          body="Your Journey needs a little more music first."
+          action="Back to Recap archive"
           onAction={goRecapArchive}
         />
       </View>

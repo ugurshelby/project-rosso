@@ -20,7 +20,7 @@ export function ShareProfileButton({ handle }: ShareProfileButtonProps) {
   async function handleShare() {
     const url =
       typeof window !== 'undefined' ? `${window.location.origin}/profile` : '/profile'
-    const shareData = { title: `Rosso — ${handle}`, text: 'Müzik kimliğim', url }
+    const shareData = { title: `Rosso — ${handle}`, text: 'My musical identity', url }
 
     // Web Share API varsa onu kullan; yoksa panoya kopyala.
     if (typeof navigator !== 'undefined' && navigator.share) {
@@ -50,12 +50,12 @@ export function ShareProfileButton({ handle }: ShareProfileButtonProps) {
       {copied ? (
         <>
           <Check size={15} aria-hidden />
-          Link kopyalandı
+          Link copied
         </>
       ) : (
         <>
           <Share2 size={15} aria-hidden />
-          Profili paylaş
+          Share profile
         </>
       )}
     </button>

@@ -26,15 +26,15 @@ function readStoredGrid(): GridCols {
 }
 
 const TABS: { key: HistoryTab; label: string }[] = [
-  { key: 'tracks', label: 'Şarkılar' },
-  { key: 'artists', label: 'Sanatçılar' },
-  { key: 'albums', label: 'Albümler' },
+  { key: 'tracks', label: 'Tracks' },
+  { key: 'artists', label: 'Artists' },
+  { key: 'albums', label: 'Albums' },
 ]
 
 const PERIODS: { key: Period; label: string }[] = [
-  { key: 'month', label: 'Aylık' },
-  { key: 'year', label: 'Yıllık' },
-  { key: 'alltime', label: 'Tüm Zamanlar' },
+  { key: 'month', label: 'Monthly' },
+  { key: 'year', label: 'Yearly' },
+  { key: 'alltime', label: 'All time' },
 ]
 
 interface HistoryClientProps {
@@ -102,8 +102,8 @@ export function HistoryClient({
       {/* Başlık + playlist oluştur eylemi */}
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>DİNLEME GEÇMİŞİ</p>
-          <h1 className={styles.title}>En Çok Dinlediklerin</h1>
+          <p className={styles.eyebrow}>LISTENING HISTORY</p>
+          <h1 className={styles.title}>Your most played</h1>
         </div>
         <button
           type="button"
@@ -111,12 +111,12 @@ export function HistoryClient({
           onClick={() => setPlaylistOpen(true)}
         >
           <ListPlus size={16} aria-hidden />
-          Playlist oluştur
+          Create playlist
         </button>
       </header>
 
       {/* Sekmeler: Şarkı / Sanatçı / Albüm */}
-      <nav className={styles.tabs} aria-label="İçerik türü">
+      <nav className={styles.tabs} aria-label="Content type">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -132,7 +132,7 @@ export function HistoryClient({
 
       {/* Kontrol çubuğu: zaman aralığı + sıralama + grid */}
       <div className={styles.controls}>
-        <div className={styles.periodRow} role="group" aria-label="Zaman aralığı">
+        <div className={styles.periodRow} role="group" aria-label="Time range">
           {PERIODS.map((p) => (
             <button
               key={p.key}
@@ -146,23 +146,23 @@ export function HistoryClient({
           <button
             type="button"
             className={`${styles.periodBtn} ${custom ? styles.periodActive : ''}`}
-            aria-label="Özel tarih aralığı"
+            aria-label="Custom date range"
             aria-pressed={customOpen}
             onClick={() => setCustomOpen((v) => !v)}
           >
             <Calendar size={15} aria-hidden />
-            {custom ? 'Özel' : 'Tarih'}
+            {custom ? 'Custom' : 'Date'}
           </button>
         </div>
 
         <div className={styles.rightControls}>
           {/* Sıralama: süre / çalma sayısı */}
-          <div className={styles.sortToggle} role="group" aria-label="Sıralama">
+          <div className={styles.sortToggle} role="group" aria-label="Sort">
             <button
               type="button"
               className={`${styles.iconBtn} ${sort === 'time' ? styles.iconBtnActive : ''}`}
               aria-pressed={sort === 'time'}
-              aria-label="Dinleme süresine göre"
+              aria-label="By listening time"
               onClick={() => navigate({ sort: 'time' })}
             >
               <Clock size={17} />
@@ -171,7 +171,7 @@ export function HistoryClient({
               type="button"
               className={`${styles.iconBtn} ${sort === 'count' ? styles.iconBtnActive : ''}`}
               aria-pressed={sort === 'count'}
-              aria-label="Çalma sayısına göre"
+              aria-label="By play count"
               onClick={() => navigate({ sort: 'count' })}
             >
               <Hash size={17} />
@@ -179,17 +179,17 @@ export function HistoryClient({
           </div>
 
           {/* Grid sütun seçici: 3 / 4 / 5 */}
-          <div className={styles.gridToggle} role="group" aria-label="Izgara yoğunluğu">
+          <div className={styles.gridToggle} role="group" aria-label="Grid density">
             <button type="button" className={`${styles.iconBtn} ${grid === 3 ? styles.iconBtnActive : ''}`}
-              aria-pressed={grid === 3} aria-label="3 sütun" onClick={() => handleGrid(3)}>
+              aria-pressed={grid === 3} aria-label="3 columns" onClick={() => handleGrid(3)}>
               <Grid2x2 size={17} />
             </button>
             <button type="button" className={`${styles.iconBtn} ${grid === 4 ? styles.iconBtnActive : ''}`}
-              aria-pressed={grid === 4} aria-label="4 sütun" onClick={() => handleGrid(4)}>
+              aria-pressed={grid === 4} aria-label="4 columns" onClick={() => handleGrid(4)}>
               <Grid3x3 size={17} />
             </button>
             <button type="button" className={`${styles.iconBtn} ${grid === 5 ? styles.iconBtnActive : ''}`}
-              aria-pressed={grid === 5} aria-label="5 sütun" onClick={() => handleGrid(5)}>
+              aria-pressed={grid === 5} aria-label="5 columns" onClick={() => handleGrid(5)}>
               <LayoutGrid size={17} />
             </button>
           </div>
@@ -210,8 +210,8 @@ export function HistoryClient({
       {/* İçerik ızgarası */}
       {isEmpty ? (
         <div className={styles.empty} role="status">
-          <p className={styles.emptyText}>Bu aralıkta dinleme kaydı bulunamadı.</p>
-          <p className={styles.emptyHint}>Farklı bir zaman aralığı deneyin.</p>
+          <p className={styles.emptyText}>No listening records in this range.</p>
+          <p className={styles.emptyHint}>Try a different time range.</p>
         </div>
       ) : (
         <ol
@@ -289,11 +289,11 @@ function CustomRangePanel({
   return (
     <div className={styles.customPanel}>
       <label className={styles.customField}>
-        <span>Başlangıç</span>
+        <span>Start</span>
         <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
       </label>
       <label className={styles.customField}>
-        <span>Bitiş</span>
+        <span>End</span>
         <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
       </label>
       <button

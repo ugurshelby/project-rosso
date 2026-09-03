@@ -25,31 +25,31 @@ function hazirAraliklar() {
   return [
     {
       key: 'son30',
-      label: 'Son 30 gün',
+      label: 'Last 30 days',
       from: iso(new Date(bugun.getTime() - 30 * 86400000)),
       to: iso(bugun),
     },
     {
       key: 'gecenAy',
-      label: 'Geçen ay',
+      label: 'Last month',
       from: iso(gecenAySon > gecenAyBas ? gecenAyBas : gecenAyBas),
       to: iso(gecenAySon),
     },
     {
       key: 'buYil',
-      label: 'Bu yıl',
+      label: 'This year',
       from: `${bugun.getFullYear()}-01-01`,
       to: iso(bugun),
     },
     {
       key: 'gecenYil',
-      label: 'Geçen yıl',
+      label: 'Last year',
       from: `${bugun.getFullYear() - 1}-01-01`,
       to: `${bugun.getFullYear() - 1}-12-31`,
     },
     {
       key: 'tum',
-      label: 'Tüm zamanlar',
+      label: 'All time',
       from: '2008-01-01', // Spotify'ın kendi başlangıcından önce veri yok
       to: iso(bugun),
     },
@@ -71,19 +71,19 @@ export function ZamanPaneli({
   const eslesen = araliklar.find((a) => a.from === from && a.to === to)
   const ozet = eslesen
     ? eslesen.label
-    : `${new Date(from).toLocaleDateString('tr-TR')} – ${new Date(to).toLocaleDateString('tr-TR')}`
+    : `${new Date(from).toLocaleDateString('en-US')} – ${new Date(to).toLocaleDateString('en-US')}`
 
   return (
     <>
       <button type="button" className={styles.trigger} onClick={() => setOpen(true)}>
-        <span className={styles.triggerLabel}>Zaman aralığı</span>
+        <span className={styles.triggerLabel}>Time range</span>
         <span className={styles.triggerValue}>
           {ozet}
           <ChevronDown size={15} strokeWidth={1.75} aria-hidden />
         </span>
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Zaman aralığı">
+      <Modal open={open} onClose={() => setOpen(false)} title="Time range">
         <div className={styles.panel}>
           <div className={zStyles.presets}>
             {araliklar.map((a) => (
@@ -102,7 +102,7 @@ export function ZamanPaneli({
 
           <div className={zStyles.customRow}>
             <label className={zStyles.dateField}>
-              <span className={zStyles.dateLabel}>Başlangıç</span>
+              <span className={zStyles.dateLabel}>Start</span>
               <input
                 type="date"
                 value={from}
@@ -112,7 +112,7 @@ export function ZamanPaneli({
               />
             </label>
             <label className={zStyles.dateField}>
-              <span className={zStyles.dateLabel}>Bitiş</span>
+              <span className={zStyles.dateLabel}>End</span>
               <input
                 type="date"
                 value={to}

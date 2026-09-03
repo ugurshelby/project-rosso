@@ -15,7 +15,7 @@ export function RetryButton({ jobId }: { jobId: string }) {
     }
   }
 
-  if (done) return <span style={{ color: 'var(--admin-text-dim)', fontSize: '11px' }}>Kuyruğa alındı</span>
+  if (done) return <span style={{ color: 'var(--admin-text-dim)', fontSize: '11px' }}>Queued</span>
 
   return (
     <button

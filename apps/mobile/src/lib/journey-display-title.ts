@@ -23,7 +23,7 @@ export function displayTrackTitle(raw: string): string {
 export function formatPlayedAt(iso: string): string {
   if (!iso) return ''
   try {
-    return new Date(iso).toLocaleDateString('tr-TR', {
+    return new Date(iso).toLocaleDateString('en-US', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',

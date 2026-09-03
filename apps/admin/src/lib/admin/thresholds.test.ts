@@ -70,7 +70,7 @@ describe('cronStatus — yokluk başarı sayılmaz', () => {
   it('hiç çalışma kaydı yoksa CRITICAL (sessiz ölüm tuzağı)', () => {
     const r = cronStatus(null, { maxAgeHours: 2, label: 'Test' })
     expect(r.level).toBe('critical')
-    expect(r.reason).toContain('hiç çalışma kaydı yok')
+    expect(r.reason).toContain('no run recorded')
   })
 
   it('outcome=error critical', () => {

@@ -13,11 +13,11 @@ import { CooldownDeleteButton } from './cooldown-delete-button'
 /** "3 saat önce" — mutlak zaman yanında tazelik hissi. */
 function since(iso: string): string {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-  if (mins < 1) return 'az önce'
-  if (mins < 60) return `${mins} dk önce`
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
   const hours = Math.round(mins / 60)
-  if (hours < 24) return `${hours} sa önce`
-  return `${Math.round(hours / 24)} gün önce`
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.round(hours / 24)}d ago`
 }
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +50,7 @@ async function settle<T>(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     // Teşhis panelde görünür — sessiz boşluk yanlış güven verir.
-    return { data: null, error: `${label} yüklenemedi: ${msg.slice(0, 160)}` }
+    return { data: null, error: `Could not load ${label}: ${msg.slice(0, 160)}` }
   }
 }
 
@@ -75,10 +75,10 @@ export default async function AdminSystemPage() {
   const client = await createServiceClient()
 
   const [statsRes, logsRes, coverageRes, cron] = await Promise.all([
-    settle(getAdminStats(client), 'İstatistikler'),
-    settle(getSystemLogsSummary(client, { windowDays: 7 }), 'Hata akışı'),
-    settle(getImportCoverage(client), 'İçe aktarım kapsamı'),
-    settle(getCronWatch(client, { windowDays: 7 }), 'Cron nöbetçisi'),
+    settle(getAdminStats(client), 'Stats'),
+    settle(getSystemLogsSummary(client, { windowDays: 7 }), 'Error stream'),
+    settle(getImportCoverage(client), 'Import coverage'),
+    settle(getCronWatch(client, { windowDays: 7 }), 'Cron watch'),
   ])
 
   /*
@@ -114,7 +114,7 @@ export default async function AdminSystemPage() {
       <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>Sistem</h1>
 
       {/* ── Cron nöbetçisi (FAZ ADMIN-GÖRÜNÜRLÜK v3, 2026-08-13) ──
-          EN ÜSTTE ve hata akışından da ÖNCE. Sebep: v1 "olan hataları"
+          EN ÜSTTE ve hata akışından da ÖNCE. Reason: v1 "olan hataları"
           gösteriyor, bu bölüm "OLMAYAN koşuları" gösteriyor — ve sessiz
           ölüm, gürültülü hatadan tehlikelidir çünkü hiçbir yerde iz
           bırakmaz. Canlıda iki gerçek arıza bu yüzden görülmemişti:
@@ -135,15 +135,15 @@ export default async function AdminSystemPage() {
       <section style={{ marginBottom: '36px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
           <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>
-            Hatalar (son {logs.windowDays} gün)
+            Errors (last {logs.windowDays} days)
           </h2>
           {!logs.failed && logs.totalRows > 0 && (
             <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>
-              <span style={{ color: 'var(--admin-err)' }}>{logs.errorCount} hata</span>
+              <span style={{ color: 'var(--admin-err)' }}>{logs.errorCount} errors</span>
               {logs.warnCount > 0 && (
-                <span style={{ color: 'var(--admin-warn)' }}> · {logs.warnCount} uyarı</span>
+                <span style={{ color: 'var(--admin-warn)' }}> · {logs.warnCount} warnings</span>
               )}
-              <span style={{ color: 'var(--admin-text-dim)' }}> · {logs.groups.length} farklı sorun</span>
+              <span style={{ color: 'var(--admin-text-dim)' }}> · {logs.groups.length} distinct issues</span>
             </span>
           )}
         </div>
@@ -152,17 +152,17 @@ export default async function AdminSystemPage() {
           /* Sorgu patlarsa "hata yok" DEMEYIZ — panelin kör olduğunu söyler.
              Sessiz boşluk, yanlış güven verir. */
           <div style={{ fontSize: '13px', color: 'var(--admin-err)' }}>
-            system_logs okunamadı — panel şu an hataları göremiyor.
+            Could not read system_logs — the panel cannot see errors right now.
           </div>
         ) : logs.groups.length === 0 ? (
           <div style={{ color: 'var(--admin-ok)', fontSize: '13px' }}>
-            Son {logs.windowDays} günde hata/uyarı yok.
+            Last {logs.windowDays} days, no errors/warnings.
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-                {['', 'İşlem / kod', 'Adet', 'Kullanıcı', 'Son görülme'].map((h, i) => (
+                {['', 'Action / code', 'Adet', 'User', 'Last seen'].map((h, i) => (
                   <th key={i} style={{ textAlign: i >= 2 ? 'right' : 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
                 ))}
               </tr>
@@ -201,7 +201,7 @@ export default async function AdminSystemPage() {
                       )}
                     </td>
                     <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: tone }}>
-                      {g.count.toLocaleString('tr-TR')}
+                      {g.count.toLocaleString('en-US')}
                     </td>
                     <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--admin-text-dim)' }}>
                       {g.affectedUsers || '—'}
@@ -218,7 +218,7 @@ export default async function AdminSystemPage() {
 
         {!logs.failed && logs.totalRows >= 1000 && (
           <div style={{ fontSize: '11px', color: 'var(--admin-warn)', marginTop: '8px' }}>
-            ⚠ Üst sınıra ulaşıldı (1000 satır) — pencerede daha fazla kayıt olabilir.
+            ⚠ Hit the cap (1000 rows) — more records may exist in the window.
           </div>
         )}
       </section>
@@ -230,29 +230,29 @@ export default async function AdminSystemPage() {
           İlk ölçümde 24 Haz–1 Tem arası 8 günlük ZIP↔API boşluğu buldu. */}
       <section style={{ marginBottom: '36px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
-          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>Import bütünlüğü</h2>
+          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>Import integrity</h2>
           {!coverage.failed && coverage.rows.length > 0 && (
             <span style={{ fontSize: '12px', fontFamily: 'monospace', color: coverage.usersWithGaps > 0 ? 'var(--admin-warn)' : 'var(--admin-ok)' }}>
               {coverage.usersWithGaps > 0
-                ? `${coverage.usersWithGaps} kullanıcıda boşluk`
-                : 'tümü temiz'}
+                ? `${coverage.usersWithGaps} users with gaps`
+                : 'all clear'}
             </span>
           )}
         </div>
 
         {coverage.failed ? (
           <div style={{ fontSize: '13px', color: 'var(--admin-err)' }}>
-            ⚠ Kapsama sorgusu başarısız — bu &quot;sorun yok&quot; anlamına GELMEZ.
+            ⚠ Coverage query failed — this does NOT mean &quot;no problem&quot;.
           </div>
         ) : coverage.rows.length === 0 ? (
           <div style={{ fontSize: '13px', color: 'var(--admin-text-dim)' }}>
-            SoundCapsule verisi olan kullanıcı yok — karşılaştırılacak referans yok.
+            No users with SoundCapsule data — nothing to compare against.
           </div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-                {['Kullanıcı', 'Hafta', 'Temiz', 'Kısmi', 'Eksik', 'En kötü', 'Durum'].map((h) => (
+                {['User', 'Week', 'Clean', 'Partial', 'Missing', 'Worst', 'Status'].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
                 ))}
               </tr>
@@ -292,16 +292,16 @@ export default async function AdminSystemPage() {
 
       {/* API Cooldowns */}
       <section style={{ marginBottom: '36px' }}>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>API Kotaları</h2>
+        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>API quotas</h2>
         {!stats ? (
-          <SectionError message={statsRes.error ?? 'İstatistikler yüklenemedi'} />
+          <SectionError message={statsRes.error ?? 'Could not load stats'} />
         ) : stats.cooldowns.length === 0 ? (
-          <div style={{ color: 'var(--admin-ok)', fontSize: '13px' }}>Aktif kota yok — tüm provider&apos;lar serbest.</div>
+          <div style={{ color: 'var(--admin-ok)', fontSize: '13px' }}>No active quotas — all providers are free.</div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-                {['Provider', 'Açılma', 'Neden', ''].map((h) => (
+                {['Provider', 'Opened', 'Neden', ''].map((h) => (
                   <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
                 ))}
               </tr>
@@ -312,7 +312,7 @@ export default async function AdminSystemPage() {
                 return (
                   <tr key={c.provider} style={{ borderBottom: '1px solid var(--admin-border)', opacity: expired ? 0.4 : 1 }}>
                     <td style={{ padding: '8px', fontFamily: 'monospace' }}>{c.provider}</td>
-                    <td style={{ padding: '8px' }}>{new Date(c.blocked_until).toLocaleString('tr-TR')}</td>
+                    <td style={{ padding: '8px' }}>{new Date(c.blocked_until).toLocaleString('en-US')}</td>
                     <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>{c.reason}</td>
                     <td style={{ padding: '8px' }}>
                       <CooldownDeleteButton provider={c.provider} />
@@ -329,7 +329,7 @@ export default async function AdminSystemPage() {
       <section style={{ marginBottom: '36px' }}>
         <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Enrichment</h2>
         {!stats ? (
-          <SectionError message={statsRes.error ?? 'İstatistikler yüklenemedi'} />
+          <SectionError message={statsRes.error ?? 'Could not load stats'} />
         ) : (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '12px' }}>
@@ -337,21 +337,21 @@ export default async function AdminSystemPage() {
                 ['Toplam', stats.tracks.total],
                 ['Genre var', stats.tracks.withGenres],
                 ['Bekliyor', stats.tracks.pending],
-                ['Başarısız', stats.tracks.failedAt],
+                ['Failed', stats.tracks.failedAt],
               ] as [string, number][]).map(([label, val]) => (
                 <div key={label} style={{ border: '1px solid var(--admin-border)', borderRadius: '4px', padding: '10px 12px', backgroundColor: 'var(--admin-surface)' }}>
                   <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>{label}</div>
-                  <div style={{ fontVariantNumeric: 'tabular-nums' }}>{val.toLocaleString('tr-TR')}</div>
+                  <div style={{ fontVariantNumeric: 'tabular-nums' }}>{val.toLocaleString('en-US')}</div>
                 </div>
               ))}
             </div>
             <div style={{ height: '4px', backgroundColor: 'var(--admin-border)', borderRadius: '2px' }}>
               <div style={{ height: '100%', width: `${enrichmentPct}%`, backgroundColor: 'var(--admin-accent)', borderRadius: '2px' }} />
             </div>
-            <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '6px' }}>%{enrichmentPct} tamamlandı</div>
+            <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '6px' }}>{enrichmentPct}% complete</div>
             {stats.lastEnrichmentRun && (
               <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '4px' }}>
-                Son enrichment: {stats.lastEnrichmentRun.outcome} — {new Date(stats.lastEnrichmentRun.created_at).toLocaleString('tr-TR')}
+                Son enrichment: {stats.lastEnrichmentRun.outcome} — {new Date(stats.lastEnrichmentRun.created_at).toLocaleString('en-US')}
               </div>
             )}
           </>
@@ -390,11 +390,11 @@ function CronWatchSection({ cron }: { cron: CronWatchSummary }) {
   return (
     <section style={{ marginBottom: '36px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>Cron nöbetçisi</h2>
+        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)' }}>Cron watch</h2>
         {cron.failed ? null : sorunlu > 0 ? (
           <span style={{ fontSize: '12px', fontFamily: 'monospace' }}>
             {cron.staleCount > 0 && (
-              <span style={{ color: 'var(--admin-err)' }}>{cron.staleCount} durmuş</span>
+              <span style={{ color: 'var(--admin-err)' }}>{cron.staleCount} stopped</span>
             )}
             {cron.staleCount > 0 && cron.degradedCount > 0 && (
               <span style={{ color: 'var(--admin-text-dim)' }}> · </span>
@@ -405,7 +405,7 @@ function CronWatchSection({ cron }: { cron: CronWatchSummary }) {
           </span>
         ) : (
           <span style={{ fontSize: '12px', fontFamily: 'monospace', color: 'var(--admin-ok)' }}>
-            {cron.statuses.length} iş düzenli
+            {cron.statuses.length} jobs on time
           </span>
         )}
       </div>
@@ -414,13 +414,13 @@ function CronWatchSection({ cron }: { cron: CronWatchSummary }) {
         /* Sorgu patlarsa "hepsi düzenli" DEMEYİZ — nöbetçinin kör
            olduğunu söyleriz. Sessiz boşluk yanlış güven verir. */
         <div style={{ fontSize: '13px', color: 'var(--admin-err)' }}>
-          pipeline_runs okunamadı — nöbetçi şu an kör, cron durumu bilinmiyor.
+          Could not read pipeline_runs — watch is blind, cron status unknown.
         </div>
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
           <thead>
             <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-              {['', 'İş', 'Durum', 'Açıklama'].map((h, i) => (
+              {['', 'Job', 'Status', 'Description'].map((h, i) => (
                 <th key={i} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>
                   {h}
                 </th>

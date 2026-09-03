@@ -84,8 +84,8 @@ export function FollowListModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Bağlantılar">
-      <div className={styles.tabs} role="tablist" aria-label="Takipçi/Takip">
+    <Modal open={open} onClose={onClose} title="Connections">
+      <div className={styles.tabs} role="tablist" aria-label="Followers/Following">
         <button
           type="button"
           role="tab"
@@ -93,7 +93,7 @@ export function FollowListModal({
           className={`${styles.tab} ${tab === 'followers' ? styles.tabActive : ''}`}
           onClick={() => switchTab('followers')}
         >
-          {followerCount.toLocaleString('tr-TR')} Takipçi
+          {followerCount.toLocaleString('en-US')} Followers
         </button>
         <button
           type="button"
@@ -102,7 +102,7 @@ export function FollowListModal({
           className={`${styles.tab} ${tab === 'following' ? styles.tabActive : ''}`}
           onClick={() => switchTab('following')}
         >
-          {followingCount.toLocaleString('tr-TR')} Takip
+          {followingCount.toLocaleString('en-US')} Following
         </button>
       </div>
 
@@ -131,12 +131,12 @@ export function FollowListModal({
         )}
 
         {!loading && error && (
-          <p className={styles.state}>Liste yüklenemedi — tekrar dene.</p>
+          <p className={styles.state}>List couldn’t load — try again.</p>
         )}
 
         {!loading && !error && items.length === 0 && (
           <p className={styles.state}>
-            {tab === 'followers' ? 'Henüz takipçi yok.' : 'Henüz kimseyi takip etmiyor.'}
+            {tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
           </p>
         )}
 
@@ -146,7 +146,7 @@ export function FollowListModal({
             className={styles.loadMore}
             onClick={loadMore}
           >
-            Daha fazla göster
+            Show more
           </button>
         )}
       </div>

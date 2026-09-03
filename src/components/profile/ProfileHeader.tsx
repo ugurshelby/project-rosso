@@ -8,14 +8,14 @@ import { resolveGenreGradient as resolveGradient } from '@/lib/genre/genre-palet
 import styles from './ProfileHeader.module.css'
 
 // ── Time-of-day ikon seçimi ──────────────────────────────────────────────────
-type TimeTag = 'Gece Dinleyicisi' | 'Sabah Dinleyicisi' | 'Akşam Dinleyicisi' | 'Gün Boyu Dinleyici'
+type TimeTag = 'Night listener' | 'Morning listener' | 'Evening listener' | 'All-day listener'
 
 function TimeIcon({ tag, color }: { tag: string; color: string }) {
   const size = 15
   const props = { size, color, strokeWidth: 1.5, 'aria-hidden': true as const }
-  if (tag === 'Gece Dinleyicisi') return <Moon {...props} />
-  if (tag === 'Sabah Dinleyicisi') return <Sunrise {...props} />
-  if (tag === 'Akşam Dinleyicisi') return <Sun {...props} />
+  if (tag === 'Night listener') return <Moon {...props} />
+  if (tag === 'Morning listener') return <Sunrise {...props} />
+  if (tag === 'Evening listener') return <Sun {...props} />
   return <Clock {...props} />
 }
 
@@ -43,7 +43,7 @@ export function ProfileHeader({
   handle,
   archetype,
   dominantGenre,
-  timeTag = 'Gün Boyu Dinleyici',
+  timeTag = 'All-day listener',
   stats,
   followers = 0,
   following = 0,
@@ -64,7 +64,7 @@ export function ProfileHeader({
     } catch { /* silent */ }
   }
 
-  const minutesFmt = stats.minutesThisMonth.toLocaleString('tr-TR')
+  const minutesFmt = stats.minutesThisMonth.toLocaleString('en-US')
 
   return (
     <section
@@ -85,7 +85,7 @@ export function ProfileHeader({
       <Link
         href="/settings"
         className={styles.settingsBtn}
-        aria-label="Ayarlar sayfasına git"
+        aria-label="Go to Settings"
       >
         <Settings size={16} strokeWidth={1.75} aria-hidden />
       </Link>
@@ -134,31 +134,31 @@ export function ProfileHeader({
         {/* Takipçi / Takip */}
         <div className={styles.socialBlock}>
           <div className={styles.socialPill}>
-            <span className={styles.socialValue}>{followers.toLocaleString('tr-TR')}</span>
-            <span className={styles.socialLabel}>Takipçi</span>
+            <span className={styles.socialValue}>{followers.toLocaleString('en-US')}</span>
+            <span className={styles.socialLabel}>Followers</span>
           </div>
           <div className={styles.socialDivider} aria-hidden />
           <div className={styles.socialPill}>
-            <span className={styles.socialValue}>{following.toLocaleString('tr-TR')}</span>
+            <span className={styles.socialValue}>{following.toLocaleString('en-US')}</span>
             <span className={styles.socialLabel}>Takip</span>
           </div>
         </div>
 
         {/* Aksiyon butonları */}
         <div className={styles.actions}>
-          <button type="button" disabled className={styles.btnFollow} title="Yakında">
+          <button type="button" disabled className={styles.btnFollow} title="Coming soon">
             <UserPlus size={13} strokeWidth={1.75} aria-hidden />
-            Takip Et
+            Follow
           </button>
-          <button type="button" disabled className={styles.btnMessage} title="Yakında">
+          <button type="button" disabled className={styles.btnMessage} title="Coming soon">
             <MessageSquare size={13} strokeWidth={1.75} aria-hidden />
-            Mesaj
+            Message
           </button>
-          <button type="button" onClick={handleShare} className={styles.btnShare} aria-label="Profili paylaş">
+          <button type="button" onClick={handleShare} className={styles.btnShare} aria-label="Share profile">
             {copied
               ? <Check size={13} strokeWidth={1.75} aria-hidden />
               : <Share2 size={13} strokeWidth={1.75} aria-hidden />}
-            {copied ? 'Kopyalandı' : 'Paylaş'}
+            {copied ? 'Copied' : 'Share'}
           </button>
         </div>
       </div>

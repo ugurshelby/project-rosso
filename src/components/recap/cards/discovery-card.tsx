@@ -15,14 +15,14 @@ export interface DiscoveryData {
   top_track?: { title: string; artist: string | null; image_url: string | null } | null
 }
 
-const nf = new Intl.NumberFormat('tr-TR')
+const nf = new Intl.NumberFormat('en-US')
 
 function monthLabel(iso: string): string {
   const [y, m] = iso.split('-').map(Number)
   if (!y || !m) return ''
-  return new Intl.DateTimeFormat('tr-TR', { month: 'long', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, 1)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 export function DiscoveryCard({ data }: { data: DiscoveryData }) {
@@ -42,7 +42,7 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>en çok keşfettiğin ay</span>
+          <span className={styles.eyebrow}>the month you discovered most</span>
           <div className={styles.monthStack}>
             <div className={styles.monthHalo} aria-hidden />
             <p className={styles.month}>{ay}</p>
@@ -51,11 +51,11 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
           <div className={styles.stats}>
             <div className={styles.stat}>
               <span className={styles.statValue}>{nf.format(data.new_artists)}</span>
-              <span className={styles.statLabel}>yeni sanatçı</span>
+              <span className={styles.statLabel}>new artists</span>
             </div>
             <div className={styles.stat}>
               <span className={styles.statValue}>{nf.format(data.new_tracks)}</span>
-              <span className={styles.statLabel}>yeni şarkı</span>
+              <span className={styles.statLabel}>new tracks</span>
             </div>
           </div>
         </motion.div>
@@ -82,7 +82,7 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
                   />
                 </span>
                 <figcaption className={styles.sampleCaption}>
-                  <span className={styles.sampleLabel}>keşfettiğin şarkı</span>
+                  <span className={styles.sampleLabel}>a track you discovered</span>
                   <span className={styles.sampleName}>{data.top_track.title}</span>
                 </figcaption>
               </figure>
@@ -103,7 +103,7 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
                   />
                 </span>
                 <figcaption className={styles.sampleCaption}>
-                  <span className={styles.sampleLabel}>keşfettiğin sanatçı</span>
+                  <span className={styles.sampleLabel}>an artist you discovered</span>
                   <span className={styles.sampleName}>{data.top_artist.name}</span>
                 </figcaption>
               </figure>

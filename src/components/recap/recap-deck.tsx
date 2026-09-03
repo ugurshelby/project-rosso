@@ -132,7 +132,7 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
         type="button"
         className={styles.closeBtn}
         onClick={exitToArchive}
-        aria-label="Recap arşivine dön"
+        aria-label="Back to Recap archive"
       >
         <X size={20} strokeWidth={2} aria-hidden />
       </button>
@@ -161,14 +161,14 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
           <button
             type="button"
             className={styles.zone}
-            aria-label="Önceki kart"
+            aria-label="Previous card"
             onClick={() => go(index - 1)}
             disabled={index === 0}
           />
           <button
             type="button"
             className={styles.zone}
-            aria-label={isLastCard ? 'Recap arşivine dön' : 'Sonraki kart'}
+            aria-label={isLastCard ? 'Back to Recap archive' : 'Next card'}
             onClick={() => go(index + 1)}
           />
         </div>
@@ -183,7 +183,7 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
           {isLastCard ? (
             <>
               {index + 1} / {total}
-              <span className={styles.footerExitCue}> · sağa dokun, arşive dön</span>
+              <span className={styles.footerExitCue}> · tap right to return to the archive</span>
             </>
           ) : (
             <>

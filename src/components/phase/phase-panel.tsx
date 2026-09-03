@@ -164,7 +164,7 @@ export function PhasePanel({ phase }: PhasePanelProps) {
                 className={styles.primary}
                 onClick={() => close('dismiss')}
               >
-                Anladım
+                Got it
               </button>
             ) : (
               <button

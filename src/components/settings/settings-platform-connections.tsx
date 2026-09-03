@@ -32,11 +32,11 @@ const PLATFORM_COLORS: Record<SettingsPlatformId, string> = {
 }
 
 const ERROR_MESSAGES: Record<string, string> = {
-  spotify_denied: 'Spotify erişimi reddedildi.',
-  spotify_state_mismatch: 'Güvenlik doğrulaması başarısız. Tekrar dene.',
-  spotify_token_failed: 'Spotify token alınamadı. Tekrar dene.',
-  spotify_config: 'Spotify yapılandırması eksik.',
-  spotify_db: 'Bağlantı kaydedilemedi.',
+  spotify_denied: 'Spotify access was denied.',
+  spotify_state_mismatch: 'Security check failed. Try again.',
+  spotify_token_failed: 'Couldn’t get a Spotify token. Try again.',
+  spotify_config: 'Spotify configuration is missing.',
+  spotify_db: 'Connection couldn’t be saved.',
 }
 
 const DISCONNECT_ENDPOINTS: Record<SettingsPlatformId, string> = {
@@ -45,7 +45,7 @@ const DISCONNECT_ENDPOINTS: Record<SettingsPlatformId, string> = {
 
 function formatLastSync(iso: string): string {
   const d = new Date(iso)
-  return d.toLocaleString('tr-TR', {
+  return d.toLocaleString('en-US', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -67,9 +67,9 @@ export function SettingsPlatformConnections({
     const id = requestAnimationFrame(() => {
       if (connectedPlatform) {
         const label = PLATFORM_LABELS[connectedPlatform] ?? connectedPlatform
-        setBanner({ type: 'success', message: `${label} başarıyla bağlandı.` })
+        setBanner({ type: 'success', message: `${label} connected.` })
       } else if (errorCode) {
-        const msg = ERROR_MESSAGES[errorCode] ?? 'Bağlantı sırasında bir hata oluştu.'
+        const msg = ERROR_MESSAGES[errorCode] ?? 'Something went wrong while connecting.'
         setBanner({ type: 'error', message: msg })
       }
     })
@@ -93,7 +93,7 @@ export function SettingsPlatformConnections({
       if (!res.ok) {
         setBanner({
           type: 'error',
-          message: 'Bağlantı kaldırılamadı. Tekrar dene.',
+          message: 'Connection couldn’t be removed. Try again.',
         })
         return
       }
@@ -101,7 +101,7 @@ export function SettingsPlatformConnections({
     } catch {
       setBanner({
         type: 'error',
-        message: 'Bağlantı hatası — tekrar dene.',
+        message: 'Connection error — try again.',
       })
     } finally {
       setBusy(null)
@@ -112,10 +112,9 @@ export function SettingsPlatformConnections({
   return (
     <div className={styles.wrap}>
       <p className={styles.lockNote}>
-        Bağlantıyı kaldırdığında geçmiş dinleme verilerin korunur; yalnızca o
-        platformdan güncelleme durur. Bu platforma bağlı özellikler kilitlenir
-        (kullanılamaz); yeniden bağlayınca açılır. Son bağlantın da dahil tüm
-        bağlantılar kaldırılabilir.
+        Removing a connection keeps your past listening data; only updates from
+        that platform stop. Features tied to that platform lock until you
+        reconnect. Every connection can be removed, including your last one.
       </p>
 
       {banner && (
@@ -135,11 +134,11 @@ export function SettingsPlatformConnections({
 
           let statusText: string
           if (p.connected && p.lastSyncedAt) {
-            statusText = `Son sync: ${formatLastSync(p.lastSyncedAt)}`
+            statusText = `Last sync: ${formatLastSync(p.lastSyncedAt)}`
           } else if (p.connected) {
-            statusText = 'Bağlı'
+            statusText = 'Connected'
           } else {
-            statusText = 'Bağlı değil'
+            statusText = 'Not connected'
           }
 
           return (
@@ -167,9 +166,9 @@ export function SettingsPlatformConnections({
                         size="sm"
                         onClick={() => setConfirmPlatform(p.platform)}
                         disabled={isBusy}
-                        aria-label={`${p.displayName} bağlantısını kaldır`}
+                        aria-label={`Remove ${p.displayName} connection`}
                       >
-                        Bağlantıyı kaldır
+                        Remove connection
                       </Button>
                     ) : (
                       <Button
@@ -177,15 +176,15 @@ export function SettingsPlatformConnections({
                         size="sm"
                         onClick={() => handleConnect()}
                         disabled={isBusy}
-                        aria-label={`${p.displayName} bağla`}
+                        aria-label={`Connect ${p.displayName}`}
                       >
                         {isBusy ? (
                           <>
                             <Loader2 size={14} className="animate-spin" aria-hidden />
-                            Bağlanıyor…
+                            Connecting…
                           </>
                         ) : (
-                          'Bağlan'
+                          'Connect'
                         )}
                       </Button>
                     )}
@@ -198,13 +197,12 @@ export function SettingsPlatformConnections({
                   className={styles.confirm}
                   role="dialog"
                   aria-modal="true"
-                  aria-label={`${p.displayName} bağlantısını kaldırma onayı`}
+                  aria-label={`Confirm removing ${p.displayName} connection`}
                 >
-                  <p className={styles.confirmTitle}>Emin misin?</p>
+                  <p className={styles.confirmTitle}>Are you sure?</p>
                   <p className={styles.confirmBody}>
-                    Geçmiş verilerin korunur, yalnızca bu platformdan güncelleme
-                    durur. Bu platforma bağlı özellikler kilitlenir; yeniden
-                    bağlayınca açılır.
+                    Past data is kept; only updates from this platform stop.
+                    Features tied to it lock until you reconnect.
                   </p>
                   <div className={styles.confirmActions}>
                     <Button
@@ -214,7 +212,7 @@ export function SettingsPlatformConnections({
                       disabled={isBusy}
                       loading={isBusy}
                     >
-                      Evet
+                      Yes
                     </Button>
                     <Button
                       variant="ghost"
@@ -222,7 +220,7 @@ export function SettingsPlatformConnections({
                       onClick={() => setConfirmPlatform(null)}
                       disabled={isBusy}
                     >
-                      Hayır
+                      No
                     </Button>
                   </div>
                 </div>

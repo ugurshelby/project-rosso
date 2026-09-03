@@ -72,14 +72,14 @@ export function SocialClient({
           active={tab === 'match'}
           onClick={() => setTab('match')}
           icon={<Heart size={15} strokeWidth={1.75} aria-hidden />}
-          label="Eşleşme"
+          label="Match"
         />
         <TabButton
           id="requests"
           active={tab === 'requests'}
           onClick={() => setTab('requests')}
           icon={<Inbox size={15} strokeWidth={1.75} aria-hidden />}
-          label="İstekler"
+          label="Requests"
           badge={bekleyenIstek}
         />
         <TabButton

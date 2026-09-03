@@ -1,16 +1,16 @@
 import { z } from 'zod'
 
 /** Giriş/kayıt için ortak alanlar. */
-export const emailSchema = z.string().trim().email('Geçerli bir e-posta gir.')
+export const emailSchema = z.string().trim().email('Enter a valid email.')
 
 export const passwordSchema = z
   .string()
-  .min(8, 'Şifre en az 8 karakter olmalı.')
+  .min(8, 'Password must be at least 8 characters.')
 
 export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  displayName: z.string().trim().min(1, 'Bir görünen ad gir.'),
+  displayName: z.string().trim().min(1, 'Enter a display name.'),
 })
 
 export type RegisterInput = z.infer<typeof registerSchema>
@@ -26,7 +26,7 @@ export function validateRegister(
   if (result.success) {
     return { ok: true, data: result.data }
   }
-  return { ok: false, error: result.error.issues[0]?.message ?? 'Geçersiz bilgi.' }
+  return { ok: false, error: result.error.issues[0]?.message ?? 'Invalid details.' }
 }
 
 /**

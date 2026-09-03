@@ -55,7 +55,7 @@ export function NotificationsScreen() {
   if (offline) {
     return (
       <Screen>
-        <ConnectionLost what="Bildirimler" onRetry={feed.refetch} />
+        <ConnectionLost what="Notifications" onRetry={feed.refetch} />
       </Screen>
     )
   }
@@ -83,9 +83,9 @@ export function NotificationsScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Bildirimler yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load notifications"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={feed.refetch}
         />
       </Screen>
@@ -112,8 +112,8 @@ export function NotificationsScreen() {
           /* §19.7: "hazırlanıyor" değil. Veri beklenmiyor — gerçekten boş. */
           <EmptyState
             icon="notifications-off-outline"
-            title="Yeni bir şey yok"
-            body="Sana mesaj ya da eşleşme isteği geldiğinde burada görürsün."
+            title="Nothing new"
+            body="When a message or match request arrives, you will see it here."
           />
         }
         renderItem={({ item }) => <NotificationRow item={item} onPress={() => ac(item)} />}

@@ -148,7 +148,7 @@ export function AuthPasswordField({
           type="button"
           className={styles.inputAction}
           aria-pressed={visible}
-          aria-label={visible ? 'Şifreyi gizle' : 'Şifreyi göster'}
+          aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => setVisible((v) => !v)}
         >
           {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
@@ -190,10 +190,10 @@ export function RememberRow({
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
-        <span>Beni hatırla</span>
+        <span>Remember me</span>
       </label>
       <a className={styles.link} href={forgotHref}>
-        Şifremi unuttum
+        Forgot password
       </a>
     </div>
   )

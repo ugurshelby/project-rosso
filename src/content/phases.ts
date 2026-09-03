@@ -10,7 +10,7 @@ import type { Phase } from '@/lib/phase/read'
  * ⚠ `href` yalnız VAR OLAN rotalara işaret etmeli (plan §P0.5: kırık link yasak).
  */
 
-export const CONTENT_VERSION = 1
+export const CONTENT_VERSION = 2
 
 export interface PhaseSlide {
   title: string
@@ -29,89 +29,89 @@ export interface PhaseContent {
 
 export const PHASE_CONTENT: Record<Phase, PhaseContent> = {
   1: {
-    heading: 'Rosso’ya hoş geldin',
-    summary: 'Profilin hazır. Sıra müziğini tanımaya geldi.',
+    heading: 'Welcome to Rosso',
+    summary: 'Your profile is ready. Next: get to know your music.',
     slides: [
       {
-        title: 'Önce Spotify’ı bağla',
+        title: 'Connect Spotify first',
         body:
-          'Bağladığın anda çalma listelerin ve son dinlediklerin burada olacak. ' +
-          'Rosso hiçbir şeyi senin adına paylaşmaz.',
+          'Once you connect, your playlists and recently played tracks will be here. ' +
+          'Rosso never shares anything on your behalf.',
         href: '/settings',
-        cta: 'Spotify’ı bağla',
+        cta: 'Connect Spotify',
       },
     ],
   },
 
   2: {
-    heading: 'Spotify bağlandı',
-    summary: 'Artık çalma listelerin ve güncel dinlemelerin Rosso’da.',
+    heading: 'Spotify is connected',
+    summary: 'Your playlists and recent listening are now in Rosso.',
     slides: [
       {
-        title: 'Çalma listelerin hazır',
-        body: 'Listelerini görüntüle, şarkıları incele, beğendiklerini işaretle.',
+        title: 'Your playlists are ready',
+        body: 'Browse your lists, inspect tracks, and mark the ones you like.',
         href: '/playlists',
-        cta: 'Listelerime bak',
+        cta: 'See my playlists',
       },
       {
-        title: 'Geçmişini de getirebilirsin',
+        title: 'You can bring your history too',
         body:
-          'Spotify’dan “Streaming History” dosyanı istersen yıllar öncesine kadar ' +
-          'uzanan dinleme geçmişin açılır: Recap, Zevkin ve Journey.',
+          'If you request your Streaming History file from Spotify, your listening ' +
+          'history opens all the way back: Recap, Taste, and Journey.',
         href: '/data',
-        cta: 'Nasıl indirilir?',
+        cta: 'How do I download it?',
       },
     ],
   },
 
   3: {
-    heading: 'Geçmişin açıldı',
-    summary: 'Dinleme geçmişin işlendi — Rosso artık seni anlatabiliyor.',
+    heading: 'Your history is open',
+    summary: 'Your listening history is processed — Rosso can tell your story now.',
     slides: [
       {
-        title: 'Recap’lerin hazır',
-        body: 'Aylık ve yıllık özetler; hangi dönemde kim olduğunu gösterir.',
+        title: 'Your Recaps are ready',
+        body: 'Monthly and yearly summaries; they show who you were in each period.',
         href: '/recap',
-        cta: 'Recap’lerime bak',
+        cta: 'See my Recaps',
       },
       {
-        title: 'Zevkin',
-        body: 'Tür haritan, dinleme ritmin ve kimlik kartın burada.',
+        title: 'Taste',
+        body: 'Your genre map, listening rhythm, and identity card live here.',
         href: '/taste',
-        cta: 'Zevkimi gör',
+        cta: 'See my Taste',
       },
       {
-        title: 'Dinleme geçmişin',
-        body: 'Şarkı, sanatçı ve albüm bazında istediğin zaman aralığını incele.',
+        title: 'Your listening history',
+        body: 'Explore any time range by track, artist, or album.',
         href: '/gecmis',
-        cta: 'Geçmişime bak',
+        cta: 'See my history',
       },
     ],
   },
 
   4: {
-    heading: 'Tam arşiv açıldı',
-    summary: 'İki dosyan da işlendi — Rosso’nun en derin katmanındasın.',
+    heading: 'The full archive is open',
+    summary: 'Both files are processed — you’re in Rosso’s deepest layer.',
     slides: [
       {
-        title: 'Beğeni yolculuğun',
+        title: 'Your like journey',
         body:
-          'Neyi ne zaman beğendiğin, gözden kaçırdıkların ve tozlu raflarda ' +
-          'kalanlar artık görünür.',
+          'What you liked and when, what you missed, and what’s been sitting ' +
+          'on the dusty shelf are finally visible.',
         href: '/playlists',
-        cta: 'Keşfet',
+        cta: 'Discover',
       },
       {
-        title: 'Çalma listelerinin zaman çizgisi',
-        body: 'Her listenin nasıl büyüdüğünü, hangi şarkının ne zaman eklendiğini gör.',
+        title: 'Playlist timeline',
+        body: 'See how each list grew, and when each track was added.',
         href: '/playlists',
-        cta: 'Listelerime bak',
+        cta: 'See my playlists',
       },
       {
-        title: 'Arka planda çalışanlar',
+        title: 'What runs in the background',
         body:
-          'Bu dosyalar Recap ve öneri motorunu da besliyor. Kimseyle paylaşılmaz, ' +
-          'yalnız senin deneyimini zenginleştirir.',
+          'These files also feed Recap and the recommendation engine. They aren’t shared ' +
+          'with anyone — they only deepen your experience.',
       },
     ],
   },
@@ -120,21 +120,21 @@ export const PHASE_CONTENT: Record<Phase, PhaseContent> = {
 /** Ara durum bantları (plan §P0.3) — panel değil, ince bilgi şeridi. */
 export const PHASE_BANNERS = {
   processing: {
-    title: 'Dosyan işleniyor',
-    body: 'Bu biraz sürebilir. Bittiğinde yeni bölümler kendiliğinden açılacak.',
+    title: 'Your file is being processed',
+    body: 'This can take a little while. New sections will open on their own when it’s done.',
   },
   partialPhase4: {
-    title: 'Bir dosya daha gerekiyor',
+    title: 'One more file is needed',
     body:
-      'Account Data ve Technical Log dosyalarının ikisi de işlendiğinde ' +
-      'beğeni yolculuğu ve çalma listesi zaman çizgisi açılır.',
+      'When both Account Data and Technical Log files are processed, ' +
+      'the like journey and playlist timeline open.',
     href: '/data',
-    cta: 'Dosya yükle',
+    cta: 'Upload file',
   },
   failed: {
-    title: 'Dosya işlenemedi',
-    body: 'Yükleme sırasında bir sorun oldu. Dosyayı tekrar yüklemeyi deneyebilirsin.',
+    title: 'The file couldn’t be processed',
+    body: 'Something went wrong during upload. You can try uploading the file again.',
     href: '/data',
-    cta: 'Tekrar dene',
+    cta: 'Try again',
   },
 } as const

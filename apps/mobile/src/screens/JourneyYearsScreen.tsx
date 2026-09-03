@@ -52,9 +52,9 @@ export function JourneyYearsScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Yolculuk yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load Journey"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void years.refetch()}
         />
       </Screen>
@@ -77,7 +77,7 @@ export function JourneyYearsScreen() {
   if (sorted.length === 0) {
     return (
       <Screen>
-        <PreparingState what="Yolculuğun" />
+        <PreparingState what="Your Journey" />
       </Screen>
     )
   }
@@ -91,10 +91,10 @@ export function JourneyYearsScreen() {
           <View style={styles.immersiveBand}>
             <Text variant="eyebrow" color={colors.accent}>Tam yolculuk</Text>
             <Text variant="body" color={colors.textSecondary} style={styles.immersiveBody}>
-              Yılların, kırılman ve bugünün tek uzun sahnede — dinleme hikâyenin tam hâli.
+              Years, the break, and today in one long scene — the full form of your listening story.
             </Text>
             <Button
-              label="Tam yolculuğu aç"
+              label="Open the full Journey"
               onPress={() => navigation.navigate('JourneyImmersive')}
               style={styles.immersiveBtn}
             />
@@ -150,10 +150,10 @@ const YearCard = React.memo(function YearCard({
 
         {/* Metrikler — 2×2 (3'lü eşit sıra yasağı, §5) */}
         <View style={styles.metrics}>
-          <Metric label="Çalma" value={formatNumber(y.play_count)} />
-          <Metric label="Süre" value={formatMinutesHuman(y.total_minutes)} />
-          <Metric label="Sanatçı" value={formatNumber(y.artist_count)} />
-          <Metric label="Keşif" value={formatPercent(y.discovery_rate)} />
+          <Metric label="Plays" value={formatNumber(y.play_count)} />
+          <Metric label="Time" value={formatMinutesHuman(y.total_minutes)} />
+          <Metric label="Artist" value={formatNumber(y.artist_count)} />
+          <Metric label="Discovery" value={formatPercent(y.discovery_rate)} />
         </View>
 
         {/* O yılın kapakları — yatay şerit (yatay scroll KAB İÇİNDE, §5) */}
@@ -193,7 +193,7 @@ function YearCovers({ covers: input, year }: { covers?: JourneyCoverRow[]; year:
       showsHorizontalScrollIndicator={false}
       style={styles.coverStrip}
       contentContainerStyle={styles.coverStripContent}
-      accessibilityLabel={`${year} yılının öne çıkan kapakları`}
+      accessibilityLabel={`Standout covers from ${year}`}
     >
       {covers.map((c, i) => (
         <CoverArt

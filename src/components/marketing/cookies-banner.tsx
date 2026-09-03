@@ -32,7 +32,7 @@ export function CookiesBanner() {
       }}
       aria-live="polite"
       role="dialog"
-      aria-label="Çerez bildirimi"
+      aria-label="Cookie notice"
     >
       <style>{`
         @keyframes slideUp {

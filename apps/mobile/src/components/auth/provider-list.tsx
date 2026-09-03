@@ -27,7 +27,7 @@ export function ProviderDivider() {
     <View style={styles.divider}>
       <View style={styles.line} />
       <Text variant="label" color={colors.textTertiary} style={styles.dividerLabel}>
-        VEYA
+        OR
       </Text>
       <View style={styles.line} />
     </View>

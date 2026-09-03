@@ -20,11 +20,11 @@ export function UpdatePasswordForm() {
 
     const parsed = passwordSchema.safeParse(password)
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Şifre geçersiz.')
+      setError(parsed.error.issues[0]?.message ?? 'Invalid password.')
       return
     }
     if (password !== confirm) {
-      setError('Şifreler eşleşmiyor — tekrar kontrol et.')
+      setError('Passwords don’t match — check again.')
       return
     }
 
@@ -35,7 +35,7 @@ export function UpdatePasswordForm() {
     })
 
     if (updateError) {
-      setError('Şifre güncellenemedi — bağlantı süresi dolmuş olabilir, yeniden iste.')
+      setError('Password couldn’t be updated — the link may have expired, request a new one.')
       setLoading(false)
       return
     }
@@ -47,13 +47,13 @@ export function UpdatePasswordForm() {
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <div className={styles.brand}>
-        <span className={styles.title}>Yeni şifre belirle</span>
+        <span className={styles.title}>Set a new password</span>
         <span className={styles.subtitle}>En az 8 karakter</span>
       </div>
 
       <AuthPasswordField
         id="password"
-        label="Yeni şifre"
+        label="New password"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
@@ -63,7 +63,7 @@ export function UpdatePasswordForm() {
 
       <AuthPasswordField
         id="confirm"
-        label="Yeni şifre (tekrar)"
+        label="New password (again)"
         value={confirm}
         onChange={setConfirm}
         autoComplete="new-password"
@@ -78,7 +78,7 @@ export function UpdatePasswordForm() {
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Güncelleniyor…' : 'Şifreyi güncelle'}
+        {loading ? 'Updating…' : 'Update password'}
       </button>
     </form>
   )

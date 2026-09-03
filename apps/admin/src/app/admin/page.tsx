@@ -112,9 +112,9 @@ export default async function AdminDashboardPage() {
   // Cron sağlığı — en kritik ölçüt. Beklenen tur aralıkları:
   // export/enrichment sürekli (2s), recently-played saatlik (3s), playlist yenileme 12s.
   const cronChecks: Array<{ label: string; status: StatusResult }> = [
-    { label: 'Zenginleştirme', status: cronStatus(stats.lastEnrichmentRun, { maxAgeHours: 2, label: 'Zenginleştirme' }) },
+    { label: 'Enrichment', status: cronStatus(stats.lastEnrichmentRun, { maxAgeHours: 2, label: 'Enrichment' }) },
     { label: 'Export', status: cronStatus(stats.lastExportRun, { maxAgeHours: 2, label: 'Export' }) },
-    { label: 'Spotify canlı takip', status: cronStatus(stats.platformSyncRuns.spotifyRecentlyPlayed, { maxAgeHours: 3, label: 'Spotify canlı takip' }) },
+    { label: 'Spotify live follow', status: cronStatus(stats.platformSyncRuns.spotifyRecentlyPlayed, { maxAgeHours: 3, label: 'Spotify live follow' }) },
     { label: 'Playlist yenileme', status: cronStatus(stats.platformSyncRuns.playlistRefresh, { maxAgeHours: 26, label: 'Playlist yenileme' }) },
   ]
   const worstCron = cronChecks.reduce<StatusResult['level']>((worst, c) => {
@@ -124,7 +124,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div style={{ maxWidth: '900px' }}>
-      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>Sistem Göstergesi</h1>
+      <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '24px' }}>System dashboard</h1>
 
       {/* ── D6: Worker canlı durumu. En üstte, çünkü worker düştüyse aşağıdaki
           tüm sayılar bayat demektir — önce bunu bilmeli. ── */}
@@ -161,35 +161,35 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px', marginBottom: '32px' }}>
-        <StatCard label="Kullanıcılar" value={stats.users.total} dim={`+${stats.users.todayCount} bugün`} />
-        <StatCard label="Dinleme olayları" value={stats.playEvents.total.toLocaleString('tr-TR')} />
-        <StatCard label="Parçalar" value={stats.tracks.total.toLocaleString('tr-TR')} />
+        <StatCard label="Users" value={stats.users.total} dim={`+${stats.users.todayCount} today`} />
+        <StatCard label="Listen events" value={stats.playEvents.total.toLocaleString('en-US')} />
+        <StatCard label="Tracks" value={stats.tracks.total.toLocaleString('en-US')} />
         <StatCard
-          label="Tür tamamlanma"
+          label="Genre completion"
           value={`${enrichmentPct}%`}
-          dim={`${stats.tracks.withGenres.toLocaleString('tr-TR')} / ${stats.tracks.total.toLocaleString('tr-TR')}`}
+          dim={`${stats.tracks.withGenres.toLocaleString('en-US')} / ${stats.tracks.total.toLocaleString('en-US')}`}
           status={genreStatus}
         />
         <StatCard
-          label="Tür başarısız"
-          value={stats.tracks.failedAt.toLocaleString('tr-TR')}
+          label="Genre failed"
+          value={stats.tracks.failedAt.toLocaleString('en-US')}
           status={failureStatus}
         />
         <StatCard
-          label="İçe aktarma (toplam)"
+          label="Imports (total)"
           value={stats.exports.total}
-          dim={`${stats.exports.failed} hatalı`}
+          dim={`${stats.exports.failed} failed`}
           status={exportStatus}
         />
         <StatCard
           label="Kuyruk"
           value={stats.exports.queued}
-          dim={`${stats.exports.processing} işlemde`}
+          dim={`${stats.exports.processing} in progress`}
         />
         <StatCard
-          label="API cezaları"
+          label="API penalties"
           value={activeCooldowns}
-          dim={`${stats.cooldowns.length} kayıt`}
+          dim={`${stats.cooldowns.length} records`}
           status={coolStatus}
         />
       </div>
@@ -199,7 +199,7 @@ export default async function AdminDashboardPage() {
           "sorun yok" değil. ── */}
       <section style={{ marginBottom: '32px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
-          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', margin: 0 }}>Cron Sağlığı</h2>
+          <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', margin: 0 }}>Cron health</h2>
           <span
             style={{
               fontSize: '9px',
@@ -238,7 +238,7 @@ export default async function AdminDashboardPage() {
 
       <div style={{ marginBottom: '32px' }}>
         <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '6px' }}>
-          Genre zenginleştirme — {enrichmentPct}% ({stats.tracks.pending} bekliyor, {stats.tracks.failedAt} başarısız)
+          Genre enrichment — {enrichmentPct}% ({stats.tracks.pending} pending, {stats.tracks.failedAt} failed)
         </div>
         <div style={{ height: '4px', backgroundColor: 'var(--admin-border)', borderRadius: '2px' }}>
           <div style={{ height: '100%', width: `${enrichmentPct}%`, backgroundColor: 'var(--admin-accent)', borderRadius: '2px' }} />
@@ -249,7 +249,7 @@ export default async function AdminDashboardPage() {
       <section style={{ marginBottom: '32px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '12px' }}>
           <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', margin: 0 }}>
-            Spotify Erişimi
+            Spotify access
           </h2>
           <span
             style={{
@@ -259,19 +259,19 @@ export default async function AdminDashboardPage() {
               color: spotify.capacity.full ? '#ef4444' : 'var(--admin-accent)',
             }}
           >
-            {spotify.capacity.used}/{spotify.capacity.limit} dolu
+            {spotify.capacity.used}/{spotify.capacity.limit} filled
           </span>
           {spotify.capacity.pending > 0 && (
             <span style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>
-              {spotify.capacity.pending} bekliyor
+              {spotify.capacity.pending} waiting
             </span>
           )}
         </div>
 
         {spotify.capacity.full && (
           <div style={{ fontSize: '12px', color: '#ef4444', marginBottom: '10px' }}>
-            Dev Mode kontenjanı doldu. Yeni kullanıcı eklemek için ya birini
-            çıkarmalısın ya da Extended Access başvurusu yapmalısın.
+            Dev Mode quota is full. Remove someone before adding a new user,
+            or apply for Extended Access.
           </div>
         )}
 
@@ -279,21 +279,21 @@ export default async function AdminDashboardPage() {
       </section>
 
       <section style={{ marginBottom: '32px' }}>
-        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Worker Nabzı</h2>
+        <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>Worker pulse</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
           {[
-            { label: 'Son içe aktarma', run: stats.lastExportRun },
-            { label: 'Son zenginleştirme', run: stats.lastEnrichmentRun },
+            { label: 'Last import', run: stats.lastExportRun },
+            { label: 'Last enrichment', run: stats.lastEnrichmentRun },
           ].map(({ label, run }) => (
             <div key={label} style={{ border: '1px solid var(--admin-border)', borderRadius: '6px', padding: '12px 16px', backgroundColor: 'var(--admin-surface)' }}>
               <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginBottom: '6px' }}>{label}</div>
               {run ? (
                 <>
                   <div style={{ fontWeight: 500 }}>
-                    {run.outcome === 'success' ? 'Başarılı' : run.outcome === 'error' ? 'Hata' : run.outcome}
+                    {run.outcome === 'success' ? 'Success' : run.outcome === 'error' ? 'Error' : run.outcome}
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--admin-text-dim)', marginTop: '4px' }}>
-                    {new Date(run.created_at).toLocaleString('tr-TR')}
+                    {new Date(run.created_at).toLocaleString('en-US')}
                   </div>
                 </>
               ) : (
@@ -309,20 +309,20 @@ export default async function AdminDashboardPage() {
       {stats.cooldowns.length > 0 && (
         <section style={{ marginBottom: '32px' }}>
           <h2 style={{ fontSize: '14px', color: 'var(--admin-text-dim)', marginBottom: '4px' }}>
-            API Kotaları
+            API quotas
           </h2>
           <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '12px' }}>
             {activeCooldowns === 0
-              ? 'Şu an bloklu sağlayıcı yok.'
-              : `${activeCooldowns} sağlayıcı şu an bloklu.`}
+              ? 'No providers blocked right now.'
+              : `${activeCooldowns} providers are blocked right now.`}
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
             <thead>
               <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Sağlayıcı</th>
-                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Durum</th>
-                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Açılma</th>
-                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>429 sayısı</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Provider</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Status</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Opens</th>
+                <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>429 count</th>
                 <th style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>Neden</th>
               </tr>
             </thead>
@@ -334,10 +334,10 @@ export default async function AdminDashboardPage() {
                 >
                   <td style={{ padding: '8px', fontFamily: 'monospace' }}>{c.provider}</td>
                   <td style={{ padding: '8px', color: c.active ? '#ef4444' : 'var(--admin-text-dim)' }}>
-                    {c.active ? 'Bloklu' : 'Geçmiş'}
+                    {c.active ? 'Bloklu' : 'History'}
                   </td>
                   <td style={{ padding: '8px', color: c.active ? 'var(--admin-text)' : 'var(--admin-text-dim)' }}>
-                    {new Date(c.blocked_until).toLocaleString('tr-TR')}
+                    {new Date(c.blocked_until).toLocaleString('en-US')}
                   </td>
                   <td
                     style={{
@@ -347,11 +347,11 @@ export default async function AdminDashboardPage() {
                     }}
                     title={
                       c.hit_count > 100
-                        ? 'Yüksek: istek hızımız sağlayıcının toleransının üstünde olabilir.'
+                        ? 'High: our request rate may be above the provider’s tolerance.'
                         : undefined
                     }
                   >
-                    {c.hit_count.toLocaleString('tr-TR')}
+                    {c.hit_count.toLocaleString('en-US')}
                   </td>
                   <td style={{ padding: '8px', color: 'var(--admin-text-dim)' }}>{c.reason}</td>
                 </tr>

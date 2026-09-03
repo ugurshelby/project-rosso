@@ -5,23 +5,23 @@ import { AuthShell } from '../auth-shell'
 import { ProviderButtons } from '@/components/auth/provider-buttons'
 
 export const metadata: Metadata = {
-  title: 'Giriş yap',
+  title: 'Sign in',
 }
 
 export default function LoginPage() {
   return (
     <AuthShell
-      eyebrow="Güvenli giriş"
+      eyebrow="Secure sign-in"
       title={
         <>
-          Müzik
+          Music
           <br />
-          arşivine
+          archive
           <br />
-          giriş
+          sign-in
         </>
       }
-      feature="Müzik geçmişini üç platformda bir araya getir — taşı, analiz et, paylaş."
+      feature="Bring your music history together across three platforms — move, recap, share."
     >
       <Suspense>
         <LoginForm />

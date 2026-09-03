@@ -19,7 +19,7 @@ export function ForgotPasswordForm() {
 
     const parsed = emailSchema.safeParse(email)
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Geçerli bir e-posta gir.')
+      setError(parsed.error.issues[0]?.message ?? 'Enter a valid email.')
       return
     }
 
@@ -32,7 +32,7 @@ export function ForgotPasswordForm() {
 
     // Güvenlik: e-posta kayıtlı olsun olmasın aynı onay gösterilir (enumeration önleme)
     if (resetError) {
-      setError('İstek gönderilemedi — biraz sonra tekrar dene.')
+      setError('The request couldn’t be sent — try again in a bit.')
       setLoading(false)
       return
     }
@@ -45,14 +45,14 @@ export function ForgotPasswordForm() {
     return (
       <div className={styles.form}>
         <div className={styles.brand}>
-          <span className={styles.title}>E-postanı kontrol et</span>
+          <span className={styles.title}>Check your email</span>
         </div>
         <p className={styles.success}>
-          Eğer <strong>{email}</strong> bir hesaba bağlıysa, şifre sıfırlama
-          bağlantısını gönderdik. Bağlantıya tıklayıp yeni şifreni belirle.
+          If <strong>{email}</strong> is tied to an account, we sent a password
+          reset link. Open it to choose a new password.
         </p>
         <Link className={styles.linkAccent} href="/login">
-          Giriş sayfasına dön
+          Back to sign in
         </Link>
       </div>
     )
@@ -61,20 +61,20 @@ export function ForgotPasswordForm() {
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <div className={styles.brand}>
-        <span className={styles.title}>Şifreni mi unuttun?</span>
-        <span className={styles.subtitle}>Sıfırlama bağlantısı gönderelim</span>
+        <span className={styles.title}>Forgot your password?</span>
+        <span className={styles.subtitle}>We’ll send a reset link</span>
       </div>
 
       <AuthField
         id="email"
-        label="E-posta"
+        label="Email"
         icon="email"
         type="email"
         autoComplete="email"
         value={email}
         onChange={setEmail}
         disabled={loading}
-        placeholder="sen@ornek.com"
+        placeholder="you@example.com"
       />
 
       {error && (
@@ -84,13 +84,13 @@ export function ForgotPasswordForm() {
       )}
 
       <button className={styles.submit} type="submit" disabled={loading}>
-        {loading ? 'Gönderiliyor…' : 'Sıfırlama bağlantısı gönder'}
+        {loading ? 'Sending…' : 'Send reset link'}
       </button>
 
       <p className={styles.switchLine}>
-        Şifreni hatırladın mı?{' '}
+        Remember your password?{' '}
         <Link className={styles.linkAccent} href="/login">
-          Giriş yap
+          Sign in
         </Link>
       </p>
     </form>

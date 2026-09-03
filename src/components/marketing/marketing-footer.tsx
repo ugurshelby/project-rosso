@@ -5,16 +5,16 @@ export function MarketingFooter() {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerInner}>
-        <span className={styles.footerNote}>© 2026 Rosso — müzik geçmişin</span>
+        <span className={styles.footerNote}>© 2026 Rosso — your music history</span>
         <div className={styles.footerLinks}>
           <Link href="/privacy" className={styles.footerLink}>
-            Gizlilik
+            Privacy
           </Link>
           <Link href="/help" className={styles.footerLink}>
-            Yardım
+            Help
           </Link>
           <Link href="/login" prefetch={false} className={styles.footerLink}>
-            Giriş yap
+            Sign in
           </Link>
         </div>
       </div>

@@ -20,7 +20,7 @@ function formatMinutes(minutes: number | undefined): string | null {
 export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
   return (
     <div className={styles.card}>
-      <span className={styles.label}>En Çok Dinlenen</span>
+      <span className={styles.label}>Most played</span>
 
       {topArtist ? (
         <div className={styles.artistBlock}>
@@ -41,13 +41,13 @@ export function TopArtistCard({ topArtist, topSong }: TopArtistCardProps) {
               </Link>
             </p>
             <p className={styles.artistSub}>
-              {topArtist.sublabel ?? 'Sanatçı'}
+              {topArtist.sublabel ?? 'Artist'}
               {formatMinutes(topArtist.minutesPlayed) && ` · ${formatMinutes(topArtist.minutesPlayed)}`}
             </p>
           </div>
         </div>
       ) : (
-        <p className={styles.empty}>Henüz veri yok</p>
+        <p className={styles.empty}>No data yet</p>
       )}
 
       {topSong && (

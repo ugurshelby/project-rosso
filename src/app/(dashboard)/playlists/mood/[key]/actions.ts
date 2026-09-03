@@ -23,7 +23,7 @@ export async function moodGizlenenleriKaydet(
   moodKey: string,
   hiddenTrackIds: string[],
 ): Promise<Sonuc> {
-  if (!moodByKey(moodKey)) return { ok: false, hata: 'Geçersiz an anahtarı.' }
+  if (!moodByKey(moodKey)) return { ok: false, hata: 'Invalid moment key.' }
 
   try {
     const supabase = await createClient()
@@ -37,7 +37,7 @@ export async function moodGizlenenleriKaydet(
     return { ok: true }
   } catch (err) {
     console.error('[mood] gizlenenler kaydedilemedi:', err)
-    return { ok: false, hata: 'Değişiklik kaydedilemedi. Tekrar dene.' }
+    return { ok: false, hata: 'Couldn’t save the change. Try again.' }
   }
 }
 
@@ -53,7 +53,7 @@ export async function moodExportDamgala(
   moodKey: string,
   playlistId?: string,
 ): Promise<Sonuc> {
-  if (!moodByKey(moodKey)) return { ok: false, hata: 'Geçersiz an anahtarı.' }
+  if (!moodByKey(moodKey)) return { ok: false, hata: 'Invalid moment key.' }
 
   try {
     const supabase = await createClient()
@@ -83,7 +83,7 @@ export async function moodHaftalikSenkronAyarla(
   moodKey: string,
   enabled: boolean,
 ): Promise<Sonuc> {
-  if (!moodByKey(moodKey)) return { ok: false, hata: 'Geçersiz an anahtarı.' }
+  if (!moodByKey(moodKey)) return { ok: false, hata: 'Invalid moment key.' }
 
   try {
     const supabase = await createClient()
@@ -97,6 +97,6 @@ export async function moodHaftalikSenkronAyarla(
     return { ok: true }
   } catch (err) {
     console.error('[mood] haftalık senkron ayarlanamadı:', err)
-    return { ok: false, hata: 'Değişiklik kaydedilemedi. Tekrar dene.' }
+    return { ok: false, hata: 'Couldn’t save the change. Try again.' }
   }
 }

@@ -40,10 +40,10 @@ export function ShareButton({
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
-      toast('success', 'Profil bağlantısı kopyalandı.')
+      toast('success', 'Profile link copied.')
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast('error', 'Bağlantı kopyalanamadı.')
+      toast('error', 'Couldn’t copy the link.')
     }
   }
 
@@ -52,10 +52,10 @@ export function ShareButton({
       type="button"
       className={`${styles.share} ${variant === 'ghost' ? styles.ghost : styles.solid}`}
       onClick={onShare}
-      aria-label="Profili paylaş"
+      aria-label="Share profile"
     >
       {copied ? <Check size={16} strokeWidth={1.8} /> : <Share2 size={16} strokeWidth={1.5} />}
-      <span>{copied ? 'Kopyalandı' : 'Paylaş'}</span>
+      <span>{copied ? 'Copied' : 'Share'}</span>
     </button>
   )
 }

@@ -26,10 +26,10 @@ const GenerateSchema = z.object({
      kesiyor; buradaki sınır sunucuyu kötü niyetli büyük gövdeden korur). */
   coverImage: z
     .string()
-    .regex(/^data:image\/(jpeg|png);base64,/, 'Kapak JPEG veya PNG olmalı')
+    .regex(/^data:image\/(jpeg|png);base64,/, 'Cover must be JPEG or PNG')
     .max(350_000)
     .optional(),
-}).refine((d) => d.from <= d.to, { message: 'from, to tarihinden büyük olamaz', path: ['from'] })
+}).refine((d) => d.from <= d.to, { message: 'from cannot be after to', path: ['from'] })
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient()
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   const limit = checkRateLimit(`playlist-generate:${user.id}`, PAHALI_URETIM_LIMIT.limit, PAHALI_URETIM_LIMIT.windowMs)
   if (!limit.allowed) {
     return NextResponse.json(
-      { error: 'Çok sık denedin, biraz bekle.' },
+      { error: 'You tried too often — wait a bit.' },
       { status: 429, headers: { 'Retry-After': String(rateLimitRetryAfterSeconds(limit.resetAt)) } },
     )
   }
@@ -55,17 +55,17 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const parsed = GenerateSchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Geçersiz giriş', details: parsed.error.flatten() }, { status: 422 })
+    return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 422 })
   }
 
   try {
     const result = await generateManualPlaylist(user.id, parsed.data)
     if (!result.ok && result.totalTracks === 0) {
-      return NextResponse.json({ error: 'Bu aralıkta dinleme bulunamadı' }, { status: 404 })
+      return NextResponse.json({ error: 'No listens found in this range' }, { status: 404 })
     }
     return NextResponse.json({ result })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Playlist oluşturulamadı'
+    const message = err instanceof Error ? err.message : 'Playlist couldn’t be created'
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

@@ -59,8 +59,8 @@ export default async function PlatformsPage({ searchParams }: PlatformsPageProps
   return (
     <>
       <PageHeader
-        title="Platform Bağlantıları"
-        subtitle="Spotify hesabını bağla"
+        title="Platform connections"
+        subtitle="Connect your Spotify account"
       />
       <PlatformConnectionsSection
         platforms={platforms}

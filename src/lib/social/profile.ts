@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { getProfileData, type ProfileData } from '@/lib/profile/queries'
 import { getPhaseState } from '@/lib/phase/read'
 import { isUuid } from '@/lib/security/route-params'
+import { displayIdentityWord } from '@/lib/social/identity-word-meanings'
 
 // ---------------------------------------------------------------------------
 // FAZ SOCIAL S3 — Public profil okuma katmanı (server-only).
@@ -417,9 +418,10 @@ export async function getPublicProfile(username: string): Promise<PublicProfile>
       bio: prof.bio,
       gender: prof.gender,
       age: prof.age,
-      identityWords:
+      identityWords: (
         (tasteRes.data as Array<{ identity_words: string[] | null }> | null)?.[0]
-          ?.identity_words ?? [],
+          ?.identity_words ?? []
+      ).map(displayIdentityWord),
       topArtists,
       topTracks,
       listeningMinutes,

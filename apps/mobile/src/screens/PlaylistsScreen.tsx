@@ -103,7 +103,7 @@ export function PlaylistsScreen() {
        *   ikincil sıralama bunu deterministik yapar.
        */
       return copy.sort(
-        (a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name, 'tr'),
+        (a, b) => b.trackCount - a.trackCount || a.name.localeCompare(b.name, 'en'),
       )
     }
 
@@ -118,11 +118,11 @@ export function PlaylistsScreen() {
        */
       return copy.sort(
         (a, b) =>
-          sonHareketZamani(b) - sonHareketZamani(a) || a.name.localeCompare(b.name, 'tr'),
+          sonHareketZamani(b) - sonHareketZamani(a) || a.name.localeCompare(b.name, 'en'),
       )
     }
 
-    return copy.sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+    return copy.sort((a, b) => a.name.localeCompare(b.name, 'en'))
   }, [list, sort])
 
   const totalTracks = useMemo(
@@ -202,9 +202,9 @@ export function PlaylistsScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Listeler yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load playlists"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void playlists.refetch()}
         />
       </Screen>
@@ -213,9 +213,9 @@ export function PlaylistsScreen() {
 
   const header = (
     <View>
-      <Text variant="eyebrow">Kütüphanen</Text>
+      <Text variant="eyebrow">Your library</Text>
       <Text variant="display" style={styles.title}>
-        Çalma Listeleri
+        Playlists
       </Text>
 
       {/* ── ÜÇ KART: Create · Mood · Liked (Efendim kararı, 2026-08-07) ──
@@ -226,20 +226,20 @@ export function PlaylistsScreen() {
         <HeroCard
           icon="add"
           title="Create"
-          desc="Oluştur · otomasyon"
+          desc="Create · automation"
           onPress={() => navigation.navigate('CreatePlaylist')}
         />
         <HeroCard
           icon="sparkles"
           title="Mood"
-          desc="Gününün senleri"
+          desc="Your songs of the day"
           mood
           onPress={() => navigation.navigate('Mood')}
         />
         <HeroCard
           icon="heart"
           title="Liked"
-          desc="Beğendiklerin"
+          desc="Liked"
           onPress={() => navigation.navigate('LikedSongs')}
         />
       </View>
@@ -247,8 +247,8 @@ export function PlaylistsScreen() {
       {playlists.isLoading ? null : list.length > 0 ? (
         <>
           <View style={styles.tileRow}>
-            <StatTile value={formatNumber(list.length)} label="Liste" style={styles.tile} />
-            <StatTile value={formatNumber(totalTracks)} label="Şarkı" style={styles.tile} />
+            <StatTile value={formatNumber(list.length)} label="Lists" style={styles.tile} />
+            <StatTile value={formatNumber(totalTracks)} label="Song" style={styles.tile} />
           </View>
 
           {/* ── FAZ 15.4: ARAMA ──
@@ -259,10 +259,10 @@ export function PlaylistsScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Listelerinde ara"
+              placeholder="Search your playlists"
               placeholderTextColor={colors.textTertiary}
               style={styles.searchInput}
-              accessibilityLabel="Listelerde ara"
+              accessibilityLabel="Search playlists"
               returnKeyType="search"
               autoCorrect={false}
             />
@@ -270,7 +270,7 @@ export function PlaylistsScreen() {
               <Pressable
                 onPress={() => setQuery('')}
                 accessibilityRole="button"
-                accessibilityLabel="Aramayı temizle"
+                accessibilityLabel="Clear search"
                 hitSlop={12}
               >
                 <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
@@ -280,12 +280,12 @@ export function PlaylistsScreen() {
 
           <View style={styles.sortWrap}>
             <SegmentedControl
-              label="Sıralama"
+              label="Sort"
               value={sort}
               onChange={setSort}
               options={[
-                { value: 'name', label: 'Ada göre' },
-                { value: 'size', label: 'Boyuta göre' },
+                { value: 'name', label: 'By name' },
+                { value: 'size', label: 'By size' },
                 { value: 'recent', label: 'Yeni' },
               ]}
             />
@@ -302,7 +302,7 @@ export function PlaylistsScreen() {
                 disabled={Boolean(query.trim())}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: klasorluGorunum, disabled: Boolean(query.trim()) }}
-                accessibilityLabel="Yıl klasörleri"
+                accessibilityLabel="Year folders"
                 hitSlop={10}
                 /* K2: görünüm modu değişimi — seçim haptiği (§13.1). */
                 onPressIn={() => haptics.selection()}
@@ -322,7 +322,7 @@ export function PlaylistsScreen() {
                   variant="eyebrow"
                   color={klasorluGorunum ? colors.accent : colors.textTertiary}
                 >
-                  Yıllar
+                  Years
                 </Text>
               </Pressable>
             ) : null}
@@ -357,16 +357,16 @@ export function PlaylistsScreen() {
                  kullanıcının 142 listesi var. Farklı durum, farklı metin. */
               <EmptyState
                 icon="search-outline"
-                title="Eşleşen liste yok"
-                body={`"${query.trim()}" için sonuç bulunamadı. Başka bir ad dene.`}
-                action="Aramayı temizle"
+                title="No matching playlists"
+                body={`No results for "${query.trim()}". Try another name.`}
+                action="Clear search"
                 onAction={() => setQuery('')}
               />
             ) : (
               <EmptyState
                 icon="list-outline"
-                title="Henüz çalma listen yok"
-                body="Spotify hesabın bağlandığında listelerin burada görünür."
+                title="No playlists yet"
+                body="Your lists show up here once your Spotify account is connected."
               />
             )
           }
@@ -424,8 +424,8 @@ function PlaylistItem({
 }) {
   const synced = formatRelativeTime(playlist.syncedAt)
   const subtitle = [
-    `${formatNumber(playlist.trackCount)} şarkı`,
-    synced ? `${synced} eşitlendi` : null,
+    `${formatNumber(playlist.trackCount)} songs`,
+    synced ? `${synced} synced` : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -527,8 +527,8 @@ const YilKlasoru = React.memo(function YilKlasoru({
       onPressIn={() => haptics.selection()}
       accessibilityRole="button"
       accessibilityState={{ expanded: !kapali }}
-      accessibilityLabel={`${yil} klasörü, ${adet} liste`}
-      accessibilityHint={kapali ? 'Aç' : 'Kapat'}
+      accessibilityLabel={`${yil} folder, ${adet} playlists`}
+      accessibilityHint={kapali ? 'Open' : 'Close'}
       style={({ pressed }) => [styles.folderRow, pressed && styles.pressed]}
     >
       <Ionicons

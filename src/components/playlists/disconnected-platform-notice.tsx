@@ -41,7 +41,7 @@ export function DisconnectedPlatformNotice({ platforms }: DisconnectedPlatformNo
         otomatik listelerin oluşmuyor.
       </p>
       <Link href="/settings/platforms" className={styles.disconnectAction}>
-        Yeniden bağla
+        Reconnect
       </Link>
     </div>
   )

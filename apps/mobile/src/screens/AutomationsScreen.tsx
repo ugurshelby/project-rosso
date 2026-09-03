@@ -39,9 +39,9 @@ export function AutomationsScreen() {
       <Screen>
         <EmptyState
           tone="error"
-          title="Otomasyonlar yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load automations"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void automations.refetch()}
         />
       </Screen>
@@ -72,8 +72,8 @@ export function AutomationsScreen() {
         ) : !hasAnything ? (
           <EmptyState
             icon="repeat-outline"
-            title="Henüz otomasyon kurmadın"
-            body="Otomatik aylık/yıllık listeler Rosso web'den kurulur."
+            title="You have not set up automations yet"
+            body="Automatic monthly/yearly lists are set up on the Rosso website."
           />
         ) : (
           <>
@@ -81,21 +81,21 @@ export function AutomationsScreen() {
             <SectionHeader title="Otomatik listeler" />
             <CinematicCard bezel>
               <RuleRow
-                title="Ayın en çok dinlenenleri"
-                subtitle="Her ay başında güncellenir"
+                title="This month's most played"
+                subtitle="Updates at the start of each month"
                 rule={data?.monthly ?? null}
               />
               <Divider />
               <RuleRow
-                title="Yılın en çok dinlenenleri"
-                subtitle="Her yıl sonunda güncellenir"
+                title="The year’s most played"
+                subtitle="Updates at the end of each year"
                 rule={data?.yearly ?? null}
               />
             </CinematicCard>
 
             <Text variant="label" color={colors.textTertiary} style={styles.note}>
-              Kuralları açıp kapatmak ve yeni kural kurmak Rosso web üzerinden
-              yapılır — bu işlemler Spotify hesabına liste yazar.
+              Turning rules on and off and creating new ones is done on the Rosso website
+              — those actions write playlists to your Spotify account.
             </Text>
           </>
         )}
@@ -116,10 +116,10 @@ function RuleRow({
   const enabled = Boolean(rule?.enabled)
   const detail = rule
     ? [
-        `${formatNumber(rule.trackCount)} şarkı`,
-        rule.lastRunAt ? `${formatRelativeTime(rule.lastRunAt)} çalıştı` : 'Henüz çalışmadı',
+        `${formatNumber(rule.trackCount)} songs`,
+        rule.lastRunAt ? `ran ${formatRelativeTime(rule.lastRunAt)}` : 'Has not run yet',
       ].join(' · ')
-    : 'Kurulmadı'
+    : 'Not set up'
 
   return (
     <View style={styles.ruleRow}>
@@ -131,7 +131,7 @@ function RuleRow({
           </Text>
         </View>
         <StatusPill
-          label={rule ? (enabled ? 'Açık' : 'Kapalı') : 'Yok'}
+          label={rule ? (enabled ? 'On' : 'Off') : 'Yok'}
           tone={rule ? (enabled ? 'active' : 'neutral') : 'neutral'}
         />
       </View>

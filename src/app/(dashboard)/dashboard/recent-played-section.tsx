@@ -17,12 +17,12 @@ interface RecentPlay {
 function formatRelativeTime(isoString: string): string {
   const diff = Date.now() - new Date(isoString).getTime()
   const m = Math.floor(diff / 60000)
-  if (m < 1) return 'Az önce'
-  if (m < 60) return `${m}dk önce`
+  if (m < 1) return 'Just now'
+  if (m < 60) return `${m}m ago`
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h} sa önce`
+  if (h < 24) return `${h}h ago`
   const d = Math.floor(h / 24)
-  return `${d}g önce`
+  return `${d}d ago`
 }
 
 /**
@@ -45,7 +45,7 @@ export function RecentPlayedSection({ plays }: { plays: RecentPlay[] }) {
   return (
     <section className={styles.recentPlayedSection}>
       {/* <span> → <h2>: görünüm aynı, ekran okuyucu başlıklar arası gezinebiliyor (Ş-14). */}
-      <h2 className={styles.sectionLabel}>Son Dinlenenler</h2>
+      <h2 className={styles.sectionLabel}>Recently played</h2>
       <div className={styles.recentList} style={{ marginTop: 'var(--space-4)' }}>
         {plays.map((play, i) => (
           <div

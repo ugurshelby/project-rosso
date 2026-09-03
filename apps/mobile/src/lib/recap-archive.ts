@@ -14,10 +14,45 @@ export function recapYearOf(label: string): string {
   return parts[parts.length - 1]!
 }
 
-/** 'Mayıs 2026' → 'Mayıs' */
+const MONTH_DISPLAY: Record<string, string> = {
+  ocak: 'January',
+  şubat: 'February',
+  subat: 'February',
+  mart: 'March',
+  nisan: 'April',
+  mayıs: 'May',
+  mayis: 'May',
+  haziran: 'June',
+  temmuz: 'July',
+  ağustos: 'August',
+  agustos: 'August',
+  eylül: 'September',
+  eylul: 'September',
+  ekim: 'October',
+  kasım: 'November',
+  kasim: 'November',
+  aralık: 'December',
+  aralik: 'December',
+  january: 'January',
+  february: 'February',
+  march: 'March',
+  april: 'April',
+  may: 'May',
+  june: 'June',
+  july: 'July',
+  august: 'August',
+  september: 'September',
+  october: 'October',
+  november: 'November',
+  december: 'December',
+}
+
+/** 'Mayıs 2026' → 'May' · 'July 2026' → 'July' */
 export function recapMonthOf(label: string): string {
   const parts = label.trim().split(/\s+/)
-  return parts.length > 1 ? parts.slice(0, -1).join(' ') : label
+  const raw = parts.length > 1 ? parts.slice(0, -1).join(' ') : label
+  const mapped = MONTH_DISPLAY[raw.toLocaleLowerCase('tr')]
+  return mapped ?? raw
 }
 
 export function buildRecapYearSections(

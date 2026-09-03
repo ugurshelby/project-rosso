@@ -18,7 +18,7 @@ export async function GET(
 
   if (userId !== 'me' && userId !== user.id) {
     return NextResponse.json(
-      { error: 'Yalnızca kendi profilini görüntüleyebilirsin.' },
+      { error: 'You can only view your own profile.' },
       { status: 403 },
     )
   }

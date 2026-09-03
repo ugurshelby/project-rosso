@@ -65,8 +65,8 @@ export function ListeningsContent({ period, summary, topTracks, topArtists }: Li
         ) : (
           <div className={styles.emptyState}>
             <p className={styles.emptyStateText}>
-              Bu dönem için henüz veri yok.{' '}
-              <Link href="/data" className={styles.emptyStateLink}>Veri yükle</Link>
+              No data for this period yet.{' '}
+              <Link href="/data" className={styles.emptyStateLink}>Upload data</Link>
             </p>
           </div>
         )}

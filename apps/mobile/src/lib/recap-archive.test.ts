@@ -33,7 +33,7 @@ describe('recapYearOf', () => {
 
 describe('recapMonthOf', () => {
   it('ay adını döner', () => {
-    expect(recapMonthOf('Mayıs 2026')).toBe('Mayıs')
+    expect(recapMonthOf('Mayıs 2026')).toBe('May')
   })
 })
 

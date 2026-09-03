@@ -40,7 +40,7 @@ export function OfflineBanner() {
       accessibilityLiveRegion="polite"
     >
       <Text variant="label" color={colors.textPrimary}>
-        Bağlantı yok — son kayıtlı veriler gösteriliyor
+        No connection — showing last saved data
       </Text>
     </View>
   )

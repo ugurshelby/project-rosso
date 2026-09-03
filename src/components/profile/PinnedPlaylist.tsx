@@ -41,7 +41,7 @@ function PlaylistLink({
       className={`${styles.playlistMeta} ${styles.playlistMetaLink}`}
       // Ekran okuyucu "yeni sekmede açılır" bilgisini almalı; ok simgesi
       // aria-hidden olduğu için bunu metne taşıyoruz.
-      aria-label={`Bu çalma listesini ${platformAdi}'ta aç (yeni sekmede)`}
+      aria-label={`Open this playlist on ${platformAdi} (opens in a new tab)`}
     >
       {children}
     </a>
@@ -56,7 +56,7 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
     return (
       <div className={styles.card}>
         <div className={styles.cardHeader}>
-          <span className={styles.sectionLabel}>Çalma Listesi</span>
+          <span className={styles.sectionLabel}>Playlist</span>
         </div>
         <div className={styles.emptyState}>
           <ListMusic size={22} strokeWidth={1.5} className={styles.emptyIcon} aria-hidden />
@@ -68,7 +68,7 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
             className={styles.pickBtn}
             onClick={() => setPickerOpen(true)}
           >
-            Playlist Seç
+            Choose playlist
           </button>
         </div>
 
@@ -89,12 +89,12 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
     <div className={styles.card}>
       {/* Card header */}
       <div className={styles.cardHeader}>
-        <span className={styles.sectionLabel}>Çalma Listesi</span>
+        <span className={styles.sectionLabel}>Playlist</span>
         <div className={styles.headerActions}>
           <button type="button" className={styles.changeLink} onClick={() => setPickerOpen(true)}>
-            Değiştir
+            Change
           </button>
-          <button type="button" className={styles.fansLink} disabled title="Yakında">
+          <button type="button" className={styles.fansLink} disabled title="Coming soon">
             <Users size={12} aria-hidden />
             Hayranlar da seviyor
           </button>
@@ -129,11 +129,11 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
           </h2>
           <p className={styles.playlistDesc}>
             {playlist.tracks[0]
-              ? `"${playlist.tracks[0].title}" başta olmak üzere kişisel seçkin.`
-              : 'Profilinde öne çıkardığın playlist.'}
+              ? `Personal picks, starting with "${playlist.tracks[0].title}".`
+              : 'The playlist you featured on your profile.'}
           </p>
           <div className={styles.playlistStats}>
-            <span>{playlist.trackCount ?? playlist.tracks.length} şarkı</span>
+            <span>{playlist.trackCount ?? playlist.tracks.length} tracks</span>
           </div>
         </div>
       </PlaylistLink>
@@ -158,7 +158,7 @@ export function PinnedPlaylist({ playlist }: PinnedPlaylistProps) {
           </div>
         ))}
         {playlist.tracks.length === 0 && (
-          <p className={styles.empty}>Bu playlist henüz boş.</p>
+          <p className={styles.empty}>This playlist is still empty.</p>
         )}
       </div>
 

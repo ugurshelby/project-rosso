@@ -25,7 +25,7 @@ import { systemLog } from '@/lib/observability/logger'
 const PURGE_AFTER_DAYS = 30
 const BodySchema = z.object({
   password: z.string().min(1).max(200),
-  confirm: z.literal('HESABIMI SİL'),
+  confirm: z.literal('DELETE MY ACCOUNT'),
 })
 
 export async function POST(request: NextRequest) {
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user || !user.email) {
-    return NextResponse.json({ error: 'Giriş yapmalısın.' }, { status: 401 })
+    return NextResponse.json({ error: 'You need to sign in.' }, { status: 401 })
   }
 
   const validation = await validateJsonBody(request, BodySchema)
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     password: validation.data.password,
   })
   if (reauthError) {
-    return NextResponse.json({ error: 'Şifre hatalı.' }, { status: 403 })
+    return NextResponse.json({ error: 'Wrong password.' }, { status: 403 })
   }
 
   const service = await createServiceClient()

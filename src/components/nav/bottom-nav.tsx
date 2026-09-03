@@ -24,7 +24,7 @@ export function BottomNav({
   const items = MOBILE_NAV_ITEMS.filter((item) => !lockedHrefs.includes(item.href))
 
   return (
-    <nav className={styles.bottomNav} aria-label="Ana menü (mobil)">
+    <nav className={styles.bottomNav} aria-label="Main menu (mobile)">
       {items.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href)
         const highlighted = href === ALWAYS_HIGHLIGHTED_HREF

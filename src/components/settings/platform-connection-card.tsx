@@ -32,7 +32,7 @@ const PLATFORM_COLORS: Record<PlatformId, string> = {
 
 function formatLastSync(iso: string): string {
   const d = new Date(iso)
-  return d.toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString('en-US', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export function PlatformConnectionCard({
@@ -86,7 +86,7 @@ export function PlatformConnectionCard({
             {connected && !reAuthRequired && !awaitingApproval && (
               <CheckCircle
                 size={14}
-                aria-label="Bağlı"
+                aria-label="Connected"
                 style={{ color }}
               />
             )}
@@ -94,10 +94,10 @@ export function PlatformConnectionCard({
             {/* neutral: bu bir hata değil, bekleyen bir durum. Accent (mor)
                 kullanılmaz — mor "aksiyon alabilirsin" der, burada kullanıcının
                 yapacağı bir şey yok (dashboard-design.md §3.1). */}
-            {awaitingApproval && <Badge tone="neutral">Onay bekliyor</Badge>}
+            {awaitingApproval && <Badge tone="neutral">Awaiting approval</Badge>}
 
             {reAuthRequired && (
-              <Badge tone="error">Yeniden giriş gerekli</Badge>
+              <Badge tone="error">Sign-in required again</Badge>
             )}
           </div>
 
@@ -105,20 +105,20 @@ export function PlatformConnectionCard({
             {/* Rozet "yeniden giriş gerekli" diyor; NEDEN gerektiğini burada
                 söylüyoruz. Sebepsiz bir uyarı kullanıcıyı tıklatmaz. */}
             {reAuthRequired
-              ? 'Beğeni ekleme/çıkarma için yeni izin gerekiyor — yeniden bağlan'
+              ? 'New permission is needed to add/remove likes — reconnect'
               : awaitingApproval
-                ? 'Hesap bağlandı, erişim onayı bekleniyor'
+                ? 'Account connected, waiting for access approval'
                 : connected && lastSyncedAt
-                  ? `Son sync: ${formatLastSync(lastSyncedAt)}`
+                  ? `Last sync: ${formatLastSync(lastSyncedAt)}`
                   : connected
-                    ? 'Bağlı'
-                    : 'Bağlı değil'}
+                    ? 'Connected'
+                    : 'Not connected'}
           </p>
         </div>
       </div>
 
       {/* Sağ: aksiyon.
-          İzin eksikse birincil eylem "Kes" DEĞİL "Yeniden bağlan": kullanıcının
+          İzin eksikse birincil eylem "Kes" DEĞİL "Reconnect": kullanıcının
           burada yapması gereken tek şey yetkiyi tazelemek. Önce kesmek zorunda
           bırakmak, çözümü iki adıma bölüp terk edilme ihtimalini artırırdı.
           `/api/spotify/connect` var olan bağlantıyı günceller — kesme gerekmez. */}
@@ -127,15 +127,15 @@ export function PlatformConnectionCard({
           variant="primary"
           onClick={onConnect}
           disabled={isConnecting}
-          aria-label={`${displayName} iznini yenile`}
+          aria-label={`Refresh ${displayName} access`}
         >
           {isConnecting ? (
             <>
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Bağlanıyor…
+              Connecting…
             </>
           ) : (
-            'Yeniden bağlan'
+            'Reconnect'
           )}
         </Button>
       ) : connected ? (
@@ -143,24 +143,24 @@ export function PlatformConnectionCard({
           variant="secondary"
           onClick={onDisconnect}
           disabled={isConnecting}
-          aria-label={`${displayName} bağlantısını kes`}
+          aria-label={`Disconnect ${displayName}`}
         >
-          Kes
+          Disconnect
         </Button>
       ) : (
         <Button
           variant="primary"
           onClick={onConnect}
           disabled={isConnecting}
-          aria-label={`${displayName} bağla`}
+          aria-label={`Connect ${displayName}`}
         >
           {isConnecting ? (
             <>
               <Loader2 size={14} className="animate-spin" aria-hidden />
-              Bağlanıyor…
+              Connecting…
             </>
           ) : (
-            'Bağlan'
+            'Connect'
           )}
         </Button>
       )}

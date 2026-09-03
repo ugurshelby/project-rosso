@@ -80,12 +80,12 @@ function parsePeriod(raw: string | undefined, allowed: Period[]): Period {
 function formatRelativeTime(isoString: string): string {
   const diff = Date.now() - new Date(isoString).getTime()
   const m = Math.floor(diff / 60000)
-  if (m < 1) return 'Az önce'
-  if (m < 60) return `${m}dk önce`
+  if (m < 1) return 'Just now'
+  if (m < 60) return `${m}m ago`
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h} sa önce`
+  if (h < 24) return `${h}h ago`
   const d = Math.floor(h / 24)
-  return `${d}g önce`
+  return `${d}d ago`
 }
 
 function formatMinutes(minutes: number): string {
@@ -109,10 +109,10 @@ function timeGreeting(): string {
     }).format(new Date()),
     10
   ) % 24
-  if (hour >= 6 && hour <= 11) return 'Günaydın'
-  if (hour >= 12 && hour <= 17) return 'İyi günler'
-  if (hour >= 18 && hour <= 22) return 'İyi akşamlar'
-  return 'İyi geceler'
+  if (hour >= 6 && hour <= 11) return 'Good morning'
+  if (hour >= 12 && hour <= 17) return 'Good afternoon'
+  if (hour >= 18 && hour <= 22) return 'Good evening'
+  return 'Good night'
 }
 
 interface DashboardPageProps {
@@ -197,23 +197,23 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const stats = [
     {
       raw: dashStats.uniqueTracks,
-      display: dashStats.uniqueTracks.toLocaleString('tr-TR'),
-      label: 'Şarkı',
+      display: dashStats.uniqueTracks.toLocaleString('en-US'),
+      label: 'Track',
     },
     {
       raw: dashStats.uniqueArtists,
-      display: dashStats.uniqueArtists.toLocaleString('tr-TR'),
-      label: 'Sanatçı',
+      display: dashStats.uniqueArtists.toLocaleString('en-US'),
+      label: 'Artist',
     },
     {
       raw: dashStats.topGenres.length,
-      display: dashStats.topGenres.length.toLocaleString('tr-TR'),
-      label: 'Tür',
+      display: dashStats.topGenres.length.toLocaleString('en-US'),
+      label: 'Genre',
     },
     {
       raw: dashStats.totalMinutes,
       display: formatMinutes(dashStats.totalMinutes),
-      label: 'Dinleme',
+      label: 'Listening',
     },
   ]
 
@@ -242,7 +242,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // geçmişi sanmasın diye StatBar'a bir bağlam etiketi geçilir.
   const statsWindowLabel =
     caps.historyWindow === 'api' && recentPlays.length > 0
-      ? 'Spotify bağlantından beri'
+      ? 'Since you connected Spotify'
       : null
 
   return (
@@ -256,7 +256,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <div className={styles.zoneBanner}>
         <div className={styles.cover}>
           <header className={styles.header}>
-            <span className={styles.eyebrow}>Genel Bakış</span>
+            <span className={styles.eyebrow}>Overview</span>
             <h1 className={styles.welcomeTitle}>
               {timeGreeting()}, <em>{name}</em>
             </h1>
@@ -271,7 +271,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               (§12.4-A). Gece cron'u üretecek. */}
           {statsPreparing && (
             <p className={styles.statsPreparing} role="status">
-              Müzik geçmişin analiz ediliyor — istatistiklerin birazdan hazır.
+              Your music history is being analyzed — stats will be ready shortly.
             </p>
           )}
         </div>
@@ -283,26 +283,26 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       {/* ── Hızlı Başlangıç ──
           🔴 Faz kilidi dersi (Efendim, 2026-07-30): bu bölüm eskiden `!hasData`
-          ile açılıyordu ve içindeki "Platform bağla" kartı, Spotify BAĞLI olan
+          ile açılıyordu ve içindeki "Connect a platform" kartı, Spotify BAĞLI olan
           Faz 2 kullanıcısına da görünüyordu. Kartlar artık veri durumuna değil,
           kullanıcının gerçekten eksik olan ADIMINA bakıyor:
-            • Spotify bağlı değil (Faz 1)  → "Platform bağla"
-            • ZIP yüklenmemiş (Faz 1–2)    → "Spotify geçmişini yükle"
+            • Spotify bağlı değil (Faz 1)  → "Connect a platform"
+            • ZIP yüklenmemiş (Faz 1–2)    → "Upload Spotify history"
           İkisi de tamamsa bölüm hiç render edilmez. */}
       {!caps.canSeeHistory && (
         <section className={styles.quickStartSection}>
-          <h2 className={styles.sectionLabel}>Hızlı Başlangıç</h2>
+          <h2 className={styles.sectionLabel}>Quick start</h2>
           <div className={styles.actionsBento} style={{ marginTop: 'var(--space-4)' }}>
             <Link href="/data" className={`${styles.actionCard} ${styles.actionCardLarge}`}>
               <div className={styles.actionIcon}>
                 <Upload size={18} strokeWidth={1.5} />
               </div>
               <div className={styles.actionBody}>
-                <span className={styles.actionTitle}>Spotify geçmişini yükle</span>
+                <span className={styles.actionTitle}>Upload Spotify history</span>
                 <span className={styles.actionDesc}>
                   {caps.canSeePlaylists
-                    ? 'Recap, müzik zevkin ve yolculuğun bu dosyayla açılıyor. Şu an yalnız bağlantıdan sonrasını görüyorsun.'
-                    : 'Dinleme geçmişini ZIP olarak yükle. İstatistiklerin otomatik işlenir.'}
+                    ? 'Recap, Taste, and Journey open with this file. Right now you only see what came after you connected.'
+                    : 'Upload your listening history as a ZIP. Your stats are processed automatically.'}
                 </span>
               </div>
               <div className={styles.actionArrow}><ArrowRight size={16} /></div>
@@ -313,8 +313,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                 <Link href="/data" className={styles.actionCard}>
                   <div className={styles.actionIcon}><Link2 size={16} strokeWidth={1.5} /></div>
                   <div className={styles.actionBody}>
-                    <span className={styles.actionTitle}>Platform bağla</span>
-                    <span className={styles.actionDesc}>Spotify hesabını bağla.</span>
+                    <span className={styles.actionTitle}>Connect a platform</span>
+                    <span className={styles.actionDesc}>Connect your Spotify account.</span>
                   </div>
                   <div className={styles.actionArrow}><ArrowRight size={14} /></div>
                 </Link>
@@ -324,9 +324,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                 <Link href="/playlists" className={styles.actionCard}>
                   <div className={styles.actionIcon}><Disc3 size={16} strokeWidth={1.5} /></div>
                   <div className={styles.actionBody}>
-                    <span className={styles.actionTitle}>Çalma listelerin</span>
+                    <span className={styles.actionTitle}>Your playlists</span>
                     <span className={styles.actionDesc}>
-                      Spotify listelerini gör, öneriler al.
+                      See your Spotify lists and get suggestions.
                     </span>
                   </div>
                   <div className={styles.actionArrow}><ArrowRight size={14} /></div>
@@ -349,12 +349,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <Suspense
           fallback={
             <div className={styles.insightRow}>
-              <section className={styles.insightCard} aria-label="Dinleme dağılımı yükleniyor">
-                <p className={styles.insightCardEyebrow}>Dinleme Dağılımı</p>
+              <section className={styles.insightCard} aria-label="Loading listening mix">
+                <p className={styles.insightCardEyebrow}>Listening mix</p>
                 <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
               </section>
-              <section className={styles.insightCard} aria-label="Platform dağılımı yükleniyor">
-                <p className={styles.insightCardEyebrow}>Platform Dağılımı</p>
+              <section className={styles.insightCard} aria-label="Loading platform mix">
+                <p className={styles.insightCardEyebrow}>Platform mix</p>
                 <Skeleton height="8rem" width="100%" radius="8px" style={{ marginTop: '1rem' }} />
               </section>
             </div>
@@ -377,7 +377,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             {/* <span> → <h2>: görünüm aynı (sınıf değişmedi) ama ekran okuyucu
                 başlıklar arasında gezinebiliyor. Sayfada yalnız H1 vardı
                 (2026-08-14 kullanıcı testi, Ş-14). */}
-            <h2 className={styles.sectionLabel}>Dinlemelerim</h2>
+            <h2 className={styles.sectionLabel}>Your listening</h2>
             <PeriodSelector value={period} basePath="/dashboard" periods={allowedPeriods} />
           </div>
 
@@ -391,7 +391,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       )}
       </div>
       {/* ═══ /MAIN — KAT 2 devam: RAIL (yardımcı sütun) ═══
-          "Son Dinlenenler" buraya taşındı — canlı, hızlı bakılan, dar
+          "Recently played" buraya taşındı — canlı, hızlı bakılan, dar
           yüzeye uyan bir akış. Eskiden ana kolonun tepesindeydi ve
           "Dinlemelerim" ile aynı hiyerarşiyi paylaşıyordu; oysa biri
           anlık nabız, diğeri derin analiz. Artık ayrı katlardalar. */}
@@ -412,7 +412,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           /recap/[period] sayfasına götüren bağlantı sunmayız. */}
       {phaseState.capabilities.canSeeRecap && (
       <section className={styles.recapsSection}>
-        <h2 className={styles.sectionLabel}>Recaplerın</h2>
+        <h2 className={styles.sectionLabel}>Your Recaps</h2>
         <div className={styles.recapCardGrid} style={{ marginTop: 'var(--space-4)' }}>
           {lastMonthlyRecap ? (
             <Link
@@ -420,17 +420,17 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               className={styles.recapQuickCard}
               onMouseMove={handleCardGlow}
             >
-              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
+              <span className={styles.recapQuickEyebrow}>Latest monthly</span>
               {/* Yalnız GÖSTERİM çevrilir — href ham `period_label`'ı kullanır (URL anahtarı). */}
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
-              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
+              <span className={styles.recapQuickSub}>Open Recap</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
             </Link>
           ) : (
             <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>Son Aylık</span>
-              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
-              <span className={styles.recapQuickSub}>Ay tamamlanınca görünecek</span>
+              <span className={styles.recapQuickEyebrow}>Latest monthly</span>
+              <span className={styles.recapQuickTitle}>Preparing</span>
+              <span className={styles.recapQuickSub}>It’ll show when the month ends</span>
             </div>
           )}
           {lastYearlyRecap ? (
@@ -439,16 +439,16 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               className={styles.recapQuickCard}
               onMouseMove={handleCardGlow}
             >
-              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
+              <span className={styles.recapQuickEyebrow}>Latest yearly</span>
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
-              <span className={styles.recapQuickSub}>Recap&apos;ı aç</span>
+              <span className={styles.recapQuickSub}>Open Recap</span>
               <ArrowRight size={14} className={styles.recapQuickArrow} />
             </Link>
           ) : (
             <div className={styles.recapQuickCard} aria-disabled="true">
-              <span className={styles.recapQuickEyebrow}>Son Yıllık</span>
-              <span className={styles.recapQuickTitle}>Hazırlanıyor</span>
-              <span className={styles.recapQuickSub}>Dinleme geçmişini yükleyince hazırlanır</span>
+              <span className={styles.recapQuickEyebrow}>Latest yearly</span>
+              <span className={styles.recapQuickTitle}>Preparing</span>
+              <span className={styles.recapQuickSub}>Ready after you upload listening history</span>
             </div>
           )}
         </div>
@@ -467,12 +467,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             onMouseMove={handleCardGlow}
           >
             <div className={styles.ctaCardContent}>
-              <span className={styles.ctaEyebrow}>Müzik Zevkin</span>
+              <span className={styles.ctaEyebrow}>Your Taste</span>
               <span className={styles.ctaHero}>TASTE</span>
-              <span className={styles.ctaBody}>Sana özel hazırlanmış müzik zevki haritası</span>
+              <span className={styles.ctaBody}>A Taste map made for you</span>
             </div>
             <span className={styles.ctaCTA}>
-              Keşfet
+              Discover
               <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                 <path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>

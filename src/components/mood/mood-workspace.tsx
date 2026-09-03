@@ -81,7 +81,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
     <>
       <div className={styles.workspaceBar}>
         <p className={styles.workspaceCount} role="status">
-          {gorunenler.length} şarkı
+          {gorunenler.length} tracks
         </p>
 
         {cikarilanSayisi > 0 && (
@@ -114,7 +114,7 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
           {/* Çıkarma düğmeleri ayrı katmanda: `TrackTable` paylaşılan bir
               bileşen (playlist detay da kullanıyor) — ona mood'a özel bir
               prop eklemek onu kirletirdi. Satır hizası CSS ile kuruluyor. */}
-          <ul className={styles.workspaceActions} aria-label="Şarkı çıkarma">
+          <ul className={styles.workspaceActions} aria-label="Remove tracks">
             {gorunenler.map((r) => (
               <li key={r.tracks?.id ?? r.position}>
                 <button
@@ -122,8 +122,8 @@ export function MoodWorkspace({ moodKey, rows, initialHidden }: MoodWorkspacePro
                   className={styles.removeBtn}
                   onClick={() => cikar(r.tracks?.id ?? '', r.tracks?.spotify_id)}
                   disabled={bekliyor || !r.tracks?.id}
-                  aria-label={`${r.tracks?.title ?? 'Şarkı'} — listeden çıkar`}
-                  title="Listeden çıkar"
+                  aria-label={`${r.tracks?.title ?? 'Track'} — listeden çıkar`}
+                  title="Remove from list"
                 >
                   <X size={15} aria-hidden />
                 </button>

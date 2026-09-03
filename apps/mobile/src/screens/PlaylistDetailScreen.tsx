@@ -77,9 +77,9 @@ export function PlaylistDetailScreen({ route }: Props) {
       <Screen atmosphere={false}>
         <EmptyState
           tone="error"
-          title="Liste yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load list"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void tracks.refetch()}
         />
       </Screen>
@@ -90,9 +90,9 @@ export function PlaylistDetailScreen({ route }: Props) {
   // varsa bile HER ZAMAN görünür (eskiden açıklama varsa bu satır hiç
   // basılmıyordu, web'de de aynı hata düzeltilmişti).
   const metaParts = [
-    `${formatNumber(playlist?.trackCount ?? rows.length)} şarkı`,
+    `${formatNumber(playlist?.trackCount ?? rows.length)} songs`,
     totalMinutes > 0 ? `${eksikSure > 0 ? '~' : ''}${formatMinutesHuman(totalMinutes)}` : null,
-    playlist?.syncedAt ? `${formatRelativeTime(playlist.syncedAt)} eşitlendi` : null,
+    playlist?.syncedAt ? `synced ${formatRelativeTime(playlist.syncedAt)}` : null,
   ].filter(Boolean)
 
   const header = (
@@ -106,7 +106,7 @@ export function PlaylistDetailScreen({ route }: Props) {
         style={styles.heroCover}
       />
       <Text variant="eyebrow" style={styles.heroEyebrow}>
-        ÇALMA LİSTESİ
+        PLAYLIST
       </Text>
       <Text variant="display" numberOfLines={3} style={styles.heroTitle}>
         {playlist?.name ?? route.params.name}
@@ -147,8 +147,8 @@ export function PlaylistDetailScreen({ route }: Props) {
         ListEmptyComponent={
           <EmptyState
             icon="musical-notes-outline"
-            title="Bu listede şarkı görünmüyor"
-            body="Liste eşitlendiğinde şarkılar burada belirir."
+            title="No songs showing in this playlist"
+            body="Songs appear here once the playlist is synced."
           />
         }
         renderItem={({ item, index }) => (
@@ -170,7 +170,7 @@ export function PlaylistDetailScreen({ route }: Props) {
               disabled={!item.trackId}
               accessibilityRole={item.trackId ? 'button' : undefined}
               accessibilityLabel={item.artist ? `${item.title}, ${item.artist}` : item.title}
-              accessibilityHint={item.trackId ? 'Şarkı detayını aç' : undefined}
+              accessibilityHint={item.trackId ? 'Open song details' : undefined}
               style={({ pressed }) => (pressed ? styles.rowPressed : undefined)}
             >
               <ListRow

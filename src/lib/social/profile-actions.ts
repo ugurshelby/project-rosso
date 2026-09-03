@@ -54,7 +54,7 @@ export async function sendComment(
   if (!UUID_RE.test(targetId)) return { ok: false, error: 'Geçersiz hedef.' }
   const trimmed = body.trim()
   if (trimmed.length < 1 || trimmed.length > 500) {
-    return { ok: false, error: 'Mesaj 1-500 karakter olmalı.' }
+    return { ok: false, error: 'Message must be 1–500 characters.' }
   }
 
   const supabase = await createClient()
@@ -69,7 +69,7 @@ export async function sendComment(
     if (error.message.includes('blocked')) {
       return { ok: false, error: 'Bu kişiyle iletişim kurulamıyor.' }
     }
-    return { ok: false, error: 'Mesaj gönderilemedi, tekrar dene.' }
+    return { ok: false, error: 'Couldn’t send the message. Try again.' }
   }
   return { ok: true, data: undefined }
 }

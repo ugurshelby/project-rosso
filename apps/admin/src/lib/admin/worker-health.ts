@@ -32,7 +32,7 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
   if (!base) {
     return {
       state: 'unknown',
-      reason: 'WORKER_URL tanımlı değil — durum sorgulanamıyor',
+      reason: 'WORKER_URL is not set — status cannot be queried',
       latencyMs: null,
       url: null,
     }
@@ -51,8 +51,8 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
         state: latencyMs > 2000 ? 'degraded' : 'up',
         reason:
           latencyMs > 2000
-            ? `Ayakta ama yavaş (${latencyMs} ms) — DB veya servis baskı altında`
-            : `Ayakta, DB erişimi doğrulandı (${latencyMs} ms)`,
+            ? `Up but slow (${latencyMs} ms) — DB or service under pressure`
+            : `Up, DB access confirmed (${latencyMs} ms)`,
         latencyMs,
         url: base,
       }
@@ -62,7 +62,7 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
     if (res.status === 503) {
       return {
         state: 'degraded',
-        reason: 'Servis ayakta ama DB bağlantısı YOK (503 not_ready)',
+        reason: 'Service is up but has NO DB connection (503 not_ready)',
         latencyMs,
         url: base,
       }
@@ -70,7 +70,7 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
 
     return {
       state: 'down',
-      reason: `Beklenmeyen yanıt: HTTP ${res.status}`,
+      reason: `Unexpected response: HTTP ${res.status}`,
       latencyMs,
       url: base,
     }
@@ -82,8 +82,8 @@ export async function getWorkerHealth(): Promise<WorkerHealth> {
     return {
       state: timedOut ? 'down' : 'unknown',
       reason: timedOut
-        ? `Yanıt vermedi (5 sn zaman aşımı) — servis düşmüş olabilir`
-        : `Ulaşılamadı: ${msg.slice(0, 120)}`,
+        ? `No response (5s timeout) — the service may be down`
+        : `Unreachable: ${msg.slice(0, 120)}`,
       latencyMs,
       url: base,
     }
@@ -99,7 +99,7 @@ export const WORKER_STATE_COLOR: Record<WorkerState, string> = {
 
 export const WORKER_STATE_LABEL: Record<WorkerState, string> = {
   up: 'AYAKTA',
-  degraded: 'YAVAŞ/KISMİ',
-  down: 'DÜŞTÜ',
-  unknown: 'BİLİNMİYOR',
+  degraded: 'SLOW/PARTIAL',
+  down: 'DOWN',
+  unknown: 'UNKNOWN',
 }

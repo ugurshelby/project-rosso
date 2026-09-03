@@ -15,10 +15,10 @@ import {
 import styles from '@/components/catalog/catalog-detail.module.css'
 
 export const metadata: Metadata = {
-  title: 'Sanatçı',
+  title: 'Artist',
 }
 
-const NF = new Intl.NumberFormat('tr-TR')
+const NF = new Intl.NumberFormat('en-US')
 
 /** Sanatçı adı URL'den gelir. Parametreli RPC → SQL enjeksiyonu yok, ama
  *  saçma uzunlukta girdiyi DB'ye hiç göndermeyelim. */
@@ -53,10 +53,10 @@ export default async function ArtistDetailPage({ params }: PageProps) {
 
   const stats: { label: string; value: string }[] = [
     { label: 'kez dinledin', value: NF.format(artist.playCount) },
-    { label: 'toplam süre', value: formatMinutes(artist.totalMinutes) },
-    { label: 'farklı şarkı', value: NF.format(artist.trackCount) },
+    { label: 'total time', value: formatMinutes(artist.totalMinutes) },
+    { label: 'unique tracks', value: NF.format(artist.trackCount) },
   ]
-  if (firstPlayed) stats.push({ label: 'ilk keşif', value: firstPlayed })
+  if (firstPlayed) stats.push({ label: 'first discovery', value: firstPlayed })
 
   return (
     <div className={styles.page}>
@@ -70,10 +70,10 @@ export default async function ArtistDetailPage({ params }: PageProps) {
           fallback={<Mic2 size={48} strokeWidth={1} />}
         />
         <div className={styles.heroText}>
-          <span className={styles.heroKind}>Sanatçı</span>
+          <span className={styles.heroKind}>Artist</span>
           <h1 className={styles.heroTitle}>{artist.name}</h1>
           <p className={styles.heroSub}>
-            {NF.format(artist.playCount)} dinleme · {NF.format(artist.trackCount)} şarkı
+            {NF.format(artist.playCount)} plays · {NF.format(artist.trackCount)} tracks
           </p>
         </div>
       </header>
@@ -103,7 +103,7 @@ export default async function ArtistDetailPage({ params }: PageProps) {
 
       {topTracks.length > 0 && (
         <>
-          <h2 className={styles.sectionTitle}>En çok dinlediklerin</h2>
+          <h2 className={styles.sectionTitle}>Most played</h2>
           <div className={styles.trackList}>
             {topTracks.map((t, i) => (
               <Link href={`/track/${t.trackId}`} className={styles.trackRow} key={t.trackId}>

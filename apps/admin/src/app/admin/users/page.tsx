@@ -121,12 +121,12 @@ export default async function AdminUsersPage({
   return (
     <div style={{ maxWidth: '900px' }}>
       <h1 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '4px' }}>
-        Kullanıcılar ({totalMatched})
+        Users ({totalMatched})
       </h1>
       <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '16px' }}>
-        {organic.length} gerçek · {test.length} test
-        {totalPages > 1 && ` · sayfa ${safePage}/${totalPages}`}
-        {query && ` · "${query}" aramasında`}
+        {organic.length} real · {test.length} test
+        {totalPages > 1 && ` · page ${safePage}/${totalPages}`}
+        {query && ` · in search for "${query}"`}
       </div>
 
       {/* ⚠ Sınır uyarısı: sessizce kırpılmış bir liste "hepsi bu" sanılır. */}
@@ -141,8 +141,8 @@ export default async function AdminUsersPage({
             marginBottom: '16px',
           }}
         >
-          Auth listesi {AUTH_FETCH_LIMIT} kayıt sınırına dayandı — bu liste EKSİK
-          olabilir. DB-taraflı arama görünümü gerekiyor.
+          Auth list hit the {AUTH_FETCH_LIMIT} record limit — this list may be INCOMPLETE.
+            DB-side search view is needed.
         </div>
       )}
 
@@ -156,8 +156,8 @@ export default async function AdminUsersPage({
           type="search"
           name="q"
           defaultValue={query}
-          placeholder="E-posta veya kullanıcı ID"
-          aria-label="Kullanıcı ara"
+          placeholder="Email or user ID"
+          aria-label="Search users"
           style={{
             flex: 1,
             padding: '8px 10px',
@@ -193,14 +193,14 @@ export default async function AdminUsersPage({
               alignSelf: 'center',
             }}
           >
-            Temizle
+            Clear
           </Link>
         )}
       </form>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
         <thead>
           <tr style={{ color: 'var(--admin-text-dim)', borderBottom: '1px solid var(--admin-border)' }}>
-            {['E-posta', 'Sosyal', 'Rol', 'Platformlar', 'Export', 'Kayıt'].map((h) => (
+            {['Email', 'Social', 'Role', 'Platforms', 'Export', 'Record'].map((h) => (
               <th key={h} style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 400 }}>{h}</th>
             ))}
           </tr>
@@ -228,7 +228,7 @@ export default async function AdminUsersPage({
                   borderBottom: '1px solid var(--admin-border)',
                 }}
               >
-                TEST VERİSİ ({test.length})
+                TEST DATA ({test.length})
               </td>
             </tr>
           )}
@@ -262,7 +262,7 @@ export default async function AdminUsersPage({
             page={safePage - 1}
             query={query}
             disabled={safePage <= 1}
-            label="← Önceki"
+            label="← Previous"
           />
           <span style={{ color: 'var(--admin-text-dim)' }}>
             {safePage} / {totalPages}
@@ -285,8 +285,8 @@ export default async function AdminUsersPage({
           }}
         >
           {query
-            ? `"${query}" ile eşleşen kullanıcı yok.`
-            : 'Hiç kullanıcı bulunamadı.'}
+            ? `No users match "${query}".`
+            : 'No users found.'}
         </div>
       )}
     </div>
@@ -367,7 +367,7 @@ function UserRow({
           <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--admin-accent)' }}>TEST</span>
         )}
         {deleted && (
-          <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--admin-err)' }}>SİLİNMİŞ</span>
+          <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--admin-err)' }}>DELETED</span>
         )}
       </td>
       <td style={{ padding: '10px 8px', fontSize: '12px' }}>
@@ -388,7 +388,7 @@ function UserRow({
       </td>
       <td style={{ padding: '10px 8px' }}>{exportCount}</td>
       <td style={{ padding: '10px 8px', color: 'var(--admin-text-dim)', fontSize: '12px' }}>
-        {user.created_at ? new Date(user.created_at).toLocaleDateString('tr-TR') : '—'}
+        {user.created_at ? new Date(user.created_at).toLocaleDateString('en-US') : '—'}
       </td>
     </tr>
   )

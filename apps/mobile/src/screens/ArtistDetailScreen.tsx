@@ -52,9 +52,9 @@ export function ArtistDetailScreen({ route }: Props) {
       <Screen>
         <EmptyState
           tone="error"
-          title="Sanatçı yüklenemedi"
-          body="Bağlantını kontrol edip tekrar dene."
-          action="Tekrar dene"
+          title="Could not load artist"
+          body="Check your connection and try again."
+          action="Try again"
           onAction={() => void q.refetch()}
         />
       </Screen>
@@ -65,7 +65,7 @@ export function ArtistDetailScreen({ route }: Props) {
   if (!a) {
     return (
       <Screen>
-        <EmptyState title={artistName} body="Bu sanatçı katalogda görünmüyor." />
+        <EmptyState title={artistName} body="This artist is not in the catalog." />
       </Screen>
     )
   }
@@ -95,10 +95,10 @@ export function ArtistDetailScreen({ route }: Props) {
 
         <FadeIn delay={60}>
           <View style={styles.tileRow}>
-            <StatTile value={formatNumber(a.trackCount)} label="Şarkı" style={styles.tile} />
+            <StatTile value={formatNumber(a.trackCount)} label="Song" style={styles.tile} />
             <StatTile
               value={a.genres.length > 0 ? formatNumber(a.genres.length) : '—'}
-              label="Tür"
+              label="Genre"
               style={styles.tile}
             />
           </View>
@@ -107,7 +107,7 @@ export function ArtistDetailScreen({ route }: Props) {
         {a.topTracks.length > 0 ? (
           <FadeIn delay={100}>
             <View style={styles.section}>
-              <SectionHeader title="Şarkıları" />
+              <SectionHeader title="Songs" />
               <CinematicCard>
                 {a.topTracks.map((t, i) => (
                   <React.Fragment key={t.trackId}>

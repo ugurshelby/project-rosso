@@ -42,7 +42,7 @@ const rows = [
 ]
 
 function menuButton(name: string) {
-  return screen.getByRole('button', { name: `${name} — seçenekler` })
+  return screen.getByRole('button', { name: `${name} — options` })
 }
 
 describe('TrackTable — üç nokta menüsü', () => {
@@ -77,11 +77,11 @@ describe('TrackTable — üç nokta menüsü', () => {
 
     await user.click(menuButton('Rüzgar Gülü'))
 
-    expect(screen.getByRole('menuitem', { name: /şarkı detayı/i })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: /track details/i })).toHaveAttribute(
       'href',
       '/track/aaaaaaaa-1111-1111-1111-111111111111',
     )
-    expect(screen.getByRole('menuitem', { name: /sanatçı detayı/i })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: /artist details/i })).toHaveAttribute(
       'href',
       '/artist/Madrigal',
     )
@@ -91,14 +91,14 @@ describe('TrackTable — üç nokta menüsü', () => {
     )
   })
 
-  it('spotify_id yoksa "Spotify’da aç" GÖSTERİLMEZ (kırık link üretmeyiz)', async () => {
+  it('spotify_id yoksa "Open in Spotify" GÖSTERİLMEZ (kırık link üretmeyiz)', async () => {
     const user = userEvent.setup()
     render(<TrackTable rows={rows} />)
 
     await user.click(menuButton('Dance Up'))
 
     expect(screen.queryByRole('menuitem', { name: /spotify/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: /şarkı detayı/i })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /track details/i })).toBeInTheDocument()
   })
 
   it('Escape menüyü kapatır (a11y)', async () => {

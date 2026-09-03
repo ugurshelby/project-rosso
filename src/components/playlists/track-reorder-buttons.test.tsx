@@ -76,7 +76,7 @@ describe('TrackReorderButtons', () => {
   it('başarısız istekte router.refresh çağrılmaz', async () => {
     vi.mocked(global.fetch).mockResolvedValue({
       ok: false,
-      json: async () => ({ error: 'Zaten en üstte.' }),
+      json: async () => ({ error: 'Already at the top.' }),
     } as Response)
     const user = userEvent.setup()
 

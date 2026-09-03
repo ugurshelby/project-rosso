@@ -30,7 +30,7 @@ export function JourneyHero({
   )
 
   return (
-    <View style={styles.hero} accessibilityLabel="Yolculuk açılışı">
+    <View style={styles.hero} accessibilityLabel="Journey opening">
       <View style={styles.companionField} pointerEvents="none">
         {companions.map((slug, i) => (
           <View
@@ -69,9 +69,9 @@ export function JourneyHero({
       <View style={styles.stage}>
         <JourneyVibeTile slug={vibeCardId as JourneyVibeArtSlug} variant="hero" size={200} />
         <View style={styles.titlePlaque}>
-          <Text variant="eyebrow" color={accentColor}>Kimlik kartın</Text>
+          <Text variant="eyebrow" color={accentColor}>Your identity card</Text>
           <Text variant="label" color={colors.textSecondary} style={styles.vibeName}>
-            {vibeCard.nameTr}
+            {vibeCard.nameEn}
           </Text>
           <Text variant="display" style={styles.title}>Journey</Text>
         </View>
@@ -79,7 +79,7 @@ export function JourneyHero({
 
       <View style={styles.scrollCue}>
         <View style={[styles.scrollLine, { backgroundColor: accentColor }]} />
-        <Text variant="eyebrow" color={colors.textTertiary}>Kaydır</Text>
+        <Text variant="eyebrow" color={colors.textTertiary}>Scroll</Text>
       </View>
     </View>
   )

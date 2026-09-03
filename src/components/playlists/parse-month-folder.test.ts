@@ -5,37 +5,37 @@ describe('parseMonthFolder', () => {
   describe('klasörlenmeli — ay + yıl birlikte', () => {
     it('canlı format "2021 · Ağustos" (yıl · TR ay)', () => {
       expect(parseMonthFolder('2021 · Ağustos')).toEqual({
-        year: '2021', month: 8, monthLabel: 'Ağustos',
+        year: '2021', month: 8, monthLabel: 'August',
       })
     })
 
     it('Efendim örneği "November 2023" (EN ay + yıl)', () => {
       expect(parseMonthFolder('November 2023')).toEqual({
-        year: '2023', month: 11, monthLabel: 'Kasım',
+        year: '2023', month: 11, monthLabel: 'November',
       })
     })
 
     it('ters sıra "Ağustos 2021" (ay + yıl) da tanınır', () => {
       expect(parseMonthFolder('Ağustos 2021')).toEqual({
-        year: '2021', month: 8, monthLabel: 'Ağustos',
+        year: '2021', month: 8, monthLabel: 'August',
       })
     })
 
     it('ters sıra "2023 November" (yıl + EN ay)', () => {
       expect(parseMonthFolder('2023 November')).toEqual({
-        year: '2023', month: 11, monthLabel: 'Kasım',
+        year: '2023', month: 11, monthLabel: 'November',
       })
     })
 
     it('aksansız yazım "2022 agustos" (i-noktası/şapka toleransı)', () => {
       expect(parseMonthFolder('2022 agustos')).toEqual({
-        year: '2022', month: 8, monthLabel: 'Ağustos',
+        year: '2022', month: 8, monthLabel: 'August',
       })
     })
 
     it('EN kısaltma "Dec 2024"', () => {
       expect(parseMonthFolder('Dec 2024')).toEqual({
-        year: '2024', month: 12, monthLabel: 'Aralık',
+        year: '2024', month: 12, monthLabel: 'December',
       })
     })
 
@@ -57,8 +57,8 @@ describe('parseMonthFolder', () => {
       expect(parseMonthFolder('2021')).toBeNull()
     })
 
-    it('yalnız ay "Ağustos" (yıl yok)', () => {
-      expect(parseMonthFolder('Ağustos')).toBeNull()
+    it('yalnız ay "August" (yıl yok)', () => {
+      expect(parseMonthFolder('August')).toBeNull()
     })
 
     it('rastgele isim "RÜYA"', () => {
@@ -86,7 +86,7 @@ describe('parseMonthFolder', () => {
 
     it('ay kelimesi bir cümlenin içindeyse yine yakalar ("Best of Ağustos 2021")', () => {
       expect(parseMonthFolder('Best of Ağustos 2021')).toEqual({
-        year: '2021', month: 8, monthLabel: 'Ağustos',
+        year: '2021', month: 8, monthLabel: 'August',
       })
     })
   })

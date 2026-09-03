@@ -12,30 +12,30 @@ import type { VibeCardId } from './data'
  */
 export const VIBE_CARD_NARRATIVE: Record<VibeCardId, string> = {
   'night-melancholist':
-    'Gece geç saatlerde, sessizlik çöktüğünde dinlersin — ve dinlerken rastgele değil, niyetle seçersin. Popüler listeler seni pek çekmiyor; sana ait, az bilinen bir köşen var.',
+    'You listen late at night, when the quiet settles — and you choose with intention, not at random. Popular lists barely pull you; you have a corner of your own, less known.',
   'synthwave-romantic':
-    'Geceye ait bir dinleyicisin ama kaosa değil, tanıdık bir akışa dönüyorsun. Sevdiğin şarkıları bitirmeden bırakmazsın — orta yolda değil, sadakatte buluyorsun huzuru.',
+    'You belong to the night, but you return to a familiar current, not to chaos. You do not leave songs unfinished — you find ease in loyalty, not in the middle of the road.',
   'twilight-seeker':
-    'Akşamüstü saatleri senin avlanma vaktin. Yeniyi arıyorsun, ama dar bir coğrafyada — geniş değil, derin geziyorsun.',
+    'Late afternoon is when you hunt. You look for the new, but in a narrow geography — you travel deep, not wide.',
   'neon-drifter':
-    'Kontrolü bırakıp akışa teslim oluyorsun — shuffle senin doğal hâlin. Popüler olan seni rahatsız etmez, akıp gitmek yeter.',
+    'You let go of control and give yourself to the flow — shuffle is your natural state. Popular does not bother you; moving is enough.',
   'analog-collector':
-    "Her şarkıyı bilerek seçiyorsun, shuffle'a güvenmiyorsun. Niş bir zevkin var ve bir kez sevdiğini bırakmıyorsun — bu senin koleksiyonun, rastgele değil.",
+    "You choose every song on purpose; you do not trust shuffle. Your taste is niche, and once you love something you do not let it go — this is your collection, not a random draw.",
   'quiet-minimalist':
-    'Genişlemek yerine derinleşiyorsun. Az sayıda şarkıya, az sayıda türe sadıksın — gürültüden çok, tanıdık bir sessizliği tercih ediyorsun.',
+    'You go deeper instead of wider. You stay loyal to a few songs, a few genres — you prefer a familiar quiet over noise.',
   firehearted:
-    'Enerjin yüksek: çok dinliyorsun, sık keşfediyorsun, akışa da açıksın. Müziğin seni bir yerde tutmuyor — sürekli hareket hâlindesin.',
+    'Your energy is high: you listen a lot, you discover often, and you are open to the flow. Music does not keep you in one place — you are always in motion.',
   'memory-collector':
-    'Yeniye pek uğramıyorsun — eski, tanıdık şarkılara dönüyorsun ve onları sonuna kadar dinliyorsun. Müziğin senin için bir nostalji arşivi.',
+    'You rarely visit the new — you return to old, familiar songs and listen to them all the way through. For you, music is an archive of nostalgia.',
   stormbearer:
-    'Coğrafi olarak geniş bir yelpazede dinliyorsun, sık keşfediyorsun — dünyanın farklı köşelerinden sesler senin listende yan yana duruyor.',
+    'You listen across a wide geography, and you discover often — sounds from different corners of the world sit side by side on your list.',
   'light-chaser':
-    'Gündüz dinleyicisisin, sürekli yeni bir şey arıyorsun ve bulduğunu paylaşmaktan çekinmiyorsun. Açık, keşifçi, ileri bakan bir kulağın var.',
+    'You are a daytime listener, always looking for something new, and you do not shy away from sharing what you find. Your ear is open, curious, facing forward.',
 }
 
 export function getVibeCardNarrative(id: VibeCardId): string {
   return (
     VIBE_CARD_NARRATIVE[id] ??
-    'Dinleme geçmişin bu vibe\'ı taşıyor — uzun vadeli dinleyici kimliğin, zaman içinde değişebilir.'
+    'Your listening history carries this vibe — a long-term listener identity that can shift over time.'
   )
 }

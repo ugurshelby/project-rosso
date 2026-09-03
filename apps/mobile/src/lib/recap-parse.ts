@@ -31,18 +31,18 @@ export interface RecapRawRow {
 export function formatRecapMonthLabel(iso: string): string {
   const [y, m] = iso.split('-').map(Number)
   if (!y || !m) return ''
-  return new Intl.DateTimeFormat('tr-TR', { month: 'long', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, 1)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 /** 'YYYY-MM-DD' → '12 EKİM' (UTC). */
 export function formatRecapDayLabel(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return ''
-  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, d)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 /** 'YYYY-MM-DD' → 'TEMMUZ 2025' (UTC). */
@@ -50,18 +50,18 @@ export function formatRecapMonthYear(iso: string | null): string | null {
   if (!iso) return null
   const [y, m] = iso.split('-').map(Number)
   if (!y || !m) return null
-  return new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, 1)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 /** 'YYYY-MM-DD' → '15 MART' (UTC — web recap page ile aynı). */
 export function formatRecapBigDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return ''
-  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, d)))
-    .toLocaleUpperCase('tr-TR')
+    .toLocaleUpperCase('en-US')
 }
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -232,7 +232,7 @@ function buildPlacard(
   if (!manifesto || manifesto.minutes <= 0) return null
   return {
     volumeLabel:
-      year !== null ? `VOL. ${year}` : periodLabel.toLocaleUpperCase('tr-TR'),
+      year !== null ? `VOL. ${year}` : periodLabel.toLocaleUpperCase('en-US'),
     minutes: manifesto.minutes,
     tracks: manifesto.tracks,
     artists: manifesto.artists,

@@ -49,9 +49,9 @@ export function LibraryNavigator() {
       <Stack.Screen
         name="CreatePlaylist"
         component={CreatePlaylistScreen}
-        options={{ title: 'Playlist oluştur' }}
+        options={{ title: 'Create playlist' }}
       />
-      <Stack.Screen name="Mood" component={MoodScreen} options={{ title: 'Anlar' }} />
+      <Stack.Screen name="Mood" component={MoodScreen} options={{ title: 'Moments' }} />
       <Stack.Screen
         name="MoodDetail"
         component={MoodDetailScreen}
@@ -60,7 +60,7 @@ export function LibraryNavigator() {
       <Stack.Screen
         name="LikedSongs"
         component={LikedSongsScreen}
-        options={{ title: 'Beğenilen Şarkılar' }}
+        options={{ title: 'Liked songs' }}
       />
 
       {/* Ortak detaylar — şarkı/sanatçı/albüm/profil (B2) */}

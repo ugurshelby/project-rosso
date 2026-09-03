@@ -11,7 +11,7 @@ import type { Platform } from '@rosso/shared-types'
 import styles from '@/components/playlists/playlist-detail.module.css'
 
 export const metadata: Metadata = {
-  title: 'Çalma listesi',
+  title: 'Playlist',
 }
 
 interface PageProps {
@@ -115,7 +115,7 @@ export default async function PlaylistDetailPage({ params }: PageProps) {
         platformId={playlist.platform_id}
       />
 
-      <section className={styles.trackSection} aria-label="Şarkılar">
+      <section className={styles.trackSection} aria-label="Tracks">
         <TrackTable rows={trackRows} playlistId={playlist.id} />
       </section>
 

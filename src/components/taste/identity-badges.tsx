@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Modal } from '@/components/ui/modal'
-import { getIdentityWordMeaning } from '@/lib/social/identity-word-meanings'
+import { getIdentityWordMeaning, displayIdentityWord } from '@/lib/social/identity-word-meanings'
 import styles from './identity-badges.module.css'
 
 interface IdentityBadgesProps {
@@ -29,9 +29,9 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
   const growing = isMature === false && (coveragePct ?? 0) < 90
 
   return (
-    <section className={styles.section} aria-label="Müzikal kimlik">
-      <span className={styles.eyebrow}>Kimliğin</span>
-      <p className={styles.hint}>Her kelimenin bir anlamı var — dokunup aç.</p>
+    <section className={styles.section} aria-label="Musical identity">
+      <span className={styles.eyebrow}>Your identity</span>
+      <p className={styles.hint}>Every word has a meaning — tap to open.</p>
       <ul className={styles.badges}>
         {words.map((word) => {
           const meaning = getIdentityWordMeaning(word)
@@ -44,7 +44,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
               >
                 <span className={styles.badgeGlow} aria-hidden />
                 {meaning && <span className={styles.badgeAxis}>{meaning.axis}</span>}
-                <span className={styles.badgeWord}>{word}</span>
+                <span className={styles.badgeWord}>{displayIdentityWord(word)}</span>
               </button>
             </li>
           )
@@ -53,7 +53,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
       {blurb && <p className={styles.blurb}>{blurb}</p>}
       {growing && (
         <p className={styles.growing} role="status">
-          Kataloğun işlendikçe kimliğin derinleşiyor.
+          Your identity deepens as the catalog is processed.
         </p>
       )}
 
@@ -64,7 +64,7 @@ export function IdentityBadges({ words, blurb, coveragePct, isMature }: Identity
             <div className={styles.wordPanel}>
               {meaning && <span className={styles.wordAxis}>{meaning.axis}</span>}
               <p className={styles.wordMeaning}>
-                {meaning?.meaning ?? 'Bu kelimenin anlamı henüz eklenmedi.'}
+                {meaning?.meaning ?? 'This word’s meaning hasn’t been added yet.'}
               </p>
             </div>
           )

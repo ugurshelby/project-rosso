@@ -22,7 +22,7 @@ export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
       <FadeIn reduced={reduced}>
         <View style={styles.content}>
           <View style={styles.hero}>
-            <Text style={styles.eyebrow}>{trUpper('en yoğun gün')}</Text>
+            <Text style={styles.eyebrow}>{trUpper('busiest day')}</Text>
             <View style={styles.signature}>
               <RecapBigText style={styles.datePart} minScale={0.55}>
                 {formatRecapBigDate(data.day)}
@@ -36,7 +36,7 @@ export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
           </View>
 
           <View style={styles.listSection}>
-            <Text style={styles.listTitle}>{trUpper("o günün ilk 3'ü")}</Text>
+            <Text style={styles.listTitle}>{trUpper("that day's top 3")}</Text>
             {tracks.map((t, i) => (
               <View key={`${t.title}-${i}`} style={styles.row}>
                 <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>

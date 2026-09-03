@@ -26,22 +26,22 @@ const CONSENT_META: Record<
   { title: string; desc: string; critical: boolean; warning?: string }
 > = {
   music_processing: {
-    title: 'Müzik verisi işleme',
-    desc: 'Dinleme geçmişini analiz ederek zevk profilini ve eşleşmeleri oluştururuz.',
+    title: 'Music data processing',
+    desc: 'We analyze listening history to build your Taste profile and matches.',
     critical: true,
     warning:
-      'Bunu kapatırsan müzik verin işlenmez; zevk profili, öneriler ve eşleşme çalışmaz.',
+      'If you turn this off, your music data isn’t processed; Taste, suggestions, and matching won’t work.',
   },
   taste_profile: {
     title: 'Zevk profili',
-    desc: 'Müzikal kimliğini (öne çıkan sanatçı/tür/kelimeler) profilinde gösteririz.',
+    desc: 'We show your musical identity (featured artist/genre/words) on your profile.',
     critical: true,
     warning:
-      'Bunu kapatırsan zevk profilin oluşturulmaz ve müzik temelli eşleşme devre dışı kalır.',
+      'If you turn this off, your Taste profile isn’t built and music-based matching turns off.',
   },
   gender_pref_matching: {
-    title: 'Tercihe dayalı eşleşme',
-    desc: 'Cinsiyet tercihini eşleşme önerilerinde kullanırız.',
+    title: 'Preference-based matching',
+    desc: 'We use your gender preference in match suggestions.',
     critical: false,
   },
 }
@@ -77,7 +77,7 @@ export function PrivacyClient({
         setDiscoverableState(prev)
         toast('error', res.error)
       } else {
-        toast('success', next ? 'Artık keşfedilebilirsin.' : 'Keşiften gizlendin.')
+        toast('success', next ? 'You’re discoverable now.' : 'You’re hidden from Discover.')
       }
     })
   }
@@ -100,14 +100,14 @@ export function PrivacyClient({
         setConsents((c) => ({ ...c, [type]: prev }))
         toast('error', res.error)
       } else {
-        toast('success', 'Rıza tercihi güncellendi.')
+        toast('success', 'Consent preference updated.')
       }
     })
   }
 
   function handleUnblock(u: BlockedUser) {
     const ok = window.confirm(
-      `${u.displayName ?? u.username} kişisinin engelini kaldırmak istediğine emin misin? Eski takipler geri gelmez.`,
+      `${u.displayName ?? u.username} — unblock? Previous follows will not come back.`,
     )
     if (!ok) return
     setPendingKey(`unblock:${u.userId}`)
@@ -116,7 +116,7 @@ export function PrivacyClient({
       setPendingKey(null)
       if (res.ok) {
         setBlocked((list) => list.filter((b) => b.userId !== u.userId))
-        toast('success', 'Engel kaldırıldı.')
+        toast('success', 'Unblocked.')
       } else {
         toast('error', res.error)
       }
@@ -129,15 +129,15 @@ export function PrivacyClient({
       <section className={styles.card}>
         <div className={styles.rowBetween}>
           <div className={styles.rowText}>
-            <h2 className={styles.cardTitle}>Keşfedilebilirlik</h2>
+            <h2 className={styles.cardTitle}>Discoverability</h2>
             <p className={styles.cardDesc}>
-              Açıkken profilin eşleşme ve keşif akışında görünebilir. Kapalıyken
-              yalnız doğrudan bağlantı kurduğun kişilere görünürsün.
+              When this is on, your profile can appear in matching and discovery.
+              When it’s off, only people you connect with directly can see you.
             </p>
           </div>
           <Toggle
             id={discoverableId}
-            label="Keşfedilebilir ol"
+            label="Be discoverable"
             checked={discoverable}
             disabled={pendingKey === 'discoverable'}
             onChange={(e) => handleDiscoverable(e.target.checked)}
@@ -148,7 +148,7 @@ export function PrivacyClient({
       {/* ── Rıza yönetimi ── */}
       <section className={styles.card}>
         <div className={styles.rowText}>
-          <h2 className={styles.cardTitle}>Veri rızaları</h2>
+          <h2 className={styles.cardTitle}>Data consents</h2>
           <p className={styles.cardDesc}>
             Verilerin nasıl işlendiğini istediğin zaman değiştirebilirsin.
           </p>
@@ -219,7 +219,7 @@ export function PrivacyClient({
                   loading={pendingKey === `unblock:${u.userId}`}
                   onClick={() => handleUnblock(u)}
                 >
-                  Engeli kaldır
+                  Unblock
                 </Button>
               </li>
             ))}

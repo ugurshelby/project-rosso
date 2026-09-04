@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 
 // ---------------------------------------------------------------------------
 // Type definitions
@@ -176,7 +177,14 @@ export async function getTastePackage(userId: string): Promise<TastePackage | nu
       .maybeSingle()
 
     if (error) throw error
-    if (!data) return null // paket YOK → "hazırlanıyor"
+    if (!data) {
+      void refreshUserCorePackages(userId)
+      return null // paket YOK → "hazırlanıyor"
+    }
+
+    if (data.generated_at && Date.now() - new Date(data.generated_at).getTime() > 20 * 3600 * 1000) {
+      void refreshUserCorePackages(userId)
+    }
 
     return {
       genre: toGenreDistribution(data.payload.genres ?? []),

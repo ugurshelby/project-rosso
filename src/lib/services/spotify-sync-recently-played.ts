@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { ensureValidToken } from '@/lib/services/token-refresh'
+import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 
 export interface SyncRecentlyPlayedResult {
   outcome: 'success' | 'no_token' | 'rate_limited' | 'error' | 'skipped_debounced'
@@ -210,9 +211,9 @@ export async function syncRecentlyPlayed(
         .eq('platform', 'spotify')
     }
 
-    // Yeni şarkılar yazıldıysa taste "Right now" (Şu An) şeridini de arka planda tazele
+    // Yeni şarkılar yazıldıysa çekirdek paketleri ve taste "Right now" şeridini arka planda tazele
     if (eventsWritten > 0) {
-      void supabase.rpc('materialize_user_top_strips', { p_user_id: userId, p_limit: 20 })
+      void refreshUserCorePackages(userId)
     }
 
     return { outcome: 'success', eventsWritten, latestPlayedAt }

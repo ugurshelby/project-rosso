@@ -142,7 +142,7 @@ export function PlaylistCard({
             <span className={styles.cardTrackCount}>{playlist.subtitle}</span>
           ) : null}
           {!compact && playlist.synced_at && (
-            <span className={styles.cardSyncedAt}>Son güncelleme: {formatLastSync(playlist.synced_at)}</span>
+            <span className={styles.cardSyncedAt}>Last updated: {formatLastSync(playlist.synced_at)}</span>
           )}
         </div>
       </div>

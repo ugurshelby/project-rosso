@@ -10,8 +10,9 @@ interface StaggerRevealProps {
 }
 
 const container = {
-  hidden: {},
+  hidden: { opacity: 0 },
   show: {
+    opacity: 1,
     transition: {
       staggerChildren: 0.07,
       delayChildren: 0.04,
@@ -29,17 +30,11 @@ const item = {
 }
 
 export function StaggerReveal({ children, className }: StaggerRevealProps) {
-  const reduced = useReducedMotion()
-
-  if (reduced) {
-    return <div className={className}>{children}</div>
-  }
-
   return (
     <motion.div
       className={className}
       variants={container}
-      initial="hidden"
+      initial={false}
       animate="show"
     >
       {children}
@@ -48,14 +43,16 @@ export function StaggerReveal({ children, className }: StaggerRevealProps) {
 }
 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
-  const reduced = useReducedMotion()
-
-  if (reduced) {
-    return <div className={className}>{children}</div>
-  }
+  const reduced = useReducedMotion() ?? false
 
   return (
-    <motion.div className={className} variants={item}>
+    <motion.div
+      className={className}
+      variants={item}
+      initial={false}
+      animate="show"
+      transition={reduced ? { duration: 0 } : SPRING_UI}
+    >
       {children}
     </motion.div>
   )

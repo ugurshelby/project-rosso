@@ -90,11 +90,11 @@ function formatRelativeTime(isoString: string): string {
 
 function formatMinutes(minutes: number): string {
   if (minutes === 0) return '0'
-  if (minutes < 60) return `${minutes}dk`
+  if (minutes < 60) return `${minutes}m`
   const h = Math.floor(minutes / 60)
-  if (h < 24) return `${h}s`
+  if (h < 24) return `${h}h`
   const d = Math.floor(h / 24)
-  return `${d}g`
+  return `${d}d`
 }
 
 /** Günün saatine göre selamlama (Europe/Istanbul — sunucu UTC'de çalışır,

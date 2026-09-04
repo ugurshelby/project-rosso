@@ -97,9 +97,9 @@ export function PlaylistPickerModal({ onClose, onSelected }: PlaylistPickerModal
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Playlist ara…"
+            placeholder="Search playlists…"
             className={styles.searchInput}
-            aria-label="Playlist ara"
+            aria-label="Search playlists"
             autoFocus
           />
         </div>

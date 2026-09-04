@@ -5,12 +5,12 @@
 /** ms → okunur süre: "160 dk", "2.847 dk" (stats.fm gibi dakika birimi). */
 export function formatMinutes(ms: number): string {
   const minutes = Math.round(ms / 60000)
-  return `${minutes.toLocaleString('en-US')} dk`
+  return `${minutes.toLocaleString('en-US')} min`
 }
 
-/** Çalma sayısı: "29 çalma". */
+/** Çalma sayısı: "29 plays". */
 export function formatPlays(count: number): string {
-  return `${count.toLocaleString('en-US')} çalma`
+  return `${count.toLocaleString('en-US')} ${count === 1 ? 'play' : 'plays'}`
 }
 
 /** Kapak/görsel yoksa baş harf üretir (placeholder için). */

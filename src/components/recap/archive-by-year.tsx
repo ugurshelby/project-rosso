@@ -83,7 +83,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
         <div className={styles.archiveEmptyState}>
           <p className={styles.archiveEmptyTitle}>No completed Recap yet</p>
           <p className={styles.archiveEmptyBody}>
-            İlk recap&apos;in ay tamamlandığında burada görünecek.{' '}
+            Your first recap will appear here when the month ends.{' '}
             <Link href="/data" className={styles.archiveEmptyLink}>Upload Spotify history</Link>
           </p>
         </div>
@@ -97,7 +97,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
 
       <div className={styles.yearSections}>
         {sections.map((s) => (
-          <section key={s.year} className={styles.yearSection} aria-label={`${s.year} recap arşivi`}>
+          <section key={s.year} className={styles.yearSection} aria-label={`${s.year} recap archive`}>
             <div className={styles.yearHeader}>
               <h2 className={styles.yearHeading}>{s.year}</h2>
               <span className={styles.yearRule} aria-hidden />
@@ -127,7 +127,7 @@ export function ArchiveByYear({ monthly, yearly, userId }: ArchiveByYearProps) {
                 <span className={styles.yearlyArchiveInfo}>
                   <span className={styles.recapCardEyebrow}>Yearly Recap</span>
                   <span className={styles.yearlyArchivePendingText}>
-                    {s.year} recap&apos;in yıl tamamlandığında hazırlanacak
+                    Your {s.year} recap will be ready when the year ends
                   </span>
                 </span>
               </div>

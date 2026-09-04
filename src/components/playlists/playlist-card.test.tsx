@@ -18,11 +18,11 @@ describe('PlaylistCard — son senkron göstergesi', () => {
         playlist={{ ...basePlaylist, synced_at: '2026-07-03T10:00:00Z' }}
       />,
     )
-    expect(screen.getByText(/Son güncelleme/)).toBeInTheDocument()
+    expect(screen.getByText(/Last updated/)).toBeInTheDocument()
   })
 
   it('synced_at null ise "Last updated" metni gösterilmez', () => {
     render(<PlaylistCard playlist={basePlaylist} />)
-    expect(screen.queryByText(/Son güncelleme/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument()
   })
 })

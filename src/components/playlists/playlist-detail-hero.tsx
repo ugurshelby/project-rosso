@@ -110,7 +110,7 @@ export function PlaylistDetailHero({
             {
               id: 'synced-at',
               kind: 'meta' as const,
-              label: `Son güncelleme: ${formatSyncedAt(syncedAt)}`,
+              label: `Last updated: ${formatSyncedAt(syncedAt)}`,
             },
           ]
         : []),

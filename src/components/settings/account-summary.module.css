@@ -99,7 +99,7 @@
      garanti (bkz. vibe-card-hero.module.css .eyebrow aynı gerekçe).
      ST1 (2026-08-02): açık renkli bir profil fotoğrafında scrim tek başına
      yetmiyordu — gölge kontrastı zeminden bağımsız hâle getirir. */
-  color: var(--on-accent);
+  color: #ffffff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
   margin: 0;
   line-height: 1.3;

@@ -53,7 +53,7 @@ export function DataExportButton({ className, iconClassName, labelClassName }: {
     state === 'working' ? 'Preparing your data…'
     : state === 'done' ? 'Downloaded'
     : state === 'error' ? 'Didn’t work, try again'
-    : 'Verilerimi talep et'
+    : 'Export personal data'
 
   const icon =
     state === 'working'

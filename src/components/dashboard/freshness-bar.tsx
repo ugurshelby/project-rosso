@@ -18,9 +18,14 @@ export function FreshnessBar({ lastSyncLabel }: FreshnessBarProps) {
 
   const busy = isPending || cooldown
 
-  function handleRefresh() {
+  async function handleRefresh() {
     if (busy) return
     setCooldown(true)
+    try {
+      await fetch('/api/spotify/sync', { method: 'POST' })
+    } catch {
+      // Hata durumunda da router.refresh() çalışsın
+    }
     startTransition(() => {
       router.refresh()
     })

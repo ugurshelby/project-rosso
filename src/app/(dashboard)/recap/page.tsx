@@ -69,8 +69,8 @@ export default async function RecapPage() {
             beklemek zorunda değil — bu bölüm `StaggerReveal`'in DIŞINA
             alındı, anında görünür. Header ve Journey kartı stagger'da kalır
             (onlar LCP adayı değil, ölçüldü). */}
-        <section aria-label="En son recaplar">
-            <p className={styles.sectionEyebrow}>En Son</p>
+        <section aria-label="Latest recaps">
+            <p className={styles.sectionEyebrow}>Latest</p>
             <div className={styles.latestRecapGrid}>
               {lastMonthlyRecap ? (
                 <Link

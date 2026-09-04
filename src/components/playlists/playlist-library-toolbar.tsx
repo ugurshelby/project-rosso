@@ -102,10 +102,10 @@ export function PlaylistLibraryToolbar({
           <input
             type="search"
             className={styles.searchInput}
-            placeholder="Playlist ara…"
+            placeholder="Search playlists…"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            aria-label="Playlist ara"
+            aria-label="Search playlists"
           />
         </label>
 

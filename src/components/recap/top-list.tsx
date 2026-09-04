@@ -93,7 +93,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 layout={!reduced}
                 transition={reduced ? { duration: 0 } : SPRING_UI}
               >
-                <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
+                <span className={styles.trackRank} role="img" aria-label={`Rank ${formatRank(i)}`}>
                   {formatRank(i)}
                 </span>
                 {track.track_id ? (
@@ -131,7 +131,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   )}
                 </div>
                 <span className={styles.trackDuration}>
-                  {track.play_count.toLocaleString('en-US')} kez
+                  {track.play_count.toLocaleString('en-US')} {track.play_count === 1 ? 'play' : 'plays'}
                 </span>
               </motion.li>
             ))}
@@ -147,7 +147,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                 layout={!reduced}
                 transition={reduced ? { duration: 0 } : SPRING_UI}
               >
-                <span className={styles.trackRank} role="img" aria-label={`Sıralama ${formatRank(i)}`}>
+                <span className={styles.trackRank} role="img" aria-label={`Rank ${formatRank(i)}`}>
                   {formatRank(i)}
                 </span>
                 <CoverArt
@@ -156,7 +156,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   size={40}
                   rounded
                   className={styles.trackCoverFrame}
-                  alt={`${artist.artist_name} — sanatçı`}
+                  alt={`${artist.artist_name} — artist`}
                   src={artist.image_url ?? null}
                   fallbackTitle={artist.artist_name}
                   fallback={<Mic2 size={16} strokeWidth={1.5} />}
@@ -170,7 +170,7 @@ export function TopList({ tracks, artists }: TopListProps) {
                   </Link>
                 </div>
                 <span className={styles.trackDuration}>
-                  {artist.play_count.toLocaleString('en-US')} kez
+                  {artist.play_count.toLocaleString('en-US')} {artist.play_count === 1 ? 'play' : 'plays'}
                 </span>
               </motion.li>
             ))}

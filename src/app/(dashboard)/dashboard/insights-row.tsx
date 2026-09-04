@@ -66,7 +66,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
           {hourlyPattern.length > 0 ? (
             <>
               <div className={styles.insightPeakRow}>
-                <span className={styles.insightPeakLabel}>Zirve Saat</span>
+                <span className={styles.insightPeakLabel}>Peak hours</span>
                 <span className={styles.insightPeakValue}>{peakLabel}</span>
                 <span className={styles.insightPeakCount}>
                   {peakHour?.play_count.toLocaleString('en-US')} plays
@@ -77,7 +77,7 @@ export async function InsightsRow({ userId }: InsightsRowProps) {
               </div>
             </>
           ) : (
-            <div className={styles.insightEmpty}>Veri bekleniyor</div>
+            <div className={styles.insightEmpty}>Waiting for data</div>
           )}
         </section>
 

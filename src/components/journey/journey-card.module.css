@@ -12,6 +12,8 @@
   width: 100%;
   text-align: left;
   min-height: 148px;
+  text-decoration: none;
+  color: inherit;
 }
 
 .cardLocked {
@@ -37,14 +39,22 @@
   box-shadow:
     0 2px 0 -1px color-mix(in srgb, var(--color-accent) 22%, transparent) inset,
     0 16px 48px -20px color-mix(in srgb, var(--color-accent) 34%, transparent);
-  transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
+  transition:
+    border-color var(--duration-base) ease,
+    box-shadow var(--duration-base) ease,
+    transform var(--duration-base) cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cardUnlocked:hover {
+  transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--color-accent) 75%, transparent);
   box-shadow:
     0 2px 0 -1px color-mix(in srgb, var(--color-accent) 34%, transparent) inset,
     0 22px 60px -18px color-mix(in srgb, var(--color-accent) 44%, transparent);
+}
+
+.cardUnlocked:active {
+  transform: translateY(0);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

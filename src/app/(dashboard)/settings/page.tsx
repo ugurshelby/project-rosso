@@ -89,14 +89,14 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Hesap tercihleri" />
+      <PageHeader title="Settings" subtitle="Account preferences" />
 
       <div className={styles.bentoGrid}>
 
         {/* ── Hesap kartı — sol: görünen ad · şifre · çıkış (D-FAZ 1) ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
-          <p className={styles.bentoEyebrow}>Hesap</p>
-          <h2 className={styles.bentoTitle}>Profil</h2>
+          <p className={styles.bentoEyebrow}>Account</p>
+          <h2 className={styles.bentoTitle}>Profile</h2>
           <div className={styles.bentoContent}>
             <AccountSummary
               avatarUrl={avatarUrl}
@@ -110,7 +110,7 @@ export default async function SettingsPage() {
         {/* ── Gizlilik — sağ ── */}
         <div className={styles.bentoCard + ' ' + styles.bentoCardHalf}>
           <p className={styles.bentoEyebrow}>Privacy</p>
-          <h2 className={styles.bentoTitle}>Tercihler</h2>
+          <h2 className={styles.bentoTitle}>Preferences</h2>
           <div className={styles.bentoContent}>
             <PrivacyToggles
               includeIncognito={preferences.include_incognito}
@@ -121,10 +121,10 @@ export default async function SettingsPage() {
 
         {/* ── Kişisel Bilgiler → link kart (geniş) ── */}
         <Link href="/settings/profile-info" className={styles.bentoCardLink + ' ' + styles.bentoCardLinkWide}>
-          <p className={styles.bentoEyebrow}>Profil</p>
+          <p className={styles.bentoEyebrow}>Profile</p>
           <h2 className={styles.bentoTitle}>Personal info</h2>
           <p className={styles.bentoDesc}>
-            Konum, ilgi alanları, üniversite/meslek ve müzik soruların
+            Location, interests, occupation, and music questions
           </p>
           <div className={styles.bentoArrow} aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -140,7 +140,7 @@ export default async function SettingsPage() {
 
         {/* ── Veri & Bağlantılar → link kart ── */}
         <Link href="/data" className={styles.bentoCardLink}>
-          <p className={styles.bentoEyebrow}>Veri</p>
+          <p className={styles.bentoEyebrow}>Data</p>
           <h2 className={styles.bentoTitle}>Data & connections</h2>
           <p className={styles.bentoDesc}>
             Platform connections and Spotify history
@@ -157,7 +157,7 @@ export default async function SettingsPage() {
           <p className={styles.bentoEyebrow}>Connections</p>
           <h2 className={styles.bentoTitle}>Platform connections</h2>
           <p className={styles.bentoDesc}>
-            Bağlantı kaldırınca geçmiş korunur; o platforma bağlı özellikler kilitlenir.
+            Removing a connection keeps your past listening data; only updates from that platform stop.
           </p>
           <div className={styles.bentoContent}>
             <SettingsPlatformConnections platforms={platforms} />

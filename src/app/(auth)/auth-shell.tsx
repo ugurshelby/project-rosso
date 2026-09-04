@@ -59,7 +59,7 @@ export function AuthShell({ eyebrow, title, feature, footer = 'Connection secure
             <div className={`${styles.bentoCell} ${styles.bentoStats}`} aria-hidden>
               <span className={styles.previewStat}>2,340 minutes</span>
               <span className={styles.previewStatSep} aria-hidden>·</span>
-              <span className={styles.previewStat}>39 saat</span>
+              <span className={styles.previewStat}>39 hours</span>
             </div>
 
             <footer className={`${styles.bentoCell} ${styles.bentoTrust}`}>

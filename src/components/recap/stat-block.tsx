@@ -10,9 +10,9 @@ function formatMs(ms: number): string {
   const hours = Math.floor(ms / 3600000)
   if (hours === 0) {
     const minutes = Math.floor(ms / 60000)
-    return `${minutes} Dak`
+    return `${minutes} ${minutes === 1 ? 'min' : 'mins'}`
   }
-  return `${hours} Saat`
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`
 }
 
 export function StatBlock({

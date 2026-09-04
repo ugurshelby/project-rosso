@@ -96,6 +96,32 @@ def _decrypt_token(ciphertext: str) -> str:
     return decrypt_token(ciphertext)
 
 
+def _get_spotify_access_token(user_id: str) -> Optional[str]:
+    """Geçerli Spotify token'ını döner.
+    
+    Önce get_valid_spotify_token ile taze token almayı dener (otomatik refresh).
+    Test mock'ları veya DB yoksa _get_platform_token + _decrypt_token fallback'ine düşer.
+    """
+    db = _db()
+    if db is not None:
+        try:
+            from app.config import get_settings
+            from app.services.spotify_token import get_valid_spotify_token
+            settings = get_settings()
+            crypto_key = getattr(settings, "token_encryption_key", "") or os.environ.get("TOKEN_ENCRYPTION_KEY", "")
+            with httpx.Client(timeout=10) as sync_http:
+                tok = get_valid_spotify_token(db, user_id, crypto_key, sync_http)
+                if tok:
+                    return tok
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("get_valid_spotify_token fallback: %s", exc)
+
+    tokens = _get_platform_token(user_id, "spotify")
+    if not tokens.get("is_active") or not tokens.get("access_token"):
+        return None
+    return _decrypt_token(tokens["access_token"])
+
+
 # ── Platform playlist creators ────────────────────────────────────────────────
 
 async def _create_spotify_playlist(
@@ -107,24 +133,7 @@ async def _create_spotify_playlist(
     """Create Spotify playlist, add tracks, follow (kütüphane), kapak yükle.
 
     Returns playlist_id or None.
-
-    ── 2026-07-25 (Efendim canlıda gördü, engine.ts ile paralel düzeltme) ──
-    · FOLLOW: /me/playlists POST playlist'i OLUŞTURUR ama kullanıcının
-      KÜTÜPHANESİNE eklemez — ayrıca PUT .../followers gerekir, yoksa
-      "Kitaplığım"da görünmez. İkincil: başarısız olsa da playlist durur.
-    · KAPAK: varsayılan aylık/yıllık kapak PUT .../images ile yüklenir.
-      `ugc-image-upload` scope'u ister (0 kullanıcı yeniden bağlanınca gelir);
-      yoksa 403 → yalnız loglanır, playlist yine tam.
     """
-    # ── Merkezî geçit (plan 08 / 2026-08-05) ────────────────────────────────
-    # Bu iş ESKİDEN tamamen korumasızdı: ne cooldown ne bütçe. Playlist
-    # oluşturma tek turda ~5 istek atar (/me, create, items, followers, images).
-    #
-    # Öncelik NORMAL: kullanıcı tetikler ama sonucu anında beklemez (playlist
-    # arka planda oluşur). Bütçe kısıtlıysa paket ve son-dinlenenler öncelikli.
-    #
-    # `count=5`: turun tamamı için bütçe BAŞTAN ayrılır. Tek tek saymak,
-    # ortada bütçe bitince yarım playlist bırakırdı (oluşturulmuş ama şarkısız).
     from app.services import api_gate
 
     _db_client = _db()
@@ -138,12 +147,11 @@ async def _create_spotify_playlist(
         )
         return None
 
-    tokens = _get_platform_token(user_id, "spotify")
-    if not tokens.get("is_active") or not tokens.get("access_token"):
-        logger.warning("Spotify not connected for user %s", user_id)
+    access_token = _get_spotify_access_token(user_id)
+    if not access_token:
+        logger.warning("Spotify valid token alinamadi (user %s)", user_id)
         api_gate.refund(_db_client, api_gate.SCOPE_USER, 5)  # istek atılmadı
         return None
-    access_token = _decrypt_token(tokens["access_token"])
 
     async with httpx.AsyncClient() as client:
         # /me çağrısı bağlantıyı erken doğrular (403/401 burada yakalanır) —

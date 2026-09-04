@@ -102,14 +102,27 @@ def run_one_recently_played_sync(
         try:
             items = fetch_recently_played(token, after_ms, http)
         except SpotifyAuthError:
-            try:
-                client.table("platform_connections").update(
-                    {"is_active": False}
-                ).eq("user_id", user_id).eq("platform", "spotify").execute()
-            except Exception:  # noqa: BLE001
-                pass
-            errors += 1  # S1: bu kullanıcı senkronlanamadı — success değil
-            continue
+            # 401: Token geçersiz/süresi dolmuş. Hemen pes edip is_active=False YAPMA.
+            # Self-Healing: force_refresh ile yeni token alıp hemen tekrar dene.
+            logger.info("Spotify 401 alindi, token zorla yenileniyor: user=%s", user_id)
+            fresh_token = get_valid_spotify_token(client, user_id, crypto_key, http, force_refresh=True)
+            if fresh_token:
+                try:
+                    items = fetch_recently_played(fresh_token, after_ms, http)
+                except Exception as retry_exc:  # noqa: BLE001
+                    logger.warning("Spotify taze token ile retry basarisiz: user=%s, exc=%s", user_id, retry_exc)
+                    errors += 1
+                    continue
+            else:
+                logger.error("Spotify token zorla yenilenemedi: user=%s", user_id)
+                try:
+                    client.table("platform_connections").update(
+                        {"is_active": False}
+                    ).eq("user_id", user_id).eq("platform", "spotify").execute()
+                except Exception:  # noqa: BLE001
+                    pass
+                errors += 1
+                continue
         except SpotifyForbiddenError:
             # 403: token sağlam, kullanıcı allowlist'te değil. is_active'i BOZMA
             # (401 değil bu) — sadece bu kullanıcıyı atla, cron diğerleriyle devam etsin.

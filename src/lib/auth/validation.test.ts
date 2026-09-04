@@ -13,7 +13,7 @@ describe('validateRegister', () => {
 
   it('kısa şifreyi reddeder', () => {
     const r = validateRegister({ email: 'a@b.com', password: 'short', displayName: 'Ada' })
-    expect(r).toEqual({ ok: false, error: 'Şifre en az 8 karakter olmalı.' })
+    expect(r).toEqual({ ok: false, error: 'Password must be at least 8 characters.' })
   })
 
   it('geçersiz e-postayı reddeder', () => {

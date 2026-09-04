@@ -169,9 +169,13 @@ def test_butce_dolunca_istek_atilmaz(monkeypatch):
 
 
 def test_401_deactivates_connection(monkeypatch):
-    """401 alınca platform_connections.is_active=false yazılır, cron devam eder."""
+    """401 alıp force_refresh de başarısız olunca platform_connections.is_active=false yazılır."""
     from app.services.spotify_recently_played import SpotifyAuthError
-    monkeypatch.setattr(runner, "get_valid_spotify_token", lambda c, u, k, h: "tok")
+    # İlk çağrıda token var, force_refresh çağrısında None döner (yenileme başarısız)
+    monkeypatch.setattr(
+        runner, "get_valid_spotify_token",
+        lambda c, u, k, h, **kw: None if kw.get("force_refresh") else "tok"
+    )
     monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
 
     def raise_401(tok, after, h):
@@ -183,11 +187,39 @@ def test_401_deactivates_connection(monkeypatch):
         existing_tracks=[],
     )
     result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
-    # S1: tek kullanıcı ve senkronlanamadı → 'error' (eski 'success' beklentisi bug'dı).
-    # Cron yine de çökmez, bağlantı devre dışı bırakılır.
     assert result["outcome"] == "error"
     assert result["errors"] == 1
     assert client.deactivated == ["u1"]
+
+
+def test_401_self_healing_succeeds(monkeypatch):
+    """401 alınca force_refresh ile taze token alınıp dinlemeler kurtarılır (Self-Healing)."""
+    from app.services.spotify_recently_played import SpotifyAuthError
+    # force_refresh çağrıldığında taze token döner
+    monkeypatch.setattr(
+        runner, "get_valid_spotify_token",
+        lambda c, u, k, h, **kw: "fresh_tok" if kw.get("force_refresh") else "old_tok"
+    )
+    monkeypatch.setattr(runner.api_gate, "check", lambda c, s, **k: _gecit_acik())
+
+    call_count = 0
+    def fetch_mock(tok, after, h):
+        nonlocal call_count
+        call_count += 1
+        if tok == "old_tok":
+            raise SpotifyAuthError()
+        return []  # fresh_tok ile başarılı boş liste
+    monkeypatch.setattr(runner, "fetch_recently_played", fetch_mock)
+
+    client = _WriteClient(
+        connections=[{"user_id": "u1", "access_token": "enc", "last_recently_played_sync_at": None}],
+        existing_tracks=[],
+    )
+    result = runner.run_one_recently_played_sync(client, http=None, crypto_key="key")
+    assert result["outcome"] == "success"
+    assert result["errors"] == 0
+    assert client.deactivated == []  # Bağlantı pasife ALINMADI!
+    assert call_count == 2
 
 
 def test_403_skips_user_without_deactivating(monkeypatch):

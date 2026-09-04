@@ -23,6 +23,7 @@ from app.cron._logging import log_run, setup_logging
 from app.cron import account_purge as purge_cron
 from app.cron import auto_playlist as auto_playlist_cron
 from app.cron import journey_pkg as journey_cron
+from app.cron import log_cleanup as log_cleanup_cron
 from app.cron import mood_pkg as mood_cron
 from app.cron import pattern_pkg as pattern_cron
 from app.cron import period_pkg as period_cron
@@ -61,6 +62,7 @@ def main() -> int:
     log_run(logger, "match_batch", status="skipped", reason="personal")
     run_step("auto_playlist", auto_playlist_cron.main)
     run_step("account_purge", purge_cron.main)
+    run_step("log_cleanup", log_cleanup_cron.main)
 
     log_run(logger, "worker_nightly", status="done")
     return 0

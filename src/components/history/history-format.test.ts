@@ -5,8 +5,8 @@ describe('formatMinutes', () => {
   it('ms → dakikaya yuvarlar', () => {
     expect(formatMinutes(160 * 60000)).toBe('160 dk')
   })
-  it('binlik ayraç TR (nokta)', () => {
-    expect(formatMinutes(2847 * 60000)).toBe('2.847 dk')
+  it('binlik ayraç (en-US)', () => {
+    expect(formatMinutes(2847 * 60000)).toBe('2,847 dk')
   })
   it('yarım dakikayı yuvarlar', () => {
     expect(formatMinutes(90 * 1000)).toBe('2 dk') // 1.5 dk → 2
@@ -20,8 +20,8 @@ describe('formatPlays', () => {
   it('çalma sayısı etiketi', () => {
     expect(formatPlays(29)).toBe('29 çalma')
   })
-  it('binlik ayraç', () => {
-    expect(formatPlays(1234)).toBe('1.234 çalma')
+  it('binlik ayraç (en-US)', () => {
+    expect(formatPlays(1234)).toBe('1,234 çalma')
   })
 })
 

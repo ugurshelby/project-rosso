@@ -104,7 +104,7 @@ project-rosso/
 |---|---|
 | Docs haritası (konuya göre) | `docs/README.md` |
 | Çalışma anayasası (Claude Code) | `local/project rules` |
-| Aktif üretim planı | `docs/plans/00-rosso-ana-plan.md` |
+| Tamamlanan ana plan (arşiv) | `docs/archive/planlar/00-rosso-ana-plan-TAMAMLANDI-2026-09-04.md` |
 | Kişisel kilit | `docs/decisions/kisisel-rosso.md` — tek sahip, kayıt kapalı |
 | Tasarım sistemi | `docs/design/README.md` |
 | Worker deploy | `worker/RAILWAY.md` |

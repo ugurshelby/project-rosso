@@ -104,7 +104,22 @@ export async function ensureValidToken(
     .eq('platform', platform)
     .single()
 
-  if (!conn?.is_active || !conn.access_token) return null
+  if (!conn?.refresh_token) return null
+
+  // Bağlantı pasife düşmüşse ama refresh_token varsa, canlandırmayı dene (Auto-Resurrect)
+  if (!conn.is_active) {
+    const ok = await refreshSpotifyToken(userId, conn.refresh_token)
+    if (!ok) return null
+    const { data: fresh } = await supabase
+      .from('platform_connections')
+      .select('access_token')
+      .eq('user_id', userId)
+      .eq('platform', platform)
+      .single()
+    return fresh?.access_token ? decrypt(fresh.access_token) : null
+  }
+
+  if (!conn.access_token) return null
 
   // Token süresi dolmak üzere mi?
   const needsRefresh =
@@ -132,7 +147,7 @@ export async function ensureValidToken(
 
 /**
  * Dashboard layout'tan çağrılır — token süresi dolmak üzereyse arka planda yeniler.
- * DB'deki şifreli token'ları decrypt/encrypt eder (platform-auth.ts bunu yapmıyordu → 400).
+ * Bağlantı is_active=false kalmışsa ama refresh_token varsa otomatik canlandırır (Auto-Resurrect).
  */
 export async function refreshPlatformTokensIfNeeded(userId: string): Promise<void> {
   const supabase = await createServiceClient()
@@ -141,11 +156,18 @@ export async function refreshPlatformTokensIfNeeded(userId: string): Promise<voi
     .select('platform, refresh_token, token_expires, is_active')
     .eq('user_id', userId)
     .eq('platform', 'spotify')
-    .eq('is_active', true)
     .maybeSingle()
 
-  if (!conn?.refresh_token || !conn.token_expires) return
+  if (!conn?.refresh_token) return
 
+  // 1. Pasife düşmüş bağlantıyı canlandır
+  if (!conn.is_active) {
+    await refreshSpotifyToken(userId, conn.refresh_token)
+    return
+  }
+
+  // 2. Süresi dolmak üzere olan aktif bağlantıyı yenile
+  if (!conn.token_expires) return
   const expiresAt = new Date(conn.token_expires).getTime()
   if (expiresAt - Date.now() > LAYOUT_REFRESH_BUFFER_MS) return
 

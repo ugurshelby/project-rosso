@@ -65,7 +65,7 @@ export function OfflineNotice({ style }: { style?: ViewStyle }) {
     <Card flat style={StyleSheet.flatten([styles.notice, style])}>
       <Ionicons name="cloud-offline-outline" size={15} color={colors.textTertiary} />
       <Text variant="label" color={colors.textTertiary} numberOfLines={1} style={styles.noticeText}>
-        You're offline — showing saved data
+        {"You're offline — showing saved data"}
       </Text>
     </Card>
   )

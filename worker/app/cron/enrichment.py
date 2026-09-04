@@ -26,20 +26,22 @@ def main() -> int:
         # Bütçe dolarsa kalan track'lere dokunulmaz, sonraki tur devralır.
         result = run_one_genre_batch(client, settings, batch_limit=200, time_budget_s=240.0)
 
-        # Ana kuyruk boşsa pencerenin kalanını az-track backfill'e ver (2026-07-16):
-        # pending 'artist_too_small' track'ler sanatçı bazında güvenli yoldan
-        # (track-çapası + id_only profil) yeniden denenir. Normal kuyruk HER ZAMAN
-        # önceliklidir — yeni kullanıcı ZIP'i geldiğinde backfill kendiliğinden bekler.
+        # Ana kuyruk boşsa, az-track backfill'i yalnız günde bir kez (24 saatte bir)
+        # çalıştır — aksi halde her 5 dakikada 200 sn CPU harcayıp Railway kotasını tüketir.
         if result["outcome"] == "empty":
-            from app.pipeline.small_artist_backfill import run_small_artist_backfill
+            from app.cron._dispatch import should_run_interval
+            if should_run_interval(client, "enrichment", min_hours=24.0):
+                from app.pipeline.small_artist_backfill import run_small_artist_backfill
 
-            bf = run_small_artist_backfill(
-                client, settings, artist_limit=60, time_budget_s=200.0
-            )
-            result["backfill"] = bf
-            if bf.get("updated") or bf.get("no_match"):
-                result["outcome"] = "success"
-                result["updated"] = bf.get("updated", 0)
+                bf = run_small_artist_backfill(
+                    client, settings, artist_limit=60, time_budget_s=120.0
+                )
+                result["backfill"] = bf
+                if bf.get("updated") or bf.get("no_match"):
+                    result["outcome"] = "success"
+                    result["updated"] = bf.get("updated", 0)
+            else:
+                result["backfill"] = {"status": "skipped_interval"}
 
         # ⚠ `backfill` bir DICT — elle `%s` ile basıldığında `repr()` uygulanıp
         # tek tırnaklı, GEÇERSİZ JSON üretiyordu (2026-08-01'de yakalandı).

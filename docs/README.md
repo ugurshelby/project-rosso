@@ -108,13 +108,14 @@ docs/
 
 ### Açık planlar — ne bekliyor? (2026-08-07)
 
-**`plans/` klasöründe yalnız İKİ dosya var** (Efendim kararı, 2026-08-07):
+**`plans/` klasöründe şu an açık plan bulunmamaktadır** (tüm işler tamamlandı ve arşivlendi):
 
 | Plan | Durum |
 |---|---|
-| [`00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) | çatı — hep açık. Kalan maddelerin çoğu **Efendim'in kararına** bağlı |
-| [`mobil-app-yeniden-kurulum-plani.md`](plans/mobil-app-yeniden-kurulum-plani.md) | 🔴 **AKTİF, 1. ÖNCELİK** — mobil app web seviyesine çıkarılıyor. 9 faz: bileşen kütüphanesi → navigasyon → **web yapısal değişimi** → veri → ekranlar → offline/bildirim. ⏸ OAuth + iOS **Faz 8-EK**'te, Efendim tetikler |
+| [`00-rosso-ana-plan-TAMAMLANDI-2026-09-04.md`](archive/planlar/00-rosso-ana-plan-TAMAMLANDI-2026-09-04.md) | Kişisel kullanım, İngilizce geçişi, self-healing ve log temizliği tamamlandı |
 
+> **2026-09-04'te arşive taşınan:** `00-rosso-ana-plan` (**tamamlandı** — kişisel koruma, self-healing, migration 0282-0284).
+>
 > **2026-08-07'de arşive taşınan (3):**
 > `06-mobil-v2-teknik-plan` (**devralındı** — M2-C→Faz 0/3, M2-B/M2-A→Faz 8-EK) ·
 > `10-sosyal-modul-revizyonu` (**tamamlandı** — FAZ 1-13, migration 0222-0250;
@@ -147,8 +148,8 @@ docs/
 
 | Soru | Bak |
 |---|---|
-| **Şimdi ne yapıyoruz?** | [`plans/00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) — tek yol haritası |
-| **Bekleyen işler (öncelik sıralı)?** | [`plans/00-rosso-ana-plan.md`](plans/00-rosso-ana-plan.md) (bug planı 06 uygulandı → [`archive/planlar/06-...-TAMAMLANDI.md`](../archive/planlar/06-bug-ve-hata-onarimlari-TAMAMLANDI.md)) |
+| **Şimdi ne yapıyoruz?** | Kişisel Rosso devrede — açık plan yok, stabil "kur ve unut" durumu |
+| **Bekleyen işler?** | Açık iş yok — tamamlanan planlar: [`archive/planlar/`](archive/planlar/) |
 | **Vision klasörü haritası?** | [`vision/README.md`](vision/README.md) — dosya rehberi |
 | **Ürün felsefesi / vizyona yakınlık?** | [`vision/kuzey-yildizi.md`](vision/kuzey-yildizi.md) — süzgeç + yakınlık takibi |
 | **Uygulamalı vizyon (UI/copy)?** | [`vision/uygulamali-vizyon.md`](vision/uygulamali-vizyon.md) — landing, dil, bekleme, katmanlar |

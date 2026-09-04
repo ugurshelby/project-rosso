@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { displayIdentityWord } from '@/lib/social/identity-word-meanings'
 
 // ---------------------------------------------------------------------------
@@ -112,25 +112,53 @@ export async function getTasteProfile(userId: string): Promise<TasteProfile> {
   }
 }
 
+const TASTE_STRIPS_MAX_STALE_MS = 12 * 60 * 60 * 1000 // 12 saat
+
 /**
- * İki şerit: "Şu An" (decay) + "Değişmeyenler" (evergreen). §1.9, §1.14-D.
+ * İki şerit: "Right now" (son 60 günün on repeat dinlemeleri) + "Constants" (evergreen).
  * hidden_set (is_hidden) gösterimde filtrelenir.
+ * 12 saatten eski veya boş veri tespit edildiğinde otomatik olarak kendini yeniler.
  */
 export async function getTopStrips(userId: string, limit = 10): Promise<TopStrips> {
   const empty: TopStrips = { now: [], evergreen: [] }
   try {
     const supabase = await createClient()
-    const { data } = await supabase
+    let { data } = await supabase
       .from('user_top_strips')
-      .select('strip, rank, track_id, title, artist, weight, is_hidden')
+      .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at')
       .eq('user_id', userId)
       .eq('is_hidden', false)
       .order('rank', { ascending: true })
 
+    const isStale =
+      !data ||
+      data.length === 0 ||
+      (data[0]?.computed_at &&
+        Date.now() - new Date(data[0].computed_at).getTime() > TASTE_STRIPS_MAX_STALE_MS)
+
+    if (isStale) {
+      try {
+        const service = await createServiceClient()
+        await service.rpc('materialize_user_top_strips', { p_user_id: userId, p_limit: 20 })
+        const { data: refreshed } = await supabase
+          .from('user_top_strips')
+          .select('strip, rank, track_id, title, artist, weight, is_hidden, computed_at')
+          .eq('user_id', userId)
+          .eq('is_hidden', false)
+          .order('rank', { ascending: true })
+
+        if (refreshed && refreshed.length > 0) {
+          data = refreshed
+        }
+      } catch (rpcErr) {
+        console.warn('[taste-profile] materialize_user_top_strips oto-tazeleme hatası:', rpcErr)
+      }
+    }
+
     if (!data) return empty
 
     const map = (strip: string): TopStripItem[] =>
-      data
+      data!
         .filter((r) => r.strip === strip)
         .slice(0, limit)
         .map((r) => ({

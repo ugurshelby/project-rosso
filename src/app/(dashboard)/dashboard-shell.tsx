@@ -68,11 +68,14 @@ function isGenisKapsayiciRoute(pathname: string): boolean {
  * Sağ üstte Ayarlar'ın yanına, hamburger'in (sol üst) simetriği olarak
  * yerleşir — sade, tek dokunuşluk, keşfedilebilir.
  */
+import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
+
 export function DashboardShell({
   children,
   unreadCount = 0,
   avatarUrl = null,
   displayName = 'Profil',
+  alerts = [],
 }: {
   children: React.ReactNode
   /** Bildirim rozeti — sunucuda hesaplanıp layout'tan geçer. */
@@ -80,6 +83,8 @@ export function DashboardShell({
   /** Üst şerit avatarı (2026-08-08) — sidebar ile AYNI kaynak. */
   avatarUrl?: string | null
   displayName?: string
+  /** Sistem ve platform uyarıları */
+  alerts?: DashboardAlert[]
 }) {
   const { collapsed } = useSidebar()
   const pathname = usePathname()
@@ -134,6 +139,7 @@ export function DashboardShell({
               unreadCount={unreadCount}
               avatarUrl={avatarUrl}
               displayName={displayName}
+              alerts={alerts}
             />
           </div>
         )}

@@ -16,7 +16,7 @@ import { BottomNav } from '@/components/nav/bottom-nav'
 import { ToastProvider } from '@/components/ui/toast'
 import { SidebarProvider } from '@/lib/sidebar-context'
 import { DashboardShell } from './dashboard-shell'
-import { DashboardStatusBanners } from '@/components/dashboard/dashboard-status-banners'
+import { getUnreadMessageCount } from '@/lib/social/unread'
 
 export default async function DashboardLayout({
   children,
@@ -32,10 +32,12 @@ export default async function DashboardLayout({
     user.email?.split('@')[0] ??
     'User'
 
-  const [mainPhotoUrl, phaseState, showPhasePanel] = await Promise.all([
+  const [mainPhotoUrl, phaseState, showPhasePanel, unreadCount, dashboardAlerts] = await Promise.all([
     getMyMainPhotoUrl(user.id),
     getPhaseState(user.id),
     shouldShowPhasePanel(user.id),
+    getUnreadMessageCount(),
+    getDashboardAlerts(user.id),
   ])
   const avatarUrl = mainPhotoUrl ?? resolveAvatarUrl(user.user_metadata)
 
@@ -45,12 +47,9 @@ export default async function DashboardLayout({
 
   void refreshPlatformTokensIfNeeded(user.id)
 
-  const dashboardAlerts = await getDashboardAlerts(user.id)
-
   return (
     <ToastProvider>
       <SidebarProvider>
-          <DashboardStatusBanners alerts={dashboardAlerts} />
           <Sidebar
             displayName={displayName}
             avatarUrl={avatarUrl}
@@ -59,6 +58,8 @@ export default async function DashboardLayout({
           <DashboardShell
             avatarUrl={avatarUrl}
             displayName={displayName}
+            unreadCount={unreadCount}
+            alerts={dashboardAlerts}
           >
             {children}
           </DashboardShell>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   Bell,
   Clock,
@@ -10,6 +11,7 @@ import {
   MessageSquare,
   X,
   CheckCircle2,
+  RefreshCw,
 } from 'lucide-react'
 import type { DashboardAlert } from '@/lib/platform/dashboard-alerts.types'
 import { formatWaitLabel } from '@/lib/platform/format-wait-label'
@@ -33,7 +35,9 @@ export function NotificationMenu({
   unreadCount = 0,
   alerts = [],
 }: NotificationMenuProps) {
+  const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [isSyncing, setIsSyncing] = useState(false)
   const [dismissedKeys, setDismissedKeys] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return new Set()
     try {
@@ -45,6 +49,22 @@ export function NotificationMenu({
   })
 
   const wrapRef = useRef<HTMLDivElement>(null)
+
+  async function handleManualSync(key: string) {
+    if (isSyncing) return
+    setIsSyncing(true)
+    try {
+      const res = await fetch('/api/spotify/sync', { method: 'POST' })
+      if (res.ok) {
+        dismissAlert(key)
+        router.refresh()
+      }
+    } catch (err) {
+      console.error('Manual sync failed:', err)
+    } finally {
+      setIsSyncing(false)
+    }
+  }
 
   // Dismiss edilen uyarıları filtrele
   const activeAlerts = useMemo(
@@ -236,6 +256,19 @@ export function NotificationMenu({
                         ? `Last listening update is over ${alert.hoursSinceSync} hours old — data may be a bit behind.`
                         : 'Listening data is updating — there may be a few minutes of delay.'}
                     </p>
+                    <button
+                      type="button"
+                      className={styles.cardLink}
+                      disabled={isSyncing}
+                      onClick={() => handleManualSync(key)}
+                    >
+                      <RefreshCw
+                        size={12}
+                        className={cn(isSyncing && 'animate-spin')}
+                        aria-hidden
+                      />
+                      {isSyncing ? 'Syncing with Spotify...' : 'Sync with Spotify now'}
+                    </button>
                     <div className={styles.cardMeta}>
                       <span className={styles.cardHint}>
                         Automatic background sync will resume with new playback.

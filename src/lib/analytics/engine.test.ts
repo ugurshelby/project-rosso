@@ -59,6 +59,10 @@ vi.mock('@/lib/supabase/server', () => ({
     from: fromMock,
     rpc: rpcMock,
   })),
+  createServiceClient: vi.fn(async () => ({
+    from: fromMock,
+    rpc: rpcMock,
+  })),
 }))
 
 import {

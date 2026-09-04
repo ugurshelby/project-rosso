@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 
 // ---------------------------------------------------------------------------
 // Period types & date range helper
@@ -436,7 +437,14 @@ export async function getPatternPackage(
       .maybeSingle()
 
     if (error) throw error
-    if (!data) return null // paket YOK → "hazırlanıyor"
+    if (!data) {
+      void refreshUserCorePackages(userId)
+      return null // paket YOK → "hazırlanıyor"
+    }
+
+    if (data.generated_at && Date.now() - new Date(data.generated_at).getTime() > 20 * 3600 * 1000) {
+      void refreshUserCorePackages(userId)
+    }
 
     return {
       // Sayı dönüşümü RPC yoluyla AYNI: jsonb sayıları JS'e number gelir ama
@@ -661,12 +669,20 @@ async function getStatsPackage(userId: string): Promise<DashboardStats | null> {
         }
       }
     )('user_stats_pkg')
-      .select('payload')
+      .select('payload, generated_at')
       .eq('user_id', userId)
       .maybeSingle()
 
     if (error) throw error
-    if (!data) return null // paket YOK → "hazırlanıyor"
+    if (!data) {
+      void refreshUserCorePackages(userId)
+      return null // paket YOK → "hazırlanıyor"
+    }
+
+    const genAt = (data as { generated_at?: string }).generated_at
+    if (genAt && Date.now() - new Date(genAt).getTime() > 20 * 3600 * 1000) {
+      void refreshUserCorePackages(userId)
+    }
 
     // Sayı dönüşümü RPC yoluyla AYNI: jsonb bigint alanları string gelebilir.
     const topGenres: GenreCount[] = (data.payload.genres ?? []).map((r) => ({

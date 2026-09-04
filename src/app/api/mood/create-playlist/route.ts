@@ -15,8 +15,7 @@ import { checkRateLimit, PAHALI_URETIM_LIMIT, rateLimitRetryAfterSeconds } from 
 const Schema = z.object({
   moodKey: z.enum([
     'gece3', 'gecesurus', 'gunduz', 'sabah', 'odak',
-    // 2026-08-11 (Efendim, mood kataloğu genişlemesi): migration 0269.
-    'su_siralar', 'dagittik_galiba',
+    'su_siralar', 'dagittik_galiba', 'takinti', 'kesif', 'arsiv',
   ]),
   platforms: z.array(z.enum(['spotify'])).min(1).default(['spotify']),
 })

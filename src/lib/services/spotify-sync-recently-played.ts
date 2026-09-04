@@ -210,6 +210,11 @@ export async function syncRecentlyPlayed(
         .eq('platform', 'spotify')
     }
 
+    // Yeni şarkılar yazıldıysa taste "Right now" (Şu An) şeridini de arka planda tazele
+    if (eventsWritten > 0) {
+      void supabase.rpc('materialize_user_top_strips', { p_user_id: userId, p_limit: 20 })
+    }
+
     return { outcome: 'success', eventsWritten, latestPlayedAt }
   } catch (err) {
     console.error('[sync-recently-played] Beklenmeyen hata:', err)

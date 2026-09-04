@@ -150,7 +150,7 @@ export function JourneyYearSection({
         {/* Podyum + şerit */}
         {covers.length > 0 ? (
           <View style={styles.cellMosaic}>
-            <Text variant="eyebrow" color={colors.textTertiary}>That year's faces</Text>
+            <Text variant="eyebrow" color={colors.textTertiary}>{"That year's faces"}</Text>
             {podiumCovers ? (
               <JourneyPodium covers={podiumCovers} accentColor={accentColor} />
             ) : null}

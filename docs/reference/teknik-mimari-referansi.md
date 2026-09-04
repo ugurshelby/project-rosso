@@ -877,7 +877,7 @@ project-rosso/
 | Stack, mimari, API, veri modeli? | `docs/reference/teknik-mimari-referansi.md` (bu dosya) |
 | Eşleşme skoru formülü, sosyal modül? | `docs/reference/sosyal-platform-kararlari.md` |
 | Worker Railway deploy / bilinen limitler? | `docs/reference/export-zip-sistemi.md` |
-| Sıradaki görevler, aktif adımlar? | `docs/plans/00-rosso-ana-plan.md` |
+| Tamamlanan ana plan (arşiv)? | `docs/archive/planlar/00-rosso-ana-plan-TAMAMLANDI-2026-09-04.md` |
 | Spotify 5 kullanıcı limiti? | `docs/platform-dev-docs/spotify/critical-points.md` |
 | Agent günlük log + plan kuralları? | `.claude/CLAUDE.md` |
 | Ürün kimliği, ilkeler, marka tonu? | `docs/vision/kimlik-ve-ilkeler.md` |

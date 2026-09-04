@@ -354,16 +354,16 @@ class TestYearlyRuleTiming:
         """Aylık kural Ocak-dışı ayda da çalışır (yıllıkla karışmaz)."""
         pushed, _ = self._run_in_month(7, [self._rule("top_month")])
         assert len(pushed) == 1
-        # Temmuz'da çalışınca bir önceki ay = Haziran 2026
-        assert pushed[0].endswith(":Haziran - 2026")
+        # Temmuz'da çalışınca bir önceki ay = June 2026 (İngilizce ürün dili)
+        assert pushed[0].endswith(":June - 2026")
 
     def test_ocakta_hem_aylik_hem_yillik_calisir(self):
-        """Ocak'ta iki kural birden: aylık (Aralık) + yıllık (2025)."""
+        """Ocak'ta iki kural birden: aylık (December) + yıllık (2025)."""
         pushed, _ = self._run_in_month(
             1, [self._rule("top_month"), self._rule("top_year")]
         )
         names = {p.split(":", 1)[1] for p in pushed}
-        assert "Aralık - 2025" in names  # bir önceki ay
+        assert "December - 2025" in names  # bir önceki ay (İngilizce ürün dili)
         assert "2025" in names           # bir önceki yıl
 
 

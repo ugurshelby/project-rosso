@@ -59,7 +59,7 @@ export function PhaseLockedScreen({
           zaman durur; adres tanımsızsa `openWeb()` sebebi dürüstçe söyler. */}
       <Button label={cta} onPress={() => void openWeb(path)} style={styles.cta} />
       <Text variant="eyebrow" color={colors.textTertiary} style={styles.meta}>
-        You're on phase {currentPhase} · this section opens in phase {requiredPhase}
+        {"You're on phase"} {currentPhase} {"· this section opens in phase"} {requiredPhase}
       </Text>
     </View>
   )

@@ -19,9 +19,13 @@ _TOKEN_URL = "https://accounts.spotify.com/api/token"
 
 
 def get_valid_spotify_token(
-    client: Any, user_id: str, crypto_key: str, http: Any
+    client: Any, user_id: str, crypto_key: str, http: Any, force_refresh: bool = False
 ) -> str | None:
-    """Kullanıcının geçerli Spotify access token'ını döner; gerekirse yeniler."""
+    """Kullanıcının geçerli Spotify access token'ını döner; gerekirse yeniler.
+    
+    force_refresh=True ise süresi dolmamış olsa bile yenileme zorlanır.
+    Bağlantı is_active=False kalmış olsa dahi force_refresh ile canlandırma (resurrect) denenir.
+    """
     res = (
         client.table("platform_connections")
         .select("access_token, refresh_token, token_expires, is_active")
@@ -30,13 +34,17 @@ def get_valid_spotify_token(
         .execute()
     )
     rows = res.data or []
-    if not rows or not rows[0].get("is_active") or not rows[0].get("access_token"):
+    if not rows or not rows[0].get("access_token"):
         return None
 
     conn = rows[0]
+    # force_refresh değilse ve bağlantı pasifse devam etme
+    if not conn.get("is_active") and not force_refresh:
+        return None
+
     expires_raw = conn.get("token_expires")
-    needs_refresh = False
-    if expires_raw:
+    needs_refresh = force_refresh
+    if not needs_refresh and expires_raw:
         try:
             expires = datetime.fromisoformat(expires_raw.replace("Z", "+00:00"))
             needs_refresh = (expires - datetime.now(timezone.utc)) < _REFRESH_THRESHOLD
@@ -60,10 +68,19 @@ def get_valid_spotify_token(
             auth=(client_id, client_secret),
             timeout=10,
         )
+        if resp.status_code == 400:
+            err_body = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+            if err_body.get("error") == "invalid_grant":
+                logger.error("Spotify refresh_token geçersiz (invalid_grant) — is_active=False: user=%s", user_id)
+                try:
+                    client.table("platform_connections").update({"is_active": False}).eq("user_id", user_id).eq("platform", "spotify").execute()
+                except Exception:  # noqa: BLE001
+                    pass
+                return None
         resp.raise_for_status()
         payload = resp.json()
-    except Exception:  # noqa: BLE001
-        logger.warning("Spotify token refresh başarısız: user=%s", user_id)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Spotify token refresh başarısız: user=%s, exc=%s", user_id, exc)
         return None
 
     new_access = payload.get("access_token")

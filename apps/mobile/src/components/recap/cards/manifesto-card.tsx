@@ -42,7 +42,7 @@ export function RecapManifestoCard({
           <View style={styles.heroStack}>
             <View style={styles.hero}>
               <AnimatedMinutes value={data.minutes} reduced={reduced} />
-              <RecapBigText style={styles.heroUnit}>{trUpper('dakika')}</RecapBigText>
+              <RecapBigText style={styles.heroUnit}>MINUTES</RecapBigText>
             </View>
             <View style={styles.heroHorizon} />
           </View>
@@ -58,8 +58,8 @@ export function RecapManifestoCard({
 
 function buildStatCells(data: RecapManifestoEnriched): RecapStatCellData[] {
   const cells: RecapStatCellData[] = [
-    { value: formatNumber(data.tracks), label: 'song' },
-    { value: formatNumber(data.artists), label: 'artist' },
+    { value: formatNumber(data.tracks), label: 'songs' },
+    { value: formatNumber(data.artists), label: 'artists' },
   ]
 
   if (data.dominant_genre) {

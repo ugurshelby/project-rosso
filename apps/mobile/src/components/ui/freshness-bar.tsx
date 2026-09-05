@@ -88,7 +88,7 @@ export function FreshnessBar({
         onPress={basildi}
         disabled={pasif}
         accessibilityRole="button"
-        accessibilityLabel="Yenile"
+        accessibilityLabel="Refresh"
         accessibilityState={{ disabled: pasif, busy }}
         accessibilityHint={offline ? 'Cannot refresh while offline' : undefined}
         style={({ pressed }) => [
@@ -101,7 +101,7 @@ export function FreshnessBar({
           <Ionicons name="refresh" size={15} color={colors.textSecondary} />
         </Animated.View>
         <Text variant="label" color={colors.textSecondary}>
-          Yenile
+          Refresh
         </Text>
       </Pressable>
     </View>

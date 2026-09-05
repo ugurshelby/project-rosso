@@ -127,77 +127,83 @@ export function ManifestoCard({
 
       <div className={styles.content}>
         <div className={styles.poster}>
-          {eyebrow ? (
-            <motion.p
-              className={styles.eyebrow}
-              initial={reduced ? false : { opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={reduced ? { duration: 0 } : { duration: 0.45, ease }}
-            >
-              {eyebrow}
-            </motion.p>
-          ) : null}
+          <div className={styles.heroWing}>
+            {eyebrow ? (
+              <motion.p
+                className={styles.eyebrow}
+                initial={reduced ? false : { opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.45, ease }}
+              >
+                {eyebrow}
+              </motion.p>
+            ) : null}
 
-          <div className={styles.heroStack}>
-            <div className={styles.heroHalo} aria-hidden />
-            <div className={styles.hero}>
-              <AnimatedMinutes value={data.minutes} reduced={reduced} />
-              <span className={styles.heroUnit}>minutes</span>
+            <div className={styles.heroStack}>
+              <div className={styles.heroHalo} aria-hidden />
+              <div className={styles.hero}>
+                <AnimatedMinutes value={data.minutes} reduced={reduced} />
+                <span className={styles.heroUnit}>minutes</span>
+              </div>
             </div>
+
+            <p className={styles.statement}>The soundtrack that defined this chapter.</p>
           </div>
 
-          <motion.span
-            className={styles.rule}
-            aria-hidden
-            initial={reduced ? false : { opacity: 0, scaleX: 0 }}
-            animate={{ opacity: 1, scaleX: 1 }}
-            style={{ transformOrigin: 'left center' }}
-            transition={reduced ? { duration: 0 } : { duration: 0.5, delay: 0.1, ease }}
-          />
+          <div className={styles.metaWing}>
+            <motion.span
+              className={styles.rule}
+              aria-hidden
+              initial={reduced ? false : { opacity: 0, scaleX: 0 }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              style={{ transformOrigin: 'left center' }}
+              transition={reduced ? { duration: 0 } : { duration: 0.5, delay: 0.1, ease }}
+            />
 
-          {/* Birincil çift — şarkı + sanatçı. Künyeden belirgin biçimde güçlü. */}
-          <motion.div
-            className={styles.primaryRow}
-            initial={reduced ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={reduced ? { duration: 0 } : { duration: 0.5, delay: 0.14, ease }}
-          >
-            <span className={styles.primaryItem}>
-              <span className={styles.primaryValue}>{nf.format(data.tracks)}</span>
-              <span className={styles.primaryLabel}>tracks</span>
-            </span>
-            <span className={styles.primarySep} aria-hidden />
-            <span className={styles.primaryItem}>
-              <span className={styles.primaryValue}>{nf.format(data.artists)}</span>
-              <span className={styles.primaryLabel}>artist</span>
-            </span>
-          </motion.div>
+            {/* Birincil çift — şarkı + sanatçı. Künyeden belirgin biçimde güçlü. */}
+            <motion.div
+              className={styles.primaryRow}
+              initial={reduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={reduced ? { duration: 0 } : { duration: 0.5, delay: 0.14, ease }}
+            >
+              <span className={styles.primaryItem}>
+                <span className={styles.primaryValue}>{nf.format(data.tracks)}</span>
+                <span className={styles.primaryLabel}>tracks</span>
+              </span>
+              <span className={styles.primarySep} aria-hidden />
+              <span className={styles.primaryItem}>
+                <span className={styles.primaryValue}>{nf.format(data.artists)}</span>
+                <span className={styles.primaryLabel}>artists</span>
+              </span>
+            </motion.div>
 
-          {metaRows.length > 0 ? (
-            <div className={styles.meta}>
-              {metaRows.map((row, i) => (
-                <motion.div
-                  key={row.label}
-                  className={styles.metaRow}
-                  initial={reduced ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={
-                    reduced
-                      ? { duration: 0 }
-                      : { duration: 0.45, delay: 0.2 + i * 0.06, ease }
-                  }
-                >
-                  <span className={styles.metaLabel}>{row.label}</span>
-                  <span className={styles.metaDots} aria-hidden />
-                  <span
-                    className={`${styles.metaValue} ${row.genre ? styles.metaValueGenre : ''}`}
+            {metaRows.length > 0 ? (
+              <div className={styles.meta}>
+                {metaRows.map((row, i) => (
+                  <motion.div
+                    key={row.label}
+                    className={styles.metaRow}
+                    initial={reduced ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { duration: 0.45, delay: 0.2 + i * 0.06, ease }
+                    }
                   >
-                    {row.value}
-                  </span>
-                </motion.div>
-              ))}
-            </div>
-          ) : null}
+                    <span className={styles.metaLabel}>{row.label}</span>
+                    <span className={styles.metaDots} aria-hidden />
+                    <span
+                      className={`${styles.metaValue} ${row.genre ? styles.metaValueGenre : ''}`}
+                    >
+                      {row.value}
+                    </span>
+                  </motion.div>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

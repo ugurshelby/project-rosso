@@ -13,7 +13,7 @@ import styles from './streak-card.module.css'
  *   · Grid hücresi YOK; mobil ve masaüstünde mutlak merkez
  *   · Mikro noktalar: seriyi temsil eden nokta dokusu (opacity 0.1, amber)
  *   · Glow: ÜST ÜSTE blur katmanı YOK — tek div, box-shadow, opacity 0.3
- *   · Outline sayı: -webkit-text-stroke + color:transparent → ışık içinden geçer
+ *   · Lüks Rosso gradient dolgulu sayı
  *   · Tarih etiketi dikeyde esnek boşlukla ayrılır
  */
 export interface StreakData {
@@ -57,13 +57,20 @@ export function StreakCard({ data }: { data: StreakData }) {
       <div className={styles.glow} aria-hidden />
 
       <div className={styles.content}>
+        <motion.span
+          className={styles.eyebrow}
+          initial={reduced ? false : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={springFor(!!reduced)}
+        >
+          THE UNBROKEN CHAIN
+        </motion.span>
+
         <motion.p
           className={styles.number}
           initial={reduced ? false : { opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={
-            springFor(!!reduced)
-          }
+          transition={springFor(!!reduced)}
         >
           {data.days}
         </motion.p>
@@ -77,14 +84,16 @@ export function StreakCard({ data }: { data: StreakData }) {
           DAYS WITHOUT A BREAK
         </motion.span>
 
-        <motion.span
-          className={styles.range}
+        <motion.div
+          className={styles.rangePill}
           initial={reduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={springFor(!!reduced, { ...SPRING_UI, delay: 0.14 })}
         >
-          {dayLabel(data.start)} — {dayLabel(data.end)}
-        </motion.span>
+          <span className={styles.range}>
+            {dayLabel(data.start)} — {dayLabel(data.end)}
+          </span>
+        </motion.div>
       </div>
     </div>
   )

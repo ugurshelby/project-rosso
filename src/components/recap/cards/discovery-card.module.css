@@ -49,7 +49,7 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(var(--space-3), 3cqh, var(--space-5));
-  width: min(100%, 28rem);
+  width: min(100%, 36rem);
   min-width: 0;
 }
 
@@ -93,14 +93,12 @@
 .month {
   position: relative;
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 14cqi, 6.5rem);
-  line-height: 0.92;
+  font-size: clamp(2rem, 10cqi, 5rem);
+  line-height: 0.95;
   letter-spacing: -0.02em;
   color: var(--color-text-primary);
   margin: 0;
-  word-break: normal;
-  overflow-wrap: break-word;
-  text-wrap: balance;
+  white-space: nowrap;
   min-width: 0;
   max-width: 100%;
 }
@@ -145,12 +143,9 @@
   flex-direction: row;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(var(--space-4), 5cqw, var(--space-6));
-  width: min(100%, 24rem);
+  gap: clamp(var(--space-4), 5cqw, var(--space-8));
+  width: min(100%, 28rem);
   min-width: 0;
-  /* ⚠ `flex: 1` KALDIRILDI: kap `center` olunca gereksiz — görselleri
-     dikeyde gerip alt boşluğa itiyordu. `max-height` de kalktı; kare
-     oran (`aspect-ratio: 1/1`) yüksekliği zaten belirliyor. */
   max-height: none;
 }
 
@@ -159,23 +154,21 @@
   margin: 0;
   flex: 1 1 0;
   min-width: 0;
-  max-width: 11rem;
+  max-width: 12rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
 }
 
-/* Derinlik hissi: iki örnek hafifçe zıt yönde döner ve üst üste biner
-   ("albüm standı" — Efendim'in notu). Sert bir 3D değil, editorial
-   ölçüde ±3° — okunabilirlik bozulmaz. */
+/* Derinlik hissi: hafif zıt rotasyon */
 .sample:first-child {
-  transform: rotate(-3deg) translateX(6%);
+  transform: rotate(-2deg);
   z-index: 2;
 }
 
 .sample:last-child {
-  transform: rotate(3deg) translateX(-6%);
+  transform: rotate(2deg);
   z-index: 1;
 }
 

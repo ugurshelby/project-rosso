@@ -69,13 +69,22 @@ export function RecapDeck({ data }: { data: RecapDeckData }) {
     })
   }
   if (data.topArtists.length > 0) {
-    cards.push({ key: 'artists', node: <TopArtistsCard artists={data.topArtists} /> })
+    cards.push({
+      key: 'artists',
+      node: <TopArtistsCard artists={data.topArtists} periodLabel={data.title} />,
+    })
   }
   if (data.topTracks.length > 0) {
-    cards.push({ key: 'tracks', node: <TopTracksCard tracks={data.topTracks} /> })
+    cards.push({
+      key: 'tracks',
+      node: <TopTracksCard tracks={data.topTracks} periodLabel={data.title} />,
+    })
   }
   if (data.discovery) {
-    cards.push({ key: 'discovery', node: <DiscoveryCard data={data.discovery} /> })
+    cards.push({
+      key: 'discovery',
+      node: <DiscoveryCard data={data.discovery} periodLabel={data.title} />,
+    })
   }
   if (data.streak) {
     cards.push({ key: 'streak', node: <StreakCard data={data.streak} /> })

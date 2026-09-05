@@ -58,7 +58,7 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
           <div className={styles.coverWrap}>
             <RecapImage
               src={data.imageUrl}
-              alt={`${data.title} kapağı`}
+              alt={`${data.title} cover`}
               className={styles.cover}
               fallback={
                 <span className={styles.coverFallback}>
@@ -90,12 +90,12 @@ export function ObsessionCard({ data }: { data: ObsessionData }) {
           </div>
           <div className={styles.statCell}>
             <span className={styles.statValue}>{data.hours.toFixed(1)}</span>
-            <span className={styles.statLabel}>saat</span>
+            <span className={styles.statLabel}>hours</span>
           </div>
           {donem ? (
             <div className={styles.statCell}>
               <span className={styles.statValueSm}>{donem}</span>
-              <span className={styles.statLabel}>zirve ay</span>
+              <span className={styles.statLabel}>peak month</span>
             </div>
           ) : null}
         </motion.div>

@@ -123,19 +123,8 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(var(--space-4), 4cqh, var(--space-6));
-  width: min(100%, 26rem);
+  width: min(100%, 32rem);
   min-width: 0;
-  /* 🔴 2026-08-11 — ORTADAKİ DEV BOŞLUK BURADAN GELİYORDU.
-     10 Ağu'da dış kap `space-between → center` yapılmıştı; doğruydu ama
-     ETKİSİZDİ, çünkü buradaki `flex: 1` kalan dikey alanın TAMAMINI bu
-     kaba veriyordu. Kap şişince kendi `justify-content: center`'ı
-     listeyi o şişkin alanın ortasına koyuyor, başlıkla liste arasında
-     ~500px boşluk kalıyordu (375×812 görselinde ölçüldü, ekranın %35'i).
-
-     `flex: 1` kaldırıldı → kap yalnız içeriği kadar yer kaplar, dış
-     kabın `center`'ı artık gerçekten kümeyi ortalar.
-     Ders: dıştaki hizalama, içteki `flex: 1` tarafından sessizce
-     geçersiz kılınır — düzeltmeyi görselle doğrulamak şart. */
 }
 
 .listTitle {
@@ -155,18 +144,21 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: clamp(var(--space-5), 5.5cqh, var(--space-8));
+  gap: clamp(var(--space-3), 3cqh, var(--space-5));
 }
 
 .row {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: clamp(var(--space-3), 3cqw, var(--space-4));
   min-width: 0;
   text-align: left;
   width: 100%;
-  max-width: 22rem;
+  max-width: 30rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 6%, transparent);
 }
 
 .rank {

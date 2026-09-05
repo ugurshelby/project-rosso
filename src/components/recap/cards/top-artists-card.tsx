@@ -14,11 +14,22 @@ export interface TopArtist {
  * Kart 3 — Top 5 sanatçı. Kardeş desen: recap-rank-row (Kart 4 ile aynı).
  * Her satırda blur'lu sanatçı görseli + isim + çalma sayısı.
  */
-export function TopArtistsCard({ artists }: { artists: TopArtist[] }) {
+export function TopArtistsCard({
+  artists,
+  periodLabel,
+}: {
+  artists: TopArtist[]
+  periodLabel?: string
+}) {
   const rows = artists.slice(0, 5)
 
   return (
     <div className={styles.frame}>
+      <div className={styles.header}>
+        <p className={styles.eyebrow}>{periodLabel ? `${periodLabel} · THE SOUNDTRACK` : 'THE SOUNDTRACK'}</p>
+        <h1 className={styles.heading}>TOP ARTISTS</h1>
+      </div>
+
       <div className={styles.list}>
         {rows.map((artist, i) => (
           <RecapRankRow
@@ -27,7 +38,7 @@ export function TopArtistsCard({ artists }: { artists: TopArtist[] }) {
             imageUrl={artist.image_url}
             title={artist.name}
             plays={artist.plays}
-            imageAlt={`${artist.name} — sanatçı`}
+            imageAlt={`${artist.name} — artist`}
             animateDelay={i * 0.05}
             animateFrom="up"
           />

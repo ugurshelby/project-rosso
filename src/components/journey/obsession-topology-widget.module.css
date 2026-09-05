@@ -1,103 +1,204 @@
 /* Obsession Topology & Skip Velocity Widget
-   Comets (Flash Obsessions) vs Pillars (Enduring Anchors) + Talisman Tracks
-   Zero card borders — luminous visual storytelling */
+   Mobile-first, zero card borders — luminous visual storytelling */
 
 .container {
   position: relative;
   width: 100%;
-  margin: var(--space-6) 0;
+  margin: var(--space-4) 0 var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
   contain: layout style;
   isolation: isolate;
 }
 
-.sectionTitle {
-  font-family: var(--font-journey-serif, serif);
-  font-style: italic;
-  font-size: clamp(20px, 3.2vw, 26px);
-  color: #fff;
-  margin-bottom: 2px;
+/* Mobile Sub-Perspective Switcher */
+.subTabBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  width: fit-content;
+  margin: 0 auto var(--space-2);
 }
 
-.sectionSubtitle {
+@media (min-width: 769px) {
+  .subTabBar {
+    display: none; /* Desktop shows both panels side-by-side */
+  }
+}
+
+.subTab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.5);
-  margin-bottom: var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.subTabActive {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.tabIcon {
+  opacity: 0.8;
 }
 
 /* Comets & Pillars Dual Grid */
 .dualGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--space-5);
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 769px) {
+  .dualGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .panel {
   position: relative;
   padding: var(--space-4);
-  border-radius: 20px;
+  border-radius: 22px;
   background: radial-gradient(
     circle at 30% 20%,
     rgba(255, 255, 255, 0.04) 0%,
-    rgba(0, 0, 0, 0.45) 100%
+    rgba(0, 0, 0, 0.5) 100%
   );
-  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Comet Celestial Card */
-.cometList,
-.pillarList {
+@media (max-width: 768px) {
+  .panelHiddenMobile {
+    display: none;
+  }
+}
+
+.panelHeader {
+  margin-bottom: var(--space-3);
+}
+
+.panelTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.sectionTitle {
+  font-family: var(--font-journey-serif, serif);
+  font-style: italic;
+  font-size: clamp(18px, 3vw, 24px);
+  color: #fff;
+  margin: 0;
+}
+
+.cometNeonIcon {
+  color: var(--y-accent, #ec4899);
+  filter: drop-shadow(0 0 8px var(--y-accent, #ec4899));
+}
+
+.pillarNeonIcon {
+  color: var(--y-glow, #6366f1);
+  filter: drop-shadow(0 0 8px var(--y-glow, #6366f1));
+}
+
+.sectionSubtitle {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0;
+}
+
+.emptyState {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+  padding: var(--space-4) 0;
+  text-align: center;
+  font-style: italic;
+}
+
+/* Item list */
+.itemList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 8px;
 }
 
-.cometItem {
+.cometItem,
+.pillarItem {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 10px;
+  padding: 8px 10px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(255, 255, 255, 0.025);
   overflow: hidden;
+  text-decoration: none;
   transition: transform 0.2s ease, background 0.2s ease;
 }
 
-.cometItem:hover {
-  transform: translateX(4px);
+.cometItem:hover,
+.cometItem:active,
+.pillarItem:hover,
+.pillarItem:active {
+  transform: translateX(3px);
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* Comet Particle Tail */
 .cometTail {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 4px;
+  width: 3px;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--y-accent, #ec4899) 90%, #fff) 0%,
     transparent 100%
   );
-  box-shadow: 0 0 10px var(--y-accent, #ec4899);
+  box-shadow: 0 0 8px var(--y-accent, #ec4899);
 }
 
-.cometArtWrap {
-  position: relative;
-  width: 40px;
-  height: 40px;
+.pillarColumn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--y-glow, #6366f1) 90%, #fff) 0%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  box-shadow: 0 0 8px var(--y-glow, #6366f1);
+}
+
+.trackArtWrap {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
+  background: #111;
 }
 
 .fallbackIcon {
@@ -116,93 +217,91 @@
 }
 
 .trackTitle {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin: 0;
 }
 
 .trackArtist {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.65);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin: 1px 0 0;
 }
 
 .cometKurtosis {
-  font-size: 10px;
+  font-size: 9px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 3px 8px;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--y-accent, #ec4899) 25%, transparent);
   color: #fff;
   flex-shrink: 0;
-}
-
-/* Pillar Architectural Column */
-.pillarItem {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.02);
-  overflow: hidden;
-  transition: transform 0.2s ease;
-}
-
-.pillarItem:hover {
-  transform: translateX(4px);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.pillarColumn {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--y-glow, #6366f1) 90%, #fff) 0%,
-    rgba(255, 255, 255, 0.1) 100%
-  );
-  box-shadow: 0 0 10px var(--y-glow, #6366f1);
+  font-family: var(--font-mono, monospace);
 }
 
 .pillarBadge {
-  font-size: 10px;
-  padding: 3px 8px;
+  font-size: 9px;
+  padding: 2px 7px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--y-glow, #6366f1) 30%, transparent);
   color: #fff;
   flex-shrink: 0;
+  font-family: var(--font-mono, monospace);
 }
 
-/* Talisman Shields Strip */
+/* Talisman Sanctuary Strip */
 .talismanStrip {
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
   padding: var(--space-4);
-  border-radius: 20px;
+  border-radius: 22px;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(251, 191, 36, 0.05) 0%,
-    rgba(0, 0, 0, 0.4) 100%
+    rgba(251, 191, 36, 0.06) 0%,
+    rgba(0, 0, 0, 0.45) 100%
   );
+  border: 1px solid rgba(251, 191, 36, 0.12);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.talismanGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-3);
+.talismanHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.talismanTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.talismanGoldIcon {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.6));
+}
+
+.talismanScrollRail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.talismanScrollRail::-webkit-scrollbar {
+  display: none;
 }
 
 .talismanCard {
@@ -210,34 +309,39 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(251, 191, 36, 0.15);
+  text-decoration: none;
+  flex-shrink: 0;
+  width: clamp(200px, 60vw, 260px);
+  scroll-snap-align: start;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.talismanCard:hover,
+.talismanCard:active {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .talismanShield {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
-  font-weight: 800;
   color: #000;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
   flex-shrink: 0;
 }
 
 .talismanPlays {
-  font-size: 10px;
+  font-size: 9.5px;
   color: #fbbf24;
   font-weight: 600;
-}
-
-@media (max-width: 768px) {
-  .panel {
-    backdrop-filter: none;
-    background: rgba(14, 12, 22, 0.94);
-  }
+  display: block;
 }

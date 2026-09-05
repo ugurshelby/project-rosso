@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { X, ExternalLink } from 'lucide-react'
 import type { JourneyCover, YearPalette } from '@/lib/journey/types'
 import { formatMinutes } from '@/components/catalog/listening-stats'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
@@ -31,34 +32,47 @@ export function GravitationalOrbit({
   covers,
   discoveryRate,
   totalMinutes,
-  playCount,
+  playCount: _playCount,
   palette,
 }: GravitationalOrbitProps) {
   const [inspected, setInspected] = useState<OrbitNode | null>(null)
+  const [isMobile, setIsMobile] = useState(false)
 
-  // Map top tracks into planetary orbit nodes
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)')
+    const update = () => setIsMobile(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+
+  // Map top tracks into planetary orbit nodes with responsive shell radii
   const nodes = useMemo<OrbitNode[]>(() => {
     if (!covers || covers.length === 0) return []
 
     const candidates = covers.slice(0, 10)
     const maxPlays = Math.max(...candidates.map((c) => c.plays || 1), 1)
 
-    // Orbital shell radii (px)
-    const radii = [80, 140, 205, 260]
+    // Orbital shell radii (px): mobile fits inside 300px; desktop extends to 510px
+    const radii = isMobile
+      ? [44, 78, 112, 144]
+      : [75, 130, 190, 250]
 
     return candidates.map((cover, i) => {
       // Orbital shell assignment:
       // Index 0, 1 -> innermost roots (lowest R)
-      // High discovery -> shifted toward outer shells (recency distance)
+      // High discovery -> shifted toward outer shells
       const ringIndex = Math.min(3, Math.floor((i / candidates.length) * 4))
-      const radius = radii[ringIndex] ?? 140
+      const radius = radii[ringIndex] ?? (isMobile ? 78 : 130)
 
       // Distribute angles evenly with pseudo-golden ratio step to avoid clustering
       const angleDeg = (i * 137.5 + (ringIndex * 45)) % 360
 
       // Planetary mass proportional to square root of plays
       const playRatio = Math.max(0.1, (cover.plays || 1) / maxPlays)
-      const massPx = Math.round(28 + Math.sqrt(playRatio) * 26)
+      const massPx = isMobile
+        ? Math.round(20 + Math.sqrt(playRatio) * 16)
+        : Math.round(26 + Math.sqrt(playRatio) * 24)
 
       const isFreshDiscovery = ringIndex >= 2 && discoveryRate >= 0.4
 
@@ -71,7 +85,7 @@ export function GravitationalOrbit({
         isFreshDiscovery,
       }
     })
-  }, [covers, discoveryRate])
+  }, [covers, discoveryRate, isMobile])
 
   return (
     <div
@@ -85,6 +99,10 @@ export function GravitationalOrbit({
         } as React.CSSProperties
       }
       aria-label={`Artist Solar System for ${year}`}
+      onClick={(e) => {
+        // Dismiss inspection if tapping empty space
+        if (e.target === e.currentTarget) setInspected(null)
+      }}
     >
       <div className={styles.orbitBackdrop} aria-hidden />
 
@@ -95,7 +113,12 @@ export function GravitationalOrbit({
       <div className={`${styles.ring} ${styles.ring4}`} aria-hidden />
 
       {/* Central User Sun / Listening Core */}
-      <div className={styles.userCore} tabIndex={0} aria-label="Listening Core">
+      <div
+        className={styles.userCore}
+        tabIndex={0}
+        aria-label="Listening Core"
+        onClick={() => setInspected(null)}
+      >
         <span className={styles.coreLabel}>Core</span>
         <span className={styles.coreSub}>{year}</span>
       </div>
@@ -114,19 +137,22 @@ export function GravitationalOrbit({
             ? styles.orbitTrackAnim3
             : styles.orbitTrackAnim4
 
+        const trackRadius = ringNodes[0]?.radiusPx ?? (isMobile ? 78 : 130)
+
         return (
           <div
             key={ringIdx}
             className={`${styles.orbitTrack} ${animClass}`}
             style={{
-              width: `${(ringNodes[0]?.radiusPx ?? 140) * 2}px`,
-              height: `${(ringNodes[0]?.radiusPx ?? 140) * 2}px`,
+              width: `${trackRadius * 2}px`,
+              height: `${trackRadius * 2}px`,
             }}
           >
             {ringNodes.map((node) => {
               const rad = (node.angleDeg * Math.PI) / 180
               const cx = 50 + 50 * Math.cos(rad)
               const cy = 50 + 50 * Math.sin(rad)
+              const isSelected = inspected?.cover.trackId === node.cover.trackId
 
               return (
                 <div
@@ -137,23 +163,31 @@ export function GravitationalOrbit({
                     top: `${cy}%`,
                   }}
                 >
-                  <Link
-                    href={`/track/${node.cover.trackId}`}
-                    className={styles.planet}
+                  <button
+                    type="button"
+                    className={`${styles.planet} ${isSelected ? styles.planetSelected : ''}`}
                     style={{
                       width: `${node.massPx}px`,
                       height: `${node.massPx}px`,
                     }}
-                    onMouseEnter={() => setInspected(node)}
-                    onMouseLeave={() => setInspected(null)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setInspected(isSelected ? null : node)
+                    }}
+                    onMouseEnter={() => {
+                      if (!isMobile) setInspected(node)
+                    }}
+                    onMouseLeave={() => {
+                      if (!isMobile) setInspected(null)
+                    }}
                     onFocus={() => setInspected(node)}
-                    onBlur={() => setInspected(null)}
                     aria-label={`${node.cover.title} by ${node.cover.artist}`}
+                    aria-pressed={isSelected}
                   >
                     <CoverArt
                       kind="track"
                       id={node.cover.trackId}
-                      src={node.cover.imageUrl ? sizedUrl(node.cover.imageUrl, 128) : null}
+                      src={node.cover.imageUrl ? sizedUrl(node.cover.imageUrl, 96) : null}
                       size={node.massPx}
                       alt={node.cover.title}
                       className={styles.planetArt}
@@ -164,7 +198,7 @@ export function GravitationalOrbit({
                       }
                     />
                     <span className={styles.planetGlow} aria-hidden />
-                  </Link>
+                  </button>
                 </div>
               )
             })}
@@ -172,16 +206,46 @@ export function GravitationalOrbit({
         )
       })}
 
-      {/* Floating Planet Inspector HUD */}
+      {/* Floating Planet Inspector HUD / Mobile Glass Pill */}
       {inspected && (
         <div className={styles.inspectorCard} role="status">
-          <div>
+          <div className={styles.inspectorThumb}>
+            <CoverArt
+              kind="track"
+              id={inspected.cover.trackId}
+              src={inspected.cover.imageUrl ? sizedUrl(inspected.cover.imageUrl, 80) : null}
+              size={36}
+              alt={inspected.cover.title}
+              fallback={<span>♪</span>}
+            />
+          </div>
+          <div className={styles.inspectorMeta}>
             <p className={styles.inspectorTitle}>{displayTrackTitle(inspected.cover.title)}</p>
             <p className={styles.inspectorArtist}>{inspected.cover.artist}</p>
+            <div className={styles.inspectorBadgeRow}>
+              <span className={styles.inspectorBadge}>
+                {inspected.isFreshDiscovery ? 'Discovery Orbit' : 'Anchor Root'}
+              </span>
+              <span className={styles.inspectorPlays}>{inspected.cover.plays} plays</span>
+            </div>
           </div>
-          <span className={styles.inspectorBadge}>
-            {inspected.isFreshDiscovery ? 'Discovery Orbit' : 'Anchor Root'} · {inspected.cover.plays} plays
-          </span>
+          <div className={styles.inspectorActions}>
+            <Link
+              href={`/track/${inspected.cover.trackId}`}
+              className={styles.inspectorLink}
+              aria-label="View track"
+            >
+              <ExternalLink size={14} />
+            </Link>
+            <button
+              type="button"
+              className={styles.inspectorClose}
+              onClick={() => setInspected(null)}
+              aria-label="Close details"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
       )}
 

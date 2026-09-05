@@ -91,6 +91,8 @@ function formatEraChapter(label: string): string {
 
 const nf = new Intl.NumberFormat('en-US')
 
+export type YearPerspective = 'orbit' | 'circadian' | 'obsessions'
+
 export function JourneyView({
   arc,
   years,
@@ -100,11 +102,25 @@ export function JourneyView({
 }: JourneyViewProps) {
   const reduced = usePrefersReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
+  const [perspectives, setPerspectives] = useState<Record<number, YearPerspective>>({})
   const [scrollColors, setScrollColors] = useState(() =>
     getJourneyYearColors(0, years.length || 1),
   )
   const sectionRefs = useRef(new Map<number, HTMLElement>())
   const rafRef = useRef(0)
+
+  const getPerspective = useCallback(
+    (year: number): YearPerspective => perspectives[year] ?? 'orbit',
+    [perspectives],
+  )
+
+  const handleSelectPerspective = useCallback(
+    (year: number, p: YearPerspective) => {
+      journeyAudio.pulseBoundary(0.35)
+      setPerspectives((prev) => ({ ...prev, [year]: p }))
+    },
+    [],
+  )
 
   /*
    * Yolculuğun uç değerleri — sahne ve karakter seçimi bunlara göre
@@ -395,34 +411,107 @@ export function JourneyView({
                   )}
                 </motion.div>
 
-                {/* ── Creative Metaphor Visualizations (Replacing Bento Tables) ── */}
+                {/* ── Segmented Perspective Controller per Year ── */}
+                {(() => {
+                  const activePerspective = getPerspective(y.year)
 
-                {/* 1. Gravitational Orbit (Artist Solar System) */}
-                <GravitationalOrbit
-                  year={y.year}
-                  covers={yearCovers}
-                  discoveryRate={y.discoveryRate}
-                  totalMinutes={y.totalMinutes}
-                  playCount={y.playCount}
-                  palette={yearPalette}
-                />
+                  return (
+                    <div className={styles.yearNarrative}>
+                      <div
+                        className={styles.perspectiveBar}
+                        role="tablist"
+                        aria-label={`Visual perspective for ${y.year}`}
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={activePerspective === 'orbit'}
+                          className={`${styles.perspectiveBtn} ${activePerspective === 'orbit' ? styles.perspectiveBtnActive : ''}`}
+                          onClick={() => handleSelectPerspective(y.year, 'orbit')}
+                        >
+                          <span className={styles.perspectiveIcon} aria-hidden>🌌</span>
+                          <span className={styles.perspectiveText}>Solar Orbit</span>
+                        </button>
 
-                {/* 2. The Daylight Horizon: 360° Circular Radiant Gauge */}
-                <DaylightHorizon
-                  year={y.year}
-                  circadian={latent.circadianDrift}
-                  intentionality={latent.intentionality}
-                  rejection={latent.rejectionSignature}
-                  palette={yearPalette}
-                />
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={activePerspective === 'circadian'}
+                          className={`${styles.perspectiveBtn} ${activePerspective === 'circadian' ? styles.perspectiveBtnActive : ''}`}
+                          onClick={() => handleSelectPerspective(y.year, 'circadian')}
+                        >
+                          <span className={styles.perspectiveIcon} aria-hidden>🌅</span>
+                          <span className={styles.perspectiveText}>Daylight Arc</span>
+                        </button>
 
-                {/* 3. Obsession Topology (Comets vs. Pillars) & Talisman Sanctuary */}
-                <ObsessionTopologyWidget
-                  year={y.year}
-                  obsession={latent.obsessionTopology}
-                  rejection={latent.rejectionSignature}
-                  palette={yearPalette}
-                />
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={activePerspective === 'obsessions'}
+                          className={`${styles.perspectiveBtn} ${activePerspective === 'obsessions' ? styles.perspectiveBtnActive : ''}`}
+                          onClick={() => handleSelectPerspective(y.year, 'obsessions')}
+                        >
+                          <span className={styles.perspectiveIcon} aria-hidden>☄️</span>
+                          <span className={styles.perspectiveText}>Obsessions</span>
+                        </button>
+                      </div>
+
+                      {/* ── Active Perspective Stage ── */}
+                      <div className={styles.perspectiveStage}>
+                        {activePerspective === 'orbit' && (
+                          <motion.div
+                            key={`${y.year}-orbit`}
+                            initial={reduced ? false : { opacity: 0, y: 10, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={springFor(!!reduced)}
+                          >
+                            <GravitationalOrbit
+                              year={y.year}
+                              covers={yearCovers}
+                              discoveryRate={y.discoveryRate}
+                              totalMinutes={y.totalMinutes}
+                              playCount={y.playCount}
+                              palette={yearPalette}
+                            />
+                          </motion.div>
+                        )}
+
+                        {activePerspective === 'circadian' && (
+                          <motion.div
+                            key={`${y.year}-circadian`}
+                            initial={reduced ? false : { opacity: 0, y: 10, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={springFor(!!reduced)}
+                          >
+                            <DaylightHorizon
+                              year={y.year}
+                              circadian={latent.circadianDrift}
+                              intentionality={latent.intentionality}
+                              rejection={latent.rejectionSignature}
+                              palette={yearPalette}
+                            />
+                          </motion.div>
+                        )}
+
+                        {activePerspective === 'obsessions' && (
+                          <motion.div
+                            key={`${y.year}-obsessions`}
+                            initial={reduced ? false : { opacity: 0, y: 10, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={springFor(!!reduced)}
+                          >
+                            <ObsessionTopologyWidget
+                              year={y.year}
+                              obsession={latent.obsessionTopology}
+                              rejection={latent.rejectionSignature}
+                              palette={yearPalette}
+                            />
+                          </motion.div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
               </li>
             )
           })}

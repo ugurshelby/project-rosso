@@ -1,26 +1,27 @@
 /* Gravitational Orbit (Artist Solar System)
-   Pure visual metaphor replacing old bento tables.
-   Zero card borders — narrative driven by light, orbit geometry, and scale. */
+   Mobile-first, zero card borders — narrative driven by light, orbit geometry, and scale. */
 
 .orbitStage {
   position: relative;
   width: 100%;
   max-width: 680px;
-  height: clamp(380px, 54vw, 560px);
-  margin: var(--space-4) auto var(--space-8);
+  height: clamp(340px, 78vw, 560px);
+  margin: var(--space-4) auto var(--space-6);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 32px;
+  border-radius: 28px;
   background: radial-gradient(
     circle at 50% 50%,
     rgba(255, 255, 255, 0.03) 0%,
-    rgba(0, 0, 0, 0.4) 65%,
+    rgba(0, 0, 0, 0.45) 65%,
     transparent 100%
   );
   contain: layout style;
   isolation: isolate;
+  user-select: none;
+  touch-action: pan-y;
 }
 
 /* Atmospheric gravity field */
@@ -30,7 +31,7 @@
   pointer-events: none;
   background: radial-gradient(
     circle at 50% 50%,
-    color-mix(in srgb, var(--y-glow, #6366f1) 15%, transparent) 0%,
+    color-mix(in srgb, var(--y-glow, #6366f1) 16%, transparent) 0%,
     transparent 70%
   );
   z-index: 0;
@@ -40,8 +41,8 @@
 .userCore {
   position: relative;
   z-index: 5;
-  width: 68px;
-  height: 68px;
+  width: clamp(50px, 12vw, 68px);
+  height: clamp(50px, 12vw, 68px);
   border-radius: 50%;
   background: radial-gradient(
     circle at 35% 35%,
@@ -50,24 +51,25 @@
     color-mix(in srgb, var(--y-glow, #6366f1) 90%, #000) 85%
   );
   box-shadow:
-    0 0 32px color-mix(in srgb, var(--y-glow, #6366f1) 70%, transparent),
-    0 0 64px color-mix(in srgb, var(--y-accent, #ec4899) 45%, transparent);
+    0 0 24px color-mix(in srgb, var(--y-glow, #6366f1) 70%, transparent),
+    0 0 48px color-mix(in srgb, var(--y-accent, #ec4899) 45%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  cursor: default;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
 
-.userCore:hover {
-  transform: translate3d(0, 0, 0) scale(1.08);
+.userCore:hover,
+.userCore:active {
+  transform: translate3d(0, 0, 0) scale(1.06);
 }
 
 .coreLabel {
-  font-size: 9px;
+  font-size: clamp(8px, 1.8vw, 9px);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -77,8 +79,8 @@
 }
 
 .coreSub {
-  font-size: 8px;
-  color: rgba(255, 255, 255, 0.7);
+  font-size: clamp(7px, 1.6vw, 8px);
+  color: rgba(255, 255, 255, 0.75);
   letter-spacing: 0.05em;
   pointer-events: none;
 }
@@ -96,27 +98,46 @@
 }
 
 .ring1 {
-  width: clamp(140px, 26vw, 180px);
-  height: clamp(140px, 26vw, 180px);
+  width: 88px;
+  height: 88px;
   border-color: rgba(255, 255, 255, 0.18);
 }
 
 .ring2 {
-  width: clamp(230px, 42vw, 300px);
-  height: clamp(230px, 42vw, 300px);
+  width: 156px;
+  height: 156px;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
 .ring3 {
-  width: clamp(320px, 58vw, 420px);
-  height: clamp(320px, 58vw, 420px);
+  width: 224px;
+  height: 224px;
   border-color: rgba(255, 255, 255, 0.10);
 }
 
 .ring4 {
-  width: clamp(400px, 72vw, 530px);
-  height: clamp(400px, 72vw, 530px);
+  width: 288px;
+  height: 288px;
   border-color: rgba(255, 255, 255, 0.07);
+}
+
+@media (min-width: 641px) {
+  .ring1 {
+    width: 150px;
+    height: 150px;
+  }
+  .ring2 {
+    width: 260px;
+    height: 260px;
+  }
+  .ring3 {
+    width: 380px;
+    height: 380px;
+  }
+  .ring4 {
+    width: 500px;
+    height: 500px;
+  }
 }
 
 /* Orbit track container rotating in 3D */
@@ -131,19 +152,19 @@
 }
 
 .orbitTrackAnim1 {
-  animation: orbitRotate 68s linear infinite;
+  animation: orbitRotate 70s linear infinite;
 }
 
 .orbitTrackAnim2 {
-  animation: orbitRotate 94s linear infinite reverse;
+  animation: orbitRotate 96s linear infinite reverse;
 }
 
 .orbitTrackAnim3 {
-  animation: orbitRotate 130s linear infinite;
+  animation: orbitRotate 132s linear infinite;
 }
 
 .orbitTrackAnim4 {
-  animation: orbitRotate 170s linear infinite reverse;
+  animation: orbitRotate 174s linear infinite reverse;
 }
 
 @keyframes orbitRotate {
@@ -170,20 +191,24 @@
   align-items: center;
   justify-content: center;
   background: #111;
+  border: none;
+  padding: 0;
   box-shadow:
-    0 0 16px color-mix(in srgb, var(--y-glow, #6366f1) 40%, transparent),
-    inset 0 0 12px rgba(0, 0, 0, 0.6);
+    0 0 14px color-mix(in srgb, var(--y-glow, #6366f1) 40%, transparent),
+    inset 0 0 10px rgba(0, 0, 0, 0.6);
   cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
   will-change: transform;
+  outline: none;
 }
 
 .planet:hover,
-.planet:focus-visible {
-  transform: scale(1.22);
+.planet:focus-visible,
+.planetSelected {
+  transform: scale(1.24);
   box-shadow:
-    0 0 28px color-mix(in srgb, var(--y-accent, #ec4899) 80%, transparent),
-    0 0 48px color-mix(in srgb, var(--y-glow, #6366f1) 60%, transparent);
+    0 0 24px color-mix(in srgb, var(--y-accent, #ec4899) 85%, transparent),
+    0 0 42px color-mix(in srgb, var(--y-glow, #6366f1) 65%, transparent);
   z-index: 20;
 }
 
@@ -200,7 +225,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: #fff;
   background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.6) 100%);
@@ -208,10 +233,132 @@
 
 .planetGlow {
   position: absolute;
-  inset: -4px;
+  inset: -3px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   pointer-events: none;
+}
+
+/* Floating Planet Inspector HUD Card (Mobile-friendly glass pill) */
+.inspectorCard {
+  position: absolute;
+  bottom: clamp(14px, 3vh, 24px);
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: min(92%, 420px);
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: rgba(12, 10, 20, 0.92);
+  backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.65),
+    0 0 20px color-mix(in srgb, var(--y-accent, #ec4899) 25%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 35;
+  animation: inspectorSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes inspectorSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 12px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+.inspectorThumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #1a1a24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inspectorMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.inspectorTitle {
+  font-family: var(--font-journey-serif, serif);
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.inspectorArtist {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 1px 0 3px;
+}
+
+.inspectorBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inspectorBadge {
+  font-size: 8.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--y-accent, #ec4899) 35%, transparent);
+  color: #fff;
+}
+
+.inspectorPlays {
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: var(--font-mono, monospace);
+}
+
+.inspectorActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.inspectorLink,
+.inspectorClose {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  text-decoration: none;
+}
+
+.inspectorLink:hover,
+.inspectorClose:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(1.08);
 }
 
 /* Legend & inspection HUD overlay */
@@ -230,64 +377,34 @@
 .hudMetric {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .hudLabel {
-  font-size: 10px;
+  font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .hudValue {
   font-family: var(--font-journey-serif, serif);
   font-style: italic;
-  font-size: 18px;
+  font-size: clamp(14px, 2.8vw, 18px);
   color: #fff;
 }
 
-.inspectorCard {
+.nascentOrbitNotice {
   position: absolute;
-  top: var(--space-3);
+  bottom: var(--space-4);
   left: 50%;
   transform: translate3d(-50%, 0, 0);
-  padding: 8px 16px;
-  border-radius: 20px;
-  background: rgba(10, 10, 18, 0.85);
-  backdrop-filter: blur(16px);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 30;
-  pointer-events: none;
-  animation: fadeIn 0.25s ease forwards;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translate3d(-50%, -6px, 0); }
-  to { opacity: 1; transform: translate3d(-50%, 0, 0); }
-}
-
-.inspectorTitle {
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-}
-
-.inspectorArtist {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-.inspectorBadge {
-  font-size: 9px;
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--y-accent, #ec4899) 30%, transparent);
-  color: #fff;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -296,25 +413,5 @@
   .orbitTrackAnim3,
   .orbitTrackAnim4 {
     animation: none !important;
-  }
-}
-
-.nascentOrbitNotice {
-  position: absolute;
-  bottom: var(--space-4);
-  left: 50%;
-  transform: translate3d(-50%, 0, 0);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.45);
-  pointer-events: none;
-}
-
-@media (max-width: 768px) {
-  .inspectorCard,
-  .hud {
-    backdrop-filter: none;
-    background: rgba(10, 10, 18, 0.96);
   }
 }

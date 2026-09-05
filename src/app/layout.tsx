@@ -229,7 +229,7 @@ export default function RootLayout({
             2026-08-10: styled-components paketi de projeden silindi (ölü 20
             bileşenle birlikte); artık ne render yolunda ne bağımlılıkta. */}
         {children}
-        <Analytics />
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   )

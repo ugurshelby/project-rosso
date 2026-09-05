@@ -42,11 +42,6 @@ export async function refreshUserCorePackages(
   } catch {
     supabase = await createClient()
   }
-  const rpcCaller = supabase.rpc as unknown as (
-    name: string,
-    params: Record<string, unknown>,
-  ) => Promise<{ error: { message: string } | null }>
-
   const refreshed: string[] = []
   const errors: Array<{ rpc: string; message: string }> = []
 
@@ -61,7 +56,9 @@ export async function refreshUserCorePackages(
 
   for (const item of coreRpcs) {
     try {
-      const { error } = await rpcCaller(item.name, item.params)
+      // supabase.rpc method requires this context, do not unbind
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase as any).rpc(item.name, item.params)
       if (error) {
         errors.push({ rpc: item.name, message: error.message })
         console.warn(`[package-refresh] ${item.name} hatası:`, error.message)
@@ -87,7 +84,8 @@ export async function refreshUserCorePackages(
     const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
 
     if (options.force || lastTasteUpdated < sevenDaysAgo) {
-      const { error: tasteErr } = await rpcCaller('refresh_user_taste', { p_user_id: userId })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error: tasteErr } = await (supabase as any).rpc('refresh_user_taste', { p_user_id: userId })
       if (tasteErr) {
         errors.push({ rpc: 'refresh_user_taste', message: tasteErr.message })
         console.warn('[package-refresh] refresh_user_taste hatası:', tasteErr.message)

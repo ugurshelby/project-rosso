@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import type { JourneyYear } from '@/lib/journey/types'
 import styles from './journey-chapter-rail.module.css'
 
@@ -12,8 +12,18 @@ interface JourneyChapterRailProps {
 
 /**
  * Yıl bölüm şeridi — hero sonrası sticky, ortalanmış chapter kapsülü.
+ * Mobil ekranda otomatik aktif yılı ortalar.
  */
 export function JourneyChapterRail({ years, activeYear, onYearSelect }: JourneyChapterRailProps) {
+  const btnRefs = useRef<Map<number, HTMLButtonElement>>(new Map())
+
+  useEffect(() => {
+    const btn = btnRefs.current.get(activeYear)
+    if (btn) {
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    }
+  }, [activeYear])
+
   return (
     <nav className={styles.rail} aria-label="Years">
       <div className={styles.railCenter}>
@@ -25,6 +35,10 @@ export function JourneyChapterRail({ years, activeYear, onYearSelect }: JourneyC
               return (
                 <Fragment key={y.year}>
                   <button
+                    ref={(el) => {
+                      if (el) btnRefs.current.set(y.year, el)
+                      else btnRefs.current.delete(y.year)
+                    }}
                     type="button"
                     className={`${styles.chapter} ${isActive ? styles.chapterOn : ''} ${isBreak ? styles.chapterBreak : ''}`}
                     onClick={() => onYearSelect(y.year)}

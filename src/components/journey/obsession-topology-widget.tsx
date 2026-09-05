@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { Music } from 'lucide-react'
+import { Music, Zap, Anchor, ShieldCheck } from 'lucide-react'
 import type { ObsessionTopology, RejectionSignature, YearPalette } from '@/lib/journey/types'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { displayTrackTitle } from '@/lib/journey/display-title'
@@ -20,6 +21,8 @@ export function ObsessionTopologyWidget({
   rejection,
   palette,
 }: ObsessionTopologyWidgetProps) {
+  const [activeTab, setActiveTab] = useState<'comets' | 'pillars'>('comets')
+
   const comets = obsession.comets || []
   const pillars = obsession.pillars || []
   const talismans = rejection.talismanTracks || []
@@ -37,28 +40,63 @@ export function ObsessionTopologyWidget({
           '--y-accent': palette.accent,
         } as React.CSSProperties
       }
+      aria-label={`Obsession Topology and Skip Velocity for ${year}`}
     >
+      {/* Mobile Sub-Perspective Switcher */}
+      <div className={styles.subTabBar}>
+        <button
+          type="button"
+          className={`${styles.subTab} ${activeTab === 'comets' ? styles.subTabActive : ''}`}
+          onClick={() => setActiveTab('comets')}
+          aria-pressed={activeTab === 'comets'}
+        >
+          <Zap size={13} className={styles.tabIcon} />
+          <span>Comets ({comets.length})</span>
+        </button>
+        <button
+          type="button"
+          className={`${styles.subTab} ${activeTab === 'pillars' ? styles.subTabActive : ''}`}
+          onClick={() => setActiveTab('pillars')}
+          aria-pressed={activeTab === 'pillars'}
+        >
+          <Anchor size={13} className={styles.tabIcon} />
+          <span>Pillars ({pillars.length})</span>
+        </button>
+      </div>
+
       <div className={styles.dualGrid}>
         {/* Comets Panel */}
-        {comets.length > 0 && (
-          <div className={styles.panel}>
-            <h4 className={styles.sectionTitle}>Comets</h4>
-            <p className={styles.sectionSubtitle}>Flash Obsessions · {comets.length} tracks</p>
-            <ul className={styles.cometList}>
+        <div
+          className={`${styles.panel} ${activeTab !== 'comets' ? styles.panelHiddenMobile : ''}`}
+        >
+          <div className={styles.panelHeader}>
+            <div className={styles.panelTitleRow}>
+              <Zap size={16} className={styles.cometNeonIcon} />
+              <h4 className={styles.sectionTitle}>Comets</h4>
+            </div>
+            <p className={styles.sectionSubtitle}>
+              Flash Obsessions · High kurtosis burst &lt;30 days
+            </p>
+          </div>
+
+          {comets.length === 0 ? (
+            <div className={styles.emptyState}>No single-month flash obsessions detected</div>
+          ) : (
+            <ul className={styles.itemList}>
               {comets.slice(0, 4).map((c) => (
                 <li key={c.trackId}>
                   <Link href={`/track/${c.trackId}`} className={styles.cometItem}>
                     <div className={styles.cometTail} aria-hidden />
-                    <div className={styles.cometArtWrap}>
+                    <div className={styles.trackArtWrap}>
                       <CoverArt
                         kind="track"
                         id={c.trackId}
                         src={c.imageUrl ? sizedUrl(c.imageUrl, 80) : null}
-                        size={40}
+                        size={38}
                         alt={c.title}
                         fallback={
                           <span className={styles.fallbackIcon}>
-                            <Music size={16} strokeWidth={1.5} />
+                            <Music size={15} strokeWidth={1.5} />
                           </span>
                         }
                       />
@@ -68,35 +106,47 @@ export function ObsessionTopologyWidget({
                       <p className={styles.trackArtist}>{c.artist}</p>
                     </div>
                     <span className={styles.cometKurtosis}>
-                      {c.plays} plays · {c.spanDays}d burst
+                      {c.plays} plays · {c.spanDays}d
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Pillars Panel */}
-        {pillars.length > 0 && (
-          <div className={styles.panel}>
-            <h4 className={styles.sectionTitle}>Pillars</h4>
-            <p className={styles.sectionSubtitle}>Enduring Anchors · {pillars.length} tracks</p>
-            <ul className={styles.pillarList}>
+        <div
+          className={`${styles.panel} ${activeTab !== 'pillars' ? styles.panelHiddenMobile : ''}`}
+        >
+          <div className={styles.panelHeader}>
+            <div className={styles.panelTitleRow}>
+              <Anchor size={16} className={styles.pillarNeonIcon} />
+              <h4 className={styles.sectionTitle}>Pillars</h4>
+            </div>
+            <p className={styles.sectionSubtitle}>
+              Enduring Anchors · Played consistently across &ge;24 months
+            </p>
+          </div>
+
+          {pillars.length === 0 ? (
+            <div className={styles.emptyState}>No multi-year anchor tracks identified yet</div>
+          ) : (
+            <ul className={styles.itemList}>
               {pillars.slice(0, 4).map((p) => (
                 <li key={p.trackId}>
                   <Link href={`/track/${p.trackId}`} className={styles.pillarItem}>
                     <div className={styles.pillarColumn} aria-hidden />
-                    <div className={styles.cometArtWrap}>
+                    <div className={styles.trackArtWrap}>
                       <CoverArt
                         kind="track"
                         id={p.trackId}
                         src={p.imageUrl ? sizedUrl(p.imageUrl, 80) : null}
-                        size={40}
+                        size={38}
                         alt={p.title}
                         fallback={
                           <span className={styles.fallbackIcon}>
-                            <Music size={16} strokeWidth={1.5} />
+                            <Music size={15} strokeWidth={1.5} />
                           </span>
                         }
                       />
@@ -112,24 +162,28 @@ export function ObsessionTopologyWidget({
                 </li>
               ))}
             </ul>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Talisman Tracks Strip */}
+      {/* Talisman Sanctuary - Touch-Scrollable Horizontal Rail */}
       {talismans.length > 0 && (
         <div className={styles.talismanStrip}>
-          <div>
-            <h4 className={styles.sectionTitle}>Talisman Sanctuary</h4>
+          <div className={styles.talismanHeader}>
+            <div className={styles.talismanTitleRow}>
+              <ShieldCheck size={16} className={styles.talismanGoldIcon} />
+              <h4 className={styles.sectionTitle}>Talisman Sanctuary</h4>
+            </div>
             <p className={styles.sectionSubtitle}>
-              Zero Skip Signature · Tracks with &gt;25 plays and 0.0% skips
+              Zero Skip Signature · 0.0% skip rate across &gt;25 plays
             </p>
           </div>
-          <div className={styles.talismanGrid}>
-            {talismans.slice(0, 6).map((t) => (
+
+          <div className={styles.talismanScrollRail}>
+            {talismans.slice(0, 8).map((t) => (
               <Link key={t.trackId} href={`/track/${t.trackId}`} className={styles.talismanCard}>
                 <div className={styles.talismanShield} aria-hidden>
-                  ✓
+                  ★
                 </div>
                 <div className={styles.trackInfo}>
                   <p className={styles.trackTitle}>{displayTrackTitle(t.title)}</p>

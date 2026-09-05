@@ -33,7 +33,7 @@ export function DaylightHorizon({
     return Math.round(angle * 10) / 10
   }, [circadian.centroidHour])
 
-  // Hourly tick lines around the circle
+  // Hourly distribution tick lines in standard 300x300 viewBox
   const tickLines = useMemo(() => {
     const distribution = circadian.hourlyDistribution || []
     const maxPlays = Math.max(...distribution, 1)
@@ -43,8 +43,8 @@ export function DaylightHorizon({
       const rad = ((angleDeg - 90) * Math.PI) / 180
 
       // Bar length between 6px and 22px
-      const length = 6 + (plays / maxPlays) * 18
-      const rInner = 120
+      const length = 6 + (plays / maxPlays) * 20
+      const rInner = 104
       const rOuter = rInner + length
 
       const cx = 150
@@ -55,10 +55,10 @@ export function DaylightHorizon({
       const x2 = cx + rOuter * Math.cos(rad)
       const y2 = cy + rOuter * Math.sin(rad)
 
-      // Color based on time of day
+      // Night hours vs daylight hours
       const isNight = [22, 23, 0, 1, 2, 3, 4].includes(h)
-      const stroke = isNight ? '#a855f7' : '#fbbf24'
-      const opacity = Math.max(0.2, Math.min(0.95, 0.2 + (plays / maxPlays) * 0.75))
+      const stroke = isNight ? '#c084fc' : '#f59e0b'
+      const opacity = Math.max(0.25, Math.min(0.95, 0.25 + (plays / maxPlays) * 0.7))
 
       return {
         key: h,
@@ -74,6 +74,10 @@ export function DaylightHorizon({
 
   const formattedTime = formatCentroidTime(circadian.centroidHour)
   const isNightDominant = circadian.centroidHour < 6 || circadian.centroidHour >= 22
+
+  const nightSharePct = Math.round((circadian.nightShare ?? 0.35) * 100)
+  const agencyPct = Math.round((intentionality.agencyScore ?? 0.6) * 100)
+  const skipRatePct = Math.round((rejection.immediateRejectionRate ?? 0.05) * 100)
 
   return (
     <div
@@ -101,7 +105,7 @@ export function DaylightHorizon({
               x2={t.x2}
               y2={t.y2}
               stroke={t.stroke}
-              strokeWidth="2"
+              strokeWidth="2.5"
               strokeLinecap="round"
               strokeOpacity={t.opacity}
             />
@@ -131,33 +135,30 @@ export function DaylightHorizon({
           <span className={styles.hubEyebrow}>Centroid Hour</span>
           <span className={styles.hubTime}>{formattedTime}</span>
           <span className={styles.hubTag}>
-            {isNightDominant ? 'Nocturnal Pulse' : 'Daylight Arc'}
+            {isNightDominant ? '🌙 Nocturnal Pulse' : '☀️ Solar Apex'}
           </span>
           <span className={styles.hubTz}>Europe / Istanbul</span>
         </div>
       </div>
 
-      {/* Footer behavioral readout */}
+      {/* 3-Column Mobile-First Telemetry Strip */}
       <div className={styles.gaugeFooter}>
         <div className={styles.footerMetric}>
-          <span className={styles.metricTitle}>Intentionality</span>
-          <span className={styles.metricValue}>
-            {Math.round(intentionality.agencyScore * 100)}% Agency
-          </span>
+          <span className={styles.metricTitle}>Night Ratio</span>
+          <span className={styles.metricValue}>{nightSharePct}%</span>
+          <span className={styles.metricSub}>{100 - nightSharePct}% daylight</span>
         </div>
 
-        <div className={styles.footerMetric} style={{ textAlign: 'center' }}>
-          <span className={styles.metricTitle}>Day vs Night</span>
-          <span className={styles.metricValue}>
-            {Math.round(circadian.dayShare * 100)}% / {Math.round(circadian.nightShare * 100)}%
-          </span>
+        <div className={styles.footerMetric}>
+          <span className={styles.metricTitle}>Agency Score</span>
+          <span className={styles.metricValue}>{agencyPct}%</span>
+          <span className={styles.metricSub}>Active Choice</span>
         </div>
 
-        <div className={styles.footerMetric} style={{ textAlign: 'right' }}>
+        <div className={styles.footerMetric}>
           <span className={styles.metricTitle}>Skip Velocity</span>
-          <span className={styles.metricValue}>
-            {Math.round(rejection.overallSkipRate * 100)}% Skips
-          </span>
+          <span className={styles.metricValue}>{skipRatePct}%</span>
+          <span className={styles.metricSub}>&lt;5s Rejection</span>
         </div>
       </div>
     </div>

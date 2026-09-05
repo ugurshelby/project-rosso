@@ -38,6 +38,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native'
+import { BlurView } from './blur-view'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, radius, sizing, space } from '@/theme/tokens'
@@ -50,11 +51,14 @@ export function Sheet({
   visible,
   onClose,
   title,
+  glass = true,
   children,
 }: {
   visible: boolean
   onClose: () => void
   title?: string
+  /** Glassmorphic blur katmanı (varsayılan: true) */
+  glass?: boolean
   children: React.ReactNode
 }) {
   const { height: ekranYuksekligi } = useWindowDimensions()
@@ -220,6 +224,15 @@ export function Sheet({
         accessibilityViewIsModal
         accessibilityRole="none"
       >
+        {glass ? (
+          <BlurView
+            intensity={45}
+            tint="dark"
+            style={[StyleSheet.absoluteFill, styles.blurFill]}
+          />
+        ) : null}
+        <View pointerEvents="none" style={styles.topHighlight} />
+
         {/*
           Sürükleme yalnız BAŞLIK bölgesinden — gövde kaydırılabilir içerik
           taşıyabilir ve iki jest birbiriyle kavga etmemeli.
@@ -286,4 +299,17 @@ const styles = StyleSheet.create({
   },
   baslik: { alignSelf: 'flex-start' },
   govde: { paddingHorizontal: space[5] },
+  blurFill: {
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    overflow: 'hidden',
+  },
+  topHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
 })

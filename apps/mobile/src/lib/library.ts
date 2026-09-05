@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { cacheFor } from './cache-policy'
+
 
 /**
  * Kütüphane ve hesap verisi — çalma listeleri, platform bağlantıları,
@@ -100,6 +101,129 @@ export function usePlaylists() {
     gcTime: cacheFor('library').gcTime,
   })
 }
+
+export interface CreatePlaylistInput {
+  name: string
+  description?: string
+  isPublic?: boolean
+}
+
+/**
+ * Çalma listesi oluşturma mutation'ı — anında iyimser (optimistic) ekleme.
+ */
+export function useCreatePlaylist() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: CreatePlaylistInput): Promise<PlaylistRow> => {
+      const userId = await currentUserId()
+      if (!userId) throw new Error('Not authenticated')
+
+      const { data, error } = await supabase
+        .from('playlists')
+        .insert({
+          user_id: userId,
+          name: input.name.trim(),
+          description: input.description?.trim() ?? null,
+          is_public: input.isPublic ?? false,
+          platform: 'spotify',
+          track_count: 0,
+        })
+        .select(
+          'id, name, platform, track_count, cover_url, image_url, synced_at, updated_at, platform_id, is_public, description',
+        )
+        .single()
+
+      if (error) throw error
+
+      return {
+        id: data.id,
+        name: data.name ?? input.name,
+        platform: data.platform ?? 'spotify',
+        trackCount: Number(data.track_count ?? 0),
+        coverUrl: data.cover_url ?? data.image_url ?? null,
+        syncedAt: data.synced_at,
+        updatedAt: data.updated_at ?? new Date().toISOString(),
+        platformId: data.platform_id,
+        isPublic: Boolean(data.is_public),
+        description: data.description,
+      }
+    },
+    onMutate: async (newPlaylist) => {
+      await qc.cancelQueries({ queryKey: ['playlists'] })
+      const previousPlaylists = qc.getQueryData<PlaylistRow[]>(['playlists'])
+
+      const optimisticPlaylist: PlaylistRow = {
+        id: `temp-${Date.now()}`,
+        name: newPlaylist.name,
+        platform: 'spotify',
+        trackCount: 0,
+        coverUrl: null,
+        syncedAt: null,
+        updatedAt: new Date().toISOString(),
+        platformId: null,
+        isPublic: Boolean(newPlaylist.isPublic),
+        description: newPlaylist.description ?? null,
+      }
+
+      if (previousPlaylists) {
+        qc.setQueryData<PlaylistRow[]>(['playlists'], [optimisticPlaylist, ...previousPlaylists])
+      }
+
+      return { previousPlaylists }
+    },
+    onError: (_err, _newPlaylist, context) => {
+      if (context?.previousPlaylists) {
+        qc.setQueryData(['playlists'], context.previousPlaylists)
+      }
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['playlists'] })
+    },
+  })
+}
+
+/**
+ * Çalma listesi silme mutation'ı — iyimser (optimistic) çıkarma.
+ */
+export function useDeletePlaylist() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (playlistId: string): Promise<void> => {
+      const userId = await currentUserId()
+      if (!userId) throw new Error('Not authenticated')
+
+      const { error } = await supabase
+        .from('playlists')
+        .delete()
+        .eq('id', playlistId)
+        .eq('user_id', userId)
+
+      if (error) throw error
+    },
+    onMutate: async (playlistId) => {
+      await qc.cancelQueries({ queryKey: ['playlists'] })
+      const previousPlaylists = qc.getQueryData<PlaylistRow[]>(['playlists'])
+
+      if (previousPlaylists) {
+        qc.setQueryData<PlaylistRow[]>(
+          ['playlists'],
+          previousPlaylists.filter((p) => p.id !== playlistId),
+        )
+      }
+
+      return { previousPlaylists }
+    },
+    onError: (_err, _playlistId, context) => {
+      if (context?.previousPlaylists) {
+        qc.setQueryData(['playlists'], context.previousPlaylists)
+      }
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['playlists'] })
+    },
+  })
+}
+
 
 // ── Çalma listesi şarkıları ──
 

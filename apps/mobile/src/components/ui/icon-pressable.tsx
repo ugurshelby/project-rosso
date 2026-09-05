@@ -19,7 +19,7 @@
  */
 
 import React from 'react'
-import { Animated, Pressable, type ViewStyle } from 'react-native'
+import { Animated, Pressable, type Insets, type ViewStyle } from 'react-native'
 import { haptics } from '@/theme/physics'
 import { usePressPhysics } from './use-press-physics'
 import { sharedStyles } from './shared-styles'
@@ -33,6 +33,8 @@ export function IconPressable({
   /** Anlamlı bir eşik varsa açılır (kapat/sil/onayla) — varsayılan: sessiz. */
   haptic = false,
   disabled,
+  /** §6.2 Fitts's Law: Küçük ikonlar için görünmez 44pt dokunma alanı garantisi. */
+  hitSlop = { top: 10, bottom: 10, left: 10, right: 10 },
 }: {
   children: React.ReactNode
   onPress: () => void
@@ -41,6 +43,7 @@ export function IconPressable({
   accessibilityHint?: string
   haptic?: boolean
   disabled?: boolean
+  hitSlop?: Insets | number
 }) {
   const bas = usePressPhysics('compact')
 
@@ -54,6 +57,7 @@ export function IconPressable({
       }}
       onPressOut={bas.handlers.onPressOut}
       disabled={disabled}
+      hitSlop={hitSlop}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}

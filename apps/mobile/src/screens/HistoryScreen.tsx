@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   EmptyState,
   Screen,
   PressableCard,
+  PressableScale,
   SegmentedControl,
   SkeletonList,
   Text,
@@ -18,11 +19,13 @@ import {
   type HistorySort,
 } from '@/lib/queries'
 import { formatNumber, formatMinutesHuman } from '@/lib/format'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import { colors, radius, space } from '@/theme/tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { HistoryStackParams } from '@/navigation/HistoryNavigator'
 import { goToCreatePlaylist } from '@/navigation/cross-tab'
+
 
 /**
  * Dinleme Geçmişi — web `/gecmis` karşılığı.
@@ -47,6 +50,7 @@ export function HistoryScreen() {
   const insets = useSafeAreaInsets()
 
   const navigation = useNavigation<NativeStackNavigationProp<HistoryStackParams>>()
+  const isOffline = useOnlineStatus()
 
   const {
     data,
@@ -83,6 +87,14 @@ export function HistoryScreen() {
 
   return (
     <Screen>
+      {isOffline ? (
+        <View style={styles.offlineBanner}>
+          <Text variant="label" color={colors.textSecondary}>
+            Offline · Showing cached listening history
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.controls}>
         <SegmentedControl
           label="Content type"
@@ -115,7 +127,7 @@ export function HistoryScreen() {
               value={period}
               onChange={setPeriod}
               options={[
-                { value: 'month', label: 'Ay' },
+                { value: 'month', label: 'Month' },
                 { value: 'year', label: 'Year' },
                 { value: 'alltime', label: 'All' },
               ]}
@@ -165,9 +177,18 @@ export function HistoryScreen() {
           maxToRenderPerBatch={10}
           windowSize={7}
           removeClippedSubviews
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading && items.length > 0}
+              onRefresh={() => void refetch()}
+              tintColor={colors.accent}
+              colors={[colors.accent]}
+            />
+          }
           // Sona yaklaşınca sonraki sayfa — kullanıcı boşluğa bakmaz.
           onEndReached={hasNextPage && !isFetchingNextPage ? () => void fetchNextPage() : undefined}
           onEndReachedThreshold={0.5}
+
           ListFooterComponent={
             isFetchingNextPage ? (
               <View style={styles.footer}>
@@ -207,8 +228,10 @@ export function HistoryScreen() {
             ) : null
           }
           renderItem={({ item, index }) => (
-            <Pressable
-              style={({ pressed }) => [styles.cell, pressed && styles.cellPressed]}
+            <PressableScale
+              weight="compact"
+              haptic="tap"
+              style={styles.cell}
               onPress={() => openDetail(item)}
               accessibilityRole="button"
               accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
@@ -256,7 +279,7 @@ export function HistoryScreen() {
               <Text variant="eyebrow" style={{ marginTop: 2 }}>
                 {statLabel(item, sort)}
               </Text>
-            </Pressable>
+            </PressableScale>
           )}
         />
       )}
@@ -311,4 +334,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  offlineBanner: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    paddingVertical: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
+    alignItems: 'center',
+    marginBottom: space[2],
+  },
 })
+

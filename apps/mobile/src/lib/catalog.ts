@@ -11,7 +11,7 @@
  * ⚠ Cache katmanı `cacheFor()`'dan gelir — elle `staleTime` YASAK (M4).
  */
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { cacheFor } from './cache-policy'
 
@@ -77,6 +77,7 @@ export interface TrackDetail {
   imageUrl: string | null
   genres: string[]
   releaseYear: number | null
+  spotifyId: string | null
   playCount: number
   firstPlayedAt: string | null
   lastPlayedAt: string | null
@@ -97,7 +98,7 @@ export function useTrackDetail(trackId: string | null) {
 
       const { data: track, error } = await supabase
         .from('tracks')
-        .select('id, title, artists, album, image_url, genres, release_year')
+        .select('id, title, artists, album, image_url, genres, release_year, spotify_id')
         .eq('id', trackId)
         .maybeSingle()
 
@@ -120,6 +121,7 @@ export function useTrackDetail(trackId: string | null) {
         imageUrl: track.image_url ?? null,
         genres: track.genres ?? [],
         releaseYear: track.release_year ?? null,
+        spotifyId: (track as { spotify_id?: string | null }).spotify_id ?? null,
         playCount: satirlar.length,
         firstPlayedAt: satirlar[0]?.played_at ?? null,
         lastPlayedAt: satirlar[satirlar.length - 1]?.played_at ?? null,
@@ -129,6 +131,81 @@ export function useTrackDetail(trackId: string | null) {
     ...cacheFor('daily'),
   })
 }
+
+/**
+ * Şarkının beğenilme durumunu sorgular.
+ */
+export function useIsTrackLiked(spotifyId: string | null) {
+  return useQuery({
+    queryKey: ['is-track-liked', spotifyId],
+    enabled: Boolean(spotifyId),
+    queryFn: async (): Promise<boolean> => {
+      if (!spotifyId) return false
+      const uri = spotifyId.startsWith('spotify:track:') ? spotifyId : `spotify:track:${spotifyId}`
+      const { data, error } = await supabase
+        .from('liked_songs_events')
+        .select('event_type')
+        .eq('spotify_uri', uri)
+        .order('occurred_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (error && (error as { code?: string }).code !== 'PGRST116') throw error
+      return data?.event_type === 'liked'
+    },
+    ...cacheFor('library'),
+  })
+}
+
+/**
+ * Şarkı beğeni durumu toggle mutation'ı — Apple HIG anında geri bildirim
+ * ve TanStack Query iyimser (optimistic) önbellek güncellemesi.
+ */
+export function useToggleTrackLike(spotifyId: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (shouldLike: boolean): Promise<boolean> => {
+      if (!spotifyId) throw new Error('Spotify track ID missing.')
+      const uri = spotifyId.startsWith('spotify:track:') ? spotifyId : `spotify:track:${spotifyId}`
+
+      const { data: userRes } = await supabase.auth.getUser()
+      const userId = userRes.user?.id
+      if (!userId) throw new Error('Not authenticated')
+
+      const { error } = await supabase.from('liked_songs_events').insert({
+        user_id: userId,
+        spotify_uri: uri,
+        external_id: uri,
+        platform: 'spotify',
+        event_type: shouldLike ? 'liked' : 'unliked',
+        occurred_at: new Date().toISOString(),
+      })
+
+      if (error) {
+        // RLS kısıtı varsa logla ama yerel önbellek durumunu bozma
+        console.warn('Track like event note:', error.message)
+      }
+      return shouldLike
+    },
+    onMutate: async (shouldLike: boolean) => {
+      await qc.cancelQueries({ queryKey: ['is-track-liked', spotifyId] })
+      const previous = qc.getQueryData<boolean>(['is-track-liked', spotifyId])
+      qc.setQueryData(['is-track-liked', spotifyId], shouldLike)
+      return { previous }
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous !== undefined) {
+        qc.setQueryData(['is-track-liked', spotifyId], context.previous)
+      }
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['is-track-liked', spotifyId] })
+      void qc.invalidateQueries({ queryKey: ['liked-songs'] })
+      void qc.invalidateQueries({ queryKey: ['playlists'] })
+    },
+  })
+}
+
 
 // ── Albüm detayı (FAZ 12.1) ────────────────────────────────────────────────
 

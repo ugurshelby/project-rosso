@@ -84,6 +84,9 @@ def run_journey_pkg(client: Any, force: bool = False) -> dict[str, Any]:
             written = res.data if isinstance(res.data, int) else 0
             years_written += written
             processed += 1
+
+            # Enrich package with 5 latent analytical dimensions & chromatic palette
+            enrich_journey_latent_dimensions(client, uid)
         except Exception as exc:  # noqa: BLE001
             errors += 1
             logger.warning("journey_pkg başarısız user=%s: %s", uid, str(exc)[:200])
@@ -135,3 +138,59 @@ def _needs_refresh(client: Any, user_id: str) -> bool:
 
     # Taze bir açık-yıl satırı varsa atla.
     return not (res.data or [])
+
+
+def enrich_journey_latent_dimensions(client: Any, user_id: str) -> None:
+    """Enriches journey_year_pkg payload with 5 latent analytical dimensions & 4-color palette."""
+    from app.pipeline.journey_mining import mine_year_latent_dimensions
+
+    try:
+        pillar_candidates: list[dict[str, Any]] = []
+        try:
+            pc_res = client.rpc("get_journey_pillar_candidates", {"p_user_id": user_id}).execute()
+            pillar_candidates = (pc_res.data or []) if hasattr(pc_res, "data") else []
+        except Exception:
+            pillar_candidates = []
+
+        # Fetch years written for this user
+        pkg_res = client.table("journey_year_pkg").select("year, payload").eq("user_id", user_id).execute()
+        rows = (pkg_res.data or []) if hasattr(pkg_res, "data") else []
+
+        for row in rows:
+            year_val = row.get("year")
+            if not year_val:
+                continue
+            year = int(year_val)
+            payload = dict(row.get("payload") or {})
+
+            # Fetch events for this year
+            events: list[dict[str, Any]] = []
+            try:
+                ev_res = client.rpc(
+                    "get_journey_mining_events",
+                    {"p_user_id": user_id, "p_year": year},
+                ).execute()
+                events = (ev_res.data or []) if hasattr(ev_res, "data") else []
+            except Exception:
+                events = []
+
+            covers = payload.get("covers") or []
+            dominant_genre = str(payload.get("genre_label") or "")
+
+            mined = mine_year_latent_dimensions(
+                year=year,
+                events=events,
+                covers=covers,
+                pillar_candidates=pillar_candidates,
+                dominant_genre=dominant_genre,
+            )
+
+            payload["latent"] = mined["latent"]
+            payload["palette"] = mined["palette"]
+
+            try:
+                client.table("journey_year_pkg").update({"payload": payload}).eq("user_id", user_id).eq("year", year).execute()
+            except Exception:
+                pass
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("journey_pkg latent enrichment failed user=%s: %s", user_id, str(exc)[:200])

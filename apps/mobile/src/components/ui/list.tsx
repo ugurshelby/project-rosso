@@ -119,11 +119,13 @@ export function RowPressable({
   onPress,
   accessibilityLabel,
   accessibilityHint,
+  delayPressIn,
 }: {
   children: React.ReactNode
   onPress: () => void
   accessibilityLabel?: string
   accessibilityHint?: string
+  delayPressIn?: number
 }) {
   const reduceMotion = useReduceMotion()
   /* ⚠ `useState` — gerekçe `use-press-physics.ts` (`react-hooks/refs`). */
@@ -134,6 +136,7 @@ export function RowPressable({
   return (
     <Pressable
       onPress={onPress}
+      unstable_pressDelay={delayPressIn ?? 70}
       onPressIn={() => isik.setValue(1)}
       onPressOut={() => {
         if (reduceMotion) {

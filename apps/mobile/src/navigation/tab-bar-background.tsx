@@ -26,7 +26,7 @@
 
 import React from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
-import { BlurView } from 'expo-blur'
+import { BlurView } from '@/components/ui'
 import { LinearGradient } from 'expo-linear-gradient'
 import { colors } from '@/theme/tokens'
 

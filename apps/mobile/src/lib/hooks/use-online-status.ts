@@ -16,6 +16,18 @@ import NetInfo from '@react-native-community/netinfo'
 // ⚠ Karar mantığı BURADA DEĞİL: bu dosya RN çekiyor, Node testi parse
 //   edemiyor (§14). Saf mantık `lib/offline-policy.ts`'te ve test edilir.
 import { isOffline } from '@/lib/offline-policy'
+import { setOfflineChecker } from '@/lib/api-client'
+
+let globalOffline = false
+setOfflineChecker(() => globalOffline)
+
+void NetInfo.fetch().then((state) => {
+  globalOffline = isOffline(state.isConnected, state.isInternetReachable)
+})
+
+NetInfo.addEventListener((state) => {
+  globalOffline = isOffline(state.isConnected, state.isInternetReachable)
+})
 
 /**
  * Çevrimdışı mı?
@@ -25,17 +37,21 @@ import { isOffline } from '@/lib/offline-policy'
  * if (offline) return <ConnectionLost what="Keşif önerileri" />
  */
 export function useOnlineStatus(): boolean {
-  const [offline, setOffline] = useState(false)
+  const [offline, setOffline] = useState(globalOffline)
 
   useEffect(() => {
     let alive = true
 
     void NetInfo.fetch().then((state) => {
-      if (alive) setOffline(isOffline(state.isConnected, state.isInternetReachable))
+      const off = isOffline(state.isConnected, state.isInternetReachable)
+      globalOffline = off
+      if (alive) setOffline(off)
     })
 
     const sub = NetInfo.addEventListener((state) => {
-      setOffline(isOffline(state.isConnected, state.isInternetReachable))
+      const off = isOffline(state.isConnected, state.isInternetReachable)
+      globalOffline = off
+      if (alive) setOffline(off)
     })
 
     return () => {
@@ -46,3 +62,4 @@ export function useOnlineStatus(): boolean {
 
   return offline
 }
+

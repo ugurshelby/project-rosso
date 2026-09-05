@@ -10,7 +10,7 @@
  */
 
 import React, { useState } from 'react'
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -23,18 +23,21 @@ import {
 import { CatalogRow } from '@/components/catalog'
 import { useLikedSongs, LIKED_SORT_LABEL, type LikedSort } from '@/lib/liked-songs'
 import { formatNumber, formatRelativeTime } from '@/lib/format'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
-import { colors, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 
 const SIRALAMALAR: LikedSort[] = ['liked_desc', 'liked_asc', 'plays_desc', 'title_asc']
 
 export function LikedSongsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
   const [sort, setSort] = useState<LikedSort>('liked_desc')
+  const isOffline = useOnlineStatus()
   const q = useLikedSongs(sort)
 
   const items = (q.data?.pages ?? []).flatMap((p) => p.items)
   const toplam = q.data?.pages[0]?.total ?? 0
+
 
   if (q.isError) {
     return (
@@ -52,6 +55,13 @@ export function LikedSongsScreen() {
 
   const header = (
     <View style={styles.header}>
+      {isOffline ? (
+        <View style={styles.offlineBanner}>
+          <Text variant="label" color={colors.textSecondary}>
+            Offline · Showing cached liked songs
+          </Text>
+        </View>
+      ) : null}
       <Text variant="eyebrow">YOUR LIBRARY</Text>
       <Text variant="title" style={{ marginTop: space[1] }}>
         Liked songs
@@ -91,6 +101,14 @@ export function LikedSongsScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={header}
+        refreshControl={
+          <RefreshControl
+            refreshing={q.isLoading && items.length > 0}
+            onRefresh={() => void q.refetch()}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
         ListEmptyComponent={
           <EmptyState
             icon="heart-outline"
@@ -144,4 +162,13 @@ const styles = StyleSheet.create({
   header: { paddingTop: space[4], paddingBottom: space[4] },
   sortWrap: { marginTop: space[4] },
   footer: { paddingVertical: space[6] },
+  offlineBanner: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    paddingVertical: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
+    alignItems: 'center',
+    marginBottom: space[3],
+  },
 })
+

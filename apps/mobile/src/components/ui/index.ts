@@ -60,6 +60,11 @@ export type { PressWeight } from './use-press-physics'
 export { IconPressable } from './icon-pressable'
 /** Bottom sheet — §2.3 kalıbı, sürüklenebilir (K3, 2026-08-14). */
 export { Sheet } from './sheet'
+/** Apple HIG basma fiziği + haptik birleşik primitifi (Faz 1). */
+export { PressableScale, type PressableScaleProps, type HapticTone } from './pressable-scale'
+/** Android güvenli BlurView ve GlassSurface yüzeyleri. */
+export { BlurView, SafeBlurView, GlassSurface, type SafeBlurViewProps, getAndroidGlassFallback } from './blur-view'
 
 // Stil tablosu — yeni ui modülleri buradan okur (ekranlar kullanmaz)
 export { sharedStyles, pressedStyle } from './shared-styles'
+

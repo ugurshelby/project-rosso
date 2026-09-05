@@ -1,0 +1,221 @@
+/* The Daylight Horizon
+   Continuous 360° circular radiant gauge showing 24-hour physical routine shifts.
+   Zero card borders — narrative through light, radiant arc, and centroid geometry. */
+
+.gaugeContainer {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: var(--space-4) auto var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  contain: layout style;
+  isolation: isolate;
+}
+
+.gaugeWheel {
+  position: relative;
+  width: clamp(260px, 48vw, 360px);
+  height: clamp(260px, 48vw, 360px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 360° Radiant Horizon Conic Ring */
+.conicRing {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg at 50% 50%,
+    #1e0a3c 0deg,
+    #3b0764 45deg,
+    #7c2d12 90deg,
+    #d97706 135deg,
+    #fbbf24 180deg,
+    #f59e0b 225deg,
+    #4338ca 285deg,
+    #1e1b4b 330deg,
+    #1e0a3c 360deg
+  );
+  mask: radial-gradient(circle at 50% 50%, transparent 68%, #000 70%, #000 98%, transparent 100%);
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 68%, #000 70%, #000 98%, transparent 100%);
+  filter: drop-shadow(0 0 16px rgba(251, 191, 36, 0.25));
+  pointer-events: none;
+}
+
+/* Hourly distribution ticks overlay */
+.ticksSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Centroid Needle indicating the yearly centroid hour */
+.needleArm {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 48%;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  z-index: 10;
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.needleBeam {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    #fff 0%,
+    color-mix(in srgb, var(--y-accent, #fbbf24) 80%, #fff) 40%,
+    transparent 100%
+  );
+  box-shadow: 0 0 12px #fff;
+  border-radius: 2px;
+}
+
+.needleTip {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 14px #ffffff,
+    0 0 28px var(--y-glow, #6366f1);
+}
+
+/* Central Hub Display */
+.hub {
+  position: relative;
+  z-index: 5;
+  width: clamp(150px, 28vw, 200px);
+  height: clamp(150px, 28vw, 200px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(14, 14, 24, 0.95) 0%,
+    rgba(5, 5, 10, 0.98) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  box-shadow:
+    0 0 24px rgba(0, 0, 0, 0.8),
+    inset 0 0 16px rgba(255, 255, 255, 0.04);
+}
+
+.hubEyebrow {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 2px;
+}
+
+.hubTime {
+  font-family: var(--font-journey-serif, serif);
+  font-style: italic;
+  font-size: clamp(22px, 4vw, 32px);
+  font-weight: 400;
+  color: #fff;
+  line-height: 1.1;
+  text-shadow: 0 0 20px color-mix(in srgb, var(--y-glow, #6366f1) 40%, transparent);
+}
+
+.hubTag {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 2px;
+}
+
+.hubTz {
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Compass Labels */
+.compassLabel {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.label00 {
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #a855f7;
+}
+
+.label06 {
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #f59e0b;
+}
+
+.label12 {
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fbbf24;
+}
+
+.label18 {
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6366f1;
+}
+
+/* Footer readout metrics */
+.gaugeFooter {
+  width: 100%;
+  margin-top: var(--space-4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 var(--space-3);
+}
+
+.footerMetric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metricTitle {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.metricValue {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}

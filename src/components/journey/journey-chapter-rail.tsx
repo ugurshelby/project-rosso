@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
-import type { JourneyYear } from '@/lib/journey/read'
+import type { JourneyYear } from '@/lib/journey/types'
 import styles from './journey-chapter-rail.module.css'
 
 interface JourneyChapterRailProps {

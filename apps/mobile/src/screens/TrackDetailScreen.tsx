@@ -8,10 +8,11 @@
  */
 
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack'
 import {
+  Button,
   CinematicCard,
   EmptyState,
   FadeIn,
@@ -24,10 +25,11 @@ import {
   Text,
 } from '@/components/ui'
 import { CoverArt } from '@/components/cover-art'
-import { useTrackDetail } from '@/lib/catalog'
+import { useTrackDetail, useIsTrackLiked, useToggleTrackLike } from '@/lib/catalog'
 import { formatNumber, formatDate } from '@/lib/format'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import type { SharedDetailParams } from '@/navigation/shared-routes'
-import { colors, space } from '@/theme/tokens'
+import { colors, radius, space } from '@/theme/tokens'
 
 type Props = NativeStackScreenProps<SharedDetailParams, 'TrackDetail'>
 
@@ -35,6 +37,8 @@ export function TrackDetailScreen({ route }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<SharedDetailParams>>()
   const { trackId, title } = route.params
   const q = useTrackDetail(trackId)
+  const isOffline = useOnlineStatus()
+
 
   if (q.isLoading) {
     return (
@@ -61,6 +65,10 @@ export function TrackDetailScreen({ route }: Props) {
   }
 
   const t = q.data
+  const isLikedQuery = useIsTrackLiked(t?.spotifyId ?? null)
+  const toggleLike = useToggleTrackLike(t?.spotifyId ?? null)
+  const isLiked = isLikedQuery.data ?? false
+
   if (!t) {
     return (
       <Screen>
@@ -77,6 +85,14 @@ export function TrackDetailScreen({ route }: Props) {
   return (
     <Screen artworkUrl={t.imageUrl}>
       <ScreenScroll>
+        {isOffline ? (
+          <View style={styles.offlineNotice}>
+            <Text variant="label" color={colors.textSecondary}>
+              Offline mode · Viewing saved song details
+            </Text>
+          </View>
+        ) : null}
+
         {/* ── Kimlik ── */}
         <FadeIn>
           <View style={styles.hero}>
@@ -112,6 +128,34 @@ export function TrackDetailScreen({ route }: Props) {
                 {t.releaseYear ? ` · ${t.releaseYear}` : ''}
               </Text>
             ) : null}
+
+            {/* ── Hızlı Eylemler (Beğen / Spotify) ── */}
+            <View style={styles.actionRow}>
+              {t.spotifyId ? (
+                <Button
+                  variant={isLiked ? 'primary' : 'ghost'}
+                  icon={isLiked ? 'heart' : 'heart-outline'}
+                  label={isLiked ? 'Liked' : 'Like'}
+                  onPress={() => {
+                    toggleLike.mutate(!isLiked)
+                  }}
+                  style={styles.actionBtn}
+                />
+
+              ) : null}
+              {t.spotifyId ? (
+                <Button
+                  variant="ghost"
+                  icon="open-outline"
+                  label="Spotify"
+                  onPress={() => {
+                    const spotifyUrl = `https://open.spotify.com/track/${t.spotifyId}`
+                    void Linking.openURL(spotifyUrl).catch(() => {})
+                  }}
+                  style={styles.actionBtn}
+                />
+              ) : null}
+            </View>
           </View>
         </FadeIn>
 
@@ -157,7 +201,26 @@ export function TrackDetailScreen({ route }: Props) {
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingVertical: space[4] },
   title: { marginTop: space[4], textAlign: 'center' },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[3],
+    marginTop: space[4],
+  },
+  actionBtn: {
+    minWidth: 120,
+  },
+  offlineNotice: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    paddingVertical: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
+    alignItems: 'center',
+    marginBottom: space[3],
+  },
   section: { marginTop: space[8] },
   tileRow: { flexDirection: 'row', gap: space[3] },
   tile: { flex: 1 },
 })
+

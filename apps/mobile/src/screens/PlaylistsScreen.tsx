@@ -34,8 +34,10 @@ import {
   hasFoldablePlaylists,
 } from '@/lib/playlist-folders'
 import type { LibraryStackParams } from '@/navigation/LibraryNavigator'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import { colors, moodHero, radius, shadow, space } from '@/theme/tokens'
 import { haptics } from '@/theme/physics'
+
 
 type SortKey = 'name' | 'size' | 'recent'
 
@@ -60,6 +62,7 @@ type Satir =
 export function PlaylistsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<LibraryStackParams>>()
   const playlists = usePlaylists()
+  const isOffline = useOnlineStatus()
   const insets = useSafeAreaInsets()
   /*
    * FAZ 11.4 — varsayılan `'name'` değil **`'recent'`**.
@@ -213,6 +216,13 @@ export function PlaylistsScreen() {
 
   const header = (
     <View>
+      {isOffline ? (
+        <View style={styles.offlineBanner}>
+          <Text variant="label" color={colors.textSecondary}>
+            Offline mode · Showing cached playlists
+          </Text>
+        </View>
+      ) : null}
       <Text variant="eyebrow">Your library</Text>
       <Text variant="display" style={styles.title}>
         Playlists
@@ -350,6 +360,8 @@ export function PlaylistsScreen() {
             styles.listContent,
             { paddingBottom: space[16] + insets.bottom },
           ]}
+
+
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             query.trim() ? (
@@ -639,4 +651,13 @@ const styles = StyleSheet.create({
   },
   folderYear: { flex: 1 },
   itemWrap: {},
+  offlineBanner: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    paddingVertical: space[2],
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
+    alignItems: 'center',
+    marginBottom: space[2],
+  },
 })
+

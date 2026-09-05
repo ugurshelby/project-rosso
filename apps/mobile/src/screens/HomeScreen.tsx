@@ -13,7 +13,9 @@ import {
   FreshnessBar,
   PeriodSelector,
   PressableCard,
+  PressableScale,
   PreparingState,
+  RowPressable,
   Screen,
   ScreenScroll,
   SectionHeader,
@@ -267,20 +269,29 @@ export function HomeScreen() {
               {/* Sayfanın kimlik anı — `emphasis` ile bir kademe daha güçlü
                   ışık + derin gölge (§19.2). Bu kart zeminden EN ÇOK
                   ayrışması gereken yüzey. */}
-              <CinematicCard emphasis style={styles.hero}>
-                <Text variant="eyebrow">All time</Text>
-                <View style={styles.heroValueRow}>
-                  <Text variant="num" style={styles.heroValue}>
-                    {formatHours(s.total_ms)}
+              <PressableScale
+                weight="card"
+                haptic="tap"
+                onPress={() => goToHistory(navigation)}
+                accessibilityLabel={`All time listening: ${formatHours(s.total_ms)} hours`}
+                accessibilityHint="Open listening history"
+                style={styles.hero}
+              >
+                <CinematicCard emphasis>
+                  <Text variant="eyebrow">All time</Text>
+                  <View style={styles.heroValueRow}>
+                    <Text variant="num" style={styles.heroValue}>
+                      {formatHours(s.total_ms)}
+                    </Text>
+                    <Text variant="label" color={colors.textSecondary} style={styles.heroUnit}>
+                      hours
+                    </Text>
+                  </View>
+                  <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
+                    In the last year you listened for {formatHours(s.total_ms_1y)} hours.
                   </Text>
-                  <Text variant="label" color={colors.textSecondary} style={styles.heroUnit}>
-                    hours
-                  </Text>
-                </View>
-                <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[2] }}>
-                  In the last year you listened for {formatHours(s.total_ms_1y)} hours.
-                </Text>
-              </CinematicCard>
+                </CinematicCard>
+              </PressableScale>
             </FadeIn>
 
             <FadeIn delay={90}>
@@ -317,7 +328,7 @@ export function HomeScreen() {
                     {recent.data.map((play, i) => (
                       <React.Fragment key={`${play.trackId ?? 'x'}-${play.playedAt}`}>
                         {i > 0 ? <Divider /> : null}
-                        <Pressable
+                        <RowPressable
                           onPress={
                             play.trackId
                               ? () =>
@@ -325,33 +336,33 @@ export function HomeScreen() {
                                     trackId: play.trackId!,
                                     title: play.title,
                                   })
-                              : undefined
+                              : () => {}
                           }
-                          disabled={!play.trackId}
-                          accessibilityRole={play.trackId ? 'button' : undefined}
                           accessibilityLabel={
                             play.artist ? `${play.title}, ${play.artist}` : play.title
                           }
-                          style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
+                          accessibilityHint="Open song details"
                         >
-                          <CoverArt
-                            url={play.imageUrl}
-                            title={play.title}
-                            subtitle={play.artist}
-                            size={44}
-                          />
-                          <View style={styles.recentBody}>
-                            <Text variant="body" numberOfLines={1}>
-                              {play.title}
-                            </Text>
-                            {play.artist ? (
-                              <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
-                                {play.artist}
+                          <View style={styles.recentRow}>
+                            <CoverArt
+                              url={play.imageUrl}
+                              title={play.title}
+                              subtitle={play.artist}
+                              size={44}
+                            />
+                            <View style={styles.recentBody}>
+                              <Text variant="body" numberOfLines={1}>
+                                {play.title}
                               </Text>
-                            ) : null}
+                              {play.artist ? (
+                                <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
+                                  {play.artist}
+                                </Text>
+                              ) : null}
+                            </View>
+                            <Text variant="eyebrow">{formatRelativeTime(play.playedAt)}</Text>
                           </View>
-                          <Text variant="eyebrow">{formatRelativeTime(play.playedAt)}</Text>
-                        </Pressable>
+                        </RowPressable>
                       </React.Fragment>
                     ))}
                   </Card>
@@ -449,7 +460,7 @@ export function HomeScreen() {
                       {topTracks.map((t, i) => (
                         <React.Fragment key={t.track_id || `${t.title}-${i}`}>
                           {i > 0 ? <Divider /> : null}
-                          <Pressable
+                          <RowPressable
                             onPress={
                               t.track_id
                                 ? () =>
@@ -457,37 +468,37 @@ export function HomeScreen() {
                                       trackId: t.track_id,
                                       title: t.title,
                                     })
-                                : undefined
+                                : () => {}
                             }
-                            disabled={!t.track_id}
-                            accessibilityRole={t.track_id ? 'button' : undefined}
                             accessibilityLabel={`${t.title}, ${t.artist_name ?? 'unknown artist'}`}
-                            style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
+                            accessibilityHint="Open track details"
                           >
-                            <Text variant="num" color={colors.textTertiary} style={styles.rank}>
-                              {i + 1}
-                            </Text>
-                            <CoverArt
-                              url={t.image_url}
-                              title={t.title}
-                              subtitle={t.artist_name}
-                              size={44}
-                            />
-                            <View style={styles.recentBody}>
-                              <Text variant="body" numberOfLines={1}>
-                                {t.title}
+                            <View style={styles.recentRow}>
+                              <Text variant="num" color={colors.textTertiary} style={styles.rank}>
+                                {i + 1}
                               </Text>
-                              <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
-                                {t.artist_name}
-                              </Text>
+                              <CoverArt
+                                url={t.image_url}
+                                title={t.title}
+                                subtitle={t.artist_name}
+                                size={44}
+                              />
+                              <View style={styles.recentBody}>
+                                <Text variant="body" numberOfLines={1}>
+                                  {t.title}
+                                </Text>
+                                <Text variant="label" color={colors.textTertiary} numberOfLines={1}>
+                                  {t.artist_name}
+                                </Text>
+                              </View>
+                              <View style={styles.rowValue}>
+                                <Text variant="num" style={styles.rowValueText}>
+                                  {formatNumber(t.play_count)}
+                                </Text>
+                                <Text variant="eyebrow">plays</Text>
+                              </View>
                             </View>
-                            <View style={styles.rowValue}>
-                              <Text variant="num" style={styles.rowValueText}>
-                                {formatNumber(t.play_count)}
-                              </Text>
-                              <Text variant="eyebrow">plays</Text>
-                            </View>
-                          </Pressable>
+                          </RowPressable>
                         </React.Fragment>
                       ))}
                     </Card>
@@ -502,37 +513,38 @@ export function HomeScreen() {
                     {topArtists.map((a, i) => (
                       <React.Fragment key={`${a.artist_name}-${i}`}>
                         {i > 0 ? <Divider /> : null}
-                        <Pressable
+                        <RowPressable
                           onPress={() =>
                             navigation.navigate('ArtistDetail', { artistName: a.artist_name })
                           }
-                          accessibilityRole="button"
                           accessibilityLabel={a.artist_name}
-                          style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
+                          accessibilityHint="Open artist details"
                         >
-                          <Text variant="num" color={colors.textTertiary} style={styles.rank}>
-                            {i + 1}
-                          </Text>
-                          {/* Sanatçı görseli daire — şarkı kapağından ayrışsın
-                              (kullanıcı listenin türünü şekilden anlar). */}
-                          <CoverArt
-                            url={a.image_url}
-                            title={a.artist_name}
-                            size={44}
-                            radius={22}
-                          />
-                          <View style={styles.recentBody}>
-                            <Text variant="body" numberOfLines={1}>
-                              {a.artist_name}
+                          <View style={styles.recentRow}>
+                            <Text variant="num" color={colors.textTertiary} style={styles.rank}>
+                              {i + 1}
                             </Text>
+                            {/* Sanatçı görseli daire — şarkı kapağından ayrışsın
+                                (kullanıcı listenin türünü şekilden anlar). */}
+                            <CoverArt
+                              url={a.image_url}
+                              title={a.artist_name}
+                              size={44}
+                              radius={22}
+                            />
+                            <View style={styles.recentBody}>
+                              <Text variant="body" numberOfLines={1}>
+                                {a.artist_name}
+                              </Text>
+                            </View>
+                            <View style={styles.rowValue}>
+                              <Text variant="num" style={styles.rowValueText}>
+                                {formatNumber(a.play_count)}
+                              </Text>
+                              <Text variant="eyebrow">plays</Text>
+                            </View>
                           </View>
-                          <View style={styles.rowValue}>
-                            <Text variant="num" style={styles.rowValueText}>
-                              {formatNumber(a.play_count)}
-                            </Text>
-                            <Text variant="eyebrow">plays</Text>
-                          </View>
-                        </Pressable>
+                        </RowPressable>
                       </React.Fragment>
                     ))}
                   </Card>

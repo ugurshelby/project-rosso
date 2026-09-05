@@ -1,35 +1,158 @@
-/* Musical Journey — gezilebilir zaman çizgisi (2026-07-12 yeniden tasarım).
+/* CSS Houdini @property registrations for smooth compositor color transitions */
+@property --j-active-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(99, 102, 241, 0.45);
+}
 
-   Swiss (devasa tipografi) + Bento (her veriye kendi odası) + Glassmorphism.
-   Neumorphism YASAK.
+@property --j-active-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1e1b4b;
+}
 
-   Renk TÜRE değil YOLCULUĞUN EVRESİNE bağlı: --j-* değişkenleri JS'ten gelir
-   (lib/journey/palette.ts) ve aktif yıla göre AKAR. */
+@property --j-active-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ec4899;
+}
+
+@property --j-active-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #050508;
+}
 
 .page {
   position: relative;
   min-height: 100dvh;
   --journey-reserved-top: 0px;
   --journey-reserved-bottom: 0px;
-  /* Yatay taşma YASAK (Efendim'in kalıcı kuralı). Bento hücreleri geniş içerik
-     taşıyor → min-width:0 zinciri her seviyede kuruluyor (playlist grid bug'ı).
-     ⚠ `hidden` DEĞİL `clip`: `overflow-x: hidden` bir kaydırma kapsayıcısı yaratır
-     ve içindeki `position: sticky` viewport'a değil BU kutuya yapışır — yıl şeridi
-     yapışmadan sayfayla birlikte kayıp gidiyordu (2026-08-14, K-3'ün ikinci katmanı).
-     `clip` taşmayı aynı şekilde keser ama kaydırma kapsayıcısı YARATMAZ; kabuk ve
-     marketing yüzeyleri (dashboard-shell, marketing.module) zaten bu deseni kullanıyor. */
   overflow-x: clip;
   color: #fff;
 }
 
-/* Akan arka plan — scroll-linked lerp ile JS her karede --j-* günceller.
-   CSS transition yok; snap tick-tick hissi önlenir. */
-.bg {
+/* Unified single-layer CSS scrim: combines chromatic glow and readability gradient
+   Zero redundant stacked alpha passes for 60fps compositor rendering. */
+.unifiedScrim {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: linear-gradient(170deg, var(--j-from) 0%, var(--j-to) 72%);
   pointer-events: none;
+  background:
+    radial-gradient(1100px circle at 50% 25%, var(--j-active-glow) 0%, transparent 68%),
+    radial-gradient(900px circle at 80% 75%, color-mix(in srgb, var(--j-active-accent) 25%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, var(--j-active-deep) 0%, rgba(5, 5, 8, 0.78) 45%, var(--j-active-deep) 100%);
+  transition: --j-active-glow 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              --j-active-primary 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              --j-active-accent 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+              --j-active-deep 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Deep Background Plane (0.2x Parallax): Translucent vinyl silhouette & album radiance */
+.deepPlane {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+  overflow: hidden;
+}
+
+.vinylSilhouette {
+  position: absolute;
+  top: 15%;
+  right: -140px;
+  width: clamp(400px, 50vw, 680px);
+  height: clamp(400px, 50vw, 680px);
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.015) 0,
+      rgba(255, 255, 255, 0.015) 2px,
+      transparent 3px,
+      transparent 8px
+    ),
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.9) 0%, rgba(10, 10, 20, 0.6) 100%);
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.9);
+  opacity: 0.32;
+  animation: spinVinyl 75s linear infinite;
+  will-change: transform;
+}
+
+@keyframes spinVinyl {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Luminous Central Spine (1.3x Parallax): Moves with enhanced kinetic depth */
+.luminousSpine {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--j-active-glow) 70%, #fff) 25%,
+    var(--j-active-accent) 50%,
+    color-mix(in srgb, var(--j-active-glow) 70%, #fff) 75%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 16px var(--j-active-glow),
+    0 0 32px var(--j-active-accent);
+  will-change: transform;
+  transform: translate3d(-50%, 0, 0);
+  opacity: 0.65;
+}
+
+/* Opt-in Sonic Resonance Control */
+.sonicResonanceToggle {
+  position: fixed;
+  bottom: var(--space-4);
+  right: var(--space-4);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 24px;
+  border: none;
+  background: rgba(12, 12, 22, 0.82);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s ease, background 0.2s ease;
+  will-change: transform;
+}
+
+.sonicResonanceToggle:hover {
+  transform: scale(1.04);
+  background: rgba(20, 20, 36, 0.92);
+}
+
+.sonicDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.sonicDot[data-active='true'] {
+  background: #22c55e;
+  box-shadow: 0 0 10px #22c55e;
 }
 
 .shell {
@@ -40,6 +163,9 @@
   margin: 0 auto;
   padding: var(--space-6) var(--space-4) var(--space-8);
   min-width: 0;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transform-origin: 50% 10%;
 }
 
 /* Hero spine → ilk yıl timeline sürekliliği */

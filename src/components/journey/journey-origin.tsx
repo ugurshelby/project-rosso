@@ -5,7 +5,7 @@ import { Music } from 'lucide-react'
 import { CoverArt, sizedUrl } from '@/components/media/cover-art'
 import { usePrefersReducedMotion } from '@/lib/hooks/use-prefers-reduced-motion'
 import { useSectionScrollProgress } from '@/lib/journey/use-section-scroll-progress'
-import type { JourneyArc } from '@/lib/journey/read'
+import type { JourneyArc } from '@/lib/journey/types'
 import styles from './journey-origin.module.css'
 
 interface JourneyOriginProps {

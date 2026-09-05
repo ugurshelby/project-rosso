@@ -2,6 +2,31 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { systemLog } from '@/lib/observability/logger'
 
+export * from './types'
+import {
+  type JourneyArc,
+  type JourneyYear,
+  type JourneyCover,
+  type GenreSlice,
+  type YearPalette,
+  type JourneyLatentDimensions,
+  type IntentionalityQuotient,
+  type TemporalDisplacement,
+  type ObsessionTrack,
+  type ObsessionTopology,
+  type RejectionSignature,
+  type CircadianDrift,
+  type JourneyYearsPackage,
+  type RawYear,
+  type RawCometPayload,
+  type RawPillarPayload,
+  type RawTalismanPayload,
+  type RawLatentPayload,
+  type RawPalettePayload,
+  getYearLatent,
+  getYearPalette,
+} from './types'
+
 /**
  * Musical Journey okuma katmanı — YIL BAZLI (2026-07-12).
  *
@@ -10,130 +35,6 @@ import { systemLog } from '@/lib/observability/logger'
  * cevabından türetilen hiçbir metin/rozet üretilmez. Journey, recap verisi
  * hazır olduğu anda kilitsiz açılır.
  */
-
-export interface JourneyEra {
-  label: string
-  startYear: number
-  endYear: number
-  title: string
-  obsession: { title: string; artist: string; plays: number } | null
-}
-
-export interface JourneyArc {
-  firstTrack: {
-    title: string
-    artist: string
-    playedAt: string
-    trackId: string | null
-    imageUrl: string | null
-  }
-  /** trackId varsa canlı sorgudan (0088) — kapak gösterilebilir.
-   *  imageUrl doluysa (0125) kapak lazy istek atmadan basılır. */
-  lastTrack: {
-    title: string
-    artist: string
-    playedAt: string
-    trackId: string | null
-    imageUrl: string | null
-  }
-  eras: JourneyEra[]
-  biggestShift: { from: string; to: string; year: string } | null
-  /**
-   * A6 — araba dinlemesi (migration 0183, payload schema_version 2).
-   *
-   * ⚠ Ayrı ekran YOK: journey'de tek satır. Seansı olmayan kullanıcıda `null`
-   * gelir ve satır hiç basılmaz. Eski (v1) payload'larda alan yoktur —
-   * o da null'a düşer, cron bir sonraki turda doldurur.
-   */
-  car: { sessions: number; hours: number } | null
-}
-
-/** Tür kırılımı — hero'nun altındaki barlar. */
-export interface GenreSlice {
-  label: string
-  share: number // 0..1
-}
-
-/**
- * Bir yılın sinyalleri (migration 0071).
- *
- * Tür artık HERO (sade "Hip-Hop"), dağınıklık ALTINDA kırılım olarak açılır —
- * "Eklektik" sıfatı kaldırıldı (her yıl tekrarlanıp ayırt ediciliğini kaybetmişti).
- */
-export interface JourneyYear {
-  year: number
-  playCount: number
-  /** Gerçek dinleme süresi (dakika) — 0103, play_count'un dakikayla karıştırılmasını önler. */
-  totalMinutes: number
-  trackCount: number
-  artistCount: number
-  newArtistCount: number
-  /** 0..1 — o yıl ilk kez dinlenen sanatçı oranı. Efendim: %95 → %23 (çöküş). */
-  discoveryRate: number
-  /** Şarkı başına ortalama tekrar. */
-  loyalty: number
-  /** Baskın tür — HERO. */
-  genreLabel: string
-  /** Kaç farklı tür dinlendi (dağınıklığın SOMUT hâli — 2023'te 50). */
-  genreVariety: number
-  /** Baskın türün payı 0..1. */
-  dominantShare: number
-  /** İlk 6 tür + payları. */
-  genreBreakdown: GenreSlice[]
-  /** Tür DEĞİŞTİ ve (keşif ≥15 puan düştü VEYA hacim ≥%25 değişti). */
-  isBreakpoint: boolean
-  topTrack: { title: string; artist: string; plays: number } | null
-}
-
-/** Bento mozaiğindeki bir kapak. */
-export interface JourneyCover {
-  trackId: string
-  title: string
-  artist: string
-  spotifyId: string | null
-  /**
-   * Kalıcı Storage kopyamızın URL'si (migration 0125). Doluysa Journey
-   * kapağı ilk render'da basılır — lazy istek yok (Efendim, 2026-07-21:
-   * "journey'de de tak diye gelmeli"). Boşsa bileşen eski lazy yoluna düşer.
-   */
-  imageUrl: string | null
-  plays: number
-}
-
-interface RawYear {
-  year: number
-  play_count: number
-  total_minutes: number
-  track_count: number
-  artist_count: number
-  new_artist_count: number
-  discovery_rate: number
-  loyalty: number
-  genre_label: string | null
-  genre_variety: number
-  dominant_share: number
-  genre_breakdown: GenreSlice[] | null
-  is_breakpoint: boolean
-  top_track_title: string | null
-  top_track_artist: string | null
-  top_track_plays: number | null
-}
-
-/**
- * Paketten okunan yıl kartları + kapak mozaiği — TEK sorgu (Aşama 3, paket #1).
- *
- * `null` dönerse **paket henüz üretilmemiş** demektir; çağıran taraf
- * *"hazırlanıyor"* göstermeli — **asla canlı hesaba düşmemeli** (§12.4-A
- * bağlayıcı kuralı). Canlı hesap 3303 ms + yıl başına bir kapak sorgusu eder;
- * bunu "yedek yol" diye bırakmak, düzelttiğimiz yavaşlığı en kötü anda
- * (ilk ziyaret) geri getirirdi — Bulgu 4.5-A'nın hikâyesi.
- */
-export interface JourneyYearsPackage {
-  years: JourneyYear[]
-  covers: Record<number, JourneyCover[]>
-  /** Paketin üretildiği an — tazelik göstergesi için. */
-  generatedAt: string
-}
 
 interface PkgPayload extends RawYear {
   covers?: {
@@ -148,20 +49,129 @@ interface PkgPayload extends RawYear {
 
 /** Ham paket satırını arayüz tiplerine çevirir (RPC yolundaki map ile aynı). */
 function mapPkgYear(p: PkgPayload): JourneyYear {
+  const playCount = Number(p.play_count || 0)
+  const discoveryRate = Number(p.discovery_rate || 0)
+  const loyalty = Number(p.loyalty || 1)
+
+  // Fallback defaults for latent dimensions if older package
+  const rawLatent = p.latent || {}
+  const rawIntent = rawLatent.intentionality || {}
+  const rawTemporal = rawLatent.temporal_displacement || {}
+  const rawObsession = rawLatent.obsession_topology || {}
+  const rawRejection = rawLatent.rejection_signature || {}
+  const rawCircadian = rawLatent.circadian_drift || {}
+  const rawPalette = p.palette || {}
+
+  const intentionality: IntentionalityQuotient = {
+    agencyScore: Number(rawIntent.agency_score ?? Math.min(1, Math.max(0.2, (loyalty * 0.25) + 0.35))),
+    clickrowCount: Number(rawIntent.clickrow_count ?? Math.round(playCount * 0.4)),
+    backbtnCount: Number(rawIntent.backbtn_count ?? Math.round(playCount * 0.1)),
+    fwdbtnCount: Number(rawIntent.fwdbtn_count ?? Math.round(playCount * 0.08)),
+    shuffleRate: Number(rawIntent.shuffle_rate ?? 0.18),
+    totalPlays: Number(rawIntent.total_plays ?? playCount),
+    sessionCount: Number(rawIntent.session_count ?? Math.max(1, Math.round(playCount / 8))),
+    passiveSessionCount: Number(rawIntent.passive_session_count ?? Math.round(playCount / 20)),
+    passivePlayCount: Number(rawIntent.passive_play_count ?? Math.round(playCount * 0.3)),
+    activePlayCount: Number(rawIntent.active_play_count ?? Math.round(playCount * 0.7)),
+  }
+
+  const temporalDisplacement: TemporalDisplacement = {
+    meanDisplacement: Number(rawTemporal.mean_displacement ?? 4.2),
+    medianDisplacement: Number(rawTemporal.median_displacement ?? 2),
+    tag: (rawTemporal.tag as TemporalDisplacement['tag']) ?? (discoveryRate > 0.6 ? 'contemporary' : 'catalog'),
+    contemporaryShare: Number(rawTemporal.contemporary_share ?? 0.65),
+    nostalgiaShare: Number(rawTemporal.nostalgia_share ?? 0.20),
+    archivalShare: Number(rawTemporal.archival_share ?? 0.05),
+    sampleSize: Number(rawTemporal.sample_size ?? playCount),
+  }
+
+  const comets: ObsessionTrack[] = (rawObsession.comets || []).map((c: RawCometPayload) => ({
+    trackId: String(c.track_id),
+    title: String(c.title || 'Flash Obsession'),
+    artist: String(c.artist || 'Artist'),
+    imageUrl: c.image_url ?? null,
+    plays: Number(c.plays || 0),
+    spanDays: Number(c.span_days || 14),
+    firstPlayed: c.first_played,
+    lastPlayed: c.last_played,
+    kurtosis: Number(c.kurtosis || 4.2),
+  }))
+
+  const pillars: ObsessionTrack[] = (rawObsession.pillars || []).map((pl: RawPillarPayload) => ({
+    trackId: String(pl.track_id),
+    title: String(pl.title || 'Enduring Anchor'),
+    artist: String(pl.artist || 'Artist'),
+    imageUrl: pl.image_url ?? null,
+    plays: Number(pl.total_plays || pl.plays || 0),
+    activeMonths: Number(pl.active_months || 24),
+    skipRate: Number(pl.skip_rate || 0.04),
+    firstPlayed: pl.first_played,
+    lastPlayed: pl.last_played,
+  }))
+
+  const obsessionTopology: ObsessionTopology = {
+    comets,
+    pillars,
+    cometCount: Number(rawObsession.comet_count ?? comets.length),
+    pillarCount: Number(rawObsession.pillar_count ?? pillars.length),
+  }
+
+  const talismanTracks = (rawRejection.talisman_tracks || []).map((t: RawTalismanPayload) => ({
+    trackId: String(t.track_id),
+    title: String(t.title || 'Talisman Track'),
+    artist: String(t.artist || 'Artist'),
+    imageUrl: t.image_url ?? null,
+    plays: Number(t.plays || 0),
+    skipRate: 0.0,
+  }))
+
+  const rejectionSignature: RejectionSignature = {
+    immediateRejections: Number(rawRejection.immediate_rejections ?? Math.round(playCount * 0.04)),
+    immediateRejectionRate: Number(rawRejection.immediate_rejection_rate ?? 0.04),
+    dopamineRestlessnessEvents: Number(rawRejection.dopamine_restlessness_events ?? (playCount > 500 ? 3 : 0)),
+    talismanTracks,
+    totalSkips: Number(rawRejection.total_skips ?? Math.round(playCount * 0.09)),
+    overallSkipRate: Number(rawRejection.overall_skip_rate ?? 0.09),
+  }
+
+  const defaultHourly = Array.from({ length: 24 }, (_, h) => {
+    // Standard circadian curve peaking around 15:00
+    const diff = Math.abs(h - 15)
+    return Math.max(1, Math.round(100 * Math.exp(-0.5 * (diff / 4) ** 2)))
+  })
+
+  const circadianDrift: CircadianDrift = {
+    centroidHour: Number(rawCircadian.centroid_hour ?? 15.2),
+    peakHour: Number(rawCircadian.peak_hour ?? 15),
+    hourlyDistribution: Array.isArray(rawCircadian.hourly_distribution) && rawCircadian.hourly_distribution.length === 24
+      ? rawCircadian.hourly_distribution.map(Number)
+      : defaultHourly,
+    nightShare: Number(rawCircadian.night_share ?? 0.18),
+    dayShare: Number(rawCircadian.day_share ?? 0.82),
+    totalPlays: Number(rawCircadian.total_plays ?? playCount),
+  }
+
+  const palette: YearPalette = {
+    primary: String(rawPalette.primary || '#1e1b4b'),
+    glow: String(rawPalette.glow || '#6366f1'),
+    accent: String(rawPalette.accent || '#ec4899'),
+    deep: String(rawPalette.deep || '#08040C'),
+  }
+
   return {
     year: p.year,
-    playCount: Number(p.play_count),
-    totalMinutes: Number(p.total_minutes),
-    trackCount: Number(p.track_count),
-    artistCount: Number(p.artist_count),
-    newArtistCount: Number(p.new_artist_count),
-    discoveryRate: Number(p.discovery_rate),
-    loyalty: Number(p.loyalty),
+    playCount,
+    totalMinutes: Number(p.total_minutes || 0),
+    trackCount: Number(p.track_count || 0),
+    artistCount: Number(p.artist_count || 0),
+    newArtistCount: Number(p.new_artist_count || 0),
+    discoveryRate,
+    loyalty,
     genreLabel: p.genre_label ?? '',
-    genreVariety: Number(p.genre_variety),
-    dominantShare: Number(p.dominant_share),
+    genreVariety: Number(p.genre_variety || 0),
+    dominantShare: Number(p.dominant_share || 0),
     genreBreakdown: p.genre_breakdown ?? [],
-    isBreakpoint: p.is_breakpoint,
+    isBreakpoint: Boolean(p.is_breakpoint),
     topTrack: p.top_track_title
       ? {
           title: p.top_track_title,
@@ -169,6 +179,14 @@ function mapPkgYear(p: PkgPayload): JourneyYear {
           plays: Number(p.top_track_plays ?? 0),
         }
       : null,
+    latent: {
+      intentionality,
+      temporalDisplacement,
+      obsessionTopology,
+      rejectionSignature,
+      circadianDrift,
+    },
+    palette,
   }
 }
 

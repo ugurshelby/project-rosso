@@ -1,0 +1,243 @@
+/* Obsession Topology & Skip Velocity Widget
+   Comets (Flash Obsessions) vs Pillars (Enduring Anchors) + Talisman Tracks
+   Zero card borders — luminous visual storytelling */
+
+.container {
+  position: relative;
+  width: 100%;
+  margin: var(--space-6) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  contain: layout style;
+  isolation: isolate;
+}
+
+.sectionTitle {
+  font-family: var(--font-journey-serif, serif);
+  font-style: italic;
+  font-size: clamp(20px, 3.2vw, 26px);
+  color: #fff;
+  margin-bottom: 2px;
+}
+
+.sectionSubtitle {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: var(--space-3);
+}
+
+/* Comets & Pillars Dual Grid */
+.dualGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+
+.panel {
+  position: relative;
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: radial-gradient(
+    circle at 30% 20%,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(0, 0, 0, 0.45) 100%
+  );
+  backdrop-filter: blur(12px);
+}
+
+/* Comet Celestial Card */
+.cometList,
+.pillarList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cometItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cometItem:hover {
+  transform: translateX(4px);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Comet Particle Tail */
+.cometTail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--y-accent, #ec4899) 90%, #fff) 0%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px var(--y-accent, #ec4899);
+}
+
+.cometArtWrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.fallbackIcon {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.trackInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.trackTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trackArtist {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cometKurtosis {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--y-accent, #ec4899) 25%, transparent);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* Pillar Architectural Column */
+.pillarItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+.pillarItem:hover {
+  transform: translateX(4px);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pillarColumn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--y-glow, #6366f1) 90%, #fff) 0%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  box-shadow: 0 0 10px var(--y-glow, #6366f1);
+}
+
+.pillarBadge {
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--y-glow, #6366f1) 30%, transparent);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* Talisman Shields Strip */
+.talismanStrip {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(251, 191, 36, 0.05) 0%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.talismanGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.talismanCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.talismanShield {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #000;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+  flex-shrink: 0;
+}
+
+.talismanPlays {
+  font-size: 10px;
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .panel {
+    backdrop-filter: none;
+    background: rgba(14, 12, 22, 0.94);
+  }
+}

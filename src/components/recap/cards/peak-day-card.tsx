@@ -65,7 +65,7 @@ export function PeakDayCard({ data }: { data: PeakDayData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={reduced ? { duration: 0 } : { ...spring, delay: 0.06 }}
         >
-          <p className={styles.listTitle}>o günün ilk 3&apos;ü</p>
+          <p className={styles.listTitle}>TOP 3 TRACKS THAT DAY</p>
           <ol className={styles.list}>
             {tracks.map((t, i) => (
               <li key={`${t.title}-${i}`} className={styles.row}>

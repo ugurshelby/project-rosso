@@ -14,11 +14,22 @@ export interface TopTrack {
 /**
  * Kart 4 — Top 5 şarkı. Kardeş desen: recap-rank-row (Kart 3 ile aynı).
  */
-export function TopTracksCard({ tracks }: { tracks: TopTrack[] }) {
+export function TopTracksCard({
+  tracks,
+  periodLabel,
+}: {
+  tracks: TopTrack[]
+  periodLabel?: string
+}) {
   const rows = tracks.slice(0, 5)
 
   return (
     <div className={styles.frame}>
+      <div className={styles.header}>
+        <p className={styles.eyebrow}>{periodLabel ? `${periodLabel} · HEAVY ROTATION` : 'HEAVY ROTATION'}</p>
+        <h1 className={styles.heading}>TOP TRACKS</h1>
+      </div>
+
       <div className={styles.list}>
         {rows.map((track, i) => (
           <RecapRankRow

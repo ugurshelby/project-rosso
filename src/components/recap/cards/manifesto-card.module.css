@@ -379,17 +379,58 @@
   color: color-mix(in srgb, var(--color-text-primary) 80%, transparent);
 }
 
-/* ── Geniş sahne: poster biraz büyür ama SOL hizada kalır ──
-   Masaüstünde ortalamaya DÖNMÜYORUZ; kompozisyonun kimliği sol eksende.
-   Yalnız iç boşluklar ve poster genişliği artıyor. */
+.heroWing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(var(--space-4), 3.5cqh, var(--space-6));
+  width: 100%;
+  min-width: 0;
+}
+
+.metaWing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(var(--space-4), 3.5cqh, var(--space-6));
+  width: 100%;
+  min-width: 0;
+}
+
+.statement {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(0.85rem, 2.2cqw, 1.15rem);
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--color-text-primary) 55%, transparent);
+  margin: 0;
+  display: none;
+}
+
+/* ── Geniş sahne: dengeli iki kanatlı kompozisyon ──
+   Sol tarafta devasa dakika sayacı ve halo ışığı, sağ tarafta
+   ise hacim metrikleri ve künye. Ekranın sağındaki ölü boşluk giderilir. */
 @container (min-width: 900px) {
   .poster {
-    width: min(100%, 40rem);
-    gap: var(--space-6);
+    width: min(100%, 68rem);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: clamp(3rem, 7cqw, 6.5rem);
+    padding-left: clamp(var(--space-6), 4cqw, var(--space-10));
+  }
+
+  .statement {
+    display: block;
+    margin-top: var(--space-2);
   }
 
   .content {
-    padding-inline: clamp(var(--space-8), 9cqw, var(--space-20));
+    padding-inline: clamp(var(--space-8), 7cqw, var(--space-16));
+  }
+
+  .metaWing {
+    gap: var(--space-6);
   }
 }
 

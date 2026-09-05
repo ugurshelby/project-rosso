@@ -125,9 +125,9 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: min(12cqw, clamp(1.75rem, 12cqw, 4rem));
+  font-size: min(10cqw, clamp(1.5rem, 9.5cqw, 3.75rem));
   line-height: 0.95;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
   color: var(--color-text-primary);
   text-shadow: 0 0 80px color-mix(in srgb, var(--color-text-primary) 22%, transparent);
   white-space: nowrap;

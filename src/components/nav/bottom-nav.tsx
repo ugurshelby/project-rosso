@@ -10,6 +10,11 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+function isImmersiveRoute(pathname: string): boolean {
+  if (pathname === '/journey') return true
+  return pathname.startsWith('/recap/') && pathname.length > '/recap/'.length
+}
+
 /**
  * Mobil alt gezinme — **STATİK 5 madde**.
  *
@@ -21,6 +26,9 @@ export function BottomNav({
   lockedHrefs?: string[]
 }) {
   const pathname = usePathname()
+  if (isImmersiveRoute(pathname)) {
+    return null
+  }
   const items = MOBILE_NAV_ITEMS.filter((item) => !lockedHrefs.includes(item.href))
 
   return (

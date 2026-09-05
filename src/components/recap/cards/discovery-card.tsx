@@ -25,11 +25,21 @@ function monthLabel(iso: string): string {
     .toLocaleUpperCase('en-US')
 }
 
-export function DiscoveryCard({ data }: { data: DiscoveryData }) {
+export function DiscoveryCard({
+  data,
+  periodLabel,
+}: {
+  data: DiscoveryData
+  periodLabel?: string
+}) {
   const reduced = useReducedMotion()
   const ay = monthLabel(data.month_start)
 
   const spring = springFor(!!reduced)
+  const isYearly = periodLabel ? /^\d{4}$/.test(periodLabel.trim()) : false
+  const eyebrowText = isYearly
+    ? 'the month you discovered most'
+    : `discoveries in ${ay.toLowerCase()}`
 
   return (
     <div className={styles.frame}>
@@ -42,7 +52,7 @@ export function DiscoveryCard({ data }: { data: DiscoveryData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>the month you discovered most</span>
+          <span className={styles.eyebrow}>{eyebrowText}</span>
           <div className={styles.monthStack}>
             <div className={styles.monthHalo} aria-hidden />
             <p className={styles.month}>{ay}</p>

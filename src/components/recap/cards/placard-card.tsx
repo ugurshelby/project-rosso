@@ -88,7 +88,7 @@ export function PlacardCard({ data }: { data: PlacardData }) {
           </span>
           <span className={styles.metaItem}>
             {nf.format(data.artists)}
-            <span className={styles.metaLabel}>artist</span>
+            <span className={styles.metaLabel}>artists</span>
           </span>
         </div>
       </motion.div>

@@ -38,52 +38,54 @@ export function NumberOneCard({ data }: { data: NumberOneData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
-          <span className={styles.eyebrow}>#1&apos;e ayırdığın süre</span>
+          <span className={styles.eyebrow}>TIME WITH YOUR #1</span>
 
-          {showArtist ? (
-            <div className={styles.block}>
-              <span className={styles.avatar}>
-                <RecapImage
-                  src={data.artistImageUrl}
-                  className={styles.avatarImg}
-                  alt={data.artistName ?? ''}
-                  fallback={
-                    <span className={styles.avatarFallback}>
-                      <User size={22} strokeWidth={1.5} aria-hidden />
-                    </span>
-                  }
-                />
-              </span>
-              <p className={styles.hours}>{nf.format(data.artistHours!)}</p>
-              <span className={styles.unit}>hours · artist</span>
-              <p className={styles.name}>{data.artistName}</p>
-            </div>
-          ) : null}
+          <div className={styles.blocksContainer}>
+            {showArtist ? (
+              <div className={styles.block}>
+                <span className={styles.avatar}>
+                  <RecapImage
+                    src={data.artistImageUrl}
+                    className={styles.avatarImg}
+                    alt={data.artistName ?? ''}
+                    fallback={
+                      <span className={styles.avatarFallback}>
+                        <User size={22} strokeWidth={1.5} aria-hidden />
+                      </span>
+                    }
+                  />
+                </span>
+                <p className={styles.hours}>{nf.format(data.artistHours!)}</p>
+                <span className={styles.unit}>hours · artist</span>
+                <p className={styles.name}>{data.artistName}</p>
+              </div>
+            ) : null}
 
-          {showTrack ? (
-            <div className={`${styles.block} ${showArtist ? styles.blockSecondary : ''}`}>
-              <span className={showArtist ? styles.coverSm : styles.cover}>
-                <RecapImage
-                  src={data.trackImageUrl}
-                  className={styles.avatarImg}
-                  alt={data.trackTitle ?? ''}
-                  fallback={
-                    <span className={styles.avatarFallback}>
-                      <Music size={showArtist ? 18 : 22} strokeWidth={1.5} aria-hidden />
-                    </span>
-                  }
-                />
-              </span>
-              <p className={showArtist ? styles.hoursSm : styles.hours}>
-                {nf.format(data.trackHours!)}
-              </p>
-              <span className={styles.unit}>hours · track</span>
-              <p className={styles.name}>{data.trackTitle}</p>
-              {data.trackArtist ? (
-                <p className={styles.subname}>{data.trackArtist}</p>
-              ) : null}
-            </div>
-          ) : null}
+            {showTrack ? (
+              <div className={`${styles.block} ${showArtist ? styles.blockSecondary : ''}`}>
+                <span className={showArtist ? styles.coverSm : styles.cover}>
+                  <RecapImage
+                    src={data.trackImageUrl}
+                    className={styles.avatarImg}
+                    alt={data.trackTitle ?? ''}
+                    fallback={
+                      <span className={styles.avatarFallback}>
+                        <Music size={showArtist ? 18 : 22} strokeWidth={1.5} aria-hidden />
+                      </span>
+                    }
+                  />
+                </span>
+                <p className={showArtist ? styles.hoursSm : styles.hours}>
+                  {nf.format(data.trackHours!)}
+                </p>
+                <span className={styles.unit}>hours · track</span>
+                <p className={styles.name}>{data.trackTitle}</p>
+                {data.trackArtist ? (
+                  <p className={styles.subname}>{data.trackArtist}</p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </motion.div>
       </div>
     </div>

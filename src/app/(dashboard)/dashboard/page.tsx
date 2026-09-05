@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Upload, Link2, Disc3 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
@@ -7,6 +8,9 @@ import { createClient } from '@/lib/supabase/server'
 import { triggerUserRefresh } from '@/lib/sync/trigger-refresh'
 import { syncRecentlyPlayed } from '@/lib/services/spotify-sync-recently-played'
 import { donemEtiketiTr } from '@/lib/recap/period-label'
+import { pickRecapCoverArt, recapCoverArtSrc } from '@/lib/recap/cover-art'
+import { getTasteProfile } from '@/lib/analytics/taste-profile'
+import { matchVibeCard } from '@/lib/vibe-cards/match'
 import { StatBar } from '@/components/dashboard/StatBar'
 import { FreshnessBar } from '@/components/dashboard/freshness-bar'
 import { PhaseBanner } from '@/components/phase/phase-banner'
@@ -160,6 +164,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const [
     dashStats, recentPlays, summary, topTracks, topArtists,
     lastMonthlyRecap, lastYearlyRecap, platformConnections, playlistCountResp,
+    tasteProfile,
   ] =
     await Promise.all([
       getDashboardStats(user.id, source),
@@ -178,6 +183,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         .from('playlists')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id),
+      getTasteProfile(user.id),
     ])
 
   const playlistCount = playlistCountResp.count ?? 0
@@ -191,6 +197,18 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     : null
 
   const lastSyncLabel = lastSyncAt ? formatRelativeTime(lastSyncAt) : null
+
+  // 1:1 Kapak ve Vibe Kartı Sanat Eserleri (Dashboard rail arka planları)
+  const monthlyCoverSrc = lastMonthlyRecap
+    ? recapCoverArtSrc(pickRecapCoverArt(`${user.id}:${lastMonthlyRecap.period_label}`))
+    : null
+
+  const yearlyCoverSrc = lastYearlyRecap
+    ? recapCoverArtSrc(pickRecapCoverArt(`${user.id}:${lastYearlyRecap.period_label}`))
+    : null
+
+  const vibeCardId = matchVibeCard(tasteProfile, user.id)
+  const tasteCoverSrc = `/vibe-cards/${vibeCardId}.webp`
 
   // Tür kutusu: yalnız toplam tür SAYISI, diğer 3 kutuyla aynı hiyerarşi
   // (2026-07-18, Efendim revizyonu: chip listesi kaldırıldı — "dört kart aynı
@@ -422,6 +440,19 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               className={styles.recapQuickCard}
               onMouseMove={handleCardGlow}
             >
+              {monthlyCoverSrc && (
+                <div className={styles.cardArtworkBackdrop} aria-hidden="true">
+                  <Image
+                    src={monthlyCoverSrc}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 100vw, 360px"
+                    className={styles.cardArtworkImage}
+                    priority={false}
+                  />
+                  <div className={styles.cardArtworkOverlay} />
+                </div>
+              )}
               <span className={styles.recapQuickEyebrow}>Latest monthly</span>
               {/* Yalnız GÖSTERİM çevrilir — href ham `period_label`'ı kullanır (URL anahtarı). */}
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastMonthlyRecap.period_label)}</span>
@@ -441,6 +472,19 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               className={styles.recapQuickCard}
               onMouseMove={handleCardGlow}
             >
+              {yearlyCoverSrc && (
+                <div className={styles.cardArtworkBackdrop} aria-hidden="true">
+                  <Image
+                    src={yearlyCoverSrc}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 100vw, 360px"
+                    className={styles.cardArtworkImage}
+                    priority={false}
+                  />
+                  <div className={styles.cardArtworkOverlay} />
+                </div>
+              )}
               <span className={styles.recapQuickEyebrow}>Latest yearly</span>
               <span className={styles.recapQuickTitle}>{donemEtiketiTr(lastYearlyRecap.period_label)}</span>
               <span className={styles.recapQuickSub}>Open Recap</span>
@@ -468,6 +512,19 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             className={`${styles.ctaCard} ${styles.ctaCardAccent}`}
             onMouseMove={handleCardGlow}
           >
+            {tasteCoverSrc && (
+              <div className={styles.cardArtworkBackdrop} aria-hidden="true">
+                <Image
+                  src={tasteCoverSrc}
+                  alt=""
+                  fill
+                  sizes="(max-width: 768px) 100vw, 360px"
+                  className={styles.cardArtworkImage}
+                  priority={false}
+                />
+                <div className={`${styles.cardArtworkOverlay} ${styles.cardArtworkOverlayTaste}`} />
+              </div>
+            )}
             <div className={styles.ctaCardContent}>
               <span className={styles.ctaEyebrow}>Your Taste</span>
               <span className={styles.ctaHero}>TASTE</span>

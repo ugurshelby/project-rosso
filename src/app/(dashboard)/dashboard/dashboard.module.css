@@ -759,6 +759,7 @@
   opacity: 0;
   transition: opacity var(--duration-base) ease;
   pointer-events: none;
+  z-index: 1;
 }
 
 .recapQuickCard:hover::before {
@@ -780,6 +781,23 @@
   transform: translateY(-2px);
 }
 
+.recapQuickCard[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.recapQuickCard[aria-disabled="true"]:hover {
+  transform: none;
+  border-color: var(--edge-2);
+  border-top-color: color-mix(in srgb, #fff 12%, var(--edge-2));
+  background: color-mix(in srgb, var(--elev-2) 88%, transparent);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.recapQuickCard[aria-disabled="true"]::before {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .recapQuickCard:hover { transform: none; }
 }
@@ -791,6 +809,8 @@
   text-transform: uppercase;
   color: var(--color-accent);
   opacity: 0.8;
+  position: relative;
+  z-index: 2;
 }
 
 .recapQuickTitle {
@@ -800,12 +820,17 @@
   letter-spacing: 0.02em;
   color: var(--color-text-primary);
   line-height: 1;
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
 .recapQuickSub {
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
   margin-top: auto;
+  position: relative;
+  z-index: 2;
 }
 
 .recapQuickArrow {
@@ -813,6 +838,80 @@
   bottom: var(--space-5);
   right: var(--space-5);
   color: var(--color-text-tertiary);
+  z-index: 2;
+  transition: transform 200ms ease, color 200ms ease;
+}
+
+.recapQuickCard:hover .recapQuickArrow {
+  transform: translateX(3px);
+  color: var(--color-text-primary);
+}
+
+/* ─── Card Artwork Backdrop (Recap & Taste 1:1 Sanat Eseri Arka Planı) ─── */
+.cardArtworkBackdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cardArtworkImage {
+  object-fit: cover;
+  object-position: 80% center;
+  opacity: 0.42;
+  filter: blur(1.5px) saturate(1.2);
+  transform: scale(1.02);
+  transform-origin: center right;
+  transition:
+    transform 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms ease,
+    filter 300ms ease;
+}
+
+.recapQuickCard:hover .cardArtworkImage,
+.ctaCard:hover .cardArtworkImage {
+  opacity: 0.62;
+  filter: blur(0px) saturate(1.35);
+  transform: scale(1.06);
+}
+
+.cardArtworkOverlay {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    95deg,
+    rgba(13, 11, 23, 0.96) 0%,
+    rgba(13, 11, 23, 0.85) 42%,
+    rgba(13, 11, 23, 0.46) 75%,
+    rgba(13, 11, 23, 0.22) 100%
+  );
+  pointer-events: none;
+}
+
+.cardArtworkOverlayTaste {
+  background:
+    linear-gradient(
+      95deg,
+      rgba(15, 12, 28, 0.95) 0%,
+      rgba(15, 12, 28, 0.84) 42%,
+      rgba(15, 12, 28, 0.42) 75%,
+      rgba(15, 12, 28, 0.18) 100%
+    ),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 30%, transparent) 0%,
+      transparent 65%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recapQuickCard:hover .cardArtworkImage,
+  .ctaCard:hover .cardArtworkImage {
+    transform: none;
+  }
 }
 
 /* ─── Your Listenings section ───
@@ -1152,6 +1251,7 @@
   opacity: 0;
   transition: opacity var(--duration-base) ease;
   pointer-events: none;
+  z-index: 1;
 }
 
 .ctaCard:hover::before {
@@ -1208,6 +1308,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  position: relative;
+  z-index: 2;
 }
 
 .ctaEyebrow {
@@ -1226,6 +1328,7 @@
   letter-spacing: 0.05em;
   color: var(--color-accent);
   line-height: 1;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
 }
 
 .ctaTitle {
@@ -1258,6 +1361,8 @@
   border-radius: var(--radius-md);
   align-self: flex-start;
   white-space: nowrap;
+  position: relative;
+  z-index: 2;
 }
 
 /* Playlist kartının CTA'sı nötr — amber bütçesi Taste'te kalır (60:30:10) */

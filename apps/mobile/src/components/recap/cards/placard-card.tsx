@@ -93,7 +93,7 @@ export function RecapPlacardCard({
           <View style={styles.meta}>
             <Text style={styles.metaItem}>
               {formatNumber(data.minutes)}
-              <Text style={styles.metaLabel}> dakika</Text>
+              <Text style={styles.metaLabel}> minutes</Text>
             </Text>
             <Text style={styles.metaDot}> · </Text>
             <Text style={styles.metaItem}>

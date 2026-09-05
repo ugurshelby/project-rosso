@@ -30,7 +30,7 @@ export function RecapPeakDayCard({ data }: { data: RecapPeakDay }) {
               <View style={styles.sep} />
               <RecapBigText style={styles.minutesPart} minScale={0.5}>
                 {`${formatNumber(data.minutes)} `}
-                <Text style={styles.minutesUnit}>{trUpper('dakika')}</Text>
+                <Text style={styles.minutesUnit}>MINUTES</Text>
               </RecapBigText>
             </View>
           </View>

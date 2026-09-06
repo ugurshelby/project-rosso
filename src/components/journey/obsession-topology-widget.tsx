@@ -155,7 +155,7 @@ export function ObsessionTopologyWidget({
                       <p className={styles.trackArtist}>{c.artist}</p>
                     </div>
                     <span className={styles.cometKurtosis}>
-                      {c.plays} plays · {c.spanDays}d
+                      {c.plays} plays{c.spanDays ? ` · ${c.spanDays}d` : c.kurtosis ? ` · ${c.kurtosis.toFixed(1)}k` : ''}
                     </span>
                   </Link>
                 </li>
@@ -179,7 +179,7 @@ export function ObsessionTopologyWidget({
           </div>
 
           {pillars.length === 0 ? (
-            <div className={styles.emptyState}>No multi-year anchor tracks identified yet</div>
+            <div className={styles.emptyState}>No multi-year enduring pillars found</div>
           ) : (
             <ul className={styles.itemList}>
               {pillars.slice(0, 4).map((p) => (
@@ -205,7 +205,7 @@ export function ObsessionTopologyWidget({
                       <p className={styles.trackArtist}>{p.artist}</p>
                     </div>
                     <span className={styles.pillarBadge}>
-                      {p.activeMonths} mo · {Math.round((p.skipRate || 0) * 100)}% skip
+                      {p.plays} plays{p.activeMonths ? ` · ${p.activeMonths}m` : ''} · {Math.round((p.skipRate || 0) * 100)}% skip
                     </span>
                   </Link>
                 </li>

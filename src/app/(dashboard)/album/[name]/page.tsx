@@ -1,0 +1,181 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { BackButton } from '@/components/ui/back-button'
+import { Disc3, ExternalLink, Disc, Sparkles } from 'lucide-react'
+import { requireAuth } from '@/lib/auth'
+import { getAlbumDetail } from '@/lib/catalog/read'
+import {
+  ListeningStats,
+  RelationshipBanner,
+  AlbumTracklistTable,
+  formatDate,
+  formatMinutes,
+} from '@/components/catalog/listening-stats'
+import styles from '@/components/catalog/catalog-detail.module.css'
+
+export const metadata: Metadata = {
+  title: 'Album',
+}
+
+const NF = new Intl.NumberFormat('en-US')
+const MAX_NAME_LENGTH = 200
+
+interface PageProps {
+  params: Promise<{ name: string }>
+  searchParams?: Promise<{ artist?: string }>
+}
+
+export default async function AlbumDetailPage({ params, searchParams }: PageProps) {
+  const { name: rawName } = await params
+  const resolvedSearchParams = searchParams ? await searchParams : undefined
+  const rawArtist = resolvedSearchParams?.artist
+
+  const name = decodeURIComponent(rawName)
+  const artistName = rawArtist ? decodeURIComponent(rawArtist) : undefined
+
+  if (!name || name.length > MAX_NAME_LENGTH) notFound()
+
+  const user = await requireAuth()
+  const album = await getAlbumDetail(user.id, name, artistName)
+
+  if (!album) notFound()
+
+  const firstPlayed = formatDate(album.firstPlayed)
+
+  const stats: {
+    label: string
+    value: string
+    icon: 'play' | 'clock' | 'award' | 'calendar'
+  }[] = [
+    { label: 'Kez Dinledin', value: NF.format(album.playCount), icon: 'play' },
+    { label: 'Toplam Süre', value: formatMinutes(album.totalMinutes), icon: 'clock' },
+    { label: 'Tamamlama Oranı', value: `%${album.completionRate}`, icon: 'award' },
+  ]
+  if (firstPlayed) {
+    stats.push({ label: 'İlk Keşif', value: firstPlayed, icon: 'calendar' })
+  }
+
+  const spotifySearchUrl = `https://open.spotify.com/search/${encodeURIComponent(`${album.name} ${album.artist}`)}`
+
+  // Relationship description
+  let relTitle = 'Albümle Bağlantın'
+  let relDesc = `${firstPlayed ?? 'Uzun süredir'} kütüphanende · Toplam ${NF.format(album.playCount)} kez çaldın.`
+  let badgeLabel = `%${album.completionRate} Keşfedildi`
+  let badgeTone: 'gold' | 'purple' | 'cyan' = 'purple'
+
+  if (album.completionRate >= 80) {
+    relTitle = 'Eksiksiz Bir Anlatı'
+    relDesc = `Albümün parçalarını tek tek ayırmadan bütünsel bir yapıt olarak deneyimledin · %${album.completionRate} dinleme oranı.`
+    badgeLabel = '★ Tam Albüm Deneyimi'
+    badgeTone = 'gold'
+  } else if (album.dominantTrack) {
+    relTitle = 'Öne Çıkan Tutku'
+    relDesc = `Bu albümde en çok "${album.dominantTrack.title}" şarkısına tutuldun (${NF.format(album.dominantTrack.playCount)} dinleme).`
+    badgeLabel = album.dominantTrack.title
+    badgeTone = 'cyan'
+  }
+
+  return (
+    <div className={styles.page}>
+      {/* Ambient background bloom */}
+      <div className={styles.ambientBloom} aria-hidden />
+
+      {/* Hero */}
+      <header className={styles.hero}>
+        <div className={styles.artContainer}>
+          {album.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={album.imageUrl}
+              alt={album.name}
+              className={styles.heroArt}
+            />
+          ) : (
+            <div
+              className={styles.heroArt}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(135deg, #38203f 0%, #150918 100%)',
+                color: 'rgba(255,255,255,0.7)',
+              }}
+            >
+              <Disc size={64} strokeWidth={1.2} />
+            </div>
+          )}
+        </div>
+        <div className={styles.heroText}>
+          <span className={styles.heroKindBadge}>Albüm</span>
+          <h1 className={styles.heroTitle}>{album.name}</h1>
+          <p className={styles.heroSub}>
+            <Link
+              href={`/artist/${encodeURIComponent(album.artist)}`}
+              className={styles.heroSubLink}
+            >
+              {album.artist}
+            </Link>
+            {album.releaseYear && (
+              <>
+                <span>·</span>
+                <span>{album.releaseYear}</span>
+              </>
+            )}
+            <span>·</span>
+            <span>{album.trackCount} şarkı</span>
+            <span>·</span>
+            <span>{formatMinutes(album.totalMinutes)}</span>
+          </p>
+        </div>
+      </header>
+
+      {/* Actions */}
+      <div className={styles.actions}>
+        <a
+          href={spotifySearchUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.actionPrimary}
+        >
+          <ExternalLink size={16} strokeWidth={2} aria-hidden />
+          Spotify&apos;da Dinle
+        </a>
+        {album.genres.length > 0 && (
+          <div className={styles.genreRow}>
+            {album.genres.slice(0, 6).map((g) => (
+              <span className={styles.genreChip} key={g}>
+                {g}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Relationship Banner */}
+      <RelationshipBanner
+        kind="album"
+        title={relTitle}
+        description={relDesc}
+        badgeLabel={badgeLabel}
+        badgeTone={badgeTone}
+      />
+
+      {/* Listening Stats */}
+      <ListeningStats stats={stats} />
+
+      {/* Tracklist & Personal Plays */}
+      {album.tracks.length > 0 && (
+        <>
+          <h2 className={styles.sectionTitle}>
+            <span className={styles.sectionEyebrow}>Parça Listesi</span>
+            Kişisel Dinleme Geçmişi
+          </h2>
+          <AlbumTracklistTable tracks={album.tracks} />
+        </>
+      )}
+
+      <BackButton className={styles.backLink} fallbackHref="/dashboard" />
+    </div>
+  )
+}

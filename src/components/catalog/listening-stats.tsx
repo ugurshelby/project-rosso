@@ -1,4 +1,22 @@
+'use client'
+
+import React from 'react'
+import Link from 'next/link'
+import {
+  Play,
+  Clock,
+  Calendar,
+  Sparkles,
+  Flame,
+  Award,
+  Disc3,
+  Compass,
+  Star,
+  ShieldCheck,
+  Headphones,
+} from 'lucide-react'
 import styles from './catalog-detail.module.css'
+import type { AlbumTrackItem, ArtistAlbumItem } from '@/lib/catalog/read'
 
 const NF = new Intl.NumberFormat('en-US')
 
@@ -22,23 +40,107 @@ export function formatMinutes(mins: number): string {
 interface Stat {
   label: string
   value: string
+  icon?: 'play' | 'clock' | 'calendar' | 'sparkles' | 'flame' | 'award' | 'disc' | 'star'
+}
+
+const STAT_ICONS = {
+  play: Play,
+  clock: Clock,
+  calendar: Calendar,
+  sparkles: Sparkles,
+  flame: Flame,
+  award: Award,
+  disc: Disc3,
+  star: Star,
 }
 
 /**
- * "Senin bu şarkıyla/sanatçıyla hikâyen" — dinleme istatistikleri.
- * Değeri olmayan istatistik GÖSTERİLMEZ (uydurma sayı yok).
+ * "Senin bu müzikle hikâyen" — Apple HIG cam kartlar.
  */
 export function ListeningStats({ stats }: { stats: Stat[] }) {
   if (stats.length === 0) return null
 
   return (
     <div className={styles.statGrid}>
-      {stats.map((s) => (
-        <div className={styles.statCard} key={s.label}>
-          <div className={styles.statValue}>{s.value}</div>
-          <div className={styles.statLabel}>{s.label}</div>
+      {stats.map((s) => {
+        const IconComponent = s.icon ? STAT_ICONS[s.icon] : Sparkles
+        return (
+          <div className={styles.statCard} key={s.label}>
+            <div className={styles.statIconRow}>
+              <IconComponent size={18} strokeWidth={1.8} aria-hidden />
+            </div>
+            <div className={styles.statValue}>{s.value}</div>
+            <div className={styles.statLabel}>{s.label}</div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+interface RelationshipBannerProps {
+  kind: 'artist' | 'album' | 'track'
+  title: string
+  description: string
+  badgeLabel?: string
+  badgeTone?: 'gold' | 'purple' | 'cyan'
+}
+
+export function RelationshipBanner({
+  kind,
+  title,
+  description,
+  badgeLabel,
+  badgeTone = 'gold',
+}: RelationshipBannerProps) {
+  const Icon =
+    kind === 'artist' ? Award : kind === 'album' ? Disc3 : ShieldCheck
+
+  return (
+    <div className={styles.relationshipBanner}>
+      <div className={styles.relationshipHeader}>
+        <div
+          className={styles.relationshipIconPill}
+          style={
+            badgeTone === 'purple'
+              ? {
+                  background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.25) 0%, rgba(126, 34, 206, 0.1) 100%)',
+                  borderColor: 'rgba(168, 85, 247, 0.35)',
+                  color: '#c084fc',
+                }
+              : badgeTone === 'cyan'
+                ? {
+                    background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(14, 116, 144, 0.1) 100%)',
+                    borderColor: 'rgba(6, 182, 212, 0.35)',
+                    color: '#22d3ee',
+                  }
+                : undefined
+          }
+        >
+          <Icon size={22} strokeWidth={1.8} />
         </div>
-      ))}
+        <div className={styles.relationshipInfo}>
+          <h3 className={styles.relationshipTitle}>{title}</h3>
+          <p className={styles.relationshipDescription}>{description}</p>
+        </div>
+      </div>
+      {badgeLabel && (
+        <span
+          className={styles.relationshipArchetypePill}
+          style={
+            badgeTone === 'gold'
+              ? {
+                  background: 'rgba(234, 179, 8, 0.14)',
+                  borderColor: 'rgba(234, 179, 8, 0.35)',
+                  color: '#facc15',
+                }
+              : undefined
+          }
+        >
+          <Sparkles size={13} strokeWidth={2} />
+          {badgeLabel}
+        </span>
+      )}
     </div>
   )
 }
@@ -49,11 +151,6 @@ interface TimelineProps {
   points: { month: string; plays: number; bucket_type?: TimelineBucket }[]
 }
 
-/**
- * Dinleme ritmi — ADAPTİF (KATMAN 5). Eskiden `points.length < 2` ile gizleniyordu
- * → yeni keşifler (tek kova) hiç görünmüyordu. Artık tek kova da gösterilir
- * (bir bar tek başına da bilgi taşır). Eksen etiketi kova genişliğine göre biçimlenir.
- */
 export function ListeningTimeline({ points }: TimelineProps) {
   if (points.length === 0) return null
 
@@ -62,17 +159,15 @@ export function ListeningTimeline({ points }: TimelineProps) {
 
   const bucket: TimelineBucket = points[0]?.bucket_type ?? 'month'
 
-  // Kova genişliğine göre eksen etiketi.
   const label = (iso: string) => {
     const d = new Date(iso)
     switch (bucket) {
       case 'day':
-        return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
       case 'week':
         return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
       case 'quarter': {
         const q = Math.floor(d.getMonth() / 3) + 1
-        return `Ç${q} ${String(d.getFullYear()).slice(2)}`
+        return `Q${q} '${String(d.getFullYear()).slice(2)}`
       }
       case 'month':
       default:
@@ -87,18 +182,125 @@ export function ListeningTimeline({ points }: TimelineProps) {
     <div className={styles.timeline}>
       <div className={styles.timelineBars} aria-hidden>
         {points.map((p) => (
-          <div
-            key={p.month}
-            className={styles.timelineBar}
-            style={{ height: `${Math.max(3, (p.plays / max) * 100)}%` }}
-            title={`${label(p.month)}: ${NF.format(p.plays)} plays`}
-          />
+          <div key={p.month} className={styles.timelineBarWrapper}>
+            <div
+              className={styles.timelineBar}
+              style={{ height: `${Math.max(4, (p.plays / max) * 100)}%` }}
+              title={`${label(p.month)}: ${NF.format(p.plays)} plays`}
+            />
+          </div>
         ))}
       </div>
       <div className={styles.timelineAxis}>
         <span>{label(first.month)}</span>
         {points.length > 1 && <span>{label(last.month)}</span>}
       </div>
+    </div>
+  )
+}
+
+export function AlbumTracklistTable({
+  tracks,
+}: {
+  tracks: AlbumTrackItem[]
+}) {
+  if (!tracks || tracks.length === 0) return null
+
+  return (
+    <div className={styles.insetGroupContainer}>
+      <div className={styles.trackList}>
+        {tracks.map((t) => (
+          <Link
+            href={`/track/${t.id}`}
+            className={styles.trackRow}
+            key={t.id}
+          >
+            <span className={styles.trackRank}>{String(t.number).padStart(2, '0')}</span>
+            <div
+              className={styles.trackThumb}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(255,255,255,0.06)',
+              }}
+            >
+              <Disc3 size={18} strokeWidth={1.5} />
+            </div>
+            <div className={styles.trackMetaCol}>
+              <span className={styles.trackName}>
+                {t.title}
+                {t.isTalisman && (
+                  <span className={styles.trackBadgeTalisman}>
+                    <Star size={10} fill="currentColor" /> Talisman
+                  </span>
+                )}
+              </span>
+              <span className={styles.trackSubDetails}>
+                {t.playCount > 0 ? `${NF.format(t.playCount)} plays` : 'Unplayed in Rosso'}
+              </span>
+            </div>
+            <div className={styles.trackPlaysCol}>
+              <span className={styles.trackPlays}>{t.durationFormatted}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function DiscoveredAlbumsGrid({
+  albums,
+}: {
+  albums: ArtistAlbumItem[]
+}) {
+  if (!albums || albums.length === 0) return null
+
+  return (
+    <div className={styles.albumsGrid}>
+      {albums.map((alb) => (
+        <Link
+          href={`/album/${encodeURIComponent(alb.name)}?artist=${encodeURIComponent(alb.artist)}`}
+          className={styles.albumCard}
+          key={alb.name}
+        >
+          <div className={styles.albumArtWrapper}>
+            {alb.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={alb.imageUrl}
+                alt={alb.name}
+                className={styles.albumArtImage}
+                loading="lazy"
+              />
+            ) : (
+              <div
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%)',
+                  color: 'rgba(255,255,255,0.4)',
+                }}
+              >
+                <Disc3 size={40} strokeWidth={1.2} />
+              </div>
+            )}
+            {alb.completionRate > 0 && (
+              <span className={styles.albumCompletionPill}>
+                %{alb.completionRate}
+              </span>
+            )}
+          </div>
+          <h4 className={styles.albumTitle}>{alb.name}</h4>
+          <p className={styles.albumSubtitle}>
+            {alb.trackCount} tracks · {NF.format(alb.userPlayCount)} plays
+          </p>
+        </Link>
+      ))}
     </div>
   )
 }

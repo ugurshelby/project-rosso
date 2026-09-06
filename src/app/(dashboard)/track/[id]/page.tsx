@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BackButton } from '@/components/ui/back-button'
-import { Disc3, ExternalLink } from 'lucide-react'
+import { Disc3, ExternalLink, Star, Moon, Sun, Sparkles } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { isUuid } from '@/lib/security/route-params'
 import { getTrackDetail, getTrackTimeline } from '@/lib/catalog/read'
@@ -11,6 +11,7 @@ import { CoverArt } from '@/components/media/cover-art'
 import {
   ListeningStats,
   ListeningTimeline,
+  RelationshipBanner,
   formatDate,
   formatMinutes,
 } from '@/components/catalog/listening-stats'
@@ -26,13 +27,6 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-/**
- * Şarkı detayı — tek rota, seçilen şarkı sayfayı doldurur (Efendim'in isteği:
- * "her track için ayrı url değil, standart format").
- *
- * ALBÜM GÖSTERİLMİYOR: tracks.album canlıda 0/11679 dolu. Boş satır basmak
- * yerine hiç göstermiyoruz.
- */
 export default async function TrackDetailPage({ params }: PageProps) {
   const { id } = await params
   if (!isUuid(id)) notFound()
@@ -50,47 +44,97 @@ export default async function TrackDetailPage({ params }: PageProps) {
   const spotifyUrl = getTrackSpotifyUrl(track.spotifyId)
   const firstPlayed = formatDate(track.firstPlayed)
 
-  // Yalnız GERÇEK değeri olan istatistikler.
-  const stats: { label: string; value: string }[] = []
+  const stats: {
+    label: string
+    value: string
+    icon: 'play' | 'clock' | 'calendar' | 'disc' | 'star'
+  }[] = []
+
   if (track.playCount > 0) {
-    stats.push({ label: 'kez dinledin', value: NF.format(track.playCount) })
-    stats.push({ label: 'total time', value: formatMinutes(track.totalMinutes) })
+    stats.push({ label: 'Kez Dinledin', value: NF.format(track.playCount), icon: 'play' })
+    stats.push({ label: 'Toplam Süre', value: formatMinutes(track.totalMinutes), icon: 'clock' })
   }
-  if (firstPlayed) stats.push({ label: 'first discovery', value: firstPlayed })
+  if (firstPlayed) {
+    stats.push({ label: 'İlk Keşif', value: firstPlayed, icon: 'calendar' })
+  }
   if (track.playlistCount > 0) {
     stats.push({
-      label: track.playlistCount === 1 ? 'playlist’inde' : 'playlist’inde',
-      value: NF.format(track.playlistCount),
+      label: 'Playlist’inde',
+      value: `${NF.format(track.playlistCount)} liste`,
+      icon: 'disc',
     })
+  }
+  if (track.isTalisman) {
+    stats.push({
+      label: 'Geçilme Oranı',
+      value: `%${track.skipRate} (Tılsım)`,
+      icon: 'star',
+    })
+  }
+
+  // Relationship description
+  let relTitle = 'Şarkıyla Bağlantın'
+  let relDesc = `${firstPlayed ?? 'Uzun süredir'} kütüphanende · Toplam ${NF.format(track.playCount)} kez çaldın.`
+  let badgeLabel = 'Düzenli Dinleme'
+  let badgeTone: 'gold' | 'purple' | 'cyan' = 'purple'
+
+  if (track.isTalisman) {
+    relTitle = 'Kişisel Tılsımın'
+    relDesc = `Bu şarkıyı neredeyse hiç atlamıyorsun (%${track.skipRate} skip) · Kusursuz odaklanma ve aidiyet.`
+    badgeLabel = '★ Tılsım Şarkı'
+    badgeTone = 'gold'
+  } else if (track.circadianCentroid) {
+    relTitle = `${track.circadianTag ?? 'Sirkadiyen'} Ritmi`
+    relDesc = `Bu şarkıyı en çok saat ${track.circadianCentroid} civarında dinliyorsun.`
+    badgeLabel = `Saat ${track.circadianCentroid}`
+    badgeTone = 'cyan'
   }
 
   return (
     <div className={styles.page}>
+      {/* Ambient background bloom */}
+      <div className={styles.ambientBloom} aria-hidden />
+
+      {/* Hero */}
       <header className={styles.hero}>
-        <CoverArt
-          kind="track"
-          id={track.id}
-          size={400}
-          alt=""
-          className={styles.heroArt}
-          fallback={<Disc3 size={48} strokeWidth={1} />}
-        />
+        <div className={styles.artContainer}>
+          <CoverArt
+            kind="track"
+            id={track.id}
+            size={400}
+            alt={track.title}
+            className={styles.heroArt}
+            fallback={<Disc3 size={56} strokeWidth={1.5} />}
+          />
+        </div>
         <div className={styles.heroText}>
-          <span className={styles.heroKind}>Track</span>
+          <span className={styles.heroKindBadge}>Şarkı</span>
           <h1 className={styles.heroTitle}>{track.title}</h1>
-          {artist && (
-            <p className={styles.heroSub}>
+          <p className={styles.heroSub}>
+            {artist && (
               <Link
                 href={`/artist/${encodeURIComponent(artist)}`}
                 className={styles.heroSubLink}
               >
                 {track.artists.join(', ')}
               </Link>
-            </p>
-          )}
+            )}
+            {track.album && (
+              <>
+                <span>·</span>
+                <Link
+                  href={`/album/${encodeURIComponent(track.album)}${artist ? `?artist=${encodeURIComponent(artist)}` : ''}`}
+                  className={styles.heroSubLink}
+                >
+                  {track.album}
+                </Link>
+              </>
+            )}
+          </p>
         </div>
       </header>
 
+      {/* Actions */}
       <div className={styles.actions}>
         {spotifyUrl && (
           <a
@@ -100,7 +144,7 @@ export default async function TrackDetailPage({ params }: PageProps) {
             className={styles.actionPrimary}
           >
             <ExternalLink size={16} strokeWidth={2} aria-hidden />
-            Open in Spotify
+            Spotify&apos;da Dinle
           </a>
         )}
         {track.genres.length > 0 && (
@@ -120,14 +164,25 @@ export default async function TrackDetailPage({ params }: PageProps) {
         </p>
       ) : (
         <>
+          {/* Relationship Banner */}
+          <RelationshipBanner
+            kind="track"
+            title={relTitle}
+            description={relDesc}
+            badgeLabel={badgeLabel}
+            badgeTone={badgeTone}
+          />
+
+          {/* Listening Stats */}
           <ListeningStats stats={stats} />
 
-          {/* KATMAN 5: eskiden >= 2 idi → yeni keşifler (tek kova) gizleniyordu.
-              Artık >= 1: adaptif kovalar sayesinde tek bar da anlamlı ( ör. bu
-              hafta 12 kez). ListeningTimeline kendi içinde de tek noktaya izin verir. */}
+          {/* Listening Timeline */}
           {timeline.length >= 1 && (
             <>
-              <h2 className={styles.sectionTitle}>Your listening rhythm</h2>
+              <h2 className={styles.sectionTitle}>
+                <span className={styles.sectionEyebrow}>Zaman İçindeki Akış</span>
+                Dinleme Ritmin
+              </h2>
               <ListeningTimeline points={timeline} />
             </>
           )}

@@ -26,6 +26,7 @@
  */
 
 import type { JourneyYear } from './read'
+import type { YearPalette } from './types'
 
 export interface JourneyYearColors {
   /** Arka plan gradyanının üst rengi */
@@ -89,10 +90,47 @@ function rgbToHex(r: number, g: number, b: number): string {
   return `#${c(r)}${c(g)}${c(b)}`
 }
 
-function mix(a: string, b: string, k: number): string {
+export function mix(a: string, b: string, k: number): string {
   const [r1, g1, b1] = hexToRgb(a)
   const [r2, g2, b2] = hexToRgb(b)
   return rgbToHex(r1 + (r2 - r1) * k, g1 + (g2 - g1) * k, b1 + (b2 - b1) * k)
+}
+
+/**
+ * Kesirli yıl indeksi (0 … palettes.length-1) arasında YearPalette (glow, primary, accent, deep)
+ * değerlerini sürekli karıştırır — scroll sırasında sıvı, canlı geçiş sağlar.
+ */
+export function blendYearPalettes(
+  continuousIndex: number,
+  palettes: readonly YearPalette[],
+): YearPalette {
+  if (palettes.length === 0) {
+    return {
+      primary: '#1e1b4b',
+      glow: '#6366f1',
+      accent: '#ec4899',
+      deep: '#050508',
+    }
+  }
+  if (palettes.length === 1) {
+    return palettes[0]!
+  }
+
+  const clamped = Math.max(0, Math.min(palettes.length - 1, continuousIndex))
+  const lo = Math.floor(clamped)
+  const hi = Math.ceil(clamped)
+  const k = clamped - lo
+  const a = palettes[lo]!
+  const b = palettes[hi]!
+
+  if (lo === hi || k === 0) return a
+
+  return {
+    primary: mix(a.primary, b.primary, k),
+    glow: mix(a.glow, b.glow, k),
+    accent: mix(a.accent, b.accent, k),
+    deep: mix(a.deep, b.deep, k),
+  }
 }
 
 /**

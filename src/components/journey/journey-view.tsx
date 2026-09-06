@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useScroll, useVelocity, useSpring, useTransform } from 'motion/react'
 import { Music } from 'lucide-react'
@@ -10,6 +10,7 @@ import { formatMinutes } from '@/components/catalog/listening-stats'
 import {
   getJourneyYearColors,
   blendJourneyYearColors,
+  blendYearPalettes,
   eraLabelFromYear,
   applyYearCharacter,
   characterAngle,
@@ -31,6 +32,7 @@ import {
   type JourneyArc,
   type JourneyCover,
   type JourneyYear,
+  type YearPalette,
 } from '@/lib/journey/types'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
 import { journeyAudio } from '@/lib/journey/journey-audio'
@@ -161,6 +163,14 @@ export function JourneyView({
     return m
   }, [years, uclar])
 
+  const extractedPalettes = useMemo(
+    () => years.map((y) => getYearPalette(y)),
+    [years],
+  )
+  const [livePalette, setLivePalette] = useState<YearPalette>(
+    () => extractedPalettes[0] ?? { primary: '#1e1b4b', glow: '#6366f1', accent: '#ec4899', deep: '#050508' },
+  )
+
   const paletteArray = useMemo(
     () => years.map((_, i) => getJourneyYearColors(i, years.length)),
     [years],
@@ -194,6 +204,7 @@ export function JourneyView({
       const continuous = journeyColorIndexFromSections(sections)
       const index = reduced ? Math.round(continuous) : continuous
       setScrollColors(blendJourneyYearColors(index, paletteArray))
+      setLivePalette(blendYearPalettes(index, extractedPalettes))
 
       const yearIdx = Math.min(
         years.length - 1,
@@ -219,7 +230,7 @@ export function JourneyView({
       window.removeEventListener('resize', onScroll)
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
-  }, [years, paletteArray, reduced])
+  }, [years, paletteArray, extractedPalettes, reduced])
 
   const { scrollY } = useScroll()
   const scrollVelocity = useVelocity(scrollY)
@@ -285,12 +296,15 @@ export function JourneyView({
         {
           '--j-from': scrollColors.from,
           '--j-to': scrollColors.to,
-          '--j-accent': scrollColors.accent,
+          '--j-accent': livePalette.accent,
           '--j-accent-fg': scrollColors.accentFg,
-          '--j-active-glow': activeExtractedPalette?.glow ?? scrollColors.accent,
-          '--j-active-primary': activeExtractedPalette?.primary ?? scrollColors.from,
-          '--j-active-accent': activeExtractedPalette?.accent ?? scrollColors.accent,
-          '--j-active-deep': activeExtractedPalette?.deep ?? scrollColors.to,
+          '--j-glow': livePalette.glow,
+          '--j-primary': livePalette.primary,
+          '--j-deep': livePalette.deep,
+          '--j-active-glow': livePalette.glow,
+          '--j-active-primary': livePalette.primary,
+          '--j-active-accent': livePalette.accent,
+          '--j-active-deep': livePalette.deep,
         } as CSSProperties
       }
     >
@@ -349,12 +363,12 @@ export function JourneyView({
             const eraLabel = etiketSahneyleCelisiyorMu(hamEtiket, sahne.tur) ? '' : hamEtiket
 
             return (
-              <li
-                key={y.year}
-                className={styles.yearBlock}
-                data-year={y.year}
-                data-sahne={sahne.tur}
-                ref={(el) => registerRef(y.year, el)}
+              <Fragment key={y.year}>
+                <li
+                  className={styles.yearBlock}
+                  data-year={y.year}
+                  data-sahne={sahne.tur}
+                  ref={(el) => registerRef(y.year, el)}
                 style={
                   {
                     '--y-accent': yearPalette.accent,
@@ -505,6 +519,7 @@ export function JourneyView({
                               obsession={latent.obsessionTopology}
                               rejection={latent.rejectionSignature}
                               palette={yearPalette}
+                              covers={yearCovers}
                             />
                           </motion.div>
                         )}
@@ -513,7 +528,28 @@ export function JourneyView({
                   )
                 })()}
               </li>
-            )
+              {i < years.length - 1 && (
+                <li key={`connector-${y.year}`} className={styles.connectorItem} aria-hidden>
+                  <div
+                    className={styles.yearConnector}
+                    style={
+                      {
+                        '--y-glow': yearPalette.glow,
+                        '--y-accent': yearPalette.accent,
+                      } as CSSProperties
+                    }
+                  >
+                    <div className={styles.connectorLine} />
+                    <div className={styles.connectorNode}>
+                      <span className={styles.connectorNodePulse} />
+                      <span className={styles.connectorNodeDot} />
+                    </div>
+                    <div className={styles.connectorLineDown} />
+                  </div>
+                </li>
+              )}
+            </Fragment>
+          )
           })}
         </ol>
 

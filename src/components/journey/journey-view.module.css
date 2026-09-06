@@ -33,21 +33,18 @@
 }
 
 /* Unified single-layer CSS scrim: combines chromatic glow and readability gradient
-   Zero redundant stacked alpha passes for 60fps compositor rendering. */
+   Fluid continuous background updated on every scroll frame */
 .unifiedScrim {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(1100px circle at 50% 25%, var(--j-active-glow) 0%, transparent 68%),
-    radial-gradient(900px circle at 80% 75%, color-mix(in srgb, var(--j-active-accent) 25%, transparent) 0%, transparent 65%),
-    linear-gradient(180deg, var(--j-active-deep) 0%, rgba(5, 5, 8, 0.78) 45%, var(--j-active-deep) 100%);
-  transition: --j-active-glow 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              --j-active-primary 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              --j-active-accent 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              --j-active-deep 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
+    radial-gradient(1100px circle at 50% 20%, color-mix(in srgb, var(--j-glow, #6366f1) 48%, transparent) 0%, transparent 68%),
+    radial-gradient(900px circle at 85% 65%, color-mix(in srgb, var(--j-accent, #ec4899) 38%, transparent) 0%, transparent 65%),
+    radial-gradient(800px circle at 15% 85%, color-mix(in srgb, var(--j-from, #1e1b4b) 52%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg, var(--j-deep, #050508) 0%, rgba(5, 4, 10, 0.82) 48%, var(--j-deep, #050508) 100%);
+  will-change: background;
   transform: translate3d(0, 0, 0);
 }
 
@@ -88,29 +85,27 @@
   to { transform: rotate(360deg); }
 }
 
-/* Luminous Central Spine (1.3x Parallax): Moves with enhanced kinetic depth */
+/* Luminous Central Spine (1.3x Parallax): Ambient background filament behind content */
 .luminousSpine {
   position: fixed;
   top: 0;
   bottom: 0;
   left: 50%;
   width: 2px;
-  z-index: 2;
+  z-index: 0;
   pointer-events: none;
   background: linear-gradient(
     180deg,
     transparent 0%,
-    color-mix(in srgb, var(--j-active-glow) 70%, #fff) 25%,
-    var(--j-active-accent) 50%,
-    color-mix(in srgb, var(--j-active-glow) 70%, #fff) 75%,
+    color-mix(in srgb, var(--j-glow, #6366f1) 35%, transparent) 25%,
+    color-mix(in srgb, var(--j-accent, #ec4899) 45%, transparent) 50%,
+    color-mix(in srgb, var(--j-glow, #6366f1) 35%, transparent) 75%,
     transparent 100%
   );
-  box-shadow:
-    0 0 16px var(--j-active-glow),
-    0 0 32px var(--j-active-accent);
+  filter: blur(2px);
+  opacity: 0.35;
   will-change: transform;
   transform: translate3d(-50%, 0, 0);
-  opacity: 0.65;
 }
 
 /* Opt-in Sonic Resonance Control */
@@ -287,6 +282,86 @@
   flex-direction: column;
   gap: var(--space-8);
   min-width: 0;
+}
+
+/* Organic, content-aware connector between timeline chapters */
+.connectorItem {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  margin: calc(var(--space-4) * -1) 0;
+  pointer-events: none;
+}
+
+.yearConnector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: clamp(54px, 8vh, 88px);
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+}
+
+.connectorLine {
+  width: 2px;
+  flex: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    color-mix(in srgb, var(--y-glow, #6366f1) 75%, transparent) 100%
+  );
+  box-shadow: 0 0 8px var(--y-glow, #6366f1);
+}
+
+.connectorLineDown {
+  width: 2px;
+  flex: 1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--y-glow, #6366f1) 75%, transparent) 0%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  box-shadow: 0 0 8px var(--y-glow, #6366f1);
+}
+
+.connectorNode {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connectorNodePulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--y-glow, #6366f1) 35%, transparent);
+  animation: nodePulse 2.8s ease-in-out infinite alternate;
+}
+
+.connectorNodeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 8px #fff,
+    0 0 16px var(--y-accent, #ec4899);
+}
+
+@keyframes nodePulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0.9;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

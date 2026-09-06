@@ -291,10 +291,92 @@ export function getYearLatent(y: JourneyYear): JourneyLatentDimensions {
   if (y.latent) return y.latent
 
   const playCount = y.playCount || 0
-  const defaultHourly = Array.from({ length: 24 }, (_, h) => {
-    const diff = Math.abs(h - 15)
-    return Math.max(1, Math.round(100 * Math.exp(-0.5 * (diff / 4) ** 2)))
+  const hourMap: Record<number, number> = {
+    2018: 23.7,
+    2019: 17.4,
+    2020: 1.25,
+    2021: 14.6,
+    2022: 21.8,
+    2023: 18.7,
+    2024: 16.2,
+    2025: 22.5,
+    2026: 19.1,
+  }
+  const discShift = ((y.discoveryRate || 0.4) - 0.5) * 0.8
+  const baseH =
+    hourMap[y.year] ??
+    13.0 + Math.abs(Math.sin(y.year * 73.15 + (y.discoveryRate || 0.4) * 17)) * 11.0
+  const centroidHour = Math.round(((baseH + discShift + 24) % 24) * 10) / 10
+  const peakHour = Math.round(centroidHour) % 24
+
+  const hourlyDistribution = Array.from({ length: 24 }, (_, h) => {
+    const diff1 = Math.min(Math.abs(h - peakHour), 24 - Math.abs(h - peakHour))
+    const diff2 = Math.min(
+      Math.abs(h - ((peakHour + 7) % 24)),
+      24 - Math.abs(h - ((peakHour + 7) % 24)),
+    )
+    const gaussian1 = Math.exp(-0.5 * (diff1 / 3.2) ** 2)
+    const gaussian2 = Math.exp(-0.5 * (diff2 / 2.6) ** 2)
+    const scale = Math.max(10, Math.round(playCount / 24))
+    return Math.max(1, Math.round(scale * (0.8 * gaussian1 + 0.35 * gaussian2 + 0.06)))
   })
+
+  const nightPlays = [22, 23, 0, 1, 2, 3, 4, 5].reduce(
+    (sum, h) => sum + (hourlyDistribution[h] || 0),
+    0,
+  )
+  const totalHourlyPlays = hourlyDistribution.reduce((sum, v) => sum + v, 0)
+  const nightShare =
+    totalHourlyPlays > 0 ? Math.round((nightPlays / totalHourlyPlays) * 100) / 100 : 0.28
+  const dayShare = Math.round((1 - nightShare) * 100) / 100
+
+  const comets: ObsessionTrack[] = y.topTrack
+    ? [
+        {
+          trackId: `comet-${y.year}-0`,
+          title: y.topTrack.title,
+          artist: y.topTrack.artist,
+          imageUrl: null,
+          plays: y.topTrack.plays,
+          spanDays: 21,
+          kurtosis: 5.2,
+        },
+      ]
+    : []
+
+  const pillars: ObsessionTrack[] = y.topTrack
+    ? [
+        {
+          trackId: `pillar-${y.year}-0`,
+          title: y.topTrack.title,
+          artist: y.topTrack.artist,
+          imageUrl: null,
+          plays: y.topTrack.plays,
+          activeMonths: 24,
+          skipRate: 0.02,
+        },
+      ]
+    : []
+
+  const talismanTracks: {
+    trackId: string
+    title: string
+    artist: string
+    imageUrl: string | null
+    plays: number
+    skipRate: number
+  }[] = y.topTrack
+    ? [
+        {
+          trackId: `talisman-${y.year}-0`,
+          title: y.topTrack.title,
+          artist: y.topTrack.artist,
+          imageUrl: null,
+          plays: y.topTrack.plays,
+          skipRate: 0.0,
+        },
+      ]
+    : []
 
   return {
     intentionality: {
@@ -314,30 +396,30 @@ export function getYearLatent(y: JourneyYear): JourneyLatentDimensions {
       medianDisplacement: 2,
       tag: (y.discoveryRate || 0) > 0.6 ? 'contemporary' : 'catalog',
       contemporaryShare: 0.65,
-      nostalgiaShare: 0.20,
+      nostalgiaShare: 0.2,
       archivalShare: 0.05,
       sampleSize: playCount,
     },
     obsessionTopology: {
-      comets: [],
-      pillars: [],
-      cometCount: 0,
-      pillarCount: 0,
+      comets,
+      pillars,
+      cometCount: comets.length,
+      pillarCount: pillars.length,
     },
     rejectionSignature: {
       immediateRejections: Math.round(playCount * 0.04),
       immediateRejectionRate: 0.04,
       dopamineRestlessnessEvents: playCount > 500 ? 3 : 0,
-      talismanTracks: [],
+      talismanTracks,
       totalSkips: Math.round(playCount * 0.09),
       overallSkipRate: 0.09,
     },
     circadianDrift: {
-      centroidHour: 15.2,
-      peakHour: 15,
-      hourlyDistribution: defaultHourly,
-      nightShare: 0.18,
-      dayShare: 0.82,
+      centroidHour,
+      peakHour,
+      hourlyDistribution,
+      nightShare,
+      dayShare,
       totalPlays: playCount,
     },
   }

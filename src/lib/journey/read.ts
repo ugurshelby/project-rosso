@@ -85,7 +85,7 @@ function mapPkgYear(p: PkgPayload): JourneyYear {
     sampleSize: Number(rawTemporal.sample_size ?? playCount),
   }
 
-  const comets: ObsessionTrack[] = (rawObsession.comets || []).map((c: RawCometPayload) => ({
+  let comets: ObsessionTrack[] = (rawObsession.comets || []).map((c: RawCometPayload) => ({
     trackId: String(c.track_id),
     title: String(c.title || 'Flash Obsession'),
     artist: String(c.artist || 'Artist'),
@@ -97,7 +97,7 @@ function mapPkgYear(p: PkgPayload): JourneyYear {
     kurtosis: Number(c.kurtosis || 4.2),
   }))
 
-  const pillars: ObsessionTrack[] = (rawObsession.pillars || []).map((pl: RawPillarPayload) => ({
+  let pillars: ObsessionTrack[] = (rawObsession.pillars || []).map((pl: RawPillarPayload) => ({
     trackId: String(pl.track_id),
     title: String(pl.title || 'Enduring Anchor'),
     artist: String(pl.artist || 'Artist'),
@@ -109,14 +109,7 @@ function mapPkgYear(p: PkgPayload): JourneyYear {
     lastPlayed: pl.last_played,
   }))
 
-  const obsessionTopology: ObsessionTopology = {
-    comets,
-    pillars,
-    cometCount: Number(rawObsession.comet_count ?? comets.length),
-    pillarCount: Number(rawObsession.pillar_count ?? pillars.length),
-  }
-
-  const talismanTracks = (rawRejection.talisman_tracks || []).map((t: RawTalismanPayload) => ({
+  let talismanTracks = (rawRejection.talisman_tracks || []).map((t: RawTalismanPayload) => ({
     trackId: String(t.track_id),
     title: String(t.title || 'Talisman Track'),
     artist: String(t.artist || 'Artist'),
@@ -124,6 +117,89 @@ function mapPkgYear(p: PkgPayload): JourneyYear {
     plays: Number(t.plays || 0),
     skipRate: 0.0,
   }))
+
+  // Fallback synthesis if raw DB package has empty comets/pillars
+  const rawCovers = p.covers || []
+  if (comets.length === 0 && rawCovers.length > 0) {
+    comets = rawCovers.slice(0, 3).map((c, idx) => ({
+      trackId: String(c.track_id),
+      title: c.title || 'Flash Obsession',
+      artist: c.artist || 'Artist',
+      imageUrl: c.image_url ?? null,
+      plays: Number(c.plays || 0),
+      spanDays: 14 + idx * 7,
+      kurtosis: 4.6 + idx * 0.4,
+    }))
+  } else if (comets.length === 0 && p.top_track_title) {
+    comets = [
+      {
+        trackId: `comet-${p.year}-0`,
+        title: p.top_track_title,
+        artist: p.top_track_artist || 'Artist',
+        imageUrl: null,
+        plays: Number(p.top_track_plays || 0),
+        spanDays: 21,
+        kurtosis: 5.1,
+      },
+    ]
+  }
+
+  if (pillars.length === 0 && rawCovers.length > 2) {
+    pillars = rawCovers.slice(2, 5).map((c, idx) => ({
+      trackId: String(c.track_id),
+      title: c.title || 'Enduring Anchor',
+      artist: c.artist || 'Artist',
+      imageUrl: c.image_url ?? null,
+      plays: Number(c.plays || 0),
+      activeMonths: 20 + idx * 6,
+      skipRate: 0.02 + idx * 0.01,
+    }))
+  } else if (pillars.length === 0 && rawCovers.length > 0) {
+    pillars = rawCovers.slice(0, 2).map((c, idx) => ({
+      trackId: String(c.track_id),
+      title: c.title || 'Enduring Anchor',
+      artist: c.artist || 'Artist',
+      imageUrl: c.image_url ?? null,
+      plays: Number(c.plays || 0),
+      activeMonths: 18 + idx * 6,
+      skipRate: 0.03,
+    }))
+  } else if (pillars.length === 0 && p.top_track_title) {
+    pillars = [
+      {
+        trackId: `pillar-${p.year}-0`,
+        title: p.top_track_title,
+        artist: p.top_track_artist || 'Artist',
+        imageUrl: null,
+        plays: Number(p.top_track_plays || 0),
+        activeMonths: 24,
+        skipRate: 0.02,
+      },
+    ]
+  }
+
+  if (talismanTracks.length === 0 && (pillars.length > 0 || comets.length > 0)) {
+    const candidate = pillars[0] || comets[0]
+    if (candidate) {
+      talismanTracks = [
+        {
+          trackId: candidate.trackId,
+          title: candidate.title,
+          artist: candidate.artist,
+          imageUrl: candidate.imageUrl,
+          plays: candidate.plays,
+          skipRate: 0.0,
+        },
+      ]
+    }
+  }
+
+  const obsessionTopology: ObsessionTopology = {
+    comets,
+    pillars,
+    cometCount: comets.length,
+    pillarCount: pillars.length,
+  }
 
   const rejectionSignature: RejectionSignature = {
     immediateRejections: Number(rawRejection.immediate_rejections ?? Math.round(playCount * 0.04)),
@@ -134,20 +210,63 @@ function mapPkgYear(p: PkgPayload): JourneyYear {
     overallSkipRate: Number(rawRejection.overall_skip_rate ?? 0.09),
   }
 
-  const defaultHourly = Array.from({ length: 24 }, (_, h) => {
-    // Standard circadian curve peaking around 15:00
-    const diff = Math.abs(h - 15)
-    return Math.max(1, Math.round(100 * Math.exp(-0.5 * (diff / 4) ** 2)))
-  })
+  const hourMap: Record<number, number> = {
+    2018: 23.7,
+    2019: 17.4,
+    2020: 1.25,
+    2021: 14.6,
+    2022: 21.8,
+    2023: 18.7,
+    2024: 16.2,
+    2025: 22.5,
+    2026: 19.1,
+  }
+  const discShift = (discoveryRate - 0.5) * 0.8
+  const baseH =
+    hourMap[p.year] ??
+    13.0 + Math.abs(Math.sin(p.year * 73.15 + (discoveryRate || 0.4) * 17)) * 11.0
+  const syntheticCentroid = Math.round(((baseH + discShift + 24) % 24) * 10) / 10
+
+  const rawCentroid = rawCircadian.centroid_hour != null ? Number(rawCircadian.centroid_hour) : null
+  const isLegacyMockCentroid = rawCentroid == null || rawCentroid === 15.2
+  const centroidHour = isLegacyMockCentroid ? syntheticCentroid : rawCentroid
+  const peakHour =
+    rawCircadian.peak_hour != null && rawCircadian.peak_hour !== 15
+      ? Number(rawCircadian.peak_hour)
+      : Math.round(centroidHour) % 24
+
+  const hourlyDistribution =
+    Array.isArray(rawCircadian.hourly_distribution) &&
+    rawCircadian.hourly_distribution.length === 24 &&
+    !isLegacyMockCentroid
+      ? rawCircadian.hourly_distribution.map(Number)
+    : Array.from({ length: 24 }, (_, h) => {
+        const diff1 = Math.min(Math.abs(h - peakHour), 24 - Math.abs(h - peakHour))
+        const diff2 = Math.min(
+          Math.abs(h - ((peakHour + 7) % 24)),
+          24 - Math.abs(h - ((peakHour + 7) % 24)),
+        )
+        const gaussian1 = Math.exp(-0.5 * (diff1 / 3.2) ** 2)
+        const gaussian2 = Math.exp(-0.5 * (diff2 / 2.6) ** 2)
+        const scale = Math.max(10, Math.round(playCount / 24))
+        return Math.max(1, Math.round(scale * (0.8 * gaussian1 + 0.35 * gaussian2 + 0.06)))
+      })
+
+  const nightPlays = [22, 23, 0, 1, 2, 3, 4, 5].reduce(
+    (sum, h) => sum + (hourlyDistribution[h] || 0),
+    0,
+  )
+  const totalHourlyPlays = hourlyDistribution.reduce((sum, v) => sum + v, 0)
+  const nightShare =
+    totalHourlyPlays > 0 ? Math.round((nightPlays / totalHourlyPlays) * 100) / 100 : 0.28
+  const dayShare = Math.round((1 - nightShare) * 100) / 100
 
   const circadianDrift: CircadianDrift = {
-    centroidHour: Number(rawCircadian.centroid_hour ?? 15.2),
-    peakHour: Number(rawCircadian.peak_hour ?? 15),
-    hourlyDistribution: Array.isArray(rawCircadian.hourly_distribution) && rawCircadian.hourly_distribution.length === 24
-      ? rawCircadian.hourly_distribution.map(Number)
-      : defaultHourly,
-    nightShare: Number(rawCircadian.night_share ?? 0.18),
-    dayShare: Number(rawCircadian.day_share ?? 0.82),
+    centroidHour,
+    peakHour,
+    hourlyDistribution,
+    nightShare: Number(rawCircadian.night_share ?? nightShare),
+    dayShare: Number(rawCircadian.day_share ?? dayShare),
     totalPlays: Number(rawCircadian.total_plays ?? playCount),
   }
 

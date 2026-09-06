@@ -53,26 +53,26 @@ export function GravitationalOrbit({
     const candidates = covers.slice(0, 10)
     const maxPlays = Math.max(...candidates.map((c) => c.plays || 1), 1)
 
-    // Orbital shell radii (px): mobile fits inside 300px; desktop extends to 510px
+    // Orbital shell radii (px): generous spacing for prominent album covers
     const radii = isMobile
-      ? [44, 78, 112, 144]
-      : [75, 130, 190, 250]
+      ? [52, 94, 136, 174]
+      : [88, 152, 214, 274]
 
     return candidates.map((cover, i) => {
       // Orbital shell assignment:
       // Index 0, 1 -> innermost roots (lowest R)
       // High discovery -> shifted toward outer shells
       const ringIndex = Math.min(3, Math.floor((i / candidates.length) * 4))
-      const radius = radii[ringIndex] ?? (isMobile ? 78 : 130)
+      const radius = radii[ringIndex] ?? (isMobile ? 94 : 152)
 
       // Distribute angles evenly with pseudo-golden ratio step to avoid clustering
       const angleDeg = (i * 137.5 + (ringIndex * 45)) % 360
 
-      // Planetary mass proportional to square root of plays
-      const playRatio = Math.max(0.1, (cover.plays || 1) / maxPlays)
+      // Planetary mass proportional to square root of plays - prominent, generous covers!
+      const playRatio = Math.max(0.15, (cover.plays || 1) / maxPlays)
       const massPx = isMobile
-        ? Math.round(20 + Math.sqrt(playRatio) * 16)
-        : Math.round(26 + Math.sqrt(playRatio) * 24)
+        ? Math.round(38 + Math.sqrt(playRatio) * 26) // 38px to 64px on mobile
+        : Math.round(54 + Math.sqrt(playRatio) * 40) // 54px to 94px on desktop
 
       const isFreshDiscovery = ringIndex >= 2 && discoveryRate >= 0.4
 
@@ -154,6 +154,15 @@ export function GravitationalOrbit({
               const cy = 50 + 50 * Math.sin(rad)
               const isSelected = inspected?.cover.trackId === node.cover.trackId
 
+              const counterClass =
+                node.ringIndex === 0
+                  ? styles.planetCounter1
+                  : node.ringIndex === 1
+                  ? styles.planetCounter2
+                  : node.ringIndex === 2
+                  ? styles.planetCounter3
+                  : styles.planetCounter4
+
               return (
                 <div
                   key={node.cover.trackId}
@@ -165,7 +174,7 @@ export function GravitationalOrbit({
                 >
                   <button
                     type="button"
-                    className={`${styles.planet} ${isSelected ? styles.planetSelected : ''}`}
+                    className={`${styles.planet} ${counterClass} ${isSelected ? styles.planetSelected : ''}`}
                     style={{
                       width: `${node.massPx}px`,
                       height: `${node.massPx}px`,
@@ -187,7 +196,7 @@ export function GravitationalOrbit({
                     <CoverArt
                       kind="track"
                       id={node.cover.trackId}
-                      src={node.cover.imageUrl ? sizedUrl(node.cover.imageUrl, 96) : null}
+                      src={node.cover.imageUrl ? sizedUrl(node.cover.imageUrl, 160) : null}
                       size={node.massPx}
                       alt={node.cover.title}
                       className={styles.planetArt}

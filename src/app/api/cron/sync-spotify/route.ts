@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { syncRecentlyPlayed } from '@/lib/services/spotify-sync-recently-played'
+import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -69,6 +70,15 @@ export async function POST(req: NextRequest) {
   for (const conn of connections) {
     try {
       const syncRes = await syncRecentlyPlayed(conn.user_id, { force: true })
+
+      if (syncRes.eventsWritten > 0) {
+        try {
+          await refreshUserCorePackages(conn.user_id, { force: true })
+        } catch (refreshErr) {
+          console.warn(`[cron/sync-spotify] Core packages refresh warning for ${conn.user_id}:`, refreshErr)
+        }
+      }
+
       results.push({
         userId: conn.user_id,
         outcome: syncRes.outcome,

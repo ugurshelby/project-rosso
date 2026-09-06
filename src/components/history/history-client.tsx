@@ -260,6 +260,11 @@ export function HistoryClient({
                 sort={sort}
                 totalMs={a.total_ms}
                 playCount={a.play_count}
+                href={
+                  a.album
+                    ? `/album/${encodeURIComponent(a.album)}${a.artist_name ? `?artist=${encodeURIComponent(a.artist_name)}` : ''}`
+                    : undefined
+                }
               />
             ))}
         </ol>

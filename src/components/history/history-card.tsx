@@ -14,7 +14,7 @@ interface HistoryCardProps {
   sort: HistorySort
   totalMs: number
   playCount: number
-  /** Varsa kart tıklanınca gidilecek detay rotası. Albümde detay yok → undefined. */
+  /** Varsa kart tıklanınca gidilecek detay rotası (şarkı, sanatçı veya albüm). */
   href?: string
 }
 

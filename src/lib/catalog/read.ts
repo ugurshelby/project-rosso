@@ -132,18 +132,26 @@ export async function getTrackDetail(
   if (!row) return null
 
   // Fetch track metadata (album, image_url) from tracks table
-  const { data: trackMeta } = await supabase
-    .from('tracks')
-    .select('album, image_url')
-    .eq('id', trackId)
-    .maybeSingle()
+  let trackMeta: { album: string | null; image_url: string | null } | null = null
+  try {
+    const { data } = await supabase
+      .from('tracks')
+      .select('album, image_url')
+      .eq('id', trackId)
+      .maybeSingle()
+    trackMeta = data
+  } catch {}
 
   // Fetch user play_events for skip and circadian analysis
-  const { data: playEvents } = await supabase
-    .from('play_events')
-    .select('played_at, skipped')
-    .eq('user_id', userId)
-    .eq('track_id', trackId)
+  let playEvents: { played_at: string | null; skipped: boolean | null }[] | null = null
+  try {
+    const { data } = await supabase
+      .from('play_events')
+      .select('played_at, skipped')
+      .eq('user_id', userId)
+      .eq('track_id', trackId)
+    playEvents = data
+  } catch {}
 
   const events = playEvents ?? []
   const playCount = Number(row.play_count ?? 0)
@@ -246,7 +254,57 @@ export async function getArtistDetail(
   }
 
   const row = data?.[0]
-  if (!row || Number(row.play_count ?? 0) === 0) return null
+  if (!row || Number(row.play_count ?? 0) === 0) {
+    // Fallback: check if artist exists in tracks as secondary/featured artist
+    try {
+      const { data: artistTracks } = await supabase
+        .from('tracks')
+        .select('id, artists, genres, image_url')
+        .contains('artists', [name])
+        .limit(30)
+
+      if (!artistTracks || artistTracks.length === 0) return null
+
+      const trackIds = artistTracks.map((t) => t.id)
+      const { data: peFallback } = await supabase
+        .from('play_events')
+        .select('ms_played, played_at')
+        .eq('user_id', userId)
+        .in('track_id', trackIds)
+
+      const plays = peFallback ?? []
+      const playCount = plays.length
+      const totalMinutes = Math.round(plays.reduce((acc, p) => acc + (p.ms_played || 0), 0) / 60000)
+      const genres = Array.from(new Set(artistTracks.flatMap((t) => t.genres ?? [])))
+      const imgTrack = artistTracks.find((t) => t.image_url)
+
+      let firstPlayed: string | null = null
+      let lastPlayed: string | null = null
+      const monthSet = new Set<string>()
+      for (const p of plays) {
+        if (!firstPlayed || (p.played_at && p.played_at < firstPlayed)) firstPlayed = p.played_at
+        if (!lastPlayed || (p.played_at && p.played_at > lastPlayed)) lastPlayed = p.played_at
+        if (p.played_at) monthSet.add(p.played_at.slice(0, 7))
+      }
+
+      return {
+        name,
+        genres,
+        imageUrl: imgTrack?.image_url ?? null,
+        playCount,
+        totalMinutes,
+        trackCount: artistTracks.length,
+        firstPlayed,
+        lastPlayed,
+        activeMonths: monthSet.size,
+        archetype: 'casual_explorer',
+        archetypeLabel: 'Müzik Kaşifi',
+        circadianPreference: null,
+      }
+    } catch {
+      return null
+    }
+  }
 
   const playCount = Number(row.play_count ?? 0)
   const activeMonths = Number(row.active_months ?? 0)
@@ -310,13 +368,56 @@ export async function getArtistTopTracks(
     p_name: name,
     p_limit: limit,
   })
-  if (error || !data) return []
-  return data.map((r) => ({
-    trackId: r.track_id,
-    title: r.title,
-    playCount: Number(r.play_count ?? 0),
-    minutes: Number(r.minutes ?? 0),
-  }))
+  if (!error && data && data.length > 0) {
+    return data.map((r) => ({
+      trackId: r.track_id,
+      title: r.title,
+      playCount: Number(r.play_count ?? 0),
+      minutes: Number(r.minutes ?? 0),
+    }))
+  }
+
+  // Fallback if RPC returned empty (e.g. featured/secondary artist)
+  try {
+    const { data: tracks } = await supabase
+      .from('tracks')
+      .select('id, title')
+      .contains('artists', [name])
+      .limit(50)
+
+    if (!tracks || tracks.length === 0) return []
+
+    const trackIds = tracks.map((t) => t.id)
+    const { data: plays } = await supabase
+      .from('play_events')
+      .select('track_id, ms_played')
+      .eq('user_id', userId)
+      .in('track_id', trackIds)
+
+    const map = new Map<string, { count: number; ms: number }>()
+    for (const p of plays ?? []) {
+      const cur = map.get(p.track_id) ?? { count: 0, ms: 0 }
+      cur.count++
+      cur.ms += p.ms_played || 0
+      map.set(p.track_id, cur)
+    }
+
+    const res: ArtistTopTrack[] = []
+    for (const t of tracks) {
+      const st = map.get(t.id)
+      if (st && st.count > 0) {
+        res.push({
+          trackId: t.id,
+          title: t.title,
+          playCount: st.count,
+          minutes: Math.round(st.ms / 60000),
+        })
+      }
+    }
+    return res.sort((a, b) => b.playCount - a.playCount).slice(0, limit)
+  } catch {
+    return []
+  }
 }
 
 export async function getArtistAlbums(

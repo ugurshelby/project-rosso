@@ -12,9 +12,8 @@ import {
   ListeningStats,
   ListeningTimeline,
   RelationshipBanner,
-  formatDate,
-  formatMinutes,
 } from '@/components/catalog/listening-stats'
+import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
 
 export const metadata: Metadata = {

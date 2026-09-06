@@ -9,9 +9,8 @@ import {
   ListeningStats,
   RelationshipBanner,
   AlbumTracklistTable,
-  formatDate,
-  formatMinutes,
 } from '@/components/catalog/listening-stats'
+import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
 
 export const metadata: Metadata = {
@@ -31,8 +30,22 @@ export default async function AlbumDetailPage({ params, searchParams }: PageProp
   const resolvedSearchParams = searchParams ? await searchParams : undefined
   const rawArtist = resolvedSearchParams?.artist
 
-  const name = decodeURIComponent(rawName)
-  const artistName = rawArtist ? decodeURIComponent(rawArtist) : undefined
+  let name = rawName
+  try {
+    name = decodeURIComponent(rawName)
+  } catch {
+    name = rawName
+  }
+  name = name.trim()
+
+  let artistName: string | undefined = rawArtist
+  if (rawArtist) {
+    try {
+      artistName = decodeURIComponent(rawArtist).trim()
+    } catch {
+      artistName = rawArtist.trim()
+    }
+  }
 
   if (!name || name.length > MAX_NAME_LENGTH) notFound()
 

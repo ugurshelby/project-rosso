@@ -16,6 +16,7 @@ const serverOnlyEnvSchema = z.object({
   YOUTUBE_CLIENT_ID: z.string().optional(),
   YOUTUBE_CLIENT_SECRET: z.string().optional(),
   YOUTUBE_REDIRECT_URI: z.string().url().optional(),
+  CRON_SECRET: z.string().optional(),
 })
 
 const serverEnvSchema = publicEnvSchema.merge(serverOnlyEnvSchema)
@@ -44,6 +45,7 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
     YOUTUBE_CLIENT_ID: source.YOUTUBE_CLIENT_ID || undefined,
     YOUTUBE_CLIENT_SECRET: source.YOUTUBE_CLIENT_SECRET || undefined,
     YOUTUBE_REDIRECT_URI: source.YOUTUBE_REDIRECT_URI || undefined,
+    CRON_SECRET: source.CRON_SECRET || undefined,
   })
 }
 

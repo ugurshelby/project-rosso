@@ -243,6 +243,11 @@
   z-index: 20;
 }
 
+.planet:active {
+  transform: scale(0.92);
+  transition-duration: 60ms;
+}
+
 .planetArt {
   width: 100%;
   height: 100%;
@@ -256,10 +261,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.6) 100%);
+  background:
+    radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.28) 0%, transparent 60%),
+    linear-gradient(135deg, rgba(42, 36, 70, 0.92) 0%, rgba(12, 10, 22, 0.96) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .planetGlow {
@@ -270,7 +279,7 @@
   pointer-events: none;
 }
 
-/* Floating Planet Inspector HUD Card (Mobile-friendly glass pill) */
+/* Floating Planet Inspector HUD Card (Apple Glass Capsule) */
 .inspectorCard {
   position: absolute;
   bottom: clamp(14px, 3vh, 24px);
@@ -279,12 +288,14 @@
   width: min(92%, 420px);
   padding: 10px 14px;
   border-radius: 20px;
-  background: rgba(12, 10, 20, 0.92);
-  backdrop-filter: blur(20px) saturate(1.2);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(14, 12, 26, 0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.65),
-    0 0 20px color-mix(in srgb, var(--y-accent, #ec4899) 25%, transparent);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 16px 40px rgba(0, 0, 0, 0.65),
+    0 0 24px color-mix(in srgb, var(--y-accent, #ec4899) 30%, transparent);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -372,32 +383,41 @@
 
 .inspectorLink,
 .inspectorClose {
-  width: 28px;
-  height: 28px;
+  position: relative;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: background 160ms ease, transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
   text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .inspectorLink:hover,
 .inspectorClose:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.16);
+  transform: scale(1.05);
+}
+
+.inspectorLink:active,
+.inspectorClose:active {
+  transform: scale(0.92);
+  transition-duration: 60ms;
 }
 
 /* Legend & inspection HUD overlay */
 .orbitHud {
   position: absolute;
-  bottom: var(--space-3);
-  left: var(--space-4);
-  right: var(--space-4);
+  bottom: clamp(12px, 2.5vh, 18px);
+  left: clamp(12px, 2.5vw, 20px);
+  right: clamp(12px, 2.5vw, 20px);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -408,7 +428,14 @@
 .hudMetric {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: rgba(10, 8, 20, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .hudLabel {

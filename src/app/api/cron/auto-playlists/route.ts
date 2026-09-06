@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from 'next/server'
+import { runAutoPlaylists } from '@/lib/services/auto-playlist-generator'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+/**
+ * Autonomous Auto-Playlists Cron Endpoint.
+ *
+ * Triggered by Supabase pg_cron (rosso-auto-playlists-cron).
+ * Processes active rules in auto_playlist_rules and generates fresh Spotify playlists.
+ */
+export async function POST(req: NextRequest) {
+  const authHeader = req.headers.get('authorization')
+  const expectedSecret = process.env.CRON_SECRET || process.env.WORKER_SHARED_SECRET
+
+  if (!expectedSecret) {
+    console.error('[cron/auto-playlists] Server misconfiguration: CRON_SECRET missing.')
+    return NextResponse.json(
+      { error: 'Server misconfiguration: CRON_SECRET missing' },
+      { status: 500 }
+    )
+  }
+
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null
+  if (!token || token !== expectedSecret) {
+    return NextResponse.json(
+      { error: 'Unauthorized: Invalid cron secret' },
+      { status: 401 }
+    )
+  }
+
+  const startTime = Date.now()
+
+  try {
+    const res = await runAutoPlaylists()
+    return NextResponse.json({
+      ok: true,
+      durationMs: Date.now() - startTime,
+      ...res,
+    })
+  } catch (err) {
+    console.error('[cron/auto-playlists] Unexpected error:', err)
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status: 500 }
+    )
+  }
+}

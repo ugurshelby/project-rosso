@@ -9,8 +9,13 @@ vi.mock('@/lib/services/spotify-sync-recently-played', () => ({
   syncRecentlyPlayed: vi.fn(),
 }))
 
+vi.mock('@/lib/services/user-packages-refresh', () => ({
+  refreshUserCorePackages: vi.fn(),
+}))
+
 import { createServiceClient } from '@/lib/supabase/server'
 import { syncRecentlyPlayed } from '@/lib/services/spotify-sync-recently-played'
+import { refreshUserCorePackages } from '@/lib/services/user-packages-refresh'
 import { POST } from './route'
 
 describe('/api/cron/sync-spotify', () => {

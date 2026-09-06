@@ -39,7 +39,8 @@ async function run() {
         deviceScaleFactor: 2,
       })
       const page = await context.newPage()
-      await page.goto(`http://localhost:3848/preview-catalog?tab=${tab}`, { waitUntil: 'networkidle' })
+      const port = process.env.PORT || '3847'
+      await page.goto(`http://localhost:${port}/preview-catalog?tab=${tab}`, { waitUntil: 'networkidle' })
 
       await page.waitForTimeout(600)
 

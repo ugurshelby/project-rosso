@@ -15,9 +15,8 @@ import {
   ListeningStats,
   RelationshipBanner,
   DiscoveredAlbumsGrid,
-  formatDate,
-  formatMinutes,
 } from '@/components/catalog/listening-stats'
+import { formatDate, formatMinutes } from '@/lib/catalog/format'
 import styles from '@/components/catalog/catalog-detail.module.css'
 
 export const metadata: Metadata = {
@@ -33,7 +32,13 @@ interface PageProps {
 
 export default async function ArtistDetailPage({ params }: PageProps) {
   const { name: rawName } = await params
-  const name = decodeURIComponent(rawName)
+  let name = rawName
+  try {
+    name = decodeURIComponent(rawName)
+  } catch {
+    name = rawName
+  }
+  name = name.trim()
 
   if (!name || name.length > MAX_NAME_LENGTH) notFound()
 

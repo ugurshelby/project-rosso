@@ -35,7 +35,9 @@ import {
   type YearPalette,
 } from '@/lib/journey/types'
 import type { VibeCardId } from '@/lib/vibe-cards/data'
+import type { CarSessionSummary } from '@/lib/journey/car-sessions'
 import { journeyAudio } from '@/lib/journey/journey-audio'
+import { LockedPreview } from '@/components/ui/locked-preview'
 import { GravitationalOrbit } from './gravitational-orbit'
 import { DaylightHorizon } from './daylight-horizon'
 import { TectonicSplit } from './tectonic-split'
@@ -66,6 +68,8 @@ interface JourneyViewProps {
   covers: Record<number, JourneyCover[]>
   vibeCardId: VibeCardId
   userId: string
+  carSessions: CarSessionSummary | null
+  hasL3: boolean
 }
 
 function pct(v: number): string {
@@ -101,6 +105,8 @@ export function JourneyView({
   covers,
   vibeCardId,
   userId,
+  carSessions,
+  hasL3,
 }: JourneyViewProps) {
   const reduced = usePrefersReducedMotion()
   const [activeYear, setActiveYear] = useState<number>(years[0]?.year ?? 0)
@@ -591,22 +597,64 @@ export function JourneyView({
             </div>
           </div>
 
-          {arc.car && (
-            <dl className={styles.carStrip}>
-              <div className={styles.carItem}>
-                <dt className={styles.carLabel}>Arabada</dt>
-                <dd className={styles.carValue}>
-                  {nf.format(Math.round(arc.car.hours))} <span className={styles.carUnit}>saat</span>
-                </dd>
+          <div className={styles.carBentoContainer}>
+            {!hasL3 ? (
+              <LockedPreview
+                badgeLabel="Katman 3 · Teknik Log ZIP’i Gerekir"
+                title="Sürüş Hafızası"
+                description="Rosso, araç içi Bluetooth/CarPlay seanslarını inceleyerek direksiyon başındaki en uzun yoldaşlarını ve sürüş karakterini ortaya çıkarır."
+                ctaText="ZIP Yükle"
+                href="/data"
+              >
+                <div className={styles.carBentoCard} style={{ opacity: 0.45, pointerEvents: 'none' }} aria-hidden>
+                  <div className={styles.carBentoHeader}>
+                    <h3 className={styles.carBentoTitle}>Sürüş Hafızası</h3>
+                    <span className={styles.carBentoStat}>42.8 saat / 86 seans</span>
+                  </div>
+                  <div className={styles.carBentoTracks}>
+                    <div className={styles.carBentoTrackItem}>
+                      <div className={styles.carBentoTrackInfo}>
+                        <span className={styles.carBentoTrackTitle}>Nightcall</span>
+                        <span className={styles.carBentoTrackArtist}>Kavinsky</span>
+                      </div>
+                      <span className={styles.carBentoTrackPlays}>34 çalma</span>
+                    </div>
+                    <div className={styles.carBentoTrackItem}>
+                      <div className={styles.carBentoTrackInfo}>
+                        <span className={styles.carBentoTrackTitle}>Midnight City</span>
+                        <span className={styles.carBentoTrackArtist}>M83</span>
+                      </div>
+                      <span className={styles.carBentoTrackPlays}>28 çalma</span>
+                    </div>
+                  </div>
+                </div>
+              </LockedPreview>
+            ) : carSessions ? (
+              <div className={styles.carBentoCard}>
+                <div className={styles.carBentoHeader}>
+                  <h3 className={styles.carBentoTitle}>Sürüş Hafızası</h3>
+                  <span className={styles.carBentoStat}>
+                    {nf.format(carSessions.hours)} saat / {carSessions.sessions} seans
+                  </span>
+                </div>
+                <div className={styles.carBentoTracks}>
+                  {carSessions.topTracks.length > 0 ? (
+                    carSessions.topTracks.map((t, idx) => (
+                      <div key={idx} className={styles.carBentoTrackItem}>
+                        <div className={styles.carBentoTrackInfo}>
+                          <span className={styles.carBentoTrackTitle}>{t.title}</span>
+                          <span className={styles.carBentoTrackArtist}>{t.artist}</span>
+                        </div>
+                        <span className={styles.carBentoTrackPlays}>{t.plays} çalma</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className={styles.carBentoEmpty}>Kayıtlı şarkı bulunamadı</div>
+                  )}
+                </div>
               </div>
-              <div className={styles.carItem}>
-                <dt className={styles.carLabel}>Yolculuk</dt>
-                <dd className={styles.carValue}>
-                  {nf.format(arc.car.sessions ?? 0)} <span className={styles.carUnit}>seans</span>
-                </dd>
-              </div>
-            </dl>
-          )}
+            ) : null}
+          </div>
         </section>
 
         <section className={styles.finale} aria-label="Yolculuk sonu">

@@ -432,6 +432,8 @@ export default function PreviewJourneyPage() {
         covers={mockCovers}
         vibeCardId="neon-drifter"
         userId="preview-user"
+        carSessions={null}
+        hasL3={false}
       />
     </main>
   )

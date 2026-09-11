@@ -35,7 +35,7 @@ import {
   usePatternPackage,
   usePeriodTop,
 } from '@/lib/packages'
-import { useMyProfile, useRecaps } from '@/lib/queries'
+import { useMyProfile, useRecaps, useConversations } from '@/lib/queries'
 import { useAuth } from '@/lib/auth'
 import { spotifyVeriIzniGerekliMi } from '@/lib/spotify-veri-izni'
 import { useRecentPlays } from '@/lib/catalog'
@@ -89,6 +89,8 @@ export function HomeScreen() {
   const { session } = useAuth()
   // Üst şeritteki zil rozeti — okunmamış mesaj + bekleyen istek (FAZ 10.5).
   const bildirimler = useNotifications()
+  const conversations = useConversations()
+  const unreadChats = (conversations.data ?? []).reduce((n, c) => n + (c.unreadCount ?? 0), 0)
   // FAZ 16.2 — üst şeritteki avatar artık GERÇEK fotoğraf. Eskiden `MyProfile`
   // bu alanı taşımıyor diye hep gradyan çiziliyordu; foto ayrı tabloda
   // (`profile_photos`) + private bucket'ta duruyordu, kolonda değil.
@@ -194,7 +196,9 @@ export function HomeScreen() {
         displayName={name}
         avatarUrl={kendiFoto.url}
         unreadCount={bildirimler.unreadCount}
+        unreadChats={unreadChats}
         onNotifications={() => navigation.navigate('Notifications')}
+        onChats={() => navigation.navigate('SocialMain', { tab: 'chats' })}
         onSettings={() => navigation.navigate('Settings')}
         onProfile={() => navigation.navigate('Profile')}
       />
@@ -589,6 +593,30 @@ export function HomeScreen() {
                 <View style={styles.ctaAction}>
                   <Text variant="label" color={colors.accent}>
                     Explore
+                  </Text>
+                  <Ionicons name="arrow-forward" size={15} color={colors.accent} />
+                </View>
+              </PressableCard>
+            </FadeIn>
+
+            {/* ── 9. Sosyal Keşif CTA ── */}
+            <FadeIn delay={290}>
+              <PressableCard
+                style={styles.ctaCard}
+                onPress={() => navigation.navigate('SocialMain')}
+                accessibilityLabel="Sosyal Keşif"
+                accessibilityHint="Zevk ikizlerini bul"
+              >
+                <Text variant="eyebrow">Keşif</Text>
+                <Text variant="heading" style={{ marginTop: space[1] }}>
+                  Zevk İkizleri & Keşif
+                </Text>
+                <Text variant="label" color={colors.textSecondary} style={{ marginTop: space[1] }}>
+                  Şu an seninle aynı şeyi dinleyenler var.
+                </Text>
+                <View style={styles.ctaAction}>
+                  <Text variant="label" color={colors.accent}>
+                    Keşfet
                   </Text>
                   <Ionicons name="arrow-forward" size={15} color={colors.accent} />
                 </View>

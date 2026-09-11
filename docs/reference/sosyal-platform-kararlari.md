@@ -18,9 +18,10 @@
 > **Durum:** Geliştirme aşaması, canlı kullanıcı yok. Yayın öncesi mutlaka Türk
 > veri-koruma avukatına danışılacak (özellikle Modül 4 — cross-border barındırma).
 >
-> **Son güncelleme:** 2026-07-15 — felsefe köprüsü; §1.11 (üç-kulvar), §2.1 (kırılım), §2.3 (öneri
-> motoru), §2.5 (filtre sırası) canlı koda göre güncellendi. Kaynak: Karar #7
-> (`archive/planlar/karar-7-zit-kutup-oneri-motoru.md`, migration 0079-0082, 0094).
+> **Son güncelleme (2026-09-11):** 
+> 1. **Dating Filtrelerinin Temizlenmesi:** Yaş aralığı slider'ı, cinsiyet/şehir filtreleri ve modal panelleri hem Web hem Mobile arayüzlerinden tamamen kaldırıldı. Rosso bir dating uygulaması değildir; eşleşmeler ve keşif yalnızca saf müzik uyumuna (Üç Kulvar: Now, Evergreen, Rare ve Tür Kontrastı) dayanır.
+> 2. **Mobil Entegrasyonu (Seçenek A):** Mobilde 6. sekme yasağı korunarak (`RootNavigator.tsx`), sosyal keşif modülü Dashboard üzerindeki asimetrik Bento kartı ve üst bardaki Sohbet ikonu üzerinden stack akışına bağlandı.
+> Kaynak: Karar #7, Plan 10 ve 2026-09-11 Sosyal Modül Sadeleştirmesi.
 
 ---
 

@@ -25,7 +25,9 @@ export function TopBar({
   displayName,
   avatarUrl,
   unreadCount = 0,
+  unreadChats = 0,
   onNotifications,
+  onChats,
   onSettings,
   onProfile,
   style,
@@ -34,7 +36,9 @@ export function TopBar({
   avatarUrl?: string | null
   /** Okunmamış bildirim sayısı — 0 ise rozet çizilmez. */
   unreadCount?: number
+  unreadChats?: number
   onNotifications: () => void
+  onChats?: () => void
   onSettings: () => void
   onProfile: () => void
   style?: ViewStyle
@@ -47,7 +51,7 @@ export function TopBar({
       <View style={styles.spacer} />
 
       {/*
-        🔴 K2 (2026-08-14): üç düğme de `IconPressable` — küçük hedeflerde
+        🔴 K2 (2026-08-14): düğmeler de `IconPressable` — küçük hedeflerde
            opaklık düşüşü parmağın altında görünmez, ölçek görünür.
            Gerekçe `icon-pressable.tsx`'te belgeli.
       */}
@@ -65,6 +69,23 @@ export function TopBar({
           </View>
         ) : null}
       </IconPressable>
+
+      {onChats ? (
+        <IconPressable
+          onPress={onChats}
+          accessibilityLabel={unreadChats > 0 ? `Chats, ${unreadChats} unread` : 'Chats'}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="chatbubbles-outline" size={21} color={colors.textSecondary} />
+          {unreadChats > 0 ? (
+            <View style={styles.badge}>
+              <Text variant="eyebrow" color={colors.accentFg} style={styles.badgeText}>
+                {unreadChats > BADGE_MAX ? `${BADGE_MAX}+` : String(unreadChats)}
+              </Text>
+            </View>
+          ) : null}
+        </IconPressable>
+      ) : null}
 
       <IconPressable onPress={onSettings} accessibilityLabel="Settings" style={styles.iconBtn}>
         <Ionicons name="settings-outline" size={21} color={colors.textSecondary} />
